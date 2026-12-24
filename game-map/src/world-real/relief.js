@@ -1,5 +1,6 @@
 // 정본: [지형 기복 음영](../../../design/LIGHTING-EFFECTS-CANON.md#지형-기복-음영)
 import * as THREE from 'three';
+import { patchMaterial } from './lod.js';
 
 // The ground's sky: a 4 m raster of the ground and the roofs on it looks 6 m and 16 m away in six directions. What stands higher there
 // closes the sky over it: the foot of a wall, a valley floor and the bottom of a slope go darker; a ridge and a roof stay open.
@@ -10,11 +11,8 @@ const eight = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4 + .3
 const treeRings = [{ nodes: 1, radius: 14, weight: .64 }, { nodes: 3, radius: 40, weight: .36 }];
 // A street lamp lights the ground around it in two soft rings, out to about 20 m.
 const lampReach = 20, lampRings = [[.64, .015], [.36, .0455]];
-// The sun a map seen from above has by day (regionLight 'day', above): low in the west, a little to the south.
-export const mapSun = new THREE.Vector2(-.977, .211);
-
 /** Shared by every ground: where the sun stands along the ground, and how much the street lamps light it (0 by day, .31 at dusk, 1 at night). */
-export const reliefSun = { value: mapSun.clone() };
+export const reliefSun = { value: new THREE.Vector2(-.977, .211) };
 export const reliefLamps = { value: 0 };
 
 const crossings = (ring, x, z) => {
@@ -113,11 +111,10 @@ export function reliefFromArrays({ origin, pitch, cols, rows }, { bytes, slope, 
   Object.assign(texture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   return {
     texture, area: new THREE.Vector4(origin[0], origin[1], size[0] * cell, size[1] * cell),
-    /** How much a tree crown standing at x, z is lit beside a crown on flat open ground: its sky and its slope to the map's sun. */
-    light(x, z) {
+    /** How much of the sky a tree crown standing at x, z has beside a crown on flat open ground, and the slope it stands on. */
+    crown(x, z) {
       const [c, r] = node(x, z), i = r * cols + c;
-      const facing = Math.min(.42, Math.max(-.55, -(slope[i * 2] * mapSun.x + slope[i * 2 + 1] * mapSun.y) * 1.7));
-      return (.75 + .25 * open[i]) * (1 + facing * .45);
+      return { light: .75 + .25 * open[i], slope: [slope[i * 2], slope[i * 2 + 1]] };
     },
   };
 }
@@ -154,16 +151,40 @@ function neutral() {
   return flat;
 }
 
-/** Tree crowns take the light of the ground they stand on. */
+/** Tree crowns take the sky and the slope of the ground they stand on. */
 export function shadeRows(rows, relief, tint = new THREE.Color()) {
-  for (const row of rows) row.tint = tint.set(row.tint).multiplyScalar(relief.light(row.x, row.z)).getHex();
+  for (const row of rows) {
+    const { light, slope } = relief.crown(row.x, row.z);
+    row.tint = tint.set(row.tint).multiplyScalar(light).getHex();
+    row.slope = slope;
+  }
 }
+
+/** How far a slope turns to the sun: up to .42, and down to -.55 on the far side. The shaders ask the same of the ground and of the crowns on it. */
+export const facingSun = ([x, z]) => Math.min(.42, Math.max(-.55, -(x * reliefSun.value.x + z * reliefSun.value.y) * 1.7));
+const facingShader = slope => `clamp(-dot(${slope}, reliefSun) * 1.7, -.55, .42)`;
+
+const crownSlope = .45, sloped = new WeakSet();
+/** A crown's light on its slope, on the page and in the shader. The sun moves over the trees as it does over the ground. */
+export const slopeLight = slope => slope ? 1 + facingSun(slope) * crownSlope : 1;
+/** Lights the instances of a tree material by their `treeSlope`. A mesh without it stands on level ground. */
+export function slopeLit(material) {
+  if (sloped.has(material)) return;
+  sloped.add(material);
+  patchMaterial(material, 'tree-slope', shader => {
+    shader.uniforms.reliefSun = reliefSun;
+    shader.vertexShader = 'attribute vec2 treeSlope; uniform vec2 reliefSun;\n' + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+      vColor.rgb *= 1. + ${facingShader('treeSlope')} * ${crownSlope};`);
+  });
+}
+/** Slopes of tree instances, up to ±1 as the ground's. */
+export const slopeAttribute = count => new THREE.InstancedBufferAttribute(new Int16Array(count * 2), 2, true);
 
 // Read by the ground's shader: openness darkens the sky light, the slope to the sun brightens or dims grass and bare earth,
 // and after dark the lamps' light falls on the ground around them.
 export const reliefShader = `
   vec4 reliefNode = texture2D(terrainRelief, (local - reliefArea.xy) / reliefArea.zw);
   float reliefOpen = reliefNode.r;
-  float reliefFacing = clamp(-dot(reliefNode.gb * 2. - 1., reliefSun) * 1.7, -.55, .42);
+  float reliefFacing = ${facingShader('(reliefNode.gb * 2. - 1.)')};
   float lampPool = reliefNode.a * reliefLamps;
 `;

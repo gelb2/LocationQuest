@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mapSun, reliefOf, reliefArrays, reliefFromArrays } from './world-real/relief.js';
+import { facingSun, reliefOf, reliefArrays, reliefFromArrays, reliefSun, shadeRows, slopeLight } from './world-real/relief.js';
 
 // A valley running north to south between two ridges, on a 12 m grid of 21 × 21 nodes.
 function valley() {
@@ -23,12 +23,21 @@ test('the foot of a valley and of a wall keep less sky than a ridge; openness st
   assert.deepEqual(relief.area.toArray(), [-120, -120, 240, 240]);
 });
 
-test('a crown on the slope turned to the map sun is lit more than one on the slope turned away', () => {
-  const relief = reliefOf(valley());
-  // The map sun stands west (x < 0): the east slope of the valley (x > 0) rises towards the east and so faces west.
-  assert.ok(mapSun.x < 0);
-  const facing = relief.light(60, 0), away = relief.light(-60, 0);
-  assert.ok(facing > away, `${facing} > ${away}`);
+test('crowns take the light of the slope from where the sun stands, as the ground under them does', () => {
+  const relief = reliefOf(valley()), before = reliefSun.value.clone();
+  // The east slope of the valley (x > 0) rises towards the east and so faces west.
+  const rows = [{ x: 60, z: 0, tint: '#ffffff' }, { x: -60, z: 0, tint: '#ffffff' }];
+  shadeRows(rows, relief);
+  const [facesWest, facesEast] = rows.map(row => row.slope);
+  assert.equal(rows[0].tint, rows[1].tint, 'nothing of the sun is baked into the crown');
+  try {
+    for (const [sun, lit, dark] of [[-1, facesWest, facesEast], [1, facesEast, facesWest]]) {
+      reliefSun.value.set(sun, 0);
+      assert.ok(facingSun(lit) > 0 && facingSun(dark) < 0);
+      assert.ok(slopeLight(lit) > 1 && slopeLight(dark) < 1);
+    }
+  } finally { reliefSun.value.copy(before); }
+  assert.equal(slopeLight(undefined), 1);
 });
 
 test('the worker transfers the relief raster and crown lighting without copying or changing samples', () => {
@@ -43,5 +52,5 @@ test('the worker transfers the relief raster and crown lighting without copying 
   const received = reliefFromArrays(grid, sent);
   assert.deepEqual(received.texture.image, expected.texture.image);
   assert.deepEqual(received.area, expected.area);
-  for (const x of [-125, -60, 0, 60, 121]) assert.equal(received.light(x, 9), expected.light(x, 9));
+  for (const x of [-125, -60, 0, 60, 121]) assert.deepEqual(received.crown(x, 9), expected.crown(x, 9));
 });

@@ -67,3 +67,8 @@ def check_evidence_snapshot(older_snapshot, storage, query, restored_database, g
     assert hashlib.sha256((empty / "previews" / f"{key}.{preview}").read_bytes()).hexdigest() == preview
     print(f"사진 복원 시험. 원본 {healthy['originals']['matched']}개(현장 확인 사진 {checks}개 포함)·미리보기 {healthy['previews']['matched']}개 일치. "
           f"이전 백업에서 빠진 파일 {saved['copied']}개를 {repair_ms}ms에 보완했고 빈 저장소에 {restored['copied']}개를 되돌렸습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

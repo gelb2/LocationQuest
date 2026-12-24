@@ -272,6 +272,13 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 - 게임이 읽는 `/api/map/argos-course`와 `/api/map/tours`는 로그인과 DB 조회 없이 그 파일을 주고 60초 동안 캐시한다. 담당자와 시각은 담지 않는다.
 - 게임은 로딩에서 한 번 받는다. 3초 안에 받지 못하거나 값이 틀리면 코드의 값을 쓴다. 저장한 뒤 새로 생긴 항목은 코드의 값으로 채우고 없어진 항목은 버린다. [게임모드 값](src/shared/argos-course/contract.mjs) · [관광코스 값](src/shared/seoul-tours/contract.mjs)
 
+## 건물 설정
+
+`/admin/buildings`와 `/api/admin/buildings` 아래 주소는 `place_admin`만 쓴다. 저장·발행·되돌리기는 DB 함수가 역할을 다시 확인한다. [저장·API 검사](verification/check_buildings.py)
+
+- 발행은 조각마다 운영자가 고친 건물의 설정만 모은 파일을 사진 저장소에 쓴다. 제작기가 저장한 값은 넣지 않는다.
+- 지도가 읽는 `/api/map/buildings/seoul/edits`는 로그인과 DB 조회 없이 고친 조각의 목록을 주고 60초 동안 캐시한다. 내용의 해시로 이름을 붙인 조각 파일은 1년 동안 캐시한다. 운영자 이름, 저장 메모, 고친 시각은 담지 않는다.
+
 ## 브라우저 BFF와 응답
 
 `/admin`은 참가자 사이트와 분리된 관리자 사이트이고 Candidate 관리자의 골격을 따른다(사용자 지시 2026-12-06 "cms 페이지 캔디데이트랑 똑같이 로그인페이지 콘텐츠 관리 페이지 다 따로 만들어놔"). [운영 사이트 뿌리](src/app/admin/layout.tsx)는 `noindex, nofollow, nocache`와 바탕만 둔다. 참가자 사이트의 머리말(지도·순위·내 기록)·연결 안내·화면 오류 보고·홈 화면 추가·바닥글은 [참가자 틀](src/shared/ui/PublicFrame.tsx)이 `/admin`에서 그리지 않는다. [로그인](src/app/admin/login/page.tsx)은 셸 밖의 독립 페이지다. 나머지 운영 화면은 `(dash)` 그룹에 있고, [그룹 레이아웃](src/app/admin/%28dash%29/layout.tsx)이 운영 로그인이 없으면 `/admin/login?next=<화면>`으로 보낸 뒤 [셸](src/app/admin/%28dash%29/AdminShell.tsx)을 그린다. 셸은 768px 이상에서 248px 옆 메뉴(사이트 이름, 메뉴, 접속 계정·역할·로그아웃)와 현재 위치 줄(`운영 > 화면 이름`, `게임 화면 보기`), 그보다 좁으면 메뉴 단추와 화면 이름의 얇은 머리줄과 `<dialog>` 서랍이다. [메뉴](src/app/admin/%28dash%29/SidebarNav.tsx)는 `업무`(대시보드, 사진 심사, 제보 심사, 현장 확인), `콘텐츠`(장소, 원천 자료·판본, 원천 차이, 코스·퀘스트 초안, 프로그램과 참가자, AI 연결), `운영`(회원 관리, AI 사용 기록, 현장 결과, 현장 오류, 보고서, 예약 작업, 변경·접속 기록, 계정·권한, 설정, 운영 점검)으로 묶고, 기능마다 따로 있는 화면 가운데 받은 역할의 항목만 보인다. 장소 화면으로 가는 메뉴는 문서를 새로 연다. 운영 API는 `/api/admin`에 둔다. 메뉴와 페이지는 현재 권한에 맞게 표시하고, 권한이 없는 화면은 404로 답한다. Route Handler, 서버 조회, 변경 트랜잭션에서 각각 필요한 역할과 대상 범위를 확인한다. Route Handler는 요청 본문을 읽기 전에 역할을 확인하므로 다른 역할의 운영자는 입력 검사 결과 대신 403을 받는다. 변경 요청은 정확한 Origin과 Host, 요청 형식·용량을 확인한다. 브라우저가 보내는 역할·관리자 ID나 URL의 리소스 ID는 권한 근거로 사용하지 않는다. UI에는 요청 충돌·검수 실패·성공과 다음 행동을 표시한다. 오류에는 내부 예외·쿼리·비밀을 포함하지 않는다.
