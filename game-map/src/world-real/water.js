@@ -19,7 +19,7 @@ export const makeMappedWater = (...args) => drain(mappedWaterSteps(...args));
 
 /** The river and brooks of `data`, a little of their surface a step. */
 export function* mappedWaterSteps(data, options) {
-  const { waterY } = data.elevation, level = waterLevel(data), normalTexture = detailNormal();
+  const { waterY } = data.elevation, level = waterLevel(data, options.riverLevel, options.hanLevel), normalTexture = detailNormal();
   const han = options.hanLevel ? data.surface.water.filter(water => water.sourceId === hanRiver) : [];
   const river = data.surface.water.filter(water => water.role !== 'stream' && !han.includes(water));
   const wide = data.surface.water.filter(water => isWide(water) && !han.includes(water)), brooks = data.surface.water.filter(water => isBrook(water) && !han.includes(water));
