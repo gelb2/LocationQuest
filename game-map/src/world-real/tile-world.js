@@ -52,7 +52,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -1682,10 +1682,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const destinations = points.map(point => frame.at(point.x, point.z));
       if (origin) for (const id of landingArea(frame, origin)) launchTiles.add(id);
       if (origin && plans) {
-        // 전투가 첫 장에 요청하는 앞길과 같은 거리(1.5칸)다. 작전 화면이 처음 골라 두는 길을 먼저 담는다.
+        // 전투가 첫 장에 요청하는 앞길과 같은 거리다. 작전 화면이 처음 골라 두는 길을 먼저 담는다.
         const [x, z] = plans.snapped, held = new Set([...flightPlan.ordered.slice(0, flightPlan.first).map(([id]) => id), ...destinations, ...launchTiles]);
         const routes = [plans.routes[1], plans.routes[0], ...plans.routes.slice(2)];
-        for (const id of openingRoads(frame, plans.snapped, routes, [origin.x - x, origin.z - z], frame.size * 1.5)) {
+        for (const id of openingRoads(frame, plans.snapped, routes, [origin.x - x, origin.z - z], frame.size * battleAhead)) {
           if (!index.tiles[id] || held.size >= slots.length && !held.has(id)) continue;
           held.add(id);
           launchTiles.add(id);
