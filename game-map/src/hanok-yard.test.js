@@ -48,3 +48,15 @@ test('비스듬한 행각의 용마루가 톱니처럼 오르내리지 않고 �
   }
   assert.ok(Math.max(...tops) - Math.min(...tops) < .12, `${Math.max(...tops) - Math.min(...tops)}`);
 });
+
+test('긴 행각의 지붕도 이웃한 삼각형이 변을 온전히 나눠 갖는다', () => {
+  const building = item([[0, 0], [130, 0], [130, 90], [0, 90]], [[[8, 8], [8, 82], [122, 82], [122, 8]]]), edges = new Map();
+  const roof = { floor: GeometryBatch.prototype.floor, triangle(...corners) {
+    const names = corners.map(point => point.map(value => Math.round(value * 1e4)).join());
+    names.forEach((name, i) => { const key = [name, names[(i + 1) % 3]].sort().join('|'), row = edges.get(key) ?? { count: 0, a: [...corners[i]], b: [...corners[(i + 1) % 3]] }; row.count++; edges.set(key, row); });
+  } };
+  courtyardRoof(roof, building, namsanHouse(building));
+  const inside = (x, z) => x > .01 && x < 129.99 && z > .01 && z < 89.99 && !(x > 7.99 && x < 122.01 && z > 7.99 && z < 82.01);
+  const torn = [...edges.values()].filter(({ count, a, b }) => count === 1 && inside((a[0] + b[0]) / 2, (a[2] + b[2]) / 2));
+  assert.equal(torn.length, 0);
+});

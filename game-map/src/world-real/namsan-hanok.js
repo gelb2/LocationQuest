@@ -88,7 +88,7 @@ function ridged(roof, walls, height) {
 
 export function courtyardRoof(roof, item, { walls, eaves, scale = 1 }) {
   const height = (x, z) => eaves + scale * roofLift(walls, x, z);
-  roof.floor.call({ triangle: ridged(roof, walls, height) }, item, height, 1.8);
+  roof.floor.call({ triangle: ridged(roof, walls, height) }, item, height, 1.8, 16);
   // Short eaves along each wall. Close outside corners without bridging a recess.
   for (const { frame: wall, dx, dz, next } of walls) {
     const end = wall.length;
