@@ -306,13 +306,15 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
           "statement_timestamp() - interval '400 days')")
 
     # Game copy and buildings: a saved text, a deleted one, a release, an operator's building and a publish. A setting an agent saved is not listed.
+    # The calls above published once or more, so the revisions go on from there.
+    released, built = (int(query(f"SELECT coalesce(max(revision), 0) + 1 FROM {table}")) for table in ("argos_copy_releases", "building_releases WHERE city = 'seoul'"))
     query(f"""INSERT INTO argos_copy_versions (item_id, version, content, status, origin, actor) VALUES
                 ('STAGE_1', 1, '{{"situation": "STAGE_1"}}', 'pending', 'upload', '{boss['account']}'),
                 ('t-audit', 1, '{{"situation": "memory", "deleted": true}}', 'approved', 'operator', '{boss['account']}');
-              INSERT INTO argos_copy_releases (revision, item_count, actor) VALUES (1, 2, '{boss['account']}');
+              INSERT INTO argos_copy_releases (revision, item_count, actor) VALUES ({released}, 2, '{boss['account']}');
               INSERT INTO building_settings (building_key, version, settings, origin, identity, actor, note) VALUES
                 ('osm/way/1', 1, '{{}}', 'agent', '{{}}', '{boss['account']}', NULL), ('osm/way/1', 2, '{{}}', 'operator', '{{}}', '{boss['account']}', '벽 색');
-              INSERT INTO building_releases (city, revision, manifest, origin, actor) VALUES ('seoul', 1, '{{}}', 'operator', '{boss['account']}')""")
+              INSERT INTO building_releases (city, revision, manifest, origin, actor) VALUES ('seoul', {built}, '{{}}', 'operator', '{boss['account']}')""")
 
     def audit(arguments=""):
         status, text, _ = call("GET", "/api/admin/audit" + arguments, boss["cookie"])
@@ -341,12 +343,13 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
         assert {row["kind"] for row in listed} <= {kind}, kind
         assert len(listed) == min(50, int(query(f"SELECT count(*) FROM {table}"))), kind
     texts = audit("?kind=copy")[1]["rows"]
-    assert {(row["subject"], row["detail"], row["flag"]) for row in texts} == {("1번째 내보내기 · 기본과 다른 문구 2개", "publish", None),
+    assert {(row["subject"], row["detail"], row["flag"]) for row in texts} >= {(f"{released}번째 내보내기 · 기본과 다른 문구 2개", "publish", None),
         ("t-audit · 1번 판본", "operator approved", True), ("STAGE_1 · 1번 판본", "upload pending", False)}, texts
     assert audit("?kind=copy&before=" + quote(texts[0]["cursor"]))[1]["rows"] == texts[1:]
     assert [row["targetId"] for row in audit("?kind=copy&target=STAGE")[1]["rows"]] == ["STAGE_1"]
     houses = {(row["subject"], row["detail"], row["reason"]) for row in audit("?kind=building")[1]["rows"]}
-    assert houses == {("지도 1번째 발행", "publish operator", None), ("osm/way/1 · 2번 판본", "operator", "벽 색")}, houses
+    assert houses >= {(f"지도 {built}번째 발행", "publish operator", None), ("osm/way/1 · 2번 판본", "operator", "벽 색")}, houses
+    assert not any("1번 판본" in subject and "osm/way/1 " in subject for subject, _, _ in houses), houses
     for path in ("copy", "building"):
         status, shown, _ = call("GET", "/admin/audit?kind=" + path, boss["cookie"])
         assert status == 200 and ("게임에 내보내기" if path == "copy" else "지도에 올리기") in shown, path
@@ -439,3 +442,8 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
           "비밀번호만의 로그인(인증 앱 등록 없음), 인증 시각과 관계없는 요청과 12시간 뒤 세션 종료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
           "마지막 최고관리자 보호, 철회 직후 거절, 회원 목록·상세와 최고관리자만의 이용 정지(사유, 로그인 종료, 기록, 해제)를 확인했습니다. "
           f"게시 전 확인 목록의 차단 조건 {edited}가지와 게시 거절, 초안 출처, 초안 저장 이력, 장소 판본 이력·이전 판본 채우기·새 판본 공개·판본 충돌을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server, the database and the photos and reports it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
