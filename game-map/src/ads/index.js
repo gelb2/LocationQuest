@@ -11,15 +11,15 @@ export { prepareGroundAds } from './ground.js';
 export { skyAdsEnabled } from './enabled.js';
 
 /**
- * 지도 로딩 중에 하늘 광고와 지상 광고판을 준비한다. 노출 판정 그리기와 노출 기록(탭 안)은 둘이 함께 쓴다.
- * 한쪽이 실패해도 다른 쪽은 연다. `world`: 이어진 지도(buildTileWorld의 결과).
+ * 하늘 광고와 지상 광고판을 준비한다. 노출 판정 그리기와 노출 기록(탭 안)은 둘이 함께 쓴다.
+ * 한쪽이 실패해도 다른 쪽은 연다. `world`: 이어진 지도(buildTileWorld의 결과). `slice`: 일을 나눠 맡길 차례.
  */
-export async function prepareAds({ renderer, scene, base, world, signal }) {
+export async function prepareAds({ renderer, scene, base, world, signal, slice }) {
   const id = idPass(renderer), log = exposureLog();
   const settle = async make => { try { return await make(); } catch (error) { if (signal?.aborted) throw error; console.error(error); return null; } };
   // 차례로 준비한다: 둘 다 셰이더를 미리 컴파일하며 판정 메쉬를 잠시 빌린다.
   const sky = await settle(() => prepareSkyAds({ renderer, scene, base, signal, id, log }));
-  const ground = await settle(() => prepareGroundAds({ renderer, scene, base, world, signal, id, log }));
+  const ground = await settle(() => prepareGroundAds({ renderer, scene, base, world, signal, id, log, slice }));
   return {
     sky, ground, log: log.entries,
     /** 그리기 전. 움직임 줄이기를 켠 화면에는 하늘 광고를 띄우지 않는다. */
@@ -32,6 +32,8 @@ export async function prepareAds({ renderer, scene, base, world, signal }) {
       sky?.measure(now, camera, depthTexture);
       ground?.measure(now, camera, depthTexture);
     },
+    /** 전투를 열거나 닫았다. 화면 위의 버튼과 패널이 바뀐다. */
+    changeMode() { id.forget(); },
     light(level) { ground?.light(level); },
     dispose() { sky?.dispose(); ground?.dispose(); id.dispose(); },
   };

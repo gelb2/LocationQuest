@@ -78,7 +78,7 @@ cd .. && npm run check:map && node verification/audit-map-features.mjs <구역> 
 
 ### 2-C. 서울 광고 자리(ads)
 
-서울 구역 목록이나 서울 조각이 바뀌면 저장소 루트에서 `node game-map/tools/ads/ground-sites.mjs`를 돌려 [지상 광고판 자리](../../../SKY-ADS-CANON.md#지상-광고판-자리) 파일을 다시 쓰고 `npm test --workspace game-map`의 광고 시험을 통과시킨다.
+서울 조각이 바뀌면 저장소 루트에서 `node game-map/tools/ads/ground-sites.mjs`를 돌려 [지상 광고판 자리](../../../SKY-ADS-CANON.md#지상-광고판-자리) 파일을 다시 쓰고 `npm test --workspace game-map`의 광고 시험을 통과시킨다.
 
 ## 3. 2D·3D 검사
 

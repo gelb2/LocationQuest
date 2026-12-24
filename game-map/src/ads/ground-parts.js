@@ -1,5 +1,5 @@
 // 정본: [지상 광고판 모형](../../../SKY-ADS-CANON.md#지상-광고판-모형)
-// 지상 광고판 한 자리를 메쉬 조각으로 깎는다: 테두리, 함체(판 뒤 상자), 기둥·브래킷·트러스, 점검 발판, 광고 판, 전광판 픽셀 격자.
+// 지상 광고판 한 자리를 메쉬 조각으로 깎는다: 테두리, 함체(판 뒤 상자), 기둥·브래킷·트러스, 점검 발판, 광고 판. 전광판의 픽셀 격자는 ground.js의 셰이더가 그린다.
 // 자리 좌표: 판 가운데가 원점, 판 앞쪽이 +z, 판 크기 w×h(m). 쉘터 광고 상자는 정류장 모형에 이미 있으니 광고 판만 붙인다.
 import * as THREE from 'three';
 
@@ -7,8 +7,12 @@ import * as THREE from 'three';
 export const pieceColor = { frame: '#24282d', cabinet: '#353a40', pole: '#6b7177', bracket: '#4b5157', truss: '#5f666d', walk: '#565d66', plinth: '#8c8f8f' };
 /** 전광판 픽셀 격자 간격(m). */
 export const ledPitch = .08;
+/** 조각을 깎는 기준 크기(m). 자리마다 판 크기에 맞춰 가로·세로를 늘이거나 줄여 인스턴스 하나로 그린다. */
+export const canonical = { 'wall-screen': [12, 6.75], 'roof-screen': [12, 6.75], 'roof-board': [12, 6.75], 'pole-board': [8, 4], 'pole-screen': [8, 4], column: [1.2, 2.4], shelter: [.98, 1.6], 'media-pole': [1.35, 2.4], 'media-pole-face': [1.35, 2.4], 'roof-floor': [12, 6] };
 /** 판 종류마다 땅(또는 옥상·벽)에서 판 아랫변까지 높이. */
-export const lift = { 'pole-board': 4, 'pole-screen': 4, 'roof-screen': 2, column: .3, 'media-pole': 2.6, 'media-pole-face': 2.6 };
+export const lift = { 'pole-board': 4, 'pole-screen': 4, 'roof-screen': 2, 'roof-board': 2, column: .3, 'media-pole': 2.6, 'media-pole-face': 2.6 };
+/** 크기가 다른 판의 아랫변 높이. 기둥과 다리도 판 세로와 같은 비율로 늘거나 줄어든다. */
+export const liftOf = (kind, h) => lift[kind] * h / canonical[kind][1];
 /** 미디어폴(세 면 기둥)의 한 변(m). 광고 판 가운데에서 기둥 축까지는 변 / (2√3). */
 export const poleSide = 1.5;
 export const screens = new Set(['wall-screen', 'roof-screen', 'pole-screen', 'media-pole', 'media-pole-face']);
@@ -26,16 +30,13 @@ function frame(w, h, t, depth, z) {
     box([t, h, depth], [-w / 2 - t / 2, 0, z]), box([t, h, depth], [w / 2 + t / 2, 0, z])];
 }
 
-/** 자리 종류와 크기로 조각 목록을 만든다. 돌려준 조각: { piece, geometry }. piece는 pieceColor의 이름 또는 'panel'·'grid'. */
+/** 자리 종류와 크기로 조각 목록을 만든다. 돌려준 조각: { piece, geometry }. piece는 pieceColor의 이름 또는 'panel'. */
 export function boardPieces(kind, [w, h]) {
   const pieces = [], put = (piece, ...geometries) => geometries.forEach(geometry => pieces.push({ piece, geometry }));
   put('panel', new THREE.PlaneGeometry(w, h));
   if (kind === 'shelter') return pieces;
-  if (screens.has(kind)) {
-    const grid = new THREE.PlaneGeometry(w, h).translate(0, 0, .015), uv = grid.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / ledPitch, uv.getY(i) * h / ledPitch);
-    put('grid', grid);
-  }
+  // 옥상 바닥 현수막: 천을 누르는 가장자리 각목 넷. 판과 함께 하늘을 본다.
+  if (kind === 'roof-floor') { put('frame', ...frame(w, h, .12, .1, -.03)); return pieces; }
   if (kind === 'media-pole' || kind === 'media-pole-face') {
     // 미디어폴: 세 면 기둥의 광고 면 하나. 첫 면(media-pole)이 기둥 몸체(삼각 기둥, 아래 안내 상자, 위 덮개)를 함께 가진다.
     put('frame', ...frame(w, h, .05, .06, -.02));
@@ -54,7 +55,7 @@ export function boardPieces(kind, [w, h]) {
     // 벽에서 0.35m 나온 함체와 벽에 박는 브래킷 네 개.
     put('cabinet', box([w, h, .3], [0, 0, -.16]));
     for (const x of [-w / 2 + .4, w / 2 - .4]) for (const y of [-h / 2 + .3, h / 2 - .3]) put('bracket', box([.16, .16, .1], [x, y, -.33]));
-  } else if (kind === 'roof-screen') {
+  } else if (kind === 'roof-screen' || kind === 'roof-board') {
     // 옥상 바닥(판 아래 2m)에서 서는 다리와 뒤로 버티는 빗대, 가로 보.
     const legs = Math.max(2, Math.round(w / 4)), floor = -h / 2 - lift[kind];
     put('cabinet', box([w, h, .5], [0, 0, -.26]));

@@ -68,7 +68,7 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/sky-check.mjs /tmp/lq-sky 150; bash .agents/team/tools/gpu-lock.sh release $$
    ```
 
-7. 지도에 붙인 지상 광고판·전광판을 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 자리 파일의 보는 자리에 카메라를 세워 외벽 전광판(교차로 규칙·OpenStreetMap), 옥상 전광판, 쉘터 광고 면, 남산 전광판의 노출 기록과 낮·밤 화면을 남긴다. 자리를 다시 정할 때는 먼저 자리 정하기 도구를 돌린다(OpenStreetMap 추출은 `osm_ads.py`).
+7. 지도에 붙인 지상 광고판·전광판을 확인한다. 광주·광고를 끈 서울은 광고 파일을 받지 않고, `ads=1`인 서울은 자리 파일의 보는 자리에 카메라를 세워 외벽 전광판(교차로 규칙·OpenStreetMap), 옥상 전광판, 쉘터 광고 면, 남산 전광판의 노출 기록과 낮·밤 화면을 남긴다. 지도 조각이나 자료가 바뀌었을 때는 먼저 자리 정하기 도구를 돌린다. 자료 파일은 [구청 허가와 기금조성 목록](../../game-map/tools/ads/rooftop_permits.py), [확인된 전광판과 백화점](../../game-map/tools/ads/real_screens.py), [OpenStreetMap](../../game-map/tools/ads/osm_ads.py) 도구가 만든다.
 
    ```sh
    node game-map/tools/ads/ground-sites.mjs

@@ -40,9 +40,9 @@ try {
     await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 180000 });
     const ready = Date.now() - started;
     await page.waitForTimeout(8000);
-    const entry = { ready, adRequests, errors, skyAds: await page.evaluate(() => Boolean(window.__skyAds)), flights: [], shots: [] };
+    const entry = { ready, adRequests, errors, skyAds: await page.evaluate(() => Boolean(window.__ads?.()?.sky)), flights: [], shots: [] };
     for (let second = 0; second < seconds; second++) {
-      const flying = await page.evaluate(() => window.__skyAds?.flying ?? null);
+      const flying = await page.evaluate(() => window.__ads?.()?.sky?.flying ?? null);
       if (flying && (!entry.flights.length || entry.flights.at(-1).token !== flying.token)) entry.flights.push({ at: second, ...flying });
       if (flying) Object.assign(entry.flights.at(-1), flying);
       // 매체마다 지나가는 중간쯤에 한 장.
@@ -53,8 +53,8 @@ try {
       }
       await page.waitForTimeout(1000);
     }
-    entry.log = await page.evaluate(() => window.__skyAds?.log ?? null);
-    entry.header = await page.evaluate(() => window.__skyAds?.header?.source ?? null);
+    entry.log = await page.evaluate(() => window.__ads?.()?.sky?.log ?? null);
+    entry.header = await page.evaluate(() => window.__ads?.()?.sky?.header?.source ?? null);
     result.cases[name] = entry;
     console.log(name, '광고 파일', adRequests.length, '하늘 광고', entry.skyAds, '지나감', entry.flights.length, '노출', entry.log?.length ?? 0, errors.length ? '오류 ' + errors.length : '');
     await context.close();

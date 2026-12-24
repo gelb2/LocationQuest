@@ -100,7 +100,7 @@ export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa
       // 판은 한 장씩 판정한다(겹친 판은 서로의 픽셀을 덮는다).
       for (const x of [-.35, 0, .35]) {
         const at = along(camera, x, band, range), matrix = new THREE.Matrix4().lookAt(at, camera.position, THREE.Object3D.DEFAULT_UP).setPosition(at).multiply(new THREE.Matrix4().makeRotationY(Math.PI));
-        const [result] = await id.measure([{ matrix, size }], camera, depthTexture);
+        const [result] = await id.measure([{ matrix, size }], 1, camera, depthTexture);
         shares.push(result.creativeShare);
       }
       const mean = shares.reduce((a, b) => a + b, 0) / shares.length;
@@ -172,9 +172,9 @@ export async function prepareSkyAds({ renderer, scene, base, provider = 'metamoa
       lastMeasure = now;
       measuring = true;
       const flight = current, panels = flight.vehicle.panels.map(panel => ({ matrix: panel.matrixWorld.clone(), size: panel.userData.size }));
-      id.measure(panels, camera, depthTexture).then(results => {
+      id.measure(panels, panels.length, camera, depthTexture).then(results => {
         measuring = false;
-        const best = results.sort((a, b) => b.screenShare - a.screenShare)[0];
+        const best = results.slice(0, panels.length).sort((a, b) => b.screenShare - a.screenShare)[0];
         flight.gate.update(performance.now(), best, pageActive());
       }, error => { measuring = false; console.error(error); });
     },
