@@ -108,8 +108,8 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
     return address.get('city') === 'seoul' || Boolean(document.querySelector('#boot:not([hidden])'));
   });
   await page.locator(source).click(wait);
-  // 전투를 나갈 때는 중단 결산 판에서 닫기를 골라야 나간다.
-  if (!on) await page.locator('#battle-debrief[data-modal] [data-say="닫기"]').click(wait);
+  // 작전 경로가 있는 서울 전투는 중단 결산 판에서 닫기를 골라야 나간다. 광주시 전투는 판 없이 나간다.
+  if (!on && new URL(page.url()).searchParams.get('city') === 'seoul') await page.locator('#battle-debrief[data-modal] [data-say="닫기"]').click(wait);
   if (operation) await page.locator('.argos-operation [data-go]').click(wait);
   if (shots) {
     await page.waitForFunction(() => window.fadePart?.effect.getTiming().duration === 350, null, wait);
