@@ -112,7 +112,10 @@ async function tileAt(id) {
   if (cache.has(id)) return cache.get(id);
   const { bytes } = await loadTile('', index, id, { fetcher, hash: async data => index && createHash('sha256').update(data).digest('hex') });
   const layers = Object.fromEntries(Object.entries(bytes).map(([name, value]) => [name, readJson(value)]));
-  const data = tileScene(index, id, layers), offset = frame.middle(id), [ox, oz] = offset;
+  const data = tileScene(index, id, layers);
+  // 모의의 땅은 모두 0m다. 상판도 맞추지 않으면 다리 위의 등장 자리가 상판 높이와 어긋나 모두 버려진다.
+  for (const deck of data.mobility.bridges) deck.deckY = 0;
+  const offset = frame.middle(id), [ox, oz] = offset;
   const move = ring => ring.map(([x, z]) => [x + ox, z + oz]);
   const shape = ring => {
     const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
