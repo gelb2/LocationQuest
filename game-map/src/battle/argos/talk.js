@@ -1,5 +1,5 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { letterPace, say } from '../copy/index.js';
+import { language, letterPace, say } from '../copy/index.js';
 import { isOwn } from '../copy/own.js';
 
 const heading = /^>\s*\[?(?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT)\b/;
@@ -152,12 +152,22 @@ export function talkScore({ text, own = [], irregular }, pace = 1, random = Math
 /** 말풍선 차례. 폭발이나 왼쪽 로그와 따로 흐르고, 한 장을 다 읽을 시간이 지나야 다음 장으로 넘어간다.
  * 지난 기록(`recall`)은 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다.
  * 방송에 딸린 벌(`urgent`)은 읽던 장을 멈추고 바로 끼어들고, 멈춘 장을 처음부터 다시 띄운 뒤 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다.
+ * 장은 적는 함수로도 받는다. 언어가 바뀌었으면 다음 장을 열 때 새 언어로 다시 나누고, 읽은 만큼의 자리에서 잇는다.
  * `cue` 가 있는 벌은 여는 순간 함께 낼 방송을 부른다. 방송 자리가 비지 않아 false 를 받으면 기다린다. */
 export function talkTrack(view, notice, random = Math.random) {
   const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
   let set, paused, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
   const pageAt = () => set.index < 0 ? opening : set.pages[set.index].line;
+  /** 언어가 바뀐 벌의 장을 다시 나눈다. */
+  function relay() {
+    if (!set.lay || set.tongue === language()) return;
+    const before = set.pages.length;
+    set.pages = set.lay();
+    set.tongue = language();
+    if (set.index > 0) set.index = Math.min(set.pages.length - 1, Math.floor(set.index * set.pages.length / before));
+  }
   function open() {
+    relay();
     const line = pageAt();
     pace = letterPace();
     time = talkTime(line.text, pace); clock = 0; shown = undefined; beat = 0;
@@ -172,7 +182,9 @@ export function talkTrack(view, notice, random = Math.random) {
   return {
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
     push(pages, { recall, urgent: now, read, cue } = {}) {
-      if (pages.length) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read, cue });
+      const lay = typeof pages === 'function' ? pages : undefined;
+      if (lay) pages = lay();
+      if (pages.length) (now ? urgent : waiting).push({ pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, read, cue });
       else { cue?.(); read?.(); }
     },
     clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },

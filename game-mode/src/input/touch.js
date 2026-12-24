@@ -16,7 +16,7 @@ const activeBattle = () => !battle || document.body.hasAttribute('data-battle');
 const root = document.createElement('div');
 root.id = 'touch-ui';
 root.innerHTML = `
-  <div id="stick-zone" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div></div>
+  <div id="stick-zone" data-say-label="주행 조작" aria-label="주행 조작"><div id="stick-base"><div id="stick-knob"></div></div></div>
   <div id="fire-pad">${battle ? touchPad : `
       <button type="button" class="tbtn tbtn-main" data-touch="main">주포</button>
       <button type="button" class="tbtn" data-touch="pod"><span>미사일</span></button>

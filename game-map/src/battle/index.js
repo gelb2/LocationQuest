@@ -490,7 +490,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
-    notice(text) { argos.tell(say(text)); },
+    notice(text) { argos.tell(() => say(text)); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
       field.weaveOpen();
