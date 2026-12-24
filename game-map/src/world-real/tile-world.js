@@ -123,7 +123,7 @@ export const tileSlots = touch ? 11 : 16;
 const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 560 : 1500, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
-const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, fineRest = 500, fineQuiet = 1500;
+const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, cameraBack = 70, fineRest = 500, fineQuiet = 1500;
 const longest = 1600, shortest = 800;
 // Milliseconds the camera stays still before the near work of what it sees goes on.
 const stillFor = 400;
@@ -1057,15 +1057,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     refineNext(camera, target, false);
   }
 
-  // 전투 시작 때 시야 안팎 200m에 필요한 근거리 텍스처를 기존 슬롯에 먼저 올린다.
-  async function prepareBattlePlans(camera, target, schedule, progress) {
+  /** 전투 시작 때 시야 안팎 200m에 필요한 근거리 텍스처를 기존 슬롯에 먼저 올린다. 이미 올린 조각은 다시 받지 않는다.
+   * 첫 화면의 로딩에서는 카메라가 아직 출발지에 없으므로 출발지 `from` 둘레를 카메라가 물러서는 만큼 넓혀 고른다. */
+  async function prepareBattlePlans(camera, target, schedule, progress = () => {}, from) {
     battlePlans = true;
     try {
       if (refining) await refining;
       for (let i = 0; i < fineSlots; i++) {
         signal?.throwIfAborted();
         if (closed) throw new DOMException('지도 준비 중단', 'AbortError');
-        const tile = refineNext(camera, target, true);
+        const tile = refineNext(camera, target, true, from);
         if (!tile) break;
         await refining;
         while (tile.arriving && tile.state !== 'gone' && !closed) {
@@ -1075,14 +1076,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (tile.state === 'gone' || closed) throw new DOMException('전투 출발지 변경', 'AbortError');
         progress();
       }
+      performance.mark('전투 평면도 준비 완료', { detail: { tiles: fines.filter(fine => fine.tile).map(fine => fine.tile.id) } });
     } finally { battlePlans = false; }
   }
 
-  function refineNext(camera, target, required) {
+  function refineNext(camera, target, required, from) {
     const close = camera.isPerspectiveCamera || camera.zoom > 2;
-    const at = camera.isPerspectiveCamera ? camera.position : target;
+    const at = from ?? (camera.isPerspectiveCamera ? camera.position : target);
     // The finer plan shows within about 150 m of a close camera; tiles within 200 m of it get one.
-    const want = close ? frame.around(at.x, at.z, fineReach).slice(0, fineSlots).map(({ id }) => tiles.get(id)).filter(tile => tile?.planned) : [];
+    const want = close ? frame.around(at.x, at.z, fineReach + (from ? cameraBack : 0)).slice(0, fineSlots).map(({ id }) => tiles.get(id)).filter(tile => tile?.planned) : [];
     for (const fine of fines) if (fine.tile && !want.includes(fine.tile)) coarse(fine.tile);
     // A tile out of sight keeps the plan it has and gets a fine one when the camera turns to it.
     const tile = want.find(each => (required || inView(each)) && !fines.some(fine => fine.tile === each));
@@ -1861,6 +1863,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         throw error;
       } finally { preparingView = false; }
     },
+    prepareBattlePlans,
     /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
     releaseBattleView() { battleTiles = []; },
     async prepareBattle([x, z], progress, until = signal) {
