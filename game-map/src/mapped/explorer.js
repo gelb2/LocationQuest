@@ -9,6 +9,7 @@ import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
+import { myLocation } from './my-location.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, dayTimeOf } from '../sun-path.js';
 import { openLanguage, placeName, say } from '../battle/copy/index.js';
@@ -175,7 +176,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   let indexing;
   const indexed=()=>indexing??=loadTileIndex(base).catch(error=>{console.error(error);indexing=undefined;return null;});
   indexed();
-  let live, watch, network, goal, walked;
+  let live, network, goal, walked;
   const locate=element('locate');
   const { clock: firstClock, named }=openingLight(configuration), still=configuration.get('still')==='1';
   const recovery=history.state?.mapRecovery??(battle?history.state?.argosCheckpoint:undefined);
@@ -312,6 +313,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     return loaded.promise;
   }
 
+  /** 상태 줄에 고른 언어로 적는다. 전투를 준비하지 않은 지도는 고른 언어를 아직 받지 않아, 받은 뒤에 한 번 더 적는다. */
+  function tellTongue(line, values = () => undefined) {
+    const tell=()=>{status.textContent=say(line,values());return status.textContent;}, told=tell();
+    openLanguage().then(()=>{if(status.textContent===told)tell();});
+  }
+
   /** The places of a region for the map of tiles, and its frame. */
   async function placesData(id) {
     await settled;
@@ -333,11 +340,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       // 목록에는 고른 이름이 먼저 적힌다. 지도가 있는 구역으로 되돌린다.
       showRegion();
       const {title}=regions.find(item=>item.id===id);
-      const tell=()=>{status.textContent=say('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.',{NAME:placeName(title)});return status.textContent;};
-      const told=tell();
+      tellTongue('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.',()=>({NAME:placeName(title)}));
       chrome?.open(true);
-      // 전투를 준비하지 않은 지도는 고른 언어를 아직 받지 않았다.
-      openLanguage().then(()=>{if(status.textContent===told)tell();});
     },
   });
   function showMoved(next, found) {
@@ -393,7 +397,8 @@ export function startMappedExplorer(configuration, boot, cover) {
   function highlightSelected() {
     stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     const place=data.places.landmarks[selected];
-    status.textContent=place.live?'내 위치를 표시합니다.':place.title+' 위치를 표시합니다.';
+    if(place.live)tellTongue('내 위치를 표시합니다.');
+    else status.textContent=place.title+' 위치를 표시합니다.';
   }
 
   // Draws the walk from the current position to the place last chosen, or to the mission.
@@ -883,23 +888,34 @@ export function startMappedExplorer(configuration, boot, cover) {
   element('zoom-out').addEventListener('click',()=>renderer?.zoom(1/1.2));
   element('reset').addEventListener('click',()=>renderer?.reset());
   detail.addEventListener('click',()=>renderer?.detailView());
-  locate.addEventListener('click',()=>{
-    if(!navigator.geolocation){status.textContent='이 브라우저에서는 위치를 볼 수 없습니다.';chrome?.open(true);return;}
-    status.textContent='내 위치를 찾는 중입니다.';
-    if(watch!==undefined)navigator.geolocation.clearWatch(watch);
-    let first=true;
-    watch=navigator.geolocation.watchPosition(({coords})=>{
-      const here=live?.locate(coords);
+  const mine=myLocation({
+    geolocation:navigator.geolocation,
+    press(on){locate.setAttribute('aria-pressed',String(on));},
+    tell(line,problem){
+      tellTongue(line);
+      if(problem&&!battle&&!boot?.onScreen)chrome?.open(true);
+    },
+    found(coords,first){
+      const here=Boolean(live?.locate(coords));
       // 전투와 첫 화면에서는 위치만 적는다. 탐색으로 돌아오면 그 자리에 보인다.
-      if(battle||boot?.onScreen){if(here){first=false;locate.setAttribute('aria-pressed','true');}return;}
-      if(!here){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
+      if(!here||battle||boot?.onScreen)return here;
       if(first)select(data.places.landmarks.indexOf(live.self),false);
       else{renderer?.refresh();guide();}
-      first=false;
-      locate.setAttribute('aria-pressed','true');
-    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');if(!battle&&!boot?.onScreen)chrome?.open(true);},
-    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+      return true;
+    },
+    off(){
+      if(live&&data?.places.landmarks[selected]===live.self){
+        selected=-1;stopButtons.forEach(button=>button.setAttribute('aria-pressed','false'));
+      }
+      // 2D 지도를 보는 동안 뒤에 둔 3D 지도에서도 지운다.
+      for(const view of [{renderer,live},parked]){
+        if(view?.live)view.live.self.point=undefined;
+        view?.renderer?.route();view?.renderer?.refresh();
+      }
+      walked=undefined;stageNote.hidden=true;
+    },
   });
+  locate.addEventListener('click',()=>mine.toggle());
   const times=Object.keys(dayTimes), nextTime=()=>times[(times.indexOf(time)+1)%times.length];
   function nameTime() {
     light.textContent=dayTimes[nextTime()];

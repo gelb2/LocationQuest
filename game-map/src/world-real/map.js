@@ -184,7 +184,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       roofAt: space.topAt,
       shot(place) {
         // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
-        const focus = data.places.landmarks.find(item => item.id === active);
+        const focus = data.places.landmarks.find(item => item.id === active && item.point);
         const [px, pz] = modelAt(focus) ?? [place.x, place.z];
         const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(px, pz) : { subjects: world.subjects, offset: [0, 0] };
         const stage = tiles ? shifted([ox, oz]) : space, x = px - ox, y = place.y, z = pz - oz;
