@@ -3,13 +3,14 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-export const built = join(root, '.local-data/cheat-build');
+// 앞선 빌드와 견줄 때는 LQ_CHEAT_BUILD 로 그 빌드의 폴더를 준다.
+export const built = resolve(process.env.LQ_CHEAT_BUILD ?? join(root, '.local-data/cheat-build'));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 export const battlePath = '/game-map/index.html?city=seoul&view=3d&battle=1&light=day';
 
@@ -22,10 +23,11 @@ export function fileFor(url) {
   return join(root, 'public', path);
 }
 
-/** 운영 서버가 답하는 주소에 저장된 것이 없을 때의 답을 준다. 로그인하지 않은 방문자, 운영자가 고치지 않은 문구와 건물이다. */
+/** 운영 서버가 답하는 주소에 저장된 것이 없을 때의 답을 준다. 로그인하지 않은 방문자, 운영자가 고치지 않은 문구, 건물, 코스다. */
 export function answerFor(url) {
   if (url.startsWith('/api/me/')) return '{"places":[]}';
   if (url === '/api/map/argos-copy') return defaultsText();
+  if (['/api/map/argos-course', '/api/map/tours'].includes(url)) return '{"v":1,"revision":0,"content":{}}';
   const [, city] = /^\/api\/map\/buildings\/([a-z]+)\/edits$/.exec(url) ?? [];
   if (city) return JSON.stringify(editsOf(city));
 }
