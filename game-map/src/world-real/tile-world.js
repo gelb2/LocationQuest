@@ -56,7 +56,7 @@ import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { landingKeeper, landingSpots } from './landing-spots.js';
-import { mapShelf } from '../mapped/map-shelf.js';
+import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
 import { receiveTiles } from '../mapped/launch-files.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
@@ -145,7 +145,7 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received, shelf = mapShelf() }, { reflection, lifetime, signal, time }) {
   // 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
   const hooks = roams || battleReady ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
   hooks?.catch(() => {});
@@ -159,11 +159,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
   const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
   const requiredTiles = publishedBuildingTiles(city, index, editor);
-  // 첫 화면 비행의 조각은 묶음으로 받아 브라우저 저장소에 둔다. 조각을 여는 쪽은 이름으로 부르고, 있으면 저장소에서 꺼낸다.
-  const shelf = mapShelf(), flightPacks = openingFlight && index.flight?.packs;
-  const flightFiles = flightPacks && shelf.receive(base, flightPacks, signal);
+  // 첫 화면 비행과 출발지의 조각은 묶음으로 받아 브라우저 저장소에 둔다. 조각을 여는 쪽은 이름으로 부르고, 있으면 저장소에서 꺼낸다.
+  const flightPacks = openingFlight && index.flight?.packs, { packs, known } = mapPacks(index, true);
+  const flightFiles = flightPacks && shelf.receive(base, packs, { known, signal });
   flightFiles?.catch(() => {});
-  shelf.watch(received);
+  lifetime.defer(shelf.watch(received));
   const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, fetcher: shelf.fetch, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker, published: publishedSettings }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
   const named = tileNames(base, index, { signal });
@@ -495,13 +495,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const flightIds = flightPacks?.flatMap(pack => pack.tiles) ?? flightPlan?.ordered.map(([id]) => id).filter(id => index.tiles[id]) ?? [];
   const landingReady = id => { const tile = tiles.get(id); return Boolean(tile?.planned && tile.state === 'built' && !tile.arriving && tile.flightWarmed); };
   const keeper = landingKeeper(landingSpots(frame, flightIds, tileReach(touch, { above: true }).open), landingReady);
-  /** 비행이 쓸 파일을 모두 받는다. 묶음이 없는 개발 서버에서는 하나씩 받는다. 운영자가 고친 건물의 파일은 묶음에 없어 따로 받는다. */
+  /** 비행과 출발지 12곳이 쓸 파일을 모두 받는다. 묶음이 없는 개발 서버에서는 하나씩 받는다. 운영자가 고친 건물의 파일은 묶음에 없어 따로 받는다. */
   async function receiveFlight({ progress } = {}) {
-    shelf.watch(amount => { progress?.(); received?.(amount); });
+    const stop = shelf.watch(progress), ids = [...new Set([...flightIds, ...index.starts?.packs.flatMap(pack => pack.tiles) ?? []])];
     // 묶음을 끝내 못 받으면 빠진 파일을 하나씩 받는다.
     const packed = await flightFiles?.then(() => true, error => { signal?.throwIfAborted(); console.error(error); });
-    if (!packed) await receiveTiles(base, index, flightIds, { signal, fetcher: shelf.fetch, progress });
-    await settings.receive(flightIds, { whole: !packed, progress });
+    if (!packed) await receiveTiles(base, index, ids, { signal, fetcher: shelf.fetch, progress });
+    await settings.receive(ids, { whole: !packed, progress });
+    stop();
   }
   function openFlight(id) {
     if (!index.tiles[id]) return true;

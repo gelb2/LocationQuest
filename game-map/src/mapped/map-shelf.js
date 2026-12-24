@@ -31,18 +31,19 @@ export async function splitPack(body, { file, progress }) {
   } finally { reader.cancel().catch(() => {}); }
 }
 
-/** 비행 조각의 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
+/** 첫 화면 비행과 출발지 12곳의 조각 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
  * 저장소를 쓸 수 없거나 자리가 모자라면 이 페이지가 쓰는 동안만 브라우저의 Blob으로 둔다. */
 export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   const held = new Map(), coming = new Map(), asked = new Map(), count = { done: 0, total: 0 };
-  let shelf, watcher;
+  const watchers = new Set(), works = new Map();
+  let shelf, surveyed, whole;
   const opened = (async () => {
     try { shelf = await store?.open(shelfName); } catch { /* 저장소를 막은 브라우저 */ }
   })();
   /** 다 받았을 때만 두 수가 같다. */
-  function tell() {
-    const total = Math.ceil(count.total / megabyte);
-    watcher?.({ done: count.done >= count.total ? total : Math.floor(count.done / megabyte), total });
+  function tell(only) {
+    const total = Math.ceil(count.total / megabyte), now = { done: count.done >= count.total ? total : Math.floor(count.done / megabyte), total };
+    for (const watcher of only ? [only] : watchers) watcher(now);
   }
 
   async function put(path, bytes) {
@@ -55,21 +56,21 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
     asked.delete(path);
   }
 
-  /** 저장소를 훑어 온전한 묶음의 파일만 쓰기로 하고 나머지는 지운다. 파일이 하나라도 없어진 묶음은 다시 받는다. 돌려주는 것은 다시 받을 묶음이다. */
+  /** 저장소를 훑어 온전한 묶음의 파일만 쓰기로 하고 나머지는 지운다. 파일이 하나라도 없어진 묶음은 다시 받는다. 돌려주는 것은 온전한 묶음의 이름이다. */
   async function survey(base, packs) {
-    if (!shelf) return packs;
-    const kept = new Set((await shelf.keys()).map(request => pathOf(request.url ?? request))), keep = new Set(), missing = [];
-    for (const pack of packs) {
-      const address = pathOf(base + pack.file), list = kept.has(address) && await shelf.match(address).then(found => found.json()).catch(() => undefined);
-      if (!list || !list.every(([name]) => kept.has(pathOf(base + name)))) { missing.push(pack); continue; }
+    const found = new Set();
+    if (!shelf) return found;
+    const kept = new Set((await shelf.keys()).map(request => pathOf(request.url ?? request))), keep = new Set();
+    for (const { file } of packs) {
+      const address = pathOf(base + file), list = kept.has(address) && await shelf.match(address).then(found => found.json()).catch(() => undefined);
+      if (!list || !list.every(([name]) => kept.has(pathOf(base + name)))) continue;
+      found.add(file);
       keep.add(address);
       for (const [name, size] of list) { keep.add(pathOf(base + name)); held.set(pathOf(base + name), { size }); }
-      count.done += pack.bytes;
     }
     // 옛 판의 파일을 먼저 지워야 새 묶음이 들어갈 자리가 난다.
     for (const path of kept) if (!keep.has(path)) await shelf.delete(path);
-    tell();
-    return missing;
+    return found;
   }
 
   async function receivePack(base, pack, signal) {
@@ -103,39 +104,48 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
   }
 
   return {
-    /** 받은 양을 MB로 알린다. 늦게 불러도 지금 값을 바로 준다. */
-    watch(listener) { watcher = listener; if (count.total) tell(); },
-    /** `packs` 는 조각 목록(tiles/index.json)의 `flight.packs` 이고, 처음 보일 조각이 맨 앞에 있다. 첫 묶음을 혼자 받고 나머지를 둘씩 받는다. */
-    async receive(base, packs, signal) {
-      count.total += packs.reduce((sum, pack) => sum + pack.bytes, 0);
-      const works = packs.map(pack => {
+    /** 받은 양을 MB로 알린다. 늦게 불러도 지금 값을 바로 준다. 돌려준 함수를 부르면 그만 알린다. */
+    watch(listener) {
+      if (!listener) return () => {};
+      watchers.add(listener);
+      if (count.total) tell(listener);
+      return () => watchers.delete(listener);
+    },
+    /** 묶음을 `packs` 의 차례로 받는다. 첫 묶음을 혼자 받고 나머지를 둘씩 받는다. 받았거나 받는 묶음은 다시 받지 않는다.
+     * `known` 은 이 지도의 모든 묶음이다. 거기 없는 파일은 저장소에서 지운다. */
+    async receive(base, packs, { known = packs, signal } = {}) {
+      const fresh = packs.filter(pack => !works.has(pack.file)).map(pack => {
         const work = { pack };
         work.promise = new Promise((resolve, reject) => { work.resolve = resolve; work.reject = reject; });
+        work.promise.catch(() => works.delete(pack.file));
+        works.set(pack.file, work);
+        count.total += pack.bytes;
+        for (const id of pack.tiles) coming.set(id, work.promise);
         return work;
       });
-      for (const { pack, promise } of works) {
-        promise.catch(() => {});
-        for (const id of pack.tiles) coming.set(id, promise);
-      }
-      tell();
-      await opened;
-      const missing = new Set(await survey(base, packs).catch(() => packs)), waiting = works.filter(({ pack }) => missing.has(pack));
-      for (const work of works) if (!missing.has(work.pack)) { for (const id of work.pack.tiles) coming.delete(id); work.resolve(); }
+      const all = packs.map(pack => works.get(pack.file).promise);
+      if (fresh.length) tell();
+      whole = await (surveyed ??= opened.then(() => survey(base, known)).catch(() => new Set()));
+      const waiting = fresh.filter(({ pack }) => !whole.has(pack.file));
+      function settle({ pack }) { for (const id of pack.tiles) coming.delete(id); }
+      for (const work of fresh) if (whole.has(work.pack.file)) { count.done += work.pack.bytes; work.resolve(); settle(work); }
+      if (fresh.length) tell();
       async function next() {
         const work = waiting.shift();
         if (!work) return false;
-        await receivePack(base, work.pack, signal).then(work.resolve, work.reject);
-        for (const id of work.pack.tiles) coming.delete(id);
+        await receivePack(base, work.pack, signal).then(work.resolve, error => { count.total -= work.pack.bytes; work.reject(error); });
+        settle(work);
         return true;
       }
-      if (waiting[0] === works[0]) await next();
+      if (waiting[0]?.pack === packs[0]) await next();
       await Promise.all([0, 1].map(async () => { while (await next()); }));
       // 하나를 못 받아도 나머지는 끝까지 받은 뒤에 알린다.
-      await Promise.all(works.map(({ promise }) => promise));
+      await Promise.all(all);
     },
     /** `fetch` 와 같게 부른다. 묶음에 든 조각은 묶음에서 그 파일이 나오는 대로 꺼낸다. 없는 파일은 서버에서 받는다. */
     async fetch(url, options) {
       const path = pathOf(url);
+      await surveyed;
       if (!held.has(path)) {
         const id = path.match(/\/(?:tiles|meshes)\/(-?\d+_-?\d+)[-/]/)?.[1];
         // 묶음을 못 받았으면 파일을 하나씩 받아 본다.
@@ -160,4 +170,10 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
       }
     },
   };
+}
+
+/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다. */
+export function mapPacks(index, flight) {
+  const flying = index.flight?.packs ?? [], starts = index.starts?.packs ?? [];
+  return { packs: flight ? [...flying.slice(0, 1), ...starts.slice(0, 1), ...flying.slice(1), ...starts.slice(1)] : starts, known: [...flying, ...starts] };
 }

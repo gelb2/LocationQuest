@@ -80,7 +80,7 @@ const packedLayers = () => {
       if (existsSync(join(seoul, 'tiles/index.json'))) {
         packTileCoordinates(seoul);
         await bakeLandmarks(seoul);
-        packFlight(seoul);
+        await packFlight(seoul);
       }
     },
   };
@@ -100,7 +100,7 @@ const battleModules = () => {
   } };
 };
 
-/** 전투로 여는 페이지의 스크립트: 3D 지도, 전투, 작전 지도와 작업 스레드. */
+/** 전투로 여는 페이지의 스크립트: 3D 지도, 전투, 작전 지도와 작업 스레드. tile-worker 는 2D 지도만 쓴다. */
 const battlePrefetch = () => ({
   name: 'battle-prefetch',
   enforce: 'post',
@@ -115,7 +115,7 @@ const battlePrefetch = () => ({
       for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
     }
     for (const start of starts) visit(start.fileName);
-    for (const name of Object.keys(bundle)) if (/-worker-[^/]+\.js$/.test(name)) files.add(name);
+    for (const name of Object.keys(bundle)) if (/-worker-[^/]+\.js$/.test(name) && !name.includes('/tile-worker-')) files.add(name);
     this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
   },
 });

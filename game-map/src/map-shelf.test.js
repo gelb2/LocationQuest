@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { mapShelf } from './mapped/map-shelf.js';
+import { mapPacks, mapShelf } from './mapped/map-shelf.js';
 
 const base = 'https://lq.test/cities/seoul/';
 function pack(name, files, tiles) {
@@ -125,7 +125,7 @@ test('저장한 파일이 잘렸거나 해시가 틀리면 버리고 서버에�
 test('조각을 다시 받을 때는 저장분을 버리고, 묶음을 못 받으면 하나씩 받는다', () => {
   const source = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
   assert.match(source, /wait: async signal => \{ await shelf\.forget\(id\); await beforeMapRetry\(signal\); \}/);
-  assert.match(source, /if \(!packed\) await receiveTiles\(base, index, flightIds/);
+  assert.match(source, /if \(!packed\) await receiveTiles\(base, index, ids/);
 });
 
 test('묶음을 다 받기 전에도 먼저 온 조각은 바로 꺼내고, 첫 묶음은 혼자 받는다', async () => {
@@ -150,4 +150,24 @@ test('묶음을 다 받기 전에도 먼저 온 조각은 바로 꺼내고, 첫 
   await done;
   assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
   assert.deepEqual(asked, [both.file, two.file]);
+});
+
+test('같은 묶음을 두 화면이 불러도 한 번만 받고, 다른 화면이 쓰는 묶음은 지우지 않는다', async () => {
+  const store = memory(), asked = [];
+  const first = mapShelf({ store, fetcher: server(asked) });
+  await Promise.all([first.receive(base, [one], { known: [one, two] }), first.receive(base, [one], { known: [one, two] })]);
+  assert.deepEqual(asked, [one.file]);
+  // 다음 페이지는 둘째 묶음만 쓴다. 첫 묶음은 그대로 남는다.
+  await mapShelf({ store, fetcher: server(asked) }).receive(base, [two], { known: [one, two] });
+  assert.ok(store.kept.has('/cities/seoul/' + roads[0]) && store.kept.has('/cities/seoul/' + mesh[0]));
+  const again = [], page = mapShelf({ store, fetcher: server(again) });
+  await page.receive(base, [one, two], { known: [one, two] });
+  assert.deepEqual(again, []);
+});
+
+test('첫 화면은 비행의 첫 묶음과 기본 출발지를 먼저, 나머지 출발지를 맨 뒤에 받는다', () => {
+  const index = { flight: { packs: ['f0', 'f1', 'f2'] }, starts: { packs: ['s0', 's1', 's2'] } };
+  assert.deepEqual(mapPacks(index, true).packs, ['f0', 's0', 'f1', 'f2', 's1', 's2']);
+  assert.deepEqual(mapPacks(index), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
+  assert.deepEqual(mapPacks({}, true).packs, []);
 });

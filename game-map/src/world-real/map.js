@@ -885,13 +885,40 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const [dx, dz] = roadGrid(tiles.index, tiles.region);
       return new THREE.Vector3(at[0] + dx, 0, at[1] + dz);
     }
-    function startPreview(at) {
+    let startTurn = 0, startWork = Promise.resolve();
+    /** 고른 출발지를 짓기 시작하고, 투입할 때 할 준비까지 마치면 끝난다. 다른 곳을 고르거나 작전 화면을 닫으면 그만둔다. */
+    function startPreview(at, progress = () => {}) {
       if (!tiles?.battleReady || landing || closed) return;
+      const turn = ++startTurn, current = () => turn === startTurn && !closed && !landing;
       operationPreview = previewPoint(at);
       const { x, z } = operationPreview;
       world.approach(operationPreview);
       if (flyover) operationPreviewTiles = world.reserveLandingView(operationPreview);
-      if (!prepared) warmBattle({ at: [x, z], yaw: Math.PI }).catch(() => {});
+      const start = { at: [x, z], yaw: Math.PI };
+      if (!prepared) warmBattle(start).catch(() => {});
+      return startWork = startWork.catch(() => {}).then(() => current() && prepareStart(start, operationPreview, current, progress));
+    }
+    async function prepareStart(start, spot, current, progress) {
+      if (!prepared) await warmBattle(start);
+      if (!flyover) {
+        await world.prepareBattle(start.at, part => { if (current()) progress(part); });
+        if (!current()) return;
+        prepared.position(start, cameras.state);
+        await warmStaged();
+        return;
+      }
+      for (;;) {
+        if (!current()) return;
+        const built = operationPreviewTiles.map(id => world.flightReady(id, true)).filter(tile => tile?.flightWarmed);
+        progress(built.length / operationPreviewTiles.length);
+        if (built.length === operationPreviewTiles.length) {
+          for (const tile of built) await prepared.prepareMiniMap(tile);
+          break;
+        }
+        await new Promise(resolve => setTimeout(resolve, 32));
+      }
+      if (current()) await world.prepareBattleDetails(spot, prepare);
+      if (current()) await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, undefined, spot);
     }
     return {
       snapshot() {
@@ -933,6 +960,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,
       clearOperationPreview() {
+        startTurn++;
+        if (!flyover && !battle) world.releaseBattleView?.();
         operationPreview = undefined;
         if (operationPreviewTiles.length) world.reserveLandingView();
         operationPreviewTiles = [];

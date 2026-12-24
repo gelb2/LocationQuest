@@ -163,3 +163,12 @@ test('입력이 없어 을지로 중간 길로 시작해도 직접 정한 출발
   assert.equal(readOperation(store).origin.id, hongdae.id);
   assert.doesNotMatch(operationLog({ origin: hongdae, names: ['신림동'] }).join(''), /NaN|undefined/);
 });
+
+test('고른 출발지를 다 지을 때까지 출발 단추를 끄고, 첫 로딩에서 받은 묶음으로 짓는다', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  const operation = read('./battle/operation.js'), map = read('./world-real/map.js'), explorer = read('./mapped/explorer.js');
+  assert.match(operation, /go\.disabled = landing \|\| !Number\.isFinite/);
+  assert.match(operation, /Promise\.resolve\(preview\(at, fill\)\)\.catch\(console\.error\)\.then/, '준비하지 못해도 단추는 다시 켠다');
+  assert.match(map, /return startWork = startWork\.catch\(\(\) => \{\}\)\.then\(\(\) => current\(\) && prepareStart/);
+  assert.match(explorer, /ticket===1&&chrome&&!boot\?\.looking&&city\.id==='seoul'\?receiveStarts\(signal\)/);
+});

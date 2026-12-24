@@ -79,6 +79,6 @@ test('2D 지도의 주소도 로딩 안에서 투입을 준비하고, 데이터 
   assert.match(source, /if\(chrome&&!apart&&!battle\)\{\s*flatSoon=true;\s*try\{await choose\('3d'\);\}finally\{flatSoon=false;\}/);
   assert.ok(source.indexOf('battleReceived=battleSoon?Promise.all([receiveBattle(signal),receiveAmbience()') < source.indexOf('module.makeMappedWorld('), '전투 스크립트는 지도를 짓는 동안 받는다');
   assert.match(source, /Promise\.all\(\[tiles,receiveBattle\(signal\),receiveAmbience\(\)/, '배경 소리도 단추 뒤에 받지 않는다');
-  const wait = source.indexOf('await launchReady');
+  const wait = source.indexOf('await Promise.all([launchReady,startsReceived])');
   assert.ok(wait > 0 && wait < source.indexOf('overlay.hidden=true;\n      if(boot?.choice)'), '받기를 기다린 뒤 로딩 막을 걷는다');
 });

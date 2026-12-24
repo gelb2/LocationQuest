@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { packFlight } from '../tools/pack-flight.mjs';
+import { packFlight, startTiles } from '../tools/pack-flight.mjs';
 import { splitPack } from './mapped/map-shelf.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { flightTiles, makeFlyover } from './world-real/flyover.js';
@@ -24,17 +24,24 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
   }
   const index = { schemaVersion: 1, grid: { size: 960, west: east - 20 * 960, north: north + 20 * 960 }, regions: { here: [east, north] }, tiles };
   write('tiles/index.json', JSON.stringify(index)); write('buildings/current.json', JSON.stringify({ tiles: {}, meshes }));
-  const packs = packFlight(root, 400), found = new Map(), list = JSON.parse(readFileSync(join(root, 'tiles/index.json')));
+  const { flight: packs, starts } = await packFlight(root, 400), found = new Map(), list = JSON.parse(readFileSync(join(root, 'tiles/index.json')));
   assert.deepEqual(list.flight.packs, packs);
+  assert.deepEqual(list.starts.packs, starts);
   assert.ok(packs.length > 1);
-  for (const { file, bytes } of packs) {
-    assert.match(file, /^flight\/\d+-[0-9a-f]{12}\.bin$/);
+  for (const { file, bytes } of [...packs, ...starts]) {
+    assert.match(file, /^(flight|starts)\/\d+-[0-9a-f]{12}\.bin$/);
     const body = readFileSync(join(root, file));
     assert.equal(body.length, bytes);
     await splitPack(new Response(body).body, { file: (name, data) => { found.set(name, Buffer.from(data).toString()); } });
   }
-  const frame = tileFrame(index, 'here'), ids = flightTiles(makeFlyover(frame), frame).ordered.map(([id]) => id), packed = new Set(packs.flatMap(pack => pack.tiles));
+  const frame = tileFrame(index, 'here'), ids = flightTiles(makeFlyover(frame), frame).ordered.map(([id]) => id), packed = new Set([...packs, ...starts].flatMap(pack => pack.tiles));
+  assert.equal(packed.size, [...packs, ...starts].flatMap(pack => pack.tiles).length, '두 묶음에 겹쳐 담지 않는다');
+  // 기본 출발지가 앞이고, 12곳의 자리가 모두 들어 있다.
+  const places = startTiles(index, frame);
+  assert.equal(places.length, 12);
+  for (const id of places.flat()) assert.ok(packed.has(id), id);
+  assert.ok(places[0].filter(id => !ids.includes(id)).every(id => starts[0].tiles.includes(id)));
   for (const id of ids) assert.ok(packed.has(id), id);
   for (const id of packed) for (const [name, data] of written) if (name.includes(`/${id}/`) || name.includes(`/${id}-`)) assert.equal(found.get(name), data, name);
-  assert.deepEqual(packFlight(root, 400), packs);
+  assert.deepEqual(await packFlight(root, 400), { flight: packs, starts });
 });

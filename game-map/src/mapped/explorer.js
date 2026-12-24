@@ -2,6 +2,7 @@ import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { watchRelease } from './new-release.js';
 import { whileLoading } from '../battle/loading.js';
+import { mapPacks, mapShelf } from './map-shelf.js';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { readyOperation } from '../battle/operation-ready.js';
 import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-address.js';
@@ -90,6 +91,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   try{tabStore=window.sessionStorage;}catch{/* 저장을 거부하면 표시 없이 연다. */}
   const guard=preparationGuard(tabStore,window);
   let switching=false, staging, planning=false, bootOpening, previousView, parked, modulesReady, flatSoon=false, preparedOperation;
+  const shelf=mapShelf();
 
   // 배경 소리는 첫 손짓에 켜진다. 그때 스크립트를 받거나 소리를 만들지 않게 로딩에서 끝낸다.
   const receiveAmbience=()=>import('../sound/ambience-synth.js').then(module=>module.prepareAmbience());
@@ -546,6 +548,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       const operationReady=battleSoon&&city.id==='seoul'?readyOperation(async life=>(await import('../battle/operation.js')).prepareOperation({index:tileIndex,base,signal:life}),signal):undefined;
       const battleReceived=battleSoon?Promise.all([receiveBattle(signal),receiveAmbience().catch(console.error)]):undefined;
       // 터치 기기는 2D 지도에서 투입할 때 페이지를 새로 연다. 그때 쓸 파일을 첫 로딩에서 받아 둔다.
+      // 작전 화면에서 고르는 출발지 12곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다. 첫 화면은 비행의 조각과 함께 받는다.
+      const startsReceived=ticket===1&&chrome&&!boot?.looking&&city.id==='seoul'?receiveStarts(signal):undefined;
       const launchReady=ticket===1&&apart&&next==='2d'&&!battle?receiveLaunch(signal):undefined;
       if((boot?.looking||battle&&next==='3d')&&!tiled)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       if(board&&next==='3d'&&!tiled)throw new Error('남산 지도 조각 목록을 열지 못했습니다.');
@@ -590,7 +594,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,received:amount=>boot?.phase('tiles',amount),operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),battleSoon,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,shelf,received:amount=>boot?.phase('tiles',amount),operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),battleSoon,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       if(graphicsLost)throw graphicsLost;
@@ -612,7 +616,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
       }
-      if(launchReady){await launchReady;if(stale()){dispose(candidate);return;}}
+      if(launchReady||startsReceived){await Promise.all([launchReady,startsReceived]);if(stale()){dispose(candidate);return;}}
       if(candidate.battleReady)guard.ready();
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring&&!keep) candidate.restore(kept.view);
@@ -760,6 +764,17 @@ export function startMappedExplorer(configuration, boot, cover) {
       .catch(error=>{modulesReady=undefined;if(!signal?.aborted)console.error(error);});
   }
 
+  /** 출발지 12곳의 조각을 묶음으로 받아 브라우저 저장소에 둔다. 묶음이 없는 개발 서버에서는 고를 때 받는다. 못 받아도 지도는 연다. */
+  async function receiveStarts(signal) {
+    try{
+      const {packs,known}=mapPacks(await indexed());
+      await whileLoading(async progress=>{
+        const stop=shelf.watch(progress);
+        try{await shelf.receive(base,packs,{known,signal});}finally{stop();}
+      },signal);
+    }catch(error){if(!signal.aborted)console.error(error);}
+  }
+
   /** 새로 여는 페이지가 쓸 작전 지도 자료, 전투 스크립트, 출발지와 앞길의 조각을 브라우저에 받아 둔다. 못 받아도 2D 지도는 연다. */
   async function receiveLaunch(signal) {
     const index=city.id==='seoul'?await indexed():undefined;
@@ -768,12 +783,14 @@ export function startMappedExplorer(configuration, boot, cover) {
       preparedOperation??=ready;
       const {launchTiles,receiveTiles}=await import('./launch-files.js');
       const ids=launchTiles(index,region.id,ready),origin=index.regions[region.id],[x,z]=ready.defaults.snapped;
+      // 출발지 묶음에 든 파일은 저장소에서 꺼낸다.
+      const fetcher=(url,options)=>fetchAgain(url,{...options,fetcher:shelf.fetch});
       await whileLoading(progress=>Promise.all([
-        receiveTiles(base,index,ids,{signal,progress}),
+        receiveTiles(base,index,ids,{signal,progress,fetcher}),
         (async()=>{
           const [{receiveSurroundings},{loadBuildingSettings,publishedSettings}]=await Promise.all([import('../world-real/launch-surroundings.js'),import('./building-settings.js')]);
-          const settings=await loadBuildingSettings({base,signal,fetcher:fetchAgain,published:publishedSettings});
-          await receiveSurroundings(base,{origin,aim:{x:x+index.grid.west-origin[0],z:z+origin[1]-index.grid.north},ids,settings,signal,progress,fetcher:fetchAgain});
+          const settings=await loadBuildingSettings({base,signal,fetcher,published:publishedSettings});
+          await receiveSurroundings(base,{origin,aim:{x:x+index.grid.west-origin[0],z:z+origin[1]-index.grid.north},ids,settings,signal,progress,fetcher});
         })(),
       ]),signal);
     }).catch(error=>{if(!signal.aborted)console.error(error);});
@@ -826,9 +843,10 @@ export function startMappedExplorer(configuration, boot, cover) {
       const {openOperation}=preparedOperation??await import('../battle/operation.js');
       if(visits.pending)return;
       const operation=await openOperation({index,city,base,prepared:preparedOperation,cancelled:()=>visits.pending,center:fromBoot||entry?undefined:coords(renderer?.looking?.()),
-        preview:async at=>{
+        preview:async (at,progress)=>{
           if(fromBoot)await bootOpening;
-          if(planning)renderer?.previewOperation?.(at);
+          // 데스크톱의 2D 지도는 세워 둔 3D 지도에서 준비한다. 터치 기기의 2D 지도는 투입할 때 페이지를 새로 연다.
+          if(planning)await (renderer?.previewOperation?renderer:parked?.renderer)?.previewOperation?.(at,progress);
         },armory:at=>arming=(async()=>{
           if(fromBoot)await bootOpening;
           if(life.signal.aborted)return;
@@ -856,6 +874,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       console.error(error);
     } finally {
       renderer?.clearOperationPreview?.();
+      parked?.renderer?.clearOperationPreview?.();
       setAside();
       planning=false;
       visits.resume();

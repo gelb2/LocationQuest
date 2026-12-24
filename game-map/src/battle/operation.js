@@ -250,11 +250,20 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     compute();
   }
   let plans;
-  let previewed;
+  let previewed, preparedFor, landing = false;
+  /** 고른 자리를 짓기 시작한다. 다 지을 때까지 출발 단추를 끄고, 지은 만큼 단추 아래 줄을 채운다. */
   function prepareOrigin(at = origin.at) {
-    if (!preview || previewed === at) return;
+    if (!preview || previewed && previewed[0] === at[0] && previewed[1] === at[1]) return;
     previewed = at;
-    preview(at);
+    landing = true;
+    const fill = part => { if (previewed === at) go.style.setProperty('--ready', String(part)); };
+    fill(0);
+    Promise.resolve(preview(at, fill)).catch(console.error).then(() => {
+      if (previewed !== at || controller.signal.aborted) return;
+      landing = false;
+      fill(0);
+      drawChoices();
+    });
   }
   function compute() {
     const stops = resumed?.plan === 'custom' ? resumed.stops : operationStops(custom, origin, argos.final);
@@ -265,9 +274,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     if (origin === first && !resumed && custom.length === 0) {
       snapped = defaults.snapped;
       rows = defaults.routes;
+      preparedFor = origin;
       prepareOrigin(snapped);
     } else {
-      prepareOrigin();
+      // 경유지만 바꾸면 짓던 자리를 그대로 쓴다.
+      if (preparedFor !== origin) prepareOrigin();
+      preparedFor = origin;
       requestPlans(roads, origin, plans).then(data => {
         if (id !== currentId || controller.signal.aborted) return;
         snapped = data.snapped; rows = data.routes; prepareOrigin(snapped); drawChoices(); paint();
@@ -295,7 +307,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
       list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
     }
-    go.disabled = !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
+    go.disabled = landing || !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
+    go.setAttribute('aria-busy', String(landing));
     showSelection();
   }
   function showSelection() {
@@ -372,6 +385,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     },
     open(onPreview, onArmory) {
       preview = onPreview;
+      previewed = preparedFor = undefined;
       openArmory = onArmory;
       find('.operation-tabs').hidden = !onArmory;
       // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
