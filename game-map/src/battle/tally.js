@@ -20,6 +20,7 @@ export function wireTally(world) {
   // 증원 무전은 웨이브마다 둘째 무리의 첫 적에서 한 번 낸다.
   let reinforced = 0, diving = false;
   field.onSpawn = (e, wave, group) => {
+    if (group === 1) reinforced = 0;
     if (group === 2 && reinforced !== wave) { reinforced = wave; field.argos?.reinforce(e.country); }
     add(s.spawned, e.isJet ? 'jet' : e.kind);
     if (e.country) add(s.byCountry.spawned, e.country);

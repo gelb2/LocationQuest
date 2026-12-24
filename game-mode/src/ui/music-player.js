@@ -81,6 +81,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   // 직접 연결한 곡은 position 에서 이어 듣는다. resumeAt 은 기본 곡의 액자가 쓴다.
   let resumeAt = own() ? undefined : recovery?.seconds, position = recovery?.seconds ?? 0, listed = own() === 'youtube' ? recovery?.index ?? 0 : 0;
   let used = Boolean(recovery), retry, playerState;
+  // began: 기본 곡의 액자가 이번 재생을 시작했다. away: 미디어 키나 다른 앱이 그 재생을 멈췄다.
+  let began = false, away = false;
   const errors = musicErrorRecovery(recovery?.recovering === true && recovery.playing);
   const cancelRetry = () => { retry?.abort(); retry = undefined; };
   const snapshot = () => {
@@ -192,7 +194,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const showVideo = () => { if (own() === 'youtube' && !dock.hidden && dock.dataset.covered === undefined) video.prepare(items[track], { start: position }); };
   function dropFrame() {
     cancelRetry();
-    playerState = undefined;
+    playerState = undefined; began = away = false;
     errors.interrupt();
     clearInterval(beat); clearTimeout(limit); clearTimeout(stall);
     song.drop();
@@ -263,7 +265,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     // 접었거나 목록에 가린 영상은 틀지 않는다.
     if (own() === 'youtube' && (dock.hidden || dock.dataset.covered !== undefined)) return halted('paused');
     if (failed) errors.reset();
-    used = true;
+    used = true; began = away = false;
     if (resumeAt !== undefined) allowRetry();
     wants = true; failed = false; window.dispatchEvent(new CustomEvent('lq:music', { detail: 'player' })); say('loading');
     if (filed()) return playFile();
@@ -283,7 +285,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function stop() {
     cancelRetry();
-    wants = failed = false;
+    wants = failed = began = away = false;
     errors.reset();
     clearTimeout(stall);
     if (filed()) { clearTimeout(limit); show(song.halt() ?? position); }
@@ -404,16 +406,26 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (Number.isInteger(info.playerState)) {
       const state = info.playerState;
       // 종료 알림과 같은 상태를 담은 시각 보고가 연달아 와도 한 번만 반복한다.
-      if (state === 0 && previousState !== 0) return ended();
+      if (state === 0 && previousState !== 0) {
+        // 곡 끝에서 멈춤을 먼저 알리는 액자도 다음 곡으로 잇는다.
+        if (away && !document.hidden) { away = false; wants = true; }
+        return ended();
+      }
       if (state === 1) {
-        if ((!wants && !retry) || document.hidden) return stop();
-        wants = true;
+        if ((!wants && !retry && !away) || document.hidden) return stop();
+        wants = began = true; away = false;
         resumeAt = undefined;
         cancelRetry();
         clearTimeout(stall);
         say('playing');
       } else if (state === 3 && wants) say('loading');
       else if (state === 2 && !wants && !retry) say('paused');
+      else if (state === 2 && began && wants && !retry && !pending && resumeAt === undefined) {
+        // 밖에서 멈춘 곡이다. 밖에서 다시 틀면 이어서 재생 중으로 바꾼다.
+        clearTimeout(stall);
+        wants = began = false; away = true;
+        say('paused');
+      }
     }
   });
 
@@ -497,16 +509,14 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   picker.addEventListener('change', async () => {
     const chosen = [...picker.files], playable = chosen.filter(audioFile);
     picker.value = '';
-    let first = -1, saved = true;
-    for (const file of playable) {
-      const record = fileRecord(file);
-      const index = connect(fileTrack(record));
-      if (first < 0) first = index;
-      saved = await storeFile(record) && saved;
-    }
+    const records = playable.map(file => fileRecord(file)), [first] = records.map(record => connect(fileTrack(record)));
     // 듣던 곡이 없으면 첫 새 곡을 골라 둔다.
-    if (first >= 0 && !wants) { unfold(false); choose(first); }
-    if (playable.length < chosen.length) tell('file'); else if (!saved) tell('unsaved');
+    if (first !== undefined && !wants) { unfold(false); choose(first); }
+    if (playable.length < chosen.length) tell('file');
+    let saved = true;
+    // 적기 전에 목록에서 지운 곡은 건너뛴다.
+    for (const record of records) if (items.some(item => item.own === 'file' && item.id === record.id)) saved = await storeFile(record) && saved;
+    if (!saved && playable.length === chosen.length) tell('unsaved');
   });
   items.forEach(enter);
   storedFiles().then(records => {
@@ -598,7 +608,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   addEventListener('resize', () => { if (!dock.hidden) placed(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && (wants || retry || failed)) stop(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
-  addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (wants || retry || failed)) stop(); });
+  addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (wants || retry || failed || away)) stop(); });
 
   applyMix(); name(); show(position); say('idle'); setMode(mode);
   if (space) space.append(dock);

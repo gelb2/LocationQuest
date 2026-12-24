@@ -87,9 +87,11 @@ export function sheetUploader(renderer) {
     /** `root` 의 그림을 올리는 일을 띠마다 하나씩 `add` 에 준다. 올리다 만 조각이 닫히면 `drop` 으로 자리를 돌려준다. */
     each(root, add) {
       const { found, packed } = sheetsOf(root);
+      // 간판의 텍스처는 다음 조각이 이어 쓴다. 떠난 조각의 띠는 자기 그림이 그대로 있을 때만 자리를 놓는다.
+      const dropOf = map => { const { image } = map; return () => { if (map.image === image) map.dispose(); }; };
       // 압축한 그림은 이미 작아 한 번에 올린다. 다른 일과 같은 프레임에 겹치지 않게 차례만 받는다.
-      for (const map of packed) { begun.add(map.image); add({ bytes: packedBytes(map), run() { if (map.mipmaps.length) renderer.initTexture(map); }, drop: () => map.dispose() }); }
-      for (const map of found) { begun.add(map.image); picture(map, part => add({ ...part, drop: () => map.dispose() })); }
+      for (const map of packed) { begun.add(map.image); add({ bytes: packedBytes(map), run() { if (map.mipmaps.length) renderer.initTexture(map); }, drop: dropOf(map) }); }
+      for (const map of found) { const drop = dropOf(map); begun.add(map.image); picture(map, part => add({ ...part, drop })); }
     },
     dispose() {
       strip?.dispose();

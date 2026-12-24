@@ -12,7 +12,7 @@ import { stopSiteSteps, inStop } from '../mapped/stop-sites.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { shotsIn } from '../mapped/shots.js';
-import { loadTile, tileLayers, tileScene } from '../mapped/load-tiles.js';
+import { loadTile, tileLayers, tileNames, tileScene } from '../mapped/load-tiles.js';
 import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
@@ -62,6 +62,7 @@ import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resou
 import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
 import { tileResources } from './tile-resources.js';
+import { beginPart, dropPart, failPart, joinPart, leaveParts, settleTile } from './tile-parts.js';
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
@@ -110,6 +111,7 @@ import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { ownModels } from './street-buildings/own-models.js';
 import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
+import { modelledIds, tileModules } from './tile-modules.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
@@ -154,17 +156,22 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const requiredTiles = publishedBuildingTiles(city, index, editor);
   const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
+  const named = tileNames(base, index, { signal });
+  const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, unpack: unpackInWorker });
+  const requestLayers = request => named(request.id, entry => requestNamed(request, entry));
   // loadTile rejects on the first failed layer. Stop the other transfers before retrying.
-  async function requestLayers({ id, controller, packedLayers }) {
+  async function requestNamed({ id, controller, packedLayers }, entry) {
     signal?.throwIfAborted();
     controller.signal.throwIfAborted();
     const attempt = new AbortController(), cancel = () => attempt.abort();
     controller.signal.addEventListener('abort', cancel);
     signal?.addEventListener('abort', cancel);
     try {
-      return await loadTile(base, index, id, { signal: attempt.signal, packedLayers, unpack: unpackInWorker });
+      return await loadNamed(id, entry, { signal: attempt.signal, packedLayers });
     } catch (error) {
       cancel();
+      // 옛 이름으로 받은 층이 새 이름의 층과 함께 남지 않게 한다.
+      packedLayers?.clear();
       throw error;
     } finally {
       controller.signal.removeEventListener('abort', cancel);
@@ -259,6 +266,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   const share = samePaint(own);
   lifetime.defer(retire.finish);
+  // 지도를 닫을 때 아직 붙지 않은 묶음은 장면을 순회해도 나오지 않는다.
+  lifetime.defer(() => { for (const tile of tiles.values()) release(leaveParts(tile)); });
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
   // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
   const spans = touch ? spanSender(renderer, reach.intersects, cover?.region) : undefined;
@@ -385,6 +394,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
   const landmarks = [];
+  // 이 도시의 조각이 쓰는 모형 묶음. 지도가 열리면 미리 받아, 뒤에 새 배포가 나가 옛 파일이 없어져도 쓴다.
+  const models = tileModules(), cityModels = ['hanok', seoulCity ? 'seoul' : 'gonjiam'];
 
   /** A building mesh from the worker's arrays, with the material its key names. */
   function shellMesh(shell) {
@@ -422,10 +433,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (closed || signal?.aborted) return false;
     const slot = slots.find(each => !each.tile);
     if (!slot) return false;
+    if (openedScene) models.prefetch(cityModels);
     retire.finish(id);
     const first = firstLoads.get(id);
     const controller = first?.controller ?? new AbortController(), offset = frame.middle(id);
-    const tile = { id, slot, offset, controller, state: 'fetching', tasks: [], resumed: [], light: [], tick: [], clear: [], lifetime: [], subjects: [], posts: [], walls: [] };
+    const tile = { id, slot, offset, controller, state: 'fetching', tasks: [], resumed: [], loose: new Map(), light: [], tick: [], clear: [], lifetime: [], subjects: [], posts: [], walls: [] };
     slot.tile = tile;
     tiles.set(id, tile);
     tile.group = new THREE.Group();
@@ -493,8 +505,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     emptySlot(tile.slot);
     tiles.delete(tile.id);
     renderer.shadowMap.needsUpdate = true;
-    if (gradual) retire.start(tile.id, tile.group);
-    else release(tile.group);
+    for (let i = warming.length; i--;) if (warming[i].tile === tile) warming.splice(i, 1);
+    const groups = [tile.group, ...leaveParts(tile)];
+    if (gradual) retire.start(tile.id, groups);
+    else release(groups);
     collection.left();
   }
 
@@ -587,7 +601,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       })();
       if (tile.state === 'gone') return;
     }
-    for (const { id, roof, role } of data.structures.buildings) if (roof === 'hanok' || role === 'greenhouse') replaced.add(id);
     // 전투에서 무너진 건물은 조각을 다시 지을 때 짓지 않는다.
     for (const id of [...battle?.fallen.get(tile.id) ?? [], ...tile.unbuilt ?? []]) replaced.add(id);
     // Platforms and covered roads that a register also holds as one-storey buildings.
@@ -606,10 +619,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const seoulHere = (opensOnTower && (shotsIn(data.manifest).some(namsanExhibit) ||
       data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설', '잠실롯데', '잠실랜드마크'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
-      yield Promise.all([hanokRoofs && import('./hanok.js'), station && import('./gonjiam.js'), seoulHere && import('./seoul-landmarks.js')])
-        .then(([hanok, square, landmarks]) => { oldTown = hanok || undefined; gonjiam = square || undefined; seoul = landmarks || undefined; }, error => { modelFailed(tile, error); tile.use.fallbackAll(data.structures.buildings, 'module'); });
+      yield models.take([hanokRoofs && 'hanok', station && 'gonjiam', seoulHere && 'seoul'].filter(Boolean), (name, error) => {
+        modelFailed(tile, error);
+        // 못 받은 모형이 맡던 건물은 일반 건물로 그린다.
+        if (name === 'hanok') tile.use.fallbackAll(data.structures.buildings.filter(({ roof }) => roof === 'hanok'), 'module');
+        if (name === 'seoul') tile.use.fallbackAll(data.structures.buildings, 'module');
+      }, tile.controller.signal).then(found => ({ hanok: oldTown, gonjiam, seoul } = found));
       if (tile.state === 'gone') return;
     }
+    for (const id of modelledIds(data.structures.buildings, oldTown)) replaced.add(id);
     // 전투 중에 조각이 들어오므로 명소 자리, 한옥 자리, 평면도 요청을 한 프레임에 하나씩 한다.
     yield;
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
@@ -840,6 +858,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
         yield;
         const prints = yield* sheet.materialSteps(true);
+        // 메시에 붙기 전에 떠나도 큰 캔버스를 비운다.
+        tile.lifetime.push(() => letGo(prints.map));
         const near = { ...shared, seoulBoards, sheet, ...streetMaterials(prints, mats.detail) };
         yield;
         // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
@@ -1050,7 +1070,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     fine.tile = tile;
     const landmarksHere = landmarks.filter(place => place.point).map(place => ({ point: [place.point[0] - tile.offset[0], place.point[1] - tile.offset[1]], live: place.live }));
     // Re-inflate the original layers and check their digests again for the fine plan.
-    const job = loadTile(base, index, tile.id, { signal: tile.controller.signal, packedLayers: tile.packedLayers, unpack: unpackInWorker })
+    const job = named(tile.id, entry => loadNamed(tile.id, entry, { signal: tile.controller.signal, packedLayers: tile.packedLayers }), tile.names)
       .then(({ bytes }) => fine.tile === tile && drawTilePlan(fine.textures, tile.data, bytes, landmarksHere, undefined, opensOnTower,
         undefined, false, () => fine.tile === tile && tile.state !== 'gone'))
       .then(drawn => {
@@ -1136,13 +1156,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const resumed = best.resumed.shift();
     if (resumed) return resumed;
     const task = best.tasks.shift(), group = new THREE.Group(), tile = best;
-    return { tile, group, klass: task.klass, label: task.label, steps: (function* () {
+    return { tile, group, klass: task.klass, label: task.label, steps: beginPart(tile, group, (function* () {
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
       if (spans) yield* packGroupSteps(group);
       yield* boundSteps(group);
-    })() };
+    })()) };
   }
 
   const busy = (tile, nearby = true) => tile.tasks.some(task => task.klass < 2 || nearby && closeEnough(tile)) ||
@@ -1184,7 +1204,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   function attach(tile, group, label) {
     if (tile.streamSurface) stageSurface(tile, group, label);
-    if (!group.children.length) return;
+    if (!group.children.length) { joinPart(tile, group); return; }
     // The first view and flight warm their own meshes. During travel a turn can
     // leave the next road outside the camera until the driver is already close.
     const send = tile.streamSurface && flightFocus === undefined && !preparingView && lastTime > 0 && (label === 'far 0' || label === 'far 1' || label === 'far 2');
@@ -1240,6 +1260,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
   }
   function join(tile, group, send, apart) {
+    joinPart(tile, group);
     share(group);
     faceSky(group);
     spans?.attach(group);
@@ -1293,21 +1314,24 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         timings[current.label][0] += spent;
         timings[current.label][1] = Math.max(timings[current.label][1], spent);
       } catch (error) {
-        modelFailed(current.tile, error);
         building = undefined;
+        modelFailed(current.tile, error);
+        failPart(current, release);
+        // 못 만든 부분은 빈 묶음으로 넘긴다. 나머지로 조각을 마친다.
+        if (current.tile.state !== 'gone') {
+          attach(current.tile, current.group, current.label);
+          if (settleTile(current.tile)) flightCellsDirty = true;
+        }
         continue;
       }
-      if (current.tile.state === 'gone') { building = undefined; continue; }
+      if (current.tile.state === 'gone') { building = undefined; dropPart(current, release); continue; }
       if (done) {
         building = undefined;
         attach(current.tile, current.group, current.label);
         // What shows only near comes in many parts; after one is made the rest of the frame is left to the garbage collector.
         if (current.klass === 2 && opensOnTower) keepNamsanPlanWorker();
         if (current.klass === 2 && !opening) until = 0;
-        if (!current.tile.tasks.some(task => task.klass < 2) && !current.tile.resumed.length && !current.tile.parked) {
-          current.tile.state = 'built';
-          flightCellsDirty = true;
-        }
+        if (settleTile(current.tile)) flightCellsDirty = true;
       } else if (value?.then) {
         building = undefined;
         current.tile.parked = (current.tile.parked ?? 0) + 1;
@@ -1615,6 +1639,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (modelError) throw modelError;
         }
         openedScene = true;
+        if (!board) models.prefetch(cityModels);
       } finally {
         clearInterval(queueing);
       }
@@ -1682,7 +1707,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     flightReady(id, required = false) {
       const tile = tiles.get(id);
-      if (modelError || !index.tiles[id] || outOfReach(tile)) {
+      if (modelError || !index.tiles[id] || outOfReach(tile) || tile?.broken) {
         if (required) throw modelError ?? new Error('서울 하강 지점을 열 수 없습니다.');
         return;
       }
@@ -1774,8 +1799,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
               let ready = 0;
               for (const id of ids) {
                 const tile = tiles.get(id);
-                if (outOfReach(tile)) throw new Error('전투 지도를 열 수 없습니다. ' + id);
-                if (tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, inView(tile))) ready++;
+                if (outOfReach(tile) || tile?.broken && id === frame.at(target.x, target.z)) throw new Error('전투 지도를 열 수 없습니다. ' + id);
+                // 자료를 읽지 못한 둘레의 조각은 먼 땅이 대신한다. 더 기다려도 오지 않는다.
+                if (tile?.broken) ready++;
+                else if (tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, inView(tile))) ready++;
               }
               return ready;
             } finally {
@@ -1811,7 +1838,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
             if (farthest) { close(farthest); open(id); }
           }
           const tile = tiles.get(id);
-          if (outOfReach(tile) || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          if (outOfReach(tile) || tile?.broken || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
           if (tile?.state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
           progress(tile?.terrainAt ? .55 : .3);
           grow(performance.now() + 5, true);
@@ -1843,6 +1870,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       await ground;
       if (!far || !han || !landmarksFar) throw new Error('서울 상공 자료를 열 수 없습니다.');
       flightFocus = undefined;
+      openedScene = true;
+      models.prefetch(cityModels);
       this.fly(camera, target);
     },
     streamFlight(seconds, until) {

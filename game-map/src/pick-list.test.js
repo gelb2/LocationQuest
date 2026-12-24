@@ -78,11 +78,14 @@ test('키보드로 펴고 옮기고 고르고, Esc는 고르지 않고 닫으며
 });
 
 test('줄을 바꿔도 고른 값이 남고, 화면이 부르는 이름은 고른 값을 바꾸지 않는다', () => {
-  const { list, now, rows } = open();
+  const { list, now, rows, picked, point } = open();
   list.items = [['b', 'Beta 2'], ['z', 'Zeta']];
   assert.deepEqual([list.value, now.children[0].textContent, rows.children.length], ['b', 'Beta 2', 2]);
   list.call('을지로3가');
   assert.deepEqual([list.value, now.children[0].textContent], ['b', '을지로3가']);
   list.focus();
   assert.equal(now.focused, true);
+  // 지도를 옮겨 다른 이름이 보이면 고른 줄로 다시 돌아갈 수 있다.
+  list.open(true); point('click', rows.children[0], rows);
+  assert.deepEqual([picked, now.children[0].textContent], [['b'], 'Beta 2']);
 });

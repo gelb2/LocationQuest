@@ -280,8 +280,8 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause { mi
 .command-sound { min-width: 64px; min-height: 44px; padding: 0 10px; }
 /* 언어 네 칸과 무장고는 도시 복구·열람 기록 줄 아래 한 줄에 둔다. */
 .command-foot { display: flex; gap: 6px; margin-top: calc(var(--command-y) + 54px); }
-.command-language { display: flex; gap: 6px; }
-.command-foot button { min-width: 44px; min-height: 40px; padding: 0 10px; }
+.command-language { display: flex; gap: 4px; }
+.command-foot button { min-width: 44px; min-height: 40px; padding: 0 8px; }
 .command-foot .command-armory { margin-left: 8px; }
 .command-cell svg:not(.battle-icon) { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 .command-cell small { opacity: .82; font-weight: 500; }
@@ -382,14 +382,16 @@ body[data-battle][data-input=touch] #battle-command[data-paused] .command-title 
 body[data-battle][data-input=touch] .command-foot { margin-top: calc(var(--command-y) + var(--command-half) + 32px); }
 body[data-battle][data-input=touch] .command-foot button { height: 44px; }
 body[data-battle][data-input=touch] .command-foot .command-armory { margin-left: 2px; }
-body[data-battle][data-input=touch] .command-foot button { padding: 0 8px; }
 /* 휴대전화는 표적 단추의 왼쪽 끝에 맞춰 조종 원판과의 사이에 놓는다. */
 @container (orientation: landscape) and (height >= 340px) {
   body[data-battle][data-device=phone] .command-foot { left: auto; right: calc(var(--battle-right) + 2.5 * var(--battle-pad-main) + 6px); gap: 4px; transform: translateY(-50%); }
   body[data-battle][data-device=phone] .command-language { gap: 4px; }
   body[data-battle][data-device=phone] .command-foot button { padding: 0 7px; }
 }
-@container (orientation: landscape) and (width < 700px) { body[data-battle][data-device=phone] .command-armory { font-size: 0; } }
+@container (orientation: landscape) and (width < 700px) {
+  body[data-battle][data-device=phone] .command-armory { font-size: 0; }
+  body[data-battle][data-device=phone] .command-cell { padding: 0 9px; }
+}
 body[data-battle][data-input=touch] #battle-hud[data-paused] #battle-ticker { visibility: hidden; }
 @container (orientation: portrait) {
   body[data-battle][data-device=phone] {

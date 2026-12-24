@@ -26,8 +26,8 @@
 .debrief-verdict { margin: 6px 0 !important; font-weight: 500; }
 #battle-debrief footer { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 #battle-debrief button {
-  min-width: 44px; min-height: 44px; padding: 4px 6px; border: 1px solid #ffffff45; border-radius: 0;
-  background: #111715e8; color: inherit; font: inherit; touch-action: manipulation; cursor: pointer;
+  min-width: 44px; min-height: 44px; padding: 4px 6px; border: 1px solid #e9f0eb52; border-radius: 10px;
+  background: #0b1311e6; color: inherit; font: inherit; touch-action: manipulation; cursor: pointer;
 }
 #battle-debrief button:is(:hover, :focus-visible) { color: var(--battle-orange, #ffa75f); }
 #battle-debrief button:focus-visible { outline: 2px solid #ffc084; outline-offset: 1px; }

@@ -47,6 +47,18 @@ for (const [method, cases] of [['GET', routes], ['HEAD', entries]]) for (const [
   }
 }
 
+// 이름에 해시가 든 파일은 기기에 남기고, 이름이 그대로인 목록은 열 때마다 묻는다.
+{
+  const page = await (await fetch(new URL('/?city=seoul&view=3d', origin))).text()
+  const script = /<script type="module"[^>]*src="([^"]+)"/u.exec(page)?.[1]
+  assert.ok(script, '지도 모듈 주소를 찾지 못했습니다')
+  for (const [path, expected] of [[script, /\bimmutable\b/u], ['/game-map/battle-prefetch.json', /^public, no-cache$/u]]) {
+    const response = await fetch(new URL(path, origin), { method: 'HEAD' })
+    assert.equal(response.status, 200, path)
+    assert.match(response.headers.get('cache-control') ?? '', expected, path)
+  }
+}
+
 if (store.enabled) for (const city of store.cities) {
   const path = `/game-map/cities/${city}/tiles/index.json`
   const url = new URL(path, origin)
