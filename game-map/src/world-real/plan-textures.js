@@ -183,8 +183,8 @@ export function slotTextures(width, streets, anisotropy) {
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
-  // 터치 기기의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
-  const packed = Boolean(owned && touch);
+  // 전투가 있는 지도의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
+  const packed = Boolean(owned);
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
