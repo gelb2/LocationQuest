@@ -81,6 +81,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   const narrow = stage.clientWidth < 660;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
+  // 첫 로딩의 묶음이 오고 있으면 그 조각을 기다리는 준비를 멈춘 것으로 치지 않는다.
+  const untilReady = (work, ...rest) => whileLoading(tiles?.shelf ? tiles.shelf.heard(work) : work, ...rest);
   const reflection = !tiles?.board && view.get('reflection') !== 'sky';
   let ground = tiles ? undefined : groundSampler(data.elevation), heights;
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
@@ -276,7 +278,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
     if (battle) {
-      await checkedPreparation(renderer, () => whileLoading(async progress => {
+      await checkedPreparation(renderer, () => untilReady(async progress => {
         await battle.prepareGpu();
         await Promise.all([
           battle.prepareEntry(progress),
@@ -771,7 +773,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await session.prepareGpu();
           performance.mark('전투 셰이더 준비');
           if (!flyover || covered) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
+            await untilReady(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
             await waitForUploads(renderer.getContext(), signal);
           }
           session.opened(false);
@@ -786,7 +788,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
     async function warmStaged(onProgress, until) {
-      await checkedPreparation(renderer, () => whileLoading(async progress => {
+      await checkedPreparation(renderer, () => untilReady(async progress => {
         const next = () => { progress(); onProgress?.(); };
         const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until, Boolean(until));
         if (tile) await prepared.prepareMiniMap(tile);
@@ -813,7 +815,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     let entryLoading, entryAssets;
     function prepareFlightEntry(onPhase, operationPromise) {
       if (!flyover || closed) throw new Error('서울 비행을 준비할 수 없습니다.');
-      return entryLoading ??= checkedPreparation(renderer, () => whileLoading(async progress => {
+      return entryLoading ??= checkedPreparation(renderer, () => untilReady(async progress => {
         const phase = (name, counts) => { progress(); onPhase?.(name, counts); };
         const together = tiles.battleReady;
         phase(together ? 'battle' : 'map');
@@ -1036,7 +1038,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const halt = new AbortController(), until = halt.signal, leave = () => halt.abort(signal.reason);
         signal?.addEventListener('abort', leave, { once: true });
         try {
-          await whileLoading(async progress => {
+          await untilReady(async progress => {
             let reached;
             await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, true);
             performance.mark('전투 출발지 조각 준비');

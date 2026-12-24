@@ -759,8 +759,8 @@ export function startMappedExplorer(configuration, boot, cover) {
   /** 전투가 쓰는 스크립트를 모두 받는다. 못 받으면 투입할 때 다시 받는다. 개발 서버에는 파일 목록이 없다. */
   function receiveBattle(signal) {
     if(!chrome||import.meta.env.DEV)return;
-    return modulesReady??=whileLoading(async progress=>
-      (await import('./launch-files.js')).receiveModules(import.meta.env.BASE_URL,{signal,progress}),signal)
+    return modulesReady??=whileLoading(shelf.heard(async progress=>
+      (await import('./launch-files.js')).receiveModules(import.meta.env.BASE_URL,{signal,progress})),signal)
       .catch(error=>{modulesReady=undefined;if(!signal?.aborted)console.error(error);});
   }
 
@@ -768,10 +768,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   async function receiveStarts(signal) {
     try{
       const {packs,known}=mapPacks(await indexed());
-      await whileLoading(async progress=>{
-        const stop=shelf.watch(progress);
-        try{await shelf.receive(base,packs,{known,signal});}finally{stop();}
-      },signal);
+      await whileLoading(shelf.heard(()=>shelf.receive(base,packs,{known,signal})),signal);
     }catch(error){if(!signal.aborted)console.error(error);}
   }
 
@@ -785,14 +782,14 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ids=launchTiles(index,region.id,ready),origin=index.regions[region.id],[x,z]=ready.defaults.snapped;
       // 출발지 묶음에 든 파일은 저장소에서 꺼낸다.
       const fetcher=(url,options)=>fetchAgain(url,{...options,fetcher:shelf.fetch});
-      await whileLoading(progress=>Promise.all([
+      await whileLoading(shelf.heard(progress=>Promise.all([
         receiveTiles(base,index,ids,{signal,progress,fetcher}),
         (async()=>{
           const [{receiveSurroundings},{loadBuildingSettings,publishedSettings}]=await Promise.all([import('../world-real/launch-surroundings.js'),import('./building-settings.js')]);
           const settings=await loadBuildingSettings({base,signal,fetcher,published:publishedSettings});
           await receiveSurroundings(base,{origin,aim:{x:x+index.grid.west-origin[0],z:z+origin[1]-index.grid.north},ids,settings,signal,progress,fetcher});
         })(),
-      ]),signal);
+      ])),signal);
     }).catch(error=>{if(!signal.aborted)console.error(error);});
     await Promise.all([tiles,receiveBattle(signal),receiveAmbience().catch(console.error)]);
   }

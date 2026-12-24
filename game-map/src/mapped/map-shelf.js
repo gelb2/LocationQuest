@@ -103,13 +103,20 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
     await shelf?.delete(path).catch(() => {});
   }
 
+  /** 받은 양을 MB로 알린다. 늦게 불러도 지금 값을 바로 준다. 돌려준 함수를 부르면 그만 알린다. */
+  function watch(listener) {
+    if (!listener) return () => {};
+    watchers.add(listener);
+    if (count.total) tell(listener);
+    return () => watchers.delete(listener);
+  }
+
   return {
-    /** 받은 양을 MB로 알린다. 늦게 불러도 지금 값을 바로 준다. 돌려준 함수를 부르면 그만 알린다. */
-    watch(listener) {
-      if (!listener) return () => {};
-      watchers.add(listener);
-      if (count.total) tell(listener);
-      return () => watchers.delete(listener);
+    watch,
+    /** `whileLoading` 에 넘길 일을 감싼다. 뒤쪽 묶음에 든 조각을 기다리거나 묶음과 통신을 나눠 쓰는 동안, 묶음이 오고 있으면 멈춘 것으로 치지 않는다. */
+    heard: work => async progress => {
+      const stop = watch(progress);
+      try { return await work(progress); } finally { stop(); }
     },
     /** 묶음을 `packs` 의 차례로 받는다. 첫 묶음을 혼자 받고 나머지를 둘씩 받는다. 받았거나 받는 묶음은 다시 받지 않는다.
      * `known` 은 이 지도의 모든 묶음이다. 거기 없는 파일은 저장소에서 지운다. */

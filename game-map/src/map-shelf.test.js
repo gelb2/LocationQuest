@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { whileLoading } from './battle/loading.js';
 import { mapPacks, mapShelf } from './mapped/map-shelf.js';
 
 const base = 'https://lq.test/cities/seoul/';
@@ -170,4 +171,35 @@ test('첫 화면은 비행의 첫 묶음과 기본 출발지를 먼저, 나머�
   assert.deepEqual(mapPacks(index, true).packs, ['f0', 's0', 'f1', 'f2', 's1', 's2']);
   assert.deepEqual(mapPacks(index), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
   assert.deepEqual(mapPacks({}, true).packs, []);
+});
+
+test('느린 통신에서 뒤쪽 묶음의 조각을 기다리는 준비는 묶음이 오는 동안 끊기지 않고, 묶음도 멈추면 끊긴다', async () => {
+  const page = Object.assign(new EventTarget(), { hidden: false }), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  /** 첫 묶음을 조금씩 40ms마다 보낸다. `stuck` 이면 셋째 조각부터 보내지 않는다. */
+  const slow = stuck => mapShelf({ store: memory(), fetcher: async url => {
+    if (!url.endsWith(one.file)) return server([])(url);
+    let step = 0;
+    return new Response(new ReadableStream({ async pull(control) {
+      if (stuck && step === 2) return new Promise(() => {});
+      await pause(40);
+      const size = Math.ceil(one.body.length / 10), at = step++ * size;
+      control.enqueue(new Uint8Array(one.body.subarray(at, at + size)));
+      if (at + size >= one.body.length) control.close();
+    } }));
+  } });
+  async function wait(shelf, wrap) {
+    shelf.receive(base, [one, two]).catch(() => {});
+    return whileLoading(wrap(async () => (await shelf.fetch(base + mesh[0])).text()), undefined, page, 200);
+  }
+  const going = slow();
+  assert.equal(await wait(going, going.heard), 'mesh');
+  await assert.rejects(wait(slow(), work => work), /멈췄습니다/, '소식을 잇지 않으면 받는 중에도 끊긴다');
+  const stuck = slow(true);
+  await assert.rejects(wait(stuck, stuck.heard), /멈췄습니다/);
+});
+
+test('첫 로딩의 준비는 모두 묶음이 오는 소식을 듣는다', () => {
+  const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  assert.equal(read('./world-real/map.js').match(/whileLoading\(/g).length, 1, '지도의 준비는 untilReady 로 감싼다');
+  assert.doesNotMatch(read('./mapped/explorer.js'), /whileLoading\((?!shelf\.heard\()/);
 });
