@@ -100,8 +100,19 @@ export function edgeMarkers() {
   };
 }
 
+/** 화살촉이 비켜 가는 자리. 누르는 단추와 읽는 글이다. */
+export const arrowKeepOut = '#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach, #mode-switch, #battle-pause, #battle-records, .music-key';
+const texts = new Set(['battle-log', 'battle-ticker', 'battle-hints']);
+/** 한 칸의 둘레를 `zones` 의 `at` 부터 네 값으로 적고 다음 자리를 돌려준다. */
+export function arrowZone(zones, at, id, box) {
+  const pad = texts.has(id) ? 24 : 14;
+  zones[at] = box.left - pad; zones[at + 1] = box.top - pad;
+  zones[at + 2] = box.right + pad; zones[at + 3] = box.bottom + pad;
+  return at + 4;
+}
+
 export function openContacts(field, late, camera, tank, enemies, projectiles) {
-  const nodes = document.querySelectorAll('#battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach');
+  const nodes = document.querySelectorAll(arrowKeepOut);
   const windows = new Set(['battle-map', 'battle-cam', 'battle-log', 'battle-ticker', 'battle-hints']), boxes = [];
   const zones = new Float64Array((nodes.length + 1) * 4);
   let nZones = 0, width, height, scale, phone;
@@ -113,11 +124,8 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     for (const node of nodes) {
       const box = boxOf(node);
       if (!box.width || !box.height) continue;
-      const text = node.id === 'battle-log' || node.id === 'battle-ticker' || node.id === 'battle-hints';
-      const pad = text ? 24 : 14;
       if (windows.has(node.id)) boxes.push(box);
-      zones[nZones++] = box.left - pad; zones[nZones++] = box.top - pad;
-      zones[nZones++] = box.right + pad; zones[nZones++] = box.bottom + pad;
+      nZones = arrowZone(zones, nZones, node.id, box);
     }
     ink.clip(boxes);
   }

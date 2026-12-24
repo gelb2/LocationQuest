@@ -21,6 +21,7 @@ Phones and desktops use the same distances. Screen width affects only the layout
 | Range | What to Render | Method |
 | --- | --- | --- |
 | Namsan and Jongno at an orthographic camera zoom of 2 or less | Stairwell and elevator enclosures on flat roofs, and water tanks on low-rise homes | Render one batch of box models per tile. Hide them in closer views or when switching to a perspective camera. Equipment positions and dimensions are visual approximations. |
+| Within 315m of the camera | Stair houses, elevator towers, water tanks, AC condensers and roof ventilators on flat roofs and low-rise homes | Draw one instanced batch per kind. Reserve seats at map load for the largest number found within 315m on that map, and make none afterwards. Props of a building leave with it when it is faded for blocking the camera or collapses. In battle the 315m is measured from the tank, and whether a prop is in the picture is decided by the camera's view: the camera is behind the tank, so roofs beside and behind the tank are in the picture too. |
 | Within 320m of the camera | Rooftop railings, ground-floor doors and display windows, signs, curbs, streetlights, traffic lights, transit stops, fences, walls and retaining walls, shoreline rocks, and cars | Divide them into 120m regions and skip regions outside the view. Batch repeated objects of the same shape and draw only the instances within range. |
 | Beyond 110~120m from the camera | Parked cars and utility poles | Switch to simpler models without wheels, mirrors, or insulators. Power lines disappear at 170m. |
 | Within 62m of the camera | Transit stop shelters, signs, planters, and people waiting | Create them on first approach. Build one per frame as the viewpoint descends. Beyond that range, keep only the roofs and posts. |
@@ -28,7 +29,7 @@ Phones and desktops use the same distances. Screen width affects only the layout
 | Within 58m of the camera | Grass blades on park lawns and in grassy areas identified by river zones or satellite land cover (shrubland, grassland, and herbaceous wetlands) | Reposition the grass as the camera moves. Place one clump per grid cell with 0.72m spacing within 24m of the camera and 1.25m spacing beyond that. Place fewer and smaller clumps farther from the camera. Each clump has 14 blades, and the base is 0.27 times as bright as the tips. Mix a dry-grass color into one in six clumps. Grass in river zones and land cover areas is unmown, so it is wider, taller, and darker than park grass. Do not plant grass on roads, bridges, parking lots, buildings, or water. |
 | Everywhere within the draw distance | Building walls and roofs, terrain, water surfaces, and road surfaces | Use one merged mesh per material. The ground material samples the plan to paint the roads. Use a plan sampled at 0.45m intervals within the region and its 150m buffer, and at 1.3m intervals beyond it. Blend across 12m at the boundary. Use a threshold when sampling the plan edges to prevent bleeding. |
 | Within 82m of the camera | Tree trunks, branches, and leaves | Render models of six tree species with one instanced mesh per species (two draw calls each, one for trunks and one for leaves). Allocate space for a tile's tree models when the camera first comes within 82m of a tree in that tile. Use the same positions as the distant tree images. |
-| Within 45·70·90·120·150m of the camera | Facade details (security bars at 45m, window frames and sills and ribbon-window jambs at 70m, planter rails at 90m, window awnings and ribbon-window sills and heads at 120m, and outdoor AC units and downspouts at 150m) | Place one at each painted window position. Shorten details to the visible width where a window is clipped by the end of a wall, and extend ribbon-window sills and heads to the full wall length on each floor. Store placements separately for each 240m square, using 28 bytes per placement (position, wall orientation angle, width and height scales, and color index). Use one instanced mesh per type across the entire map. Whenever the camera moves 5m or turns 8°, populate the meshes only with instances within range and in front of the camera (extend the view by 26° on each side and include everything within 12m). Only outdoor AC units and awnings cast shadows. Skip these details in overhead views. [Facade details](../../game-map/src/world-real/facade-props.js) · [Source values and visual approximations](TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) |
+| Within 45·70·90·120·150m of the camera | Facade details (security bars at 45m, window frames and sills and ribbon-window jambs at 70m, planter rails at 90m, window awnings and ribbon-window sills and heads at 120m, and outdoor AC units and downspouts at 150m) | Place one at each painted window position. Shorten details to the visible width where a window is clipped by the end of a wall, and extend ribbon-window sills and heads to the full wall length on each floor. Store placements separately for each 240m square, using 28 bytes per placement (position, wall orientation angle, width and height scales, and color index). Use one instanced mesh per type across the entire map. Whenever the camera moves 5m or turns 8°, populate the meshes only with instances within range and in front of the camera (extend the view by 26° on each side and include everything within 12m). Reserve seats at map load for the densest place on that map and make none during battle (counted over Seoul's 762 tiles on 2026-12-24: 12,653 window frames and so on, about 2.7MB in all). Only outdoor AC units and awnings cast shadows. Skip these details in overhead views. [Facade details](../../game-map/src/world-real/facade-props.js) · [Source values and visual approximations](TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) |
 | Beyond the draw distance and in tiles not yet built | In overhead views, render fully built tiles out to 1,600m. Beyond that distance and where tiles are not yet built, render [distant terrain](TERRAIN-DATA-CANON.en.md#distant-terrain) within 3.6km of the focal point and building boxes within 2.6km. In ground-level views, distant terrain fills only the unbuilt tiles within the draw distance, and only [distant ridgelines](#fog-and-draw-distance) render beyond it, out to 20km | Move a single 75m grid from point to point on the elevation grid as the focal point moves. Select the building boxes again when the focal point moves 240m or the set of fully built tiles changes, and render them in one draw call. Pass one bit per tile to the shader for the 5×5 tiles centered on the focal point's tile to identify which tiles are fully built. [Fog and draw distance](#fog-and-draw-distance) |
 | Trees beyond that range | Trees | On initial load, place one upright image per tree using an atlas of six tree species captured from eight directions and three heights (1024×2304, 128 pixels per cell). Render all trees in a tile with one draw call. [Tree count and rendering cost](#tree-counts-and-rendering-cost) |
 | Full-map view | Hide details and show them again when zoom exceeds 2.2×. The region map keeps cars and streetlights visible. The tile map waits until zoom exceeds 2× before creating cars and streetlights. | [Connected map](#seamless-map) |
@@ -190,18 +191,33 @@ In the same 25 tiles, rail tracks average 33,699 triangles and 0.30MB per tile. 
 
 ## Reducing graphics quality
 
+Map battles have no quality reduction steps. Exploration reduces effects only, in the order listed under [Slow devices](#slow-devices).
+
 In Namsan and Jongno, if a model module fails to load or a model generation step fails, the map does not substitute generic buildings. If the failure occurs while opening the map, it displays an error and a button to reopen it. If a new tile fails after the map has opened, the user can close and reopen the affected view.
 
-The initial rendering pixel ratio is the lower of the device pixel ratio and 2. A ratio of 3 is costly on phones, and text and edges remain sharp at 2. Desktop uses the same cap.
+### Resolution
 
-If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms), the map reduces quality one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. Screen size and buttons stay the same. [Resolution adjustment code](../../game-map/src/world-real/frame-budget.js)
+Each device has one fixed resolution, and the map does not change it during play. Exploration and battle use the same value. The map keeps its speed by drawing less. On 2026-12-23 the user removed automatic adjustment and had iPhone and Galaxy match the iPad's image quality.
 
-1. Namsan and Jongno–Gwanghwamun keep their initial pixel ratio and skip to step 2. In other regions, each reduction sets the rendering resolution to 80% of its previous value. The reductions stop at a pixel ratio of 1. If a reduction fails to improve performance by at least 7%, the map restores the previous resolution and moves to step 2.
-2. Render the river’s mirror reflections once every three frames.
-3. Turn off reflections on wet roads.
-4. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
-5. Turn off multisampling and smooth edges in the final pass.
-6. Reduce the shadow map from 2,048 to 1,024.
+iPhone, Galaxy, and iPad fit within 1,440 pixels on the long side and 1,040 pixels on the short side. Desktop fits within 1,920 pixels on the long side and 1,080 pixels on the short side. The map never renders more densely than the device pixel ratio. Buttons and text use the full resolution of the device screen. [Resolution calculation](../../game-map/src/world-real/draw-ratio.js)
+
+| Screen | Screen points | Rendering resolution |
+| --- | --- | --- |
+| iPad Air 13, full screen | 1366×1024 | 1387×1040 |
+| iPhone Air, Home Screen app | 912×420 | 1440×663 |
+| Galaxy S25 FE, Chrome | 755×297 | 1440×566 |
+| MacBook | 1512×860 | 1898×1080 |
+| Desktop | 1920×1080 | 1920×1080 |
+
+### Slow devices
+
+If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms) during exploration, the map reduces effects one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. [Effect adjustment code](../../game-map/src/world-real/frame-budget.js)
+
+1. Render the river's mirror reflections once every three frames.
+2. Turn off reflections on wet roads.
+3. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
+4. Turn off multisampling and smooth edges in the final pass.
+5. Reduce the shadow map from 2,048 to 1,024.
 
 ### Picture sizes per device class
 
