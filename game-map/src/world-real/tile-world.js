@@ -54,7 +54,7 @@ import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -118,11 +118,10 @@ import { modelledIds, tileModules } from './tile-modules.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
-// 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 안개가 짙어지기 시작하는 440m까지만 조각을 올리고 그 너머는 도시 전체의 먼 모습이 메운다.
 export const tileSlots = touch ? 11 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
-const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 560 : 1500, fetching = 3;
+const needed = tileReach(touch, { battle: true }).open, heading = 1.6, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
 const fineSlots = 4, fineMask = 1024, finePlan = 2048, fineReach = 200, cameraBack = 70, fineRest = 500, fineQuiet = 1500;
@@ -1367,28 +1366,30 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
-  let preparing, landingTile, battleTiles = [], launchReady;
-  function stream(target, seconds) {
+  let preparing, landingTile, battleTiles = [], launchReady, reachNow = needed;
+  function stream(target, seconds, above) {
+    const { open: near, keep } = tileReach(touch, { above, battle: inBattle, staging: Boolean(preparing || battleTiles.length) });
+    reachNow = near;
     if (lastTime && seconds > lastTime) {
-      if (last.x !== Infinity) travelSpeed(velocity, target.x - last.x, target.z - last.z, seconds - lastTime, needed / heading);
+      if (last.x !== Infinity) travelSpeed(velocity, target.x - last.x, target.z - last.z, seconds - lastTime, reachNow / heading);
     }
     lastTime = seconds;
     last.copy(target);
     here = frame.at(target.x, target.z);
-    const nearby = frame.around(target.x, target.z, needed);
+    const nearby = frame.around(target.x, target.z, reachNow);
     const battlePath = battle?.ahead?.(frame) ?? [];
     // 전투가 길을 찾기 전에 놓으면 준비한 앞길을 닫았다가 다시 받는다.
     if ((launchTiles.size || launchLoads.size) && battlePath.length) releaseLaunch(battlePath);
     // 재출격은 전투를 내려놓고 준비한다. 그동안에는 붙들어 둔 것을 바꾸지 않는다.
     if (inBattle) standby.hold(battle?.standby?.());
-    const path = manualAhead(frame, target, velocity, needed, battlePath);
+    const path = manualAhead(frame, target, velocity, reachNow, battlePath);
     route = inBattle ? roadQueue(here, path, nearby, detailReach) : path;
-    const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
+    const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, reachNow);
     const priority = landingTile ?? preparing;
     const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles, ...launchTiles, ...standby.ids])];
     leaveTiles(tiles, tile => {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
-      if (away <= kept || want.includes(tile.id) || battle?.keepTile?.(tile)) {
+      if (away <= keep || want.includes(tile.id) || battle?.keepTile?.(tile)) {
         fromFlight.delete(tile);
         return true;
       }
@@ -1413,7 +1414,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
    * Once the far ground has come it stands in for the tiles near the aim that are still being built, so they do not shorten it. */
   function reachAt(target, covered) {
     let end = longest;
-    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < needed)) end = Math.min(end, away);
+    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < reachNow)) end = Math.min(end, away);
     return Math.max(shortest, end);
   }
 
@@ -1430,7 +1431,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const visible = coversFar(tile, flight);
       if (visible) { cells |= bit; filled |= bit; }
       else if (!index.tiles[id]) filled |= bit;
-      else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < needed) missing = true;
+      else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < reachNow) missing = true;
     }
     cellView.cells = cells; cellView.filled = filled; cellView.missing = missing;
     return cellView;
@@ -1984,7 +1985,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else eye.set(Infinity, 0, Infinity);
       watch(camera);
       const above = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
-      if (!board) stream(target, seconds);
+      if (!board) stream(target, seconds, above);
       queuePieces();
       refine(camera, target);
       if (!board) {
