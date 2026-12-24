@@ -589,7 +589,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),battleSoon,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,received:amount=>boot?.phase('tiles',amount),operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),battleSoon,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       if(graphicsLost)throw graphicsLost;

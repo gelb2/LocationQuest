@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { bakeLandmarks } from './tools/bake-landmarks.mjs';
+import { packFlight } from './tools/pack-flight.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
 
@@ -79,6 +80,7 @@ const packedLayers = () => {
       if (existsSync(join(seoul, 'tiles/index.json'))) {
         packTileCoordinates(seoul);
         await bakeLandmarks(seoul);
+        packFlight(seoul);
       }
     },
   };

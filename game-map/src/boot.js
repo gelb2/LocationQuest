@@ -41,7 +41,7 @@ export function mountBoot() {
     else complete.delete(key);
     meter.max = count.total;
     meter.value = count.done;
-    value.textContent = count.done + ' / ' + count.total;
+    value.textContent = count.done + ' / ' + count.total + (key === 'tiles' ? 'MB' : '');
     counts.hidden = false;
   };
   performance.mark('첫 화면 준비 시작');

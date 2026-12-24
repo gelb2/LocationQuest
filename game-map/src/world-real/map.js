@@ -34,7 +34,7 @@ import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
-import { landingFocus } from './landing-files.js';
+import { landingFocus } from './landing-spots.js';
 import { checkedPreparation, descentMs, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight, landingLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
@@ -69,6 +69,8 @@ const nothing = new THREE.Object3D();
 /** three.js는 그림자를 앞 그림의 조명 수로 그린다. 전투의 빛을 먼저 모아야 로딩에서 준비한 그림자 셰이더를 첫 그림부터 쓴다. */
 const gatherLights = (renderer, world, camera) => { renderer.compile(nothing, camera, world.scene); };
 
+/** 내려앉을 자리를 몇 초 앞의 비행으로 정하는지. */
+const landingLead = 4;
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens. */
 /** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
 const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
@@ -129,7 +131,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const modelAt = place => tiles && modelPoint(world.frame, place);
     let flightTime, descent, landing, descentLight, suspended = false, primingDisplay = false;
     function flightFocus() {
-      const focus = landingFocus(flyover, world.frame, tiles.index);
+      const focus = landingFocus(flyover, world.frame, tiles.index), spot = world.landingSpot ?? world.aimLanding(focus);
+      if (spot) { focus.x = spot.x; focus.z = spot.z; }
       focus.y = ground(focus.x, focus.z);
       return focus;
     }
@@ -445,7 +448,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
     const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => on => { world.lower(step, on); modeSize = dirty = true; }));
     let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
-    let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading, veiledAt;
+    let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, landingScout, battleLoading, veiledAt;
     function drawFlight(now) {
       world.fly(flyover.camera, flyover.target, now / 1000);
       world.film.render(world.scene, flyover.camera, 0, flyover.target);
@@ -491,10 +494,16 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           drawFlight(now);
         }
         if (!lockedFlight && !operationPreview && now >= nextFlightPrep) {
+          if (flightTime > 0 && !flightStill) {
+            // 다음 자리를 짓는 동안 비행이 나아가므로 조금 앞을 겨눈다.
+            landingScout ??= makeFlyover(world.frame);
+            landingScout.at((now - flightTime) / 1000 + landingLead);
+            world.aimLanding(landingFocus(landingScout, world.frame, tiles.index));
+          }
           nearbyFlight = flightFocus();
-          nearbyFlightTile = world.approach(nearbyFlight);
+          const [x, z] = world.frame.middle(world.nextLandingTile() ?? world.frame.at(nearbyFlight.x, nearbyFlight.z));
+          nearbyFlightTile = world.approach({ x, z });
           nextFlightPrep = now + 500;
-          if (flightTime > 0) world.receiveLanding((now - flightTime) / 1000, { stopped: () => Boolean(lockedFlight || operationPreview || !flyover) });
         }
         if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + (flightTime === undefined ? loadingWork : flightWork)));
         if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
@@ -808,7 +817,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const together = tiles.battleReady;
         phase(together ? 'battle' : 'map');
         const focus = lockedFlight = flightFocus(), start = together && battleSite();
-        const points = [focus, start && { x: start.at[0], z: start.at[1] }].filter(Boolean);
+        const four = (world.landingSpot?.ids ?? []).map(id => { const [x, z] = world.frame.middle(id); return { x, z }; });
+        const points = [focus, ...four, start && { x: start.at[0], z: start.at[1] }].filter(Boolean);
         try {
           world.reserveFlightView(points);
           const [operation] = await Promise.all([operationPromise ?? import('../battle/operation.js'), prepared || together && warmBattle(start)]);
@@ -823,7 +833,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry(), world.launchReady(), world.receiveLanding(0, { progress })]);
+          await Promise.all([entryAssets, geometry(), world.launchReady(), world.receiveFlight({ progress })]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);

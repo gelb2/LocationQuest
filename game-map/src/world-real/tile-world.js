@@ -55,7 +55,8 @@ import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
-import { landingFiles } from './landing-files.js';
+import { landingKeeper, landingSpots } from './landing-spots.js';
+import { mapShelf } from '../mapped/map-shelf.js';
 import { receiveTiles } from '../mapped/launch-files.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
@@ -144,7 +145,7 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received }, { reflection, lifetime, signal, time }) {
   // 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
   const hooks = roams || battleReady ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
   hooks?.catch(() => {});
@@ -158,10 +159,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
   const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
   const requiredTiles = publishedBuildingTiles(city, index, editor);
-  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, fetcher: mapFetch, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker, published: publishedSettings }) : Promise.resolve(emptySettings());
+  // 첫 화면 비행의 조각은 묶음으로 받아 브라우저 저장소에 둔다. 조각을 여는 쪽은 이름으로 부르고, 있으면 저장소에서 꺼낸다.
+  const shelf = mapShelf(), flightPacks = openingFlight && index.flight?.packs;
+  const flightFiles = flightPacks && shelf.receive(base, flightPacks, signal);
+  flightFiles?.catch(() => {});
+  shelf.watch(received);
+  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, fetcher: shelf.fetch, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker, published: publishedSettings }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
   const named = tileNames(base, index, { signal });
-  const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, fetcher: mapFetch, unpack: unpackInWorker });
+  const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, fetcher: shelf.fetch, unpack: unpackInWorker });
   const requestLayers = request => named(request.id, entry => requestNamed(request, entry));
   // loadTile rejects on the first failed layer. Stop the other transfers before retrying.
   async function requestNamed({ id, controller, packedLayers }, entry) {
@@ -485,11 +491,17 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     trimLaunch(launchLoads, firstLoads, route, dropLoad);
   }
 
-  // 이미 연 조각의 파일은 지도가 받는다.
-  const receiveLanding = landingFiles({ frame, index, reach: tileReach(touch, { above: true }).open, receive: async id => {
-    if (tiles.has(id) && tiles.get(id).state !== 'failed') return;
-    await Promise.all([receiveTiles(base, index, [id], { signal, fetcher: mapFetch }), settings.receive(id)]);
-  } });
+  // 비행이 지나는 조각만으로 내려앉을 수 있는 자리들. 비행하는 동안 그 가운데 하나의 네 조각을 늘 지어 둔다.
+  const flightIds = flightPacks?.flatMap(pack => pack.tiles) ?? flightPlan?.ordered.map(([id]) => id).filter(id => index.tiles[id]) ?? [];
+  const landingReady = id => { const tile = tiles.get(id); return Boolean(tile?.planned && tile.state === 'built' && !tile.arriving && tile.flightWarmed); };
+  const keeper = landingKeeper(landingSpots(frame, flightIds, tileReach(touch, { above: true }).open), landingReady);
+  /** 비행이 쓸 파일을 모두 받는다. 묶음이 없는 개발 서버에서는 하나씩 받는다. 운영자가 고친 건물의 파일은 묶음에 없어 따로 받는다. */
+  async function receiveFlight({ progress } = {}) {
+    shelf.watch(amount => { progress?.(); received?.(amount); });
+    if (flightFiles) await flightFiles;
+    else await receiveTiles(base, index, flightIds, { signal, fetcher: shelf.fetch, progress });
+    await settings.receive(flightIds, { whole: !flightFiles, progress });
+  }
   function openFlight(id) {
     if (!index.tiles[id]) return true;
     if (tiles.has(id)) {
@@ -497,8 +509,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return true;
     }
     if (!slots.some(slot => !slot.tile)) {
-      const spare = flightSpare(tiles.values(), cameraTarget, landingTile, preparing,
-        tile => entryTiles.has(tile.id) || launchTiles.has(tile.id) || battle?.keepTile?.(tile) || tile.warming);
+      const kept = new Set(keeper.ids), spareBut = pinned => flightSpare(tiles.values(), cameraTarget, landingTile, preparing,
+        tile => entryTiles.has(tile.id) || launchTiles.has(tile.id) || battle?.keepTile?.(tile) || tile.warming || pinned.has(tile.id));
+      // 작전 화면에서 고른 출발지는 내려앉을 자리보다 먼저다.
+      const spare = spareBut(kept) ?? (entryTiles.has(id) ? spareBut(new Set()) : undefined);
       if (!spare) return false;
       close(spare);
     }
@@ -1737,7 +1751,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** 칸이 모자라 짓지 못한 앞길 조각의 파일을 다 받을 때까지 기다린다. */
     launchReady: () => launchReady,
     /** 탐색으로 내려왔거나 전투를 떠나면 붙들어 둔 조각을 놓는다. */
-    releaseLaunch() { releaseLaunch(); standby.clear(); },
+    releaseLaunch() { releaseLaunch(); standby.clear(); keeper.clear(); },
     reserveLandingView(origin) {
       entryTiles.clear();
       if (!origin) return;
@@ -1783,8 +1797,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         });
       }
     },
-    /** 첫 화면에서 `탐색` 을 눌러 내려앉을 자리의 파일을 `seconds` 부터 앞서 받아 둔다. */
-    receiveLanding,
+    receiveFlight,
+    /** 비행이 `point` 를 볼 때 내려앉을 자리. 그 자리와 다음 자리의 네 조각을 연다. */
+    aimLanding(point) {
+      const spot = keeper.aim(point);
+      for (const id of keeper.ids) openFlight(id);
+      return spot;
+    },
+    /** 내려앉을 자리의 조각 가운데 아직 준비하지 못한 것. */
+    nextLandingTile: () => keeper.ids.find(id => !landingReady(id)),
+    get landingSpot() { return keeper.spot; },
     prepareFlight(until) {
       if (landingTile) openFlight(landingTile);
       arrive(until);
@@ -1975,7 +1997,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }
       if (landing && destination && !retire.busy) {
         const spare = flightSpare(tiles.values(), destination, landingTile, preparing,
-          tile => !canRetireFlight(tile, target, destination, flightReach + half) || entryTiles.has(tile.id) || launchTiles.has(tile.id) || battle?.keepTile?.(tile));
+          tile => !canRetireFlight(tile, target, destination, flightReach + half) || entryTiles.has(tile.id) || launchTiles.has(tile.id) || keeper.ids.includes(tile.id) || battle?.keepTile?.(tile));
         if (spare) close(spare, true);
       }
       sky.follow(camera);
