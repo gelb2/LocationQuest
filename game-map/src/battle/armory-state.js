@@ -1,5 +1,5 @@
 // 정본: [무장고 저장](../../../design/BATTLE-CANON.md#무장고)
-// 잔해·보유·장착·교전 규칙을 레코드 하나로 메모리에 둔다. 바꿀 때는 메모리만 바꾸고, 저장은 flush() 한 곳에서 한다.
+// 잔해·보유·장착·교전 규칙을 레코드 하나로 메모리에 둔다. 잔해는 메모리만 바꾸고, 사용자가 고른 값은 사본에 바로 적는다. 저장소는 flush() 한 곳에서만 연다.
 import { DEFAULT_LOADOUT, OWN_LIMIT, ROE_MODES, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { createArmoryStorage } from './armory-storage.js';
 
@@ -39,6 +39,15 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
     dirty = true;
     schedule();
   }
+  /** 사용자가 고른 장착·교전 규칙·구매는 앱이 곧바로 죽어도 남도록 사본에 바로 적는다. */
+  function choose() {
+    mark();
+    copy();
+  }
+  function copy() {
+    record.revision++;
+    storage.mirror?.(record);
+  }
   async function write() {
     dirty = false;
     record.revision++;
@@ -48,7 +57,7 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
   }
   /** 저장을 여는 곳은 여기뿐이다. 적는 중에 바뀌면 그 뒤에 한 번 더 적는다. */
   function flush() {
-    if (writing) return writing;
+    if (writing) { if (dirty) copy(); return writing; }
     if (!dirty) return Promise.resolve();
     clearTimeout(timer); timer = undefined;
     writing = (async () => {
@@ -84,19 +93,19 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
       for (const other of SLOT_IDS) if (record.loadout[other] === id) { used++; from ??= other; }
       if (used >= record.owned[id]) record.loadout[from] = null;
       record.loadout[slot] = id;
-      mark();
+      choose();
       return true;
     },
     unequip(slot) {
       if (!SLOT_IDS.includes(slot) || !record.loadout[slot]) return false;
       record.loadout[slot] = null;
-      mark();
+      choose();
       return true;
     },
     setRoe(id, mode) {
       if (!Object.hasOwn(WEAPON_CATALOG, id) || !ROE_MODES.includes(mode) || record.roe[id] === mode) return false;
       record.roe[id] = mode;
-      mark();
+      choose();
       return true;
     },
     /** 잔해로 한 문을 더 산다. 모자라거나 자리 수만큼 가졌으면 사지 않는다. */
@@ -105,7 +114,7 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
       if (!SECONDARY_IDS.includes(id) || !price || record.owned[id] >= OWN_LIMIT || record.scrap < price) return false;
       record.scrap -= price;
       record.owned[id]++;
-      mark();
+      choose();
       return true;
     },
     /** 노획 잔해를 더한다. */
