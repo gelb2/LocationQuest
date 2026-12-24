@@ -127,6 +127,13 @@ window.mount = async ({ safe, lang, mouse }) => {
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
+    // 직접 연결: 곡 목록의 주소 칸, 주소를 더해 연 영상 칸.
+    async address() { $('.music-add-video').click(); await frame(); },
+    async video() {
+      $('.music-title').click(); $('.music-add-video').click();
+      $('.music-address input').value = 'https://youtu.be/rFZHOHl-L8A';
+      $('.music-address').requestSubmit(); await frame(); await frame();
+    },
     // 데스크톱의 시계는 늘 펴 있다.
     async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
     async command() { command.open(); await frame(); },
@@ -208,7 +215,25 @@ window.rects = () => {
   const dock = $('.music-player');
   if (shown(dock)) {
     if (dock.scrollWidth > dock.clientWidth + 1) clipped.push('플레이어 가로 넘침');
-    if (dock.querySelector('input').getBoundingClientRect().width < 36) clipped.push('재생 위치 막대 좁음');
+    if (dock.dataset.video === undefined && dock.querySelector('.music-timeline input').getBoundingClientRect().width < 36) clipped.push('재생 위치 막대 좁음');
+    const video = dock.querySelector('.music-video iframe');
+    if (shown(video)) {
+      const area = video.getBoundingClientRect();
+      // 손가락을 받지 않는 글은 눌러 보기로 잡히지 않는다. 영상 칸과 네모를 직접 견준다.
+      for (const selector of ['#argos-talk', '#argos-signal', '#battle-ticker > *', '#battle-log > div', '.field-status', '#battle-ammo', '#battle-hints', '#battle-cam', '#battle-map']) {
+        for (const element of document.querySelectorAll(selector)) {
+          if (!shown(element)) continue;
+          const box = element.getBoundingClientRect();
+          if (Math.min(box.right, area.right) - Math.max(box.left, area.left) > .5 && Math.min(box.bottom, area.bottom) - Math.max(box.top, area.top) > .5) clipped.push('영상 칸과 겹침 ' + selector + ' ' + [box, area].map(b => [b.x, b.y, b.width, b.height].map(Math.round).join(',')).join(' / '));
+        }
+      }
+      if (area.width < 199.5 || area.height < 199.5) clipped.push(`영상 칸 ${Math.round(area.width)}×${Math.round(area.height)}`);
+      if (area.x < -.5 || area.y < -.5 || area.right > innerWidth + .5 || area.bottom > innerHeight + .5) clipped.push('영상 칸 화면 밖');
+      for (const x of [.03, .5, .97]) for (const y of [.03, .5, .97]) {
+        const hit = document.elementFromPoint(area.x + area.width * x, area.y + area.height * y);
+        if (hit && hit !== video) clipped.push(`영상 칸 위를 ${hit.id || hit.className || hit.tagName} 이(가) 덮음`);
+      }
+    }
     if (!dock.querySelector('.music-list').hidden && dock.querySelector('.music-list').clientHeight < 80) clipped.push('곡 목록 두 줄 미만');
   }
   const dial = $('#timeline[data-open] .time-dial');

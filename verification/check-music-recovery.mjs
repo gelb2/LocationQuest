@@ -152,7 +152,7 @@ async function checkRecovery(browser) {
   await page.locator('.music-title').click();
   await page.locator('.music-list button').nth(1).click();
   await playing();
-  await page.locator('.music-player input').fill('42.3');
+  await page.locator('.music-timeline input').fill('42.3');
   await page.waitForFunction(() => document.querySelector('.music-times span').textContent === '0:42');
   results.before = await read();
   assert.equal(results.before.currentTime, 42.3);
@@ -227,7 +227,7 @@ async function checkRecovery(browser) {
     await old.dispose();
   };
   block = false;
-  await page.locator('.music-player input').fill('34.9');
+  await page.locator('.music-timeline input').fill('34.9');
   await current.waitForFunction(() => music.currentTime === 34.9 && music.playerState === 1, null, { polling: 100 });
   const beforeError = await read();
   const videoId = beforeError.song.split('/').at(-1);

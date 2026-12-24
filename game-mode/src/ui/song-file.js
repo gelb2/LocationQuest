@@ -39,7 +39,9 @@ export function songFile(on) {
   }
 
   /** 줄어드는 소리가 끝나면 장치를 쉬게 한다. */
-  const rest = () => { clearTimeout(sleep); sleep = setTimeout(() => { if (!active) ctx.suspend().then(() => { if (active) return ctx.resume(); }).catch(() => {}); }, 100); };
+  // 같은 장치를 기기 파일이 쓰는 동안(on.held)에는 쉬지 않는다.
+  const used = () => active || on.held?.();
+  const rest = () => { clearTimeout(sleep); sleep = setTimeout(() => { if (!used()) ctx.suspend().then(() => { if (used()) return ctx.resume(); }).catch(() => {}); }, 100); };
 
   const now = () => ctx.currentTime;
   const partLength = () => song.seconds / song.parts;

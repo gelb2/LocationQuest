@@ -107,7 +107,7 @@ async function check(engine) {
     await page.goto(origin);
     await page.waitForFunction(() => window.mountMusicPlayer);
     const song = await page.evaluate(() => { const box = document.body.appendChild(document.createElement('div')); window.player = mountMusicPlayer(box); return tracks.find(item => item.file); });
-    const dock = page.locator('.music-player'), button = name => dock.locator(`[data-do=${name}]`), range = dock.locator('input');
+    const dock = page.locator('.music-player'), button = name => dock.locator(`[data-do=${name}]`), range = dock.locator('.music-timeline input');
     const at = () => page.evaluate(() => Number(document.querySelector('.music-timeline input').value));
     const playing = on => page.waitForFunction(on => document.querySelector('.music-player').dataset.playing === String(on), on, { timeout: 10_000 });
     const seek = seconds => range.evaluate((input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }, seconds);

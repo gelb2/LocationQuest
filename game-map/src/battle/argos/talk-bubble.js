@@ -65,7 +65,8 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
     else if (beside >= margin && beside + width <= screenWidth - margin) { at = beside; top = Math.max(top, feeds.bottom + air); }
     else top = breach.bottom + air;
   }
-  if (panel?.moved) { if (hits(panel, at, top, width, height) && clearOf(at, top, width, height, screenWidth, screenHeight, blocks)) { at = found.x; top = found.y; } }
+  // 영상 칸은 어느 것도 덮을 수 없어 옮긴 시계처럼 사방의 빈자리를 찾는다.
+  if (panel?.moved || panel?.video) { if (hits(panel, at, top, width, height) && clearOf(at, top, width, height, screenWidth, screenHeight, blocks)) { at = found.x; top = found.y; } }
   else if (hits(panel, at, top, width, height)) {
     const above = panel.top - height - air, beside = panel.left - air - width;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
@@ -74,7 +75,7 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
     else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
   }
   // 폭을 줄여도 무전에 걸리는 장은 타격 단추 아래, 발사 단추 왼쪽에 앉는다.
-  if (blocks.low) { top = breach.bottom + 4; at = Math.max(breach.left, Math.min(x - width / 2, fire.left - air - width)); }
+  if (blocks.low && !panel?.video) { top = breach.bottom + 4; at = Math.max(breach.left, Math.min(x - width / 2, fire.left - air - width)); }
   out.left = Math.round(at);
   // 무전이 길어도 화면 아래로 나가지 않는다.
   out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - (blocks.low ? 4 : margin))));
@@ -153,6 +154,7 @@ export function talkBubble() {
   addEventListener('resize', measured);
   // 옮긴 시계는 크기가 그대로라 관찰자가 부르지 않는다.
   addEventListener('lq:clock', measured);
+  addEventListener('lq:video-moved', measured);
   function measure() {
     for (const key in nodes) {
       const { left, right, top, bottom } = boxOf(nodes[key]), block = blocks[key];
@@ -177,12 +179,17 @@ export function talkBubble() {
     if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
     if (!bar && (bar = document.querySelector('#timeline'))) observer.observe(bar);
     const { device } = document.body.dataset;
-    let open = device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    // 영상 칸은 태블릿과 데스크톱에서도 비킨다.
+    const video = Boolean(player && !player.hidden && player.dataset.video !== undefined && player.dataset.covered === undefined);
+    // 영상 칸과 함께 감춘 무전은 자리를 차지하지 않는다.
+    if (video && nodes.ticker.checkVisibility?.({ visibilityProperty: true }) === false) blocks.ticker.bottom = 0;
+    let open = video ? player
+      : device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
     // 옮긴 시계를 편 동안에는 태블릿과 데스크톱에서도 비킨다.
     const moved = !open && Boolean(bar?.hasAttribute('data-moved') && (bar.hasAttribute('data-open') || device === 'desktop'));
     if (moved) open = bar;
     const { left, right, top, bottom } = open ? boxOf(open) : { left: 0, right: 0, top: 0, bottom: 0 };
-    Object.assign(blocks.panel, { left, right, top, bottom, moved: moved || open === bar && Boolean(bar?.hasAttribute('data-moved')) });
+    Object.assign(blocks.panel, { left, right, top, bottom, video, moved: moved || open === bar && Boolean(bar?.hasAttribute('data-moved')) });
   }
   function place() {
     if (root.hidden && wifi.hidden) return;
@@ -263,6 +270,6 @@ export function talkBubble() {
       narrow = true;
       root.style.maxWidth = `${Math.max(200, Math.floor(fire.left - (breach.bottom && breach.right < fire.left ? breach.right : 0) - 2 * air))}px`;
     },
-    dispose() { observer.disconnect(); removeEventListener('resize', measured); removeEventListener('lq:clock', measured); },
+    dispose() { observer.disconnect(); removeEventListener('resize', measured); removeEventListener('lq:clock', measured); removeEventListener('lq:video-moved', measured); },
   };
 }

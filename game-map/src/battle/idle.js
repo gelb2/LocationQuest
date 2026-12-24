@@ -46,7 +46,8 @@ export function mountIdle({
   listen('pointerdown', event => {
     swallowed.delete(event.pointerId);
     const control = event.target.closest?.(controls);
-    if (hidden && event.pointerType === 'touch' && control && !control.classList.contains('target-ready')) {
+    // 영상 칸이 있는 플레이어는 숨지 않아 첫 누름을 삼키지 않는다.
+    if (hidden && event.pointerType === 'touch' && control && control.dataset?.video === undefined && !control.classList.contains('target-ready')) {
       swallowed.set(event.pointerId, control);
       event.preventDefault();
       event.stopImmediatePropagation();

@@ -112,7 +112,11 @@ const confirm = {
   'sound/ambience': 'event.click',
   'audio/mix': 'set', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
   'ui/music-recovery': 'saveMapMusic takeMapMusic',
+  // 음악 플레이어에 유튜브 주소를 더하거나 지울 때만 저장한다.
+  'ui/youtube-link': 'write',
 };
+// 음악 파일 저장소. 플레이어를 붙일 때 읽고, 사용자가 파일을 더하거나 지울 때 쓴다.
+const database = { 'ui/user-files': 'open open/db.onversionchange act storedFiles' };
 const has = (list, key, name) => list[key]?.split(' ').includes(name);
 
 function nonGraph(file, { target, op, path, expression }) {
@@ -124,6 +128,8 @@ function nonGraph(file, { target, op, path, expression }) {
   if (file === 'battle/scene' && ['sprites','batches','super'].includes(target) &&
       ['adopt/group.add','adopt/group.remove','add','remove','draw'].includes(path)) return true;
   if (target.endsWith('.classList')) return true;
+  // 음악 플레이어 곡 목록의 한 줄(화면 요소).
+  if (op === 'remove' && file === 'ui/music-player' && path === 'mountMusicPlayer/discard' && target === 'row') return true;
   return op === 'remove' && /\.remove\(\)$/.test(expression) &&
     /^(?:archive|shortcut|menu|canvas|anchor|hud|dialog|button|frame|command)$/.test(target);
 }
@@ -134,11 +140,12 @@ export function classify(row) {
   const { op, path, target } = row;
   const loading = !path || has(assembly, file, path);
   if (op === 'context') return file === 'audio/context' && ['gameAudioContext', 'musicAudioContext'].includes(path) ? '단일 장치' : '위반';
-  if (op === 'reference') return target === 'indexedDB' && path ? '위반' : '참조';
+  if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
     // 무장고 저장소의 IndexedDB 연결을 닫는다. 장면 물체가 아니다.
     if (file === 'battle/armory-storage' && target === 'db') return '저장 경계';
+    if (has(database, file, path) && target === 'db') return '저장 경계';
     return '위반';
   }
   if (['setItem','removeItem','deleteDatabase','store'].includes(op) || op === 'clear' && /Storage|indexedDB/.test(target)) {
