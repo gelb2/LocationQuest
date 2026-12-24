@@ -310,14 +310,14 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   /** 숨긴 뒤에 새로 들어온 것까지 숨긴다. */
   function hideMore() {
     if (hidden) for (const root of hidden) root.traverse(object => { if (object.layers.mask) { masks.set(object, object.layers.mask); object.layers.mask = 0; } });
+    return masks.size;
   }
   /** `part` 를 화면에서 뺀다. 값이 없으면 모두 되돌린다. */
   function hide(part) {
     for (const [object, mask] of masks) object.layers.mask = mask;
     masks.clear();
     hidden = part && rootsOf[part]();
-    hideMore();
-    return masks.size;
+    return hideMore();
   }
   lifetime.defer(() => hide());
 

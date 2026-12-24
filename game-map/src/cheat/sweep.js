@@ -215,7 +215,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     // 앞에서 가장 무거운 장면을 돌렸으면 그 장면을 이어서 쓴다.
     if (!five) { heavyFive(); await stage(); }
     const names = { escorts: '호위전차 그리기', guns: '부포 다섯 문', enemies: '적 그리기', effects: '폭발·연기 그리기', pieces: '탄·파편 그리기' };
-    const spans = Object.fromEntries(Object.keys(names).map(id => [id, { on: [], off: [] }]));
+    const spans = Object.fromEntries(Object.keys(names).map(id => [id, { on: [], off: [], hid: 0 }]));
     gate.startFrames();
     let taken;
     try {
@@ -225,7 +225,8 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
         // 구간마다 신의 지팡이를 같은 때에 떨어뜨려 폭발의 양을 맞춘다. 바꾼 직후의 장은 뺀다.
         gate.strike('rodsFromGod', gate.block());
         await gate.until(() => { feed(); return false; }, .5);
-        gate.hideMore();
+        spans[id].hid = Math.max(spans[id].hid, gate.hideMore());
+        report.running.state = id + '-' + state;
         const from = gate.frames;
         await gate.until(() => { feed(); return false; }, 3);
         spans[id][state].push([from, gate.frames]);
@@ -234,7 +235,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
       }
     } finally { gate.hide(); taken = gate.stopFrames(); }
     const { gaps, works, draws, squads, calls } = taken, lists = { mean: gaps, work: works, draw: draws, squad: squads, calls };
-    report.breakdown = { loadout: five, cheats: used(), errors: gate.errors.slice(failures), parts: Object.entries(names).map(([id, name]) => ({ id, name, ...shareOf(spans[id].on, spans[id].off, lists) })) };
+    report.breakdown = { loadout: five, cheats: used(), errors: gate.errors.slice(failures), parts: Object.entries(names).map(([id, name]) => ({ id, name, hid: spans[id].hid, ...shareOf(spans[id].on, spans[id].off, lists) })) };
     changed(report);
   }
 

@@ -22,7 +22,7 @@ const free = await holdGpu('lq-cheat');
 let browser, code = 1, memoryTimer;
 const report = { chromeMuted: true };
 const stop = async status => { clearInterval(memoryTimer); try { await browser?.close(); } finally { server.close(); free(); process.exit(status); } };
-process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143));
+process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143)); process.once('SIGALRM', () => stop(142));
 const timer = setTimeout(() => { console.error('제한 시간을 넘겨 끝냅니다.'); void finish('제한 시간 초과'); }, limit);
 let page, monitor, finished = false;
 const outside = [], told = [], pictures = [], memory = [];
@@ -87,9 +87,9 @@ try {
     if (id) memory.push({ id, at: Math.round((Date.now() - began) / 1000), webMiB: of('web'), gpuMiB: of('gpu') });
   }, 4000);
   if (args.includes('--pictures')) for (let last; !finished;) {
-    const now = await page.evaluate(() => ({ id: window.__lqCheat.report?.running?.id, complete: window.__lqCheat.report?.complete }));
+    const now = await page.evaluate(() => ({ id: window.__lqCheat.report?.running?.state ?? window.__lqCheat.report?.running?.id, complete: window.__lqCheat.report?.complete }));
     if (now.complete) break;
-    if (now.id && now.id !== last) { last = now.id; await page.waitForTimeout(now.id === 'heaviest' ? 14000 : 2500); await shoot(now.id); }
+    if (now.id && now.id !== last) { last = now.id; await page.waitForTimeout(now.id === 'heaviest' ? 14000 : now.id.includes('-') ? 300 : 2500); await shoot(now.id); }
     await page.waitForTimeout(200);
   }
   await page.waitForFunction(() => window.__lqCheat.report?.complete, null, { timeout: 0, polling: 500 });

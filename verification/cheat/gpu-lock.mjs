@@ -6,6 +6,8 @@ import { join } from 'node:path';
 const lock = join(homedir(), '.gpu-measure.lock');
 const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
 export async function holdGpu(project, say = console.log) {
+  // 부른 쪽이 줄을 서서 이미 잠금을 잡았다. 다시 잡으면 자기 잠금을 기다린다.
+  if (process.env.LQ_GPU_HELD === '1') return () => {};
   for (let told = false, dead = 0; ;) {
     try { mkdirSync(lock); break; } catch (error) { if (error.code !== 'EEXIST') throw error; }
     let pid = 0;

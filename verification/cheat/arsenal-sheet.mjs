@@ -23,8 +23,8 @@ export function arsenalSheet({ engine, phone, slow = 1, problem, stopped, base, 
   const failures = all.flatMap(row => row.errors.map(text => row.name + ': ' + text));
   if (failures.length || outside.length) lines.push('', '오류', ...[...failures, ...outside].slice(0, 20).map(text => '- ' + text.replace(/\n/g, ' ').slice(0, 300)));
   if (breakdown) {
-    lines.push('', '무거운 까닭 나누기: 가장 무거운 장면에서 하나씩 끄고 켜며 순서를 바꿔 두 번 잰 평균. 그리기만 뺀 항목은 계산을 그대로 한다.', '', '| 항목 | 켬 ms | 끔 ms | 줄어든 간격 ms (첫째 / 둘째) | 줄어든 계산 ms | 줄어든 그리기 명령 ms | 줄어든 드로우콜 | 호위전차 계산 ms |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
-    for (const { name, on, off, saved, rounds } of breakdown.parts) lines.push(`| ${name} | ${on.mean} | ${off.mean} | ${saved.mean} (${rounds.map(each => each.mean).join(' / ')}) | ${saved.work} | ${saved.draw} | ${saved.calls} | ${on.squad} |`);
+    lines.push('', '무거운 까닭 나누기: 가장 무거운 장면에서 하나씩 끄고 켜며 순서를 바꿔 두 번 잰 평균. 그리기만 뺀 항목은 계산을 그대로 한다.', '', '| 항목 | 켬 ms | 끔 ms | 줄어든 간격 ms (첫째 / 둘째) | 줄어든 계산 ms | 줄어든 그리기 명령 ms | 줄어든 드로우콜 | 호위전차 계산 ms | 숨긴 물체 |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+    for (const { name, on, off, saved, rounds, hid } of breakdown.parts) lines.push(`| ${name} | ${on.mean} | ${off.mean} | ${saved.mean} (${rounds.map(each => each.mean).join(' / ')}) | ${saved.work} | ${saved.draw} | ${saved.calls} | ${on.squad} | ${hid || '-'} |`);
   }
   if (order.length) lines.push('', '프레임이 무거운 차례(앞뒤 빈 거리보다 더 든 간격, 0.5ms 안에서 같으면 더 든 계산): ' + order.slice(0, 6).map(({ name, extra }) => `${name} ${signed(extra.mean)}ms (계산 ${signed(extra.work)}ms)`).join(', '));
   return lines.join('\n') + '\n';
