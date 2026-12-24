@@ -577,6 +577,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       relight(true);
       dirty = true;
     }
+    /** 가까이 보려고 숨긴 나무·차·소품을 다시 보인다. 숨긴 것이 없으면 조각을 훑지 않는다. */
+    function showAll(target) {
+      if (!close) return;
+      close = undefined;
+      world.keepClear(undefined, target);
+    }
     function relight(moving = false) {
       const { camera, target } = flyover ?? battle ?? cameras;
       if (!moving && !flyover && !battle) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
@@ -935,6 +941,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           entryLoading = undefined;
           world.approach(flightFocus());
           flightTime = undefined;
+          showAll(next.target);
           beacon.draw(true);
           route.draw(false);
           cameras.release();
@@ -1051,7 +1058,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           world.approach();
           cameras.release();
           battle = prepared;
-          close = undefined;
+          showAll(battle.target);
           battle.advertise(ads?.ground?.field);
           battle.enter();
           gatherLights(renderer, world, battle.camera);

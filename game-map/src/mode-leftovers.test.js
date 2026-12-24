@@ -85,3 +85,15 @@ test('준비가 끝난 뒤에도 그래픽 연결이 끊겨 다시 여는 표시
   await guard.run(() => guard.keep());
   assert.equal(preparationGuard(store, new EventTarget()).closed, true);
 });
+
+test('가까이 보려고 숨긴 나무와 차는 전투와 첫 화면에서 다시 보인다', () => {
+  const body = map.match(/function showAll\(target\) \{([\s\S]*?)\n    \}/)?.[1], calls = [];
+  assert.ok(body, '숨김을 푸는 함수');
+  const release = close => new Function('close', 'world', 'target', body + '\nreturn close;')(close, { keepClear: (...sight) => calls.push(sight) }, '자리');
+  assert.equal(release({ sun: 1 }), undefined);
+  assert.deepEqual(calls, [[undefined, '자리']]);
+  release(undefined);
+  assert.equal(calls.length, 1, '숨긴 것이 없으면 조각을 훑지 않는다');
+  assert.match(map.match(/setBattle\(on\) \{[\s\S]*?\} else \{/)[0], /showAll\(battle\.target\);/);
+  assert.match(map.match(/async enterFlight\(\) \{[\s\S]*?\n      \},/)[0], /showAll\(next\.target\);/);
+});
