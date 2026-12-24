@@ -64,3 +64,15 @@ There are two diffs. Apply either with `git apply` at the repository root.
 - Enemy models, spawn intervals, spread and main attack intervals. The performance tests are based on the current values.
 - The order of places in a Seoul tour, and adding places. The walking paths would have to be computed again.
 - Replacing the browser's `<select>` lists on existing admin screens. The new screens do not use them.
+
+## Results (2026-12-25)
+
+| Check | Result |
+| --- | --- |
+| `python3 verification/check-web.py` | Passed, including the Seoul place registration that had stopped during the audit. Run with migration 069 of `feat/game-text-cms-1224` in place |
+| All game node tests, the paused API test, the visit storage test | Passed |
+| `check_map_courses.py`, `check_migration_tool.py`, `check-postgres.py`, `check_building_store.py` | Passed |
+| New screens at 1280px and 390px | Checked in screenshots. The bars on the visit screen were blocked by the content security policy and all had the same length; fixed |
+| Saving with the buttons | After saving the starting point, short route and waves, and the order, introduction and visibility of the tours, the public addresses returned the same values. The mission order stayed after saving and reopening |
+
+Merge `feat/game-text-cms-1224` (069) before this branch (070) so that the numbers in `db/migrations` stay consecutive.
