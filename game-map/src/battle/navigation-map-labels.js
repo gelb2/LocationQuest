@@ -1,6 +1,6 @@
 import { finalColor } from './argos-plans.js';
 import { tankMarkSize } from './tank-mark.js';
-import { language, placeName } from './copy/index.js';
+import { language, placeName } from '../shared/copy/index.js';
 
 const overlap = (ax, ay, aw, bx, by, bw) => Math.abs(ax - bx) < (aw + bw) / 2 + 6 && Math.abs(ay - by) < 18;
 const dongFont = '600 12px system-ui', bold = '750 13px system-ui';

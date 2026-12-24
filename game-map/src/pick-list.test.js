@@ -106,6 +106,7 @@ test('`again` 목록은 고른 줄을 다시 골라도 부른다. 지도를 끌�
 
 test('구역 목록은 다시 고르기를 받고, 구역 하나만 그리는 지도는 같은 구역을 다시 열지 않는다', () => {
   assert.match(readFileSync(new URL('./mapped/region-list.js', import.meta.url), 'utf8'), /again: true/);
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /if\(renderer\?\.tiled&&!board\)return moveRegion\(chosen\);\s*if\(chosen===region\.id\)return;/);
+  const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  assert.match(source('./explore/index.js'), /pick: id => map\.view\(\)\.renderer\?\.tiled && !map\.fixed \? moveRegion\(id\) : elsewhere\(id\)/);
+  assert.match(source('./mapped/explorer.js'), /elsewhere\(id\) \{\s+if \(id === explore\.titles\.region\.id\) return;/);
 });

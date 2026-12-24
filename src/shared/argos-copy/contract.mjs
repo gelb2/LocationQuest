@@ -77,6 +77,10 @@ export const situationOf = key => situations.find(item => item.key === key)
 /** 나라를 적어야 나오는 상황인데 나라가 비었다. */
 export const lacksCountry = item => Boolean(situationOf(item.situation)?.needsCountry) && !item.countries?.length
 
+/** 가장 낮은 휴대폰 화면에 들어가는 글자 수. verification/check-battle-layout.mjs 가 이 길이의 글을 띄워 잰다. */
+export const fits = { ticker: { ko: 235, en: 410, ja: 200, de: 402 }, log: { ko: 85, en: 95, ja: 80, de: 85 }, title: { ko: 48, en: 70, ja: 40, de: 72 }, name: 80 }
+/** 넘친 글에 붙는 말. 들어가면 없다. */
+export const tooLong = (text, most) => text.length > most ? `지금 ${text.length}자다. ${most}자까지 들어가니 ${text.length - most}자를 줄인다` : undefined
 export const limits = { channel: 80, text: 1000, glitch: 500, rows: 500, uploadBytes: 2 * 1024 * 1024, total: 3000 }
 /** 숫자 칸의 [가장 작은 값, 가장 큰 값, 정수만]. */
 export const numberFields = { atSec: [0, 86400, true], seconds: [1, 120, false], weight: [0.01, 100, false], priority: [1, 9, true], gap: [0, 3600, false] }
@@ -169,7 +173,8 @@ export function applyRow(current, row, fallback) {
       if (raw !== null && typeof raw !== 'string') { errors.push(`${languageLabel[lang]} ${name}: 글자를 적는다`); continue }
       const value = (raw ?? '').replace(/\r\n?/gu, '\n').trim()
       const label = `${languageLabel[lang]} ${name === 'channel' ? '채널' : name === 'text' ? '본문' : '깨진 화면 문구'}`
-      if (value.length > limits[name]) errors.push(`${label}: ${limits[name]}자까지 적는다`)
+      if (value.length > limits[name]) errors.push(`${label}: ${tooLong(value, limits[name])}`)
+      else if (name !== 'channel' && value !== current.text[lang]?.[name] && tooLong(value, fits.ticker[lang])) errors.push(`${label}: ${tooLong(value, fits.ticker[lang])}`)
       else if (control.test(value) || (name === 'channel' && value.includes('\n'))) errors.push(`${label}: 줄바꿈이나 제어 문자를 뺀다`)
       else if (value && name === 'glitch' && !base?.text.ko?.glitch) errors.push('깨진 화면 문구는 워싱턴 속보에만 있다')
       else {

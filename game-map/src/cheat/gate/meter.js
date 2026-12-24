@@ -1,0 +1,58 @@
+// 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
+import { field } from '../../../../game-mode/src/field/hook.js';
+
+const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples);
+
+/** 프레임 간격과 그리기·호위전차 계산에 든 시간, 드로우콜, 메모리를 잰다. `dimmed()` 는 효과를 화면에서 뺐는지다. */
+export function openMeter({ renderer, lifetime, dimmed }) {
+  let ticket, size = 0, previous;
+  // 그리기 차례가 시작한 때부터 그 장의 스크립트가 모두 끝난 때까지. 화면 주기에 묶인 기기에서도 구간의 무게가 갈린다.
+  const after = new MessageChannel();
+  after.port1.onmessage = () => { if (ticket !== undefined && size && size <= samples) works[size - 1] = performance.now() - previous; };
+  lifetime.defer(() => after.port1.close());
+  const { info } = renderer;
+  // 화면 그리기와 호위전차 계산에 든 시간. 그리기 안에서 다시 부르는 그리기는 한 번만 센다.
+  let drawing = 0, drawn = 0, squadSpent = 0;
+  const plainRender = renderer.render, { squad } = field, plainSquad = squad?.step;
+  renderer.render = function (...args) {
+    // 신의 지팡이의 흰 섬광은 장면에 없고 다 그린 화면 위에 따로 그린다(rods.js).
+    if (dimmed() && args[0].material?.name === 'Rod flash') return;
+    const from = drawing++ ? 0 : performance.now();
+    try { return plainRender.apply(this, args); } finally { if (!--drawing) drawn += performance.now() - from; }
+  };
+  if (squad) squad.step = function (dt) { const from = performance.now(); try { return plainSquad.call(this, dt); } finally { squadSpent += performance.now() - from; } };
+  lifetime.defer(() => { renderer.render = plainRender; if (squad) squad.step = plainSquad; });
+  function sample(now) {
+    if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; calls[size++] = info.render.calls; }
+    previous = now;
+    drawn = squadSpent = 0;
+    info.reset();
+    after.port2.postMessage(0);
+    ticket = requestAnimationFrame(sample);
+  }
+  function startFrames() {
+    stopFrames();
+    size = 0; previous = undefined;
+    info.autoReset = false;
+    ticket = requestAnimationFrame(sample);
+  }
+  function stopFrames() {
+    if (ticket !== undefined) cancelAnimationFrame(ticket);
+    ticket = undefined;
+    info.autoReset = true;
+    return { gaps, size, calls, works, draws, squads };
+  }
+  lifetime.defer(stopFrames);
+  /** 지금 있는 셰이더 [번호, 재질 이름]. 로딩 뒤에 생긴 것을 이름으로 가린다. */
+  const programs = () => (info.programs ?? []).map(({ id, name, type }) => [id, name || type]);
+  const memory = () => ({
+    geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length ?? null,
+    heapMiB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+  });
+
+  return {
+    startFrames, stopFrames, programs, memory,
+    /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
+    get frames() { return size; },
+  };
+}

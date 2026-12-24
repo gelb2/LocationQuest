@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, OrthographicCamera, Vector3 } from 'three';
-import { gable, drawGable, lowHome } from './world-real/residential-roofs.js';
+import { drawGable } from './world-real/residential-roofs.js';
+import { gable, lowHome } from './mapped/roof-forms.js';
 import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
 import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 

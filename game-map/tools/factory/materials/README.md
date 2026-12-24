@@ -36,7 +36,7 @@ const group = assembleBuilding(spec, lib);          // 벽 · 유리 · 소품 �
 | 벽 몸통 | `GeometryBatch.walls`, `facade-material.js` 창 안쪽 시차 셰이더 | `facade-kit faces/offset/envelope` | 창 구멍을 뚫는 벽 면 나누기, 빗물 자국 면 |
 | 창틀·창 깊이 | `facade-props.js` frame·fin·guard·hood·band, 셰이더 안쪽 시차 | — | 창 깊이 열림 네 면, 창대, 문설주, 유리(방 색) |
 | 처마·파라펫 | `building-details.js` 갓돌, `roof-props.js parapet` | `tiledRoof`, `gable`, `drawGable` | 처마 소핏, 코핑, 안쪽 파라펫 면 |
-| 지붕 | `buildings.js tiledRoof`, `residential-roofs.js` | 위 둘 | 마감 배열의 방수·기와 |
+| 지붕 | `mapped/roof-forms.js`, `residential-roofs.js` | 위 둘 | 마감 배열의 방수·기와 |
 | 옥상 설비 | `roof-props.js` 계단실·물탱크·실외기, `homeFixtures` | `containsPoint` | 윤곽 안 빈자리 찾기, 안테나 |
 | 배관·실외기 | `facade-props.js` pipe·unit | — | 빗물받이, 가스 배관, 실외기, 피난계단, 발코니 난간 |
 | 합치기 | `mesh-utils.js mergeGeoParts`, `parts.js Parts` | 둘 다 | `slot`(마감 번호·마모·때) 속성 이어 붙이기 |

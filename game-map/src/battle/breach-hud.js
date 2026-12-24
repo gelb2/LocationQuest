@@ -3,8 +3,8 @@
 import { Vector3 } from 'three';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { strikes } from './breach.js';
-import { icon } from './icons.js';
-import { relabel } from './copy/index.js';
+import { icon } from '../shared/icons.js';
+import { relabel } from '../shared/copy/index.js';
 import { ink } from './ink.js';
 import { breachStep, breachText } from './breach-label.js';
 

@@ -168,7 +168,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     for (const row of rows) {
       for (const [x, z] of row) columns.push([x, Math.min(ground(x, z), waterAt(x, z) || deck.crossesWater && !row.slim ? data.elevation.waterY : Infinity) - 1.5, z, top, row.slim ? .55 : 1]);
       caps.push([row[0], row.at(-1), top, row.slim ? .5 : 1]);
-      piers.push({ at: row, r: .62 * (row.slim ? .55 : 1), top });   // 전투가 미는 자리(battle/decks.js)
+      piers.push({ at: row, r: .62 * (row.slim ? .55 : 1), top });   // 전투가 미는 자리(battle/pier-stand.js)
     }
   };
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline' || long(item))) {
