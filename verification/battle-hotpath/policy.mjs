@@ -101,7 +101,7 @@ const collections = {
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command/keys': 'captured', 'battle/command/choices': 'command',
   'battle/contacts': 'edges', 'battle/decks': 'again shut.get(key)', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',
   'battle/driving': 'done', 'battle/escort-draw': 'center', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
-  'battle/ground-grid': 'found', 'battle/idle': 'keys pointers', 'battle/lifetime': 'held',
+  'battle/ground-grid': 'found', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
   'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',
   'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
   'battle/ruin-book': 'hooks.fallen.get(tile.id) tile.replaced', 'battle/ruin-cut': 'cover swapped',
@@ -122,7 +122,9 @@ const storage = {
   'battle/operation-plan': 'saveOperation',
 };
 const confirm = {
-  'battle/storage': 'battleStorage/commit',
+  'shared/storage': 'battleStorage/commit',
+  // 앱을 내릴 때와 전투 중 15초마다 이어 할 자리를 남긴다. 나머지는 페이지를 열거나 전투에서 나올 때다.
+  'battle/on-page/kept': 'keepBattle dropBattle returnBattle',
   'battle/armory-storage': 'createArmoryStorage/mirror',
   'mapped/timeline': 'mountTimeline/event.click',
   'sound/ambience': 'event.click',
@@ -160,8 +162,8 @@ export function classify(row) {
   if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
-    // 지도에 얹은 전투가 준비를 마치고 걷는 로딩 막이다.
-    if (file.startsWith('battle/on-map/') && target === 'cover') return '화면·파일 종료';
+    // 전투와 무장고의 준비를 마치고 걷는 로딩 막이다.
+    if (/^battle\/on-(?:map|page)\//.test(file) && ['cover', 'waiting'].includes(target)) return '화면·파일 종료';
     // 무장고 저장소의 IndexedDB 연결을 닫는다. 장면 물체가 아니다.
     if (file === 'battle/armory-storage' && target === 'db') return '저장 경계';
     if (has(database, file, path) && target === 'db') return '저장 경계';

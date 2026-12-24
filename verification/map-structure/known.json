@@ -4,10 +4,8 @@
   "cycles": [],
   "functions": {
     "game-map/src/world-real/tile-world.js # buildTileWorld": 1975,
-    "game-map/src/mapped/explorer.js # startMappedExplorer": 917,
     "game-map/src/battle/index.js # createBattle": 510,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,
-    "game-map/src/battle/armory.js # mountArmory": 308,
-    "game-map/src/mapped/explorer.js # startMappedExplorer > choose": 267
+    "game-map/src/battle/armory.js # mountArmory": 308
   }
 }

@@ -14,7 +14,9 @@ const folders = [
   ['game-map/src/cheat/', 'cheat'],
   ['game-map/src/shared/', 'base'],
   ['game-map/src/battle/', 'battle'],
+  ['game-map/src/explore/', 'screen'],
   ['game-map/src/ads/', 'draw'],
+  ['game-map/src/mapped/opening/', 'screen'],
   ['game-map/src/mapped/', 'data'],
   ['game-map/src/', 'draw'],
   ['game-mode/src/compat/', 'base'],
@@ -34,7 +36,7 @@ const files = {
   ],
   screen: [
     'game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js',
-    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js', 'game-map/src/mapped/region-list.js',
+    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/change-mode.js', 'game-map/src/mapped/overlay.js', 'game-map/src/mapped/credits.js', 'game-map/src/mapped/day-clock.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js', 'game-map/src/mapped/region-list.js',
     'game-map/src/world-real/map.js', 'game-map/src/pixel-real/map.js',
     'game-mode/src/main.js', 'game-mode/src/ui/music-player.js', 'game-mode/src/ui/youtube-panel.js',
   ],
@@ -50,7 +52,7 @@ export const layerOf = file => own.get(file) ?? folders.find(([folder]) => file.
 /** 지도는 공용 하나다. 일반모드와 게임모드는 그 위에 얹고 서로 부르지 않는다. 모드를 고르고 바꾸는 시작 파일만 둘을 부른다. */
 export const modes = { common: ['common'], explore: ['common', 'explore'], game: ['common', 'game'], app: ['common', 'explore', 'game', 'app'] };
 export const modeNames = { common: '공용 지도', explore: '일반모드', game: '게임모드', app: '시작 파일' };
-const starts = new Set(['game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js', 'game-map/src/mapped/explorer.js']);
+const starts = new Set(['game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js', 'game-map/src/mapped/explorer.js', 'game-map/src/mapped/change-mode.js']);
 const modeFolders = [['game-map/src/explore/', 'explore'], ['game-map/src/battle/', 'game'], ['game-map/src/cheat/', 'game'], ['game-mode/src/', 'game']];
 export function modeOf(file) {
   if (starts.has(file)) return 'app';

@@ -102,7 +102,7 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 공용 지도 | 조각 불러오기, 그리기, 카메라, 빛, 시각, 저장·언어·아이콘 | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | 공용 지도 |
 | 일반모드 | 구역과 장소 고르기, 관광코스, 걷는 길, 다음 장소 | `explore/`에 일마다 폴더 하나 | 공용 지도 |
 | 게임모드 | 출발지와 경유지, 작전 경로, 투입, 전투, 결산 | `battle/`, `game-mode/src` | 공용 지도 |
-| 시작 파일 | 모드 고르기와 바꾸기 | `main.js`, `boot.js`, `mapped/explorer.js` | 모든 묶음 |
+| 시작 파일 | 모드 고르기와 바꾸기 | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js` | 모든 묶음 |
 
 - **지도가 내주는 자리.** 지도는 모드가 끼울 자리를 이름 붙은 함수로 내준다. 시작 파일이 모드의 모듈을 만들어 그 자리에 넣는다. 지도는 자리에 무엇이 들어왔는지 묻지 않는다. 게임모드는 [`battle/on-map/index.js`](game-map/src/battle/on-map/index.js)가 [지도 화면](game-map/src/world-real/map.js)의 `mode` 자리에 들어가고, 화면은 지도가 돌려준 `mode`로만 투입과 재출격을 부른다.
 - **모드가 받는 것.** 모드의 모듈은 지도 객체를 통째로 받지 않고 쓸 함수만 받는다.

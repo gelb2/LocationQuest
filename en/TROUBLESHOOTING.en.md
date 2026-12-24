@@ -60,7 +60,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** On an iPad the battle starts and shuts down, and reopening it shuts down again within 12 seconds.
 - **Cause:** Calling `preventDefault()` on `webglcontextlost` asks for the context to be restored. Both our code and three.js called it. While a canvas is waiting for restoration, WebKit keeps the previous page's map and GPU data even after a reload.
-- **Fix:** Do not ask for restoration; reopen the map page at once. [Failure handling](../game-map/src/mapped/open-failure.js) · [3D map opening](../game-map/src/mapped/explorer.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). After two losses, a new screen with the map unloaded shows a message and a reopen button.
+- **Fix:** Do not ask for restoration; reopen the map page at once. [Failure handling](../game-map/src/mapped/open-failure.js) · [3D map opening](../game-map/src/mapped/opening/lost.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). After two losses, a new screen with the map unloaded shows a message and a reopen button.
 - **Before and after (Mac WebKit, tab/GPU left after reopening):** 904/1,428MB with the request, 223/102MB without. Killing the graphics process on an iPad Air M2 took the tab from 1,740MB to 479MB and graphics to 15MB.
 - **A test that misled:** Calling `loseContext()` from the web inspector still left 2,582MB after the fix, because the inspector holds objects. Killing the graphics process released them. Also, when the test tool navigated with `location.href`, Safari kept the previous page (1.4GB) in the back/forward cache; the product code uses `pushState` and reload.
 - **Check again:** `node --test game-map/src/open-failure.test.js`. On a device, detach the inspector and kill the Safari graphics process.
@@ -780,7 +780,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** Sending the home screen app to the background and reopening shows only the map and music player, no battle.
 - **Cause:** After being closed it reopened at the first loaded address or the explore address, not the battle address (which had been changed inside the page). The battle position was kept in tab storage for only 15 seconds.
-- **Fix:** Write the battle position to device storage and resume from whichever address opens ([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [kept battle](../game-map/src/mapped/kept-battle.js)).
+- **Fix:** Write the battle position to device storage and resume from whichever address opens ([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [kept battle](../game-map/src/battle/on-page/kept.js)).
 - **Why the first reproduction passed:** the tool reopened only the battle address and closed the tab while it was in the foreground.
 - **Check again:** `node --test game-map/src/kept-battle.test.js`; on a device, background the home screen app and reopen.
 
@@ -788,7 +788,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** Launching the app goes straight into the saved battle instead of the screen with `서울 탐색` (explore Seoul) and `ARGOS 투입` (deploy ARGOS).
 - **Cause:** The fix above resumed any saved battle on every launch. It did not separate a page that was closed and reopened from an app launched anew, and its test recorded the wrong behavior as correct.
-- **Fix:** Check the mark in tab storage, which is empty after a fresh launch, and resume only when the page reopened while the app stayed alive ([kept battle](../game-map/src/mapped/kept-battle.js)). The deployment screen's `이어서` (continue) resumes the previous route.
+- **Fix:** Check the mark in tab storage, which is empty after a fresh launch, and resume only when the page reopened while the app stayed alive ([kept battle](../game-map/src/battle/on-page/kept.js)). The deployment screen's `이어서` (continue) resumes the previous route.
 - **Check again:** `node --test game-map/src/kept-battle.test.js`.
 
 ### A home screen app shows a blank map and the explore title while reopening

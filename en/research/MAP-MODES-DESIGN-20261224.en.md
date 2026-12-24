@@ -21,7 +21,7 @@ Imports from shared code into a mode fell from 10 to 7. Splitting out `battle/on
 
 ## Goals and Non-goals
 
-- **Goals.** No imports from shared code into a mode, none between the modes, and no function over 250 lines. `explorer.js` keeps only choosing and switching modes.
+- **Goals.** No imports from shared code into a mode, none between the modes, and no function over 250 lines. `explorer.js` keeps only putting the two modes on the map, and `change-mode.js` alone chooses and switches modes.
 - **Non-goals.** Screens, controls, what is prepared and in what order, resolution, and quality do not change. Defects found on the way are written in the [work record (Korean)](../../records/MAP-MODULES-20261224.md) and fixed in separate commits.
 
 ## Proposed Design
@@ -89,18 +89,18 @@ The map offers two openings. `explorer.js` plugs in the game mode's modules; wit
 | Lines | Work | Destination |
 | --- | --- | --- |
 | 26–60, 411–434 | Data credits, notice screen | `mapped/credits.js`, `mapped/overlay.js` |
-| 89–101, 734–776 | Preparing and opening the operation screen | `battle/on-page/plan.js` |
-| 114–139 | Deploy button, new sortie | `battle/on-page/switch.js` |
-| 148–170 | Saving the battle position | `battle/on-page/checkpoint.js`, together with `mapped/kept-battle.js` |
+| 89–101, 734–776 | Preparing and opening the operation screen | `battle/on-page/plan.js`, `battle/on-page/prefetch.js` |
+| 114–139 | Deploy button, new sortie | `mapped/change-mode.js` |
+| 148–170 | Saving the battle position | `battle/on-page/keeper.js`. `mapped/kept-battle.js` became `battle/on-page/kept.js` |
 | 197–211 | Next place and course buttons | `explore/walk/next.js` |
 | 215–299, 326–349 | Region list, neighborhood name, moving to a region | `explore/places/regions.js`, `explore/places/area.js` |
-| 300–325, 350–354 | Fetching region data | `mapped/region-data.js` |
-| 355–387 | Place buttons and selection | `explore/places/stops.js` |
-| 388–410 | Walking route | `explore/walk/guide.js` |
-| 435–702 | Opening the 2D and 3D maps, recovering lost graphics | Data, opening, and recovery files in `mapped/opening/` |
-| 777–868 | Switching modes | Stays in `explorer.js`; setting up the battle goes to `battle/on-page/` |
-| 885–904 | Time button | `mapped/time-button.js` |
-| 905–978 | The choice on the first screen, going back | `explorer.js` |
+| 300–325, 350–354 | Fetching region data | `mapped/region-files.js` |
+| 355–387 | Place buttons and selection | `explore/places/stops.js`, `explore/index.js` |
+| 388–410 | Walking route | `explore/walk/guide.js`, `explore/walk/locate.js` |
+| 435–702 | Opening the 2D and 3D maps, recovering lost graphics | `mapped/opening/index.js`, `mapped/opening/places.js`, `mapped/opening/lost.js` |
+| 777–868 | Switching modes | `mapped/change-mode.js`. Setting up the battle is in `battle/on-page/stage.js` |
+| 885–904 | Time button | `mapped/day-clock.js` |
+| 905–978 | The choice on the first screen, going back | `mapped/change-mode.js` |
 
 Sightseeing courses are new and go into `explore/courses/`. The course module does not receive the map object. It receives the ground height, functions that put up and remove objects, and a function that moves the camera.
 
@@ -119,7 +119,7 @@ The twelve modules `tile-world.js` splits into, and the owner of each variable, 
 1. Create `shared/` and add the mode rule to the structure check. Done.
 2. Record the calls `map.js` makes while opening, deploying, returning, starting a new sortie, and using the armory, before splitting it. Done. [Record](../../verification/map-page/record.mjs)
 3. Add the openings to `tile-world.js` and `map.js` and move game mode to `battle/on-map/`. Done. No shared code imports a mode.
-4. Record the behavior of `explorer.js`, then move game mode to `battle/on-page/` and exploration mode to `explore/`.
+4. Record the behavior of `explorer.js`, then move game mode to `battle/on-page/` and exploration mode to `explore/`. Done. [Record](../../verification/explore-page/record.mjs)
 5. Split the remaining map code as listed above until no long functions are left.
 
 Each step checks that the recordings match, runs the full tests, and compares the size of the first bundle. After steps 3 and 5, builds from before and after the split are measured in turn for first load, deployment, battle frames, and memory.

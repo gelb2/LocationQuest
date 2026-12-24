@@ -60,7 +60,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 아이패드에서 전투가 켜졌다가 꺼지고, 다시 열면 12초 만에 또 꺼진다.
 - **원인:** `webglcontextlost`에서 `preventDefault()`를 부르면 연결을 되살려 달라는 청이 된다. 우리 코드와 three.js가 모두 불렀다. 청한 캔버스가 있으면 WebKit은 페이지를 다시 연 뒤에도 앞 페이지의 지도와 GPU 자료를 쥔다.
-- **고친 것:** 되살리기를 청하지 않고 지도 페이지를 바로 다시 연다. [실패 처리](game-map/src/mapped/open-failure.js) · [3D 지도 열기](game-map/src/mapped/explorer.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). 두 번 끊기면 지도를 비운 새 화면에서 안내와 다시 열기 단추를 띄운다.
+- **고친 것:** 되살리기를 청하지 않고 지도 페이지를 바로 다시 연다. [실패 처리](game-map/src/mapped/open-failure.js) · [3D 지도 열기](game-map/src/mapped/opening/lost.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). 두 번 끊기면 지도를 비운 새 화면에서 안내와 다시 열기 단추를 띄운다.
 - **전후(맥 WebKit, 다시 연 뒤 남은 탭/GPU):** 청할 때 904/1,428MB, 청하지 않을 때 223/102MB. 아이패드 에어 M2에서 그래픽 프로세스를 실제로 끄면 탭 1,740MB → 479MB, 그래픽 15MB.
 - **틀린 시험:** 웹 검사기에서 `loseContext()`를 부른 시험은 고친 뒤에도 2,582MB가 남았다. 검사기가 객체를 붙들기 때문이며, 그래픽 프로세스를 끄는 시험에서는 풀렸다. 시험 도구가 `location.href`로 주소를 옮기면 Safari가 앞 페이지를 뒤로 가기용으로 1.4GB째 보관하는 것도 값을 흐렸다. 제품 코드는 `pushState`와 다시 읽기를 쓴다.
 - **다시 확인:** `node --test game-map/src/open-failure.test.js`. 실기기에서는 검사기를 떼고 Safari 그래픽 프로세스를 끈다.
@@ -783,7 +783,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 홈 화면에 둔 앱을 내렸다 다시 열면 지도와 음악 재생기만 있고 전투가 없다.
 - **원인:** 앱이 닫힌 뒤에는 전투 주소(페이지 안에서 바꾼 주소)가 아니라 처음 불러온 주소나 탐색 주소로 다시 열렸다. 전투 자리는 탭 저장소에 15초만 남겼다.
-- **고친 것:** 전투 자리를 기기 저장소에 적고 어느 주소로 열려도 잇는다([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [남긴 전투](game-map/src/mapped/kept-battle.js)).
+- **고친 것:** 전투 자리를 기기 저장소에 적고 어느 주소로 열려도 잇는다([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [남긴 전투](game-map/src/battle/on-page/kept.js)).
 - **처음 재현이 정상으로 나온 까닭:** 재현 도구가 전투 주소로만 다시 열었고, 앞에 떠 있는 상태로 탭을 닫았다.
 - **다시 확인:** `node --test game-map/src/kept-battle.test.js`. 실기기는 홈 화면 앱을 내렸다가 연다.
 
@@ -791,7 +791,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 앱을 켜면 `서울 탐색`과 `ARGOS 투입`을 고르는 화면이 나오지 않고 저장된 전투로 바로 들어간다.
 - **원인:** 앞 항목을 고치며 저장된 전투가 있으면 앱을 언제 켜도 잇게 했다. 페이지만 닫혔다 다시 열린 경우와 앱을 새로 켠 경우를 나누지 않았고, 시험도 새로 켠 앱이 전투로 가는 것을 정상으로 적었다.
-- **고친 것:** 앱을 새로 켜면 비는 탭 저장소의 표시를 확인해, 켜진 채 페이지만 다시 열렸을 때만 잇는다([남긴 전투](game-map/src/mapped/kept-battle.js)). 하던 길은 투입 화면의 `이어서`로 잇는다.
+- **고친 것:** 앱을 새로 켜면 비는 탭 저장소의 표시를 확인해, 켜진 채 페이지만 다시 열렸을 때만 잇는다([남긴 전투](game-map/src/battle/on-page/kept.js)). 하던 길은 투입 화면의 `이어서`로 잇는다.
 - **다시 확인:** `node --test game-map/src/kept-battle.test.js`.
 
 ### 홈 화면 앱이 다시 열릴 때 빈 지도와 탐색 화면 제목이 보인다

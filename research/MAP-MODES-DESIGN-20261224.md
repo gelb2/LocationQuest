@@ -19,7 +19,7 @@
 
 ## 목표와 비목표
 
-- **목표.** `공용 → 모드` 0곳, `일반 ↔ 게임` 0곳. 250줄이 넘는 함수 0개. `explorer.js`에는 모드를 고르고 바꾸는 일만 남는다.
+- **목표.** `공용 → 모드` 0곳, `일반 ↔ 게임` 0곳. 250줄이 넘는 함수 0개. `explorer.js`에는 두 모드를 지도에 얹는 일만 남고, 모드를 고르고 바꾸는 일은 `change-mode.js` 하나가 맡는다.
 - **비목표.** 화면과 조작, 준비하는 자료와 차례, 해상도와 품질은 바꾸지 않는다. 옮기다 찾은 결함은 [작업 기록](../records/MAP-MODULES-20261224.md)에 적고 다른 커밋으로 고친다.
 
 ## 제안하는 설계
@@ -87,18 +87,18 @@ flowchart LR
 | 줄 | 하는 일 | 갈 모듈 |
 | --- | --- | --- |
 | 26–60, 411–434 | 자료 출처, 안내 화면 | `mapped/credits.js`, `mapped/overlay.js` |
-| 89–101, 734–776 | 작전 화면을 준비하고 열기 | `battle/on-page/plan.js` |
-| 114–139 | 투입 단추, 재출격 | `battle/on-page/switch.js` |
-| 148–170 | 전투 자리 남기기 | `battle/on-page/checkpoint.js`. `mapped/kept-battle.js`도 함께 옮긴다 |
+| 89–101, 734–776 | 작전 화면을 준비하고 열기 | `battle/on-page/plan.js`, `battle/on-page/prefetch.js` |
+| 114–139 | 투입 단추, 재출격 | `mapped/change-mode.js` |
+| 148–170 | 전투 자리 남기기 | `battle/on-page/keeper.js`. `mapped/kept-battle.js`는 `battle/on-page/kept.js`가 됐다 |
 | 197–211 | 다음 장소와 코스 단추 | `explore/walk/next.js` |
 | 215–299, 326–349 | 구역 목록, 동네 이름, 구역 옮기기 | `explore/places/regions.js`, `explore/places/area.js` |
-| 300–325, 350–354 | 구역 자료 받기 | `mapped/region-data.js` |
-| 355–387 | 장소 단추와 고르기 | `explore/places/stops.js` |
-| 388–410 | 걷는 길 | `explore/walk/guide.js` |
-| 435–702 | 2D와 3D 지도 열기, 끊긴 그래픽 복구 | `mapped/opening/` 폴더의 자료·열기·복구 |
-| 777–868 | 모드 바꾸기 | `explorer.js`에 남고, 전투를 세우는 일은 `battle/on-page/` |
-| 885–904 | 시각 단추 | `mapped/time-button.js` |
-| 905–978 | 첫 화면의 선택, 뒤로 가기 | `explorer.js` |
+| 300–325, 350–354 | 구역 자료 받기 | `mapped/region-files.js` |
+| 355–387 | 장소 단추와 고르기 | `explore/places/stops.js`, `explore/index.js` |
+| 388–410 | 걷는 길 | `explore/walk/guide.js`, `explore/walk/locate.js` |
+| 435–702 | 2D와 3D 지도 열기, 끊긴 그래픽 복구 | `mapped/opening/index.js`, `mapped/opening/places.js`, `mapped/opening/lost.js` |
+| 777–868 | 모드 바꾸기 | `mapped/change-mode.js`. 전투를 세우는 일은 `battle/on-page/stage.js` |
+| 885–904 | 시각 단추 | `mapped/day-clock.js` |
+| 905–978 | 첫 화면의 선택, 뒤로 가기 | `mapped/change-mode.js` |
 
 관광코스는 `explore/courses/`에 새로 만든다. 코스 모듈은 지도 객체 대신 땅의 높이, 물체를 세우고 치우는 함수, 카메라를 보내는 함수를 받는다.
 
@@ -117,7 +117,7 @@ flowchart LR
 1. `shared/`를 만들고 구조 검사에 모드 규칙을 넣는다. 끝났다.
 2. `map.js`를 여는 순서, 투입, 돌아오기, 재출격, 무장고의 호출 기록을 나누기 전 코드로 만든다. 끝났다. [기록](../verification/map-page/record.mjs)
 3. `tile-world.js`와 `map.js`에 창구를 내고 게임모드를 `battle/on-map/`으로 뗀다. 끝났다. `공용 → 모드`는 0곳이다.
-4. `explorer.js`의 동작 기록을 만들고 게임모드를 `battle/on-page/`로, 일반모드를 `explore/`로 뗀다.
+4. `explorer.js`의 동작 기록을 만들고 게임모드를 `battle/on-page/`로, 일반모드를 `explore/`로 뗀다. 끝났다. [기록](../verification/explore-page/record.mjs)
 5. 남은 지도 코드를 위 표대로 나눠 긴 함수를 없앤다.
 
 순서마다 기록이 같은지, 전체 시험, 처음 받는 묶음의 크기를 본다. 3번과 5번 뒤에는 나누기 전후 빌드로 첫 로딩, 투입, 전투 프레임, 메모리를 번갈아 잰다.

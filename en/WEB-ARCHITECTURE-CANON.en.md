@@ -104,7 +104,7 @@ There is one map, and exploration mode and game mode each add their own parts on
 | Shared map | Tile loading, drawing, camera, light, time of day, storage, languages, icons | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | Shared map |
 | Exploration mode | Choosing regions and places, sightseeing courses, walking routes, the next place | One folder per task in `explore/` | Shared map |
 | Game mode | Start and waypoints, operation routes, deployment, battle, debriefing | `battle/`, `game-mode/src` | Shared map |
-| Entry files | Choosing and switching modes | `main.js`, `boot.js`, `mapped/explorer.js` | Every group |
+| Entry files | Choosing and switching modes | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js` | Every group |
 
 - **Openings in the map.** The map offers named functions as the places where a mode plugs in. An entry file creates the mode's module and puts it there. The map does not ask what was plugged in. For game mode, [`battle/on-map/index.js`](../game-map/src/battle/on-map/index.js) goes into the `mode` opening of the [map screen](../game-map/src/world-real/map.js), and the screen starts a deployment or a new sortie only through the `mode` that the map returns.
 - **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.

@@ -20,6 +20,7 @@ export function plain(v, deep = 0) {
   if (v instanceof AbortSignal) return '신호' + (v.aborted ? '끊김' : '');
   if (v instanceof Promise) return '약속';
   if (v instanceof Error) return '오류 ' + v.message;
+  if (v.tag) return `<${v.tag}${v.id && '#' + v.id}>`;
   if (v.isScene || v instanceof EventTarget) return v.constructor.name;
   if (deep > 3) return '…';
   if (Array.isArray(v)) return `[${v.slice(0, 12).map(one => plain(one, deep + 1))}]`;

@@ -1,4 +1,4 @@
-// 정본: [뒤로 내렸다 돌아올 때](../../../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
+// 정본: [뒤로 내렸다 돌아올 때](../../../../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
 /** 브라우저가 앱이나 탭을 닫아도 남는 전투의 자리. 지도와 모형은 적지 않는다. */
 const key = 'lq:argos-return', tab = 'lq:argos-tab', tries = 'lq:argos-return-tries', running = 'lq:app-running';
 /** 이어서 열다 다시 닫힌 횟수가 이만큼이면 첫 화면부터 연다. */
