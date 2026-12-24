@@ -5,20 +5,23 @@ import { DEFAULT_LOADOUT, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../
 
 const fields = ['id', 'mountType', 'defaultOwned', 'cost', 'damage', 'dps', 'blastRadiusM', 'minRangeM', 'maxRangeM', 'muzzleSpeed', 'fireIntervalS', 'rpm', 'slewDeg', 'defaultRoe', 'tags'];
 
-test('기본 무장 7종이 한 문씩 값 없이 있다', () => {
-  assert.deepEqual(Object.keys(WEAPON_CATALOG), ['main', 'pod', 'hmg', 'agl', 'cram', 'kashtan', 'flamer']);
+const base = ['main', 'pod', 'hmg', 'agl', 'cram', 'kashtan', 'flamer'], added = ['losat', 'mlrs', 'autocannon30', 'mortar120', 'flak20'];
+
+test('기본 7종은 한 문씩 거저 있고 신규 5종은 1문째부터 산다', () => {
+  assert.deepEqual(Object.keys(WEAPON_CATALOG), [...base, ...added]);
   for (const [id, weapon] of Object.entries(WEAPON_CATALOG)) {
     for (const field of fields) assert.ok(Object.hasOwn(weapon, field), id + '.' + field);
-    assert.deepEqual([weapon.id, weapon.defaultOwned, weapon.cost], [id, 1, 0]);
+    assert.deepEqual([weapon.id, weapon.defaultOwned], [id, base.includes(id) ? 1 : 0]);
     assert.ok(Number.isFinite(weapon.dps) && Number.isFinite(weapon.rpm), id);
+    assert.equal(weapon.cost > 0, id !== 'main' && id !== 'pod', id);
   }
-  assert.deepEqual(SECONDARY_IDS, ['hmg', 'agl', 'cram', 'kashtan', 'flamer']);
+  assert.deepEqual(SECONDARY_IDS, [...base.slice(2), ...added]);
   assert.deepEqual(Object.keys(DEFAULT_LOADOUT), SLOT_IDS);
 });
 
 // 옮기기 전 enemies/assets.js 의 FCS_SPECS 와 guns.js 의 값이다.
 test('화력관제 값이 옮기기 전과 같다', () => {
-  const fcs = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod')
+  const fcs = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod' && base.includes(w.id))
     .map(w => [w.id, [w.minRangeM, w.maxRangeM, w.slewDeg, w.muzzleSpeed, w.prefer, w.color]]));
   assert.deepEqual(fcs, {
     main: [14, 148, 28, 78, { heavy: 2.4, light: 1.1, air: 0.45 }, 0xff7b2e],
@@ -38,4 +41,16 @@ test('화면의 공격력·연사력은 있는 값에서 계산한다', () => {
   assert.deepEqual([pod.fireIntervalS, pod.rpm, pod.dps], [2.778, 22, 24.5]);
   assert.deepEqual([hmg.rpm, hmg.dps], [375, 9.4]);
   assert.deepEqual([kashtan.rpm, kashtan.dps], [1091, 34.8]);
+});
+
+// 원문의 관계: LOSAT 은 단발 최상급·가장 빠른 탄, 박격포는 가장 넓은 살상반경, 30mm 는 hmg 보다 느린 연사, 대공포는 약하지만 고연사.
+test('신규 5종의 값이 원문의 관계를 지킨다', () => {
+  const w = WEAPON_CATALOG, others = id => Object.values(w).filter(each => each.id !== id);
+  assert.ok(others('losat').every(each => w.losat.damage > each.damage && w.losat.muzzleSpeed > each.muzzleSpeed));
+  assert.equal(w.losat.muzzleSpeed, 200);
+  assert.ok(others('mortar120').every(each => w.mortar120.blastRadiusM > each.blastRadiusM));
+  assert.ok(w.mlrs.blastRadiusM > w.main.blastRadiusM && w.mlrs.damage < w.pod.damage);
+  assert.ok(w.autocannon30.fireIntervalS > w.hmg.fireIntervalS && w.autocannon30.damage > w.hmg.damage && w.autocannon30.blastRadiusM > 0);
+  assert.ok(w.flak20.damage < w.autocannon30.damage && w.flak20.rpm > w.hmg.rpm);
+  assert.deepEqual(added.map(id => w[id].defaultRoe), ['ground', 'ground', 'both', 'ground', 'both']);
 });

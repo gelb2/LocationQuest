@@ -217,6 +217,9 @@ class GameAudio extends HeavyTankAudio {
     const gain = weak ? clamp(intensity / .6, .5, 1.5) * SMALL_BLAST : 1;
     if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.mainGun })) super.playImpactExplosion(intensity);
   }
+  /** 파일만 있는 소리(잔해로 여는 부포). */
+  playNamed(name, at) { this._file(name, { at }); }
+
   /** 전략 타격. 발동 순간의 장치음과 신의 지팡이의 낙하·착탄이다. 착탄은 주포와 같은 길로 가장 크게 낸다. */
   playBreachLaunch() { this._file('BreachLaunch'); }
   playRodDescent() { this._file('RodDescent'); }

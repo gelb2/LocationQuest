@@ -211,6 +211,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     let battle, prepared, modeSize, explored = false;
     // 출격 전 작전 화면에서 연 무장고. 그동안은 준비한 전투의 전차를 그린다.
     let armoryView;
+    let armoryOnly = false;
     function applySize() {
       if (!modeSize) return;
       modeSize = undefined;
@@ -835,7 +836,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
         try {
           if (flyover && !prepared) world.reserveLandingView(spot);
-          if (!prepared) await warmBehindCover(start, cover);
+          if (!prepared) {
+            await warmBehindCover(start, cover);
+            armoryOnly = !tiles.battleReady;
+          }
           if (flyover) await beforeDescent(spot, true);
           else await world.prepareBattle(start.at, () => {});
           prepared.position(start);
@@ -852,6 +856,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           dirty = true;
         }
       },
+      /** 첫 화면에서 전투를 준비하지 않는 기기에 무장고 때문에 만든 전투가 남아 있다. */
+      get armoryBattleOnly() { return armoryOnly && !battle; },
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,
       clearOperationPreview() {
@@ -976,7 +982,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         battle.dispose();
         battle = undefined;
         try { await this.stageBattle(undefined, () => {}, operation); }
-        finally { this.setBattle(true); }
+        finally { this.setBattle(true); this.beginBattle(); }
       },
       /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
       async stageExplore(progress) {
@@ -1008,7 +1014,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.release();
           battle = prepared;
           close = undefined;
-          battle.activate();
+          battle.enter();
           gatherLights(renderer, world, battle.camera);
         } else {
           const { eye, target } = returnView();
@@ -1021,6 +1027,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         dirty = true;
         relight();
       },
+      /** 전투의 첫 그림이 나온 다음 장에 조작 화면을 펴고 전투를 시작한다. */
+      beginBattle() { battle?.activate(); },
       mix(on, seconds) { prepared?.mix(on, seconds); },
       focus(place) {
         active = place.id;

@@ -1312,6 +1312,198 @@
       "priority": 1,
       "maxVoices": 2,
       "loop": null
+    },
+    "LosatShot": {
+      "name": "LosatShot",
+      "files": [
+        {
+          "ogg": "sfx/LosatShot_v1.ogg",
+          "m4a": "sfx/LosatShot_v1.m4a"
+        },
+        {
+          "ogg": "sfx/LosatShot_v2.ogg",
+          "m4a": "sfx/LosatShot_v2.m4a"
+        },
+        {
+          "ogg": "sfx/LosatShot_v3.ogg",
+          "m4a": "sfx/LosatShot_v3.m4a"
+        },
+        {
+          "ogg": "sfx/LosatShot_v4.ogg",
+          "m4a": "sfx/LosatShot_v4.m4a"
+        }
+      ],
+      "gain": 1.09,
+      "priority": 3,
+      "maxVoices": 2
+    },
+    "MlrsShot": {
+      "name": "MlrsShot",
+      "files": [
+        {
+          "ogg": "sfx/MlrsShot_v1.ogg",
+          "m4a": "sfx/MlrsShot_v1.m4a"
+        },
+        {
+          "ogg": "sfx/MlrsShot_v2.ogg",
+          "m4a": "sfx/MlrsShot_v2.m4a"
+        },
+        {
+          "ogg": "sfx/MlrsShot_v3.ogg",
+          "m4a": "sfx/MlrsShot_v3.m4a"
+        },
+        {
+          "ogg": "sfx/MlrsShot_v4.ogg",
+          "m4a": "sfx/MlrsShot_v4.m4a"
+        }
+      ],
+      "gain": 1.2,
+      "priority": 3,
+      "maxVoices": 6
+    },
+    "AirburstMlrs": {
+      "name": "AirburstMlrs",
+      "files": [
+        {
+          "ogg": "sfx/AirburstMlrs_v1.ogg",
+          "m4a": "sfx/AirburstMlrs_v1.m4a"
+        },
+        {
+          "ogg": "sfx/AirburstMlrs_v2.ogg",
+          "m4a": "sfx/AirburstMlrs_v2.m4a"
+        },
+        {
+          "ogg": "sfx/AirburstMlrs_v3.ogg",
+          "m4a": "sfx/AirburstMlrs_v3.m4a"
+        },
+        {
+          "ogg": "sfx/AirburstMlrs_v4.ogg",
+          "m4a": "sfx/AirburstMlrs_v4.m4a"
+        }
+      ],
+      "gain": 1.82,
+      "priority": 2,
+      "maxVoices": 6
+    },
+    "Autocannon30Shot": {
+      "name": "Autocannon30Shot",
+      "files": [
+        {
+          "ogg": "sfx/Autocannon30Shot_v1.ogg",
+          "m4a": "sfx/Autocannon30Shot_v1.m4a"
+        },
+        {
+          "ogg": "sfx/Autocannon30Shot_v2.ogg",
+          "m4a": "sfx/Autocannon30Shot_v2.m4a"
+        },
+        {
+          "ogg": "sfx/Autocannon30Shot_v3.ogg",
+          "m4a": "sfx/Autocannon30Shot_v3.m4a"
+        },
+        {
+          "ogg": "sfx/Autocannon30Shot_v4.ogg",
+          "m4a": "sfx/Autocannon30Shot_v4.m4a"
+        }
+      ],
+      "gain": 1.07,
+      "priority": 3,
+      "maxVoices": 4
+    },
+    "Mortar120Shot": {
+      "name": "Mortar120Shot",
+      "files": [
+        {
+          "ogg": "sfx/Mortar120Shot_v1.ogg",
+          "m4a": "sfx/Mortar120Shot_v1.m4a"
+        },
+        {
+          "ogg": "sfx/Mortar120Shot_v2.ogg",
+          "m4a": "sfx/Mortar120Shot_v2.m4a"
+        },
+        {
+          "ogg": "sfx/Mortar120Shot_v3.ogg",
+          "m4a": "sfx/Mortar120Shot_v3.m4a"
+        },
+        {
+          "ogg": "sfx/Mortar120Shot_v4.ogg",
+          "m4a": "sfx/Mortar120Shot_v4.m4a"
+        }
+      ],
+      "gain": 1.15,
+      "priority": 3,
+      "maxVoices": 3
+    },
+    "Flak20Shot": {
+      "name": "Flak20Shot",
+      "files": [
+        {
+          "ogg": "sfx/Flak20Shot_v1.ogg",
+          "m4a": "sfx/Flak20Shot_v1.m4a"
+        },
+        {
+          "ogg": "sfx/Flak20Shot_v2.ogg",
+          "m4a": "sfx/Flak20Shot_v2.m4a"
+        },
+        {
+          "ogg": "sfx/Flak20Shot_v3.ogg",
+          "m4a": "sfx/Flak20Shot_v3.m4a"
+        },
+        {
+          "ogg": "sfx/Flak20Shot_v4.ogg",
+          "m4a": "sfx/Flak20Shot_v4.m4a"
+        }
+      ],
+      "gain": 1,
+      "priority": 3,
+      "maxVoices": 4
+    },
+    "FlakBurst": {
+      "name": "FlakBurst",
+      "files": [
+        {
+          "ogg": "sfx/FlakBurst_v1.ogg",
+          "m4a": "sfx/FlakBurst_v1.m4a"
+        },
+        {
+          "ogg": "sfx/FlakBurst_v2.ogg",
+          "m4a": "sfx/FlakBurst_v2.m4a"
+        },
+        {
+          "ogg": "sfx/FlakBurst_v3.ogg",
+          "m4a": "sfx/FlakBurst_v3.m4a"
+        },
+        {
+          "ogg": "sfx/FlakBurst_v4.ogg",
+          "m4a": "sfx/FlakBurst_v4.m4a"
+        }
+      ],
+      "gain": 1.34,
+      "priority": 2,
+      "maxVoices": 6
+    },
+    "EndcapDrop": {
+      "name": "EndcapDrop",
+      "files": [
+        {
+          "ogg": "sfx/EndcapDrop_v1.ogg",
+          "m4a": "sfx/EndcapDrop_v1.m4a"
+        },
+        {
+          "ogg": "sfx/EndcapDrop_v2.ogg",
+          "m4a": "sfx/EndcapDrop_v2.m4a"
+        },
+        {
+          "ogg": "sfx/EndcapDrop_v3.ogg",
+          "m4a": "sfx/EndcapDrop_v3.m4a"
+        },
+        {
+          "ogg": "sfx/EndcapDrop_v4.ogg",
+          "m4a": "sfx/EndcapDrop_v4.m4a"
+        }
+      ],
+      "gain": 0.89,
+      "priority": 1,
+      "maxVoices": 3
     }
   }
 }

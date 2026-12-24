@@ -8,6 +8,16 @@ export const HITS = {
   missile: { damage: 18, jetDamage: 42, splash: 6, splashRadiusM: 5.0, buildingDamage: 20 },
   grenade: { damage: 6, jetDamage: 6, splash: 4, splashRadiusM: 4.2, buildingDamage: 12 },
   tracer: { damage: 1.5, jetDamage: 4.5, splash: 0, splashRadiusM: 0, buildingDamage: 2 },
+  losat: { damage: 260, jetDamage: 260, splash: 30, splashRadiusM: 2.5, buildingDamage: 180 },
+  mlrs: { damage: 14, jetDamage: 14, splash: 9, splashRadiusM: 11, buildingDamage: 8, splashBuildingDamage: 8 },
+  autocannon30: { damage: 6, jetDamage: 9, splash: 2, splashRadiusM: 2.6, buildingDamage: 9 },
+  mortar120: { damage: 60, jetDamage: 60, splash: 45, splashRadiusM: 13, buildingDamage: 90, splashBuildingDamage: 55 },
+  flak20: { damage: 1.8, jetDamage: 5, splash: 1.2, splashRadiusM: 6, buildingDamage: 1 },
+};
+/** 곡사탄의 비행: 중력(m/s²)과 거리에 따른 비행 시간(초). 공중폭발탄은 `burstM` 높이에서 터진다. */
+export const LOB = {
+  mortar120: { gravity: 18, baseS: 2.3, perMetreS: 1 / 110, burstM: 0 },
+  mlrs: { gravity: 18, baseS: 1.7, perMetreS: 1 / 130, burstM: 6.5, rippleS: .12, shots: 6, spreadM: 7 },
 };
 /** 화염 줄기 하나와 바닥에 남는 불(0.25초마다)의 피해. */
 export const FLAME = { light: 3.2, heavy: 1.8, air: 2.0, building: 4.5, ground: { light: 2.4, other: 1.1, reachM: 2.2 } };
@@ -21,7 +31,9 @@ export const KASHTAN_MISSILE = { speed: 86, intervalS: 2.4, jetIntervalS: 1.15 }
 
 // 연사 무기의 분당 발수와 초당 피해는 있는 값에서 계산한다.
 const rates = (damage, fireIntervalS, shots = 1) => ({ rpm: Math.round(60 * shots / fireIntervalS), dps: +(damage * shots / fireIntervalS).toFixed(1) });
-const entry = item => ({ mountType: 'hardpoint', defaultOwned: 1, cost: 0, defaultRoe: 'both', ...item });
+const entry = item => ({ mountType: 'hardpoint', defaultOwned: 1, cost: 0, defaultRoe: 'both', indirect: false, ...item });
+// 신규 5종은 1기째부터 잔해로 산다.
+const locked = item => entry({ defaultOwned: 0, ...item });
 const mainCycle = +((MAIN_SALVO.shots - 1) * MAIN_SALVO.gapS + 1 / MAIN_SALVO.recoilPerSecond).toFixed(3);
 const podInterval = +(1 / POD.rechargePerSecond).toFixed(3);
 
@@ -63,7 +75,39 @@ export const WEAPON_CATALOG = {
     blastRadiusM: FLAME.ground.reachM, minRangeM: 4, maxRangeM: 34, muzzleSpeed: 34, slewDeg: 155, tags: ['flame'],
     prefer: { light: 3.1, heavy: 2.0, air: 0.05 }, color: 0xff5a1f,
   }),
+  losat: locked({
+    id: 'losat', note: '중전차 관통 직사 미사일', name: 'LOSAT 대전차 미사일', defaultRoe: 'ground', damage: HITS.losat.damage, fireIntervalS: 6, ...rates(HITS.losat.damage, 6),
+    blastRadiusM: HITS.losat.splashRadiusM, minRangeM: 16, maxRangeM: 190, muzzleSpeed: 200, slewDeg: 70, tags: ['missile', 'antitank'],
+    prefer: { heavy: 4.2, light: 0.8, air: 0.1 }, color: 0xfff1a8,
+  }),
+  // 한 번에 여섯 발을 차례로 올려 보낸다.
+  mlrs: locked({
+    id: 'mlrs', note: '곡사 6연발 공중폭발', name: '6연장 로켓', defaultRoe: 'ground', indirect: true, damage: HITS.mlrs.damage, fireIntervalS: 7, ...rates(HITS.mlrs.damage, 7, LOB.mlrs.shots),
+    blastRadiusM: HITS.mlrs.splashRadiusM, minRangeM: 25, maxRangeM: 150, muzzleSpeed: 46, slewDeg: 75, tags: ['rocket', 'airburst'],
+    prefer: { light: 3.0, heavy: 1.2, air: 0.05 }, color: 0xff9f1c,
+  }),
+  autocannon30: locked({
+    id: 'autocannon30', note: '고폭 쌍열 기관포', name: '30mm 쌍열 기관포', damage: HITS.autocannon30.damage, fireIntervalS: .24, ...rates(HITS.autocannon30.damage, .24),
+    blastRadiusM: HITS.autocannon30.splashRadiusM, minRangeM: 8, maxRangeM: 118, muzzleSpeed: 120, slewDeg: 100, tags: ['gun', 'he'],
+    prefer: { light: 2.6, heavy: 1.3, air: 2.2 }, color: 0x8ecae6,
+  }),
+  mortar120: locked({
+    id: 'mortar120', note: '건물 너머 곡사 · 넓은 살상반경', name: '120mm 박격포', defaultRoe: 'ground', indirect: true, damage: HITS.mortar120.damage, fireIntervalS: 4.5, ...rates(HITS.mortar120.damage, 4.5),
+    blastRadiusM: HITS.mortar120.splashRadiusM, minRangeM: 22, maxRangeM: 130, muzzleSpeed: 46, slewDeg: 60, tags: ['mortar'],
+    prefer: { light: 2.4, heavy: 2.2, air: 0.05 }, color: 0xb5651d,
+  }),
+  flak20: locked({
+    id: 'flak20', note: '4연장 공중 탄막', name: '20mm 4연장 대공포', damage: HITS.flak20.damage, fireIntervalS: .075, ...rates(HITS.flak20.damage, .075),
+    blastRadiusM: HITS.flak20.splashRadiusM, minRangeM: 10, maxRangeM: 130, muzzleSpeed: 130, slewDeg: 190, tags: ['gun', 'airburst', 'airdefense'],
+    prefer: { air: 3.6, light: 1.0, heavy: 0.2 }, color: 0x9aa5b1,
+  }),
 };
+
+/** 잔해 구매 가격. 근거는 짧은 길 한 바퀴의 적립량(design/BATTLE-CANON.md 「무장고」). */
+export const COSTS = { hmg: 10000, agl: 10000, cram: 15000, kashtan: 20000, flamer: 12000, losat: 30000, mlrs: 30000, autocannon30: 25000, mortar120: 35000, flak20: 25000 };
+for (const [id, cost] of Object.entries(COSTS)) WEAPON_CATALOG[id].cost = cost;
+/** 같은 부포를 가질 수 있는 최대 수. 자리 수와 같다. */
+export const OWN_LIMIT = 6;
 
 /** 고정 무장을 뺀 부포. */
 export const SECONDARY_IDS = Object.keys(WEAPON_CATALOG).filter(id => WEAPON_CATALOG[id].mountType === 'hardpoint');

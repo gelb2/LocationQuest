@@ -249,7 +249,8 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     ctx.fill();
     if (locked) { ctx.globalAlpha = 1; ctx.stroke(); }
   }
-  return { draw, map, show(on) { ink.hide(); if (on) measure(); }, dispose() {
+  return { draw, map, /** 조작 화면이 펴지면 배치가 끝난 뒤 위의 관찰자가 자리를 잰다. 여기서 재면 배치를 한 번 더 한다. */
+  show() { ink.hide(); }, dispose() {
     removeEventListener('resize', measure); resize.disconnect(); mode.disconnect(); ink.dispose();
   } };
 }

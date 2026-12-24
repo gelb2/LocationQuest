@@ -12,11 +12,11 @@ const stubs = new Map([
   ['./hull.js', data(`import { Group } from '${three}'; export const chassisPivot = new Group(), turretYaw = new Group()`)],
   ['./materials.js', data(`import { BoxGeometry, Mesh, MeshStandardMaterial } from '${three}';
     const mat = () => new MeshStandardMaterial();
-    export const appliqueMat = mat(), armorMat = mat(), darkSteelMat = mat(), glowAmberMat = mat(), glowTealMat = mat(), gunMetalMat = mat();
+    export const appliqueMat = mat(), armorMat = mat(), darkSteelMat = mat(), glowAmberMat = mat(), glowRedMat = mat(), glowTealMat = mat(), gunMetalMat = mat();
     export const makeBeveledBox = (w, h, d, material) => new Mesh(new BoxGeometry(w, h, d), material);`)],
 ]);
 const hook = registerHooks({ resolve(id, context, next) {
-  if (context.parentURL?.endsWith('/tank/modules.js') && stubs.has(id)) return { shortCircuit: true, url: stubs.get(id) };
+  if (/\/tank\/modules[a-z-]*\.js$/.test(context.parentURL ?? '') && stubs.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
 } });
 const brush = new Proxy({}, { get: () => () => {}, set: () => true });
@@ -46,4 +46,17 @@ test('같은 부포를 여러 개 만들면 포탑과 상태는 따로, 지오�
     assert.equal(first.userData.target, null);
   }
   assert.throws(() => createWeaponModule('없는 것'), /모르는 부포/);
+});
+
+test('잔해로 여는 부포 5종도 같은 상태 모양이고 여러 문이 지오메트리를 함께 쓴다', () => {
+  const base = Object.keys(weaponModules[0].userData);
+  for (const id of ['losat', 'mlrs', 'autocannon30', 'mortar120', 'flak20']) {
+    const one = createWeaponModule(id), two = createWeaponModule(id);
+    assert.equal(one.userData.id, id);
+    for (const key of ['id', 'slot', 'head', 'target', 'fireCd']) assert.ok(base.includes(key) && key in one.userData, `${id} ${key}`);
+    const a = meshes(one), b = meshes(two);
+    assert.ok(a.length > 0 && a.length === b.length);
+    a.forEach((mesh, i) => assert.equal(b[i].geometry, mesh.geometry));
+    assert.notEqual(one.userData.head, two.userData.head);
+  }
 });

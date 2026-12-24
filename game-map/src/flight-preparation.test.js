@@ -160,6 +160,24 @@ test('한 조각을 닫아도 공용 건물과 나무 재질은 남고, 계절 �
   for (const item of [...common, ...a.own, ...b.own]) assert.equal(disposed.get(item), 1);
 });
 
+test('비행이 그리지 않는 적 표시를 전투 준비에서 화면에 한 번 그린다', () => {
+  let target = null;
+  const over = [], renderer = {
+    extensions: { has: () => true }, getDrawingBufferSize: size => size.set(1440, 900),
+    getRenderTarget: () => target, setRenderTarget(next) { target = next; }, render() {},
+  };
+  const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
+  film.resize(false);
+  film.prepareBattle();
+  film.over(() => over.push(target));
+  target = film.picture;
+  film.prepareBattle();
+  film.prepareBattle();
+  // 화면에 그릴 때와 버퍼에 그릴 때의 셰이더가 다르므로 화면에 그려야 한다.
+  assert.deepEqual(over, [null]);
+  assert.equal(target, film.picture);
+});
+
 test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크기가 바뀔 때만 다시 준비한다', () => {
   let target = null, width = 1440, height = 900, fail = false;
   const draws = [];

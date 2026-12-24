@@ -9,7 +9,7 @@ import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBui
 import { flameStreams, groundFires, igniteGround, projectiles, releaseCasingAt, releaseFireAt, releaseFlameAt, releaseSpriteAt, shellCasings, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
 import { retireHull } from '../enemies/wrecks.js';
 import { releaseProjectileAt } from '../weapons/projectile-pool.js';
-import { FLAME, HITS } from '../weapons/catalog.js';
+import { FLAME, HITS, LOB } from '../weapons/catalog.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
 import { damageEnemy, fireSecondaryWeapons, getEnemyAimPos, spawnWreckDebris } from '../enemies/combat.js';
@@ -39,6 +39,7 @@ const _tmpParticleVel11 = new THREE.Vector3();
 // Manual enemy respawn only (triggered via UI respawn button or E key)
 
 const tmpEPos = new THREE.Vector3();
+const IMPACT_SCALE = { losat: .85, autocannon30: .3, mortar120: 1.25 };
 const debrisAt = new THREE.Vector3(), debrisVelocity = new THREE.Vector3();
 export function updateVFX(dt) {
   for (let i = vfxParticles.length - 1; i >= 0; i--) {
@@ -226,7 +227,8 @@ export function updateVFX(dt) {
     }
 
     let directHitBuilding = null;
-    if (refBuildings.visible && !directHitEnemy && !hitPlayer && !hitEscort) {
+    // 곡사탄은 올라가는 동안 건물을 넘는다.
+    if (refBuildings.visible && !directHitEnemy && !hitPlayer && !hitEscort && !(LOB[pr.kind] && pr.vel.y > 0)) {
       const pp = pr.grp.position;
       const nearby = buildingsNear(pp.x, pp.z, 2);
       for (let bi = 0; bi < nearby.length; bi++) {
@@ -280,18 +282,18 @@ export function updateVFX(dt) {
           const bDmg = pr.kind === 'enemyShell' ? 58 : pr.kind === 'enemyRocket' ? HITS.missile.buildingDamage : (lent ?? HITS[pr.kind] ?? HITS.tracer).buildingDamage;
           damageBuilding(directHitBuilding, bDmg, hitPt, bDir);
         }
-        if (!pr.fromEnemy && (pr.kind === 'main' || pr.kind === 'podMissile' || pr.kind === 'grenade' || pr.kind === 'missile')) {
+        if (!pr.fromEnemy && (lent ?? HITS[pr.kind])?.splashRadiusM > 0) {
           const { splashRadiusM: splashR, splash: splashDmg } = lent ?? HITS[pr.kind];
           enemies.forEach(en => {
             if (!en.alive || en === directHitEnemy) return;
             getEnemyAimPos(en, tmpEPos);
             if (hitPt.distanceTo(tmpEPos) <= splashR) damageEnemy(en, splashDmg, hitPt);
           });
-          if (refBuildings.visible && pr.kind === 'main') {
+          if (refBuildings.visible && HITS[pr.kind].splashBuildingDamage) {
             buildingsNear(hitPt.x, hitPt.z, splashR + 3.0).forEach(b => {
               if (b.state !== 'intact' || b === directHitBuilding) return;
               const d2 = buildingGap(b, hitPt.x, hitPt.z);
-              if (d2 <= splashR + 3.0) damageBuilding(b, (lent ?? HITS.main).splashBuildingDamage, hitPt, bDir);
+              if (d2 <= splashR + 3.0) damageBuilding(b, (lent ?? HITS[pr.kind]).splashBuildingDamage, hitPt, bDir);
             });
           }
           if (pr.kind === 'main') spawnImpactExplosion(_tmpExplosion.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 1.0);
@@ -313,6 +315,7 @@ export function updateVFX(dt) {
             }
           }
           else if (pr.kind === 'missile') spawnImpactExplosion(_tmpExplosion4.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 0.55);
+          else if (!late.airburst?.(pr.kind, hitPt)) spawnImpactExplosion(_tmpExplosion6.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), IMPACT_SCALE[pr.kind]);
         } else if (pr.fromEnemy && !hitPlayer && !hitEscort && (pr.kind === 'enemyShell' || pr.kind === 'enemyRocket')) {
           spawnImpactExplosion(_tmpExplosion5.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), pr.kind === 'enemyShell' ? 0.58 : 0.44);
         }

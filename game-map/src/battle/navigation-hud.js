@@ -196,7 +196,9 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     large.dongs(areas.labels);
   });
   return {
-    presets, set, prepare,
+    presets, set,
+    /** 로딩에서 큰 지도의 길을 받고 작은 지도를 한 번 그린다. 첫 그림은 도시 그림과 글꼴을 처음 써서 6~13ms가 걸린다. */
+    async prepare() { await prepare(); mini.draw(0); },
     get plans() { return argos?.plans; },
     get activePlan() { return activePlan; },
     get returning() { return departure?.returning ?? false; },
