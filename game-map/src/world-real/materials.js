@@ -13,6 +13,7 @@ import { detailTexture } from './surface-texture.js';
 import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
+import { groundRank } from './draw-order.js';
 import { snowOn } from './season.js';
 import { packPictures } from '../pictures/pack.js';
 import { touch } from './picture-size.js';
@@ -136,6 +137,7 @@ export function groundOf(shared, near, far, waterY, shift) {
   const ground = material(shared.groundOptions), wetBank = material({ ...shared.groundOptions, side: THREE.DoubleSide });
   composeTerrain(ground, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift });
   composeTerrain(wetBank, near, shared.detail, shared.turf, { wet: shared.wet, bank: true, far, waterY, shift });
+  ground.userData.drawRank = wetBank.userData.drawRank = groundRank;
   return { terrain: ground, wetBank };
 }
 
