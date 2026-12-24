@@ -1,5 +1,6 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { rollPull } from './rock.js';
 
 // ============================================================
 // 8. TRACKED DIFFERENTIAL STEERING POLICY (Portable to LocationQuest)
@@ -83,7 +84,7 @@ class TrackedSteeringPolicy {
     const tgtRoll = THREE.MathUtils.clamp(this.yawRate * (Math.abs(this.linearVel) * 0.007 + 0.025), -0.035, 0.035);
     this.pitchVel += ((tgtPitch - this.pitchAng) * 28.0 - this.pitchVel * 6.5) * dt;
     this.pitchAng += this.pitchVel * dt;
-    this.rollVel += ((tgtRoll - this.rollAng) * 24.0 - this.rollVel * 6.0) * dt;
+    this.rollVel += rollPull(tgtRoll, this.rollAng, this.rollVel) * dt;
     this.rollAng += this.rollVel * dt;
 
     return {

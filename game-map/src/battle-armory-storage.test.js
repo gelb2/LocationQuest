@@ -57,7 +57,7 @@ test('처음 상태는 기본 7종과 기본 자리, 신규 5종 0문, 잔해 0'
   const state = make(fakeDb());
   const record = await state.load();
   assert.deepEqual(record.owned, { main: 1, pod: 1, hmg: 1, agl: 1, cram: 1, kashtan: 1, flamer: 1, losat: 0, mlrs: 0, autocannon30: 0, mortar120: 0, flak20: 0 });
-  assert.deepEqual(record.loadout, { turret_front: 'hmg', turret_left: 'agl', turret_rear: 'cram', hull_left: 'flamer', hull_right: 'kashtan', hull_engine: null });
+  assert.deepEqual(record.loadout, { turret_front: 'hmg', turret_left: 'agl', turret_rear: 'cram', hull_left: 'flamer', hull_right: 'kashtan' });
   assert.deepEqual([record.version, record.scrap, record.roe.agl, record.roe.hmg, state.dirty], [1, 0, 'ground', 'both', false]);
 });
 
@@ -111,14 +111,14 @@ test('적는 중에 바뀐 값은 그 뒤에 한 번 더 적고 트랜잭션은 
   const first = state.flush();
   await settle();
   for (let i = 0; i < 10; i++) state.addScrap(1);
-  state.equip('hull_engine', 'hmg');
+  state.equip('hull_right', 'hmg');
   assert.equal(state.flush(), first);
   await release(); await release(); await first;
   assert.equal(idb.log.puts.length, 2);
   assert.equal(idb.log.most, 1);
   assert.equal(idb.log.transactions - commit, 2);
   const saved = idb.data.get('armory');
-  assert.deepEqual([saved.scrap, saved.loadout.hull_engine, saved.loadout.turret_front, state.dirty], [15, 'hmg', null, false]);
+  assert.deepEqual([saved.scrap, saved.loadout.hull_right, saved.loadout.turret_front, state.dirty], [15, 'hmg', null, false]);
 });
 
 test('실패하면 dirty 를 남겨 다음 시점에 다시 적는다', async () => {
@@ -165,7 +165,7 @@ test('저장이 끝나기 전에 닫혀 사본이 새 판이면 사본을 쓴다
 test('값이 늘거나 줄어도 거부하지 않고 기본값으로 채우며 모르는 값은 남긴다', () => {
   const record = normalizeArmory({ version: 3, later: { a: 1 }, scrap: -4, owned: { hmg: 2, losat: 1 }, loadout: { turret_front: 'losat', turret_left: 'hmg', turret_rear: 'hmg', hull_left: 'hmg', deck: 'x' }, roe: { agl: 'air', losat: 'ground', hmg: 'sideways' } });
   assert.deepEqual([record.version, record.later, record.scrap, record.owned.hmg, record.owned.losat, record.owned.flamer], [3, { a: 1 }, 0, 2, 1, 1]);
-  assert.deepEqual(record.loadout, { turret_front: 'losat', turret_left: 'hmg', turret_rear: 'hmg', hull_left: null, deck: 'x', hull_right: 'kashtan', hull_engine: null });
+  assert.deepEqual(record.loadout, { turret_front: 'losat', turret_left: 'hmg', turret_rear: 'hmg', hull_left: null, deck: 'x', hull_right: 'kashtan' });
   assert.deepEqual([record.roe.agl, record.roe.losat, record.roe.hmg], ['air', 'ground', 'both']);
   for (const broken of [null, 3, 'x', []]) assert.equal(normalizeArmory(broken).owned.main, 1);
 });
@@ -182,10 +182,21 @@ test('예전 localStorage 교전 규칙은 저장이 없을 때 한 번 옮긴�
 test('끼우고 빼기는 보유 수를 넘지 않는다', async () => {
   const state = make(fakeDb());
   await state.load();
-  assert.equal(state.equip('hull_engine', 'cram'), true);
-  assert.deepEqual([state.record.loadout.turret_rear, state.record.loadout.hull_engine], [null, 'cram']);
-  assert.equal(state.equip('hull_engine', 'main'), false);
+  assert.equal(state.equip('hull_right', 'cram'), true);
+  assert.deepEqual([state.record.loadout.turret_rear, state.record.loadout.hull_right], [null, 'cram']);
+  assert.equal(state.equip('hull_right', 'main'), false);
+  assert.equal(state.equip('hull_engine', 'cram'), false);
   assert.equal(state.equip('nowhere', 'cram'), false);
   assert.equal(state.unequip('turret_rear'), false);
   await state.flush();
+});
+
+test('없어진 엔진갑판 자리에 적힌 부포는 거부 없이 그 자리만 읽지 않고 산 수는 남는다', async () => {
+  const idb = fakeDb();
+  idb.data.set('armory', { version: 1, revision: 1, scrap: 7, owned: { hmg: 6, losat: 1 }, loadout: { turret_front: 'hmg', hull_engine: 'losat' }, roe: {} });
+  const state = make(idb), record = await state.load();
+  assert.deepEqual([record.version, record.scrap, record.owned.hmg, record.owned.losat, record.loadout.turret_front], [1, 7, 6, 1, 'hmg']);
+  assert.equal(state.equip('turret_left', 'losat'), true);
+  assert.equal(state.record.loadout.turret_left, 'losat');
+  assert.equal(state.unequip('hull_engine'), false);
 });
