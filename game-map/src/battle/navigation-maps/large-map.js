@@ -1,0 +1,102 @@
+// 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
+// 갈 곳을 고르는 큰 지도의 창. 조각들을 만들어 잇는다.
+import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
+import { placeName, relabel, say } from '../copy/index.js';
+import { mapDongLabels } from '../navigation-map-labels.js';
+import { mapItinerary } from '../navigation-map-places.js';
+import { routeDraft } from './draft.js';
+import { mapGestures } from './gestures.js';
+import { mapPainter } from './paint.js';
+import { mapPins } from './pins.js';
+import { planChoices } from './plans.js';
+import { mapView } from './view.js';
+
+function sheet() {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'battle-navigation'; dialog.dataset.sayLabel = '목적지'; dialog.dataset.tongue = ''; dialog.setAttribute('aria-label', say('목적지'));
+  dialog.innerHTML = '<div><canvas data-say-label="도시 지도"></canvas><footer><output></output><button type="button" data-say="지우기"></button><button type="button" data-say="출발" autofocus></button></footer></div>';
+  relabel(dialog);
+  document.getElementById('battle-hud').append(dialog);
+  return dialog;
+}
+
+export function largeMap(nav, button, name, contains, routes, contacts, places, presets, argos, visited) {
+  const dialog = sheet(), canvas = dialog.querySelector('canvas'), ctx = canvas.getContext('2d');
+  const [clear, go] = dialog.querySelectorAll('button'), distance = dialog.querySelector('output');
+  const isOpen = () => dialog.open, view = mapView(canvas, nav, tankRoot.position);
+  const plans = argos && planChoices(argos.plans, distance, plan => {
+    draft.pick(plan);
+    if (view.ready) centre();
+    draft.refresh();
+  });
+  const dongs = mapDongLabels(ctx, places, presets, visited), pins = mapPins({ ctx, view, dongs, name, visited, numbered: Boolean(argos) });
+  const draft = routeDraft({ nav, argos, routes, isOpen, changed, answered() { showRoute(); paint(); } });
+  const picture = mapPainter({ ctx, view, dongs, contacts, draft, pins, name });
+  let here, drawn = -Infinity;
+  function paint(now = performance.now()) { drawn = now; picture(now, hand); }
+  function centre() {
+    view.centre(argos?.final.at ?? draft.stops[0]?.at, argos ? presets.concat(draft.stops) : []);
+    paint();
+  }
+  function showRoute() {
+    const { listed, length } = draft, text = listed.length ? mapItinerary(here, listed, name, length, Boolean(argos)) : placeName(here ?? '');
+    if (distance.textContent !== text) distance.textContent = text;
+  }
+  function changed() {
+    const { stops } = draft;
+    if (argos) { dongs.selected(stops); plans.press(draft.chosen); }
+    go.disabled = !stops.length;
+    clear.disabled = stops.length <= (argos ? 1 : 0);
+    showRoute(); paint();
+  }
+  /** 찍은 곳에서 13px 안에 있는 추천 장소, 없으면 그 자리. */
+  function tap(a, b) {
+    const { x, z, scale } = view, at = [x + a / scale, z + b / scale];
+    let preset, radius = 13;
+    for (const stop of presets) {
+      const reach = Math.hypot(at[0] - stop.at[0], at[1] - stop.at[1]) * scale;
+      if (reach < radius) { radius = reach; preset = stop; }
+    }
+    if (!preset && !contains(...at)) return;
+    draft.include(preset ?? { at, name: name(...at) });
+    draft.refresh();
+  }
+  /** 다른 핀 위에 놓으면 차례를 바꾸고, 직접 찍은 핀은 빈 땅으로 옮긴다. */
+  function carry(from, a, b) {
+    const { x, z, scale } = view, at = [x + a / scale, z + b / scale], { stops } = draft;
+    const target = pins.at(stops, a, b, from), move = !stops[from].id && contains(...at) ? at : undefined;
+    if (target >= 0 || move) draft.move(from, target, move);
+    draft.refresh();
+  }
+  const hand = mapGestures(canvas, view, {
+    pinned: Boolean(argos), grab: (a, b) => pins.at(draft.stops, a, b), fixed: i => draft.stops[i].final,
+    held(i) { draft.drop(i); draft.refresh(); }, carry, tap, paint: () => paint(),
+  });
+  const measure = new ResizeObserver(() => {
+    if (!dialog.open) return;
+    view.resize();
+    if (view.ready) centre(); else paint();
+  });
+  measure.observe(canvas);
+  nav.onMap = map => { view.city(map); if (dialog.open) centre(); };
+  button.addEventListener('click', () => {
+    if (dialog.open) return;
+    draft.start(); hand.opened(); dialog.showModal(); draft.refresh(); nav.showMap(); plans?.measure(nav, routes.remaining, isOpen);
+  });
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', hand.letGo);
+  clear.addEventListener('click', () => { draft.clear(); draft.refresh(); });
+  go.addEventListener('click', () => { draft.send(); dialog.close(); });
+  return {
+    dongs(value) { dongs.dongs(value); if (dialog.open) showRoute(); },
+    current(id, label) { here = label; dongs.current(id, label); if (dialog.open) showRoute(); },
+    roads(data) { view.roads(data.paths); dongs.bridges(data.bridges); },
+    draw(now) {
+      if (!dialog.open) return;
+      if (draft.follow()) draft.refresh();
+      else if (now - drawn >= 100) { if (draft.live) showRoute(); paint(now); }
+    },
+    close() { if (dialog.open) dialog.close(); },
+    dispose() { hand.dispose(); measure.disconnect(); dialog.remove(); },
+  };
+}
