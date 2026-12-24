@@ -10,7 +10,7 @@ const stubs = new Map(Object.entries({
   '/tank/hull.js': 'export const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } };',
   '/enemies/assets.js': 'export const enemies = [];',
   '/tank/modules.js': 'export const weaponModules = [];',
-  '/weapons/guns.js': 'export function fireTurretMissilePod() {}',
+  '/weapons/guns.js': 'export function fireTurretMissilePod() {} export const podTarget = () => null;',
   '/field/hook.js': 'export const field = {};',
   '/navigation-pilot.js': 'export const navigationPilot = () => ({});',
 }).map(([end, source]) => [end, url(source)]));

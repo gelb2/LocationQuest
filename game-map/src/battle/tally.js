@@ -7,7 +7,7 @@ import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
-import { fireTurretMissilePod } from '../../../game-mode/src/weapons/guns.js';
+import { fireTurretMissilePod, podTarget } from '../../../game-mode/src/weapons/guns.js';
 import { breachTally } from './breach.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { earnScrap, scrapFor } from './scrap.js';
@@ -125,7 +125,10 @@ export function makePilot(random) {
   field.helm = (_dt, throttle, steer, hand) => {
     const { clock } = field;
     const was = manual;
-    manual = !field.readingArchive && (manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab'));
+    // 열람 기록을 읽는 동안에는 주행 키를 받지 않는다. 직접으로 잠갔으면 서 있고, 아니면 스스로 간다.
+    const reading = field.readingArchive;
+    if (reading) { throttle = steer = 0; hand = false; }
+    manual = reading ? manualSteer.locked : manualSteer.active(clock, hand) || document.body.hasAttribute('data-battle-lab');
     const { vL, vR } = late.steeringPolicy;
     field.navigation.step(!manual, !hand && Math.max(Math.abs(vL), Math.abs(vR)) < .35, was || manual);
     if (manual && !was) navigation.reset();
@@ -146,7 +149,11 @@ export function makePilot(random) {
       field.advanceWave(tour.fight);
       field.assignAttackers();
     }
-    if (late.mainTarget && !field.obstacle && clock >= podAt && late.podMissileGauge >= 1) { fireTurretMissilePod(); podAt = clock + 2.8; }
+    if (late.mainTarget && !field.obstacle && clock >= podAt && late.podMissileGauge >= 1) {
+      const ready = podTarget();
+      if (ready) fireTurretMissilePod();
+      podAt = clock + (ready ? 2.8 : .2);
+    }
   }
   late.mainAutoAim = late.gradedSteer = true;
   // 원본이 여는 순간 난수로 정한 부포의 첫 발사 시각도 씨앗에서 다시 뽑는다.

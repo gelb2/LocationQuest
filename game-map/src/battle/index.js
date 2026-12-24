@@ -63,7 +63,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.id = 'map';
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
-  const { update } = await import('../../../game-mode/src/frame.js');
+  const { update } = await import('../../../game-mode/src/frame.js'), { toggleLab } = await import('../../../game-mode/src/ui/lab.js');
   const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece, restCuts }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
@@ -416,6 +416,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   function position(spot, pose) {
     if (spot) {
       field.placeTank(spot);
+      late.steeringPolicy.reset();
       late.camTarget.copy(late.tgtLook).add(tankRoot.position);
       field.redeployRoads();
       field.navigation.replan(false);
@@ -531,6 +532,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       entered = false;
       trace?.pause();
       clock.reset();
+      // 일제사격의 남은 발을 다음 투입에서 쏘지 않는다.
+      field.queue.clear();
       rods.clear();
       field.restDrivers();
       field.endFalls();
@@ -552,6 +555,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       escort?.stop();
       breachHud.show(false);
       idle.stop();
+      // 시험실이 끈 적 사격과 자동조준을 다음 투입에 넘기지 않는다. 전투 표시를 지우기 전에 닫아야 되돌아온다.
+      if (document.body.hasAttribute('data-battle-lab')) toggleLab(false);
       hud.hide();
       // 탐색은 묶음을 다시 적지 않는다. 멈춘 것만 남긴 그림을 여기서 마지막으로 적는다.
       batches.leave(true);

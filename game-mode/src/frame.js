@@ -35,7 +35,7 @@ import { TRACK_PITCH, barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzl
 import { weaponModules } from './tank/modules.js';
 import { rockPitch, rockRoll, settleRock } from './tank/rock.js';
 import { KASHTAN_MISSILE, MAIN_SALVO, POD, WEAPON_CATALOG, LOB, SLOT_IDS } from './weapons/catalog.js';
-import { LEADS, lobSeconds } from './weapons/added-shots.js';
+import { LEADS } from './weapons/added-shots.js';
 import './weapons/added.js';
 import { pulseShtora } from './tank/shtora.js';
 import { aimableObjects, isWorldVisible, resolveTankBuildingCollisions } from './world/buildings.js';
@@ -679,13 +679,9 @@ export function update(ts, dt) {
       secEngagingCount++;
       const id = mod.userData.id;
       // 유탄과 화염은 앞을 겨누지 않는다. 잔해로 연 곡사는 비행 시간만큼 앞을 겨눈다.
-      const lob = LOB[id], leadSpd = lob ? secOriginTmp.distanceTo(tgt.root.position) / lobSeconds(lob, secOriginTmp.distanceTo(tgt.root.position))
-        : LEADS.has(id) ? WEAPON_CATALOG[id].muzzleSpeed : 0;
-      if (leadSpd > 0) {
-        computeLeadAimPos(secOriginTmp, tgt, leadSpd, secAimTmp);
-      } else {
-        getEnemyAimPos(tgt, secAimTmp);
-      }
+      const lob = LOB[id];
+      if (lob || LEADS.has(id)) computeLeadAimPos(secOriginTmp, tgt, WEAPON_CATALOG[id].muzzleSpeed, secAimTmp, lob);
+      else getEnemyAimPos(tgt, secAimTmp);
       const localTgt = mod.worldToLocal(_tmpLocalTgt.copy(secAimTmp));
       const desiredSecYaw = Math.atan2(localTgt.x, localTgt.z);
       let err = desiredSecYaw - head.rotation.y;
