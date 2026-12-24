@@ -88,10 +88,18 @@ export function canopyFrames(roof, tier) {
   };
   const window = [.34,.66].map(u=>Math.round(u*n));
   const frame = window.map(i=>cable(rows.map(row=>outside(row,i)),roof.frameWidth??.021,6,2));
+  // 앞뒤로 달리는 살의 열린 끝을 막는다.
+  if (roof.frameFollow) for (const i of window) for (const [end,next] of [[0,1],[rows.length-1,rows.length-2]]) {
+    const p=outside(rows[end],i), q=outside(rows[next],i), far=Math.hypot(...p.map((v,k)=>v-q[k]));
+    frame.push(rod(p,p.map((v,k)=>v+(v-q[k])/far*.012),(roof.frameWidth??.021)*1.02,6));
+  }
   for (const i of roof.frames) {
     const row=rows[i*step];
     const rim=[...row.slice(window[1]),...row.slice(0,window[0]+1)];
-    frame.push(cable(rim.map(p=>outside(row,row.indexOf(p))),roof.frameWidth??.021,6,2));
+    let arch=rim.map(p=>outside(row,row.indexOf(p)));
+    // 긴 변은 가운데를 한 번 더 짚어 굽은 살이 유리에서 뜨지 않게 한다.
+    if (roof.frameFollow) arch=arch.flatMap((p,j)=>j&&Math.hypot(p[0]-arch[j-1][0],p[1]-arch[j-1][1])>roof.frameFollow?[between(arch[j-1],p,.5),p]:[p]);
+    frame.push(cable(arch,roof.frameWidth??.021,6,2));
   }
   return frame;
 }
