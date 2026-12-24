@@ -53,7 +53,7 @@ import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -331,12 +331,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   if (riverSeen) lifetime.defer(() => riverSeen.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, han, hanLoading, landmarksFar, landmarkLoading, lettered = false, closed = false;
+  const dropLoad = id => dropEarly(firstLoads, id, { settings, recycle: packed => mapBuffers.recycle(packed) });
   function dropPrefetch(kept) {
-    for (const [id, first] of firstLoads) {
-      if (kept?.has(id)) continue;
-      first.controller.abort();
-      settings.release(id);
-      firstLoads.delete(id);
+    for (const id of firstLoads.keys()) {
+      if (!kept?.has(id)) dropLoad(id);
     }
   }
   lifetime.defer(() => {
@@ -479,15 +477,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** 붙들어 둔 출발지와 앞길을 놓는다. `route` 에 있는 조각의 파일은 남긴다. */
   function releaseLaunch(route = []) {
     launchTiles.clear();
-    for (const id of launchLoads) {
-      if (route.includes(id)) continue;
-      const first = firstLoads.get(id);
-      if (!first) continue;
-      first.controller.abort();
-      firstLoads.delete(id);
-      settings.release(id);
-    }
-    launchLoads.clear();
+    trimLaunch(launchLoads, firstLoads, route, dropLoad);
   }
 
   function openFlight(id) {
@@ -1375,7 +1365,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const nearby = frame.around(target.x, target.z, needed);
     const battlePath = battle?.ahead?.(frame) ?? [];
     // 전투가 길을 찾기 전에 놓으면 준비한 앞길을 닫았다가 다시 받는다.
-    if (launchTiles.size && battlePath.length) releaseLaunch(battlePath);
+    if ((launchTiles.size || launchLoads.size) && battlePath.length) releaseLaunch(battlePath);
     // 재출격은 전투를 내려놓고 준비한다. 그동안에는 붙들어 둔 것을 바꾸지 않는다.
     if (inBattle) standby.hold(battle?.standby?.());
     const path = manualAhead(frame, target, velocity, needed, battlePath);

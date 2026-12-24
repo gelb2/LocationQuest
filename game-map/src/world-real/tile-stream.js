@@ -24,6 +24,26 @@ export function canRetireFlight(tile, start, end, extent) {
     z < Math.min(start.z, end.z) - extent || z > Math.max(start.z, end.z) + extent;
 }
 
+/** 미리 받던 조각의 파일을 버린다. 받는 중이면 끊고, 이미 받은 압축본은 버퍼 풀로 돌려준다. */
+export function dropEarly(loads, id, { settings, recycle }) {
+  const first = loads.get(id);
+  if (!first) return;
+  loads.delete(id);
+  first.controller.abort();
+  for (const packed of first.packedLayers.values()) recycle(packed);
+  first.packedLayers.clear();
+  settings.release(id);
+}
+
+/** 앞길에서 빠진 조각의 파일을 버린다. `route` 에 있는 것은 전투가 짓거나 길에서 빠질 때까지 목록에 둔다. */
+export function trimLaunch(waiting, loads, route, drop) {
+  for (const id of waiting) {
+    if (loads.has(id) && route.includes(id)) continue;
+    drop(id);
+    waiting.delete(id);
+  }
+}
+
 const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
 
 /** A short retry keeps its place in the fetch limit, including during the opening view.
