@@ -26,11 +26,13 @@ const open = async query => {
 const ambience = (page, region) => page.waitForFunction(region => window.cues.findLast(cue => cue.cue === 'ambience')?.region === region, region);
 
 try {
-  const page = await open('?region=gyeongan&view=2d&light=day');
-  await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '2d' && document.getElementById('overlay').hidden, null, { timeout: 60000 });
+  // 3D 지도는 페이지를 새로 열지 않고 구역을 옮긴다. 2D 지도는 새로 연다.
+  const page = await open('?region=gyeongan&view=3d&light=day');
+  await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d' && document.getElementById('overlay').hidden, null, { timeout: 60000 });
   await page.mouse.click(640, 360);
   await step('구역을 옮긴 뒤 배경음', async () => {
     await ambience(page, 'gyeongan');
+    await page.evaluate(() => { window.stayed = true; });
     await page.locator('.place-name').click();
     await page.locator('.region-list .pick-now').click();
     const other = page.locator('.region-list [role=option]:not([aria-selected=true])').first(), name = await other.textContent();
@@ -38,6 +40,7 @@ try {
     await page.waitForFunction(() => !['gyeongan', undefined].includes(document.getElementById('scene').dataset.region));
     const region = await page.evaluate(() => document.getElementById('scene').dataset.region);
     await ambience(page, region);
+    assert.ok(await page.evaluate(() => window.stayed), '구역을 옮기며 페이지를 새로 열었습니다');
     return { 고른구역: name, 배경음: region };
   });
   await step('끈 소리를 지도에서 다시 켜기', async () => {
@@ -84,8 +87,8 @@ try {
     return heard;
   });
   await step('재생기 문구의 네 언어', async () => {
-    await battle.keyboard.press('Tab');
-    await battle.locator('#battle-command').waitFor({ state: 'visible' });
+    await battle.keyboard.press('Escape');
+    await battle.locator('#battle-command[data-paused]').waitFor({ state: 'visible' });
     const said = {};
     for (const tongue of ['en', 'ja', 'de', 'ko']) {
       await battle.locator(`.command-language button[lang=${tongue}]`).click();
