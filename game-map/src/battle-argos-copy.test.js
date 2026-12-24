@@ -462,7 +462,7 @@ test('HTML을 담은 문구는 글자 그대로 게임에 가고, 게임과 운�
   assert.deepEqual([f.shown[0].channel, f.shown[0].text], ['<b>x</b>', markup]);
   const hud = await readFile(new URL('./battle/argos/hud.js', import.meta.url), 'utf8');
   assert.match(hud, /channel\.textContent = bindWords\(text\)/);
-  assert.match(hud, /words\.textContent = bindWords\(aired = text\)/);
+  assert.match(hud, /said\.textContent = bindWords\(aired = text\); rest\.textContent = bindRest\(text, after\)/);
   const screen = new URL('../../src/features/manage-argos-copy/ui/ArgosCopyHome.tsx', import.meta.url);
   for (const file of [new URL('./battle/argos/hud.js', import.meta.url), new URL('./battle/copy/ticker.js', import.meta.url), screen]) {
     assert.doesNotMatch(await readFile(file, 'utf8'), /innerHTML|outerHTML|insertAdjacentHTML|dangerouslySetInnerHTML/, String(file));
