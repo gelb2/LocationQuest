@@ -72,6 +72,7 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   field.lightTwins = () => { for (let i = pairs.length - 1; i >= 0; i--) if (!pairs[i][0].deref() || !pairs[i][1].deref()) pairs.splice(i, 1); for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
   const weaving = weaveQueue(field.weave);
   field.weaveNext = weaving.advance;
+  hooks.left = weaving.close;
   lifetime.defer(weaving.close);
   hooks.joined = (tile, group, warming = flight) => {
     group.traverse(split);

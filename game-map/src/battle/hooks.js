@@ -29,6 +29,8 @@ export const hooks = {
   opened(tile) { this.tiles.set(tile.id, tile); },
   closed(tile) { this.tiles.delete(tile.id); },
   planted() {}, joined() {},
+  /** 전투가 화면에서 물러났다. 숨겨 둔 부분을 지도에 돌려준다. */
+  left() {},
   /** 거리에 선 것의 모형을 받아 둔다. */
   keep() {},
   drive: undefined, avoid: undefined,

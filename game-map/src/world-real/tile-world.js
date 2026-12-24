@@ -1290,7 +1290,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.add(group, false, tile);
     keepOnGpuOnly(group, arrays);
     tile.group.updateMatrixWorld(true);
-    battle?.joined(tile, group, preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
+    // 셰이더를 엮을 때까지 숨기는 일은 전투가 도는 동안에만 맡긴다. 탐색에서 맡기면 다시 보여 줄 프레임이 오지 않아 먼 상자만 남는다.
+    battle?.joined(tile, group, !inBattle || preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
     tile.light.forEach(light => light());
     if (apart) {
       // 조각 하나의 버퍼가 40MB 까지 간다. 숨긴 채 몇 프레임에 나눠 올리고 다 올라가면 보인다.
@@ -1964,6 +1965,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       collection.advance(battleView ? performance.now() : undefined);
       if (arrays && performance.now() - settled > 1000) { settled = performance.now(); arrays.settle(); }
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
+      // 전투를 벗어나면 아직 숨어 있는 부분을 모두 보인다.
+      if (inBattle && !battleView) battle?.left();
       inBattle = Boolean(battleView);
       if (inBattle && battleTiles.length) battleTiles = [];
       if (flightFocus !== undefined) {
