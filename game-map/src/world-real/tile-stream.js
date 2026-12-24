@@ -93,7 +93,23 @@ export function planRetry(again) {
   };
 }
 
-/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 가까운 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
+/** 보는 지점의 조각을 가운데로 한 5 × 5 칸을 세어 `view` 에 적는다. `state(x, z)` 는 칸 가운데의 조각을 'shown', 'outside'(도시 밖), 'wanted' 로 답한다.
+ * `missing` 은 그리는 끝 `end` 안에 선 조각이 없는 칸이 있는지다. 받는 거리로 정하면 그보다 멀고 그리는 끝보다 가까운 자리가 빈다. */
+export function farCells(view, target, size, end, state) {
+  const { corner } = view, half = size / 2;
+  let cells = 0, filled = 0, missing = false;
+  for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
+    const x = corner[0] + (column + .5) * size, z = corner[1] + (row + .5) * size, bit = 1 << (row * 5 + column);
+    const now = state(x, z);
+    if (now === 'shown') { cells |= bit; filled |= bit; }
+    else if (now === 'outside') filled |= bit;
+    else if (Math.hypot(Math.max(0, Math.abs(x - target.x) - half), Math.max(0, Math.abs(z - target.z) - half)) < end) missing = true;
+  }
+  view.cells = cells; view.filled = filled; view.missing = missing;
+  return view;
+}
+
+/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 그리는 끝 안의 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
  * three.js 는 `visible` 이 거짓일 때만 건너뛰므로 늘 참이나 거짓으로 답한다. */
 export function farShown({ far, above, missing, battle, since }) {
   return Boolean(far && (above || missing || battle && since < 1.25));
