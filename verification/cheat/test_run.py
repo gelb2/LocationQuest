@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from verification.cheat.route_memory import memory_section
-from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, EFFECTS, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
+from verification.cheat.run import (ALL_CASES, arsenal_items, BROWSERS, CASES, EFFECTS, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
                                     ROUTES, SHOTS, digest, evaluate, report, run_on_server, write)
 
 
@@ -198,6 +198,10 @@ class Gate(unittest.TestCase):
             self.rows[engine] = [self.make_row(engine, name) for name in CASES]
             self.status[engine] = dict(status='passed', count=len(CASES))
         self.status['seoul'] = dict(status='passed', count=1)
+        wanted, unbuilt = arsenal_items()
+        self.arsenal = {engine: dict(complete=True, outside=[], rows=[
+            dict(id=name, verdict='미구현' if name in unbuilt else '통과', steps={} if name in unbuilt else {'fire': True}, errors=[],
+                 frame=dict(frames=9), calls=dict(most=9)) for name in wanted]) for engine in BROWSERS}
         base = json.loads((ROOT / 'verification/map-frames-baseline.json').read_text())
         for mode in ('current', 'baseline'):
             write(self.out / f'frames-{mode}.json', dict(machine=base['machine'], compared=True, passed=True,
@@ -236,6 +240,10 @@ class Gate(unittest.TestCase):
         for engine, rows in self.rows.items():
             write(self.out / (engine + '.json'), {'engine': engine, 'chromeMuted': True, 'results': rows})
         write(self.seoul / 'stream.json', {'chromeMuted': True, 'results': [self.tile], 'expected': 1, 'errors': []})
+        for engine, found in self.arsenal.items():
+            folder = self.out / 'arsenal' / engine
+            folder.mkdir(parents=True, exist_ok=True)
+            write(folder / 'result.json', found)
         checks = evaluate(self.out, code, ['x'], match, all_routes=self.all_routes)
         return all(v['status'] == 'passed' for v in checks.values())
 
@@ -440,6 +448,26 @@ class Gate(unittest.TestCase):
                 moved['trail']['frames'] = moved['frames']
                 with self.assertRaises(ValueError):
                     lap_evidence(row)
+
+    def test_arsenal_reads_the_games_own_lists(self):
+        wanted, unbuilt = arsenal_items()
+        self.assertEqual(len(wanted), len(set(wanted)))
+        self.assertTrue({'main', 'pod', 'rodsFromGod', 'heaviest'} <= set(wanted))
+        self.assertNotIn('rodsFromGod', unbuilt)
+
+    def test_arsenal_rejects_partial_or_false_passes(self):
+        def first(found):
+            return found['rows'][0]
+        for spoil in (lambda f: f['rows'].pop(), lambda f: f['rows'].append(first(f)),
+                      lambda f: first(f).update(steps={'fire': True, 'hit': False}), lambda f: first(f).update(steps={}),
+                      lambda f: first(f).update(verdict='미검사'), lambda f: first(f).update(verdict='미구현'),
+                      lambda f: first(f).update(errors=['WebGL']), lambda f: first(f).update(frame=dict(frames=0)),
+                      lambda f: f.update(problem='제한 시간 초과'), lambda f: f.update(stopped='멈춤'), lambda f: f.update(outside=['404'])):
+            kept = json.dumps(self.arsenal)
+            spoil(self.arsenal['webkit'])
+            self.assertFalse(self.accepted())
+            self.arsenal = json.loads(kept)
+        self.assertTrue(self.accepted())
 
     def test_return_code(self):
         for code in (1, 75, None):

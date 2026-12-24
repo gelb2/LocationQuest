@@ -6,6 +6,7 @@ import html
 import json
 import math
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -290,6 +291,33 @@ def home_evidence(out, engine, audible=False):
     return len(HOME_SHOTS)
 
 
+def arsenal_items():
+    """게임 자료에 있는 무기와 타격. 만들지 않은 타격은 따로 돌려준다."""
+    weapons = re.findall(r"^\s+id: '(\w+)'", (ROOT / 'game-mode/src/weapons/catalog.js').read_text(), re.M)
+    strikes = re.findall(r"\{ name: '(\w+)'", (ROOT / 'game-map/src/battle/breach.js').read_text())
+    built = re.findall(r"breach\.install\('(\w+)'", (ROOT / 'game-map/src/battle/index.js').read_text())
+    require(len(weapons) >= 12 and len(strikes) >= 4, '무기·타격 목록 읽기 실패')
+    return [*weapons, *strikes, 'heaviest'], [name for name in strikes if name not in built]
+
+
+def arsenal_evidence(folder):
+    """치트 빌드의 모두 돌리기. 스스로 적은 통과를 믿지 않고 줄마다 다시 본다."""
+    report = json.loads((folder / 'result.json').read_text())
+    wanted, unbuilt = arsenal_items()
+    rows = report.get('rows', [])
+    require(not report.get('problem') and not report.get('stopped') and not report.get('outside') and report.get('complete'), '전수 검사 중단·오류')
+    require(sorted(row['id'] for row in rows) == sorted(wanted), '무기·타격 누락 또는 중복')
+    for row in rows:
+        name = row['id']
+        if name in unbuilt:
+            require(row['verdict'] == '미구현', name + ' 판정 오류')
+            continue
+        require(row['verdict'] == '통과' and row.get('steps') and all(value is not False for value in row['steps'].values())
+                and not row['errors'], name + ' ' + row['verdict'])
+        require(row['frame']['frames'] > 0 and row['calls']['most'] > 0, name + ' 프레임 기록 누락')
+    return len(rows) - len(unbuilt)
+
+
 def streamed(out, expected, audible=False):
     report = json.loads((out / 'stream.json').read_text())
     check_sound_option(report, audible)
@@ -393,6 +421,13 @@ def evaluate(out, web, expected, matched=None, *, all_routes=False, audible=Fals
                 state = {'status': 'failed' if task in states else 'pending', 'reason': str(error)[:300]}
         result[task] = state
     result['web'] = {'status': 'passed' if web == 0 else 'pending' if web is None else 'failed', 'exit': web}
+    for engine in BROWSERS:
+        folder = out / 'arsenal' / engine
+        try:
+            result['arsenal-' + engine] = {'status': 'passed', 'count': arsenal_evidence(folder)}
+        except Exception as error:
+            missing = not (folder / 'result.json').exists()
+            result['arsenal-' + engine] = {'status': 'pending' if missing else 'failed', 'reason': '실행 결과 없음' if missing else str(error)[:300]}
     for mode in ('current', 'baseline'):
         try:
             if mode == 'baseline':
@@ -446,6 +481,10 @@ def report(out, summary):
             parts.append('<pre class="failed">' + esc('\n'.join(row['errors'])) + '</pre>')
             parts.append('<details><summary>실제 관측값</summary><pre>' +
                          esc(json.dumps(row['evidence'], ensure_ascii=False, indent=2)) + '</pre></details>')
+    for engine in BROWSERS:
+        sheet = out / 'arsenal' / engine / 'result.md'
+        if sheet.exists():
+            parts.append('<h2>' + engine + ' · 모든 무기와 타격 전수 검사</h2><pre>' + esc(sheet.read_text()) + '</pre>')
     for key, title in [('frames-current', '현재 해상도'), ('frames-baseline', '기준 해상도')]:
         if summary['checks'][key]['status'] != 'passed':
             continue
@@ -505,6 +544,11 @@ def main():
             print('기준 해상도 프레임 비교', flush=True)
             matched = invoke(['node', 'verification/check-map-frames.mjs', '--baseline-size'],
                              cwd=source, env=env, log=log, timeout=5400)
+            print('치트 빌드 전수 검사', flush=True)
+            require(invoke(['npm', 'run', '-s', 'build:cheat'], cwd=source, env=env, log=log) == 0, '치트 빌드 실패')
+            for engine in BROWSERS:
+                invoke(['node', 'verification/cheat/arsenal.mjs', engine, '--pictures', '--out=' + str(out / 'arsenal' / engine)],
+                       cwd=source, env=env, log=log, timeout=3600)
     except (Exception, KeyboardInterrupt) as error:
         issue = str(error) or '중단'
     finally:
