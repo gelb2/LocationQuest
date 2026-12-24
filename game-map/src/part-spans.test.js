@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cellSpans, chooseSpans, cutOut, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { drain } from './world-real/steps.js';
+import { mapBuffers } from './mapped/buffer-pool.js';
 
 const material = new THREE.MeshStandardMaterial();
 /** 큰 벽 상자 하나와 5cm 살 하나로 된 건물. */
@@ -157,4 +158,22 @@ test('거리 물건은 메시 하나에서 칸마다 켜고 끈다', () => {
   assert.equal(look(0)[0], true); assert.ok(look(0)[1] > 0);
   assert.deepEqual(look(-3000), [false, spans.count]);
   assert.equal(look(1000)[0], true);
+});
+
+test('묶다가 떠나면 빌린 배열을 모두 풀로 돌려준다', () => {
+  const most = [...packSteps([house('a', 0), house('b', 200)])].length;
+  assert.ok(most > 0);
+  for (let stop = 1; stop <= most; stop++) {
+    const meshes = Array.from({ length: 3 }, (_, i) => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(400, 40, 90, 90).toNonIndexed().translate(i * 500, 0, 0), material);
+      mesh.userData.house = 'h' + i;
+      return mesh;
+    });
+    const { returned } = mapBuffers.counts(), work = packSteps(meshes);
+    for (let i = 0; i <= stop; i++) assert.equal(work.next().done, false);
+    assert.equal(mapBuffers.counts().returned, returned);
+    work.return();
+    assert.ok(mapBuffers.counts().returned >= returned + 4, '배열이 풀로 돌아오지 않았다');
+    assert.ok(meshes[0].geometry.attributes.position.array.length);
+  }
 });

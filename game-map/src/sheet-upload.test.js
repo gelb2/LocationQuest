@@ -106,3 +106,21 @@ test('고운 가림 그림은 바이트를 2MB 띠로 나눠 올리고 마지막
   assert.equal(mask.source.dataReady, true);
   uploader.dispose();
 });
+
+test('떠난 조각의 남은 띠는 그 자리를 이어받은 조각의 새 그림을 지우지 않는다', () => {
+  const renderer = { properties: { has: () => false }, initTexture() {}, copyTextureToTexture() {} };
+  const uploader = sheetUploader(renderer), root = new Group(), parts = [];
+  const map = new DataTexture(new Uint8Array(4096 * 640), 4096, 640, RedFormat);
+  map.userData.strips = true;
+  root.add(new Mesh(undefined, new MeshStandardMaterial({ map })));
+  uploader.each(root, part => parts.push(part));
+  let disposed = 0;
+  map.addEventListener('dispose', () => disposed++);
+  parts[0].drop();
+  assert.equal(disposed, 1);
+  // 간판 재질은 돌려 쓴다. 다음 조각이 같은 텍스처에 새 그림을 담는다.
+  map.image = { data: new Uint8Array(4096 * 320), width: 4096, height: 320 };
+  parts[1].drop();
+  assert.equal(disposed, 1);
+  uploader.dispose();
+});

@@ -161,6 +161,17 @@ const fit = (array, length) => {
 
 /** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다. */
 export function* packSteps(meshes) {
+  const borrowed = [];
+  let mesh;
+  try {
+    return mesh = yield* packedSteps(meshes, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+  } finally {
+    // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
+    if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
+  }
+}
+
+function* packedSteps(meshes, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -187,11 +198,11 @@ export function* packSteps(meshes) {
   yield;
   pieces.sort((a, b) => a.key - b.key || a.big - b.big);
   const names = Object.keys(sources[0].attributes);
-  const outs = names.map(name => { const form = formOf(name, sources); return { name, form, out: mapBuffers.array(form.Type, room3 * form.size) }; });
+  const outs = names.map(name => { const form = formOf(name, sources); return { name, form, out: borrow(form.Type, room3 * form.size) }; });
   // 벽 재질은 땅에서 잰 높이로 흙 튄 자국을 칠한다. 묶으면서 옮긴 높이를 따로 적는다.
-  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && mapBuffers.array(Float32Array, room3);
+  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && borrow(Float32Array, room3);
   const position = outs.find(({ name }) => name === 'position').out;
-  const loose = mapBuffers.array(Uint32Array, corners), sorted = mapBuffers.array(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
+  const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
   const groups = [], owners = [], ownerBoxes = [], homes = [];
   let vertex = 0, corner = 0, done = 0;
   for (const piece of pieces) {

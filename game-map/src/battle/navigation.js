@@ -3,7 +3,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { detailReach } from '../world-real/detail-range.js';
-import { routeTiles } from '../world-real/tile-stream.js';
+import { battleAhead, routeTiles } from '../world-real/tile-stream.js';
 import { sampleLeg, sunkRing } from './bridge-route.js';
 import { overRing } from './navigation-graph.js';
 import { roadSession } from './road-session.js';
@@ -111,7 +111,7 @@ export function wireNavigation({ index, region, base, city }) {
     lastPaths = nav.paths; lastCursor = nav.cursor;
     upcoming = routeTiles(frame, nav.paths[0], nav.cursor, {
       following: nav.paths[1], stopReach: nav.paths.length === 1 ? detailReach : 0,
-      distance: 2.5 * frame.size,
+      distance: battleAhead * frame.size,
     });
     return upcoming;
   };

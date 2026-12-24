@@ -30,8 +30,8 @@ export function tileResources(resources, kit, library) {
   resources.useTextures(pictures);
   for (const texture of pictures) sharedTextures.add(texture);
 
-  // 부모에서 떼어 낸 묶음만 순회한다. 한 프레임에 자식 수천 개를 한꺼번에 펼치지 않는다.
-  function* releaseSteps(group) {
+  // 부모에서 떼어 낸 묶음만 순회한다. 한 프레임에 자식 수천 개를 한꺼번에 펼치지 않는다. 장면에 붙지 못한 묶음은 배열로 함께 받는다.
+  function* releaseSteps(groups) {
     const local = new Set(), shapes = new Set(), pictures = new Set();
     const errors = [];
     function drop(item) {
@@ -49,7 +49,7 @@ export function tileResources(resources, kit, library) {
       yield;
       for (const child of object.children) yield* visit(child);
     }
-    yield* visit(group);
+    for (const group of [groups].flat()) yield* visit(group);
     for (const geometry of shapes) { drop(geometry); yield; }
     for (const material of local) {
       for (const texture of texturesOf(material)) if (!sharedTextures.has(texture)) pictures.add(texture);
@@ -66,9 +66,9 @@ export function tileResources(resources, kit, library) {
   let job;
   const retire = {
     get busy() { return Boolean(job); },
-    start(id, group) {
+    start(id, groups) {
       if (job) retire.finish();
-      job = { id, steps: releaseSteps(group) };
+      job = { id, steps: releaseSteps(groups) };
     },
     advance() {
       if (!job) return;
@@ -87,5 +87,5 @@ export function tileResources(resources, kit, library) {
       finish(steps);
     },
   };
-  return { own, shareTwin, sharedTextures, release: group => finish(releaseSteps(group)), retire };
+  return { own, shareTwin, sharedTextures, release: groups => finish(releaseSteps(groups)), retire };
 }

@@ -58,9 +58,11 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     deployment = { origin, fresh: false, automatic: false, plan: activePlan ?? 'custom',
       stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: tank.rotation.y };
     saveOperation(storage, deployment);
-    if (globalThis.history?.state?.argosOperation) {
-      history.replaceState({ ...history.state, argosOperation: deployment }, '');
-    }
+    keepAddress(deployment);
+  }
+  /** 뒤로 나갔다 앞으로 돌아오거나 화면을 다시 열 때 쓰는 작전도 바꾼다. */
+  function keepAddress(argosOperation) {
+    if (globalThis.history?.state?.argosOperation) history.replaceState({ ...history.state, argosOperation }, '');
   }
   const follow = plan => set(plan.stops, plan.id);
   const address = destinationQuery(query.get('to'), frame, contains, name);
@@ -79,7 +81,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       deployment = operation;
       nextRound = undefined;
       departure.cancel();
-      run.deploy(operation.fresh);
+      run.deploy(operation.fresh, operation.resortie);
       if (operation.automatic) field.startAutomaticDrive();
       activePlan = operation.plan;
       visitedPoints.length = 0;
@@ -90,6 +92,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       selectedStops = withFinal(stops, argos.final);
       nav.set(selectedStops, false);
       saveOperation(storage, operation);
+      const { resortie, ...kept } = operation;
+      if (resortie) keepAddress(kept);
     };
     const previewSelected = (stops, done) => nav.preview(stops, done, stops[0].id === euljiro);
     nav.onSelected = argosSelection(previewSelected, async order => {
@@ -105,15 +109,18 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     }
     const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
     // 결산 판의 재출격. 복귀를 건너뛰고 다음 회차를 을지로3가에서 연다. 시작 자리는 지금 자리에서 을지로3가로 가는 길의 끝이다.
-    nextSortie = () => new Promise(done => nav.preview([startPlace], lines => {
-      const end = lines[0]?.at(-1);
-      if (!end) return done(undefined);
+    // 길이는 을지로3가부터 신림동까지다. 길을 끝까지 잇지 못하면 비우고, 진행률 뉴스는 시각으로 나온다.
+    nextSortie = () => new Promise(done => {
       const plan = nextRound ?? autoPlan(argos.plans, run.progress), [x, z] = nav.grid;
       // 다른 작전처럼 출발지는 origin 에만 적는다.
       const stops = withFinal(plan.stops, argos.final).slice(1), next = stops[0].at;
-      done({ fresh: false, automatic: false, plan: plan.id, origin: { id: euljiro, name: startPlace.name, at: [end[0] - x, end[1] - z] },
-        stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: Math.atan2(next[0] - end[0], next[1] - end[1]) });
-    }));
+      nav.preview([startPlace, ...stops], (lines, metres) => {
+        const end = lines[0]?.at(-1);
+        if (!end) return done(undefined);
+        done({ fresh: false, resortie: true, automatic: false, plan: plan.id, metres, origin: { id: euljiro, name: startPlace.name, at: [end[0] - x, end[1] - z] },
+          stops: packStops(stops, nav.grid), names: stops.map(stop => stop.name), yaw: Math.atan2(next[0] - end[0], next[1] - end[1]) });
+      }, true);
+    });
     checkpoint = () => ({
       deployment, plan: activePlan, returning: departure.returning, completed,
       nextRound: nextRound && { id: nextRound.id, stops: packStops(nextRound.stops, nav.grid) },

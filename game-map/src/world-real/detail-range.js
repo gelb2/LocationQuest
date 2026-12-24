@@ -77,21 +77,25 @@ export function* squareSteps(mesh, packed) {
   // 세모마다의 칸 번호는 나누는 동안만 쓴다. 외부 메모리를 새로 잡으면 수거가 앞당겨져서 돌려 쓴다. 여러 조각이 번갈아 쉬므로 빌려 가는 동안은 따로 잡는다.
   let keys = spareKeys.pop();
   if (!keys || keys.length < count / 3) keys = new Int32Array(Math.ceil(count / 3));
-  for (let i = 0; i < count; i += 3) {
-    if (i % 24000 === 23997) yield;
-    const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
-    const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
-    const square = squares.get(key);
-    if (square) square.size += 3;
-    else squares.set(key, { size: 3, filled: 0 });
+  try {
+    for (let i = 0; i < count; i += 3) {
+      if (i % 24000 === 23997) yield;
+      const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
+      const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / cell) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / cell);
+      const square = squares.get(key);
+      if (square) square.size += 3;
+      else squares.set(key, { size: 3, filled: 0 });
+    }
+    for (const square of squares.values()) square.indices = new Uint32Array(square.size);
+    for (let i = 0; i < count; i += 3) {
+      if (i % 48000 === 47997) yield;
+      const square = squares.get(keys[i / 3]), { indices } = square;
+      indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
+    }
+  } finally {
+    // 나누다 조각이 떠나도 돌려준다.
+    spareKeys.push(keys);
   }
-  for (const square of squares.values()) square.indices = new Uint32Array(square.size);
-  for (let i = 0; i < count; i += 3) {
-    if (i % 48000 === 47997) yield;
-    const square = squares.get(keys[i / 3]), { indices } = square;
-    indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
-  }
-  spareKeys.push(keys);
   if (packed) return [packSquares(mesh, [...squares.values()], count)];
   const parts = [];
   for (const { indices } of squares.values()) {

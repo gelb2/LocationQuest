@@ -13,13 +13,13 @@ const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동
 const shutterColours = [['#aeb3b5', '#969b9d'], ['#7f929c', '#6e818b'], ['#73907a', '#647f6a'], ['#d0c9b6', '#bcb5a2']];
 
 /** Every sign carries the registered name of a shop in that building. */
-function* signMaterial(names, pool) {
+function* signMaterial(names, borrow) {
   let material;
   // The picture is as tall as the rows of names in it. The coordinates of each sign count from its top.
   const map = yield* signSheet(4096, signCell, [...names.keys()], (ctx, name, left) => {
     ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     ctx.fillText(name, left + signCell.width / 2, 17, signCell.width - 12);
-  }, pool ? () => (material = pool.take('Shop signs')).map : undefined);
+  }, borrow && (() => (material = borrow('Shop signs')).map));
   const { height } = map.image;
   map.repeat.set(1, 2048 / height);
   map.offset.set(0, 1 - 2048 / height);
@@ -36,14 +36,14 @@ function signUv(index, name) {
 const blade = { width: 40, height: 204, columns: 25, rows: 5 };
 
 /** Signs that stick out of a wall carry the name one syllable below the other. */
-function* bladeMaterial(names, pool) {
+function* bladeMaterial(names, borrow) {
   let material;
   // As tall as the rows of names in it, like the sign picture; the coordinates of each blade count from the top of a 1024 square.
   const map = yield* signSheet(1024, blade, names, (ctx, name, left) => {
     const step = Math.min(34, 190 / name.length);
     ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
     [...name].forEach((letter, row) => ctx.fillText(letter, left + blade.width / 2, blade.height / 2 + (row - (name.length - 1) / 2) * step));
-  }, pool ? () => (material = pool.take('Blade signs')).map : undefined);
+  }, borrow && (() => (material = borrow('Blade signs')).map));
   const { height } = map.image;
   map.repeat.set(1, 1024 / height);
   map.offset.set(0, 1 - 1024 / height);
@@ -293,17 +293,26 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
       }
     }
   }
-  const materials = { trim: new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide }), glass: interiorMaterial(), sign: yield* signMaterial(names, signs), blade: yield* bladeMaterial(blades, signs) };
-  // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
-  if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = roughTrim;
-  for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
-    const material = materials[name], mesh = addBatch(group, batch, material, { cast: name === 'trim' });
-    // 빌린 간판 재질은 버리지 않고 돌려준다. 조각이 떠날 때 돌려주도록 메시에 적어 둔다.
-    const pooled = signs && (name === 'sign' || name === 'blade');
-    if (!mesh) { pooled ? signs.give(material) : material.dispose(); continue; }
-    if (pooled) mesh.userData.release = () => signs.give(material);
-    mesh.name = materials[name].name;
-    if (name === 'glass') mesh.geometry.setAttribute('room', new THREE.Float32BufferAttribute(rooms, 3));
+  // 빌린 간판 재질은 메시에 붙을 때까지 여기서 맡는다. 그 전에 조각이 떠나거나 오류가 나면 모두 돌려준다.
+  const loans = new Map(), borrow = signs && (name => { const loan = signs.take(name); loans.set(name, loan); return loan.material; });
+  const materials = {};
+  try {
+    materials.trim = new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide });
+    materials.glass = interiorMaterial();
+    materials.sign = yield* signMaterial(names, borrow);
+    materials.blade = yield* bladeMaterial(blades, borrow);
+    // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
+    if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = roughTrim;
+    for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
+      const material = materials[name], mesh = addBatch(group, batch, material, { cast: name === 'trim' }), loan = loans.get(material.name);
+      if (!mesh) { if (!loan) material.dispose(); continue; }
+      // 조각이 떠날 때 돌려주도록 메시에 적어 둔다.
+      if (loan) { mesh.userData.release = loan.release; loans.delete(material.name); }
+      mesh.name = material.name;
+      if (name === 'glass') mesh.geometry.setAttribute('room', new THREE.Float32BufferAttribute(rooms, 3));
+    }
+  } finally {
+    for (const { release } of loans.values()) release();
   }
   const lights = shopLights(materials);
   lights.counts = { ...counts, withDoor: counts.withDoor.size };

@@ -18,10 +18,11 @@ import { buildRiverPlanting } from './illustration/world-vegetation.js';
 import { buildWalker } from './illustration/world-walker.js';
 import { bankStrip, makeWater } from './illustration/world-water.js';
 import { sceneResources } from './webgl-resources.js';
+import { graphicsChip } from './world-real/picture-size.js';
 
 export async function makeWorld3D(host,pick,releaseFollow) {
   const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:graphicsChip});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;

@@ -69,6 +69,33 @@ test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리
   assert.equal(history.state.argosOperation.metres, undefined);
 });
 
+test('재출격은 을지로3가부터 신림동까지의 길이로 다음 회차를 열고, 앞으로 가기의 작전도 바꾼다', async t => {
+  const { hud, nav, places, position, scan } = mount(t), start = places.get(euljiro), asked = [];
+  globalThis.history = { state: { argosOperation: { plan: 'short', origin: { id: hongdae } }, keep: true }, replaceState(value) { this.state = value; } };
+  t.after(() => { delete globalThis.history; });
+  const end = [start.at[0] + 4, start.at[1] - 3];
+  nav.preview = (stops, done, fromFirst) => { asked.push([stops.map(stop => stop.id), fromFirst]); done([[[position.x, position.z], end], [end, [0, 0]]], 41000); };
+  const operation = await hud.nextSortie();
+  assert.deepEqual(asked, [[[euljiro, ...operation.stops], true]]);
+  assert.equal(operation.stops.at(-1), sillim);
+  assert.deepEqual([operation.metres, operation.resortie, operation.fresh], [41000, true, false]);
+  assert.deepEqual(operation.origin.at, [end[0] - nav.grid[0], end[1] - nav.grid[1]]);
+  // 스캔 값은 새 회차에서 다시 준다.
+  const rewards = [];
+  window.addEventListener('lq:argos-place', ({ detail }) => { if (detail.reward) rewards.push(detail.id); });
+  hud.start(operation);
+  const { resortie, ...kept } = operation;
+  assert.deepEqual(history.state, { argosOperation: kept, keep: true });
+  assert.deepEqual(readOperation(localStorage).origin.at, operation.origin.at);
+  scan(euljiro);
+  assert.deepEqual(rewards, [euljiro]);
+  // 길을 끝까지 잇지 못하면 길이를 비운다. 을지로3가까지도 못 가면 재출격하지 않는다.
+  nav.preview = (stops, done) => done([[[0, 0], end]], undefined);
+  assert.equal((await hud.nextSortie()).metres, undefined);
+  nav.preview = (stops, done) => done([], undefined);
+  assert.equal(await hud.nextSortie(), undefined);
+});
+
 test('신림동에서 돌아갈 때 큰 지도를 열었다 닫거나 다음 길을 바꿔도 을지로에서 먼저 정차한다', async t => {
   const { places, hud, nav, scan } = mount(t);
   const arrive = (id, detail) => window.dispatchEvent(new CustomEvent('lq:argos-' + id, { detail }));
