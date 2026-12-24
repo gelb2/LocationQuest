@@ -172,7 +172,8 @@ export function startMappedExplorer(configuration, boot, cover) {
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
   // 받지 못한 목록은 기억하지 않고 다음에 쓸 때 다시 받는다.
   let indexing;
-  const indexed=()=>indexing??=loadTileIndex(base).catch(error=>{console.error(error);indexing=undefined;return null;});
+  const loadIndex=()=>indexing??=loadTileIndex(base).catch(error=>{indexing=undefined;throw error;});
+  const indexed=()=>loadIndex().catch(error=>{console.error(error);return null;});
   indexed();
   let live, watch, network, goal, walked;
   const locate=element('locate');
@@ -506,7 +507,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     try {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
       if(!tileIndex&&next==='3d'&&(keep||configuration.get('tiles')!=='0')){
-        const index=await indexed();
+        const index=await loadIndex();
         if(stale())return;
         tileIndex=index;
       }
