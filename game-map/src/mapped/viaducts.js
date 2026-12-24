@@ -21,14 +21,18 @@ export function undersides(made) {
   return (x, z) => at(x, z)?.under;
 }
 
+const onGround = made => { const gone = new Set(made.hide.map(id => 'osm/way/' + id)); return item => !gone.has(item.sourceId); };
+
+/** The roads a tile keeps on the ground: a way its viaducts carry is gone, and `trim` leaves only the rest of a way that one carries in part. */
+export const groundRoads = (roads, made) => !made ? roads : roads.filter(onGround(made)).flatMap(road => made.trim?.[road.id]?.map(rest => ({ ...road, ...rest })) ?? [road]);
+
 /** Puts a tile's viaducts in its data: the roads they carry are no longer streets of the ground, nor the flat slabs that stood for some of them,
  * and no lamp, pole or street tree grows through a deck. The page and the worker both use it. */
 export function withViaducts(data, made) {
   if (!made) return data;
-  const gone = new Set(made.hide.map(id => 'osm/way/' + id)), under = undersides(made);
-  const stays = item => !gone.has(item.sourceId), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
+  const under = undersides(made), stays = onGround(made), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
   data.viaducts = made;
-  data.mobility.roads = data.mobility.roads.filter(stays);
+  data.mobility.roads = groundRoads(data.mobility.roads, made);
   data.mobility.bridges = data.mobility.bridges.filter(stays);
   if (data.edge?.bridges) data.edge.bridges = data.edge.bridges.filter(stays);
   data.street.lamps = data.street.lamps.filter(fits(8));

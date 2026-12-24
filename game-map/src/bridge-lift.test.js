@@ -74,7 +74,11 @@ test('올린 고가의 교각은 상판 바닥에 닿는다', async () => {
       if (!fix) continue; // 뺀 교각
       const [x, z, top] = fix;
       if (top - made.piers[index][2] < 100) continue;
-      const fits = lifted.some(strip => sections(strip).some(({ l, r, y }) => Math.hypot((l[0] + r[0]) / 2 - x / 100, (l[1] + r[1]) / 2 - z / 100) < 25 && Math.abs(y - deckDepth[strip.kind] - top / 100) < 1.5));
+      // 단면은 45m까지 벌어지므로 두 단면 사이의 높이를 이어 견준다.
+      const fits = lifted.some(strip => sections(strip).map(({ l, r, y }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y - deckDepth[strip.kind]]).some((b, i, rows) => {
+        const a = rows[Math.max(0, i - 1)], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x / 100 - a[0]) * dx + (z / 100 - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(a[0] + dx * t - x / 100, a[1] + dz * t - z / 100) < 25 && Math.abs(a[2] + (b[2] - a[2]) * t - top / 100) < 1.5;
+      }));
       checked++;
       if (!fits) apart++;
     }
