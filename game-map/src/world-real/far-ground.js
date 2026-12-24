@@ -109,6 +109,13 @@ export function insideGroup(group, [east, north], target, margin = 0) {
   return Math.hypot(east + target.x - group.center[0], north - target.z - group.center[1]) + boxReach + margin <= group.radius;
 }
 
+/** 건물 상자를 고르는 거리. 240m를 갈 때마다 다시 고르므로 땅에서는 그리는 끝보다 그만큼 멀리 고른다.
+ * 그리는 끝은 매 프레임 조금씩 바뀐다. 200m 단위로 올려 그때마다 다시 고르지 않는다. */
+export function boxPick({ outer, battle, touch }) {
+  if (battle && !touch) return 1850;
+  return outer >= 1e9 ? outer : Math.min(1850, Math.ceil((outer + boxStep) / 200) * 200);
+}
+
 /** The boxes' planes as boxes-<hash>.bin holds them. */
 export function readBoxes(bytes, count, local = false, positionDelta = false) {
   const at = new Uint8Array(bytes).buffer;
@@ -477,7 +484,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
       const shaderMask = battle || flight;
-      const near = shaderMask ? -1 : inner, reach = battle ? Math.min(1850, touch ? Math.ceil((outer + boxStep) / 200) * 200 : 1850) : outer, mask = shaderMask ? 0 : cells;
+      const near = shaderMask ? -1 : inner, reach = boxPick({ outer, battle, touch }), mask = shaderMask ? 0 : cells;
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
           pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||
