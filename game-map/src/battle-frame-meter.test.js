@@ -1,7 +1,8 @@
 // 정본: [FPS 표시](../../design/BATTLE-CANON.md#fps-표시)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chooseMeter, keepCounts, meterChosen, openFrameMeter, restoreCounts } from '../../game-mode/src/ui/frame-meter.js';
+import { chooseMeter, meterChosen, openFrameMeter } from '../../game-mode/src/ui/frame-meter.js';
+import { keepCounts, restoreCounts } from './shared/draw-counts.js';
 
 function rig(autoReset = true) {
   const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };

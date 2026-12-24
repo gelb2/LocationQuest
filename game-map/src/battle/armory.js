@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { OWN_LIMIT, SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
-import { relabel, say } from './copy/index.js';
+import { relabel, say } from '../shared/copy/index.js';
 import './armory.css';
 
 const goal = new THREE.Vector3(), look = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedTarget = new THREE.Vector3(), savedTurn = new THREE.Quaternion();

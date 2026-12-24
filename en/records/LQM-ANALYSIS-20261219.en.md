@@ -147,7 +147,7 @@ The far building box data (`boxes-*.bin`, 9 bytes each, 3.0 MB) covers part of 1
 
 There are three places where our side wastes cost.
 
-- Tiles that do not move still have their matrices recomposed on every `render`. A screen that opens a single region turned this off ([`LQ:world-real/scene.js:198`](../../game-map/src/world-real/scene.js#L198)). There is no per-tile switch ([`LQ:world-real/tile-world.js:861`](../../game-map/src/world-real/tile-world.js#L861)).
+- Tiles that do not move still have their matrices recomposed on every `render`. A screen that opens a single region turned this off ([`LQ:world-real/scene.js:75`](../../game-map/src/world-real/scene.js#L75)). There is no per-tile switch ([`LQ:world-real/tile-world.js:861`](../../game-map/src/world-real/tile-world.js#L861)).
 - However few trees are near, the whole buffer of that species is uploaded. There is no `addUpdateRange` to upload only the part used. The per-tile ceiling is a median of 0.22 MB and a maximum of 2.13 MB, and it does not occur while standing still.
 - Shadows are redrawn each time a newly built piece is attached to the scene. Pieces keep attaching while moving, so this runs often.
 

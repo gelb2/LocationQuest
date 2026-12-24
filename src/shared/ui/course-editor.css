@@ -1,0 +1,50 @@
+/* The two map course editors (game mode routes and waves, Seoul tours) on the panels of admin-shell.css. */
+.course-sheet { display: flex; flex-direction: column; gap: 16px; }
+.course-sheet > h1 { margin-bottom: 0; }
+.course-sheet > p { margin: 0; }
+.course-editor { display: flex; flex-direction: column; gap: 16px; }
+.course-editor h2 { margin: 0 0 4px; }
+.course-editor h3 { margin: 0; font-size: 16px; }
+.course-editor :is(p, ol, ul) { margin: 0; }
+.course-editor button { min-height: 44px; padding: 0 14px; border: 1px solid var(--admin-line); border-radius: 8px; background: var(--admin-paper); color: var(--admin-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.course-editor button:disabled { opacity: 0.5; cursor: default; }
+.course-editor button[aria-pressed='true'] { background: var(--admin-current); border-color: var(--admin-ink); }
+.course-editor button.course-primary { background: var(--admin-current); border-color: var(--admin-ink); }
+.course-editor button.course-step { width: 44px; padding: 0; }
+.course-editor input:not([type='checkbox']) { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--admin-line); border-radius: 6px; background: #fff; color: var(--admin-ink); font: inherit; }
+.course-editor input[aria-invalid='true'] { border-color: #8c2830; background: #f7dddd; }
+.course-editor input[type='checkbox'] { width: 22px; height: 22px; margin: 0 8px 0 0; accent-color: var(--admin-ink); }
+.course-editor label { font-size: 13px; font-weight: 700; }
+.course-editor label.check { display: flex; align-items: center; min-height: 44px; font-size: 14px; }
+.course-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.course-wrong { color: #8c2830; font-size: 13px; }
+.course-note { color: var(--admin-muted); font-size: 13px; }
+.course-group { display: flex; flex-direction: column; gap: 12px; }
+.course-routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.course-stops { display: flex; flex-direction: column; padding: 0; list-style: none; }
+.course-stops li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 52px; border-top: 1px solid var(--admin-soft-line); }
+.course-stops li > span { flex: 1; min-width: 90px; }
+.course-waves { overflow-x: auto; }
+.course-editor .course-waves table { width: 100%; min-width: 880px; border-collapse: collapse; }
+.course-waves :is(th, td) { padding: 6px 4px; border-top: 1px solid var(--admin-soft-line); text-align: center; font-size: 13px; }
+.course-waves thead tr:first-child th { border-top: 0; }
+.course-editor .course-waves input { width: 62px; margin-inline: auto; padding: 6px; text-align: center; }
+.course-waves .course-second { border-left: 2px solid var(--admin-line); }
+.course-tours { display: flex; flex-direction: column; gap: 12px; padding: 0; list-style: none; }
+.course-tours > li { display: flex; flex-direction: column; gap: 10px; }
+.course-tours > li[data-hidden] { background: var(--admin-soft); }
+.course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.course-head .course-note { margin-right: auto; }
+.course-seconds { max-width: 200px; }
+.course-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 160px 160px; gap: 12px; align-items: start; }
+.course-bar { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border: 1px solid var(--admin-soft-line); border-radius: 12px; background: #fff; }
+.course-bar p { flex: 1; min-width: 130px; }
+.course-versions { padding: 0; list-style: none; }
+.course-versions li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; border-top: 1px solid var(--admin-soft-line); }
+@media (max-width: 1099px) {
+  .course-routes { grid-template-columns: minmax(0, 1fr); }
+  .course-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 599px) {
+  .course-fields { grid-template-columns: minmax(0, 1fr); }
+}

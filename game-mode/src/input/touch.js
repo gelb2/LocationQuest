@@ -9,7 +9,7 @@ import { fireSecondaryWeapons } from '../enemies/combat.js';
 import { inputMode } from './mode.js';
 import { boxOf, screenWidth } from '../landscape.js';
 import { touchPad } from '../../../game-map/src/battle/touch-pad.js';
-import { openIcons } from '../../../game-map/src/battle/icons.js';
+import { openIcons } from '../../../game-map/src/shared/icons.js';
 
 const battle = document.body.matches('[data-battle], [data-battle-setup]');
 const activeBattle = () => !battle || document.body.hasAttribute('data-battle');

@@ -1,0 +1,249 @@
+// 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
+// 지도를 열고 바꾼다. 지금 보는 지도, 투입하는 동안 덮어 둔 지도, 2D 뒤에 남겨 둔 지도를 혼자 들고 있다.
+import { centerOf } from '../mode-address.js';
+import { wake } from '../one-mode.js';
+import { cameClosed, GraphicsLost, leaveClosed, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from '../open-failure.js';
+import { tileFrame } from '../tile-index.js';
+import { graphicsWatch, stalledNotice } from './lost.js';
+import { movedView, ownPlaces } from './places.js';
+
+const never = () => new Promise(() => {});
+function dispose(rendered) {
+  try { rendered?.destroy(); } catch (error) { console.error(error); }
+}
+
+/** `files` 는 도시의 자료, `places` 는 장소를 더할 때 쓰는 값이다. `page` 는 화면이 맡는 일이다.
+ * sun: 지도에 건넬 시각 / region·settled: 열 구역과 그것이 정해지는 때 / refuses2d: 2D를 새 페이지로 열어야 하면 연다 / needsTiles: 조각 지도가 아니면 던질 말
+ * starting·shown·failed·ended: 여는 막, 다 연 화면, 실패, 끝 / forget·restored: 장소 단추와 걷는 길을 비우고 되돌린다
+ * make: 지도를 만든다 / prepare: 보여 주기 전에 마칠 준비 / handOver: 끊긴 지도의 자리를 모드가 남긴다 */
+export function mapOpening({ host, files, places, onBoot, page }) {
+  let now = {}, parked, staged, loading, generation = 0, tileIndex, opened, kept;
+  const origins = new Map(), frame = () => tileFrame(tileIndex, opened);
+  const originNow = () => now.renderer?.tiled && origins.get(opened) || now.data?.manifest.originWgs84;
+  const coords = point => { const origin = originNow(); return point && origin && centerOf(origin, point); };
+
+  /** 2D 뒤에 남겨 둔 3D 지도를 다시 보인다. */
+  function unpark(keep, there) {
+    if (keep) {
+      staged = { ...now, mount: host.firstElementChild };
+      parked.mount.classList.add('mode-staged');
+      host.append(parked.mount);
+    } else {
+      dispose(now.renderer);
+      now.controller?.abort();
+      host.replaceChildren(parked.mount);
+    }
+    const { renderer, data, live, controller } = parked;
+    now = { renderer, data, live, controller, mode: '3d' };
+    opened = parked.opened;
+    loading = parked = null;
+    // 2D 지도를 보는 동안 바뀐 시각도 여기서 맞춘다.
+    wake(renderer, page.sun('3d'));
+    if (there) renderer.moveTo(data.places.landmarks, frame().point(there[1], there[0]));
+    page.returned(data, keep);
+    return renderer;
+  }
+
+  /** 여는 지도의 자료. 구역의 장소는 2D와 3D를 오갈 때 이어지고 자료는 저마다 갖는다. */
+  async function gather(tiled, stale) {
+    const goal = page.goal();
+    if (tiled ? !now.data?.lite : now.data?.lite) {
+      if (now.data && !now.data.lite) files.dropScene();
+      now.data = now.live = undefined;
+      page.forget();
+    }
+    // 새로 여는 조각 지도는 지금 구역을 원점으로 놓는다.
+    if (tiled && !now.data) opened = page.region();
+    if (!now.data) {
+      await page.settled;
+      const found = tiled ? await files.places(opened) : await files.scene(page.region());
+      if (stale()) return;
+      now.data = found;
+      if (tiled) origins.set(opened, found.manifest.originWgs84);
+    }
+    if (tiled && kept) kept = movedView(kept, tileIndex, opened);
+    if (now.live) return;
+    const step = await places.upcoming;
+    if (stale()) return;
+    const { data } = now, { live, finished } = ownPlaces(data, step, { ...places, index: tileIndex, opened, tiled });
+    now.live = live;
+    await finished();
+    if (stale()) return;
+    page.restored(goal && data.places.landmarks.find(place => place.id === goal));
+  }
+
+  /** 보여 준 지도가 끊기면 보던 자리를 남기고 페이지를 다시 연다. */
+  function reopening(candidate, watch, mount, signal) {
+    const origin = originNow(), region = opened;
+    return () => {
+      if (watch.leaving || signal.aborted) return;
+      if (parked?.renderer === candidate) {
+        parked.controller.abort();
+        parked = null;
+        mount.remove();
+        dispose(candidate);
+        return;
+      }
+      if (now.renderer !== candidate) return;
+      watch.leave();
+      candidate.suspend(true);
+      // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
+      const start = candidate.mode?.recoveryStart, point = start?.at ?? candidate.looking?.(), there = origin && point && centerOf(origin, point);
+      page.handOver({ there, start, region });
+      tellFailure('graphics_lost');
+      reloadInFront();
+    };
+  }
+
+  /** 열지 못한 지도를 치우고 까닭을 알린다. */
+  async function fail(reason, { next, candidate, old, mount, watch, closed, stale }) {
+    if (!old && !stale() && !now.renderer) watch.failed(reason);
+    if (watch.leaving) await never();
+    const error = watch.lost ?? reason;
+    if (stale()) { if (now.renderer !== candidate) dispose(candidate); return; }
+    if (old) {
+      dispose(candidate); mount.remove();
+      const { mount: _, ...before } = old;
+      now = before; loading = null;
+      throw error;
+    }
+    if (shouldReload(error)) {
+      console.warn(error);
+      reloadInFront();
+      await never();
+    }
+    if (error instanceof GraphicsLost && !closed && leaveClosed()) {
+      reloadInFront();
+      await never();
+    }
+    const failure = openFailure(error), boot = onBoot();
+    if (boot) now.controller.abort();
+    now.renderer = now.mode = loading = null;
+    dispose(candidate);
+    if (boot) mount.remove();
+    delete host.dataset.mode;
+    page.failed(next, failure, error);
+  }
+
+  /** `keep` 은 지금 화면을 그대로 두고 그 뒤에서 여는 것이다. 바꾸는 막이 `commit` 이나 `rollback` 으로 끝낸다. `there` 는 열면서 볼 위도와 경도다. */
+  async function choose(next, keep = false, there) {
+    if (!['2d', '3d'].includes(next) || loading === next || (!keep && now.mode === next && now.renderer)) return;
+    page.leaving();
+    if (next === '2d' && page.refuses2d(now.renderer)) await never();
+    const first = ++generation === 1, ticket = generation;
+    if (next === '3d' && parked) return unpark(keep, there);
+    if (next === '2d' && now.renderer?.mode?.battleReady) {
+      parked = { ...now, opened, mount: host.firstElementChild };
+      now.renderer.suspend(true);
+    }
+    const old = keep ? { ...now, mount: host.firstElementChild } : undefined;
+    if (!keep && !parked) now.controller?.abort();
+    const controller = new AbortController(), { signal } = controller, stale = () => signal.aborted || ticket !== generation;
+    // 3D 지도는 떠난 자리에서 다시 연다.
+    if (now.renderer?.tiled) kept = { view: now.renderer.view(), opened };
+    if (!keep && !parked) dispose(now.renderer);
+    now = { ...now, renderer: null, mode: null, controller };
+    loading = next;
+    if (!keep) page.starting(next);
+    const mount = document.createElement('div'); mount.className = 'surface';
+    if (keep) { mount.classList.add('mode-staged'); host.append(mount); } else host.replaceChildren(mount);
+    let candidate;
+    const closed = next === '3d' && !keep && cameClosed(), watch = graphicsWatch(mount, signal);
+    // 지도 코드는 자료를 받는 동안 함께 받는다.
+    const coming = closed ? Promise.reject(watch.refuse()) : page.modules(next);
+    coming.catch(() => {});
+    try {
+      if (!tileIndex && next === '3d' && page.wantsTiles(keep)) {
+        const index = await files.load();
+        if (stale()) return;
+        tileIndex = index;
+      }
+      const tiled = next === '3d' && Boolean(tileIndex), missing = !tiled && page.needsTiles(next);
+      if (missing) throw new Error(missing);
+      const restoring = tiled && Boolean(kept);
+      await gather(tiled, stale);
+      if (stale()) return;
+      const module = await coming;
+      if (stale()) return;
+      // 2D 지도는 한꺼번에 그리므로 둘레를 기다린다. 3D 지도는 연 뒤에 더한다.
+      const ring = next === '2d' ? await files.ring(page.region(), now.data) : undefined;
+      if (stale()) return;
+      candidate = await page.make(module, mount, { next, data: now.data, ring, signal, tiled, index: tileIndex, opened, first, there, view: restoring && !keep ? kept.view : undefined });
+      if (stale()) { dispose(candidate); return; }
+      watch.check();
+      const work = page.prepare(candidate, { next, first, signal, left: () => watch.leaving });
+      if (work) {
+        await work;
+        if (stale()) { dispose(candidate); return; }
+        watch.check();
+      }
+      page.placed(candidate, now.data);
+      if (restoring && !keep) candidate.restore(kept.view);
+      now.renderer = candidate; now.mode = next; loading = null;
+      if (keep) staged = old;
+      page.shown(candidate, { next, keep, first, tiled, restoring, signal, data: now.data, live: now.live });
+      if (candidate.flyingOver) await page.flying(candidate);
+      if (stale()) return;
+      page.opened(first);
+      if (next === '3d') {
+        reopened();
+        const reopen = reopening(candidate, watch, mount, signal);
+        watch.shown(reopen);
+        stalledNotice(mount, signal, { ignored: () => now.renderer !== candidate || watch.leaving, reopen });
+      }
+      return candidate;
+    } catch (reason) {
+      await fail(reason, { next, candidate, old, mount, watch, closed, stale });
+    } finally {
+      page.ended(loading);
+    }
+  }
+
+  return {
+    choose, coords, frame,
+    get renderer() { return now.renderer; },
+    get mode() { return now.mode; },
+    /** 조각 목록. 조각 지도를 열기 전에는 없다. */
+    get index() { return tileIndex; },
+    get loading() { return loading; },
+    get signal() { return now.controller.signal; },
+    get parked() { return Boolean(parked); },
+    /** 지금 보는 지도. `ticket` 은 지도를 새로 열 때마다 달라진다. */
+    view: () => ({ renderer: now.renderer, data: now.data, live: now.live, opened, ticket: generation }),
+    /** 지금 보는 지도와 2D 뒤에 남겨 둔 지도. */
+    views: () => parked ? [now, parked] : [now],
+    /** 조각 지도를 그대로 두고 고른 구역의 장소로 바꾼 뒤 그리로 옮긴다. */
+    moveTo(data, at) { now.data = data; now.renderer.moveTo(data.places.landmarks, at, true); files.dropScene(); files.dropRing(); },
+    /** 뒤에서 연 지도를 보이고 앞의 지도를 치운다. */
+    commit() {
+      staged?.controller.abort();
+      staged?.renderer.destroy();
+      staged?.mount?.remove();
+      staged = undefined;
+      host.querySelector('.mode-staged')?.classList.remove('mode-staged');
+    },
+    /** 2D에서 무장고를 열려고 뒤에서 만든 3D 지도를 치우고 2D 지도로 되돌린다. 다음에 3D를 누르면 치운 지도를 쓴다. 되돌렸으면 지금 보는 지도다. */
+    setAside() {
+      if (!staged) return undefined;
+      const mount = host.querySelector('.mode-staged');
+      mount.classList.remove('mode-staged');
+      mount.remove();
+      now.renderer.suspend(true);
+      parked = { renderer: now.renderer, data: now.data, live: now.live, controller: now.controller, opened, mount };
+      const { mount: _, ...before } = staged;
+      now = before; staged = undefined;
+      return now;
+    },
+    /** 뒤에서 연 지도를 치우고 앞의 지도로 돌아간다. 돌아갔으면 그 종류를 돌려준다. */
+    rollback() {
+      if (!staged) return undefined;
+      dispose(now.renderer);
+      host.querySelector('.mode-staged')?.remove();
+      const { mount: _, ...before } = staged;
+      now = before; staged = undefined;
+      return now.mode;
+    },
+    /** 페이지를 떠난다. */
+    leave() { generation++; now.controller?.abort(); parked?.controller?.abort(); staged?.controller?.abort(); },
+  };
+}

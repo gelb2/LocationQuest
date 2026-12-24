@@ -11,15 +11,15 @@ function part(count, extra) {
   return data;
 }
 
-test('준비한 772개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
+test('준비한 1164개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
   stockPieces();
   const initial = spare();
   const expected = [
     ['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88],
-    ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40],
+    ['plain', 150, 320], ['plain', 600, 96], ['plain', 4200, 32], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40],
   ];
-  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 772);
-  assert.equal(new Set(initial).size, 772);
+  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 1164);
+  assert.equal(new Set(initial).size, 1164);
   for (const [kind, room, count] of expected)
     assert.equal(initial.filter(g => g.userData.kind === kind && g.userData.room === room).length, count);
   const ids = initial.map(g => g.id);

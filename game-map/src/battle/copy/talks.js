@@ -1,7 +1,7 @@
 // 정본: [말풍선·로그 문구](../../../../game-mode/README.md#말풍선로그-문구)
 // 운영 화면에서 내보낸 말풍선·왼쪽 로그·브리치·결산 문구를 언어 자료에 합친다. 합치는 일은 로딩과 언어를 바꿀 때 한 번이고, 전투 중에는 만들어 둔 배열에서 고르기만 한다.
 import rules from '../argos/rules.json' with { type: 'json' };
-import { forgetSent, markSent } from './own.js';
+import { forgetSent, markSent } from '../../shared/copy/own.js';
 import { addedTalk, baseId, shapes, single, slotOf, slots } from './slots.js';
 
 const tongues = ['ko', 'en', 'ja', 'de'];
