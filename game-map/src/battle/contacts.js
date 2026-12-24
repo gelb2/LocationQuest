@@ -101,7 +101,7 @@ export function edgeMarkers() {
 }
 
 /** 화살촉이 비켜 가는 자리. 누르는 단추와 읽는 글이다. */
-export const arrowKeepOut = '#battle-meter, #battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach, #mode-switch, #battle-pause, .music-key';
+export const arrowKeepOut = '#battle-meter, #battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach, #battle-strikes, #mode-switch, #battle-pause, .music-key';
 const texts = new Set(['battle-log', 'battle-ticker', 'battle-hints']);
 /** 한 칸의 둘레를 `zones` 의 `at` 부터 네 값으로 적고 다음 자리를 돌려준다. */
 export function arrowZone(zones, at, id, box) {
@@ -112,16 +112,16 @@ export function arrowZone(zones, at, id, box) {
 }
 
 export function openContacts(field, late, camera, tank, enemies, projectiles) {
-  const nodes = document.querySelectorAll(arrowKeepOut);
   const windows = new Set(['battle-meter', 'battle-map', 'battle-cam', 'battle-log', 'battle-ticker', 'battle-hints']), boxes = [];
-  const zones = new Float64Array((nodes.length + 1) * 4);
+  const zones = new Float64Array(arrowKeepOut.split(',').length * 4);
   let nZones = 0, width, height, scale, phone;
   function measure() {
     width = screenWidth(); height = screenHeight(); scale = lockScale(width, height);
     phone = document.body.dataset.device === 'phone';
     nZones = 0;
     boxes.length = 0;
-    for (const node of nodes) {
+    // 타격 단추는 이 뒤에 붙는다. 잴 때마다 찾는다.
+    for (const node of document.querySelectorAll(arrowKeepOut)) {
       const box = boxOf(node);
       if (!box.width || !box.height) continue;
       if (windows.has(node.id)) boxes.push(box);
@@ -130,7 +130,9 @@ export function openContacts(field, late, camera, tank, enemies, projectiles) {
     ink.clip(boxes);
   }
   const resize = new ResizeObserver(measure), mode = new MutationObserver(measure);
-  for (const node of nodes) resize.observe(node);
+  for (const node of document.querySelectorAll(arrowKeepOut)) resize.observe(node);
+  const hud = document.getElementById('battle-hud');
+  if (hud) mode.observe(hud, { attributes: true, attributeFilter: ['data-tools'] });
   mode.observe(document.body, { attributes: true, attributeFilter: ['data-input', 'data-device', 'data-orient', 'data-meter'] });
   addEventListener('resize', measure);
   measure();

@@ -3,7 +3,7 @@ import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
 import { languageKeys, placeName, say } from './copy/index.js';
 import { icon, optionIcon } from './icons.js';
-import { chooseMeter, meterChosen } from '../../../game-mode/src/ui/frame-meter.js';
+import { chooseMeter, meterChanges, meterChosen } from '../../../game-mode/src/ui/frame-meter.js';
 import { WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { strokes, tapGuard } from './command-input.js';
 
@@ -92,16 +92,17 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   const foot = document.createElement('div');
   foot.className = 'command-foot'; foot.hidden = true;
   const fps = document.createElement('button'), fpsState = document.createElement('b');
-  fps.type = 'button'; fps.className = 'command-fps'; fps.append(named('FPS 표시'), fpsState);
+  fps.type = 'button'; fps.className = 'command-sound command-fps'; fps.hidden = true; fps.append(named('FPS 표시'), fpsState);
   const markFps = () => {
     const on = meterChosen();
     fpsState.textContent = say(fpsState.dataset.say = on ? '켬' : '끔');
     fps.setAttribute('aria-pressed', String(on));
   };
-  fps.addEventListener('click', () => { chooseMeter(!meterChosen()); markFps(); }, { signal });
+  fps.addEventListener('click', () => chooseMeter(!meterChosen()), { signal });
+  meterChanges.addEventListener('change', markFps, { signal });
   markFps();
-  foot.append(tongue, fps, bay);
-  menu.append(center, sound, foot);
+  foot.append(tongue, bay);
+  menu.append(center, sound, fps, foot);
   // 앞 화면과 다음 화면의 칸이 같은 자리에 있다. 칸을 눌러 화면이 바뀌면 두 번 누른 둘째 누름을 흘려보낸다.
   const taps = tapGuard();
   menu.addEventListener('pointerdown', taps.press, { capture: true, signal });
@@ -178,7 +179,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     menu.hidden = stage === 0;
     const held = menu.hasAttribute('data-paused') && stage === 2;
     sound.hidden = stage !== 1 && !held;
-    foot.hidden = !held;
+    foot.hidden = fps.hidden = !held;
     bay.hidden = !armory;
     center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
