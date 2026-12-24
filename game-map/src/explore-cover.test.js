@@ -41,6 +41,10 @@ test('남은 조각이 없을 때까지 돌고, 다 서 있으면 알리지 않�
   const run = (steps, stop = () => {}) => { let told = 0; return raiseTiles(async work => work(), () => steps.shift(), () => told++, stop).then(waited => [waited, told]); };
   assert.deepEqual(await run([{ left: 0, moved: true }]), [false, 0]);
   assert.deepEqual(await run([{ left: 2, moved: true }, { left: 2, moved: false }, { left: 1, moved: true }, { left: 0, moved: true }]), [true, 3]);
+  let landed = false;
+  const ground = new Promise(done => setTimeout(done, 5)).then(() => { landed = true; });
+  assert.equal(await raiseTiles(async work => work(), () => ({ left: 0, moved: true }), () => {}, () => {}, ground), true, '조각이 다 서 있어도 먼 땅을 받았으면 기다린 것이다');
+  assert.equal(landed, true);
   await assert.rejects(run([], () => { throw new DOMException('지도 준비 중단', 'AbortError'); }), { name: 'AbortError' });
 });
 

@@ -1,16 +1,25 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import { outOfReach } from './tile-stream.js';
 
-/** `step` 이 남은 조각이 없다고 할 때까지 한 몫씩 짓는다. 나아가면 알리고, 할 일이 없으면 다음 프레임에 다시 본다. 기다렸으면 `true` 로 끝난다. */
-export async function raiseTiles(schedule, step, progress, stop) {
+/** `step` 이 남은 조각이 없다고 할 때까지 한 몫씩 짓는다. 나아가면 알리고, 할 일이 없으면 다음 프레임에 다시 본다. `along` 은 함께 끝나야 할 일이다. 기다렸으면 `true` 로 끝난다. */
+export async function raiseTiles(schedule, step, progress, stop, along) {
   for (let waited = false; ; waited = true) {
     stop();
     const { left, moved } = await schedule(step);
     if (moved && (left || waited)) progress();
-    if (!left) return waited;
+    if (!left) {
+      await along;
+      return waited || Boolean(along);
+    }
     if (!moved) await new Promise(requestAnimationFrame);
   }
 }
+
+/** 기다림을 그만뒀거나 지도를 닫았으면 짓기를 멈춘다. */
+export const stopIf = (until, closed) => () => {
+  until?.throwIfAborted();
+  if (closed()) throw new DOMException('지도 준비 중단', 'AbortError');
+};
 
 /** 로딩 막을 걷기 전에 `ids` 의 조각이 모두 섰는지 센다. 끝내 받거나 읽지 못한 조각은 먼 땅이 대신하므로 한 번 포기하면 다시 기다리지 않는다.
  * `left` 는 아직 못 선 조각의 수, `moved` 는 앞에 물었을 때보다 어느 조각이든 한 단계 나아갔는지다. */

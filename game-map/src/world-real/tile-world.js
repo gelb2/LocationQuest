@@ -119,7 +119,7 @@ import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from
 import { jongnoInTile } from './jongno/here.js';
 import { modelledIds, tileModules } from './tile-modules.js';
 import { tileSight } from './tile-sight.js';
-import { battleWatch, raiseTiles, standingWatch } from './tile-standing.js';
+import { battleWatch, raiseTiles, standingWatch, stopIf } from './tile-standing.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
@@ -406,6 +406,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (city && !city.far?.spanM) return farOpening = Promise.resolve();
     return farOpening = farLoads.open(...args);
   }
+  /** 먼 땅을 처음 받는다. */
+  const openFar = (camera, target, above) => fetchFar(seoulCity ? target.clone() : undefined, above && !startsClose,
+    opensOnTower && above && !startsClose ? namsanViewRadius(camera, target) : undefined, opensOnTower && startsClose ? camera : undefined);
   const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
@@ -1268,7 +1271,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const stands = tile => tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, inView(tile));
   /** 막 뒤에서 한 몫을 짓고 붙인다. */
   function raise(ms) { queuePieces(); grow(performance.now() + ms, true, true); arrive(); queuePieces(); }
-  const stopIf = until => () => { until?.throwIfAborted(); if (closed) throw new DOMException('지도 준비 중단', 'AbortError'); };
 
   /** Fetches and lets go of tiles for where the camera looks and where it is heading. */
   let last = new THREE.Vector3(Infinity, 0, 0), velocity = new THREE.Vector2(), lastTime = 0;
@@ -1616,7 +1618,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           streamRequests(tiles, ids, fetching, open, requestTile);
           raise(roams ? 5 : 2);
           return count(ids);
-        }), progress, stopIf(until));
+        }), progress, stopIf(until, () => closed));
         await this.prepareBattleDetails(tank, schedule, progress);
         await prepareBattlePlans(camera, target, schedule, progress);
         return tiles.get(frame.at(target.x, target.z));
@@ -1631,13 +1633,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     async prepareExploreView(camera, target, whole, schedule, progress, until = signal) {
       const count = standingWatch(tiles, tile => stands(tile) && coversFar(tile));
       preparingView = true;
+      // 조각 바깥을 채우는 먼 땅도 함께 받는다. 없으면 지도 둘레가 안개로 비어 보인다.
+      const ground = far === undefined && openFar(camera, target, gaze.look(camera, target, true));
       try {
         return await raiseTiles(schedule, () => {
           cameraTarget.copy(target);
           stream(target, lastTime, gaze.look(camera, target, true));
           raise(8);
           return count(frame.around(target.x, target.z, reachNow).map(({ id }) => id).filter(id => index.tiles[id] && (whole || inView({ offset: frame.middle(id) }, undefined, true))));
-        }, progress, stopIf(until));
+        }, progress, stopIf(until, () => closed), ground);
       } finally { preparingView = false; }
     },
     /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
@@ -1775,12 +1779,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         reach.aim(target, drawn);
         film.reach(camera.userData.mapAerial && far ? far.reach : end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
-        if (far === undefined) {
-          const opening = opensOnTower && above && !startsClose;
-          fetchFar(seoulCity ? target.clone() : undefined, above && !startsClose,
-            opening ? namsanViewRadius(camera, target) : undefined,
-            opensOnTower && startsClose ? camera : undefined);
-        } else if (farLoads.due) {
+        if (far === undefined) openFar(camera, target, above);
+        else if (farLoads.due) {
           const again = () => fetchFar(seoulCity ? target.clone() : undefined, above);
           if (far) farLoads.mend().then(whole => { if (whole && !closed) again(); });
           else again();
