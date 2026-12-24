@@ -45,7 +45,7 @@
 | `game-map/src/explore/courses/view.js`, `courses.css` | 단추, 목록 판, 진행 줄 |
 | `game-map/src/explore/courses/index.js` | `mountCourses`로 위의 셋을 잇는다 |
 
-이 폴더는 자기 파일만 가져온다. 길을 찾는 도구도 전투 도구와 코드를 부르지 않는다. `battle/`, `game-mode/`, `mapped/explorer.js`, `boot.js`, `world-real/map.js`, `tile-world.js`를 부르지 않고 그쪽도 `explore/`의 안쪽 파일을 부르지 않는다. `explorer.js`만 `index.js`를 부른다. 지도는 여는 쪽이 넘긴 함수로 움직인다.
+이 폴더는 자기 파일만 가져온다. 길을 찾는 도구도 전투 도구와 코드를 부르지 않는다. `battle/`, `game-mode/`, `mapped/explorer.js`, `boot.js`, `world-real/map.js`, `tile-world.js`를 부르지 않고 그쪽도 이 폴더의 파일을 부르지 않는다. 일반 모드의 `explore/index.js`만 이 폴더의 `index.js`를 부른다. 지도는 여는 쪽이 넘긴 함수로 움직인다.
 
 | 받는 것 | 하는 일 |
 | --- | --- |
@@ -56,12 +56,12 @@
 | `map.show(장소들, 가운데)` | 표식을 코스의 장소와 내 위치로 바꾸고 그곳으로 옮긴다. 앞서 고른 목적지는 지운다 |
 | `map.route(점들)` | 걷는 길을 그린다. 값이 없으면 지운다 |
 | `map.focus(장소)` | 장소로 다가간다 |
-| `map.height(x, z)` | 길과 표식을 놓을 높이. `map.js`에 창구 한 줄이 필요하다 |
+| `map.height(x, z)` | 길과 표식을 놓을 높이. `map.js`가 내준다 |
 | `map.back()` | 구역의 표식을 되돌린다. 카메라 자리를 적어 두었다가 표식을 바꾼 뒤 되돌린다 |
 
 돌려주는 것은 `pick(번호)`, `end()`, `open` 셋이다. 지도에 넘기는 표식 함수만 `pick`을 먼저 부르고, 장소 목록은 지금의 `select`를 그대로 부른다. 구역을 옮기거나, 장소 목록에서 고르거나, 2D 지도나 전투로 바꾸거나, 뒤로 가기로 다른 화면에 갈 때 `end`를 부른다. 내 위치를 켜도 코스는 이어진다. `open`이 참이면 내 위치에서 목적지까지의 길을 그리지 않는다.
 
-`explorer.js`, `boot.js`, `map.js`, `tile-world.js`는 이 작업에서 고치지 않는다. 연결할 줄은 `explorer.js`에 아홉 군데, `map.js`에 한 군데다. 감독 세션과 모듈 나누기 세션에 보내고 그쪽에서 넣는다. 연결이 들어오기 전에는 화면에 단추가 나오지 않는다.
+`explorer.js`, `boot.js`, `map.js`, `tile-world.js`는 이 작업에서 고치지 않는다. 연결은 `explorer.js`를 나누는 브랜치 `refactor/map-modes-1224`에서 `explore/index.js`에 넣고, `map.js`에는 `height`를 더한다. 그 브랜치가 병합되기 전에는 화면에 단추가 나오지 않는다.
 
 게임 모드의 시작 자리와 경유지는 `battle/`이 정한다. 전투는 지금처럼 보고 있던 자리에서 가까운 시작 자리를 고른다. 코스 자료는 쓰지 않는다. 이 작업은 그 파일을 고치지 않는다. 바꾸기 전과 뒤의 `battle/`, `game-mode/`, 시작 자리 자료가 같은지 Git으로 견주고 전투 시험을 앞뒤로 돌린다.
 

@@ -45,7 +45,7 @@ Places with only one record are listed in `left` for each course. Mapo-gu's `상
 | `game-map/src/explore/courses/view.js`, `courses.css` | Button, list panel, and progress row |
 | `game-map/src/explore/courses/index.js` | Connects the three with `mountCourses` |
 
-This folder imports only its own files. The path builder does not call battle tools or code either. It does not call `battle/`, `game-mode/`, `mapped/explorer.js`, `boot.js`, `world-real/map.js`, or `tile-world.js`, and they do not call files inside `explore/`. Only `explorer.js` calls `index.js`. The map moves through functions passed in by the caller.
+This folder imports only its own files. The path builder does not call battle tools or code either. It does not call `battle/`, `game-mode/`, `mapped/explorer.js`, `boot.js`, `world-real/map.js`, or `tile-world.js`, and they do not call files in this folder. Only `explore/index.js`, the normal mode module, calls this folder's `index.js`. The map moves through functions passed in by the caller.
 
 | Passed in | What it does |
 | --- | --- |
@@ -56,12 +56,12 @@ This folder imports only its own files. The path builder does not call battle to
 | `map.show(places, middle)` | Changes the markers to the course's places and the player's position, and moves there. It clears the destination chosen before |
 | `map.route(points)` | Draws the walk, or removes it when there is no value |
 | `map.focus(place)` | Moves closer to a place |
-| `map.height(x, z)` | Height for the walk and markers. This needs one new line in `map.js` |
+| `map.height(x, z)` | Height for the walk and markers, provided by `map.js` |
 | `map.back()` | Brings back the region's markers. It notes the camera position, changes the markers, and puts the camera back |
 
 It returns `pick(number)`, `end()`, and `open`. Only the marker function given to the map calls `pick` first; the place list still calls `select` as it does today. The caller uses `end` when it changes region, a place is chosen from the place list, the map changes to 2D or battle, or the player goes back to another screen. Turning on the player's position keeps the course open. While `open` is true, the map does not draw a walk from the player's position to a destination.
 
-This work does not edit `explorer.js`, `boot.js`, `map.js`, or `tile-world.js`. There are nine places to connect in `explorer.js` and one in `map.js`. The connecting lines go to the lead session and the module split session, which add them. Until then the button does not appear on the screen.
+This work does not edit `explorer.js`, `boot.js`, `map.js`, or `tile-world.js`. The connection goes into `explore/index.js` on `refactor/map-modes-1224`, the branch that splits `explorer.js`, and `map.js` gains `height`. Until that branch is merged, the button does not appear on the screen.
 
 `battle/` decides where a battle starts and its waypoints. As today, a battle picks a start position near the place being viewed. It does not use course data. This work does not edit those files. Git compares `battle/`, `game-mode/`, and the start position data before and after the change, and the battle tests run before and after.
 
