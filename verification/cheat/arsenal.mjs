@@ -64,6 +64,8 @@ try {
   page.on('console', line => { const text = line.text(); if (text.startsWith('[치트 항목] ')) told.push(JSON.parse(text.slice(8))); });
   page.on('crash', () => { outside.push('탭이 죽음'); void finish('탭이 죽음'); });
   page.on('response', answer => { if (answer.status() >= 400) outside.push(answer.status() + ' ' + new URL(answer.url()).pathname); });
+  // 페이지가 스스로 그만둔 요청은 빼고, 연결이 끊긴 요청은 몇 초에 무엇이었는지 적는다.
+  page.on('requestfailed', request => { const why = request.failure()?.errorText ?? ''; if (!/abort|cancel/i.test(why)) outside.push(`${why} ${new URL(request.url()).pathname} ${((Date.now() - began) / 1000).toFixed(1)}초`); });
   const began = Date.now();
   await page.goto(`http://127.0.0.1:${port}${battlePath}&seed=2`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
