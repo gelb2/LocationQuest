@@ -44,8 +44,9 @@ const packedLayers = () => {
     async closeBundle() {
       const index = join(out, 'index.html');
       if (!existsSync(index)) return;
+      const codeOnly = cheat && process.env.LQ_CODE_ONLY === '1';
       // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
-      if (files) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
+      if (files && !codeOnly) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
       const page = readFileSync(index, 'utf8');
       writeFileSync(join(out, 'home.html'), page
         .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-phone.webp" media="(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)">\n<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait) and (pointer: fine)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(pointer: fine) and (width > 720px), (pointer: fine) and (orientation: landscape), (pointer: coarse) and (width > 500px) and (height > 500px)">\n<meta name="theme-color"')
@@ -54,6 +55,8 @@ const packedLayers = () => {
         .replace('<!-- boot -->', bootMarkup()));
       // 지도 페이지는 터치 기기가 모드를 새로 열 때 같은 로딩 막을 꺼내 쓴다.
       writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate()));
+      // 이미 만든 치트 빌드에 코드만 다시 넣는다(npm run build:cheat -- code). 지도 자료는 앞의 빌드 것을 쓴다.
+      if (codeOnly) return;
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       await packHanCover(seoul);
@@ -110,10 +113,26 @@ const battlePrefetch = () => ({
   },
 });
 
+// 정본: [치트 검증판](../design/BATTLE-CANON.md#치트-검증판)
+/** 치트 빌드는 이 값 하나로 켠다(npm run build:cheat). 켜지 않으면 `__LQ_CHEAT__` 뒤의 코드가 산출물에서 빠진다. */
+const cheat = process.env.LQ_CHEAT === '1';
+const cheatWall = () => ({
+  name: 'cheat-wall',
+  configResolved(config) {
+    const deployed = resolve(import.meta.dirname, '../public') + '/';
+    if (config.command === 'build' && (resolve(config.root, config.build.outDir) + '/').startsWith(deployed)) throw new Error('치트 빌드는 배포 폴더(public)로 내보내지 않습니다. npm run build:cheat 를 쓰세요.');
+  },
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'cheat-wall.js', source: readFileSync(new URL('./src/cheat/wall.js', import.meta.url), 'utf8') });
+  },
+  // 저장소를 나누는 스크립트가 게임보다 먼저 돌아야 한다.
+  transformIndexHtml: html => html.replace('<title>', '<title>치트 · ').replace('<head>', '<head>\n<script src="/game-map/cheat-wall.js"></script>'),
+});
+
 const bootTemplate = {
   name: 'boot-template',
   apply: 'serve',
   transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->', bootInTemplate()) },
 };
 
-export default { plugins: [bootTemplate, battleModules(), battlePrefetch(), oneAtATime(), packedLayers()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [bootTemplate, battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };

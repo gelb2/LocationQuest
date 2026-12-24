@@ -1,0 +1,83 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import { Polyphony } from '../../game-mode/src/audio/polyphony.js';
+import { projectileCapacity } from '../../game-mode/src/weapons/projectile-pool.js';
+import { WEAPON_CATALOG } from '../../game-mode/src/weapons/catalog.js';
+import { frameStats, signs, slowest, summary, verdict, weaponIds, weaponSteps } from './cheat/judge.js';
+import { waveQueue } from './battle/waves.js';
+
+test('무기 목록의 모든 무기에 탄과 소리의 판정이 있고 게임에 있는 이름만 쓴다', () => {
+  assert.deepEqual(Object.keys(signs).sort(), Object.keys(WEAPON_CATALOG).sort());
+  assert.equal(weaponIds.length, 12);
+  const { sounds } = new Polyphony();
+  for (const [id, { shots, sounds: names }] of Object.entries(signs)) {
+    assert.ok(shots.length && names.length, id);
+    for (const shot of shots) assert.ok(shot === 'flame' || shot in projectileCapacity, id + ' ' + shot);
+    for (const name of names) assert.ok(sounds.has(name), id + ' ' + name);
+  }
+});
+
+const good = () => ({ bought: true, mounted: true, fired: 3, reloads: 2, shots: { tracer: 9, missile: 1 }, direct: { tracer: 2 }, splash: { missile: 1 }, damage: { tracer: .1 }, sounds: { KashtanFire_start: 1, KashtanFire_loop: 1, MissileLaunch: 1 } });
+test('일곱 단계와 구매가 모두 있어야 무기가 통과한다', () => {
+  assert.equal(verdict(weaponSteps('kashtan', good())), '통과');
+  for (const [step, spoil] of Object.entries({
+    buy: s => { s.bought = false; }, mount: s => { s.mounted = false; }, fire: s => { s.fired = 0; }, shot: s => { s.shots.missile = 0; }, hit: s => { s.splash = {}; },
+    damage: s => { s.damage = { flame: 1 }; }, sound: s => { delete s.sounds.MissileLaunch; }, reload: s => { s.reloads = 0; },
+  })) {
+    const seen = good(); spoil(seen);
+    const found = weaponSteps('kashtan', seen);
+    assert.deepEqual(Object.keys(found).filter(name => found[name] === false), [step]);
+    assert.equal(verdict(found), '실패');
+  }
+  assert.equal(verdict(weaponSteps('없는 무기', good())), '실패');
+});
+
+test('프레임 값은 채운 만큼만 세고 33ms 초과를 따로 센다', () => {
+  const gaps = new Float64Array(100).fill(16.7);
+  gaps[3] = 40; gaps[4] = 33; gaps[50] = 900;
+  assert.deepEqual(frameStats(gaps, 20), { frames: 20, median: 16.7, p95: 33, longest: 40, over33: 1 });
+  assert.equal(frameStats(gaps, 0).median, null);
+});
+
+test('빠진 항목이 있으면 전체 통과가 아니고 미구현은 막지 않는다', () => {
+  const rows = [{ id: 'a', verdict: '통과' }, { id: 'c', verdict: '미구현' }];
+  assert.equal(summary(rows, ['a', 'c']).passed, true);
+  const missed = summary(rows, ['a', 'b', 'c']);
+  assert.equal(missed.passed, false);
+  assert.deepEqual([missed.count.미검사, missed.missing], [1, ['b']]);
+  assert.equal(summary([...rows, { id: 'b', verdict: '실패' }], ['a', 'b', 'c']).passed, false);
+  assert.equal(summary([], []).passed, false);
+});
+
+test('느린 차례는 95백분위, 33ms 초과 비율, 가장 긴 장으로 정한다', () => {
+  const row = (id, p95, over33, longest) => ({ id, frame: { frames: 10, p95, over33, longest } });
+  assert.deepEqual(slowest([row('a', 20, 0, 21), row('b', 30, 1, 40), row('c', 20, 2, 35), row('d', 20, 0, 25), { id: 'e', frame: { frames: 0 } }]).map(each => each.id), ['b', 'c', 'd', 'a']);
+});
+
+test('치트 저장은 이름이 나뉘어 일반 저장을 읽지도 고치지도 않는다', () => {
+  class Storage { #all = new Map([['lq.armory', '일반']]); getItem(key) { return this.#all.get(key) ?? null; } setItem(key, value) { this.#all.set(key, value); } removeItem(key) { this.#all.delete(key); } keys() { return [...this.#all.keys()]; } }
+  const opened = [];
+  class IDBFactory { open(name, version) { opened.push([name, version]); } deleteDatabase(name) { opened.push([name]); } }
+  vm.runInNewContext(readFileSync(new URL('./cheat/wall.js', import.meta.url), 'utf8'), { Storage, IDBFactory });
+  const local = new Storage();
+  assert.equal(local.getItem('lq.armory'), null);
+  local.setItem('lq.armory', '치트');
+  assert.equal(local.getItem('lq.armory'), '치트');
+  local.removeItem('lq.armory');
+  assert.deepEqual(local.keys(), ['lq.armory']);
+  new IDBFactory().open('lq-argos-armory', 1);
+  assert.deepEqual(opened, [['lq-cheat:lq-argos-armory', 1]]);
+});
+
+test('웨이브는 고른 단계의 첫 무리부터 다시 시작하고 값이 없으면 1단계다', () => {
+  const asked = [], queue = waveQueue(number => { asked.push(number); return [['a'], ['b']]; });
+  queue.restart(6);
+  queue.step(0, 0, () => true);
+  assert.equal(queue.number, 6);
+  queue.restart();
+  queue.step(100, 0, () => true);
+  assert.equal(queue.number, 1);
+});

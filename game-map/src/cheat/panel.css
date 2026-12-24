@@ -1,0 +1,22 @@
+/* 치트 빌드의 판. 전투 단추와 같은 짙은 판, 가는 선, 주황 강조를 쓴다. */
+#cheat-panel { position: fixed; z-index: 45; top: var(--battle-top); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100cqw - 24px); pointer-events: none; color: #f5f3ed; font: 600 13px/1.35 system-ui, sans-serif; text-shadow: none; }
+#cheat-panel button { pointer-events: auto; min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid #f5f3ed66; border-radius: 0; background: #171f1ee0; color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+#cheat-panel button:focus-visible { outline: 2px solid var(--battle-orange); outline-offset: -2px; }
+#cheat-panel button[aria-pressed=true] { border-color: var(--battle-orange); color: var(--battle-orange); }
+#cheat-panel .cheat-open { display: block; margin: 0 auto; border-color: var(--battle-orange); color: var(--battle-orange); }
+.cheat-body { display: grid; gap: 10px; width: min(620px, calc(100cqw - 24px)); max-height: calc(100cqh - var(--battle-top) - var(--battle-bottom) - 52px); margin-top: 6px; padding: 12px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid #f5f3ed66; background: #171f1ef2; pointer-events: auto; box-sizing: border-box; }
+.cheat-body[hidden] { display: none; }
+.cheat-body header { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+#cheat-panel .cheat-run { border-color: var(--battle-orange); background: var(--battle-orange); color: #171f1e; font-size: 15px; }
+#cheat-panel .cheat-run[data-running] { background: transparent; color: var(--battle-orange); }
+.cheat-line { margin: 0; color: #cad3cd; word-break: keep-all; }
+.cheat-line:empty { display: none; }
+.cheat-body h3 { margin: 0 0 4px; color: #cad3cd; font: inherit; font-size: 12px; }
+.cheat-keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.cheat-keys small { display: block; color: #cad3cd; font-size: 11px; font-weight: 500; }
+.cheat-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 7px 0; border-top: 1px solid #f5f3ed33; }
+.cheat-row span { grid-column: 1 / -1; color: #cad3cd; font-weight: 500; font-variant-numeric: tabular-nums; word-break: keep-all; }
+.cheat-row span:empty { display: none; }
+.cheat-row em { font-style: normal; color: #75e0d2; }
+.cheat-row:is([data-verdict=실패], [data-verdict=미검사]) em { color: var(--battle-orange); }
+.cheat-row:is([data-verdict=미구현], [data-verdict=기준]) em { color: #cad3cd; }

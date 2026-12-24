@@ -1,0 +1,92 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+// 치트 빌드를 창 없는 브라우저로 열어 모두 돌리기를 누르고, 탭과 그래픽 메모리와 사진을 더해 한 장으로 적는다.
+// node verification/cheat/arsenal.mjs [chrome|webkit] [--only=losat,mlrs] [--out=폴더] [--phone] [--profile]
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { webkit } from 'playwright-core';
+import { macMonitor } from '../web-instruments/system.mjs';
+import { launchGameChrome } from './chrome.mjs';
+import { holdGpu } from './gpu-lock.mjs';
+import { battlePath, serveCheat } from './serve.mjs';
+import { arsenalSheet } from './arsenal-sheet.mjs';
+
+const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
+const engine = args.includes('webkit') ? 'webkit' : 'chrome', only = value('only')?.split(',');
+const out = resolve(value('out') ?? '.local-data/arsenal/' + engine), phone = args.includes('--phone');
+const limit = 285000; // 측정 잠금은 5분 안에 푼다
+mkdirSync(out, { recursive: true });
+
+const { server, port } = await serveCheat();
+const free = await holdGpu('lq-cheat');
+let browser, code = 1, memoryTimer;
+const report = { chromeMuted: true };
+const stop = async status => { clearInterval(memoryTimer); try { await browser?.close(); } finally { server.close(); free(); process.exit(status); } };
+process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143));
+const timer = setTimeout(() => { console.error('제한 시간을 넘겨 끝냅니다.'); void finish('제한 시간 초과'); }, limit);
+let page, monitor, finished = false;
+const outside = [], pictures = [], memory = [];
+async function finish(problem) {
+  if (finished) return;
+  finished = true;
+  clearTimeout(timer); clearInterval(memoryTimer);
+  let result;
+  try { result = await Promise.race([page.evaluate(() => window.__lqCheat?.report), new Promise((_, no) => setTimeout(no, 5000))]); } catch { /* 탭이 멎었다 */ }
+  const whole = { engine, phone, only, problem, ...result, outside, pictures, process: memory };
+  for (const row of [whole.base, ...whole.rows ?? []]) if (row) {
+    const own = memory.filter(each => each.id === row.id), most = key => own.length ? Math.max(...own.map(each => each[key] ?? 0)) || null : null;
+    row.process = { webMiB: most('webMiB'), gpuMiB: most('gpuMiB') };
+  }
+  writeFileSync(join(out, 'result.json'), JSON.stringify(whole, null, 1));
+  const sheet = arsenalSheet(whole);
+  writeFileSync(join(out, 'result.md'), sheet);
+  console.log(sheet);
+  code = !problem && !outside.length && whole.complete && !whole.stopped && (only ? whole.count.실패 === 0 && whole.rows.every(row => row.verdict !== '미검사') : whole.passed) ? 0 : 1;
+  await stop(code);
+}
+try {
+  monitor = await macMonitor(engine).catch(() => null);
+  browser = engine === 'webkit' ? await webkit.launch({ headless: true }) : await launchGameChrome({ audible: false, report });
+  const context = await browser.newContext({ viewport: phone ? { width: 844, height: 390 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone && engine === 'chrome', locale: 'ko-KR', serviceWorkers: 'block' });
+  page = await context.newPage();
+  // WebKit에는 음소거 인수가 없다. 스피커로 나가는 마지막 길에 0을 곱한다.
+  if (engine === 'webkit') await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect, mutes = new WeakMap();
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
+      if (!mutes.has(to)) { const mute = this.context.createGain(); mute.gain.value = 0; connect.call(mute, to); mutes.set(to, mute); }
+      connect.call(this, mutes.get(to));
+      return to;
+    };
+  });
+  page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 500)));
+  page.on('crash', () => { outside.push('탭이 죽음'); void finish('탭이 죽음'); });
+  page.on('response', answer => { if (answer.status() >= 400) outside.push(answer.status() + ' ' + new URL(answer.url()).pathname); });
+  const began = Date.now();
+  await page.goto(`http://127.0.0.1:${port}${battlePath}&seed=2`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
+  console.log('전투가 열리기까지', ((Date.now() - began) / 1000).toFixed(1), '초');
+  const shoot = async name => { const file = name + '.jpg'; try { await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 82, timeout: 8000 }); pictures.push(file); } catch (error) { outside.push('사진 ' + name + ': ' + error.message.slice(0, 120)); } };
+  await page.locator('.cheat-open').click();
+  await shoot('panel');
+  // 화면의 단추로 시작한다. 고른 항목만 돌릴 때는 같은 함수를 이름과 함께 부른다.
+  if (only) await page.evaluate(names => { document.querySelector('.cheat-open').click(); void window.__lqCheat.run({ only: names }); }, only);
+  else { await page.locator('.cheat-run').click(); await page.locator('.cheat-open').click(); }
+  memoryTimer = monitor && setInterval(async () => {
+    const id = await page.evaluate(() => window.__lqCheat?.report?.running?.id).catch(() => undefined);
+    const { pids } = await monitor.sample({ memoryOnly: true }).catch(() => ({ pids: [] }));
+    const of = role => { const bytes = pids.filter(each => each.role === role).map(each => each.footprintBytes ?? 0); return bytes.length ? Math.round(Math.max(...bytes) / 1048576) : null; };
+    if (id) memory.push({ id, at: Math.round((Date.now() - began) / 1000), webMiB: of('web'), gpuMiB: of('gpu') });
+  }, 4000);
+  if (args.includes('--pictures')) for (let last; !finished;) {
+    const now = await page.evaluate(() => ({ id: window.__lqCheat.report?.running?.id, complete: window.__lqCheat.report?.complete }));
+    if (now.complete) break;
+    if (now.id && now.id !== last) { last = now.id; await page.waitForTimeout(now.id === 'heaviest' ? 14000 : 2500); await shoot(now.id); }
+    await page.waitForTimeout(200);
+  }
+  await page.waitForFunction(() => window.__lqCheat.report?.complete, null, { timeout: 0, polling: 500 });
+  await page.locator('.cheat-open').click();
+  await shoot('result');
+  await finish();
+} catch (error) {
+  if (!finished) { console.error(error); await finish(String(error.message ?? error).slice(0, 300)); }
+}
