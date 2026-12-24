@@ -25,6 +25,7 @@ import { openBreach } from './breach.js';
 import { wireEnemyTargets } from './enemy-target.js';
 import { iffSpoof } from './iff-spoof.js';
 import { mountBreach } from './breach-hud.js';
+import { openFrameMeter } from '../../../game-mode/src/ui/frame-meter.js';
 import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
@@ -328,10 +329,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   const cost = { update: 0, show: 0, argos: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   const showAmmo = ammoDisplay(barrels, late);
+  const meter = openFrameMeter({ renderer, element: document.getElementById('battle-meter') });
+  lifetime.defer(() => meter.dispose());
   function step(now) {
     field.weaveNext(2);
     const dt = clock.step(now, held || paused || debriefHeld);
-    if (dt === undefined) { rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
+    if (dt === undefined) { meter.pause(); rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
+    meter.begin(now);
     const began = performance.now();
     field.finishRuins();
     field.ruinView(field.steadyCamera);
@@ -433,7 +437,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); },
+    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },
@@ -521,6 +525,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       operation = undefined;
       contacts.show(true);
       idle.start();
+      meter.start();
     },
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
@@ -555,6 +560,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       escort?.stop();
       breachHud.show(false);
       idle.stop();
+      meter.stop();
       hud.hide();
       // 탐색은 묶음을 다시 적지 않는다. 멈춘 것만 남긴 그림을 여기서 마지막으로 적는다.
       batches.leave(true);
