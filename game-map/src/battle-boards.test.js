@@ -2,6 +2,7 @@
 // 날아가는 포탄이 광고판을 부수는 것을 실제 갱신 함수로 본다. 광고판은 적의 수와 격파, 조준에 들어가지 않는다.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as T from 'three';
 import { boardField, falling, gone, standing } from './ads/boards.js';
@@ -99,4 +100,17 @@ test('광고판은 적의 수·격파·조준에 들어가지 않고, 건물이 
   assert.equal(boards.active.length, 0);
   field.boards.restore();
   assert.ok(boards.state.every(state => state === standing));
+});
+
+test('전투 파일은 화면 틀을 만들기 전에 게임 모듈을 실행하지 않는다', () => {
+  // 재질·포탑·효과 모듈은 실행되는 순간 HUD의 칸과 캔버스를 찾는다. openHud 뒤에 import() 로 불러야 한다.
+  const allowed = new Set(['audio/mix.js', 'enemies/units/index.js', 'fetch-again.js', 'landscape.js', 'reuse-pool.js', 'weapons/catalog.js']);
+  const game = new URL('../../game-mode/src/', import.meta.url).href, seen = new Set(), early = [];
+  (function walk(url, via) {
+    if (seen.has(url) || !url.endsWith('.js')) return;
+    seen.add(url);
+    if (url.startsWith(game) && !allowed.has(url.slice(game.length))) { early.push(`${url.slice(game.length)} ← ${via}`); return; }
+    for (const [, from, bare] of readFileSync(new URL(url), 'utf8').matchAll(/^(?:import|export)\s[^;]*?from\s*'(\.[^']+)'|^import\s*'(\.[^']+)'/gm)) walk(new URL(from ?? bare, url).href, url);
+  })(new URL('./battle/index.js', import.meta.url).href);
+  assert.deepEqual(early, []);
 });

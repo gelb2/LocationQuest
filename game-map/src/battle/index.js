@@ -10,7 +10,6 @@ import { arrivalAssets } from './arrival-assets.js';
 import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
-import { wireBoards } from './boards.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { openLanguage } from './copy/index.js';
 import { loadTickerCopy } from './copy/ticker.js';
@@ -270,6 +269,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     glow: { halo: shtoraHalo, lens: shtoraLensMat, light: shtoraLight }, hidden: [fcsLinesGroup], cover: () => ink.hide(),
   });
   lifetime.defer(() => bay.dispose());
+  const { wireBoards } = await import('./boards.js');
+  signal?.throwIfAborted();
   wireBoards(world);
   lifetime.defer(() => { field.boards = undefined; });
   const closeTargetLock = wireTargetLock(field);
