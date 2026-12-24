@@ -91,7 +91,7 @@ import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { streetObjectSteps } from './street-objects.js';
-import { railBedSteps, railSteps } from './street-rails.js';
+import { railBedSteps, railPlan, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
@@ -776,7 +776,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
       },
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
-      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }); },
+      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half, plan: tile.railPlan }); },
       function* (group) { tile.sites = yield* siteSteps(group, data, { ground: terrainAt, land: earth, detail: mats.detail }); },
       function* (group) {
         if (oldTown) {
@@ -1016,6 +1016,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         group => edges(group, mats, edgeBox([x0, z0, x1, z1])),
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
     }
+    yield;
+    tile.railPlan = railPlan(data, terrainAt);
     yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);

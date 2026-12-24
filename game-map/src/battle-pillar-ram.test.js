@@ -244,3 +244,54 @@ test('적 차량이 보는 자리에는 기둥이 없다', () => {
     assert.equal(field.solid(c.x, 1, c.z), false);
   }
 });
+
+/** 남북으로 놓인 40m 승강장. `deck` 이 있으면 그 높이의 고가 선로 위에 선다. */
+async function station(deck) {
+  const { withRailDecks, withViaducts } = await import('./mapped/viaducts.js'), { railPlan, railBedSteps } = await import('./world-real/street-rails.js');
+  const rails = [-4.2, -2.7].map(x => ({ id: 'r' + x, role: 'rail_line', attrs: { DIVI: 'RRD004' }, path: [[x, -60], [x, 60]] })), platform = { id: 'A0191221-1', role: 'station_area', ring: rectangle(-1, -20, 5, 20), holes: [], point: [2, 0] };
+  const data = { manifest, mobility: { bridges: [], roads: [], bikePaths: [] }, surface: { water: [] }, street: { records: [...rails, platform], roadSurfaces: [], lamps: [], signals: [] }, vegetation: { trees: [] }, structures: { buildings: [] }, elevation: { waterY: 0 } };
+  const row = z => [-800, z, 600, z, deck * 100, 0];
+  if (deck) withViaducts(data, withRailDecks(undefined, { tile: '1_1', drop: [], tracks: [], piers: [], strips: [{ id: 'rail/1/0', name: null, kind: 'viaduct', rail: 1, lanes: 0, oneway: 1, from: 0, ends: [0, 0], p: [row(-6000), row(6000)] }] }));
+  const group = new Group(), tile = { id: '1_1', offset: [0, 0], data, group: new Group().add(group), railPlan: railPlan(data, () => 0), owned: new Map() };
+  ownership.on = true;
+  tile.rails = drain(railBedSteps(group, data, { ground: () => 0, detail: null, plan: tile.railPlan }));
+  ownership.on = false;
+  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) tile.owned.set(id, [...tile.owned.get(id) ?? [], { mesh, at: mesh.geometry.attributes.position, start, count }]);
+  field.openDecks(tile);
+  field.joinDecks(tile, group);
+  field.tiles.set(tile.id, tile);
+  return { tile, group, halts: tile.halts };
+}
+/** 메쉬에 남은 세모 가운데 z 가 low..high 인 것의 수. */
+const left = (mesh, low, high) => { const { position } = mesh.geometry.attributes, index = mesh.geometry.index; let n = 0; for (let i = 0; i < index.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => new Vector3().fromBufferAttribute(position, index.getX(i + k))), z = (a.z + b.z + c.z) / 3; if (z > low && z < high && b.sub(a).cross(c.sub(a)).length() > 1e-6) n++; } return n; };
+
+test('땅에 선 승강장은 전차를 막고, 맞은 토막만 무너진다', async () => {
+  battle();
+  const { halts, group } = await station(), works = group.children.find(mesh => mesh.name === 'Rail works');
+  assert.equal(halts.length, 5);
+  assert.ok(halts.every(b => !b.over && b.baseY <= 0 && b.h > 1));
+  assert.ok(field.solid(2, 1, 0) && field.cellOf(2, 0).some(b => b.isHalt && field.gap(b, 2, 0) === 0));
+  const before = left(works, 4.1, 11.9), beside = left(works, -3.9, 3.9), hit = halts.find(b => field.gap(b, 2, 8) === 0);
+  assert.ok(before > 0);
+  hit.fall();
+  assert.equal(left(works, 4.1, 11.9), 0, '무너진 토막의 그림이 사라진다');
+  assert.equal(left(works, -3.9, 3.9), beside);
+  assert.deepEqual(halts.filter(b => b.state !== 'intact'), [hit]);
+  assert.ok(field.restoreDecks().has('1_1') && halts.every(b => b.state === 'intact'));
+});
+
+test('고가 위 승강장은 밑으로 지나가고, 받치던 칸이 끊기면 선로와 함께 떨어진다', async () => {
+  battle();
+  const { tile, halts, group } = await station(12), [bed, works] = ['Rail bed', 'Rail works'].map(name => group.children.find(mesh => mesh.name === name));
+  assert.equal(halts.length, 5);
+  assert.ok(halts.every(b => b.over && b.baseY > 11.9 && b.baseY < 12.1));
+  assert.ok(!field.solid(2, 2, 0) && field.solid(2, 12.8, 0));
+  const { spans } = tile.decks[0], cut = spans.find(b => field.gap(b, 0, 14) === 0), [, north, , south] = cut.box;
+  assert.ok(left(bed, north + 3, south - 3) > 0);
+  cut.state = 'collapsing';
+  cut.fall();
+  settle();
+  assert.equal(left(bed, north + 3, south - 3), 0);
+  assert.equal(left(works, north + 5, south - 5), 0);
+  for (const b of halts) assert.equal(b.state === 'intact', b.z < north || b.z > south, String(b.z));
+});

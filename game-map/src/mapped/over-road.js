@@ -66,5 +66,5 @@ export function liftCover(item, roads, roadAt, terrainAt) {
     for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (pieces.every(({ a, b, clear }) => metresTo(a, b, x, z) > clear)) posts.push([x, terrainAt(x, z), z]); }
   }
   const { entrance: _door, model: _parts, ...settings } = item.settings ?? {};
-  return { ...item, ...item.settings && { settings }, baseY, heightM: Math.max(thinnest, item.baseY + item.heightM - baseY), floors: Math.max(1, (item.floors ?? 1) - 1), posts };
+  return { ...item, ...item.settings && { settings }, baseY, heightM: Math.max(item.underDeck ? 1.2 : thinnest, item.baseY + item.heightM - baseY), floors: Math.max(1, (item.floors ?? 1) - 1), posts };
 }

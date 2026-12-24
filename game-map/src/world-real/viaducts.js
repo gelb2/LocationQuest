@@ -115,8 +115,8 @@ function handrails(metal, rows, s) {
   }
 }
 
-/** A hammerhead pier: an eight-sided column on a low plinth that spreads into a cap under the girders. A deck wider than 24 m stands on two columns. */
-function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0], ground, waterY, wet) {
+/** A hammerhead pier: an eight-sided column on a low plinth that spreads into a cap under the girders. A deck wider than 24 m stands on two columns. `gate` (cm) sets two columns that far to each side of the row, clear of the road under the deck. */
+function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0, gate = 0], ground, waterY, wet) {
   const x = px / 100, z = pz / 100, y = top / 100, w = wide / 100, angle = turn * Math.PI / 180, across = [Math.cos(angle), Math.sin(angle)], along = [-across[1], across[0]];
   const off = shift / 100, soil = ground(x, z), low = wet(x, z) ? Math.min(soil, waterY) - 3 : soil - .6, tall = y - Math.min(soil, wet(x, z) ? waterY : soil);
   const at = (u, v, h) => [x + across[0] * u + along[0] * v, h, z + across[1] * u + along[1] * v];
@@ -130,16 +130,18 @@ function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0], ground
     });
     for (let index = 1; index < 7; index++) concrete.triangle(at(u + ring[0][0], ring[0][1], to), at(u + ring[index][0], ring[index][1], to), at(u + ring[index + 1][0], ring[index + 1][1], to));
   };
-  const two = w > 24 && !single, half = two ? 1.25 : Math.max(.8, Math.min(1.9, w * .105)), deep = two ? 1.5 : Math.max(.8, Math.min(1.5, w * .1)), cap = Math.min(two ? 2.3 : Math.max(1.3, w * .14), Math.max(.5, tall * .4));
-  const reach = Math.max(half + .3, w * .5 - Math.min(2.2, w * .17)), feet = two ? [-w * .24, w * .24] : [0];
+  const two = gate > 0 || w > 24 && !single, half = two ? 1.25 : Math.max(.8, Math.min(1.9, w * .105)), deep = two ? 1.5 : Math.max(.8, Math.min(1.5, w * .1)), cap = Math.min(two ? 2.3 : Math.max(1.3, w * .14), Math.max(.5, tall * .4));
+  const reach = Math.max(half + .3, w * .5 - Math.min(2.2, w * .17)), stance = gate ? gate / 100 : w * .24, feet = two ? [-stance, stance] : [0];
   for (const u of feet) {
     prism(u, half, deep, low, y - cap * .5);
     if (!wet(x, z)) prism(u, half + .35, deep + .35, low, soil + .35);
   }
   // The cap: level on top, its underside rising from the column to the tips.
   // 기둥이 옆으로 비켜선 교각은 머리보가 상판 가운데에 남고 평평한 밑면이 기둥까지 닿는다.
+  // 차도를 넘어선 두 기둥은 머리보가 기둥 바깥까지 잇는다.
   const inner = two ? reach * .86 : half, left = Math.min(off - inner, -half), right = Math.max(off + inner, half), thick = deep + .12;
-  const shape = [[off - reach, 0], [off + reach, 0], [off + reach, -cap * .42], [right, -cap], [left, -cap], [off - reach, -cap * .42]];
+  const west = gate ? Math.min(off - reach, -stance - half) : off - reach, east = gate ? Math.max(off + reach, stance + half) : off + reach;
+  const shape = [[west, 0], [east, 0], [east, -cap * .42], [gate ? stance + half : right, -cap], [gate ? -stance - half : left, -cap], [west, -cap * .42]];
   shape.forEach(([a, b], index) => {
     const [c, d] = shape[(index + 1) % 6], long = Math.hypot(c - a, d - b);
     quad(concrete, at(a, -thick, y + b), at(c, -thick, y + d), at(c, thick, y + d), at(a, thick, y + b), [[0, 0], [long / 5, 0], [long / 5, thick * .4], [0, thick * .4]]);
@@ -148,7 +150,7 @@ function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0], ground
     const face = [shape[0], shape[index], shape[index + 1]];
     concrete.triangle(...face.map(([a, b]) => at(a, v, y + b)), face.map(([a, b]) => [a / 5, b / 5]));
   }
-  return { at: feet.map(u => [x + across[0] * u, z + across[1] * u]), r: half, top: y };
+  return { at: feet.map(u => [x + across[0] * u, z + across[1] * u]), r: half, top: y, ...gate && { under: [x + across[0] * off, z + across[1] * off] } };
 }
 
 /** Everything that stands of a tile's viaducts and bridges, in one mesh a material. */
@@ -163,12 +165,12 @@ export function* viaductSteps(group, data, ground, mats) {
     for (let at = 1; at < rows.length; at++) {
       const [a, b] = [rows[at - 1], rows[at]];
       s.push(s[at - 1] + Math.hypot(b.l[0] + b.r[0] - a.l[0] - a.r[0], b.l[1] + b.r[1] - a.l[1] - a.r[1]) / 2);
-      quad(strip.foot ? concrete : asphalt, [a.l[0], a.y, a.l[1]], [b.l[0], b.y, b.l[1]], [b.r[0], b.y, b.r[1]], [a.r[0], a.y, a.r[1]], [a.l, b.l, b.r, a.r].map(([x, z]) => [x / 10, z / 10]), true);
+      quad(strip.foot || strip.rail ? concrete : asphalt, [a.l[0], a.y, a.l[1]], [b.l[0], b.y, b.l[1]], [b.r[0], b.y, b.r[1]], [a.r[0], a.y, a.r[1]], [a.l, b.l, b.r, a.r].map(([x, z]) => [x / 10, z / 10]), true);
     }
     deckSides(concrete, strip, rows, s);
     if (strip.kind === 'viaduct') rampWalls(concrete, rows, s, ground, wet);
     if (strip.foot) handrails(metal, rows, s);
-    else lanePaint({ white, yellow }, strip, rows, s);
+    else if (!strip.rail) lanePaint({ white, yellow }, strip, rows, s);
   }
   const piers = [];
   for (const [index, row] of made.piers.entries()) {

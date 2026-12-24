@@ -104,7 +104,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       for (const deck of data.mobility.bridges) if (!deck.stones && reaches(deck.ring, x - ox, z - oz)) bridges.push({ id: deck.id, deckY: deck.deckY, ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
       for (const { deck, strip, spans } of decks ?? []) {
         if (deck) { for (const b of spans) if (b.state !== 'intact') broken.push(b.ring); continue; }
-        if (strip.foot || !near([spans[0]?.x ?? Infinity, spans[0]?.z ?? 0])) continue;
+        if (strip.foot || strip.rail || !near([spans[0]?.x ?? Infinity, spans[0]?.z ?? 0])) continue;
         // 고가는 높이를 적은 길로 따로 잇는다. 끝이 땅에 닿은 곳만 땅의 길과 만난다.
         let line = [];
         const end = () => { if (line.length > 1) strips.push({ points: line, widthM: spans[0].d, down: [line[0], line.at(-1)].map(([px, pz, y]) => Math.abs(y - field.land(px, pz)) < 1.3) }); line = []; };

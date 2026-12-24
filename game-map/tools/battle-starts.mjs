@@ -7,16 +7,16 @@ import { bestSpot, startSpots } from '../src/battle/start.js';
 import { hanDecks, sameBridge } from '../src/battle/han.js';
 import { tileLayers, tileScene } from '../src/mapped/load-tiles.js';
 import { tileFrame } from '../src/mapped/tile-index.js';
-import { withViaducts } from '../src/mapped/viaducts.js';
+import { withRailDecks, withViaducts } from '../src/mapped/viaducts.js';
 
-const root = new URL('../public/cities/seoul/', import.meta.url), strips = new URL('../src/world-real/viaducts/', import.meta.url);
+const root = new URL('../public/cities/seoul/', import.meta.url), baked = (kind, id) => { const url = new URL(`../src/world-real/${kind}/${id}.json`, import.meta.url); return existsSync(url) ? JSON.parse(readFileSync(url)) : undefined; };
 const read = path => { const url = new URL(path, root); return JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(path + '.gz', root)))); };
 export const index = read('tiles/index.json');
 const regions = JSON.parse(readFileSync(new URL('../geodata/cities/seoul/regions.json', import.meta.url)));
 /** 조각 하나의 자료. 고가가 된 길은 지면에서 빠진다. */
 export function sceneOf(id) {
-  const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`)]))), made = new URL(id + '.json', strips);
-  return existsSync(made) ? withViaducts(data, JSON.parse(readFileSync(made))) : data;
+  const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`)])));
+  return withViaducts(data, withRailDecks(baked('viaducts', id), baked('rail-decks', id)));
 }
 
 /** 구역의 가운데에서 가까운 조각부터 본다. 넓은 길이 없으면 더 멀리 본다. */

@@ -17,6 +17,7 @@ import { battleWork } from './work.js';
 import { gap, place, touch, unplace } from './ground.js';
 import { isLasting, stripSpans } from './strip-shape.js';
 import { wireStrips } from './strips.js';
+import { wireHalts } from './halts.js';
 import { underDeck } from './bridge-route.js';
 import { groundGrid } from './ground-grid.js';
 import { holdOf } from './hold.js';
@@ -48,7 +49,7 @@ const falling = [];
 
 export function wireDecks(renderer, world) {
   const axis = new THREE.Vector3(), zero = new THREE.Vector3(), railMatrix = new THREE.Matrix4(), { mats } = world, kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
-  const redraw = () => field.shade(), strips = wireStrips(world), shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
+  const redraw = () => field.shade(), strips = wireStrips(world), halts = wireHalts(() => redraw()), shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
   /** 칸 하나가 갖는 값. 한강을 건너는 다리는 체력이 줄지 않는다(사용자 지시). */
   const spanOf = (bridge, item, part, own) => {
     const b = {
@@ -87,7 +88,7 @@ export function wireDecks(renderer, world) {
   /** 고가 하나의 칸들. 끊긴 적이 있으면 끊긴 채로 세운다. */
   function stripOf(tile, strip) {
     const bridge = { strip, tile, split: false }, { spans, rows, marks } = stripSpans(strip, tile.offset), broken = shut.get(tile.id + '|' + strip.id);
-    Object.assign(bridge, { rows, marks, spans: spans.map((own, i) => spanOf(bridge, strip, i + 1, { name: strip.name ?? (strip.kind === 'viaduct' ? '고가도로' : '이름 없는 다리'), yaw: -Math.atan2(own.dir[1], own.dir[0]), ...own })) });
+    Object.assign(bridge, { rows, marks, spans: spans.map((own, i) => spanOf(bridge, strip, i + 1, { name: strip.name ?? (strip.rail ? '고가 선로' : strip.kind === 'viaduct' ? '고가도로' : '이름 없는 다리'), yaw: -Math.atan2(own.dir[1], own.dir[0]), ...own })) });
     for (const b of broken ? bridge.spans.filter(({ part }) => broken.has(part)) : []) { b.state = 'ruined'; strips.halve(b); for (const half of b.halves) lay(b, half); }
     if (broken) { bridge.split = true; strips.rest(bridge); }
     return bridge;
@@ -181,7 +182,7 @@ export function wireDecks(renderer, world) {
     late.camShake = Math.min(.65, late.camShake + .36);
     spawnFloorDust(b.x, b.deckY, b.z, Math.max(b.w, b.d) * .5, 16);
     spawnBuildingDebris(b.x, b.deckY - 1, b.z, b.w, 1.5, b.d, 24, zero);
-    clearOver(b);
+    if (strip?.rail) halts.under(b); else clearOver(b);
     const inside = (x, z) => gap(b, x, z) < .3;
     for (const half of b.halves) falling.push({ b, half, y: half.grp?.position.y ?? b.deckY, v: 0, angle: 0, ...restOf(b, half) });
     field.onCollapse(b);
@@ -201,7 +202,7 @@ export function wireDecks(renderer, world) {
   /** 기둥 머리가 받치는 칸들. 칸 경계에 선 기둥은 양쪽 두 칸을 받친다. 겹쳐 지나가는 다른 층의 상판은 뺀다. */
   function heldBy(pier) {
     held.length = 0;
-    for (const c of pier.columns) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
+    for (const c of pier.heads) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
     return held;
   }
   /** 처음 닿을 때 땅의 높이를 재고 버티는 시간을 정한다. 기준은 건물과 같은 부피: 받치는 칸의 바닥 면적 × 상판 높이. 한강 다리의 기둥은 밀리지 않는다. */
@@ -254,6 +255,8 @@ export function wireDecks(renderer, world) {
         posts.place(c);
         return c;
       });
+      // 차도를 넘어 선 두 기둥은 상판 밖에 있어 상판 가운데에서 받치는 칸을 찾는다.
+      pier.heads = record.under ? [{ x: record.under[0] + ox, z: record.under[1] + oz, r: record.r, top: record.top }] : pier.columns;
       piers.push(pier);
     }
     for (const pier of piers) if (felled.has(pier.key)) erase(pier, group);
@@ -374,10 +377,12 @@ export function wireDecks(renderer, world) {
     });
     for (const strip of tile.data.viaducts?.strips ?? []) tile.decks.push(stripOf(tile, strip));
     for (const { spans } of tile.decks) spans.forEach(place);
+    halts.open(tile);
   };
   /** 다시 지은 조각에 끊긴 다리가 있으면 그 다리의 그림을 지운다. */
-  field.joinDecks = (tile, group) => { joinPiers(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { hide(bridge, group); if (!bridge.deck) continue; for (const b of bridge.spans) if (b.state !== 'intact') clearOver(b, group); } };
+  field.joinDecks = (tile, group) => { joinPiers(tile, group); halts.join(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { hide(bridge, group); if (!bridge.deck) { if (bridge.strip.rail) for (const b of bridge.spans) if (b.state !== 'intact') halts.clear(b, group); continue; } for (const b of bridge.spans) if (b.state !== 'intact') clearOver(b, group); } };
   field.closeDecks = tile => {
+    halts.leave(tile);
     for (const pier of tile.piers ?? []) pier.columns.forEach(posts.unplace);
     tile.piers = tile.roadsAt = tile.wetAt = undefined;
     for (const bridge of tile.decks ?? []) {
@@ -408,6 +413,7 @@ export function wireDecks(renderer, world) {
     for (const key of shut.keys()) again.add(key.split('|')[0]);
     for (const id of felled.values()) again.add(id);
     felled.clear();
+    halts.restore(again);
     shut.clear();
     kept.clear();
     field.slabs.length = 0;

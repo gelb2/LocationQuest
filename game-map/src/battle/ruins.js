@@ -603,7 +603,7 @@ export function wireRuins(renderer, world) {
     },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;
-      if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
+      if (b.isDeck || b.isHalt) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       // 모형이 선 자리는 부품을 읽은 뒤에 무너뜨린다. 없으면 그대로 둔다.
       if (!b.group && modelled(b) && !modelOf(b)) return true;
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));

@@ -3,15 +3,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../src/mapped/load-tiles.js';
-import { withViaducts } from '../../src/mapped/viaducts.js';
+import { withRailDecks, withViaducts } from '../../src/mapped/viaducts.js';
 
-const city = new URL('../../public/cities/seoul/', import.meta.url), strips = new URL('../../src/world-real/viaducts/', import.meta.url), kept = new Map();
+const city = new URL('../../public/cities/seoul/', import.meta.url), baked = (kind, id) => { const url = new URL(`../../src/world-real/${kind}/${id}.json`, import.meta.url); return existsSync(url) ? JSON.parse(readFileSync(url)) : undefined; }, kept = new Map();
 const read = path => { const url = new URL(path, city); return JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(path + '.gz', city)))); };
 export const index = read('tiles/index.json');
 
 function open(id) {
   const layers = Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`)]));
-  const scene = tileScene(index, id, layers), strip = new URL(id + '.json', strips);
-  return existsSync(strip) ? withViaducts(scene, JSON.parse(readFileSync(strip))) : scene;
+  return withViaducts(tileScene(index, id, layers), withRailDecks(baked('viaducts', id), baked('rail-decks', id)));
 }
 export const sceneOf = id => { if (!kept.has(id)) kept.set(id, open(id)); return kept.get(id); };
