@@ -12,7 +12,7 @@ import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { openLanguage } from './copy/index.js';
-import { loadTickerCopy } from './copy/ticker.js';
+import { openTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
@@ -51,8 +51,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(stopArrival);
   lifetime.defer(() => signal?.removeEventListener('abort', stopArrival));
   const assets = arrivalAssets(arrival.signal);
-  // 운영 화면에서 내보낸 뉴스·무전 문구. 3초 안에 받지 못하면 저장소 문구다.
-  const tickerCopy = loadTickerCopy(arrival.signal);
+  // 운영 화면에서 내보낸 문구. 첫 화면에서 받아 둔 것을 쓴다. 3초 안에 받지 못하면 저장소 문구다.
+  const tickerCopy = openTickerCopy(arrival.signal);
   await openLanguage();
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });

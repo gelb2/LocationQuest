@@ -8,6 +8,7 @@ import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, holdWhileHidden, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
 import { battleStorage } from './storage.js';
 import { argosLine } from './copy/argos.js';
+import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
 import '../pick-list.css';
 import './operation.css';
@@ -35,7 +36,7 @@ export async function prepareOperation({ index, base, signal, city }) {
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
     const [raster, dongs, defaults] = await Promise.all([
-      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(),
+      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(), openTickerCopy(signal),
     ]);
     signal?.throwIfAborted();
     if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
