@@ -121,7 +121,7 @@ function deployed(more = {}) {
     ...Object.fromEntries(Object.entries(more).map(([url, value]) => [url, json(value)])),
   };
   const asked = [], answer = files(found);
-  return { asked, load: options => loadBuildingSettings({ base: '/x/', published: '/p/', fetcher: (url, init) => { asked.push(url); return answer(url, init); }, ...options }) };
+  return { asked, load: ({ late, ...options } = {}) => loadBuildingSettings({ base: '/x/', published: '/p/', fetcher: (url, init) => { asked.push(url); return (late?.[url] ?? answer)(url, init); }, ...options }) };
 }
 const oneEdit = { '/p/edits': { v: 1, city: 'seoul', revision: 3, edits: { '1_1': 'e1' } } };
 
@@ -154,6 +154,16 @@ test('발행본이 답하지 않아도 3초 뒤 배포 파일로 연다', async 
   assert.equal(got, undefined);
   for (let i = 0; i < 3; i++) { t.mock.timers.tick(100); await new Promise(setImmediate); }
   assert.deepEqual(got, {});
+});
+
+test('서울 배포 목록이 3초를 넘겨 와도 기다려서 관리자가 올린 건물을 겹친다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { asked, load } = deployed({ ...oneEdit, '/p/edits/1_1-e1': { v: 1, tile: '1_1', buildings: { [KEY]: { v: 1, facade: { tone: 9 } } } } });
+  const current = async () => { await new Promise(resolve => setTimeout(resolve, 12000)); return Response.json({ v: 1, city: 'seoul', revision: 86, tiles: { '1_1': 'h1' } }); };
+  const settings = load({ requiredTiles: { '1_1': {} }, late: { '/x/buildings/current.json': current } });
+  for (let i = 0; i < 125; i++) { t.mock.timers.tick(100); await new Promise(setImmediate); }
+  assert.equal((await (await settings).tileSettings('1_1'))[KEY].facade.tone, 9);
+  assert.equal(asked.filter(url => url === '/x/buildings/current.json').length, 1);
 });
 
 test('배포한 뒤에 올린 부품 모형은 발행본에서 받는다', async () => {

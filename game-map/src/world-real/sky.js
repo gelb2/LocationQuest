@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { seenSun } from '../lighting.js';
 
 export const skyGradient = `
-  vec3 openSky(vec3 dir, vec3 horizon, vec3 zenith, vec3 sunDirection, vec3 sunColor, bool flight) {
-    float high = flight ? smoothstep(-.025,.23,dir.y) : smoothstep(-.10,.58,dir.y);
+  vec3 openSky(vec3 dir, vec3 horizon, vec3 zenith, vec3 sunDirection, vec3 sunColor, float flight) {
+    float high = mix(smoothstep(-.10,.58,dir.y), smoothstep(-.025,.23,dir.y), flight);
     float sunAim = max(0., dot(dir,sunDirection));
     return mix(horizon, zenith, high) + sunColor *
-      (pow(sunAim,5.)*(flight ? .09 : .16)*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
+      (pow(sunAim,5.)*mix(.16, .09, flight)*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
   }`;
 
 export function riverSky() {
@@ -18,7 +19,7 @@ export function riverSky() {
       sunDirection: { value: new THREE.Vector3() },
       sunColor: { value: new THREE.Color() },
       cloudLight: { value: new THREE.Color() },
-      flight: { value: false },
+      flight: { value: 0 },
     },
     vertexShader: `
       varying vec3 direction;
@@ -30,7 +31,7 @@ export function riverSky() {
     fragmentShader: `
       varying vec3 direction;
       uniform vec3 horizon, zenith, sunDirection, sunColor, cloudLight;
-      uniform bool flight;
+      uniform float flight;
       float hash21(vec2 p) {
         return fract(sin(dot(p, vec2(16.473, 43.159))) * 35274.815);
       }
@@ -71,10 +72,10 @@ export function riverSky() {
     follow(camera) { mesh.position.copy(camera.position); },
     light(p) {
       const u = material.uniforms;
-      u.flight.value = Boolean(p.sky.horizon);
+      u.flight.value = p.sky.flight ?? 0;
       u.horizon.value.set(p.sky.horizon ?? p.fog);
       u.zenith.value.set(p.sky.gradient[0]);
-      u.sunDirection.value.set(...p.sun.position).normalize();
+      u.sunDirection.value.set(...seenSun(p)).normalize();
       u.sunColor.value.set(p.sun.color);
       u.cloudLight.value.set(p.cloud);
     },

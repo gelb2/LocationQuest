@@ -95,6 +95,8 @@ Lubyanka uses separate logins to check the database permissions of the web app a
 
 ## Verification Scope
 
+- The [cheat verification build](../design/BATTLE-CANON.md#치트-검증판) runs many features for real with one command. It uses a separate address and separate storage, and changes only the starting conditions. The cheat build unlocks every weapon and strike that purchases or the gauge would block, runs them one at a time, then runs them together. The production build contains no cheat code. Changed conditions and observed results are recorded separately. The whole run passes only when every planned item ran and passed. The person in charge runs it, fixes what fails, and runs it again.
+
 - Verify locally that two accounts can use the same course, that proposal reads perform 0 writes, that changed proposals cannot be accepted, and how the system handles concurrent acceptance for the same participation, duplicates across rounds, deadline boundaries, display of receipt and verdict, resubmission and rollback, review and claim permissions, and the next mission.
 - Verify that new tasks appear on the course screen without a participant AI connection and that participants can reopen an in-progress mission after completing acceptance. When testing participant AI connections, verify separate permissions, that only public instructions are shared, that participants can cancel and revoke connections, and that keys stay hidden.
 - In the field, assess whether two participants can find the same entrance, whether photos can verify signs, products, and actions, and whether the location radius and accuracy criteria can be applied.

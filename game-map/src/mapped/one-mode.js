@@ -20,7 +20,9 @@ export function preparationGuard(storage, page) {
   try { closed = storage?.getItem(preparing) === '1'; } catch { /* 저장을 거부해도 지도는 연다. */ }
   const write = work => { try { work(); } catch { /* 저장을 거부해도 전투는 준비한다. */ } };
   return {
-    closed,
+    get closed() { return closed; },
+    /** 새로 연 페이지가 전투까지 준비했다. 남은 표시를 지우고, 그 뒤로는 이 페이지에서 모드를 바꾼다. */
+    ready() { closed = false; write(() => storage.removeItem(preparing)); },
     /** 준비 중에 그래픽 연결이 끊겨 다시 열 때 표시를 남긴다. */
     keep() { kept = true; },
     async run(work) {
@@ -32,4 +34,10 @@ export function preparationGuard(storage, page) {
       finally { page.removeEventListener('pagehide', clear); clear(); }
     },
   };
+}
+
+/** 세워 둔 3D 지도를 다시 켠다. 그동안 2D 지도에서 바꾼 시각의 빛을 먼저 넣는다. */
+export function wake(renderer, light) {
+  renderer.light(light);
+  renderer.suspend(false);
 }

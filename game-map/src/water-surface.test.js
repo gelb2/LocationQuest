@@ -1,7 +1,7 @@
 // 정본: [광원과 효과](../../design/LIGHTING-EFFECTS-CANON.md)
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { fileFetch } from './file-fetch.js';
 import { currentAt, waterGeometry } from './world-real/water-mesh.js';
 import { waterFragment } from './world-real/water-shader.js';
 import { makeShoreHighlights } from './world-real/shore.js';
@@ -76,7 +76,7 @@ test('물 조각 하나가 떠나도 함께 쓰는 물결 그림은 남는다', 
   const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
   try {
-    const data = await loadMappedScene(new URL('../public/data/gyeongan/', import.meta.url).href, { fetcher: async url => new Response(await readFile(new URL(url))) });
+    const data = await loadMappedScene(new URL('../public/data/gyeongan/', import.meta.url).href, { fetcher: fileFetch });
     const open = () => makeMappedWater(data, { reflection: false, bedColor: null, materialLayers: null });
     const near = open(), far = open(), picture = far.meshes[0].material.uniforms.detailNormals.value;
     assert.equal(near.meshes[0].material.uniforms.detailNormals.value, picture);

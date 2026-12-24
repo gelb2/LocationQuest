@@ -14,15 +14,26 @@ export function publishedBuildingTiles(city, index, editor) {
 
 /** 서버가 압축을 풀어 보낸 응답도 있다. */
 export const zipped = bytes => bytes[0] === 0x1f && bytes[1] === 0x8b;
-async function unpacked(response, unpack = inflate) {
-  const bytes = new Uint8Array(await response.arrayBuffer());
+async function unpacked(response, unpack = inflate, alive) {
+  const bytes = alive ? await arriving(response, alive) : new Uint8Array(await response.arrayBuffer());
   if (!zipped(bytes)) return bytes;
   const plain = await unpack(bytes);
   mapBuffers.give(bytes.buffer);
   return plain;
 }
-async function readBody(response, unpack) {
-  const bytes = await unpacked(response, unpack), body = JSON.parse(new TextDecoder().decode(bytes));
+/** 본문을 오는 대로 모은다. 한 덩이가 올 때마다 `alive` 를 부른다. */
+async function arriving(response, alive) {
+  const reader = response.body.getReader(), chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    alive();
+    if (done) break;
+    chunks.push(value);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+async function readBody(response, unpack, alive) {
+  const bytes = await unpacked(response, unpack, alive), body = JSON.parse(new TextDecoder().decode(bytes));
   mapBuffers.give(bytes.buffer);
   return body;
 }
@@ -30,42 +41,55 @@ async function readBody(response, unpack) {
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
 
+/** 머리글도 본문도 이만큼 오지 않으면 멈춘 연결이다. 전투 준비가 기다리는 30초(battle/loading.js)보다 짧아 그 안에 다시 받는다. */
+const stall = 20000;
+
+/** `work(signal, alive)` 를 기다린다. 느린 응답은 끊지 않고, `alive` 가 `stall` 동안 불리지 않은 연결만 끊는다. 취소를 무시한 늦은 응답은 버린다. */
+async function unlessStalled(work, signal) {
+  const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
+  let timer;
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(new DOMException('건물 설정 목록의 연결이 멈췄습니다.', 'TimeoutError')), stall);
+  };
+  const stopped = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
+  signal.addEventListener('abort', cancel, { once: true });
+  alive();
+  try {
+    return await Promise.race([work(controller.signal, () => { if (!controller.signal.aborted) alive(); }), stopped]);
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
 /** 발행 목록 자체가 없는 도시만 빈 설정이다. 전송 오류와 5xx는 한 번 더 받는다. */
 async function fetchJson(url, { fetcher, signal, unpack, optional = false, published = false }) {
   for (let again = false; ; again = true) {
     signal.throwIfAborted();
     let response;
-    try {
-      response = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
+    const read = async (signal, alive) => {
+      const reply = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
       signal.throwIfAborted();
+      response = reply;
+      alive?.();
       if (response.ok) {
-        const body = await readBody(response, unpack);
+        const body = await readBody(response, unpack, alive);
         signal.throwIfAborted();
         return body;
       }
       if (optional && response.ok === false && (response.status === 404 || response.status === undefined)) return;
       throw new Error(`건물 설정을 받지 못했습니다. ${response.status} ${url}`);
+    };
+    try {
+      return await (published ? unlessStalled(read, signal) : read(signal));
     } catch (error) {
       const retryable = !response || response.ok || response.status >= 500 || (published && response.status === 404);
       if (again || signal.aborted || !retryable) throw error;
       await beforeMapRetry(signal);
       if (signal.aborted) throw error;
     }
-  }
-}
-
-// 목록의 전송과 본문 읽기를 함께 제한한다. 취소를 무시한 늦은 응답도 다음 목록을 바꾸지 못한다.
-async function publishedList(url, fetcher, signal) {
-  signal.throwIfAborted();
-  const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
-  signal.addEventListener('abort', cancel, { once: true });
-  const timer = setTimeout(() => controller.abort(new DOMException('건물 설정 목록 응답 시간 초과', 'TimeoutError')), 2500);
-  try {
-    const stopped = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
-    return await Promise.race([fetchJson(url, { fetcher, signal: controller.signal, published: true }), stopped]);
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', cancel);
   }
 }
 
@@ -116,7 +140,7 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
   const edited = publishedEdits(published, { fetcher, signal, unpack });
   let list, refreshing, failure, retryAt = 0;
   async function readList() {
-    const next = requiredTiles ? await publishedList(url, fetcher, signal) : await fetchJson(url, { fetcher, signal, optional: true });
+    const next = requiredTiles ? await fetchJson(url, { fetcher, signal, published: true }) : await fetchJson(url, { fetcher, signal, optional: true });
     if (!requiredTiles && next === undefined) return;
     if (next?.v !== 1 || !record(next.tiles) || (requiredTiles && next.city !== 'seoul')) throw new Error('건물 설정 목록의 형식이 다릅니다.');
     if (list && next.revision < list.revision) throw new Error('이전 건물 설정 목록입니다.');

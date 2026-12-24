@@ -104,3 +104,9 @@ test('잡지 못한 스크립트 오류는 탐색과 전투에서 한 번씩만 
   fail(own, 'unhandledrejection'); fail(own);
   assert.deepEqual(told, ['script_failed', 'script_failed?battle=1']);
 });
+
+test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않고 실패를 알린다', () => {
+  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
+  assert.match(source, /const index=await loadIndex\(\);/);
+  assert.doesNotMatch(source, /const index=await indexed\(\);\s+if\(stale\(\)\)return;\s+tileIndex=index;/);
+});
