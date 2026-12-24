@@ -504,6 +504,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     await settings.receive(ids, { whole: !packed, progress });
     stop();
   }
+  /** 끝내 받거나 짓지 못한 조각은 자리를 다시 고르면 처음부터 받는다. */
+  function renew(id) {
+    const tile = tiles.get(id);
+    if (tile && (outOfReach(tile) || tile.broken)) close(tile);
+  }
   function openFlight(id) {
     if (!index.tiles[id]) return true;
     if (tiles.has(id)) {
@@ -1760,7 +1765,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const ids = landingArea(frame, origin);
       if (ids.some(id => !launchTiles.has(id))) releaseLaunch();
       for (const id of ids) entryTiles.add(id);
-      for (const id of ids) openFlight(id);
+      for (const id of ids) { renew(id); openFlight(id); }
       return ids;
     },
     approach(target) {
@@ -1918,6 +1923,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** `covered` 는 로딩 막이 덮여 있다는 뜻이다. 그릴 지도가 없으므로 쉬지 않고 짓는다. */
     async prepareBattle([x, z], progress, until = signal, covered = false) {
       const id = preparing = frame.at(x, z);
+      renew(id);
       try {
         while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
           until?.throwIfAborted();

@@ -34,6 +34,7 @@ import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
+import { startQueue } from '../battle/start-preparation.js';
 import { landingFocus } from './landing-spots.js';
 import { checkedPreparation, descentMs, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight, landingLight } from './flight-light.js';
@@ -885,40 +886,46 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const [dx, dz] = roadGrid(tiles.index, tiles.region);
       return new THREE.Vector3(at[0] + dx, 0, at[1] + dz);
     }
-    let startTurn = 0, startWork = Promise.resolve();
+    const starts = startQueue(prepareStart);
+    signal?.addEventListener('abort', starts.stop, { once: true });
     /** 고른 출발지를 짓기 시작하고, 투입할 때 할 준비까지 마치면 끝난다. 다른 곳을 고르거나 작전 화면을 닫으면 그만둔다. */
     function startPreview(at, progress = () => {}) {
       if (!tiles?.battleReady || landing || closed) return;
-      const turn = ++startTurn, current = () => turn === startTurn && !closed && !landing;
       operationPreview = previewPoint(at);
       const { x, z } = operationPreview;
       world.approach(operationPreview);
       if (flyover) operationPreviewTiles = world.reserveLandingView(operationPreview);
       const start = { at: [x, z], yaw: Math.PI };
       if (!prepared) warmBattle(start).catch(() => {});
-      return startWork = startWork.catch(() => {}).then(() => current() && prepareStart(start, operationPreview, current, progress));
+      return starts.begin(start, operationPreview, progress);
     }
-    async function prepareStart(start, spot, current, progress) {
+    async function prepareStart(until, start, spot, progress) {
       if (!prepared) await warmBattle(start);
       if (!flyover) {
-        await world.prepareBattle(start.at, part => { if (current()) progress(part); });
-        if (!current()) return;
+        await world.prepareBattle(start.at, progress, until);
+        until.throwIfAborted();
         prepared.position(start, cameras.state);
         await warmStaged();
         return;
       }
       for (;;) {
-        if (!current()) return;
+        until.throwIfAborted();
         const built = operationPreviewTiles.map(id => world.flightReady(id, true)).filter(tile => tile?.flightWarmed);
         progress(built.length / operationPreviewTiles.length);
         if (built.length === operationPreviewTiles.length) {
           for (const tile of built) await prepared.prepareMiniMap(tile);
           break;
         }
+        // 비행 순환은 다가가는 조각 하나만 다시 받는다. 아직 못 지은 조각에 차례로 다가간다.
+        const [x, z] = world.frame.middle(operationPreviewTiles.find(id => !built.some(tile => tile.id === id)));
+        world.approach({ x, z });
         await new Promise(resolve => setTimeout(resolve, 32));
       }
-      if (current()) await world.prepareBattleDetails(spot, prepare);
-      if (current()) await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, undefined, spot);
+      world.approach(spot);
+      until.throwIfAborted();
+      await world.prepareBattleDetails(spot, prepare);
+      until.throwIfAborted();
+      await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, undefined, spot);
     }
     return {
       snapshot() {
@@ -960,7 +967,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,
       clearOperationPreview() {
-        startTurn++;
+        starts.stop();
         if (!flyover && !battle) world.releaseBattleView?.();
         operationPreview = undefined;
         if (operationPreviewTiles.length) world.reserveLandingView();

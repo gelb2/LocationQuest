@@ -7,6 +7,7 @@ import { mapDongLabels } from './navigation-map-labels.js';
 import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, holdWhileHidden, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
 import { battleStorage } from './storage.js';
+import { landingState } from './start-preparation.js';
 import { argosLine } from './copy/argos.js';
 import { languageList, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
 import '../pick-list.css';
@@ -250,21 +251,15 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     compute();
   }
   let plans;
-  let previewed, preparedFor, landing = false;
-  /** 고른 자리를 짓기 시작한다. 다 지을 때까지 출발 단추를 끄고, 지은 만큼 단추 아래 줄을 채운다. */
-  function prepareOrigin(at = origin.at) {
-    if (!preview || previewed && previewed[0] === at[0] && previewed[1] === at[1]) return;
-    previewed = at;
-    landing = true;
-    const fill = part => { if (previewed === at) go.style.setProperty('--ready', String(part)); };
-    fill(0);
-    Promise.resolve(preview(at, fill)).catch(console.error).then(() => {
-      if (previewed !== at || controller.signal.aborted) return;
-      landing = false;
-      fill(0);
-      drawChoices();
-    });
-  }
+  let preparedFor;
+  // 고른 자리를 다 지을 때까지 출발 단추를 끄고, 지은 만큼 단추 아래 줄을 채운다. 짓지 못하면 다시 고를 때 새로 시작한다.
+  const landing = landingState((at, fill) => preview?.(at, fill), onlyPart => {
+    go.style.setProperty('--ready', String(landing.part));
+    if (onlyPart || controller.signal.aborted) return;
+    if (landing.failed) preparedFor = undefined;
+    drawChoices(); paint();
+  });
+  function prepareOrigin(at = origin.at) { if (preview) landing.choose(at); }
   function compute() {
     const stops = resumed?.plan === 'custom' ? resumed.stops : operationStops(custom, origin, argos.final);
     plans = [...presetsFromStart(argos, origin, resumed), { id: 'custom', stops }];
@@ -307,11 +302,16 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
       list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
     }
-    go.disabled = landing || !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
-    go.setAttribute('aria-busy', String(landing));
+    go.disabled = landing.busy || landing.failed || !Number.isFinite(rows?.[routeIds.indexOf(selected)]?.metres);
+    go.setAttribute('aria-busy', String(landing.busy));
     showSelection();
   }
   function showSelection() {
+    if (clock && landing.failed && !failed && !expired) {
+      clock.stop(); clearInterval(timer);
+      log.textContent = say('경로를 찾지 못했습니다. 출발점을 다시 선택하세요.');
+      return;
+    }
     if (!clock || failed || expired || clock.read(performance.now()) !== undefined) return;
     const i = routeIds.indexOf(selected), metres = rows?.[i]?.metres;
     const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres }).join('\n')
@@ -385,7 +385,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     },
     open(onPreview, onArmory) {
       preview = onPreview;
-      previewed = preparedFor = undefined;
+      preparedFor = undefined;
+      landing.forget();
       openArmory = onArmory;
       find('.operation-tabs').hidden = !onArmory;
       // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
