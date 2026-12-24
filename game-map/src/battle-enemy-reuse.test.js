@@ -29,13 +29,14 @@ function twice(t, make, send, spoil) {
 }
 
 for (const kind of ['heavy', 'light']) test(kind + ' 은 다시 나올 때 앞 생애의 길과 막힘 표시를 버린다', t => {
-  const nav = { path: [[900, 900]], i: 4, at: 99, goal: [0, 0], wait: 5, pass: 103, none: true, from: [1, 2], mark: 50 };
+  const nav = { path: [[900, 900]], i: 4, at: 99, goal: [0, 0], wait: 5, pass: 103, none: true, from: [1, 2], mark: 50, aside: [3, 4], turn: 0, join: 6, askAt: 101 };
   const e = twice(t, () => game.createEnemyMesh(kind, 0), x => game.addEnemyInstance({ kind, x, y: 0, z: x }),
     { nav, stuck: true, lost: true, buried: true, inWall: true, close: true, fall: 3, fellAt: 99, seen: false, seenAt: 7, foe: {}, foeAt: 200.2, foeSeen: true, foeSeenAt: 7 });
   assert.equal(e.nav, nav, '길 객체도 새로 만들지 않고 비운다');
   assert.equal(e.nav.path, null);
   assert.ok(e.nav.at < 0 && !e.nav.none && !e.nav.wait && !e.nav.pass && !e.nav.i, '곧바로 새 길을 찾는다');
   assert.deepEqual([e.nav.from, e.nav.mark], [[500, 500], 200], '막힘은 새 자리와 지금부터 잰다');
+  assert.ok(!e.nav.aside.length && e.nav.askAt < 0, "앞 생애의 우회로를 버린다");
   for (const key of ['stuck', 'lost', 'buried', 'inWall', 'close', 'fall']) assert.ok(!e[key], key);
   for (const key of ['seenAt', 'foe', 'foeAt', 'foeSeenAt', 'roofAt', 'orbitTight']) assert.equal(e[key], undefined, key);
   assert.ok(field.clock - (e.fellAt ?? -9) > 2, '새 낙하도 센다');

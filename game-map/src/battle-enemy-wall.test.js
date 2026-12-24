@@ -1,0 +1,92 @@
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브)
+// 건물에 닿은 적과 앞이 막힌 적이 비켜 가는지 본다. 도로와 이동은 지도 코드를 그대로 쓴다.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+import * as THREE from 'three';
+import { packNetwork } from './battle/road-net.js';
+import { roadSpawns } from './battle/road-spawn.js';
+
+const stub = 'data:text/javascript,' + encodeURIComponent(`
+  export const field = {}, late = {}, tankRoot = {}, camera = {}, crushedWrecks = [], enemies = [], enemyGroup = {}, fleet = { heavy: [], light: [], air: [], jet: [] };
+  export const foeOf = () => undefined, seesFoe = e => field.sees(e), FCS_SPECS = { main: { minRange: 14, maxRange: 148 } };
+  export const addEnemyInstance = () => {}, planFighterJetSortie = () => {}, spawnFighterJetSortie = () => {}, spawnSprite = () => {};
+`);
+const { field, late, tankRoot, enemies } = await import(stub);
+const hook = registerHooks({
+  resolve(id, context, next) {
+    if (context.parentURL?.endsWith('/battle/roads.js') && (id.includes('game-mode/src/') || id === './scene.js')) return { shortCircuit: true, url: stub };
+    return next(id, context);
+  },
+});
+const { wireRoads } = await import('./battle/roads.js').finally(() => hook.deregister());
+
+const house = (west, north, east, south) => ({ state: 'intact', baseY: 0, h: 20, box: [west, north, east, south] });
+const gap = ({ box: [w, n, e, s] }, x, z) => Math.hypot(Math.max(0, w - x, x - e), Math.max(0, n - z, z - s));
+
+/** 길목 `nodes` 와 이음 `links` 로 된 동네. 전차는 `tank` 에 서 있다. */
+function town({ nodes, links, houses = [], tank, sees = () => false }) {
+  enemies.length = 0;
+  for (const name in field) delete field[name];
+  Object.assign(tankRoot, { position: new THREE.Vector3(tank[0], 0, tank[1]), rotation: new THREE.Euler() });
+  late.steeringPolicy = { maxFwd: 8.4 };
+  Object.assign(field, {
+    seed: 2, clock: 0, tick: 0, stats: { lost: 0, stuck: 0, retired: 0, noSpawn: 0 }, tour: { fight: true }, sees,
+    tiles: new Map([[0, { id: 0, houses: [], offset: [0, 0], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } }]]),
+    travelYaw: () => 0, driven: () => true, ready2: () => true, deckAt: () => undefined, water: () => 0, height: () => 0, land: () => 0, note() {}, onFall() {},
+    cellOf: () => houses, near: (x, z, r, out = []) => { out.length = 0; for (const b of houses) if (gap(b, x, z) <= (r ?? 40)) out.push(b); return out; }, gap,
+  });
+  const net = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
+  wireRoads({ frame: { half: 480 } }, { postMessage({ id }) { if (id) this.onmessage({ data: { id, out: { heavy: structuredClone(net), light: structuredClone(net), civil: structuredClone(net) } } }); } });
+  field.refreshRoads();
+}
+let seq = 1;
+function enemy(kind, x, z, yaw, more) {
+  const e = { id: seq++, kind, speed: kind === 'heavy' ? 1.6 : 5.6, standoff: kind === 'heavy' ? 76 : 44, alive: true, hullRock: 0, root: { visible: true, position: new THREE.Vector3(x, 0, z), rotation: new THREE.Euler(0, yaw, 0) }, ...more };
+  enemies.push(e);
+  return e;
+}
+// 45m 안은 쏘려고 멈추는 거리다.
+const toTank = ({ root: { position: p } }) => Math.hypot(p.x - tankRoot.position.x, p.z - tankRoot.position.z);
+/** 길로 돌아와 전차 쪽으로 가고 있는지. 길은 x = 0 이고 전차는 z = 190 이다. */
+function back({ root: { position: p } }) {
+  assert.ok(Math.abs(p.x) < 4 && p.z > 30, `길 밖 ${p.x.toFixed(1)}, ${p.z.toFixed(1)} 에 있다`);
+}
+/** 중전차가 제자리에서 반 바퀴 도는 데 3.5초 걸리고, 게임은 8초 동안 못 가면 막힘으로 센다. `rate` 는 초당 걸음 수다. 휴대폰의 30과 데스크톱의 60에서 모두 빠져나와야 한다. */
+function run(seconds, rate, each) {
+  let still = 0, longest = 0;
+  const marks = enemies.map(({ root: { position: p } }) => ({ x: p.x, z: p.z, at: 0 }));
+  for (let i = 0; i < seconds * rate; i++) {
+    field.clock += 1 / rate; field.tick++;
+    enemies.forEach((e, k) => {
+      field.moveEnemy(e, 1 / rate, 0);
+      const p = e.root.position, m = marks[k];
+      assert.ok(field.cellOf().every(b => gap(b, p.x, p.z) > 0), '건물 안으로 들어갔다');
+      if (Math.hypot(p.x - m.x, p.z - m.z) > 1.5) { m.x = p.x; m.z = p.z; m.at = field.clock; }
+      if (toTank(e) > 45) longest = Math.max(longest, still = field.clock - m.at);
+    });
+    each?.();
+  }
+  return longest;
+}
+
+for (const rate of [30, 60]) for (const kind of ['heavy', 'light']) {
+  test(`초당 ${rate}걸음: 벽을 보고 선 ${kind} 이 돌아서 길로 간다`, () => {
+    town({ nodes: [[0, 0], [0, 200], [0, -200]], links: [0, 1, 200, 0, 2, 200], houses: [house(4, -60, 40, 60)], tank: [0, 190] });
+    const e = enemy(kind, 3.9, 0, Math.PI / 2), longest = run(40, rate);
+    back(e);
+    assert.ok(longest < 7, `${longest.toFixed(1)}초 동안 못 움직였다`);
+  });
+  test(`초당 ${rate}걸음: 건물 너머의 길로 가는 ${kind} 이 건물을 돌아간다`, () => {
+    town({ nodes: [[0, 0], [0, 200], [0, -200]], links: [0, 1, 200, 0, 2, 200], houses: [house(4, -14, 24, 14)], tank: [0, 190] });
+    const e = enemy(kind, 26, 0, 0), longest = run(60, rate);
+    back(e);
+    assert.ok(longest < 7, `${longest.toFixed(1)}초 동안 못 움직였다`);
+  });
+  test(`초당 ${rate}걸음: ㄷ자 건물 안쪽의 ${kind} 이 빠져나온다`, () => {
+    town({ nodes: [[0, 0], [0, 200], [0, -200]], links: [0, 1, 200, 0, 2, 200], houses: [house(4, -16, 8, 16), house(8, 12, 26, 16), house(8, -16, 26, -12)], tank: [0, 190] });
+    const e = enemy(kind, 14, 3, -Math.PI / 2), longest = run(70, rate);
+    back(e);
+    assert.ok(longest < 7, `${longest.toFixed(1)}초 동안 못 움직였다`);
+  });
+}

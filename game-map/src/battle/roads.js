@@ -13,6 +13,7 @@ import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';
 import { nearbyRoadSpawns, roadDeck } from './road-spawn.js';
 import { reachFrom, roadNetwork } from './road-net.js';
 import { roadTrail } from './road-trail.js';
+import { createDetour } from './detour.js';
 import { camera } from './scene.js';
 import { attackDelay, liveLimit, nextSpawnSlot, waveQueue, waveRoster } from './waves.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
@@ -179,6 +180,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   const entry = { near: 120, far: 190, route: 520 };
   // 무리가 한꺼번에 나오면 그 프레임에 모형과 그림자를 처음 그리는 일이 몰린다. 한 기씩 이 간격(초)으로 내보낸다.
   const between = .05;
+  // 우회로에서는 꺾이는 자리마다 제자리에서 돌고, 이 속도(m/s)를 넘지 않는다.
+  const detour = createDetour(field), detourSpeed = 5.6;
   const turnRate = { heavy: .9, light: 1.5 }, lane = { heavy: 2.2, light: 1.4 }, spacing = 9, airSpeed = 4;
   const trace = field.spawnTrace;
   const waves = waveQueue(number => {
@@ -564,6 +567,10 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     }
     return best;
   }
+  function walled(x, z) {
+    for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
+    return false;
+  }
   field.moveEnemy = (e, dt, ts) => {
     const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(p, own);
     if (e.kind === 'air') {
@@ -589,7 +596,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     }
     seat(e, dt);
     if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
-    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock };
+    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock, aside: [], turn: 0, join: 0, askAt: -9 };
     // 멈춰 쏠 거리는 노리는 차까지로, 길과 추격은 우리 전차까지로 잰다.
     const prey = foeOf(e)?.root.position ?? tank, away = Math.hypot(prey.x - p.x, prey.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && seesFoe(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
@@ -601,6 +608,22 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     };
     const held = () => { go(e, 0, 0); tally(); return 0; };
     if (hold) return stop();
+    // 건물에 닿은 적은 우회로를 따라 길로 돌아간 뒤 다시 달린다.
+    if (nav.turn < nav.aside.length) {
+      const ax = nav.aside[nav.turn] - p.x, az = nav.aside[nav.turn + 1] - p.z, left = Math.hypot(ax, az);
+      const off = left > .01 ? wrap(Math.atan2(ax, az) - e.root.rotation.y) : 0, most = turnRate[e.kind] * dt;
+      e.root.rotation.y += THREE.MathUtils.clamp(off, -most, most);
+      if (Math.abs(off) > most) return held();
+      const speed = Math.min(detourSpeed, own * fast), step = Math.min(left, speed * dt), nx = left > .01 ? p.x + ax / left * step : p.x, nz = left > .01 ? p.z + az / left * step : p.z;
+      if (!walled(nx, nz)) {
+        p.x = nx; p.z = nz;
+        if (step === left && (nav.turn += 2) >= nav.aside.length) nav.i = nav.join;
+        tally();
+        go(e, Math.sin(e.root.rotation.y) * speed, Math.cos(e.root.rotation.y) * speed);
+        return step;
+      }
+      nav.aside.length = 0;
+    }
     // 탱크가 20m 넘게 움직였거나 길이 바뀌면 4초 간격으로 다시 찾는다.
     if (field.clock - nav.at > 4 && (!nav.path || nav.at < 0 || Math.hypot(nav.goal[0] - tank.x, nav.goal[1] - tank.z) > 20)) {
       nav.at = field.clock + (e.id % 5) * .12; nav.goal = [tank.x, tank.z];
@@ -627,7 +650,15 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
     const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
     if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return held();
-    for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return held(); }
+    if (walled(nx, nz)) {
+      if (field.clock >= nav.askAt) {
+        const join = detour(p, nav.path, nav.i, nav.aside);
+        if (join !== undefined) nav.askAt = field.clock + 1;
+        if (join >= 0) { nav.turn = 0; nav.join = join; }
+        else if (join === -1) { nav.path = null; nav.at = field.clock - 2; }
+      }
+      return held();
+    }
     p.x = nx; p.z = nz;
     tally();
     go(e, Math.sin(e.root.rotation.y) * speed, Math.cos(e.root.rotation.y) * speed);

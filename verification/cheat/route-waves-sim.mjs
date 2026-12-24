@@ -2,7 +2,7 @@
 // 브라우저 없이 서울 지도 조각으로 짧은 길을 여러 회차 돌며 지상과 공중의 등장·격파·거둠을 따로 센다.
 // 실제 모듈: roads.js, waves.js, road-spawn.js, road-net.js, roads-worker.js, 목적지 도로망. 모형·화면·적의 사격은 흉내만 낸다.
 // 사용: node --max-old-space-size=1536 verification/cheat/route-waves-sim.mjs --plan=short --laps=4 --seed=2 [--from=0 --kill=1.2 --limit=110]
-//       한곳에 서서 버티기: --stand=x,z --until=300 (게임 시각 초)
+//       한곳에 서서 버티기: --stand=x,z 나 --stand=2400m(출발점에서 달린 거리) --until=300 (게임 시각 초)
 // 적 객체는 게임처럼 기종마다 거둔 것을 다시 쓴다. 다시 쓸 때 비우는 값은 게임의 코드(enemies/station.js)가 정한다.
 //       --keep=1 은 그 값을 비우지 않아, 다시 나온 적이 옛 길로 가던 결함을 되살린다.
 import fs from 'node:fs';
@@ -16,7 +16,7 @@ const killEvery = Number(option.kill ?? 1.2), limit = Number(option.limit ?? 110
 // 이 게임 시각(초) 뒤 첫 도로 요청에 답하지 않는다. 작업 스레드가 오류를 내거나 답을 잃은 경우다.
 const silent = Number(option.silent ?? Infinity);
 let swallowed = false;
-const stand = option.stand?.split(',').map(Number), until = Number(option.until ?? Infinity);
+const until = Number(option.until ?? Infinity);
 const dt = .05, speed = 8.4;
 
 const stub = 'data:text/javascript,' + encodeURIComponent(`
@@ -265,6 +265,16 @@ async function stream() {
 const began = Date.now();
 let viewYaw, killAt = 0, stoppedEarly = false;
 const holes = [];
+/** 길을 따라 `metres` 만큼 달린 자리. */
+function along(metres) {
+  for (const path of legs) for (let i = 1; i < path.length; i++) {
+    const [ax, az] = path[i - 1], [bx, bz] = path[i], long = Math.hypot(bx - ax, bz - az);
+    if (metres <= long) return [ax + (bx - ax) * metres / long, az + (bz - az) * metres / long];
+    metres -= long;
+  }
+  return legs.at(-1).at(-1);
+}
+const stand = option.stand?.endsWith('m') ? along(parseFloat(option.stand)) : option.stand?.split(',').map(Number);
 const at = stand ?? legs[startLeg][0];
 tankRoot.position.set(at[0], 0, at[1]);
 open(1);
@@ -323,7 +333,7 @@ for (const r of rows) {
 }
 const unit = {};
 for (const e of enemies) unit[side(e)] = (unit[side(e)] ?? 0) + 1;
-console.log(JSON.stringify({ planId, seed, killEvery, startLeg, stoppedEarly, seconds: Math.round((Date.now() - began) / 1000),
+console.log(JSON.stringify({ planId, stand: stand?.map(Math.round), seed, killEvery, startLeg, stoppedEarly, seconds: Math.round((Date.now() - began) / 1000),
   wave: field.waves.number, stats: { roadRestarts: stats.roadRestarts ?? 0, noSpawn: stats.noSpawn, excluded: field.waves.stats.excluded, lost: stats.lost, stuck: stats.stuck, failures: stats.spawnFailures },
   alive: unit, worker: { asked: workerStats.asked, built: workerStats.built, errors: workerStats.errors.slice(0, 3) }, holes: holes.slice(0, 8), rows,
   reused: stage.renew.count, jam: { ...jam, ...Object.fromEntries(['seconds', 'longest', 'ground', 'overlap', 'overlapLongest'].map(key => [key, Math.round(jam[key])])), worst: jam.worst.sort((a, b) => b.seconds - a.seconds).slice(0, 8) } }));
