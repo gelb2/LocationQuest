@@ -2,7 +2,7 @@
 // The keys under the map title that open the map of the other city; the current city's key stays pressed.
 // The pressed key follows the city the map opens: `city=`, else the city whose region `region` names.
 // How the two cities join on one map is decided later, so each key opens its own map. The map code is left alone.
-// Seoul has no course yet: its panel hides the course link and says so.
+// Seoul has no mission course: its panel hides the course link and says so. Its sightseeing courses are in explore/courses.
 
 import { cities as config, cityFor } from './mapped/city.js';
 
@@ -14,7 +14,7 @@ export const cityOf = search => cities.find(city => city.id === cityFor(new URLS
 
 export const cityAddress = (city, base = '/game-map/') => base + 'index.html?' + new URLSearchParams(city.query);
 
-/** Puts the keys under the map title and, on a map of Seoul, the line that it has no course yet. */
+/** Puts the keys under the map title and, on a map of Seoul, the line that it has no mission course. */
 export function showCities(page, here, base) {
   const keys = page.createElement('nav');
   page.documentElement.dataset.city = here.id;
@@ -36,7 +36,7 @@ export function showCities(page, here, base) {
   if (here.id !== 'seoul' || page.body.hasAttribute('data-explore')) return;
   const note = page.createElement('p');
   note.className = 'city-empty';
-  note.textContent = '서울시에는 아직 코스가 없습니다.';
+  note.textContent = '서울시에는 미션 코스가 없습니다.';
   page.getElementById('walk-status')?.after(note);
 }
 
