@@ -2,6 +2,18 @@
   "backward": [
     "game-map/src/world-real/tile-world.js > game-map/src/battle/hooks.js"
   ],
+  "modes": [
+    "game-map/src/mapped/explore-chrome.js > game-map/src/battle/idle.js",
+    "game-map/src/mapped/sound-settings.js > game-map/src/battle/copy/index.js",
+    "game-map/src/mapped/timeline.js > game-map/src/battle/copy/index.js",
+    "game-map/src/world-real/map.js > game-map/src/battle/entry.js",
+    "game-map/src/world-real/map.js > game-map/src/battle/operation-plan.js",
+    "game-map/src/world-real/map.js > game-map/src/battle/loading.js",
+    "game-map/src/world-real/map.js > game-map/src/battle/unit-preparation.js",
+    "game-map/src/world-real/map.js > game-map/src/battle/index.js",
+    "game-map/src/world-real/map.js > game-map/src/battle/operation.js",
+    "game-map/src/world-real/tile-world.js > game-map/src/battle/hooks.js"
+  ],
   "cycles": [],
   "functions": {
     "game-map/src/world-real/tile-world.js # buildTileWorld": 1976,
