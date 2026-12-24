@@ -31,4 +31,4 @@ export function talkRow(id: string, item: TalkItem, status: Status): UploadRow
 export const talkColumns: string[]
 export function talkCsv(rows: UploadRow[]): string
 export function talksFromCsv(text: string): UploadRow[]
-export function talkPages(blocks: Block[], lang: Lang, options?: { whole?: boolean; phone?: boolean }): Page[]
+export function talkPages(blocks: Block[], lang: Lang, options?: { whole?: boolean; phone?: boolean; alone?: boolean }): Page[]

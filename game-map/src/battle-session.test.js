@@ -41,7 +41,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   const tiles = new Map([[1, { id: 1 }], [2, { id: 2 }]]);
   const field = { tiles, ready: true }, released = [];
   const before = () => {};
-  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]) };
+  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]), lostCars: new Map([[1, new Set([3])]]) };
   const session = await prepareBattleSession(async scope => {
     ownTileHooks(scope, hooks, field);
     hooks.opened = () => {};
@@ -59,6 +59,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   assert.equal(tiles.size, 0);
   assert.equal(field.ready, false);
   assert.equal(hooks.fallen.size, 0);
+  assert.equal(hooks.lostCars.size, 0);
   assert.equal(hooks.opened, before);
   assert.equal(hooks.closed, before);
 });
@@ -113,6 +114,20 @@ test('하강 중 뒤로 가면 전환을 마친 뒤 비행을 한 번 시작한�
   assert.deepEqual(calls, ['첫 화면']);
   assert.equal(visits.pending, false);
   assert.equal(visits.restoring, false);
+});
+
+test('전환이 끝났다는 신호는 적용할 주소가 남지 않은 때에만 한 번 온다', async () => {
+  let switching = true;
+  const calls = [];
+  const visits = modeHistory(() => switching, async address => { calls.push(address); await visits.resume(); }, assert.fail, () => calls.push('끝'));
+  await visits.resume();
+  await visits.visit('탐색');
+  assert.deepEqual(calls, [], '전환 중에는 부르지 않는다');
+  switching = false;
+  await visits.resume();
+  assert.deepEqual(calls, ['탐색', '끝']);
+  await visits.resume();
+  assert.deepEqual(calls, ['탐색', '끝', '끝']);
 });
 
 test('전환 중 여러 번 이동하면 마지막 주소를 열고 초기화 실패 뒤에도 다음 이동을 받는다', async () => {

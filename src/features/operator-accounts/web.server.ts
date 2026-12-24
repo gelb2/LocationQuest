@@ -9,6 +9,7 @@ import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failure
 import { decoyHash, hashPassword, passwordMatches } from '@/shared/server/password'
 import { db } from '@/shared/server/postgres'
 import { limitRequests } from '@/shared/server/request-limit'
+import { noteLimited } from '@/shared/server/visits'
 import { knownOperatorBrowser, rememberOperatorBrowser } from '@/shared/server/web-session/operator-browser'
 import { matchingStep, openOperatorSecret, sealOperatorSecret } from '@/shared/server/web-session/operator-code'
 import { openOperatorSession, operatorSessionDigest } from '@/shared/server/web-session/operator-store'
@@ -64,6 +65,7 @@ export async function operatorLogIn(input: Record<string, unknown>) {
     : { rows: [] }
   if (row?.limited) {
     await recordOperatorAuthFailure(row.account_id, 'limited')
+    noteLimited('operator_login')
     throw Object.assign(new HttpError(429, 'LOGIN_LIMITED'), { retryAfter: 300 })
   }
   if (row && !row.password_hash && password.length >= 8) {

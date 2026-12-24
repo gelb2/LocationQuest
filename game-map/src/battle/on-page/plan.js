@@ -1,0 +1,68 @@
+// 정본: [작전 화면](../../../../design/UI-CANON.md#화면-배치)
+import { centerOf } from '../../mapped/mode-address.js';
+import { readyOperation } from '../operation-ready.js';
+
+/** 작전 화면. 첫 화면에서는 자료를 미리 받아 두고, 고른 작전을 돌려준다. */
+export function operationPlan({ city, base, files, guard }) {
+  let prepared, open = false;
+  return {
+    /** 작전 화면이 떠 있거나 여는 중이다. */
+    get open() { return open; },
+    /** 첫 화면의 로딩에서 작전 자료, 비행과 전투, 배경 소리를 함께 준비한다. */
+    async prepare(scene, { index, signal, phase }) {
+      if (!scene.flyingOver) throw new Error('서울 첫 비행을 시작하지 못했습니다.');
+      const operation = import('../operation.js').then(async ({ courseReady, prepareOperation, prepareOperationScreen }) => {
+        await courseReady();
+        if (!prepared || prepared.signal.aborted) return prepareOperation({ index, city, base, signal });
+        prepareOperationScreen(prepared, city);
+        return prepared;
+      });
+      const [made] = await Promise.all([operation, scene.prepareFlightEntry(phase, operation),
+        import('../../sound/ambience-synth.js').then(module => module.prepareAmbience())]);
+      signal.throwIfAborted();
+      prepared = made;
+    },
+    /** 탐색 지도의 로딩에서 작전 지도 자료도 함께 받아, 투입 단추를 누른 뒤 새로 받는 파일이 없게 한다. */
+    async ready(index, signal) {
+      const made = await readyOperation(async life => (await import('../operation.js')).prepareOperation({ index, base, signal: life }), signal);
+      prepared ??= made;
+    },
+    release() { prepared?.releasePanel?.(); },
+    /** 화면을 닫으면 undefined 다. `map` 은 뒤에 보이는 지도, `center()` 는 처음 가운데에 둘 위도와 경도, `cancelled()` 는 뒤로 가기로 떠나는 중인지다. */
+    async choose({ center, cancelled, map, cover }) {
+      const index = await files.index();
+      if (!index) throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
+      const { openOperation } = prepared ?? await import('../operation.js');
+      if (cancelled()) return undefined;
+      // 투입 화면이 닫히면 그 위에 연 무장고도 닫고, 하던 준비가 끝난 뒤에 다음 화면으로 간다.
+      const life = new AbortController();
+      let arming;
+      const arm = async at => {
+        await map.standing();
+        if (life.signal.aborted) return;
+        await map.tiled();
+        const mode = map.renderer()?.mode;
+        if (!mode || life.signal.aborted) return;
+        // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
+        const waiting = mode.battleReady ? undefined : cover();
+        try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); }
+      };
+      const chosen = await openOperation({ index, city, base, prepared, cancelled, center: center(),
+        async preview(at) {
+          await map.standing();
+          if (open) map.renderer()?.mode?.previewOperation(at);
+        },
+        armory: at => arming = arm(at) }).finally(() => life.abort());
+      // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.
+      await arming?.catch(() => {});
+      return chosen;
+    },
+    index: files.index,
+    /** 출발지의 위도와 경도. */
+    placeOf({ origin: { at: [x, z] } }, { grid }) {
+      return centerOf([127, 38], [x + grid.west - 200000, z + 600000 - grid.north]);
+    },
+    begin() { open = true; },
+    end(renderer) { renderer?.mode?.clearOperationPreview(); open = false; },
+  };
+}

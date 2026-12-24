@@ -7,15 +7,15 @@ import { layPages, talkTrack } from './battle/argos/talk.js';
 import { slots as bubble } from './battle/argos/talk-bubble.js';
 import { iffSpoof } from './battle/iff-spoof.js';
 import { argosCopy, argosLine, argosMemories } from './battle/copy/argos.js';
-import { speak } from './battle/copy/index.js';
-import { isOwn } from './battle/copy/own.js';
+import { speak } from './shared/copy/index.js';
+import { isOwn } from './shared/copy/own.js';
 import { loadTickerCopy, openTickerCopy, tickerLetters } from './battle/copy/ticker.js';
 import { chooser, isMemoryId, readTalks } from './battle/copy/talks.js';
 import { shapes as gameShapes, slots as gameSlots } from './battle/copy/slots.js';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import { fits, languages, parseUpload, situationOf, switchedVersions } from '../../src/shared/argos-copy/contract.mjs';
 import {
@@ -340,9 +340,10 @@ test('저장소 말풍선·로그 문구는 네 언어 모두 들어가고, 넘�
 
 test('한 장에 담는 기록은 여덟 줄과 네 장 몫을 넘을 때만 나누고, 깜박이는 밑줄은 끝 장에 둔다', () => {
   const eight = Array.from({ length: 8 }, () => '가'.repeat(31));
-  assert.equal(layPages(eight, ko.who, { whole: true }, 64).length, 1);
+  assert.equal(layPages(eight, ko.who, { whole: true }, 64, false).length, 1);
+  assert.equal(layPages(eight, ko.who, { whole: true }, 64, true).length, 4, '휴대폰에서는 나눈다');
   for (const lines of [[...eight, '나'], ['가'.repeat(300)]]) {
-    const pages = layPages(lines, ko.who, { whole: true, irregular: true, cursor: true }, 64);
+    const pages = layPages(lines, ko.who, { whole: true, irregular: true, cursor: true }, 64, false);
     assert.ok(pages.length > 1 && pages.every(page => page.line.text.length <= 64 && page.line.own.length <= bubble.rows && page.line.irregular));
     assert.deepEqual(pages.map(page => Boolean(page.line.cursor)), pages.map((_, i) => i === pages.length - 1));
     const mine = talkPages(lines.map(text => line(text)), 'ko', { whole: true, phone: true });
@@ -360,10 +361,48 @@ test('운영 화면의 미리 보기는 게임이 나누는 장과 같고 말풍
       const slot = slotOf(item.slot), { path } = gameSlots.find(each => each.key === item.slot);
       if (slot.where !== 'bubble') continue;
       const found = slot.mode === 'pool' ? pack.memories[item.id.slice('talk.memory.'.length)] : slot.mode === 'order' ? pack.replies[item.order - 1] : read(pack, path);
-      const whole = Boolean(slot.whole), game = layPages([found].flat(), pack.who, { whole }, room);
+      const whole = Boolean(slot.whole), game = layPages([found].flat(), pack.who, { whole }, room, phone);
       const mine = talkPages(item.blocks, lang, { whole, phone });
       assert.deepEqual(mine.map(page => page.rows.map(row => row.text).join('\n')), game.map(page => page.line.text), `${lang} ${item.id}`);
       assert.deepEqual(mine.map(page => [page.title, page.who, page.rows.map(row => row.own)]), game.map(page => [page.title, page.line.who, page.line.own]), `${lang} ${item.id}`);
     }
   }
+});
+
+test('고친 글을 띄운 뒤 언어를 바꿔도 뜬 글과 기록이 같고, 새 언어에서 지운 글은 지나간다', async t => {
+  // 문구가 여럿인 자리는 부를 때마다 다른 글을 고른다.
+  let turn = 0;
+  t.mock.method(performance, 'now', () => turn += 6000);
+  await send([added('t-bridge-2', 'log_bridge', [four('> 둘째 교량 {NAME}')])]);
+  const f = battle();
+  f.argos.start(() => []);
+  f.until(2000);
+  for (let i = 0; i < 4; i++) { f.argos.notice(() => argosLine('bridge', { NAME: '성산대교' })); f.later(20000); }
+  const bridges = list => list.filter(text => text.includes('성산대교')).map(text => text.replace(/^> /, ''));
+  assert.equal(bridges(f.bubbles).length, 4);
+  assert.deepEqual(bridges(f.kept.map(([, text]) => text)), bridges(f.bubbles));
+
+  // 새 언어에서 타격 무전과 기록이 지워져 있다.
+  await send([]);
+  const g = battle();
+  g.argos.start(() => []);
+  g.until(2000);
+  let gone = false;
+  const said = text => () => gone ? '' : text;
+  g.argos.notice(said('> 지워질 알림'));
+  g.argos.strikeRadio(() => [gone ? null : ['채널', '지워질 무전']], {});
+  g.argos.fieldLog(said('> 지워질 기록'), true);
+  gone = true;
+  await speak('en');
+  g.later(20000);
+  assert.ok(![...g.left, ...g.bubbles, ...g.aired].some(text => /지워질 (무전|기록)/.test(text)));
+
+  // 말풍선이 차례를 기다리는 동안 새 언어에서 장이 없어지면 열지 않고 짝인 일을 잇는다.
+  const opened = [], talk = talkTrack({ still: () => true, talkOpen: (title, { text }) => opened.push(text) }, () => '', () => 0);
+  let read = 0;
+  await speak('ko');
+  talk.push(() => argosCopy() === ko ? [{ title: '', line: { who: '', text: '지울 말' } }] : [], { read: () => { read++; } });
+  await speak('en');
+  talk.step(0);
+  assert.deepEqual([opened, read, talk.busy], [[], 1, false]);
 });

@@ -1,0 +1,124 @@
+// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 저장과 계산에는 한국어 이름을 그대로 쓰고, 화면에 적는 순간에만 고른 언어로 바꾼다.
+import { isOwn, own } from './own.js';
+import { spellName } from './names.js';
+import { pickList } from '../../pick-list.js';
+
+export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'Deutsch' };
+const key = 'lq-language';
+const load = { en: () => import('./en.js'), ja: () => import('./ja.js'), de: () => import('./de.js') };
+const korean = { ui: {}, names: {} };
+/** 외국어 문구. 받은 것은 남기고 못 받은 것은 잊어 다음에 다시 받는다. */
+export function languagePacks(load, wait, report = console.error) {
+  const kept = {};
+  const get = name => kept[name] ??= load[name]().catch(async () => { await wait(); return load[name](); })
+    .catch(error => { kept[name] = undefined; throw error; });
+  return { get, all: () => Promise.all(Object.keys(load).map(name => get(name).catch(report))) };
+}
+const packs = languagePacks(load, () => new Promise(resolve => setTimeout(resolve, 250)));
+let tongue = 'ko', pack = korean, wanted = 0;
+const spelled = new Map();
+
+export const language = () => tongue;
+export const spokenPack = () => pack;
+/** 로마자 글은 같은 뜻에 글자가 두 배쯤 든다. 한 글자에 주는 시간을 줄여 읽는 시간을 맞춘다. */
+export const letterPace = () => tongue === 'en' || tongue === 'de' ? .55 : 1;
+
+export function fill(text, values) {
+  const filled = text.replace(/\{([A-Z]+)\}/g, (all, name) => values[name] ?? all);
+  // 값을 채운 줄도 혼잣말 갈래를 잇는다.
+  if (isOwn(text)) own(filled);
+  return filled;
+}
+/** 화면 문구. 한국어 문장이 그대로 찾는 말이다. */
+export function say(text, values) {
+  const said = pack.ui[text] ?? text;
+  return values ? fill(said, values) : said;
+}
+/** 탐색과 전투가 함께 쓰는 창의 문구. 전투에서만 고른 언어로 적고 탐색에서는 한국어로 적는다. */
+const chosen = () => document.body?.dataset?.battle !== undefined;
+export const sayBoth = (text, values) => chosen() ? say(text, values) : values ? fill(text, values) : text;
+/** 영어와 독일어는 하나일 때 말이 다르다. */
+export const stopCount = count => count === 1 ? say('1곳') : say('{N}곳', { N: count });
+/** 장소·동·다리 이름. 정해 둔 이름이 없으면 소리대로 옮겨 적는다. */
+export function placeName(name) {
+  if (tongue === 'ko' || !name) return name;
+  let text = pack.ui[name] ?? pack.names[name] ?? spelled.get(name);
+  if (text === undefined) spelled.set(name, text = spellName(name, tongue));
+  return text;
+}
+
+/** 말이 정해진 요소에 표지를 달아 언어를 바꿀 때 다시 적는다. `data-both` 는 탐색과 전투가 함께 쓰는 창의 요소다. */
+export function relabel(root = document) {
+  const word = (element, text) => element.dataset.both === undefined ? say(text) : sayBoth(text);
+  // 같은 글을 다시 적어도 브라우저는 배치를 새로 계산한다. 달라진 것만 적는다.
+  for (const element of root.querySelectorAll('[data-say]')) { const text = word(element, element.dataset.say); if (element.textContent !== text) element.textContent = text; }
+  for (const element of root.querySelectorAll('[data-say-label]')) { const text = word(element, element.dataset.sayLabel); if (element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text); }
+  for (const element of root.querySelectorAll('[data-tongue]')) {
+    const lang = element.dataset.both === undefined || chosen() ? tongue : 'ko';
+    if (element.lang !== lang) element.lang = lang;
+  }
+}
+/** 탐색과 전투를 오갈 때 함께 쓰는 창을 그 화면의 언어로 다시 적는다. */
+export function turnBoth() {
+  relabel();
+  dispatchEvent(new Event('lq:both'));
+}
+
+export async function speak(next, records) {
+  if (!Object.hasOwn(tongues, next)) return;
+  const ticket = ++wanted;
+  const loaded = next === 'ko' ? korean : await packs.get(next);
+  if (ticket !== wanted) return;
+  tongue = next; pack = loaded;
+  spelled.clear();
+  records?.confirm(key, next);
+  relabel();
+  dispatchEvent(new Event('lq:language'));
+}
+
+/** 앞서 고른 언어, 없으면 브라우저 언어로 연다. 네 언어가 아니면 영어다. */
+export function browserTongue(saved, languages) {
+  if (Object.hasOwn(tongues, saved ?? '')) return saved;
+  for (const name of languages) { const short = name.slice(0, 2).toLowerCase(); if (Object.hasOwn(tongues, short)) return short; }
+  return 'en';
+}
+let opening;
+/** 로딩에서 고른 언어로 연다. 단추를 누른 뒤 받는 것이 없도록 나머지 언어의 문구도 여기서 받는다. */
+export function openLanguage() {
+  let saved;
+  try { saved = localStorage.getItem(key); } catch { /* 브라우저 언어로 연다 */ }
+  return opening ??= Promise.all([speak(browserTongue(saved, navigator.languages ?? [navigator.language ?? 'ko'])), packs.all()])
+    .catch(() => { opening = undefined; });
+}
+
+/** 멈춤 화면의 언어 네 칸. */
+export function languageKeys(name, signal, records) {
+  const group = document.createElement('div');
+  group.className = name;
+  group.dataset.sayLabel = '언어';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', say('언어'));
+  const keys = Object.entries(tongues).map(([value, text]) => {
+    const key = document.createElement('button');
+    key.type = 'button'; key.lang = value; key.textContent = text;
+    key.addEventListener('click', () => { if (value !== tongue) speak(value, records).catch(() => {}); }, { signal });
+    group.append(key);
+    return key;
+  });
+  const mark = () => { for (const key of keys) key.setAttribute('aria-pressed', String(key.lang === tongue)); };
+  addEventListener('lq:language', mark, { signal });
+  mark();
+  return group;
+}
+/** 작전 지도 위쪽 줄의 언어 목록. */
+export function languageList(name, signal, records) {
+  const list = pickList({ className: name, label: say('언어'), value: tongue,
+    items: Object.entries(tongues).map(([value, text]) => [value, text, value]),
+    change: value => speak(value, records).catch(() => { list.value = tongue; }) });
+  addEventListener('lq:language', () => {
+    list.value = tongue;
+    for (const element of list.children) element.setAttribute('aria-label', say('언어'));
+  }, { signal });
+  return list;
+}

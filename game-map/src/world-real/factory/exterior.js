@@ -1,7 +1,6 @@
 // 서울 건물 제작기 · 외벽 결정(설계 5.1·5.2·5.3·7.3). 지도의 작업자(worker)도 부르므로 DOM과 텍스처를 쓰지 않는다.
 import { buildingStyle, districtPalette, hashId } from '../../mapped/spatial.js';
-import { gable } from '../residential-roofs.js';
-import { tiledRoof } from '../buildings.js';
+import { gable, tiledRoof } from '../../mapped/roof-forms.js';
 import presets from './presets.json' with { type: 'json' };
 import windows from './windows.json' with { type: 'json' };
 import finishes from './finishes.json' with { type: 'json' };

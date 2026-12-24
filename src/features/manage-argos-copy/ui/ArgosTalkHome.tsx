@@ -47,7 +47,7 @@ function Preview({ slot, lines, lang, phone }: { slot: Slot; lines: Line[]; lang
   const written = lines.filter(line => line.text[lang])
   if (!written.length) return <p className="argos-note">글이 없습니다.</p>
   if (slot.where === 'bubble') {
-    const pages = talkPages(lines, lang, { whole: slot.whole, phone })
+    const pages = talkPages(lines, lang, { whole: slot.whole, phone, alone: slot.key === 'signal' })
     return <ol className="argos-bubbles">{pages.map((page, i) => <li key={i} data-phone={phone ? '' : undefined}>
       <b>{`${page.title} ${i + 1}/${pages.length}`}</b>
       {page.rows.map((row, j) => <p key={j} data-own={row.own ? '' : undefined}>{page.who && j === 0 && <i>{page.who} </i>}{row.text}</p>)}

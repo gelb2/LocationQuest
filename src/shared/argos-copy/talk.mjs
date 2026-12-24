@@ -80,7 +80,7 @@ function checkBlocks(blocks, slot, fallback, current) {
     }
     for (const token of needed) if (!found.has(token)) errors.push(`${name}: 채워 넣는 자리 ${token} 빠짐`)
     if (slot.where !== 'bubble') continue
-    const count = talkPages(blocks, lang, { whole: slot.whole, phone: true }).length
+    const count = talkPages(blocks, lang, { whole: slot.whole, phone: true, alone: slot.key === 'signal' }).length
     if (count > talkLimits.pages) errors.push(`${name}: 휴대폰에서 말풍선이 ${count}장이다. ${talkLimits.pages}장까지 적는다`)
   }
   return errors
@@ -218,11 +218,13 @@ function splitLine(text, room) {
 }
 /** 말풍선 한 장에 담는 글자 수. */
 const pageRoom = (lang, phone) => (phone ? 64 : 110) / (lang === 'en' || lang === 'de' ? 0.55 : 1)
-/** 한 장에 모두 담는 벌은 이만큼까지 한 장이다. 넘으면 다른 벌처럼 나눈다. */
+/** 한 장에 모두 담는 벌은 휴대폰 밖에서 이만큼까지 한 장이다. 넘으면 다른 벌처럼 나눈다. */
 const wholeRooms = 4
 /** 말풍선의 장: 제목, 말하는 이, 줄과 그 줄이 혼잣말인지. */
-export function talkPages(blocks, lang, { whole = false, phone = false } = {}) {
+export function talkPages(blocks, lang, { whole = false, phone = false, alone = false } = {}) {
   const room = pageRoom(lang, phone), pages = []
+  // 휴대폰에서는 한 장짜리 벌도 나눈다. 다시 받는 알림(alone)은 어디서나 한 장이다.
+  whole &&= !phone || alone
   if (whole) {
     const said = blocks.filter(({ kind, text }) => (kind === 'line' || kind === 'own') && text[lang] && !isTitle(text[lang])).map(({ text }) => text[lang].replace(/^>/u, '').trim()).filter(Boolean)
     whole = said.length <= talkLimits.rows && said.join('\n').length <= room * wholeRooms
