@@ -13,7 +13,6 @@
     "game-map/src/battle/index.js # createBattle": 509,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,
     "game-map/src/world-real/factory/models/peace-hall.js # peaceHall": 456,
-    "game-map/src/battle/drivers.js # wireDrivers": 378,
     "game-mode/src/escort/mesh.js # shapeEscortTank": 372,
     "game-map/src/battle/decks.js # wireDecks": 368,
     "game-map/src/world-real/far-ground.js # makeFarGround": 355,
