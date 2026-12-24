@@ -57,7 +57,7 @@ function showCredit(foot, city) {
   return list=>{for(const text of list){const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href='/licenses';all.before(link);}};
 }
 
-export function startMappedExplorer(configuration, boot) {
+export function startMappedExplorer(configuration, boot, cover) {
   const board=configuration.getAll('view').includes('board');
   if(board){
     configuration.set('city','seoul');
@@ -82,7 +82,7 @@ export function startMappedExplorer(configuration, boot) {
   let tabStore;
   try{tabStore=window.sessionStorage;}catch{/* 저장을 거부하면 표시 없이 연다. */}
   const guard=preparationGuard(tabStore,window);
-  let cover, switching=false, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
+  let switching=false, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
 
   async function prepareEntry(scene, signal) {
     if(!scene.flyingOver)throw new Error('서울 첫 비행을 시작하지 못했습니다.');

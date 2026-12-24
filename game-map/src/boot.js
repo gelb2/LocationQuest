@@ -123,6 +123,17 @@ export function mountBoot() {
   return boot;
 }
 
+/** 첫 화면을 띄우지 않는 페이지는 그 화면을 로딩 막의 원본으로 남긴다. 닫힌 홈 화면 앱은 첫 주소로 다시 열려 전투를 잇는데, 첫 화면 페이지에는 원본이 따로 없다. */
+export function keepLoadingScreen() {
+  const screen = document.getElementById('boot');
+  if (!screen) return;
+  if (document.getElementById('boot-template')) return screen.remove();
+  const source = document.createElement('template');
+  source.id = 'boot-template';
+  source.content.append(screen);
+  document.body.append(source);
+}
+
 /** 지도나 전투를 만드는 동안 첫 화면과 같은 로딩 막으로 덮는다. 터치 기기가 쓴다.
  * `over` 는 열린 지도 위에 덮는 경우다. 화면 배치를 바꾸지 않아 지도의 크기가 그대로다. */
 export function coverLoading(battle, over) {
