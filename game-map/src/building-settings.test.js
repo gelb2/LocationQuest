@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { applyBuildingSettings, buildingSettingsSteps, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, pointLike, roofKind } from './mapped/building-settings.js';
+import { applyBuildingSettings, buildingSettingsSteps, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, pointLike, publishedSettings, roofKind, withEdits } from './mapped/building-settings.js';
 import { makeBuildingUse } from './world-real/building-use.js';
 import { storeys } from './mapped/facade-grid.js';
 
@@ -108,6 +108,83 @@ test('설정은 지도 자료 옆의 파일을 바로 읽는다: 없는 주소�
   assert.equal(loaded.revision, 7);
   assert.deepEqual(await loaded.tileSettings('-13_0'), { k: { v: 1 } });
   assert.deepEqual(asked, ['/x/buildings/current.json', '/x/buildings/tiles/-13_0-h1.json.gz']);
+});
+
+const KEY = 'gis_buildings/11140000000001', OTHER = 'gis_buildings/11140000000002';
+function deployed(more = {}) {
+  const json = value => Buffer.from(JSON.stringify(value));
+  const found = {
+    '/x/buildings/current.json': json({ v: 1, city: 'seoul', revision: 86, tiles: { '1_1': 'h1', '2_2': 'h2' } }),
+    '/x/buildings/tiles/1_1-h1.json.gz': gzipSync(JSON.stringify({ v: 1, tile: '1_1', buildings: {
+      [KEY]: { v: 1, facade: { preset: 'brick-red', tone: 3 } }, [OTHER]: { v: 1, keep: 1 } } })),
+    '/x/buildings/tiles/2_2-h2.json.gz': gzipSync(JSON.stringify({ v: 1, tile: '2_2', buildings: { k: { v: 1 } } })),
+    ...Object.fromEntries(Object.entries(more).map(([url, value]) => [url, json(value)])),
+  };
+  const asked = [], answer = files(found);
+  return { asked, load: ({ late, ...options } = {}) => loadBuildingSettings({ base: '/x/', published: '/p/', fetcher: (url, init) => { asked.push(url); return (late?.[url] ?? answer)(url, init); }, ...options }) };
+}
+const oneEdit = { '/p/edits': { v: 1, city: 'seoul', revision: 3, edits: { '1_1': 'e1' } } };
+
+test('관리자가 올린 건물만 배포 파일 위에 겹치고, 고친 조각 목록은 한 번만 묻는다', async () => {
+  const { asked, load } = deployed({ ...oneEdit,
+    '/p/edits/1_1-e1': { v: 1, tile: '1_1', buildings: { [KEY]: { v: 1, facade: { tone: 9 } }, [OTHER]: { v: 1, facts: { floors: 4 } } } } });
+  const settings = await load();
+  assert.deepEqual(await settings.tileSettings('1_1'), {
+    [KEY]: { v: 1, facade: { preset: 'brick-red', tone: 9 }, o: 1 }, [OTHER]: { v: 1, facts: { floors: 4 }, o: 1 } });
+  assert.deepEqual(await settings.tileSettings('2_2'), { k: { v: 1 } });
+  assert.deepEqual(await settings.tileSettings('9_9'), {});
+  assert.deepEqual(asked.filter(url => url.startsWith('/p/')), ['/p/edits', '/p/edits/1_1-e1']);
+});
+
+test('발행본을 못 받거나 형식이 다르면 배포 파일로 연다', async () => {
+  const plain = { v: 1, facade: { preset: 'brick-red', tone: 3 } };
+  for (const more of [{}, { '/p/edits': { places: [] } }, { '/p/edits': null }, oneEdit, { ...oneEdit, '/p/edits/1_1-e1': { v: 2 } },
+    { ...oneEdit, '/p/edits/1_1-e1': { v: 1, tile: '1_1', buildings: { [KEY]: { v: 1, facade: { tone: 99 } } } } }]) {
+    assert.deepEqual((await (await deployed(more).load()).tileSettings('1_1'))[KEY], plain);
+  }
+});
+
+test('발행본이 답하지 않아도 3초 뒤 배포 파일로 연다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const silent = await loadBuildingSettings({ base: '/x/', published: '/p/', fetcher: url => url.startsWith('/p/') ? new Promise(() => {}) : files({
+    '/x/buildings/current.json': Buffer.from(JSON.stringify({ v: 1, city: 'seoul', revision: 86, tiles: {} })) })(url) });
+  let got;
+  silent.tileSettings('1_1').then(value => { got = value; });
+  for (let i = 0; i < 29; i++) { t.mock.timers.tick(100); await new Promise(setImmediate); }
+  assert.equal(got, undefined);
+  for (let i = 0; i < 3; i++) { t.mock.timers.tick(100); await new Promise(setImmediate); }
+  assert.deepEqual(got, {});
+});
+
+test('서울 배포 목록이 3초를 넘겨 와도 기다려서 관리자가 올린 건물을 겹친다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { asked, load } = deployed({ ...oneEdit, '/p/edits/1_1-e1': { v: 1, tile: '1_1', buildings: { [KEY]: { v: 1, facade: { tone: 9 } } } } });
+  const current = async () => { await new Promise(resolve => setTimeout(resolve, 12000)); return Response.json({ v: 1, city: 'seoul', revision: 86, tiles: { '1_1': 'h1' } }); };
+  const settings = load({ requiredTiles: { '1_1': {} }, late: { '/x/buildings/current.json': current } });
+  for (let i = 0; i < 125; i++) { t.mock.timers.tick(100); await new Promise(setImmediate); }
+  assert.equal((await (await settings).tileSettings('1_1'))[KEY].facade.tone, 9);
+  assert.equal(asked.filter(url => url === '/x/buildings/current.json').length, 1);
+});
+
+test('배포한 뒤에 올린 부품 모형은 발행본에서 받는다', async () => {
+  const model = { '/p/models/0123456789ab': { v: 1, name: '새 모형', ops: [] } };
+  assert.equal((await (await deployed({ ...oneEdit, ...model }).load()).model('0123456789ab')).name, '새 모형');
+  const none = deployed(model);
+  await assert.rejects((await none.load()).model('0123456789ab'));
+  assert.ok(!none.asked.includes('/p/models/0123456789ab'));
+});
+
+test('편집기의 초안은 이미 올린 값이 아니라 배포 파일의 값 위에 얹힌다', () => {
+  const entries = { [KEY]: { v: 1, facade: { preset: 'brick-red', tone: 3 } } };
+  const live = withEdits(entries, { [KEY]: { v: 1, facade: { tone: 9 } } });
+  assert.deepEqual(withEdits(live, { [KEY]: { v: 1, roof: { shape: 'flat' } } })[KEY], { v: 1, facade: { preset: 'brick-red', tone: 3 }, roof: { shape: 'flat' }, o: 1 });
+  assert.equal(withEdits(live, { [KEY]: { v: 1 } })[KEY], entries[KEY]);
+  assert.equal(withEdits(live, undefined), live);
+});
+
+test('서울 지도는 관리자가 올린 건물 설정을 받는다', () => {
+  assert.equal(publishedSettings, '/api/map/buildings/seoul/');
+  assert.match(readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8'), /loadBuildingSettings\(\{[^}]*published: publishedSettings/);
 });
 
 test('keep가 붙은 건물은 윤곽도 값도 그대로다', () => {

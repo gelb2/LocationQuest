@@ -186,6 +186,7 @@ def checks(request, query, web_query, origin, account, db_log):
     assert all(set(entry) <= allowed for entry in sent["items"]), sent
     assert account not in json.dumps(sent) and not any(words in json.dumps(sent, ensure_ascii=False) for words in ("대기 문구", "승인 전 본문"))
     assert send("GET", PUBLIC, signed=False, **{"If-None-Match": header["etag"]})[0] == 304
+    assert send("GET", PUBLIC, signed=False, **{"If-None-Match": "W/" + header["etag"].removeprefix("W/")})[0] == 304
     added = db_log.read_bytes()[start:].decode(errors="replace")
     assert "statement:" not in added and "execute " not in added, "게임이 읽는 주소가 DB를 읽었습니다:\n" + added[:500]
     assert post(PUBLIC, {}, signed=False)[0] == 405

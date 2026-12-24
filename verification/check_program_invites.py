@@ -102,3 +102,8 @@ def check_program_invites(request, query, origin, cookie, fixture_id):
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print("초대 코드: 키 해시만 저장, 같은 요청 번호 재사용 거절, 틀린 코드에 계정을 만들지 않음, 맞는 코드로 익명 참가와 코스 안내, 같은 계정 재사용 시 기존 참가, "
           "남은 1자리에 동시 2명 중 1명만 참가, 만료·취소 코드 거절, 틀린 코드 10번 뒤 차단을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

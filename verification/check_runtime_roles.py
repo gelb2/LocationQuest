@@ -116,3 +116,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
     assert run("SELECT count(*) FROM take_evidence_job()", WORKER_ROLE).stdout.strip() == "0"
     if not quiet:
         print(f"분리한 PostgreSQL 두 연결에서 금지 동작 {sum(map(len, forbidden.values()))}건을 거절했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

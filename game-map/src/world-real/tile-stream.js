@@ -24,6 +24,26 @@ export function canRetireFlight(tile, start, end, extent) {
     z < Math.min(start.z, end.z) - extent || z > Math.max(start.z, end.z) + extent;
 }
 
+/** 미리 받던 조각의 파일을 버린다. 받는 중이면 끊고, 이미 받은 압축본은 버퍼 풀로 돌려준다. */
+export function dropEarly(loads, id, { settings, recycle }) {
+  const first = loads.get(id);
+  if (!first) return;
+  loads.delete(id);
+  first.controller.abort();
+  for (const packed of first.packedLayers.values()) recycle(packed);
+  first.packedLayers.clear();
+  settings.release(id);
+}
+
+/** 앞길에서 빠진 조각의 파일을 버린다. `route` 에 있는 것은 전투가 짓거나 길에서 빠질 때까지 목록에 둔다. */
+export function trimLaunch(waiting, loads, route, drop) {
+  for (const id of waiting) {
+    if (loads.has(id) && route.includes(id)) continue;
+    drop(id);
+    waiting.delete(id);
+  }
+}
+
 const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
 
 /** A short retry keeps its place in the fetch limit, including during the opening view.
@@ -57,6 +77,36 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
 
 /** 꼭 있어야 하는 조각도 다시 받는 동안은 기다린다. 약 8초 동안 다섯 번 못 받으면 포기한다. */
 export const outOfReach = tile => tile?.state === 'failed' && !(tile.retryDelay < 8000);
+
+/** 평면도가 없는 조각은 켤 수 없다. 작업 스레드와 페이지가 모두 그리지 못한 조각을 `again(id)` 으로 한 번 다시 짓는다.
+ * 다시 지어도 못 그리면 거짓을 돌려주고, 그 자리는 먼 땅이 메운다. */
+export function planRetry(again) {
+  const tried = new Set();
+  return {
+    failed(tile) {
+      if (!ownsSlot(tile) || tried.has(tile.id)) return false;
+      tried.add(tile.id);
+      again(tile.id);
+      return true;
+    },
+    drawn(tile) { tried.delete(tile.id); },
+  };
+}
+
+/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 가까운 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
+ * three.js 는 `visible` 이 거짓일 때만 건너뛰므로 늘 참이나 거짓으로 답한다. */
+export function farShown({ far, above, missing, battle, since }) {
+  return Boolean(far && (above || missing || battle && since < 1.25));
+}
+
+/** 받는 범위를 떠난 조각을 닫는다. `slowly` 인 조각은 앞 조각의 자원을 다 비운 뒤 하나씩 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다. */
+export function leaveTiles(tiles, stays, slowly, retire, close) {
+  for (const tile of [...tiles.values()]) {
+    if (stays(tile)) continue;
+    if (!slowly(tile)) close(tile);
+    else if (!retire.busy) close(tile, true);
+  }
+}
 
 /** New and retried tiles share one budget. A retry already owns a slot. `starts` 는 이번에 새로 요청할 조각의 최대 수다. */
 export function streamRequests(tiles, wanted, limit, open, retry, now = performance.now(), starts = Infinity) {
