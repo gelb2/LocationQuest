@@ -132,6 +132,7 @@ async function session(kind, seed, each, course) {
         map.show(places, places[0].point); map.height(...places[0].point); map.route(places.map(place => place.point)); map.focus(places[0]); return '';
       },
       pick(index) { if (!places) return false; say('코스가 받음', index); if (places[index]) map.focus(places[index]); return true; },
+      look() { say('코스 다시 봄', map.ready()); },
       end() { if (!places) return; say('코스 끝', map.ready()); if (map.ready()) { map.route(); map.back(); } places = undefined; },
     };
   };
