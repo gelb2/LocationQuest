@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { bakeLandmarks } from './tools/bake-landmarks.mjs';
-import { packFinishes, packHanCover } from './tools/pack-pictures.mjs';
+import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
@@ -57,6 +57,8 @@ const packedLayers = () => {
       const seoul = join(out, 'cities/seoul');
       if (existsSync(join(seoul, 'far/ground.json'))) await packSeoulDistance(seoul);
       await packHanCover(seoul);
+      for (const root of [out, seoul]) await packFarPicture(root);
+      await packPhotos(join(out, 'assets/surfaces'));
       await packFinishes(join(out, 'assets/facades'));
       // The photographed surfaces in a GPU's own format compress as well; the map asks for the packed copy first.
       for (const file of readdirSync(join(out, 'assets/surfaces')).filter(name => name.endsWith('.ktx'))) writeFileSync(join(out, 'assets/surfaces', file + '.gz'), gzipSync(readFileSync(join(out, 'assets/surfaces', file)), { level: 9 }));

@@ -2,6 +2,7 @@
 import { billowPixels } from './billows.js';
 import { packCars } from './arrival-cars.js';
 
-const dust = billowPixels(), transfer = [dust.buffer];
-const cars = packCars(transfer);
-self.postMessage({ dust, cars }, transfer);
+self.onmessage = ({ data: side }) => {
+  const dust = billowPixels(side), transfer = [dust.buffer], cars = packCars(transfer);
+  self.postMessage({ dust, cars }, transfer);
+};

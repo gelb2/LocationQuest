@@ -563,6 +563,12 @@ export function startMappedExplorer(configuration, boot, cover) {
         await prepareEntry(candidate,signal);
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
+      } else if(ticket===1&&next==='3d'&&!battle) {
+        // 전투를 준비하지 못해도 탐색 지도는 연다. 받지 못한 모듈은 남아 있으므로 투입할 때 페이지를 새로 연다.
+        await candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}});
+        if(leaving)await new Promise(()=>{});
+        if(stale()){dispose(candidate);return;}
+        if(graphicsLost)throw graphicsLost;
       }
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring&&!keep) candidate.restore(kept.view);
@@ -743,7 +749,7 @@ export function startMappedExplorer(configuration, boot, cover) {
           if(fromBoot)await bootOpening;
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
           if(!renderer?.openArmory)return;
-          // 주소로 바로 연 탐색 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
+          // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
           const waiting=renderer.battleReady?undefined:loadingCover();
           try{await guard.run(()=>renderer.openArmory(at,waiting));}
           finally{waiting?.close();}

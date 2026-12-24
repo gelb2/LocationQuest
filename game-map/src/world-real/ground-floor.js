@@ -4,7 +4,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
-import { signAcross, signBoards as boards, signKind, signPaint, signSheet } from './letters.js';
+import { signAcross, signBoards as boards, signKind, signPaint, signScale, signSheet } from './letters.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -20,7 +20,7 @@ function* signMaterial(names, borrow) {
     ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
     ctx.fillText(name, left + signCell.width / 2, 17, signCell.width - 12);
   }, borrow && (() => (material = borrow('Shop signs')).map));
-  const { height } = map.image;
+  const height = map.image.height / signScale;
   map.repeat.set(1, 2048 / height);
   map.offset.set(0, 1 - 2048 / height);
   return material ?? signPaint({ name: 'Shop signs', map, roughness: .62 });
@@ -44,7 +44,7 @@ function* bladeMaterial(names, borrow) {
     ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
     [...name].forEach((letter, row) => ctx.fillText(letter, left + blade.width / 2, blade.height / 2 + (row - (name.length - 1) / 2) * step));
   }, borrow && (() => (material = borrow('Blade signs')).map));
-  const { height } = map.image;
+  const height = map.image.height / signScale;
   map.repeat.set(1, 1024 / height);
   map.offset.set(0, 1 - 1024 / height);
   return material ?? signPaint({ name: 'Blade signs', map, roughness: .6 });

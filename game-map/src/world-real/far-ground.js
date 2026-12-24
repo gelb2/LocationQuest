@@ -7,7 +7,7 @@ import { hanMask } from './far-han.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
-import { touch } from './picture-size.js';
+import { tier, touch } from './picture-size.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
@@ -35,7 +35,7 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
   const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
   const [bytes, image, boxBytes, river, landmarks] = await Promise.all([
     read(tower?.heights ?? opening?.terrain.file ?? (local ? meta.districts.heights : meta.heights.file), length),
-    fetchChecked(path + (tower?.picture ?? (crop ? crop.file : meta.picture.file)), fetcher, signal, 8_000_000),
+    fetchChecked(path + (tower?.picture ?? (crop ? crop.file : meta.picture[tier] ?? meta.picture.file)), fetcher, signal, 8_000_000),
     group.cells ? readDistrict(group, read) : group.packed ? fetchLayer(path + group.file, fetcher, signal, group.count * 9)
       : read(group.file, group.count * 9),
     han, models,

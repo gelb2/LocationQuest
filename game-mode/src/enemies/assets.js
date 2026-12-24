@@ -1,4 +1,5 @@
-import { touch } from '../../../game-map/src/world-real/picture-size.js';
+import { fitted } from '../../../game-map/src/pictures/fitted.js';
+import { sizes, touch } from '../../../game-map/src/world-real/picture-size.js';
 import * as THREE from '../compat/three.js';
 import { flyingTurret } from './wrecks.js';
 export { crushedWrecks, wreckInventory, releaseWrecks } from './wrecks.js';
@@ -109,11 +110,11 @@ function generateScorchedWreckMat(baseRgb, rustRgb, seed) {
     ctxE.fillStyle = ge; ctxE.beginPath(); ctxE.arc(x, y, r, 0, Math.PI * 2); ctxE.fill();
   }
 
-  const map = new THREE.CanvasTexture(cA); map.colorSpace = THREE.SRGBColorSpace;
+  const map = new THREE.CanvasTexture(fitted(cA, sizes.wreck)); map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(1.8, 1.8);
-  const rMap = new THREE.CanvasTexture(cR);
+  const rMap = new THREE.CanvasTexture(fitted(cR, sizes.wreck));
   rMap.wrapS = rMap.wrapT = THREE.RepeatWrapping; rMap.repeat.set(1.8, 1.8);
-  const eMap = new THREE.CanvasTexture(cE); eMap.colorSpace = THREE.SRGBColorSpace;
+  const eMap = new THREE.CanvasTexture(fitted(cE, sizes.wreck)); eMap.colorSpace = THREE.SRGBColorSpace;
   eMap.wrapS = eMap.wrapT = THREE.RepeatWrapping; eMap.repeat.set(1.8, 1.8);
 
   return new THREE.MeshStandardMaterial({
