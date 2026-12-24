@@ -87,7 +87,21 @@ export function reloadInFront(page = document, place = location, wait = setTimeo
   }, 4000);
 }
 
-/** 지도가 열리지 않았거나 다시 열린 까닭을 센다. 브라우저 종류와 판만 함께 남는다. */
-export function tellFailure(kind) {
-  fetch('/api/failures', { method: 'POST', keepalive: true, body: JSON.stringify({ failures: [kind + ' game-map'] }) }).catch(() => {});
+/** 지도가 열리지 않았거나 다시 열린 까닭을 센다. 화면은 탐색과 전투로 가르고, 브라우저 종류와 판만 함께 남는다. */
+export function tellFailure(kind, { place = location, send = fetch } = {}) {
+  const screen = new URLSearchParams(place.search).has('battle') ? 'game-map/battle' : 'game-map';
+  send('/api/failures', { method: 'POST', keepalive: true, body: JSON.stringify({ failures: [kind + ' ' + screen] }) }).catch(() => {});
+}
+
+/** 잡지 못한 스크립트 오류를 탐색과 전투에서 한 번씩만 센다. 확장 프로그램의 오류, 취소, 연결이 끊겨 받지 못한 파일은 세지 않는다. */
+export function watchScripts(page = window, tell = tellFailure) {
+  const told = new Set();
+  const count = error => {
+    const battle = new URLSearchParams(page.location.search).has('battle');
+    if (told.has(battle) || page.navigator.onLine === false || !error?.stack?.includes(page.location.origin + '/') || error.name === 'AbortError' || lostFile(error)) return;
+    told.add(battle);
+    tell('script_failed');
+  };
+  page.addEventListener('error', event => count(event.error));
+  page.addEventListener('unhandledrejection', event => count(event.reason));
 }
