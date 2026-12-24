@@ -46,3 +46,10 @@ test('탐색에서 마우스를 떼도 지도의 커서를 바꾸지 않는다',
   assert.equal(canvas.style.cursor, '');
   assert.equal(run.held(), false);
 });
+
+test('지도 페이지는 처음부터 끝까지 같은 어두운 바탕이고, 당겨도 새로고침되지 않는다', () => {
+  // 무장고는 body 를 숨긴다. 그 뒤로 html 의 바탕이 보인다.
+  const page = read('game-map/src/landscape.css').match(/^html \{([^}]*)\}/m)[1];
+  assert.match(page, /background: #0e1416;/);
+  assert.match(page, /overscroll-behavior: none;/);
+});
