@@ -100,7 +100,9 @@ test('지도와 게임 모드의 보안 정책은 기기 파일의 blob 소리�
   const config = read('../../next.config.mjs');
   assert.match(config, /"media-src blob:", musicFrame/);
   assert.match(config, /"media-src 'self' blob:"/);
-  assert.ok(!/googleapis/.test(config));
+  // 구글 주소는 유튜브 계정의 클라이언트 ID가 있을 때만 연다. 주소와 파일로 연결한 곡은 바깥 연결이 없다.
+  assert.match(config, /accountConnect = youtubeAccount \? ' https:\/\/www\.googleapis\.com https:\/\/oauth2\.googleapis\.com' : ''/);
+  assert.equal(config.match(/googleapis\.com/g).length, 2);
 });
 
 test('영상 칸은 200px 이상이고, 음악이 효과음 장치를 쓰거나 줄이지 않는다', () => {

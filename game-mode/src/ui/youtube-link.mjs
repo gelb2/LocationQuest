@@ -22,7 +22,15 @@ export function parseYouTube(text) {
   return videoId.test(video ?? '') ? { kind: 'video', id: video } : null;
 }
 
-const known = item => Boolean(item) && typeof item.id === 'string' && Boolean((item.kind === 'video' ? videoId : item.kind === 'playlist' ? listId : null)?.test(item.id));
+/** 계정에서 가져온 곡(account: 읽은 시각)은 30일이 지나면 쓰지 않고 지운다(YouTube API 개발자 정책 III.E.4). */
+const fresh = item => item?.account === undefined || Date.now() - item.account < 30 * 86_400_000;
+const videoList = videos => Array.isArray(videos) && videos.length > 0 && videos.every(id => videoId.test(id));
+function known(item) {
+  if (!item || typeof item.id !== 'string' || !fresh(item) || (item.videos !== undefined && !videoList(item.videos))) return false;
+  if (item.kind === 'video') return videoId.test(item.id);
+  // 좋아요 표시한 영상(LL)은 영상 번호를 함께 적은 것만 튼다.
+  return item.kind === 'playlist' && (listId.test(item.id) || (item.id === 'LL' && videoList(item.videos)));
+}
 function read() {
   try {
     const saved = JSON.parse(localStorage.getItem(youtubeStore));
@@ -32,7 +40,7 @@ function read() {
 const raw = saved => Array.isArray(saved.items) ? saved.items : [];
 function write(change) {
   const saved = read();
-  try { localStorage.setItem(youtubeStore, JSON.stringify({ v: 1, ...saved, items: change(raw(saved)) })); return true; } catch { return false; }
+  try { localStorage.setItem(youtubeStore, JSON.stringify({ v: 1, ...saved, items: change(raw(saved).filter(fresh)) })); return true; } catch { return false; }
 }
 const same = (a, b) => a?.kind === b.kind && a?.id === b.id;
 
@@ -43,9 +51,9 @@ export const saveYouTube = item => write(items => items.some(each => same(each, 
 export const removeYouTube = item => write(items => items.filter(each => !same(each, item)));
 
 /** 플레이어 목록의 한 줄. */
-export const youtubeTrack = ({ kind, id, title }) => {
+export const youtubeTrack = ({ kind, id, title, account, videos }) => {
   const named = typeof title === 'string' && title.trim() || '';
-  return { own: 'youtube', key: `yt:${kind}:${id}`, kind, id, named,
+  return { own: 'youtube', key: `yt:${kind}:${id}`, kind, id, named, ...(account && { account }), ...(videos && { videos }),
     title: kind === 'playlist' ? 'YouTube 재생목록' + (named ? ' · ' + named : '') : named || 'YouTube 영상' };
 };
 export const youtubePage = ({ kind, id }) => 'https://www.youtube.com/' + (kind === 'playlist' ? 'playlist?list=' : 'watch?v=') + encodeURIComponent(id);

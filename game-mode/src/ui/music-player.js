@@ -10,6 +10,8 @@ import { localFile } from './local-file.js';
 import { videoFrame } from './video-frame.js';
 import { audioFile, fileRecord, fileTrack, removeFile, storeFile, storedFiles } from './user-files.mjs';
 import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubePage, youtubeTrack } from './youtube-link.mjs';
+import { takeReturn } from './youtube-account.mjs';
+import { youtubePanel } from './youtube-panel.js';
 import './music-player.css';
 import { icon as battleIcon } from '../../../game-map/src/battle/icons.js';
 import { boxOf, screenHeight, screenWidth } from '../landscape.js';
@@ -349,6 +351,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function unfold(on) {
     list.hidden = !on; title.setAttribute('aria-expanded', String(on));
+    if (!on) panel?.dismiss();
     // 전투와 낮은 화면에는 목록과 영상 칸이 함께 들어가지 않는다. 목록을 펴는 동안에는 영상을 멈춘다.
     if (on && own() === 'youtube' && (inBattle() || screenHeight() < LIST_TALL)) { stop(); dock.dataset.covered = ''; }
     else { delete dock.dataset.covered; if (!on) showVideo(); }
@@ -491,6 +494,18 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     wants = true; unfold(false); choose(index);
     if (!saved) tell('unsaved');
   });
+  const panel = youtubePanel({
+    list, adding, battle: inBattle,
+    play(saved) {
+      const kept = saveYouTube(saved), item = youtubeTrack(youtubeItems().find(each => each.kind === saved.kind && each.id === saved.id) ?? saved);
+      const index = connect(item);
+      Object.assign(items[index], { videos: undefined }, item); rows[index].pick.textContent = item.title;
+      wants = true; unfold(false); choose(index);
+      if (!kept) tell('unsaved');
+    },
+    forget() { for (const item of items.filter(each => each.account)) discard(item); },
+    shown() { if (!inBattle() && dock.style.top) placed(); }
+  });
   // 글을 치는 키는 주행 키까지 게임에 보내지 않는다.
   for (const type of ['keydown', 'keyup']) address.addEventListener(type, event => event.stopPropagation());
   addFile.addEventListener('click', () => picker.click());
@@ -602,6 +617,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   if (space) space.append(dock);
   home.append(key, space ?? dock);
   const saved = keep.get(OPEN); open(!collapsed && !cramped() && (saved ? saved === '1' : matchMedia('(min-width: 768px) and (pointer: fine)').matches));
+  // 구글 로그인에서 돌아왔으면 계정 화면을 편다.
+  const back = panel && takeReturn();
+  if (back) { open(true); unfold(true); panel.show(back.failed); }
   if (recovery?.playing) {
     if (document.hidden) allowRetry();
     else start();
