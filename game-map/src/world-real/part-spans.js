@@ -30,6 +30,10 @@ function wayOf(position, a, b, c) {
   return Math.min(ways - 1, Math.floor((Math.atan2(z, x) / Math.PI / 2 + 1) % 1 * ways));
 }
 
+/** 먼 기와지붕의 이름과, 가까운 지붕과 다른 만큼(m). 지붕 곡면과 추녀 끝을 성글게 나눈 데서 생긴다. 그 차이가 화면에서 1화소보다 작은 구간은 먼 지붕을 보낸다. 가까운 지붕과 먼 지붕은 상자가 같아 한 구간에서 하나만 나온다. */
+export const farRoofs = 'Far tiled roofs', farRoofError = .22;
+const rough = new Map([['Tiled roofs', { error: farRoofError, far: false }], [farRoofs, { error: farRoofError, far: true }]]);
+
 // 묶는 동안만 쓰는 자리. 조각마다 새로 잡지 않는다.
 const scratch = {};
 function room(name, Type, length) {
@@ -371,12 +375,12 @@ function attributeOf(name, form, array) {
 }
 
 /** 묶음 이름. 이 이름의 메시만 묶는다. 이름이 재질을 정한다. */
-const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'],
+const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'], [farRoofs, farRoofs], ['Fortress wall', 'Fortress wall'],
   ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel']];
 /** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 64m 칸으로 나눈다. */
-const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel']);
-/** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠). 등진 면은 앞면이나 지붕에 가려 있다. */
-const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation)\b/.test(key) && 'closed';
+const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
+/** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠나 묶음 이름). 등진 면은 앞면이나 지붕에 가려 있다. */
+const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
 /** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
 const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
@@ -403,6 +407,8 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
     if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = cellSpans(mesh.geometry);
+    // 주인이 없는 지붕은 삼각형마다 칸이 정해져 두 지붕의 칸이 어긋난다. 이때는 늘 가까운 지붕을 보낸다.
+    if (rough.has(mesh.name)) { const { far, error } = rough.get(mesh.name); mesh.geometry.userData.spans.rough = { far, error: mesh.geometry.userData.owners ? error : Infinity }; }
     if (house !== undefined) mesh.userData.houses = true;
     parent.add(mesh);
     for (const old of meshes) old.removeFromParent();
@@ -447,6 +453,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
+    if (spans.rough && spans.rough.far !== (pixels > 0 && camera.isPerspectiveCamera && spans.rough.error * scale < away)) continue;
     const level = spans.whole ? 0 : levelFor(pixels * away / scale);
     if (spans.turns && camera.isPerspectiveCamera && away >= turnFrom && (ey - spans.turns.low[i]) * roofSpan * scale < away * away) {
       const { turns } = spans;
