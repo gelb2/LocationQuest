@@ -9,6 +9,7 @@ import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { collapseBuilding } from '../../../game-mode/src/world/buildings.js';
 import { clearedKey } from './ground.js';
+import { highPose, highTake, lowPose, lowWaits, takes } from './fall-takes.js';
 import { holdOfBuilding } from './hold.js';
 
 /** 적이 맞았을 때 튀는 수(조각·불티), 조각 크기(m), 빠르기(m/s). */
@@ -193,7 +194,7 @@ export function wireCrumble() {
   const fallStock = new ReusePool(fallRoom, () => ({
     b: null, frame: null, parts: [], lobes: [0, 0, 0], lobed: false, side: [0, 0],
     stock: Array.from({ length: 14 }, () => ({ grp: null, far: false, localY: 0, h: 0, origMats: null })),
-    first: 0, low: false, tall: false, v: 0, age: 0, floor: 0, pile: 0, lean: 0, dust: 0, smoke: 0, seep: 0, open: 0, ruin: false, ended: 0,
+    first: 0, low: false, tall: false, take: 0, table: 0, v: 0, age: 0, floor: 0, pile: 0, dust: 0, smoke: 0, seep: 0, open: 0, ruin: false, ended: 0,
   }), oldest => forget(falls.indexOf(oldest)));
   /** 순서를 지키며 무너짐 하나를 빼고 기록을 돌려놓는다. */
   function forget(index) {
@@ -244,13 +245,13 @@ export function wireCrumble() {
       const { grp } = b.tiers[t], pieces = grp.userData.cuts ?? grp.children;
       for (let i = 0; i < pieces.length; i++) if (pieces[i].userData.torn) pieces[i].visible = true;
     }
-    const f = fallStock.dequeue(), { parts } = f;
+    const f = fallStock.dequeue(), { parts } = f, take = f.take = Math.floor(r() * takes);
     parts.length = 0;
     for (let i = 0; i < b.tiers.length; i++) {
       const tier = b.tiers[i], part = f.stock[i];
       part.grp = tier.grp; part.far = tier.far; part.localY = tier.localY; part.h = tier.h; part.origMats = tier.origMats;
       part.y = tier.localY; part.crushed = 0; part.dx = 0; part.dz = 0; part.lean = 0; part.yaw = 0;
-      part.spin = spread(.09); part.slip = .5 + r() * .8; part.wait = tier.far ? .42 + r() * .12 : 0;
+      part.wait = tier.far ? lowWaits[take] : 0;
       part.done = part.burst = part.half = false; part.v = part.drop = part.top = undefined;
       // 낮은 층부터. 높이가 같으면 떼어 낸 차례를 지킨다.
       let to = parts.length;
@@ -268,7 +269,8 @@ export function wireCrumble() {
     const pile = parts[first]?.localY ?? 0;
     f.b = b; f.frame = b.frame; f.first = first; f.low = low; f.tall = tall; f.v = low ? 1.2 : .6; f.floor = first; f.pile = pile;
     f.side[0] = -px; f.side[1] = -pz;
-    f.age = f.lean = f.dust = f.smoke = f.seep = f.open = f.ended = 0;
+    f.table = low ? 0 : highTake(tall, parts.length, first, (b.h - (parts[0]?.localY ?? 0)) / Math.max(1, parts.length), take);
+    f.age = f.dust = f.smoke = f.seep = f.open = f.ended = 0;
     f.ruin = f.lobed = false;
     falls.push(f);
     if (hit) for (let i = 0; i < 14; i++) field.puff(hit.x + spread(2), hit.y + spread(2), hit.z + spread(2), spread(16), 3 + r() * 8, spread(16), .34, .08, .5 + r() * .6, 1, 1, true);
@@ -296,12 +298,11 @@ export function wireCrumble() {
       all = false;
       part.wait -= dt;
       if (part.wait > 0) { part.dx = spread(.1); part.dz = spread(.1); pose(f, part, part.y); continue; }
+      lowPose(f.take, part, -part.wait, f.side);
       part.v = (part.v ?? .8) + 9.5 * dt;
       part.drop = (part.drop ?? 0) + part.v * dt;
       const under = part.far ? farTop : nearTop, bottom = Math.max(under, part.localY - part.drop), top = part.localY + part.h - part.drop;
       part.crushed = clamp(1 - (top - bottom) / part.h, part.crushed, .94);
-      part.lean = Math.min(.62, part.lean + dt * (part.far ? .34 : .62) * (1 + part.localY / f.b.h));
-      part.yaw += part.spin * dt * 2; part.dx += f.side[0] * part.slip * dt * 1.8; part.dz += f.side[1] * part.slip * dt * 1.8;
       pose(f, part, bottom);
       const reached = bottom + part.h * (1 - part.crushed) * .8;
       if (part.far) farTop = reached; else nearTop = reached;
@@ -315,11 +316,13 @@ export function wireCrumble() {
     const { parts, b } = f, at = parts[f.floor];
     if (!at) {
       // 꺾인 자리 아래에 남은 층이 마지막으로 눌린다.
-      let left;
-      for (let i = parts.length - 1; i >= 0 && !left; i--) if (!parts[i].done) left = parts[i];
+      let index = parts.length - 1;
+      while (index >= 0 && parts[index].done) index--;
+      const left = parts[index];
       if (!left) return true;
       f.v = Math.min(22, f.v + 8 * dt);
-      left.crushed = clamp(left.crushed + f.v * dt / left.h, 0, .94); left.lean += .1 * dt;
+      left.crushed = clamp(left.crushed + f.v * dt / left.h, 0, .94);
+      highPose(f.table, parts.length, parts.length - 1 - index, left.crushed, index, left, f.side);
       pose(f, left, left.localY);
       if (left.crushed >= .9) { crunch(f, b.baseY + left.localY + 1, .8); finish(f, left); f.v *= .6; }
       return false;
@@ -327,18 +330,13 @@ export function wireCrumble() {
     f.v = Math.min(26, f.v + (f.tall ? 7.2 : 7.8) * dt);
     const step = f.v * dt;
     at.crushed = clamp(at.crushed + step / at.h, 0, .94);
-    f.lean = Math.min(f.tall ? .34 : .2, f.lean + dt * (f.tall ? .11 : .075) * (1 + f.floor - f.first));
     if (!at.half && at.crushed > .4) { at.half = true; crunch(f, b.baseY + f.pile + 1, .6, at); }
     seep(f, at, dt);
     let bottom = f.pile;
     for (let i = f.floor; i < parts.length; i++) {
-      const part = parts[i], high = i - f.floor;
-      part.lean = f.lean * (high ? 1 : .5) + (f.tall && high > 1 ? f.lean * .25 * high : 0);
-      part.yaw += part.spin * dt;
-      part.dx += f.side[0] * part.slip * dt * (.5 + high * .7); part.dz += f.side[1] * part.slip * dt * (.5 + high * .7);
+      const part = parts[i];
+      highPose(f.table, parts.length, f.floor - f.first, at.crushed, i, part, f.side);
       pose(f, part, bottom);
-      // 기운 만큼 윗덩이를 맞은 쪽으로 옮겨 아랫덩이 위에 얹는다.
-      if (i + 1 < parts.length) { const carry = Math.sin(part.lean) * (part.top - bottom) * dt * .9; parts[i + 1].dx += f.side[0] * carry; parts[i + 1].dz += f.side[1] * carry; }
       bottom = part.top - .05;
     }
     if (at.crushed >= .9) { crunch(f, b.baseY + f.pile + 1, .9, at); surge(f, .6); finish(f, at); f.floor++; f.pile += at.h * .06; f.v *= .55; }
