@@ -674,7 +674,7 @@ def new_building(q, olds, tile, res, n_rows, o_b):
 
 
 class Extras:
-    """The permits, apartment lists, solar grading, GlobalBuildingAtlas outlines and redevelopment projects around one tile, by building."""
+    """The permits, apartment lists, solar grading and redevelopment projects around one tile, by building."""
 
     def __init__(self, res, tile):
         self.res, self.tile = res, tile

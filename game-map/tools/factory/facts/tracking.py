@@ -116,7 +116,6 @@ def more_lines(t, line, rows, total, inventory):
     put("seoul-open/OA-22430/서울시 폐쇄말소대장 기본개요.csv", adopted("name", "c"), {"건물명": adopted("name", "c")})
     put("seoul-open/OA-22432/서울시 폐쇄말소대장 표제부.csv", sum(total.get("removedBySignal", {}).values()), {"폐쇄말소구분코드명": signal("closed_register")})
     put("seoul-open/OA-15944/건물_태양에너지_등급도(2018년).zip", adopted("floors", "l"), {"층수": adopted("floors", "l")})
-    put("gba/e125_n40_e130_n35.parquet", adopted("height", "g"), {"height": adopted("height", "g")})
     for rel in ("seoul-open/OA-22712/532_UQ120_도시계획사업(서울플랜 )_202609.zip", "seoul-open/OA-22253/서울시 정비사업 데이터(2021년).csv",
                 "seoul-open/OA-23112/서울시 도시계획사업(서울플랜 ) 정비사업 현황.csv", "seoul-open/OA-23113/서울시 도시계획사업(서울플랜 ) 소규모정비사업 현황.csv",
                 "seoul-open/OA-20281/서울시 도시계획 정비사업 현황.csv"):

@@ -1,11 +1,10 @@
-"""The other Seoul building files the facts step reads (EDITOR-PLAN 21.2 step 7 and the registry groups solar-2018, gba, permits, apartments,
+"""The other Seoul building files the facts step reads (EDITOR-PLAN 21.2 step 7 and the registry groups solar-2018, permits, apartments,
 closed-register names, redevelopment): lookups by parcel, and point/polygon shards by tile.
 
   permits       OA-22404 기본개요, OA-22405 동별, OA-22406 층별: 착공·사용승인 날짜, 건축구분, 면적, 용도, 지상 최고층
   apartments    15106861 단지, 15106866 동: 단지 이름, 동 이름, 세대수, 동마다 지상층수
   closed names  OA-22430 폐쇄말소대장 기본개요: the name of a building whose ledger was closed
   solar-2018    OA-15944 건물 태양에너지 등급도: floors, a point per building (EPSG:5179)
-  gba           GlobalBuildingAtlas parquet: a height per outline (the last step for a height)
   redevelopment OA-22712 UQ120 polygons, OA-22253 / OA-23112 / OA-23113 project lists (dong + lot)"""
 import csv
 import gzip
@@ -26,12 +25,11 @@ DB = OUT / "work" / "more.sqlite"
 TO_GRID = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True)
 FROM_5179 = Transformer.from_crs("EPSG:5179", "EPSG:5186", always_xy=True)
 FROM_5174 = Transformer.from_crs("EPSG:5174", "EPSG:5186", always_xy=True)
-SOLAR, GBA, REDEV = "solar", "gba", "redev"
+SOLAR, REDEV = "solar", "redev"
 PERMIT_FILES = (DL / "seoul-open/OA-22404/서울시 건축인허가 기본개요.csv", DL / "seoul-open/OA-22405/서울시 건축인허가 동별개요.csv", DL / "seoul-open/OA-22406/서울시 건축인허가 층별개요.csv")
 APT_FILES = (DL / "public-data/15106861.bin", DL / "public-data/15106866.bin")
 CLOSED_BASIC = DL / "seoul-open/OA-22430/서울시 폐쇄말소대장 기본개요.csv"
 SOLAR_FILE = DL / "seoul-open/OA-15944/건물_태양에너지_등급도(2018년).zip"
-GBA_FILE = DL / "gba/e125_n40_e130_n35.parquet"
 UQ120 = DL / "seoul-open/OA-22712/532_UQ120_도시계획사업(서울플랜 )_202609.zip"
 REDEV_LISTS = (DL / "seoul-open/OA-22253/서울시 정비사업 데이터(2021년).csv", DL / "seoul-open/OA-23112/서울시 도시계획사업(서울플랜 ) 정비사업 현황.csv",
                DL / "seoul-open/OA-23113/서울시 도시계획사업(서울플랜 ) 소규모정비사업 현황.csv")
@@ -184,34 +182,6 @@ def cut_solar():
                 continue
             spill.add(x, y, x, y, {"x": round(x, 2), "y": round(y, 2), "floors": int(to_float(row["층수"])), "height": to_float(row["건물높이"]), "area": round(to_float(row["건물면적"]), 1),
                                    "name": row["건물명"].strip()})
-            kept += 1
-    spill.close()
-    return kept
-
-
-def cut_gba():
-    import pyarrow.compute as pc
-    import pyarrow.parquet as pq
-    import shapely
-    spill = shards.Spill(GBA)
-    kept = 0
-    f = pq.ParquetFile(GBA_FILE)
-    for group in range(f.num_row_groups):
-        table = f.read_row_group(group, columns=["id", "height", "bbox", "geometry"])
-        bbox = table["bbox"]
-        mask = pc.and_(pc.and_(pc.greater_equal(pc.struct_field(bbox, "xmin"), 126.7), pc.less_equal(pc.struct_field(bbox, "xmax"), 127.25)),
-                       pc.and_(pc.greater_equal(pc.struct_field(bbox, "ymin"), 37.4), pc.less_equal(pc.struct_field(bbox, "ymax"), 37.75)))
-        if not pc.any(mask).as_py():
-            continue
-        for item in table.filter(mask).to_pylist():
-            geom = shapely.from_wkb(item["geometry"])
-            if geom.is_empty:
-                continue
-            geom = shapely.transform(geom, lambda c: np.column_stack(TO_GRID.transform(c[:, 0], c[:, 1])))
-            parts = geom.geoms if geom.geom_type == "MultiPolygon" else [geom]
-            ring = np.round(np.array(parts[0].exterior.coords), 2).tolist()
-            west, south, east, north = geom.bounds
-            spill.add(west, south, east, north, {"id": str(item["id"]), "height": round(float(item["height"] or 0), 2), "ring": ring})
             kept += 1
     spill.close()
     return kept

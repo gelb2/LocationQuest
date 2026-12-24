@@ -21,7 +21,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from . import grid, stats
 from .paths import OUT
 
-SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "gba", "redevelopment")
+SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "redevelopment")
 
 
 def map_zones():
@@ -60,9 +60,6 @@ def prepare_one(name):
     elif name == "solar":
         from . import more
         result = more.cut_solar()
-    elif name == "gba":
-        from . import more
-        result = more.cut_gba()
     elif name == "redevelopment":
         from . import more
         result = more.cut_redevelopment()
