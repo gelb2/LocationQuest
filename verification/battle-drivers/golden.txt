@@ -1,0 +1,163 @@
+낮은 용기 처음 0초 | 53e141a7abb5 drive76 가까움 0 부름 
+낮은 용기 전차가 다가옴 1초 | a87c70e53480 drive76 가까움 26 부름 
+낮은 용기 전차가 다가옴 2초 | 68b684bb71ae drive76 가까움 28 부름 
+낮은 용기 전차가 다가옴 3초 | 30126fe4db11 drive76 가까움 30 부름 
+낮은 용기 전차가 다가옴 4초 | 30b74faa3ee2 drive76 가까움 29 부름 
+낮은 용기 전차가 다가옴 5초 | d5d2e97bfa30 drive76 가까움 29 부름 
+낮은 용기 전차가 다가옴 6초 | ded81fd44bcf drive75 panic1 가까움 28 부름 
+낮은 용기 전차가 다가옴 7초 | 9cc9d0ada4fa drive75 panic1 가까움 28 부름 
+낮은 용기 전차가 다가옴 8초 | d925deb3bd83 drive75 panic1 가까움 29 부름 
+낮은 용기 전차가 다가옴 9초 | 2f198c6d595a drive75 panic1 가까움 28 부름 
+낮은 용기 전차가 다가옴 10초 | 763cbe3c573d drive75 panic1 가까움 30 부름 
+낮은 용기 전차가 다가옴 11초 | b0629f03eccc drive75 panic1 가까움 34 부름 
+낮은 용기 전차가 다가옴 12초 | 067a4bc75ac4 drive75 panic1 가까움 34 부름 
+낮은 용기 전차가 다가옴 13초 | c55ccf9a2302 drive74 halt1 panic1 가까움 37 부름 
+낮은 용기 전차가 다가옴 14초 | f50bad5c7b6a drive74 panic2 가까움 39 부름 
+낮은 용기 길을 막고 섬 15초 | 49555f9a4560 drive72 halt1 panic3 가까움 38 부름 
+낮은 용기 길을 막고 섬 16초 | cec8c37fd1ef detour1 drive72 halt1 panic2 가까움 38 부름 
+낮은 용기 길을 막고 섬 17초 | 778b6efce2ac drive72 halt1 panic3 가까움 37 부름 
+낮은 용기 길을 막고 섬 18초 | c517377e7928 drive72 halt1 panic3 가까움 36 부름 
+낮은 용기 길을 막고 섬 19초 | e7937bb5f0ca detour1 drive72 panic3 가까움 36 부름 
+낮은 용기 길을 막고 섬 20초 | d122fe552cc4 detour1 drive72 panic3 가까움 35 부름 
+낮은 용기 길을 막고 섬 21초 | 44970a47bfa6 detour3 drive72 panic1 가까움 35 부름 
+낮은 용기 길을 막고 섬 22초 | cf54980e1341 detour3 drive72 panic1 가까움 35 부름 
+낮은 용기 길을 막고 섬 23초 | 19fb3af67a53 detour4 drive71 panic1 가까움 35 부름 
+낮은 용기 길을 막고 섬 24초 | b2a9da6d3b61 detour4 drive70 panic2 가까움 37 부름 
+낮은 용기 길을 막고 섬 25초 | e347c6c5ece6 detour4 drive70 panic2 가까움 37 부름 
+낮은 용기 길을 막고 섬 26초 | 5eda9b55ada9 detour3 drive70 panic3 가까움 37 부름 
+낮은 용기 폭발과 적 27초 | 1c0d817b05bd detour2 drive61 panic11 사라짐2 가까움 35 부름 눌린 차2
+낮은 용기 폭발과 적 28초 | b985059a3602 detour2 drive60 panic12 사라짐2 가까움 32 부름 눌린 차2
+낮은 용기 폭발과 적 29초 | e2752666709f drive59 panic14 사라짐3 가까움 33 부름 눌린 차3 연기2
+낮은 용기 폭발과 적 30초 | 98132c2b812a drive58 panic15 사라짐3 가까움 31 부름 눌린 차3 연기14
+낮은 용기 폭발과 적 31초 | 01f88b49ed18 drive56 halt2 panic15 사라짐3 가까움 34 부름 눌린 차3 연기26
+낮은 용기 폭발과 적 32초 | 6538b97cbbcf detour2 drive57 halt1 panic13 사라짐3 가까움 34 부름 눌린 차3 연기38
+낮은 용기 폭발과 적 33초 | 570f06ace114 detour5 drive57 halt1 panic10 사라짐3 가까움 34 부름 눌린 차3 연기50
+낮은 용기 폭발과 적 34초 | d0dad340ee31 detour5 drive57 halt2 panic9 사라짐3 가까움 34 부름 눌린 차3 연기62
+낮은 용기 폭발과 적 35초 | e35267373736 detour9 drive57 halt1 panic6 사라짐3 가까움 35 부름 눌린 차3 연기74
+낮은 용기 폭발과 적 36초 | c68e31e83b73 detour10 drive58 panic5 사라짐3 가까움 35 부름 눌린 차3 연기80
+낮은 용기 폭발과 적 37초 | 7adcaee198e4 detour11 drive58 halt1 panic3 사라짐3 가까움 34 부름 눌린 차3 연기86
+낮은 용기 폭발과 적 38초 | c6230ab64c85 detour11 drive58 halt2 panic2 사라짐3 가까움 35 부름 눌린 차3 연기92
+낮은 용기 폭발과 적 39초 | addb0354db3a detour12 drive59 halt1 panic1 사라짐3 가까움 34 부름 눌린 차3 연기98
+낮은 용기 폭발과 적 40초 | 0533e9cd7363 detour11 drive59 halt1 panic2 사라짐3 가까움 34 부름 눌린 차3 연기104
+낮은 용기 다리가 끊김 41초 | cf4f42fd2897 detour10 drive55 halt1 panic4 사라짐6 가까움 32 부름 눌린 차3 연기128
+낮은 용기 다리가 끊김 42초 | 42d70476f2dc detour8 drive57 panic5 사라짐6 가까움 36 부름 눌린 차3 연기134
+낮은 용기 다리가 끊김 43초 | f29ab89e38b6 detour7 drive56 halt1 panic6 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 44초 | 03d3a88ab1e0 detour7 drive55 halt2 panic6 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 45초 | 859a6493b345 detour8 drive54 halt3 panic5 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 46초 | 41c3cbfc25c2 detour9 drive54 halt3 panic4 사라짐6 가까움 38 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 47초 | 24c3201141b2 detour11 drive55 halt1 panic3 사라짐6 가까움 39 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 48초 | 9184ef88774a detour11 drive56 halt1 panic2 사라짐6 가까움 40 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 49초 | 0de19a9704fe detour10 drive55 halt2 panic3 사라짐6 가까움 40 부름 눌린 차3 연기140
+낮은 용기 다리가 끊김 50초 | 2bed2e17ba9b detour12 drive55 halt2 panic1 사라짐6 가까움 37 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 51초 | 1639b656a97b detour12 drive55 halt1 panic2 사라짐6 가까움 35 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 52초 | 87cd867f2c97 detour13 drive54 halt1 panic2 사라짐6 가까움 35 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 53초 | 80a6a55a3cb4 detour11 drive53 halt3 panic3 사라짐6 가까움 37 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 54초 | 419047042a29 detour11 drive52 halt4 panic3 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 55초 | 6c0706b30fc8 detour12 drive54 halt1 panic3 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 56초 | c4df833fa043 detour12 drive54 halt1 panic3 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 57초 | 78f5cbccc268 detour14 drive54 panic2 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 58초 | c31d63eba6a5 detour14 drive55 panic1 사라짐6 가까움 36 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 59초 | 865c8fafbfa1 detour13 drive55 halt1 panic1 사라짐6 가까움 38 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 60초 | 0cd671ca6558 detour13 drive54 halt1 panic2 사라짐6 가까움 40 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 61초 | 062fb34d43ae detour12 drive55 halt1 panic2 사라짐6 가까움 41 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 62초 | 2316b4006371 detour12 drive55 halt1 panic2 사라짐6 가까움 42 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 63초 | 87f8362d547b detour13 drive54 halt1 panic2 사라짐6 가까움 45 부름 눌린 차3 연기140
+낮은 용기 전차가 달려듦 64초 | b5a3e9d419fb detour12 drive54 halt2 panic2 사라짐6 가까움 46 부름 눌린 차3 연기140
+낮은 용기 차체를 밟음 65초 | 89d887a8069f detour13 drive52 halt2 panic2 사라짐7 가까움 45 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 조각 닫기 65초 | 28a8aab520aa detour6 drive26 halt1 panic1 사라짐4 가까움 45 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 66초 | a88ef4c1045d detour5 drive24 halt2 panic3 사라짐4 가까움 23 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 67초 | 28d9f7af960f detour5 drive24 halt2 panic3 사라짐4 가까움 23 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 68초 | f46fd2d36a2d detour6 drive24 halt1 panic3 사라짐4 가까움 23 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 69초 | 0cf57e77084c detour6 drive24 halt1 panic3 사라짐4 가까움 23 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 70초 | 3581bb1093b9 detour6 drive24 panic4 사라짐4 가까움 23 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 71초 | 51cc74b4b2a5 detour6 drive24 panic4 사라짐4 가까움 23 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 72초 | 31710b331790 detour6 drive24 panic4 사라짐4 가까움 22 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 분리대가 사라진 길 73초 | 71719bcbf65d detour6 drive23 halt1 panic4 사라짐4 가까움 22 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 조각 다시 열기 73초 | 92f448a00283 detour6 drive23 halt1 panic4 사라짐4 가까움 22 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 되살리기 73초 | 5b471ace4171 drive38 가까움 22 부름 눌린 차3 연기146 밟은 차체1
+낮은 용기 되살린 뒤 74초 | a5206daea2ca drive34 halt2 사라짐2 가까움 16 부름 눌린 차5 연기146 밟은 차체1
+낮은 용기 되살린 뒤 75초 | 6b877784bdd2 detour1 drive34 halt1 사라짐2 가까움 16 부름 눌린 차5 연기146 밟은 차체1
+낮은 용기 되살린 뒤 76초 | 425acd8b8254 detour1 drive34 halt1 사라짐2 가까움 16 부름 눌린 차5 연기146 밟은 차체1
+낮은 용기 되살린 뒤 77초 | d86dd009625c detour1 drive34 panic1 사라짐2 가까움 15 부름 눌린 차5 연기146 밟은 차체1
+높은 용기 처음 0초 | 53e141a7abb5 drive76 가까움 0 부름 
+높은 용기 전차가 다가옴 1초 | a87c70e53480 drive76 가까움 26 부름 
+높은 용기 전차가 다가옴 2초 | 68b684bb71ae drive76 가까움 28 부름 
+높은 용기 전차가 다가옴 3초 | 30126fe4db11 drive76 가까움 30 부름 
+높은 용기 전차가 다가옴 4초 | 30b74faa3ee2 drive76 가까움 29 부름 
+높은 용기 전차가 다가옴 5초 | d5d2e97bfa30 drive76 가까움 29 부름 
+높은 용기 전차가 다가옴 6초 | 955069de5538 drive75 panic1 가까움 28 부름 
+높은 용기 전차가 다가옴 7초 | ea73f7af403c drive75 panic1 가까움 28 부름 
+높은 용기 전차가 다가옴 8초 | f51fe3cd19b8 drive75 panic1 가까움 29 부름 
+높은 용기 전차가 다가옴 9초 | bc3a3dd6ecb5 drive75 panic1 가까움 28 부름 
+높은 용기 전차가 다가옴 10초 | 7186a86061cc drive75 panic1 가까움 30 부름 
+높은 용기 전차가 다가옴 11초 | cfafff477528 drive75 panic1 가까움 34 부름 
+높은 용기 전차가 다가옴 12초 | 16ab15e22505 drive75 panic1 가까움 34 부름 
+높은 용기 전차가 다가옴 13초 | dc94cdde4b23 drive74 halt1 panic1 가까움 37 부름 
+높은 용기 전차가 다가옴 14초 | 6da60c8d9559 drive74 panic2 가까움 39 부름 
+높은 용기 길을 막고 섬 15초 | 8a93a077ff50 detour1 drive73 panic2 가까움 38 부름 
+높은 용기 길을 막고 섬 16초 | 459e7c49a3e5 detour1 drive73 panic2 가까움 38 부름 
+높은 용기 길을 막고 섬 17초 | aa450750fdab detour1 drive73 panic2 가까움 37 부름 
+높은 용기 길을 막고 섬 18초 | 415b4db6156d detour1 drive72 halt1 panic2 가까움 36 부름 
+높은 용기 길을 막고 섬 19초 | 42d26f3028b7 charge1 drive72 halt1 panic2 가까움 36 부름 
+높은 용기 길을 막고 섬 20초 | 146a16a6db81 charge1 drive72 halt1 panic2 가까움 35 부름 
+높은 용기 길을 막고 섬 21초 | 17f24be0bd3b detour2 drive72 panic1 사라짐1 가까움 34 부름 눌린 차1 연기6
+높은 용기 길을 막고 섬 22초 | 4d34e4a1079d charge1 detour2 drive72 사라짐1 가까움 34 부름 눌린 차1 연기18
+높은 용기 길을 막고 섬 23초 | 2b80cd5d6bc9 charge2 detour1 drive72 사라짐1 가까움 34 부름 눌린 차1 연기30
+높은 용기 길을 막고 섬 24초 | 37d301e576cb charge2 detour1 drive71 panic1 사라짐1 가까움 36 부름 눌린 차1 연기42
+높은 용기 길을 막고 섬 25초 | ed41234876a0 drive72 panic1 사라짐3 가까움 34 부름 눌린 차3 연기78
+높은 용기 길을 막고 섬 26초 | 075a9120ed3b charge2 drive70 panic1 사라짐3 가까움 34 부름 눌린 차3 연기114
+높은 용기 폭발과 적 27초 | 586328e8610f charge2 drive61 panic8 사라짐5 가까움 32 부름 눌린 차5 연기148
+높은 용기 폭발과 적 28초 | 9a3446e760a0 charge2 drive60 panic9 사라짐5 가까움 29 부름 눌린 차5 연기178
+높은 용기 폭발과 적 29초 | a8bd5bd3ae1c charge1 drive57 panic11 사라짐7 가까움 29 부름 눌린 차7 연기212
+높은 용기 폭발과 적 30초 | ec68df2eda86 charge1 drive56 panic12 사라짐7 가까움 27 부름 눌린 차7 연기266
+높은 용기 폭발과 적 31초 | 711db2304f3e charge1 drive54 halt2 panic12 사라짐7 가까움 30 부름 눌린 차7 연기310
+높은 용기 폭발과 적 32초 | 9066a9d0eaab charge1 drive55 halt1 panic12 사라짐7 가까움 30 부름 눌린 차7 연기352
+높은 용기 폭발과 적 33초 | 6ae1fbe9857b charge1 detour3 drive56 halt1 panic8 사라짐7 가까움 30 부름 눌린 차7 연기394
+높은 용기 폭발과 적 34초 | d7c7b32760bb detour4 drive55 halt2 panic7 사라짐8 가까움 29 부름 눌린 차8 연기448
+높은 용기 폭발과 적 35초 | 299aca10738b detour4 drive58 halt2 panic4 사라짐8 가까움 30 부름 눌린 차8 연기500
+높은 용기 폭발과 적 36초 | 0ab42e5c8dfc detour7 drive59 halt1 panic1 사라짐8 가까움 30 부름 눌린 차8 연기536
+높은 용기 폭발과 적 37초 | 4b593bad2734 detour8 drive59 panic1 사라짐8 가까움 29 부름 눌린 차8 연기572
+높은 용기 폭발과 적 38초 | 3f026cc875ac detour5 drive60 halt1 panic1 사라짐9 가까움 28 부름 눌린 차9 연기608
+높은 용기 폭발과 적 39초 | e4a6b0adaa0c detour5 drive60 halt1 panic1 사라짐9 가까움 27 부름 눌린 차9 연기634
+높은 용기 폭발과 적 40초 | 69b9ceff9ea4 charge1 detour5 drive58 halt2 panic1 사라짐9 가까움 26 부름 눌린 차9 연기653
+높은 용기 다리가 끊김 41초 | f3bf0222cfe6 charge2 detour5 drive53 halt1 panic3 사라짐12 가까움 25 부름 눌린 차9 연기689
+높은 용기 다리가 끊김 42초 | 91c5f5ca9416 charge2 detour6 drive53 panic3 사라짐12 가까움 28 부름 눌린 차9 연기707
+높은 용기 다리가 끊김 43초 | 7909d37496b1 charge2 detour5 drive53 panic4 사라짐12 가까움 28 부름 눌린 차9 연기725
+높은 용기 다리가 끊김 44초 | c9b522447891 charge2 detour4 drive52 halt2 panic4 사라짐12 가까움 27 부름 눌린 차9 연기731
+높은 용기 다리가 끊김 45초 | ef463d247ca6 charge2 detour5 drive50 halt3 panic3 사라짐13 가까움 25 부름 눌린 차10 연기749
+높은 용기 다리가 끊김 46초 | eaa65d913441 charge1 detour4 drive51 halt3 panic3 사라짐14 가까움 27 부름 눌린 차11 연기773
+높은 용기 다리가 끊김 47초 | 393fc5d7c9cf charge1 detour8 drive51 panic2 사라짐14 가까움 28 부름 눌린 차11 연기803
+높은 용기 다리가 끊김 48초 | 07569109d773 charge1 detour7 drive52 panic2 사라짐14 가까움 29 부름 눌린 차11 연기828
+높은 용기 다리가 끊김 49초 | 29176fc3f63c charge1 detour7 drive51 halt1 panic2 사라짐14 가까움 29 부름 눌린 차11 연기852
+높은 용기 다리가 끊김 50초 | 622bfde213e7 charge1 detour7 drive51 halt2 panic1 사라짐14 가까움 27 부름 눌린 차11 연기876
+높은 용기 전차가 달려듦 51초 | 669ca7af842c charge1 detour7 drive51 halt2 panic1 사라짐14 가까움 27 부름 눌린 차11 연기895 밟은 차체1
+높은 용기 전차가 달려듦 52초 | abe2d1fbc3ef charge1 detour8 drive50 halt3 사라짐14 가까움 28 부름 눌린 차11 연기911 밟은 차체1
+높은 용기 전차가 달려듦 53초 | 693e4b28e7ea detour10 drive50 halt1 사라짐15 가까움 31 부름 눌린 차12 연기935 밟은 차체1
+높은 용기 전차가 달려듦 54초 | a89fc92c937a detour9 drive47 halt5 사라짐15 가까움 31 부름 눌린 차12 연기959 밟은 차체1
+높은 용기 전차가 달려듦 55초 | 258ea1767d6c detour9 drive48 halt4 사라짐15 가까움 31 부름 눌린 차12 연기983 밟은 차체1
+높은 용기 전차가 달려듦 56초 | bb02f7ea4f34 detour11 drive47 halt3 사라짐15 가까움 30 부름 눌린 차12 연기1007 밟은 차체1
+높은 용기 전차가 달려듦 57초 | a0619fc31f40 detour11 drive50 사라짐15 가까움 30 부름 눌린 차12 연기1031 밟은 차체1
+높은 용기 전차가 달려듦 58초 | 7825e58bd022 detour10 drive48 halt3 사라짐15 가까움 29 부름 눌린 차12 연기1055 밟은 차체1
+높은 용기 전차가 달려듦 59초 | 74bd5d6ed090 detour10 drive47 halt3 panic1 사라짐15 가까움 29 부름 눌린 차12 연기1069 밟은 차체1
+높은 용기 전차가 달려듦 60초 | 308fcd7751d4 detour12 drive47 halt1 panic1 사라짐15 가까움 30 부름 눌린 차12 연기1079 밟은 차체1
+높은 용기 전차가 달려듦 61초 | a9bb2fe81a93 detour13 drive47 panic1 사라짐15 가까움 32 부름 눌린 차12 연기1085 밟은 차체1
+높은 용기 전차가 달려듦 62초 | 4b9814554624 detour12 drive46 halt2 panic1 사라짐15 가까움 32 부름 눌린 차12 연기1091 밟은 차체1
+높은 용기 전차가 달려듦 63초 | f6f0f9ab19d8 detour12 drive46 halt2 사라짐16 가까움 32 부름 눌린 차13 연기1097 밟은 차체1
+높은 용기 전차가 달려듦 64초 | c75a3fcc0f7b detour11 drive43 halt6 사라짐16 가까움 33 부름 눌린 차13 연기1103 밟은 차체1
+높은 용기 차체를 밟음 65초 | 7225a9b81555 detour11 drive44 halt5 사라짐16 가까움 27 부름 눌린 차13 연기1109 밟은 차체4
+높은 용기 차체를 밟음 66초 | 416003995d66 detour14 drive44 halt2 사라짐16 가까움 27 부름 눌린 차13 연기1115 밟은 차체5
+높은 용기 조각 닫기 66초 | ea61192cd592 detour8 drive21 사라짐9 가까움 27 부름 눌린 차13 연기1115 밟은 차체5
+높은 용기 분리대가 사라진 길 67초 | fb900a6072c5 detour5 drive20 halt2 panic2 사라짐9 가까움 13 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 68초 | 50af02f1a181 detour5 drive20 halt2 panic2 사라짐9 가까움 13 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 69초 | cd377fa3b6ce detour4 drive22 halt1 panic2 사라짐9 가까움 13 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 70초 | 5cd9c045980a detour5 drive22 panic2 사라짐9 가까움 13 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 71초 | ee8ad9087c89 detour5 drive22 panic2 사라짐9 가까움 14 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 72초 | 307a8acd2c5f detour6 drive22 panic1 사라짐9 가까움 15 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 73초 | 2904d5cec31a detour7 drive22 사라짐9 가까움 15 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 분리대가 사라진 길 74초 | 99e2dc5cc5aa detour7 drive21 halt1 사라짐9 가까움 15 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 조각 다시 열기 74초 | a4d307626657 detour7 drive21 halt1 사라짐9 가까움 15 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 되살리기 74초 | 47b7e4f1f70d drive38 가까움 15 부름 눌린 차13 연기1116 밟은 차체5
+높은 용기 되살린 뒤 75초 | 64a3ebb4e802 drive34 halt2 사라짐2 가까움 16 부름 눌린 차15 연기1116 밟은 차체5
+높은 용기 되살린 뒤 76초 | cfb6190d5b75 drive34 halt2 사라짐2 가까움 16 부름 눌린 차15 연기1116 밟은 차체5
+높은 용기 되살린 뒤 77초 | d756ce73b144 detour1 drive34 halt1 사라짐2 가까움 16 부름 눌린 차15 연기1116 밟은 차체5
+높은 용기 되살린 뒤 78초 | d18da5f4bd7b drive34 halt1 panic1 사라짐2 가까움 15 부름 눌린 차15 연기1116 밟은 차체5
