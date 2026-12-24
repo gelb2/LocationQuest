@@ -45,11 +45,14 @@ export function mountBoot() {
     counts.hidden = false;
   };
   performance.mark('첫 화면 준비 시작');
+  let lent = false;
   const boot = {
     looking: true,
     audioReady: undefined,
     get loading() { return screen.hasAttribute('data-loading'); },
     get onScreen() { return !screen.hidden; },
+    /** 탐색 지도 위에 로딩 막으로 덮여 있다. 이때 열지 못한 지도는 첫 화면이 아니라 탐색의 실패 화면으로 알린다. */
+    get lent() { return lent; },
     phase(key, count) {
       if (boot.error || !boot.loading) return;
       if (phases[key] && label.textContent !== phases[key]) label.textContent = phases[key];
@@ -59,6 +62,7 @@ export function mountBoot() {
     cover() {
       const hidden = screen.hidden;
       let open = true;
+      lent = hidden;
       screen.hidden = false;
       gate(true);
       label.textContent = phases.battle;
@@ -70,6 +74,7 @@ export function mountBoot() {
           gate(false);
           counts.hidden = true;
           screen.hidden = hidden;
+          lent = false;
         },
       };
     },

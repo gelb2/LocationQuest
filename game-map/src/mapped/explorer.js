@@ -108,7 +108,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     const spot = step.spot ?? step.spots?.[0];
     if (inCity(spot)) explore.titles.settle(regionFor(null, spot, city.regions));
   });
-  const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen, page: {
+  const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen && !boot.lent, page: {
     settled, sun: view => day.sun(view), modules: mapModules, region: () => explore.titles.region.id, goal: () => explore.guide.goalId,
     leaving: () => explore.leave(),
     refuses2d(renderer) {
@@ -161,7 +161,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     },
     handOver: ({ there, start, region }) => field.handOver({ clock: day.now, there, start, region }, { switching: modes.switching, fighting: modes.battle }),
     failed(next, failure, error) {
-      if (boot?.onScreen) { console.error(error); boot.failed(failure); return; }
+      if (boot?.onScreen && !boot.lent) { console.error(error); boot.failed(failure); return; }
       overlay.show(failure.title, next, failure);
       console.error(error);
     },
@@ -171,7 +171,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     },
   } });
   const explore = openExplore({ city, region: first, chrome, stage, host, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
-    map: { view: map.view, frame: map.frame, areas: files.areas, views: map.views, moveTo: map.moveTo, fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading),
+    map: { view: map.view, frame: map.frame, areas: files.areas, views: map.views, moveTo: map.moveTo, picked: () => modes.dismiss(), fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading),
       places: async id => { await settled; return files.places(id); }, streets: async () => { await settled; return files.scene(explore.titles.region.id); } },
     elsewhere(id) {
       if (id === explore.titles.region.id) return;
