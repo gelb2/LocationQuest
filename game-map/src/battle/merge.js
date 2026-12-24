@@ -114,6 +114,11 @@ export function twin(material) {
   return own;
 }
 
+/** 불빛의 세기를 `from()` 재질에서 읽게 한다. 전투가 화면에 없는 탐색에서도 시각에 따라 원본과 함께 켜지고 꺼진다. */
+export const litAs = (material, from) => Object.defineProperty(material, 'emissiveIntensity', { configurable: true, get: () => from().emissiveIntensity });
+/** 원본과 함께 켜지고 꺼지는 쌍둥이. */
+export const litTwin = material => litAs(twin(material), () => material);
+
 /** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
 export function rollingMaterial(material) {
   const own = material.clone();

@@ -106,3 +106,8 @@ def check_transferred_evidence(call, request, origin, local_cookie, new_cookie, 
     assert status == 200 and "이 프로그램의 이전 제출에 같은 사진 파일이 있습니다." in html
     assert new_photo["digest"] not in html
     print("OIDC 계정 이동 뒤 이전 발급·사진·영수증·보상을 차단했습니다. 재전송은 같은 영수증, 다른 발급의 동일 사진은 심사 신호를 반환했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

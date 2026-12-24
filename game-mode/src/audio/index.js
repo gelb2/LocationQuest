@@ -11,6 +11,8 @@ const OTHERS = 0.18;
 const MAIN_GUN = .87, SMALL_BLAST = .5;
 // 호위전차의 포성과 착탄음은 우리 주포에 이 값을 곱한 크기다. 압축기를 거치던 때와 250Hz 위에서 같은 크기로 들린다.
 const ESCORT_GUN = .29, ESCORT_BLAST = .43;
+// 자리를 넘기는 총소리는 호위전차의 것이다. 우리 총과 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄인다.
+const escortGun = (name, at) => at && { at, as: 'Escort' + name, priority: 5 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -217,11 +219,11 @@ class GameAudio extends HeavyTankAudio {
   playRodImpact() { if (!this._file('RodImpact', { bus: this.mainGun })) this.playImpactExplosion(1.4); }
   /** 전투기 기총소사 한 번(1초). 파일이 없으면 한 발만 낸다. */
   playJetStrafe(at) { if (!this._file('JetStrafe', { at })) this.playEnemyMG(.5, at); }
-  playAGLShot(at) { if (!this._file('AGLShot', { at })) super.playAGLShot(); }
+  playAGLShot(at) { if (!this._file('AGLShot', escortGun('AGLShot', at))) super.playAGLShot(); }
   playFlameBurst(at) { if (!this._file('FlameBurst', { at })) super.playFlameBurst(); }
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
   playGatlingShot(at) { if (!this._file('GatlingShot', { at })) super.playGatlingShot(); }
-  playHmgShot(at) { if (!this._file('HmgShot', { at })) this.playAutocannonShot(at); }
+  playHmgShot(at) { if (!this._file('HmgShot', escortGun('HmgShot', at))) this.playAutocannonShot(at); }
   /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.35초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다.
    *  `at`은 호위전차의 포구다. 우리 전차의 연사와 따로 세고, 쏘는 동안 그 자리에서 들린다. */
   playBurst(name, at) {

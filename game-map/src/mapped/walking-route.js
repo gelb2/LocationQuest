@@ -1,3 +1,4 @@
+import { within } from './spatial.js';
 import { containsPoint } from './polygon-coverage.js';
 
 const span = ([ax, az], [bx, bz]) => Math.hypot(bx - ax, bz - az);
@@ -120,6 +121,9 @@ function entry({ nodes, edges, inside }, point) {
   }
   return best;
 }
+
+/** Whether a region's streets lead to a place. A listed place may stand elsewhere in the city; the mission is joined wherever it is. */
+export const reachesOnFoot = ({ manifest }, place) => !place.ref || within(manifest.bounds, place.point);
 
 /** The shortest walk along the network, with its length in metres, or undefined on a network without streets. */
 export function walkingRoute(network, from, to) {

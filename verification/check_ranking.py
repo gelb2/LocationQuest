@@ -83,3 +83,8 @@ def check_ranking(request, query, fixture_id, area, operator_cookie):
     assert home.count(f'value="{places}"') == 2, "both editions show the finished places"
     query(f"DELETE FROM course_slots WHERE run_id = '{edition}'; DELETE FROM course_runs WHERE run_id = '{edition}'")
     print("코스별·전체 순위, 익명 이름, 비공개 코스의 접근과 한국 날짜 기준 연속 기록, 장소별 결과를 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
