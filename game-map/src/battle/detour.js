@@ -11,7 +11,12 @@ const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, 
 /** 건물과 물에서 `margin` 만큼 떨어져 지상 적이 지날 수 있는 자리인지. `deck` 이면 상판 위로만 다닌다. */
 export function clearAt(field, x, z, high, deck, margin) {
   if (deck ? !field.deckAt(x, z, high + .5) : field.water(x, z) === 1 && !field.deckAt(x, z, high + .5)) return false;
-  for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < margin) return false;
+  for (const b of field.cellOf(x, z)) {
+    if (b.isDeck || b.state !== 'intact') continue;
+    // 외곽선까지의 거리는 상자가 가까운 건물만 잰다.
+    const { box } = b;
+    if (x > box[0] - margin && x < box[2] + margin && z > box[1] - margin && z < box[3] + margin && field.gap(b, x, z) < margin) return false;
+  }
   return true;
 }
 

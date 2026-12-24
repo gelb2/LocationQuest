@@ -578,6 +578,13 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
     return false;
   }
+  const rest = { x: Infinity, z: Infinity, at: 0 };
+  /** 우리 전차가 2초 넘게 한자리에 있는지. 달리는 동안에는 도로 밖의 길을 미리 찾지 않는다. */
+  function resting() {
+    const { x, z } = tankRoot.position;
+    if (Math.hypot(rest.x - x, rest.z - z) > 3) { rest.x = x; rest.z = z; rest.at = field.clock; }
+    return field.clock - rest.at > 2;
+  }
   /** 비켜 갈 틈이 없어 지나치는 중인 앞차. 그 밖의 적과는 겹치지 않는다. */
   const passing = nav => field.clock < nav.pass ? nav.through : undefined;
   /** 다음 걸음에 차체가 겹칠 만큼 더 가까워지는 지상 적. */
@@ -689,7 +696,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     if (nav.none && !closeIn()) return stop();
     if (!nav.path) return held();
     // 전차가 도로에서 떨어져 있으면 도로 끝까지 갔다가 되돌아오지 않고, 길이 닿은 자리에서 바로 전차 쪽으로 간다.
-    if (!nav.near && moved < 10 && nav.path.length) {
+    if (!nav.near && moved < 10 && nav.path.length && resting()) {
       const end = nav.path[nav.path.length - 1];
       if (Math.hypot(end[0] - tank.x, end[1] - tank.z) > offRoad && Math.hypot(p.x - tank.x, p.z - tank.z) < 150) closeIn();
     }
