@@ -4,8 +4,8 @@
 
 /** 업체별 비행선 판 배치(m): 메타모아 면 그림(2.61:1)은 39×15, 타겟픽 네이티브 320×50(6.4:1)은 64×10. */
 export const airshipPanel = { metamoa: [39, 15], targetpick: [64, 10] };
-/** 견인 플래카드: 30×90피트 배너(27.4×9.1m, 3:1). */
-export const bannerPanel = [27.4, 9.1];
+/** 견인 플래카드: 130×43피트 배너(39.6×13.2m, 3:1). 가로 화면에서 노출이 세어지는 크기다. */
+export const bannerPanel = [39.6, 13.2];
 
 const testCreatives = {
   metamoa: 'test-metamoa-2.6x1.svg',
