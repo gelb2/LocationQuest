@@ -45,7 +45,7 @@
 | 건물 설정 | `fix/admin-leftovers-1225` | 건드리지 않는다 |
 | `src/app/admin/admin-shell.css`, 아르고스 문구 | `feat/game-text-cms-1224` | 건드리지 않는다. 새 화면의 모양은 자기 CSS에 둔다 |
 
-`refactor/map-modes-1224`는 같은 자리를 다른 파일로 나눴다. 두 브랜치를 합칠 때 겹치는 게임 파일은 그쪽 판을 고르고, 저장소 뿌리에서 `git apply`로 [그 판에 넣는 diff](ADMIN-MAP-COURSE-MODES-20261225.diff)를 넣는다. 넣은 뒤 `node verification/explore-page/record.mjs`로 화면 열기 순서 기록을 다시 적는다.
+`refactor/map-modes-1224`가 나눈 파일에 맞춰 여섯 번째 묶음과 합쳤다. 작전 자료보다 코스 저장값을 먼저 받으므로 첫 화면에서 배경 소리 준비가 작전 자료 준비보다 앞선다. [화면 열기 순서 기록](../verification/explore-page/golden.txt)의 70줄이 이 차례로 바뀌었다.
 
 ## 계획끼리 맞지 않던 곳
 

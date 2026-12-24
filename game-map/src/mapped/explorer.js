@@ -181,7 +181,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });

@@ -47,7 +47,7 @@ The two features do not import each other. They share only saving and versions, 
 | Building settings | `fix/admin-leftovers-1225` | Not touched |
 | `src/app/admin/admin-shell.css`, ARGOS copy | `feat/game-text-cms-1224` | Not touched. New screens keep their styles in their own CSS |
 
-`refactor/map-modes-1224` splits the same code into other files. When the two branches are merged, take that branch's version of the conflicting game files, then apply [the diff for that version](../../records/ADMIN-MAP-COURSE-MODES-20261225.diff) with `git apply` at the repository root. After applying it, run `node verification/explore-page/record.mjs` to record the page opening order again.
+This branch was merged with the sixth batch to match the files split by `refactor/map-modes-1224`. The saved course is fetched before the operation data, so the first screen now prepares the ambient sound before the operation data. That order changed 70 lines in the [page opening record](../../verification/explore-page/golden.txt).
 
 ## Where the documents disagreed
 
