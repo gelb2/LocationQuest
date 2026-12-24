@@ -1,0 +1,50 @@
+// 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
+import { fetchPacked } from './load-scene.js';
+import { layerFile, tileLayers } from './load-tiles.js';
+import { tileFrame } from './tile-index.js';
+import { landingArea } from '../world-real/flyover.js';
+import { battleAhead, openingRoads, shownReach } from '../world-real/tile-stream.js';
+
+/** 기본 출발지와 처음 달릴 길의 조각. `operation` 은 작전 지도가 준비한 자료이고 자리는 격자 북서쪽 모서리에서 잰 미터다. */
+export function launchTiles(index, region, { origin: [x, z], defaults }, reach = shownReach) {
+  const frame = tileFrame(index, region), { west, north } = index.grid, [east0, north0] = index.regions[region];
+  const shift = [west - east0, north0 - north], at = { x: x + shift[0], z: z + shift[1] };
+  return [...new Set([
+    ...landingArea(frame, at),
+    ...frame.around(at.x, at.z, reach).map(tile => tile.id),
+    ...openingRoads(frame, defaults.snapped, defaults.routes, shift, frame.size * battleAhead),
+  ])].filter(id => index.tiles[id]);
+}
+
+/** 조각의 파일을 받아 브라우저에 간직한다. 풀거나 짓지 않는다. 한 번에 조각 셋씩 받는다. */
+export async function receiveTiles(base, index, ids, { signal, progress, fetcher = fetchAgain } = {}) {
+  const waiting = [...ids];
+  await Promise.all(Array.from({ length: 3 }, async () => {
+    for (let id; (id = waiting.shift());) {
+      await Promise.all(tileLayers.map(async name => {
+        const layer = index.tiles[id].layers[name];
+        await fetchPacked(base + 'tiles/' + id + '/' + name + '-' + layerFile(layer), fetcher, signal, layer[1]);
+      }));
+      progress?.();
+    }
+  }));
+}
+
+/** 전투가 쓰는 스크립트를 모두 받는다. 하나라도 못 받으면 실패로 끝난다. */
+export async function receiveModules(root, { signal, progress, fetcher = fetchAgain, page = document } = {}) {
+  const answer = await fetcher(root + 'battle-prefetch.json', { signal });
+  if (!answer.ok) throw new Error('전투 파일 목록을 받지 못했습니다.');
+  await Promise.all((await answer.json()).map(path => new Promise((resolve, reject) => {
+    const link = page.createElement('link');
+    // 미리 받기를 모르는 브라우저는 load 를 알리지 않는다. 파일을 받아 간직하게만 한다.
+    if (!link.relList?.supports?.('modulepreload')) {
+      fetcher(root + path, { signal }).then(file => file.arrayBuffer()).then(() => { progress?.(); resolve(); }).catch(reject);
+      return;
+    }
+    link.rel = 'modulepreload'; link.href = root + path;
+    link.onload = () => { progress?.(); resolve(); };
+    link.onerror = () => reject(new Error('전투 파일을 받지 못했습니다.'));
+    page.head.append(link);
+  })));
+}

@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
 import { onPage } from '../gpu-arrays.js';
+import { touch } from './picture-size.js';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
 export function flightSpare(tiles, target, landing, preparing, pinned) {
@@ -85,6 +86,8 @@ function crossings(cuts, from, to, origin, size) {
 
 /** 전투가 앞길을 미리 요청하는 거리(칸). 첫 로딩도 같은 거리를 준비해야 투입할 때 새로 받지 않는다. */
 export const battleAhead = 2.5;
+/** 조각을 올리는 거리(m). 터치 기기는 안개가 짙어지기 시작하는 곳까지만 올린다. */
+export const shownReach = touch ? 440 : 820;
 
 /** The next squares along the actual road, including bends and long segments between vertices. */
 export function routeTiles(frame, path, cursor, { following, stopReach = 0, distance = frame.size * 1.5 } = {}) {
