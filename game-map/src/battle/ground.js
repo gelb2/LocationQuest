@@ -8,7 +8,7 @@ import { containsAt } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
 import { river } from './han.js';
 import { groundGrid } from './ground-grid.js';
-import { underDeck } from './bridge-route.js';
+import { underDeck } from './deck-gap.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 

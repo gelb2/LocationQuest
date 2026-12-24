@@ -9,7 +9,7 @@ import { roadIsFootpath } from '../mapped/road-roles.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { spawnBuildingDebris, spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
-import { underDeck } from './bridge-route.js';
+import { underDeck } from './deck-gap.js';
 import { groundGrid } from './ground-grid.js';
 import { gap } from './ground.js';
 import { holdOf } from './hold.js';
