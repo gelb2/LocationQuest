@@ -288,12 +288,14 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   field.updateStreets(1 / 60);
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 1);
-  assert.equal(hooks.avoid({ offset: [0, 0] }, 200, 2), undefined);
+  const aside = new Float64Array(3);
+  assert.equal(hooks.avoid({ offset: [0, 0] }, 200, 2, aside), false);
   root.visible = true;
   field.updateStreets(1 / 60);
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 2);
-  assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2));
+  assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2, aside));
+  assert.ok(Math.hypot(aside[0] - 200, aside[1] - 2) >= 3.4 + 5, '적 전차의 궤도 밖으로 물러난다');
   close();
   shade.mesh.geometry.dispose(); shade.mesh.material.alphaMap.dispose(); shade.mesh.material.dispose(); shade.mesh.dispose();
 });
@@ -406,6 +408,6 @@ test('호위전차는 발밑의 승용차와 버스를 뭉개고, 옆의 차와 
   steps(8);
   assert.equal(flat(), 2, '4m 옆의 차는 그대로다');
   assert.equal(late.camShake, 0);
-  assert.ok(hooks.avoid({ offset: [0, 0] }, 100, 0), '보행자는 호위전차를 피한다');
+  assert.ok(hooks.avoid({ offset: [0, 0] }, 100, 0, new Float64Array(3)), '보행자는 호위전차를 피한다');
   close();
 });

@@ -421,20 +421,24 @@ export function wireStreets(renderer, world, cars, lifetime) {
     lay('flat ' + car.kind + ' ' + wayOf(tankRoot.rotation.y, at), at, zero, burnt);
     audio.playVehicleCrush(false);
   };
-  const avoid = (tile, x, z) => {
-    const [ox, oz] = tile.offset;
-    for (const b of field.cellOf(x + ox, z + oz)) if (b.isDeck && b.state !== 'intact' && field.gap(b, x + ox, z + oz) < 1) return [1e6, 0, 0];
-    let moved;
-    for (const h of heavies) {
-      const dx = x + ox - h.x, dz = z + oz - h.z, d = Math.hypot(dx, dz), keep = h.r + 5, far = keep * 2.2;
+  /** 비켜설 자리와 방향을 `out`에 적고 참을 돌려준다. 끊긴 다리나 건물 안이면 자리를 1e6m로 적어 그리지 않게 한다. */
+  const avoid = (tile, x, z, out) => {
+    const ox = tile.offset[0], oz = tile.offset[1], here = field.cellOf(x + ox, z + oz);
+    for (let i = 0; i < here.length; i++) if (here[i].isDeck && here[i].state !== 'intact' && field.gap(here[i], x + ox, z + oz) < 1) { out[0] = 1e6; out[1] = 0; out[2] = 0; return true; }
+    let moved = false;
+    for (let i = 0; i < heavies.length; i++) {
+      const h = heavies[i], dx = x + ox - h.x, dz = z + oz - h.z, d = Math.sqrt(dx * dx + dz * dz), keep = h.r + 5, far = keep * 2.2;
       if (d >= far) continue;
       // 가까울수록 크게 물러나 언제나 궤도 밖에 선다. 물러난 사람은 탱크를 등진다.
       const to = keep + d * (far - keep) / far, ux = d > .1 ? dx / d : 1, uz = d > .1 ? dz / d : 0;
-      [x, z] = [h.x + ux * to - ox, h.z + uz * to - oz];
-      moved = [x, z, -Math.atan2(uz, ux)];
+      x = h.x + ux * to - ox; z = h.z + uz * to - oz;
+      out[0] = x; out[1] = z; out[2] = -Math.atan2(uz, ux);
+      moved = true;
     }
-    if (moved && field.cellOf(x + ox, z + oz).some(b => !b.isDeck && field.gap(b, x + ox, z + oz) < .3)) return [1e6, 0, 0];
-    return moved;
+    if (!moved) return false;
+    const there = field.cellOf(x + ox, z + oz);
+    for (let i = 0; i < there.length; i++) if (!there[i].isDeck && field.gap(there[i], x + ox, z + oz) < .3) { out[0] = 1e6; out[1] = 0; out[2] = 0; break; }
+    return true;
   };
   const planted = tile => {
     plantPool(tile.planting.kit);

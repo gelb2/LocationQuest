@@ -94,7 +94,7 @@ import { woodland } from '../mapped/woodland.js';
 import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
 import { trafficSteps } from './traffic.js';
-import { makeWalkers } from './walkers.js';
+import { makeCrowd, walkSteps } from './walkers.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
@@ -237,6 +237,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   scene.add(props.group);
   lifetime.defer(props.dispose);
+  const crowd = makeCrowd();
+  scene.add(markMoving(crowd.mesh));
+  lifetime.defer(crowd.dispose);
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
   // 종료 때 남은 조각의 계절 알림과 원경 나무·물결 그림도 조각 소유자가 정리한다.
@@ -512,6 +515,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.state = 'gone';
     props.remove(tile);
     roofs.remove(tile);
+    crowd.remove(tile);
     tile.controller.abort();
     for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
@@ -939,8 +943,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.avoid?.(tile, x, z)));
-        tile.tick.push((seconds, camera) => walkers(seconds, camera));
+        const walks = yield* walkSteps(data, roadAt, { pavilion, terrain: terrainAt, streets: seoulCity, blocked: taken });
+        if (tile.state !== 'gone' && walks.length) crowd.add(tile, tile.offset, walks, roadAt, battle && ((x, z, out) => battle.avoid?.(tile, x, z, out)));
         yield;
         const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
         group.add(cover.mesh);
@@ -2025,6 +2029,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
       roofs.update(camera, battleView?.tank ?? eye);
+      crowd.update(reduced ? 0 : seconds, camera);
       const rooftops = camera.isPerspectiveCamera && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);

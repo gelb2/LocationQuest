@@ -230,9 +230,11 @@ test('Palgakjeong visitors remain on the paved surface outside the steps', async
   const group = new THREE.Group(), camera = new THREE.PerspectiveCamera();
   const tick = makeWalkers(group, { street: { roadSurfaces: [] }, mobility: { roads: [] } }, () => -10, { point: [0, 0] }, () => 1);
   const [people] = group.children, matrix = new THREE.Matrix4();
-  assert.equal(people.count, 10);
+  camera.position.y = 70;
+  camera.lookAt(0, 0, 0);
   for (let second = 0; second < 60; second++) {
     tick(second, camera);
+    assert.equal(people.count, 10);
     for (let i = 0; i < people.count; i++) {
       people.getMatrixAt(i, matrix);
       const [x, y, z] = matrix.elements.slice(12);
