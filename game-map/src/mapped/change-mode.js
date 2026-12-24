@@ -1,0 +1,216 @@
+// 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
+import { firstScreen } from '../boot.js';
+import { modeHistory } from './mode-history.js';
+import { reopensFor } from './one-mode.js';
+import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
+
+const never = () => new Promise(() => {});
+
+/** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
+ * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
+export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
+  let switching = false, outdated = false, opening;
+  const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
+  const looking = () => map.coords(map.renderer?.looking?.());
+
+  /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. */
+  function reopens(next, fromHistory, operation, center) {
+    if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated })) return false;
+    // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
+    if (!next) field.drop();
+    if (!fromHistory || !apart) history.pushState(operation ? { argosOperation: operation } : null, '', location.pathname + address(next, center, true));
+    reloadInFront();
+    return true;
+  }
+  /** 막이 가장 밝을 때 화면을 바꾸는 일. 한 장에 몰리지 않게 단계마다 쉰다. */
+  function* swap(next, { fromHistory, fromBoot, operation, nextAddress }) {
+    map.commit();
+    battle = next;
+    if (!next) field.drop();
+    if (fromBoot) boot.leave();
+    page.fold();
+    const { mode } = map.renderer;
+    if (next) yield;
+    mode.setBattle(next);
+    if (next) { yield; mode.beginBattle(); }
+    page.rename();
+    host.dataset.mode = '3d';
+    page.controls('3d');
+    if (!fromHistory && !visits.pending) history.pushState(operation ? { argosOperation: { ...operation, fresh: false } } : null, '', location.pathname + nextAddress);
+  }
+  async function change(next, fromHistory = false, fromBoot = false, operation) {
+    if (switching || map.loading || !fade || next === battle) return;
+    page.leaving();
+    switching = true;
+    const control = fromBoot ? document.querySelector('[data-entry=battle]') : button, source = map.renderer;
+    control.setAttribute('aria-busy', 'true');
+    if (fromBoot) boot.descending(true);
+    performance.mark('모드 전환 누름');
+    const progress = value => {
+      const ready = String(value);
+      if (control.style.getPropertyValue('--ready') !== ready) control.style.setProperty('--ready', ready);
+    };
+    try {
+      progress(.12);
+      const saved = next && fromHistory && history.state?.argosOperation;
+      if (saved) operation = { ...saved, fresh: false };
+      let center = map.coords(next ? source?.looking?.() : source?.mode?.tankPoint);
+      if (operation) center = plan.placeOf(operation, await plan.index());
+      if (reopens(next, fromHistory, operation, center)) await never();
+      if (next && !map.renderer?.tiled) {
+        await map.choose('3d', Boolean(map.renderer), center);
+        if (!map.renderer?.tiled) throw new Error('3D 지도를 열지 못했습니다.');
+      }
+      const { mode } = map.renderer, at = center && map.frame().point(center[1], center[0]);
+      if (next) await field.raise(mode, { at, progress, operation, address: () => location.pathname + address(true, center) });
+      else await mode.stageExplore(progress);
+      const nextAddress = address(next, center);
+      await fade(() => source?.snapshot() ?? (fromBoot ? document.getElementById('boot-poster').querySelector('img') : undefined), !fromBoot && day.night, seconds => {
+        mode.mix(next, seconds);
+        dispatchEvent(new CustomEvent('lq:mode-sound', { detail: { next, seconds } }));
+      }, () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
+    } catch (error) {
+      if (next) field.broke();
+      const back = map.rollback();
+      if (back) page.controls(back);
+      if (fromBoot) { boot.choice = undefined; boot.descending(false); map.renderer?.resumeFlight?.(); }
+      // 전투가 이어지면 탐색의 상태 줄은 보이지 않는다.
+      else if (!next && battle) map.renderer?.mode?.notice('탐색 지도를 열지 못했습니다. 다시 누르세요.');
+      else page.say(next ? '전투 화면을 열 수 없습니다.' : '탐색 지도를 열지 못했습니다. 다시 누르세요.');
+      console.error(error);
+      tellFailure(next ? 'battle_failed' : 'map_failed');
+    } finally {
+      progress(0);
+      control.removeAttribute('aria-busy');
+      switching = false; field.over();
+      visits.resume();
+    }
+  }
+
+  /** 작전 화면을 열고, 고른 작전이 있으면 투입한다. `entry` 는 작전 주소로 바로 들어온 것이다. */
+  async function deploy(fromBoot = false, entry = false) {
+    if (plan.open || switching) return;
+    plan.begin();
+    if (fromBoot) boot.choice = undefined;
+    page.prefetch();
+    try {
+      const operation = await plan.choose({
+        center: () => fromBoot || entry ? undefined : looking(), cancelled: () => visits.pending, cover,
+        map: { renderer: () => map.renderer, standing: () => fromBoot ? opening : undefined, tiled: () => map.renderer?.tiled ? undefined : map.choose('3d', Boolean(map.renderer), looking()) },
+      });
+      if (operation && !visits.pending) {
+        if (fromBoot) await opening;
+        await change(true, false, fromBoot, operation);
+      }
+    } catch (error) {
+      if (shouldReload(error)) {
+        console.warn(error);
+        reloadInFront();
+        await never();
+      }
+      page.say('작전 지도를 열 수 없습니다.');
+      console.error(error);
+    } finally {
+      plan.end(map.renderer);
+      const back = map.setAside();
+      if (back) page.aside(back);
+      visits.resume();
+    }
+  }
+
+  /** 첫 화면에서 고른 모드로 들어간다. */
+  async function accept(next, fromHistory = false) {
+    if (switching || plan.open || boot.loading) return;
+    if (next === 'battle' && !fromHistory) { deploy(true); return; }
+    if (map.loading) return;
+    plan.release();
+    if (next === 'battle') { await change(true, true, true); return; }
+    switching = true;
+    boot.descending(true);
+    try {
+      if (map.renderer?.flyingOver) await map.renderer.leaveFlight();
+      else await map.choose('3d');
+      const to = address(false, looking());
+      if (!fromHistory && !visits.pending) history.pushState(null, '', location.pathname + to);
+      boot.leave();
+    } catch (error) {
+      boot.descending(false);
+      map.renderer?.resumeFlight?.();
+      console.error(error);
+    } finally {
+      boot.choice = undefined;
+      switching = false;
+      visits.resume();
+    }
+  }
+  /** 첫 화면의 비행으로 돌아간다. */
+  async function returnToBoot() {
+    if (battle || visits.pending) return;
+    boot.returning();
+    try {
+      if (!map.renderer || map.mode === '2d') await map.choose('3d');
+      if (!boot.loading || boot.error) return;
+      await map.renderer.enterFlight();
+      await page.prepareEntry(map.renderer, map.signal);
+      await boot.ready(map.renderer);
+    } catch (error) {
+      boot.failed();
+      console.error(error);
+    }
+  }
+  /** 뒤로 가기와 앞으로 가기가 고른 주소의 화면으로 바꾼다. */
+  async function restore(to) {
+    // 지도 주소로 연 페이지에는 첫 화면이 없다.
+    if (!boot && firstScreen(location.pathname, to)) {
+      field.drop();
+      battle = false;
+      reloadInFront();
+      return;
+    }
+    page.leaving();
+    const view = to.get('view'), fighting = to.has('battle');
+    if (boot && !to.has('city') && !fighting) {
+      opening = battle ? change(false, true).then(returnToBoot) : returnToBoot();
+      await opening;
+    } else if (boot?.onScreen) {
+      await opening;
+      if (visits.pending || !boot.onScreen) return;
+      await accept(fighting ? 'battle' : 'explore', true);
+      if (!visits.pending && view === '2d' && !battle) await map.choose('2d');
+    } else if (fighting !== battle) {
+      if (fighting && map.loading === '2d' && map.parked) await map.choose('3d');
+      if (visits.pending) return;
+      await change(fighting, true);
+      if (!visits.pending && !fighting && view === '2d') await map.choose('2d');
+    } else if (view === '3d' || view === '2d') await map.choose(view);
+  }
+
+  return {
+    visits, deploy, accept,
+    get battle() { return battle; },
+    get switching() { return switching; },
+    /** 앱을 켜 둔 사이 새 판이 나왔다. 다음에 모드를 바꿀 때 새로 연다. */
+    outdate() { outdated = true; },
+    /** 첫 화면 뒤에서 서울 비행을 연다. */
+    begin() { opening = map.choose('3d'); },
+    /** 모드 단추. 작전을 그만두면 결산 판에서 고른 뒤에 나간다. */
+    async press(planned) {
+      if (!battle) return planned ? deploy() : change(true);
+      if (switching || map.loading) return;
+      const leave = map.renderer?.mode?.abortSortie();
+      if (leave && !await leave) return;
+      if (battle) change(false);
+    },
+    /** `failed()` 는 재출격하지 못했을 때 결산 판을 돌려주는 일이다. */
+    async resortie(operation, failed) {
+      if (!battle || switching || map.loading) return failed();
+      switching = true;
+      const over = cover();
+      let missed = false;
+      try { await map.renderer.mode.resortie(operation); } catch (error) { console.error(error); missed = true; } finally { over?.close(); switching = false; visits.resume(); }
+      // 전투가 다시 켜진 뒤에 결산 판을 돌려준다.
+      if (missed) failed();
+    },
+  };
+}

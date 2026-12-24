@@ -34,7 +34,7 @@
 
 /* 도착 판은 전투가 이어지므로 가운데의 전차를 덜 가리게 둔다. 태블릿은 상태 글 위, 데스크톱은 건카메라와 타격 단추의 왼쪽이다. */
 body[data-battle][data-device=tablet] #battle-debrief:not([data-modal]) { top: auto; bottom: calc(var(--battle-bottom) + 60px); }
-body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { left: auto; right: calc(var(--battle-right) + 168px + 16px); }
+body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { left: auto; right: calc(var(--battle-right) + 168px + 164px); }
 /* 낮은 데스크톱 창에서는 긴 무전 아래로 내려 상태 글 위에 둔다. */
 @container (height < 800px) {
   body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { top: auto; bottom: 76px; }
@@ -68,6 +68,12 @@ body[data-battle][data-device=phone] #battle-hud[data-debrief] #battle-breach { 
 body[data-battle][data-device=phone] #battle-debrief:lang(de) { padding: 6px; font-size: 11px; line-height: 1.15; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) h2 { font-size: 13px; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) .debrief-score dt { font-size: 10px; }
+/* 좁은 휴대폰은 판이 탐색 단추 오른쪽에서 시작해 좁다. 줄이 늘어난 만큼 둘레와 전과 칸의 위아래 여백을 줄인다. */
+@container (width < 880px) {
+  body[data-battle][data-device=phone] #battle-debrief[id] { padding: 6px; }
+  body[data-battle][data-device=phone] #battle-debrief .debrief-score[class] { margin: 2px 0; padding: 2px 0; }
+  body[data-battle][data-device=phone] #battle-debrief .debrief-verdict[class] { margin: 2px 0 !important; }
+}
 /* 낮은 화면은 전과와 전략 타격을 나란히 둔다. */
 @container (height < 340px) {
   body[data-battle][data-device=phone] #battle-debrief[open] {

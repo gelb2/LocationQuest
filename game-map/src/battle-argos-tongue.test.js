@@ -1,0 +1,100 @@
+// 정본: [네 언어](../../game-mode/README.md#네-언어)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { createArgos } from './battle/argos/state.js';
+import { argosCopy, argosLine } from './battle/copy/argos.js';
+import { fill, language, speak } from './shared/copy/index.js';
+import { talkTrack } from './battle/argos/talk.js';
+import { impactFeedback } from './battle/argos/impact.js';
+import { argos as en } from './shared/copy/en.js';
+import { ui as de } from './shared/copy/de.js';
+import { ui as ja } from './shared/copy/ja.js';
+import { ui } from './shared/copy/en.js';
+
+const hangul = /[가-힣]/, euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung';
+globalThis.document ??= { querySelectorAll: () => [] };
+globalThis.dispatchEvent ??= () => true;
+
+/** 첫 뉴스를 들은 작전을 열고, 뜬 글을 언어와 함께 모은다. */
+function battle(t) {
+  t.after(() => speak('ko'));
+  const seen = [], add = kind => text => { if (text) seen.push({ kind, text, tongue: language() }); };
+  const data = new Map([['lq:argos', JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON', 'NEWS_INTRO_TAIPEI', 'NEWS_INTRO_MOSCOW'] })]]);
+  const view = {
+    still: () => true, record() {}, logOpen() {}, logLine() {}, logClose() {}, logText: add('log'), talkText() {}, talkClose() {}, talkSignal() {},
+    talkOpen(title, line) { add('title')(title); add('talk')(line.text); }, radioOpen(channel, text) { add('radio')(channel + ' ' + text); }, radioText() {}, radioClose() {},
+  };
+  let time = 0;
+  const argos = createArgos({ storage: { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem() {} }, random: () => 0, view });
+  argos.step(0);
+  return { argos, seen, run(ms) { for (const end = time + ms; time < end;) argos.step(time += 20); } };
+}
+
+test('언어를 바꾸면 차례를 기다리던 장소 기록, 짝 무전, 로그가 새 언어로 나온다', async t => {
+  const { argos, seen, run } = battle(t);
+  argos.start(() => [argosLine('automatic')]);
+  argos.place({ id: euljiro, phase: 'enter' });
+  argos.place({ id: hongdae, phase: 'enter' });
+  argos.district('도봉구');
+  argos.water({ kind: 'bridge', name: '성산대교' });
+  argos.routeSelected({ stops: ['을지로3가', '신림동'], km: 12.34 });
+  argos.hostileUnit('USA', 'M1A2');
+  argos.fieldLog(() => argosLine('deviation', { M: '12.0' }), true);
+  await speak('en');
+  run(400_000);
+  assert.ok(seen.length > 20);
+  assert.deepEqual(seen.filter(({ text }) => hangul.test(text)), []);
+  const all = seen.map(item => item.text).join('\n');
+  for (const text of [fill(en.lines.deviation, { M: '12.0' }), en.lines.automatic.replace(/^>\s*/, '')]) assert.ok(all.includes(text), text);
+});
+
+test('타격의 알림과 무전도 뜨는 순간의 언어로 적는다', async t => {
+  const { argos, seen, run } = battle(t);
+  argos.notice(() => argosCopy().breach.notes.rodsFromGod);
+  argos.strikeRadio(() => argosCopy().breach.radio.rodsFromGod, {});
+  argos.strikeRadio(() => [argosCopy().breach.turned[0]], () => ({ JET: argosCopy().breach.countries.USA, WING: argosCopy().breach.jets.USA, ARMY: argosCopy().breach.armies.KOR }), 'USA', 'KOR');
+  await speak('en');
+  run(60_000);
+  assert.ok(seen.some(({ kind, text }) => kind === 'radio' && text.includes(en.breach.jets.USA)));
+  assert.ok(seen.some(({ kind, text }) => kind === 'talk' && en.breach.notes.rodsFromGod.includes(text.split('\n')[0])));
+  assert.deepEqual(seen.filter(({ text }) => hangul.test(text)), []);
+});
+
+test('읽던 말풍선은 다음 장부터 새 언어로 잇고 장을 건너뛰지 않는다', async t => {
+  t.after(() => speak('ko'));
+  const opened = [], view = { still: () => true, talkOpen: (title, line, index, count) => opened.push([line.text, index, count]) };
+  const talk = talkTrack(view, () => '', () => 0), page = text => ({ title: '', line: { who: '', text } });
+  talk.push(() => language() === 'ko' ? [page('하나'), page('둘')] : [page('one'), page('one more'), page('two'), page('two more')]);
+  talk.step(0);
+  await speak('en');
+  for (let i = 0; i < 1000; i++) talk.step(20);
+  assert.deepEqual(opened, [['하나', 0, 2], ['two', 2, 4], ['two more', 3, 4]]);
+});
+
+test('차체 피격의 로그는 적는 순간에 말을 고른다', async t => {
+  t.after(() => speak('ko'));
+  const lines = [], impact = impactFeedback(line => lines.push(line), () => {}, { matches: true });
+  impact.hit(1, 'enemyShell', '', .12); impact.hit(2, 'enemyRocket');
+  impact.finish(6);
+  await speak('en');
+  const [line] = lines;
+  assert.ok(line().includes('120') && !hangul.test(line()), line());
+});
+
+test('화면 낭독기가 읽는 이름이 언어를 따른다', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.match(read('../../game-mode/src/input/touch.js'), /id="stick-zone" data-say-label="주행 조작" aria-label="주행 조작"/);
+  assert.match(read('./battle/argos/hud.js'), /for \(const part of picker\.children\) describe\(part, '장'\);/);
+  assert.match(read('../index.html'), /class="stage" aria-label="게임 지도"/);
+  const explorer = read('./mapped/explorer.js'), body = explorer.match(/function rename\(\) \{([\s\S]*?)\n  \}/)[1];
+  assert.match(explorer, /addEventListener\('lq:language', rename\);/);
+  const name = battle => {
+    let label;
+    new Function('modes', 'explore', 'say', 'placeName', 'stage', 'nameSwitch', 'switcher', 'city', body)({ battle }, { titles: { region: { title: '종로·광화문' } } }, (text, { NAME }) => ui[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } }, () => {});
+    return label;
+  };
+  assert.equal(name(false), '종로·광화문 게임 지도');
+  assert.ok(name(true).includes('Jongno') && !hangul.test(name(true)));
+  for (const pack of [ui, ja, de]) assert.ok(pack['주행 조작'] && pack['{NAME} 게임 지도'].includes('{NAME}'));
+});

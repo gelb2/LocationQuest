@@ -19,6 +19,8 @@ export function errorResponse(error: unknown) {
   }
   // Messages and details can hold submitted values. The SQL state and routine name cannot.
   const { code, routine, name } = error instanceof Error ? error as Error & { code?: string; routine?: string } : {}
+  // PostgreSQL refuses a NUL letter: the caller's text, not a failure of ours.
+  if (code === '22021' || code === '22P05') return json({ code: 'INVALID_TEXT' }, 400)
   console.error('LocationQuest request failed', name ?? typeof error, code ?? '', routine ?? '')
   return json({ code: 'TEMPORARY_ERROR' }, 503)
 }
