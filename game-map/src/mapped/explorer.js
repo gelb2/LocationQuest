@@ -4,7 +4,7 @@ import { watchRelease } from './new-release.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
-import { GraphicsLost, cameClosed, leaveClosed, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
@@ -649,6 +649,11 @@ export function startMappedExplorer(configuration, boot, cover) {
       }
       return candidate;
     }catch(reason){
+      // 앞 화면의 그래픽 메모리가 풀리기 전에는 다시 열어도 또 끊긴다. 잠시 기다렸다 연다.
+      if(!leaving&&!graphicsLost&&!old&&!stale()&&!renderer&&lostAtStart(reason)){
+        graphicsLost=new GraphicsLost();
+        if(mayReopen()){leaving=true;tellFailure('graphics_lost');setTimeout(()=>reloadInFront(),1500);}
+      }
       if(leaving)await new Promise(()=>{});
       const error=graphicsLost??reason;
       if(stale()){if(renderer!==candidate)dispose(candidate);return;}

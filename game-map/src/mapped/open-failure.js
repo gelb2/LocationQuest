@@ -28,6 +28,9 @@ export class GraphicsLost extends Error {
   constructor() { super('그래픽 연결이 끊겼습니다.'); }
 }
 
+/** 3D 화면을 만드는 도중에 연결이 끊긴 실패인지. 끊긴 연결은 셰이더 정밀도를 빈값으로 답해 three.js 가 형식 오류를 낸다. Safari와 Chrome의 문장이다. */
+export const lostAtStart = error => error instanceof TypeError && /getShaderPrecisionFormat|null \(reading 'precision'\)/.test(error.message);
+
 /** 지도를 보여 주기 전에 끊긴 연결은 한 번만 다시 연다. `reopened` 가 불리면 다시 셀 수 있다. */
 export function mayReopen(store = () => sessionStorage) {
   try {
