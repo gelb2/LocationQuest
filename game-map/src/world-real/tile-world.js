@@ -1803,6 +1803,19 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
       return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch);
     },
+    /** 로딩 막 뒤에서 전투 코드와 소리를 준비하는 동안 첫 시야의 조각을 받아 짓는다. 카메라가 정해지면 `prepareBattleView` 가 나머지를 마친다. */
+    async growBattle([x, z], until) {
+      const around = point => frame.around(point.x, point.z, needed).map(({ id }) => id);
+      const ids = battleTiles = landingTiles(index, around(cameraTarget), around({ x, z }), slots.length);
+      const settled = tile => tile?.broken || outOfReach(tile) || tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, false);
+      while (!until.aborted && !closed && !modelError && !ids.every(id => settled(tiles.get(id)))) {
+        streamRequests(tiles, ids, fetching, open, requestTile);
+        grow(performance.now() + 8, true, true);
+        arrive();
+        await new Promise(resolve => setTimeout(resolve, 4));
+      }
+      if (!until.aborted) performance.mark('전투 첫 시야 조각 미리 준비');
+    },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
     async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal, covered = false) {
       if (board) return;
@@ -1853,8 +1866,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           completed = count;
           if (completed < ids.length && !covered) await new Promise(requestAnimationFrame);
         }
+        performance.mark('전투 둘레 조각 준비');
         await this.prepareBattleDetails(tank, schedule, progress);
+        performance.mark('전투 소품 준비');
         await prepareBattlePlans(camera, target, schedule, progress);
+        performance.mark('전투 평면도 준비');
         return tiles.get(frame.at(target.x, target.z));
       } catch (error) {
         battleTiles = [];

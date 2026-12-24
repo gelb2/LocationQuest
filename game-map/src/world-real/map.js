@@ -962,7 +962,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             let reached;
             await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, true);
             performance.mark('전투 출발지 조각 준비');
-            await warmBattle(start, { count: progress, until });
+            // 전투를 만드는 일은 대부분 소리와 모형을 기다린다. 그동안 첫 시야의 조각을 짓는다.
+            const early = new AbortController(), stop = () => early.abort();
+            until.addEventListener('abort', stop, { once: true });
+            world.growBattle(start.at, early.signal).catch(console.error);
+            try { await warmBattle(start, { count: progress, until }); } finally { stop(); }
             until.throwIfAborted();
             performance.mark('전투 장면 준비');
             await warmStaged(progress, until);
