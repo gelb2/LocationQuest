@@ -38,6 +38,8 @@ def context(code, field, row, ctx):
             lo, hi = rules.ratio_range(value, use)
             return f"채택한 높이 {h}m에 맞지 않음(층당 {h / value:.1f}m, 허용 {lo}~{hi}m)"
         return "높이와 맞지 않음"
+    if code == "squashed":
+        return f"층당 {rules.SQUASHED_STOREY_M}m가 안 되는 {rules.SQUASHED_FLOORS}층 이상의 짝에서 {'높이' if field == 'height' else '층수'}가 이 건물의 값이 아님"
     if code == "below_shop_floor":
         return f"상가 자료에 {ctx.get('top')}층 상점이 있어 그보다 낮은 층수는 쓰지 않음"
     if code == "register_floor_conflict":

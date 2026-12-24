@@ -543,7 +543,7 @@ def build_tile(col, row, res, tile_rows=None):
         roof_ = rules.roof_shape_from_register(one["roof"], one["roof_note"]) if one else None
         actual[i] = {"key": f"gis_buildings/{b['key']}", "tile": grid.tile_id(int(ix.tiles[b["row"]][0]), int(ix.tiles[b["row"]][1])), "floors": floors_ or None, "height": height_ or None, "use": p["use"] or (one["use"] if one else None),
                      "structure": p["structure"] or (one["structure"] if one else None), "approved": p["approved"] or (one["approved"] if one else None),
-                     "roof": roof_, "area": shapes[i].area if not shapes[i].is_empty else 0}
+                     "roof": roof_, "name": p["name"], "area": shapes[i].area if not shapes[i].is_empty else 0}
     neighbours_of = {}
     order = {"parcel": 0, "complex": 1, "touch": 2}
     for i, b in enumerate(blds):

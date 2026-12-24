@@ -30,6 +30,48 @@ class Choose(unittest.TestCase):
         self.assertEqual((e["height"]["use"], e["height"]["from"], e["floors"]["from"]), (40.0, "v", "v"))
         self.assertTrue(e["height"]["differs"])
 
+    def test_squashed_tower_keeps_its_floors_and_loses_the_height(self):
+        # Lotte Castle Classic 112: V-World 27 floors and 3.6 m, the digital map 27 floors, no other height
+        ngii = {"ngii": {"a": {"NMLY": 27, "UFID": "N1", "ANNO": "", "NAME": ""}}, "ngii_iou": .95}
+        e = entry.build_entry(gather(props=props(floors=27, heightM=3.6), **ngii), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["height"]["use"], e["height"]["from"]), (27, "v", 95.1, "F"))
+        self.assertIn(["v", 3.6, "row1", "squashed"], coded(e["height"]["seen"]))
+        # OSM knows the height: 79 m on 18 floors
+        osm = {"osm_same": {"id": "osm/way/1", "t": {"height": "79", "building:levels": "18"}}}
+        e = entry.build_entry(gather(props=props(floors=18, heightM=6.0), **osm), TABLE)
+        self.assertEqual((e["height"]["use"], e["height"]["from"]), (79.0, "o"))
+
+    def test_squashed_annex_keeps_its_height_and_loses_the_floors(self):
+        # GS Arts Center: the tower's name and 38 floors on a 6.5 m hall that touches it, no register row; the shops stop at the second floor
+        tower = {"key": "gis_buildings/2", "tile": "0_0", "rel": "touch", "name": "GS타워", "floors": 38, "height": 166.85, "area": 90, "use": None, "structure": None, "approved": None, "roof": None}
+        ngii = {"ngii": {"a": {"NMLY": 38, "UFID": "N1", "ANNO": "", "NAME": ""}}, "ngii_iou": .95}
+        shop = {"floor": 2, "cat1": "음식", "building_name": "", "road_address": ""}
+        e = entry.build_entry(gather(props=props(floors=38, heightM=6.5, name="GS타워"), neighbours=[tower], shops=[shop], topShopFloor=2, **ngii), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["height"]["use"], e["height"]["from"]), (2, "s", 6.5, "v"))
+        # a 100 m2 shape on the lot of a tower six times its size, which no other source knows
+        main = {**tower, "rel": "parcel", "name": "", "floors": 12, "height": 34.44, "area": 730}
+        e = entry.build_entry(gather(props=props(floors=12, heightM=4.0), neighbours=[main]), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["height"]["use"]), (1, "H", 4.0))
+        # the lot's main building is lower than the floors the small shape carries
+        e = entry.build_entry(gather(props=props(floors=17, heightM=2.6), neighbours=[{**main, "floors": 7, "height": 28.71}]), TABLE)
+        self.assertEqual((e["floors"]["use"], e["height"]["use"]), (1, 2.6))
+
+    def test_squashed_pair_takes_the_floors_two_sources_agree_on(self):
+        ngii = {"ngii": {"a": {"NMLY": 4, "UFID": "N1", "ANNO": "", "NAME": ""}}, "ngii_iou": .95}
+        e = entry.build_entry(gather(props=props(floors=8, heightM=15.1), reg=register(floors=8, height=15.1), **ngii), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["height"]["use"], e["height"]["from"]), (4, "n", 15.1, "v"))
+        # OSM speaks for the fifteen floors, so the twelve of the digital map do not count
+        ngii["ngii"]["a"]["NMLY"] = 12
+        e = entry.build_entry(gather(props=props(floors=15, heightM=27.7), osm_same={"id": "osm/way/1", "t": {"building:levels": "15"}}, **ngii), TABLE)
+        self.assertEqual((e["floors"]["use"], e["height"]["use"], e["height"]["from"]), (15, 53.1, "F"))
+        e = entry.build_entry(gather(props=props(floors=5, heightM=6.6), reg=register(floors=6, height=17.3)), TABLE)
+        self.assertEqual((e["floors"]["use"], e["height"]["use"], e["height"]["from"]), (6, 17.3, "r"))
+
+    def test_low_storeys_of_two_metres_or_four_floors_are_left_alone(self):
+        for floors, height in ((10, 20.0), (4, 3.0)):
+            e = entry.build_entry(gather(props=props(floors=floors, heightM=height)), TABLE)
+            self.assertEqual((e["floors"]["use"], e["height"]["use"], e["height"]["from"]), (floors, height, "v"))
+
     def test_register_height_is_scaled_when_floors_differ(self):
         e = entry.build_entry(gather(props=props(floors=6, heightM=0.0), reg=register(floors=4, height=14.0), reg_block="register_floor_conflict"), TABLE)
         self.assertEqual((e["floors"]["use"], e["floors"]["from"]), (6, "v"))
