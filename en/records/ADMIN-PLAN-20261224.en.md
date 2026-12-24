@@ -42,15 +42,12 @@ The two features do not import each other. They share only saving and versions, 
 
 | Files | Branches editing them | Handling |
 | --- | --- | --- |
-| `argos-plans`, `index`, `operation-plan`, `operation`, `waves` in `game-map/src/battle/` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | Diff |
-| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, Seoul tours | Diff |
+| `argos-plans`, `index`, `operation-plan`, `operation`, `waves` in `game-map/src/battle/` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | Added on `feat/admin-course-live-1225` |
+| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, Seoul tours | Added on `feat/admin-course-live-1225` |
 | Building settings | `fix/admin-leftovers-1225` | Not touched |
 | `src/app/admin/admin-shell.css`, ARGOS copy | `feat/game-text-cms-1224` | Not touched. New screens keep their styles in their own CSS |
 
-There are two diffs. Apply either with `git apply` at the repository root.
-
-- [Diff for develop](../../records/ADMIN-MAP-COURSE-DEVELOP-20261225.diff)
-- [Diff for `refactor/map-modes-1224`](../../records/ADMIN-MAP-COURSE-MODES-20261225.diff). After applying it, run `node verification/explore-page/record.mjs` to record the page opening order again.
+`refactor/map-modes-1224` splits the same code into other files. When the two branches are merged, take that branch's version of the conflicting game files, then apply [the diff for that version](../../records/ADMIN-MAP-COURSE-MODES-20261225.diff) with `git apply` at the repository root. After applying it, run `node verification/explore-page/record.mjs` to record the page opening order again.
 
 ## Where the documents disagreed
 

@@ -40,15 +40,12 @@
 
 | 파일 | 고치는 브랜치 | 처리 |
 | --- | --- | --- |
-| `game-map/src/battle/`의 `argos-plans`, `index`, `operation-plan`, `operation`, `waves` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | diff로 넘긴다 |
-| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, 서울 관광코스 | diff로 넘긴다 |
+| `game-map/src/battle/`의 `argos-plans`, `index`, `operation-plan`, `operation`, `waves` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | `feat/admin-course-live-1225`에 넣었다 |
+| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, 서울 관광코스 | `feat/admin-course-live-1225`에 넣었다 |
 | 건물 설정 | `fix/admin-leftovers-1225` | 건드리지 않는다 |
 | `src/app/admin/admin-shell.css`, 아르고스 문구 | `feat/game-text-cms-1224` | 건드리지 않는다. 새 화면의 모양은 자기 CSS에 둔다 |
 
-diff는 두 벌이다. 둘 다 저장소 뿌리에서 `git apply`로 넣는다.
-
-- [develop에 넣는 diff](ADMIN-MAP-COURSE-DEVELOP-20261225.diff)
-- [`refactor/map-modes-1224`에 넣는 diff](ADMIN-MAP-COURSE-MODES-20261225.diff). 넣은 뒤 `node verification/explore-page/record.mjs`로 화면 열기 순서 기록을 다시 적는다.
+`refactor/map-modes-1224`는 같은 자리를 다른 파일로 나눴다. 두 브랜치를 합칠 때 겹치는 게임 파일은 그쪽 판을 고르고, 저장소 뿌리에서 `git apply`로 [그 판에 넣는 diff](ADMIN-MAP-COURSE-MODES-20261225.diff)를 넣는다. 넣은 뒤 `node verification/explore-page/record.mjs`로 화면 열기 순서 기록을 다시 적는다.
 
 ## 계획끼리 맞지 않던 곳
 

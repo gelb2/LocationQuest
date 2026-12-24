@@ -221,12 +221,12 @@ index 035407d4a..d3e508cb5 100644
  /** 지도 표식이 받는 장소. */
  export const placesOf = (course, point) => course.stops.map(({ name, at }, index) => ({ id: `course-${course.id}-${index + 1}`, title: name, point: point(...at) }));
 diff --git a/game-map/src/explore/courses/index.js b/game-map/src/explore/courses/index.js
-index afbeab532..009a89985 100644
+index afbeab532..321a13777 100644
 --- a/game-map/src/explore/courses/index.js
 +++ b/game-map/src/explore/courses/index.js
 @@ -1,4 +1,5 @@
  // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스) · [화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
-+import { coursesReady } from './catalog.js';
++import { courses, coursesReady } from './catalog.js';
  import { makeSession } from './session.js';
  import { makeView } from './view.js';
  import { makeVisit } from './visit.js';
@@ -239,16 +239,17 @@ index afbeab532..009a89985 100644
    function write(id, stop, at) {
      const next = addressWith(location.search, id, stop, at);
      if (next !== location.search) history.replaceState(history.state, '', location.pathname + next);
-@@ -29,7 +30,7 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
+@@ -29,7 +30,8 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
    view = makeView({ stage, session, closePlaces });
    const visit = makeVisit({
      session, address: () => new URLSearchParams(location.search), show: on => view.show(on), forget: () => write(),
 -    allowed: () => host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
-+    allowed: () => listed && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
++    // 모두 숨겼거나 기간이 끝났으면 단추도 없다.
++    allowed: () => listed && courses.length > 0 && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
    });
  
    const watch = new MutationObserver(() => {
-@@ -41,6 +42,7 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
+@@ -41,6 +43,7 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
    for (const type of ['pointerdown', 'wheel']) host.addEventListener(type, session.hold, { passive: true });
    addEventListener('popstate', visit.moved);
    setInterval(visit.tick, 1000);
@@ -258,18 +259,20 @@ index afbeab532..009a89985 100644
    return { pick: session.pick, end: () => session.end(), get open() { return Boolean(session.now()); } };
  }
 diff --git a/game-map/src/explore/courses/view.js b/game-map/src/explore/courses/view.js
-index 561043337..19f65db58 100644
+index 561043337..8095ada7b 100644
 --- a/game-map/src/explore/courses/view.js
 +++ b/game-map/src/explore/courses/view.js
-@@ -59,7 +59,7 @@ export function makeView({ stage, session, closePlaces }) {
+@@ -59,8 +59,8 @@ export function makeView({ stage, session, closePlaces }) {
      all.hidden = !listed;
      rows.replaceChildren(...listed
        ? listed.stops.map((stop, index) => line(`${index + 1}. ${stop.name}`, stop.metres && `앞 장소에서 ${stop.metres.toLocaleString('ko-KR')}m`, now?.stop === index, () => { open(false); session.go(index); }))
 -      : courses.map(course => line(course.title, factsText(course), now?.course === course, () => { open(false); session.open(course.id); })));
+-    source.textContent = listed ? `장소 순서: ${listed.by} 전국길관광정보표준데이터 ${listed.date}` : '장소 순서: 전국길관광정보표준데이터';
 +      : courses.map(course => line(course.title, [course.intro, factsText(course)].filter(Boolean).join(' · '), now?.course === course, () => { open(false); session.open(course.id); })));
-     source.textContent = listed ? `장소 순서: ${listed.by} 전국길관광정보표준데이터 ${listed.date}` : '장소 순서: 전국길관광정보표준데이터';
++    source.textContent = listed ? `${listed.reordered ? '장소' : '장소 순서'}: ${listed.by} 전국길관광정보표준데이터 ${listed.date}` : '장소 순서: 전국길관광정보표준데이터';
    }
    function open(on, focus = false) {
+     if (on) { closePlaces(); fill(); }
 diff --git a/game-map/src/explore-courses.test.js b/game-map/src/explore-courses.test.js
 index 3b016991c..20207bbcd 100644
 --- a/game-map/src/explore-courses.test.js
