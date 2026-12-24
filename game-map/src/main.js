@@ -1,5 +1,5 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
-import { mountBoot } from './boot.js';
+import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './mapped/kept-battle.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
@@ -25,9 +25,11 @@ if (boot) {
   configuration.set('region', 'yongsan');
   configuration.set('view', '3d');
 } else if (document.body.hasAttribute('data-boot')) {
-  document.getElementById('boot')?.remove();
+  keepLoadingScreen();
   delete document.body.dataset.boot;
 }
+// 전투 주소는 지도 모듈을 받기 전부터 로딩 막으로 덮는다. 덮지 않으면 빈 지도와 탐색 화면의 제목이 먼저 보인다.
+const cover = !boot && whole && configuration.has('battle') ? coverLoading(true) : undefined;
 
 let opening;
 function open() {
@@ -35,7 +37,7 @@ function open() {
     // 첫 장면을 그리면 mapRecovery가 사라지므로 음악도 먼저 읽는다.
     const withMusic = window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name));
     const music = withMusic && takeMapMusic(history.state);
-    startMappedExplorer(configuration, boot);
+    startMappedExplorer(configuration, boot, cover);
     // 지도의 pagehide가 전투 자리를 적은 뒤에 남긴다.
     if (window.top === window) addEventListener('pagehide', () => leaveState());
     if (withMusic) {
@@ -76,6 +78,7 @@ function open() {
 
 if (configuration.get('scene') === 'illustration') await import('./illustration-main.js');
 else await open().catch(error => {
+  cover?.close();
   if (!boot) throw error;
   console.error(error);
   boot.failed();

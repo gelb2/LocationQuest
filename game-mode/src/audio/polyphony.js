@@ -4,6 +4,8 @@ export const MAX_EFFECT_SOURCES = 28;
 export const EFFECT_GAP_MS = 50;
 const families = {
   blast: [13, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot'],
+  // 호위전차의 포성과 착탄음은 우리 전차 주포의 자리를 쓰지 않는다. 함께 쓰면 주포의 울림이 잘리고 0.05초 안에 겹친 발은 빠진다.
+  ally: [5, 'EscortCannon EscortImpact'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
   burst: [6, 'AirburstMlrs FlakBurst'],
   gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],

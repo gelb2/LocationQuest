@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { coverLoading, mountBoot } from './boot.js';
+import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { prepareAmbience } from './sound/ambience-synth.js';
 
 function fixture(t, still = false) {
@@ -153,4 +153,22 @@ test('터치 기기는 첫 화면 위에 전투 준비 막을 한 문구로 덮�
   cover.close();
   assert.ok(!boot.loading && !boot.onScreen);
   assert.ok(page.nodes['.boot-counts'].hidden);
+});
+
+test('첫 화면을 띄우지 않는 페이지는 그 화면을 로딩 막의 원본으로 남기고, 원본이 이미 있으면 지운다', t => {
+  t.after(() => { delete globalThis.document; });
+  let removed = 0;
+  const kept = [], screen = { remove() { removed++; } }, ids = { boot: screen };
+  globalThis.document = {
+    getElementById: id => ids[id] ?? null,
+    createElement: () => ({ content: { append: node => kept.push(node) } }),
+    body: { append(node) { ids[node.id] = node; } },
+  };
+  keepLoadingScreen();
+  assert.deepEqual(kept, [screen]);
+  assert.ok(ids['boot-template']);
+  assert.equal(removed, 0);
+  keepLoadingScreen();
+  assert.equal(removed, 1);
+  assert.equal(kept.length, 1);
 });
