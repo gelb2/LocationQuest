@@ -1861,6 +1861,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         throw error;
       } finally { preparingView = false; }
     },
+    /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
+    releaseBattleView() { battleTiles = []; },
     async prepareBattle([x, z], progress) {
       const id = preparing = frame.at(x, z);
       try {
