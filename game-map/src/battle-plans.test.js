@@ -14,7 +14,7 @@ function plans() {
   const tiles = new Map(ids.map(id => [id, { id, planned: true, state: 'built', arriving: false, tasks: [], offset: id.split('_').map(n => n * 960), names: {}, controller: new AbortController(), slot: { near: { texture: {}, paved: {}, plan: {}, planTexel: {} } } }]));
   const away = (id, x, z) => { const [a, b] = id.split('_').map(n => n * 960); return Math.hypot(Math.max(0, Math.abs(x - a) - 480), Math.max(0, Math.abs(z - b) - 480)); };
   const given = {
-    tiles, half: 480, landmarks: [], opensOnTower: false, closed: false, signal: undefined,
+    tiles, half: 480, landmarks: [], nearSummit: () => false, closed: false, signal: undefined,
     fines: Array.from({ length: 4 }, () => ({ textures: { texture: {}, paved: {}, plan: {} }, tile: null })),
     frame: { around: (x, z, reach) => ids.map(id => ({ id, away: away(id, x, z) })).filter(each => each.away <= reach).sort((a, b) => a.away - b.away) },
     coarse(tile) { given.fines.find(fine => fine.tile === tile).tile = null; },
