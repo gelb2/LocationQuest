@@ -8,6 +8,7 @@ import { fitMap, mapPlaces } from './navigation-map-places.js';
 import { defaultOrigin, encodeStop, holdWhileHidden, operationClock, operationLog, operationStops, presetsFromStart, readOperation, restoreStops, stopToRoad } from './operation-plan.js';
 import { battleStorage } from './storage.js';
 import { argosLine } from './copy/argos.js';
+import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, placeName, relabel, say, stopCount } from './copy/index.js';
 import '../pick-list.css';
 import './operation.css';
@@ -35,7 +36,7 @@ export async function prepareOperation({ index, base, signal, city }) {
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
     const [raster, dongs, defaults] = await Promise.all([
-      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(),
+      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(), openTickerCopy(signal),
     ]);
     signal?.throwIfAborted();
     if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
@@ -186,6 +187,16 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       placeElement(button, stop.at);
       button.classList.toggle('visited', !fresh && Boolean(progress.visits[stop.id]));
       button.setAttribute('aria-pressed', String(customMode ? custom.some(item => item.id === stop.id) : origin.id === stop.id));
+    }
+    spreadHits(pins);
+  }
+  /** 점마다 누르는 원의 지름. 가장 가까운 점까지의 거리를 넘지 않아 원끼리 겹치지 않고, 원 안에서는 늘 그 점이 가장 가깝다. */
+  function spreadHits(list) {
+    const at = list.map(({ stop }) => onMap(stop.at));
+    for (const [i, { button }] of list.entries()) {
+      let room = 44;
+      for (const [j, [a, b]] of at.entries()) if (j !== i) room = Math.min(room, Math.hypot(a - at[i][0], b - at[i][1]));
+      button.style.setProperty('--hit', Math.max(18, Math.floor(room)) + 'px');
     }
   }
   function resize() {

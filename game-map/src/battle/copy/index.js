@@ -35,6 +35,9 @@ export function say(text, values) {
   const said = pack.ui[text] ?? text;
   return values ? fill(said, values) : said;
 }
+/** 탐색과 전투가 함께 쓰는 창의 문구. 전투에서만 고른 언어로 적고 탐색에서는 한국어로 적는다. */
+const chosen = () => document.body?.dataset?.battle !== undefined;
+export const sayBoth = (text, values) => chosen() ? say(text, values) : values ? fill(text, values) : text;
 /** 영어와 독일어는 하나일 때 말이 다르다. */
 export const stopCount = count => count === 1 ? say('1곳') : say('{N}곳', { N: count });
 /** 장소·동·다리 이름. 정해 둔 이름이 없으면 소리대로 옮겨 적는다. */
@@ -45,12 +48,21 @@ export function placeName(name) {
   return text;
 }
 
-/** 말이 정해진 요소에 표지를 달아 언어를 바꿀 때 다시 적는다. */
+/** 말이 정해진 요소에 표지를 달아 언어를 바꿀 때 다시 적는다. `data-both` 는 탐색과 전투가 함께 쓰는 창의 요소다. */
 export function relabel(root = document) {
+  const word = (element, text) => element.dataset.both === undefined ? say(text) : sayBoth(text);
   // 같은 글을 다시 적어도 브라우저는 배치를 새로 계산한다. 달라진 것만 적는다.
-  for (const element of root.querySelectorAll('[data-say]')) { const text = say(element.dataset.say); if (element.textContent !== text) element.textContent = text; }
-  for (const element of root.querySelectorAll('[data-say-label]')) { const text = say(element.dataset.sayLabel); if (element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text); }
-  for (const element of root.querySelectorAll('[data-tongue]')) if (element.lang !== tongue) element.lang = tongue;
+  for (const element of root.querySelectorAll('[data-say]')) { const text = word(element, element.dataset.say); if (element.textContent !== text) element.textContent = text; }
+  for (const element of root.querySelectorAll('[data-say-label]')) { const text = word(element, element.dataset.sayLabel); if (element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text); }
+  for (const element of root.querySelectorAll('[data-tongue]')) {
+    const lang = element.dataset.both === undefined || chosen() ? tongue : 'ko';
+    if (element.lang !== lang) element.lang = lang;
+  }
+}
+/** 탐색과 전투를 오갈 때 함께 쓰는 창을 그 화면의 언어로 다시 적는다. */
+export function turnBoth() {
+  relabel();
+  dispatchEvent(new Event('lq:both'));
 }
 
 export async function speak(next, records) {

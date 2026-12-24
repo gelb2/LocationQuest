@@ -13,7 +13,7 @@ import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { myLocation } from './my-location.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, dayTimeOf } from '../sun-path.js';
-import { openLanguage, placeName, say } from '../battle/copy/index.js';
+import { placeName, say } from '../battle/copy/index.js';
 import { icon } from '../battle/icons.js';
 import { mountTimeline } from './timeline.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
@@ -105,7 +105,12 @@ export function startMappedExplorer(configuration, boot, cover) {
   // 첫 화면으로 들어온 페이지에는 로딩 막의 원본이 따로 없어 첫 화면을 다시 덮는다.
   const loadingCover=()=>boot?boot.cover():coverLoading(true,true);
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
+  const nameStage=()=>{
+    if(!region)return;
+    stage.setAttribute('aria-label',battle?say('{NAME} 게임 지도',{NAME:placeName(region.title)}):region.title+' 게임 지도');
+  };
   const nameSwitcher=()=>{
+    nameStage();
     if(!battle){switcher.removeAttribute('aria-label');switcher.textContent='ARGOS 투입';return;}
     // 휴대폰과 태블릿의 전투에서는 그림을, 데스크톱에서는 글자를 보인다.
     const name=document.createElement('span');
@@ -127,12 +132,15 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(battle)changeMode(false);
     };
     addEventListener('lq:argos-resortie',async({detail})=>{
-      if(!battle||switching||loading)return;
+      if(!battle||switching||loading)return detail.failed();
       switching=true;
       const cover=loadingCover();
+      let missed=false;
       try{await renderer.resortie(detail.operation);}
-      catch(error){console.error(error);}
+      catch(error){console.error(error);missed=true;}
       finally{cover?.close();switching=false;visits.resume();}
+      // 전투가 다시 켜진 뒤에 결산 판을 돌려준다.
+      if(missed)detail.failed();
     });
   }
   let battleBroken=false, outdated=false;
@@ -247,7 +255,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     }else document.querySelector('.stage-title h1').replaceChildren(list);
     if(!listed.regions.includes(region)){list.call(region.title);showArea(region.title);}
     showViews();
-    document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
+    nameStage();
     document.title=region.title+' 게임 지도 · LocationQuest';
     heading.textContent=region.title;
     // 배경음이 이 이름으로 물소리와 거리 소리를 고른다(sound/ambience.js).
@@ -317,12 +325,6 @@ export function startMappedExplorer(configuration, boot, cover) {
     return loaded.promise;
   }
 
-  /** 상태 줄에 고른 언어로 적는다. 전투를 준비하지 않은 지도는 고른 언어를 아직 받지 않아, 받은 뒤에 한 번 더 적는다. */
-  function tellTongue(line, values = () => undefined) {
-    const tell=()=>{status.textContent=say(line,values());return status.textContent;}, told=tell();
-    openLanguage().then(()=>{if(status.textContent===told)tell();});
-  }
-
   /** The places of a region for the map of tiles, and its frame. */
   async function placesData(id) {
     await settled;
@@ -344,7 +346,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       // 목록에는 고른 이름이 먼저 적힌다. 지도가 있는 구역으로 되돌린다.
       showRegion();
       const {title}=regions.find(item=>item.id===id);
-      tellTongue('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.',()=>({NAME:placeName(title)}));
+      status.textContent=`${title} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.`;
       chrome?.open(true);
     },
   });
@@ -401,7 +403,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   function highlightSelected() {
     stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     const place=data.places.landmarks[selected];
-    if(place.live)tellTongue('내 위치를 표시합니다.');
+    if(place.live)status.textContent='내 위치를 표시합니다.';
     else status.textContent=place.title+' 위치를 표시합니다.';
   }
 
@@ -902,7 +904,9 @@ export function startMappedExplorer(configuration, boot, cover) {
         modeForControls(mode);
       }
       if(fromBoot){boot.choice=undefined;boot.descending(false);renderer?.resumeFlight?.();}
-      if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
+      // 전투가 이어지면 탐색의 상태 줄은 보이지 않는다.
+      if(!next&&battle)renderer?.notice('탐색 지도를 열지 못했습니다. 다시 누르세요.');
+      else if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
       console.error(error);
       tellFailure(next?'battle_failed':'map_failed');
     }finally{
@@ -926,7 +930,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     geolocation:navigator.geolocation,
     press(on){locate.setAttribute('aria-pressed',String(on));},
     tell(line,problem){
-      tellTongue(line);
+      status.textContent=line;
       if(problem&&!battle&&!boot?.onScreen)chrome?.open(true);
     },
     found(coords,first){
