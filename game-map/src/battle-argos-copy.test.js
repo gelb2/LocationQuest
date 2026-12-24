@@ -490,3 +490,20 @@ test('나라는 전투 무전에만 적고, 비우면 저장소 값이나 나라
   assert.equal(plan.pick('AIR_KILL', 0, new Set(), 'USA').id, 'c-land');
   assert.equal(plan.pick('AIR_KILL', 0, new Set(), 'RUS'), undefined);
 });
+
+test('전투에서 나왔다가 같은 페이지에서 다시 투입해도 시작 뉴스 세 편이 제 시각에 다시 나온다', async () => {
+  await sendCopy([]);
+  const f = fixture();
+  f.argos.start([]);
+  f.argos.deploy([], true);
+  f.until(150_000);
+  assert.deepEqual(f.shown.map(item => item.at), times);
+  for (const resortie of [false, true]) {
+    // 앞 투입의 마지막 방송이 끝난 뒤 다시 투입한다.
+    f.until(f.now() + 100_000);
+    const from = f.shown.length, start = f.now();
+    f.argos.deploy([], false, undefined, resortie);
+    f.until(start + 150_000);
+    assert.deepEqual(f.shown.slice(from).map(item => item.at - start), times, String(resortie));
+  }
+});

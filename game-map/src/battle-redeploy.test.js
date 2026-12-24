@@ -169,3 +169,76 @@ test('주포가 닿지 않는 적만 우리 전차보다 빠른 속도로 쫓아
   field.driven = () => true;
   assert.deepEqual(shift(0, -100), [4, .2], '직접 몰 때는 둘레 전체를 쏜다');
 });
+
+/** 3km 떨어진 곳에 다시 세우고 도로 작업 스레드의 답을 `delay` 초 늦춘다. */
+function faraway(t, delay, seconds) {
+  const { waves } = scenario(t, 0, 0);
+  enemies.length = 0;
+  const net = (x, z) => {
+    const nodes = [[x, z], [x, z + 200], [x, z - 200], [x + 200, z], [x - 200, z]], links = [0, 1, 200, 0, 2, 200, 0, 3, 200, 0, 4, 200];
+    return packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
+  };
+  const mail = [];
+  const worker = { postMessage({ id }) { if (id) { const { x, z } = tankRoot.position; mail.push({ due: field.clock + (x ? delay : 0), data: { id, out: { heavy: net(x, z), light: net(x, z) } } }); } } };
+  const pump = () => { for (const letter of mail.splice(0)) if (letter.due <= field.clock) worker.onmessage(letter); else mail.push(letter); };
+  field.stats = { retired: 0, noSpawn: 0 };
+  tankRoot.position.x = 0;
+  wireRoads({ frame: { half: 480 } }, worker, 1, () => worker);
+  field.refreshRoads(); pump();
+  assert.ok(field.roadsReady());
+  tankRoot.position.x = 3000; field.tiles.get(0).offset = [3000, 0];
+  t.after(() => { tankRoot.position.x = 0; });
+  field.redeployRoads();
+  const from = field.clock;
+  for (let i = 0; i < seconds * 60 && !field.waves.group; i++) {
+    field.clock += 1 / 60;
+    pump();
+    if (i % 30 === 1 || field.gatheringRoads()) field.refreshRoads(1);
+    field.prepareSpawns();
+    field.advanceWave(true);
+  }
+  return { count: kind => enemies.filter(e => e.kind === kind).length, excluded: field.stats.spawnSlots.excluded, took: field.clock - from };
+}
+for (const delay of [0, 7, 20]) test(`다시 세운 곳의 도로망이 ${delay}초 뒤에 와도 첫 무리의 전차와 장갑차가 빠지지 않는다`, t => {
+  const { count, excluded } = faraway(t, delay, 60);
+  assert.deepEqual([count('heavy'), count('light'), count('air')], [3, 1, 1]);
+  assert.deepEqual(excluded, { candidate: 0, tile: 0, outside: 0 });
+});
+test('도로망의 답이 끝내 오지 않아도 공중 적과 웨이브는 이어진다', t => {
+  const { count, took } = faraway(t, Infinity, 80);
+  assert.equal(count('air'), 1);
+  assert.ok(took > 45 && took < 60, String(took));
+});
+
+test('새 작전은 앞 작전의 가까운 적을 거두고 1웨이브의 첫 무리부터 보낸다', t => {
+  const { waves, old } = scenario(t, 30, 30);
+  assert.equal(waves.number, 1);
+  waves.step(field.clock, 0, () => true);
+  field.restartWaves();
+  assert.deepEqual([waves.number, field.stats.waves, enemies.length], [0, 0, 0]);
+  assert.ok(old.every(e => !e.root.visible));
+  for (let i = 0; i < 60 && !waves.group; i++) {
+    field.clock += .1;
+    for (const _ of waves.upcoming()) field.prepareSpawns();
+    field.advanceWave(true);
+  }
+  assert.equal(waves.number, 1);
+  assert.deepEqual(enemies.map(e => e.kind).sort(), ['air', 'heavy', 'heavy', 'heavy', 'light']);
+});
+
+test('옮기기 전에 보낸 요청의 답으로는 새 자리의 웨이브를 열지 않는다', t => {
+  scenario(t, 0, 0);
+  enemies.length = 0;
+  const asked = [], out = {};
+  const worker = { postMessage({ id }) { if (id) asked.push(id); } };
+  const answer = () => worker.onmessage({ data: { id: asked.at(-1), out } });
+  wireRoads({ frame: { half: 480 } }, worker);
+  assert.equal(field.roadsReady(), false);
+  field.refreshRoads(1); // 길을 모으는 도중에 옮긴다
+  field.redeployRoads();
+  field.refreshRoads(); answer();
+  assert.equal(field.roadsReady(), false);
+  field.refreshRoads(); answer();
+  assert.equal(asked.length, 2);
+  assert.equal(field.roadsReady(), true);
+});

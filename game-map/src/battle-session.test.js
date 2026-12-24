@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Group, Mesh, MeshBasicMaterial, PlaneGeometry, Texture } from 'three';
 import { ownEffects, prepareBattleSession, ownTileHooks } from './battle/lifetime.js';
 import { modeHistory } from './mapped/mode-history.js';
@@ -129,4 +130,12 @@ test('전환 중 여러 번 이동하면 마지막 주소를 열고 초기화 �
   assert.deepEqual(errors, ['진입 중 취소']);
   await visits.visit('2D');
   assert.deepEqual(calls, ['첫 화면', '전투', '2D']);
+});
+
+test('전투는 복구할 자리에 호위전차를 적어 이어받고, 웨이브는 새 작전에서만 되돌린다', () => {
+  const battle = readFileSync(new URL('./battle/index.js', import.meta.url), 'utf8');
+  assert.match(battle, /get recoveryStart\(\) \{[^}]*escort: squad\?\.checkpoint\(\)/);
+  assert.match(battle, /escortLeft = start\?\.escort/);
+  assert.match(battle, /squad\?\.restore\(escortLeft\);\s+escortLeft = undefined;/);
+  assert.match(battle, /if \(operation\?\.fresh && !recovery\) field\.restartWaves\(\);/);
 });

@@ -632,7 +632,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   return {
     state, canFinish, place, approachSillim, loop, district, water, travel, routeSelected, combat: combatEvent, notice, strikeRadio, killed, struck, fieldLog, hostileUnit,
     prime: ticker.prime, persist,
-    deploy(lines, fresh, metres) {
+    /** `resortie` 는 결산 판의 재출격이다. 작전의 누적은 두고 진행률만 새 회차로 잰다. */
+    deploy(lines, fresh, metres, resortie) {
       here.clear();
       activeLog = euljiroLog = undefined; waitingRoutes = [];
       logs.length = memories.length = tied.length = 0;
@@ -646,15 +647,16 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
         activeRadio = interrupt = undefined;
         global.length = combatQueue.length = 0;
         silenced = engaged = false;
-        newsStart = now; nextNews = 0; lastGlobal = lastCombat = lastOrdinary = -Infinity;
+        lastGlobal = lastCombat = lastOrdinary = -Infinity;
         state.pendingReturn = 0; state.reconPending = false;
-        state.routeTotalM = state.routeTravelledM = state.nextProgressNews = 0;
         state.driven = state.kills = savedAt = 0; falls = hits = 0; recentLands.fill(0);
         hostileBatch = undefined; hostileLogs.length = 0; fieldLines.clear();
       } else {
         release(returning);
         release(opening);
       }
+      newsStart = now; nextNews = 0;
+      if (fresh || resortie) state.routeTotalM = state.routeTravelledM = state.nextProgressNews = 0;
       // 작전 화면에서 고른 길은 따로 알려 오지 않아 투입할 때 거리를 받는다.
       if (metres > 0 && Number.isFinite(metres)) measureRoute(metres);
       settle();
