@@ -1,0 +1,50 @@
+// 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스) · [화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
+import { makeSession } from './session.js';
+import { makeView } from './view.js';
+
+/** 보는 코스와 장소를 주소에 적는다. 자리(`at`)도 적어, 다시 열 때 로딩에서 그 자리의 지도를 받는다. 값이 없으면 지운다. */
+export function addressWith(search, id, stop, at) {
+  const query = new URLSearchParams(search);
+  if (!id && !query.has('course')) return search;
+  if (id) {
+    for (const [key, value] of Object.entries({ course: id, stop, at: at.join(',') })) query.set(key, value);
+    for (const key of ['spot', 'name', 'kind', 'tiles']) query.delete(key);
+  } else for (const key of ['course', 'stop', 'at']) query.delete(key);
+  return String(query) && '?' + query;
+}
+
+/**
+ * 서울 탐색 지도에 관광코스를 붙인다. 지도는 넘겨받은 함수로만 움직인다.
+ * `pick(번호)` 는 표식을 눌렀을 때, `end()` 는 구역·지도·모드를 바꾸거나 첫 화면으로 돌아가기 앞서 부른다.
+ */
+export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
+  const asked = new URLSearchParams(location.search), body = document.body;
+  let view, linked = asked.get('course') ?? undefined;
+  const session = makeSession({
+    map,
+    write(id, stop, at) {
+      const next = addressWith(location.search, id, stop, at);
+      if (next !== location.search) history.replaceState(history.state, '', location.pathname + next);
+    },
+    changed: () => view.draw(),
+  });
+  view = makeView({ stage, session, closePlaces });
+
+  function look() {
+    if (body.hasAttribute('data-places-open')) view.close();
+    const on = host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
+    view.show(on);
+    if (!on) return session.drop();
+    if (!linked) return;
+    const id = linked;
+    linked = undefined;
+    if (!session.open(id, Number(asked.get('stop') ?? 1) - 1)) session.drop();
+  }
+  const watch = new MutationObserver(look);
+  watch.observe(body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-places-open'] });
+  watch.observe(host, { attributes: true, attributeFilter: ['data-mode'] });
+  for (const type of ['pointerdown', 'wheel']) host.addEventListener(type, session.hold, { passive: true });
+  setInterval(session.follow, 1000);
+  look();
+  return { pick: session.pick, end: session.end, get open() { return Boolean(session.now()); } };
+}
