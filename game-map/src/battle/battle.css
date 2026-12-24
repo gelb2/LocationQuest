@@ -389,7 +389,7 @@ body[data-battle] #fire-pad .tbtn {
 body[data-battle] #fire-pad .tbtn-main { width: var(--battle-pad-main); height: var(--battle-pad-main); }
 body[data-battle] #fire-pad [data-touch=target] { top: 0; right: 12%; }
 /* 수치 칸이 건카메라를 내리면 표적 단추가 들어가지 않는 높이가 늘어난다. 곡 목록도 그 왼쪽에서 끝난다. */
-@container (orientation: landscape) and (340px <= height < 434px) {
+@container (orientation: landscape) and (306px <= height < 434px) {
   body[data-battle][data-device=phone][data-meter] { --battle-dock-end: calc(var(--battle-right) + var(--battle-fire-width) + var(--battle-pad-small) + 14px); }
   body[data-battle][data-device=phone][data-meter] #fire-pad [data-touch=target] { right: calc(var(--battle-fire-width) + 6px); }
 }
