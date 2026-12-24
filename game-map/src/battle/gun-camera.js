@@ -1,4 +1,5 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
+import { restoreCounts } from '../../../game-mode/src/ui/frame-meter.js';
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
@@ -41,6 +42,8 @@ function panel(renderer) {
   }
   const observer = new ResizeObserver(place);
   observer.observe(anchor); observer.observe(canvas);
+  // FPS 표시를 켜면 크기는 그대로 자리만 내려간다. 세로줄의 높이가 바뀔 때 다시 잰다.
+  if (anchor.parentElement) observer.observe(anchor.parentElement);
   window.addEventListener('resize', place);
   phone.addEventListener('change', place);
   return {
@@ -136,8 +139,7 @@ export function openGunCamera(renderer, mainCamera, flame, sprite, debug, apart 
     renderer.autoClear = clearBefore;
     renderer.shadowMap.needsUpdate = redrawBefore;
     renderer.shadowMap.autoUpdate = shadowAutoBefore;
-    const info = renderer.info.render;
-    info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
+    restoreCounts(renderer.info, calls, triangles, points, lines);
   }
 
   const subjectsGroup = new T.Group();
