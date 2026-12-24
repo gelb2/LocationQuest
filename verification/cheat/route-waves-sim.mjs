@@ -106,7 +106,8 @@ const openWorker = () => (held = [], {
 // 지도 조각.
 const read = path => fs.readFileSync(new URL('public/cities/seoul/' + path, root));
 const index = JSON.parse(read('tiles/index.json')), region = 'jongno', frame = tileFrame(index, region);
-const fetcher = async url => new Response(read(url));
+// 압축본이 없는 층은 서버처럼 404로 답한다. 지도는 그때만 원본을 받는다.
+const fetcher = async url => fs.existsSync(new URL('public/cities/seoul/' + url, root)) ? new Response(read(url)) : new Response(null, { status: 404 });
 const cache = new Map();
 async function tileAt(id) {
   if (cache.has(id)) return cache.get(id);
