@@ -1,6 +1,6 @@
 // 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 import { readFormats } from '../pictures/pack.js';
-import { touch } from './picture-size.js';
+import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
 import { prepareFlightDisplay } from './flight-display.js';
@@ -79,7 +79,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   let closing = false;
   const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: graphicsChip });
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
     closing = true;
@@ -211,7 +211,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     let battle, prepared, modeSize, explored = false;
     // 출격 전 작전 화면에서 연 무장고. 그동안은 준비한 전투의 전차를 그린다.
     let armoryView;
-    let armoryOnly = false;
     function applySize() {
       if (!modeSize) return;
       modeSize = undefined;
@@ -702,14 +701,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     async function warmBehindCover(start, cover) {
       if (cover) veil(true);
-      try { await warmBattle(start, cover?.count); }
+      try { await warmBattle(start, cover); }
       finally { veil(false); }
     }
-    function warmBattle(start, onCount) {
+    function warmBattle(start, cover) {
       return battleLoading ??= (async () => {
-        // 첫 화면에서 준비하지 않은 전투는 로딩 막 뒤에서 만들므로 로딩의 작업 몫을 쓴다.
-        const later = !tiles.battleReady, loading = startingBattle;
-        if (later) startingBattle = true;
+        // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
+        const covered = Boolean(cover), loading = startingBattle;
+        if (covered) startingBattle = true;
         try {
         const session = await makeBattle(start);
         let output;
@@ -729,8 +728,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             finally { primingBattle = false; }
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
-          if (!flyover || later) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); onCount?.(key, count); }), signal);
+          if (!flyover || covered) {
+            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), signal);
             await waitForUploads(renderer.getContext(), signal);
           }
           session.opened(false);
@@ -833,8 +832,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return renderer.domElement;
       },
       get battleReady() { return Boolean(prepared); },
-      /** 첫 화면에서 전투를 준비하지 않는 지도. */
-      get battleApart() { return Boolean(tiles) && !tiles.battleReady; },
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       prepareFlightEntry,
@@ -844,10 +841,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
         try {
           if (flyover && !prepared) world.reserveLandingView(spot);
-          if (!prepared) {
-            await warmBehindCover(start, cover);
-            armoryOnly = !tiles.battleReady;
-          }
+          if (!prepared) await warmBehindCover(start, cover);
           if (flyover) await beforeDescent(spot, true);
           else await world.prepareBattle(start.at, () => {});
           prepared.position(start);
@@ -864,8 +858,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           dirty = true;
         }
       },
-      /** 첫 화면에서 전투를 준비하지 않는 기기에 무장고 때문에 만든 전투가 남아 있다. */
-      get armoryBattleOnly() { return armoryOnly && !battle; },
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,
       clearOperationPreview() {
@@ -886,6 +878,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         await descend(end, focus, undefined, true);
         performance.mark('서울 하강 완료');
         world.approach();
+        world.releaseLaunch();
         flyover = undefined;
         landing = false;
         lockedFlight = undefined;
@@ -1020,6 +1013,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           landing = false;
           lockedFlight = undefined;
           world.approach();
+          world.releaseLaunch();
           cameras.release();
           battle = prepared;
           close = undefined;

@@ -116,7 +116,7 @@ import { modelledIds, tileModules } from './tile-modules.js';
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
 // 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 안개가 짙어지기 시작하는 440m까지만 조각을 올리고 그 너머는 도시 전체의 먼 모습이 메운다.
-export const tileSlots = touch ? 9 : 16;
+export const tileSlots = touch ? 11 : 16;
 
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
 const needed = touch ? 440 : 820, heading = 1.6, kept = touch ? 560 : 1500, fetching = 3;
@@ -140,9 +140,9 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, battleLater, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
   // 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
-  const hooks = roams || battleReady || battleLater ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
+  const hooks = roams || battleReady ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
   hooks?.catch(() => {});
   const frame = tileFrame(index, region), half = frame.half;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
@@ -178,7 +178,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       signal?.removeEventListener('abort', cancel);
     }
   }
-  const entryTiles = new Set(), fromFlight = new Set();
+  // launchTiles 는 첫 로딩에서 준비한 출발지와 처음 달릴 길이다. 첫 화면의 비행이 새 조각을 받아도 밀어내지 않는다.
+  const entryTiles = new Set(), launchTiles = new Set(), fromFlight = new Set();
   let flightPlan = openingFlight && flightTiles(openingFlight, frame);
   for (const [id] of flightPlan?.ordered.slice(0, flightPlan.first) ?? []) {
     const packedLayers = new Map(), controller = new AbortController();
@@ -261,7 +262,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => {
     for (const slot of [...slots, ...fines]) releasePlanBuffers(slot.textures);
   });
-  lifetime.defer(seoulCity && (openingFlight || battleReady || battleLater || roams) ? retainTilePlanWorker() : closePlanWorker);
+  lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   const share = samePaint(own);
@@ -477,7 +478,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     if (!slots.some(slot => !slot.tile)) {
       const spare = flightSpare(tiles.values(), cameraTarget, landingTile, preparing,
-        tile => entryTiles.has(tile.id) || battle?.keepTile?.(tile) || tile.warming);
+        tile => entryTiles.has(tile.id) || launchTiles.has(tile.id) || battle?.keepTile?.(tile) || tile.warming);
       if (!spare) return false;
       close(spare);
     }
@@ -1677,24 +1678,31 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     reserveFlightView(points, origin, plans) {
       entryTiles.clear();
       if (!points) return;
+      launchTiles.clear();
       const destinations = points.map(point => frame.at(point.x, point.z));
-      if (origin) destinations.push(...landingArea(frame, origin));
-      for (const id of openingTiles(flightPlan, destinations, slots.length)) entryTiles.add(id);
+      if (origin) for (const id of landingArea(frame, origin)) launchTiles.add(id);
       if (origin && plans) {
-        const [x, z] = plans.snapped;
-        const shift = [origin.x - x, origin.z - z];
-        for (const id of openingRoads(frame, plans.snapped, plans.routes, shift, needed)) {
-          if (entryTiles.size >= slots.length) break;
-          if (index.tiles[id]) entryTiles.add(id);
+        // 전투가 첫 장에 요청하는 앞길과 같은 거리(1.5칸)다. 작전 화면이 처음 골라 두는 길을 먼저 담는다.
+        const [x, z] = plans.snapped, held = new Set([...flightPlan.ordered.slice(0, flightPlan.first).map(([id]) => id), ...destinations, ...launchTiles]);
+        const routes = [plans.routes[1], plans.routes[0], ...plans.routes.slice(2)];
+        for (const id of openingRoads(frame, plans.snapped, routes, [origin.x - x, origin.z - z], frame.size * 1.5)) {
+          if (!index.tiles[id] || held.size >= slots.length && !held.has(id)) continue;
+          held.add(id);
+          launchTiles.add(id);
         }
       }
+      // 출발지와 처음 달릴 길을 먼저 확보하고, 남는 칸에 비행이 곧 지날 조각을 받는다.
+      for (const id of openingTiles(flightPlan, [...destinations, ...launchTiles], slots.length)) entryTiles.add(id);
       for (const id of entryTiles) openFlight(id);
       return [...entryTiles];
     },
+    /** 전투를 시작했거나 다른 출발지를 고르면 붙들어 둔 조각을 놓는다. */
+    releaseLaunch() { launchTiles.clear(); },
     reserveLandingView(origin) {
       entryTiles.clear();
       if (!origin) return;
       const ids = landingArea(frame, origin);
+      if (ids.some(id => !launchTiles.has(id))) launchTiles.clear();
       for (const id of ids) entryTiles.add(id);
       for (const id of ids) openFlight(id);
       return ids;
@@ -1908,7 +1916,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }
       if (landing && destination && !retire.busy) {
         const spare = flightSpare(tiles.values(), destination, landingTile, preparing,
-          tile => !canRetireFlight(tile, target, destination, flightReach + half) || entryTiles.has(tile.id) || battle?.keepTile?.(tile));
+          tile => !canRetireFlight(tile, target, destination, flightReach + half) || entryTiles.has(tile.id) || launchTiles.has(tile.id) || battle?.keepTile?.(tile));
         if (spare) close(spare, true);
       }
       sky.follow(camera);

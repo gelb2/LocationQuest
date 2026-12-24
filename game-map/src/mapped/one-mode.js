@@ -1,7 +1,7 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { touch } from '../world-real/picture-size.js';
 
-/** 터치 기기는 첫 화면에서 전투를 준비하지 않고 투입할 때 같은 페이지의 지도 위에 만든다. */
+/** 터치 기기는 2D 지도, 3D 지도, 전투를 한꺼번에 들고 있지 않는다. 전투는 다른 기기처럼 첫 화면의 로딩에서 준비한다. */
 export const oneMode = () => touch;
 
 /** 모드를 바꿀 때 페이지를 새로 열어 메모리를 모두 놓아야 하는 경우. `tiled` 는 지금 보는 지도가 3D 조각 지도인지다.

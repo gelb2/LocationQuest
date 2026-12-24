@@ -552,7 +552,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome)&&!apart,battleLater:apart,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       if(graphicsLost)throw graphicsLost;
@@ -741,7 +741,7 @@ export function startMappedExplorer(configuration, boot, cover) {
           if(fromBoot)await bootOpening;
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
           if(!renderer?.openArmory)return;
-          // 전투를 첫 화면에서 준비하지 않은 기기는 출격 때처럼 로딩 막 뒤에서 만든다.
+          // 주소로 바로 연 탐색 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
           const waiting=renderer.battleReady?undefined:boot?boot.cover():coverLoading(true,true);
           try{await guard.run(()=>renderer.openArmory(at,waiting));}
           finally{waiting?.close();}
@@ -749,10 +749,6 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(operation&&!visits.pending){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
-      } else if(!visits.pending&&renderer?.armoryBattleOnly){
-        // 무장고가 만든 전투는 출격하지 않으면 내려놓는다. 모드 전환처럼 페이지를 새로 열어야 메모리가 다 놓인다.
-        reloadInFront();
-        await new Promise(()=>{});
       }
     } catch(error) {
       if(shouldReload(error)){
