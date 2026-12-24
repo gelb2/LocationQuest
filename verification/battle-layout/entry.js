@@ -11,6 +11,7 @@ import mainSource from '@repo/game-map/src/main.js?raw';
 import { openLandscape } from '@repo/game-mode/src/landscape.js';
 import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
+import { account, takeReturn, tokenKey } from '@repo/game-mode/src/ui/youtube-account.mjs';
 import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { layPages } from '@repo/game-map/src/battle/argos/talk.js';
@@ -49,6 +50,8 @@ window.mount = async ({ safe, lang, mouse }) => {
   // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
   const stage = $('.stage');
   const bounded = /bounded: true/.test(mainSource);
+  // 유튜브 계정 단추는 클라이언트 ID가 있는 배포의 모양으로 잰다.
+  account.clientId = 'layout';
   const player = mountMusicPlayer(stage, { collapsed: true, bounded });
   Object.values(panels)[0]?.keepOnePanel(player);
   const bar = mountTimeline(stage, { battle: false, clock: { day: new Date(2026, 11, 23), minute: 760 }, change() {} });
@@ -133,6 +136,17 @@ window.mount = async ({ safe, lang, mouse }) => {
       $('.music-title').click(); $('.music-add-video').click();
       $('.music-address input').value = 'https://youtu.be/rFZHOHl-L8A';
       $('.music-address').requestSubmit(); await frame(); await frame();
+    },
+    // 유튜브 계정: 연결 전의 동의 화면과, 가짜 응답으로 받은 재생목록.
+    async consent() { $('.music-account-open').click(); await frame(); },
+    async account() {
+      sessionStorage.setItem(tokenKey, JSON.stringify({ token: 'layout', until: Date.now() + 60000 }));
+      takeReturn();
+      const thumb = { default: { url: 'https://i.ytimg.com/vi/layout/default.jpg' } };
+      window.fetch = async address => ({ ok: true, json: async () => String(address).includes('myRating') ? { pageInfo: { totalResults: 248 }, items: [{ id: 'rFZHOHl-L8A', snippet: { thumbnails: thumb } }] }
+        : { items: ['출근길에 듣는 아주 긴 이름의 재생목록 2026 겨울 모음', 'Machinery Force'].map((title, i) => ({ id: 'PL0123456789abcde' + i, snippet: { title, thumbnails: thumb }, contentDetails: { itemCount: 12 + i }, status: { privacyStatus: 'public' } })) } });
+      $('.music-account-open').click();
+      for (let i = 0; i < 4; i++) await frame();
     },
     // 데스크톱의 시계는 늘 펴 있다.
     async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
