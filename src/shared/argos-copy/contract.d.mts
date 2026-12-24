@@ -24,6 +24,8 @@ export const countryLabel: Record<string, string>
 export const situations: Situation[]
 export function situationOf(key: string | null | undefined): Situation | undefined
 export function lacksCountry(item: Pick<CopyItem, 'situation' | 'countries'>): boolean
+export const fits: { ticker: Record<Lang, number>; log: Record<Lang, number>; title: Record<Lang, number>; name: number }
+export function tooLong(text: string, most: number): string | undefined
 export const limits: { channel: number; text: number; glitch: number; rows: number; uploadBytes: number; total: number }
 export const numberFields: Record<NumberField, [number, number, boolean]>
 export const numberLabel: Record<NumberField, string>

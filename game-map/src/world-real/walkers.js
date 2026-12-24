@@ -26,7 +26,7 @@ function figure() {
 }
 
 /** People on the footways. They are dressing and do not show how busy a street is. */
-/** `avoid` 는 전투를 켠 지도가 준다: 탱크가 다가오면 물러설 자리를 답한다(battle/streets.js). */
+/** `avoid` 는 전투를 켠 지도가 준다: 탱크가 다가오면 물러설 자리를 답한다(battle/street-avoid.js). */
 export function makeWalkers(group, data, ground, pavilion, terrain = ground, avoid) {
   const footway = areaIndex(data.street.roadSurfaces.filter(shape => shape.role === 'sidewalk')), walks = [];
   for (const road of data.mobility.roads) for (const { path, widthM } of road.middles ?? []) for (const side of [-1, 1]) {

@@ -37,8 +37,14 @@ const sizes = [
 ].filter(([width, height]) => !only || only.includes(width + 'x' + height));
 const states = {
   '재생기 닫힘': ['ticker', 'log', 'bubble'],
+  // 운영 화면에서 저장되는 가장 긴 티커·로그·말풍선 제목.
+  '가장 긴 글': ['longTicker', 'longLog', 'longTalk'],
+  '가장 긴 글과 재생기': ['longTicker', 'longLog', 'player', 'longTalk'],
+  '가장 긴 글과 시계': ['longTicker', 'longLog', 'time', 'longTalk'],
   '재생기 열림': ['ticker', 'log', 'player', 'bubble'],
   '곡 목록': ['ticker', 'log', 'player', 'list'],
+  '가득 찬 로그': ['ticker', 'fullLog'],
+  '가득 찬 로그와 곡 목록': ['ticker', 'fullLog', 'player', 'list'],
   '주소 칸': ['ticker', 'log', 'player', 'list', 'address'],
   '영상 칸': ['ticker', 'log', 'player', 'video', 'bubble'],
   '영상 곡 목록': ['ticker', 'log', 'player', 'video', 'list'],

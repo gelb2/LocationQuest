@@ -14,7 +14,6 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
   overflow-wrap: anywhere;
 }
 #battle-log {
-  line-height: 21px;
   white-space: pre-wrap;
   isolation: isolate;
 }

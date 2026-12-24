@@ -1,4 +1,4 @@
-import { keepCounts } from '../../game-mode/src/ui/frame-meter.js';
+import { keepCounts } from './shared/draw-counts.js';
 export function measureRendering(host,renderer,reflection){
   const caption=document.createElement('output');
   caption.className='render-measure';

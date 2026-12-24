@@ -24,8 +24,9 @@ test('시점 복귀는 마지막에 고른 구역으로 가고, 지점만 옮겨
   view.reset();
   assert.deepEqual(seen(), [3000, -4000]);
   view.dispose();
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /renderer\.moveTo\(data\.places\.landmarks,\[\(west\+east\)\/2\+dx,\(north\+south\)\/2\+dz\],true\);/);
+  const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  assert.match(source('./explore/index.js'), /map\.moveTo\(.+, \[\(west \+ east\) \/ 2 \+ dx, \(north \+ south\) \/ 2 \+ dz\]\);/);
+  assert.match(source('./mapped/opening/index.js'), /moveTo\(data, at\) \{ now\.data = data; now\.renderer\.moveTo\(data\.places\.landmarks, at, true\);/);
 });
 
 test('첫 화면과 전투에서 이어받은 시점도 탐색의 거리와 기울기 안에서 움직인다', () => {

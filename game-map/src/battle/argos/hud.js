@@ -1,9 +1,9 @@
 import chapters from './zero-day.json' with { type: 'json' };
 import { talkBubble } from './talk-bubble.js';
-import { say } from '../copy/index.js';
+import { say } from '../../shared/copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
-import { bindRest, bindWords, joiner } from '../copy/bind.js';
+import { bindRest, bindWords, joiner } from '../../shared/copy/bind.js';
 import '../../pick-list.css';
 import { pickList } from '../../pick-list.js';
 import './hud.css';

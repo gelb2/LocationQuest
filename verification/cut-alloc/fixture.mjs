@@ -19,7 +19,7 @@ const stubs = new Map([
     export const debrisGeo = new T.BoxGeometry(), rebarGeo = new T.CylinderGeometry(.06, .06, 1, 5), rubbleGroup = new T.Group();
     export const debris = { prepare() {} };
     export function buildInternalCore(w, h, d, core = new T.Group()) { if (!core.children.length) for (let i = 0; i < 2; i++) core.add(new T.Mesh(new T.BoxGeometry(), exposedCoreMat)); return core; }
-    export function collapseBuilding() {}`],
+    export function collapseBuilding(b, dir, at) { globalThis.collapseHook?.(b, dir, at); }`],
   ['./scene.js', `export const camera = { projectionMatrix: null }; export const batches = { reserve() {}, preparePages() {}, rubblePool() {
     return { put(owner, geometry, material, transform, hue) { const p = transform.position, s = transform.scale, q = transform.rotation; globalThis.scrapPut?.(geometry.type, material.name, p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.y, s.z, hue); owner.points.push(p.x, p.y, p.z, Math.max(s.x, s.z), hue); owner.scraps.push(true); },
       erase(owner, i) { owner.scraps[i] = false; }, clear(owner) { owner.scraps.length = owner.points.length = 0; }, dispose() {} }; } };`],
@@ -50,7 +50,8 @@ export function realBuildings(tile) {
   return JSON.parse(readFileSync(new URL(name, dir))).data.buildings.map(item => ({ ...item, baseY: 0 }));
 }
 
-export async function battle() {
+/** `extra` 는 지도가 전투에 주는 것(옥상 물건, 벽에 달린 것, 가림 번호)을 더하거나 바꾼다. */
+export async function battle(extra) {
   const { field } = await import(url(stubs.get(game + 'field/hook.js')));
   const scene = await import(url(stubs.get(game + 'world/buildings.js')));
   const { gap, wireGround } = await module('battle/ground.js');
@@ -75,7 +76,7 @@ export async function battle() {
     wallCracks: wallCracks(Array.from({ length: 64 }, () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()))),
     tiles: new Map(),
   });
-  const world = { mats, inDrawReach: () => true, ground: () => 0, props: { drop() {} }, again() {} };
+  const world = { mats, inDrawReach: () => true, ground: () => 0, props: { drop() {} }, again() {}, ...extra };
   cut.stockPieces();
   wireRuins(null, world);
   const { tankRoot: tank } = await import(url(stubs.get(game + 'tank/hull.js'))), { late } = await import(url(stubs.get(game + 'late.js')));
@@ -119,7 +120,7 @@ export async function battle() {
     return { used: triangles, hash: createHash('sha256').update(new Uint8Array(sum.buffer)).digest('hex') };
   }
   return {
-    T, field, cut, open, shapes, scene, tank, late,
+    T, field, mats, cut, open, shapes, scene, tank, late,
     step(frames = 1, dt = 1 / 60) { for (let i = 0; i < frames; i++) { field.clock += dt; field.tick++; field.updateRuins(dt); } },
     effects: () => ({ puffs, grains, hash: effects.copy().digest('hex') }),
     quiet() { sinking = false; },

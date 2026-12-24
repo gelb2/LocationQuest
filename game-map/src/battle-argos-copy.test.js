@@ -2,16 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createArgos, readArgos } from './battle/argos/state.js';
+import { readArgos } from './battle/argos/saved.js';
+import { createArgos } from './battle/argos/state.js';
 import { loadTickerCopy, readTickerCopy, tickerAddress, tickerPlan, wordsFor } from './battle/copy/ticker.js';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import {
-  applyRow, csvColumns, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, switchedVersions, toCsv, uploadRow,
+  applyRow, csvColumns, fits, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, switchedVersions, toCsv, uploadRow,
 } from '../../src/shared/argos-copy/contract.mjs';
 import defaults from '../../src/shared/argos-copy/defaults.mjs';
 import { defaultsFile, defaultsText } from '../../scripts/argos-copy-defaults.mjs';
@@ -119,6 +120,28 @@ test('틀린 상황, 종류, 길이, 숫자, 언어 빠짐은 거부한다', () 
   assert.match(errorsOf({ ...row, enabled: '글쎄' }), /true 나 false/);
   assert.match(errorsOf({ ...row, source: 'ai' }), /original/);
   assert.match(errorsOf({ situation: 'river' }, fallback('STAGE_1')), /저장소 문구의 상황은/);
+});
+
+test('저장소 티커 문구는 네 언어 모두 화면에 들어가는 길이다', () => {
+  for (const base of defaults) {
+    for (const [lang, said] of Object.entries(base.text)) for (const name of ['text', 'glitch']) {
+      assert.ok((said[name]?.length ?? 0) <= fits.ticker[lang], `${lang} ${base.id} ${name} ${said[name]?.length}자`);
+    }
+  }
+});
+
+test('넘치는 글은 지금 길이와 줄일 길이를 알리고, 이미 저장한 긴 글은 고치지 않는 한 막지 않는다', () => {
+  const row = { situation: 'SQUAD_WIPE', channel: { ko: '채널' }, text: { ko: '본문' } };
+  for (const lang of ['ko', 'en', 'ja', 'de']) {
+    const most = fits.ticker[lang], said = length => ({ ...row, channel: { [lang]: 'a' }, text: { [lang]: 'a'.repeat(length) } });
+    assert.equal(errorsOf(said(most)), '', lang);
+    assert.match(errorsOf(said(most + 7)), new RegExp(`지금 ${most + 7}자다. ${most}자까지 들어가니 7자를 줄인다`), lang);
+  }
+  // 이 길이가 생기기 전에 저장한 글: 읽고, 끄고, 다른 칸을 고쳐 다시 저장한다.
+  const long = '가'.repeat(400), old = fullItem(undefined, { situation: 'SQUAD_WIPE', source: 'generated', text: { ko: { channel: '채널', text: long } } });
+  assert.equal(old.text.ko.text, long);
+  for (const change of [{ enabled: false }, { weight: 2 }, { deleted: true }, { text: { ko: long } }]) assert.deepEqual(applyRow(old, change, undefined).errors, [], JSON.stringify(change).slice(0, 40));
+  assert.match(applyRow(old, { text: { ko: long + '가' } }, undefined).errors.join(), /166자를 줄인다/);
 });
 
 test('저장소 문구는 고친 칸만 남기고 비우면 저장소 문구로 돌아간다', () => {

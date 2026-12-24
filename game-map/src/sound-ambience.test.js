@@ -78,6 +78,6 @@ test('구역을 옮기면 시간대가 그대로여도 배경음이 그 구역�
 });
 
 test('지도는 구역을 정하거나 옮길 때마다 배경음이 보는 자리에 이름을 적는다', () => {
-  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(source.match(/function showRegion\(\) \{[\s\S]*?\n  \}/)[0], /host\.dataset\.region=region\.id/);
+  const source = readFileSync(new URL('./explore/places/regions.js', import.meta.url), 'utf8');
+  assert.match(source.match(/function show\(\) \{[\s\S]*?\n  \}/)[0], /host\.dataset\.region = region\.id/);
 });
