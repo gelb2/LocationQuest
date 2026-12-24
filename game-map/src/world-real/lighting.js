@@ -34,7 +34,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   // Where the light comes from now, and where it came from when the shadow map was drawn.
   const direction = new THREE.Vector3(), cast = new THREE.Vector3();
   const environment = environmentLight(renderer), steps = shadowSteps(renderer, scene, sun, squares, shadowMap);
-  let mirrored, turned = 0, kept = 0;
+  let mirrored, turned = 0, keyed = false;
   // A map of tiles has no edge: its shadows follow where the camera looks.
   const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
   let drawn, queued = false;
@@ -84,11 +84,18 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   function apply(time, p, materials, water, sky) {
     // A sun on the clock names its mirrored sky by its height. A light named without one turns its sky with the camera's sun.
     const key = p.key ?? time;
-    // However fast the clock runs, three pictures in four keep the sky they have.
-    if (key !== mirrored && (!p.flowing || ++kept > 3)) {
-      environment.draw(p);
-      scene.environment = environment.texture;
-      [mirrored, turned, kept] = [key, p.sun.turn, 0];
+    // While the clock runs a sky is made in four parts, one each time the light moves, so however fast it runs three pictures in four keep the sky they have.
+    if (p.flowing && environment.busy) environment.step();
+    else if (key !== mirrored || environment.busy) {
+      [mirrored, turned] = [key, p.sun.turn];
+      if (p.flowing && p.key && keyed) {
+        environment.start(p);
+        environment.step();
+      } else {
+        environment.draw(p);
+        scene.environment = environment.texture;
+      }
+      keyed = Boolean(p.key);
     }
     scene.environmentRotation.y = p.key ? 0 : turned - p.sun.turn;
     scene.environmentIntensity = p.sky.reflect;
@@ -112,7 +119,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   }
 
   return {
-    sun,
+    sun, environment, steps,
     apply,
     follow,
     /** The last step of the frame budget: a shadow map of half the size. */
