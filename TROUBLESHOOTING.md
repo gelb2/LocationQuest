@@ -580,7 +580,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 - **먼저 틀린 것:** 전투 중인지를 묻는 조건 하나로 막은 첫 고침([`fccfcddbc`](https://github.com/gelb2/LocationQuest/commit/fccfcddbc))은 로딩이 전투 화면을 미리 그리는 동안 전투 중으로 읽혀, 그때 들어온 조각을 숨겼다.
 - **고친 것:** 먼저 줄을 전투가 화면에 있는 동안에만 열어 막았다([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed)). 그다음 줄을 공용 지도로 옮겼다. 탐색·전투·비행의 프레임이 모두 같은 줄을 엮고, 숨은 조각이 남아 있으면 지도가 그림을 이어 그린다. 숨기고 보이는 일은 한 모듈만 한다([숨기고 보이기](game-map/src/world-real/tile-shown.js), [셰이더 줄](game-map/src/world-real/tile-weave.js)).
 - **전후(맥미니 Chrome 1440×900, 옮기고 30초 뒤 보는 곳에서 700m 안의 상자 건물):** 홍대 3,391 → 0채, 남산 718 → 0채, 잠실 1,237 → 0채, 강남역 999 → 0채, 노원 2,736 → 0채.
-- **다시 확인:** `node --test game-map/src/battle-weave.test.js`. 화면은 `node verification/check-explore-move.mjs <로컬 주소> <기록 폴더> chrome desktop`.
+- **다시 확인:** `node --test game-map/src/tile-weave.test.js`. 화면은 `node verification/check-explore-move.mjs <로컬 주소> <기록 폴더> chrome desktop`.
 
 ### 휴대폰 탐색 화면의 가장자리에 상자 건물이 남는다
 

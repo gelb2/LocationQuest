@@ -577,7 +577,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Wrong at first:** The first fix ([`fccfcddbc`](https://github.com/gelb2/LocationQuest/commit/fccfcddbc)) only asked whether a battle was running. Loading draws the battle view in advance and counts as battle, so tiles arriving then were still hidden.
 - **Fix:** The queue first opened only while battle was on screen ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed)). It then moved into the shared map. Exploration, battle, and flight frames all work through the same queue, and the map keeps drawing while any tile part is hidden. One module does all the hiding and showing ([hiding and showing](../game-map/src/world-real/tile-shown.js), [shader queue](../game-map/src/world-real/tile-weave.js)).
 - **Before and after (Mac mini Chrome 1440×900, box buildings within 700m of the focus point 30 seconds after moving):** Hongdae 3,391 → 0, Namsan 718 → 0, Jamsil 1,237 → 0, Gangnam Station 999 → 0, Nowon 2,736 → 0.
-- **Check again:** `node --test game-map/src/battle-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
+- **Check again:** `node --test game-map/src/tile-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
 
 ### Box buildings remain at the edges of the phone map
 
