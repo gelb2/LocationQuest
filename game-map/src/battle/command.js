@@ -50,6 +50,8 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
       } else if (stage === 2) {
         const choice = entry.choices[direction];
         if (!choice || choice.available && !choice.available()) return;
+        // 멈춤 화면 안에서 여는 화면(열람 기록)은 메뉴를 그대로 둔다.
+        if (choice.stays?.()) { choice.run(); return; }
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);
@@ -225,7 +227,10 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
-      left: { label: '열람 기록', run() { pause(false); archive(); } },
+      left: {
+        label: '열람 기록', stays: () => menu.hasAttribute('data-paused'),
+        run() { if (!menu.hasAttribute('data-paused')) pause(false); archive(); },
+      },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };
@@ -273,6 +278,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
       if (!repeat) archive();
       return;
     }
+    // 멈춤 화면에서 연 기록은 제 키로 닫고 멈춤 화면으로 돌아온다.
+    if (command.stage && hud.hasAttribute('data-archive')) return;
     if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -297,7 +304,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
   }, { capture: true, signal });
   addEventListener('pointerdown', event => {
-    if (command.stage && !document.body.hasAttribute('data-armory') && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
+    if (command.stage && !hud.hasAttribute('data-archive') && !document.body.hasAttribute('data-armory') && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, { capture: true, signal });
   addEventListener('keyup', event => {
     if (captured.delete(event.code)) event.stopImmediatePropagation();

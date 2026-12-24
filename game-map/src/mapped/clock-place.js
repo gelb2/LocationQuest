@@ -11,7 +11,7 @@ export const homeReach = 32;
 const gap = 4;
 /** 시계가 그 위에 놓이지 않는 것. */
 export const blockers = '#stick-zone, #fire-pad button, #battle-breach button, .breach-gauge, #battle-map, #battle-cam, #battle-ticker, #battle-log, '
-  + '#battle-pause, #battle-records, #battle-hints, #battle-ammo, #battle-hud .field-status, .music-key, .music-player, #mode-switch, '
+  + '#battle-pause, #battle-hints, #battle-ammo, #battle-hud .field-status, .music-key, .music-player, #mode-switch, '
   + '.command-title, .command-cell, .command-sound, .command-foot, #battle-debrief[open], '
   + '.stage-title, .tools, .modes, .trail-panel, #course-now';
 // 크기가 바뀌면 다시 비키는 것. 나타나고 사라지는 판이 여기 있다.
