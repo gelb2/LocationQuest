@@ -1,0 +1,46 @@
+// 정본: [지도·게임 코드의 층](../../WEB-ARCHITECTURE-CANON.md#지도게임-코드의-층)
+// 층마다 부를 수 있는 층. 적지 않은 방향은 거꾸로 가는 의존이다.
+export const allowed = {
+  base: ['base'],
+  data: ['base', 'data'],
+  draw: ['base', 'data', 'draw'],
+  rules: ['base', 'rules'],
+  battle: ['base', 'data', 'draw', 'rules', 'battle'],
+  screen: ['base', 'data', 'draw', 'rules', 'battle', 'screen'],
+  cheat: ['base', 'data', 'draw', 'rules', 'battle', 'cheat'],
+};
+
+const folders = [
+  ['game-map/src/cheat/', 'cheat'],
+  ['game-map/src/battle/', 'battle'],
+  ['game-map/src/ads/', 'draw'],
+  ['game-map/src/mapped/', 'data'],
+  ['game-map/src/', 'draw'],
+  ['game-mode/src/compat/', 'base'],
+  ['game-mode/src/', 'rules'],
+];
+
+/** 폴더와 층이 다른 파일. */
+const files = {
+  base: [
+    'game-map/src/gpu-arrays.js', 'game-map/src/webgl-resources.js', 'game-map/src/layout.js', 'game-map/src/sun-path.js',
+    'game-map/src/mapped/buffer-pool.js', 'game-map/src/world-real/picture-size.js', 'game-map/src/world-real/steps.js',
+    'game-map/src/battle/icons.js', 'game-map/src/battle/touch-pad.js', 'game-map/src/battle/storage.js', 'game-map/src/battle/host.js',
+    'game-map/src/battle/ford.js', 'game-map/src/battle/navigation-graph.js',
+    'game-mode/src/fetch-again.js', 'game-mode/src/landscape.js', 'game-mode/src/reuse-pool.js',
+    'game-mode/src/audio/context.js', 'game-mode/src/audio/mix.js', 'game-mode/src/enemies/factory/astc.js',
+  ],
+  battle: ['game-map/src/mapped/sound-settings.js'],
+  screen: [
+    'game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js',
+    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js',
+    'game-map/src/world-real/map.js', 'game-map/src/pixel-real/map.js',
+  ],
+};
+const own = new Map(Object.entries(files).flatMap(([layer, names]) => names.map(name => [name, layer])));
+
+/** 치트로 들어가는 하나뿐인 문. 빌드 값으로 감싼 import() 라야 운영 빌드에서 빠진다. */
+export const door = { from: 'game-map/src/battle/index.js', to: 'game-map/src/cheat/index.js', flag: '__LQ_CHEAT__' };
+
+export const listed = [...own.keys()];
+export const layerOf = file => own.get(file) ?? folders.find(([folder]) => file.startsWith(folder))?.[1];
