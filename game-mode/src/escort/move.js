@@ -88,11 +88,11 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     }
     return false;
   }
-  /** 화면 뒤쪽으로 물러날 자리. */
+  /** 화면 뒤쪽으로 물러날 자리. 자기 자리에서 잰다. 우리 전차에서 재면 달리는 전차를 끝없이 따라다닌다. */
   function chooseExit(unit) {
-    const t = tank.position, back = Math.atan2(camera.position.x - t.x, camera.position.z - t.z);
-    for (let r = 40; r <= 70; r += 15) for (let i = 0; i < sides.length; i++) {
-      const a = back + sides[i], x = t.x + Math.sin(a) * r, z = t.z + Math.cos(a) * r;
+    const p = unit.root.position, t = tank.position, back = Math.atan2(camera.position.x - t.x, camera.position.z - t.z);
+    for (let r = 45; r >= 15; r -= 15) for (let i = 0; i < sides.length; i++) {
+      const a = back + sides[i], x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
       if (!clear(unit, x, z)) continue;
       unit.goalX = x; unit.goalZ = z;
       return true;
