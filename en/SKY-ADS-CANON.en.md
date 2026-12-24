@@ -139,6 +139,54 @@ User concept (2026-12-24): tank shells hit and destroy ads, and when a building 
 | Cover | When a building that hides the tank fades, its panels fade with it. |
 | Not an enemy | Billboards, ad planes, and airships are not in the enemy list. They are excluded from automatic aiming, kill counts, waves, radar, and rewards. |
 
+## Second 3D Ad Phase Plan
+
+User instruction (2026-12-24): plan and start building 3D units and ad screens, the banners those units carry with a flutter effect, and oversized banners on building walls, roofs, and the ground, and verify them on a separate branch. The missing types come from comparing the current set with the 17 types in Article 3 of the Enforcement Decree of the Outdoor Advertisements Act.
+
+| Ad type | Already built | New in this phase |
+| --- | --- | --- |
+| Aerial carriers | L 30 airship, C-130J transport plane | Piper PA-25 Pawnee agricultural plane (7.55m long, 11.02m span, 2.18m high). This type tows 30×90ft banners in service ([research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md)). |
+| Towed banner | 27.4×9.1m banner behind the transport plane. JavaScript rewrites 96 vertices every frame. | The shader computes the vertices of the cloth and the towline. JavaScript passes only 26 points of the flown path. |
+| Vehicles | None | Ad truck: one in three trucks on the map carries an LED box (3.0×1.5m on both sides). |
+| Ad balloon | None | A 5m balloon tethered to the roof of department stores and large shops, with a 3×6m vertical cloth |
+| Screens | Wall, rooftop, pole, ad column, media pole | Projecting screens (perpendicular to the wall, two-sided) and the back faces of pole billboards |
+| Wall banner | None | Vertical banners on walls without windows |
+| Roof banner | 8×4 to 16×8m | 20×10, 24×12, 32×16, and 40×20m |
+| Ground banner | None | 12×6 to 24×12m banners on plazas and wide sidewalks |
+
+Not built: arch ads would block the streets the tank drives on. Posters, flyers, standing signs, and window ads fill 1.5% of the screen only from within 5m.
+
+**Site rules**
+
+| Site | Rule |
+| --- | --- |
+| Wall banner | Compute the windows with the same formula as the map's wall shader and use only the width without windows. On apartment end walls (shorter than 9m) that is everything except one column of stairwell windows. Keep 0.4m from the corners and 0.3m from signs, and hang the cloth 0.3m in front of the foremost surface. Take walls with more than 20m of open space that can be seen from a major road first, up to four per tile and more than 120m apart. |
+| Roof banner | Keep the current rules (level roof, 1.6m from rooftop objects, 1.2m from the roof edge) and try the largest size first. The bottom of the text faces the major road. |
+| Ground banner | Inside wide sidewalk areas, 2m or more from the edge. Reject sites that overlap a roadway, water, railway, building, tree, crosswalk, bus stop, stairs, or street furniture. Record the ground height at 3 by 3 points so the cloth bends with the ground. The computed surface must stay within 3cm of the real ground everywhere in the rectangle. |
+| Projecting screen | Between windows on shop and office walls that face a major road. It stands perpendicular to the wall with a 0.4m gap. |
+| Ad balloon | Roofs of department stores and of retail buildings with 1,000㎡ or more of floor area, more than 600m apart. |
+
+**Cost limits**
+
+| Item | Limit |
+| --- | --- |
+| One cloth | 384 triangles. Wall, ground, and balloon cloths share one batch: 1 draw call, up to 64 at a time |
+| Towed banner | 2 draw calls (cloth and line), 500 triangles. 26 points are passed per frame |
+| Ad plane | 2 draw calls, 1,500 triangles |
+| Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 within 300m |
+| New textures | 0. Reuse the existing test creative array. |
+| Extra draw calls with ads on | Up to 8 more than the first phase |
+
+**Acceptance criteria**
+
+- JavaScript rewrites 0 cloth vertices per frame.
+- Text reads correctly from both sides of the cloth. The cloth bends along the flown path when the plane turns.
+- The fit test checks every new board against the real building shapes and ground: 0 boards overlap a window, sign, or corner, sink in, or float.
+- When a building collapses, its wall banners, roof banners, projecting screens, and balloons disappear with it.
+- Ads never count as targets, kills, wave units, or radar contacts.
+- With ads on, the first load finishes preparing all models, images, and shaders, and no later button press fetches ad files. With ads off, 0 ad files are fetched.
+- Photos from headless WebKit and Chrome show no sinking, floating, reversed text, or flicker.
+
 ## Fetching ad creatives
 
 [The adapter](../game-map/src/ads/catalog.js) normalizes provider responses into one format for rendering on ad surfaces (image URL, token, display dimensions). It currently serves only the repository's [test creatives](../game-map/public/ads/) and makes no calls to external ad networks.
