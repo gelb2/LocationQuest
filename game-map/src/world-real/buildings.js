@@ -15,7 +15,7 @@ const _tmpRoof = new Color();
 const concreteAverage = new Color('#8b826e');
 const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
 const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
-import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
+import { baseTop, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 
 import outlines from './namsan-outlines.json' with { type: 'json' };
 
@@ -109,7 +109,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
       const base = item.settings.facade.base ?? { finish: item.year && item.year < 1998 ? 'concrete' : 'stone-rough', heightM: .6, color: item.year && item.year < 1998 ? '#9d9c97' : '#8f897d' };
       const layer = finishes.find(f => f.id === base.finish)?.layer ?? 0, hex = [1, 3, 5].map(i => parseInt(base.color.slice(i, i + 2), 16));
       const ring = insetRing(item.ring, -.04), swelled = { ...item, ring, holes: [] };
-      wallBatches[districtPalette.length].walls(swelled, item.baseY - facadeSkirt, item.baseY + (base.heightM ?? .6), { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] });
+      wallBatches[districtPalette.length].walls(swelled, item.baseY - facadeSkirt, item.baseY + baseTop(base.heightM, shell.heightM), { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] });
     }
     // 평지붕 난간벽: 자료의 층 높이에 맞춰 낮추고(층 높이의 1/3 안), 벽과 같은 마감으로 올린다.
     const raised = skin && !settingsRoof?.match(/gable|hip|shed|vault|dome|mansard|sawtooth|pyramid|hanok/) && !ridge && !tiled ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12), storeys(shell).height / 3) : 0;
