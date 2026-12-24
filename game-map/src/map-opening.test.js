@@ -48,7 +48,7 @@ test('locating on the tiled Gwangju map draws a walk with the tile road and brid
   const id = frame.at(...live.mission.point), [ox, oz] = frame.middle(id);
   const tile = await readTile(base, index, id), deck = tile.mobility.bridges.find(bridge => bridge.sourceId === 'bridges/9');
   const { roadAt } = tileGrounds(tile), surface = roadHeight(tile, roadAt);
-  const scene = new THREE.Scene(), line = makeRouteLine(scene, (x, z) => surface(x - ox, z - oz));
+  const scene = new THREE.Scene(), line = makeRouteLine(scene, { levels: (x, z) => surface.levels(x - ox, z - oz) });
   try {
     line.show(points);
     line.follow({ isPerspectiveCamera: false, zoom: 1 });

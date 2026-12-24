@@ -108,7 +108,7 @@ import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
 import { riverSight } from './river-sight.js';
 import { ownership } from './geometry.js';
-import { isWide, wideLevels, hanRiver, hanWaterY } from '../mapped/water-level.js';
+import { lowestWater, hanRiver, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { ownModels } from './street-buildings/own-models.js';
@@ -317,6 +317,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     return tile ? tile[key](x - tile.offset[0], z - tile.offset[1]) : 0;
   };
   const ground = sample('ground'), roadAt = sample('roadAt'), travelAt = sample('travelAt'), roadAcross = roadAt;
+  travelAt.levels = (x, z) => {
+    const tile = owner(x, z);
+    return tile ? tile.travelAt.levels(x - tile.offset[0], z - tile.offset[1]) : [0];
+  };
   const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
@@ -571,9 +575,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
     const { plain, terminal, frontage, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
-    // The ground inside the water mask gives way above this. A lake or river of the stream records lies at its own shore, which may lie below the tile's river level.
-    const levels = wideLevels(data);
-    slot.waterY.value = Math.min(data.elevation.waterY, ...data.surface.water.filter(isWide).flatMap(item => [item.point, ...item.ring].map(([x, z]) => levels(item)(x, z) - .6)));
+    // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
+    const level = tile.river = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
+    tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
+    slot.waterY.value = lowestWater(data, level, tile.water);
     slot.shift.value.set(...data.manifest.anchor);
     let relief;
     const hospital = hospitalPlan(data.structures.buildings);
@@ -626,8 +631,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const id of recordedWorks(data)) replaced.add(id);
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;
-    const level = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
-    tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
     const inside = (x, z) => x >= -half && x < half && z >= -half && z < half;
     let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods;
     // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
@@ -834,10 +837,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.
         if (!woods) yield plan;
-        yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water);
+        yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
-        const shore = makeShoreHighlights(data, tile.water);
+        const shore = makeShoreHighlights(data, tile.water, level);
         group.add(markMoving(shore.mesh));
         tile.light.push(() => shore.light(profile.glow));
         tile.tick.push(seconds => shore.tick(seconds));
