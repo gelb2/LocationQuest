@@ -29,7 +29,6 @@ import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-d
 import { groundFloorSteps } from './ground-floor.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
@@ -73,6 +72,7 @@ import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } fr
 import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
 import { streetMaterials } from './street-rehearsal.js';
 import { tileDrafts } from './tile-drafts.js';
+import { buildingLookup } from './tile-lookup.js';
 import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { standingTiles } from './warm-turns.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
@@ -430,9 +430,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     console.error(cause);
   }
 
-  const buildingIn = (tile, key) => tile.data?.structures.buildings.some(item => item.sourceId === key);
+  const { holder, ...finds } = buildingLookup(tiles, half);
   // 고친 건물은 옛 벽을 걷는 그 장에 바로 보인다.
-  const drafts = tileDrafts({ renderer, world, held: key => [...tiles.values()].find(tile => buildingIn(tile, key)), again(tile) { close(tile); if (open(tile.id)) tiles.get(tile.id).redrawn = true; } });
+  const drafts = tileDrafts({ renderer, world, held: holder, again(tile) { close(tile); if (open(tile.id)) tiles.get(tile.id).redrawn = true; } });
   /** Whether a tile lies within reach of the summit tower, where the broadleaved crowns catch the warm sky of the south-east slopes. */
   const nearSummit = tile => Boolean(tile.data?.manifest.namsanTower);
 
@@ -1839,26 +1839,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       mirror.draw(renderer, scene, camera, x, level + .07, z);
     },
     addRing() {},
-    /** What each open tile drew its buildings with, for the editor's measure (window.__buildings). */
-    buildings: () => [...tiles.values()].flatMap(tile => tile.data?.use ?? []),
-    /** The tile that holds a building key, if it is open. */
-    tileOf: key => [...tiles.values()].find(tile => buildingIn(tile, key))?.id,
+    ...finds,
     /** Draws a tile again with a draft setting for one building (null: the published one). The old tile stays until the new one is made. */
     redraw: drafts.redraw,
     onDrawn: drafts.onDrawn,
-    /** The key of the building that holds a scene point. */
-    buildingAt(x, z) {
-      const tile = [...tiles.values()].find(each => each.data && Math.abs(x - each.offset[0]) <= half && Math.abs(z - each.offset[1]) <= half);
-      const item = tile?.data.structures.buildings.find(each => each.ring && containsPoint(each, [x - tile.offset[0], z - tile.offset[1]]));
-      return item?.sourceId;
-    },
-    /** The middle of a building by its key, in scene metres with the ground under it. */
-    buildingPoint(key) {
-      for (const tile of tiles.values()) {
-        const item = tile.data?.structures.buildings.find(each => each.sourceId === key);
-        if (item) return [item.point[0] + tile.offset[0], item.baseY + item.heightM / 2, item.point[1] + tile.offset[1]];
-      }
-    },
     grow(until, surely) {
       const more = grow(until, surely);
       return more || growing;
