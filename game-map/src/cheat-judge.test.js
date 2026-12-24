@@ -7,6 +7,7 @@ import { Polyphony } from '../../game-mode/src/audio/polyphony.js';
 import { projectileCapacity } from '../../game-mode/src/weapons/projectile-pool.js';
 import { WEAPON_CATALOG } from '../../game-mode/src/weapons/catalog.js';
 import { frameStats, signs, slowest, summary, verdict, weaponIds, weaponSteps } from './cheat/judge.js';
+import { startFaults } from './cheat/start.js';
 import { waveQueue } from './battle/waves.js';
 
 test('무기 목록의 모든 무기에 탄과 소리의 판정이 있고 게임에 있는 이름만 쓴다', () => {
@@ -85,4 +86,13 @@ test('웨이브는 고른 단계의 첫 무리부터 다시 시작하고 값이 
   queue.restart();
   queue.step(100, 0, () => true);
   assert.equal(queue.number, 1);
+});
+
+test('시작 조건은 하나라도 틀리면 까닭을 모두 알린다', () => {
+  const known = { places: ['신림동'], cheats: ['scrap'], slots: ['turret_front'], weapons: ['hmg'], lastLevel: 6 };
+  assert.deepEqual(startFaults({ place: '신림동', hour: 23, level: 6, round: 0, cheats: { scrap: true }, loadout: { turret_front: null } }, known), []);
+  assert.deepEqual(startFaults({}, known), []);
+  for (const wrong of [{ place: '없는 곳' }, { hour: 24 }, { hour: '13' }, { level: 0 }, { level: 7 }, { round: -1 }, { cheats: { god: true } }, { cheats: { scrap: 1 } }, { loadout: { roof: 'hmg' } }, { loadout: { turret_front: 'main' } }, { kill: 'all' }])
+    assert.equal(startFaults(wrong, known).length, 1, JSON.stringify(wrong));
+  assert.equal(startFaults({ hour: 99, level: 99 }, known).length, 2);
 });

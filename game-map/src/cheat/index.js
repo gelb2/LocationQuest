@@ -1,36 +1,52 @@
 // 정본: [치트 검증판](../../../design/BATTLE-CANON.md#치트-검증판)
 // 치트 빌드(LQ_CHEAT=1)에서만 battle/index.js 가 부른다. 전투는 이 폴더를 모른다.
-import { openGate, kindNames, WEAPON_CATALOG, strikes } from './gate.js';
+import { cheatNames, openGate, kindNames, lastLevel, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes } from './gate.js';
 import { mountPanel } from './panel.js';
+import { startFaults } from './start.js';
 import { sweep } from './sweep.js';
+
+const later = 'cheat-start', off = Object.fromEntries(Object.keys(cheatNames).map(name => [name, false]));
 
 export function openCheat(game) {
   const { lifetime } = game, gate = openGate(game);
-  let running, report;
+  let running, report, told = 0;
   const panel = mountPanel({ gate, run, stop: gate.abort });
+  /** 한 항목이 끝날 때마다 콘솔에 남긴다. 도중에 탭이 멎어도 어디까지 했는지 안다. */
+  function tell({ rows }) {
+    if (rows.length < told) told = 0;
+    for (; told < rows.length; told++) console.log('[치트 항목] ' + JSON.stringify(rows[told]));
+  }
   /** 모두 돌리기. 화면의 단추와 창 없는 검사가 같은 함수를 부른다. */
   function run(options = {}) {
-    running ??= sweep(gate, { ...options, changed(next) { report = next; panel.show(next); } }).then(done => {
+    running ??= sweep(gate, { ...options, changed(next) { report = next; panel.show(next); tell(next); } }).then(done => {
       console.log('[치트 검사] ' + JSON.stringify(done));
       return done;
     }).finally(() => { running = undefined; panel.idle(); });
     return running;
+  }
+  /** 시작 조건. 값을 모두 확인한 뒤 준 것만 바꾼다. 새로 시작하면 치트는 모두 꺼지고 `cheats` 로 준 것만 켜진다. */
+  async function start(wanted = {}) {
+    const faults = startFaults(wanted, { places: gate.places().map(place => place.name), cheats: Object.keys(cheatNames), slots: SLOT_IDS, weapons: SECONDARY_IDS, lastLevel });
+    if (faults.length) throw new Error(faults.join(', '));
+    const { round, ...rest } = wanted;
+    // 회차는 화면을 다시 열어야 바뀐다. 나머지 조건은 다시 연 뒤에 이어서 건다.
+    if (round !== undefined) { sessionStorage.setItem(later, JSON.stringify(rest)); gate.round(round); return; }
+    gate.cheats({ ...off, ...rest.cheats });
+    for (const [slot, id] of Object.entries(rest.loadout ?? {})) gate.choose(slot, id);
+    if (rest.place) await gate.move(rest.place);
+    if (rest.hour !== undefined) gate.clock(rest.hour);
+    if (rest.level) gate.waves(rest.level);
   }
   const page = window.__lqCheat = {
     catalog: () => ({ weapons: Object.keys(WEAPON_CATALOG), strikes: strikes.map(item => item.name), kinds: Object.keys(kindNames), places: gate.places().map(place => place.name) }),
     state: () => ({ ...gate.state(), running: report?.running, errors: [...gate.errors] }),
     cheats: gate.cheats,
     spawn: (kind, count, reach) => gate.spawn(kind, count, reach),
-    /** 시작 조건. 준 값만 바꾼다. */
-    async start({ place, hour, level, round, cheats } = {}) {
-      if (cheats) gate.cheats(cheats);
-      if (place) await gate.move(place);
-      if (hour !== undefined) gate.clock(hour);
-      if (level) gate.waves(level);
-      if (round !== undefined) gate.round(round);
-    },
+    start,
     run, stop: gate.abort,
     get report() { return report; },
   };
+  const waiting = sessionStorage.getItem(later);
+  if (waiting) { sessionStorage.removeItem(later); void gate.until(() => true, 1).then(() => start(JSON.parse(waiting))); }
   lifetime.defer(() => { gate.abort(); panel.close(); if (window.__lqCheat === page) delete window.__lqCheat; });
 }

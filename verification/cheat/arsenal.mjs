@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 치트 빌드를 창 없는 브라우저로 열어 모두 돌리기를 누르고, 탭과 그래픽 메모리와 사진을 더해 한 장으로 적는다.
-// node verification/cheat/arsenal.mjs [chrome|webkit] [--only=losat,mlrs] [--out=폴더] [--phone] [--profile]
+// node verification/cheat/arsenal.mjs [chrome|webkit] [--only=losat,mlrs] [--out=폴더] [--phone] [--slow=4] [--pictures]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { webkit } from 'playwright-core';
@@ -13,6 +13,7 @@ import { arsenalSheet } from './arsenal-sheet.mjs';
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
 const engine = args.includes('webkit') ? 'webkit' : 'chrome', only = value('only')?.split(',');
 const out = resolve(value('out') ?? '.local-data/arsenal/' + engine), phone = args.includes('--phone');
+const slow = engine === 'chrome' ? Number(value('slow')) || 1 : 1; // 느린 기기를 흉내 내 무기 사이의 차이를 벌린다
 const limit = 285000; // 측정 잠금은 5분 안에 푼다
 mkdirSync(out, { recursive: true });
 
@@ -24,14 +25,14 @@ const stop = async status => { clearInterval(memoryTimer); try { await browser?.
 process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143));
 const timer = setTimeout(() => { console.error('제한 시간을 넘겨 끝냅니다.'); void finish('제한 시간 초과'); }, limit);
 let page, monitor, finished = false;
-const outside = [], pictures = [], memory = [];
+const outside = [], told = [], pictures = [], memory = [];
 async function finish(problem) {
   if (finished) return;
   finished = true;
   clearTimeout(timer); clearInterval(memoryTimer);
   let result;
   try { result = await Promise.race([page.evaluate(() => window.__lqCheat?.report), new Promise((_, no) => setTimeout(no, 5000))]); } catch { /* 탭이 멎었다 */ }
-  const whole = { engine, phone, only, problem, ...result, outside, pictures, process: memory };
+  const whole = { engine, phone, slow, only, problem, ...result ?? { rows: told }, outside, pictures, process: memory };
   for (const row of [whole.base, ...whole.rows ?? []]) if (row) {
     const own = memory.filter(each => each.id === row.id), most = key => own.length ? Math.max(...own.map(each => each[key] ?? 0)) || null : null;
     row.process = { webMiB: most('webMiB'), gpuMiB: most('gpuMiB') };
@@ -58,13 +59,19 @@ try {
       return to;
     };
   });
+  if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });
   page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 500)));
+  page.on('console', line => { const text = line.text(); if (text.startsWith('[치트 항목] ')) told.push(JSON.parse(text.slice(8))); });
   page.on('crash', () => { outside.push('탭이 죽음'); void finish('탭이 죽음'); });
   page.on('response', answer => { if (answer.status() >= 400) outside.push(answer.status() + ' ' + new URL(answer.url()).pathname); });
   const began = Date.now();
   await page.goto(`http://127.0.0.1:${port}${battlePath}&seed=2`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
   console.log('전투가 열리기까지', ((Date.now() - began) / 1000).toFixed(1), '초');
+  // 치트를 모두 끈 동안에는 치트가 한 일이 없어야 한다.
+  await page.waitForTimeout(1500);
+  const idle = await page.evaluate(() => window.__lqCheat.state());
+  if (Object.values(idle.cheats).some(Boolean) || Object.values(idle.helped).some(Boolean)) outside.push('치트를 끈 동안 치트가 움직임 ' + JSON.stringify(idle.helped));
   const shoot = async name => { const file = name + '.jpg'; try { await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 82, timeout: 8000 }); pictures.push(file); } catch (error) { outside.push('사진 ' + name + ': ' + error.message.slice(0, 120)); } };
   await page.locator('.cheat-open').click();
   await shoot('panel');

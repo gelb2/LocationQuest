@@ -24,7 +24,7 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     report.running = { id, name };
     changed(report);
     const failures = gate.errors.length, stopped = gate.stats.errors.length, row = { id, name, kind, verdict: '미검사' };
-    const seen = gate.begin(), stock = gate.memory(), began = gate.clockNow;
+    const seen = gate.begin(), stock = gate.memory(), began = gate.clockNow, help = gate.state().helped;
     gate.startFrames();
     let steps, crash;
     try { steps = await run(seen, row); } catch (error) { crash = error; }
@@ -40,6 +40,8 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     const { shots, direct, splash, damage, kills, sounds, fired, reloads, ally, collapses } = gate.seen;
     row.seen = { shots, direct, splash, damage: plain(damage), kills, sounds, fired, reloads, ally, collapses };
     row.cheats = used();
+    const { helped } = gate.state();
+    row.helped = Object.fromEntries(Object.keys(helped).map(name => [name, helped[name] - help[name]]));
     row.errors = [...gate.errors.slice(failures), ...gate.stats.errors.slice(stopped)];
     if (steps) { row.steps = steps; row.verdict = row.errors.length ? '실패' : verdict(steps); }
     if (row.skipped) row.verdict = row.skipped;
@@ -49,6 +51,11 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     return row;
   }
 
+  /** 앞 구간의 탄이 다 떨어지고 그 터짐이 걷힐 때까지 기다린다. 박격포탄은 8초까지 난다. */
+  async function settle() {
+    await gate.until(() => !gate.flying(), 9);
+    await gate.until(() => false, 1.4);
+  }
   /** 무기가 좋아하는 두 종류를 사거리 안에 세운다. */
   function targets(id) {
     const { prefer = { light: 2, heavy: 1 }, minRangeM, maxRangeM } = WEAPON_CATALOG[id];
@@ -61,7 +68,7 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     gate.clear();
     gate.only(undefined);
     gate.mainAuto(false);
-    await gate.until(() => false, 1.4); // 앞 무기의 탄이 모두 사라질 때까지
+    await settle();
     const list = targets(id);
     await part(id, name, 'weapon', async (seen, row) => {
       let stood = 0;
@@ -125,7 +132,7 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     gate.only(undefined);
     gate.mainAuto(false);
     gate.cheats({ gauge: true });
-    await gate.until(() => false, 1.4);
+    await settle();
     await part(name, label, 'strike', async (seen, row) => {
       const run = strikeRuns[name];
       if (!run) { row.skipped = '미구현'; row.note = '게임에 만들지 않은 기능'; return; }
@@ -148,22 +155,22 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
       gate.waves(lastLevel);
       gate.strike('escortDeploy');
       let most = 0;
-      const count = () => { most = Math.max(most, gate.alive()); };
+      // 적 전차는 76~88m 에 멈춰 사거리 68m 인 유탄발사기가 쏠 일이 없다. 가까운 적을 셋까지 이어서 세운다.
+      let look = 0;
+      const count = () => {
+        most = Math.max(most, gate.alive());
+        if (gate.clockNow < look) return;
+        look = gate.clockNow + .5;
+        if (gate.close(58) < 3) gate.spawn(gate.clockNow % 2 < 1 ? 'light' : 'heavy', 1, { near: 24, far: 54 });
+      };
       await gate.until(() => { count(); return most >= 14 && gate.escorts.every(unit => unit.live); }, 30);
       gate.strike('iffSpoof');
       for (let i = 0; i < 3; i++) {
         gate.strike('rodsFromGod', gate.block());
         await gate.until(() => { count(); return false; }, 4.5);
       }
-      // 사거리가 짧은 부포도 쏘게, 아직 쏘지 않은 문이 있으면 그 문의 사거리 안에 적을 더 세운다.
-      let look = 0;
       const silent = () => five.filter(id => !seen.guns[id]);
-      await gate.until(() => {
-        count();
-        const rest = silent();
-        if (rest.length && gate.clockNow > look) { look = gate.clockNow + 1; for (const [kind, reach] of targets(rest[0])) gate.spawn(kind, 1, reach); }
-        return !rest.length;
-      }, 14);
+      await gate.until(() => { count(); return !silent().length; }, 14);
       gate.watchGun();
       row.guns = { ...seen.guns };
       if (silent().length) row.note = '쏘지 않은 부포: ' + silent().map(id => WEAPON_CATALOG[id].name).join(', ');
@@ -179,7 +186,7 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
   try {
     gate.unlock();
     report.audio = gate.audible();
-    gate.cheats({ arsenal: true, scrap: true });
+    gate.cheats({ arsenal: true, scrap: true, gauge: false, harmless: false });
     gate.hold(true);
     gate.clear();
     gate.only(undefined);

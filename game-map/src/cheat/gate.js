@@ -5,6 +5,7 @@ import { late } from '../../../game-mode/src/late.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { barrels, tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { projectiles } from '../../../game-mode/src/effects/spawn.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
@@ -28,7 +29,9 @@ const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array
 export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
   const kept = { owned: undefined };
-  let seen = blank(), blame, aimed = false, watched, turns = 0, saved = 0;
+  let seen = blank(), blame, aimed = false, watched, turns = 0;
+  // 치트가 실제로 한 일의 수. 치트를 모두 끈 검사에서는 셋 다 0이어야 한다.
+  const helped = { damage: 0, scrap: 0, gauge: 0 };
   const waiters = [], errors = [];
 
   function blank() {
@@ -83,9 +86,9 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
 
   // ── 켜고 끄기 ──
   function keep() {
-    if (on.scrap && armory.record.scrap < enough) armory.record.scrap = enough;
-    if (on.gauge && field.breach.gauge < 100) field.breach.damage(500);
-    if (on.harmless) for (const unit of field.squad?.units ?? []) if (unit.live && unit.hp < unit.maxHp) { unit.hp = unit.maxHp; saved++; }
+    if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
+    if (on.gauge && field.breach.gauge < 100) { field.breach.damage(500); helped.gauge++; }
+    if (on.harmless) for (const unit of field.squad?.units ?? []) if (unit.live && unit.hp < unit.maxHp) { unit.hp = unit.maxHp; helped.damage++; }
   }
   function cheats(wanted = {}) {
     for (const [name, value] of Object.entries(wanted)) {
@@ -162,8 +165,11 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     }
   }
   const free = kind => { const list = fleet[kind], from = turns % list.length; for (let i = 0; i < list.length; i++) { const spec = list[(from + i) % list.length]; if (!field.unitAvailability?.(spec)) return spec; } };
-  /** 종류와 수를 정해 부른다. 체력은 그 종류의 값 그대로다. 세운 수를 돌려준다. */
-  function spawn(kind, count = 1, { near = 30, far = 70 } = {}) {
+  /** 종류와 수를 정해 부른다. `at` 은 지상 적 한 기의 자리 [x, z]. 체력은 그 종류의 값 그대로다. 세운 수를 돌려준다. */
+  function spawn(kind, count = 1, { near = 30, far = 70, at } = {}) {
+    if (!(kind in kindNames)) throw new Error('없는 적 종류 ' + kind);
+    if (!Number.isInteger(count) || count < 1 || count > liveLimit) throw new Error('적의 수는 1~' + liveLimit + ' ' + count);
+    if (at && !openSpot(at[0], at[1], field.height(at[0], at[1], field.land(at[0], at[1]) + 2))) throw new Error('적을 세울 수 없는 자리 ' + at);
     let sent = 0;
     for (; sent < count; sent++) {
       const spec = free(kind);
@@ -178,7 +184,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
         enemy = addEnemyInstance({ kind, spec, x: px, y, z: pz, orbitAng: ang, orbitDist: dist, orbitSpd: 9.5 / dist, anchorX: x, anchorZ: z });
         if (enemy) { enemy.alt = 20; enemy.orbitGoal = dist; }
       } else {
-        const spot = groundSpot(near, far);
+        const spot = at && !sent ? { x: at[0], y: field.height(at[0], at[1], field.land(at[0], at[1]) + 2), z: at[1] } : groundSpot(near, far);
         if (!spot) break;
         enemy = addEnemyInstance({ kind, spec, ...spot, rotY: Math.atan2(tankRoot.position.x - spot.x, tankRoot.position.z - spot.z), stationary: true });
         if (enemy) enemy.root.position.y = spot.y;
@@ -305,16 +311,18 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     spoofLeft: () => field.breach.left(order('iffSpoof')),
     turned: () => enemies.some(e => e.alive && e.isJet && e.prey),
     centre() { let n = 0, x = 0, z = 0; for (const e of enemies) if (e.alive && !e.isJet && e.kind !== 'air') { n++; x += e.root.position.x; z += e.root.position.z; } return n ? { x: x / n, y: field.land(x / n, z / n), z: z / n } : undefined; },
+    flying: () => projectiles.length,
+    /** 전차 둘레 `far` m 안에서 살아 있는 지상 적의 수. */
+    close(far) { let n = 0; const { x, z } = tankRoot.position; for (const e of enemies) if (e.alive && !e.isJet && e.kind !== 'air' && Math.hypot(e.root.position.x - x, e.root.position.z - z) < far) n++; return n; },
     begin() { seen = blank(); aimed = false; soundsNow(); return seen; },
     get seen() { for (const [name, sound] of audio.polyphony.sounds) { const n = sound.played - (base[name] ?? 0); if (n) seen.sounds[name] = n; } return seen; },
     unlock() { audio.unlock(); },
     audible: () => audio.ctx?.state ?? 'none',
-    get saved() { return saved; },
     abort() { for (const { reject } of waiters.splice(0)) reject(new Error('중단')); },
     state: () => ({
       clock: +field.clock.toFixed(1), position: [tankRoot.position.x, tankRoot.position.z].map(Math.round), wave: field.waves.number, alive: alive(),
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
-      escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, saved,
+      escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
   };
 }
