@@ -228,11 +228,12 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 ## 아르고스 문구
 
-게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`다. 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql) · [저장·API 검사](verification/check_argos_copy.py)
+게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`, 말풍선·왼쪽 로그·브리치·결산 판의 글을 고치는 화면은 `/admin/argos-copy/talk`다. 두 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·지우기·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql) · [저장·API 검사](verification/check_argos_copy.py)
 
 - 서버는 상황 이름, 종류, 나라, 언어, 글자 수(채널 80자, 본문 1,000자, 깨진 화면 문구 500자)와 숫자 범위를 [공용 검사](src/shared/argos-copy/contract.mjs)로 본다.
 - 한 번에 올리는 파일은 2MB, 문구 500개까지다. 더한 문구와 고친 문구는 모두 3,000개까지다.
-- 고친 기록은 문구마다 판본으로 남고 지우지 않는다.
+- 말풍선·로그 문구는 자리 이름, 줄의 갈래와 차례, 언어마다 빠진 줄, 채워 넣는 자리, 줄 500자·이름 80자·60줄, 휴대폰 말풍선 32장을 [말풍선·로그 검사](src/shared/argos-copy/talk.mjs)로 본다. 두 화면은 표와 판본, 주소를 함께 쓰고 `kind`(`ticker`, `talk`)로 목록과 파일을 나눈다.
+- 고친 기록은 문구마다 판본으로 남고 지우지 않는다. 문구를 지우면 지움을 적은 승인 판본이 남고, 다음 내보내기부터 게임에서 빠진다. 다른 문구 안에 들어가는 이름은 끄기와 지우기를 거절한다(`COPY_FIXED`).
 - 끄기와 켜기는 마지막으로 승인한 본문의 켜짐만 바꾼 승인 판본을 남긴다. 승인을 기다리는 본문이 있으면 켜짐을 맞춘 대기 판본을 그 뒤에 이어 남긴다. 두 판본은 한 트랜잭션으로 저장한다. 승인한 적이 없는 새 문구는 끄고 켜도 대기다.
 - 내보내기는 승인한 판본만 모아 사진 저장소의 `argos-copy/current.json`에 쓴다.
 - 게임이 읽는 `/api/map/argos-copy`는 로그인과 DB 조회 없이 그 파일을 주고 60초 동안 캐시한다. 운영자 이름, 고친 시각, 승인 전 문구는 담지 않는다.
