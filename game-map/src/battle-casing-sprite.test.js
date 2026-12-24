@@ -346,7 +346,8 @@ function trackRandom(t) {
 test('화염 5회의 비행·적과 외벽 충돌·점화·중첩·피해와 만료를 그대로 유지한다', t => {
   open(t);
   const { flameStreams, groundFires } = fx;
-  const head = new T.Group(), mod = { userData: { id: 'flamer', head } };
+  const mod = new T.Group(), head = new T.Group();
+  mod.add(head); mod.userData = { id: 'flamer', head };
   const enemy = { kind: 'light', alive: true, radius: 2, hp: 100, maxHp: 100, fill: { scale: {}, position: {} },
     barW: 1, aimY: .6, root: new T.Group(), fillMat: { color: new T.Color() } };
   const wall = { state: 'intact', baseY: 0, h: 6, hits: [] };
@@ -370,17 +371,17 @@ test('화염 5회의 비행·적과 외벽 충돌·점화·중첩·피해와 만
   fireSingleSecondary(mod, null); step(.03);
   step(.26); enemies.length = 0;
   refBuildings.visible = true; refBuildings.target = wall;
-  head.position.x = 12;
+  mod.position.x = 12;
   fireSingleSecondary(mod, new T.Vector3(12, .42, 24)); step(.03);
   refBuildings.visible = false;
-  head.position.x = 24;
+  mod.position.x = 24;
   fireSingleSecondary(mod, new T.Vector3(24, -11, 20)); step(.09);
   for (let i = 0; i < 24; i++) step(.2);
   assert.equal(random.mock.callCount(), 781);
   assert.equal(shots, 5);
   assert.equal(enemy.hp.toFixed(1), '91.2');
   assert.equal(wall.hits[0][0], 4.5);
-  assert.equal(hash.digest('hex'), 'ea050c55a0c3d3bb5a33a34733f5ac6852fcba910a8fa523be31e8d865300c26');
+  assert.equal(hash.digest('hex'), '2dbb245f7070be218afd803e9ad826858c2b5b11f47b981b949cc4f8ec1f9d5a');
   const counts = effectPoolCounts();
   for (const [pool, count] of [[counts.sprites, 75], [counts.flameStreams, 5], [counts.groundFires, 4]]) {
     assert.deepEqual([pool.acquire, pool.release, pool.active], [count, count, 0]);
@@ -389,7 +390,8 @@ test('화염 5회의 비행·적과 외벽 충돌·점화·중첩·피해와 만
 
 test('화염과 지면 불이 넘치면 각각 첫 자리만 재사용하고 종료 때 모두 뺀다', t => {
   const close = open(t);
-  const { flameStreams, groundFires } = fx, mod = { userData: { id: 'flamer', head: new T.Group() } };
+  const { flameStreams, groundFires } = fx, mod = new T.Group(), head = new T.Group();
+  mod.add(head); mod.userData = { id: 'flamer', head };
   for (let i = 0; i < 64; i++) fireSingleSecondary(mod, null);
   for (let i = 0; i < 16; i++) fx.igniteGround(i * 4, .5, 8);
   const [first, next] = flameStreams, [fire, second] = groundFires;

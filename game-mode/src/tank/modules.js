@@ -12,14 +12,13 @@ export const slotIdleMat = new THREE.MeshBasicMaterial({ color: 0xe88a3c, transp
 export const slotHoverMat = new THREE.MeshBasicMaterial({ color: 0x3ef09a, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
 export const slotUsedMat = new THREE.MeshBasicMaterial({ color: 0x5c7c99, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
 
-// 6 Hardpoint Slots on Turret & Hull
+// 5 Hardpoint Slots on Turret & Hull
 const hardpointSpecs = [
   { id: 'turret_front', label: '포탑 전방 중앙', parent: turretYaw, pos: new THREE.Vector3(0.0, 2.83, 1.45) },
   { id: 'turret_left',  label: '포탑 좌측 상판', parent: turretYaw, pos: new THREE.Vector3(-1.55, 2.83, 0.25) },
   { id: 'turret_rear',  label: '포탑 후방 좌측', parent: turretYaw, pos: new THREE.Vector3(-2.05, 3.11, -4.35) },
   { id: 'hull_left',    label: '차체 좌측 스폰슨', parent: chassisPivot, pos: new THREE.Vector3(-4.45, 3.85, -0.35) },
-  { id: 'hull_right',   label: '차체 우측 스폰슨', parent: chassisPivot, pos: new THREE.Vector3(4.45, 3.85, -0.35) },
-  { id: 'hull_engine',  label: '차체 후방 엔진갑판', parent: chassisPivot, pos: new THREE.Vector3(0.0, 4.36, -5.0) }
+  { id: 'hull_right',   label: '차체 우측 스폰슨', parent: chassisPivot, pos: new THREE.Vector3(4.45, 3.85, -0.35) }
 ];
 export const hardpoints = hardpointSpecs.map(spec => {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.72, 24), slotIdleMat.clone());
