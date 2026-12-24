@@ -484,15 +484,17 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `crumble-dust.js` · `crumble-outline.js` | 부서질 때 나는 먼지·조각·금, 윤곽에서 자리 뽑기 |
 | `flames.js` | 포구·착탄의 불길과 흙 줄기 |
 | `flat-car.js` | 밟힌 차의 모양 |
-| `drivers.js` · `driving.js` | 민간 차량의 상태와 움직임, 값과 셈 |
+| `drivers.js` · `driver-*.js` · `driving.js` | 민간 차량의 상태와 움직임, 값과 셈 |
 | `torn.js` | 층이 갈라진 자리의 깨진 벽·철근·칸막이벽 |
 | `dust.js` | 먼지·잔조각·금의 그림, 버퍼, 셰이더 |
 | `models.js` | 전용 모형이 선 건물을 부수는 자리 |
 | `recoil.js` | 주포 세 문의 진동 |
-| `decks.js` · `strips.js` · `strip-shape.js` | 다리와 고가의 칸 나누기, 절단과 낙하 |
+| `decks.js` · `deck-spans.js` · `deck-picture.js` · `deck-fall.js` · `strips.js` · `strip-shape.js` | 다리와 고가의 칸 나누기, 절단과 낙하 |
+| `pier-stand.js` · `pier-ram.js` | 다리 기둥의 자리와 무너짐, 밀기와 비켜 가기 |
 | `start.js` · `han.js` · `over-road.js` | 서울의 시작 자리, 한강 다리, 길을 막는 건물 가리기 |
 | `pace.js` | 프레임 예산 |
-| `streets.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람, 접촉 그림자 |
+| `streets.js` · `street-*.js` · `felled-trees.js` · `fallen-fixtures.js` · `crushed-cars.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람 |
+| `contact-shades.js` | 접촉 그림자 |
 | `roads.js` · `roads-worker.js` | 차도 길 잇기, 적의 등장과 이동 |
 | `field.js` · `tally.js` | 원본이 묻는 함수 잇기, 카메라 거리, 집계와 자동 조종 |
 

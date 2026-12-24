@@ -645,7 +645,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 기둥 앞에서 멈추거나 길을 다시 찾는다.
 - **원인:** 자동 주행에도 기둥 충돌과 밀기를 적용했다.
-- **고친 것:** 기둥은 직접 몰 때만 밀리고, 자동 주행은 차도 안에서 비켜 간다([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [상판·기둥](game-map/src/battle/decks.js)).
+- **고친 것:** 기둥은 직접 몰 때만 밀리고, 자동 주행은 차도 안에서 비켜 간다([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [기둥](game-map/src/battle/pier-ram.js)).
 - **차도에 선 교각:** 고가 교각을 옆, 기둥 하나, 중앙 분리대로 옮기고 자리가 없으면 뺀다([`dbfe0084a`](https://github.com/gelb2/LocationQuest/commit/dbfe0084a), [교각 자리](game-map/tools/geography/pier-spots.mjs)). 2026-12-24 차도에 선 고가 교각 470개 → 242개, 작전 길 위 25개 → 12개. 자리를 찾지 못한 교각 139개가 남았다.
 - **다시 확인:** `node --test game-map/src/battle-pillar-ram.test.js`.
 

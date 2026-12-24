@@ -50,7 +50,7 @@ export function buildingPush() {
 
   // 전차가 실제로 나아간 빠르기. 걸음마다 처음 닿은 때의 자리를 견준다(밀어내기 전이다).
   const held = { tick: NaN, x: 0, z: 0, speed: Infinity };
-  /** 탱크가 건물이나 부서지는 다리의 기둥(`isPier`, decks.js)에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
+  /** 탱크가 건물이나 부서지는 다리의 기둥(`isPier`, pier-stand.js)에 닿은 걸음(원본 resolveTankBuildingCollisions 자리). 작은 건물은 닿자마자 무너지고, 나머지는 밀고 있는 시간만 쌓인다. */
   function ram(b, dt, dx, dz, dist, reach, drive, dir, at) {
     if (held.tick !== field.tick) {
       const { x, z } = tankRoot.position;

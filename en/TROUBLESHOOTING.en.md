@@ -642,7 +642,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** It stops at a pillar or replans.
 - **Cause:** Pillar collision and pushing applied to the autopilot too.
-- **Fix:** Pillars give way only when driven by hand; the autopilot steers around them within the roadway ([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [decks and pillars](../game-map/src/battle/decks.js)).
+- **Fix:** Pillars give way only when driven by hand; the autopilot steers around them within the roadway ([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [pillars](../game-map/src/battle/pier-ram.js)).
 - **Piers standing in the road:** viaduct piers move sideways, become a single column or move to the median, and are removed where there is no room ([`dbfe0084a`](https://github.com/gelb2/LocationQuest/commit/dbfe0084a), [pier spots](../game-map/tools/geography/pier-spots.mjs)). On 2026-12-24 viaduct piers in the road went from 470 to 242, and from 25 to 12 on the operation route. 139 piers with no place found remain.
 - **Check again:** `node --test game-map/src/battle-pillar-ram.test.js`.
 
