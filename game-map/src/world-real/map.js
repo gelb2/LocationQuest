@@ -34,6 +34,7 @@ import { operationStart, roadGrid } from '../battle/operation-plan.js';
 import { unitLayer } from '../battle/host.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
+import { landingFocus } from './landing-files.js';
 import { checkedPreparation, descentMs, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
 import { flightLight, landingLight } from './flight-light.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
@@ -128,9 +129,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const modelAt = place => tiles && modelPoint(world.frame, place);
     let flightTime, descent, landing, descentLight, suspended = false, primingDisplay = false;
     function flightFocus() {
-      const { camera, target } = flyover;
-      const focus = camera.position.clone().lerp(target, .72);
-      if (!tiles.index.tiles[world.frame.at(focus.x, focus.z)]) focus.copy(target);
+      const focus = landingFocus(flyover, world.frame, tiles.index);
       focus.y = ground(focus.x, focus.z);
       return focus;
     }
@@ -495,6 +494,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           nearbyFlight = flightFocus();
           nearbyFlightTile = world.approach(nearbyFlight);
           nextFlightPrep = now + 500;
+          if (flightTime > 0) world.receiveLanding((now - flightTime) / 1000, { stopped: () => Boolean(lockedFlight || operationPreview || !flyover) });
         }
         if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + (flightTime === undefined ? loadingWork : flightWork)));
         if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
@@ -823,7 +823,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry(), world.launchReady()]);
+          await Promise.all([entryAssets, geometry(), world.launchReady(), world.receiveLanding(0, { progress })]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);

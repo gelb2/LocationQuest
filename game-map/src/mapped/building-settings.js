@@ -229,6 +229,15 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
         return null;
       }
     },
+    /** 조각의 설정과 모형 묶음 파일을 받아 브라우저에 간직하게만 한다. 풀거나 기억하지 않는다. */
+    async receive(id) {
+      const files = [hasFile(list, id) && `tiles/${id}-${list.tiles[id]}.json.gz`, list?.meshes?.[id] && `meshes/${id}-${list.meshes[id]}.bin.gz`].filter(Boolean);
+      await Promise.all(files.map(async file => {
+        const response = await fetcher(place + file, { signal });
+        if (!response.ok) throw new Error('건물 설정 파일을 받지 못했습니다. ' + file);
+        await response.arrayBuffer();
+      }));
+    },
     /** 조각의 설정 `{건물키: 설정}`. 목록에 있는 조각은 정상 응답만 기억한다. */
     tileSettings(id) {
       if (signal.aborted) return Promise.reject(signal.reason);
@@ -245,7 +254,7 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
 }
 
 export function emptySettings() {
-  return { revision: 0, has: false, from: null, release() {}, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
+  return { revision: 0, has: false, from: null, release() {}, receive: () => Promise.resolve(), meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
 import { mapBuffers } from './buffer-pool.js';

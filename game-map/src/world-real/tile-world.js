@@ -55,6 +55,8 @@ import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { landingFiles } from './landing-files.js';
+import { receiveTiles } from '../mapped/launch-files.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -483,6 +485,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     trimLaunch(launchLoads, firstLoads, route, dropLoad);
   }
 
+  // 이미 연 조각의 파일은 지도가 받는다.
+  const receiveLanding = landingFiles({ frame, index, reach: tileReach(touch, { above: true }).open, receive: async id => {
+    if (tiles.has(id) && tiles.get(id).state !== 'failed') return;
+    await Promise.all([receiveTiles(base, index, [id], { signal, fetcher: mapFetch }), settings.receive(id)]);
+  } });
   function openFlight(id) {
     if (!index.tiles[id]) return true;
     if (tiles.has(id)) {
@@ -1776,6 +1783,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         });
       }
     },
+    /** 첫 화면에서 `탐색` 을 눌러 내려앉을 자리의 파일을 `seconds` 부터 앞서 받아 둔다. */
+    receiveLanding,
     prepareFlight(until) {
       if (landingTile) openFlight(landingTile);
       arrive(until);
