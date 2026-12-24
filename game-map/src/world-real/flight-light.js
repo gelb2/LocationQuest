@@ -18,5 +18,7 @@ export function flightLight(clock) {
   light.fog = blend('#98a7be', '#ad939d', twilight);
   light.sun.intensity *= .76;
   light.exposure = 1.07;
+  // Its sky is its own, so the map draws the sky it mirrors again when the flight begins and when it ends.
+  light.key = 'flight:' + light.key;
   return light;
 }
