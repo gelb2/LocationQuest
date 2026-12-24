@@ -28,17 +28,20 @@ function game(t) {
 test('the probe gives copies of the battle and never its objects', () => {
   const root = { position: { x: 10, y: 0, z: 20 } };
   enemies.push({ id: 7, kind: 'air', isJet: true, alive: true, root, hp: 3, maxHp: 9, prey: {} }, { id: 8, kind: 'heavy', alive: false, root, hp: 0, maxHp: 9 }, { id: 9, kind: 'light', alive: true, root, hp: 4, maxHp: 4 });
-  weaponModules.push({ userData: { id: 'kashtan', slot: 'left', fireCd: .2, missileCd: 1.5, target: {} } }, { userData: { id: 'spare' } });
+  // 부포의 자리는 포탑의 물체를 물고 있고, 그 물체는 다시 부포를 문다(tank/modules.js).
+  const turret = { userData: {} }, seat = { id: 'hull_right', parent: turret };
+  turret.userData.seat = seat;
+  weaponModules.push({ userData: { id: 'kashtan', slot: seat, fireCd: .2, missileCd: 1.5, target: {} } }, { userData: { id: 'spare' } });
   sounds.set('CannonBlast', { played: 2 }).set('Unheard', { played: 0 });
   Object.assign(field, { clock: 12, waves: { number: 3 }, stats: { buildings: 5 }, squad: { units: [{ state: 'fight', live: true, hp: 80, maxHp: 100, root }] }, breach: { gauge: 41, aiming: 3, built: i => i > 0, left: i => i * 2 } });
   const probe = openProbe(), now = probe.state();
   assert.deepEqual(now, {
-    clock: 12, wave: 3, buildings: 5, tank: [1, 2, 3], guns: [{ id: 'kashtan', slot: 'left', fireCd: .2, missileCd: 1.5, aimed: true }], main: [0, .4, 0], pod: 70,
+    clock: 12, wave: 3, buildings: 5, tank: [1, 2, 3], guns: [{ id: 'kashtan', slot: 'hull_right', fireCd: .2, missileCd: 1.5, aimed: true }], main: [0, .4, 0], pod: 70,
     breach: { gauge: 41, aiming: 'rodsFromGod', strikes: [{ name: 'escortDeploy', cost: 35, built: false, left: 0 }, { name: 'iffSpoof', cost: 50, built: true, left: 2 }, { name: 'cruiseSalvo', cost: 75, built: true, left: 4 }, { name: 'rodsFromGod', cost: 25, built: true, left: 6 }] },
     escorts: [{ state: 'fight', live: true, hp: 80, maxHp: 100 }],
     enemies: [{ id: 7, kind: 'jet', at: [10, 0, 20], hp: 3, maxHp: 9, prey: true }, { id: 9, kind: 'light', at: [10, 0, 20], hp: 4, maxHp: 4, prey: false }], sounds: { CannonBlast: 2 },
   });
-  assert.doesNotThrow(() => structuredClone(now));
+  assert.deepEqual(JSON.parse(JSON.stringify(now)), now, '모두 글자로 옮길 수 있는 값이다');
   now.enemies[0].at[0] = 99; now.escorts[0].hp = 0;
   assert.equal(root.position.x, 10);
   assert.equal(field.squad.units[0].hp, 80);

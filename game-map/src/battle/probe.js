@@ -60,7 +60,7 @@ export function openProbe() {
     /** 지금의 전투. 부를 때마다 새로 적으므로 프레임마다 부르지 않는다. */
     state: () => ({
       clock: field.clock, wave: field.waves?.number ?? 0, buildings: field.stats.buildings, tank: spot(tankRoot.position),
-      guns: weaponModules.filter(({ userData }) => userData.slot).map(({ userData: { id, slot, fireCd = 0, missileCd = 0, target } }) => ({ id, slot, fireCd, missileCd, aimed: Boolean(target) })),
+      guns: weaponModules.filter(({ userData }) => userData.slot).map(({ userData: { id, slot, fireCd = 0, missileCd = 0, target } }) => ({ id, slot: slot.id, fireCd, missileCd, aimed: Boolean(target) })),
       main: barrels.map(({ recoil }) => recoil), pod: late.podMissileGauge,
       breach: field.breach && { gauge: field.breach.gauge, aiming: strikes[field.breach.aiming]?.name, strikes: strikes.map(({ name, cost }, i) => ({ name, cost, built: field.breach.built(i), left: field.breach.left(i) })) },
       escorts: (field.squad?.units ?? []).map(({ state, live, hp, maxHp }) => ({ state, live, hp, maxHp })),
