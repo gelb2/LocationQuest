@@ -649,7 +649,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Cause:** After 60 seconds a unit stopped firing and was recovered once off screen, but its retreat point was reset every 0.5 seconds to 40 to 70m behind the moving tank. With the camera 80m or more away that point was still on screen, so it followed forever. The existing test only looked from about 40m.
 - **A rule that was not in the instruction:** the instruction said only "fight for 60 seconds". Stopping fire, retreating and recovery after 60 seconds were filled in by us during implementation and not told to the user. It came out only when the user pointed it out.
 - **First fix:** the retreat point is taken from the unit's own position, it fires while on screen, and it is recovered after 20 seconds ([`6524a45c9`](https://github.com/gelb2/LocationQuest/commit/6524a45c9), [movement](../game-mode/src/escort/move.js)). The test looks from 40, 120 and 300m.
-- **Final fix:** on the user's instruction of 2026-12-24 the time limit is removed and escorts fight until destroyed. A unit cut off by the river more than 160m away is moved, while off screen, to the path the tank has driven ([`ad1f44116`](https://github.com/gelb2/LocationQuest/commit/ad1f44116), `feat/escort-moves-1224`, not merged yet).
+- **Final fix:** on the user's instruction of 2026-12-24 the time limit is removed and escorts fight until destroyed. A unit cut off by the river more than 160m away is moved, while off screen, to the path the tank has driven ([`ad1f44116`](https://github.com/gelb2/LocationQuest/commit/ad1f44116)).
 - **Lesson:** a rule added to fill a gap in the instruction is reported the day it is implemented.
 - **Check again:** `node --test game-map/src/battle-escort.test.js`.
 
