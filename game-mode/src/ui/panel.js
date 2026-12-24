@@ -15,6 +15,7 @@ import { spawnCrushLineup } from '../enemies/meshes.js';
 import { spawnFighterJetSortie } from '../enemies/jets.js';
 import { clearAllEnemies, spawnEnemyWave } from '../enemies/combat.js';
 import { steeringPolicy } from '../tank/steering.js';
+import { keysOf } from './original-keys.js';
 import { screenHeight, screenWidth } from '../landscape.js';
 
 document.getElementById('btn-fire-pod').onclick = fireTurretMissilePod;
@@ -79,7 +80,7 @@ export const ROE_META = {
   air:    { label: '공중', color: '#4cc9f0', border: 'rgba(76,201,240,0.52)',  bg: 'rgba(76,201,240,0.14)' }
 };
 function refreshRoeButtons() {
-  document.querySelectorAll('#roe-grid button[data-roe]').forEach(btn => {
+  keysOf('roe').forEach(btn => {
     const key = btn.dataset.roe;
     const mode = weaponTargetModes[key] || 'both';
     const meta = ROE_META[mode];
@@ -133,7 +134,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(targetStorage));
   for (const key of targetKeys) if (ROE_CYCLE.includes(saved?.[key])) setTarget(key, saved[key]);
 } catch { /* 기본 사격 값을 쓴다 */ }
-document.querySelectorAll('#roe-grid button[data-roe]').forEach(btn => {
+keysOf('roe').forEach(btn => {
   btn.onclick = () => cycleTargetMode(btn.dataset.roe);
 });
 refreshRoeButtons();
@@ -149,9 +150,9 @@ slPitchEl.oninput = e => {
   lblPitchEl.textContent = Math.round(late.targetPitchDeg) + '°';
 };
 
-document.querySelectorAll('[data-view]').forEach(btn => {
+keysOf('view').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('active'));
+    keysOf('view').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const mode = btn.dataset.view;
     origMaterials.forEach((mat, mesh) => {
@@ -183,9 +184,9 @@ const lightPresets = {
   noon:     { bg: 0x6f8398, sunCol: 0xffffff, sunInt: 2.85, hemiInt: 0.95, pos: [14, 44, 12] },
   sunset:   { bg: 0x3b2a24, sunCol: 0xff8a4c, sunInt: 2.65, hemiInt: 0.58, pos: [34, 11, -12] }
 };
-document.querySelectorAll('[data-light]').forEach(btn => {
+keysOf('light').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('[data-light]').forEach(b => b.classList.remove('active'));
+    keysOf('light').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const p = lightPresets[btn.dataset.light];
     scene.background.setHex(p.bg); scene.fog.color.setHex(p.bg);

@@ -574,3 +574,15 @@ test('호위전차의 포성과 착탄음은 주포와 같은 길에서 크기�
     ['CannonBlast', undefined, undefined], ['ImpactExplosion_strong', undefined, 1],
   ]);
 });
+
+test('호위전차의 기관총과 유탄은 우리 소리와 이름을 따로 세고, 우리 소리의 크기와 길은 그대로다', async t => {
+  const { audio, plays } = await setup(t);
+  const at = { x: 1, y: 2, z: 3 };
+  for (const name of ['HmgShot', 'AGLShot']) {
+    plays.length = 0;
+    audio['play' + name](at); audio['play' + name](undefined);
+    assert.deepEqual(plays.map(each => [each.name, each.as, each.at, each.gain, each.bus]), [
+      [name, 'Escort' + name, at, undefined, undefined], [name, undefined, undefined, undefined, undefined],
+    ]);
+  }
+});

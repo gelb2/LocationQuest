@@ -32,7 +32,7 @@ const pageSize = 256;
 
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
-  let sealed = false, spares, shadows;
+  let sealed = false, away = false, spares, shadows;
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
   function build({ geometry, material, cast, tones, tint }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
@@ -228,19 +228,29 @@ export function makeBatches(parent) {
     rubblePool,
     overflows: () => [...sets.values()].filter(s => s.peak > s.limit)
       .map(s => ({ material: s.material.name, size: s.limit, peak: s.peak, still: s.still })),
-    /** 원형의 소유자가 자기 루트를 모두 반납한 뒤 부른다. 원래 도형과 재질은 호출자가 정리한다. */
-    releaseGeometry(geometry) {
-      for (const { parts } of roots.values()) for (const part of parts) if (part.set.geometry === geometry) return false;
-      for (const set of sets.values()) if (set.geometry === geometry && set.ground?.size) return false;
-      known.delete(geometry);
+    /** 원형의 소유자가 자기 루트를 모두 반납한 뒤 부른다. 원래 도형과 재질은 호출자가 정리한다. `drawn` 은 도형이나 재질이다. */
+    releaseGeometry(drawn) {
+      const uses = set => set.geometry === drawn || set.material === drawn;
+      for (const { parts } of roots.values()) for (const part of parts) if (uses(part.set)) return false;
+      for (const set of sets.values()) if (uses(set) && set.ground?.size) return false;
+      known.delete(drawn);
       for (const [key, set] of sets) {
-        if (set.geometry !== geometry) continue;
+        if (!uses(set)) continue;
         sets.delete(key);
+        known.get(set.geometry)?.delete(set.material);
         if (set.lent) giveBack(set, 0);
         set.mesh.removeFromParent();
         set.mesh.dispose();
         if (set.tones) { set.mesh.geometry.dispose(); set.mesh.material.dispose(); }
       }
+      return true;
+    },
+    /** 재질의 소유자가 그 재질로 그리던 것을 모두 거둔 뒤 부른다. 재질은 호출자가 해제한다. */
+    releaseMaterial(material) {
+      if (!made.releaseGeometry(material)) return false;
+      // 쉬는 여분 묶음도 마지막에 빌려 준 재질을 붙든다.
+      const other = sets.values().next().value;
+      if (spares && other) for (const mesh of spares.items) if (mesh.material === grouped.get(material)) mesh.material = groupedOf(other.material);
       return true;
     },
     add: enroll, remove: leave,
@@ -250,11 +260,13 @@ export function makeBatches(parent) {
     /** 멈춘 묶음에서 부품 하나만 뺀다(잔해를 다시 밀 때). */
     peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = parts[at].set.lost = true; parts.splice(at, 1); } },
     removeStill(test) { for (const root of roots.keys()) if (test(root)) leave(root); },
+    /** 탐색에서는 날던 탄과 파편을 그리지 않는다. 멈춘 잔해는 그대로 둔다. */
+    leave(on) { away = on; },
     sync() {
       for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;
       for (const { root, parts, still } of roots.values()) {
         if (still) { for (const { mesh, set } of parts) if (set.dirty) write(set, mesh); continue; }
-        if (!root.visible) continue;
+        if (away || !root.visible) continue;
         root.updateMatrixWorld();
         for (const { mesh, set } of parts) write(set, mesh);
       }

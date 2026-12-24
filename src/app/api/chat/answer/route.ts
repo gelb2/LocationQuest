@@ -5,12 +5,14 @@ import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { readActor, requireWriteOrigin } from '@/shared/server/auth'
 import { limitRequests } from '@/shared/server/request-limit'
 import { webOrigin } from '@/shared/server/web-session/origin'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
 
 /** { turns, conversation? }: the chat so far and the id the last answer returned. An engine whose key is in the environment answers with the participant MCP tools; none answers 404 ENGINE_OFF. */
 export async function POST(request: Request) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     requireWriteOrigin(request)
     const engine = answeringEngine()

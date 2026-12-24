@@ -200,25 +200,68 @@ test('명소 모형만 실은 목록은 나머지 조각의 설정이나 마감�
   assert.equal(lists, 1);
 });
 
-test('서울 목록이 응답하지 않아도 대기를 끝낸다. 뒤늦은 목록은 복구한 판을 바꾸지 않는다', async t => {
+/** 가짜 시계를 `ms` 만큼 1초씩 넘긴다. 그 사이 끝난 약속도 처리한다. */
+async function pass(t, ms) {
+  for (let at = 0; at < ms; at += 1000) { t.mock.timers.tick(1000); await new Promise(setImmediate); }
+}
+const slowReply = (ms, reply) => new Promise(resolve => setTimeout(() => resolve(reply()), ms));
+
+test('서울 목록이 늦게 와도 기다렸다 쓴다. 실패로 세거나 다시 묻지 않는다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const late of [3000, 12000]) {
+    let lists = 0;
+    const opening = loadBuildingSettings({ requiredTiles: { '1_1': {} }, fetcher: async url => {
+      if (!url.endsWith('current.json')) return answer(tile);
+      lists++;
+      return slowReply(late, () => answer(published));
+    } });
+    await pass(t, late);
+    const settings = await opening;
+    assert.equal(settings.revision, 1);
+    assert.deepEqual(await settings.tileSettings('1_1'), tile.buildings);
+    assert.equal(lists, 1);
+  }
+});
+
+test('서울 목록이 조금씩 이어서 오는 동안에는 얼마가 걸려도 끊지 않는다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const bytes = new TextEncoder().encode(JSON.stringify(published)), parts = 5, size = Math.ceil(bytes.length / parts);
+  let lists = 0;
+  const opening = loadBuildingSettings({ requiredTiles, fetcher: async () => {
+    lists++;
+    let at = 0;
+    return new Response(new ReadableStream({ async pull(stream) {
+      if (at >= bytes.length) return stream.close();
+      await slowReply(15000, () => {});
+      stream.enqueue(bytes.slice(at, at += size));
+    } }));
+  } });
+  await pass(t, 15000 * (parts + 1));
+  assert.equal((await opening).revision, 1);
+  assert.equal(lists, 1);
+});
+
+test('아무것도 오지 않는 서울 목록 연결은 끊고 바로 다시 받는다. 뒤늦은 목록은 받은 판을 바꾸지 않는다', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const hung = Promise.withResolvers();
-  let first;
+  let first, lists = 0;
   const opening = loadBuildingSettings({ requiredTiles, fetcher: async (url, { signal }) => {
     if (!url.endsWith('current.json')) return answer(tile);
+    lists++;
     if (!first) { first = signal; return hung.promise; }
     return answer({ ...published, revision: 3 });
   } });
-  t.mock.timers.tick(2500);
+  await pass(t, 19000);
+  assert.equal(first.aborted, false);
+  await pass(t, 2000);
   const settings = await opening;
   assert.equal(first.aborted, true);
-  assert.equal(settings.revision, null);
-  const request = settings.tileSettings('1_1');
-  t.mock.timers.tick(80);
-  assert.deepEqual(await request, tile.buildings);
-  hung.resolve(answer(published));
-  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(lists, 2);
   assert.equal(settings.revision, 3);
+  hung.resolve(answer(published));
+  await new Promise(setImmediate);
+  assert.equal(settings.revision, 3);
+  assert.deepEqual(await settings.tileSettings('1_1'), tile.buildings);
 });
 
 test('서울 목록을 다시 받는 동안 지도를 닫으면 추가 요청 없이 취소한다', async () => {

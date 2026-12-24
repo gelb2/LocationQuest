@@ -32,6 +32,24 @@ await pool.end();
 console.log(JSON.stringify({ revision: done.revision }));
 """
 
+# 지도가 쓰는 코드로 설정을 읽는다. 배포 파일은 여기서 만들고, 발행 주소는 떠 있는 서버에 묻는다.
+MAP_READS = """
+import { gzipSync } from 'node:zlib';
+import { loadBuildingSettings, publishedSettings } from './game-map/src/mapped/building-settings.js';
+const { KEY, ORIGIN, TILE } = process.env, asked = [];
+const deployed = {
+  '/x/buildings/current.json': JSON.stringify({ v: 1, city: 'seoul', revision: 86, tiles: { [TILE]: 'abc' } }),
+  [`/x/buildings/tiles/${TILE}-abc.json.gz`]: gzipSync(JSON.stringify({ v: 1, tile: TILE, buildings: { [KEY]: { v: 1, facade: { preset: 'brick-red', tone: 3 } } } })),
+};
+const fetcher = (url, init) => {
+  asked.push(url);
+  return url.startsWith('/api/') ? fetch(ORIGIN + url, init) : Promise.resolve(url in deployed ? new Response(deployed[url]) : new Response(null, { status: 404 }));
+};
+const settings = await loadBuildingSettings({ base: '/x/', fetcher, published: publishedSettings });
+const drawn = await settings.tileSettings(TILE);
+console.log(JSON.stringify({ facade: drawn[KEY].facade, edited: drawn[KEY].o === 1, asked: asked.filter(url => url.startsWith('/api/')) }));
+"""
+
 
 def check_buildings(request, query, origin, cookie, account, files, owner_env, db_log=None):
     """`account`는 이 요청 쿠키의 운영 계정, `files`는 서버의 LOCATIONQUEST_LOCAL_FILES, `owner_env`는 DB 소유자 연결이 든 환경."""
@@ -118,6 +136,18 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
     assert [row["key"] for row in found] == [KEY_B] and found[0]["version"] == 1 and found[0]["tile"] == "-13_-2", found
     assert get(f"/api/admin/buildings/item?key={KEY_B}")[2]["landmark"]["latitude"] == 37.57
 
+    def map_reads(tile="-13_-2"):
+        done = subprocess.run(["node", "--input-type=module", "-e", MAP_READS], cwd=ROOT, text=True, capture_output=True, timeout=60,
+                              env={**owner_env, "KEY": KEY, "TILE": tile, "ORIGIN": origin})
+        assert done.returncode == 0, done.stderr
+        return json.loads(done.stdout.splitlines()[-1])
+
+    # 발행한 적이 없으면 지도는 빈 목록을 받고 배포 파일의 값으로 그린다
+    status, headers, text = request("GET", "/api/map/buildings/seoul/edits")
+    assert status == 200 and json.loads(text) == {"v": 1, "city": "seoul", "revision": 0, "edits": {}}, (status, text)
+    assert header(headers, "Cache-Control") == "public, max-age=60", headers
+    assert map_reads() == {"facade": {"preset": "brick-red", "tone": 3}, "edited": False, "asked": ["/api/map/buildings/seoul/edits"]}
+
     # 비공개 그림은 DB가 아는 번호만 읽고, 그림이 없으면 404
     assert get(f"/api/admin/buildings/photo/{photo}")[0] == 404
     target = Path(files) / "buildings/seoul/photo" / photo
@@ -127,6 +157,17 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
     assert status == 200 and header(headers, "Content-Type") == "image/jpeg" and header(headers, "Cache-Control") == "private, no-store", (status, headers)
     assert get(f"/api/admin/buildings/photo/{uuid.uuid4()}")[0] == 404
     assert get("/api/admin/buildings/photo/not-a-uuid")[0] == 400
+
+    # 자동 설정 판이 한 번도 올라오지 않은 조각도 고친 건물은 올릴 수 있고, 올린 값이 지도가 읽는 설정에 나온다
+    lone = "gis_buildings/11110000000005"
+    assert post("/api/admin/buildings/settings", {"key": lone, "baseVersion": 0, "settings": settings, "identity": {"tile": "4_4"}})[0] == 201
+    assert post("/api/admin/buildings/publish", {"keys": [lone]}) == (200, {"revision": 1})
+    listed = json.loads(request("GET", "/api/map/buildings/seoul/edits")[2])
+    assert listed["revision"] == 1 and list(listed["edits"]) == ["4_4"], listed
+    status, headers, raw = request("GET", f"/api/map/buildings/seoul/edits/4_4-{listed['edits']['4_4']}", raw=True, **{"Accept-Encoding": "identity"})
+    assert status == 200 and header(headers, "Cache-Control") == "public, max-age=31536000, immutable", (status, headers)
+    assert json.loads(raw)["buildings"] == {lone: settings}, raw
+    query("DELETE FROM building_releases")
 
     # 발행: 실행기가 자동 설정과 첫 발행본을 만들고, 운영 화면이 건물키로 다시 발행하고 되돌린다
     done = subprocess.run(["node", "--input-type=module", "-e", AUTO_AND_PUBLISH], cwd=ROOT, text=True, capture_output=True, timeout=60,
@@ -152,13 +193,24 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
     tile = json.loads(raw)
     assert tile["buildings"][KEY]["o"] == 1 and tile["buildings"][KEY]["facade"]["tone"] == 9 and tile["buildings"][KEY]["facade"]["preset"] == "brick-red", tile
     assert tile["buildings"][KEY_B]["o"] == 1  # 위에서 저장한 덮어쓰기(KEY_B)가 합쳐진다
-    for path in ("/api/map/buildings/seoul/tiles/..%2Fcurrent", "/api/map/buildings/seoul/tiles/x", "/api/map/buildings/seoul/auto/-13_-2-aaaaaaaaaaaa",
+    seen = map_reads()
+    assert seen["facade"] == {"preset": "brick-red", "tone": 9} and seen["edited"], ("올린 값이 지도에 나오지 않습니다", seen)
+    assert len(seen["asked"]) == 2 and seen["asked"][0] == "/api/map/buildings/seoul/edits", seen
+    for path in ("/api/map/buildings/seoul/edits/x", "/api/map/buildings/seoul/edits/-13_-2-aaaaaaaaaaaa", "/api/map/buildings/busan/edits",
+                 "/api/map/buildings/seoul/tiles/..%2Fcurrent", "/api/map/buildings/seoul/tiles/x", "/api/map/buildings/seoul/auto/-13_-2-aaaaaaaaaaaa",
                  "/api/map/buildings/seoul/tiles/-13_-2-aaaaaaaaaaaa", "/api/map/buildings/busan/current", "/api/map/buildings/seoul/models/zzzzzzzzzzzz"):
         assert request("GET", path)[0] == 404, path
     assert request("POST", "/api/map/buildings/seoul/current", "{}", Origin=origin)[0] == 405
     if db_log:
         added = db_log.read_bytes()[log_start:].decode(errors="replace")
         assert "statement:" not in added and "execute " not in added, "발행 주소가 DB를 읽었습니다:\n" + added[:500]
+
+    # 저장소에 자동 설정 파일이 없어진 조각은 크기가 아니라 그 이유로 거절한다
+    auto = next((Path(files) / "buildings/seoul/auto").glob("-13_-2-*.json.gz"))
+    kept = auto.read_bytes()
+    auto.unlink()
+    assert post("/api/admin/buildings/publish", {"keys": [KEY]}) == (409, {"code": "AUTO_MISSING"})
+    auto.write_bytes(kept)
 
     # 되돌리기는 새 발행본이고 `current`가 따라간다
     assert post("/api/admin/buildings/rollback", {"revision": 1}) == (200, {"revision": 3})

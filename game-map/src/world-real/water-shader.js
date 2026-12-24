@@ -210,7 +210,7 @@ export function waterFragment(reflection) {
         float lean = max(dot(normal, middle), 1e-3), lean2 = lean * lean, spread = .0018 + rough;
         float lobe = exp((lean2 - 1.) / (lean2 * spread)) / (3.14159 * spread * lean2 * lean2);
         float glance = .02 + .98 * pow(1. - max(0., dot(view, middle)), 5.);
-        water += sunColor * sunlight * lobe * glance * max(0., dot(normal, sun)) / (4. * max(facing, .2)) * .9 * glare;
+        water += sunColor * sunlight * lobe * glance * max(0., dot(normal, vec3(sun.x, max(sun.y, .1736), sun.z))) / (4. * max(facing, .2)) * .9 * glare;
         // Single wavelets flash and go out, more of them toward the sun. Their cells double in size with distance and hold still between.
         float cellSize = .22 * exp2(floor(log2(max(perPixel * 2.4, .22) / .22)));
         vec2 spot = (position - vec2(.43, .42) * timeAt) / cellSize;

@@ -139,3 +139,8 @@ def check_places(request, query, origin, cookie, fixture_id, issue):
         JOIN quest_definitions definition USING (definition_id) WHERE issue.issue_id = '{issue}'
     """) == fixture_id("park v1")
     print("장소 HTTP 검사 통과. 제보·반려·보완·직접 공개·동시 수정·공개 조회·폐점·이전 발급 참조를 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

@@ -50,7 +50,7 @@ test('외국어 판에는 한글이 없고 한국어 판에는 옛 영문 열쇠
 
 test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
   const folder = new URL('./battle/', import.meta.url), missing = [];
-  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'mapped/sound-settings.js', 'mapped/timeline.js', '../../game-mode/src/input/touch.js'];
+  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'mapped/sound-settings.js', 'mapped/timeline.js', '../../game-mode/src/input/touch.js', '../../game-mode/src/ui/music-player.js'];
   for (const file of files) {
     const source = readFileSync(new URL('./' + file, import.meta.url), 'utf8');
     for (const [, text] of source.matchAll(/(?:\bsay\(|\bword\(|\bdescribe\(\w+, |\blabel\('\w+', |data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) {
@@ -61,6 +61,14 @@ test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
     if (!Object.hasOwn(en.ui, text)) missing.push(text);
   }
   assert.deepEqual(missing, []);
+});
+
+test('음악 플레이어가 화면에 적는 한국어 문구는 세 언어에 모두 있다', () => {
+  const source = ['music-player.js', 'youtube-link.mjs', 'user-files.mjs'].map(name => readFileSync(new URL('../../game-mode/src/ui/' + name, import.meta.url), 'utf8')).join('\n')
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '').replace(/new Error\('[^']*'\)/g, '');
+  const texts = [...source.matchAll(/'([^'\n]*)'|="([^"$\n]*)"/g)].map(([, quoted, attribute]) => quoted ?? attribute).filter(text => hangul.test(text));
+  assert.ok(texts.length > 25);
+  for (const [name, { ui }] of Object.entries(others)) assert.deepEqual([...new Set(texts)].filter(text => !Object.hasOwn(ui, text)), [], name);
 });
 
 test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', () => {
