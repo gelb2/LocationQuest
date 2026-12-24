@@ -177,15 +177,15 @@ export class SoundLibrary {
     return result;
   }
 
-  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이다. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name } = {}) {
+  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority` 다. */
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2 } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
     const { vol, pan } = this._spatial(def, at);
     const level = def.gain * gain * vol;
     if (level < 0.004) return true;                     // 너무 멀어 안 들리면 재생하지 않는다(합성음도 내지 않는다)
-    const own = as === name, priority = own ? def.priority : 2;
+    const own = as === name, priority = own ? def.priority : rank;
     const list = this.voices.get(as) ?? (own ? def.voices : undefined) ?? [];
     const polyphony = this.owner.polyphony;
     let victim;

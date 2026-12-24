@@ -300,5 +300,30 @@ test('우리 전차와 호위전차의 연사 반복음은 이름을 따로 세�
     assert.ok(lib.loop(name + '_loop', { as: 'Escort' + name + '_loop' }));
     assert.equal(lib.loop(name + '_loop', { as: 'Escort' + name + '_loop' }), null);
   }
-  assert.equal(read().groups.gun.active, 4);
+  assert.deepEqual([read().groups.gun.active, read().groups.allyGun.active], [2, 2]);
+});
+
+test('호위전차 네 대가 기관총 다섯 문을 함께 쏘아도 우리 기관총과 유탄은 한 발도 빠지지 않는다', t => {
+  const { lib, ctx, read } = fixture(t);
+  const LONG = .62, STEP = 1 / 60, ends = new Map();
+  for (const [name, gap] of [['HmgShot', .16], ['AGLShot', .5]]) {
+    const escort = Array.from({ length: 5 }, (_, i) => i * .031), before = read().sounds[name]?.played ?? 0;
+    let own = 0, shots = 0;
+    const from = ctx.currentTime;
+    for (let time = 0; time < 20; time += STEP) {
+      ctx.currentTime = from + time;
+      for (const source of [...ctx.playing]) {
+        if (!ends.has(source)) ends.set(source, source.at + LONG);
+        if (ends.get(source) <= ctx.currentTime) source.finish();
+      }
+      // 호위 총이 먼저 쏘고 우리 총이 바로 뒤에 쏘는 차례가 가장 불리하다.
+      escort.forEach((next, i) => { if (time >= next) { escort[i] = next + gap; lib.play(name, { as: 'Escort' + name, priority: 5 }); } });
+      if (time >= own) { own += gap; shots++; lib.play(name); }
+    }
+    assert.equal(read().sounds[name].played - before, shots, name);
+    assert.ok(read().sounds['Escort' + name].played > 0, name);
+    ctx.finish();
+  }
+  const { allyGun } = read().groups;
+  assert.ok(allyGun.peak <= allyGun.limit);
 });

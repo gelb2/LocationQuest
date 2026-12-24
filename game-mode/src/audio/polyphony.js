@@ -6,9 +6,11 @@ const families = {
   blast: [13, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot'],
   // 호위전차의 포성과 착탄음은 우리 전차 주포의 자리를 쓰지 않는다. 함께 쓰면 주포의 울림이 잘리고 0.05초 안에 겹친 발은 빠진다.
   ally: [5, 'EscortCannon EscortImpact'],
+  // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다.
+  allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_loop EscortCramFire_loop'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
   burst: [6, 'AirburstMlrs FlakBurst'],
-  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end EscortKashtanFire_loop EscortCramFire_loop MlrsShot Autocannon30Shot Flak20Shot'],
+  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
   jet: [4, 'JetApproach_loop JetFlyby JetAway BombWhistle'],

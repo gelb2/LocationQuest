@@ -245,6 +245,8 @@ export function startMappedExplorer(configuration, boot, cover) {
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
     document.title=region.title+' 게임 지도 · LocationQuest';
     heading.textContent=region.title;
+    // 배경음이 이 이름으로 물소리와 거리 소리를 고른다(sound/ambience.js).
+    host.dataset.region=region.id;
   }
 
   /** The keys under the title that choose which list the title opens. Pressing one opens that list; the map stays where it is until a region is picked. */
