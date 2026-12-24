@@ -517,6 +517,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       // 탐색 주소로 연 지도는 로딩에서 전투까지 준비한다. 작전 지도 자료는 작업 스레드가 만들므로 지도와 함께 시작한다.
       const battleSoon=ticket===1&&tiled&&Boolean(chrome)&&!battle&&!boot?.looking;
       const operationReady=battleSoon&&city.id==='seoul'?readyOperation(async life=>(await import('../battle/operation.js')).prepareOperation({index:tileIndex,base,signal:life}),signal):undefined;
+      const battleReceived=battleSoon?receiveBattle(signal):undefined;
       // 터치 기기는 2D 지도에서 투입할 때 페이지를 새로 연다. 그때 쓸 파일을 첫 로딩에서 받아 둔다.
       const launchReady=ticket===1&&apart&&next==='2d'&&!battle?receiveLaunch(signal):undefined;
       if((boot?.looking||battle&&next==='3d')&&!tiled)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
@@ -577,7 +578,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         const [ready]=await Promise.all([
           operationReady,
           candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}}),
-          receiveBattle(signal),
+          battleReceived,
         ]);
         preparedOperation??=ready;
         if(leaving)await new Promise(()=>{});
