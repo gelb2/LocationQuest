@@ -91,6 +91,21 @@ export function talkBubble() {
   }
   wifi.append(waves);
   document.getElementById('battle-hud').append(root, wifi);
+  // 전투 화면 안의 속성을 하나 고칠 때마다 WebKit은 `:has()` 규칙을 다시 맞춘다. 말풍선을 열며 90번을 고치면 11~14ms가 걸려서 달라진 것만 고친다.
+  const flags = new Map();
+  function flag(element, name, on) {
+    let own = flags.get(element);
+    if (!own) flags.set(element, own = {});
+    if (own[name] === on) return;
+    own[name] = on;
+    element.toggleAttribute(name, on);
+  }
+  function age(row, value) {
+    if (row.age === value) return;
+    row.age = value;
+    if (value) row.line.dataset.age = value; else row.line.removeAttribute('data-age');
+  }
+  function put(words, text) { if (words.data !== text) words.data = text; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let count = 0, blink = false, narrow = false;
 
@@ -161,24 +176,24 @@ export function talkBubble() {
       blink = Boolean(cursor);
       if (narrow) { narrow = false; root.style.maxWidth = ''; }
       count = Math.min(lines.length, rows.length);
-      heading.data = bindWords(label);
+      put(heading, bindWords(label));
       for (let i = 0; i < marks.length; i++) {
-        marks[i].hidden = i >= total;
-        marks[i].toggleAttribute('data-read', i <= index);
+        flag(marks[i], 'hidden', i >= total);
+        flag(marks[i], 'data-read', i <= index);
       }
       let start = 0;
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
-        row.line.hidden = i >= count;
-        row.line.removeAttribute('data-age');
-        row.line.removeAttribute('data-cursor');
+        flag(row.line, 'hidden', i >= count);
+        age(row, 0);
+        flag(row.line, 'data-cursor', false);
         row.text = i < count ? lines[i] : '';
         row.start = start;
         row.shown = 0;
         start += row.text.length + 1;
-        row.who.data = i ? '' : speaker;
-        row.said.data = '';
-        row.rest.data = bindWords(row.text);
+        put(row.who, i ? '' : speaker);
+        put(row.said, '');
+        put(row.rest, bindWords(row.text));
       }
       root.hidden = false;
     },
@@ -192,9 +207,8 @@ export function talkBubble() {
           row.said.data = bindWords(said);
           row.rest.data = bindRest(said, row.text.slice(shown));
         }
-        if (i < current) row.line.dataset.age = Math.min(2, current - i);
-        else row.line.removeAttribute('data-age');
-        row.line.toggleAttribute('data-cursor', i === current && (writing || (blink && i === count - 1)));
+        age(row, i < current ? Math.min(2, current - i) : 0);
+        flag(row.line, 'data-cursor', Boolean(i === current && (writing || (blink && i === count - 1))));
       }
     },
     close() { root.hidden = true; },

@@ -6,6 +6,9 @@ import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
+import { modelRows } from './factory/baked.js';
+import { inflate } from '../mapped/load-scene.js';
+import { zipped } from '../mapped/building-settings.js';
 import { touch } from './picture-size.js';
 
 let worker, asked = 0, idle;
@@ -101,16 +104,43 @@ function drawn(data, width, streets, bounds, bytes) {
   }).catch(() => drawPlan(data, width, streets, bounds));
 }
 
-/** 조각의 층을 평면도 작업자에서 푼다. 작업자가 없거나 멈추면 이 스레드에서 푼다. */
-export function unpackInWorker(layer) {
+/** 작업자에 일을 하나 보낸다. 작업자가 없으면 undefined 다. */
+function ask(message) {
   const thread = planWorker();
-  if (!thread) return unpackLayer(layer);
+  if (!thread) return;
   const id = ++asked;
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject });
-    // 압축본은 칸이 다시 쓰므로 복사해 보내고, 푼 배열은 양도받는다.
-    thread.postMessage({ id, layer });
-  }).then(({ bytes }) => {
+    thread.postMessage({ id, ...message });
+  });
+}
+
+/** 건물 설정의 압축을 작업자에서 푼다. */
+export function inflateInWorker(gzip) {
+  return ask({ gzip })?.then(({ bytes }) => {
+    mapBuffers.adopt(bytes.buffer);
+    return bytes;
+  }, () => inflate(gzip)) ?? inflate(gzip);
+}
+
+/** 미리 세운 모형 묶음을 작업자에서 풀어 모형별 배열로 받는다. 이 스레드에서 풀면 모형 하나에 20ms가 넘게 걸린다. */
+export async function modelsInWorker(gzip) {
+  const here = async () => {
+    const bytes = zipped(gzip) ? await inflate(gzip) : gzip, { rows } = modelRows(bytes);
+    mapBuffers.give(bytes.buffer);
+    return rows;
+  };
+  return ask({ gzip, models: true })?.then(({ rows, buffers }) => {
+    for (const buffer of buffers) mapBuffers.adopt(buffer);
+    return rows;
+  }, here) ?? here();
+}
+
+/** 조각의 층을 평면도 작업자에서 푼다. 작업자가 없거나 멈추면 이 스레드에서 푼다. */
+export function unpackInWorker(layer) {
+  // 압축본은 칸이 다시 쓰므로 복사해 보내고, 푼 배열은 양도받는다.
+  const done = ask({ layer });
+  return !done ? unpackLayer(layer) : done.then(({ bytes }) => {
     mapBuffers.adopt(bytes.buffer);
     return bytes;
   }, () => unpackLayer(layer));

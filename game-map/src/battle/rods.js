@@ -340,7 +340,8 @@ export function makeRods({ shared, noise }) {
     renderer.autoClear = false;
     renderer.render(white, lens);
     renderer.autoClear = clears;
-    primed = true;
+    // 버퍼에 그린 셰이더는 화면에 그릴 때 쓰지 못한다. 화면에 그린 때만 준비된 것으로 본다.
+    primed ||= renderer.getRenderTarget() === null;
   }
 
   const made = field.rods = {

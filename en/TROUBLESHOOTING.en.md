@@ -362,6 +362,28 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** Treat speeds that would cover over 820m in 1.6 seconds as jumps, close tiles one at a time, and draw the first frame invisibly during loading ([`552e579ba`](https://github.com/gelb2/LocationQuest/commit/552e579ba), [tile selection](../game-map/src/world-real/tile-stream.js)).
 - **Check again:** `node --test game-map/src/tile-surface.test.js game-map/src/tile-stream.test.js`.
 
+### The first battle frame stalls 0.37 seconds
+
+- **Symptom:** In Safari engines one frame is long when the descent ends and the controls appear.
+- **Cause:** The shaders for enemy markers and aim boxes were first created here. In a WebKit profile, 368ms of a 677ms frame was the wait in `getProgramInfoLog`. The flight view does not draw these markers, so the loading draw missed them too. The three.js program key includes the output color space, so a shader prepared by drawing into a buffer is not reused when drawing to the screen. Closing the first screen, the first battle draw and opening the controls also shared one frame, taking 100 to 150ms in Chrome.
+- **How it was found:** Every shader created after departure was logged per frame with its name and wait. The first fix had no effect because drawing into a buffer also marked the shader as ready; the same log showed it.
+- **Fix:** Draw the markers once to the screen during loading, and mark them ready only after a screen draw ([`a18a48735`](https://github.com/gelb2/LocationQuest/commit/a18a48735), [`9caf4ac3c`](https://github.com/gelb2/LocationQuest/commit/9caf4ac3c), [markers](../game-map/src/battle/ink.js)). Spread the switch over three frames ([`5a2d0bdd7`](https://github.com/gelb2/LocationQuest/commit/5a2d0bdd7), [fade](../game-map/src/mapped/mode-fade.js)). Draw the minimap once during loading ([`7b16728a6`](https://github.com/gelb2/LocationQuest/commit/7b16728a6)).
+- **Before and after:** Two builds measured in alternation on a mac mini. WebKit, first screen to battle, 7 seconds, three runs each: longest frame 63, 199, 121ms → 36, 146, 33ms; frames over 50ms seven → one in total. Chrome descent check, six runs each: the longest display interval was 267ms in one run and 33ms in the other five before, and 17 to 33ms in all six after.
+- **Check again:** `node --test game-map/src/flight-preparation.test.js`, `node verification/check-descent.mjs <address> <folder> 3 auto`.
+
+### Only on a first visit, frames stall 70 to 180ms right after deployment
+
+- **Symptom:** One or two frames take 70 to 180ms, 0.5 to 2 seconds after deployment. Repeating the same check makes the stall come and go.
+- **Cause:** These are first-time shader builds. macOS keeps the built result, so the stall almost disappears from the second run. Four things overlapped.
+  - Bus stops, name plates, signs and wires are built after landing, and loading never drew their materials.
+  - `compileAsync` in three.js waits only for the last shader attached to a material. Earlier shaders of the same material were drawn while still being built.
+  - Props without a model yet were prepared with an empty geometry, building five shaders that are never used.
+  - Vehicle groups are hidden while being prepared, but the per-frame distance update switched them back on. Three shaders were then built in one frame, taking 165ms.
+- **How it was found:** A uniform with a different name on every run was added to each shader so that no kept result could be used. The stall then came back every time, and the callers of `linkProgram` and the waits in `getProgramInfoLog` named the objects. The first fix had no effect because the materials were patched in a different order from real tiles; comparing `cacheKey` in `renderer.info.programs` showed the missing `reach` patch.
+- **Fix:** Draw a hidden group holding one of each street material during loading ([`2432b575e`](https://github.com/gelb2/LocationQuest/commit/2432b575e), [rehearsal](../game-map/src/world-real/street-rehearsal.js)). Draw only after every shader being built is done ([`1be17b31d`](https://github.com/gelb2/LocationQuest/commit/1be17b31d), [waiting](../game-map/src/world-real/program-ready.js)). Switch vehicles on after preparation, and patch materials in the same order as real tiles ([`3c45ee3ed`](https://github.com/gelb2/LocationQuest/commit/3c45ee3ed)).
+- **Before and after:** Chrome descent with no kept shader results: longest frame 178, 156, 70, 48, 56ms → 35, 72, 49ms (mac mini, 1920×1080).
+- **Check again:** `node --test game-map/src/program-ready.test.js game-map/src/street-rehearsal.test.js`. After adding a material, look at the `cacheKey` of programs that appear in `renderer.info.programs` once battle has started.
+
 ### Stutter when new tiles arrive while driving
 
 - **Symptom:** 30 to 150ms stalls at regular distances.
@@ -369,6 +391,14 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** Build models once and copy, spread assembly over frames ([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). Move decompression to a worker ([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). Upload buffers over 3MB hidden in pieces and large images in 2MB strips ([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [sheet upload](../game-map/src/world-real/sheet-upload.js)). Rewriting one transparency texture makes Safari wait for the previous frame, so four are rotated.
 - **Before and after:** large model read 20 to 29ms → 10 to 16ms. Sign upload median 3ms, max 8ms → median 1ms, max 1ms. Frames with over 17ms of computation 16 → 9 (mac mini WebKit, 1920×1080 at 2x, 60s, average of four alternating runs).
 - **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+
+### Planters, name plates and models of a new tile pile into one frame
+
+- **Symptom:** 20 to 58ms stalls right after the descent starts and when a new neighborhood opens during battle.
+- **Cause:** Assembly was spread over frames but still held indivisible chunks: planters of small parks rebuilt per site (14 to 17ms), name plates drawn twelve at a time (35 to 45ms), sign lettering drawn eight lines at a time (13 to 14ms), and bytes of prebuilt building models gathered on the main thread (20 to 28ms). The first battle frame also requested four tiles at once (7 to 9ms).
+- **Fix:** Build planter leaves once per shrub count and season and copy them. Check the remaining time after every name plate and every sign line. Unpack models and building settings on a worker ([`5a2d0bdd7`](https://github.com/gelb2/LocationQuest/commit/5a2d0bdd7), [`530feb9fe`](https://github.com/gelb2/LocationQuest/commit/530feb9fe), [model unpacking](../game-map/src/world-real/factory/baked.js)). During battle, request one new tile per frame ([`5ee8779d2`](https://github.com/gelb2/LocationQuest/commit/5ee8779d2)).
+- **Before and after:** WebKit, 50 seconds of battle, two alternating runs each: longest frame 34, 45ms → 30, 31ms; frames over 33ms three → none in total. The 95th percentile stayed at 23ms (mac mini, 1920×1080 at 2x).
+- **Check again:** `node --test game-map/src/tile-models.test.js game-map/src/planters.test.js game-map/src/tile-stream.test.js`.
 
 ### The first collapse stalls
 
@@ -382,6 +412,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Symptom:** A frame is late when the bubble over the tank opens.
 - **Cause:** Its size was read immediately on opening, forcing layout.
 - **Fix:** Measure after layout ([`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [bubble](../game-map/src/battle/argos/talk-bubble.js)).
+- **Came back:** On 2026-12-24 opening took 11 to 14ms again in WebKit, because every page turn rewrote all 8 lines and 32 progress marks. Only changed lines and marks are written now ([`9caf4ac3c`](https://github.com/gelb2/LocationQuest/commit/9caf4ac3c)).
 - **Check again:** look for forced layout inside scripts in a performance recording.
 
 ### Frames are dropped on 4K screens
@@ -394,7 +425,14 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 ### Remaining stutter
 
-Unfixed as of 2026-12-23: 50 to 67ms frame right after the descent starts (limit 50ms), enemy appearance 95th percentile 23 to 24ms (limit 16.8ms), neighborhood rest area model 11 to 13ms, about 10ms at collapse, plan mipmaps 5 to 17ms. Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run check:spawn -- <address> <folder> webkit argos`.
+Values left after the fixes of 2026-12-24, all measured on a mac mini.
+
+- **Enemy appearance, 95th percentile 22 to 24ms (limit 16.8ms).** Unchanged. In this WebKit an empty page also exceeds the limit at 17 to 18ms, and the game's share is the drawing done in every frame. Work specific to the moment of appearance is about 1ms.
+- **First battle draw, 52 to 56ms.** One frame while the white fade at the end of the descent is brightest. Script takes about 10ms; the rest waits for the GPU and compositing.
+- **Shader waits of 20 to 30ms on a first visit.** They occur when street walls, grass, building trims and shop glass first come near. Builds are spread out, but `getProgramInfoLog` still waits once for each.
+- **About 10ms at collapse, and 3 to 15ms of WebKit garbage collection** every 5 to 9 seconds.
+
+Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run check:spawn -- <address> <folder> webkit argos`.
 
 ## Wrong picture on screen
 
