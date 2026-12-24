@@ -465,7 +465,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 - **원인:** 한 프레임에 일이 몰렸다. 전봇대·소화전·벤치 모형을 조각마다 다시 빚고, 정류장 모형과 이름판을 한 번에 만들고, 1바이트 법선으로 담은 건물 모형은 배열째 읽지 못해 점을 하나씩 읽었다(20~29ms). 압축 풀기가 화면 스레드에서 14~26ms였다. 간판 그림을 다른 캔버스를 거쳐 올리면 Safari가 띠 하나에 40ms 멈췄다.
 - **고친 것:** 모형은 한 번 빚어 베끼고, 조립은 여러 프레임에 나눈다([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). 압축 풀기는 작업 스레드로 옮긴다([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). 3MB 넘는 버퍼는 숨긴 채 나눠 올리고 큰 그림은 2MB 띠로 올린다([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [그림 나누기](game-map/src/world-real/sheet-upload.js)). 투명도 그림 한 장을 고쳐 쓰면 Safari가 앞 프레임을 기다려, 네 장을 돌려 쓴다.
 - **전후:** 큰 모형 읽기 20~29ms → 10~16ms. 간판 올리기 중간 3·최대 8ms → 중간 1·최대 1ms. 계산이 17ms를 넘은 장면 16번 → 9번(맥미니 WebKit 1920×1080 두 배 화면 60초, 번갈아 네 번 평균).
-- **다시 확인:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+- **다시 확인:** `node --test game-map/src/sheet-upload.test.js game-map/src/tile-weave.test.js game-map/src/cut-soup.test.js`.
 
 ### 새 조각의 화단·이름판·모형이 한 장에 몰린다
 
