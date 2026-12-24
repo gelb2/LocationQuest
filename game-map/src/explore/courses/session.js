@@ -11,9 +11,9 @@ export function makeSession({ map, write, changed }) {
   const read = () => open.samples.map(point => map.height(...point));
   const lift = () => { for (const place of open.places) place.baseY = map.height(...place.point); };
 
-  function clear() {
+  function clear(kept) {
     open = undefined;
-    write();
+    if (!kept) write();
     changed();
   }
   function go(stop) {
@@ -59,12 +59,13 @@ export function makeSession({ map, write, changed }) {
       map.route(open.line);
       if (!open.held && Math.abs(place.baseY - before) > 3) map.focus(place);
     },
-    end() {
+    /** 코스를 끝낸다. `kept` 이면 주소는 그대로 둔다. */
+    end(kept = false) {
       if (!open) return;
       if (map.ready()) { map.route(); map.back(); }
-      clear();
+      clear(kept);
     },
     /** 지도가 이미 바뀌었을 때 지도에 손대지 않고 잊는다. */
-    drop() { if (open) clear(); },
+    drop() { if (open) clear(false); },
   };
 }

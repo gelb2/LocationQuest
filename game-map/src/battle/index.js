@@ -491,6 +491,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     abortSortie() { return debrief.abort(); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
+      field.weaveOpen();
       armory.refresh();
       equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
@@ -520,6 +521,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
+      field.weaveClose();
       debrief.stop();
       field.boards.settle();
       bay.shut();

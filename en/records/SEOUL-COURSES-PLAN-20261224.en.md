@@ -42,6 +42,7 @@ Places with only one record are listed in `left` for each course. Mapo-gu's `상
 | `game-map/tools/courses/` | Finds walks in the map tiles. The screen does not call it |
 | `game-map/src/explore/courses/catalog.js` | Reads the list and works out distance, time, and map coordinates |
 | `game-map/src/explore/courses/session.js` | The only place that changes the open course and current place. It tells the map and the address |
+| `game-map/src/explore/courses/visit.js` | Checks whether the screen may show courses, and opens the course in the address on first load and after going back or forward |
 | `game-map/src/explore/courses/view.js`, `courses.css` | Button, list panel, and progress row |
 | `game-map/src/explore/courses/index.js` | Connects the three with `mountCourses` |
 

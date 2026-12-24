@@ -6,6 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { courses, factsOf, factsText, lineOf, placesOf, samplesOf } from './explore/courses/catalog.js';
 import { makeSession } from './explore/courses/session.js';
+import { makeVisit } from './explore/courses/visit.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), read = path => readFileSync(root + path, 'utf8');
 const sources = JSON.parse(read('game-map/geodata/cities/seoul/courses.json'));
@@ -110,6 +111,54 @@ test('주소의 장소에서 열고, 지도가 바뀐 뒤에는 지도에 손대
   it.session.step(1); it.session.follow(); it.session.drop();
   assert.deepEqual([it.take(), it.session.now(), it.address], [[], undefined, undefined]);
   assert.equal(it.session.open(course.id), false);
+});
+
+/** 방문 기록이 있는 화면. 주소는 `코스/장소` 로 줄여 적는다. */
+function visited(first = '') {
+  const [course] = courses, screen = { on: true, shown: [], entries: [first], at: 0 };
+  const it = stand(), session = makeSession({ map: it.map, write: (id, stop) => { screen.entries[screen.at] = id ? id + '/' + stop : ''; }, changed() {} });
+  const visit = makeVisit({
+    session, allowed: () => screen.on, show: on => screen.shown.push(on), forget: () => { screen.entries[screen.at] = ''; },
+    address: () => { const [id, stop] = screen.entries[screen.at].split('/'); return new URLSearchParams(id && { course: id, stop }); },
+  });
+  return { ...it, course, screen, session, visit, go(to) { screen.at = to; visit.moved(); } };
+}
+
+test('뒤로 갔다가 앞으로 오면 주소에 적힌 코스와 장소를 다시 연다', () => {
+  const it = visited(), { screen, session, visit, course } = it;
+  visit.look();
+  session.open(course.id, 1);
+  screen.entries.unshift('');
+  screen.at = 1;
+  it.take();
+  it.go(0); screen.on = false; visit.look(); visit.tick();
+  assert.deepEqual([session.now(), screen.entries], [undefined, ['', course.id + '/2']], '떠난 기록의 주소는 그대로다');
+  assert.deepEqual(it.take(), [['route', 0], ['back']]);
+  it.go(1); session.end(); visit.look(); visit.tick();
+  assert.equal(session.now(), undefined, '화면이 준비되기 전에는 열지 않는다');
+  screen.on = true; visit.tick();
+  assert.deepEqual([session.now().stop, screen.entries], [1, ['', course.id + '/2']]);
+  session.end(); visit.tick(); visit.tick();
+  assert.deepEqual([session.now(), screen.entries], [undefined, ['', '']], '끝낸 코스는 다시 열리지 않는다');
+  assert.deepEqual(screen.shown, [true, false, true]);
+});
+
+test('같은 화면에서 주소만 바뀌어도 새 주소의 코스로 바꾸고, 없는 코스는 주소에서 지운다', () => {
+  const it = visited(courses[0].id + '/1'), { screen, session, visit } = it;
+  screen.entries.push(courses[1].id + '/3', '없는 코스/1');
+  visit.look();
+  assert.equal(session.now().course, courses[0]);
+  it.go(1); visit.tick();
+  assert.deepEqual([session.now().course, session.now().stop, screen.entries[0]], [courses[1], 2, courses[0].id + '/1']);
+  it.go(2); visit.tick();
+  assert.deepEqual([session.now(), screen.entries[2]], [undefined, '']);
+});
+
+test('모드를 바꾸는 동안 켜지 못한 단추는 끝난 뒤에 켠다', () => {
+  const { screen, visit } = visited();
+  screen.on = false; visit.look(); visit.tick();
+  screen.on = true; visit.tick(); visit.tick();
+  assert.deepEqual(screen.shown, [true]);
 });
 
 test('길은 높이가 바뀐 때만 다시 그리고, 사람이 움직인 카메라는 두고 표식만 고친다', () => {

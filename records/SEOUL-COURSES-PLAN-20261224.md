@@ -42,6 +42,7 @@
 | `game-map/tools/courses/` | 지도 조각에서 걷는 길을 찾는다. 화면은 이 도구를 부르지 않는다 |
 | `game-map/src/explore/courses/catalog.js` | 목록을 읽고 거리·시간과 지도 좌표를 계산한다 |
 | `game-map/src/explore/courses/session.js` | 연 코스와 지금 장소를 바꾸는 하나뿐인 자리. 지도와 주소에 알린다 |
+| `game-map/src/explore/courses/visit.js` | 코스를 보여도 되는 화면인지 살피고, 처음 열 때와 뒤로·앞으로 갈 때 주소의 코스를 연다 |
 | `game-map/src/explore/courses/view.js`, `courses.css` | 단추, 목록 판, 진행 줄 |
 | `game-map/src/explore/courses/index.js` | `mountCourses`로 위의 셋을 잇는다 |
 
