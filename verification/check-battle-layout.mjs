@@ -28,7 +28,7 @@ rmSync(out, { recursive: true });
 const only = values.only?.split(',');
 const sizes = [
   [912, 420, [68, 68, 20]], [912, 420, [0, 0, 0]], [844, 390, [59, 59, 20]], [844, 390, [0, 0, 0]], [740, 360, [0, 0, 0]], [740, 360, [59, 59, 20]],
-  [667, 375, [0, 0, 0]], [1920, 1080, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]],
+  [667, 375, [0, 0, 0]], [1920, 1080, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]], [746, 420, [0, 0, 0]],
   [915, 412, [68, 68, 20]], [915, 412, [0, 0, 0]], [1180, 820, [0, 0, 20]], [1366, 1024, [0, 0, 20]],
   [1280, 720, [0, 0, 0], true], [1440, 900, [0, 0, 0], true], [1920, 1080, [0, 0, 0], true],
 ].filter(([width, height]) => !only || only.includes(width + 'x' + height));
@@ -162,7 +162,7 @@ try {
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
-    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 700 || mouse)) {
+    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 700 || width === 746 || mouse)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}.png`) });
     }

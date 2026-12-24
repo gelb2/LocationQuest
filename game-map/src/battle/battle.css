@@ -261,10 +261,20 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
     --battle-tools-top: calc(var(--battle-top) + var(--battle-log-height) + 4px);
     --battle-ticker-end: var(--battle-tools-end);
   }
+  /* 좁은 화면은 건카메라 왼쪽까지 무전이 차서, 탐색 단추를 접힌 시계 오른쪽에 둔다. */
+  body[data-battle][data-device=phone] #mode-switch {
+    top: var(--battle-tools-top); right: auto; left: calc(var(--battle-left) + 172px); width: 44px;
+  }
   body[data-battle][data-device=phone] .stage > .music-key { left: calc(var(--battle-left) + 68px); right: auto; }
   body[data-battle][data-device=phone] .stage > #timeline[data-battle]:not([data-open]) { left: calc(var(--battle-left) + 122px); right: auto; }
   body[data-battle][data-device=phone] #battle-hud .field-status {
     left: calc(50% + (var(--battle-left) + var(--battle-stick) - var(--battle-right) - var(--battle-fire-width)) / 2);
+  }
+}
+/* 좁은 휴대폰에서 타격 단추를 편 동안 무전은 그 오른쪽에서 시작한다. */
+@container (orientation: landscape) and (width < 880px) and (height >= 340px) {
+  body[data-battle][data-device=phone] #battle-hud[data-tools] #battle-ticker {
+    left: calc(var(--battle-left) + max(286px, var(--battle-log-width) + 12px));
   }
 }
 @container (width < 560px) {

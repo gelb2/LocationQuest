@@ -42,6 +42,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
   /** 타격 단추를 펴고 접는다. 접으면 조준하던 타격은 취소한다. */
   function unfold(open) {
     keys.hidden = !open;
+    hud.toggleAttribute('data-tools', open);
     tool.setAttribute('aria-expanded', String(open));
     if (!open) breach.cancel();
   }
