@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cellSpans, chooseSpans, cutOut, farRoofs, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
+import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { drain } from './world-real/steps.js';
 import { oldTownSteps } from './world-real/old-town.js';
@@ -226,6 +226,22 @@ test('셰이더가 높이를 정하는 먼 땅은 적어 준 높이로 거르고
   assert.equal(sent(() => false), 0);
   spans.beyond = true;
   assert.ok(sent(() => false) > plain);
+});
+
+test('삼각형이 많은 큰 건물은 64m 칸으로 나뉘고, 무너질 때는 한 채가 모두 떼어진다', () => {
+  const large = new THREE.BoxGeometry(200, 100, 12, 40, 30, 2).translate(100, 50, 0), small = house('b', 300), mesh = new THREE.Mesh(large, material);
+  large.deleteAttribute('uv');
+  large.userData.whole = true;
+  mesh.userData.house = 'a'; mesh.name = 'Parts model a';
+  const was = shapes(large.attributes.position.array, large.index.array), packed = drain(packSteps([mesh, small])), { spans, owners } = packed.geometry.userData;
+  assert.ok(spans.count >= 8);
+  const [first, count] = owners.find(([id]) => id === 'a').slice(1), home = spans.homes[owners.findIndex(([id]) => id === 'a')];
+  assert.equal(homeEnd(spans, home) - home, spans.count - 1);
+  const { geometry, triangles } = cutOut(packed, home, first, count);
+  assert.equal(triangles, was.length);
+  assert.deepEqual(shapes(geometry.attributes.position.array, geometry.index.array), was);
+  const other = owners.findIndex(([id]) => id === 'b');
+  assert.equal(cutOut(packed, spans.homes[other], ...owners[other].slice(1)).triangles, 24);
 });
 
 test('물가는 꼭짓점을 그대로 두고 색인만 칸으로 나눈다', () => {
