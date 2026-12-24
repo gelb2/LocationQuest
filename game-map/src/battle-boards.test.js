@@ -30,7 +30,7 @@ const update = new Map([
 ]);
 registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
-  if (from.endsWith('/effects/update.js') && update.has(id)) return { shortCircuit: true, url: update.get(id) };
+  if (/\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) && update.has(id)) return { shortCircuit: true, url: update.get(id) };
   if (from.endsWith('/battle/boards.js')) for (const [end, url] of [['effects/spawn.js', spawn], ['tank/hull.js', hull], ['./hooks.js', data('export const hooks = { fallen: new Map() }')]]) if (id.endsWith(end)) return { shortCircuit: true, url };
   return next(id, context);
 } });

@@ -7,7 +7,6 @@
     "game-map/src/world-real/tile-world.js # buildTileWorld": 1910,
     "game-map/src/world-real/map.js # makeMappedWorld": 1051,
     "game-map/src/mapped/explorer.js # startMappedExplorer": 891,
-    "game-mode/src/effects/update.js # updateVFX": 647,
     "game-map/src/battle/argos/state.js # createArgos": 577,
     "game-mode/src/ui/music-player.js # mountMusicPlayer": 571,
     "game-map/src/battle/roads.js # wireRoads": 528,

@@ -64,7 +64,7 @@ updateStubs.set('../weapons/projectile-pool.js', data(`import { projectiles } fr
 const hook = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL || '';
   const stubs = from.endsWith('/enemies/combat.js') ? combatStubs : from.endsWith('/weapons/guns.js') ? gunStubs
-    : from.endsWith('/effects/update.js') ? updateStubs : null;
+    : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? updateStubs : null;
   if (stubs?.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
 } });
