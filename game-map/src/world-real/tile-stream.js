@@ -149,6 +149,12 @@ export function tileReach(touch, { above = false, battle = false, staging = fals
   return { open: above && !battle && !staging ? 820 : 440, keep: battle ? 560 : 940 };
 }
 
+/** 이 거리 안에 서지 않은 조각이 있으면 먼 땅을 그린다. 탐색은 그리는 끝 `end` 까지 본다.
+ * 전투 카메라는 아래를 보아 휴대폰이 받는 거리 너머가 거의 보이지 않으므로 받는 거리까지만 본다. */
+export function gapEnd(end, touch, battle) {
+  return touch && battle ? Math.min(end, tileReach(touch, { battle }).open) : end;
+}
+
 // Split at grid lines. A road can enter and leave a corner between two samples.
 function crossings(cuts, from, to, origin, size) {
   const low = Math.min(from, to), high = Math.max(from, to);

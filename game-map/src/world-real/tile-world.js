@@ -54,7 +54,7 @@ import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farShown, farTasks, fetchTileInputs, flightSpare, gapEnd, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -1976,7 +1976,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       queuePieces();
       refine(camera, target);
       if (!board) {
-        const end = reachAt(target, Boolean(far)), { cells, corner, missing } = builtCells(target, end);
+        const end = reachAt(target, Boolean(far)), { cells, corner, missing } = builtCells(target, gapEnd(end, touch, inBattle));
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
         // and the far ground fills every place before the end where no tile stands. Touch devices build tiles only part of the way there.
         if (missing) farSeen = seconds;

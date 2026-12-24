@@ -545,7 +545,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         uniforms.farRidgeInner.value = ridges;
         uniforms.farAim.value.set(target.x, target.z);
       }
-      if (!shown) return;
+      // 휴대폰 전투는 먼 땅을 끈 동안에도 상자를 나눠 골라 둔다.
+      if (!shown && !(battle && phone)) return;
       mesh.position.set(sx, 0, sz);
       if (mesh.visible) thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
       if (aerial) camera.getWorldDirection(bearing);

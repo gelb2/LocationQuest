@@ -30,8 +30,9 @@ const size = 960, corner = [-2 * size, -2 * size];
 const look = (target, end, stands) => stream.farCells({ corner, cells: 0, missing: false }, target, size, end, stands);
 const away = (x, z, target) => Math.hypot(Math.max(0, Math.abs(x - target.x) - size / 2), Math.max(0, Math.abs(z - target.z) - size / 2));
 
-test('휴대폰은 받는 440m 안의 조각이 다 서도 그리는 끝 800m 안이 비면 먼 땅을 그린다', () => {
-  const { open } = stream.tileReach(true, { battle: true }), end = 800;
+test('휴대폰 탐색은 받는 440m 안의 조각이 다 서도 그리는 끝 800m 안이 비면 먼 땅을 그린다', () => {
+  const { open } = stream.tileReach(true), end = stream.gapEnd(800, true, false);
+  assert.equal(end, 800);
   let empty = 0;
   for (let x = 40; x < size; x += 80) for (let z = 40; z < size; z += 80) {
     const target = { x, z }, stands = (cx, cz) => away(cx, cz, target) < open;
@@ -43,6 +44,15 @@ test('휴대폰은 받는 440m 안의 조각이 다 서도 그리는 끝 800m �
     empty += bare;
   }
   assert.ok(empty > 100, '받는 거리와 그리는 끝 사이가 비는 자리가 없으면 이 시험은 아무것도 보지 못한다');
+});
+
+test('휴대폰 전투는 받는 440m 안이 모자랄 때만 먼 땅을 그리고, 데스크톱은 그리는 끝까지 본다', () => {
+  assert.deepEqual([stream.gapEnd(800, true, true), stream.gapEnd(800, false, true), stream.gapEnd(1600, false, false)], [440, 800, 1600]);
+  const target = { x: 480, z: 480 }, end = stream.gapEnd(800, true, true);
+  assert.equal(look(target, end, (x, z) => x === 480 && z === 480).missing, false, '가장 가까운 빈 칸이 480m 밖이다');
+  assert.equal(look(target, end, () => false).missing, true);
+  const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(world, /builtCells\(target, gapEnd\(end, touch, inBattle\)\)/);
 });
 
 test('그리는 끝 안의 조각이 다 서면 먼 땅을 끈다', () => {
@@ -161,6 +171,12 @@ test('휴대폰 전투에서 100m를 가면 상자를 여러 프레임에 나눠
   const whole = make();
   go(whole, 7610);
   assert.deepEqual(list(far), list(whole), '한 번에 고른 목록과 같다');
+});
+
+test('휴대폰 전투에서 먼 땅을 끈 동안에도 상자 목록이 따라와 켜지는 프레임에 다시 고르지 않는다', t => {
+  const { look } = phoneFar(t);
+  assert.equal(look(0).boxes, 2);
+  assert.equal(look(middle, { outer: 1000, shown: false, ridges: 780 }).boxes, 1);
 });
 
 test('440m보다 먼 지은 조각의 상자는 목록에 남아 있어 조각이 내려가는 프레임에 바로 보인다', t => {
