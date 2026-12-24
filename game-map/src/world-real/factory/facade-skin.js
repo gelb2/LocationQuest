@@ -8,7 +8,7 @@ import { hashId } from '../../mapped/spatial.js';
 import windows from './windows.json' with { type: 'json' };
 import { openingOf } from './window-geometry.js';
 import { sizes, touch } from '../picture-size.js';
-// 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 흰 벽의 밝기 한계(limit). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/look.py).
+// 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 밝은 벽을 누르기 시작하는 밝기(knee)와 넘지 않는 밝기(peak). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/screen.mjs).
 import wallLook from './wall-look.json' with { type: 'json' };
 
 const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.size;
@@ -158,9 +158,10 @@ function skinMaterial(name, key, library, detail, map, glass) {
       vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + (abs(layer - 17.) < .5 ? 0. : vRim.z * 7.), -vRim.y) / 4.;
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
       vec3 target = pow(vTint.rgb / 255., vec3(2.2));
-      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 limit을 넘는 만큼 눌러 무늬를 남긴다.
-      // 아파트는 흰 도장 벽에 어두운 창이 줄지어 보인다: 한계를 더 높게 둔다.
-      target *= min(1., ${wallLook.limit.toFixed(3)} * mix(1., 1.8, aptWall) / max(dot(target, vec3(.2126, .7152, .0722)), .001));
+      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: knee보다 밝은 만큼을 완만히 눌러 peak 아래에 둔다. 한 값에서 자르지 않아 흰 벽, 상아색 벽, 화강석의 밝기 순서가 남는다.
+      // 아파트는 흰 도장 벽에 어두운 창이 줄지어 보인다: 두 값을 더 높게 둔다.
+      float white = mix(1., 1.8, aptWall), bright = max(dot(target, vec3(.2126, .7152, .0722)) / white, .001), above = max(0., bright - ${wallLook.knee.toFixed(3)});
+      target *= (bright - above + above / (1. + above / ${(wallLook.peak - wallLook.knee).toFixed(3)})) / bright;
       // 무늬는 두 겹으로 나눠 쓴다: 장마다 다른 넓은 색 차이는 줄이고(멀리서 얼룩처럼 읽힌다) 줄눈과 결은 키운다(가까운 벽이 뿌옇게 보이지 않는다).
       vec3 broad = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt) + vec2(.04, 0.), dFdy(finAt) + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));
       vec3 wallCol = clamp(target, vec3(0.), vec3(1.)) * pow(max(broad / mean, vec3(.05)), vec3(.35)) * pow(max(fc.rgb / max(broad, vec3(.02)), vec3(.05)), vec3(${wallLook.detail.toFixed(2)}));
