@@ -20,7 +20,7 @@ const assembly = {
   'battle/gun-signal': 'gunSignal labelTexture screenMaterial',
   'battle/index': 'createBattle createBattle/rehearse',
   'battle/lifetime': 'ownEffects',
-  'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
+  'battle/merge': 'castShoes fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial thinCast twin',
   'battle/roads': 'wireRoads',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/ruin-view': 'ruinView',

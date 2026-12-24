@@ -3,8 +3,9 @@
 // 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
 import * as T from 'three';
 import { MeshStandardMaterial, registerLit } from './three.js';
-import { castLayer } from './host.js';
+import { castLayer, castManyLayer } from './host.js';
 import { dropVertices } from '../webgl-resources.js';
+import { rankTriangles, widthOf } from '../world-real/part-spans.js';
 
 const rowTexels = 4, rows = 512;
 const table = new Float32Array(rowTexels * rows * 4);
@@ -170,6 +171,31 @@ function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
 }
 
 const shadowOnly = new T.MeshBasicMaterial({ name: 'Battle shadow' });
+/** 그림자 지도의 가장 촘촘한 한 칸(130m 범위에서 12.7cm)보다 좁은 살과 모서리의 단계. */
+let fine = 1;
+while (widthOf(fine + 1) < .127) fine++;
+/** 그림자만 그리는 도형에서 그림자 지도 한 칸보다 좁은 덩어리와 면을 뺀다. 화면에 그리는 도형은 그대로다. */
+export function thinCast(geometry) {
+  if (geometry.userData.thin) return geometry;
+  geometry.userData.thin = true;
+  const { index: { array }, attributes: { position } } = geometry, kept = new Uint8Array(array.length / 3);
+  rankTriangles(position.array, 0, position.count, array, 0, array.length, kept);
+  geometry.setIndex(new T.BufferAttribute(array.filter((_, i) => kept[Math.floor(i / 3)] >= fine), 1));
+  return geometry;
+}
+
+/** 궤도판의 그림자는 같은 자리의 상자가 드리운다. 판의 이빨(4~7cm)은 그림자 지도 한 칸보다 좁다. */
+export function castShoes(shoes) {
+  shoes.geometry.computeBoundingBox();
+  const { boundingBox: box } = shoes.geometry, size = box.getSize(new T.Vector3()), at = box.getCenter(new T.Vector3());
+  const shade = new T.InstancedMesh(new T.BoxGeometry(...size).translate(...at), shadowOnly, shoes.count);
+  shade.instanceMatrix = shoes.instanceMatrix;
+  shade.name = 'part shadow'; shade.userData.shadowOnly = true; shade.frustumCulled = false;
+  shade.layers.set(castManyLayer);
+  shoes.castShadow = false;
+  shoes.parent.add(shade);
+  return shade;
+}
 /** `root` 아래를 합친다. `moves` 는 따로 움직이는 무리, `leave` 는 그대로 두는 물체, `wheels` 는 메쉬 → 구르는 축 { y, z, k }(움직이는 무리의 좌표),
  * `dark` 는 잔해가 될 때 검은 강철이 되는 재질인지 답한다. 합친 메쉬의 목록을 돌려준다. */
 export function fuse(root, options) {

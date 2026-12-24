@@ -13,7 +13,7 @@ import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
-import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
+import { castShoes, fuse, fusedMaterial, fuseSteps, rollingMaterial, thinCast } from './merge.js';
 import { layer } from './scene.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
@@ -24,6 +24,7 @@ export { gunDetail } from './unit-copy.js';
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
 let turning, tankPaint;
+const thinCasts = root => root.traverse(object => { if (object.userData.shadowOnly && !object.isInstancedMesh) thinCast(object.geometry); });
 const moduleShapes = new Map(); // 부포 id → 처음 합친 지오메트리
 /** 부포 한 문을 전차의 재질로 합친다. 같은 부포는 합친 지오메트리를 함께 쓴다. */
 function joinModule(module) {
@@ -32,6 +33,7 @@ function joinModule(module) {
   const shapes = moduleShapes.get(id);
   if (!shapes) moduleShapes.set(id, made.map(mesh => mesh.geometry));
   else made.forEach((mesh, i) => { mesh.geometry.dispose(); mesh.geometry = shapes[i]; });
+  thinCasts(module);
   module.userData.unit = true;
   return made;
 }
@@ -51,6 +53,8 @@ function fuseTankOnce() {
   const leave = new Set([trackShoeMesh, shtoraHalo, ...podTubeCells.map(cell => cell.nose), ...muzzleFlashes.map(flash => flash.mesh), ...hardpoints.map(point => point.ring), ...weaponModules]);
   const made = fuse(tankRoot, { moves, leave, wheels, fused });
   for (const module of weaponModules) made.push(...joinModule(module));
+  thinCasts(tankRoot);
+  castShoes(trackShoeMesh);
   tankRoot.userData.unit = true;
   // 바퀴는 셰이더가 돌리므로 원본이 바퀴마다 적는 각도를 받을 자리가 필요 없다.
   wheelMeshes.length = 0;
@@ -108,8 +112,8 @@ function* template(kind, spec, fused, model) {
   const others = far.map(pieces);
   for (const [key, mesh] of pieces(near)) {
     const [middle, small] = others.map(found => found.get(key)?.geometry ?? null);
-    // 그림자는 중간 단계 외곽선을 쓴다.
-    if (mesh.userData.shadowOnly) { if (middle) mesh.geometry = middle; }
+    // 전투 시점의 그림자 지도 한 칸은 19cm 라 유닛이 80칸을 넘지 않는다. 그림자는 80화소보다 작을 때의 모형을 쓴다.
+    if (mesh.userData.shadowOnly) mesh.geometry = small ?? middle ?? mesh.geometry;
     else levelsOf.set(mesh, [mesh.geometry, middle, small]);
   }
   return near;
