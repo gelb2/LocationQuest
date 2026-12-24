@@ -242,19 +242,23 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     for (const b of field.near(x, z, 14)) if (b.state === 'intact') y = Math.max(y, b.baseY + b.h + 8);
     return y;
   }
+  /** 반지름 `r` 로 도는 헬기가 주포 사거리 안에 드는 가장 높은 자리. 여의도의 330m 지붕 위로 올라가면 어떤 무기도 닿지 않아 다음 웨이브가 막힌다. */
+  const airCeiling = r => tankRoot.position.y + Math.sqrt(FCS_SPECS.main.maxRange ** 2 - r * r);
   function airSpot(slot, angle) {
-    const { x, z } = pack, { alt } = slot;
-    let failure = 'candidate';
+    const { x, z } = pack, { alt } = slot, ceiling = airCeiling(slot.dist);
+    let failure = 'candidate', lowest = Infinity;
     for (let j = 0; j < 24; j++) {
       const ang = angle + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * Math.PI / 12;
       const px = x + Math.sin(ang) * 155, pz = z + Math.cos(ang) * 155;
       if (reserved(slot, px, pz, 20, true) || occupied(px, pz, 20, 'air')) continue;
       const y = airHeight(px, pz, alt);
+      if (y >= lowest) continue;
       if (!outside(px, y, pz, 8, true)) { failure = 'outside'; continue; }
+      lowest = y;
       slot.spot = { x: px, y, z: pz, orbitAng: ang, orbitDist: 155, orbitSpd: slot.speed / slot.dist * slot.dir, anchorX: x, anchorZ: z };
-      return;
+      if (y <= ceiling) return;
     }
-    return failure;
+    return slot.spot ? undefined : failure;
   }
   function recheck(slot) {
     const spot = slot.spot, { x, z } = tankRoot.position;
@@ -497,6 +501,23 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   // 호위전차도 적 전차와 같은 땅 높이, 도로망, 화면 판정을 쓴다(escort/move.js).
   field.seat = seat; field.lanePath = lanePath; field.roadTo = route;
   field.unseen = (p, radius) => { updateView(); return outside(p.x, p.y, p.z, radius); };
+  /** 도는 원에서 앞으로 56m 안의 가장 높은 지붕. */
+  function roofAround(e, r) {
+    const turn = 7 / r * Math.sign(e.orbitSpd || 1);
+    let roof = 0;
+    for (let i = 0; i <= 8; i++) for (const b of field.near(e.anchorX + Math.sin(e.orbitAng + turn * i) * r, e.anchorZ + Math.cos(e.orbitAng + turn * i) * r, 7)) if (b.state === 'intact' && !b.isDeck) roof = Math.max(roof, b.baseY + b.h + 8);
+    return roof;
+  }
+  /** 원래 거리로 돌 수 없을 만큼 높은 건물이 있으면 비켜 갈 반지름. 좁힌 원도 막히면 지붕이 가장 낮은 원이다. */
+  function orbitWithin(e, goal) {
+    let best = goal, lowest = Infinity;
+    for (let part = 4; part; part--) {
+      const r = goal * part / 4, roof = roofAround(e, r);
+      if (roof <= airCeiling(r)) return r;
+      if (roof < lowest) { lowest = roof; best = r; }
+    }
+    return best;
+  }
   field.moveEnemy = (e, dt, ts) => {
     const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(p, own);
     if (e.kind === 'air') {
@@ -504,16 +525,17 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.
       const over = foeOf(e)?.root.position ?? tank, dx = over.x - e.anchorX, dz = over.z - e.anchorZ, away = Math.hypot(dx, dz), shift = Math.min(away, own * fast * dt);
       if (away > 12) { e.anchorX += dx / away * shift; e.anchorZ += dz / away * shift; }
-      if (e.orbitGoal) e.orbitDist += Math.max(-6 * dt, Math.min(0, e.orbitGoal - e.orbitDist));
+      if (e.orbitGoal) e.orbitDist += THREE.MathUtils.clamp((e.orbitTight ?? e.orbitGoal) - e.orbitDist, -6 * dt, 6 * dt);
       e.orbitAng += e.orbitSpd * fast * dt;
       const nx = e.anchorX + Math.sin(e.orbitAng) * e.orbitDist, nz = e.anchorZ + Math.cos(e.orbitAng) * e.orbitDist, mx = nx - p.x, mz = nz - p.z, moved = Math.hypot(mx, mz);
       if (e.roofAt === undefined || field.tick - e.roofAt >= 6) {
         e.roofAt = field.tick + e.id % 3; e.roof = 0;
         const ahead = moved > 1e-5 ? 56 / moved : 0;
         for (let t = 0; t <= 1; t += .125) for (const b of field.near(nx + mx * ahead * t, nz + mz * ahead * t, 7)) if (b.state === 'intact' && !b.isDeck) e.roof = Math.max(e.roof, b.baseY + b.h + 8);
+        if (e.orbitGoal && (e.orbitTight < e.orbitGoal || e.roof > airCeiling(e.orbitGoal))) e.orbitTight = orbitWithin(e, e.orbitGoal);
       }
       const want = Math.max(field.height(nx, nz) + (e.alt ?? 17), e.roof);
-      e.orbitAlt += THREE.MathUtils.clamp(want - e.orbitAlt, -5 * dt, 14 * dt);
+      e.orbitAlt += THREE.MathUtils.clamp(want - e.orbitAlt, (e.orbitAlt > airCeiling(e.orbitGoal ?? 0) ? -14 : -5) * dt, 14 * dt);
       p.set(nx, e.orbitAlt + Math.sin(ts * .002 + e.id) * 1.4, nz);
       e.root.rotation.x = .14; e.root.rotation.z = e.orbitSpd >= 0 ? -.26 : .26;
       if (moved > 1e-4) e.root.rotation.y = Math.atan2(mx, mz);

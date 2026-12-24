@@ -169,3 +169,30 @@ test('주포가 닿지 않는 적만 우리 전차보다 빠른 속도로 쫓아
   field.driven = () => true;
   assert.deepEqual(shift(0, -100), [4, .2], '직접 몰 때는 둘레 전체를 쏜다');
 });
+
+test('헬기는 주포가 닿지 않을 만큼 높은 건물을 넘지 않고 도는 원을 좁혀 비켜 가며, 낮은 건물은 지금처럼 8m 위로 넘는다', t => {
+  scenario(t, 0, 0);
+  const policy = late.steeringPolicy;
+  late.steeringPolicy = { maxFwd: 8.4 };
+  t.after(() => { late.steeringPolicy = policy; });
+  // 전차에서 62m 떨어진 원의 동쪽에 너비 40m 건물이 서 있다.
+  const run = h => {
+    const tower = { state: 'intact', baseY: 0, h };
+    Object.assign(field, { tick: 0, clock: 0, sees: () => true, height: () => 0,
+      near: (x, z, pad) => Math.abs(x - 62) < 20 + pad && Math.abs(z) < 20 + pad ? [tower] : [] });
+    const e = { id: 3, kind: 'air', alive: true, aimY: 1, alt: 17, anchorX: 0, anchorZ: 0, orbitAng: 0, orbitSpd: 10.5 / 62, orbitDist: 62, orbitGoal: 62, orbitAlt: 17,
+      root: { position: new THREE.Vector3(0, 17, 62), rotation: new THREE.Euler() } };
+    let highest = 0, least = Infinity;
+    for (let i = 0; i < 20 * 120; i++) {
+      field.tick++; field.clock += .05;
+      field.moveEnemy(e, .05, 0);
+      highest = Math.max(highest, e.orbitAlt); least = Math.min(least, e.orbitDist);
+    }
+    return { highest, least };
+  };
+  const low = run(60), high = run(330);
+  assert.equal(low.least, 62);
+  assert.ok(low.highest > 67 && low.highest <= 68, '낮은 건물 위 ' + low.highest);
+  assert.ok(high.least < 47 && high.least >= 15, '좁힌 원 ' + high.least);
+  assert.ok(high.highest < Math.sqrt(148 ** 2 - 62 ** 2), '높이 ' + high.highest);
+});
