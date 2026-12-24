@@ -43,10 +43,17 @@ try {
   });
   let pressed = false;
   page.on('pageerror', error => report.errors.push(String(error)));
-  page.on('console', line => { if (line.type() === 'error') report.errors.push(line.text().slice(0, 400)); });
+  page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
+  // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.
+  page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
+  const flown = new Set();
   page.on('request', request => {
     const { protocol, pathname } = new URL(request.url());
-    if (pressed && protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
+    const tile = pathname.match(/\/(?:tiles|meshes)\/(-?\d+_-?\d+)/)?.[1];
+    if (!pressed) { if (tile) flown.add(tile); return; }
+    // 누르기 전에 첫 화면의 비행이 요청한 조각의 건물 파일은 투입과 상관없다.
+    if (pathname.includes('/meshes/') && flown.has(tile)) return;
+    if (protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
   });
   await page.goto(origin + '/?debug&seed=2', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#boot[data-error], #boot:not([data-loading]) [data-entry=battle]'), null, { timeout: 60000 });

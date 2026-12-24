@@ -765,7 +765,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry(), adsReady]);
+          await Promise.all([entryAssets, geometry(), adsReady, world.launchReady()]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);
@@ -1013,7 +1013,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           landing = false;
           lockedFlight = undefined;
           world.approach();
-          world.releaseLaunch();
           cameras.release();
           battle = prepared;
           close = undefined;
@@ -1024,6 +1023,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           const { eye, target } = returnView();
           battle.dispose();
           battle = undefined;
+          world.releaseLaunch();
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
           gatherLights(renderer, world, cameras.camera);
