@@ -17,7 +17,7 @@ const assembly = {
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
   'battle/ford-traces': 'traces',
   'battle/ground': 'wireGround',
-  'battle/gun-camera': 'openGunCamera openGunCamera/warm panel',
+  'battle/gun-camera': 'openGunCamera', 'battle/gun-camera/panel': 'panel', 'battle/gun-camera/renderer-state': 'rendererState', 'battle/gun-camera/set': 'gunSet', 'battle/gun-camera/subjects': 'gunSubjects', 'battle/gun-camera/warm': 'warmGunCamera',
   'battle/gun-signal': 'gunSignal labelTexture screenMaterial',
   'battle/index': 'createBattle createBattle/rehearse',
   'battle/lifetime': 'ownEffects',

@@ -12,7 +12,6 @@
     "game-map/src/battle/index.js # createBattle": 510,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,
     "game-map/src/battle/armory.js # mountArmory": 308,
-    "game-map/src/battle/gun-camera.js # openGunCamera": 263,
     "game-map/src/battle/navigation-maps.js # largeMap": 261,
     "game-map/src/world-3d.js # makeWorld3D": 259,
     "game-map/src/world-real/camera.js # mappedCamera": 259,
