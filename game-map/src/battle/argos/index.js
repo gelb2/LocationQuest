@@ -103,6 +103,8 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   };
   return {
     archive: archive.open,
+    /** 작전 밖의 알림. 읽던 말풍선을 멈추고 끼어든다. */
+    tell(text) { if (started) argos.notice(text); },
     /** 타격이 발동했다. 알림 문구가 있는 타격은 말풍선을 띄운다. */
     strike(name) {
       const { notes, radio } = argosCopy().breach;

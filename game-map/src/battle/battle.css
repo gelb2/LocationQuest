@@ -136,7 +136,7 @@ body[data-battle][data-device=phone] .music-player[data-video]:not([data-covered
   grid-area: 1 / 1 / 3 / 2; flex-direction: column; justify-content: space-between; min-height: 0; padding: 0; gap: 0;
 }
 body[data-battle][data-device=phone] .music-player[data-video]:not([data-covered]) .music-title { flex: none; width: 44px; font-size: 0; text-align: center; }
-body[data-battle][data-device=phone] .music-player[data-video]:not([data-covered]) .music-title::after { content: '목록'; font-size: 11px; }
+body[data-battle][data-device=phone] .music-player[data-video]:not([data-covered]) .music-title::after { content: attr(data-list); font-size: 11px; }
 body[data-battle][data-device=phone] .music-player[data-video]:not([data-covered]) .music-list { grid-area: 1 / 2; }
 body[data-battle][data-device=phone] .music-player[data-video]:not([data-covered]) .music-video { grid-area: 2 / 2; }
 /* 안내 글은 영상 칸 위가 아닌 상자 바로 위에 띄운다. */

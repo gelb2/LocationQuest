@@ -127,12 +127,15 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(battle)changeMode(false);
     };
     addEventListener('lq:argos-resortie',async({detail})=>{
-      if(!battle||switching||loading)return;
+      if(!battle||switching||loading)return detail.failed();
       switching=true;
       const cover=loadingCover();
+      let missed=false;
       try{await renderer.resortie(detail.operation);}
-      catch(error){console.error(error);}
+      catch(error){console.error(error);missed=true;}
       finally{cover?.close();switching=false;visits.resume();}
+      // 전투가 다시 켜진 뒤에 결산 판을 돌려준다.
+      if(missed)detail.failed();
     });
   }
   let battleBroken=false, outdated=false;
@@ -879,7 +882,9 @@ export function startMappedExplorer(configuration, boot, cover) {
         modeForControls(mode);
       }
       if(fromBoot){boot.choice=undefined;boot.descending(false);renderer?.resumeFlight?.();}
-      if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
+      // 전투가 이어지면 탐색의 상태 줄은 보이지 않는다.
+      if(!next&&battle)renderer?.notice('탐색 지도를 열지 못했습니다. 다시 누르세요.');
+      else if(!fromBoot){status.textContent=next?'전투 화면을 열 수 없습니다.':'탐색 지도를 열지 못했습니다. 다시 누르세요.';chrome.open(true);}
       console.error(error);
       tellFailure(next?'battle_failed':'map_failed');
     }finally{
