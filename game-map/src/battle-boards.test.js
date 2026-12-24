@@ -42,7 +42,7 @@ const boards = boardField([site('wall-screen', 0, 0), site('roof-board', 100, 0)
 const shot = (kind, x, z, speed, more) => ({ kind, grp: new T.Object3D(), vel: new T.Vector3(0, 0, -speed), age: 1, maxLife: 9, grav: 0, ...more, start: [x, 9, z] });
 const lines = [], told = [];
 let kills = 0;
-Object.assign(field, { ready: true, separate: [], onHit: (pr, what) => told.push(what), onKill: () => { kills++; }, shock() {}, argos: { board: size => lines.push(size) } });
+Object.assign(field, { ready: true, separate: [], onHit: (pr, what) => told.push(what), onKill: () => { kills++; }, shock() {}, argos: { board: (w, h) => lines.push([w, h]) } });
 wireBoards({ roadAt: () => 0 });
 field.boards.use(boards);
 const camera = new T.PerspectiveCamera();

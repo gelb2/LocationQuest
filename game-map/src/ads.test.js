@@ -10,7 +10,7 @@ import { exposureGate, limits, meets } from './ads/exposure.js';
 import { boardPieces, canonical, lift } from './ads/ground-parts.js';
 import { bodyGeometry, bodyOf, farthestCounted, glow, lampOf, most, panelMaterial } from './ads/ground.js';
 import { readSkyModels } from './ads/models.js';
-import { planOrbit, planRacetrack, stepOrbit, stepRoute } from './ads/routes.js';
+import { aimAgain, craft, drapeBanner, heightMemory, launchAcross, makeFlight, ropePoints, tow, turnRadius } from './ads/flight.js';
 import { bases, flat, poseOf, readSites } from './ads/sites.js';
 
 const query = text => new URLSearchParams(text);
@@ -44,52 +44,111 @@ test('정한 거리에서 광고 면을 정면으로 보면 화면 1.5%를 넘�
   const share = ([w, h], d) => w * h / ((2 * d * Math.tan(28.5 * Math.PI / 180)) ** 2 * 390 / 574);
   assert(share(airshipPanel.metamoa, 180) > limits.screen);
   assert(share(airshipPanel.targetpick, 180) > limits.screen);
-  assert(share(bannerPanel, 120) > limits.screen);
+  assert(share(bannerPanel, craft.transport.range) > limits.screen);
   // 그림 한 장이 판의 41%인 배치(26.1×10m)는 180m에서 모자란다.
   assert(share([26.1, 10], 180) < limits.screen);
 });
 
-test('경기장형 길: 가까운 다리는 카메라 앞을 곧게 가로지르고 일정 속도로 경유점을 돈다', () => {
-  const frame = { anchor: [100, 300, -50], flat: [0, -1], rightward: [1, 0] };
-  const route = planRacetrack(frame, { reach: 188, depth: 200, speed: 15 });
-  assert.deepEqual([route.x, route.z], [-88, -50]);
-  assert.deepEqual(route.waypoints, [[288, -50], [288, -250], [-88, -250], [-88, -50]]);
-  let travelled = 0, previous = [route.x, route.z];
-  // 가까운 다리 376m를 15m/s로 약 25초에 지난다. 닿은 다음 걸음에 다음 경유점으로 바꾼다(DuskSortie와 같다).
-  for (let i = 0; i < 26 * 60 && route.x < 288; i++) {
-    const at = stepRoute(route, 1 / 60);
-    assert.equal(at.z, -50);
-    travelled += Math.hypot(at.x - previous[0], at.z - previous[1]);
-    previous = [at.x, at.z];
+test('광고비행기: 기울인 만큼만 돌고, 한 번에 기울지 않으며, 카메라 앞의 선으로 돌아온다', () => {
+  assert.ok(Math.abs(turnRadius(craft.transport) - 298) < 1);
+  assert.ok(Math.abs(turnRadius(craft.airship) - 150) < 1e-6);
+  const flight = makeFlight(craft.transport), line = { px: 0, pz: -130, dx: 1, dz: 0, fx: 0, fz: -1, reach: 260 };
+  flight.launch(line, 80);
+  const passes = [];
+  let turned = 0, tightest = Infinity, farthest = 0;
+  for (let i = 0; i < 60 * 240 && flight.phase !== 'leave'; i++) {
+    const { x, z, yaw, bank, run, phase } = flight;
+    flight.step(1 / 60 + 1e-9);
+    const moved = Math.hypot(flight.x - x, flight.z - z), change = Math.abs(Math.atan2(Math.sin(flight.yaw - yaw), Math.cos(flight.yaw - yaw)));
+    assert.ok(moved < 28 / 60 * 2 + 1e-6);
+    assert.ok(Math.abs(flight.bank) <= craft.transport.bank + 1e-9);
+    assert.ok(Math.abs(flight.bank - bank) <= craft.transport.roll / 60 * 2 + 1e-9);
+    if (change > 1e-6) tightest = Math.min(tightest, moved / change);
+    turned += change; farthest = Math.min(farthest, flight.z);
+    if (phase === 'run' && x < 0 && flight.x >= 0) passes.push({ run, z: flight.z, yaw: flight.yaw });
   }
-  assert(Math.abs(travelled - 376) < .01);
-  assert.equal(route.next, 0);
-  stepRoute(route, 1 / 60);
-  assert.equal(route.next, 1);
-  // DuskSortie 방향각: 전방 = (−sin yaw, −cos yaw). 가까운 다리에서는 +x(화면 오른쪽).
-  const near = planRacetrack(frame, { reach: 188, depth: 200, speed: 15 });
-  assert(Math.abs(-Math.sin(near.yaw) - 1) < 1e-9);
+  assert.equal(passes.length, craft.transport.runs);
+  // 두 번째도 카메라 앞 130m의 선에서 20m 안을 같은 쪽으로 지난다.
+  for (const pass of passes) { assert.ok(Math.abs(pass.z + 130) < 20, 'z ' + pass.z); assert.ok(Math.abs(-Math.sin(pass.yaw) - 1) < .02); }
+  assert.ok(tightest > 297, String(tightest));
+  // 돌아가는 길은 카메라에서 먼 쪽이다.
+  assert.ok(farthest < -600);
 });
 
-test('원 선회: 가장 가까운 호가 기준점을 지나고 일정 속도로 화면 오른쪽으로 돈다', () => {
-  const frame = { anchor: [0, 250, -180], flat: [0, -1], rightward: [1, 0] };
-  const orbit = planOrbit(frame, { radius: 150, speed: 12, reach: 205 });
-  assert.deepEqual(orbit.centre, [0, -330]);
-  const a0 = Math.atan2(-180 + 330, 0);
-  assert(Math.abs(orbit.angle - (a0 - orbit.sense * 205 / 150)) < 1e-9);
-  const xs = [];
-  let previous = stepOrbit(orbit, 0);
-  for (let i = 0; i < 60; i++) {
-    const at = stepOrbit(orbit, .1);
-    assert(Math.abs(Math.hypot(at.x - previous.x, at.z - previous.z) - 1.2) < .01);
-    xs.push(at.x);
-    previous = at;
+test('견인 현수막: 76m 줄 끝에서 비행기보다 12m 아래로 지나온 길을 따라오고, 두 면의 글자가 모두 바로 읽힌다', () => {
+  const flight = makeFlight(craft.transport), columns = 24, tail = 15, shape = { tail, length: bannerPanel[0], height: bannerPanel[1], columns, time: 0 };
+  const position = new Float32Array(columns * 12), normal = new Float32Array(columns * 12), rope = new Float32Array(ropePoints * 3), scratch = new Float32Array(6), at = new Float32Array(3);
+  flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 400 }, 100);
+  drapeBanner(flight, shape, position, normal, rope, scratch);
+  flight.shown(at);
+  assert.ok(Math.abs(at[0] - position[0] - tail - tow.line) < .01);
+  assert.ok(Math.abs(at[1] - (position[1] + position[4]) / 2 - 12.4) < .3);
+  assert.ok(Math.abs(position[(columns - 1) * 6] - position[0] + bannerPanel[0]) < .1);
+  // 줄의 마지막 점은 앞대의 위아래다.
+  assert.deepEqual([...rope.slice(-3)], [...position.slice(3, 6)]);
+  // 도는 동안 현수막은 비행기가 지나온 원 위에 있다.
+  flight.yaw = Math.PI / 2 * -1;
+  for (let i = 0; i < 60 * 20; i++) { flight.bank = craft.transport.bank; flight.phase = 'run'; flight.line.px = flight.x + 1e5; flight.step(1 / 60 + 1e-9); }
+  // 기체와 현수막 앞, 현수막 끝 사이의 길이는 그대로다(곧은 거리는 호보다 짧다).
+  drapeBanner(flight, shape, position, normal, rope, scratch);
+  flight.shown(at);
+  const reach = Math.hypot(at[0] - position[0], at[2] - position[2]);
+  assert.ok(reach <= tail + tow.line + .01 && reach > tail + tow.line - 1.5, String(reach));
+  assert.ok(position.every(Number.isFinite) && normal.every(Number.isFinite));
+});
+
+test('광고비행기와 비행선은 길 앞의 높은 건물을 미리 넘고, 새 선이 위험하면 그대로 간다', () => {
+  // 300m 탑 여섯이 카메라 둘레에 서 있다.
+  const towers = Array.from({ length: 6 }, (_, i) => [Math.cos(i) * (180 + i * 90), Math.sin(i * 1.7) * (180 + i * 90)]);
+  const roof = (x, z) => towers.some(([a, b]) => Math.abs(x - a) < 18 && Math.abs(z - b) < 18) ? 300 : -Infinity;
+  for (const kind of ['transport', 'airship']) for (let n = 0; n < 12; n++) {
+    const spec = craft[kind], floor = heightMemory((x, z) => Math.max(spec.least, roof(x, z) + spec.clear)), flight = makeFlight(spec), a = n * .52;
+    const from = { x: 0, y: 12, z: 0, fx: Math.cos(a), fz: Math.sin(a) }, heightAt = (range, top) => 12 + range * (top ? .5 : .25), reachAt = range => range * .6 + 140;
+    let turn = 0;
+    while (!launchAcross(flight, turn++, from, heightAt, reachAt, floor, 118)) assert.ok(turn < 20, '띄우지 못했다');
+    for (let i = 0; i < 60 * 400 && flight.phase !== 'leave'; i++) {
+      if (i % 30 === 0) { from.fx = Math.cos(a + i / 3600); from.fz = Math.sin(a + i / 3600); flight.goalY = Math.max(aimAgain(flight, from, reachAt, floor, 118), heightAt(flight.range, false)); }
+      flight.step(1 / 60 + 1e-9);
+      assert.ok(flight.y - 5 > roof(flight.x, flight.z), `${kind} ${n} ${i}: 높이 ${flight.y}`);
+    }
+    assert.equal(flight.phase, 'leave');
   }
-  assert(xs.every((x, i) => !i || x > xs[i - 1]));
-  // 지나가는 호의 가운데에서 원은 기준점을 지난다.
-  const probe = planOrbit(frame, { radius: 150, speed: 12, reach: 0 });
-  const at = stepOrbit(probe, 0);
-  assert(Math.abs(at.x) < 1e-9 && Math.abs(at.z + 180) < 1e-9);
+});
+
+test('하늘 광고 조절기: 두 매체를 번갈아 띄우고, 나는 동안 장면에 물체를 더하지 않으며, 표적으로 쓰일 이름이 없다', async t => {
+  const saved = { fetch: globalThis.fetch, Image: globalThis.Image, document: globalThis.document };
+  t.after(() => Object.assign(globalThis, saved));
+  const file = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
+  globalThis.fetch = async () => new Response(file);
+  globalThis.Image = class { set src(_) { queueMicrotask(() => this.onload()); } };
+  globalThis.document = { visibilityState: 'visible', hasFocus: () => true };
+  const { prepareSkyAds } = await import('./ads/sky.js');
+  const measured = [], id = { measure: async (panels, count) => { measured.push([count, ...panels[0].size, panels[0].matrix.determinant()]); return [{ screenShare: .02, creativeShare: 1, angleDegrees: 10 }]; } };
+  const scene = new THREE.Scene(), roofs = [];
+  const sky = await prepareSkyAds({ renderer: { capabilities: { getMaxAnisotropy: () => 8 } }, scene, base: '/', id, world: { roadAt: () => 3, topAt: (x, z) => { roofs.push(x); return -Infinity; } } });
+  const camera = new THREE.PerspectiveCamera(57, .46, .8, 9500);
+  camera.position.set(0, 14, 0); camera.lookAt(0, 10, -30); camera.updateMatrixWorld();
+  const count = () => { let n = 0; scene.traverse(() => n++); return n; }, before = count(), kinds = new Set(), banked = new Set();
+  for (let now = 1000, i = 0; i < 60 * 400; i++, now += 1000 / 60) {
+    sky.update(now, camera);
+    const { flying } = sky;
+    if (!flying) continue;
+    kinds.add(flying.kind);
+    if (Math.abs(flying.bank) > .2) banked.add(flying.kind);
+    assert.ok(flying.at.every(Number.isFinite) && flying.at[1] >= 63 - 1e-3, flying.kind + ' ' + flying.at);
+    if (i === 9000) { const at = flying.at.join(); sky.update(now, camera, true); assert.equal(sky.flying.at.join(), at, '멈춘 동안에는 날지 않는다'); }
+    if (i % 120 === 0) { sky.measure(now, camera, {}); await null; await null; }
+  }
+  assert.deepEqual([...kinds].sort(), ['airship', 'transport']);
+  assert.deepEqual([...banked], ['transport']);
+  assert.equal(count(), before);
+  assert.ok(measured.length > 5 && measured.every(([n, , , size]) => n === 1 && Math.abs(size - 1) < 1e-6));
+  assert.ok(roofs.length > 0);
+  scene.traverse(object => { assert.equal(object.userData.enemy, undefined); });
+  sky.hide();
+  assert.equal(sky.flying, null);
+  sky.dispose();
+  assert.equal(scene.children.length, 0);
 });
 
 test('노출: 기준을 2초 연속 채우면 한 건, 놓치면 처음부터, 토큰 하나에 한 건', () => {

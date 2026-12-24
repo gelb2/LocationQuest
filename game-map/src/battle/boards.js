@@ -47,10 +47,10 @@ export function wireBoards(world) {
       const p = shot.grp.position, { vel } = shot, reach = ahead / (vel.length() || 1);
       const i = boards.hit(p.x + vel.x * (reach - dt), p.y + vel.y * (reach - dt), p.z + vel.z * (reach - dt), p.x + vel.x * reach, p.y + vel.y * reach, p.z + vel.z * reach);
       if (i < 0) return false;
-      const { kind, size } = boards.sites[i];
+      const { kind, size: [w, h], share } = boards.sites[i];
       if (boards.damage(i, buildingDamageOf(shot), height)) {
         burst(i, p.x, p.y, p.z);
-        if (kind !== 'shelter') field.argos?.board(size);
+        if (kind !== 'shelter') field.argos?.board(share ? w / (share[1] - share[0]) : w, h);
       }
       return standsAlone.has(kind);
     },

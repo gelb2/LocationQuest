@@ -432,6 +432,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },
+    /** 전투를 멈춰 두었다(멈춤 메뉴, 작전 보고). 하늘의 광고 매체도 제자리에 둔다. */
+    get held() { return held || paused || debriefHeld; },
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
       mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);

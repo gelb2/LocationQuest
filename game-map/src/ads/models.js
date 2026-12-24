@@ -1,4 +1,4 @@
-// 정본: [DuskSortie 모형과 비행](../../../SKY-ADS-CANON.md#dusksortie-모형과-비행)
+// 정본: [하늘 광고 매체](../../../SKY-ADS-CANON.md#하늘-광고-매체)
 // game-map/tools/ads/sky-models.mjs가 DuskSortie 원본 코드로 구운 모형 파일을 읽는다.
 // 파일: [머리 길이 u32][머리 JSON][버퍼들]. 위치는 m(float32), 법선은 int8, 색은 uint8, 색인은 uint16/uint32.
 

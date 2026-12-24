@@ -70,13 +70,15 @@ Added on 2026-12-12. The test injects code into a local map build and leaves pro
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/sky-check.mjs /tmp/lq-sky 150; bash .agents/team/tools/gpu-lock.sh release $$
    ```
 
-7. Check the ground-level ads and digital billboards integrated into the map. Verify that Gwangju and Seoul with ads disabled fetch no ad files. In Seoul with `ads=1`, position the camera at the viewpoints in the placement file. Save impression records and daytime and nighttime screenshots for wall-mounted digital billboards (intersection rules and OpenStreetMap), rooftop digital billboards, shelter ad panels, and the Namsan digital billboard. To choose new placements, run the placement tool first (use `osm_ads.py` for the OpenStreetMap extract).
+7. Check the ground-level ads and digital billboards integrated into the map. Verify that Gwangju and Seoul with ads disabled fetch no ad files. In Seoul with `ads=1`, position the camera at the viewpoints in the placement file. Save impression records and daytime and nighttime screenshots for wall-mounted digital billboards (intersection rules and OpenStreetMap), rooftop digital billboards, shelter ad panels, and the Namsan digital billboard. When map tiles or source data change, run the placement tool first. These tools produce the source data: [district permits and fund-raising billboards](../../../game-map/tools/ads/rooftop_permits.py), [confirmed screens and department stores](../../../game-map/tools/ads/real_screens.py), and [OpenStreetMap](../../../game-map/tools/ads/osm_ads.py).
 
    ```sh
    node game-map/tools/ads/ground-sites.mjs
    npm run -s build:map
    bash .agents/team/tools/gpu-lock.sh take LocationQuest-ads $$ && LQ_MAP_PORT=43951 node research/billboard-ad-poc/ground-check.mjs /tmp/lq-ground; bash .agents/team/tools/gpu-lock.sh release $$
    ```
+
+   Pass a region (`gangnam`, `dongdaemun`) as the second argument to capture one site of each type in that region and one view from above. Pass a third argument (site types separated by commas, for example `roof-screen`) to check only those types again.
 
 The [injection code](../../../research/billboard-ad-poc/map-probe.js) creates the billboard with an object constructor from the map bundle. It counts visible billboard pixels by comparing them with the depth buffer the map has already rendered. The map discards its CPU-side vertex arrays after uploading them to the GPU, so raycasting cannot measure occlusion.
 

@@ -18,13 +18,13 @@ export async function prepareAds({ renderer, scene, base, world, signal, slice }
   const id = idPass(renderer), log = exposureLog();
   const settle = async make => { try { return await make(); } catch (error) { if (signal?.aborted) throw error; console.error(error); return null; } };
   // 차례로 준비한다: 둘 다 셰이더를 미리 컴파일하며 판정 메쉬를 잠시 빌린다.
-  const sky = await settle(() => prepareSkyAds({ renderer, scene, base, signal, id, log }));
+  const sky = await settle(() => prepareSkyAds({ renderer, scene, base, world, signal, id, log }));
   const ground = await settle(() => prepareGroundAds({ renderer, scene, base, world, signal, id, log, slice }));
   return {
     sky, ground, log: log.entries,
-    /** 그리기 전. 움직임 줄이기를 켠 화면에는 하늘 광고를 띄우지 않는다. */
-    update(now, camera, depthTexture, reduced) {
-      if (sky && !reduced) sky.update(now, camera, depthTexture);
+    /** 그리기 전. 움직임 줄이기를 켠 화면에는 하늘 광고를 띄우지 않는다. `held`: 게임을 멈췄다. */
+    update(now, camera, reduced, held) {
+      if (reduced) sky?.hide(); else sky?.update(now, camera, held);
       ground?.update(now, camera);
     },
     /** 그린 뒤 노출 판정. */

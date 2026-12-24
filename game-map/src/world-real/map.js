@@ -545,7 +545,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
-      if (!flyover) ads?.update(now, camera, world.film.picture.depthTexture, reduced);
+      if (!flyover) ads?.update(now, camera, reduced, battle?.held);
       const trace = battle?.trace, filmAt = trace && performance.now();
       trace?.beginGpu();
       battle?.drawn.begin();

@@ -92,7 +92,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     near: radio('CLOSE_RANGE_PANIC'),
     reinforce: radio('COALITION_REINFORCE'),
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
-    board([w, h]) { if (started) argos.fieldLog(argosLine('board', { W: Math.round(w), H: Math.round(h) }), true); },
+    board(w, h) { if (started) argos.fieldLog(argosLine('board', { W: Math.round(w), H: Math.round(h) }), true); },
     kill(enemy, crushed) {
       if (!started) return;
       engagement(enemy.country);

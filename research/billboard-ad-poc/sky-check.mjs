@@ -9,7 +9,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
 const output = resolve(process.argv[2] ?? '/tmp/locationquest-sky-check');
-const watchSeconds = Number(process.argv[3] ?? 120);
+const watchSeconds = Number(process.argv[3] ?? 400);
 await mkdir(output, { recursive: true });
 const project = resolve(new URL('../../', import.meta.url).pathname), port = Number(process.env.LQ_MAP_PORT);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream', '.gz': 'application/gzip' };
