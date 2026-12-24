@@ -7,7 +7,7 @@ const stubs = {
   '/scene.js': data(`import * as T from '${three}';
     export const scene = new T.Scene(), camera = new T.PerspectiveCamera(44, 16 / 9, .2, 900), sun = new T.DirectionalLight(), hemi = new T.HemisphereLight();
     export const canvas = { addEventListener() {} }, renderer = { domElement: canvas, capabilities: { getMaxAnisotropy: () => 1 }, setSize() {} };`),
-  '/audio/index.js': data(`const quiet = () => {}; export const AUDITION = []; export const audio = new Proxy({ lib: {} }, { get: (own, name) => own[name] ?? quiet });`),
+  '/audio/index.js': data(`export const AUDITION = []; export const audio = new Proxy({ lib: {} }, { get: (own, name) => own[name] ??= () => { globalThis.heard?.(name); } });`),
 };
 const element = () => new Proxy(function () {}, {
   get: (own, key) => key === Symbol.toPrimitive ? () => 0 : key === 'then' ? undefined : own[key] ??= element(),
