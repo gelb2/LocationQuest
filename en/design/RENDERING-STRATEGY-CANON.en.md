@@ -129,6 +129,18 @@ In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x
 | Frames over 33ms | 1 | 1 | 0 | 0 |
 | Longest frame | 35ms | 55ms | 31ms | 32ms |
 
+## Skip ground color work that never reaches the screen
+
+On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
+
+- **Read the road cover first.** Pixels fully covered by roadway skip the soil, grass, paving, and sidewalk colors. Pixels without grass skip its color, roughness, and normal. Pixels too far away to show blades skip the blades.
+- **Read both plan maps only in the band where they blend.** Everywhere else, read one.
+- **Use `textureGrad` inside branches.** Compute the distance between pixels once, outside the branch. The mip level of `texture2D` inside a branch is undefined.
+
+[Ground shader](../../game-map/src/world-real/terrain-shader.js) · [Road surface colors](../../game-map/src/world-real/street-surface.js)
+
+Both shaders were compiled ahead of time on the production build on an iPhone Air and alternated for fifteen rounds during battle. The median frame went from 43.1 ms to 41.2 ms. The difference within a round was 2.3 ms, and twelve rounds were faster. Before-and-after captures of Euljiro, Yeouido Park, Namsan, and the Hangang Park in WebKit at phone size differ in 0.006 to 0.019% of pixels.
+
 ## Dust overdraw
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
