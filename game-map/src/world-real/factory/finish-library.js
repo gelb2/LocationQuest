@@ -46,6 +46,13 @@ async function packedPictures(url, { size, bytes: expected }, count, astc, aniso
 }
 
 /** { colorArray, dataArray, grime, tileSize, mean, ids, layerOf }. base는 'assets/facades/'가 있는 주소. */
+/** 터치 기기가 받는 마감 묶음. 묶음이 없는 빌드에서는 undefined. */
+const ownPack = manifest => touch ? manifest.packed?.[packsColours() ? tier : 'plain'] : undefined;
+export async function finishFiles(base = import.meta.env.BASE_URL + 'assets/facades/') {
+  const own = ownPack(await (await fetchAgain(base + 'finishes.json')).json());
+  return own ? [base + own.file] : [];
+}
+
 export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'assets/facades/', { anisotropy = 8 } = {}) {
   const manifest = await (await fetchAgain(base + 'finishes.json')).json(), size = manifest.size, layer = size * size * 4, count = manifest.finishes.length;
   const ids = manifest.finishes.map(f => f.id);
@@ -54,7 +61,7 @@ export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'asset
     mean: manifest.finishes.map(f => new THREE.Vector3(...f.mean)),
     dispose() { this.colorArray.dispose(); this.dataArray.dispose(); this.grime.dispose(); },
   });
-  const own = touch && manifest.packed?.[packsColours() ? tier : 'plain'];
+  const own = ownPack(manifest);
   if (own) return library(await packedPictures(base + own.file, own, count, packsColours(), anisotropy));
   let color = new Uint8Array(layer * count), data = new Uint8Array(layer * count);
   await Promise.all(manifest.finishes.map(async ({ layer: index, color: c, data: d, extra: e }) => {

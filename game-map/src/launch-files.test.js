@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { layerFile, tileLayers } from './mapped/load-tiles.js';
+import { farFiles, loadFarGround } from './world-real/far-ground.js';
 import { launchTiles, receiveModules, receiveTiles } from './mapped/launch-files.js';
 
 const layers = Object.fromEntries(tileLayers.map((name, i) => [name, [String(i).repeat(64), 400, i % 2 ? 'ab'.repeat(6) : undefined]]));
@@ -55,9 +56,25 @@ test('미리 받기를 모르는 브라우저도 전투 스크립트를 받아 �
   assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/a.js']);
 });
 
+test('작업 스레드의 파일은 스크립트로 열지 않고 받아만 둔다', async () => {
+  const asked = [], fetcher = async url => { asked.push(url); return new Response(url.endsWith('.json') ? '["assets/plan-worker-ab.js"]' : 'a'); };
+  await receiveModules('/', { fetcher, page: { createElement: () => ({ relList: { supports: () => true } }), head: { append: () => assert.fail('스크립트로 열었다') } } });
+  assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/plan-worker-ab.js']);
+});
+
+test('출발지의 먼 땅 파일은 지도가 여는 것과 같다', async () => {
+  const meta = JSON.parse(readFileSync(new URL('../public/cities/seoul/far/ground.json', import.meta.url), 'utf8')), origin = [198000, 552000], aim = { x: 0, z: 0 };
+  const answer = async url => new Response(url.endsWith('ground.json') ? JSON.stringify(meta) : ''), files = await farFiles('/seoul/', origin, aim, { fetcher: answer });
+  const asked = [], stop = new Error('여기까지');
+  await loadFarGround('/seoul/', origin, { aim, fetcher: async url => { asked.push(url); if (url.endsWith('ground.json')) return answer(url); throw stop; } }).catch(() => {});
+  for (const url of asked.filter(url => !url.endsWith('ground.json'))) assert.ok(files.includes(url), url);
+  assert.ok(asked.length > 2);
+});
+
 test('2D 지도의 주소도 로딩 안에서 투입을 준비하고, 데이터 절약을 켠 기기를 빼지 않는다', () => {
   const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /saveData/);
+  assert.match(source, /receiveTiles\(base,index,ids,[\s\S]*?await receiveSurroundings\(base,/, '조각 말고 전투가 쓰는 파일도 받는다');
   assert.match(source, /if\(first==='2d'\)openFlat\(\)/);
   assert.match(source, /if\(chrome&&!apart&&!battle\)\{\s*flatSoon=true;\s*try\{await choose\('3d'\);\}finally\{flatSoon=false;\}/);
   assert.ok(source.indexOf('battleReceived=battleSoon?Promise.all([receiveBattle(signal),receiveAmbience()') < source.indexOf('module.makeMappedWorld('), '전투 스크립트는 지도를 짓는 동안 받는다');

@@ -8,6 +8,7 @@ import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
 import { tier, touch } from './picture-size.js';
+import { packsLetters } from '../pictures/pack.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
@@ -18,14 +19,28 @@ const boxReach = 2600, cityReach = 15500, boxStep = 240;
 // Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
 export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom = 6000;
 
+const localGroup = (meta, origin, aim) => aim && meta.districts && (meta.districts.groups.find(group => insideGroup(group, origin, aim, 300))
+  ?? districtAt(meta.districts.grid, origin, aim));
+
+/** 땅에 내려선 화면이 받는 먼 땅의 파일. 투입을 기다리는 2D 지도가 받아 둔다. */
+export async function farFiles(base, origin, aim, { signal, fetcher = fetchAgain } = {}) {
+  const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000)), local = localGroup(meta, origin, aim), group = local || meta.boxes;
+  // fetchLayer 가 부르는 압축본의 이름은 .gz 가 붙는다.
+  const layer = file => file + '.gz', picture = meta.picture[tier] ?? meta.picture.file;
+  return [
+    local ? layer(meta.districts.heights) : meta.heights.file, picture,
+    ...group.cells ? group.cells.map(cell => layer(cell.file)) : [local || group.packed ? layer(group.file) : group.file],
+    'han.json', packsLetters() ? 'han.r11.gz' : 'han.webp',
+  ].map(file => base + 'far/' + file);
+}
+
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
 export async function loadFarGround(base, origin, { aim, overhead, overviewRadius, towerCamera, signal, anisotropy = 4, detail, windows, han, models, flight, compress, fetcher = fetchAgain } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
-  const local = aim && meta.districts && (meta.districts.groups.find(group => insideGroup(group, origin, aim, 300))
-    ?? districtAt(meta.districts.grid, origin, aim));
+  const local = localGroup(meta, origin, aim);
   const opening = overhead && local?.overview && overviewRadius <= local.overview.radius - 120 ? local.overview : undefined;
   const tower = towerCamera && towerWindow(towerCamera, aim, origin, local?.tower?.center) ? local.tower : undefined;
   const group = tower || opening || local || meta.boxes, crop = overhead && group.crop;

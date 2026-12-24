@@ -2,6 +2,7 @@ import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { watchRelease } from './new-release.js';
 import { whileLoading } from '../battle/loading.js';
+import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { readyOperation } from '../battle/operation-ready.js';
 import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
@@ -766,7 +767,15 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(!ready)return;
       preparedOperation??=ready;
       const {launchTiles,receiveTiles}=await import('./launch-files.js');
-      await whileLoading(progress=>receiveTiles(base,index,launchTiles(index,region.id,ready),{signal,progress}),signal);
+      const ids=launchTiles(index,region.id,ready),origin=index.regions[region.id],[x,z]=ready.defaults.snapped;
+      await whileLoading(progress=>Promise.all([
+        receiveTiles(base,index,ids,{signal,progress}),
+        (async()=>{
+          const [{receiveSurroundings},{loadBuildingSettings,publishedSettings}]=await Promise.all([import('../world-real/launch-surroundings.js'),import('./building-settings.js')]);
+          const settings=await loadBuildingSettings({base,signal,fetcher:fetchAgain,published:publishedSettings});
+          await receiveSurroundings(base,{origin,aim:{x:x+index.grid.west-origin[0],z:z+origin[1]-index.grid.north},ids,settings,signal,progress,fetcher:fetchAgain});
+        })(),
+      ]),signal);
     }).catch(error=>{if(!signal.aborted)console.error(error);});
     await Promise.all([tiles,receiveBattle(signal),receiveAmbience().catch(console.error)]);
   }
