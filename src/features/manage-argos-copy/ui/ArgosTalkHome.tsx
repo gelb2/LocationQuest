@@ -4,10 +4,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { languageLabel, languages, situationOf, type Lang, type Status } from '@/shared/argos-copy/contract.mjs'
 import {
-  kindLabel, labelled, pairs, shapes, single, slotOf, slots, talkLimits, talkPages, type Block, type Kind, type Slot, type TalkItem,
+  kindLabel, labelled, lineRoom, pairs, shapes, single, slotOf, slots, talkLimits, talkPages, type Block, type Kind, type Slot, type TalkItem,
 } from '@/shared/argos-copy/talk.mjs'
 import type { CopyList, ListedItem } from '../contract'
-import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, stateChoices, statusChoices, useDraft } from './CopyBoard'
+import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, Room, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
 
 const slotChoices = slots.map(({ key, label, group }) => ({ value: key, label, group }))
@@ -115,10 +115,12 @@ function Editor({ row, owner, slot: start, onDone, onClose }: {
         </>}
       </div>
       <div className="argos-langs">{languages.map(lang => <div key={lang} lang={lang}>
-        {labelled[line.kind] && <label>{`${languageLabel[lang]} ${labelled[line.kind]}`}<input value={line.label[lang]} maxLength={talkLimits.label}
+        {labelled[line.kind] && <label>{`${languageLabel[lang]} ${labelled[line.kind]}`}<input value={line.label[lang]}
           onChange={event => say(line.key, 'label', lang, event.target.value)} /></label>}
-        <label>{languageLabel[lang]}<textarea value={line.text[lang]} maxLength={talkLimits.text} rows={slot.fixed ? 1 : 3}
+        {labelled[line.kind] && <Room text={line.label[lang]} most={talkLimits.label} />}
+        <label>{languageLabel[lang]}<textarea value={line.text[lang]} rows={slot.fixed ? 1 : 3}
           onChange={event => say(line.key, 'text', lang, event.target.value)} /></label>
+        <Room text={line.text[lang]} most={lineRoom(slot, line.kind, line.text[lang], lang) ?? talkLimits.text} />
       </div>)}</div>
     </li>)}</ol>
     {!lines.length && <div className="operator-actions">

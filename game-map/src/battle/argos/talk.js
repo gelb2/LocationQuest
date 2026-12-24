@@ -42,7 +42,7 @@ export function layTalk(lines, who) {
 }
 
 // 휴대폰은 말풍선이 설 높이가 낮아 한 장에 덜 담는다.
-const sheet = { lines: 3, letters: 110, phone: 64 };
+const sheet = { lines: 3, letters: 110, phone: 64, whole: 4, rows: 8 };
 export const sheetRoom = (phone = globalThis.document?.body?.dataset.device === 'phone') => (phone ? sheet.phone : sheet.letters) / letterPace();
 // 끊을 자리: 문장 끝, 쉼표 뒤, 낱말 사이의 차례로 고른다.
 const breaks = [/[.!?。！？]['"”’)\]」』]*(?:\s+|$)|[。！？][」』]*/g, /[,;:、，](?:\s+|$)|、/g, /\s+/g];
@@ -66,10 +66,14 @@ export function splitLine(text, room) {
 const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
 /** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
  * 로그 줄은 세 줄까지 한 장에 모으고, 한 장을 넘는 줄은 문장 끝에서 다음 장으로 넘긴다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
- * `whole` 인 벌은 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+ * `whole` 인 벌은 여덟 줄과 네 장 몫의 글자까지 한 장이고, 넘으면 다른 벌처럼 나눈다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
 export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom()) {
   const pages = [];
   let title = '', open;
+  if (whole) {
+    const said = lines.filter(line => typeof line === 'string' && !banner(line)).map(line => line.replace(/^>/, '').trim()).filter(Boolean);
+    whole = said.length <= sheet.rows && said.join('\n').length <= room * sheet.whole;
+  }
   for (const line of lines) {
     if (typeof line !== 'string') {
       const [talk] = layTalk([line], who).talks;
@@ -84,9 +88,10 @@ export function layPages(lines, who, { whole, irregular, cursor } = {}, room = s
       if (open && (whole || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; continue; }
       pages.push(open = { title: title || say('작전 로그'), count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
       if (irregular) open.line.irregular = true;
-      if (cursor) open.line.cursor = true;
     }
   }
+  // 깜박이는 밑줄은 끝 장에만 남는다.
+  if (cursor && open) open.line.cursor = true;
   return pages;
 }
 

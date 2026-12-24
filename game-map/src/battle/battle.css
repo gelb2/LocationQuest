@@ -469,6 +469,8 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
     --battle-ticker-end: calc(var(--battle-right) + var(--battle-fire-width) + var(--battle-pad-small) + 14px);
   }
   body[data-battle][data-device=phone] #battle-feeds { gap: 8px; }
+  /* 가장 긴 독일어 무전이 재생기와 말풍선 위에서 끝난다. */
+  body[data-battle][data-device=phone] #battle-ticker { line-height: 1.2; }
   /* 펼친 곡 목록은 위로 자라므로 음악 단추와 접힌 시계 오른쪽에 둔다. */
   body[data-battle][data-device=phone][data-panels~=list] .stage > .music-space { left: calc(var(--battle-left) + 188px); }
   body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) { top: calc(50% - 8px); }

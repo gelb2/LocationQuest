@@ -22,6 +22,7 @@ export function single(shape: Shape): boolean
 export const labelled: Partial<Record<Kind, string>>
 export const talkLimits: { text: number; label: number; blocks: number; pages: number; rows: number; bytes: number; order: number }
 export const newTalkId: RegExp
+export function lineRoom(slot: Slot, kind: Kind, text: string, lang: Lang): number | undefined
 export function fullTalk(fallback: TalkFallback | undefined, content?: Content): TalkItem
 export function applyTalk(current: TalkItem, row: UploadRow, fallback: TalkFallback | undefined): { item: TalkItem; errors: string[] }
 export function storedTalk(item: TalkItem, fallback: TalkFallback | undefined): Content
