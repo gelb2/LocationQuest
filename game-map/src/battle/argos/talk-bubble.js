@@ -1,4 +1,5 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
+import { bindRest, bindWords } from '../copy/bind.js';
 import { boxOf, screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
 
 const margin = 12, air = 10, tailRoom = 30;
@@ -6,6 +7,34 @@ const margin = 12, air = 10, tailRoom = 30;
 export const slots = { rows: 8, pips: 32 };
 // 전파 아이콘의 크기(hud.css의 #argos-signal과 같다).
 const wave = { width: 66, height: 58 };
+
+const hits = (block, left, top, width, height) => block?.bottom && top < block.bottom && top + height > block.top && left < block.right && left + width > block.left;
+
+// 옮긴 시계는 화면 어디에나 있다. 시계와 조작·글의 변에 붙인 자리 가운데 지금 자리에서 가장 가까운 빈자리를 고른다. 프레임마다 부르므로 배열을 다시 쓴다.
+const sides = ['panel', 'fire', 'breach', 'ticker', 'log', 'feeds'], across = new Array(3 + 2 * sides.length), down = new Array(3 + 2 * sides.length), found = { x: 0, y: 0 };
+function clearOf(x, y, width, height, screenWidth, screenHeight, blocks) {
+  across[0] = x; across[1] = margin; across[2] = screenWidth - margin - width;
+  down[0] = y; down[1] = margin; down[2] = screenHeight - margin - height;
+  for (let i = 0; i < sides.length; i++) {
+    const block = blocks[sides[i]] ?? blocks.panel, k = 3 + 2 * i;
+    across[k] = block.left - air - width; across[k + 1] = block.right + air;
+    down[k] = block.top - air - height; down[k + 1] = block.bottom + air;
+  }
+  let least = Infinity;
+  for (let i = 0; i < across.length; i++) {
+    const px = across[i];
+    if (px < margin || px + width > screenWidth - margin) continue;
+    for (let j = 0; j < down.length; j++) {
+      const py = down[j], far = (px - x) ** 2 + (py - y) ** 2;
+      if (far >= least || py < margin || py + height > screenHeight - margin) continue;
+      let k = 0;
+      while (k < sides.length && !hits(blocks[sides[k]], px, py, width, height)) k++;
+      if (k < sides.length) continue;
+      least = far; found.x = px; found.y = py;
+    }
+  }
+  return least < Infinity;
+}
 
 /** 전차 위에 앉히되 화면 밖과 왼쪽 로그·무전·작은 지도를 피한다. tail 은 말풍선 왼쪽 끝에서 꼬리까지다. */
 export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, blocks) {
@@ -19,25 +48,36 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   if (right - left < width) { top = Math.max(top, Math.max(log.bottom, feeds.bottom) + air); left = margin; right = screenWidth - margin; }
   let at = Math.max(left, Math.min(right - width, x - width / 2));
   // 편 음악 플레이어·시계에 가리면 그 위로, 위가 좁으면 그 왼쪽으로 비킨다. 위로 갈 때 왼쪽 로그에 걸리면 로그 오른쪽으로 옮긴다.
-  const { panel, breach } = blocks;
+  const { panel, breach, fire } = blocks;
+  // 발사 단추를 덮지 않게 왼쪽으로, 왼쪽이 좁으면 위로, 그래도 좁으면 왼쪽 로그 아래에서 왼쪽으로 비킨다.
+  if (hits(fire, at, top, width, height)) {
+    const beside = fire.left - air - width, above = fire.top - air - height;
+    const roof = Math.max(margin, ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : 0, at < log.right + air ? log.bottom : 0);
+    if (beside >= left) at = beside;
+    else if (above >= roof) top = above;
+    else if (beside >= margin) { at = beside; top = Math.max(top, log.bottom + air); }
+  }
   // 타격 단추 옆으로 비킨다. 단추가 화면 왼쪽에 있으면 오른쪽으로, 오른쪽에 있으면 왼쪽으로 간다.
-  if (breach?.bottom && top < breach.bottom && top + height > breach.top && at < breach.right && at + width > breach.left) {
+  if (hits(breach, at, top, width, height)) {
     const beside = breach.left + breach.right < screenWidth ? breach.right + air : breach.left - air - width;
     if (beside >= left && beside + width <= right) at = beside;
     // 옆자리가 작은 지도에 막히면 지도 아래로 내려가 옆에 앉고, 그래도 좁으면 단추 아래로 간다.
     else if (beside >= margin && beside + width <= screenWidth - margin) { at = beside; top = Math.max(top, feeds.bottom + air); }
     else top = breach.bottom + air;
   }
-  if (panel?.bottom && top < panel.bottom && top + height > panel.top && at < panel.right && at + width > panel.left) {
+  if (panel?.moved) { if (hits(panel, at, top, width, height) && clearOf(at, top, width, height, screenWidth, screenHeight, blocks)) { at = found.x; top = found.y; } }
+  else if (hits(panel, at, top, width, height)) {
     const above = panel.top - height - air, beside = panel.left - air - width;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
     const aside = above < log.bottom ? Math.max(at, log.right + air) : at;
     if (above >= under && (above >= feeds.bottom || aside + width <= feeds.left)) { top = above; at = aside; }
     else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
   }
+  // 폭을 줄여도 무전에 걸리는 장은 타격 단추 아래, 발사 단추 왼쪽에 앉는다.
+  if (blocks.low) { top = breach.bottom + 4; at = Math.max(breach.left, Math.min(x - width / 2, fire.left - air - width)); }
   out.left = Math.round(at);
   // 무전이 길어도 화면 아래로 나가지 않는다.
-  out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - margin)));
+  out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - (blocks.low ? 4 : margin))));
   out.tail = Math.round(Math.max(tailRoom, Math.min(width - tailRoom, x - out.left)));
   return out;
 }
@@ -80,24 +120,52 @@ export function talkBubble() {
   }
   wifi.append(waves);
   document.getElementById('battle-hud').append(root, wifi);
+  // 전투 화면 안의 속성을 하나 고칠 때마다 WebKit은 `:has()` 규칙을 다시 맞춘다. 말풍선을 열며 90번을 고치면 11~14ms가 걸려서 달라진 것만 고친다.
+  const flags = new Map();
+  function flag(element, name, on) {
+    let own = flags.get(element);
+    if (!own) flags.set(element, own = {});
+    if (own[name] === on) return;
+    own[name] = on;
+    element.toggleAttribute(name, on);
+  }
+  function age(row, value) {
+    if (row.age === value) return;
+    row.age = value;
+    if (value) row.line.dataset.age = value; else row.line.removeAttribute('data-age');
+  }
+  function put(words, text) { if (words.data !== text) words.data = text; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let count = 0, blink = false;
+  let count = 0, blink = false, narrow = false;
 
   const at = { x: 0, y: 0, ahead: false }, seat = { left: 0, top: 0, tail: 0 };
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), panel: box() };
+  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), low: false };
+  const pad = document.querySelectorAll('#fire-pad button');
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach') };
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
   const observer = new ResizeObserver(measured);
   for (const element of Object.values(nodes)) observer.observe(element);
+  for (const button of pad) observer.observe(button);
   observer.observe(root);
   addEventListener('resize', measured);
+  // 옮긴 시계는 크기가 그대로라 관찰자가 부르지 않는다.
+  addEventListener('lq:clock', measured);
   function measure() {
     for (const key in nodes) {
       const { left, right, top, bottom } = boxOf(nodes[key]), block = blocks[key];
       block.left = left; block.right = right; block.top = top; block.bottom = bottom > top ? bottom : 0;
+    }
+    const { fire } = blocks;
+    fire.bottom = 0;
+    for (const button of pad) {
+      const { left, right, top, bottom } = boxOf(button);
+      if (bottom <= top) continue;
+      const first = !fire.bottom;
+      fire.left = first ? left : Math.min(fire.left, left); fire.right = first ? right : Math.max(fire.right, right);
+      fire.top = first ? top : Math.min(fire.top, top); fire.bottom = Math.max(fire.bottom, bottom);
     }
     measurePanel();
     width = root.offsetWidth; height = root.offsetHeight;
@@ -108,10 +176,13 @@ export function talkBubble() {
   function measurePanel() {
     if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
     if (!bar && (bar = document.querySelector('#timeline'))) observer.observe(bar);
-    const open = document.body.dataset.device === 'phone'
-      && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    const { device } = document.body.dataset;
+    let open = device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    // 옮긴 시계를 편 동안에는 태블릿과 데스크톱에서도 비킨다.
+    const moved = !open && Boolean(bar?.hasAttribute('data-moved') && (bar.hasAttribute('data-open') || device === 'desktop'));
+    if (moved) open = bar;
     const { left, right, top, bottom } = open ? boxOf(open) : { left: 0, right: 0, top: 0, bottom: 0 };
-    Object.assign(blocks.panel, { left, right, top, bottom });
+    Object.assign(blocks.panel, { left, right, top, bottom, moved: moved || open === bar && Boolean(bar?.hasAttribute('data-moved')) });
   }
   function place() {
     if (root.hidden && wifi.hidden) return;
@@ -131,25 +202,26 @@ export function talkBubble() {
       // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
       const lines = (cursor ? text.replace(/_$/, '') : text).split('\n');
       blink = Boolean(cursor);
+      if (narrow) { narrow = blocks.low = false; root.style.maxWidth = ''; }
       count = Math.min(lines.length, rows.length);
-      heading.data = label;
+      put(heading, bindWords(label));
       for (let i = 0; i < marks.length; i++) {
-        marks[i].hidden = i >= total;
-        marks[i].toggleAttribute('data-read', i <= index);
+        flag(marks[i], 'hidden', i >= total);
+        flag(marks[i], 'data-read', i <= index);
       }
       let start = 0;
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
-        row.line.hidden = i >= count;
-        row.line.removeAttribute('data-age');
-        row.line.removeAttribute('data-cursor');
+        flag(row.line, 'hidden', i >= count);
+        age(row, 0);
+        flag(row.line, 'data-cursor', false);
         row.text = i < count ? lines[i] : '';
         row.start = start;
         row.shown = 0;
         start += row.text.length + 1;
-        row.who.data = i ? '' : speaker;
-        row.said.data = '';
-        row.rest.data = row.text;
+        put(row.who, i ? '' : speaker);
+        put(row.said, '');
+        put(row.rest, bindWords(row.text));
       }
       root.hidden = false;
     },
@@ -159,12 +231,12 @@ export function talkBubble() {
         const row = rows[i], shown = Math.max(0, Math.min(row.text.length, chars - row.start));
         if (shown !== row.shown) {
           row.shown = shown;
-          row.said.data = row.text.slice(0, shown);
-          row.rest.data = row.text.slice(shown);
+          const said = row.text.slice(0, shown);
+          row.said.data = bindWords(said);
+          row.rest.data = bindRest(said, row.text.slice(shown));
         }
-        if (i < current) row.line.dataset.age = Math.min(2, current - i);
-        else row.line.removeAttribute('data-age');
-        row.line.toggleAttribute('data-cursor', i === current && (writing || (blink && i === count - 1)));
+        age(row, i < current ? Math.min(2, current - i) : 0);
+        flag(row.line, 'data-cursor', Boolean(i === current && (writing || (blink && i === count - 1))));
       }
     },
     close() { root.hidden = true; },
@@ -180,7 +252,17 @@ export function talkBubble() {
       if (root.hidden && wifi.hidden) return;
       project(at, camera, tank.x, tank.y + 11.5, tank.z);
       place();
+      // 긴 무전 아래에서 왼쪽 타격 단추와 발사 단추 사이에 들지 않으면 이 장만 그 사이의 폭으로 줄인다. 크기 관찰자 안에서 바꾸면 관찰이 되풀이된다.
+      const { fire, breach, ticker } = blocks;
+      if (root.hidden || blocks.low) return;
+      if (narrow) {
+        if (breach.bottom && hits(ticker, seat.left, seat.top, width, height)) { blocks.low = true; root.style.maxWidth = `${Math.floor(fire.left - air - breach.left)}px`; }
+        return;
+      }
+      if (!hits(fire, seat.left, seat.top, width, height)) return;
+      narrow = true;
+      root.style.maxWidth = `${Math.max(200, Math.floor(fire.left - (breach.bottom && breach.right < fire.left ? breach.right : 0) - 2 * air))}px`;
     },
-    dispose() { observer.disconnect(); removeEventListener('resize', measured); },
+    dispose() { observer.disconnect(); removeEventListener('resize', measured); removeEventListener('lq:clock', measured); },
   };
 }

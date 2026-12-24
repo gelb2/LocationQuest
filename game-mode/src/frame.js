@@ -33,7 +33,10 @@ import { sampleTerrainHeight } from './world/terrain.js';
 import { evalPolyLoop, trackBandMaps } from './tank/materials.js';
 import { TRACK_PITCH, barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, radarRig, rightMissilePod, shoeDummy, tankRoot, trackShoeInstances, trackShoeMesh, turretYaw, wheelMeshes } from './tank/hull.js';
 import { weaponModules } from './tank/modules.js';
-import { KASHTAN_MISSILE, MAIN_SALVO, POD, WEAPON_CATALOG } from './weapons/catalog.js';
+import { rockPitch, rockRoll, settleRock } from './tank/rock.js';
+import { KASHTAN_MISSILE, MAIN_SALVO, POD, WEAPON_CATALOG, LOB, SLOT_IDS } from './weapons/catalog.js';
+import { LEADS, lobSeconds } from './weapons/added-shots.js';
+import './weapons/added.js';
 import { pulseShtora } from './tank/shtora.js';
 import { aimableObjects, isWorldVisible, resolveTankBuildingCollisions } from './world/buildings.js';
 import { aimModeBadgeEl, aimRaycaster, aimTargetRing, aimTargetWorld, barrelRaycaster, cursorNDC, gunImpactRing, gunImpactWorld, gunRingMat, lblPitchEl, reticleCamEl, reticleGunEl, reticleGunLblEl, slPitchEl } from './input/pointer.js';
@@ -99,7 +102,7 @@ window.addEventListener('resize', () => { viewW = screenWidth(); viewH = screenH
 
 // 한 번의 갱신. 원본 화면(main.js)과 도시 지도(game-map/src/battle)가 같은 함수를 부른다. 둘 다 그림마다 한 번 부른다.
 const enemyAim = new THREE.Vector3(), crushLocalTmp = new THREE.Vector3();
-const claimedCounts = createTargetCounts(1 + weaponModules.length);
+const claimedCounts = createTargetCounts(1 + Math.max(SLOT_IDS.length, weaponModules.length));
 const mainOriginWorld = new THREE.Vector3(), localMainAim = new THREE.Vector3();
 const mainPitchMin = -4, mainPitchMax = 26;
 function mainAimPitch(point) {
@@ -636,10 +639,11 @@ export function update(ts, dt) {
   ejectionHatchPivot.rotation.x = late.hatchAngle;
 
   // --- SECONDARY TURRETS: ALWAYS-ON AUTONOMOUS MULTI-TARGET ENGAGEMENT ---
-  let secEngagingCount = 0;
+  let secEngagingCount = 0, mountedCount = 0;
   const secAimTmp = _tmpSecAimTmp.set(0, 0, 0);
   const secOriginTmp = _tmpSecOriginTmp.set(0, 0, 0);
   weaponModules.forEach(mod => {
+    if (mod.userData.slot) mountedCount++;
     const spec = FCS_SPECS[mod.userData.id];
     const head = mod.userData.head;
     const line = mod.userData.fcsLine;
@@ -668,13 +672,15 @@ export function update(ts, dt) {
     }
     mod.updateWorldMatrix(true, false);
     secOriginTmp.set(0, 0.75, 0).applyMatrix4(mod.matrixWorld);
-    mod.userData.target = pickTargetForTurret(mod.userData.id, secOriginTmp, mod.userData.target, claimedCounts);
+    mod.userData.target = pickTargetForTurret(mod.userData.id, secOriginTmp, mod.userData.target, claimedCounts, false, mod.userData);
     const tgt = mod.userData.target;
 
     if (tgt && tgt.alive) {
       secEngagingCount++;
       const id = mod.userData.id;
-      const leadSpd = id === 'cram' || id === 'kashtan' || id === 'hmg' ? WEAPON_CATALOG[id].muzzleSpeed : 0; // 곡사와 화염은 앞을 겨누지 않는다
+      // 유탄과 화염은 앞을 겨누지 않는다. 잔해로 연 곡사는 비행 시간만큼 앞을 겨눈다.
+      const lob = LOB[id], leadSpd = lob ? secOriginTmp.distanceTo(tgt.root.position) / lobSeconds(lob, secOriginTmp.distanceTo(tgt.root.position))
+        : LEADS.has(id) ? WEAPON_CATALOG[id].muzzleSpeed : 0;
       if (leadSpd > 0) {
         computeLeadAimPos(secOriginTmp, tgt, leadSpd, secAimTmp);
       } else {
@@ -717,13 +723,13 @@ export function update(ts, dt) {
 
   if (panel) {
     const mainTxt = late.mainAutoAim ? (late.mainTarget ? `자동교전(#${late.mainTarget.id})` : '사거리 적 없음·정위치복귀') : '수동조준';
-    say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/5`);
+    say(fcsTelemetryEl, `화력관제: 적 ${aliveEnemyCount}기 · 압사 ${late.crushKillCount}기 · 주포[${mainTxt}] · 부포 ${secEngagingCount}/${mountedCount}`);
     tint(fcsTelemetryEl, aliveEnemyCount > 0 && (secEngagingCount > 0 || late.mainTarget) ? '#ffae52' : '#8fd4a4');
   }
 
   barrels.forEach((b, i) => {
     b.recoil = Math.max(0, b.recoil - dt * MAIN_SALVO.recoilPerSecond);
-    b.grp.position.z = 0.45 - b.recoil * 1.45;
+    b.grp.position.z = 0.45 - b.recoil * MAIN_SALVO.recoilM;
     const mf = muzzleFlashes[i];
     if (mf.age > 0) {
       mf.age += dt;
@@ -834,9 +840,9 @@ export function update(ts, dt) {
     steeringPolicy.vR -= gradeDrag;
   }
 
-  late.hullRock *= Math.pow(0.08, dt);
-  chassisPivot.rotation.x = -late.hullRock * Math.cos(turretYaw.rotation.y) + steeringPolicy.pitchAng + tankRoot.userData.surfPitch;
-  chassisPivot.rotation.z =  late.hullRock * Math.sin(turretYaw.rotation.y) + steeringPolicy.rollAng  + tankRoot.userData.surfRoll;
+  late.hullRock = settleRock(late.hullRock, dt);
+  chassisPivot.rotation.x = rockPitch(late.hullRock, turretYaw.rotation.y) + steeringPolicy.pitchAng + tankRoot.userData.surfPitch;
+  chassisPivot.rotation.z =  rockRoll(late.hullRock, turretYaw.rotation.y) + steeringPolicy.rollAng  + tankRoot.userData.surfRoll;
 
   if (field.ready && (field.ford.phase || field.tankSpeed() < 1)) {
     const floor = field.fordSupport(chassisPivot.rotation.x, chassisPivot.rotation.z);

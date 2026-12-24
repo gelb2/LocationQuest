@@ -3,23 +3,22 @@ import { late } from '../late.js';
 import { scene } from '../scene.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowTealMat, gunMetalMat, makeBeveledBox } from './materials.js';
 import { chassisPivot, turretYaw } from './hull.js';
+import { makeMountBase, missileMat, radomeMat } from './modules-shared.js';
+import { buildAutocannon30Module, buildFlak20Module, buildLOSATModule, buildMLRSModule, buildMortar120Module, makeLOSATRound, makeMLRSRocket } from './modules-added.js';
 
 
 // --- E. MODULAR SECONDARY WEAPON TURRETS & DRAG-AND-DROP HARDPOINT SLOTS ---
-const radomeMat = new THREE.MeshStandardMaterial({ color: 0xd2d5d8, roughness: 0.38, metalness: 0.18 });
-const missileMat = new THREE.MeshStandardMaterial({ color: 0x454c46, roughness: 0.62, metalness: 0.55 });
 export const slotIdleMat = new THREE.MeshBasicMaterial({ color: 0xe88a3c, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
 export const slotHoverMat = new THREE.MeshBasicMaterial({ color: 0x3ef09a, transparent: true, opacity: 0.95, side: THREE.DoubleSide });
 export const slotUsedMat = new THREE.MeshBasicMaterial({ color: 0x5c7c99, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
 
-// 6 Hardpoint Slots on Turret & Hull
+// 5 Hardpoint Slots on Turret & Hull
 const hardpointSpecs = [
   { id: 'turret_front', label: '포탑 전방 중앙', parent: turretYaw, pos: new THREE.Vector3(0.0, 2.83, 1.45) },
   { id: 'turret_left',  label: '포탑 좌측 상판', parent: turretYaw, pos: new THREE.Vector3(-1.55, 2.83, 0.25) },
   { id: 'turret_rear',  label: '포탑 후방 좌측', parent: turretYaw, pos: new THREE.Vector3(-2.05, 3.11, -4.35) },
   { id: 'hull_left',    label: '차체 좌측 스폰슨', parent: chassisPivot, pos: new THREE.Vector3(-4.45, 3.85, -0.35) },
-  { id: 'hull_right',   label: '차체 우측 스폰슨', parent: chassisPivot, pos: new THREE.Vector3(4.45, 3.85, -0.35) },
-  { id: 'hull_engine',  label: '차체 후방 엔진갑판', parent: chassisPivot, pos: new THREE.Vector3(0.0, 4.36, -5.0) }
+  { id: 'hull_right',   label: '차체 우측 스폰슨', parent: chassisPivot, pos: new THREE.Vector3(4.45, 3.85, -0.35) }
 ];
 export const hardpoints = hardpointSpecs.map(spec => {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.72, 24), slotIdleMat.clone());
@@ -39,10 +38,6 @@ const padBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 17.2), darkSteel
 padBase.position.set(10.6, 0.08, -1.9); padBase.receiveShadow = true; stagingPad.add(padBase);
 scene.add(stagingPad);
 
-function makeMountBase() {
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.64, 0.16, 14), darkSteelMat);
-  b.position.y = 0.08; b.castShadow = true; return b;
-}
 function makePadLabel(text, x, z) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
   const ctx = c.getContext('2d');
@@ -282,8 +277,15 @@ const moduleBuilders = {
   hmg: buildTwinHMGModule,
   cram: buildCRAMModule,
   kashtan: buildKashtanModule,
-  flamer: buildFlamerModule
+  flamer: buildFlamerModule,
+  losat: buildLOSATModule,
+  mlrs: buildMLRSModule,
+  autocannon30: buildAutocannon30Module,
+  mortar120: buildMortar120Module,
+  flak20: buildFlak20Module
 };
+// 날아가는 탄의 모형. 탄 모듈(weapons/added-shots.js)이 재질을 읽지 않고 받아 합친다.
+late.roundModels = { losat: makeLOSATRound, mlrs: makeMLRSRocket };
 const moduleShapes = new Map(); // 무기 id → 처음 만든 부포의 지오메트리
 /** 부포 하나를 새로 만든다. 부를 때마다 따로 도는 포탑과 따로 세는 상태를 주고, 지오메트리와 재질은 같은 부포끼리 나눠 쓴다. */
 export function createWeaponModule(id) {

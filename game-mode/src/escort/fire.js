@@ -116,6 +116,7 @@ export function createGunnery({ enemies, units }) {
   function fireCannon(unit) {
     const { shape } = unit, { barrelGrp } = shape;
     shape.recoil = shape.flashLife = 1; shape.hatchTimer = .75;
+    field.rockUnit?.(unit);
     barrelGrp.updateWorldMatrix(true, false);
     muzzle.set(0, 0, cannon.muzzle).applyMatrix4(barrelGrp.matrixWorld);
     front.set(0, 0, 1).transformDirection(barrelGrp.matrixWorld);
@@ -131,6 +132,8 @@ export function createGunnery({ enemies, units }) {
     const { shape } = unit, { turretYaw, gunPitch } = shape, target = gun.target;
     let want = 4 * rad, ready = false;
     if (target) {
+      // 차체가 도는 만큼 되돌려 겨눈 방향을 지킨다. 차체가 포탑보다 빨리 돌아 그대로 두면 달리는 동안 조준이 풀린다.
+      turretYaw.rotation.y -= unit.swung;
       getEnemyAimPos(target, aim);
       const { yaw, flat, y } = bearing(turretYaw.parent, aim, turretYaw.position, turretYaw.position.y + gunPitch.position.y);
       const far = max(cannon.muzzle + 1, flat - gunPitch.position.z), fly = (far - cannon.muzzle) / cannon.speed;
@@ -207,9 +210,7 @@ export function createGunnery({ enemies, units }) {
   return {
     turned,
     step(unit, dt) {
-      const firing = unit.state === 'fight';
-      if (!firing) for (let g = 0; g < unit.guns.length; g++) unit.guns[g].target = null;
-      else if (field.clock >= unit.pickAt) { unit.pickAt = field.clock + pickEvery; pick(unit); }
+      if (field.clock >= unit.pickAt) { unit.pickAt = field.clock + pickEvery; pick(unit); }
       for (let g = 0; g < unit.guns.length; g++) { const { target } = unit.guns[g]; if (target && (!target.alive || !target.root.visible || turned(target))) unit.guns[g].target = null; }
       aimCannon(unit, unit.guns[0], dt);
       aimSlot(unit, unit.guns[1], dt);

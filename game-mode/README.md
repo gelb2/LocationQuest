@@ -64,7 +64,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, Drive_slow·_fast·_pivot(반복), LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
 
 ### 연사 무기와 전폭기
 
@@ -86,13 +86,17 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 `src/ui/music-player.js` 하나를 광주·서울 지도, 광주 전투, 게임 모드가 함께 쓴다(2026-12-20 사용자 지시). 모양·치수·동작은 sass.studio 매거진의 플레이어와 같고 색은 지도의 검정·노랑이다. 곡이 여럿이라 다음 곡 버튼을 더했다.
 
-- **곡.** `src/ui/music-tracks.json` 에 제목과 유튜브 영상 ID를 적는다. 첫 곡은 Lofi Girl 방송, 둘째 곡은 EDLISE 〈Machinery Force〉(Dust Front OST)다.
-- **이어 듣기.** 단추 하나가 전체 반복(처음 값), 한 곡 반복, 목록 끝까지 한 번을 돌며 바꾸고 고른 것을 기억한다. 제목을 누르면 곡 목록이 펼쳐지고, 목록의 ↗ 는 그 곡의 유튜브 쪽을 연다. 방송은 끝이 없어 다음 곡 단추나 목록으로 넘긴다.
-- **재생.** 유튜브 액자를 플레이어 안에 두고 메시지로 재생·멈춤·이동을 보낸다. 유튜브 스크립트는 우리 페이지에 들이지 않고 보안 정책은 `frame-src https://www.youtube.com` 하나만 연다. 액자는 플레이어에 손을 댔을 때 만들어 지도를 여는 시간에 들지 않는다.
-- **크기.** 주포 발사음과 폭발음은 최대 크기로 내고, 다른 효과음은 압축기 뒤에서 30%로 낸다. 음악을 틀거나 멈춰도 바뀌지 않는다. [전투 효과음의 음량](../design/BATTLE-CANON.md#전투-효과음과-불길)을 따른다.
-- **음량 설정.** 전투는 TAB 명령의 가운데 `소리`, 탐색은 장소 이름을 눌러 연 목록의 `소리`에 있다. 터치는 기존 명령 단추 또는 장소 이름을 쓴다. 음악과 효과음은 따로 조절하고 끈다. 음악 음량은 유튜브와 파일·합성 BGM에 함께 적용한다. 탐색의 환경음과 단추 소리는 효과음 설정을 따른다. 시험실과 같은 `lq-game-mode-sound`에 네 값을 저장한다.
-- **iPhone.** Safari에서 웹 영상의 재생 크기는 기기 음량을 따른다. 게임 안의 음악 음소거와 파일·합성 BGM의 음량은 게임 설정으로 조절한다. [Apple의 Safari 음량 안내](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html#//apple_ref/doc/uid/TP40009523-CH5-SW10)
-- **겹침.** 유튜브 플레이어와 패널의 로파이 BGM은 한쪽을 켜면 다른 쪽을 멈춘다. 탭을 숨기면 유튜브 플레이어가 멈춘다.
+- **곡.** `src/ui/music-tracks.json` 에 적는다. 유튜브 곡은 제목과 영상 ID를, 우리 서버의 곡은 제목과 파일 이름, 길이(초), 조각 수, 크기를 적는다. 첫 곡은 Lofi Girl 방송, 둘째 곡은 EDLISE 〈Machinery Force〉(Dust Front OST)다. 아르고스 새 배경음악은 다시 만든다(2026-12-24 사용자 지시). 지금 목록에는 파일 곡이 없고, 아래 파일 곡의 재생 방식은 새 곡이 쓴다.
+- **이어 듣기.** 단추 하나가 전체 반복(처음 값), 한 곡 반복, 목록 끝까지 한 번을 돌며 바꾸고 고른 것을 기억한다. 제목을 누르면 곡 목록이 펼쳐지고, 목록의 ↗ 는 유튜브 곡에만 있고 그 곡의 유튜브 쪽을 연다. 방송은 끝이 없어 다음 곡 단추나 목록으로 넘긴다.
+- **유튜브 곡의 재생.** 유튜브 액자를 플레이어 안에 두고 메시지로 재생·멈춤·이동을 보낸다. 유튜브 스크립트는 우리 페이지에 들이지 않고 보안 정책은 `frame-src https://www.youtube.com` 하나만 연다. 액자는 플레이어에 손을 댔을 때 만들어 지도를 여는 시간에 들지 않는다.
+- **파일 곡의 재생.** 곡을 10초 안팎의 조각으로 나눠 `public/audio/music/<파일 이름>/` 에 Ogg Opus와 AAC(m4a)로 둔다. 브라우저가 Ogg Opus를 재생할 수 있으면 ogg, 아니면 m4a를 받는다. 곡을 틀 때 첫 조각을 받고, 재생하는 동안 다음 조각 하나를 미리 받아 푼다. 풀어 둔 소리는 두 조각(8.1MB)까지다. 받은 압축 파일은 다른 곡으로 바꿀 때까지 남겨 되풀이할 때 다시 받지 않는다. 조각을 푼 자리는 다음 조각이 다시 써서 오래 들어도 쌓이지 않는다. [재생](src/ui/song-file.js)
+- **이음매.** 조각은 앞뒤로 0.1초를 더 담는다. 이웃한 두 조각이 같은 대목을 내는 0.02초 동안 앞 조각을 줄이고 뒤 조각을 키운다. 첫 조각의 앞은 곡의 끝, 마지막 조각의 뒤는 곡의 처음이라 한 곡 반복도 같은 방식으로 이어진다. 2026-12-24에 잰 틈은 0ms다. 브라우저의 오디오 요소를 `loop` 로 되풀이하면 WebKit에서 1.6초, Chromium에서 5~11ms가 빈다. 조각은 [`tools/cut-music.sh`](tools/cut-music.sh) 가 48kHz WAV에서 만든다.
+- **파일 곡의 크기.** 파일 곡은 음악 전용 오디오 장치로 낸다. 효과음 장치에 섞지 않아 곡을 틀어도 효과음의 크기와 파형이 그대로다(2026-12-24 결정). `music-tracks.json` 의 `gain` 을 곱해 유튜브가 맞추는 -14 LUFS로 낸다. 두 장치 모두 음악 때문에 압축기나 리미터를 더하거나 다른 소리를 줄이지 않는다. 음악 장치는 처음 재생을 누를 때 한 번 만들어 곡을 바꿔도 계속 쓴다. 곡을 멈추거나 앱을 내리면 쉬고 다시 틀면 깨어난다. 게임을 잠시 멈춰도 곡은 이어진다. [오디오 장치](src/audio/context.js)
+- **효과음의 크기.** 주포 발사음과 폭발음은 최대 크기로 내고, 다른 효과음은 압축기 뒤에서 30%로 낸다. 음악을 틀거나 멈춰도 바뀌지 않는다. [전투 효과음의 음량](../design/BATTLE-CANON.md#전투-효과음과-불길)을 따른다.
+- **음량 설정.** 전투는 TAB 명령의 가운데 `소리`, 탐색은 장소 이름을 눌러 연 목록의 `소리`에 있다. 터치는 기존 명령 단추 또는 장소 이름을 쓴다. 음악과 효과음은 따로 조절하고 끈다. 음악 음량은 유튜브 곡, 파일 곡, 패널의 BGM에 함께 적용한다. 탐색의 환경음과 단추 소리는 효과음 설정을 따른다. 시험실과 같은 `lq-game-mode-sound`에 네 값을 저장한다.
+- **iPhone.** Safari에서 웹 영상의 재생 크기는 기기 음량을 따른다. 게임 안의 음악 음소거와 파일 곡·패널 BGM의 음량은 게임 설정으로 조절한다. [Apple의 Safari 음량 안내](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html#//apple_ref/doc/uid/TP40009523-CH5-SW10)
+- **겹침.** 곡을 바꾸면 앞 곡의 액자나 조각을 먼저 걷어 유튜브 곡과 파일 곡이 함께 나지 않는다. 플레이어와 패널의 로파이 BGM은 한쪽을 켜면 다른 쪽을 멈춘다. 탭을 숨기면 플레이어가 멈춘다.
+- **검사.** `npm run check:music` 이 Chromium과 WebKit에서 두 형식의 이음매, 단추의 동작, 받는 파일, 곡의 최고점을 재고, 효과음 장치의 출력이 곡을 틀기 전과 표본까지 같은지 본다. [검사](../verification/check-music-file.mjs)
 - **자리.** 손잡이로 옮기고 자리·곡·접은 상태를 기억한다. 좁은 화면은 ♪ 버튼으로 접힌 채 시작한다. 정지 그림(`still`), 측정(`measure`), 전경 판(`board`)과 다른 화면 안에 연 지도에는 두지 않는다.
 
 ## 시험실
@@ -215,7 +219,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 | `region=` | 서울에서 시작하는 구역. 적지 않으면 종로·광화문이다 |
 | `at=위도,경도` | 탐색에서 본 지도 중심을 전투에 넘긴다. 전투에서 탐색으로 돌아올 때는 전차 위치를 넘긴다. |
 | `seed=2` | 탱크와 적이 뽑는 난수를 씨앗에서만 뽑아 같은 전투를 다시 낸다. 시험과 프레임 측정에 쓴다. 없으면 할 때마다 다르다 |
-| 시계 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 돌리면 시각이 가고 위쪽 꼭지를 누르면 시간이 흐른다. 휴대전화와 터치 태블릿에서는 작은 시계를 눌러 펼친다. 스페이스는 주포 그대로다 |
+| 시계 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 돌리면 시각이 가고 위쪽 꼭지를 누르면 시간이 흐른다. 휴대전화와 터치 태블릿에서는 작은 시계를 눌러 펼친다. 작은 시계를 끌거나 편 시계의 꼭지를 끌면 옮겨지고, 기본 자리 가까이 놓으면 돌아간다. 스페이스는 주포 그대로다 |
 | `debug` | `window.__battle` 을 연다. `__battle.field.report()` 는 집계를 준다. `parts=1` 을 붙이면 합치지 않은 원본 부품으로 그려 화소를 대조한다 |
 
 ### 지도 전투 조작
@@ -225,11 +229,11 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 - **모드 전환.** 오른쪽 위 단추로 탐색과 전투를 오간다. [화면 배치와 전환](../design/UI-CANON.md#화면-배치).
 - **늘 쓰는 것.** WASD·방향키 또는 왼쪽 조종 원판으로 주행한다. Space는 주포, Q는 미사일, R은 표적 전환 신호를 보낸다. 터치에서는 오른쪽 단추를 쓴다. 두 손가락으로 확대·축소한다.
 - **명령.** Tab을 누르거나 터치 화면의 명령 단추를 짚으면 메뉴가 열린다. 손을 뗀 뒤 방향키·WASD 또는 화면의 칸으로 고른다. Tab, Esc 또는 메뉴 밖을 눌러 닫는다. Esc와 화면의 `멈춤` 단추는 [전투를 멈춘다](../design/BATTLE-CANON.md#멈춤과-음량). Tab을 누른 채 방향을 두 번 입력해도 된다. 터치에서는 명령 단추를 짚은 채 한 방향으로 48px 넘게 민 뒤 다시 민다. 첫 방향은 목적지(↑), 조종(↓), 시점(←), 사격(→)이다. 조종에서 자동(↑), 직접(↓), 도시 복구(→)를 고른다. 도시 복구는 시험실과 같은 동작으로 건물, 다리, 거리 시설을 되돌린다. 메뉴가 닫혀 있을 때 Esc를 누르면 조종 메뉴가 열리고 선택하거나 닫을 때까지 전투를 멈춘다. 직접 조종은 선택을 저장한다. [명령 메뉴 정본](../design/BATTLE-CANON.md#명령-메뉴).
-- **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`하고 교전 규칙을 대지·대공·복합으로 고른다. Esc나 ×로 닫는다. [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
+- **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`·`구매`하고 교전 규칙을 대지·대공·복합으로 고른다. Esc나 ×로 닫는다. [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
 - **무장고 저장.** 격파·거점 스캔으로 잔해가 올라도 메모리만 바꾼다. `flush()` 하나가 멈춤 화면·무장고 열고 닫기, 루프 리셋, `visibilitychange`·`pagehide`, 바뀐 뒤 25초 때에 레코드 하나를 적는다. [저장 규칙](../design/BATTLE-CANON.md#무장고) · [상태](../game-map/src/battle/armory-state.js)
 - **키 안내.** 왼쪽 아래 Tab 안내는 명령을 처음 고르면, R 안내는 다른 적으로 표적을 처음 바꾸면 사라진다. 두 기록을 브라우저에 따로 저장한다. 조작 표시가 숨을 때도 남은 키 안내는 보인다. 휴대전화와 터치 조작 화면에서는 키 안내를 숨긴다.
-- **무기별 표적.** 사격에서 무기별(↓)을 고르면 일곱 줄이 열린다. Tab이나 손을 떼도 목록은 열린 채로 둔다. ↑↓(W·S)로 줄을 고르고 ←→(A·D)로 양용·지상·공중을 바꾼다. 줄을 누르면 다음 값으로 바뀐다. Tab, Esc, 목록 밖 누르기로 닫는다. 목록을 조작할 때도 탱크는 전투와 주행을 이어 간다.
-- **사격 값.** 전부(↑), 지상(→), 공중(←)은 일곱 무기에 같은 값을 저장한다. 무기별 목록에서 양용은 초록, 지상은 주황, 공중은 하늘색이다. 유탄발사기와 화염방사기도 사거리 안의 공중 표적을 고를 수 있다. 값이 섞이면 첫 명령 화면의 사격 옆에 무기별로 표시한다. 다음 전투는 브라우저에 저장한 각 무기의 값을 읽는다.
+- **무기별 표적.** 사격에서 무기별(↓)을 고르면 주포·미사일포드와 장착한 부포의 줄이 열린다. Tab이나 손을 떼도 목록은 열린 채로 둔다. ↑↓(W·S)로 줄을 고르고 ←→(A·D)로 양용·지상·공중을 바꾼다. 줄을 누르면 다음 값으로 바뀐다. Tab, Esc, 목록 밖 누르기로 닫는다. 목록을 조작할 때도 탱크는 전투와 주행을 이어 간다.
+- **사격 값.** 전부(↑), 지상(→), 공중(←)은 모든 무기에 같은 값을 저장한다. 무기별 목록에서 양용은 초록, 지상은 주황, 공중은 하늘색이다. 유탄발사기와 화염방사기도 사거리 안의 공중 표적을 고를 수 있다. 값이 섞이면 첫 명령 화면의 사격 옆에 무기별로 표시한다. 다음 전투는 브라우저에 저장한 각 무기의 값을 읽는다.
 - **저절로 되는 것.** 부포 장착·사격, 주포 자동조준, 적 반격·웨이브, 고도에 따른 조준, 안정기와 도심 건물이 켜져 있다. 자동 조종 중 3초 동안 입력이 없으면 조작 표시가 사라진다. 숨은 단추를 처음 짚으면 표시가 돌아온다. 조종 원판은 바로 듣는다.
 - **시험실.** L로 열고 닫는다. 개발 패널과 F·T·V·E·J·C·B·K 키는 시험실에서 쓴다. J로 전투기를 직접 부르려면 시험실을 연다. 위치 초기화는 패널 단추를 쓴다.
 
@@ -317,14 +321,14 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 | 3 | 순항 미사일 살보 | 75% | 지면 지정 |
 | 4 | 신의 지팡이 | 100% | 지면 지정 |
 
-- **단추.** 필요한 게이지를 함께 적는다. 모자라면 눌러도 아무 일이 없다. 발동 중에는 남은 시간을 적고 다시 받지 않는다. 호위전차 투입만 싸우는 중에도 다시 받는다. 코드가 끼워진 타격만 단추와 키가 있다. 지금은 호위전차 투입과 피아식별 반전 둘이다.
+- **단추.** 필요한 게이지를 함께 적는다. 모자라면 눌러도 아무 일이 없다. 피아식별 반전은 발동 중에 남은 시간을 적고 다시 받지 않는다. 호위전차 투입은 시간제한이 없고 싸우는 중에도 다시 받는다. 코드가 끼워진 타격만 단추와 키가 있다. 지금은 호위전차 투입과 피아식별 반전 둘이다.
 - **지면 지정.** 단추를 누르면 지면에 얇은 원이 보인다. 지도를 누른 자리에 발동한다. 터치는 손가락을 떼는 자리다. 같은 단추, Esc, 오른쪽 클릭으로 취소한다. 조준하는 동안에도 전차를 몰고 시점을 끌 수 있다. 하늘을 누르면 발동하지 않는다.
 - **저장.** 게이지와 발동 횟수는 메모리에서만 바꾼다. 게이지는 체크포인트에서 `lq:breach`로 저장하고 새 작전은 0에서 시작한다. `field.stats.breachUsed`와 `breachKills`가 타격별 발동 횟수와 격파 수다.
 - **알림.** 발동하면 말풍선에 `Breach` 알림이, 위쪽에 무전이 함께 나온다. 네 타격의 한국어 [원문](../game-map/src/battle/argos/original/argos-breach.txt).
 
 피아식별 반전은 45초 동안 전투기가 고르는 목표를 전차에서 적 지상군으로 바꾼다. 나라가 다르고 폭탄 하나가 닿는 거리에 가장 많이 모인 지상군을 고른다. 폭탄과 피해는 원래 전투기의 것이고, 폭탄을 떨어뜨리기 전에 헬기와 같은 예광탄으로 기총소사를 한다. 이미 전차로 오던 전투기는 쏘지 않고 지나간 뒤 다음 진입부터 지상군을 친다. 곧 닿을 전투기가 두 기보다 적으면 15초 간격으로 세 차례까지 두 기 편대를 부른다. 동시 등장 상한 24기 안에서만 부르고, 부른 편대는 끝난 뒤 돌아오지 않는다. 지상군이 없으면 부르지 않으며 전투기는 전차도 노리지 않는다. 무전은 바로 한 번, 그 뒤 12~15초마다 나와 세 번까지다. 한 번의 반전에서 같은 문장을 되풀이하지 않고, 전투기와 지상군의 나라는 늘 다르다. 적이 누구를 노릴지는 [표적 고르기](../game-map/src/battle/enemy-target.js)의 `field.enemyTarget(kind, country, by)` 한 곳에서 정한다. [반전 코드](../game-map/src/battle/iff-spoof.js) · [단추와 조준](../game-map/src/battle/breach-hud.js)
 
-호위전차는 네 대가 60초 동안 함께 싸운다. 화력, 체력, 이동, 적의 표적은 [호위전차](../design/BATTLE-CANON.md#호위전차)에 적었다.
+호위전차는 네 대가 부서질 때까지 함께 싸운다. 화력, 체력, 이동, 적의 표적은 [호위전차](../design/BATTLE-CANON.md#호위전차)에 적었다.
 
 ### 호위전차
 
@@ -350,6 +354,8 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 | [규칙](../game-map/src/battle/argos/rules.json) | 장소 좌표, 스캔 시간, 무전 시각과 차례. 언어와 관계없이 하나만 쓴다 |
 | [한국어](../game-map/src/battle/copy/ko.js) · [영어](../game-map/src/battle/copy/en.js) · [일본어](../game-map/src/battle/copy/ja.js) · [독일어](../game-map/src/battle/copy/de.js) | 줄 수, 머리줄, 화자 차례, 바뀌는 값의 자리가 네 판에서 같다. 한국어 판만 처음부터 받고 나머지는 고를 때 받는다 |
 | [이름 옮기기](../game-map/src/battle/copy/names.js) | 장소와 큰 다리는 정해 둔 이름을 쓴다. 나머지 동과 다리는 소리대로 로마자나 가타카나로 적는다 |
+
+티커와 말풍선의 한국어는 낱말 사이에서만 줄을 바꾼다. iOS 사파리의 `word-break: keep-all`은 `4,|500원`처럼 숫자 속 쉼표와 여는 괄호 뒤에서 줄을 끊어서, 낱말 안의 글자를 폭 없는 이음 글자로 묶는다([`bind.js`](../game-map/src/battle/copy/bind.js)).
 
 방문 기록과 경로 저장에는 한국어 이름을 그대로 쓰고 화면에 적을 때만 바꾼다. 로마자 글은 같은 뜻에 글자가 두 배쯤 들어서 무전과 말풍선의 글자당 시간을 0.55배로 줄인다. [검사](../game-map/src/battle-tongues.test.js)는 네 판의 짜임, 외국어 판에 남은 한글, 한국어 판에 남은 옛 영문 열쇠말, 화면 코드가 부르는 문구와 지도의 모든 동·다리 이름을 확인한다.
 

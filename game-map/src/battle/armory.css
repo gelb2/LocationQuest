@@ -42,7 +42,7 @@ body[data-armory] :is(.armory-canvas, .armory, .armory *) { visibility: visible;
 .armory-card em.down { color: #ff8a7a; }
 .armory-roe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .armory-owned { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.armory-owned li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.armory-owned li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; }
 .armory-owned .armory-name { text-align: left; }
 .armory-owned .armory-action { min-width: 64px; }
 /* 태블릿처럼 높은 손가락 화면은 위에 전차, 아래에 목록을 둔다. 휴대폰 가로는 높이가 300~420px 이라 좌우로 둔다. */
@@ -56,3 +56,9 @@ body[data-armory] :is(.armory-canvas, .armory, .armory *) { visibility: visible;
 @container (width < 800px) {
   .armory-fixed, .armory-slots { grid-template-columns: minmax(0, 1fr); }
 }
+.armory-scrap { margin: 0 0 0 auto; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.armory .armory-scrap + [data-close] { margin-left: 8px; }
+.armory-note { margin: 0 0 6px; opacity: .85; }
+.armory-note:empty { display: none; }
+.armory-count { min-width: 2.2em; align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
+.armory-buy { min-width: 76px; }

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from verification.cheat.route_memory import memory_section
-from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
+from verification.cheat.run import (ALL_CASES, BROWSERS, CASES, EFFECTS, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
                                     ROUTES, SHOTS, digest, evaluate, report, run_on_server, write)
 
 
@@ -186,7 +186,7 @@ class Gate(unittest.TestCase):
                 image = home / f'{engine}-{label}.jpg'
                 image.write_bytes((engine + label).encode())
                 captures.append(dict(file=image.name, sha256=digest(image)))
-            ready = [dict(error=False, inert=0, canvas=1, loaded=[[32, 32], [163, 163]],
+            ready = [dict(error=False, inert=0, canvas=1, loaded=[[32, 32], [EFFECTS, EFFECTS]],
                           previews=[n+.75, n+1.5, n+2.5],
                           marks={'서울 진입 준비 완료': n+3, '서울 비행 화면 제출': n+2.75, '작전 화면 첫 그림': n+1,
                                  '서울 비행 첫 장면': n+4, '첫 화면 준비 완료': n+5}) for n in (0, 10)]

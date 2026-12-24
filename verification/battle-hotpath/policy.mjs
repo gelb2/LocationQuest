@@ -58,8 +58,13 @@ const assembly = {
   'studio-sky': 'studioSky',
   'tank/hull': 'buildAsymmetricTrackPod buildContinuousTrackBandGeo makeRedHaloTex makeShtoraLensTex makeTrackShoeGeo',
   'tank/materials': 'generateTrackBandMaps/wrap makeBeveledBox makePlanExtruded makeSideExtruded makeStrut',
-  'tank/modules': 'buildAGLModule buildCRAMModule buildFlamerModule buildKashtanModule buildTwinHMGModule makeMountBase makePadLabel',
+  'tank/modules': 'buildAGLModule buildCRAMModule buildFlamerModule buildKashtanModule buildTwinHMGModule makePadLabel',
+  'tank/modules-added': 'buildAutocannon30Module buildFlak20Module buildLOSATModule buildMLRSModule buildMortar120Module makeBoreConeGeoMLRS makeChamferedTubeGeoLOSAT makeExtrudeMLRS makeFinGeoLOSAT makeHollowRingGeoMLRS makeLOSATRound makeMLRSRocket makeMuzzleBrakeAutocannon30 makePerforatedFrameMLRS makeYokeCheekGeoLOSAT',
+  'tank/modules-shared': 'makeMountBase',
   'textures/armor-pbr': 'generateArmorPBRMaps/makeTex',
+  // 무장고는 로딩과 멈춘 화면에서만 문을 더 만들고 옮긴다.
+  'input/pointer': 'applyLoadout follow',
+  'weapons/added-shots': 'oneMesh hull glow streak losat mlrs autocannon30 mortar120 flak20',
   'weapons/guns': 'projectileShape',
   'weapons/projectile-pool': 'createProjectilePool',
   'world/buildings': 'addFoundationPlinth addJongnoTower addKyoboTower addNamsanTower addRefBuilding addSamsungTower buildInternalCore makeSeoulFacadeTex registerDestructibleBuilding stockBuilding',
@@ -76,6 +81,7 @@ const cleanup = {
 };
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
+  'battle/argos/index': 'paid', 'battle/armory': 'jointed',
   'battle/argos-plans': 'ids', 'battle/argos/state': 'state.chapters state.empty state.scanned state.visited state.heard here waterSeen chapters',
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command': 'captured command',
   'battle/contacts': 'edges', 'battle/decks': 'seen again shut.get(key)', 'battle/drivers': 'seen gone.get(c.tile.id)',
@@ -127,7 +133,7 @@ export function classify(row) {
   const file = row.file.replace(/^game-(map|mode)\/src\//, '').replace(/\.[cm]?[jt]sx?$/, '');
   const { op, path, target } = row;
   const loading = !path || has(assembly, file, path);
-  if (op === 'context') return file === 'audio/context' && path === 'gameAudioContext' ? '단일 장치' : '위반';
+  if (op === 'context') return file === 'audio/context' && ['gameAudioContext', 'musicAudioContext'].includes(path) ? '단일 장치' : '위반';
   if (op === 'reference') return target === 'indexedDB' && path ? '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';

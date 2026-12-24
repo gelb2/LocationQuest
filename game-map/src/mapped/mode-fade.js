@@ -7,6 +7,11 @@ export function mountModeFade() {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const ease = 'cubic-bezier(.4,0,.2,1)';
   const round = () => new Promise(requestAnimationFrame);
+  /** 새 화면을 여는 일을 단계마다 한 장씩 나눠 한다. 한 장에 몰면 0.1초 넘게 멈춘다. */
+  async function run(commit) {
+    const steps = commit();
+    while (steps?.next && !steps.next().done) await round();
+  }
   return async function change(snapshot, night, sound, commit, landing = false) {
     if (reduced.matches) {
       const image = snapshot();
@@ -20,7 +25,7 @@ export function mountModeFade() {
       veil.style.opacity = image ? '1' : '0';
       try {
         sound(.3);
-        commit();
+        await run(commit);
         await round();
         await veil.animate([{ opacity: image ? 1 : 0 }, { opacity: 0 }], { duration: 300, easing: ease }).finished;
       } finally {
@@ -37,7 +42,7 @@ export function mountModeFade() {
     try {
       await up.finished;
       performance.mark('모드 전환 가장 밝음');
-      commit();
+      await run(commit);
       // 새 화면의 첫 그림을 그린 다음에 걷는다. 한 번은 그리고, 한 번은 그 그림이 나온 것을 기다린다.
       await round();
       await round();

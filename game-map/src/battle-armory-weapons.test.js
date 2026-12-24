@@ -26,7 +26,7 @@ const combat = new Map([
   ['../world/buildings.js', data('export const debris = []')],
   ['../effects/spawn.js', data(`import { fired } from '${log}'; import { Vector3 } from '${three}';
     export const brassCasingMat = null, steelCasingMat = null, spawnImpactExplosion = null, spawnShellCasing = () => {}, spawnSprite = () => {};
-    const stream = { pos: new Vector3(), vel: new Vector3(), emitVel: new Vector3() };
+    const stream = { from: new Vector3(), pos: new Vector3(), vel: new Vector3(), emitVel: new Vector3() };
     export const takeFlame = () => stream;
     export const flameStreams = { push: s => fired.push(['flame', +s.vel.length().toFixed(3), ...s.pos.toArray().map(v => +v.toFixed(3)), +s.life.toFixed(3)]) };`)],
   ['./assets.js', data('export const CRUSHER_LEVEL = 0, FCS_SPECS = {}, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemies = [], enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null')],
@@ -69,8 +69,8 @@ registerHooks({ resolve(id, context, next) {
 } });
 globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} }, style: {} }), querySelectorAll: () => [] };
 
-// 무기 목록으로 옮기기 전(develop 7b9ba7ec9)의 코드에서 뽑은 값이다.
-const EXPECTED_FIRE = {"agl":[["grenade",36.761,0,0.7,1.55]],"hmg":[["tracer",96.003,0.22,0.45,2.65]],"cram":[["tracer",162.001,0,0.79,2.05]],"kashtan":[["tracer",142.001,-0.64,0.45,1.72],["tracer",142.001,0.64,0.45,1.72],["missile",86,1.02,0.8,0.5]],"flamer":[["flame",36.5,0,0.6,2.15,0.69]]};
+// 무기 목록으로 옮기기 전(develop 7b9ba7ec9)의 코드에서 뽑은 값이다. 화염의 속도는 사거리 40.8m의 값이다.
+const EXPECTED_FIRE = {"agl":[["grenade",36.761,0,0.7,1.55]],"hmg":[["tracer",96.003,0.22,0.45,2.65]],"cram":[["tracer",162.001,0,0.79,2.05]],"kashtan":[["tracer",142.001,-0.64,0.45,1.72],["tracer",142.001,0.64,0.45,1.72],["missile",86,1.02,0.8,0.5]],"flamer":[["flame",101.5,0,0.6,2.15,0.69]]};
 const EXPECTED_FLIGHT = [["main",-11.5,2.85],["podMissile",0,4.8],["grenade",-18,2.4],["enemyShell",-9.8,2.85],["missile",2.5,2.1],["enemyRocket",-1.8,2.1],["tracer",-2.5,1.1],["enemyTracer",-2.5,1.1]];
 const EXPECTED_HITS = {"main":{"direct":{"hurt":[["a",95]],"built":[],"burst":[1]},"jet":{"hurt":[["j",95]],"built":[],"burst":[1]},"splash":{"hurt":[["a",95],["in",65]],"built":[],"burst":[1]},"wall":{"hurt":[],"built":[155,95],"burst":[1]}},"podMissile":{"direct":{"hurt":[["a",68]],"built":[],"burst":[0.78]},"jet":{"hurt":[["j",80]],"built":[],"burst":[0.78]},"splash":{"hurt":[["a",68],["in",42]],"built":[],"burst":[0.78]},"wall":{"hurt":[],"built":[95],"burst":[0.78]}},"missile":{"direct":{"hurt":[["a",18]],"built":[],"burst":[0.55]},"jet":{"hurt":[["j",42]],"built":[],"burst":[0.55]},"splash":{"hurt":[["a",18],["in",6]],"built":[],"burst":[0.55]},"wall":{"hurt":[],"built":[20],"burst":[0.55]}},"grenade":{"direct":{"hurt":[["a",6]],"built":[],"burst":[0.42]},"jet":{"hurt":[["j",6]],"built":[],"burst":[0.42]},"splash":{"hurt":[["a",6],["in",4]],"built":[],"burst":[0.42]},"wall":{"hurt":[],"built":[12],"burst":[0.42]}},"tracer":{"direct":{"hurt":[["a",1.5]],"built":[],"burst":[]},"jet":{"hurt":[["j",4.5]],"built":[],"burst":[]},"splash":{"hurt":[["a",1.5]],"built":[],"burst":[]},"wall":{"hurt":[],"built":[2],"burst":[]}}};
 const EXPECTED_FLAME = {"light":[["light",3.2]],"heavy":[["heavy",1.8]],"air":[["air",2]],"wall":[4.5],"ground":[["light",2.4],["heavy",1.1]]};
@@ -81,7 +81,8 @@ test('부포가 쏘는 탄의 종류·속도·포구 위치가 그대로다', as
   const seen = {};
   for (const id of ['agl', 'hmg', 'cram', 'kashtan', 'flamer']) {
     fired.length = 0;
-    const head = new T.Object3D(), mod = { userData: { id, head } };
+    const mod = new T.Object3D(), head = new T.Object3D();
+    mod.add(head); mod.userData = { id, head };
     fireSingleSecondary(mod, new T.Vector3(0, .55, 60), id === 'kashtan', null);
     seen[id] = structuredClone(fired);
   }
@@ -95,7 +96,8 @@ test('탄 종류마다 중력과 수명이 그대로다', async () => {
     api.spawnProjectile({ pos: new T.Vector3(), vel: new T.Vector3(1, 0, 0), kind });
   pool.dispose();
   assert.deepEqual(shot, EXPECTED_FLIGHT);
-  assert.deepEqual([api.POD_MAX_GAUGE, api.POD_RECHARGE_RATE, api.weaponTargetModes], [4, .36, { main: 'both', pod: 'both', kashtan: 'both', cram: 'both', hmg: 'both', agl: 'ground', flamer: 'ground' }]);
+  assert.deepEqual([api.POD_MAX_GAUGE, api.POD_RECHARGE_RATE, api.weaponTargetModes], [4, .36, { main: 'both', pod: 'both', kashtan: 'both', cram: 'both', hmg: 'both', agl: 'ground', flamer: 'ground',
+    losat: 'ground', mlrs: 'ground', autocannon30: 'both', mortar120: 'ground', flak20: 'both' }]);
 });
 
 test('직격 피해·살상반경·건물 피해가 그대로다', async () => {
@@ -132,7 +134,7 @@ test('화염의 직격·바닥 불 피해와 건물 피해가 그대로다', asy
   const { enemies } = await import(update.get('../enemies/assets.js'));
   const { homes } = await import(update.get('../world/buildings.js'));
   const unit = (id, x, kind) => { const root = new T.Object3D(); root.position.set(x, 10, 0); return { id, kind, radius: 1, alive: true, root }; };
-  const stream = () => ({ pos: new T.Vector3(0, 10, 0), vel: new T.Vector3(), emitPos: new T.Vector3(), emitVel: new T.Vector3(), offset: new T.Vector3(), age: 0, life: 9, emitAcc: 0 });
+  const stream = () => ({ from: new T.Vector3(0, 10, 0), pos: new T.Vector3(0, 10, 0), vel: new T.Vector3(), emitPos: new T.Vector3(), emitVel: new T.Vector3(), offset: new T.Vector3(), age: 0, life: 9, emitAcc: 0 });
   const seen = {};
   for (const kind of ['light', 'heavy', 'air']) {
     enemies.length = homes.length = hurt.length = 0;

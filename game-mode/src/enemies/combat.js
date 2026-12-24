@@ -7,7 +7,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { weaponModules } from '../tank/modules.js';
-import { KASHTAN_MISSILE, WEAPON_CATALOG } from '../weapons/catalog.js';
+import { FLAME_FLIGHT, KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { debris } from '../world/buildings.js';
 import { brassCasingMat, flameStreams, spawnImpactExplosion, spawnShellCasing, spawnSprite, steelCasingMat, takeFlame } from '../effects/spawn.js';
 import { matchesTargetMode, spawnProjectile, weaponTargetModes } from '../weapons/guns.js';
@@ -241,38 +241,38 @@ function inFront(enemy, sin, cos) {
   return dx * sin + dz * cos >= frontArc * Math.hypot(dx, dz);
 }
 
-/** 다른 부포가 겨누고 있는 적. */
-function heldByOther(enemy, turretKey) {
+/** 다른 부포가 겨누고 있는 적. 같은 부포가 여러 문이면 `self` 가 아닌 문을 모두 센다. */
+function heldByOther(enemy, turretKey, self) {
   for (let i = 0; i < weaponModules.length; i++) {
     const data = weaponModules[i].userData;
-    if (data.id !== turretKey && data.target === enemy) return true;
+    if ((self ? data !== self : data.id !== turretKey) && data.target === enemy) return true;
   }
   return false;
 }
 
 // 부포가 고르는 차례: 안 잡힌 앞 0, 안 잡힌 뒤 1, 잡힌 앞 2, 잡힌 뒤 3.
-function turretRank(enemy, turretKey, claims, sin, cos) {
-  return (claims > 0 || heldByOther(enemy, turretKey) ? 2 : 0) + (inFront(enemy, sin, cos) ? 0 : 1);
+function turretRank(enemy, turretKey, claims, sin, cos, self) {
+  return (claims > 0 || heldByOther(enemy, turretKey, self) ? 2 : 0) + (inFront(enemy, sin, cos) ? 0 : 1);
 }
 
 function engageable(enemy, roeMode, originWorld, spec) {
   if (!enemy.alive || !enemy.root.visible || !matchesTargetMode(roeMode, enemy)) return false;
   const d = originWorld.distanceTo(enemy.root.position);
-  return d >= spec.minRange && d <= spec.maxRange && (!field.ready || field.sees(enemy)); // 건물에 가린 적은 겨누지 않는다
+  return d >= spec.minRange && d <= spec.maxRange && (spec.indirect || !field.ready || field.sees(enemy)); // 건물에 가린 적은 곡사만 겨눈다
 }
 
 /** 지금 겨누는 적보다 앞선 차례의 안 잡힌 적이 있는지. */
-function freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, sin, cos) {
+function freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, sin, cos, self) {
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
-    const other = turretRank(e, turretKey, claimedCounts.get(e.id) || 0, sin, cos);
+    const other = turretRank(e, turretKey, claimedCounts.get(e.id) || 0, sin, cos, self);
     if (other < 2 && other < rank && engageable(e, roeMode, originWorld, spec)) return true;
   }
   return false;
 }
 
 const fireControl = { origin: null, time: 0, min: 0, max: 0, pitchBlocked: false };
-export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts, pitchBlocked = false) {
+export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts, pitchBlocked = false, self) {
   const spec = FCS_SPECS[turretKey];
   const roeMode = weaponTargetModes[turretKey] || 'both';
   if (field.ready && turretKey === 'main') {
@@ -291,8 +291,8 @@ export function pickTargetForTurret(turretKey, originWorld, currentTarget, claim
   const yaw = forward ? field.travelYaw() : 0, sin = Math.sin(yaw), cos = Math.cos(yaw);
   if (currentTarget && engageable(currentTarget, roeMode, originWorld, spec)) {
     const claims = claimedCounts.get(currentTarget.id) || 0;
-    const rank = forward ? turretRank(currentTarget, turretKey, claims, sin, cos) : 0;
-    if (!rank || !freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, sin, cos)) {
+    const rank = forward ? turretRank(currentTarget, turretKey, claims, sin, cos, self) : 0;
+    if (!rank || !freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, sin, cos, self)) {
       claimedCounts.set(currentTarget.id, claims + 1);
       return currentTarget;
     }
@@ -302,7 +302,7 @@ export function pickTargetForTurret(turretKey, originWorld, currentTarget, claim
     const e = enemies[i];
     if (!engageable(e, roeMode, originWorld, spec)) continue;
     const claims = claimedCounts.get(e.id) || 0;
-    const rank = forward ? turretRank(e, turretKey, claims, sin, cos) : 0;
+    const rank = forward ? turretRank(e, turretKey, claims, sin, cos, self) : 0;
     const affinity = (spec.prefer[e.kind] || 1.0) * (e.isJet && (turretKey === 'kashtan' || turretKey === 'cram') ? 1.55 : 1.0);
     const score = affinity * 100 - originWorld.distanceTo(e.root.position) * 0.32 - claims * 220;
     if (rank < bestRank || rank === bestRank && score > bestScore) { bestRank = rank; bestScore = score; best = e; }
@@ -385,10 +385,14 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     }
   } else if (id === 'flamer') {
     const stream = takeFlame();
-    const muz = stream.pos.copy(origin).addScaledVector(fwd, 2.15).addScaledVector(up, 0.05);
+    // 쏘기로 한 표적은 줄기가 나는 동안 사거리 선을 넘어 달아나도 불이 닿으면 피해를 받는다.
+    stream.target = tgtObj;
+    // 사거리는 화력관제가 재는 점(부포 위 0.75m)에서 잰다.
+    stream.from.set(0, 0.75, 0).applyMatrix4(mod.matrixWorld);
+    const muz = stream.pos.copy(origin).addScaledVector(fwd, FLAME_FLIGHT.nozzleM).addScaledVector(up, 0.05);
     // Aim slightly lofted to compensate gravity so napalm stream arcs naturally onto target
     const streamDir = stream.vel.copy(aimPointWorld ? aimDir : fwd);
-    streamDir.y = THREE.MathUtils.clamp(streamDir.y + 0.075, -0.35, 0.42);
+    streamDir.y = THREE.MathUtils.clamp(streamDir.y + 0.075, -0.9, 0.75);
     streamDir.normalize();
     const spd = WEAPON_CATALOG.flamer.muzzleSpeed + Math.random() * 5;
     if (field.ready) field.onShot('flame', false);
@@ -407,7 +411,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
       useCloud: true, rotVel: (Math.random() - 0.5) * 5.0
     });
     audio.playFlameBurst();
-  }
+  } else late.fireAdded?.(mod, id, origin, fwd, right, up, aimDir, dist, resolvedAim); // 잔해로 여는 부포(weapons/added.js)
 }
 
 function firePendingSecondary(mod, x, y, z, missile, target) {
@@ -420,7 +424,8 @@ export function fireSecondaryWeapons() {
     if (mod.userData.stowed) continue; // 무장고에서 뺀 부포
     const aim = target?.alive ? getEnemyAimPos(target, _tmpTgtPos) : null;
     const flame = id === 'flamer', grenade = id === 'agl';
-    const count = flame ? 22 : grenade ? 3 : 6, gap = flame ? 56 : grenade ? 220 : 85;
+    const slow = id === 'losat' || id === 'mortar120' || id === 'mlrs';
+    const count = flame ? 22 : grenade ? 3 : slow ? 1 : 6, gap = flame ? 56 : grenade ? 220 : 85;
     for (let k = 0; k < count; k++) {
       after(k * gap, firePendingSecondary, mod, aim, !flame && k === 2, aim ? target : null);
     }

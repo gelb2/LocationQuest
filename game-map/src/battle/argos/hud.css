@@ -175,6 +175,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
   #battle-hints { flex-direction: column; gap: 4px; }
 }
 
+/* 티커와 말풍선의 한국어는 copy/bind.js가 낱말을 묶는다. keep-all은 iOS에서 숫자 속 쉼표 뒤를 끊는다. */
 /* 전차 위 말풍선: 왼쪽 로그의 글자와 어두운 바탕에 전차를 가리키는 꼬리를 단다. */
 #argos-talk {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; isolation: isolate;
@@ -191,13 +192,12 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
 }
 #battle-hud:has(#argos-archive:not([hidden])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
 .talk-title { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 2px; font-size: calc(var(--log-size) * 4 / 3); font-weight: 700; line-height: 1.35; }
-.talk-title span { word-break: keep-all; text-wrap: balance; }
+.talk-title span { overflow-wrap: anywhere; text-wrap: balance; }
 .talk-title i { display: flex; flex: none; gap: 3px; margin: .3em 0 0 auto; }
 .talk-title u { width: 4px; height: .7em; border: 1px solid var(--log-ink); box-sizing: border-box; }
 .talk-title u[data-read] { background: var(--log-ink); }
 .talk-title u[hidden], .talk-row[hidden] { display: none; }
-.talk-row { margin: 0; word-break: keep-all; text-wrap: pretty; }
-#argos-talk:lang(ja) :is(.talk-title span, .talk-row) { word-break: normal; }
+.talk-row { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .talk-row b { margin-right: 8px; font-weight: 700; }
 .talk-row b:empty { display: none; }
 .talk-row[data-age='1'] { opacity: var(--log-age-3); }
@@ -205,7 +205,11 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
 /* 커서는 자리를 차지하지 않아 줄바꿈과 판 크기가 그대로다. */
 .talk-row[data-cursor] .talk-said::after { content: '_'; position: absolute; animation: argos-cursor 1s step-end infinite; }
 .talk-rest { visibility: hidden; }
-body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300px, 49cqw), 100cqw - 24px); padding: 10px 20px 18px; line-height: 1.45; }
+body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300px, 44cqw), 100cqw - 24px); padding: 10px 20px 18px; line-height: 1.45; }
+/* 아주 낮은 화면은 타격 단추와 무전 사이의 높이가 모자라 여백을 줄이고 옆으로 편다. */
+@container (height < 340px) {
+  body[data-battle][data-device=phone] #argos-talk { max-width: 370px; padding: 7px 18px 15px; line-height: 1.38; }
+}
 /* 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸. */
 #argos-signal {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; box-sizing: border-box;

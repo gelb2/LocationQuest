@@ -189,6 +189,8 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
 }
 /* 높이가 낮으면 표적 단추가 조작판 왼쪽에 나온다. 곡 목록은 그 왼쪽에서 끝난다. */
 @container (orientation: landscape) and (height < 426px) {
+  /* 곡 목록은 위로 자란다. 접힌 시계를 덮지 않게 두 줄 반까지만 펴고 나머지는 밀어 본다. */
+  body[data-battle][data-device=phone] .music-space .music-list { max-height: 112px; }
   body[data-battle][data-device=phone] {
     --battle-dock-end: calc(var(--battle-right) + var(--battle-fire-width) + var(--battle-pad-small) + 14px);
   }
@@ -271,7 +273,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
 .command-cell[data-direction=right] svg { rotate: 90deg; }
 .command-cell[data-direction=down] svg { rotate: 180deg; }
 #battle-command.weapon-mode { background: none; }
-.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden] { display: none; }
+.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden], #battle-command .command-weapons button[hidden] { display: none; }
 .command-weapons {
   --weapons-bottom: calc(var(--battle-bottom) + 26px);
   --weapons-height: min(320px, calc(100% - var(--weapons-bottom) - 8px));
@@ -507,3 +509,8 @@ body[data-battle]:is([data-device=phone], [data-input=touch]):has(.music-list:no
 #battle-hud[data-command] #battle-breach { display: none; }
 body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0; transition: opacity .3s ease; }
 @media (prefers-reduced-motion: reduce) { body[data-battle][data-battle-idle] #battle-breach { transition: none; } }
+
+/* 낮은 화면의 멈춤 화면은 아랫줄(언어·무장고)이 아래 상태 글 자리까지 내려오므로 상태 글을 감춘다. */
+@container (height < 500px) {
+  body[data-battle] #battle-hud:has(#battle-command[data-paused]) .field-status { visibility: hidden; }
+}

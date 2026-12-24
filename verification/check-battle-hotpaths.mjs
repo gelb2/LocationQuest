@@ -25,12 +25,13 @@ function indexReader(paths) {
 }
 const read = staged ? indexReader(files) : f => readFileSync(f, 'utf8');
 const audit = ['위치\t함수\t연산\t수신자\t판정\t원문'];
-let count = 0, contexts = 0;
+let count = 0;
+const contexts = new Set(); // 효과음과 음악의 장치를 만드는 함수. 함수마다 한 곳이다.
 for (const file of files) {
   for (const row of inspectSource(file, read(file))) {
     const { line, column, op, path, target, expression } = row;
     let action = classify(row);
-    if (action === '단일 장치' && ++contexts > 1) action = '위반';
+    if (action === '단일 장치' && contexts.size === contexts.add(path).size) action = '위반';
     const detail = [file + ':' + line + ':' + column, path || '모듈 초기화', op, target, action, expression]
       .map(s => s.replace(/\s+/g, ' ')).join('\t');
     if (action === '위반') { console.error(detail); count++; }

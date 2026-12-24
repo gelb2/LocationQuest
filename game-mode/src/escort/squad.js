@@ -1,11 +1,12 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
-// 호위전차 네 대의 투입, 60초 교전, 체력, 회수. 모양과 강하는 밖에서 받는다.
+// 호위전차 네 대의 투입, 교전, 체력. 부서질 때까지 함께 싸운다. 모양과 강하는 밖에서 받는다.
 import * as THREE from '../compat/three.js';
 import { detachAndFlingTurret } from '../enemies/assets.js';
 import { spawnImpactExplosion } from '../effects/spawn.js';
 import { spawnWreckDebris } from '../enemies/combat.js';
 import { knockOut, releaseWrecks } from '../enemies/wrecks.js';
 import { field } from '../field/hook.js';
+import { rockPitch, rockRoll, rollPull, settleRock } from '../tank/rock.js';
 import { cannon, createGunnery, makeGuns } from './fire.js';
 import { body, createMarch } from './move.js';
 
@@ -17,7 +18,7 @@ export const escortSeats = [
   { weapon: 'hmg', x: 0, z: 1 },
 ];
 export const escortRules = Object.freeze({
-  lasts: 60, hp: 1740, aimY: 1.7,
+  hp: 1740, aimY: 1.7,
   harm: Object.freeze({ enemyShell: 58, enemyRocket: 20, enemyTracer: 2 }), // 건물이 받는 피해와 같은 값
   bomb: Object.freeze({ hit: 85, reach: 14.5 }),   // 폭탄이 지상 적에게 주는 피해와 같은 식: hit × (1 - 거리 / 16)
   crash: Object.freeze({ hit: 85, reach: 8.5 }),   // 떨어지는 헬기·전투기 잔해. 식은 폭탄과 같고 거리는 주포 스플래시와 같다
@@ -26,27 +27,32 @@ export const escortRules = Object.freeze({
 const spot = new THREE.Vector3();
 
 /**
- * 호위전차 부대. `shapes` 는 차례대로 네 대의 모양이다: `root, turretYaw, gunPitch, barrelGrp, auxMgHead, mgBarrelGrp, slotMod` 와
+ * 호위전차 부대. `shapes` 는 차례대로 네 대의 모양이다: `root, chassis, turretYaw, gunPitch, barrelGrp, auxMgHead, mgBarrelGrp, slotMod` 와
  * 있으면 쓰는 `roll(왼쪽, 오른쪽)`. `launch(차례 목록)` 은 강하를 시작하고, 못 하면 false 를 돌려준다. 출격이 끝나면 `onReady` 를 부른다.
  * 부서지면 `soot` 을 1 로 적고 다시 부를 때 0 으로 되돌린다. `idle(shape, dt)` 는 조준과 무관한 움직임(레이더, 반동, 해치)이다.
  */
-export function createEscort({ shapes, launch, idle, tank, enemies, policy, camera }) {
+export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   const units = shapes.map((shape, index) => ({
     escort: true, index, post: escortSeats[index], shape, root: shape.root, slot: shape.slotMod,
     turretGrp: shape.turretYaw, turretX: shape.turretYaw.position.x, turretY: shape.turretYaw.position.y, turretZ: shape.turretYaw.position.z,
-    kind: 'heavy', state: 'idle', live: false, alive: false, hp: 0, maxHp: escortRules.hp, until: 0,
-    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, fall: 0, fellAt: -9,
+    kind: 'heavy', state: 'idle', live: false, alive: false, hp: 0, maxHp: escortRules.hp,
+    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, rollAng: 0, rollVel: 0, fall: 0, fellAt: -9,
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
     way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
-    speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, hidden: 0,
+    shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
+    speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, lostFor: 0,
   }));
-  const march = createMarch({ field, tank, enemies, units, policy, camera }), gunnery = createGunnery({ enemies, units });
+  const march = createMarch({ field, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
   const missing = [];
 
-  function refill(unit) {
-    unit.hp = unit.maxHp;
-    unit.until = field.clock + escortRules.lasts;
-    if (unit.state === 'leave') { unit.state = 'fight'; unit.way = 'wait'; unit.thinkAt = 0; }
+  /** 쏘거나 떨어진 차체를 우리 전차와 같은 식으로 흔든다. */
+  function sway(unit, dt) {
+    const { chassis, turretYaw } = unit.shape, yaw = turretYaw.rotation.y;
+    unit.rollVel += rollPull(0, unit.rollAng, unit.rollVel) * dt;
+    unit.rollAng += unit.rollVel * dt;
+    unit.hullRock = settleRock(unit.hullRock, dt);
+    chassis.rotation.x = rockPitch(unit.hullRock, yaw);
+    chassis.rotation.z = rockRoll(unit.hullRock, yaw) + unit.rollAng;
   }
   /** 부서진 차체를 잔해 목록에서 뺀다. */
   function clean(unit) {
@@ -76,7 +82,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
       field.stats.escort.sent += missing.length;
     }
     let filled = missing.length > 0;
-    for (let i = 0; i < units.length; i++) if (units[i].live) { refill(units[i]); filled = true; }
+    for (let i = 0; i < units.length; i++) if (units[i].live) { units[i].hp = units[i].maxHp; filled = true; }
     return filled;
   }
   /** 컨테이너에서 나와 싸울 수 있게 된 순간. */
@@ -89,10 +95,10 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
     unit.live = unit.alive = true;
     unit.state = 'fight';
     unit.hp = unit.maxHp;
-    unit.until = clock + escortRules.lasts;
     unit.way = 'wait'; unit.road = null; unit.chasing = false;
-    unit.fall = unit.hullRock = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.hidden = 0;
-    unit.roadAt = unit.forceUntil = unit.step = 0;
+    unit.fall = unit.hullRock = unit.rollAng = unit.rollVel = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
+    unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
+    unit.shapeOf = null; unit.reach = 16; unit.gait = 1;
     unit.thinkAt = clock + index * .125; unit.pickAt = clock + index * .11;
     unit.markAt = clock; unit.markX = position.x; unit.markZ = position.z;
     for (let g = 0; g < unit.guns.length; g++) { unit.guns[g].target = unit.guns[g].skip = null; unit.guns[g].idle = 0; }
@@ -130,26 +136,17 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
 
   return {
     units, deployEscort, onReady,
-    /** 가장 오래 남은 기체의 남은 시간(초). */
-    remaining() {
-      let most = 0;
-      for (let i = 0; i < units.length; i++) if (units[i].live) most = Math.max(most, units[i].until - field.clock);
-      return Math.max(0, most);
-    },
     step(dt) {
       march.track(dt);
       for (let i = 0; i < units.length; i++) {
         const unit = units[i];
         if (unit.state === 'wreck' && !unit.turretGrp.visible) unit.turretGrp.scale.setScalar(0); // 날아간 포탑은 차체보다 먼저 사라진다
         if (unit.state === 'wreck' && unit.shape.flashLife > 0) idle?.(unit.shape, dt); // 쏘던 순간 부서지면 남은 화염을 마저 끈다
+        if (unit.live) march.step(unit, dt);
+        if (unit.live || unit.state === 'wreck') sway(unit, dt);
         if (!unit.live) continue;
-        if (unit.state === 'fight' && field.clock >= unit.until) { unit.state = 'leave'; unit.way = 'wait'; unit.thinkAt = 0; unit.hidden = 0; }
-        march.step(unit, dt);
         idle?.(unit.shape, dt);
         gunnery.step(unit, dt);
-        if (unit.state !== 'leave') continue;
-        unit.hidden = field.unseen(unit.root.position, 6) ? unit.hidden + dt : 0;
-        if (unit.hidden > .3) { field.stats.escort.recalled++; leaveFight(unit, 'idle'); unit.root.visible = false; }
       }
     },
     /** 적탄이 닿은 기체. 차체 크기의 상자로 본다. */

@@ -79,6 +79,15 @@ export class Parts {
     return this;
   }
 
+  /** 이미 빚은 부품을 옮겨 붙인다. */
+  copy(from, [x, y, z]) {
+    const start = this.position.length / 3;
+    for (let i = 0; i < from.position.length; i += 3) this.position.push(from.position[i] + x, from.position[i + 1] + y, from.position[i + 2] + z);
+    for (const name of ['normal', 'color', 'finish']) for (let i = 0; i < from[name].length; i += 3) this[name].push(from[name][i], from[name][i + 1], from[name][i + 2]);
+    for (let i = 0; i < from.index.length; i += 3) this.index.push(start + from.index[i], start + from.index[i + 1], start + from.index[i + 2]);
+    return this;
+  }
+
   /** A box of [width, height, depth] around a middle point. `soft` is how much of each edge is cut. */
   box(size, middle, hex, { soft = .008, turn: angles, ...finish } = {}) {
     const start = this.position.length / 3, cut = Math.min(soft, size[0] * .3, size[1] * .3, size[2] * .3);

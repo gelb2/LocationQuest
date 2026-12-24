@@ -8,6 +8,8 @@
 
 [What the Seoul map completion report measured](research/SEOUL-AI-REPORTS-20261222.md) · Korean report with original research links and [data for 32 areas](research/SEOUL-AI-REPORTS-20261222.csv)
 
+CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
+
 ## I leave the verdict to Reddit
 
 I honestly don't know how good my project is. We live in a time when people say you can crank out GTA6 and all of New York City in 10 minutes, as a web game or diorama page that holds 60 fps. So I won't judge it myself. I made this repository public and posted it on Reddit. Take a look at [the Reddit thread](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>) and judge for yourself.
@@ -71,13 +73,19 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
 
 Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
 
-[Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+
+## Intro Video
+
+<a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4"><img src="records/screens-20261224/argos-intro-en.webp" alt="Preview of the ARGOS intro video: the tank destroys an armored column and helicopters as buildings collapse" width="860"></a>
+
+[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · 1 min 6 s, 1920×1080, sound effects. Made with the game's Seoul map, tank, enemies, and building collapses.
 
 ## Home Screen
 
 The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D flight above Seoul. The camera flies a figure eight over the Han River in about 90 seconds, past the 63 Building in Yeouido, N Seoul Tower on Namsan, Lotte World Tower in Jamsil, and the Han River bridges in sunset light.
 
-<!-- 그림 자리: intro-home -->
+<img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul at sunset" width="860">
 
 - `서울 탐색`: descends from the flight into the Seoul 3D map.
 - `ARGOS 투입`: opens the operation map over the flight.
@@ -88,7 +96,15 @@ The links below lead to the Gwangju map, the Gwangju battle, your courses, AI co
 
 The exploration map is the battlefield. The tank drives, aims, fires, and calls the next enemy wave by itself. Use the arrow keys, WASD, or the on-screen pad to drive it yourself; three seconds after you let go, it takes over again.
 
-<!-- 그림 자리: intro-battle -->
+<img src="records/screens-20261224/euljiro-en.jpg" alt="The tank firing on a street in Euljiro, with the battle log, minimap, and gun camera" width="860">
+<p><sub>Battle in Euljiro. Screen as of December 24, 2026</sub></p>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/gwanghwamun-en.jpg" alt="Battle in front of Gwanghwamun" width="420"><br><sub>Gwanghwamun</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/river-en.jpg" alt="Battle on the Han River" width="420"><br><sub>Han River</sub></td>
+</tr>
+</table>
 
 - **Operation map.** Pick a starting point among twelve places in Seoul, then a route through 3, 5, or 12 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
 - **Enemies.** Waves draw on eight types each of tanks, armored vehicles, helicopters, and fighter jets.
@@ -97,6 +113,53 @@ The exploration map is the battlefield. The tank drives, aims, fires, and calls 
 - **Languages.** Battle text is available in Korean, English, Japanese, and German.
 
 [Choose an operation in Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Gwangju battle](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+
+### Controls
+
+Open <https://locationquest.rainmaker8492.workers.dev> and tap `ARGOS 투입` (Deploy ARGOS). It runs in the browser with no installation or sign-in. The game is drawn in landscape.
+
+| Action | Keyboard | Phone and tablet |
+| --- | --- | --- |
+| Drive yourself | Arrow keys, WASD | Pad on the left |
+| Main guns, missiles | Space, Q | Main gun and missile buttons on the right; the tank also fires by itself |
+| Next target | R | Target button |
+| Strategic strikes | 1, 2, 4 | Strike buttons |
+| Command menu | Tab | Command button |
+| Records | H | Records button |
+| Pause | Esc | Pause button |
+
+On phones and tablets the battle buttons are icons, and the time is shown on a pocket watch.
+
+<img src="records/screens-20261224/phone-en.jpg" alt="Battle on a phone in landscape with the driving pad, pocket watch, and icon buttons" width="640">
+
+### Strategic Strikes
+
+Destroying and damaging enemies and scanning places fill the `Breach` gauge. You spend it to call a strike yourself; autopilot never fires one.
+
+| Strike | Gauge | What it does |
+| --- | ---: | --- |
+| Escort tanks | 35% | Four unmanned HT-01 escort tanks drop in and fight alongside you until they are destroyed |
+| IFF invert | 50% | For 45 seconds enemy fighters attack enemy ground forces |
+| Rods from God | 100% | A white-hot column strikes the ground you pick and a mushroom cloud rises. Buildings reached by the shock wave collapse |
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/escort-en.jpg" alt="HT-01 escort tanks fighting around the tank" width="420"><br><sub>Escort tanks</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/rod-en.jpg" alt="Fireball and cloud where Rods from God struck" width="420"><br><sub>Rods from God</sub></td>
+</tr>
+</table>
+
+### Debrief
+
+When a run ends at Sillim-dong or you abort the operation, the debrief panel opens. It shows the time, distance driven, kills by unit type, buildings destroyed, and strikes used. `Sortie again` restarts from Euljiro 3-ga, and `To armory` opens the armory.
+
+<img src="records/screens-20261224/debrief-en.jpg" alt="Debrief panel showing time, distance, and kills" width="860">
+
+### Armory
+
+Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to anti-ground, anti-air, or dual engagement. Loadout and rules of engagement are saved on the device.
+
+<img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
 
 ## Game Screens
 
@@ -124,7 +187,18 @@ These screenshots were taken on December 6, 2026 using test data. The green pict
 
 All of Seoul, built from public terrain, building, road, river, and bridge data, with trees and landmark models. Tap the place name at the top left to pick a landmark or district. Switch between morning, noon, sunset, and night, or run the time-lapse, and the sky and shadows follow the sun.
 
-<!-- 그림 자리: intro-seoul -->
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jongno.jpg" alt="3D map of the Jongno and Gwanghwamun area of Seoul from above" width="420"><br><sub>Jongno and Gwanghwamun, Seoul</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jamsil.jpg" alt="3D map of Jamsil, Seoul from above" width="420"><br><sub>Jamsil, Seoul</sub></td>
+</tr>
+</table>
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-yeongdeungpo.jpg" alt="3D map of Yeongdeungpo, Seoul from above" width="420"><br><sub>Yeongdeungpo, Seoul</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="3D map of the Gyeongancheon waterfront in Gwangju from above" width="420"><br><sub>Gyeongancheon, Gwangju, Gyeonggi-do</sub></td>
+</tr>
+</table>
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 
@@ -261,6 +335,7 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Check the requirements and scope | [PRD](en/PRD.en.md) |
 | Find the canonical spec that defines the rules | [Documentation map](en/CANONICAL.en.md) |
 | Find the cause and fix of a failure | [Troubleshooting](en/TROUBLESHOOTING.en.md) |
+| Find work orders the agent did not carry out and who refused them | [Refused work orders](en/REFUSED-WORK-ORDERS.en.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
 | Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |

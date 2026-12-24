@@ -11,6 +11,9 @@ import { measureEffects } from './sound.mjs';
 const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
 const units = readdirSync(specFolder).filter(x => x.endsWith('.json')).map(file =>
   JSON.parse(readFileSync(new URL(file, specFolder))).id).sort();
+// 시험실에 함께 서는 호위전차 네 대와 수송 장비(game-mode/src/escort/exhibit.js).
+const escorts = ['ht01-agl', 'ht01-cram', 'ht01-hmg', 'ht01-kashtan', 'molot', 'molot-drop'];
+const exhibits = [...units, ...escorts].sort();
 const map = '/game-map/index.html?';
 const setting = 'lq-game-mode-sound';
 const report = page => page.evaluate(() => {
@@ -145,9 +148,9 @@ async function lab({ start, page, record, capture }) {
   await page.locator('#btn-lab').click();
   await visible(page, '#lab.open');
   const options = await page.locator('#lab-units [data-unit]').evaluateAll(all => all.map(el => el.dataset.unit));
-  record('등록된 기종', { expected: units, actual: options });
+  record('등록된 기종', { expected: exhibits, actual: options });
   assert.ok(units.length && units.every(Boolean));
-  assert.deepEqual([...options].sort(), units);
+  assert.deepEqual([...options].sort(), exhibits);
   const frames = [];
   for (const id of options) {
     const button = page.locator('#lab-units [data-unit="' + id + '"]');
@@ -160,6 +163,13 @@ async function lab({ start, page, record, capture }) {
     });
     await button.click();
     await page.waitForFunction(n => window.__lq.renderer.info.render.frame > n + 1, previous.frame);
+    // 강하는 하늘에서 시작해 몇 초 뒤에 모형이 보인다.
+    if (id === 'molot-drop') await page.waitForFunction(before => {
+      let shown = false;
+      const existing = new Set(before);
+      window.__lq.scene.traverseVisible(o => { shown ||= o.isMesh && !existing.has(o.id); });
+      return shown;
+    }, previous.ids, { timeout: 15000 });
     const sample = await page.evaluate(before => {
       const { renderer, scene } = window.__lq;
       const { frame, calls, triangles } = renderer.info.render;
