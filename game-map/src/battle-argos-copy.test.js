@@ -281,9 +281,9 @@ test('새 작전이 아닌 다음 전투에도 시작 뉴스와 장소 방송은
     const place = more.filter(item => item.situation === 'RADIO_EULJIRO_STOP').map(item => ko.radio[item.id].text);
     assert.ok(first.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
     if (only) {
-      // 원문만 있으면 들은 방송은 새 작전 전에 다시 나오지 않는다.
+      // 원문만 있으면 들은 뉴스는 새 작전 전에 다시 나오지 않는다. 장소 방송은 말풍선의 짝이라 원문이 다시 나온다.
       for (const { id } of originalNews) assert.ok(!second.texts().includes(ko.radio[id].text), id);
-      assert.ok(!second.texts().includes(ko.radio.RADIO_EULJIRO_STOP.text));
+      assert.equal(second.texts().filter(text => text === ko.radio.RADIO_EULJIRO_STOP.text).length, 1);
     } else {
       assert.equal(second.texts().filter(text => place.includes(text)).length, 1);
       for (const { id } of originalNews) {
@@ -320,7 +320,7 @@ test('들은 기록만 있던 저장은 원문을 들은 것으로 보고 다음
   assert.equal(f.texts().filter(text => added_.includes(text)).length, 1);
 });
 
-test('다음 회차에는 묶음에 다른 문구가 있는 장소 방송만 다시 나온다', async () => {
+test('다음 회차에도 장소 방송은 말풍선과 함께 나오고, 다른 문구가 있으면 그것을 고른다', async () => {
   await sendOnly([added('c-again', 'NEWS_EAST_SEA_GANGWON'), edited('NEWS_EUROPE_HAMBURG', {})].filter(Boolean));
   const f = fixture({ heard: newsHeard });
   const pass = () => {
@@ -331,9 +331,8 @@ test('다음 회차에는 묶음에 다른 문구가 있는 장소 방송만 다
   assert.deepEqual(f.texts().sort(), [ko.radio.NEWS_EAST_SEA_GANGWON.text, ko.radio.NEWS_EUROPE_HAMBURG.text].sort());
   f.argos.loop(1);
   pass();
-  // 함부르크는 원문 하나라 다시 나오지 않는다.
-  assert.equal(f.shown.length, 3);
-  assert.equal(f.texts()[2], 'c-again 본문');
+  // 함부르크는 원문 하나라 같은 문구가 다시 나온다.
+  assert.deepEqual(f.texts().slice(2).sort(), ['c-again 본문', ko.radio.NEWS_EUROPE_HAMBURG.text].sort());
 });
 
 test('원래 뉴스를 끄면 묶음의 다른 문구가 그 시각에 나온다', async () => {
