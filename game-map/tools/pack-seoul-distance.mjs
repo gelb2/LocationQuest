@@ -127,7 +127,7 @@ export async function namsanOverview(meta, center, boxes, heights, picture, writ
 // the opaque haze in film.js. Keep that part of the original picture without
 // resampling, plus all pixels around the temporary ground out to 1,600 m.
 export async function towerDistance(meta, boxes, heights, picture, write) {
-  const { ringGeometry, towerNodes, towerMinEye } = await import('../src/world-real/far-ground.js');
+  const { towerNodes, towerMinEye } = await import('../src/world-real/far-ground.js'), { ringGeometry } = await import('../src/world-real/far-ridges.js');
   const { towerSite } = await import('../src/world-real/street-buildings/namsan-tower.js');
   const geometry = ringGeometry();
   const { col, row, mask } = towerNodes(meta, towerSite, geometry);
