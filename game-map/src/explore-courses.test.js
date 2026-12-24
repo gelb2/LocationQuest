@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { courses, factsOf, factsText, lineOf, placesOf, samplesOf } from './explore/courses/catalog.js';
-import { makeSession } from './explore/courses/session.js';
+import { makeBeat, makeSession } from './explore/courses/session.js';
 import { makeVisit } from './explore/courses/visit.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url)), read = path => readFileSync(root + path, 'utf8');
@@ -131,14 +131,14 @@ test('뒤로 갔다가 앞으로 오면 주소에 적힌 코스와 장소를 다
   screen.entries.unshift('');
   screen.at = 1;
   it.take();
-  it.go(0); screen.on = false; visit.look(); visit.tick();
+  it.go(0); screen.on = false; visit.look();
   assert.deepEqual([session.now(), screen.entries], [undefined, ['', course.id + '/2']], '떠난 기록의 주소는 그대로다');
   assert.deepEqual(it.take(), [['route', 0], ['back']]);
-  it.go(1); session.end(); visit.look(); visit.tick();
+  it.go(1); session.end(); visit.look();
   assert.equal(session.now(), undefined, '화면이 준비되기 전에는 열지 않는다');
-  screen.on = true; visit.tick();
+  screen.on = true; visit.look();
   assert.deepEqual([session.now().stop, screen.entries], [1, ['', course.id + '/2']]);
-  session.end(); visit.tick(); visit.tick();
+  session.end(); visit.look(); visit.look();
   assert.deepEqual([session.now(), screen.entries], [undefined, ['', '']], '끝낸 코스는 다시 열리지 않는다');
   assert.deepEqual(screen.shown, [true, false, true]);
 });
@@ -148,17 +148,31 @@ test('같은 화면에서 주소만 바뀌어도 새 주소의 코스로 바꾸�
   screen.entries.push(courses[1].id + '/3', '없는 코스/1');
   visit.look();
   assert.equal(session.now().course, courses[0]);
-  it.go(1); visit.tick();
+  it.go(1); visit.look();
   assert.deepEqual([session.now().course, session.now().stop, screen.entries[0]], [courses[1], 2, courses[0].id + '/1']);
-  it.go(2); visit.tick();
+  it.go(2); visit.look();
   assert.deepEqual([session.now(), screen.entries[2]], [undefined, '']);
 });
 
 test('모드를 바꾸는 동안 켜지 못한 단추는 끝난 뒤에 켠다', () => {
   const { screen, visit } = visited();
-  screen.on = false; visit.look(); visit.tick();
-  screen.on = true; visit.tick(); visit.tick();
+  screen.on = false; visit.look();
+  screen.on = true; visit.look(); visit.look();
   assert.deepEqual(screen.shown, [true]);
+});
+
+test('1초 타이머는 코스를 보는 동안에만 하나 돈다', () => {
+  const alive = new Map();
+  let made = 0;
+  const beat = makeBeat(() => {}, { start: (_, ms) => { alive.set(++made, ms); return made; }, stop: id => alive.delete(id) });
+  beat(false);
+  assert.equal(alive.size, 0);
+  beat(true); beat(true);
+  assert.deepEqual([...alive.values()], [1000]);
+  beat(false); beat(false);
+  assert.equal(alive.size, 0);
+  beat(true);
+  assert.deepEqual([alive.size, made], [1, 2]);
 });
 
 test('길은 높이가 바뀐 때만 다시 그리고, 사람이 움직인 카메라는 두고 표식만 고친다', () => {

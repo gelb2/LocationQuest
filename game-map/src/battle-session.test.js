@@ -115,6 +115,20 @@ test('하강 중 뒤로 가면 전환을 마친 뒤 비행을 한 번 시작한�
   assert.equal(visits.restoring, false);
 });
 
+test('전환이 끝났다는 신호는 적용할 주소가 남지 않은 때에만 한 번 온다', async () => {
+  let switching = true;
+  const calls = [];
+  const visits = modeHistory(() => switching, async address => { calls.push(address); await visits.resume(); }, assert.fail, () => calls.push('끝'));
+  await visits.resume();
+  await visits.visit('탐색');
+  assert.deepEqual(calls, [], '전환 중에는 부르지 않는다');
+  switching = false;
+  await visits.resume();
+  assert.deepEqual(calls, ['탐색', '끝']);
+  await visits.resume();
+  assert.deepEqual(calls, ['탐색', '끝', '끝']);
+});
+
 test('전환 중 여러 번 이동하면 마지막 주소를 열고 초기화 실패 뒤에도 다음 이동을 받는다', async () => {
   const calls = [], errors = [];
   const visits = modeHistory(() => false, async address => {
