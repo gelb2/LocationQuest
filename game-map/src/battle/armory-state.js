@@ -1,6 +1,6 @@
 // 정본: [무장고 저장](../../../design/BATTLE-CANON.md#무장고)
 // 잔해·보유·장착·교전 규칙을 레코드 하나로 메모리에 둔다. 바꿀 때는 메모리만 바꾸고, 저장은 flush() 한 곳에서 한다.
-import { DEFAULT_LOADOUT, ROE_MODES, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, OWN_LIMIT, ROE_MODES, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { createArmoryStorage } from './armory-storage.js';
 
 /** 바뀐 값을 늦어도 이 시간 뒤에 한 번에 적는다. */
@@ -79,7 +79,7 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
     },
     /** 부포를 자리에 끼운다. 남은 것이 없으면 끼워져 있던 자리에서 옮겨 온다. */
     equip(slot, id) {
-      if (!SLOT_IDS.includes(slot) || !SECONDARY_IDS.includes(id) || record.loadout[slot] === id) return false;
+      if (!SLOT_IDS.includes(slot) || !SECONDARY_IDS.includes(id) || !record.owned[id] || record.loadout[slot] === id) return false;
       let used = 0, from;
       for (const other of SLOT_IDS) if (record.loadout[other] === id) { used++; from ??= other; }
       if (used >= record.owned[id]) record.loadout[from] = null;
@@ -99,7 +99,16 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
       mark();
       return true;
     },
-    /** 노획 잔해. 2단계의 적립이 부른다. */
+    /** 잔해로 한 문을 더 산다. 모자라거나 자리 수만큼 가졌으면 사지 않는다. */
+    buy(id) {
+      const price = WEAPON_CATALOG[id]?.cost;
+      if (!SECONDARY_IDS.includes(id) || !price || record.owned[id] >= OWN_LIMIT || record.scrap < price) return false;
+      record.scrap -= price;
+      record.owned[id]++;
+      mark();
+      return true;
+    },
+    /** 노획 잔해를 더한다. */
     addScrap(amount) {
       if (!Number.isInteger(amount) || record.scrap + amount < 0 || !amount) return false;
       record.scrap += amount;

@@ -733,6 +733,10 @@ export function startMappedExplorer(configuration, boot) {
       if(operation&&!visits.pending){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
+      } else if(!visits.pending&&renderer?.armoryBattleOnly){
+        // 무장고가 만든 전투는 출격하지 않으면 내려놓는다. 모드 전환처럼 페이지를 새로 열어야 메모리가 다 놓인다.
+        location.reload();
+        await new Promise(()=>{});
       }
     } catch(error) {
       status.textContent='작전 지도를 열 수 없습니다.';

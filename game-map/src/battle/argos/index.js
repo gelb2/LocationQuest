@@ -8,6 +8,7 @@ import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill } from '../copy/index.js';
 import { createArgos, places, sillimCenter } from './state.js';
 import { armory } from '../armory-state.js';
+import { earnScrap, SCRAP } from '../scrap.js';
 
 const prefix = 'lq:argos-';
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
@@ -53,9 +54,16 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     if (sillim) argos.approachSillim(Math.hypot(position.x - sillim[0], position.z - sillim[1]));
   };
   let started = false, initialized = false;
+  const paid = new Set();
   const handlers = {
-    place: detail => { checkApproach(); argos.place(detail); if (detail.phase === 'scanned') field.breach?.scan(); },
-    loop: ({ count }) => { argos.loop(count); checkpoint(); armory.flush(); },
+    place: detail => {
+      checkApproach(); argos.place(detail);
+      if (detail.phase !== 'scanned') return;
+      field.breach?.scan();
+      // 스캔을 마친 거점의 잔해는 한 바퀴에 한 번만 받는다.
+      if (places.get(detail.id)?.scanDurationMs && !paid.has(detail.id)) { paid.add(detail.id); earnScrap(SCRAP.scan, field.stats); }
+    },
+    loop: ({ count }) => { paid.clear(); argos.loop(count); checkpoint(); armory.flush(); },
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {

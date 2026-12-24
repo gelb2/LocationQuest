@@ -53,10 +53,10 @@ function fakeLocal(start = {}) {
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const make = (idb, local = fakeLocal()) => createArmoryState({ storage: createArmoryStorage({ idb, local }), legacy: () => undefined });
 
-test('처음 상태는 기본 7종과 기본 자리, 잔해 0', async () => {
+test('처음 상태는 기본 7종과 기본 자리, 신규 5종 0문, 잔해 0', async () => {
   const state = make(fakeDb());
   const record = await state.load();
-  assert.deepEqual(record.owned, { main: 1, pod: 1, hmg: 1, agl: 1, cram: 1, kashtan: 1, flamer: 1 });
+  assert.deepEqual(record.owned, { main: 1, pod: 1, hmg: 1, agl: 1, cram: 1, kashtan: 1, flamer: 1, losat: 0, mlrs: 0, autocannon30: 0, mortar120: 0, flak20: 0 });
   assert.deepEqual(record.loadout, { turret_front: 'hmg', turret_left: 'agl', turret_rear: 'cram', hull_left: 'flamer', hull_right: 'kashtan', hull_engine: null });
   assert.deepEqual([record.version, record.scrap, record.roe.agl, record.roe.hmg, state.dirty], [1, 0, 'ground', 'both', false]);
 });
