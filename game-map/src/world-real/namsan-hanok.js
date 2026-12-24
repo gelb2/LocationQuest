@@ -1,14 +1,27 @@
 // 정본: [남산골한옥마을](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산골한옥마을)
 import { GeometryBatch } from './geometry.js';
 import { face, wallFrame } from './street-buildings/exterior-geometry.js';
+import { frameOf } from '../mapped/frame.js';
+
+const areaOf = ring => Math.abs(ring.slice(1).reduce((sum, [x, z], k) => sum + ring[k][0] * z - ring[k][1] * x, 0)) / 2;
+/** 마당을 두르고 꺾인 집(궁궐 행각, ㄱ·ㄷ·ㅁ자 집). 외곽을 두르는 네모로 지으면 지붕이 100㎡ 넘는 마당을 덮는다. */
+export function aroundYard(item) {
+  const { long, wide } = frameOf(item.ring), square = 4 * long * wide, own = areaOf(item.ring) - item.holes.reduce((sum, hole) => sum + areaOf(hole), 0);
+  return own < square * .75 && square - own > 100;
+}
 
 export function namsanHouse(item, center) {
-  if (!center || item.roof !== 'hanok' || item.holes.length ||
-    Math.max(Math.abs(item.point[0] - center[0]), Math.abs(item.point[1] - center[1])) >= 1000) return;
-  const walls = item.ring.slice(1).map(([u, v], i) => {
-    const [x, z] = item.ring[i], dx = u - x, dz = v - z;
-    return { x, z, dx, dz, frame: wallFrame([x, z], [u, v]) };
-  }).filter(w => w.frame.length > .001);
+  if (item.roof !== 'hanok') return;
+  const close = center && !item.holes.length && Math.max(Math.abs(item.point[0] - center[0]), Math.abs(item.point[1] - center[1])) < 1000;
+  if (!close && !aroundYard(item)) return;
+  const walls = [item.ring, ...item.holes].flatMap(ring => {
+    const own = ring.slice(1).map(([u, v], i) => {
+      const [x, z] = ring[i], dx = u - x, dz = v - z;
+      return { x, z, dx, dz, frame: wallFrame([x, z], [u, v]) };
+    }).filter(w => w.frame.length > .001);
+    own.forEach((wall, i) => { wall.next = own[(i + 1) % own.length]; });
+    return own;
+  });
   const floors = item.floors || 1;
   const floor = item.baseY + .35;
   if (item.vworldTop) {
@@ -42,8 +55,8 @@ function roofLift(walls, x, z) {
 export function courtyardRoof(roof, item, { walls, eaves, scale = 1 }) {
   roof.floor(item, (x,z) => eaves + scale * roofLift(walls, x, z), 1.8);
   // Short eaves along each wall. Close outside corners without bridging a recess.
-  for (const [i, { frame: wall, dx, dz }] of walls.entries()) {
-    const next = walls[(i + 1) % walls.length], end = wall.length;
+  for (const { frame: wall, dx, dz, next } of walls) {
+    const end = wall.length;
     const a = wall.at(0, eaves), b = wall.at(end, eaves);
     const p = wall.at(0, eaves - .12, .55), q = wall.at(end, eaves - .12, .55);
     roof.triangle(a, b, p);

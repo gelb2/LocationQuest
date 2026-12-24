@@ -256,11 +256,15 @@ class SeventhStep(unittest.TestCase):
         e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), solar=sol), TABLE)
         self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["floors"]["state"]), (7, "l", "끝남"))
 
-    def test_gba_height_only_when_nothing_else_exists(self):
-        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), gba={"id": "1", "height": 17.5}), TABLE)
-        self.assertEqual((e["height"]["use"], e["height"]["from"], e["height"]["state"]), (17.5, "g", "찾는 중"))
-        e = entry.build_entry(gather(props=props(floors=3, heightM=0.0), gba={"id": "1", "height": 17.5}), TABLE)
-        self.assertEqual(e["height"]["from"], "F")
+    def test_floors_of_the_digital_map_outline_only_when_nothing_else_exists(self):
+        under = {"floors": 5, "id": "u1", "cover": .92}
+        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), ngiiUnder=under), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["height"]["from"]), (5, "n", "F"))
+        self.assertGreater(e["height"]["use"], 12)
+        e = entry.build_entry(gather(props=props(floors=3, heightM=0.0), ngiiUnder=under), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"]), (3, "v"))
+        e = entry.build_entry(gather(props=props(floors=0, heightM=0.0), ngiiUnder={**under, "floors": 0}), TABLE)
+        self.assertEqual((e["floors"]["from"], e["height"]["from"]), ("x", "x"))
 
     def test_closed_ledger_name_is_the_last_name_source(self):
         e = entry.build_entry(gather(props=props(), closedNames=["옛 청량빌딩"]), TABLE)

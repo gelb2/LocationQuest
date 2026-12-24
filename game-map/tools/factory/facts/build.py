@@ -18,10 +18,10 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-from . import grid, stats
+from . import grid, letters, stats
 from .paths import OUT
 
-SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "gba", "redevelopment")
+SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "redevelopment")
 
 
 def map_zones():
@@ -60,9 +60,6 @@ def prepare_one(name):
     elif name == "solar":
         from . import more
         result = more.cut_solar()
-    elif name == "gba":
-        from . import more
-        result = more.cut_gba()
     elif name == "redevelopment":
         from . import more
         result = more.cut_redevelopment()
@@ -109,9 +106,9 @@ def tile_job(args):
         try:
             with gzip.open(path, "rt", encoding="utf-8") as stream:
                 held = json.load(stream)
-            if held.get("tile") == grid.tile_id(col, row) and held.get("inputs") == verified and isinstance(held.get("buildings"), dict):
+            if held.get("tile") == grid.tile_id(col, row) and held.get("inputs") == verified and isinstance(held.get("buildings"), dict) and letters.steps_known(held):
                 return grid.tile_id(col, row), None, 0.0
-        except (OSError, ValueError, EOFError, AttributeError):
+        except (OSError, ValueError, EOFError, AttributeError, KeyError, TypeError):
             pass  # 다시 만든 뒤 묶음 검사를 통과해야 기존 파일을 바꾼다.
     started = time.time()
     if _resources is None:

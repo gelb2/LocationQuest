@@ -4,7 +4,7 @@ Usage: suspects.py --zone <zone> [--max 2000] [--labels <ndjson of eye judgement
  1. The zone needs its aerial tiles (aerial_tiles.py --zone) and its zone ledger (zonecut.py, sources.py ledger).
  2. With no trained model (F/sources/roofs/<zone>-presence-model.pkl), or with --labels, presence.py trains one first (the eye judgements 있음 / 빈 땅 / 공사장 become examples).
  3. Every GIS building of the zone except the ones facts already removed or listed (F/facts/replaced-<zone>.json old keys, F/facts/demolish-candidates-<zone>.ndjson.gz) gets a roof probability.
- 4. The `--max` lowest are written to F/sources/roofs/<zone>-presence-suspects.ndjson.gz (key, pnu, a0, address, center, areaM2, pRoof, kind, ngii2024Cover, gba2025Cover, ring).
+ 4. The `--max` lowest are written to F/sources/roofs/<zone>-presence-suspects.ndjson.gz (key, pnu, a0, address, center, areaM2, pRoof, kind, ngii2024Cover, osmCover, ring).
     Nothing is removed automatically: the eye-judging agent looks at each and writes {key, label} lines; those labels are the evidence and, with --labels, the next training examples.
 """
 import argparse
