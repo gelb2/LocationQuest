@@ -420,7 +420,18 @@ Link each building footprint’s original ID and its height verified against pub
 - **Buffer.** Include an 800m buffer around the coverage area using the same approach. [Region buffer](#region-buffer)
 - **Photo locations missing from the building data.** Store the footprint in [separately recorded buildings](../../game-map/src/mapped/halls.json) and remove the previous building at that location. The handoff package hash stays the same.
 - **Historic buildings.** Render tiled roofs on buildings tagged as heritage sites in OpenStreetMap, wooden buildings in the fortress village, and Chimgwaejeong Pavilion. Follow the OpenStreetMap lines for the fortress walls.
-- **Regions cut from terrain tiles.** Use a bounding box that contains the course locations and a 200m buffer. Set the origin at its center. Include features from tiles that lie entirely within the 800m buffer around the bounding box (600m, 400m if any layer exceeds 1.9MB), and include streetlights and traffic signals only within 330m of the bounding box. Region places are named parks, bridges, and buildings within the bounding box. Exclude `무명교` (unnamed bridge) entries from the bridge data. For sources in the collection manifest that pass through the tile build, record the tile build’s source data hashes. [Tool](../../game-map/tools/geography/regions_from_tiles.mjs)
+- **Regions cut from terrain tiles.** Use a bounding box that contains the course locations and a 200m buffer. Set the origin at its center. Include features from tiles that lie entirely within the 800m buffer around the bounding box (600m, 400m if any layer exceeds 1.9MB), and include streetlights and traffic signals only within 330m of the bounding box. Region places are named parks, bridges, and buildings within the bounding box. Exclude `무명교` (unnamed bridge) entries from the bridge data. Seoul uses its list of [featured places](#featured-places-in-seoul). For sources in the collection manifest that pass through the tile build, record the tile build’s source data hashes. [Tool](../../game-map/tools/geography/regions_from_tiles.mjs)
+
+## Featured Places in Seoul
+
+Seoul's place lists hold the landmarks and parks that people visit. For each region, `featured` in the [region list](../../game-map/geodata/cities/seoul/regions.json) gives the record numbers and display names in display order. The 33 regions have 3 to 7 places each, 174 in total.
+
+- **Selection.** List palaces, royal tombs, museums, concert halls, large parks, riversides, and mountains first. Exclude nail salons, restaurants, clinics, government offices, hotels, and apartment shopping arcades. Exclude the Itaewon memorial. Do not add `구` or `former` to the name of Cheong Wa Dae.
+- **Extent.** Include landmarks outside the region's bounding box if they belong to the district or are near it. Seongdong-gu includes Seoul Forest, 2km from its box. Also list at least one park or facility inside each box.
+- **Position.** Place a record found in the terrain tiles at the center of its feature. Place a park divided by tile edges at the center of its largest part. Place a record missing from the tiles at the coordinates given in the [tour courses](../../game-map/geodata/cities/seoul/courses.json). Read the height from the tile at that position.
+- **Where they appear.** The 3D map shows the whole list. The 2D map draws a single region, so it shows only the places inside the box. Walking routes are drawn only to places inside the box of the region opened first.
+
+After changing a name or the order, run the [places tool](../../game-map/tools/geography/featured_places.mjs). It updates the places layer, the manifest, the buffer's revision, and the build record together. The other layers stay as they are.
 
 ## Gwangju-daero Roadway and Sidewalks
 

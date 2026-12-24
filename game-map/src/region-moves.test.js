@@ -60,7 +60,7 @@ test('다른 구역을 고른 뒤 온 실패는 알리지 않는다', async () =
 
 test('못 옮긴 안내는 네 언어로 있고 상태 줄에 낸다', () => {
   const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const text = explorer.match(/status\.textContent=say\('([^']+)',\{NAME:placeName\(/)?.[1];
+  const text = explorer.match(/tellTongue\('([^']+)',\(\)=>\(\{NAME:placeName\(/)?.[1];
   assert.ok(text);
   for (const pack of [en, ja, de]) assert.match(pack[text] ?? '', /\{NAME\}/);
 });

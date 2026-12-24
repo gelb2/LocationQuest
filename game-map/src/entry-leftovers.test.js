@@ -6,6 +6,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { preparationGuard, reopensFor } from './mapped/one-mode.js';
 import { regionAddress } from './mapped/mode-address.js';
+import { myLocation } from './mapped/my-location.js';
 import { makeBeacon } from './world-real/beacon.js';
 import { makeRouteLine } from './world-real/route-line.js';
 
@@ -48,11 +49,14 @@ test('걷는 길은 탐색에서만 보이고, 전투 중에 새로 온 길도 �
 });
 
 test('전투와 첫 화면에서 온 위치는 적기만 하고 카메라와 장소 판을 움직이지 않는다', () => {
-  const explorer = read('./mapped/explorer.js'), body = explorer.match(/watch=navigator\.geolocation\.watchPosition\(\(\{coords\}\)=>\{([\s\S]*?)\n    \},\(\)=>\{([\s\S]*?)\},\n/);
+  const explorer = read('./mapped/explorer.js'), object = explorer.match(/const mine=myLocation\((\{[\s\S]*?\n  \})\);/)[1];
   const run = (battle, holds) => {
     const calls = [], note = name => () => calls.push(name);
-    const answer = new Function('coords', 'battle', 'boot', 'live', 'status', 'chrome', 'first', 'select', 'data', 'renderer', 'guide', 'locate', body[1]);
-    answer({}, battle, undefined, { self: {}, locate: () => holds }, {}, { open: note('판') }, true, note('카메라'), { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} });
+    const build = new Function('navigator', 'battle', 'boot', 'live', 'chrome', 'select', 'data', 'renderer', 'guide', 'locate', 'tellTongue', `return ${object};`);
+    let answer;
+    myLocation(build({ geolocation: { watchPosition: found => { answer = found; } } }, battle, undefined, { self: {}, locate: () => holds }, { open: note('판') }, note('카메라'),
+      { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} }, () => {})).toggle();
+    answer({ coords: {} });
     return calls;
   };
   assert.deepEqual(run(false, true), ['카메라']);

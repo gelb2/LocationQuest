@@ -6,6 +6,8 @@ import { detailLayer, skywardLayer } from './detail-range.js';
 const overviewOffset = new THREE.Vector3(540, 650, 600);
 const roofClearance = 3.6, besideReach = 34;
 const closeOffset = new THREE.Vector3(34, 14, 49);
+/** How far a close view backs away from what it looks at (m), and how far it leans up and down (parts of a half turn from straight above). */
+const farthest = 440, lowest = .485, steepest = .08;
 const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
 /** `bounds` frames the first view and holds where the camera looks. */
@@ -33,7 +35,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   orbit.minZoom = .75;
   orbit.maxZoom = 7;
   orbit.minDistance = 6;
-  orbit.maxDistance = 440;
+  orbit.maxDistance = farthest;
   // A place marked inside a building is seen through that building's own roof.
   function hidden(position, sight = orbit.target) {
     const { x: ownX, y: ownY, z: ownZ } = position, beside = position.distanceTo(sight) < besideReach, room = beside ? .7 : 2;
@@ -125,9 +127,9 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     // Beside a tall place the eye looks up at it.
     // The measuring hook's exact view (closeups.mjs) stands where it is told, however steep or far.
     const exact = street === 'exact';
-    orbit.maxPolarAngle = Math.PI * (exact ? .98 : street ? .63 : camera !== close ? .42 : offset.length() < besideReach ? .58 : .485);
-    orbit.minPolarAngle = Math.PI * (exact ? .01 : .08);
-    orbit.maxDistance = exact ? 1e5 : 440;
+    orbit.maxPolarAngle = Math.PI * (exact ? .98 : street ? .63 : camera !== close ? .42 : offset.length() < besideReach ? .58 : lowest);
+    orbit.minPolarAngle = Math.PI * (exact ? .01 : steepest);
+    orbit.maxDistance = exact ? 1e5 : farthest;
     orbit.target.copy(target);
     camera.position.copy(target).add(offset);
     if (camera === close && !street) {
@@ -201,7 +203,12 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     resume() { orbit.enabled = true; },
     adopt(camera, target, aerial = false) {
       orbit.enabled = true;
-      view(close, target, camera.position.clone().sub(target), 1, 'exact');
+      const offset = camera.position.clone().sub(target), { radius, phi } = new THREE.Spherical().setFromVector3(offset);
+      view(close, target, offset, 1, 'exact');
+      // 이어받은 자리에서 시작하되 탐색의 한계 안에서 움직인다. 이어받은 자리가 한계 밖이면 그 자리까지다.
+      orbit.maxDistance = Math.max(farthest, radius);
+      orbit.maxPolarAngle = Math.max(Math.PI * lowest, phi);
+      orbit.minPolarAngle = Math.min(Math.PI * steepest, phi);
       close.userData.mapAerial = aerial;
       // 전투나 비행에서 이어받은 화각은 다음 구도를 잡을 때까지만 쓴다.
       lens = camera.fov;
@@ -243,11 +250,12 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       streetView = undefined;
       view(near ? close : overview, new THREE.Vector3(...target), new THREE.Vector3(...offset), zoom);
     },
-    /** Looks from above at another neighbourhood, keeping the angle and the enlargement. */
-    moveTo([x, z]) {
+    /** Looks from above at another neighbourhood, keeping the angle and the enlargement. `region`: a picked region, where reset() returns from now on. */
+    moveTo([x, z], region = false) {
       streetView = undefined;
       const offset = overview.position.clone().sub(overviewTarget);
       const target = new THREE.Vector3(x, Math.max(11, ground(x, z)), z);
+      if (region) center.copy(target);
       view(overview, target, orbit.object === overview ? offset : overviewOffset, orbit.object === overview ? overview.zoom : narrow ? 1.12 : 1);
     },
     focus(place, preset) {

@@ -8,8 +8,9 @@ import { oneMode, preparationGuard, reopensFor, reopensFor2d, wake } from './one
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
-import { openingLight } from './flight-clock.js';
+import { openingLight, withClock } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
+import { myLocation } from './my-location.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, dayTimeOf } from '../sun-path.js';
 import { openLanguage, placeName, say } from '../battle/copy/index.js';
@@ -23,7 +24,7 @@ import { regionFor } from './regions.js';
 import { regionList } from './region-list.js';
 import { regionMoves } from './region-moves.js';
 import { cityFor, regionViews } from './city.js';
-import { walkingNetwork, walkingRoute } from './walking-route.js';
+import { reachesOnFoot, walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
 
@@ -177,7 +178,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   const loadIndex=()=>indexing??=loadTileIndex(base).catch(error=>{indexing=undefined;throw error;});
   const indexed=()=>loadIndex().catch(error=>{console.error(error);return null;});
   indexed();
-  let live, watch, network, goal, walked;
+  let live, network, goal, walked;
   const locate=element('locate');
   const { clock: firstClock, named }=openingLight(configuration), still=configuration.get('still')==='1';
   const recovery=history.state?.mapRecovery??(battle?history.state?.argosCheckpoint:undefined);
@@ -233,6 +234,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
     const list=regionList(listed.regions,region.id,chosen=>{
       if(renderer?.tiled&&!board)return moveRegion(chosen);
+      if(chosen===region.id)return;
       const address=new URLSearchParams(regionAddress(location.search,chosen));
       address.set('view',mode??loading??'3d');
       location.assign('?'+address);
@@ -315,6 +317,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     return loaded.promise;
   }
 
+  /** 상태 줄에 고른 언어로 적는다. 전투를 준비하지 않은 지도는 고른 언어를 아직 받지 않아, 받은 뒤에 한 번 더 적는다. */
+  function tellTongue(line, values = () => undefined) {
+    const tell=()=>{status.textContent=say(line,values());return status.textContent;}, told=tell();
+    openLanguage().then(()=>{if(status.textContent===told)tell();});
+  }
+
   /** The places of a region for the map of tiles, and its frame. */
   async function placesData(id) {
     await settled;
@@ -336,11 +344,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       // 목록에는 고른 이름이 먼저 적힌다. 지도가 있는 구역으로 되돌린다.
       showRegion();
       const {title}=regions.find(item=>item.id===id);
-      const tell=()=>{status.textContent=say('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.',{NAME:placeName(title)});return status.textContent;};
-      const told=tell();
+      tellTongue('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.',()=>({NAME:placeName(title)}));
       chrome?.open(true);
-      // 전투를 준비하지 않은 지도는 고른 언어를 아직 받지 않았다.
-      openLanguage().then(()=>{if(status.textContent===told)tell();});
     },
   });
   function showMoved(next, found) {
@@ -350,7 +355,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     region=next;
     data={...found,places:{...found.places,landmarks:[...kept,...found.places.landmarks.map(moved)]}};
     const [west,north,east,south]=found.manifest.focus??found.manifest.bounds;
-    renderer.moveTo(data.places.landmarks,[(west+east)/2+dx,(north+south)/2+dz]);
+    renderer.moveTo(data.places.landmarks,[(west+east)/2+dx,(north+south)/2+dz],true);
     selected=-1;goal=undefined;walked=undefined;network=undefined;loaded=undefined;ringLoaded=undefined;
     stageNote.hidden=true;
     stops.replaceChildren();stopButtons=[];printStops();
@@ -396,7 +401,8 @@ export function startMappedExplorer(configuration, boot, cover) {
   function highlightSelected() {
     stopButtons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===selected)));
     const place=data.places.landmarks[selected];
-    status.textContent=place.live?'내 위치를 표시합니다.':place.title+' 위치를 표시합니다.';
+    if(place.live)tellTongue('내 위치를 표시합니다.');
+    else status.textContent=place.title+' 위치를 표시합니다.';
   }
 
   // Draws the walk from the current position to the place last chosen, or to the mission.
@@ -404,6 +410,9 @@ export function startMappedExplorer(configuration, boot, cover) {
     const rendered=renderer, viewData=data, destination=goal??live?.mission;
     const from=live?.self.point, to=destination?.point;
     if(!rendered||!from||!to)return;
+    if(region.id===opened&&!reachesOnFoot(viewData,destination)){
+      rendered.route();stageNote.hidden=true;return;
+    }
     if(!walked||Math.hypot(from[0]-walked.from[0],from[1]-walked.from[1])>8){
       // The regional walking network uses the same origin as the tiles only in the opening region.
       if(viewData.lite&&region.id!==opened)return;
@@ -450,7 +459,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   async function choose(next, keep = false, there) {
     if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
     if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.battleReady})){
-      const address=new URLSearchParams(location.search);address.set('view','2d');
+      const address=withClock(location.search,clock);address.set('view','2d');
       history.replaceState(history.state,'','?'+address);
       reloadInFront();
       await new Promise(()=>{});
@@ -471,6 +480,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       mode='3d';
       loading=null;
       parked=null;
+      // 2D 지도를 보는 동안 바뀐 시각도 여기서 맞춘다.
       wake(renderer,sun(mode));
       if(there)renderer.moveTo(data.places.landmarks,tileFrame(tileIndex,opened).point(there[1],there[0]));
       stops.replaceChildren();stopButtons=[];printStops();
@@ -821,7 +831,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(reopensFor({touch:apart,next,tiled:Boolean(renderer?.tiled),broken:battleBroken,closed:guard.closed,outdated})){
         // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
         if(!next)dropBattle(window);
-        if(!fromHistory||!apart)history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,next,center));
+        if(!fromHistory||!apart)history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(withClock(location.search,clock),city.id,region.id,next,center));
         reloadInFront();
         await new Promise(()=>{});
       }
@@ -888,23 +898,34 @@ export function startMappedExplorer(configuration, boot, cover) {
   element('zoom-out').addEventListener('click',()=>renderer?.zoom(1/1.2));
   element('reset').addEventListener('click',()=>renderer?.reset());
   detail.addEventListener('click',()=>renderer?.detailView());
-  locate.addEventListener('click',()=>{
-    if(!navigator.geolocation){status.textContent='이 브라우저에서는 위치를 볼 수 없습니다.';chrome?.open(true);return;}
-    status.textContent='내 위치를 찾는 중입니다.';
-    if(watch!==undefined)navigator.geolocation.clearWatch(watch);
-    let first=true;
-    watch=navigator.geolocation.watchPosition(({coords})=>{
-      const here=live?.locate(coords);
+  const mine=myLocation({
+    geolocation:navigator.geolocation,
+    press(on){locate.setAttribute('aria-pressed',String(on));},
+    tell(line,problem){
+      tellTongue(line);
+      if(problem&&!battle&&!boot?.onScreen)chrome?.open(true);
+    },
+    found(coords,first){
+      const here=Boolean(live?.locate(coords));
       // 전투와 첫 화면에서는 위치만 적는다. 탐색으로 돌아오면 그 자리에 보인다.
-      if(battle||boot?.onScreen){if(here){first=false;locate.setAttribute('aria-pressed','true');}return;}
-      if(!here){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
+      if(!here||battle||boot?.onScreen)return here;
       if(first)select(data.places.landmarks.indexOf(live.self),false);
       else{renderer?.refresh();guide();}
-      first=false;
-      locate.setAttribute('aria-pressed','true');
-    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');if(!battle&&!boot?.onScreen)chrome?.open(true);},
-    {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+      return true;
+    },
+    off(){
+      if(live&&data?.places.landmarks[selected]===live.self){
+        selected=-1;stopButtons.forEach(button=>button.setAttribute('aria-pressed','false'));
+      }
+      // 2D 지도를 보는 동안 뒤에 둔 3D 지도에서도 지운다.
+      for(const view of [{renderer,live},parked]){
+        if(view?.live)view.live.self.point=undefined;
+        view?.renderer?.route();view?.renderer?.refresh();
+      }
+      walked=undefined;stageNote.hidden=true;
+    },
   });
+  locate.addEventListener('click',()=>mine.toggle());
   const times=Object.keys(dayTimes), nextTime=()=>times[(times.indexOf(time)+1)%times.length];
   function nameTime() {
     light.textContent=dayTimes[nextTime()];
