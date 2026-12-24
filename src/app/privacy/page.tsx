@@ -45,7 +45,7 @@ export default async function Privacy() {
     <p>AI 사용 기록에는 위치 좌표를 저장하지 않습니다. 위치 확인은 동의를 받습니다. 요청 차단, 접속 기록, AI 사용 기록은 서비스를 안전하게 운영하고 고치는 데 쓰고(「개인정보 보호법」 제15조 제1항 제6호), 나머지는 미션을 제공하는 데 씁니다(같은 항 제4호).</p>
     {youtube.clientId && <>
       <h2>유튜브 계정 연결</h2>
-      <p>음악 플레이어에서 Google 계정을 연결하면 YouTube API 서비스로 내 재생목록과 좋아요 표시한 영상을 읽습니다(읽기 전용). 접근 토큰은 열어 둔 화면에만 두고 서버로 보내지 않습니다. 고른 목록의 이름과 영상 번호는 이 기기에 30일 동안 저장하고, 플레이어의 연결 끊기를 누르면 바로 지웁니다. 권한은 <a href="https://myaccount.google.com/permissions">Google 계정의 권한 관리</a>에서도 거둡니다. Google의 처리는 <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>을 따릅니다.</p>
+      <p>음악 플레이어에서 Google 계정을 연결하면 YouTube API 서비스로 내 재생목록과 좋아요 표시한 영상을 읽습니다(읽기 전용). 접근 토큰은 열어 둔 화면에만 두고 서버로 보내지 않습니다. 고른 목록의 이름과 영상 번호는 이 기기에 30일 동안 저장하고, 플레이어의 연결 끊기를 누르면 바로 지웁니다(주소로 직접 더한 목록의 주소는 남습니다). 화면을 새로 연 뒤에는 연결 끊기가 저장한 것만 지우므로 권한은 <a href="https://myaccount.google.com/permissions">Google 계정의 권한 관리</a>에서 거둡니다. Google의 처리는 <a href="https://policies.google.com/privacy">Google 개인정보처리방침</a>을 따릅니다.</p>
     </>}
     <h2>지우는 방법</h2>
     <p><Link href="/account/data">저장된 내 정보</Link>에서 동의를 거두거나 계정을 지우고, <Link href="/account">내 기록</Link>에서 사진을 지웁니다.{ai && ' AI 앱 연결은 내 기록의 AI 연결에서 끊습니다.'} AI 채팅과 도구 호출 기록은 내 기록의 AI 사용 기록에서 지웁니다. 지운 정보는 되살릴 수 없고 복구용 이력과 백업에서는 30일 안에 사라집니다.</p>

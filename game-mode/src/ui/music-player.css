@@ -77,6 +77,7 @@
 .music-account-title{flex:1;min-width:0;overflow-wrap:anywhere}
 .music-account-count{flex:none;font-size:10px;color:var(--m-dim)}
 .music-player .music-list .music-account .music-account-on{margin:4px 8px;border:1px solid var(--m-accent);border-radius:10px;color:var(--m-accent)}
+.music-player .music-list .music-account .music-account-revoke{width:auto;display:flex;justify-content:center;align-items:center;flex:none;min-height:44px;font-size:12px;color:var(--m-accent);text-decoration:underline}
 .music-account-links{display:flex;flex-direction:column;border-top:1px solid var(--m-line)}
 .music-list .music-account-links a{display:flex;align-items:center;width:auto;min-height:44px;padding:0 12px;font-size:11px;text-decoration:underline}
 .music-engine{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;clip-path:inset(50%);pointer-events:none}

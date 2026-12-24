@@ -22,11 +22,19 @@ export function parseYouTube(text) {
   return videoId.test(video ?? '') ? { kind: 'video', id: video } : null;
 }
 
-/** 계정에서 가져온 곡(account: 읽은 시각)은 30일이 지나면 쓰지 않고 지운다(YouTube API 개발자 정책 III.E.4). */
-const fresh = item => item?.account === undefined || Date.now() - item.account < 30 * 86_400_000;
+// account: 계정에서 읽은 시각. direct: 주소로 직접 더한 곡이기도 하다. account 가 없는 곡은 모두 직접 더한 곡이다.
+/** 계정에서 읽은 값(이름, 영상 번호, 날짜)을 뺀다. 직접 더한 곡만 남고 계정에서만 가져온 곡은 없어진다. */
+function forgotten(item) {
+  if (!item.direct) return undefined;
+  const { account, videos, title, ...rest } = item;
+  return rest;
+}
+/** 계정에서 읽은 값은 30일이 지나면 쓰지 않고 지운다(YouTube API 개발자 정책 III.E.4). */
+const lapsed = item => item?.account === undefined || Date.now() - item.account < 30 * 86_400_000 ? item : forgotten(item);
+const current = saved => raw(saved).map(lapsed).filter(item => item !== undefined);
 const videoList = videos => Array.isArray(videos) && videos.length > 0 && videos.every(id => videoId.test(id));
 function known(item) {
-  if (!item || typeof item.id !== 'string' || !fresh(item) || (item.videos !== undefined && !videoList(item.videos))) return false;
+  if (!item || typeof item.id !== 'string' || (item.videos !== undefined && !videoList(item.videos))) return false;
   if (item.kind === 'video') return videoId.test(item.id);
   // 좋아요 표시한 영상(LL)은 영상 번호를 함께 적은 것만 튼다.
   return item.kind === 'playlist' && (listId.test(item.id) || (item.id === 'LL' && videoList(item.videos)));
@@ -40,20 +48,30 @@ function read() {
 const raw = saved => Array.isArray(saved.items) ? saved.items : [];
 function write(change) {
   const saved = read();
-  try { localStorage.setItem(youtubeStore, JSON.stringify({ v: 1, ...saved, items: change(raw(saved).filter(fresh)) })); return true; } catch { return false; }
+  try { localStorage.setItem(youtubeStore, JSON.stringify({ v: 1, ...saved, items: change(current(saved)) })); return true; } catch { return false; }
 }
 const same = (a, b) => a?.kind === b.kind && a?.id === b.id;
 
 /** 저장한 곡. 지금 판이 모르는 항목은 저장소에 두고 목록에서만 뺀다. */
-export const youtubeItems = () => raw(read()).filter(known);
-export const saveYouTube = item => write(items => items.some(each => same(each, item))
-  ? items.map(each => same(each, item) ? { ...each, ...item } : each) : [...items, item]);
+export const youtubeItems = () => current(read()).filter(known);
+/** `pasted` 는 사용자가 주소로 더한 것. */
+export const saveYouTube = (item, pasted = false) => write(items => {
+  if (!items.some(each => same(each, item))) return [...items, item];
+  return items.map(each => {
+    if (!same(each, item)) return each;
+    const merged = { ...each, ...item };
+    if (merged.account !== undefined && (pasted || each.account === undefined)) merged.direct = true;
+    return merged;
+  });
+});
 export const removeYouTube = item => write(items => items.filter(each => !same(each, item)));
+/** 연결을 끊을 때: 계정에서 읽은 값을 지운다. */
+export const unlinkYouTube = item => write(items => items.flatMap(each => same(each, item) ? forgotten(each) ?? [] : each));
 
 /** 플레이어 목록의 한 줄. */
-export const youtubeTrack = ({ kind, id, title, account, videos }) => {
+export const youtubeTrack = ({ kind, id, title, account, videos, direct }) => {
   const named = typeof title === 'string' && title.trim() || '';
-  return { own: 'youtube', key: `yt:${kind}:${id}`, kind, id, named, ...(account && { account }), ...(videos && { videos }),
+  return { own: 'youtube', key: `yt:${kind}:${id}`, kind, id, named, ...(account && { account }), ...(videos && { videos }), ...(direct && { direct }),
     title: kind === 'playlist' ? 'YouTube 재생목록' + (named ? ' · ' + named : '') : named || 'YouTube 영상' };
 };
 export const youtubePage = ({ kind, id }) => 'https://www.youtube.com/' + (kind === 'playlist' ? 'playlist?list=' : 'watch?v=') + encodeURIComponent(id);

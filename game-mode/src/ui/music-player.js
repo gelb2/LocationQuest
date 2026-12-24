@@ -9,7 +9,7 @@ import { songFile } from './song-file.js';
 import { localFile } from './local-file.js';
 import { videoFrame } from './video-frame.js';
 import { audioFile, fileRecord, fileTrack, removeFile, storeFile, storedFiles } from './user-files.mjs';
-import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubePage, youtubeTrack } from './youtube-link.mjs';
+import { parseYouTube, removeYouTube, saveYouTube, unlinkYouTube, youtubeItems, youtubePage, youtubeTrack } from './youtube-link.mjs';
 import { takeReturn } from './youtube-account.mjs';
 import { youtubePanel } from './youtube-panel.js';
 import './music-player.css';
@@ -473,6 +473,26 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (current) choose(Math.min(index, items.length - 1));
     else { if (index < track) track--; name(); }
   }
+  const savedAs = item => youtubeItems().find(each => each.kind === item.kind && each.id === item.id) ?? item;
+  /** 저장한 값이 바뀐 곡을 목록에도 적는다. 목록에 없는 곡은 그대로 둔다. */
+  function renew(saved) {
+    const index = items.findIndex(each => each.own === 'youtube' && each.kind === saved.kind && each.id === saved.id);
+    if (index < 0) return -1;
+    items[index] = youtubeTrack(savedAs(saved));
+    rows[index].pick.textContent = items[index].title;
+    return index;
+  }
+  /** 연결을 끊는다: 계정에서만 온 곡은 지우고, 직접 더한 곡은 계정에서 읽은 값만 뺀다. */
+  function forget() {
+    for (const item of items.filter(each => each.account)) {
+      if (!item.direct) { discard(item); continue; }
+      unlinkYouTube(item);
+      const current = items.indexOf(item) === track;
+      if (current) { stop(); dropFrame(); }
+      renew(item);
+      if (current) { name(); showVideo(); }
+    }
+  }
   /** 새 곡을 목록에 더하고 그 번호를 준다. 이미 있으면 있는 번호를 준다. */
   function connect(item) {
     const index = items.findIndex(each => musicId(each) === item.key);
@@ -488,8 +508,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     event.preventDefault();
     const found = parseYouTube(address.value);
     if (!found) return tell('address');
-    const saved = saveYouTube(found);
-    const index = connect(youtubeTrack(youtubeItems().find(each => each.kind === found.kind && each.id === found.id) ?? found));
+    const saved = saveYouTube(found, true);
+    const index = connect(youtubeTrack(savedAs(found)));
+    renew(found);
     address.value = ''; addressOpen(false);
     wants = true; unfold(false); choose(index);
     if (!saved) tell('unsaved');
@@ -497,13 +518,13 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const panel = youtubePanel({
     list, adding, battle: inBattle,
     play(saved) {
-      const kept = saveYouTube(saved), item = youtubeTrack(youtubeItems().find(each => each.kind === saved.kind && each.id === saved.id) ?? saved);
-      const index = connect(item);
-      Object.assign(items[index], { videos: undefined }, item); rows[index].pick.textContent = item.title;
+      const kept = saveYouTube(saved);
+      connect(youtubeTrack(savedAs(saved)));
+      const index = renew(saved);
       wants = true; unfold(false); choose(index);
       if (!kept) tell('unsaved');
     },
-    forget() { for (const item of items.filter(each => each.account)) discard(item); },
+    renew, forget,
     shown() { if (!inBattle() && dock.style.top) placed(); }
   });
   // 글을 치는 키는 주행 키까지 게임에 보내지 않는다.

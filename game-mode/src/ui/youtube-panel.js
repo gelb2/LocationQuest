@@ -4,11 +4,12 @@ import { say } from '../../../game-map/src/battle/copy/index.js';
 import { account, connected, disconnect, likedVideos, myPlaylists, playlistVideos, signIn } from './youtube-account.mjs';
 import { saveYouTube, youtubeItems } from './youtube-link.mjs';
 
-const links = [['YouTube 서비스 약관', 'https://www.youtube.com/t/terms'], ['Google 개인정보처리방침', 'https://policies.google.com/privacy'], ['LocationQuest 개인정보 처리방침', '/privacy'], ['Google 계정의 권한 관리', 'https://myaccount.google.com/permissions']];
-const told = { expired: '연결이 끝났습니다. 다시 연결해 주세요', quota: '오늘 YouTube 조회 한도를 다 썼습니다', failed: '연결하지 못했습니다', empty: '틀 수 있는 영상이 없습니다' };
+const permissions = 'https://myaccount.google.com/permissions';
+const links = [['YouTube 서비스 약관', 'https://www.youtube.com/t/terms'], ['Google 개인정보처리방침', 'https://policies.google.com/privacy'], ['LocationQuest 개인정보 처리방침', '/privacy'], ['Google 계정의 권한 관리', permissions]];
+const told = { kept: '이 기기에 저장한 목록을 지웠습니다. Google 계정에 준 권한은 Google 계정의 권한 관리에서 거두세요', expired: '연결이 끝났습니다. 다시 연결해 주세요', quota: '오늘 YouTube 조회 한도를 다 썼습니다', failed: '연결하지 못했습니다', empty: '틀 수 있는 영상이 없습니다' };
 
-/** `play(저장할 항목)` 은 고른 목록을 곡 목록에 더해 튼다. `forget()` 은 계정에서 가져온 곡을 뺀다. */
-export function youtubePanel({ list, adding, battle, play, forget, shown }) {
+/** `play(저장할 항목)` 은 고른 목록을 곡 목록에 더해 튼다. `renew(항목)` 은 다시 읽은 값을 곡에 적고, `forget()` 은 계정에서 읽은 것을 뺀다. */
+export function youtubePanel({ list, adding, battle, play, renew, forget, shown }) {
   if (!account.clientId) return;
   const open = document.createElement('button'), view = document.createElement('li');
   open.type = 'button'; open.className = 'music-account-open'; open.textContent = say('YouTube 계정 연결'); open.dataset.say = 'YouTube 계정 연결';
@@ -43,6 +44,7 @@ export function youtubePanel({ list, adding, battle, play, forget, shown }) {
     if (connected() || youtubeItems().some(item => item.account)) top.append(button(say('연결 끊기'), 'music-account-off', leave));
     parts.push(top);
     if (notice) parts.push(line('p', 'music-account-note', say(notice)));
+    if (notice === told.kept) parts.push(Object.assign(document.createElement('a'), { className: 'music-account-revoke', href: permissions, target: '_blank', rel: 'noopener', textContent: say('Google 계정의 권한 관리') }));
     if (!connected()) {
       // 낮은 목록에서도 단추가 먼저 보이게 둔다.
       parts.push(button(say('동의하고 Google 로그인'), 'music-account-on', () => { try { signIn(); } catch { notice = told.failed; draw(); } }));
@@ -70,13 +72,22 @@ export function youtubePanel({ list, adding, battle, play, forget, shown }) {
       const [mine, liked] = await Promise.all([myPlaylists(), likedVideos().catch(() => undefined)]);
       if (ticket !== asked) return;
       lists = liked?.videos.length ? [liked, ...mine] : mine;
-      // 가져온 곡은 30일 동안 둔다. 다시 읽을 때마다 이름과 날짜를 새로 적는다.
-      for (const saved of youtubeItems().filter(item => item.account)) {
-        const now = lists.find(each => each.id === saved.id);
-        if (now) saveYouTube({ kind: saved.kind, id: saved.id, account: Date.now(), ...(now.title && { title: now.title }) });
-      }
+      await reread(ticket);
     } catch (error) { if (ticket !== asked) return; fail(error); }
     if (showing()) draw();
+  }
+  /** 가져온 곡은 30일 동안 둔다. 다시 읽을 때 이름, 영상 번호, 날짜를 함께 새로 적는다. 번호를 못 읽은 곡은 옛 날짜로 둔다. */
+  async function reread(ticket) {
+    for (const saved of youtubeItems().filter(item => item.account)) {
+      const now = lists.find(each => each.id === saved.id);
+      if (!now) continue;
+      const videos = now.videos ?? (now.hidden ? await playlistVideos(now.id).catch(() => []) : undefined);
+      if (ticket !== asked) return;
+      if (videos && !videos.length) continue;
+      const next = { kind: saved.kind, id: saved.id, account: Date.now(), videos, ...(now.title && { title: now.title }) };
+      saveYouTube(next);
+      renew(next);
+    }
   }
   async function choose(entry) {
     const ticket = ++asked;
@@ -95,7 +106,10 @@ export function youtubePanel({ list, adding, battle, play, forget, shown }) {
     forget();
     const gone = disconnect();
     draw();
-    await gone;
+    const ticket = asked;
+    if (await gone || ticket !== asked) return;
+    notice = told.kept;
+    if (showing()) draw();
   }
   function dismiss() {
     delete list.dataset.account;

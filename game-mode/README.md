@@ -108,11 +108,13 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 사용자 지시(2026-12-24): "유튜브 음원이나 영상을 지금 url 하나 박아놓고 재생하는게 아닌 사용자가 직접 연동해서 재생할 수 있게 하는 방법", "구글계정 호출이라던지 플레이리스트 불러오기".
 
 - **켜는 값.** `src/ui/youtube-account.json` 의 `clientId` 에 OAuth 웹 클라이언트 ID를 적는다. 화면 주소에 함께 나가는 공개 값이고 클라이언트 보안 비밀은 쓰지 않는다. 값이 비면 연결 단추가 없고 보안 정책도 그대로다.
-- **화면.** 곡 목록 아래 `YouTube 계정 연결`을 누르면 목록 자리에 계정 화면이 열린다. 이 화면에서 연결을 확인하기 전에는 구글에 요청을 보내지 않는다. 연결하면 좋아요 표시한 영상과 내 재생목록이 그림, 이름, 곡 수와 함께 나오고, 고르면 곡 목록에 더해 재생목록 재생기로 튼다. `연결 끊기`는 권한을 취소 주소로 거두고 계정에서 가져온 곡을 지운다.
+- **화면.** 곡 목록 아래 `YouTube 계정 연결`을 누르면 목록 자리에 계정 화면이 열린다. 이 화면에서 연결을 확인하기 전에는 구글에 요청을 보내지 않는다. 연결하면 좋아요 표시한 영상과 내 재생목록이 그림, 이름, 곡 수와 함께 나오고, 고르면 곡 목록에 더해 재생목록 재생기로 튼다. `연결 끊기`는 계정에서만 가져온 곡을 지운다. 주소로 직접 더한 곡은 계정에서도 골랐더라도 남는다.
+  - 이 화면에 토큰이 있으면 취소 주소로 권한도 거둔다.
+  - 화면을 새로 열어 토큰이 없으면 저장한 것만 지우고, 권한은 [Google 계정의 권한 관리](https://myaccount.google.com/permissions)에서 거두라고 링크와 함께 알린다.
 - **로그인.** 페이지를 구글로 옮기는 방식(`response_type=token`, 범위 `youtube.readonly` 하나)이다. 지도 화면은 [새 프로세스로 열려고](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) `Cross-Origin-Opener-Policy: same-origin` 을 번갈아 보내 팝업이 여는 창과 끊기고, 서버 코드 교환은 클라이언트 보안 비밀과 서버 저장이 필요하다. 구글은 이 방식을 옛 방식으로 분류하고 서버 코드 교환을 권한다([클라이언트 웹 앱 OAuth](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow)).
 - **토큰.** [돌아오는 페이지](../game-map/public/youtube-return.html)(`/game-map/youtube-return.html`)가 주소의 토큰을 읽는 즉시 지우고 `state` 를 대조한 뒤 탭 저장소로 한 번 넘긴다. 플레이어는 받자마자 저장소에서 지우고 변수에만 둔다. 우리 서버로 보내지 않는다. 만료(1시간)되거나 화면을 새로 열면 다시 연결한다.
 - **읽는 것.** `playlists.list(mine)`, `videos.list(myRating=like)`, 비공개 목록을 고를 때 `playlistItems.list` 다. 한 번에 50개씩 200개까지 읽는다. 공개·일부 공개 목록은 목록 번호로 틀고, 비공개 목록과 좋아요 영상은 영상 번호를 늘어놓아 튼다.
-- **저장.** 고른 목록의 번호, 이름, 영상 번호를 `lq-music-youtube` 에 30일 동안 둔다. 계정 화면을 다시 읽으면 날짜를 새로 적는다([개발자 정책 III.E.4](https://developers.google.com/youtube/terms/developer-policies)).
+- **저장.** 고른 목록의 번호, 이름, 영상 번호를 `lq-music-youtube` 에 30일 동안 둔다. 계정 화면을 다시 읽으면 이름, 영상 번호, 날짜를 함께 새로 적는다. 직접 더한 곡은 30일이 지나면 계정에서 읽은 값만 뺀다([개발자 정책 III.E.4](https://developers.google.com/youtube/terms/developer-policies)).
 - **보안 정책.** 클라이언트 ID가 있을 때만 `connect-src https://www.googleapis.com https://oauth2.googleapis.com` 과 `img-src https://i.ytimg.com` 을 연다.
 
 #### 켜는 순서

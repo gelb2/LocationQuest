@@ -91,10 +91,10 @@ export async function playlistVideos(id) {
   return items.filter(playable).map(item => item.contentDetails?.videoId).filter(Boolean);
 }
 
-/** 권한을 거둔다. 취소 주소는 CORS 를 열지 않아 답을 읽지 않는다. */
+/** 권한을 거둔다. 취소 주소는 CORS 를 열지 않아 답을 읽지 않는다. 토큰이 없거나 요청이 나가지 않으면 false 다. */
 export async function disconnect() {
   const token = session?.token;
   session = undefined;
-  if (!token) return;
-  try { await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ token }) }); } catch { /* 구글 계정의 권한 화면에서 거둔다 */ }
+  if (!token) return false;
+  try { await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', mode: 'no-cors', body: new URLSearchParams({ token }) }); return true; } catch { return false; }
 }
