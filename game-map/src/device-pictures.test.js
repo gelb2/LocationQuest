@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { CanvasTexture, Group, Mesh, MeshStandardMaterial, RGBA_ASTC_4x4_Format } from 'three';
 import { astcLevels, astcRgbaBlocks } from './pictures/astc-rgba.js';
 import { eacBlocks, eacLevels } from './pictures/eac.js';
+import { etcBlocks } from './pictures/etc.js';
 import { becomePacked, packLine } from './pictures/pack.js';
-import { deviceTier } from './world-real/picture-size.js';
+import { deviceTier, pictureSizes } from './world-real/picture-size.js';
 import { sheetUploader } from './world-real/sheet-upload.js';
 
 const page = (coarse, platform, fingers, width, height) => deviceTier({ matchMedia: () => ({ matches: coarse }), navigator: { platform, maxTouchPoints: fingers }, screen: { width, height } });
@@ -20,6 +21,21 @@ test('기기 등급은 손가락 입력과 화면의 짧은 변으로 정하고,
   assert.equal(page(false, 'iPad', 5, 1024, 1366), 'tablet', '마우스를 이은 아이패드');
   assert.equal(page(false, 'Win32', 10, 1920, 1080), 'desktop', '터치 화면을 단 노트북');
   assert.equal(deviceTier({}), 'desktop');
+});
+
+test('전차와 건물의 그림은 휴대폰, 태블릿, 데스크톱 순으로 픽셀이 커진다', () => {
+  const { phone, tablet, desktop } = pictureSizes;
+  for (const name of Object.keys(desktop)) {
+    const [small, middle, large] = [phone, tablet, desktop].map(size => [size[name]].flat());
+    small.forEach((value, i) => assert.ok(value < middle[i] && middle[i] < large[i], `${name}: ${value} ${middle[i]} ${large[i]}`));
+  }
+  // 마감재 원본이 512 라 태블릿은 그보다 작고, ASTC 블록 넷으로 나누어떨어진다.
+  assert.ok(phone.finish < tablet.finish && tablet.finish < 512);
+  // 사진은 768 과 512 의 비율이고 블록으로 나누어떨어진다.
+  for (const { photo } of [phone, tablet]) for (const whole of [768, 512]) assert.equal(whole * photo % 4, 0);
+  // 간판 칸은 줄여도 정수 픽셀이다.
+  for (const { print } of [phone, tablet]) for (const side of [176, 32, 40, 204]) assert.ok(Number.isInteger(side * print), String(side));
+  for (const size of [phone, tablet]) for (const name of ['finish', 'wall', 'pane', 'stone', 'armor', 'track', 'wreck']) assert.equal(size[name] % 4, 0, name);
 });
 
 test('압축한 단계는 텍셀 하나까지 이어지고 ASTC 는 블록 16바이트, EAC 는 8바이트다', () => {
@@ -51,6 +67,30 @@ function readEac(block) {
 test('간판 글자의 검정과 흰색은 압축해도 그대로다', () => {
   const letters = Uint8Array.from({ length: 16 }, (_, i) => i % 3 ? 255 : 0);
   readEac([...eacBlocks(letters, 4, 4)]).forEach((value, i) => assert.ok(Math.abs(value - letters[i]) <= 1, `${i}: ${value}`));
+});
+
+/** 압축을 푸는 쪽의 식으로 한 블록을 읽는다(Khronos Data Format, ETC1). */
+function readEtc(bytes) {
+  const [r, g, b, mode] = bytes, near = mode >> 1 & 1, flip = mode & 1, signed = value => value << 29 >> 29;
+  const bases = [0, 1].map(side => [r, g, b].map(byte => { const five = side ? (byte >> 3) + signed(byte & 7) : byte >> 3, four = side ? byte & 15 : byte >> 4; return near ? five << 3 | five >> 2 : four * 17; }));
+  const tables = [mode >> 5, mode >> 2 & 7], steps = [[2, 8], [5, 17], [9, 29], [13, 42], [18, 60], [24, 80], [33, 106], [47, 183]];
+  const high = bytes[4] << 8 | bytes[5], low = bytes[6] << 8 | bytes[7], out = [];
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const at = x * 4 + y, side = flip ? y >> 1 : x >> 1, step = steps[tables[side]][low >> at & 1] * (high >> at & 1 ? -1 : 1);
+    out.push(...bases[side].map(value => Math.max(0, Math.min(255, value + step))));
+  }
+  return out;
+}
+
+test('땅과 콘크리트 사진은 ETC 로 담아도 자리와 색이 그대로다', () => {
+  // 가로로 밝아지는 그림, 세로로 색이 바뀌는 그림, 두 반쪽의 색이 많이 다른 그림.
+  const pictures = [(x, y) => [60 + x * 12, 80 + x * 12, 70 + x * 12], (x, y) => y < 2 ? [200, 60, 40] : [30, 70, 160], (x, y) => x < 2 ? [20 + y * 5, 20 + y * 5, 20 + y * 5] : [230, 225, 220]];
+  for (const picture of pictures) {
+    const rgb = Uint8Array.from(Array.from({ length: 16 }, (_, i) => picture(i & 3, i >> 2)).flat()), block = etcBlocks(rgb, 4, 4);
+    assert.equal(block.length, 8);
+    readEtc(block).forEach((value, i) => assert.ok(Math.abs(value - rgb[i]) <= 14, `${i}: ${value} ${rgb[i]}`));
+  }
+  assert.equal(etcBlocks(new Uint8Array(9 * 9 * 3), 9, 9).length, 9 * 8);
 });
 
 function lanes() {

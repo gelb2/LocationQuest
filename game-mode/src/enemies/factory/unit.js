@@ -6,7 +6,8 @@ import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
 import { preparedModels } from './prepared.js';
-import { touch } from '../../../../game-map/src/world-real/picture-size.js';
+import { fitted } from '../../../../game-map/src/pictures/fitted.js';
+import { sizes, touch } from '../../../../game-map/src/world-real/picture-size.js';
 
 const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
 const shared = {
@@ -41,7 +42,7 @@ function generateTireTreadMat() {
     ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(120, y + 10); ctx.lineTo(120, y + 20); ctx.lineTo(10, y + 10); ctx.fill();
     ctx.beginPath(); ctx.moveTo(246, y + 12); ctx.lineTo(136, y + 22); ctx.lineTo(136, y + 32); ctx.lineTo(246, y + 22); ctx.fill();
   }
-  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 5); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(fitted(c, 256 * sizes.print)); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 5); tex.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 0.08, roughness: 0.90, metalness: 0.08, envMapIntensity: 0.7 });
 }
 

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { KTXLoader } from 'three/examples/jsm/loaders/KTXLoader.js';
 import { dropOnUpload } from './webgl-resources.js';
 import { seeded } from './layout.js';
-import { touch } from './world-real/picture-size.js';
+import { tier, touch } from './world-real/picture-size.js';
 
 export function imageTexture(size, paint, color=true) {
   const canvas=document.createElement('canvas');
@@ -64,7 +64,7 @@ export function shopSign(name,palette) {
 }
 
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// The photographed surfaces are read in a GPU's own compressed format at the same size and with the same mipmaps:
+// The photographed surfaces are read in a GPU's own compressed format, with every mipmap. Tablets and phones have smaller files of their own (tools/pack-pictures.mjs):
 // ETC2 on phones and Apple GPUs, BC1 on other desktops (tools/build_surfaces.py makes both). A browser with neither keeps the WebP.
 function compressedFormat(renderer) {
   const has = name => renderer.extensions.has(name);
@@ -109,7 +109,7 @@ export async function surfaceMaps(renderer, name, roles, repeat=[1,1]) {
   const format=compressedFormat(renderer);
   let textures;
   if(format){
-    const loaded=await Promise.allSettled(roles.map(role=>compressedMap(base(role)+'.'+format+'.ktx')));
+    const loaded=await Promise.allSettled(roles.map(role=>compressedMap(base(role)+(touch&&format==='etc'?'.'+tier:'')+'.'+format+'.ktx')));
     if(loaded.every(result=>result.status==='fulfilled'))textures=loaded.map(result=>result.value);
     else for(const result of loaded)if(result.status==='fulfilled')result.value.dispose();
   }

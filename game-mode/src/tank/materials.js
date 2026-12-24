@@ -1,12 +1,14 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
 import { generateArmorPBRMaps } from '../textures/armor-pbr.js';
+import { fitted } from '../../../game-map/src/pictures/fitted.js';
+import { sizes } from '../../../game-map/src/world-real/picture-size.js';
 
 
 // ============================================================
 // 4. MATERIALS & PROCEDURAL BEVEL / UV NORMALIZATION HELPERS
 // ============================================================
-export const pbr = generateArmorPBRMaps(512);
+export const pbr = generateArmorPBRMaps(sizes.armor);
 export const armorMat = new THREE.MeshStandardMaterial({
   map: pbr.map, normalMap: pbr.normalMap, normalScale: new THREE.Vector2(1.35, 1.35),
   roughnessMap: pbr.roughnessMap, metalnessMap: pbr.metalnessMap,
@@ -27,7 +29,8 @@ export const trussMat = new THREE.MeshStandardMaterial({
 export const hydraulicMat = new THREE.MeshStandardMaterial({
   color: 0xa4acb2, roughness: 0.22, metalness: 0.96, envMapIntensity: 1.3
 });
-function generateTrackBandMaps(size = 256) {
+function generateTrackBandMaps(side = 256) {
+  const size = 256;
   const albC = document.createElement('canvas'); albC.width = albC.height = size;
   const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = size;
   const alb = albC.getContext('2d');
@@ -78,11 +81,12 @@ function generateTrackBandMaps(size = 256) {
     t.anisotropy = 8;
     return t;
   };
-  const mapL = wrap(albC, true), nrmL = wrap(nrmC, false);
-  const mapR = wrap(albC, true), nrmR = wrap(nrmC, false);
+  const paint = fitted(albC, side), bump = fitted(nrmC, side);
+  const mapL = wrap(paint, true), nrmL = wrap(bump, false);
+  const mapR = wrap(paint, true), nrmR = wrap(bump, false);
   return { mapL, nrmL, mapR, nrmR };
 }
-export const trackBandMaps = generateTrackBandMaps(256);
+export const trackBandMaps = generateTrackBandMaps(sizes.track);
 export const trackBandMatL = new THREE.MeshStandardMaterial({
   map: trackBandMaps.mapL, normalMap: trackBandMaps.nrmL, normalScale: new THREE.Vector2(1.25, 1.25),
   roughness: 0.78, metalness: 0.62, envMapIntensity: 0.85

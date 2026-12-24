@@ -7,7 +7,7 @@ import { facadeGrid } from '../../mapped/facade-grid.js';
 import { hashId } from '../../mapped/spatial.js';
 import windows from './windows.json' with { type: 'json' };
 import { openingOf } from './window-geometry.js';
-import { touch } from '../picture-size.js';
+import { sizes, touch } from '../picture-size.js';
 // 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 흰 벽의 밝기 한계(limit). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/look.py).
 import wallLook from './wall-look.json' with { type: 'json' };
 
@@ -15,7 +15,7 @@ const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.si
 
 
 /** 창만 그린 칸 그림: 벽은 투명(0), 틀은 흰색 반투명(.5), 유리는 불투명(1). 색조는 꼭짓점이 준다. */
-function windowTile(kind, scale = 4) {
+function windowTile(kind, scale = sizes.wall / size) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size * scale;
   const ctx = canvas.getContext('2d', { willReadFrequently: touch });

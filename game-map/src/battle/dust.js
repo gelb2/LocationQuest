@@ -4,6 +4,8 @@ import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
 import { unitLayer } from './host.js';
+import { fitted } from '../pictures/fitted.js';
+import { sizes } from '../world-real/picture-size.js';
 import { wallCracks } from './wall-damage.js';
 
 export const caps = { dust: 560, grit: 1400, cracks: 64 };
@@ -58,11 +60,11 @@ function crackPicture() {
     }
   };
   for (let i = 0; i < 7; i++) walk(128, 128, i / 7 * 6.28 + random() * .6, 6.5, 15);
-  return new T.CanvasTexture(canvas);
+  return new T.CanvasTexture(fitted(canvas, sizes.cloud));
 }
 
-function billows(data = billowPixels()) {
-  const { side, across, down } = atlas, width = side * across;
+function billows(data = billowPixels(sizes.cloud)) {
+  const { across, down } = atlas, side = Math.sqrt(data.length / 4 / across / down), width = side * across;
   const texture = new T.DataTexture(data, width, side * down);
   texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
   return texture;
