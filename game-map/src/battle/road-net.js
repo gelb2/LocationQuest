@@ -32,8 +32,8 @@ export function cellAt({ keys, table }, key) {
   return -1;
 }
 
-/** `nodes` 는 [x, z] 또는 고가 위의 [x, z, 높이], `links` 는 길목 둘과 길이를 셋씩 이은 목록이다. */
-export function packNetwork({ nodes, links, spawns }) {
+/** `nodes` 는 [x, z] 또는 고가 위의 [x, z, 높이], `links` 는 길목 둘과 길이를 셋씩 이은 목록이다. `under` 는 다리 밑을 지나는 구간의 표시다(deck-under.js). */
+export function packNetwork({ nodes, links, spawns, under = new Uint8Array(links.length / 3) }) {
   const count = nodes.length, many = links.length / 3;
   const at = new Float64Array(count * 3), first = new Uint32Array(count + 1), next = new Uint32Array(many * 2), metres = new Float64Array(many * 2);
   const ends = new Uint32Array(many * 2), length = new Float64Array(many), high = new Uint8Array(many), cells = new Map(), seen = new Set();
@@ -52,7 +52,7 @@ export function packNetwork({ nodes, links, spawns }) {
     high[i] = Number(nodes[a].length > 2 && nodes[b].length > 2);
     for (const key of seen) { const list = cells.get(key); if (list) list.push(i); else cells.set(key, [i]); }
   }
-  return { count, at, first, next, metres, ends, length, high, grid: packCells(cells), spawns };
+  return { count, at, first, next, metres, ends, length, high, under, grid: packCells(cells), spawns };
 }
 
 /** 다른 스레드로 넘길 버퍼. */
@@ -64,10 +64,10 @@ export function networkBuffers({ grid, spawns, ...arrays }) {
 
 /** 묶은 길에 찾는 함수를 붙인다. */
 export function roadNetwork(packed) {
-  const { at, ends, length, high, grid } = packed;
+  const { at, ends, length, high, under, grid } = packed;
   let best = -1, gap = Infinity, onX = 0, onZ = 0;
-  function check(edge, x, z, up) {
-    if (Boolean(high[edge]) !== up) return;
+  function check(edge, x, z, up, deck) {
+    if (Boolean(high[edge]) !== up || deck && under[edge]) return;
     const a = ends[edge * 2] * 3, b = ends[edge * 2 + 1] * 3, ax = at[a], az = at[a + 1], dx = at[b] - ax, dz = at[b + 1] - az;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (length[edge] * length[edge] || 1))), away = Math.hypot(x - ax - dx * t, z - az - dz * t);
     if (best < 0 || away < gap) { best = edge; gap = away; onX = ax + dx * t; onZ = az + dz * t; }
@@ -76,15 +76,15 @@ export function roadNetwork(packed) {
     ...packed,
     /** 길목의 자리. 고가 위의 길목에는 높이가 붙는다. */
     point(i) { const y = at[i * 3 + 2]; return y === y ? [at[i * 3], at[i * 3 + 1], y] : [at[i * 3], at[i * 3 + 1]]; },
-    /** 점에서 가장 가까운 길 위의 자리. `up` 이면 고가 위의 길에서, 아니면 땅의 길에서 찾는다. */
-    entry(x, z, up = false, beyond = false) {
+    /** 점에서 가장 가까운 길 위의 자리. `up` 이면 고가 위의 길에서, 아니면 땅의 길에서 찾는다. `deck` 이면 다리 위라 그 밑을 지나는 길을 뺀다. */
+    entry(x, z, up = false, beyond = false, deck = false) {
       best = -1;
       for (let ring = 0; ring < 4 && (best < 0 || gap > (ring - 1) * cell); ring++) for (let u = -ring; u <= ring; u++) for (let v = -ring; v <= ring; v++) {
         if (Math.max(Math.abs(u), Math.abs(v)) !== ring) continue;
         const found = cellAt(grid, near(x + u * cell, z + v * cell));
-        if (found >= 0) for (let i = grid.from[found]; i < grid.from[found + 1]; i++) check(grid.items[i], x, z, up);
+        if (found >= 0) for (let i = grid.from[found]; i < grid.from[found + 1]; i++) check(grid.items[i], x, z, up, deck);
       }
-      if (best < 0 && beyond) for (let i = 0; i < grid.items.length; i++) check(grid.items[i], x, z, up);
+      if (best < 0 && beyond) for (let i = 0; i < grid.items.length; i++) check(grid.items[i], x, z, up, deck);
       return best < 0 ? undefined : { a: ends[best * 2], b: ends[best * 2 + 1], gap, on: [onX, onZ] };
     },
   };
@@ -116,8 +116,8 @@ function pop() {
 }
 
 /** 한 점에서 모든 길목까지의 거리와 돌아갈 길목(이진 힙 다익스트라). `old` 의 배열이 크기에 맞으면 덮어쓴다. */
-export function reachFrom(net, x, z, up, old) {
-  const start = net.entry(x, z, up), { count, at, first, next, metres } = net;
+export function reachFrom(net, x, z, up, old, deck) {
+  const start = net.entry(x, z, up, false, deck), { count, at, first, next, metres } = net;
   if (!start) return undefined;
   const room = old?.room?.cost.length >= count ? old.room : { cost: new Float64Array(Math.ceil(count * 1.25)), back: new Int32Array(Math.ceil(count * 1.25)) };
   const cost = room.cost.subarray(0, count).fill(Infinity), back = room.back.subarray(0, count).fill(-1);

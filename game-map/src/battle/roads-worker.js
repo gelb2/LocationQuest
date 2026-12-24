@@ -6,6 +6,7 @@ import { edgeDistance } from '../mapped/bridge-grade.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { boxIndex, boxOf } from '../mapped/area-index.js';
 import { roadSpawns } from './road-spawn.js';
+import { linksUnder } from './deck-under.js';
 import { networkBuffers, packNetwork } from './road-net.js';
 import { walkingNetwork } from '../mapped/walking-route.js';
 
@@ -45,9 +46,9 @@ onmessage = ({ data: { id, part, widths } }) => {
   gathered = empty();
   const built = boxIndex(buildings.map(ring => [...boxOf({ ring }, 1), { ring, holes: [] }])), wet = areaIndex(water.map(ring => ({ ring, holes: [] }))), decks = areaIndex(bridges), gone = areaIndex(broken.map(ring => ({ ring, holes: [] })));
   const blocked = (x, z) => gone(x, z) || wet(x, z) && !decks(x, z) || built(x, z).some(([, , , , shape]) => containsPoint(shape, [x, z]) || edgeDistance(shape, x, z) < .4);
-  const out = {};
+  const out = {}, wide = bridges.filter(deck => deck.widthM >= 8);
   for (const [name, width] of Object.entries(widths)) {
-    const { nodes, edges } = walkingNetwork({ roads: roads.filter(road => road.widthM >= width), bridges: bridges.filter(deck => deck.widthM >= 8) });
+    const { nodes, edges } = walkingNetwork({ roads: roads.filter(road => road.widthM >= width), bridges: wide });
     const links = [];
     for (let a = 0; a < nodes.length; a++) for (const [b, length] of edges[a]) {
       if (b < a) continue;
@@ -56,8 +57,11 @@ onmessage = ({ data: { id, part, widths } }) => {
       for (let i = 0; i <= n && !bad; i++) bad = blocked(ax + dx * i / n, az + dz * i / n);
       if (!bad) links.push(a, b, length);
     }
+    const low = linksUnder(nodes, links, wide, wet);
     raise(nodes, links, strips.filter(strip => strip.widthM >= width));
-    out[name] = packNetwork({ nodes, links, spawns: name === 'civil' ? undefined : roadSpawns(nodes, links) });
+    const under = new Uint8Array(links.length / 3);
+    under.set(low);
+    out[name] = packNetwork({ nodes, links, under, spawns: name === 'civil' ? undefined : roadSpawns(nodes, links) });
   }
   postMessage({ id, out }, Object.values(out).flatMap(networkBuffers));
 };

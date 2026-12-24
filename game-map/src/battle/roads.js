@@ -24,8 +24,12 @@ const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
 // 길 요청에 이 시간(게임 시각 초) 동안 답이 없으면 작업 스레드를 새로 연다. 목적지 길 요청의 한도(road-session.js)와 같다.
 const patience = 45;
 
-/** 고가 위에 서 있는지. */
-const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
+const ground = 0, bridge = 1, viaduct = 2;
+/** 땅, 땅의 다리 위, 고가 위 가운데 어디에 서 있는지. */
+function levelAt({ x, y, z }) {
+  const deck = field.deckAt(x, z, y + .5);
+  return deck ? deck.topAt ? viaduct : bridge : ground;
+}
 
 export function wireRoads(world, worker, resumeWave, reopen) {
   const nets = {}, trees = {};
@@ -95,17 +99,17 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     worker.postMessage({ id: ++asked, widths });
   }
   function treeOf(kind) {
-    const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], up = raised(tankRoot.position);
+    const net = nets[kind], { x, z } = tankRoot.position, tree = trees[kind], level = levelAt(tankRoot.position);
     if (!net) return undefined;
-    if (tree && !tree.old && tree.up === up && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
+    if (tree && !tree.old && tree.level === level && Math.hypot(tree.x - x, tree.z - z) < 20) return tree;
     const at = trace && performance.now();
-    const found = reachFrom(net, x, z, up, tree?.found ?? tree?.spare);
+    const found = reachFrom(net, x, z, level === viaduct, tree?.found ?? tree?.spare, level === bridge);
     trace?.cost('tree', at);
-    return trees[kind] = { x, z, up, found, spare: found ? undefined : tree?.found ?? tree?.spare };
+    return trees[kind] = { x, z, level, found, spare: found ? undefined : tree?.found ?? tree?.spare };
   }
   /** 적의 자리에서 탱크까지의 길. */
   function route(kind, at) {
-    const { x, z } = at, net = nets[kind], tree = treeOf(kind)?.found, from = net?.entry(x, z, raised(at));
+    const { x, z } = at, net = nets[kind], tree = treeOf(kind)?.found, level = levelAt(at), from = net?.entry(x, z, level === viaduct, false, level === bridge);
     if (!tree || !from || from.gap > 40) return undefined;
     const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.at[node * 3] - from.on[0], net.at[node * 3 + 1] - from.on[1]) })).sort((p, q) => p.all - q.all);
     if (!Number.isFinite(ends[0].all)) return undefined;
@@ -125,8 +129,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     return { points, metres: tree.cost[to] };
   };
   field.roadEntry = kind => {
-    const p = tankRoot.position;
-    return nets[kind]?.entry(p.x, p.z, raised(p), true);
+    const p = tankRoot.position, level = levelAt(p);
+    return nets[kind]?.entry(p.x, p.z, level === viaduct, true, level === bridge);
   };
   field.reached = kind => { const tree = treeOf(kind)?.found; return tree && { at: nets[kind].at, cost: tree.cost }; };
   field.closeRoads = () => { stale = true; };
