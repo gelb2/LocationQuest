@@ -32,6 +32,9 @@
   box-shadow: 0 0 0 2px var(--final-pin, transparent);
   border: 2px solid #192622; background: #ffad66; color: transparent; font-size: 0; pointer-events: auto;
 }
+/* 점은 18px 로 보인다. 손가락 화면의 44px 최소 크기를 받지 않고, 누르는 자리는 이웃 점에 닿지 않는 만큼(--hit) 보이지 않게 넓힌다. */
+.argos-operation .operation-pins button { min-width: 0; min-height: 0; }
+.operation-pins button::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--hit, 18px); height: var(--hit, 18px); translate: -50% -50%; }
 .operation-pins button.visited { background: #a0aaa3; }
 .operation-pins button[aria-pressed=true] { border-color: #fff4dc; }
 .operation-pins button:hover, .operation-pins button:focus-visible {
@@ -52,6 +55,8 @@
 .operation-plans { display: grid; align-content: start; gap: 5px; overflow-y: auto; }
 .operation-plans button { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; padding: 8px 10px; text-align: left; }
 .operation-plans small { grid-column: 1 / -1; color: #c6d2c8; }
+/* 낮은 화면에서도 길 설명이 잘리지 않는다. 넘치는 길은 목록을 밀어 본다. */
+.argos-operation .operation-plans button { min-height: max-content; }
 .argos-operation footer { justify-content: end; padding-top: 5px; border-top: 1px solid #4b574e; }
 .operation-log {
   position: absolute; top: 8px; left: 8px; width: min(440px, calc(100% - 16px)); padding: 3px 5px;
