@@ -9,7 +9,7 @@ import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBui
 import { flameStreams, groundFires, igniteGround, projectiles, releaseCasingAt, releaseFireAt, releaseFlameAt, releaseSpriteAt, shellCasings, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
 import { retireHull } from '../enemies/wrecks.js';
 import { releaseProjectileAt } from '../weapons/projectile-pool.js';
-import { FLAME, HITS, LOB } from '../weapons/catalog.js';
+import { FLAME, FLAME_FLIGHT, HITS, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
 import { damageEnemy, fireSecondaryWeapons, getEnemyAimPos, spawnWreckDebris } from '../enemies/combat.js';
@@ -328,9 +328,12 @@ export function updateVFX(dt) {
     fs.age += dt;
     if (fs.age >= fs.life) { releaseFlameAt(i); continue; }
     const u = fs.age / fs.life;
-    fs.vel.multiplyScalar(Math.pow(0.975, dt * 60));
-    fs.vel.y += -13.5 * dt;
+    fs.vel.multiplyScalar(Math.pow(FLAME_FLIGHT.drag, dt * 60));
+    fs.vel.y -= FLAME_FLIGHT.gravity * dt;
     fs.pos.addScaledVector(fs.vel, dt);
+    // 유효 사거리를 넘은 줄기는 거둔다.
+    const rangeM = WEAPON_CATALOG.flamer.maxRangeM;
+    if (fs.pos.distanceTo(fs.from) > rangeM) { releaseFlameAt(i); continue; }
 
     fs.emitAcc += dt;
     if (fs.emitAcc >= 0.028) {
@@ -357,7 +360,7 @@ export function updateVFX(dt) {
       const en = enemies[ei];
       if (!en.alive) continue;
       getEnemyAimPos(en, tmpEPos);
-      if (fs.pos.distanceTo(tmpEPos) <= en.radius + 1.6) {
+      if (fs.pos.distanceTo(tmpEPos) <= en.radius + 1.6 && fs.from.distanceTo(en.root.position) <= rangeM) {
         const dmg = en.kind === 'light' ? FLAME.light : (en.kind === 'heavy' ? FLAME.heavy : FLAME.air);
         damageEnemy(en, dmg, fs.pos);
         hitSomething = true;

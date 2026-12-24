@@ -7,7 +7,7 @@ import { scene } from '../scene.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { weaponModules } from '../tank/modules.js';
-import { KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
+import { FLAME_FLIGHT, KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { debris } from '../world/buildings.js';
 import { brassCasingMat, flameStreams, spawnImpactExplosion, spawnShellCasing, spawnSprite, steelCasingMat, takeFlame } from '../effects/spawn.js';
 import { matchesTargetMode, spawnProjectile, weaponTargetModes } from '../weapons/guns.js';
@@ -385,10 +385,12 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     }
   } else if (id === 'flamer') {
     const stream = takeFlame();
-    const muz = stream.pos.copy(origin).addScaledVector(fwd, 2.15).addScaledVector(up, 0.05);
+    // 사거리는 화력관제가 재는 점(부포 위 0.75m)에서 잰다.
+    stream.from.set(0, 0.75, 0).applyMatrix4(mod.matrixWorld);
+    const muz = stream.pos.copy(origin).addScaledVector(fwd, FLAME_FLIGHT.nozzleM).addScaledVector(up, 0.05);
     // Aim slightly lofted to compensate gravity so napalm stream arcs naturally onto target
     const streamDir = stream.vel.copy(aimPointWorld ? aimDir : fwd);
-    streamDir.y = THREE.MathUtils.clamp(streamDir.y + 0.075, -0.35, 0.42);
+    streamDir.y = THREE.MathUtils.clamp(streamDir.y + 0.075, -0.9, 0.75);
     streamDir.normalize();
     const spd = WEAPON_CATALOG.flamer.muzzleSpeed + Math.random() * 5;
     if (field.ready) field.onShot('flame', false);
