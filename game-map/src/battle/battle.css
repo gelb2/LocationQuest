@@ -119,6 +119,10 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(
 @container (height <= 760px) {
   body[data-battle]:not([data-device=phone], [data-input=touch]) { --battle-log-height: 342px; }
 }
+/* 낮은 태블릿도 줄여 가득 찬 로그가 음악 재생기에 닿지 않는다. */
+@container (height <= 860px) {
+  body[data-battle][data-input=touch]:not([data-device=phone]) { --battle-log-height: 342px; }
+}
 body[data-battle] #mode-switch {
   top: var(--battle-compass-top); right: calc(var(--battle-right) + var(--battle-feed) + 8px);
 }
