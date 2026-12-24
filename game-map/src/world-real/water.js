@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { waterGeometrySteps } from './water-mesh.js';
 import { drain } from './steps.js';
+import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -56,7 +57,7 @@ export function* mappedWaterSteps(data, options) {
       }
     },
     /** A step of the frame budget: the river mirror is drawn every third frame. */
-    lower() { every = 3; },
+    lower(on = true) { every = on ? 3 : 1; },
     light: profile => parts.forEach(part => part.light(profile)),
     dispose() {
       // 물결 그림은 모든 조각이 함께 쓴다. 조각 하나가 떠날 때 버리면 남은 물이 거울처럼 평평해진다.
@@ -90,7 +91,7 @@ export function sharedMirror(resolution) {
       mirror.onBeforeRender(renderer, scene, camera);
       under.multiplyMatrices(mirror.material.uniforms.textureMatrix.value, inverse.copy(mirror.matrixWorld).invert());
     },
-    lower() { every = 3; },
+    lower(on = true) { every = on ? 3 : 1; },
     dispose() { mirror.dispose(); mirror.geometry.dispose(); },
   };
 }
@@ -178,12 +179,12 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
 }
 
 export function lightWater(u, profile, seoul) {
-  u.sun.value.set(...profile.sun.position).normalize();
+  u.sun.value.set(...seenSun(profile)).normalize();
   u.sunColor.value.set(profile.sun.color);
   u.skyTop.value.set(profile.sky.gradient[0]);
   u.skyLow.value.set(profile.sky.gradient[2]);
   u.fogColor.value.set(profile.fog);
   u.color.value.set(profile.water);
   u.waterDusk.value = seoul ? profile.waterDusk : 0;
-  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.horizon;
+  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.flight;
 }

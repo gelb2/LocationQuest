@@ -206,3 +206,16 @@ for (const [id, name] of [['-13_-2', '광화문'], ['-10_-2', '흥인지문']]) 
   const { group } = gate(id, name);
   assert.ok(group.children.every(mesh => !mesh.userData.collapse));
 });
+
+test('붕괴 모형은 지금 선 조각의 재질을 쓰고, 조각이 해제한 재질을 붙들지 않는다', () => {
+  const first = gate('-13_-1', '숭례문'), before = first.near.userData.collapse().material;
+  const again = gate('-13_-1', '숭례문'), part = again.near.userData.collapse();
+  assert.ok(before && part.material === again.near.material && part.mesh.material === part.material);
+  assert.notEqual(part.material, before);
+  before.dispose();
+  assert.equal(part.material, again.near.material);
+  part.material.dispose();
+  assert.ok(!part.material && !part.mesh.material, '해제한 재질을 붙들고 있다');
+  assert.equal(again.near.userData.collapse(), part);
+  assert.equal(part.material, again.near.material);
+});

@@ -71,3 +71,8 @@ def check_journey(request, query, fixture_id, area):
     assert call("POST", "/api/runs/" + run + "/race?with=" + own, cookie)[0] == 200, "the link of a closed account leads nowhere"
     assert query("SELECT count(*) FROM race_friends") == "0" and "<strong>시작 전</strong>" not in call("GET", "/runs/" + run, cookie)[1]
     print("참가 전 코스 소개, 비공개 코스 차단, 놓친 장소와 코스 완주, 친구와 겨루기 화면을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

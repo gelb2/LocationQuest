@@ -2,6 +2,7 @@ import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
 import { camera, canvas, scene } from '../scene.js';
 import { createWeaponModule, hardpoints, slotHoverMat, slotIdleMat, slotUsedMat, weaponModules } from '../tank/modules.js';
+import { keysOf } from '../ui/original-keys.js';
 import { boxOf } from '../landscape.js';
 import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '../weapons/catalog.js';
 
@@ -35,9 +36,9 @@ const camPresets = {
 camDist = camPresets.hero.dist; tgtDist = camDist;
 camTarget.set(...camPresets.hero.look); tgtLook.copy(camTarget);
 
-document.querySelectorAll('[data-cam]').forEach(btn => {
+keysOf('cam').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('active'));
+    keysOf('cam').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     const p = camPresets[btn.dataset.cam];
     tgtYaw = p.yaw; tgtPitch = p.pitch; tgtDist = p.dist;
@@ -89,9 +90,9 @@ scene.add(gunImpactRing);
 
 export function setAimMode(mode) {
   aimMode = mode;
-  document.querySelectorAll('[data-aim]').forEach(b => b.classList.toggle('active', b.dataset.aim === mode));
+  keysOf('aim').forEach(b => b.classList.toggle('active', b.dataset.aim === mode));
 }
-document.querySelectorAll('[data-aim]').forEach(btn => {
+keysOf('aim').forEach(btn => {
   btn.onclick = () => setAimMode(btn.dataset.aim);
 });
 
@@ -268,12 +269,11 @@ function letGo() {
     }
     draggedMod = null;
     hoveredSlot = null;
-    canvas.style.cursor = 'grab';
     updateSlotVisuals();
   }
   dragging = false;
   freeLook = false;
-  canvas.style.cursor = 'grab';
+  canvas.style.cursor = ''; // 탐색에서도 불린다. 평소 커서는 style.css 가 정한다.
 }
 const release = e => {
   if (e.pointerType === 'touch') {

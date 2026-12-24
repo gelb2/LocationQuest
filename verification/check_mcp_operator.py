@@ -301,3 +301,8 @@ def check_mcp_operator(request, query, origin, player, cookie):
           "연결 12시간 끝(갱신으로 늘지 않음), 도구 다섯 개의 출력 스키마와 권한 표시, CMS와 같은 미리보기 해시, 없는 ID·확인 안 한 특징·다른 지역 거절, "
           "저장 직전 재검사(미리보기 뒤 멈춘 장소는 저장 안 함), 같은 초안 한 번만, 호출마다 역할·계정·연결 끝 확인(인증 앱은 묻지 않음), 게시 권한만으로는 저장 거절, "
           "저장마다 연결·클라이언트 기록을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

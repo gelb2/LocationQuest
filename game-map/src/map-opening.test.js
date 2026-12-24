@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
+import { fileFetch } from './file-fetch.js';
 import { areaIndex } from './mapped/area-index.js';
 import { cityFor } from './mapped/city.js';
 import { livePlaces } from './mapped/live-places.js';
@@ -22,7 +23,7 @@ import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './world-
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const root = new URL('../public/', import.meta.url);
-const options = { fetcher: async url => new Response(await readFile(new URL(url))) };
+const options = { fetcher: fileFetch };
 const cityAt = city => cityFor(new URLSearchParams({ city }));
 const cityBase = city => new URL(city.path || './', root).href;
 const regionBase = (city, id) => cityBase(city) + 'data/' + id + '/';
@@ -179,7 +180,7 @@ test('the opening 2D view keeps all of the Gwanghwamun label on screen', async (
   const city = cityAt('seoul'), region = city.regions.find(entry => entry.id === 'jongno');
   const { manifest, elevation, places } = await loadMappedScene(regionBase(city, region.id), options);
   const featured = openingPlaces(city, region, places.landmarks);
-  assert.deepEqual(featured.map(place => place.title), ['광화문']);
+  assert.deepEqual(featured.map(place => place.title), ['광화문', '창덕궁', '인사동길', '조계사']);
   const [gate] = featured, ground = groundSampler(elevation);
   for (const [width, height, scale] of [[960, 600, 2], [390, 480, 2], [320, 380, 2], [390, 480, 4]]) {
     const canvas = { clientWidth: width, width: Math.ceil(width / scale) + 1, height: Math.ceil(height / scale) + 1 };
@@ -260,7 +261,9 @@ for (const decoded of [false, true]) test(`조각을 그린 뒤에도 받은 자
   assert.equal(first.bytes.surface.byteLength, 0);
   assert.deepEqual((await load()).bytes, drawn);
   assert.equal(requests.length, 7);
-  const [a, b] = packedLayers.keys();
+  // 도착한 순서가 아니라 이름으로 고른다. 두 층 모두 해시로만 걸러지는 JSON이다.
+  const [a, b] = ['mobility', 'surface'].map(name => [...packedLayers.keys()].find(url => url.includes(`/${name}-`)));
+  assert.ok(a && b, [...packedLayers.keys()].join());
   packedLayers.set(a, packedLayers.get(b));
   await assert.rejects(load, /해시/);
   packedLayers.clear();

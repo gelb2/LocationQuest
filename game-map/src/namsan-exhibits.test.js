@@ -10,7 +10,8 @@ import { seoulPlans, standsIn, seoulSubjects } from './world-real/seoul-landmark
 import { namsanBuildings } from './world-real/namsan-buildings.js';
 import { Parts } from './world-real/parts.js';
 import * as THREE from 'three';
-import { prepareNamsanBuildings } from './world-real/buildings.js';
+import { namsanTowerFrom, prepareNamsanBuildings } from './world-real/buildings.js';
+import { towerSite } from './world-real/street-buildings/namsan-tower.js';
 import { civicPlans } from './world-real/civic.js';
 import { hanokPlans, villagePlan } from './world-real/hanok.js';
 import { arrivalSubjects } from './world-real/director.js';
@@ -24,7 +25,7 @@ function read(id) {
   })));
   const ground = tileGrounds(tile).terrainAt;
   const before = seoulPlans(tile, ground);
-  tile.manifest.namsanTower = [198958.1 - index.grid.west - tile.manifest.anchor[0], index.grid.north - 550191.7 - tile.manifest.anchor[1]];
+  tile.manifest.namsanTower = namsanTowerFrom(tile.manifest, index.grid, towerSite);
   prepareNamsanBuildings(tile);
   return { tile, ground, before, plans: seoulPlans(tile, ground) };
 }

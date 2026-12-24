@@ -254,7 +254,7 @@ export function update(ts, dt) {
     const attacking = !field.attacking || field.attacking(e);
     // 적이 노리는 차. 호위전차를 골랐으면 그 기체다.
     const foe = foeOf(e), foeAt = (foe?.root ?? tankRoot).position, foeY = foe ? foeAt.y + foe.aimY : 3.8 + groundBase;
-    if (e.turretGrp && attacking) {
+    if (e.turretGrp) {
       const desiredWorldYaw = Math.atan2(foeAt.x - e.root.position.x, foeAt.z - e.root.position.z);
       let relYaw = desiredWorldYaw - e.root.rotation.y - e.turretGrp.rotation.y;
       while (relYaw > Math.PI) relYaw -= Math.PI * 2;
@@ -307,8 +307,8 @@ export function update(ts, dt) {
       }
     }
 
-    // 기수 포는 표적을 따라 움직인다.
-    if (e.kind === 'air' && e.chinGunGrp && attacking) {
+    // 기수 포도 포탑처럼 쏠 차례와 상관없이 표적을 따라 움직인다.
+    if (e.kind === 'air' && e.chinGunGrp) {
       e.root.updateMatrixWorld(true);
       const playerAimW = _tmpPlayerAimW.set(foeAt.x, foeY, foeAt.z);
       const localP = e.bodyPivot.worldToLocal(_tmpLocalP.copy(playerAimW)).sub(e.chinGunGrp.position);

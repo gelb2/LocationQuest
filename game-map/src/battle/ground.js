@@ -68,7 +68,7 @@ export function wireGround(world) {
         },
         hanAt(x, z) { return at(x, z)?.sourceId === river; },
         wetAt(x, z) { const item = at(x, z); return !item ? 0 : item.role === 'surface' || item.sourceId === river || areas.get(item) > wideBrook ? 1 : 2; },
-        level(x, z) { level ??= waterLevel(tile.data, tile.river, tile.water); return level(x, z); },
+        level(x, z) { level ??= waterLevel(tile.data, tile.riverLevel, tile.water); return level(x, z); },
       });
     }
     return grid;
