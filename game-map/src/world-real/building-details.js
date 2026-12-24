@@ -151,12 +151,12 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover,
       // 설정이 있는 건물의 난간벽은 벽 마감 그대로 buildings.js가 벽과 함께 올린다. 여기서는 갓돌만 얹는다.
       const parapet = item.settings?.facade ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12)) : .84;
       if (!tiled && !item.settings?.facade) relief(copingFor(paletteOf(item)), wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
-      if (!tiled && wall.length > 1.2) {
-        const first = trims.positions.length / 3, [x, y, z] = wall.at(0, roofY + parapet + .03, -.05), [u, , w] = wall.at(0, 0, .95);
-        relief(batches.ledge, wall, 0, wall.length, roofY + parapet, roofY + parapet + .06, -.20, .10);
-        if (thin) markLedge(trims, first, [u - x, w - z], [x, y, z]);
-      }
+      const coping = !tiled && wall.length > 1.2, first = trims.positions.length / 3;
+      if (coping) relief(batches.ledge, wall, 0, wall.length, roofY + parapet, roofY + parapet + .06, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
+      if (!thin) continue;
+      const across = coping ? -.05 : .14, middle = wall.at(0, coping ? roofY + parapet + .03 : roofY - .03, across), beyond = wall.at(0, 0, across + 1);
+      markLedge(trims, first, coping ? 'coping' : 'eave', [beyond[0] - middle[0], beyond[2] - middle[2]], middle);
     }
     if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
     // 가림 번호는 색 번호 위에 얹는다(facade-props.js).

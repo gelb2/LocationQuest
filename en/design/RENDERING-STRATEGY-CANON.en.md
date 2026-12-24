@@ -215,7 +215,7 @@ Phones and tablets sample each pixel once. A part thinner than a pixel is drawn 
 
 - A part thinner than a pixel on the screen is widened to one pixel, and blended with the color behind it by the same factor. A line half a pixel wide becomes a half-transparent line one pixel wide.
 - The rule covers lane lines, stop lines, crosswalks, speed humps, parking lines, viaduct lanes, and the parts on roofs and walls: parapets, air conditioner units, window frames, ribbon window sills, pipes and the rest.
-- The coping on a parapet (0.3 m wide, 6 cm thick) keeps the direction to widen in the fourth byte of its vertex color, so the vertex data does not grow.
+- The coping on a parapet (0.3 m wide, 6 cm thick) and the eave edge of a pitched roof (0.48 m wide, 18 cm thick) keep the direction to widen in the fourth byte of their vertex color, so the vertex data does not grow.
 - Where a part covers more than a pixel, its shape and color stay as they are.
 - Draw calls and screen memory do not grow. These parts are drawn last among the opaque ones, so the order of transparent parts is not sorted again.
 - Shadows keep the original width. Desktops sample each pixel four times and do not use this rule.

@@ -71,9 +71,9 @@ test('횡단보도의 줄무늬는 좁은 쪽으로 넓힌다', () => {
 });
 
 const square = { id: 'building-1', ring: [[0, 0], [20, 0], [20, 30], [0, 30], [0, 0]], holes: [], point: [10, 15], baseY: 0, heightM: 25, levels: 7, shops: [] };
-const trimsOf = thin => {
+const trimsOf = (thin, item = square) => {
   const group = new THREE.Group();
-  drain(buildingDetailSteps(group, { structures: { buildings: [square] } }, new Set(), () => true, false, undefined, thin));
+  drain(buildingDetailSteps(group, { structures: { buildings: [item] } }, new Set(), () => true, false, undefined, thin));
   return group.children.find(mesh => mesh.name === 'Building trims');
 };
 
@@ -89,11 +89,25 @@ test('난간의 갓돌은 네 번째 색 바이트에 넓힐 쪽을 담고, 그 
     if (code > 253) { assert.ok(!top, `${i}: 갓돌에 표시가 없다`); continue; }
     marked++;
     assert.ok(top || foot, `${i}: 갓돌이 아닌데 표시가 있다`);
-    assert.equal(code % 2, top ? 1 : 0);
-    const angle = Math.floor(code / 2) * 2 * Math.PI / 127, way = [Math.cos(angle), Math.sin(angle)], x = position.getX(i), z = position.getZ(i);
+    assert.equal(code % 4, top ? 1 : 0);
+    const angle = Math.floor(code / 4) * 2 * Math.PI / 63, way = [Math.cos(angle), Math.sin(angle)], x = position.getX(i), z = position.getZ(i);
     // 벽마다 갓돌은 벽선 안쪽 0.2m 에서 바깥쪽 0.1m 까지 놓인다. 옮긴 쪽으로 0.15m 되돌리면 단면의 가운데(안쪽 0.05m)다.
     const [cx, cz] = [x - way[0] * .15, z - way[1] * .15], near = Math.min(Math.abs(cx - .05), Math.abs(cx - 19.95), Math.abs(cz - .05), Math.abs(cz - 29.95));
     assert.ok(near < .01, `${i}: ${near}`);
+  }
+  assert.ok(marked >= 4 * 6 * 4, `표시 ${marked}`);
+});
+
+test('기운 지붕의 처마 테두리는 갓돌보다 굵은 치수로 넓힌다', () => {
+  const { geometry: { attributes: { position, color } } } = trimsOf(true, { ...square, settings: { roof: { shape: 'gable' } } });
+  let marked = 0;
+  for (let i = 0; i < position.count; i++) {
+    const code = Math.round(color.getW(i) * 255);
+    if (code > 253) continue;
+    marked++;
+    assert.equal(code % 4, Math.abs(position.getY(i) - 25.06) < 1e-4 ? 3 : 2);
+    const angle = Math.floor(code / 4) * 2 * Math.PI / 63, cx = position.getX(i) - Math.cos(angle) * .24, cz = position.getZ(i) - Math.sin(angle) * .24;
+    assert.ok(Math.min(Math.abs(cx + .14), Math.abs(cx - 20.14), Math.abs(cz + .14), Math.abs(cz - 30.14)) < .02, `${i}`);
   }
   assert.ok(marked >= 4 * 6 * 4, `표시 ${marked}`);
 });

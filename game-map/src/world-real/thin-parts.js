@@ -42,28 +42,29 @@ const strips = `#include <begin_vertex>
     thinCover = 1. / thinGrow;
   }`;
 
-// 난간 위의 갓돌. 넓힐 쪽을 꼭짓점 색의 네 번째 바이트에 담는다: 255 는 넓히지 않고, 나머지는 바깥쪽 방향(한 바퀴의 127분의 1)의 두 배에 위 꼭짓점이면 1을 더한 수다.
-const ledge = { width: .3, height: .06 }, turns = 127;
+// 난간 위의 갓돌과 기운 지붕의 처마 테두리. 넓힐 쪽을 꼭짓점 색의 네 번째 바이트에 담는다: 255 는 넓히지 않고, 나머지는 바깥쪽 방향(한 바퀴의 63분의 1)의 네 배에 처마면 2, 위 꼭짓점이면 1을 더한 수다.
+const turns = 63, sizes = { coping: [.3, .06], eave: [.48, .18] }, vec2 = ([width, height]) => `vec2(${width}, ${height})`;
 const ledges = `#include <begin_vertex>
   thinCover = 1.;
   #ifdef USE_COLOR_ALPHA
     float thinCode = floor(color.a * 255. + .5);
     if (thinCode < 254.) {
-      float thinAngle = floor(thinCode * .5) * ${2 * Math.PI / turns};
-      vec3 thinWay = vec3(cos(thinAngle), 0., sin(thinAngle)), thinRise = vec3(0., mod(thinCode, 2.) * 2. - 1., 0.);
+      float thinAngle = floor(thinCode * .25) * ${2 * Math.PI / turns}, thinKind = mod(thinCode, 4.);
+      vec2 thinSize = thinKind > 1.5 ? ${vec2(sizes.eave)} : ${vec2(sizes.coping)};
+      vec3 thinWay = vec3(cos(thinAngle), 0., sin(thinAngle)), thinRise = vec3(0., mod(thinKind, 2.) * 2. - 1., 0.);
       vec4 thinAt = modelViewMatrix * vec4(transformed, 1.);
       vec3 thinTurn = cross(mat3(modelViewMatrix) * vec3(-thinWay.z, 0., thinWay.x), rayTo(thinAt));
       vec2 thinSeen = abs(vec2(dot(mat3(modelViewMatrix) * thinWay, thinTurn), dot(mat3(modelViewMatrix) * thinRise, thinTurn))) / max(length(thinTurn), 1e-4);
-      float thinGrow = clamp(pixelAt(thinAt) / max(dot(thinSeen, vec2(${ledge.width}, ${ledge.height})), 1e-5), 1., 16.);
-      transformed += (thinWay * ${ledge.width} + thinRise * ${ledge.height}) * .5 * (thinGrow - 1.);
+      float thinGrow = clamp(pixelAt(thinAt) / max(dot(thinSeen, thinSize), 1e-5), 1., 16.);
+      transformed += (thinWay * thinSize.x + thinRise * thinSize.y) * .5 * (thinGrow - 1.);
       thinCover = 1. / thinGrow;
     }
   #endif`;
 
-/** `batch` 에 방금 더한 갓돌(`first` 번째 꼭짓점부터)에 넓힐 쪽을 적는다. `out` 은 벽의 바깥쪽 방향, `at` 은 갓돌 단면의 가운데를 지나는 한 점이다. */
-export function markLedge(batch, first, [ox, oz], [x, y, z]) {
+/** `batch` 에 방금 더한 테두리(`first` 번째 꼭짓점부터)에 넓힐 쪽을 적는다. `kind` 는 갓돌(`coping`)이나 처마(`eave`), `out` 은 벽의 바깥쪽 방향, `at` 은 단면의 가운데를 지나는 한 점이다. */
+export function markLedge(batch, first, kind, [ox, oz], [x, y, z]) {
   const places = batch.positions.array, colors = batch.colors, full = colors.Type === Uint8Array ? 1 : 0;
-  const code = (sign, up) => { const turn = Math.atan2(oz * sign, ox * sign) / (2 * Math.PI); return Math.round((turn - Math.floor(turn)) * turns) % turns * 2 + up; };
+  const code = (sign, up) => { const turn = Math.atan2(oz * sign, ox * sign) / (2 * Math.PI); return Math.round((turn - Math.floor(turn)) * turns) % turns * 4 + (kind === 'eave' ? 2 : 0) + up; };
   const codes = [code(-1, 0), code(-1, 1), code(1, 0), code(1, 1)].map(value => full ? value : DataUtils.toHalfFloat(value / 255));
   for (let v = first; v < batch.positions.length / 3; v++) {
     const outside = (places[v * 3] - x) * ox + (places[v * 3 + 2] - z) * oz > 0;
