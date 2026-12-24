@@ -119,6 +119,17 @@ try {
   await stopped('끝낸 뒤');
   await scene('끝내기');
 
+  // 2D 지도에는 단추가 없고, 세워 둔 3D 지도로 돌아오면 다시 나온다.
+  await press('.tools [data-mode="2d"]');
+  await until('2D 지도', () => document.querySelector('#scene').dataset.mode === '2d');
+  await rest(1500);
+  expect('2D 지도의 코스 단추', (await now()).key, false);
+  await scene('2D 지도');
+  await press('.tools [data-mode="3d"]');
+  await until('2D에서 돌아온 단추', () => document.querySelector('#scene').dataset.mode === '3d' && document.querySelector('.tour-key')?.checkVisibility());
+  await rest(1500);
+  await scene('2D에서 돌아온 3D');
+
   // 다른 구역으로 옮겨 그 자리에서 연다. 코스를 보다가 구역을 바꾸면 코스가 끝난다.
   const move = async index => {
     await press('.place-name'); await rest(300);
