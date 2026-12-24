@@ -1,7 +1,7 @@
 // 지붕 규칙(설계서 5.3 지붕 모양·지붕 색·옥상 물건·처마와 파라펫).
 import { hullArea, ringArea, extents } from './geometry.mjs';
 import { hashId } from '../../../src/mapped/spatial.js';
-import { parseColor } from './classify.mjs';
+import { paintedRoof } from './classify.mjs';
 
 const OSM_SHAPE = { flat: 'flat', gabled: 'gable', hipped: 'hip', skillion: 'shed', pyramidal: 'pyramid', dome: 'dome', mansard: 'mansard', gambrel: 'mansard' };
 const MATERIAL = { concrete: 'concrete', tile: 'tile', slate: 'slate', metal: 'metal', glass: 'glass', thatch: 'wood', tar: 'concrete', stone: 'concrete' };
@@ -43,7 +43,7 @@ export function decideRoof(entry, c) {
   let mat = material ?? (shape === 'hanok' || shape === 'gable' || shape === 'hip' ? (from === 'o' ? 'concrete' : 'tile') : 'concrete');
   if (shape === 'hanok') mat = 'tile';
   if (shape === 'flat' && mat !== 'glass' && mat !== 'metal') mat = 'concrete';
-  const osmColor = parseColor(entry.colours?.roof);
+  const osmColor = paintedRoof(entry.colours?.roof);
   let color = osmColor, colorRule = 'osm';
   if (!color) {
     colorRule = mat;
