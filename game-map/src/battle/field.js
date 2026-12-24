@@ -44,9 +44,10 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   wireDecks(renderer, world);
   const streets = wireStreets(renderer, world, cars, lifetime);
   wireDrivers();
-  const worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' });
+  let worker;
+  const openRoads = () => { worker?.terminate(); return worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }); };
   lifetime.defer(() => worker.terminate());
-  wireRoads(world, worker, start?.wave);
+  wireRoads(world, openRoads(), start?.wave, openRoads);
 
   hooks.keepTile = tile => field.keepRuins(tile);
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
