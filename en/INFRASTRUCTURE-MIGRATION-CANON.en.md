@@ -175,7 +175,7 @@ Use `Cache-Control: private, no-store` when serving map files to browsers.
 - The 12 characters are the first 12 lowercase hexadecimal digits of the SHA-256 hash of the uncompressed content. Layer names use only lowercase English letters. Tile IDs use only lowercase letters, digits, `_`, and `-`. [Response headers](../next.config.mjs)
 - A tile gets a new filename when its content changes.
 - Use one tile list for Gwangju, with the layer name, hash, and size for each tile, instead of a fixed-name list per tile. The phone looks up the current tile's URL in that list.
-- If a new deployment goes live while the map is open, the old filenames for changed tiles return 404. The map fetches the tile list again and requests the new filenames.
+- If a new deployment goes live while the map is open, the old filenames for changed tiles return 404. The map fetches the tile list from the server again instead of using the browser's cached copy, then requests each tile once more under its new filenames. Tiles that hit a 404 at the same time share one list request. Tiles already open try the filenames they first loaded before the new ones. [Tile filenames](../game-map/src/mapped/load-tiles.js)
 - Vercel compresses JSON with gzip or br according to the request's `Accept-Encoding`. For one script file below, the size Vercel served was within 2% of the precompressed gzip 9 size.
 - The [release script](../.agents/team/release.sh) stops before merging into main if the files to upload exceed `LQ_DEPLOY_LIMIT_MB` (default 300MB) or `LQ_DEPLOY_LIMIT_FILES` (default 15,000 files, the Vercel CLI limit).
 
