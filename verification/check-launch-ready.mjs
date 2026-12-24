@@ -1,5 +1,5 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop>
+// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -8,26 +8,30 @@ import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
-const [origin, out, engine, shape] = process.argv.slice(2);
+const [origin, out, engine, shape, route = '중간 길'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape));
-const report = { engine, shape, errors: [], fetched: [], passed: false };
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길'].includes(route));
+const report = { engine, shape, route, errors: [], fetched: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
-let browser;
+let browser, page;
 try {
   browser = engine === 'webkit' ? await webkit.launch() : await launchGameChrome({ report });
   const { defaultBrowserType, ...phone } = devices[engine === 'webkit' ? 'iPhone 15 landscape' : 'Pixel 7 landscape'];
-  const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, serviceWorkers: 'block' });
-  const page = await context.newPage();
+  const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
+  page = await context.newPage();
   await page.addInitScript(() => {
     // WebKit에는 음소거 인수가 없다. 소리를 풀고 섞는 일은 그대로 두고 마지막 출력만 막는다.
-    const { connect } = AudioNode.prototype, silent = new WeakMap();
+    const { connect, disconnect } = AudioNode.prototype, silent = new WeakMap();
     AudioNode.prototype.connect = function (to, ...rest) {
       if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
       if (!silent.has(to)) { const gain = to.context.createGain(); gain.gain.value = 0; connect.call(gain, to); silent.set(to, gain); }
       connect.call(this, silent.get(to), ...rest);
       return to;
+    };
+    AudioNode.prototype.disconnect = function (...args) {
+      if (silent.has(args[0])) args[0] = silent.get(args[0]);
+      return disconnect.apply(this, args);
     };
     window.veils = [];
     const seen = () => {
@@ -39,23 +43,33 @@ try {
   });
   let pressed = false;
   page.on('pageerror', error => report.errors.push(String(error)));
+  page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
+  // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.
+  page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
+  const flown = new Set();
   page.on('request', request => {
     const { protocol, pathname } = new URL(request.url());
-    if (pressed && protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
+    const tile = pathname.match(/\/(?:tiles|meshes)\/(-?\d+_-?\d+)/)?.[1];
+    if (!pressed) { if (tile) flown.add(tile); return; }
+    // 누르기 전에 첫 화면의 비행이 요청한 조각의 건물 파일은 투입과 상관없다.
+    if (pathname.includes('/meshes/') && flown.has(tile)) return;
+    if (protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
   });
   await page.goto(origin + '/?debug&seed=2', { waitUntil: 'domcontentloaded' });
-  await page.locator('#boot:not([data-loading]) [data-entry=battle]').waitFor({ timeout: 120000 });
+  await page.waitForFunction(() => document.querySelector('#boot[data-error], #boot:not([data-loading]) [data-entry=battle]'), null, { timeout: 60000 });
+  assert.equal(await page.locator('#boot[data-error]').count(), 0, '첫 화면이 열리지 않았다');
   report.prepared = await page.evaluate(() => performance.getEntriesByName('서울 진입 준비 완료').at(-1).detail.tiles);
   // 첫 화면의 비행이 다른 조각을 받는 동안에도 출발지가 남아 있어야 한다.
   await page.waitForTimeout(12000);
   await page.evaluate(() => { window.pressedAt = performance.now(); });
   pressed = true;
   await page.locator('[data-entry=battle]').click();
+  await page.locator('.argos-operation[open] button', { hasText: route }).click();
   await page.locator('.argos-operation[open] [data-go]:enabled').click();
   await page.waitForFunction(() => window.__battle?.field.clock > 1, null, { timeout: 60000 });
   report.veils = await page.evaluate(() => window.veils);
   report.tiles = [...new Set(report.fetched.map(path => path.match(/\/tiles\/(-?\d+_-?\d+)/)?.[1]).filter(Boolean))];
-  await page.screenshot({ path: join(out, `${engine}-${shape}-전투.jpg`), type: 'jpeg', quality: 86 });
+  await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
   assert.deepEqual(report.errors, []);
   assert.deepEqual(report.veils, [], '투입한 뒤 로딩 막이 다시 떴다');
   assert.deepEqual(report.fetched.filter(path => !path.includes('/tiles/')), [], '투입한 뒤 새 자산을 받았다');
@@ -64,9 +78,10 @@ try {
   report.passed = true;
 } catch (error) {
   report.failure = String(error);
+  report.screen = await page?.evaluate(() => ({ text: document.body.innerText.slice(0, 300), marks: performance.getEntriesByType('mark').slice(-6).map(m => [m.name, Math.round(m.startTime), m.detail]) })).catch(() => null);
   throw error;
 } finally {
   await browser?.close();
-  await writeFile(join(out, `${engine}-${shape}-launch.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ engine, shape, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles }));
+  await writeFile(join(out, `${engine}-${shape}-${route}-launch.json`), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ engine, shape, route, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles, screen: report.passed ? undefined : report.screen, errors: report.errors.slice(0, 4) }));
 }
