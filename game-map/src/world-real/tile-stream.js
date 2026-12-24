@@ -78,6 +78,21 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
 /** 꼭 있어야 하는 조각도 다시 받는 동안은 기다린다. 약 8초 동안 다섯 번 못 받으면 포기한다. */
 export const outOfReach = tile => tile?.state === 'failed' && !(tile.retryDelay < 8000);
 
+/** 로딩 막을 걷기 전에 `ids` 의 조각이 모두 섰는지 센다. 끝내 받거나 읽지 못한 조각은 먼 땅이 대신하므로 한 번 포기하면 다시 기다리지 않는다.
+ * `left` 는 아직 못 선 조각의 수, `moved` 는 앞에 물었을 때보다 어느 조각이든 한 단계 나아갔는지다. */
+export function standingWatch(tiles, standing) {
+  const given = new Set();
+  let before;
+  return ids => {
+    for (const id of ids) if (outOfReach(tiles.get(id)) || tiles.get(id)?.broken) given.add(id);
+    const waiting = ids.filter(id => !given.has(id) && !(tiles.has(id) && standing(tiles.get(id))));
+    const steps = waiting.map(id => { const tile = tiles.get(id); return [id, tile?.state, tile?.packedLayers?.size, tile?.tasks?.length, tile?.arriving].join(); }).join(';');
+    const moved = steps !== before;
+    before = steps;
+    return { left: waiting.length, moved };
+  };
+}
+
 /** 평면도가 없는 조각은 켤 수 없다. 작업 스레드와 페이지가 모두 그리지 못한 조각을 `again(id)` 으로 한 번 다시 짓는다.
  * 다시 지어도 못 그리면 거짓을 돌려주고, 그 자리는 먼 땅이 메운다. */
 export function planRetry(again) {

@@ -54,7 +54,7 @@ import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standingWatch, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -1145,6 +1145,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     sightFrustum ??= new THREE.Frustum();
     sightFrustum.setFromProjectionMatrix(sightMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   }
+  const fromAbove = camera => !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
+  /** 이 카메라와 보는 지점을 기준으로 조각을 고르고 짓는다. */
+  function look(camera, target) {
+    cameraTarget.copy(target);
+    if (camera.isPerspectiveCamera) eye.copy(camera.position);
+    else if (camera.zoom > 2) eye.copy(target);
+    else eye.set(Infinity, 0, Infinity);
+    watch(camera);
+  }
   function inView(tile, [x0, z0, x1, z1] = [-half, -half, half, half], immediate = false) {
     if (!sightFrustum) return true;
     // 전투에서는 탱크를 따라 카메라가 늘 움직이므로 멈추기를 기다리지 않는다.
@@ -1864,6 +1873,37 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       } finally { preparingView = false; }
     },
     prepareBattlePlans,
+    /** 탐색의 로딩 막을 걷기 전에, 이 카메라에 보이고 이 기기가 받는 거리 안에 드는 조각을 모두 세운다. 다 서지 않으면 그 자리에 먼 땅의 상자가 보인다.
+     * `whole` 이면 카메라가 돌며 내려올 때처럼 둘레를 모두 세운다. 세울 것이 있었으면 `true` 로 끝난다. */
+    async prepareExploreView(camera, target, whole, schedule, progress, until = signal) {
+      if (board) return false;
+      const count = standingWatch(tiles, tile => tile.planned && tile.state === 'built' && !tile.arriving && !busy(tile, inView(tile)) && coversFar(tile));
+      let waited = false;
+      preparingView = true;
+      try {
+        for (;;) {
+          until?.throwIfAborted();
+          if (closed) throw new DOMException('지도 준비 중단', 'AbortError');
+          const { left, moved } = await schedule(() => {
+            look(camera, target);
+            // 막 뒤의 카메라는 움직이지 않는다. 멈추기를 기다리지 않고 짓는다.
+            movedAt = -Infinity;
+            stream(target, lastTime, fromAbove(camera));
+            queuePieces();
+            if (waited) grow(performance.now() + 8, true, true);
+            arrive();
+            queuePieces();
+            const ids = frame.around(target.x, target.z, reachNow).map(({ id }) => id).filter(id => index.tiles[id]);
+            return count(whole ? ids : ids.filter(id => inView({ offset: frame.middle(id) }, undefined, true)));
+          });
+          if (!left) return waited;
+          waited = true;
+          if (moved) progress();
+          // 받는 동안에는 할 일이 없다. 다음 프레임에 다시 본다.
+          else await new Promise(requestAnimationFrame);
+        }
+      } finally { preparingView = false; }
+    },
     /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
     releaseBattleView() { battleTiles = []; },
     async prepareBattle([x, z], progress, until = signal) {
@@ -1977,14 +2017,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
       }
       cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
-      cameraTarget.copy(target);
+      look(camera, target);
       // 달리는 동안에는 다 만든 부분이 여럿 기다려도 한 프레임에 이만큼만 붙인다.
       arrive(arrivedFromFlight ? performance.now() + 4 : inBattle ? performance.now() + 2 : Infinity);
-      if (camera.isPerspectiveCamera) eye.copy(camera.position);
-      else if (camera.zoom > 2) eye.copy(target);
-      else eye.set(Infinity, 0, Infinity);
-      watch(camera);
-      const above = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
+      const above = fromAbove(camera);
       if (!board) stream(target, seconds, above);
       queuePieces();
       refine(camera, target);

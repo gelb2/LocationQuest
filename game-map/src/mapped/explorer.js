@@ -456,6 +456,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     }
   }
 
+  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. 기다리는 사이 다른 화면으로 갔으면 `false`. */
+  async function seeWhole(view, signal, waits) {
+    await view.prepareExplore?.(waits).catch(error=>{if(!signal.aborted)console.error(error);});
+    return !signal.aborted;
+  }
+
   async function choose(next, keep = false, there) {
     if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
     if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.battleReady})){
@@ -485,6 +491,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(there)renderer.moveTo(data.places.landmarks,tileFrame(tileIndex,opened).point(there[1],there[0]));
       stops.replaceChildren();stopButtons=[];printStops();
       if(!keep){
+        // 세워 둔 지도도 옮긴 자리의 조각이 아직 서지 않았으면 덮고 기다린다.
+        if(!battle&&!boot?.onScreen&&!await seeWhole(renderer,controller.signal,()=>newOverlay('3D 지도 여는 중')))return;
         overlay.hidden=true;
         host.dataset.mode=mode;
         modeForControls(mode);
@@ -627,6 +635,13 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(!keep)host.dataset.mode=next;
       if(keep)previousView=old;
       nameSwitcher();
+      // 둘레가 먼 상자인 채로 막을 걷지 않는다.
+      if(next==='3d'&&!keep&&!battle&&!boot?.looking){
+        const whole=await seeWhole(candidate,signal);
+        if(leaving)await new Promise(()=>{});
+        if(!whole)return;
+        if(graphicsLost)throw graphicsLost;
+      }
       if(!battle&&!boot?.looking)prefetch();
       overlay.hidden=true;
       if(boot?.choice)queueMicrotask(()=>acceptBoot(boot.choice));

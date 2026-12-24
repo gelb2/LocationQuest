@@ -513,7 +513,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (flowing && !full && turn % 2) flow();
       casting = !full && turn % 2 === 0;
       if (battle) battle.step(now);
-      else cameras.update(now);
+      // 막 뒤에서 도착하는 움직임을 다 써 버리지 않게 한다.
+      else if (veiledAt === undefined) cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       if (veiledAt === undefined && (dirty || !reduced || battle?.redraw)) draw(now);
       worked = performance.now() - began;
@@ -996,6 +997,30 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           signal?.removeEventListener('abort', leave);
           world.releaseBattleView();
           startingBattle = false;
+          veil(false);
+        }
+      },
+      /** 탐색의 로딩 막을 걷기 전에 지금 카메라에 보이는 조각을 모두 세우고 보이지 않는 곳에 한 번 그린다. 다 서 있으면 바로 끝나고, 기다릴 것이 있으면 `waits` 를 부른다. */
+      async prepareExplore(waits) {
+        if (!tiles || battle || flyover || world.board) return;
+        const { camera, target } = cameras, work = startingBattle;
+        let told = false;
+        veil(true);
+        startingBattle = true;
+        try {
+          await checkedPreparation(renderer, () => whileLoading(async progress => {
+            const waited = await world.prepareExploreView(camera, target, cameras.flying, prepare, () => {
+              progress();
+              if (!told) waits?.();
+              told = true;
+            });
+            if (!waited) return;
+            await firstFrame(renderer, world, camera);
+            progress();
+            await waitForUploads(renderer.getContext(), signal);
+          }, signal));
+        } finally {
+          startingBattle = work;
           veil(false);
         }
       },

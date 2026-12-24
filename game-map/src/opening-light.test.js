@@ -67,7 +67,7 @@ test('뒤에 둔 3D 지도로 돌아오면 2D 지도에서 고른 시각의 빛�
   const source = await readFile(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
   const back = source.match(/parked=null;\n([\s\S]*?)return renderer;/)[1], lit = [];
   const { wake } = await import('./mapped/one-mode.js');
-  const run = new Function('wake', 'mode', 'renderer', 'sun', 'there', 'stops', 'keep', 'printStops', 'let stopButtons;' + back);
-  run(wake, '3d', { light: clock => lit.push(clock), suspend: off => lit.push(off) }, view => view + ' 21:00', undefined, { replaceChildren() {} }, true, () => {});
+  const run = new (async () => {}).constructor('wake', 'mode', 'renderer', 'sun', 'there', 'stops', 'keep', 'printStops', 'let stopButtons;' + back);
+  await run(wake, '3d', { light: clock => lit.push(clock), suspend: off => lit.push(off) }, view => view + ' 21:00', undefined, { replaceChildren() {} }, true, () => {});
   assert.deepEqual(lit, ['3d 21:00', false]);
 });
