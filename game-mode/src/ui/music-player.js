@@ -52,7 +52,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
       <button type="button" class="music-handle" aria-label="플레이어 이동. 방향키로 이동, Home 키로 위치 초기화" title="플레이어 이동"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10"/></svg></button>
       <button type="button" class="music-title" data-do="list" aria-expanded="false" title="곡 목록"></button>
       <span class="music-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <button type="button" class="music-skip" data-do="next" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7L6 19z"/></svg></button>
+      <button type="button" class="music-skip" data-do="skip" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7L6 19z"/></svg></button>
     </div>
     <ul class="music-list" aria-label="곡 목록" hidden></ul>
     <div class="music-video"></div>
@@ -418,7 +418,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   });
 
   // 조작
-  const acts = { play: () => wants ? stop() : start(), restart: () => { seek(0); if (!wants || !filed()) start(); }, next: () => choose(track + 1), mode: () => setMode(modes[(modes.findIndex(([id]) => id === mode) + 1) % modes.length][0], true), list: () => unfold(list.hidden) };
+  const acts = { play: () => wants ? stop() : start(), restart: () => { seek(0); if (!wants || !filed()) start(); }, next: () => choose(track + 1), skip: () => choose(track + 1), mode: () => setMode(modes[(modes.findIndex(([id]) => id === mode) + 1) % modes.length][0], true), list: () => unfold(list.hidden) };
   dock.addEventListener('click', event => acts[event.target.closest('[data-do]')?.dataset.do]?.());
   /** 목록 맨 아래의 두 단추와 주소 칸. */
   const adding = document.createElement('li'), addFile = document.createElement('button'), addVideo = document.createElement('button');
