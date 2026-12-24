@@ -136,7 +136,7 @@ test('비스듬히 놓인 끝 난간은 다리를 따라 달리는 차도가 열
   assert.equal(long(openRails(deck, [side], [{ line: [[20, -30], [20, 40]], half: 3.5 }])), 40);
 });
 
-test('물길 위에서 부풀어 상판을 뚫은 땅은 상판 밑으로 낮추고, 곁 차도가 꺼지는 자리는 덜 낮추거나 그대로 둔다', () => {
+test('부풀어 상판을 뚫은 땅은 상판 밑으로 낮추고, 곁 차도가 꺼지는 자리는 덜 낮추거나 그대로 둔다', () => {
   const { deck, tile } = town({ y: 14 }), height = ([, z]) => 13 + 4 * Math.max(0, 1 - Math.abs(z) / 30);
   deck.water = true;
   const cleared = roads => clearDecks([tile], { height, roadsNear: () => roads });
@@ -148,6 +148,7 @@ test('물길 위에서 부풀어 상판을 뚫은 땅은 상판 밑으로 낮추
   const [near] = cleared([[24, 24]]);
   assert.equal(near.kept, false);
   assert.ok(near.hurt <= .4);
+  // 물을 건너지 않는 육교와 입체교차도 같다.
   deck.water = false;
-  assert.deepEqual(cleared([]), []);
+  assert.deepEqual(cleared([]), [far]);
 });
