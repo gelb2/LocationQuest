@@ -714,6 +714,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const session = await makeBattle(start);
         let output;
         try {
+          cover?.until?.throwIfAborted();
           output = world.film.warmTarget();
           session.resize(stage.clientWidth, stage.clientHeight);
           if (flyover) {
@@ -730,7 +731,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
           if (!flyover || covered) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), signal);
+            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
             await waitForUploads(renderer.getContext(), signal);
           }
           session.opened(false);
@@ -744,10 +745,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       })().catch(error => { battleLoading = undefined; throw error; });
     }
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
-    async function warmStaged(onProgress) {
+    async function warmStaged(onProgress, until) {
       await checkedPreparation(renderer, () => whileLoading(async progress => {
         const next = () => { progress(); onProgress?.(); };
-        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank);
+        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until);
         if (tile) await prepared.prepareMiniMap(tile);
         const output = world.film.warmTarget();
         try {
@@ -946,14 +947,23 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const start = battleSite();
         // 로딩 막 뒤에서는 지도를 그리지 않는다. 준비하느라 늦은 프레임을 느린 기기로 세어 화질을 내리지 않게 한다.
         veil(true);
+        startingBattle = true;
+        // 기다림이 끝나면 하던 준비도 멈춘다. 늦게 온 응답이 탐색 도중에 전투를 만들지 않게 한다.
+        const halt = new AbortController(), until = halt.signal, leave = () => halt.abort(signal.reason);
+        signal?.addEventListener('abort', leave, { once: true });
         try {
           await whileLoading(async progress => {
-            await world.prepareBattle(start.at, progress);
-            await warmBattle(start, { count: progress });
-            await warmStaged(progress);
+            let reached;
+            await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
+            await warmBattle(start, { count: progress, until });
+            until.throwIfAborted();
+            await warmStaged(progress, until);
           }, signal, document, 90000);
         } finally {
+          halt.abort();
+          signal?.removeEventListener('abort', leave);
           world.releaseBattleView();
+          startingBattle = false;
           veil(false);
         }
       },

@@ -1804,7 +1804,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
-    async prepareBattleView(camera, target, schedule, progress, tank = target) {
+    async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal) {
       if (board) return;
       await farLoading;
       if (far?.local && !expanding && (far.cropped || !insideGroup(far.local, index.regions[region], target, 300) ||
@@ -1820,7 +1820,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       try {
         let completed = 0;
         while (completed < ids.length) {
-          signal?.throwIfAborted();
+          until?.throwIfAborted();
           if (closed) throw new DOMException('지도 준비 중단', 'AbortError');
           const count = await schedule(() => {
             const before = eye, sight = sightFrustum, playing = inBattle;
@@ -1863,12 +1863,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
     releaseBattleView() { battleTiles = []; },
-    async prepareBattle([x, z], progress) {
+    async prepareBattle([x, z], progress, until = signal) {
       const id = preparing = frame.at(x, z);
       try {
         while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
           if (modelError) throw modelError;
-          signal?.throwIfAborted();
+          until?.throwIfAborted();
           if (!tiles.has(id) && !open(id)) {
             let farthest, distance = frame.size * 2;
             for (const tile of tiles.values()) {
