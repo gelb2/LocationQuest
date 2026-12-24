@@ -2,6 +2,9 @@
 /* 열린 동안 전투·지도 화면의 다른 요소는 감추고 그림과 무장고만 보인다. */
 body[data-armory] { visibility: hidden; }
 body[data-armory] :is(.armory-canvas, .armory, .armory *) { visibility: visible; }
+/* 모달 창은 브라우저 기본 규칙이 다시 보이게 하므로 뒤에 남은 결산 판을 따로 감춘다. */
+body[data-armory] #battle-debrief { visibility: hidden; }
+body[data-armory] #battle-debrief::backdrop { background: transparent; }
 .armory[open] {
   display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); grid-template-rows: auto minmax(0, 1fr);
   box-sizing: border-box; width: 100cqw; height: 100cqh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
