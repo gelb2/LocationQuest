@@ -30,7 +30,7 @@
     "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
     "check:hotpaths": "node verification/check-battle-hotpaths.mjs && node --test verification/battle-hotpath/*.test.mjs",
     "pretest": "npm run check:hotpaths",
-    "test": "node --test game-map/src/*.test.js verification/cheat/*.test.mjs verification/web-instruments/*.test.mjs",
+    "test": "node --test verification/check-paused-api.test.mjs game-map/src/*.test.js verification/cheat/*.test.mjs verification/web-instruments/*.test.mjs",
     "precheck:cheat": "npm run check:hotpaths",
     "precheck:spawn": "npm run check:hotpaths",
     "precheck:web": "npm run check:hotpaths",

@@ -11,7 +11,14 @@ import { collapseBuilding } from '../../../game-mode/src/world/buildings.js';
 import { clearedKey } from './ground.js';
 import { holdOfBuilding } from './hold.js';
 
-const concrete = [.23, .215, .195], steel = [.07, .075, .08], soot = [.05, .048, .045], r = Math.random, spread = n => (r() - .5) * n, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/** 적이 맞았을 때 튀는 수(조각·불티), 조각 크기(m), 빠르기(m/s). */
+export const chipping = {
+  tracer: { chips: 3, sparks: 2, size: .11, speed: 6 }, flak20: { chips: 3, sparks: 2, size: .12, speed: 7 },
+  autocannon30: { chips: 6, sparks: 4, size: .15, speed: 8 }, grenade: { chips: 8, sparks: 5, size: .16, speed: 8 }, mlrs: { chips: 8, sparks: 5, size: .16, speed: 8 },
+  missile: { chips: 10, sparks: 6, size: .18, speed: 9 }, podMissile: { chips: 16, sparks: 9, size: .22, speed: 11 }, mortar120: { chips: 20, sparks: 11, size: .26, speed: 12 },
+  main: { chips: 24, sparks: 13, size: .28, speed: 13 }, losat: { chips: 24, sparks: 13, size: .28, speed: 13 },
+};
+const concrete = [.23, .215, .195], steel = [.07, .075, .08], soot = [.05, .048, .045], bare = [.42, .43, .45], glowing = [2.4, .85, .2], r = Math.random, spread = n => (r() - .5) * n, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const settleFor = 2;    // 무너진 뒤 이만큼은 잔해가 그대로 남는다(초)
 const cracksAt = .35, leansAt = .75; // 버티는 시간의 이만큼이 지나면 금이 가고, 기운다
 const fallRoom = 256;   // 함께 무너지고 연기를 내는 건물. 32초에 126채를 무너뜨린 계측의 두 배다
@@ -159,6 +166,19 @@ export function wireCrumble() {
   /** 시안과 공유하는 바닥 먼지 요청. */
   field.floorDust = (x, y, z, radius, count) => {
     for (let i = Math.ceil(count * .7); i > 0; i--) { const a = r() * 6.3, d = Math.sqrt(r()) * radius, v = .6 + r() * r() * 6, way = a + spread(3.4); field.puff(x + Math.cos(a) * d, y + r() * .8, z + Math.sin(a) * d, Math.cos(way) * v, .3 + r() * 1.3, Math.sin(way) * v, 1.8 + r() * 1.6, 5 + r() * 5, 2 + r() * 1.6, .36, .5, false, r() * .5); }
+  };
+  let struckAt = -1;
+  /** 맞은 적에서 튀는 쇳조각과 불티. 탄이 온 쪽으로 되튀고 위로 솟는다. 연사 탄은 0.05초에 한 번만 낸다. */
+  field.armorChips = (p, vel, kind) => {
+    const { chips, sparks, size, speed } = chipping[kind] ?? chipping.tracer;
+    if (chips <= 3) { if (field.clock - struckAt < .05 && field.clock >= struckAt) return; struckAt = field.clock; }
+    const fast = Math.hypot(vel.x, vel.y, vel.z) || 1, bx = -vel.x / fast, by = -vel.y / fast, bz = -vel.z / fast;
+    for (let i = 0; i < chips; i++) {
+      const v = speed * (.35 + r() * .9), pick = r();
+      field.grain(p.x + bx * .3, p.y + .1, p.z + bz * .3, bx * v * .45 + spread(speed * 1.3), by * v * .3 + speed * (.3 + r() * .7), bz * v * .45 + spread(speed * 1.3),
+        size * (.5 + r() * r() * 1.2), 1 + r() * 1.3, pick < .35 ? glowing : pick < .75 ? bare : steel);
+    }
+    for (let i = 0; i < sparks; i++) field.puff(p.x, p.y, p.z, bx * speed * r() + spread(speed * 1.6), speed * (.2 + r() * .8), bz * speed * r() + spread(speed * 1.6), size * .7, .03, .18 + r() * .3, 1, 1, true);
   };
   /** 부서진 차와 적: 쇳조각, 불티, 검은 연기. */
   field.wreckDust = (p, heavy) => {

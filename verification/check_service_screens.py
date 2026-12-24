@@ -21,6 +21,16 @@ from check_web_oidc import HOST, ORIGIN
 ROOT = Path(__file__).resolve().parent.parent
 CALLBACK = "http://127.0.0.1:49091/callback"
 AREA = json.loads((ROOT / "db/places/walk-songjeong.json").read_text())
+# The APIs behind the paused screens. verification/check-paused-api.test.mjs holds the same list against every route file.
+ANY = "00000000-0000-4000-8000-000000000001"
+PAUSED = [("POST", "/api/session/" + name) for name in ("signup", "login", "recover", "nickname", "start")] + [
+    ("GET", "/api/session/callback"), ("POST", "/api/programs/join"), ("POST", "/api/programs/" + AREA["program"]["id"] + "/join"),
+    ("GET", "/api/runs/" + AREA["course"]["runId"] + "/quests"), ("POST", "/api/runs/" + AREA["course"]["runId"] + "/quests"),
+    ("POST", "/api/runs/" + AREA["course"]["runId"] + "/race"), ("GET", "/api/quests/" + ANY),
+    *(("POST", "/api/quests/" + ANY + "/" + name) for name in ("expire", "skip", "submissions", "capture-sessions")),
+    ("DELETE", "/api/quests/" + ANY + "/capture-sessions/" + ANY), ("PUT", "/api/quests/" + ANY + "/capture-sessions/" + ANY + "/file"),
+    ("GET", "/api/rankings"), ("GET", "/api/me/record"), ("POST", "/api/rewards/" + ANY + "/claim"),
+    ("POST", "/api/chat/answer"), ("POST", "/api/chat/tools"), ("POST", "/api/check")]
 
 
 def check_service_screens(query, guarded_node, app_env, validation=None):
@@ -30,6 +40,10 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         port = listener.getsockname()[1]
     env = {key: value for key, value in app_env.items() if key != "LOCATIONQUEST_FULL_GAME"}
     env["LOCATIONQUEST_MCP_ORIGIN"] = ORIGIN
+    # A model provider that only listens: with a key in the environment, a paused chat must still not reach it.
+    model = socket.create_server(("127.0.0.1", 0))
+    model.settimeout(0.5)
+    env.update(ANTHROPIC_API_KEY="unused-local-fake", ANTHROPIC_BASE_URL=f"http://127.0.0.1:{model.getsockname()[1]}")
     app = subprocess.Popen([*guarded_node, "node_modules/.bin/next", "start", "--hostname", "127.0.0.1", "--port", str(port)],
                            cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -40,6 +54,25 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
             answer = client.getresponse()
             payload = answer.read()
             return answer.status, payload if binary else html.unescape(payload.decode().replace("<!-- -->", "")), answer.getheader("set-cookie") or ""
+
+    stored = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
+
+    def closed(cookie):
+        """Every paused API answers 404 with nothing counted, stored or asked of a model."""
+        kept = lambda: (query("SELECT (SELECT count(*) FROM ai_chat_turns), (SELECT coalesce(sum(used), 0) FROM request_counts), "
+                              "(SELECT count(*) FROM program_participations), (SELECT count(*) FROM quest_issues)"),
+                        sorted((str(path), path.stat().st_mtime_ns) for path in stored.rglob("*")))
+        before = kept()
+        for method, path in PAUSED:
+            body = None if method == "GET" else {"turns": [{"role": "user", "text": "코스 알려줘"}]}
+            status, text, _ = call(method, path, body, cookie, **({} if method == "GET" else {"Idempotency-Key": "paused"}))
+            assert status == 404 and json.loads(text) == {"code": "NOT_FOUND"}, (method, path, status, text[:200])
+        assert kept() == before, "A paused API wrote something"
+        try:
+            model.accept()
+            raise AssertionError("A paused API called the model provider")
+        except TimeoutError:
+            pass
 
     try:
         for _ in range(50):
@@ -76,8 +109,7 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
             assert status == 404 and "화면을 찾을 수 없습니다" in text, page
         # A course that is not one's own, an old shared address among them, goes to the first screen.
         assert call("GET", "/runs/" + AREA["course"]["runId"])[0] in (303, 307), "a public course opened while paused"
-        for path in ("/api/session/signup", "/api/session/login", "/api/session/recover", "/api/programs/" + AREA["program"]["id"] + "/join"):
-            assert call("POST", path, {})[0] == 404, path
+        closed("")
         status, text, _ = call("GET", "/account")
         assert status == 200 and "AI 연결" not in text and "연결하는 방법" in text
 
@@ -98,6 +130,7 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         assert int(query("SELECT count(*) FROM accounts")) == accounts + 1
         assert query(f"SELECT scope FROM mcp_grants JOIN mcp_clients USING (client_id) WHERE client_name = '멈춤 시험 앱'") == "quest:read course:personal"
         session = cookie.split(";", 1)[0]
+        closed(session)
         status, text, _ = call("GET", "/account", cookie=session)
         assert status == 200 and "멈춤 시험 앱" in text and "아직 만든 코스가 없습니다" in text and "로그아웃" in text
         # The connect answer is a public address, so the accounts it makes are counted by network like every other start (`join`): with the
@@ -116,5 +149,6 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
     finally:
         app.terminate()
         app.wait(timeout=10)
-    print("게임을 멈춘 화면이 두 도시 지도와 내 코스를 보이고, 회원가입·로그인·멈춘 화면을 닫으며, AI 앱 연결에서 기록을 만들고 읽기·개인 코스만 허락했습니다.")
+        model.close()
+    print(f"게임을 멈춘 화면이 두 도시 지도와 내 코스를 보이고, 회원가입·로그인·멈춘 화면과 API {len(PAUSED)}개를 외부 모델 호출·저장 없이 닫으며, AI 앱 연결에서 기록을 만들고 읽기·개인 코스만 허락했습니다.")
     return game_checks
