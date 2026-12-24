@@ -273,6 +273,20 @@ window.sheet = () => {
     if (a.element === b.element || a.list !== b.list || a.element.contains(b.element) || b.element.contains(a.element)) continue;
     if (meet(a.box, b.box)) found.push(`${name(a.element)}↔${name(b.element)}`);
   }
+  // 작전 지도의 장소 점은 모든 기기에서 18px로 보인다. 손가락은 점 밖도 누르고, 점과 점 사이에서는 가까운 점이 눌린다.
+  const dots = [...dialog.querySelectorAll('.operation-pins button')].filter(shown).map(element => {
+    const box = element.getBoundingClientRect(), { minWidth, minHeight } = getComputedStyle(element);
+    return { element, box, minWidth, minHeight, x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  });
+  for (const dot of dots) if (Math.abs(dot.box.width - 18) > .5 || Math.abs(dot.box.height - 18) > .5) found.push(`장소 점 ${name(dot.element)} ${Math.round(dot.box.width)}×${Math.round(dot.box.height)} (최소 ${dot.minWidth}×${dot.minHeight})`);
+  const nearest = (x, y) => dots.reduce((best, dot) => Math.hypot(dot.x - x, dot.y - y) < Math.hypot(best.x - x, best.y - y) ? dot : best);
+  for (const dot of dots) for (const [dx, dy] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [19, 0], [-19, 0], [0, 19], [0, -19]]) {
+    const x = dot.x + dx, y = dot.y + dy, hit = document.elementFromPoint(x, y)?.closest('.operation-pins button'), near = nearest(x, y);
+    const pressed = dots.find(each => each.element === hit), far = each => Math.hypot(each.x - x, each.y - y);
+    // 두 점에서 거의 같은 거리면 어느 쪽이든 된다.
+    if (pressed && far(near) + 1 < far(pressed)) found.push(`${name(near.element)} 점 가까이를 눌렀는데 ${name(hit)} 점이 눌림`);
+    if (coarse && near === dot && !hit && dots.every(each => each === dot || Math.max(Math.abs(each.x - dot.x), Math.abs(each.y - dot.y)) > 40) && dialog.querySelector('.operation-map canvas') === document.elementFromPoint(x, y)) found.push(`${name(dot.element)} 점의 누르는 자리가 40px보다 작음`);
+  }
   // 지도와 목록이 다른 것에 밀려 읽을 수 없이 납작해지지 않아야 한다.
   for (const part of dialog.querySelectorAll('canvas, .operation-plans, .armory-stage, .armory-panel')) if (part.clientHeight < 120) found.push(`${part.className || part.tagName} 높이 ${part.clientHeight}px`);
   return found;
