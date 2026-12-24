@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
-import { boxPick } from './world-real/far-ground.js';
+import { boxPick, cityReach } from './world-real/far-ground.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -67,4 +67,17 @@ test('땅에서 볼 때 고른 상자는 다시 고르기 전까지 240m를 가�
   assert.ok(boxPick({ outer: 800, battle: true, touch: true }) >= 800 + 240);
   assert.equal(boxPick({ outer: 1e9, battle: false, touch: true }), 1e9);
   assert.equal(boxPick({ outer: 800, battle: true, touch: false }), 1850);
+});
+
+test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 위에서 보는 시점이다', () => {
+  const map = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  const back = map.slice(map.indexOf('function returnView()'), map.indexOf('return { eye, target };'));
+  assert.match(back, /eye\.userData\.mapAerial = true;/, '달리는 동안 준비하는 첫 그림도 같은 시점이다');
+  assert.match(map, /cameras\.adopt\(eye, target, true\);/);
+});
+
+test('위에서 볼 때 먼 명소는 먼 건물 상자와 같은 거리까지 선다', () => {
+  assert.equal(cityReach, 15500);
+  const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(world, /landmarksFar\.update\(target, drawn, above \? cityReach : end,/);
 });

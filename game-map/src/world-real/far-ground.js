@@ -12,7 +12,9 @@ import { tier, touch } from './picture-size.js';
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
 // Boxes stand within this many metres of the aim; a new set is picked when the aim moves a step.
-const boxReach = 2600, cityReach = 15500, boxStep = 240;
+const boxReach = 2600, boxStep = 240;
+/** 위에서 볼 때 먼 건물 상자와 먼 명소를 그리는 거리(m). */
+export const cityReach = 15500;
 // 터치 기기의 전투는 그리는 끝에 다시 고르는 간격을 더한 거리까지만 상자를 고른다. 그 밖은 셰이더가 버리는 상자다.
 // The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
 // Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
