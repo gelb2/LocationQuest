@@ -5,7 +5,7 @@ import { crowd } from './scenery.js';
 
 export const stadiumKind = '경기장';
 
-const concrete = '#a9a599', pale = '#c9c5b8', steel = '#535a5e', membrane = '#e4e1d6', glazing = '#8fa0a6';
+const concrete = '#a9a599', paving = '#8b887f', pale = '#c9c5b8', steel = '#535a5e', membrane = '#e4e1d6', glazing = '#8fa0a6';
 const metal = { rough: .43, metal: .42 }, stone = { rough: .9 }, cloth = { rough: .7 };
 
 /** 경기장마다 그 자리의 기록(첫째가 관중석 윤곽), 지붕의 윤곽, 관중석과 지붕의 모양. 높이의 근거는 정본에 있다. */
@@ -138,13 +138,13 @@ function worldCup(parts, { point, shells: [shell, pitch] }, close) {
   // 기단에는 상가의 유리 띠 둘, 관중석 바깥벽에는 복도 층의 유리 띠 셋이 돈다.
   for (const [low, high] of [[.6, 3.8], [5, 7.6]]) band(parts, run, s => s.outer, () => low, () => high, glazing, metal);
   for (const low of [10.2, 14.2, 18.2]) band(parts, run, at(.54), () => low, () => low + 2.7, low === 10.2 ? '#3c4245' : glazing, metal);
-  sweep(parts, run, [s => [s.outer, 9], s => [s.outer - .6, 10], s => [s.outer - 1, 9], s => [at(.54)(s), 9]], pale, stone);
+  sweep(parts, run, [s => [s.outer, 9], s => [s.outer - .6, 10], s => [s.outer - 1, 9], s => [at(.54)(s), 9]], paving, stone);
   sweep(parts, run, [s => [at(.54)(s), 9], s => [at(.54)(s), 22], s => [at(.56)(s), 29]], '#b7b3a7', stone);
   sweep(parts, run, [s => [s.turf, -5], s => [s.turf, 1.4]], pale, stone);
   sweep(parts, run, [s => [s.turf, 1.4], s => [at(.13)(s), 11.5]], '#85888a', stone);
   sweep(parts, run, [s => [at(.13)(s), 11.5], s => [at(.14)(s), 14.5]], '#2f8f8c', stone);
   sweep(parts, run, [s => [at(.14)(s), 14.5], s => [at(.52)(s), 28.5], s => [at(.56)(s), 29]], '#a5352c', stone);
-  if (close) for (const step of [.2, .4, .6, .8]) sweep(parts, run, [s => [s.turf + (at(.13)(s) - s.turf) * step, 1.6 + 10.1 * step], s => [s.turf + (at(.13)(s) - s.turf) * step + 1, 1.8 + 10.1 * step]], pale, stone);
+  for (const step of close ? [.2, .4, .6, .8] : [.35, .7]) sweep(parts, run, [s => [s.turf + (at(.13)(s) - s.turf) * step, 1.6 + 10.1 * step], s => [s.turf + (at(.13)(s) - s.turf) * step + 1, 1.8 + 10.1 * step]], pale, stone);
   if (close) for (const step of [.25, .5, .75]) sweep(parts, run, [s => { const a = at(.14)(s), b = at(.52)(s); return [a + (b - a) * step, 14.7 + 14 * step]; }, s => { const a = at(.14)(s), b = at(.52)(s); return [a + (b - a) * step + 1, 14.9 + 14 * step]; }], pale, stone);
   sweep(parts, run, [s => [s.inner, crest(s)], s => [at(.2)(s), crest(s) * .72 + 9.6]], glazing, metal);
   sweep(parts, run, [s => [at(.2)(s), crest(s) * .72 + 9.6], s => [at(.45)(s), crest(s) * .4 + 19.8 + puff(s)], s => [at(.7)(s), crest(s) * .15 + 26 + puff(s)], s => [at(.93)(s), 27]], membrane, cloth);
