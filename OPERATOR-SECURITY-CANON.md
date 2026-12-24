@@ -89,7 +89,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 ## 변경·접속 기록
 
-최고관리자는 `/admin/audit`에서 아래 기록을 한 목록으로 최근 것부터 50건씩 본다. 종류, 계정(운영자 아이디·닉네임·계정 ID. 그 사람이 한 일과 그 사람의 계정·권한 변경·로그인 실패), 대상 이름에 든 글자, 시작일·종료일(한국 날짜, 양쪽 포함)로 거른다. 다음 50건은 마지막 행의 시각과 행 키로 이어 읽는다. 대상은 보는 사람의 역할로 열 수 있는 화면이면 그 화면으로 연결한다. 화면과 `GET /api/admin/audit`는 읽기만 한다. [기록 마이그레이션](db/migrations/040_operator_audit.sql)
+최고관리자는 `/admin/audit`에서 아래 기록을 한 목록으로 최근 것부터 50건씩 본다. 종류, 계정(운영자 아이디·닉네임·계정 ID. 그 사람이 한 일과 그 사람의 계정·권한 변경·로그인 실패), 대상 이름에 든 글자, 시작일·종료일(한국 날짜, 양쪽 포함)로 거른다. 다음 50건은 마지막 행의 시각과 행 키로 이어 읽는다. 대상은 보는 사람의 역할로 열 수 있는 화면이면 그 화면으로 연결한다. 화면과 `GET /api/admin/audit`는 읽기만 한다. [기록 마이그레이션](db/migrations/040_operator_audit.sql) · [문구와 건물 종류](db/migrations/069_copy_building_audit.sql)
 
 | 종류 | 원천 | 보이는 것 |
 | --- | --- | --- |
@@ -104,6 +104,8 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 | 장소 후보 판정 | `place_candidates` | 후보 이름, 공개·제외, 사유, 담당자 |
 | 회원 이용 정지 | `account_suspension_audit` | 회원(닉네임 또는 `익명 <4자>`), 이용 정지·정지 해제, 사유, 담당자 |
 | 장소 특징 현장 확인 | `place_feature_checks`, `place_feature_rechecks` | 장소와 특징 값, 맞음·다름·현장에 없음, 사진 SHA-256 앞 12자리, 현장 값과 사유, 담당자 ([현장 확인](SOURCE-PIPELINE-CANON.md#현장-확인)). 새 판본 때문에 현장 확인 전으로 돌린 특징은 `현장 확인 전으로 돌림 · 이전 상태 …`와 바뀐 것·사유 ([새 판본이 바꾼 장소 특징](SOURCE-PIPELINE-CANON.md#새-판본이-바꾼-장소-특징)) |
+| 아르고스 문구 | `argos_copy_versions`, `argos_copy_releases` | 문구 번호와 판본, 직접 저장·파일 올리기·목록에서 바꿈·되돌리기·지우기, 승인·대기, 담당자. 내보내기는 차례와 문구 수 |
+| 건물 | `building_settings`(운영자가 저장하거나 되돌린 판본), `building_releases` | 건물 이름과 번호, 판본, 메모, 담당자. 지도에 올리기·이전 발행으로 되돌리기·자동 설정 발행의 차례 |
 | 화면 열기 | `operator_access` | 운영 화면 주소, 접속 주소, 계정 |
 | 로그인 실패 | `operator_auth_failures` | 운영자 계정의 비밀번호 틀림, 시도 상한 넘김(2026-12-06 전 기록은 인증 앱 코드·등록 코드 틀림도)과 접속 주소 해시 앞 8자리 |
 
@@ -229,12 +231,15 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 ## 아르고스 문구
 
-게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`다. 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql) · [저장·API 검사](verification/check_argos_copy.py)
+게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`, 말풍선·왼쪽 로그·브리치·결산 판의 글을 고치는 화면은 `/admin/argos-copy/talk`다. 두 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·지우기·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql) · [저장·API 검사](verification/check_argos_copy.py)
 
 - 서버는 상황 이름, 종류, 나라, 언어, 글자 수(채널 80자, 본문 1,000자, 깨진 화면 문구 500자)와 숫자 범위를 [공용 검사](src/shared/argos-copy/contract.mjs)로 본다.
 - 한 번에 올리는 파일은 2MB, 문구 500개까지다. 더한 문구와 고친 문구는 모두 3,000개까지다.
-- 고친 기록은 문구마다 판본으로 남고 지우지 않는다.
+- 말풍선·로그 문구는 자리 이름, 줄의 갈래와 차례, 언어마다 빠진 줄, 채워 넣는 자리, 줄 500자·이름 80자·60줄, 휴대폰 말풍선 32장을 [말풍선·로그 검사](src/shared/argos-copy/talk.mjs)로 본다. 두 화면은 표와 판본, 주소를 함께 쓰고 `kind`(`ticker`, `talk`)로 목록과 파일을 나눈다.
+- 고친 기록은 문구마다 판본으로 남고 지우지 않는다. 문구를 지우면 지움을 적은 승인 판본이 남고, 다음 내보내기부터 게임에서 빠진다. 다른 문구 안에 들어가는 이름은 끄기와 지우기를 거절한다(`COPY_FIXED`).
 - 끄기와 켜기는 마지막으로 승인한 본문의 켜짐만 바꾼 승인 판본을 남긴다. 승인을 기다리는 본문이 있으면 켜짐을 맞춘 대기 판본을 그 뒤에 이어 남긴다. 두 판본은 한 트랜잭션으로 저장한다. 승인한 적이 없는 새 문구는 끄고 켜도 대기다.
+- 목록은 대기인 문구마다 게임에 나가는 글(마지막으로 승인한 판본, 없으면 저장소 문구)을 함께 준다. 승인한 문구를 목록에서 한꺼번에 대기로 돌리는 요청은 받지 않는다(`INVALID_REQUEST`). 게임은 마지막으로 승인한 글을 쓰므로 대기로 돌려도 게임에서 빠지지 않는다.
+- 저장이 판본 충돌(`COPY_CHANGED`)로 거절되면 화면이 먼저 저장된 판본을 받아 적은 글과 함께 보이고, 다음 저장은 그 판본 번호로 보낸다. 저장하지 않은 글은 [편집 입력 보존](#퀘스트-관리와-판본)과 같은 이름으로 그 탭에 남긴다. 저장하거나 버리면 지운다.
 - 내보내기는 승인한 판본만 모아 사진 저장소의 `argos-copy/current.json`에 쓴다.
 - 게임이 읽는 `/api/map/argos-copy`는 로그인과 DB 조회 없이 그 파일을 주고 60초 동안 캐시한다. 운영자 이름, 고친 시각, 승인 전 문구는 담지 않는다.
 

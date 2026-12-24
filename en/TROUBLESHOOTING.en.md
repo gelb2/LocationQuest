@@ -15,23 +15,24 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 | GPU memory is large and does not shrink | [Large scenes raise GPU memory in steps that never come down](#large-scenes-raise-gpu-memory-in-steps-that-never-come-down) · [Phone texture memory: formats and sizes](#phone-texture-memory-formats-and-sizes) · [Phones upload the same picture sizes as desktops](#phones-upload-the-same-picture-sizes-as-desktops) · [Deleting GPU buffers does not give memory back](#deleting-gpu-buffers-does-not-give-memory-back) · [Overlay canvases and blank images hold memory](#overlay-canvases-and-blank-images-hold-memory) |
 | Geometry data is large | [Flat ground is drawn 64 times finer than needed](#flat-ground-is-drawn-64-times-finer-than-needed) · [Geometry data holds the same values several times](#geometry-data-holds-the-same-values-several-times) · [Ground debris batches reserve 72 times the space](#ground-debris-batches-reserve-72-times-the-space) |
 | It slows down over time | [A hot phone drops from 59 frames per second to the twenties](#a-hot-phone-drops-from-59-frames-per-second-to-the-twenties) · [A Galaxy stays at 24fps even at half resolution](#a-galaxy-stays-at-24fps-even-at-half-resolution) · [On a slow device the resolution drops once and stops](#on-a-slow-device-the-resolution-drops-once-and-stops) · [A phone opening for the first time lowers resolution too slowly](#a-phone-opening-for-the-first-time-lowers-resolution-too-slowly) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [iPhone battle falls from 58 to 35 frames per second after 30 to 40 seconds](#iphone-battle-falls-from-58-to-35-frames-per-second-after-30-to-40-seconds) · [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A hot iPhone takes 34ms a frame even without post-processing and shadows](#a-hot-iphone-takes-34ms-a-frame-even-without-post-processing-and-shadows) · [Phones slow down 20 seconds into battle as fallen trees pile up](#phones-slow-down-20-seconds-into-battle-as-fallen-trees-pile-up) |
-| It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) · [The city is drawn a second time every frame though the river is barely visible](#the-city-is-drawn-a-second-time-every-frame-though-the-river-is-barely-visible) · [Meshes with zero triangles still upload material and light values](#meshes-with-zero-triangles-still-upload-material-and-light-values) · [2,300 hidden battle objects are walked every frame](#2300-hidden-battle-objects-are-walked-every-frame) |
-| It stalls once, the first time | [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
-| It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) · [Only touch devices show a loading screen again after deploying](#only-touch-devices-show-a-loading-screen-again-after-deploying) · [Only the Galaxy takes more than 45 seconds for the first loading](#only-the-galaxy-takes-more-than-45-seconds-for-the-first-loading) |
-| It stutters while driving | [Stutter when new tiles arrive while driving](#stutter-when-new-tiles-arrive-while-driving) · [Remaining stutter](#remaining-stutter) |
+| It is always slow | [City hanok drawn as one mesh, including off screen](#city-hanok-drawn-as-one-mesh-including-off-screen) · [Frames are dropped on 4K screens](#frames-are-dropped-on-4k-screens) · [Reverted: batching unit shadows into one draw call](#reverted-batching-unit-shadows-into-one-draw-call) · [The city is drawn a second time every frame though the river is barely visible](#the-city-is-drawn-a-second-time-every-frame-though-the-river-is-barely-visible) · [Meshes with zero triangles still upload material and light values](#meshes-with-zero-triangles-still-upload-material-and-light-values) · [2,300 hidden battle objects are walked every frame](#2300-hidden-battle-objects-are-walked-every-frame) · [Distant ground and boxes keep being drawn after every nearby building is up](#distant-ground-and-boxes-keep-being-drawn-after-every-nearby-building-is-up) |
+| It stalls once, the first time | [The first battle frame stalls 0.37 seconds](#the-first-battle-frame-stalls-037-seconds) · [Only on a first visit, frames stall 70 to 180ms right after deployment](#only-on-a-first-visit-frames-stall-70-to-180ms-right-after-deployment) · [New shaders compiled during battle cause stutters](#new-shaders-compiled-during-battle-cause-stutters) · [The first collapse stalls](#the-first-collapse-stalls) · [A speech bubble opening stalls 9 to 24ms](#a-speech-bubble-opening-stalls-9-to-24ms) |
+| It stalls when switching screens | [A stall when switching from exploration to battle](#a-stall-when-switching-from-exploration-to-battle) · [Returning from battle to exploration stalls 0.4 seconds](#returning-from-battle-to-exploration-stalls-04-seconds) · [Only touch devices show a loading screen again after deploying](#only-touch-devices-show-a-loading-screen-again-after-deploying) · [Only the Galaxy takes more than 45 seconds for the first loading](#only-the-galaxy-takes-more-than-45-seconds-for-the-first-loading) · [After merging fixes, moving to another neighborhood freezes the screen](#after-merging-fixes-moving-to-another-neighborhood-freezes-the-screen) |
+| It stutters while driving | [Stutter when new tiles arrive while driving](#stutter-when-new-tiles-arrive-while-driving) · [Planters, name plates and models of a new tile pile into one frame](#planters-name-plates-and-models-of-a-new-tile-pile-into-one-frame) · [Remaining stutter](#remaining-stutter) |
 | The battle screen closes at once | [A battle opened by address closes immediately](#a-battle-opened-by-address-closes-immediately) · [Opening the map by address rebuilds over 200 shaders on deployment](#opening-the-map-by-address-rebuilds-over-200-shaders-on-deployment) |
-| Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) · [Reopening into battle takes 8 to 10 seconds of loading](#reopening-into-battle-takes-8-to-10-seconds-of-loading) |
+| Loading is slow or fails | [50 times slower on the test address only](#50-times-slower-on-the-test-address-only) · [One dropped file fails the whole first screen](#one-dropped-file-fails-the-whole-first-screen) · [Loading takes 87 seconds and looks frozen](#loading-takes-87-seconds-and-looks-frozen) · [Battle loading takes 105 seconds on a Galaxy](#battle-loading-takes-105-seconds-on-a-galaxy) · [Uploading a 2048 plan at once makes a 57ms frame](#uploading-a-2048-plan-at-once-makes-a-57ms-frame) · [Reopening into battle takes 8 to 10 seconds of loading](#reopening-into-battle-takes-8-to-10-seconds-of-loading) · [Returning to the first screen after destroying a building never finishes preparing](#returning-to-the-first-screen-after-destroying-a-building-never-finishes-preparing) · [The Seoul map does not open on a slow connection](#the-seoul-map-does-not-open-on-a-slow-connection) · [A file the server briefly refused is taken for a deleted file](#a-file-the-server-briefly-refused-is-taken-for-a-deleted-file) · [Three stalled tiles block all the others](#three-stalled-tiles-block-all-the-others) · [One missing sound effect keeps the first screen from opening](#one-missing-sound-effect-keeps-the-first-screen-from-opening) |
 | "Cannot open the map" appears | [The "cannot open the map" message is the same for every cause](#the-cannot-open-the-map-message-is-the-same-for-every-cause) · [The battle does not open after billboards are added](#the-battle-does-not-open-after-billboards-are-added) · [An iPhone drops the graphics context and the page blames the map data](#an-iphone-drops-the-graphics-context-and-the-page-blames-the-map-data) |
-| Colors, patterns or water look wrong | [Moving to another neighborhood shows only identical box buildings](#moving-to-another-neighborhood-shows-only-identical-box-buildings) · [Box buildings remain at the edges of the phone map](#box-buildings-remain-at-the-edges-of-the-phone-map) · [Rooftop stair houses and water tanks come and go](#rooftop-stair-houses-and-water-tanks-come-and-go) · [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) · [King Sejong's statue turns into a plain white building when debris hits it](#king-sejongs-statue-turns-into-a-plain-white-building-when-debris-hits-it) · [Turning off MSAA on phones blackens leaves in Safari and erases what is behind](#turning-off-msaa-on-phones-blackens-leaves-in-safari-and-erases-what-is-behind) · [Gwanghwamun disappears beyond 376m](#gwanghwamun-disappears-beyond-376m) · [Sungnyemun loses its stonework pattern and lower eaves when collapsing](#sungnyemun-loses-its-stonework-pattern-and-lower-eaves-when-collapsing) · [Tank turrets vanish after moving rigid bodies into a batch](#tank-turrets-vanish-after-moving-rigid-bodies-into-a-batch) · [Long speech bubbles cover the music player, clock and strike buttons on phones](#long-speech-bubbles-cover-the-music-player-clock-and-strike-buttons-on-phones) · [A speech bubble covers the fire button on phones](#a-speech-bubble-covers-the-fire-button-on-phones) · [iOS breaks lines in the middle of numbers](#ios-breaks-lines-in-the-middle-of-numbers) · [Broken walls and trees hide the tank for the first seconds of battle](#broken-walls-and-trees-hide-the-tank-for-the-first-seconds-of-battle) |
+| Colors, patterns or water look wrong | [Moving to another neighborhood shows only identical box buildings](#moving-to-another-neighborhood-shows-only-identical-box-buildings) · [Box buildings remain at the edges of the phone map](#box-buildings-remain-at-the-edges-of-the-phone-map) · [Rooftop stair houses and water tanks come and go](#rooftop-stair-houses-and-water-tanks-come-and-go) · [Walls of standing buildings vanish, leaving floor slabs](#walls-of-standing-buildings-vanish-leaving-floor-slabs) · [Broken wall pieces come out white](#broken-wall-pieces-come-out-white) · [Roof colors change and collapse stutters](#roof-colors-change-and-collapse-stutters) · [Lane markings without pavement](#lane-markings-without-pavement) · [Waves and glitter vanish on the Han River at dusk](#waves-and-glitter-vanish-on-the-han-river-at-dusk) · [A grid pattern on nearby river water](#a-grid-pattern-on-nearby-river-water) · [The whole river turns flat while driving](#the-whole-river-turns-flat-while-driving) · [A grey block pokes through the roof of a collapsing building](#a-grey-block-pokes-through-the-roof-of-a-collapsing-building) · [News and military tickers lose their paired speech bubbles](#news-and-military-tickers-lose-their-paired-speech-bubbles) · [Speech bubbles appear without their paired ticker](#speech-bubbles-appear-without-their-paired-ticker) · [King Sejong's statue turns into a plain white building when debris hits it](#king-sejongs-statue-turns-into-a-plain-white-building-when-debris-hits-it) · [Turning off MSAA on phones blackens leaves in Safari and erases what is behind](#turning-off-msaa-on-phones-blackens-leaves-in-safari-and-erases-what-is-behind) · [Gwanghwamun disappears beyond 376m](#gwanghwamun-disappears-beyond-376m) · [Sungnyemun loses its stonework pattern and lower eaves when collapsing](#sungnyemun-loses-its-stonework-pattern-and-lower-eaves-when-collapsing) · [Tank turrets vanish after moving rigid bodies into a batch](#tank-turrets-vanish-after-moving-rigid-bodies-into-a-batch) · [Long speech bubbles cover the music player, clock and strike buttons on phones](#long-speech-bubbles-cover-the-music-player-clock-and-strike-buttons-on-phones) · [A speech bubble covers the fire button on phones](#a-speech-bubble-covers-the-fire-button-on-phones) · [iOS breaks lines in the middle of numbers](#ios-breaks-lines-in-the-middle-of-numbers) · [Broken walls and trees hide the tank for the first seconds of battle](#broken-walls-and-trees-hide-the-tank-for-the-first-seconds-of-battle) · [After using the neighborhood list, the tank shows as a glow and thin lines](#after-using-the-neighborhood-list-the-tank-shows-as-a-glow-and-thin-lines) · [Every car stands still while exploring](#every-car-stands-still-while-exploring) · [Escort tanks and shells stay frozen on the map after leaving battle](#escort-tanks-and-shells-stay-frozen-on-the-map-after-leaving-battle) · [The ring and light column of a chosen place appear in battle](#the-ring-and-light-column-of-a-chosen-place-appear-in-battle) · [The Han River and the ground change brightness abruptly in the evening](#the-han-river-and-the-ground-change-brightness-abruptly-in-the-evening) · [Namsan loses its building models when you arrive from another neighborhood](#namsan-loses-its-building-models-when-you-arrive-from-another-neighborhood) · [Hillside streams float in the air](#hillside-streams-float-in-the-air) · [Cars passing under a bridge jump up to the deck](#cars-passing-under-a-bridge-jump-up-to-the-deck) |
 | The autopilot shuttles or detours | [The tank shuttles for over 100 seconds before a destroyed bridge](#the-tank-shuttles-for-over-100-seconds-before-a-destroyed-bridge) · [Stuck on a ramp or in the gap of a split bridge](#stuck-on-a-ramp-or-in-the-gap-of-a-split-bridge) · [A collapsed neighbor bridge also closes the riverside road](#a-collapsed-neighbor-bridge-also-closes-the-riverside-road) · [The autopilot is stopped by bridge pillars](#the-autopilot-is-stopped-by-bridge-pillars) |
-| Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) |
-| The battle does not continue | [New enemies stop appearing on long drives](#new-enemies-stop-appearing-on-long-drives) · [From the second lap only air enemies appear](#from-the-second-lap-only-air-enemies-appear) |
+| Blocked or falling at bridges, tunnels or ground | [The tank falls off a bridge and Mapo bridge is disconnected](#the-tank-falls-off-a-bridge-and-mapo-bridge-is-disconnected) · [Low decks block the way under or over a bridge](#low-decks-block-the-way-under-or-over-a-bridge) · [Walls, cliffs and broken approaches after raising bridges](#walls-cliffs-and-broken-approaches-after-raising-bridges) · [A tunnel mouth is blocked by raised ground](#a-tunnel-mouth-is-blocked-by-raised-ground) · [The road drops sharply before a tunnel and lane markings float above the floor](#the-road-drops-sharply-before-a-tunnel-and-lane-markings-float-above-the-floor) |
+| The battle does not continue | [New enemies stop appearing on long drives](#new-enemies-stop-appearing-on-long-drives) · [From the second lap only air enemies appear](#from-the-second-lap-only-air-enemies-appear) · [Enemies that spawn again get stuck on buildings](#enemies-that-spawn-again-get-stuck-on-buildings) |
 | Firing does no damage | [The flamethrower fires at the end of its range without damage](#the-flamethrower-fires-at-the-end-of-its-range-without-damage) |
 | Allies do not fight | [Escort tanks follow without firing after rejoining](#escort-tanks-follow-without-firing-after-rejoining) · [Escort tanks circle and fall behind](#escort-tanks-circle-and-fall-behind) |
-| Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) · [A home screen app returns without the tank after being sent to the background](#a-home-screen-app-returns-without-the-tank-after-being-sent-to-the-background) · [A freshly launched home screen app skips the first screen and starts a battle](#a-freshly-launched-home-screen-app-skips-the-first-screen-and-starts-a-battle) · [Saved per-weapon targets return to older values](#saved-per-weapon-targets-return-to-older-values) · [The music player covers the phone joystick](#the-music-player-covers-the-phone-joystick) · [Touching the time bar moves the tank](#touching-the-time-bar-moves-the-tank) · [A home screen app shows a blank map and the explore title while reopening](#a-home-screen-app-shows-a-blank-map-and-the-explore-title-while-reopening) |
-| The picture is blurry | [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) |
+| Controls do not respond | [Pressing W does not move the tank](#pressing-w-does-not-move-the-tank) · [Auto fire is slower than holding space, and holding stacks salvos without reload](#auto-fire-is-slower-than-holding-space-and-holding-stacks-salvos-without-reload) · [A home screen app returns without the tank after being sent to the background](#a-home-screen-app-returns-without-the-tank-after-being-sent-to-the-background) · [A freshly launched home screen app skips the first screen and starts a battle](#a-freshly-launched-home-screen-app-skips-the-first-screen-and-starts-a-battle) · [Saved per-weapon targets return to older values](#saved-per-weapon-targets-return-to-older-values) · [The music player covers the phone joystick](#the-music-player-covers-the-phone-joystick) · [Touching the time bar moves the tank](#touching-the-time-bar-moves-the-tank) · [A home screen app shows a blank map and the explore title while reopening](#a-home-screen-app-shows-a-blank-map-and-the-explore-title-while-reopening) · [Choosing two areas in a row ends at the first one](#choosing-two-areas-in-a-row-ends-at-the-first-one) · [Reloading after changing areas opens the old position](#reloading-after-changing-areas-opens-the-old-position) · [Zooming out while exploring backs away to 100km, and resetting the view goes to Yongsan](#zooming-out-while-exploring-backs-away-to-100km-and-resetting-the-view-goes-to-yongsan) |
+| The picture is blurry or text shrinks | [Resolution changes during play and the iPhone picture is blurry](#resolution-changes-during-play-and-the-iphone-picture-is-blurry) · [A Galaxy gets blurry without getting faster](#a-galaxy-gets-blurry-without-getting-faster) · [Text on the exploration screen shrinks once the battle is prepared](#text-on-the-exploration-screen-shrinks-once-the-battle-is-prepared) |
 | Sounds are too quiet or different | [Main gun fire and impact sound quieter than other weapons](#main-gun-fire-and-impact-sound-quieter-than-other-weapons) · [The main gun sounds different from its original file](#the-main-gun-sounds-different-from-its-original-file) |
-| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [A shader that failed to compile looks faster](#a-shader-that-failed-to-compile-looks-faster) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) · [A frozen scene got faster but the moving battle did not](#a-frozen-scene-got-faster-but-the-moving-battle-did-not) · [Opening an old comparison picture and concluding nothing was fixed](#opening-an-old-comparison-picture-and-concluding-nothing-was-fixed) · [Dropping a group for seconds at a time drowns in chip throttling](#dropping-a-group-for-seconds-at-a-time-drowns-in-chip-throttling) · [Profile share and command count fell but frames per second did not](#profile-share-and-command-count-fell-but-frames-per-second-did-not) · [A hidden button shows up in the layout check](#a-hidden-button-shows-up-in-the-layout-check) · [The redeploy check fails by timing out](#the-redeploy-check-fails-by-timing-out) · [The Rods from God check finds no ground enemies](#the-rods-from-god-check-finds-no-ground-enemies) · [The night drive check waits for tiles of the old route](#the-night-drive-check-waits-for-tiles-of-the-old-route) · [The escort main gun hit test fails now and then](#the-escort-main-gun-hit-test-fails-now-and-then) · [The play check waits for old sound counts and airframe lists and fails](#the-play-check-waits-for-old-sound-counts-and-airframe-lists-and-fails) · [Using a weapon on a Galaxy looks like 59 falling to 28 frames per second](#using-a-weapon-on-a-galaxy-looks-like-59-falling-to-28-frames-per-second) · [A newly built iPhone simulator test app closes on launch](#a-newly-built-iphone-simulator-test-app-closes-on-launch) |
+| Operator edits are missing from the map, login is refused, or closed features still answer | [APIs of paused screens keep answering](#apis-of-paused-screens-keep-answering) · [Building settings published by an operator do not reach the map](#building-settings-published-by-an-operator-do-not-reach-the-map) · [The failed-login limit also locks out other operators](#the-failed-login-limit-also-locks-out-other-operators) |
+| Measurements are not believable | [A leftover test tab closes the next map](#a-leftover-test-tab-closes-the-next-map) · [Deciding a cause from one measurement](#deciding-a-cause-from-one-measurement) · [Measuring while something else runs](#measuring-while-something-else-runs) · [The memory check counts another browser](#the-memory-check-counts-another-browser) · [Blaming the game for a limit a blank page also misses](#blaming-the-game-for-a-limit-a-blank-page-also-misses) · [The measuring tool changes the value](#the-measuring-tool-changes-the-value) · [A shader that failed to compile looks faster](#a-shader-that-failed-to-compile-looks-faster) · [Screen comparisons fail for unrelated reasons](#screen-comparisons-fail-for-unrelated-reasons) · [Comparing two builds at different temperatures and resolution ratios](#comparing-two-builds-at-different-temperatures-and-resolution-ratios) · [Waiting for a Galaxy to cool never ends](#waiting-for-a-galaxy-to-cool-never-ends) · [The entry check fails after going landscape only](#the-entry-check-fails-after-going-landscape-only) · [One test uses up the Mac's memory](#one-test-uses-up-the-macs-memory) · [Reporting a reduction from one count taken at different moments](#reporting-a-reduction-from-one-count-taken-at-different-moments) · [A measuring tool leaves device screens blurry](#a-measuring-tool-leaves-device-screens-blurry) · [Rendering stopped, yet it looks like 16.7ms](#rendering-stopped-yet-it-looks-like-167ms) · [A frozen scene got faster but the moving battle did not](#a-frozen-scene-got-faster-but-the-moving-battle-did-not) · [Opening an old comparison picture and concluding nothing was fixed](#opening-an-old-comparison-picture-and-concluding-nothing-was-fixed) · [Dropping a group for seconds at a time drowns in chip throttling](#dropping-a-group-for-seconds-at-a-time-drowns-in-chip-throttling) · [Profile share and command count fell but frames per second did not](#profile-share-and-command-count-fell-but-frames-per-second-did-not) · [A hidden button shows up in the layout check](#a-hidden-button-shows-up-in-the-layout-check) · [The redeploy check fails by timing out](#the-redeploy-check-fails-by-timing-out) · [The Rods from God check finds no ground enemies](#the-rods-from-god-check-finds-no-ground-enemies) · [The night drive check waits for tiles of the old route](#the-night-drive-check-waits-for-tiles-of-the-old-route) · [The escort main gun hit test fails now and then](#the-escort-main-gun-hit-test-fails-now-and-then) · [The play check waits for old sound counts and airframe lists and fails](#the-play-check-waits-for-old-sound-counts-and-airframe-lists-and-fails) · [Using a weapon on a Galaxy looks like 59 falling to 28 frames per second](#using-a-weapon-on-a-galaxy-looks-like-59-falling-to-28-frames-per-second) · [A newly built iPhone simulator test app closes on launch](#a-newly-built-iphone-simulator-test-app-closes-on-launch) · [A Python check run on its own passes without checking anything](#a-python-check-run-on-its-own-passes-without-checking-anything) · [A build that eases the iPhone bottleneck is no faster on a Galaxy](#a-build-that-eases-the-iphone-bottleneck-is-no-faster-on-a-galaxy) |
 | Deployment stops or does not take effect | [A failed login read stops the deployment](#a-failed-login-read-stops-the-deployment) · [Deployment cleanup deletes a test build's map data](#deployment-cleanup-deletes-a-test-builds-map-data) · [One file returning 502 stops the whole deployment](#one-file-returning-502-stops-the-whole-deployment) · [Exit code 0 but nothing deployed](#exit-code-0-but-nothing-deployed) · [A token value lands in the work log while looking for a process](#a-token-value-lands-in-the-work-log-while-looking-for-a-process) · [The GitHub intro video goes up without music](#the-github-intro-video-goes-up-without-music) |
 
 ## Memory management rules
@@ -273,6 +274,41 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** Upload 2MB strips of pixels straight from the painted canvas ([`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [sheet upload](../game-map/src/world-real/sheet-upload.js)).
 - **Check again:** `node --test game-map/src/sheet-upload.test.js`.
 
+### Returning to the first screen after destroying a building never finishes preparing
+
+- **Symptom:** After destroying a building in battle and returning to the first screen, the "preparing" notice never goes away. It was still waiting for one tile after 28 seconds (up to v1.0.60).
+- **Cause:** The first screen reserves all sixteen map tile slots and waits for the tiles one by one. The battle kept holding tiles with ruins after it ended, so one slot was missing and the last tile could not enter.
+- **Fix:** Tiles with ruins are held only during battle and released on leaving ([`ab8989fa0`](https://github.com/gelb2/LocationQuest/commit/ab8989fa0), [entering and leaving battle](../game-map/src/battle/index.js)). Going back with the armory open now closes the armory before preparing the first screen ([`e9927f004`](https://github.com/gelb2/LocationQuest/commit/e9927f004)).
+- **Check again:** `node --test game-map/src/entry-back.test.js`.
+
+### The Seoul map does not open on a slow connection
+
+- **Symptom:** On a slow connection, buildings are missing or the map does not open (v1.0.33 to v1.0.59).
+- **Cause:** The building settings list was cut off and requested again whenever the response took more than 2.5 seconds. With the response delayed to 2.6 and 4 seconds, the list was requested six times and the tile was given up at 23.3 seconds. At 2.4 seconds it opened normally.
+- **Fix:** There is no limit on total time. Only a connection that delivers nothing for 20 seconds is cut ([`6b803a0a0`](https://github.com/gelb2/LocationQuest/commit/6b803a0a0), [fetching building settings](../game-map/src/mapped/building-settings.js)).
+- **Check again:** `node --test game-map/src/building-settings-fetch.test.js`.
+
+### A file the server briefly refused is taken for a deleted file
+
+- **Symptom:** When the server answers 503, 429 or 403, the page reloads instead of requesting the file again (up to v1.0.59).
+- **Cause:** Whatever the reason a compressed file failed, the map asked again under the uncompressed name. Seoul tiles have no such file, so a 404 came back and the map decided a deployment had removed the file.
+- **Fix:** The uncompressed name is used only when the compressed file returns 404 or exceeds the size limit. A dropped transfer requests the compressed file again ([`a381bb382`](https://github.com/gelb2/LocationQuest/commit/a381bb382), [fetching tiles](../game-map/src/mapped/load-scene.js)).
+- **Check again:** `node --test game-map/src/map-request.test.js`.
+
+### Three stalled tiles block all the others
+
+- **Symptom:** When responses stall without the connection dropping, no more tiles appear around you, and it does not recover while you stay there (up to v1.0.59).
+- **Cause:** Tiles are fetched three at a time and the requests had no time limit. Three stalled requests took every slot.
+- **Fix:** If no data arrives on any tile transfer, a request is cut and retried after 20 seconds waiting for a first response or 10 seconds in the middle of a body. Nothing is cut while other files are arriving ([`cff035e4a`](https://github.com/gelb2/LocationQuest/commit/cff035e4a), [cutting stalled transfers](../game-map/src/mapped/steady-fetch.js)).
+- **Check again:** `node --test game-map/src/steady-fetch.test.js`.
+
+### One missing sound effect keeps the first screen from opening
+
+- **Symptom:** If a single sound file can never be fetched, the first screen ends with "Cannot open the map" (up to v1.0.59).
+- **Cause:** The first screen also prepares the battle, and that step counted as done only when every sound had arrived.
+- **Fix:** The map opens without the missing sounds and requests them again at the next preparation. It reports failure only when no sound arrived at all ([`4c3fc00bd`](https://github.com/gelb2/LocationQuest/commit/4c3fc00bd), [sound library](../game-mode/src/audio/library.js)).
+- **Check again:** `node --test game-map/src/sound-library-prepare.test.js`.
+
 ## Frame rate and stutter
 
 ### A hot phone drops from 59 frames per second to the twenties
@@ -462,7 +498,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Cause:** Work piled into one frame: utility pole, hydrant and bench models rebuilt per tile; bus stop models and name plates made at once; building models with 1-byte normals read vertex by vertex instead of as arrays (20 to 29ms); decompression on the main thread (14 to 26ms); sign images uploaded through another canvas (40ms per strip in Safari).
 - **Fix:** Build models once and copy, spread assembly over frames ([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). Move decompression to a worker ([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). Upload buffers over 3MB hidden in pieces and large images in 2MB strips ([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [sheet upload](../game-map/src/world-real/sheet-upload.js)). Rewriting one transparency texture makes Safari wait for the previous frame, so four are rotated.
 - **Before and after:** large model read 20 to 29ms → 10 to 16ms. Sign upload median 3ms, max 8ms → median 1ms, max 1ms. Frames with over 17ms of computation 16 → 9 (mac mini WebKit, 1920×1080 at 2x, 60s, average of four alternating runs).
-- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/tile-weave.test.js game-map/src/cut-soup.test.js`.
 
 ### Planters, name plates and models of a new tile pile into one frame
 
@@ -494,6 +530,21 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** Draw them into the game canvas after the scene, updating moving text every other frame ([`64fab5f42`](https://github.com/gelb2/LocationQuest/commit/64fab5f42), [`d4785f2f7`](https://github.com/gelb2/LocationQuest/commit/d4785f2f7), [ink](../game-map/src/battle/ink.js)).
 - **Before and after (mac mini WebKit 60s, average of four alternating runs):** frames drawn 3,552 → 3,586, over 25ms 93 → 68, over 50ms 2.8 → 1.0. Computation time looked to have headroom, so only counting dropped frames showed the difference.
 - **Check again:** count frames in 60 seconds (3,600 is full) and frames over 25ms and 50ms.
+
+### After merging fixes, moving to another neighborhood freezes the screen
+
+- **Symptom:** Moving to another neighborhood while exploring freezes the screen. It happened on 2026-12-25 on a branch that merged several fixes, and was fixed before deployment.
+- **Cause:** `tile.river` was a flag for tiles with a river to mirror. The commit that corrected brook water levels ([`5e2e47622`](https://github.com/gelb2/LocationQuest/commit/5e2e47622)) stored a function returning the river height under the same name. A function also reads as true, so tiles without a river looked for a mirror. On tiles with a large river the flag overwrote the function instead, and the battle failed when it asked for the water height.
+- **Wrong at first:** Every test passed after the merge. Only moving between neighborhoods in a browser showed it.
+- **Fix:** The height function moved to `tile.riverLevel`. A test rejects code that puts anything but true in `tile.river` ([`5dfcb380e`](https://github.com/gelb2/LocationQuest/commit/5dfcb380e), [building tiles](../game-map/src/world-real/tile-world.js)).
+- **Check again:** `node --test game-map/src/tile-modules.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
+
+### Distant ground and boxes keep being drawn after every nearby building is up
+
+- **Symptom:** While exploring, the hidden distant ground and box buildings are drawn every frame even after all surrounding tiles are up (v1.0.30 to v1.0.59).
+- **Cause:** With no battle, the on/off expression gave `undefined` instead of `false`. three.js skips an object only when `visible` is `false`, so it kept drawing with the last computed mask.
+- **Fix:** One function decides, and it always answers true or false ([`a13013cda`](https://github.com/gelb2/LocationQuest/commit/a13013cda), [when distant ground is on](../game-map/src/world-real/tile-stream.js)).
+- **Check again:** `node --test game-map/src/far-shown.test.js`.
 
 ### Remaining stutter
 
@@ -547,6 +598,15 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Fix:** Open the paired bubble the moment its ticker appears, and tie interruption and intercept lines to the situation instead of the wording (d0e57130c).
 - **Check again:** `node --test game-map/src/battle-argos-pairs.test.js` (on the same branch).
 
+### Speech bubbles appear without their paired ticker
+
+- **Symptom:** At Teheran-ro, Anam, Samcheong-dong, Seongsu-dong, Magok and Hoegi, only the tank's speech bubble appears from the second lap on, without its ticker. The ticker also came much later, or passed alone behind the large map (up to v1.0.59).
+- **Cause:** Those six places have only one line, and a ticker line already heard was never picked again. When urgent battle radio was queued, the pair never got its turn. Tickers also kept running while the reading log or the large map covered the screen.
+- **Wrong at first:** The canon and the tests fixed "once per operation" as correct behavior, so the tests passed.
+- **Fix:** Pairs are picked regardless of what was heard, and wait only for the one broadcast on screen. While the screen is covered, the bubble and the ticker wait together ([`1ca4fd80f`](https://github.com/gelb2/LocationQuest/commit/1ca4fd80f), [broadcast order](../game-map/src/battle/argos/state.js)).
+- **Before and after (simulated drive, twelve places over two laps):** Places missing a ticker 6 → 0. The latest ticker was 235 seconds behind in a three-lap simulation of the medium route with one kill per second, and 27 seconds in the two-lap simulation after the fix.
+- **Check again:** `node --test game-map/src/battle-argos-pairs.test.js`.
+
 ### King Sejong's statue turns into a plain white building when debris hits it
 
 - **Symptom:** When debris touches the statue, a white building stands in its place.
@@ -575,9 +635,9 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Symptom:** After entering exploration from the first screen, moving to another neighborhood shows only white box buildings, even after 30 seconds. A map opened directly by address is fine (v1.0.59).
 - **Cause:** The battle shader queue hides new tiles and shows them again only from battle frames. Once the first screen had prepared the battle, the queue also hid tiles during exploration, where no battle frame comes.
 - **Wrong at first:** The first fix ([`fccfcddbc`](https://github.com/gelb2/LocationQuest/commit/fccfcddbc)) only asked whether a battle was running. Loading draws the battle view in advance and counts as battle, so tiles arriving then were still hidden.
-- **Fix:** The queue opens when battle enters the screen and closes when it leaves, showing every remaining tile ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed), [shader queue](../game-map/src/battle/weave-queue.js)).
+- **Fix:** The queue first opened only while battle was on screen ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed)). It then moved into the shared map. Exploration, battle, and flight frames all work through the same queue, and the map keeps drawing while any tile part is hidden. One module does all the hiding and showing ([hiding and showing](../game-map/src/world-real/tile-shown.js), [shader queue](../game-map/src/world-real/tile-weave.js)).
 - **Before and after (Mac mini Chrome 1440×900, box buildings within 700m of the focus point 30 seconds after moving):** Hongdae 3,391 → 0, Namsan 718 → 0, Jamsil 1,237 → 0, Gangnam Station 999 → 0, Nowon 2,736 → 0.
-- **Check again:** `node --test game-map/src/battle-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
+- **Check again:** `node --test game-map/src/tile-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
 
 ### Box buildings remain at the edges of the phone map
 
@@ -677,6 +737,74 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Fix:** Own the shared texture apart from tiles ([`86a712454`](https://github.com/gelb2/LocationQuest/commit/86a712454)).
 - **Check again:** `node --test game-map/src/water-surface.test.js`.
 
+### Hillside streams float in the air
+
+- **Symptom:** The water surface of streams on hillsides hangs above the ground, by up to 56m in Seoul and 108m in Gwangju (up to v1.0.60).
+- **Cause:** The lower limit of the stream surface was the single water level stored for each map tile (`waterY`). On tiles with hillsides that value is higher than the valley floor.
+- **Fix:** The stream surface follows the ground beneath it. Within 60m of a large river it blends into the river surface ([`5e2e47622`](https://github.com/gelb2/LocationQuest/commit/5e2e47622), [water levels](../game-map/src/mapped/water-level.js)).
+- **Before and after (all tiles of both cities, computed on a 4m grid):** Streams more than 1.5m above the bed went from 239,680㎡ on 40 tiles to 256㎡ on 2 tiles in Seoul, and from 92,144㎡ on 27 tiles to 0㎡ in Gwangju.
+- **Check again:** `node --test game-map/src/brook-level.test.js`.
+
+### After using the neighborhood list, the tank shows as a glow and thin lines
+
+- **Symptom:** Tapping the neighborhood list while exploring and then deploying draws the tank as a glow and thin lines (up to v1.0.59).
+- **Cause:** The control panel code from the original tank prototype searched the whole page for `data-view` buttons and attached its "view materials" action. The map's neighborhood list also uses `data-view`, so every tap switched the tank to debug wireframe materials.
+- **Fix:** Prototype buttons are looked up only inside the prototype panel ([`59870a0e3`](https://github.com/gelb2/LocationQuest/commit/59870a0e3), [panel buttons](../game-mode/src/ui/original-keys.js)). A test rejects prototype code that searches the whole page for `data-*` buttons.
+- **Check again:** `node --test game-map/src/battle-original-keys.test.js`. On screen, tap the neighborhood list once, deploy, and look at the tank.
+
+### Text on the exploration screen shrinks once the battle is prepared
+
+- **Symptom:** When battle preparation finishes during exploration, neighborhood names shrink from 28.8px to 11.5px and change typeface (v1.0.11 to v1.0.60). Releasing a mouse button also changes the map cursor.
+- **Cause:** The CSS of the original tank prototype, read while preparing the battle, had rules on bare element names such as `button` and `body`, so they also applied to the buttons and text of the exploration screen ([`e257c605d`](https://github.com/gelb2/LocationQuest/commit/e257c605d)). The cursor changed because the prototype's pointer handler took every `pointerup` in the window even when no battle was on screen.
+- **Fix:** Those CSS rules apply only on the prototype page, in battle, on the operation map and in the armory ([`1380ba18e`](https://github.com/gelb2/LocationQuest/commit/1380ba18e), [prototype CSS](../game-mode/style.css)). The pointer handler leaves the cursor alone during exploration ([`766629a43`](https://github.com/gelb2/LocationQuest/commit/766629a43), [pointer input](../game-mode/src/input/pointer.js)).
+- **Check again:** `node --test game-map/src/shared-page.test.js`.
+
+### Namsan loses its building models when you arrive from another neighborhood
+
+- **Symptom:** When you move to Namsan from the first screen or another neighborhood, the dedicated models of the exhibits, the cable car station, Huam Church and the Hoehyeon Sports Center are missing, and so are the park flower beds. A nine-story box building with windows stands in place of Huam Church (up to v1.0.60).
+- **Cause:** The neighborhood the map was opened in decided whether Namsan's height corrections and dedicated models were used. The first screen opens in Yongsan, and moving to another neighborhood does not reopen the map.
+- **Fix:** Each tile decides by its distance from the summit tower. Tiles within 3,000m use Namsan's corrections and models no matter where the map was opened ([`b39deb113`](https://github.com/gelb2/LocationQuest/commit/b39deb113), [building construction](../game-map/src/world-real/buildings.js)).
+- **Before and after (map opened in Hongdae, then moved to Namsan):** Of 11 loaded tiles, 0 were treated as Namsan before and all 11 after.
+- **Check again:** `node --test game-map/src/namsan-move.test.js`.
+
+### Every car stands still while exploring
+
+- **Symptom:** No car on the road moves while exploring. It happens on a map where the battle has been prepared (v1.0.22 to v1.0.59). From v1.0.58 every device prepares the battle during the first load, so it also happened on the first exploration.
+- **Cause:** Once the battle is prepared, cars ask the battle's drivers for their positions, and those advance only on battle frames.
+- **Fix:** Cars follow the clock while exploring, and the battle's drivers take over from the visible positions on deployment ([`278aab882`](https://github.com/gelb2/LocationQuest/commit/278aab882), [car routes](../game-map/src/world-real/traffic.js)).
+- **Before the fix (Node, two roads, 24 cars):** With the battle prepared, 0 cars moved in 60 seconds of exploring. Before preparation, all 24 moved within 2 seconds.
+- **Check again:** `node --test game-map/src/mode-leftovers.test.js`.
+
+### Cars passing under a bridge jump up to the deck
+
+- **Symptom:** Cars and the mission guide line on a road under a bridge jump up to the deck and come back down (up to v1.0.60).
+- **Cause:** Each point of a road took the height of the first deck above it. Roads crossing the bridge and roads passing under it were not told apart.
+- **Fix:** The whole road is considered and the surface with the smallest height jumps is chosen: the ground when passing under, the deck when crossing ([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [road height](../game-map/src/world-real/road-height.js)).
+- **Before and after (672 car routes in Seoul, computed):** Jumps of more than 2.5m went from 65 (17.1m at most) to 31 (7.9m at most). The remaining ones are steep ground and steps at deck ends.
+- **Check again:** `node --test game-map/src/drives.test.js`.
+
+### Escort tanks and shells stay frozen on the map after leaving battle
+
+- **Symptom:** Back in exploration, escort tanks, shells and debris in flight, and collapsing floors stand frozen in their last pose (up to v1.0.59).
+- **Cause:** The list of things to hide on leaving did not include escort tanks or the shell and debris batches. Those are switched off only on battle frames.
+- **Fix:** Leaving switches off escort tanks, shells and debris, and finishes lowering any collapsing building, bridge or tree. Surviving escort tanks keep their number and health on redeployment ([`278aab882`](https://github.com/gelb2/LocationQuest/commit/278aab882), [entering and leaving battle](../game-map/src/battle/index.js)).
+- **Check again:** `node --test game-map/src/mode-leftovers.test.js game-map/src/battle-session.test.js`.
+
+### The ring and light column of a chosen place appear in battle
+
+- **Symptom:** After choosing a place and deploying, a ring and a column of light stand there in battle (v1.0.30 to v1.0.59).
+- **Cause:** The function that draws the marker takes "whether to hide it". Battle passed false, meaning "do not show", and that turned the marker on.
+- **Fix:** The marker is off in battle and on the first screen ([`6f5d207d2`](https://github.com/gelb2/LocationQuest/commit/6f5d207d2), [place marker](../game-map/src/world-real/beacon.js)).
+- **Check again:** `node --test game-map/src/mode-leftovers.test.js`.
+
+### The Han River and the ground change brightness abruptly in the evening
+
+- **Symptom:** With the clock running, the Han River turns to sunset color at once at 18:43 and to night color at once at 19:41. Right after sunset, the darkening ground brightens again before going dark (up to v1.0.59).
+- **Cause:** The river's sunset strength was computed only while the time of day was named "dusk", and it was not zero when the name changed. On the ground, the fading sunlight was added to the sky light at full strength. A low sun gives flat ground only 17% of its strength, while sky light arrives in full.
+- **Fix:** Sunset depends only on the height of the sun ([`0f4dff150`](https://github.com/gelb2/LocationQuest/commit/0f4dff150)). Sky light gains only as much as keeps the ground moving in one direction toward night ([`ddc121815`](https://github.com/gelb2/LocationQuest/commit/ddc121815), [light by time of day](../game-map/src/lighting.js)).
+- **Before and after (Seoul, 13 August, computed with the light functions):** Before, the river's sunset strength went from 0 at 18:42 to 0.97 at 18:43, and shaded ground from 0.91 at 19:35 to 1.77 at 19:45 to 1.19 at 19:55. After, sunset strength differs by at most 0.05 between neighboring minutes across all 1,440 minutes of six days in the year.
+- **Check again:** `node --test game-map/src/light-steps.test.js`.
+
 ## Routing and terrain
 
 The rules are in the canonical specs for [elevated roads and bridges](design/TERRAIN-DATA-CANON.en.md) and [driving input](../design/BATTLE-CANON.md) (Korean). The headless checker `node verification/drive/run.mjs [result.json]` drives four operation routes and 182 destination pairs and tables places where 5 seconds did not gain 3m and routes over twice the straight distance.
@@ -744,6 +872,14 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** Exclude folded walls and add the missing mouths ([`7f038f30d`](https://github.com/gelb2/LocationQuest/commit/7f038f30d), [tunnel mouths](../game-map/src/mapped/tunnel-mouths.js)).
 - **Check again:** `node --test game-map/src/tunnel-records.test.js`.
 
+### The road drops sharply before a tunnel and lane markings float above the floor
+
+- **Symptom:** The road falls away suddenly in front of a tunnel, and lane markings and cars sit above the excavated floor (up to v1.0.60).
+- **Cause:** The tunnel floor was set to the lower of the two corners of the front wall. Those corners rest on hillsides or embankments, so they are lower or higher than the road. Only the ground was excavated; the road height used by lane markings and cars stayed the same.
+- **Fix:** The floor is the road height at the middle of the lanes under the front wall, and the approach descends to it over 14 to 40m depending on the depth. Lane markings, cars and tanks sit on the same floor ([`157de4078`](https://github.com/gelb2/LocationQuest/commit/157de4078), [tunnel mouths](../game-map/src/mapped/tunnel-mouths.js)).
+- **Before and after (212 tunnel mouths in Seoul, computed):** Approaches more than 10 percentage points steeper than the original ground went from 68 to 8. Mouths where the road was more than 0.3m above the floor went from 208 to 0.
+- **Check again:** `node --test game-map/src/tunnel-records.test.js`.
+
 ### New enemies stop appearing on long drives
 
 - **Symptom:** On the way back from Sillim-dong new enemies stop with 4 to 7 left. The tank keeps driving and there is no error. At normal speed it happened from 3,452 seconds.
@@ -787,6 +923,14 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** for a position behind, it does not turn but waits, facing forward at half speed, and the direct target is reset every 0.5 seconds ([`fc4fecc4a`](https://github.com/gelb2/LocationQuest/commit/fc4fecc4a), [movement](../game-mode/src/escort/move.js)). The test fixes the random source and includes a seed that circled.
 - **Before and after:** the old code circled in 8 of 96 runs, the fixed code in 0. The two new tests fail on the old code with 54.5m behind and a 6.8rad turn.
 - **Check again:** `node --test game-map/src/battle-escort.test.js`.
+
+### Enemies that spawn again get stuck on buildings
+
+- **Symptom:** From their second appearance, tanks and armored vehicles drive the wrong way and stop against a building. The next wave is delayed too (v1.0.33 to v1.0.59).
+- **Cause:** Enemy objects are reused, but the route, target and blocked flags from before they died were not cleared. An enemy touching a wall dropped its route, received the same one again and stayed put.
+- **Fix:** Old values are cleared on spawning ([`024e704a7`](https://github.com/gelb2/LocationQuest/commit/024e704a7), [enemy placement](../game-mode/src/enemies/station.js)). An enemy touching a wall looks within 48m for a detour around buildings and water back to its route ([`3c71a4051`](https://github.com/gelb2/LocationQuest/commit/3c71a4051), [detours](../game-map/src/battle/detour.js)).
+- **Before and after (wave simulation, four laps of the short route):** Total time enemies spent blocked 1,625 → 291 seconds. This includes the change that lets them pass a stopped vehicle ([`79db34662`](https://github.com/gelb2/LocationQuest/commit/79db34662), [`edbcab2c2`](https://github.com/gelb2/LocationQuest/commit/edbcab2c2)).
+- **Check again:** `node --test game-map/src/battle-enemy-reuse.test.js game-map/src/battle-enemy-wall.test.js`.
 
 ## Controls
 
@@ -850,6 +994,28 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** The bar became a pocket watch dial. The check measures the touch area and confirms that pressing the clock or a button hits that element on top ([`310c25d34`](https://github.com/gelb2/LocationQuest/commit/310c25d34), [clock](../game-map/src/mapped/timeline.js), [layout check](../verification/check-battle-layout.mjs)).
 - **Check again:** `node --test game-map/src/clock-dial.test.js`, `npm run check:hud`.
 
+### Choosing two areas in a row ends at the first one
+
+- **Symptom:** Choosing Jamsil and then Hongdae right away moves to Hongdae and then back to Jamsil (up to v1.0.59).
+- **Cause:** While waiting for area data, the map did not check whether another area had been chosen. Late data for the earlier area moved the view again.
+- **Fix:** Each move gets a number and only the last one changes the view ([`571b5acf8`](https://github.com/gelb2/LocationQuest/commit/571b5acf8), [area moves](../game-map/src/mapped/region-moves.js)). If the data cannot be fetched, the map stays in the current area and says so in the status line ([`428d88a8d`](https://github.com/gelb2/LocationQuest/commit/428d88a8d)).
+- **Check again:** `node --test game-map/src/region-moves.test.js`.
+
+### Reloading after changing areas opens the old position
+
+- **Symptom:** After a reload the title shows the new area but the view is at the previous one. It happens when exploration was entered from the first screen or a battle (up to v1.0.59).
+- **Cause:** Choosing an area changed only `region` in the address and left `at`, which decides the camera position when the page opens again.
+- **Fix:** Changing areas also updates `at` ([`738b62384`](https://github.com/gelb2/LocationQuest/commit/738b62384), [writing the address](../game-map/src/mapped/mode-address.js)).
+- **Check again:** `node --test game-map/src/mode-leftovers.test.js`.
+
+### Zooming out while exploring backs away to 100km, and resetting the view goes to Yongsan
+
+- **Symptom:** In exploration entered from the first screen or a battle, zooming out keeps going until the map is a dot. After changing areas, resetting the view goes to Yongsan, where the map first opened, instead of the chosen area (up to v1.0.59).
+- **Cause:** Handing over the view borrowed the mode meant for measuring tools, which lifts the distance and tilt limits. The position to return to was set once when the map opened and never updated.
+- **Fix:** Exploration limits are restored after the handover ([`2d10c8926`](https://github.com/gelb2/LocationQuest/commit/2d10c8926)). Resetting the view goes to the last chosen area ([`84bac8c65`](https://github.com/gelb2/LocationQuest/commit/84bac8c65), [camera](../game-map/src/world-real/camera.js)).
+- **Before and after (Node, 120 wheel steps):** A handed-over view backed away to 100,000m while normal exploration stopped at 440m. Now both stop at 440m, or at the handed-over distance if that was farther.
+- **Check again:** `node --test game-map/src/map-camera.test.js`.
+
 ## Sound
 
 ### Main gun fire and impact sound quieter than other weapons
@@ -870,6 +1036,30 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Fix:** remove the compressor and limiting and only scale the file ([`d1d2a89c6`](https://github.com/gelb2/LocationQuest/commit/d1d2a89c6), [game volume](../game-mode/src/audio/index.js)). The overall level was set to stay within the device limit, so all effects became about 4dB quieter with the differences between weapons unchanged.
 - **Before and after:** the loudness difference from the original file over the length of the sound is 0.0dB.
 - **Check again:** `npm run check:blast` also checks that loudness over time stays within a 0.3dB band.
+
+## Server and operator tools
+
+### APIs of paused screens keep answering
+
+- **Symptom:** The paused chat, phone check, ranking and mission screens return 404, but the APIs behind them still answer (v1.0.1 to v1.0.59).
+- **Cause:** The pause was checked only on screen addresses. Each API has to read the switch itself, and 17 of them lacked that line.
+- **Fix:** All 23 APIs of paused screens return 404 on their first line, before login, request limits and the database. Six were already closed ([`29b0a490e`](https://github.com/gelb2/LocationQuest/commit/29b0a490e)). A test sorts every API except the operator ones into open or closed and fails when a new one is in neither list.
+- **Check again:** `node --test verification/check-paused-api.test.mjs`.
+
+### Building settings published by an operator do not reach the map
+
+- **Symptom:** Publishing or rolling back in the building editor succeeds, but the building on the map does not change (v1.0.8 to v1.0.59).
+- **Cause:** After the map was changed to read only the building settings files made at deployment ([`68d39bd6b`](https://github.com/gelb2/LocationQuest/commit/68d39bd6b)), no code read the version an operator had published.
+- **Fix:** Publishing also writes a file with only the edited buildings, and the map lays the edited tiles over the deployed files. If the list of edits does not arrive within 3 seconds, the map opens with the deployed files ([`5db063e6a`](https://github.com/gelb2/LocationQuest/commit/5db063e6a), [fetching building settings](../game-map/src/mapped/building-settings.js)).
+- **Before and after (local server, Chrome):** A building published as a red 30-story tower (100m) went from a gray 19-story one (61.4m) to the red 30-story one on the map.
+- **Check again:** `node --test game-map/src/building-settings.test.js`. `npm run check:web` covers the path from publishing to the map.
+
+### The failed-login limit also locks out other operators
+
+- **Symptom:** The limit on failed logins blocks other operators as well as the person who failed (up to v1.0.60).
+- **Cause:** Failed logins were counted together without separating who made them.
+- **Fix:** v1.0.61 counts failures separately. The current rules are in the [operator security canon](OPERATOR-SECURITY-CANON.en.md).
+- **Check again:** `npm run check:web` covers it with a disposable database and a built server.
 
 ## Measurement mistakes
 
@@ -1072,6 +1262,20 @@ Measurement errors that overturned conclusions.
 - **Cause:** An app built with the iOS 27 SDK closes on launch unless it uses UIScene.
 - **Fix:** have a `UIWindowSceneDelegate` create the window instead of the app.
 - **Check again:** launch the test app and confirm no new crash log appears.
+
+### A Python check run on its own passes without checking anything
+
+- **Symptom:** Running a check file directly, such as `python3 verification/check_access.py`, prints nothing and exits with 0, which reads as a pass.
+- **Cause:** The file only defines functions. `check-web.py` prepares the server and database and calls them. There were 60 such files.
+- **Fix:** Run on its own, each file now says it runs inside `npm run check:web` and exits with 1 ([`4e6536305`](https://github.com/gelb2/LocationQuest/commit/4e6536305)).
+- **Check again:** `python3 verification/check_access.py; echo $?` prints 1. Run the checks with `npm run check:web`.
+
+### A build that eases the iPhone bottleneck is no faster on a Galaxy
+
+- **Symptom:** A build with fewer triangles, dropping off-screen and back-facing ones and simplifying distant roofs, was no faster in the Euljiro battle on a Galaxy. Measured alternately twice each at a skin temperature of 43°C, the average went from 30.4 to 27.5 frames per second.
+- **Wrong at first:** What to cut had been chosen on an iPhone alone. On a hot iPhone Air (v1.0.58, 1440×663), removing the triangles while keeping the draw calls raised 29–35 frames per second to 60. We assumed the same work decided frame time on both devices.
+- **Fix:** The build was not merged into develop.
+- **Check again:** Even when a candidate is chosen on one device, alternate the old and new builds at least twice on both an iPhone and a Galaxy before merging.
 
 ## Deployment
 
