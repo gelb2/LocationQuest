@@ -5,11 +5,10 @@ import { HeavyTankAudio } from './synth.js';
 import { SoundLibrary } from './library.js';
 import { mix, mixChanges, setMute, setVolume, soundLevel } from './mix.js';
 
-// 다른 무기의 소리는 원본 압축기를 거치며 두 배 넘게 커지고, 주포 파일은 이미 낼 수 있는 최대 크기다.
-// 귀에 잘 들리는 250Hz 위에서 주포가 가장 크게 들리도록 압축기 뒤에서 낮춘다. 음악이 나와도 같다.
-const OTHERS = 0.3;
-// 주포 발사음과 폭발음은 파일 소리를 바꾸지 않고 크기만 올린다. 다른 무기와 같은 압축기와 포성 상한을 거치면 연사 중에 함께 눌린다.
-const MAIN_GUN = 2, SMALL_BLAST = .5;
+// 다른 무기의 소리는 원본 압축기를 거치며 두 배 넘게 커진다. 귀에 잘 들리는 250Hz 위에서 주포가 가장 크게 들리도록 압축기 뒤에서 낮춘다. 음악이 나와도 같다.
+const OTHERS = 0.18;
+// 주포 발사음과 폭발음은 파일의 소리에 이 값만 곱한다. 세 발 일제사격이 겹쳐도 장치의 한계를 넘지 않는 크기다.
+const MAIN_GUN = .87, SMALL_BLAST = .5;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -142,25 +141,12 @@ class GameAudio extends HeavyTankAudio {
     if (this._hidden && this.ctx) return;
     super.init();
     if (this.ctx && !this.musicBus) {
-      // 겹친 소리의 합이 1을 넘지 않게 마지막에 한 번 더 부드럽게 제한한다. 곡선은 ±2까지 받는다.
-      this.exit = this.ctx.createGain();
-      this.exit.gain.value = .5;
-      const guard = this.ctx.createWaveShaper();
-      guard.curve = Float32Array.from({ length: 4097 }, (_, i) => {
-        const sample = i / 1024 - 2, excess = Math.abs(sample) - .8;
-        return excess > 0 ? Math.sign(sample) * (.8 + .17 * Math.tanh(excess / .17)) : sample;
-      });
-      this.exit.connect(guard).connect(this.ctx.destination);
-      this.outlet.disconnect(this.ctx.destination);
-      this.outlet.connect(this.exit);
+      // 주포는 파일의 소리에 크기만 곱해 바로 내보낸다. 압축기나 파형을 누르는 처리를 거치지 않는다(2026-12-24 사용자 지시).
       this.mainGun = this.ctx.createGain();
       this.mainGun.gain.value = MAIN_GUN;
-      // 최대 크기를 넘는 만큼만 누른다.
-      const pile = this.ctx.createDynamicsCompressor();
-      pile.threshold.value = -1; pile.knee.value = 0; pile.ratio.value = 20; pile.attack.value = .002; pile.release.value = .12;
       this.mainGunOutlet = this.ctx.createGain();
       this.mainGunOutlet.gain.value = 0;
-      this.mainGun.connect(pile).connect(this.mainGunOutlet).connect(this.exit);
+      this.mainGun.connect(this.mainGunOutlet).connect(this.ctx.destination);
       // 파일이 풀리기 전에 대신 내는 합성 포성과 폭발음도 주포 자리로 보낸다.
       this.blastToEffects.disconnect();
       this.blast.outlet.disconnect(this.ctx.destination);
@@ -211,6 +197,9 @@ class GameAudio extends HeavyTankAudio {
   }
 
   playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.mainGun })) super.playCannonBlast(i); }
+  /** 호위전차의 포성과 착탄음. 우리 전차 주포와 같은 파일을 적 포성과 같은 길로 내고 동시 재생 수를 따로 센다. */
+  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon' }); }
+  playEscortImpact(at) { this._file('ImpactExplosion_strong', { at, as: 'EscortImpact' }); }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
     const weak = intensity < 1.0;

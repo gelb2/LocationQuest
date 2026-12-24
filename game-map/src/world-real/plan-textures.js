@@ -184,7 +184,7 @@ export function slotTextures(width, streets, anisotropy) {
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
   // 터치 기기의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
-  const packed = Boolean(owned && globalThis.matchMedia?.('(pointer: coarse)').matches);
+  const packed = Boolean(owned && touch);
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }

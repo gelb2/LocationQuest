@@ -1,9 +1,9 @@
 // 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
-/** 화면을 여는 기기의 등급. 아이패드의 Safari 는 맥으로 알리므로 손가락을 몇 개 받는지로 가린다. */
+/** 화면을 여는 기기의 등급. 아이패드의 Safari 는 맥으로 알리므로 손가락을 몇 개 받는지로 가린다. 마우스나 트랙패드를 이은 아이패드와 안드로이드는 손가락 입력이 아니라고 답해도 터치 기기다. */
 export function deviceTier({ matchMedia, navigator, screen } = globalThis) {
-  const pad = navigator?.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
-  if (!pad && !matchMedia?.('(pointer: coarse)').matches) return 'desktop';
-  return pad || Math.min(screen?.width || 0, screen?.height || 0) >= 600 ? 'tablet' : 'phone';
+  const mobile = navigator?.maxTouchPoints > 1 && (/^(Mac|iPad|iPhone|iPod)/.test(navigator.platform) || /Android/.test(navigator.userAgent));
+  if (!mobile && !matchMedia?.('(pointer: coarse)').matches) return 'desktop';
+  return navigator?.platform === 'MacIntel' && navigator.maxTouchPoints > 1 || Math.min(screen?.width || 0, screen?.height || 0) >= 600 ? 'tablet' : 'phone';
 }
 export const tier = deviceTier();
 export const touch = tier !== 'desktop';

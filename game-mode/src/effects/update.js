@@ -297,7 +297,11 @@ export function updateVFX(dt) {
               if (d2 <= splashR + 3.0) damageBuilding(b, (lent ?? HITS[pr.kind]).splashBuildingDamage, hitPt, bDir);
             });
           }
-          if (pr.kind === 'main') spawnImpactExplosion(_tmpExplosion.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 1.0);
+          if (pr.kind === 'main') {
+            const ally = Boolean(pr.owner?.escort);
+            spawnImpactExplosion(_tmpExplosion.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 1.0, ally);
+            if (ally) audio.playEscortImpact(_tmpExplosion);
+          }
           else if (pr.kind === 'grenade') spawnImpactExplosion(_tmpExplosion2.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), 0.42);
           else if (pr.kind === 'podMissile') {
             spawnImpactExplosion(_tmpExplosion3.set(hitPt.x, Math.max(0.1, hitPt.y), hitPt.z), proxAirburst ? 0.92 : 0.78);

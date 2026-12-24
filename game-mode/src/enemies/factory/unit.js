@@ -6,6 +6,7 @@ import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
 import { preparedModels } from './prepared.js';
+import { touch } from '../../../../game-map/src/world-real/picture-size.js';
 
 const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
 const shared = {
@@ -60,7 +61,7 @@ function texture(picture, srgb) {
   return t;
 }
 const skins = new Map(), prepared = preparedModels(paintedSkin);
-export const skinSize = () => globalThis.matchMedia?.('(pointer: coarse)').matches ? 1024 : 2048;
+export const skinSize = () => touch ? 1024 : 2048;
 function paintedSkin(spec, art) {
   const map = texture(art.color, true), surface = texture(art.surface), paint = new THREE.MeshStandardMaterial({ map, normalMap: texture(art.normal), normalScale: new THREE.Vector2(1, 1), roughnessMap: surface, metalnessMap: surface, roughness: 1, metalness: 1, envMapIntensity: .9 });
   paint.name = 'Skin ' + spec.id;

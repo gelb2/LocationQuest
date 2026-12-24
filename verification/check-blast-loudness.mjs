@@ -5,12 +5,12 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { chromium } from 'playwright-core';
 
-const root = new URL('../game-mode/', import.meta.url);
+const root = new URL('../', import.meta.url);
 const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;
   if (path === '/') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><body>');
   try {
-    const file = readFileSync(new URL(path.startsWith('/game-mode/audio/') ? 'public' + path.slice(10) : path.slice(11), root));
+    const file = readFileSync(new URL(path.replace('/game-mode/audio/', '/game-mode/public/audio/').slice(1), root));
     response.writeHead(200, { 'Content-Type': path.endsWith('.js') ? 'text/javascript' : 'application/octet-stream' }).end(file);
   } catch { response.writeHead(404).end(); }
 });
@@ -27,7 +27,7 @@ const measure = async (play, music, file, burst) => {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const result = await page.evaluate(async ({ play, music, file, burst }) => {
-    const Offline = OfflineAudioContext, { resume, startRendering } = Offline.prototype, start = 72000, span = 24000;
+    const Offline = OfflineAudioContext, { resume, startRendering } = Offline.prototype, start = 72064, span = 24000;
     let context;
     window.AudioContext = function () {
       context = new Offline(2, 48000 * 3.5, 48000);
@@ -74,22 +74,26 @@ const measure = async (play, music, file, burst) => {
     }
     last.connect(clear.destination); source.start();
     const audible = await startRendering.call(clear);
-    let sum = 0, peak = 0, drift;
+    let sum = 0, peak = 0, drift, press;
     for (let i = 0; i < 2; i++) {
       for (const sample of audible.getChannelData(i).subarray(start, start + span)) sum += sample ** 2;
       for (const sample of whole.getChannelData(i)) peak = Math.max(peak, Math.abs(sample));
     }
     // 소리마다 네 가지 변주 가운데 하나를 튼다. 가장 가까운 파일과 견준다.
     if (file) {
-      const heard = await tone(whole, start), drifts = [];
+      const heard = await tone(whole, start), drifts = [], presses = [];
       for (const { ogg } of (await (await fetch('/game-mode/audio/sounds.json')).json()).sounds[file].files) {
-        const data = await (await fetch('/game-mode/audio/' + ogg)).arrayBuffer(), own = await tone(await context.decodeAudioData(data), 0);
+        const data = await (await fetch('/game-mode/audio/' + ogg)).arrayBuffer(), original = await context.decodeAudioData(data), own = await tone(original, 0);
         const apart = heard.map((value, band) => value - own[band]), even = apart.reduce((all, value) => all + value, 0) / apart.length;
+        // 크기만 곱했다면 원래 파일과의 차이가 처음부터 끝까지 같다. 압축기를 거치면 앞은 줄고 뒤의 울림은 커진다.
+        const power = (buffer, from, to) => buffer.getChannelData(0).subarray(from, to).reduce((all, sample) => all + sample ** 2, 0);
+        const gains = [0, .02, .05, .1, .2, .5, 1, 1.5].map(at => at * 48000).flatMap((from, i, all) => i + 1 < all.length ? [10 * Math.log10(power(whole, start + from, start + all[i + 1]) / power(original, from, all[i + 1]))] : []);
+        presses.push(Math.max(...gains) - Math.min(...gains));
         drifts.push(Math.max(...apart.map(value => Math.abs(value - even))));
       }
-      drift = Math.min(...drifts);
+      drift = Math.min(...drifts); press = Math.min(...presses);
     }
-    return { level: 10 * Math.log10(sum / span), peak, drift };
+    return { level: 10 * Math.log10(sum / span), peak, drift, press };
   }, { play: play.toString(), music, file, burst });
   await page.close();
   return result;
@@ -97,12 +101,13 @@ const measure = async (play, music, file, burst) => {
 try {
   for (const music of [false, true]) {
     const levels = Object.fromEntries(await Promise.all(Object.entries(sounds).map(async ([name, play]) => [name, await measure(play, music, files[name], name.endsWith('연사') && !name.includes('C-RAM') && !name.includes('카쉬탄'))])));
-    console.log(music ? '음악 중' : '음악 없음', Object.entries(levels).map(([name, { level, peak, drift }]) => `${name} ${level.toFixed(1)}dB(최대 ${peak.toFixed(2)}${drift === undefined ? '' : `, 음색 차 ${drift.toFixed(1)}dB`})`).join(' · '));
+    console.log(music ? '음악 중' : '음악 없음', Object.entries(levels).map(([name, { level, peak, drift, press }]) => `${name} ${level.toFixed(1)}dB(최대 ${peak.toFixed(2)}${drift === undefined ? '' : `, 음색 차 ${drift.toFixed(1)}dB, 눌림 ${press.toFixed(1)}dB`})`).join(' · '));
     const loudest = Math.max(...Object.entries(levels).filter(([name]) => !files[name]).map(([, { level }]) => level));
     for (const name of Object.keys(files)) {
-      const { level, peak, drift } = levels[name];
+      const { level, peak, drift, press } = levels[name];
       assert.ok(level >= loudest + 3, `${name}음이 작습니다: ${level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
       assert.ok(drift < 1, `${name}음이 원래 파일과 다르게 들립니다: 음색 차 ${drift.toFixed(1)}dB`);
+      assert.ok(press < .3, `${name}음의 크기가 도중에 바뀝니다: ${press.toFixed(1)}dB`);
       assert.ok(peak < 1, `${name}음이 넘칩니다: ${peak.toFixed(2)}`);
     }
   }

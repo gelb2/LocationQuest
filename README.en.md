@@ -79,7 +79,7 @@ Development began on December 2, 2026. A new mode and optimization are in progre
 
 <a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4"><img src="records/screens-20261224/argos-intro-en.webp" alt="Preview of the ARGOS intro video: the tank destroys an armored column and helicopters as buildings collapse" width="860"></a>
 
-[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · 1 min 6 s, 1920×1080, sound effects. Made with the game's Seoul map, tank, enemies, and building collapses.
+[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · 1 min 6 s, 1920×1080, music: EDLISE, "Machinery Force". Made with the game's Seoul map, tank, enemies, and building collapses.
 
 ## Home Screen
 

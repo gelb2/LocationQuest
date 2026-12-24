@@ -17,6 +17,8 @@ test('기기 등급은 손가락 입력과 화면의 짧은 변으로 정하고,
   assert.equal(page(true, 'MacIntel', 5, 820, 1180), 'tablet');
   assert.equal(page(false, 'MacIntel', 5, 820, 1180), 'tablet');
   assert.equal(page(true, 'Linux armv8l', 5, 1280, 800), 'tablet');
+  assert.equal(page(false, 'iPad', 5, 1024, 1366), 'tablet', '마우스를 이은 아이패드');
+  assert.equal(page(false, 'Win32', 10, 1920, 1080), 'desktop', '터치 화면을 단 노트북');
   assert.equal(deviceTier({}), 'desktop');
 });
 

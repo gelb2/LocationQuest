@@ -264,7 +264,7 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     forward.set(0, 0, 1).applyQuaternion(frontDoor.quaternion).normalize();
     doorVel.copy(forward).multiplyScalar(17.5); doorVel.y += 4.8;
     doorSpin.set(2.8, spread(.8), spread(.6));
-    audio.playCannonBlast(0);
+    audio.playEscortCannon();
     late.camShake = Math.min(.45, Math.max(late.camShake, late.camShake + .16));
     for (let b = 0; b < 12; b++) {
       const hot = b < 5;
