@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
-import { dipRoads, liftDecks, passing } from '../tools/geography/lift-decks.mjs';
+import { clearDecks, dipRoads, liftDecks, passing } from '../tools/geography/lift-decks.mjs';
 
 const rect = (w, n, e, s) => [[w, n], [e, n], [e, s], [w, s], [w, n]];
 /** 남북으로 놓인 다리와 그 밑을 동서로 지나는 간선도로. */
@@ -130,4 +130,20 @@ test('비스듬히 놓인 끝 난간은 다리를 따라 달리는 차도가 열
   const long = open => open.reduce((sum, { start, end }) => sum + Math.hypot(end[0] - start[0], end[1] - start[1]), 0);
   assert.ok(long(openRails(deck, [side, skew], [{ line: [[-20, 5], [70, 5]], half: 3.5 }])) < 50);
   assert.equal(long(openRails(deck, [side], [{ line: [[20, -30], [20, 40]], half: 3.5 }])), 40);
+});
+
+test('물길 위에서 부풀어 상판을 뚫은 땅은 상판 밑으로 낮추고, 곁 차도가 꺼지는 자리는 덜 낮추거나 그대로 둔다', () => {
+  const { deck, tile } = town({ y: 14 }), height = ([, z]) => 13 + 4 * Math.max(0, 1 - Math.abs(z) / 30);
+  deck.water = true;
+  const cleared = roads => clearDecks([tile], { height, roadsNear: () => roads });
+  const [far] = cleared([]);
+  assert.equal(far.kept, false);
+  assert.ok(Math.abs(Math.min(...far.points.map(([, , y]) => y)) - 12.7) < .01);
+  assert.ok(far.points.every(([, z]) => Math.abs(z) < 54), '이어진 길이 닿는 양 끝은 그대로다');
+  assert.equal(cleared([[10, 0]])[0].kept, true);
+  const [near] = cleared([[24, 24]]);
+  assert.equal(near.kept, false);
+  assert.ok(near.hurt <= .4);
+  deck.water = false;
+  assert.deepEqual(cleared([]), []);
 });

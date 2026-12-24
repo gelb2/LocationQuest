@@ -234,3 +234,53 @@ export function dipRoads(tiles, { height, lasting }) {
   }
   return out;
 }
+
+/**
+ * 물을 건너는 상판을 뚫고 솟은 땅을 상판 밑으로 낮추는 구간. 등고선만으로 이은 땅은 물길 위에서 부풀어 오른다.
+ * 상판의 길이 방향으로 중심선을 놓고 양 끝 `inset`m는 이어진 길을 위해 그대로 둔다. 다리 밖의 차도를 `spared`m 넘게 낮추는 자리는 하지 않는다.
+ */
+export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3, .7, .3], widest = 45, spared = .4 }) {
+  const out = [], seen = new Set();
+  for (const tile of tiles) for (const deck of tile.decks) {
+    if (!deck.official || !deck.water || !deck.axis || seen.has(deck.id)) continue;
+    const [ax, az] = deck.axis, flat = deck.ring.map(([x, z]) => [x * ax + z * az, -x * az + z * ax]), along = flat.map(p => p[0]), across = flat.map(p => p[1]);
+    const from = Math.min(...along), to = Math.max(...along), low = Math.min(...across), high = Math.max(...across), long = to - from;
+    if (long < 2 * inset + 6) continue;
+    const spot = (s, t) => [s * ax - t * az, s * az + t * ax], bumps = [], lefts = [], rights = [];
+    for (let s = from + inset; s <= to - inset; s += 1) {
+      let top = -Infinity, left, right;
+      for (let t = low; t <= high; t += 1) {
+        const p = spot(s, t);
+        if (!containsPoint(deck, p)) continue;
+        left ??= t; right = t;
+        const y = height(p);
+        if (y > top) top = y;
+      }
+      if (top > deck.y + .1) { bumps.push(s); lefts.push(left); rights.push(right); }
+    }
+    if (!bumps.length) continue;
+    // 진입로 쪽으로 벌어진 자리는 폭에 넣지 않는다.
+    const typical = list => list.toSorted((a, b) => a - b)[list.length >> 1], left = typical(lefts) - .5, right = typical(rights) + .5, wide = right - left;
+    if (wide < 6 || wide > widest) continue;
+    seen.add(deck.id);
+    const start = Math.max(from + inset, bumps[0] - 6), end = Math.min(to - inset, bumps.at(-1) + 6), middle = (left + right) / 2, half = wide / 2;
+    let best;
+    // 곁의 차도가 함께 꺼지면 덜 낮춘다. 가장 얕게 낮춰도 꺼지면 손대지 않는다.
+    for (const under of depths) {
+      const points = [], floor = deck.y - under;
+      for (let s = start; ; s = Math.min(end, s + 4)) {
+        // 양 끝에서 상판 바로 밑까지 6m에 걸쳐 내려간다.
+        points.push([...spot(s, middle), deck.y - .1 - (under - .1) * smooth(Math.min(1, Math.min(s - start, end - s) / 6))]);
+        if (s >= end) break;
+      }
+      const hurt = Math.max(0, ...roadsNear(tile, points, half + 30).filter(p => !containsPoint(deck, p)).map(p => {
+        const ground = height(p), away = Math.max(0, Math.min(...points.map(q => gapOf(p, q))) - half), reach = Math.min(30, 1.5 + Math.abs(ground - floor) * 3.5);
+        return ground > floor ? (ground - floor) * (1 - smooth(Math.min(1, away / reach))) : 0;
+      }));
+      best = { id: deck.id, name: deck.name, tile: tile.id, half, points, hurt, under, bump: bumps.length, kept: hurt > spared };
+      if (!best.kept) break;
+    }
+    out.push(best);
+  }
+  return out;
+}
