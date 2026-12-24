@@ -1,20 +1,9 @@
 {
-  "backward": [
-    "game-map/src/world-real/tile-world.js > game-map/src/battle/hooks.js"
-  ],
-  "modes": [
-    "game-map/src/world-real/map.js > game-map/src/battle/entry.js",
-    "game-map/src/world-real/map.js > game-map/src/battle/operation-plan.js",
-    "game-map/src/world-real/map.js > game-map/src/battle/loading.js",
-    "game-map/src/world-real/map.js > game-map/src/battle/unit-preparation.js",
-    "game-map/src/world-real/map.js > game-map/src/battle/index.js",
-    "game-map/src/world-real/map.js > game-map/src/battle/operation.js",
-    "game-map/src/world-real/tile-world.js > game-map/src/battle/hooks.js"
-  ],
+  "backward": [],
+  "modes": [],
   "cycles": [],
   "functions": {
-    "game-map/src/world-real/tile-world.js # buildTileWorld": 1976,
-    "game-map/src/world-real/map.js # makeMappedWorld": 1076,
+    "game-map/src/world-real/tile-world.js # buildTileWorld": 1975,
     "game-map/src/mapped/explorer.js # startMappedExplorer": 917,
     "game-map/src/battle/index.js # createBattle": 510,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,

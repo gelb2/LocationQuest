@@ -15,7 +15,7 @@
 | [`mapped/explorer.js`](../game-map/src/mapped/explorer.js) | 978 | 모드 바꾸기, 구역 목록, 장소, 걷는 길, 작전 화면, 전투 이어 하기 |
 | [`boot.js`](../game-map/src/boot.js) | 158 | 첫 화면. 두 모드의 단추만 있고 모드의 일은 없다 |
 
-`공용 → 모드` 가져오기는 10곳에서 7곳으로 줄었다. 남은 여섯 곳은 `map.js`, 한 곳은 `tile-world.js`에 있다. `일반 ↔ 게임`은 0곳이다. 일반모드 파일이 아직 `mapped/`에 있어 공용으로 세므로, `explore/`로 옮긴 뒤에도 0곳이어야 한다.
+`공용 → 모드` 가져오기는 10곳에서 7곳으로 줄었고, 남아 있던 `map.js`의 여섯 곳과 `tile-world.js`의 한 곳도 `battle/on-map/`을 떼면서 없앴다. `일반 ↔ 게임`도 0곳이다. 일반모드 파일이 아직 `mapped/`에 있어 공용으로 세므로, `explore/`로 옮긴 뒤에도 0곳이어야 한다.
 
 ## 목표와 비목표
 
@@ -63,7 +63,7 @@ flowchart LR
 | 조각이 서고 닫힐 때 `guest` | `buildTileWorld(…, { guest })` | 연 조각, 닫은 조각, 새로 선 건물과 나무 | 다시 짓지 않을 건물, 붙들어 둘 조각, 앞으로 갈 길, 사람과 차가 비킬 자리 |
 
 - 지도는 창구에 무엇이 들어왔는지 묻지 않는다. 들어왔는지만 본다.
-- 지금 있는 [`battle/hooks.js`](../game-map/src/battle/hooks.js)가 `guest`의 모양이다. 지도가 직접 받던 것을 인자로 받게 바꾼다.
+- 지금 있는 [`battle/hooks.js`](../game-map/src/battle/hooks.js)가 `guest`의 모양이다. `battle/on-map/index.js`가 받아서 지도에 인자로 건넨다.
 - 프레임마다 부르는 함수는 만들어 둔 객체를 돌려준다.
 
 ### `map.js`가 가는 곳
@@ -71,16 +71,16 @@ flowchart LR
 | 줄 | 하는 일 | 갈 모듈 |
 | --- | --- | --- |
 | 44–72 | 첫 그림, 조명 모으기 | `world-real/map/first-picture.js` |
-| 74–137, 200–221, 296–312 | 렌더러와 장면 만들기, 크기, 길과 장소 표시 | `world-real/map.js`에 남는 조립 |
-| 97–106, 138–145, 223–234 | 전투 모형, 시작 자리, 전투 만들기 | `battle/on-map/session.js` |
-| 163–199 | 장소를 보는 구도 | `world-real/map/shot.js` |
+| 74–137, 296–312 | 렌더러와 장면 만들기, 길과 장소 표시 | `world-real/map.js`에 남는 조립, `world-real/map/marks.js` |
+| 97–106, 138–145, 223–234 | 전투 모형, 시작 자리, 전투 만들기 | `battle/on-map/models.js`, `battle/on-map/spots.js`, `battle/on-map/session.js` |
+| 163–199, 1068–1130 | 장소를 보는 구도, 장소와 동네로 카메라 옮기기 | `world-real/map/places.js`, `world-real/map/view.js` |
 | 238–256 | 광고판 열기 | `world-real/map/billboards.js` |
-| 313–425 | 건물 편집기, 측정 도구 | `world-real/map/editor.js`, `world-real/map/bench.js` |
-| 436–565 | 프레임 돌리기와 그리기 | `world-real/map/frames.js`, `world-real/map/picture.js` |
+| 313–425 | 건물 편집기, 측정 도구, 시선 재기 | `world-real/map/editor.js`, `world-real/map/bench.js`, `world-real/map/sight-line.js` |
+| 200–221, 436–565 | 크기, 프레임 돌리기와 그리기, 다음 그림을 그릴지 정하기 | `world-real/map/frames.js`, `world-real/map/picture.js`, `world-real/map/gate.js` |
 | 566–598 | 시각에 따른 빛 | `world-real/map/light.js` |
-| 126–132, 599–675, 774–842, 898–943 | 서울 비행과 하강, 비행 중 준비 | `world-real/map/flight.js`, `world-real/map/flight-entry.js` |
+| 126–132, 599–675, 774–842, 898–943 | 서울 비행과 하강, 비행 중 준비 | `world-real/map/flight.js`, `world-real/map/flight-tiles.js`, `world-real/map/flight-entry.js`. 비행 준비에 함께 싣는 전투는 `battle/on-map/entry.js` |
 | 676–773, 945–1013 | 전투 데우기, 투입, 돌아갈 시점 | `battle/on-map/warm.js`, `battle/on-map/stage.js`, `battle/on-map/leave.js` |
-| 843–897 | 작전 화면의 미리 보기, 무장고 | `battle/on-map/preview.js`, `battle/on-map/armory.js` |
+| 843–897 | 작전 화면의 미리 보기, 무장고 | `battle/on-map/index.js`, `battle/on-map/armory.js` |
 
 ### `explorer.js`가 가는 곳
 
@@ -115,8 +115,8 @@ flowchart LR
 ## 옮기는 순서
 
 1. `shared/`를 만들고 구조 검사에 모드 규칙을 넣는다. 끝났다.
-2. `map.js`를 여는 순서, 투입, 돌아오기, 재출격, 무장고의 호출 기록을 나누기 전 코드로 만든다.
-3. `tile-world.js`와 `map.js`에 창구를 내고 게임모드를 `battle/on-map/`으로 뗀다. `공용 → 모드`가 0곳이 된다.
+2. `map.js`를 여는 순서, 투입, 돌아오기, 재출격, 무장고의 호출 기록을 나누기 전 코드로 만든다. 끝났다. [기록](../verification/map-page/record.mjs)
+3. `tile-world.js`와 `map.js`에 창구를 내고 게임모드를 `battle/on-map/`으로 뗀다. 끝났다. `공용 → 모드`는 0곳이다.
 4. `explorer.js`의 동작 기록을 만들고 게임모드를 `battle/on-page/`로, 일반모드를 `explore/`로 뗀다.
 5. 남은 지도 코드를 위 표대로 나눠 긴 함수를 없앤다.
 

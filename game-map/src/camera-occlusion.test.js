@@ -107,7 +107,7 @@ test('시계가 되돌아가도 전차를 비추는 구멍이 지금 시선을 �
 });
 
 test('지도는 준비할 때와 그릴 때 같은 시계로 갱신한다', () => {
-  const source = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  const source = ['world-real/map.js', 'world-real/map/picture.js', 'battle/on-map/armory.js', 'battle/on-map/warm.js'].map(name => readFileSync(new URL('./' + name, import.meta.url), 'utf8')).join('\n');
   const clocks = [...source.matchAll(/world\.update\(([^,]+),/g)].map(match => match[1]);
   assert.ok(clocks.length >= 4);
   assert.deepEqual(clocks.filter(clock => clock !== '0' && clock !== 'now * .001'), []);

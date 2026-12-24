@@ -418,7 +418,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
   - 첫 화면에 담긴 것이 없는 벽·옥상 물건 묶음이 처음 보일 때 만들어졌다.
   - 정류장 유리처럼 처음 쓰는 재질이 달리는 중에 들어왔다.
 - **찾은 방법:** 늦게 만든 프로그램의 열쇠를 로딩에서 만든 것과 글자 단위로 비교했다. 원인 설명을 두 번 뒤집은 끝에 열쇠 비교로 확정했다.
-- **고친 것:** 로딩에서 조명을 먼저 모으고 물체마다 삼각형 하나를 그려 둔다([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [전투 준비](game-map/src/world-real/map.js)). 색 성분을 맞춘다([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). 준비는 재질마다 한 번이다([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
+- **고친 것:** 로딩에서 조명을 먼저 모으고 물체마다 삼각형 하나를 그려 둔다([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [전투 준비](game-map/src/battle/on-map/warm.js)). 색 성분을 맞춘다([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). 준비는 재질마다 한 번이다([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
 - **전후:** 투입한 첫 그림의 간격 232ms → 112ms, GPU 대기 65ms → 14ms(2026-12-22 WebKit). 전투 중에 늦게 만드는 셰이더는 운영판 1개에서 0개가 됐다.
 - **다시 확인:** `renderer.info.programs.length`를 로딩 직후와 전투 뒤에 비교한다.
 

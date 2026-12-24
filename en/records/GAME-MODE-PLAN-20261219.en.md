@@ -173,7 +173,7 @@ The current shadow map is redrawn only when the camera has moved a set distance.
 | Geometry and texture counts in `renderer.info.memory` | Entering and leaving 10 times, going back and forth over the same tile 10 times |
 | Peak tab memory | Compared with the canonical target of 750 MB |
 
-Graphics checks are not run during development. Frame rates are measured after the user permits measurement, just before merging to main, while holding the shared measurement lock. Jongno and Namsan keep the current rule of not lowering the initial resolution ([`map.js:268`](../../game-map/src/world-real/map.js#L268)). The number of debris and dust pieces is reduced first.
+Graphics checks are not run during development. Frame rates are measured after the user permits measurement, just before merging to main, while holding the shared measurement lock. Jongno and Namsan keep the current rule of not lowering the initial resolution ([`map/picture.js`](../../game-map/src/world-real/map/picture.js)). The number of debris and dust pieces is reduced first.
 
 ## 8. Stages
 

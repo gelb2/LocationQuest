@@ -1,0 +1,45 @@
+// 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
+import { Vector3 } from 'three';
+
+/** 출격 전 작전 화면에서 여는 무장고. 그동안은 준비한 전투의 전차를 그린다. */
+export function armoryOnMap({ world, prepare, reduced, gate, flight, warm, session, spots, warmth }) {
+  const spot = new Vector3();
+  let view;
+  const over = { frame(now) {
+    const { camera, target, view: seen } = view;
+    view.armory.frame(now);
+    world.update(now * .001, camera, reduced, target, false, seen);
+    world.film.render(world.scene, camera, 0, target);
+  } };
+  async function ready(cover) {
+    const start = { at: [spot.x, spot.z], yaw: Math.PI };
+    try {
+      if (flight.now && !session.prepared) world.reserveLandingView(spot);
+      if (!session.prepared) await warmth.behindCover(start, cover);
+      if (flight.now) await warm.landingView(spot, flight.now.camera);
+      else await world.prepareBattle(start.at, () => {});
+      session.prepared.position(start);
+      await world.prepareBattleDetails(session.prepared.view.tank, prepare);
+    } finally { cover?.close(); }
+    return session.prepared;
+  }
+  return {
+    /** 지도 대신 그릴 것. 무장고를 닫으면 없다. */
+    get over() { return view && over; },
+    /** 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. */
+    async open(at, cover) {
+      if (gate.closed || session.now) return;
+      spots.point(at, spot);
+      const shown = await ready(cover);
+      shown.previewLights(true);
+      view = shown;
+      try { await shown.armory.open({ tabs: true }); }
+      finally {
+        view = undefined;
+        shown.previewLights(false);
+        world.approach(flight.aimed ?? spot);
+        gate.mark();
+      }
+    },
+  };
+}

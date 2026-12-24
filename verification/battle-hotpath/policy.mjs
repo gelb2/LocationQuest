@@ -23,6 +23,7 @@ const assembly = {
   'battle/lifetime': 'ownEffects',
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
   'battle/roads/spots': 'spawnSpots',
+  'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/index': 'controls', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/ruin-view': 'ruinView',
   'battle/ruin-mounts': 'ruinMounts/prepareFrame ruinMounts/reserve',
@@ -159,6 +160,8 @@ export function classify(row) {
   if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
+    // 지도에 얹은 전투가 준비를 마치고 걷는 로딩 막이다.
+    if (file.startsWith('battle/on-map/') && target === 'cover') return '화면·파일 종료';
     // 무장고 저장소의 IndexedDB 연결을 닫는다. 장면 물체가 아니다.
     if (file === 'battle/armory-storage' && target === 'db') return '저장 경계';
     if (has(database, file, path) && target === 'db') return '저장 경계';

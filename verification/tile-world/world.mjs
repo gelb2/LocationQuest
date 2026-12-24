@@ -140,7 +140,7 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
   const lifetime = { defer: work => cleanup.push(work) };
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
     initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async () => {}, extensions: { has: () => true } });
-  const world = await buildTileWorld(renderer, { index, region: 'here', base: '/', start: start.toArray(), city: { id: 'seoul', far: { spanM: 1 } }, battle: roams, battleReady: true, flyover: flight }, { lifetime, signal: leaving.signal, time: 'day' });
+  const world = await buildTileWorld(renderer, { index, region: 'here', base: '/', start: start.toArray(), city: { id: 'seoul', far: { spanM: 1 } }, battle: roams, battleReady: true, flyover: flight }, { lifetime, signal: leaving.signal, guest: Promise.resolve(stands.hooks), time: 'day' });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000);
   let seconds = 1;
   current = {

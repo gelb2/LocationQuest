@@ -59,6 +59,13 @@ function showCredit(foot, city) {
   return list=>{for(const text of list){const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href='/licenses';all.before(link);}};
 }
 
+/** 그림을 그릴 지도. 게임모드는 지도가 부르지 않고 여기서 얹어 준다. 둘을 함께 받아 첫 화면에서 기다리지 않게 한다. */
+const mapModules=async next=>{
+  if(next==='2d')return import('../pixel-real/map.js');
+  const [map,{battleOnMap}]=await Promise.all([import('../world-real/map.js'),import('../battle/on-map/index.js')]);
+  return {...map,battleOnMap};
+};
+
 export function startMappedExplorer(configuration, boot, cover) {
   const board=configuration.getAll('view').includes('board');
   if(board){
@@ -119,7 +126,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(!battle)return city.id==='seoul'?planBattle():changeMode(true);
       if(switching||loading)return;
       // 작전을 그만두면 결산 판에서 고른 뒤에 나간다.
-      const leave=renderer?.abortSortie?.();
+      const leave=renderer?.mode?.abortSortie();
       if(leave&&!await leave)return;
       if(battle)changeMode(false);
     };
@@ -127,7 +134,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(!battle||switching||loading)return;
       switching=true;
       const cover=loadingCover();
-      try{await renderer.resortie(detail.operation);}
+      try{await renderer.mode.resortie(detail.operation);}
       catch(error){console.error(error);}
       finally{cover?.close();switching=false;visits.resume();}
     });
@@ -141,7 +148,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error));
   const battleCheckpoint=()=>{
-    const start=battle&&chrome&&!switching&&!loading?renderer?.recoveryStart:undefined;
+    const start=battle&&chrome&&!switching&&!loading?renderer?.mode?.recoveryStart:undefined;
     return start?.navigation&&{clock,start,region:opened,there:coords(start.at)};
   };
   // 앱을 내리면 브라우저가 알리지 않고 닫을 때가 있다. 내리는 순간과 전투 중 15초마다 자리를 남긴다.
@@ -434,7 +441,7 @@ export function startMappedExplorer(configuration, boot, cover) {
 
   async function choose(next, keep = false, there) {
     if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
-    if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.battleReady})){
+    if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.mode?.battleReady})){
       const address=new URLSearchParams(location.search);address.set('view','2d');
       history.replaceState(history.state,'','?'+address);
       reloadInFront();
@@ -467,7 +474,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       }
       return renderer;
     }
-    if(next==='2d'&&renderer?.battleReady){
+    if(next==='2d'&&renderer?.mode?.battleReady){
       parked={renderer,data,opened,live,controller,mount:host.firstElementChild};
       renderer.suspend(true);
     }
@@ -501,7 +508,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       else graphicsLost=new GraphicsLost();
     },{signal});
     // The renderer arrives while the map data is still on its way.
-    const opening=closed?Promise.reject(graphicsLost=new GraphicsLost()):next==='2d'?import('../pixel-real/map.js'):import('../world-real/map.js');
+    const opening=closed?Promise.reject(graphicsLost=new GraphicsLost()):mapModules(next);
     opening.catch(()=>{});
     try {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
@@ -554,7 +561,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])},{mode:module.battleOnMap})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       if(graphicsLost)throw graphicsLost;
@@ -565,7 +572,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(graphicsLost)throw graphicsLost;
       } else if(ticket===1&&next==='3d'&&!battle) {
         // 전투를 준비하지 못해도 탐색 지도는 연다. 받지 못한 모듈은 남아 있으므로 투입할 때 페이지를 새로 연다.
-        await candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}});
+        await candidate.mode?.prepareBattle().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}});
         if(leaving)await new Promise(()=>{});
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
@@ -624,7 +631,7 @@ export function startMappedExplorer(configuration, boot, cover) {
           leaving=true;
           if(switching)guard.keep();
           candidate.suspend(true);
-          const start=candidate.recoveryStart;
+          const start=candidate.mode?.recoveryStart;
           // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
           const point=start?.at??candidate.looking?.(), there=origin&&point&&centerOf(origin,point);
           // 투입을 준비하다 끊기면 고른 작전으로 전투를 연다.
@@ -744,14 +751,14 @@ export function startMappedExplorer(configuration, boot, cover) {
       const operation=await openOperation({index,city,base,prepared:preparedOperation,cancelled:()=>visits.pending,center:fromBoot||entry?undefined:coords(renderer?.looking?.()),
         preview:async at=>{
           if(fromBoot)await bootOpening;
-          if(planning)renderer?.previewOperation?.(at);
+          if(planning)renderer?.mode?.previewOperation(at);
         },armory:async at=>{
           if(fromBoot)await bootOpening;
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
-          if(!renderer?.openArmory)return;
+          if(!renderer?.mode)return;
           // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
-          const waiting=renderer.battleReady?undefined:loadingCover();
-          try{await guard.run(()=>renderer.openArmory(at,waiting));}
+          const waiting=renderer.mode.battleReady?undefined:loadingCover();
+          try{await guard.run(()=>renderer.mode.openArmory(at,waiting));}
           finally{waiting?.close();}
         }});
       if(operation&&!visits.pending){
@@ -768,7 +775,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       chrome?.open(true);
       console.error(error);
     } finally {
-      renderer?.clearOperationPreview?.();
+      renderer?.mode?.clearOperationPreview();
       planning=false;
       visits.resume();
     }
@@ -791,7 +798,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       progress(.12);
       const saved=next&&fromHistory&&history.state?.argosOperation;
       if(saved)operation={...saved,fresh:false};
-      let center=coords(next?renderer?.looking?.():renderer?.tankPoint);
+      let center=coords(next?renderer?.looking?.():renderer?.mode?.tankPoint);
       if(operation) {
         const {grid}=await indexed(), [x,z]=operation.origin.at;
         center=centerOf([127,38],[x+grid.west-200000,z+600000-grid.north]);
@@ -810,15 +817,15 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(!renderer?.tiled)throw new Error('3D 지도를 열지 못했습니다.');
       }
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
-      if(apart&&next&&!renderer.battleReady){
+      if(apart&&next&&!renderer.mode.battleReady){
         waiting=loadingCover();
         if(operation)staging={operation,address:location.pathname+mapModeAddress(location.search,city.id,region.id,true,center)};
-        await guard.run(()=>renderer.stageBattle(dest,progress,operation,waiting));
+        await guard.run(()=>renderer.mode.stageBattle(dest,progress,operation,waiting));
         waiting?.close();waiting=undefined;
-      }else await (next?renderer.stageBattle(dest,progress,operation):renderer.stageExplore(progress));
+      }else await (next?renderer.mode.stageBattle(dest,progress,operation):renderer.mode.stageExplore(progress));
       const nextAddress=mapModeAddress(location.search,city.id,region.id,next,center);
       await fade(()=>source?.snapshot()??(fromBoot?element('boot-poster').querySelector('img'):undefined),!fromBoot&&dayTimeOf(clock)==='night',seconds=>{
-        renderer.mix(next,seconds);
+        renderer.mode.mix(next,seconds);
         dispatchEvent(new CustomEvent('lq:mode-sound',{detail:{next,seconds}}));
       },function*(){
         previousView?.controller.abort();
@@ -831,8 +838,8 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(fromBoot)boot.leave();
         chrome.open(false);
         if(next)yield;
-        renderer.setBattle(next);
-        if(next){yield;renderer.beginBattle();}
+        renderer.mode.setBattle(next);
+        if(next){yield;renderer.mode.beginBattle();}
         nameSwitcher();
         host.dataset.mode='3d';
         modeForControls('3d');

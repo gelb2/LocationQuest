@@ -141,10 +141,9 @@ function localCameras([x, z]) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
-export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight }, { reflection, lifetime, signal, time }) {
-  // 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
-  const hooks = roams || battleReady ? import('../battle/hooks.js').then(module => module.hooks) : undefined;
-  hooks?.catch(() => {});
+export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight }, { reflection, lifetime, signal, time, guest }) {
+  // `guest`는 지도에 얹은 모드가 조각을 함께 쓰는 자리(battle/hooks.js의 모양)다. 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
+  guest?.catch(() => {});
   const frame = tileFrame(index, region), half = frame.half;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
   let farSeen = -Infinity;
@@ -203,7 +202,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tileMaterials(renderer, { finishes: settingLoad.then(settings => settings.has) }),
     seoulCity ? import('./viaduct-files.js') : undefined,
   ]);
-  const settings = await settingLoad, battle = await hooks;
+  const settings = await settingLoad, battle = await guest;
   const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.

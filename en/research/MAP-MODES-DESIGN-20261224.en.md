@@ -17,7 +17,7 @@ Line numbers and counts are from commit `c24efd3aa`. The [structure check](../..
 | [`mapped/explorer.js`](../../game-map/src/mapped/explorer.js) | 978 | Switching modes, the region list, places, walking routes, the operation screen, resuming a battle |
 | [`boot.js`](../../game-map/src/boot.js) | 158 | The first screen. It has buttons for both modes but does no work for either |
 
-Imports from shared code into a mode fell from 10 to 7. Six of those left are in `map.js` and one is in `tile-world.js`. There are none between exploration and game mode. The exploration files still lie in `mapped/` and count as shared, so the number must remain 0 after they move to `explore/`.
+Imports from shared code into a mode fell from 10 to 7. Splitting out `battle/on-map/` removed the last six in `map.js` and the last one in `tile-world.js`. There are none between exploration and game mode. The exploration files still lie in `mapped/` and count as shared, so the number must remain 0 after they move to `explore/`.
 
 ## Goals and Non-goals
 
@@ -65,7 +65,7 @@ The map offers two openings. `explorer.js` plugs in the game mode's modules; wit
 | When tiles open and close, `guest` | `buildTileWorld(…, { guest })` | Opened tiles, closed tiles, newly standing buildings and trees | Buildings not to rebuild, tiles to keep, the road ahead, spots people and cars must avoid |
 
 - The map does not ask what was plugged in, only whether something was.
-- The present [`battle/hooks.js`](../../game-map/src/battle/hooks.js) already has the shape of `guest`. The map will receive it as an argument instead of importing it.
+- The present [`battle/hooks.js`](../../game-map/src/battle/hooks.js) has the shape of `guest`. `battle/on-map/index.js` loads it and hands it to the map as an argument.
 - Functions called every frame return objects created in advance.
 
 ### Where `map.js` Goes
@@ -73,16 +73,16 @@ The map offers two openings. `explorer.js` plugs in the game mode's modules; wit
 | Lines | Work | Destination |
 | --- | --- | --- |
 | 44–72 | First picture, gathering lights | `world-real/map/first-picture.js` |
-| 74–137, 200–221, 296–312 | Creating the renderer and scene, size, route and place markers | The assembly left in `world-real/map.js` |
-| 97–106, 138–145, 223–234 | Battle models, start position, creating the battle | `battle/on-map/session.js` |
-| 163–199 | Framing a place | `world-real/map/shot.js` |
+| 74–137, 296–312 | Creating the renderer and scene, route and place markers | The assembly left in `world-real/map.js`, `world-real/map/marks.js` |
+| 97–106, 138–145, 223–234 | Battle models, start position, creating the battle | `battle/on-map/models.js`, `battle/on-map/spots.js`, `battle/on-map/session.js` |
+| 163–199, 1068–1130 | Framing a place, moving the camera to a place or neighborhood | `world-real/map/places.js`, `world-real/map/view.js` |
 | 238–256 | Opening the billboards | `world-real/map/billboards.js` |
-| 313–425 | Building editor, measuring tools | `world-real/map/editor.js`, `world-real/map/bench.js` |
-| 436–565 | Running and drawing frames | `world-real/map/frames.js`, `world-real/map/picture.js` |
+| 313–425 | Building editor, measuring tools, testing a line of sight | `world-real/map/editor.js`, `world-real/map/bench.js`, `world-real/map/sight-line.js` |
+| 200–221, 436–565 | Size, running and drawing frames, deciding whether to draw the next picture | `world-real/map/frames.js`, `world-real/map/picture.js`, `world-real/map/gate.js` |
 | 566–598 | Light by time of day | `world-real/map/light.js` |
-| 126–132, 599–675, 774–842, 898–943 | The flight over Seoul, the descent, preparation during the flight | `world-real/map/flight.js`, `world-real/map/flight-entry.js` |
+| 126–132, 599–675, 774–842, 898–943 | The flight over Seoul, the descent, preparation during the flight | `world-real/map/flight.js`, `world-real/map/flight-tiles.js`, `world-real/map/flight-entry.js`. The battle loaded along with the flight is in `battle/on-map/entry.js` |
 | 676–773, 945–1013 | Warming up the battle, deployment, the view to return to | `battle/on-map/warm.js`, `battle/on-map/stage.js`, `battle/on-map/leave.js` |
-| 843–897 | Operation preview, armory | `battle/on-map/preview.js`, `battle/on-map/armory.js` |
+| 843–897 | Operation preview, armory | `battle/on-map/index.js`, `battle/on-map/armory.js` |
 
 ### Where `explorer.js` Goes
 
@@ -117,8 +117,8 @@ The twelve modules `tile-world.js` splits into, and the owner of each variable, 
 ## Order of Work
 
 1. Create `shared/` and add the mode rule to the structure check. Done.
-2. Record the calls `map.js` makes while opening, deploying, returning, starting a new sortie, and using the armory, before splitting it.
-3. Add the openings to `tile-world.js` and `map.js` and move game mode to `battle/on-map/`. Imports from shared code into a mode reach 0.
+2. Record the calls `map.js` makes while opening, deploying, returning, starting a new sortie, and using the armory, before splitting it. Done. [Record](../../verification/map-page/record.mjs)
+3. Add the openings to `tile-world.js` and `map.js` and move game mode to `battle/on-map/`. Done. No shared code imports a mode.
 4. Record the behavior of `explorer.js`, then move game mode to `battle/on-page/` and exploration mode to `explore/`.
 5. Split the remaining map code as listed above until no long functions are left.
 
