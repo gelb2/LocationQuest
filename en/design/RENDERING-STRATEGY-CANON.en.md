@@ -147,14 +147,22 @@ Reading fewer textures on walls does not help. Skipping the finish hidden behind
 
 On phones and tablets, pixels more than 60m from the camera are lit with a short formula. From 56m to 60m the two formulas blend. Both sit in the same shader, so the number of shaders stays the same. Desktops and the orthographic map light every pixel with the original formula.
 
-- **Sun.** Only the diffuse light is computed, with one shadow read. Metal alone keeps the sun's highlight.
-- **Skylight.** Pixels do not read the sky map. When the sky is drawn, the CPU works out nine values, and each pixel combines them with the direction its surface faces. Only smooth surfaces, with roughness 0.45 or less, read the sky map once.
+- **Sun.** Only the diffuse light is computed, with one shadow read.
+- **Skylight.** Pixels do not read the sky map. When the sky is drawn, the CPU works out nine values, and each pixel combines them with the direction its surface faces. Only metal and smooth surfaces, with roughness 0.45 or less, read the sky map once.
 - **Point lights.** Their diffuse light is added only in frames where a lamp is on. When the camera zooms out, the tank itself is more than 60m away, so the light of its muzzle flash stays.
+- **Metal.** Most of a metal's color is reflected light. It keeps the highlights of the sun and the lamps, so the tank's turret and tracks do not darken when the camera zooms out at night.
 - **Emitted light.** The ground under street lamps and lit windows keep their original values.
 
 [Light of distant pixels](../../game-map/src/world-real/far-light.js) · [Test](../../game-map/src/far-light.test.js)
 
 Spheres, boxes, and cylinders in five materials were rendered with both formulas at 09:00, 14:00, 17:48, and 23:00. On rough surfaces the average difference was at most 0.7 out of 255 (2026-12-24, software WebGL).
+
+The colors of walls and ground are shortened at the same distance. Each texture that is dropped is replaced by its average, and the blend band eases into that average.
+
+- **Walls.** Furniture and lamps inside rooms, rain streaks, and grime are dropped. The depth of the windows stays: with the glass flush with the wall, lit windows seen at an angle grow wider. Mortar joints and relief are dropped once a pixel covers more than 7 to 11cm.
+- **Ground.** The 9m pattern, the blades and roughness of grass, the relief of the ground, and the blurred copy of the road edges are dropped. Road shapes, broad patches, and the 21m ground photo stay.
+
+[Wall material](../../game-map/src/world-real/factory/facade-skin.js) · [Ground shader](../../game-map/src/world-real/terrain-shader.js)
 
 ## Dust overdraw
 
