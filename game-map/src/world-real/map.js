@@ -261,7 +261,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.approach(flightFocus());
     } else if (battle) {
       relight();
-      world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
+      // 화면을 그리는 시계(frame-loop.js)는 0초에서 시작한다. 준비할 때 페이지 시각을 넣으면 그 시각이 될 때까지 시선의 구멍과 앞길 받기가 멈춘다.
+      world.update(0, battle.camera, reduced, battle.target, false, battle.view);
     }
     await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
     if (battle) {
@@ -272,7 +273,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           world.prepareBattleView(battle.camera, battle.target, prepare, progress, battle.view.tank),
         ]);
         signal?.throwIfAborted();
-        world.update(performance.now() / 1000, battle.camera, reduced, battle.target, false, battle.view);
+        world.update(0, battle.camera, reduced, battle.target, false, battle.view);
         const output = world.film.warmTarget();
         try { await world.warmBattleScene(battle.camera, output, prepare, false, progress); }
         finally { output.dispose(); }
