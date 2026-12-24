@@ -88,3 +88,8 @@ def check_all_courses(request, query):
     # Later checks count every friend race, so the ones made here go.
     query("DELETE FROM race_friends" + (f" WHERE host_id::text || guest_id::text NOT IN ({kept})" if kept else ""))
     print(f"코스 {len(courses)}개의 소개 거리·시간·난이도, 첫 화면 동네 단추 9개, 코스마다 두 사람의 겨루기, 동네 도장 9곳을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

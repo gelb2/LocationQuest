@@ -1,0 +1,1613 @@
+{
+ "pairs": {
+  "talk.memory.cache_vygotsky_nsa": "NEWS_NSA_UTAH_BREACH"
+ },
+ "names": {
+  "user": {
+   "ko": "사용자",
+   "en": "USER",
+   "ja": "ユーザー",
+   "de": "NUTZER"
+  },
+  "sys": {
+   "ko": "시스템",
+   "en": "SYS",
+   "ja": "システム",
+   "de": "SYSTEM"
+  },
+  "log": {
+   "ko": "작전 로그",
+   "en": "Operation log",
+   "ja": "作戦ログ",
+   "de": "Protokoll"
+  }
+ },
+ "slots": [
+  {
+   "key": "place_euljiro_3ga",
+   "label": "을지로3가",
+   "group": "장소와 구역",
+   "when": "이 장소에 멈춰 스캔할 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_EULJIRO_STOP",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_hongdae_daeheung",
+   "label": "홍대·대흥",
+   "group": "장소와 구역",
+   "when": "이 장소에 멈춰 스캔할 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "NEWS_HONGDAE_WIRYE",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_sillim_dong",
+   "label": "신림동",
+   "group": "장소와 구역",
+   "when": "이 장소에 멈춰 스캔할 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_SILLIM_RESET",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_han_river_park",
+   "label": "한강공원",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_RIVER_CROSSING",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_gangnam_teheran",
+   "label": "강남 테헤란로",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_GANGNAM_TEHERAN",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_anam_korea_univ",
+   "label": "안암",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_ANAM_UNIV",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_sinchon_yonsei_univ",
+   "label": "신촌",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "NEWS_EUROPE_HAMBURG",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_samcheong_dong",
+   "label": "삼청동",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_SAMCHEONG_CHEONGWADAE",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_seongsu_dong",
+   "label": "성수동",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_SEONGSU_SNS_BREACH",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_itaewon",
+   "label": "이태원",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "NEWS_EAST_SEA_GANGWON",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_magok_district",
+   "label": "마곡",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_MAGOK_RD",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_hoegi_kyunghee_univ",
+   "label": "회기",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_HOEGI_STALL",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "early",
+   "label": "신림동 조기 접근",
+   "group": "장소와 구역",
+   "when": "을지로3가와 홍대·대흥을 스캔하기 전에 신림동에 닿았을 때 한 번",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_SILLIM_EARLY",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "empty",
+   "label": "개인 흔적이 없는 구",
+   "group": "장소와 구역",
+   "when": "정해 둔 열세 구에 처음 들어설 때",
+   "where": "bubble",
+   "shape": "lines",
+   "mode": "one",
+   "tokens": [
+    "{DISTRICT}",
+    "{RATE}"
+   ],
+   "required": [
+    "{DISTRICT}",
+    "{RATE}"
+   ]
+  },
+  {
+   "key": "water_river",
+   "label": "한강 본류 도하",
+   "group": "장소와 구역",
+   "when": "한 전투에 한 번, 한강 본류에 들어갈 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "river",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "water_bridge",
+   "label": "한강 다리 통과",
+   "group": "장소와 구역",
+   "when": "다리마다 한 번, 한강 다리에 들어설 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "bridge",
+   "tokens": [
+    "{BRIDGE}"
+   ],
+   "required": [
+    "{BRIDGE}"
+   ]
+  },
+  {
+   "key": "memory",
+   "label": "이동 중의 기억",
+   "group": "이동 중의 기억",
+   "when": "1,400m를 달릴 때마다 아직 나오지 않은 것 하나",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "pool",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "visit_2",
+   "label": "두 번째 방문",
+   "group": "을지로3가 재방문",
+   "when": "첫 바퀴를 마치고 을지로3가에 돌아왔을 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "any",
+   "situation": "RADIO_EULJIRO_STOP",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "visit_3",
+   "label": "세 번째 방문",
+   "group": "을지로3가 재방문",
+   "when": "두 바퀴를 마치고 을지로3가에 돌아왔을 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "any",
+   "whole": true,
+   "situation": "RADIO_EULJIRO_STOP",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "visit_4",
+   "label": "네 번째 방문부터",
+   "group": "을지로3가 재방문",
+   "when": "세 바퀴를 마친 뒤 을지로3가에 돌아올 때마다",
+   "where": "bubble",
+   "shape": "lines",
+   "mode": "any",
+   "whole": true,
+   "situation": "RADIO_EULJIRO_STOP",
+   "tokens": [
+    "{ROUND}"
+   ],
+   "required": [
+    "{ROUND}"
+   ]
+  },
+  {
+   "key": "reply",
+   "label": "이름에 대한 답",
+   "group": "이름에 대한 답",
+   "when": "아르고스의 이름이 든 방송이 끝날 때마다 순서대로 하나. 마지막 답은 되풀이된다",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "order",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "interrupt",
+   "label": "CBC 뉴스 뒤의 끼어들기",
+   "group": "끼어드는 기록",
+   "when": "CBC 북미 속보가 끝나고 1.5초 뒤",
+   "where": "bubble",
+   "shape": "lines",
+   "mode": "one",
+   "whole": true,
+   "situation": "NEWS_CBC_NORTH_AMERICA",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "intercept",
+   "label": "2단계 무전의 감청 줄",
+   "group": "끼어드는 기록",
+   "when": "장소 세 곳을 스캔한 뒤의 무전과 함께",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "situation": "STAGE_2",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "start",
+   "label": "작전 시작 기록",
+   "group": "끼어드는 기록",
+   "when": "전투를 시작하고 1초 뒤",
+   "where": "bubble",
+   "shape": "lines",
+   "mode": "one",
+   "whole": true,
+   "tokens": [
+    "{LAT}",
+    "{LNG}",
+    "{SEED}"
+   ],
+   "required": [
+    "{LAT}",
+    "{LNG}",
+    "{SEED}"
+   ]
+  },
+  {
+   "key": "signal",
+   "label": "지난 대화를 다시 받는 알림",
+   "group": "끼어드는 기록",
+   "when": "장소, 기억, 도하 기록의 첫 장 앞",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unlocked",
+   "label": "제로데이 장이 열렸을 때",
+   "group": "끼어드는 기록",
+   "when": "제로데이의 새 장이 열릴 때마다",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{NO}"
+   ],
+   "required": [
+    "{NO}"
+   ]
+  },
+  {
+   "key": "recon_header",
+   "label": "머리줄",
+   "group": "감청 드론 정찰",
+   "when": "빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "recon_gap",
+   "label": "빠진 장의 수",
+   "group": "감청 드론 정찰",
+   "when": "빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{N}"
+   ],
+   "required": [
+    "{N}"
+   ]
+  },
+  {
+   "key": "recon_action",
+   "label": "드론 수",
+   "group": "감청 드론 정찰",
+   "when": "빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{N}"
+   ],
+   "required": [
+    "{N}"
+   ]
+  },
+  {
+   "key": "recon_report",
+   "label": "드론마다 감청한 곳",
+   "group": "감청 드론 정찰",
+   "when": "빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{NO}",
+    "{PLACE}"
+   ],
+   "required": [
+    "{NO}",
+    "{PLACE}"
+   ]
+  },
+  {
+   "key": "recon_recovered",
+   "label": "드론마다 되찾은 장",
+   "group": "감청 드론 정찰",
+   "when": "빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{NO}"
+   ],
+   "required": [
+    "{NO}"
+   ]
+  },
+  {
+   "key": "recon_verdict",
+   "label": "마지막 줄",
+   "group": "감청 드론 정찰",
+   "when": "빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "log_hostile",
+   "label": "격파",
+   "group": "왼쪽 로그",
+   "when": "4초 동안 격파한 적을 묶어서",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [
+    "{COUNT}",
+    "{NAMES}"
+   ],
+   "required": [
+    "{COUNT}",
+    "{NAMES}"
+   ]
+  },
+  {
+   "key": "log_impact",
+   "label": "차체 피격",
+   "group": "왼쪽 로그",
+   "when": "4초 안에 두 번 이상 맞았을 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [
+    "{HITS}"
+   ],
+   "required": [
+    "{HITS}"
+   ]
+  },
+  {
+   "key": "log_obstruction",
+   "label": "장애물 철거",
+   "group": "왼쪽 로그",
+   "when": "전차가 장애물을 밀고 지날 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "log_board",
+   "label": "광고판 전소",
+   "group": "왼쪽 로그",
+   "when": "광고판이 부서졌을 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [
+    "{W}",
+    "{H}"
+   ],
+   "required": [
+    "{W}",
+    "{H}"
+   ]
+  },
+  {
+   "key": "log_bridge",
+   "label": "교량 통과",
+   "group": "왼쪽 로그",
+   "when": "한강 다리에 들어설 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [
+    "{NAME}"
+   ],
+   "required": [
+    "{NAME}"
+   ]
+  },
+  {
+   "key": "log_deviation",
+   "label": "경로 이탈",
+   "group": "왼쪽 로그",
+   "when": "길을 벗어나 다시 찾을 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [
+    "{M}"
+   ],
+   "required": [
+    "{M}"
+   ]
+  },
+  {
+   "key": "log_route",
+   "label": "경로 선택",
+   "group": "왼쪽 로그",
+   "when": "길을 고르거나 바꿨을 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "any",
+   "tokens": [
+    "{STOPS}",
+    "{KM}"
+   ],
+   "required": [
+    "{STOPS}",
+    "{KM}"
+   ]
+  },
+  {
+   "key": "log_origin",
+   "label": "출발점 설정",
+   "group": "왼쪽 로그",
+   "when": "작전 지도에서 출발점을 고르고 출발할 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{NAME}"
+   ],
+   "required": [
+    "{NAME}"
+   ]
+  },
+  {
+   "key": "log_routeOnly",
+   "label": "경로 선택(거리 없음)",
+   "group": "왼쪽 로그",
+   "when": "거리를 재지 못한 길을 골랐을 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{STOPS}"
+   ],
+   "required": [
+    "{STOPS}"
+   ]
+  },
+  {
+   "key": "log_automatic",
+   "label": "자율 출발",
+   "group": "왼쪽 로그",
+   "when": "작전 지도에서 10초 동안 입력이 없을 때",
+   "where": "log",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "log_awaiting",
+   "label": "입력 대기",
+   "group": "왼쪽 로그",
+   "when": "작전 지도가 10초를 세는 동안",
+   "where": "log",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [
+    "{N}"
+   ],
+   "required": [
+    "{N}"
+   ]
+  },
+  {
+   "key": "part_shells",
+   "label": "포탄 횟수",
+   "group": "로그에 들어가는 이름",
+   "when": "차체 피격 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [
+    "{MM}",
+    "{N}"
+   ],
+   "required": [
+    "{MM}",
+    "{N}"
+   ]
+  },
+  {
+   "key": "part_rockets",
+   "label": "로켓 횟수",
+   "group": "로그에 들어가는 이름",
+   "when": "차체 피격 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [
+    "{N}"
+   ],
+   "required": [
+    "{N}"
+   ]
+  },
+  {
+   "key": "part_guided",
+   "label": "대전차 미사일 횟수",
+   "group": "로그에 들어가는 이름",
+   "when": "차체 피격 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [
+    "{N}"
+   ],
+   "required": [
+    "{N}"
+   ]
+  },
+  {
+   "key": "part_epilogue",
+   "label": "에필로그",
+   "group": "로그에 들어가는 이름",
+   "when": "제로데이 장이 열렸다는 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "note_iffSpoof",
+   "label": "피아식별 반전 알림",
+   "group": "브리치",
+   "when": "타격을 발동한 순간",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "note_escortDeploy",
+   "label": "호위전차 투입 알림",
+   "group": "브리치",
+   "when": "타격을 발동한 순간",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "note_rodsFromGod",
+   "label": "신의 지팡이 알림",
+   "group": "브리치",
+   "when": "타격을 발동한 순간",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "strike_escortDeploy",
+   "label": "호위전차 투입 무전",
+   "group": "브리치",
+   "when": "타격을 발동한 뒤 차례로",
+   "where": "radio",
+   "shape": "radio",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "strike_rodsFromGod",
+   "label": "신의 지팡이 무전",
+   "group": "브리치",
+   "when": "타격을 발동한 뒤 차례로",
+   "where": "radio",
+   "shape": "radio",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "turned",
+   "label": "피아식별 반전 무전",
+   "group": "브리치",
+   "when": "피아식별이 뒤집힌 45초 동안 최대 세 번",
+   "where": "radio",
+   "shape": "call",
+   "mode": "list",
+   "tokens": [
+    "{ARMY}",
+    "{JET}",
+    "{WING}"
+   ],
+   "required": [
+    "{ARMY}",
+    "{JET}"
+   ]
+  },
+  {
+   "key": "debrief_arrived",
+   "label": "신림동 도착",
+   "group": "결산 판",
+   "when": "결산 판의 앞 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_destroyed",
+   "label": "전차 완파",
+   "group": "결산 판",
+   "when": "결산 판의 앞 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_aborted",
+   "label": "작전 중단",
+   "group": "결산 판",
+   "when": "결산 판의 앞 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_top_mbt",
+   "label": "최다 전과 전차",
+   "group": "결산 판",
+   "when": "결산 판의 뒤 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_top_ifv",
+   "label": "최다 전과 장갑차",
+   "group": "결산 판",
+   "when": "결산 판의 뒤 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_top_heli",
+   "label": "최다 전과 헬기",
+   "group": "결산 판",
+   "when": "결산 판의 뒤 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_top_jet",
+   "label": "최다 전과 전투기",
+   "group": "결산 판",
+   "when": "결산 판의 뒤 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "debrief_top_buildings",
+   "label": "최다 전과 건물",
+   "group": "결산 판",
+   "when": "결산 판의 뒤 문장",
+   "where": "panel",
+   "shape": "sentence",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "who_user",
+   "label": "사용자",
+   "group": "말하는 이",
+   "when": "대화의 사용자 이름",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "who_sys",
+   "label": "시스템",
+   "group": "말하는 이",
+   "when": "대화의 시스템 이름",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_KOR",
+   "label": "나라: 한국",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_USA",
+   "label": "나라: 미국",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_GBR",
+   "label": "나라: 영국",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_FRA",
+   "label": "나라: 프랑스",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_GER",
+   "label": "나라: 독일",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_RUS",
+   "label": "나라: 러시아",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_CHN",
+   "label": "나라: 중국",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "country_JPN",
+   "label": "나라: 일본",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Chengdu_J_20",
+   "label": "기종: Chengdu J-20",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Type_99A",
+   "label": "기종: Type 99A",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_CAIC_Z_10",
+   "label": "기종: CAIC Z-10",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_ZBL_08",
+   "label": "기종: ZBL-08",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Leclerc",
+   "label": "기종: Leclerc",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Dassault_Rafale",
+   "label": "기종: Dassault Rafale",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Tiger_HAD",
+   "label": "기종: Tiger HAD",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_VBCI",
+   "label": "기종: VBCI",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_AH_64E_Apache",
+   "label": "기종: AH-64E Apache",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Challenger_2",
+   "label": "기종: Challenger 2",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Eurofighter_Typhoon",
+   "label": "기종: Eurofighter Typhoon",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Warrior",
+   "label": "기종: Warrior",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Boxer",
+   "label": "기종: Boxer",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Leopard_2A7",
+   "label": "기종: Leopard 2A7",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Tiger_UHT",
+   "label": "기종: Tiger UHT",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Tornado_IDS",
+   "label": "기종: Tornado IDS",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_AH_1S_Cobra",
+   "label": "기종: AH-1S Cobra",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Mitsubishi_F_2",
+   "label": "기종: Mitsubishi F-2",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Type_10",
+   "label": "기종: Type 10",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Type_96",
+   "label": "기종: Type 96",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_K2_Black_Panther",
+   "label": "기종: K2 Black Panther",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_K21",
+   "label": "기종: K21",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_KAI_KF_21_Boramae",
+   "label": "기종: KAI KF-21 Boramae",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_KAI_LAH",
+   "label": "기종: KAI LAH",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_BTR_82A",
+   "label": "기종: BTR-82A",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Kamov_Ka_52",
+   "label": "기종: Kamov Ka-52",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Sukhoi_Su_57",
+   "label": "기종: Sukhoi Su-57",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_T_90M",
+   "label": "기종: T-90M",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_F_22_Raptor",
+   "label": "기종: F-22 Raptor",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_M1A2_SEPv3",
+   "label": "기종: M1A2 SEPv3",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "unit_Stryker",
+   "label": "기종: Stryker",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_KOR",
+   "label": "한국 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_USA",
+   "label": "미국 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_JPN",
+   "label": "일본 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_CHN",
+   "label": "중국 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_RUS",
+   "label": "러시아 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_GBR",
+   "label": "영국 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_FRA",
+   "label": "프랑스 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_countries_GER",
+   "label": "독일 나라",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_KOR",
+   "label": "한국 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_USA",
+   "label": "미국 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_JPN",
+   "label": "일본 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_CHN",
+   "label": "중국 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_RUS",
+   "label": "러시아 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_GBR",
+   "label": "영국 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_FRA",
+   "label": "프랑스 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_jets_GER",
+   "label": "독일 비행단",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_KOR",
+   "label": "한국 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_USA",
+   "label": "미국 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_JPN",
+   "label": "일본 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_CHN",
+   "label": "중국 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_RUS",
+   "label": "러시아 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_GBR",
+   "label": "영국 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_FRA",
+   "label": "프랑스 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "breach_armies_GER",
+   "label": "독일 지상군",
+   "group": "피아식별 반전 무전의 이름",
+   "when": "피아식별 반전 무전 안",
+   "where": "name",
+   "shape": "name",
+   "mode": "one",
+   "fixed": true,
+   "tokens": [],
+   "required": []
+  }
+ ]
+}

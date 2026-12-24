@@ -32,7 +32,7 @@ export function splitTalk(lines) {
 export function layTalk(lines, who) {
   const log = [], talks = [];
   for (const line of lines) {
-    if (typeof line === 'string') { log.push(line); continue; }
+    if (typeof line === 'string') { if (line) log.push(line); continue; }
     talks.push({ title: line.talk, at: log.length, lines: line.lines.map(([speaker, text]) => ({
       who: speaker === 'self' ? '' : who[speaker] ?? speaker,
       tone: speaker === 'self' || who[speaker] ? speaker : 'other', text,
@@ -172,8 +172,9 @@ export function talkTrack(view, notice, random = Math.random) {
   return {
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
     push(pages, { recall, urgent: now, read, cue } = {}) {
-      if (pages.length) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read, cue });
-      else { cue?.(); read?.(); }
+      // 말풍선을 지운 자리의 짝인 방송은 차례를 지켜 혼자 나간다.
+      if (pages.length || cue) (now ? urgent : waiting).push({ pages, index: recall ? -2 : 0, urgent: now, read, cue });
+      else read?.();
     },
     clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
     /** `held` 는 화면을 덮은 글을 읽는 중이다. 그동안 열면 짝인 방송이 보이지 않는 채로 지나가 기다린다. */
@@ -185,6 +186,7 @@ export function talkTrack(view, notice, random = Math.random) {
         if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
         if (set === paused) paused = undefined;
+        if (!set.pages.length) { const { read } = set; set = undefined; read?.(); return; }
         clock = 0;
         if (set.index !== -2) open();
       } else clock += dt;
@@ -193,7 +195,7 @@ export function talkTrack(view, notice, random = Math.random) {
         if (step < signal.levels.length) { tune(signal.levels[step]); return; }
         tune(-1);
         opening.text = notice();
-        set.index = -1;
+        set.index = opening.text ? -1 : 0;
         open();
       }
       while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;

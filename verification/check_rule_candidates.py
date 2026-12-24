@@ -106,3 +106,8 @@ def check_rule_candidates(request, query, origin, cookie, fixture_id):
     print(f"규칙 미션 후보: 정류장·다리·다른 지역 장소를 고르면 현장 확인 전에는 입구 표지만 후보이고 정류장 번호·하천은 이유와 함께 빠짐, 억지로 넣은 "
           f"확인 전 특징은 미리보기 409, 현장 확인 뒤 같은 요청에 같은 목록(씨앗의 SHA-256 순서), 씨앗을 바꿔도 같은 후보, "
           f"고른 후보 2개를 규칙 출처로 게시하고 참가자가 첫 미션 '{stop_mission['action']}'를 제안받았습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

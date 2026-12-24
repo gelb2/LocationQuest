@@ -43,6 +43,8 @@ export function tubeSides(outline) {
 export const mouthDeep = 14;
 // 땅은 1.5m 격자로 그린다. 파낸 자리의 비탈이 내벽 안으로 들어오지 않게 한 칸을 더 판다.
 export const besideCut = 1.8;
+// 앞길을 입구 바닥까지 내리는 경사의 가장 긴 길이와, 그 옆이 원래 땅으로 돌아가는 폭.
+const rampMost = 40, rampSide = 4;
 
 const known = new WeakMap();
 
@@ -154,11 +156,16 @@ export function tunnelMouths(data, half = 480) {
   return found;
 }
 
-/** 입구 안쪽의 땅을 입구 앞 길 높이로 판 땅. 낮은 땅은 그대로 둔다. `boxes`는 촘촘히 그릴 자리다. */
+/** 입구의 바닥: 앞벽 아래 차로 자리의 길 높이. 모서리는 산비탈이나 둑에 걸려 길보다 낮거나 높다. */
+export const mouthFloor = (road, a, b) => Math.min(...[.25, .5, .75].map(t => road(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)));
+
+/** 입구 안쪽의 땅을 입구 앞 길 높이로 파고, 앞길을 그 바닥까지 경사로 잇는다. 낮은 땅은 그대로 둔다.
+ * `over(ground)`는 땅이나 길에 같은 자리를 판 높이고, `boxes`는 촘촘히 그릴 자리다. */
 export function tunnelCut(data, ground, road = ground) {
   const cuts = [];
-  for (const { ends } of tunnelMouths(data)) for (const { left, right, deep } of ends) {
-    const [a, b] = [left[0], right[0]], floor = Math.min(road(...a), road(...b)) - .15;
+  for (const { ends } of tunnelMouths(data)) for (const end of ends) {
+    // 앞벽도 이 높이에 선다. 땅을 판 뒤에 다시 재면 겹친 옆 입구의 바닥이 섞인다.
+    const { left, right, deep } = end, [a, b] = [left[0], right[0]], floor = (end.road = mouthFloor(road, a, b)) - .15;
     const [inner, outer] = [left, right].map(path => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= deep + 2.2));
     const rows = Math.min(inner.length, outer.length);
     if (rows < 2) continue;
@@ -167,18 +174,28 @@ export function tunnelCut(data, ground, road = ground) {
     // 앞벽 아래로 비탈이 걸치지 않게 입구 앞 2m도 함께 판다.
     // 방향은 8m 안쪽 점에서 잰다. 첫 토막이 뒤로 꺾인 벽에서도 앞으로 판다.
     pairs.unshift(pairs[0].map((p, side) => { const q = pairs[Math.min(4, rows - 1)][side], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [p[0] + (p[0] - q[0]) / w * 2, p[1] + (p[1] - q[1]) / w * 2]; }));
-    const ring = closed([...pairs.map(pair => pair[0]), ...pairs.map(pair => pair[1]).toReversed()]), xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
-    cuts.push({ floor, area: { ring, holes: [] }, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
+    // 앞길은 입구 앞 2m의 바닥에서 원래 높이까지 이어진다. 많이 파인 입구일수록 멀리서부터 내려간다.
+    const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ahead = pairs[0].map((p, side) => [p[0] - pairs[1][side][0], p[1] - pairs[1][side][1]]), way = [ahead[0][0] + ahead[1][0], ahead[0][1] + ahead[1][1]], long = Math.hypot(...way) || 1, out = way.map(v => v / long);
+    const half = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 + besideCut, step = [2, 4, 6].reduce((most, far) => Math.max(most, road(middle[0] + out[0] * far, middle[1] + out[1] * far) - floor), 0), run = step > .3 ? Math.min(rampMost, 10 + step * 8) : 0;
+    const ring = closed([...pairs.map(pair => pair[0]), ...pairs.map(pair => pair[1]).toReversed()]);
+    const reach = [-1, 1].flatMap(side => [0, run + 2].map(far => [0, 1].map(axis => middle[axis] + out[axis] * far + [-out[1], out[0]][axis] * (half + rampSide) * side)));
+    const xs = [...ring, ...run ? reach : []].map(([x]) => x), zs = [...ring, ...run ? reach : []].map(([, z]) => z);
+    cuts.push({ floor, area: { ring, holes: [] }, middle, out, half, run, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] });
   }
-  if (!cuts.length) return { surface: ground, boxes: [] };
-  return {
-    boxes: cuts.map(({ box: [west, north, east, south] }) => [west - 3, north - 3, east + 3, south + 3]),
-    surface(x, z) {
-      let y = ground(x, z);
-      for (const { floor, area, box } of cuts) if (y > floor && x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && containsPoint(area, [x, z])) y = floor;
-      return y;
-    },
+  if (!cuts.length) return { surface: ground, over: under => under, boxes: [] };
+  const over = under => (x, z) => {
+    let y = under(x, z);
+    for (const { floor, area, middle, out, half, run, box } of cuts) {
+      if (y <= floor || x < box[0] || x > box[2] || z < box[1] || z > box[3]) continue;
+      if (containsPoint(area, [x, z])) { y = floor; continue; }
+      const dx = x - middle[0], dz = z - middle[1], far = dx * out[0] + dz * out[1] - 2, beside = Math.abs(dz * out[0] - dx * out[1]) - half;
+      if (!run || far < -2 || far >= run || beside >= rampSide) continue;
+      const t = Math.max(0, far) / run, kept = Math.max(t * t * (3 - 2 * t), Math.max(0, beside) / rampSide);
+      y = floor + (y - floor) * kept;
+    }
+    return y;
   };
+  return { boxes: cuts.map(({ box: [west, north, east, south] }) => [west - 3, north - 3, east + 3, south + 3]), over, surface: over(ground) };
 }
 
 /** 산속에 묻힌 구간의 외곽. 입구를 낸 끝은 내벽 깊이만큼 짧다. 이 자리의 도로 포장은 땅 위에 그리지 않는다(tools/geography/tunnel_paving.py). */

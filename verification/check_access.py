@@ -67,3 +67,8 @@ def check_access(request, query, photo):
     assert query(state) == before, "A stranger changed the owner's data"
     assert call("GET", f"/api/quests/{active}", stranger)[0] == 404
     print(f"API 호출 {checked}건에서 세션이 없거나 다른 참가자일 때 미션·사진·보상을 읽거나 바꾸지 못했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

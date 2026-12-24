@@ -30,6 +30,11 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             ("SHOW statement_timeout", "3500ms"), ("SHOW lock_timeout", "1500ms"),
             ("SELECT pg_catalog.has_table_privilege(current_user, 'capture_sessions', 'SELECT')", "t"),
             ("SELECT count(*) FROM (SELECT capture_session_id FROM capture_sessions LIMIT 0) s", "0"),
+            # Game copy (068): the web reads versions and releases and writes only through the functions, which refuse an account without the role.
+            ("SELECT count(*) FROM (SELECT item_id, version, content, status, origin, actor FROM argos_copy_versions LIMIT 0) s", "0"),
+            ("SELECT count(*) FROM (SELECT revision, item_count, actor FROM argos_copy_releases LIMIT 0) s", "0"),
+            ("SELECT outcome FROM save_argos_copy(NULL,'admin','[]')", "forbidden"),
+            ("SELECT outcome FROM record_argos_copy_release(NULL,0,0)", "forbidden"),
             # A course's walking order is readable; the slots stay insert-only for the web (no update or delete).
             ("SELECT count(*) FROM (SELECT run_id, position, definition_id FROM course_slots ORDER BY run_id, position LIMIT 0) s", "0"),
             ("SELECT has_table_privilege(current_user, 'course_slots', 'UPDATE') OR has_table_privilege(current_user, 'course_slots', 'DELETE')", "f"),
@@ -66,6 +71,12 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "SELECT * FROM operator_sessions LIMIT 1",
             "UPDATE operator_accounts SET totp_sealed = NULL",
             "CREATE TEMP TABLE no_temporary_tables (id int)",
+            "INSERT INTO argos_copy_versions SELECT * FROM argos_copy_versions LIMIT 0",
+            "UPDATE argos_copy_versions SET status = 'approved'",
+            "DELETE FROM argos_copy_versions",
+            "INSERT INTO argos_copy_releases SELECT * FROM argos_copy_releases LIMIT 0",
+            "UPDATE argos_copy_releases SET item_count = 0",
+            "DELETE FROM argos_copy_releases",
             # Source records change only through receive_source_snapshot and decide_place_candidate.
             "INSERT INTO source_snapshots SELECT * FROM source_snapshots LIMIT 0",
             "UPDATE source_snapshots SET title = title",
@@ -84,6 +95,10 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "SELECT * FROM participant_web_sessions LIMIT 1",
             "SELECT * FROM operator_accounts LIMIT 1",
             "SELECT read_operator_session(NULL)",
+            "SELECT * FROM argos_copy_versions LIMIT 1",
+            "SELECT * FROM argos_copy_releases LIMIT 1",
+            "SELECT * FROM save_argos_copy(NULL,'admin','[]')",
+            "SELECT * FROM record_argos_copy_release(NULL,0,0)",
             "SELECT * FROM capture_sessions LIMIT 1",
             "SELECT * FROM issue_next_quest(NULL,NULL,'role-check',NULL)",
             "SELECT * FROM claim_test_reward(NULL,NULL)",
@@ -109,3 +124,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
     assert run("SELECT count(*) FROM take_evidence_job()", WORKER_ROLE).stdout.strip() == "0"
     if not quiet:
         print(f"분리한 PostgreSQL 두 연결에서 금지 동작 {sum(map(len, forbidden.values()))}건을 거절했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
