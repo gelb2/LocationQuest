@@ -404,6 +404,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       f.glowAmount.value = own.glow;
       cache.invalidate();
     },
+    /** Where the river lies: `cover` is 1 over it, on the ground of `area` (corner and size). Its mist rises there. */
+    river(cover, area) {
+      airPass.uniforms.river.value = cover;
+      airPass.uniforms.area.value.copy(area);
+      cache.invalidate();
+    },
     /** Lets the mist follow the ground under the look as the camera moves. `at` is the clock of the picture in seconds. */
     settle(ground, at) {
       const { mist } = airPass.uniforms;

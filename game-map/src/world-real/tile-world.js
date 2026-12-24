@@ -364,6 +364,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       hanLoading ??= loadFarHan(base, index.regions[region], index.grid, mats, builtAt, signal).then(water => {
         if (closed) return water.dispose();
         han = water;
+        film.river(han.uniforms.hanCover.value, han.uniforms.hanArea.value);
         han.group.visible = false;
         han.light(profile);
         scene.add(han.group);
@@ -1588,7 +1589,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     far?.light(profile);
     landmarksFar?.light(profile);
     lighting.apply(next, profile, mats, { light() {} }, sky);
-    film.light(profile, floor, tileAt(cameraTarget.x, cameraTarget.z)?.data.elevation.waterY ?? 0);
+    film.light(profile, floor, seoulCity ? hanWaterY(frame.easting(cameraTarget.x)) : tileAt(cameraTarget.x, cameraTarget.z)?.data.elevation.waterY ?? 0);
     reliefSun.value.set(profile.sun.position[0], profile.sun.position[2]).normalize();
     reliefLamps.value = profile.pools;
     each(tile => tile.light.forEach(set => set()));
