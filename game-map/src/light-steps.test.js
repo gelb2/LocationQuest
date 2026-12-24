@@ -33,7 +33,7 @@ test('강의 노을은 이웃한 두 분 사이에 20분의 1 넘게 바뀌지 �
 });
 
 test('땅의 밝기는 이웃한 두 분 사이에 12분의 1 넘게 바뀌지 않는다', () => {
-  for (const [name, light] of Object.entries(lights)) if (light !== flightLight) for (const [a, b, when] of minutes(light)) {
+  for (const [name, light] of Object.entries(lights)) for (const [a, b, when] of minutes(light)) {
     const from = onGround(a), to = onGround(b);
     assert.ok(Math.abs(to / from - 1) <= 1 / 12, `${name} ${when}: ${from.toFixed(3)} → ${to.toFixed(3)}`);
   }
@@ -79,7 +79,25 @@ test('내려오는 동안 빛은 비행에서 착지한 곳의 빛까지 이어�
     assert.deepEqual(end.sun, landed.sun);
     assert.deepEqual(end.air, landed.air);
     assert.equal(end.sky.flight, 0);
+    assert.equal(end.sky.lift, 0);
     assert.equal(end.sky.horizon, landed.fog);
     for (const key of ['color', 'ground', 'intensity', 'reflect', 'gradient']) assert.deepEqual(end.sky[key], landed.sky[key], key);
+  }
+});
+
+test('첫 비행 19:10의 빛은 정한 값 그대로다', () => {
+  const { sky, sun, cloud, fog, exposure } = flightLight(flightClock);
+  assert.deepEqual(sky, { flight: 1, lift: 1, horizon: '#ee9861', color: '#739ddd', ground: '#777f9a', intensity: 1.22, reflect: .4, gradient: ['#264d89', '#95a5c6', '#ee9861', '#4e4962'] });
+  assert.deepEqual({ cloud, fog, exposure }, { cloud: '#e0b8a3', fog: '#a39dae', exposure: 1.07 });
+  assert.equal(sun.color, '#fbc7a0');
+  assert.equal(sun.intensity.toFixed(6), '5.577448');
+  assert.deepEqual(sun.position.map(value => value.toFixed(6)), ['-0.943040', '0.173648', '-0.283763']);
+});
+
+test('한낮과 한밤의 비행은 그 시각의 지도 하늘을 난다', () => {
+  for (const minute of [600, 780, 1260, 60]) {
+    const clock = { day: 225, minute }, flight = flightLight(clock), map = sunLight(clock, { above: true });
+    assert.deepEqual(flight.sky, { ...map.sky, flight: 1, lift: 0, horizon: map.fog });
+    for (const key of ['sun', 'cloud', 'fog', 'exposure']) assert.deepEqual(flight[key], map[key], key);
   }
 });
