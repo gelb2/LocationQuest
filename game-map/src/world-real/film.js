@@ -292,7 +292,7 @@ const shrinkShader = `
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
 export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep = false }) {
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
-  const picture = new THREE.WebGLRenderTarget(1, 1, { type, samples: touch ? 0 : 4, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
+  const samples = touch ? 0 : 4, picture = new THREE.WebGLRenderTarget(1, 1, { type, samples, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
   const explore = [small(), small()], combat = [small(), small()], glow = small();
   let [air, mirror] = explore, combatReady = false, primed;
@@ -343,19 +343,20 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   }
   return {
     picture,
-    /** Steps of the frame budget: no wet mirrors, then half the air at a third of the size, then no multisampling. */
-    lower(step) {
-      if (step === 'mirror') plain = true;
+    /** Steps of the frame budget: no wet mirrors, then half the air at a third of the size, then no multisampling. `on` false takes a step back. */
+    lower(step, on = true) {
+      if (step === 'mirror') plain = on;
       if (step === 'air') {
-        part = 3;
-        airPass.uniforms.steps.value = 10;
-        airPass.uniforms.corners.value = 6;
+        part = on ? 3 : 2;
+        airPass.uniforms.steps.value = on ? 10 : 20;
+        airPass.uniforms.corners.value = on ? 6 : 12;
       }
-      if (step === 'samples' && picture.samples) {
-        picture.samples = 0;
+      if (step === 'samples' && samples && picture.samples !== (on ? 0 : samples)) {
+        picture.samples = on ? 0 : samples;
         picture.dispose();
         cache.invalidate();
-        filmPass.defines.EDGES = 1;
+        // 엮어 둔 두 벌은 재질이 함께 들고 있어 되돌릴 때 다시 엮지 않는다.
+        if (on) filmPass.defines.EDGES = 1; else delete filmPass.defines.EDGES;
         filmPass.needsUpdate = true;
       }
     },

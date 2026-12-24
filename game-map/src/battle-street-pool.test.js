@@ -205,6 +205,9 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   assert.equal(counts['flat coach #1d4f91 0'].active, 1);
   assert.equal(ready.find(m => m.material.name === 'Crushed coach' && m.visible).material.userData.dusk.value, .27);
   assert.equal(ready.find(m => m.material.name === 'Street lamps' && m.visible).material.emissiveIntensity, .81);
+  lamp.material.emissiveIntensity = .2;
+  assert.equal(ready.find(m => m.material.name === 'Street lamps' && m.visible).material.emissiveIntensity, .2, '쓰러진 가로등이 시각을 따르지 않는다');
+  lamp.material.emissiveIntensity = .81;
   const cars = ready.find(m => m.material.name === 'Crushed paint' && m.visible);
   assert.deepEqual(Array.from(cars.instanceColor.array.slice(0, 6)), [1, 0, 0, 0, 1, 0]);
   assert.equal(ready.filter(m => m.geometry === kit.models[0].wood && m.visible)[0].count, 80);

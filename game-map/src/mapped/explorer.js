@@ -4,7 +4,7 @@ import { watchRelease } from './new-release.js';
 import { readyOperation } from '../battle/operation-ready.js';
 import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
-import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
+import { oneMode, preparationGuard, reopensFor, reopensFor2d, wake } from './one-mode.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
@@ -471,7 +471,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       mode='3d';
       loading=null;
       parked=null;
-      renderer.suspend(false);
+      wake(renderer,sun(mode));
       if(there)renderer.moveTo(data.places.landmarks,tileFrame(tileIndex,opened).point(there[1],there[0]));
       stops.replaceChildren();stopButtons=[];printStops();
       if(!keep){

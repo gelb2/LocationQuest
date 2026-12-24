@@ -440,7 +440,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     observer.observe(stage);
 
     // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
-    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }));
+    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => on => { world.lower(step, on); modeSize = dirty = true; }));
     let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
     let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading, veiledAt;
     function drawFlight(now) {
@@ -988,45 +988,48 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           veil(false);
         }
       },
-      async stageBattle(center, progress, operation, cover) {
-        const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
-        const pose = flyover ? undefined : cameras.state;
-        let focus, end;
-        if (flyover) {
-          const [x, z] = start.at;
-          focus = lockedFlight = new THREE.Vector3(x, 0, z);
-          if (!prepared) {
-            // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
-            if (cover) world.reserveLandingView(focus);
-            await warmBehindCover(start, cover);
+      /** 준비하느라 늦은 프레임은 느린 기기로 세지 않는다. */
+      stageBattle(center, progress, operation, cover) {
+        return budget.hold(async () => {
+          const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
+          const pose = flyover ? undefined : cameras.state;
+          let focus, end;
+          if (flyover) {
+            const [x, z] = start.at;
+            focus = lockedFlight = new THREE.Vector3(x, 0, z);
+            if (!prepared) {
+              // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
+              if (cover) world.reserveLandingView(focus);
+              await warmBehindCover(start, cover);
+            }
+            cover?.close();
+            await beforeDescent(focus, true);
+            focus.y = ground(x, z);
+            end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
+          } else {
+            if (!prepared) prepareBattleModels()?.catch(() => {});
+            await world.prepareBattle(start.at, progress);
           }
-          cover?.close();
-          await beforeDescent(focus, true);
-          focus.y = ground(x, z);
-          end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
-        } else {
-          if (!prepared) prepareBattleModels()?.catch(() => {});
-          await world.prepareBattle(start.at, progress);
-        }
-        progress(.66);
-        if (!prepared) await warmBehindCover(start, cover);
-        prepared.position(start, pose);
-        if (operation) prepared.deploy(operation);
-        if (focus) {
-          await world.prepareBattleDetails(prepared.view.tank, prepare);
-          prepared.previewLights(true);
-          settlingFlight = true;
-          try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
-          finally { prepared.previewLights(false); settlingFlight = false; }
-          world.film.prepareBattle();
-          await finishFlightUploads();
-          await descend(end, focus, undefined, true);
-          await descend(prepared.camera, prepared.target, 550);
-          performance.mark('서울 하강 완료');
-        } else {
-          await warmStaged();
-        }
-        progress(1);
+          progress(.66);
+          if (!prepared) await warmBehindCover(start, cover);
+          prepared.position(start, pose);
+          if (operation) prepared.deploy(operation);
+          if (focus) {
+            await world.prepareBattleDetails(prepared.view.tank, prepare);
+            prepared.previewLights(true);
+            settlingFlight = true;
+            try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
+            finally { prepared.previewLights(false); settlingFlight = false; }
+            world.film.prepareBattle();
+            await finishFlightUploads();
+            await descend(end, focus, undefined, true);
+            await descend(prepared.camera, prepared.target, 550);
+            performance.mark('서울 하강 완료');
+          } else {
+            await warmStaged();
+          }
+          progress(1);
+        });
       },
       get recoveryStart() { return battle?.recoveryStart; },
       get tankPoint() { return battle?.point; },
@@ -1036,8 +1039,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         if (!battle) return;
         battle.dispose();
         battle = undefined;
+        // 로딩 막이 덮은 동안 보이지 않는 탐색 지도를 그리지 않는다.
+        veil(true);
         try { await this.stageBattle(undefined, () => {}, operation); }
-        finally { this.setBattle(true); this.beginBattle(); }
+        finally { veil(false); this.setBattle(true); this.beginBattle(); }
       },
       /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
       async stageExplore(progress) {
@@ -1062,6 +1067,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       setBattle(on) {
         modeSize = true;
         ads?.changeMode();
+        budget.lift(on);
         if (on) {
           flyover = undefined;
           landing = false;

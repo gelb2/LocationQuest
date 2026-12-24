@@ -2106,10 +2106,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       };
       return inBattle && (buildingRoad(here) || route.some(buildingRoad));
     },
-    lower(step) {
-      if (step === 'shadow') lighting.lower();
-      else if (step === 'reflection') mirror?.lower();
-      else film.lower(step);
+    lower(step, on) {
+      if (step === 'shadow') lighting.lower(on);
+      else if (step === 'reflection') mirror?.lower(on);
+      else film.lower(step, on);
     },
     /** What the tiles hold now, for measuring. */
     count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),

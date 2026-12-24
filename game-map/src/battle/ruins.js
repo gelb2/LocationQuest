@@ -18,7 +18,7 @@ import { GeometryBatch } from '../world-real/geometry.js';
 import { pilotisItems, pilotisSteps } from '../world-real/factory/pilotis.js';
 import { drain } from '../world-real/steps.js';
 import { hooks } from './hooks.js';
-import { twin } from './merge.js';
+import { litTwin } from './merge.js';
 import { batches } from './scene.js';
 import { bindPiece, clip, clipEach, cutCollector, cutSource, cutCounts, cutEvictions, giveBack, mountPieces, eachPiece, releaseCuts, soup, watchCuts } from './cut.js';
 import { battleWork } from './work.js';
@@ -95,8 +95,7 @@ export function wireRuins(renderer, world) {
   // 이 재질들은 전투를 다시 만들어도 같은 것이다. 처음 색에서 셈해야 만들 때마다 더 어두워지지 않는다.
   for (const [mat, color] of rubbleColors) mat.color.copy(color).multiplyScalar(.5);
   // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
-  const shards = new Map(mats.facades.map(mat => [mat, twin(mat)]));
-  field.lightShards = () => { for (const [mat, shard] of shards) shard.emissiveIntensity = mat.emissiveIntensity; };
+  const shards = new Map(mats.facades.map(mat => [mat, litTwin(mat)]));
   trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
   trims.color.setScalar(1);
   world.cover?.prepare([trims, rubbleMat, exposedCoreMat, bldDmgMat, ...shards.values()]);

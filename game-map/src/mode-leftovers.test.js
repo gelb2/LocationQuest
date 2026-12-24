@@ -5,6 +5,11 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as T from 'three';
 import { makeBatches } from './battle/batch.js';
+import { litTwin } from './battle/merge.js';
+import { wake } from './mapped/one-mode.js';
+import { mappedCamera } from './world-real/camera.js';
+import { frameBudget } from './world-real/frame-budget.js';
+import { mappedLighting } from './world-real/lighting.js';
 import { trafficSteps } from './world-real/traffic.js';
 
 const stubs = new Map(Object.entries({
@@ -86,6 +91,13 @@ test('전투에서 뭉갠 차는 탐색에서도 달리지 않는다', t => {
   assert.ok(Array.from({ length: shade.count }, (_, n) => n).some(shown));
 });
 
+test('나눠 만든 정류장 이름판도 탐색의 밤에 원본과 함께 켜진다', () => {
+  const prints = new T.MeshStandardMaterial({ emissive: '#ffffff', emissiveIntensity: 0 }), own = litTwin(prints);
+  prints.emissiveIntensity = .75;
+  assert.equal(own.emissiveIntensity, .75);
+  assert.equal(own.clone().emissiveIntensity, .75);
+});
+
 test('탐색으로 나가면 날던 물체의 묶음은 꺼지고 멈춘 잔해는 남는다', () => {
   const drawn = [], batches = makeBatches({ draw: mesh => drawn.push(mesh) }), geometry = new T.BoxGeometry();
   const shot = new T.Mesh(geometry, new T.MeshStandardMaterial({ name: 'shot' })), wreck = new T.Mesh(geometry, new T.MeshStandardMaterial({ name: 'wreck' }));
@@ -97,4 +109,53 @@ test('탐색으로 나가면 날던 물체의 묶음은 꺼지고 멈춘 잔해�
   assert.deepEqual(drawn.map(mesh => mesh.visible), [false, true]);
   batches.leave(false); batches.sync();
   assert.deepEqual(drawn.map(mesh => mesh.visible), [true, true]);
+});
+
+test('2D에서 바꾼 시각의 빛을 넣은 뒤 세워 둔 3D를 켠다', () => {
+  const calls = [];
+  wake({ light: value => calls.push(['light', value]), suspend: on => calls.push(['suspend', on]) }, 'night');
+  assert.deepEqual(calls, [['light', 'night'], ['suspend', false]]);
+});
+
+test('전투를 준비하는 동안의 늦은 프레임은 느린 기기로 세지 않는다', async () => {
+  const changes = [], budget = frameBudget(['a', 'b'].map(name => on => changes.push(name + on)));
+  const slow = () => { for (let i = 0; i < 36; i++) budget.frame(34); };
+  await budget.hold(async () => { slow(); await null; slow(); });
+  assert.deepEqual(changes, []);
+  await assert.rejects(budget.hold(async () => { throw new Error('실패'); }), /실패/);
+  slow();
+  assert.deepEqual(changes, ['atrue']);
+});
+
+test('탐색에서 낮춘 화질을 전투에서 되돌리고, 나오면 다시 낮춘다', () => {
+  const changes = [], budget = frameBudget(['a', 'b', 'c'].map(name => on => changes.push(name + on)));
+  for (let i = 0; i < 72; i++) budget.frame(34);
+  budget.lift(true); budget.lift(true);
+  for (let i = 0; i < 72; i++) budget.frame(34);
+  budget.lift(false);
+  assert.deepEqual(changes, ['atrue', 'btrue', 'afalse', 'bfalse', 'atrue', 'btrue']);
+});
+
+test('절반으로 줄인 그림자 지도를 원래 크기로 되돌린다', () => {
+  const renderer = { shadowMap: { render() {} }, getRenderTarget: () => null, extensions: { has: () => true }, capabilities: {} };
+  const lighting = mappedLighting(new T.Scene(), renderer, [-100, -100, 100, 100], () => 0), { shadow } = lighting.sun;
+  lighting.lower(true);
+  assert.deepEqual([shadow.map.width, shadow.mapSize.x], [1024, 1024]);
+  lighting.lower(false);
+  assert.deepEqual([shadow.map.width, shadow.mapSize.x], [2048, 2048]);
+});
+
+test('전투에서 이어받은 화각은 다음 구도에서 풀린다', () => {
+  const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
+  const controls = mappedCamera(canvas, [-900, -900, 900, 900], { reduced: true, ground: () => 0, free: true, changed() {} });
+  controls.resize(1600, 900);
+  const eye = new T.PerspectiveCamera(53, 16 / 9, .8, 9500), target = new T.Vector3();
+  eye.position.set(0, 240, 160);
+  controls.adopt(eye, target);
+  assert.equal(controls.camera.fov, 53);
+  controls.resize(1500, 900);
+  assert.equal(controls.camera.fov, 53);
+  controls.restore({ close: true, target: [0, 0, 0], offset: [0, 40, 60], zoom: 1 });
+  assert.equal(controls.camera.fov, 47);
+  controls.dispose();
 });
