@@ -1,7 +1,8 @@
 """The source groups (EDITOR-PLAN.md 4.2). build_registry.py turns this into registry.json.
 
 Every file under the registry roots belongs to exactly one group. A Seoul group is `use: True` with the modules and layers that read it
-(`uses`: stage number, layer, reader module, fields taken). Only Gwangju groups are `use: False`, with the reason `광주 자료`.
+(`uses`: stage number, layer, reader module, fields taken). Gwangju groups are `use: False` with the reason `광주 자료`; a downloaded source whose terms do not
+fit this service is kept unread with the reason `이용 조건`.
 Readers: sources (start check) · run (zone, tiles) · facts · layers · landmarks · agents. Stages are the numbers of the run (EDITOR-PLAN.md 3).
 `ABSENT` lists Seoul sources the registry names that have no file yet; the report prints them as 없는 서울 자료 and fails.
 """
@@ -112,8 +113,6 @@ g("solar-2018", r"^seoul-open/OA-15944/", [u("facts", 2, "건물", "건물높이
 g("permits", r"^seoul-open/(OA-22404|OA-22405|OA-22406|OA-22423)/", [u("facts", 2, "건물", "지붕코드명", "구조코드명", "주용도코드명", "승용승강기수", "건축면적", "연면적", "층번호")], "서울특별시 건축인허가·건축물대장 총괄표제부 · " + OPEN, "2026-12-19 내보내기", root="download")
 g("apartments", r"^public-data/(15106861|15106866)\.bin$", [u("facts", 2, "건물", "지상층수", "동명_건축물대장", "동명_공시가격", "사용승인일", "필지고유번호")], "한국부동산원 공동주택 단지 식별정보 · " + PORTAL, "2026-08-31", root="download",
   note="청량리에서 필지·동 하나씩 짝이 지어지는 건물 14채의 층수가 브이월드와 같은 것이 43%. 동 정보에 주소가 없어 단지 번호로 잇는다")
-g("gba", r"^gba/", [u("facts", 2, "건물", "height", "var", "source")], "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)", "2025-09 (CC BY-NC 4.0)", root="download",
-  note="청량리 5,501채 대조: 높이 오차 중앙 6.9m·90% 18.3m, 평균 -8.9m(낮게 나온다). 모든 구간에서 층수×3.2m보다 나쁘다")
 g("closed-register", r"^seoul-open/(OA-22430|OA-22432)/", [u("facts", 2, "건물", "폐쇄말소구분코드명", "폐쇄말소일자", "대지위치", "동명", "주부속구분코드명", "사용승인일자", "높이", "지상층수", "지붕코드명")],
   "서울특별시 폐쇄말소대장 기본개요·표제부 · " + OPEN, "데이터 수집일 2024-11-19, 내보내기 2026-12-19", root="download",
   note="말소·폐쇄된 건축물 386,014동(표제부). 건물별 날짜 열: 폐쇄말소일자, 사용승인일자, 허가일자, 착공일자. 지번(대지위치)과 동명으로 브이월드 건물에 잇는다")
@@ -153,6 +152,10 @@ for _g in GROUPS:
 # ---- Gwangju: may be left unused
 for _id, _m in (("gwangju-root", r"^(bridges|paths|river|trees)\.zip$"), ("gwangju-public", r"^public-data/"), ("gwangju-vworld", r"^vworld/")):
     GROUPS.append({"id": _id, "root": "cache", "match": _m, "use": False, "reason": "광주 자료"})
+
+# ---- downloaded, not read by any step: the terms do not fit a paid service
+GROUPS.append({"id": "gba", "root": "download", "match": r"^gba/", "use": False, "reason": "이용 조건", "edition": "2025-09 (CC BY-NC 4.0)",
+               "credit": "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)"})
 
 # Sources found for the height fallback that need a login (EDITOR-PLAN.md): the name and the address to fetch them from; nothing is downloaded and no account is made.
 LOGIN_REQUIRED = [

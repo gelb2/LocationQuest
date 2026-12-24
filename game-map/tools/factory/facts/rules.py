@@ -61,6 +61,8 @@ NGII_ADOPT = THRESHOLDS["ngii_adopt"]
 NGII_CROSSCHECK = THRESHOLDS["ngii_crosscheck"]
 OUTLINE_DIFFERS = THRESHOLDS["outline_differs"]
 TALL_BUILDING_M = THRESHOLDS["tall_building_m"]
+SQUASHED_FLOORS = THRESHOLDS["squashed_floors"]
+SQUASHED_STOREY_M = THRESHOLDS["squashed_storey_m"]
 
 HOUSING = ("단독주택", "공동주택", "숙박시설")
 OFFICE = ("제1종근린생활시설", "제2종근린생활시설", "업무시설", "의료시설", "교육연구시설")
@@ -94,6 +96,12 @@ def height_reason(value, floors=None, use=""):
         if not low <= value / floors <= high:
             return "floors_mismatch"
     return None
+
+
+def squashed(height, floors):
+    """Whether a height and a floor count cannot belong to one building: five floors or more, each less than 2 m. The building code asks for a
+    ceiling of 2.1 m in a living room, and the slab comes on top."""
+    return bool(height and floors) and floors >= SQUASHED_FLOORS and height / floors < SQUASHED_STOREY_M
 
 
 def floors_reason(value, top_shop_floor=0):

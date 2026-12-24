@@ -71,7 +71,7 @@ function spread(growing, values, last = values[3]) {
 }
 
 // 넓은 바닥은 삼각형을 수만 번 나눈다. 좌표를 숫자로 넘겨 나눌 때마다 배열을 만들지 않는다.
-function drape(batch, ax, ay, bx, by, cx, cy, sample, spacing, depth) {
+function drape(batch, ax, ay, bx, by, cx, cy, sample, spacing, left) {
   const ab = Math.hypot(ax - bx, ay - by), bc = Math.hypot(bx - cx, by - cy), ca = Math.hypot(cx - ax, cy - ay);
   // 가장 긴 변 p-q 와 맞은편 r. 길이가 같으면 앞의 변이다.
   let px = ax, py = ay, qx = bx, qy = by, rx = cx, ry = cy, longest = ab;
@@ -82,10 +82,10 @@ function drape(batch, ax, ay, bx, by, cx, cy, sample, spacing, depth) {
     flat[0][0] = ax; flat[0][1] = ay; flat[1][0] = bx; flat[1][1] = by; flat[2][0] = cx; flat[2][1] = cy;
     limit = spacing(flat);
   }
-  if (longest > limit && depth < 9) {
+  if (longest > limit && left > 0) {
     const mx = (px + qx) / 2, my = (py + qy) / 2;
-    drape(batch, px, py, mx, my, rx, ry, sample, spacing, depth + 1);
-    drape(batch, mx, my, qx, qy, rx, ry, sample, spacing, depth + 1);
+    drape(batch, px, py, mx, my, rx, ry, sample, spacing, left - 1);
+    drape(batch, mx, my, qx, qy, rx, ry, sample, spacing, left - 1);
     return;
   }
   if ((bx - ax) * (cy - ay) - (by - ay) * (cx - ax) > 0) { const x = bx, y = by; bx = cx; by = cy; cx = x; cy = y; }
@@ -162,11 +162,12 @@ export class GeometryBatch {
     else{uvs[t]=a[0]/10;uvs[t+1]=a[2]/10;uvs[t+2]=b[0]/10;uvs[t+3]=b[2]/10;uvs[t+4]=c[0]/10;uvs[t+5]=c[2]/10;}
   }
 
-  floor(item, sample, spacing = Infinity) {
+  /** `depth`는 삼각형 하나를 반으로 나누는 횟수의 상한이다. 모자라면 이웃한 삼각형의 변이 어긋나 틈이 생긴다. */
+  floor(item, sample, spacing = Infinity, depth = 9) {
     const { points, faces } = triangulate(item);
     for (let i = 0; i < faces.length; i++) {
       const face = faces[i], a = points[face[0]], b = points[face[1]], c = points[face[2]];
-      drape(this, a.x, a.y, b.x, b.y, c.x, c.y, sample, spacing, 0);
+      drape(this, a.x, a.y, b.x, b.y, c.x, c.y, sample, spacing, depth);
     }
   }
 

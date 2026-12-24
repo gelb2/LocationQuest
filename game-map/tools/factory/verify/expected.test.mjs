@@ -45,3 +45,14 @@ test('브이월드 높이가 설정 하한보다 작아도 올려 쓰지 않는�
   item.height = source(2.2);
   assert.deepEqual(vworldGate(item), []);
 });
+
+test('5층 이상인데 층당 2m가 안 되는 짝은 다른 자료로 고칠 수 있다', () => {
+  const item = sample();
+  item.floors = source(27);
+  item.height = { from: 'F', use: 74.9, seen: [['v', 3.6, 'row25', 'squashed']] };
+  assert.deepEqual(vworldGate(item), []);
+  item.height.use = 40;
+  assert.equal(vworldGate(item)[0].field, 'height', '고친 값도 층당 2m가 안 되면 돌려보낸다');
+  item.height = { from: 'F', use: 74.9, seen: [['v', 60, 'row25', 'squashed']] };
+  assert.equal(vworldGate(item)[0].field, 'height', '이유 글자만으로는 예외가 되지 않는다');
+});

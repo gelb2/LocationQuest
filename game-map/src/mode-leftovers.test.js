@@ -38,7 +38,7 @@ function street(t) {
   wireDrivers();
   const data = { manifest: { bounds: [-240, -240, 240, 240] }, street: { fences: [] },
     mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
-  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, () => 0, (...given) => hooks.drive(tile, ...given));
+  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), (...given) => hooks.drive(tile, ...given));
   let made = steps.next();
   while (!made.done) made = steps.next();
   const shade = group.children[0], at = new T.Matrix4();
