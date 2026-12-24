@@ -17,7 +17,7 @@ await new Promise((done, fail) => { vite.stdout.on('data', d => /Local:/.test(St
 await takeSlot();
 const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-gpu'] });
 let bad = 0;
-// T6(설계 7.4): 같은 벽을 빛이 왼쪽/오른쪽일 때 찍어 줄눈 양옆의 밝기 차의 부호가 반대인지 본다. 지도가 읽는 마감 배열 재질(facadeSkinMaterial)로 찍는다.
+// T6(설계 7.4): 같은 벽을 빛이 왼쪽/오른쪽일 때 찍어 줄눈 양옆의 밝기 차의 부호가 반대인지 본다. 지도가 읽는 마감 배열 재질(mergedSkinMaterial)로 찍는다.
 async function t6(browser, presets) {
   const sharp = (await import('sharp')).default, results = [];
   for (const preset of presets) {

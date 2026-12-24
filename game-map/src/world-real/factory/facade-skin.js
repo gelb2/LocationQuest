@@ -1,4 +1,4 @@
-// 외벽 재질 하나(창 종류마다 하나): 벽 마감은 꼭짓점의 skin이 고른 마감 배열에서, 창은 칸 안의 사각형 한 장(윈도우 종류)에서 온다.
+// 외벽 재질 하나(모든 창 종류가 함께 쓴다): 벽 마감은 꼭짓점의 skin이 고른 마감 배열에서, 창은 칸 안의 사각형 한 장(윈도우 종류)에서 온다.
 // 창 안쪽 방·커튼·반사·빗물 자국의 셰이더는 facade-material.js(광주가 쓰는 것)의 창 셰이더를 같은 식으로 옮겼고,
 // 달라진 점: 벽 색을 마감 배열 x 꼭짓점 색으로 칠하고, 창틀 색과 창 간격(bay)을 꼭짓점이 주며, 세로 때는 창턱 아래와 처마 아래에서만 흐른다.
 // 꼭짓점 속성: skin = (마감 번호, 창 번호, 간격 x20, 0), tint = (벽 R, G, B, 마모 x255), trim = (창틀 R, G, B, 때 x255), 모두 부호 없는 8비트이고 정규화하지 않는다.
@@ -89,17 +89,6 @@ const curtainNight = `
 /** 창을 그리지 않는 종류도 칸 그림이 하나 있어야 한다. 모양은 쌍창의 것을 빌린다. */
 const drawn = kind => kind.rect ? kind : { ...windows[1], id: 'none' };
 
-/**
- * 창 종류(windows.json의 한 줄) 하나의 외벽 재질. library = loadFinishLibrary()의 결과. 모든 건물이 같은 마감 배열을 공유한다.
- * 창 종류 `none`은 창을 그리지 않는다.
- */
-export function facadeSkinMaterial(kind, library, detail) {
-  const geometry = drawn(kind), { corner, span } = openingOf(geometry);
-  return skinMaterial('Facade ' + kind.id, 'facade-skin-' + kind.id, library, detail, windowTile(geometry), {
-    corner: pair(corner), span: pair(span), depth: lies(geometry) ? '.04' : '.16', night: kind.id === 'curtain' ? curtainNight : roomNight, before: '',
-    picture: 'textureGrad(map, recessed, dFdx(uvBay), dFdy(uvBay))', declared: 'uniform float openWindows, paperWindow;', uniforms: { openWindows: { value: kind.rect ? 1 : 0 }, paperWindow: { value: kind.id === 'lattice' ? 1 : 0 } } });
-}
-
 /** 창 종류의 칸 그림을 겹친 배열 텍스처. 칸 번호는 windows.json의 순서와 같다. */
 function windowPictures() {
   const tiles = windows.map(kind => { const texture = windowTile(drawn(kind)), { image } = texture; texture.dispose(); return image; }), { width, height } = tiles[0];
@@ -115,7 +104,7 @@ function windowPictures() {
   return texture;
 }
 
-/** 모든 창 종류를 한 재질로 그린다. 꼭짓점의 skin이 고른 창 번호로 칸 그림과 유리 자리를 읽는다. 터치 기기에서 조각의 벽을 한 번에 그리는 데 쓴다. */
+/** 모든 창 종류를 한 재질로 그린다. 꼭짓점의 skin이 고른 창 번호로 칸 그림과 유리 자리를 읽는다. 조각의 벽을 한 번에 그리는 데 쓴다. library = loadFinishLibrary()의 결과. 창 종류 `none`은 창을 그리지 않는다. */
 export function mergedSkinMaterial(library, detail) {
   const kinds = windows.map(drawn), list = (type, values) => `${type}[${values.length}](${values.join(', ')})`, number = value => value.toFixed(2);
   const pictures = windowPictures(), blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
@@ -267,6 +256,4 @@ function skinMaterial(name, key, library, detail, map, glass) {
   return material;
 }
 
-/** 창 종류마다 하나씩. 번호는 windows.json의 순서와 같다. */
-export const facadeSkinMaterials = (library, detail) => windows.map(kind => facadeSkinMaterial(kind, library, detail));
 export { hashId };

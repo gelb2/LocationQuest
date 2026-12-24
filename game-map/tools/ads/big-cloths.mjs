@@ -1,5 +1,6 @@
 // 정본: [지상 광고판 자리](../../../SKY-ADS-CANON.md#지상-광고판-자리)
 // 창 없는 벽의 세로 현수막, 광장과 넓은 보도의 바닥 현수막, 돌출 전광판, 애드벌룬의 자리를 조각 하나에서 고른다. 자리 도구(ground-sites.mjs)가 규칙 자리의 마지막 단계에서 부른다.
+import { carriageways } from './stand-clear.mjs';
 import { areaIndex } from '../../src/mapped/area-index.js';
 import { inStop, stopSites } from '../../src/mapped/stop-sites.js';
 import { backGap, bladeOut, canonical, lift } from '../../src/ads/ground-parts.js';
@@ -111,7 +112,7 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
 
   // 5c) 광장과 넓은 보도의 바닥 현수막.
   const walks = data.street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), records = data.street.records ?? [];
-  const off = [...data.street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...data.mobility.roads.filter(road => road.ring?.length && !road.recorded && road.role !== 'footway' && road.role !== 'pedestrian' && road.role !== 'path'),
+  const off = [...carriageways(data), ...data.mobility.roads.filter(road => road.ring?.length && !road.recorded && road.role === 'steps'),
     ...(data.mobility.bridges ?? []), ...(data.mobility.bikePaths ?? []), ...data.street.crosswalks, ...(data.edge?.crosswalks ?? []), ...data.street.parkingLots, ...data.surface.water, ...data.surface.green, ...records.filter(row => row.ring && !paperOnly.has(row.role))].filter(shape => shape.ring?.length), paved = areaIndex(walks), blocked = areaIndex(off);
   /** 폭이 1m가 안 되는 차도 조각까지 막는다: 막는 면과 건물의 윤곽선이 네모를 지나는가. */
   const edges = [...off, ...data.structures.buildings, ...(data.edge?.buildings ?? [])].map(({ ring }) => ({ ring, box: [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))] }));
