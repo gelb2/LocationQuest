@@ -2,6 +2,8 @@
 .visit-sheet { display: flex; flex-direction: column; gap: 16px; }
 .visit-sheet > h1 { margin-bottom: 0; }
 .visit-sheet > :is(h2, p) { margin: 0; }
+.visit-sheet > .links { display: flex; align-items: center; gap: 20px; }
+.visit-sheet > .links > * { margin: 0; padding: 0; }
 .visit-sheet > h2 { margin-top: 12px; }
 .visit-sheet h3 { margin: 0; font-size: 16px; }
 .visit-sheet [data-tone='first'] { --tone: #2a78d6; }
@@ -31,8 +33,7 @@
 .visit-shares { margin: 10px 0 0; padding: 0; list-style: none; }
 .visit-shares li { display: grid; grid-template-columns: minmax(0, 1fr) auto 48px; align-items: baseline; gap: 2px 8px; padding: 6px 0; font-size: 14px; }
 .visit-shares :is(strong, small) { text-align: right; font-variant-numeric: tabular-nums; }
-.visit-shares i { grid-column: 1 / -1; height: 8px; }
-.visit-shares b { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: #2a78d6; }
+.visit-shares svg { grid-column: 1 / -1; width: 100%; height: 8px; fill: #2a78d6; }
 .visit-sheet .admin-panel table.outcomes { width: 100%; padding: 0; border: 0; }
 .visit-sheet table.outcomes :is(td, thead th:not(:first-child)) { text-align: right; font-variant-numeric: tabular-nums; }
 .visit-sheet .admin-panel p { margin: 8px 0 0; color: var(--admin-muted); font-size: 13px; }
@@ -44,5 +45,5 @@
 }
 @media (max-width: 767px) {
   .visit-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .visit-plot text { font-size: 22px; }
+  .visit-plot text { font-size: 16px; }
 }

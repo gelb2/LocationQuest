@@ -1,5 +1,6 @@
 // 정본: [방문 통계](../../../../OPERATOR-SECURITY-CANON.md#방문-통계)
 import 'server-only'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { bindings, hosted, onCloudflare } from '../host.mjs'
 import { Visits } from './store.mjs'
@@ -26,6 +27,7 @@ export function localVisits() {
   const folder = process.env.LOCATIONQUEST_LOCAL_FILES
   if (hosted() || !folder) return
   if (!shared.lqVisits) {
+    mkdirSync(/* turbopackIgnore: true */ folder, { recursive: true, mode: 0o700 })
     const { DatabaseSync } = process.getBuiltinModule('node:sqlite')
     const file = new DatabaseSync(join(/* turbopackIgnore: true */ folder, 'visits.sqlite'))
     shared.lqVisits = new Visits({ exec(query, ...values) {

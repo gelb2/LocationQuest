@@ -250,6 +250,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 - **CPU 한도.** 무료 워커는 요청마다 CPU 10ms이고, Durable Object는 요청마다 30초다. 화면 렌더와 비밀번호 확인이 10ms를 넘어서 앱 전체를 `AppServer`에 둔다. [워커 한도](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object 한도](https://developers.cloudflare.com/durable-objects/platform/limits/)
 - **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. 서울 지도 파일은 워커 요청으로 센다.
+- **방문 통계.** `AppServer`와 같은 클래스의 둘째 객체 `visits`가 SQLite에 [방문](OPERATOR-SECURITY-CANON.md#방문-통계)을 센다. 신호는 워커 진입점에서 바로 이 객체로 가고 앱 객체를 깨우지 않는다. 방문 한 번에 워커 요청, Durable Object 요청, 행 쓰기를 많아야 세 건씩 쓴다. 하루 방문 100·1,000·10,000에서 최대 300·3,000·30,000건이다. 90일이 지난 행을 지우는 것도 쓰기로 세며 하루 순 브라우저 수만큼이다. 무료 행 쓰기는 하루 100,000건이다. 하루 30,000건을 쓰면 그날은 더 세지 않는다. [요금과 무료 한도](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 - **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다.
 - **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
 - **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.

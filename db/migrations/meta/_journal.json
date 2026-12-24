@@ -477,6 +477,13 @@
       "when": 1798011329560,
       "tag": "068_argos_copy",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798131565545,
+      "tag": "070_map_course",
+      "breakpoints": true
     }
   ]
 }

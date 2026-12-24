@@ -26,6 +26,8 @@ const menu: { label: string; items: Item[] }[] = [
     { href: '/admin/places/checks/differences', label: '원천 차이', icon: 'changes', roles: ['place_admin'] },
     { href: '/admin/quests', label: '코스·퀘스트 초안', icon: 'edit', roles: ['quest_editor', 'quest_publisher'] },
     { href: '/admin/programs', label: '프로그램과 참가자', icon: 'people', roles: ['quest_publisher', 'super_admin'] },
+    { href: '/admin/tours', label: '서울 관광코스', icon: 'pin', roles: ['super_admin'] },
+    { href: '/admin/argos-course', label: '게임모드 코스', icon: 'pulse', roles: ['super_admin'] },
     { href: '/admin/argos-copy', label: '아르고스 문구', icon: 'chat', roles: ['super_admin'] },
     { href: '/admin/connect', label: 'AI 연결', icon: 'link', roles: ['quest_editor', 'quest_publisher'] },
   ] },

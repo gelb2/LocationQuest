@@ -13,7 +13,8 @@ function Shares({ title, rows, name }: { title: string; rows: { key: string; ope
   return <section className="admin-panel"><h3>{title}</h3>
     {lines.length ? <ul className="visit-shares">{lines.map(line => <li key={line.label}>
       <span>{line.label}</span><strong>{count(line.opens)}</strong><small>{(line.opens / all * 100).toFixed(1) + '%'}</small>
-      <i aria-hidden="true"><b style={{ width: `${line.opens / most * 100}%` }} /></i>
+      {/* The content policy drops inline styles, so the length is an attribute. */}
+      <svg aria-hidden="true"><rect width={`${line.opens / most * 100}%`} height="8" rx="2" /></svg>
     </li>)}</ul> : <p>이 기간에 방문이 없습니다.</p>}
   </section>
 }
@@ -46,7 +47,7 @@ export function VisitReport({ counts, range }: { counts: VisitCounts; range: num
         <table className="outcomes"><tbody>
           <tr><th scope="row">자동 조종 브라우저</th><td>{count(autos.driver)}번</td></tr>
           <tr><th scope="row">이름이 봇이나 프로그램</th><td>{count(autos.name)}번</td></tr>
-          <tr><th scope="row">하루에 50번 넘게 연 브라우저</th><td>{count(sum('heavy'))}개</td></tr>
+          <tr><th scope="row">하루에 50번 이상 연 브라우저</th><td>{count(sum('heavy'))}개</td></tr>
         </tbody></table>
         <p>위 두 줄은 방문, 순 브라우저, DAU·WAU·MAU에서 뺐습니다. 셋째 줄은 날마다 따로 세어 더합니다.</p></section>
       <section className="admin-panel"><h3>요청 제한에 걸린 구간 · 24시간</h3>
@@ -57,7 +58,7 @@ export function VisitReport({ counts, range }: { counts: VisitCounts; range: num
 
     <details className="visit-table"><summary>날짜별 표</summary>
       <div className="scroll" tabIndex={0} role="region" aria-label="날짜별 방문"><table className="outcomes">
-        <thead><tr><th scope="col">날짜</th><th scope="col">방문</th><th scope="col">순 브라우저</th><th scope="col">모드에 들어간 브라우저</th><th scope="col">일반모드</th><th scope="col">게임모드</th><th scope="col">50번 넘게 연 브라우저</th></tr></thead>
+        <thead><tr><th scope="col">날짜</th><th scope="col">방문</th><th scope="col">순 브라우저</th><th scope="col">모드에 들어간 브라우저</th><th scope="col">일반모드</th><th scope="col">게임모드</th><th scope="col">50번 이상 연 브라우저</th></tr></thead>
         <tbody>{days.toReversed().map(day => <tr key={day.day}><th scope="row">{day.day}</th><td>{count(day.opens)}</td><td>{count(day.browsers)}</td><td>{count(day.players)}</td>
           <td>{count(day.explore)}</td><td>{count(day.battle)}</td><td>{count(day.heavy)}</td></tr>)}</tbody>
       </table></div></details>

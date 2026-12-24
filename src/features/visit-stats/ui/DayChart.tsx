@@ -2,7 +2,7 @@
 import { useState, type KeyboardEvent, type PointerEvent } from 'react'
 
 type Series = { key: string; label: string; tone: 'first' | 'second'; values: number[] }
-const width = 720, height = 220, box = { left: 46, right: 14, top: 14, bottom: 28 }
+const width = 460, height = 180, box = { left: 46, right: 10, top: 12, bottom: 26 }
 const count = (value: number) => value.toLocaleString('ko-KR')
 const short = (day: string) => `${Number(day.slice(5, 7))}.${Number(day.slice(8))}`
 

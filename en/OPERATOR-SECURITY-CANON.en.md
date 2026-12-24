@@ -19,7 +19,7 @@ Operators sign in with operator accounts. Personal records, MCP, and OAuth retai
 | `quest_publisher` | Publish reviewed previews and stop or resume issuing new assignments for those courses. Editing drafts requires the editor role. View the member list and member details. |
 | `place_admin` | Review place suggestions and register, edit, or disable public places. Upload source data files and approve or exclude place candidates. View field results and field errors. |
 | `quest_reviewer` | Review submitted photos and the supporting evidence required for review. Find past decisions and change them with a reason. View the member list and member details, and open members' photos on the photo review screen. |
-| `super_admin` | Create operator accounts, grant and revoke operator permissions, and view the records of those changes. View change and access records. Open the operations health check screen. Suspend or reinstate member access. View members' AI usage records (`/admin/ai-usage`). Assign the corresponding roles separately for day-to-day work on places, photos, and quests. |
+| `super_admin` | Create operator accounts, grant and revoke operator permissions, and view the records of those changes. View change and access records. Open the operations health check screen. Suspend or reinstate member access. View members' AI usage records (`/admin/ai-usage`). View visit statistics (`/admin/visits`) and edit the game mode course (`/admin/argos-course`) and the Seoul tours (`/admin/tours`). Assign the corresponding roles separately for day-to-day work on places, photos, and quests. |
 
 Create one operator account per operator. Operator accounts are separate from anonymous participant accounts. Participant accounts receive no operator roles. Internal account IDs are preserved in participation, review, and reward history.
 
@@ -227,6 +227,41 @@ Super admins create program invite codes at `/admin/programs`. Participants ente
 - A single function, `redeem_program_invite`, consumes one redemption and creates the enrollment row. If two people try to claim the last spot at the same time, only one joins. If an account enters the same code again or enters a code for a program it has already joined, the function returns the existing enrollment without consuming a redemption.
 - Each account gets up to 10 attempts per hour that fail to match any code. Further attempts return `429 INVITE_ATTEMPTS`. For a first-time visitor without a session, the server validates the code before creating an anonymous account and applies the same network-based limit used for new enrollments.
 - After joining, participants go to the program’s open course. If the program has no course yet, they see a message confirming that they joined.
+
+## Visit statistics
+
+Super admins see totals for the last 7, 30 or 90 days at `/admin/visits`. The dashboard's status panel shows today's visits in one line. No screen or API lists or exports records by browser. [Screen](../src/features/visit-stats/) · [Storage](../src/shared/server/visits/) · [Sending signals](../game-map/src/visits.js) · [Test](../cloudflare/visits.test.mjs)
+
+| Value | How it is counted |
+| --- | --- |
+| Visits | Times the map screen was opened |
+| Unique browsers | Browsers that opened the map screen in the period, told apart by the hash of a random number each browser makes |
+| DAU, WAU, MAU | Browsers that entered exploration or game mode: today, the 7 days to today, the 30 days to today. Days are in Korean time |
+| Mode entries | At most one for each mode each time the map screen is opened |
+| Device, source, country | Phone, tablet or computer; direct, search, social, this site or another site; the two-letter country code from Cloudflare |
+| Suspected automation | Visits marked as driven by automation or named as a bot or program, left out of the other values. Browsers that opened the map 50 times or more in a day are shown separately |
+| Limited intervals | Of the 15-minute intervals in the last 24 hours, how many reached a request limit, by request type |
+
+- IP addresses, full User-Agent strings, referring addresses and locations are not stored. The browser turns the referring page into a category before sending it. The IP address is used only in memory, to count requests for 15 minutes.
+- `POST /api/visits` accepts only same-origin requests of up to 512 bytes. It counts up to 600 signals per network in 15 minutes and 30,000 in total per day, and drops the rest. It uses neither sign-in nor PostgreSQL.
+- The map does not wait for the answer and keeps running if a signal is blocked or fails. Nothing is written to browser storage during battle.
+- Records are deleted after 90 days. In production they are kept in the [worker's second object](INFRASTRUCTURE-MIGRATION-CANON.en.md#cloudflare-worker). An app running on Vercel does not count.
+
+## Map course settings
+
+Game mode routes and waves are edited at `/admin/argos-course`, and the list of Seoul tours at `/admin/tours`. Only `super_admin` can use the screens and APIs. Saving accepts only same-origin requests, and the database function checks `super_admin` again. [Migration](../db/migrations/070_map_course.sql) · [Saving and publishing](../src/shared/server/map-course/index.ts) · [Check](../verification/check_map_courses.py)
+
+| Screen | Values | Range |
+| --- | --- | --- |
+| Game mode course | Starting point, automatic start | One of twelve places, 5–60 seconds, one of the three routes |
+| Game mode course | Short, medium and long routes | 3–12 places, from Euljiro 3-ga to Sillim-dong through Hongdae·Daeheung. The three routes differ |
+| Game mode course | Two groups for difficulty 1–6 | At least one unit per group. Up to 8 tanks, 7 armored vehicles, 5 helicopters and 4 jets across both groups. 1–3 simultaneous main attacks, 50–300% health |
+| Seoul tours | Order, name, introduction, visibility, period | Name of 1–40 characters, introduction of up to 80. Start and end dates are Korean dates and are included |
+
+- Every save keeps a version with its author and time, and versions are never deleted. If someone else saved after the screen was opened, the save is refused with `409 COURSE_CHANGED`. The screen lists the latest 20 versions. Loading one and saving it makes a new version.
+- The version and the file in photo storage, `map-course/argos.json` or `map-course/tours.json`, change together. If the file cannot be replaced, no version is kept.
+- The game reads `/api/map/argos-course` and `/api/map/tours`, which return the file without sign-in or a database query and are cached for 60 seconds. They contain neither author nor time.
+- The game fetches them once while loading. If nothing arrives within 3 seconds or the values are wrong, it uses the values in the code. Items added since the save take the code's values, and removed items are dropped. [Game mode values](../src/shared/argos-course/contract.mjs) · [Tour values](../src/shared/seoul-tours/contract.mjs)
 
 ## Browser BFF and Responses
 

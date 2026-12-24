@@ -42,7 +42,7 @@ const publicEndpoints = new Set([
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 // The published building settings and ticker copy carry their own cache headers (features/manage-buildings, features/manage-argos-copy).
-const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/argos-copy$)/u
+const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/(?:argos-copy|argos-course|tours)$)/u
 const resource = /^\/(?:api|game-map|game-mode|_next)(?:\/|$)|\.[^/]+$/u
 
 function noStore(response: NextResponse) {
