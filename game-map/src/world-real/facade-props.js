@@ -249,10 +249,17 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   return made;
 }
 
+/** 처음에 잡는 자리. 2026-12-24에 서울 762조각의 벽을 모두 놓고, 종류마다 그리는 거리의 원 안에 드는 가장 많은 수를 5m 간격으로 세었다:
+ * 창틀 12,653, 띠창 문설주 6,847, 방범창 659, 난간 1,651, 차양 6,267, 띠창 창턱 1,954, 실외기 4,472, 선홈통 1,013. 가린 정면을 빼지 않은 상한이라 전투 중에 다시 만들지 않는다. */
+export const facadeCapacity = { frame: 12656, fin: 6848, guard: 664, rail: 1656, hood: 6272, band: 1960, unit: 4472, pipe: 1016 };
+
+/** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
+export const gwangjuFacadeCapacity = { frame: 7304, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
+
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
-export function makeFacadeProps() {
-  return makePropBatch(propKinds, shapes, casting, 'Wall props');
+export function makeFacadeProps(capacity) {
+  return makePropBatch(propKinds, shapes, casting, 'Wall props', { capacity });
 }
 
 /** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */

@@ -28,7 +28,7 @@ import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
-import { facadePropSteps, makeFacadeProps, streetIndex } from './facade-props.js';
+import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
@@ -234,7 +234,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   cover?.prepare([roofs.material]);
   scene.add(roofs.group);
   lifetime.defer(roofs.dispose);
-  const props = makeFacadeProps();
+  const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   scene.add(props.group);
   lifetime.defer(props.dispose);
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
