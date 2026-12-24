@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
-import { exteriorOf, paletteOf, skinOf } from './factory/exterior.js';
+import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
@@ -161,7 +161,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
     // 설정이 있는 건물의 창은 셰이더와 같은 치수(windows.json)를 읽는다. 아파트는 긴 벽의 세 칸마다 한 칸이 벽 띠이고 측벽(9 m 안)은 계단실 창 한 줄뿐이다.
-    const skinned = item.settings?.facade ? { kind: kindById(exteriorOf(item).window), bay: Math.min(2, Math.max(.5, item.settings.facade.bay ?? (exteriorOf(item).finish === 'hanok' ? .853 : 1))), apartment: skinOf(item)?.skin[3] === 1 } : undefined;
+    const facade = item.settings?.facade ? skinOf(item) : undefined;
+    const skinned = facade ? { kind: kindById(facade.exterior.window), bay: bayOf(item, facade.exterior), apartment: facade.skin[3] === 1 } : undefined;
     if (skinned && !skinned.kind.rect) return;
     const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;

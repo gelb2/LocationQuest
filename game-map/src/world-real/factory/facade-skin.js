@@ -87,9 +87,9 @@ const curtainNight = `
 /** 창을 그리지 않는 종류도 칸 그림이 하나 있어야 한다. 모양은 쌍창의 것을 빌린다. */
 const drawn = kind => kind.rect ? kind : { ...windows[1], id: 'none' };
 
-/** 창 종류의 칸 그림을 겹친 배열 텍스처. 칸 번호는 windows.json의 순서와 같다. */
+/** 창 종류의 칸 그림을 겹친 배열 텍스처. 창을 그리지 않는 `none`(0번)의 그림은 읽지 않으므로 빼고, 칸 번호는 windows.json의 순서보다 하나 작다. */
 function windowPictures() {
-  const tiles = windows.map(kind => { const texture = windowTile(drawn(kind)), { image } = texture; texture.dispose(); return image; }), { width, height } = tiles[0];
+  const tiles = windows.slice(1).map(kind => { const texture = windowTile(drawn(kind)), { image } = texture; texture.dispose(); return image; }), { width, height } = tiles[0];
   const bytes = new Uint8Array(width * height * 4 * tiles.length);
   tiles.forEach((canvas, layer) => {
     const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
@@ -111,7 +111,7 @@ export function mergedSkinMaterial(library, detail) {
     corner: 'windowCorner[windowKind]', span: 'windowSpan[windowKind]', depth: 'windowInset[windowKind]',
     night: `if (windowKind == ${windows.findIndex(({ id }) => id === 'curtain')}) {${curtainNight}} else {${roomNight}}`,
     before: `windowKind = int(vSkin.y + .5); openWindows = windowOpen[windowKind]; paperWindow = windowKind == ${windows.findIndex(({ id }) => id === 'lattice')} ? 1. : 0.;`,
-    picture: 'textureGrad(windowPictures, vec3(recessed, float(windowKind)), dFdx(uvBay), dFdy(uvBay))',
+    picture: 'textureGrad(windowPictures, vec3(recessed, float(windowKind - 1)), dFdx(uvBay), dFdy(uvBay))',
     declared: `uniform sampler2DArray windowPictures; int windowKind; float openWindows, paperWindow;
       const vec2 windowCorner[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).corner)))}, windowSpan[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).span)))};
       const float windowInset[${kinds.length}] = ${list('float', kinds.map(kind => number(lies(kind) ? .04 : .16)))}, windowOpen[${kinds.length}] = ${list('float', windows.map(kind => number(kind.rect ? 1 : 0)))};`,
