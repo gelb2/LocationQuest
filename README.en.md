@@ -157,7 +157,7 @@ When a run ends at Sillim-dong or you abort the operation, the debrief panel ope
 
 ### Armory
 
-Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to anti-ground, anti-air, or dual engagement. Loadout and rules of engagement are saved on the device.
+Open it from the `Armory` tab on the operation map or the `Armory` button on the pause screen. Orbit the tank, mount or remove secondary turrets on six hardpoints, and set each weapon to Ground, Air, or Both. Loadout and rules of engagement are saved on the device.
 
 <img src="records/screens-20261224/armory-en.jpg" alt="Armory screen with the tank on the left and the mount list and weapon data on the right" width="860">
 

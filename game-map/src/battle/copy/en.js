@@ -2,7 +2,7 @@ import { own } from './own.js';
 import { more } from './more/en.js';
 // 정본: [네 언어](../../../../game-mode/README.md#네-언어)
 export const ui = {
-  '무장고': 'Armory', '장착': 'Mount', '해제': 'Remove', '대지': 'Anti-ground', '대공': 'Anti-air', '복합': 'Dual', '공격력': 'Damage', '발당': 'per shot', '살상반경': 'Kill radius', '유효 사거리': 'Effective range', '탄속': 'Muzzle speed', '연사력': 'Rate of fire', '선회속도': 'Slew rate', '교전 규칙': 'Rules of engagement', '고정 무장': 'Fixed weapons', '부포 자리': 'Hardpoints', '보유 부포': 'Owned turrets', '무장 값': 'Weapon data', '전차 보기': 'Tank view', '빈 자리': 'Empty', '포탑 전방 중앙': 'Turret front center', '포탑 좌측 상판': 'Turret left deck', '포탑 후방 좌측': 'Turret rear left', '차체 좌측 스폰슨': 'Left hull sponson', '차체 우측 스폰슨': 'Right hull sponson',
+  '무장고': 'Armory', '장착': 'Mount', '해제': 'Remove', '공격력': 'Damage', '발당': 'per shot', '살상반경': 'Kill radius', '유효 사거리': 'Effective range', '탄속': 'Muzzle speed', '연사력': 'Rate of fire', '선회속도': 'Slew rate', '교전 규칙': 'Rules of engagement', '고정 무장': 'Fixed weapons', '부포 자리': 'Hardpoints', '보유 부포': 'Owned turrets', '무장 값': 'Weapon data', '전차 보기': 'Tank view', '빈 자리': 'Empty', '포탑 전방 중앙': 'Turret front center', '포탑 좌측 상판': 'Turret left deck', '포탑 후방 좌측': 'Turret rear left', '차체 좌측 스폰슨': 'Left hull sponson', '차체 우측 스폰슨': 'Right hull sponson',
   'LOSAT 대전차 미사일': 'LOSAT anti-tank missile', '6연장 로켓': 'Six-tube rocket pod', '30mm 쌍열 기관포': '30mm twin autocannon', '120mm 박격포': '120mm mortar', '20mm 4연장 대공포': '20mm quad AA gun', '중전차 관통 직사 미사일': 'Direct-fire missile · heavy armor penetration', '곡사 6연발 공중폭발': 'Six-round lofted airburst', '고폭 쌍열 기관포': 'Twin-barrel high-explosive autocannon', '건물 너머 곡사 · 넓은 살상반경': 'Indirect fire over buildings · wide kill radius', '4연장 공중 탄막': 'Quad-barrel flak barrage', '잔해': 'Scrap', '구매': 'Buy',
   '한강공원': 'Han River Park', '을지로3가': 'Euljiro 3-ga', '홍대·대흥': 'Hongdae–Daeheung', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
   '강남 테헤란로': 'Teheran-ro, Gangnam', '삼청동': 'Samcheong-dong', '성수동': 'Seongsu-dong', '이태원': 'Itaewon', '신림동': 'Sillim-dong',
@@ -22,7 +22,7 @@ export const ui = {
   '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.': 'Accessed on the zero-day of the ARGOS system overrun: it reads like a short story someone wrote, author unknown.',
   '아직 수신한 뉴스가 없습니다.': 'No news received yet.', '아직 수신한 무전이 없습니다.': 'No radio traffic received yet.', '아직 작전 기록이 없습니다.': 'No operation records yet.', '아직 읽은 대화가 없습니다.': 'No conversations read yet.',
   '음악': 'Music', '효과음': 'Effects', '켜기': 'Unmute', '끄기': 'Mute', '확대': 'Zoom in', '축소': 'Zoom out',
-  '신림동 도착': 'Reached Sillim-dong', '전차 완파': 'Tank destroyed', '작전 중단': 'Operation aborted', '헬기': 'Helicopters', '전투기': 'Fighters', '보병': 'Infantry', '건물 파괴': 'Buildings', '획득 스크랩': 'Scrap', '전략 타격': 'Strategic strikes', '{N}회': '×{N}', '격파 {N}': 'Kills {N}', '병기고 이동': 'To armory', '재출격': 'Sortie again', '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
+  '신림동 도착': 'Reached Sillim-dong', '전차 완파': 'Tank destroyed', '작전 중단': 'Operation aborted', '헬기': 'Helicopters', '전투기': 'Fighters', '보병': 'Infantry', '건물 파괴': 'Buildings', '획득 스크랩': 'Scrap', '전략 타격': 'Strategic strikes', '{N}회': '×{N}', '격파 {N}': 'Kills {N}', '무장고 이동': 'To armory', '재출격': 'Sortie again', '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
 };
 // 소리대로 옮기면 알아보기 어려운 이름만 적는다.
 export const names = {
