@@ -33,6 +33,10 @@ async function readJson(store, path) {
   return bytes ? JSON.parse(path.endsWith('.gz') ? gunzipSync(bytes).toString('utf8') : bytes.toString('utf8')) : undefined;
 }
 
+function blocked(code, message) {
+  return Object.assign(new Error(message), { code });
+}
+
 async function putOnce(store, path, bytes, type) {
   if (!(await store.create(path, bytes, type))) throw new Error(`같은 이름에 다른 내용이 이미 있습니다: ${path}`);
 }
@@ -78,9 +82,9 @@ async function latestRelease(db, city) {
 
 // 조각 하나: 자동 파일과 DB의 가장 최근 덮어쓰기를 합쳐 올린다.
 async function mergedTile({ db, store, city, tile, autoHash }) {
-  if (!HASH.test(autoHash ?? '')) throw new Error(`${tile}: 자동 설정 판이 없습니다`);
+  if (!HASH.test(autoHash ?? '')) throw blocked('AUTO_MISSING', `${tile}: 자동 설정 판이 없습니다`);
   const auto = await readJson(store, `${root(city)}/auto/${tile}-${autoHash}.json.gz`);
-  if (!auto) throw new Error(`${tile}: 자동 설정 파일 ${autoHash}이 저장소에 없습니다`);
+  if (!auto) throw blocked('AUTO_MISSING', `${tile}: 자동 설정 파일 ${autoHash}이 저장소에 없습니다`);
   const keys = Object.keys(auto.buildings);
   const overrides = new Map();
   for (let at = 0; at < keys.length; at += 5000) {
@@ -97,11 +101,11 @@ async function mergedTile({ db, store, city, tile, autoHash }) {
     if (!override) { buildings[key] = auto.buildings[key]; continue; }
     const merged = mergeSettings(auto.buildings[key], override);
     const result = checkSettings(merged);
-    if (!result.ok) throw new Error(`${tile} ${key}: 합친 설정이 올바르지 않습니다 (${result.errors[0].path} ${result.errors[0].code})`);
+    if (!result.ok) throw blocked('MERGED_INVALID', `${tile} ${key}: 합친 설정이 올바르지 않습니다 (${result.errors[0].path} ${result.errors[0].code})`);
     buildings[key] = { ...merged, o: 1 };
   }
   const packed = packJson({ v: 1, tile, inputs: { auto: autoHash, overrides: overrides.size }, buildings });
-  if (packed.raw.length > MAX_TILE_BYTES) throw new Error(`${tile}: 발행 조각이 3MB를 넘습니다`);
+  if (packed.raw.length > MAX_TILE_BYTES) throw blocked('TILE_TOO_LARGE', `${tile}: 발행 조각이 3MB를 넘습니다`);
   await putOnce(store, `${root(city)}/tiles/${tile}-${packed.hash}.json.gz`, packed.gz, 'application/gzip');
   return { hash: packed.hash, overrides: overrides.size, buildings: keys.length };
 }

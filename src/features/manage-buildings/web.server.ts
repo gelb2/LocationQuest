@@ -188,6 +188,8 @@ export async function restoreSettings(actor: string, input: Record<string, unkno
   fail(row.outcome)
 }
 
+/** Why a tile could not be published (publish.mjs). Each has its own sentence in ui/building-request.ts. */
+const blocked = ['AUTO_MISSING', 'MERGED_INVALID', 'TILE_TOO_LARGE']
 const tileName = /^-?[0-9]+_-?[0-9]+$/u
 
 export async function publish(actor: string, input: Record<string, unknown>) {
@@ -215,7 +217,7 @@ export async function publish(actor: string, input: Record<string, unknown>) {
     const code = (error as { code?: string }).code
     if (code === 'RELEASE_CHANGED') throw new HttpError(409, 'RELEASE_CHANGED')
     if (code === 'forbidden') throw new HttpError(403, 'PLACE_ADMIN_REQUIRED')
-    if (error instanceof Error && /자동 설정|조각이 3MB|합친 설정/u.test(error.message)) throw new HttpError(409, 'PUBLISH_BLOCKED')
+    if (code && blocked.includes(code)) throw new HttpError(409, code)
     throw error
   }
 }

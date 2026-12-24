@@ -160,6 +160,13 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
         added = db_log.read_bytes()[log_start:].decode(errors="replace")
         assert "statement:" not in added and "execute " not in added, "발행 주소가 DB를 읽었습니다:\n" + added[:500]
 
+    # 저장소에 자동 설정 파일이 없어진 조각은 크기가 아니라 그 이유로 거절한다
+    auto = next((Path(files) / "buildings/seoul/auto").glob("-13_-2-*.json.gz"))
+    kept = auto.read_bytes()
+    auto.unlink()
+    assert post("/api/admin/buildings/publish", {"keys": [KEY]}) == (409, {"code": "AUTO_MISSING"})
+    auto.write_bytes(kept)
+
     # 되돌리기는 새 발행본이고 `current`가 따라간다
     assert post("/api/admin/buildings/rollback", {"revision": 1}) == (200, {"revision": 3})
     assert post("/api/admin/buildings/rollback", {"revision": 99})[1] == {"code": "NOT_FOUND"}
