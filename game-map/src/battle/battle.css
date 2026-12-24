@@ -115,6 +115,10 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(
 @container (width <= 1100px) {
   body[data-battle]:not([data-device=phone], [data-input=touch]) { --battle-tools-bottom: calc(var(--battle-bottom) + 122px); }
 }
+/* 낮은 데스크톱 창은 로그 줄 간격을 21px에서 19px로 줄여 음악 재생기에 곡 두 줄이 들어갈 자리를 낸다. */
+@container (height <= 760px) {
+  body[data-battle]:not([data-device=phone], [data-input=touch]) { --battle-log-height: 342px; }
+}
 body[data-battle] #mode-switch {
   top: var(--battle-compass-top); right: calc(var(--battle-right) + var(--battle-feed) + 8px);
 }

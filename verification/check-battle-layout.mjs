@@ -43,6 +43,7 @@ const states = {
   '가장 긴 글과 시계': ['longTicker', 'longLog', 'time', 'longTalk'],
   '재생기 열림': ['ticker', 'log', 'player', 'bubble'],
   '곡 목록': ['ticker', 'log', 'player', 'list'],
+  '가득 찬 로그': ['ticker', 'fullLog'],
   '주소 칸': ['ticker', 'log', 'player', 'list', 'address'],
   '영상 칸': ['ticker', 'log', 'player', 'video', 'bubble'],
   '영상 곡 목록': ['ticker', 'log', 'player', 'video', 'list'],

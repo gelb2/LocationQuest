@@ -170,6 +170,11 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       for (let i = 0; i < 6; i++) { view.logLine(false); view.logText(lines[i] ?? '> ' + say('외부 조종 감지')); }
       await frame();
     },
+    async fullLog() {
+      view.logOpen();
+      for (let i = 0; i < 18; i++) { view.logLine(false); view.logText('> ' + String(i + 1).padStart(2, '0')); }
+      await frame();
+    },
     async bubble() {
       // 실제 기록에서 글자가 가장 많은 장을 띄운다. 짧은 견본으로 재서 영어·독일어의 겹침을 놓쳤다(2026-12-24).
       const page = [pack.memories, pack.places, pack.water].flatMap(Object.values).flatMap(lines => layPages(lines, pack.who))
@@ -424,6 +429,14 @@ window.rects = () => {
   if (shown(last) && !document.body.dataset.panels?.includes('video') && last.getBoundingClientRect().top < Math.max(log.getBoundingClientRect().top, $('#battle-log').getBoundingClientRect().top) - 1) clipped.push('로그 줄 잘림');
   const page = $('#argos-archive:not([hidden]) .argos-page');
   if (page && page.clientHeight < 120) clipped.push('기록 본문 좁음');
+  // 로그가 가득 차도 줄이 잘리지 않는다. 휴대폰은 보이는 줄 수가 적고 그 밖은 열여덟 줄이 모두 보인다.
+  const diary = $('#battle-log > div');
+  if (shown(diary) && diary.childElementCount === 18) {
+    const area = diary.getBoundingClientRect(), rows = [...diary.children].map(row => row.getBoundingClientRect());
+    const whole = rows.filter(row => row.top >= area.top - .5 && row.bottom <= area.bottom + .5).length;
+    if (rows.some(row => row.top < area.top - .5 && row.bottom > area.top + .5)) clipped.push('로그 맨 윗줄 잘림');
+    if (document.body.dataset.device !== 'phone' && whole < 18) clipped.push(`로그 열여덟 줄 가운데 ${whole}줄만 온전함`);
+  }
   const dock = $('.music-player');
   if (shown(dock)) {
     if (dock.scrollWidth > dock.clientWidth + 1) clipped.push('플레이어 가로 넘침');
