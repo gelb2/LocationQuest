@@ -108,3 +108,8 @@ def check_job_runs(request, query, origin, cookie, fixture_id, create_inspection
         query("".join(f"INSERT INTO account_roles VALUES ('{player}', '{role}');" for role in held))
     print("정리 실행 기록: 실행마다 시작·끝·건수·배포 판본, 대기 사진을 다시 검사하지 않음, 리스 중 두 번째 실행 건너뜀, 끝나지 않은 실행의 실패 처리, "
           "DB 오류 코드 기록을 확인했습니다. 재시도 한도를 넘긴 사진은 사진 심사자가 동시 2건 중 1건만 대기열로 되돌렸고 같은 키는 같은 결과였습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

@@ -6,12 +6,14 @@ import { errorResponse, HttpError, json, requestKey, requireUuid } from '@/share
 import { requireActor, requireWriteOrigin } from '@/shared/server/auth'
 import { limitRequests } from '@/shared/server/request-limit'
 import { extendWebSession } from '@/shared/server/web-session/store'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
 type Context = { params: Promise<{ runId: string }> }
 
 export async function GET(_request: Request, { params }: Context) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     const actor = await requireActor()
     const result = await questOfferForRun(actor.accountId, requireUuid((await params).runId))
@@ -23,6 +25,7 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 export async function POST(request: Request, { params }: Context) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     requireWriteOrigin(request)
     const actor = await requireActor()

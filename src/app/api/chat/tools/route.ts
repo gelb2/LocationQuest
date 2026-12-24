@@ -5,11 +5,13 @@ import { errorResponse, HttpError, json } from '@/shared/http/response'
 import { readActor, requireWriteOrigin } from '@/shared/server/auth'
 import { limitRequests } from '@/shared/server/request-limit'
 import { webOrigin } from '@/shared/server/web-session/origin'
+import { fullGame } from '@/shared/service'
 
 export const runtime = 'nodejs'
 
 /** { name, arguments, conversation? }: one participant MCP tool for the web chat, as the signed-in participant. [웹 안 채팅](../../../../../USER-LLM-CANON.md#웹-안-채팅) */
 export async function POST(request: Request) {
+  if (!fullGame()) return json({ code: 'NOT_FOUND' }, 404)
   try {
     requireWriteOrigin(request)
     const actor = await readActor()

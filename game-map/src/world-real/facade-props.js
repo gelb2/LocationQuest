@@ -249,11 +249,21 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   return made;
 }
 
+/** 처음에 잡는 자리. 2026-12-24에 서울 762조각의 벽을 모두 놓고, 종류마다 그리는 거리의 원 안에 드는 가장 많은 수를 5m 간격으로 세었다:
+ * 창틀 12,653, 띠창 문설주 6,847, 방범창 659, 난간 1,651, 차양 6,267, 띠창 창턱 1,954, 실외기 4,472, 선홈통 1,013. 가린 정면을 빼지 않은 상한이라 전투 중에 다시 만들지 않는다. */
+export const facadeCapacity = { frame: 12656, fin: 6848, guard: 664, rail: 1656, hood: 6272, band: 1960, unit: 4472, pipe: 1016 };
+
+/** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
+export const gwangjuFacadeCapacity = { frame: 7304, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
+
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
-export function makeFacadeProps() {
-  return makePropBatch(propKinds, shapes, casting, 'Wall props');
+export function makeFacadeProps(capacity) {
+  return makePropBatch(propKinds, shapes, casting, 'Wall props', { capacity });
 }
+
+/** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */
+const moved = 5;
 
 /** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
 export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
@@ -284,12 +294,25 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
   };
   for (const kind of Object.keys(ranges)) made(kind, seats[kind] ?? 256);
   const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
+  const lens = new THREE.Vector3(), sight = new THREE.Frustum(), widened = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const sizes = Object.fromEntries(kinds.map(([kind]) => { geometries[kind].computeBoundingSphere(); const { center, radius } = geometries[kind].boundingSphere; return [kind, center.length() + radius]; }));
   let changed = true, wasBattle = false;
 
+  /** 카메라의 시야를 `margin` 라디안씩 넓힌다. 다시 채우기 전까지 카메라가 도는 만큼을 덮는다. */
+  function widen(camera, margin) {
+    const { elements } = widened.copy(camera.projectionMatrix), half = Math.atan(1 / elements[0]), rise = Math.atan(1 / elements[5]);
+    elements[0] = 1 / Math.tan(Math.min(1.45, half + margin));
+    elements[5] = 1 / Math.tan(Math.min(1.45, rise + margin));
+    sight.setFromProjectionMatrix(widened.multiply(camera.matrixWorldInverse));
+  }
+
+  /** `reach` 는 전투에서는 전차, 그 밖에는 카메라에서 잰다. 건물과 함께 걷히는 묶음(`covered`)은 카메라의 시야에 드는 것을 모두 담는다.
+   * 나머지는 전차 뒤쪽을 뺀다. 전차를 가려 옅어진 건물에 달린 것이 허공에 남기 때문이다. */
   function fill(camera, centre, battle) {
-    const { x: ex, z: ez } = centre;
+    const { x: ex, z: ez } = centre, framed = covered && camera.isPerspectiveCamera, margin = battle ? .58 : .45;
+    if (framed) widen(camera, margin);
     // What lies well behind the lens is left out; the margin covers a turn until the next fill.
-    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + (battle ? .58 : .45) : Math.PI;
+    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + margin : Math.PI;
     const flat = camera.isPerspectiveCamera ? Math.hypot(heading.x, heading.z) : 0, cone = Math.cos(Math.min(Math.PI, halfWidth));
     const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
     for (const [kind, reach] of kinds) {
@@ -299,8 +322,13 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
         const list = lists[kind];
         for (let at = 0; at < list.length; at += stride) {
           const dx = list[at] - ex, dz = list[at + 2] - ez, away = Math.hypot(dx, dz);
-          if (list[at + 6] < 0) continue;
-          if (away > reach || (away > 12 && (dx * fx + dz * fz) / away < cone && flat > .35)) continue;
+          if (list[at + 6] < 0 || away > reach) continue;
+          if (!framed) { if (away > 12 && (dx * fx + dz * fz) / away < cone && flat > .35) continue; }
+          else {
+            ball.center.set(list[at], list[at + 1], list[at + 2]);
+            ball.radius = sizes[kind] * Math.max(1, list[at + 4], list[at + 5]) + moved;
+            if (!sight.intersectsSphere(ball)) continue;
+          }
           if (count >= mesh.instanceMatrix.count) mesh = grow(kind, mesh, count);
           write(mesh, count++, list, at);
         }
@@ -413,9 +441,10 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     update(camera, centre = camera.isPerspectiveCamera ? camera.position : null, battle = false) {
       if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
       camera.getWorldDirection(facing);
-      if (battle === wasBattle && !changed && centre.distanceTo(anchor) < 5 && facing.angleTo(heading) < .14) return;
+      if (battle === wasBattle && !changed && centre.distanceTo(anchor) < moved && (!covered || camera.position.distanceTo(lens) < moved) && facing.angleTo(heading) < .14) return;
       changed = false;
       anchor.copy(centre);
+      lens.copy(camera.position);
       heading.copy(facing);
       wasBattle = battle;
       fill(camera, centre, battle);

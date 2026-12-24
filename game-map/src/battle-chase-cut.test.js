@@ -44,7 +44,7 @@ function drive({ before, broke }) {
   Object.assign(field, flat, {
     seed: 2, clock: 0, tick: 0, stats: { lost: 0, stuck: 0, retired: 0, noSpawn: 0 }, tour: { fight: true }, ford: { phase: 0, ahead: 0 },
     tiles: new Map([[0, { id: 0, houses: [], offset: [0, 0], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } }]]),
-    travelYaw: () => 0, driven: () => false, ready2: () => true, waterBody: (x, z) => field.water(x, z), waterDepth: (x, z) => field.water(x, z) ? 2 : -1, waterY: (x, z) => field.water(x, z) ? 0 : undefined, height: () => 0, land: () => 0, note() {}, onFall() {},
+    travelYaw: () => 0, driven: () => false, sees: () => false, ready2: () => true, waterBody: (x, z) => field.water(x, z), waterDepth: (x, z) => field.water(x, z) ? 2 : -1, waterY: (x, z) => field.water(x, z) ? 0 : undefined, height: () => 0, land: () => 0, note() {}, onFall() {},
     gap: (_, x, z) => Math.hypot(Math.max(0, Math.abs(x - 200) - 10), Math.max(0, Math.abs(z) - 15)),
     touch: (_, x, z) => [Math.max(190, Math.min(210, x)), Math.max(-15, Math.min(15, z))], 
     breakInto(b, dt) { b.hold -= dt; if (b.hold <= 0) b.state = 'collapsing'; return b.hold <= 0; },

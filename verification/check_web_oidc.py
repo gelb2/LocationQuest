@@ -218,3 +218,8 @@ def check_web_oidc(request, query, course, fixture, logs, local_origin, local_co
                 assert value not in contents, f"{path.name}: leaked {label}"
     print("HTTPS OIDC 서명·PKCE·nonce, 승인 재전송의 세션 보존, 개별 로그아웃과 계정 재연결을 확인했습니다.")
     print("운영 추가 인증의 ACR·시각·만료, 계정 역할 변경과 감사, 마지막 최고관리자·오래된 권한 판본 차단을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

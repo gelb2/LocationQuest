@@ -1,7 +1,8 @@
 // 정본: 메모리와 끊김 · 남산 근접 화면의 평면도 처리
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { closePlanWorker, drawTilePlan, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker } from './world-real/plan-textures.js';
+import { gzipSync } from 'node:zlib';
+import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, releasePlanBuffers, retainTilePlanWorker } from './world-real/plan-textures.js';
 
 test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도가 닫힐 때 한 번 종료한다', async t => {
   const saved = [globalThis.Worker, globalThis.OffscreenCanvas];
@@ -125,4 +126,35 @@ test('남산 근접 건물을 그리는 동안 평면도 작업자를 재사용�
   closePlanWorker();
   assert.equal(threads.length, 2);
   assert.ok(threads[1].closed);
+});
+
+test('지면 작업자가 죽으면 다음 조각에서 새로 만들고, 이어서 두 번 죽으면 그만 만든다', async t => {
+  const saved = [globalThis.Worker, globalThis.OffscreenCanvas], made = [];
+  let dies = true;
+  globalThis.OffscreenCanvas = class { getContext() { return {}; } };
+  globalThis.Worker = class {
+    constructor() { made.push(this); }
+    postMessage({ id }) { queueMicrotask(() => dies ? this.onerror({ preventDefault() {} }) : this.onmessage({ data: { id, bytes: new Uint8Array(1) } })); }
+    terminate() {}
+  };
+  const leave = retainTilePlanWorker();
+  t.after(() => {
+    leave();
+    for (const [i, key] of ['Worker', 'OffscreenCanvas'].entries()) {
+      if (saved[i] === undefined) delete globalThis[key];
+      else globalThis[key] = saved[i];
+    }
+  });
+  const read = () => inflateInWorker(gzipSync('{}'));
+  await read();
+  dies = false;
+  await read();
+  assert.equal(made.length, 2, '죽은 뒤 다시 만들지 않았다');
+  dies = true;
+  await read();
+  await read();
+  assert.equal(made.length, 3);
+  await read();
+  await read();
+  assert.equal(made.length, 3, '이어서 두 번 죽었는데 또 만들었다');
 });

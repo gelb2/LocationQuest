@@ -108,3 +108,8 @@ def check_anonymous_accounts(request, query, fixture_id, oidc, logs):
               DELETE FROM participant_web_sessions;
               DELETE FROM participant_web_identities WHERE issuer <> 'anonymous' AND account_id = '{account}'""")
     print("가입 화면 없는 참가, 닉네임 등록과 로그인, 시도 제한, 복구코드, SNS ID 배열, 참가자 로그인으로 운영 사이트를 열 수 없음을 실행했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
