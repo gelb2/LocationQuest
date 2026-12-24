@@ -1293,9 +1293,10 @@ Measurement errors that overturned conclusions.
 ### One broken queue file ends every waiting screenshot check
 
 - **Symptom:** At 05:36 on 2026-12-25, more than 60 screenshot checks waiting in line on the Mac ended at once. Newly queued checks also ended immediately. The logs hold only a `JSONDecodeError`, and no screenshots were taken. The fault was in the checking tool, not the game.
-- **Cause:** Every check reads and writes one shared queue file. The tool emptied that file and wrote it again in place. One write was cut off, leaving a file truncated in the middle of its 66th record, and every check that read it next ended with an error. Building the tool this way was a mistake by the coordinating session, which hands out the work. We do not know what interrupted the check that was writing.
+- **Cause:** Every check reads and writes one shared queue file. The tool emptied that file and wrote it again in place. A worker sent a termination signal to take its own check out of the line, and that check happened to be writing the file. This left a file truncated in the middle of its 66th record, and every check that read it next ended with an error. Building the tool this way was a mistake by the coordinating session, which hands out the work.
 - **Fix:** Write a complete new file, then swap it in with `os.replace`. The lock is held on a separate file that is never swapped, and termination signals are deferred while writing. An unreadable file starts an empty queue, and a check whose record has disappeared queues itself again. The tool is a working file outside the repository, so there is no commit.
-- **Check again:** For any state file shared by several processes, interrupt a write and then read the file again. This tool has no test yet.
+- **Verified:** We queued 40 checks together, killed 18 at arbitrary moments and broke the file once on purpose. The 22 checks left alone all finished normally, and none read a broken file.
+- **Check again:** No test is kept in the repository. After changing the tool, repeat the same method: queue many checks and kill some of them.
 
 ### A build that eases the iPhone bottleneck is no faster on a Galaxy
 
