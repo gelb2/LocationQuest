@@ -122,6 +122,8 @@ body[data-battle] .music-space > .music-player:not([hidden]) {
 }
 body[data-battle] .music-space :is(.music-heading, .music-controls) { flex-shrink: 0; }
 body[data-battle] .music-space .music-list { min-height: 0; }
+/* 직접 연결한 유튜브의 영상 칸. 낮은 화면에서는 플레이어 상자 위로 자란다. */
+body[data-battle] .music-space > .music-player[data-video]:not([hidden]) { max-height: calc(100cqh - var(--battle-bottom) - 8px); }
 /* 낮은 데스크톱 창에서는 명령·멈춤 메뉴가 시계 자리까지 내려온다. */
 @container (height < 800px) {
   body[data-battle]:has(#battle-hud[data-command]) .stage > #timeline[data-battle] { visibility: hidden; }
@@ -175,6 +177,10 @@ body[data-battle][data-device=phone] .stage > #timeline[data-battle][data-open] 
 body[data-battle][data-device=phone]:has(.music-space .music-player:not([hidden])) #stick-zone { width: calc(var(--battle-stick) + 16px); }
 body[data-battle][data-device=phone]:has(.music-space .music-player:not([hidden]), #timeline[data-open]) #battle-hud .field-status,
 body[data-battle][data-device=phone]:has(.music-list:not([hidden])) #battle-ticker { visibility: hidden; }
+body[data-battle][data-device=phone]:has(.music-player[data-video]:not([hidden])) #battle-breach { display: none; }
+@container (height < 426px) {
+  body[data-battle][data-device=phone]:has(.music-player[data-video]:not([hidden])) #battle-ticker { visibility: hidden; }
+}
 body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space .music-controls button { min-width: 44px; }
 body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.music-title, .music-list button) { min-height: 44px; }
 @container (orientation: landscape) {
@@ -393,6 +399,7 @@ body[data-battle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-
 body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn:not(.target-ready), #stick-base) {
   opacity: 0; transition: opacity .3s ease;
 }
+body[data-battle][data-battle-idle] .music-space > .music-player[data-video] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn:not(.target-ready), #stick-base) { transition: none; }
 }

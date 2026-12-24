@@ -177,7 +177,9 @@ export function talkBubble() {
     if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
     if (!bar && (bar = document.querySelector('#timeline'))) observer.observe(bar);
     const { device } = document.body.dataset;
-    let open = device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    // 영상 칸은 태블릿과 데스크톱에서도 비킨다.
+    let open = player && !player.hidden && player.dataset.video !== undefined ? player
+      : device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
     // 옮긴 시계를 편 동안에는 태블릿과 데스크톱에서도 비킨다.
     const moved = !open && Boolean(bar?.hasAttribute('data-moved') && (bar.hasAttribute('data-open') || device === 'desktop'));
     if (moved) open = bar;
