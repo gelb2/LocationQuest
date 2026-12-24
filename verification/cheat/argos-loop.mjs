@@ -159,9 +159,9 @@ async function snapshot(page, recorded) {
     const b = window.__battle, f = b.field;
     const story = JSON.parse(b.records.getItem('lq:argos'));
     const run = JSON.parse(b.records.getItem('lq-battle-argos'));
-    const sum = counts => Object.values(counts).reduce((a, n) => a + n, 0);
+    const side = (...kinds) => ({ spawned: kinds.reduce((a, k) => a + f.stats.spawned[k], 0), kills: kinds.reduce((a, k) => a + f.stats.kills[k], 0) });
     return {
-      wave: f.waves.number, spawned: sum(f.stats.spawned), kills: sum(f.stats.kills), alive: b.game.enemies.filter(e => e.alive).length,
+      wave: f.waves.number, ground: side('heavy', 'light'), air: side('air', 'jet'), roadRestarts: f.stats.roadRestarts ?? 0, alive: b.game.enemies.filter(e => e.alive).length,
       clock: f.clock, tick: f.tick, x: b.view.tank.x, z: b.view.tank.z, driven: f.stats.driven,
       plan: b.navigation.activePlan, frame: b.renderer.info.render.frame,
       memory: { ...b.renderer.info.memory, ...window.lapPools(), collection: { ...b.world.collection }, programs: b.renderer.info.programs?.length,
