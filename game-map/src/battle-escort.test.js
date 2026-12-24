@@ -289,7 +289,9 @@ test('주포는 실제로 겨눠 맞히고 지상군만 고른다', t => {
   });
   const fired = shots.filter(s => s.kind === 'main').length, hits = field.stats.hits.main ?? {};
   assert.ok(fired >= 12, '발사 ' + fired);
-  assert.ok((hits['적'] ?? 0) >= fired * .7, JSON.stringify(hits));
+  // 아직 날아가는 포탄은 빗나간 것이 아니다. 떨어진 포탄은 모두 맞는다.
+  const flying = projectiles.filter(p => p.kind === 'main').length;
+  assert.equal(hits['적'] ?? 0, fired - flying, JSON.stringify(hits));
   const own = shots.filter(s => s.kind === 'main' && s.owner === escort.units[0]).length;
   assert.ok(own <= Math.ceil(8 / cannon.reload), '한 포의 연사 ' + own);
   assert.equal(field.filmed, 0, '건카메라는 우리 전차의 포만 비춘다');
