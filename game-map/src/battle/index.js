@@ -31,6 +31,7 @@ import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
 import { armory } from './armory-state.js';
+import { recoveryStart } from './recovery-start.js';
 import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
@@ -203,7 +204,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { late.moduleMade = undefined; });
   const equip = (loadout = armory.record.loadout) => { applyLoadout(loadout); panel.applyTargetModes(armory.record.roe); };
   equip();
-  late.roeChanged = modes => { for (const id in modes) armory.setRoe(id, modes[id]); };
+  late.roeChanged = armory.setRoes;
   late.loadoutChanged = points => {
     for (const { id, occupiedBy } of points) if (occupiedBy) armory.equip(id, occupiedBy.userData.id); else armory.unequip(id);
   };
@@ -484,13 +485,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
-      return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number,
-        seed: field.seed, navigation: navigation.checkpoint?.(), debrief: debrief.checkpoint() };
+      return recoveryStart({ field, tank: tankRoot, argos, navigation, debrief });
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
+      armory.refresh();
       equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = entered = true;

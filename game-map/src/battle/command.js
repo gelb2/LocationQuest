@@ -3,8 +3,8 @@ import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
 import { languagePicker, placeName, say } from './copy/index.js';
 import { icon, optionIcon } from './icons.js';
-import { SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
-import { armory as stored } from './armory-state.js';
+import { WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { strokes, tapGuard } from './command-input.js';
 
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
@@ -64,7 +64,7 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
 let activeCommand = makeCommand();
 export { activeCommand as command };
 
-export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive, armory) {
+export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, countedWeapons, ROE_META }, restore, pause, navigation, archive, armory) {
   const controller = new AbortController(), { signal } = controller;
   const { presets, set, plans } = navigation;
   const hud = document.getElementById('battle-hud');
@@ -88,13 +88,22 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   bay.setAttribute('aria-haspopup', 'dialog');
   bay.addEventListener('click', () => armory?.(), { signal });
   menu.append(center, sound, tongue, bay);
+  // 앞 화면과 다음 화면의 칸이 같은 자리에 있다. 칸을 눌러 화면이 바뀌면 두 번 누른 둘째 누름을 흘려보낸다.
+  const taps = tapGuard();
+  menu.addEventListener('pointerdown', taps.press, { capture: true, signal });
+  const tapped = run => () => {
+    if (!taps.accepts()) return;
+    const { stage } = command;
+    run();
+    if (command.stage !== stage) taps.changed();
+  };
   const cells = {};
   for (const direction of directions) {
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'command-cell'; cell.dataset.direction = direction;
     cell.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>' + icon('goal') + '<b></b><small></small>';
-    cell.addEventListener('click', () => command.direction(direction), { signal });
+    cell.addEventListener('click', tapped(() => command.direction(direction)), { signal });
     cells[direction] = cell;
     menu.append(cell);
   }
@@ -107,10 +116,10 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     label.dataset.say = name; label.textContent = say(name);
     element.innerHTML = icon('all');
     element.append(label, value);
-    element.addEventListener('click', () => {
+    element.addEventListener('click', tapped(() => {
       selectWeapon(index);
       changeWeapon(1);
-    }, { signal });
+    }), { signal });
     list.append(element);
     return { key, element, value, mark: element.querySelector('use') };
   });
@@ -170,8 +179,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
     if (stage === 3 || stage === weaponStage) useHint('battle-hint-command', field.records);
     if (stage === weaponStage) {
-      const mounted = Object.values(stored.record.loadout);
-      for (const { key, element } of weapons) element.hidden = SECONDARY_IDS.includes(key) && !mounted.includes(key);
+      const counted = countedWeapons();
+      for (const { key, element } of weapons) element.hidden = !counted.includes(key);
       selectWeapon(0);
       weapons.forEach(showWeapon);
       return;
@@ -237,7 +246,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     else hold();
   }, { signal });
 
-  let tab = false, finger = null, x, y;
+  let tab = false, finger = null;
+  const stroke = strokes();
   const captured = new Set();
   const nativeTab = () => document.body.hasAttribute('data-battle-lab') || document.querySelector('#battle-navigation[open], .music-player:not([hidden]) .music-list:not([hidden])');
   addEventListener('keydown', event => {
@@ -304,16 +314,15 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   button.addEventListener('pointerdown', event => {
     if (finger !== null || tab || event.button !== 0) return;
     event.preventDefault();
-    finger = event.pointerId; x = event.clientX; y = event.clientY;
+    finger = event.pointerId;
+    stroke.start(event.clientX, event.clientY, event.timeStamp);
     button.setPointerCapture(finger);
     command.press();
   }, { signal });
   button.addEventListener('pointermove', event => {
     if (event.pointerId !== finger || command.stage > 2) return;
-    const dx = event.clientX - x, dy = event.clientY - y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) <= 48) return;
-    x = event.clientX; y = event.clientY;
-    command.direction(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    const direction = stroke.move(event.clientX, event.clientY, event.timeStamp);
+    if (direction) command.direction(direction);
   }, { signal });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, event => {
     if (finger !== event.pointerId) return;

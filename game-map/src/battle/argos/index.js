@@ -62,6 +62,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
       field.breach?.scan();
       // 스캔을 마친 거점의 잔해는 한 바퀴에 한 번만 받는다.
       if (places.get(detail.id)?.scanDurationMs && !paid.has(detail.id)) { paid.add(detail.id); earnScrap(SCRAP.scan, field.stats); }
+      checkpoint();
     },
     loop: ({ count }) => { paid.clear(); argos.loop(count); checkpoint(); armory.flush(); },
     'route-selected': detail => argos.routeSelected(detail),
