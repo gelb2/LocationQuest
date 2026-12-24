@@ -28,3 +28,9 @@
 #timeline .time-play:hover,#timeline[data-playing=true] .time-play,#timeline .time-speed:hover{color:var(--t-accent)}
 #timeline .time-speed{left:calc(var(--dial)*.76 + 16px);bottom:0;width:44px;height:44px;min-width:0;border:1px solid var(--t-edge);border-radius:50%;background:var(--t-face);font-size:10px;line-height:1.15;color:var(--t-dim);word-break:keep-all}
 #timeline .time-key{display:none}
+/* 접힌 시계와 꼭지는 끌어 옮긴다. 브라우저의 화면 밀기가 끌기를 가로채지 않는다. */
+#timeline button:is(.time-key,.time-play){touch-action:none}
+#timeline[data-dragging] button{cursor:grabbing}
+/* 끄는 동안에는 조작 단추 위로 지나간다. 전투의 지도 상자가 따로 쌓는 순서를 그동안 푼다. */
+#timeline[data-dragging]{z-index:42}
+body[data-battle]:has(#timeline[data-dragging]) .stage{position:absolute;isolation:auto}
