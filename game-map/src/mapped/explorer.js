@@ -88,6 +88,9 @@ export function startMappedExplorer(configuration, boot, cover) {
   const guard=preparationGuard(tabStore,window);
   let switching=false, staging, planning=false, bootOpening, previousView, parked, modulesReady, flatSoon=false, preparedOperation;
 
+  // 배경 소리는 첫 손짓에 켜진다. 그때 스크립트를 받거나 소리를 만들지 않게 로딩에서 끝낸다.
+  const receiveAmbience=()=>import('../sound/ambience-synth.js').then(module=>module.prepareAmbience());
+
   async function prepareEntry(scene, signal) {
     if(!scene.flyingOver)throw new Error('서울 첫 비행을 시작하지 못했습니다.');
     const operation=import('../battle/operation.js').then(({prepareOperation,prepareOperationScreen})=>{
@@ -96,7 +99,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       return preparedOperation;
     });
     const [prepared]=await Promise.all([operation,scene.prepareFlightEntry(boot.phase,operation),
-      import('../sound/ambience-synth.js').then(module=>module.prepareAmbience())]);
+      receiveAmbience()]);
     signal.throwIfAborted();
     preparedOperation=prepared;
     modulesReady=Promise.resolve();
@@ -517,7 +520,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       // 탐색 주소로 연 지도는 로딩에서 전투까지 준비한다. 작전 지도 자료는 작업 스레드가 만들므로 지도와 함께 시작한다.
       const battleSoon=ticket===1&&tiled&&Boolean(chrome)&&!battle&&!boot?.looking;
       const operationReady=battleSoon&&city.id==='seoul'?readyOperation(async life=>(await import('../battle/operation.js')).prepareOperation({index:tileIndex,base,signal:life}),signal):undefined;
-      const battleReceived=battleSoon?receiveBattle(signal):undefined;
+      const battleReceived=battleSoon?Promise.all([receiveBattle(signal),receiveAmbience().catch(console.error)]):undefined;
       // 터치 기기는 2D 지도에서 투입할 때 페이지를 새로 연다. 그때 쓸 파일을 첫 로딩에서 받아 둔다.
       const launchReady=ticket===1&&apart&&next==='2d'&&!battle?receiveLaunch(signal):undefined;
       if((boot?.looking||battle&&next==='3d')&&!tiled)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
@@ -741,7 +744,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const {launchTiles,receiveTiles}=await import('./launch-files.js');
       await whileLoading(progress=>receiveTiles(base,index,launchTiles(index,region.id,ready),{signal,progress}),signal);
     }).catch(error=>{if(!signal.aborted)console.error(error);});
-    await Promise.all([tiles,receiveBattle(signal)]);
+    await Promise.all([tiles,receiveBattle(signal),receiveAmbience().catch(console.error)]);
   }
 
   /** 2D 지도의 주소도 투입까지 첫 로딩에서 준비한다. 3D 지도와 전투를 만들어 세워 두고 2D 지도를 연다. 터치 기기는 둘을 함께 들지 않는다. */
