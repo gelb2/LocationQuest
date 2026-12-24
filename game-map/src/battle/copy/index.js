@@ -38,9 +38,10 @@ export function placeName(name) {
 
 /** 말이 정해진 요소에 표지를 달아 언어를 바꿀 때 다시 적는다. */
 export function relabel(root = document) {
-  for (const element of root.querySelectorAll('[data-say]')) element.textContent = say(element.dataset.say);
-  for (const element of root.querySelectorAll('[data-say-label]')) element.setAttribute('aria-label', say(element.dataset.sayLabel));
-  for (const element of root.querySelectorAll('[data-tongue]')) element.lang = tongue;
+  // 같은 글을 다시 적어도 브라우저는 배치를 새로 계산한다. 달라진 것만 적는다.
+  for (const element of root.querySelectorAll('[data-say]')) { const text = say(element.dataset.say); if (element.textContent !== text) element.textContent = text; }
+  for (const element of root.querySelectorAll('[data-say-label]')) { const text = say(element.dataset.sayLabel); if (element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text); }
+  for (const element of root.querySelectorAll('[data-tongue]')) if (element.lang !== tongue) element.lang = tongue;
 }
 
 export async function speak(next, records) {

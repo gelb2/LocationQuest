@@ -4,6 +4,7 @@
 //   [u32 머리 길이][머리 JSON][블록…]   머리: { v: 1, models: [{ key, sign, triangles, trees, parts?, wall? }] }, 지오메트리: { attributes: { 이름: [자리, 개수, 폭] }, index: [자리, 개수, 바이트 폭], userData }
 import * as THREE from 'three';
 import { mapBuffers } from '../../mapped/buffer-pool.js';
+import { smallParts } from '../small-attributes.js';
 
 /** 모형을 세울 때 들어간 값의 지문. 편집 초안이나 남산 교정으로 값이 달라진 건물은 지문이 달라 그 자리에서 다시 세운다. */
 export function signOf(hash, { outlines, holes, year, use, heightM, floors }) {
@@ -57,8 +58,38 @@ export function openModels(bytes) {
     out.userData = row.userData ?? {};
     return out;
   };
-  return (key, sign) => {
+  return Object.assign((key, sign) => {
     const row = rows.get(key);
     return row?.sign === sign ? () => ({ parts: geometry(row.parts), wall: geometry(row.wall), triangles: row.triangles, trees: row.trees ?? [] }) : undefined;
+  }, { rows: [...rows.values()] });
+}
+
+/** 작업 스레드가 묶음의 모형을 모두 풀어 스레드 사이로 넘길 배열로 만든다. 부품의 방향과 색은 지도가 쓰는 바이트로 바꿔 둔다. */
+export function modelRows(bytes) {
+  const find = openModels(bytes), buffers = new Set();
+  const plain = (geometry, small) => {
+    if (!geometry) return;
+    const wide = Object.values(geometry.attributes).map(({ array }) => array);
+    if (small) smallParts(geometry);
+    const attributes = Object.entries(geometry.attributes).map(([name, { array, itemSize, normalized }]) => [name, array, itemSize, normalized]);
+    const kept = new Set([...attributes.map(([, array]) => array), geometry.index.array]);
+    for (const array of wide) if (!kept.has(array)) mapBuffers.give(array.buffer);
+    for (const { buffer } of kept) buffers.add(buffer);
+    return { attributes, index: geometry.index.array, userData: geometry.userData };
   };
+  const rows = find.rows.map(({ key, sign }) => {
+    const { parts, wall, triangles, trees } = find(key, sign)();
+    return { key, sign, parts: plain(parts, true), wall: plain(wall), triangles, trees };
+  });
+  return { rows, buffers: [...buffers] };
+}
+
+/** `modelRows`의 배열로 도형을 만든다. 배열을 복사하지 않는다. */
+export function rowGeometry(row) {
+  if (!row) return;
+  const geometry = new THREE.BufferGeometry();
+  for (const [name, array, width, normalized] of row.attributes) geometry.setAttribute(name, new THREE.BufferAttribute(array, width, normalized));
+  geometry.setIndex(new THREE.BufferAttribute(row.index, 1));
+  geometry.userData = row.userData;
+  return geometry;
 }

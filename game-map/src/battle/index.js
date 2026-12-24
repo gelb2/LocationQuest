@@ -246,7 +246,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
   lifetime.defer(() => breachHud.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
-  let paused = false, debriefHeld = false;
+  let paused = false, entered = false, debriefHeld = false;
   // 주행음·연사음·효과음은 걷고 음악은 그대로 둔다. 이어지면 전투가 다시 건다.
   const rest = on => {
     if (on) { argos.checkpoint(); audio.holdEffects(); }
@@ -273,7 +273,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(closeTargetLock);
   const lockOverlay = openLockOverlay(field, late, camera);
   lifetime.defer(() => lockOverlay.dispose());
-  lockOverlay.show(false);
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
   const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
@@ -480,10 +479,15 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
-    activate() {
+    /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
+    enter() {
       equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
-      paused = false;
+      paused = entered = true;
+    },
+    activate() {
+      if (!entered) this.enter();
+      entered = paused = false;
       clock.reset();
       hud.show();
       hooks.ahead = field.navigation.ahead;
@@ -497,12 +501,12 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       recovery = undefined;
       operation = undefined;
       contacts.show(true);
-      lockOverlay.show(true);
       idle.start();
     },
     dispose() {
       debrief.stop();
       bay.shut();
+      entered = false;
       trace?.pause();
       clock.reset();
       rods.clear();
@@ -520,7 +524,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       breachHud.show(false);
       idle.stop();
       hud.hide();
-      lockOverlay.show(false);
     },
     destroy: lifetime.close,
   };

@@ -86,7 +86,7 @@ export const ink = {
   moveTo(x, y) { x0 = x; y0 = y; },
   lineTo(x, y) { put(x0, y0, x, y, x, y, mode); x0 = x; y0 = y; },
   draw(renderer) {
-    // 첫 장에는 빈 토막 하나를 그려 로딩 화면 뒤에서 셰이더를 준비한다.
+    // 화면에 처음 그릴 때는 빈 토막 하나를 그려 로딩 화면 뒤에서 셰이더를 준비한다. 버퍼에 그린 셰이더는 색 공간이 달라 화면에 쓰지 못한다.
     if (!n && ready) return;
     renderer.getDrawingBufferSize(size);
     material.uniforms.dot.value = material.uniforms.view.value.x / size.x;
@@ -98,7 +98,7 @@ export const ink = {
     renderer.autoClear = false;
     renderer.render(mesh, camera);
     renderer.autoClear = clear;
-    ready = true;
+    ready ||= renderer.getRenderTarget() === null;
   },
   hide() { n = 0; },
   dispose() { n = 0; ready = false; geometry.dispose(); material.dispose(); },

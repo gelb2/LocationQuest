@@ -41,27 +41,47 @@ export function layTalk(lines, who) {
   return { log, talks };
 }
 
-const sheet = { lines: 3, letters: 110 };
+// 휴대폰은 말풍선이 설 높이가 낮아 한 장에 덜 담는다.
+const sheet = { lines: 3, letters: 110, phone: 64 };
+export const sheetRoom = (phone = globalThis.document?.body?.dataset.device === 'phone') => (phone ? sheet.phone : sheet.letters) / letterPace();
+// 끊을 자리: 문장 끝, 쉼표 뒤, 낱말 사이의 차례로 고른다.
+const breaks = [/[.!?。！？]['"”’)\]」』]*(?:\s+|$)|[。！？][」』]*/g, /[,;:、，](?:\s+|$)|、/g, /\s+/g];
+/** 한 장을 넘는 줄을 고른 길이로 나눈다. 글자는 바꾸지 않고, 이은 자리의 띄어쓰기만 장이 넘어가며 사라진다. */
+export function splitLine(text, room) {
+  const parts = Math.ceil(text.length / room);
+  if (parts < 2) return [text];
+  const least = text.length - (parts - 1) * room, aim = text.length / parts;
+  let cut;
+  for (const kind of breaks) {
+    for (const found of text.matchAll(kind)) {
+      const at = found.index + found[0].length;
+      if (at < text.length && at <= room && at >= least && (cut === undefined || Math.abs(at - aim) < Math.abs(cut - aim))) cut = at;
+    }
+    if (cut) break;
+  }
+  cut ??= Math.floor(room);
+  return [text.slice(0, cut).trimEnd(), ...splitLine(text.slice(cut).trimStart(), room)];
+}
 // 머리말 자리: '[...]' 한 줄. 깨진 재진입 기록은 '>' 뒤에 온다.
 const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
 /** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
- * 로그 줄은 세 줄까지 한 장에 모은다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
+ * 로그 줄은 세 줄까지 한 장에 모으고, 한 장을 넘는 줄은 문장 끝에서 다음 장으로 넘긴다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
  * `whole` 인 벌은 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
-export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheet.letters / letterPace()) {
+export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom()) {
   const pages = [];
   let title = '', open;
   for (const line of lines) {
     if (typeof line !== 'string') {
       const [talk] = layTalk([line], who).talks;
-      for (const said of talk.lines) pages.push({ title: talk.title, line: { ...said, own: [said.tone === 'self'] } });
+      for (const said of talk.lines) for (const text of splitLine(said.text, room)) pages.push({ title: talk.title, line: { ...said, text, own: [said.tone === 'self'] } });
       open = undefined;
       continue;
     }
     if (banner(line)) { title = line.replace(/^>\s*/, '').slice(1, -1); open = undefined; continue; }
-    const text = line.replace(/^>/, '').trim();
-    if (!text) continue;
-    if (open && (whole || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; }
-    else {
+    const said = line.replace(/^>/, '').trim();
+    if (!said) continue;
+    for (const text of whole ? [said] : splitLine(said, room)) {
+      if (open && (whole || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; continue; }
       pages.push(open = { title: title || say('작전 로그'), count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
       if (irregular) open.line.irregular = true;
       if (cursor) open.line.cursor = true;

@@ -982,7 +982,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         battle.dispose();
         battle = undefined;
         try { await this.stageBattle(undefined, () => {}, operation); }
-        finally { this.setBattle(true); }
+        finally { this.setBattle(true); this.beginBattle(); }
       },
       /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
       async stageExplore(progress) {
@@ -1014,7 +1014,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.release();
           battle = prepared;
           close = undefined;
-          battle.activate();
+          battle.enter();
           gatherLights(renderer, world, battle.camera);
         } else {
           const { eye, target } = returnView();
@@ -1027,6 +1027,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         dirty = true;
         relight();
       },
+      /** 전투의 첫 그림이 나온 다음 장에 조작 화면을 펴고 전투를 시작한다. */
+      beginBattle() { battle?.activate(); },
       mix(on, seconds) { prepared?.mix(on, seconds); },
       focus(place) {
         active = place.id;

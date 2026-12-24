@@ -78,7 +78,7 @@ function refill(map, data, width, height) {
 }
 
 /** Paints sign boards a row at a time, as a canvas would in full colour, and keeps one byte a texel: how much of it is ink.
- * `draw(ctx, name, left)` letters a board whose ink is already the fill. Yields every few rows.
+ * `draw(ctx, name, left)` letters a board whose ink is already the fill. Yields every row: eight of a wide sheet take 14 ms.
  * `into` gives the texture that takes the picture, asked for once it is painted; without it a new one is made. */
 export function* signSheet(width, cell, names, draw, into) {
   const { columns } = cell, rows = Math.max(1, Math.ceil(names.length / columns)), height = rows * cell.height;
@@ -89,7 +89,7 @@ export function* signSheet(width, cell, names, draw, into) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let row = 0; row < rows; row++) {
-    if (row && row % 8 === 0) yield;
+    if (row) yield;
     const line = names.slice(row * columns, (row + 1) * columns);
     ctx.clearRect(0, 0, width, cell.height);
     line.forEach((name, column) => {
