@@ -9,6 +9,7 @@ export const paintLift = .05;
 const piece = 4;
 
 /** A painted line. `dash` is [painted, period] in metres. `ground` gives the height of the road. */
+const strokeSides = [-1, 1, -1, 1, 1, -1];
 export function paintLine(batch, line, ground, width, dash) {
   let travelled = 0;
   for (let i = 1; i < line.length; i++) {
@@ -26,6 +27,7 @@ export function paintLine(batch, line, ground, width, dash) {
         const a = at(start, -1), b = at(start, 1), c = at(end, -1), d = at(end, 1);
         batch.triangle(a, b, c);
         batch.triangle(b, d, c);
+        batch.edges(strokeSides, dz / length, -dx / length, width);
       }
     };
     if (dash) {
@@ -42,6 +44,7 @@ export function paintPiece(batch, points, ground) {
   const area = points.reduce((sum, [x, z], i) => { const [u, w] = points[(i + 1) % points.length]; return sum + x * w - z * u; }, 0);
   const ring = (area > 0 ? points : [...points].reverse()).map(([x, z]) => [x, ground(x, z) + paintLift, z]);
   for (let i = 1; i + 1 < ring.length; i++) batch.triangle(ring[0], ring[i], ring[i + 1]);
+  batch.edges(Array((ring.length - 2) * 3).fill(0));
 }
 
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
@@ -150,7 +153,7 @@ const lines = {
 };
 
 export function assembleRoadPaint(group, { mobility }, ground, mats) {
-  const white = new GeometryBatch(), yellow = new GeometryBatch(), blue = new GeometryBatch(), batches = { white, yellow, blue };
+  const [white, yellow, blue] = [mats.laneWhite, mats.laneYellow, mats.laneBlue].map(paint => new GeometryBatch({ paint })), batches = { white, yellow, blue };
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
     for (const { type, points } of road.markings ?? []) {

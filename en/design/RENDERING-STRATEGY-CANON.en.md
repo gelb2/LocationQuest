@@ -209,6 +209,18 @@ iPhone, Galaxy, and iPad fit within 1,440 pixels on the long side and 1,040 pixe
 | MacBook | 1512×860 | 1898×1080 |
 | Desktop | 1920×1080 | 1920×1080 |
 
+### Parts thinner than a pixel
+
+Phones and tablets sample each pixel once. A part thinner than a pixel is drawn only where it crosses the middle of one, so it breaks into white dots. A parapet cap (0.22 m wide) and a lane line (0.13 to 0.2 m wide) are thinner than a pixel from a few hundred meters away. These devices follow the rules below.
+
+- A part thinner than a pixel on the screen is widened to one pixel, and blended with the color behind it by the same factor. A line half a pixel wide becomes a half-transparent line one pixel wide.
+- The rule covers lane lines, stop lines, crosswalks, speed humps, parking lines, viaduct lanes, and the parts on roofs and walls: parapets, air conditioner units, window frames, ribbon window sills, pipes and the rest.
+- Where a part covers more than a pixel, its shape and color stay as they are.
+- Draw calls and screen memory do not grow. These parts are drawn last among the opaque ones, so the order of transparent parts is not sorted again.
+- Shadows keep the original width. Desktops sample each pixel four times and do not use this rule.
+
+[Implementation](../../game-map/src/world-real/thin-parts.js) · [Test](../../game-map/src/thin-parts.test.js)
+
 ### Slow devices
 
 If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms) during exploration, the map reduces effects one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. [Effect adjustment code](../../game-map/src/world-real/frame-budget.js)

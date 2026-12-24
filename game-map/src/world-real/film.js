@@ -5,6 +5,7 @@ import { touch } from './picture-size.js';
 import { seenSun } from '../lighting.js';
 import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
+import { measurePixels } from './thin-parts.js';
 
 // Sixteen shades in a square of four by four. The last pass averages just such a square, so no grain is left.
 const ordered = `
@@ -372,6 +373,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     resize(battle) {
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
+      measurePixels(size.y);
       cache.resize();
       for (const target of explore) target.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
       fitCombat();
