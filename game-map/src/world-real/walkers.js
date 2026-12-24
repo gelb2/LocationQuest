@@ -148,7 +148,7 @@ export function* walkSteps(data, ground, { pavilion, terrain = ground, streets =
 }
 
 /** 지도 전체의 걷는 사람을 한 묶음으로 그린다. 눈에서 180m 안이고 화면의 좌우에 드는 사람만 앞자리에 모아, 그 수만큼만 올리고 그린다.
- * 2026-12-25에 서울 762조각의 사람 334,478명을 놓아 세면 180m 원 안의 가장 많은 수는 305명이다. 걸어 옮겨 갈 몫을 더해 자리를 잡았다. */
+ * 2026-12-25에 서울 762조각의 사람 442,638명을 놓아 세면 180m 원 안의 가장 많은 수는 341명이다. 걸어 옮겨 갈 몫을 더해 자리를 잡았다. */
 export function makeCrowd(capacity = 384) {
   // 발밑 그늘의 옅은 가장자리 때문에 투명 재질이다. 몸은 불투명하게 깊이까지 적는다.
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, transparent: true }), time = { value: 0 };
