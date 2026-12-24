@@ -49,14 +49,18 @@ try {
   browser = engine === 'webkit' ? await webkit.launch({ headless: true }) : await launchGameChrome({ audible: false, report });
   const context = await browser.newContext({ viewport: phone ? { width: 844, height: 390 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone && engine === 'chrome', locale: 'ko-KR', serviceWorkers: 'block' });
   page = await context.newPage();
-  // WebKit에는 음소거 인수가 없다. 스피커로 나가는 마지막 길에 0을 곱한다.
+  // WebKit에는 음소거 인수가 없다. 마지막 출력만 막는다.
   if (engine === 'webkit') await page.addInitScript(() => {
-    const connect = AudioNode.prototype.connect, mutes = new WeakMap();
+    const { connect, disconnect } = AudioNode.prototype, silent = new WeakMap();
     AudioNode.prototype.connect = function (to, ...rest) {
       if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
-      if (!mutes.has(to)) { const mute = this.context.createGain(); mute.gain.value = 0; connect.call(mute, to); mutes.set(to, mute); }
-      connect.call(this, mutes.get(to));
+      if (!silent.has(to)) { const gain = to.context.createGain(); gain.gain.value = 0; connect.call(gain, to); silent.set(to, gain); }
+      connect.call(this, silent.get(to), ...rest);
       return to;
+    };
+    AudioNode.prototype.disconnect = function (...args) {
+      if (silent.has(args[0])) args[0] = silent.get(args[0]);
+      return disconnect.apply(this, args);
     };
   });
   if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });
