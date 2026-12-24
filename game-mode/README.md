@@ -178,7 +178,9 @@ npm run unit-factory -- status
 
 공중 기종 16종은 직접 적은 외곽선으로 세운다. 미국과 영국의 AH-64E는 같은 외형과 도장을 쓰고 국가 표식만 바꾼다. Ka-52의 겹축 로터는 반대 방향으로 돈다. LAH는 꼬리 로터를 원통 안에 둔다. 타이거 HAD와 UHT는 `bodyRef`로 같은 동체를 읽는다. HAD는 지붕 조준경과 기수 포를 쓰고 UHT는 로터 기둥 조준경을 쓴다. 모든 공중 기종은 가까이·중간·멀리 세 거리 단계에서 기존 전투와 시험실 진입점을 쓴다.
 
-[공중 기종 기준](../design/BATTLE-CANON.md#적-기종과-3면도) · [공중 기종 시험](tools/unit-factory/tests/air.test.mjs)
+헬기 유리의 아랫단과 뒤 끝단은 동체에서 4cm, AH-1S 스키드 다리의 끝은 받침에서 2cm 안에 있어야 한다. 유리에 `frameFollow`를 적으면 그 길이(m)보다 긴 변의 가운데를 한 번 더 짚어 창틀을 유리에 붙이고, 앞뒤로 달리는 창틀의 끝을 막는다.
+
+[공중 기종 기준](../design/BATTLE-CANON.md#적-기종과-3면도) · [공중 기종 시험](tools/unit-factory/tests/air.test.mjs) · [이음 시험](tools/unit-factory/tests/air-joins.test.mjs)
 
 덩어리(`is`)는 `stack`(높이마다의 외곽선), `side`(옆 외곽선을 너비만큼 민 것), `strip`, `tiles`, `box`, `tube`, `lathe`, `ball`, `rod`, `cable`이다. 부품(`part`)은 `hatch`, `station`, `mg`, `block`, `smoke`, `antenna`, `basket`, `grille`, `lamp`, `shackle`, `slats`, `net`, `skirt`다. `mat`은 재질(`paint`·`pad`·`rubber`·`steel`·`gun`·`lens`·`cloth`), `to`는 남아 있는 마지막 거리 단계(0 가까이, 1 중간, 2 멀리), `loose`는 겹침에서 빼는 짐이다.
 
@@ -205,7 +207,7 @@ npm run unit-factory -- status
 
 F-22·라팔·토네이도·J-20은 옆 도면과 앞 도면의 캐노피 높이가 다르다. 최고점의 차이는 전장의 1.3%, 0.9%, 0.6%, 0.7%다. F-2의 옆 도면은 고정 앞유리를 뺀 덮개만, 앞 도면은 앞유리까지 캐노피로 그린다. 정면 동체의 윤곽에는 날개 뿌리와 수직 꼬리가 가린 자리도 들어 있다. 그 넓이는 기종에 따라 도면 칸의 2~12%다.
 
-헬기의 `plan.sideSurvey`는 옆모습과 조종석을 잰 사진을 가리킨다. 몸통을 옆에서 투영하고 회전하는 로터는 빼며, 사진 또는 도면에서 읽은 캐노피 앞·최고점·뒤를 비교한다. 이 명령은 기존 헬기 모형에서 잰 값과 차이를 기록한다.
+3면도가 있는 헬기는 전투기처럼 `plan.views`의 위·옆·앞 외곽선과 `plan.parts.canopy-side`를 적는다. 회전하는 로터와 축머리, 떼었다 붙이는 무장과 파일런, 기관포 총열은 빼고 위·옆·앞 면적 오차와 옆 캐노피 세 점을 판정한다. 모형의 무장 부품에는 `loose`를 켜고, 외곽에 넣어 잴 다리와 조준경에는 `"thin": false`를 적는다. 3면도가 없는 헬기는 `plan.sideSurvey`에 옆모습과 조종석을 잰 사진을 적고 옆 한 방향을 잰다.
 
 기종 하나를 더하는 차례다.
 
