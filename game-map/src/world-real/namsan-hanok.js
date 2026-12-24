@@ -41,19 +41,54 @@ export function namsanHouse(item, center) {
 
 // The shortest run to a wall gives each wing its own hip. No tile spans an open yard.
 function roofLift(walls, x, z) {
-  let depth = 30;
-  for (const wall of walls) {
-    const a = x - wall.x, b = z - wall.z;
-    const t = Math.min(1, Math.max(0, (a * wall.dx + b * wall.dz) / wall.frame.length ** 2));
-    const u = a - t * wall.dx, v = b - t * wall.dz;
-    depth = Math.min(depth, u * u + v * v);
-  }
-  const run = Math.sqrt(depth);
+  const run = Math.sqrt(Math.min(30, squareTo(walls[nearestWall(walls, x, z)], x, z)));
   return run * (.32 + run * .034);
 }
 
+/** 벽 하나까지 거리의 제곱. */
+function squareTo(wall, x, z) {
+  const a = x - wall.x, b = z - wall.z;
+  const t = Math.min(1, Math.max(0, (a * wall.dx + b * wall.dz) / wall.frame.length ** 2));
+  const u = a - t * wall.dx, v = b - t * wall.dz;
+  return u * u + v * v;
+}
+
+function nearestWall(walls, x, z) {
+  let best = 0, least = Infinity;
+  for (let i = 0; i < walls.length; i++) { const far = squareTo(walls[i], x, z); if (far < least) { least = far; best = i; } }
+  return best;
+}
+
+/** 두 점 사이에서 가까운 벽이 바뀌는 자리. 용마루와 추녀마루가 지나는 점이다. 꺾임이 없으면 비운다. */
+function ridgeBetween(walls, height, a, b, one, two) {
+  if (one === two) return;
+  // 두 끝의 순서와 상관없이 같은 점이 나와야 옆 삼각형과 틈이 없다.
+  if (a[0] > b[0] || a[0] === b[0] && a[2] > b[2]) { [a, b] = [b, a]; [one, two] = [two, one]; }
+  let low = 0, high = 1;
+  for (let i = 0; i < 12; i++) {
+    const t = (low + high) / 2, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t;
+    if (squareTo(walls[one], x, z) <= squareTo(walls[two], x, z)) low = t; else high = t;
+  }
+  const t = (low + high) / 2, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t, y = height(x, z);
+  if (Math.abs(y - a[1] - (b[1] - a[1]) * t) > .03) return [x, y, z];
+}
+
+/** 용마루를 가로지르는 삼각형을 용마루에서 나눈다. 나누지 않으면 용마루가 톱니처럼 오르내린다. */
+function ridged(roof, walls, height) {
+  return (...corners) => {
+    const [a, b, c] = corners.map(point => [...point]), near = [a, b, c].map(([x, , z]) => nearestWall(walls, x, z));
+    const p = ridgeBetween(walls, height, a, b, near[0], near[1]), q = ridgeBetween(walls, height, b, c, near[1], near[2]), r = ridgeBetween(walls, height, c, a, near[2], near[0]);
+    const outline = [a, p, b, q, c, r].filter(Boolean);
+    if (outline.length === 6) { const x = (p[0] + q[0] + r[0]) / 3, z = (p[2] + q[2] + r[2]) / 3, middle = [x, height(x, z), z]; outline.forEach((point, i) => roof.triangle(point, outline[(i + 1) % 6], middle)); return; }
+    // 나눈 점이 둘이면 두 점을 잇는 선이 용마루다. 나눈 점에서 부채꼴로 펴면 그 선이 변으로 남는다.
+    const from = Math.max(0, outline.findIndex(point => point === p || point === q || point === r));
+    for (let i = 1; i + 1 < outline.length; i++) roof.triangle(outline[from], outline[(from + i) % outline.length], outline[(from + i + 1) % outline.length]);
+  };
+}
+
 export function courtyardRoof(roof, item, { walls, eaves, scale = 1 }) {
-  roof.floor(item, (x,z) => eaves + scale * roofLift(walls, x, z), 1.8);
+  const height = (x, z) => eaves + scale * roofLift(walls, x, z);
+  roof.floor.call({ triangle: ridged(roof, walls, height) }, item, height, 1.8);
   // Short eaves along each wall. Close outside corners without bridging a recess.
   for (const { frame: wall, dx, dz, next } of walls) {
     const end = wall.length;

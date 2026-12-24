@@ -36,3 +36,15 @@ test('네모난 집과 마당이 작은 집은 지금의 기와지붕을 쓴다'
     assert.equal(namsanHouse(building), undefined);
   }
 });
+
+test('비스듬한 행각의 용마루가 톱니처럼 오르내리지 않고 지붕에 틈이 없다', () => {
+  const turn = .55, spin = ([x, z]) => [x * Math.cos(turn) - z * Math.sin(turn), x * Math.sin(turn) + z * Math.cos(turn)];
+  const building = item([[0, 0], [60, 0], [60, 7], [7, 7], [7, 50], [0, 50]].map(spin)), batch = new GeometryBatch();
+  courtyardRoof(batch, building, namsanHouse(building));
+  const mesh = batch.mesh(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster(), tops = [];
+  for (let x = 8; x < 54; x += .23) {
+    const [u, v] = spin([x, 3.5]); ray.set(new THREE.Vector3(u, 80, v), new THREE.Vector3(0, -1, 0));
+    const [hit] = ray.intersectObject(mesh); assert.ok(hit, `틈 ${x}`); tops.push(hit.point.y);
+  }
+  assert.ok(Math.max(...tops) - Math.min(...tops) < .12, `${Math.max(...tops) - Math.min(...tops)}`);
+});
