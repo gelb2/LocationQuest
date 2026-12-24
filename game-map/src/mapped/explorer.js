@@ -1,7 +1,7 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { watchRelease } from './new-release.js';
-import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
+import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
@@ -230,8 +230,8 @@ export function startMappedExplorer(configuration, boot, cover) {
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
     const list=regionList(listed.regions,region.id,chosen=>{
       if(renderer?.tiled&&!board)return moveRegion(chosen);
-      const address=new URLSearchParams(location.search);
-      address.set('view',mode??loading??'3d');address.set('region',chosen);address.delete('spot');address.delete('name');
+      const address=new URLSearchParams(regionAddress(location.search,chosen));
+      address.set('view',mode??loading??'3d');
       location.assign('?'+address);
     });
     if(chrome){
@@ -338,9 +338,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     stageNote.hidden=true;
     stops.replaceChildren();stopButtons=[];printStops();
     showRegion();
-    const address=new URLSearchParams(location.search);
-    address.set('region',id);address.delete('spot');address.delete('name');
-    history.replaceState(null,'','?'+address);
+    history.replaceState(null,'',regionAddress(location.search,id));
     // 받침이 있는 이름 뒤에는 '으로'를 붙인다. ㄹ 받침은 '로'다.
     const last=next.title.charCodeAt(next.title.length-1)-0xac00, tail=last>=0&&last<11172&&last%28&&last%28!==8?'으로':'로';
     status.textContent=next.title+tail+' 옮겼습니다.';

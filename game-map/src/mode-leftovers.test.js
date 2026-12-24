@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
+import { regionAddress } from './mapped/mode-address.js';
 import { makeBeacon } from './world-real/beacon.js';
 import { makeRouteLine } from './world-real/route-line.js';
 
@@ -57,4 +58,11 @@ test('전투와 첫 화면에서 온 위치는 적기만 하고 카메라와 장
   assert.deepEqual(run(false, false), ['판']);
   assert.deepEqual(run(true, true), []);
   assert.deepEqual(run(true, false), []);
+});
+
+test('구역을 옮기면 주소에서 옛 자리를 지운다', () => {
+  const next = new URLSearchParams(regionAddress('?city=seoul&view=3d&region=jongno&at=37.571600,126.976900&spot=1,2&name=a&light=day', 'gangnam'));
+  assert.deepEqual(Object.fromEntries(next), { city: 'seoul', view: '3d', region: 'gangnam', light: 'day' });
+  const explorer = read('./mapped/explorer.js'), move = explorer.match(/async function moveRegion\(id\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(move, /history\.replaceState\(null,'',regionAddress\(location\.search,id\)\);/);
 });
