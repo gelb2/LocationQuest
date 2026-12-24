@@ -250,12 +250,8 @@ window.addEventListener('pointermove', e => {
   lx = e.clientX; ly = e.clientY;
 });
 
-const release = e => {
-  if (e.pointerType === 'touch') {
-    if (!touches.delete(e.pointerId)) return;
-    if (pinch) { if (touches.size > 0) return; pinch = null; }       // 두 손가락 제스처는 모두 떼야 끝난다
-    else if (activeId !== e.pointerId) return;
-  } else if (activeId !== null && e.pointerId !== activeId && !draggedMod) return;
+/** 쥐고 있던 시점과 부포를 놓는다. 부포는 겨눈 자리에 끼우고, 자리가 없으면 원위치로 보낸다. */
+function letGo() {
   activeId = null;
   if (draggedMod) {
     if (hoveredSlot) {
@@ -272,16 +268,27 @@ const release = e => {
     }
     draggedMod = null;
     hoveredSlot = null;
-    late.loadoutChanged?.(hardpoints);
     canvas.style.cursor = 'grab';
     updateSlotVisuals();
   }
   dragging = false;
   freeLook = false;
   canvas.style.cursor = 'grab';
+}
+const release = e => {
+  if (e.pointerType === 'touch') {
+    if (!touches.delete(e.pointerId)) return;
+    if (pinch) { if (touches.size > 0) return; pinch = null; }       // 두 손가락 제스처는 모두 떼야 끝난다
+    else if (activeId !== e.pointerId) return;
+  } else if (activeId !== null && e.pointerId !== activeId && !draggedMod) return;
+  letGo();
 };
 window.addEventListener('pointerup', release);
 window.addEventListener('pointercancel', release);
+// 앱을 내릴 때 손가락을 뗀 신호가 오지 않아도, 돌아와 짚은 한 손가락을 두 손가락으로 읽지 않는다.
+const letAllGo = () => { touches.clear(); pinch = null; letGo(); };
+window.addEventListener('blur', letAllGo);
+document.addEventListener('visibilitychange', () => { if (document.hidden) letAllGo(); });
 
 // 처음 장착한 부모에 계속 둔다. 슬롯을 옮길 때와 드래그할 때만 기준 좌표계를 환산한다.
 function follow(mod) {
@@ -357,7 +364,7 @@ for (const mod of weaponModules) if (!mod.userData.followed) follow(mod);
 // 무장 패드에 되돌리는 것은 처음 다섯 문이다. 더 만든 문은 넣어 둔 채로 둔다.
 const originals = new Set(weaponModules);
 
-document.getElementById('btn-mount-all').onclick = () => { mountAllSecondaryModules(); late.loadoutChanged?.(hardpoints); };
+document.getElementById('btn-mount-all').onclick = mountAllSecondaryModules;
 document.getElementById('btn-slots').onclick = function () {
   showSlots = !showSlots;
   this.classList.toggle('active', showSlots);
@@ -374,7 +381,6 @@ document.getElementById('btn-reset-mods').onclick = () => {
     mod.visible = !mod.userData.stowed;
     if (mod.userData.stowed && mod.userData.fcsLine) mod.userData.fcsLine.visible = false;
   });
-  late.loadoutChanged?.(hardpoints);
   modStatusEl.textContent = '모든 부포 모듈을 무장 패드로 원위치했습니다';
   updateSlotVisuals();
 };

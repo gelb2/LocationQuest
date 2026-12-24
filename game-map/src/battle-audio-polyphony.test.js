@@ -291,3 +291,14 @@ test('호위전차 네 대가 함께 쏘아도 우리 전차 주포의 울림과
   ctx.finish();
   assert.equal(read().active, 0);
 });
+
+test('우리 전차와 호위전차의 연사 반복음은 이름을 따로 세어 함께 난다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (const name of ['CramFire', 'KashtanFire']) {
+    ctx.currentTime += .1;
+    assert.ok(lib.loop(name + '_loop'));
+    assert.ok(lib.loop(name + '_loop', { as: 'Escort' + name + '_loop' }));
+    assert.equal(lib.loop(name + '_loop', { as: 'Escort' + name + '_loop' }), null);
+  }
+  assert.equal(read().groups.gun.active, 4);
+});

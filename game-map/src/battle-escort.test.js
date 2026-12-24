@@ -6,6 +6,7 @@ import { loadGame } from './battle-game.fixture.mjs';
 
 // 화면과 소리만 대신한다. 프레임, 적의 조준과 발사, 탄, 폭탄, 잔해, 땅, 길, 건물 밀기는 게임의 코드 그대로다.
 const { game, mode, done } = await loadGame();
+const { audio } = await mode('audio/index.js'), { foeOf } = await mode('escort/foe.js');
 const { stationUnit } = await mode('enemies/station.js');
 const { createEscort, escortRules, escortSeats } = await mode('escort/squad.js');
 const { cannon } = await mode('escort/fire.js');
@@ -575,6 +576,43 @@ test('가까운 쪽을 노리고, 비슷한 거리에서는 표적을 오가지 
   unit.root.position.set(0, 0, 30); assert.equal(pick(), unit);
   tankRoot.position.set(0, 0, 35); assert.equal(pick(), unit);
   tankRoot.position.set(0, 0, 60); assert.equal(pick(), undefined);
+});
+
+test('처음 고를 때와 노리던 차가 부서진 직후에는 0.8배를 따지지 않고 가까운 쪽을 노린다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const [unit, other] = escort.units;
+  for (const each of escort.units) { pinned(each); each.root.position.set(300 + each.index * 12, 0, 300); }
+  unit.root.position.set(0, 0, 10);
+  const e = enemy('heavy', 0, 80);
+  e.foe = e.foeAt = undefined;
+  assert.ok(foeOf(e) === unit, '우리 전차 80m, 호위전차 70m');
+  // 노리던 차가 부서지면 남은 차 가운데 가까운 쪽이다.
+  other.root.position.set(0, 0, 12);
+  unit.live = false;
+  assert.ok(foeOf(e) === other);
+  unit.live = true;
+  // 한 번 고른 뒤에는 0.8배 안에 들 때만 바꾼다.
+  e.foe = undefined; field.clock = e.foeAt;
+  assert.ok(foeOf(e) === undefined);
+});
+
+test('호위전차의 부포 소리는 그 포구에서 나고, 우리 부포의 소리에는 자리가 없다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const names = ['playAGLShot', 'playHmgShot', 'playCramFire', 'playKashtanFire', 'playMissileLaunch'], heard = {};
+  for (const name of names) audio[name] = at => { heard[name] = at && { ...at }; };
+  t.after(() => { for (const name of names) delete audio[name]; });
+  const aim = new T.Vector3(0, 2, 60);
+  for (const unit of escort.units) {
+    field.shooter = unit;
+    try { game.fireSingleSecondary(unit.slot, aim, true); } finally { field.shooter = undefined; }
+    const name = { agl: 'playAGLShot', hmg: 'playHmgShot', cram: 'playCramFire', kashtan: 'playKashtanFire' }[unit.slot.userData.id], p = unit.root.position;
+    assert.ok(Math.hypot(heard[name].x - p.x, heard[name].z - p.z) < 5, name);
+    if (name === 'playKashtanFire') assert.ok(Math.hypot(heard.playMissileLaunch.x - p.x, heard.playMissileLaunch.z - p.z) < 5);
+  }
+  for (const mod of game.weaponModules) if (seats.includes(mod.userData.id)) game.fireSingleSecondary(mod, aim, true);
+  for (const name of names) assert.equal(heard[name], undefined, name);
 });
 
 test('건물에 가린 호위전차에는 쏘지 않고, 보이면 멈춰 쏜다', t => {

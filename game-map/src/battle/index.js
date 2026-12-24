@@ -204,10 +204,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const equip = (loadout = armory.record.loadout) => { applyLoadout(loadout); panel.applyTargetModes(armory.record.roe); };
   equip();
   late.roeChanged = modes => { for (const id in modes) armory.setRoe(id, modes[id]); };
-  late.loadoutChanged = points => {
-    for (const { id, occupiedBy } of points) if (occupiedBy) armory.equip(id, occupiedBy.userData.id); else armory.unequip(id);
-  };
-  lifetime.defer(() => { late.roeChanged = late.loadoutChanged = undefined; armory.flush(); });
+  // 시험실을 닫을 때 저장한 장착을 다시 끼운다(game-mode/src/ui/lab.js).
+  late.restoreLoadout = () => equip();
+  lifetime.defer(() => { late.roeChanged = late.restoreLoadout = undefined; armory.flush(); });
   const { keys } = panel;
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
   lifetime.defer(() => idle.dispose());
