@@ -1,5 +1,5 @@
 // 정본: [음악 플레이어](../game-mode/README.md#음악-플레이어)
-// 우리 서버에 둔 곡(〈Return Vector〉)을 실제 플레이어로 틀어, 조각과 반복의 이음매, 단추의 동작, 받는 파일, 곡의 최고점과 효과음 장치의 출력을 잰다.
+// 우리 서버에 둔 곡을 실제 플레이어로 틀어, 조각과 반복의 이음매, 단추의 동작, 받는 파일, 곡의 최고점과 효과음 장치의 출력을 잰다.
 // 소리는 스피커로 내지 않는다: 출력 앞에서 표본을 읽고 크기를 0으로 낮춘다. 유튜브 액자는 빈 쪽으로 대신해 밖으로 나가는 요청이 없다.
 // 사용: npm run check:music. 하나만 볼 때는 뒤에 chromium, webkit, webkit-m4a 가운데 하나를 적는다.
 import assert from 'node:assert/strict';
@@ -13,6 +13,8 @@ import { webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
 import { holdGpuMeasureLock } from './machine-lock.mjs';
 
+const filed = JSON.parse(readFileSync(new URL('../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')).find(track => track.file);
+if (!filed) { console.log('곡 목록에 파일 곡이 없어 잴 것이 없습니다.'); process.exit(0); }
 const here = fileURLToPath(new URL('.', import.meta.url)), work = mkdtempSync(join(tmpdir(), 'lq-music-'));
 await build({ root: here, configFile: false, logLevel: 'error', build: { outDir: work, minify: false, cssCodeSplit: false, copyPublicDir: false,
   lib: { entry: resolve(here, 'music-file/entry.js'), formats: ['es'], fileName: () => 'player.js', cssFileName: 'player' } } });
@@ -98,7 +100,7 @@ async function check(engine) {
     const context = await browser.newContext(), page = await context.newPage(), asked = [], errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await context.route(url => url.origin !== new URL(origin).origin, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
-    page.on('request', request => { if (request.url().includes('ReturnVector')) asked.push(request.url().split('/').at(-1)); });
+    page.on('request', request => { if (request.url().includes(filed.file)) asked.push(request.url().split('/').at(-1)); });
     await page.addInitScript(listen);
     // Ogg Opus를 못 읽는 Safari처럼 m4a를 고르게 한다.
     if (engine === 'webkit-m4a') await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
@@ -223,10 +225,10 @@ async function check(engine) {
     assert.deepEqual([...new Set(asked.map(name => name.split('.')[1]))], [engine === 'webkit-m4a' ? 'm4a' : 'ogg'], engine + ': 받은 형식');
 
     // 파일을 받지 못하면 알리고, 다시 누르면 같은 곡을 튼다.
-    await page.route('**/ReturnVector/**', route => route.fulfill({ status: 404 }));
+    await page.route(`**/${filed.file}/**`, route => route.fulfill({ status: 404 }));
     await pick(song.title);
     await dock.locator('.music-status', { hasText: '재생할 수 없습니다' }).waitFor();
-    await page.unroute('**/ReturnVector/**');
+    await page.unroute(`**/${filed.file}/**`);
     await button('play').click();
     await playing(true);
     // 곡을 멈추고 바꾸고 다시 틀어도 장치는 효과음 하나와 음악 하나다.
