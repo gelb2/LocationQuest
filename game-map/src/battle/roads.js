@@ -731,6 +731,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
         const past = beyond(nav, front);
         // 앞차가 길 끝에 섰거나 길 끝의 줄에 서 있으면 그 뒤에 선다. 지나쳐도 갈 자리가 없다.
         if (past >= nav.path.length || front.nav?.parked && sameEnd(nav.path, front.nav.path)) { nav.wait = 0; if (!closeIn()) nav.parked = true; return stop(); }
+        // 마주 온 적이 이미 비켜 가고 있으면 6초까지 서서 보낸다. 함께 비키면 서로의 길을 막는다.
+        if (nav.wait < 6 && front.nav?.turn < front.nav?.aside.length && Math.cos(front.root.rotation.y - want) < -.5) return stop();
         const join = detour(p, nav.path, past, nav.aside, true);
         if (join >= 0) { nav.wait = nav.turn = 0; nav.join = join; }
         else if (join === -1) {
