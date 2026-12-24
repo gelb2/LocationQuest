@@ -43,13 +43,13 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
 
 **Status**
 
-> As a solo developer, I built the 3D map rendering and proof of concept (PoC) and made the code public. I am now working on a new mode and optimization.
+> Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
 
 <div align="center">
 
 <h1>LocationQuest</h1>
 
-<p><b>A mobile web game where you use a map to find real places, take photos, and submit them before time runs out</b></p>
+<p><b>A 3D project in the browser: roam all of Seoul freely, or smash the whole thing</b></p>
 
 <p>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">

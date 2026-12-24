@@ -61,13 +61,13 @@ CRUD든, MSA든, 클린 아키텍처든, 헥사고날 아키텍처든—웹·iOS
 
 **현황**
 
-> 1인 개발로 3D 지도 렌더링과 기술 검증(PoC)까지 만들어 코드를 공개했고, 지금은 신규 모드 및 최적화를 진행하고 있습니다.
+> 자유롭게 서울 전역을 둘러보거나, 다 부숴보는 프로젝트입니다. 1인 개발로 PoC 수준은 넘었고, 지금은 디버깅과 최적화를 진행하고 있습니다.
 
 <div align="center">
 
 <h1>LocationQuest</h1>
 
-<p><b>지도를 보고 실제 장소를 찾아가 제한 시간 안에 사진을 찍어 제출하는 모바일 웹 게임</b></p>
+<p><b>자유롭게 서울 전역을 둘러보거나, 다 부숴보는 브라우저 3D 프로젝트</b></p>
 
 <p>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
