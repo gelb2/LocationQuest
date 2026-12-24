@@ -63,7 +63,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece, restCuts }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece, restCuts }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./streets.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
@@ -235,6 +235,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 내려보내고 그리는 일은 escort 가, 내려온 뒤 싸우는 일은 squad 가 맡는다.
   const escort = apart ? undefined : openEscort({ field, tank: tankRoot.position, lifetime });
   const squad = escort && createEscort({ shapes: escort.tanks, launch: escort.deploy, idle: escort.idle, tank: tankRoot, enemies, policy: late.steeringPolicy });
+  ford.join({ root: tankRoot, chassis: chassisPivot, ford: field.ford, share: 1, speed: () => late.steeringPolicy.linearVel, live: () => true });
+  // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
+  if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
   if (escort) {
     scene.draw(escort.draw.group);
     escort.onReady = squad.onReady;
@@ -362,7 +365,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (debug && inspector?.eye) { camera.position.set(...inspector.eye[0]); camera.lookAt(...inspector.eye[1]); camera.updateMatrixWorld(); }
     field.status();
     if (opened) navigation.draw(now);
-    ford.draw(now, late.steeringPolicy.linearVel);
+    ford.draw(now);
     idle.manual(field.driven());
     showAmmo();
     const hudAt = debug ? performance.now() : 0;

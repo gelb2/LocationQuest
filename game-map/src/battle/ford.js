@@ -24,3 +24,49 @@ export function fordSupport(feet, x, z, yaw, pitch, roll, at) {
   }
   return floor;
 }
+
+/** 차 한 대의 도하 상태. 우리 전차와 호위전차가 같은 규칙을 쓴다. */
+export const createFord = () => ({ surface: 0, phase: 0, wet: false, ahead: 0, floor: 0 });
+export function restFord(ford) { ford.phase = ford.ahead = 0; ford.wet = false; }
+/** 물에 닿거나 잠긴 동안의 속도 배율. */
+export const fordPace = ford => ford.ahead || ford.phase > 0 ? fordSpeed : 1;
+
+function waterAt(field, x, z, y) {
+  const body = field.waterBody(x, z);
+  return body && !field.deckAt(x, z, y) ? body : 0;
+}
+/** 차체 가운데와 발밑 `feet` 가 닿은 물. 0 없음, 1 작은 강, 2 한강. */
+export function waterUnder(field, feet, x, z, y, yaw) {
+  if (field.deckAt(x, z, y)) return 0;
+  let wet = waterAt(field, x, z, y);
+  if (wet === 2) return wet;
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  for (let i = 0; i < feet.length; i++) {
+    const lx = feet[i][0], lz = feet[i][1];
+    wet = Math.max(wet, waterAt(field, x + lx * cos + lz * sin, z - lx * sin + lz * cos, y));
+    if (wet === 2) return wet;
+  }
+  return wet;
+}
+/** 자리 `p` 의 차체가 놓일 높이. `land` 는 물이 없을 때 앉을 높이다. */
+export function fordHeight(field, ford, p, land, dt) {
+  const wet = fordDepthAt(field, p.x, p.z, p.y) > 0;
+  if (wet) {
+    const surface = field.waterY(p.x, p.z);
+    if (!ford.wet) ford.floor = land;
+    ford.surface = surface ?? ford.surface;
+  }
+  ford.wet = wet;
+  ford.phase = fordPhase(ford.phase, wet, dt);
+  if (!ford.phase) return land;
+  const blend = fordBlend(ford.phase), dry = wet ? ford.floor : land;
+  return dry + (ford.surface - fordDepth - dry) * blend;
+}
+let bankField, bankY;
+const bank = (x, z) => fordDepthAt(bankField, x, z, bankY) < 0 ? bankField.height(x, z, bankY) : -Infinity;
+/** 물가의 마른 땅이나 상판이 받치는 높이. 물에 닿지 않았으면 -Infinity 다. */
+export function fordHold(field, ford, seats, p, yaw, pitch, roll) {
+  if (!ford.phase && !ford.ahead) return -Infinity;
+  bankField = field; bankY = p.y + 1;
+  return fordSupport(seats, p.x, p.z, yaw, pitch, roll, bank);
+}

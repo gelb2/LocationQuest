@@ -1,5 +1,6 @@
 // 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 export function transitAudio(library) {
+  const splashAt = { at: null };
   let wet = false, loop, opening = false;
   function pause() {
     loop?.stop();
@@ -20,6 +21,8 @@ export function transitAudio(library) {
       }
       if (wet && !loop) loop = library.loop('WaterWade');
     },
+    /** 호위전차가 물에 들고 나는 소리. 파일의 소리를 그 자리에서 한 번 낸다. */
+    splash(inWater, at) { splashAt.at = at; library.play(inWater ? 'WaterEnter' : 'WaterExit', splashAt); },
     pause,
     stop() { pause(); opening = wet = false; },
   };
