@@ -93,6 +93,12 @@ export function planRetry(again) {
   };
 }
 
+/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 가까운 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
+ * three.js 는 `visible` 이 거짓일 때만 건너뛰므로 늘 참이나 거짓으로 답한다. */
+export function farShown({ far, above, missing, battle, since }) {
+  return Boolean(far && (above || missing || battle && since < 1.25));
+}
+
 /** New and retried tiles share one budget. A retry already owns a slot. `starts` 는 이번에 새로 요청할 조각의 최대 수다. */
 export function streamRequests(tiles, wanted, limit, open, retry, now = performance.now(), starts = Infinity) {
   let flying = 0;
