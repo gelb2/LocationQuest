@@ -1599,6 +1599,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   return {
     board, scene, film, sun: lighting.sun, roadAt, travelAt, ground,
+    /** 그 자리의 조각이 땅의 높이를 답할 수 있는지. 아니면 `ground` 는 가까운 조각의 높이를 준다. */
+    stands: (x, z) => Boolean(tiles.get(frame.at(x, z))?.ground),
     tiled: true,
     frame,
     mats, partsWall, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects,
