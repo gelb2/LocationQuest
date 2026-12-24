@@ -99,6 +99,8 @@ export function startMappedExplorer(configuration, boot, cover) {
     preparedOperation=prepared;
     prefetched=true;
   }
+  // 첫 화면으로 들어온 페이지에는 로딩 막의 원본이 따로 없어 첫 화면을 다시 덮는다.
+  const loadingCover=()=>boot?boot.cover():coverLoading(true,true);
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
   const nameSwitcher=()=>{
     if(!battle){switcher.removeAttribute('aria-label');switcher.textContent='ARGOS 투입';return;}
@@ -124,7 +126,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     addEventListener('lq:argos-resortie',async({detail})=>{
       if(!battle||switching||loading)return;
       switching=true;
-      const cover=coverLoading(true);
+      const cover=loadingCover();
       try{await renderer.resortie(detail.operation);}
       catch(error){console.error(error);}
       finally{cover?.close();switching=false;visits.resume();}
@@ -561,6 +563,12 @@ export function startMappedExplorer(configuration, boot, cover) {
         await prepareEntry(candidate,signal);
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
+      } else if(ticket===1&&next==='3d'&&!battle) {
+        // 전투를 준비하지 못해도 탐색 지도는 연다. 받지 못한 모듈은 남아 있으므로 투입할 때 페이지를 새로 연다.
+        await candidate.prepareBattle?.().catch(error=>{if(!signal.aborted){battleBroken=true;console.error(error);}});
+        if(leaving)await new Promise(()=>{});
+        if(stale()){dispose(candidate);return;}
+        if(graphicsLost)throw graphicsLost;
       }
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring&&!keep) candidate.restore(kept.view);
@@ -741,8 +749,8 @@ export function startMappedExplorer(configuration, boot, cover) {
           if(fromBoot)await bootOpening;
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
           if(!renderer?.openArmory)return;
-          // 주소로 바로 연 탐색 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
-          const waiting=renderer.battleReady?undefined:boot?boot.cover():coverLoading(true,true);
+          // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
+          const waiting=renderer.battleReady?undefined:loadingCover();
           try{await guard.run(()=>renderer.openArmory(at,waiting));}
           finally{waiting?.close();}
         }});
@@ -803,7 +811,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       }
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
       if(apart&&next&&!renderer.battleReady){
-        waiting=boot?boot.cover():coverLoading(true,true);
+        waiting=loadingCover();
         if(operation)staging={operation,address:location.pathname+mapModeAddress(location.search,city.id,region.id,true,center)};
         await guard.run(()=>renderer.stageBattle(dest,progress,operation,waiting));
         waiting?.close();waiting=undefined;

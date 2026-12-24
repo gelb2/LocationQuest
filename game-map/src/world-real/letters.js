@@ -1,7 +1,7 @@
 // 정본: [GPU에 올리는 것](../../../design/RENDERING-STRATEGY-CANON.md#gpu에-올리는-것)
 import * as THREE from 'three';
 import { hashId } from '../mapped/spatial.js';
-import { paper } from './picture-size.js';
+import { paper, sizes } from './picture-size.js';
 import { calm } from './print-sheet.js';
 import { letGo } from '../webgl-resources.js';
 import { R11_EAC_Format, becomePacked, packLetters, packsLetters } from '../pictures/pack.js';
@@ -83,27 +83,33 @@ function refill(map, data, width, height) {
   return map;
 }
 
+/** 간판 그림의 가로세로 비율. 이름판과 같다. */
+export const signScale = sizes.print;
+
 /** Paints sign boards a row at a time, as a canvas would in full colour, and keeps one byte a texel: how much of it is ink.
  * `draw(ctx, name, left)` letters a board whose ink is already the fill. Yields every row: eight of a wide sheet take 14 ms.
+ * `width` and `cell` are the desktop's; the picture is `signScale` times that on each side.
  * `into` gives the texture that takes the picture, asked for once it is painted; without it a new one is made. */
-export function* signSheet(width, cell, names, draw, into) {
-  const { columns } = cell, rows = Math.max(1, Math.ceil(names.length / columns)), height = rows * cell.height;
+export function* signSheet(wide, big, names, draw, into) {
+  const { columns } = big, cell = { width: big.width * signScale, height: big.height * signScale }, width = wide * signScale;
+  const rows = Math.max(1, Math.ceil(names.length / columns)), height = rows * cell.height;
   const data = new Uint8Array(width * height), canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = cell.height;
   const ctx = paper(canvas);
+  ctx.scale?.(signScale, signScale);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let row = 0; row < rows; row++) {
     if (row) yield;
     const line = names.slice(row * columns, (row + 1) * columns);
-    ctx.clearRect(0, 0, width, cell.height);
+    ctx.clearRect(0, 0, wide, big.height);
     line.forEach((name, column) => {
       const [board, ink] = signBoards[signKind(name)];
       ctx.fillStyle = board;
-      ctx.fillRect(column * cell.width, 0, cell.width, cell.height);
+      ctx.fillRect(column * big.width, 0, big.width, big.height);
       ctx.fillStyle = ink;
-      draw(ctx, name, column * cell.width);
+      draw(ctx, name, column * big.width);
     });
     const pixels = ctx.getImageData(0, 0, width, cell.height).data;
     line.forEach((name, column) => {
@@ -144,7 +150,7 @@ export function signPaint(parameters) {
 
 // 도로 글자는 서울 전체에 463자이고 한 번에 보이는 조각 16칸에는 많아야 229자다. 256칸 한 장이면 모두 담는다.
 const glyphSide = 16;
-export const glyphCell = 128;
+export const glyphCell = sizes.glyph;
 
 /** 도로 글자 그림 한 장과 재질 하나. 조각은 글자 칸을 빌려 uv 만 갖고, 처음 나온 글자만 그 칸에 올린다.
  * `paint(letter)` 는 흰 글자 한 칸의 RGBA 픽셀을 준다. */

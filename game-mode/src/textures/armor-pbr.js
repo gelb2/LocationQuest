@@ -1,10 +1,13 @@
 import * as THREE from '../compat/three.js';
 import { late } from '../late.js';
+import { fitted } from '../../../game-map/src/pictures/fitted.js';
 
 // ============================================================
 // 1. 6-LAYER PROCEDURAL PBR + SOBEL NORMAL MAP GENERATOR
 // ============================================================
-export function generateArmorPBRMaps(size = 512) {
+/** 그림은 늘 한 변 512 로 그린다. `side` 가 그보다 작으면 다 그린 네 장을 줄여, 리벳과 이음매의 자리와 요철의 기울기가 모든 기기에서 같다. */
+export function generateArmorPBRMaps(side = 512) {
+  const size = 512;
   const albC = document.createElement('canvas'); albC.width = albC.height = size;
   const hgtC = document.createElement('canvas'); hgtC.width = hgtC.height = size;
   const rghC = document.createElement('canvas'); rghC.width = rghC.height = size;
@@ -163,7 +166,7 @@ export function generateArmorPBRMaps(size = 512) {
   });
 
   const makeTex = (c, srgb) => {
-    const t = new THREE.CanvasTexture(c);
+    const t = new THREE.CanvasTexture(fitted(c, side));
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;

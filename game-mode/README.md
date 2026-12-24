@@ -87,7 +87,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 `src/ui/music-player.js` 하나를 광주·서울 지도, 광주 전투, 게임 모드가 함께 쓴다(2026-12-20 사용자 지시). 모양·치수·동작은 sass.studio 매거진의 플레이어와 같고 색은 지도의 검정·노랑이다. 곡이 여럿이라 다음 곡 버튼을 더했다.
 
 - **곡.** `src/ui/music-tracks.json` 에 적는다. 유튜브 곡은 제목과 영상 ID를, 우리 서버의 곡은 제목과 파일 이름, 길이(초), 조각 수, 크기를 적는다. 첫 곡은 Lofi Girl 방송, 둘째 곡은 EDLISE 〈Machinery Force〉(Dust Front OST)다. 아르고스 새 배경음악은 다시 만든다(2026-12-24 사용자 지시). 지금 목록에는 파일 곡이 없고, 아래 파일 곡의 재생 방식은 새 곡이 쓴다.
-- **직접 연결한 음악(2026-12-24 사용자 지시).** 곡 목록 맨 아래의 `파일 추가`와 `YouTube 주소`로 사용자의 곡을 기본 곡 뒤에 더한다. 더한 곡은 다음 곡 단추와 이어 듣기에 함께 들고, 목록의 ✕ 로 지운다. 로그인, 검색, YouTube Data API 키는 쓰지 않는다. 음량 설정은 기본 곡과 같다.
+- **직접 연결한 음악(2026-12-24 사용자 지시).** 곡 목록 맨 아래의 `파일 추가`와 `YouTube 주소`로 사용자의 곡을 기본 곡 뒤에 더한다. 더한 곡은 다음 곡 단추와 이어 듣기에 함께 들고, 목록의 ✕ 로 지운다. 주소와 파일은 로그인 없이 더한다. 내 재생목록은 [유튜브 계정 연결](#유튜브-계정-연결)로 가져온다. 검색과 API 키는 쓰지 않는다. 음량 설정은 기본 곡과 같다.
 - **기기 음악 파일.** 여러 개를 한 번에 고른다. 파일은 IndexedDB `lq-music-files`에 남아 다시 열어도 목록에 있다. 오디오 요소를 음악 전용 오디오 장치에 이어 흘려 재생하므로 긴 곡을 통째로 풀어 메모리에 두지 않는다. 효과음 장치에는 섞지 않는다. 접어도 이어진다. 저장하지 못하면 `저장하지 못했습니다`를 보이고 그 화면에서만 재생한다. 저장소가 3초 동안 답하지 않아도 저장하지 못한 것으로 넘긴다. 재생 위치를 끄는 동안 곡이 끝나면 손을 놓은 자리에서 이어 재생한다. 재생할 수 없는 파일은 `이 파일은 재생할 수 없습니다`를 보인다. 보안 정책은 지도와 게임 모드에 `media-src blob:`을 연다. [파일 저장](src/ui/user-files.mjs), [파일 재생](src/ui/local-file.js)
 - **유튜브 주소.** `youtube.com`, `m.youtube.com`, `music.youtube.com`, `youtu.be`의 영상·재생목록 주소에서 ID만 뽑아 형식을 검사하고 그 ID로 액자 주소를 만든다. 다른 주소는 `유튜브 영상이나 재생목록 주소를 넣어 주세요`를 보인다. 목록은 `lq-music-youtube`에 저장하고 모르는 필드는 남긴다. 제목은 액자가 알려 주는 값으로 채우고 그 전에는 `YouTube 영상`·`YouTube 재생목록`으로 보인다. 목록의 ↗ 는 유튜브에서 연다. [주소와 저장](src/ui/youtube-link.mjs), [액자](src/ui/video-frame.js)
 - **유튜브 영상 칸.** 직접 연결한 유튜브 곡은 제목 아래의 높이 200px 영상 칸(너비 200px 이상)에서 유튜브의 조작 단추로 재생한다. 이때 플레이어의 조작줄은 감추고 제목 줄에 다음 곡 단추를 둔다. 영상 칸 위에는 다른 요소를 올리지 않으며 손을 떼어도 흐려지지 않는다. 휴대폰 전투에서는 `목록`·손잡이·다음 곡을 영상 왼쪽 세로 줄에 둔다. [전투 화면의 자리](../design/BATTLE-CANON.md#카메라와-화면) 접으면 일시정지한다. 명령·멈춤 화면, 기록, 지도 창, 무장고, 결산 판, 소리 창이 열리면 접는다. 접힌 동안 이어 듣기는 유튜브 곡을 건너뛴다. 액자가 15초 동안 답하지 않으면 걷어 내고, 재생을 다시 누르면 새 액자로 연다. 휴대폰 전투에서 영상 칸이 들어갈 자리(화면 높이 344px, 너비 204px)가 없으면 접힌 채로 시작한다. 전투와 높이 357px 미만의 화면에서 곡 목록을 펼치면 영상을 멈추고 목록만 보인다.
@@ -102,6 +102,52 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 - **겹침.** 곡을 바꾸면 앞 곡의 액자나 조각을 먼저 걷어 유튜브 곡과 파일 곡이 함께 나지 않는다. 플레이어와 패널의 로파이 BGM은 한쪽을 켜면 다른 쪽을 멈춘다. 탭을 숨기면 플레이어가 멈춘다.
 - **검사.** `npm run check:music` 이 Chromium과 WebKit에서 두 형식의 이음매, 단추의 동작, 받는 파일, 곡의 최고점을 재고, 효과음 장치의 출력이 곡을 틀기 전과 표본까지 같은지 본다. [검사](../verification/check-music-file.mjs)
 - **자리.** 손잡이로 옮기고 자리·곡·접은 상태를 기억한다. 좁은 화면은 음악 단추으로 접힌 채 시작한다. 정지 그림(`still`), 측정(`measure`), 전경 판(`board`)과 다른 화면 안에 연 지도에는 두지 않는다.
+
+### 유튜브 계정 연결
+
+사용자 지시(2026-12-24): "유튜브 음원이나 영상을 지금 url 하나 박아놓고 재생하는게 아닌 사용자가 직접 연동해서 재생할 수 있게 하는 방법", "구글계정 호출이라던지 플레이리스트 불러오기".
+
+- **켜는 값.** `src/ui/youtube-account.json` 의 `clientId` 에 OAuth 웹 클라이언트 ID를 적는다. 화면 주소에 함께 나가는 공개 값이고 클라이언트 보안 비밀은 쓰지 않는다. 값이 비면 연결 단추가 없고 보안 정책도 그대로다.
+- **화면.** 곡 목록 아래 `YouTube 계정 연결`을 누르면 목록 자리에 계정 화면이 열린다. 이 화면에서 연결을 확인하기 전에는 구글에 요청을 보내지 않는다. 연결하면 좋아요 표시한 영상과 내 재생목록이 그림, 이름, 곡 수와 함께 나오고, 고르면 곡 목록에 더해 재생목록 재생기로 튼다. `연결 끊기`는 계정에서만 가져온 곡을 지운다. 주소로 직접 더한 곡은 계정에서도 골랐더라도 남는다.
+  - 이 화면에 토큰이 있으면 취소 주소로 권한도 거둔다.
+  - 화면을 새로 열어 토큰이 없으면 저장한 것만 지우고, 권한은 [Google 계정의 권한 관리](https://myaccount.google.com/permissions)에서 거두라고 링크와 함께 알린다.
+- **로그인.** 페이지를 구글로 옮기는 방식(`response_type=token`, 범위 `youtube.readonly` 하나)이다. 지도 화면은 [새 프로세스로 열려고](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) `Cross-Origin-Opener-Policy: same-origin` 을 번갈아 보내 팝업이 여는 창과 끊기고, 서버 코드 교환은 클라이언트 보안 비밀과 서버 저장이 필요하다. 구글은 이 방식을 옛 방식으로 분류하고 서버 코드 교환을 권한다([클라이언트 웹 앱 OAuth](https://developers.google.com/identity/protocols/oauth2/javascript-implicit-flow)).
+- **토큰.** [돌아오는 페이지](../game-map/public/youtube-return.html)(`/game-map/youtube-return.html`)가 주소의 토큰을 읽는 즉시 지우고 `state` 를 대조한 뒤 탭 저장소로 한 번 넘긴다. 플레이어는 받자마자 저장소에서 지우고 변수에만 둔다. 우리 서버로 보내지 않는다. 만료(1시간)되거나 화면을 새로 열면 다시 연결한다.
+- **읽는 것.** `playlists.list(mine)`, `videos.list(myRating=like)`, 비공개 목록을 고를 때 `playlistItems.list` 다. 한 번에 50개씩 200개까지 읽는다. 공개·일부 공개 목록은 목록 번호로 틀고, 비공개 목록과 좋아요 영상은 영상 번호를 늘어놓아 튼다.
+- **저장.** 고른 목록의 번호, 이름, 영상 번호를 `lq-music-youtube` 에 30일 동안 둔다. 계정 화면을 다시 읽으면 이름, 영상 번호, 날짜를 함께 새로 적는다. 직접 더한 곡은 30일이 지나면 계정에서 읽은 값만 뺀다([개발자 정책 III.E.4](https://developers.google.com/youtube/terms/developer-policies)).
+- **보안 정책.** 클라이언트 ID가 있을 때만 `connect-src https://www.googleapis.com https://oauth2.googleapis.com` 과 `img-src https://i.ytimg.com` 을 연다.
+
+#### 켜는 순서
+
+1. [Google Cloud 콘솔](https://console.cloud.google.com/)에서 프로젝트를 만들고 `API 및 서비스 → 라이브러리`에서 `YouTube Data API v3`을 사용 설정한다.
+2. `Google 인증 플랫폼 → 브랜딩`에 앱 이름, 지원 이메일, 홈페이지, 개인정보 처리방침 주소(`https://locationquest.rainmaker8492.workers.dev/privacy`)를 넣는다. 이 화면은 운영 설정 `LOCATIONQUEST_LEGAL_PAGES=on` 일 때 열린다.
+3. `대상`에서 `외부`를 고르고, `데이터 액세스`에서 `https://www.googleapis.com/auth/youtube.readonly` 하나만 더한다.
+4. `클라이언트 → 클라이언트 만들기 → 웹 애플리케이션`. 승인된 리디렉션 URI에 `https://locationquest.rainmaker8492.workers.dev/game-map/youtube-return.html` 을 넣는다. 로컬에서 시험하면 `http://localhost:포트/game-map/youtube-return.html` 도 넣는다. 자바스크립트 원본은 비워 둔다.
+5. 만든 클라이언트 ID를 `game-mode/src/ui/youtube-account.json` 에 적고 배포한다.
+
+게시 상태에 따라 쓸 수 있는 사람이 다르다.
+
+| 상태 | 쓸 수 있는 사람 | 화면 | 근거 |
+| --- | --- | --- | --- |
+| 테스트 | 등록한 테스트 사용자 100명까지. 동의는 7일 뒤 만료 | 확인되지 않은 앱 안내 | [대상 설정](https://support.google.com/cloud/answer/15549945) |
+| 프로덕션, 심사 전 | 새 사용자 100명까지(프로젝트 전체 기간) | 확인되지 않은 앱 경고 | [확인되지 않은 앱](https://support.google.com/cloud/answer/7454865) |
+| 프로덕션, 심사 통과 | 모든 구글 계정 | 동의 화면 | [민감한 범위 심사](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) |
+
+심사에는 도메인 소유 확인, 같은 도메인의 홈페이지와 처리방침, 동의 과정을 영어로 보여 주는 일부 공개 영상, 범위를 쓰는 이유가 들어가고 최대 10일이 걸린다.
+
+비용: YouTube Data API는 하루 10,000유닛이 무료이고 위의 조회는 한 번에 1유닛이다([할당량](https://developers.google.com/youtube/v3/determine_quota_cost)). 계정 화면을 한 번 열면 2유닛 이상을 쓴다. 한도를 넘으면 그날은 조회가 실패하고 화면에 `오늘 YouTube 조회 한도를 다 썼습니다`를 보인다. 결제 계정은 연결하지 않는다.
+
+#### Turning it on
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable `YouTube Data API v3` under `APIs & Services → Library`.
+2. In `Google Auth Platform → Branding`, enter the app name, support email, home page and privacy policy URL (`https://locationquest.rainmaker8492.workers.dev/privacy`). That page opens when `LOCATIONQUEST_LEGAL_PAGES=on`.
+3. In `Audience` choose `External`; in `Data Access` add only `https://www.googleapis.com/auth/youtube.readonly`.
+4. `Clients → Create client → Web application`. Add `https://locationquest.rainmaker8492.workers.dev/game-map/youtube-return.html` to the authorized redirect URIs, plus `http://localhost:PORT/game-map/youtube-return.html` for local tests. Leave JavaScript origins empty.
+5. Put the client ID in `game-mode/src/ui/youtube-account.json` and deploy. No client secret is used.
+
+User limits: in `Testing`, up to 100 listed test users and consent expires after 7 days; in `In production` before verification, 100 new users in total and an unverified-app warning; after verification, any Google account. Verification needs a verified domain, a home page and privacy policy on it, an unlisted demo video of the consent flow in English and a scope justification, and takes up to 10 days.
+
+Cost: the YouTube Data API gives 10,000 free units a day and each list call costs 1 unit. Over the quota, calls fail until the next day. Do not attach a billing account.
 
 ## 시험실
 
@@ -254,7 +300,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 - **모드 전환.** 오른쪽 위 단추로 탐색과 전투를 오간다. [화면 배치와 전환](../design/UI-CANON.md#화면-배치).
 - **늘 쓰는 것.** WASD·방향키 또는 왼쪽 조종 원판으로 주행한다. Space는 주포, Q는 미사일, R은 표적 전환 신호를 보낸다. 터치에서는 오른쪽 단추를 쓴다. 두 손가락으로 확대·축소한다.
 - **명령.** Tab을 누르거나 터치 화면의 명령 단추를 짚으면 메뉴가 열린다. 손을 뗀 뒤 방향키·WASD 또는 화면의 칸으로 고른다. Tab, Esc 또는 메뉴 밖을 눌러 닫는다. Esc와 화면의 `멈춤` 단추는 [전투를 멈춘다](../design/BATTLE-CANON.md#멈춤과-음량). Tab을 누른 채 방향을 두 번 입력해도 된다. 터치에서는 명령 단추를 짚은 채 한 방향으로 48px 넘게 민 뒤 잠깐 멈추거나 방향을 바꿔 다시 민다. 한 번에 길게 밀면 첫 방향만 고른다. 칸을 눌러 화면이 바뀐 뒤 0.35초 안의 누름은 받지 않는다. 첫 방향은 목적지(↑), 조종(↓), 시점(←), 사격(→)이다. 조종에서 자동(↑), 직접(↓), 도시 복구(→)를 고른다. 도시 복구는 시험실과 같은 동작으로 건물, 다리, 거리 시설을 되돌린다. 메뉴가 닫혀 있을 때 Esc를 누르면 조종 메뉴가 열리고 선택하거나 닫을 때까지 전투를 멈춘다. 직접 조종은 선택을 저장한다. [명령 메뉴 정본](../design/BATTLE-CANON.md#명령-메뉴).
-- **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`·`구매`하고 교전 규칙을 대지·대공·복합으로 고른다. Esc나 ×로 닫는다. [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
+- **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`·`구매`하고 교전 규칙을 지상·공중·양용으로 고른다. Esc나 ×로 닫는다. [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
 - **무장고 저장.** 격파·거점 스캔으로 잔해가 올라도 메모리만 바꾼다. `flush()` 하나가 멈춤 화면·무장고 열고 닫기, 루프 리셋, `visibilitychange`·`pagehide`, 바뀐 뒤 25초 때에 레코드 하나를 적는다. [저장 규칙](../design/BATTLE-CANON.md#무장고) · [상태](../game-map/src/battle/armory-state.js)
 - **키 안내.** 왼쪽 아래 Tab 안내는 명령을 처음 고르면, R 안내는 다른 적으로 표적을 처음 바꾸면 사라진다. 두 기록을 브라우저에 따로 저장한다. 조작 표시가 숨을 때도 남은 키 안내는 보인다. 휴대전화와 터치 조작 화면에서는 키 안내를 숨긴다.
 - **무기별 표적.** 사격에서 무기별(↓)을 고르면 주포·미사일포드와 장착한 부포의 줄이 열린다. Tab이나 손을 떼도 목록은 열린 채로 둔다. ↑↓(W·S)로 줄을 고르고 ←→(A·D)로 양용·지상·공중을 바꾼다. 줄을 누르면 다음 값으로 바뀐다. Tab, Esc, 목록 밖 누르기로 닫는다. 목록을 조작할 때도 탱크는 전투와 주행을 이어 간다.
@@ -291,7 +337,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 기계 AI가 로그를 읽고 혼잣말하는 것으로 찍는다(2026-12-23 사용자 지시). 받은 기록, 사용자·시스템 대화, 좌표, 스캔과 침투 결과는 읽는 줄이다. 0.09초마다 한 줄씩 통째로 뜬다. 아르고스의 말과 판단(`조치`, `판정`, `추론`, `가설`, `평가`, `사유`, `오류`, 혼잣말, 이름에 대한 답, 깨진 재진입 기록)은 혼잣말이다. 커서가 깜박이며 0.45초(잇따른 줄은 0.2초) 멈춘 뒤 고르지 않은 빠르기로 한 글자씩 찍는다. 멈춘 시간까지 한 글자에 28ms씩 찍던 길이에 맞추고, 한 글자에 12ms보다 빠르게 찍지 않는다. 갈래는 언어별 문구 자료에 `own(…)`으로 적는다. 지금 읽는 줄은 흰색 그대로이고 지난 줄은 왼쪽 로그의 흐림 단계를 따른다. 기기에서 동작 줄이기를 켜면 찍기와 깜박임 없이 한 장이 바로 뜬다.
 
-말풍선은 왼쪽 전투 로그와 글꼴, 글자 크기, 흰색, 글자 그림자, 어두운 반투명 바탕을 같은 CSS 변수와 규칙으로 쓴다(2026-12-23 사용자 지시). 바탕은 위와 양옆이 옅어지고, 같은 칠로 이어진 꼬리가 전차를 가리킨다. 제목은 본문의 4/3 크기(데스크톱·태블릿 16px, 휴대폰 13.3px)에 굵기 700, 본문은 로그와 같은 12px(휴대폰 10px)에 굵기 500이다. 브라우저가 굵기를 흉내 내지 않게 한다. 오른쪽 위의 세로 칸이 몇째 장인지 알린다. 전파 아이콘도 같은 흰 선이다. 전차를 따라 움직이며 화면 끝, 왼쪽 로그, 무전, 작은 지도를 피한다. 폭발과 표적 표시보다 위에 그린다. [화면](../game-map/src/battle/argos/talk-bubble.js) · [모양](../game-map/src/battle/argos/hud.css)
+말풍선은 왼쪽 전투 로그와 글꼴, 글자 크기, 흰색, 글자 그림자, 어두운 반투명 바탕을 같은 CSS 변수와 규칙으로 쓴다(2026-12-23 사용자 지시). 바탕은 위와 양옆이 옅어지고, 같은 칠로 이어진 꼬리가 전차를 가리킨다. 제목은 본문의 4/3 크기(데스크톱·태블릿 16px, 휴대폰 13.3px)에 굵기 700, 본문은 로그와 같은 12px(휴대폰 10px)에 굵기 500이다. 브라우저가 굵기를 흉내 내지 않게 한다. 오른쪽 위의 세로 칸이 몇째 장인지 알린다. 전파 아이콘도 같은 흰 선이다. 전차를 따라 움직이며 화면 끝, 왼쪽 로그, 무전, 작은 지도를 피한다. 티커는 글을 치기 전부터 다 친 높이를 차지한다. 말풍선은 티커 두 줄 자리를 늘 비우고, 더 긴 티커가 오면 한 번 내려간다. 티커가 닫혀도 말풍선이 닫힐 때까지 올라가지 않고, 다음 장에서도 폭을 바꾸지 않는다. 폭발과 표적 표시보다 위에 그린다. [화면](../game-map/src/battle/argos/talk-bubble.js) · [모양](../game-map/src/battle/argos/hud.css)
 
 #### 피격과 격파
 
@@ -445,7 +491,7 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 ### 서울
 
 - **시작 자리.** 광주는 경안천 송정교 남쪽 110m, 광주대로 위다. 서울은 33개 구역마다 자료에서 고른 자리를 쓴다. `node game-map/tools/battle-starts.mjs` 가 구역 가운데에서 가까운 12m 이상 도로를 찾고, 건물·물·다리·고가에서 18m, 앞 60m의 건물에서 8m 떨어지고 기울기 5% 아래인 곳을 골라 `starts.json` 에 적는다.
-- **고가와 다리.** 서울의 고가는 단면 목록이라 약 32m마다 한 칸으로 나눈다(`strip-shape.js`, `strips.js`). 탱크와 적은 고가 위로도 아래로도 다니고, 땅의 길과는 고가 끝이 땅에 닿은 곳에서만 이어진다(`roads-worker.js` `raise`).
+- **고가와 다리.** 서울의 고가는 단면 목록이라 약 32m마다 한 칸으로 나눈다(`strip-shape.js`, `strips.js`). 탱크와 적은 고가 위로도 아래로도 다니고, 땅의 길과는 고가 끝이 땅에 닿은 곳에서만 이어진다(`roads-worker.js` `raise`). 땅의 다리는 길에 높이가 없다. 상판 안에서 물을 건너는 길과 길목 없이 엇갈리는 길을 다리 밑의 길로 적어 두고(`deck-under.js`), 다리 위에 있는 차의 길을 찾을 때 뺀다. 빼지 않으면 샛강 다리에서 밑의 강변도로가 가장 가까운 길로 잡혀, 새 적이 그 길에만 나오고 쫓아오지 못한다.
 - **한강 다리.** 한강을 건너는 다리는 포탄, 탱크, 무너진 건물에 부서지지 않는다(2026-12-21 사용자 지시). 하천 기록의 한강 면에 걸친 다리와, 이웃 조각에서 이름이 같은 접속교를 `han.json` 에 적는다. 여의도 샛강의 서울교와 여의교도 한강 면에 들어 있다. 한남대교 남쪽 한남대로 두 차로는 상판 높이까지 오른다. 아래쪽을 지나는 도로는 기존 높이를 쓴다. 나머지 다리와 고가는 광주와 같은 규칙으로 부서진다. 우리 전차는 직접 몰 때만 한강에 들어가고, 호위전차는 [우리 전차를 따라](../design/BATTLE-CANON.md#호위전차) 들어간다.
 - **길 위의 건물.** 건물 자료에는 강남역지하쇼핑센터처럼 땅속이나 길 위에 뜬 시설이 길을 막는 낮은 건물로 들어 있다. 9m 이상 차도의 가운데를 30m 넘게 덮은 12m 이하 건물은 전투에서 세우지 않는다(`over-road.js`).
 - **명소.** 건물 제작기의 모형(63빌딩, 국회의사당)과 따로 만든 명소(롯데월드타워, N서울타워, DDP, 광화문)도 그 모양대로 층으로 갈라져 무너진다(`models.js`). 높이는 자료가 아니라 모형에서 읽는다. 자료에는 롯데월드타워가 5m로 적혀 있다. 명동대성당, 문화역서울284, 남산팔각정, 남산 봉수대, 남산 케이블카 승차동, 봉은사 전각, 올림픽 주경기장, 광화문·숭례문·흥인지문처럼 인스턴스로 선 명소도 자기 모형의 삼각형으로 무너진다. 한 채가 자르는 꼭짓점은 36,000개까지이고 넘으면 작은 삼각형부터 뺀다. 숭례문은 벽과 처마가 빠지지 않게 [붕괴 모형](../design/BATTLE-CANON.md#숭례문-붕괴-모형)을 따로 자른다. 팔각정과 케이블카처럼 마당이나 선로가 함께 있는 모형은 건물 윤곽 안의 것만 무너진다. 동상과 기념비는 건물이 아니다. 세종대왕상 아래 지하 전시관 '세종이야기'는 부서지지 않고 동상이 그대로 선다. 지도가 벽을 짓지 않은 자리에서 모형의 부품을 읽지 못하면 보통 건물을 대신 세우지 않고, 포탄과 전차는 그 윤곽에서 막힌다.
@@ -505,6 +551,7 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `pace.js` | 프레임 예산 |
 | `streets.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람, 접촉 그림자 |
 | `roads.js` · `roads-worker.js` | 차도 길 잇기, 적의 등장과 이동 |
+| `road-trail.js` · `deck-line.js` | 우리 전차가 지나온 길과 끊긴 자리 앞쪽 버리기, 차도 선이 없는 상판의 가운데 선 |
 | `field.js` · `tally.js` | 원본이 묻는 함수 잇기, 카메라 거리, 집계와 자동 조종 |
 
 ### 탱크와 적을 그리는 방법
@@ -592,7 +639,7 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | 물 깊이 | 강 1.6m, 개울 0.5m. 면적 5,000㎡가 넘는 개울은 강처럼 막는다 |
 | 적 등장 | [웨이브 정본](../design/BATTLE-CANON.md#웨이브) |
 | 적 길 | 중전차 9m, 장갑차 6m 이상 도로. 오른쪽 차로 2.2m·1.4m, 앞차 간격 9m, 선회 0.9·1.5rad/초 |
-| 헬기 | 지붕보다 8m 위를 지키고 도는 중심이 초속 4m로 탱크를 따라간다 |
+| 헬기 | 지붕보다 8m 위를 지키고 도는 중심이 초속 4m로 탱크를 따라간다. 도는 원에서 주포 사거리 148m 안에 들 수 없을 만큼 높은 건물(반지름 62m에서 탱크보다 134m 위)을 만나면 원을 4분의 3, 2분의 1, 4분의 1로 좁혀 비켜 간다. 그 높이 위에서는 초속 14m로 내려온다. 등장 자리도 그보다 낮은 곳을 먼저 고른다 |
 | 잔해 높이 | 16m 이하 건물 0.7m, 더 높은 건물 1.1m. 탱크가 밟고 지나간다 |
 | 나무·가로등 | 탱크 발밑과 주포 착탄 7m 안에서 쓰러진다 |
 | 자동 조종 | [웨이브](../design/BATTLE-CANON.md#웨이브) · [스스로 싸우는 탱크](../design/BATTLE-CANON.md#스스로-싸우는-탱크) |

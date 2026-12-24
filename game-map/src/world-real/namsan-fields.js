@@ -1,5 +1,7 @@
 // 정본: [남산 운동장](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산-운동장)
 import * as THREE from 'three';
+import { fitted } from '../pictures/fitted.js';
+import { sizes } from './picture-size.js';
 import { makeCanvas } from '../mapped/canvas.js';
 import { frameOf } from '../mapped/frame.js';
 
@@ -109,7 +111,7 @@ export function fieldMesh(ground, fields) {
   ctx.scale(canvas.width / span, canvas.height / span);
   ctx.translate(-left, -top);
   for (const field of fields) paint(ctx, field);
-  const map = new THREE.CanvasTexture(canvas);
+  const map = new THREE.CanvasTexture(fitted(canvas, canvas.width * sizes.print));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
   const material = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, alphaTest: .02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });

@@ -1,4 +1,6 @@
 import * as THREE from '../compat/three.js';
+import { fitted } from '../../../game-map/src/pictures/fitted.js';
+import { sizes } from '../../../game-map/src/world-real/picture-size.js';
 import { late } from '../late.js';
 import { scene } from '../scene.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowTealMat, gunMetalMat, makeBeveledBox } from './materials.js';
@@ -45,7 +47,7 @@ function makePadLabel(text, x, z) {
   ctx.strokeStyle = '#c9582a'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, 252, 60);
   ctx.fillStyle = '#f0ede6'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, 128, 34);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(fitted(c, 256 * sizes.print)); tex.colorSpace = THREE.SRGBColorSpace;
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   plate.rotation.x = -Math.PI / 2; plate.position.set(x, 0.175, z + 1.15);
   stagingPad.add(plate);

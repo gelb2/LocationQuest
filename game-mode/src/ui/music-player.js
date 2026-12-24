@@ -9,7 +9,9 @@ import { songFile } from './song-file.js';
 import { localFile } from './local-file.js';
 import { videoFrame } from './video-frame.js';
 import { audioFile, fileRecord, fileTrack, removeFile, storeFile, storedFiles } from './user-files.mjs';
-import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubePage, youtubeTrack } from './youtube-link.mjs';
+import { parseYouTube, removeYouTube, saveYouTube, unlinkYouTube, youtubeItems, youtubePage, youtubeTrack } from './youtube-link.mjs';
+import { takeReturn } from './youtube-account.mjs';
+import { youtubePanel } from './youtube-panel.js';
 import './music-player.css';
 import { ownIcon } from '../../../game-map/src/battle/icons.js';
 import { boxOf, screenHeight, screenWidth } from '../landscape.js';
@@ -351,6 +353,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function unfold(on) {
     list.hidden = !on; title.setAttribute('aria-expanded', String(on));
+    if (!on) panel?.dismiss();
     // 전투와 낮은 화면에는 목록과 영상 칸이 함께 들어가지 않는다. 목록을 펴는 동안에는 영상을 멈춘다.
     if (on && own() === 'youtube' && (inBattle() || screenHeight() < LIST_TALL)) { stop(); dock.dataset.covered = ''; }
     else { delete dock.dataset.covered; if (!on) showVideo(); }
@@ -482,6 +485,26 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (current) choose(Math.min(index, items.length - 1));
     else { if (index < track) track--; name(); }
   }
+  const savedAs = item => youtubeItems().find(each => each.kind === item.kind && each.id === item.id) ?? item;
+  /** 저장한 값이 바뀐 곡을 목록에도 적는다. 목록에 없는 곡은 그대로 둔다. */
+  function renew(saved) {
+    const index = items.findIndex(each => each.own === 'youtube' && each.kind === saved.kind && each.id === saved.id);
+    if (index < 0) return -1;
+    items[index] = youtubeTrack(savedAs(saved));
+    rows[index].pick.textContent = items[index].title;
+    return index;
+  }
+  /** 연결을 끊는다: 계정에서만 온 곡은 지우고, 직접 더한 곡은 계정에서 읽은 값만 뺀다. */
+  function forget() {
+    for (const item of items.filter(each => each.account)) {
+      if (!item.direct) { discard(item); continue; }
+      unlinkYouTube(item);
+      const current = items.indexOf(item) === track;
+      if (current) { stop(); dropFrame(); }
+      renew(item);
+      if (current) { name(); showVideo(); }
+    }
+  }
   /** 새 곡을 목록에 더하고 그 번호를 준다. 이미 있으면 있는 번호를 준다. */
   function connect(item) {
     const index = items.findIndex(each => musicId(each) === item.key);
@@ -497,11 +520,24 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     event.preventDefault();
     const found = parseYouTube(address.value);
     if (!found) return tell('address');
-    const saved = saveYouTube(found);
-    const index = connect(youtubeTrack(youtubeItems().find(each => each.kind === found.kind && each.id === found.id) ?? found));
+    const saved = saveYouTube(found, true);
+    const index = connect(youtubeTrack(savedAs(found)));
+    renew(found);
     address.value = ''; addressOpen(false);
     wants = true; unfold(false); choose(index);
     if (!saved) tell('unsaved');
+  });
+  const panel = youtubePanel({
+    list, adding, battle: inBattle,
+    play(saved) {
+      const kept = saveYouTube(saved);
+      connect(youtubeTrack(savedAs(saved)));
+      const index = renew(saved);
+      wants = true; unfold(false); choose(index);
+      if (!kept) tell('unsaved');
+    },
+    renew, forget,
+    shown() { if (!inBattle() && dock.style.top) placed(); }
   });
   // 글을 치는 키는 주행 키까지 게임에 보내지 않는다.
   for (const type of ['keydown', 'keyup']) address.addEventListener(type, event => event.stopPropagation());
@@ -614,6 +650,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   if (space) space.append(dock);
   home.append(key, space ?? dock);
   const saved = keep.get(OPEN); open(!collapsed && !cramped() && (saved ? saved === '1' : matchMedia('(min-width: 768px) and (pointer: fine)').matches));
+  // 구글 로그인에서 돌아왔으면 계정 화면을 편다.
+  const back = panel && takeReturn();
+  if (back) { open(true); unfold(true); panel.show(back.failed); }
   if (recovery?.playing) {
     if (document.hidden) allowRetry();
     else start();

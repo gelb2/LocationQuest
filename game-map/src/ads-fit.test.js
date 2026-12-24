@@ -5,26 +5,99 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { liftOf, roofFeet, boardPieces, canonical } from './ads/ground-parts.js';
-import { readSites } from './ads/sites.js';
+import { backGap, bladeOut, liftOf, roofFeet, boardPieces, canonical } from './ads/ground-parts.js';
+import { poseOf, readSites, tether } from './ads/sites.js';
+import { areaIndex } from './mapped/area-index.js';
+import { tileGrounds } from './world-real/tile-grounds.js';
+import { blankSpan } from '../tools/ads/big-cloths.mjs';
+import { boxed, buried, carriageways, drawnBuildings, footOf, hits, standsAlone } from '../tools/ads/stand-clear.mjs';
 import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
 
 const root = fileURLToPath(new URL('../public/cities/seoul', import.meta.url));
 const index = JSON.parse(readFileSync(root + '/tiles/index.json', 'utf8')), settings = settingsOf(root);
 const file = JSON.parse(readFileSync(new URL('../public/ads/seoul-ground-sites.json', import.meta.url), 'utf8')), { rule } = file;
+/** 땅에 까는 천: 셰이더가 휘는 면과 그려지는 땅 사이(m). */
+test('광장의 바닥 현수막 전부가 땅 위 2~8cm에 놓이고, 차도·물·건물·나무에 걸치지 않는다', () => {
+  const sites = readSites(file).filter(site => site.kind === 'plaza-cloth'), wrong = [];
+  for (const [tile, list] of Object.entries(Object.groupBy(sites, site => site.tile))) {
+    const data = sceneOf(root, index, settings, tile), { terrainAt } = tileGrounds(data), built = areaIndex([...data.structures.buildings, ...(data.edge?.buildings ?? []), ...data.surface.water, ...data.street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...data.street.crosswalks]);
+    for (const site of list) {
+      const { size: [w, h], bed, id } = site, m = poseOf(site), trees = [...data.vegetation?.trees ?? [], ...data.edge?.trees ?? []].filter(({ point }) => Math.hypot(point[0] - site.at[0], point[1] - site.at[2]) < 20);
+      for (const [u, v] of grid(13, 9)) {
+        const p = (u + .5) * 2, q = (v + .5) * 2, i = Math.min(1, Math.floor(p)), j = Math.min(1, Math.floor(q)), at = (a, b) => bed[b * 3 + a], a = u * w, b = v * h;
+        const out = (at(i, j) * (1 - p + i) + at(i + 1, j) * (p - i)) * (1 - q + j) + (at(i, j + 1) * (1 - p + i) + at(i + 1, j + 1) * (p - i)) * (q - j);
+        const [x, y, z] = [0, 1, 2].map(k => m[k] * a + m[4 + k] * b + m[8 + k] * out + m[12 + k]), gap = y - terrainAt(x, z);
+        if (gap < .015 || gap > .085) { wrong.push(`${id} 땅과 ${gap.toFixed(3)}m`); break; }
+        if (built(x, z)) { wrong.push(id + ' 차도·물·건물'); break; }
+        if (trees.some(({ point }) => Math.hypot(point[0] - x, point[1] - z) < .6)) { wrong.push(id + ' 나무'); break; }
+      }
+    }
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length}/${sites.length}곳`);
+});
+
 const grid = (across, along) => Array.from({ length: across * along }, (_, i) => [((i % across) + .5) / across - .5, (Math.floor(i / across) + .5) / along - .5]);
+
+test('홀로 서는 광고와 바닥 현수막은 폭 전체가 지도가 그리는 건물과 차도에 걸치지 않는다', () => {
+  const scene = tile => index.tiles[tile] && sceneOf(root, index, settings, tile);
+  /** 건물이나 차도에 걸친 자리를 적는다. */
+  const caught = list => Object.entries(Object.groupBy(list, site => site.tile)).flatMap(([tile, sites]) => {
+    const data = scene(tile), solid = boxed(drawnBuildings(data, scene, tile)), ways = boxed(carriageways(data));
+    return sites.flatMap(site => {
+      const foot = footOf(site), built = hits(solid, foot), roads = hits(ways, foot);
+      return [built.length && `${site.id} 건물 ${built[0].id} 폭의 ${Math.round(buried(solid, foot) * 100)}%`, roads.length && `${site.id} 차도 ${roads[0].id} 폭의 ${Math.round(buried(ways, foot) * 100)}%`].filter(Boolean);
+    });
+  });
+  const sites = readSites(file).filter(site => standsAlone(site.kind) || site.kind === 'plaza-cloth');
+  assert.ok(sites.filter(site => standsAlone(site.kind)).length > 60);
+  assert.deepEqual(caught(sites), []);
+  // 고치기 전 자리 넷을 이 검사가 잡아낸다: 매점 지붕, 건물 두 채 사이, 동작대로, 동일로.
+  const before = [
+    { tile: '-17_3', kind: 'pole-board', at: [-309.5, 26.8, 211.4], facing: -1.907, size: [18, 8] },
+    { tile: '-11_-1', kind: 'pole-board', at: [444.7, 31, -64.1], facing: 1.295, size: [8, 4] },
+    { tile: '-13_8', kind: 'pole-screen', at: [175.6, 19.5, -21.9], facing: 0.315, size: [5, 3] },
+    { tile: '-6_-13', kind: 'plaza-cloth', at: [107.4, 28.3, 122.8], facing: -1.366, size: [20, 10] },
+  ];
+  const found = caught(before.map((site, i) => ({ ...site, id: String(i) })));
+  for (const [i, what] of ['건물', '건물', '차도', '차도'].entries()) assert.ok(found.some(line => line.startsWith(`${i} ${what}`)), `${i} ${what}`);
+});
 
 test('건물에 거는 광고판 전부가 실제로 그려지는 벽과 지붕에 붙어 있다', () => {
   const sites = readSites(file).filter(site => site.building), wrong = [], seen = { plain: 0, parts: 0, landmark: 0 };
   for (const [tile, list] of Object.entries(Object.groupBy(sites, site => site.tile))) {
-    const data = sceneOf(root, index, settings, tile), shapes = tileShapes(root, data), items = new Map(data.structures.buildings.map(item => [item.id, item]));
+    const data = sceneOf(root, index, settings, tile), shapes = tileShapes(root, data), items = new Map(data.structures.buildings.map(item => [item.id, item])), built = areaIndex([...data.structures.buildings, ...(data.edge?.buildings ?? [])]);
     for (const { id, kind, basis, at: [x, y, z], facing, size: [w, h], building } of list) {
       const shape = items.has(building) && shapes.shapeOf(items.get(building)), n = [Math.sin(facing), Math.cos(facing)];
       const say = (what, ...values) => wrong.push([id, basis, shape?.kind, what, ...values.map(value => value.toFixed(2))].join(' '));
       if (!shape) { say('지도에 서지 않는 건물'); continue; }
       seen[shape.kind]++;
       const on = (u, d) => [x + n[1] * u + n[0] * d, z - n[0] * u + n[1] * d];
-      if (kind === 'wall-screen') {
+      if (kind === 'wall-cloth') {
+        // 천이 벽에서 떨어져 있고(0.05~1.2m), 창과 간판을 가리지 않으며, 벽 모서리 안쪽이다.
+        const body = wallView(shape.body, [x, z], n), rect = [-w / 2 + .05, w / 2 - .05, y - h / 2 + .05, y + h / 2 - .05];
+        for (const [back, front] of insideOf(body, rect)) if (front > -.05 && back < 4) { say('현수막을 뚫음', front); break; }
+        const behind = grid(5, 7).map(([u, v]) => frontAt(body, u * w, y + v * h, 0)).sort((a, b) => a - b);
+        if (behind[3] < -1.2) say('현수막이 벽에서 떨어짐', behind[3]);
+        for (const [back, front] of insideOf(wallView(shape.signs, [x, z], n), rect)) if (front > -1 && back < 4) { say('현수막이 간판을 가림', front); break; }
+        const item = items.get(building), ring = item.ring;
+        if (built(x, z)) say('현수막이 건물 안에 있음');
+        for (let k = 1; k < ring.length; k++) {
+          const [ax, az] = ring[k - 1], [bx, bz] = ring[k], length = Math.hypot(bx - ax, bz - az), ex = (bx - ax) / length, ez = (bz - az) / length;
+          if (Math.abs(ex * n[0] + ez * n[1]) > .02 || Math.abs((x - ax) * n[0] + (z - az) * n[1]) > 1.3) continue;
+          const s = (x - ax) * ex + (z - az) * ez;
+          if (s < 0 || s > length) continue;
+          const span = blankSpan(item, length);
+          if (!span || s - w / 2 < span[0] - .02 || s + w / 2 > span[1] + .02) say('현수막이 창을 가림', s, length);
+        }
+      } else if (kind === 'blade-screen' || kind === 'blade-screen-face') {
+        // 판의 벽 쪽 변에서 벽까지가 브래킷 길이다. 벽은 앞면에서 보아 왼쪽, 뒷면에서 보아 오른쪽이다. 브래킷과 같은 비율로 늘어난다.
+        const side = kind === 'blade-screen' ? 1 : -1, out = [n[1] * side, -n[0] * side], scale = w / canonical[kind][0], back = backGap['blade-screen'] / 2;
+        const body = wallView(shape.body, [x - n[0] * back, z - n[1] * back], out), gap = -frontAt(body, 0, y, 0) - w / 2;
+        if (!(Math.abs(gap - (bladeOut + .08) * scale) < .12)) say('돌출 전광판과 벽 사이', gap);
+      } else if (kind === 'balloon') {
+        const gap = y - h / 2 - tether - roofAt(shape, x, z);
+        if (Math.abs(gap) > .05) say('애드벌룬 줄이 옥상에 닿지 않음', gap);
+      } else if (kind === 'wall-screen') {
         const body = wallView(shape.body, [x, z], n), rect = [-w / 2 + .05, w / 2 - .05, y - h / 2 + .05, y + h / 2 - .05];
         // 판 뒤 함체(0.31m)보다 앞에 있는 것이 없다.
         for (const [back, front] of insideOf(body, rect)) if (front > -.3 && back < 4) { say('판을 뚫거나 가림', front); break; }

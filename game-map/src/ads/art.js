@@ -1,9 +1,10 @@
 // 정본: [광고 소재 받기](../../../SKY-ADS-CANON.md#광고-소재-받기)
 // 지상 광고판의 그림을 텍스처 배열 하나로 묶는다. 자리마다 가로세로비가 가장 가까운 그림을 골라, 판 안에 비율을 지켜 넣고 남는 곳은 그림 가장자리 색으로 채운다.
 import * as THREE from 'three';
+import { sizes } from '../world-real/picture-size.js';
 
-/** 한 장의 크기. 12m 전광판에서 한 픽셀이 1.6cm라 픽셀 격자(8cm)보다 촘촘하다. */
-export const sheet = Object.freeze({ width: 768, height: 384, most: 8 });
+/** 한 장의 크기. 12m 전광판에서 한 픽셀이 데스크톱 1.6cm, 휴대폰 3.1cm라 픽셀 격자(8cm)보다 촘촘하다. */
+export const sheet = Object.freeze({ width: 768 * sizes.print, height: 384 * sizes.print, most: 8 });
 
 /** 가로세로비가 가장 가까운 그림의 번호. */
 export function nearestArt(aspect, arts) {

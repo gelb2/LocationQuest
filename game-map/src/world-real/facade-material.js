@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { facadeGrid, facadeWindow } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { imageTexture } from '../surfaces.js';
+import { sizes } from './picture-size.js';
 
 function wallPattern(ctx, { pattern, trim, accent }, size) {
   const line = (x, y, width, height, ink) => {
@@ -36,8 +37,8 @@ function wallPattern(ctx, { pattern, trim, accent }, size) {
 }
 
 function facadeTile(palette, index, layer) {
-  const scale = layer === 'color' ? 4 : 2;
-  const texture = imageTexture(facadeGrid.size * scale, ctx => {
+  const side = layer === 'color' ? sizes.wall : sizes.pane, scale = side / facadeGrid.size;
+  const texture = imageTexture(side, ctx => {
     const size = facadeGrid.size, color = layer === 'color', roughness = layer === 'roughness';
     ctx.scale(scale, scale);
     ctx.fillStyle = color ? palette.facade : roughness ? '#e7e7e7' : '#000000';

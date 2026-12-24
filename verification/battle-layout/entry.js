@@ -8,9 +8,11 @@ import '@repo/game-map/src/explore.css';
 import index from '@repo/game-map/index.html?raw';
 import touch from '@repo/game-mode/src/input/touch.js?raw';
 import mainSource from '@repo/game-map/src/main.js?raw';
-import { openLandscape } from '@repo/game-mode/src/landscape.js';
+import { boxOf, openLandscape, screenHeight, screenWidth } from '@repo/game-mode/src/landscape.js';
+import { arrowInset, arrowKeepOut, arrowSize, arrowZone, edgeMarkers } from '@repo/game-map/src/battle/contacts.js';
 import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
+import { account, takeReturn, tokenKey } from '@repo/game-mode/src/ui/youtube-account.mjs';
 import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { layPages } from '@repo/game-map/src/battle/argos/talk.js';
@@ -49,6 +51,8 @@ window.mount = async ({ safe, lang, mouse }) => {
   // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
   const stage = $('.stage');
   const bounded = /bounded: true/.test(mainSource);
+  // 유튜브 계정 단추는 클라이언트 ID가 있는 배포의 모양으로 잰다.
+  account.clientId = 'layout';
   const player = mountMusicPlayer(stage, { collapsed: true, bounded });
   Object.values(panels)[0]?.keepOnePanel(player);
   const bar = mountTimeline(stage, { battle: false, clock: { day: new Date(2026, 11, 23), minute: 760 }, change() {} });
@@ -134,6 +138,17 @@ window.mount = async ({ safe, lang, mouse }) => {
       $('.music-address input').value = 'https://youtu.be/rFZHOHl-L8A';
       $('.music-address').requestSubmit(); await frame(); await frame();
     },
+    // 유튜브 계정: 연결 전의 동의 화면과, 가짜 응답으로 받은 재생목록.
+    async consent() { $('.music-account-open').click(); await frame(); },
+    async account() {
+      sessionStorage.setItem(tokenKey, JSON.stringify({ token: 'layout', until: Date.now() + 60000 }));
+      takeReturn();
+      const thumb = { default: { url: 'https://i.ytimg.com/vi/layout/default.jpg' } };
+      window.fetch = async address => ({ ok: true, json: async () => String(address).includes('myRating') ? { pageInfo: { totalResults: 248 }, items: [{ id: 'rFZHOHl-L8A', snippet: { thumbnails: thumb } }] }
+        : { items: ['출근길에 듣는 아주 긴 이름의 재생목록 2026 겨울 모음', 'Machinery Force'].map((title, i) => ({ id: 'PL0123456789abcde' + i, snippet: { title, thumbnails: thumb }, contentDetails: { itemCount: 12 + i }, status: { privacyStatus: 'public' } })) } });
+      $('.music-account-open').click();
+      for (let i = 0; i < 4; i++) await frame();
+    },
     // 데스크톱의 시계는 늘 펴 있다.
     async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
     async command() { command.open(); await frame(); },
@@ -144,6 +159,28 @@ window.mount = async ({ safe, lang, mouse }) => {
   };
   await frame();
 };
+
+/** 화면 밖의 적이 네 변에 고루 있을 때 화살촉이 놓이는 자리와, 그 자리에 걸친 단추를 찾는다. */
+function coveredArrows(shown) {
+  const nodes = [...document.querySelectorAll(arrowKeepOut)].map(node => [node.id, boxOf(node)]).filter(([, box]) => box.width && box.height);
+  const zones = new Float64Array(nodes.length * 4), width = screenWidth(), height = screenHeight(), phone = document.body.dataset.device === 'phone';
+  let filled = 0;
+  for (const [id, box] of nodes) filled = arrowZone(zones, filled, id, box);
+  const buttons = [...document.querySelectorAll('#mode-switch, #battle-pause, #battle-records, .music-key, #fire-pad button, #battle-breach button, #battle-map, #battle-cam')].filter(shown).map(node => [node.id || node.className || node.dataset.touch, boxOf(node)]);
+  const hit = new Set(), size = arrowSize(false, phone), most = 6;
+  for (let shift = 0; shift < 8; shift++) {
+    const marks = edgeMarkers();
+    marks.reset();
+    for (let edge = 0; edge < 4; edge++) for (let i = 0; i < most; i++) {
+      const at = arrowInset + ((edge % 2 ? height : width) - arrowInset * 2) * (i + shift / 8) / most;
+      marks.add({ edge, x: at, y: at, distance: i }, most);
+    }
+    marks.place(width, height, arrowInset, zones, filled, (row, x, y) => {
+      for (const [name, box] of buttons) if (x + size / 2 > box.left && x - size / 2 < box.right && y + size / 2 > box.top && y - size / 2 < box.bottom) hit.add('화살촉↔' + name);
+    });
+  }
+  return [...hit];
+}
 
 window.rects = () => {
   const out = {};
@@ -181,7 +218,7 @@ window.rects = () => {
     add('menu-armory', $('.command-armory'));
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
-  const small = [], clipped = [];
+  const small = [], clipped = coveredArrows(shown);
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
   for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #mode-switch, #battle-debrief button, #argos-archive header button')) {
     if (!shown(element)) continue;

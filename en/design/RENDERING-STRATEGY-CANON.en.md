@@ -6,7 +6,7 @@
 
 2026-12-05
 
-**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second.**
+**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second. Batch objects that share a material on every device; touch devices also skip triangles narrower than 2 pixels on screen.** [Batches and levels](#batches-and-levels)
 
 Render buildings using their actual footprints, heights based on floor counts, exterior wall textures, and roofs. Render the ground using terrain derived from contour lines and satellite land cover, streets using Gwangju's road surfaces, sidewalks, and crosswalks, and water using water surfaces, shorelines, and embankments. Use the same code and materials inside the region and around it. Do not substitute simplified rectangular buildings or paint the ground into a background image. Reduce detail with camera distance only for small features that occupy a few pixels on screen.
 
@@ -99,6 +99,54 @@ Region data is used for the 2D map, place markers, and the 3D map that opens a s
 
 The 3D map streams terrain tiles across Gwangju in a single coordinate system, with no region boundaries ([Continuous map](#seamless-map)). Region data is used for the 2D map, place markers, and 3D mode with `tiles=0`.
 
+## Batches and levels
+
+Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
+
+- **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
+- **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
+- **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
+
+Batching was turned on for desktops on 2026-12-24. The same battle was measured for 20 seconds at a time in headless WebKit at 1920×1080 (pixel ratio 1), alternating twice between batched and unbatched builds. Draw time is the main-thread time spent drawing one frame.
+
+| Per frame | Before, run 1 | Before, run 2 | After, run 1 | After, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average draw time | 6.12ms | 6.76ms | 4.21ms | 3.98ms |
+| Average script time | 9.09ms | 10.02ms | 7.38ms | 6.89ms |
+| Median draw calls | 1,034 | 1,047 | 501 | 510 |
+| 95th percentile interval around enemy appearances | 22ms | 31ms | 20ms | 20ms |
+| Frames over 33ms | 0 | 3 | 4 | 0 |
+
+Five views from the same spot were compared with the unbatched build in headless Chrome at 1920×1080. Leaves and the radar panel differ even between runs of the same build. In the distant view without leaves, 0.055% of the pixels outside the radar panel differed, all of them speckle in the windows of distant buildings. Three buildings each were brought down on Eulji-ro and Gangnam-daero in WebKit at 1920×1080: only those buildings fell, and their neighbours looked the same as in the unbatched build.
+
+In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x speed for 30 seconds at a time while new tiles arrived. In a first pair of runs, 12 frames exceeded 33ms before batching and 26 after. Four more runs, in the order before, after, after, before, did not repeat that.
+
+| Driving | Before, run 1 | After, run 1 | After, run 2 | Before, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average script time | 8.92ms | 8.32ms | 6.97ms | 8.31ms |
+| 95th percentile interval | 24ms | 24ms | 22ms | 23ms |
+| 99th percentile interval | 28ms | 28ms | 26ms | 26ms |
+| Frames over 33ms | 1 | 1 | 0 | 0 |
+| Longest frame | 35ms | 55ms | 31ms | 32ms |
+
+## Skip ground color work that never reaches the screen
+
+On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
+
+- **Read the road cover first.** Pixels fully covered by roadway skip the soil, grass, paving, and sidewalk colors. Pixels without grass skip its color, roughness, and normal. Pixels too far away to show blades skip the blades.
+- **Read both plan maps only in the band where they blend.** Everywhere else, read one.
+- **Use `textureGrad` inside branches.** Compute the distance between pixels once, outside the branch. The mip level of `texture2D` inside a branch is undefined.
+
+[Ground shader](../../game-map/src/world-real/terrain-shader.js) · [Road surface colors](../../game-map/src/world-real/street-surface.js)
+
+Both shaders were compiled ahead of time on the production build on an iPhone Air and alternated for fifteen rounds during battle. The median frame went from 43.1 ms to 41.2 ms. The difference within a round was 2.3 ms, and twelve rounds were faster. Before-and-after captures of Euljiro, Yeouido Park, Namsan, and the Hangang Park in WebKit at phone size differ in 0.006 to 0.019% of pixels.
+
+Reading fewer textures on walls does not help. Skipping the finish hidden behind glass and the grime and grain that get multiplied by zero changes 74 of 2.2 million pixels, but over twelve alternating rounds of the Euljiro battle on an iPhone Air the difference within a round was 0.0 ms. The change was not kept.
+
+## Dust overdraw
+
+Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
+
 ## Shadows
 
 Sunlight shadows use a single depth map from one directional light. [Lighting](../../game-map/src/world-real/lighting.js) · [Shadow filtering](../../game-map/src/world-real/shadow-filter.js)
@@ -108,9 +156,10 @@ Sunlight shadows use a single depth map from one directional light. [Lighting](.
 | Shadow map | 2,048² (24-bit depth + unused R8 color). 1,024² at step 6 of [Reducing graphics quality](#reducing-graphics-quality) |
 | Filtering | 3×3 quadratic B-spline-weighted PCF. The weights of three texels are split into two pairs so 4 hardware comparison filter taps produce the weighted sum of nine texels. This uses 1 fewer tap than the three.js default (5 Vogel disk taps + per-pixel rotation noise) and produces no noise pattern |
 | Slope correction | Screen-space derivatives (dFdx·dFdy) give the shadow depth slope of the receiving surface, which is used to offset the comparison depth at each tap. The offset is clamped to ±0.0015 of the depth range (about 1.5m for a typical shadow range). The existing `bias` and `normalBias` stay the same |
-| When the map is redrawn | When the ground visible to the camera shifts by more than 12% of the shadow coverage, when the coverage size changes, or when the sun moves more than 0.5° (2 minutes of clock time). A change in light color alone does not trigger a redraw |
+| When the map is redrawn | When the ground visible to the camera shifts by more than 12% of the shadow coverage, when the coverage size changes, or when another light or shot moves the sun more than 0.125°. A change in light color alone does not trigger a redraw |
+| While time runs | Every time the sun moves 0.125° (30 seconds of clock time) a new shadow map is drawn aside. Its 2×2 squares are drawn one every two frames and swapped in whole after 8 frames. After a late frame, or one whose work passed 9ms, it rests up to seven times. If meanwhile the camera moves more than 12% of the shadow coverage or a new object appears, the partial map is dropped and drawn at once. A map entered by descending from flight draws these in four squares too: outside the coverage it starts the new area over in squares, and a new object is taken in after the map being drawn is finished. During flight it is one square every frame. One 2,048² depth map (12MB) and one 1,024² map (3MB) are created the first time squares are used |
 
-For each pixel that receives shadows, hardware comparison samples drop from 5 → 4, and the shader adds 2 derivative operations and about 20 multiplications. Each shadow redraw renders the shadow casters within the shadow coverage one additional time. When the map follows the current time, the sun triggers a redraw at most once every 2 minutes. Previously, the map redrew shadows whenever a time button or a viewpoint change reapplied the lighting. Now, a lighting update triggers a redraw only when the sun has moved more than 0.5°. Draw calls, triangle counts, and memory use stay the same. Frame measurements will be taken together after 2026-12-15 00:50.
+For each pixel that receives shadows, hardware comparison samples drop from 5 → 4, and the shader adds 2 derivative operations and about 20 multiplications. Each shadow redraw renders the shadow casters within the shadow coverage one additional time. When the map follows the current time, the sun has it draw four squares a minute. Previously, the map redrew shadows whenever a time button or a viewpoint change reapplied the lighting. Now, a lighting update triggers a redraw only when the sun has moved more than 0.125°. Draw calls, triangle counts, and memory use stay the same. Frame measurements will be taken together after 2026-12-15 00:50.
 
 ## Tree counts and rendering cost
 
@@ -141,18 +190,65 @@ In the same 25 tiles, rail tracks average 33,699 triangles and 0.30MB per tile. 
 
 ## Reducing graphics quality
 
+Map battles have no quality reduction steps. Exploration reduces effects only, in the order listed under [Slow devices](#slow-devices).
+
 In Namsan and Jongno, if a model module fails to load or a model generation step fails, the map does not substitute generic buildings. If the failure occurs while opening the map, it displays an error and a button to reopen it. If a new tile fails after the map has opened, the user can close and reopen the affected view.
 
-The initial rendering pixel ratio is the lower of the device pixel ratio and 2. A ratio of 3 is costly on phones, and text and edges remain sharp at 2. Desktop uses the same cap.
+### Resolution
 
-If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms), the map reduces quality one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. Screen size and buttons stay the same. [Resolution adjustment code](../../game-map/src/world-real/frame-budget.js)
+Each device has one fixed resolution, and the map does not change it during play. Exploration and battle use the same value. The map keeps its speed by drawing less. On 2026-12-23 the user removed automatic adjustment and had iPhone and Galaxy match the iPad's image quality.
 
-1. Namsan and Jongno–Gwanghwamun keep their initial pixel ratio and skip to step 2. In other regions, each reduction sets the rendering resolution to 80% of its previous value. The reductions stop at a pixel ratio of 1. If a reduction fails to improve performance by at least 7%, the map restores the previous resolution and moves to step 2.
-2. Render the river’s mirror reflections once every three frames.
-3. Turn off reflections on wet roads.
-4. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
-5. Turn off multisampling and smooth edges in the final pass.
-6. Reduce the shadow map from 2,048 to 1,024.
+iPhone, Galaxy, and iPad fit within 1,440 pixels on the long side and 1,040 pixels on the short side. Desktop fits within 1,920 pixels on the long side and 1,080 pixels on the short side. The map never renders more densely than the device pixel ratio. Buttons and text use the full resolution of the device screen. [Resolution calculation](../../game-map/src/world-real/draw-ratio.js)
+
+| Screen | Screen points | Rendering resolution |
+| --- | --- | --- |
+| iPad Air 13, full screen | 1366×1024 | 1387×1040 |
+| iPhone Air, Home Screen app | 912×420 | 1440×663 |
+| Galaxy S25 FE, Chrome | 755×297 | 1440×566 |
+| MacBook | 1512×860 | 1898×1080 |
+| Desktop | 1920×1080 | 1920×1080 |
+
+### Slow devices
+
+If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1 times 16.7ms) during exploration, the map reduces effects one step at a time in the order below. After each step, it measures another 36 frames and moves to the next step if the frame rate is still too low. [Effect adjustment code](../../game-map/src/world-real/frame-budget.js)
+
+1. Render the river's mirror reflections once every three frames.
+2. Turn off reflections on wet roads.
+3. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
+4. Turn off multisampling and smooth edges in the final pass.
+5. Reduce the shadow map from 2,048 to 1,024.
+
+### Picture sizes per device class
+
+There are three classes: desktop, tablet, and phone. [One file](../../game-map/src/world-real/picture-size.js) sets the class and the size of every picture. Compression comes after the size: a picture that is compressed but has the same pixels has not been split by class. Desktop pictures keep their original sizes.
+
+| Picture (pixels per side) | Phone | Tablet | Desktop |
+| --- | ---: | ---: | ---: |
+| Tank armor (color, normal, roughness, metal) | 256 | 384 | 512 |
+| Tank tracks | 128 | 192 | 256 |
+| Facade and window color | 256 | 384 | 512 |
+| Window roughness and light | 128 | 192 | 256 |
+| 24 building finishes | 256 | 384 | 512 |
+| Fortress stone | 512 | 768 | 1024 |
+| Wreckage of destroyed enemies | 256 | 384 | 512 |
+| Enemy unit color / surface | 448 / 128 | 608 / 192 | 1120 / 320 |
+| Tires of enemy armored vehicles | 128 | 192 | 256 |
+| Red lens / halo of the tank | 128 / 64 | 192 / 96 | 256 / 128 |
+| Lettering on the escort drop crate | 256 | 384 | 512 |
+| Ground and concrete photo / grass photo | 384 / 256 | 576 / 384 | 768 / 512 |
+| Distant ground | 1024 | 1536 | 2048 |
+| One road letter (256 cells) | 64 | 96 | 128 |
+| One shop sign | 88×16 | 132×24 | 176×32 |
+| One projecting sign | 20×102 | 30×153 | 40×204 |
+| Leaves of one branch | 128 | 192 | 256 |
+| One distant tree (144 cells) | 80 | 104 | 128 |
+| One dust or smoke frame (8 frames), wall cracks | 128 | 192 | 256 |
+| One ground billboard | 384×192 | 576×288 | 768×384 |
+
+- Tank and wreckage pictures are drawn at the original size and then [reduced](../../game-map/src/pictures/fitted.js), so rivets and seams stay in place on every class.
+- For ground, concrete, and grass photos and the distant ground, the [build](../../game-map/tools/pack-pictures.mjs) makes one file per class, and a device downloads only its own. Photos are packed as [ETC](../../game-map/src/pictures/etc.js); desktops keep the original file. The distant ground is 0.42MB on phones, 0.80MB on tablets, and 1.09MB on desktops.
+- A worker cannot tell the device class. The page sends the size in a message.
+- Noise pictures of 128² or smaller (flames, fine ground grain) are the same on every class. Reducing them erases the fine grain, and each one takes 0.09MB.
 
 ## Memory and stutter
 
