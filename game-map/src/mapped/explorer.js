@@ -7,7 +7,7 @@ import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
-import { openingLight } from './flight-clock.js';
+import { openingLight, withClock } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { myLocation } from './my-location.js';
 import { dayTimes } from './day-time.js';
@@ -455,7 +455,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   async function choose(next, keep = false, there) {
     if(!['2d','3d'].includes(next)||loading===next||(!keep&&mode===next&&renderer))return;
     if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.battleReady})){
-      const address=new URLSearchParams(location.search);address.set('view','2d');
+      const address=withClock(location.search,clock);address.set('view','2d');
       history.replaceState(history.state,'','?'+address);
       reloadInFront();
       await new Promise(()=>{});
@@ -477,6 +477,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       loading=null;
       parked=null;
       renderer.suspend(false);
+      // 2D 지도를 보는 동안 바뀐 시각이다.
+      renderer.light(sun('3d'));
       if(there)renderer.moveTo(data.places.landmarks,tileFrame(tileIndex,opened).point(there[1],there[0]));
       stops.replaceChildren();stopButtons=[];printStops();
       if(!keep){
@@ -821,7 +823,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(reopensFor({touch:apart,next,tiled:Boolean(renderer?.tiled),broken:battleBroken,closed:guard.closed,outdated})){
         // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
         if(!next)dropBattle(window);
-        if(!fromHistory||!apart)history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,next,center));
+        if(!fromHistory||!apart)history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(withClock(location.search,clock),city.id,region.id,next,center));
         reloadInFront();
         await new Promise(()=>{});
       }

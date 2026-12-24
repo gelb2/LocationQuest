@@ -50,3 +50,23 @@ test('지도 노을의 하늘빛과 햇빛 색을 보정하고 낮과 밤의 빛
     assert.deepEqual(profile, sunLight(when));
   }
 });
+
+test('화면을 새로 여는 주소에 적은 시각은 그대로 다시 열린다', async () => {
+  const { withClock } = await import('./mapped/flight-clock.js');
+  const address = withClock('?city=seoul&view=3d&light=night', { day: 347, minute: 831.6 });
+  assert.equal(address.get('clock'), '13:51');
+  assert.equal(address.get('date'), '12-13');
+  assert.equal(address.get('city'), 'seoul');
+  assert.deepEqual(openingLight(address).clock, { day: 347, minute: 831 });
+  for (const clock of [{ day: 1, minute: 0 }, { day: 365, minute: 1439 }, { day: 60, minute: 65 }])
+    assert.deepEqual(openingLight(withClock('', clock)).clock, clock);
+});
+
+test('뒤에 둔 3D 지도로 돌아오면 2D 지도에서 고른 시각의 빛을 넣는다', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
+  const back = source.match(/renderer\.suspend\(false\);([\s\S]*?)return renderer;/)[1], lit = [];
+  const run = new Function('renderer', 'sun', 'there', 'stops', 'keep', 'printStops', 'let stopButtons;' + back);
+  run({ light: clock => lit.push(clock) }, view => view + ' 21:00', undefined, { replaceChildren() {} }, true, () => {});
+  assert.deepEqual(lit, ['3d 21:00']);
+});
