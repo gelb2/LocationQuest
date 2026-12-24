@@ -152,7 +152,7 @@ export function wireDrivers() {
   /** 이 자리에 서면 얼마나 위험한가(0~1). */
   function danger(c, x, z) {
     if (!field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z)) return 1;
-    for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < 1.2) return 1;
+    for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) < 1.2) return 1;
     if (ruined(x, z)) return 1;
     let worst = 0;
     if (c.state !== 'charge') { const d = hypot(x - tankRoot.position.x, z - tankRoot.position.z); worst = d < 10 ? 1 : d < 17 ? (17 - d) / 9 : 0; }

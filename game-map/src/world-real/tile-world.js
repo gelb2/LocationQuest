@@ -32,6 +32,8 @@ import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
+import { liftCover, splitOverRoad } from '../mapped/over-road.js';
+import { roadCoverSteps } from './road-covers.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from './buildings.js';
@@ -576,8 +578,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       yield* buildingSettingsSteps(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }
-    if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
+    // 길 위의 역과 덮개는 땅을 차지하지 않는다. 길, 주차, 공원, 접지 음영이 읽는 건물 목록에서 떼어 따로 짓는다.
+    const over = seoulCity ? splitOverRoad(data) : { away: new Set(), covers: [] };
+    if (over.away.size) { tile.unbuilt = [...over.away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !over.away.has(id)); }
     const { plain, terminal, frontage, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
+    data.structures.covers = over.covers.map(item => liftCover(item, data.mobility.roads, roadAt, terrainAt)).filter(Boolean);
     // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
     const level = tile.riverLevel = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
@@ -657,8 +662,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
-      landmarksHere = seoul.seoulPlans(data, terrainAt);
-      const owned = new Set(seoul.standsIn(landmarksHere, data.structures.buildings));
+      // 자벌레처럼 길 위에 뜬 명소도 자기 건물 기록을 찾아야 모형이 선다.
+      const recorded = [...data.structures.buildings, ...over.covers];
+      landmarksHere = seoul.seoulPlans(over.covers.length ? { ...data, structures: { ...data.structures, buildings: recorded } } : data, terrainAt);
+      const owned = new Set(seoul.standsIn(landmarksHere, recorded));
       for (const id of owned) { replaced.add(id); partIds.delete(id); }
       // Its own model wins over a class model the settings name for the same building.
       tile.partModels = tile.partModels.filter(({ item }) => !owned.has(item.id));
@@ -735,6 +742,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
+        const taken = new Set(seoul?.standsIn(landmarksHere, data.structures.covers) ?? []), covers = data.structures.covers.filter(({ id }) => !taken.has(id) && !battle?.fallen.get(tile.id)?.has(id));
+        yield* roadCoverSteps(group, covers, mats, terrainAt);
         let noted = 0;
         for (const item of data.structures.buildings) {
           if (++noted % 256 === 0) yield;

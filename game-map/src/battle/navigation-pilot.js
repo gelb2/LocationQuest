@@ -58,7 +58,7 @@ export function navigationPilot() {
     for (let d = 8; d <= 34 && !blocked; d += 4) {
       const x = p.x + d * dx, z = p.z + d * dz;
       for (const b of field.cellOf(x, z)) {
-        if (b.isDeck || b.state !== 'intact' || b.baseY > p.y + 6 || b.baseY + b.h < p.y + 1 || field.gap(b, x, z) > 4) continue;
+        if (b.isDeck || b.over || b.state !== 'intact' || b.baseY > p.y + 6 || b.baseY + b.h < p.y + 1 || field.gap(b, x, z) > 4) continue;
         blocked = b;
         break;
       }

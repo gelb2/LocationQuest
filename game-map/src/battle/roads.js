@@ -66,7 +66,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   function passable(x, z, y, deck) {
     if (!field.ready2(x, z)) return true;
     if (!field.deckAt(x, z, y + .5) && (deck || field.water(x, z) === 1)) return false;
-    return !field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0);
+    return !field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0);
   }
   let gathering;
   /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. 한 번에 다 모으면 프레임 하나가 30ms 넘게 밀린다. */
@@ -115,7 +115,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       yield;
       for (let from = 0; from < houses.length; from += 800) {
         const buildings = [];
-        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring); }
+        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && !b.over && near([b.x, b.z])) buildings.push(b.ring); }
         if (buildings.length) send({ buildings });
         yield;
       }
@@ -233,7 +233,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       if (deckY === undefined) return 'candidate';
       spot.y = deckY;
     }
-    if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
+    if (field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
     if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';
   }
   function reserved(slot, x, z, gap, sameKind) {
@@ -498,7 +498,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       const n = Math.max(1, Math.round(length / 2)), rx = -dz / length * side, rz = dx / length * side;
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
         let px = ax + dx * k / n + rx, pz = az + dz * k / n + rz;
-        if (field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
+        if (field.near(px, pz, 2).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
         out.push([px, pz]);
       }
     }
@@ -574,7 +574,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     return best;
   }
   function walled(x, z) {
-    for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
+    for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
     return false;
   }
   /** 비켜 갈 틈이 없어 지나치는 중인 앞차. 그 밖의 적과는 겹치지 않는다. */

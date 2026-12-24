@@ -15,12 +15,12 @@ export function createDetour(field, enemies) {
   function open(x, z) {
     for (let k = 0; k < count; k += 3) if ((others[k] - x) ** 2 + (others[k + 1] - z) ** 2 < others[k + 2]) return false;
     if (deck ? !field.deckAt(x, z, high + .5) : field.water(x, z) === 1 && !field.deckAt(x, z, high + .5)) return false;
-    for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < clearance) return false;
+    for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) < clearance) return false;
     return true;
   }
   /** 벽에 붙어 선 자리에서 첫 칸까지. 그 사이가 막히면 첫걸음에 다시 닿는다. */
   function leaves(x, z) {
-    for (let t = .25; t < 1; t += .25) for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, west + half + (x - west - half) * t, north + half + (z - north - half) * t) === 0) return false;
+    for (let t = .25; t < 1; t += .25) for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, west + half + (x - west - half) * t, north + half + (z - north - half) * t) === 0) return false;
     return true;
   }
   function begin(p, path, from, out) {
