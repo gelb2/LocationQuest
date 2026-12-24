@@ -60,3 +60,9 @@ test('하늘빛과 두 거리와 켜진 등의 수를 공용 값의 끝에 적�
   assert.deepEqual([...out.slice(from, from + 8)], [0, 1, 2, farPaint.to ** 2, 3, 4, 5, farPaint.from ** 2]);
   assert.equal(out[19], 0);
 });
+
+test('금속은 먼 길에서도 해와 등의 반짝임과 하늘 그림을 남긴다', () => {
+  const end = farOnly('');
+  assert.equal(end.match(/if \( farMetal \) farGlint \+= lit \* BRDF_GGX/g).length, 2);
+  assert.match(end, /material\.roughness > 0\.45 && ! farMetal \? /);
+});

@@ -84,6 +84,8 @@ export const farOnly = text => text + `
 	}
 	if ( farShare > 0.0 ) {
 		vec3 farDirect = vec3( 0.0 ), farGlint = vec3( 0.0 );
+		// A metal shows what it mirrors: it keeps the glint of the sun and the lamps, and reads the sky picture.
+		bool farMetal = material.metalness > 0.1;
 		#if NUM_DIR_LIGHTS > 0
 			#pragma unroll_loop_start
 			for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
@@ -96,8 +98,7 @@ export const farOnly = text => text + `
 							lit *= mix( 1.0, texture( directionalShadowMap[ i ], at ), directionalLightShadows[ i ].shadowIntensity );
 					#endif
 					farDirect += lit;
-					// Only metal keeps the sun's glint: it is most of what a metal shows.
-					if ( material.metalness > 0.1 ) farGlint += lit * BRDF_GGX( directionalLights[ i ].direction, geometryViewDir, normal, material );
+					if ( farMetal ) farGlint += lit * BRDF_GGX( directionalLights[ i ].direction, geometryViewDir, normal, material );
 				}
 			}
 			#pragma unroll_loop_end
@@ -105,7 +106,10 @@ export const farOnly = text => text + `
 		for ( int i = 0; i < int( frameLit ); i ++ ) {
 			vec3 toLamp = frameLamps[ i * 2 ].xyz - geometryPosition;
 			float away = max( length( toLamp ), 0.001 );
-			farDirect += frameLamps[ i * 2 + 1 ].xyz * ( getDistanceAttenuation( away, frameLamps[ i * 2 ].w, frameLamps[ i * 2 + 1 ].w ) * saturate( dot( normal, toLamp ) / away ) );
+			toLamp /= away;
+			vec3 lit = frameLamps[ i * 2 + 1 ].xyz * ( getDistanceAttenuation( away, frameLamps[ i * 2 ].w, frameLamps[ i * 2 + 1 ].w ) * saturate( dot( normal, toLamp ) ) );
+			farDirect += lit;
+			if ( farMetal ) farGlint += lit * BRDF_GGX( toLamp, geometryViewDir, normal, material );
 		}
 		vec3 farAround = getFarSky( normal ), farAmbient = ambientLightColor;
 		#if NUM_HEMI_LIGHTS > 0
@@ -121,7 +125,7 @@ export const farOnly = text => text + `
 		farGloss *= 1.05 - 0.6 * material.roughness * material.roughness * ( 1.0 - farGloss );
 		farGloss += ( 0.07 + 0.93 * farSmooth * farSmooth ) * pow2( pow2( farFacing ) ) * farFacing * ( 1.0 - farGloss );
 		vec3 farBody = material.diffuseContribution * RECIPROCAL_PI;
-		vec3 farMirror = material.roughness > 0.45 ? farAround * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, normal, material.roughness );
+		vec3 farMirror = material.roughness > 0.45 && ! farMetal ? farAround * RECIPROCAL_PI : getIBLRadiance( geometryViewDir, normal, material.roughness );
 		reflectedLight.directDiffuse = mix( reflectedLight.directDiffuse, farDirect * farBody * ( 1.0 - material.specularColor ), farShare );
 		reflectedLight.directSpecular = mix( reflectedLight.directSpecular, farGlint, farShare );
 		reflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse, ( farAround + farAmbient ) * farBody * ( 1.0 - farGloss ), farShare );
