@@ -5,6 +5,7 @@ import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
 import { hanMask } from './far-han.js';
 import { farGroundEdge } from './far-ground-edge.js';
+import { groundSquares, tileLeft } from './far-ground-grid.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
 import { tier, touch } from './picture-size.js';
@@ -152,7 +153,7 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight, phone = touch } = {}) {
   const { pitch } = meta.heights, size = terrain?.side ?? meta.heights.size;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
@@ -256,6 +257,20 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     aerialGround.frustumCulled = false;
   }
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
+  const squares = geometry.index.array.slice(), drawnFor = {};
+  geometry.index.setUsage(THREE.DynamicDrawUsage);
+  /** 지은 조각에 덮인 칸과 그리는 끝 밖의 칸을 뺀다. 거리는 100m 단위로 넉넉히 잡아 그리는 끝이 조금씩 바뀌는 동안 다시 모으지 않는다. */
+  function thin(x, z, cellMask, west, north, size, inner, outer) {
+    inner = Math.floor(inner / 100) * 100; outer = Math.ceil(outer / 100) * 100;
+    if (drawnFor.x === x && drawnFor.z === z && drawnFor.cells === cellMask && drawnFor.west === west && drawnFor.north === north &&
+        drawnFor.size === size && drawnFor.inner === inner && drawnFor.outer === outer) return;
+    Object.assign(drawnFor, { x, z, cells: cellMask, west, north, size, inner, outer });
+    const index = geometry.index;
+    const count = groundSquares(index.array, squares, { count: cells, pitch, middle: [x, z], cells: cellMask, corner: [west, north], size, inner, outer });
+    geometry.setDrawRange(0, count);
+    index.clearUpdateRanges();
+    if (count) { index.addUpdateRange(0, count); index.needsUpdate = true; }
+  }
   const mesh = new THREE.Mesh(geometry, material);
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
   // The river's mirror leaves out this layer.
@@ -480,16 +495,21 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       }
       if (!shown) return;
       mesh.position.set(sx, 0, sz);
+      if (mesh.visible) thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
         bearing.dot(seenAlong) < .9988);
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
-      const shaderMask = battle || flight;
-      const near = shaderMask ? -1 : inner, reach = boxPick({ outer, battle, touch }), mask = shaderMask ? 0 : cells;
+      // A phone draws these boxes for the whole battle, so it leaves out the ones inside standing tiles.
+      // Those tiles draw to the end of the view themselves. The boxes are picked again only when such a tile leaves.
+      const shaderMask = battle || flight, lean = battle && phone && !flight;
+      const near = lean ? Infinity : shaderMask ? -1 : inner, reach = boxPick({ outer, battle, touch: phone });
+      const mask = lean || !shaderMask ? cells : 0;
+      const changed = lean ? tileLeft(pickedFor, cells, corner, size) : !flight && pickedFor.cells !== mask;
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
-          pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||
+          pickedFor.inner !== near || pickedFor.outer !== reach || changed ||
           pickedFor.size !== size || pickedFor.aerial !== aerial || pickedFor.flying !== flight) {
         Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
         pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);

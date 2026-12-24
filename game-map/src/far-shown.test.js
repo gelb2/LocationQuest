@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
-import { boxPick, cityReach } from './world-real/far-ground.js';
+import { PerspectiveCamera } from 'three';
+import { boxPick, cityReach, makeFarGround, readBoxes } from './world-real/far-ground.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -80,4 +81,57 @@ test('위에서 볼 때 먼 명소는 먼 건물 상자와 같은 거리까지 �
   assert.equal(cityReach, 15500);
   const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
   assert.match(world, /landmarksFar\.update\(target, drawn, above \? cityReach : end,/);
+});
+
+/** 75m 격자 200칸의 평평한 땅. 상자는 가운데 조각에 하나, 동쪽 옆 조각에 하나다. */
+function phoneFar(t) {
+  const span = 200 * 75, at = (x, z) => [x, z].flatMap(v => { const n = Math.round(v / span * 65535); return [n & 255, n >> 8]; });
+  const [a, b] = [at(7500, 7500), at(8200, 7500)];
+  const bytes = new Uint8Array([a[0], a[1], b[0], b[1], a[2], a[3], b[2], b[3], 12, 12, 12, 12, 0, 0, 20, 20, 0, 0]);
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 200, pitch: 75 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(40000), {}, readBoxes(bytes, 2), [0, 0], { phone: true });
+  t.after(() => far.dispose());
+  const ground = far.mesh.getObjectByName('Far ground').geometry, boxes = far.mesh.getObjectByName('Far buildings').geometry;
+  const corner = [7500 - 2400, 7500 - 2400], camera = new PerspectiveCamera();
+  const look = (cells, options = {}) => {
+    far.update(camera, { x: 7500, z: 7500 }, { inner: 760, outer: 800, cells, corner, size: 960, shown: true, battle: true, ...options });
+    return { triangles: Math.min(ground.drawRange.count, ground.index.count) / 3, boxes: boxes.instanceCount };
+  };
+  return { look, ground };
+}
+const middle = 1 << 12, east = 1 << 13;
+
+test('휴대폰 전투에서 지은 조각 안의 먼 상자와 땅은 GPU에 보내지 않는다', t => {
+  const { look } = phoneFar(t), bare = look(0), one = look(middle), two = look(middle | east);
+  assert.equal(bare.boxes, 2);
+  assert.ok(bare.triangles < 1200, `그리는 끝 밖의 땅도 보낸다: ${bare.triangles}`);
+  assert.ok(one.triangles < bare.triangles - 200 && two.triangles < one.triangles, `${bare.triangles} → ${one.triangles} → ${two.triangles}`);
+  assert.equal(look(middle, { outer: 1000 }).boxes, 1);
+});
+
+test('조각이 내려가면 그 프레임에 먼 땅과 상자가 돌아오고, 조각이 서는 동안에는 상자를 다시 고르지 않는다', t => {
+  const { look } = phoneFar(t);
+  const bare = look(0);
+  assert.equal(look(middle).boxes, 2, '새로 선 조각의 상자는 셰이더가 버린다');
+  assert.equal(look(middle, { outer: 1000 }).boxes, 1);
+  assert.deepEqual([look(0, { outer: 1000 }).boxes, look(0).triangles], [2, bare.triangles]);
+});
+
+test('먼 땅에서 뺀 칸은 모두 지은 조각에 덮이거나 그리는 끝 밖이다', t => {
+  const { look, ground } = phoneFar(t);
+  look(middle | east);
+  const { position } = ground.attributes, kept = new Set(ground.index.array.subarray(0, ground.drawRange.count));
+  const cell = v => Math.floor((v + 2400) / 960);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    if (kept.has(i) || Math.hypot(x, z) > 800) continue;
+    assert.ok(cell(z) === 2 && (cell(x) === 2 || cell(x) === 3), `${x}, ${z}가 비었다`);
+  }
+});
+
+test('위에서 볼 때는 그리는 거리 안에서 지은 조각에 다 덮인 칸만 뺀다', t => {
+  const { look } = phoneFar(t), all = 96 * 96 * 2;
+  assert.equal(look(0, { outer: 1e9, battle: false }).triangles, all);
+  const seen = look(middle, { outer: 1e9, battle: false }).triangles;
+  assert.ok(seen < all && seen > all - 2 * (960 / 75) ** 2, String(seen));
 });
