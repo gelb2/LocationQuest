@@ -539,10 +539,16 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   // 뒤로 처지거나 멀어진 적은 우리 전차 최고 속도의 1.5배로 쫓아와, 주포가 돌아보는 60m 안에 든다.
   // 배율은 유닛의 평소 속도마다 다르고 세 배보다 작아지지 않는다.
   const frontLimit = Math.cos(front);
-  function pace(p, own) {
+  const shaded = 4;
+  function pace(e, p, own) {
     const chaseSpeed = Math.max(3, 1.5 * late.steeringPolicy.maxFwd / own);
     const dx = p.x - tankRoot.position.x, dz = p.z - tankRoot.position.z, away = Math.hypot(dx, dz);
     if (away > FCS_SPECS.main.maxRange) return chaseSpeed;
+    // 건물에 가려 있으면 가까이 있어도 주포가 닿지 않는다. 모퉁이에서 잠깐 가린 것은 넘긴다.
+    if (e.kind !== 'air') {
+      if (field.sees(e)) e.shownAt = field.clock;
+      else if (field.clock - (e.shownAt ??= field.clock) > shaded) return chaseSpeed;
+    }
     if (field.driven()) return 1;
     const yaw = field.travelYaw();
     return dx * Math.sin(yaw) + dz * Math.cos(yaw) < frontLimit * away ? chaseSpeed : 1;
@@ -572,7 +578,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     return false;
   }
   field.moveEnemy = (e, dt, ts) => {
-    const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(p, own);
+    const p = e.root.position, tank = tankRoot.position, own = e.kind === 'air' ? airSpeed : e.speed ?? 2, fast = e.pace = pace(e, p, own);
     if (e.kind === 'air') {
       if (e.stationary) return 0;
       // 원본처럼 원을 돌되, 원을 원본 거리까지 좁히고 중심이 탱크를 따라간다. 지붕보다 8m 위를 지킨다.

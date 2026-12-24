@@ -24,7 +24,7 @@ export function renewState(e, x, z) {
   e.stuck = e.lost = e.buried = e.inWall = e.close = e.dived = false;
   e.fall = 0; e.fellAt = -9;
   e.foe = e.foeAt = e.foeSeen = e.foeSeenAt = e.seen = e.seenAt = undefined;
-  e.roofAt = e.orbitTight = e.orbitGoal = e.pace = undefined;
+  e.shownAt = e.roofAt = e.orbitTight = e.orbitGoal = e.pace = undefined;
   const { nav } = e;
   if (!nav) return;
   nav.path = null; nav.none = false; nav.i = nav.wait = nav.pass = nav.turn = nav.join = 0; nav.at = nav.askAt = -99; nav.aside.length = 0;

@@ -90,3 +90,20 @@ for (const rate of [30, 60]) for (const kind of ['heavy', 'light']) {
     assert.ok(longest < 7, `${longest.toFixed(1)}초 동안 못 움직였다`);
   });
 }
+
+// 4번: 148m 안에 있어도 건물에 가리면 주포가 닿지 않는다.
+test('건물에 가려 4초가 지난 적은 148m 안에서도 추격 속도로 오고, 보이면 제 속도로 돌아온다', () => {
+  let shown = false;
+  town({ nodes: [[0, 0], [0, 200], [0, -200]], links: [0, 1, 200, 0, 2, 200], tank: [0, 190], sees: () => shown });
+  const e = enemy('heavy', 0, 60, 0, { standoff: 20 });
+  run(3, 30);
+  assert.equal(e.pace, 1, '가린 지 3초');
+  run(2, 30);
+  assert.ok(Math.abs(e.pace * e.speed - 1.5 * 8.4) < 1e-9, `가린 지 5초에 ${(e.pace * e.speed).toFixed(1)}m/s`);
+  shown = true;
+  run(1, 30);
+  assert.equal(e.pace, 1, '보인다');
+  shown = false;
+  run(3, 30);
+  assert.equal(e.pace, 1, '다시 가린 지 3초');
+});
