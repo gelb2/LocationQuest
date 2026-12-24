@@ -34,7 +34,7 @@ import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { prepareNamsanBuildings } from './buildings.js';
-import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles } from '../mapped/building-settings.js';
+import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles, publishedSettings, withEdits } from '../mapped/building-settings.js';
 import { signOf } from './factory/baked.js';
 import { openTileModels } from './tile-models.js';
 import { smallParts } from './small-attributes.js';
@@ -155,7 +155,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
   const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
   const requiredTiles = publishedBuildingTiles(city, index, editor);
-  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker }) : Promise.resolve(emptySettings());
+  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker, published: publishedSettings }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
   const named = tileNames(base, index, { signal });
   const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, unpack: unpackInWorker });
@@ -567,7 +567,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         data.manifest.namsanTower = [towerSite[0] - index.grid.west - east, index.grid.north - towerSite[1] - south];
         prepareNamsanBuildings(data);
       }
-      tile.entries = { ...tile.entries, ...drafts.get(tile.id) };
+      tile.entries = withEdits(tile.entries, drafts.get(tile.id));
       yield* buildingSettingsSteps(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }

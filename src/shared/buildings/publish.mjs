@@ -107,11 +107,35 @@ async function mergedTile({ db, store, city, tile, autoHash }) {
   const packed = packJson({ v: 1, tile, inputs: { auto: autoHash, overrides: overrides.size }, buildings });
   if (packed.raw.length > MAX_TILE_BYTES) throw blocked('TILE_TOO_LARGE', `${tile}: 발행 조각이 3MB를 넘습니다`);
   await putOnce(store, `${root(city)}/tiles/${tile}-${packed.hash}.json.gz`, packed.gz, 'application/gzip');
-  return { hash: packed.hash, overrides: overrides.size, buildings: keys.length };
+  return { hash: packed.hash, overrides: overrides.size, buildings: keys.length, keys };
+}
+
+/**
+ * 운영자가 고친 건물만 담은 조각 파일. 지도는 배포 파일에 이 값을 겹쳐 읽는다(game-map/src/mapped/building-settings.js).
+ * 조각은 저장할 때 적은 이름이나 자동 설정 판의 건물 목록(`keys`)으로 찾는다. 저장한 값 그대로 담으므로 자동 설정 판이 없는 조각도 올릴 수 있다. 고친 건물이 없으면 null.
+ */
+async function editedTile({ db, store, city, tile, keys }) {
+  const { rows } = await db.query(
+    `SELECT building_key, settings FROM (
+       SELECT DISTINCT ON (building_key) building_key, settings, origin, identity FROM building_settings
+       WHERE city = $1 ORDER BY building_key, version DESC) latest
+     WHERE (identity ->> 'tile' = $2 OR building_key = ANY($3::text[])) AND origin IN ('operator', 'restore') ORDER BY building_key`, [city, tile, keys]);
+  const buildings = Object.fromEntries(rows.filter(({ settings }) => Object.keys(settings).some((key) => key !== 'v'))
+    .map((row) => [row.building_key, row.settings]));
+  if (!Object.keys(buildings).length) return null;
+  const packed = packJson({ v: 1, tile, buildings });
+  if (packed.raw.length > MAX_TILE_BYTES) throw blocked('TILE_TOO_LARGE', `${tile}: 고친 건물 파일이 3MB를 넘습니다`);
+  await putOnce(store, `${root(city)}/edits/${tile}-${packed.hash}.json.gz`, packed.gz, 'application/gzip');
+  return packed.hash;
+}
+
+/** 지도가 첫 로딩에 한 번 받는 고친 조각 목록. 발행본이 없으면 빈 목록이다. */
+export function editsOf(city, current) {
+  return { v: 1, city, revision: current?.revision ?? 0, edits: current?.edits ?? {} };
 }
 
 function currentOf(city, revision, manifest) {
-  const body = { v: 1, city, revision, tiles: manifest.tiles };
+  const body = { v: 1, city, revision, tiles: manifest.tiles, edits: manifest.edits ?? {} };
   const text = canonicalJson(body);
   if (Buffer.byteLength(text) > MAX_CURRENT_BYTES) throw new Error('current.json이 200KB를 넘습니다');
   return Buffer.from(text, 'utf8');
@@ -133,6 +157,7 @@ async function pointCurrent({ db, store, city }) {
 
 /**
  * 발행. `tiles`는 조각 이름 배열이거나 `{조각: 새 자동 판 해시}`. 배열이면 지금 발행본의 자동 판으로 덮어쓰기만 다시 합친다.
+ * 자동 판이 없는 조각은 고친 건물 파일만 올린다.
  * `audit`은 `{조각: audit 판 해시}`로, 주면 발행 목록의 `audit`에 넣고 안 준 조각은 지금 판을 그대로 둔다.
  * 같은 때에 다른 발행이 끼면 처음부터 다시 한다(최대 3번).
  */
@@ -145,14 +170,18 @@ export async function publishBuildings({ db, store, city, actor, origin = 'opera
   for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
     const current = await latestRelease(db, city);
     const base = current?.manifest ?? { v: 1, city, tiles: {}, auto: {} };
-    const manifest = { v: 1, city, tiles: { ...base.tiles }, auto: { ...base.auto } };
+    const manifest = { v: 1, city, tiles: { ...base.tiles }, auto: { ...base.auto }, edits: { ...base.edits } };
     if (base.audit || Object.keys(audit).length) manifest.audit = { ...base.audit, ...audit };
     const changed = {};
     for (const [tile, given] of Object.entries(wanted)) {
       const autoHash = given ?? base.auto?.[tile];
-      const made = await mergedTile({ db, store, city, tile, autoHash });
-      manifest.tiles[tile] = made.hash;
-      manifest.auto[tile] = autoHash;
+      const { keys, ...made } = autoHash ? await mergedTile({ db, store, city, tile, autoHash }) : { hash: null, overrides: 0, buildings: 0, keys: [] };
+      if (autoHash) {
+        manifest.tiles[tile] = made.hash;
+        manifest.auto[tile] = autoHash;
+      }
+      const edits = await editedTile({ db, store, city, tile, keys });
+      if (edits) manifest.edits[tile] = edits; else delete manifest.edits[tile];
       changed[tile] = made;
     }
     const { rows } = await db.query('SELECT outcome, release_revision FROM publish_building_release($1, $2, $3::jsonb, $4, $5)',

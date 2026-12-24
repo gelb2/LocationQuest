@@ -3,7 +3,7 @@ import 'server-only'
 import { gunzipSync } from 'node:zlib'
 import { HttpError } from '@/shared/http/response'
 import { checkSettings, isBuildingKey, normalizeSettings, type BuildingSettings } from '@/shared/buildings/contract.mjs'
-import { publishBuildings, rollbackBuildings, type BuildingFiles } from '@/shared/buildings/publish.mjs'
+import { editsOf, publishBuildings, rollbackBuildings, type BuildingFiles } from '@/shared/buildings/publish.mjs'
 import { evidenceStore } from '@/shared/server/evidence-store.mjs'
 import { db } from '@/shared/server/postgres'
 
@@ -271,17 +271,19 @@ export async function privatePicture(kind: 'photo' | 'compare', id: string) {
   return { bytes, type }
 }
 
-/** Published files for visitors: `current`, `tiles/<tile>-<hash>`, `models/<hash>`. No database. */
+/** Published files for visitors: `current`, `edits`, `tiles/<tile>-<hash>`, `edits/<tile>-<hash>`, `models/<hash>`. No database. */
 export async function publishedFile(cityName: string, parts: string[]) {
   if (cityName !== city) return undefined
   const path = parts.join('/')
   let stored: string, hashed = true
-  if (path === 'current') { stored = 'current.json'; hashed = false }
-  else if (/^tiles\/-?[0-9]+_-?[0-9]+-[0-9a-f]{12}$/u.test(path) || /^models\/[0-9a-f]{12}$/u.test(path)) stored = path + '.json.gz'
+  if (path === 'current' || path === 'edits') { stored = 'current.json'; hashed = false }
+  else if (/^(?:tiles|edits)\/-?[0-9]+_-?[0-9]+-[0-9a-f]{12}$/u.test(path) || /^models\/[0-9a-f]{12}$/u.test(path)) stored = path + '.json.gz'
   else return undefined
   const store = evidenceStore()
   if (!store) throw new HttpError(503, 'STORE_UNAVAILABLE')
   const bytes = await store.read(`buildings/${cityName}/${stored}`)
+  // The list the map asks for once while it loads. Nothing published yet is an empty list, not an error on every visit.
+  if (path === 'edits') return { bytes: Buffer.from(JSON.stringify(editsOf(cityName, bytes && JSON.parse(bytes.toString('utf8'))))), hashed }
   // The store keeps .gz files; the answer is plain JSON and the CDN compresses it for the browser.
   return bytes && { bytes: stored.endsWith('.gz') ? gunzipSync(bytes) : bytes, hashed }
 }
