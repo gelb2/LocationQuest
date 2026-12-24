@@ -41,6 +41,8 @@ const states = {
   '가장 긴 글': ['longTicker', 'longLog', 'longTalk'],
   '가장 긴 글과 재생기': ['longTicker', 'longLog', 'player', 'longTalk'],
   '가장 긴 글과 시계': ['longTicker', 'longLog', 'time', 'longTalk'],
+  // 네 줄을 넘는 티커는 여러 장으로 나뉜다.
+  '긴 티커 나누기': ['tickerPages'],
   '재생기 열림': ['ticker', 'log', 'player', 'bubble'],
   '곡 목록': ['ticker', 'log', 'player', 'list'],
   '가득 찬 로그': ['ticker', 'fullLog'],
