@@ -236,13 +236,13 @@ export function dipRoads(tiles, { height, lasting }) {
 }
 
 /**
- * 물을 건너는 상판을 뚫고 솟은 땅을 상판 밑으로 낮추는 구간. 등고선만으로 이은 땅은 물길 위에서 부풀어 오른다.
+ * 상판을 뚫고 솟은 땅을 상판 밑으로 낮추는 구간. 등고선만으로 이은 땅은 물길 위와 입체교차 옆에서 부풀어 오른다.
  * 상판의 길이 방향으로 중심선을 놓고 양 끝 `inset`m는 이어진 길을 위해 그대로 둔다. 다리 밖의 차도를 `spared`m 넘게 낮추는 자리는 하지 않는다.
  */
 export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3, .7, .3], widest = 45, spared = .4 }) {
   const out = [], seen = new Set();
   for (const tile of tiles) for (const deck of tile.decks) {
-    if (!deck.official || !deck.water || !deck.axis || seen.has(deck.id)) continue;
+    if (!deck.official || !deck.axis || seen.has(deck.id)) continue;
     const [ax, az] = deck.axis, flat = deck.ring.map(([x, z]) => [x * ax + z * az, -x * az + z * ax]), along = flat.map(p => p[0]), across = flat.map(p => p[1]);
     const from = Math.min(...along), to = Math.max(...along), low = Math.min(...across), high = Math.max(...across), long = to - from;
     if (long < 2 * inset + 6) continue;

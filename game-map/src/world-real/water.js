@@ -30,7 +30,7 @@ export function* mappedWaterSteps(data, options) {
   const parts = [
     han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
-    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
+    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
     brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
