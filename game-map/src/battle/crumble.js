@@ -378,6 +378,11 @@ export function wireCrumble() {
     }
   }
   field.fallingNow = falling;
+  /** 조각이 닫힌 건물의 무너짐을 바로 끝낸다. 남기면 닫힌 조각에 잔해를 세우고, 조각의 자료를 기록이 붙든다. */
+  field.endFall = b => {
+    for (let i = falls.length - 1; i >= 0; i--) if (falls[i].b === b) forget(i);
+    if (b.state === 'collapsing') { b.state = 'ruined'; b.fellAt = field.clock; }
+  };
 
   // ── 잔해를 다시 밀기 ──
   // 탱크의 발밑(앞 궤도는 좁고 뒤 궤도는 넓다). `more` 는 조각의 반지름이다.
@@ -429,6 +434,17 @@ export function wireCrumble() {
   }
 
   field.updateCrumble = dt => { settle(dt); if (field.tick % 2 === 0) grind(); };
+  /** 탐색으로 나갈 때 무너지던 건물을 마저 내려놓는다. 층은 숨고 잔해가 드러난다. */
+  field.endFalls = () => {
+    for (let i = 0; i < falls.length; i++) {
+      const f = falls[i], { b } = f;
+      if (f.ended) continue;
+      for (let p = 0; p < f.parts.length; p++) if (!f.parts[p].done) finish(f, f.parts[p]);
+      if (!f.ruin) { f.ruin = true; b.rubbleMesh = field.rubble(b); }
+      f.ended = b.fellAt = field.clock;
+      b.state = 'ruined';
+    }
+  };
   field.clearCrumble = () => {
     while (falls.length) empty(falls.pop());
     pushed.b = null;

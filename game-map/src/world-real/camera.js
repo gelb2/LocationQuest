@@ -21,7 +21,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 7000);
   const close = new THREE.PerspectiveCamera(47, 1, .8, 9500);
   for (const camera of [overview, close]) for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
-  let streetView, lens, maxZoom = 2.5;
+  let streetView, lens, handed = false, maxZoom = 2.5;
   const orbit = new OrbitControls(overview, canvas);
   // As in a map app: one finger or the left button moves the map, the right button turns it, the wheel zooms.
   // Two fingers are handled below: spread to zoom, turned to turn, moved up or down together to tilt.
@@ -112,9 +112,15 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     changed();
   });
 
+  const usual = () => close.aspect < 1 ? 57 : 47;
   function view(camera, target, offset, zoom, street = false) {
     land();
     camera.userData.mapAerial = false;
+    if (handed) {
+      handed = false;
+      lens = undefined;
+      close.fov = usual();
+    }
     orbit.object = camera;
     // Beside a tall place the eye looks up at it.
     // The measuring hook's exact view (closeups.mjs) stands where it is told, however steep or far.
@@ -197,7 +203,9 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       orbit.enabled = true;
       view(close, target, camera.position.clone().sub(target), 1, 'exact');
       close.userData.mapAerial = aerial;
+      // 전투나 비행에서 이어받은 화각은 다음 구도를 잡을 때까지만 쓴다.
       lens = camera.fov;
+      handed = true;
       close.fov = lens;
       close.updateProjectionMatrix();
     },
@@ -211,7 +219,8 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     /** A fixed vertical field of view for the close camera (a photograph's lens), or the usual one with no value. */
     lens(degrees) {
       lens = degrees ?? undefined;
-      close.fov = lens ?? (close.aspect < 1 ? 57 : 47);
+      handed = false;
+      close.fov = lens ?? usual();
       close.updateProjectionMatrix();
       changed();
     },
@@ -220,7 +229,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       const size = board ? Math.max(1560 / aspect, 1040) : span * (aspect < 1 ? .56 : .48);
       Object.assign(overview, { left: -size * aspect, right: size * aspect, top: size, bottom: -size });
       close.aspect = aspect;
-      close.fov = lens ?? (aspect < 1 ? 57 : 47);
+      close.fov = lens ?? usual();
       overview.updateProjectionMatrix();
       close.updateProjectionMatrix();
       changed();

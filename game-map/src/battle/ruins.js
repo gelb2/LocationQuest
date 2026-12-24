@@ -18,7 +18,7 @@ import { GeometryBatch } from '../world-real/geometry.js';
 import { pilotisItems, pilotisSteps } from '../world-real/factory/pilotis.js';
 import { drain } from '../world-real/steps.js';
 import { hooks } from './hooks.js';
-import { twin } from './merge.js';
+import { litTwin } from './merge.js';
 import { batches } from './scene.js';
 import { bindPiece, clip, clipEach, cutCollector, cutSource, cutCounts, cutEvictions, giveBack, mountPieces, eachPiece, releaseCuts, soup, watchCuts } from './cut.js';
 import { battleWork } from './work.js';
@@ -82,6 +82,7 @@ function emptyBatch() {
 // 잔해 벽 한 칸의 꺾은 점 셋(거리, 높이)과 삼각형 둘의 모서리.
 const bend = new Float64Array(6), turnedAt = [0, 0];
 
+const rubbleColors = new Map([rubbleMat, exposedCoreMat, bldDmgMat].map(mat => [mat, mat.color.clone()]));
 let trims;
 export function wireRuins(renderer, world) {
   const { mats } = world, book = new Map();   // 건물 열쇠 → 무너진 기록. 조각이 닫혀도 남는다
@@ -91,10 +92,10 @@ export function wireRuins(renderer, world) {
   const { protectedBuilding, protectedAt } = view;
   field.ruinView = view.aim;
   // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
-  for (const mat of [rubbleMat, exposedCoreMat, bldDmgMat]) mat.color.multiplyScalar(.5);
+  // 이 재질들은 전투를 다시 만들어도 같은 것이다. 처음 색에서 셈해야 만들 때마다 더 어두워지지 않는다.
+  for (const [mat, color] of rubbleColors) mat.color.copy(color).multiplyScalar(.5);
   // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
-  const shards = new Map(mats.facades.map(mat => [mat, twin(mat)]));
-  field.lightShards = () => { for (const [mat, shard] of shards) shard.emissiveIntensity = mat.emissiveIntensity; };
+  const shards = new Map(mats.facades.map(mat => [mat, litTwin(mat)]));
   trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
   trims.color.setScalar(1);
   world.cover?.prepare([trims, rubbleMat, exposedCoreMat, bldDmgMat, ...shards.values()]);
@@ -704,6 +705,7 @@ export function wireRuins(renderer, world) {
         unplace(b);
         waiting.delete(b);
         field.wallCracks.forget(b);
+        if (b.state === 'collapsing') field.endFall(b);
         if (b.state === 'ruined') shelve(b);
         else if (b.state === 'intact') {
           if (!b.lasting) walls.leave(b);
@@ -716,6 +718,9 @@ export function wireRuins(renderer, world) {
     },
     /** 로딩 때 파편의 자리를 잡는다. */
     reservePieces(charred, lifetime) {
+      // 이 지도의 외벽을 비추는 재질과 그 묶음은 전투와 함께 놓는다. 가장 먼저 맡겨 잔해와 조각을 모두 거둔 뒤에 돈다.
+      const own = [...shards.values(), trims];
+      lifetime.defer(() => { for (const mat of own) { batches.releaseMaterial(mat); mat.dispose(); } });
       // 가장 큰 잔해 128곳을 준비한다. 110개 중 외벽 37, 골조 19, 나머지 콘크리트와 철근 40개다.
       frames = new ReusePool(64, prepareFrame, retireFrame);
       field.buildingCounts = () => frames.counts();
