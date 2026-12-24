@@ -824,6 +824,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           if (prepared) {
             await world.prepareBattleDetails(prepared.view.tank, prepare, progress);
             if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare, progress);
+            await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, progress, operation?.origin && previewPoint(operation.origin));
             prepared.previewLights(true);
             try { await world.warmBattleScene(prepared.camera, flightOutput, prepare, false, progress); }
             finally { prepared.previewLights(false); }
@@ -887,8 +888,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       prepareFlightEntry,
-      /** 작전 화면의 무장고. 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. */
-      async openArmory(at, cover) {
+      /** 작전 화면의 무장고. 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. `signal` 이 끝나면 준비하던 무장고는 열지 않고 연 무장고는 닫는다. */
+      async openArmory(at, cover, signal) {
         if (!tiles || closed || battle) return;
         const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
         try {
@@ -899,11 +900,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           prepared.position(start);
           await world.prepareBattleDetails(prepared.view.tank, prepare);
         } finally { cover?.close(); }
-        const session = prepared;
+        if (signal?.aborted) return;
+        const session = prepared, shut = () => session.armory.shut();
         session.previewLights(true);
         armoryView = session;
+        signal?.addEventListener('abort', shut, { once: true });
         try { await session.armory.open({ tabs: true }); }
         finally {
+          signal?.removeEventListener('abort', shut);
           armoryView = undefined;
           session.previewLights(false);
           world.approach(operationPreview ?? spot);
@@ -1023,6 +1027,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           if (operation) prepared.deploy(operation);
           if (focus) {
             await world.prepareBattleDetails(prepared.view.tank, prepare);
+            await world.prepareBattlePlans(prepared.camera, prepared.target, prepare);
             prepared.previewLights(true);
             settlingFlight = true;
             try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
