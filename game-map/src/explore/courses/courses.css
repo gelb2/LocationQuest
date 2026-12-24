@@ -13,9 +13,10 @@ body[data-course-open] .tour { --tour-top:calc(max(12px,var(--safe-top)) + 90px)
 .tour-row .tour-now { flex:1; min-width:0; padding:0 4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fac84d }
 .tour-row button:disabled { opacity:.35; cursor:default }
 .tour-panel {
-  position:fixed; z-index:10; inset:max(8px,var(--safe-top)) auto max(8px,var(--safe-bottom)) max(8px,var(--safe-left)); box-sizing:border-box; width:min(360px,calc(100cqw - 16px));
+  position:fixed; z-index:42; inset:max(8px,var(--safe-top)) auto max(8px,var(--safe-bottom)) max(8px,var(--safe-left)); box-sizing:border-box; width:min(360px,calc(100cqw - 16px));
   display:flex; flex-direction:column; border:1px solid #e9f0eb52; border-radius:12px; background:#0b1311; overflow:hidden;
 }
+.tour:has(> .tour-panel:not([hidden])) > :is(.tour-key,.tour-row) { visibility:hidden }
 .tour-panel header { flex:none; display:flex; align-items:center; gap:6px; padding:6px 6px 6px 16px; border-bottom:1px solid #e9f0eb2e }
 .tour-panel h2 { flex:1; min-width:0; margin:0; font-size:1.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .tour-panel header button { padding:0 10px; border:1px solid #e9f0eb52; border-radius:10px; background:none }
@@ -27,6 +28,13 @@ body[data-course-open] .tour { --tour-top:calc(max(12px,var(--safe-top)) + 90px)
 .tour-rows [aria-current] { background:#10302b; color:#75e0d2 }
 .tour-source { flex:none; margin:0; padding:8px 16px; border-top:1px solid #e9f0eb2e; font-size:.75rem; opacity:.75; word-break:keep-all }
 @media (hover:hover) and (pointer:fine) { .tour button:not(:disabled,:active,[aria-current]):hover { background-color:#f1f5f21f } }
+
+/* 낮은 화면에서는 음악 플레이어가 장소 이름 바로 밑까지 올라온다. 단추와 진행 줄을 맨 윗줄 가운데로 옮긴다. */
+@container (height < 340px) {
+  body .tour, body[data-course-open] .tour { --tour-top:max(12px,var(--safe-top)) }
+  :is(.tour-key,.tour-row) { left:50%; translate:-50% }
+  .tour-row { max-width:min(340px,calc(100% - 330px - var(--safe-left) - var(--safe-right))) }
+}
 
 /* 코스를 보는 동안 지도 표식에 순서를 적는다. */
 .stage[data-tour] .real-marker:not(.self)::before { width:21px; height:21px }

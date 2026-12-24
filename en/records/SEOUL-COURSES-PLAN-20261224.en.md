@@ -80,7 +80,7 @@ When map tiles at the new position arrive late, the height there is unknown at f
 
 ## Size and first load
 
-The built list is 35,732 bytes, or 9,289 bytes with gzip. It is part of the map code bundle and arrives during loading. With the module connected, code and styles in the build grew by 45,420 bytes, from 8,108,065 to 8,153,485. With gzip they grew by 14,126 bytes. The number of files stayed at 201.
+The built list is 35,732 bytes, or 9,289 bytes with gzip. It is part of the map code bundle and arrives during loading. With the module connected, code and styles in the build grew by 45,743 bytes, from 8,108,065 to 8,153,808. With gzip they grew by 14,208 bytes. The number of files stayed at 201.
 
 Pressing a course button does not request a course file. Under PRD LQ-05 the map loads only the tiles around the camera, so moving to a course loads the tiles there, as changing regions does.
 
