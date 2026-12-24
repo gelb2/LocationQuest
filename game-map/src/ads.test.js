@@ -32,25 +32,32 @@ test('하늘 광고는 서울에서 ads=1이거나 도시 설정이 켜졌을 �
 test('업체별 비행선 판과 플래카드 크기, 시험 소재와 토큰', () => {
   assert.deepEqual(airshipPanel.metamoa, [39, 15]);
   assert.deepEqual(airshipPanel.targetpick, [64, 10]);
-  assert.deepEqual(bannerPanel, [27.4, 9.1]);
+  assert.deepEqual(bannerPanel, [39.6, 13.2]);
   const a = testCreative('/game-map/', 'airship', 'metamoa'), b = testCreative('/game-map/', 'airship', 'targetpick'), c = testCreative('/game-map/', 'banner');
   assert.equal(a.src, '/game-map/ads/test-metamoa-2.6x1.svg');
   assert.deepEqual(a.panel, [39, 15]);
   assert.deepEqual(b.panel, [64, 10]);
-  assert.deepEqual(c.panel, [27.4, 9.1]);
+  assert.deepEqual(c.panel, [39.6, 13.2]);
   assert.equal(new Set([a.token, b.token, c.token]).size, 3);
   assert.throws(() => testCreative('/', 'airship', 'unknown'));
   // 시험 소재 파일이 저장소에 있다.
   for (const creative of [a, b, c]) assert.match(readFileSync(new URL('../public/' + creative.src.slice('/game-map/'.length), import.meta.url), 'utf8'), /^<svg /u);
 });
 
-test('정한 거리에서 광고 면을 정면으로 보면 화면 1.5%를 넘는다(세로 390×574, 세로 시야각 57°)', () => {
-  const share = ([w, h], d) => w * h / ((2 * d * Math.tan(28.5 * Math.PI / 180)) ** 2 * 390 / 574);
-  assert(share(airshipPanel.metamoa, 180) > limits.screen);
-  assert(share(airshipPanel.targetpick, 180) > limits.screen);
-  assert(share(bannerPanel, craft.transport.range) > limits.screen);
-  // 그림 한 장이 판의 41%인 배치(26.1×10m)는 180m에서 모자란다.
-  assert(share([26.1, 10], 180) < limits.screen);
+test('정한 거리에서 하늘 광고는 가로 화면 셋 모두에서 화면 1.5%를 넘는다(지도 47°, 비스듬히 봐도)', () => {
+  const tan = Math.tan(23.5 * Math.PI / 180);
+  // 카메라가 `pitch`만큼 고개를 돌리고 광고가 화면 가운데에서 위로 절반에 있을 때의 몫. 광고 면은 서 있고 카메라 앞을 가로지른다.
+  const share = ([w, h], d, [sw, sh], pitch) => { const at = pitch + Math.atan(.5 * tan), depth = Math.cos(Math.atan(.5 * tan)) / Math.cos(at) * d; return w * h * d / depth ** 3 / (4 * tan * tan * sw / sh); };
+  for (const screen of [[1190, 710], [755, 297], [746, 420]]) for (const degrees of [-28, -8, 0, 8]) {
+    const pitch = degrees * Math.PI / 180, name = `${screen} ${degrees}°`;
+    assert(share(bannerPanel, craft.transport.range, screen, pitch) > limits.screen, name + ' 수송기');
+    assert(share(bannerPanel, craft.duster.range, screen, pitch) > limits.screen, name + ' 농업기');
+    for (const panel of Object.values(airshipPanel)) assert(share(panel, craft.airship.range, screen, pitch) > limits.screen, name + ' 비행선');
+  }
+  // 예전 현수막(27.4×9.1m, 130m)은 가로 화면에서 모자랐다.
+  assert(share([27.4, 9.1], 130, [755, 297], 0) < limits.screen);
+  // 현수막 무게와 항력은 크기를 따른다.
+  assert(Math.abs(tow.area - bannerPanel[0] * bannerPanel[1]) < 1);
 });
 
 test('광고비행기: 기울인 만큼만 돌고, 한 번에 기울지 않으며, 카메라 앞의 선으로 돌아온다', () => {

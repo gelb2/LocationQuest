@@ -1,7 +1,7 @@
 // 서울 건물 제작기 · 장소별 마감(데칼) 중 간판 글자. 등록된 상호만 쓴다. 브라우저의 캔버스로 한 장에 모아 모든 건물이 함께 쓴다.
 import * as THREE from 'three';
 import { hashId } from '../../mapped/spatial.js';
-import { paper } from '../picture-size.js';
+import { paper, sizes } from '../picture-size.js';
 
 const boards = [['#f4f1e6', '#1e5a3a'], ['#a63a2c', '#fbf0d8'], ['#33363c', '#f2e3d2'], ['#e0a526', '#3d2413'], ['#23518f', '#f1f4f8'],
   ['#2d7f9a', '#eef7f8'], ['#eceae2', '#9b2c24'], ['#2f7d4f', '#fdf6d6'], ['#55606a', '#f6e6a0'], ['#f7f5ee', '#27406b']];
@@ -12,8 +12,9 @@ export function makeSignAtlas(names, { cellW = 256, cellH = 48, bladeW = 56, bla
   const list = [...new Set(names)], columns = 8, rows = Math.ceil(list.length / columns), width = columns * cellW;
   const height = rows * cellH + bladeH * Math.ceil(list.length / Math.floor(width / bladeW)) ;
   const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
+  canvas.width = width * sizes.print; canvas.height = Math.ceil(height * sizes.print);
   const ctx = paper(canvas);
+  ctx.scale(canvas.width / width, canvas.height / height);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const strip = new Map(), blade = new Map();
   list.forEach((name, i) => {

@@ -6,6 +6,7 @@ import { detailLayer } from './detail-range.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
+import { tier } from './picture-size.js';
 import { boxReach, farBoxes } from './far-boxes.js';
 import { ridgeOuter, ringGeometry } from './far-ridges.js';
 import { boxPaint, groundPaint, ridgePaint, squeezeFrom } from './far-shaders.js';
@@ -32,7 +33,7 @@ export async function loadFarGround(base, origin, { aim, overhead, overviewRadiu
   const read = (file, length) => (local ? fetchLayer : fetchChecked)(path + file, fetcher, signal, length);
   const [bytes, image, boxBytes, river, landmarks] = await Promise.all([
     read(tower?.heights ?? opening?.terrain.file ?? (local ? meta.districts.heights : meta.heights.file), length),
-    fetchChecked(path + (tower?.picture ?? (crop ? crop.file : meta.picture.file)), fetcher, signal, 8_000_000),
+    fetchChecked(path + (tower?.picture ?? (crop ? crop.file : meta.picture[tier] ?? meta.picture.file)), fetcher, signal, 8_000_000),
     group.cells ? readDistrict(group, read) : group.packed ? fetchLayer(path + group.file, fetcher, signal, group.count * 9)
       : read(group.file, group.count * 9),
     han, models,

@@ -1,4 +1,6 @@
 import * as THREE from '../compat/three.js';
+import { fitted } from '../../../game-map/src/pictures/fitted.js';
+import { sizes } from '../../../game-map/src/world-real/picture-size.js';
 import { late } from '../late.js';
 import { scene } from '../scene.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowRedMat, gunMetalMat, hydraulicMat, makeBeveledBox, makePlanExtruded, makeSideExtruded, makeStrut, normalizeWorldUVs, trackBandMatL, trackBandMatR, treadMat, trussMat } from './materials.js';
@@ -514,7 +516,7 @@ function makeShtoraLensTex() {
   for (let x = 16; x < 256; x += 14) {
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = new THREE.CanvasTexture(fitted(c, sizes.lens));
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -527,7 +529,7 @@ export function makeRedHaloTex() {
   g.addColorStop(0.70, 'rgba(140, 8, 8, 0.12)');
   g.addColorStop(1.0,  'rgba(90, 0, 0, 0.0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
+  return new THREE.CanvasTexture(fitted(c, sizes.halo));
 }
 
 const obsBay = new THREE.Group();

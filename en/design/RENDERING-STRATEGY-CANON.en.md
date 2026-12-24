@@ -129,6 +129,20 @@ In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x
 | Frames over 33ms | 1 | 1 | 0 | 0 |
 | Longest frame | 35ms | 55ms | 31ms | 32ms |
 
+## Skip ground color work that never reaches the screen
+
+On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
+
+- **Read the road cover first.** Pixels fully covered by roadway skip the soil, grass, paving, and sidewalk colors. Pixels without grass skip its color, roughness, and normal. Pixels too far away to show blades skip the blades.
+- **Read both plan maps only in the band where they blend.** Everywhere else, read one.
+- **Use `textureGrad` inside branches.** Compute the distance between pixels once, outside the branch. The mip level of `texture2D` inside a branch is undefined.
+
+[Ground shader](../../game-map/src/world-real/terrain-shader.js) · [Road surface colors](../../game-map/src/world-real/street-surface.js)
+
+Both shaders were compiled ahead of time on the production build on an iPhone Air and alternated for fifteen rounds during battle. The median frame went from 43.1 ms to 41.2 ms. The difference within a round was 2.3 ms, and twelve rounds were faster. Before-and-after captures of Euljiro, Yeouido Park, Namsan, and the Hangang Park in WebKit at phone size differ in 0.006 to 0.019% of pixels.
+
+Reading fewer textures on walls does not help. Skipping the finish hidden behind glass and the grime and grain that get multiplied by zero changes 74 of 2.2 million pixels, but over twelve alternating rounds of the Euljiro battle on an iPhone Air the difference within a round was 0.0 ms. The change was not kept.
+
 ## Dust overdraw
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
@@ -188,6 +202,38 @@ If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1
 4. Compute fog and shade at one-third resolution in each dimension and with half as many steps. The initial setting is half resolution.
 5. Turn off multisampling and smooth edges in the final pass.
 6. Reduce the shadow map from 2,048 to 1,024.
+
+### Picture sizes per device class
+
+There are three classes: desktop, tablet, and phone. [One file](../../game-map/src/world-real/picture-size.js) sets the class and the size of every picture. Compression comes after the size: a picture that is compressed but has the same pixels has not been split by class. Desktop pictures keep their original sizes.
+
+| Picture (pixels per side) | Phone | Tablet | Desktop |
+| --- | ---: | ---: | ---: |
+| Tank armor (color, normal, roughness, metal) | 256 | 384 | 512 |
+| Tank tracks | 128 | 192 | 256 |
+| Facade and window color | 256 | 384 | 512 |
+| Window roughness and light | 128 | 192 | 256 |
+| 24 building finishes | 256 | 384 | 512 |
+| Fortress stone | 512 | 768 | 1024 |
+| Wreckage of destroyed enemies | 256 | 384 | 512 |
+| Enemy unit color / surface | 448 / 128 | 608 / 192 | 1120 / 320 |
+| Tires of enemy armored vehicles | 128 | 192 | 256 |
+| Red lens / halo of the tank | 128 / 64 | 192 / 96 | 256 / 128 |
+| Lettering on the escort drop crate | 256 | 384 | 512 |
+| Ground and concrete photo / grass photo | 384 / 256 | 576 / 384 | 768 / 512 |
+| Distant ground | 1024 | 1536 | 2048 |
+| One road letter (256 cells) | 64 | 96 | 128 |
+| One shop sign | 88×16 | 132×24 | 176×32 |
+| One projecting sign | 20×102 | 30×153 | 40×204 |
+| Leaves of one branch | 128 | 192 | 256 |
+| One distant tree (144 cells) | 80 | 104 | 128 |
+| One dust or smoke frame (8 frames), wall cracks | 128 | 192 | 256 |
+| One ground billboard | 384×192 | 576×288 | 768×384 |
+
+- Tank and wreckage pictures are drawn at the original size and then [reduced](../../game-map/src/pictures/fitted.js), so rivets and seams stay in place on every class.
+- For ground, concrete, and grass photos and the distant ground, the [build](../../game-map/tools/pack-pictures.mjs) makes one file per class, and a device downloads only its own. Photos are packed as [ETC](../../game-map/src/pictures/etc.js); desktops keep the original file. The distant ground is 0.42MB on phones, 0.80MB on tablets, and 1.09MB on desktops.
+- A worker cannot tell the device class. The page sends the size in a message.
+- Noise pictures of 128² or smaller (flames, fine ground grain) are the same on every class. Reducing them erases the fine grain, and each one takes 0.09MB.
 
 ## Memory and stutter
 

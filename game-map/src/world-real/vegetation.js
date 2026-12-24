@@ -6,7 +6,7 @@ import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
 import { makeWeather } from './weather.js';
 import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
-import { touch } from './picture-size.js';
+import { sizes, touch } from './picture-size.js';
 
 // Each tree's own shade over its kind's colour: light and slightly varied, so the kind's colour shows.
 const tints = ['#ffffff', '#f2f2ea', '#e6eadf', '#f7f3e7', '#dfe0d6'];
@@ -43,11 +43,11 @@ function paint(season) {
 }
 paint(seasonUniform.value);
 
-const tile = 128, columns = 8;
+const tile = sizes.tree, columns = 8;
 // The far picture of a tree is taken from eight sides at three heights.
 const rows = [.08, .52, .88], frame = { wide: 1.14, tall: 1.06, flat: .42 };
 const kinds = skeletons.length;
-// 휴대폰과 태블릿은 60m에서 나무 그림으로 바꾼다. 그 거리의 10m 나무는 휴대폰에서 80화소이고 그림 한 칸은 128화소다.
+// 휴대폰과 태블릿은 60m에서 나무 그림으로 바꾼다. 그 거리의 10m 나무는 휴대폰에서 80화소이고 그림 한 칸도 80화소다.
 const leafCut = .42, reach = touch ? 60 : 82, band = 3;
 // The same screen dither on both sides of the hand-over, so every pixel shows the modelled tree or its picture.
 const handOver = 'float handDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
