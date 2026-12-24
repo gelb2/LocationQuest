@@ -4,6 +4,7 @@ import { frameOf } from '../mapped/frame.js';
 import { within } from '../mapped/stop-sites.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { farRoofs } from './part-spans.js';
 
 const stone = '#b3aa99', plaster = '#e8e1cf', timber = '#7d4330', door = '#a8875c';
 const eave = 1.35, wallPiece = 5;
@@ -27,9 +28,9 @@ const corner = ({ x, z, u }, along, across) => [x + u[0] * along - u[1] * across
 const sides = (frame, long, wide) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([s, t]) => corner(frame, long * s, wide * t))
   .map((start, index, all) => wallFrame(start, all[(index + 1) % 4]));
 
-/** A hipped tile roof that sags towards the eaves and turns up at the corners. */
-function tiles(batch, ridges, frame, long, wide, y) {
-  const rise = wide * .74, ridge = Math.max(long * .22, long - wide * .78), rows = 4, columns = 6;
+/** A hipped tile roof that sags towards the eaves and turns up at the corners. `simple` is the far roof: the same eaves, corners and ridge in fewer pieces (`farRoofError`, part-spans.js). */
+function tiles(batch, frame, long, wide, y, simple = false) {
+  const rise = wide * .74, ridge = Math.max(long * .22, long - wide * .78), rows = simple ? 2 : 4, columns = simple ? 2 : 6;
   const at = (s, t, end) => {
     const reach = long + (ridge - long) * t, half = wide * (1 - t);
     const lift = y + rise * (.62 * t + .38 * t * t) + .55 * Math.abs(s) ** 3 * (1 - t) ** 2;
@@ -46,7 +47,7 @@ function tiles(batch, ridges, frame, long, wide, y) {
     if (end === 0 || row < rows - 1) batch.triangle(a, c, d);
   }
   const top = wallFrame(corner(frame, -ridge, 0), corner(frame, ridge, 0));
-  relief(ridges, top, -.2, top.length + .2, y + rise - .18, y + rise + .34, -.2, .2);
+  relief(batch, top, -.2, top.length + .2, y + rise - .18, y + rise + .34, -.2, .2);
 }
 
 /** Posts with plastered walls and doors between them. */
@@ -63,33 +64,35 @@ function storey(paint, frame, long, wide, y, height) {
 /** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
 export function* oldTownSteps(group, { structures, street, manifest }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
-  const districts = new Map(), masonry = new GeometryBatch(), caps = new GeometryBatch();
+  const districts = new Map(), masonry = new GeometryBatch(), caps = new GeometryBatch(), farCaps = new GeometryBatch();
   let built = 0;
   for (const item of items) {
     if (own.has(item.id)) continue;
     if (++built % 4 === 0) yield;
     const key = item.ring[0].map(value => Math.floor(value / district)).join();
     let part = districts.get(key);
-    if (!part) districts.set(key, part = { roof: new GeometryBatch(), paint: new PaintedBatch({ textured: false }) });
-    const { roof, paint } = part;
+    if (!part) districts.set(key, part = { roof: new GeometryBatch(), far: new GeometryBatch(), paint: new PaintedBatch({ textured: false }) });
+    const { roof, far, paint } = part;
+    const cover = (...spot) => { tiles(roof, ...spot); tiles(far, ...spot, true); };
     ownership.id = item.id;
     const frame = frameOf(item.ring), { long, wide } = frame, low = Math.min(...item.ring.map(([px, pz]) => ground(px, pz)));
     const house = namsanHouse(item, manifest?.namsanTower);
     if (house) {
       courtyardWalls(paint, house, low);
       courtyardRoof(roof, item, house);
+      courtyardRoof(far, item, house);
       continue;
     }
     let floor = item.baseY + .45;
     for (const wall of sides(frame, long + .55, wide + .55)) relief(paint.in(stone), wall, 0, wall.length, low - .5, floor, -.7, 0);
     const two = wide / long > .8 && long * wide > 60, height = two ? 2.9 : 2.7;
     storey(paint, frame, long, wide, floor, height);
-    tiles(roof, roof, frame, long + eave, wide + eave, floor + height - .1);
+    cover(frame, long + eave, wide + eave, floor + height - .1);
     if (!two) continue;
     const inset = Math.min(wide, long) * .34;
     floor += height + inset * .5;
     storey(paint, frame, long - inset, wide - inset, floor, 2.5);
-    tiles(roof, roof, frame, long - inset + eave, wide - inset + eave, floor + 2.4);
+    cover(frame, long - inset + eave, wide - inset + eave, floor + 2.4);
   }
   ownership.id = undefined;
   for (const { path } of walls) for (let index = 1; index < path.length; index++) {
@@ -101,14 +104,14 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
       const around = [-4, 0, 4].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz)), top = ground(x, z) + 2.3;
       relief(masonry, wall, -.1, wall.length + .1, Math.min(...around) - 1, top, -.85, .85);
       relief(masonry, wall, .16, wall.length - .16, top, top + 1, -.45, .45);
-      relief(caps, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
+      for (const each of [caps, farCaps]) relief(each, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
     }
   }
   const tile = mats.hallRoof, painted = mats.hallTimber ?? timberMaterial();
-  const batches = [...districts.values()].flatMap(({ roof, paint }) => [[roof, tile, 'Tiled roofs'], [paint, painted, 'Timber halls']]);
-  for (const [batch, material, name] of [...batches, [caps, tile, 'Tiled roofs'], [masonry, mats.fortress, 'Fortress wall']]) {
+  const batches = [...districts.values()].flatMap(({ roof, far, paint }) => [[roof, tile, 'Tiled roofs'], [far, tile, farRoofs], [paint, painted, 'Timber halls']]);
+  for (const [batch, material, name] of [...batches, [caps, tile, 'Tiled roofs'], [farCaps, tile, farRoofs], [masonry, mats.fortress, 'Fortress wall']]) {
     yield;
-    const mesh = addBatch(group, batch, material, { cast: true });
+    const mesh = addBatch(group, batch, material, { cast: name !== farRoofs });
     if (mesh) mesh.name = name;
   }
 }

@@ -3,9 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cellSpans, chooseSpans, cutOut, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
+import { cellSpans, chooseSpans, cutOut, farRoofs, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { drain } from './world-real/steps.js';
+import { oldTownSteps } from './world-real/old-town.js';
+import { ownership } from './world-real/geometry.js';
 import { mapBuffers } from './mapped/buffer-pool.js';
 
 const material = new THREE.MeshStandardMaterial();
@@ -177,6 +179,29 @@ test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥�
   const { spans } = facade.geometry.userData, was = shapes(new THREE.BoxGeometry(20, 10, 12).toNonIndexed().translate(30, 5, 30).attributes.position.array, Array.from({ length: 36 }, (_, i) => i));
   assert.deepEqual(shapes(facade.geometry.attributes.position.array, facade.geometry.index.array), was);
   assert.equal(spans.sizes[0], 36, '파괴가 읽는 구간의 크기는 그대로다');
+});
+
+test('먼 기와지붕은 가까운 지붕과 상자가 같고, 구간마다 둘 가운데 하나만 보낸다', t => {
+  const before = { ...ownership };
+  t.after(() => Object.assign(ownership, before));
+  Object.assign(ownership, { on: true, id: undefined });
+  const house = (id, x) => ({ id, point: [x, 0], baseY: 4, roof: 'hanok', holes: [], ring: [[x - 5, -3], [x + 5, -3], [x + 5, 3], [x - 5, 3], [x - 5, -3]] });
+  const data = { structures: { buildings: [house('a', 0), house('b', 300)] }, street: { fences: [{ role: 'city_wall', path: [[-20, 40], [150, 40]] }] }, manifest: {} };
+  const group = new THREE.Group(), named = name => group.children.find(mesh => mesh.name === name);
+  drain(oldTownSteps(group, data, () => 2, { hallRoof: new THREE.MeshStandardMaterial(), hallTimber: material, fortress: new THREE.MeshStandardMaterial() }, new Set(), () => false));
+  drain(packGroupSteps(group));
+  const near = named('Tiled roofs'), far = named(farRoofs), starts = new Int32Array(256), counts = new Int32Array(256);
+  const [a, b] = [near, far].map(mesh => mesh.geometry.userData.spans);
+  assert.deepEqual(a.boxes, b.boxes);
+  assert.deepEqual(near.geometry.userData.owners.map(([id]) => id), far.geometry.userData.owners.map(([id]) => id));
+  assert.ok(b.sizes[0] * 3 < a.sizes[0]);
+  assert.equal(far.castShadow, false);
+  assert.ok(named('Fortress wall').geometry.userData.spans.count > 1);
+  const sent = (spans, pixels) => { const camera = eye(150, 330); chooseSpans(spans, near.matrixWorld, camera, 520, starts, counts, undefined, 0, undefined, pixels); return spans.total; };
+  assert.equal(sent(b, 0), 0, '데스크톱은 늘 가까운 지붕을 보낸다');
+  assert.ok(sent(a, 0) > 0);
+  assert.equal(sent(a, 2), 0, '멀면 먼 지붕만 보낸다');
+  assert.ok(sent(b, 2) > 0);
 });
 
 test('물가는 꼭짓점을 그대로 두고 색인만 칸으로 나눈다', () => {
