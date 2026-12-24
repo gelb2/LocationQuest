@@ -203,7 +203,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async heavy() { [...document.querySelectorAll('.armory-name')].at(-1).click(); await frame(); },
     async largeMap() {
       const { frame: at, argos, raster, city } = seoulMap(), { stops } = argos.plans[2], button = $('#battle-map button');
-      const nav = { map: raster, grid: [0, 0], stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
+      const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
       largeMap(nav, button, () => '을지로3가', () => true, { set: noop, remaining: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
       button.click(); await frame(); await frame();
     },
@@ -283,8 +283,8 @@ window.sheet = () => {
   for (const dot of dots) for (const [dx, dy] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [19, 0], [-19, 0], [0, 19], [0, -19]]) {
     const x = dot.x + dx, y = dot.y + dy, hit = document.elementFromPoint(x, y)?.closest('.operation-pins button'), near = nearest(x, y);
     const pressed = dots.find(each => each.element === hit), far = each => Math.hypot(each.x - x, each.y - y);
-    // 두 점에서 거의 같은 거리면 어느 쪽이든 된다.
-    if (pressed && far(near) + 1 < far(pressed)) found.push(`${name(near.element)} 점 가까이를 눌렀는데 ${name(hit)} 점이 눌림`);
+    // 두 점에서 거의 같은 거리면 어느 쪽이든 된다. 점끼리 겹쳐 보이는 자리에서는 눈에 보이는 점이 눌려야 맞다.
+    if (pressed && far(pressed) > 9 && far(near) + 1 < far(pressed)) found.push(`${name(near.element)} 점 가까이를 눌렀는데 ${name(hit)} 점이 눌림`);
     if (coarse && near === dot && !hit && dots.every(each => each === dot || Math.max(Math.abs(each.x - dot.x), Math.abs(each.y - dot.y)) > 40) && dialog.querySelector('.operation-map canvas') === document.elementFromPoint(x, y)) found.push(`${name(dot.element)} 점의 누르는 자리가 40px보다 작음`);
   }
   // 지도와 목록이 다른 것에 밀려 읽을 수 없이 납작해지지 않아야 한다.

@@ -44,7 +44,7 @@ body[data-armory] #battle-debrief::backdrop { background: transparent; }
 .armory-card em.up { color: #6df2ae; }
 .armory-card em.down { color: #ff8a7a; }
 .armory-roe { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-.armory-owned { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.armory-owned { container-type: inline-size; display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .armory-owned li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 4px; }
 .armory-owned .armory-name { text-align: left; }
 .armory-owned .armory-action { min-width: 64px; }
@@ -65,3 +65,13 @@ body[data-armory] #battle-debrief::backdrop { background: transparent; }
 .armory-note:empty { display: none; }
 .armory-count { min-width: 2.2em; align-self: center; text-align: right; font-variant-numeric: tabular-nums; }
 .armory-buy { min-width: 76px; }
+/* 휴대폰의 좁은 목록: 첫 줄에 이름과 보유 수, 둘째 줄에 장착과 구매를 둔다. 너비는 화면이 아니라 목록에서 잰다. */
+@container (width < 400px) {
+  .armory-owned li { display: flex; flex-wrap: wrap; padding-bottom: 6px; }
+  .armory-owned .armory-name { flex: 1 1 calc(100% - 3.5em); min-width: 0; }
+  .armory-owned :is(.armory-action, .armory-buy) { flex: 1 1 calc(50% - 4px); }
+}
+/* 독일어 긴 낱말은 칸 안에서 나눈다. */
+.armory-card dl { grid-template-columns: minmax(0, 1fr) auto; }
+.armory-card dt, .armory :is(.armory-fixed, .armory-slots) button { overflow-wrap: anywhere; hyphens: auto; }
+.armory-roe button { padding-inline: 2px; }
