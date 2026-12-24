@@ -48,7 +48,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     report.running = { id, name };
     changed(report);
     const failures = gate.errors.length, stopped = gate.stats.errors.length, row = { id, name, kind, verdict: '미검사' };
-    const seen = gate.begin(), stock = gate.memory(), began = gate.clockNow, help = gate.state().helped;
+    const seen = gate.begin(), stock = gate.memory(), known = new Set(gate.programs().map(([id]) => id)), began = gate.clockNow, help = gate.state().helped;
     gate.startFrames();
     let steps, crash;
     try { steps = await run(seen, row); } catch (error) { crash = error; }
@@ -59,7 +59,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     row.calls = { mean: size ? Math.round(sum / size) : null, most };
     const now = gate.memory();
     row.memory = now;
-    row.made = { geometries: now.geometries - stock.geometries, textures: now.textures - stock.textures, programs: now.programs - stock.programs };
+    row.made = { geometries: now.geometries - stock.geometries, textures: now.textures - stock.textures, programs: now.programs - stock.programs, names: gate.programs().filter(([id]) => !known.has(id)).map(([, name]) => name) };
     row.seconds = round(gate.clockNow - began);
     const { shots, direct, splash, damage, kills, sounds, fired, reloads, ally, collapses } = gate.seen;
     row.seen = { shots, direct, splash, damage: plain(damage), kills, sounds, fired, reloads, ally, collapses };

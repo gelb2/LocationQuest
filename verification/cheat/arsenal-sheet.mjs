@@ -20,6 +20,8 @@ export function arsenalSheet({ engine, phone, slow = 1, problem, stopped, base, 
     for (const { name, slot, steps = {}, seen, note } of weapons) lines.push(`| ${name} | ${slot ?? ''} | ${Object.keys(words).map(step => mark(steps[step])).join(' | ')} | ${seen.fired} | ${Object.values(seen.kills).reduce((a, b) => a + b, 0)} | ${note ?? ''} |`);
   }
   for (const { name, steps, note } of rows.filter(row => row.kind !== 'weapon')) lines.push('', `${name}: ${Object.entries(steps ?? {}).map(([step, value]) => `${others[step] ?? step} ${mark(value)}`).join(', ')}${note ? (steps ? ' · ' : '') + note : ''}`);
+  const late = all.filter(({ made }) => made.names?.length).map(({ name, made }) => `${name}: ${made.names.join(', ')}`);
+  if (late.length) lines.push('', '로딩 뒤에 새로 만든 셰이더: ' + late.join(' / '));
   const failures = all.flatMap(row => row.errors.map(text => row.name + ': ' + text));
   if (failures.length || outside.length) lines.push('', '오류', ...[...failures, ...outside].slice(0, 20).map(text => '- ' + text.replace(/\n/g, ' ').slice(0, 300)));
   if (breakdown) {

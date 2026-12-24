@@ -262,9 +262,11 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   lifetime.defer(() => after.port1.close());
   const { info } = renderer;
   // 화면 그리기와 호위전차 계산에 든 시간. 그리기 안에서 다시 부르는 그리기는 한 번만 센다.
-  let drawing = 0, drawn = 0, squadSpent = 0;
+  let drawing = 0, drawn = 0, squadSpent = 0, dimmed = false;
   const plainRender = renderer.render, { squad } = field, plainSquad = squad?.step;
   renderer.render = function (...args) {
+    // 신의 지팡이의 흰 섬광은 장면에 없고 다 그린 화면 위에 따로 그린다(rods.js).
+    if (dimmed && args[0].material?.name === 'Rod flash') return;
     const from = drawing++ ? 0 : performance.now();
     try { return plainRender.apply(this, args); } finally { if (!--drawing) drawn += performance.now() - from; }
   };
@@ -291,6 +293,8 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     return { gaps, size, calls, works, draws, squads };
   }
   lifetime.defer(stopFrames);
+  /** 지금 있는 셰이더 [번호, 재질 이름]. 로딩 뒤에 생긴 것을 이름으로 가린다. */
+  const programs = () => (info.programs ?? []).map(({ id, name, type }) => [id, name || type]);
   const memory = () => ({
     geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length ?? null,
     heapMiB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
@@ -298,11 +302,11 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
 
   // ── 나눠 보기 ──
   // 그리는 층을 비워 화면과 그림자에서만 뺀다. 움직임과 사격의 계산은 그대로다. 풀에 넣어 둔 유닛도 함께 숨긴다.
-  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle sprites', 'Rod cloud', 'Rod beam', 'Rod flash']);
+  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle sprites', 'Battle cracks', 'Rod cloud', 'Rod beam']);
   const rootsOf = {
     escorts: () => scene.children.filter(child => child.name === 'Battle escorts'),
     enemies: () => [enemyGroup],
-    effects: () => scene.children.filter(child => effectNames.has(child.name)),
+    effects: () => scene.children.filter(child => effectNames.has(child.name) || effectNames.has(child.material?.name)),
     pieces: () => scene.children.filter(child => child.name === 'Battle batch'),
   };
   const masks = new Map();
@@ -317,6 +321,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     for (const [object, mask] of masks) object.layers.mask = mask;
     masks.clear();
     hidden = part && rootsOf[part]();
+    dimmed = part === 'effects';
     return hideMore();
   }
   lifetime.defer(() => hide());
@@ -328,7 +333,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   }
 
   return {
-    on, cheats, buy, mounted, watchGun, watchGuns, spawn, clear, waves, strike, block, places, move, clock, round, alive, until, startFrames, stopFrames, memory, errors, hide, hideMore,
+    on, cheats, buy, mounted, watchGun, watchGuns, spawn, clear, waves, strike, block, places, move, clock, round, alive, until, startFrames, stopFrames, memory, programs, errors, hide, hideMore,
     /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
     get frames() { return size; },
     canvas: renderer.domElement,
