@@ -3,7 +3,7 @@
 // THREE 없는 계산이라 node 시험에서도 돈다. 로딩이 끝난 뒤에는 배열과 풀을 다시 쓰고 새로 만들지 않는다.
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { limits, meets } from './exposure.js';
-import { flat, poseOf } from './sites.js';
+import { flat, isFace, poseOf, tether } from './sites.js';
 
 export const standing = 0, falling = 1, gone = 2;
 const cell = 64, span = 8192, gravity = 9.81;
@@ -36,10 +36,13 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
     let tile = tileNumber.get(site.tile);
     if (tile === undefined) { tileNumber.set(site.tile, tile = tileIds.length); tileIds.push(site.tile); }
     tileOf[i] = tile;
-    reach[i] = reachOf(site.size);
+    // 애드벌룬은 천보다 위의 풍선이 크게 보인다.
+    reach[i] = site.kind === 'balloon' ? near : reachOf(site.size);
     if (reach[i] > near) grand.push(i);
     if (site.building) push(byBuilding, site.tile + ' ' + site.building, i);
     if (site.share) push(wrapped, site.source, i);
+    // 두 면 판의 뒷면은 몸체를 가진 앞 판과 함께 떨어진다.
+    if (isFace(site.kind)) { link[i] = i - 1; link[i - 1] = i; }
   }
   /** `from`부터 `to` 앞까지의 자리를 놓는다. 마지막 자리까지 놓으면 여러 벽을 감싼 전광판의 조각을 고리로 이어 함께 떨어지게 한다. */
   function lay(from = 0, to = n) {
@@ -189,6 +192,18 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       }
       out[3] = out[7] = out[11] = 0; out[15] = 1;
       return out;
+    },
+    /** 애드벌룬이 옥상에 맨 자리를 축으로 바람에 기운다. 기울기는 3도 안이다. 서 있지 않으면 거짓이다. */
+    sway(i, seconds) {
+      if (state[i] !== standing) return false;
+      const { at: [, y], facing, size: [, h] } = sites[i], p = i * 16, long = h / 2 + tether;
+      const a = .035 * Math.sin(seconds * .5 + i) + .015 * Math.sin(seconds * 1.1 + i * 2), b = .03 * Math.sin(seconds * .37 + i * 3), c = Math.cos(facing), s = Math.sin(facing);
+      const baseX = pose[p + 12] - pose[p + 4] * long, baseZ = pose[p + 14] - pose[p + 6] * long;
+      pose[p] = c; pose[p + 1] = -a; pose[p + 2] = -s;
+      pose[p + 4] = c * a + s * b; pose[p + 6] = -s * a + c * b;
+      pose[p + 9] = -b;
+      pose[p + 12] = baseX + pose[p + 4] * long; pose[p + 13] = y; pose[p + 14] = baseZ + pose[p + 6] * long;
+      return true;
     },
     /** 떨어지던 판을 모두 바로 땅에 내린다. */
     settle() {

@@ -1,8 +1,9 @@
 // 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 /** 뭉게구름 여덟 장. 큰 공에 작은 공을 거듭 붙여 만든 덩이를 앞에서 본 그림이다. 빨강·초록은 면의 방향, 파랑은 주름의 밝기, 투명도는 두께다. */
-export const atlas = { side: 256, across: 4, down: 2 };
-export function billowPixels() {
-  const { side, across, down } = atlas, width = side * across, data = new Uint8Array(width * side * down * 4);
+export const atlas = { across: 4, down: 2 };
+/** `side` 는 한 장의 픽셀이다. 덩이의 자리와 흐림의 폭은 256 을 기준으로 함께 준다. */
+export function billowPixels(side = 256) {
+  const { across, down } = atlas, scale = side / 256, wide_ = value => Math.max(1, Math.round(value * scale)), width = side * across, data = new Uint8Array(width * side * down * 4);
   let state = 7321;
   const random = () => (state = state * 16807 % 2147483647) / 2147483647;
   const high = new Float32Array(side * side), nx = new Float32Array(side * side), ny = new Float32Array(side * side), soft = new Float32Array(side * side);
@@ -33,9 +34,9 @@ export function billowPixels() {
       }
     }
     for (let i = 0; i < soft.length; i++) soft[i] = Math.min(1, high[i] / .12);
-    const thick = blur(blur(soft, 5), 5), wide = blur(high, 11), sx = blur(nx, 2), sy = blur(ny, 2), ox = cell % across * side, oy = Math.floor(cell / across) * side;
+    const thick = blur(blur(soft, wide_(5)), wide_(5)), wide = blur(high, wide_(11)), sx = blur(nx, wide_(2)), sy = blur(ny, wide_(2)), ox = cell % across * side, oy = Math.floor(cell / across) * side;
     for (let v = 0; v < side; v++) for (let u = 0; u < side; u++) {
-      const at = v * side + u, to = ((oy + v) * width + ox + u) * 4, edge = Math.min(1, Math.min(u, v, side - 1 - u, side - 1 - v) / 8);
+      const at = v * side + u, to = ((oy + v) * width + ox + u) * 4, edge = Math.min(1, Math.min(u, v, side - 1 - u, side - 1 - v) / (8 * scale));
       data[to] = 127.5 + 127 * Math.max(-1, Math.min(1, sx[at])); data[to + 1] = 127.5 + 127 * Math.max(-1, Math.min(1, sy[at]));
       data[to + 2] = 255 * Math.max(.3, Math.min(1, .86 + (high[at] - wide[at]) * 5)); data[to + 3] = 255 * Math.min(1, thick[at]) * edge;
     }

@@ -9,7 +9,7 @@ import { buildingDamageOf } from '../../../game-mode/src/weapons/catalog.js';
 import { hooks } from './hooks.js';
 
 // 벽에서 떨어져 서 있는 판. 포탄이 여기서 터진다. 벽 전광판과 옥상 바닥은 뒤의 건물이, 정류장 광고는 지나가는 포탄이 맡던 대로 둔다.
-const standsAlone = new Set(['roof-screen', 'roof-board', 'pole-board', 'pole-screen', 'column', 'media-pole', 'media-pole-face']);
+const standsAlone = new Set(['roof-screen', 'roof-board', 'pole-board', 'pole-screen', 'column', 'media-pole', 'media-pole-face', 'pole-board-face', 'pole-screen-face', 'blade-screen', 'blade-screen-face', 'balloon']);
 // 건물에 맞은 것으로 세는 거리(0.7m)가 벽 앞 0.35m의 판보다 앞이라, 포탄의 자리를 그만큼 앞당겨 견준다.
 const ahead = .7;
 const at = new THREE.Vector3(), way = new THREE.Vector3(), spark = new THREE.Vector3(), drift = new THREE.Vector3();

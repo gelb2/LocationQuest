@@ -3,6 +3,7 @@
 // 1) 자료에 있는 광고물: 전광판 목록(seoul-real-screens.json), 구청 옥상간판 허가와 기금조성 광고판(seoul-rooftop-permits.json), OpenStreetMap advertising(seoul-osm-ads.json), 미디어폴(seoul-real-ads.json)
 // 2) 백화점마다 대형 전광판 하나, 이름난 장소의 추론 자리, 3) 지도에 있는 정류장 쉘터 광고 상자 앞뒤 면
 // 4) 규칙 자리: 교차로를 바라보는 외벽 전광판, 큰 길을 바라보는 옥상 전광판, 빈 평지붕 바닥의 현수막.
+// 5) 창 없는 벽의 현수막, 돌출 전광판, 광장 바닥의 현수막, 애드벌룬(big-cloths.mjs).
 // node game-map/tools/ads/ground-sites.mjs   → game-map/public/ads/seoul-ground-sites.json
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -14,11 +15,13 @@ import { groundSampler } from '../../src/mapped/spatial.js';
 import { stopSites } from '../../src/mapped/stop-sites.js';
 import { seat } from '../../src/world-real/scenery.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
-import { lift, liftOf, roofFeet } from '../../src/ads/ground-parts.js';
+import { backGap, lift, liftOf, roofFeet } from '../../src/ads/ground-parts.js';
 import { packSites } from '../../src/ads/sites.js';
 import { rooftopLists, tiledOver } from '../../src/world-real/building-details.js';
 import { isTower } from '../../src/mapped/spatial.js';
 import { overRoad as overRoadIn } from '../../src/battle/over-road.js';
+import { clothSites } from './big-cloths.mjs';
+import { boxed, carriageways, drawnBuildings, footOf, hits, standsAlone } from './stand-clear.mjs';
 import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, topView, wallView } from './real-shapes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, '../..');
@@ -40,6 +43,8 @@ export const rule = Object.freeze({
   wallSpacing: 80, bigCrossing: 60, bigReach: 70, poleKerb: 1.5, poleReach: 45, poleSide: 1.5, poleRoom: 1.2, pole: [1.35, 2.4], sightStep: 2, frontClear: 5, fitShare: .6, openReach: 40, roofHeight: 20, roofArea: 300, roofRoad: 40, roofsPerTile: 4, roofLook: 30, roofEdge: 6, roofCounted: 70, roofSpacing: 150, screen: [12, 6.75], board: [8, 4], column: [1.2, 2.4],
   // 자료에 있는 광고물: 좌표에서 이 거리 안의 건물에 단다. 규격이 없는 옥상간판은 board2 크기로, 면은 건물마다 넷까지.
   snap: 30, snapFar: 120, faces: 4, board2: [12, 6], fund: [18, 8], notice: [5, 3], bigBottom: 8,
+  // 홀로 서는 광고: 위에서 본 네모 전체가 지도가 그리는 건물과 차도에서 standGap m, 다른 판에서 standApart m 떨어져야 한다. 걸리면 가까운 자리부터 옮긴다(기금조성은 길을 따라 fundShift m까지, 나머지는 둘레 standShift m까지).
+  standGap: .3, standApart: 1, standShift: 30, fundShift: 90,
   // 규칙으로 세우는 전광판은 가게·사무실·숙박·문화 건물에만 단다(건축물대장 쓰임). 옥상 바닥 현수막은 주차장·공장·창고도 쓴다.
   uses: ['제1종근린생활시설', '제2종근린생활시설', '근린생활시설', '업무시설', '판매시설', '판매및영업시설', '숙박시설', '문화및집회시설', '운동시설', '방송통신시설', '운수시설', '위락시설'], floorUses: ['자동차관련시설', '공장', '창고시설'],
   // 백화점: 길을 보는 가장 긴 벽의 storeShare배, 가로 storeWidth m까지, 다른 대형 전광판에서 storeClear m 안이면 그 전광판과 같은 교차로를 보지 않는 벽을 쓴다.
@@ -51,7 +56,15 @@ export const rule = Object.freeze({
   // 옥상 판: 지붕 끝에서 안쪽으로 들어가는 거리. 다리 끝 여섯 곳의 지붕 높이가 roofLevel m 안에서 같아야 하고 가장 낮은 곳에 다리를 맞춘다. 허가받은 간판은 그런 자리가 없으면 roofSlope m까지 봐준다(경사 지붕. 높은 쪽 다리는 지붕 속으로 들어간다).
   // 키가 작아 난간벽에 가리는 간판은 난간벽을 감싸듯 지붕 끝에서 roofRim m 앞으로 내어 세운다.
   roofRim: .2, roofBack: [1, 1.5, 2, 3, 4, 5, 6, 8], roofLevel: .6, roofSlope: 2.5,
-  floorHeight: [6, 30], floorArea: 260, floorRoad: 60, floorsPerTile: 3, floorSpacing: 150, floor: [[16, 8], [14, 7], [12, 6], [10, 5], [8, 4]], floorClear: 1.6, floorEdge: 1.2,
+  floorHeight: [6, 30], floorArea: 260, floorRoad: 60, floorsPerTile: 3, floorSpacing: 150, floor: [[40, 20], [32, 16], [24, 12], [20, 10], [16, 8], [14, 7], [12, 6], [10, 5], [8, 4]], floorClear: 1.6, floorEdge: 1.2,
+  // 창 없는 벽의 현수막: 건물 높이, 큰 길까지 거리, 앞이 트인 거리, 가장 큰 크기와 가장 좁은 폭, 아랫변 높이, 벽 모서리에서 띄우는 거리, 가장 앞으로 나온 면에서 띄우는 거리.
+  clothHeight: 18, clothRoad: 120, clothOpen: 20, cloth: [6.4, 16], clothLeast: 3.2, clothBottom: 5, clothCorner: .4, clothGap: .3, clothsPerTile: 4, clothSpacing: 120,
+  // 돌출 전광판: 건물 높이, 큰 길까지 거리, 아랫변 높이, 20m 넘는 건물에 다는 크기.
+  bladeHeight: 10, bladeRoad: 30, bladeBottom: 4.5, bladeBig: [2.7, 4.8], bladesPerTile: 4, bladeSpacing: 90,
+  // 바닥 현수막: 보도 면의 넓이, 크기, 가장자리에서 띄우는 거리, 땅 기울기, 계산한 면과 땅의 차이, 땅에서 띄우는 높이.
+  plazaArea: 250, plaza: [[24, 12], [20, 10], [16, 8], [12, 6]], plazaEdge: 2, plazaSlope: .06, plazaFit: .03, plazaLift: .05, plazasPerTile: 3, plazaSpacing: 150,
+  // 애드벌룬: 바닥 넓이, 건물 높이.
+  balloonArea: 1000, balloonHeight: [10, 70], balloonSpacing: 600,
 });
 
 const localOf = ([lon0, lat0], [lon, lat]) => [(lon - lon0) * 111320 * Math.cos(lat0 * Math.PI / 180), (lat0 - lat) * 110574];
@@ -72,13 +85,19 @@ const plane = (tile, x, z) => { const [east, south] = tile.split('_').map(Number
 const cell = 160, cells = new Map(), cellKey = (e, n) => Math.floor(e / cell) + ',' + Math.floor(n / cell);
 const spaced = (tile, [x, z], reach, test) => {
   const [e, n] = plane(tile, x, z);
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const site of cells.get(cellKey(e + i * cell, n + j * cell)) ?? []) if (test(site) && Math.hypot(site.plane[0] - e, site.plane[1] - n) < reach) return false;
+  const far = Math.ceil(reach / cell);
+  for (let i = -far; i <= far; i++) for (let j = -far; j <= far; j++) for (const site of cells.get(cellKey(e + i * cell, n + j * cell)) ?? []) if (test(site) && Math.hypot(site.plane[0] - e, site.plane[1] - n) < reach) return false;
   return true;
 };
 const add = (tile, kind, basis, source, place, size, extra) => {
   const site = { tile, kind, basis, source, ...place, size, ...extra, plane: plane(tile, place.at[0], place.at[2]) }, key = cellKey(...site.plane);
   sites.push(site);
   (cells.get(key) ?? cells.set(key, []).get(key)).push(site);
+  // 두 면 판은 뒷면을 바로 다음 줄에 적는다.
+  const gap = backGap[kind];
+  if (!gap) return;
+  const { at: [x, y, z], facing } = place, nx = Math.sin(facing), nz = Math.cos(facing), [vx, vz] = extra.view, ahead = (vx - x) * nx + (vz - z) * nz;
+  add(tile, kind + '-face', basis, source, { ...place, at: [x - nx * gap, y, z - nz * gap], facing: Math.atan2(-nx, -nz) }, size, { ...extra, view: [vx - nx * (2 * ahead + gap), vz - nz * (2 * ahead + gap)] });
 };
 const only = process.env.LQ_ADS_TILES?.split(','), tiles = Object.entries(index.tiles).filter(([id]) => !only || only.includes(id));
 const tileOf = (() => {
@@ -94,13 +113,29 @@ for (const pass of ['자료', '규칙']) {
   for (const [id, entry] of tiles) {
     if (pass === '자료' && ![permitsIn, screensIn, storesIn].some(list => list.has(id)) && !osm.features.some(f => tileOf([f.lon, f.lat]) === id) && !real.lines.some(line => [line.from, line.to].some(p => tileOf(p) === id))) continue;
     const data = sceneOf(cityRoot, index, settings, id), shapes = tileShapes(cityRoot, data);
-    const ground = groundSampler(data.elevation), { roadAt } = tileGrounds(data), buildingAt = areaIndex(data.structures.buildings);
+    const ground = groundSampler(data.elevation), { roadAt, terrainAt } = tileGrounds(data), buildingAt = areaIndex(data.structures.buildings);
+    // 앞이 트였는지는 조각 경계 너머의 건물까지 본다. 판을 거는 건물은 이 조각의 것만 쓴다.
+    const builtAt = areaIndex([...data.structures.buildings, ...(data.edge?.buildings ?? [])]);
     const onStreet = areaIndex(data.mobility.roads.filter(road => road.ring?.length));
     // 판 앞이 트였는가: 판 가운데와 앞쪽 1m·frontClear/2·frontClear m 지점이 건물 안이 아니다.
     const frontOpen = ({ at: [x, , z], facing }) => {
       const nx = Math.sin(facing), nz = Math.cos(facing);
-      return !buildingAt(x, z) && [1, rule.frontClear / 2, rule.frontClear].every(d => !buildingAt(x + nx * d, z + nz * d));
+      return !builtAt(x, z) && [1, rule.frontClear / 2, rule.frontClear].every(d => !builtAt(x + nx * d, z + nz * d));
     };
+    // 홀로 서는 광고가 설 자리. `spots`([x, z, 방향각])의 앞에서부터, 판의 폭 전체가 건물(이웃 조각까지)·차도·다른 판에 닿지 않는 첫 자리를 고른다. 옮긴 자리는 물을 피하고 앞이 트여야 한다.
+    const onWater = areaIndex(data.surface.water);
+    let solid, ways;
+    const clearOf = (kind, size, [x, z, facing]) => {
+      const foot = footOf({ kind, at: [x, 0, z], facing, size });
+      return !hits(ways ??= boxed(carriageways(data)), foot, rule.standGap).length && !hits(solid ??= boxed(drawnBuildings(data, neighbour => index.tiles[neighbour] && sceneOf(cityRoot, index, settings, neighbour), id)), foot, rule.standGap).length;
+    };
+    const standAt = (kind, size, spots) => spots.find(([x, z, facing], i) => {
+      if (Math.max(Math.abs(x), Math.abs(z)) > half || i && (onWater(x, z) || !frontOpen({ at: [x, 0, z], facing }))) return false;
+      const [e, n] = plane(id, x, z);
+      return !sites.some(site => standsAlone(site.kind) && Math.hypot(site.plane[0] - e, site.plane[1] - n) < (site.size[0] + size[0]) / 2 + rule.standApart) && clearOf(kind, size, [x, z, facing]);
+    });
+    /** 점과 그 둘레. 가까운 자리부터. */
+    const around = (x, z, facing) => [[x, z, facing], ...Array.from({ length: rule.standShift * 16 }, (_, k) => { const far = 1 + Math.floor(k / 16), a = facing + (k % 2 ? 1 : -1) * Math.ceil(k % 16 / 2) * Math.PI / 8; return [x + Math.sin(a) * far, z + Math.cos(a) * far, facing]; })];
     // 길 중심선 위에 걸친 건물 면(역·지하상가 외곽처럼 차도를 덮는 면)은 시야를 가리지 않는 것으로 본다.
     const overRoad = new Set(data.mobility.roads.filter(road => major.has(road.role)).flatMap(road => (road.centerlines ?? []).flat()).map(([x, z]) => buildingAt(x, z)?.id).filter(Boolean));
     for (const id of overRoadIn(data)) overRoad.add(id); // 전투에서 세우지 않는 길 위 건물
@@ -153,7 +188,7 @@ for (const pass of ['자료', '규칙']) {
       const length = Math.hypot(right[0] - left[0], right[1] - left[1]) || 1, mid = [(left[0] + right[0]) / 2, (left[1] + right[1]) / 2], n = [-(right[1] - left[1]) / length, (right[0] - left[0]) / length];
       const road = nearestRoad(mid, roads.length ? roads : streets), away = road && (Math.hypot(road.at[0] - mid[0], road.at[1] - mid[1]) || 1);
       let open = 1;
-      while (open < rule.openReach) { const hit = buildingAt(mid[0] + n[0] * open, mid[1] + n[1] * open); if (hit && hit.id !== item.id && hit.heightM > 5 && !overRoad.has(hit.id)) break; open++; }
+      while (open < rule.openReach) { const hit = builtAt(mid[0] + n[0] * open, mid[1] + n[1] * open); if (hit && hit.id !== item.id && hit.heightM > 5 && !overRoad.has(hit.id)) break; open++; }
       return { left, right, length, mid, n, open: open - 1, road: away ?? Infinity, score: road ? ((road.at[0] - mid[0]) * n[0] + (road.at[1] - mid[1]) * n[1]) / away : 0 };
     };
     // 벽마다 앞에서 본 삼각형. 건물 하나를 다 볼 때까지만 둔다.
@@ -289,7 +324,9 @@ for (const pass of ['자료', '규칙']) {
       const point = localOf(entry.center, screen.point), wide = screen.size ?? rule.screen;
       if (screen.type === 'pole') {
         const road = nearestRoad(point, streets), facing = road ? Math.atan2(road.at[0] - point[0], road.at[1] - point[1]) : 0, kind = wide[1] > wide[0] ? 'column' : 'pole-screen';
-        add(id, kind, screen.basis, screen.id, panelAt(point[0], ground(...point) + liftOf(kind, wide[1]) + wide[1] / 2, point[1], facing), wide, { view: [point[0] + Math.sin(facing) * 6, point[1] + Math.cos(facing) * 6] });
+        const [x, z] = standAt(kind, wide, around(...point, facing)) ?? [];
+        if (x === undefined) { unplaced.push(screen.id); continue; }
+        add(id, kind, screen.basis, screen.id, panelAt(x, ground(x, z) + liftOf(kind, wide[1]) + wide[1] / 2, z, facing), wide, { view: [x + Math.sin(facing) * 6, z + Math.cos(facing) * 6] });
         continue;
       }
       const open = item => item ? best(freeWalls(item).filter(wall => wall.length >= 3.5 && wall.open >= 5), wide[0]) : [];
@@ -327,8 +364,18 @@ for (const pass of ['자료', '규칙']) {
       if (road.away < 1) side = [-(bz - az) / l, (bx - ax) / l];
       if (fund && (road.away > 40 || road.away < 18 || buildingAt(...point) || onStreet(...point))) spot = [road.at[0] + side[0] * 26, road.at[1] + side[1] * 26];
       if (!fund) for (let d = 0; d < 20 && onStreet(...spot); d++) spot = [road.at[0] + side[0] * (road.away + d), road.at[1] + side[1] * (road.away + d)];
-      const ahead = fund ? [road.at[0] + (bx - ax) / l * 60, road.at[1] + (bz - az) / l * 60] : road.at, facing = Math.atan2(ahead[0] - spot[0], ahead[1] - spot[1]);
-      if (Math.abs(spot[0]) > half || Math.abs(spot[1]) > half) { unplaced.push(permit.id); continue; }
+      const facingFrom = ([x, z]) => { const ahead = fund ? [road.at[0] + (bx - ax) / l * 60, road.at[1] + (bz - az) / l * 60] : road.at; return Math.atan2(ahead[0] - x, ahead[1] - z); };
+      // 기금조성 광고판은 길을 따라 앞뒤로 6m씩 옮기고, 자리마다 가장 가까운 길에서 26·22·30·36·42·50m 떨어져 본다. 방향은 옮긴 자리의 길을 따른다.
+      const along = [(bx - ax) / l, (bz - az) / l], spots = fund ? [[...spot, facingFrom(spot)]] : around(...spot, facingFrom(spot));
+      if (fund) for (let d = 0; d <= rule.fundShift; d += 6) for (const way of d ? [d, -d] : [0]) for (const out of [26, 22, 30, 36, 42, 50]) {
+        const there = nearestRoad([road.at[0] + along[0] * way, road.at[1] + along[1] * way]), [[px, pz], [qx, qz]] = there.segment, m = Math.hypot(qx - px, qz - pz) || 1, sign = Math.sign((qx - px) * along[0] + (qz - pz) * along[1]) || 1, go = [(qx - px) / m * sign, (qz - pz) / m * sign];
+        const beside = Math.sign(-go[1] * side[0] + go[0] * side[1]) || 1, x = there.at[0] - go[1] * beside * out, z = there.at[1] + go[0] * beside * out;
+        spots.push([x, z, Math.atan2(there.at[0] + go[0] * 60 - x, there.at[1] + go[1] * 60 - z)]);
+      }
+      const found = standAt(kind, size, spots);
+      if (!found) { unplaced.push(permit.id); continue; }
+      const facing = found[2];
+      spot = [found[0], found[1]];
       add(id, kind, fund ? 'fund' : 'listed', permit.id, panelAt(spot[0], ground(...spot) + liftOf(kind, size[1]) + size[1] / 2, spot[1], facing), size, { view: [spot[0] + Math.sin(facing) * 25, spot[1] + Math.cos(facing) * 25] });
     }
     // 1b) 백화점마다 대형 전광판 하나. 그 백화점 건물에 확인된 전광판이 있으면 그것으로 채운다.
@@ -381,7 +428,9 @@ for (const pass of ['자료', '규칙']) {
         continue;
       }
       if (!frontOpen(matrix)) { drop('OpenStreetMap 자리 앞이 막힘'); continue; }
-      add(id, kind, 'listed', feature.id, matrix, size, { view: [x + Math.sin(facing) * 8, z + Math.cos(facing) * 8] });
+      const [px, pz] = standAt(kind, size, around(x, z, facing)) ?? [];
+      if (px === undefined) { drop('OpenStreetMap 자리 둘레에 건물과 차도를 피할 곳이 없음'); continue; }
+      add(id, kind, 'listed', feature.id, panelAt(px, ground(px, pz) + lift[kind] + size[1] / 2, pz, facing), size, { view: [px + Math.sin(facing) * 8, pz + Math.cos(facing) * 8] });
     }
 
     // 1d) 길을 따라 선 실제 미디어폴: 시작·끝을 개수로 고르게 나눈 자리에 양쪽 보도를 번갈아 세운다.
@@ -407,8 +456,10 @@ for (const pass of ['자료', '규칙']) {
         for (let d = 0; d <= rule.poleReach; d += .5) if (onRoad(mid[0] + dir[0] * side * d, mid[1] + dir[1] * side * d)) edge = d;
         // 그 자리나 둘레 poleRoom m(기둥 폭)가 건물(길가 매대 포함)에 걸리면 길을 따라 5m씩 앞뒤로 15m까지 옮긴다. 길 중심선도 덮는 건물 면(역·지하상가 외곽)은 막힘으로 치지 않는다.
         const under = buildingAt(...mid), blocked = (px, pz) => [[0, 0], ...Array.from({ length: 8 }, (_, k) => [Math.sin(k * Math.PI / 4) * rule.poleRoom, Math.cos(k * Math.PI / 4) * rule.poleRoom])].some(([dx, dz]) => { const hit = buildingAt(px + dx, pz + dz); return hit && hit !== under; });
-        const spot = [0, 5, -5, 10, -10, 15, -15].map(shift => [mid[0] + dir[0] * side * (edge + rule.poleKerb) + along[0] * shift, mid[1] + dir[1] * side * (edge + rule.poleKerb) + along[1] * shift]).find(([px, pz]) => !blocked(px, pz));
-        if (!spot) { drop('미디어폴 자리가 건물 안'); continue; }
+        // 도로대장의 차도 면이나 옆길에도 걸리지 않게 보도 안쪽으로 10m까지 더 들여 보고, 원래 자리에서 가까운 것부터 고른다.
+        const first = Math.atan2(-dir[0] * side, -dir[1] * side) + 2 * Math.PI / 3, inner = rule.poleSide / (2 * Math.sqrt(3));
+        const spot = [0, 5, -5, 10, -10, 15, -15].flatMap(shift => Array.from({ length: 21 }, (_, k) => [shift, k / 2])).sort((p, q) => Math.hypot(...p) - Math.hypot(...q)).map(([shift, more]) => [mid[0] + dir[0] * side * (edge + rule.poleKerb + more) + along[0] * shift, mid[1] + dir[1] * side * (edge + rule.poleKerb + more) + along[1] * shift]).find(([px, pz]) => !blocked(px, pz) && clearOf('media-pole', rule.pole, [px + Math.sin(first) * inner, pz + Math.cos(first) * inner, first]));
+        if (!spot) { drop('미디어폴 자리 둘레에 건물과 차도를 피할 곳이 없음'); continue; }
         const [x, z] = spot;
         const roadFace = Math.atan2(-dir[0] * side, -dir[1] * side), centreOut = rule.poleSide / (2 * Math.sqrt(3));
         const y = ground(x, z) + lift['media-pole'] + rule.pole[1] / 2;
@@ -508,11 +559,11 @@ for (const pass of ['자료', '규칙']) {
       // 볼 자리: 판 앞으로 30°로 올려다보는 거리에서 시작해 5m씩, 판 가운데까지 곧은 거리 70m까지 물러나며, 길 면 위이고 3m 안에 건물이 없고 시선이 트인 첫 자리.
       const rise = y - ground(x, z) - 1.7, nearest = rise / Math.tan(rule.roofLook * Math.PI / 180);
       if (Math.hypot(nearest, rise) > rule.roofCounted) { drop('옥상이 높아 길에서 셀 수 없음'); continue; }
-      const bottom = y - size[1] / 2, open = ([vx, vz]) => onStreet(vx, vz) && !buildingAt(vx, vz) && Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every(a => !buildingAt(vx + Math.sin(a) * 3, vz + Math.cos(a) * 3));
+      const bottom = y - size[1] / 2, open = ([vx, vz]) => onStreet(vx, vz) && !builtAt(vx, vz) && Array.from({ length: 8 }, (_, k) => k * Math.PI / 4).every(a => !builtAt(vx + Math.sin(a) * 3, vz + Math.cos(a) * 3));
       const seen = (view, away) => {
         const eyeY = ground(...view) + 1.7;
         for (let d = rule.sightStep; d < away - 1; d += rule.sightStep) {
-          const hit = buildingAt(view[0] + (x - view[0]) * d / away, view[1] + (z - view[1]) * d / away);
+          const hit = builtAt(view[0] + (x - view[0]) * d / away, view[1] + (z - view[1]) * d / away);
           if (hit && hit.id !== item.id && !overRoad.has(hit.id) && hit.baseY + hit.heightM > eyeY + (bottom - eyeY) * d / away) return false;
         }
         return true;
@@ -561,6 +612,10 @@ for (const pass of ['자료', '규칙']) {
       screensUsed.add(id + item.id);
       add(id, 'roof-floor', 'rule', 'rule/floor', panelAt(found.at[0], found.top + .16, found.at[1], Math.atan2(...face)), found.size, { building: item.id, view: [found.at[0] + face[0] * 12, found.at[1] + face[1] * 12] });
     }
+
+    // 5) 큰 천과 돌출 전광판, 애드벌룬.
+    const stores = (storesIn.get(id) ?? []).map(store => holderOf(localOf(entry.center, store.point), 60, 12)).filter(Boolean);
+    clothSites({ id, data, shapes, rule, half, add, drop, spaced, buildingAt, builtAt, nearestRoad, wallAt, viewsOf, frontOf, screensUsed, stores, sites, terrainAt, skip: new Set([...landmarkBuildings, ...overRoad]) });
   }
 }
 const counts = {}, byBasis = {};

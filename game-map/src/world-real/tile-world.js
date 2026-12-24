@@ -51,6 +51,7 @@ import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
+import { standbyTiles } from './standby-tiles.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, farTasks, fetchTileInputs, flightSpare, landTile, manualAhead, travelSpeed, openingRoads, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, outOfReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
@@ -180,7 +181,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   // launchTiles 는 첫 로딩에서 준비한 출발지와 처음 달릴 길이다. 첫 화면의 비행이 새 조각을 받아도 밀어내지 않는다.
   // launchLoads 는 칸이 모자라 짓지 못한 앞길 조각의 파일이다. 전투가 그 길로 가면 다시 받지 않고 이어 짓는다.
-  const entryTiles = new Set(), launchTiles = new Set(), launchLoads = new Set(), fromFlight = new Set();
+  const entryTiles = new Set(), launchTiles = new Set(), launchLoads = new Set(), fromFlight = new Set(), standby = standbyTiles(frame, index, needed);
   let flightPlan = openingFlight && flightTiles(openingFlight, frame);
   for (const [id] of flightPlan?.ordered.slice(0, flightPlan.first) ?? []) loadEarly(id);
   function loadEarly(id) {
@@ -274,10 +275,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // 지도를 닫을 때 아직 붙지 않은 묶음은 장면을 순회해도 나오지 않는다.
   lifetime.defer(() => { for (const tile of tiles.values()) release(leaveParts(tile)); });
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
-  // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
-  const spans = touch ? spanSender(renderer, reach.intersects, cover?.region) : undefined;
+  // 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
+  const spans = spanSender(renderer, reach.intersects, cover?.region);
   cover?.split(scene, spans);
-  if (spans) lifetime.defer(spans.close);
+  lifetime.defer(spans.close);
   const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
@@ -1010,7 +1011,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     }
     yield;
-    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: Boolean(spans) });
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
     battle?.opened(tile);
@@ -1180,7 +1181,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
-      if (spans) yield* packGroupSteps(group);
+      yield* packGroupSteps(group);
       yield* boundSteps(group);
     })()) };
   }
@@ -1283,7 +1284,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     joinPart(tile, group);
     share(group);
     faceSky(group);
-    spans?.attach(group);
+    spans.attach(group);
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);
@@ -1375,11 +1376,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const battlePath = battle?.ahead?.(frame) ?? [];
     // 전투가 길을 찾기 전에 놓으면 준비한 앞길을 닫았다가 다시 받는다.
     if (launchTiles.size && battlePath.length) releaseLaunch(battlePath);
+    // 재출격은 전투를 내려놓고 준비한다. 그동안에는 붙들어 둔 것을 바꾸지 않는다.
+    if (inBattle) standby.hold(battle?.standby?.());
     const path = manualAhead(frame, target, velocity, needed, battlePath);
     route = inBattle ? roadQueue(here, path, nearby, detailReach) : path;
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, needed);
     const priority = landingTile ?? preparing;
-    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles, ...launchTiles])];
+    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...battleTiles, ...launchTiles, ...standby.ids])];
     // 전투와 착지 직후에는 이전 조각의 자원까지 다 비운 뒤 다음 조각을 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다.
     for (const tile of [...tiles.values()]) {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
@@ -1452,7 +1455,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => shapes?.dispose());
   function rehearse() {
     shapes = standIns(stopShapes);
-    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: Boolean(spans) });
+    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true });
     lifetime.defer(street.dispose);
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(street.group);
@@ -1724,7 +1727,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** 칸이 모자라 짓지 못한 앞길 조각의 파일을 다 받을 때까지 기다린다. */
     launchReady: () => launchReady,
     /** 탐색으로 내려왔거나 전투를 떠나면 붙들어 둔 조각을 놓는다. */
-    releaseLaunch: () => releaseLaunch(),
+    releaseLaunch() { releaseLaunch(); standby.clear(); },
     reserveLandingView(origin) {
       entryTiles.clear();
       if (!origin) return;
@@ -1801,7 +1804,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
-    async prepareBattleView(camera, target, schedule, progress, tank = target) {
+    async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal) {
       if (board) return;
       await farLoading;
       if (far?.local && !expanding && (far.cropped || !insideGroup(far.local, index.regions[region], target, 300) ||
@@ -1817,7 +1820,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       try {
         let completed = 0;
         while (completed < ids.length) {
-          signal?.throwIfAborted();
+          until?.throwIfAborted();
           if (closed) throw new DOMException('지도 준비 중단', 'AbortError');
           const count = await schedule(() => {
             const before = eye, sight = sightFrustum, playing = inBattle;
@@ -1858,12 +1861,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         throw error;
       } finally { preparingView = false; }
     },
-    async prepareBattle([x, z], progress) {
+    /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
+    releaseBattleView() { battleTiles = []; },
+    async prepareBattle([x, z], progress, until = signal) {
       const id = preparing = frame.at(x, z);
       try {
         while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
           if (modelError) throw modelError;
-          signal?.throwIfAborted();
+          until?.throwIfAborted();
           if (!tiles.has(id) && !open(id)) {
             let farthest, distance = frame.size * 2;
             for (const tile of tiles.values()) {

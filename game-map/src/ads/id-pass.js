@@ -2,6 +2,7 @@
 // 노출 판정 그리기: 광고 판만 판마다 다른 색으로 작은 대상(화면의 절반)에 그리고, 지도가 그린 깊이보다 5cm 넘게 뒤인 조각은 버린다.
 // 하늘 광고와 지상 광고판이 같은 판정 하나를 쓴다. 한 번에 판 12장까지(색 번호 20단계).
 import * as THREE from 'three';
+import { weaveFor } from './weave.js';
 import { boxOf, elementAt } from '../../../game-mode/src/landscape.js';
 
 export const maxPanels = 12;
@@ -120,5 +121,7 @@ export function idPass(renderer) {
   };
   /** 지도 위에 얹힌 화면 요소가 달라졌다(전투를 열거나 닫을 때). */
   const forget = () => { maskKey = undefined; };
-  return { measure, forget, mesh, dispose() { target.dispose(); material.dispose(); geometry.dispose(); } };
+  /** 로딩에서 셰이더를 판정이 그리는 대상에 맞춰 엮는다. */
+  const weave = () => weaveFor(renderer, target, mesh);
+  return { weave, measure, forget, dispose() { target.dispose(); material.dispose(); geometry.dispose(); } };
 }

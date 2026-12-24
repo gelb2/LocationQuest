@@ -159,7 +159,7 @@ test('신림동 도착의 판은 전투를 멈추지 않고, 다음 회차가 �
   assert.ok(dialog.words().includes(argosCopy().debrief.arrived + ' ' + argosCopy().debrief.top.ifv));
   assert.equal(debrief.checkpoint().killsByKind.ifv, 0);
   // 무장고를 여는 동안만 멈추고 닫으면 잇는다.
-  button(dialog, '병기고 이동').dispatchEvent(new Event('click'));
+  button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
   assert.deepEqual(halts, [true]);
   closeArmory(); await tick();
   assert.deepEqual(halts, [true, false]);
@@ -191,7 +191,7 @@ test('중단의 판은 고를 때까지 전투를 멈추고, 닫기는 나가고
   assert.ok(dialog.words().includes('작전 중단'));
   assert.ok(dialog.words().includes('0:00 · 0.0km'), '복귀 중에는 코스 이름이 없다');
   assert.ok(dialog.words().includes(argosCopy().debrief.aborted));
-  button(dialog, '병기고 이동').dispatchEvent(new Event('click'));
+  button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
   closeArmory(); await tick();
   page.dispatchEvent(new Event('lq:argos-departed'));
   assert.ok(dialog.open, '무장고를 닫거나 출발해도 남는다');
@@ -209,6 +209,33 @@ test('중단의 판은 고를 때까지 전투를 멈추고, 닫기는 나가고
   assert.equal(halts.at(-1), false);
   debrief.dispose();
   assert.equal(parent.children.length, 0);
+});
+
+test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 붙들어 둔다', async () => {
+  battle();
+  const { debrief, dialog, navigation } = panel();
+  debrief.start({ fresh: true });
+  assert.equal(debrief.waiting, false);
+  lap();
+  assert.equal(debrief.waiting, true);
+  page.dispatchEvent(new Event('lq:argos-departed'));
+  assert.equal(debrief.waiting, false, '다음 회차가 달리기 시작하면 놓는다');
+  debrief.abort();
+  button(dialog, '닫기').dispatchEvent(new Event('click'));
+  assert.equal(debrief.waiting, false);
+  debrief.abort();
+  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  assert.equal(debrief.waiting, true, '길을 찾는 동안에도 붙든다');
+  await tick();
+  assert.equal(debrief.waiting, true);
+  debrief.start({ fresh: true });
+  assert.equal(debrief.waiting, false);
+  navigation.nextSortie = () => undefined;
+  debrief.abort();
+  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  await tick();
+  assert.equal(debrief.waiting, false, '다음 작전이 없으면 놓는다');
+  debrief.dispose();
 });
 
 test('서울이 아니면 중단의 판 없이 나간다', () => {

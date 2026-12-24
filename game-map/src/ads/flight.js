@@ -1,19 +1,24 @@
 // 정본: [광고비행기의 비행](../../../SKY-ADS-CANON.md#광고비행기의-비행)
-// 광고비행기의 비행과 견인 현수막. 기체를 점 하나로 보고, 기울인 만큼만 방향이 바뀐다. THREE 없는 계산이라 node 시험에서도 돈다.
+// 광고비행기의 비행. 기체를 점 하나로 보고, 기울인 만큼만 방향이 바뀐다. THREE 없는 계산이라 node 시험에서도 돈다.
 // 방향각: 앞쪽 = (−sin yaw, 0, −cos yaw). 기울기는 왼쪽으로 돌 때(방향각이 늘 때) 양수다.
 export const gravity = 9.81;
 const degree = Math.PI / 180;
 
 /**
  * 매체의 값(m·초·라디안). `range`: 카메라 앞에서 지나가는 거리, `runs`: 한 번 떠서 지나가는 횟수, `clear`·`least`: 지붕과 땅에서 띄우는 높이, `ahead`·`look`: 앞길을 미리 보는 시간과 간격.
+ * `range`는 가로 화면 1190×710·755×297·746×420(세로 시야각 47°)에서 광고가 화면의 1.5%를 넘게 정했다. 가장 납작한 755×297에서 정면으로 현수막 2.2%, 비행선 2.1%다.
  * 비행선은 방향타로 돌아 몸이 기울지 않는다(`level`). `bank`는 한 바퀴 반지름 150m에 맞는 값이다.
  */
 export const craft = Object.freeze({
-  transport: Object.freeze({ speed: 28, bank: 15 * degree, roll: 8 * degree, range: 130, runs: 2, clear: 25, least: 60, climb: 8, sink: 3, ahead: 48, look: .4, level: false }),
-  airship: Object.freeze({ speed: 12, bank: Math.atan(144 / (gravity * 150)), roll: 1.5 * degree, range: 180, runs: 1, clear: 30, least: 60, climb: 3, sink: 2, ahead: 120, look: .8, level: true }),
+  transport: Object.freeze({ speed: 28, bank: 15 * degree, roll: 8 * degree, range: 110, runs: 2, clear: 25, least: 60, climb: 8, sink: 3, ahead: 48, look: .4, level: false }),
+  // 농업기 Piper PA-25 Pawnee. 현수막이 기체보다 20m 아래에 처져 지붕에서 그만큼 더 띄운다.
+  duster: Object.freeze({ speed: 22, bank: 15 * degree, roll: 12 * degree, range: 110, runs: 2, clear: 35, least: 65, climb: 5, sink: 3, ahead: 80, look: .5, level: false }),
+  airship: Object.freeze({ speed: 12, bank: Math.atan(144 / (gravity * 150)), roll: 1.5 * degree, range: 120, runs: 1, clear: 30, least: 60, climb: 3, sink: 2, ahead: 120, look: .8, level: true }),
 });
-/** 견인줄 76m(250피트)와 현수막. `sag`: 줄이 처지는 각의 기울기. 무게 40kg, 항력 계수 0.02, 면적 249㎡. */
-export const tow = Object.freeze({ line: 76, sag: 40 * gravity / (.5 * 1.225 * 28 * 28 * 249 * .02), flutter: .35 });
+/** 견인줄 76m(250피트)와 현수막의 무게(kg)·항력 계수·면적(㎡). */
+export const tow = Object.freeze({ line: 76, weight: 84, drag: .02, area: 523 });
+/** 줄이 처지는 기울기: 무게와 공기 저항의 비. 느린 비행기일수록 더 처진다. */
+export const sagOf = ({ speed }) => tow.weight * gravity / (.5 * 1.225 * speed * speed * tow.area * tow.drag);
 
 /** 기울기 `bank`로 돌 때의 반지름. */
 export const turnRadius = ({ speed, bank }) => speed * speed / (gravity * Math.tan(bank));
@@ -83,11 +88,11 @@ export function neededHeight(flight, floor, trailing) {
 }
 
 /** 띄울 때 견주는 거리(지나가는 거리의 배수). */
-const farther = [1, 1.35, 1.8];
+const farther = [1, .8, 1.2, 1.4];
 /** 고른 선을 띄우기 전에 다시 훑는 횟수. */
 const sweeps = 8;
 /**
- * 지나갈 선을 골라 띄운다. 가까운 거리부터 좌우 두 방향을 견줘, 지붕을 넘는 높이가 화면 안에 드는 첫 선을 쓴다. 없으면 가장 낮게 올려다보는 선이다.
+ * 지나갈 선을 골라 띄운다. 정한 거리와 그 둘레의 거리를 차례로, 좌우 두 방향씩 견줘, 지붕을 넘는 높이가 화면 안에 드는 첫 선을 쓴다. 없으면 가장 낮게 올려다보는 선이다.
  * 한 번 부를 때 선 하나만 견준다. 띄웠으면 true, 더 견줘야 하면 false다. `turn`: 0부터 센 부른 차례.
  * `from`: 카메라 자리와 수평 앞쪽 { x, y, z, fx, fz }. `heightAt(range, top)`: 그 거리에서 광고가 화면에 드는 높이(`top`이면 가장 높은 값). `reachAt(range)`: 화면 밖까지의 거리.
  */
@@ -172,42 +177,3 @@ export function makeFlight(spec, trail = 512, step = 1 / 60) {
   }
   return flight;
 }
-
-/**
- * 견인줄과 현수막의 꼭짓점을 쓴다. 가로줄 `columns`개마다 위·아래 두 점, 앞뒤 두 면이다(면마다 columns×2점).
- * `tail`: 기체 가운데에서 꼬리까지(m), `time`: 물결의 시각(초).
- */
-export function drapeBanner(flight, { tail, length, height, columns, time }, position, normal, rope, scratch) {
-  const { line, sag, flutter } = tow, start = tail + line, face = columns * 6;
-  for (let i = 0; i < columns; i++) {
-    const u = i / (columns - 1), s = start + u * length;
-    flight.behind(s, scratch, 0);
-    flight.behind(s + 1, scratch, 3);
-    let nx = scratch[2] - scratch[5], nz = scratch[3] - scratch[0];
-    const n = Math.hypot(nx, nz) || 1;
-    nx /= n; nz /= n;
-    // 뒤로 갈수록 커지는 물결이 앞에서 뒤로 흘러간다.
-    const wave = Math.sin(s * .55 - time * 7) * flutter * u, x = scratch[0] + nx * wave, y = scratch[1] - line * sag, z = scratch[2] + nz * wave;
-    const slope = Math.cos(s * .55 - time * 7) * flutter * u * .55, tx = (scratch[3] - scratch[0]) * slope, tz = (scratch[5] - scratch[2]) * slope;
-    for (let edge = 0; edge < 2; edge++) for (let side = 0; side < 2; side++) {
-      const at = side * face + (i * 2 + edge) * 3, sign = side ? -1 : 1;
-      position[at] = x; position[at + 1] = y + (edge ? height / 2 : -height / 2); position[at + 2] = z;
-      normal[at] = sign * (nx - tx); normal[at + 1] = 0; normal[at + 2] = sign * (nz - tz);
-    }
-  }
-  // 줄: 꼬리에서 현수막 앞대까지 여덟 도막, 앞대의 위아래로 갈라지는 두 도막, 앞대 하나.
-  const points = 8;
-  for (let i = 0; i < points; i++) for (let end = 0; end < 2; end++) {
-    const s = (i + end) / points * (line - 6), at = (i * 2 + end) * 3;
-    flight.behind(tail + s, rope, at);
-    rope[at + 1] -= s * sag;
-  }
-  const last = (points * 2 - 1) * 3, low = 0, high = 3;
-  for (let k = 0; k < 3; k++) {
-    rope[last + 3 + k] = rope[last + 9 + k] = rope[last + k];
-    rope[last + 6 + k] = rope[last + 15 + k] = position[low + k];
-    rope[last + 12 + k] = rope[last + 18 + k] = position[high + k];
-  }
-}
-/** 줄의 점 수. */
-export const ropePoints = 8 * 2 + 6;

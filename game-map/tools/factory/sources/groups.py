@@ -189,7 +189,7 @@ EXPECTED = {
     "ngii-facility": 16, "ngii-land": 6, "ngii-name": 6, "osm": 3, "shops": 1, "entrances": 4, "stops": 3, "lamps": 19, "street-things": 5, "trees": 6, "humps": 5,
     "slopes": 3, "road-marks": 9, "signals": 6, "crossings": 7, "road-face": 4, "bridges": 6, "parking": 1, "paths": 7, "parks": 5, "water": 5, "contour": 2, "dem": 3,
     "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": 62715, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 9, "landmark-evidence": 40, "place-candidates": 123, "photos": 4, "team-photos": 215, "notes": 1, "forest": 13,
-    "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 7, "map-lists": 8, "closeups": 8,
+    "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 8, "map-lists": 8, "closeups": 8,
     "gwangju-root": 4, "gwangju-public": 184, "gwangju-vworld": 16,
 }
 

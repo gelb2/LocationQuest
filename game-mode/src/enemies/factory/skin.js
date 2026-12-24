@@ -115,7 +115,7 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
       if (part.smooth) { seams(z, part, tris); continue; }
       const path = t => { t.beginPath(); for (const [a, b] of rim) { t.moveTo(a[0], a[1]); t.lineTo(b[0], b[1]); } };
       let box = [1e9, 1e9, -1e9, -1e9]; for (const [a, b] of rim) box = [min(box[0], a[0], b[0]), min(box[1], a[1], b[1]), max(box[2], a[0], b[0]), max(box[3], a[1], b[1])];
-      const bw = box[2] - box[0], bh = box[3] - box[1], big = min(1, max(bw, bh) / 90), u = k / 170;
+      const bw = box[2] - box[0], bh = box[3] - box[1], big = min(1, max(bw, bh) / 90 * 1120 / size), u = k / 170;
       // 앞에 선 부품은 뒤에 가린 부품의 선을 덮는다.
       for (const [t, style] of flat) { t.fillStyle = style; t.beginPath(); for (const n of tris) for (let i = 0; i < 3; i++) { const q = P(z, [p[n * 9 + i * 3], p[n * 9 + i * 3 + 1], p[n * 9 + i * 3 + 2]], part.wheel); i ? t.lineTo(q[0], q[1]) : t.moveTo(q[0], q[1]); } t.fill(); }
       if (part.plate && big > .2) { const t = roll(); c.fillStyle = t > .5 ? `rgba(255,246,222,${(.03 + (t - .5) * .2) * tone0})` : `rgba(16,12,8,${(.04 + (.5 - t) * .3) * tone0})`; c.beginPath(); for (const t of tris) { for (let i = 0; i < 3; i++) { const q = P(z, [p[t * 9 + i * 3], p[t * 9 + i * 3 + 1], p[t * 9 + i * 3 + 2]], part.wheel); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } } c.fill(); }

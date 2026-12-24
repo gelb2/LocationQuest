@@ -1,0 +1,55 @@
+// 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
+// 한강 다리의 상판은 외곽만 있고 차도 선이 없는 것이 많다. 상판의 가운데 선을 차도로 만들어 적이 다리 위에 나오고 따라오게 한다.
+const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const shortest = 60, step = 2, widest = 100;
+
+/** 점을 지나고 `a`-`b` 에 직각인 선에서 가장 가까운 상판의 한가운데. */
+function middle([x, z], a, b, onDeck, reach) {
+  const length = gap(a, b), rx = -(b[1] - a[1]) / length, rz = (b[0] - a[0]) / length, at = d => onDeck(x + rx * d, z + rz * d);
+  let hit;
+  for (let d = 0; d <= reach && hit === undefined; d += step) hit = at(d) ? d : at(-d) ? -d : undefined;
+  if (hit === undefined) return undefined;
+  let low = hit, high = hit;
+  while (at(low - step) && hit - low < widest) low -= step;
+  while (at(high + step) && high - hit < widest) high += step;
+  return [x + rx * (low + high) / 2, z + rz * (low + high) / 2];
+}
+
+/** 곧은 선이 상판을 벗어나면 가운데 점을 상판 폭의 한가운데로 옮겨 가며 나눈다. 못 이으면 빈 값이다. */
+export function bend(a, b, blocked, onDeck, depth = 6) {
+  const length = gap(a, b), n = Math.max(1, Math.ceil(length / 1.5));
+  let bad = false;
+  for (let i = 0; i <= n && !bad; i++) bad = blocked(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n);
+  if (!bad) return [a, b];
+  const centre = depth && length > 20 && middle([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], a, b, onDeck, length / 3);
+  const first = centre && bend(a, centre, blocked, onDeck, depth - 1), second = first && bend(centre, b, blocked, onDeck, depth - 1);
+  return second ? [...first, ...second.slice(1)] : undefined;
+}
+
+/** 차도 선이 절반도 덮지 않는 상판의 가운데 선. 조각 경계에서 잘린 상판은 번호로 모아 하나로 본다. */
+export function deckLines(decks, roads, onDeck, blocked) {
+  const groups = Map.groupBy(decks.filter(deck => !deck.endpoints && deck.id), deck => deck.id.split(':')[0]), out = [];
+  for (const parts of groups.values()) {
+    const points = parts.flatMap(part => part.ring);
+    let a, b, far = shortest;
+    for (let i = 0; i < points.length; i++) for (let k = i + 1; k < points.length; k++) { const d = gap(points[i], points[k]); if (d > far) { far = d; a = points[i]; b = points[k]; } }
+    if (!a) continue;
+    const inward = d => [a[0] + (b[0] - a[0]) * d / far, a[1] + (b[1] - a[1]) * d / far];
+    const from = middle(inward(8), a, b, onDeck, 20), to = middle(inward(far - 8), a, b, onDeck, 20), line = from && to && bend(from, to, blocked, onDeck);
+    if (!line) continue;
+    const widthM = Math.max(...parts.map(part => part.widthM)), beside = [...roads, ...out];
+    let covered = 0, all = 0;
+    for (let i = 1; i < line.length; i++) for (let k = 0, n = Math.max(1, Math.ceil(gap(line[i - 1], line[i]) / 20)); k < n; k++) {
+      const p = [line[i - 1][0] + (line[i][0] - line[i - 1][0]) * k / n, line[i - 1][1] + (line[i][1] - line[i - 1][1]) * k / n];
+      all++;
+      if (beside.some(road => road.widthM >= 9 && road.centerlines.some(each => each.some((q, j) => j && near(p, each[j - 1], q) < 12)))) covered++;
+    }
+    if (covered < all / 2) out.push({ role: 'deck', widthM, centerlines: [line] });
+  }
+  return out;
+}
+
+function near([x, z], [ax, az], [bx, bz]) {
+  const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(x - ax - dx * t, z - az - dz * t);
+}
