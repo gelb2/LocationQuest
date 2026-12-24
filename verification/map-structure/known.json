@@ -13,7 +13,6 @@
     "game-map/src/battle/armory.js # mountArmory": 308,
     "game-map/src/world-3d.js # makeWorld3D": 259,
     "game-map/src/world-real/camera.js # mappedCamera": 259,
-    "game-map/src/world-real/detail-range.js # makeDetailRange": 258,
     "game-map/src/mapped/explorer.js # startMappedExplorer > choose": 261
   }
 }
