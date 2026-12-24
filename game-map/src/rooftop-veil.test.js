@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Group, OrthographicCamera, Vector3 } from 'three';
 import { makeRoofProps, roofCapacity, roofLists } from './world-real/roof-props.js';
 import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists, veilSkyline } from './world-real/building-details.js';
-import { gable } from './world-real/residential-roofs.js';
+import { gable } from './mapped/roof-forms.js';
 import { drain } from './world-real/steps.js';
 
 const base = { source: 'gis_buildings', use: '단독주택', floors: 2, baseY: 8.3, heightM: 6.2, roof: 'flat', holes: [] };

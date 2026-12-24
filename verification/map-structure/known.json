@@ -1,13 +1,8 @@
 {
   "backward": [
-    "game-map/src/mapped/building-settings.js > game-map/src/world-real/buildings.js",
-    "game-map/src/mapped/building-settings.js > game-map/src/world-real/residential-roofs.js",
     "game-map/src/world-real/tile-world.js > game-map/src/battle/hooks.js"
   ],
-  "cycles": [
-    "game-map/src/mapped/stand-woods.js <> game-map/src/mapped/woodland.js",
-    "game-map/src/world-real/buildings.js <> game-map/src/world-real/factory/exterior.js <> game-map/src/world-real/factory/roof-shapes.js"
-  ],
+  "cycles": [],
   "functions": {
     "game-map/src/world-real/tile-world.js # buildTileWorld": 1910,
     "game-map/src/world-real/map.js # makeMappedWorld": 1051,

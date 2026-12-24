@@ -176,8 +176,7 @@ export function emptySettings() {
 
 import { mapBuffers } from './buffer-pool.js';
 import { beforeMapRetry, inflate } from './load-scene.js';
-import { gable } from '../world-real/residential-roofs.js';
-import { tiledRoof } from '../world-real/buildings.js';
+import { gable, tiledRoof } from './roof-forms.js';
 
 /** 탑 둘레 1km 안의 경사 지붕 가운데 박공·기와로 잡히지 않는 것은 능선을 따라 그린다. */
 export function markRidges(data) {
