@@ -27,7 +27,7 @@ export async function splitPack(body, { file, progress }) {
     const size = new DataView((await take(4)).buffer).getUint32(0, true);
     const list = JSON.parse(new TextDecoder().decode(await take(size)));
     for (const [name, bytes] of list) await file(name, await take(bytes));
-    return list.map(([name]) => name);
+    return list;
   } finally { reader.cancel().catch(() => {}); }
 }
 
@@ -49,29 +49,39 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
     try {
       if (!shelf) throw new Error('저장소 없음');
       await shelf.put(path, new Response(bytes));
-      held.set(path, undefined);
-    } catch { held.set(path, new Blob([bytes])); }
+      held.set(path, { size: bytes.length });
+    } catch { held.set(path, { size: bytes.length, blob: new Blob([bytes]) }); }
+  }
+
+  /** 저장소를 훑어 온전한 묶음의 파일만 쓰기로 하고 나머지는 지운다. 파일이 하나라도 없어진 묶음은 다시 받는다. 돌려주는 것은 다시 받을 묶음이다. */
+  async function survey(base, packs) {
+    if (!shelf) return packs;
+    const kept = new Set((await shelf.keys()).map(request => pathOf(request.url ?? request))), keep = new Set(), missing = [];
+    for (const pack of packs) {
+      const address = pathOf(base + pack.file), list = kept.has(address) && await shelf.match(address).then(found => found.json()).catch(() => undefined);
+      if (!list || !list.every(([name]) => kept.has(pathOf(base + name)))) { missing.push(pack); continue; }
+      keep.add(address);
+      for (const [name, size] of list) { keep.add(pathOf(base + name)); held.set(pathOf(base + name), { size }); }
+      count.done += pack.bytes;
+    }
+    // 옛 판의 파일을 먼저 지워야 새 묶음이 들어갈 자리가 난다.
+    for (const path of kept) if (!keep.has(path)) await shelf.delete(path);
+    tell();
+    return missing;
   }
 
   async function receivePack(base, pack, signal) {
-    const address = pathOf(base + pack.file), kept = await shelf?.match(address);
-    if (kept) {
-      const names = await kept.json();
-      for (const name of names) held.set(pathOf(base + name), undefined);
-      count.done += pack.bytes; tell();
-      return;
-    }
     for (let attempt = 0; ; attempt++) {
       let got = 0;
       try {
         const response = await fetcher(base + pack.file, { signal, cache: 'no-store' });
         if (!response.ok) throw Object.assign(new Error('비행 조각 묶음을 받지 못했습니다.'), { status: response.status });
-        const names = await splitPack(response.body, {
+        const list = await splitPack(response.body, {
           progress(bytes) { got += bytes; count.done += bytes; tell(); },
           async file(name, bytes) { const path = pathOf(base + name); if (!held.has(path)) await put(path, bytes); },
         });
-        // 목록은 파일을 다 둔 뒤에 적는다. 받다가 닫힌 묶음은 다음에 다시 받는다.
-        if (names.every(name => held.get(pathOf(base + name)) === undefined)) await shelf?.put(address, new Response(JSON.stringify(names))).catch(() => {});
+        // 목록은 파일을 다 둔 뒤에 적는다. 받다가 닫혔거나 다 넣지 못한 묶음은 다음에 다시 받는다.
+        if (list.every(([name]) => !held.get(pathOf(base + name))?.blob)) await shelf?.put(pathOf(base + pack.file), new Response(JSON.stringify(list))).catch(() => {});
         return;
       } catch (error) {
         count.done -= got; tell();
@@ -81,11 +91,13 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
     }
   }
 
-  /** 지금 묶음에 없는 파일을 지운다. */
-  async function tidy(base, packs) {
-    if (!shelf) return;
-    const keep = new Set([...held.keys(), ...packs.map(pack => pathOf(base + pack.file))]);
-    for (const request of await shelf.keys()) if (!keep.has(pathOf(request.url ?? request))) await shelf.delete(request);
+  /** 둔 파일을 꺼낸다. 없어졌거나 크기가 다르면 버린다. */
+  async function take(path) {
+    const { size, blob } = held.get(path), found = blob ?? await shelf?.match(path).catch(() => undefined);
+    const bytes = await found?.arrayBuffer().catch(() => undefined);
+    if (bytes?.byteLength === size) return new Response(bytes);
+    held.delete(path);
+    await shelf?.delete(path).catch(() => {});
   }
 
   return {
@@ -105,15 +117,16 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
       }
       tell();
       await opened;
-      const waiting = [...works];
+      const missing = new Set(await survey(base, packs).catch(() => packs)), waiting = works.filter(({ pack }) => missing.has(pack));
+      for (const work of works) if (!missing.has(work.pack)) { for (const id of work.pack.tiles) coming.delete(id); work.resolve(); }
       await Promise.all([0, 1].map(async () => {
         for (let work; (work = waiting.shift());) {
-          try { work.resolve(await receivePack(base, work.pack, signal)); } catch (error) { work.reject(error); }
+          await receivePack(base, work.pack, signal).then(work.resolve, work.reject);
           for (const id of work.pack.tiles) coming.delete(id);
         }
       }));
+      // 하나를 못 받아도 나머지는 끝까지 받은 뒤에 알린다.
       await Promise.all(works.map(({ promise }) => promise));
-      await tidy(base, packs).catch(() => {});
     },
     /** `fetch` 와 같게 부른다. 묶음에 든 조각은 묶음이 올 때까지 기다렸다가 저장소에서 꺼낸다. 없는 파일은 서버에서 받는다. */
     async fetch(url, options) {
@@ -124,12 +137,14 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
         if (coming.has(id)) await coming.get(id).catch(() => {});
         options?.signal?.throwIfAborted();
       }
-      if (held.has(path)) {
-        const kept = held.get(path) ? new Response(held.get(path)) : await shelf?.match(path);
-        if (kept) return kept;
+      return held.has(path) && await take(path) || fetcher(url, options);
+    },
+    /** 꺼낸 파일이 목록의 해시와 다르거나 풀리지 않은 조각. 저장분을 버리고 서버에서 새로 받게 한다. */
+    async forget(id) {
+      for (const path of [...held.keys()]) if (path.includes(`/${id}/`) || path.includes(`/${id}-`)) {
         held.delete(path);
+        await shelf?.delete(path).catch(() => {});
       }
-      return fetcher(url, options);
     },
   };
 }

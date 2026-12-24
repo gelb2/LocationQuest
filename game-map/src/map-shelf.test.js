@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { mapShelf } from './mapped/map-shelf.js';
 
@@ -67,8 +68,62 @@ test('끊긴 묶음은 다시 받고, 끝내 못 받으면 알리고 조각을 �
   const shelf = mapShelf({ store, fetcher: server(asked, broken), wait: async () => {} });
   await shelf.receive(base, [one]);
   assert.equal(asked.length, 3);
+  assert.ok(store.kept.has('/cities/seoul/' + one.file));
   assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
   const lost = [], away = mapShelf({ store: memory(), fetcher: server(lost, url => url.endsWith('.bin') && new Response('', { status: 404 })), wait: async () => {} });
   await assert.rejects(away.receive(base, [one]));
   assert.equal(await (await away.fetch(base + roads[0])).text(), '서버');
+});
+
+test('받다가 닫힌 묶음은 다음 방문에 처음부터 다시 받는다', async () => {
+  const store = memory(), big = pack('flight/2-333333333333.bin', [mesh, roads], ['1_1']);
+  const cut = async () => new Response(new Uint8Array(big.body.subarray(0, big.body.length - 4)));
+  await assert.rejects(mapShelf({ store, fetcher: cut, wait: async () => {} }).receive(base, [big]));
+  assert.ok(store.kept.has('/cities/seoul/' + mesh[0]) && !store.kept.has('/cities/seoul/' + big.file));
+  let asked = 0;
+  const shelf = mapShelf({ store, fetcher: async () => { asked++; return new Response(new Uint8Array(big.body)); } });
+  await shelf.receive(base, [big]);
+  assert.equal(asked, 1);
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
+});
+
+test('저장 공간이 모자라면 이 페이지에서만 쓰고, 다음 방문에 다시 받는다', async () => {
+  const store = memory(), open = store.open, asked = [];
+  store.open = async () => { const shelf = await open.call(store), put = shelf.put; shelf.put = async (path, response) => { if (path.includes('roads')) throw new DOMException('가득 참', 'QuotaExceededError'); return put(path, response); }; return shelf; };
+  const both = pack('flight/3-444444444444.bin', [mesh, roads], ['1_1']), send = async url => { asked.push(url); return new Response(new Uint8Array(both.body)); };
+  const shelf = mapShelf({ store, fetcher: send });
+  await shelf.receive(base, [both]);
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
+  assert.equal(await (await shelf.fetch(base + mesh[0])).text(), 'mesh');
+  assert.equal(asked.length, 1);
+  assert.ok(!store.kept.has('/cities/seoul/' + both.file));
+  await mapShelf({ store, fetcher: send }).receive(base, [both]);
+  assert.equal(asked.length, 2);
+});
+
+test('브라우저가 저장분 일부만 지웠으면 그 묶음을 로딩에서 다시 받는다', async () => {
+  const store = memory(), asked = [];
+  await mapShelf({ store, fetcher: server([]) }).receive(base, [one, two]);
+  store.kept.delete('/cities/seoul/' + roads[0]);
+  const shelf = mapShelf({ store, fetcher: server(asked) });
+  await shelf.receive(base, [one, two]);
+  assert.deepEqual(asked, [one.file]);
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
+});
+
+test('저장한 파일이 잘렸거나 해시가 틀리면 버리고 서버에서 받는다', async () => {
+  const store = memory(), asked = [], shelf = mapShelf({ store, fetcher: server(asked) });
+  await shelf.receive(base, [one, two]);
+  store.kept.set('/cities/seoul/' + roads[0], new Response('잘림'));
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), '서버');
+  // 크기는 같고 내용이 다른 파일은 조각을 여는 쪽이 해시로 알아보고 알린다.
+  await shelf.forget('2_1');
+  assert.equal(await (await shelf.fetch(base + mesh[0])).text(), '서버');
+  assert.deepEqual(asked, [one.file, two.file, roads[0], mesh[0]]);
+});
+
+test('조각을 다시 받을 때는 저장분을 버리고, 묶음을 못 받으면 하나씩 받는다', () => {
+  const source = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(source, /wait: async signal => \{ await shelf\.forget\(id\); await beforeMapRetry\(signal\); \}/);
+  assert.match(source, /if \(!packed\) await receiveTiles\(base, index, flightIds/);
 });

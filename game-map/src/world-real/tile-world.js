@@ -472,7 +472,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   function requestTile(tile, first) {
     const { id, controller, slot } = tile;
-    fetchTileInputs(tile, { layers: requestLayers, settings, first, wait: beforeMapRetry }).then(inputs => {
+    fetchTileInputs(tile, { layers: requestLayers, settings, first, wait: async signal => { await shelf.forget(id); await beforeMapRetry(signal); } }).then(inputs => {
       if (!inputs || slot.tile !== tile || controller.signal.aborted) return;
       const { bytes, entries } = inputs;
       tile.bytes = bytes;
@@ -498,9 +498,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** 비행이 쓸 파일을 모두 받는다. 묶음이 없는 개발 서버에서는 하나씩 받는다. 운영자가 고친 건물의 파일은 묶음에 없어 따로 받는다. */
   async function receiveFlight({ progress } = {}) {
     shelf.watch(amount => { progress?.(); received?.(amount); });
-    if (flightFiles) await flightFiles;
-    else await receiveTiles(base, index, flightIds, { signal, fetcher: shelf.fetch, progress });
-    await settings.receive(flightIds, { whole: !flightFiles, progress });
+    // 묶음을 끝내 못 받으면 빠진 파일을 하나씩 받는다.
+    const packed = await flightFiles?.then(() => true, error => { signal?.throwIfAborted(); console.error(error); });
+    if (!packed) await receiveTiles(base, index, flightIds, { signal, fetcher: shelf.fetch, progress });
+    await settings.receive(flightIds, { whole: !packed, progress });
   }
   function openFlight(id) {
     if (!index.tiles[id]) return true;
