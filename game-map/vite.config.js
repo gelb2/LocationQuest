@@ -96,8 +96,8 @@ const battleModules = () => {
 const battlePrefetch = () => ({
   name: 'battle-prefetch',
   generateBundle(_options, bundle) {
-    const index = Object.values(bundle).find(item => item.facadeModuleId?.endsWith('/battle/index.js'));
-    if (!index) return;
+    const starts = Object.values(bundle).filter(item => /\/battle\/(index|operation)\.js$/.test(item.facadeModuleId ?? ''));
+    if (!starts.length) return;
     const files = new Set();
     function visit(name) {
       const chunk = bundle[name];
@@ -105,7 +105,7 @@ const battlePrefetch = () => ({
       files.add(name);
       for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
     }
-    visit(index.fileName);
+    for (const start of starts) visit(start.fileName);
     this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
   },
 });

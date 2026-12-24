@@ -2,7 +2,7 @@
 export const failureKinds = {
   camera_denied: '카메라 권한 꺼짐', camera_failed: '카메라가 열리지 않음',
   location_denied: '위치 권한 꺼짐', location_missing: '위치 없이 찍은 사진',
-  photo_failed: '사진을 보내지 못함', map_failed: '지도가 열리지 않음', screen_failed: '화면을 불러오지 못함', script_failed: '화면 오류',
+  photo_failed: '사진을 보내지 못함', map_failed: '지도가 열리지 않음', graphics_lost: '그래픽 연결이 끊겨 지도를 다시 엶', page_closed: '브라우저가 닫은 전투를 다시 엶', screen_failed: '화면을 불러오지 못함', script_failed: '화면 오류',
 }
 export type FailureKind = keyof typeof failureKinds
 

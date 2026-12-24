@@ -1,5 +1,5 @@
 // 정본: [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길)
-// 게임의 소리 코드를 화면과 스피커 없이 돌려, 주포 발사음과 착탄음이 원래 파일의 음색 그대로이고, 귀에 잘 들리는 250Hz 위에서 다른 무기보다 큰지 잰다.
+// 게임의 소리 코드를 화면과 스피커 없이 돌려, 주포와 호위전차의 발사음과 착탄음이 원래 파일의 음색 그대로이고, 주포가 귀에 잘 들리는 250Hz 위에서 다른 무기보다 큰지 잰다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -17,11 +17,12 @@ const server = createServer((request, response) => {
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const sounds = {
   '주포 발사': audio => audio.playCannonBlast(0), '주포 착탄': audio => audio.playImpactExplosion(1), '신의 지팡이 착탄': audio => audio.playRodImpact(), // 주포탄이 실제로 넘기는 세기
+  '호위전차 포성': audio => audio.playEscortCannon(), '호위전차 착탄': audio => audio.playEscortImpact(),
   'C-RAM 연사': audio => audio.lib.loop('CramFire_loop', { fadeIn: .008 }), '카쉬탄 연사': audio => audio.lib.loop('KashtanFire_loop', { fadeIn: .008 }),
   '2연장 기관포 연사': audio => audio.playHmgShot(), '개틀링 연사': audio => audio.playGatlingShot(), '자동포 연사': audio => audio.playAutocannonShot(),
   '미사일 발사': audio => audio.playMissileLaunch(), '전투기 통과': audio => audio.playJetFlyby(), '전투기 기총소사': audio => audio.playJetStrafe(), '타격 발동': audio => audio.playBreachLaunch(), '신의 지팡이 낙하': audio => audio.playRodDescent(),
 };
-const files = { '주포 발사': 'CannonBlast', '주포 착탄': 'ImpactExplosion_strong', '신의 지팡이 착탄': 'RodImpact' };
+const files = { '주포 발사': 'CannonBlast', '주포 착탄': 'ImpactExplosion_strong', '신의 지팡이 착탄': 'RodImpact', '호위전차 포성': 'CannonBlast', '호위전차 착탄': 'ImpactExplosion_strong' };
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 const measure = async (play, music, file, burst) => {
   const page = await browser.newPage();
@@ -105,7 +106,7 @@ try {
     const loudest = Math.max(...Object.entries(levels).filter(([name]) => !files[name]).map(([, { level }]) => level));
     for (const name of Object.keys(files)) {
       const { level, peak, drift, press } = levels[name];
-      assert.ok(level >= loudest + 3, `${name}음이 작습니다: ${level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
+      if (!name.startsWith('호위전차')) assert.ok(level >= loudest + 3, `${name}음이 작습니다: ${level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
       assert.ok(drift < 1, `${name}음이 원래 파일과 다르게 들립니다: 음색 차 ${drift.toFixed(1)}dB`);
       assert.ok(press < .3, `${name}음의 크기가 도중에 바뀝니다: ${press.toFixed(1)}dB`);
       assert.ok(peak < 1, `${name}음이 넘칩니다: ${peak.toFixed(2)}`);

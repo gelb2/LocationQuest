@@ -74,6 +74,17 @@ The game map's description panel, map height, and control layout all change at t
 
 Use images captured from the 3D map for places the player has found. For places outside the 3D map, use the map of the photo spot. Request camera and location permissions when an action needs them. Use separate messages for denied camera permission, a device without a camera, a camera in use by another app, a lost internet connection, and an unsupported browser ([Camera guide](../../src/entities/evidence/camera.ts)). Also distinguish server errors (5xx or a non-JSON error page) and response timeouts from a lost internet connection. If photo submission fails, tell the player the photo is still available. If location permission is missing or getting a location fix takes too long, tell the player while the camera is open that they can still take and submit the photo for an operator to review. Leave enough space in the content so the bottom buttons do not cover instructions or errors. Preserve important parts of the original photo when cropping and display photos without filters on the review screen. [Deadline and submission contract](../TIMED-QUEST-EVIDENCE-CANON.en.md) · [React architecture](../WEB-ARCHITECTURE-CANON.en.md)
 
+### Choosing from a list
+
+Following the user's instruction of 2026-12-24, game screens do not use system dialogs (`alert`, `confirm`, `prompt`), system select menus (`select`), or default button tooltips (`title`). The device's file window opens only when the player chooses a music file.
+
+- **Buttons side by side.** For four or fewer options, such as the language on the pause screen, place the buttons in a row. Mark the current option and report it with `aria-pressed`.
+- **Drop-down list.** For map regions, record chapters, and the language on the operation map, pressing the button opens a list below it. Each row is at least 44px tall, and a long list scrolls inside itself. Pressing outside closes the list and keeps the current option. The up and down arrows, Home, and End move through the list, Enter selects, Esc closes it, and typing a first letter jumps to a match. Keys handled by the list do not reach the game behind it.
+- **Labels.** Icon-only map controls show a label in the game's own style above the button when the mouse is over them. The name is kept in `aria-label`.
+- **Long press.** A long press with a finger or pen does not open the copy and selection bar or the save menu. Text fields keep the default behavior.
+
+[Drop-down list](../../game-map/src/pick-list.js) · [Test](../../game-map/src/game-surface.test.js)
+
 ## Service screens
 
 These are the screens participants see while the game is paused, following the user's decision on 2026-12-12 ([Service direction in the PRD](../PRD.en.md#service-direction)). The game board, pixel-style keys and black panels described above remain only on the paused game's screens (`LOCATIONQUEST_FULL_GAME=on`). [Screen layout](../../src/shared/ui/ServiceFrame.tsx) · [Styles](../../src/app/service.css)

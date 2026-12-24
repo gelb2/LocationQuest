@@ -8,6 +8,9 @@ export function deviceTier({ matchMedia, navigator, screen } = globalThis) {
 export const tier = deviceTier();
 export const touch = tier !== 'desktop';
 
+/** 그래픽 칩을 고르는 설정. 칩이 둘인 노트북만 빠른 쪽을 고르게 한다. 2026-12-24 아이폰 에어(iOS 27.2.1)의 Safari 는 `high-performance` 로 만든 연결을 만들자마자 끊었고, 같은 때 `default` 와 `low-power` 는 정상이었다. */
+export const graphicsChip = touch ? 'default' : 'high-performance';
+
 /** 등급마다 다른 크기: 이름판 그림의 비율, 적 유닛의 색과 표면 그림 한 변. 마감재 파일의 크기는 빌드(tools/pack-pictures.mjs)가 `finish` 로 정한다. */
 export const pictureSizes = {
   desktop: { print: 1, unit: [1120, 320] },

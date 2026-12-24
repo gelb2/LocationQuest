@@ -44,7 +44,7 @@ async function setup(t) {
     },
   });
   const { audio } = await import('../../game-mode/src/audio/index.js?run=' + ++serial).finally(() => hook.deregister());
-  const timers = new Map(), loops = [], played = [];
+  const timers = new Map(), loops = [], played = [], plays = [];
   let ms = 0, nextId = 0, releases = 0;
   const ctx = Object.assign(new EventTarget(), {
     currentTime: 0, state: 'running', createBufferSource: node, createGain: node, createBiquadFilter: node,
@@ -58,11 +58,11 @@ async function setup(t) {
   });
   Object.assign(audio.lib, {
     has: () => true,
-    play(name) { played.push(name); return true; },
+    play(name, options) { played.push(name); plays.push({ name, ...options }); return true; },
     stopEffects() { releases++; },
-    loop(name) {
+    loop(name, options) {
       const handle = {
-        name, stops: [], set(level) { this.level = level; }, place() {}, stop(seconds) { this.stops.push(seconds); },
+        name, as: options?.as, stops: [], set(level) { this.level = level; }, place(at) { this.at = { ...at }; }, stop(seconds) { this.stops.push(seconds); },
       };
       loops.push(handle);
       return handle;
@@ -94,7 +94,7 @@ async function setup(t) {
     document.dispatchEvent(new Event('visibilitychange'));
   }
   const active = () => loops.filter(loop => !loop.stops.length);
-  return { audio, window, ctx, tick, timers, loops, played, hidden, active, releases: () => releases, scheduled: () => nextId };
+  return { audio, window, ctx, tick, timers, loops, played, plays, hidden, active, releases: () => releases, scheduled: () => nextId };
 }
 
 test('복귀 뒤 늦게 준비된 주행음만 채우고 이미 재생 중인 층은 유지한다', async t => {
@@ -529,4 +529,48 @@ test('합성 음악은 화면이 숨거나 오디오 장치가 중단되면 다�
   assert.equal(audio.musicBus.gain.value, volume);
   assert.equal(audio.toggleLoFiBGM('orig'), false);
   assert.equal(beat, undefined);
+});
+
+test('연사 반복음의 자리가 없으면 다음 발에서 다시 걸고, 걸린 뒤에는 더 걸지 않는다', async t => {
+  const { audio, tick, active, loops } = await setup(t);
+  const { loop } = audio.lib;
+  let full = true, asked = 0;
+  audio.lib.loop = (...args) => { asked++; return full ? null : loop(...args); };
+  for (let ms = 0; ms < 600; ms += 60) { audio.playCramFire(); tick(60); }
+  assert.deepEqual(active(), []);
+  full = false;
+  for (let ms = 0; ms < 600; ms += 60) { audio.playCramFire(); tick(60); }
+  assert.deepEqual(active().map(each => each.name), ['CramFire_loop']);
+  assert.equal(loops.length, 1);
+  assert.ok(asked < 12, '0.14초 전과 걸린 뒤에는 묻지 않는다: ' + asked);
+  tick(400);
+  assert.deepEqual(active(), []);
+});
+
+test('호위전차의 연사음은 우리 전차와 따로 이어지고 포구를 따라가며, 한쪽이 멈추면 그쪽만 끝난다', async t => {
+  const { audio, tick, active, plays } = await setup(t);
+  const at = { x: 40, y: 3, z: 0 };
+  for (let ms = 0; ms < 300; ms += 60) { audio.playCramFire(); audio.playCramFire(at); at.x++; tick(60); }
+  assert.deepEqual(active().map(each => each.as), ['CramFire_loop', 'EscortCramFire_loop']);
+  const [own, ally] = active();
+  assert.equal(own.at, undefined);
+  assert.equal(ally.at.x, 44);
+  at.x = 0; // 부르는 쪽이 자리를 다시 써도 반복음의 자리는 그대로다.
+  for (let ms = 0; ms < 420; ms += 60) { audio.playCramFire(); tick(60); }
+  assert.deepEqual(active(), [own]);
+  assert.deepEqual(plays.filter(each => each.name === 'CramFire_end').map(each => each.at.x), [44]);
+  assert.deepEqual(plays.filter(each => each.name === 'CramFire_start').map(each => Boolean(each.at)), [false, true]);
+});
+
+test('호위전차의 포성과 착탄음은 주포와 같은 길에서 크기만 줄여 내고, 우리 주포의 크기는 그대로다', async t => {
+  const { audio, plays } = await setup(t);
+  audio.mainGun = node();
+  const at = { x: 1, y: 2, z: 3 };
+  audio.playEscortCannon(at); audio.playEscortImpact(at); audio.playEscortCannon();
+  audio.playCannonBlast(0, at); audio.playImpactExplosion(1, at);
+  assert.ok(plays.every(each => each.bus === audio.mainGun), '압축기가 있는 길로 내지 않는다');
+  assert.deepEqual(plays.map(each => [each.name, each.as, each.gain]), [
+    ['CannonBlast', 'EscortCannon', .29], ['ImpactExplosion_strong', 'EscortImpact', .43], ['CannonBlast', 'EscortCannon', .29],
+    ['CannonBlast', undefined, undefined], ['ImpactExplosion_strong', undefined, 1],
+  ]);
 });
