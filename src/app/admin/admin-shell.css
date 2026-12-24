@@ -346,7 +346,7 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .bld-group > summary::before { content: '▸'; margin-right: 8px; }
 .bld-group[open] > summary::before { content: '▾'; }
 
-/* Argos copy: publish bar, filters, list, four languages side by side and the game ticker preview. */
+/* Argos copy: publish bar, filters, list, four languages side by side and the game ticker, bubble and log previews. */
 .argos-sheet { display: flex; flex-direction: column; gap: 16px; }
 .argos-sheet > h1 { margin-bottom: 0; }
 .argos-sheet h2 { margin: 16px 0 0; }
@@ -354,7 +354,7 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-sheet .argos-button { display: inline-flex; align-items: center; text-decoration: none; }
 .argos-sheet button.argos-primary { background: var(--admin-current); border-color: var(--admin-ink); }
 .argos-sheet button:disabled { opacity: 0.5; cursor: default; }
-.argos-sheet :is(input, select, textarea):not([type='checkbox']) { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--admin-line); border-radius: 6px; background: #fff; color: inherit; font: inherit; }
+.argos-sheet :is(input, textarea):not([type='checkbox']) { display: block; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--admin-line); border-radius: 6px; background: #fff; color: inherit; font: inherit; }
 .argos-sheet input[type='checkbox'] { width: 22px; height: 22px; margin: 0 8px 0 0; accent-color: var(--admin-ink); }
 .argos-sheet label.check { display: flex; align-items: center; min-height: 44px; }
 .argos-publish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: var(--admin-paper); }
@@ -381,6 +381,36 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-ticker > span { display: block; margin-bottom: 3px; color: #ffa24a; font-size: 11px; }
 .argos-ticker > p { margin: 0; }
 .argos-ticker[data-glitch] > p { text-shadow: 2px 0 #d24f40, -2px 0 #97d3bd, 0 1px 4px #000; }
+.argos-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--admin-line); }
+.argos-tabs a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-bottom: 3px solid transparent; color: inherit; font-weight: 700; text-decoration: none; }
+.argos-tabs a[aria-current] { border-color: var(--admin-ink); }
+.argos-picker { position: relative; min-width: 0; }
+.argos-sheet .argos-picker > button { display: block; position: relative; width: 100%; padding: 8px 30px 8px 10px; border-radius: 6px; background: #fff; font-weight: 400; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.argos-picker > button::after { content: ''; position: absolute; right: 13px; top: calc(50% - 6px); width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.argos-picker > [role='listbox'] { position: absolute; z-index: 5; top: 100%; left: 0; min-width: 100%; width: max-content; max-width: min(420px, 86vw); max-height: 320px; margin-top: 4px; overflow-y: auto; border: 1px solid var(--admin-line); border-radius: 6px; background: #fff; box-shadow: 0 6px 20px rgb(0 0 0 / 18%); }
+.argos-picker [role='option'] { min-height: 44px; padding: 11px 12px; cursor: pointer; overflow-wrap: anywhere; }
+.argos-picker [data-marked] { background: var(--admin-paper); box-shadow: inset 3px 0 var(--admin-ink); }
+.argos-picker [aria-selected='true'] { font-weight: 700; }
+.argos-picker-group { display: block; padding: 10px 12px 2px; color: var(--admin-muted); font-size: 12px; font-weight: 700; }
+.argos-open { grid-column: 1 / -1; min-width: 0; }
+.argos-pair { grid-column: 2; margin: 0; padding-inline: 10px; font-size: 13px; }
+.argos-pair a { display: inline-block; margin-right: 12px; padding-block: 11px; color: inherit; font-weight: 700; }
+.argos-lines { display: flex; flex-direction: column; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.argos-lines > li { padding: 10px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: #fff; }
+.argos-line-head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 8px; }
+.argos-line-head > strong { flex: 1; min-width: 90px; align-self: center; }
+.argos-line-head > .argos-picker { width: 150px; }
+.argos-langs h3 { margin: 0 0 6px; font-size: 14px; }
+/* The bubble over the tank and the left log (game-map/src/battle/argos/hud.css) on their own grounds. */
+.argos-bubbles { display: flex; flex-direction: column; align-items: start; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.argos-bubbles > li { max-width: 340px; padding: 9px 12px; border: 2px solid #0b1410; border-radius: 10px; background: #fffdf4; color: #0b1410; font: 600 14px/1.45 system-ui, sans-serif; overflow-wrap: anywhere; }
+.argos-bubbles > li[data-phone] { max-width: 250px; font-size: 13px; }
+.argos-bubbles b { display: block; color: #6a5a30; font-size: 11px; }
+.argos-bubbles p { margin: 2px 0 0; }
+.argos-bubbles p[data-own] { font-style: italic; }
+.argos-bubbles i { color: #7b3a12; font-style: normal; font-weight: 800; }
+.argos-log { padding: 10px; border-radius: 4px; background: #060b09; color: #97d3bd; font: 600 12px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+.argos-log p { margin: 0; }
 .argos-errors { color: #8c2830; }
 .argos-history > li { padding-block: 8px; border-top: 1px solid var(--admin-soft-line); }
 .argos-history > li > * { display: block; margin: 0 0 4px; }

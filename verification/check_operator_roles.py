@@ -30,7 +30,7 @@ PAGES = {
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER}, "/admin/system": {SUPER},
     "/admin/jobs": {REVIEW, SUPER}, "/admin/reports": {PUBLISH, SUPER}, "/admin/quests/compose": {EDIT}, "/admin/connect": {EDIT, PUBLISH},
-    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW}, "/admin/argos-copy": {SUPER},
+    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW}, "/admin/argos-copy": {SUPER}, "/admin/argos-copy/talk": {SUPER},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {

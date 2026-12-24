@@ -1,0 +1,244 @@
+'use client'
+
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
+import { limits, statusLabel, type Status } from '@/shared/argos-copy/contract.mjs'
+import type { BulkChange, CopyKind, CopyList, CopyVersion, ImportResult, ListedItem, RowError } from '../contract'
+import type { Choice } from './Picker'
+
+const errors: Record<string, string> = {
+  INVALID_ITEM: '빨간 줄에 적은 칸을 고치세요.',
+  COPY_CHANGED: '다른 곳에서 먼저 저장했습니다. 바뀐 값을 확인하고 다시 저장하세요.',
+  COPY_FIXED: '다른 문구 안에 들어가는 이름은 끄거나 지울 수 없습니다.',
+  COPY_LIMIT: `문구는 ${limits.total}개까지 둡니다.`,
+  BODY_TOO_LARGE: '파일이나 입력이 너무 큽니다. 파일은 2MB까지 올립니다.',
+  SUPER_ADMIN_REQUIRED: '최고관리자 권한이 없습니다.',
+  OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
+  STORE_UNAVAILABLE: '저장소에 연결하지 못했습니다.',
+}
+const failed = '저장 결과를 확인하지 못했습니다. 목록을 다시 읽고 확인하세요.'
+const originLabel: Record<CopyVersion['origin'], string> = { operator: '직접 저장', upload: '올리기', approve: '목록에서 바꿈', restore: '되돌리기' }
+const kst = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })
+const pageSize = 50
+
+async function call(url: string, init?: RequestInit) {
+  const response = await fetch(url, init)
+  return { ok: response.ok, body: await response.json() as Record<string, unknown> }
+}
+const post = (url: string, value: unknown) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
+const codeMessage = (body: Record<string, unknown>) => errors[String(body.code)] ?? failed
+
+export const choicesOf = (labels: Record<string, string>): Choice[] => Object.entries(labels).map(([value, label]) => ({ value, label }))
+export const statusChoices = choicesOf(statusLabel)
+export const anyChoice = (label: string): Choice => ({ value: '', label })
+
+/** 목록의 켜짐 고르기. 더했다가 지운 문구는 '지운 문구'에서만 보인다. */
+export const stateChoices = [anyChoice('모두'), { value: 'on', label: '켜짐' }, { value: 'off', label: '꺼짐' }, { value: 'deleted', label: '지운 문구' }]
+export function inState(row: { isDefault: boolean; item: { enabled: boolean; deleted: boolean } }, state: string) {
+  const { enabled, deleted } = row.item
+  if (state === 'deleted') return deleted
+  return state ? !deleted && enabled === (state === 'on') : row.isDefault || !deleted
+}
+
+type Kept = { version: number; isDefault: boolean; id: string; item: { deleted: boolean } }
+
+/** 저장, 지우기, 저장소 문구로 되돌리기의 요청과 단추, 고친 기록. 입력 칸은 부르는 쪽이 그린다. */
+export function CopyForm({ kind, row, item, status, summary, fixed, onDone, onClose, children }: {
+  kind: CopyKind; row: Kept | null; item: () => Record<string, unknown>; status: Status; summary: (version: CopyVersion) => string; fixed?: boolean
+  onDone: (message: string) => void; onClose: () => void; children: ReactNode
+}) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [wrong, setWrong] = useState<string[]>([])
+
+  async function send(value: Record<string, unknown>, done: string) {
+    setBusy(true)
+    setMessage('')
+    setWrong([])
+    try {
+      const { ok, body } = await post('/api/admin/argos-copy', { id: row?.id, kind, baseVersion: row?.version ?? 0, ...value })
+      if (ok) return onDone(done.replace('%', String(body.id)))
+      setWrong(Array.isArray(body.errors) ? body.errors as string[] : [])
+      setMessage(codeMessage(body))
+    } catch { setMessage(failed) } finally { setBusy(false) }
+  }
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void send({ status, item: { ...item(), deleted: false } }, '%를 저장했습니다.')
+  }
+
+  return <form className="argos-editor" onSubmit={save}>
+    {children}
+    {wrong.length > 0 && <ul className="argos-errors" role="alert">{wrong.map(line => <li key={line}>{line}</li>)}</ul>}
+    <div className="operator-actions">
+      <button type="submit" className="argos-primary" disabled={busy}>{row?.item.deleted ? '되살려 저장' : '저장'}</button>
+      {row && !row.item.deleted && !fixed && <button type="button" disabled={busy}
+        onClick={() => void send({ remove: true }, row.isDefault ? '%를 지웠습니다. 저장소 문구로 되돌릴 수 있습니다.' : '%를 지웠습니다. 켜짐을 지운 문구로 고르면 다시 보입니다.')}>지우기</button>}
+      {row?.isDefault && row.version > 0 && <button type="button" disabled={busy}
+        onClick={() => void send({ reset: true }, '%를 저장소 문구로 되돌렸습니다.')}>저장소 문구로</button>}
+      <button type="button" onClick={onClose}>닫기</button>
+    </div>
+    {message && <p role="status">{message}</p>}
+    {row && <History row={row} summary={summary} onRestored={onDone} />}
+  </form>
+}
+
+function History({ row, summary, onRestored }: { row: Kept; summary: (version: CopyVersion) => string; onRestored: (message: string) => void }) {
+  const [versions, setVersions] = useState<CopyVersion[] | null>(null)
+  const [message, setMessage] = useState('')
+
+  async function load() {
+    try {
+      const { ok, body } = await call('/api/admin/argos-copy/history?id=' + encodeURIComponent(row.id))
+      if (ok) setVersions(body.versions as CopyVersion[])
+      else setMessage(codeMessage(body))
+    } catch { setMessage('고친 기록을 읽지 못했습니다.') }
+  }
+  async function restore(version: number) {
+    try {
+      const { ok, body } = await post('/api/admin/argos-copy/restore', { id: row.id, version, baseVersion: row.version })
+      if (ok) onRestored(`${row.id}의 ${version}번 판본을 다시 저장했습니다.`)
+      else setMessage(codeMessage(body))
+    } catch { setMessage(failed) }
+  }
+
+  if (!row.version) return <p className="argos-note">고친 기록이 없습니다.</p>
+  if (!versions) return <><button type="button" onClick={load}>고친 기록 {row.version}개 보기</button>{message && <p role="status">{message}</p>}</>
+  return <>
+    <ol className="argos-history">{versions.map(version => <li key={version.version}>
+      <strong>{`${version.version}번 · ${statusLabel[version.status]} · ${originLabel[version.origin]}`}</strong>
+      <span>{`${kst.format(new Date(version.createdAt))} · ${version.actorName ?? '이름 없음'}${version.item.deleted ? ' · 지움' : version.item.enabled ? '' : ' · 꺼짐'}`}</span>
+      <p>{summary(version)}</p>
+      {version.version !== row.version && <button type="button" onClick={() => restore(version.version)}>이 판본으로</button>}
+    </li>)}</ol>
+    {message && <p role="status">{message}</p>}
+  </>
+}
+
+function Upload({ kind, onDone }: { kind: CopyKind; onDone: (message: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [rows, setRows] = useState<RowError[]>([])
+
+  async function upload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget, file = new FormData(form).get('file')
+    if (!(file instanceof File) || !file.size) return setMessage('올릴 파일을 고르세요.')
+    if (file.size > limits.uploadBytes) return setMessage(errors.BODY_TOO_LARGE)
+    const format = file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'json'
+    setBusy(true)
+    setRows([])
+    setMessage('')
+    try {
+      const { ok, body } = await call(`/api/admin/argos-copy/import?kind=${kind}&format=${format}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file,
+      })
+      if (ok) {
+        const done = body as ImportResult
+        form.reset()
+        return onDone(`새 문구 ${done.added}개, 고친 문구 ${done.changed}개를 저장했습니다. 같은 문구 ${done.unchanged}개는 그대로 뒀습니다.`)
+      }
+      setRows(Array.isArray(body.errors) ? body.errors as RowError[] : [])
+      setMessage(Array.isArray(body.errors) ? '아무것도 저장하지 않았습니다. 아래 줄을 고쳐 다시 올리세요.' : codeMessage(body))
+    } catch { setMessage(failed) } finally { setBusy(false) }
+  }
+
+  return <section className="argos-files">
+    <h2>한꺼번에 올리고 내려받기</h2>
+    <div className="operator-actions">
+      <a className="argos-button" href={`/api/admin/argos-copy/export?kind=${kind}&format=json`} download>JSON 내려받기</a>
+      <a className="argos-button" href={`/api/admin/argos-copy/export?kind=${kind}&format=csv`} download>CSV 내려받기</a>
+    </div>
+    <form className="argos-upload" onSubmit={upload}>
+      <label>JSON 또는 CSV 파일 (2MB, {limits.rows}개까지)<input name="file" type="file" accept=".json,.csv,application/json,text/csv" /></label>
+      <button type="submit" disabled={busy}>올리기</button>
+    </form>
+    {message && <p role="status">{message}</p>}
+    {rows.length > 0 && <ul className="argos-errors">{rows.map(error => <li key={`${error.row}-${error.id}`}>
+      {`${error.row ? `${error.row}번째 문구 ` : ''}${error.id} ${error.messages.join(' · ')}`}
+    </li>)}</ul>}
+  </section>
+}
+
+/** 내보내기, 거르기, 여럿 바꾸기, 목록, 올리고 내려받기. 티커 화면과 말풍선·로그 화면이 함께 쓴다. */
+export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, filters, show, editor }: {
+  kind: Kind; data: CopyList<Kind>; found: ListedItem<Kind>[]; search: string; filters: ReactNode
+  show: (row: ListedItem<Kind>) => { meta: string; title?: string; line: string; pair?: ReactNode }
+  editor: (row: ListedItem<Kind> | null, done: (message: string) => void, close: () => void) => ReactNode
+}) {
+  const router = useRouter()
+  // 거르기를 바꾸면 처음 쪽부터 보인다.
+  const [more, setMore] = useState({ search, count: pageSize })
+  const [open, setOpen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const shown = more.search === search ? more.count : pageSize
+  const picked = data.items.filter(row => chosen.includes(row.id))
+  const close = () => setOpen(null)
+
+  function done(text: string) {
+    setMessage(text)
+    close()
+    router.refresh()
+  }
+  async function bulk(change: BulkChange) {
+    setBusy(true)
+    setMessage('')
+    try {
+      const { ok, body } = await post('/api/admin/argos-copy/bulk', { change, items: picked.map(row => ({ id: row.id, baseVersion: row.version })) })
+      if (ok) { setChosen([]); done(`${String(body.changed)}개를 바꿨습니다.`) }
+      else { setMessage(codeMessage(body)); router.refresh() }
+    } catch { setMessage(failed) } finally { setBusy(false) }
+  }
+  async function publish() {
+    setBusy(true)
+    setMessage('')
+    try {
+      const { ok, body } = await post('/api/admin/argos-copy/publish', {})
+      if (ok) done(`${String(body.revision)}번째 내보내기를 마쳤습니다. 기본과 다른 문구 ${String(body.items)}개를 게임이 받습니다.`)
+      else setMessage(codeMessage(body))
+    } catch { setMessage(failed) } finally { setBusy(false) }
+  }
+  const changes: [BulkChange, string][] = [['approve', '승인'], ['pending', '대기로'], ['off', '끄기'], ['on', '켜기'], ['remove', '지우기']]
+
+  return <>
+    <div className="argos-publish">
+      <p>{data.release
+        ? `마지막 내보내기 ${data.release.revision}번 · ${kst.format(new Date(data.release.createdAt))} · ${data.release.actorName ?? '이름 없음'} · 문구 ${data.release.itemCount}개`
+        : '내보낸 적이 없습니다. 게임은 저장소 문구를 씁니다.'}
+        {data.changed && <strong> 내보내지 않은 변경이 있습니다.</strong>}</p>
+      <button type="button" className="argos-primary" disabled={busy || !data.changed} onClick={publish}>게임에 내보내기</button>
+    </div>
+    {message && <p role="status" className="argos-message">{message}</p>}
+
+    <div className="argos-fields argos-filter">{filters}</div>
+    <div className="operator-actions">
+      <button type="button" onClick={() => setOpen(open === '' ? null : '')}>새 문구</button>
+      {changes.map(([change, label]) => <button key={change} type="button" disabled={busy || !picked.length} onClick={() => bulk(change)}>{label}</button>)}
+      <button type="button" disabled={!found.length} onClick={() => setChosen(found.slice(0, limits.rows).map(row => row.id))}>찾은 문구 모두 고르기</button>
+      {picked.length > 0 && <button type="button" onClick={() => setChosen([])}>{picked.length}개 고름 · 풀기</button>}
+    </div>
+    {open === '' && editor(null, done, close)}
+
+    <p className="argos-note">{`${data.items.length}개 가운데 ${found.length}개`}</p>
+    <ul className="argos-list">{found.slice(0, shown).map(row => {
+      const { meta, title, line, pair } = show(row)
+      return <li key={row.id}>
+        <input type="checkbox" aria-label={`${row.id} 고르기`} checked={chosen.includes(row.id)}
+          onChange={event => setChosen(list => event.target.checked ? [...list, row.id] : list.filter(id => id !== row.id))} />
+        <button type="button" className="argos-row" aria-expanded={open === row.id} onClick={() => setOpen(open === row.id ? null : row.id)}>
+          <span className="argos-meta">{`${meta} · ${row.id}`}
+            {row.status === 'pending' && <em>대기</em>}{row.item.deleted ? <em>지움</em> : !row.item.enabled && <em>꺼짐</em>}</span>
+          {title && <strong>{title}</strong>}
+          <span className="argos-line">{line}</span>
+        </button>
+        {pair && <p className="argos-pair">{pair}</p>}
+        {open === row.id && <div className="argos-open" key={`${row.id}-${row.version}`}>{editor(row, done, close)}</div>}
+      </li>
+    })}</ul>
+    {found.length > shown && <button type="button" onClick={() => setMore({ search, count: shown + pageSize })}>{`${found.length - shown}개 더 보기`}</button>}
+
+    <Upload kind={kind} onDone={done} />
+  </>
+}

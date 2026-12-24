@@ -7,7 +7,7 @@ export type NumberField = 'atSec' | 'seconds' | 'weight' | 'priority' | 'gap'
 export interface CopyItem {
   genre: Genre | null; situation: string | null; atSec: number | null; text: Partial<Record<Lang, Said>>
   seconds: number | null; weight: number | null; priority: number | null; gap: number | null; once: boolean | null
-  countries: string[] | null; enabled: boolean; source: Source
+  countries: string[] | null; enabled: boolean; deleted: boolean; source: Source
 }
 export interface Fallback { id: string; situation: string; atSec?: number; genre?: Genre; source?: Source; countries?: string[]; text: Record<Lang, Said> }
 export type Content = Record<string, unknown>
@@ -32,8 +32,14 @@ export function fullItem(fallback: Fallback | undefined, content?: Content): Cop
 export function applyRow(current: CopyItem, row: UploadRow, fallback: Fallback | undefined): { item: CopyItem; errors: string[] }
 export function storedContent(item: CopyItem, fallback: Fallback | undefined): Content
 export function switchedVersions(latest: { status: Status; content: Content } | undefined, approved: Content | undefined, enabled: boolean, fallback: Fallback | undefined): { status: Status; content: Content }[]
+export function switchedVersions<Item extends { enabled: boolean }, Base>(latest: { status: Status; content: Content } | undefined, approved: Content | undefined, enabled: boolean, fallback: Base | undefined,
+  form: { full(fallback: Base | undefined, content?: Content): Item; stored(item: Item, fallback: Base | undefined): Content }): { status: Status; content: Content }[]
 export function publishedEntry(id: string, content: Content, fallback: Fallback | undefined): Record<string, unknown> | null
 export function uploadRow(id: string, item: CopyItem, status: Status): UploadRow
 export const csvColumns: string[]
 export function toCsv(rows: UploadRow[]): string
-export function parseUpload(source: string, format: string): UploadRow[]
+export function parseUpload(source: string, format: string, fromCsv?: (text: string) => UploadRow[]): UploadRow[]
+export function csvLines(columns: string[], lines: unknown[][]): string
+export function csvRows(text: string, known: string[]): { columns: string[]; lines: string[][] }
+export function isObject(value: unknown): value is Record<string, unknown>
+export function boolean(value: unknown): boolean | undefined
