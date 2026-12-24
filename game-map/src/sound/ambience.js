@@ -2,17 +2,14 @@
 // Sound on the game map. It reads what the map shows from the page (open or not, time of day, region)
 // and leaves the map code alone. The first tap unlocks playback.
 import { gameAudioContext } from '../../../game-mode/src/audio/context.js';
-import { mixChanges, soundLevel } from '../../../game-mode/src/audio/mix.js';
+import { exploreSound as soundOn, mixChanges, setExploreSound, soundLevel } from '../../../game-mode/src/audio/mix.js';
+import { ambience, prepareAmbience, tap } from './ambience-synth.js';
 
-const setting = 'lq-sound';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
-let context, outlet, effects, synth, ready, playing, timer, connecting;
+let context, outlet, effects, playing, timer, connecting;
 mixChanges.addEventListener('change', () => effects?.gain.setTargetAtTime(soundLevel('sfx'), context.currentTime, .05));
 
-const soundOn = () => {
-  try { return localStorage.getItem(setting) !== 'off'; } catch { return true; }
-};
 const told = detail => window.dispatchEvent(new CustomEvent('lq:cue', { detail }));
 
 // 전투를 켠 지도는 전투의 소리만 낸다(battle/index.js).
@@ -28,10 +25,6 @@ addEventListener('lq:mode-sound', ({ detail: { next, seconds } }) => {
   if (!battle) wake();
   else setTimeout(update, seconds * 1000);
 });
-
-function load() {
-  return synth ??= import('./ambience-synth.js').then(module => ready = module);
-}
 
 function wake(event) {
   if (battle || !soundOn()) return;
@@ -50,12 +43,14 @@ function wake(event) {
 function prepare() {
   if (!context || battle || document.body.hasAttribute('data-boot') || !soundOn() || document.hidden) return;
   if (outlet) { update(); return; }
-  connecting ??= load().then(() => new Promise(resolve => setTimeout(resolve, 0))).then(() => {
+  // 누른 화면을 먼저 그리고 연결한다.
+  connecting ??= setTimeout(() => {
+    connecting = undefined;
     outlet = context.createGain();
     outlet.gain.value = battle ? 0 : 1;
     outlet.connect(effects);
     update();
-  }).catch(() => {}).finally(() => { connecting = undefined; });
+  });
 }
 
 /** What the map shows now: a renderer is open, the light it draws, and the region. */
@@ -64,7 +59,7 @@ function shown() {
   return {
     open: Boolean(document.getElementById('scene')?.dataset.mode),
     time: times[label.match(/지금은 (\S+) 풍경/)?.[1]],
-    region: document.querySelector('.stage-title select')?.value ?? new URLSearchParams(location.search).get('region') ?? 'gyeongan',
+    region: document.getElementById('scene')?.dataset.region,
   };
 }
 
@@ -76,7 +71,7 @@ function update() {
   clearInterval(timer);
   playing = undefined;
   if (!id) return;
-  const scene = ready.ambience(context, outlet, now);
+  const scene = ambience(context, outlet, now);
   playing = { id, scene };
   scene.schedule(context.currentTime + 3);
   timer = setInterval(() => scene.schedule(context.currentTime + 3), 1000);
@@ -104,16 +99,14 @@ function paint() {
   button.replaceChildren(icons[soundOn() ? 'on' : 'off'].cloneNode(true));
 }
 button.addEventListener('click', () => {
-  const on = !soundOn();
-  try { localStorage.setItem(setting, on ? 'on' : 'off'); } catch {}
+  setExploreSound(!soundOn());
+  if (soundOn() && context?.state === 'running') tap(context, effects);
+});
+// 탐색 소리만 켜고 끈다. 공유 장치를 멈추면 전투의 소리까지 끊긴다.
+mixChanges.addEventListener('explore', () => {
   paint();
-  if (on) {
-    wake();
-    if (context) load().then(module => { if (soundOn() && context.state === 'running') module.tap(context, effects); });
-  } else {
-    // 탐색 소리만 끈다. 공유 장치를 멈추면 전투의 소리까지 끊긴다.
-    update();
-  }
+  wake();
+  update();
 });
 paint();
 document.querySelector('.bar nav')?.append(button);
@@ -121,7 +114,7 @@ document.querySelector('.bar nav')?.append(button);
 for (const type of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(type, wake, true);
 // Map buttons tick like the rest of the game, once the sounds have arrived.
 window.addEventListener('click', event => {
-  if (!battle && event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && outlet && soundOn() && context.state === 'running') ready.tap(context, effects);
+  if (!battle && event.target.closest?.('button:not(:disabled), .button') && event.target.closest('button') !== button && outlet && soundOn() && context.state === 'running') tap(context, effects);
 }, true);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) context?.suspend();
@@ -132,8 +125,9 @@ calm.addEventListener('change', update);
 window.addEventListener('storage', () => { paint(); prepare(); update(); });
 const watch = new MutationObserver(update);
 new MutationObserver(prepare).observe(document.body, { attributes: true, attributeFilter: ['data-boot'] });
-if (soundOn()) addEventListener('load', () => load().catch(() => {}), { once: true });
-for (const [id, attributes] of [['scene', ['data-mode']], ['light', ['aria-label']]]) {
+// 바람의 표본은 처음 누르기 전에 만들어 둔다.
+addEventListener('load', () => setTimeout(prepareAmbience), { once: true });
+for (const [id, attributes] of [['scene', ['data-mode', 'data-region']], ['light', ['aria-label']]]) {
   const target = document.getElementById(id);
   if (target) watch.observe(target, { attributes: true, attributeFilter: attributes });
 }

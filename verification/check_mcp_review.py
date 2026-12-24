@@ -132,3 +132,8 @@ def check_mcp_review(request, query, origin, run_id, offer_key, web_role):
     print("MCP 검토 남은 항목: 도구마다 출력 스키마, 거절은 도구·코드만 기록(계정 없음), 던진 오류는 한 줄과 TOOL_FAILED로 바꿔 DB 문구를 숨김, "
           "ChatGPT 클라이언트는 도구 결과의 mcp/www_authenticate(insufficient_scope와 필요한 범위), check_plan의 plan은 다른 계정·바꾼 값·끝난 것·"
           "바뀐 코스를 거절하고 그대로일 때만 참가, 2026-07-28 형식 요청은 400(-32000)으로 내려가게 하고 initialize는 2025-11-25·06-18·03-26으로 답하는 것을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

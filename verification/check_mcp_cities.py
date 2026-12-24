@@ -61,3 +61,8 @@ def check_mcp_cities(request, query, origin):
         query(f"UPDATE places SET status = 'archived' WHERE place_id IN ({', '.join(repr(id) for id in ids)})")
     assert tool("find_places") == before
     print("AI 도구의 도시 구분: 도시 없이 부르면 그대로, 서울 장소는 서울 지도로, 두 도시를 잇는 개인 코스는 거절했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

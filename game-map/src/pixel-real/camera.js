@@ -12,8 +12,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
   const [x0, z0, x1, z1] = bounds;
   const middle = values => (Math.min(...values) + Math.max(...values)) / 2;
   const regionCenter = [(shown[0] + shown[2]) / 2, (shown[1] + shown[3]) / 2];
-  const featuredCenter = featured.length ? [0, 1].map(axis => middle(featured.map(place => place.point[axis]))) : regionCenter;
-  const biasedCenter = regionCenter.map((value, axis) => (value + featuredCenter[axis]) / 2);
+  const centerOf = places => [0, 1].map(axis => middle(places.map(place => place.point[axis])));
   let center = regionCenter;
   let focus, step;
   function at() {
@@ -22,11 +21,12 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
     if (!featured.length) return first;
     const project = pixelProjection(1);
     const scale = canvas.clientWidth / canvas.width || 1;
-    for (let zoom = first; zoom >= 0; zoom--) {
-      const metres = steps[zoom];
-      for (const candidate of [regionCenter, biasedCenter, featuredCenter]) {
+    // A narrow screen that cannot hold every place holds as many as it can from the head of the list.
+    for (let count = featured.length; count > 0; count--) for (let zoom = first; zoom >= 0; zoom--) {
+      const metres = steps[zoom], places = featured.slice(0, count), placesCenter = centerOf(places);
+      for (const candidate of [regionCenter, regionCenter.map((value, axis) => (value + placesCenter[axis]) / 2), placesCenter]) {
         const [cx, cy] = project(...candidate, ground(...candidate));
-        const fits = featured.every(place => {
+        const fits = places.every(place => {
           const [x, y] = project(...place.point, place.baseY);
           // Leave room for the pin and its name, plus rounding at the canvas edge.
           const halfName = (place.title.length * 6 + 14) / scale;
@@ -37,7 +37,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
         if (fits) { center = candidate; return zoom; }
       }
     }
-    center = featuredCenter;
+    center = centerOf(featured.slice(0, 1));
     return 0;
   }
   return {

@@ -3,13 +3,14 @@ import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './mapped/kept-battle.js';
 import { oneMode } from './mapped/one-mode.js';
-import { openFailure, reloadInFront, shouldReload, tellFailure } from './mapped/open-failure.js';
+import { openFailure, reloadInFront, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { openLandscape } from '../../game-mode/src/landscape.js';
 import { keepOnePanel } from './battle/panels.js';
 
 if (window.top === window) {
+  watchScripts();
   returnState();
   if (returnBattle(window, navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) tellFailure('page_closed');
   claimPage(document);

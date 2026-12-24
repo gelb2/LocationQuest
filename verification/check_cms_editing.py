@@ -142,3 +142,8 @@ def check_cms_editing(call, query, fixture_id, people, roles, web_may, suffix=""
         f"{base['name']}|{renamed['name']}|{base['name']}"
     assert call("GET", f"/admin/places/{place_id}?from={uuid.uuid4()}", place["cookie"])[0] == 404
     return len(cases)
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
