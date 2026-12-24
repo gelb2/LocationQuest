@@ -29,7 +29,8 @@ FOOT = 1.14          # 외벽 윤곽 넓이 ÷ 건축면적(facts/replaced.py와
 LOW = .6             # 지도에 선 층수가 새 건물의 이 몫보다 낮으면 옛 건물이다
 SAME = .5            # 두 윤곽의 겹침(교집합 ÷ 합집합)이 이보다 크면 같은 건물이다
 THIN = .45           # 대장 연면적이 윤곽 넓이 × 층수의 이 몫보다 작으면 윤곽 전체가 그 층수로 선 건물이 아니다(낮은 기단 위의 탑, 다른 동의 줄)
-FULL = .65           # 지금 선 도형의 값만 올릴 때는 더 채워야 한다
+INSET, SPOT = 1.5, 4  # 벽에서 1.5m 안쪽이 4㎡ 넘게 닿으면 겹친 것이다. 그보다 작으면 자료마다 다른 윤곽 오차다(new_buildings_check.py와 같은 값)
+FULL = .8, 1.2       # 지금 선 도형의 값만 올릴 때는 연면적이 윤곽 넓이 × 층수와 맞아야 한다
 SKIP = {"roof", "no", "construction", "demolished", "carport", "canopy"}
 DRIVEN = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "service", "track"}
 ROLES = (("공동주택", "apartments"), ("아파트", "apartments"), ("교육", "school"), ("종교", "religious"), ("의료", "hospital"), ("숙박", "hotel"), ("업무", "office"), ("판매", "commercial"), ("근린생활", "commercial"))
@@ -171,13 +172,16 @@ def candidates(job):
 
 
 def one_each(found):
-    """OSM 윤곽이 수치지도 건물과 작은 쪽의 절반 넘게 겹치면 같은 건물이다. 수치지도 윤곽을 남기고 이름과 층수를 옮긴다."""
+    """OSM 윤곽이 수치지도 건물과 작은 쪽의 절반 넘게 겹치면 같은 건물이다. 수치지도 윤곽을 남기고 이름과 층수를 옮긴다.
+    절반이 안 되어도 벽 안쪽이 닿으면 같은 단지를 어긋나게 그린 것이므로 OSM 윤곽을 뺀다."""
     shapes, ngii = [shapely.from_wkb(q["g"]) for q in found], [q["key"].startswith("ngii") for q in found]
     tree, gone = STRtree(shapes), set()
     for i, q in enumerate(found):
         if ngii[i]:
             continue
         met = [(shapes[j].intersection(shapes[i]).area, j) for j in tree.query(shapes[i], predicate="intersects") if ngii[j]]
+        if any(shapes[j].intersection(shapes[i].buffer(-INSET)).area > SPOT for _, j in met):
+            gone.add(i)
         met = [(cut, j) for cut, j in met if cut > .5 * min(shapes[i].area, shapes[j].area)]
         if met:
             gone.add(i)
@@ -252,6 +256,7 @@ def main():
     ask.add_argument("--in", dest="within")
     ask.add_argument("--standing")
     ask.add_argument("--keep", help="후보를 적어 두었다가 규칙만 바꿔 다시 고를 때 읽는 파일")
+    ask.add_argument("--list", dest="listed", help="고른 것을 더할 new-buildings.json. 이미 적힌 건물은 그대로 둔다")
     ask.add_argument("--jobs", type=int, default=3)
     a = ask.parse_args()
     tiles, only = Tiles(a.tiles), set(a.only.split(",")) if a.only else None
@@ -341,8 +346,8 @@ def main():
             if not newer and not agree:
                 hold("윤곽이 같고 근거가 하나뿐")
                 continue
-            if not newer and (full is None or full < FULL):
-                hold("값만 올리기에는 대장 연면적이 모자람")
+            if not newer and (full is None or not FULL[0] <= full <= FULL[1]):
+                hold("값만 올리기에는 대장 연면적이 맞지 않음")
                 continue
             if not newer:
                 up.append({**info, "old": twin["key"], "home": twin["tile"], "was": [twin["floors"], twin["heightM"]], "heightM": tall, "measured": measured})
@@ -361,6 +366,19 @@ def main():
                 gone.append(b)
             else:
                 clash += b["inside"] * s.area
+        # 새 건물의 벽 안쪽에 남는 도형이 닿으면 안 된다. 제 윤곽이 수치지도에 없는 옛 도형은 빼고, 수치지도에 있거나 새 건물만큼 높은 이웃이면 세우지 않는다.
+        inner, touched = g.buffer(-INSET), False
+        for b in q["near"]:
+            s = shapely.from_wkb(b["g"])
+            if b in gone or s.intersection(inner).area <= SPOT:
+                continue
+            if b["same"] < .3 and not (b["key"] in standing and standing[b["key"]] is None) and ((b["heightM"] or 0) < LOW * tall or b["inside"] >= .3) and not (b["year"] and year and b["year"] >= year):
+                gone.append(b)
+            else:
+                touched = True
+        if touched:
+            hold("남는 건물과 겹침")
+            continue
         proof = "대장" if row else "수치지도와 OSM" if q["ngii"] and q["osm"] else "수치지도" if q["ngii"] else "OSM"
         if clash > .2 * q["area"]:
             hold("남는 건물과 겹침")
@@ -371,10 +389,10 @@ def main():
         ox, oy = tiles.middle(q["tile"])
         if q["tile"] not in lanes:
             lanes[q["tile"]] = [(r["role"], shapely.LineString([(ox + x, oy - z) for x, z in line])) for r in tiles.layer(q["tile"], "mobility").get("roads", []) if r["role"] in DRIVEN for line in r["centerlines"] if len(line) > 1]
-        inner, met = g.buffer(-1.5), collections.Counter()
+        met = collections.Counter()
         for role, line in lanes[q["tile"]]:
             met[role in ("service", "track")] += line.intersection(inner).length
-        if met[False] > 6 or met[True] > 25:
+        if met[False] > 1 or met[True] > 25:
             info["road"] = [round(met[False], 1), round(met[True], 1)]
             hold("차도를 막음")
             continue
@@ -389,6 +407,14 @@ def main():
                     role=next((r for word, r in ROLES if word in text), None) or ("apartments" if q["use"] == "apartments" else "yes"), roof="flat", parts=parts, gone=sorted({b["key"] for b in gone}))
         add.append({"item": {k: v for k, v in item.items() if v is not None}, "why": {**info, "proof": proof, "all": q["all"], "gone": [(b["key"], b["floors"], b["year"], b["inside"], b["far"], b["seen"]) for b in gone]}})
     Path(a.out).write_text(json.dumps({"add": add, "raise": up, "held": held}, ensure_ascii=False))
+    if a.listed:
+        path = Path(a.listed)
+        book = json.loads(path.read_text())
+        have = {b["key"] for b in book["buildings"]}
+        rows = [x["item"] for x in add] + [{"key": u["old"], "tile": u["home"], **({"name": u["name"]} if u["name"] else {}), "floors": u["floors"], "heightM": u["heightM"], "heightQuality": "register_height" if u["measured"] else "display_estimate"} for u in up]
+        book["buildings"] = sorted(book["buildings"] + [r for r in rows if r["key"] not in have], key=lambda b: (b["tile"], b["key"]))
+        line = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        path.write_text('{"v":1,"note":' + line(book["note"]) + ',"buildings":[\n' + ",\n".join(map(line, book["buildings"])) + "\n]}\n")
     print(json.dumps({"add": len(add), "raise": len(up), "held": collections.Counter(h["why"] for h in held), "근거": collections.Counter(x["why"]["proof"] for x in add)}, ensure_ascii=False))
 
 
