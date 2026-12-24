@@ -114,3 +114,8 @@ def check_personal_screens(request, query, origin, cookie, local_account, cookie
               DELETE FROM mcp_grants WHERE client_id = '{client}'""")
     print("연결 화면: 닉네임·SNS 로그인과 같은 질의로 돌아오기, 익명 계정 안내, 참가·개인 코스 스위치가 승인 범위를 정함. "
           "개인 코스: 코스 화면 표지와 안내, 겨루기·코스 순위 없음, 내 기록의 내 코스, 순위 화면 안내, 첫 화면 카드 표지")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

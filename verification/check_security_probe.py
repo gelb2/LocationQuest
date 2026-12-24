@@ -35,3 +35,8 @@ def check_security_probe(port):
         status, location, _ = call("GET", path)
         assert status == 404 or (status == 307 and location.startswith("/admin/login")), (path, status, location)
     print("첫 화면과 지도를 쿠키 없이 열고 운영자 로그인과 이전 주소 처리를 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

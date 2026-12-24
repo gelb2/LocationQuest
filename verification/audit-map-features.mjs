@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { fileFetch } from '../game-map/src/file-fetch.js';
 import { loadMappedRing, loadMappedScene, withRing } from '../game-map/src/mapped/load-scene.js';
 import { containsPoint } from '../game-map/src/mapped/polygon-coverage.js';
 import { bridgeRails } from '../game-map/src/mapped/bridge-details.js';
@@ -14,7 +15,7 @@ const region = process.argv[2]?.startsWith('--') ? undefined : process.argv[2];
 const cities = JSON.parse(readFileSync(new URL('../game-map/geodata/cities.json', import.meta.url)));
 const cityPath = cities.cities[process.env.LQ_CITY || cities.default].path;
 const dataRoot = new URL('../game-map/public/' + cityPath + 'data/' + (region ?? 'gyeongan') + '/', import.meta.url);
-const fetcher = url => new Response(readFileSync(new URL(url)));
+const fetcher = fileFetch;
 // A region's features past its fixtures are in its surroundings file (public/rings), so both are read.
 const core = await loadMappedScene(dataRoot.href, { fetcher });
 const scene = withRing(core, await loadMappedRing(dataRoot.href, core, { fetcher }));

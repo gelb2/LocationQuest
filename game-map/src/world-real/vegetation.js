@@ -2,6 +2,7 @@ import { instanceDither, stepLod } from './lod.js';
 import * as THREE from 'three';
 import { hashId, treeForm } from '../mapped/spatial.js';
 import { treeSpecies } from '../mapped/woodland.js';
+import { slopeAttribute, slopeLight, slopeLit } from './relief.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
 import { makeWeather } from './weather.js';
@@ -330,6 +331,10 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   const distantDither = new THREE.InstancedBufferAttribute(new Float32Array(rowsOfTrees.length), 1);
   far.geometry.setAttribute('lodDither', distantDither);
   instanceDither(far.material);
+  const slopes = slopeAttribute(rowsOfTrees.length);
+  rowsOfTrees.forEach(({ slope }, index) => { if (slope) slopes.setXY(index, Math.max(-1, Math.min(1, slope[0])), Math.max(-1, Math.min(1, slope[1]))); });
+  far.geometry.setAttribute('treeSlope', slopes);
+  slopeLit(far.material);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
   const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2();
   const lit = [];
@@ -391,6 +396,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         for (const [name] of attributes) body.deleteAttribute(name);
       });
       body.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
+      if (geometry === leaves) { body.setAttribute('treeSlope', slopeAttribute(1)); slopeLit(material); }
       const mesh = new THREE.InstancedMesh(body, material, 1);
       mesh.name = geometry === wood ? 'Near tree trunks' : 'Near trees';
       instanceDither(material);
@@ -418,8 +424,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         placing.fill(0, index * 16, index * 16 + 16);
         placing[index * 16 + 13] = -1e5;
         changed = true;
-        if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)));
-        else felled.push({ ...row, color: crown(row).clone() });
+        if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)).multiplyScalar(slopeLight(row.slope)));
+        else felled.push({ ...row, color: crown(row).clone().multiplyScalar(slopeLight(row.slope)) });
       });
       if (changed) { far.instanceMatrix.needsUpdate = true; nearTrees.z = 0; renderer.shadowMap.needsUpdate = true; }
       return felled;
@@ -476,6 +482,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
             mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
             mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
             mesh.geometry.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
+            if (mesh.geometry.attributes.treeSlope) mesh.geometry.setAttribute('treeSlope', slopeAttribute(capacity));
           }
         });
       }
@@ -505,11 +512,15 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         }
         pool[0].setColorAt(counts[row.variant], tint.set(0xffffff));
         pool[1].setColorAt(counts[row.variant], crown(row));
+        const { array: slope } = pool[1].geometry.attributes.treeSlope, slot = counts[row.variant] * 2;
+        slope[slot] = slopes.array[index * 2];
+        slope[slot + 1] = slopes.array[index * 2 + 1];
         counts[row.variant]++;
       });
       if (battle) distantDither.needsUpdate = true;
       pools.forEach((pool, kind) => pool.forEach(mesh => {
         mesh.geometry.attributes.lodDither.needsUpdate = true;
+        if (mesh.geometry.attributes.treeSlope) mesh.geometry.attributes.treeSlope.needsUpdate = true;
         const count = counts[kind], capacity = mesh.instanceMatrix.count;
         slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
         mesh.count = slots[kind];

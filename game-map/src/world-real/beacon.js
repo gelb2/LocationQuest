@@ -37,8 +37,8 @@ export function makeBeacon(scene, ground) {
       chosen = true;
     },
     hide() { chosen = false; },
-    /** A place that fills the picture needs no mark. */
-    draw(near) { group.visible = chosen && !near; },
+    /** A place that fills the picture needs no mark, and neither do the battle and the flight: `hidden` puts it out. */
+    draw(hidden) { group.visible = chosen && !hidden; },
     tick(seconds) { uniforms.seconds.value = seconds; },
     dispose() {
       for (const mesh of group.children) {

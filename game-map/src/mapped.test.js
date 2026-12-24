@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { fileFetch } from './file-fetch.js';
 import { groundSampler } from './mapped/spatial.js';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { GeometryBatch } from './world-real/geometry.js';
@@ -18,7 +18,10 @@ async function complete() {
 }
 
 function fileFetcher(transform = (_, bytes) => bytes) {
-  return async url => new Response(transform(url, await readFile(new URL(url))));
+  return async url => {
+    const found = await fileFetch(url);
+    return found.ok ? new Response(transform(url, await found.bytes())) : found;
+  };
 }
 
 test('the scene loader checks the bytes and keeps the display point bound to its sourced bridge', async () => {
