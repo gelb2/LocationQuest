@@ -213,6 +213,11 @@ export function cameraOcclusion(ground, shells = new Set()) {
   function look(camera, target, time, tank, cell) {
     enabled.value = Boolean(camera);
     if (!camera) { last = updated = -Infinity; return; }
+    if (time < updated) {
+      // 시계가 되돌아가면 앞 시각에 적은 것을 버린다. 두면 그 시각이 다시 올 때까지 옛 시선에 머문다.
+      last = updated = -Infinity;
+      for (const owner of active) until[owner] = -Infinity;
+    }
     now.value.copy(camera.position);
     const reach = camera.position.distanceTo(target);
     radius.value = (reach + 21) ** 2;
