@@ -24,7 +24,7 @@ import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
 import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
-import { say, speak } from '@repo/game-map/src/shared/copy/index.js';
+import { placeName, say, speak } from '@repo/game-map/src/shared/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
 import { Object3D, PerspectiveCamera, Vector3 } from '@repo/game-mode/src/compat/three.js';
 import modules from '@repo/game-mode/src/tank/modules.js?raw';
@@ -58,7 +58,7 @@ function seoulMap() {
   const argos = argosPlans(frame), first = defaultOrigin(argos);
   const picture = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
   const raster = { image: picture, large: picture, bounds: [-31680, -16316, 6798, 14821] };
-  const lay = stops => ({ metres: 73798, paths: stops.map((stop, i) => [stops[i - 1]?.at ?? first.at, stop.at]) });
+  const lay = stops => ({ metres: 123798, paths: stops.map((stop, i) => [stops[i - 1]?.at ?? first.at, stop.at]) });
   return { frame, argos, first, raster, lay, city: { id: 'seoul', regions } };
 }
 /** 전투를 여는 순간의 카메라와 전차. `heading` 은 전차가 보는 쪽이다. 화각·거리·시선은 battle/scene.js, battle/index.js, input/pointer.js 의 값이다.
@@ -337,7 +337,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       const routes = [...argos.plans.map(plan => lay(plan.stops)), lay([argos.final])], bay = armoryScreen();
       if (steps.includes('saved')) saveOperation(localStorage, { origin: { id: first.id, at: first.at, name: first.name }, plan: 'long', stops: argos.plans[2].stops.map(stop => stop.id) });
       openOperation({ city, armory: () => bay.open({ tabs: true }), prepared: { frame: at, argos, first, raster, dongs: { name: () => '을지로3가', at: () => 0 },
-        defaults: { snapped: first.at, routes }, origin: first.at, roads: { request: async () => ({ snapped: first.at, routes }) } } });
+        defaults: { snapped: first.at, routes }, origin: first.at, roads: { request: async ({ from, plans }) => ({ snapped: from, routes: plans.map(stops => ({ metres: 123798, paths: stops.map(([x, z], i) => [i ? stops[i - 1].slice(0, 2) : from, [x, z]]) })) }) } } });
       // 판은 준비를 마친 뒤 열린다. 맥이 바쁠 때 먼저 재지 않게 5초까지 기다린다.
       for (const until = performance.now() + 5000; !$('.argos-operation[open]') && performance.now() < until;) await frame();
       await frame();
@@ -393,6 +393,20 @@ function coveredArrows(shown) {
   return [...hit];
 }
 
+/** 글이 빈칸이나 줄표가 아닌 자리에서 줄을 바꿨는가. */
+function splitWord(node) {
+  if (!node?.data) return false;
+  const range = document.createRange();
+  let line, before = ' ';
+  for (let i = 0; i < node.data.length; i++) {
+    range.setStart(node, i); range.setEnd(node, i + 1);
+    const box = range.getBoundingClientRect(), now = node.data[i];
+    if (!box.width || /\s/.test(now)) { before = now; continue; }
+    if (line !== undefined && box.top > line + 4 && !/[\s\-–·,]/.test(before)) return true;
+    line = box.top; before = now;
+  }
+  return false;
+}
 /** 전투를 덮고 여는 판(작전 지도, 무장고, 큰 지도)의 글과 단추를 하나씩 눌러 볼 자리에 놓고 잰다. */
 window.sheet = () => {
   const dialog = [...document.querySelectorAll('dialog[open]:is(.argos-operation, .armory, #battle-navigation)')].filter(each => !each.hasAttribute('data-armory')).at(-1);
@@ -412,6 +426,34 @@ window.sheet = () => {
     words.push({ range, owner, holder: owner.closest('button') });
   }
   const scrolls = element => { for (let up = element.parentElement; up && dialog.contains(up); up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return up; };
+  // 출발점 이름은 열두 곳과 지도에서 누른 법정동이다. 네 언어에서 가장 긴 것을 차례로 넣어 낱말 안에서 끊기거나 칸을 넘는지 본다.
+  const start = dialog.querySelector('.operation-edit strong');
+  if (start) {
+    const kept = start.firstChild.data;
+    for (const each of [...dialog.querySelectorAll('.operation-pins button')].map(pin => pin.textContent).concat(['상왕십리동', '청량리동', '영등포동5가', '충정로3가', '평창동'].map(placeName))) {
+      start.firstChild.data = each;
+      const box = start.getBoundingClientRect(), row = start.parentElement.getBoundingClientRect(), plans = dialog.querySelector('.operation-plans').getBoundingClientRect();
+      if (splitWord(start.firstChild)) found.push('낱말 안에서 끊긴 출발점 이름 ' + each);
+      if (start.scrollWidth > start.clientWidth + 1 || box.top < row.top - .5 || box.bottom > plans.top + .5) found.push('칸을 넘친 출발점 이름 ' + each);
+      const written = document.createRange(), label = document.createRange(), panel = dialog.querySelector('.operation-controls').getBoundingClientRect();
+      written.selectNodeContents(start); label.selectNodeContents(dialog.querySelector('[data-origin]'));
+      // 글자 상자는 글자보다 위아래로 2px쯤 크다.
+      const over = written.getBoundingClientRect(), under = label.getBoundingClientRect();
+      if (meet({ left: over.left, right: over.right, top: over.top + 2, bottom: over.bottom - 2 }, { left: under.left, right: under.right, top: under.top + 2, bottom: under.bottom - 2 })) found.push('출발점 이름이 단추 글을 덮음 ' + each);
+      for (const button of dialog.querySelectorAll('.operation-edit button, [data-go]')) if (shown(button)) {
+        const edge = button.getBoundingClientRect(), text = document.createRange(); text.selectNodeContents(button);
+        if (text.getBoundingClientRect().width > edge.width - 4 || edge.right > panel.right + .5) found.push(`출발점 이름 ${each} 이(가) ${button.textContent} 단추를 밀어냄`);
+        if (!button.matches('[data-origin]') && meet(edge, written.getBoundingClientRect())) found.push(`출발점 이름 ${each} 이(가) ${button.textContent} 단추에 걸림`);
+      }
+    }
+    start.firstChild.data = kept;
+    const stops = [...dialog.querySelectorAll('.operation-plans small')].find(shown)?.getBoundingClientRect();
+    for (const plan of dialog.querySelectorAll('.operation-plans button')) {
+      if (stops && getComputedStyle(plan.querySelector('small')).position === 'absolute' && meet(stops, plan.getBoundingClientRect())) found.push('경유지 글이 단추를 덮음 ' + plan.dataset.plan);
+      for (const text of plan.querySelectorAll('b, span')) if (text.getBoundingClientRect().right > plan.getBoundingClientRect().right - 2 || text.scrollWidth > text.clientWidth + 1) found.push('단추를 넘친 길 글 ' + text.textContent);
+    }
+    for (const text of dialog.querySelectorAll('.operation-controls :is(b, span, small)')) if (shown(text) && splitWord(text.firstChild)) found.push('낱말 안에서 끊긴 길 글 ' + text.textContent.slice(0, 40));
+  }
   // 길 목록을 밀기 전에, 목록 끝에 걸려 반쯤 잘린 글줄이 있는지 본다.
   const plans = dialog.querySelector('.operation-plans');
   if (plans) {
@@ -442,6 +484,8 @@ window.sheet = () => {
   for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
     const a = parts[i], b = parts[j];
     if (a.element === b.element || a.list !== b.list || a.element.contains(b.element) || b.element.contains(a.element)) continue;
+    // 낮은 화면의 출발점 이름은 출발점 단추 안에 적는다. 단추 글과 겹치는지는 위에서 봤다.
+    if (a.element.matches('[data-origin]') && b.element.matches('.operation-edit strong')) continue;
     if (meet(a.box, b.box)) found.push(`${name(a.element)}↔${name(b.element)}`);
   }
   for (const [element, top] of scrolled) element.scrollTop = top;

@@ -103,6 +103,7 @@ async function session(kind, seed, each, course) {
       prepareFlightEntry: async (phase, waiting) => { phase('battle'); await waiting; for (const key of ['models', 'effects']) phase(key, { done: 4, total: 4 }); await wait(40); trip('비행 준비'); ready = true; },
       leaveFlight: async () => { await wait(50); trip('하강'); flying = false; }, enterFlight: async () => { await wait(50); trip('비행 다시'); flying = true; } });
   };
+  kit.courseReady = async () => {};
   kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
   kit.prepareOperationScreen = (assets, city) => say('작전 화면 준비', city.id); kit.prepareAmbience = async () => { say('배경 소리'); await wait(10); };
   kit.openOperation = async ({ center, preview, armory, prepared, cancelled }) => {

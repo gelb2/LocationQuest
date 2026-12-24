@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { euljiro, sillim } from './argos-order.js';
+import { course } from './argos-course.js';
+import { sillim } from './argos-order.js';
 import { argosLine } from './copy/argos.js';
 import { placeName } from '../shared/copy/index.js';
 
@@ -46,7 +47,7 @@ export function restoreStops(stops, origin, presets) {
   return pending.map(stop => typeof stop === 'string' ? presets.get(stop) : stop).filter(Boolean);
 }
 
-export const defaultOrigin = argos => argos.candidates.find(stop => stop.id === euljiro);
+export const defaultOrigin = argos => argos.candidates.find(stop => stop.id === course.origin);
 export const stopToRoad = ({ at, tier, radiusM }) => [...at, tier && tier !== 'CORE' ? radiusM : 0];
 export const encodeStop = ({ id, name, at }) => id ?? { name: name || '경유지', at };
 
@@ -70,7 +71,7 @@ export function operationStart(operation, index, region) {
   return { at: [a + x, b + z], yaw: operation.yaw ?? Math.PI };
 }
 
-export function operationClock(now, duration = 10000) {
+export function operationClock(now, duration = course.autoSeconds * 1000) {
   let ends = now + duration, running = true, held = false;
   return {
     stop() { running = false; },
@@ -82,7 +83,7 @@ export function operationClock(now, duration = 10000) {
   };
 }
 
-/** 다른 앱에 갔다 오면 10초를 새로 센다. */
+/** 다른 앱에 갔다 오면 기다리는 시간을 새로 센다. */
 export function holdWhileHidden(clock, page, signal, now = () => performance.now()) {
   const follow = () => { if (page.hidden) clock.hold(); else clock.restart(now()); };
   page.addEventListener('visibilitychange', follow, { signal });
