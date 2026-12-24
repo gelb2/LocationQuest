@@ -33,6 +33,9 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             # A course's walking order is readable; the slots stay insert-only for the web (no update or delete).
             ("SELECT count(*) FROM (SELECT run_id, position, definition_id FROM course_slots ORDER BY run_id, position LIMIT 0) s", "0"),
             ("SELECT has_table_privilege(current_user, 'course_slots', 'UPDATE') OR has_table_privilege(current_user, 'course_slots', 'DELETE')", "f"),
+            # The map courses (070): the web reads versions and saves only through the function, which refuses an account without the role.
+            ("SELECT count(*) FROM (SELECT course, revision, content, actor, created_at FROM map_course_versions LIMIT 0) s", "0"),
+            ("SELECT outcome FROM save_map_course(NULL,'argos',0,'{}')", "forbidden"),
         ),
         WORKER_ROLE: (
             ("SELECT current_user", WORKER_ROLE),
@@ -70,6 +73,9 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "INSERT INTO place_candidates SELECT * FROM place_candidates LIMIT 0",
             "UPDATE place_candidates SET state = 'published'",
             "DELETE FROM place_candidates",
+            "INSERT INTO map_course_versions SELECT * FROM map_course_versions LIMIT 0",
+            "UPDATE map_course_versions SET content = '{}'",
+            "DELETE FROM map_course_versions",
         ),
         WORKER_ROLE: (
             "SELECT version FROM site_access_settings",
@@ -86,6 +92,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "CREATE TABLE public.no_schema_changes (id int)",
             "SELECT * FROM place_candidates LIMIT 1",
             "SELECT receive_source_snapshot(NULL,NULL,NULL,NULL,NULL)",
+            "SELECT * FROM map_course_versions LIMIT 1",
+            "SELECT * FROM save_map_course(NULL,'argos',0,'{}')",
         ),
     }
     # One connection per role, each statement on its own (autocommit, no stop at an error), its error read between markers. One psql per
