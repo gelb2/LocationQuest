@@ -46,6 +46,8 @@ const growMargin = { start: 9, least: 9, most: 12, late: 20, wider: 1.5, narrowe
 // A frame whose own work took longer than this many milliseconds has no room for the light of a running clock.
 const roomy = 9;
 const flightWork = 4;
+/** 비행을 시작하기 전에는 로딩 화면뿐이라 한 장에 더 일한다. */
+const loadingWork = 10;
 
 async function firstFrame(renderer, world, camera, output) {
   return checkedPreparation(renderer, async () => {
@@ -216,7 +218,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       modeSize = undefined;
       resize();
     }
-    const loadingQueue = preparationQueue(10), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
+    const loadingQueue = preparationQueue(loadingWork), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
     let startingBattle = Boolean(tiles?.battle);
     const prepare = work => (startingBattle || flyover && flightTime === undefined ? loadingQueue : playingQueue)(work);
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
@@ -488,7 +490,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           nearbyFlightTile = world.approach(nearbyFlight);
           nextFlightPrep = now + 500;
         }
-        if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + flightWork));
+        if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + (flightTime === undefined ? loadingWork : flightWork)));
         if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
           const id = operationPreview
             ? operationPreviewTiles.find(id => {
