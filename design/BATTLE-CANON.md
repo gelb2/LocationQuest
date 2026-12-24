@@ -299,7 +299,7 @@ DuskSortie의 `656af70`은 지도 여덟 곳과 편성, GPU 작업까지 기다�
 
 [`npm run check:spawn`](../verification/check-spawn.mjs)은 1~6웨이브에서 적이 등장한 프레임이 25ms를 넘거나, 앞 30장부터 뒤 60장까지 한 번이라도 50ms를 넘거나 두 장 연속 25ms를 넘으면 실패한다. 전투 시작 직후에는 첫 프레임부터 잰다. 같은 지연이 두 적의 측정 구간에 겹치면 프레임 번호로 한 번만 센다. 전체 95백분위와 등장 시점이 기준을 충족해도 전후 기록이 빠지거나 늦은 프레임이 있으면 통과할 수 없다. 실패한 프레임에는 가장 가까운 등장 시점과의 차이, 그래픽 작업량을 남긴다.
 
-[편성과 간격](../game-map/src/battle/waves.js) · [등장과 회수](../game-map/src/battle/roads.js)
+[편성과 간격](../game-map/src/battle/waves.js) · [등장](../game-map/src/battle/roads/spawns.js) · [회수](../game-map/src/battle/roads/retire.js)
 
 ## 전투 효과음과 불길
 

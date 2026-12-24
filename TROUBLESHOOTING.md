@@ -722,7 +722,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 신림동 도착 뒤 복귀길에서 적 4~7기를 남기고 새 적이 끊긴다. 전차는 계속 달리고 오류는 없다. 1배속에서 3,452초부터 났다.
 - **원인:** 복귀길에서 고정된 카메라가 전차 뒤를 비추면 1.7~4.7km 뒤의 적도 화면 안으로 판정돼 거두지 못했다. 살아 있는 적이 4기 이상이면 다음 웨이브가 시작되지 않는다.
-- **고친 것:** 720m 도로망 밖으로 뒤처진 적은 카메라와 상관없이 거둔다([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [도로와 적](game-map/src/battle/roads.js)).
+- **고친 것:** 720m 도로망 밖으로 뒤처진 적은 카메라와 상관없이 거둔다([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [도로와 적](game-map/src/battle/roads/retire.js)).
 - **전후:** 고친 뒤 32배속 8,692초 동안 등장과 격파가 함께 없던 가장 긴 시간 61초, 오류 0.
 - **다시 확인:** `node --test game-map/src/battle-redeploy.test.js verification/cheat/route-waves.test.mjs`. 회차 검사는 게임 시각 150초 동안 등장과 격파가 모두 없으면 실패한다.
 
@@ -730,7 +730,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 아이폰에서 두 바퀴째 어느 시점부터 전차와 장갑차가 나오지 않고 헬기와 전투기만 나온다(사용자 제보, v1.0.52).
 - **찾은 결함:** 도로 작업 스레드가 길 요청 하나에 답하지 않으면 다음 요청을 보내지 않아 도로망이 옛 자리에 굳는다. 길은 지상 적만 쓴다. 아이폰에서 답이 실제로 끊겼는지는 확인하지 못했다.
-- **고친 것:** 게임 시각 45초 동안 답이 없으면 작업 스레드를 새로 연다([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [도로와 적](game-map/src/battle/roads.js)).
+- **고친 것:** 게임 시각 45초 동안 답이 없으면 작업 스레드를 새로 연다([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [도로와 적](game-map/src/battle/roads/nets.js)).
 - **전후:** 답을 끊은 모의에서 두 바퀴째 지상 적 등장 540 → 1,935기, 지상 적이 없던 가장 긴 시간 3,094 → 118초.
 - **놓친 까닭:** 회차 검사가 지상과 공중을 합쳐 세어 한쪽만 끊긴 것을 통과시켰다. 지금은 따로 센다.
 - **다시 확인:** `node --test game-map/src/battle-ground-spawn.test.js`. 실기기에서는 `__battle.field.stats.roadRestarts`가 1 이상이면 답이 끊겼던 것이다.

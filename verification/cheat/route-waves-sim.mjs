@@ -46,7 +46,7 @@ const stage = await import(stub);
 const { field, camera, tankRoot, enemies } = stage;
 registerHooks({
   resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/battle/roads.js') && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|^\.\/scene\.js$/.test(id))
+    if (/\/battle\/roads(\.js|\/)/.test(context.parentURL) && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|\/scene\.js$/.test(id))
       return { shortCircuit: true, url: stub };
     return next(id, context);
   },
