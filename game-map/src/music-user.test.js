@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubeStore, youtubeTrack } from '../../game-mode/src/ui/youtube-link.mjs';
-import { audioFile, fileRecord, fileTrack, storedFiles } from '../../game-mode/src/ui/user-files.mjs';
+import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../../game-mode/src/ui/user-files.mjs';
 import { videoSource } from '../../game-mode/src/ui/video-frame.js';
+import { account, tokenKey } from '../../game-mode/src/ui/youtube-account.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const tracks = JSON.parse(read('../../game-mode/src/ui/music-tracks.json'));
@@ -74,6 +75,7 @@ function database(records, version = 1) {
   const db = { version, objectStoreNames: { contains: () => true }, close() {},
     transaction() {
       const transaction = { objectStore: () => ({
+        count: () => later(() => records.size),
         getAll: () => later(() => [...records.values()]),
         put: record => later(() => records.set(record.id, record)),
         delete: id => later(() => records.delete(id))
@@ -100,7 +102,9 @@ test('지도와 게임 모드의 보안 정책은 기기 파일의 blob 소리�
   const config = read('../../next.config.mjs');
   assert.match(config, /"media-src blob:", musicFrame/);
   assert.match(config, /"media-src 'self' blob:"/);
-  assert.ok(!/googleapis/.test(config));
+  // 구글 주소는 유튜브 계정의 클라이언트 ID가 있을 때만 연다. 주소와 파일로 연결한 곡은 바깥 연결이 없다.
+  assert.match(config, /accountConnect = youtubeAccount \? ' https:\/\/www\.googleapis\.com https:\/\/oauth2\.googleapis\.com' : ''/);
+  assert.equal(config.match(/googleapis\.com/g).length, 2);
 });
 
 test('영상 칸은 200px 이상이고, 음악이 효과음 장치를 쓰거나 줄이지 않는다', () => {
@@ -133,7 +137,7 @@ const click = node => node.dispatchEvent(new Event('click'));
 const settle = () => new Promise(done => setImmediate(done));
 
 /** 실제 플레이어를 붙인다. 화면 요소, 소리 장치, 유튜브 응답만 대신한다. */
-async function player(t, { saved = {}, records = new Map() } = {}) {
+async function player(t, { saved = {}, records = new Map(), indexedDB = database(records) } = {}) {
   const hook = registerHooks({ resolve(id, context, next) {
     if (id === './music-player.css') return { shortCircuit: true, url: 'data:text/javascript,export {}' };
     return next(id, context);
@@ -161,13 +165,13 @@ async function player(t, { saved = {}, records = new Map() } = {}) {
     return node;
   } });
   give(t, { window, document, addEventListener: window.addEventListener.bind(window), location: { origin: 'https://example.invalid' },
-    localStorage: storage, indexedDB: database(records), matchMedia: () => ({ matches: false }), innerWidth: 1280, innerHeight: 720 });
+    localStorage: storage, indexedDB, matchMedia: () => ({ matches: false }), innerWidth: 1280, innerHeight: 720 });
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const home = new Element(), mounted = mountMusicPlayer(home, { collapsed: true });
   await settle(); await settle();
   const { dock, key } = mounted;
   const list = dock.querySelector('.music-list'), title = dock.querySelector('.music-title');
-  const rows = () => list.children.filter(row => row.className !== 'music-add');
+  const rows = () => list.children.filter(row => !['music-add', 'music-account'].includes(row.className));
   const adding = list.children.find(row => row.className === 'music-add'), form = adding.children[2];
   const paste = address => { form.children[0].value = address; form.dispatchEvent(new Event('submit', { cancelable: true })); };
   const press = action => { dock.closest = () => ({ dataset: { do: action } }); click(dock); };
@@ -175,7 +179,7 @@ async function player(t, { saved = {}, records = new Map() } = {}) {
     source: frame.contentWindow, origin: 'https://www.youtube.com', data: JSON.stringify({ event, info })
   }));
   const sent = (func, frame = frames.at(-1)) => frame.commands.filter(command => command.func === func);
-  return { ...mounted, key, dock, title, rows, adding, form, paste, press, tell, sent, frames, audios, storage, records, note: dock.querySelector('.music-status') };
+  return { ...mounted, key, dock, list, title, rows, adding, form, paste, press, tell, sent, frames, audios, storage, records, note: dock.querySelector('.music-status') };
 }
 
 test('연결한 곡이 없으면 기본 곡만 있고, 주소를 붙이면 뒤에 더해져 보이는 액자에서 튼다', async t => {
@@ -287,4 +291,211 @@ test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉
   const none = { left: 0, right: 0, top: 0, bottom: 0 }, panel = { left: 277, right: 523, top: 136, bottom: 340, video: true };
   const seat = seatBubble({}, 400, 250, 300, 100, 844, 390, { ticker: none, log: none, feeds: none, panel });
   assert.ok(seat.top + 100 <= panel.top || seat.left + 300 <= panel.left || seat.left >= panel.right, JSON.stringify(seat));
+});
+
+/** 계정 화면에서 이름(className)이 같은 것을 모두 찾는다. */
+const within = (node, name) => [...node.className === name ? [node] : [], ...node.children.flatMap(child => within(child, name))];
+/** 클라이언트 ID가 있는 플레이어의 계정 화면. `answers` 는 가짜 API 응답, `asked` 는 나간 요청. */
+async function accountPlayer(t, { items = [], answers = {} } = {}) {
+  account.clientId = 'client'; t.after(() => { account.clientId = ''; });
+  const asked = [], session = shelf();
+  give(t, { sessionStorage: session, fetch: async (address, options) => {
+    const url = new URL(address);
+    asked.push({ url, options });
+    return { ok: true, status: 200, json: async () => answers[url.pathname.split('/').pop()]?.(url) ?? { items: [] } };
+  } });
+  const mounted = await player(t, { saved: items.length ? { [youtubeStore]: JSON.stringify({ v: 1, items }) } : {} });
+  const view = mounted.list.children.find(row => row.className === 'music-account'), open = mounted.adding.children.at(-1);
+  const tap = async name => { click(within(view, name)[0]); for (let i = 0; i < 6; i++) await settle(); };
+  const show = async () => { click(open); for (let i = 0; i < 6; i++) await settle(); };
+  /** 로그인에서 돌아온 것처럼 토큰을 받는다. */
+  const signedIn = async () => {
+    const { takeReturn } = await import('../../game-mode/src/ui/youtube-account.mjs');
+    session.setItem(tokenKey, JSON.stringify({ token: 'secret', until: Date.now() + 3_600_000 }));
+    takeReturn();
+  };
+  const stored = () => JSON.parse(mounted.storage.values.get(youtubeStore)).items;
+  return { ...mounted, view, asked, tap, show, signedIn, stored };
+}
+const OTHER = 'abcdefghijk';
+const lists = (...entries) => () => ({ items: entries.map(([id, title, privacyStatus = 'public']) => ({ id, snippet: { title }, contentDetails: { itemCount: 2 }, status: { privacyStatus } })) });
+const videos = (...ids) => () => ({ pageInfo: { totalResults: ids.length }, items: ids.map(id => ({ id, contentDetails: { videoId: id }, status: { privacyStatus: 'public' } })) });
+
+test('새로 연 화면의 연결 끊기는 저장한 목록을 지우고 구글 권한 관리에서 거두라고 알린다', async t => {
+  const { key, view, show, tap, asked, rows, stored } = await accountPlayer(t, { items: [{ kind: 'playlist', id: LIST, title: '계정 목록', account: Date.now() }] });
+  // 앞 시험이 남긴 연결이 있으면 먼저 끊는다.
+  const { disconnect } = await import('../../game-mode/src/ui/youtube-account.mjs');
+  await disconnect(); asked.length = 0;
+  click(key);
+  await show();
+  await tap('music-account-off');
+  assert.equal(asked.length, 0);
+  assert.deepEqual(stored(), []);
+  assert.equal(rows().length, tracks.length);
+  assert.match(within(view, 'music-account-note')[0].textContent, /권한 관리에서 거두세요/);
+  assert.equal(within(view, 'music-account-revoke')[0].href, 'https://myaccount.google.com/permissions');
+});
+
+test('계정 화면을 다시 읽으면 비공개 목록과 좋아요 목록의 영상 번호와 날짜를 함께 새로 적는다', async t => {
+  const old = Date.now() - 86_400_000;
+  const { key, show, signedIn, stored } = await accountPlayer(t, {
+    items: [{ kind: 'playlist', id: 'LL', title: '좋아요', account: old, videos: [ID] }, { kind: 'playlist', id: LIST, title: '비공개', account: old, videos: [ID] }],
+    answers: { playlists: lists([LIST, '비공개', 'private']), videos: videos(OTHER), playlistItems: videos(OTHER, ID) }
+  });
+  await signedIn();
+  click(key);
+  await show();
+  assert.deepEqual(stored().map(item => [item.id, item.videos, item.account > old]), [['LL', [OTHER], true], [LIST, [OTHER, ID], true]]);
+});
+
+test('주소로 직접 더한 재생목록은 계정에서 다시 골라도 연결을 끊거나 30일이 지난 뒤 남는다', async t => {
+  const { key, show, tap, signedIn, paste, rows, stored } = await accountPlayer(t, { answers: { playlists: lists([LIST, '계정 이름', 'private']), playlistItems: videos(ID) } });
+  await signedIn();
+  click(key);
+  paste('https://www.youtube.com/playlist?list=' + LIST);
+  await show();
+  await tap('music-account-list');
+  assert.deepEqual(stored()[0].videos, [ID]);
+  assert.equal(rows().length, tracks.length + 1);
+  // 30일이 지나면 계정에서 읽은 것만 빠진다.
+  const kept = stored();
+  t.mock.method(Date, 'now', () => kept[0].account + 31 * 86_400_000);
+  assert.deepEqual(youtubeItems(), [{ kind: 'playlist', id: LIST, direct: true }]);
+  Date.now.mock.restore();
+  await show();
+  await tap('music-account-off');
+  assert.deepEqual(stored(), [{ kind: 'playlist', id: LIST, direct: true }]);
+  assert.equal(rows().length, tracks.length + 1);
+  assert.equal(rows().at(-1).children[0].textContent, 'YouTube 재생목록');
+});
+
+test('계정에서 먼저 고른 재생목록을 주소로도 더하면 직접 더한 곡이 된다', t => {
+  give(t, { localStorage: shelf() });
+  saveYouTube({ kind: 'playlist', id: LIST, title: '계정', account: Date.now() - 31 * 86_400_000 });
+  assert.deepEqual(youtubeItems(), []);
+  saveYouTube({ kind: 'playlist', id: LIST, title: '계정', account: Date.now() });
+  saveYouTube({ kind: 'playlist', id: LIST }, true);
+  assert.deepEqual(youtubeItems().map(item => item.direct), [true]);
+});
+
+const record = () => new Map([['a', { id: 'a', name: '내 곡', blob: new Blob(['x'], { type: 'audio/mpeg' }), added: 1 }]]);
+
+test('재생 위치를 끄는 동안 파일 곡이 끝나면 놓은 자리에서 잇고, 끝에 놓으면 다음 곡으로 간다', async t => {
+  const { key, dock, press, audios, title } = await player(t, { records: record(), saved: { 'lq-music-track': 'file:a' } });
+  click(key);
+  press('play');
+  const [audio] = audios, range = dock.querySelector('.music-timeline input');
+  audio.duration = 60;
+  audio.dispatchEvent(new Event('durationchange'));
+  audio.dispatchEvent(new Event('playing'));
+  const drag = to => {
+    range.dispatchEvent(new Event('pointerdown'));
+    audio.ended = audio.paused = true; // 요소는 곡 끝에서 스스로 멈춘다.
+    audio.dispatchEvent(new Event('ended'));
+    range.value = to;
+    range.dispatchEvent(new Event('pointerup'));
+  };
+  drag(30);
+  assert.equal(audio.currentTime, 30);
+  assert.equal(audio.paused, false);
+  assert.equal(title.textContent, '내 곡');
+  drag(60);
+  assert.equal(title.textContent, tracks[0].title);
+});
+
+test('15초 동안 답하지 않은 영상은 걷어 내고, 재생을 다시 누르면 새 액자로 연다', async t => {
+  const { key, dock, paste, press, frames, note, tell } = await player(t);
+  click(key);
+  paste('https://youtu.be/' + ID);
+  const count = frames.length;
+  t.mock.timers.tick(15001);
+  assert.equal(note.textContent, 'YouTube 재생기를 열지 못했습니다');
+  assert.ok(frames.at(-1).removed);
+  press('play');
+  assert.equal(frames.length, count + 1);
+  tell('onReady');
+  tell('onStateChange', 1);
+  assert.equal(dock.dataset.playing, 'true');
+});
+
+test('기본 곡을 밖에서 멈추면 단추도 멈춤이 되고 한 번 눌러 다시 튼다', async t => {
+  const { key, dock, press, tell, sent } = await player(t);
+  click(key);
+  press('play');
+  tell('onReady');
+  tell('onStateChange', 1);
+  tell('onStateChange', 2);
+  assert.equal(dock.dataset.playing, 'false');
+  assert.equal(dock.querySelector('[data-do=play]')['aria-label'], '재생');
+  // 밖에서 다시 틀면 멈추지 않고 재생 중으로 돌아온다.
+  tell('onStateChange', 1);
+  assert.equal(dock.dataset.playing, 'true');
+  assert.equal(sent('pauseVideo').length, 0);
+  tell('onStateChange', 2);
+  const played = sent('playVideo').length;
+  press('play');
+  assert.equal(sent('playVideo').length, played + 1);
+  assert.equal(sent('pauseVideo').length, 0);
+});
+
+test('위치를 옮길 때와 멈췄다 바로 틀 때 온 멈춤 알림은 재생을 끊지 않고, 곡 끝의 멈춤 뒤에도 다음 곡으로 잇는다', async t => {
+  const { key, dock, press, tell, title } = await player(t);
+  click(key);
+  press('play');
+  tell('onReady');
+  tell('infoDelivery', { playerState: 1, duration: 100, currentTime: 5 });
+  press('play'); press('play'); // 멈춤, 재생. 멈춤 알림이 늦게 온다.
+  tell('onStateChange', 2);
+  assert.equal(dock.querySelector('[data-do=play]')['aria-label'], '일시정지');
+  tell('onStateChange', 1);
+  const range = dock.querySelector('.music-timeline input');
+  range.value = 50;
+  range.dispatchEvent(new Event('input'));
+  tell('onStateChange', 2);
+  assert.equal(dock.querySelector('[data-do=play]')['aria-label'], '일시정지');
+  tell('infoDelivery', { currentTime: 50 });
+  tell('onStateChange', 1);
+  tell('onStateChange', 2);
+  tell('onStateChange', 0);
+  assert.equal(title.textContent, tracks[1 % tracks.length].title);
+  assert.equal(dock.querySelector('[data-do=play]')['aria-label'], '일시정지');
+});
+
+test('파일 저장소가 답하지 않으면 3초 뒤 실패로 넘기고, 고른 곡은 모두 바로 목록에 붙는다', async t => {
+  const { key, dock, title, rows, note } = await player(t, { indexedDB: { open: () => ({}) } });
+  t.mock.timers.tick(3000);
+  click(key);
+  const picker = dock.querySelector('.music-file');
+  picker.files = ['하나.mp3', '둘.mp3'].map(name => Object.assign(new Blob(['x'], { type: 'audio/mpeg' }), { name }));
+  picker.dispatchEvent(new Event('change'));
+  assert.equal(rows().length, tracks.length + 2);
+  assert.equal(title.textContent, '하나');
+  for (let i = 0; i < 2; i++) { await settle(); t.mock.timers.tick(3000); }
+  await settle();
+  assert.equal(note.textContent, '저장하지 못했습니다');
+});
+
+test('파일 저장소는 답이 없을 때만 끊고, 늦게 열린 연결은 닫고, 큰 파일은 3초 넘게 적어도 기다린다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let opening, transaction, count, closed = 0;
+  const db = { objectStoreNames: { contains: () => true }, close: () => closed++, transaction: () => transaction = { objectStore: () => ({ count: () => count = {}, getAll: () => ({}), put: () => ({}) }) } };
+  give(t, { indexedDB: { open: () => opening = {} } });
+  const answer = request => { request.result = db; request.onsuccess(); };
+  // 열리지 않는다.
+  let asked = storedFiles();
+  t.mock.timers.tick(3000);
+  assert.deepEqual(await asked, []);
+  answer(opening);
+  assert.equal(closed, 1);
+  // 열렸지만 답이 없다.
+  asked = storedFiles(); answer(opening); await settle();
+  t.mock.timers.tick(3000);
+  assert.deepEqual(await asked, []);
+  // 답은 하고 오래 적는다.
+  asked = storeFile({ id: 'big' }); answer(opening); await settle();
+  count.onsuccess();
+  t.mock.timers.tick(20000);
+  transaction.oncomplete();
+  assert.equal(await asked, true);
+  assert.equal(closed, 3);
 });

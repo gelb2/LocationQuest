@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { makeDetailRange } from './world-real/detail-range.js';
+import { makeDetailRange, squareSteps } from './world-real/detail-range.js';
 import { crowd } from './world-real/scenery.js';
 import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
@@ -138,4 +138,35 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
   // 화면의 절반 폭은 약 49도다. 가운데는 화면 밖 82도에 있고, 한쪽 끝은 45도에 있다.
   assert.equal(look(tank, THREE.MathUtils.degToRad(82))[0], true);
   assert.equal(look(tank, Math.PI)[0], false);
+});
+
+test('이름판 그림을 그리다 떠나면 그리던 캔버스를 비운다', t => {
+  const canvases = [], context = { setTransform() {}, clearRect() {}, fillRect() {} };
+  globalThis.document = { createElement: () => { const canvas = { width: 0, height: 0, getContext: () => context }; canvases.push(canvas); return canvas; } };
+  t.after(() => { delete globalThis.document; });
+  const sheet = new PrintSheet();
+  for (let i = 0; i < 3; i++) sheet.add(600, 300, () => {});
+  for (let most = 1; most <= 4; most++) {
+    const steps = sheet.materialSteps();
+    for (let i = 0; i < most; i++) assert.equal(steps.next().done, false);
+    assert.ok(canvases.at(-1).width);
+    steps.return();
+    assert.deepEqual([canvases.at(-1).width, canvases.at(-1).height], [0, 0]);
+  }
+  const { map } = sheet.material();
+  assert.ok(map.image.width);
+});
+
+test('칸으로 나누다 떠나도 돌려 쓰는 번호 배열을 다음 조각이 이어 쓴다', () => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(900, 900, 200, 200).toNonIndexed()), Native = globalThis.Int32Array;
+  let made = 0;
+  globalThis.Int32Array = class extends Native { constructor(...args) { super(...args); made++; } };
+  try {
+    for (let round = 0; round < 6; round++) {
+      const steps = squareSteps(mesh);
+      steps.next();
+      steps.return();
+    }
+  } finally { globalThis.Int32Array = Native; }
+  assert.ok(made <= 1, '떠난 조각의 배열을 다시 쓰지 않고 ' + made + '번 새로 잡았다');
 });

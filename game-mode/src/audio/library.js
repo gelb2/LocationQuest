@@ -30,7 +30,7 @@ export class SoundLibrary {
     this._tmp = { vol: 1, pan: 0 };
   }
 
-  /** sounds.json 을 읽는다. 없으면 합성음만 쓴다. */
+  /** sounds.json 을 읽는다. 없으면 합성음만 쓴다. 읽지 못했으면 다음에 부를 때 다시 받는다. */
   loadManifest() { return this._manifest ??= this._loadManifest(); }
 
   async _loadManifest() {
@@ -39,9 +39,9 @@ export class SoundLibrary {
     let json;
     try {
       const res = await fetchAgain(this.manifestUrl, { cache: 'no-cache' });
-      if (!res.ok) return;
-      json = await res.json();
-    } catch { return; }
+      json = res.ok && await res.json();
+    } catch { /* 아래에서 처음 상태로 돌린다. */ }
+    if (!json) { this.state = 'idle'; this._manifest = undefined; return; }
     const entries = Array.isArray(json.sounds) ? json.sounds.map(e => [e.name, e]) : Object.entries(json.sounds ?? json);
     const ogg = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') !== '';
     for (const [name, e] of entries) {
@@ -112,11 +112,11 @@ export class SoundLibrary {
     const decode = async (name, url) => {
       try {
         const res = await fetchAgain(url);
-        if (!res.ok) return;
+        if (!res.ok) throw new Error(url + ' ' + res.status);
         const buf = await this._pcm(await res.arrayBuffer(), this.defs.get(name)?.rate);
         if (!this.buffers.has(name)) this.buffers.set(name, []);
         this.buffers.get(name).push(buf);
-      } catch { return; } // 단독 실행과 시험실은 기존 합성음을 쓴다.
+      } catch { this._done.delete(url); return; } // 다음 준비에서 다시 받는다. 단독 실행과 시험실은 기존 합성음을 쓴다.
       if (name !== 'LoFiBGM') this._decoded?.();
     };
     let next = 0;
@@ -344,13 +344,14 @@ export class SoundLibrary {
   }
 
   /** 이음매 없는 반복음. 반환값으로 음량·속도를 바꾸고 멈춘다. 파일이 없으면 null. bus 로 연결할 모선을 고른다(기본은 효과음 모선).
+   *  `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이다.
    *  m4a 는 앞뒤에 빈 구간이 붙을 수 있으므로 AudioBuffer 로 푼 뒤 loopStart·loopEnd 를 sounds.json 의 정확한 길이로 맞춘다. */
-  loop(name, { gain = 1, rate = 1, bus = null, fadeIn = 0.08, fadeOut = 0.12 } = {}) {
+  loop(name, { gain = 1, rate = 1, bus = null, fadeIn = 0.08, fadeOut = 0.12, as = name } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx, out = bus ?? this.owner.master;
     if (!def || !ctx || !out || !this.has(name)) return null;
     const polyphony = name === 'LoFiBGM' ? undefined : this.owner.polyphony;
-    const sound = polyphony?.permit(name, ctx.currentTime, 1, def.maxVoices);
+    const sound = polyphony?.permit(as, ctx.currentTime, 1, def.maxVoices);
     if (polyphony && !sound) return null;
     polyphony?.prepare(ctx);
     const slot = polyphony?.channel();

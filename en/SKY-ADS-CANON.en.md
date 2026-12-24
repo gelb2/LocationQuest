@@ -4,7 +4,7 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05](PRD.en.md#first-trial-scope) · [Aerial ad research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md) · [Ground billboard record](records/BILLBOARD-ADS-GROUND-20261213.en.md)
 
-Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane, and display creative from the ad platform on the airship’s side panel and the banner towed by the transport plane. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
+Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and display creative from the ad platform on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
 
 ## Aerial Ad Carriers
 
@@ -13,11 +13,14 @@ Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie�
 | When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. |
 | Preparation | While the map loads, prepare the model files and test creative, and compile the shaders for the carriers, ad panels, and visibility checks. Create nothing when a carrier appears, and reuse the same arrays and objects while it flies. |
 | Where it flies | In front of the viewing camera in exploration, and in front of the camera that follows the tank in battle. Launch only with a perspective camera. |
-| One at a time | Alternate between the transport plane and the airship, one in flight at a time. Remove it once it is off the screen, then wait 1.5 seconds. |
+| One at a time | Take turns between the transport plane, the airship, and the agricultural plane, one in flight at a time. Remove it once it is off the screen, then wait 1.5 seconds. |
 | Airship | DuskSortie L 30 (198m long). It crosses once, 180m in front of the camera, at 12m/s. |
 | Transport plane and banner | DuskSortie C-130J (29.8m long). It crosses 130m in front of the camera at 28m/s, turns around, and crosses once more. A 76m towline behind the tail pulls a 27.4×9.1m banner. |
+| Agricultural plane and banner | Piper PA-25 Pawnee (7.55m long, 11.02m span, 2.18m high). It crosses twice, 120m in front of the camera, at 22m/s with a banner of the same size. Its propeller turns. |
 | Pause | Carriers hold their position in the battle's pause menu and operation report. They do not launch when reduced motion is on. |
 | Scene | Add carriers directly to the scene, outside the terrain tile groups. They stay in the scene when tiles close. They cast no shadows. Switch to the distant model beyond 600m. |
+
+The [Pawnee model](../game-map/src/ads/pawnee.js) is cut from published dimensions while the map loads: a cockpit raised behind the hopper, low wings braced from above, and a tailwheel. It has 1,244 triangles including the propeller.
 
 The airship and the transport plane are DuskSortie's L 30 and C-130J models. The [model baking tool](../game-map/tools/ads/sky-models.mjs) bakes them into a [model file](../game-map/public/ads/sky-models.bin) in meters, and the map ships without the model code. The user owns DuskSortie and created the models with scripts based on real aircraft. Access to the DuskSortie repository is read-only. Each time the tool rebakes the models, it records the DuskSortie commit in the model file header.
 
@@ -25,18 +28,38 @@ The airship and the transport plane are DuskSortie's L 30 and C-130J models. The
 
 The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a single point and advances in steps of 1/60 second. The heading changes only as much as the bank allows (turn rate = 9.81 × tan bank / speed). Forward = (−sin yaw, 0, −cos yaw). The map's x-axis points east and its z-axis points south.
 
-| Item | Transport plane | Airship |
-| --- | --- | --- |
-| Speed | 28m/s | 12m/s |
-| Bank | Up to 15°, changing 8° per second | Turns by rudder, so the body does not bank |
-| Turn radius | 298m, 67 seconds per full turn | 150m |
-| Climb and descent | Up to 8m/s up, 3m/s down | Up to 3m/s up, 2m/s down |
-| Look-ahead | 48 seconds | 120 seconds |
+| Item | Transport plane | Agricultural plane | Airship |
+| --- | --- | --- | --- |
+| Speed | 28m/s | 22m/s | 12m/s |
+| Bank | Up to 15°, changing 8° per second | Up to 15°, changing 12° per second | Turns by rudder, so the body does not bank |
+| Turn radius | 298m, 67 seconds per full turn | 184m, 53 seconds per full turn | 150m |
+| Climb and descent | Up to 8m/s up, 3m/s down | Up to 5m/s up, 3m/s down | Up to 3m/s up, 2m/s down |
+| Look-ahead | 48 seconds | 80 seconds | 120 seconds |
 
 - **Crossing line:** The carrier enters from beyond one side of the screen, crosses in front of the camera, and leaves on the other side. For a second pass it turns around on the far side of the camera and crosses again in the same direction. While it returns, the next line moves to the current camera view every 0.5 seconds.
 - **Choosing the line:** Compare 1, 1.35, and 1.8 times the base distance in both directions, one per frame. Use the first line on which the height that clears the roofs is still on the screen. If there is none, use the line with the lowest viewing angle.
-- **Height:** At least 25m above roofs (30m for the airship) and 60m above the ground. The calculation runs the coming path in advance and climbs before reaching a tall building. It also clears the roofs that the banner has yet to pass. It remembers building heights in 24m cells. Within the remaining room, the carrier flies halfway between the middle and the top of the screen.
-- **Banner:** Weight and drag make the line sag by 9.3°, so the banner hangs 12m below the plane. The banner bends along the path the plane has flown, and a ripple that grows toward the tail (0.35m at the end) runs from front to back. Both sides read correctly.
+- **Height:** At least 25m above roofs (35m for the agricultural plane, 30m for the airship) and 60m above the ground (65m for the agricultural plane). The calculation runs the coming path in advance and climbs before reaching a tall building. It also clears the roofs that the banner has yet to pass. It remembers building heights in 24m cells. Within the remaining room, the carrier flies halfway between the middle and the top of the screen.
+- **Banner:** Weight and drag make the line sag. The banner hangs 12m below the transport plane and 20m below the slower agricultural plane. [Flutter of Ad Cloths](#flutter-of-ad-cloths) describes how it bends and ripples.
+
+## Flutter of Ad Cloths
+
+The [cloth calculation](../game-map/src/ads/cloth.js) runs in the vertex shader. JavaScript passes only the time and points of the path the plane has flown. The vertex arrays are made once and never rewritten.
+
+| Cloth | Movement |
+| --- | --- |
+| Towed banner and line | Pass 26 points of the flown path, from the tail to the end of the banner, every frame. The cloth and the line bend along that path and turn with the plane. The ripple is 0 at the front edge, largest at the rear edge, and runs from front to back. It is larger and faster behind a faster plane. |
+| Wall banner | Tied on all four sides. The middle sways by 0.1m. |
+| Ground banner | Does not sway. It bends along nine ground heights recorded for the site. |
+| Balloon cloth | Tied to the bars at the top and bottom and sways by 0.25m. The balloon and the cloth tilt within 3° around the point where the line is tied to the roof. |
+
+- **Two sides:** Both sides are drawn. The back side mirrors the image coordinates so the text reads correctly.
+- **Light:** The shader recomputes the direction of the bent surface, so folds change in brightness.
+- **Pause:** Wall cloths and balloons hold still in the battle's pause menu and with reduced motion.
+- **Impression checks:** Measure with a flat panel in front of the bent cloth (0.8m in front of towed banners, 0.3m in front of hung cloths).
+
+## Ad Trucks
+
+[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 are drawn within 300m of the camera. They do not count impressions.
 
 ## Ground Billboard Sites
 
@@ -46,15 +69,15 @@ User instruction (2026-12-24): "We need the locations of every advertising scree
 
 | Basis | Meaning | Faces | Source |
 | --- | --- | --- | --- |
-| `listed` | Confirmed screens and ad facilities | 259 | [Screen list](../game-map/tools/ads/seoul-real-screens.json) (location, size, source address), OpenStreetMap, media poles, Seocho-gu LED notice boards |
+| `listed` | Confirmed screens and ad facilities | 276 | [Screen list](../game-map/tools/ads/seoul-real-screens.json) (location, size, source address), OpenStreetMap, media poles, Seocho-gu LED notice boards |
 | `permit` | Rooftop sign permits from district offices | 395 | [Permit list](../game-map/tools/ads/seoul-rooftop-permits.json): public data of Gangnam, Seocho, Songpa, Dongdaemun, Gwanak, Gwangjin, Dongjak, and Mapo-gu |
-| `fund` | Fund-raising billboards | 27 | Same file. Seoul sites in the public list of the Korea Out of Home Advertising Center |
-| `map` | Bus shelter ad boxes | 19,562 | The map's bus stop models |
+| `fund` | Fund-raising billboards | 54 | Same file. Seoul sites in the public list of the Korea Out of Home Advertising Center |
+| `map` | Bus shelter ad boxes | 19,474 | The map's bus stop models |
 | `store` | One per department store (inferred) | 24 | Stores without a confirmed screen, out of 32 department stores |
 | `place` | Well-known places (inferred) | 12 | Kyobo Life Building, Korea Press Center, Chosun Ilbo, Seoul Express Bus Terminal, Lotte World Mall, IFC Mall, Wangsimni Bitplex, Times Square, Sindorim and Gangbyeon Techno Mart, Yongsan Electronics Market, shops at Konkuk University Station |
-| `rule` | Intersection walls, major-road rooftops, and empty roof floors (inferred) | 4,209 | The map's buildings, roads, and traffic signals, and the uses in the building register |
+| `rule` | Intersection walls, major-road rooftops, empty roof floors, windowless walls, piers on major roads, plazas, and retail roofs (inferred) | 9,356 | The map's buildings, roads, and traffic signals, and the uses in the building register |
 
-Tool run on 2026-12-24: 24,488 faces on 762 tiles. By type: 19,562 shelter faces, 3,062 wall screens, 1,239 roof floor banners, 395 printed rooftop signs, 146 rooftop screens, 36 media pole faces, 31 pole billboards, 13 pole screens, and 4 ad columns.
+Tool run on 2026-12-24: 29,591 faces on 762 tiles. By type: 19,474 shelter faces, 3,390 projecting screen faces (1,695 two-sided units), 3,062 wall screens, 1,471 wall banners, 1,237 roof floor banners, 395 printed rooftop signs, 147 ground banners, 145 rooftop screens, 142 ad balloons, 62 pole billboard faces (31 two-sided units), 36 media pole faces, 26 pole screen faces (13 two-sided units), and 4 ad columns.
 
 Fit boards on buildings to the shape that the map actually builds, not to the box in the building data. The [shape tool](../game-map/tools/ads/real-shapes.mjs) calls the map's own functions to apply the building settings and to make the triangles of walls, roofs, outdoor units, awnings, shop signs, parts models, and landmark models. If a landmark model has a different outline or floor height from the building data, use the model's. Hang nothing on buildings that the map or the battle does not build: houses replaced by hanok models, platform records, and stations that pass over a road.
 
@@ -64,8 +87,11 @@ Fit boards on buildings to the shape that the map actually builds, not to the bo
 | Wrapping screen | Measure the front of each joined wall, set all pieces at the most protruding one, and widen them at the bends to close the gaps. Where the map model already draws the same screen (Dong-A Ilbo building), cover it at the size and height of the model's screen given in the list. |
 | Rooftop board | Measure the roof height under the six leg ends and match the lowest one. If the heights differ by more than 0.6m or roof equipment occupies the panel's position, move the board inward (1~8m from the roof edge) or sideways. Signs low enough to be hidden by the parapet wrap around it and stand 0.2m in front of the roof edge. If a permitted sign has no even spot, accept a difference of up to 2.5m and sink the legs on the higher side into the roof. |
 | Roof floor banner | Lay the banner 0.16m above the roof only if the roof inside the rectangle is even within 0.1m. |
+| Wall banner | Hang the banner 0.3m in front of the most protruding surface, 0.4m inside the wall corners, and outside the window positions. |
+| Projecting screen | Mount it perpendicular to the wall on 0.4m brackets. Use only walls whose piers between windows are wider than the housing (0.36m). |
+| Ad balloon | The line ends on the roof surface. The roof within 1.2m of it is even, and nothing within 8m rises more than 6m. |
 
-The [fit test](../game-map/src/ads-fit.test.js) checks all of the more than 4,800 boards on buildings against the same shapes. It fails if any board is buried in or detached from its wall, covers a sign, or has a leg that floats above the roof.
+The [fit test](../game-map/src/ads-fit.test.js) checks all of the more than 9,800 faces on buildings and every ground banner against the same shapes and the ground. It fails if any board is buried in or detached from its wall, covers a window or a sign, has a leg or line that floats above the roof, or has cloth that floats above the ground. Clear space in front also accounts for buildings across the tile border.
 
 For data with only an address, use the coordinates of a shop at the same address in the small-business store data. If there is no shop, use the position between the neighboring numbers on the same street. Along the river and expressways, use the center of the parcel on the cadastral map ([address matching](../game-map/tools/ads/rooftop_permits.py)). Copy only the location, the size, and the source address. Copy no business names, media names, descriptions, or images. These districts have not published a rooftop sign permit list: Jung, Jongno, Yeongdeungpo, Yongsan, Seongdong, Seodaemun, Gangseo, Yangcheon, Guro, Geumcheon, Nowon, Dobong, Gangbuk, Seongbuk, Eunpyeong, Jungnang, and Gangdong-gu.
 
@@ -80,13 +106,17 @@ For data with only an address, use the coordinates of a shop at the same address
 | All | Sites with clear space in front | Skip the site if the panel center or any of the points 1m, 2.5m, and 5m in front of it is inside a building (shelter faces and OpenStreetMap panels). Building polygons that lie over a major road centerline, such as station and underground mall outlines, do not block the view and do not count as walls for screens. A wall screen can be at most 0.6 times as wide as the distance to its viewing point. In portrait view (390×574, vertical field of view 57°), the screen spans a width of 0.74 times that distance, so the entire panel fits. |
 | 3 | Wall screens facing intersections | Use groups of at least two traffic signal poles within 35m, and points where the centerlines of major roads with different names meet. Merge signal groups within 60m of such a point into it. For each intersection, consider walls at least 10m long on buildings at least 12m high, 12~45m from the center (12~70m where major roads meet) and facing it with a normal dot product of at least 0.6. Score = facing alignment × min(wall length, 20) / distance. Sample the line from the center to the wall every 2m and skip the wall if a taller building blocks the panel's bottom edge. Allow two screens per intersection and one per building, at least 80m from any other wall screen, including confirmed ones. Use only buildings registered as shops, offices, retail, lodging, culture, sports, broadcasting, transport, or entertainment. The panel is 16:9 with width min(12m, wall length − 2m, distance to the viewing point × 0.6), its bottom edge 5m above the base, and its top edge at least 1m below the roof. |
 | 4 | Rooftop screens facing major roads | Use buildings at least 20m high with a footprint of at least 300㎡ and within 40m of a major road centerline, with the same uses as rule 3. Start with the tallest and place up to four per tile, at least 150m apart. Stand the panel 2m above the roof and 1m inside a roof edge (up to 8m if the roof is uneven) at least 6m long that directly faces the nearest major road (16:9, width min(12m, edge length − 1m)). Place only panels that count as visible from the road. From an eye height of 1.7m, start where the panel center is seen at 30° and step back 5m at a time, up to a straight distance of 70m. Take the first position that is on a road surface, has no building within 3m, and has no other roof above the line from the eye to the panel's bottom edge. If there is none, place no screen on that roof. |
-| 5 | Roof floor banners | Flat roofs of buildings 6~30m high with a footprint of at least 260㎡ within 60m of a major road centerline. Add parking structures, factories, and warehouses to the uses in rule 3. Call the same function that places rooftop objects on the map, and find a rectangle 1.6m away from elevator towers, stairwells, water tanks, and outdoor units and 1.2m from the roof edge. Try sizes from 16×8m down to 8×4m. Place up to three per tile, at least 150m apart. |
+| 5 | Roof floor banners | Flat roofs of buildings 6~30m high with a footprint of at least 260㎡ within 60m of a major road centerline. Add parking structures, factories, and warehouses to the uses in rule 3. Call the same function that places rooftop objects on the map, and find a rectangle 1.6m away from elevator towers, stairwells, water tanks, and outdoor units and 1.2m from the roof edge. Try sizes from 40×20m down to 8×4m. Place up to three per tile, at least 150m apart. |
+| 6 | Wall banners | Windowless walls of buildings at least 18m high, within 120m of a major road centerline, facing the road with more than 20m of clear space in front. Count window positions with the same formula as the map's wall shader ([facade-skin.js](../game-map/src/world-real/factory/facade-skin.js)). Apartment end walls shorter than 9m have one column of windows in the first bay, so use the width beside it. The banner is 3.2~6.4m wide and up to 2.6 times as tall (16m), with its bottom edge at least 5m above the base. Start with wide walls near the road and place up to four per tile, more than 120m apart. |
+| 7 | Projecting screens | Walls at least 5m long on buildings at least 10m high within 30m of a major road centerline, with the same uses as rule 3. Mount a two-sided 1.8×3.2m screen (2.7×4.8m on buildings 20m or higher) on the border between window bays, with its bottom edge 4.5m above the base. Place up to four per tile, more than 90m from other projecting and wall screens. |
+| 8 | Ground banners | Sidewalk areas of at least 250㎡, plazas first and then by size. Within 90m of a major road, try 24×12, 20×10, 16×8, and 12×6m. The banner must be 2m inside the edge and clear of roadways, bicycle paths, water, grass, buildings, bridges, crosswalks, parking lots, bus stops, stairs, trees, streetlights, signs, fences, and landmarks. Lay it 5cm above the ground only where the slope is within 6% and the surface computed from 3 by 3 heights stays within 3cm of the real ground. The bottom of the text faces the major road. Place up to three per tile, more than 150m apart. |
+| 9 | Ad balloons | Roofs of department stores and of retail buildings with a footprint of at least 1,000㎡, 10~70m high. Tie them at an even spot toward the major road, more than 600m apart. |
 
-A roof floor faces the camera more directly than a wall once the camera looks down by more than 35°. With the opening battle camera (20.6°), a panel of the same area covers 3.3% of the screen on a wall and 0.6% on a roof floor. Car roofs and plaza floors cannot meet the impression criteria with that camera, so the map does not use them.
+A roof floor faces the camera more directly than a wall once the camera looks down by more than 35°. With the opening battle camera (20.6°), a panel of the same area covers 3.3% of the screen on a wall and 0.6% on a roof floor. The same applies to plaza floors, so ground banners count when seen from above or up close.
 
 Record a viewing point for each site (`view`: the intersection center or a point on the major road for wall screens, the road position found by the rule above for rooftop screens, 8m in front of the ad face for media poles, and 5m in front of a shelter face). The test tool places the camera at that point.
 
-Sites excluded by the rules: 2,281 walls blocked from view at intersections, 342 walls without a position clear of signs and protrusions, 1,328 rooftops too high to count from the road, 1,173 rooftop screens whose viewing point is blocked, 984 shelter faces blocked in front, 383 roof floors without an empty rectangle, 51 roofs without an even spot for the legs, and 82 roofs without an edge facing the road. 13 sites in the data could not be placed, and the tool prints their numbers.
+Sites excluded by the rules: 2,281 walls blocked from view at intersections, 342 walls without a position clear of signs and protrusions, 1,328 rooftops too high to count from the road, 1,174 rooftop screens whose viewing point is blocked, 1,072 shelter faces blocked in front, 386 roof floors without an empty rectangle, 51 roofs without an even spot for the legs, 82 roofs without an edge facing the road, 139 windowless walls with a building or protrusion in front, 258 positions unfit for a projecting screen, and 3 roofs without an even spot for a balloon. 13 sites in the data could not be placed, and the tool prints their numbers.
 
 ## Ground billboard models
 
@@ -96,7 +126,10 @@ Sites excluded by the rules: 2,281 walls blocked from view at intersections, 342
 | --- | --- |
 | Wall-mounted LED display | Frame, housing (a 0.3m box behind the display face), four wall mounting brackets, ad face |
 | Rooftop LED display or printed sign | Frame, housing (0.5m), one support leg per 4m of display width (at least two) with diagonal rear braces, three horizontal beams, housing brackets, ad face |
-| Pole-mounted billboard or LED display | Pole from the ground to the center of the display, two crossbeams at the top and braces, frame, housing, maintenance platform and railing below the display, ad face |
+| Pole-mounted billboard or LED display | Pole from the ground to the center of the display, two crossbeams at the top and braces, frame, housing, maintenance platform and railing below the display, two ad faces back to back with the pole between them |
+| Projecting screen | Housing (0.32m) and frame, two wall brackets, two ad faces |
+| Wall and ground banner | Cloth only (384 triangles) |
+| Ad balloon | 5m balloon with two red stripes, bars above and below the cloth, a line down to the roof, a 3×6m cloth |
 | Ad column | Base, body, cap, frame, ad face |
 | Media pole | Triangular column body with 1.5m sides, information box at the bottom (1.2m), cap, and, on each of the two sidewalk faces, a frame and an ad panel (1.35×2.4m, bottom edge 2.6m above the ground) |
 | Roof floor banner | Ad face and four timbers that weigh down its edges |
@@ -106,12 +139,12 @@ Each part is cut once per type at a base size. Sites are drawn as instances (one
 
 | Drawing | Value |
 | --- | --- |
-| Ad faces | One batch and one draw call for all types. Each panel picks one layer from a 768×384 texture array (up to eight images, 12.6MB with mipmaps). |
-| Bodies | One batch per shape, up to seven. They cast shadows. |
+| Ad faces | One batch for rigid panels and one for bending cloths (up to 64), two draw calls in total. Each panel picks one layer from a 768×384 texture array (up to eight images, 12.6MB with mipmaps). |
+| Bodies | One batch per shape, up to nine. They cast shadows. Up to 270 triangles per ad face. |
 | LED pixel grid | The ad face shader draws a dark gap every 8cm. Once a gap is narrower than a screen pixel, it blends into an even darkness. |
 | Drawing distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. |
 | Refilling the batch | Checked every 0.4 seconds, when the camera has moved 40m, a map tile has appeared, or a panel has broken or been rehung. Up to 256 faces at once. The busiest spot in Seoul has 140. |
-| Preparation | The opening flight is shown first, and preparation runs behind it in slices. The map confirms that it has finished before landing, so both exploration and battle have ads. |
+| Preparation | The first load prepares all models, images, sites, and shaders before the screen opens. After that, no button in exploration or battle fetches a file for ads. Deploying from exploration adds five battle lights to the scene, which recompiles every map shader, and the 9 ad shaders are recompiled with them. |
 
 | Lighting | Day | Night (when the streetlights turn on) |
 | --- | --- | --- |
@@ -129,15 +162,75 @@ User concept (2026-12-24): tank shells hit and destroy ads, and when a building 
 | Item | Specification |
 | --- | --- |
 | Hits | A shell hits when the line it traveled in one step crosses an ad face. The same applies to shells from the tank, its escorts, and enemies. |
-| Where a shell stops | Shells explode at rooftop, pole, column, and media pole panels. Wall screens and roof floors take damage and the shell continues to the building. Shelter ads take damage and the shell passes through. |
+| Where a shell stops | Shells explode at rooftop, pole, column, media pole, and projecting panels and at balloons. Wall screens, wall banners, and roof and plaza floors take damage and the shell continues to the building or the ground. Shelter ads take damage and the shell passes through. |
 | Strength | The building damage of one main gun shell (155). Each shell reduces it by the damage it does to buildings. |
-| Breaking | With a flash, the darkened panel and its body tip forward, fall, and disappear on reaching the ground. The pieces of a screen that wraps several walls fall together. Up to 32 pieces move at once. |
+| Breaking | With a flash, the darkened panel and its body tip forward, fall, and disappear on reaching the ground. The pieces of a screen that wraps several walls and the two faces of a two-sided panel fall together. Up to 32 pieces move at once. |
 | Left log | `> BILLBOARD 12×7m -> [BURNED_OUT]` in Korean, English, Japanese, and German. Shelter ads and panels that fall with a building are not logged. |
 | Moving the ad | Move the image and the impression number of a broken panel to the nearest intact panel within 320m. Skip panels in view of the camera and panels already holding another panel's ad. Shelter ads move to shelters. The moved ad starts a new impression count. |
 | Rehanging | After 60 seconds, once the tank is more than 80m away and the site is out of view, the panel returns to its original place along with its ad. |
 | Building collapse | All panels on the building fall. The sites stay empty until the player presses `Restore city`. |
 | Cover | When a building that hides the tank fades, its panels fade with it. |
-| Not an enemy | Billboards, ad planes, and airships are not in the enemy list. They are excluded from automatic aiming, kill counts, waves, radar, and rewards. |
+| Not an enemy | Billboards, banners, balloons, ad boxes, ad planes, and airships are not in the enemy list. They are excluded from automatic aiming, kill counts, waves, radar, and rewards. |
+
+## Second 3D Ad Phase Plan
+
+User instruction (2026-12-24): plan and start building 3D units and ad screens, the banners those units carry with a flutter effect, and oversized banners on building walls, roofs, and the ground, and verify them on a separate branch. The missing types come from comparing the current set with the 17 types in Article 3 of the Enforcement Decree of the Outdoor Advertisements Act.
+
+| Ad type | Already built | New in this phase |
+| --- | --- | --- |
+| Aerial carriers | L 30 airship, C-130J transport plane | Piper PA-25 Pawnee agricultural plane (7.55m long, 11.02m span, 2.18m high). This type tows 30×90ft banners in service ([research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md)). |
+| Towed banner | 27.4×9.1m banner behind the transport plane. JavaScript rewrites 96 vertices every frame. | The shader computes the vertices of the cloth and the towline. JavaScript passes only 26 points of the flown path. |
+| Vehicles | None | Ad truck: one in three trucks on the map carries an LED box (3.0×1.5m on both sides). |
+| Ad balloon | None | A 5m balloon tethered to the roof of department stores and large shops, with a 3×6m vertical cloth |
+| Screens | Wall, rooftop, pole, ad column, media pole | Projecting screens (perpendicular to the wall, two-sided) and the back faces of pole billboards |
+| Wall banner | None | Vertical banners on walls without windows |
+| Roof banner | 8×4 to 16×8m | 20×10, 24×12, 32×16, and 40×20m |
+| Ground banner | None | 12×6 to 24×12m banners on plazas and wide sidewalks |
+
+Not built: arch ads would block the streets the tank drives on. Posters, flyers, standing signs, and window ads fill 1.5% of the screen only from within 5m.
+
+**Site rules**
+
+| Site | Rule |
+| --- | --- |
+| Wall banner | Compute the windows with the same formula as the map's wall shader and use only the width without windows. On apartment end walls (shorter than 9m) that is everything except one column of stairwell windows. Keep 0.4m from the corners and 0.3m from signs, and hang the cloth 0.3m in front of the foremost surface. Take walls with more than 20m of open space that can be seen from a major road first, up to four per tile and more than 120m apart. |
+| Roof banner | Keep the current rules (level roof, 1.6m from rooftop objects, 1.2m from the roof edge) and try the largest size first. The bottom of the text faces the major road. |
+| Ground banner | Inside wide sidewalk areas, 2m or more from the edge. Reject sites that overlap a roadway, water, railway, building, tree, crosswalk, bus stop, stairs, or street furniture. Record the ground height at 3 by 3 points so the cloth bends with the ground. The computed surface must stay within 3cm of the real ground everywhere in the rectangle. |
+| Projecting screen | Between windows on shop and office walls that face a major road. It stands perpendicular to the wall with a 0.4m gap. |
+| Ad balloon | Roofs of department stores and of retail buildings with 1,000㎡ or more of floor area, more than 600m apart. |
+
+**Cost limits**
+
+| Item | Limit |
+| --- | --- |
+| One cloth | 384 triangles. Wall, ground, and balloon cloths share one batch: 1 draw call, up to 64 at a time |
+| Towed banner | 2 draw calls (cloth and line), 500 triangles. 26 points are passed per frame |
+| Ad plane | 2 draw calls, 1,500 triangles |
+| Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 within 300m |
+| New textures | 0. Reuse the existing test creative array. |
+| Extra draw calls with ads on | Up to 8 more than the first phase |
+
+**Acceptance criteria**
+
+- JavaScript rewrites 0 cloth vertices per frame.
+- Text reads correctly from both sides of the cloth. The cloth bends along the flown path when the plane turns.
+- The fit test checks every new board against the real building shapes and ground: 0 boards overlap a window, sign, or corner, sink in, or float.
+- When a building collapses, its wall banners, roof banners, projecting screens, and balloons disappear with it.
+- Ads never count as targets, kills, wave units, or radar contacts.
+- With ads on, the first load finishes preparing all models, images, and shaders, and no later button press fetches ad files. With ads off, 0 ad files are fetched.
+- Photos from headless WebKit and Chrome show no sinking, floating, reversed text, or flicker.
+
+**Measured values (2026-12-24, headless browsers on a Mac, 1190×710, ads on and off alternated twice)**
+
+| Place | WebKit median frame (on/off) | Chrome median frame (on/off) | Draw calls (on/off) | Triangles (on/off) | Textures (on/off) | Compiled shaders (on/off) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Yeouido | 8~9/9ms | 10.8~12.1/12.0~12.3ms | 247/235 | 1.06M/1.05M | 300/289MB | 122/149 |
+| Mangwon-dong | 10~11/9ms | 9.8~15.0/9.0~12.2ms | 315/303 | 1.16M/1.15M | 352/341MB | 116/131 |
+| Munjeong-dong | 9/10ms | 13.5~14.3/8.4~13.0ms | 270/253~259 | 0.91M/0.90M | 374/363MB | 118/142 |
+
+Values varied widely between rounds, so two places were measured six more times each. The medians with ads on and off were 10.0ms and 9.7ms in Chrome at Mangwon-dong, 10ms and 9.5ms in WebKit at Mangwon-dong, and 13.9ms and 14.4ms in Chrome at Munjeong-dong. The differences are within the 1.5~3ms spread between rounds.
+
+Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fewer shaders are compiled with ads on because the light is set before the ads are prepared, so the map's shaders are not compiled an extra time without the reflection image. In exploration, and in a battle opened directly, ads compile 0 shaders and fetch 0 files after the screen opens. Deploying from exploration fetches 0 ad files and recompiles 271 shaders with ads on (9 of them for ads) and 262 with ads off.
 
 ## Fetching ad creatives
 

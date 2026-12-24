@@ -53,7 +53,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   const shut = word(element('button', '', foot), '닫기');
   parent.append(dialog);
 
-  let active = false, report, course, answer;
+  let active = false, waiting = false, report, course, answer;
 
   function paint() {
     if (!report) return;
@@ -65,6 +65,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     scrapCell.hidden = report.scrapEarned === undefined;
     scrap.textContent = report.scrapEarned ?? '';
     strikes.hidden = !report.breachUsed;
+    score.toggleAttribute('data-alone', strikes.hidden);
     if (report.breachUsed) strikeNames.forEach((name, i) => {
       rows[i].used.textContent = say('{N}회', { N: report.breachUsed[name] });
       rows[i].killed.textContent = say('격파 {N}', { N: report.breachKills?.[name] ?? 0 });
@@ -75,6 +76,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   /** 회차를 닫아 판에 올리고 다음 회차를 0부터 센다. */
   function show(endReason, modal) {
     hide();
+    waiting = true;
     const plan = navigation.activePlan;
     // 복귀 중에 중단하면 달리던 코스가 없다.
     course = navigation.returning && endReason !== 'arrived' ? '' : navigation.plans?.find(each => each.id === plan)?.label ?? '직접 짜기';
@@ -82,6 +84,8 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     tally.open();
     paint();
     relabel(dialog);
+    // 뒤의 화면은 이 표지를 보고 비킨다.
+    parent.setAttribute('data-debrief', modal ? 'modal' : 'open');
     if (modal) {
       dialog.setAttribute('data-modal', '');
       halt(true);
@@ -95,8 +99,10 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   }
   function hide(leave = false) {
     const modal = dialog.hasAttribute('data-modal'), done = answer;
+    waiting = false;
     answer = undefined;
     dialog.removeAttribute('data-modal');
+    parent.removeAttribute('data-debrief');
     if (dialog.open) dialog.close();
     if (modal) halt(false);
     done?.(leave);
@@ -110,7 +116,9 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   });
   press(again, () => {
     hide();
-    Promise.resolve(navigation.nextSortie()).then(operation => { if (operation && active) resortie(operation); });
+    // 다음 회차를 열 때까지 출발지를 붙들어 둔다.
+    waiting = true;
+    Promise.resolve(navigation.nextSortie()).then(operation => { if (operation && active) resortie(operation); else waiting = false; });
   });
   press(shut, () => hide(true));
   // 고르지 않고 닫히지 않는다. Esc 는 명령 메뉴가 막고, 여기서는 브라우저의 닫기 신호를 막는다.
@@ -120,9 +128,12 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   addEventListener('lq:language', () => { paint(); relabel(dialog); }, { signal });
 
   return {
+    /** 판이 떠 있거나 재출격을 여는 중이다. 지도가 다음 출발지를 미리 짓는다. */
+    get waiting() { return waiting; },
     /** 전투를 켤 때. `saved` 가 있으면 이어 세고, `fresh` 면 새 작전이라 0부터 센다. */
     start({ saved, fresh } = {}) {
       active = true;
+      waiting = false;
       if (saved || fresh) tally.open(saved);
     },
     checkpoint: () => tally.checkpoint(),

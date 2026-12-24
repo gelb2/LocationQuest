@@ -14,11 +14,13 @@
 .argos-operation h2 { margin: 0 auto 0 0; font: 700 17px ui-monospace, monospace; }
 .argos-operation [hidden] { display: none !important; }
 .argos-operation button {
-  color: inherit; font: inherit; background: #232e28; border: 1px solid #58665c;
+  color: inherit; font: inherit; background: #0b1311; border: 1px solid #e9f0eb52; border-radius: 10px;
   padding: 5px 9px; cursor: pointer; touch-action: manipulation; transition: none;
 }
-.operation-language { min-height: 34px; padding: 4px 6px; color: inherit; font: inherit; background: #232e28; border: 1px solid #58665c; border-radius: 0; }
-.argos-operation :is(button, select):focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
+.operation-language { flex: none; width: 112px; }
+.operation-language .pick-now { min-height: 36px; padding: 0 9px; }
+.operation-language .pick-rows { right: 0; left: auto; }
+.argos-operation button:focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
 .argos-operation button[aria-pressed=true] { color: #ffd5a4; border-color: #faa65b; }
 .argos-operation button:disabled { opacity: .5; cursor: default; }
 .operation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 30%); min-height: 0; }
@@ -79,7 +81,7 @@
 }
 /* 손가락 화면: 지도 위 점을 뺀 단추는 44px 이상이다. */
 @media (pointer: coarse) {
-  .argos-operation :is(header, footer, .operation-edit, .operation-session) :is(button, select) { min-width: 44px; min-height: 44px; height: 44px; }
+  .argos-operation :is(header, footer, .operation-edit, .operation-session) button { min-width: 44px; min-height: 44px; height: 44px; }
   .operation-zoom button { min-width: 44px; min-height: 44px; }
 }
 

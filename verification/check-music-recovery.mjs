@@ -204,7 +204,7 @@ async function checkRecovery(browser) {
 
   const modeKey = page.locator('.music-player [data-do=mode]');
   await modeKey.click();
-  assert.equal(await modeKey.getAttribute('title'), '한 곡 반복');
+  assert.equal(await modeKey.getAttribute('aria-label'), '이어 듣기: 한 곡 반복');
   await signal('end-twice');
   const current = await (await frames.elementHandle()).contentFrame();
   await current.waitForFunction(() => music.currentTime === 0 && music.playerState === 1, null, { polling: 100 });

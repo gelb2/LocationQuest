@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { argosPlans } from './battle/argos-plans.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { decodeRoads } from './battle/navigation-data.js';
-import { defaultOrigin, operationClock, operationLog, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
+import { defaultOrigin, holdWhileHidden, operationClock, operationLog, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
 import { argosRun } from './battle/argos-run.js';
 import { createArgos } from './battle/argos/state.js';
 
@@ -93,6 +93,28 @@ test('10초 전의 남은 초를 표시하고 조작 뒤 자동 출발을 멈춘
   time.stop();
   assert.equal(time.read(23000), undefined);
   assert.deepEqual(operationLog({ automatic:true }), ['> 입력 없음. 자율 경로로 출발.']);
+});
+
+test('화면이 가려진 동안은 10초를 세지 않고 돌아오면 새로 센다', () => {
+  const page = Object.assign(new EventTarget(), { hidden: false }), closed = new AbortController();
+  let now = 0;
+  const show = visible => { page.hidden = !visible; page.dispatchEvent(new Event('visibilitychange')); };
+  const time = operationClock(now);
+  holdWhileHidden(time, page, closed.signal, () => now);
+  now = 6000; show(false);
+  now = 66000;
+  assert.equal(time.read(now), 10, '가려진 동안 자동으로 투입한다');
+  show(true);
+  assert.equal(time.read(now), 10);
+  now += 9999; assert.equal(time.read(now), 1);
+  now += 1; assert.equal(time.read(now), 0);
+  // 손댄 뒤에는 다녀와도 다시 세지 않는다.
+  time.stop(); show(false); show(true);
+  assert.equal(time.read(now), undefined);
+  page.hidden = true;
+  const covered = operationClock(now);
+  holdWhileHidden(covered, page, closed.signal, () => now);
+  assert.equal(covered.read(now + 60000), 10, '가려진 채 열렸다');
 });
 
 test('이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 비운다', () => {

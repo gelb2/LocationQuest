@@ -1,4 +1,6 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+import { tellFailure } from './mapped/open-failure.js';
+
 const phases = {
   map: '서울 지도를 불러오는 중',
   battle: '전투와 효과음을 준비하는 중',
@@ -69,10 +71,11 @@ export function mountBoot() {
     },
     async ready(scene) {
       const image = screen.querySelector('img');
-      await Promise.all([image.decode(), boot.audioReady, document.fonts?.ready]);
+      // 그림이나 음악 하나를 받지 못해도 지도와 전투는 연다.
+      await Promise.all([image.decode().catch(() => {}), Promise.resolve(boot.audioReady).catch(console.error), document.fonts?.ready]);
       if (screen.hidden || !boot.looking || boot.error) return;
-      if (!scene.flyingOver || !scene.battleReady && !scene.battleApart) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
-      if (!scene.battleApart && (!complete.has('models') || !complete.has('effects'))) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
+      if (!scene.flyingOver || !scene.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
+      if (!complete.has('models') || !complete.has('effects')) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
       performance.mark('서울 비행 첫 장면');
       if (!posterOnly) {
         screen.dataset.live = '';
@@ -100,7 +103,7 @@ export function mountBoot() {
       counts.hidden = true;
       label.textContent = reload ? action : '다시 시도하면 첫 화면을 새로 불러옵니다.';
       retry.hidden = false;
-      fetch('/api/failures', { method: 'POST', keepalive: true, body: '{"failures":["map_failed game-map"]}' }).catch(() => {});
+      tellFailure('map_failed');
     },
     descending(on) { screen.toggleAttribute('data-descending', on); },
     leave() {

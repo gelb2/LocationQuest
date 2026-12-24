@@ -3,6 +3,7 @@
 import * as THREE from '../compat/three.js';
 import { fordPace, restFord, waterUnder } from '../../../game-map/src/battle/ford.js';
 import { crossing } from '../../../game-map/src/battle/navigation-graph.js';
+import { nearbyRoadSpawns } from '../../../game-map/src/battle/road-spawn.js';
 
 export const march = Object.freeze({
   ring: [16, 22], hold: [11, 28],     // 십자 자리의 거리(m)와 그 자리를 그대로 지키는 범위
@@ -35,7 +36,7 @@ export const chasePace = (top, own) => Math.max(3, 1.5 * top / own);
 /** `tank` 는 우리 전차의 root, `policy` 는 그 주행 값이다. */
 export function createMarch({ field, tank, enemies, units, policy }) {
   const trailX = new Float64Array(trailSize), trailY = new Float64Array(trailSize), trailZ = new Float64Array(trailSize);
-  const around = [], struck = [];
+  const around = [], struck = [], roadside = { heavy: [], light: [] };
   let wasX = 0, wasZ = 0, leadX = 0, leadZ = 0;
   let shape = march.gather, shapeUntil = 0;
   let laid = 0; // 지금까지 적은 발자국 수. 칸은 이 수를 나눈 나머지다.
@@ -236,6 +237,42 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     }
   }
 
+  /** 다른 호위전차와 9m 넘게 떨어져 우리 전차와 같은 높이에 설 수 있으면 `out` 에 적는다. */
+  function seated(x, z, out, roadY = NaN) {
+    const t = tank.position, y = field.height(x, z, t.y + .5);
+    if (Math.abs(y - t.y) > 4 || Math.abs(roadY - y) > 2 || !free(x, z, y, 2.6, field.ford.phase > 0)) return false;
+    for (let u = 0; u < units.length; u++) if (units[u].live && Math.hypot(units[u].root.position.x - x, units[u].root.position.z - z) < 9) return false;
+    out.at.set(x, y, z);
+    return true;
+  }
+  /**
+   * 화면을 다시 연 뒤 설 자리. 우리 전차에서 가까운 도로 위이고, 길을 따라 우리 전차가 보는 쪽을 본다. 둘레에 도로가 없거나 모두 막혔으면 우리 전차 둘레의 빈 땅이다.
+   * 도로망을 받기 전이거나 설 곳이 없으면 false 다.
+   */
+  function stand(unit, out) {
+    if (!field.roadsReady()) return false;
+    const t = tank.position, yaw = tank.rotation.y;
+    let least = march.chaseFrom, found = false;
+    for (const kind in roadside) {
+      const spawns = field.networks?.[kind]?.spawns, spots = spawns?.spots;
+      nearbyRoadSpawns(spawns, t.x, t.z, march.chaseFrom, roadside[kind]);
+      for (let i = 0; i < roadside[kind].length; i++) {
+        const s = roadside[kind][i] * 5, x = spots[s], z = spots[s + 1], away = Math.hypot(x - t.x, z - t.z), along = spots[s + 4];
+        if (away < march.hold[0] || away >= least || !seated(x, z, out, spots[s + 2])) continue;
+        least = away; found = true; spot.copy(out.at);
+        out.heading = Math.abs(wrap(along - yaw)) < Math.PI / 2 ? along : wrap(along + Math.PI);
+      }
+    }
+    if (found) { out.at.copy(spot); return true; }
+    const home = Math.atan2(unit.post.x, unit.post.z);
+    for (let r = 0; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
+      if (!seated(t.x + Math.sin(home + sides[i]) * march.ring[r], t.z + Math.cos(home + sides[i]) * march.ring[r], out)) continue;
+      out.heading = yaw;
+      return true;
+    }
+    return false;
+  }
+
   const aim = { on: false, x: 0, z: 0, left: 0 };
   /** 이번 걸음에 향할 곳과 멈출 때까지 남은 거리. */
   function steer(unit) {
@@ -369,5 +406,5 @@ export function createMarch({ field, tank, enemies, units, policy }) {
       unit.markAt = field.clock; unit.markX = p.x; unit.markZ = p.z;
     }
   }
-  return { track, step, clear, free, reset() { laid = 0; leadX = leadZ = shapeUntil = 0; shape = march.gather; } };
+  return { track, step, stand, clear, free, reset() { laid = 0; leadX = leadZ = shapeUntil = 0; shape = march.gather; } };
 }

@@ -34,16 +34,28 @@ export function mountExploreChrome(stage, panel) {
   for (const button of tools.querySelectorAll('button:not(#light)')) {
     const label = button.getAttribute('aria-label') ?? button.textContent;
     button.setAttribute('aria-label', label);
-    button.title = label;
+    button.dataset.tip = '';
     button.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[button.id || button.dataset.mode]}"/></svg>`;
   }
   // 실패 메시지와 위치 확인 결과는 패널에 있는 상태 줄을 그대로 쓴다.
   function open(show, focus = false) {
     panel.hidden = !show;
+    document.body.toggleAttribute('data-places-open', show);
     name.setAttribute('aria-expanded', String(show));
     if (focus) (show ? panel.querySelector('.place-close') : name).focus({ preventScroll: true });
   }
   open(false);
+  const course = document.getElementById('course-now');
+  if (course) {
+    const mark = () => document.body.toggleAttribute('data-course-open', !course.hidden);
+    new MutationObserver(mark).observe(course, { attributes: true, attributeFilter: ['hidden'] });
+    mark();
+  }
+  // 손가락이나 펜으로 길게 눌러도 브라우저의 복사·저장 메뉴를 띄우지 않는다. 글을 쓰는 칸은 그대로 둔다.
+  document.addEventListener('contextmenu', event => {
+    const finger = event.pointerType ? event.pointerType !== 'mouse' : matchMedia('(pointer: coarse)').matches;
+    if (finger && !event.target.closest?.('input:not([type=range]), textarea, [contenteditable]')) event.preventDefault();
+  });
   name.onclick = event => open(panel.hidden, event.detail === 0);
   panel.querySelector('.place-close').onclick = () => open(false, true);
   document.addEventListener('keydown', event => {

@@ -81,7 +81,7 @@ const cleanup = {
 };
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
-  'battle/argos/index': 'paid', 'battle/armory': 'jointed',
+  'battle/armory': 'jointed',
   'battle/argos-plans': 'ids', 'battle/argos/state': 'state.chapters state.empty state.scanned state.visited state.heard here waterSeen chapters',
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command': 'captured command',
   'battle/contacts': 'edges', 'battle/decks': 'seen again shut.get(key)', 'battle/drivers': 'seen gone.get(c.tile.id)',
@@ -114,6 +114,7 @@ const confirm = {
   'ui/music-recovery': 'saveMapMusic takeMapMusic',
   // 음악 플레이어에 유튜브 주소를 더하거나 지울 때만 저장한다.
   'ui/youtube-link': 'write',
+  'ui/youtube-account': 'signIn takeReturn',
 };
 // 음악 파일 저장소. 플레이어를 붙일 때 읽고, 사용자가 파일을 더하거나 지울 때 쓴다.
 const database = { 'ui/user-files': 'open open/db.onversionchange act storedFiles' };

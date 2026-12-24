@@ -11,13 +11,14 @@ import mainSource from '@repo/game-map/src/main.js?raw';
 import { openLandscape } from '@repo/game-mode/src/landscape.js';
 import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
+import { account, takeReturn, tokenKey } from '@repo/game-mode/src/ui/youtube-account.mjs';
 import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { layPages } from '@repo/game-map/src/battle/argos/talk.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
-import { WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
@@ -49,6 +50,8 @@ window.mount = async ({ safe, lang, mouse }) => {
   // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
   const stage = $('.stage');
   const bounded = /bounded: true/.test(mainSource);
+  // 유튜브 계정 단추는 클라이언트 ID가 있는 배포의 모양으로 잰다.
+  account.clientId = 'layout';
   const player = mountMusicPlayer(stage, { collapsed: true, bounded });
   Object.values(panels)[0]?.keepOnePanel(player);
   const bar = mountTimeline(stage, { battle: false, clock: { day: new Date(2026, 11, 23), minute: 760 }, change() {} });
@@ -71,7 +74,7 @@ window.mount = async ({ safe, lang, mouse }) => {
   mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
   const noop = () => {};
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
-    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
+    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, countedWeapons: () => ['main', 'pod', ...Object.values(DEFAULT_LOADOUT)], weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
       ROE_META: { both: { label: '양용' }, ground: { label: '지상' }, air: { label: '공중' } } }, noop, noop,
     { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, () => $('#battle-records').click(), noop);
   // 결산 판은 가장 긴 값(긴 길, 한 시간이 넘는 회차, 세 자리 전과, 전략 타격 네 줄)으로 띄운다.
@@ -134,6 +137,17 @@ window.mount = async ({ safe, lang, mouse }) => {
       $('.music-address input').value = 'https://youtu.be/rFZHOHl-L8A';
       $('.music-address').requestSubmit(); await frame(); await frame();
     },
+    // 유튜브 계정: 연결 전의 동의 화면과, 가짜 응답으로 받은 재생목록.
+    async consent() { $('.music-account-open').click(); await frame(); },
+    async account() {
+      sessionStorage.setItem(tokenKey, JSON.stringify({ token: 'layout', until: Date.now() + 60000 }));
+      takeReturn();
+      const thumb = { default: { url: 'https://i.ytimg.com/vi/layout/default.jpg' } };
+      window.fetch = async address => ({ ok: true, json: async () => String(address).includes('myRating') ? { pageInfo: { totalResults: 248 }, items: [{ id: 'rFZHOHl-L8A', snippet: { thumbnails: thumb } }] }
+        : { items: ['출근길에 듣는 아주 긴 이름의 재생목록 2026 겨울 모음', 'Machinery Force'].map((title, i) => ({ id: 'PL0123456789abcde' + i, snippet: { title, thumbnails: thumb }, contentDetails: { itemCount: 12 + i }, status: { privacyStatus: 'public' } })) } });
+      $('.music-account-open').click();
+      for (let i = 0; i < 4; i++) await frame();
+    },
     // 데스크톱의 시계는 늘 펴 있다.
     async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
     async command() { command.open(); await frame(); },
@@ -183,7 +197,7 @@ window.rects = () => {
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
-  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #battle-debrief button, #argos-archive header :is(button, select)')) {
+  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #mode-switch, #battle-debrief button, #argos-archive header button')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);

@@ -8,7 +8,7 @@ import { mixChanges } from '../audio/mix.js';
 import { addEnemyInstance } from '../enemies/meshes.js';
 import { tankRoot } from '../tank/hull.js';
 import { labelOf, units as made } from '../enemies/units/index.js';
-import { mountAllSecondaryModules, setAimMode, updateSlotVisuals } from '../input/pointer.js';
+import { setAimMode, updateSlotVisuals } from '../input/pointer.js';
 import { refBuildings } from '../world/buildings.js';
 import { clearExhibit, escortExhibits, stepExhibit } from '../escort/exhibit.js';
 import { resetTankPosition, setEnemyFire, setMainAutoAim } from './panel.js';
@@ -135,7 +135,8 @@ export function toggleLab(open = !lab.classList.contains('open')) {
       setAimMode('auto');
       if (!late.stabilizerOn) document.getElementById('btn-stab').click();
       if (!refBuildings.visible) document.getElementById('btn-buildings').click();
-      mountAllSecondaryModules();
+      // 시험실에서 옮긴 부포는 저장하지 않는다. 무장고에 저장한 장착으로 돌아간다.
+      late.restoreLoadout?.();
     }
     updateSlotVisuals();
   }

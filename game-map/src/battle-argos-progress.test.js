@@ -44,6 +44,7 @@ function battle({ storage = store(), fresh = true, metres } = {}) {
   return {
     argos, shown, storage,
     ids: () => shown.map(item => item.id),
+    time: () => time / 1000,
     /** `seconds` 동안 `pace` 로 달린다. */
     drive(seconds, pace = speed) {
       for (let i = 0; i < seconds * 10; i++) { time += 100; argos.step(time); if (pace) argos.travel(pace / 10); }
@@ -156,4 +157,34 @@ test('운영 화면에 저장해 둔 문구에 진행률이 없어도 저장소 
     const found = tickerPlan().progressTimeline.find(entry => entry.slot === id);
     assert.equal(found.atProgress, .08, JSON.stringify(item));
   }
+});
+
+const progressOf = f => f.ids().filter(id => progress.some(item => item.id === id));
+
+test('70%에서 중단하고 재출격하면 새 길을 0%부터 재고, 뉴스는 제 진행률에서 나온다', () => {
+  const f = battle({ metres: routes.short });
+  f.drive(routes.short * .7 / speed);
+  const before = progressOf(f), at = f.shown.length;
+  f.argos.deploy([], false, routes.long, true);
+  const { routeTotalM, routeTravelledM, nextProgressNews } = f.argos.state;
+  assert.deepEqual([routeTotalM, routeTravelledM, nextProgressNews], [routes.long, 0, 0]);
+  const from = f.time();
+  f.drive(arrival(routes.long));
+  const after = f.shown.slice(at).filter(item => progress.some(rule => rule.id === item.id));
+  // 문구가 하나뿐인 뉴스는 작전에 한 번이고, 여럿인 뉴스는 다음 전투라 다시 나온다.
+  const single = id => !more.some(item => item.situation === id);
+  assert.deepEqual(after.map(item => item.id), progress.map(item => item.id).filter(id => !before.includes(id) || !single(id)));
+  for (const item of after) assert.ok((item.at - from) * speed >= routes.long * progress.find(rule => rule.id === item.id).atProgress - 20, item.id);
+});
+
+test('긴 길로 도착한 뒤 짧은 길로 재출격하면 도착할 때 진행률이 100%다', () => {
+  const f = battle({ metres: routes.long });
+  f.drive(arrival(routes.long));
+  f.argos.loop(1);
+  f.argos.deploy([], false, routes.short, true);
+  f.drive(routes.short / speed);
+  assert.ok(Math.abs(f.argos.state.routeTravelledM / f.argos.state.routeTotalM - 1) < .01);
+  // 길이를 모르는 재출격은 앞 회차의 길이를 쓰지 않는다.
+  f.argos.deploy([], false, undefined, true);
+  assert.deepEqual([f.argos.state.routeTotalM, f.argos.state.routeTravelledM], [0, 0]);
 });

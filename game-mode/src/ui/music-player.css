@@ -63,12 +63,29 @@
 .music-address input{flex:1;min-width:0;height:44px;margin:0;padding:0 8px;border:1px solid var(--m-line);border-radius:0;background:transparent;color:var(--m-ink);font:16px/1.3 system-ui,sans-serif}
 .music-player .music-list .music-add .music-address button{flex:none;min-width:56px}
 .music-player .music-list .music-remove{flex:none;width:44px;padding:0;border-left:0;text-align:center}
+/* 유튜브 계정: 곡 목록 자리에 펴고, 펴는 동안 곡 줄은 감춘다. */
+.music-player .music-list .music-add .music-account-open{flex-basis:100%;border-top:1px solid var(--m-line)}
+.music-list .music-account{display:none}
+.music-list[data-account]>li:not(.music-account){display:none}
+.music-list[data-account]>li.music-account{display:flex;flex-direction:column;gap:2px}
+.music-player .music-list .music-account button{flex:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:4px 12px;border-left:0;color:var(--m-ink)}
+.music-account-top{display:flex;justify-content:space-between;align-items:center}
+.music-account p{margin:0;padding:4px 12px;font-size:12px;line-height:1.5;color:var(--m-dim)}
+.music-account-source{flex:1;text-align:center;font-size:10px;letter-spacing:.12em;color:var(--m-accent)}
+.music-player .music-list .music-account .music-account-list{justify-content:flex-start;text-align:left}
+.music-account-list img{flex:none;width:48px;height:36px;object-fit:cover}
+.music-account-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.music-account-count{flex:none;font-size:10px;color:var(--m-dim)}
+.music-player .music-list .music-account .music-account-on{margin:4px 8px;border:1px solid var(--m-accent);border-radius:10px;color:var(--m-accent)}
+.music-player .music-list .music-account .music-account-revoke{width:auto;display:flex;justify-content:center;align-items:center;flex:none;min-height:44px;font-size:12px;color:var(--m-accent);text-decoration:underline}
+.music-account-links{display:flex;flex-direction:column;border-top:1px solid var(--m-line)}
+.music-list .music-account-links a{display:flex;align-items:center;width:auto;min-height:44px;padding:0 12px;font-size:11px;text-decoration:underline}
 .music-engine{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;clip-path:inset(50%);pointer-events:none}
 .music-player :focus-visible,.music-key:focus-visible{outline:2px solid #fac84d;outline-offset:2px}
-.music-key{position:fixed;left:24px;bottom:max(24px,var(--safe-bottom, env(safe-area-inset-bottom)));z-index:40;width:44px;height:44px;border:1px solid rgba(238,242,238,.2);border-radius:2px;background:rgba(14,20,22,.9);color:#eef2ee;font-size:18px;line-height:1;cursor:pointer}
-.music-key .battle-icon{display:none}
+.music-key{position:fixed;left:24px;bottom:max(24px,var(--safe-bottom, env(safe-area-inset-bottom)));z-index:40;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid rgba(233,240,235,.32);border-radius:10px;background:#0b1311d1;color:#f1f5f2;cursor:pointer;touch-action:manipulation}
+.music-key .line-icon{display:block;width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .music-key[data-playing=true]{color:#fac84d;border-color:#fac84d}
-/* 넓은 화면: ♪ 버튼은 열린 플레이어 옆에 붙어 접는 버튼이 된다. 시안 화면은 왼쪽 아래의 무늬 미리보기 위에 놓는다. */
+/* 넓은 화면: 음악 단추 버튼은 열린 플레이어 옆에 붙어 접는 버튼이 된다. 시안 화면은 왼쪽 아래의 무늬 미리보기 위에 놓는다. */
 @container (min-width:768px){
   .music-key[aria-expanded=true]{left:333px}
   body:not([data-battle]):has(.tex-preview) :is(.music-player,.music-key){bottom:168px}
@@ -81,7 +98,7 @@
   body:not([data-battle]) .stage>.music-key{position:absolute;top:auto;bottom:68px}
 }
 @media (prefers-reduced-motion:reduce){.music-wave i{animation:none!important}}
-/* 낮은 화면의 탐색은 영상 칸을 ♪ 단추 오른쪽 아래에 편다. */
+/* 낮은 화면의 탐색은 영상 칸을 음악 단추 오른쪽 아래에 편다. */
 @container (height < 420px) {
   body:not([data-battle]) .stage .music-player[data-video]:not([hidden]){top:auto;left:calc(max(10px,var(--safe-left, env(safe-area-inset-left))) + 52px);bottom:max(8px,var(--safe-bottom, env(safe-area-inset-bottom)))}
 }

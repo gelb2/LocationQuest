@@ -39,7 +39,9 @@ export function openSoundSettings() {
     }
     dialog.querySelector('header button').addEventListener('click', () => dialog.close());
     dialog.addEventListener('keydown', event => event.stopPropagation());
+    dialog.addEventListener('close', () => document.body.removeAttribute('data-sound-open'));
     document.body.append(dialog);
   }
+  document.body.setAttribute('data-sound-open', '');
   if (!dialog.open) dialog.showModal();
 }

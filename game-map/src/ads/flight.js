@@ -1,5 +1,5 @@
 // 정본: [광고비행기의 비행](../../../SKY-ADS-CANON.md#광고비행기의-비행)
-// 광고비행기의 비행과 견인 현수막. 기체를 점 하나로 보고, 기울인 만큼만 방향이 바뀐다. THREE 없는 계산이라 node 시험에서도 돈다.
+// 광고비행기의 비행. 기체를 점 하나로 보고, 기울인 만큼만 방향이 바뀐다. THREE 없는 계산이라 node 시험에서도 돈다.
 // 방향각: 앞쪽 = (−sin yaw, 0, −cos yaw). 기울기는 왼쪽으로 돌 때(방향각이 늘 때) 양수다.
 export const gravity = 9.81;
 const degree = Math.PI / 180;
@@ -10,10 +10,14 @@ const degree = Math.PI / 180;
  */
 export const craft = Object.freeze({
   transport: Object.freeze({ speed: 28, bank: 15 * degree, roll: 8 * degree, range: 130, runs: 2, clear: 25, least: 60, climb: 8, sink: 3, ahead: 48, look: .4, level: false }),
+  // 농업기 Piper PA-25 Pawnee. 현수막이 기체보다 20m 아래에 처져 지붕에서 그만큼 더 띄운다.
+  duster: Object.freeze({ speed: 22, bank: 15 * degree, roll: 12 * degree, range: 120, runs: 2, clear: 35, least: 65, climb: 5, sink: 3, ahead: 80, look: .5, level: false }),
   airship: Object.freeze({ speed: 12, bank: Math.atan(144 / (gravity * 150)), roll: 1.5 * degree, range: 180, runs: 1, clear: 30, least: 60, climb: 3, sink: 2, ahead: 120, look: .8, level: true }),
 });
-/** 견인줄 76m(250피트)와 현수막. `sag`: 줄이 처지는 각의 기울기. 무게 40kg, 항력 계수 0.02, 면적 249㎡. */
-export const tow = Object.freeze({ line: 76, sag: 40 * gravity / (.5 * 1.225 * 28 * 28 * 249 * .02), flutter: .35 });
+/** 견인줄 76m(250피트)와 현수막의 무게(kg)·항력 계수·면적(㎡). */
+export const tow = Object.freeze({ line: 76, weight: 40, drag: .02, area: 249 });
+/** 줄이 처지는 기울기: 무게와 공기 저항의 비. 느린 비행기일수록 더 처진다. */
+export const sagOf = ({ speed }) => tow.weight * gravity / (.5 * 1.225 * speed * speed * tow.area * tow.drag);
 
 /** 기울기 `bank`로 돌 때의 반지름. */
 export const turnRadius = ({ speed, bank }) => speed * speed / (gravity * Math.tan(bank));
@@ -172,42 +176,3 @@ export function makeFlight(spec, trail = 512, step = 1 / 60) {
   }
   return flight;
 }
-
-/**
- * 견인줄과 현수막의 꼭짓점을 쓴다. 가로줄 `columns`개마다 위·아래 두 점, 앞뒤 두 면이다(면마다 columns×2점).
- * `tail`: 기체 가운데에서 꼬리까지(m), `time`: 물결의 시각(초).
- */
-export function drapeBanner(flight, { tail, length, height, columns, time }, position, normal, rope, scratch) {
-  const { line, sag, flutter } = tow, start = tail + line, face = columns * 6;
-  for (let i = 0; i < columns; i++) {
-    const u = i / (columns - 1), s = start + u * length;
-    flight.behind(s, scratch, 0);
-    flight.behind(s + 1, scratch, 3);
-    let nx = scratch[2] - scratch[5], nz = scratch[3] - scratch[0];
-    const n = Math.hypot(nx, nz) || 1;
-    nx /= n; nz /= n;
-    // 뒤로 갈수록 커지는 물결이 앞에서 뒤로 흘러간다.
-    const wave = Math.sin(s * .55 - time * 7) * flutter * u, x = scratch[0] + nx * wave, y = scratch[1] - line * sag, z = scratch[2] + nz * wave;
-    const slope = Math.cos(s * .55 - time * 7) * flutter * u * .55, tx = (scratch[3] - scratch[0]) * slope, tz = (scratch[5] - scratch[2]) * slope;
-    for (let edge = 0; edge < 2; edge++) for (let side = 0; side < 2; side++) {
-      const at = side * face + (i * 2 + edge) * 3, sign = side ? -1 : 1;
-      position[at] = x; position[at + 1] = y + (edge ? height / 2 : -height / 2); position[at + 2] = z;
-      normal[at] = sign * (nx - tx); normal[at + 1] = 0; normal[at + 2] = sign * (nz - tz);
-    }
-  }
-  // 줄: 꼬리에서 현수막 앞대까지 여덟 도막, 앞대의 위아래로 갈라지는 두 도막, 앞대 하나.
-  const points = 8;
-  for (let i = 0; i < points; i++) for (let end = 0; end < 2; end++) {
-    const s = (i + end) / points * (line - 6), at = (i * 2 + end) * 3;
-    flight.behind(tail + s, rope, at);
-    rope[at + 1] -= s * sag;
-  }
-  const last = (points * 2 - 1) * 3, low = 0, high = 3;
-  for (let k = 0; k < 3; k++) {
-    rope[last + 3 + k] = rope[last + 9 + k] = rope[last + k];
-    rope[last + 6 + k] = rope[last + 15 + k] = position[low + k];
-    rope[last + 12 + k] = rope[last + 18 + k] = position[high + k];
-  }
-}
-/** 줄의 점 수. */
-export const ropePoints = 8 * 2 + 6;

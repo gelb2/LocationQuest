@@ -1,6 +1,6 @@
 // 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 import { readFormats } from '../pictures/pack.js';
-import { touch } from './picture-size.js';
+import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
 import { prepareFlightDisplay } from './flight-display.js';
@@ -46,6 +46,8 @@ const growMargin = { start: 9, least: 9, most: 12, late: 20, wider: 1.5, narrowe
 // A frame whose own work took longer than this many milliseconds has no room for the light of a running clock.
 const roomy = 9;
 const flightWork = 4;
+/** 비행을 시작하기 전에는 로딩 화면뿐이라 한 장에 더 일한다. */
+const loadingWork = 10;
 
 async function firstFrame(renderer, world, camera, output) {
   return checkedPreparation(renderer, async () => {
@@ -79,7 +81,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   let closing = false;
   const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: graphicsChip });
   const lifetime = sceneLifetime();
   lifetime.defer(() => {
     closing = true;
@@ -211,13 +213,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     let battle, prepared, modeSize, explored = false;
     // 출격 전 작전 화면에서 연 무장고. 그동안은 준비한 전투의 전차를 그린다.
     let armoryView;
-    let armoryOnly = false;
     function applySize() {
       if (!modeSize) return;
       modeSize = undefined;
       resize();
     }
-    const loadingQueue = preparationQueue(10), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
+    const loadingQueue = preparationQueue(loadingWork), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
     let startingBattle = Boolean(tiles?.battle);
     const prepare = work => (startingBattle || flyover && flightTime === undefined ? loadingQueue : playingQueue)(work);
     const battleSite = center => battleStart(world.frame, { ...tiles, center });
@@ -238,8 +239,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
-    // 비행하는 첫 화면은 먼저 보여 주고 그 뒤에서 나눠 준비한다. 착지하기 전에 끝난 것을 확인한다.
-    let ads, adsReady, lastGlow = 0;
+    // 비행하는 첫 화면도 로딩에서 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
+    let ads, lastGlow = 0;
     async function openAds() {
       try {
         const opened = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal, slice: prepare });
@@ -253,7 +254,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }
     const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
-    if (withAds && !flyover) await openAds();
+    if (withAds) { relight(); await openAds(); }
     if (flyover) {
       cameras.release();
       relight();
@@ -287,7 +288,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
-    if (withAds && flyover) (adsReady = openAds()).catch(() => {});
 
     const route = makeRouteLine(world.scene, world.travelAt);
     lifetime.defer(route.dispose);
@@ -489,7 +489,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           nearbyFlightTile = world.approach(nearbyFlight);
           nextFlightPrep = now + 500;
         }
-        if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + flightWork));
+        if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + (flightTime === undefined ? loadingWork : flightWork)));
         if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
           const id = operationPreview
             ? operationPreviewTiles.find(id => {
@@ -702,14 +702,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     async function warmBehindCover(start, cover) {
       if (cover) veil(true);
-      try { await warmBattle(start, cover?.count); }
+      try { await warmBattle(start, cover); }
       finally { veil(false); }
     }
-    function warmBattle(start, onCount) {
+    function warmBattle(start, cover) {
       return battleLoading ??= (async () => {
-        // 첫 화면에서 준비하지 않은 전투는 로딩 막 뒤에서 만들므로 로딩의 작업 몫을 쓴다.
-        const later = !tiles.battleReady, loading = startingBattle;
-        if (later) startingBattle = true;
+        // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
+        const covered = Boolean(cover), loading = startingBattle;
+        if (covered) startingBattle = true;
         try {
         const session = await makeBattle(start);
         let output;
@@ -729,8 +729,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
             finally { primingBattle = false; }
           } else await firstFrame(renderer, world, session.camera, output);
           await session.prepareGpu();
-          if (!flyover || later) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); onCount?.(key, count); }), signal);
+          if (!flyover || covered) {
+            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), signal);
             await waitForUploads(renderer.getContext(), signal);
           }
           session.opened(false);
@@ -766,7 +766,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry(), adsReady]);
+          await Promise.all([entryAssets, geometry(), world.launchReady()]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);
@@ -833,8 +833,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return renderer.domElement;
       },
       get battleReady() { return Boolean(prepared); },
-      /** 첫 화면에서 전투를 준비하지 않는 지도. */
-      get battleApart() { return Boolean(tiles) && !tiles.battleReady; },
       suspend(on) { suspended = on; dirty = true; },
       get flyingOver() { return Boolean(flyover); },
       prepareFlightEntry,
@@ -844,10 +842,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
         try {
           if (flyover && !prepared) world.reserveLandingView(spot);
-          if (!prepared) {
-            await warmBehindCover(start, cover);
-            armoryOnly = !tiles.battleReady;
-          }
+          if (!prepared) await warmBehindCover(start, cover);
           if (flyover) await beforeDescent(spot, true);
           else await world.prepareBattle(start.at, () => {});
           prepared.position(start);
@@ -864,8 +859,6 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           dirty = true;
         }
       },
-      /** 첫 화면에서 전투를 준비하지 않는 기기에 무장고 때문에 만든 전투가 남아 있다. */
-      get armoryBattleOnly() { return armoryOnly && !battle; },
       startFlight() { if (flyover) flightTime = -1; },
       previewOperation: startPreview,
       clearOperationPreview() {
@@ -886,6 +879,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         await descend(end, focus, undefined, true);
         performance.mark('서울 하강 완료');
         world.approach();
+        world.releaseLaunch();
         flyover = undefined;
         landing = false;
         lockedFlight = undefined;
@@ -1030,6 +1024,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           const { eye, target } = returnView();
           battle.dispose();
           battle = undefined;
+          world.releaseLaunch();
           cameras.adopt(eye, target);
           cameras.camera.layers.enable(unitLayer);
           gatherLights(renderer, world, cameras.camera);

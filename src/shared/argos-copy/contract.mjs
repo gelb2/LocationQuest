@@ -232,6 +232,23 @@ export function storedContent(item, fallback) {
 }
 const pick = said => Object.fromEntries(fields.filter(name => said[name]).map(name => [name, said[name]]))
 
+/** 끄기와 켜기로 새로 남길 판본. `latest` 는 마지막 판본, `approved` 는 마지막으로 승인한 판본의 내용이고 없으면 저장소 문구를 본다.
+ * 승인한 내용은 켜짐만 바꿔 승인으로 남기고, 승인을 기다리는 내용은 켜짐만 바꿔 대기로 그 뒤에 남긴다. 바뀌는 것이 없으면 비어 있다. */
+export function switchedVersions(latest, approved, enabled, fallback) {
+  const waiting = latest?.status === 'pending', versions = []
+  const add = (status, content) => {
+    const item = fullItem(fallback, content)
+    if (item.enabled !== enabled) versions.push({ status, content: storedContent({ ...item, enabled }, fallback) })
+  }
+  if (approved || fallback) add('approved', approved)
+  if (!waiting) return versions
+  const changed = versions.length > 0
+  add('pending', latest.content)
+  // 승인한 판본을 새로 남겼으면 대기 내용이 다시 마지막 판본이 되어야 한다.
+  if (changed && versions.length === 1) versions.push({ status: 'pending', content: latest.content })
+  return versions
+}
+
 /** 게임이 받는 한 줄. 저장소 문구와 같으면 없다. 운영자 정보, 출처, 승인 상태는 담지 않는다. */
 export function publishedEntry(id, content, fallback) {
   const off = content.enabled === false

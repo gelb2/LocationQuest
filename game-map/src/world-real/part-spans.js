@@ -1,9 +1,10 @@
-// 정본: [휴대폰과 태블릿의 묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#휴대폰과-태블릿의-묶음과-단계)
-// 터치 기기에서 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸이나 큰 건물 한 채)마다 화면에서 큰 것부터 늘어놓아,
-// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 멀어서 2화소가 안 되는 모서리와 살은 뒤쪽에 있어 빠진다.
+// 정본: [묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#묶음과-단계)
+// 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸이나 큰 건물 한 채)마다 화면에서 큰 것부터 늘어놓아,
+// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 2화소가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
+import { touch } from './picture-size.js';
 
 const cell = 64, alone = 4000;
 /** 단계마다 빼는 폭(m)과 단계 수. 0단계는 모두 그린다. */
@@ -160,6 +161,17 @@ const fit = (array, length) => {
 
 /** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다. */
 export function* packSteps(meshes) {
+  const borrowed = [];
+  let mesh;
+  try {
+    return mesh = yield* packedSteps(meshes, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+  } finally {
+    // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
+    if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
+  }
+}
+
+function* packedSteps(meshes, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -186,11 +198,11 @@ export function* packSteps(meshes) {
   yield;
   pieces.sort((a, b) => a.key - b.key || a.big - b.big);
   const names = Object.keys(sources[0].attributes);
-  const outs = names.map(name => { const form = formOf(name, sources); return { name, form, out: mapBuffers.array(form.Type, room3 * form.size) }; });
+  const outs = names.map(name => { const form = formOf(name, sources); return { name, form, out: borrow(form.Type, room3 * form.size) }; });
   // 벽 재질은 땅에서 잰 높이로 흙 튄 자국을 칠한다. 묶으면서 옮긴 높이를 따로 적는다.
-  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && mapBuffers.array(Float32Array, room3);
+  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && borrow(Float32Array, room3);
   const position = outs.find(({ name }) => name === 'position').out;
-  const loose = mapBuffers.array(Uint32Array, corners), sorted = mapBuffers.array(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
+  const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
   const groups = [], owners = [], ownerBoxes = [], homes = [];
   let vertex = 0, corner = 0, done = 0;
   for (const piece of pieces) {
@@ -319,11 +331,13 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
 const planes = new Float64Array(24), square = new Float64Array(4), around = new THREE.Matrix4();
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
 export const spanPixels = 2;
+/** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다. */
+const dropped = touch ? spanPixels : 0;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js). */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region) {
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -350,7 +364,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    const count = sizes[i * steps + (spans.whole ? 0 : levelFor(spanPixels * away / scale))];
+    const count = sizes[i * steps + (spans.whole ? 0 : levelFor(pixels * away / scale))];
     if (!count) continue;
     if (end === start[i]) counts[drawn - 1] += count;
     else { starts[drawn] = start[i]; counts[drawn++] = count; }
@@ -387,7 +401,7 @@ export function spanSender(renderer, within, region) {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
     if (drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region);
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, dropped);
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };

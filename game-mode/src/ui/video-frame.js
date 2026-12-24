@@ -5,9 +5,12 @@ const HOST = 'https://www.youtube.com';
 
 /** 액자 주소. item 의 ID 는 youtube-link.mjs 가 형식을 검사한 값이다. */
 export function videoSource(item, { origin, autoplay, start } = {}) {
-  const list = item.kind === 'playlist';
-  return `${HOST}/embed${list ? '' : '/' + encodeURIComponent(item.id)}?` + new URLSearchParams({
-    ...(list && { listType: 'playlist', list: item.id }),
+  const list = item.kind === 'playlist', [first, ...rest] = item.videos ?? [];
+  const path = first ? '/' + encodeURIComponent(first) : list ? '' : '/' + encodeURIComponent(item.id);
+  return `${HOST}/embed${path}?` + new URLSearchParams({
+    ...(list && !first && { listType: 'playlist', list: item.id }),
+    // 영상 번호를 늘어놓은 목록은 액자의 playlist 매개변수로 잇는다.
+    ...(rest.length && { playlist: rest.join(',') }),
     enablejsapi: 1, playsinline: 1, rel: 0, origin,
     ...(autoplay && { autoplay: 1 }),
     ...(!list && start >= 1 && { start: Math.floor(start) })
@@ -44,7 +47,8 @@ export function videoFrame(box, on) {
       beat = setInterval(() => post({ event: 'listening' }), 250);
     }, { once: true });
     box.replaceChildren(incoming);
-    limit = setTimeout(() => on.failed(), 15000);
+    // 답하지 않은 액자는 치운다. 재생을 다시 누르면 새로 연다.
+    limit = setTimeout(() => { drop(); on.failed(); }, 15000);
   }
 
   addEventListener('message', ({ origin, source, data }) => {
