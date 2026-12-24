@@ -108,3 +108,8 @@ def check_operator_lists(call, query, place, publisher, player):
                  DELETE FROM places WHERE place_id IN (SELECT md5('list check ' || n)::uuid FROM generate_series(1, 150) n);""")
     return (f"장소 목록 150곳의 이름 찾기·100곳씩 넘기기·전체 수, 참가자 장소 고르기 149곳의 같은 찾기·넘기기, 제보 51건의 먼저 들어온 순서, "
             f"게시한 코스 {len(expected)}개의 50개씩 넘기기")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

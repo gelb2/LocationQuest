@@ -26,7 +26,8 @@ export function recordFailures(agent: string, failures: unknown) {
     // The map is a static page without the build time. It belongs to this build.
     const [kind, screen, version = process.env.LQ_BUILD!] = String(failure).split(' ')
     if (!Object.hasOwn(failureKinds, kind) || !Object.hasOwn(failureScreens, screen) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/u.test(version)) throw new HttpError(400, 'INVALID_BODY')
-    return JSON.stringify({ kind, screen, browser, version })
+    // Only this build is named. Any other is one line, so made-up builds cannot fill the day's 500 lines.
+    return JSON.stringify({ kind, screen, browser, version: version === process.env.LQ_BUILD ? version : 'other' })
   })
   for (const row of rows) if (waiting.has(row) || waiting.size < 200) waiting.set(row, (waiting.get(row) ?? 0) + 1)
   return next ??= last = last.catch(() => undefined).then(save)

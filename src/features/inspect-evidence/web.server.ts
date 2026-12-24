@@ -24,7 +24,8 @@ async function withWorker<T>(task: (pool: Pool, store: EvidenceStore) => Promise
 }
 
 // Uploads never submitted, ended sessions and records past their keeping go at most once an hour on each server, after a photo's
-// inspection or a mission's acceptance: there is no scheduled job (user instruction 2026-12-12). [예약 작업 기록](../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록)
+// inspection, a mission's acceptance, an operator's sign-in or a new AI app connection (the last two also run while the game is
+// paused): there is no scheduled job (user instruction 2026-12-12). [예약 작업 기록](../../../OPERATOR-SECURITY-CANON.md#예약-작업-기록)
 let cleaned = 0
 export async function cleanUpHourly() {
   // The local checks that count each request's writes turn it off; the cleanup run has its own check.

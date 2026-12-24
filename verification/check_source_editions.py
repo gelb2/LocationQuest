@@ -212,3 +212,8 @@ def check_source_editions(request, query, origin, cookie, fixture_id, psql, pg_e
           f"교량 {len(bridges)}곳 파일과 번호 하나·위치 30m를 바꾼 파일. 판본 화면이 공개 장소와 특징(번호 바뀜·원본 번호 바뀜·위치 이동·시설 빠짐), "
           "그 값을 쓰는 열린 코스를 보여 주고, 다른 출처·사유 없음·바뀌지 않은 특징·지난 판본 거절, 현장 확인한 번호를 현장 확인 전으로 돌림과 "
           "같은 요청 재전송, 현장 확인 할 일의 새 판본 줄, 규칙 후보 제외, 후보 100곳씩 넘기기, 최고관리자 기록을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

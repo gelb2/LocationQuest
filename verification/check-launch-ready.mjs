@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길]
+// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|바로 열기]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
+// `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,7 +11,7 @@ import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape, route = '중간 길'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길'].includes(route));
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '바로 열기'].includes(route));
 const report = { engine, shape, route, errors: [], fetched: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
@@ -55,10 +56,25 @@ try {
     if (pathname.includes('/meshes/') && flown.has(tile)) return;
     if (protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
   });
+  const plans = () => page.evaluate(() => performance.getEntriesByName('전투 평면도 준비 완료').map(({ startTime, detail }) => ({ at: Math.round(startTime), tiles: detail.tiles })));
+  if (route === '바로 열기') {
+    await page.goto(origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1', { waitUntil: 'domcontentloaded' });
+    // 전투의 첫 장면이 움직이기 시작한 때를 화면 시계로 적는다.
+    report.started = await page.waitForFunction(() => window.__battle?.field.clock > 0 && Math.round(performance.now()), null, { timeout: 120000, polling: 'raf' }).then(handle => handle.jsonValue());
+    report.plans = await plans();
+    assert.deepEqual(report.errors, []);
+    assert.ok(report.plans[0]?.tiles.length, '전투를 열기 전에 고운 평면도를 올리지 않았다');
+    assert.ok(report.plans[0].at < report.started, '전투가 시작된 뒤에 평면도를 올렸다');
+    await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
+    report.passed = true;
+  } else {
   await page.goto(origin + '/?debug&seed=2', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#boot[data-error], #boot:not([data-loading]) [data-entry=battle]'), null, { timeout: 60000 });
   assert.equal(await page.locator('#boot[data-error]').count(), 0, '첫 화면이 열리지 않았다');
   report.prepared = await page.evaluate(() => performance.getEntriesByName('서울 진입 준비 완료').at(-1).detail.tiles);
+  report.ready = await page.evaluate(() => Math.round(performance.getEntriesByName('서울 진입 준비 완료').at(-1).startTime));
+  report.plans = await plans();
+  assert.ok(report.plans[0]?.tiles.length && report.plans[0].at < report.ready, '첫 화면의 로딩에서 출발지의 고운 평면도를 올리지 않았다');
   // 첫 화면의 비행이 다른 조각을 받는 동안에도 출발지가 남아 있어야 한다.
   await page.waitForTimeout(12000);
   await page.evaluate(() => { window.pressedAt = performance.now(); });
@@ -75,7 +91,11 @@ try {
   assert.deepEqual(report.fetched.filter(path => !path.includes('/tiles/')), [], '투입한 뒤 새 자산을 받았다');
   assert.deepEqual(report.tiles.filter(id => report.prepared.includes(id)), [], '준비한 조각을 닫고 다시 받았다');
   assert.deepEqual(report.tiles, [], '출발지나 처음 달릴 길의 조각을 로딩에서 받지 않았다');
+  const launched = (await plans()).at(-1).tiles;
+  assert.ok(launched.length, '투입했을 때 고운 평면도가 없다');
+  assert.deepEqual(launched.filter(id => !report.plans[0].tiles.includes(id)), [], '투입한 뒤에 평면도를 새로 올렸다');
   report.passed = true;
+  }
 } catch (error) {
   report.failure = String(error);
   report.screen = await page?.evaluate(() => ({ text: document.body.innerText.slice(0, 300), marks: performance.getEntriesByType('mark').slice(-6).map(m => [m.name, Math.round(m.startTime), m.detail]) })).catch(() => null);

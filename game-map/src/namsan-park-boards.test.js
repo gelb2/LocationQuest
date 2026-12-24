@@ -1,8 +1,8 @@
 // 정본: 남산의 두 공원 안내도와 놀이시설
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
 import { parkMaps } from '../tools/namsan-park-maps.mjs';
+import { fileFetch } from './file-fetch.js';
 import { readJson } from './mapped/load-scene.js';
 import { loadTileIndex, loadTile, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
@@ -22,7 +22,7 @@ test('두 공원 안내도가 지도 조각과 일치하고 없는 강을 넣지
 
 test('소월길 놀이시설은 공원 경계 안에서 건물과 차도를 피한다', async () => {
   const base = new URL('../public/cities/seoul/', import.meta.url).href;
-  const opts = { fetcher: async url => new Response(await readFile(new URL(url))) };
+  const opts = { fetcher: fileFetch };
   const id = '-12_1', index = await loadTileIndex(base, opts);
   const { bytes } = await loadTile(base, index, id, opts);
   const data = tileScene(index, id, Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k, readJson(v)])));

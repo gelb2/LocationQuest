@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { wayHeights } from './road-height.js';
 
-/** The walk to a place, laid on the streets. Where a building hides it, a faint copy shows through. */
+/** The walk to a place, laid on the streets. Where a building hides it, a faint copy shows through.
+ * `surface.levels(x, z)` lists the surfaces at a point, so the line passes under a bridge on the street below. */
 export function makeRouteLine(scene, surface) {
   const geometry = new THREE.BufferGeometry(), group = new THREE.Group();
   const layer = options => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, toneMapped: false, ...options }));
@@ -10,8 +12,8 @@ export function makeRouteLine(scene, surface) {
   group.visible = false;
   for (const mesh of group.children) mesh.frustumCulled = false;
   scene.add(group);
-  const height = (x, z) => surface(x, z) + .3;
-  let shown, scale = 1;
+  let shown, scale = 1, on = true;
+  const see = () => { group.visible = on && shown?.length > 1; };
   const line = {
     /** The whole-map view needs a wider line to stay readable. */
     follow(camera) {
@@ -20,19 +22,22 @@ export function makeRouteLine(scene, surface) {
       scale = wanted;
       line.show(shown);
     },
+    /** 전투와 첫 화면의 비행에서는 끈다. 그동안 바뀐 길은 다시 켤 때 보인다. */
+    draw(next) { on = next; see(); },
     show(points) {
       shown = points;
-      group.visible = Boolean(points?.length > 1);
-      if (!group.visible) return;
+      see();
+      if (!(points?.length > 1)) return;
       const vertices = [], colors = [], even = [];
       for (let i = 1; i < points.length; i++) {
         const [a, b] = [points[i - 1], points[i]], steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3));
         for (let step = i === 1 ? 0 : 1; step <= steps; step++) even.push([a[0] + (b[0] - a[0]) * step / steps, a[1] + (b[1] - a[1]) * step / steps]);
       }
+      const heights = wayHeights(even, surface.levels);
       for (const [half, lift, color] of [[1.75, 0, new THREE.Color('#172c31')], [1.25, .06, new THREE.Color('#fac84d')]]) {
         const edges = even.map(([x, z], i) => {
           const before = even[Math.max(0, i - 1)], after = even[Math.min(even.length - 1, i + 1)], length = Math.hypot(after[0] - before[0], after[1] - before[1]) || 1;
-          const nx = (after[1] - before[1]) / length * half * scale, nz = -(after[0] - before[0]) / length * half * scale, y = height(x, z) + lift;
+          const nx = (after[1] - before[1]) / length * half * scale, nz = -(after[0] - before[0]) / length * half * scale, y = heights[i] + .3 + lift;
           return [[x + nx, y, z + nz], [x - nx, y, z - nz]];
         });
         for (let i = 1; i < edges.length; i++) {

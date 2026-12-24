@@ -4,17 +4,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
 import { carMaterial, carModel } from './car-model.js';
 import { paints } from './parked-cars.js';
+import { wayHeights } from './road-height.js';
 
 const gap = 95;
 /** 트럭 묶음의 이름. 광고 트럭(ads/trucks.js)이 이 묶음의 자리를 읽는다. */
 export const truckName = 'Moving trucks';
 
-/** `drive` 는 전투를 켠 지도가 준다: 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
+/** `drive` 는 전투가 있는 지도가 준다: 전투가 화면에 있는 동안 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
 export function* trafficSteps(group, data, height, drive) {
   const routes = driveRoutes(data).map(points => {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
-    return { points: points.map(([x, z]) => new THREE.Vector3(x, height(x, z) + .03, z)), marks, length: marks.at(-1) };
+    const heights = wayHeights(points, height.levels);
+    return { points: points.map(([x, z], index) => new THREE.Vector3(x, heights[index] + .03, z)), marks, length: marks.at(-1) };
   });
   yield;
   const cars = routes.flatMap((route, lane) => {
@@ -66,6 +68,7 @@ export function* trafficSteps(group, data, height, drive) {
   // 조각의 차를 모두 싸는 구. 전투에서는 차가 길을 벗어나므로 자리를 받을 때마다 다시 잰다. 구가 시야에 없으면 그 조각의 차를 건너뛴다.
   const spread = new THREE.Box3().setFromPoints(routes.flatMap(route => route.points)), bounds = spread.getBoundingSphere(new THREE.Sphere()), margin = 16;
   bounds.radius += margin;
+  const streets = bounds.clone();
   for (const mesh of meshes) {
     mesh.boundingSphere = bounds;
     group.add(mesh);
@@ -84,11 +87,10 @@ export function* trafficSteps(group, data, height, drive) {
     return target.lerpVectors(points[car.part - 1], points[car.part], (at - from) / (marks[car.part] - from || 1));
   }
 
-  let crew;
   return {
     update(seconds) {
-      crew ??= drive?.(routes, cars, kindOf);
-      if (crew) {
+      const crew = drive?.(routes, cars, kindOf, seconds);
+      if (crew?.driving) {
         spread.makeEmpty();
         for (let index = 0; index < cars.length; index++) {
           const here = crew.pose(index, model);
@@ -105,6 +107,7 @@ export function* trafficSteps(group, data, height, drive) {
         for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
         return;
       }
+      bounds.copy(streets);
       for (const spot of placed) spot.set(1e6, 0, 0);
       cars.forEach((car, index) => {
         const at = (car.start + seconds * car.speed) % car.route.length;
@@ -117,7 +120,7 @@ export function* trafficSteps(group, data, height, drive) {
         // Where two streets meet, the later car waits out of sight instead of overlapping.
         const taken = placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
         placed[index].copy(model.position);
-        model.scale.setScalar(taken || car.route.still ? 0 : 1);
+        model.scale.setScalar(taken || car.route.still || crew?.lost(index) ? 0 : 1);
         model.updateMatrix();
         if (shade.visible) shade.setMatrixAt(index, model.matrix);
         for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));

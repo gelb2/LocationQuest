@@ -8,6 +8,14 @@ export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'D
 const key = 'lq-language';
 const load = { en: () => import('./en.js'), ja: () => import('./ja.js'), de: () => import('./de.js') };
 const korean = { ui: {}, names: {} };
+/** 외국어 문구. 받은 것은 남기고 못 받은 것은 잊어 다음에 다시 받는다. */
+export function languagePacks(load, wait, report = console.error) {
+  const kept = {};
+  const get = name => kept[name] ??= load[name]().catch(async () => { await wait(); return load[name](); })
+    .catch(error => { kept[name] = undefined; throw error; });
+  return { get, all: () => Promise.all(Object.keys(load).map(name => get(name).catch(report))) };
+}
+const packs = languagePacks(load, () => new Promise(resolve => setTimeout(resolve, 250)));
 let tongue = 'ko', pack = korean, wanted = 0;
 const spelled = new Map();
 
@@ -48,7 +56,7 @@ export function relabel(root = document) {
 export async function speak(next, records) {
   if (!Object.hasOwn(tongues, next)) return;
   const ticket = ++wanted;
-  const loaded = next === 'ko' ? korean : await load[next]();
+  const loaded = next === 'ko' ? korean : await packs.get(next);
   if (ticket !== wanted) return;
   tongue = next; pack = loaded;
   spelled.clear();
@@ -64,10 +72,12 @@ export function browserTongue(saved, languages) {
   return 'en';
 }
 let opening;
+/** 로딩에서 고른 언어로 연다. 단추를 누른 뒤 받는 것이 없도록 나머지 언어의 문구도 여기서 받는다. */
 export function openLanguage() {
   let saved;
   try { saved = localStorage.getItem(key); } catch { /* 브라우저 언어로 연다 */ }
-  return opening ??= speak(browserTongue(saved, navigator.languages ?? [navigator.language ?? 'ko'])).catch(() => { opening = undefined; });
+  return opening ??= Promise.all([speak(browserTongue(saved, navigator.languages ?? [navigator.language ?? 'ko'])), packs.all()])
+    .catch(() => { opening = undefined; });
 }
 
 /** 멈춤 화면의 언어 네 칸. */

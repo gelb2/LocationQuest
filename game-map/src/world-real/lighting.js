@@ -7,7 +7,7 @@ import './shadow-filter.js';
 import './surface-light.js';
 import { forgetLight, frameLight } from './frame-values.js';
 import './cut-away.js';
-import { shadowSteps } from './shadow-steps.js';
+import { fitShadow, shadowSteps } from './shadow-steps.js';
 
 // While the clock runs a shadow map is started for every eighth of a degree the sun has moved, and drawn over the next `squares` squared frames.
 const sunDistance = 900, sunStep = .125 * Math.PI / 180, squares = 2;
@@ -37,7 +37,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   let mirrored, turned = 0, kept = 0;
   // A map of tiles has no edge: its shadows follow where the camera looks.
   const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
-  let drawn, queued = false;
+  let drawn, view, queued = false;
 
   /** Keeps the whole shadow map on the ground the camera sees. A small move reuses the last one. `step` lets this frame draw a square of the next one. */
   function follow(camera, step = true, staged = false) {
@@ -48,34 +48,32 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     if (drawn && drawn.reach === area.reach && Math.hypot(drawn.x - area.x, drawn.z - area.z) < area.reach * .12) {
       // Something new stands in the map: it is drawn whole, under the sun as it is now.
       if (staged && renderer.shadowMap.needsUpdate) { queued = true; renderer.shadowMap.needsUpdate = false; }
-      if (renderer.shadowMap.needsUpdate) { steps.stop(); cast.copy(direction); }
+      if (renderer.shadowMap.needsUpdate) { steps.stop(); fitShadow(sun.shadow, view); cast.copy(direction); }
       else if (!steps.busy && (queued || direction.angleTo(cast) > sunStep)) {
         queued = false;
         cast.copy(direction);
-        steps.start(sun.position);
+        steps.start(sun.position, view);
       }
       if (step) steps.next();
       return;
     }
     drawn = area;
-    const { reach } = area, frame = sun.shadow.camera;
+    const { reach } = area;
     // Whole texels, so an edge does not crawl while the area moves.
     const texel = reach * 2 / texels;
     sun.target.position.set(Math.round(area.x / texel) * texel, floor - 6, Math.round(area.z / texel) * texel);
     sun.position.copy(direction).multiplyScalar(sunDistance).add(sun.target.position);
     const { near, far, bias, normalBias } = shadowDepth(reach, texels, sunDistance);
-    Object.assign(frame, { left: -reach, right: reach, top: reach, bottom: -reach, near, far });
-    frame.updateProjectionMatrix();
-    sun.shadow.bias = bias;
-    sun.shadow.normalBias = normalBias;
+    view = { left: -reach, right: reach, top: reach, bottom: -reach, near, far, bias, normalBias };
     cast.copy(direction);
     if (staged) {
       queued = false;
       renderer.shadowMap.needsUpdate = false;
-      steps.start(sun.position);
+      steps.start(sun.position, view);
       if (step) steps.next();
     } else {
       steps.stop();
+      fitShadow(sun.shadow, view);
       renderer.shadowMap.needsUpdate = true;
     }
   }
@@ -115,9 +113,11 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     sun,
     apply,
     follow,
-    /** The last step of the frame budget: a shadow map of half the size. */
-    lower() {
-      texels = 1024;
+    /** The last step of the frame budget: a shadow map of half the size. `on` false takes it back. */
+    lower(on = true) {
+      const wanted = on ? 1024 : 2048;
+      if (texels === wanted) return;
+      texels = wanted;
       sun.shadow.mapSize.setScalar(texels);
       sun.shadow.map?.dispose();
       sun.shadow.map = shadowMap(texels);
