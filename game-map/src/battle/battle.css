@@ -74,6 +74,8 @@ body[data-battle][data-meter] { --battle-meter: calc(var(--battle-meter-height) 
 }
 #battle-meter[hidden] { display: none; }
 #battle-meter b { font-size: 15px; font-weight: 800; line-height: 17px; }
+/* 낮은 화면의 46px 칸에 네 줄(14 + 10 × 3)이 잘리지 않고 들어간다. */
+@container (height < 340px) { #battle-meter { line-height: 10px; } #battle-meter b { font-size: 13px; line-height: 14px; } }
 #battle-hud .field-status {
   z-index: 4; top: auto; bottom: var(--battle-bottom); left: 50%; padding: 0; background: none;
   color: inherit; text-shadow: inherit; white-space: nowrap; font: 500 13px/1.4 ui-monospace, monospace;
@@ -272,9 +274,9 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
     --battle-tools-top: calc(var(--battle-top) + var(--battle-log-height) + 4px);
     --battle-ticker-end: var(--battle-tools-end);
   }
-  /* 좁은 화면은 건카메라 왼쪽까지 무전이 차서, 탐색 단추를 접힌 시계 오른쪽에 둔다. */
+  /* 좁은 화면은 건카메라 왼쪽까지 무전이 차서, 탐색 단추를 접힌 시계 오른쪽에 둔다. 폭은 keys.css 의 52px 보다 좁게 묶는다. */
   body[data-battle][data-device=phone] #mode-switch {
-    top: var(--battle-tools-top); right: auto; left: calc(var(--battle-left) + 172px); width: 44px;
+    top: var(--battle-tools-top); right: auto; left: calc(var(--battle-left) + 172px); max-width: 44px;
   }
   /* 편 곡 목록과 도착 결산 판은 탐색 단추를 덮지 않는다. */
   body[data-explore][data-battle][data-device=phone][data-panels~=list] #mode-switch:not([hidden]) { display: none; }

@@ -276,6 +276,14 @@ window.rects = () => {
     const box = button.getBoundingClientRect();
     for (const [x, y] of [[box.left + 3, box.bottom - 3], [box.right - 3, box.bottom - 3], [(box.left + box.right) / 2, (box.top + box.bottom) / 2]]) if (!button.contains(document.elementFromPoint(x, y)) && !document.elementFromPoint(x, y)?.closest('#argos-archive')) clipped.push('타격 단추 가려짐 ' + button.textContent);
   }
+  const meter = $('#battle-meter');
+  if (shown(meter)) {
+    const area = meter.getBoundingClientRect();
+    for (const row of meter.children) {
+      const box = row.getBoundingClientRect();
+      if (box.top < area.top - .5 || box.bottom > area.bottom + .5 || box.left < area.left - .5 || box.right > area.right + .5) clipped.push('수치 칸 글 잘림 ' + row.textContent);
+    }
+  }
   const page = $('#argos-archive:not([hidden]) .argos-page');
   if (page && page.clientHeight < 120) clipped.push('기록 본문 좁음');
   const dock = $('.music-player');
