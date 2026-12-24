@@ -77,7 +77,7 @@ function roadDeck(surface, detail) {
     shader.uniforms.deckDetail = { value: detail };
     shader.fragmentShader = `uniform sampler2D deckDetail;\n${pavingColors}` + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 deckAt = vMapUv * 10.;
-      diffuseColor.rgb = asphaltColor(deckDetail, deckAt, 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
+      diffuseColor.rgb = asphaltColor(deckDetail, deckAt, dFdx(deckAt), dFdy(deckAt), 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
   };
   return surface;
 }
