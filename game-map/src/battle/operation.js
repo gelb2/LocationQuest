@@ -193,12 +193,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     }
     spreadHits(pins);
   }
-  /** 점마다 누르는 네모의 한 변. 가장 가까운 점까지의 가로·세로 거리 가운데 큰 쪽을 넘지 않아 서로 겹치지 않는다. */
+  /** 점마다 누르는 원의 지름. 가장 가까운 점까지의 거리를 넘지 않아 원끼리 겹치지 않고, 원 안에서는 늘 그 점이 가장 가깝다. */
   function spreadHits(list) {
     const at = list.map(({ stop }) => onMap(stop.at));
     for (const [i, { button }] of list.entries()) {
       let room = 44;
-      for (const [j, [a, b]] of at.entries()) if (j !== i) room = Math.min(room, Math.max(Math.abs(a - at[i][0]), Math.abs(b - at[i][1])));
+      for (const [j, [a, b]] of at.entries()) if (j !== i) room = Math.min(room, Math.hypot(a - at[i][0], b - at[i][1]));
       button.style.setProperty('--hit', Math.max(18, Math.floor(room)) + 'px');
     }
   }

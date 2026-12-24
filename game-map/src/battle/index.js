@@ -12,7 +12,7 @@ import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { courseReady } from './argos-course.js';
-import { openLanguage } from './copy/index.js';
+import { openLanguage, say } from './copy/index.js';
 import { openTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
@@ -116,7 +116,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => ford.dispose());
   lifetime.defer(() => ford.mesh.removeFromParent());
   scene.draw(ford.mesh);
-  const { tracks } = wireField(renderer, world, start, flight, prepared?.cars, lifetime);
+  const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
@@ -260,7 +260,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const debrief = mountDebrief({
     parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
     halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
-    resortie: operation => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation } })),
+    resortie: (operation, failed) => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation, failed } })),
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;
@@ -333,7 +333,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const meter = openFrameMeter({ renderer, element: document.getElementById('battle-meter') });
   lifetime.defer(() => meter.dispose());
   function step(now) {
-    field.weaveNext(2);
     const dt = clock.step(now, held || paused || debriefHeld);
     if (dt === undefined) { meter.pause(); rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
     meter.begin(now);
@@ -494,9 +493,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
+    /** 전차 위 말풍선에 한 줄을 띄운다. */
+    notice(text) { argos.tell(() => say(text)); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
-      field.weaveOpen();
       hooks.keepTile = field.keepRuins;
       armory.refresh();
       equip();
@@ -504,6 +504,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       if (escort) escort.draw.group.visible = true;
       batches.leave(false);
       field.startDrivers();
+      field.enterStreets();
       paused = entered = true;
     },
     activate() {
@@ -531,7 +532,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
-      field.weaveClose();
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
       hooks.keepTile = undefined;
       debrief.stop();

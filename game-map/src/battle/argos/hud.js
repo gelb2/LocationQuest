@@ -84,6 +84,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
   const top = node('header'), title = label('h2', '아르고스 폭주 — 제로데이 접근 기록');
   const closeButton = node('button', '×'), scroll = node('div'), page = node('div');
   const picker = pickList({ className: 'argos-chapter', label: say('장'), change: value => show(Number(value), 0) });
+  for (const part of picker.children) describe(part, '장');
   archive.id = 'argos-archive';
   archive.dataset.tongue = '';
   archive.setAttribute('aria-labelledby', 'argos-archive-title');
