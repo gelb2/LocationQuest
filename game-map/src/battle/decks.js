@@ -48,7 +48,7 @@ const falling = [];
 
 export function wireDecks(renderer, world) {
   const axis = new THREE.Vector3(), zero = new THREE.Vector3(), railMatrix = new THREE.Matrix4(), { mats } = world, kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
-  const redraw = () => field.shade(), strips = wireStrips(world), shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
+  const redraw = () => field.shade(), strips = wireStrips({ mats, lost: lift }), shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
   /** 칸 하나가 갖는 값. 한강을 건너는 다리는 체력이 줄지 않는다(사용자 지시). */
   const spanOf = (bridge, item, part, own) => {
     const b = {
@@ -97,6 +97,10 @@ export function wireDecks(renderer, world) {
   function split(bridge) {
     if (bridge.split) return;
     bridge.split = true;
+    draw(bridge);
+    hide(bridge);
+  }
+  function draw(bridge) {
     const { deck, tile, spans } = bridge, [ox, oz] = tile.offset, { data } = tile, made = cutCollector();
     withCutPoints(() => {
       assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
@@ -110,7 +114,7 @@ export function wireDecks(renderer, world) {
         const ring = slice(b.ring, dir, from, to);
         if (!ring) return undefined;
         const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), half = { center, ring, holes: [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
-        const grp = strips.take(half);
+        const grp = strips.take(half, b);
         for (const part of parts) {
           clipEach(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]], work, cut => eachPiece(cut, part.material, [center[0], deck.deckY, center[1]], mesh => bindPiece(mesh, grp)));
         }
@@ -119,7 +123,15 @@ export function wireDecks(renderer, world) {
       }).filter(Boolean);
     }
     work.rewind(mark);
-    hide(bridge);
+  }
+  /** 돌아온 조각의 다리. 떠나 있는 동안 그림을 내준 칸이 있으면 다시 짓는다. */
+  function reopen(bridge) {
+    const { spans } = bridge;
+    for (const b of spans) b.away = false;
+    if (!bridge.split || spans.every(b => b.halves.every(half => half.grp))) return;
+    for (const b of spans) drop(b);
+    draw(bridge);
+    for (const b of spans) if (b.state !== 'intact') { b.state = 'ruined'; for (const half of b.halves) lay(b, half); }
   }
 
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
@@ -159,7 +171,9 @@ export function wireDecks(renderer, world) {
   /** 떨어진 조각을 멈춘 자리에 놓고 밟을 수 있는 면으로 만든다. */
   function lay(b, half, { tilt, rest } = restOf(b, half)) {
     const { grp, center, ring, box } = half, { dir } = b, slope = Math.tan(tilt), face = { ring, holes: [] };
-    if (grp) { grp.position.y = rest; grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt); }
+    if (!grp) return; // 그림을 내준 조각은 밟는 면도 없다
+    grp.position.y = rest;
+    grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt);
     half.slab = { b, top: (x, z) => x < box[0] || x > box[2] || z < box[1] || z > box[3] || !containsAt(face, x, z) ? -Infinity : rest - ((x - center[0]) * dir[0] + (z - center[1]) * dir[1]) * slope };
     field.slabs.push(half.slab);
   }
@@ -367,7 +381,7 @@ export function wireDecks(renderer, world) {
     }
     tile.decks = decks.map(deck => {
       const old = kept.get(tile.id + '|' + deck.id);
-      if (old) old.tile = tile;
+      if (old) { old.tile = tile; reopen(old); }
       const bridge = old ?? spansOf(tile, deck, sites);
       bridge.twins = twins.get(deck) ?? [];
       return bridge;
@@ -382,15 +396,21 @@ export function wireDecks(renderer, world) {
     tile.piers = tile.roadsAt = tile.wetAt = undefined;
     for (const bridge of tile.decks ?? []) {
       bridge.spans.forEach(unplace);
-      if (bridge.deck) { if (bridge.tile === tile) bridge.tile = { id: tile.id, offset: tile.offset }; continue; } // 닫힌 조각의 자료를 붙들지 않는다
+      if (bridge.deck) { if (bridge.tile === tile) { bridge.tile = { id: tile.id, offset: tile.offset }; for (const b of bridge.spans) b.away = true; } continue; } // 닫힌 조각의 자료를 붙들지 않는다
       strips.discard(bridge.rest);
       for (const b of bridge.spans) drop(b);
     }
     tile.decks = undefined;
   };
+  /** 떨어진 조각의 밟는 면을 치운다. */
+  function lift(half) {
+    const at = field.slabs.indexOf(half.slab);
+    if (at >= 0) field.slabs.splice(at, 1);
+    half.slab = null;
+  }
   /** 끊긴 칸의 두 조각과 그 위를 밟던 면을 치운다. */
   function drop(b) {
-    for (const half of b.halves) { strips.discard(half); const at = field.slabs.indexOf(half.slab); if (at >= 0) field.slabs.splice(at, 1); }
+    for (const half of b.halves) { strips.discard(half); lift(half); }
     for (let i = falling.length - 1; i >= 0; i--) if (falling[i].b === b) falling.splice(i, 1);
     b.halves = [];
   }
