@@ -73,7 +73,7 @@ import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
-import { rehearseStreet, streetMaterials } from './street-rehearsal.js';
+import { rehearseBridge, rehearseStreet, streetMaterials } from './street-rehearsal.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -1457,12 +1457,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => shapes?.dispose());
   function rehearse() {
     shapes = standIns(stopShapes);
-    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true });
-    lifetime.defer(street.dispose);
-    // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
-    reach.add(street.group);
-    cover?.add(street.group, false);
-    scene.add(street.group);
+    for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true }), rehearseBridge(mats)]) {
+      lifetime.defer(dispose);
+      // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
+      reach.add(group);
+      cover?.add(group, false);
+      scene.add(group);
+    }
   }
   async function prepareDetails(kind, at, schedule, progress) {
     const made = [];

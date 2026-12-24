@@ -1,5 +1,6 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Scene, Texture } from 'three';
 import { sceneResources } from './webgl-resources.js';
@@ -176,6 +177,24 @@ test('비행이 그리지 않는 적 표시를 전투 준비에서 화면에 한
   // 화면에 그릴 때와 버퍼에 그릴 때의 셰이더가 다르므로 화면에 그려야 한다.
   assert.deepEqual(over, [null]);
   assert.equal(target, film.picture);
+});
+
+test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 로딩에서 준비한다', () => {
+  let target = null;
+  const draws = [], renderer = {
+    extensions: { has: () => true }, getDrawingBufferSize: size => size.set(1440, 900),
+    getRenderTarget: () => target, setRenderTarget(next) { target = next; }, render: mesh => draws.push([target, mesh.material]),
+  };
+  const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
+  film.resize(false);
+  target = film.picture;
+  film.prepareMirror();
+  assert.equal(draws.length, 1);
+  assert.match(draws[0][1].fragmentShader, /ground\.a > \.97/);
+  assert.ok(draws[0][0] && draws[0][0] !== film.picture);
+  assert.equal(target, film.picture);
+  const map = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  assert.match(map, /if \(!camera\.userData\.seoulFlight\) world\.film\.prepareMirror\(\);/);
 });
 
 test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크기가 바뀔 때만 다시 준비한다', () => {

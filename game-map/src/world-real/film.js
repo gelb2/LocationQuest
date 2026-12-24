@@ -428,6 +428,11 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       draw(mirrorPass, mirror);
       draw(filmPass, null);
     },
+    /** 비행 없이 바로 연 지도에서 젖은 길의 반사를 한 번 그려 둔다. 첫 그림이 마른 시각이면 길이 젖은 시각으로 바뀔 때 셰이더를 새로 엮었다. */
+    prepareMirror() {
+      const before = renderer.getRenderTarget();
+      try { draw(mirrorPass, mirror); } finally { renderer.setRenderTarget(before); }
+    },
     /** 전투의 첫 그림이 처음 쓰는 화면 셰이더와 버퍼를 준비한다. 비행 그림은 `over`를 그리지 않아서 여기서 한 번 그린다. */
     // 착지할 때 탐색용 버퍼를 반납하고 다시 만들지 않도록 전투 크기로 미리 그린다.
     prepareBattle() {
