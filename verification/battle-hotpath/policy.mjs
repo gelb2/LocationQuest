@@ -6,6 +6,7 @@ const assembly = {
   'battle/batch': 'toned makeBatches/build',
   'battle/contacts': 'openContacts',
   'battle/crumble': 'wireCrumble',
+  'battle/crumble-fall': 'buildingFalls',
   'battle/cut': 'blank makeCutSlot mountPieces',
   'battle/decks': 'wireDecks',
   'battle/dust': 'billows chunkShape crackPicture makeDust ringBuffer',
@@ -122,7 +123,7 @@ const has = (list, key, name) => list[key]?.split(' ').includes(name);
 function nonGraph(file, { target, op, path, expression }) {
   if (op === 'add' && /\.(?:copy|set|multiplyScalar)\([\s\S]*\)$/.test(target)) return true;
   if (op === 'add' && has(collections, file, target)) return true;
-  if (op === 'add' && file === 'battle/crumble' && target === '(b.cleared ??= new Set())') return true;
+  if (op === 'add' && file === 'battle/crumble-grind' && target === '(b.cleared ??= new Set())') return true;
   if (op === 'attach' && target === 'audio' && file === 'battle/index') return true;
   if (file === 'effects/spawn' && ['run.layer', 'session.layer'].includes(target)) return true;
   if (file === 'battle/scene' && ['sprites','batches','super'].includes(target) &&

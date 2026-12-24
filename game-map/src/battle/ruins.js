@@ -4,10 +4,9 @@
 import { Color } from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { ruinView } from './ruin-view.js';
-import { borrowLean, returnLean, setLean, upright, wallDamage } from './wall-damage.js';
+import { borrowLean, returnLean, setLean, wallDamage } from './wall-damage.js';
 import { reserveCover } from '../world-real/occlusion.js';
 import * as THREE from './three.js';
-import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
@@ -22,6 +21,7 @@ import { twin } from './merge.js';
 import { batches } from './scene.js';
 import { bindPiece, clip, clipEach, cutCollector, cutSource, cutCounts, cutEvictions, giveBack, mountPieces, eachPiece, releaseCuts, soup, watchCuts } from './cut.js';
 import { battleWork } from './work.js';
+import { record, turned } from './building-record.js';
 import { wireCrumble } from './crumble.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
@@ -32,32 +32,6 @@ import { late } from '../../../game-mode/src/late.js';
 import { concreteDebris, debris, bldDmgMat, buildInternalCore, debrisGeo, exposedCoreMat, fallingTiers, fracturedChunks, rebarGeo, rebarMat, refBuildings, rubbleGroup, rubbleMat, winMat } from '../../../game-mode/src/world/buildings.js';
 import { camera } from './scene.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
-
-/** 가장 긴 변에 나란한 상자: 가운데, 폭, 깊이, 방향. */
-function turnedBox(ring) {
-  let span = 0, yaw = 0;
-  for (let i = 1; i < ring.length; i++) {
-    const dx = ring[i][0] - ring[i - 1][0], dz = ring[i][1] - ring[i - 1][1], length = Math.hypot(dx, dz);
-    if (length > span) { span = length; yaw = -Math.atan2(dz, dx); }
-  }
-  const cos = Math.cos(yaw), sin = Math.sin(yaw);
-  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-  for (const [x, z] of ring) { const u = x * cos - z * sin, v = x * sin + z * cos; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-  const u = (u0 + u1) / 2, v = (v0 + v1) / 2;
-  return { x: u * cos + v * sin, z: -u * sin + v * cos, w: u1 - u0, d: v1 - v0, yaw };
-}
-
-/** 조각 안 건물 → 전투가 쓰는 건물. 체력·높은 건물 기준·붕괴 방식 고르기는 원본 registerDestructibleBuilding 의 식이다. 40m부터는 원본의 고층 전도 방식으로 넘어진다. */
-function record(tile, item) {
-  const [ox, oz] = tile.offset, move = ring => ring.map(([x, z]) => [x + ox, z + oz]), ring = move(item.ring), box = turnedBox(ring), h = item.heightM, isTall = h > 16, hp = isTall ? Math.round(280 + h * 3.5) : Math.round(125 + h * 2.5);
-  return {
-    name: item.name ?? item.id, id: item.id, key: tile.id + '|' + item.id, item, tile, ring, holes: item.holes.map(move), box: boxOf({ ring }), ...box, baseY: item.baseY, h,
-    group: null, pivot: null, coreMesh: null, hitMeshes: [], tiers: [], isTall, isLandmark: false,
-    collapseMode: h >= 40 ? 'topple' : ['cake', 'shatter', 'scatter'][Math.abs(Math.round(box.x * 5 + box.z * 3)) % 3],
-    hp, maxHp: hp, damageStage: 0, state: 'intact', leanAngle: 0, targetLean: 0, leanAxis: upright,
-    shake: 0, hitCooldown: 0, smokeAcc: 0, rubbleMesh: null, craters: [], ruinH: isTall ? 1.1 : .7, pushed: 0, fellAt: -99, cleared: null, push: null,
-  };
-}
 
 /** 외벽 조각의 상자. 창 한 칸의 폭(2.4m)과 한 층의 높이가 실물 크기로 남도록 칸 수가 다른 세 가지를 둔다. */
 const pieceGeos = [1, 2, 3].map(bays => {
@@ -80,7 +54,7 @@ function emptyBatch() {
   return floorBatch;
 }
 // 잔해 벽 한 칸의 꺾은 점 셋(거리, 높이)과 삼각형 둘의 모서리.
-const bend = new Float64Array(6), turnedAt = [0, 0];
+const bend = new Float64Array(6);
 
 let trims;
 export function wireRuins(renderer, world) {
@@ -577,8 +551,7 @@ export function wireRuins(renderer, world) {
   }
   Object.assign(field, {
     separate: [], rubble, setLean, rehearseCut,
-    /** 건물 축의 점. 배열 하나를 계속 쓰므로 받은 곳에서 바로 읽는다. */
-    turned: (b, u, v) => { const cos = Math.cos(b.yaw), sin = Math.sin(b.yaw); turnedAt[0] = b.x + u * cos + v * sin; turnedAt[1] = b.z - u * sin + v * cos; return turnedAt; },
+    turned,
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
     beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */

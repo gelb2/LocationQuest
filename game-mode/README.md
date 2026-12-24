@@ -471,7 +471,12 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `batch.js` · `sprites.js` | 파편·탄·탄피·충격파와 연기를 인스턴스로 그리기 |
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
 | `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
-| `crumble.js` · `hold.js` | 들이받기, 무너짐, 잔해 다시 밀기, 버티는 시간 |
+| `building-record.js` | 전투가 쓰는 건물 기록과 건물 축의 점 |
+| `crumble.js` | 들이받기·무너짐·갈기를 전투가 부르는 이름에 잇기 |
+| `crumble-push.js` · `hold.js` | 전차와 호위전차가 미는 걸음, 버티는 시간 |
+| `crumble-fall.js` | 떼어 낸 층이 눌려 내려앉는 동안의 기록 |
+| `crumble-grind.js` | 남은 잔해를 궤도로 갈기 |
+| `crumble-dust.js` · `crumble-outline.js` | 부서질 때 나는 먼지·조각·금, 윤곽에서 자리 뽑기 |
 | `flames.js` | 포구·착탄의 불길과 흙 줄기 |
 | `flat-car.js` | 밟힌 차의 모양 |
 | `drivers.js` · `driving.js` | 민간 차량의 상태와 움직임, 값과 셈 |

@@ -36,6 +36,7 @@ const hook = registerHooks({
 });
 const at = path => import(new URL(path, root).href);
 const { wireGround, place, unplace } = await at('game-map/src/battle/ground.js');
+const { turnedBox } = await at('game-map/src/battle/building-record.js');
 const { wireCrumble } = await at('game-map/src/battle/crumble.js');
 const { wireDecks } = await at('game-map/src/battle/decks.js');
 const { wireNavigation } = await at('game-map/src/battle/navigation.js');
@@ -95,9 +96,6 @@ wireGround({ frame, ground: () => 0 });
 wireCrumble();
 wireDecks(null, { mats });
 
-// 게임 파일에 적힌 함수는 그대로 꺼내 쓴다. 화면 모듈을 함께 읽지 않는다.
-// ruins.js 의 건물 기록 가운데 충돌이 읽는 값.
-const ruinsBox = new Function('boxOf', readFileSync(new URL('game-map/src/battle/ruins.js', root), 'utf8').match(/function turnedBox[\s\S]*?\n}\n/)[0] + 'return turnedBox;')(boxOf);
 const scenes = new Map(), fallen = new Set();
 function sceneFor(id) {
   let made = scenes.get(id);
@@ -133,7 +131,7 @@ function open(id) {
   field.tiles.set(id, tile);
   tile.houses = data.structures.buildings.map(item => {
     const move = ring => ring.map(([x, z]) => [x + ox, z + oz]), ring = move(item.ring), h = item.heightM;
-    const b = { name: item.name ?? item.id, id: item.id, key: id + '|' + item.id, item, tile, ring, holes: item.holes.map(move), box: boxOf({ ring }), ...ruinsBox(ring), baseY: item.baseY, h,
+    const b = { name: item.name ?? item.id, id: item.id, key: id + '|' + item.id, item, tile, ring, holes: item.holes.map(move), box: boxOf({ ring }), ...turnedBox(ring), baseY: item.baseY, h,
       isTall: h > 16, state: fallen.has(id + '|' + item.id) ? 'collapsing' : 'intact', pushed: 0, shake: 0, hitCooldown: 0 };
     place(b);
     return b;
