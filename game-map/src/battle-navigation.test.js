@@ -24,7 +24,7 @@ test('도로망의 긴 직선 중간에서 실제 상판 폭을 따라가고 원
   assert.equal(path.at(-1), source.at(-1));
   assert.equal(source.length, 3);
   assert.ok(path.every(([x, z], i) => !i || Math.hypot(x - path[i - 1][0], z - path[i - 1][1]) <= 32.01));
-  const span = { state: 'intact', isDeck: true, lasting: true, deck: {}, deckY: 20, dir: [0, -1],
+  const span = { state: 'intact', isDeck: true, lasting: true, deck: {}, deckY: 20, dir: [0, -1], holes: [],
     ring: [[-22, -128], [4, -128], [4, -512], [-22, -512], [-22, -128]] };
   const field = { hanAt: () => true, cellOf: () => [span] };
   assert.deepEqual(bridgePoint(path, 8, { x: 0, y: 20, z: -224 }, field), [-9, -256]);
@@ -117,12 +117,25 @@ test('시작점이 도로에서 600m 밖이면 가장 가까운 마른 도로부
 test('상·하행이 갈라진 다리에서는 합친 폭이 아니라 타고 있는 갈래의 가운데를 달린다', () => {
   // 북쪽으로 달린다. 너비 8m와 14m인 두 갈래 사이 9m가 물이고, 두 갈래는 z 0 남쪽에서 붙는다.
   const ring = [[-16, 40], [15, 40], [15, -200], [1, -200], [1, 0], [-8, 0], [-8, -200], [-16, -200], [-16, 40]];
-  const span = { isDeck: true, lasting: true, state: 'intact', deck: {}, deckY: 20, dir: [0, 1], ring };
+  const span = { isDeck: true, lasting: true, state: 'intact', deck: {}, deckY: 20, dir: [0, 1], ring, holes: [] };
   const field = { hanAt: () => true, cellOf: () => [span], deckAt: () => span };
   const [x] = bridgePoint([[2, -60], [2, -90]], 0, { x: 2, y: 20, z: -40 }, field);
   assert.equal(x, 8);
   const [other] = bridgePoint([[-10, -60], [-10, -90]], 0, { x: -10, y: 20, z: -40 }, field);
   assert.equal(other, -12);
+});
+
+test('넓은 상판 안쪽의 길 점은 상판에 붙은 연결로로 옮기지 않고, 가장자리의 점만 가운데로 옮긴다', () => {
+  // 한남대교 북쪽의 배치. 폭 26m 상판의 동쪽 가장자리 바깥에 폭 6.5m 연결로가 나란하다.
+  const span = { isDeck: true, lasting: true, state: 'intact', deck: {}, deckY: 20, dir: [0, 1], holes: [], ring: [[-13, 0], [13, 0], [13, -400], [-13, -400], [-13, 0]] };
+  const ramp = { isDeck: true, lasting: true, state: 'intact', rows: [[0], [-400]].map(([z]) => ({ l: [14, z], r: [20.5, z], y: 20 })) };
+  const tank = { x: 17, y: 20, z: -80 }, field = { hanAt: () => true, cellOf: () => [span, ramp], deckAt: () => ({ bridge: ramp }) };
+  ramp.bridge = ramp;
+  assert.equal(bridgePoint([[6, -100], [6, -130]], 0, tank, field), undefined);
+  const edge = bridgePoint([[11, -100], [11, -130]], 0, { ...tank, x: 0 }, { ...field, cellOf: () => [span], deckAt: () => span });
+  assert.deepEqual(edge, [0, -100]);
+  // 연결로가 더 가까운 가장자리의 점도 상판에 남는다.
+  assert.deepEqual(bridgePoint([[11, -100], [11, -130]], 0, tank, field), [0, -100]);
 });
 
 test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
