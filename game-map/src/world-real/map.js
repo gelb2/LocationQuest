@@ -550,10 +550,11 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       explored ||= !battle;
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
-      route.follow(camera);
+      if (!battle) route.follow(camera);
+      route.draw(!battle);
       const near = !battle && close && camera.isPerspectiveCamera;
       if (!battle && !flyover) heights?.settle(raised);
-      beacon.draw(!battle && (near || still));
+      beacon.draw(battle || near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
@@ -586,6 +587,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       flowing = performance.now() - movedAt < 900;
       relight(true);
       dirty = true;
+    }
+    /** 가까이 보려고 숨긴 나무·차·소품을 다시 보인다. 숨긴 것이 없으면 조각을 훑지 않는다. */
+    function showAll(target) {
+      if (!close) return;
+      close = undefined;
+      world.keepClear(undefined, target);
     }
     function relight(moving = false) {
       const { camera, target } = flyover ?? battle ?? cameras;
@@ -945,6 +952,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           entryLoading = undefined;
           world.approach(flightFocus());
           flightTime = undefined;
+          showAll(next.target);
+          beacon.draw(true);
+          route.draw(false);
           cameras.release();
           resize();
           relight();
@@ -1059,7 +1069,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           world.approach();
           cameras.release();
           battle = prepared;
-          close = undefined;
+          showAll(battle.target);
           battle.advertise(ads?.ground?.field);
           battle.enter();
           gatherLights(renderer, world, battle.camera);

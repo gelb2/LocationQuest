@@ -1,7 +1,7 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
 import { watchRelease } from './new-release.js';
-import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
+import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
@@ -231,8 +231,8 @@ export function startMappedExplorer(configuration, boot, cover) {
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
     const list=regionList(listed.regions,region.id,chosen=>{
       if(renderer?.tiled&&!board)return moveRegion(chosen);
-      const address=new URLSearchParams(location.search);
-      address.set('view',mode??loading??'3d');address.set('region',chosen);address.delete('spot');address.delete('name');
+      const address=new URLSearchParams(regionAddress(location.search,chosen));
+      address.set('view',mode??loading??'3d');
       location.assign('?'+address);
     });
     if(chrome){
@@ -351,9 +351,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     stageNote.hidden=true;
     stops.replaceChildren();stopButtons=[];printStops();
     showRegion();
-    const address=new URLSearchParams(location.search);
-    address.set('region',id);address.delete('spot');address.delete('name');
-    history.replaceState(null,'','?'+address);
+    history.replaceState(null,'',regionAddress(location.search,id));
     // 받침이 있는 이름 뒤에는 '으로'를 붙인다. ㄹ 받침은 '로'다.
     const last=next.title.charCodeAt(next.title.length-1)-0xac00, tail=last>=0&&last<11172&&last%28&&last%28!==8?'으로':'로';
     status.textContent=next.title+tail+' 옮겼습니다.';
@@ -583,6 +581,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
       }
+      if(candidate.battleReady)guard.ready();
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring&&!keep) candidate.restore(kept.view);
       printStops();
@@ -886,12 +885,15 @@ export function startMappedExplorer(configuration, boot, cover) {
     if(watch!==undefined)navigator.geolocation.clearWatch(watch);
     let first=true;
     watch=navigator.geolocation.watchPosition(({coords})=>{
-      if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
+      const here=live?.locate(coords);
+      // 전투와 첫 화면에서는 위치만 적는다. 탐색으로 돌아오면 그 자리에 보인다.
+      if(battle||boot?.onScreen){if(here){first=false;locate.setAttribute('aria-pressed','true');}return;}
+      if(!here){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
       if(first)select(data.places.landmarks.indexOf(live.self),false);
       else{renderer?.refresh();guide();}
       first=false;
       locate.setAttribute('aria-pressed','true');
-    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');chrome?.open(true);},
+    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');if(!battle&&!boot?.onScreen)chrome?.open(true);},
     {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   });
   const times=Object.keys(dayTimes), nextTime=()=>times[(times.indexOf(time)+1)%times.length];
