@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // node verification/check-explore-move.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [구역,…] [가까운 거리 m]
 // 첫 화면에서 탐색으로 들어가 동네 단추로 다섯 곳을 차례로 옮긴다. 20초 안에 조각이 다 서지 않거나, 숨은 묶음이나 가까운 먼 상자 건물이 남으면 실패한다.
+// 장소 판의 목록을 끝까지 밀었을 때 닫기 단추가 판 밖으로 나가도 실패한다.
 // 가까운 거리는 보는 곳에서 700m다. 탐색에서 위에서 볼 때는 모든 기기가 820m 안의 조각을 연다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -13,7 +14,7 @@ const places = { hongdae: ['places', '홍대'], namsan: ['places', '남산'], ja
 const [origin, out, engine, shape, pick = Object.keys(places).join(), near = 700] = process.argv.slice(2), ids = pick.split(',');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ids.every(id => places[id]) && Number(near) > 0);
-const report = { engine, shape, near: Number(near), errors: [], places: {}, missedTaps: 0, passed: false };
+const report = { engine, shape, near: Number(near), errors: [], places: {}, missedTaps: 0, close: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
 let browser, page;
@@ -73,7 +74,18 @@ try {
     await press(row);
     const from = Date.now();
     const close = page.locator('.place-close').first();
-    if (await close.isVisible()) await press(close);
+    // 목록을 끝까지 밀어도 닫기 단추는 판 안에 남아 눌린다.
+    if (await close.isVisible()) {
+      const held = await close.evaluate(button => {
+        const panel = button.closest('.trail-panel');
+        panel.scrollTop = panel.scrollHeight;
+        const box = button.getBoundingClientRect(), frame = panel.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return { scrolled: Math.round(panel.scrollTop), inside: box.top >= frame.top && box.bottom <= frame.bottom && button.contains(hit) };
+      });
+      report.close.push(held);
+      await press(close);
+    }
     let seen, ready;
     do {
       await page.waitForTimeout(500);
@@ -86,6 +98,7 @@ try {
     await page.screenshot({ path: join(out, `${engine}-${shape}-${id}.jpg`), type: 'jpeg', quality: 84 });
   }
   assert.deepEqual(Object.entries(report.places).filter(([, place]) => !place.ready).map(([id]) => places[id][1]), [], '옮긴 동네에 숨은 조각이나 먼 상자 건물이 남았다');
+  assert.ok(report.close.length && report.close.every(({ inside }) => inside), '목록을 밀면 닫기 단추가 판 밖으로 나간다');
   assert.deepEqual(report.errors, []);
   report.passed = true;
 } catch (error) {
@@ -95,5 +108,5 @@ try {
 } finally {
   await browser?.close();
   await writeFile(join(out, `${engine}-${shape}-explore-move.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ engine, shape, passed: report.passed, failure: report.failure?.slice(0, 300), places: report.places, missedTaps: report.missedTaps, errors: report.errors.slice(0, 4), screen: report.screen }));
+  console.log(JSON.stringify({ engine, shape, passed: report.passed, failure: report.failure?.slice(0, 300), places: report.places, missedTaps: report.missedTaps, close: report.close, errors: report.errors.slice(0, 4), screen: report.screen }));
 }
