@@ -347,7 +347,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     region=next;
     data={...found,places:{...found.places,landmarks:[...kept,...found.places.landmarks.map(moved)]}};
     const [west,north,east,south]=found.manifest.focus??found.manifest.bounds;
-    renderer.moveTo(data.places.landmarks,[(west+east)/2+dx,(north+south)/2+dz]);
+    renderer.moveTo(data.places.landmarks,[(west+east)/2+dx,(north+south)/2+dz],true);
     selected=-1;goal=undefined;walked=undefined;network=undefined;loaded=undefined;ringLoaded=undefined;
     stageNote.hidden=true;
     stops.replaceChildren();stopButtons=[];printStops();

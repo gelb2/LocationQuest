@@ -1111,7 +1111,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       zoom: cameras.zoom,
       /** On a map of tiles: shows another neighbourhood and its places without opening the map again. */
-      moveTo(places, [x, z]) {
+      moveTo(places, [x, z], region) {
         markers.dispose();
         world.places(places);
         heights?.set(places);
@@ -1120,7 +1120,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         close = undefined;
         route.show();
         beacon.hide();
-        cameras.moveTo([x, z]);
+        cameras.moveTo([x, z], region);
         relight();
       },
       tiled: Boolean(tiles),

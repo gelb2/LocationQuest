@@ -234,11 +234,12 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
       streetView = undefined;
       view(near ? close : overview, new THREE.Vector3(...target), new THREE.Vector3(...offset), zoom);
     },
-    /** Looks from above at another neighbourhood, keeping the angle and the enlargement. */
-    moveTo([x, z]) {
+    /** Looks from above at another neighbourhood, keeping the angle and the enlargement. `region`: a picked region, where reset() returns from now on. */
+    moveTo([x, z], region = false) {
       streetView = undefined;
       const offset = overview.position.clone().sub(overviewTarget);
       const target = new THREE.Vector3(x, Math.max(11, ground(x, z)), z);
+      if (region) center.copy(target);
       view(overview, target, orbit.object === overview ? offset : overviewOffset, orbit.object === overview ? overview.zoom : narrow ? 1.12 : 1);
     },
     focus(place, preset) {
