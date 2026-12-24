@@ -1304,7 +1304,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return false;
     // 전투를 준비할 때(`opened` 가 거짓)는 자리를 바로 비운다.
     }, tile => opened || fighting || fromFlight.has(tile) && !inView(tile, undefined, true), retire, close);
-    streamRequests(tiles, opened ? want : want.slice(0, 1), fetching, id => {
+    streamRequests(tiles, opened ? want : want.slice(0, 1), preparingView ? slots.length : fetching, id => {
       if (!index.tiles[id]) return false;
       if (!slots.some(slot => !slot.tile)) {
         // The farthest tile no one needs gives up its slot.
@@ -1424,8 +1424,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     coverOwner(tileId, building) { const tile = building && cover && tiles.get(tileId); return tile ? cover.owner(tile, building) : 0; },
     get subjects() { return []; },
     tops: new Map(),
-    /** The tiles that hold where the camera first looks, built before the first picture. */
-    async opening(target, close) {
+    /** The tiles that hold where the camera first looks, built before the first picture. `whole` 이면 둘레까지 막 뒤에서 세울 지도라 가운데와 함께 받고 푼다. */
+    async opening(target, close, whole) {
       startsClose = close;
       cameraTarget.copy(board?.center ?? target);
       // A board needs all its edges for the first picture. The continuous map starts at the aim.
@@ -1433,15 +1433,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const id of board.ids) open(id);
       } else {
         if (close) gaze.stand(target);
-        opened = false;
-        stream(target, 0);
+        opened = preparingView = Boolean(whole);
+        stream(target, 0, whole);
         opened = true;
       }
       // The south edge of the summit tile lies only 112 m from the tower.
       // Build the adjoining canopy before descent, leaving street details until landing.
       const [east, north] = index.regions[region];
-      const summit = opensOnTower && close && !board &&
-        Math.hypot(east + target.x - towerSite[0], north - target.z - towerSite[1]) < 10;
+      const summit = opensOnTower && close && !board && Math.hypot(east + target.x - towerSite[0], north - target.z - towerSite[1]) < 10;
       // The wide approach has no street-level eye. The first live camera
       // update queues close details for the actual eye, not the tower shaft.
       if (summit) gaze.stand();
@@ -1457,14 +1456,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         while (first.some(tile => tile.state === 'fetching' || busy(tile))) {
           // No animation is running yet. The four summit tiles get a longer turn before the first frame.
           const batch = seoulCity && close && !board;
-          grow(performance.now() + (summit ? 24 : 12), true, batch);
-          await new Promise(resolve => setTimeout(resolve, batch ? 1 : 8));
+          if (whole) stream(target, 0, true);
+          grow(performance.now() + (summit || whole ? 24 : 12), true, batch);
+          await new Promise(resolve => setTimeout(resolve, batch || whole ? 1 : 8));
           signal?.throwIfAborted();
         }
         openedScene = true;
         if (!board) models.prefetch(cityModels);
       } finally {
-        clearInterval(queueing);
+        clearInterval(queueing); preparingView = false;
       }
       if (board) {
         if (first.some(tile => !tile.terrainAt)) throw new Error('남산 지도 조각을 열지 못했습니다.');
@@ -1639,7 +1639,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         return await raiseTiles(schedule, () => {
           cameraTarget.copy(target);
           stream(target, lastTime, gaze.look(camera, target, true));
-          raise(8);
+          raise(24);
           return count(frame.around(target.x, target.z, reachNow).map(({ id }) => id).filter(id => index.tiles[id] && (whole || inView({ offset: frame.middle(id) }, undefined, true))));
         }, progress, stopIf(until, () => closed), ground);
       } finally { preparingView = false; }

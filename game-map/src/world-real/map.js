@@ -75,7 +75,7 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
   const at = places.modelAt(spot) ?? spot?.point;
   const center = tiles.recovery ? tiles.at : at;
   const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
-  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
+  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)), !tiles.battle && !tiles.board);
   // The places' heights come from the tiles now that the ground under them has arrived.
   heights.set(data.places.landmarks);
 }
