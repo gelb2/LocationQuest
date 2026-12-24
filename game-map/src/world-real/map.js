@@ -239,7 +239,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
-    // 비행하는 첫 화면도 로딩에서 준비를 끝낸다. 그 뒤 버튼을 눌러도 더 받는 것이 없다.
+    // 비행하는 첫 화면도 로딩에서 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
     let ads, lastGlow = 0;
     async function openAds() {
       try {
@@ -254,7 +254,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
     }
     const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
-    if (withAds) await openAds();
+    if (withAds) { relight(); await openAds(); }
     if (flyover) {
       cameras.release();
       relight();

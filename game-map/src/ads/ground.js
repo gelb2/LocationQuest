@@ -13,6 +13,7 @@ import { boardPieces, canonical, ledPitch, pieceColor, screens } from './ground-
 import { maxPanels } from './id-pass.js';
 import { isCloth, readTile } from './sites.js';
 import { adTruck, adTrucks } from './trucks.js';
+import { weaveFor } from './weave.js';
 
 // 빛: 낮에도 전광판은 스스로 빛나고, 밤에는 더 밝다. 인쇄 광고판·광고탑은 밤에 조명을 받고, 쉘터 광고 상자는 뒤에서 비춘다.
 export const glow = { screen: [.55, 1.5], pole: [.55, 1.5], board: [0, .55], column: [0, .6], shelter: [.12, .9] };
@@ -129,7 +130,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
   scene.add(group);
   const board = nearestArt(adTruck.panel[0] / adTruck.panel[1], arts), [boardX, boardY] = fitOf(adTruck.panel[0] / adTruck.panel[1], arts[board].aspect);
   const trucks = adTrucks({ scene, material, body: bodyMaterial, layer: board, fit: [boardX, .5 - .5 * boardX, boardY, .5 - .5 * boardY], lamp: 0 });
-  if (renderer.compileAsync) for (const made of [group, trucks.group]) await renderer.compileAsync(made, new THREE.PerspectiveCamera(57, 1, .8, 9500), scene);
+  for (const made of [group, trucks.group]) await weaveFor(renderer, world.film?.picture, made, scene);
 
   const shown = new Int32Array(most), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), ready = new Uint8Array(middles.length), standing = new Array(middles.length);
   const loose = new Float32Array(16), frustum = new THREE.Frustum(), view = new THREE.Matrix4(), toCamera = new THREE.Vector3(), sphere = new THREE.Sphere();

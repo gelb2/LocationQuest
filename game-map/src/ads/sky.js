@@ -11,6 +11,7 @@ import { idPass } from './id-pass.js';
 import { readSkyModels, skyMesh } from './models.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
 import { loadTexture } from './texture.js';
+import { weaveFor } from './weave.js';
 
 // 비행선 옆면 판의 자리: 몸통 가운데에서 옆으로 12.35m, 앞으로 12m.
 const side = 12.35, along = -12;
@@ -61,11 +62,9 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
     panel.rotation.y = sign * Math.PI / 2;
     airship.body.add(panel);
   }
-  if (renderer.compileAsync) {
-    // 판정 셰이더도 함께 엮어 첫 판정 때 멈추지 않게 한다.
-    await renderer.compileAsync(group, new THREE.PerspectiveCamera(57, 1, .8, 9500), scene);
-    await renderer.compileAsync(id.mesh, new THREE.PerspectiveCamera(57, 1, .8, 9500));
-  }
+  await weaveFor(renderer, world.film?.picture, group, scene);
+  // 판정 셰이더도 함께 엮어 첫 판정 때 멈추지 않게 한다.
+  await id.weave?.();
 
   const order = [transport, airship, duster];
   let current = null, waitUntil = 0, turn = 0, trial = 0, measuring = false, lastMeasure = 0, lastUpdate = 0, lastLook = 0, token = '', since = -1, best = 0, counted = false, sortie = 0;
