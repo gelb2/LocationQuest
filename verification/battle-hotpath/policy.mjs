@@ -33,6 +33,7 @@ const assembly = {
   'battle/ruins': 'wireRuins',
   'battle/shadow': 'unitShadows',
   'battle/sight-pool': 'sightPool/prepare',
+  'battle/smoke': 'battleSmoke',
   'battle/sprites': 'makeSprites makeSprites/create',
   'battle/contact-shades': 'contactShades',
   'battle/fallen-fixtures': 'fallenFixtures stockFixtures',

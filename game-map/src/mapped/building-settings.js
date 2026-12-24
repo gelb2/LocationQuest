@@ -3,7 +3,7 @@
 import seoulZones from '../../geodata/cities/seoul/zone-tiles.json' with { type: 'json' };
 import { drain } from '../world-real/steps.js';
 import { checkSettings, mergeSettings } from '../../../src/shared/buildings/contract.mjs';
-import { patience } from '../patience.js';
+import { patience } from './patience.js';
 
 // 제작기와 같은 구역 분할표로 서울 전체 지도를 구분한다. 편집기와 일부 구역만 실은 지도는 설정도 일부만 실을 수 있다.
 const seoulIds = Object.values(seoulZones).flat();

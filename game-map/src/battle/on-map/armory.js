@@ -26,15 +26,19 @@ export function armoryOnMap({ world, prepare, reduced, gate, flight, warm, sessi
   return {
     /** 지도 대신 그릴 것. 무장고를 닫으면 없다. */
     get over() { return view && over; },
-    /** 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. */
-    async open(at, cover) {
+    /** 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. `signal` 이 끝나면 준비하던 무장고는 열지 않고 연 무장고는 닫는다. */
+    async open(at, cover, signal) {
       if (gate.closed || session.now) return;
       spots.point(at, spot);
       const shown = await ready(cover);
+      if (signal?.aborted) return;
+      const shut = () => shown.armory.shut();
       shown.previewLights(true);
       view = shown;
+      signal?.addEventListener('abort', shut, { once: true });
       try { await shown.armory.open({ tabs: true }); }
       finally {
+        signal?.removeEventListener('abort', shut);
         view = undefined;
         shown.previewLights(false);
         world.approach(flight.aimed ?? spot);

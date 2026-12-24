@@ -79,9 +79,9 @@ test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 
 });
 
 test('전투를 열지 못한 일을 세고, 탐색과 전투의 화면 이름을 가른다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const start = explorer.indexOf('async function changeMode('), failed = explorer.slice(explorer.indexOf('}catch(error){', start), explorer.indexOf('}finally{', start));
-  assert.match(failed, /tellFailure\(next\?'battle_failed':'map_failed'\)/);
+  const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function change('), failed = source.slice(source.indexOf('} catch (error) {', start), source.indexOf('} finally {', start));
+  assert.match(failed, /tellFailure\(next \? 'battle_failed' : 'map_failed'\)/);
   const sent = [], send = (url, { body }) => { sent.push(...JSON.parse(body).failures); return Promise.resolve(); };
   tellFailure('battle_failed', { place: { search: '?view=3d' }, send });
   tellFailure('graphics_lost', { place: { search: '?view=3d&battle=1' }, send });
@@ -106,7 +106,7 @@ test('잡지 못한 스크립트 오류는 탐색과 전투에서 한 번씩만 
 });
 
 test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않고 실패를 알린다', () => {
-  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(source, /const index=await loadIndex\(\);/);
-  assert.doesNotMatch(source, /const index=await indexed\(\);\s+if\(stale\(\)\)return;\s+tileIndex=index;/);
+  const source = readFileSync(new URL('./mapped/opening/index.js', import.meta.url), 'utf8');
+  assert.match(source, /const index = await files\.load\(\);\s+if \(stale\(\)\) return;\s+tileIndex = index;/);
+  assert.doesNotMatch(source, /files\.index\(\)/);
 });

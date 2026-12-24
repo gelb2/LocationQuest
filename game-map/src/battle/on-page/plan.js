@@ -23,7 +23,7 @@ export function operationPlan({ city, base, files, guard }) {
     },
     /** 탐색 지도의 로딩에서 작전 지도 자료도 함께 받아, 투입 단추를 누른 뒤 새로 받는 파일이 없게 한다. */
     async ready(index, signal) {
-      const made = await readyOperation(async life => (await import('../operation.js')).prepareOperation({ index, city, base, signal: life }), signal);
+      const made = await readyOperation(async life => (await import('../operation.js')).prepareOperation({ index, base, signal: life }), signal);
       prepared ??= made;
     },
     release() { prepared?.releasePanel?.(); },
@@ -33,20 +33,28 @@ export function operationPlan({ city, base, files, guard }) {
       if (!index) throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       const { openOperation } = prepared ?? await import('../operation.js');
       if (cancelled()) return undefined;
-      return openOperation({ index, city, base, prepared, cancelled, center: center(),
+      // 투입 화면이 닫히면 그 위에 연 무장고도 닫고, 하던 준비가 끝난 뒤에 다음 화면으로 간다.
+      const life = new AbortController();
+      let arming;
+      const arm = async at => {
+        await map.standing();
+        if (life.signal.aborted) return;
+        await map.tiled();
+        const mode = map.renderer()?.mode;
+        if (!mode || life.signal.aborted) return;
+        // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
+        const waiting = mode.battleReady ? undefined : cover();
+        try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); }
+      };
+      const chosen = await openOperation({ index, city, base, prepared, cancelled, center: center(),
         async preview(at) {
           await map.standing();
           if (open) map.renderer()?.mode?.previewOperation(at);
         },
-        async armory(at) {
-          await map.standing();
-          await map.tiled();
-          const mode = map.renderer()?.mode;
-          if (!mode) return;
-          // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
-          const waiting = mode.battleReady ? undefined : cover();
-          try { await guard.run(() => mode.openArmory(at, waiting)); } finally { waiting?.close(); }
-        } });
+        armory: at => arming = arm(at) }).finally(() => life.abort());
+      // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.
+      await arming?.catch(() => {});
+      return chosen;
     },
     index: files.index,
     /** 출발지의 위도와 경도. */

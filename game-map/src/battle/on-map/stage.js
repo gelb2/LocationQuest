@@ -9,6 +9,7 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
   async function descend(start, focus) {
     const { prepared } = session;
     await world.prepareBattleDetails(prepared.view.tank, prepare);
+    await world.prepareBattlePlans(prepared.camera, prepared.target, prepare);
     prepared.previewLights(true);
     await warm.hold(async () => {
       try { await world.warmBattleScene(prepared.camera, warm.output, prepare); }

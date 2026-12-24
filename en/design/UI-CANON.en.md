@@ -126,6 +126,8 @@ Use the same colors and flat buttons for the game map's buttons, titles, panels 
 
 Turning on `내 위치` (My location) shows the player's position and the walking route. Pressing it again stops location updates and removes both. If location permission is off, the button turns off and a message asks the player to allow location in the browser settings. If no signal arrives, the map says so once and keeps looking. If the signal is lost after the position is shown, the last position stays. The messages are in four languages. [My location](../../game-map/src/mapped/my-location.js)
 
+The close button of the place panel stays at the top of the panel however far the list is scrolled. [Panel styles](../../game-map/src/explore.css) · [Check](../../verification/check-explore-move.mjs)
+
 ## Motion and screen review
 
 Use 120~180ms as the target for transitions triggered by user actions. On the first view of the success screen, animate the stamp, the map and course progress lighting up, the score, and the new rank in that order within 1.3 seconds. Play sounds and vibrations in the same order. When the map first opens, the diamond marking the next place drops into position once. It stays still when the map reopens. Do not make timers, errors or pins repeatedly bounce or flash. When reduced motion is enabled, apply panel and camera movements immediately and stop nonessential ambient animations, vibration and map ambience. The timer display and render loop do not call the API or database.

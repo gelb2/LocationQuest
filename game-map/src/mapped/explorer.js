@@ -181,7 +181,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
@@ -194,6 +194,12 @@ export function startMappedExplorer(configuration, boot, cover) {
       scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
     ]);
     if (left()) await never();
+  }
+  /** 무장고를 보려고 만든 3D 지도를 뒤에 두고 2D 지도로 돌아왔다. */
+  function aside({ mode, data: { places: { landmarks } } }) {
+    explore.stops.drop(); explore.stops.print(landmarks);
+    modeForControls(mode);
+    explore.titles.show();
   }
   function rename() { nameSwitch(switcher, modes.battle, city); }
   function modeForControls(view) {

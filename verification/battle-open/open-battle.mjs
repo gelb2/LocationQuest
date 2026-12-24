@@ -3,6 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { any, openPage, THREE } from './open.mjs';
 
+// 빌드가 채우는 값이다(vite.config.js). 치트는 켜지 않는다.
+globalThis.__LQ_CHEAT__ = false;
 const file = path => JSON.parse(readFileSync(new URL('../../game-map/' + path, import.meta.url)));
 const operation = { origin: { id: 'jongno', name: '종로', at: [0, 0] }, yaw: 0, plan: 'short', names: ['신림동'], stops: [{ id: 'sillim_dong', name: '신림동', at: [400, 900] }], metres: 1200, fresh: true };
 

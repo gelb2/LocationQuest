@@ -68,6 +68,7 @@ export async function scenes() {
       flattenCar: (c, how) => { say('눌린 차')(c.x, c.z, c.yaw, how); return { id: calls.length }; }, pressWreck: say('밟은 차체'), puff: say('연기'),
     });
     wireDrivers();
+    field.startDrivers();
     // 길 사이의 건물, 셋째 세로길의 다리(물 위), 잔해가 남은 무너진 집, 가운데 가로길의 분리대.
     for (let i = 0; i < size - 1; i++) for (let k = 0; k < size - 1; k++) things.push({ x: i * block + 45, z: k * block + 45, w: 33, d: 33, state: 'intact' });
     const deck = { isDeck: true, state: 'intact', x: 360, z: 217, w: 7, d: 20, deckY: land(360, 217) };
@@ -75,7 +76,8 @@ export async function scenes() {
     const tiles = [0, 1].map(k => ({ id: 'c' + k, offset: [0, 0], data: { street: { fences: !k ? [{ role: 'weir', path: [[0, 0], [9, 9]] }, { role: 'wall' }] : [{ role: 'median', path: [[20, 180], [70, 180], [160, 180]] }] } } }));
     const crews = tiles.map((tile, k) => {
       const routes = streets(0), cars = Array.from({ length: 38 }, (_, i) => ({ route: routes[(i * 7 + k * 3) % routes.length], start: i * 61 + k * 23, speed: 8 + i % 5, color: i % 4 }));
-      return hooks.drive(tile, routes, cars, i => ['sedan', 'suv', 'truck'][i % 3]);
+      tile.traffic = { routes, cars, kindOf: i => ['sedan', 'suv', 'truck'][i % 3] };
+      return hooks.drive(tile, k * 3);
     });
     const model = { position: { set: (...v) => { model.at = v; } }, rotation: { set: (...v) => { model.turn = v; } } };
     let time = 0;
@@ -117,7 +119,8 @@ export async function scenes() {
     for (const w of field.drivers.wrecks.filter(each => each.burnt).slice(0, 2)) { Object.assign(position, { x: w.x, z: w.z }); run('차체를 밟음', 1); }
     field.closeDrivers(tiles[1]); crews.pop(); mark('조각 닫기');
     run('분리대가 사라진 길', 8, t => { if (t < .02) field.shock(90, 180, .6); });
-    crews.push(hooks.drive(tiles[1], streets(0), [], () => 'sedan')); mark('조각 다시 열기');
+    tiles[1].traffic = { routes: streets(0), cars: [], kindOf: () => 'sedan' };
+    crews.push(hooks.drive(tiles[1])); mark('조각 다시 열기');
     Object.assign(position, { x: 0, z: 0 });
     field.restoreDrivers(); mark('되살리기');
     run('되살린 뒤', 4);

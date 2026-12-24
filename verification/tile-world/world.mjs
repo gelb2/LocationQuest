@@ -87,7 +87,7 @@ const stands = {
   makeRoofProps: () => ({ group: new THREE.Group(), material: material(), dispose() {}, update() {}, add: tile => say('옥상', tile.id), remove: tile => say('옥상 빼기', tile.id) }),
   makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add: tile => say('소품', tile.id), remove: tile => say('소품 빼기', tile.id), counts: () => 0, bytes: () => 0 }),
   mappedLighting: () => ({ sun: new THREE.DirectionalLight(), dispose() {}, follow() {}, apply() {} }),
-  makeFilm: () => ({ dispose() {}, light() {}, reach() {}, far() {}, warmTarget: () => null }),
+  makeFilm: () => ({ dispose() {}, settle() {}, light() {}, reach() {}, far() {}, warmTarget: () => null }),
   signPool: () => ({ fill() {} }), roadWordSheet: () => ({ material: material() }),
   makeDetailRange: () => ({ *addSteps() {}, update() {}, *prepareBattle() {}, *prepareExplore() {}, keepClear() {} }),
   makeBuildingUse: () => ({ model() {}, drawn() {}, fallback() {}, fallbackAll() {}, list: () => [] }),
@@ -139,7 +139,7 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
   const cleanup = [], leaving = new AbortController();
   const lifetime = { defer: work => cleanup.push(work) };
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
-    initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async () => {}, extensions: { has: () => true } });
+    initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async group => { group.traverse(() => {}); }, extensions: { has: () => true } });
   const world = await buildTileWorld(renderer, { index, region: 'here', base: '/', start: start.toArray(), city: { id: 'seoul', far: { spanM: 1 } }, battle: roams, battleReady: true, flyover: flight }, { lifetime, signal: leaving.signal, guest: Promise.resolve(stands.hooks), time: 'day' });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000);
   let seconds = 1;

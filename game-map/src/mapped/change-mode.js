@@ -1,4 +1,5 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
+import { firstScreen } from '../boot.js';
 import { modeHistory } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
 import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
@@ -7,7 +8,7 @@ const never = () => new Promise(() => {});
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
- * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 */
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening;
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error));
@@ -110,6 +111,8 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       console.error(error);
     } finally {
       plan.end(map.renderer);
+      const back = map.setAside();
+      if (back) page.aside(back);
       visits.resume();
     }
   }
@@ -157,6 +160,13 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
   /** 뒤로 가기와 앞으로 가기가 고른 주소의 화면으로 바꾼다. */
   async function restore(to) {
     page.leaving();
+    // 지도 주소로 연 페이지에는 첫 화면이 없다.
+    if (!boot && firstScreen(location.pathname, to)) {
+      field.drop();
+      battle = false;
+      reloadInFront();
+      return;
+    }
     const view = to.get('view'), fighting = to.has('battle');
     if (boot && !to.has('city') && !fighting) {
       opening = battle ? change(false, true).then(returnToBoot) : returnToBoot();

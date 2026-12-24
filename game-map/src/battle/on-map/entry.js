@@ -21,6 +21,7 @@ export function battleRider({ world, tiles, prepare, session, spots, warmth, war
         if (!prepared) return;
         await world.prepareBattleDetails(prepared.view.tank, prepare, progress);
         if (operation?.origin) await world.prepareBattleDetails(spots.point(operation.origin, origin), prepare, progress);
+        await world.prepareBattlePlans(prepared.camera, prepared.target, prepare, progress, wished());
         prepared.previewLights(true);
         try { await world.warmBattleScene(prepared.camera, warm.output, prepare, false, progress); }
         finally { prepared.previewLights(false); }

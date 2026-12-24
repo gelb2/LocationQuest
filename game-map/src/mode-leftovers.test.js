@@ -21,7 +21,7 @@ const stubs = new Map(Object.entries({
 }));
 const url = id => 'data:text/javascript,' + encodeURIComponent(stubs.get(id));
 const alias = registerHooks({ resolve(id, context, next) {
-  return context.parentURL?.endsWith('/battle/drivers.js') && stubs.has(id) ? { shortCircuit: true, url: url(id) } : next(id, context);
+  return /\/battle\/driver[\w-]*\.js$/.test(context.parentURL) && stubs.has(id) ? { shortCircuit: true, url: url(id) } : next(id, context);
 } });
 const { wireDrivers } = await import('./battle/drivers.js').finally(() => alias.deregister());
 const { field } = await import(url('../../../game-mode/src/field/hook.js'));
@@ -38,7 +38,7 @@ function street(t) {
   wireDrivers();
   const data = { manifest: { bounds: [-240, -240, 240, 240] }, street: { fences: [] },
     mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
-  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, () => 0, { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) });
+  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) });
   let made = steps.next();
   while (!made.done) made = steps.next();
   field.joinDrivers(tile);

@@ -83,7 +83,7 @@ async function session(kind, seed, each, course) {
   if (set.operation) tab.entries[0].state = { argosOperation: { ...operationAt(), fresh: true } };
 
   // 지도와 화면의 대역
-  const scene = (name, own) => { const it = spy(name, { tiled: false, flyingOver: false, mode: undefined, looking: undefined, snapshot: () => sight.mount, ...own }); sight.map = it; return it; };
+  const scene = (name, own) => { const it = spy(name, Object.defineProperties({ tiled: false, flyingOver: false, mode: undefined, looking: undefined, snapshot: () => sight.mount }, Object.getOwnPropertyDescriptors(own))); sight.map = it; return it; };
   kit.makePixelScene = async (mount, data, choose, options) => {
     const name = '평면' + ++sight.count; sight.mounts.push(mount); say('2D 지도', data.places.landmarks.map(one => one.id), Object.keys(data).sort(), options.region.id, options.city.id); sight.mount = mount; sight.choose = choose; await wait(60); trip('지도 만들기');
     return scene(name, { looking: () => [30, 40] });
@@ -103,7 +103,7 @@ async function session(kind, seed, each, course) {
       prepareFlightEntry: async (phase, waiting) => { phase('battle'); await waiting; for (const key of ['models', 'effects']) phase(key, { done: 4, total: 4 }); await wait(40); trip('비행 준비'); ready = true; },
       leaveFlight: async () => { await wait(50); trip('하강'); flying = false; }, enterFlight: async () => { await wait(50); trip('비행 다시'); flying = true; } });
   };
-  kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city.id, signal); await wait(30); trip('작전 자료'); return { signal, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
+  kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
   kit.prepareOperationScreen = (assets, city) => say('작전 화면 준비', city.id); kit.prepareAmbience = async () => { say('배경 소리'); await wait(10); };
   kit.openOperation = async ({ center, preview, armory, prepared, cancelled }) => {
     say('작전 화면', center, Boolean(prepared)); trip('작전 화면');

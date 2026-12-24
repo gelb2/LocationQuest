@@ -32,6 +32,10 @@
 | `world-3d.js` | 281줄, 가장 긴 함수 259줄 | 182줄과 하늘과 빛·길과 둑·핀·치우기 네 파일 |
 | `world-real/map.js` | 1,149줄, 가장 긴 함수 1,076줄 | 조립 211줄과 빛·비행·프레임·그리기·장소·표시·광고판·편집기·측정 등 열여섯 파일. 전투는 `battle/on-map/`의 아홉 파일로 떼고 지도의 `mode` 자리에 넣는다 |
 | `mapped/explorer.js` | 985줄, 가장 긴 함수 917줄 | 조립 272줄과 모드 바꾸기 `change-mode.js` 197줄, 지도 열기 `opening/` 세 파일, 자료·시각·안내·출처 네 파일. 일반모드는 `explore/`의 일곱 파일, 게임모드는 `battle/on-page/`의 다섯 파일로 뗐다 |
+| `cheat/gate.js` | 372줄, 가장 긴 함수 343줄 | 켜고 끄기 81줄과 지켜보기·무장·적·타격·시작 조건·재기·나눠 보기 일곱 파일 |
+| `cheat/sweep.js` | 가장 긴 함수 266줄 | 무거운 까닭을 나눠 재는 일을 `breakdown.js`로 뗐다 |
+| `battle/index.js`의 효과 | `createBattle` 518줄 | 먼지·불꽃·신의 지팡이·도섭 물결을 `smoke.js`로 뗐다. `createBattle`은 아직 250줄을 넘는다 |
+| `tile-world.js`의 시야·숨김·엮기·고운 평면도 | `buildTileWorld` 1,972줄 | `tile-sight.js`, `tile-shown.js`, `tile-weave.js`, `tile-fine.js`. 묶음을 숨기고 보이는 일은 `tile-shown.js`만 한다. `buildTileWorld`는 아직 250줄을 넘는다 |
 | `world-real/buildings.js`, `mapped/woodland.js` | 서로 부르는 파일 묶음 두 곳 | 지붕 판정과 나무 종류를 지도 자료 층으로 옮겨 없앴다 |
 
 ## 조각의 상태
@@ -55,7 +59,8 @@
 | --- | --- | --- | --- |
 | `tile-sight.js` | `eye`, `sightFrustum`, `movedAt`, `lastEye`, `lastTurn`, `inBattle` | 눈의 자리와 시야. 조각과 네모 칸이 가깝고 보이는지 답한다 | 카메라 |
 | `tile-inputs.js` | `firstLoads`, `launchLoads` | 파일을 받고, 미리 받고, 취소하고, 다시 받는다 | 통신, 건물 설정 |
-| `tile-slots.js` | `slots`, `fines`, `refining`, `battlePlans` | 평면도 텍스처 칸을 빌려주고 돌려받는다. 가까운 네 조각의 고운 평면도 | 시야 |
+| `tile-fine.js`(끝남) | `fines`, `refining`, `preparing` | 가까운 네 조각의 고운 평면도 칸을 빌려주고 돌려받는다 | 시야, 조각 자료 |
+| `tile-slots.js` | `slots` | 조각마다 쓰는 평면도 텍스처 칸을 빌려주고 돌려받는다 | 시야 |
 | `tile-set.js` | `tiles`, `openedScene` | 조각을 열고 닫는다. 닫을 때 부를 일을 정해진 차례로 부른다 | 받기, 칸 |
 | `tile-queue.js` | `building`, `growing`, `lastStep`, `timings` | 만들 단계를 고르고 프레임의 남은 시간만큼 돌린다 | 시야, 조각 목록 |
 | `tile-uploads.js` | `arriving`, `uploaded`, `warming`, `settled` | 만든 묶음을 프레임마다 3MB까지 GPU에 올리고 장면에 붙인다 | 조각 목록 |
@@ -102,6 +107,25 @@
 | 한 번에 세 개 대신 네 개를 요청 | 236 |
 | 닫을 때 형상을 놓지 않음 | 288 |
 | 전투가 붙든 조각을 무시 | 302 |
+
+## 원본과 맞댄 결과
+
+나누지 않은 코드(커밋 `ec1b98007`)와 나눈 코드를 같은 기록기로 돌려 줄마다 맞댔다(2026-12-25).
+
+| 기록 | 줄 | 다른 줄 |
+| --- | ---: | ---: |
+| 조각 지도 `tile-world` | 2,753 | 0 |
+| 지도 화면 `map-page` | 1,108 | 1 |
+| 전투의 도로 `battle-roads` | 733 | 0 |
+| 전투의 한 걸음 `battle-frame` | 580 | 0 |
+| 무너지는 차례 `cut-alloc/ways` | 460 | 0 |
+| 먼 땅 `far-ground` | 118 | 0 |
+| 거리, 운전, 카메라, 음악, 구역 장면 | 전부 | 0 |
+| 탐색 화면 `explore-page` | 127장면 | 6장면 |
+
+`map-page`의 한 줄은 Node 경고에 찍힌 프로세스 번호다. 기록기가 경고를 적지 않게 했다. 탐색 화면의 다섯 장면은 원본에 아직 없는 관광코스를 누른 것이다. 나머지 한 장면은 전투의 막이 걷히는 16ms 안에 구역 옮기기가 함께 끝난 경우다. 부른 함수와 인자, 화면은 같고 출발지 미리보기를 지우는 일과 지도를 옮기는 일의 앞뒤가 바뀐다. 미리보기를 지우는 일은 출발지 조각의 예약만 풀고 지도를 옮기는 일은 핀·길·카메라만 고쳐, 어느 쪽이 먼저여도 끝난 상태가 같다.
+
+맞대면서 나눈 탓에 생긴 결함 하나를 찾아 고쳤다. 탐색 주소로 열 때 작전 화면까지 미리 그리던 것을 원본처럼 자료만 받게 했다.
 
 ## 찾은 결함
 

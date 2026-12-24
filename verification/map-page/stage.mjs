@@ -138,6 +138,8 @@ export function openPage() {
   };
   for (const name of Object.keys(own)) { kept[name] = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { value: own[name], configurable: true, writable: true }); }
   const { now, mark } = performance, { error } = console;
+  // Node 의 경고문에는 프로세스 번호가 들어 돌릴 때마다 다르다.
+  process.removeAllListeners('warning');
   performance.now = () => clock.now; performance.mark = (name, more) => { say('표시 ' + name, more?.detail ?? ''); }; console.error = failed => say('기록된 오류', failed);
   return () => { for (const name of Object.keys(own)) if (kept[name]) Object.defineProperty(globalThis, name, kept[name]); else delete globalThis[name]; delete performance.now; performance.now = now; performance.mark = mark; console.error = error; };
 }

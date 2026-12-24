@@ -59,14 +59,14 @@ test('다른 구역을 고른 뒤 온 실패는 알리지 않는다', async () =
 });
 
 test('못 옮긴 안내는 네 언어로 있고 상태 줄에 낸다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const text = explorer.match(/tellTongue\('([^']+)',\(\)=>\(\{NAME:placeName\(/)?.[1];
+  const explore = readFileSync(new URL('./explore/index.js', import.meta.url), 'utf8');
+  const text = explore.match(/tell\('([^']+)', \(\) => \(\{ NAME: placeName\(/)?.[1];
   assert.ok(text);
   for (const pack of [en, ja, de]) assert.match(pack[text] ?? '', /\{NAME\}/);
 });
 
 test('구역 목록은 이 순서로 옮긴다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /if\(renderer\?\.tiled&&!board\)return moveRegion\(chosen\);/);
-  assert.match(explorer, /const moveRegion=regionMoves\(\{/);
+  const explore = readFileSync(new URL('./explore/index.js', import.meta.url), 'utf8');
+  assert.match(explore, /\.tiled && !map\.fixed \? moveRegion\(id\) :/);
+  assert.match(explore, /const moveRegion = regionMoves\(\{/);
 });

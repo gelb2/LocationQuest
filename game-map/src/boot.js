@@ -1,5 +1,9 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import { tellFailure } from './mapped/open-failure.js';
+import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
+
+/** 첫 화면을 띄우는 주소인지. */
+export const firstScreen = (path, query) => !hasMapEntry(query) && (path === '/' || path === '/game-map/home.html');
 
 const phases = {
   map: '서울 지도를 불러오는 중',

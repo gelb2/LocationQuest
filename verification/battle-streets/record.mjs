@@ -99,6 +99,7 @@ export async function scenes() {
     const world = { frame: { half: 480, at: x => x < 480 ? 'a' : 'b' }, mats: { detail: null } };
     const shade = { rest: mesh => calls.push(['멈춘 그림자', mesh.count]), owe: () => calls.push(['그림자 다시']) };
     const { tracks } = wireStreets({}, world, cars, lifetime);
+    field.enterStreets();
     const own = scene.children.filter(mesh => !before.has(mesh));
     field.shadeTrees(shade);
     const kit = { models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })), barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()) };

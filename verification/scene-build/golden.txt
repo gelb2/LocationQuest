@@ -357,9 +357,9 @@
 모두 있는 구역 준비와 낮추기 2 | mappedLighting().follow(OrthographicCamera12)
 모두 있는 구역 준비와 낮추기 3 | 셰이더 준비
 모두 있는 구역 준비와 낮추기 4 | makeMappedWater().reflect(그리개, Scene1, OrthographicCamera12)
-모두 있는 구역 준비와 낮추기 5 | makeMappedWater().lower()
-모두 있는 구역 준비와 낮추기 6 | mappedLighting().lower()
-모두 있는 구역 준비와 낮추기 7 | makeFilm().lower(grain)
+모두 있는 구역 준비와 낮추기 5 | makeMappedWater().lower(undefined)
+모두 있는 구역 준비와 낮추기 6 | mappedLighting().lower(undefined)
+모두 있는 구역 준비와 낮추기 7 | makeFilm().lower(grain, undefined)
 모두 있는 구역 장면 1 | Group3(Mesh24'땅' Group4 Group5 Group6 Group11(Mesh25'makeGroundCover().mesh') Group13(Mesh26'둘레 땅') Group16(Mesh27'mappedWaterSteps()의 값.물' Mesh28'mappedWaterSteps()의 값.거울')) Mesh29'makeFacadeProps().group' Mesh30'makeMappedWater().물' Mesh31'makeMappedWater().거울' Mesh32'makeShoreHighlights().mesh' Mesh8'riverSky().mesh' Mesh33'makeObjectReflections().mesh'
 모두 있는 구역 치우기 1 | makeTrees().dispose()
 모두 있는 구역 치우기 2 | closePlanWorker()
@@ -679,9 +679,9 @@
 빈 구역 준비와 낮추기 2 | mappedLighting().follow(OrthographicCamera9)
 빈 구역 준비와 낮추기 3 | 셰이더 준비
 빈 구역 준비와 낮추기 4 | makeMappedWater().reflect(그리개, Scene1, OrthographicCamera9)
-빈 구역 준비와 낮추기 5 | makeMappedWater().lower()
-빈 구역 준비와 낮추기 6 | mappedLighting().lower()
-빈 구역 준비와 낮추기 7 | makeFilm().lower(grain)
+빈 구역 준비와 낮추기 5 | makeMappedWater().lower(undefined)
+빈 구역 준비와 낮추기 6 | mappedLighting().lower(undefined)
+빈 구역 준비와 낮추기 7 | makeFilm().lower(grain, undefined)
 빈 구역 장면 1 | Group3(Mesh21'땅' Group4 Group8(Mesh22'makeGroundCover().mesh') Group10(Mesh23'둘레 땅')) Mesh24'makeFacadeProps().group' Mesh25'makeMappedWater().물' Mesh26'makeMappedWater().거울' Mesh27'makeShoreHighlights().mesh' Mesh28'riverSky().mesh' Mesh29'makeObjectReflections().mesh'
 빈 구역 치우기 1 | makeTrees().dispose()
 빈 구역 치우기 2 | closePlanWorker()

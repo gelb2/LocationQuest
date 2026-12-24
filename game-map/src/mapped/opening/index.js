@@ -222,6 +222,18 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       staged = undefined;
       host.querySelector('.mode-staged')?.classList.remove('mode-staged');
     },
+    /** 2D에서 무장고를 열려고 뒤에서 만든 3D 지도를 치우고 2D 지도로 되돌린다. 다음에 3D를 누르면 치운 지도를 쓴다. 되돌렸으면 지금 보는 지도다. */
+    setAside() {
+      if (!staged) return undefined;
+      const mount = host.querySelector('.mode-staged');
+      mount.classList.remove('mode-staged');
+      mount.remove();
+      now.renderer.suspend(true);
+      parked = { renderer: now.renderer, data: now.data, live: now.live, controller: now.controller, opened, mount };
+      const { mount: _, ...before } = staged;
+      now = before; staged = undefined;
+      return now;
+    },
     /** 뒤에서 연 지도를 치우고 앞의 지도로 돌아간다. 돌아갔으면 그 종류를 돌려준다. */
     rollback() {
       if (!staged) return undefined;

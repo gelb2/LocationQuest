@@ -37,7 +37,7 @@ import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
 import { lit, reflectSky } from './three.js';
-import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
+import { screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 export { battleStart } from './entry.js';
 
 export function openBattle(options) {
@@ -65,9 +65,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js');
-  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, piece, restCuts }, { makeDust }, { makeFlames, noiseMap }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
-    import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./dust.js'), import('./flames.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
+    import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   signal?.throwIfAborted();
@@ -96,25 +96,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stockPieces();
   const prepared = await assets;
   signal?.throwIfAborted();
-  const dust = makeDust(prepared?.dust);
-  ownEffects(lifetime, [dust.mesh, dust.grit, ...dust.cracks], [dust.shared.cloud.value]);
-  const noise = noiseMap();
-  lifetime.defer(() => noise.dispose());
-  const flames = makeFlames(dust.shared, noise);
-  ownEffects(lifetime, [flames.mesh]);
-  lifetime.defer(sprites.share(dust.shared, noise));
-  scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
-  const { makeRods, rods: rodRules, rodStrike } = await import('./rods.js');
-  signal?.throwIfAborted();
-  const rods = makeRods({ shared: dust.shared, noise });
-  lifetime.defer(rods.dispose);
-  for (const mesh of rods.meshes) scene.draw(mesh);
-  const { fordEffects } = await import('./ford-effects.js');
-  signal?.throwIfAborted();
-  const ford = fordEffects();
-  lifetime.defer(() => ford.dispose());
-  lifetime.defer(() => ford.mesh.removeFromParent());
-  scene.draw(ford.mesh);
+  const { dust, flames, rods, ford, rodRules, rodStrike } = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime });
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
@@ -491,6 +473,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     abortSortie() { return debrief.abort(); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
+      hooks.keepTile = field.keepRuins;
       armory.refresh();
       equip();
       presence.enter();
@@ -520,6 +503,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
+      // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
+      hooks.keepTile = undefined;
       debrief.stop();
       field.boards.settle();
       bay.shut();

@@ -36,6 +36,15 @@ function restoreOutline(item, [x,z]) {
   item.vworldOutline = true;
 }
 
+// 고친 외곽선·높이와 전용 모형은 모두 타워에서 이 거리 안의 조각에 있다(namsan-move.test.js).
+const namsanReach = 3000;
+
+/** 조각에서 본 정상 타워의 자리. 먼 조각에는 없다. 지도를 어느 동네로 열었는지와 상관없이 조각의 자리로만 정한다. */
+export function namsanTowerFrom({ anchor: [east, south] }, grid, [towerEast, towerNorth]) {
+  const x = towerEast - grid.west - east, z = grid.north - towerNorth - south;
+  return Math.hypot(x, z) < namsanReach ? [x, z] : undefined;
+}
+
 export function prepareNamsanBuildings(data) {
   if (!data.manifest.namsanTower) return;
   for (const b of data.structures.buildings) restoreOutline(b, data.manifest.namsanTower);
