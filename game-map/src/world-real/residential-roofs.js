@@ -1,28 +1,4 @@
-import { hashId } from '../mapped/spatial.js';
 import { triangulate } from './geometry.js';
-
-// The first two digits of the building register's district code identify Seoul.
-export function lowHome(item) {
-  return item.source === 'gis_buildings' && /^gis_buildings\/11/.test(item.id) &&
-    item.floors >= 1 && item.floors <= 4 && ['단독주택', '공동주택'].includes(item.use) && item.roof !== 'hanok';
-}
-
-export function gable(item) {
-  if ((!item.followRidge && !lowHome(item)) || item.holes.length) return;
-  const share = item.use === '공동주택' ? 15 : item.floors <= 2 ? 60 : 30;
-  if (item.roof !== 'pitched' && hashId('pitch' + item.id) % 100 >= share) return;
-  let length = 0, nx, nz;
-  for (let i = 1; i < item.ring.length; i++) {
-    const [x, z] = item.ring[i - 1], [u, v] = item.ring[i], span = Math.hypot(u - x, v - z);
-    if (span > length) { length = span; nx = (z - v) / span; nz = (u - x) / span; }
-  }
-  if (!length) return;
-  const offsets = item.ring.map(([x, z]) => x * nx + z * nz);
-  const min = Math.min(...offsets), max = Math.max(...offsets), width = max - min;
-  if (width <= 0 || (!item.followRidge && (width < 3 || width > 18))) return;
-  const middle = (min + max) / 2;
-  return { distances: offsets.map(value => value - middle), half: width / 2, rise: Math.min(2.8, width * .235) };
-}
 
 // Split each triangle at the ridge. Even a recessed entrance keeps its exact outline.
 export function drawGable(item, { distances, half, rise }, tiles, ends) {

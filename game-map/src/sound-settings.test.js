@@ -6,7 +6,7 @@ import test from 'node:test';
 const saved = new Map([['lq-sound', 'off']]);
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) } });
 const { mix, setMute } = await import('../../game-mode/src/audio/mix.js');
-const { soundRow } = await import('./mapped/sound-settings.js');
+const { soundRow } = await import('./shared/sound-settings.js');
 
 test('소리 창은 탐색에서 다른 화면이 끈 소리를 꺼짐으로 보이고, 켜면 두 설정을 함께 켠다', () => {
   assert.deepEqual([soundRow('sfx', false).muted, soundRow('music', false).muted], [true, false]);
@@ -27,7 +27,7 @@ test('전투에서는 소리가 나는 대로 켜짐으로 보인다', () => {
 });
 
 test('소리 창은 전투에서만 고른 언어로 적고 탐색에서는 한국어로 적는다', async t => {
-  const { speak, turnBoth } = await import('./battle/copy/index.js');
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
   class Node extends EventTarget {
     dataset = {}; nodes = {}; rows = [];
     setAttribute(name, value) { this[name] = value; }
@@ -58,7 +58,7 @@ test('소리 창은 전투에서만 고른 언어로 적고 탐색에서는 한�
     t.after(() => was ? Object.defineProperty(globalThis, name, was) : delete globalThis[name]);
   }
   body.hasAttribute = name => name === 'data-battle' && 'battle' in body.dataset;
-  const { openSoundSettings } = await import('./mapped/sound-settings.js');
+  const { openSoundSettings } = await import('./shared/sound-settings.js');
   const read = () => [...dialog.said.map(node => node.textContent), ...dialog.rows.flatMap(row => [row.nodes.button.textContent, row.nodes.button['aria-label']])];
   const korean = () => read().every(text => /[가-힣]/.test(text));
   try {

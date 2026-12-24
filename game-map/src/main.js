@@ -1,7 +1,7 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
-import { returnBattle } from './mapped/kept-battle.js';
+import { returnBattle } from './battle/on-page/kept.js';
 import { oneMode } from './mapped/one-mode.js';
 import { openFailure, reloadInFront, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';

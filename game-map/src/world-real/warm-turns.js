@@ -8,7 +8,8 @@ export function standingTiles(world) {
     for (let at = object; at; at = at.parent) if (at.parent === world || closed.has(at)) return at;
   }
   return {
-    close(group) { closed.add(group); },
+    /** 조각을 닫는다고 적고 그 조각을 돌려준다. */
+    close(group) { closed.add(group); return group; },
     /** 물체마다 지금의 조각을 적어 두고, 그 조각이 닫혔는지 답한다. 닫을 때 지면은 조각에서 떨어지므로 나중에 부모로 찾을 수 없다. */
     watch(meshes) {
       const tiles = new Map(meshes.map(mesh => [mesh, tileOf(mesh)]));

@@ -50,7 +50,7 @@ const update = new Map([...common,
 ]);
 registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
-  const stubs = from.endsWith('/enemies/combat.js') ? combat : from.endsWith('/effects/update.js') ? update : undefined;
+  const stubs = from.endsWith('/enemies/combat.js') ? combat : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
   return stubs?.has(id) ? { shortCircuit: true, url: stubs.get(id) } : next(id, context);
 } });
 globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} }, style: {} }), querySelectorAll: () => [] };

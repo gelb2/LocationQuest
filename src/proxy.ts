@@ -44,7 +44,7 @@ const publicEndpoints = new Set([
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 // The published building settings and ticker copy carry their own cache headers (features/manage-buildings, features/manage-argos-copy).
-const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/argos-copy$)/u
+const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/(?:argos-copy|argos-course|tours)$)/u
 const resource = /^\/(?:api|game-map|game-mode|_next)(?:\/|$)|\.[^/]+$/u
 
 function noStore(response: NextResponse) {
@@ -75,6 +75,8 @@ function fromMapStore(request: NextRequest, pathname: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
+  // PostgreSQL refuses a NUL letter in any text, so an address that carries one is answered here for every page and API.
+  if (/%00/u.test(request.nextUrl.search)) return noStore(NextResponse.json({ code: 'INVALID_TEXT' }, { status: 400 }))
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
   // The proxy's own marks: what a request brings under these names goes no further, on the API either.
   const forwarded = new Headers(request.headers)

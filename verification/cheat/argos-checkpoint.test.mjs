@@ -1,7 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { battleStorage } from '../../game-map/src/battle/storage.js';
+import { battleStorage } from '../../game-map/src/shared/storage.js';
 import { journal } from '../../game-map/src/battle/argos/journal.js';
 import { argosCopy } from '../../game-map/src/battle/copy/argos.js';
 import { checkJournal } from './argos-journal.mjs';

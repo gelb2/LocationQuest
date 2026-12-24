@@ -10,7 +10,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
-import { unitLayer } from './host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
 export const rods = {

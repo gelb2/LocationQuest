@@ -1,6 +1,6 @@
 // 정본: [말풍선·로그 문구](../../../../game-mode/README.md#말풍선로그-문구)
 // 말풍선, 왼쪽 로그, 브리치, 결산 판의 글이 언어 자료의 어디에 있고 어떤 모양인지 적은 표. 게임의 합치기와 운영 화면의 목록이 함께 쓴다.
-import { argos as korean } from './ko.js';
+import { argos as korean } from '../../shared/copy/ko.js';
 
 /**
  * 모양마다 담는 줄. `record` 는 기록 줄과 대화, `lines` 는 기록 줄만, `line` 은 기록 줄 하나, `sentence` 는 이어 붙이는 문장,
@@ -31,17 +31,17 @@ export const slots = [
   at('visit_2', ['visits', 0], 'record', { mode: 'any' }),
   at('visit_3', ['visits', 1], 'record', { mode: 'any', whole: true }),
   at('visit_4', ['visits', 2], 'lines', { mode: 'any', whole: true }),
-  at('reply', ['replies'], 'line', { mode: 'order' }),
+  at('reply', ['replies'], 'line', { mode: 'order', whole: true }),
   at('interrupt', ['radio', 'NEWS_CBC_NORTH_AMERICA', 'interrupt'], 'lines', { whole: true }),
-  at('intercept', ['radio', 'STAGE_2', 'log'], 'line'),
+  at('intercept', ['radio', 'STAGE_2', 'log'], 'line', { whole: true }),
   at('start', ['lines', 'start'], 'lines', { whole: true }),
-  at('signal', ['signal'], 'line'),
-  at('unlocked', ['lines', 'unlocked'], 'line'),
+  at('signal', ['signal'], 'line', { whole: true }),
+  at('unlocked', ['lines', 'unlocked'], 'line', { whole: true }),
   ...each(korean.recon, name => at('recon_' + name, ['recon', name], 'line')),
   ...['hostile', 'impact', 'obstruction', 'board', 'bridge', 'deviation', 'route'].map(name => at('log_' + name, ['lines', name], 'line', { mode: 'any' })),
   ...['origin', 'routeOnly', 'automatic', 'awaiting'].map(name => at('log_' + name, ['lines', name], 'line')),
   ...['shells', 'rockets', 'guided', 'epilogue'].map(name => at('part_' + name, ['lines', name], 'name', { fixed: true })),
-  ...each(korean.breach.notes, name => at('note_' + name, ['breach', 'notes', name], 'line')),
+  ...each(korean.breach.notes, name => at('note_' + name, ['breach', 'notes', name], 'line', { whole: true })),
   ...each(korean.breach.radio, name => at('strike_' + name, ['breach', 'radio', name], 'radio')),
   at('turned', ['breach', 'turned'], 'call', { mode: 'list' }),
   ...['arrived', 'destroyed', 'aborted'].map(name => at('debrief_' + name, ['debrief', name], 'sentence')),
