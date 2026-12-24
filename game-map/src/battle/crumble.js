@@ -352,6 +352,13 @@ export function wireCrumble() {
     f.open = (f.open ?? 0) + dt * rate * 3.4;
     for (; f.open >= 1; f.open--) { const part = parts[f.floor + 1 + Math.floor(r() * (parts.length - f.floor - 1))]; if (!part) continue; const [x, z, nx, nz] = edge(b), v = 1 + r() * 4; field.puff(x + part.dx + nx * .5, b.baseY + part.y + (r() < .45 ? spread(2) : r() * part.h), z + part.dz + nz * .5, nx * v, -.4 + r() * 1.2, nz * v, grown * .2, grown * (.45 + r() * .5), 1.8 + r() * 1.8, .5 + r() * .3, dustOf(b)); }
   }
+  /** 남은 층을 숨기고 잔해를 세운다. */
+  function layDown(f) {
+    for (let p = 0; p < f.parts.length; p++) if (!f.parts[p].done) finish(f, f.parts[p]);
+    if (!f.ruin) { f.ruin = true; f.b.rubbleMesh = field.rubble(f.b); }
+  }
+  /** 무너짐에 주는 가장 긴 시간(초). 높은 건물은 층이 초속 26m까지 눌리며 130m는 8.8초, 333m는 15.8초, 555m는 24초에 다 앉는다. */
+  const longest = b => Math.max(9, 6 + b.h * .04);
   function settle(dt) {
     for (let i = falls.length - 1; i >= 0; i--) {
       const f = falls[i], { b } = f;
@@ -368,7 +375,7 @@ export function wireCrumble() {
           if (r() < .45) { const [x, z, nx, nz] = edge(b), v = 1 + r() * r() * 8, turn = spread(1.7), c = Math.cos(turn), s = Math.sin(turn); field.puff(x, field.land(x, z) + .4 + r() * 1.4, z, (nx * c - nz * s) * v, .2 + r(), (nx * s + nz * c) * v, 2.2 + r() * 2, 7 + r() * 6, 2.6 + r() * 2.2, .4, .5); continue; }
           const [x, z] = within(b), top = b.h * (1 - done); field.puff(x + spread(3), b.baseY + r() * Math.max(2, top), z + spread(3), spread(4), .6 + r() * 3, spread(4), 2.4 + r() * 2, 6 + r() * 5, 2.4 + r() * 2, .4, r() < .25 ? .2 : .52);
         }
-        if (over || f.age > 9) { surge(f, f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
+        if (over || f.age > longest(b)) { if (!over) layDown(f); surge(f, f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
       } else {
         // 잔해에서 한동안 오르는 연기와 먼지.
         f.smoke += dt * Math.max(2.4, Math.min(9, footing(b) / 130)) * shared();
@@ -439,8 +446,7 @@ export function wireCrumble() {
     for (let i = 0; i < falls.length; i++) {
       const f = falls[i], { b } = f;
       if (f.ended) continue;
-      for (let p = 0; p < f.parts.length; p++) if (!f.parts[p].done) finish(f, f.parts[p]);
-      if (!f.ruin) { f.ruin = true; b.rubbleMesh = field.rubble(b); }
+      layDown(f);
       f.ended = b.fellAt = field.clock;
       b.state = 'ruined';
     }

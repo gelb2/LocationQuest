@@ -59,3 +59,55 @@ for (const [height, floors] of [[47, []], [8, []], [40, [0]], [40, [0, 4, 12, 22
     assert.ok(tiers.every(({ grp }) => !grp.visible));
   });
 }
+
+/** 높이 `h` 건물의 층 묶음. ruins.js 가 떼어 낼 때처럼 1층과 그 위 여섯 묶음으로, 층 경계에서 나눈다. */
+function tower(h, x = 0) {
+  const floor = 3.3, levels = [0, floor, ...[2, 3, 4, 5, 6].map(t => Math.round(h / 7 * t / floor) * floor)];
+  const tiers = levels.map((localY, i) => ({ localY, h: (levels[i + 1] ?? h) - localY, grp: new Group() }));
+  return { state: 'collapsing', tiers, x, z: 0, w: 40, d: 40, h, round: 28, isTall: true, holes: [], baseY: 0,
+    ring: [[x - 20, -20], [x + 20, -20], [x + 20, 20], [x - 20, 20], [x - 20, -20]] };
+}
+/** 다 무너질 때까지 돌리고, 마지막 층이 앉은 때와 잔해가 선 때, 한 장에 낸 먼지와 조각의 최대를 준다. */
+function fell(heights, step = 1 / 60) {
+  let made = 0, most = 0, rubble = 0;
+  const heard = [], count = () => { made++; };
+  Object.assign(field, { clock: 0, tick: 1, shade() {}, land: () => 0, near: () => [], turned: () => [0, 0], puff: count, grain: count,
+    rubble: () => { rubble++; heard.push(field.clock); return {}; } });
+  wireCrumble();
+  const all = heights.map((h, i) => tower(h, i * 100)), fallen = all.map(() => 0), left = all.map(() => 0);
+  for (const b of all) field.crash(b);
+  for (let i = 0; i < 60 / step && all.some(b => b.state !== 'ruined'); i++) {
+    made = 0;
+    field.clock += step;
+    field.updateCrumble(step);
+    most = Math.max(most, made);
+    all.forEach((b, k) => { if (b.state === 'ruined' && !fallen[k]) { fallen[k] = field.clock; left[k] = b.tiers.filter(({ grp }) => grp.visible).length; } });
+  }
+  return { all, fallen, left, rubble, heard, most };
+}
+
+for (const h of [150, 250, 333, 404]) for (const step of [1 / 60, 1 / 20]) {
+  test(`높이 ${h}m 건물은 ${Math.round(1 / step)}장에서도 끝까지 내려앉고 잔해가 선다`, () => {
+    const { fallen, left, rubble, heard, all } = fell([h], step);
+    assert.ok(fallen[0] > 9, '9초에 끊기지 않는다');
+    assert.deepEqual(left, [0], '공중에 남은 층이 없다');
+    assert.equal(rubble, 1);
+    assert.ok(all[0].rubbleMesh && heard[0] < fallen[0], '잔해는 무너지는 먼지 속에서 드러난다');
+    assert.ok(all[0].tiers.every(({ grp }) => grp.scale.y < .11), '눌리다 만 층을 숨기지 않는다');
+  });
+}
+
+test('130m까지는 무너지는 시간이 그대로다', () => {
+  assert.deepEqual([60, 100, 130].map(h => +fell([h]).fallen[0].toFixed(1)), [5.9, 7.7, 8.8]);
+});
+
+test('초고층 두 채가 함께 무너져도 한 장에 내는 먼지와 조각은 130m 두 채보다 늘지 않는다', () => {
+  const random = Math.random;
+  let seed = 1;
+  Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  try {
+    seed = 1; const usual = fell([130, 130]).most;
+    seed = 1; const tall = fell([404, 333]).most;
+    assert.ok(tall <= usual * 1.1, `한 장에 ${tall}개, 130m 두 채는 ${usual}개`);
+  } finally { Math.random = random; }
+});
