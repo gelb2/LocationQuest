@@ -575,7 +575,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
     const { plain, terminal, frontage, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
-    const level = tile.river = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
+    const level = tile.riverLevel = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
     slot.waterY.value = lowestWater(data, level, tile.water);
     slot.shift.value.set(...data.manifest.anchor);
