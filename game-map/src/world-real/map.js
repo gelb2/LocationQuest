@@ -741,7 +741,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           session.destroy();
           throw error;
         } finally { output?.dispose(); }
-        } finally { startingBattle = loading; }
+        } finally { if (!cover?.until?.aborted) startingBattle = loading; } // 제한에 걸려 멈춘 준비는 늦게 끝나도 로딩 몫을 되살리지 않는다.
       })().catch(error => { battleLoading = undefined; throw error; });
     }
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
