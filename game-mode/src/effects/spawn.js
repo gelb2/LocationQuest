@@ -66,7 +66,7 @@ Object.defineProperty(late, 'camShake', { get: () => camShake, set: v => { camSh
 // 플립북(Flipbook) 스프라이트 시트 및 전용 GLSL 셰이더 기반으로 고도화할 것. 현재는 프리뷰용 임시 파티클 구현.
 const MAX_VFX_PARTICLES = 260;
 const CASINGS_PER_BATCH = 256; // 지도에서 재질과 그림자별로 예약한 수
-const MAX_FLAME_STREAMS = 64; // 자동사격 수명 0.76초 / 간격 0.052초와 시험실 일제사격 22발
+const MAX_FLAME_STREAMS = 64; // 사거리 끝까지 0.6초 / 간격 0.052초면 한 문에 12줄기, 다섯 문에 60줄기
 const owner = Symbol('effects');
 let session;
 
@@ -136,7 +136,7 @@ export function prepareBattleEffects(sprites, apart = false) {
       run.bins.set(mat, [prepareCasings(run, mat, false), prepareCasings(run, mat, true)]);
     }
     run.streams = new ReusePool(MAX_FLAME_STREAMS, () => ({
-      [owner]: run, pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 0, emitAcc: 0,
+      [owner]: run, from: new THREE.Vector3(), pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 0, emitAcc: 0,
       emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(), offset: new THREE.Vector3(),
     }), oldest => releaseFlameAt(flameStreams.indexOf(oldest)));
     run.fires = new ReusePool(MAX_GROUND_FIRES, () => ({

@@ -20,14 +20,16 @@ export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Mat
 // 중전차는 폭 9m, 장갑차는 6m, 민간 차량의 우회로는 5m 이상 도로로 다닌다.
 const widths = { heavy: 9, light: 6, civil: 5 };
 const cover = 720;   // 탱크 둘레 이만큼의 조각을 잇는다
+// 길 요청에 이 시간(게임 시각 초) 동안 답이 없으면 작업 스레드를 새로 연다. 목적지 길 요청의 한도(road-session.js)와 같다.
+const patience = 45;
 
 /** 고가 위에 서 있는지. */
 const raised = ({ x, y, z }) => Boolean(field.deckAt(x, z, y + .5)?.topAt);
 
-export function wireRoads(world, worker, resumeWave) {
+export function wireRoads(world, worker, resumeWave, reopen) {
   const nets = {}, trees = {};
-  let asked = 0, done = 0, waiting = false, centre, signature = '', stale = true;
-  worker.onmessage = ({ data: { id, out } }) => {
+  let asked = 0, done = 0, waiting = false, askedAt, centre, signature = '', stale = true;
+  const receive = ({ data: { id, out } }) => {
     waiting = false;
     if (id !== asked) return;
     for (const name in out) { nets[name] = roadNetwork(out[name]); if (trees[name]) trees[name].old = true; }
@@ -36,9 +38,18 @@ export function wireRoads(world, worker, resumeWave) {
     done = id;
     for (const e of enemies) if (e.nav) e.nav.at = -99;
   };
+  worker.onmessage = receive;
+  // 작업 스레드가 오류를 내거나 답을 잃으면 다음 요청이 영영 막힌다. 길은 지상 적만 쓰므로 공중 적만 남는다.
+  function restart() {
+    if (reopen) worker = reopen();
+    worker.onmessage = receive;
+    waiting = false; stale = true;
+    field.stats.roadRestarts = (field.stats.roadRestarts ?? 0) + 1;
+  }
   let gathering;
   /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. 한 번에 다 모으면 프레임 하나가 30ms 넘게 밀린다. */
   function refresh(most = Infinity) {
+    if (!gathering && waiting && field.clock - askedAt > patience) restart();
     gathering ??= gather();
     for (; most > 0; most--) if (gathering.next().done) { gathering = undefined; return; }
   }
@@ -46,7 +57,7 @@ export function wireRoads(world, worker, resumeWave) {
     const { x, z } = tankRoot.position, half = world.frame.half, around = [...field.tiles.values()].filter(tile => tile.houses && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - x) - half), Math.max(0, Math.abs(tile.offset[1] - z) - half)) < cover);
     const now = around.map(tile => tile.id).sort().join();
     if (waiting || !around.length || !stale && now === signature && centre && Math.hypot(centre[0] - x, centre[1] - z) < 260) return;
-    signature = now; centre = [x, z]; stale = false; waiting = true;
+    signature = now; centre = [x, z]; stale = false; waiting = true; askedAt = field.clock;
     const near = ([px, pz]) => Math.hypot(px - x, pz - z) < cover + 150, send = part => worker.postMessage({ part });
     // 조각 몇 개의 길과 건물을 한 번에 넘기면 베끼는 데만 15ms 걸린다. 모은 만큼씩 넘기고, 마지막에 이으라고 한다.
     for (const { data, offset: [ox, oz], houses, decks } of around) {

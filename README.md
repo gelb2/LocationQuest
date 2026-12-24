@@ -8,6 +8,8 @@
 
 [서울 지도 762조각을 ‘완료’라고 보고한 근거](research/SEOUL-AI-REPORTS-20261222.md) · 제작 기록 재검사와 AI 평가 연구 7건
 
+CRUD든, MSA든, 클린 아키텍처든, 헥사고날 아키텍처든—웹·iOS·Android·서버까지 한 번에 딸깍이면 끝난다는 시대다. 요즘 개발을 한다는 건 미국에서 얼굴에 문신을, 일본에서 등짝에 이레즈미를 새기는 것과 다를 바 없다는 말을 어디서 들었다. 그래서 차라리 웹에서 제일 빡세다는 3D로 가보기로 했다. 모바일 브라우저 메모리가 터져나가는 한계선까지, 대체 뭘 어디까지 손봐야 돌아가는지 끝장을 보고 싶었다. 이 프로젝트에는 도시 전체를 브라우저에 올려보고 싶다는 욕심, 처음부터 끝까지 직접 구상한 게임을 완성해 보고 싶다는 고집, 그리고 웹에서 가장 어렵다는 영역을 끝까지 밀어붙여 보겠다는 발악이 녹아 있다.
+
 ## 판단은 레딧에 맡긴다
 
 나는 내 프로젝트가 어느 수준인지 잘 모르겠다. 10분이면 GTA6와 뉴욕시 전체를 60프레임 방어가 가능한 웹게임, 디오라마 페이지로 뽑아낼 수 있다고 하는 게 지금 시대니까. 그래서 난 판단을 하지 않겠다. 이 레포지토리를 공개로 풀고, 레딧에 공개했다. [이 레딧](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>)을 보고 판단을 맡기겠다.
@@ -89,13 +91,19 @@
 
 2026년 12월 2일에 시작했고, 지금은 신규 모드 및 최적화를 진행하고 있다. 로그인 없이 두 도시의 지도를 볼 수 있다. 공개 코스와 사진 미션은 멈췄고 서울에는 코스가 없다.
 
-[첫 화면](#첫-화면) · [ARGOS 전투](#argos-전투) · [게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [남산 검사 결과](#남산-검사-결과) · [문서](#문서) · [라이선스](#라이선스)
+[소개 영상](#소개-영상) · [첫 화면](#첫-화면) · [ARGOS 전투](#argos-전투) · [게임 화면](#게임-화면) · [운영 화면](#운영-화면) · [서울 지도](#서울-지도) · [웹 구조](#웹-구조) · [CMS](#cms가-움직이는-순서) · [원천자료](#원천자료-수) · [실행](#실행) · [남산 검사 결과](#남산-검사-결과) · [문서](#문서) · [라이선스](#라이선스)
+
+## 소개 영상
+
+<a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4"><img src="records/screens-20261224/argos-intro-ko.webp" alt="ARGOS 소개 영상 미리보기. 전차가 기갑 종대와 헬기를 부수고 건물이 무너진다" width="860"></a>
+
+[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 1분 6초, 1920×1080, 효과음. 게임의 서울 지도, 전차, 적, 건물 붕괴를 써서 만들었다.
 
 ## 첫 화면
 
 [첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 서울 상공을 비행하는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 한강 위를 약 90초에 8자로 돌며 여의도 63빌딩, 남산 N서울타워, 잠실 롯데월드타워와 한강 다리를 노을빛 속에 비춘다.
 
-<!-- 그림 자리: intro-home -->
+<img src="records/screens-20261224/home.jpg" alt="노을빛 서울 상공 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
 
 - `서울 탐색`: 비행하던 높이에서 내려와 서울 3D 지도를 연다.
 - `ARGOS 투입`: 비행 화면 위에 작전 지도를 연다.
@@ -106,7 +114,15 @@
 
 탐색에 쓰는 지도가 그대로 전장이 된다. 탱크는 스스로 달리고 조준하고 쏘며 다음 적 무리를 부른다. 방향키·WASD나 화면의 조종 원판을 잡으면 직접 몰고, 손을 놓은 지 3초가 지나면 다시 스스로 몬다.
 
-<!-- 그림 자리: intro-battle -->
+<img src="records/screens-20261224/euljiro-ko.jpg" alt="을지로 도로를 달리며 포를 쏘는 전차와 왼쪽 전투 로그, 작은 지도, 건카메라" width="860">
+<p><sub>을지로 전투. 2026년 12월 24일 화면</sub></p>
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/gwanghwamun-ko.jpg" alt="광화문 앞 전투 화면" width="420"><br><sub>광화문</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/river-ko.jpg" alt="한강 위 전투 화면" width="420"><br><sub>한강</sub></td>
+</tr>
+</table>
 
 - **작전 지도.** 서울의 열두 곳에서 출발 장소를 고르고 3곳·5곳·12곳을 도는 길 가운데 하나를 고른다. 10초 동안 입력이 없으면 을지로3가에서 중간 길로 출발한다. 길 끝의 신림동에 닿으면 을지로3가로 돌아와 다음 회차를 시작한다.
 - **적.** 전차·장갑차·헬기·전투기가 8종씩 무리를 지어 온다.
@@ -115,6 +131,53 @@
 - **언어.** 전투 문구는 한국어·영어·일본어·독일어로 바꿔 본다.
 
 [서울에서 작전 고르기](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [경기 광주 전투](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+
+### 조작
+
+<https://locationquest.rainmaker8492.workers.dev> 에서 `ARGOS 투입`을 누른다. 설치와 로그인 없이 브라우저에서 열린다. 게임은 가로 화면으로 그린다.
+
+| 할 일 | 키보드 | 휴대폰·태블릿 |
+| --- | --- | --- |
+| 직접 몰기 | 방향키·WASD | 왼쪽 조종 원판 |
+| 주포 · 미사일 | Space · Q | 오른쪽 주포·미사일 단추. 누르지 않아도 전차가 스스로 쏜다 |
+| 표적 전환 | R | 표적 단추 |
+| 전략 타격 | 1 · 2 · 4 | 타격 단추 |
+| 명령 메뉴 | Tab | 명령 단추 |
+| 기록 | H | 기록 단추 |
+| 멈춤 | Esc | 멈춤 단추 |
+
+휴대폰과 태블릿의 전투 단추는 그림이고, 시각은 회중시계로 본다.
+
+<img src="records/screens-20261224/phone-ko.jpg" alt="휴대폰 가로 화면의 전투. 조종 원판, 회중시계, 그림으로 된 전투 단추" width="640">
+
+### 전략 타격
+
+적을 격파하고 피해를 주고 장소를 스캔하면 `Breach` 게이지가 찬다. 게이지를 써서 타격을 직접 부르며, 자동 조종 중에도 저절로 나가지 않는다.
+
+| 타격 | 게이지 | 하는 일 |
+| --- | ---: | --- |
+| 호위전차 투입 | 35% | 무인 호위전차 HT-01 네 대가 내려와 부서질 때까지 함께 싸운다 |
+| 피아식별 반전 | 50% | 45초 동안 적 전투기가 적 지상군을 공격한다 |
+| 신의 지팡이 | 100% | 고른 지면에 백열 기둥이 떨어지고 버섯구름이 선다. 충격파가 닿는 건물이 무너진다 |
+
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/escort-ko.jpg" alt="전차 둘레에서 함께 싸우는 호위전차 HT-01" width="420"><br><sub>호위전차 투입</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/rod-ko.jpg" alt="신의 지팡이가 떨어진 자리의 화구와 구름" width="420"><br><sub>신의 지팡이</sub></td>
+</tr>
+</table>
+
+### 결산 판
+
+작전 한 회차가 신림동 도착이나 작전 중단으로 끝나면 결산 판이 뜬다. 소요 시간, 주행 거리, 기종별 격파 수, 무너진 건물 수, 전략 타격을 쓴 횟수를 보인다. `재출격`으로 을지로3가에서 다시 시작하고 `병기고 이동`으로 무장고를 연다.
+
+<img src="records/screens-20261224/debrief-ko.jpg" alt="시간, 거리, 격파 수를 보이는 결산 판" width="860">
+
+### 무장고
+
+작전 지도의 `무장고` 탭과 멈춤 화면의 `무장고` 단추로 연다. 전차를 돌려 보며 부포 다섯 자리에 부포를 끼우고 빼고, 무기마다 대지·대공·복합 가운데 교전 규칙을 고른다. 장착과 교전 규칙은 기기에 저장한다.
+
+<img src="records/screens-20261224/armory-ko.jpg" alt="무장고 화면. 왼쪽에 전차, 오른쪽에 장착 목록과 무기 값" width="860">
 
 ## 게임 화면
 
@@ -142,7 +205,18 @@
 
 공공 자료의 지형·건물·도로·한강과 다리에 나무와 명소 모형을 더한 서울 전역이다. 왼쪽 위 장소 이름을 눌러 명소와 구역을 고른다. 시각을 아침·한낮·노을·밤으로 바꾸거나 타임랩스로 흘리면 해를 따라 하늘빛과 그림자가 움직인다.
 
-<!-- 그림 자리: intro-seoul -->
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jongno.jpg" alt="위에서 본 서울 종로·광화문 일대 3D 지도" width="420"><br><sub>서울 종로·광화문</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-jamsil.jpg" alt="위에서 본 서울 잠실 일대 3D 지도" width="420"><br><sub>서울 잠실</sub></td>
+</tr>
+</table>
+<table>
+<tr>
+<td align="center" width="50%"><img src="records/screens-20261224/city-yeongdeungpo.jpg" alt="위에서 본 서울 영등포 일대 3D 지도" width="420"><br><sub>서울 영등포</sub></td>
+<td align="center" width="50%"><img src="records/screens-20261224/city-gwangju.jpg" alt="위에서 본 경기도 광주시 경안천 수변 3D 지도" width="420"><br><sub>경기도 광주시 경안천</sub></td>
+</tr>
+</table>
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="남산 정상의 N서울타워와 숲, 주변 시가지를 내려다본 서울시 3D 지도" width="860"></a>
 

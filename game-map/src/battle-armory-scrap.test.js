@@ -26,7 +26,7 @@ test('번 잔해는 이번 전투의 scrapEarned 와 보유 잔해에 함께 쌓
   assert.deepEqual([stats.scrapEarned, state.record.scrap], [650, 650]);
 });
 
-test('신규 부포는 1문째부터, 기본 부포는 2문째부터 잔해로 사고 여섯 문까지다', async () => {
+test('신규 부포는 1문째부터, 기본 부포는 2문째부터 잔해로 사고 다섯 문까지다', async () => {
   const disk = memory(), state = await disk.open();
   assert.equal(state.equip(SLOT_IDS[0], 'losat'), false);
   assert.equal(state.buy('losat'), false);
@@ -40,6 +40,6 @@ test('신규 부포는 1문째부터, 기본 부포는 2문째부터 잔해로 �
   for (const slot of SLOT_IDS) assert.equal(state.equip(slot, 'hmg'), true);
   await state.flush();
   const again = await disk.open();
-  assert.deepEqual([again.record.owned.hmg, again.record.owned.losat, again.record.scrap], [6, 1, COSTS.hmg]);
-  assert.deepEqual(Object.values(again.record.loadout), Array(6).fill('hmg'));
+  assert.deepEqual([again.record.owned.hmg, again.record.owned.losat, again.record.scrap], [5, 1, COSTS.hmg]);
+  assert.deepEqual(Object.values(again.record.loadout), Array(5).fill('hmg'));
 });

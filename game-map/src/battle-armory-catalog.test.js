@@ -29,7 +29,7 @@ test('화력관제 값이 옮기기 전과 같다', () => {
     agl: [8, 68, 115, 34, { light: 2.2, heavy: 1.6, air: 0.12 }, 0xffd166],
     cram: [8, 185, 265, 162, { air: 3.8, light: 1.1, heavy: 0.55 }, 0x6df2ae],
     kashtan: [10, 205, 215, 142, { air: 3.4, heavy: 1.4, light: 1.25 }, 0xc77dff],
-    flamer: [4, 34, 155, 34, { light: 3.1, heavy: 2.0, air: 0.05 }, 0xff5a1f],
+    flamer: [4, 40.8, 155, 99, { light: 3.1, heavy: 2.0, air: 0.05 }, 0xff5a1f],
   });
   assert.deepEqual(['agl', 'hmg', 'cram', 'kashtan', 'flamer'].map(id => WEAPON_CATALOG[id].fireIntervalS), [.55, .16, .058, .11, .052]);
   assert.deepEqual([WEAPON_CATALOG.pod.minRangeM, WEAPON_CATALOG.pod.maxRangeM, WEAPON_CATALOG.pod.muzzleSpeed], [8, 165, 62]);
