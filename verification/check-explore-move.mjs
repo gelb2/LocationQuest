@@ -1,7 +1,7 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // node verification/check-explore-move.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [구역,…] [가까운 거리 m]
 // 첫 화면에서 탐색으로 들어가 동네 단추로 다섯 곳을 차례로 옮긴다. 20초 안에 조각이 다 서지 않거나, 숨은 묶음이나 가까운 먼 상자 건물이 남으면 실패한다.
-// 가까운 거리는 데스크톱 700m, 휴대폰 440m다. 휴대폰은 440m 안의 조각만 연다.
+// 가까운 거리는 보는 곳에서 700m다. 탐색에서 위에서 볼 때는 모든 기기가 820m 안의 조각을 연다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { launchGameChrome } from './cheat/chrome.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const places = { hongdae: ['places', '홍대'], namsan: ['places', '남산'], jamsil: ['places', '잠실'], gangnam: ['places', '강남역·신논현'], nowon: ['districts', '노원구'] };
-const [origin, out, engine, shape, pick = Object.keys(places).join(), near = shape === 'phone' ? 440 : 700] = process.argv.slice(2), ids = pick.split(',');
+const [origin, out, engine, shape, pick = Object.keys(places).join(), near = 700] = process.argv.slice(2), ids = pick.split(',');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ids.every(id => places[id]) && Number(near) > 0);
 const report = { engine, shape, near: Number(near), errors: [], places: {}, missedTaps: 0, passed: false };

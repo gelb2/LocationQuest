@@ -74,6 +74,17 @@ export function streamRequests(tiles, wanted, limit, open, retry, now = performa
   }
 }
 
+/**
+ * 보는 지점에서 조각을 여는 거리와 닫는 거리(m).
+ * 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 전투와 땅에서 볼 때는 안개가 짙어지기 시작하는 440m까지만 열고 그 너머는 도시 전체의 먼 모습이 메운다.
+ * 탐색에서 위에서 볼 때는 안개가 없어 먼 상자 건물이 그대로 보이므로 데스크톱과 같은 820m까지 연다.
+ * 투입을 준비하는 동안(`staging`)에는 출발지의 조각이 칸을 먼저 쓰게 넓게 열지 않는다. 이미 연 조각은 칸이 모자랄 때 먼 것부터 내준다.
+ */
+export function tileReach(touch, { above = false, battle = false, staging = false } = {}) {
+  if (!touch) return { open: 820, keep: 1500 };
+  return { open: above && !battle && !staging ? 820 : 440, keep: battle ? 560 : 940 };
+}
+
 // Split at grid lines. A road can enter and leave a corner between two samples.
 function crossings(cuts, from, to, origin, size) {
   const low = Math.min(from, to), high = Math.max(from, to);
