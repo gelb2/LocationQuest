@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { epsg5186 } from '../mapped/tile-index.js';
+import { courseReady } from './argos-course.js';
 import { argosPlans } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
 import { roadSession } from './road-session.js';
@@ -18,6 +19,8 @@ import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
+
+export { courseReady };
 
 function operationFrame(index) {
   const { west, north } = index.grid;
@@ -78,6 +81,7 @@ export function prepareOperationScreen(assets, city) {
 
 export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory }) {
   const own = !prepared || prepared.signal?.aborted;
+  await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
   let screen;
   try {
