@@ -11,7 +11,6 @@
     "game-map/src/battle/index.js # createBattle": 510,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,
     "game-map/src/battle/armory.js # mountArmory": 308,
-    "game-map/src/world-3d.js # makeWorld3D": 259,
     "game-map/src/mapped/explorer.js # startMappedExplorer > choose": 261
   }
 }
