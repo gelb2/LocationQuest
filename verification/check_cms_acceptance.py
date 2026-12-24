@@ -304,3 +304,8 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     query(f"DELETE FROM account_roles WHERE account_id IN ('{accounts}')")
     print(f"CMS 인수 시험 {len(steps)}단계 통과: " + " → ".join(steps) + ".")
     return steps
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

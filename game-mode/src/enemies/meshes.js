@@ -4,6 +4,7 @@ import { late } from '../late.js';
 import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { enemies, hpBgMat } from './assets.js';
+import { renewState } from './station.js';
 import { buildUnit } from './factory/unit.js';
 import { flyingSize, specOf } from './units/index.js';
 
@@ -43,6 +44,7 @@ export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, 
   m.root.visible = true;
   const crushLevel = kind === 'light' ? 1 : (kind === 'heavy' ? 2 : 99);
   const enemy = m.state;
+  renewState(enemy, x, z);
   enemy.id = late.enemySeq++;
   enemy.kind = kind;
   enemy.country = m.spec.country;

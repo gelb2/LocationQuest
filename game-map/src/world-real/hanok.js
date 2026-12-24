@@ -581,7 +581,8 @@ function building(plan, slopes) {
   return { parts, panels, boardAt };
 }
 
-// 무너질 때 자르는 모형. 성문마다 하나를 처음 세울 때 만들어 두고, 조각을 다시 지어도 그대로 쓴다.
+// 무너질 때 자르는 모형. 성문마다 도형을 처음 세울 때 만들어 두고, 조각을 다시 지어도 그대로 쓴다.
+// 재질은 지금 서 있는 조각의 것을 쓰고, 그 조각이 재질을 해제하면 놓는다.
 const ruins = new Map();
 function ruinPart(plan, slopes, ground, matrix, material) {
   let part = ruins.get(plan.id);
@@ -595,8 +596,12 @@ function ruinPart(plan, slopes, ground, matrix, material) {
     const { attributes, index } = gateRuin(plan, slopes, bottoms), at = attributes.position.array;
     let top = -Infinity;
     for (let i = 0; i < at.length; i += 3) top = Math.max(top, e[1] * at[i] + e[5] * at[i + 1] + e[9] * at[i + 2] + e[13]);
-    part = { mesh: { geometry: { attributes }, material, userData: { placed: matrix } }, material, ids: index, faces: index, top };
+    part = { mesh: { geometry: { attributes }, material: undefined, userData: { placed: matrix } }, material: undefined, ids: index, faces: index, top };
     ruins.set(plan.id, part);
+  }
+  if (part.material !== material) {
+    part.material = part.mesh.material = material;
+    material.addEventListener('dispose', () => { if (part.material === material) part.material = part.mesh.material = undefined; });
   }
   return part;
 }

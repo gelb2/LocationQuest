@@ -42,3 +42,8 @@ def check_program_admin(request, query, origin, cookie, fixture_id):
     assert status == 200 and json.loads(body)["outcome"] == "offer"
     query(f"DELETE FROM account_roles WHERE account_id = '{player}' AND role = 'super_admin'")
     print("프로그램 이름과 담당자 기록, 역할별 등록, 참가자 등록 전 발급 차단과 재등록의 단일 행을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
