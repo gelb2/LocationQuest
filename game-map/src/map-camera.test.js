@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { mappedCamera } from './world-real/camera.js';
 
 function overMap(reach = 5000) {
@@ -25,4 +26,21 @@ test('시점 복귀는 마지막에 고른 구역으로 가고, 지점만 옮겨
   view.dispose();
   const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
   assert.match(explorer, /renderer\.moveTo\(data\.places\.landmarks,\[\(west\+east\)\/2\+dx,\(north\+south\)\/2\+dz\],true\);/);
+});
+
+test('첫 화면과 전투에서 이어받은 시점도 탐색의 거리와 기울기 안에서 움직인다', () => {
+  for (const [eye, limit] of [[[150, 250, 200], 440], [[60, 560, 60], Math.hypot(60, 560, 60)]]) {
+    const { canvas, view } = overMap(), away = () => view.camera.position.distanceTo(view.target);
+    const seen = new PerspectiveCamera(47, 1.6, .8, 9500), target = new Vector3(0, 11, 0);
+    seen.position.set(...eye).add(target);
+    view.reset();
+    view.adopt(seen, target);
+    assert.ok(view.camera.position.distanceTo(seen.position) < 1e-6, '이어받은 자리에서 시작한다');
+    for (let i = 0; i < 80; i++) {
+      canvas.dispatchEvent(Object.assign(new Event('wheel', { cancelable: true }), { deltaY: 240, deltaMode: 0, clientX: 640, clientY: 400, ctrlKey: false }));
+      view.update(i * 16);
+    }
+    assert.ok(Math.abs(away() - limit) < .01, `${away()}m까지 물러났다`);
+    view.dispose();
+  }
 });
