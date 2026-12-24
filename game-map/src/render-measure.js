@@ -1,3 +1,4 @@
+import { keepCounts } from '../../game-mode/src/ui/frame-meter.js';
 export function measureRendering(host,renderer,reflection){
   const caption=document.createElement('output');
   caption.className='render-measure';
@@ -24,7 +25,7 @@ export function measureRendering(host,renderer,reflection){
       view = label;
       reset();
     },
-    before(){renderer.info.reset();},
+    before(){keepCounts(renderer.info);renderer.info.reset();},
     /** `at` is the time of the frame as the browser schedules it, so the gaps are those the screen shows. */
     after(at=performance.now()){
       const now=at;

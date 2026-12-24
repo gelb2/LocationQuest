@@ -22,7 +22,7 @@ export async function prepareBattleSession(build, signal) {
 // 전투가 열리기 전에는 지도가 조각을 보관한다. 종료 후에도 이전 지도에 붙은
 // 콜백을 부르면 닫힌 작업자와 지오메트리를 다시 쓰게 된다.
 export function ownTileHooks(lifetime, hooks, field) {
-  const names = ['opened', 'closed', 'joined', 'planted', 'keep', 'keepTile', 'drive', 'avoid', 'ahead', 'standby'];
+  const names = ['opened', 'closed', 'joined', 'planted', 'keep', 'keepTile', 'cutOff', 'drive', 'avoid', 'ahead', 'standby'];
   const before = names.map(name => hooks[name]);
   const tiles = field.tiles;
   lifetime.defer(() => {
@@ -34,6 +34,7 @@ export function ownTileHooks(lifetime, hooks, field) {
     finally {
       tiles.clear();
       hooks.fallen.clear();
+      hooks.lostCars.clear();
       names.forEach((name, index) => { hooks[name] = before[index]; });
     }
   });

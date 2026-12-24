@@ -2,9 +2,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { ui as de } from './battle/copy/de.js';
-import { ui as en } from './battle/copy/en.js';
-import { ui as ja } from './battle/copy/ja.js';
 import { regionMoves } from './mapped/region-moves.js';
 
 /** 구역마다 자료가 오는 때를 시험이 정한다. */
@@ -58,11 +55,11 @@ test('다른 구역을 고른 뒤 온 실패는 알리지 않는다', async () =
   assert.deepEqual([failures, shown], [[], [['hongdae', '홍대']]]);
 });
 
-test('못 옮긴 안내는 네 언어로 있고 상태 줄에 낸다', () => {
+test('탐색 상태 줄은 고른 언어와 상관없이 한국어로 적는다', () => {
   const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const text = explorer.match(/tellTongue\('([^']+)',\(\)=>\(\{NAME:placeName\(/)?.[1];
-  assert.ok(text);
-  for (const pack of [en, ja, de]) assert.match(pack[text] ?? '', /\{NAME\}/);
+  assert.match(explorer, /status\.textContent=`\$\{title\} 지도 자료를 받지 못해 옮기지 못했습니다\. 목록에서 다시 고르세요\.`;/);
+  assert.doesNotMatch(explorer, /status\.textContent=[^;]*\bsay\(/);
+  assert.doesNotMatch(explorer, /tellTongue/);
 });
 
 test('구역 목록은 이 순서로 옮긴다', () => {

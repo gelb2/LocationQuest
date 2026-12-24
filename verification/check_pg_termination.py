@@ -45,12 +45,12 @@ def started(owned, child):
 
 
 def segments():
-    """{id: (attached, creator)} of this Mac's SysV shared memory segments."""
+    """{id: (attached, creator, key)} of this Mac's SysV shared memory segments."""
     found = {}
     for line in subprocess.run(["ipcs", "-m", "-o", "-p"], capture_output=True, text=True, timeout=10).stdout.splitlines():
         fields = line.split()
         if len(fields) == 9 and fields[0] == "m":
-            found[fields[1]] = (int(fields[6]), int(fields[7]))
+            found[fields[1]] = (int(fields[6]), int(fields[7]), fields[2])
     return found
 
 
@@ -62,7 +62,7 @@ def homeless():
 
 
 def orphans():
-    return {key for key, (attached, creator) in segments().items() if attached == 0 and not alive(creator)}
+    return {key for key, (attached, creator, _) in segments().items() if attached == 0 and not alive(creator)}
 
 
 def gone(pid):
@@ -71,6 +71,34 @@ def gone(pid):
             return True
         time.sleep(0.1)
     return False
+
+
+def taken(others):
+    """Segments of `others` (rows of `segments()`) that were removed although the program that made them still runs. Another session's database
+    that ends in the meantime takes its own segment with it, a moment before its process is gone. A removed segment that is still attached
+    stays in the list under its id, with its key set to 0."""
+    now = segments()
+    return {key for key, (_, creator, name) in others.items() if (key not in now or now[key][2] != name) and not gone(creator)}
+
+
+def check_taken(owned, env):
+    """Two databases of this check: one ends by itself (allowed), the other loses its segment while it runs (caught)."""
+    children = [subprocess.Popen([sys.executable, "-c", OWNER], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(2)]
+    try:
+        ends, stays = [started(owned, child) for child in children]
+        others = {key: row for key, row in segments().items() if row[1] in (ends, stays)}
+        assert {row[1] for row in others.values()} == {ends, stays}, others
+        children[0].terminate(), children[0].wait(timeout=60)
+        assert not set(segments()) & {key for key, row in others.items() if row[1] == ends}, "the ended database kept its segment"
+        assert not taken(others), "a database that ended by itself was counted as a removed segment"
+        robbed = {key for key, row in others.items() if row[1] == stays}
+        for key in robbed:
+            subprocess.run(["ipcrm", "-m", key], check=True, timeout=10)
+        assert alive(stays) and taken(others) == robbed, (robbed, segments())
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.terminate(), child.wait(timeout=60)
 
 
 def check_pg_termination():
@@ -111,8 +139,8 @@ def check_pg_termination():
         # A server killed with SIGKILL: its segment stays with nothing attached; the next database removes it and nothing else.
         child = subprocess.Popen([sys.executable, "-c", OWNER], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         server = started(owned, child)
-        held = {key for key, (_, creator) in segments().items() if creator == server}
-        others = {key for key, (attached, _) in segments().items() if attached} - held
+        held = {key for key, (_, creator, _) in segments().items() if creator == server}
+        others = {key: row for key, row in segments().items() if row[0] and key not in held}
         assert held, "the server holds no SysV segment"
         os.kill(server, signal.SIGKILL)
         assert gone(server)
@@ -124,11 +152,14 @@ def check_pg_termination():
         child.terminate(), child.wait(timeout=60)
         second = subprocess.Popen([sys.executable, "-c", OWNER], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         started(owned, second)
-        now = segments()
-        assert not held & set(now), "the killed server's segment is still there"
-        assert others <= set(now), "a segment in use was removed"
+        assert not held & set(segments()), "the killed server's segment is still there"
+        assert not taken(others), "a segment in use was removed"
         second.terminate(), second.wait(timeout=60)
         seen.append(f"server SIGKILL: segments {len(held)} left, removed by the next start")
+
+        check_taken(owned, env)
+        assert not list(owned.iterdir()), list(owned.iterdir())
+        seen.append("another database's end allowed, a running one's lost segment caught")
 
         # The commit hook's database check, from a harness laid out as install-git-workflow.py lays it, with a results folder of its own.
         harness, cache = owned / "harness", owned / "db-cache"

@@ -14,7 +14,7 @@ import { takeReturn } from './youtube-account.mjs';
 import { youtubePanel } from './youtube-panel.js';
 import './music-player.css';
 import { ownIcon } from '../../../game-map/src/battle/icons.js';
-import { say as word } from '../../../game-map/src/battle/copy/index.js';
+import { sayBoth as word } from '../../../game-map/src/battle/copy/index.js';
 import { boxOf, screenHeight, screenWidth } from '../landscape.js';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
@@ -38,8 +38,8 @@ export const musicTime = value => { const s = Math.max(0, Math.floor(value || 0)
 export const musicPlace = (x, y, width, height, vw, vh) => ({ x: Math.max(8, Math.min(x, vw - width - 8)), y: Math.max(8, Math.min(y, vh - height - 8)) });
 
 /** 화면의 글과 이름. 한국어를 표지로 남겨 언어를 바꿀 때 다시 적는다(copy/index.js relabel). */
-const write = (element, text) => { element.dataset.say = text; element.textContent = word(text); };
-const label = (element, text) => { element.dataset.sayLabel = text; element.setAttribute('aria-label', word(text)); };
+const write = (element, text) => { element.dataset.both = ''; element.dataset.say = text; element.textContent = word(text); };
+const label = (element, text) => { element.dataset.both = ''; element.dataset.sayLabel = text; element.setAttribute('aria-label', word(text)); };
 /** 목록과 제목에 적는 곡 이름. 정해 둔 이름만 옮기고 곡에 붙은 제목은 그대로 둔다. */
 const titled = ({ own, kind, named, title }) => kind === 'playlist' ? word('YouTube 재생목록') + (named ? ' · ' + named : '')
   : own === 'youtube' ? named || word('YouTube 영상') : title === '음악 파일' ? word('음악 파일') : title;
@@ -57,7 +57,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const placeKey = () => inBattle() ? 'lq-battle-music-position' : PLACE;
   key.type = 'button'; key.className = 'music-key'; key.innerHTML = ownIcon('music'); label(key, '음악 플레이어');
   dock.className = 'music-player'; label(dock, '음악 플레이어');
-  const named = text => `aria-label="${word(text)}" data-say-label="${text}"`;
+  const named = text => `aria-label="${word(text)}" data-say-label="${text}" data-both`;
   dock.innerHTML = `
     <div class="music-heading">
       <button type="button" class="music-handle" ${named('플레이어 이동. 방향키로 이동, Home 키로 위치 초기화')}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10"/></svg></button>
@@ -471,13 +471,16 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     out?.setAttribute('aria-label', word('{TITLE} YouTube에서 열기', { TITLE }));
     remove?.setAttribute('aria-label', word('{TITLE} 삭제', { TITLE }));
   }
-  addEventListener('lq:language', () => {
+  const nameList = () => { title.dataset.list = word('목록'); };
+  const reword = () => {
     // 재생목록에서 듣는 영상의 제목은 목록의 이름과 달라 그대로 둔다.
     const own = title.textContent === rows[track].pick.textContent;
     rows.forEach((each, i) => print(each, items[i]));
     if (own) title.textContent = titled(items[track]);
-    nameMode();
-  });
+    nameMode(); nameList();
+  };
+  nameList();
+  for (const type of ['lq:language', 'lq:both']) addEventListener(type, reword);
   /** 목록에 한 줄을 더한다. */
   function enter(item) {
     const row = document.createElement('li'), pick = document.createElement('button'), made = { row, pick };
