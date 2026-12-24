@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { BoxGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial } from 'three';
+import { battlePresence } from './battle/presence.js';
 import { weaveQueue } from './battle/weave-queue.js';
 
 function setup() {
@@ -81,7 +82,19 @@ test('탐색 중에 들어온 조각은 숨기지 않는다. 전투에 들어가
 });
 
 test('전투는 화면에 들어올 때 셰이더 줄을 열고 물러날 때 닫는다', async () => {
+  const { queue, part } = setup(), solid = [{ visible: false }], drawn = [{ visible: false }];
+  const presence = battlePresence({ weaveOpen: queue.open, weaveClose: queue.close }, solid, drawn), tile = part(['a']);
+  presence.enter();
+  assert.deepEqual([solid[0].visible, drawn[0].visible], [true, false], '그릴 것이 없는 풀까지 켰다');
+  queue.hold({ state: 'built' }, tile);
+  assert.equal(tile.visible, false, '전투 중에 줄을 세우지 않는다');
+  drawn[0].visible = true;
+  presence.leave();
+  assert.deepEqual([solid[0].visible, drawn[0].visible, tile.visible], [false, false, true]);
+  const later = part(['b']);
+  queue.hold({ state: 'built' }, later);
+  assert.equal(later.visible, true, '물러난 뒤에 숨겼다');
   const source = await readFile(new URL('./battle/index.js', import.meta.url), 'utf8');
-  assert.match(source, /\n    enter\(\) \{\n\s*field\.weaveOpen\(\);/);
-  assert.match(source, /\n    dispose\(\) \{\n\s*field\.weaveClose\(\);/);
+  assert.match(source, /\n    enter\(\) \{\n\s*presence\.enter\(\);/);
+  assert.match(source, /\n    dispose\(\) \{\n\s*presence\.leave\(\);/);
 });

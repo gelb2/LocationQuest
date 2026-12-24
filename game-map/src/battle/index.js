@@ -31,6 +31,7 @@ import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from '../shared/storage.js';
 import { armory } from './armory-state.js';
+import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
 import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
@@ -299,7 +300,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const battleOnly = [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, dust.mesh, dust.grit, flames.mesh, shades.mesh, sprites.mesh, ford.mesh];
+  const presence = battlePresence(field, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
   const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
@@ -491,10 +492,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     abortSortie() { return debrief.abort(); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
-      field.weaveOpen();
+      presence.enter();
       armory.refresh();
       equip();
-      for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = entered = true;
     },
     activate() {
@@ -521,7 +521,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
-      field.weaveClose();
+      presence.leave();
       debrief.stop();
       field.boards.settle();
       bay.shut();
@@ -529,7 +529,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       trace?.pause();
       clock.reset();
       rods.clear();
-      for (const object of battleOnly) object.visible = false;
       for (const code of Object.keys(keys)) keys[code] = false;
       for (const light of flashes) light.intensity = 0;
       resetCommand();
