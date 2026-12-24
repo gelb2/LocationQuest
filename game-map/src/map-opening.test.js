@@ -261,7 +261,9 @@ for (const decoded of [false, true]) test(`조각을 그린 뒤에도 받은 자
   assert.equal(first.bytes.surface.byteLength, 0);
   assert.deepEqual((await load()).bytes, drawn);
   assert.equal(requests.length, 7);
-  const [a, b] = packedLayers.keys();
+  // 도착한 순서가 아니라 이름으로 고른다. 두 층 모두 해시로만 걸러지는 JSON이다.
+  const [a, b] = ['mobility', 'surface'].map(name => [...packedLayers.keys()].find(url => url.includes(`/${name}-`)));
+  assert.ok(a && b, [...packedLayers.keys()].join());
   packedLayers.set(a, packedLayers.get(b));
   await assert.rejects(load, /해시/);
   packedLayers.clear();
