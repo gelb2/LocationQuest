@@ -338,14 +338,20 @@ export function wireDrivers() {
       if (field.water(c.x, c.z) === 1) { lose(c); for (let i = 0; i < 6; i++) field.puff(c.x, c.y + .5, c.z, (c.random() - .5) * 5, 3 + c.random() * 3, (c.random() - .5) * 5, .8, 3.5, 1.1, .4, .7); } else burst(c, false);
     },
   };
+  /** 남은 차체를 적는다. 차체의 수는 정해져 있어 오래된 것부터 다시 쓴다. 그 자리의 옛 기록은 뺀다. */
+  function leave(wreck) {
+    const at = wrecks.findIndex(({ mesh }) => mesh === wreck.mesh);
+    if (at >= 0) wrecks.splice(at, 1);
+    wrecks.push(wreck);
+  }
   /** 터지고 불탄 차체가 남는다. */
   function burst(c, hit) {
     lose(c);
     const mesh = field.flattenCar(c, { burnt: true, hit });
-    wrecks.push({ x: c.x, z: c.z, mesh, burnt: true, car: { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, kind: c.kind } });
+    leave({ x: c.x, z: c.z, mesh, burnt: true, car: { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, kind: c.kind } });
     smoking.push({ x: c.x, y: c.y, z: c.z, until: field.clock + 14, next: 0 });
   }
-  function crushed(c, mine) { lose(c); wrecks.push({ x: c.x, z: c.z, mesh: field.flattenCar(c, { mine }) }); }
+  function crushed(c, mine) { lose(c); leave({ x: c.x, z: c.z, mesh: field.flattenCar(c, { mine }) }); }
 
   // ── 걸음 ──
   let active = [];

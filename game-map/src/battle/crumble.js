@@ -378,6 +378,11 @@ export function wireCrumble() {
     }
   }
   field.fallingNow = falling;
+  /** 조각이 닫힌 건물의 무너짐을 바로 끝낸다. 남기면 닫힌 조각에 잔해를 세우고, 조각의 자료를 기록이 붙든다. */
+  field.endFall = b => {
+    for (let i = falls.length - 1; i >= 0; i--) if (falls[i].b === b) forget(i);
+    if (b.state === 'collapsing') { b.state = 'ruined'; b.fellAt = field.clock; }
+  };
 
   // ── 잔해를 다시 밀기 ──
   // 탱크의 발밑(앞 궤도는 좁고 뒤 궤도는 넓다). `more` 는 조각의 반지름이다.
