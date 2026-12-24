@@ -6,10 +6,11 @@ import { airSections } from '../../../src/enemies/factory/air-shapes.js';
 import { airBody } from '../../../src/enemies/factory/form.js';
 import { raise } from '../../../src/enemies/factory/skeletons.js';
 
-// 3면도에 맞춘 헬기의 이음매. 거리는 미터다.
+// 3면도에 맞춘 헬기와 전투기의 이음매. 거리는 미터다.
 const GLASS_GAP = .04, CLEAR = .02;
 const load = id => JSON.parse(readFileSync(new URL(`../../../src/enemies/units/${id}.json`, import.meta.url)));
 const ids = ['usa-ah-64e', 'gbr-ah-64e', 'kor-lah', 'jpn-ah-1s', 'fra-tiger-had', 'ger-tiger-uht'];
+const jets = ['usa-f-22', 'chn-j-20', 'fra-rafale', 'rus-su-57', 'gbr-typhoon', 'ger-tornado-ids', 'kor-kf-21', 'jpn-f-2'];
 const isGlass = part => /glass/i.test(part.mat ?? '');
 
 /** 유리를 뺀 동체 덩어리마다의 면. */
@@ -39,7 +40,7 @@ function glassRim(glass, tier) {
   return points;
 }
 
-for (const id of ids) for (const tier of [0, 1, 2]) test(`${id}의 유리 아랫단과 뒤 끝단이 동체에 붙는다(거리 단계 ${tier})`, () => {
+for (const [list, tiers] of [[ids, [0, 1, 2]], [jets, [0]]]) for (const id of list) for (const tier of tiers) test(`${id}의 유리 아랫단과 뒤 끝단이 동체에 붙는다(거리 단계 ${tier})`, () => {
   const spec = load(id), hull = hullParts(spec, tier);
   for (const glass of airBody(spec.form).filter(isGlass)) {
     const gaps = glassRim(glass, tier).map(p => [gapTo(hull, p), p.toArray().map(v => +v.toFixed(2))]);
