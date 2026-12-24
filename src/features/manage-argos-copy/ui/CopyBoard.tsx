@@ -1,32 +1,17 @@
 'use client'
 
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { limits, statusLabel, type Status } from '@/shared/argos-copy/contract.mjs'
+import { forgetInput, forgetOthers, keepInput, keptKey, readKept } from '@/shared/ui/kept-input'
 import type { BulkChange, CopyKind, CopyList, CopyVersion, ImportResult, ListedItem, RowError } from '../contract'
+import { call, codeMessage, failed, post, readHistory, sendCopy } from './copy-request'
 import type { Choice } from './Picker'
 
-const errors: Record<string, string> = {
-  INVALID_ITEM: '빨간 줄에 적은 칸을 고치세요.',
-  COPY_CHANGED: '다른 곳에서 먼저 저장했습니다. 바뀐 값을 확인하고 다시 저장하세요.',
-  COPY_FIXED: '다른 문구 안에 들어가는 이름은 끄거나 지울 수 없습니다.',
-  COPY_LIMIT: `문구는 ${limits.total}개까지 둡니다.`,
-  BODY_TOO_LARGE: '파일이나 입력이 너무 큽니다. 파일은 2MB까지 올립니다.',
-  SUPER_ADMIN_REQUIRED: '최고관리자 권한이 없습니다.',
-  OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
-  STORE_UNAVAILABLE: '저장소에 연결하지 못했습니다.',
-}
-const failed = '저장 결과를 확인하지 못했습니다. 목록을 다시 읽고 확인하세요.'
 const originLabel: Record<CopyVersion['origin'], string> = { operator: '직접 저장', upload: '올리기', approve: '목록에서 바꿈', restore: '되돌리기' }
 const kst = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })
+const clock = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', timeStyle: 'short' })
 const pageSize = 50
-
-async function call(url: string, init?: RequestInit) {
-  const response = await fetch(url, init)
-  return { ok: response.ok, body: await response.json() as Record<string, unknown> }
-}
-const post = (url: string, value: unknown) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value) })
-const codeMessage = (body: Record<string, unknown>) => errors[String(body.code)] ?? failed
 
 export const choicesOf = (labels: Record<string, string>): Choice[] => Object.entries(labels).map(([value, label]) => ({ value, label }))
 export const statusChoices = choicesOf(statusLabel)
@@ -48,34 +33,92 @@ function liveLine<Kind extends CopyKind>({ live }: ListedItem<Kind>, line: (item
 
 type Kept = { version: number; isDefault: boolean; id: string; item: { deleted: boolean } }
 
+/**
+ * 고치는 중인 글과 적기 시작한 판본. 적은 글은 이 탭에 남아서 다른 줄을 열거나 닫거나 거르기를 바꿔도 다시 열면 복원할 수 있다.
+ * `make` 는 목록의 한 줄(새 문구면 null)로 입력 칸의 값을 만들고, `revive` 는 이 탭에 남긴 값을 되살린다.
+ */
+export function useDraft<Row extends Kept & { status: Status }, Draft>(owner: string, kind: CopyKind, row: Row | null, make: (row: Row | null) => Draft,
+  revive: (value: Draft) => Draft = value => value) {
+  const thing = `copy:${row?.id ?? 'new-' + kind}`
+  const [draft, setDraft] = useState(() => make(row))
+  const [base, setBase] = useState(row?.version ?? 0)
+  const key = keptKey(owner, thing, String(base))
+  const [offer, setOffer] = useState(() => {
+    forgetOthers(owner, thing, key)
+    return readKept<Draft>(key)
+  })
+  const untouched = useRef(draft)
+  useEffect(() => { if (draft !== untouched.current) keepInput(key, draft) }, [draft, key])
+  return {
+    draft, setDraft, base, offer,
+    restore() { if (offer) setDraft(revive(offer.value)); setOffer(undefined) },
+    /** 저장했거나 버린 글은 이 탭에서 지운다. */
+    forget() { forgetInput(key); setOffer(undefined) },
+    /** 다른 곳에서 먼저 저장한 판본 위에 이어 적는다. */
+    rebase(version: number) { forgetInput(key); setBase(version) },
+    /** 적던 글을 버리고 먼저 저장된 글로 바꾼다. */
+    take(version: CopyVersion) {
+      if (!row) return
+      forgetInput(key)
+      setDraft(untouched.current = make({ ...row, version: version.version, status: version.status, item: version.item }))
+    },
+  }
+}
+
 /** 저장, 지우기, 저장소 문구로 되돌리기의 요청과 단추, 고친 기록. 입력 칸은 부르는 쪽이 그린다. */
-export function CopyForm({ kind, row, item, status, summary, fixed, onDone, onClose, children }: {
+export function CopyForm({ kind, row, item, status, kept, summary, fixed, onDone, onClose, children }: {
   kind: CopyKind; row: Kept | null; item: () => Record<string, unknown>; status: Status; summary: (version: CopyVersion) => string; fixed?: boolean
+  kept: Pick<ReturnType<typeof useDraft>, 'base' | 'restore' | 'forget' | 'rebase' | 'take'> & { offer?: { savedAt: number } }
   onDone: (message: string) => void; onClose: () => void; children: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [wrong, setWrong] = useState<string[]>([])
+  const [newer, setNewer] = useState<CopyVersion>()
 
+  function finish(text: string) {
+    kept.forget()
+    onDone(text)
+  }
   async function send(value: Record<string, unknown>, done: string) {
     setBusy(true)
     setMessage('')
     setWrong([])
-    try {
-      const { ok, body } = await post('/api/admin/argos-copy', { id: row?.id, kind, baseVersion: row?.version ?? 0, ...value })
-      if (ok) return onDone(done.replace('%', String(body.id)))
-      setWrong(Array.isArray(body.errors) ? body.errors as string[] : [])
-      setMessage(codeMessage(body))
-    } catch { setMessage(failed) } finally { setBusy(false) }
+    const sent = await sendCopy(row, kind, kept.base, value)
+    setBusy(false)
+    if ('id' in sent) return finish(done.replace('%', sent.id))
+    setWrong(sent.errors)
+    setMessage(sent.message)
+    if (!sent.newer) return
+    setNewer(sent.newer)
+    kept.rebase(sent.newer.version)
   }
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     void send({ status, item: { ...item(), deleted: false } }, '%를 저장했습니다.')
   }
+  function take(version: CopyVersion) {
+    kept.take(version)
+    setNewer(undefined)
+    setMessage('')
+  }
 
   return <form className="argos-editor" onSubmit={save}>
+    {kept.offer && <div className="argos-newer" role="status">
+      <p>{`저장하지 않은 글이 이 탭에 있습니다(${clock.format(new Date(kept.offer.savedAt))}).`}</p>
+      <div className="operator-actions">
+        <button type="button" onClick={kept.restore}>입력 복원</button>
+        <button type="button" onClick={kept.forget}>버리기</button>
+      </div>
+    </div>}
     {children}
     {status === 'pending' && <p className="argos-note">대기로 저장한 글은 승인할 때까지 게임에 나가지 않습니다. 전에 승인한 글은 그대로 나갑니다. 게임에서 빼려면 끄거나 지우세요.</p>}
+    {newer && <div className="argos-newer">
+      <strong>{`먼저 저장된 글 · ${newer.version}번 · ${statusLabel[newer.status]}${newer.item.deleted ? ' · 지움' : newer.item.enabled ? '' : ' · 꺼짐'}`}</strong>
+      <span>{`${kst.format(new Date(newer.createdAt))} · ${newer.actorName ?? '이름 없음'}`}</span>
+      <p>{summary(newer)}</p>
+      <button type="button" onClick={() => take(newer)}>적은 글을 버리고 이 글로 바꾸기</button>
+    </div>}
     {wrong.length > 0 && <ul className="argos-errors" role="alert">{wrong.map(line => <li key={line}>{line}</li>)}</ul>}
     <div className="operator-actions">
       <button type="submit" className="argos-primary" disabled={busy}>{row?.item.deleted ? '되살려 저장' : '저장'}</button>
@@ -86,7 +129,7 @@ export function CopyForm({ kind, row, item, status, summary, fixed, onDone, onCl
       <button type="button" onClick={onClose}>닫기</button>
     </div>
     {message && <p role="status">{message}</p>}
-    {row && <History row={row} summary={summary} onRestored={onDone} />}
+    {row && <History row={row} summary={summary} onRestored={finish} />}
   </form>
 }
 
@@ -96,16 +139,18 @@ function History({ row, summary, onRestored }: { row: Kept; summary: (version: C
 
   async function load() {
     try {
-      const { ok, body } = await call('/api/admin/argos-copy/history?id=' + encodeURIComponent(row.id))
-      if (ok) setVersions(body.versions as CopyVersion[])
-      else setMessage(codeMessage(body))
+      const found = await readHistory(row.id)
+      if (found.versions) setVersions(found.versions)
+      else setMessage(found.message)
     } catch { setMessage('고친 기록을 읽지 못했습니다.') }
   }
   async function restore(version: number) {
     try {
-      const { ok, body } = await post('/api/admin/argos-copy/restore', { id: row.id, version, baseVersion: row.version })
-      if (ok) onRestored(`${row.id}의 ${version}번 판본을 다시 저장했습니다.`)
-      else setMessage(codeMessage(body))
+      const { ok, body } = await post('/api/admin/argos-copy/restore', { id: row.id, version, baseVersion: versions?.[0].version })
+      if (ok) return onRestored(`${row.id}의 ${version}번 판본을 다시 저장했습니다.`)
+      if (body.code !== 'COPY_CHANGED') return setMessage(codeMessage(body))
+      await load()
+      setMessage('다른 곳에서 먼저 저장했습니다. 고친 기록을 새로 읽었습니다. 판본을 다시 고르세요.')
     } catch { setMessage(failed) }
   }
 
@@ -116,7 +161,7 @@ function History({ row, summary, onRestored }: { row: Kept; summary: (version: C
       <strong>{`${version.version}번 · ${statusLabel[version.status]} · ${originLabel[version.origin]}`}</strong>
       <span>{`${kst.format(new Date(version.createdAt))} · ${version.actorName ?? '이름 없음'}${version.item.deleted ? ' · 지움' : version.item.enabled ? '' : ' · 꺼짐'}`}</span>
       <p>{summary(version)}</p>
-      {version.version !== row.version && <button type="button" onClick={() => restore(version.version)}>이 판본으로</button>}
+      {version.version !== versions[0].version && <button type="button" onClick={() => restore(version.version)}>이 판본으로</button>}
     </li>)}</ol>
     {message && <p role="status">{message}</p>}
   </>
@@ -131,7 +176,7 @@ function Upload({ kind, onDone }: { kind: CopyKind; onDone: (message: string) =>
     event.preventDefault()
     const form = event.currentTarget, file = new FormData(form).get('file')
     if (!(file instanceof File) || !file.size) return setMessage('올릴 파일을 고르세요.')
-    if (file.size > limits.uploadBytes) return setMessage(errors.BODY_TOO_LARGE)
+    if (file.size > limits.uploadBytes) return setMessage(codeMessage({ code: 'BODY_TOO_LARGE' }))
     const format = file.name.toLowerCase().endsWith('.csv') ? 'csv' : 'json'
     setBusy(true)
     setRows([])
@@ -194,8 +239,9 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
     setMessage('')
     try {
       const { ok, body } = await post('/api/admin/argos-copy/bulk', { change, items: picked.map(row => ({ id: row.id, baseVersion: row.version })) })
-      if (ok) { setChosen([]); done(`${String(body.changed)}개를 바꿨습니다.`) }
-      else { setMessage(codeMessage(body)); router.refresh() }
+      if (ok) { setChosen([]); setMessage(`${String(body.changed)}개를 바꿨습니다.`) }
+      else setMessage(codeMessage(body))
+      router.refresh()
     } catch { setMessage(failed) } finally { setBusy(false) }
   }
   async function publish() {
@@ -203,8 +249,8 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
     setMessage('')
     try {
       const { ok, body } = await post('/api/admin/argos-copy/publish', {})
-      if (ok) done(`${String(body.revision)}번째 내보내기를 마쳤습니다. 기본과 다른 문구 ${String(body.items)}개를 게임이 받습니다.`)
-      else setMessage(codeMessage(body))
+      setMessage(ok ? `${String(body.revision)}번째 내보내기를 마쳤습니다. 기본과 다른 문구 ${String(body.items)}개를 게임이 받습니다.` : codeMessage(body))
+      router.refresh()
     } catch { setMessage(failed) } finally { setBusy(false) }
   }
   const changes: [BulkChange, string][] = [['approve', '승인'], ['off', '끄기'], ['on', '켜기'], ['remove', '지우기']]
@@ -242,7 +288,7 @@ export function CopyBoard<Kind extends CopyKind>({ kind, data, found, search, fi
           {row.live !== undefined && <span className="argos-live">{liveLine(row, item => show({ ...row, item }).line)}</span>}
         </button>
         {pair && <p className="argos-pair">{pair}</p>}
-        {open === row.id && <div className="argos-open" key={`${row.id}-${row.version}`}>{editor(row, done, close)}</div>}
+        {open === row.id && <div className="argos-open">{editor(row, done, close)}</div>}
       </li>
     })}</ul>
     {found.length > shown && <button type="button" onClick={() => setMore({ search, count: shown + pageSize })}>{`${found.length - shown}개 더 보기`}</button>}

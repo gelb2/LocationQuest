@@ -278,6 +278,8 @@ def talks(post, get, send, query):
 
 
 def main():
+    # 운영 화면이 저장 충돌 뒤 새 판본 번호로 다시 보내는지
+    subprocess.run(["node", "--test", "--test-reporter=dot", "src/features/manage-argos-copy/ui/copy-request.test.mjs"], cwd=ROOT, check=True, timeout=120)
     spec = importlib.util.spec_from_file_location("check_postgres", ROOT / "verification/check-postgres.py")
     cp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cp)

@@ -8,7 +8,7 @@ import {
 } from '@/shared/argos-copy/contract.mjs'
 import { pairs, slots } from '@/shared/argos-copy/talk.mjs'
 import type { CopyList, ListedItem } from '../contract'
-import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, stateChoices, statusChoices } from './CopyBoard'
+import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
 
 const situationChoices = situations.map(({ key, label, group }) => ({ value: key, label: `${label} (${key})`, group }))
@@ -22,11 +22,11 @@ type Draft = {
   numbers: Record<NumberField, string>; text: Record<Lang, { channel: string; text: string; glitch: string }>
 }
 
-function draftOf(row: ListedItem | null): Draft {
+function draftOf(row: ListedItem | null, situation: string): Draft {
   const item = row?.item
   const number = (name: NumberField) => item?.[name] === null || item?.[name] === undefined ? '' : String(item[name])
   return {
-    genre: item?.genre ?? '', situation: item?.situation ?? 'TANK_CRUSH', source: item?.source ?? 'original', status: row?.status ?? 'approved',
+    genre: item?.genre ?? '', situation: item?.situation ?? situation, source: item?.source ?? 'generated', status: row?.status ?? 'approved',
     once: item?.once === true ? 'true' : item?.once === false ? 'false' : '', enabled: item?.enabled ?? true, countries: item?.countries ?? [],
     numbers: { atSec: number('atSec'), seconds: number('seconds'), weight: number('weight'), priority: number('priority'), gap: number('gap') },
     text: Object.fromEntries(languages.map(lang => [lang, { channel: item?.text[lang]?.channel ?? '', text: item?.text[lang]?.text ?? '',
@@ -47,8 +47,10 @@ function pairOf(situation: string | null) {
   return situation && links.length ? <>함께 나오는 말풍선: {links.map(([query, label]) => <Link key={query} href={'/admin/argos-copy/talk?' + query}>{label}</Link>)}</> : undefined
 }
 
-function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (message: string) => void; onClose: () => void }) {
-  const [draft, setDraft] = useState(() => draftOf(row))
+function Editor({ row, owner, situation, onDone, onClose }: {
+  row: ListedItem | null; owner: string; situation: string; onDone: (message: string) => void; onClose: () => void
+}) {
+  const kept = useDraft(owner, 'ticker', row, from => draftOf(from, situation)), { draft, setDraft } = kept
   const at = situationOf(draft.situation)
   const washington = draft.situation === 'NEWS_INTRO_WASHINGTON' && (row?.isDefault ?? false) && draft.source === 'original'
   const set = (patch: Partial<Draft>) => setDraft(value => ({ ...value, ...patch }))
@@ -71,7 +73,7 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
   }
   const numbers = (Object.keys(numberFields) as NumberField[]).filter(name => name !== 'atSec' || timedAt)
 
-  return <CopyForm kind="ticker" row={row} item={item} status={draft.status} onDone={onDone} onClose={onClose}
+  return <CopyForm kind="ticker" row={row} item={item} status={draft.status} kept={kept} onDone={onDone} onClose={onClose}
     summary={version => said(version.item as CopyItem).text ?? ''}>
     <div className="argos-fields">
       <Picker label="상황" value={draft.situation} disabled={row !== null} choices={row ? situationChoices : addable} onChange={situation => set({ situation })} />
@@ -107,7 +109,10 @@ function Editor({ row, onDone, onClose }: { row: ListedItem | null; onDone: (mes
   </CopyForm>
 }
 
-export function ArgosCopyHome({ data, situation = '' }: { data: CopyList; situation?: string }) {
+/** 새 문구가 처음 고르는 상황: 거르기로 고른 상황, 없으면 나라나 시각을 더 적지 않아도 나오는 첫 교전. */
+const firstSituation = (chosen: string) => situationOf(chosen)?.addable ? chosen : 'FIRST_ENGAGEMENT'
+
+export function ArgosCopyHome({ data, owner, situation = '' }: { data: CopyList; owner: string; situation?: string }) {
   const [filter, setFilter] = useState({ genre: '', situation: situationOf(situation) ? situation : '', status: '', state: '', words: '' })
   const narrow = (patch: Partial<typeof filter>) => setFilter(value => ({ ...value, ...patch }))
   const words = filter.words.trim().toLowerCase()
@@ -129,5 +134,5 @@ export function ArgosCopyHome({ data, situation = '' }: { data: CopyList; situat
     </>}
     show={({ item }) => ({ meta: `${genreLabel[item.genre ?? 'news']} · ${situationOf(item.situation)?.label ?? item.situation}`,
       flag: lacksCountry(item) ? '나라 없음 · 게임에 안 나옴' : undefined, title: said(item).channel, line: said(item).text ?? '', pair: pairOf(item.situation) })}
-    editor={(row, done, close) => <Editor row={row} onDone={done} onClose={close} />} />
+    editor={(row, done, close) => <Editor row={row} owner={owner} situation={firstSituation(filter.situation)} onDone={done} onClose={close} />} />
 }

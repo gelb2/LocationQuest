@@ -7,7 +7,7 @@ import {
   kindLabel, labelled, pairs, shapes, single, slotOf, slots, talkLimits, talkPages, type Block, type Kind, type Slot, type TalkItem,
 } from '@/shared/argos-copy/talk.mjs'
 import type { CopyList, ListedItem } from '../contract'
-import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, stateChoices, statusChoices } from './CopyBoard'
+import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
 
 const slotChoices = slots.map(({ key, label, group }) => ({ value: key, label, group }))
@@ -59,10 +59,13 @@ function Preview({ slot, lines, lang, phone }: { slot: Slot; lines: Line[]; lang
     : written.map(line => <p key={line.key}>{line.text[lang]}</p>)}</div>
 }
 
-function Editor({ row, slot: start, onDone, onClose }: {
-  row: ListedItem<'talk'> | null; slot: string; onDone: (message: string) => void; onClose: () => void
+/** 이 탭에 남겼던 줄은 화면의 번호를 새로 받는다. */
+const revive = (draft: Draft): Draft => ({ ...draft, lines: draft.lines.map(line => ({ ...line, key: ++made })) })
+
+function Editor({ row, owner, slot: start, onDone, onClose }: {
+  row: ListedItem<'talk'> | null; owner: string; slot: string; onDone: (message: string) => void; onClose: () => void
 }) {
-  const [draft, setDraft] = useState(() => draftOf(row, start))
+  const kept = useDraft(owner, 'talk', row, from => draftOf(from, start), revive), { draft, setDraft } = kept
   const [phone, setPhone] = useState(true)
   const slot = slotOf(draft.slot)
   if (!slot) return <p role="status">이 문구의 자리가 게임에 없습니다.</p>
@@ -83,7 +86,7 @@ function Editor({ row, slot: start, onDone, onClose }: {
     set({ lines: lines.toSpliced(index + 1, 0, blank(kind)) })
   }
 
-  return <CopyForm kind="talk" row={row} status={draft.status} fixed={slot.fixed} onDone={onDone} onClose={onClose}
+  return <CopyForm kind="talk" row={row} status={draft.status} kept={kept} fixed={slot.fixed} onDone={onDone} onClose={onClose}
     summary={version => summary(version.item as TalkItem)}
     item={() => ({ slot: draft.slot, enabled: draft.enabled, ...(slot.mode === 'order' ? { order: draft.order } : {}),
       blocks: lines.map(({ kind, text, label }) => ({ kind, text, ...(labelled[kind] ? { label } : {}) })) })}>
@@ -132,7 +135,7 @@ function Editor({ row, slot: start, onDone, onClose }: {
   </CopyForm>
 }
 
-export function ArgosTalkHome({ data, slot: asked = '', find = '' }: { data: CopyList<'talk'>; slot?: string; find?: string }) {
+export function ArgosTalkHome({ data, owner, slot: asked = '', find = '' }: { data: CopyList<'talk'>; owner: string; slot?: string; find?: string }) {
   const start = slotOf(asked)
   const [filter, setFilter] = useState({ group: start?.group ?? '', slot: start?.key ?? '', status: '', state: '', words: find })
   const narrow = (patch: Partial<typeof filter>) => setFilter(value => ({ ...value, ...patch }))
@@ -159,5 +162,5 @@ export function ArgosTalkHome({ data, slot: asked = '', find = '' }: { data: Cop
       const slot = slotOf(item.slot)
       return { meta: slot?.group ?? '', title: `${slot?.label ?? item.slot}${item.order ? ` ${item.order}` : ''}`, line: summary(item), pair: pairOf(slot, id) }
     }}
-    editor={(row, done, close) => <Editor row={row} slot={fresh.value} onDone={done} onClose={close} />} />
+    editor={(row, done, close) => <Editor row={row} owner={owner} slot={fresh.value} onDone={done} onClose={close} />} />
 }
