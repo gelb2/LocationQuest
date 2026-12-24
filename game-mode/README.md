@@ -178,7 +178,9 @@ npm run unit-factory -- status
 
 공중 기종 16종은 직접 적은 외곽선으로 세운다. 미국과 영국의 AH-64E는 같은 외형과 도장을 쓰고 국가 표식만 바꾼다. Ka-52의 겹축 로터는 반대 방향으로 돈다. LAH는 꼬리 로터를 원통 안에 둔다. 타이거 HAD와 UHT는 `bodyRef`로 같은 동체를 읽는다. HAD는 지붕 조준경과 기수 포를 쓰고 UHT는 로터 기둥 조준경을 쓴다. 모든 공중 기종은 가까이·중간·멀리 세 거리 단계에서 기존 전투와 시험실 진입점을 쓴다.
 
-[공중 기종 기준](../design/BATTLE-CANON.md#적-기종과-3면도) · [공중 기종 시험](tools/unit-factory/tests/air.test.mjs)
+헬기 유리의 아랫단과 뒤 끝단은 동체에서 4cm, AH-1S 스키드 다리의 끝은 받침에서 2cm 안에 있어야 한다. 유리에 `frameFollow`를 적으면 그 길이(m)보다 긴 변의 가운데를 한 번 더 짚어 창틀을 유리에 붙이고, 앞뒤로 달리는 창틀의 끝을 막는다.
+
+[공중 기종 기준](../design/BATTLE-CANON.md#적-기종과-3면도) · [공중 기종 시험](tools/unit-factory/tests/air.test.mjs) · [이음 시험](tools/unit-factory/tests/air-joins.test.mjs)
 
 덩어리(`is`)는 `stack`(높이마다의 외곽선), `side`(옆 외곽선을 너비만큼 민 것), `strip`, `tiles`, `box`, `tube`, `lathe`, `ball`, `rod`, `cable`이다. 부품(`part`)은 `hatch`, `station`, `mg`, `block`, `smoke`, `antenna`, `basket`, `grille`, `lamp`, `shackle`, `slats`, `net`, `skirt`다. `mat`은 재질(`paint`·`pad`·`rubber`·`steel`·`gun`·`lens`·`cloth`), `to`는 남아 있는 마지막 거리 단계(0 가까이, 1 중간, 2 멀리), `loose`는 겹침에서 빼는 짐이다.
 
