@@ -17,7 +17,7 @@ const stubs = new Map([
   ['../compat/three.js', three],
   ['../late.js', data(`export const late = { camShake: 0, damageEnemy(enemy, damage) { escortWorld.blames.push(escortWorld.field.blame); enemy.hp = Math.max(0, enemy.hp - damage); if (!enemy.hp) enemy.alive = false; } }`)],
   ['../field/hook.js', data('export const field = escortWorld.field')],
-  ['../audio/index.js', data(`export const audio = { playCannonBlast: ${say('문')}, playVehicleCrush: ${say('뚜껑')} }`)],
+  ['../audio/index.js', data(`export const audio = { playEscortCannon: ${say('문')}, playVehicleCrush: ${say('뚜껑')} }`)],
   ['../tank/materials.js', data(paint)],
   ['../world/terrain.js', data('export const sampleTerrainHeight = (x, z, y) => escortWorld.field.height(x, z, y)')],
   ['../world/buildings.js', data(`export const refBuildings = { visible: true }, buildingsNear = () => [...escortWorld.buildings], buildingGap = (b, x, z) => Math.max(0, Math.hypot(b.x - x, b.z - z) - b.r);

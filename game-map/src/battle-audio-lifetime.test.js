@@ -273,7 +273,7 @@ test('탐색과 전투를 열 번 오가도 재생하던 음악과 음량은 유
     audio.playJetPass(pass, 3, null);
     tick(145);
     assert.equal(active().length, 6);
-    assert.equal(audio.outlet.gain.value, .3);
+    assert.equal(audio.outlet.gain.value, .18);
     assert.equal(audio.mainGunOutlet.gain.value, .94);
     const before = ctx.currentTime;
     audio.fadeMode(false, 1.05);
@@ -378,7 +378,7 @@ test('음량이 줄어드는 중에 전투로 바로 돌아와도 이전 종료 
   tick(2000);
   assert.equal(active().length, 3);
   assert.equal(timers.size, 0);
-  assert.equal(audio.outlet.gain.value, .3);
+  assert.equal(audio.outlet.gain.value, .18);
   assert.equal(audio.mainGunOutlet.gain.value, .94);
 });
 
@@ -475,13 +475,13 @@ test('음악을 틀거나 멈춰도 전투 효과음의 크기가 그대로다',
   const playing = detail => window.dispatchEvent(new CustomEvent('lq:music-playing', { detail }));
   const levels = () => [audio.outlet.gain.value, audio.mainGunOutlet.gain.value];
   audio._applyMix();
-  for (const on of [true, false, true]) { playing(on); assert.deepEqual(levels(), [.3, .94]); }
+  for (const on of [true, false, true]) { playing(on); assert.deepEqual(levels(), [.18, .94]); }
   audio.fadeMode(false, .3);
   tick(300);
   assert.deepEqual(levels(), [0, 0]);
   hidden(true); hidden(false);
   audio.fadeMode(true, .3);
-  assert.deepEqual(levels(), [.3, .94]);
+  assert.deepEqual(levels(), [.18, .94]);
   assert.equal(audio.mix.music, .8);
   assert.equal(audio.mix.sfx, 1);
 });

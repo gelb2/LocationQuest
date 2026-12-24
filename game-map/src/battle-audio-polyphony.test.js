@@ -274,3 +274,20 @@ test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에
   assert.equal(read().active, 0);
   assert.ok(ctx.sources.every(s => s.disconnected));
 });
+
+test('호위전차 네 대가 함께 쏘아도 우리 전차 주포의 울림과 다음 발이 남는다', t => {
+  const { lib, ctx, read } = fixture(t);
+  const own = [];
+  for (let i = 0; i < 3; i++) { ctx.currentTime += .22; lib.play('CannonBlast'); own.push(ctx.sources.at(-1)); }
+  for (let i = 0; i < 4; i++) { ctx.currentTime += .06; lib.play('CannonBlast', { as: 'EscortCannon' }); lib.play('ImpactExplosion_strong', { as: 'EscortImpact' }); }
+  assert.ok(own.every(source => !source.stops.length));
+  assert.equal(read().sounds.CannonBlast.played, 3);
+  assert.equal(read().groups.blast.active, 3);
+  assert.ok(read().groups.ally.peak <= read().groups.ally.limit);
+  // 호위전차가 쏜 바로 뒤에도 우리 주포는 50ms를 기다리지 않는다.
+  ctx.currentTime += .01;
+  lib.play('CannonBlast');
+  assert.equal(read().sounds.CannonBlast.played, 4);
+  ctx.finish();
+  assert.equal(read().active, 0);
+});

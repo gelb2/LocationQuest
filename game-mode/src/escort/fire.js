@@ -124,7 +124,7 @@ export function createGunnery({ enemies, units }) {
     up.set(0, 1, 0).transformDirection(barrelGrp.matrixWorld);
     spawnProjectile({ pos: shell.copy(muzzle).addScaledVector(front, .8), vel: speed.copy(front).multiplyScalar(cannon.speed), kind: 'main', owner: unit });
     field.muzzle?.(muzzle, front, right, up);
-    audio.playCannonBlast(1, muzzle);
+    audio.playEscortCannon(muzzle);
     audio.playShellWhoosh(.06, muzzle);
     after(170, dropCase, unit);
   }

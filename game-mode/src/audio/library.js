@@ -2,13 +2,14 @@
 // 파일이 없거나 아직 풀리지 않았으면 false 를 돌려주고, 부르는 쪽이 원본 합성음(HeavyTankAudio)을 낸다.
 // 파일 목록은 audio/sounds.json 에 있다(형식은 audio/README.md).
 import { fetchAgain } from '../fetch-again.js';
+import { deviceTier } from '../../../game-map/src/world-real/picture-size.js';
 import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 // 꼬리가 길어 자리가 금방 차는 소리. 자리가 없으면 새 소리를 버리지 않고 먼저 난 소리의 꼬리를 줄인다.
 export const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'RodImpact', 'MissileLaunch', 'BuildingCollapse_low', 'BuildingCollapse_tall']);
 
 // 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
-const touch = globalThis.matchMedia?.('(pointer: coarse)').matches;
+const touch = deviceTier() !== 'desktop';
 // 터치 기기는 높은 대역이 없는 소리를 sounds.json 의 touchRate(Hz)로 풀어 둔다. 채널 수는 파일 그대로다.
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -176,27 +177,28 @@ export class SoundLibrary {
     return result;
   }
 
-  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master } = {}) {
+  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이다. */
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
     const { vol, pan } = this._spatial(def, at);
     const level = def.gain * gain * vol;
     if (level < 0.004) return true;                     // 너무 멀어 안 들리면 재생하지 않는다(합성음도 내지 않는다)
-    const list = this.voices.get(name) ?? def.voices ?? [];
+    const own = as === name, priority = own ? def.priority : 2;
+    const list = this.voices.get(as) ?? (own ? def.voices : undefined) ?? [];
     const polyphony = this.owner.polyphony;
     let victim;
     if (!polyphony) {
       // 독립 사용자는 합성음·반복음이 없는 파일 전용 교체 규칙을 쓴다.
       let total = 0; for (const v of this.voices.values()) total += v.length;
       if (list.length >= def.maxVoices || total >= MAX_VOICES_ALL) {
-        victim = list.length >= def.maxVoices ? list[0] : this._weakest(def.priority);
+        victim = list.length >= def.maxVoices ? list[0] : this._weakest(priority);
         if (!victim) return true;
       }
     }
-    if (polyphony && EVERY_SHOT.has(name) && !polyphony.cooling(name, ctx.currentTime + delay)) this._makeRoom(name, def);
-    const sound = polyphony?.permit(name, ctx.currentTime + delay, 1, def.maxVoices);
+    if (polyphony && EVERY_SHOT.has(as) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
+    const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, def.maxVoices);
     if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
     polyphony?.prepare(ctx);
     const slot = polyphony?.channel();
@@ -211,12 +213,12 @@ export class SoundLibrary {
     const p = pan === 0 ? undefined : (slot ? slot.pan : this._idlePans.pop() ?? ctx.createStereoPanner?.());
     if (p) p.pan.value = pan;
     const voice = slot?.voice ?? {};
-    voice.src = src; voice.gain = g; voice.name = name; voice.priority = def.priority;
+    voice.src = src; voice.gain = g; voice.name = as; voice.priority = priority;
     this._start(src, g, p, bus, def.lowpass, ctx.currentTime + delay, undefined, voice, slot, sound);
     // 새 소리가 시작된 뒤에만 이전 소리를 교체한다.
     if (victim) this._release(victim);
     list.push(voice);
-    this.voices.set(name, list);
+    this.voices.set(as, list);
     this._effects.add(src);
     return true;
   }

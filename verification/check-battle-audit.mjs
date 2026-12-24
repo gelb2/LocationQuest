@@ -87,7 +87,7 @@ try {
   const mix = async name => {
     await page.waitForFunction(() => {
       const { outlet, mainGunOutlet } = window.__lq.audio;
-      return Math.abs(outlet.gain.value - .3) < .005 && Math.abs(mainGunOutlet.gain.value - .94) < .005;
+      return Math.abs(outlet.gain.value - .18) < .005 && Math.abs(mainGunOutlet.gain.value - .94) < .005;
     });
     console.log(name, JSON.stringify(await page.evaluate(() => ({ file: Boolean(window.__lq.audio.fileBgm), synth: window.__lq.audio.bgmOn }))));
   };
