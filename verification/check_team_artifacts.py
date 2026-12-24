@@ -202,15 +202,22 @@ esac
         out = run("fail")
         assert out.returncode == 1 and (team / "log-server/last-failure/web").read_text() == "fail\n" and runs() == [], out.stdout
         assert (team / "log-server/last-success/web").read_text() == "ok\n"
+        # A shell starts a command with `&` deaf to Ctrl-C, and the script could not hear it either.
+        heard = "import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execvp('bash', ['bash', *sys.argv[1:]])"
         for sent, code in ((signal.SIGINT, 130), (signal.SIGTERM, 143)):
             (base / "started").unlink(missing_ok=True)
-            process = subprocess.Popen(["bash", str(script), "wait"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            for _ in range(100):
-                if (base / "started").exists():
-                    break
-                time.sleep(0.1)
-            process.send_signal(sent)
-            output = process.communicate(timeout=30)[0]
+            process = subprocess.Popen(["python3", "-c", heard, str(script), "wait"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            try:
+                for _ in range(100):
+                    if (base / "started").exists():
+                        break
+                    time.sleep(0.1)
+                process.send_signal(sent)
+                output = process.communicate(timeout=30)[0]
+            finally:
+                # The script loops until a signal ends it; a check that failed here left it running for days.
+                process.kill()
+                process.wait(timeout=30)
             assert process.returncode == code and (team / "log-server/last-failure/web").read_text() == "wait\n" and runs() == [], (sent, output)
         # A process the run started that still runs keeps the run folder; the next limit pass removes it once that process ends.
         out = run("hold")
