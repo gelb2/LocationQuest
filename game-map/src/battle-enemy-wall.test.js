@@ -131,6 +131,15 @@ test('비켜 갈 틈이 없는 골목에서는 앞차를 지나친 뒤에 멈춘
   assert.ok(first.root.position.z < 121 && next.root.position.z > 124, `${next.root.position.z.toFixed(1)} 에서 섰다`);
   assert.ok(apart() >= 4.4, `${apart().toFixed(1)}m 로 겹쳐 섰다`);
 });
+test('트인 길에서 다른 적에게 둘러싸이면 뚫고 지나가지 않고, 길이 나면 다시 간다', () => {
+  town({ ...straight, tank: [0, 190] });
+  const e = enemy('heavy', 0, 40, 0), around = [[0, 48], [5, 41], [-5, 41], [0, 32]].map(([x, z]) => enemy('light', x, z, 0, { stationary: true }));
+  const apart = () => { for (const o of around) { const d = o.root.position.distanceTo(e.root.position); assert.ok(d > 4.4, `${d.toFixed(1)}m 까지 겹쳤다`); } };
+  run(20, 30, apart);
+  for (const o of around) o.stationary = false;
+  run(40, 30, apart);
+  assert.ok(e.root.position.z > 100, `${e.root.position.z.toFixed(1)} 에서 섰다`);
+});
 test('길 끝에 온 적들은 한 자리에 겹치지 않고 줄을 선다', () => {
   town(straight);
   for (let i = 0; i < 5; i++) enemy(i % 2 ? 'light' : 'heavy', -1.4, 120 - i * 14, 0);

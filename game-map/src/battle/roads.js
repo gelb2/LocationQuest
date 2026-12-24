@@ -588,6 +588,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     if (Math.hypot(rest.x - x, rest.z - z) > 3) { rest.x = x; rest.z = z; rest.at = field.clock; }
     return field.clock - rest.at > 2;
   }
+  /** 건물이 8m 안에 있는 자리. 트인 곳에서는 몰려 있던 적이 흩어지면 틈이 나므로 앞차를 지나치지 않는다. */
+  const alley = p => field.near(p.x, p.z, 8).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, p.x, p.z) < 8);
   /** 비켜 갈 틈이 없어 지나치는 중인 앞차. 그 밖의 적과는 겹치지 않는다. */
   const passing = nav => field.clock < nav.pass ? nav.through : undefined;
   /** 다음 걸음에 차체가 겹칠 만큼 더 가까워지는 지상 적. */
@@ -710,7 +712,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     while (nav.i < nav.path.length && Math.hypot(nav.path[nav.i][0] - p.x, nav.path[nav.i][1] - p.z) < 3) nav.i++;
     if (nav.i >= nav.path.length) { if (!closeIn()) nav.parked = true; return stop(); } // 탱크가 선 도로 끝까지 왔다
     const [gx, gz] = nav.path[nav.i], want = Math.atan2(gx - p.x, gz - p.z), err = wrap(want - e.root.rotation.y), rate = turnRate[e.kind] * dt;
-    // 앞이 1.5초 동안 막히면 옆으로 비켜 간다. 6초가 지나도록 비켜 갈 틈이 없으면 앞차를 지나친다.
+    // 앞이 1.5초 동안 막히면 옆으로 비켜 간다. 골목에서 6초가 지나도록 비켜 갈 틈이 없으면 앞차를 지나친다.
     let front;
     const through = passing(nav);
     for (const o of enemies) {
@@ -730,7 +732,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
           nav.askAt = field.clock + 1;
           // 전차 앞 골목에서는 앞에서 쏘는 적의 뒤에 줄을 선다.
           if (nav.near && front.nav?.firing) { nav.wait = 0; nav.parked = true; }
-          else if (nav.wait > 6) { nav.wait = 0; nav.pass = field.clock + 5; nav.through = front; }
+          else if (nav.wait > 6 && alley(p)) { nav.wait = 0; nav.pass = field.clock + 5; nav.through = front; }
         }
       }
       return stop();
