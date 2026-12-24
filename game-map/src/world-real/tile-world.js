@@ -1414,18 +1414,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   /** A cell replaces both the far ground and its boxes on the frame its own surface is visible.
-   * `filled` also counts squares outside the city. Flights keep their separate warm-up. */
-  const cellView = { cells: 0, filled: 0, corner: [0, 0], missing: false };
+   * Squares outside the city never have one, so the far ground stays there. Flights keep their separate warm-up. */
+  const cellView = { cells: 0, corner: [0, 0], missing: false };
   let cellFlight = false;
-  const cellState = (x, z) => {
-    const id = frame.at(x, z);
-    return coversFar(tiles.get(id), cellFlight) ? 'shown' : index.tiles[id] ? 'wanted' : 'outside';
-  };
+  const cellStands = (x, z) => coversFar(tiles.get(frame.at(x, z)), cellFlight);
   function builtCells(target, end, flight = false) {
     const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
     corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
     cellFlight = flight;
-    return farCells(cellView, target, frame.size, end, cellState);
+    return farCells(cellView, target, frame.size, end, cellStands);
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
@@ -1979,7 +1976,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       queuePieces();
       refine(camera, target);
       if (!board) {
-        const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target, end);
+        const end = reachAt(target, Boolean(far)), { cells, corner, missing } = builtCells(target, end);
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
         // and the far ground fills every place before the end where no tile stands. Touch devices build tiles only part of the way there.
         if (missing) farSeen = seconds;
@@ -2002,11 +1999,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.cropped && !above) fetchFar(target.clone());
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
-        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
+        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
-          landmarksFar.update(target, drawn, above ? 6500 : end, above ? cells : filled, corner, frame.size, shown);
+          landmarksFar.update(target, drawn, above ? 6500 : end, cells, corner, frame.size, shown);
         }
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }

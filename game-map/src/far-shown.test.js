@@ -24,17 +24,17 @@ test('지도는 이 값으로 먼 땅, 한강, 먼 명소를 켜고 끈다', () 
   assert.match(world, /const shown = farShown\(\{ far, above, missing, battle: battleView, since: seconds - farSeen \}\)/);
 });
 
-// 보는 지점의 조각을 가운데로 한 5 × 5 칸. `state` 는 칸의 가운데에서 'shown', 'outside', 'wanted' 가운데 하나를 답한다.
+// 보는 지점의 조각을 가운데로 한 5 × 5 칸. `stands` 는 칸의 가운데에 선 조각이 있는지 답한다.
 const size = 960, corner = [-2 * size, -2 * size];
-const look = (target, end, state) => stream.farCells({ corner, cells: 0, filled: 0, missing: false }, target, size, end, state);
+const look = (target, end, stands) => stream.farCells({ corner, cells: 0, missing: false }, target, size, end, stands);
 const away = (x, z, target) => Math.hypot(Math.max(0, Math.abs(x - target.x) - size / 2), Math.max(0, Math.abs(z - target.z) - size / 2));
 
 test('휴대폰은 받는 440m 안의 조각이 다 서도 그리는 끝 800m 안이 비면 먼 땅을 그린다', () => {
   const { open } = stream.tileReach(true, { battle: true }), end = 800;
   let empty = 0;
   for (let x = 40; x < size; x += 80) for (let z = 40; z < size; z += 80) {
-    const target = { x, z }, state = (cx, cz) => away(cx, cz, target) < open ? 'shown' : 'wanted';
-    const { missing } = look(target, end, state);
+    const target = { x, z }, stands = (cx, cz) => away(cx, cz, target) < open;
+    const { missing } = look(target, end, stands);
     // 가장 가까운 비어 있는 칸은 네 변 가운데 하나의 너머에 있다.
     const bare = [x, z, size - x, size - z].some(d => d >= open && d < end) ||
       [[x, z], [size - x, z], [x, size - z], [size - x, size - z]].some(([a, b]) => Math.hypot(a, b) >= open && Math.hypot(a, b) < end);
@@ -46,16 +46,20 @@ test('휴대폰은 받는 440m 안의 조각이 다 서도 그리는 끝 800m �
 
 test('그리는 끝 안의 조각이 다 서면 먼 땅을 끈다', () => {
   const target = { x: 480, z: 480 };
-  assert.equal(look(target, 1600, () => 'shown').missing, false);
-  assert.equal(look(target, 800, (x, z) => away(x, z, target) < 820 ? 'shown' : 'wanted').missing, false);
-  assert.equal(look(target, 800, (x, z) => x === 480 && z === 480 ? 'shown' : 'wanted').missing, true);
+  assert.equal(look(target, 1600, () => true).missing, false);
+  assert.equal(look(target, 800, (x, z) => away(x, z, target) < 820).missing, false);
+  assert.equal(look(target, 800, (x, z) => x === 480 && z === 480).missing, true);
 });
 
-test('칸마다 선 조각과 도시 밖을 한 비트씩 센다', () => {
-  const view = look({ x: 480, z: 480 }, 800, (x, z) => x === 480 && z === 480 ? 'shown' : x < 0 ? 'outside' : 'shown');
+test('서울 가장자리에서는 조각이 없는 도시 밖도 먼 땅이 메운다', () => {
+  // 위례 가장자리: 보는 지점의 서쪽 칸들이 도시 밖이고, 도시 안의 조각은 다 섰다.
+  const view = look({ x: 480, z: 480 }, 800, x => x >= 0);
   const west = [0, 1, 2, 3, 4].reduce((bits, row) => bits | 3 << row * 5, 0);
-  assert.equal(view.filled, 2 ** 25 - 1);
-  assert.equal(view.cells, (2 ** 25 - 1) & ~west);
+  assert.equal(view.missing, true);
+  assert.equal(view.cells & west, 0, '비운 칸만 먼 땅과 상자가 그려진다');
+  assert.equal(view.cells | west, 2 ** 25 - 1);
+  const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(world, /filled/, '도시 밖을 메운 칸으로 넘기면 그 자리가 빈다');
 });
 
 test('땅에서 볼 때 고른 상자는 다시 고르기 전까지 240m를 가도 그리는 끝까지 닿는다', () => {
