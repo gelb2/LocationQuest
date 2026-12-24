@@ -280,17 +280,11 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
   }
   /* 편 곡 목록과 도착 결산 판은 탐색 단추를 덮지 않는다. */
   body[data-explore][data-battle][data-device=phone][data-panels~=list] #mode-switch:not([hidden]) { display: none; }
-  body[data-battle][data-device=phone] #battle-hud #battle-debrief:not([data-modal]) { left: calc(var(--battle-left) + 228px); }
+  body[data-battle][data-device=phone] #battle-hud #battle-debrief:not([data-modal]) { left: calc(var(--battle-left) + 220px); }
   body[data-battle][data-device=phone] .stage > .music-key { left: calc(var(--battle-left) + 68px); right: auto; }
   body[data-battle][data-device=phone] .stage > #timeline[data-battle]:not([data-open]) { left: calc(var(--battle-left) + 122px); right: auto; }
   body[data-battle][data-device=phone] #battle-hud .field-status {
     left: calc(50% + (var(--battle-left) + var(--battle-stick) - var(--battle-right) - var(--battle-fire-width)) / 2);
-  }
-}
-/* 좁은 휴대폰에서 타격 단추를 편 동안 무전은 그 오른쪽에서 시작한다. */
-@container (orientation: landscape) and (width < 880px) and (height >= 340px) {
-  body[data-battle][data-device=phone] #battle-hud[data-tools] #battle-ticker {
-    left: calc(var(--battle-left) + max(286px, var(--battle-log-width) + 12px));
   }
 }
 @container (width < 560px) {
@@ -567,9 +561,18 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-keys {
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-keys button { height: var(--breach-key); }
 body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach:not([hidden]) { --breach-key: 84px; }
-@container (orientation: landscape) and (height < 340px) {
+/* 낮거나 좁은 휴대폰은 타격 단추를 44px 로 펴서 로그 폭 안에 둔다. 무전은 편 동안에도 제자리다. */
+@container (orientation: landscape) and ((height < 340px) or (width < 880px)) {
   body[data-battle][data-device=phone] #battle-breach:not([hidden]) { --breach-key: 44px; }
   body[data-battle][data-device=phone] .breach-keys { gap: 2px; }
+}
+/* 좁은 휴대폰은 도구 단추 칸을 단추 폭으로 좁힌다. Breach 글자는 단추 줄 밑으로 지나간다. */
+@container (orientation: landscape) and (width < 880px) and (height >= 340px) {
+  body[data-battle][data-device=phone] #battle-breach:not([hidden]) { grid-template-columns: 60px auto; }
+}
+/* 좁은 휴대폰의 명령 메뉴 윗칸은 10px 내려 접힌 시계 옆의 탐색 단추를 비킨다. */
+@container (orientation: landscape) and (width < 880px) and (height >= 340px) {
+  body[data-battle][data-device=phone] #battle-command:not([data-paused]) .command-cell[data-direction=up] { translate: 0 10px; }
 }
 /* 곡 목록은 단추 자리까지 올라온다. 휴대폰의 편 시계는 말풍선이 앉을 자리를 줄인다. */
 body[data-battle][data-device=phone][data-clock-open] #battle-breach,
