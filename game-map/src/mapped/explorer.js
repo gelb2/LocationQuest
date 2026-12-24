@@ -873,12 +873,15 @@ export function startMappedExplorer(configuration, boot, cover) {
     if(watch!==undefined)navigator.geolocation.clearWatch(watch);
     let first=true;
     watch=navigator.geolocation.watchPosition(({coords})=>{
-      if(!live?.locate(coords)){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
+      const here=live?.locate(coords);
+      // 전투와 첫 화면에서는 위치만 적는다. 탐색으로 돌아오면 그 자리에 보인다.
+      if(battle||boot?.onScreen){if(here){first=false;locate.setAttribute('aria-pressed','true');}return;}
+      if(!here){status.textContent='지금 위치는 이 지도 밖입니다.';chrome?.open(true);return;}
       if(first)select(data.places.landmarks.indexOf(live.self),false);
       else{renderer?.refresh();guide();}
       first=false;
       locate.setAttribute('aria-pressed','true');
-    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');chrome?.open(true);},
+    },()=>{status.textContent='위치 권한을 허용하면 내 위치가 표시됩니다.';locate.setAttribute('aria-pressed','false');if(!battle&&!boot?.onScreen)chrome?.open(true);},
     {enableHighAccuracy:true,maximumAge:5000,timeout:20000});
   });
   const times=Object.keys(dayTimes), nextTime=()=>times[(times.indexOf(time)+1)%times.length];

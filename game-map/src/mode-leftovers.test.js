@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { makeBeacon } from './world-real/beacon.js';
+import { makeRouteLine } from './world-real/route-line.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const map = read('./world-real/map.js');
@@ -22,4 +23,38 @@ test('고른 장소의 고리와 빛기둥은 탐색에서만 보인다', () => 
     beacon.draw(hides({}, false, false));
     assert.equal(scene.children[0].visible, false, '전투');
   } finally { beacon.dispose(); }
+});
+
+test('걷는 길은 탐색에서만 보이고, 전투 중에 새로 온 길도 돌아온 뒤에 보인다', () => {
+  const scene = new THREE.Scene(), line = makeRouteLine(scene, () => 0), group = scene.children[0];
+  try {
+    line.show([[0, 0], [30, 0]]);
+    assert.equal(group.visible, true);
+    line.draw(false);
+    assert.equal(group.visible, false, '전투');
+    line.show([[0, 0], [60, 0]]);
+    line.follow({ isPerspectiveCamera: false, zoom: 1 });
+    assert.equal(group.visible, false, '전투 중에 바뀐 길');
+    line.draw(true);
+    assert.equal(group.visible, true, '돌아온 탐색');
+    line.show();
+    line.draw(true);
+    assert.equal(group.visible, false, '지운 길');
+  } finally { line.dispose(); }
+  assert.match(map, /route\.draw\(!battle\);/);
+  assert.match(map.match(/async enterFlight\(\) \{[\s\S]*?\n      \},/)[0], /route\.draw\(false\);/);
+});
+
+test('전투와 첫 화면에서 온 위치는 적기만 하고 카메라와 장소 판을 움직이지 않는다', () => {
+  const explorer = read('./mapped/explorer.js'), body = explorer.match(/watch=navigator\.geolocation\.watchPosition\(\(\{coords\}\)=>\{([\s\S]*?)\n    \},\(\)=>\{([\s\S]*?)\},\n/);
+  const run = (battle, holds) => {
+    const calls = [], note = name => () => calls.push(name);
+    const answer = new Function('coords', 'battle', 'boot', 'live', 'status', 'chrome', 'first', 'select', 'data', 'renderer', 'guide', 'locate', body[1]);
+    answer({}, battle, undefined, { self: {}, locate: () => holds }, {}, { open: note('판') }, true, note('카메라'), { places: { landmarks: [] } }, { refresh: note('그림') }, note('길'), { setAttribute() {} });
+    return calls;
+  };
+  assert.deepEqual(run(false, true), ['카메라']);
+  assert.deepEqual(run(false, false), ['판']);
+  assert.deepEqual(run(true, true), []);
+  assert.deepEqual(run(true, false), []);
 });
