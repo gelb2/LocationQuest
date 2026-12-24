@@ -90,3 +90,8 @@ def check_location_approval(request, query, inspect, images, area):
     assert "미션 중지" in page and "입구 공사로 접근할 수 없습니다." in page and "카메라 열기" not in page
     assert json.loads(call("GET", base, cookie=cookie)[1])["outcome"] == "offer"
     print("촬영 지점 15m 안의 사진을 자동 승인했습니다. 반경 밖·큰 오차·위치 없음·재사용 사진은 운영자 심사에 남았습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
