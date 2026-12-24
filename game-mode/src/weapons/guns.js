@@ -2,6 +2,7 @@
 import * as THREE from '../compat/three.js';
 import { createProjectilePool, projectileCapacity } from './projectile-pool.js';
 import { MAIN_SALVO, POD, WEAPON_CATALOG } from './catalog.js';
+import { ADDED_FLIGHT, ADDED_SHAPES } from './added-shots.js';
 export { projectileCapacity };
 import { late } from '../late.js';
 import { after, field } from '../field/hook.js';
@@ -91,6 +92,8 @@ export function projectileShape(kind) {
   } else if (kind === 'enemyTracer') {
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 2.1, 6), new THREE.MeshBasicMaterial({ color: 0xff7043 }));
     tr.rotation.x = Math.PI / 2; grp.add(tr);
+  } else if (ADDED_SHAPES[kind]) {
+    ADDED_SHAPES[kind](grp);
   } else {
     const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.2, 6), new THREE.MeshBasicMaterial({ color: 0xffb84d }));
     tr.rotation.x = Math.PI / 2; grp.add(tr);
@@ -115,14 +118,17 @@ export function prepareProjectiles() {
   };
 }
 
-export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, owner = null, homingTarget = null, targetMode = 'both' }) {
-  const grav = kind === 'podMissile' ? 0
+export function spawnProjectile({ pos, vel, kind = 'main', fromEnemy = false, owner = null, homingTarget = null, targetMode = 'both', life }) {
+  const added = ADDED_FLIGHT[kind];
+  const grav = added ? added.grav
+    : kind === 'podMissile' ? 0
     : (kind === 'grenade' ? -18
     : (kind === 'main' ? -11.5
     : (kind === 'enemyShell' ? -9.8
     : (kind === 'missile' ? 2.5
     : (kind === 'enemyRocket' ? -1.8 : -2.5)))));
-  const maxLife = kind === 'podMissile' ? 4.8
+  const maxLife = added ? life ?? added.life
+    : kind === 'podMissile' ? 4.8
     : ((kind === 'main' || kind === 'enemyShell') ? 2.85
     : (kind === 'grenade' ? 2.4
     : ((kind === 'missile' || kind === 'enemyRocket') ? 2.1 : 1.1)));

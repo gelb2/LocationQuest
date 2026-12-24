@@ -5,6 +5,7 @@ import { ReusePool } from '../reuse-pool.js';
 export const projectileCapacity = Object.freeze({
   main: 32, enemyShell: 64, grenade: 64, podMissile: 48,
   missile: 64, enemyRocket: 128, enemyTracer: 512, tracer: 192,
+  losat: 16, mlrs: 64, autocannon30: 96, mortar120: 24, flak20: 160,
 });
 
 function forget(shot) {

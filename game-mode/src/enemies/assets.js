@@ -203,7 +203,7 @@ Object.defineProperty(late, 'mainTarget', { get: () => mainTarget, set: v => { m
 
 /** 화력관제가 읽는 모양. 값은 무기 목록(weapons/catalog.js)의 것이다. 미사일 포드는 따로 겨눈다(weapons/guns.js). */
 export const FCS_SPECS = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod').map(w =>
-  [w.id, { minRange: w.minRangeM, maxRange: w.maxRangeM, prefer: w.prefer, color: w.color, slewDeg: w.slewDeg, cd: w.fireIntervalS }]));
+  [w.id, { minRange: w.minRangeM, maxRange: w.maxRangeM, prefer: w.prefer, color: w.color, slewDeg: w.slewDeg, cd: w.fireIntervalS, indirect: w.indirect }]));
 
 function makeFcsLine(colorHex) {
   const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -215,11 +215,14 @@ function makeFcsLine(colorHex) {
   return line;
 }
 export const mainFcsLine = makeFcsLine(FCS_SPECS.main.color);
-weaponModules.forEach(mod => {
+/** 부포 한 문의 화력관제 상태와 선. 뒤에 만든 문은 끼울 때 부른다. */
+function armModule(mod) {
   const spec = FCS_SPECS[mod.userData.id];
   mod.userData.target = null;
   mod.userData.fireCd = 0.3 + Math.random() * 0.4;
   mod.userData.missileCd = 1.6 + Math.random() * 1.0;
   mod.userData.shotParity = 0;
   mod.userData.fcsLine = makeFcsLine(spec.color);
-});
+}
+weaponModules.forEach(armModule);
+late.armModule = armModule;

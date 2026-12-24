@@ -1,7 +1,7 @@
 // 정본: [무장고](../../../design/BATTLE-CANON.md#무장고)
 // 전투의 장면·카메라를 그대로 쓰는 무장고. 왼쪽은 전차, 오른쪽은 장착과 무기 값이다. 화면 요소와 듣는 것은 mountArmory 에서 한 번 만든다.
 import * as THREE from 'three';
-import { SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { OWN_LIMIT, SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 import { relabel, say } from './copy/index.js';
 import './armory.css';
@@ -10,7 +10,7 @@ const goal = new THREE.Vector3(), look = new THREE.Vector3(), savedPosition = ne
 const lift = 3, fixed = ['main', 'pod'];
 const roes = [['ground', '대지'], ['air', '대공'], ['both', '복합']];
 const fields = [
-  ['공격력', w => w.damage, '발당'], ['DPS', w => w.dps], ['살상반경', w => w.blastRadiusM, 'm'], ['유효 사거리', w => w.maxRangeM, 'm', w => w.minRangeM],
+  ['공격력', w => w.damage, '', undefined, '발당'], ['DPS', w => w.dps], ['살상반경', w => w.blastRadiusM, 'm'], ['유효 사거리', w => w.maxRangeM, 'm', w => w.minRangeM],
   ['탄속', w => w.muzzleSpeed, 'm/s'], ['연사력', w => w.rpm, 'RPM'], ['선회속도', w => w.slewDeg, '°/s'],
 ];
 
@@ -31,12 +31,12 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
   dialog.innerHTML = `
     <header><h2 id="armory-title" data-say="무장고"></h2><div class="armory-tabs" hidden>
       <button type="button" data-route data-say="작전 경로" aria-pressed="false"></button><button type="button" data-say="무장고" aria-pressed="true"></button>
-    </div><button type="button" data-close data-say-label="닫기">×</button></header>
+    </div><p class="armory-scrap"><span data-say="잔해"></span> <b></b></p><button type="button" data-close data-say-label="닫기">×</button></header>
     <div class="armory-stage" data-say-label="전차 보기"></div>
     <section class="armory-panel" data-say-label="무장 값">
       <h3 data-say="고정 무장"></h3><div class="armory-fixed"></div>
       <h3 data-say="부포 자리"></h3><div class="armory-slots"></div>
-      <div class="armory-card"><h3></h3><dl></dl><div class="armory-roe" role="group" data-say-label="교전 규칙"></div></div>
+      <div class="armory-card"><h3></h3><p class="armory-note"></p><dl></dl><div class="armory-roe" role="group" data-say-label="교전 규칙"></div></div>
       <h3 data-say="보유 부포"></h3><ul class="armory-owned"></ul>
     </section>`;
   const find = selector => dialog.querySelector(selector);
@@ -47,7 +47,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
   const fixedRows = fixed.map(id => {
     const button = element('button', '', find('.armory-fixed'));
     word(button, WEAPON_CATALOG[id].name);
-    choose(button, () => { slot = null; viewing = id; focus(id === 'main' ? gun : pod, id === 'main' ? 0 : .9); render(); });
+    choose(button, () => { slot = null; viewing = id; show(); focus(id === 'main' ? gun : pod, id === 'main' ? 0 : .9); });
     return { id, button };
   });
   const slotRows = hardpoints.map(point => {
@@ -68,28 +68,40 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
   const roeButtons = roes.map(([mode, label]) => {
     const button = word(element('button', '', find('.armory-roe')), label);
     button.dataset.roe = mode;
-    choose(button, () => { if (state.setRoe(current(), mode)) { apply(); render(); } });
+    choose(button, () => { if (state.setRoe(current(), mode)) show(); });
     return { mode, label, button };
   });
   const ownedRows = SECONDARY_IDS.map(id => {
     const row = element('li', '', find('.armory-owned'));
     row.dataset.weapon = id;
     const name = word(element('button', 'armory-name', row), WEAPON_CATALOG[id].name);
-    const action = element('button', 'armory-action', row);
-    choose(name, () => { viewing = id; render(); });
+    const count = element('span', 'armory-count', row), action = element('button', 'armory-action', row), buy = element('button', 'armory-buy', row);
+    choose(name, () => { viewing = id; show(); focusSlot(hardpoints.find(point => point.id === slot)); });
+    choose(buy, () => { if (state.buy(id)) show(); });
     choose(action, () => {
       const mounted = slot && state.record.loadout[slot] === id;
       const target = slot ?? hardpoints.find(point => !state.record.loadout[point.id])?.id;
+      viewing = null;
       if (mounted ? state.unequip(slot) : target && state.equip(target, id)) {
         if (!mounted) slot = target;
         viewing = null;
-        apply();
+        show();
         focusSlot(hardpoints.find(point => point.id === slot));
-      }
-      render();
+      } else show();
     });
-    return { id, name, action };
+    return { id, name, count, action, buy };
   });
+
+  /** 갖지 않은 부포를 고르면 고른 자리에 미리 얹는다. 저장하는 장착은 바꾸지 않는다. */
+  function mount() {
+    const { loadout, owned } = state.record;
+    apply(viewing && slot && SECONDARY_IDS.includes(viewing) && !owned[viewing] ? { ...loadout, [slot]: viewing } : loadout);
+    collect();
+  }
+  function show() {
+    mount();
+    render();
+  }
 
   /** 화면에 값을 보이는 무기. */
   const current = () => viewing ?? (slot ? state.record.loadout[slot] : null);
@@ -102,13 +114,17 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       const id = loadout[point.id];
       weapon.textContent = say(WEAPON_CATALOG[id]?.name ?? '빈 자리');
     }
+    const { scrap, owned } = state.record;
+    find('.armory-scrap b').textContent = scrap;
     const id = current(), weapon = WEAPON_CATALOG[id], base = slot && viewing ? WEAPON_CATALOG[loadout[slot]] : undefined;
     title.textContent = say(weapon?.name ?? '빈 자리');
-    fields.forEach(([, read, unit, from], i) => {
+    find('.armory-note').textContent = weapon?.note ? say(weapon.note) : '';
+    fields.forEach(([, read, unit, from, before], i) => {
       const { value, delta } = values[i];
       if (!weapon) { value.textContent = '—'; delta.textContent = ''; return; }
       const low = from ? from(weapon) + '–' : '';
-      value.textContent = low + read(weapon) + (unit ? ' ' + say(unit) : '');
+      // 둘레 피해가 없는 무기의 살상반경은 줄표로 적는다.
+      value.textContent = unit === 'm' && !read(weapon) ? '—' : (before ? say(before) + ' ' : '') + low + read(weapon) + (unit ? ' ' + say(unit) : '');
       const gap = base && base !== weapon ? +(read(weapon) - read(base)).toFixed(1) : 0;
       delta.textContent = gap ? (gap > 0 ? '+' : '−') + Math.abs(gap) : '';
       delta.className = gap > 0 ? 'up' : gap < 0 ? 'down' : '';
@@ -118,11 +134,15 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       button.disabled = !weapon;
       button.setAttribute('aria-pressed', String(Boolean(weapon) && roe[id] === mode));
     }
-    for (const { id: own, name, action } of ownedRows) {
+    for (const { id: own, name, count, action, buy } of ownedRows) {
       name.setAttribute('aria-pressed', String(viewing === own));
-      const mounted = slot && loadout[slot] === own;
+      const mounted = slot && loadout[slot] === own, price = WEAPON_CATALOG[own].cost;
+      count.textContent = '×' + owned[own];
       word(action, mounted ? '해제' : '장착');
-      action.disabled = !slot && !hardpoints.some(point => !loadout[point.id]);
+      action.disabled = !owned[own] || !slot && !hardpoints.some(point => !loadout[point.id]);
+      buy.textContent = say('구매') + ' ' + price;
+      buy.hidden = owned[own] >= OWN_LIMIT;
+      buy.disabled = scrap < price;
     }
     for (const point of hardpoints) {
       const on = point.id === slot;
@@ -147,15 +167,23 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
   function selectSlot(point) {
     slot = point.id; viewing = null;
     focusSlot(point);
-    render();
+    show();
   }
 
   // 대기 연출: 관절마다 임의의 각도를 골라 천천히 옮긴다. 각도는 라디안, 속도는 초당 라디안이다.
   const joint = (object, axis, low, high, speed) => ({ object, axis, low, high, speed, home: 0, to: 0, wait: 0 });
-  const joints = [
-    joint(turret, 'y', -.9, .9, .24), joint(gun, 'x', -.21, .03, .08),
-    ...modules.flatMap(module => module.userData.head ? [joint(module.userData.head, 'y', -1.4, 1.4, .5), joint(module.userData.head, 'x', -.26, .08, .2)] : []),
-  ];
+  const joints = [joint(turret, 'y', -.9, .9, .24), joint(gun, 'x', -.21, .03, .08)];
+  // 부포는 연 동안에도 늘 수 있어 끼울 때마다 새 문의 관절을 더한다.
+  const jointed = new WeakSet();
+  function collect() {
+    for (const { userData: { head } } of modules) {
+      if (!head || jointed.has(head)) continue;
+      jointed.add(head);
+      const added = [joint(head, 'y', -1.4, 1.4, .5), joint(head, 'x', -.26, .08, .2)];
+      for (const each of added) each.home = head.rotation[each.axis];
+      joints.push(...added);
+    }
+  }
   function drift(dt) {
     for (const each of joints) {
       each.wait -= dt;
@@ -245,6 +273,8 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     if (!showing) return;
     showing = false;
     pointers.clear();
+    viewing = null;
+    apply(state.record.loadout);
     restore();
     document.body.removeAttribute('data-armory');
     canvas.classList.remove('armory-canvas');
@@ -270,6 +300,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       if (showing) return Promise.resolve();
       showing = true;
       last = undefined;
+      collect();
       keep();
       cover?.();
       find('.armory-tabs').hidden = !tabs;
@@ -285,7 +316,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       canvas.classList.add('armory-canvas');
       relabel(dialog);
       dialog.showModal();
-      render();
+      show();
       centre();
       state.flush();
       frame(performance.now());

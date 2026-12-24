@@ -3,7 +3,8 @@ import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
 import { languagePicker, placeName, say } from './copy/index.js';
 import { icon, optionIcon } from './icons.js';
-import { WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { armory as stored } from './armory-state.js';
 
 const directions = ['up', 'right', 'down', 'left'];
 const arrows = {
@@ -123,6 +124,7 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     weapons[row].element.classList.remove('active');
     row = index;
     weapons[row].element.classList.add('active');
+    weapons[row].element.scrollIntoView?.({ block: 'nearest' });
   }
   function changeWeapon(step) {
     cycleTargetMode(weapons[row].key, step);
@@ -130,7 +132,12 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   }
   const moveWeapon = direction => {
     if (direction === 'left' || direction === 'right') changeWeapon(direction === 'right' ? 1 : -1);
-    else selectWeapon((row + weapons.length + (direction === 'down' ? 1 : -1)) % weapons.length);
+    else {
+      // 끼우지 않은 부포의 줄은 건너뛴다.
+      let next = row;
+      do next = (next + weapons.length + (direction === 'down' ? 1 : -1)) % weapons.length; while (weapons[next].element.hidden);
+      selectWeapon(next);
+    }
   };
   menu.append(list);
   hud.append(menu);
@@ -163,6 +170,8 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     }
     if (stage === 3 || stage === weaponStage) useHint('battle-hint-command', field.records);
     if (stage === weaponStage) {
+      const mounted = Object.values(stored.record.loadout);
+      for (const { key, element } of weapons) element.hidden = SECONDARY_IDS.includes(key) && !mounted.includes(key);
       selectWeapon(0);
       weapons.forEach(showWeapon);
       return;

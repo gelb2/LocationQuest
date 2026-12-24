@@ -88,14 +88,15 @@ function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }] }
 const lap = () => page.dispatchEvent(Object.assign(new Event('lq:argos-loop'), { detail: { count: 1 } }));
 const tick = () => new Promise(done => setImmediate(done));
 
-test('격파·주행·시간·건물을 회차마다 0부터 세고, 보병은 0이며 스크랩이 없으면 비운다', () => {
+test('격파·주행·시간·건물을 회차마다 0부터 세고, 보병은 0이며 스크랩은 격파 값을 더한다', () => {
   const game = battle(), tally = loopTally(field);
   game.drive(100, 12); game.kill(3, 'heavy'); game.kill(2, 'light'); game.kill(4, 'air'); game.kill(1, 'air', true); game.collapse(5);
   const first = tally.report('arrived');
   assert.deepEqual(first.killsByKind, { mbt: 3, ifv: 2, heli: 4, jet: 1, infantry: 0, total: 10 });
   assert.equal(first.buildingsDestroyed, 5);
   assert.ok(Math.abs(first.distanceM - 100) < 1e-9 && Math.abs(first.elapsedSec - 12) < 1e-9);
-  assert.equal(first.scrapEarned, undefined);
+  // 중전차 3·장갑차 2·헬기 4·전투기 1의 노획 잔해.
+  assert.equal(first.scrapEarned, 3 * 250 + 2 * 100 + 4 * 300 + 500);
   assert.deepEqual(first.breachUsed, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 });
   assert.equal(first.endReason, 'arrived');
   tally.open();
