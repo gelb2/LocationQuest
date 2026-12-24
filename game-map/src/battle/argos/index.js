@@ -15,7 +15,7 @@ const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + nam
 
 export function openArgos({ covered = () => false, field, library, frame, city, query, position, gunPitch, random }) {
   const scope = new AbortController(), { signal } = scope;
-  const sound = transitAudio(library);
+  const sound = transitAudio(library), swam = [false, false, false, false];
   const view = argosHud(sound.radio);
   let storage = field.records, last, elapsed = 0, travelled = field.stats.driven, raised = false;
   try { storage ??= window.localStorage; } catch {}
@@ -145,6 +145,11 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
       }
       const wet = field.ford.wet && !field.deckAt(position.x, position.z, position.y + .3);
       sound.step(wet);
+      if (field.squad) for (let i = 0; i < field.squad.units.length; i++) {
+        const { ford, live, root } = field.squad.units[i];
+        if (live && swam[i] !== ford.wet) sound.splash(ford.wet, root.position);
+        swam[i] = ford.wet;
+      }
       impact.finish(field.clock);
       argos.step(elapsed, field.readingArchive || covered());
     },

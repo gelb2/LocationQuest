@@ -47,7 +47,7 @@ export function traces(uniforms, dry) {
     polygonOffset: dry, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
     vertexShader: `
       attribute vec4 stamp, shape;
-      uniform float time;
+      uniform float time, share;
       varying vec2 point, world;
       varying float age;
       void main() {
@@ -55,7 +55,7 @@ export function traces(uniforms, dry) {
         if (stamp.w < 0. || age >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         point = position.xy * 2.;
         float c = cos(shape.x), s = sin(shape.x);
-        vec2 local = position.xy * ${dry ? 'vec2(2.05, 3.3)' : 'vec2(6. + 4. * age, 4.5 + 2.4 * age)'};
+        vec2 local = position.xy * share * ${dry ? 'vec2(2.05, 3.3)' : 'vec2(6. + 4. * age, 4.5 + 2.4 * age)'};
         world = stamp.xz + vec2(c * local.x + s * local.y, -s * local.x + c * local.y);
         float y = stamp.y ${dry ? '+ dot(local, shape.yz)' : ''};
         gl_Position = projectionMatrix * viewMatrix * vec4(world.x, y, world.y, 1.);

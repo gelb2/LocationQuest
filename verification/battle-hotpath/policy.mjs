@@ -13,7 +13,7 @@ const assembly = {
   'battle/field': 'wireField',
   'battle/flames': 'makeFlames noiseMap',
   'battle/flat-car': 'crumple',
-  'battle/ford-effects': 'fordEffects fordEffects/make',
+  'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
   'battle/ford-traces': 'traces',
   'battle/ground': 'wireGround',
   'battle/gun-camera': 'openGunCamera openGunCamera/warm panel',

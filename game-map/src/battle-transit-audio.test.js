@@ -41,3 +41,9 @@ test('무전 시작음을 아직 못 읽었으면 같은 방송에서만 재시�
   ready = false; sound.radio(true); sound.radio(false); ready = true; sound.step(false);
   assert.deepEqual(played, ['RadioSquelch_open', 'RadioSquelch_close']);
 });
+
+test('호위전차가 물에 들고 날 때 그 자리에서 우리 전차와 같은 파일의 소리를 한 번 낸다', () => {
+  const played = [], sound = transitAudio({ play(name, { at }) { played.push([name, at.x]); return true; } });
+  sound.splash(true, { x: 3 }); sound.splash(false, { x: 9 });
+  assert.deepEqual(played, [['WaterEnter', 3], ['WaterExit', 9]]);
+});

@@ -1,6 +1,8 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차의 이동. 우리 전차 둘레의 자리를 지키고, 자리가 없으면 지나온 길을, 멀어지면 도로를 따라온다.
 import * as THREE from '../compat/three.js';
+import { fordPace, restFord, waterUnder } from '../../../game-map/src/battle/ford.js';
+import { crossing } from '../../../game-map/src/battle/navigation-graph.js';
 
 export const march = Object.freeze({
   ring: [16, 22], hold: [11, 28],     // 십자 자리의 거리(m)와 그 자리를 그대로 지키는 범위
@@ -18,6 +20,8 @@ export const march = Object.freeze({
 });
 /** 앞뒤 두 원으로 본 차체. 두 원을 합친 길이 8m, 폭 4.8m 다. */
 export const body = Object.freeze({ at: 1.6, r: 2.4, round: 3.2, tank: 6.2 });
+/** 물과 물가의 땅을 재는 궤도 네 끝. 땅의 기울기를 재는 자리(roads.js 의 seat)와 같은 길이다. */
+export const feet = [[march.half, 2.6], [-march.half, 2.6], [march.half, -2.6], [-march.half, -2.6]];
 const sides = [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map(degrees => degrees * Math.PI / 180);
 const trailSize = 256, trailGap = 2.5;
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -30,14 +34,14 @@ export const chasePace = (top, own) => Math.max(3, 1.5 * top / own);
 
 /** `tank` 는 우리 전차의 root, `policy` 는 그 주행 값이다. */
 export function createMarch({ field, tank, enemies, units, policy }) {
-  const trailX = new Float64Array(trailSize), trailZ = new Float64Array(trailSize);
+  const trailX = new Float64Array(trailSize), trailY = new Float64Array(trailSize), trailZ = new Float64Array(trailSize);
   const around = [], struck = [];
   let wasX = 0, wasZ = 0, leadX = 0, leadZ = 0;
   let shape = march.gather, shapeUntil = 0;
   let laid = 0; // 지금까지 적은 발자국 수. 칸은 이 수를 나눈 나머지다.
 
   function track(dt) {
-    const { x, z } = tank.position, step = Math.hypot(x - wasX, z - wasZ), moving = step > .02 && step < 1;
+    const { x, y, z } = tank.position, step = Math.hypot(x - wasX, z - wasZ), moving = step > .02 && step < 1;
     const ease = Math.min(1, dt * 3);
     leadX += ((moving ? (x - wasX) / dt * march.lead : 0) - leadX) * ease;
     leadZ += ((moving ? (z - wasZ) / dt * march.lead : 0) - leadZ) * ease;
@@ -46,13 +50,16 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     const gap = laid ? Math.hypot(x - trailX[last], z - trailZ[last]) : Infinity;
     if (gap < trailGap) return;
     if (gap > 30) laid = 0;
-    trailX[laid % trailSize] = x; trailZ[laid % trailSize] = z;
+    trailX[laid % trailSize] = x; trailY[laid % trailSize] = y; trailZ[laid % trailSize] = z;
     laid++;
   }
 
-  /** 차체가 설 수 있는 땅인지. */
-  function free(x, z, y, room) {
-    if (!field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z, y + .5)) return false;
+  /** 높이 `y` 에서 밟을 상판이 없는 물인지. */
+  const wet = (x, z, y) => field.water(x, z) === 1 && !field.deckAt(x, z, y + .5);
+  const afloat = unit => unit.ford.phase > 0;
+  /** 차체가 설 수 있는 땅인지. `wade` 면 물도 된다. */
+  function free(x, z, y, room, wade = false) {
+    if (!field.ready2(x, z) || !wade && wet(x, z, y)) return false;
     field.near(x, z, 4, around);
     for (let i = 0; i < around.length; i++) {
       const b = around[i];
@@ -60,19 +67,26 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     }
     return true;
   }
-  /** 곧장 갈 수 있는지. 건물, 물, 단차와 우리 전차를 피한다. */
-  function clear(unit, gx, gz) {
+  /**
+   * 곧장 갈 수 있는지. 건물, 물, 단차와 우리 전차를 피한다. `wade` 면 물로도 건너고, 물을 지나는 길에서는 우리 전차처럼 강둑의 단차를 가리지 않는다.
+   * 상판에서 마른땅으로는 내려서지 않는다. `goalY` 를 주면 그 높이에 이르는 길만 고른다. 다리 밑에서 상판 위의 자리를 잡지 않는다.
+   */
+  function clear(unit, gx, gz, wade = false, goalY) {
     const p = unit.root.position, t = tank.position, dx = gx - p.x, dz = gz - p.z, n = Math.ceil(Math.hypot(dx, dz) / 3);
-    let y = p.y, near = Math.hypot(p.x - t.x, p.z - t.z);
+    let y = p.y, near = Math.hypot(p.x - t.x, p.z - t.z), crossed = afloat(unit), steep = false;
     for (let i = 1; i <= n; i++) {
       const x = p.x + dx * i / n, z = p.z + dz * i / n, away = Math.hypot(x - t.x, z - t.z);
-      if (away < 9.6 && away < near || !free(x, z, y, 2.6)) return false;
+      if (away < 9.6 && away < near || !free(x, z, y, 2.6, wade)) return false;
       near = away;
-      const h = field.height(x, z, y + .5);
-      if (Math.abs(h - y) > 1.4) return false;
+      const h = field.height(x, z, y + .5), water = wade && wet(x, z, y);
+      if (water) crossed = true;
+      else if (Math.abs(h - y) > 1.4) {
+        if (!wade || h < y && field.deckAt(x - dx / n, z - dz / n, y + .5)) return false;
+        if (h < y || !field.deckAt(x, z, y + .5)) steep = true; // 비탈 아래에서 상판에 오르는 것은 단차가 아니다
+      }
       y = h;
     }
-    return true;
+    return (!steep || crossed) && (goalY === undefined || Math.abs(goalY - y) <= 4);
   }
   function taken(unit, x, z) {
     for (let i = 0; i < units.length; i++) {
@@ -99,38 +113,65 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     unit.aside = (Math.random() * 2 - 1) * shape.aside * Math.PI / 180;
     return true;
   }
-  function choosePost(unit) {
-    const moved = reform(unit);
+  /** 그 자리의 우리 전차 높이까지 갈 수 있는지. 마른땅만 볼 때는 높이를 따지지 않는다. */
+  const reaches = (unit, x, z, wade) => clear(unit, x, z) || wade && clear(unit, x, z, true, field.height(x, z, tank.position.y + .5));
+  function choosePost(unit, wade) {
+    const swim = field.ford.phase > 0, moved = reform(unit);
     const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z) + unit.aside, cx = t.x + leadX, cz = t.z + leadZ;
     if (!moved && unit.way === 'post' && Math.hypot(leadX, leadZ) < 1) {
       const away = Math.hypot(unit.goalX - t.x, unit.goalZ - t.z);
-      if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && clear(unit, unit.goalX, unit.goalZ)) return true;
+      if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && free(unit.goalX, unit.goalZ, t.y, 2.6, swim) && reaches(unit, unit.goalX, unit.goalZ, wade)) return true;
     }
     for (let r = -1; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
       const a = home + sides[i], reach = r < 0 ? unit.reach : march.ring[r], x = cx + Math.sin(a) * reach, z = cz + Math.cos(a) * reach;
-      if (taken(unit, x, z) || !free(x, z, t.y, 2.6) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !clear(unit, x, z)) continue;
+      if (taken(unit, x, z) || !free(x, z, t.y, 2.6, swim) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !reaches(unit, x, z, wade)) continue;
       unit.goalX = x; unit.goalZ = z;
       return true;
     }
     return false;
   }
-  function chooseTrail(unit) {
+  /** 가까운 발자국으로 되돌아간다. 다리 밑에서는 위의 발자국을 고르지 않는다. */
+  function chooseTrail(unit, wade) {
     const p = unit.root.position;
-    let best = -1, least = march.rejoin;
+    let best = -1, least = march.rejoin, under = false;
     for (let i = Math.max(0, laid - trailSize); i < laid; i++) {
       const away = Math.hypot(trailX[i % trailSize] - p.x, trailZ[i % trailSize] - p.z);
-      if (away <= least) { least = away; best = i; }
+      if (away > least) continue;
+      if (trailY[i % trailSize] - field.height(trailX[i % trailSize], trailZ[i % trailSize], p.y + .5) > 1.4) under = true;
+      else { least = away; best = i; }
     }
-    if (best < 0 || !clear(unit, trailX[best % trailSize], trailZ[best % trailSize])) return false;
-    unit.step = best;
+    if (best < 0) return under && chooseAshore(unit);
+    const x = trailX[best % trailSize], z = trailZ[best % trailSize], broken = trailWet(best);
+    if (!clear(unit, x, z) && !((wade || broken || under) && clear(unit, x, z, true))) return false;
+    unit.step = best; unit.ashore = under;
+    unit.wade = wade || broken;
     return true;
   }
+  /** 발자국 `from` 앞 20m 안에 물이 있는지. 우리 전차가 물로 건넜거나 그 뒤에 다리가 끊긴 곳이다. */
+  function trailWet(from) {
+    for (let i = from; i < Math.min(laid, from + 9); i++) if (wet(trailX[i % trailSize], trailZ[i % trailSize], trailY[i % trailSize])) return true;
+    return false;
+  }
+  /** 물속이나 다리 밑에 있으면 다리에 오르기 전의 발자국으로 돌아간다. 끊긴 곳보다 앞의 발자국은 고르지 않는다. */
+  function chooseAshore(unit) {
+    const p = unit.root.position;
+    let best = -1, least = march.direct;
+    for (let i = laid - 1; i >= Math.max(0, laid - trailSize); i--) {
+      const x = trailX[i % trailSize], y = trailY[i % trailSize], z = trailZ[i % trailSize];
+      if (wet(x, z, y)) break;
+      const away = Math.hypot(x - p.x, z - p.z);
+      if (away < least && Math.abs(field.height(x, z, p.y + .5) - y) <= 1.4 && !wet(x, z, p.y)) { least = away; best = i; }
+    }
+    if (best < 0 || !clear(unit, trailX[best % trailSize], trailZ[best % trailSize], true)) return false;
+    unit.step = best;
+    return unit.ashore = true;
+  }
   /** 가로막는 것이 없으면 길을 돌지 않고 우리 전차 쪽으로 곧장 간다. */
-  function chooseDirect(unit) {
+  function chooseDirect(unit, wade) {
     const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
     if (away > march.direct || away < march.ring[1]) return false;
     const share = march.ring[0] / away, x = t.x + (p.x - t.x) * share, z = t.z + (p.z - t.z) * share;
-    if (taken(unit, x, z) || !clear(unit, x, z)) return false;
+    if (taken(unit, x, z) || !reaches(unit, x, z, wade)) return false;
     unit.goalX = x; unit.goalZ = z;
     return true;
   }
@@ -140,32 +181,46 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     if (field.clock < unit.roadAt) return false;
     unit.roadAt = field.clock + 4; unit.roadX = t.x; unit.roadZ = t.z; unit.step = 0;
     const found = field.roadTo('heavy', unit.root.position) ?? field.roadTo('light', unit.root.position) ?? field.roadTo('civil', unit.root.position);
-    unit.road = found ? field.lanePath(found.points, 0) : null;
+    unit.road = found ? field.lanePath(found.points, 0) : null; unit.roadLong = found?.metres ?? Infinity;
     return Boolean(unit.road?.length);
   }
+  /**
+   * 성한 다리가 있으면 다리로 건넌다. 물로 드는 때는 우리 전차나 자신이 이미 물에 있을 때, 우리 전차가 지나온 길이 물이거나 끊겼을 때,
+   * 도로로 도는 길이 없거나 우리 전차가 작은 강을 건너는 기준(`crossing`)보다 길 때다.
+   */
   function think(unit) {
     const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
-    unit.thinkAt = field.clock + march.think;
-    unit.coast = Math.hypot(leadX, leadZ) > march.convoy && clear(unit, p.x + leadX, p.z + leadZ);
+    const wade = unit.wade = afloat(unit) || field.ford.phase > 0;
+    unit.thinkAt = field.clock + march.think; unit.ashore = false;
+    unit.coast = Math.hypot(leadX, leadZ) > march.convoy && clear(unit, p.x + leadX, p.z + leadZ, wade);
     if (field.clock < unit.forceUntil) {
       // 우리 전차가 있던 자리에 가서 서지 않게 목표를 지금 자리로 고쳐 잡는다.
       unit.way = 'force'; unit.goalX = t.x; unit.goalZ = t.z;
       return;
     }
-    if (away < march.chaseFrom && choosePost(unit)) { unit.way = 'post'; return; }
-    if (chooseDirect(unit)) { unit.way = 'post'; return; }
-    if (chooseTrail(unit)) { unit.way = 'trail'; return; }
-    if (unit.way === 'road' && chooseRoad(unit)) return;
-    unit.step = unit.way === 'road' ? unit.step : 0;
-    if (away > 20 && chooseRoad(unit)) { unit.way = 'road'; return; }
+    if (away < march.chaseFrom && choosePost(unit, wade)) { unit.way = 'post'; return; }
+    if (chooseDirect(unit, wade)) { unit.way = 'post'; return; }
+    if (afloat(unit)) {
+      // 물에서 다시 도로를 찾으면 떠난 강둑으로 되돌아간다. 다리로 오를 수 없으면 우리 전차 쪽으로 건넌다.
+      if (chooseAshore(unit)) { unit.way = 'trail'; return; }
+      unit.way = away > march.ring[0] ? 'force' : 'wait';
+      unit.goalX = t.x; unit.goalZ = t.z;
+      return;
+    }
+    if (chooseTrail(unit, wade)) { unit.way = 'trail'; return; }
+    if (unit.way !== 'road') unit.step = 0;
+    const road = (unit.way === 'road' || away > 20) && chooseRoad(unit);
+    if (away > 20 && (!road || unit.roadLong > crossing) && (away < march.chaseFrom && choosePost(unit, true) || chooseDirect(unit, true))) { unit.way = 'post'; unit.wade = true; return; }
+    if (road) { unit.way = 'road'; return; }
     unit.way = away > 24 ? 'force' : 'wait';
+    unit.wade = unit.way === 'force' && !field.deckAt(t.x, t.z, t.y + .5);
     unit.goalX = t.x; unit.goalZ = t.z;
   }
 
-  /** 물이나 끊긴 길에 막혀 따라오지 못하는 기체를 화면에 보이지 않는 동안 우리 전차가 지나온 길로 옮긴다. 시간제한이 없어 그대로 두면 부서지지도 싸우지도 않고 자리만 차지한다. */
+  /** 길이 막혀 따라오지 못하는 기체를 화면에 보이지 않는 동안 우리 전차가 지나온 길로 옮긴다. 시간제한이 없어 그대로 두면 부서지지도 싸우지도 않고 자리만 차지한다. 물을 건너고 있으면 옮기지 않는다. */
   function regroup(unit, dt) {
     const p = unit.root.position, t = tank.position;
-    unit.lostFor = Math.hypot(p.x - t.x, p.z - t.z) > march.direct && field.unseen(p, 6) ? unit.lostFor + dt : 0;
+    unit.lostFor = Math.hypot(p.x - t.x, p.z - t.z) > march.direct && !(afloat(unit) && unit.speed > .35) && field.unseen(p, 6) ? unit.lostFor + dt : 0;
     if (unit.lostFor < march.lost) return;
     unit.lostFor = march.lost - march.think;
     search: for (let i = laid - 1; i >= Math.max(0, laid - trailSize); i--) {
@@ -176,7 +231,7 @@ export function createMarch({ field, tank, enemies, units, policy }) {
       spot.set(x, y, z);
       if (!field.unseen(spot, 8) || !free(x, z, y, 2.6)) continue;
       p.copy(spot); unit.root.rotation.y = Math.atan2(t.x - x, t.z - z);
-      unit.speed = unit.lostFor = unit.thinkAt = unit.forceUntil = 0; unit.way = 'wait'; unit.road = null;
+      unit.speed = unit.lostFor = unit.thinkAt = unit.forceUntil = 0; unit.way = 'wait'; unit.road = null; restFord(unit.ford);
       return;
     }
   }
@@ -198,9 +253,9 @@ export function createMarch({ field, tank, enemies, units, policy }) {
         if (other !== unit && other.live && other.way === 'trail' && Math.hypot(other.root.position.x - t.x, other.root.position.z - t.z) < own) rank++;
       }
       unit.step = Math.max(unit.step, laid - trailSize, 0);
-      while (unit.step < laid - 1 && Math.hypot(trailX[unit.step % trailSize] - p.x, trailZ[unit.step % trailSize] - p.z) < 5) unit.step++;
+      while (unit.step < laid - 1 && !(unit.ashore && trailY[unit.step % trailSize] - p.y > 1.4) && Math.hypot(trailX[unit.step % trailSize] - p.x, trailZ[unit.step % trailSize] - p.z) < 5) unit.step++;
       if (unit.step >= laid) { unit.thinkAt = 0; return; }
-      aim.x = trailX[unit.step % trailSize]; aim.z = trailZ[unit.step % trailSize]; aim.left = own - 13 - rank * 10;
+      aim.x = trailX[unit.step % trailSize]; aim.z = trailZ[unit.step % trailSize]; aim.left = unit.ashore ? Infinity : own - 13 - rank * 10;
     } else if (unit.way === 'road') {
       const { road } = unit;
       while (unit.step < road.length && Math.hypot(road[unit.step][0] - p.x, road[unit.step][1] - p.z) < 5) unit.step++;
@@ -212,17 +267,16 @@ export function createMarch({ field, tank, enemies, units, policy }) {
 
   /** 자기 속도로 가다가 자리에서 뒤처진 만큼 빨라진다. */
   const keepUp = (left, gait) => { const [from, to, most] = march.keepUp; return gait + (most - gait) * clamp((left - from) / (to - from), 0, 1); };
-  /** 땅이 이어진 자리면 옮긴다. */
-  function shift(unit, x, z) {
-    const p = unit.root.position;
-    if (!field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z, p.y + .5)) return false;
-    p.x = x; p.z = z;
-    return true;
+  /** 물이거나 끊긴 상판 밖이라 들어서지 않을 자리인지. 물로 건너는 중이면 물과 강둑은 지나고, 상판에서 마른땅으로 떨어지는 자리만 막는다. */
+  function barred(unit, x, z) {
+    if (!field.ready2(x, z)) return true;
+    const p = unit.root.position, water = wet(x, z, p.y), low = field.height(x, z, p.y + .5) < p.y - 2.4;
+    return unit.wade || afloat(unit) ? low && !water && Boolean(field.deckAt(p.x, p.z, p.y + .5)) : water || low;
   }
-  /** 앞바퀴가 닿을 자리가 물이거나 끊긴 상판인지. */
-  function edge(p, sin, cos) {
-    const x = p.x + sin * 4.2, z = p.z + cos * 4.2;
-    return !field.ready2(x, z) || field.water(x, z) === 1 && !field.deckAt(x, z, p.y + .5) || field.height(x, z, p.y + .5) < p.y - 2.4;
+  function shift(unit, x, z) {
+    if (barred(unit, x, z)) return false;
+    unit.root.position.x = x; unit.root.position.z = z;
+    return true;
   }
   function separate(unit) {
     const p = unit.root.position;
@@ -274,9 +328,10 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     field.seat(unit, dt);
     unit.swung = 0;
     if (unit.fall) { unit.speed = 0; return; }
+    unit.ford.ahead = waterUnder(field, feet, p.x, p.z, p.y, root.rotation.y);
     regroup(unit, dt);
     if (field.clock >= unit.thinkAt) think(unit);
-    const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd;
+    const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd * fordPace(unit.ford);
     if (away > march.chaseFrom) unit.chasing = true; else if (away < march.chaseTo) unit.chasing = false;
     steer(unit);
     let want = 0;
@@ -297,7 +352,7 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     }
     unit.speed += clamp(want - unit.speed, -march.brake * dt, march.gain * dt * (unit.chasing ? 1.6 : 1));
     const sin = Math.sin(root.rotation.y), cos = Math.cos(root.rotation.y);
-    if (unit.speed > .05 && edge(p, sin, cos)) {
+    if (unit.speed > .05 && barred(unit, p.x + sin * 4.2, p.z + cos * 4.2)) { // 앞바퀴가 닿을 자리
       unit.speed = 0;
       if (field.clock < unit.forceUntil) unit.forceUntil = 0;
       if (unit.thinkAt > field.clock + .2) unit.thinkAt = field.clock + .2;
