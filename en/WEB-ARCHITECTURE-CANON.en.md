@@ -39,7 +39,8 @@ The names match the limit names in the code.
 | --- | --- | --- | --- |
 | `join` | 3,000 per hour | Network | New participants without accounts (starting without signing up, joining with an invite code, signing up for the first time, or creating an account when an AI app connection is approved while the game is paused) |
 | `password` | 5,000 per hour | Network | Participant login and password recovery, operator login |
-| `password_name` | 20 per hour | Nickname (username for operators) | Login and password recovery for the same name |
+| `password_name` | 20 per hour | Nickname. For operators, the username, or the browser if it has signed in before | Login and password recovery for the same name |
+| `operator_new` | 4 per 5 minutes | Username | [Operator sign-in](OPERATOR-SECURITY-CANON.en.md#super-admin-account) from browsers that have never signed in to that username |
 | `nickname` | 60 per hour | Account | Signup and nickname registration for anonymous accounts |
 | `accept` | 200 per hour | Account | Accepting missions, skipping places, joining courses (AI apps and AI chat), and accepting missions from AI apps |
 | `photo` | 600 per hour | Account | Creating photo capture sessions and uploading photo files |
