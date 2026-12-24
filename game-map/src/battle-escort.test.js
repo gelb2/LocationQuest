@@ -40,7 +40,11 @@ const shapes = seats.map(shape);
 const quiet = () => {};
 let shots = [], released;
 game.prepareProjectiles(); game.prepareBattleEffects(null, true); game.prepareOrdnance();
-function battle(t, { drop = true } = {}) {
+const native = Math.random;
+function battle(t, { drop = true, seed = 7 } = {}) {
+  // 탄이 흩어지는 것까지 늘 같게 해 우연히 실패하지 않게 한다.
+  Math.random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  t.after(() => { Math.random = native; });
   released?.();
   const roads = { onmessage: null, postMessage({ id }) {
     if (!id) return;
@@ -540,8 +544,6 @@ test('멀어지면 적의 추격과 같은 배율로 쫓아와 편대로 돌아�
 });
 
 test('교전 중에는 저마다 다른 속도로 퍼졌다 모이고, 그동안에도 뒤쪽 적까지 쏜다', t => {
-  let seed = 7;
-  t.mock.method(Math, 'random', () => (seed = (seed * 48271) % 2147483647) / 2147483647);
   const { escort, deploy } = battle(t);
   late.enemyFireEnabled = false;
   deploy();
@@ -564,6 +566,42 @@ test('교전 중에는 저마다 다른 속도로 퍼졌다 모이고, 그동안
   assert.ok(apart > 2, '속도 차이 ' + apart);
   assert.ok(sums.every(sum => sum / (step - 239) > 5.5), '우리 전차를 놓침 ' + sums);
   assert.ok(shots.filter(s => s.kind === 'main' && s.owner?.escort).length > 120 && rear > 0);
+});
+
+test('달리는 동안 뒤쪽에 자리가 잡혀도 제자리에서 돌거나 멈춰 서지 않는다', t => {
+  const lost = [];
+  // 고치기 전에 한 바퀴 넘게 맴돌던 판들이다.
+  for (const start of [8, 13, 16, 28, 45, 46, 48, 74]) {
+    const { escort, deploy } = battle(t, { seed: start * 7919 });
+    late.enemyFireEnabled = false;
+    deploy();
+    const foes = [[0, 70], [60, -40], [-50, -60]].map(([x, z]) => { const e = enemy('heavy', x, z); e.hp = e.maxHp = 1e9; return [e, x, z]; });
+    const { units } = escort, turned = units.map(() => 0);
+    let step = 0, far = 0, spun = 0, forced = 0;
+    run(40, () => {
+      tankRoot.position.z += 7 * dt;
+      for (const [e, x, z] of foes) e.root.position.set(x, 0, tankRoot.position.z + z);
+      if (++step < 240) return;
+      units.forEach((u, i) => {
+        turned[i] += u.swung; spun = Math.max(spun, Math.abs(turned[i]));
+        far = Math.max(far, Math.hypot(u.root.position.x - tankRoot.position.x, u.root.position.z - tankRoot.position.z));
+        if (u.way === 'force') forced++;
+      });
+    });
+    if (far > 36 || spun > Math.PI * 1.5 || forced) lost.push(`${start}: ${far.toFixed(1)}m, ${spun.toFixed(1)}rad, 막힘 ${forced}`);
+  }
+  assert.deepEqual(lost, []);
+});
+
+test('막혀서 곧장 갈 때도 떠나간 자리가 아니라 지금의 우리 전차를 따라간다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const [unit] = escort.units;
+  run(4, () => { tankRoot.position.z += 7 * dt; });
+  unit.forceUntil = field.clock + 6; unit.thinkAt = 0;
+  let far = 0;
+  run(6, () => { tankRoot.position.z += 7 * dt; far = Math.max(far, Math.hypot(unit.root.position.x - tankRoot.position.x, unit.root.position.z - tankRoot.position.z)); });
+  assert.ok(far < 30, `${far.toFixed(1)}m 뒤처짐`);
 });
 
 test('길을 막은 건물은 밀어 무너뜨리고 지나간다', t => {
