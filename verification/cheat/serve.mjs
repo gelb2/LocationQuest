@@ -6,6 +6,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
+import { editsOf } from '../../src/shared/buildings/publish.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 export const built = join(root, '.local-data/cheat-build');
@@ -21,14 +22,20 @@ export function fileFor(url) {
   return join(root, 'public', path);
 }
 
+/** 운영 서버가 답하는 주소에 저장된 것이 없을 때의 답을 준다. 로그인하지 않은 방문자, 운영자가 고치지 않은 문구와 건물이다. */
+export function answerFor(url) {
+  if (url.startsWith('/api/me/')) return '{"places":[]}';
+  if (url === '/api/map/argos-copy') return defaultsText();
+  const [, city] = /^\/api\/map\/buildings\/([a-z]+)\/edits$/.exec(url) ?? [];
+  if (city) return JSON.stringify(editsOf(city));
+}
+
 export async function serveCheat({ port = 0, host = '127.0.0.1' } = {}) {
   if (!existsSync(join(built, 'game-map/index.html'))) throw new Error('치트 빌드가 없습니다. 먼저 npm run build:cheat 를 실행하세요.');
   const server = createServer((request, response) => {
     if (request.url === '/') return response.writeHead(302, { Location: battlePath }).end();
-    // 로그인하지 않은 방문자의 답이다.
-    if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
-    // 운영자가 고친 문구가 없을 때 쓰는 기본 문구다.
-    if (request.url === '/api/map/argos-copy') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(defaultsText());
+    const answer = answerFor(request.url);
+    if (answer) return response.writeHead(200, { 'Content-Type': 'application/json' }).end(answer);
     const file = fileFor(request.url);
     const found = file && statSync(file, { throwIfNoEntry: false });
     if (!found?.isFile()) return response.writeHead(404).end();
