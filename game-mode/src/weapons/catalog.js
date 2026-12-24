@@ -107,11 +107,11 @@ export const WEAPON_CATALOG = {
 export const COSTS = { hmg: 10000, agl: 10000, cram: 15000, kashtan: 20000, flamer: 12000, losat: 30000, mlrs: 30000, autocannon30: 25000, mortar120: 35000, flak20: 25000 };
 for (const [id, cost] of Object.entries(COSTS)) WEAPON_CATALOG[id].cost = cost;
 /** 같은 부포를 가질 수 있는 최대 수. 자리 수와 같다. */
-export const OWN_LIMIT = 6;
+export const OWN_LIMIT = 5;
 
 /** 고정 무장을 뺀 부포. */
 export const SECONDARY_IDS = Object.keys(WEAPON_CATALOG).filter(id => WEAPON_CATALOG[id].mountType === 'hardpoint');
-export const SLOT_IDS = ['turret_front', 'turret_left', 'turret_rear', 'hull_left', 'hull_right', 'hull_engine'];
+export const SLOT_IDS = ['turret_front', 'turret_left', 'turret_rear', 'hull_left', 'hull_right'];
 /** 처음 끼운 자리. */
-export const DEFAULT_LOADOUT = { turret_front: 'hmg', turret_left: 'agl', turret_rear: 'cram', hull_left: 'flamer', hull_right: 'kashtan', hull_engine: null };
+export const DEFAULT_LOADOUT = { turret_front: 'hmg', turret_left: 'agl', turret_rear: 'cram', hull_left: 'flamer', hull_right: 'kashtan' };
 export const ROE_MODES = ['both', 'ground', 'air'];
