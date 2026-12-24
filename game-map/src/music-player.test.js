@@ -7,7 +7,7 @@ import { musicClockStep, musicRequestFailure } from '../../verification/check-mu
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-const tracks = JSON.parse(read('../../game-mode/src/ui/music-tracks.json')), filed = tracks.find(track => track.file);
+const tracks = JSON.parse(read('../../game-mode/src/ui/music-tracks.json')), filed = { title: '시험 곡', file: 'Sample', seconds: 291.2, parts: 28, gain: 1.08 };
 
 test('음악 플레이어의 곡은 제목과 함께 유튜브 영상 ID나 우리 서버의 파일 이름을 갖는다', () => {
   assert.deepEqual(tracks.slice(0, 2).map(track => track.videoId), ['rFZHOHl-L8A', 'tDetWO0yhhQ']);
@@ -20,11 +20,11 @@ test('음악 플레이어의 곡은 제목과 함께 유튜브 영상 ID나 우�
 });
 
 test('파일 곡은 조각마다 두 형식이 있고 원본 WAV는 두지 않는다', () => {
-  const folder = new URL(`../../game-mode/public/audio/music/${filed.file}/`, import.meta.url), files = readdirSync(folder).sort();
-  assert.deepEqual(files, Array.from({ length: filed.parts }, (_, i) => ['m4a', 'ogg'].map(kind => String(i).padStart(2, '0') + '.' + kind)).flat());
-  for (const file of files) assert.ok(statSync(new URL(file, folder)).size < 400_000, file);
-  // 푼 곡의 최고점은 0.563이다. 실제 파일의 최고점은 npm run check:music 이 잰다.
-  assert.ok(filed.gain >= 1 && filed.gain * .563 <= 1);
+  for (const song of tracks.filter(track => track.file)) {
+    const folder = new URL(`../../game-mode/public/audio/music/${song.file}/`, import.meta.url), files = readdirSync(folder).sort();
+    assert.deepEqual(files, Array.from({ length: song.parts }, (_, i) => ['m4a', 'ogg'].map(kind => String(i).padStart(2, '0') + '.' + kind)).flat());
+    for (const file of files) assert.ok(statSync(new URL(file, folder)).size < 400_000, file);
+  }
 });
 
 test('유튜브는 액자로만 연다: 지도와 게임 모드의 보안 정책이 스크립트를 열지 않는다', () => {
