@@ -70,7 +70,7 @@ async function fetchJson(url, { fetcher, signal, unpack, optional = false, publi
     signal.throwIfAborted();
     let response;
     const read = async (signal, alive) => {
-      const reply = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
+      const reply = await fetcher(url, published ? { signal, cache: 'no-cache' } : { signal });
       signal.throwIfAborted();
       response = reply;
       alive?.();

@@ -138,7 +138,7 @@ test('서울 운영 목록이 잠시 404여도 다시 받아 같은 조각의 �
     calls.push(options.cache);
     return calls.length === 1 ? missing() : answer(published);
   } });
-  assert.deepEqual(calls, ['no-store', 'no-store']);
+  assert.deepEqual(calls, ['no-cache', 'no-cache']);
   assert.equal(settings.revision, 1);
   assert.deepEqual(await settings.tileSettings('1_1'), tile.buildings);
 });

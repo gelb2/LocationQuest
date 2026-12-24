@@ -239,7 +239,7 @@ User decision (2026-12-20): the web moves to Cloudflare's free plan too, as one 
 | --- | --- | --- |
 | Pages and API | Node functions | One Durable Object, `AppServer`, runs Next.js. [Entrance](../cloudflare/worker.mjs) |
 | Static files, Gwangju map, game, sound | Vercel CDN | The worker's static files. The build writes their headers to `_headers` from the [response headers](../next.config.mjs) and the proxy |
-| Seoul map | Proxy rewrite to r2.dev | R2 binding `MAPS`, without the public development address |
+| Seoul map | Proxy rewrite to r2.dev | R2 binding `MAPS`, without the public development address. The first load's tile packs (`flight/`, `starts/`) and the lists and road data whose names never change are also deployed as static files, which answer first. [Files included](../cloudflare/keep.mjs) R2 keeps the same files, so a page opened before a deployment still gets its old packs from R2 |
 | Photo storage | Private Vercel Blob | R2 binding `PHOTOS` (bucket `locationquest-evidence`) with no public address and the same `evidence/…` names |
 | Photo checks and previews | sharp | Images binding `IMAGES` ([photo tools](../src/shared/server/photo.mjs)). The free plan takes 5,000 transformations a month, then answers with error 9422 without a charge, and the photo stays in the inspection queue. One photo uses 2 |
 | Kept visitor pages and rows | Vercel cache | `AppServer` storage ([page cache](../cloudflare/cache.mjs)). After 30 minutes the next request makes the page again |
@@ -248,7 +248,7 @@ User decision (2026-12-20): the web moves to Cloudflare's free plan too, as one 
 | Caller's address | `x-forwarded-for` | The entrance rewrites `x-forwarded-for` from `cf-connecting-ip` and drops what the request wrote |
 
 - **CPU.** A free worker gets 10 ms per request and a Durable Object 30 seconds. Page rendering and password checks pass 10 ms, so the whole app runs in `AppServer`. [Worker limits](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object limits](https://developers.cloudflare.com/durable-objects/platform/limits/)
-- **Daily limits.** 100,000 worker requests, 100,000 Durable Object requests and 13,000 GB-s. Static files do not count. Seoul map files count as worker requests.
+- **Daily limits.** 100,000 worker requests, 100,000 Durable Object requests and 13,000 GB-s. Static files do not count. Each Seoul map file read from R2 counts as one worker request. The Seoul lists are static files, so checking whether they changed (304) does not count either. [Static file billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 - **Size.** 64 MiB uncompressed (official documentation, 2026-12-20). The build stops above 20,000 static files or 25 MiB for one file.
 - **Database connections.** One `AppServer` shares four connections between requests. Hyperdrive is not used.
 - **Closed.** The local test sign-in and the draft terms are always closed in the worker. `/_next/image` answers 404.

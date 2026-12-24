@@ -1,6 +1,6 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// 빌드의 마지막 단계: 첫 화면 비행이 지나는 조각과 작전 화면에서 고르는 출발지 12곳의 조각을 묶음 몇 개로 이어 붙인다.
-// flight/<차례>-<해시>.bin과 starts/<차례>-<해시>.bin에 적고, tiles/index.json의 flight와 starts에 이름을 넣는다.
+// 빌드의 마지막 단계: 첫 화면 비행이 지나는 조각과 작전 화면에서 고르는 출발지 12곳의 조각을 조각마다 묶음 하나로 이어 붙인다.
+// flight/<조각>-<해시>.bin과 starts/<조각>-<해시>.bin에 적고, tiles/index.json의 flight와 starts에 이름을 넣는다.
 // 조각과 건물의 파일 이름은 같은 빌드의 목록에서 읽는다. 파일을 고치는 단계가 모두 끝난 뒤에 돌린다.
 //   node game-map/tools/pack-flight.mjs <빌드한 cities/seoul 폴더>
 import { createHash } from 'node:crypto';
@@ -16,8 +16,6 @@ import { partsHash } from '../src/mapped/building-settings.js';
 import { epsg5186, tileFrame } from '../src/mapped/tile-index.js';
 import { flightLead, flightTiles, landingArea, makeFlyover } from '../src/world-real/flyover.js';
 import { tileReach } from '../src/world-real/tile-stream.js';
-
-const packBytes = 6e6;
 
 /** 조각 하나를 여는 데 드는 파일의 이름. 지도가 부르는 이름과 같다(mapped/load-scene.js fetchPacked). */
 export function tileFiles(root, index, buildings, id) {
@@ -48,55 +46,43 @@ export function startTiles(index, frame, snap = () => undefined, reach = tileRea
   }))].filter(id => index.tiles[id]));
 }
 
-export async function packFlight(root, limit = packBytes) {
+export async function packFlight(root) {
   const path = join(root, 'tiles/index.json'), index = JSON.parse(readFileSync(path)), list = join(root, 'buildings/current.json');
   const buildings = existsSync(list) ? JSON.parse(readFileSync(list)) : undefined;
-  const frame = tileFrame(index, Object.keys(index.regions)[0]), flight = makeFlyover(frame), arrivals = new Map();
+  const frame = tileFrame(index, Object.keys(index.regions)[0]), flyover = makeFlyover(frame), arrivals = new Map();
   // 화면 비율마다 보이는 조각이 다르면 모두 담는다.
   for (const [width, height] of [[844, 390], [1024, 768], [1280, 720], [2560, 1080], [390, 844]]) {
-    flight.resize(width, height);
-    const { ordered, first } = flightTiles(flight, frame);
+    flyover.resize(width, height);
+    const { ordered, first } = flightTiles(flyover, frame);
     ordered.forEach(([id, at], place) => { if (index.tiles[id]) arrivals.set(id, Math.min(arrivals.get(id) ?? Infinity, place < first || at <= flightLead ? 0 : at)); });
   }
-  const packed = new Set(), flying = [...arrivals].sort((a, b) => a[1] - b[1]).map(([id]) => id);
-  const packs = pack(root, 'flight', flying, limit, id => tileFiles(root, index, buildings, id));
-  for (const id of flying) packed.add(id);
+  const flying = [...arrivals].sort((a, b) => a[1] - b[1]).map(([id]) => id), filesOf = id => tileFiles(root, index, buildings, id);
   const roads = join(root, 'navigation/roads.bin.gz'), net = existsSync(roads) && cityGraph(await readRoads(new Response(readFileSync(roads))));
-  const starts = [], [first, ...others] = startTiles(index, frame, net ? at => roadOrigin(net, at) : undefined);
-  // 기본 출발지는 로딩에서 짓는다. 혼자 한 묶음으로 두어 먼저 받는다.
-  for (const ids of [first, others.flat()]) {
-    const rest = [...new Set(ids)].filter(id => !packed.has(id));
-    for (const id of rest) packed.add(id);
-    starts.push(...pack(root, 'starts', rest, limit, id => tileFiles(root, index, buildings, id), starts.length));
-  }
-  writeFileSync(path, JSON.stringify({ ...index, flight: { packs }, starts: { packs: starts } }));
-  return { flight: packs, starts };
+  const [home, ...others] = startTiles(index, frame, net ? at => roadOrigin(net, at) : undefined), flown = new Set(flying);
+  const landing = [...new Set([home, ...others].flat())].filter(id => !flown.has(id)), near = new Set(home);
+  // `first` 는 먼저 받을 묶음의 수다. 비행은 첫 시야의 조각이고, 출발지는 로딩에서 짓는 기본 출발지의 조각이다.
+  const flight = { first: flying.filter(id => !arrivals.get(id)).length, packs: pack(root, 'flight', flying, filesOf) };
+  const starts = { first: landing.filter(id => near.has(id)).length, packs: pack(root, 'starts', landing, filesOf) };
+  writeFileSync(path, JSON.stringify({ ...index, flight, starts }));
+  return { flight, starts };
 }
 
-/** 조각의 파일을 차례대로 `limit` 바이트 안팎의 묶음으로 잇는다. */
-function pack(root, folder, ids, limit, filesOf, from = 0) {
+/** 조각마다 그 파일들을 묶음 하나로 잇는다. 조각 하나가 바뀐 배포에서는 그 묶음의 이름만 바뀐다. */
+function pack(root, folder, ids, filesOf) {
   const out = join(root, folder);
-  if (!from) rmSync(out, { recursive: true, force: true });
+  rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
-  const packs = [];
-  let tiles = [], files = [], bytes = 0;
-  function finish() {
-    if (!files.length) return;
+  return ids.map(id => {
+    const files = filesOf(id).map(name => [name, readFileSync(join(root, name))]);
     const head = Buffer.from(JSON.stringify(files.map(([name, data]) => [name, data.length]))), size = Buffer.alloc(4);
     size.writeUInt32LE(head.length);
     const body = Buffer.concat([size, head, ...files.map(([, data]) => data)]);
-    const file = `${folder}/${from + packs.length}-${createHash('sha256').update(body).digest('hex').slice(0, 12)}.bin`;
+    const file = `${folder}/${id}-${createHash('sha256').update(body).digest('hex').slice(0, 12)}.bin`;
     writeFileSync(join(root, file), body);
-    packs.push({ file, bytes: body.length, tiles });
-    tiles = []; files = []; bytes = 0;
-  }
-  for (const id of ids) {
-    const own = filesOf(id).map(name => [name, readFileSync(join(root, name))]), size = own.reduce((sum, [, data]) => sum + data.length, 0);
-    if (bytes && bytes + size > limit) finish();
-    tiles.push(id); files.push(...own); bytes += size;
-  }
-  finish();
-  return packs;
+    return { file, bytes: body.length, tiles: [id] };
+  });
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) for (const pack of Object.values(await packFlight(process.argv[2])).flat()) console.log(pack.file, pack.tiles.length + '조각', (pack.bytes / 1e6).toFixed(1) + 'MB');
+if (process.argv[1] === fileURLToPath(import.meta.url)) for (const { first, packs } of Object.values(await packFlight(process.argv[2]))) {
+  console.log(packs[0]?.file.split('/')[0], `묶음 ${packs.length}개, 먼저 받는 것 ${first}개`, (packs.reduce((sum, { bytes }) => sum + bytes, 0) / 1e6).toFixed(1) + 'MB');
+}
