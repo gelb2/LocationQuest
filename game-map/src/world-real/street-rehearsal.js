@@ -28,7 +28,10 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
     mesh.castShadow = name === 'Bus stops';
     group.add(mesh);
   }
-  group.add(new THREE.Mesh(shapes.find(([name]) => name === 'Bus stop names')[1](), prints));
+  const plate = shapes.find(([name]) => name === 'Bus stop names')[1];
+  group.add(new THREE.Mesh(plate(), prints), new THREE.InstancedMesh(plate(), printMaterial(map), 1));
+  // 명소에 쓴 재질은 전차를 가릴 때 옅어지는 처리가 붙고, 정류장에만 쓴 재질은 붙지 않는다. 이름판은 둘 다 그린다.
+  for (const { geometry, material } of group.children) if (material !== prints && material !== clear) geometry.userData.whole = true;
   for (const mesh of group.children) if (mesh.isMesh) { mesh.name = mesh.material.name; mesh.receiveShadow = true; }
   makeDetailRange(group, { kept: kept && (() => {}), packed });
   group.visible = false;

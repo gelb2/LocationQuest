@@ -75,7 +75,7 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   hooks.joined = (tile, group, warming = flight) => {
     group.traverse(split);
     // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
-    if (field.ready && !warming && !group.userData.moving) weaving.hold(tile, group);
+    if (field.ready && !warming) weaving.hold(tile, group);
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
   for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }

@@ -885,7 +885,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => traffic.light(profile.glow));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
         tile.tick.push(seconds => {
-          group.visible = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
+          // 셰이더를 준비하는 동안 켜면 화면에 그리며 엮느라 한 장에 165ms까지 멈춘다.
+          group.visible = !group.userData.warming && !group.userData.weaving && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
           if (group.visible) traffic.update(seconds);
         });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
@@ -1266,6 +1267,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (send) surfaceBuffers.upload(group);
     if (tile.flightWarmed && group.visible) {
       group.visible = false;
+      group.userData.warming = true;
       warming.push({ tile, group });
     }
     if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
@@ -1397,7 +1399,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   flightLamp.shadow.camera.layers.mask = lighting.sun.shadow.camera.layers.mask;
   lifetime.defer(() => flightLamp.shadow.dispose());
 
-  const preparedDetails = new WeakSet();
   // 첫 화면에서 전투 시점으로 한 번 그린 물체는 투입할 때 다시 그리지 않는다. 형상이나 재질이 바뀐 것만 다시 그린다.
   const battleDrawn = new WeakMap();
   let shapes;
@@ -1406,6 +1407,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     shapes = standIns(stopShapes);
     const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: Boolean(spans) });
     lifetime.defer(street.dispose);
+    // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
+    reach.add(street.group);
     cover?.add(street.group, false);
     scene.add(street.group);
   }
@@ -1420,7 +1423,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const advance = () => {
         if (closed || tile.state === 'gone') return true;
         const { value, done } = work.next();
-        if (value) { preparedDetails.add(value); made.push(value); }
+        if (value) made.push(value);
         return done;
       };
       while (!await schedule(advance)) signal?.throwIfAborted();
@@ -1485,8 +1488,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         mesh.frustumCulled = false;
         geometry.setDrawRange(start, Math.min(count, 3));
         if (mesh.isInstancedMesh) {
-          // 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다.
-          const reserved = preparedDetails.has(mesh) && geometry.attributes.position && geometry.attributes.lodDither?.count && mesh.instanceMatrix.count;
+          // 차량과 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다. 그래도 하나는 그려야 GPU의 그리기 준비까지 끝난다.
+          const reserved = geometry.attributes.position && mesh.instanceMatrix.count;
           mesh.count = shape || reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
         }
         else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
@@ -1699,6 +1702,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (tile.state === 'gone') continue;
         return warmMeshes([group], camera, output, schedule, () => closed || tile.state === 'gone').then(() => {
           if (closed || tile.state === 'gone') return;
+          delete group.userData.warming;
           group.visible = true;
           if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
         });
