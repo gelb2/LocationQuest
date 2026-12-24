@@ -1,9 +1,10 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeHistory } from './mode-history.js';
+import { watchRelease } from './new-release.js';
 import { centerOf, mapModeAddress, readCenter } from './mode-address.js';
 import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d } from './one-mode.js';
-import { GraphicsLost, cameClosed, leaveClosed, mayReopen, openFailure, reloadInFront, reopened, shouldReload } from './open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight } from './flight-clock.js';
@@ -18,6 +19,7 @@ import { loadTileAreas, loadTileIndex } from './load-tiles.js';
 import { areaNamer, tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor } from './regions.js';
+import { regionList } from './region-list.js';
 import { cityFor, regionViews } from './city.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
@@ -82,7 +84,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   let tabStore;
   try{tabStore=window.sessionStorage;}catch{/* 저장을 거부하면 표시 없이 연다. */}
   const guard=preparationGuard(tabStore,window);
-  let switching=false, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
+  let switching=false, staging, planning=false, bootOpening, previousView, parked, prefetched=false, preparedOperation;
 
   async function prepareEntry(scene, signal) {
     if(!scene.flyingOver)throw new Error('서울 첫 비행을 시작하지 못했습니다.');
@@ -128,7 +130,12 @@ export function startMappedExplorer(configuration, boot, cover) {
       finally{cover?.close();switching=false;visits.resume();}
     });
   }
-  let battleBroken=false;
+  let battleBroken=false, outdated=false;
+  // 켜 둔 사이 새 판이 나오면 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드를 바꿀 때 새로 연다.
+  if(chrome)watchRelease(()=>{
+    outdated=true;
+    if(boot?.looking&&!boot.loading&&!planning&&!switching)reloadInFront();
+  });
   let data, loaded, ringLoaded, renderer, selected=-1, mode, loading, generation=0, controller, stopButtons=[];
   const visits=modeHistory(()=>switching||planning||loading==='3d',restoreAddress,error=>console.error(error));
   const battleCheckpoint=()=>{
@@ -153,13 +160,18 @@ export function startMappedExplorer(configuration, boot, cover) {
   });
   // The 3D map shows the whole city as tiles; it reads only the places of a region. The 2D map draws one region.
   let lite, tileIndex, opened, areas, kept;
+  // 3D 조각 지도의 좌표는 처음 연 구역의 원점에서 잰다. 다른 구역으로 옮겨도 그대로다.
+  const origins=new Map();
   // The city the address names (geodata/cities.json): its files lie under its own path, and it has its own regions.
   // 전투(battle=)는 두 도시의 3D 조각 지도에서 켠다. 광주는 시작 자리가 있는 구역을, 서울은 주소의 구역을 연다. 서울에서 구역을 적지 않으면 종로·광화문이다.
   let battle=configuration.has('battle')&&!board;
   if(battle&&cityFor(configuration).id==='gwangju'&&!configuration.has('at'))configuration.set('region','gyeongan');
   else if(battle&&!cityFor(configuration).regions.some(({id})=>id===configuration.get('region')))configuration.set('region','jongno');
   const city=cityFor(configuration), base=import.meta.env.BASE_URL+city.path, regions=city.regions;
-  const indexed=loadTileIndex(base).catch(error=>{console.error(error);return null;});
+  // 받지 못한 목록은 기억하지 않고 다음에 쓸 때 다시 받는다.
+  let indexing;
+  const indexed=()=>indexing??=loadTileIndex(base).catch(error=>{console.error(error);indexing=undefined;return null;});
+  indexed();
   let live, watch, network, goal, walked;
   const locate=element('locate');
   const { clock: firstClock, named }=openingLight(configuration), still=configuration.get('still')==='1';
@@ -199,7 +211,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]},regions);
   // Seoul lists its well-known places and its districts apart; the list opens on the one that holds the region.
   const views=regionViews(city);
-  let listed=views.find(view=>view.regions.includes(region));
+  let listed=views.find(view=>view.regions.includes(region)), areaNow;
   showRegion();
   // The mission picks the region only in the city it lies in.
   const inCity=spot=>{const [west,south,east,north]=city.bbox;return spot&&spot.longitude>west&&spot.longitude<east&&spot.latitude>south&&spot.latitude<north;};
@@ -212,24 +224,21 @@ export function startMappedExplorer(configuration, boot, cover) {
   });
 
   function showRegion() {
-    const list=document.createElement('select');
-    list.setAttribute('aria-label','지도 구역');
-    list.append(...listed.regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
     // On the map of tiles a region is a shortcut to its neighbourhood. The 2D map opens it anew.
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
-    list.addEventListener('change',()=>{
-      if(renderer?.tiled&&!board)return moveRegion(list.value);
+    const list=regionList(listed.regions,region.id,chosen=>{
+      if(renderer?.tiled&&!board)return moveRegion(chosen);
       const address=new URLSearchParams(location.search);
-      address.set('view',mode??loading??'3d');address.set('region',list.value);address.delete('spot');address.delete('name');
+      address.set('view',mode??loading??'3d');address.set('region',chosen);address.delete('spot');address.delete('name');
       location.assign('?'+address);
     });
     if(chrome){
-      const before=chrome.picker.querySelector('select');
+      const before=chrome.picker.querySelector('.region-list');
       if(before)before.replaceWith(list);
       else chrome.picker.append(list);
       chrome.name.textContent=region.title;
     }else document.querySelector('.stage-title h1').replaceChildren(list);
-    if(!listed.regions.includes(region))showArea(region.title);
+    if(!listed.regions.includes(region)){list.call(region.title);showArea(region.title);}
     showViews();
     document.querySelector('.stage').setAttribute('aria-label',region.title+' 게임 지도');
     document.title=region.title+' 게임 지도 · LocationQuest';
@@ -247,13 +256,11 @@ export function startMappedExplorer(configuration, boot, cover) {
         const key=document.createElement('button');
         key.type='button';key.textContent=view.title;key.dataset.view=view.id;
         key.addEventListener('click',()=>{
-          const name=title.querySelector('option[data-here]')?.textContent;
+          const name=areaNow;
           listed=view;showRegion();
           if(name)showArea(name);
-          const list=title.querySelector('select');
-          list.focus();
-          // A browser without showPicker leaves the list closed under the title, one press away.
-          try{list.showPicker?.();}catch{}
+          const list=title.querySelector('.region-list');
+          list.focus();list.open(true);
         });
         return key;
       }));
@@ -262,15 +269,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     for(const key of keys.children)key.setAttribute('aria-pressed',String(key.dataset.view===listed.id));
   }
 
-  /** On the map of tiles the title names the neighbourhood under the camera: a hidden first option of the region list carries
-   * the name and the region's id, so the list still opens on the regions and the region whose places are listed stays as it was. */
+  /** On the map of tiles the title names the neighbourhood under the camera. The list still opens on the regions,
+   * and the region whose places are listed stays as it was. */
   function showArea(name) {
     if(chrome){if(chrome.name.textContent!==name)chrome.name.textContent=name;return;}
-    const list=document.querySelector('.stage-title select');
-    if(!list)return;
-    let here=list.querySelector('option[data-here]');
-    if(!here){here=new Option('',region.id);here.hidden=true;here.disabled=true;here.dataset.here='';list.prepend(here);}
-    here.value=region.id;here.textContent=name;list.selectedIndex=0;
+    areaNow=name;
+    document.querySelector('.stage-title .region-list')?.call(name);
   }
 
   /** Looks twice a second where the camera of the map of tiles points and names that neighbourhood in the title. */
@@ -280,7 +284,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     const look=()=>{
       if(renderer!==rendered||!named)return;
       const name=named(...rendered.looking())||city.title+' 밖';
-      if(chrome||document.querySelector('.stage-title option[data-here]')?.textContent!==name)showArea(name);
+      if(chrome||areaNow!==name)showArea(name);
     };
     areas.then(found=>{
       if(!found||signal.aborted)return;
@@ -409,10 +413,11 @@ export function startMappedExplorer(configuration, boot, cover) {
     if(next){
       const retry=document.createElement('button');
       retry.type='button';retry.textContent='다시 열기';
-      if(reload)retry.onclick=()=>location.reload();
+      // 전투는 실패한 파일과 모듈을 이 페이지가 기억할 때가 있어 늘 새로 연다.
+      if(reload||battle)retry.onclick=()=>location.reload();
       else retry.dataset.mode=next;
       overlay.append(retry);
-      fetch('/api/failures',{method:'POST',keepalive:true,body:'{"failures":["map_failed game-map"]}'}).catch(()=>{});
+      tellFailure('map_failed');
     }
     overlay.hidden=false;
   }
@@ -430,7 +435,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     if(next==='2d'&&reopensFor2d({touch:apart,battleReady:renderer?.battleReady})){
       const address=new URLSearchParams(location.search);address.set('view','2d');
       history.replaceState(history.state,'','?'+address);
-      location.reload();
+      reloadInFront();
       await new Promise(()=>{});
     }
     const ticket=++generation;
@@ -490,7 +495,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     mount.addEventListener('lq:graphics-lost',()=>{
       if(leaving)return;
       if(reopen)return reopen();
-      if(mayReopen()){leaving=true;location.reload();}
+      if(mayReopen()){leaving=true;tellFailure('graphics_lost');reloadInFront();}
       else graphicsLost=new GraphicsLost();
     },{signal});
     // The renderer arrives while the map data is still on its way.
@@ -499,12 +504,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     try {
       // `tiles=0` opens the region alone, as before the tiles, for comparing the two.
       if(!tileIndex&&next==='3d'&&(keep||configuration.get('tiles')!=='0')){
-        const index=await indexed;
+        const index=await indexed();
         if(stale())return;
         tileIndex=index;
       }
       const tiled=next==='3d'&&Boolean(tileIndex);
-      if(boot?.looking&&!tiled)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
+      if((boot?.looking||battle&&next==='3d')&&!tiled)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       if(board&&next==='3d'&&!tiled)throw new Error('남산 지도 조각 목록을 열지 못했습니다.');
       const goalId=goal?.id;
       // A region's places carry over from one view to the other; each view keeps its own copy of the region.
@@ -520,6 +525,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         const found=tiled?await placesData(opened):await sceneData();
         if(stale())return;
         data=found;
+        if(tiled)origins.set(opened,found.manifest.originWgs84);
       }
       // A view left on a map laid out around another region moves into this one's metres.
       restoring=tiled&&Boolean(kept);
@@ -546,7 +552,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const ring=next==='2d'?await ringData(data):undefined;
       if(stale())return;
       candidate=await (next==='2d' ? module.makePixelScene(mount,withRing(data,ring ?? {}),index=>select(index),{city,region})
-        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome)&&!apart,battleLater:apart,flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
+        : tiled ? module.makeMappedWorld(mount,data,select,signal,sun(next),undefined,{index:tileIndex,region:opened,base,city,board,battle,operation:battle ? history.state?.argosOperation : undefined,battleReady:Boolean(chrome),flyover:boot?.looking,recovery:resumed,view:restoring&&!keep?kept.view:undefined,at:(there??over)&&tileFrame(tileIndex,opened).point((there??over)[1],(there??over)[0])})
         : module.makeMappedWorld(mount,data,select,signal,sun(next),ringData(data)));
       if(stale()){dispose(candidate);return;}
       if(graphicsLost)throw graphicsLost;
@@ -595,7 +601,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         history.replaceState(state,'');
       }
       if(next==='3d') {
-        const origin=data.manifest.originWgs84, frameRegion=opened;
+        const origin=mapOrigin(), frameRegion=opened;
         reopened();
         reopen = () => {
           if(leaving||signal.aborted)return;
@@ -613,7 +619,10 @@ export function startMappedExplorer(configuration, boot, cover) {
           const start=candidate.recoveryStart;
           // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
           const point=start?.at??candidate.looking?.(), there=origin&&point&&centerOf(origin,point);
-          history.replaceState({...history.state,mapRecovery:{clock,there,start,region:frameRegion}},'');
+          // 투입을 준비하다 끊기면 고른 작전으로 전투를 연다.
+          if(staging)history.pushState({argosOperation:staging.operation},'',staging.address);
+          else history.replaceState({...history.state,mapRecovery:{clock,there,start,region:frameRegion}},'');
+          tellFailure('graphics_lost');
           if(battle)keepBattle(window,{clock,there,start,region:frameRegion},history.state.argosOperation);
           reloadInFront();
         };
@@ -640,6 +649,11 @@ export function startMappedExplorer(configuration, boot, cover) {
       }
       return candidate;
     }catch(reason){
+      // 앞 화면의 그래픽 메모리가 풀리기 전에는 다시 열어도 또 끊긴다. 잠시 기다렸다 연다.
+      if(!leaving&&!graphicsLost&&!old&&!stale()&&!renderer&&lostAtStart(reason)){
+        graphicsLost=new GraphicsLost();
+        if(mayReopen()){leaving=true;tellFailure('graphics_lost');setTimeout(()=>reloadInFront(),1500);}
+      }
       if(leaving)await new Promise(()=>{});
       const error=graphicsLost??reason;
       if(stale()){if(renderer!==candidate)dispose(candidate);return;}
@@ -650,11 +664,11 @@ export function startMappedExplorer(configuration, boot, cover) {
       }
       if(shouldReload(error)){
         console.warn(error);
-        location.reload();
+        reloadInFront();
         await new Promise(()=>{});
       }
       if(error instanceof GraphicsLost&&!closed&&leaveClosed()){
-        location.reload();
+        reloadInFront();
         await new Promise(()=>{});
       }
       const failure=openFailure(error);
@@ -703,8 +717,10 @@ export function startMappedExplorer(configuration, boot, cover) {
     });
   }
 
-  function coords(point, sceneData = data) {
-    return point&&sceneData?.manifest.originWgs84&&centerOf(sceneData.manifest.originWgs84,point);
+  const mapOrigin=()=>renderer?.tiled&&origins.get(opened)||data?.manifest.originWgs84;
+  function coords(point) {
+    const origin=mapOrigin();
+    return point&&origin&&centerOf(origin,point);
   }
 
   async function planBattle(fromBoot=false, entry=false) {
@@ -713,7 +729,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     if(fromBoot)boot.choice=undefined;
     prefetch();
     try {
-      const index=await indexed;
+      const index=await indexed();
       if(!index)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       const {openOperation}=preparedOperation??await import('../battle/operation.js');
       if(visits.pending)return;
@@ -725,7 +741,7 @@ export function startMappedExplorer(configuration, boot, cover) {
           if(fromBoot)await bootOpening;
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
           if(!renderer?.openArmory)return;
-          // 전투를 첫 화면에서 준비하지 않은 기기는 출격 때처럼 로딩 막 뒤에서 만든다.
+          // 주소로 바로 연 탐색 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
           const waiting=renderer.battleReady?undefined:boot?boot.cover():coverLoading(true,true);
           try{await guard.run(()=>renderer.openArmory(at,waiting));}
           finally{waiting?.close();}
@@ -733,12 +749,13 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(operation&&!visits.pending){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
-      } else if(!visits.pending&&renderer?.armoryBattleOnly){
-        // 무장고가 만든 전투는 출격하지 않으면 내려놓는다. 모드 전환처럼 페이지를 새로 열어야 메모리가 다 놓인다.
-        location.reload();
-        await new Promise(()=>{});
       }
     } catch(error) {
+      if(shouldReload(error)){
+        console.warn(error);
+        reloadInFront();
+        await new Promise(()=>{});
+      }
       status.textContent='작전 지도를 열 수 없습니다.';
       chrome?.open(true);
       console.error(error);
@@ -768,13 +785,15 @@ export function startMappedExplorer(configuration, boot, cover) {
       if(saved)operation={...saved,fresh:false};
       let center=coords(next?renderer?.looking?.():renderer?.tankPoint);
       if(operation) {
-        const {grid}=await indexed, [x,z]=operation.origin.at;
+        const {grid}=await indexed(), [x,z]=operation.origin.at;
         center=centerOf([127,38],[x+grid.west-200000,z+600000-grid.north]);
       }
       // 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다.
-      if(reopensFor({touch:apart,next,tiled:Boolean(renderer?.tiled),broken:battleBroken,closed:guard.closed})){
+      if(reopensFor({touch:apart,next,tiled:Boolean(renderer?.tiled),broken:battleBroken,closed:guard.closed,outdated})){
+        // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
+        if(!next)dropBattle(window);
         if(!fromHistory||!apart)history.pushState(operation?{argosOperation:operation}:null,'',location.pathname+mapModeAddress(location.search,city.id,region.id,next,center));
-        location.reload();
+        reloadInFront();
         await new Promise(()=>{});
       }
       if(next&&!renderer?.tiled){
@@ -785,6 +804,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
       if(apart&&next&&!renderer.battleReady){
         waiting=boot?boot.cover():coverLoading(true,true);
+        if(operation)staging={operation,address:location.pathname+mapModeAddress(location.search,city.id,region.id,true,center)};
         await guard.run(()=>renderer.stageBattle(dest,progress,operation,waiting));
         waiting?.close();waiting=undefined;
       }else await (next?renderer.stageBattle(dest,progress,operation):renderer.stageExplore(progress));
@@ -826,7 +846,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       waiting?.close();
       progress(0);
       control.removeAttribute('aria-busy');
-      switching=false;
+      switching=false;staging=undefined;
       visits.resume();
     }
   }

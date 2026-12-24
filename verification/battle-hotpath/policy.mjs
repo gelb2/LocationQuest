@@ -81,7 +81,7 @@ const cleanup = {
 };
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
-  'battle/argos/index': 'paid', 'battle/armory': 'jointed',
+  'battle/armory': 'jointed',
   'battle/argos-plans': 'ids', 'battle/argos/state': 'state.chapters state.empty state.scanned state.visited state.heard here waterSeen chapters',
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command': 'captured command',
   'battle/contacts': 'edges', 'battle/decks': 'seen again shut.get(key)', 'battle/drivers': 'seen gone.get(c.tile.id)',

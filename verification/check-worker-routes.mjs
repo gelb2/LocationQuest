@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises'
 
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787'
 const store = JSON.parse(await readFile(new URL('../map-store.json', import.meta.url), 'utf8'))
-const home = body => body.includes('id="boot-title"')
+// 지도 화면도 로딩 막을 <template> 안에 담고 있다. 화면에 그려지는 부분만 본다.
+const drawn = body => body.replace(/<template[\s\S]*?<\/template>/gu, '')
+const home = body => drawn(body).includes('id="boot-title"')
 const map = body => body.includes('id="scene"') && !home(body)
 const entries = [
   ['/', home],
@@ -44,6 +46,18 @@ for (const [method, cases] of [['GET', routes], ['HEAD', entries]]) for (const [
     console.log(`| ${method} | \`${path}\` | ${status} | 실패 |`)
     console.error(error.message)
     process.exitCode = 1
+  }
+}
+
+// 이름에 해시가 든 파일은 기기에 남기고, 이름이 그대로인 목록은 열 때마다 묻는다.
+{
+  const page = await (await fetch(new URL('/?city=seoul&view=3d', origin))).text()
+  const script = /<script type="module"[^>]*src="([^"]+)"/u.exec(page)?.[1]
+  assert.ok(script, '지도 모듈 주소를 찾지 못했습니다')
+  for (const [path, expected] of [[script, /\bimmutable\b/u], ['/game-map/battle-prefetch.json', /^public, no-cache$/u]]) {
+    const response = await fetch(new URL(path, origin), { method: 'HEAD' })
+    assert.equal(response.status, 200, path)
+    assert.match(response.headers.get('cache-control') ?? '', expected, path)
   }
 }
 

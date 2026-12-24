@@ -9,6 +9,8 @@ import { mix, mixChanges, setMute, setVolume, soundLevel } from './mix.js';
 const OTHERS = 0.18;
 // 주포 발사음과 폭발음은 파일의 소리에 이 값만 곱한다. 세 발 일제사격이 겹쳐도 장치의 한계를 넘지 않는 크기다.
 const MAIN_GUN = .87, SMALL_BLAST = .5;
+// 호위전차의 포성과 착탄음은 우리 주포에 이 값을 곱한 크기다. 압축기를 거치던 때와 250Hz 위에서 같은 크기로 들린다.
+const ESCORT_GUN = .29, ESCORT_BLAST = .43;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -197,9 +199,9 @@ class GameAudio extends HeavyTankAudio {
   }
 
   playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.mainGun })) super.playCannonBlast(i); }
-  /** 호위전차의 포성과 착탄음. 우리 전차 주포와 같은 파일을 적 포성과 같은 길로 내고 동시 재생 수를 따로 센다. */
-  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon' }); }
-  playEscortImpact(at) { this._file('ImpactExplosion_strong', { at, as: 'EscortImpact' }); }
+  /** 호위전차의 포성과 착탄음. 우리 전차 주포처럼 파일의 소리에 크기만 곱하고 동시 재생 수를 따로 센다. */
+  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon', gain: ESCORT_GUN, bus: this.mainGun }); }
+  playEscortImpact(at) { this._file('ImpactExplosion_strong', { at, as: 'EscortImpact', gain: ESCORT_BLAST, bus: this.mainGun }); }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
     const weak = intensity < 1.0;
@@ -220,29 +222,39 @@ class GameAudio extends HeavyTankAudio {
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
   playGatlingShot(at) { if (!this._file('GatlingShot', { at })) super.playGatlingShot(); }
   playHmgShot(at) { if (!this._file('HmgShot', { at })) this.playAutocannonShot(at); }
-  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.35초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다. */
-  playBurst(name) {
+  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.35초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다.
+   *  `at`은 호위전차의 포구다. 우리 전차의 연사와 따로 세고, 쏘는 동안 그 자리에서 들린다. */
+  playBurst(name, at) {
     if (!this._canPlay) return;
-    if (this._forceSynth || !this.lib.has(name + '_loop')) { this.playGatlingShot(); return; }
-    let burst = this._bursts[name];
+    if (this._forceSynth || !this.lib.has(name + '_loop')) { this.playGatlingShot(at); return; }
+    const key = at ? 'Escort' + name : name;
+    let burst = this._bursts[key];
     if (!burst) {
-      burst = this._bursts[name] = {};
-      this._file(name + '_start');
+      burst = this._bursts[key] = { at: at && { x: 0, y: 0, z: 0 } };
+      this._file(name + '_start', { at });
       burst.wait = setTimeout(() => {
-        if (this._canPlay && this._bursts[name] === burst)
-          burst.loop = this.lib.loop(name + '_loop', { fadeIn: 0.008, fadeOut: 0.013 });
+        burst.due = true;
+        if (this._bursts[key] === burst) this._burstLoop(name, key, burst);
       }, 140);
       watchQuiet(burst, 350, () => {
         clearTimeout(burst.wait);
         burst.loop?.stop();
-        delete this._bursts[name];
-        this._file(name + '_end');
+        delete this._bursts[key];
+        this._file(name + '_end', { at: burst.at });
       });
     }
+    if (at) { burst.at.x = at.x; burst.at.y = at.y; burst.at.z = at.z; burst.loop?.place(burst.at); }
+    // 자리가 없어 반복음을 걸지 못했으면 다음 발에서 다시 건다.
+    if (burst.due && !burst.loop) this._burstLoop(name, key, burst);
     burst.lastAudio = performance.now();
   }
-  playKashtanFire() { this.playBurst('KashtanFire'); }
-  playCramFire() { this.playBurst('CramFire'); }
+  _burstLoop(name, key, burst) {
+    if (!this._canPlay) return;
+    burst.loop = this.lib.loop(name + '_loop', { fadeIn: 0.008, fadeOut: 0.013, as: key + '_loop' });
+    if (burst.at) burst.loop?.place(burst.at);
+  }
+  playKashtanFire(at) { this.playBurst('KashtanFire', at); }
+  playCramFire(at) { this.playBurst('CramFire', at); }
   /** 탄환이 맞는 소리. what: concrete | metal | ground. 한꺼번에 쏟아지는 탄은 종류마다 0.05초에 한 번만 낸다. 파일이 없으면 false. */
   playBulletHit(what, at) { return this._spaced('BulletHit_' + what, at, 50); }
   /** 탄피가 바닥에 처음 닿을 때. 주포 탄피는 하나씩, 부포 탄피는 0.4초에 셋 넘게 떨어지면 낱개 대신 무더기 소리 하나로 낸다. 새 소리 파일이 없으면 내지 않는다(원본의 맑은 울림은 쓰지 않는다, 사용자 지시 2026-12-20). */

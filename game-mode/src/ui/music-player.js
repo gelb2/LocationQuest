@@ -13,7 +13,7 @@ import { parseYouTube, removeYouTube, saveYouTube, unlinkYouTube, youtubeItems, 
 import { takeReturn } from './youtube-account.mjs';
 import { youtubePanel } from './youtube-panel.js';
 import './music-player.css';
-import { icon as battleIcon } from '../../../game-map/src/battle/icons.js';
+import { ownIcon } from '../../../game-map/src/battle/icons.js';
 import { boxOf, screenHeight, screenWidth } from '../landscape.js';
 
 const HOST = 'https://www.youtube.com', PLACE = 'lq-music-position', TRACK = 'lq-music-track', OPEN = 'lq-music-open', MODE = 'lq-music-mode';
@@ -39,7 +39,7 @@ export const musicPlace = (x, y, width, height, vw, vh) => ({ x: Math.max(8, Mat
 const icon = { play: '<path d="m8 5 11 7-11 7z"/>', pause: '<path d="M7 5h3v14H7zm7 0h3v14h-3z"/>',
   all: '<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z"/>', one: '<path d="M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2zm-4-2V9h-1l-2 1v1h1.5v4z"/>', once: '<path d="M4 6h13v2H4zm0 4h13v2H4zm0 4h8v2H4zm10 0v7l6-3.5z"/>' };
 
-/** `home` 은 ♪ 단추를 둘 요소. 좁은 화면에서는 접힌 채로 시작한다. */
+/** `home` 은 음악 단추를 둘 요소. 좁은 화면에서는 접힌 채로 시작한다. */
 export function mountMusicPlayer(home = document.body, { collapsed = false, bounded = false, recovery, recoverErrors = false } = {}) {
   const dock = document.createElement('aside'), key = document.createElement('button');
   const space = bounded ? document.createElement('div') : null;
@@ -47,21 +47,21 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   // 지도는 탐색과 전투가 한 페이지다. 상자는 처음부터 두고 지금 화면에 따라 자리와 저장 위치를 고른다(액자를 옮기면 곡이 끊긴다).
   const inBattle = () => Boolean(space) && document.body.hasAttribute('data-battle');
   const placeKey = () => inBattle() ? 'lq-battle-music-position' : PLACE;
-  key.type = 'button'; key.className = 'music-key'; key.innerHTML = '<span aria-hidden="true">♪</span>' + battleIcon('music'); key.dataset.sayLabel = '음악 플레이어'; key.setAttribute('aria-label', '음악 플레이어');
+  key.type = 'button'; key.className = 'music-key'; key.innerHTML = ownIcon('music'); key.dataset.sayLabel = '음악 플레이어'; key.setAttribute('aria-label', '음악 플레이어');
   dock.className = 'music-player'; dock.setAttribute('aria-label', '음악 플레이어');
   dock.innerHTML = `
     <div class="music-heading">
-      <button type="button" class="music-handle" aria-label="플레이어 이동. 방향키로 이동, Home 키로 위치 초기화" title="플레이어 이동"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10"/></svg></button>
-      <button type="button" class="music-title" data-do="list" aria-expanded="false" title="곡 목록"></button>
+      <button type="button" class="music-handle" aria-label="플레이어 이동. 방향키로 이동, Home 키로 위치 초기화"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h10"/></svg></button>
+      <button type="button" class="music-title" data-do="list" aria-expanded="false"></button>
       <span class="music-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <button type="button" class="music-skip" data-do="skip" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7L6 19z"/></svg></button>
+      <button type="button" class="music-skip" data-do="skip" aria-label="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7L6 19z"/></svg></button>
     </div>
     <ul class="music-list" aria-label="곡 목록" hidden></ul>
     <div class="music-video"></div>
     <div class="music-controls">
       <button type="button" data-do="play"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
-      <button type="button" data-do="restart" aria-label="처음부터 재생" title="처음부터 재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zm13 0L8 12l10 7z"/></svg></button>
-      <button type="button" data-do="next" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7L6 19z"/></svg></button>
+      <button type="button" data-do="restart" aria-label="처음부터 재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h2v14H5zm13 0L8 12l10 7z"/></svg></button>
+      <button type="button" data-do="next" aria-label="다음 곡"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5h2v14h-2zM6 5l10 7L6 19z"/></svg></button>
       <button type="button" data-do="mode"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
       <div class="music-timeline"><input type="range" min="0" max="1" step="0.1" value="0" aria-label="재생 위치"><div class="music-times"><span>0:00</span><span>—:—</span></div></div>
     </div>
@@ -83,6 +83,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   // 직접 연결한 곡은 position 에서 이어 듣는다. resumeAt 은 기본 곡의 액자가 쓴다.
   let resumeAt = own() ? undefined : recovery?.seconds, position = recovery?.seconds ?? 0, listed = own() === 'youtube' ? recovery?.index ?? 0 : 0;
   let used = Boolean(recovery), retry, playerState;
+  // began: 기본 곡의 액자가 이번 재생을 시작했다. away: 미디어 키나 다른 앱이 그 재생을 멈췄다.
+  let began = false, away = false;
   const errors = musicErrorRecovery(recovery?.recovering === true && recovery.playing);
   const cancelRetry = () => { retry?.abort(); retry = undefined; };
   const snapshot = () => {
@@ -161,7 +163,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     announce();
     note.hidden = !words[status]; note.textContent = words[status] ?? '';
     play.querySelector('svg').innerHTML = wants ? icon.pause : icon.play;
-    play.setAttribute('aria-label', wants ? '일시정지' : '재생'); play.title = wants ? '일시정지' : '재생';
+    play.setAttribute('aria-label', wants ? '일시정지' : '재생');
     key.dataset.playing = String(status === 'playing');
   };
   const send = (func, ...args) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), HOST);
@@ -194,7 +196,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const showVideo = () => { if (own() === 'youtube' && !dock.hidden && dock.dataset.covered === undefined) video.prepare(items[track], { start: position }); };
   function dropFrame() {
     cancelRetry();
-    playerState = undefined;
+    playerState = undefined; began = away = false;
     errors.interrupt();
     clearInterval(beat); clearTimeout(limit); clearTimeout(stall);
     song.drop();
@@ -265,7 +267,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     // 접었거나 목록에 가린 영상은 틀지 않는다.
     if (own() === 'youtube' && (dock.hidden || dock.dataset.covered !== undefined)) return halted('paused');
     if (failed) errors.reset();
-    used = true;
+    used = true; began = away = false;
     if (resumeAt !== undefined) allowRetry();
     wants = true; failed = false; window.dispatchEvent(new CustomEvent('lq:music', { detail: 'player' })); say('loading');
     if (filed()) return playFile();
@@ -285,7 +287,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function stop() {
     cancelRetry();
-    wants = failed = false;
+    wants = failed = began = away = false;
     errors.reset();
     clearTimeout(stall);
     if (filed()) { clearTimeout(limit); show(song.halt() ?? position); }
@@ -344,7 +346,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   }
   function setMode(id, tell) {
     mode = id; const label = modes.find(each => each[0] === id)[1];
-    modeKey.querySelector('svg').innerHTML = icon[id]; modeKey.title = label; modeKey.setAttribute('aria-label', '이어 듣기: ' + label);
+    modeKey.querySelector('svg').innerHTML = icon[id]; modeKey.setAttribute('aria-label', '이어 듣기: ' + label);
     if (!tell) return;
     keep.set(MODE, id); note.textContent = label; note.hidden = false;
     clearTimeout(flash); flash = setTimeout(() => { if (note.textContent === label) note.hidden = true; }, 1400);
@@ -407,16 +409,26 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (Number.isInteger(info.playerState)) {
       const state = info.playerState;
       // 종료 알림과 같은 상태를 담은 시각 보고가 연달아 와도 한 번만 반복한다.
-      if (state === 0 && previousState !== 0) return ended();
+      if (state === 0 && previousState !== 0) {
+        // 곡 끝에서 멈춤을 먼저 알리는 액자도 다음 곡으로 잇는다.
+        if (away && !document.hidden) { away = false; wants = true; }
+        return ended();
+      }
       if (state === 1) {
-        if ((!wants && !retry) || document.hidden) return stop();
-        wants = true;
+        if ((!wants && !retry && !away) || document.hidden) return stop();
+        wants = began = true; away = false;
         resumeAt = undefined;
         cancelRetry();
         clearTimeout(stall);
         say('playing');
       } else if (state === 3 && wants) say('loading');
       else if (state === 2 && !wants && !retry) say('paused');
+      else if (state === 2 && began && wants && !retry && !pending && resumeAt === undefined) {
+        // 밖에서 멈춘 곡이다. 밖에서 다시 틀면 이어서 재생 중으로 바꾼다.
+        clearTimeout(stall);
+        wants = began = false; away = true;
+        say('paused');
+      }
     }
   });
 
@@ -449,12 +461,12 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     const link = item.videoId ? HOST + '/watch?v=' + item.videoId : item.own === 'youtube' ? youtubePage(item) : '';
     if (link) {
       const out = document.createElement('a');
-      out.href = link; out.target = '_blank'; out.rel = 'noopener'; out.textContent = '↗'; out.title = 'YouTube에서 열기'; out.setAttribute('aria-label', item.title + ' YouTube에서 열기');
+      out.href = link; out.target = '_blank'; out.rel = 'noopener'; out.textContent = '↗'; out.setAttribute('aria-label', item.title + ' YouTube에서 열기');
       row.append(out);
     }
     if (item.own) {
       const remove = document.createElement('button');
-      remove.type = 'button'; remove.className = 'music-remove'; remove.textContent = '✕'; remove.title = '삭제'; remove.setAttribute('aria-label', item.title + ' 삭제');
+      remove.type = 'button'; remove.className = 'music-remove'; remove.textContent = '✕'; remove.setAttribute('aria-label', item.title + ' 삭제');
       remove.addEventListener('click', () => discard(item));
       row.append(remove);
     }
@@ -533,16 +545,14 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   picker.addEventListener('change', async () => {
     const chosen = [...picker.files], playable = chosen.filter(audioFile);
     picker.value = '';
-    let first = -1, saved = true;
-    for (const file of playable) {
-      const record = fileRecord(file);
-      const index = connect(fileTrack(record));
-      if (first < 0) first = index;
-      saved = await storeFile(record) && saved;
-    }
+    const records = playable.map(file => fileRecord(file)), [first] = records.map(record => connect(fileTrack(record)));
     // 듣던 곡이 없으면 첫 새 곡을 골라 둔다.
-    if (first >= 0 && !wants) { unfold(false); choose(first); }
-    if (playable.length < chosen.length) tell('file'); else if (!saved) tell('unsaved');
+    if (first !== undefined && !wants) { unfold(false); choose(first); }
+    if (playable.length < chosen.length) tell('file');
+    let saved = true;
+    // 적기 전에 목록에서 지운 곡은 건너뛴다.
+    for (const record of records) if (items.some(item => item.own === 'file' && item.id === record.id)) saved = await storeFile(record) && saved;
+    if (!saved && playable.length === chosen.length) tell('unsaved');
   });
   items.forEach(enter);
   storedFiles().then(records => {
@@ -623,6 +633,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     // 영상은 보이는 동안에만 튼다.
     if (!on && own() === 'youtube' && (wants || dock.dataset.playing === 'true')) stop();
     dock.hidden = !on; key.setAttribute('aria-expanded', String(on));
+    // 전투의 자리 상자는 편 동안에만 있다.
+    space?.toggleAttribute('data-open', on);
     if (on) { placed(); showVideo(); if (resumeAt !== undefined || matchMedia('(pointer: coarse)').matches) prepare(); }
   };
   /** 휴대전화 전투에 영상 칸이 들어갈 자리가 없는가. */
@@ -632,7 +644,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   addEventListener('resize', () => { if (!dock.hidden) placed(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && (wants || retry || failed)) stop(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
-  addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (wants || retry || failed)) stop(); });
+  addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (wants || retry || failed || away)) stop(); });
 
   applyMix(); name(); show(position); say('idle'); setMode(mode);
   if (space) space.append(dock);

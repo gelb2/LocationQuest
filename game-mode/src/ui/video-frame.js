@@ -47,7 +47,8 @@ export function videoFrame(box, on) {
       beat = setInterval(() => post({ event: 'listening' }), 250);
     }, { once: true });
     box.replaceChildren(incoming);
-    limit = setTimeout(() => on.failed(), 15000);
+    // 답하지 않은 액자는 치운다. 재생을 다시 누르면 새로 연다.
+    limit = setTimeout(() => { drop(); on.failed(); }, 15000);
   }
 
   addEventListener('message', ({ origin, source, data }) => {

@@ -39,11 +39,9 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; if (on) checkpoint(); });
   const display = document.getElementById('battle-display');
   const clearImpact = () => display.removeAttribute('data-impact');
-  display.addEventListener('animationend', event => {
-    if (event.animationName === 'argos-impact') clearImpact();
-  }, { signal });
-  display.addEventListener('animationcancel', event => {
-    if (event.animationName === 'argos-impact') clearImpact();
+  // 조각마다 같은 흔들림이 돈다. 늘 있는 상태 글의 것만 듣는다.
+  for (const type of ['animationend', 'animationcancel']) display.addEventListener(type, event => {
+    if (event.animationName === 'argos-impact' && event.target.matches('.field-status')) clearImpact();
   }, { signal });
   const impact = impactFeedback(argos.fieldLog, () => display.setAttribute('data-impact', ''),
     matchMedia('(prefers-reduced-motion: reduce)'));
@@ -54,16 +52,16 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     if (sillim) argos.approachSillim(Math.hypot(position.x - sillim[0], position.z - sillim[1]));
   };
   let started = false, initialized = false;
-  const paid = new Set();
   const handlers = {
     place: detail => {
       checkApproach(); argos.place(detail);
-      if (detail.phase !== 'scanned') return;
+      // 한 바퀴에 장소마다 한 번만 온다(argos-run.js).
+      if (!detail.reward) return;
       field.breach?.scan();
-      // 스캔을 마친 거점의 잔해는 한 바퀴에 한 번만 받는다.
-      if (places.get(detail.id)?.scanDurationMs && !paid.has(detail.id)) { paid.add(detail.id); earnScrap(SCRAP.scan, field.stats); }
+      if (places.get(detail.id)?.scanDurationMs) earnScrap(SCRAP.scan, field.stats);
+      checkpoint();
     },
-    loop: ({ count }) => { paid.clear(); argos.loop(count); checkpoint(); armory.flush(); },
+    loop: ({ count }) => { argos.loop(count); checkpoint(); armory.flush(); },
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
@@ -118,7 +116,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
       if (started) argos.strikeRadio([turned[line]], { JET: countries[jet], WING: jets[jet], ARMY: armies[army] }, jet, army);
     },
     canFinish: argos.canFinish,
-    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres); },
+    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres, operation.resortie); },
     start() {
       started = true;
       if (initialized) return;

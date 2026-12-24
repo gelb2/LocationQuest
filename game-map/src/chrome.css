@@ -26,8 +26,8 @@ body{color:var(--c-ink);background:var(--c-bg)}
 /* Title over the map */
 .stage-title{background:var(--c-glass);border:1px solid var(--c-line);border-left:1px solid var(--c-line);border-radius:2px;padding:10px 12px}
 .stage-title h1{font-weight:400;letter-spacing:-.01em}
-.stage-title select{background:linear-gradient(45deg,#0000 50%,var(--c-dim) 50%) right .34em top 52%/.32em .32em no-repeat,linear-gradient(-45deg,#0000 50%,var(--c-dim) 50%) right 0 top 52%/.32em .32em no-repeat}
-.stage-title option{color:var(--c-bg)}
+.stage-title .pick-list{pointer-events:auto}
+.stage-title .pick-now{width:auto;margin:-8px 0;padding:0;border:0;background:none;letter-spacing:inherit}
 .stage-note,.render-measure{border:1px solid var(--c-line);border-image:none;background:var(--c-glass);border-radius:2px}
 
 /* The first choice of 2D or 3D */

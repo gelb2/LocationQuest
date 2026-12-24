@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser } from './browser.mjs';
+import { SETTLE_MS } from '../game-map/src/battle/command-input.js';
 import rafale from '../game-mode/src/enemies/units/fra-rafale.json' with { type: 'json' };
 
 const cell = (page, direction) => page.locator(`#battle-command button[data-direction=${direction}]`);
@@ -34,6 +35,7 @@ export async function checkCommand(page, origin) {
 
   await open(page);
   await cell(page, 'down').click();
+  await page.waitForTimeout(SETTLE_MS); // 화면이 바뀐 직후의 누름은 받지 않는다
   await cell(page, 'down').click();
   await hidden(page);
   assert.equal(await page.evaluate(() => window.__battle.field.driveLocked()), true);
@@ -91,8 +93,10 @@ export async function checkCommand(page, origin) {
   await open(page);
   await cell(page, 'right').click();
   assert.ok(await cell(page, 'right').evaluate(button => button.classList.contains('active')));
+  await page.waitForTimeout(SETTLE_MS);
   await cell(page, 'down').click();
   const main = page.locator('.command-weapons button').first();
+  await page.waitForTimeout(SETTLE_MS);
   await main.click();
   assert.match(await main.innerText(), /공중/u);
   await key(page, 'ArrowLeft');

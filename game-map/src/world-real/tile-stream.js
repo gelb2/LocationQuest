@@ -34,7 +34,8 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
   let bytes;
   for (let again = false; ownsSlot(tile); again = true) {
     try {
-      if (!bytes) ({ bytes } = await (!again && first ? first : layers(tile)));
+      // `names` 는 이 조각을 받은 파일 이름이다. 고운 평면도가 같은 파일을 다시 읽는다.
+      if (!bytes) ({ bytes, entry: tile.names } = await (!again && first ? first : layers(tile)));
       if (!ownsSlot(tile)) return;
       const entries = await settings.tileSettings(tile.id);
       if (ownsSlot(tile)) return { bytes, entries };
@@ -81,6 +82,9 @@ function crossings(cuts, from, to, origin, size) {
     cuts.push((line - from) / (to - from));
   }
 }
+
+/** 전투가 앞길을 미리 요청하는 거리(칸). 첫 로딩도 같은 거리를 준비해야 투입할 때 새로 받지 않는다. */
+export const battleAhead = 2.5;
 
 /** The next squares along the actual road, including bends and long segments between vertices. */
 export function routeTiles(frame, path, cursor, { following, stopReach = 0, distance = frame.size * 1.5 } = {}) {
