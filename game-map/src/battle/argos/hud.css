@@ -144,21 +144,6 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
   }
 }
 
-#battle-records {
-  display: inline-flex; align-items: center; cursor: pointer; pointer-events: auto; padding: 0;
-  border: 0; color: inherit; font: inherit; background: none; text-shadow: inherit; transition: none;
-}
-#battle-records:is(:hover, :focus-visible) { color: var(--battle-orange); }
-#battle-records kbd { align-self: stretch; }
-body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints[data-records] {
-  display: flex;
-  top: calc(var(--battle-top) + min(var(--battle-log-height), 100cqh - var(--battle-top) - var(--battle-bottom) - 112px) + 6px);
-  bottom: auto;
-}
-body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(span, kbd) { display: none; }
-body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
-  min-width: 60px; min-height: 44px; justify-content: center;
-}
 #argos-archive header { grid-template-columns: minmax(0, 1fr) auto; }
 #argos-archive .argos-sections {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; border-bottom: 1px solid #486158;
@@ -181,9 +166,6 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
   #argos-archive h2 { align-self: center; font-size: 11px; }
   #argos-archive header { gap: 3px; margin-bottom: 4px; }
 }
-@container (width <= 920px) {
-  #battle-hints { flex-direction: column; gap: 4px; }
-}
 
 /* 티커와 말풍선의 한국어는 copy/bind.js가 낱말을 묶는다. keep-all은 iOS에서 숫자 속 쉼표 뒤를 끊는다. */
 /* 전차 위 말풍선: 왼쪽 로그의 글자와 어두운 바탕에 전차를 가리키는 꼬리를 단다. */
@@ -204,7 +186,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
   background-repeat: no-repeat;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(var(--talk-tail, 50%) + 10px) calc(100% - 12px), var(--talk-tail, 50%) 100%, calc(var(--talk-tail, 50%) - 10px) calc(100% - 12px), 0 calc(100% - 12px));
 }
-#battle-hud[data-archive] :is(#argos-talk, #argos-signal) { visibility: hidden; }
+#battle-hud[data-archive] :is(#argos-talk, #argos-signal, #battle-command) { visibility: hidden; }
 .talk-title { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 2px; font-size: calc(var(--log-size) * 4 / 3); font-weight: 700; line-height: 1.35; }
 .talk-title span { overflow-wrap: anywhere; text-wrap: balance; }
 .talk-title i { display: flex; flex: none; gap: 3px; margin: .3em 0 0 auto; }

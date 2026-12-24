@@ -11,7 +11,7 @@ import { findPath, idm, randomOf, rightSide, rules, wrap } from './driving.js';
 const { PI, abs, atan2, cos, exp, floor, hypot, max, min, sin, tan } = Math;
 
 export function wireDrivers() {
-  const crews = new Map(), gone = new Map(), wrecks = [], smoking = [];
+  const crews = new Map(), gone = hooks.lostCars, wrecks = [], smoking = [];
   const { seed } = field;
   let shocks = [], tick = 0, left = 0, searched = -1, tankSpeed = [0, 0], tankWas, blocks = [];
   const between = (c, [low, high]) => low + c.random() * (high - low);
@@ -39,7 +39,7 @@ export function wireDrivers() {
   }
 
   // 전투가 화면에 있는 동안만 운전한다. 투입할 때마다 번호가 하나 오르고, 탐색에서는 지도가 시각으로 차를 옮긴다.
-  let driving = false, shift = 0;
+  let shift = 0;
   /** 조각 하나의 차들. 지도의 차(world-real/traffic.js)가 `seconds` 에 있던 자리에서 이어받는다. 씨앗을 고정한 검사는 늘 같은 자리에서 시작한다. */
   function muster({ tile, lanes, routes, cars, kindOf, seconds }) {
     const at = field.seeded ? 0 : seconds;
@@ -49,21 +49,20 @@ export function wireDrivers() {
       return c;
     });
   }
-  hooks.drive = (tile, routes, cars, kindOf, seconds = 0) => {
-    const known = crews.get(tile.id), crew = known?.cars === cars ? known : hire(tile, routes, cars, kindOf);
+  const drive = (tile, seconds = 0) => {
+    const crew = crewOf(tile);
     crew.seconds = seconds;
-    if (driving && crew.shift !== shift) { crew.shift = shift; crew.list = muster(crew); }
+    if (crew.shift !== shift) { crew.shift = shift; crew.list = muster(crew); }
     return crew;
   };
+  const crewOf = tile => { const known = crews.get(tile.id); return known?.cars === tile.traffic.cars ? known : hire(tile); };
   /** 조각의 길과 울타리를 읽어 둔다. 차는 투입한 뒤 처음 물을 때 태운다. */
-  function hire(tile, routes, cars, kindOf) {
+  function hire(tile) {
+    const { routes, cars, kindOf } = tile.traffic;
     crews.get(tile.id)?.unfence();
     const [ox, oz] = tile.offset, lanes = routes.map(({ points, marks, length }) => ({ points: points.map(p => [p.x + ox, p.z + oz, p.y]), marks, length }));
     lanes.forEach((lane, i) => { lane.back = lanes[i ^ 1]; });
-    const crew = { tile, lanes, routes, cars, kindOf, seconds: 0, shift: 0, list: [], unfence: fence(tile),
-      get driving() { return driving; },
-      /** 전투에서 잃은 차는 탐색에서도 달리지 않는다. */
-      lost: i => Boolean(gone.get(tile.id)?.has(i)) };
+    const crew = { tile, lanes, routes, cars, kindOf, seconds: 0, shift: 0, list: [], unfence: fence(tile) };
     crews.set(tile.id, crew);
     /** 두 걸음 사이의 자리. 사라진 차는 거짓이다. */
     crew.pose = (i, model) => {
@@ -403,9 +402,11 @@ export function wireDrivers() {
       cost.last = performance.now() - began; cost.most = max(cost.most, cost.last); cost.sum += cost.last; cost.n++;
     },
     /** 투입할 때 부른다. 조각마다 지금 보이는 자리에서 이어받는다. */
-    startDrivers() { driving = true; shift++; shocks.length = 0; left = 0; tankWas = undefined; },
+    startDrivers() { hooks.drive = drive; shift++; shocks.length = 0; left = 0; tankWas = undefined; },
     /** 탐색으로 나갈 때 부른다. */
-    restDrivers() { driving = false; },
+    restDrivers() { hooks.drive = undefined; },
+    /** 조각의 차가 섰다. 투입하는 순간 몰리지 않게 길과 울타리를 미리 읽어 둔다. */
+    joinDrivers(tile) { crewOf(tile); },
     closeDrivers(tile) { crews.get(tile.id)?.unfence(); crews.delete(tile.id); },
     restoreDrivers() { gone.clear(); wrecks.length = smoking.length = 0; shocks = []; tick = 0; left = 0; tankWas = undefined; for (const crew of crews.values()) if (crew.shift === shift) crew.list = muster(crew); },
     drivers: { cost, rules, all: () => [...crews.values()].flatMap(({ list }) => list), active: () => active, go, alarm, wrecks, searched: () => searched },

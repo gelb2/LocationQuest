@@ -11,7 +11,7 @@ export function checkBroadcast(view) {
   assert.ok(view.log.chars && view.radio.chars && view.log.height && view.radio.height);
   assert.ok(!view.clipped, '뉴스 본문 잘림');
   assert.deepEqual(view.ink, [], '표적 표시가 글자 위를 지나감');
-  const sections = ['log', 'radio', 'records', 'map', 'cam', 'music', 'time', 'status'];
+  const sections = ['log', 'radio', 'pause', 'map', 'cam', 'music', 'time', 'status'];
   if (view.phone) sections.push('target');
   for (const [i, name] of sections.entries()) {
     const a = view[name];
@@ -43,7 +43,7 @@ async function liveBroadcast({ page, record, capture }, label) {
     const result = {
       width: innerWidth, height: innerHeight, text: ticker.lastElementChild.firstChild.data.replaceAll('\u2060', ''), phone: document.body.dataset.device === 'phone',
       clipped: ticker.scrollWidth > ticker.clientWidth || ticker.scrollHeight > ticker.clientHeight,
-      log: info('#battle-log'), radio: info('#battle-ticker'), records: info('#battle-records'),
+      log: info('#battle-log'), radio: info('#battle-ticker'), pause: info('#battle-pause'),
       map: info('#battle-map'), cam: info('#battle-cam'), music: info('.stage > .music-key'),
       time: info('#timeline'), status: info('#battle-display .field-status'), ink: [],
     };
@@ -56,6 +56,13 @@ async function liveBroadcast({ page, record, capture }, label) {
   checkBroadcast(view);
   await capture(label);
   return view;
+}
+
+/** 기록은 멈춤 화면의 `열람 기록` 칸으로 연다. 닫으면 멈춤 화면이라 `계속`을 눌러 이어 간다. */
+async function openRecords(page, activate) {
+  await activate(page.locator('#battle-pause'));
+  await page.waitForTimeout(SETTLE_MS);
+  await activate(page.locator('#battle-command [data-direction=left]'));
 }
 
 async function openBattle({ page, start }, touch = false) {
@@ -152,7 +159,7 @@ async function run({ page, start, record, capture }) {
   await capture('book');
   await close();
   await enter();
-  await page.locator('#battle-records').click();
+  await openRecords(page, locator => locator.click());
   await panel.waitFor();
   assert.equal(await chapters.evaluate(n => n.value), 2);
   const after = await scroll.evaluate(n => n.scrollTop);
@@ -163,6 +170,7 @@ async function run({ page, start, record, capture }) {
   assert.match(await read(), /경로 선택/);
   record('재접속 뒤 뉴스·작전 로그와 제로데이 2장 복원', { offset, after });
   await close();
+  await page.locator('#battle-pause').click();
   await page.keyboard.press('Escape');
   await page.locator('#battle-command [data-direction=left]').click();
   await panel.waitFor();
@@ -182,7 +190,7 @@ async function tapJournal({ page, start, record, capture }) {
   const panel = page.locator('#argos-archive');
   for (const [width, height, shot] of phones) {
     await page.setViewportSize({ width, height });
-    const button = page.locator('#battle-records');
+    const button = page.locator('#battle-pause');
     await button.waitFor();
     const rect = await button.evaluate(n => {
       const r = n.getBoundingClientRect();
@@ -194,7 +202,7 @@ async function tapJournal({ page, start, record, capture }) {
     });
     record(shot, rect);
     assert.ok(rect.width >= 44 && rect.height >= 44 && !rect.overlap.length);
-    await button.tap();
+    await openRecords(page, locator => locator.tap());
     await savedJournal(page);
     await selectSection(page, 'news', true);
     assert.match(await panel.locator('.argos-page').innerText(), /워싱턴/);
@@ -204,6 +212,7 @@ async function tapJournal({ page, start, record, capture }) {
     assert.match(await panel.locator('.argos-page').innerText(), /경로 선택/);
     await panel.getByRole('button', { name: '닫기' }).tap();
     await panel.waitFor({ state: 'hidden' });
+    await button.tap();
   }
 }
 export const touchJournal = { id: 'journal-touch', title: '자동 조종 중 터치 화면에서 기록 열기와 화면 회전',

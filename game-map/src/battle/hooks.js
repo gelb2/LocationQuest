@@ -9,6 +9,8 @@ ownership.on = true;
 export const hooks = {
   /** 조각 번호 → 무너진 건물의 번호. 조각을 떠났다 돌아와도 무너진 채로 짓는다. */
   fallen: new Map(),
+  /** 조각 번호 → 전투에서 잃은 차의 차례. 탐색에서도, 조각을 다시 지어도 달리지 않는다. */
+  lostCars: new Map(),
   tiles: new Map(),
   /** 전투가 준비되기 전에 연 조각의 소유권을 넘긴다. 이후에는 전투 쪽에서만 보관한다. */
   takeTiles() {
@@ -31,5 +33,8 @@ export const hooks = {
   planted() {}, joined() {},
   /** 거리에 선 것의 모형을 받아 둔다. */
   keep() {},
+  /** 끊긴 다리 위인가. */
+  cutOff: undefined,
+  /** 프레임마다 묻는 것. 전투가 화면에 있는 동안에만 끼우고, 물러날 때 뺀다. */
   drive: undefined, avoid: undefined,
 };

@@ -4,7 +4,6 @@ import { say } from '../copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
 import { bindRest, bindWords, joiner } from '../copy/bind.js';
-import { iconNode } from '../icons.js';
 import '../../pick-list.css';
 import { pickList } from '../../pick-list.js';
 import './hud.css';
@@ -85,6 +84,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
   const top = node('header'), title = label('h2', '아르고스 폭주 — 제로데이 접근 기록');
   const closeButton = node('button', '×'), scroll = node('div'), page = node('div');
   const picker = pickList({ className: 'argos-chapter', label: say('장'), change: value => show(Number(value), 0) });
+  for (const part of picker.children) describe(part, '장');
   archive.id = 'argos-archive';
   archive.dataset.tongue = '';
   archive.setAttribute('aria-labelledby', 'argos-archive-title');
@@ -111,15 +111,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
   scroll.append(page);
   archive.append(top, scroll);
   byId('battle-hud').append(archive);
-  const shortcut = node('button');
-  shortcut.id = 'battle-records';
-  describe(shortcut, '열람 기록');
-  shortcut.setAttribute('aria-keyshortcuts', 'H');
-  shortcut.append(iconNode('records'), node('kbd', 'H'), label('b', '기록'));
-  shortcut.addEventListener('click', open);
-  byId('battle-hints').append(shortcut);
-  byId('battle-hints').setAttribute('data-records', '');
-  signal.addEventListener('abort', () => { byId('battle-hud')?.removeAttribute('data-archive'); archive.remove(); shortcut.remove(); }, { once: true });
+  signal.addEventListener('abort', () => { byId('battle-hud')?.removeAttribute('data-archive'); archive.remove(); }, { once: true });
 
   let current, lastFocus, active;
   function fill() {
