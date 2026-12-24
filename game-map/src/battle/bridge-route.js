@@ -97,12 +97,31 @@ function overRiver(path, cursor, field) {
   return false;
 }
 
+/** 점에서 외곽선까지의 거리. */
+function insideBy(ring, x, z) {
+  let least = Infinity;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, az] = ring[i - 1], dx = ring[i][0] - ax, dz = ring[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    least = Math.min(least, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return least;
+}
 export function bridgePoint(path, cursor, vehicle, field) {
   if (cursor + 1 >= path.length) return;
   const [x, z] = path[cursor], [u, v] = path[cursor + 1];
   const length = Math.hypot(u - x, v - z);
   if (length < .5 || !(field.hanAt(vehicle.x, vehicle.z) || overRiver(path, cursor, field))) return;
   const dx = (u - x) / length, dz = (v - z) / length;
+  // 큰 다리의 상판 안에 든 점은 그 상판에 둔다. 가장자리에서 5m 안이면 상판의 가운데 쪽으로 옮긴다.
+  // 옆에 붙은 연결로로 옮기면 상판과 연결로 사이의 틈 앞에서 선다.
+  for (const span of field.cellOf(x, z)) {
+    if (!span.isDeck || !span.lasting || span.rows || span.state !== 'intact' || Math.abs(span.deckY - vehicle.y) > 2 + Math.hypot(x - vehicle.x, z - vehicle.z) * .09 || !containsAt(span, x, z)) continue;
+    if (insideBy(span.ring, x, z) >= 5) return;
+    const p = acrossDeck(span, x, z, dx, dz);
+    if (!p) continue;
+    const shift = Math.hypot(p[0] - x, p[1] - z), part = Math.min(1, 18 / (shift || 1));
+    return [x + (p[0] - x) * part, z + (p[1] - z) * part];
+  }
   const on = field.deckAt?.(vehicle.x, vehicle.z, vehicle.y);
   const inspected = new Set();
   let best, score = Infinity;
@@ -117,7 +136,7 @@ export function bridgePoint(path, cursor, vehicle, field) {
   }
   for (const side of [0, -14, 14]) {
     for (const span of field.cellOf(x + dz * side, z - dx * side)) {
-      if (!span.isDeck || !span.lasting || span.state !== 'intact' || inspected.has(span)) continue;
+      if (!span.isDeck || !span.lasting || span.bridge?.strip?.rail || span.state !== 'intact' || inspected.has(span)) continue; // 고가 선로는 전차의 길이 아니다
       inspected.add(span);
       if (!span.rows) {
         const p = acrossDeck(span, x, z, dx, dz);
