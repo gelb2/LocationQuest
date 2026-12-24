@@ -507,6 +507,8 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 
 지도 빌드(`game-map/vite.config.js`)가 이 폴더의 `compat/three.js` 와 `scene.js` 두 파일만 `game-map/src/battle` 의 것으로 바꿔 잇는다. 나머지 모듈은 원본 화면과 같은 코드다. 원본 모듈은 `src/field/hook.js` 의 `field.ready` 가 참일 때 지도에 높이·건물·적의 길을 묻는다.
 
+지도 화면, 전투, 시안은 한 페이지에 놓이고, 전투 준비는 탐색 중에 끝난다. 그래서 시안의 단추는 시안 조작판 안에서만 찾는다(`ui/original-keys.js`). `style.css`에서 `button`이나 `body`처럼 요소 이름만 쓴 규칙은 시안 페이지(`html`의 `data-original`), 전투(`body`의 `data-battle`), 작전 지도, 무장고 안에서만 듣는다. 탐색 화면의 글꼴, 단추 크기, 커서는 전투 준비가 끝나도 바뀌지 않는다. [시험](../game-map/src/shared-page.test.js)
+
 | 파일(`game-map/src/battle/`) | 내용 |
 | --- | --- |
 | `index.js` | 준비와 한 걸음. 로딩 화면에서 유닛·파편·조각의 버퍼와 셰이더를 만들어 둔다 |
