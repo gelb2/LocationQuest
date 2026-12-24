@@ -45,6 +45,8 @@ function solid(name, bytes = 3e5) {
 }
 const texture = name => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { name });
 const material = () => new THREE.MeshBasicMaterial();
+/** 해는 두 층의 물체로 그림자를 만든다. */
+function sunLight() { const sun = new THREE.DirectionalLight(); sun.shadow.camera.layers.enable(3); return sun; }
 const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), deck: material(),
   laneWhite: material(), laneYellow: material(), lanes: material(), gardenWall: material(), detail: undefined, finishes: undefined, riverbed: undefined, groundOptions: {} });
 
@@ -86,7 +88,8 @@ const stands = {
   limitReach: () => ({ add() {}, aim() {}, intersects: () => true }),
   makeRoofProps: () => ({ group: new THREE.Group(), material: material(), dispose() {}, update() {}, add: tile => say('옥상', tile.id), remove: tile => say('옥상 빼기', tile.id) }),
   makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add: tile => say('소품', tile.id), remove: tile => say('소품 빼기', tile.id), counts: () => 0, bytes: () => 0 }),
-  mappedLighting: () => ({ sun: new THREE.DirectionalLight(), dispose() {}, follow() {}, apply() {} }),
+  unitLayer: 7,
+  mappedLighting: () => ({ sun: sunLight(), dispose() {}, follow() {}, apply() {} }),
   makeFilm: () => ({ dispose() {}, settle() {}, light() {}, reach() {}, far() {}, warmTarget: () => null }),
   signPool: () => ({ fill() {} }), roadWordSheet: () => ({ material: material() }),
   makeDetailRange: () => ({ *addSteps() {}, update() {}, *prepareBattle() {}, *prepareExplore() {}, keepClear() {} }),
@@ -107,7 +110,9 @@ const stands = {
   streetMaterials: () => ({ prints: material(), solid: { userData: { dusk: { value: 0 } } } }), stopSubjects: () => [], civicSubjects: () => [], groundsSubjects: () => [], pocketSubjects: () => [], crossingSubjects: () => [],
   pocketFloors: () => [], facedBy: () => () => false, indoors: () => 0, fieldMesh: () => new THREE.Group(), boundSteps: function* () {}, packGroupSteps: function* () {},
   PrintSheet: class { *materialSteps() { return { map: texture('인쇄') }; } }, letGo() {},
-  rehearseStreet: () => ({ group: new THREE.Group(), dispose() {} }), standIns: () => ({ of() {}, dispose() {} }),
+  rehearseStreet: (detail, shapes, { kept, packed }) => { say('거리 대역', shapes.length, kept, packed); return { group: Object.assign(new THREE.Group(), { name: '거리 대역' }), dispose: () => say('거리 대역 놓기') }; },
+  stopShapes: [['빈 모형', () => new THREE.BoxGeometry()]], busStopModels: [{ prepare: () => say('정류장 모형 준비') }],
+  withSolid: (mesh, run) => mesh.userData.solid ? run() : undefined,
   samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
@@ -132,19 +137,33 @@ const setup = () => {
 standIn(stands);
 setup();
 
+/** 셰이더를 준비하며 엮고 그린 물체와 그때의 상태를 적는 렌더러. `tells` 가 거짓이면 엮기가 끝난 때를 알려 주지 않는 GPU다. */
+function drawingRenderer(tells) {
+  let target = null;
+  const programs = [], sun = new Set(), looks = ({ name, geometry, children, visible, frustumCulled, count }) => [name || '이름 없음', geometry.attributes.position?.count ?? 0, geometry.drawRange.count, count ?? '-', children.length, visible, frustumCulled].join('/');
+  const lit = view => view.children.filter(({ isLight }) => isLight).length;
+  const compile = (kind, mesh, camera, view) => { let asks = 0; programs.push({ id: programs.length, isReady: () => asks++ > 0 }); say(kind, looks(mesh), '빛', lit(view), '그림', target?.name, camera.userData.flightPreparation ?? '-'); };
+  const renderer = { info: { programs }, sortObjects: true, extensions: { has: () => tells },
+    getRenderTarget: () => target, setRenderTarget(next) { target = next; },
+    compile: (mesh, camera, view) => compile('엮기(기다리지 않음)', mesh, camera, view), compileAsync: async (mesh, camera, view) => mesh.isMesh ? compile('엮기', mesh, camera, view) : mesh.traverse(() => {}),
+    shadowMap: { needsUpdate: false, render: ([light], mesh) => { if (!light) return; sun.add(light); say('그림자', mesh.name, sun.size, light.shadow.mapSize.x, light.shadow.camera.layers.mask, renderer.shadowMap.needsUpdate); } },
+    render(view, camera) { if (!camera.userData.flightPreparation) return; const mesh = view.children.at(-1); say('그리기', looks(mesh), '빛', lit(view), '그림', target?.name, '차례', renderer.sortObjects, '그림자', renderer.shadowMap.needsUpdate); renderer.shadowMap.render([], view, camera); } };
+  return renderer;
+}
+
 /** 지도를 열고 다루는 손잡이를 준다. */
-export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight } = {}) {
+export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing } = {}) {
   const { buildTileWorld } = await import(module);
   log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = 0; stands.prompt = false; battle.route = []; battle.held.clear();
   const cleanup = [], leaving = new AbortController();
   const lifetime = { defer: work => cleanup.push(work) };
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
-    initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async group => { group.traverse(() => {}); }, extensions: { has: () => true } });
+    initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async group => { group.traverse(() => {}); }, extensions: { has: () => true } }, drawing && drawingRenderer(drawing.tells));
   const world = await buildTileWorld(renderer, { index, region: 'here', base: '/', start: start.toArray(), city: { id: 'seoul', far: { spanM: 1 } }, battle: roams, battleReady: true, flyover: flight }, { lifetime, signal: leaving.signal, guest: Promise.resolve(stands.hooks), time: 'day' });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000);
   let seconds = 1;
   current = {
-    world, log, asks, camera, /** 열린 조각의 차례와 칸 수. */
+    world, log, asks, camera, renderer, /** 열린 조각의 차례와 칸 수. */
     note(name) { const { tiles, built, slots, made } = world.count(); say('#', name + ':', `열림 ${tiles} 완성 ${built} 칸 ${slots} |`, Object.keys(made).join(' ')); },
     say, settle, leaving,
     look(target, from = [0, 40, 60]) { camera.position.set(target.x + from[0], from[1], target.z + from[2]); camera.lookAt(target); camera.updateMatrixWorld(); },

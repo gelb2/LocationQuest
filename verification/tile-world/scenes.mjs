@@ -1,5 +1,7 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 조각을 여닫는 장면. 장면마다 일어난 일을 차례대로 돌려준다.
+import * as THREE from 'three';
+import { unitLayer } from '../../game-map/src/shared/unit-layers.js';
 import { at, battle, flyRound, openWorld } from './world.mjs';
 
 const between = (from, to, share) => from.clone().lerp(to, share);
@@ -10,6 +12,22 @@ async function run(map, target, count, options = {}, every = 1) {
     await map.frame(target, options);
     if (i % every === every - 1) await map.answerAll();
   }
+}
+
+const units = new THREE.Layers();
+units.enable(unitLayer);
+/** 준비할 때 다르게 다루는 물체를 하나씩 둔다: 숨긴 것, 그림자를 지는 것, 아래에 물체가 달린 것, 묶음, 빈 모형, 가림을 나눠 그리는 것, 전투 차량. */
+function models() {
+  const box = () => new THREE.BoxGeometry(), paint = new THREE.MeshStandardMaterial(), named = (name, mesh, more = {}) => Object.assign(mesh, { name }, more);
+  const empty = named('빈 모형', new THREE.InstancedMesh(new THREE.BufferGeometry(), Object.assign(new THREE.MeshStandardMaterial(), { name: '빈 모형' }), 4), { count: 0 });
+  empty.userData.make = () => {};
+  const split = named('가림', new THREE.Mesh(box(), paint)), unit = named('차량', new THREE.Mesh(box(), paint), { castShadow: true }), away = named('숨긴 차량', new THREE.Mesh(box(), paint), { visible: false });
+  split.userData.solid = true;
+  for (const each of [unit, away]) each.layers.set(unitLayer);
+  const pieces = new THREE.InstancedBufferGeometry().copy(box());
+  pieces.instanceCount = 9;
+  return [named('상자', new THREE.Mesh(box(), paint)), named('같은 상자', new THREE.Mesh(box(), paint)), named('숨긴 상자', new THREE.Mesh(box(), paint), { visible: false }), named('그림자', new THREE.Mesh(box(), paint), { castShadow: true }),
+    named('부모', new THREE.Mesh(box(), paint)).add(named('자식', new THREE.Mesh(box(), paint))), named('묶음', new THREE.InstancedMesh(box(), paint, 5)), named('빈 묶음', new THREE.InstancedMesh(box(), paint, 5), { count: 0 }), named('조각 묶음', new THREE.Mesh(pieces, paint)), empty, split, unit, away];
 }
 
 export const scenes = {
@@ -118,5 +136,32 @@ export const scenes = {
     map.note('다시 지음');
     await map.close();
     return map.take();
+  },
+
+  async '셰이더를 한 물체씩 엮고 그린 뒤 물체를 되돌린다'(module) {
+    const lines = [];
+    for (const tells of [true, false]) {
+      const map = await openWorld(module, { battle: true, drawing: { tells } }), here = at(6, 6), { world, renderer, camera } = map;
+      await run(map, here, 25);
+      map.take();
+      const made = models(), group = new THREE.Group().add(...made, new THREE.PointLight()), picture = { name: '필름' }, schedule = work => map.turn(work);
+      world.scene.add(group);
+      const looks = () => made.map(({ geometry, children, visible, frustumCulled, count }) => [geometry.drawRange.count, geometry.instanceCount ?? '-', children.length, visible, frustumCulled, count ?? '-'].join('/')).join(' ');
+      const before = looks(), same = () => map.say('그대로인가', looks() === before, renderer.getRenderTarget(), renderer.sortObjects);
+      const step = async (name, work) => { map.say('#', name, tells); await work(); same(); };
+      await step('소품만', () => world.warmExplore(camera, picture, schedule, [group]));
+      await step('전투 소품', () => world.prepareBattleDetails(here, schedule));
+      await step('전투 소품 다시', () => world.prepareBattleDetails(here, schedule));
+      await step('전투', () => world.warmBattleScene(camera, picture, schedule, false, () => map.say('여덟 개 끝')));
+      await step('전투 다시', () => world.warmBattleScene(camera, picture, schedule, false, () => map.say('여덟 개 끝')));
+      made[0].material = new THREE.MeshBasicMaterial();
+      await step('재질을 바꾼 뒤', () => world.warmBattleScene(camera, picture, schedule));
+      await step('전투 차량만', () => world.warmBattleScene(Object.assign(camera.clone(), { layers: units }), picture, schedule, true));
+      await step('탐색', () => world.warmExplore(camera, picture, schedule));
+      let left = 3;
+      await step('준비하다 닫기', () => world.warmExplore(camera, picture, async work => { if (!left--) await map.close({ note: false }); return map.turn(work); }));
+      lines.push(...map.take());
+    }
+    return lines;
   },
 };

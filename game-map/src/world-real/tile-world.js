@@ -1,4 +1,3 @@
-import { withSolid } from './cover-split.js';
 import { cameraOcclusion } from './occlusion.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
@@ -71,9 +70,9 @@ import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
-import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
-import { lastProgram, programsReady, standIns } from './program-ready.js';
-import { rehearseStreet, streetMaterials } from './street-rehearsal.js';
+import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
+import { streetMaterials } from './street-rehearsal.js';
+import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -1353,29 +1352,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const readyToFly = tile => tile.flightWarmed === true;
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
 
-  const flightLamp = new THREE.DirectionalLight();
-  flightLamp.castShadow = true;
-  flightLamp.shadow.mapSize.setScalar(1);
-  flightLamp.shadow.camera.layers.mask = lighting.sun.shadow.camera.layers.mask;
-  lifetime.defer(() => flightLamp.shadow.dispose());
-
-  // 첫 화면에서 전투 시점으로 한 번 그린 물체는 투입할 때 다시 그리지 않는다. 형상이나 재질이 바뀐 것만 다시 그린다.
-  const battleDrawn = new WeakMap();
-  let shapes;
-  lifetime.defer(() => shapes?.dispose());
-  function rehearse() {
-    shapes = standIns(stopShapes);
-    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true });
-    lifetime.defer(street.dispose);
+  const warmth = tileWarmth({ renderer, scene, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, detail: mats.detail, kept: Boolean(battle), street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
-    reach.add(street.group);
-    cover?.add(street.group, false);
-    scene.add(street.group);
-  }
+    reach.add(group);
+    cover?.add(group, false);
+    scene.add(group);
+  } });
   async function prepareDetails(kind, at, schedule, progress) {
     const made = [];
     if (kind === 'prepareBattle') for (const model of busStopModels) await schedule(() => { model.prepare(); return true; });
-    if (kind === 'prepareBattle' && !shapes) rehearse();
+    if (kind === 'prepareBattle') warmth.rehearse();
     for (const tile of [...tiles.values()]) {
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
@@ -1391,107 +1377,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     return made;
   }
-  function shaderKind(mesh) {
-    const { attributes } = mesh.geometry, materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    return [materials.map(material => material.id).join('+'), mesh.type, Boolean(mesh.isInstancedMesh), Boolean(mesh.instanceColor),
-      mesh.castShadow, mesh.receiveShadow, Object.keys(attributes).sort().join('+'), attributes.color?.itemSize].join('/');
-  }
-  async function warmMeshes(roots, source, output, schedule, stopped, onlyVisible = false, layer, drawn, once, onBatch) {
-    const camera = source.clone();
-    camera.userData.flightPreparation = true;
-    const view = new THREE.Scene(), lights = view.children;
-    const noChildren = [];
-    view.matrixWorldAutoUpdate = false;
-    view.fog = scene.fog;
-    view.environment = scene.environment;
-    view.environmentIntensity = scene.environmentIntensity;
-    view.environmentRotation.copy(scene.environmentRotation);
-    scene.updateMatrixWorld();
-    scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
-    const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
-      const last = drawn?.get(mesh);
-      if (last && last[0] === mesh.geometry && last[1] === mesh.material) return false;
-      if (!once) return true;
-      // 셰이더는 재질과 물체의 종류마다 하나다. 같은 것을 물체마다 다시 준비하지 않는다.
-      const kind = shaderKind(mesh);
-      return !once.has(kind) && once.add(kind);
-    });
-    // 완료를 알려 주지 않는 GPU(갤럭시의 Xclipse)에서 compileAsync는 준비된 재질도 10ms씩 기다린다. 이어지는 draw가 어차피 끝을 기다린다.
-    const tells = renderer.extensions?.has('KHR_parallel_shader_compile') !== false;
-    function compile(mesh) {
-      if (stopped()) return;
-      const before = renderer.getRenderTarget(), { children, geometry } = mesh;
-      try {
-        mesh.geometry = shapes?.of(mesh) ?? geometry;
-        // 아래 메쉬도 목록에 있다. 부모를 준비할 때 자식 전체를 다시 엮지 않는다.
-        mesh.children = noChildren;
-        renderer.setRenderTarget(output);
-        const run = () => tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
-        return Promise.all([run(), withSolid(mesh, run)]);
-      } finally {
-        renderer.setRenderTarget(before);
-        mesh.children = children;
-        mesh.geometry = geometry;
-      }
-    }
-    function draw(mesh) {
-      if (stopped()) return;
-      const target = renderer.getRenderTarget(), shadow = renderer.shadowMap, sort = renderer.sortObjects;
-      const { render: drawShadow, needsUpdate: shadows } = shadow;
-      const { visible, frustumCulled, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange;
-      const instances = mesh.isInstancedMesh ? mesh.count : geometry.instanceCount;
-      try {
-        lights.push(mesh);
-        mesh.children = noChildren;
-        mesh.geometry = geometry;
-        mesh.visible = true;
-        mesh.frustumCulled = false;
-        geometry.setDrawRange(start, Math.min(count, 3));
-        if (mesh.isInstancedMesh) {
-          // 차량과 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다. 그래도 하나는 그려야 GPU의 그리기 준비까지 끝난다.
-          const reserved = geometry.attributes.position && mesh.instanceMatrix.count;
-          mesh.count = shape || reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
-        }
-        else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
-        if (mesh.castShadow && flightLamp.shadow.camera.layers.test(mesh.layers)) {
-          shadow.render = () => {
-            shadow.needsUpdate = true;
-            drawShadow.call(shadow, [flightLamp], mesh, camera);
-          };
-        }
-        shadow.needsUpdate = false;
-        renderer.sortObjects = false;
-        renderer.setRenderTarget(output);
-        renderer.render(view, camera);
-        shadow.render = () => {};
-        withSolid(mesh, () => renderer.render(view, camera));
-      } finally {
-        renderer.setRenderTarget(target);
-        renderer.sortObjects = sort;
-        shadow.needsUpdate = shadows;
-        shadow.render = drawShadow;
-        geometry.setDrawRange(start, count);
-        if (mesh.isInstancedMesh) mesh.count = instances;
-        else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = instances;
-        mesh.frustumCulled = frustumCulled;
-        mesh.visible = visible;
-        mesh.children = children;
-        mesh.geometry = own;
-        lights.pop();
-      }
-    }
-    // 컴파일을 하나씩 기다리면 병렬 컴파일을 지원하지 않는 장치에서 메쉬마다
-    // 한 번씩 타이머를 기다린다. 제출 순서와 프레임당 작업 한도는 유지한다.
-    for (let first = 0; first < meshes.length; first += 8) {
-      if (stopped()) return;
-      const batch = meshes.slice(first, first + 8), made = lastProgram(renderer);
-      await Promise.all(batch.map(mesh => schedule(() => compile(mesh))));
-      if (tells) await programsReady(renderer, made, stopped);
-      for (const mesh of batch) await schedule(() => { draw(mesh); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); });
-      onBatch?.();
-    }
-  }
-
   function light(next, nextProfile, floor) {
     profile = nextProfile;
     han?.light(profile);
@@ -1676,7 +1561,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       while (warming.length) {
         const { tile, group } = warming.shift();
         if (tile.state === 'gone') continue;
-        return warmMeshes([group], camera, output, schedule, () => closed || tile.state === 'gone').then(() => {
+        return warmth.warm([group], camera, output, schedule, () => closed || tile.state === 'gone').then(() => {
           if (closed || tile.state === 'gone') return;
           reveal(group, 'warming');
         });
@@ -1689,7 +1574,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     async warmFlightTile(tile, camera, output, schedule) {
       tile.warming = true;
-      try { await warmMeshes([tile.group], camera, output, schedule, () => closed || tile.state === 'gone'); }
+      try { await warmth.warm([tile.group], camera, output, schedule, () => closed || tile.state === 'gone'); }
       finally { tile.warming = false; }
       if (closed || tile.state === 'gone') return;
       tile.flightWarmed = true;
@@ -1703,15 +1588,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     warmExplore(camera, output, schedule, made) {
       const roots = made ?? scene.children.filter(object => object !== world);
       if (!made) for (const tile of tiles.values()) if (tile.state === 'built') roots.push(tile.group);
-      const warm = warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, undefined, made ? undefined : new Set());
+      const warm = warmth.warm(roots, camera, output, schedule, () => closed, { once: made ? undefined : new Set() });
       return made ? warm : warm.then(weaving.release);
     },
     warmBattleScene(camera, output, schedule, unitsOnly, onBatch) {
-      if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);
+      if (unitsOnly) return warmth.warm([scene], camera, output, schedule, () => closed, { onlyVisible: true, layer: unitLayer });
       const roots = scene.children.filter(object => object !== world);
       roots.push(letters);
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch).then(weaving.release);
+      return warmth.battle(roots, camera, output, schedule, () => closed, onBatch).then(weaving.release);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
     async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal) {
@@ -2023,29 +1908,4 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** Milliseconds spent on each kind of step, in all and the longest single step. */
     timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most]]) => [key, [Math.round(all), Math.round(most)]])),
   };
-}
-
-// Three는 재질을 준비할 때 카메라가 그리지 않는 층도 순회한다.
-// 비행과 착지 준비에서만 전투 전용 물체를 건너뛴다.
-export function compileTileScene(renderer, scene, camera) {
-  if ((!camera.userData.seoulFlight && !camera.userData.mapAerial) || camera.layers.isEnabled(unitLayer)) {
-    return renderer.compileAsync(scene, camera);
-  }
-  // 조명과 환경은 원래 장면에서 한 번만 모은다. 물체를 새 부모로 옮기지 않는다.
-  const subject = new THREE.Group();
-  subject.traverse = visit => scene.traverse(object => {
-    if (!object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers)) visit(object);
-  });
-  return renderer.compileAsync(subject, camera, scene);
-}
-
-export function flightDrawables(roots, camera, onlyVisible, layer) {
-  const meshes = [];
-  const collect = object => {
-    // 포탑의 빛 번짐은 전차에 붙은 Sprite다. 컴파일만 하면 첫 실전 그림에서 GPU를 기다린다.
-    if ((object.isMesh || object.isLine || object.isPoints || object.isSprite) && camera.layers.test(object.layers) &&
-        (layer === undefined || object.layers.isEnabled(layer))) meshes.push(object);
-  };
-  for (const root of roots) root[onlyVisible ? 'traverseVisible' : 'traverse'](collect);
-  return meshes;
 }
