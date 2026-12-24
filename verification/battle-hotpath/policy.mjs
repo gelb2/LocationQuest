@@ -133,7 +133,7 @@ export function classify(row) {
   const file = row.file.replace(/^game-(map|mode)\/src\//, '').replace(/\.[cm]?[jt]sx?$/, '');
   const { op, path, target } = row;
   const loading = !path || has(assembly, file, path);
-  if (op === 'context') return file === 'audio/context' && path === 'gameAudioContext' ? '단일 장치' : '위반';
+  if (op === 'context') return file === 'audio/context' && ['gameAudioContext', 'musicAudioContext'].includes(path) ? '단일 장치' : '위반';
   if (op === 'reference') return target === 'indexedDB' && path ? '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';

@@ -189,6 +189,8 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
 }
 /* 높이가 낮으면 표적 단추가 조작판 왼쪽에 나온다. 곡 목록은 그 왼쪽에서 끝난다. */
 @container (orientation: landscape) and (height < 426px) {
+  /* 곡 목록은 위로 자란다. 접힌 시계를 덮지 않게 두 줄 반까지만 펴고 나머지는 밀어 본다. */
+  body[data-battle][data-device=phone] .music-space .music-list { max-height: 112px; }
   body[data-battle][data-device=phone] {
     --battle-dock-end: calc(var(--battle-right) + var(--battle-fire-width) + var(--battle-pad-small) + 14px);
   }
