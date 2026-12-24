@@ -415,6 +415,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   await gunCamera.warm(prepare);
   function position(spot, pose) {
     if (spot) {
+      // 고가를 고르는 기준 높이다. 앞 회차의 높이가 남으면 고가 밑의 길에서 투입해도 고가 위에 놓인다. 강 위의 길은 다리뿐이다.
+      tankRoot.position.y = field.water(...spot.at) === 1 ? 1e5 : field.land(...spot.at);
       field.placeTank(spot);
       late.steeringPolicy.reset();
       late.camTarget.copy(late.tgtLook).add(tankRoot.position);

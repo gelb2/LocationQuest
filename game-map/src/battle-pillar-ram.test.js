@@ -279,3 +279,21 @@ test('높이를 적지 않은 옛 자리도 전투를 잇는다', () => {
   const { y, ...old } = leave(3050, 10, 0);
   assert.equal(comeBack(old), 10);
 });
+
+test('고가 밑의 길에서 투입하면 앞 회차에 높은 곳에 있었어도 고가 밑에 놓이고, 강 위에서는 다리 위에 놓인다', () => {
+  battle();
+  viaduct([1000, 0]);
+  const x = 1048, z = 0, top = field.deckAt(x, z, 1e5).topAt(x, z);
+  const source = readFileSync(new URL('./battle/index.js', import.meta.url), 'utf8').match(/\n {2}function position\(spot, pose\) \{\n {4}if \(spot\) \{([^]*?)field\.placeTank\(spot\);/)[1];
+  field.placeTank = spot => { tankRoot.position.y = field.height(...spot.at, spot.y); };
+  const deploy = (height, wet) => {
+    tankRoot.position.y = height;
+    field.water = () => wet;
+    new Function('spot', 'field', 'tankRoot', source + 'field.placeTank(spot);')({ at: [x, z], yaw: 0 }, field, tankRoot);
+    return tankRoot.position.y;
+  };
+  for (const height of [0, top, 60]) {
+    assert.equal(deploy(height, 0), 0, `앞 회차 높이 ${height}m`);
+    assert.equal(deploy(height, 1), top, `앞 회차 높이 ${height}m, 강 위`);
+  }
+});
