@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { seenSun } from '../lighting.js';
 
 export const skyGradient = `
   vec3 openSky(vec3 dir, vec3 horizon, vec3 zenith, vec3 sunDirection, vec3 sunColor, float flight) {
@@ -74,7 +75,7 @@ export function riverSky() {
       u.flight.value = p.sky.flight ?? 0;
       u.horizon.value.set(p.sky.horizon ?? p.fog);
       u.zenith.value.set(p.sky.gradient[0]);
-      u.sunDirection.value.set(...p.sun.position).normalize();
+      u.sunDirection.value.set(...seenSun(p)).normalize();
       u.sunColor.value.set(p.sun.color);
       u.cloudLight.value.set(p.cloud);
     },

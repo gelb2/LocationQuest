@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { drawReach, hazeFrom } from './draw-reach.js';
 import { touch } from './picture-size.js';
+import { seenSun } from '../lighting.js';
 import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
 
@@ -378,7 +379,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       const { air: own } = profile, a = airPass.uniforms, f = filmPass.uniforms;
       a.mist.value.set(own.density, own.height, floor, waterY);
       a.riverMist.value = own.river;
-      f.sun.value.set(...profile.sun.position).normalize();
+      f.sun.value.set(...seenSun(profile)).normalize();
       f.sunMist.value.set(profile.sun.color).multiplyScalar(own.sun);
       f.mistColor.value.set(own.color);
       shared.hazeColor.value.set(profile.fog);

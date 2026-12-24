@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { waterGeometrySteps } from './water-mesh.js';
 import { drain } from './steps.js';
+import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
@@ -178,7 +179,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
 }
 
 export function lightWater(u, profile, seoul) {
-  u.sun.value.set(...profile.sun.position).normalize();
+  u.sun.value.set(...seenSun(profile)).normalize();
   u.sunColor.value.set(profile.sun.color);
   u.skyTop.value.set(profile.sky.gradient[0]);
   u.skyLow.value.set(profile.sky.gradient[2]);

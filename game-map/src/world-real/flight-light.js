@@ -1,6 +1,6 @@
 // 정본: [해의 길](../../../design/LIGHTING-EFFECTS-CANON.md#해의-길)
 import { Color } from 'three';
-import { mix, sunLight } from '../lighting.js';
+import { mix, seenSun, sunLight } from '../lighting.js';
 import { sunAt } from '../sun-path.js';
 
 const color = new Color(), other = new Color();
@@ -24,7 +24,7 @@ export function flightLight(clock) {
     },
     cloud: blend('#eed6bf', '#d19483', twilight),
     fog: blend('#98a7be', '#ad939d', twilight),
-    sun: { ...map.sun, intensity: map.sun.intensity * .76 },
+    sun: { ...map.sun, seen: map.sun.position, intensity: map.sun.intensity * .76 },
     exposure: 1.07,
   };
   // Its sky is its own, so the map draws the sky it mirrors again when the flight begins and when it ends.
@@ -33,5 +33,5 @@ export function flightLight(clock) {
 
 /** The light on the way down from the flight: the flight's at 0, that of the map or the battle it lands in at 1. It keeps the flight's mirrored sky until the camera is handed over. */
 export function landingLight(flight, landed, part) {
-  return { ...mix(flight, { ...landed, sky: { flight: 0, lift: 0, horizon: landed.fog, ...landed.sky } }, part), key: flight.key };
+  return { ...mix(flight, { ...landed, sun: { ...landed.sun, seen: seenSun(landed) }, sky: { flight: 0, lift: 0, horizon: landed.fog, ...landed.sky } }, part), key: flight.key };
 }

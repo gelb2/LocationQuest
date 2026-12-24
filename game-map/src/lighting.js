@@ -28,9 +28,12 @@ export function pixelFace(color,dot,dusk){
   }).join('');
 }
 
+/** Where the sun or the moon stands in the sky. A light named without a clock has one direction for both. */
+export const seenSun = ({ sun }) => sun.seen ?? sun.position;
+
 /** Mixes two light profiles: numbers and #rrggbb colours by `t`, anything else from the nearer one. */
 export function mix(a, b, t) {
-  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * t;
+  if (typeof a === 'number' && typeof b === 'number') return a * (1 - t) + b * t;
   if (typeof a === 'string' && typeof b === 'string' && /^#[0-9a-f]{6}$/i.test(a) && /^#[0-9a-f]{6}$/i.test(b)) {
     const x = Number.parseInt(a.slice(1), 16), y = Number.parseInt(b.slice(1), 16);
     return '#' + [16, 8, 0].map(bits => Math.round(((x >> bits) & 255) + (((y >> bits) & 255) - ((x >> bits) & 255)) * t).toString(16).padStart(2, '0')).join('');
@@ -93,7 +96,9 @@ export function sunLight(clock, { above = false } = {}) {
   const profile = mixed(altitude);
   // The last light goes down to nothing at 4° below the horizon, and the moon's comes up from there: no shadow swings across the sky from one to the other.
   const position = altitude < -4 ? sceneDirection(moon.azimuth, moon.altitude) : sceneDirection(azimuth, Math.max(10, altitude));
-  const sun = { ...profile.sun, position, color: faded(profile.sun.color, altitude) };
+  // The sky, the haze and the river show the sun where it is, down to the horizon.
+  const seen = altitude < -4 ? position : sceneDirection(azimuth, altitude);
+  const sun = { ...profile.sun, position, seen, color: faded(profile.sun.color, altitude) };
   sun.height = Math.asin(sun.position[1]) * 180 / Math.PI;
   sun.turn = Math.atan2(sun.position[2], sun.position[0]);
   const name = dayTimeOf(clock), sky = { ...profile.sky, intensity: profile.sky.intensity + twilightSky(profile, altitude, (above ? 'above:' : 'eye:') + low, mixed) };

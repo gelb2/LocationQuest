@@ -2,9 +2,12 @@
 // 하루 1440분을 훑어 이웃한 두 분 사이에 빛이 튀지 않는지, 비행과 탐색이 서로의 빛을 남기지 않는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Color } from 'three';
+import { Color, Vector3 } from 'three';
 import { balanceMapDusk, sunLight } from './lighting.js';
+import { sunAt } from './sun-path.js';
 import { flightClock } from './mapped/flight-clock.js';
+import { riverSky } from './world-real/sky.js';
+import { lightWater } from './world-real/water.js';
 import { flightLight, landingLight } from './world-real/flight-light.js';
 
 const days = [1, 80, 172, 225, 266, 355], tone = new Color();
@@ -92,6 +95,7 @@ test('첫 비행 19:10의 빛은 정한 값 그대로다', () => {
   assert.equal(sun.color, '#fbc7a0');
   assert.equal(sun.intensity.toFixed(6), '5.577448');
   assert.deepEqual(sun.position.map(value => value.toFixed(6)), ['-0.943040', '0.173648', '-0.283763']);
+  assert.deepEqual(sun.seen, sun.position);
 });
 
 test('한낮과 한밤의 비행은 그 시각의 지도 하늘을 난다', () => {
@@ -99,5 +103,18 @@ test('한낮과 한밤의 비행은 그 시각의 지도 하늘을 난다', () =
     const clock = { day: 225, minute }, flight = flightLight(clock), map = sunLight(clock, { above: true });
     assert.deepEqual(flight.sky, { ...map.sky, flight: 1, lift: 0, horizon: map.fog });
     for (const key of ['sun', 'cloud', 'fog', 'exposure']) assert.deepEqual(flight[key], map[key], key);
+  }
+});
+
+test('하늘과 물에 비친 해는 지평선까지 내려가고 그림자를 만드는 빛은 10°에 머문다', () => {
+  const sky = riverSky(), water = Object.fromEntries(['sun', 'sunColor', 'skyTop', 'skyLow', 'fogColor', 'color', 'waterDusk', 'softDusk'].map(name => [name, { value: name === 'sun' ? new Vector3() : new Color() }]));
+  const height = direction => Math.asin(direction.y) * 180 / Math.PI;
+  for (const day of days) for (let minute = 0; minute < 1440; minute += 5) {
+    const profile = sunLight({ day, minute }), { altitude } = sunAt(day, minute);
+    sky.light(profile);
+    lightWater(water, profile, true);
+    const wanted = altitude < -4 ? 38 : altitude;
+    for (const seen of [sky.mesh.material.uniforms.sunDirection.value, water.sun.value]) assert.ok(Math.abs(height(seen) - wanted) < 1e-6, `${day}일 ${minute}분: ${height(seen)} ≠ ${wanted}`);
+    assert.ok(profile.sun.height >= 9.99);
   }
 });
