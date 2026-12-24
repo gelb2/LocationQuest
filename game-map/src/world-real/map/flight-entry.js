@@ -5,7 +5,7 @@ import { whileLoading } from '../../shared/while-loading.js';
 import { firstPicture } from './first-picture.js';
 
 /** 첫 화면의 비행을 다 준비해 띄우고, 탐색으로 내려앉고, 다시 올라간다. */
-export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, light, resize, mode }) {
+export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode }) {
   let loading;
   /** 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다. */
   async function drawLanding(focus) {
@@ -74,7 +74,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       await warm.place(focus, camera);
       await warm.uploads();
       focus.y = ground(focus.x, focus.z);
-      await flight.descend(exploreLanding(camera, target, focus), focus, undefined, true);
+      await flight.descend(exploreLanding(camera, target, focus), focus, undefined, true, light.landed.explore);
       performance.mark('서울 하강 완료');
       world.approach();
       world.releaseLaunch();
@@ -91,6 +91,8 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
         await world.warmFlight(next);
         loading = undefined;
         flight.rise(next);
+        places.leave(next.target);
+        marks.rest();
         cameras.release();
         resize();
         light.relight();

@@ -1,18 +1,19 @@
 // 정본: [화면 배치](../../../../design/UI-CANON.md#화면-배치)
-/** 내 위치 단추. `move(좌표)` 는 지도 안이면 참을 돌려주고, 처음 잡은 자리는 `found`, 그 뒤로 옮긴 자리는 `moved` 가 받는다. `tell` 은 할 말을 장소 판에 띄운다. */
-export function locateButton(button, { status, tell, move, found, moved }) {
-  let watch;
-  button.addEventListener('click', () => {
-    if (!navigator.geolocation) { tell('이 브라우저에서는 위치를 볼 수 없습니다.'); return; }
-    status.textContent = '내 위치를 찾는 중입니다.';
-    if (watch !== undefined) navigator.geolocation.clearWatch(watch);
-    let first = true;
-    watch = navigator.geolocation.watchPosition(({ coords }) => {
-      if (!move(coords)) { tell('지금 위치는 이 지도 밖입니다.'); return; }
+import { myLocation } from '../../mapped/my-location.js';
+
+/** 내 위치 단추. `move(좌표)` 는 위치를 지도에 적고 지도 안이면 참을 돌려준다. `offstage()` 가 참인 동안(전투와 첫 화면)에는 위치만 적고, 탐색으로 돌아오면 그 자리에 보인다.
+ * 처음 잡은 자리는 `found`, 그 뒤로 옮긴 자리는 `moved` 가 받는다. `off` 는 위치를 지우고, `open` 은 못 찾은 까닭을 적은 장소 판을 편다. */
+export function locateButton(button, { tell, open, offstage, move, found, moved, off }) {
+  const mine = myLocation({
+    geolocation: navigator.geolocation, off,
+    press(on) { button.setAttribute('aria-pressed', String(on)); },
+    tell(line, problem) { tell(line); if (problem && !offstage()) open(); },
+    found(coords, first) {
+      const here = move(coords);
+      if (!here || offstage()) return here;
       if (first) found(); else moved();
-      first = false;
-      button.setAttribute('aria-pressed', 'true');
-    }, () => { button.setAttribute('aria-pressed', 'false'); tell('위치 권한을 허용하면 내 위치가 표시됩니다.'); },
-    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+      return true;
+    },
   });
+  button.addEventListener('click', () => mine.toggle());
 }

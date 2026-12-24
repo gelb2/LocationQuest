@@ -273,3 +273,8 @@ def check_mcp_lab(request, query, writes, origin, app_env, guarded_node, issue, 
     print("MCP 인가 서버: 발견 문서, 클라이언트 등록의 주소 검사, 참가자 승인·거절, PKCE와 코드 1회 사용(다시 쓰면 그 연결 종료), "
           "갱신 토큰 회전과 재사용 시 연결 종료, 호스트의 철회와 게임에서 끊기, 만료·닫은 계정·추가 권한 거절, 헤더 밖 토큰과 게임 API 재사용 거절, "
           "공식 SDK 조회, 계정별 분당 20회, 토큰·코드의 해시만 저장과 로그 미노출, 게임 DB 쓰기 0건을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

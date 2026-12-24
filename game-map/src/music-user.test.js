@@ -122,6 +122,7 @@ class Element extends EventTarget {
   replaceChildren(...items) { this.children = items; }
   remove() { this.removed = true; if (this.parent) this.parent.children = this.parent.children.filter(each => each !== this); }
   setAttribute(name, value) { this[name] = value; }
+  getAttribute(name) { return this[name] ?? null; }
   focus() {}
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, width: 304, height: 243 }; }
   querySelector(selector) {
@@ -291,6 +292,34 @@ test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉
   const none = { left: 0, right: 0, top: 0, bottom: 0 }, panel = { left: 277, right: 523, top: 136, bottom: 340, video: true };
   const seat = seatBubble({}, 400, 250, 300, 100, 844, 390, { ticker: none, log: none, feeds: none, panel });
   assert.ok(seat.top + 100 <= panel.top || seat.left + 300 <= panel.left || seat.left >= panel.right, JSON.stringify(seat));
+});
+
+test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함께 바뀐다', async t => {
+  const { speak } = await import('./shared/copy/index.js');
+  const { key, dock, adding, rows, paste, note } = await player(t);
+  give(t, { dispatchEvent: event => window.dispatchEvent(event) });
+  const play = dock.querySelector('[data-do=play]'), mode = dock.querySelector('[data-do=mode]');
+  const all = node => [node, ...node.children.flatMap(all)];
+  document.querySelectorAll = selector => {
+    const name = { '[data-say]': 'say', '[data-say-label]': 'sayLabel' }[selector];
+    return name ? [key, dock, note, play, mode, title, ...all(dock.querySelector('.music-list'))].filter(node => node.dataset[name] !== undefined) : [];
+  };
+  const title = dock.querySelector('.music-title');
+  click(key);
+  paste('youtu.be/' + ID);
+  paste('없는 주소');
+  const read = () => [...adding.children.slice(0, 2).map(node => node.textContent), adding.children[2].children[1].textContent, adding.children[2].children[0]['aria-label'],
+    key['aria-label'], play['aria-label'], mode['aria-label'], note.textContent, rows().at(-1).children[0].textContent, title.textContent, ...rows().at(-1).children.slice(1).map(node => node['aria-label'])];
+  const korean = read();
+  assert.ok(korean.filter(text => /[가-힣]/.test(text)).length >= 11, JSON.stringify(korean));
+  try {
+    for (const tongue of ['en', 'ja', 'de']) {
+      await speak(tongue);
+      const now = read();
+      assert.ok(now.every(text => text && !/[가-힣]/.test(text)), tongue + ' ' + JSON.stringify(now));
+    }
+  } finally { await speak('ko'); }
+  assert.deepEqual(read(), korean);
 });
 
 /** 계정 화면에서 이름(className)이 같은 것을 모두 찾는다. */

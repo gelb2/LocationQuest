@@ -1,19 +1,23 @@
 // 정본: [공용 지도와 두 모드](../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 // 일반모드. 구역과 장소를 고르고 걷는 길을 그리며, 서울에서는 관광코스를 얹는다. 지도는 `map` 의 함수로만 묻고 옮긴다.
+import { placeName } from '../shared/copy/index.js';
+import { regionAddress } from '../mapped/mode-address.js';
+import { regionMoves } from '../mapped/region-moves.js';
 import { mountCourses } from './courses/index.js';
 import { watchArea } from './places/area.js';
 import { regionTitle } from './places/regions.js';
 import { stopList } from './places/stops.js';
+import { tongueLine } from './say.js';
 import { walkGuide } from './walk/guide.js';
 import { locateButton } from './walk/locate.js';
 
 export { courseLink } from './walk/next.js';
 
-/** `map` 은 지금 보는 지도(view), 조각 지도의 틀(frame), 구역의 장소(places)·길(streets)·동네(areas) 자료, 장소를 바꿔 옮기기(moveTo), 지도나 모드를 바꾸는 중인지(busy)를 준다.
+/** `map` 은 지금 보는 지도(view), 조각 지도의 틀(frame), 구역의 장소(places)·길(streets)·동네(areas) 자료, 장소를 바꿔 옮기기(moveTo), 지도나 모드를 바꾸는 중인지(busy), 전투나 첫 화면을 보는 중인지(offstage), 뒤에 둔 것까지 연 지도 모두(views)를 준다.
  * `elsewhere(구역)` 은 조각 지도가 아닐 때 그 구역을 새로 여는 일이다. */
 export function openExplore({ city, region, chrome, stage, host, heading, status, note, box, locate, map, elsewhere }) {
-  const titles = regionTitle({ city, region, chrome, stage, heading, pick: id => map.view().renderer?.tiled && !map.fixed ? moveRegion(id) : elsewhere(id) });
-  const stops = stopList({ box, status, choose: index => select(index) });
+  const tell = tongueLine(status), titles = regionTitle({ city, region, chrome, stage, host, heading, pick: id => map.view().renderer?.tiled && !map.fixed ? moveRegion(id) : elsewhere(id) });
+  const stops = stopList({ box, status, tell, choose: index => select(index) });
   const guide = walkGuide({ status, note, view: () => { const { opened, ...now } = map.view(); return { ...now, home: titles.region.id === opened }; }, streets: map.streets, paused: () => courses?.open });
   const say = text => { status.textContent = text; chrome?.open(true); };
 
@@ -30,12 +34,27 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     guide.draw();
   }
   /** 조각 지도에서 다른 구역의 동네로 옮긴다. 지도를 다시 열지 않는다. */
-  async function moveRegion(id) {
-    const next = city.regions.find(item => item.id === id), { ticket, renderer } = map.view();
-    if (!next || !renderer?.tiled) return;
-    courses?.end();
-    const found = await map.places(id), now = map.view();
-    if (ticket !== now.ticket || !now.renderer?.tiled) return;
+  const moveRegion = regionMoves({
+    async load(id) {
+      courses?.end();
+      const { ticket } = map.view();
+      return { found: await map.places(id), ticket };
+    },
+    show(id, { found, ticket }) {
+      const now = map.view();
+      if (ticket === now.ticket && now.renderer?.tiled) showMoved(city.regions.find(item => item.id === id), found, now);
+    },
+    failed(id, error) {
+      console.error(error);
+      // 목록에는 고른 이름이 먼저 적힌다. 지도가 있는 구역으로 되돌린다.
+      titles.show();
+      const { title } = city.regions.find(item => item.id === id);
+      tell('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.', () => ({ NAME: placeName(title) }));
+      chrome?.open(true);
+    },
+  });
+  function showMoved(next, found, now) {
+    const { id } = next;
     const [dx, dz] = map.frame().shift(id), moved = place => place.point ? { ...place, point: [place.point[0] + dx, place.point[1] + dz] } : place;
     const kept = now.data.places.landmarks.filter(place => place.live || place.id === 'mission' || place.done);
     const landmarks = [...kept, ...found.places.landmarks.map(moved)], [west, north, east, south] = found.manifest.focus ?? found.manifest.bounds;
@@ -43,18 +62,27 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     guide.reset();
     stops.drop(); stops.print(landmarks);
     titles.move(next);
-    const address = new URLSearchParams(location.search);
-    address.set('region', id); address.delete('spot'); address.delete('name');
-    history.replaceState(null, '', '?' + address);
+    history.replaceState(null, '', regionAddress(location.search, id));
     // 받침이 있는 이름 뒤에는 '으로'를 붙인다. ㄹ 받침은 '로'다.
     const last = next.title.charCodeAt(next.title.length - 1) - 0xac00, tail = last >= 0 && last < 11172 && last % 28 && last % 28 !== 8 ? '으로' : '로';
     status.textContent = next.title + tail + ' 옮겼습니다.';
   }
 
   locateButton(locate, {
-    status, tell: say, move: coords => map.view().live?.locate(coords),
+    tell, offstage: map.offstage, open: () => chrome?.open(true), move: coords => Boolean(map.view().live?.locate(coords)),
     found() { const { data, live } = map.view(); select(data.places.landmarks.indexOf(live.self), false); },
     moved() { map.view().renderer?.refresh(); guide.draw(); },
+    off() {
+      const { data, live } = map.view();
+      if (live && data?.places.landmarks[stops.selected] === live.self) stops.unpick();
+      // 2D 지도를 보는 동안 뒤에 둔 3D 지도에서도 지운다. 코스를 보는 중이면 코스의 길은 둔다.
+      for (const view of map.views()) {
+        if (view.live) view.live.self.point = undefined;
+        if (!courses?.open) view.renderer?.route();
+        view.renderer?.refresh();
+      }
+      guide.stop();
+    },
   });
   titles.show();
   /** 관광코스가 지도에 시키는 일. */

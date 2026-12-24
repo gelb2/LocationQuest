@@ -186,3 +186,13 @@ test('말풍선과 무전이 네 언어에 있고 한국어는 원문 그대로�
   ]);
   for (const { breach: { notes, radio } } of [en, ja, de]) { assert.ok(notes.rodsFromGod.startsWith('Breach — ')); assert.equal(radio.rodsFromGod.length, 2); for (const [name, text] of radio.rodsFromGod) assert.ok(name && text && !/[가-힣]/.test(name + text)); }
 });
+
+test('섬광 중에 멈추면 흰 막을 걷고, 이어지면 지난 시간에 맞춰 다시 셈한다', () => {
+  open();
+  m.rodStrike(field, 10, 5);
+  while (made.veil < m.rods.flash.peak) made.step(step);
+  made.pause();
+  assert.equal(made.veil, 0);
+  made.step(step);
+  assert.ok(made.veil > 0);
+});

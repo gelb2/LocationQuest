@@ -22,11 +22,13 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
     world.film.resize(Boolean(mode()?.now));
   }
   // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
-  const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); gate.mark(); }));
+  const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => on => { world.lower(step, on); late = true; gate.mark(); }));
   return {
     resize,
-    /** 다음 그림을 그리기 직전에 크기를 다시 잰다. */
-    resizeLater() { late = true; },
+    /** 모드를 얹거나 내렸다. 다음 그림을 그리기 직전에 크기를 다시 재고, 모드가 그리는 동안에는 낮춘 효과를 되돌린다. */
+    modeChanged(on) { late = true; budget.lift(on); },
+    /** 준비하느라 늦은 프레임은 느린 기기로 세지 않는다. */
+    hold: budget.hold,
     get last() { return last; },
     /** 탐색 화면을 한 번이라도 그렸는지. */
     get explored() { return explored; },
@@ -36,15 +38,19 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
       const session = mode()?.now, { route, beacon } = marks;
       explored ||= !session;
       const camera = session?.camera ?? cameras.camera, target = session?.target ?? cameras.target;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, session?.view);
-      route.follow(camera);
+      const weaving = world.update(now * .001, camera, reduced, target, casting, session?.view);
+      if (!session) route.follow(camera);
+      route.draw(!session);
       const near = !session && places.close && camera.isPerspectiveCamera;
-      beacon.draw(!session && (near || still));
+      if (!session && !flight.now) marks.settle();
+      beacon.draw(session || near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       sample.before();
       world.beforePicture(camera);
       if (!flight.now) boards.update(now, camera, reduced, session?.held);
-      const trace = session?.trace, filmAt = trace && performance.now();
+      const trace = session?.trace;
+      trace?.cost('tileCompile', performance.now() - world.wove);
+      const filmAt = trace && performance.now();
       trace?.beginGpu();
       session?.drawn.begin();
       try { world.film.render(world.scene, camera, now * .001, target); }
@@ -55,7 +61,7 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
       if (!flight.now) boards.measure(now, camera, world.film.picture.depthTexture);
       if (!session) marks.pins.draw(camera, places.active, near);
       sample.after(now);
-      gate.drawn(reflectionUpdated);
+      gate.drawn(weaving);
       if (!session && !world.board && last && !reduced) budget.frame(now - last);
       last = now;
     },

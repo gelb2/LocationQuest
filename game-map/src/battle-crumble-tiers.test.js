@@ -38,6 +38,16 @@ for (const [height, floors] of [[47, []], [8, []], [40, [0]], [40, [0, 4, 12, 22
     const building = { state: 'collapsing', tiers, x: 0, z: 0, w: 6, d: 6, h: height, isTall: height > 16,
       holes: [], ring: [[-3, -3], [3, -3], [3, 3], [-3, 3], [-3, -3]], baseY: 1, coreMesh: { visible: true } };
     field.crash(building);
+    if (floors.length === 5) {
+      const half = { ...building, tiers: tiers.map(tier => ({ ...tier, grp: new Group() })), coreMesh: null };
+      field.crash(half);
+      field.updateCrumble(1 / 60);
+      field.endFalls();
+      assert.deepEqual([half.state, half.tiers.some(({ grp }) => grp.visible), field.fallingNow(), rubble], ['ruined', false, 0, 2], '무너지던 층이 탐색에 남는다');
+      rubble = 0; building.state = 'collapsing'; wireCrumble();
+      for (const { grp } of tiers) grp.visible = true;
+      field.crash(building);
+    }
     assert.equal(building.coreMesh.visible, false, '속을 채우던 심이 무너지는 지붕을 뚫고 남지 않는다');
     for (let i = 0; i < 600; i++) {
       field.clock += 1 / 60;

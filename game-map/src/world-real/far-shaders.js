@@ -76,6 +76,7 @@ export function groundPaint(map, uniforms, han) {
       uniform vec2 farAim;
       uniform float farInner, farOuter;
       uniform bool farFlight;
+      uniform float farLift;
       uniform sampler2D farDetail;
       varying vec2 farWorld;
       varying float farRegion;
@@ -92,8 +93,8 @@ export function groundPaint(map, uniforms, han) {
       float gray = dot(diffuseColor.rgb, vec3(.28, .64, .08));
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
-      if (farFlight) diffuseColor.rgb += vec3(.040, .047, .034);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33;');
+      if (farFlight) diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;');
   };
   return material;
 }

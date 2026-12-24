@@ -14,9 +14,13 @@ export function streetAvoid() {
     row.x = x; row.z = z; row.r = r;
     heavies.push(row);
   }
+  /** 끊긴 다리 위에는 사람이 없다. 부서진 자리는 탐색에도 남으므로 투입과 상관없이 답한다. */
+  const cutOff = (tile, x, z) => {
+    x += tile.offset[0]; z += tile.offset[1];
+    return field.cellOf(x, z).some(b => b.isDeck && b.state !== 'intact' && field.gap(b, x, z) < 1);
+  };
   const avoid = (tile, x, z) => {
     const [ox, oz] = tile.offset;
-    for (const b of field.cellOf(x + ox, z + oz)) if (b.isDeck && b.state !== 'intact' && field.gap(b, x + ox, z + oz) < 1) return [1e6, 0, 0];
     let moved;
     for (const h of heavies) {
       const dx = x + ox - h.x, dz = z + oz - h.z, d = Math.hypot(dx, dz), keep = h.r + 5, far = keep * 2.2;
@@ -31,7 +35,7 @@ export function streetAvoid() {
   };
   function reset() { obstacles.clear(); heavies.length = 0; }
   return {
-    avoid, reset,
+    avoid, cutOff, reset,
     /** 이번 걸음에 비킬 것을 다시 적는다. */
     watch() {
       reset();

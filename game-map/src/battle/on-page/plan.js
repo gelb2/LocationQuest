@@ -1,5 +1,6 @@
 // 정본: [작전 화면](../../../../design/UI-CANON.md#화면-배치)
 import { centerOf } from '../../mapped/mode-address.js';
+import { readyOperation } from '../operation-ready.js';
 
 /** 작전 화면. 첫 화면에서는 자료를 미리 받아 두고, 고른 작전을 돌려준다. */
 export function operationPlan({ city, base, files, guard }) {
@@ -19,6 +20,11 @@ export function operationPlan({ city, base, files, guard }) {
         import('../../sound/ambience-synth.js').then(module => module.prepareAmbience())]);
       signal.throwIfAborted();
       prepared = made;
+    },
+    /** 탐색 지도의 로딩에서 작전 지도 자료도 함께 받아, 투입 단추를 누른 뒤 새로 받는 파일이 없게 한다. */
+    async ready(index, signal) {
+      const made = await readyOperation(async life => (await import('../operation.js')).prepareOperation({ index, city, base, signal: life }), signal);
+      prepared ??= made;
     },
     release() { prepared?.releasePanel?.(); },
     /** 화면을 닫으면 undefined 다. `map` 은 뒤에 보이는 지도, `center()` 는 처음 가운데에 둘 위도와 경도, `cancelled()` 는 뒤로 가기로 떠나는 중인지다. */

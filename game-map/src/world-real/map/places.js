@@ -32,10 +32,15 @@ export function placeShots({ data, tiles, world, ground, narrow, now }) {
     /** 지금 가까이서 보는 구도. */
     get close() { return close; },
     choose(id) { active = id; close = undefined; },
-    leave() { close = undefined; },
+    /** 가까이 보려고 숨긴 나무·차·소품을 다시 보인다. 숨긴 것이 없으면 조각을 훑지 않는다. */
+    leave(target) {
+      if (!close) return;
+      close = undefined;
+      world.keepClear(undefined, target);
+    },
     shot(place) {
       // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
-      const focus = data.places.landmarks.find(item => item.id === active);
+      const focus = data.places.landmarks.find(item => item.id === active && item.point);
       const [px, pz] = modelAt(focus) ?? [place.x, place.z];
       const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(px, pz) : { subjects: world.subjects, offset: [0, 0] };
       const stage = tiles ? shifted([ox, oz]) : space, x = px - ox, y = place.y, z = pz - oz;

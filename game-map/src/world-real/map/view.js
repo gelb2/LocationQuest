@@ -22,15 +22,14 @@ export function exploreView({ world, ground, cameras, places, marks, light, samp
     },
     zoom: cameras.zoom,
     /** On a map of tiles: shows another neighbourhood and its places without opening the map again. */
-    moveTo(next, [x, z]) {
+    moveTo(next, [x, z], region) {
       marks.clearPins();
       world.places(next);
-      for (const place of next) if (place.point) place.baseY = ground(...place.point);
       marks.setPins(next);
       places.choose();
       marks.route.show();
       marks.beacon.hide();
-      cameras.moveTo([x, z]);
+      cameras.moveTo([x, z], region);
       light.relight();
     },
     /** The camera as it is now, and back to such a camera. */

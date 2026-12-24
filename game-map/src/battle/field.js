@@ -1,6 +1,5 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
-import { weaveQueue } from './weave-queue.js';
 import * as THREE from 'three';
 import { createFord, fordHeight, fordHold, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
@@ -15,7 +14,7 @@ import { wireRecoil } from './recoil.js';
 import { wireRuins } from './ruins.js';
 import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
-import { twin } from './merge.js';
+import { litTwin } from './merge.js';
 import { camera, layer } from './scene.js';
 import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
@@ -24,7 +23,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
-export function wireField(renderer, world, start, flight, cars, lifetime) {
+export function wireField(renderer, world, start, cars, lifetime) {
   field.tiles = new Map();
   ownTileHooks(lifetime, hooks, field);
   field.layer = layer;
@@ -34,8 +33,7 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   field.weave = object => {
     const target = renderer.getRenderTarget();
     renderer.setRenderTarget(world.film.picture);
-    const trace = field.spawnTrace, at = trace && performance.now();
-    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); trace?.cost('tileCompile', at); }
+    try { return renderer.compileAsync(object, camera, world.scene); } finally { renderer.setRenderTarget(target); }
   };
   wireTally(world);
   wireGround(world);
@@ -55,7 +53,7 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
   const settled = () => {};
   // 한 재질을 인스턴스와 보통 메쉬가 나눠 쓰면 three 가 그릴 때마다 셰이더를 다시 고른다. 쓰는 방식마다 재질을 따로 준다.
-  const used = new WeakMap(), pairs = [];
+  const used = new WeakMap();
   const split = object => {
     const { material, geometry } = object;
     if (!object.isMesh || Array.isArray(material) || !material.isMeshStandardMaterial || object.customDepthMaterial) return;
@@ -63,22 +61,15 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
     if (!used.has(material)) used.set(material, new Map([[way, material]]));
     const ways = used.get(material);
     if (!ways.has(way)) {
-      const own = twin(material);
-      used.set(own, ways); ways.set(way, own); pairs.push([new WeakRef(material), new WeakRef(own)]);
+      const own = litTwin(material);
+      used.set(own, ways); ways.set(way, own);
       world.shareTwin(material, own);
     }
     object.material = ways.get(way);
   };
-  field.lightTwins = () => { for (let i = pairs.length - 1; i >= 0; i--) if (!pairs[i][0].deref() || !pairs[i][1].deref()) pairs.splice(i, 1); for (const [from, to] of pairs) { const a = from.deref(), b = to.deref(); if (a && b) b.emissiveIntensity = a.emissiveIntensity; } };
-  const weaving = weaveQueue(field.weave);
-  field.weaveNext = weaving.advance;
-  field.weaveOpen = weaving.open;
-  field.weaveClose = weaving.close;
-  lifetime.defer(weaving.close);
-  hooks.joined = (tile, group, warming = flight) => {
+  hooks.joined = (tile, group) => {
     group.traverse(split);
-    // 달리는 동안 새로 선 조각은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다.
-    if (field.ready && !warming) weaving.hold(tile, group);
+    if (tile.traffic) field.joinDrivers(tile);
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
   // 전투 코드가 준비되기 전에 선 조각을 잇는다.
   for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }

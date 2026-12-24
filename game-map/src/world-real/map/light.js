@@ -2,18 +2,19 @@
 import { balanceMapDusk, regionLight, sunLight } from '../../lighting.js';
 import { dayTimeOf } from '../../sun-path.js';
 import { lightShot, sunReach } from '../director.js';
-import { flightLight } from '../flight-light.js';
+import { flightLight, landingLight } from '../flight-light.js';
 
 /** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
 export const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
 
-/** 비추는 시각을 혼자 들고 지도·광고·모드의 빛을 맞춘다. `seen`은 지금 그리는 것을 읽는 창이다: 비행(flying), 모드가 얹은 장면(session), 카메라, 고른 장소, 광고. */
+/** 비추는 시각을 혼자 들고 지도·광고·모드의 빛을 맞춘다. `seen`은 지금 그리는 것을 읽는 창이다: 비행(flying)과 하강하며 바뀌는 빛(descent), 모드가 얹은 장면(session), 카메라, 고른 장소, 광고. */
 export function mapLight({ renderer, world, ground, gate, seen }, start) {
   let time = start;
   // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
   let flowing = false, movedAt = 0, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0;
   /** 모드가 얹은 장면의 빛. 해는 서울 하늘의 자리에 둔다. */
   const above = () => typeof time === 'object' ? sunLight(time) : regionLight(time);
+  const balanced = profile => { balanceMapDusk(profile); return profile; };
   /** The sun that the edge of a building uncovers or hides changes the opening of the lens over a third of a second, and is looked up four times a second. */
   function easedReach(stage, eye, along, sun) {
     const now = performance.now();
@@ -23,8 +24,8 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
     return sunny;
   }
   function profileOf(camera, target, moving) {
-    const { flying, session, places } = seen;
-    if (flying) return flightLight(time);
+    const { flying, descent, session, places } = seen;
+    if (flying) return descent ? landingLight(flightLight(time), descent.landed(), descent.part) : flightLight(time);
     if (camera.userData.mapAerial) return sunLight(time, { above: true });
     if (session) return above();
     if (camera.isPerspectiveCamera) return lightShot(places.space, time, camera.position.toArray(), target.toArray(), places.close?.sun, moving ? easedReach : undefined);
@@ -53,6 +54,8 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
     get time() { return time; },
     get flowing() { return flowing; },
     above, relight,
+    /** 하늘에서 내려앉은 자리의 빛. 탐색은 위에서 보는 빛, 모드는 제 장면의 빛이다. */
+    landed: { explore: () => balanced(sunLight(time, { above: true })), session: () => balanced(above()) },
     set(next) { time = next; relight(); gate.mark(); },
     /** The clock moved a little: the next picture takes the new light, without opening the shot again. */
     move(next) { time = next; flowing = true; movedAt = performance.now(); },

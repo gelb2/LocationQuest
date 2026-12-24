@@ -3,6 +3,7 @@ import { readFormats } from '../pictures/pack.js';
 import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
 import { mappedCamera } from './camera.js';
+import { placeHeights } from './place-heights.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
@@ -66,7 +67,7 @@ async function openWorld({ renderer, data, tiles, flyover, seat, reflection, lif
   const world = await buildTileWorld(renderer, { ...tiles, flyover, start: [middle[0], 0, middle[1]] }, { ...settings, guest: seat?.hooks });
   return { ground: world.ground, world, middle };
 }
-async function firstTiles({ world, ground, data, tiles, flyover, places, middle, start }) {
+async function firstTiles({ world, heights, data, tiles, flyover, places, middle, start }) {
   world.places(data.places.landmarks);
   // A map opened again where it was left builds the tiles there first.
   const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
@@ -75,7 +76,7 @@ async function firstTiles({ world, ground, data, tiles, flyover, places, middle,
   const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
   if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
   // The places' heights come from the tiles now that the ground under them has arrived.
-  for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
+  heights.set(data.places.landmarks);
 }
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens.
@@ -103,8 +104,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     let guest;
     const riding = () => guest, gate = pictureGate(), sample = measuredView();
     const places = placeShots({ data, tiles, world, ground, narrow, now: () => light.time });
-    const start = seat?.first(world.frame);
-    if (tiles) await firstTiles({ world, ground, data, tiles, flyover, places, middle, start });
+    const start = seat?.first(world.frame), heights = tiles && placeHeights(ground, world.stands);
+    if (tiles) await firstTiles({ world, heights, data, tiles, flyover, places, middle, start });
 
     // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
@@ -115,13 +116,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const loadingQueue = preparationQueue(flightLoading), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
     const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : playingQueue)(work);
     const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
-    const seen = { get flying() { return flight.now; }, get session() { return guest?.now; }, cameras, places, boards };
+    const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
-    const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, mode: riding }, warm);
+    const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
     const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
-    guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil: on => flight.wait(gate.veil(on)), resizeLater: picture.resizeLater, explored: () => picture.explored });
+    guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil: on => flight.wait(gate.veil(on)), modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
     if (tiles?.battle && guest) {
       await guest.open(start);
       cameras.release();
@@ -147,7 +148,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
-    const marks = mapMarks({ stage, world, canvas: renderer.domElement, select, lifetime }, data.places.landmarks);
+    const marks = mapMarks({ stage, world, canvas: renderer.domElement, select, lifetime, heights, places, cameras, gate }, data.places.landmarks);
     lifetime.defer(gate.close);
     const frames = mapFrames({ world, tiles, cameras, flight, warm, gate, light, picture, marks, mode: riding, reduced });
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
@@ -178,7 +179,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (retry) stage.dispatchEvent(new CustomEvent('lq:frame-stalled', { detail: { retry, error } }));
     }));
     lifetime.defer(warm.dispose);
-    const entry = flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, light, resize, mode: riding });
+    const entry = flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode: riding });
     return {
       /** 지도에 얹은 모드가 내준 함수. 얹지 않은 지도에는 없다. */
       mode: guest?.page,

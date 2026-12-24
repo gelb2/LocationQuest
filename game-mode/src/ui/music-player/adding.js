@@ -4,6 +4,7 @@ import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../use
 import { parseYouTube, saveYouTube, unlinkYouTube, youtubeTrack } from '../youtube-link.mjs';
 import { youtubePanel } from '../youtube-panel.js';
 import { keep } from './keep.js';
+import { label, write } from './words.js';
 import { TRACK, musicId } from './values.js';
 
 /** `play` 는 목록을 접고 그 번호의 곡을 튼다. `discard` 는 곡을 지운다. */
@@ -13,12 +14,12 @@ export function playerAdding({ list, picker }, { inBattle, shelf, player, tell, 
   const form = document.createElement('form'), address = document.createElement('input'), submit = document.createElement('button');
   adding.className = 'music-add';
   addFile.type = addVideo.type = 'button'; submit.type = 'submit';
-  addFile.className = 'music-add-file'; addFile.textContent = '파일 추가';
-  addVideo.className = 'music-add-video'; addVideo.textContent = 'YouTube 주소'; addVideo.setAttribute('aria-expanded', 'false');
+  addFile.className = 'music-add-file'; write(addFile, '파일 추가');
+  addVideo.className = 'music-add-video'; write(addVideo, 'YouTube 주소'); addVideo.setAttribute('aria-expanded', 'false');
   form.hidden = true; form.className = 'music-address';
   address.type = 'text'; address.inputMode = 'url'; address.autocomplete = 'off'; address.spellcheck = false; address.placeholder = 'https://youtu.be/…';
-  address.setAttribute('aria-label', 'YouTube 주소');
-  submit.textContent = '추가';
+  label(address, 'YouTube 주소');
+  write(submit, '추가');
   form.append(address, submit);
   adding.append(addFile, addVideo, form);
   list.append(adding);

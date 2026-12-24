@@ -57,6 +57,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   for (const type of ['keydown', 'keyup']) dock.addEventListener(type, event => { if (!/^Key[WASD]$/.test(event.code)) event.stopPropagation(); }, { passive: true });
   dock.addEventListener('pointerenter', player.prepare, { once: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden && player.busy) player.stop(); });
+  addEventListener('lq:language', () => { shelf.rename(); order.name(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
 

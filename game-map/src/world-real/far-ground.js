@@ -145,6 +145,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farOuter: { value: 1e9 }, farDetail: { value: detail },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
     farFlight: { value: false },
+    farLift: { value: 0 },
     farWindows: { value: windows }, farGlow: { value: 0 },
     ...han?.uniforms,
     farRidgeInner: { value: 800 },
@@ -221,7 +222,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCellCorner.value.set(...corner);
       uniforms.farCellSize.value = size;
     },
-    light(profile) { uniforms.farGlow.value = profile.glow * 3.6; },
+    light(profile) {
+      uniforms.farGlow.value = profile.glow * 3.6;
+      uniforms.farLift.value = profile.sky.lift ?? 0;
+    },
     dispose() {
       for (const item of [geometry, edge.mesh.geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
       aerialGround?.geometry.dispose();

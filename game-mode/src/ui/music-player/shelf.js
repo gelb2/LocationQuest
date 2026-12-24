@@ -3,6 +3,7 @@
 import tracks from '../music-tracks.json' with { type: 'json' };
 import { saveYouTube, youtubeItems, youtubePage, youtubeTrack } from '../youtube-link.mjs';
 import { keep } from './keep.js';
+import { titled, word } from './words.js';
 import { HOST, TRACK, musicId } from './values.js';
 
 /** `wanted` 는 이어 들을 곡 이름, `pick`·`discard` 는 줄의 단추를 누른 때 부른다. */
@@ -18,35 +19,49 @@ export function playerShelf({ dock, list, title }, wanted, { pick, discard }) {
     if (item.named !== value && (item.kind === 'video' || !item.named)) {
       saveYouTube({ kind: item.kind, id: item.id, title: value });
       Object.assign(item, youtubeTrack({ ...item, title: value }));
-      rows[track].pick.textContent = item.title;
+      print(rows[track], item);
     }
     title.textContent = value;
   }
   /** 지금 곡을 목록과 제목에 표시한다. */
   function mark() {
-    title.textContent = items[track].title;
+    title.textContent = titled(items[track]);
     rows.forEach(({ pick }, i) => pick.setAttribute('aria-current', String(i === track)));
     if (items[track].own === 'youtube') dock.dataset.video = ''; else delete dock.dataset.video;
   }
+  /** 한 줄에 곡 이름과 단추 이름을 적는다. */
+  function print({ pick, out, remove }, item) {
+    const TITLE = titled(item);
+    pick.textContent = TITLE;
+    out?.setAttribute('aria-label', word('{TITLE} YouTube에서 열기', { TITLE }));
+    remove?.setAttribute('aria-label', word('{TITLE} 삭제', { TITLE }));
+  }
+  /** 바뀐 언어로 목록을 다시 적는다. 재생목록에서 듣는 영상의 제목은 목록의 이름과 달라 그대로 둔다. */
+  function rename() {
+    const own = title.textContent === rows[track].pick.textContent;
+    rows.forEach((each, i) => print(each, items[i]));
+    if (own) title.textContent = titled(items[track]);
+  }
   /** 목록에 한 줄을 더한다. */
   function enter(item) {
-    const row = document.createElement('li'), button = document.createElement('button');
-    button.type = 'button'; button.textContent = item.title;
+    const row = document.createElement('li'), button = document.createElement('button'), made = { row, pick: button };
+    button.type = 'button';
     button.addEventListener('click', () => pick(items.indexOf(item)));
     row.append(button);
     const link = item.videoId ? HOST + '/watch?v=' + item.videoId : item.own === 'youtube' ? youtubePage(item) : '';
     if (link) {
-      const out = document.createElement('a');
-      out.href = link; out.target = '_blank'; out.rel = 'noopener'; out.textContent = '↗'; out.setAttribute('aria-label', item.title + ' YouTube에서 열기');
+      const out = made.out = document.createElement('a');
+      out.href = link; out.target = '_blank'; out.rel = 'noopener'; out.textContent = '↗';
       row.append(out);
     }
     if (item.own) {
-      const remove = document.createElement('button');
-      remove.type = 'button'; remove.className = 'music-remove'; remove.textContent = '✕'; remove.setAttribute('aria-label', item.title + ' 삭제');
+      const remove = made.remove = document.createElement('button');
+      remove.type = 'button'; remove.className = 'music-remove'; remove.textContent = '✕';
       remove.addEventListener('click', () => discard(item));
       row.append(remove);
     }
-    rows.push({ row, pick: button });
+    print(made, item);
+    rows.push(made);
     list.insertBefore?.(row, last) ?? list.append(row);
   }
   const savedAs = item => youtubeItems().find(each => each.kind === item.kind && each.id === item.id) ?? item;
@@ -55,7 +70,7 @@ export function playerShelf({ dock, list, title }, wanted, { pick, discard }) {
     const index = items.findIndex(each => each.own === 'youtube' && each.kind === saved.kind && each.id === saved.id);
     if (index < 0) return -1;
     items[index] = youtubeTrack(savedAs(saved));
-    rows[index].pick.textContent = items[index].title;
+    print(rows[index], items[index]);
     return index;
   }
   /** 새 곡을 목록에 더하고 그 번호를 준다. 이미 있으면 있는 번호를 준다. */
@@ -73,7 +88,7 @@ export function playerShelf({ dock, list, title }, wanted, { pick, discard }) {
     if (index < track) track--;
   }
   return {
-    heard, mark, savedAs, renew, connect, take,
+    heard, mark, rename, savedAs, renew, connect, take,
     /** 맨 아래 칸 위에 처음 곡들을 적는다. */
     fill(bottom) { last = bottom; items.forEach(enter); },
     turn(index) { track = (index + items.length) % items.length; },

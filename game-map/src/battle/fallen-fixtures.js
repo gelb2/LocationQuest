@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { field } from '../../../game-mode/src/field/hook.js';
+import { litAs } from './merge.js';
 import { bench, boxKind, cabinet, hydrant, pole, subwayEntrance } from '../world-real/street-fixtures.js';
 import { lampHead, lampPost, signalLight, signalPost } from '../world-real/street-objects.js';
 import { away } from './street-tipping.js';
@@ -37,14 +38,14 @@ export function fallenFixtures(shelf, tipping) {
   stockFixtures(shelf);
   return {
     stands: mesh => standing.has(mesh.name),
-    /** 새 조각의 시설이 어느 모형인지 적고, 처음 본 모형의 밝기를 맞춘다. */
+    /** 새 조각의 시설이 어느 모형인지 적고, 모형의 밝기는 마지막에 본 시설을 따르게 한다. */
     know(mesh) {
       if (!mesh.isInstancedMesh || !standing.has(mesh.name) || mesh.userData.range?.[0] >= 100) return;
       const key = fixtureKey(mesh.name, mesh.geometry, mesh.material), model = shelf.model(key);
       keys.set(mesh, key);
-      if (model && !model.seen) {
-        model.seen = true;
-        model.material.emissiveIntensity = mesh.material.emissiveIntensity;
+      if (model) {
+        if (!model.source) litAs(model.material, () => model.source);
+        model.source = mesh.material;
       }
     },
     /** 한 번 부딪친 동안 같은 자리의 부품을 한 묶음으로 모은다. */

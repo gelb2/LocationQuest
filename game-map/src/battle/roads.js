@@ -53,10 +53,10 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     withdraw.far();
   };
   /** 새 작전은 1웨이브부터다. 앞 작전의 적은 남기지 않는다. */
-  field.restartWaves = () => {
+  field.restartWaves = (from = 1) => {
     attackers.clear();
     withdraw.all();
-    waves.restart();
+    waves.restart(from);
     spawns.restart();
     field.stats.waves = 0;
   };

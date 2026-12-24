@@ -12,17 +12,17 @@ import { battleStage } from './stage.js';
 import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
-function controls({ renderer, world, gate, places, flight, cameras, boards, light, resizeLater }, { session, spots, warmth, staging, armory, back, tiles }) {
+function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, spots, warmth, staging, armory, back, tiles }) {
   const wish = new Vector3();
   function setBattle(on) {
-    resizeLater();
+    modeChanged(on);
     boards.changeMode();
     if (on) {
       flight.end();
       world.approach();
       cameras.release();
       const battle = session.enter();
-      places.leave();
+      places.leave(battle.target);
       battle.advertise(boards.field);
       battle.enter();
       gatherLights(renderer, world, battle.camera);
@@ -51,8 +51,10 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     async resortie(operation) {
       if (!session.now) return;
       session.leave();
+      // 로딩 막이 덮은 동안 보이지 않는 탐색 지도를 그리지 않는다.
+      veil(true);
       try { await staging.to(undefined, () => {}, operation); }
-      finally { setBattle(true); beginBattle(); }
+      finally { veil(false); setBattle(true); beginBattle(); }
     },
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation(at) {

@@ -3,12 +3,12 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeChanger } from './change-mode.js';
 import { watchRelease } from './new-release.js';
-import { mapModeAddress, readCenter } from './mode-address.js';
+import { mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { oneMode, reopensFor2d } from './one-mode.js';
 import { reloadInFront } from './open-failure.js';
 import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
-import { openingLight } from './flight-clock.js';
+import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
 import { say } from '../shared/copy/index.js';
 import { icon } from '../shared/icons.js';
@@ -109,11 +109,11 @@ export function startMappedExplorer(configuration, boot, cover) {
     if (inCity(spot)) explore.titles.settle(regionFor(null, spot, city.regions));
   });
   const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen, page: {
-    settled, modules: mapModules, region: () => explore.titles.region.id, goal: () => explore.guide.goalId,
+    settled, sun: view => day.sun(view), modules: mapModules, region: () => explore.titles.region.id, goal: () => explore.guide.goalId,
     leaving: () => explore.leave(),
     refuses2d(renderer) {
       if (!reopensFor2d({ touch: apart, battleReady: renderer?.mode?.battleReady })) return false;
-      const address = new URLSearchParams(location.search); address.set('view', '2d');
+      const address = withClock(location.search, day.now); address.set('view', '2d');
       history.replaceState(history.state, '', '?' + address);
       reloadInFront();
       return true;
@@ -145,6 +145,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       if (first && next === '3d' && !modes.battle) return prepareBattle(candidate, signal, left);
     },
     placed(candidate, { places: { landmarks } }) {
+      if (candidate.mode?.battleReady) field.guard.ready();
       if (explore.stops.selected >= 0) candidate.focus(landmarks[explore.stops.selected]);
       explore.stops.print(landmarks);
     },
@@ -170,15 +171,16 @@ export function startMappedExplorer(configuration, boot, cover) {
     },
   } });
   const explore = openExplore({ city, region: first, chrome, stage, host, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
-    map: { view: map.view, frame: map.frame, areas: files.areas, moveTo: map.moveTo, fixed: board, busy: () => modes.switching || Boolean(map.loading),
+    map: { view: map.view, frame: map.frame, areas: files.areas, views: map.views, moveTo: map.moveTo, fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading),
       places: async id => { await settled; return files.places(id); }, streets: async () => { await settled; return files.scene(explore.titles.region.id); } },
     elsewhere(id) {
-      const address = new URLSearchParams(location.search);
-      address.set('view', map.mode ?? map.loading ?? '3d'); address.set('region', id); address.delete('spot'); address.delete('name');
+      if (id === explore.titles.region.id) return;
+      const address = new URLSearchParams(regionAddress(location.search, id));
+      address.set('view', map.mode ?? map.loading ?? '3d');
       location.assign('?' + address);
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
-    address: (next, center) => mapModeAddress(location.search, city.id, explore.titles.region.id, next, center),
+    address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
     page: { controls: modeForControls, rename, leaving: explore.leave, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
@@ -187,7 +189,10 @@ export function startMappedExplorer(configuration, boot, cover) {
   }
   // 전투를 준비하지 못해도 탐색 지도는 연다.
   async function prepareBattle(scene, signal, left) {
-    await scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } });
+    await Promise.all([
+      chrome && map.index && seoul ? plan.ready(map.index, signal) : undefined,
+      scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
+    ]);
     if (left()) await never();
   }
   function rename() { nameSwitch(switcher, modes.battle, city); }

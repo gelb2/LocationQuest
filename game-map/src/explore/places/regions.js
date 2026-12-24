@@ -3,7 +3,7 @@ import { regionViews } from '../../mapped/city.js';
 import { regionList } from '../../mapped/region-list.js';
 
 /** 지도의 제목과 구역 목록. 지금 구역과 펼칠 목록, 카메라가 보는 동네 이름을 들고 있다. 서울은 이름난 곳과 구를 따로 싣고, 지금 구역이 든 목록을 편다. */
-export function regionTitle({ city, region, chrome, stage, heading, pick }) {
+export function regionTitle({ city, region, chrome, stage, host, heading, pick }) {
   const views = regionViews(city), home = () => views.find(view => view.regions.includes(region));
   let listed = home(), areaNow;
   function show() {
@@ -19,6 +19,8 @@ export function regionTitle({ city, region, chrome, stage, heading, pick }) {
     stage.setAttribute('aria-label', region.title + ' 게임 지도');
     document.title = region.title + ' 게임 지도 · LocationQuest';
     heading.textContent = region.title;
+    // 배경음이 이 이름으로 물소리와 거리 소리를 고른다(sound/ambience.js).
+    host.dataset.region = region.id;
   }
   /** 제목 아래에서 펼칠 목록을 고르는 단추. 누르면 그 목록이 열리고, 구역을 고르기 전에는 지도를 옮기지 않는다. */
   function showViews() {

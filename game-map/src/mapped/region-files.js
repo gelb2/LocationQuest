@@ -7,9 +7,12 @@ export function regionFiles(base) {
   const lite = {};
   let indexing, areas, loaded, ring;
   const of = id => base + 'data/' + id + '/';
+  const load = () => indexing ??= loadTileIndex(base).catch(error => { indexing = undefined; throw error; });
   return {
-    /** 조각 목록. 받지 못하면 null 이고 다음에 쓸 때 다시 받는다. */
-    index: () => indexing ??= loadTileIndex(base).catch(error => { console.error(error); indexing = undefined; return null; }),
+    /** 조각 목록. 받지 못하면 까닭을 던지고, 다음에 쓸 때 다시 받는다. */
+    load,
+    /** 받지 못하면 null 이다. */
+    index: () => load().catch(error => { console.error(error); return null; }),
     areas: () => areas ??= loadTileAreas(base),
     scene(id) {
       if (loaded?.id !== id) {

@@ -50,6 +50,20 @@
 | `mcp_token` | 시간당 3,000 | AI 앱(없으면 통신망) | AI 연결 토큰 발급 |
 | `mcp_unauthorized` | 시간당 3,000 | 통신망 | 토큰 없는 MCP 요청 |
 
+### 게임을 멈춘 동안의 API
+
+`LOCATIONQUEST_FULL_GAME=on`이 아니면 [멈춤 스위치](src/shared/service.ts)를 처리 함수의 첫 줄에서 읽고 `404 NOT_FOUND`로 답한다. 로그인 확인, 요청 상한, DB, 외부 모델, 사진 변환보다 앞이다. [멈춘 API 시험](verification/check-paused-api.test.mjs)은 `src/app`의 모든 API를 닫는 것과 여는 것으로 나눈다. 어느 쪽에도 없는 새 API가 있으면 실패한다.
+
+| 묶음 | 닫는 API(`/api` 아래) |
+| --- | --- |
+| 회원가입·참가자 로그인 | `session/signup`, `session/login`, `session/recover`, `session/nickname`, `session/start`, `session/callback` |
+| 코스 참가·미션 | `programs/join`, `programs/[id]/join`, `runs/[runId]/quests`, `runs/[runId]/race`, `quests/[issueId]`와 그 아래 `expire`·`skip` |
+| 사진 제출 | `quests/[issueId]` 아래 `capture-sessions`(열기·파일·버리기)와 `submissions` |
+| 순위·점수 | `rankings`, `me/record`, `rewards/[awardId]/claim` |
+| AI 채팅·휴대폰 점검 | `chat/answer`, `chat/tools`, `check` |
+
+`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
+
 ## 운영 후보의 참가자 로그인
 
 로그아웃은 현재 웹 세션만 종료한다. 인가 응답을 뒤로 가기로 재전송해도 이후 로그인 세션은 그대로 유지한다. 인가 계정을 다른 참가자에게 연결할 때 옛 연결을 먼저 삭제하며 해당 연결에서 발급한 세션은 함께 종료한다. [추가 과제 A0976–A0978](AUDIT-EXPANSION.md)

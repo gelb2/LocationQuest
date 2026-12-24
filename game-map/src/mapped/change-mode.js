@@ -1,12 +1,12 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 import { modeHistory } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
-import { reloadInFront, shouldReload } from './open-failure.js';
+import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
 
 const never = () => new Promise(() => {});
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
- * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데)` 는 바꾼 뒤의 주소다.
+ * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
  * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening;
@@ -18,7 +18,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated })) return false;
     // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
     if (!next) field.drop();
-    if (!fromHistory || !apart) history.pushState(operation ? { argosOperation: operation } : null, '', location.pathname + address(next, center));
+    if (!fromHistory || !apart) history.pushState(operation ? { argosOperation: operation } : null, '', location.pathname + address(next, center, true));
     reloadInFront();
     return true;
   }
@@ -76,6 +76,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (fromBoot) { boot.choice = undefined; boot.descending(false); map.renderer?.resumeFlight?.(); }
       else page.say(next ? '전투 화면을 열 수 없습니다.' : '탐색 지도를 열지 못했습니다. 다시 누르세요.');
       console.error(error);
+      tellFailure(next ? 'battle_failed' : 'map_failed');
     } finally {
       progress(0);
       control.removeAttribute('aria-busy');

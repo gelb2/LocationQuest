@@ -13,8 +13,8 @@ export function streetTipping() {
     start(it) { list.push(it); },
     drop(it) { const index = list.indexOf(it); if (index >= 0) list.splice(index, 1); },
     clear() { list.length = 0; },
-    /** `trees` 와 `fixtures` 는 제 것을 기울이는 lean, 밑동의 자리를 답하는 foot, 다 넘어졌을 때의 rest 를 준다. */
-    step(dt, trees, fixtures) {
+    /** `trees` 와 `fixtures` 는 제 것을 기울이는 lean, 밑동의 자리를 답하는 foot, 다 넘어졌을 때의 rest 를 준다. `dusty` 가 거짓이면 먼지를 내지 않는다. */
+    step(dt, trees, fixtures, dusty = true) {
       for (let i = list.length - 1; i >= 0; i--) {
         const it = list[i], kind = it.tree ? trees : fixtures, rest = it.tree ? treeRest : 1.5;
         it.v += 5.5 * Math.sin(Math.max(.15, it.angle)) * dt;
@@ -22,7 +22,7 @@ export function streetTipping() {
         kind.lean(it);
         if (it.angle < rest) continue;
         const foot = kind.foot(it), bx = foot?.x + it.dir[0] * 4, bz = foot?.z + it.dir[1] * 4;
-        if (Number.isFinite(bx)) for (let p = 0; p < 4; p++) spawnSprite({ pos: puffAt.set(bx + (Math.random() - .5) * 3, field.land(bx, bz) + .4, bz + (Math.random() - .5) * 3), vel: velocity.set((Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3), color: it.tree ? 0x5f5a44 : 0x7c7770, size0: 1, size1: 3.6, life: 1.1, drag: .92, grav: .3, opacity: .4, useCloud: true });
+        if (dusty && Number.isFinite(bx)) for (let p = 0; p < 4; p++) spawnSprite({ pos: puffAt.set(bx + (Math.random() - .5) * 3, field.land(bx, bz) + .4, bz + (Math.random() - .5) * 3), vel: velocity.set((Math.random() - .5) * 3, 1 + Math.random(), (Math.random() - .5) * 3), color: it.tree ? 0x5f5a44 : 0x7c7770, size0: 1, size1: 3.6, life: 1.1, drag: .92, grav: .3, opacity: .4, useCloud: true });
         kind.rest(it);
         list.splice(i, 1);
       }

@@ -51,7 +51,7 @@ export function wireRuins(renderer, world) {
 
   wireCrumble();
   Object.assign(field, {
-    separate: cuts.parted, rubble: rubble.build, setLean, turned, lightShards: paint.light, ruinView: view.aim, trims: () => paint.trims,
+    separate: cuts.parted, rubble: rubble.build, setLean, turned, ruinView: view.aim, trims: () => paint.trims,
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
     beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
@@ -167,6 +167,7 @@ export function wireRuins(renderer, world) {
         unplace(b);
         waiting.delete(b);
         field.wallCracks.forget(b);
+        if (b.state === 'collapsing') field.endFall(b);
         if (b.state === 'ruined') { rubble.clear(b); cuts.drop(b); book.shelve(b); }
         else if (b.state === 'intact') {
           if (!b.lasting) walls.leave(b);
@@ -177,6 +178,8 @@ export function wireRuins(renderer, world) {
     },
     /** 로딩 때 파편의 자리를 잡는다. */
     reservePieces(charred, lifetime) {
+      // 가장 먼저 맡겨 잔해와 조각을 모두 거둔 뒤에 돈다.
+      lifetime.defer(paint.release);
       cuts.reserve(lifetime);
       field.buildingCounts = cuts.counts;
       mountPieces(rubbleGroup, lifetime, mats.bridge);

@@ -149,7 +149,7 @@ test('주포가 닿지 않는 적만 우리 전차보다 빠른 속도로 쫓아
   const policy = late.steeringPolicy;
   late.steeringPolicy = { maxFwd: 8.4 };
   t.after(() => { late.steeringPolicy = policy; });
-  Object.assign(field, { tick: 0, height: () => 0, near: () => [] });
+  Object.assign(field, { tick: 0, height: () => 0, near: () => [], sees: () => true });
   const shift = (x, z) => {
     const e = { id: 1, kind: 'air', alive: true, aimY: 1, anchorX: x, anchorZ: z, orbitAng: 0, orbitSpd: .2, orbitDist: 0, orbitAlt: 17,
       root: { position: new THREE.Vector3(x, 17, z), rotation: new THREE.Euler() } };

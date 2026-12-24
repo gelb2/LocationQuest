@@ -26,3 +26,8 @@ def check_course_address(request):
     status, _, page = request("GET", "/account?next=" + quote("https://outside.invalid/runs/" + run, safe=""), Host=HOST)
     assert status == 200 and 'action="/api/session/start"' in page and 'action="/api/session/start?next=' not in page
     print("세션 없이 연 코스 주소에 로그인하고 이어 하기가 있고, 로그인이 그 코스로 돌아오며 다른 주소로는 돌아가지 않습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

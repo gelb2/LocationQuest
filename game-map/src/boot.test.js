@@ -86,16 +86,18 @@ test('동작 줄이기는 준비 후에도 비행을 재생하지 않는다', as
 });
 
 test('준비 실패는 뒤늦게 온 완료 알림으로 사라지지 않고 다시 시도만 허용한다', async t => {
-  const f = fixture(t);
+  const f = fixture(t), told = [];
+  let retries = 0;
+  globalThis.location = { search: '', reload: () => retries++ };
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => { told.push([url, JSON.parse(body).failures]); });
   f.boot.failed();
+  assert.deepEqual(told, [['/api/failures', ['map_failed game-map']]]);
   const before = f.nodes['.boot-phase'].textContent;
   f.fill();
   await f.boot.ready(f.scene);
   assert.equal(f.nodes['.boot-phase'].textContent, before);
   assert.equal(f.click(), 0);
   assert.ok(f.boot.loading && !f.retry.hidden);
-  let retries = 0;
-  globalThis.location = { reload: () => retries++ };
   f.retry.dispatchEvent(new Event('click'));
   assert.equal(retries, 1);
 });

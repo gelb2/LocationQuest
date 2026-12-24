@@ -1,13 +1,13 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
-import { flightDescent } from '../flyover.js';
+import { descentMs, flightDescent } from '../flyover.js';
 
 /** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. */
 export const flightWork = 4, flightLoading = 10;
 
 /** 서울 위를 도는 비행과 하강. 비행 카메라와 시각, 내려앉을 자리는 여기에만 있다.
- * `first`는 지도를 열 때 만든 비행(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드다. */
-export function mapFlight({ first, tiles, world, renderer, ground, gate, mode }, warm) {
-  let flyover = first, time, still = false, descent, landing = false, locked, submitting = false;
+ * `first`는 지도를 열 때 만든 비행(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드, `light`는 하강하는 동안 바꿔 갈 빛이다. */
+export function mapFlight({ first, tiles, world, renderer, ground, gate, light, mode }, warm) {
+  let flyover = first, time, still = false, descent, descentLight, landing = false, locked, submitting = false;
   let nearby, nearbyTile, nextLook = 0, aimed, aimedTiles = [];
 
   function focus() {
@@ -23,6 +23,7 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, mode },
   }
   function land(now, began) {
     const { camera, target } = flyover, finished = descent?.step(now, began);
+    if (descent) light.relight(true);
     world.fly(camera, target, now / 1000, true, descent ? descent.destination : target);
     // The shadow map is filled again at the handoff, after the descent.
     const shadows = renderer.shadowMap.needsUpdate;
@@ -47,6 +48,8 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, mode },
     /** 지금 나는 비행({ camera, target }). 내려앉은 뒤에는 없다. */
     get now() { return flyover; },
     get landing() { return landing; },
+    /** 내려앉는 자리의 빛({ landed(), part })과 거기까지 바뀐 몫. 하강하는 동안만 있다. */
+    get descentLight() { return descentLight; },
     /** 첫 화면의 그림을 브라우저에 내는 동안. */
     get submitting() { return submitting; },
     /** 출발 단추를 누르기 전. */
@@ -88,20 +91,22 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, mode },
     /** 하강하다 멈춘 비행을 잇는다. */
     resume() {
       if (!flyover) return;
-      descent = undefined;
+      descent = descentLight = undefined;
       locked = aimed = undefined;
       world.approach();
       landing = false;
       flyover.camera.userData.seoulFlight = true;
       delete flyover.camera.userData.mapAerial;
+      light.relight();
       gate.mark();
     },
-    end() { flyover = undefined; landing = false; locked = undefined; },
-    descend(end, to, duration, first = false) {
+    end() { flyover = descentLight = undefined; landing = false; locked = undefined; },
+    /** `landed()`는 내려앉은 자리의 빛, `reach`는 이번 하강이 그 빛으로 바꿔 가는 몫이다. */
+    descend(end, to, duration, first, landed, reach = 1) {
       const { camera, target } = flyover;
       landing = true;
       camera.userData.mapAerial = true;
-      const interpolate = flightDescent(camera, target, end, to, duration);
+      const interpolate = flightDescent(camera, target, end, to, duration), began = descentLight?.part ?? 0;
       let start, wallStart;
       return new Promise(done => { descent = { destination: first ? undefined : to, step(now, wall) {
         if (start === undefined) {
@@ -109,7 +114,9 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, mode },
           wallStart = wall;
           if (first) performance.mark('서울 하강 시작');
         }
-        return interpolate(Math.min(now - start, wall - wallStart));
+        const elapsed = Math.min(now - start, wall - wallStart), way = Math.min(1, elapsed / (duration ?? descentMs));
+        descentLight = { landed, part: began + (reach - began) * way * way * (3 - 2 * way) };
+        return interpolate(elapsed);
       }, done }; });
     },
     /** 비행하는 동안의 한 장. */

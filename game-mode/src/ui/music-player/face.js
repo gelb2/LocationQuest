@@ -1,6 +1,7 @@
 // 정본: [음악 플레이어](../../../README.md#음악-플레이어)
 // 플레이어가 적는 말과 재생 단추. 음악이 들리는지를 게임 화면에 알린다.
 import { soundLevel } from '../../audio/mix.js';
+import { label, write } from './words.js';
 
 const words = { loading: 'Loading', retry: '재생을 다시 눌러 주세요', error: '재생할 수 없습니다',
   file: '이 파일은 재생할 수 없습니다', unsaved: '저장하지 못했습니다', address: '유튜브 영상이나 재생목록 주소를 넣어 주세요',
@@ -22,17 +23,17 @@ export function playerFace({ dock, key, play, note }, wants) {
   const say = status => {
     dock.dataset.playing = String(status === 'playing');
     announce();
-    note.hidden = !words[status]; note.textContent = words[status] ?? '';
+    note.hidden = !words[status]; write(note, words[status] ?? '');
     play.querySelector('svg').innerHTML = wants() ? icon.pause : icon.play;
-    play.setAttribute('aria-label', wants() ? '일시정지' : '재생');
+    label(play, wants() ? '일시정지' : '재생');
     key.dataset.playing = String(status === 'playing');
   };
   /** 안 된 까닭을 4초 동안 적는다. */
-  const tell = why => { clearTimeout(flash); note.textContent = words[why]; note.hidden = false; flash = setTimeout(() => { note.hidden = true; }, 4000); };
+  const tell = why => { clearTimeout(flash); write(note, words[why]); note.hidden = false; flash = setTimeout(() => { note.hidden = true; }, 4000); };
   /** 고른 이름을 1.4초 동안 적는다. 그사이 다른 말을 적었으면 그대로 둔다. */
-  const brief = label => {
-    note.textContent = label; note.hidden = false;
-    clearTimeout(flash); flash = setTimeout(() => { if (note.textContent === label) note.hidden = true; }, 1400);
+  const brief = text => {
+    write(note, text); note.hidden = false;
+    clearTimeout(flash); flash = setTimeout(() => { if (note.dataset.say === text) note.hidden = true; }, 1400);
   };
   return { say, announce, tell, brief, videoError };
 }

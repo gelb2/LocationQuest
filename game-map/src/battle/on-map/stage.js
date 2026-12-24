@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { whileLoading } from '../../shared/while-loading.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
-export function battleStage({ world, tiles, signal, prepare, ground, cameras, flight, warm, veil, models, session, spots, warmth }) {
+export function battleStage({ world, tiles, signal, prepare, ground, cameras, flight, light, warm, veil, hold, models, session, spots, warmth }) {
   const place = new Vector3(), above = { position: new Vector3(), fov: 48 };
   /** 하늘에서 내려앉는다. 막이 걷힌 뒤 전차 뒤 150m에서 전투 시점까지 두 번에 나눠 내려간다. */
   async function descend(start, focus) {
@@ -17,8 +17,8 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
     world.film.prepareBattle();
     await warm.uploads();
     above.position.set(focus.x - 160 * Math.sin(start.yaw), focus.y + 150, focus.z - 160 * Math.cos(start.yaw));
-    await flight.descend(above, focus, undefined, true);
-    await flight.descend(prepared.camera, prepared.target, 550);
+    await flight.descend(above, focus, undefined, true, light.landed.session, .8);
+    await flight.descend(prepared.camera, prepared.target, 550, false, light.landed.session);
     performance.mark('서울 하강 완료');
   }
   async function landingReady(start, cover) {
@@ -32,6 +32,23 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
     await warm.landingView(focus, flight.now.camera);
     focus.y = ground(x, z);
     return focus;
+  }
+  async function to(center, progress, operation, cover) {
+    const start = operation ? spots.planned(operation) : spots.site(center);
+    const pose = flight.now ? undefined : cameras.state;
+    let focus;
+    if (flight.now) focus = await landingReady(start, cover);
+    else {
+      if (!session.prepared) models()?.catch(() => {});
+      await world.prepareBattle(start.at, progress);
+    }
+    progress(.66);
+    if (!session.prepared) await warmth.behindCover(start, cover);
+    session.prepared.position(start, pose);
+    if (operation) session.prepared.deploy(operation);
+    if (focus) await descend(start, focus);
+    else await warmth.staged();
+    progress(1);
   }
   return {
     /** 주소로 바로 연 탐색 지도도 로딩에서 전투까지 준비한다. 뒤에 투입할 때 셰이더와 모형을 새로 만들지 않는다. */
@@ -60,22 +77,7 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
         veil(false);
       }
     },
-    async to(center, progress, operation, cover) {
-      const start = operation ? spots.planned(operation) : spots.site(center);
-      const pose = flight.now ? undefined : cameras.state;
-      let focus;
-      if (flight.now) focus = await landingReady(start, cover);
-      else {
-        if (!session.prepared) models()?.catch(() => {});
-        await world.prepareBattle(start.at, progress);
-      }
-      progress(.66);
-      if (!session.prepared) await warmth.behindCover(start, cover);
-      session.prepared.position(start, pose);
-      if (operation) session.prepared.deploy(operation);
-      if (focus) await descend(start, focus);
-      else await warmth.staged();
-      progress(1);
-    },
+    /** 준비하느라 늦은 프레임은 느린 기기로 세지 않는다. */
+    to: (...plan) => hold(() => to(...plan)),
   };
 }

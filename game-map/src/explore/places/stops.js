@@ -1,6 +1,6 @@
 // 정본: [화면 배치](../../../../design/UI-CANON.md#화면-배치)
-/** 장소 판의 단추. 고른 장소의 번호를 들고 있다. */
-export function stopList({ box, status, choose }) {
+/** 장소 판의 단추. 고른 장소의 번호를 들고 있다. `tell` 은 고른 언어로 적는 상태 줄이다. */
+export function stopList({ box, status, tell, choose }) {
   let buttons = [], selected = -1;
   const clear = () => { box.replaceChildren(); buttons = []; };
   return {
@@ -28,7 +28,8 @@ export function stopList({ box, status, choose }) {
     /** 고른 장소를 단추와 상태 줄에 적는다. */
     mark(place) {
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
-      status.textContent = place.live ? '내 위치를 표시합니다.' : place.title + ' 위치를 표시합니다.';
+      if (place.live) tell('내 위치를 표시합니다.');
+      else status.textContent = place.title + ' 위치를 표시합니다.';
     },
     enable(on) { for (const button of buttons) button.disabled = !on; },
   };

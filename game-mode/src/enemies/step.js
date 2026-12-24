@@ -42,10 +42,11 @@ function stepGround(e, dt, ts, rolling) {
   const attacking = !field.attacking || field.attacking(e);
   // 적이 노리는 차. 호위전차를 골랐으면 그 기체다. 원본의 조준 높이는 지면 0m 기준이다.
   const foe = foeOf(e), foeAt = (foe?.root ?? tankRoot).position, foeY = foe ? foeAt.y + foe.aimY : 3.8 + (field.ready ? tankRoot.position.y : 0);
-  const turretYawErr = e.turretGrp && attacking ? turnTurret(e, foeAt, dt) : 99;
+  const turretYawErr = e.turretGrp ? turnTurret(e, foeAt, dt) : 99;
   spinRotors(e, dt, ts);
   settleRecoil(e, dt);
-  if (e.kind === 'air' && e.chinGunGrp && attacking) turnChinGun(e, foeAt, foeY, dt);
+  // 기수 포도 포탑처럼 쏠 차례와 상관없이 표적을 따라 움직인다.
+  if (e.kind === 'air' && e.chinGunGrp) turnChinGun(e, foeAt, foeY, dt);
   const distToPlayer = e.root.position.distanceTo(foeAt);
   if (attacking && late.enemyFireEnabled && distToPlayer >= 11 && distToPlayer <= 122 && (!field.ready || seesFoe(e))) fireAtFoe(e, foeAt, foeY, distToPlayer, turretYawErr, dt);
   return !crushEnemy(e, rolling, dt);

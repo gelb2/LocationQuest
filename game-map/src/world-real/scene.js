@@ -182,10 +182,10 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
     /** Queues the surroundings fetched after the region opened. `merged` is the region with them. */
     addRing: around.add,
     grow: growth.grow,
-    lower(step) {
-      if (step === 'reflection') water.lower();
-      else if (step === 'shadow') lighting.lower();
-      else film.lower(step);
+    lower(step, on) {
+      if (step === 'reflection') water.lower(on);
+      else if (step === 'shadow') lighting.lower(on);
+      else film.lower(step, on);
     },
   };
 }

@@ -42,6 +42,15 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       tipping.step(dt, trees, fixtures);
       trees.draw();
     },
+    /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */
+    enterStreets() { hooks.avoid = way.avoid; },
+    /** 탐색으로 나갈 때 부른다. 쓰러지던 것은 마저 눕고, 사람은 보이지 않는 전차를 피하지 않는다. */
+    leaveStreets() {
+      hooks.avoid = undefined;
+      tipping.step(60, trees, fixtures, false);
+      trees.draw();
+      way.reset();
+    },
     restoreStreets() {
       const again = memory.tiles();
       reset();
@@ -50,13 +59,14 @@ export function wireStreets(renderer, world, prepared, lifetime) {
   };
   const links = {
     keep(mesh) { fixtures.know(mesh); cars.know(mesh); cuts.know(mesh); },
-    avoid: way.avoid,
+    cutOff: way.cutOff,
     planted(tile) { trees.plant(tile.planting.kit); memory.plant(tile); },
   };
-  const previous = { keep: hooks.keep, avoid: hooks.avoid, planted: hooks.planted };
+  const previous = { keep: hooks.keep, planted: hooks.planted, cutOff: hooks.cutOff };
   Object.assign(field, api);
   Object.assign(hooks, links);
   lifetime.defer(() => {
+    if (hooks.avoid === way.avoid) hooks.avoid = undefined;
     // 타일 종료 콜백은 파괴 모형을 회수한 뒤 호출될 수 있다.
     for (const key of Object.keys(links)) if (hooks[key] === links[key]) hooks[key] = previous[key];
     for (const key of Object.keys(api)) if (field[key] === api[key]) {

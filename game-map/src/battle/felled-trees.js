@@ -104,17 +104,17 @@ export function felledTrees(lifetime, tipping) {
     }
     fill(swinging, isSwinging);
   }
-  /** 카메라에 드는 쓰러진 나무만 담는다. 보이는 나무가 그대로이면 다시 올리지 않는다. */
+  /** 카메라에 드는 쓰러진 나무만 담는다. 보이는 나무가 그대로이면 다시 올리지 않는다. 카메라를 주지 않으면 모두 담는다. */
   function show(camera) {
     if (!felled.length && !seenTrees) return;
-    camera.updateMatrixWorld();
-    sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    camera?.updateMatrixWorld();
+    if (camera) sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let n = 0, same = seenTrees >= 0;
     for (let i = felled.length - 1; i >= 0; i--) {
       const tree = felled[i];
       if (!tree.kept) continue;
       ball.center.set(tree.x, tree.y, tree.z); ball.radius = tree.height + tree.spread;
-      if (!sight.intersectsSphere(ball)) continue;
+      if (camera && !sight.intersectsSphere(ball)) continue;
       if (shown[n] !== i) { shown[n] = i; same = false; }
       n++;
     }

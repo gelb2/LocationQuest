@@ -18,3 +18,8 @@ def check_ai_guide(request, origin, cookie):
     status, text = page("/account", Cookie=cookie)
     assert status == 200 and 'href="/account/ai"' in text and "Claude·ChatGPT에 연결하는 방법" in text
     print("AI 연결 안내가 연결 주소, Claude·ChatGPT 순서와 요금제 조건, 허락하는 일, 게임에서만 하는 일과 끊는 법을 보이고 내 기록에서 열립니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
