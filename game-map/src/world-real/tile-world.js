@@ -13,6 +13,7 @@ import { tileFrame } from '../mapped/tile-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { shotsIn } from '../mapped/shots.js';
 import { loadTile, tileLayers, tileNames, tileScene } from '../mapped/load-tiles.js';
+import { steadyFetch } from '../mapped/steady-fetch.js';
 import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
@@ -155,10 +156,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
   const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
   const requiredTiles = publishedBuildingTiles(city, index, editor);
-  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker }) : Promise.resolve(emptySettings());
+  // 조각과 건물 설정이 함께 쓴다. 하나라도 받고 있으면 다른 요청이 늦어도 끊지 않는다.
+  const steady = steadyFetch();
+  const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, fetcher: steady, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
   const named = tileNames(base, index, { signal });
-  const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, unpack: unpackInWorker });
+  const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, fetcher: steady, unpack: unpackInWorker });
   const requestLayers = request => named(request.id, entry => requestNamed(request, entry));
   // loadTile rejects on the first failed layer. Stop the other transfers before retrying.
   async function requestNamed({ id, controller, packedLayers }, entry) {
