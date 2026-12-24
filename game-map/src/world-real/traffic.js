@@ -10,8 +10,9 @@ const gap = 95;
 /** 트럭 묶음의 이름. 광고 트럭(ads/trucks.js)이 이 묶음의 자리를 읽는다. */
 export const truckName = 'Moving trucks';
 
-/** `drive` 는 전투가 있는 지도가 준다: 전투가 화면에 있는 동안 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
-export function* trafficSteps(group, data, height, drive) {
+/** `battle` 은 전투가 있는 지도가 준다(battle/drivers.js). `meet` 는 차를 세울 때 한 번 알리고, `lost` 는 전투에서 잃은 차인지 답한다.
+ * `drive` 는 전투가 화면에 있는 동안에만 답한다. 그때는 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다. */
+export function* trafficSteps(group, data, height, battle) {
   const routes = driveRoutes(data).map(points => {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
@@ -27,7 +28,8 @@ export function* trafficSteps(group, data, height, drive) {
   });
   if (!cars.length) return { update() {}, light() {}, keepClear() {} };
   yield;
-  const kinds = ['sedan', 'suv', 'sedan', 'truck', ...drive ? ['van'] : []], kindOf = index => kinds[(cars[index].color + index) % kinds.length], material = carMaterial('Moving cars');
+  const kinds = ['sedan', 'suv', 'sedan', 'truck', ...battle ? ['van'] : []], kindOf = index => kinds[(cars[index].color + index) % kinds.length], material = carMaterial('Moving cars');
+  battle?.meet({ routes, cars, kindOf });
   const bodies = [...new Set(kinds)].map(kind => {
     const own = cars.map((car, index) => [car, index]).filter(([, index]) => kindOf(index) === kind);
     const mesh = new THREE.InstancedMesh(carModel(kind), material, Math.max(1, own.length));
@@ -89,8 +91,8 @@ export function* trafficSteps(group, data, height, drive) {
 
   return {
     update(seconds) {
-      const crew = drive?.(routes, cars, kindOf, seconds);
-      if (crew?.driving) {
+      const crew = battle?.drive(seconds);
+      if (crew) {
         spread.makeEmpty();
         for (let index = 0; index < cars.length; index++) {
           const here = crew.pose(index, model);
@@ -120,7 +122,7 @@ export function* trafficSteps(group, data, height, drive) {
         // Where two streets meet, the later car waits out of sight instead of overlapping.
         const taken = placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
         placed[index].copy(model.position);
-        model.scale.setScalar(taken || car.route.still || crew?.lost(index) ? 0 : 1);
+        model.scale.setScalar(taken || car.route.still || battle?.lost(index) ? 0 : 1);
         model.updateMatrix();
         if (shade.visible) shade.setMatrixAt(index, model.matrix);
         for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));

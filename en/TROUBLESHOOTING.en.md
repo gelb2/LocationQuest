@@ -462,7 +462,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Cause:** Work piled into one frame: utility pole, hydrant and bench models rebuilt per tile; bus stop models and name plates made at once; building models with 1-byte normals read vertex by vertex instead of as arrays (20 to 29ms); decompression on the main thread (14 to 26ms); sign images uploaded through another canvas (40ms per strip in Safari).
 - **Fix:** Build models once and copy, spread assembly over frames ([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). Move decompression to a worker ([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). Upload buffers over 3MB hidden in pieces and large images in 2MB strips ([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [sheet upload](../game-map/src/world-real/sheet-upload.js)). Rewriting one transparency texture makes Safari wait for the previous frame, so four are rotated.
 - **Before and after:** large model read 20 to 29ms → 10 to 16ms. Sign upload median 3ms, max 8ms → median 1ms, max 1ms. Frames with over 17ms of computation 16 → 9 (mac mini WebKit, 1920×1080 at 2x, 60s, average of four alternating runs).
-- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/tile-weave.test.js game-map/src/cut-soup.test.js`.
 
 ### Planters, name plates and models of a new tile pile into one frame
 
@@ -575,9 +575,9 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Symptom:** After entering exploration from the first screen, moving to another neighborhood shows only white box buildings, even after 30 seconds. A map opened directly by address is fine (v1.0.59).
 - **Cause:** The battle shader queue hides new tiles and shows them again only from battle frames. Once the first screen had prepared the battle, the queue also hid tiles during exploration, where no battle frame comes.
 - **Wrong at first:** The first fix ([`fccfcddbc`](https://github.com/gelb2/LocationQuest/commit/fccfcddbc)) only asked whether a battle was running. Loading draws the battle view in advance and counts as battle, so tiles arriving then were still hidden.
-- **Fix:** The queue opens when battle enters the screen and closes when it leaves, showing every remaining tile ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed), [shader queue](../game-map/src/battle/weave-queue.js)).
+- **Fix:** The queue first opened only while battle was on screen ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed)). It then moved into the shared map. Exploration, battle, and flight frames all work through the same queue, and the map keeps drawing while any tile part is hidden. One module does all the hiding and showing ([hiding and showing](../game-map/src/world-real/tile-shown.js), [shader queue](../game-map/src/world-real/tile-weave.js)).
 - **Before and after (Mac mini Chrome 1440×900, box buildings within 700m of the focus point 30 seconds after moving):** Hongdae 3,391 → 0, Namsan 718 → 0, Jamsil 1,237 → 0, Gangnam Station 999 → 0, Nowon 2,736 → 0.
-- **Check again:** `node --test game-map/src/battle-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
+- **Check again:** `node --test game-map/src/tile-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
 
 ### Box buildings remain at the edges of the phone map
 

@@ -465,7 +465,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 - **원인:** 한 프레임에 일이 몰렸다. 전봇대·소화전·벤치 모형을 조각마다 다시 빚고, 정류장 모형과 이름판을 한 번에 만들고, 1바이트 법선으로 담은 건물 모형은 배열째 읽지 못해 점을 하나씩 읽었다(20~29ms). 압축 풀기가 화면 스레드에서 14~26ms였다. 간판 그림을 다른 캔버스를 거쳐 올리면 Safari가 띠 하나에 40ms 멈췄다.
 - **고친 것:** 모형은 한 번 빚어 베끼고, 조립은 여러 프레임에 나눈다([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). 압축 풀기는 작업 스레드로 옮긴다([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). 3MB 넘는 버퍼는 숨긴 채 나눠 올리고 큰 그림은 2MB 띠로 올린다([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [그림 나누기](game-map/src/world-real/sheet-upload.js)). 투명도 그림 한 장을 고쳐 쓰면 Safari가 앞 프레임을 기다려, 네 장을 돌려 쓴다.
 - **전후:** 큰 모형 읽기 20~29ms → 10~16ms. 간판 올리기 중간 3·최대 8ms → 중간 1·최대 1ms. 계산이 17ms를 넘은 장면 16번 → 9번(맥미니 WebKit 1920×1080 두 배 화면 60초, 번갈아 네 번 평균).
-- **다시 확인:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+- **다시 확인:** `node --test game-map/src/sheet-upload.test.js game-map/src/tile-weave.test.js game-map/src/cut-soup.test.js`.
 
 ### 새 조각의 화단·이름판·모형이 한 장에 몰린다
 
@@ -578,9 +578,9 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 - **증상:** 첫 화면에서 탐색으로 들어가 동네를 옮기면 흰 상자 건물만 서 있고 30초가 지나도 그대로다. 주소로 바로 연 지도에서는 나지 않는다(v1.0.59).
 - **원인:** 전투의 셰이더 줄이 새 조각을 숨기고, 전투 프레임에서만 엮어 다시 보인다. 첫 화면이 전투를 미리 준비하면 탐색 중에도 줄이 조각을 숨겼고, 다시 켜는 프레임은 오지 않았다.
 - **먼저 틀린 것:** 전투 중인지를 묻는 조건 하나로 막은 첫 고침([`fccfcddbc`](https://github.com/gelb2/LocationQuest/commit/fccfcddbc))은 로딩이 전투 화면을 미리 그리는 동안 전투 중으로 읽혀, 그때 들어온 조각을 숨겼다.
-- **고친 것:** 줄은 전투가 화면에 들어올 때 열리고 물러날 때 닫힌다. 닫을 때 남은 조각을 모두 보인다([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed), [셰이더 줄](game-map/src/battle/weave-queue.js)).
+- **고친 것:** 먼저 줄을 전투가 화면에 있는 동안에만 열어 막았다([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed)). 그다음 줄을 공용 지도로 옮겼다. 탐색·전투·비행의 프레임이 모두 같은 줄을 엮고, 숨은 조각이 남아 있으면 지도가 그림을 이어 그린다. 숨기고 보이는 일은 한 모듈만 한다([숨기고 보이기](game-map/src/world-real/tile-shown.js), [셰이더 줄](game-map/src/world-real/tile-weave.js)).
 - **전후(맥미니 Chrome 1440×900, 옮기고 30초 뒤 보는 곳에서 700m 안의 상자 건물):** 홍대 3,391 → 0채, 남산 718 → 0채, 잠실 1,237 → 0채, 강남역 999 → 0채, 노원 2,736 → 0채.
-- **다시 확인:** `node --test game-map/src/battle-weave.test.js`. 화면은 `node verification/check-explore-move.mjs <로컬 주소> <기록 폴더> chrome desktop`.
+- **다시 확인:** `node --test game-map/src/tile-weave.test.js`. 화면은 `node verification/check-explore-move.mjs <로컬 주소> <기록 폴더> chrome desktop`.
 
 ### 휴대폰 탐색 화면의 가장자리에 상자 건물이 남는다
 
