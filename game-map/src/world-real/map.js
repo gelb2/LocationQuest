@@ -281,7 +281,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         try { await world.warmBattleScene(battle.camera, output, prepare, false, progress); }
         finally { output.dispose(); }
         await firstFrame(renderer, world, battle.camera);
-        await waitForUploads(renderer.getContext(), signal);
+        await waitForUploads(renderer.getContext(), signal, undefined, progress);
       }, signal));
       await world.settleMemory();
       startingBattle = false;
@@ -689,10 +689,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       } finally { world.reserveLandingView(); }
     }
     // Let Metal finish the submitted uploads while the map is still flying.
-    async function finishFlightUploads() {
+    async function finishFlightUploads(waiting) {
       settlingFlight = true;
       try {
-        await waitForUploads(renderer.getContext(), signal);
+        await waitForUploads(renderer.getContext(), signal, undefined, waiting);
       } finally {
         settlingFlight = false;
       }
@@ -756,7 +756,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await session.prepareGpu();
           if (!flyover || covered) {
             await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
-            await waitForUploads(renderer.getContext(), signal);
+            await waitForUploads(renderer.getContext(), signal, undefined, cover?.waiting);
           }
           session.opened(false);
           lifetime.defer(() => session.destroy());
@@ -783,14 +783,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           finally { prepared.previewLights(false); }
           await warming;
           world.film.prepareBattle();
-          await waitForUploads(renderer.getContext(), signal);
+          await waitForUploads(renderer.getContext(), signal, undefined, next);
           // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
           await prepare(() => {
             prepared.previewLights(true);
             try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
             finally { prepared.previewLights(false); }
           });
-          await waitForUploads(renderer.getContext(), signal);
+          await waitForUploads(renderer.getContext(), signal, undefined, next);
         } finally { output.dispose(); }
       }, signal));
     }
@@ -852,7 +852,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await firstFrame(renderer, world, flyover.camera);
           primingDisplay = true;
           try {
-            const frames = await prepareFlightDisplay(drawFlight, finishFlightUploads, signal);
+            const frames = await prepareFlightDisplay(drawFlight, () => finishFlightUploads(progress), signal);
             performance.mark('서울 비행 화면 제출', { detail: { frames } });
           } finally {
             primingDisplay = false;
@@ -987,7 +987,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           await whileLoading(async progress => {
             let reached;
             await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
-            await warmBattle(start, { count: progress, until });
+            await warmBattle(start, { count: progress, waiting: progress, until });
             until.throwIfAborted();
             await warmStaged(progress, until);
           }, signal, document, 90000);

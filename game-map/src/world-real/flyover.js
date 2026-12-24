@@ -187,21 +187,22 @@ export function preparationQueue(budget = 4, frame = requestAnimationFrame, now 
   });
 }
 
-/** 마지막 제출까지 끝나야 다음 화면을 연다. GPU를 기다리는 동안에도 로딩은 그린다. */
-export async function waitForUploads(gl, signal, frame = requestAnimationFrame, now = () => performance.now()) {
+/** 마지막 제출까지 끝나야 다음 화면을 연다. GPU를 기다리는 동안에도 로딩은 그린다.
+ *  막을 걷을 때 끊기지 않게 하는 기다림이라, 연결이 살아 있으면 늦어도 실패로 치지 않는다.
+ *  새 결과가 없으면 끝나는 준비(`whileLoading`) 안에서는 `waiting`으로 아직 기다리는 중임을 알린다. */
+export async function waitForUploads(gl, signal, frame = requestAnimationFrame, waiting) {
   signal?.throwIfAborted();
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!fence) throw new Error('GPU 준비 확인을 시작할 수 없습니다.');
   try {
     gl.flush();
-    const deadline = now() + 10000;
     for (;;) {
       signal?.throwIfAborted();
       if (gl.isContextLost()) throw new Error('GPU 준비 중 그래픽 연결이 끊겼습니다.');
       const state = gl.clientWaitSync(fence, 0, 0);
       if (state === gl.CONDITION_SATISFIED || state === gl.ALREADY_SIGNALED) return;
       if (state !== gl.TIMEOUT_EXPIRED) throw new Error('GPU 준비를 확인하지 못했습니다.');
-      if (now() >= deadline) throw new Error('GPU 준비 확인 시간이 지났습니다.');
+      waiting?.();
       await new Promise(frame);
     }
   } finally { gl.deleteSync(fence); }
