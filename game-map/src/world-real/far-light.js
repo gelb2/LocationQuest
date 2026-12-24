@@ -94,8 +94,11 @@ export const farOnly = text => text + `
 					#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )
 						vec3 at = vDirectionalShadowCoord[ i ].xyz / vDirectionalShadowCoord[ i ].w;
 						at.z += directionalLightShadows[ i ].shadowBias;
-						if ( farShadow && all( greaterThanEqual( at.xy, vec2( 0.0 ) ) ) && all( lessThanEqual( at, vec3( 1.0 ) ) ) )
-							lit *= mix( 1.0, texture( directionalShadowMap[ i ], at ), directionalLightShadows[ i ].shadowIntensity );
+						if ( farShadow && all( greaterThanEqual( at.xy, vec2( 0.0 ) ) ) && all( lessThanEqual( at, vec3( 1.0 ) ) ) ) {
+							// The shadow map fades out at its edge, as in atmosphere.js.
+							vec2 rim = min( at.xy, 1.0 - at.xy );
+							lit *= mix( 1.0, texture( directionalShadowMap[ i ], at ), directionalLightShadows[ i ].shadowIntensity * smoothstep( 0.0, 0.08, min( rim.x, rim.y ) ) );
+						}
 					#endif
 					farDirect += lit;
 					if ( farMetal ) farGlint += lit * BRDF_GGX( directionalLights[ i ].direction, geometryViewDir, normal, material );

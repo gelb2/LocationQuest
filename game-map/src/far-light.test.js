@@ -66,3 +66,9 @@ test('금속은 먼 길에서도 해와 등의 반짝임과 하늘 그림을 남
   assert.equal(end.match(/if \( farMetal \) farGlint \+= lit \* BRDF_GGX/g).length, 2);
   assert.match(end, /material\.roughness > 0\.45 && ! farMetal \? /);
 });
+
+test('먼 길의 그림자도 그림자 지도의 가장자리에서 같은 폭으로 옅어진다', async () => {
+  await import('./world-real/atmosphere.js');
+  const [, width] = THREE.ShaderChunk.shadowmap_pars_fragment.match(/shadowIntensity \* smoothstep\(0\., (\.\d+), min\(shadowEdge\.x, shadowEdge\.y\)\)/);
+  assert.equal(Number(farOnly('').match(/smoothstep\( 0\.0, (0\.\d+), min\( rim\.x, rim\.y \) \)/)[1]), Number(width));
+});
