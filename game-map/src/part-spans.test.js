@@ -204,6 +204,22 @@ test('먼 기와지붕은 가까운 지붕과 상자가 같고, 구간마다 둘
   assert.ok(sent(b, 2) > 0);
 });
 
+test('셰이더가 높이를 정하는 먼 땅은 적어 준 높이로 거르고, 당겨 그리는 산줄기는 보는 끝보다 멀어도 보낸다', () => {
+  const ground = new THREE.PlaneGeometry(9600, 9600, 40, 40).rotateX(-Math.PI / 2), spans = cellSpans(ground, 2400, [-120, 1000]), still = new THREE.Matrix4();
+  const starts = new Int32Array(64), counts = new Int32Array(64), camera = eye(0, 0);
+  camera.far = 2000; camera.updateProjectionMatrix();
+  const sent = within => { chooseSpans(spans, still, camera, 520, starts, counts, within); return spans.total; };
+  assert.ok(spans.count >= 16 && spans.count <= 25);
+  assert.ok(spans.boxes[1] === -120 && spans.boxes[4] === 1000);
+  const plain = sent();
+  assert.ok(plain > 0 && plain < ground.index.count);
+  spans.squeezed = true;
+  assert.ok(sent() > plain);
+  assert.equal(sent(() => false), 0);
+  spans.beyond = true;
+  assert.ok(sent(() => false) > plain);
+});
+
 test('물가는 꼭짓점을 그대로 두고 색인만 칸으로 나눈다', () => {
   const group = new THREE.Group(), bank = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 12, 12).rotateX(-Math.PI / 2).toNonIndexed(), material), { position } = bank.geometry.attributes;
   bank.name = 'Wet banks';

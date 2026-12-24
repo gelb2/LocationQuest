@@ -3,6 +3,7 @@ import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
+import { cellSpans } from './part-spans.js';
 import { hanMask } from './far-han.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -11,6 +12,8 @@ import { tier, touch } from './picture-size.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
+// The heights come from a texture in the shader, so a square of the ground is as tall as the city's lowest and highest ground (m).
+const landHeights = [-120, 1000];
 // Boxes stand within this many metres of the aim; a new set is picked when the aim moves a step.
 const boxReach = 2600, cityReach = 15500, boxStep = 240;
 // 터치 기기의 전투는 그리는 끝에 다시 고르는 간격을 더한 거리까지만 상자를 고른다. 그 밖은 셰이더가 버리는 상자다.
@@ -247,6 +250,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geometry, material);
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
+  geometry.userData.spans = cellSpans(geometry, 480, landHeights);
   // The river's mirror leaves out this layer.
   mesh.layers.set(detailLayer);
   const edge = farGroundEdge(first, pitch, material);
@@ -277,6 +281,16 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     const x = boxes.x[i] * step, z = boxes.z[i] * step;
     if (models?.some(([, mx, mz, radius]) => (x + boxX - mx) ** 2 + (z + boxZ - mz) ** 2 < radius * radius)) continue;
     buckets[Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket))].push(i);
+  }
+  /** Whether a tile whose boxes were left out at the last pick is no longer built. Tiles outside the 5 × 5 window stand past the end of what is drawn. */
+  function lost(cells, corner, size) {
+    const right = Math.round((pickedFor.x - corner[0]) / size), down = Math.round((pickedFor.z - corner[1]) / size);
+    for (let i = 0; i < 25; i++) {
+      if (!(pickedFor.cells >> i & 1)) continue;
+      const column = i % 5 + right, line = Math.floor(i / 5) + down;
+      if (column >= 0 && column < 5 && line >= 0 && line < 5 && !(cells >> (line * 5 + column) & 1)) return true;
+    }
+    return false;
   }
   const found = [];
   function pick(camera, target, inner, outer, cells, cx, cz, size, aerial) {
@@ -426,6 +440,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       diffuseColor.rgb *= .62;`);
   };
   uniforms.farRidgeInner = { value: 800 };
+  ridgeGeometry.userData.spans = Object.assign(cellSpans(ridgeGeometry, 2400, landHeights), { beyond: true, squeezed: true });
   const ridge = new THREE.Mesh(ridgeGeometry, ridgeMaterial);
   Object.assign(ridge, { frustumCulled: false, name: 'Far ridges', visible: false });
   ridge.layers.set(detailLayer);
@@ -468,6 +483,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         uniforms.farAim.value.set(target.x, target.z);
       }
       if (!shown) return;
+      geometry.userData.spans.beyond = outer > 1e8;
       mesh.position.set(sx, 0, sz);
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
@@ -475,10 +491,11 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
       const shaderMask = battle || flight;
-      const near = shaderMask ? -1 : inner, reach = battle ? Math.min(1850, touch ? Math.ceil((outer + boxStep) / 200) * 200 : 1850) : outer, mask = shaderMask ? 0 : cells;
+      // In battle a box on a built tile is left out of the list, whatever its distance: the shader would only fold it away. A tile that is taken down again starts a new pick.
+      const near = flight ? -1 : battle ? Infinity : inner, reach = battle ? Math.min(1850, touch ? Math.ceil((outer + boxStep) / 200) * 200 : 1850) : outer, mask = flight ? 0 : cells;
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
-          pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||
+          pickedFor.inner !== near || pickedFor.outer !== reach || (battle && !flight ? lost(cells, corner, size) : !flight && pickedFor.cells !== mask) ||
           pickedFor.size !== size || pickedFor.aerial !== aerial || pickedFor.flying !== flight) {
         Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
         pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);

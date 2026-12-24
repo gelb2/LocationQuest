@@ -11,7 +11,7 @@ import { boxOf } from '../mapped/area-index.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
-import { assembleBuildingDetails, rooftopLists, veilSkyline } from '../world-real/building-details.js';
+import { assembleBuildingDetails, rooftopLists } from '../world-real/building-details.js';
 import { assembleBuildings, assembleFoundations } from '../world-real/buildings.js';
 import { cutPointCounts, withCutPoints as quiet } from './cut-points.js';
 import { GeometryBatch } from '../world-real/geometry.js';
@@ -383,7 +383,6 @@ export function wireRuins(renderer, world) {
     erase(tile, item.id, mesh => !isShell(mesh), b.saved);
     if (!b.bare) strip(b);
     if (b.special) tile.planting?.fell((px, pz) => field.gap(b, px + tile.offset[0], pz + tile.offset[1]) < .2); // 옥상 정원의 나무
-    veilSkyline(tile.skyline, item.id, true);
     tile.replaced.add(item.id);
     tile.special = undefined;
     if (!hooks.fallen.has(tile.id)) hooks.fallen.set(tile.id, new Set());
@@ -657,7 +656,6 @@ export function wireRuins(renderer, world) {
         restoreModel(b);
         drop(b);
         world.roofs?.unveil(b.tile, b.id);
-        veilSkyline(b.tile.skyline, b.id, false);
         // 무너지며 적은 것만 뺀다. 모형이 선 자리의 표시를 지우면 다음에 맞을 때 보통 건물이 선다.
         if (hooks.fallen.get(b.tile.id)?.delete(b.item.id)) b.tile.replaced.delete(b.item.id);
         b.tile.special = undefined;

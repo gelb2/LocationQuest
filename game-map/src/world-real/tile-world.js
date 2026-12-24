@@ -367,6 +367,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         han.group.visible = false;
         han.light(profile);
         scene.add(han.group);
+        spans.attach(han.group, true);
         return han;
       }, error => {
         if (!signal?.aborted && !closed) console.error(error);
@@ -390,6 +391,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       far = ground;
       far.light(profile);
       scene.add(ground.mesh);
+      spans.attach(ground.mesh, true);
     }, async error => {
       if (aim) await beforeMapRetry(signal);
       if (signal?.aborted || closed) return;
@@ -925,10 +927,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         traffic.light(profile.glow);
         tile.light.push(() => traffic.light(profile.glow));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
-        tile.tick.push(seconds => {
+        tile.tick.push((seconds, camera) => {
           // 셰이더를 준비하는 동안 켜면 화면에 그리며 엮느라 한 장에 165ms까지 멈춘다.
           group.visible = !group.userData.warming && !group.userData.weaving && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
-          if (group.visible) traffic.update(seconds);
+          if (group.visible) traffic.update(seconds, camera);
         });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },

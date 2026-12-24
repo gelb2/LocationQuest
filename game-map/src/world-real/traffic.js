@@ -4,10 +4,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
 import { carMaterial, carModel } from './car-model.js';
 import { paints } from './parked-cars.js';
+import { touch } from './picture-size.js';
 
 const gap = 95;
 /** 트럭 묶음의 이름. 광고 트럭(ads/trucks.js)이 이 묶음의 자리를 읽는다. */
 export const truckName = 'Moving trucks';
+/** 터치 기기는 4.5m 차가 화면에서 이보다 작아지면 단순한 모형으로 그린다. 세로 663화소 화면의 46화소로, 전투의 보통 시야각에서 80m 안팎이다. */
+const plainCar = 46 / 663;
+/** 화면 옆으로 이만큼(m) 벗어난 차까지 그린다. 강 거울은 같은 방위를 아래에서 보므로 이 여유 안에 든다. */
+const beside = 16;
 
 /** `drive` 는 전투를 켠 지도가 준다: 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다(battle/drivers.js). */
 export function* trafficSteps(group, data, height, drive) {
@@ -28,13 +33,17 @@ export function* trafficSteps(group, data, height, drive) {
   const kinds = ['sedan', 'suv', 'sedan', 'truck', ...drive ? ['van'] : []], kindOf = index => kinds[(cars[index].color + index) % kinds.length], material = carMaterial('Moving cars');
   const bodies = [...new Set(kinds)].map(kind => {
     const own = cars.map((car, index) => [car, index]).filter(([, index]) => kindOf(index) === kind);
-    const mesh = new THREE.InstancedMesh(carModel(kind), material, Math.max(1, own.length));
-    // Every body carries colours, so the shared material keeps one shader.
-    mesh.setColorAt(0, paints[0]);
-    own.forEach(([car], slot) => mesh.setColorAt(slot, paints[car.color]));
-    mesh.count = own.length;
-    if (kind === 'truck') mesh.name = truckName;
-    return { mesh, cars: own.map(([, index]) => index) };
+    // 가까운 모형과 먼 모형. 화면에 드는 차만 앞에서부터 담으므로 자리마다 어느 차인지 적는다.
+    const fleets = [carModel(kind), ...touch ? [carModel(kind, true)] : []].map(model => {
+      const mesh = new THREE.InstancedMesh(model, material, Math.max(1, own.length));
+      // Every body carries colours, so the shared material keeps one shader.
+      mesh.setColorAt(0, paints[0]);
+      mesh.count = own.length;
+      return { mesh, holds: new Int32Array(mesh.count || 1).fill(-1), next: 0, painted: false };
+    });
+    // 광고 트럭은 화면에 들지 않은 트럭까지 같은 차례로 읽는다.
+    if (kind === 'truck') { fleets[0].mesh.name = truckName; fleets[0].mesh.userData.places = new Float32Array(own.length * 16); }
+    return { fleets, cars: own.map(([, index]) => index) };
   });
   yield;
   const soft = imageTexture(64, (ctx, size) => {
@@ -62,7 +71,9 @@ export function* trafficSteps(group, data, height, drive) {
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, size, size);
     }, false), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -9 }), cars.length);
-  const meshes = [shade, lamps, tails, beam, ...bodies.map(({ mesh }) => mesh)], slots = new Map(bodies.flatMap(({ mesh, cars: own }) => own.map((index, slot) => [index, [mesh, slot]])));
+  const under = [shade, lamps, tails, beam], shelves = bodies.flatMap(({ fleets }) => fleets), meshes = [...under, ...shelves.map(({ mesh }) => mesh)];
+  const homes = new Array(cars.length);
+  for (const { fleets, cars: own } of bodies) own.forEach((index, order) => { homes[index] = { fleets, places: fleets[0].mesh.userData.places, order }; });
   // 조각의 차를 모두 싸는 구. 전투에서는 차가 길을 벗어나므로 자리를 받을 때마다 다시 잰다. 구가 시야에 없으면 그 조각의 차를 건너뛴다.
   const spread = new THREE.Box3().setFromPoints(routes.flatMap(route => route.points)), bounds = spread.getBoundingSphere(new THREE.Sphere()), margin = 16;
   bounds.radius += margin;
@@ -84,9 +95,47 @@ export function* trafficSteps(group, data, height, drive) {
     return target.lerpVectors(points[car.part - 1], points[car.part], (at - from) / (marks[car.part] - from || 1));
   }
 
+  const facing = new THREE.Vector3(), right = new THREE.Vector3(), eye = new THREE.Vector3();
+  let wide = 0, plainFrom = 0, looking = false, shown = 0;
+  /** 이번 그림에 담을 차를 고르기 시작한다. 평행 투영이나 카메라가 없는 곳은 모두 담는다. */
+  function open(camera) {
+    looking = Boolean(camera?.isPerspectiveCamera);
+    shown = 0;
+    for (const shelf of shelves) { shelf.next = 0; shelf.painted = false; }
+    if (!looking) return;
+    const { elements } = camera.projectionMatrix;
+    eye.copy(camera.position); facing.set(0, 0, -1).applyQuaternion(camera.quaternion); right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    wide = 1 / elements[0];
+    plainFrom = 4.5 * elements[5] / 2 / plainCar;
+  }
+  /** `model` 에 놓인 차 `index` 를 화면에 들면 담는다. */
+  function settle(index) {
+    const { fleets, places, order } = homes[index], { position: { x, y, z }, scale } = model;
+    model.updateMatrix();
+    if (places) model.matrix.toArray(places, order * 16);
+    if (!scale.x) return;
+    let shelf = fleets[0];
+    if (looking) {
+      const dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, depth = dx * facing.x + dy * facing.y + dz * facing.z;
+      if (depth < -beside || Math.abs(dx * right.x + dy * right.y + dz * right.z) > Math.max(0, depth) * wide + beside) return;
+      if (fleets[1] && dx * dx + dy * dy + dz * dz > plainFrom * plainFrom) shelf = fleets[1];
+    }
+    for (const mesh of under) if (mesh.visible) mesh.setMatrixAt(shown, mesh === shade ? model.matrix : lampOf(index));
+    shown++;
+    const slot = shelf.next++;
+    shelf.mesh.setMatrixAt(slot, model.matrix);
+    if (shelf.holds[slot] !== index) { shelf.holds[slot] = index; shelf.mesh.setColorAt(slot, paints[cars[index].color]); shelf.painted = true; }
+  }
+  function close() {
+    for (const mesh of under) { mesh.count = shown; if (mesh.visible) mesh.instanceMatrix.needsUpdate = true; }
+    for (const { mesh, next, painted } of shelves) { mesh.count = next; if (next) mesh.instanceMatrix.needsUpdate = true; if (painted) mesh.instanceColor.needsUpdate = true; }
+  }
+
   let crew;
   return {
-    update(seconds) {
+    /** `camera` 의 자리는 이 조각의 좌표다. */
+    update(seconds, camera) {
+      open(camera);
       crew ??= drive?.(routes, cars, kindOf);
       if (crew) {
         spread.makeEmpty();
@@ -94,15 +143,11 @@ export function* trafficSteps(group, data, height, drive) {
           const here = crew.pose(index, model);
           if (here) spread.expandByPoint(model.position);
           model.scale.setScalar(here ? 1 : 0);
-          model.updateMatrix();
-          if (shade.visible) shade.setMatrixAt(index, model.matrix);
-          for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));
-          const [body, slot] = slots.get(index);
-          body.setMatrixAt(slot, model.matrix);
+          settle(index);
         }
         spread.getBoundingSphere(bounds);
         bounds.radius += margin;
-        for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+        close();
         return;
       }
       for (const spot of placed) spot.set(1e6, 0, 0);
@@ -118,13 +163,9 @@ export function* trafficSteps(group, data, height, drive) {
         const taken = placed.some(other => Math.abs(other.x - model.position.x) < 6 && other.distanceToSquared(model.position) < 25);
         placed[index].copy(model.position);
         model.scale.setScalar(taken || car.route.still ? 0 : 1);
-        model.updateMatrix();
-        if (shade.visible) shade.setMatrixAt(index, model.matrix);
-        for (const mesh of [lamps, tails, beam]) if (mesh.visible) mesh.setMatrixAt(index, lampOf(index));
-        const [body, slot] = slots.get(index);
-        body.setMatrixAt(slot, model.matrix);
+        settle(index);
       });
-      for (const mesh of meshes) if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+      close();
     },
     /** No car drives between an eye and what it looks at. */
     keepClear(eye, target) {

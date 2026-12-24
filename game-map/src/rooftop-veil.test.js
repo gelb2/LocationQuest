@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, OrthographicCamera, Vector3 } from 'three';
 import { makeRoofProps, roofCapacity, roofLists } from './world-real/roof-props.js';
-import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists, veilSkyline } from './world-real/building-details.js';
+import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists } from './world-real/building-details.js';
 import { gable } from './world-real/residential-roofs.js';
 import { drain } from './world-real/steps.js';
+import { ownership } from './world-real/geometry.js';
 
 const base = { source: 'gis_buildings', use: '단독주택', floors: 2, baseY: 8.3, heightM: 6.2, roof: 'flat', holes: [] };
 const home = (x, name) => {
@@ -123,12 +124,17 @@ test('좁거나 높은 평지붕도 비지 않고, 흡출기는 한 동에 두 �
   for (let i = 0; i < 40; i++) assert.ok(rooftopLists({ ...block, id: 'gis_buildings/4100000' + i }).fan.length / 7 <= 2);
 });
 
-test('먼 옥상 상자는 무너진 건물의 것만 감추고 되돌린다', () => {
-  const mesh = drain(roofSkylineSteps([block, towerBlock], new Set())), matrix = mesh.instanceMatrix.array;
-  const before = [...matrix], hidden = () => Array.from({ length: mesh.count }, (_, i) => matrix[i * 16 + 3]);
-  veilSkyline(mesh, towerBlock.id, true);
-  assert.ok(hidden().some(Boolean) && hidden().some(value => !value));
-  veilSkyline(mesh, towerBlock.id, false);
-  assert.deepEqual([...matrix], before);
-  veilSkyline(undefined, block.id, true);
+test('먼 옥상 상자는 건물마다 주인이 있고 밑면이 없으며, 칸마다 화면을 보는 면만 보낼 수 있다', t => {
+  const before = { ...ownership };
+  t.after(() => Object.assign(ownership, before));
+  ownership.on = true;
+  const mesh = drain(roofSkylineSteps([block, towerBlock], new Set())), { owners, spans } = mesh.geometry.userData, { position, normal, seat } = mesh.geometry.attributes;
+  assert.deepEqual(owners.map(([id]) => id).sort(), [block.id, towerBlock.id].sort());
+  assert.equal(owners.reduce((sum, [, , count]) => sum + count, 0), position.count);
+  assert.ok(spans.turns);
+  assert.equal(mesh.geometry.index.count % 30, 0, '상자 하나는 다섯 면이다');
+  for (let i = 0; i < position.count; i++) {
+    assert.ok(normal.getY(i) > -.01);
+    assert.ok(Math.hypot(position.getX(i) - seat.getX(i), position.getZ(i) - seat.getY(i)) < 4.6);
+  }
 });

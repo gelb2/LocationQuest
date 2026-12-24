@@ -63,8 +63,9 @@ export function adTrucks({ scene, material, body, layer, fit, lamp }) {
       for (let f = 0; f < fleets.length && count < most; f++) {
         const mesh = fleets[f];
         if (!mesh.parent?.visible || !mesh.parent.parent?.visible) continue;
-        const from = mesh.instanceMatrix.array, { elements: e } = mesh.matrixWorld;
-        for (let i = 0; i < mesh.count && count < most; i += every) {
+        // 화면에 들지 않은 트럭도 자리는 모두 적혀 있다(traffic.js). 묶음에는 화면에 드는 차만 있어 차례가 바뀐다.
+        const from = mesh.userData.places ?? mesh.instanceMatrix.array, total = from.length / 16, { elements: e } = mesh.matrixWorld;
+        for (let i = 0; i < total && count < most; i += every) {
           const at = i * 16, px = from[at + 12] + e[12], pz = from[at + 14] + e[14];
           // 부서졌거나 비켜 있는 차는 크기가 0이다.
           if (Math.abs(px - x) > reach || Math.abs(pz - z) > reach || from[at] ** 2 + from[at + 2] ** 2 < .1) continue;

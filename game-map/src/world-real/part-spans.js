@@ -346,11 +346,11 @@ function* packedSteps(meshes, wide, facing, borrow) {
   return mesh;
 }
 
-/** 땅의 색인을 64m 칸으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. */
-export function cellSpans({ index, attributes: { position: { array: at } } }) {
+/** 땅의 색인을 `cell` m 칸(보통 64m)으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. 높이를 셰이더가 정하는 땅은 `heights` 로 가장 낮은 곳과 높은 곳을 준다. */
+export function cellSpans({ index, attributes: { position: { array: at } } }, size = cell, heights) {
   const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3);
   for (let i = 0; i < count; i += 3) {
-    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / cell) * 4096 + Math.floor(at[a + 2] / cell);
+    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / size) * 4096 + Math.floor(at[a + 2] / size);
     let lot = lots.get(key);
     if (!lot) lots.set(key, lot = { size: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] });
     lot.size += 3;
@@ -358,6 +358,7 @@ export function cellSpans({ index, attributes: { position: { array: at } } }) {
   }
   const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true }, sorted = new array.constructor(count);
   let from = 0, n = 0;
+  if (heights) for (const { box } of lots.values()) [box[1], box[4]] = heights;
   for (const lot of lots.values()) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
   for (let i = 0; i < count; i += 3) { const lot = lots.get(keys[i / 3]); for (let k = 0; k < 3; k++) sorted[lot.next++] = array[i + k]; }
   index.array = sorted;
@@ -376,9 +377,9 @@ function attributeOf(name, form, array) {
 
 /** 묶음 이름. 이 이름의 메시만 묶는다. 이름이 재질을 정한다. */
 const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'], [farRoofs, farRoofs], ['Fortress wall', 'Fortress wall'],
-  ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel']];
+  ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel'], ['Footbridges', 'Footbridges']];
 /** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 64m 칸으로 나눈다. */
-const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
+const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Footbridges', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
 /** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠나 묶음 이름). 등진 면은 앞면이나 지붕에 가려 있다. */
 const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
 /** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
@@ -425,6 +426,7 @@ const dropped = touch ? spanPixels : 0;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
+ * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js). */
 export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
@@ -434,16 +436,18 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   }
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
+  // 눈 쪽으로 당겨 그리는 산줄기는 카메라가 보는 끝보다 멀어도 보인다.
+  const sides = spans.squeezed ? 20 : 24;
   let drawn = 0, total = 0, end = -1;
   for (let i = 0; i < spans.count; i++) {
     if (spans.asleep?.[i]) continue;
     const b = i * 6;
     let out = false;
-    for (let p = 0; p < 24 && !out; p += 4) {
+    for (let p = 0; p < sides && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
     }
     if (out) continue;
-    if (within) {
+    if (within && !spans.beyond) {
       square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
       if (!within(square)) continue;
     }
@@ -505,8 +509,8 @@ export function spanSender(renderer, within, region) {
   };
   const choose = (mesh, camera, height, near, side) => {
     const { userData: { spans }, drawRange } = mesh.geometry;
-    // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
-    if (drawRange.count !== Infinity) return;
+    // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다.
+    if (!spans || drawRange.count !== Infinity) return;
     drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, dropped);
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
@@ -532,10 +536,11 @@ export function spanSender(renderer, within, region) {
   }
   return {
     hang,
-    attach(root) {
+    /** `far` 면 구간이 있는 메시만 건다. 먼 땅의 나머지는 그리는 끝 밖에서도 보인다. */
+    attach(root, far = false) {
       root.traverse(mesh => {
         const spans = mesh.geometry?.userData.spans;
-        if (!spans) { if (within) shorten(mesh); return; }
+        if (!spans) { if (within && !far) shorten(mesh); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
         const most = spans.count * (spans.turns ? turned : 1);
         if (most > counts.length) { starts = new Int32Array(most * 2); counts = new Int32Array(most * 2); }

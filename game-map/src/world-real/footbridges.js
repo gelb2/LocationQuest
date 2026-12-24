@@ -106,6 +106,7 @@ export function assembleFootbridges(group, rows, ground, detail) {
   }
   if (!parts.index.length) return;
   const mesh = new THREE.Mesh(parts.build(), partsMaterial('Footbridges', detail, [0, 0, 0]));
+  mesh.name = 'Footbridges';
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 }

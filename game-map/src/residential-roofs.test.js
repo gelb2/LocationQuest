@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix4, OrthographicCamera, Vector3 } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { gable, drawGable, lowHome } from './world-real/residential-roofs.js';
 import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
 import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
@@ -65,16 +65,20 @@ test('wide roofs share the positions of stair enclosures and tanks on a rotated 
   placeRoof(lists, flat, wallFrame(...flat.ring), hashId(flat.id));
   const mesh = drain(roofSkylineSteps([flat, house, { ...flat, roof: 'hanok' },
     { ...flat, id: 'excluded' }, { ...flat, holes: [flat.ring.map(([x,z]) => [(x+flat.point[0])/2, (z+flat.point[1])/2])] }], new Set(['excluded'])));
-  assert.equal(mesh.count, 2);
-  const matrix = new Matrix4();
-  for (const [i, list] of [lists.stair, lists.cistern].entries()) {
-    mesh.getMatrixAt(i, matrix);
-    const [x, y, z] = list;
-    assert.ok(Math.abs(matrix.elements[12] - x) < .001 && Math.abs(matrix.elements[14] - z) < .001);
-    assert.ok(Math.abs(matrix.elements[13] - matrix.elements[5]/2 - y) < .001);
-    assert.ok(Math.abs(matrix.elements[2]/matrix.elements[0] - .75) < .001);
+  const { position, seat } = mesh.geometry.attributes, boxes = new Map();
+  for (let i = 0; i < position.count; i++) {
+    const key = seat.getX(i).toFixed(3) + ',' + seat.getY(i).toFixed(3);
+    if (!boxes.has(key)) boxes.set(key, []);
+    boxes.get(key).push([position.getX(i), position.getY(i), position.getZ(i)]);
   }
-  mesh.dispose();
+  assert.equal(boxes.size, 2);
+  for (const [x, y, z] of [lists.stair, lists.cistern]) {
+    const box = [...boxes].find(([key]) => { const [u, v] = key.split(',').map(Number); return Math.hypot(u - x, v - z) < .002; })[1];
+    assert.ok(Math.abs(Math.min(...box.map(point => point[1])) - y) < .001);
+    // 건물과 같은 방향으로 놓인다: 벽을 따라가는 축에서 가장 먼 점이 열이다: 끝면 넷, 윗면 둘, 옆면 둘씩.
+    const along = box.map(([u, , v]) => (u - x) * .8 + (v - z) * .6), most = Math.max(...along);
+    assert.equal(along.filter(value => Math.abs(value - most) < .001).length, 10);
+  }
   mesh.geometry.dispose();
   mesh.material.dispose();
 });

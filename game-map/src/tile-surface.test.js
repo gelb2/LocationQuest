@@ -183,10 +183,11 @@ test('원경 지면과 상자는 조각 표시와 동시에 같은 셰이더 비
   update(tile, false);
   assert.equal(buildings.geometry.instanceCount, 0);
   update(tile, true);
-  assert.equal(buildings.geometry.instanceCount, 1);
+  assert.equal(buildings.geometry.instanceCount, 0, '전투에서도 지어진 조각의 상자는 목록에서 뺀다');
   assert.equal(shader.uniforms.farCells.value, 4100);
   tile.slot.tile = building(tile.id);
   update(tile, true);
+  assert.equal(buildings.geometry.instanceCount, 1, '조각을 내리면 상자가 돌아온다');
   assert.equal(farCells.value, 4);
   assert.equal(edge.visible, true);
   camera.userData.seoulFlight = true;
