@@ -34,7 +34,7 @@ export async function splitPack(body, { file, progress }) {
 /** 비행 조각의 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
  * 저장소를 쓸 수 없거나 자리가 모자라면 이 페이지가 쓰는 동안만 브라우저의 Blob으로 둔다. */
 export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
-  const held = new Map(), coming = new Map(), count = { done: 0, total: 0 };
+  const held = new Map(), coming = new Map(), asked = new Map(), count = { done: 0, total: 0 };
   let shelf, watcher;
   const opened = (async () => {
     try { shelf = await store?.open(shelfName); } catch { /* 저장소를 막은 브라우저 */ }
@@ -51,6 +51,8 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
       await shelf.put(path, new Response(bytes));
       held.set(path, { size: bytes.length });
     } catch { held.set(path, { size: bytes.length, blob: new Blob([bytes]) }); }
+    asked.get(path)?.();
+    asked.delete(path);
   }
 
   /** 저장소를 훑어 온전한 묶음의 파일만 쓰기로 하고 나머지는 지운다. 파일이 하나라도 없어진 묶음은 다시 받는다. 돌려주는 것은 다시 받을 묶음이다. */
@@ -103,7 +105,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
   return {
     /** 받은 양을 MB로 알린다. 늦게 불러도 지금 값을 바로 준다. */
     watch(listener) { watcher = listener; if (count.total) tell(); },
-    /** 묶음을 둘씩 받는다. `packs` 는 조각 목록(tiles/index.json)의 `flight.packs` 이고, 처음 보일 조각이 앞에 있다. */
+    /** `packs` 는 조각 목록(tiles/index.json)의 `flight.packs` 이고, 처음 보일 조각이 맨 앞에 있다. 첫 묶음을 혼자 받고 나머지를 둘씩 받는다. */
     async receive(base, packs, signal) {
       count.total += packs.reduce((sum, pack) => sum + pack.bytes, 0);
       const works = packs.map(pack => {
@@ -119,22 +121,33 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
       await opened;
       const missing = new Set(await survey(base, packs).catch(() => packs)), waiting = works.filter(({ pack }) => missing.has(pack));
       for (const work of works) if (!missing.has(work.pack)) { for (const id of work.pack.tiles) coming.delete(id); work.resolve(); }
-      await Promise.all([0, 1].map(async () => {
-        for (let work; (work = waiting.shift());) {
-          await receivePack(base, work.pack, signal).then(work.resolve, work.reject);
-          for (const id of work.pack.tiles) coming.delete(id);
-        }
-      }));
+      async function next() {
+        const work = waiting.shift();
+        if (!work) return false;
+        await receivePack(base, work.pack, signal).then(work.resolve, work.reject);
+        for (const id of work.pack.tiles) coming.delete(id);
+        return true;
+      }
+      if (waiting[0] === works[0]) await next();
+      await Promise.all([0, 1].map(async () => { while (await next()); }));
       // 하나를 못 받아도 나머지는 끝까지 받은 뒤에 알린다.
       await Promise.all(works.map(({ promise }) => promise));
     },
-    /** `fetch` 와 같게 부른다. 묶음에 든 조각은 묶음이 올 때까지 기다렸다가 저장소에서 꺼낸다. 없는 파일은 서버에서 받는다. */
+    /** `fetch` 와 같게 부른다. 묶음에 든 조각은 묶음에서 그 파일이 나오는 대로 꺼낸다. 없는 파일은 서버에서 받는다. */
     async fetch(url, options) {
       const path = pathOf(url);
       if (!held.has(path)) {
         const id = path.match(/\/(?:tiles|meshes)\/(-?\d+_-?\d+)[-/]/)?.[1];
         // 묶음을 못 받았으면 파일을 하나씩 받아 본다.
-        if (coming.has(id)) await coming.get(id).catch(() => {});
+        if (coming.has(id)) {
+          let arrived = asked.get(path)?.arrived;
+          if (!arrived) {
+            let open;
+            arrived = new Promise(resolve => { open = resolve; });
+            asked.set(path, Object.assign(open, { arrived }));
+          }
+          await Promise.race([arrived, coming.get(id).catch(() => {})]);
+        }
         options?.signal?.throwIfAborted();
       }
       return held.has(path) && await take(path) || fetcher(url, options);

@@ -127,3 +127,27 @@ test('조각을 다시 받을 때는 저장분을 버리고, 묶음을 못 받�
   assert.match(source, /wait: async signal => \{ await shelf\.forget\(id\); await beforeMapRetry\(signal\); \}/);
   assert.match(source, /if \(!packed\) await receiveTiles\(base, index, flightIds/);
 });
+
+test('묶음을 다 받기 전에도 먼저 온 조각은 바로 꺼내고, 첫 묶음은 혼자 받는다', async () => {
+  const both = pack('flight/0-555555555555.bin', [mesh, roads], ['1_1', '2_1']), asked = [];
+  let finish;
+  const held = new Promise(resolve => { finish = resolve; }), size = both.body.length - 100;
+  const shelf = mapShelf({ store: memory(), fetcher: async url => {
+    asked.push(url.replace(base, ''));
+    if (!url.endsWith(both.file)) return server([])(url);
+    let step = 0;
+    return new Response(new ReadableStream({ async pull(control) {
+      if (step++ === 0) return control.enqueue(new Uint8Array(both.body.subarray(0, size)));
+      await held;
+      control.enqueue(new Uint8Array(both.body.subarray(size)));
+      control.close();
+    } }));
+  } });
+  const done = shelf.receive(base, [both, two]);
+  assert.equal(await (await shelf.fetch(base + mesh[0])).text(), 'mesh');
+  assert.deepEqual(asked, [both.file]);
+  finish();
+  await done;
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
+  assert.deepEqual(asked, [both.file, two.file]);
+});
