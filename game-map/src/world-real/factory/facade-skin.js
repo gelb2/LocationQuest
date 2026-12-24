@@ -1,7 +1,7 @@
 // 외벽 재질 하나(모든 창 종류가 함께 쓴다): 벽 마감은 꼭짓점의 skin이 고른 마감 배열에서, 창은 칸 안의 사각형 한 장(윈도우 종류)에서 온다.
 // 창 안쪽 방·커튼·반사·빗물 자국의 셰이더는 facade-material.js(광주가 쓰는 것)의 창 셰이더를 같은 식으로 옮겼고,
 // 달라진 점: 벽 색을 마감 배열 x 꼭짓점 색으로 칠하고, 창틀 색과 창 간격(bay)을 꼭짓점이 주며, 세로 때는 창턱 아래와 처마 아래에서만 흐른다.
-// 꼭짓점 속성: skin = (마감 번호, 창 번호, 간격 x20, 0), tint = (벽 R, G, B, 마모 x255), trim = (창틀 R, G, B, 때 x255), 모두 부호 없는 8비트이고 정규화하지 않는다.
+// 꼭짓점 속성: skin = (마감 번호, 창 번호, 간격 x20, 아파트 표시 + 벽 번호 x2), tint = (벽 R, G, B, 마모 x255), trim = (창틀 R, G, B, 때 x255), 모두 부호 없는 8비트이고 정규화하지 않는다.
 import * as THREE from 'three';
 import { facadeGrid } from '../../mapped/facade-grid.js';
 import { hashId } from '../../mapped/spatial.js';
@@ -77,9 +77,7 @@ const windowDepth = ({ corner, span, depth }) => `
 
 const curtainNight = `
       // 같은 방의 유리칸은 함께 밝히고 창틀과 블라인드는 빛을 막는다.
-      vec2 windowPixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${size}.;
-      vec2 windowCell = floor(uvBay) * vec2(${columns}., -${rows}.) + floor(windowPixel / vec2(25., 42.));
-      float room = paneNoise(vec2(floor(windowCell.x / 3.), windowCell.y) + vRim.z * 37.);
+      float room = paneNoise(vec2(floor(windowCell.x / 3.), windowCell.y) + wallKey);
       totalEmissiveRadiance = emissive * vec3(.62, .57, .48) * pane * aGlass
         * step(.60, room) * (.60 + .28 * shade) * (1. - .72 * cover);
     `, roomNight = `
@@ -138,7 +136,11 @@ function skinMaterial(name, key, library, detail, map, glass) {
       vec2 uvBay = vec2(vMapUv.x / bay, max(vMapUv.y, .003));
       vec2 paneAt, paneEdge, roomShift, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
       vec3 paneSide = vec3(0.);
-      float aptWall = vSkin.w > .5 ? 1. : 0.;
+      // 네 번째 값의 첫 비트는 아파트, 나머지는 벽 번호다. 창의 칸 번호에 벽 번호와 건물 값을 더해 커튼과 불빛의 자리를 벽마다 바꾼다.
+      // 꼭짓점 값은 화소마다 아주 조금 흔들리므로 정수로 되돌려 쓴다. 해시에 그대로 넣으면 한 창 안에서도 값이 튄다.
+      float wallMark = floor(vSkin.w + .5), wallNumber = floor(wallMark / 2.), aptWall = wallMark - wallNumber * 2.;
+      vec2 windowPixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${size}.;
+      vec2 windowCell = floor(uvBay) * vec2(${columns}., -${rows}.) + floor(windowPixel / vec2(25., 42.)), wallKey = vec2(wallNumber, floor(vRim.z * 100. + .5));
       float wallLen = vMapUv.x * ${facadeGrid.width.toFixed(1)} + vRim.x;
       // 아파트: 길이 9 m 안의 짧은 벽(측벽)에는 계단실 창 한 줄뿐이고, 긴 벽은 세 칸마다 한 칸이 창 없는 세로 벽 띠다.
       float bandCol = floor(uvBay.x * ${columns}.);
@@ -166,7 +168,7 @@ function skinMaterial(name, key, library, detail, map, glass) {
       vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
       float pane = paneEdge.x * (1. - paperWindow);
       float wearK = vTint.a / 255., dirtK = vTrim.a / 255. * (vSkin.y < .5 ? .6 : 1.);
-      float tenant = paneNoise(floor(vMapUv * vec2(${columns}., ${rows}.)) + floor(vMapUv) * 3.);
+      float tenant = paneNoise(windowCell + wallKey);
       float kind = fract(tenant * 5.7), fold = fract(tenant * 17.), shade = fract(tenant * 41.);
       vec3 cloth = shade < .3 ? vec3(.80, .74, .60) : shade < .55 ? vec3(.84, .83, .78) : shade < .75 ? vec3(.66, .57, .45) : shade < .9 ? vec3(.50, .56, .62) : vec3(.74, .58, .55);
       float fine = 1. - smoothstep(.15, .5, max(length(dFdx(paneAt)), length(dFdy(paneAt))) * 18.);
