@@ -98,6 +98,10 @@ Region data is used for the 2D map, place markers, and the 3D map that opens a s
 
 The 3D map streams terrain tiles across Gwangju in a single coordinate system, with no region boundaries ([Continuous map](#seamless-map)). Region data is used for the 2D map, place markers, and 3D mode with `tiles=0`.
 
+## Dust overdraw
+
+Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
+
 ## Shadows
 
 Sunlight shadows use a single depth map from one directional light. [Lighting](../../game-map/src/world-real/lighting.js) · [Shadow filtering](../../game-map/src/world-real/shadow-filter.js)
