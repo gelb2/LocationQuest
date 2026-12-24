@@ -68,6 +68,10 @@ test('음악 플레이어가 화면에 적는 한국어 문구는 세 언어에 
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '').replace(/new Error\('[^']*'\)/g, '');
   const texts = [...source.matchAll(/'([^'\n]*)'|="([^"$\n]*)"/g)].map(([, quoted, attribute]) => quoted ?? attribute).filter(text => hangul.test(text));
   assert.ok(texts.length > 25);
+  // 상태 안내는 한국어 원문으로 적어야 세 언어로 옮겨진다. 다른 말로 적으면 네 언어에 그대로 나온다.
+  const words = [.../const words = \{([\s\S]*?)\};/.exec(source)[1].matchAll(/(\w+): '([^']*)'/g)];
+  assert.ok(words.length > 8);
+  assert.deepEqual(words.filter(([, , text]) => !hangul.test(text)).map(([, name]) => name), []);
   for (const [name, { ui }] of Object.entries(others)) assert.deepEqual([...new Set(texts)].filter(text => !Object.hasOwn(ui, text)), [], name);
 });
 
