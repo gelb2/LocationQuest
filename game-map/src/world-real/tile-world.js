@@ -73,6 +73,7 @@ import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
+import { standingTiles, warmTurns } from './warm-turns.js';
 import { rehearseStreet, streetMaterials } from './street-rehearsal.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
@@ -219,7 +220,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   signal?.throwIfAborted();
   const kit = treeKit(renderer);
   lifetime.defer(kit.dispose);
-  const world = new THREE.Group();
+  const world = new THREE.Group(), standing = standingTiles(world);
   scene.add(world);
   const sky = riverSky();
   scene.add(sky.mesh);
@@ -520,6 +521,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tiles.delete(tile.id);
     renderer.shadowMap.needsUpdate = true;
     for (let i = warming.length; i--;) if (warming[i].tile === tile) warming.splice(i, 1);
+    standing.close(tile.group);
     const groups = [tile.group, ...leaveParts(tile)];
     if (gradual) retire.start(tile.id, groups);
     else release(groups);
@@ -1502,12 +1504,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
     const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
       const last = drawn?.get(mesh);
-      if (last && last[0] === mesh.geometry && last[1] === mesh.material) return false;
-      if (!once) return true;
-      // 셰이더는 재질과 물체의 종류마다 하나다. 같은 것을 물체마다 다시 준비하지 않는다.
-      const kind = shaderKind(mesh);
-      return !once.has(kind) && once.add(kind);
+      return !(last && last[0] === mesh.geometry && last[1] === mesh.material);
     });
+    const gone = standing.watch(meshes);
+    // 셰이더는 재질과 물체의 종류마다 하나다. 같은 것을 물체마다 다시 준비하지 않는다.
+    const byKind = new Map();
+    for (const mesh of meshes) {
+      const kind = once && !gone(mesh) ? shaderKind(mesh) : mesh;
+      if (byKind.has(kind)) byKind.get(kind).push(mesh); else byKind.set(kind, [mesh]);
+    }
+    const kinds = [...byKind.values()];
     // 완료를 알려 주지 않는 GPU(갤럭시의 Xclipse)에서 compileAsync는 준비된 재질도 10ms씩 기다린다. 이어지는 draw가 어차피 끝을 기다린다.
     const tells = renderer.extensions?.has('KHR_parallel_shader_compile') !== false;
     function compile(mesh) {
@@ -1572,16 +1578,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         lights.pop();
       }
     }
-    // 컴파일을 하나씩 기다리면 병렬 컴파일을 지원하지 않는 장치에서 메쉬마다
-    // 한 번씩 타이머를 기다린다. 제출 순서와 프레임당 작업 한도는 유지한다.
-    for (let first = 0; first < meshes.length; first += 8) {
-      if (stopped()) return;
-      const batch = meshes.slice(first, first + 8), made = lastProgram(renderer);
-      await Promise.all(batch.map(mesh => schedule(() => compile(mesh))));
-      if (tells) await programsReady(renderer, made, stopped);
-      for (const mesh of batch) await schedule(() => { draw(mesh); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); });
-      onBatch?.();
-    }
+    await warmTurns(kinds, {
+      compile, gone, stopped, schedule, onBatch,
+      ready() { const made = lastProgram(renderer); return async () => { if (tells) await programsReady(renderer, made, stopped); }; },
+      draw(mesh) { draw(mesh); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); },
+    });
   }
 
   function light(next, nextProfile, floor) {
@@ -1797,7 +1798,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     warmExplore(camera, output, schedule, made) {
       const roots = made ?? scene.children.filter(object => object !== world);
       if (!made) for (const tile of tiles.values()) if (tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, undefined, made ? undefined : new Set());
+      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, undefined, !made);
     },
     warmBattleScene(camera, output, schedule, unitsOnly, onBatch) {
       if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);
