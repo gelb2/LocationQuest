@@ -247,14 +247,14 @@ for (const han of [false, true]) {
     late.enemyFireEnabled = false;
     deploy();
     const foe = enemy('heavy', 30, 240); foe.hp = foe.maxHp = 1e9;
-    const swam = new Set(), depths = [], speeds = [], { units } = escort, ring = shapes[0].turretYaw.position.y;
+    const swam = new Set(), depths = [], speeds = [], { units } = escort;
     let fired = 0, held = 0;
     run(75, cross(205, () => {
       for (const u of units) {
         assert.ok(u.root.position.y > -8, '강바닥 아래로 꺼짐');
         if (!inRiver(u, 70, 150)) continue;
         swam.add(u.index);
-        if (u.ford.phase === 1) { depths.push(u.root.position.y + ring - u.ford.surface); speeds.push(u.speed); }
+        if (u.ford.phase === 1) { depths.push(u.ford.surface - u.root.position.y); speeds.push(u.speed); }
       }
     }));
     held = units.filter(u => gapOf(u) < 32).length;
@@ -262,8 +262,7 @@ for (const han of [false, true]) {
     assert.equal(swam.size, 4, '물로 건넌 수');
     assert.equal(held, 4, units.map(u => [u.way, u.root.position.x.toFixed(), u.root.position.z.toFixed()]).join(' / '));
     assert.ok(units.every(u => u.live && !u.ford.phase && Math.abs(u.root.position.y) < .3), '둑 위에 섬');
-    const mainRing = 3.72;
-    for (const each of depths) assert.ok(Math.abs(each - (ring - fordDepth * ring / mainRing)) < .4, '포탑 고리가 수면에서 ' + each);
+    for (const each of depths) assert.ok(Math.abs(each - fordDepth) < .2, '우리 전차와 같은 깊이 ' + each);
     assert.ok(Math.max(...speeds) <= steeringPolicy.maxFwd * fordSpeed * 3 + .01);
     assert.ok(fired > 0);
   });

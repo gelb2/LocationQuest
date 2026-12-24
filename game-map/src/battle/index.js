@@ -107,7 +107,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const rods = makeRods({ shared: dust.shared, noise });
   lifetime.defer(rods.dispose);
   for (const mesh of rods.meshes) scene.draw(mesh);
-  const [{ fordEffects }, { fordDepth }] = await Promise.all([import('./ford-effects.js'), import('./ford.js')]);
+  const { fordEffects } = await import('./ford-effects.js');
   signal?.throwIfAborted();
   const ford = fordEffects();
   lifetime.defer(() => ford.dispose());
@@ -236,7 +236,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const escort = apart ? undefined : openEscort({ field, tank: tankRoot.position, lifetime });
   const squad = escort && createEscort({ shapes: escort.tanks, launch: escort.deploy, idle: escort.idle, tank: tankRoot, enemies, policy: late.steeringPolicy });
   ford.join({ root: tankRoot, chassis: chassisPivot, ford: field.ford, share: 1, speed: () => late.steeringPolicy.linearVel, live: () => true });
-  if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.ford.depth / fordDepth, speed: () => unit.speed, live: () => unit.live });
+  // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
+  if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
   if (escort) {
     scene.draw(escort.draw.group);
     escort.onReady = squad.onReady;

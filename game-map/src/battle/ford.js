@@ -25,8 +25,8 @@ export function fordSupport(feet, x, z, yaw, pitch, roll, at) {
   return floor;
 }
 
-/** 차 한 대의 도하 상태. 우리 전차와 호위전차가 같은 규칙을 쓴다. `share` 는 우리 전차에 견준 포탑 고리의 높이다. 작은 차도 고리가 수면에 걸린다. */
-export const createFord = (share = 1) => ({ surface: 0, phase: 0, wet: false, ahead: 0, floor: 0, depth: fordDepth * share });
+/** 차 한 대의 도하 상태. 우리 전차와 호위전차가 같은 규칙을 쓴다. */
+export const createFord = () => ({ surface: 0, phase: 0, wet: false, ahead: 0, floor: 0 });
 export function restFord(ford) { ford.phase = ford.ahead = 0; ford.wet = false; }
 /** 물에 닿거나 잠긴 동안의 속도 배율. */
 export const fordPace = ford => ford.ahead || ford.phase > 0 ? fordSpeed : 1;
@@ -60,7 +60,7 @@ export function fordHeight(field, ford, p, land, dt) {
   ford.phase = fordPhase(ford.phase, wet, dt);
   if (!ford.phase) return land;
   const blend = fordBlend(ford.phase), dry = wet ? ford.floor : land;
-  return dry + (ford.surface - ford.depth - dry) * blend;
+  return dry + (ford.surface - fordDepth - dry) * blend;
 }
 let bankField, bankY;
 const bank = (x, z) => fordDepthAt(bankField, x, z, bankY) < 0 ? bankField.height(x, z, bankY) : -Infinity;

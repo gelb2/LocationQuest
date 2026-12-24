@@ -7,7 +7,6 @@ import { spawnWreckDebris } from '../enemies/combat.js';
 import { knockOut, releaseWrecks } from '../enemies/wrecks.js';
 import { field } from '../field/hook.js';
 import { createFord, restFord } from '../../../game-map/src/battle/ford.js';
-import { turretYaw as mainRing } from '../tank/hull.js';
 import { rockPitch, rockRoll, rollPull, settleRock } from '../tank/rock.js';
 import { cannon, createGunnery, makeGuns } from './fire.js';
 import { body, createMarch, feet } from './move.js';
@@ -42,7 +41,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
     way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadLong: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
     shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
-    feet, wade: false, ashore: false, ford: createFord(shape.turretYaw.position.y / mainRing.position.y),
+    feet, wade: false, ashore: false, ford: createFord(),
     speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, lostFor: 0,
   }));
   const march = createMarch({ field, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
