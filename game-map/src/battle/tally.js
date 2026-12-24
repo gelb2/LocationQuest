@@ -26,16 +26,16 @@ export function wireTally(world) {
   };
   field.add = key => add(s.street, key);
   field.onShot = (kind, enemy, owner) => { add(s.shots, kind); if (enemy && owner?.foe) s.escort.aimed++; if (enemy) field.argos?.engagement(enemy.country); };
-  field.onHit = (shot, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitGround }) => {
+  field.onHit = (shot, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitBoard, hitGround }) => {
     field.blame = shot.owner?.escort ? 'escortDeploy' : shot.owner?.prey ? 'iffSpoof' : undefined;
-    const on = hitPlayer ? '탱크' : hitEscort ? '호위전차' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitGround ? '땅' : '소멸';
+    const on = hitPlayer ? '탱크' : hitEscort ? '호위전차' : directHitEnemy ? '적' : directHitBuilding ? (directHitBuilding.isDeck ? '다리' : '건물') : hitBoard ? '광고판' : hitGround ? '땅' : '소멸';
     add(s.hits[shot.kind] ??= {}, on);
     if (hitPlayer) field.argos?.hit(shot.kind, shot.owner?.kind, shot.owner?.calibre, shot.owner?.country);
     if (hitPlayer || directHitEnemy) field.argos?.engagement(hitPlayer ? shot.owner?.country : directHitEnemy.country);
-    if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer || hitEscort ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
+    if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer || hitEscort || hitBoard ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
     if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7);
   };
-  field.onCollapse = b => { if (b.isDeck) s.decks++; else { s.buildings++; field.argos?.collapse(); } field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };
+  field.onCollapse = b => { field.boards?.collapse(b); if (b.isDeck) s.decks++; else { s.buildings++; field.argos?.collapse(); } field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };
   field.onFall = who => add(s.falls, who);
   field.note = (text, p) => { if (s.notes.length < 400) s.notes.push(`${field.clock.toFixed(1)}s ${text} (${p.x.toFixed(0)}, ${p.z.toFixed(0)})`); };
   field.report = () => ({ seed: field.seed, seconds: +field.clock.toFixed(1), ...structuredClone(s), spawnTrace: field.spawnTrace?.report(), alive: enemies.filter(e => e.alive).length });

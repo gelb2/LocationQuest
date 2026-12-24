@@ -1,4 +1,4 @@
-// 정본: [하늘 광고 매체](../../../SKY-ADS-CANON.md#dusksortie-모형과-비행)
+// 정본: [하늘 광고 매체](../../../SKY-ADS-CANON.md#하늘-광고-매체)
 // DuskSortie의 L 30 비행선과 C-130J 수송기 모형을 DuskSortie 원본 코드로 만들어 지도가 읽는 바이너리로 굽는다.
 // DuskSortie 저장소는 읽기만 한다. 지도는 모형 코드를 싣지 않고 이 파일만 받는다(로딩 화면에서 읽는다).
 // node game-map/tools/ads/sky-models.mjs [DuskSortie 저장소]   → game-map/public/ads/sky-models.bin

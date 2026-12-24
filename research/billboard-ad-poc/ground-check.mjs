@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
+import { poseOf, readSites } from '../../game-map/src/ads/sites.js';
 import { tileLayers, tileScene } from '../../game-map/src/mapped/load-tiles.js';
 import { groundSampler } from '../../game-map/src/mapped/spatial.js';
 import { tileFrame } from '../../game-map/src/mapped/tile-index.js';
@@ -21,7 +22,9 @@ await mkdir(output, { recursive: true });
 const project = resolve(new URL('../../', import.meta.url).pathname), port = Number(process.env.LQ_MAP_PORT);
 const tilesBase = join(project, 'game-map/public/cities/seoul/tiles');
 const index = JSON.parse(readFileSync(join(tilesBase, 'index.json'), 'utf8'));
-const sites = JSON.parse(readFileSync(join(project, 'game-map/public/ads/seoul-ground-sites.json'), 'utf8')).sites;
+const regions = JSON.parse(readFileSync(join(project, 'game-map/geodata/cities/seoul/regions.json'), 'utf8'));
+const inside = (id, tile) => { const [west, south, east, north] = regions.find(each => each.id === id).bbox, [lon, lat] = index.tiles[tile].center; return lon > west && lon < east && lat > south && lat < north; };
+const sites = readSites(JSON.parse(readFileSync(join(project, 'game-map/public/ads/seoul-ground-sites.json'), 'utf8')));
 const terrain = new Map();
 function groundAt(tile, x, z) {
   if (!terrain.has(tile)) {
@@ -40,20 +43,21 @@ function groundAt(tile, x, z) {
 // 자리마다 보는 자리(자리 파일의 view: 교차로 가운데·판 앞 등, 없으면 판 앞 `away` m)에 눈높이 `eye` m로 카메라를 세운다.
 // 좌표는 그 구역 틀의 장면 좌표, 높이는 땅 위 높이.
 function shot(site, away, eye) {
-  const frame = tileFrame(index, site.region), [mx, mz] = frame.middle(site.tile), m = site.matrix;
+  const frame = tileFrame(index, regionOf(site)), [mx, mz] = frame.middle(site.tile), m = poseOf(site);
   const centre = [m[12], m[13], m[14]], length = Math.hypot(m[8], m[10]), [nx, nz] = [m[8] / length, m[10] / length];
   const [ex, ez] = away ? [centre[0] + nx * away, centre[2] + nz * away] : site.view;
   const target = [centre[0] + mx, centre[1] - groundAt(site.tile, centre[0], centre[2]), centre[2] + mz];
   return { eye: [ex + mx, eye, ez + mz], target };
 }
-const pick = (test, region = 'jongno') => sites.find(site => site.region === region && test(site));
+const regionOf = site => regions.find(each => inside(each.id, site.tile))?.id ?? area;
+const pick = (test, region = 'jongno') => sites.find(site => inside(region, site.tile) && test(site));
 const spotOf = (site, name) => {
   // 판이 선 타일의 가운데를 장소로 걸어 그 타일이 먼저 들어서게 한다.
   const [lon, lat] = index.tiles[site.tile].center;
   return `spot=${lat},${lon}&name=${encodeURIComponent(name)}`;
 };
 // 구역을 넘기면 그 구역의 자리 종류마다 하나씩, 그리고 구역 위에서 내려다본 한 장(overview)을 찍는다.
-const kindsHere = [...new Set(sites.filter(site => site.region === area).map(site => site.kind))].filter(kind => !only || only.includes(kind));
+const kindsHere = [...new Set(sites.filter(site => inside(area, site.tile)).map(site => site.kind))].filter(kind => !only || only.includes(kind));
 const views = area === 'jongno' ? [
   ['wall-screen', pick(site => site.kind === 'wall-screen' && site.source === 'rule/crossing'), 0, 1.7, ['day', 'night']],
   ['osm-screen', pick(site => site.source.startsWith('osm/')), 0, 1.7, ['day']],
@@ -74,11 +78,11 @@ const server = createServer((q, r) => {
 
 const cases = [
   { name: 'gwangju', query: 'measure=1&view=3d', seconds: 0 },
-  { name: 'seoul-off', query: `city=seoul&region=${views[0][1].region}&measure=1&view=3d&${spotOf(views[0][1], '광고판 확인')}`, seconds: 0 },
+  { name: 'seoul-off', query: `city=seoul&region=${regionOf(views[0][1])}&measure=1&view=3d&${spotOf(views[0][1], '광고판 확인')}`, seconds: 0 },
 ];
 // 구역을 내려다본 한 장: 실제 길가 시설(강남대로 미디어폴)이 있으면 그 시작 위 35m에서 끝 쪽 길을, 없으면 구역 남쪽 가운데 위 70m에서 북쪽을 본다.
 if (area !== 'jongno' && !only) {
-  const region = JSON.parse(readFileSync(join(project, 'game-map/geodata/cities/seoul/regions.json'), 'utf8')).find(each => each.id === area);
+  const region = regions.find(each => each.id === area);
   const line = JSON.parse(readFileSync(join(project, 'game-map/tools/ads/seoul-real-ads.json'), 'utf8')).lines.find(each => each.region === area);
   const frame = tileFrame(index, area), [w, s0, e0, n] = region.bbox, mid = (w + e0) / 2;
   const [ex, ez] = line ? frame.point(...line.from) : frame.point(mid, s0), [tx, tz] = line ? frame.point(...line.to) : frame.point(mid, (s0 + n) / 2 + (n - s0) / 4);
@@ -88,7 +92,7 @@ if (area !== 'jongno' && !only) {
 for (const [kind, site, away, eye, lights] of views) {
   const { eye: e, target: t } = shot(site, away, eye), place = `eye=${[...e, ...t].map(v => +v.toFixed(1)).join(',')}`;
   for (const light of lights) {
-    cases.push({ name: `seoul-${kind}-${light}`, kind, site: site.id, query: `city=seoul&region=${site.region}&measure=1&view=3d&ads=1&light=${light}&${spotOf(site, '광고판 확인')}&${place}`, seconds: 12, shot: true });
+    cases.push({ name: `seoul-${kind}-${light}`, kind, site: site.id, query: `city=seoul&region=${regionOf(site)}&measure=1&view=3d&ads=1&light=${light}&${spotOf(site, '광고판 확인')}&${place}`, seconds: 12, shot: true });
   }
 }
 
@@ -107,15 +111,15 @@ try {
     await page.locator('[data-landmark]:not([hidden])').first().waitFor({ timeout: 180000 });
     const ready = Date.now() - started;
     await page.waitForTimeout(6000);
-    const entry = { site: item.site, ready, adRequests, errors, groundAds: await page.evaluate(() => Boolean(window.__groundAds)), sites: await page.evaluate(() => window.__groundAds?.sites ?? 0), watched: [] };
+    const entry = { site: item.site, ready, adRequests, errors, groundAds: await page.evaluate(() => Boolean(window.__ads?.()?.ground)), sites: await page.evaluate(() => window.__ads?.()?.ground?.sites ?? 0), watched: [] };
     for (let second = 0; second < item.seconds; second++) {
-      const watched = await page.evaluate(() => window.__groundAds?.watched ?? []);
+      const watched = await page.evaluate(() => window.__ads?.()?.ground?.watched ?? []);
       if (watched.length) entry.watched = watched;
       await page.waitForTimeout(1000);
     }
-    entry.shown = await page.evaluate(() => window.__groundAds?.shown ?? null);
+    entry.shown = await page.evaluate(() => window.__ads?.()?.ground?.shown ?? null);
     entry.view = await page.evaluate(() => window.__view?.() ?? null);
-    entry.log = (await page.evaluate(() => window.__groundAds?.log ?? [])).filter(record => record.site);
+    entry.log = (await page.evaluate(() => window.__ads?.()?.ground?.log ?? [])).filter(record => record.site);
     entry.target = entry.log.find(record => record.site === item.site) ?? null;
     if (item.shot) { entry.file = `ground-${item.name.replace('seoul-', '')}.jpg`; await page.screenshot({ path: join(output, entry.file), type: 'jpeg', quality: 72 }); }
     result.cases[item.name] = entry;

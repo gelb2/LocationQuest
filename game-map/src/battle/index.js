@@ -269,6 +269,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     glow: { halo: shtoraHalo, lens: shtoraLensMat, light: shtoraLight }, hidden: [fcsLinesGroup], cover: () => ink.hide(),
   });
   lifetime.defer(() => bay.dispose());
+  const { wireBoards } = await import('./boards.js');
+  signal?.throwIfAborted();
+  wireBoards(world);
+  lifetime.defer(() => { field.boards = undefined; });
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
   const lockOverlay = openLockOverlay(field, late, camera);
@@ -343,6 +347,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.updateStreets(dt);
       field.updateDrivers(dt);
       field.updateRuins(dt);
+      field.boards.step(dt, camera);
       rods.step(dt);
       dust.update(field.clock); flames.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
@@ -428,6 +433,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },
+    /** 전투를 멈춰 두었다(멈춤 메뉴, 작전 보고). 하늘의 광고 매체도 제자리에 둔다. */
+    get held() { return held || paused || debriefHeld; },
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
       mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
@@ -503,8 +510,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       contacts.show(true);
       idle.start();
     },
+    /** 지도의 광고판을 전투에 넘긴다. */
+    advertise(boards) { field.boards?.use(boards); },
     dispose() {
       debrief.stop();
+      field.boards.settle();
       bay.shut();
       entered = false;
       trace?.pause();

@@ -237,17 +237,23 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     cameras.reset();
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
-    // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 로딩 중에 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
-    let ads;
-    if (tiles && !flyover && !world.board && skyAdsEnabled(tiles.city, view)) {
+    // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
+    // 비행하는 첫 화면은 먼저 보여 주고 그 뒤에서 나눠 준비한다. 착지하기 전에 끝난 것을 확인한다.
+    let ads, adsReady, lastGlow = 0;
+    async function openAds() {
       try {
-        ads = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal });
-        lifetime.defer(() => ads.dispose());
+        const opened = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal, slice: prepare });
+        lifetime.defer(() => opened.dispose());
+        opened.light(lastGlow);
+        ads = opened;
+        prepared?.advertise(ads.ground?.field);
       } catch (error) {
         if (signal?.aborted) throw error;
         console.error(error);
       }
     }
+    const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
+    if (withAds && !flyover) await openAds();
     if (flyover) {
       cameras.release();
       relight();
@@ -281,6 +287,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
+    if (withAds && flyover) (adsReady = openAds()).catch(() => {});
 
     const route = makeRouteLine(world.scene, world.travelAt);
     lifetime.defer(route.dispose);
@@ -343,8 +350,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // Measuring tools read the triangles of each mesh and where the camera is from here.
       window.__scene = world.scene;
       window.__timings = () => world.timings?.();
-      window.__skyAds = ads?.sky;
-      window.__groundAds = ads?.ground;
+      window.__ads = () => ads;
       // Close-up inspection (tools/closeups.mjs): a place's scene point with its ground, the camera, the lens and the picture without the air and grade.
       window.__point = (latitude, longitude) => { const [x, z] = scenePoint(data.manifest, longitude, latitude); return [x, ground(x, z), z]; };
       // closeups has already checked the sight line. Use its eye even beyond the ordinary map's 34 m limit.
@@ -540,7 +546,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
       world.beforePicture(camera);
-      ads?.update(now, camera, world.film.picture.depthTexture, reduced);
+      if (!flyover) ads?.update(now, camera, reduced, battle?.held);
       const trace = battle?.trace, filmAt = trace && performance.now();
       trace?.beginGpu();
       battle?.drawn.begin();
@@ -549,7 +555,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const gunAt = trace && performance.now();
       battle?.picture();
       trace?.cost('gunCamera', gunAt);
-      ads?.measure(now, camera, world.film.picture.depthTexture);
+      if (!flyover) ads?.measure(now, camera, world.film.picture.depthTexture);
       if (!battle) markers.draw(camera, active, near);
       measure?.after(now);
       dirty = reflectionUpdated;
@@ -586,7 +592,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       }
       if (suspended && renderer.getContext().isContextLost()) return;
       world.light(named(time), profile, ground(target.x, target.z));
-      ads?.light(profile.glow);
+      lastGlow = profile.glow;
+      ads?.light(lastGlow);
       battle?.light(profile);
     }
     function descend(end, focus, duration, first = false) {
@@ -759,7 +766,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
               progress();
             }
           };
-          await Promise.all([entryAssets, geometry()]);
+          await Promise.all([entryAssets, geometry(), adsReady]);
           phase('scene');
           world.approach(focus);
           world.fly(flyover.camera, flyover.target, 0);
@@ -1007,6 +1014,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       },
       setBattle(on) {
         modeSize = true;
+        ads?.changeMode();
         if (on) {
           flyover = undefined;
           landing = false;
@@ -1015,6 +1023,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.release();
           battle = prepared;
           close = undefined;
+          battle.advertise(ads?.ground?.field);
           battle.enter();
           gatherLights(renderer, world, battle.camera);
         } else {

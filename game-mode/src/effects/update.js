@@ -9,7 +9,7 @@ import { buildingGap, buildingsNear, collapseBuilding, concreteDebris, damageBui
 import { flameStreams, groundFires, igniteGround, projectiles, releaseCasingAt, releaseFireAt, releaseFlameAt, releaseSpriteAt, shellCasings, spawnImpactExplosion, spawnSprite, vfxParticles } from './spawn.js';
 import { retireHull } from '../enemies/wrecks.js';
 import { releaseProjectileAt } from '../weapons/projectile-pool.js';
-import { FLAME, FLAME_FLIGHT, HITS, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
+import { buildingDamageOf, FLAME, FLAME_FLIGHT, HITS, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
 import { fireSalvo, matchesTargetMode } from '../weapons/guns.js';
 import { crushedWrecks, enemies, enemyGroup } from '../enemies/assets.js';
 import { damageEnemy, fireSecondaryWeapons, getEnemyAimPos, spawnWreckDebris } from '../enemies/combat.js';
@@ -243,10 +243,12 @@ export function updateVFX(dt) {
 
     const groundAtProj = sampleTerrainHeight(pr.grp.position.x, pr.grp.position.z, pr.grp.position.y);
     const hitGround = pr.grp.position.y <= groundAtProj + 0.22;
-    if (hitPlayer || hitEscort || directHitEnemy || directHitBuilding || hitGround || pr.age >= pr.maxLife) {
+    // 지도의 거리에 선 광고판(game-map/src/battle/boards.js). 벽에 붙은 판은 상하기만 하고 포탄은 벽까지 간다.
+    const hitBoard = !hitPlayer && !hitEscort && !directHitEnemy && Boolean(field.boards?.strike(pr, dt)) && !directHitBuilding;
+    if (hitPlayer || hitEscort || directHitEnemy || directHitBuilding || hitBoard || hitGround || pr.age >= pr.maxLife) {
       try {
         const hitPt = _tmpHitPt.copy(pr.grp.position), lent = pr.kind === 'main' ? pr.owner?.hits : undefined; // 호위전차 주포의 피해(escort/fire.js)
-        if (field.ready) field.onHit(pr, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitGround });
+        if (field.ready) field.onHit(pr, { hitPlayer, hitEscort, directHitEnemy, directHitBuilding, hitBoard, hitGround });
         const bullet = pr.kind === 'tracer' || pr.kind === 'enemyTracer';
         if (bullet && directHitEnemy) audio.playBulletHit('metal', hitPt);
         else if (bullet && hitGround && !hitPlayer && !hitEscort && !directHitBuilding) audio.playBulletHit('ground', hitPt);
@@ -279,8 +281,7 @@ export function updateVFX(dt) {
           damageEnemy(directHitEnemy, dmg, hitPt);
         }
         if (directHitBuilding) {
-          const bDmg = pr.kind === 'enemyShell' ? 58 : pr.kind === 'enemyRocket' ? HITS.missile.buildingDamage : (lent ?? HITS[pr.kind] ?? HITS.tracer).buildingDamage;
-          damageBuilding(directHitBuilding, bDmg, hitPt, bDir);
+          damageBuilding(directHitBuilding, buildingDamageOf(pr), hitPt, bDir);
         }
         if (!pr.fromEnemy && (lent ?? HITS[pr.kind])?.splashRadiusM > 0) {
           const { splashRadiusM: splashR, splash: splashDmg } = lent ?? HITS[pr.kind];

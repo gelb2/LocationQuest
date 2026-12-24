@@ -14,6 +14,9 @@ export const HITS = {
   mortar120: { damage: 60, jetDamage: 60, splash: 45, splashRadiusM: 13, buildingDamage: 90, splashBuildingDamage: 55 },
   flak20: { damage: 1.8, jetDamage: 5, splash: 1.2, splashRadiusM: 6, buildingDamage: 1 },
 };
+
+/** 날아온 탄 하나가 건물과 광고판에 주는 피해. 주포는 쏜 전차의 값이 따로 있으면(호위전차) 그 값이다. */
+export const buildingDamageOf = shot => shot.kind === 'enemyShell' ? 58 : shot.kind === 'enemyRocket' ? HITS.missile.buildingDamage : (shot.kind === 'main' && shot.owner?.hits || HITS[shot.kind] || HITS.tracer).buildingDamage;
 /** 곡사탄의 비행: 중력(m/s²)과 거리에 따른 비행 시간(초). 공중폭발탄은 `burstM` 높이에서 터진다. */
 export const LOB = {
   mortar120: { gravity: 18, baseS: 2.3, perMetreS: 1 / 110, burstM: 0 },
