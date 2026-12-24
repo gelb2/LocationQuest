@@ -385,6 +385,8 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     }
   } else if (id === 'flamer') {
     const stream = takeFlame();
+    // 쏘기로 한 표적은 줄기가 나는 동안 사거리 선을 넘어 달아나도 불이 닿으면 피해를 받는다.
+    stream.target = tgtObj;
     // 사거리는 화력관제가 재는 점(부포 위 0.75m)에서 잰다.
     stream.from.set(0, 0.75, 0).applyMatrix4(mod.matrixWorld);
     const muz = stream.pos.copy(origin).addScaledVector(fwd, FLAME_FLIGHT.nozzleM).addScaledVector(up, 0.05);

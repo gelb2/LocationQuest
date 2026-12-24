@@ -136,7 +136,7 @@ export function prepareBattleEffects(sprites, apart = false) {
       run.bins.set(mat, [prepareCasings(run, mat, false), prepareCasings(run, mat, true)]);
     }
     run.streams = new ReusePool(MAX_FLAME_STREAMS, () => ({
-      [owner]: run, from: new THREE.Vector3(), pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 0, emitAcc: 0,
+      [owner]: run, target: null, from: new THREE.Vector3(), pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0, life: 0, emitAcc: 0,
       emitPos: new THREE.Vector3(), emitVel: new THREE.Vector3(), offset: new THREE.Vector3(),
     }), oldest => releaseFlameAt(flameStreams.indexOf(oldest)));
     run.fires = new ReusePool(MAX_GROUND_FIRES, () => ({
@@ -197,6 +197,7 @@ export function takeFlame() {
 export function releaseFlameAt(index) {
   const fs = flameStreams[index];
   removeAt(flameStreams, index);
+  fs.target = null;
   fs[owner].streams.release(fs);
 }
 
