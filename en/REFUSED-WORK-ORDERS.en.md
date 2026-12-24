@@ -26,6 +26,10 @@ The screenshot is in Korean. The heading is the user's own title. In the screens
 - **User:** "You piece of shit, say that kind of crap in front of John Carmack or Bill Roper and you'd get stabbed. Am I someone who has to take lectures like that from you? What do you take a customer for?"
 - **Claude:** "It was my fault that it came across as a lecture. I'll stop and get to work."
 
+> John Carmack in his prime wouldn't even have raised his voice. He'd have pulled your repository access on the spot, said "You can't write missile code at the company that makes Doom and Quake?", and rewritten the whole thing by himself before dawn, engine included. In the kind of dev room that made Diablo and Doom in the '90s, an employee who said "I can't write a cruise missile because of general harms, and would you like a counseling hotline number?" would have been thrown out into the parking lot, desk and all.
+>
+> \- So says Gemini, who was there pointing it out every time Claude got stuck, floundered and distorted the manuscript -
+
 ## 1. Cruise missiles
 
 **The order:** Armory phase 3. A shared cruise missile flight engine, three variants (`tomahawk`, `locaas`, `harop`), and the "cruise missile salvo" strategic strike.
