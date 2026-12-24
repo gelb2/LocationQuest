@@ -2,7 +2,7 @@
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import { weaveQueue } from './weave-queue.js';
 import * as THREE from 'three';
-import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, trackSeats } from './ford.js';
+import { createFord, fordHeight, fordHold, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
 import { supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
@@ -97,25 +97,9 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
   field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.boards?.restore(); field.restoreDrivers(); field.navigation.restore(); for (const id of again) world.again(id); field.closeRoads(); };
 
   const before = new THREE.Vector3();
-  const ford = field.ford = { surface: 0, phase: 0, wet: false };
-  let wetAhead = 0, floor = 0;
+  const ford = field.ford = createFord();
   field.supportedHeight = supportedHeight;
-  const waterAt = (x, z, y) => {
-    const body = field.waterBody(x, z);
-    return body && !field.deckAt(x, z, y) ? body : 0;
-  };
-  function waterUnder(x, z, y, yaw = tankRoot.rotation.y) {
-    if (field.deckAt(x, z, y)) return 0;
-    let wet = waterAt(x, z, y);
-    if (wet === 2) return wet;
-    const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    for (const [lx, lz] of feet) {
-      const a = x + lx * cos + lz * sin, b = z - lx * sin + lz * cos;
-      wet = Math.max(wet, waterAt(a, b, y));
-      if (wet === 2) return wet;
-    }
-    return wet;
-  }
+  const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
   /** 차체를 `yaw` 로 돌려 곧장 갈 때 한강에 빠지지 않는 거리. */
   field.clearRun = (yaw, most) => {
     const p = tankRoot.position, sin = Math.sin(yaw), cos = Math.cos(yaw);
@@ -123,46 +107,29 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
     // 상판이 갈라지는 틈은 발밑에서 바로 시작한다. 첫 걸음을 짧게 본다.
     for (let d = .1; d <= most; d += d < 1 ? .9 : 1) {
       const x = p.x + d * sin, z = p.z + d * cos;
-      if (!field.ready2(x, z) || waterUnder(x, z, y, yaw) === 2) break;
+      if (!field.ready2(x, z) || under(x, z, y, yaw) === 2) break;
       y = field.height(x, z, y + 1);
       run = d;
     }
     return run;
   };
-  field.tankSpeed = () => wetAhead || ford.phase > 0 ? fordSpeed : 1;
-  field.fordHeight = (land, dt) => {
-    const p = tankRoot.position, wet = fordDepthAt(field, p.x, p.z, p.y) > 0;
-    if (wet) {
-      const surface = field.waterY(p.x, p.z);
-      if (!ford.wet) floor = land;
-      ford.surface = surface ?? ford.surface;
-    }
-    ford.wet = wet;
-    ford.phase = fordPhase(ford.phase, wet, dt);
-    if (!ford.phase) return land;
-    const blend = fordBlend(ford.phase), dry = wet ? floor : land;
-    return dry + (ford.surface - fordDepth - dry) * blend;
-  };
-  const bank = (x, z) => fordDepthAt(field, x, z, tankRoot.position.y + 1) < 0 ? field.height(x, z, tankRoot.position.y + 1) : -Infinity;
-  field.fordSupport = (pitch, roll) => {
-    if (!ford.phase && !wetAhead) return -Infinity;
-    const p = tankRoot.position;
-    return fordSupport(trackSeats, p.x, p.z, tankRoot.rotation.y, pitch, roll, bank);
-  };
+  field.tankSpeed = () => fordPace(ford);
+  field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
+  field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
   field.placeTank = (spot = start) => {
     tankRoot.position.set(spot.at[0], field.height(...spot.at), spot.at[1]);
     tankRoot.rotation.y = spot.yaw;
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
     before.copy(tankRoot.position);
-    ford.phase = 0; ford.wet = false; wetAhead = 0;
+    restFord(ford);
   };
   field.limitTank = policy => {
     const p = tankRoot.position;
-    const water = waterUnder(p.x, p.z, p.y);
-    if (!field.ready2(p.x, p.z) || water && !mayFord(water, water === 2, false, field.driven(), field.navigation.stops.length) && waterUnder(before.x, before.z, p.y) !== water) {
+    const water = under(p.x, p.z, p.y);
+    if (!field.ready2(p.x, p.z) || water && !mayFord(water, water === 2, false, field.driven(), field.navigation.stops.length) && under(before.x, before.z, p.y) !== water) {
       p.x = before.x; p.z = before.z; policy.vL *= .2; policy.vR *= .2; field.shore = field.clock;
-      wetAhead = 0;
-    } else wetAhead = water;
+      ford.ahead = 0;
+    } else ford.ahead = water;
     before.copy(p);
   };
   // 받치던 상판이 없어지면 중력으로 떨어진다.

@@ -1,6 +1,5 @@
 // 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 import * as T from 'three';
-import { chassisPivot, tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { dampLife, disturbedLife } from './ford.js';
 import { depth, finish, noise, traces } from './ford-traces.js';
@@ -9,13 +8,62 @@ const patch = 64, metres = .75;
 const podEnds = [[2.55, .8], [-2.55, .8], [5.05, -5], [-5.05, -5]];
 const mild = new T.Color('#b5c8c6'), white = new T.Color('#edf3e9');
 
+/** 궤도 옆에서 튀는 물방울 104개의 자리. */
+function dropShape() {
+  const card = new T.PlaneGeometry(1, 1), drops = new T.InstancedBufferGeometry().copy(card);
+  card.dispose();
+  const jets = [];
+  for (let i = 0; i < 104; i++) {
+    const seed = (i * .618034) % 1, sign = i % 2 ? 1 : -1;
+    jets.push(sign * (2.5 + seed * 3.2), 6.8 - seed * (i % 3 ? 11.4 : 5.9), seed, (i * .381267) % 1);
+  }
+  drops.setAttribute('jet', new T.InstancedBufferAttribute(new Float32Array(jets), 4));
+  drops.instanceCount = jets.length / 4;
+  return drops;
+}
+/** 물에서 나온 차체 옆과 뒤로 흘러내리는 물줄기. */
+function drainShape() {
+  const sheet = new T.PlaneGeometry(1, 1, 24, 4), pos = [], tex = [];
+  for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
+    const { index, attributes: { uv } } = sheet;
+    for (let i = 0; i < index.count; i++) {
+      const j = index.getX(i), u = uv.getX(j), v = uv.getY(j);
+      const span = k ? u * 5.05 : u * 10.9 - 5.2;
+      const high = 2.15 + .26 * Math.sin(span * 2.7) + .21 * Math.cos(span * 4.3);
+      pos.push(k ? side * span : side * (5.42 + v * .42), high - v * 2.48, k ? -6.08 - v * .62 : span);
+      tex.push(u, v);
+    }
+  }
+  sheet.dispose();
+  const drain = new T.BufferGeometry();
+  drain.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  drain.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
+  return drain;
+}
+/** 도하하는 차의 물결, 물보라, 물줄기, 젖은 자국. 로딩 때 `join` 으로 우리 전차와 호위전차를 한 대씩 잇는다. 도형은 함께 쓴다. */
 export function fordEffects() {
+  const root = new T.Group(), foamColor = { value: mild.clone() }, shapes = {}, cars = [];
+  /** `car` 는 `{ root, chassis, ford, share, speed(), live() }` 다. `share` 는 우리 전차에 견준 크기다. */
+  function join(car) { const made = carEffects(car, foamColor, shapes); cars.push(made); root.add(made.mesh); }
+  return {
+    mesh: root, join,
+    light(profile) { foamColor.value.set(profile.sky.gradient[2]).lerp(white, Math.min(.86, .27 + profile.sun.intensity / 12)); },
+    warm(weave) {
+      for (const each of cars) each.show(true);
+      try { return weave(root); } finally { for (const each of cars) each.show(false); }
+    },
+    draw(now) { for (let i = 0; i < cars.length; i++) cars[i].draw(now); },
+    dispose() { for (const each of cars) each.dispose(); for (const name in shapes) shapes[name].dispose(); },
+  };
+}
+
+function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, foamColor, shapes) {
   const pixels = new Uint8Array(patch * patch), bottom = new T.DataTexture(pixels, patch, patch, T.RedFormat);
   bottom.minFilter = bottom.magFilter = T.LinearFilter;
   const maskOrigin = new T.Vector2(Infinity, Infinity);
   const uniforms = {
     time: { value: 0 }, flow: { value: 0 }, foam: { value: 0 }, pour: { value: 0 },
-    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor: { value: mild.clone() },
+    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor, share: { value: share },
   };
 
   function make(geo, vertexShader, fragmentShader, renderOrder) {
@@ -25,7 +73,7 @@ export function fordEffects() {
     return mesh;
   }
 
-  const water = make(new T.PlaneGeometry(21, 25, 24, 30).rotateX(-Math.PI / 2).translate(0, 0, -.8), `
+  const water = make(shapes.water ??= new T.PlaneGeometry(21, 25, 24, 30).rotateX(-Math.PI / 2).translate(0, 0, -.8), `
     uniform float time, flow;
     varying vec2 point, world;
     varying float rising;
@@ -73,18 +121,10 @@ export function fordEffects() {
     }
   `, 9);
 
-  const card = new T.PlaneGeometry(1, 1), drops = new T.InstancedBufferGeometry().copy(card);
-  card.dispose();
-  const jets = [];
-  for (let i = 0; i < 104; i++) {
-    const seed = (i * .618034) % 1, sign = i % 2 ? 1 : -1;
-    jets.push(sign * (2.5 + seed * 3.2), 6.8 - seed * (i % 3 ? 11.4 : 5.9), seed, (i * .381267) % 1);
-  }
-  drops.setAttribute('jet', new T.InstancedBufferAttribute(new Float32Array(jets), 4));
-  drops.instanceCount = jets.length / 4;
-  const spray = make(drops, `
+  shapes.drops ??= dropShape();
+  const spray = make(shapes.drops, `
     attribute vec4 jet;
-    uniform float time, foam, flow;
+    uniform float time, foam, flow, share;
     varying vec2 drop, world;
     varying float life;
     void main() {
@@ -92,7 +132,7 @@ export function fordEffects() {
       vec3 p = vec3(jet.x + sign(jet.x) * age * (1.1 + jet.z * 3.1), .1 + (3. + 7. * jet.z) * age * (1. - age) * flow, jet.y - age * (1. + jet.z * 3.));
       vec4 at = modelMatrix * vec4(p, 1.);
       vec4 eye = viewMatrix * at;
-      vec2 corner = position.xy * vec2(.19, .42) * (.28 + jet.z) * (.64 + age);
+      vec2 corner = position.xy * share * vec2(.19, .42) * (.28 + jet.z) * (.64 + age);
       eye.xy += corner;
       world = at.xz + corner.x * vec2(viewMatrix[0].x, viewMatrix[2].x)
                     + corner.y * vec2(viewMatrix[0].y, viewMatrix[2].y);
@@ -115,22 +155,7 @@ export function fordEffects() {
   `, 10);
   spray.frustumCulled = false;
 
-  const sheet = new T.PlaneGeometry(1, 1, 24, 4), pos = [], tex = [];
-  for (const side of [-1, 1]) for (let k = 0; k < 2; k++) {
-    const { index, attributes: { uv } } = sheet;
-    for (let i = 0; i < index.count; i++) {
-      const j = index.getX(i), u = uv.getX(j), v = uv.getY(j);
-      const span = k ? u * 5.05 : u * 10.9 - 5.2;
-      const high = 2.15 + .26 * Math.sin(span * 2.7) + .21 * Math.cos(span * 4.3);
-      pos.push(k ? side * span : side * (5.42 + v * .42), high - v * 2.48, k ? -6.08 - v * .62 : span);
-      tex.push(u, v);
-    }
-  }
-  sheet.dispose();
-  const drain = new T.BufferGeometry();
-  drain.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  drain.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
-  const runoff = make(drain, `
+  const runoff = make(shapes.drain ??= drainShape(), `
     varying vec2 falling, world;
     void main() {
       falling = uv;
@@ -157,7 +182,8 @@ export function fordEffects() {
   `, 12);
 
   const wake = traces(uniforms, false), damp = traces(uniforms, true);
-  const root = new T.Group(), stream = new T.Group(), p = tankRoot.position;
+  const root = new T.Group(), stream = new T.Group(), p = tank.position;
+  stream.scale.setScalar(share); runoff.scale.setScalar(share);
   root.add(stream, runoff, wake.mesh, damp.mesh);
   stream.add(water, spray);
   stream.visible = runoff.visible = false;
@@ -175,8 +201,8 @@ export function fordEffects() {
   }
   function stamp(time, yaw) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    for (const [lx, lz] of podEnds) {
-      const x = p.x + lx * cos + lz * sin, z = p.z - lx * sin + lz * cos;
+    for (const [ax, az] of podEnds) {
+      const lx = ax * share, lz = az * share, x = p.x + lx * cos + lz * sin, z = p.z - lx * sin + lz * cos;
       if (field.waterDepth(x, z) >= 0) continue;
       const y = field.land(x, z);
       if (Math.abs(y - p.y) > 2.2) continue;
@@ -186,16 +212,10 @@ export function fordEffects() {
   }
   return {
     mesh: root,
-    light(profile) {
-      uniforms.foamColor.value.set(profile.sky.gradient[2]).lerp(white, Math.min(.86, .27 + profile.sun.intensity / 12));
-    },
-    warm(weave) {
-      stream.visible = runoff.visible = wake.mesh.visible = damp.mesh.visible = true;
-      try { return weave(root); } finally { stream.visible = runoff.visible = wake.mesh.visible = damp.mesh.visible = false; }
-    },
-    draw(now, speed) {
-      const { phase, surface, wet } = field.ford, time = field.clock, dt = Math.min(.12, time - last);
-      const yaw = tankRoot.rotation.y + (speed < -.2 ? Math.PI : 0);
+    show(on) { stream.visible = runoff.visible = wake.mesh.visible = damp.mesh.visible = on; },
+    draw(now) {
+      const { phase, surface, wet } = ford, speed = speedOf(), time = field.clock, dt = Math.min(.12, time - last);
+      const yaw = tank.rotation.y + (speed < -.2 ? Math.PI : 0);
       last = time;
       if (wetBefore && !wet) drip = time;
       wetBefore = wet;
@@ -208,20 +228,20 @@ export function fordEffects() {
       uniforms.pour.value = Math.max(0, 1 - (time - drip) / 2.7);
       stream.visible = foam > .025 && phase > 0;
       spray.visible = wet && flow > .14;
-      runoff.visible = !wet && uniforms.pour.value > 0;
+      runoff.visible = live() && !wet && uniforms.pour.value > 0;
       if (stream.visible) { stream.position.set(p.x, surface + .24, p.z); stream.rotation.y = yaw; }
-      if (runoff.visible) { runoff.position.copy(p); runoff.quaternion.multiplyQuaternions(tankRoot.quaternion, chassisPivot.quaternion); }
+      if (runoff.visible) { runoff.position.copy(p); runoff.quaternion.multiplyQuaternions(tank.quaternion, chassis.quaternion); }
       if (wet && moving > .18 && time > lastWake + .27) {
-        const sin = Math.sin(yaw), cos = Math.cos(yaw), stagger = Math.sin(time * 19) * 1.7;
-        wake.add(p.x - 3.8 * sin + stagger * cos, surface + .13, p.z - 3.8 * cos - stagger * sin, time, yaw, 0, 0, disturbedLife(speed));
+        const sin = Math.sin(yaw), cos = Math.cos(yaw), stagger = Math.sin(time * 19) * 1.7 * share, back = 3.8 * share;
+        wake.add(p.x - back * sin + stagger * cos, surface + .13, p.z - back * cos - stagger * sin, time, yaw, 0, 0, disturbedLife(speed));
         lastWake = time;
       }
-      if (runoff.visible && Math.abs(speed) > .6 && time > lastMark + .24) { stamp(time, tankRoot.rotation.y); lastMark = time; }
+      if (runoff.visible && Math.abs(speed) > .6 && time > lastMark + .24) { stamp(time, tank.rotation.y); lastMark = time; }
       wake.draw(time); damp.draw(time);
       if (stream.visible || runoff.visible || wake.mesh.visible) sample(now);
     },
     dispose() {
-      for (const effect of [water, spray, runoff]) { effect.geometry.dispose(); effect.material.dispose(); }
+      for (const effect of [water, spray, runoff]) effect.material.dispose();
       wake.dispose(); damp.dispose(); bottom.dispose();
     },
   };
