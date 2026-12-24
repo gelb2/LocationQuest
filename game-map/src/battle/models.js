@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { readable } from '../gpu-arrays.js';
 import { soup, soupOf } from './cut.js';
-import { cutOut, steps } from '../world-real/part-spans.js';
+import { cutOut, homeEnd, steps } from '../world-real/part-spans.js';
 
 const origin = new T.Vector3(), turn = new T.Matrix4(), hidden = new WeakMap();
 /** `b` 의 윤곽에서 `reach` 안인지 조각 좌표로 묻는다. */
@@ -97,8 +97,12 @@ function* within(b, gap, group = b.tile.group) {
   for (const mesh of meshes) {
     const { geometry } = mesh, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b), { spans } = geometry.userData;
     if (spans) {
-      for (let i = 0; i < spans.count; i++) if (beside(spans.boxes, i * 6, b, eaves)) {
-        const cut = cutOut(mesh, i, spans.first[i], spans.first[i + 1] - spans.first[i], (at, p, q, r) => {
+      for (let i = 0, end; i < spans.count; i = end) {
+        end = homeEnd(spans, i);
+        let near = false;
+        for (let k = i; k < end && !near; k++) near = beside(spans.boxes, k * 6, b, eaves);
+        if (!near) continue;
+        const cut = cutOut(mesh, i, spans.first[i], spans.first[end] - spans.first[i], (at, p, q, r) => {
           const x = (at[p] + at[q] + at[r]) / 3, z = (at[p + 2] + at[q + 2] + at[r + 2]) / 3;
           return Math.max(at[p + 1], at[q + 1], at[r + 1]) >= b.baseY + .4 && inside(x, z);
         });

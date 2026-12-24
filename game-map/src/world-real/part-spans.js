@@ -1,5 +1,5 @@
 // 정본: [묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#묶음과-단계)
-// 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸이나 큰 건물 한 채)마다 화면에서 큰 것부터 늘어놓아,
+// 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸)마다 화면에서 큰 것부터 늘어놓아,
 // 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 2화소가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
@@ -184,7 +184,7 @@ function scatter(position, corners, kept, from, count) {
   const keys = room('keys', Int32Array, count / 3), spare = room('spare', Uint32Array, count), rank = room('rank', Uint8Array, count / 3), lots = new Map();
   for (let t = 0; t < count / 3; t++) {
     const a = corners[from + t * 3] * 3, b = corners[from + t * 3 + 1] * 3, c = corners[from + t * 3 + 2] * 3;
-    const key = keys[t] = Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell);
+    const key = keys[t] = (Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell)) * 16 + Math.floor((position[a + 1] + position[b + 1] + position[c + 1]) / 3 / cell);
     let lot = lots.get(key);
     if (!lot) lots.set(key, lot = { size: 0, next: 0, box: new THREE.Box3() });
     lot.size += 3;
@@ -279,8 +279,9 @@ function* packedSteps(meshes, wide, facing, borrow) {
     }
     if (lifts) lifts.fill(lift, first, vertex);
     rankTriangles(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3));
-    if (wide && id === undefined) {
-      for (const lot of scatter(position, loose, kept, corner, count)) groups.push({ ...lot, big: true, first });
+    const home = groups.length;
+    if (piece.big || wide && id === undefined) {
+      for (const lot of scatter(position, loose, kept, corner, count)) groups.push({ ...lot, big: true, first, low: box.max.y });
       corner += count;
     } else {
       let group = groups.at(-1);
@@ -290,7 +291,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
       corner += count;
       group.to = corner;
     }
-    if (id !== undefined) { owners.push([id, first, vertex - first]); ownerBoxes.push(...box.min.toArray(), ...box.max.toArray()); homes.push(groups.length - 1); }
+    if (id !== undefined) { owners.push([id, first, vertex - first]); ownerBoxes.push(...box.min.toArray(), ...box.max.toArray()); homes.push(piece.big ? home : groups.length - 1); }
     done += count;
     if (done > 4e4) { done = 0; yield; }
   }
@@ -556,9 +557,16 @@ export function spanSender(renderer, within, region) {
 /** 배열의 `from` 부터 `count` 개. 놓은 배열은 그 구간만 GPU에서 되읽는다. */
 const part = (attribute, from, count) => attribute.read ? attribute.read(from, count) : attribute.array.subarray(from, from + count);
 
+/** 구간 `home` 과 같은 꼭짓점을 쓰는 구간들의 끝. 큰 건물 한 채는 여러 칸에 걸치고, 그 칸들은 잇달아 있다. */
+export function homeEnd({ first, count }, home) {
+  let end = home + 1;
+  while (end < count && first[end] === first[home]) end++;
+  return end;
+}
+
 /** 묶음에서 꼭짓점 `[first, first + count)` 를 쓰는 삼각형만 따로 떼어 낸다. 색인은 떼어 낸 꼭짓점 기준이고 마감은 세 성분으로 푼다. `wanted` 로 삼각형을 더 고른다. */
 export function cutOut(mesh, home, first, count, wanted) {
-  const { geometry } = mesh, { spans } = geometry.userData, from = spans.start[home], total = spans.sizes[home * steps], index = part(geometry.index, from, total), attributes = {}, corners = [];
+  const { geometry } = mesh, { spans } = geometry.userData, from = spans.start[home], last = homeEnd(spans, home) - 1, total = spans.start[last] + spans.sizes[last * steps] - from, index = part(geometry.index, from, total), attributes = {}, corners = [];
   for (const [name, attribute] of Object.entries(geometry.attributes)) {
     if (name === 'coverOwner' || name === 'lift') continue;
     const { itemSize, normalized } = attribute, array = part(attribute, first * itemSize, count * itemSize);
