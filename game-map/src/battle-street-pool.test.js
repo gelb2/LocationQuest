@@ -252,6 +252,9 @@ test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 �
   assert.equal(view.castShadow, false);
   field.showTrees(eyeAt(400, 0));
   assert.equal(view.count, 2);
+  // 탐색으로 나갈 때는 쓰러지던 나무가 마저 눕고, 카메라 밖의 것까지 모두 남는다.
+  field.leaveStreets(); field.showTrees();
+  assert.deepEqual([swinging.visible, settled.count, view.count], [false, 5, 5]);
   for (let i = 0; i < 200; i++) field.updateStreets(1 / 30);
   assert.deepEqual([swinging.visible, settled.count], [false, 5]);
   assert.ok(rested.length >= 2 && rested.every(mesh => mesh.layers.mask === settled.layers.mask));
@@ -294,6 +297,8 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 2);
   assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2));
+  field.leaveStreets();
+  assert.equal(hooks.avoid({ offset: [0, 0] }, 200, 2), undefined, '탐색의 사람이 보이지 않는 전차를 피한다');
   close();
   shade.mesh.geometry.dispose(); shade.mesh.material.alphaMap.dispose(); shade.mesh.material.dispose(); shade.mesh.dispose();
 });

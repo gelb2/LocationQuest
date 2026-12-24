@@ -429,6 +429,17 @@ export function wireCrumble() {
   }
 
   field.updateCrumble = dt => { settle(dt); if (field.tick % 2 === 0) grind(); };
+  /** 탐색으로 나갈 때 무너지던 건물을 마저 내려놓는다. 층은 숨고 잔해가 드러난다. */
+  field.endFalls = () => {
+    for (let i = 0; i < falls.length; i++) {
+      const f = falls[i], { b } = f;
+      if (f.ended) continue;
+      for (let p = 0; p < f.parts.length; p++) if (!f.parts[p].done) finish(f, f.parts[p]);
+      if (!f.ruin) { f.ruin = true; b.rubbleMesh = field.rubble(b); }
+      f.ended = b.fellAt = field.clock;
+      b.state = 'ruined';
+    }
+  };
   field.clearCrumble = () => {
     while (falls.length) empty(falls.pop());
     pushed.b = null;
