@@ -44,6 +44,22 @@ class Picked(unittest.TestCase):
         self.assertEqual([b["key"] for b in gone], ["gis_buildings/old"])
         self.assertFalse(touched)
 
+    def test_대장에_그대로_남은_건물은_같은_필지에_있어도_빼지_않는다(self):
+        # 병원 필지에 1982년 본관이 새 병동과 함께 서 있다. 1970년 건물은 대장에서 지워졌다.
+        tower, old, razed = box(500, 400, 560, 440), box(580, 400, 650, 440), box(500, 460, 540, 480)
+        rows = [("gis_buildings/old", old, 6, 1982), ("gis_buildings/razed", razed, 2, 1970)]
+        found = self.pick({"0_0": [({"sourceId": key, "floors": floors, "heightM": floors * 3, "year": year}, "0_0", g) for key, g, floors, year in rows]}, {"0_0": [survey("ngii/tower", tower, 22)]})
+        book = [dict(approved="19821201", floors=6, footprint=old.area * .95), dict(approved="20090323", floors=22, footprint=tower.area)]
+        gone, _, touched = pick.replaced(found[0], tower, 90, 2009, box(480, 380, 700, 500), {}, book)
+        self.assertEqual([b["key"] for b in gone], ["gis_buildings/razed"])
+        self.assertFalse(touched)
+
+    def test_지금_다른_건물이_선_자리의_옛_도형은_그_건물을_세울_때까지_둔다(self):
+        tower, old, shop, under = box(500, 400, 560, 440), box(580, 400, 620, 440), box(580, 400, 605, 440), box(510, 410, 540, 430)
+        found = self.pick({"0_0": [standing("gis_buildings/old", old, 2), standing("gis_buildings/under", under, 2)]}, {"0_0": [survey("ngii/tower", tower, 22), survey("ngii/shop", shop, 4)]})
+        tall = next(q for q in found if q["key"] == "ngii/tower")
+        self.assertEqual([b["key"] for b in pick.replaced(tall, tower, 66, 2020, box(480, 380, 700, 500), {})[0]], ["gis_buildings/under"])
+
     def test_낮게_선_같은_윤곽을_다시_세울_때_제_이름을_빼는_목록에_넣지_않는다(self):
         listed = json.loads((HERE / "new-buildings.json").read_text())["buildings"]
         raised = {b["key"] for b in listed}

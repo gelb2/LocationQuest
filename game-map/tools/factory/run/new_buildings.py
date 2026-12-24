@@ -31,6 +31,7 @@ SAME = .5            # 두 윤곽의 겹침(교집합 ÷ 합집합)이 이보다
 THIN = .45           # 대장 연면적이 윤곽 넓이 × 층수의 이 몫보다 작으면 윤곽 전체가 그 층수로 선 건물이 아니다(낮은 기단 위의 탑, 다른 동의 줄)
 INSET, SPOT = 1.5, 4  # 벽에서 1.5m 안쪽이 4㎡ 넘게 닿으면 겹친 것이다. 그보다 작으면 자료마다 다른 윤곽 오차다(new_buildings_check.py와 같은 값)
 FULL = .8, 1.2       # 지금 선 도형의 값만 올릴 때는 연면적이 윤곽 넓이 × 층수와 맞아야 한다
+WAITS = .3           # 옛 도형의 이 몫 넘게 지금 다른 건물이 서 있으면 그 자리는 그 건물을 기다린다
 SKIP = {"roof", "no", "construction", "demolished", "carport", "canopy"}
 DRIVEN = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "service", "track"}
 ROLES = (("공동주택", "apartments"), ("아파트", "apartments"), ("교육", "school"), ("종교", "religious"), ("의료", "hospital"), ("숙박", "hotel"), ("업무", "office"), ("판매", "commercial"), ("근린생활", "commercial"))
@@ -250,28 +251,41 @@ def label(row, q):
     return single[0] if single else None
 
 
-def replaced(q, g, tall, year, yard, standing):
-    """새 건물이 서면 뺄 옛 도형, 남는 도형과 겹치는 넓이, 벽 안쪽이 남는 도형과 닿는지. `yard`는 새 건물이 선 필지다."""
-    gone, clash = [], 0
+def registered(b, rows, year):
+    """새 건물보다 먼저 승인한 건물이 대장에 같은 해, 같은 층수, 비슷한 바닥으로 남아 있는가. 헐린 건물은 대장에서 지워진다."""
+    area = shapely.from_wkb(b["g"]).area
+    for r in rows:
+        approved = str(r["approved"] or "")[:4]
+        if b["year"] and approved == str(b["year"]) and year and b["year"] < year - 1 and r["floors"] and abs(r["floors"] - (b["floors"] or 1)) <= 1 and r["footprint"] and abs(math.log(r["footprint"] / area)) < .3:
+            return True
+    return False
+
+
+def replaced(q, g, tall, year, yard, standing, rows=()):
+    """새 건물이 서면 뺄 옛 도형, 남는 도형과 겹치는 넓이, 벽 안쪽이 남는 도형과 닿는지. `yard`는 새 건물이 선 필지, `rows`는 그 필지의 대장이다."""
+    gone, clash, inner = [], 0, g.buffer(-INSET)
+    fixed = {b["key"] for b in q["near"] if b["key"] in standing and standing[b["key"]] is None or registered(b, rows, year)}
     for b in q["near"]:
         s = shapely.from_wkb(b["g"])
         still = b["same"] >= SAME or b["seen"] >= .6
         newer = b["year"] and year and b["year"] >= year
         home = yard.intersection(s).area / s.area if b["inside"] < .5 else 1
         shifted = b["same"] < .3 and b["far"] < 30 and .7 < (b["heightM"] or 0) / tall < 1.4 and .6 < s.area / q["area"] < 1.6 and q["cover"] < .3
-        if b["key"] in standing and standing[b["key"]] is None:
+        # 새 건물과 닿지 않고 지금 자료에 다른 건물이 선 자리는, 그 건물을 세울 때까지 옛 도형을 둔다. 빼면 빈 땅이 된다.
+        waits = b["seen"] >= WAITS and s.intersection(inner).area <= SPOT
+        if b["key"] in fixed or waits:
             clash += b["inside"] * s.area
         elif b["inside"] >= .5 and not (still and b["inside"] < .8) or not still and (home >= .7 or b["inside"] >= .2) and not newer or shifted and home >= .5:
             gone.append(b)
         else:
             clash += b["inside"] * s.area
     # 새 건물의 벽 안쪽에 남는 도형이 닿으면 안 된다. 제 윤곽이 수치지도에 없는 옛 도형은 빼고, 수치지도에 있거나 새 건물만큼 높은 이웃이면 세우지 않는다.
-    inner, touched = g.buffer(-INSET), False
+    touched = False
     for b in q["near"]:
         s = shapely.from_wkb(b["g"])
         if b in gone or s.intersection(inner).area <= SPOT:
             continue
-        if b["same"] < .3 and not (b["key"] in standing and standing[b["key"]] is None) and ((b["heightM"] or 0) < LOW * tall or b["inside"] >= .3) and not (b["year"] and year and b["year"] >= year):
+        if b["same"] < .3 and b["key"] not in fixed and ((b["heightM"] or 0) < LOW * tall or b["inside"] >= .3) and not (b["year"] and year and b["year"] >= year):
             gone.append(b)
         else:
             touched = True
@@ -385,7 +399,7 @@ def main():
                 up.append({**info, "old": twin["key"], "home": twin["tile"], "was": [twin["floors"], twin["heightM"]], "heightM": tall, "measured": measured})
                 continue
         # 그 자리에서 뺄 옛 도형: 새 윤곽 안에 있거나 같은 필지에 있고, 수치지도와 OSM에 남아 있지 않은 것.
-        gone, clash, touched = replaced(q, g, tall, year, unary_union([land[i][1] for i in q["lots"]]), standing)
+        gone, clash, touched = replaced(q, g, tall, year, unary_union([land[i][1] for i in q["lots"]]), standing, [r for pnu in dict.fromkeys(land[i][0] for i in q["lots"]) for r in rows_of[pnu]])
         if touched:
             hold("남는 건물과 겹침")
             continue
@@ -399,7 +413,7 @@ def main():
         ox, oy = tiles.middle(q["tile"])
         if q["tile"] not in lanes:
             lanes[q["tile"]] = [(r["role"], shapely.LineString([(ox + x, oy - z) for x, z in line])) for r in tiles.layer(q["tile"], "mobility").get("roads", []) if r["role"] in DRIVEN for line in r["centerlines"] if len(line) > 1]
-        met = collections.Counter()
+        met, inner = collections.Counter(), g.buffer(-INSET)
         for role, line in lanes[q["tile"]]:
             met[role in ("service", "track")] += line.intersection(inner).length
         if met[False] > 1 or met[True] > 25:
