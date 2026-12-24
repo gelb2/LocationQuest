@@ -14,6 +14,7 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { hooks } from './hooks.js';
 import { liveLimit } from './waves.js';
 import { crumple, wayOf, ways } from './flat-car.js';
+import { litAs } from './merge.js';
 import { batches, scene } from './scene.js';
 import { castManyLayer, unitLayer } from './host.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
@@ -103,9 +104,9 @@ export function wireStreets(renderer, world, cars, lifetime) {
       const key = fixtureKey(mesh.name, mesh.geometry, mesh.material);
       fixtures.set(mesh, key);
       const model = models.get(key);
-      if (model && !model.seen) {
-        model.seen = true;
-        model.material.emissiveIntensity = mesh.material.emissiveIntensity;
+      if (model) {
+        if (!model.source) litAs(model.material, () => model.source);
+        model.source = mesh.material;
       }
     }
     if (mesh.name === 'Coach') coachDusk = mesh.material.userData.dusk;

@@ -219,6 +219,8 @@ If the median interval between screen updates over 36 frames exceeds 18.4ms (1.1
 4. Turn off multisampling and smooth edges in the final pass.
 5. Reduce the shadow map from 2,048 to 1,024.
 
+Late frames while a battle is being prepared are not counted. Entering a battle takes every reduction back, and returning to exploration applies them again.
+
 ### Picture sizes per device class
 
 There are three classes: desktop, tablet, and phone. [One file](../../game-map/src/world-real/picture-size.js) sets the class and the size of every picture. Compression comes after the size: a picture that is compressed but has the same pixels has not been split by class. Desktop pictures keep their original sizes.

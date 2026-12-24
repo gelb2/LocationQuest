@@ -331,7 +331,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   function step(now) {
     field.weaveNext(2);
     const dt = clock.step(now, held || paused || debriefHeld);
-    if (dt === undefined) { argos.pause(); if (bay.showing) bay.frame(now); return; }
+    if (dt === undefined) { rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
     const began = performance.now();
     field.finishRuins();
     field.ruinView(field.steadyCamera);
@@ -473,7 +473,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       show();
     },
     /** 지도의 빛이 바뀌면 환경 맵의 방향과 세기를 따라 바꾼다. */
-    light(profile) { ford.light(profile); dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), _tmpSun.set(...profile.sun.position).normalize()); field.lightShards(); field.lightTwins(); lightStudio(profile); },
+    light(profile) { ford.light(profile); dust.light(Math.min(1, .12 + .88 * profile.sun.intensity / 9), _tmpSun.set(...profile.sun.position).normalize()); lightStudio(profile); },
     mix(on, seconds) { if (on) audio.unlock(); audio.fadeMode(on, seconds); },
     resize(width, height) {
       camera.aspect = width / height;

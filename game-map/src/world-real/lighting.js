@@ -115,9 +115,11 @@ export function mappedLighting(scene, renderer, bounds, ground) {
     sun,
     apply,
     follow,
-    /** The last step of the frame budget: a shadow map of half the size. */
-    lower() {
-      texels = 1024;
+    /** The last step of the frame budget: a shadow map of half the size. `on` false takes it back. */
+    lower(on = true) {
+      const wanted = on ? 1024 : 2048;
+      if (texels === wanted) return;
+      texels = wanted;
       sun.shadow.mapSize.setScalar(texels);
       sun.shadow.map?.dispose();
       sun.shadow.map = shadowMap(texels);

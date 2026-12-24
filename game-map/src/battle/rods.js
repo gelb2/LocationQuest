@@ -320,6 +320,8 @@ export function makeRods({ shared, noise }) {
     camera.rotateX(lean);
     camera.updateMatrixWorld();
   }
+  /** 멈춘 동안에는 흰 막을 걷는다. 이어지면 `step` 이 지난 시간에 맞춰 다시 셈한다. */
+  function pause() { veil = 0; }
   function clear() {
     for (const each of [...live]) { pool.release(each); unlist(each); }
     for (const item of shove) item.wreck = item.root = null;
@@ -345,7 +347,7 @@ export function makeRods({ shared, noise }) {
   }
 
   const made = field.rods = {
-    meshes: pool.items.flatMap(each => [each.mass, each.beam]), strike, step, aim, clear, draw,
+    meshes: pool.items.flatMap(each => [each.mass, each.beam]), strike, step, aim, pause, clear, draw,
     warm(on) { for (const each of pool.items) each.mass.visible = each.beam.visible = on; },
     get veil() { return veil; }, get lean() { return lean; }, live, counts: () => pool.counts(),
     dispose() {

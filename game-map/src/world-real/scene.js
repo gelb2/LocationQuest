@@ -408,10 +408,10 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       } while (performance.now() < until);
       return later.length > 0 || Boolean(building);
     },
-    lower(step) {
-      if (step === 'reflection') water.lower();
-      else if (step === 'shadow') lighting.lower();
-      else film.lower(step);
+    lower(step, on) {
+      if (step === 'reflection') water.lower(on);
+      else if (step === 'shadow') lighting.lower(on);
+      else film.lower(step, on);
     },
   };
 }

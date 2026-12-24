@@ -33,3 +33,9 @@ export function preparationGuard(storage, page) {
     },
   };
 }
+
+/** 세워 둔 3D 지도를 다시 켠다. 그동안 2D 지도에서 바꾼 시각의 빛을 먼저 넣는다. */
+export function wake(renderer, light) {
+  renderer.light(light);
+  renderer.suspend(false);
+}
