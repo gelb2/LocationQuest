@@ -20,6 +20,7 @@
 | `world-real/far-ground.js` | 355줄 | 125줄과 재질·건물 상자·능선 |
 | `factory/models/peace-hall.js` | 456줄 | 13줄과 탑·문·날개·무대 등 열네 파일 |
 | `world-real/scene.js` | 344줄 | 155줄과 땅·건물·거리·생물·둘레 등 여덟 파일 |
+| `battle/operation.js` | 312줄 | 104줄과 고른 길·도로의 답·지도·손짓·장소 단추·길 단추·초읽기·뼈대 여덟 파일 |
 | `world-real/buildings.js`, `mapped/woodland.js` | 서로 부르는 파일 묶음 두 곳 | 지붕 판정과 나무 종류를 지도 자료 층으로 옮겨 없앴다 |
 
 ## 조각의 상태

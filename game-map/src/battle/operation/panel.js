@@ -1,0 +1,48 @@
+// 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
+// 길 네 개의 단추와 고른 길을 적는 기록 줄.
+import { routeDistance } from '../argos-plans.js';
+import { argosLine } from '../copy/argos.js';
+import { placeName, say, stopCount } from '../copy/index.js';
+import { operationLog } from '../operation-plan.js';
+import { routeIds } from './draft.js';
+
+/** `quiet()` 는 초읽기가 끝나 기록 줄에 고른 길을 적어도 되는가다. */
+export function operationPanel({ find, draft, answers, saved, quiet, select }) {
+  const log = find('.operation-log'), go = find('[data-go]'), originButton = find('[data-origin]'), clear = find('[data-clear]');
+  const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.plan = routeIds[i];
+    const name = document.createElement('b'), detail = document.createElement('span'), list = document.createElement('small');
+    name.dataset.say = title; name.textContent = say(title); button.append(name, detail, list); find('.operation-plans').append(button);
+    button.addEventListener('click', () => select(routeIds[i]));
+    return { button, detail, list };
+  });
+  function write(text) { if (log.textContent !== text) log.textContent = text; }
+  function showSelection() {
+    if (answers.failed || !quiet()) return;
+    const metres = answers.row()?.metres, { origin } = draft;
+    write(Number.isFinite(metres) ? operationLog({ origin, names: answers.plans[draft.at].stops.map(stop => stop.name), metres }).join('\n')
+      : argosLine('origin', { NAME: placeName(origin.name) }));
+  }
+  return {
+    write, showSelection,
+    draw() {
+      const { rows, plans, failed } = answers;
+      clear.hidden = !draft.customMode;
+      originButton.setAttribute('aria-pressed', String(!draft.customMode));
+      if (saved()) {
+        find('[data-resume]').setAttribute('aria-pressed', String(draft.resumed));
+        find('[data-fresh]').setAttribute('aria-pressed', String(draft.fresh));
+      }
+      find('.operation-edit strong').textContent = placeName(draft.origin.name);
+      for (const [i, { button, detail, list }] of choices.entries()) {
+        const stops = plans[i].stops, metres = rows?.[i]?.metres;
+        button.setAttribute('aria-pressed', String(i === draft.at));
+        detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
+        list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
+      }
+      go.disabled = !Number.isFinite(answers.row()?.metres);
+      showSelection();
+    },
+  };
+}

@@ -11,7 +11,6 @@
     "game-map/src/battle/roads.js # wireRoads": 542,
     "game-map/src/battle/index.js # createBattle": 509,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,
-    "game-map/src/battle/operation.js # makeOperation": 312,
     "game-map/src/battle/armory.js # mountArmory": 308,
     "game-map/src/battle/command.js # mountCommand": 282,
     "game-mode/src/tank/modules-added.js # buildLOSATModule": 268,
