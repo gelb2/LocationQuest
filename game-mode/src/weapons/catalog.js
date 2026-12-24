@@ -21,6 +21,13 @@ export const LOB = {
 };
 /** 화염 줄기 하나와 바닥에 남는 불(0.25초마다)의 피해. */
 export const FLAME = { light: 3.2, heavy: 1.8, air: 2.0, building: 4.5, ground: { light: 2.4, other: 1.1, reachM: 2.2 } };
+/** 불줄기의 비행: 총구 거리(m), 60분의 1초마다 남는 속도, 중력(m/s²), 유효 사거리 끝에 닿는 시간(초). */
+export const FLAME_FLIGHT = { nozzleM: 2.15, drag: .975, gravity: 13.5, reachS: .6 };
+/** 총구를 떠난 불줄기가 `reachS` 안에 유효 사거리에 닿는 속도(m/s). */
+function flameSpeed(rangeM) {
+  const { nozzleM, drag, reachS } = FLAME_FLIGHT, decay = -60 * Math.log(drag);
+  return Math.ceil((rangeM - nozzleM) * decay / (1 - Math.exp(-decay * reachS)));
+}
 
 /** 주포 일제사격: 세 문이 `gapS` 간격으로 쏘고 반동이 1초에 `recoilPerSecond` 만큼 돌아와야 다시 쏜다. */
 export const MAIN_SALVO = { shots: 3, gapS: .22, recoilPerSecond: 2.1 };
@@ -72,7 +79,7 @@ export const WEAPON_CATALOG = {
   }),
   flamer: entry({
     id: 'flamer', name: '화염방사기', defaultRoe: 'ground', damage: FLAME.light, fireIntervalS: .052, ...rates(FLAME.light, .052),
-    blastRadiusM: FLAME.ground.reachM, minRangeM: 4, maxRangeM: 34, muzzleSpeed: 34, slewDeg: 155, tags: ['flame'],
+    blastRadiusM: FLAME.ground.reachM, minRangeM: 4, maxRangeM: 40.8, slewDeg: 155, tags: ['flame'],
     prefer: { light: 3.1, heavy: 2.0, air: 0.05 }, color: 0xff5a1f,
   }),
   losat: locked({
@@ -102,6 +109,9 @@ export const WEAPON_CATALOG = {
     prefer: { air: 3.6, light: 1.0, heavy: 0.2 }, color: 0x9aa5b1,
   }),
 };
+
+// 화염의 탄속은 사거리에서 계산한다. 사거리 값은 위의 maxRangeM 한 곳이다.
+WEAPON_CATALOG.flamer.muzzleSpeed = flameSpeed(WEAPON_CATALOG.flamer.maxRangeM);
 
 /** 잔해 구매 가격. 근거는 짧은 길 한 바퀴의 적립량(design/BATTLE-CANON.md 「무장고」). */
 export const COSTS = { hmg: 10000, agl: 10000, cram: 15000, kashtan: 20000, flamer: 12000, losat: 30000, mlrs: 30000, autocannon30: 25000, mortar120: 35000, flak20: 25000 };
