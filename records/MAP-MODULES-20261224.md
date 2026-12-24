@@ -55,6 +55,8 @@
 
 ## 모듈과 주인
 
+옛 함수가 지금 어느 파일에 있는지는 [지도 코드의 자리](../WEB-ARCHITECTURE-CANON.md#지도-코드의-자리)에 있다.
+
 | 모듈 | 주인인 변수 | 하는 일 | 받는 것 |
 | --- | --- | --- | --- |
 | `tile-sight.js` | `eye`, `sightFrustum`, `movedAt`, `lastEye`, `lastTurn`, `inBattle` | 눈의 자리와 시야. 조각과 네모 칸이 가깝고 보이는지 답한다 | 카메라 |

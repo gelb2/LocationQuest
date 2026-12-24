@@ -123,6 +123,53 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 - **모드가 받는 것.** 모드의 모듈은 지도 객체를 통째로 받지 않고 쓸 함수만 받는다.
 - **남은 의존.** 모드를 넘는 의존은 없다. `npm run check:fsd`가 새 의존을 막는다.
 
+#### 지도 코드의 자리
+
+지도 화면과 이어진 지도는 하는 일마다 파일 하나로 나뉜다. 고칠 곳은 아래 표에서 찾는다. `옛 이름`은 `map.js`와 `tile-world.js`에 모두 들어 있던 때(커밋 `ec1b98007`)의 함수 이름이다. 그 두 파일을 고친 브랜치를 합칠 때 같은 줄의 파일로 옮긴다.
+
+**지도 화면.** [`world-real/map.js`](game-map/src/world-real/map.js)는 조립과 `prepare`, `snapshot`, `listBuildings`만 갖는다.
+
+| 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
+| --- | --- | --- | --- |
+| 다음 그림을 그릴지, 쉴지 | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil`(비행 시각을 미루는 일은 `flight.js`의 `wait`) |
+| 화면 갱신마다 한 바퀴 | `frame`, 남는 시간에 짓기 | `world-real/map/frames.js` | `frame`, `spareTime` |
+| 땅 위의 그림 한 장, 화면 크기 | `draw`, `resize`, `applySize` | `world-real/map/picture.js` | `draw`, `resize` |
+| 비추는 시각과 빛 | `named`, `easedReach`, `flow`, `relight`, `balanced`, `light` | `world-real/map/light.js` | `named`, `easedReach`, `flow`, `relight`, `set`, `move` |
+| 비행과 하강의 한 장, 내려앉을 자리 | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
+| 비행하는 동안 조각 준비 | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
+| 첫 화면 비행을 준비하고, 내려앉고, 다시 올라가기 | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare`(본문은 `load`), `leave`, `enter` |
+| 첫 그림 | `firstFrame`, `gatherLights` | `world-real/map/first-picture.js` | `firstPicture`, `gatherLights` |
+| 고른 장소와 가까이 볼 구도 | `shifted`, `shot`, `modelAt`, `posts`, `walls`, `showAll` | `world-real/map/places.js` | `shot`, `leave`(옛 `showAll`) |
+| 핀·표지·걷는 길 | `raised`, 핀 만들기 | `world-real/map/marks.js` | `raised`, `setPins`, `rest` |
+| 장소와 동네로 카메라 옮기기 | `focus`, `reset`, `moveTo`, `restore`, `route`, `detailView` | `world-real/map/view.js` | 같은 이름 |
+| 광고판 | `openAds` | `world-real/map/billboards.js` | `open` |
+| 건물 편집기, 측정 도구 | `pick`, `draft`, `look`, `measured`, `labelSample` | `world-real/map/editor.js`, `bench.js`, `sample.js` | `buildingEditor`, `measuringHooks`, `measuredView` |
+
+**지도에 얹는 전투.** 지도 화면에 있던 전투 코드는 `battle/on-map/`에 있다.
+
+| 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
+| --- | --- | --- | --- |
+| 전투 켜고 끄기, 재출격, 출발지 미리보기 | `setBattle`, `beginBattle`, `resortie`, `startPreview`, `mix`, `abortSortie` | `battle/on-map/index.js` | `setBattle`, `beginBattle`, `resortie`, `previewOperation`, `mix`, `abortSortie` |
+| 만든 전투와 지금 켠 전투 | `battle`, `prepared`, `makeBattle` | `battle/on-map/session.js` | `now`, `prepared`, `make` |
+| 투입 직전까지 준비 | `prepareBattle`, `stageBattle` | `battle/on-map/stage.js` | `prepare`, `to` |
+| 전투를 만들고 첫 그림을 미리 그리기 | `warmBattle`, `warmBehindCover`, `warmStaged` | `battle/on-map/warm.js` | `load`(본문은 `build`), `behindCover`, `staged` |
+| 첫 화면 준비에 함께 싣는 전투 | `prepareFlightEntry`의 전투 부분 | `battle/on-map/entry.js` | `battleRider` |
+| 전투에서 탐색으로 돌아가기 | `returnView`, `stageExplore` | `battle/on-map/leave.js` | `view`, `stage` |
+| 무장고 | `openArmory` | `battle/on-map/armory.js` | `open` |
+| 전차를 내려놓을 자리 | `battleSite`, `previewPoint` | `battle/on-map/spots.js` | `site`, `point` |
+| 유닛 모형 | `prepareBattleModels` | `battle/on-map/models.js` | `unitModels` |
+
+**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지 여섯 가지는 저마다 파일 하나가 맡는다.
+
+| 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
+| --- | --- | --- | --- |
+| 눈의 자리와 시야 | `inView`, `closeEnough`, `pieceNear`, `watch` | `world-real/tile-sight.js` | `tileSight` |
+| 묶음을 숨기고 보이기 | `shownParts` | `world-real/tile-shown.js` | `shownParts` |
+| 달리는 동안 셰이더 엮기 | `weaveQueue` | `world-real/tile-weave.js` | `weaveQueue` |
+| 고운 평면도 | `coarse`, `refine`, `refineNext`, `prepareBattlePlans`의 본문 | `world-real/tile-fine.js` | `finePlans` |
+| 셰이더를 미리 그리기 | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `tileWarmth`의 `warm`·`battle`·`rehearse`, 나머지는 같은 이름 |
+| 편집기가 건물을 바꿔 그려 보기 | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
+
 ## 파일 구조
 
 ```text
