@@ -1934,7 +1934,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }
       far.update(camera, target, flightView);
       han.update(target, flightView.inner, 40000, true, true, seconds);
-      landmarksFar.group.visible = true;
       landmarksFar.update(target, flightView.inner, 6500, flightView.cells, flightView.corner, frame.size, true);
       for (const tile of tiles.values()) {
         tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
@@ -2007,10 +2006,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
-        if (landmarksFar) {
-          landmarksFar.group.visible = shown;
-          landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);
-        }
+        landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }
       each(tile => {

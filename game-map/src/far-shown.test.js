@@ -92,7 +92,7 @@ test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 
   const film = readFileSync(new URL('./world-real/film.js', import.meta.url), 'utf8'), world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
   assert.match(film, /smoothstep\(farEnd \* \.75, farEnd, fromAim\)/);
   assert.match(world, /film\.far\(shown && above \? far\.reach : 0,/);
-  assert.match(world, /landmarksFar\.update\(target, drawn, above && far \? far\.reach \+ 100 : end,/);
+  assert.match(world, /landmarksFar\?\.update\(target, drawn, above && far \? far\.reach \+ 100 : end,/);
   const span = 400 * 75, places = [3500, 3800, 5000, 12000], n = places.length, bytes = new Uint8Array(n * 9);
   places.forEach((away, i) => { const put = (at, v) => { bytes[at] = v & 255; bytes[at + 1] = v >> 8; }; put(i * 2, Math.round((away + 2000) / span * 65535)); put(n * 2 + i * 2, 32768); bytes.set([12], n * 4 + i); bytes[n * 5 + i] = 12; bytes[n * 7 + i] = 200; });
   const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 400, pitch: 75 }, boxes: {} };
@@ -220,4 +220,44 @@ test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 �
   const noon = [shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()];
   far.light(profile('#0a1420', '#080c18', 0));
   assert.notDeepEqual([shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()], noon);
+});
+
+test('땅에서 보면 그리는 끝 너머의 남산에 타워가 메시 하나로 서고, 가까운 모형과 겹치지 않는다', async t => {
+  const { farLandmarks } = await import('./world-real/far-landmarks.js'), { tileFrame } = await import('./mapped/tile-index.js');
+  const base = new URL('../public/cities/seoul/', import.meta.url), index = JSON.parse(readFileSync(new URL('tiles/index.json', base)));
+  const frame = tileFrame(index, 'jongno'), origin = index.regions.jongno, far = farLandmarks(frame, origin, null);
+  t.after(() => far.dispose());
+  const tower = far.group.getObjectByName('Far N Seoul Tower'), [model, x, z] = far.models[0], corner = [0, 0];
+  const look = (away, { shown = false, cells = 0, ridges = 800, outer = 800 } = {}) => {
+    const target = { x: x - away, z }, [mx, mz] = frame.middle(frame.at(target.x, z));
+    corner[0] = mx - 2400; corner[1] = mz - 2400;
+    far.update(target, outer - 40, outer, cells, corner, 960, shown, ridges);
+    return { 윤곽: far.group.visible && tower.visible, 모형: far.group.visible && model.visible };
+  };
+  assert.deepEqual(look(3000), { 윤곽: true, 모형: false });
+  assert.deepEqual(look(3000, { shown: true }), { 윤곽: true, 모형: false });
+  assert.deepEqual(look(700, { shown: true }), { 윤곽: false, 모형: true }, '조각이 서지 않은 가까운 자리는 먼 명소 모형이 선다');
+  assert.deepEqual(look(700, { cells: (1 << 25) - 1 }), { 윤곽: false, 모형: false }, '조각이 서면 조각의 모형만 선다');
+  assert.deepEqual(look(3000, { shown: true, ridges: 0, outer: 3700 }), { 윤곽: false, 모형: true }, '위에서 볼 때와 비행에서는 모형을 쓴다');
+
+  const { geometry, material, castShadow } = tower, triangles = (geometry.index?.count ?? geometry.attributes.position.count) / 3;
+  assert.ok(triangles <= 1000, triangles + '삼각형');
+  assert.equal(castShadow, false);
+  const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <project_vertex>\n}', fragmentShader: '#include <emissivemap_fragment>' };
+  material.onBeforeCompile(shader);
+  assert.match(shader.vertexShader, /farLength > 6000\.0/, '산줄기와 같이 카메라의 먼 평면 안으로 당긴다');
+
+  // 산의 몸통은 실제 지형 아래에 묻힌다.
+  const meta = JSON.parse(readFileSync(new URL('far/ground.json', base))), bytes = readFileSync(new URL('far/' + meta.heights.file, base)), { size, pitch } = meta.heights;
+  const heights = new Uint16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), at = (c, r) => heights[r * size + c] / 10;
+  const ground = (east, north) => { const u = (east - meta.west) / pitch - .5, v = (meta.north - north) / pitch - .5, c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
+    return (at(c, r) * (1 - a) + at(c + 1, r) * a) * (1 - b) + (at(c, r + 1) * (1 - a) + at(c + 1, r + 1) * a) * b; };
+  const { position } = geometry.attributes; let top = -Infinity, foot = Infinity;
+  for (let i = 0; i < position.count; i++) {
+    const px = position.getX(i), y = position.getY(i), pz = position.getZ(i), out = Math.hypot(px - x, pz - z);
+    top = Math.max(top, y); foot = Math.min(foot, y);
+    if (out > 30) assert.ok(y < ground(origin[0] + px, origin[1] - pz) - 1.5, `${Math.round(out)}m 밖의 산이 ${Math.round(y)}m로 지형 위에 있다`);
+  }
+  assert.ok(Math.abs(top - 254 - 236.7) < .1);
+  assert.ok(foot < 126, '9km 밖 고리의 산꼭대기(126m)보다 아래까지 몸통이 있다');
 });

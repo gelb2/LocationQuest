@@ -27,6 +27,14 @@ const flightBoxes = 15500;
 // The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
 // Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
 export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom = 6000;
+/** 6km보다 먼 정점을 같은 시선 위에서 눈 쪽으로 당긴다. `#include <project_vertex>` 뒤에 붙인다. */
+export const drawnNearer = `{
+        float farLength = length(mvPosition.xyz);
+        if (farLength > ${squeezeFrom.toFixed(1)}) {
+          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      }`;
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
@@ -507,13 +515,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       vMapUv = (farWorld - farCorner) / farSpan;
     `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)} - (farFlight ? 5. : 0.), position.z);`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-      {
-        float farLength = length(mvPosition.xyz);
-        if (!farFlight && farLength > ${squeezeFrom.toFixed(1)}) {
-          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
-          gl_Position = projectionMatrix * mvPosition;
-        }
-      }`);
+      if (!farFlight) ${drawnNearer}`);
     shader.fragmentShader = `
       uniform vec2 farAim;
       uniform float farRidgeInner;
