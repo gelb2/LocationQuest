@@ -9,11 +9,12 @@ import dongdaemunRows from '../../geodata/cities/seoul/landmarks/dongdaemun.json
 import hongdaeRows from '../../geodata/cities/seoul/landmarks/hongdae.json' with { type: 'json' };
 import samseongRows from '../../geodata/cities/seoul/landmarks/samseong.json' with { type: 'json' };
 import jamsilRows from '../../geodata/cities/seoul/landmarks/jamsil.json' with { type: 'json' };
+import stadiumRows from '../../geodata/cities/seoul/landmarks/stadiums.json' with { type: 'json' };
 
 // The places Gwangju's courses photograph, and the landmarks and park fixtures of Seoul's regions (tools/geography/seoul_landmarks.py),
 // in the same rows. Each map keeps those inside it.
 // Each region's own landmark rows (geodata/cities/seoul/landmarks/<region>.json) are kept by that region's maker, so no two edit one file.
-export const regionLandmarks = [namsanRows, jongnoRows, gangnamRows, dongdaemunRows, hongdaeRows, samseongRows, jamsilRows].flat();
+export const regionLandmarks = [namsanRows, jongnoRows, gangnamRows, dongdaemunRows, hongdaeRows, samseongRows, jamsilRows, stadiumRows].flat();
 const models = [...seoulRows, ...regionLandmarks];
 const rows = [...courseRows, ...models];
 

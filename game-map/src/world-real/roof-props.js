@@ -45,11 +45,13 @@ const models = {
 };
 
 /** 처음에 잡는 자리. 2026-12-23에 서울 762조각의 건물을 놓아 315m 원 안의 가장 많은 수를 5m 간격으로 세었다:
- * 난간 5,911, 저층 주택 실외기 1,689, 평지붕 실외기 1,421, 흡출기 1,331, 계단실 989, 물탱크 509, 승강기탑 104. 게시 설정으로 평지붕이 늘 몫 1할을 더했다. */
-export const roofCapacity = { condenser: 1864, cistern: 560, parapet: 6504, stair: 1088, unit: 1568, fan: 1464, tower: 120 };
+ * 난간 5,911, 저층 주택 실외기 1,689, 평지붕 실외기 1,421, 흡출기 1,331, 계단실 989, 물탱크 509, 승강기탑 104. 게시 설정으로 평지붕이 늘 몫 1할을 더했다.
+ * 2026-12-25에 1층 건물의 계단실을 빼고 다시 세니 계단실은 864, 평지붕 실외기는 1,547이다. 계단실만 있던 지붕에 실외기 한 대가 놓인다. */
+export const roofCapacity = { condenser: 1864, cistern: 560, parapet: 6504, stair: 952, unit: 1704, fan: 1464, tower: 120 };
 
-/** 광주시 556조각에서 같은 방법으로 센 상한(315m 원 안): 난간 134, 저층 주택 실외기 37, 평지붕 실외기 1,121, 흡출기 835, 계단실 664, 물탱크 393, 승강기탑 68. */
-export const gwangjuRoofCapacity = { condenser: 64, cistern: 440, parapet: 192, stair: 736, unit: 1232, fan: 920, tower: 80 };
+/** 광주시 556조각에서 같은 방법으로 센 상한(315m 원 안): 난간 134, 저층 주택 실외기 37, 평지붕 실외기 1,121, 흡출기 835, 계단실 664, 물탱크 393, 승강기탑 68.
+ * 1층 건물의 계단실을 빼면 평지붕 실외기가 4% 는다(2026-12-25). 계단실 자리는 그대로 두었다. */
+export const gwangjuRoofCapacity = { condenser: 64, cistern: 440, parapet: 192, stair: 736, unit: 1288, fan: 920, tower: 80 };
 
 export function makeRoofProps(capacity = roofCapacity) {
   // Leave room for the five metres the camera may travel between batch updates.

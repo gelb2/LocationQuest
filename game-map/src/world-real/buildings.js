@@ -113,7 +113,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     }
     // 평지붕 난간벽: 자료의 층 높이에 맞춰 낮추고(층 높이의 1/3 안), 벽과 같은 마감으로 올린다.
     const raised = skin && !settingsRoof?.match(/gable|hip|shed|vault|dome|mansard|sawtooth|pyramid|hanok/) && !ridge && !tiled ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12), storeys(shell).height / 3) : 0;
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { skin: skin.skin, tint: skin.tint, trim: skin.trim } });
+    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { seed: hashId('rooms' + item.id), skin: skin.skin, tint: skin.tint, trim: skin.trim } });
   }
   addBatch(group, roofBatch, roof, { cast: true });
   if (roofTile) addBatch(group, tileBatch, roofTile, { cast: true });

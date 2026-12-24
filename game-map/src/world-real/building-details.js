@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { storeys } from '../mapped/facade-grid.js';
 import { hashId, isTower } from '../mapped/spatial.js';
 import { paletteOf } from './factory/exterior.js';
 import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
@@ -151,6 +152,16 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover)
       if (!tiled && wall.length > 1.2) relief(batches.ledge, wall, 0, wall.length, roofY + parapet, roofY + parapet + .06, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
     }
+    // 돌림띠: 오래된 석조 건물과 종교 시설(설정의 trims.cornice)은 1층 위와 지붕 아래에 돌을 내밀어 두른다.
+    if (item.settings?.trims?.cornice === true && !hanokEave(item)) {
+      const stone = copingFor(paletteOf(item)), { count, height } = storeys(item);
+      for (let index = 1; index < item.ring.length; index++) {
+        const wall = wallFrame(item.ring[index - 1], item.ring[index]);
+        if (wall.length < 1.2) continue;
+        if (count > 1 && !item.pilotis) relief(stone, wall, 0, wall.length, item.baseY + height, item.baseY + height + .22, -.05, .14, true, true, false);
+        if (!tiled) relief(stone, wall, 0, wall.length, roofY - .5, roofY - .16, -.05, .3, true, true, false);
+      }
+    }
     if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
     // 가림 번호는 색 번호 위에 얹는다(facade-props.js).
     const placed = roofs && cover && Object.values(roofs).map(list => list.length);
@@ -190,9 +201,10 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover)
   if (mesh) mesh.name = 'Building trims';
 }
 
+/** 옥상 계단실의 폭. 오르내릴 층이 없는 1층 건물에는 두지 않는다(저층 주택의 homeFixtures와 같다). */
 function stairWidth(item, seed) {
   const [x, z] = item.point;
-  return seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
+  return item.floors !== 1 && seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
     .every(([u, v]) => containsPoint(item, [x + u, z + v])) ? 3 + seed % 3 * .5 : 0;
 }
 
