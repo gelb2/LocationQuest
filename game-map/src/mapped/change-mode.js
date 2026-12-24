@@ -14,10 +14,10 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
   const looking = () => map.coords(map.renderer?.looking?.());
 
-  /** 여는 중인 지도를 기다린다. 전투로 가면 로딩 막을 덮어 누른 것을 알린다. 지도를 열지 못했거나 그 사이 다른 것을 골랐으면 `false` 다. */
-  async function mapOpened(next) {
-    const turn = picked, shade = next ? cover() : undefined;
-    try { return await map.finished() && turn === picked && !visits.pending; } finally { shade?.close(); }
+  /** 여는 중인 지도를 기다린다. 지도를 열지 못했거나 그 사이 다른 것을 골랐으면 `false` 다. */
+  async function mapOpened() {
+    const turn = picked;
+    return await map.finished() && turn === picked && !visits.pending;
   }
   /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. */
   function reopens(next, fromHistory, operation, center) {
@@ -44,9 +44,14 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     page.controls('3d');
     if (!fromHistory && !visits.pending) history.pushState(operation ? { argosOperation: { ...operation, fresh: false } } : null, '', location.pathname + nextAddress);
   }
-  async function change(next, fromHistory = false, fromBoot = false, operation) {
+  async function change(next, ...how) {
     if (switching || !fade || next === battle) return;
-    if (map.loading && !await mapOpened(next) || switching || next === battle) return;
+    if (!map.loading) return turn(next, undefined, ...how);
+    // 지도를 여는 중에 누른 투입은 전투를 다 세울 때까지 로딩 막을 덮는다. 먼저 걷으면 탐색으로 돌아간 것처럼 보인다.
+    const shade = next ? cover() : undefined;
+    try { if (await mapOpened() && !switching && next !== battle) await turn(next, shade, ...how); } finally { shade?.close(); }
+  }
+  async function turn(next, shade, fromHistory = false, fromBoot = false, operation) {
     page.leaving();
     switching = true;
     const control = fromBoot ? document.querySelector('[data-entry=battle]') : button, source = map.renderer;
@@ -72,6 +77,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (next) await field.raise(mode, { at, progress, operation, address: () => location.pathname + address(true, center) });
       else await mode.stageExplore(progress);
       const nextAddress = address(next, center);
+      shade?.close();
       await fade(() => source?.snapshot() ?? (fromBoot ? document.getElementById('boot-poster').querySelector('img') : undefined), !fromBoot && day.night, seconds => {
         mode.mix(next, seconds);
         dispatchEvent(new CustomEvent('lq:mode-sound', { detail: { next, seconds } }));
@@ -214,7 +220,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     /** 모드 단추. 작전을 그만두면 결산 판에서 고른 뒤에 나간다. */
     async press(planned) {
       if (!battle) return planned ? deploy() : change(true);
-      if (switching || map.loading && !await mapOpened(false) || switching) return;
+      if (switching || map.loading && !await mapOpened() || switching) return;
       const leave = map.renderer?.mode?.abortSortie();
       if (leave && !await leave) return;
       if (battle) change(false);

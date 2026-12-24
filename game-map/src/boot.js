@@ -60,9 +60,9 @@ export function mountBoot() {
     },
     /** 터치 기기가 첫 화면과 같은 페이지에서 전투를 만드는 동안 로딩 막을 다시 덮는다. 문구는 하나만 두고 모형과 효과음의 수를 올린다. */
     cover() {
-      const hidden = screen.hidden;
+      const hidden = screen.hidden, before = lent;
       let open = true;
-      lent = hidden;
+      lent ||= hidden;
       screen.hidden = false;
       gate(true);
       label.textContent = phases.battle;
@@ -74,7 +74,7 @@ export function mountBoot() {
           gate(false);
           counts.hidden = true;
           screen.hidden = hidden;
-          lent = false;
+          lent = before;
         },
       };
     },
