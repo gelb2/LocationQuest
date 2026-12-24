@@ -104,7 +104,7 @@ export const WEAPON_CATALOG = {
 };
 
 /** 잔해 구매 가격. 근거는 짧은 길 한 바퀴의 적립량(design/BATTLE-CANON.md 「무장고」). */
-export const COSTS = { hmg: 1000, agl: 1000, cram: 1500, kashtan: 2000, flamer: 1200, losat: 3000, mlrs: 3000, autocannon30: 2500, mortar120: 3500, flak20: 2500 };
+export const COSTS = { hmg: 10000, agl: 10000, cram: 15000, kashtan: 20000, flamer: 12000, losat: 30000, mlrs: 30000, autocannon30: 25000, mortar120: 35000, flak20: 25000 };
 for (const [id, cost] of Object.entries(COSTS)) WEAPON_CATALOG[id].cost = cost;
 /** 같은 부포를 가질 수 있는 최대 수. 자리 수와 같다. */
 export const OWN_LIMIT = 6;
