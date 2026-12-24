@@ -31,6 +31,6 @@ test('전투를 준비하는 동안에는 자리를 바로 비운다', () => {
 
 test('지도는 화면을 그리는 동안 조각을 나눠 닫는다', () => {
   const source = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
-  assert.match(source, /leaveTiles\(tiles, [\s\S]*?tile => opened \|\| inBattle \|\| fromFlight\.has\(tile\) && !inView\(tile, undefined, true\), retire, close\);/);
+  assert.match(source, /leaveTiles\(tiles, [\s\S]*?tile => opened \|\| fighting \|\| fromFlight\.has\(tile\) && !inView\(tile, undefined, true\), retire, close\);/);
   assert.match(source, /close\(spare, opened && !retire\.busy\);/);
 });

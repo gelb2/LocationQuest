@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { standingWatch } from './world-real/tile-stream.js';
+import { raiseTiles, standingWatch } from './world-real/tile-standing.js';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 
@@ -34,11 +34,23 @@ test('끝내 받지 못하거나 읽지 못한 조각은 기다리지 않고, �
   assert.equal(count(ids).left, 0);
 });
 
+test('남은 조각이 없을 때까지 돌고, 다 서 있으면 알리지 않고 바로 끝난다', async t => {
+  const before = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = done => setTimeout(done, 0);
+  t.after(() => { globalThis.requestAnimationFrame = before; });
+  const run = (steps, stop = () => {}) => { let told = 0; return raiseTiles(async work => work(), () => steps.shift(), () => told++, stop).then(waited => [waited, told]); };
+  assert.deepEqual(await run([{ left: 0, moved: true }]), [false, 0]);
+  assert.deepEqual(await run([{ left: 2, moved: true }, { left: 2, moved: false }, { left: 1, moved: true }, { left: 0, moved: true }]), [true, 3]);
+  await assert.rejects(run([], () => { throw new DOMException('지도 준비 중단', 'AbortError'); }), { name: 'AbortError' });
+});
+
 test('탐색을 처음 열 때와 2D에서 돌아올 때 모두 조각이 선 뒤에 막을 걷는다', () => {
-  const explorer = read('./mapped/explorer.js'), opened = explorer.split('overlay.hidden=true;').slice(0, -1);
-  assert.equal(opened.length, 2);
-  for (const before of opened) assert.match(before.slice(-700), /await seeWhole\(/);
-  const map = read('./world-real/map.js'), body = map.slice(map.indexOf('async prepareExplore(waits)'), map.indexOf('stageBattle(center, progress'));
-  assert.match(body, /veil\(true\)[\s\S]*prepareExploreView[\s\S]*firstFrame[\s\S]*finally[\s\S]*veil\(false\)/);
-  assert.match(map, /else if \(veiledAt === undefined\) cameras\.update\(now\)/, '도착하는 움직임은 막이 걷힌 뒤에 시작한다');
+  const opening = read('./mapped/opening/index.js');
+  const back = opening.match(/async function unpark\([\s\S]*?\n  \}/)[0], open = opening.slice(opening.indexOf('async function choose('));
+  assert.match(back, /await page\.whole\([\s\S]*page\.returned\(/);
+  assert.match(open, /page\.shown\([\s\S]*await page\.whole\([\s\S]*page\.uncover\(\)/);
+  const explorer = read('./mapped/explorer.js');
+  assert.doesNotMatch(explorer.match(/  function shown\([\s\S]*?\n  \}/)[0], /overlay\.hide\(\)/, '막은 조각이 선 뒤에 걷는다');
+  assert.match(read('./world-real/map/whole-view.js'), /veil\(true\)[\s\S]*prepareExploreView[\s\S]*firstPicture[\s\S]*finally \{ veil\(false\)/);
+  assert.match(read('./world-real/map/frames.js'), /else if \(!gate\.veiled\) cameras\.update\(now\)/, '도착하는 움직임은 막이 걷힌 뒤에 시작한다');
 });

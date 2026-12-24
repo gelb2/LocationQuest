@@ -7,7 +7,7 @@ import { FCS_SPECS } from '../enemies/assets.js';
 import { computeLeadAimPos, fireSingleSecondary, getEnemyAimPos } from '../enemies/combat.js';
 import { after, field } from '../field/hook.js';
 import { spawnProjectile } from '../weapons/guns.js';
-import { wrap } from './move.js';
+import { wrap } from './march/rules.js';
 
 // 플레이어 주포의 한 포신: 0.22초 간격 세 발과 재장전(반동 감소 2.1/초)을 한 바퀴로 센다.
 export const cannon = Object.freeze({

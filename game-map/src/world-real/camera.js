@@ -1,14 +1,16 @@
 // 정본: [지도 조작](../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { cameraFlight } from './camera/flight.js';
+import { clearEye, holdTarget } from './camera/hold.js';
+import { besideReach, roofSight } from './camera/roof-sight.js';
+import { twoFingerTurn } from './camera/two-fingers.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 
 const overviewOffset = new THREE.Vector3(540, 650, 600);
-const roofClearance = 3.6, besideReach = 34;
 const closeOffset = new THREE.Vector3(34, 14, 49);
 /** How far a close view backs away from what it looks at (m), and how far it leans up and down (parts of a half turn from straight above). */
 const farthest = 440, lowest = .485, steepest = .08;
-const flightTime = 3400, smooth = part => part * part * part * (part * (part * 6 - 15) + 10);
 
 /** `bounds` frames the first view and holds where the camera looks. */
 export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, roofAt = () => -Infinity, shot, board, azimuth, free = false }) {
@@ -17,7 +19,6 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   center.y = Math.max(11, ground(center.x, center.z));
   const lower = new THREE.Vector3(west, -3, north);
   const upper = new THREE.Vector3(east, 90 + peak, south);
-  const clamped = new THREE.Vector3();
   const overviewTarget = center.clone();
   const span = Math.max(east - west, south - north);
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 7000);
@@ -26,7 +27,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   let streetView, lens, handed = false, maxZoom = 2.5;
   const orbit = new OrbitControls(overview, canvas);
   // As in a map app: one finger or the left button moves the map, the right button turns it, the wheel zooms.
-  // Two fingers are handled below: spread to zoom, turned to turn, moved up or down together to tilt.
+  // Two fingers are handled in camera/two-fingers.js: spread to zoom, turned to turn, moved up or down together to tilt.
   orbit.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
   orbit.touches = { ONE: THREE.TOUCH.PAN, TWO: -1 };
   orbit.screenSpacePanning = false;
@@ -37,80 +38,14 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   orbit.minDistance = 6;
   orbit.maxDistance = farthest;
   // A place marked inside a building is seen through that building's own roof.
-  function hidden(position, sight = orbit.target) {
-    const { x: ownX, y: ownY, z: ownZ } = position, beside = position.distanceTo(sight) < besideReach, room = beside ? .7 : 2;
-    if ([[room, room], [room, -room], [-room, room], [-room, -room]].some(([dx, dz]) => ownY < roofAt(ownX + dx, ownZ + dz) + (beside ? .5 : roofClearance))) return true;
-    if (beside) return false;
-    let outside = false;
-    for (let part = .1; part <= 1; part += .02) {
-      const [x, y, z] = ['x', 'y', 'z'].map(key => sight[key] + (position[key] - sight[key]) * part);
-      const below = y < roofAt(x, z) + (part > .6 ? roofClearance : 2.4);
-      if (below && outside) return true;
-      outside ||= !below;
-    }
-    return false;
-  }
-
-  const fingers = new Map();
-  let pair;
-  const twoFingers = () => {
-    const [a, b] = [...fingers.values()];
-    return { angle: Math.atan2(b.y - a.y, b.x - a.x), apart: Math.hypot(b.x - a.x, b.y - a.y), middle: (a.y + b.y) / 2 };
-  };
-  const touchDown = event => {
-    if (event.pointerType !== 'touch') return;
-    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    pair = fingers.size === 2 ? twoFingers() : undefined;
-  };
-  const touchMove = event => {
-    if (!fingers.has(event.pointerId)) return;
-    fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (fingers.size !== 2 || !pair || !orbit.enabled) return;
-    const next = twoFingers(), turn = next.angle - pair.angle;
-    orbit.rotateLeft(-Math.atan2(Math.sin(turn), Math.cos(turn)));
-    // As the right button: moved up, the view tilts towards the horizon, as map apps do.
-    orbit.rotateUp((next.middle - pair.middle) / Math.max(1, canvas.clientHeight) * Math.PI);
-    if (pair.apart > 0 && next.apart > 0) orbit.dollyOut(next.apart / pair.apart);
-    pair = next;
-    orbit.update();
-  };
-  const touchUp = event => {
-    fingers.delete(event.pointerId);
-    pair = fingers.size === 2 ? twoFingers() : undefined;
-  };
-  canvas.addEventListener('pointerdown', touchDown);
-  canvas.addEventListener('pointermove', touchMove);
-  for (const kind of ['pointerup', 'pointercancel']) canvas.addEventListener(kind, touchUp);
+  const hidden = roofSight(roofAt), forgetFingers = twoFingerTurn(canvas, orbit);
+  const hold = holdTarget({ orbit, overview, board, free, ground, lower, upper }), rise = clearEye({ orbit, close, ground, hidden });
+  const flight = cameraFlight({ orbit, close, reduced, roofAt, changed }), { land } = flight;
 
   orbit.addEventListener('change', () => {
-    // A map of tiles goes on past the region it opened with. Only the height of the aim is held there.
-    if (board && orbit.object === overview) {
-      // A finite board can disappear entirely after a pan. Keep an inset
-      // that shrinks with the visible area so the edges remain reachable.
-      const half = board.base.w;
-      const limit = half - Math.min(half * .6, Math.min(overview.top, overview.right) / (2 * overview.zoom));
-      const dx = orbit.target.x - board.center.x, dz = orbit.target.z - board.center.z;
-      clamped.set(THREE.MathUtils.clamp(dx, -limit, limit) - dx, 0, THREE.MathUtils.clamp(dz, -limit, limit) - dz);
-    } else if (board) clamped.set(0, 0, 0);
-    else if (free) {
-      const floor = ground(orbit.target.x, orbit.target.z);
-      clamped.set(0, Math.min(Math.max(orbit.target.y, floor - 3), floor + 260) - orbit.target.y, 0);
-    } else clamped.copy(orbit.target).clamp(lower, upper).sub(orbit.target);
-    orbit.target.add(clamped);
-    orbit.object.position.add(clamped);
+    hold();
     if (orbit.object === overview) overviewTarget.copy(orbit.target);
-    if (orbit.object === close && !streetView) {
-      const { position } = close;
-      const reach = position.clone().sub(orbit.target);
-      for (let lift = 0; lift < 26 && hidden(position); lift += 1) position.y += 1;
-      if (hidden(position)) {
-        for (let part = 1; part > .25; part -= .05) {
-          position.copy(orbit.target).addScaledVector(reach, part);
-          if (!hidden(position)) break;
-        }
-      }
-      position.y = Math.max(position.y, ground(position.x, position.z) + (position.distanceTo(orbit.target) < besideReach ? 1.5 : 3));
-    }
+    if (orbit.object === close && !streetView) rise();
     changed();
   });
 
@@ -145,38 +80,6 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     changed();
   }
 
-  let flight;
-  /** Comes down over the neighbourhood to the shot that is already set. */
-  function arrive() {
-    if (reduced) return;
-    const end = new THREE.Spherical().setFromVector3(close.position.clone().sub(orbit.target));
-    flight = { end, from: new THREE.Spherical(Math.max(300, end.radius * 6), .62, end.theta + 1.15) };
-    orbit.enabled = false;
-  }
-  function land() {
-    if (!flight) return;
-    const { end } = flight;
-    flight = undefined;
-    orbit.enabled = true;
-    close.position.setFromSpherical(end).add(orbit.target);
-    close.lookAt(orbit.target);
-    orbit.update();
-    changed();
-  }
-  function advance(now) {
-    flight.start ??= now;
-    const part = (now - flight.start) / flightTime;
-    if (part >= 1) return land();
-    const { from, end } = flight, eased = smooth(part), at = new THREE.Spherical(
-      from.radius * (end.radius / from.radius) ** eased,
-      THREE.MathUtils.lerp(from.phi, end.phi, smooth(Math.min(1, part * 1.04) ** 1.5)),
-      THREE.MathUtils.lerp(from.theta, end.theta, eased));
-    close.position.setFromSpherical(at).add(orbit.target);
-    for (let lift = 0; lift < 40 && close.position.y < roofAt(close.position.x, close.position.z) + 5; lift++) close.position.y += 1;
-    close.lookAt(orbit.target);
-    changed();
-  }
-
   function reset() {
     streetView = undefined;
     if (board) {
@@ -190,14 +93,14 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
 
   return {
     get camera() { return orbit.object; },
-    get flying() { return Boolean(flight); },
+    get flying() { return flight.flying; },
     get target() { return orbit.target; },
     update(now) {
-      if (flight) advance(now);
+      if (flight.flying) flight.advance(now);
       else orbit.update();
     },
     land,
-    arrive,
+    arrive: flight.arrive,
     /** 전투가 화면을 쥐면 지도의 손가락·마우스 조작을 놓는다. */
     release() { orbit.enabled = false; },
     resume() { orbit.enabled = true; },
@@ -218,9 +121,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     },
     dispose() {
       orbit.dispose();
-      canvas.removeEventListener('pointerdown', touchDown);
-      canvas.removeEventListener('pointermove', touchMove);
-      for (const kind of ['pointerup', 'pointercancel']) canvas.removeEventListener(kind, touchUp);
+      forgetFingers();
     },
     reset,
     /** A fixed vertical field of view for the close camera (a photograph's lens), or the usual one with no value. */

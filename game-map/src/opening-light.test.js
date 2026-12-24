@@ -63,11 +63,10 @@ test('화면을 새로 여는 주소에 적은 시각은 그대로 다시 열린
 });
 
 test('뒤에 둔 3D 지도로 돌아오면 2D 지도에서 고른 시각의 빛을 넣는다', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const source = await readFile(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const back = source.match(/parked=null;\n([\s\S]*?)return renderer;/)[1], lit = [];
+  const { readFile } = await import('node:fs/promises'), lit = [];
   const { wake } = await import('./mapped/one-mode.js');
-  const run = new (async () => {}).constructor('wake', 'mode', 'renderer', 'sun', 'there', 'stops', 'keep', 'printStops', 'let stopButtons;' + back);
-  await run(wake, '3d', { light: clock => lit.push(clock), suspend: off => lit.push(off) }, view => view + ' 21:00', undefined, { replaceChildren() {} }, true, () => {});
+  wake({ light: clock => lit.push(clock), suspend: off => lit.push(off) }, '3d 21:00');
   assert.deepEqual(lit, ['3d 21:00', false]);
+  const source = await readFile(new URL('./mapped/opening/index.js', import.meta.url), 'utf8');
+  assert.match(source.match(/function unpark\([\s\S]*?\n  \}/)[0], /wake\(renderer, page\.sun\('3d'\)\);/);
 });

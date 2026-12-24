@@ -1,6 +1,6 @@
 // 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스)
 // 회중시계 옮기기: 접힌 시계나 꼭지를 끌고, 놓으면 조작과 화면이 쓰는 자리를 비켜 앉는다. 자리는 끌 때와 화면·크기가 바뀔 때만 잰다.
-import { battleStorage } from '../battle/storage.js';
+import { battleStorage } from '../shared/storage.js';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
 export const places = { battle: 'lq-battle-clock-position', map: 'lq-clock-position' };
@@ -11,11 +11,11 @@ export const homeReach = 32;
 const gap = 4;
 /** 시계가 그 위에 놓이지 않는 것. */
 export const blockers = '#stick-zone, #fire-pad button, #battle-breach button, .breach-gauge, #battle-map, #battle-cam, #battle-ticker, #battle-log, '
-  + '#battle-pause, #battle-records, #battle-hints, #battle-ammo, #battle-hud .field-status, .music-key, .music-player, #mode-switch, '
+  + '#battle-meter, #battle-pause, #battle-hints, #battle-ammo, #battle-hud .field-status, .music-key, .music-player, #mode-switch, '
   + '.command-title, .command-cell, .command-sound, .command-foot, #battle-debrief[open], '
   + '.stage-title, .tools, .modes, .trail-panel, #course-now';
 // 크기가 바뀌면 다시 비키는 것. 나타나고 사라지는 판이 여기 있다.
-const watched = '#battle-ticker, #stick-zone, #battle-hud, #battle-breach, #battle-map, .music-player, #battle-command, #battle-debrief, .trail-panel';
+const watched = '#battle-ticker, #stick-zone, #battle-hud, #battle-breach, #battle-map, #battle-meter, .music-player, #battle-command, #battle-debrief, .trail-panel';
 // 글이 차기 전의 티커와 왼쪽 로그는 낮다. 무전이 앉는 높이와 로그가 차는 높이(--battle-log-height)만큼 비워 둔다.
 const tickerRoom = 112;
 

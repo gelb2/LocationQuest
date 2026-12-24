@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { containsAt } from '../mapped/polygon-coverage.js';
+import { underDeck } from './deck-gap.js';
 
 // 도로망은 평면이고 한강 진입로의 상판은 공용 지도가 가진 연속 단면이다.
 // 평행한 차선 사이에 놓인 길 점을 그대로 따라가면 다리 아래로 지나간다.
@@ -23,8 +24,6 @@ export function supportedHeight(span, x, z, sample, seat) {
   return span.topAt ? span.topAt(x, z) : span.deckY;
 }
 
-// 상판이 땅보다 이만큼 높아야 다리 위와 아래를 다른 층으로 본다. 끊긴 다리도 이보다 깊이 꺼지는 자리와 물만 막는다.
-export const underDeck = 2;
 /** 외곽선에서 길이 방향 `dir` 의 `sign` 쪽으로 `at` 까지만 남긴다. */
 function cropped(ring, [ux, uz], at, sign) {
   const kept = [], far = ([x, z]) => (x * ux + z * uz - at) * sign;

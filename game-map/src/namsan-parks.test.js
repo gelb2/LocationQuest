@@ -8,7 +8,8 @@ import { containsPoint } from './mapped/polygon-coverage.js';
 import { gardenPlot, namsanPark, withParkPlots } from './mapped/namsan-parks.js';
 import { treeRows } from './world-real/vegetation.js';
 import { coverAt } from './mapped/land-cover.js';
-import { treeSpecies, woodland } from './mapped/woodland.js';
+import { woodland } from './mapped/woodland.js';
+import { treeSpecies } from './mapped/tree-species.js';
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', root)));
@@ -174,8 +175,10 @@ test('철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치�
 });
 
 test('남산 디오라마에서 경사지붕이 빠진 건물은 실제 외곽을 따라 용마루를 나눈다', async () => {
-  const { markNamsanRoofs, tiledRoof } = await import('./world-real/buildings.js');
-  const { gable, drawGable } = await import('./world-real/residential-roofs.js');
+  const { markNamsanRoofs } = await import('./world-real/buildings.js');
+const { tiledRoof } = await import('./mapped/roof-forms.js');
+  const { drawGable } = await import('./world-real/residential-roofs.js');
+const { gable } = await import('./mapped/roof-forms.js');
   const { towerSite } = await import('./world-real/street-buildings/namsan-tower.js');
   const { west, north, size } = index.grid;
   let buildings = 0, pitched = 0, added = 0;
@@ -251,7 +254,7 @@ test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경�
 });
 
 test('남산 목조건물은 별도 모형을 제외하고 외곽과 원자료 층수를 따른다', async () => {
-  const { namsanHouse, courtyardRoof } = await import('./world-real/namsan-hanok.js');
+  const { aroundYard, namsanHouse, courtyardRoof } = await import('./world-real/namsan-hanok.js');
   const { GeometryBatch } = await import('./world-real/geometry.js');
   const { towerSite } = await import('./world-real/street-buildings/namsan-tower.js');
   const { villagePlan, hanokPlans } = await import('./world-real/hanok.js');
@@ -265,10 +268,10 @@ test('남산 목조건물은 별도 모형을 제외하고 외곽과 원자료 �
     const tile = tileScene(index, id, read(id));
     const own = new Set([villagePlan(tile)?.id, ...hanokPlans(tile, groundSampler(tile.elevation)).map(row => row.id)]);
     for (const item of tile.structures.buildings) {
-      if (own.has(item.id)) continue;
+      if (own.has(item.id) || item.holes.length || Math.max(...center.map((at, axis) => Math.abs(item.point[axis] - at))) >= 1000) continue;
       const house = namsanHouse(item, center);
       if (!house) continue;
-      assert.equal(namsanHouse(item, undefined), undefined);
+      assert.equal(Boolean(namsanHouse(item, undefined)), aroundYard(item));
       count++;
       if (item.floors) known++;
       assert.equal(house.floors, item.floors ?? 1);

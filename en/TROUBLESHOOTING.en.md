@@ -61,7 +61,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** On an iPad the battle starts and shuts down, and reopening it shuts down again within 12 seconds.
 - **Cause:** Calling `preventDefault()` on `webglcontextlost` asks for the context to be restored. Both our code and three.js called it. While a canvas is waiting for restoration, WebKit keeps the previous page's map and GPU data even after a reload.
-- **Fix:** Do not ask for restoration; reopen the map page at once. [Failure handling](../game-map/src/mapped/open-failure.js) · [3D map opening](../game-map/src/mapped/explorer.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). After two losses, a new screen with the map unloaded shows a message and a reopen button.
+- **Fix:** Do not ask for restoration; reopen the map page at once. [Failure handling](../game-map/src/mapped/open-failure.js) · [3D map opening](../game-map/src/mapped/opening/lost.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). After two losses, a new screen with the map unloaded shows a message and a reopen button.
 - **Before and after (Mac WebKit, tab/GPU left after reopening):** 904/1,428MB with the request, 223/102MB without. Killing the graphics process on an iPad Air M2 took the tab from 1,740MB to 479MB and graphics to 15MB.
 - **A test that misled:** Calling `loseContext()` from the web inspector still left 2,582MB after the fix, because the inspector holds objects. Killing the graphics process released them. Also, when the test tool navigated with `location.href`, Safari kept the previous page (1.4GB) in the back/forward cache; the product code uses `pushState` and reload.
 - **Check again:** `node --test game-map/src/open-failure.test.js`. On a device, detach the inspector and kill the Safari graphics process.
@@ -386,7 +386,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Symptom:** An iPhone runs 57 to 60fps for the first 20 seconds of battle and 28 to 31fps after. A Galaxy runs 31 to 43fps.
 - **Reproduction:** Pausing rendering for 16 frames or more brings the iPhone back to 60fps, and 18 to 20 seconds later the whole device slows within about a second (the same GPU work 6ms → 19 to 27ms, script 22ms → 26 to 33ms). Pauses of 1 to 8 frames and periodic pauses have no effect.
 - **Cause:** The chip lowers its speed after sustained heavy work. Part of that work was fallen trees: up to 480 were drawn as detailed models even off screen, and shadows of settled trees were redrawn every frame.
-- **Fix:** Draw only trees in view and put the shadow of a settled tree onto the map shadow copy once ([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54), [street objects](../game-map/src/battle/streets.js)). The screen is not frozen; work per frame is reduced.
+- **Fix:** Draw only trees in view and put the shadow of a settled tree onto the map shadow copy once ([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54), [felled trees](../game-map/src/battle/felled-trees.js)). The screen is not frozen; work per frame is reduced.
 - **Before and after (Euljiro with 480 fallen trees, headless WebKit as iPhone 15 Pro landscape):** triangles per frame 1,162,127 → 717,683, trees 455,320 → 12,569. The matching group on a Galaxy went from 450 thousand to 94 thousand, 4.6ms → 2.5ms.
 - **Left:** The Galaxy processor is full: of a 27ms frame, submitting 440 draw calls is 40% and the driver 18%. Five point lights cost 1.0ms on the iPhone and are skipped when already dark.
 - **Check again:** `node --test game-map/src/battle-street-pool.test.js`.
@@ -451,7 +451,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
   - Wall and rooftop prop batches with nothing on the first screen compiled when first seen.
   - First-use materials such as bus stop glass arrived while driving.
 - **How it was found:** comparing the key of a late program character by character with those made during loading. The explanation changed twice before the key comparison settled it.
-- **Fix:** Gather lights first during loading and draw one triangle per object ([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [battle preparation](../game-map/src/world-real/map.js)). Match color item sizes ([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). Prepare once per material ([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
+- **Fix:** Gather lights first during loading and draw one triangle per object ([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [battle preparation](../game-map/src/battle/on-map/warm.js)). Match color item sizes ([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). Prepare once per material ([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
 - **Before and after:** first frame after deployment 232ms → 112ms, GPU wait 65ms → 14ms (WebKit, 2026-12-22). Late shaders in production went from 1 to 0.
 - **Check again:** compare `renderer.info.programs.length` after loading and after battle.
 
@@ -498,7 +498,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Cause:** Work piled into one frame: utility pole, hydrant and bench models rebuilt per tile; bus stop models and name plates made at once; building models with 1-byte normals read vertex by vertex instead of as arrays (20 to 29ms); decompression on the main thread (14 to 26ms); sign images uploaded through another canvas (40ms per strip in Safari).
 - **Fix:** Build models once and copy, spread assembly over frames ([`8659cd737`](https://github.com/gelb2/LocationQuest/commit/8659cd737), [`d9194bb6f`](https://github.com/gelb2/LocationQuest/commit/d9194bb6f), [`ab35ff3ed`](https://github.com/gelb2/LocationQuest/commit/ab35ff3ed), [`198a9b1a2`](https://github.com/gelb2/LocationQuest/commit/198a9b1a2), [`551ead29b`](https://github.com/gelb2/LocationQuest/commit/551ead29b), [`dcc65bf82`](https://github.com/gelb2/LocationQuest/commit/dcc65bf82)). Move decompression to a worker ([`e08805ec6`](https://github.com/gelb2/LocationQuest/commit/e08805ec6)). Upload buffers over 3MB hidden in pieces and large images in 2MB strips ([`c9229e1c2`](https://github.com/gelb2/LocationQuest/commit/c9229e1c2), [`d41028413`](https://github.com/gelb2/LocationQuest/commit/d41028413), [sheet upload](../game-map/src/world-real/sheet-upload.js)). Rewriting one transparency texture makes Safari wait for the previous frame, so four are rotated.
 - **Before and after:** large model read 20 to 29ms → 10 to 16ms. Sign upload median 3ms, max 8ms → median 1ms, max 1ms. Frames with over 17ms of computation 16 → 9 (mac mini WebKit, 1920×1080 at 2x, 60s, average of four alternating runs).
-- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/battle-weave.test.js game-map/src/cut-soup.test.js`.
+- **Check again:** `node --test game-map/src/sheet-upload.test.js game-map/src/tile-weave.test.js game-map/src/cut-soup.test.js`.
 
 ### Planters, name plates and models of a new tile pile into one frame
 
@@ -635,9 +635,9 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 - **Symptom:** After entering exploration from the first screen, moving to another neighborhood shows only white box buildings, even after 30 seconds. A map opened directly by address is fine (v1.0.59).
 - **Cause:** The battle shader queue hides new tiles and shows them again only from battle frames. Once the first screen had prepared the battle, the queue also hid tiles during exploration, where no battle frame comes.
 - **Wrong at first:** The first fix ([`fccfcddbc`](https://github.com/gelb2/LocationQuest/commit/fccfcddbc)) only asked whether a battle was running. Loading draws the battle view in advance and counts as battle, so tiles arriving then were still hidden.
-- **Fix:** The queue opens when battle enters the screen and closes when it leaves, showing every remaining tile ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed), [shader queue](../game-map/src/battle/weave-queue.js)).
+- **Fix:** The queue first opened only while battle was on screen ([`df9f890ed`](https://github.com/gelb2/LocationQuest/commit/df9f890ed)). It then moved into the shared map. Exploration, battle, and flight frames all work through the same queue, and the map keeps drawing while any tile part is hidden. One module does all the hiding and showing ([hiding and showing](../game-map/src/world-real/tile-shown.js), [shader queue](../game-map/src/world-real/tile-weave.js)).
 - **Before and after (Mac mini Chrome 1440×900, box buildings within 700m of the focus point 30 seconds after moving):** Hongdae 3,391 → 0, Namsan 718 → 0, Jamsil 1,237 → 0, Gangnam Station 999 → 0, Nowon 2,736 → 0.
-- **Check again:** `node --test game-map/src/battle-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
+- **Check again:** `node --test game-map/src/tile-weave.test.js`. On screen: `node verification/check-explore-move.mjs <local address> <output folder> chrome desktop`.
 
 ### Box buildings remain at the edges of the phone map
 
@@ -686,7 +686,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 - **Symptom:** In iOS Safari the ticker and speech bubbles break as `4,|500원` and `(|경과`.
 - **Cause:** `word-break: keep-all` on iOS also breaks after a comma inside a number and after an opening parenthesis.
-- **Fix:** Drop `keep-all` and, with normal wrapping, put `U+2060` between every character inside a word ([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [word binding](../game-map/src/battle/copy/bind.js)).
+- **Fix:** Drop `keep-all` and, with normal wrapping, put `U+2060` between every character inside a word ([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [word binding](../game-map/src/shared/copy/bind.js)).
 - **Before and after:** 0 breaks on a test page in the iOS 27.2 simulator; text width unchanged at 605.7px.
 - **Wrong guesses:** putting `U+2060` only into numbers, and `line-break: strict`, had no effect.
 - **Check again:** look at line breaks in the iOS simulator; Playwright WebKit on a Mac does not reproduce this. `node --test game-map/src/battle-argos.test.js`.
@@ -861,7 +861,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** It stops at a pillar or replans.
 - **Cause:** Pillar collision and pushing applied to the autopilot too.
-- **Fix:** Pillars give way only when driven by hand; the autopilot steers around them within the roadway ([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [decks and pillars](../game-map/src/battle/decks.js)).
+- **Fix:** Pillars give way only when driven by hand; the autopilot steers around them within the roadway ([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [pillars](../game-map/src/battle/pier-ram.js)).
 - **Piers standing in the road:** viaduct piers move sideways, become a single column or move to the median, and are removed where there is no room ([`dbfe0084a`](https://github.com/gelb2/LocationQuest/commit/dbfe0084a), [pier spots](../game-map/tools/geography/pier-spots.mjs)). On 2026-12-24 viaduct piers in the road went from 470 to 242, and from 25 to 12 on the operation route. 139 piers with no place found remain.
 - **Check again:** `node --test game-map/src/battle-pillar-ram.test.js`.
 
@@ -884,7 +884,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** On the way back from Sillim-dong new enemies stop with 4 to 7 left. The tank keeps driving and there is no error. At normal speed it happened from 3,452 seconds.
 - **Cause:** When the fixed camera looked behind the tank, enemies 1.7 to 4.7km back counted as on screen and were not retired. With four or more alive, the next wave does not start.
-- **Fix:** Enemies left behind outside the 720m road network are retired regardless of the camera ([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [roads and enemies](../game-map/src/battle/roads.js)).
+- **Fix:** Enemies left behind outside the 720m road network are retired regardless of the camera ([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [roads and enemies](../game-map/src/battle/roads/retire.js)).
 - **Before and after:** after the fix, over 8,692 seconds at 32× the longest stretch with neither a spawn nor a kill was 61 seconds, with 0 errors.
 - **Check again:** `node --test game-map/src/battle-redeploy.test.js verification/cheat/route-waves.test.mjs`. The lap check fails when there is neither a spawn nor a kill for 150 seconds of game time.
 
@@ -892,7 +892,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** On an iPhone, from some point in the second lap, tanks and armored vehicles stop appearing and only helicopters and jets come (reported by the user, v1.0.52).
 - **Defect found:** When the road worker does not answer one route request, no further request is sent and the road network stays at the old position. Only ground enemies use roads. Whether the answer was actually lost on the iPhone is not confirmed.
-- **Fix:** After 45 seconds of game time without an answer the worker is reopened ([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [roads and enemies](../game-map/src/battle/roads.js)).
+- **Fix:** After 45 seconds of game time without an answer the worker is reopened ([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [roads and enemies](../game-map/src/battle/roads/nets.js)).
 - **Before and after:** in a simulation that drops the answer, second-lap ground spawns went from 540 to 1,935 and the longest stretch without one from 3,094 to 118 seconds.
 - **Why it was missed:** the lap check counted ground and air together, so losing one side passed. They are now counted separately.
 - **Check again:** `node --test game-map/src/battle-ground-spawn.test.js`. On a device, `__battle.field.stats.roadRestarts` of 1 or more means the answer was lost.
@@ -953,7 +953,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** Sending the home screen app to the background and reopening shows only the map and music player, no battle.
 - **Cause:** After being closed it reopened at the first loaded address or the explore address, not the battle address (which had been changed inside the page). The battle position was kept in tab storage for only 15 seconds.
-- **Fix:** Write the battle position to device storage and resume from whichever address opens ([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [kept battle](../game-map/src/mapped/kept-battle.js)).
+- **Fix:** Write the battle position to device storage and resume from whichever address opens ([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [kept battle](../game-map/src/battle/on-page/kept.js)).
 - **Why the first reproduction passed:** the tool reopened only the battle address and closed the tab while it was in the foreground.
 - **Check again:** `node --test game-map/src/kept-battle.test.js`; on a device, background the home screen app and reopen.
 
@@ -961,7 +961,7 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 - **Symptom:** Launching the app goes straight into the saved battle instead of the screen with `서울 탐색` (explore Seoul) and `ARGOS 투입` (deploy ARGOS).
 - **Cause:** The fix above resumed any saved battle on every launch. It did not separate a page that was closed and reopened from an app launched anew, and its test recorded the wrong behavior as correct.
-- **Fix:** Check the mark in tab storage, which is empty after a fresh launch, and resume only when the page reopened while the app stayed alive ([kept battle](../game-map/src/mapped/kept-battle.js)). The deployment screen's `이어서` (continue) resumes the previous route.
+- **Fix:** Check the mark in tab storage, which is empty after a fresh launch, and resume only when the page reopened while the app stayed alive ([kept battle](../game-map/src/battle/on-page/kept.js)). The deployment screen's `이어서` (continue) resumes the previous route.
 - **Check again:** `node --test game-map/src/kept-battle.test.js`.
 
 ### A home screen app shows a blank map and the explore title while reopening

@@ -56,7 +56,7 @@ const stage = await import(stub);
 const { field, camera, tankRoot, enemies, release } = stage;
 registerHooks({
   resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/battle/roads.js') && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|^\.\/scene\.js$/.test(id))
+    if (/\/battle\/roads(\.js|\/)/.test(context.parentURL) && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|\/scene\.js$/.test(id))
       return { shortCircuit: true, url: stub };
     // 다시 쓰는 적을 비우는 코드가 읽는 시각도 이 모의의 것이다.
     if (context.parentURL?.endsWith('/enemies/station.js') && id.endsWith('/field/hook.js')) return { shortCircuit: true, url: stub };

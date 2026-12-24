@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { tileLayers, tileScene } from '../../../src/mapped/load-tiles.js';
-import { prepareNamsanBuildings, tiledRoof } from '../../../src/world-real/buildings.js';
-import { gable } from '../../../src/world-real/residential-roofs.js';
+import { prepareNamsanBuildings } from '../../../src/world-real/buildings.js';
+import { gable, tiledRoof } from '../../../src/mapped/roof-forms.js';
 import { towerSite } from '../../../src/world-real/street-buildings/namsan-tower.js';
 
 const base = new URL('../../../public/cities/seoul/tiles/', import.meta.url), out = new URL('../../../public/cities/seoul/buildings/', import.meta.url);

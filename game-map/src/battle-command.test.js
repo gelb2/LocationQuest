@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeCommand } from './battle/command.js';
-import { shouldHide } from './battle/idle.js';
+import { shouldHide } from './shared/idle.js';
 
 function fixture() {
   const painted = [];
