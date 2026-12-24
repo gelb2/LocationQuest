@@ -60,7 +60,7 @@ export const namedLamps = name => name === 'night' ? { glow: 1, pools: 1 } : nam
 export const indoors = ({ glow, lit = 1 }, share = .55) => Math.max(glow, share * (1 - smooth(.375, .5, lit)));
 
 /** How much of the sun's or the moon's light is there: the sun's ends at 4° below the horizon and the moon's begins. */
-const lightLeft = altitude => altitude < -4 ? smooth(-4, -5.5, altitude) : smooth(-4, -2, altitude);
+const lightLeft = altitude => altitude < -4 ? smooth(-4, -6, altitude) : smooth(-4, -2, altitude);
 /** That light's colour: it fades to black. */
 const faded = (color, altitude) => mix('#000000', color, lightLeft(altitude));
 const luminance = hex => {
