@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BoxGeometry, Mesh, MeshStandardMaterial, PerspectiveCamera, Vector3 } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
@@ -81,4 +82,33 @@ test('옅은 건물이 열두 채까지면 번호와 옅은 정도를 바로 보
   assert.equal(coverCount.value, 0);
   assert.equal(sent().size, 0);
   cover.dispose();
+});
+
+test('시계가 되돌아가도 전차를 비추는 구멍이 지금 시선을 따라온다', () => {
+  const material = new MeshStandardMaterial(), cover = cameraOcclusion(new MeshStandardMaterial());
+  const camera = new PerspectiveCamera(), tank = new Vector3(10, 0, 0), tile = {};
+  const house = { id: 'house', tile, state: 'intact', baseY: 0, h: 6, holes: [], ring: [[4, -1], [6, -1], [6, 1], [4, 1], [4, -1]] };
+  const mesh = new Mesh(new BoxGeometry(2, 6, 2), material);
+  cover.add(mesh, true, tile, house.id);
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+  material.onBeforeCompile(shader);
+  camera.position.set(0, 3, 0);
+  cover.frame(camera, tank, 40, tank, () => [house]);
+
+  for (let i = 0; i <= 20; i++) {
+    camera.position.x = 100 + i; tank.x = 110 + i;
+    cover.frame(camera, tank, i / 60, tank, () => []);
+  }
+
+  for (const eye of shader.uniforms.coverEye.value) assert.ok(camera.position.distanceTo(eye) < 20, `구멍이 ${eye.x}m에 남았다`);
+  for (let i = 21; i <= 60; i++) cover.frame(camera, tank, i / 60, tank, () => []);
+  assert.equal(shader.uniforms.coverBuildings.value.image.data[tile.coverOwners.get(house.id)], 0, '지나온 건물이 옅은 채 남았다');
+  cover.dispose(); mesh.geometry.dispose(); material.dispose();
+});
+
+test('지도는 준비할 때와 그릴 때 같은 시계로 갱신한다', () => {
+  const source = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  const clocks = [...source.matchAll(/world\.update\(([^,]+),/g)].map(match => match[1]);
+  assert.ok(clocks.length >= 4);
+  assert.deepEqual(clocks.filter(clock => clock !== '0' && clock !== 'now * .001'), []);
 });
