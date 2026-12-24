@@ -65,7 +65,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   function passable(x, z, y, deck) {
     if (!field.ready2(x, z)) return true;
     if (!field.deckAt(x, z, y + .5) && (deck || field.water(x, z) === 1)) return false;
-    return !field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0);
+    return !field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0);
   }
   let gathering;
   /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. 한 번에 다 모으면 프레임 하나가 30ms 넘게 밀린다. */
@@ -114,7 +114,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       yield;
       for (let from = 0; from < houses.length; from += 800) {
         const buildings = [];
-        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring); }
+        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && !b.over && near([b.x, b.z])) buildings.push(b.ring); }
         if (buildings.length) send({ buildings });
         yield;
       }
@@ -230,7 +230,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       if (deckY === undefined) return 'candidate';
       spot.y = deckY;
     }
-    if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
+    if (field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
     if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';
   }
   function reserved(slot, x, z, gap, sameKind) {
@@ -495,7 +495,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       const n = Math.max(1, Math.round(length / 2)), rx = -dz / length * side, rz = dx / length * side;
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
         let px = ax + dx * k / n + rx, pz = az + dz * k / n + rz;
-        if (field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
+        if (field.near(px, pz, 2).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
         out.push([px, pz]);
       }
     }
@@ -627,7 +627,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
     const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
     if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return held();
-    for (const b of field.cellOf(nx, nz)) if (!b.isDeck && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return held(); }
+    for (const b of field.cellOf(nx, nz)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, nx, nz) === 0) { nav.path = null; nav.at = field.clock - 2; return held(); }
     p.x = nx; p.z = nz;
     tally();
     go(e, Math.sin(e.root.rotation.y) * speed, Math.cos(e.root.rotation.y) * speed);

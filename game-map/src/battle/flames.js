@@ -155,7 +155,7 @@ export function makeFlames(light, noise) {
   }
   function surface(p) {
     if (struck && field.clock - struck.at < .02) { const now = struck; struck = undefined; return now; }
-    const b = field.near(p.x, p.z, 2).find(o => !o.isDeck && field.gap(o, p.x, p.z) < 1.1 && p.y < o.baseY + o.h + 1 && o.state === 'intact');
+    const b = field.near(p.x, p.z, 2).find(o => !o.isDeck && field.gap(o, p.x, p.z) < 1.1 && p.y < o.baseY + o.h + 1 && (!o.over || p.y > o.baseY - 1.5) && o.state === 'intact');
     if (b) return { what: '건물', normal: outward(b, p), b };
     return { what: p.y - field.height(p.x, p.z, p.y) > .6 ? '차량' : '땅' };
   }

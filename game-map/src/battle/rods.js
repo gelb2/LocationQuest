@@ -267,7 +267,7 @@ export function makeRods({ shared, noise }) {
       item.left -= dt;
       if (item.left <= 0 || wreck.root !== item.root) { item.wreck = item.root = null; continue; }
       const at = wreck.root.position, ease = item.left / push.lasts, px = at.x + item.vx * ease * dt, pz = at.z + item.vz * ease * dt;
-      if (field.near(px, pz, wreck.radius).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < wreck.radius * .6)) { item.wreck = item.root = null; continue; }
+      if (field.near(px, pz, wreck.radius).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < wreck.radius * .6)) { item.wreck = item.root = null; continue; }
       const rest = at.y - field.land(at.x, at.z);
       at.set(px, field.land(px, pz) + rest, pz);
       wreck.baseY = at.y;
