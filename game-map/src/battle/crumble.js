@@ -9,7 +9,7 @@ import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { collapseBuilding } from '../../../game-mode/src/world/buildings.js';
 import { clearedKey } from './ground.js';
-import { highPose, highTake, lowPose, lowWaits, takes } from './fall-takes.js';
+import { highPose, highTake, lookPicker, lowPose, lowWaits, takes, turns } from './fall-takes.js';
 import { holdOfBuilding } from './hold.js';
 
 /** 적이 맞았을 때 튀는 수(조각·불티), 조각 크기(m), 빠르기(m/s). */
@@ -194,7 +194,7 @@ export function wireCrumble() {
   const fallStock = new ReusePool(fallRoom, () => ({
     b: null, frame: null, parts: [], lobes: [0, 0, 0], lobed: false, side: [0, 0],
     stock: Array.from({ length: 14 }, () => ({ grp: null, far: false, localY: 0, h: 0, origMats: null })),
-    first: 0, low: false, tall: false, take: 0, table: 0, v: 0, age: 0, floor: 0, pile: 0, dust: 0, smoke: 0, seep: 0, open: 0, ruin: false, ended: 0,
+    first: 0, low: false, tall: false, take: 0, hand: 1, table: 0, v: 0, age: 0, floor: 0, pile: 0, dust: 0, smoke: 0, seep: 0, open: 0, ruin: false, ended: 0,
   }), oldest => forget(falls.indexOf(oldest)));
   /** 순서를 지키며 무너짐 하나를 빼고 기록을 돌려놓는다. */
   function forget(index) {
@@ -209,6 +209,7 @@ export function wireCrumble() {
     for (let i = 0; i < f.stock.length; i++) f.stock[i].grp = f.stock[i].origMats = null;
     fallStock.release(f);
   }
+  const pickLook = lookPicker();
   field.fallCounts = () => fallStock.counts();
   const footing = b => Math.max(40, b.w * b.d), puffOf = b => Math.min(19, 5.5 + Math.sqrt(footing(b)) * .22);
   /** 층 하나가 눌려 앉은 순간: 그 이음매의 둘레 전체에서 먼지와 조각이 옆으로 터져 나와 잘린 면을 가린다. */
@@ -245,7 +246,7 @@ export function wireCrumble() {
       const { grp } = b.tiers[t], pieces = grp.userData.cuts ?? grp.children;
       for (let i = 0; i < pieces.length; i++) if (pieces[i].userData.torn) pieces[i].visible = true;
     }
-    const f = fallStock.dequeue(), { parts } = f, take = f.take = Math.floor(r() * takes);
+    const f = fallStock.dequeue(), { parts } = f, look = pickLook(r()), take = f.take = look % takes, hand = f.hand = look < takes ? 1 : -1;
     parts.length = 0;
     for (let i = 0; i < b.tiers.length; i++) {
       const tier = b.tiers[i], part = f.stock[i];
@@ -268,7 +269,9 @@ export function wireCrumble() {
     }
     const pile = parts[first]?.localY ?? 0;
     f.b = b; f.frame = b.frame; f.first = first; f.low = low; f.tall = tall; f.v = low ? 1.2 : .6; f.floor = first; f.pile = pile;
-    f.side[0] = -px; f.side[1] = -pz;
+    // 맞은 쪽에서 벌마다 정한 만큼 왼쪽이나 오른쪽으로 틀어 넘어간다.
+    const turn = turns[take] * hand, c = Math.cos(turn), s = Math.sin(turn);
+    f.side[0] = pz * s - px * c; f.side[1] = -px * s - pz * c;
     f.table = low ? 0 : highTake(tall, parts.length, first, (b.h - (parts[0]?.localY ?? 0)) / Math.max(1, parts.length), take);
     f.age = f.dust = f.smoke = f.seep = f.open = f.ended = 0;
     f.ruin = f.lobed = false;
@@ -284,7 +287,7 @@ export function wireCrumble() {
     part.top = bottom + h * left;
     if (f.frame && f.frame.owner !== f.b) return;
     axis.set(f.side[1], 0, -f.side[0]);
-    grp.quaternion.copy(tip.setFromAxisAngle(axis, part.lean)).multiply(twist.setFromAxisAngle(up, part.yaw));
+    grp.quaternion.copy(tip.setFromAxisAngle(axis, part.lean)).multiply(twist.setFromAxisAngle(up, part.yaw * f.hand));
     grp.scale.set(1 + part.crushed * .05, left, 1 + part.crushed * .05);
     grp.position.set(part.dx, bottom, part.dz);
   }

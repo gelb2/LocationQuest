@@ -1,9 +1,25 @@
 // 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
-// 무너지는 층의 기울기·비틀림·밀림을 로딩에서 네 벌씩 계산해 둔다. 건물이 무너질 때 한 벌을 무작위로 고르고, 전투 중에는 표만 읽는다.
+// 무너지는 층의 기울기·비틀림·밀림을 로딩에서 네 벌씩 계산해 둔다. 벌마다 좌우로 뒤집은 모습까지 여덟 가지를 무작위로 고르고, 전투 중에는 표만 읽는다.
 // 층이 눌리는 빠르기와 높이는 건물마다 다르므로 crumble.js가 그 건물의 층 높이로 센다. 표는 그 진행에 맞는 자세를 준다.
 
-/** 무너지는 모습의 가짓수. */
+/** 미리 계산한 벌의 수. */
 export const takes = 4;
+/** 벌마다의 기울기 배수와, 맞은 쪽에서 옆으로 틀어진 방향(라디안). 곧게 넘어지며, 덜 기울고 비틀리며, 크게 꺾이며, 비스듬히 미끄러지며 내려앉는다. */
+const leans = [1, .6, 1.12, .8];
+export const turns = [.1, .25, .36, .55];
+/** 여덟 가지를 한 번씩 다 쓸 때까지 같은 것을 다시 고르지 않는다. 다 쓴 뒤에도 바로 앞의 것은 거른다. `roll` 은 0에서 1 사이의 난수다. */
+export function lookPicker() {
+  const order = Uint8Array.from({ length: takes * 2 }, (_, i) => i), swap = (a, b) => { const kept = order[a]; order[a] = order[b]; order[b] = kept; };
+  let left = order.length, skip = 0;
+  return roll => {
+    const at = Math.floor(roll * (left - skip)), look = order[at];
+    skip = 0;
+    swap(at, --left);
+    // 한 바퀴의 마지막 것을 맨 뒤에 두고, 다음 바퀴의 첫 번째는 그 앞에서만 고른다.
+    if (!left) { left = order.length; swap(0, left - 1); skip = 1; }
+    return look;
+  };
+}
 const tierMost = 7, step = 1 / 60, crushEnd = .9, samples = 8, fields = 3;
 /** 층 하나의 높이(m). 가장 가까운 높이로 계산한 표를 쓴다. */
 const heights = [4, 7, 14, 32];
@@ -20,7 +36,7 @@ for (let take = 0; take < takes; take++) for (let far = 0; far < 2; far++) for (
   const i = far * 2 + upper;
   for (let t = 0; t < lowSteps; t++) {
     const at = lowAt(take, far, upper, t), time = t * step;
-    low[at] = Math.min(.62, time * (far ? .34 : .62) * (1 + lowTiers[upper]));
+    low[at] = Math.min(.62, time * (far ? .34 : .62) * (1 + lowTiers[upper])) * leans[take];
     low[at + 1] = spins[take](i) * 2 * time;
     low[at + 2] = slips[take](i) * 1.8 * time;
   }
@@ -51,7 +67,7 @@ function bake(out, start, tall, count, first, height, take) {
       } else {
         v = Math.min(26, v + (tall ? 7.2 : 7.8) * step);
         crushed += v * step / height;
-        lean = Math.min(tall ? .34 : .2, lean + step * (tall ? .11 : .075) * (1 + phase));
+        lean = Math.min((tall ? .34 : .2) * leans[take], lean + step * (tall ? .11 : .075) * (1 + phase) * leans[take]);
         for (let i = floor; i < count; i++) {
           const part = parts[i], high = i - floor;
           part.lean = lean * (high ? 1 : .5) + (tall && high > 1 ? lean * .25 * high : 0);

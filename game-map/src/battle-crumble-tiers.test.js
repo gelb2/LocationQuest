@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { Group } from 'three';
+import { Group, Vector3 } from 'three';
 
 // 장면, 오디오, 조작기 초기화만 격리한다. 층 배치와 붕괴는 실제 코드로 진행한다.
 const stubs = new Map([
@@ -110,4 +110,44 @@ test('초고층 두 채가 함께 무너져도 한 장에 내는 먼지와 조�
     seed = 1; const tall = fell([404, 333]).most;
     assert.ok(tall <= usual * 1.1, `한 장에 ${tall}개, 130m 두 채는 ${usual}개`);
   } finally { Math.random = random; }
+});
+
+/** 같은 건물 `count` 채를 차례로 같은 쪽에서 무너뜨리며, 1/60초마다 가장 위에 남은 층의 네 귀가 놓인 자리를 적는다. */
+function films(h, count) {
+  Object.assign(field, { clock: 0, tick: 1, shade() {}, land: () => 0, near: () => [], turned: () => [0, 0], puff() {}, grain() {}, rubble: () => ({}) });
+  wireCrumble();
+  const low = h <= 16, half = low ? 6 : 15;
+  return Array.from({ length: count }, () => {
+    const levels = low ? [0, h / 2] : [0, 3.3, h * .3, h * .5, h * .75], shots = [], corner = new Vector3();
+    const tiers = levels.flatMap((localY, i) => (low ? [false, true] : [false]).map(far => ({ localY, far, h: (levels[i + 1] ?? h) - localY, grp: new Group() })));
+    const b = { state: 'collapsing', tiers, x: 0, z: 0, w: half * 2, d: half * 2, h, round: 28, isTall: !low, holes: [], baseY: 0, push: [1, 0],
+      ring: [[-half, -half], [half, -half], [half, half], [-half, half], [-half, -half]] };
+    field.crash(b);
+    for (let i = 0; i < 1200 && b.state !== 'ruined'; i++) {
+      field.clock += 1 / 60;
+      field.updateCrumble(1 / 60);
+      const top = tiers.filter(({ grp }) => grp.visible).at(-1);
+      if (!top) break;
+      top.grp.updateMatrixWorld();
+      shots.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => corner.set(x * half, top.h, z * half).applyMatrix4(top.grp.matrixWorld).clone()));
+    }
+    return shots;
+  });
+}
+const apart = (a, b) => Math.max(...a.slice(0, b.length).flatMap((shot, i) => shot.map((corner, k) => corner.distanceTo(b[i][k]))));
+
+test('같은 건물 여덟 채가 잇달아 무너져도 같은 모습이 되풀이되지 않는다', () => {
+  for (const h of [9, 25, 45, 90]) {
+    const shown = films(h, 24), alike = [];
+    shown.forEach((one, i) => { for (let k = i + 1; k < shown.length && k < (Math.floor(i / 8) + 1) * 8; k++) if (apart(one, shown[k]) < h * .03) alike.push(`${i + 1}·${k + 1}번째`); });
+    for (const i of [7, 15]) if (apart(shown[i], shown[i + 1]) < h * .03) alike.push(`${i + 1}·${i + 2}번째`);
+    assert.deepEqual(alike, [], `높이 ${h}m에서 거의 같은 모습`);
+  }
+});
+
+test('어느 벌로 무너져도 맞은 쪽으로 넘어간다', () => {
+  for (const h of [9, 25, 45, 90]) for (const shots of films(h, 8)) {
+    const middle = shots.at(-1).reduce((sum, { x, z }) => [sum[0] + x / 4, sum[1] + z / 4], [0, 0]);
+    assert.ok(middle[0] < 0 && Math.abs(middle[1]) < -middle[0], `높이 ${h}m가 ${middle.map(n => n.toFixed(1))}m로 밀렸다`);
+  }
 });

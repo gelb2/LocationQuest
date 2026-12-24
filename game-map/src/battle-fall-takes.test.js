@@ -1,7 +1,7 @@
 // 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { highPose, highTake, lowPose, lowWaits, takeBytes, takes } from './battle/fall-takes.js';
+import { highPose, highTake, lookPicker, lowPose, lowWaits, takeBytes, takes, turns } from './battle/fall-takes.js';
 
 const side = [0, 1];
 test('층수와 꺾이는 자리마다 네 벌의 표가 있고 모든 자세가 유한하다', () => {
@@ -41,4 +41,16 @@ test('한 층이 다 눌리고 다음 층으로 넘어갈 때 자세가 튀지 �
       assert.ok(Math.abs(end.lean - next.lean) < .01 && Math.abs(end.dz - next.dz) < .05);
     }
   }
+});
+
+test('여덟 가지를 다 쓸 때까지 같은 모습을 다시 고르지 않고, 다음 바퀴의 처음도 바로 앞과 다르다', () => {
+  let seed = 7;
+  const roll = () => (seed = seed * 16807 % 2147483647) / 2147483647, pick = lookPicker(), looks = Array.from({ length: 4000 }, () => pick(roll())), all = takes * 2;
+  for (let i = 0; i < looks.length; i += all) assert.equal(new Set(looks.slice(i, i + all)).size, all);
+  for (let i = all; i < looks.length; i += all) assert.notEqual(looks[i], looks[i - 1]);
+  // 차례가 굳지 않는다: 바퀴의 첫 자리에 여덟 가지가 모두 나온다.
+  const first = Array.from({ length: all }, (_, look) => looks.filter((each, i) => i % all === 0 && each === look).length);
+  assert.ok(first.every(n => n > looks.length / all / all * .5), String(first));
+  assert.deepEqual([pick(0), pick(.999999)].every(look => look >= 0 && look < all), true);
+  assert.ok(turns.length === takes && turns.every(turn => turn > 0 && turn < Math.PI / 4), '맞은 쪽에서 45도 안쪽으로 넘어간다');
 });
