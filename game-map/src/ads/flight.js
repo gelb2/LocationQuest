@@ -6,16 +6,17 @@ const degree = Math.PI / 180;
 
 /**
  * 매체의 값(m·초·라디안). `range`: 카메라 앞에서 지나가는 거리, `runs`: 한 번 떠서 지나가는 횟수, `clear`·`least`: 지붕과 땅에서 띄우는 높이, `ahead`·`look`: 앞길을 미리 보는 시간과 간격.
+ * `range`는 가로 화면 1190×710·755×297·746×420(세로 시야각 47°)에서 광고가 화면의 1.5%를 넘게 정했다. 가장 납작한 755×297에서 정면으로 현수막 2.2%, 비행선 2.1%다.
  * 비행선은 방향타로 돌아 몸이 기울지 않는다(`level`). `bank`는 한 바퀴 반지름 150m에 맞는 값이다.
  */
 export const craft = Object.freeze({
-  transport: Object.freeze({ speed: 28, bank: 15 * degree, roll: 8 * degree, range: 130, runs: 2, clear: 25, least: 60, climb: 8, sink: 3, ahead: 48, look: .4, level: false }),
+  transport: Object.freeze({ speed: 28, bank: 15 * degree, roll: 8 * degree, range: 110, runs: 2, clear: 25, least: 60, climb: 8, sink: 3, ahead: 48, look: .4, level: false }),
   // 농업기 Piper PA-25 Pawnee. 현수막이 기체보다 20m 아래에 처져 지붕에서 그만큼 더 띄운다.
-  duster: Object.freeze({ speed: 22, bank: 15 * degree, roll: 12 * degree, range: 120, runs: 2, clear: 35, least: 65, climb: 5, sink: 3, ahead: 80, look: .5, level: false }),
-  airship: Object.freeze({ speed: 12, bank: Math.atan(144 / (gravity * 150)), roll: 1.5 * degree, range: 180, runs: 1, clear: 30, least: 60, climb: 3, sink: 2, ahead: 120, look: .8, level: true }),
+  duster: Object.freeze({ speed: 22, bank: 15 * degree, roll: 12 * degree, range: 110, runs: 2, clear: 35, least: 65, climb: 5, sink: 3, ahead: 80, look: .5, level: false }),
+  airship: Object.freeze({ speed: 12, bank: Math.atan(144 / (gravity * 150)), roll: 1.5 * degree, range: 120, runs: 1, clear: 30, least: 60, climb: 3, sink: 2, ahead: 120, look: .8, level: true }),
 });
 /** 견인줄 76m(250피트)와 현수막의 무게(kg)·항력 계수·면적(㎡). */
-export const tow = Object.freeze({ line: 76, weight: 40, drag: .02, area: 249 });
+export const tow = Object.freeze({ line: 76, weight: 84, drag: .02, area: 523 });
 /** 줄이 처지는 기울기: 무게와 공기 저항의 비. 느린 비행기일수록 더 처진다. */
 export const sagOf = ({ speed }) => tow.weight * gravity / (.5 * 1.225 * speed * speed * tow.area * tow.drag);
 
@@ -87,11 +88,11 @@ export function neededHeight(flight, floor, trailing) {
 }
 
 /** 띄울 때 견주는 거리(지나가는 거리의 배수). */
-const farther = [1, 1.35, 1.8];
+const farther = [1, .8, 1.2, 1.4];
 /** 고른 선을 띄우기 전에 다시 훑는 횟수. */
 const sweeps = 8;
 /**
- * 지나갈 선을 골라 띄운다. 가까운 거리부터 좌우 두 방향을 견줘, 지붕을 넘는 높이가 화면 안에 드는 첫 선을 쓴다. 없으면 가장 낮게 올려다보는 선이다.
+ * 지나갈 선을 골라 띄운다. 정한 거리와 그 둘레의 거리를 차례로, 좌우 두 방향씩 견줘, 지붕을 넘는 높이가 화면 안에 드는 첫 선을 쓴다. 없으면 가장 낮게 올려다보는 선이다.
  * 한 번 부를 때 선 하나만 견준다. 띄웠으면 true, 더 견줘야 하면 false다. `turn`: 0부터 센 부른 차례.
  * `from`: 카메라 자리와 수평 앞쪽 { x, y, z, fx, fz }. `heightAt(range, top)`: 그 거리에서 광고가 화면에 드는 높이(`top`이면 가장 높은 값). `reachAt(range)`: 화면 밖까지의 거리.
  */
