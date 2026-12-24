@@ -10,6 +10,7 @@ import { poseOf, readSites, tether } from './ads/sites.js';
 import { areaIndex } from './mapped/area-index.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 import { blankSpan } from '../tools/ads/big-cloths.mjs';
+import { boxed, buried, carriageways, drawnBuildings, footOf, hits, standsAlone } from '../tools/ads/stand-clear.mjs';
 import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
 
 const root = fileURLToPath(new URL('../public/cities/seoul', import.meta.url));
@@ -36,6 +37,30 @@ test('광장의 바닥 현수막 전부가 땅 위 2~8cm에 놓이고, 차도·�
 });
 
 const grid = (across, along) => Array.from({ length: across * along }, (_, i) => [((i % across) + .5) / across - .5, (Math.floor(i / across) + .5) / along - .5]);
+
+test('홀로 서는 광고와 바닥 현수막은 폭 전체가 지도가 그리는 건물과 차도에 걸치지 않는다', () => {
+  const scene = tile => index.tiles[tile] && sceneOf(root, index, settings, tile);
+  /** 건물이나 차도에 걸친 자리를 적는다. */
+  const caught = list => Object.entries(Object.groupBy(list, site => site.tile)).flatMap(([tile, sites]) => {
+    const data = scene(tile), solid = boxed(drawnBuildings(data, scene, tile)), ways = boxed(carriageways(data));
+    return sites.flatMap(site => {
+      const foot = footOf(site), built = hits(solid, foot), roads = hits(ways, foot);
+      return [built.length && `${site.id} 건물 ${built[0].id} 폭의 ${Math.round(buried(solid, foot) * 100)}%`, roads.length && `${site.id} 차도 ${roads[0].id} 폭의 ${Math.round(buried(ways, foot) * 100)}%`].filter(Boolean);
+    });
+  });
+  const sites = readSites(file).filter(site => standsAlone(site.kind) || site.kind === 'plaza-cloth');
+  assert.ok(sites.filter(site => standsAlone(site.kind)).length > 60);
+  assert.deepEqual(caught(sites), []);
+  // 고치기 전 자리 넷을 이 검사가 잡아낸다: 매점 지붕, 건물 두 채 사이, 동작대로, 동일로.
+  const before = [
+    { tile: '-17_3', kind: 'pole-board', at: [-309.5, 26.8, 211.4], facing: -1.907, size: [18, 8] },
+    { tile: '-11_-1', kind: 'pole-board', at: [444.7, 31, -64.1], facing: 1.295, size: [8, 4] },
+    { tile: '-13_8', kind: 'pole-screen', at: [175.6, 19.5, -21.9], facing: 0.315, size: [5, 3] },
+    { tile: '-6_-13', kind: 'plaza-cloth', at: [107.4, 28.3, 122.8], facing: -1.366, size: [20, 10] },
+  ];
+  const found = caught(before.map((site, i) => ({ ...site, id: String(i) })));
+  for (const [i, what] of ['건물', '건물', '차도', '차도'].entries()) assert.ok(found.some(line => line.startsWith(`${i} ${what}`)), `${i} ${what}`);
+});
 
 test('건물에 거는 광고판 전부가 실제로 그려지는 벽과 지붕에 붙어 있다', () => {
   const sites = readSites(file).filter(site => site.building), wrong = [], seen = { plain: 0, parts: 0, landmark: 0 };
