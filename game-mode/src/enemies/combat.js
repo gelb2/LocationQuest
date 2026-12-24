@@ -319,7 +319,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
   const fwd = _tmpFwd.set(0, 0, 1).transformDirection(head.matrixWorld).normalize();
   const right = _tmpRight.set(1, 0, 0).transformDirection(head.matrixWorld).normalize();
   const up = _tmpUp.set(0, 1, 0).transformDirection(head.matrixWorld).normalize();
-  // 호위전차의 부포는 0.78배로 얹혀 포구도 그만큼 가깝다. 건카메라는 우리 전차의 포만 비춘다.
+  // 호위전차의 부포는 0.78배로 얹혀 포구도 그만큼 가깝다. 건카메라는 우리 전차의 포만 비춘다. 소리는 호위전차의 포만 그 자리에서 낸다.
   if (field.shooter) { const k = mod.parent.scale.x; fwd.multiplyScalar(k); right.multiplyScalar(k); up.multiplyScalar(k); }
   const tgtObj = target?.alive && target.root.visible ? target : null;
   if (field.ready && tgtObj && !field.shooter) field.gunShot(id, tgtObj);
@@ -337,7 +337,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     vel.y += 0.5 * 18.0 * flightT * 0.88;
     spawnProjectile({ pos: muz, vel, kind: 'grenade' });
     if (field.ready) field.spit(muz, fwd, 0.8); else spawnSprite({ pos: muz, vel: _tmpParticleVel2.copy(fwd).multiplyScalar(4), color: 0xffaa44, size0: 0.65, size1: 1.6, life: 0.22, additive: true, opacity: 0.85 });
-    audio.playAGLShot();
+    audio.playAGLShot(field.shooter && muz);
     const ejPos = _tmpEjPos.copy(origin).addScaledVector(fwd, -0.15).addScaledVector(up, 0.35);
     const ejVel = _tmpEjVel.copy(fwd).multiplyScalar(-3.2 - Math.random() * 1.4).addScaledVector(up, 4.8 + Math.random() * 1.4).addScaledVector(right, 0.9 + Math.random() * 0.8);
     spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.055, length: 0.22, mat: brassCasingMat });
@@ -350,7 +350,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     const vel = _tmpVel2.copy(aimDir).multiplyScalar(WEAPON_CATALOG.hmg.muzzleSpeed).addScaledVector(right, (Math.random() - 0.5) * 1.8).addScaledVector(up, (Math.random() - 0.5) * 1.2 + 0.013 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
     if (field.ready) field.spit(muz, fwd, 0.95); else spawnSprite({ pos: muz, vel: _tmpParticleVel3.copy(fwd).multiplyScalar(5), color: 0xffc857, size0: 0.72, size1: 1.35, life: 0.11, additive: true, opacity: 0.9 });
-    audio.playHmgShot();
+    audio.playHmgShot(field.shooter && muz);
     const ejPos = _tmpEjPos2.copy(origin).addScaledVector(right, side * 1.3).addScaledVector(up, 0.25);
     const ejVel = _tmpEjVel2.copy(fwd).multiplyScalar(-3.8 - Math.random() * 1.6).addScaledVector(up, 5.2 + Math.random() * 1.6).addScaledVector(right, Math.sign(side) * (1.2 + Math.random()));
     spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.036, length: 0.24, mat: brassCasingMat });
@@ -360,7 +360,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
     const vel = _tmpVel3.copy(aimDir).multiplyScalar(WEAPON_CATALOG.cram.muzzleSpeed).addScaledVector(right, (Math.random() - 0.5) * 1.7).addScaledVector(up, (Math.random() - 0.5) * 1.5 + 0.0075 * dist);
     spawnProjectile({ pos: muz, vel, kind: 'tracer' });
     if (field.ready) field.spit(muz, fwd, 0.85); else spawnSprite({ pos: muz, vel: _tmpParticleVel4.copy(fwd).multiplyScalar(6), color: 0xff7722, size0: 0.6, size1: 1.2, life: 0.08, additive: true, opacity: 0.92 });
-    audio.playCramFire();
+    audio.playCramFire(field.shooter && muz);
     const ejPos = _tmpEjPos3.copy(origin).addScaledVector(fwd, -0.15).addScaledVector(up, 0.42);
     const ejVel = _tmpEjVel3.copy(fwd).multiplyScalar(-2.8 - Math.random() * 1.8).addScaledVector(up, 6.2 + Math.random() * 2.2).addScaledVector(right, (Math.random() - 0.5) * 2.0);
     spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.028, length: 0.17, mat: brassCasingMat });
@@ -374,14 +374,14 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
       const ejVel = _tmpEjVel4.copy(fwd).multiplyScalar(-3.4 - Math.random() * 1.5).addScaledVector(up, 5.4 + Math.random() * 1.8).addScaledVector(right, Math.sign(sx) * (1.4 + Math.random()));
       spawnShellCasing({ pos: ejPos, vel: ejVel, radius: 0.026, length: 0.16, mat: steelCasingMat });
     });
-    audio.playKashtanFire();
+    audio.playKashtanFire(field.shooter && origin);
     if (allowMissile) {
       mod.userData.shotParity = (mod.userData.shotParity || 0) + 1;
       const mx = mod.userData.shotParity % 2 === 0 ? -1.02 : 1.02;
       const launchPos = _tmpLaunchPos.copy(origin).addScaledVector(right, mx).addScaledVector(up, 0.25).addScaledVector(fwd, 0.5);
       const launchVel = _tmpLaunchVel.copy(aimDir).multiplyScalar(KASHTAN_MISSILE.speed);
       spawnProjectile({ pos: launchPos, vel: launchVel, kind: 'missile', homingTarget: tgtObj, targetMode: weaponTargetModes.kashtan });
-      audio.playMissileLaunch();
+      audio.playMissileLaunch(field.shooter && launchPos);
     }
   } else if (id === 'flamer') {
     const stream = takeFlame();

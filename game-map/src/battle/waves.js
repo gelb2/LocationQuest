@@ -47,6 +47,14 @@ export function waveQueue(plan = number => waveLevel(number).groups, resume = 1)
     get level() { return waveLevel(number || 1); },
     get group() { return group; },
     upcoming: () => groups ? groups[group] : next()[0],
+    /** 새 작전. 앱을 새로 켠 투입처럼 1웨이브의 첫 무리부터 센다. */
+    restart() {
+      number = group = 0; more = false; finishedAt = -Infinity;
+      groups = upcoming = pending = undefined;
+      stats.pending = 0;
+    },
+    /** 전차가 다른 곳에서 다시 출발했다. 남은 적의 자리를 찾던 시간을 0부터 센다. */
+    moved() { for (const entry of pending ?? []) { entry.searched = 0; entry.since = undefined; } },
     later: () => groups && group === 1 ? next(number + (started ? 1 : 2))[0] : (groups ?? next())[1],
     /** 이번 틱에 `most` 기를 내보내서 멈췄다. 남은 적은 다음 틱에 이어 보낸다. */
     get more() { return more; },

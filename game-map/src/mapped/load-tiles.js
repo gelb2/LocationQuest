@@ -15,6 +15,32 @@ export async function loadTileIndex(base, { fetcher = fetchAgain, signal } = {})
   return checkIndex(readJson(await fetchChecked(base + 'tiles/index.json', fetcher, signal, 4_000_000)));
 }
 
+/** 조각을 지금 이름으로 받는다. 지도를 연 채 새 배포가 나가 옛 이름이 404가 되면 목록을 서버에 다시 물어 새 이름으로 한 번 더 받는다.
+ * 함께 404를 받은 조각들은 목록 하나를 나눠 쓴다. 받은 새 이름은 `index` 에 적어 뒤에 여는 조각도 쓴다.
+ * `load(entry)` 가 실제로 받는 일이고, 이미 연 조각은 `held` 로 처음 받은 이름을 이어 쓴다. */
+export function tileNames(base, index, { fetcher = fetchAgain, signal } = {}) {
+  let asking;
+  async function renew() {
+    // 브라우저가 간직한 옛 목록이 아니라 서버의 목록을 받는다.
+    const fresh = await loadTileIndex(base, { fetcher: (url, options) => fetcher(url, { ...options, cache: 'no-cache' }), signal });
+    if (['size', 'west', 'north'].some(key => fresh.grid[key] !== index.grid[key])) return;
+    for (const id of Object.keys(index.tiles)) if (fresh.tiles[id]) index.tiles[id] = fresh.tiles[id];
+  }
+  return async function names(id, load, held = index.tiles[id]) {
+    try { return await load(held); } catch (error) {
+      if (error?.status !== 404 || signal?.aborted) throw error;
+      // 기다리는 동안 다른 조각이 이미 새 목록을 받았으면 그것을 쓴다.
+      if (index.tiles[id] === held) {
+        asking ??= renew().finally(() => { asking = undefined; });
+        await asking;
+      }
+      const entry = index.tiles[id];
+      if (JSON.stringify(entry.layers) === JSON.stringify(held.layers)) throw error;
+      return load(entry);
+    }
+  };
+}
+
 /** The names of the neighbourhoods under the tiles (tools/geography/tile_areas.py), or null if they cannot be read. */
 export async function loadTileAreas(base, { fetcher = fetchAgain, signal } = {}) {
   try {
@@ -53,7 +79,7 @@ export async function loadTile(base, index, id, { fetcher = fetch, signal, hash 
     for (const [, bytes] of raw) mapBuffers.give(bytes.buffer);
     signal.throwIfAborted();
   }
-  return { id, bytes: Object.fromEntries(raw) };
+  return { id, entry, bytes: Object.fromEntries(raw) };
 }
 
 /** A tile as a scene: its features in metres from its middle. `edge` holds what neighbours stand near it, for painting its ground only. */

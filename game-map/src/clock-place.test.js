@@ -43,7 +43,7 @@ function screen(t, { saved, blocks = [stick, fire], width = 844, height = 390 } 
   };
   const handle = Object.assign(new EventTarget(), { offsetHeight: 0, offsetTop: 0, setPointerCapture() {} });
   const values = {
-    document: { body: {}, documentElement: {}, querySelectorAll: selector => selector.startsWith('#stick-zone, #fire-pad') ? blocks.map(b => ({ getBoundingClientRect: () => box(b.left, b.top, b.right, b.bottom) })) : [] },
+    document: { body: { toggleAttribute() {} }, documentElement: {}, querySelectorAll: selector => selector.startsWith('#stick-zone, #fire-pad') ? blocks.map(b => ({ getBoundingClientRect: () => box(b.left, b.top, b.right, b.bottom) })) : [] },
     get innerWidth() { return size.width; }, get innerHeight() { return size.height; },
   };
   for (const key of Object.keys(values)) {

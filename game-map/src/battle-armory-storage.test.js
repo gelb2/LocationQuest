@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArmoryStorage, DB_NAME, DB_VERSION, MIRROR_KEY, STORE_NAME } from './battle/armory-storage.js';
 import { createArmoryState, FLUSH_DEBOUNCE_MS, normalizeArmory } from './battle/armory-state.js';
+import { WEAPON_CATALOG } from '../../game-mode/src/weapons/catalog.js';
 
 const later = run => queueMicrotask(run);
 /** open·put·get 만 있는 IndexedDB 흉내. 트랜잭션은 `release` 를 부를 때까지 끝나지 않게 할 수 있다. */
@@ -239,4 +240,73 @@ test('늦게 끝난 옛 저장이 새 값을 덮지 않는다', async () => {
   state.setRoe('hmg', 'ground'); await state.flush();
   assert.equal(idb.data.get('armory').revision, JSON.parse(local.getItem(MIRROR_KEY)).revision);
   assert.equal((await make(idb, local).load()).roe.hmg, 'ground');
+});
+
+test('탭이 둘이어도 뒤에 적은 쪽이 앞의 선택과 구매를 지우지 않는다', async () => {
+  const idb = fakeDb(), local = fakeLocal(), a = make(idb, local);
+  await a.load();
+  a.setRoe('hmg', 'air'); a.addScrap(100000); await a.flush();
+  const b = make(idb, local);
+  await b.load();
+  a.setRoe('cram', 'air'); a.unequip('hull_left'); assert.equal(a.buy('hmg'), true);
+  a.addScrap(30); await a.flush();
+  const spent = a.record.scrap;
+  b.addScrap(100); await b.flush();
+  let record = await make(idb, local).load();
+  assert.deepEqual([record.roe.cram, record.loadout.hull_left, record.owned.hmg, record.scrap], ['air', null, 2, spent + 100]);
+  // 이번에는 A가 뒤에 적는다. 적기를 되풀이해도 잔해를 두 번 더하지 않는다.
+  b.setRoe('main', 'ground'); b.addScrap(7);
+  a.addScrap(1); await a.flush(); await b.flush(); a.setRoe('agl', 'air'); await a.flush(); await b.flush();
+  record = await make(idb, local).load();
+  assert.deepEqual([record.roe.main, record.roe.agl, record.roe.cram, record.scrap], ['ground', 'air', 'air', spent + 108]);
+});
+
+test('다른 탭이 여러 번 적은 뒤에 고른 값도 앱이 그 자리에서 죽어도 남는다', async () => {
+  const idb = fakeDb(), local = fakeLocal(), a = make(idb, local);
+  await a.load();
+  a.setRoe('hmg', 'air'); await a.flush();
+  const b = make(idb, local);
+  await b.load();
+  for (const mode of ['air', 'ground', 'both', 'air']) { a.setRoe('cram', mode); await a.flush(); }
+  b.setRoe('pod', 'ground');
+  const { roe } = await make(idb, local).load();
+  assert.deepEqual([roe.pod, roe.cram, roe.hmg], ['ground', 'air', 'air']);
+  await b.flush();
+});
+
+test('다른 탭에서 쓴 잔해로 다시 사지 않는다', async () => {
+  const idb = fakeDb(), local = fakeLocal(), a = make(idb, local), price = WEAPON_CATALOG.hmg.cost;
+  await a.load();
+  a.addScrap(price); await a.flush();
+  const b = make(idb, local);
+  await b.load();
+  assert.equal(a.buy('hmg'), true);
+  assert.equal(b.buy('hmg'), false);
+  assert.deepEqual([b.record.owned.hmg, b.record.scrap], [2, 0]);
+  await a.flush();
+});
+
+test('읽기가 끝나기 전에 고르면 처음 값이 사본을 덮지 않고, 읽은 기록에 얹어 적는다', async () => {
+  const idb = fakeDb(), local = fakeLocal(), a = make(idb, local);
+  await a.load();
+  a.setRoe('hmg', 'air'); a.addScrap(500); await a.flush();
+  const b = make(idb, local), loaded = b.load();
+  b.setRoe('pod', 'ground'); b.setRoe('hmg', 'both'); b.addScrap(3); b.flush();
+  const kept = JSON.parse(local.getItem(MIRROR_KEY));
+  assert.deepEqual([kept.roe.hmg, kept.roe.pod, kept.scrap], ['air', 'both', 500]);
+  await loaded;
+  const copied = JSON.parse(local.getItem(MIRROR_KEY));
+  assert.deepEqual([copied.roe.hmg, copied.roe.pod, copied.scrap], ['both', 'ground', 503]);
+  await b.flush();
+  assert.equal((await make(idb, local).load()).scrap, 503);
+});
+
+test('모든 무기의 규칙을 한꺼번에 바꾸면 사본을 한 번 적는다', async () => {
+  const local = fakeLocal(), state = make(fakeDb(), local);
+  await state.load();
+  const { revision } = state.record;
+  state.setRoes({ main: 'air', pod: 'air', hmg: 'air', later: 'air' });
+  assert.equal(JSON.parse(local.getItem(MIRROR_KEY)).revision, revision + 1);
+  assert.equal(state.record.roe.later, undefined);
+  await state.flush();
 });

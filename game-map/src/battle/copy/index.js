@@ -2,6 +2,7 @@
 // 저장과 계산에는 한국어 이름을 그대로 쓰고, 화면에 적는 순간에만 고른 언어로 바꾼다.
 import { isOwn, own } from './own.js';
 import { spellName } from './names.js';
+import { pickList } from '../../pick-list.js';
 
 export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'Deutsch' };
 const key = 'lq-language';
@@ -69,18 +70,33 @@ export function openLanguage() {
   return opening ??= speak(browserTongue(saved, navigator.languages ?? [navigator.language ?? 'ko'])).catch(() => { opening = undefined; });
 }
 
-export function languagePicker(name, signal, records) {
-  const picker = document.createElement('select');
-  picker.className = name;
-  picker.dataset.sayLabel = '언어';
-  picker.setAttribute('aria-label', say('언어'));
-  for (const [value, label] of Object.entries(tongues)) {
-    const option = document.createElement('option');
-    option.value = value; option.textContent = label; option.lang = value;
-    picker.append(option);
-  }
-  picker.value = tongue;
-  picker.addEventListener('change', () => speak(picker.value, records).catch(() => { picker.value = tongue; }));
-  addEventListener('lq:language', () => { picker.value = tongue; }, { signal });
-  return picker;
+/** 멈춤 화면의 언어 네 칸. */
+export function languageKeys(name, signal, records) {
+  const group = document.createElement('div');
+  group.className = name;
+  group.dataset.sayLabel = '언어';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', say('언어'));
+  const keys = Object.entries(tongues).map(([value, text]) => {
+    const key = document.createElement('button');
+    key.type = 'button'; key.lang = value; key.textContent = text;
+    key.addEventListener('click', () => { if (value !== tongue) speak(value, records).catch(() => {}); }, { signal });
+    group.append(key);
+    return key;
+  });
+  const mark = () => { for (const key of keys) key.setAttribute('aria-pressed', String(key.lang === tongue)); };
+  addEventListener('lq:language', mark, { signal });
+  mark();
+  return group;
+}
+/** 작전 지도 위쪽 줄의 언어 목록. */
+export function languageList(name, signal, records) {
+  const list = pickList({ className: name, label: say('언어'), value: tongue,
+    items: Object.entries(tongues).map(([value, text]) => [value, text, value]),
+    change: value => speak(value, records).catch(() => { list.value = tongue; }) });
+  addEventListener('lq:language', () => {
+    list.value = tongue;
+    for (const element of list.children) element.setAttribute('aria-label', say('언어'));
+  }, { signal });
+  return list;
 }

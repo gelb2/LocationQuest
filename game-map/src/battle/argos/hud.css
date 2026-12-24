@@ -18,13 +18,21 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
   white-space: pre-wrap;
   isolation: isolate;
 }
-#battle-log:has(> div > div)::before {
+#battle-log[data-filled]::before {
   content: '';
   position: absolute;
   inset: -10px -8px -10px calc(-1 * var(--battle-left));
   z-index: -1;
-  background: linear-gradient(90deg, var(--log-dark), var(--log-mid) 62%, var(--log-thin) 90%, transparent);
-  mask-image: linear-gradient(transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  /* 위아래 10px 은 세 단으로 옅은 줄을 깔아 어둠이 풀린다. */
+  background:
+    linear-gradient(90deg, #060b0926, #060b091f 62%, #060b090f 90%, transparent) 0 0 / 100% 3px,
+    linear-gradient(90deg, #060b0966, #060b0954 62%, #060b0929 90%, transparent) 0 3px / 100% 4px,
+    linear-gradient(90deg, #060b09a6, #060b0989 62%, #060b0943 90%, transparent) 0 7px / 100% 3px,
+    linear-gradient(90deg, var(--log-dark), var(--log-mid) 62%, var(--log-thin) 90%, transparent) 0 10px / 100% calc(100% - 20px),
+    linear-gradient(90deg, #060b09a6, #060b0989 62%, #060b0943 90%, transparent) 0 calc(100% - 7px) / 100% 3px,
+    linear-gradient(90deg, #060b0966, #060b0954 62%, #060b0929 90%, transparent) 0 calc(100% - 3px) / 100% 4px,
+    linear-gradient(90deg, #060b0926, #060b091f 62%, #060b090f 90%, transparent) 0 100% / 100% 3px;
+  background-repeat: no-repeat;
 }
 #battle-log > div {
   display: flex;
@@ -55,15 +63,17 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
 }
 @keyframes argos-glitch { from { translate: -1px 0; } to { translate: 1px 1px; } }
 @media (prefers-reduced-motion: no-preference) {
-  #battle-display[data-impact] { animation: argos-impact 400ms steps(1, end); }
+  #battle-display[data-impact] > * { animation: argos-impact 400ms steps(1, end), argos-impact-ink 400ms steps(1, end); }
+  #battle-display[data-impact] > #battle-log { animation: argos-impact 400ms steps(1, end); }
 }
 @keyframes argos-impact {
-  0%, 15% { translate: -1px 1px; text-shadow: 1px 0 #b35939, -1px 0 #4a978e; }
+  0%, 15% { translate: -1px 1px; }
   8%, 22% { translate: 2px 0; }
   33%, 58% { translate: 0 -1px; }
   44%, 67% { translate: -1px 0; }
   80%, 100% { translate: 0 0; }
 }
+@keyframes argos-impact-ink { 0%, 15% { text-shadow: 1px 0 #b35939, -1px 0 #4a978e; } }
 #battle-ticker[data-effect=noise]::after {
   content: '';
   display: block;
@@ -101,11 +111,12 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
   margin-bottom: 12px;
 }
 #argos-archive h2 { margin: 0; color: var(--battle-orange); font: inherit; font-weight: 700; }
-#argos-archive select { grid-column: 1 / -1; justify-self: start; max-width: 100%; }
-#argos-archive :is(button, select) {
+#argos-archive .argos-chapter { grid-column: 1 / -1; justify-self: start; min-width: min(320px, 100%); max-width: 100%; }
+#argos-archive button:not(.pick-now) {
   padding: 5px 9px;
-  background: #0c1411;
-  border: 1px solid #819787;
+  background: #0b1311;
+  border: 1px solid #e9f0eb52;
+  border-radius: 10px;
   color: #dfead9;
   font: inherit;
   cursor: pointer;
@@ -135,26 +146,25 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
 
 #battle-records {
   display: inline-flex; align-items: center; cursor: pointer; pointer-events: auto; padding: 0;
-  border: 0; color: inherit; font: inherit; background: none; text-shadow: inherit;
+  border: 0; color: inherit; font: inherit; background: none; text-shadow: inherit; transition: none;
 }
 #battle-records:is(:hover, :focus-visible) { color: var(--battle-orange); }
 #battle-records kbd { align-self: stretch; }
-body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints:has(#battle-records) {
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints[data-records] {
   display: flex;
   top: calc(var(--battle-top) + min(var(--battle-log-height), 100cqh - var(--battle-top) - var(--battle-bottom) - 112px) + 6px);
   bottom: auto;
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(span, kbd) { display: none; }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
-  min-width: 60px; min-height: 44px; justify-content: center; gap: 5px;
-  background: #090f0dca; color: #f7f1e9; font-size: 12px; touch-action: manipulation;
+  min-width: 60px; min-height: 44px; justify-content: center;
 }
 #argos-archive header { grid-template-columns: minmax(0, 1fr) auto; }
 #argos-archive .argos-sections {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 16px; border-bottom: 1px solid #486158;
 }
 #argos-archive .argos-sections button {
-  padding: 6px 0; color: #afc5ba; background: transparent; border: 0; border-bottom: 2px solid transparent;
+  padding: 6px 0; color: #afc5ba; background: transparent; border: 0; border-radius: 0; border-bottom: 2px solid transparent;
   transition: none; white-space: nowrap;
 }
 #argos-archive .argos-sections [aria-pressed=true] { color: #ffa24a; border-bottom-color: currentColor; }
@@ -178,7 +188,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
 /* 티커와 말풍선의 한국어는 copy/bind.js가 낱말을 묶는다. keep-all은 iOS에서 숫자 속 쉼표 뒤를 끊는다. */
 /* 전차 위 말풍선: 왼쪽 로그의 글자와 어두운 바탕에 전차를 가리키는 꼬리를 단다. */
 #argos-talk {
-  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; isolation: isolate;
+  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; isolation: isolate;
   width: max-content; max-width: min(480px, 100cqw - 24px); box-sizing: border-box; padding: 10px 22px 20px;
   line-height: 1.55; font-synthesis: none;
 }
@@ -186,11 +196,15 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-records {
 /* 판과 꼬리는 한 번에 칠해 겹친 자리가 없다. 위와 양옆은 어둠이 옅어진다. */
 #argos-talk::before {
   content: ''; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(transparent, var(--log-dark) 10px);
-  mask-image: linear-gradient(90deg, transparent, #000 18px, #000 calc(100% - 18px), transparent);
+  /* 양옆 18px 은 그러데이션으로, 위 10px 은 두 단으로 옅어진다. */
+  background:
+    linear-gradient(90deg, transparent, #060b094c 18px calc(100% - 18px), transparent) 0 0 / 100% 5px,
+    linear-gradient(90deg, transparent, #060b0998 18px calc(100% - 18px), transparent) 0 5px / 100% 5px,
+    linear-gradient(90deg, transparent, var(--log-dark) 18px calc(100% - 18px), transparent) 0 10px / 100% calc(100% - 10px);
+  background-repeat: no-repeat;
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(var(--talk-tail, 50%) + 10px) calc(100% - 12px), var(--talk-tail, 50%) 100%, calc(var(--talk-tail, 50%) - 10px) calc(100% - 12px), 0 calc(100% - 12px));
 }
-#battle-hud:has(#argos-archive:not([hidden])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
+#battle-hud[data-archive] :is(#argos-talk, #argos-signal) { visibility: hidden; }
 .talk-title { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 2px; font-size: calc(var(--log-size) * 4 / 3); font-weight: 700; line-height: 1.35; }
 .talk-title span { overflow-wrap: anywhere; text-wrap: balance; }
 .talk-title i { display: flex; flex: none; gap: 3px; margin: .3em 0 0 auto; }
@@ -212,14 +226,14 @@ body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300
 }
 /* 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸. */
 #argos-signal {
-  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; will-change: transform; box-sizing: border-box;
+  position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; box-sizing: border-box;
   width: 66px; height: 58px; padding: 9px 11px; background: radial-gradient(closest-side, var(--log-dark) 70%, transparent);
 }
 #argos-signal[hidden] { display: none; }
 #argos-signal svg { display: block; width: 100%; height: 100%; fill: none; stroke: #dfead940; stroke-width: 3.6; stroke-linecap: round; }
 #argos-signal path:first-child { stroke-width: 6; }
 #argos-signal [data-on] { stroke: var(--log-ink); }
-#battle-hud:has(#battle-command[data-paused]) :is(#argos-talk, #argos-signal) { visibility: hidden; }
+#battle-hud[data-paused] :is(#argos-talk, #argos-signal) { visibility: hidden; }
 #argos-archive .argos-preface { grid-column: 1 / -1; margin: 0; max-width: 62ch; color: #f3d9b8; word-break: keep-all; }
 #argos-archive .argos-preface:lang(ja) { word-break: normal; }
 #argos-archive .argos-preface[hidden] { display: none; }
@@ -233,9 +247,8 @@ body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300
 #argos-glyphs .ticker { font: 650 14px/1.35 system-ui, sans-serif; }
 #argos-glyphs .talk { font: 500 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
 #argos-glyphs .title { font: 700 16px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace; }
-/* 손가락 화면의 기록 화면: 단추와 장 고르기는 44px 이상이다. */
-body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive header :is(button, select) { min-width: 44px; min-height: 44px; }
-body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive header select { height: 44px; }
+/* 손가락 화면의 기록 화면: 단추와 장 목록은 44px 이상이다. */
+body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive header button { min-width: 44px; min-height: 44px; }
 /* 낮은 손가락 화면은 판을 넓혀 구분 단추를 한 줄에 둔다. */
 @container (520px < width < 800px) and (height <= 460px) {
   body[data-battle]:is([data-device=phone], [data-input=touch]) #argos-archive { width: 85%; }

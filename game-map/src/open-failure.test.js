@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fetchChecked } from './mapped/load-scene.js';
-import { GraphicsLost, cameClosed, leaveClosed, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
+import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, lostFile, mayReopen, openFailure, reopened, shouldReload } from './mapped/open-failure.js';
 import { letLostGo } from './webgl-resources.js';
 
 const pageOf = src => ({ querySelector: () => src && { getAttribute: () => src } });
@@ -66,4 +66,12 @@ test('끊긴 지도의 안내는 새로 연 화면에서 한 번만 띄운다', 
   const blocked = () => { throw new Error('막힘'); };
   assert.equal(leaveClosed(blocked), false);
   assert.equal(cameClosed(blocked), false);
+});
+
+test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 가른다', () => {
+  // 2026-12-24 아이폰 에어에서 받은 오류 글이다.
+  assert.equal(lostAtStart(new TypeError("null is not an object (evaluating 'e.getShaderPrecisionFormat(e.VERTEX_SHADER,e.HIGH_FLOAT).precision')")), true);
+  assert.equal(lostAtStart(new TypeError("Cannot read properties of null (reading 'precision')")), true);
+  assert.equal(lostAtStart(new Error('지도 자료를 열 수 없습니다.')), false);
+  assert.equal(lostAtStart(new TypeError('Importing a module script failed.')), false);
 });
