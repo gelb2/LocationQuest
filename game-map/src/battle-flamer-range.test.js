@@ -75,15 +75,16 @@ function enemy(kind, height, distance) {
   root.position.set(0, y, Math.sqrt(distance ** 2 - (height + .75 - y) ** 2));
   return { kind, radius, aimY, alive: true, root };
 }
-function shoot(mod, target) {
-  fireSingleSecondary(mod, new T.Vector3(0, target.root.position.y + target.aimY, target.root.position.z), false, null);
+function shoot(mod, target, engaged = null) {
+  fireSingleSecondary(mod, new T.Vector3(0, target.root.position.y + target.aimY, target.root.position.z), false, engaged);
 }
-function damaged(height, kind, distance, step) {
+/** `flee`: 쏜 뒤 표적이 똑바로 달아나는 속도(m/s). */
+function damaged(height, kind, distance, step, flee = 0) {
   const target = enemy(kind, height, distance);
   enemies.length = hurt.length = flameStreams.length = 0;
   enemies.push(target);
-  shoot(flamer(height), target);
-  while (flameStreams.length) updateVFX(step);
+  shoot(flamer(height), target, flee ? target : null);
+  while (flameStreams.length) { target.root.position.z += flee * step; updateVFX(step); }
   return hurt.length > 0;
 }
 
@@ -107,6 +108,20 @@ test('사거리 밖의 표적은 불줄기가 직격 피해를 주지 않는다'
     for (const distance of [range + .05, range + 2, range + 5]) if (damaged(height, kind, distance, step)) hit.push([step, random, height, kind, distance]);
   }
   assert.deepEqual(hit, []);
+});
+
+test('쏜 표적이 불줄기가 나는 동안 달아나 사거리 선을 넘어도 흩어진 세 줄기 가운데 둘 이상이 맞는다', t => {
+  let random = 0;
+  t.mock.method(Math, 'random', () => random);
+  const missed = [];
+  for (const step of [1 / 120, 1 / 60, 1 / 30]) for (const height of slots) for (const kind of ['light', 'heavy']) {
+    for (const flee of [4, 7]) for (const distance of [38, 39.5, range - .05]) {
+      let hits = 0;
+      for (random of [0, .5, .999]) if (damaged(height, kind, distance, step, flee)) hits++;
+      if (hits < 2) missed.push([step, height, kind, flee, distance, hits]);
+    }
+  }
+  assert.deepEqual(missed, []);
 });
 
 test('다섯 문이 함께 쏴도 살아 있는 불줄기는 풀 64개를 넘지 않는다', t => {

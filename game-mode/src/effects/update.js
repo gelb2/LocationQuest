@@ -331,9 +331,9 @@ export function updateVFX(dt) {
     fs.vel.multiplyScalar(Math.pow(FLAME_FLIGHT.drag, dt * 60));
     fs.vel.y -= FLAME_FLIGHT.gravity * dt;
     fs.pos.addScaledVector(fs.vel, dt);
-    // 유효 사거리를 넘은 줄기는 거둔다.
+    // 유효 사거리를 넘은 줄기는 거둔다. 쏜 뒤 선을 넘어 달아난 표적에게는 그 자리까지 간다.
     const rangeM = WEAPON_CATALOG.flamer.maxRangeM;
-    if (fs.pos.distanceTo(fs.from) > rangeM) { releaseFlameAt(i); continue; }
+    if (fs.pos.distanceTo(fs.from) > (fs.target?.alive ? Math.max(rangeM, fs.from.distanceTo(fs.target.root.position)) : rangeM)) { releaseFlameAt(i); continue; }
 
     fs.emitAcc += dt;
     if (fs.emitAcc >= 0.028) {
@@ -360,7 +360,7 @@ export function updateVFX(dt) {
       const en = enemies[ei];
       if (!en.alive) continue;
       getEnemyAimPos(en, tmpEPos);
-      if (fs.pos.distanceTo(tmpEPos) <= en.radius + 1.6 && fs.from.distanceTo(en.root.position) <= rangeM) {
+      if (fs.pos.distanceTo(tmpEPos) <= en.radius + 1.6 && (en === fs.target || fs.from.distanceTo(en.root.position) <= rangeM)) {
         const dmg = en.kind === 'light' ? FLAME.light : (en.kind === 'heavy' ? FLAME.heavy : FLAME.air);
         damageEnemy(en, dmg, fs.pos);
         hitSomething = true;
