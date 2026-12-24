@@ -1,14 +1,15 @@
 // 외벽 재질 하나(모든 창 종류가 함께 쓴다): 벽 마감은 꼭짓점의 skin이 고른 마감 배열에서, 창은 칸 안의 사각형 한 장(윈도우 종류)에서 온다.
 // 창 안쪽 방·커튼·반사·빗물 자국의 셰이더는 facade-material.js(광주가 쓰는 것)의 창 셰이더를 같은 식으로 옮겼고,
 // 달라진 점: 벽 색을 마감 배열 x 꼭짓점 색으로 칠하고, 창틀 색과 창 간격(bay)을 꼭짓점이 주며, 세로 때는 창턱 아래와 처마 아래에서만 흐른다.
-// 꼭짓점 속성: skin = (마감 번호, 창 번호, 간격 x20, 0), tint = (벽 R, G, B, 마모 x255), trim = (창틀 R, G, B, 때 x255), 모두 부호 없는 8비트이고 정규화하지 않는다.
+// 꼭짓점 속성: skin = (마감 번호, 창 번호 + 1층 마감 x16 + 발코니 x128, 간격 x20, 아파트 표시 + 벽 번호 x2), tint = (벽 R, G, B, 마모 x255), trim = (창틀 R, G, B, 때 x255), 모두 부호 없는 8비트이고 정규화하지 않는다.
 import * as THREE from 'three';
 import { facadeGrid } from '../../mapped/facade-grid.js';
 import { hashId } from '../../mapped/spatial.js';
 import windows from './windows.json' with { type: 'json' };
 import { openingOf } from './window-geometry.js';
+import { groundPresets } from './exterior.js';
 import { sizes, touch } from '../picture-size.js';
-// 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 흰 벽의 밝기 한계(limit). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/look.py).
+// 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 밝은 벽을 누르기 시작하는 밝기(knee)와 넘지 않는 밝기(peak). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/screen.mjs).
 import wallLook from './wall-look.json' with { type: 'json' };
 
 const columns = facadeGrid.columns, rows = facadeGrid.rows, size = facadeGrid.size;
@@ -77,9 +78,7 @@ const windowDepth = ({ corner, span, depth }) => `
 
 const curtainNight = `
       // 같은 방의 유리칸은 함께 밝히고 창틀과 블라인드는 빛을 막는다.
-      vec2 windowPixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${size}.;
-      vec2 windowCell = floor(uvBay) * vec2(${columns}., -${rows}.) + floor(windowPixel / vec2(25., 42.));
-      float room = paneNoise(vec2(floor(windowCell.x / 3.), windowCell.y) + vRim.z * 37.);
+      float room = paneNoise(vec2(floor(windowCell.x / 3.), windowCell.y) + wallKey);
       totalEmissiveRadiance = emissive * vec3(.62, .57, .48) * pane * aGlass
         * step(.60, room) * (.60 + .28 * shade) * (1. - .72 * cover);
     `, roomNight = `
@@ -89,9 +88,9 @@ const curtainNight = `
 /** 창을 그리지 않는 종류도 칸 그림이 하나 있어야 한다. 모양은 쌍창의 것을 빌린다. */
 const drawn = kind => kind.rect ? kind : { ...windows[1], id: 'none' };
 
-/** 창 종류의 칸 그림을 겹친 배열 텍스처. 칸 번호는 windows.json의 순서와 같다. */
+/** 창 종류의 칸 그림을 겹친 배열 텍스처. 창을 그리지 않는 `none`(0번)의 그림은 읽지 않으므로 빼고, 칸 번호는 windows.json의 순서보다 하나 작다. */
 function windowPictures() {
-  const tiles = windows.map(kind => { const texture = windowTile(drawn(kind)), { image } = texture; texture.dispose(); return image; }), { width, height } = tiles[0];
+  const tiles = windows.slice(1).map(kind => { const texture = windowTile(drawn(kind)), { image } = texture; texture.dispose(); return image; }), { width, height } = tiles[0];
   const bytes = new Uint8Array(width * height * 4 * tiles.length);
   tiles.forEach((canvas, layer) => {
     const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
@@ -112,9 +111,10 @@ export function mergedSkinMaterial(library, detail) {
   const material = skinMaterial('Facade all', 'facade-skin-all', library, detail, blank, {
     corner: 'windowCorner[windowKind]', span: 'windowSpan[windowKind]', depth: 'windowInset[windowKind]',
     night: `if (windowKind == ${windows.findIndex(({ id }) => id === 'curtain')}) {${curtainNight}} else {${roomNight}}`,
-    before: `windowKind = int(vSkin.y + .5); openWindows = windowOpen[windowKind]; paperWindow = windowKind == ${windows.findIndex(({ id }) => id === 'lattice')} ? 1. : 0.;`,
-    picture: 'textureGrad(windowPictures, vec3(recessed, float(windowKind)), dFdx(uvBay), dFdy(uvBay))',
-    declared: `uniform sampler2DArray windowPictures; int windowKind; float openWindows, paperWindow;
+    before: `float windowMark = floor(vSkin.y + .5); balcony = step(128., windowMark); windowMark -= 128. * balcony; int groundKind = int(windowMark / 16.); windowKind = int(windowMark) - groundKind * 16; openWindows = windowOpen[windowKind]; paperWindow = windowKind == ${windows.findIndex(({ id }) => id === 'lattice')} ? 1. : 0.;`,
+    picture: 'textureGrad(windowPictures, vec3(recessed, float(windowKind - 1)), dFdx(uvBay), dFdy(uvBay))',
+    declared: `uniform sampler2DArray windowPictures; int windowKind; float openWindows, paperWindow, balcony;
+      const float groundLayer[${groundPresets.length}] = ${list('float', groundPresets.map(({ layer }) => number(layer)))}; const vec3 groundWall[${groundPresets.length}] = ${list('vec3', groundPresets.map(({ wall }) => `vec3(${[1, 3, 5].map(at => ((parseInt(wall.slice(at, at + 2), 16) / 255) ** 2.2).toFixed(4)).join(', ')})`))};
       const vec2 windowCorner[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).corner)))}, windowSpan[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).span)))};
       const float windowInset[${kinds.length}] = ${list('float', kinds.map(kind => number(lies(kind) ? .04 : .16)))}, windowOpen[${kinds.length}] = ${list('float', windows.map(kind => number(kind.rect ? 1 : 0)))};`,
     uniforms: { windowPictures: { value: pictures } } });
@@ -138,7 +138,11 @@ function skinMaterial(name, key, library, detail, map, glass) {
       vec2 uvBay = vec2(vMapUv.x / bay, max(vMapUv.y, .003));
       vec2 paneAt, paneEdge, roomShift, wallAt = vMapUv * vec2(${facadeGrid.width.toFixed(1)}, ${facadeGrid.height.toFixed(1)});
       vec3 paneSide = vec3(0.);
-      float aptWall = vSkin.w > .5 ? 1. : 0.;
+      // 네 번째 값의 첫 비트는 아파트, 나머지는 벽 번호다. 창의 칸 번호에 벽 번호와 건물 값을 더해 커튼과 불빛의 자리를 벽마다 바꾼다.
+      // 꼭짓점 값은 화소마다 아주 조금 흔들리므로 정수로 되돌려 쓴다. 해시에 그대로 넣으면 한 창 안에서도 값이 튄다.
+      float wallMark = floor(vSkin.w + .5), wallNumber = floor(wallMark / 2.), aptWall = wallMark - wallNumber * 2.;
+      vec2 windowPixel = vec2(fract(uvBay.x), 1. - fract(uvBay.y)) * ${size}.;
+      vec2 windowCell = floor(uvBay) * vec2(${columns}., -${rows}.) + floor(windowPixel / vec2(25., 42.)), wallKey = vec2(wallNumber, floor(vRim.z * 100. + .5));
       float wallLen = vMapUv.x * ${facadeGrid.width.toFixed(1)} + vRim.x;
       // 아파트: 길이 9 m 안의 짧은 벽(측벽)에는 계단실 창 한 줄뿐이고, 긴 벽은 세 칸마다 한 칸이 창 없는 세로 벽 띠다.
       float bandCol = floor(uvBay.x * ${columns}.);
@@ -152,21 +156,25 @@ function skinMaterial(name, key, library, detail, map, glass) {
       aGlass = max(aGlass, far); aFrame *= 1. - far;
       paint.rgb = mix(paint.rgb, vec3(.047, .088, .112), far);
       // 벽 마감: 낱장은 4 m 한 장에 놓이고, 가로는 벽을 따라 잰 미터, 세로는 처마에서 내려온 미터다.
-      float layer = vSkin.x;
+      // 1층만 다른 돌로 두른 건물은 층 높이까지 그 마감과 색을 읽는다. 벽을 나누지 않아 꼭짓점이 늘지 않는다.
+      float storeyAt = vMapUv.y * ${rows}.;
+      bool groundStone = groundKind > 0 && storeyAt < 1.;
+      float layer = groundStone ? groundLayer[groundKind - 1] : vSkin.x;
       vec2 finAt = vec2(vMapUv.x * ${facadeGrid.width.toFixed(1)} + (abs(layer - 17.) < .5 ? 0. : vRim.z * 7.), -vRim.y) / 4.;
       vec4 fc = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt), dFdy(finAt)), fd = textureGrad(finishData, vec3(finAt, layer), dFdx(finAt), dFdy(finAt));
-      vec3 target = pow(vTint.rgb / 255., vec3(2.2));
-      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 limit을 넘는 만큼 눌러 무늬를 남긴다.
-      // 아파트는 흰 도장 벽에 어두운 창이 줄지어 보인다: 한계를 더 높게 둔다.
-      target *= min(1., ${wallLook.limit.toFixed(3)} * mix(1., 1.8, aptWall) / max(dot(target, vec3(.2126, .7152, .0722)), .001));
+      vec3 target = groundStone ? groundWall[groundKind - 1] : pow(vTint.rgb / 255., vec3(2.2));
+      // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: knee보다 밝은 만큼을 완만히 눌러 peak 아래에 둔다. 한 값에서 자르지 않아 흰 벽, 상아색 벽, 화강석의 밝기 순서가 남는다.
+      // 아파트는 흰 도장 벽에 어두운 창이 줄지어 보인다: 두 값을 더 높게 둔다.
+      float white = mix(1., 1.8, aptWall), bright = max(dot(target, vec3(.2126, .7152, .0722)) / white, .001), above = max(0., bright - ${wallLook.knee.toFixed(3)});
+      target *= (bright - above + above / (1. + above / ${(wallLook.peak - wallLook.knee).toFixed(3)})) / bright;
       // 무늬는 두 겹으로 나눠 쓴다: 장마다 다른 넓은 색 차이는 줄이고(멀리서 얼룩처럼 읽힌다) 줄눈과 결은 키운다(가까운 벽이 뿌옇게 보이지 않는다).
       vec3 broad = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt) + vec2(.04, 0.), dFdy(finAt) + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));
       vec3 wallCol = clamp(target, vec3(0.), vec3(1.)) * pow(max(broad / mean, vec3(.05)), vec3(.35)) * pow(max(fc.rgb / max(broad, vec3(.02)), vec3(.05)), vec3(${wallLook.detail.toFixed(2)}));
       vec3 frameCol = mix(wallCol, pow(vTrim.rgb / 255., vec3(2.2)), .45);
       vec4 wallTexel = vec4(mix(mix(wallCol, frameCol, aFrame), paint.rgb, aGlass), 1.);
       float pane = paneEdge.x * (1. - paperWindow);
-      float wearK = vTint.a / 255., dirtK = vTrim.a / 255. * (vSkin.y < .5 ? .6 : 1.);
-      float tenant = paneNoise(floor(vMapUv * vec2(${columns}., ${rows}.)) + floor(vMapUv) * 3.);
+      float wearK = vTint.a / 255., dirtK = vTrim.a / 255. * (windowKind == 0 ? .6 : 1.);
+      float tenant = paneNoise(windowCell + wallKey);
       float kind = fract(tenant * 5.7), fold = fract(tenant * 17.), shade = fract(tenant * 41.);
       vec3 cloth = shade < .3 ? vec3(.80, .74, .60) : shade < .55 ? vec3(.84, .83, .78) : shade < .75 ? vec3(.66, .57, .45) : shade < .9 ? vec3(.50, .56, .62) : vec3(.74, .58, .55);
       float fine = 1. - smoothstep(.15, .5, max(length(dFdx(paneAt)), length(dFdy(paneAt))) * 18.);
@@ -210,9 +218,22 @@ function skinMaterial(name, key, library, detail, map, glass) {
       float worn = wall * smoothstep(.20, .02, min(min(wallAt.x, vRim.x), vRim.y * 1.4)) * smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r) * nearWall;
       wallTexel.rgb = mix(wallTexel.rgb, vec3(.56, .53, .48), worn * .3 * wearK);
       float foot = vMapUv.y * ${facadeGrid.height.toFixed(2)} - .7 * run.g;
-      wallTexel.rgb *= mix(vec3(.64, .62, .59) + (vSkin.y < .5 ? vec3(.16) : vec3(0.)), vec3(1.), smoothstep(-.2, 1.5, foot));
+      wallTexel.rgb *= mix(vec3(.64, .62, .59) + (windowKind == 0 ? vec3(.16) : vec3(0.)), vec3(1.), smoothstep(-.2, 1.5, foot));
       float ledge = smoothstep(37.4, 38.2, sill.y) * (1. - smoothstep(38.2, 42., sill.y)) + (1. - smoothstep(0., 1.6, sill.y)) * .5;
       wallTexel.rgb *= 1. - wall * (.24 * ledge - .10 * smoothstep(35.6, 36., sill.y) * (1. - smoothstep(36.4, 36.8, sill.y)));
+      // 1층 돌과 위층 벽이 만나는 자리의 돌림띠: 밝은 띠 16 cm와 그 아래 그늘.
+      float seam = (storeyAt - 1.) * ${(facadeGrid.height / rows).toFixed(2)}, soft = max(perWall, .01);
+      float course = groundKind > 0 ? wall * (1. - smoothstep(.12, .4, perWall)) : 0.;
+      wallTexel.rgb *= 1. + course * (.16 * smoothstep(-soft, soft, seam) * (1. - smoothstep(.16 - soft, .16 + soft, seam)) - .34 * smoothstep(-.22, -.02, seam) * (1. - smoothstep(-soft, soft, seam)));
+      // 발코니: 층마다 밝은 바닥판 끝과 그 아래 그늘, 창이 뚫린 너비 안에만 가로지르는 난간 세 줄. 벽 띠와 측벽에는 없다.
+      float ledgeOn = balcony * (1. - aptBlank) * step(1., storeyAt);
+      if (ledgeOn > .5) {
+        vec2 opening = windowCorner[windowKind], shut = opening + windowSpan[windowKind];
+        float opened = shut.y, rail = abs(mod(opened - sill.y, 4.) - 2.);
+        wallTexel.rgb *= 1. + wall * (.14 * smoothstep(38.6, 39.2, sill.y) - .30 * (1. - smoothstep(.5, 4.5, sill.y)));
+        rail = (1. - smoothstep(.25, .25 + soft * 10., rail)) * step(opened - 12., sill.y) * step(sill.y, opened) * step(opening.x, sill.x) * step(sill.x, shut.x) * (1. - smoothstep(.05, .16, perWall));
+        wallTexel.rgb = mix(wallTexel.rgb, vec3(.50, .51, .50), rail * .75);
+      }
       vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);
       float grain = texture2D(wallDetail, wallAt / .55).r;
       wallTexel.rgb *= mix(vec3(1.), mix(vec3(.95, .94, .93), vec3(1.03, 1.02, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);

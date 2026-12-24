@@ -269,17 +269,37 @@ test('놀이시설 구역 판정: 박물관·미술관 면은 놀이시설이 �
   assert.equal(v([{ kind: 'leisure=miniature_golf', name: null }]), 'amusement');
 });
 
-test('지붕 색: 사진에서 잰 색이 먼저, 없으면 구역 비율, OSM 색은 그대로', () => {
+test('지붕 색: 사진에서 잰 색이 먼저, 다음 OSM에 적힌 색, 없으면 구역 비율', () => {
   const measured = decide(entry(), { roofColor: { rgb: '#c8c4bc', measured: true } });
   assert.equal(measured.settings.roof.color, '#c8c4bc');
   assert.equal(measured.why.roofColor, 'aerial');
   const share = decide(entry(), { roofColor: { rgb: '#eeeeee', measured: false, subtype: '흰색' } });
   assert.equal(share.settings.roof.color, '#eeeeee');
   assert.equal(share.why.roofColor, 'aerial-share:흰색');
-  const osm = decide(entry({ colours: { wall: null, wallMaterial: null, roof: '#336699' } }), { roofColor: { rgb: '#c8c4bc', measured: true } });
-  assert.equal(osm.settings.roof.color, '#336699');
+  const written = entry({ colours: { wall: null, wallMaterial: null, roof: '#336699' } });
+  assert.equal(decide(written, { roofColor: { rgb: '#c8c4bc', measured: true } }).settings.roof.color, '#c8c4bc');
+  assert.equal(decide(written, { roofColor: { rgb: '#eeeeee', measured: false, subtype: '흰색' } }).settings.roof.color, '#336699');
   const none = decide(entry());
   assert.notEqual(none.why.roofColor, 'aerial');
+});
+
+test('관광 명소(tourism=attraction) 안의 건물은 놀이시설이 아니다: 궁궐과 시장에 놀이시설 색을 칠하지 않는다', () => {
+  const inside = (name, over = {}) => entry({ use: { use: '문화및집회시설', seen: [] }, x: { ring: [RING], groundShops: [], venue: [{ kind: 'tourism=attraction', name }] }, ...over });
+  for (const name of ['경복궁', '종묘', '남대문시장']) assert.equal(readFacts('k', inside(name)).sub, null);
+  const out = decide(inside('경복궁'), { roofColor: { rgb: '#424d51', measured: true } });
+  assert.deepEqual([out.settings.roof.color, out.why.roofColor, out.why.amusement], ['#424d51', 'aerial', undefined]);
+  assert.equal(readFacts('k', inside('어린이 놀이동산')).sub, 'amusement'); // 이름이 놀이시설이면 그대로 놀이시설이다
+});
+
+test('지붕 색: OSM의 색 이름과 채도가 끝까지 찬 값은 칠하지 않는다', () => {
+  const roofed = roof => entry({ colours: { wall: null, wallMaterial: null, roof } });
+  for (const label of ['blue', 'red', 'green', 'brown', '#0000FF', '#00CC99']) {
+    const photo = decide(roofed(label), { roofColor: { rgb: '#3a5f8a', measured: true } });
+    assert.deepEqual([photo.settings.roof.color, photo.why.roofColor], ['#3a5f8a', 'aerial'], label); // 실제로 파란 금속 지붕은 사진에서 잰 파랑으로 남는다
+    const share = decide(roofed(label), { roofColor: { rgb: '#6f8a7a', measured: false, subtype: '녹색 방수' } });
+    assert.equal(share.why.roofColor, 'aerial-share:녹색 방수', label);
+    assert.deepEqual(decide(roofed(label)).settings.roof, decide(roofed(null)).settings.roof, label);
+  }
 });
 
 test('지붕 색 찾기: 가까운 영상 값을 건물에 붙이고, 없으면 구역 비율대로 나눈다', () => {

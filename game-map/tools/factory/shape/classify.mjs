@@ -64,6 +64,14 @@ export function parseColor(text) {
   return CSS[t] ?? null;
 }
 
+/** OSM의 지붕 색 가운데 칠할 수 있는 값. 색 이름과 채도가 끝까지 찬 값은 지붕을 보고 잰 색이 아니라 종류를 적은 것이므로 null. */
+export function paintedRoof(text) {
+  const color = parseColor(text);
+  if (!color || !text.trim().startsWith('#')) return null;
+  const parts = rgb(color);
+  return Math.min(...parts) === 0 && Math.max(...parts) > 0 ? null : color;
+}
+
 export function rgb(hex) { return [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)); }
 
 export function namesOf(entry) {
@@ -104,7 +112,8 @@ export function jitterColor(hex, n) {
   return fromHsl([(h + (a - 0.5) * 10 + 360) % 360, Math.min(1, s * (0.9 + b * 0.2)), Math.min(0.97, Math.max(0.03, l * (0.94 + c * 0.12)))]);
 }
 
-const VENUE_TAG = /theme_park|water_park|amusement|miniature_golf|attraction|zoo|aquarium/;
+// tourism=attraction은 관광 명소라는 뜻이다. 서울에서는 궁궐·종묘·시장이 이 태그를 쓰므로 놀이시설로 읽지 않는다.
+const VENUE_TAG = /theme_park|water_park|amusement|miniature_golf|zoo|aquarium/;
 const VENUE_KO = /유원지|놀이|테마파크|어드벤처|동물원|수족관/;
 
 /** 놀이시설 구역(대조표 `x.venue` = 건물이 든 OSM 이름 있는 면의 tourism·leisure 태그, `x.planning` 이름, `x.pois`)에 든 건물이면 구역 이름. 박물관·미술관 면과 놀이터는 아니다. 없으면 null. */
