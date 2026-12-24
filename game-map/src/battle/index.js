@@ -15,7 +15,7 @@ import { openLanguage } from '../shared/copy/index.js';
 import { loadTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
-import { mountIdle } from '../shared/idle.js';
+import { mountIdle } from './idle.js';
 import { frameClock } from './frame-clock.js';
 import { behind, shortestTurn } from './camera-motion.js';
 import { wireTargetLock } from './target-lock.js';
