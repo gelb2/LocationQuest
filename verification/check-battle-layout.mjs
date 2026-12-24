@@ -45,7 +45,48 @@ const states = {
   // 신림동 도착의 결산 판은 전투를 멈추지 않는다. 읽고 누르는 조작과 겹치지 않아야 한다.
   '도착 결산': ['ticker', 'log', 'bubble', 'arrival'],
   '중단 결산': ['ticker', 'log', 'abort'],
+  // 시계를 끌어 놓는다. 조작과 글이 있는 자리에 놓아도 빈자리에 앉아야 한다. 글이 뜨기 전에 옮긴 것도 본다.
+  '먼저 옮긴 시계': ['drag:top', 'ticker', 'log', 'bubble'],
+  '옮긴 시계 스틱': ['ticker', 'log', 'drag:stick', 'bubble'],
+  '옮긴 시계 발사': ['ticker', 'log', 'drag:fire', 'bubble'],
+  '옮긴 시계 지도': ['ticker', 'log', 'drag:map', 'bubble'],
+  '옮긴 뒤 펴기': ['ticker', 'log', 'drag:corner', 'time', 'bubble'],
+  '펴서 옮김': ['ticker', 'log', 'time', 'drag:middle', 'bubble'],
+  '펴서 발사': ['ticker', 'log', 'time', 'drag:fire', 'bubble'],
+  '옮긴 뒤 재생기': ['ticker', 'log', 'drag:middle', 'player', 'bubble'],
+  '옮긴 뒤 명령': ['log', 'drag:middle', 'command'],
+  '옮긴 뒤 멈춤': ['ticker', 'log', 'drag:middle', 'pause'],
 };
+// 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
+const targets = {
+  top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],
+  map: ['#battle-map', .92, .25], corner: [null, .02, .02], middle: [null, .5, .55],
+};
+/** 접힌 시계는 그대로, 편 시계는 꼭지를 잡고 끈다. `shot` 은 끄는 중에 부른다. */
+async function dragClock(page, to, shot) {
+  const [selector, x, y] = targets[to];
+  const [from, at] = await page.evaluate(([selector, x, y]) => {
+    const middle = element => { const box = element.getBoundingClientRect(); return box.width > 0 ? [box.x + box.width / 2, box.y + box.height / 2] : undefined; };
+    const key = document.querySelector('#timeline .time-key');
+    const target = selector && document.querySelector(selector);
+    return [middle(key) ?? middle(document.querySelector('#timeline .time-play')), (target && middle(target)) || [innerWidth * x, innerHeight * y]];
+  }, [selector, x, y]);
+  await shot?.('전');
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(...at, { steps: 6 });
+  // 끄는 시계는 지나는 조작에 가리지 않는다.
+  const under = await page.evaluate(() => {
+    const watch = document.querySelector('#timeline'), handle = watch.querySelector('.time-key').getBoundingClientRect().width ? '.time-key' : '.time-play';
+    const box = watch.querySelector(handle).getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return watch.contains(hit) ? '' : hit.id || String(hit.className) || hit.tagName;
+  });
+  await shot?.('끄는중');
+  await page.mouse.up();
+  await page.waitForTimeout(60);
+  await shot?.('놓은뒤');
+  return under;
+}
 const menu = name => name.startsWith('menu-');
 function overlaps({ out: boxes }, state, phone) {
   const found = [], names = Object.keys(boxes);
@@ -72,9 +113,8 @@ const failures = [];
 try {
   const jobs = [];
   for (const lang of ['ko', 'en', 'ja', 'de']) for (const size of sizes) for (const [state, steps] of Object.entries(states)) jobs.push([lang, size, state, steps]);
-  const look = async (lang, [width, height, safe, mouse], state, steps) => {
+  const open = async ([width, height], safe, mouse, errors) => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: !mouse, isMobile: !mouse, reducedMotion: 'reduce' });
-    const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.route('**/*', route => {
       const path = new URL(route.request().url()).pathname;
@@ -85,11 +125,22 @@ try {
     });
     await page.goto('http://hud.test/');
     await page.waitForFunction(() => window.mount);
+    return page;
+  };
+  const look = async (lang, [width, height, safe, mouse], state, steps) => {
+    const errors = [];
+    const page = await open([width, height], safe, mouse, errors);
     await page.evaluate(options => window.mount(options), { safe, lang, mouse });
-    for (const step of steps) await page.evaluate(name => window.act[name](), step);
+    const shoot = values.shots && lang === 'ko' && state === '옮긴 시계 발사' && ((mkdirSync(values.shots, { recursive: true }), true))
+      ? when => page.screenshot({ path: join(values.shots, `${width}x${height}-${safe.join('.')}-끌기-${when}.png`) }) : undefined;
+    const covered = [];
+    for (const step of steps) {
+      if (step.startsWith('drag:')) { const under = await dragClock(page, step.slice(5), shoot); if (under) covered.push('끄는 시계를 ' + under + ' 이(가) 덮음'); }
+      else await page.evaluate(name => window.act[name](), step);
+    }
     await page.waitForTimeout(60);
     const got = await page.evaluate(() => window.rects());
-    const found = [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...errors];
+    const found = [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
@@ -101,6 +152,28 @@ try {
   };
   // 화면을 네 장씩 함께 잰다.
   await Promise.all(Array.from({ length: 4 }, async () => { while (jobs.length) await look(...jobs.shift()); }));
+  // 세로로 든 휴대폰은 화면을 돌려 그린다. 손가락이 간 쪽으로 시계가 가고, 기본 자리 가까이에 놓으면 돌아가야 한다.
+  if (!only || only.includes('390x844')) {
+    const page = await open([390, 844], [0, 0, 0], false, []);
+    await page.evaluate(options => window.mount(options), { safe: [0, 0, 0], lang: 'ko', mouse: false });
+    const middle = () => page.evaluate(() => { const box = document.querySelector('#timeline').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2]; });
+    const pull = async (from, dx, dy) => { await page.mouse.move(...from); await page.mouse.down(); await page.mouse.move(from[0] + dx, from[1] + dy, { steps: 6 }); };
+    const home = await middle();
+    await pull(home, -120, 150);
+    const held = await middle();
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    if (values.shots) { mkdirSync(values.shots, { recursive: true }); await page.screenshot({ path: join(values.shots, '390x844-세로-놓은뒤.png') }); }
+    const far = Math.hypot(held[0] - home[0] + 120, held[1] - home[1] - 150);
+    const dropped = await middle();
+    await pull(dropped, home[0] - dropped[0] + 10, home[1] - dropped[1] - 10);
+    await page.mouse.up();
+    await page.waitForTimeout(60);
+    const back = await middle(), stored = await page.evaluate(() => localStorage.getItem('lq-battle-clock-position'));
+    checked++;
+    if (far > 2 || Math.hypot(back[0] - home[0], back[1] - home[1]) > 1 || stored !== null) failures.push(['세로로 든 휴대폰 390×844 끌기', [`손가락과 ${Math.round(far)}px 어긋남, 되돌림 ${back.map(Math.round)} / ${home.map(Math.round)}, 저장값 ${stored}`]]);
+    await page.close();
+  }
 } finally {
   await browser.close();
 }

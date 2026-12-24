@@ -87,7 +87,7 @@ window.mount = async ({ safe, lang, mouse }) => {
   // 네 단추가 모두 끼워진 화면을 잰다. 하나만 끼운 지금 화면은 그 부분이다.
   const breach = openBreach({ field });
   for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
-  const strikeHud = mountBreach({ field, breach, camera: null, canvas: null });
+  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas') });
   strikeHud.show(true);
   for (let i = 0; i < 20; i++) breach.scan();
   strikeHud.draw();

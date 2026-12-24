@@ -28,6 +28,7 @@ import { clockAfter, clockText, partOfDay, sunAt } from '../sun-path.js';
 import { say } from '../battle/copy/index.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 import { dialGrip, hourTurn, minuteTurn, sunSpan } from './clock-dial.js';
+import { movableClock } from './clock-place.js';
 import './timeline.css';
 
 /** 1초에 흐르는 분과 단추에 적는 말. */
@@ -63,8 +64,11 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     battle = on;
     watch.toggleAttribute('data-battle', on);
     speech();
+    mover.later();
   }
   home.append(watch);
+  // 접힌 시계(.time-key)와 편 시계의 꼭지(.time-play)를 끌어 옮긴다. 아래 누르기보다 먼저 들어야 끌고 난 누름을 막는다.
+  const mover = movableClock(watch, [key, play], () => battle);
 
   function draw() {
     const { day, minute: now } = clock, minute = Math.floor(now + 1e-6);
@@ -118,6 +122,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   function open(on) {
     watch.toggleAttribute('data-open', on);
     key.setAttribute('aria-expanded', String(on));
+    mover.settle();
   }
 
   play.addEventListener('click', () => run(!playing));
@@ -177,14 +182,14 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   // 지도를 눌렀다 떼면 접는다. 지도를 끄는 조준과 스틱·조작 단추는 편 채로 쓴다.
   const outside = { id: undefined, x: 0, y: 0 };
   addEventListener('pointerdown', event => {
-    if (!folds() || grip.held || !watch.hasAttribute('data-open')) return;
+    if (!folds() || grip.held || mover.dragging || !watch.hasAttribute('data-open')) return;
     outside.id = event.target.closest?.('#timeline, #touch-ui, button, a') ? undefined : event.pointerId;
     outside.x = event.clientX; outside.y = event.clientY;
   }, { capture: true, passive: true });
   addEventListener('pointerup', event => {
     if (event.pointerId !== outside.id) return;
     outside.id = undefined;
-    if (!grip.held && Math.hypot(event.clientX - outside.x, event.clientY - outside.y) < 8) open(false);
+    if (!grip.held && !mover.dragging && Math.hypot(event.clientX - outside.x, event.clientY - outside.y) < 8) open(false);
   }, { capture: true, passive: true });
   addEventListener('keydown', event => {
     const { target } = event;
@@ -201,6 +206,6 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     /** 다른 곳(2D 지도의 빛 단추)에서 시각을 옮겼다. */
     set(next) { clock = next; draw(); },
     setMode,
-    show(on) { watch.hidden = !on; if (!on) run(false); },
+    show(on) { watch.hidden = !on; if (!on) run(false); else mover.later(); },
   };
 }

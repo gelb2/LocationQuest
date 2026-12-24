@@ -10,6 +10,32 @@ const wave = { width: 66, height: 58 };
 
 const hits = (block, left, top, width, height) => block?.bottom && top < block.bottom && top + height > block.top && left < block.right && left + width > block.left;
 
+// 옮긴 시계는 화면 어디에나 있다. 시계와 조작·글의 변에 붙인 자리 가운데 지금 자리에서 가장 가까운 빈자리를 고른다. 프레임마다 부르므로 배열을 다시 쓴다.
+const sides = ['panel', 'fire', 'breach', 'ticker', 'log', 'feeds'], across = new Array(3 + 2 * sides.length), down = new Array(3 + 2 * sides.length), found = { x: 0, y: 0 };
+function clearOf(x, y, width, height, screenWidth, screenHeight, blocks) {
+  across[0] = x; across[1] = margin; across[2] = screenWidth - margin - width;
+  down[0] = y; down[1] = margin; down[2] = screenHeight - margin - height;
+  for (let i = 0; i < sides.length; i++) {
+    const block = blocks[sides[i]] ?? blocks.panel, k = 3 + 2 * i;
+    across[k] = block.left - air - width; across[k + 1] = block.right + air;
+    down[k] = block.top - air - height; down[k + 1] = block.bottom + air;
+  }
+  let least = Infinity;
+  for (let i = 0; i < across.length; i++) {
+    const px = across[i];
+    if (px < margin || px + width > screenWidth - margin) continue;
+    for (let j = 0; j < down.length; j++) {
+      const py = down[j], far = (px - x) ** 2 + (py - y) ** 2;
+      if (far >= least || py < margin || py + height > screenHeight - margin) continue;
+      let k = 0;
+      while (k < sides.length && !hits(blocks[sides[k]], px, py, width, height)) k++;
+      if (k < sides.length) continue;
+      least = far; found.x = px; found.y = py;
+    }
+  }
+  return least < Infinity;
+}
+
 /** 전차 위에 앉히되 화면 밖과 왼쪽 로그·무전·작은 지도를 피한다. tail 은 말풍선 왼쪽 끝에서 꼬리까지다. */
 export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, blocks) {
   let top = Math.min(y - height, screenHeight - height - margin), left = margin, right = screenWidth - margin;
@@ -39,7 +65,8 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
     else if (beside >= margin && beside + width <= screenWidth - margin) { at = beside; top = Math.max(top, feeds.bottom + air); }
     else top = breach.bottom + air;
   }
-  if (hits(panel, at, top, width, height)) {
+  if (panel?.moved) { if (hits(panel, at, top, width, height) && clearOf(at, top, width, height, screenWidth, screenHeight, blocks)) { at = found.x; top = found.y; } }
+  else if (hits(panel, at, top, width, height)) {
     const above = panel.top - height - air, beside = panel.left - air - width;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
     const aside = above < log.bottom ? Math.max(at, log.right + air) : at;
@@ -124,6 +151,8 @@ export function talkBubble() {
   for (const button of pad) observer.observe(button);
   observer.observe(root);
   addEventListener('resize', measured);
+  // 옮긴 시계는 크기가 그대로라 관찰자가 부르지 않는다.
+  addEventListener('lq:clock', measured);
   function measure() {
     for (const key in nodes) {
       const { left, right, top, bottom } = boxOf(nodes[key]), block = blocks[key];
@@ -147,10 +176,13 @@ export function talkBubble() {
   function measurePanel() {
     if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
     if (!bar && (bar = document.querySelector('#timeline'))) observer.observe(bar);
-    const open = document.body.dataset.device === 'phone'
-      && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    const { device } = document.body.dataset;
+    let open = device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+    // 옮긴 시계를 편 동안에는 태블릿과 데스크톱에서도 비킨다.
+    const moved = !open && Boolean(bar?.hasAttribute('data-moved') && (bar.hasAttribute('data-open') || device === 'desktop'));
+    if (moved) open = bar;
     const { left, right, top, bottom } = open ? boxOf(open) : { left: 0, right: 0, top: 0, bottom: 0 };
-    Object.assign(blocks.panel, { left, right, top, bottom });
+    Object.assign(blocks.panel, { left, right, top, bottom, moved: moved || open === bar && Boolean(bar?.hasAttribute('data-moved')) });
   }
   function place() {
     if (root.hidden && wifi.hidden) return;
@@ -231,6 +263,6 @@ export function talkBubble() {
       narrow = true;
       root.style.maxWidth = `${Math.max(200, Math.floor(fire.left - (breach.bottom && breach.right < fire.left ? breach.right : 0) - 2 * air))}px`;
     },
-    dispose() { observer.disconnect(); removeEventListener('resize', measured); },
+    dispose() { observer.disconnect(); removeEventListener('resize', measured); removeEventListener('lq:clock', measured); },
   };
 }
