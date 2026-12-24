@@ -1,0 +1,89 @@
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 전투 무전. 상황마다 하나만 기다리고, 일반 무전끼리는 간격을 둔다. 급한 무전은 바로 끼어든다.
+import rules from './rules.json' with { type: 'json' };
+import { fill } from '../copy/index.js';
+import { landsKept, maskOf, remember } from '../copy/ticker.js';
+
+const combat = new Map(rules.combat.map(item => [item.trigger, item]));
+// 이 시간 안에 이만큼 격파하거나 맞으면 한 번 울리고 처음부터 다시 센다.
+const wipe = { kills: 4, ms: 15000 }, ricochet = { hits: 8, ms: 10000 };
+
+export function combatRadio(ticker, state, random, now) {
+  const combatQueue = [];
+  // 최근 전투 무전의 나라. 상황을 가리지 않고 하나다.
+  const recentLands = new Array(landsKept).fill(0);
+  const fallen = new Float64Array(wipe.kills), fallenLands = new Array(wipe.kills).fill(undefined), struckAt = new Float64Array(ricochet.hits);
+  let lastCombat = -Infinity, lastOrdinary = -Infinity, engaged = false, falls = 0, hits = 0;
+  /** 타격에 딸린 무전. 급한 전투 무전과 같은 차례를 쓰고, 기다리던 앞 무전은 새것으로 바꾼다. */
+  function strikeRadio(lines, values, ...countries) {
+    for (let i = combatQueue.length - 1; i >= 0; i--) if (combatQueue[i].words) combatQueue.splice(i, 1);
+    for (let i = lines.length - 1; i >= 0; i--) combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: { channel: fill(lines[i][0], values), text: fill(lines[i][1], values) } });
+  }
+  function combatEvent(trigger, land) {
+    const event = combat.get(trigger);
+    if (!event || (trigger === 'FIRST_ENGAGEMENT' && engaged)) return;
+    // 같은 상황은 하나만 기다린다. 일반 무전은 상황을 가리지 않고 하나만 기다린다.
+    for (let i = 0; i < combatQueue.length; i++) if (combatQueue[i].trigger === trigger || (!event.override && !combatQueue[i].override)) return;
+    // 간격은 일반 무전끼리 잰다. 급한 무전이 이어져도 일반 무전이 나온다.
+    if (!event.override && now() - lastOrdinary < rules.combatCooldownMs && trigger !== 'FIRST_ENGAGEMENT') return;
+    let shun = 0;
+    for (let i = 0; i < landsKept; i++) shun |= recentLands[i];
+    const said = ticker.pick(trigger, random(), state.heard, land, shun);
+    if (!said) return;
+    if (trigger === 'FIRST_ENGAGEMENT') engaged = true;
+    combatQueue.push(said);
+  }
+  /** 짧은 사이에 몰린 격파는 그 가운데 가장 많은 나라의 무전을 부른다. */
+  function killed(land) {
+    fallen[falls % wipe.kills] = now();
+    fallenLands[falls % wipe.kills] = land;
+    falls++;
+    if (falls < wipe.kills || now() - fallen[falls % wipe.kills] > wipe.ms) return;
+    let most, best = 0;
+    for (let i = 0; i < wipe.kills; i++) {
+      let same = 0;
+      for (let j = 0; j < wipe.kills; j++) if (fallenLands[j] === fallenLands[i]) same++;
+      if (same > best) { best = same; most = fallenLands[i]; }
+    }
+    falls = 0;
+    combatEvent('SQUAD_WIPE', most);
+  }
+  /** 적 포탄이나 미사일에 맞았다. */
+  function struck(land) {
+    struckAt[hits % ricochet.hits] = now();
+    hits++;
+    if (hits < ricochet.hits || now() - struckAt[hits % ricochet.hits] > ricochet.ms) return;
+    hits = 0;
+    combatEvent('RICOCHET_SATURATION', land);
+  }
+  /** 바로 끼어들 수 있는 급한 무전의 자리. 없으면 -1. */
+  function urgentAt() {
+    for (let i = 0; i < combatQueue.length; i++) {
+      const item = combatQueue[i];
+      if (item.override && now() - lastCombat >= (item.gap ?? 0)) return i;
+    }
+    return -1;
+  }
+  return {
+    event: combatEvent, strike: strikeRadio, killed, struck,
+    urgent: () => urgentAt() >= 0,
+    takeUrgent() { const at = urgentAt(); if (at >= 0) return combatQueue.splice(at, 1)[0]; },
+    /** 간격이 지난 것 가운데 앞 순위의 무전. */
+    take() {
+      let first = -1, priority = Infinity;
+      for (let i = 0; i < combatQueue.length; i++) {
+        const item = combatQueue[i], rank = item.priority ?? 4;
+        if (now() - (item.override ? lastCombat : lastOrdinary) < (item.gap ?? (item.override ? 0 : rules.combatCooldownMs))) continue;
+        if (rank < priority) { first = i; priority = rank; }
+      }
+      if (first >= 0) return combatQueue.splice(first, 1)[0];
+    },
+    /** 이 무전이 나갔다. 간격과 최근 나라를 적는다. */
+    aired(item) {
+      lastCombat = now();
+      if (!item.override) lastOrdinary = now();
+      remember(recentLands, item.mask);
+    },
+    clear() { combatQueue.length = 0; engaged = false; lastCombat = lastOrdinary = -Infinity; falls = hits = 0; recentLands.fill(0); },
+  };
+}
