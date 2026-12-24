@@ -1572,6 +1572,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     /** The subjects near a scene point, in the metres of the tile that holds it, and that tile's place in the scene. */
     subjectsAt(x, z) { const tile = tileAt(x, z); return tile ? { subjects: tile.subjects, offset: tile.offset } : { subjects: [], offset: [0, 0] }; },
+    /** 카메라와 전차 사이에서 옅어질 때 그 건물과 함께 옅어질 번호. 건물이 없거나 조각이 없으면 0. */
+    coverOwner(tileId, building) { const tile = building && cover && tiles.get(tileId); return tile ? cover.owner(tile, building) : 0; },
     get subjects() { return []; },
     tops: new Map(),
     /** The tiles that hold where the camera first looks, built before the first picture. */

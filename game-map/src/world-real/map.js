@@ -246,6 +246,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         lifetime.defer(() => opened.dispose());
         opened.light(lastGlow);
         ads = opened;
+        prepared?.advertise(ads.ground?.field);
       } catch (error) {
         if (signal?.aborted) throw error;
         console.error(error);
@@ -1021,6 +1022,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           cameras.release();
           battle = prepared;
           close = undefined;
+          battle.advertise(ads?.ground?.field);
           battle.enter();
           gatherLights(renderer, world, battle.camera);
         } else {

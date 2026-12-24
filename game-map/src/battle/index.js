@@ -10,6 +10,7 @@ import { arrivalAssets } from './arrival-assets.js';
 import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
+import { wireBoards } from './boards.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { openLanguage } from './copy/index.js';
 import { loadTickerCopy } from './copy/ticker.js';
@@ -269,6 +270,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     glow: { halo: shtoraHalo, lens: shtoraLensMat, light: shtoraLight }, hidden: [fcsLinesGroup], cover: () => ink.hide(),
   });
   lifetime.defer(() => bay.dispose());
+  wireBoards(world);
+  lifetime.defer(() => { field.boards = undefined; });
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
   const lockOverlay = openLockOverlay(field, late, camera);
@@ -343,6 +346,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.updateStreets(dt);
       field.updateDrivers(dt);
       field.updateRuins(dt);
+      field.boards.step(dt, camera);
       rods.step(dt);
       dust.update(field.clock); flames.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
@@ -503,8 +507,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       contacts.show(true);
       idle.start();
     },
+    /** 지도의 광고판을 전투에 넘긴다. */
+    advertise(boards) { field.boards?.use(boards); },
     dispose() {
       debrief.stop();
+      field.boards.settle();
       bay.shut();
       entered = false;
       trace?.pause();

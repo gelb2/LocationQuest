@@ -7,8 +7,8 @@ import { flat, poseOf } from './sites.js';
 
 export const standing = 0, falling = 1, gone = 2;
 const cell = 64, span = 8192, gravity = 9.81;
-/** 부서진 판을 원래 자리에 다시 거는 때(초)와 거리(m). 옮겨 걸 판을 찾는 거리(m). */
-export const rehang = Object.freeze({ seconds: 60, away: 80, reach: 320, near: 25 });
+/** 부서진 판을 원래 자리에 다시 거는 때(초)와 보는 사람까지의 거리(m). `reach`: 옮겨 걸 판을 찾고, 카메라 앞을 화면에 보이는 것으로 치는 거리(m). */
+export const rehang = Object.freeze({ seconds: 60, away: 80, reach: 320 });
 
 /** 판을 그리는 거리(m). 긴 변이 세로 1,040픽셀 화면에서 약 13픽셀이 되는 거리이고, 정류장 광고는 250m까지 그린다. */
 export const near = 900;
@@ -56,7 +56,8 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
 
   function resetExposure(i) { since[i] = -1; counted[i] = 0; issue[i]++; }
   /** 광고를 옮길 판: 가까운 멀쩡한 판 가운데 화면 밖에 있고 다른 광고를 넘겨받지 않은 것. */
-  function heir(i, eyeX, eyeZ, aheadX, aheadZ) {
+  const inSight = (x, z) => { const { eye } = field, dx = x - eye.x, dz = z - eye.z; return dx * eye.aheadX + dz * eye.aheadZ > 0 && Math.hypot(dx, dz) < rehang.reach; };
+  function heir(i) {
     const x = pose[i * 16 + 12], z = pose[i * 16 + 14], r = Math.ceil(rehang.reach / cell);
     let best = -1, least = rehang.reach;
     for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) {
@@ -64,8 +65,8 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       if (list) for (let k = 0; k < list.length; k++) {
         const j = list[k];
         if (j === i || state[j] !== standing || lender[j] >= 0 || sites[j].kind === 'shelter' !== (sites[i].kind === 'shelter')) continue;
-        const px = pose[j * 16 + 12], pz = pose[j * 16 + 14], d = Math.hypot(px - x, pz - z), dx = px - eyeX, dz = pz - eyeZ;
-        if (d >= least || dx * aheadX + dz * aheadZ > 0 && Math.hypot(dx, dz) < rehang.reach) continue;
+        const px = pose[j * 16 + 12], pz = pose[j * 16 + 14], d = Math.hypot(px - x, pz - z);
+        if (d >= least || inSight(px, pz)) continue;
         least = d; best = j;
       }
     }
@@ -102,8 +103,8 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       }
       return found;
     },
-    /** 선분 a→b가 지나는 서 있는 판 가운데 가장 앞의 것. 벽에 붙은 판은 벽에 닿기 전에 판을 지나지 않은 포탄도 `slack`m 안이면 맞은 것으로 본다. */
-    hit(ax, ay, az, bx, by, bz, slack = .7) {
+    /** 선분 a→b가 지나는 서 있는 판 가운데 가장 앞의 것. 없으면 −1. */
+    hit(ax, ay, az, bx, by, bz) {
       let best = -1, first = 2;
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
         const list = cells.get(key(bx + a * cell, bz + b * cell));
@@ -112,8 +113,8 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
           if (state[i] !== standing) continue;
           const cx = pose[p + 12], cy = pose[p + 13], cz = pose[p + 14], nx = pose[p + 8], ny = pose[p + 9], nz = pose[p + 10];
           const za = (ax - cx) * nx + (ay - cy) * ny + (az - cz) * nz, zb = (bx - cx) * nx + (by - cy) * ny + (bz - cz) * nz;
-          if (za > 0 === zb > 0 && Math.abs(zb) > slack) continue;
-          const t = za > 0 === zb > 0 ? 1 : za / (za - zb);
+          if (za > 0 === zb > 0) continue;
+          const t = za / (za - zb);
           if (t >= first) continue;
           const dx = ax + (bx - ax) * t - cx, dy = ay + (by - ay) * t - cy, dz = az + (bz - az) * t - cz;
           if (Math.abs(dx * pose[p] + dy * pose[p + 1] + dz * pose[p + 2]) > half[i * 2] + .3 || Math.abs(dx * pose[p + 4] + dy * pose[p + 5] + dz * pose[p + 6]) > half[i * 2 + 1] + .3) continue;
@@ -143,7 +144,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       if (lender[i] >= 0) { partner[lender[i]] = -1; lender[i] = -1; layer[i] = home[i]; }
       broken[brokenCount++] = i;
       if (!active.includes(item)) active.push(item);
-      const j = heir(i, field.eye.x, field.eye.z, field.eye.aheadX, field.eye.aheadZ);
+      const j = heir(i);
       if (j >= 0) { partner[i] = j; lender[j] = i; layer[j] = layer[i]; resetExposure(j); }
       version++;
     },
@@ -170,7 +171,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       }
       for (let k = brokenCount - 1; k >= 0; k--) {
         const i = broken[k], p = i * 16;
-        if (state[i] !== gone || blocked[i] || clock < due[i] || Math.hypot(pose[p + 12] - x, pose[p + 14] - z) < rehang.away) continue;
+        if (state[i] !== gone || blocked[i] || clock < due[i] || Math.hypot(pose[p + 12] - x, pose[p + 14] - z) < rehang.away || inSight(pose[p + 12], pose[p + 14])) continue;
         restoreOne(i);
         broken[k] = broken[--brokenCount];
         version++;
@@ -188,6 +189,11 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
       }
       out[3] = out[7] = out[11] = 0; out[15] = 1;
       return out;
+    },
+    /** 떨어지던 판을 모두 바로 땅에 내린다. */
+    settle() {
+      for (const item of active) { land(item.board); item.board = -1; pool.release(item); }
+      active.length = 0;
     },
     /** 전투를 되돌린다. 모든 판이 제자리와 제 그림으로 돌아온다. */
     restore() {

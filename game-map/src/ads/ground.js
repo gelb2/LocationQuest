@@ -100,18 +100,23 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     return mesh;
   };
   const panel = new THREE.PlaneGeometry(1, 1), paint = new Float32Array(most * 4), fit = new Float32Array(most * 4);
+  // 전차를 가리는 건물이 옅어지면 거기 달린 판도 함께 옅어진다.
+  world.cover?.prepare([material, bodyMaterial]);
   const paintAttribute = new THREE.InstancedBufferAttribute(paint, 4).setUsage(THREE.DynamicDrawUsage), fitAttribute = new THREE.InstancedBufferAttribute(fit, 4).setUsage(THREE.DynamicDrawUsage);
   panel.setAttribute('aPanel', paintAttribute);
   panel.setAttribute('aFit', fitAttribute);
+  const owners = geometry => { const attribute = new THREE.InstancedBufferAttribute(new Uint16Array(most), 1).setUsage(THREE.DynamicDrawUsage); geometry.setAttribute('coverOwner', attribute); return attribute; };
+  const panelOwner = owners(panel);
   const panels = instanced(panel, material, 'Ground ad panels', false), bodies = {}, bodyList = [];
   for (const kind of new Set(sites.map(site => bodyOf(site.kind)))) {
     const geometry = await slice(() => bodyGeometry(kind));
+    if (geometry) owners(geometry);
     if (geometry) bodyList.push(bodies[kind] = instanced(geometry, bodyMaterial, 'Ground ad ' + kind, true));
   }
   scene.add(group);
   if (renderer.compileAsync) await renderer.compileAsync(group, new THREE.PerspectiveCamera(57, 1, .8, 9500), scene);
 
-  const shown = new Int32Array(most), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), ready = new Uint8Array(middles.length);
+  const shown = new Int32Array(most), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), ready = new Uint8Array(middles.length), standing = new Array(middles.length);
   const loose = new Float32Array(16), frustum = new THREE.Frustum(), view = new THREE.Matrix4(), toCamera = new THREE.Vector3(), sphere = new THREE.Sphere();
   // 판정에 넘기는 판은 열두 자리를 다시 쓴다.
   const watched = Array.from({ length: maxPanels }, () => ({ board: -1, weight: 0, matrix: new THREE.Matrix4(), size: [0, 0] }));
@@ -138,7 +143,9 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     for (let k = 0; k < count; k++) {
       const i = shown[k], site = sites[i], body = bodies[bodyOf(site.kind)], art = arts[field.layer[i]], at = k * 4;
       slots[i] = k;
-      if (body) bodySlots[i] = body.count++;
+      const owner = world.coverOwner?.(site.tile, site.building) ?? 0;
+      panelOwner.array[k] = owner;
+      if (body) { body.geometry.attributes.coverOwner.array[body.count] = owner; bodySlots[i] = body.count++; }
       const [fx, fy] = fitOf(wide(site), art.aspect), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1;
       paint[at] = field.layer[i]; paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
       fit[at] = (to - from) * fx; fit[at + 1] = (from - .5) * fx + .5; fit[at + 2] = fy; fit[at + 3] = .5 - .5 * fy;
@@ -146,8 +153,8 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     }
     panels.count = count;
     panels.visible = count > 0;
-    paintAttribute.needsUpdate = fitAttribute.needsUpdate = panels.instanceMatrix.needsUpdate = true;
-    for (const body of bodyList) { body.visible = body.count > 0; body.instanceMatrix.needsUpdate = true; }
+    panelOwner.needsUpdate = paintAttribute.needsUpdate = fitAttribute.needsUpdate = panels.instanceMatrix.needsUpdate = true;
+    for (const body of bodyList) { body.visible = body.count > 0; body.geometry.attributes.coverOwner.needsUpdate = body.instanceMatrix.needsUpdate = true; }
     atX = x; atZ = z; seen = field.version;
   }
   /** 지도 조각이 들어섰는지 다시 본다. 이어진 지도는 들어선 조각에서만 그 조각의 자리를 돌려준다. 바뀐 조각이 있으면 참. */
@@ -155,9 +162,10 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     let changed = false;
     for (let k = 0; k < middles.length; k++) {
       const [mx, mz] = middles[k];
-      let on = 0;
-      if (Math.abs(mx - x) < 3000 && Math.abs(mz - z) < 3000) { const { offset } = world.subjectsAt(mx, mz); on = offset[0] === mx && offset[1] === mz ? 1 : 0; }
-      if (on !== ready[k]) { ready[k] = on; changed = true; }
+      let on = 0, stood;
+      if (Math.abs(mx - x) < 3000 && Math.abs(mz - z) < 3000) { const { offset, subjects } = world.subjectsAt(mx, mz); if (offset[0] === mx && offset[1] === mz) { on = 1; stood = subjects; } }
+      // 닫혔다가 다시 선 조각은 건물의 옅어지는 번호가 바뀐다.
+      if (on !== ready[k] || stood !== standing[k]) { ready[k] = on; standing[k] = stood; changed = true; }
     }
     return changed;
   }

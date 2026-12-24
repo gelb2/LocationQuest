@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { fitOf, nearestArt, sheet } from './ads/art.js';
@@ -248,7 +248,12 @@ test('광고판 묶음: 가까운 판만 담고, 부서지면 화면 밖의 판�
   // 60초가 지나도 가까이 있으면 비워 두고, 80m 넘게 멀어지면 다시 건다.
   for (let i = 0; i < 70; i++) field.step(1, 0, 0);
   assert.equal(field.state[0], gone);
-  field.step(1, 200, 0);
+  // 멀어졌어도 카메라 앞에 보이는 동안에는 걸지 않는다.
+  Object.assign(field.eye, { x: -200, z: 0, aheadX: 1, aheadZ: 0 });
+  field.step(1, -200, 0);
+  assert.equal(field.state[0], gone);
+  field.eye.aheadX = -1;
+  field.step(1, -200, 0);
   assert.equal(field.state[0], standing);
   assert.equal(field.moved(0), -1);
   // 건물이 무너진 판은 전투를 되돌릴 때까지 비운다.
@@ -298,5 +303,18 @@ test('강남대로 미디어폴: 세 면 기둥의 인도 쪽 두 면에 9:16 �
   for (const pole of new Set(faces.map(site => site.source))) {
     const [a, b] = faces.filter(site => site.source === pole).map(site => new THREE.Vector3(Math.sin(site.facing), 0, Math.cos(site.facing)));
     assert.ok(Math.abs(a.dot(b) + .5) < .01, pole);
+  }
+});
+
+test('광고판은 적이 아니다: 광고 모듈은 적·조준·웨이브 코드를 읽지 않고, 부서진 판은 격파로 세지 않는다', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  for (const file of readdirSync(new URL('./ads/', import.meta.url))) assert.doesNotMatch(read('./ads/' + file), /import[^;]+(enemies|weapons|battle|field)\//u, file);
+  const link = read('./battle/boards.js');
+  assert.doesNotMatch(link, /import[^;]+enemies\//u);
+  assert.doesNotMatch(link, /onKill|damageEnemy|enemies\.push|earnScrap|waves/u);
+  // 표적은 적 목록에서만 고른다. 광고판을 읽는 조준·레이더·웨이브 코드가 없다.
+  for (const folder of ['./battle/', '../../game-mode/src/enemies/', '../../game-mode/src/weapons/', '../../game-mode/src/tank/']) for (const file of readdirSync(new URL(folder, import.meta.url))) {
+    if (!file.endsWith('.js') || ['boards.js', 'index.js', 'field.js', 'tally.js'].includes(file)) continue;
+    assert.doesNotMatch(read(folder + file), /field\.boards|\/ads\//u, folder + file);
   }
 });

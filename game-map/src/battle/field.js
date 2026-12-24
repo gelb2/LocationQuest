@@ -94,7 +94,7 @@ export function wireField(renderer, world, start, flight, cars, lifetime) {
     return e.seen;
   };
 
-  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.restoreDrivers(); field.navigation.restore(); for (const id of again) world.again(id); field.closeRoads(); };
+  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.boards?.restore(); field.restoreDrivers(); field.navigation.restore(); for (const id of again) world.again(id); field.closeRoads(); };
 
   const before = new THREE.Vector3();
   const ford = field.ford = { surface: 0, phase: 0, wet: false };
