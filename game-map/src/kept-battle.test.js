@@ -14,14 +14,24 @@ const battle = '/game-map/index.html?city=seoul&view=3d&battle=1', explore = '/g
 const checkpoint = { clock: 14, region: 'jongno', there: [37.5, 127], start: { at: [10, 20], yaw: 1, wave: 3, navigation: { stops: [] } } };
 const operation = { plan: 'middle', fresh: true };
 
-test('앱이 닫힌 뒤 전투 주소, 첫 주소, 앞서 불러온 주소로 열리면 같은 전투로 간다', () => {
+test('앱이 켜진 채 페이지만 닫히면 전투 주소, 첫 주소, 앞서 불러온 주소 어디로 열려도 같은 전투로 간다', () => {
   for (const address of [battle, '/', explore]) {
     const left = page(battle, { entry: explore });
     assert.equal(keepBattle(left, checkpoint, operation), true);
-    const next = page(address, { disk: left.localStorage });
+    const next = page(address, { disk: left.localStorage, tab: left.sessionStorage });
     assert.equal(returnBattle(next, true), true, address);
     assert.equal(next.history.url, battle);
     assert.deepEqual(next.history.state, { argosCheckpoint: checkpoint, argosOperation: { plan: 'middle', fresh: false } });
+  }
+});
+
+test('앱을 새로 켜면 전투를 잇지 않고 연 화면을 그대로 둔다', () => {
+  const left = page(battle, { entry: explore });
+  keepBattle(left, checkpoint, operation);
+  for (const address of ['/', battle, explore]) {
+    const next = page(address, { disk: left.localStorage });
+    assert.equal(returnBattle(next, true), false, address);
+    assert.equal(next.history.url, undefined);
   }
 });
 
@@ -38,28 +48,28 @@ test('전투에서 나왔거나 다른 화면으로 넘어갔으면 잇지 않�
   const out = page(battle, { entry: explore });
   keepBattle(out, checkpoint, operation);
   dropBattle(out);
-  assert.equal(returnBattle(page('/', { disk: out.localStorage }), true), false);
+  assert.equal(returnBattle(page('/', { disk: out.localStorage, tab: out.sessionStorage }), true), false);
   const moved = page(battle, { entry: explore });
   keepBattle(moved, checkpoint, operation, true);
-  assert.equal(returnBattle(page('/', { disk: moved.localStorage }), true), false);
-  assert.equal(returnBattle(page('/game-map/index.html?city=gwangju&view=3d', { disk: moved.localStorage }), true), false);
+  assert.equal(returnBattle(page('/', { disk: moved.localStorage, tab: moved.sessionStorage }), true), false);
+  assert.equal(returnBattle(page('/game-map/index.html?city=gwangju&view=3d', { disk: moved.localStorage, tab: moved.sessionStorage }), true), false);
 });
 
 test('처음부터 여는 주소와 이미 자리를 든 화면은 그대로 둔다', () => {
   const left = page(battle);
   keepBattle(left, checkpoint, operation);
-  const own = page(battle, { disk: left.localStorage, state: { mapRecovery: {} } });
+  const own = page(battle, { disk: left.localStorage, tab: left.sessionStorage, state: { mapRecovery: {} } });
   assert.equal(returnBattle(own, true), false);
   assert.deepEqual(own.history.state, { mapRecovery: {} });
   const reset = page(battle + '&argos=reset');
   keepBattle(reset, checkpoint, operation);
-  assert.equal(returnBattle(page(battle + '&argos=reset', { disk: reset.localStorage }), true), false);
+  assert.equal(returnBattle(page(battle + '&argos=reset', { disk: reset.localStorage, tab: reset.sessionStorage }), true), false);
 });
 
 test('이어 열다 두 번 닫히면 첫 화면부터 열고, 전투가 선 뒤에는 다시 센다', () => {
   const left = page(battle);
   keepBattle(left, checkpoint, operation);
-  const open = () => returnBattle(page(battle, { disk: left.localStorage }), true);
+  const open = () => returnBattle(page(battle, { disk: left.localStorage, tab: left.sessionStorage }), true);
   assert.equal(open(), true);
   keepBattle(left, checkpoint, operation);
   assert.deepEqual([open(), open(), open(), open()], [true, true, false, false]);

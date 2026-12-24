@@ -27,8 +27,9 @@ export function dropBattle(page) {
   attempt(() => { page.localStorage.removeItem(key); page.localStorage.removeItem(tries); });
 }
 
-/** 닫혔던 전투를 이어 연다. 같은 탭이 같은 전투 주소로 다시 열렸거나, 홈 화면 앱이 다시 열렸을 때만 쓴다.
- * 홈 화면 앱은 전투 주소가 아니라 첫 주소나 앞서 불러온 주소로 열리기도 한다.
+/** 닫혔던 전투를 이어 연다. 앱이나 탭이 켜진 채 페이지만 닫혔다 다시 열렸을 때만 쓴다. 새로 켠 앱은 첫 화면부터 연다.
+ * 켜진 채인지는 탭 저장소로 안다. 앱을 새로 켜면 탭 저장소가 빈다.
+ * 홈 화면 앱은 전투 주소가 아니라 첫 주소나 앞서 불러온 주소로 다시 열리기도 한다.
  * 주소와 `history.state` 를 전투의 것으로 바꾸고 참을 돌려준다. */
 export function returnBattle(page, standalone) {
   return Boolean(attempt(() => {
@@ -36,10 +37,10 @@ export function returnBattle(page, standalone) {
     if (!kept?.checkpoint?.start?.navigation || !pair(kept.checkpoint.start.at) || !pair(kept.checkpoint.there)) return false;
     if (history.state?.mapRecovery || history.state?.argosCheckpoint) return false;
     const query = new URLSearchParams(location.search), first = location.pathname === '/' && !location.search;
-    if (query.has('argos')) return false;
+    if (query.has('argos') || sessionStorage.getItem(tab) !== kept.tab) return false;
     const same = location.pathname === kept.path && location.search === kept.search;
     const app = standalone && !kept.left && (first || loaded(page) === kept.entry);
-    if (!(same && (standalone || sessionStorage.getItem(tab) === kept.tab) || app)) return false;
+    if (!same && !app) return false;
     const tried = Number(localStorage.getItem(tries)) || 0;
     if (tried >= most) { dropBattle(page); return false; }
     localStorage.setItem(tries, String(tried + 1));

@@ -101,7 +101,8 @@ export function overRing([ax, az], [bx, bz], ring) {
   return from || to;
 }
 
-const crossing = 1500;
+/** 작은 강은 돌아가는 길이 이보다(m) 길면 물로 건넌다. */
+export const crossing = 1500;
 /** `bans` 는 피할 원 [x, z, 반지름], `breaks` 는 끊긴 다리 칸의 외곽 목록이다. */
 export function cityRoute(graph, from, to, bans = [], breaks = []) {
   const { nodes, edges, entry, components } = graph;

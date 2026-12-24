@@ -200,3 +200,43 @@ test('없어진 엔진갑판 자리에 적힌 부포는 거부 없이 그 자리
   assert.equal(state.record.loadout.turret_left, 'losat');
   assert.equal(state.unequip('hull_engine'), false);
 });
+
+test('바꾼 교전 규칙과 장착은 앱이 그 자리에서 죽어도 남는다', async () => {
+  const idb = fakeDb(), local = fakeLocal(), state = make(idb, local);
+  await state.load();
+  state.setRoe('hmg', 'air');
+  await state.flush();
+  state.setRoe('hmg', 'ground'); state.setRoe('cram', 'air'); state.unequip('hull_left');
+  await settle();
+  const record = await make(idb, local).load();
+  assert.deepEqual([record.roe.hmg, record.roe.cram, record.loadout.hull_left], ['ground', 'air', null]);
+  await state.flush();
+});
+
+test('저장소가 답하지 않아도 그 뒤에 바꾼 값이 남고, 답을 기다리느라 멈추지 않는다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const idb = fakeDb({ hold: true }), local = fakeLocal(), state = make(idb, local);
+  const loaded = state.load();
+  await settle(); idb.waiting.splice(0).forEach(finish => finish()); await loaded;
+  state.setRoe('hmg', 'air');
+  const first = state.flush();
+  await settle();
+  state.setRoe('cram', 'ground'); state.flush();
+  await settle();
+  const saved = JSON.parse(local.getItem(MIRROR_KEY));
+  assert.deepEqual([saved.roe.hmg, saved.roe.cram], ['air', 'ground']);
+  for (let i = 0; i < 6; i++) { t.mock.timers.tick(5000); await settle(); }
+  await first;
+  const again = make(idb, local), open = again.load();
+  for (let i = 0; i < 3; i++) { t.mock.timers.tick(5000); await settle(); }
+  assert.equal((await open).roe.cram, 'ground');
+});
+
+test('늦게 끝난 옛 저장이 새 값을 덮지 않는다', async () => {
+  const idb = fakeDb(), local = fakeLocal(), state = make(idb, local);
+  await state.load();
+  state.setRoe('hmg', 'air'); await state.flush();
+  state.setRoe('hmg', 'ground'); await state.flush();
+  assert.equal(idb.data.get('armory').revision, JSON.parse(local.getItem(MIRROR_KEY)).revision);
+  assert.equal((await make(idb, local).load()).roe.hmg, 'ground');
+});

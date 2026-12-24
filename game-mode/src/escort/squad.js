@@ -6,9 +6,10 @@ import { spawnImpactExplosion } from '../effects/spawn.js';
 import { spawnWreckDebris } from '../enemies/combat.js';
 import { knockOut, releaseWrecks } from '../enemies/wrecks.js';
 import { field } from '../field/hook.js';
+import { createFord, restFord } from '../../../game-map/src/battle/ford.js';
 import { rockPitch, rockRoll, rollPull, settleRock } from '../tank/rock.js';
 import { cannon, createGunnery, makeGuns } from './fire.js';
-import { body, createMarch } from './move.js';
+import { body, createMarch, feet } from './move.js';
 
 /** 차례와 부포. 방향은 지도의 북·서·동·남이다(x 는 동쪽, z 는 남쪽). */
 export const escortSeats = [
@@ -38,8 +39,9 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     kind: 'heavy', state: 'idle', live: false, alive: false, hp: 0, maxHp: escortRules.hp,
     aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, rollAng: 0, rollVel: 0, fall: 0, fellAt: -9,
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
-    way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
+    way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadLong: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
     shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
+    feet, wade: false, ashore: false, ford: createFord(),
     speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, lostFor: 0,
   }));
   const march = createMarch({ field, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
@@ -95,7 +97,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     unit.live = unit.alive = true;
     unit.state = 'fight';
     unit.hp = unit.maxHp;
-    unit.way = 'wait'; unit.road = null; unit.chasing = false;
+    unit.way = 'wait'; unit.road = null; unit.chasing = unit.wade = unit.ashore = false; restFord(unit.ford);
     unit.fall = unit.hullRock = unit.rollAng = unit.rollVel = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
     unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
     unit.shapeOf = null; unit.reach = 16; unit.gait = 1;
@@ -106,6 +108,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   /** 싸움에서 뺀다. 이 기체가 잡은 표적과 이 기체를 노리던 적의 표적을 모두 놓는다. */
   function leaveFight(unit, state) {
     unit.live = unit.alive = false;
+    restFord(unit.ford);
     unit.state = state;
     for (let g = 0; g < unit.guns.length; g++) unit.guns[g].target = unit.guns[g].skip = null;
     if (unit.slot) unit.slot.userData.target = null;
