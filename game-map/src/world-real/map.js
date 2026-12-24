@@ -104,7 +104,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return models;
       });
     }
-    if (tiles?.battle || tiles?.flyover && tiles.battleReady) prepareBattleModels()?.catch(() => {});
+    if (tiles?.battle || tiles?.battleReady && (tiles.flyover || tiles.battleSoon)) prepareBattleModels()?.catch(() => {});
+    // 지도를 짓는 동안 전투 코드와 효과음을 받아 푼다.
+    if (tiles?.battleSoon) for (const early of [import('../battle/index.js'), import('../../../game-mode/src/audio/index.js')]) early.catch(() => {});
     renderer.setPixelRatio(drawRatio(...pictureOf(screenWidth(), screenHeight())));
     renderer.toneMapping = THREE.CustomToneMapping;
     renderer.shadowMap.enabled = true;
@@ -752,7 +754,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     async function warmStaged(onProgress, until) {
       await checkedPreparation(renderer, () => whileLoading(async progress => {
         const next = () => { progress(); onProgress?.(); };
-        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until);
+        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until, Boolean(until));
         if (tile) await prepared.prepareMiniMap(tile);
         const output = world.film.warmTarget();
         try {
@@ -958,7 +960,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         try {
           await whileLoading(async progress => {
             let reached;
-            await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
+            await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, true);
             performance.mark('전투 출발지 조각 준비');
             await warmBattle(start, { count: progress, until });
             until.throwIfAborted();

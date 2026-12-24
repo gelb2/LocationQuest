@@ -1804,7 +1804,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
-    async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal) {
+    async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal, covered = false) {
       if (board) return;
       await farOpening;
       if (far?.local && !farLoads.expanding && (far.cropped || !insideGroup(far.local, index.regions[region], target, 300) ||
@@ -1830,7 +1830,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
             try {
               streamRequests(tiles, ids, fetching, open, requestTile);
               queuePieces();
-              grow(performance.now() + (roams ? 5 : 2), true, true);
+              grow(performance.now() + (covered ? 12 : roams ? 5 : 2), true, true);
               arrive();
               queuePieces();
               if (modelError) throw modelError;
@@ -1851,7 +1851,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           });
           if (count > completed) progress();
           completed = count;
-          if (completed < ids.length) await new Promise(requestAnimationFrame);
+          if (completed < ids.length && !covered) await new Promise(requestAnimationFrame);
         }
         await this.prepareBattleDetails(tank, schedule, progress);
         await prepareBattlePlans(camera, target, schedule, progress);
@@ -1863,7 +1863,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
     releaseBattleView() { battleTiles = []; },
-    async prepareBattle([x, z], progress, until = signal) {
+    /** `covered` 는 로딩 막이 덮여 있다는 뜻이다. 그릴 지도가 없으므로 쉬지 않고 짓는다. */
+    async prepareBattle([x, z], progress, until = signal, covered = false) {
       const id = preparing = frame.at(x, z);
       try {
         while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
@@ -1881,8 +1882,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (outOfReach(tile) || tile?.broken || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
           if (tile?.state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
           progress(tile?.terrainAt ? .55 : .3);
-          grow(performance.now() + 5, true);
-          await new Promise(resolve => setTimeout(resolve, 45));
+          grow(performance.now() + (covered ? 12 : 5), true, covered);
+          await new Promise(resolve => setTimeout(resolve, covered ? 1 : 45));
         }
       } finally { preparing = undefined; }
     },
