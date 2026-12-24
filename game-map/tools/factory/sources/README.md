@@ -9,6 +9,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | `registry.json` | 뿌리 폴더, 묶음(`match` 정규식, `uses`, 쓰는 항목, 출처 문구, 파일마다 SHA-256), 파일이 없는 서울 자료(`absent`) |
+| `notices.json` | 쓰는 묶음마다 [라이선스 화면](../../../../src/app/licenses/page.tsx)에 싣는 표기(`public`: 이름·제공처·이용 조건·주소), 광주와 함께 적은 자료(`common`), 싣지 않는 이유(`internal`). 묶음을 더하면 세 곳 가운데 하나에 적고 `node src/features/manage-buildings/ui/seoul-credits.mjs`로 화면 자료를 다시 만든다 |
 | `inventory.json` | 파일마다 묶음, 바이트, 해시, 종류, 행 수, 문자 인코딩, 좌표계, 항목 이름과 채워진 수, ZIP 안 파일 |
 | `code-status.json` | 파일마다 지금 코드가 읽는지(`build` 타일 제작, `places` 장소 후보, `count` 개수만 셈, `check` 해시 검사, `never` 한 번도 안 읽음)와 묶음마다 쓸 곳 |
 | `groups.py` | 묶음 정의. `registry.json`은 여기서 만든다 |
