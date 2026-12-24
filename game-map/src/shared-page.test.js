@@ -34,3 +34,15 @@ test('시안 페이지는 제 표지로 원본 모양을 지킨다', () => {
     assert.ok(selectors(css).includes(`:where([data-original], body[data-battle], .argos-operation, .armory) ${each}`), each);
   }
 });
+
+test('탐색에서 마우스를 떼도 지도의 커서를 바꾸지 않는다', () => {
+  const source = read('game-mode/src/input/pointer.js'), start = source.indexOf('function letGo() {'), end = source.indexOf('\nconst release', start);
+  const canvas = { style: { cursor: '' } };
+  const run = new Function('canvas', `let activeId = null, draggedMod = null, hoveredSlot = null, dragging = false, freeLook = false; ${source.slice(start, end)}
+    return { letGo, hold() { activeId = 1; dragging = true; canvas.style.cursor = 'grabbing'; }, held: () => activeId !== null || dragging };`)(canvas);
+  run.letGo();
+  assert.equal(canvas.style.cursor, '');
+  run.hold(); run.letGo();
+  assert.equal(canvas.style.cursor, '');
+  assert.equal(run.held(), false);
+});
