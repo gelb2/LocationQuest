@@ -28,7 +28,7 @@ function fixture(t, still = false) {
   globalThis.matchMedia = () => ({ matches: still });
   t.after(() => { delete globalThis.document; delete globalThis.matchMedia; delete globalThis.location; });
   let flights = 0, opens = 0;
-  const boot = mountBoot(), scene = { flyingOver: true, battleReady: true, startFlight() { flights++; } };
+  const boot = mountBoot(), scene = { flyingOver: true, mode: { battleReady: true }, startFlight() { flights++; } };
   boot.choose = key => { assert.equal(key, 'battle'); opens++; };
   return { screen, nodes, boot, entry, menus, retry, scene, steps,
     click() { entry.dispatchEvent(new Event('click', { cancelable: true })); return opens; },
@@ -57,7 +57,7 @@ test('모형·효과음·음악·화면이 모두 준비되면 첫 장면과 두
   assert.equal(f.steps.effects.span.textContent, '44 / 163');
   await assert.rejects(boot.ready(scene), /효과음/);
   f.fill();
-  await assert.rejects(boot.ready({ ...scene, battleReady: false }), /장면/);
+  await assert.rejects(boot.ready({ ...scene, mode: { battleReady: false } }), /장면/);
   const audio = Promise.withResolvers();
   boot.audioReady = audio.promise;
   const open = boot.ready(scene);

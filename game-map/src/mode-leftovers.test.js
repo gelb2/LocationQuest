@@ -21,7 +21,7 @@ const stubs = new Map(Object.entries({
 }));
 const url = id => 'data:text/javascript,' + encodeURIComponent(stubs.get(id));
 const alias = registerHooks({ resolve(id, context, next) {
-  return context.parentURL?.endsWith('/battle/drivers.js') && stubs.has(id) ? { shortCircuit: true, url: url(id) } : next(id, context);
+  return /\/battle\/driver[\w-]*\.js$/.test(context.parentURL) && stubs.has(id) ? { shortCircuit: true, url: url(id) } : next(id, context);
 } });
 const { wireDrivers } = await import('./battle/drivers.js').finally(() => alias.deregister());
 const { field } = await import(url('../../../game-mode/src/field/hook.js'));

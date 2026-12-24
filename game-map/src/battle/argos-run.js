@@ -1,5 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { say } from './copy/index.js';
+import { say } from '../shared/copy/index.js';
 
 export const scanDurationMs = 3000;
 const planIds = ['short', 'middle', 'long'];

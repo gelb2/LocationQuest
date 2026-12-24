@@ -1,7 +1,7 @@
 // 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubeStore, youtubeTrack } from '../../game-mode/src/ui/youtube-link.mjs';
 import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../../game-mode/src/ui/user-files.mjs';
@@ -109,7 +109,7 @@ test('지도와 게임 모드의 보안 정책은 기기 파일의 blob 소리�
 
 test('영상 칸은 200px 이상이고, 음악이 효과음 장치를 쓰거나 줄이지 않는다', () => {
   assert.match(read('../../game-mode/src/ui/music-player.css'), /\.music-video iframe\{[^}]*height:200px/);
-  for (const file of ['music-player.js', 'local-file.js', 'video-frame.js']) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
+  for (const file of ['music-player.js', 'local-file.js', 'video-frame.js', ...readdirSync(new URL('../../game-mode/src/ui/music-player/', import.meta.url)).map(name => 'music-player/' + name)]) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
 });
 
 class Element extends EventTarget {
@@ -295,7 +295,7 @@ test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉
 });
 
 test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함께 바뀐다', async t => {
-  const { speak, turnBoth } = await import('./battle/copy/index.js');
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
   const { key, dock, adding, rows, paste, note } = await player(t);
   document.body.dataset.battle = 'seoul';
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
@@ -376,7 +376,7 @@ test('새로 연 화면의 연결 끊기는 저장한 목록을 지우고 구글
 });
 
 test('유튜브 계정 화면은 전투에서만 고른 언어로 적는다', async t => {
-  const { speak, turnBoth } = await import('./battle/copy/index.js');
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
   const { key, view, show } = await accountPlayer(t, { items: [{ kind: 'playlist', id: LIST, title: '계정 목록', account: Date.now() }] });
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
   document.querySelectorAll = () => [];
@@ -394,7 +394,7 @@ test('유튜브 계정 화면은 전투에서만 고른 언어로 적는다', as
 });
 
 test('휴대폰 영상 칸의 목록 단추 글자는 고른 언어를 따른다', async t => {
-  const { speak, turnBoth } = await import('./battle/copy/index.js');
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
   const { title } = await player(t), css = read('./battle/battle.css');
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
   document.querySelectorAll = () => [];

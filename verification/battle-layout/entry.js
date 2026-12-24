@@ -23,7 +23,7 @@ import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
 import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
-import { say, speak } from '@repo/game-map/src/battle/copy/index.js';
+import { say, speak } from '@repo/game-map/src/shared/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
 import { Object3D, PerspectiveCamera, Vector3 } from '@repo/game-mode/src/compat/three.js';
 import modules from '@repo/game-mode/src/tank/modules.js?raw';
@@ -38,7 +38,7 @@ import { openOperation } from '@repo/game-map/src/battle/operation.js';
 import { defaultOrigin, saveOperation } from '@repo/game-map/src/battle/operation-plan.js';
 
 const pads = import.meta.glob('@repo/game-map/src/battle/touch-pad.js', { eager: true });
-const drawn = import.meta.glob('@repo/game-map/src/battle/icons.js', { eager: true });
+const drawn = import.meta.glob('@repo/game-map/src/shared/icons.js', { eager: true });
 const panels = import.meta.glob('@repo/game-map/src/battle/panels.js', { eager: true });
 const $ = selector => document.querySelector(selector);
 const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));

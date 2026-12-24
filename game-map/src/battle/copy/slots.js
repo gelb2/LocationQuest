@@ -1,6 +1,6 @@
 // 정본: [말풍선·로그 문구](../../../../game-mode/README.md#말풍선로그-문구)
 // 말풍선, 왼쪽 로그, 브리치, 결산 판의 글이 언어 자료의 어디에 있고 어떤 모양인지 적은 표. 게임의 합치기와 운영 화면의 목록이 함께 쓴다.
-import { argos as korean } from './ko.js';
+import { argos as korean } from '../../shared/copy/ko.js';
 
 /**
  * 모양마다 담는 줄. `record` 는 기록 줄과 대화, `lines` 는 기록 줄만, `line` 은 기록 줄 하나, `sentence` 는 이어 붙이는 문장,
