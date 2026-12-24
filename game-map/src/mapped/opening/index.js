@@ -2,7 +2,7 @@
 // 지도를 열고 바꾼다. 지금 보는 지도, 투입하는 동안 덮어 둔 지도, 2D 뒤에 남겨 둔 지도를 혼자 들고 있다.
 import { centerOf } from '../mode-address.js';
 import { wake } from '../one-mode.js';
-import { cameClosed, GraphicsLost, leaveClosed, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from '../open-failure.js';
+import { cameClosed, openFailure, reloadInFront, reloadsAfter, reopened, tellFailure } from '../open-failure.js';
 import { tileFrame } from '../tile-index.js';
 import { graphicsWatch, stalledNotice } from './lost.js';
 import { movedView, ownPlaces } from './places.js';
@@ -45,7 +45,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     if (there) renderer.moveTo(data.places.landmarks, frame().point(there[1], there[0]));
     if (!keep) {
       // 세워 둔 지도도 옮긴 자리의 조각이 아직 서지 않았으면 덮고 기다린다.
-      await page.whole(renderer, controller.signal, true);
+      await page.whole(renderer, controller.signal, { back: true });
       if (controller.signal.aborted || ticket !== generation) return undefined;
       loading = null;
     }
@@ -117,15 +117,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       now = before; loading = null;
       throw error;
     }
-    if (shouldReload(error)) {
-      console.warn(error);
-      reloadInFront();
-      await never();
-    }
-    if (error instanceof GraphicsLost && !closed && leaveClosed()) {
-      reloadInFront();
-      await never();
-    }
+    if (reloadsAfter(error, closed)) await never();
     const failure = openFailure(error), boot = onBoot();
     if (boot) now.controller.abort();
     now.renderer = now.mode = loading = null;
@@ -140,8 +132,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     // 여는 중인 지도를 다시 고르면 그 지도를 함께 기다린다.
     if (loading === next) return arrival;
     const run = open(next, keep, there);
-    if (loading === next) arrival = run;
-    return run;
+    return loading === next ? arrival = run : run;
   }
   async function open(next, keep, there) {
     if (!['2d', '3d'].includes(next) || (!keep && now.mode === next && now.renderer)) return;
@@ -200,12 +191,9 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       if (keep) staged = old;
       page.shown(candidate, { next, keep, first, tiled, restoring, signal, data: now.data, live: now.live });
       // 둘레가 먼 상자인 채로 막을 걷지 않는다.
-      if (next === '3d' && !keep) {
-        await page.whole(candidate, signal);
-        if (watch.leaving) await never();
-        if (stale()) return;
-        watch.check();
-      }
+      if (next === '3d' && !keep) await page.whole(candidate, signal, { left: () => watch.leaving });
+      if (stale()) return;
+      watch.check();
       loading = null;
       page.uncover();
       if (candidate.flyingOver) await page.flying(candidate);
@@ -228,8 +216,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
   return {
     choose, coords, frame,
     /** 여는 중인 지도가 보일 때까지 기다린다. 열지 못했거나 그 사이 다른 지도를 골랐으면 `false` 다. */
-    async finished() {
-      const ticket = generation;
+    async finished(ticket = generation) {
       while (loading && ticket === generation) await arrival.catch(() => {});
       return ticket === generation && Boolean(now.renderer);
     },

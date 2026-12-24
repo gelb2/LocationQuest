@@ -105,3 +105,11 @@ export function watchScripts(page = window, tell = tellFailure) {
   page.addEventListener('error', event => count(event.error));
   page.addEventListener('unhandledrejection', event => count(event.reason));
 }
+
+/** 열지 못한 까닭이 새로 열면 풀리는 것이면 페이지를 다시 연다. `closed` 는 끊겨서 다시 연 페이지다. */
+export function reloadsAfter(error, closed) {
+  if (shouldReload(error)) console.warn(error);
+  else if (!(error instanceof GraphicsLost) || closed || !leaveClosed()) return false;
+  reloadInFront();
+  return true;
+}

@@ -240,10 +240,11 @@ export function startMappedExplorer(configuration, boot, cover) {
     rename();
   }
   /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 남겨 둔 지도로 돌아온 것이라 덮을 막이 없다. */
-  async function whole(scene, signal, back) {
+  async function whole(scene, signal, { back, left }) {
     if (modes.battle || boot?.looking || back && boot?.onScreen) return;
     try { await scene.whole?.(back && (() => overlay.show('3D 지도 여는 중'))); }
     catch (error) { if (!signal.aborted) console.error(error); }
+    if (left?.()) await never();
   }
   /** 2D 뒤에 남겨 둔 3D 지도로 돌아왔다. */
   function returned({ places: { landmarks } }, keep) {
