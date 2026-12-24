@@ -80,7 +80,7 @@ export async function scenes() {
   globalThis.location = { search: '?battle&seed=3' };
   const { scene, batches } = await import('../../game-map/src/battle/scene.js');
   const alias = registerHooks({ resolve(id, ctx, next) {
-    const key = ctx.parentURL?.includes('/battle/street') && id.startsWith('../../../game-mode/src/') && id.slice('../../../game-mode/src/'.length, -3);
+    const key = /\/battle\/(?:crushed-cars|fallen-fixtures|street[-\w]*)\.js$/.test(ctx.parentURL) && id.startsWith('../../../game-mode/src/') && id.slice('../../../game-mode/src/'.length, -3);
     return key && stubs.has(key) ? { shortCircuit: true, url: stub(key) } : next(id, ctx);
   } });
   const { wireStreets } = await import('../../game-map/src/battle/streets.js').finally(() => alias.deregister());

@@ -28,13 +28,13 @@ const stubs = new Map(Object.entries({
 }));
 const url = key => 'data:text/javascript,' + encodeURIComponent(stubs.get(key));
 const alias = registerHooks({ resolve(id, ctx, next) {
-  if (ctx.parentURL?.endsWith('/battle/streets.js') && id.startsWith('../../../game-mode/src/')) {
+  if (/\/battle\/(?:contact-shades|crushed-cars|fallen-fixtures|street[-\w]*)\.js$/.test(ctx.parentURL) && id.startsWith('../../../game-mode/src/')) {
     const key = id.slice('../../../game-mode/src/'.length, -3);
     if (stubs.has(key)) return { shortCircuit: true, url: url(key) };
   }
   return next(id, ctx);
 } });
-const { wireStreets, contactShades } = await import('./battle/streets.js').finally(() => alias.deregister());
+const [{ wireStreets }, { contactShades }] = await Promise.all([import('./battle/streets.js'), import('./battle/contact-shades.js')]).finally(() => alias.deregister());
 delete globalThis.location;
 const { field } = await import(url('field/hook'));
 const { hits, dust } = await import(url('effects/spawn'));

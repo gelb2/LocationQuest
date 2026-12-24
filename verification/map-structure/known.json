@@ -10,7 +10,6 @@
     "game-map/src/battle/argos/state.js # createArgos": 579,
     "game-mode/src/ui/music-player.js # mountMusicPlayer": 583,
     "game-map/src/battle/roads.js # wireRoads": 542,
-    "game-map/src/battle/streets.js # wireStreets": 514,
     "game-map/src/battle/index.js # createBattle": 509,
     "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 475,
     "game-map/src/world-real/factory/models/peace-hall.js # peaceHall": 456,
