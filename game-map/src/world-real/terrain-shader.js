@@ -48,6 +48,13 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
       uniform sampler2D turfColor, turfNormal, turfRoughness;
       ${bank ? bankVarying : 'varying float terrainHeight;'}
       ${pavingColors}
+      // The fine plan and the coarse one overlap only in a band; elsewhere one of them is read. wider blurs like a mip bias.
+      vec4 planned(sampler2D coarse, sampler2D close, vec2 coarseUv, vec2 closeUv, vec4 coarseStep, vec4 closeStep, float fine, float wider) {
+        vec4 value = vec4(0.);
+        if (fine < 1.) value += (1. - fine) * textureGrad(coarse, coarseUv, coarseStep.xy * wider, coarseStep.zw * wider);
+        if (fine > 0.) value += fine * textureGrad(close, closeUv, closeStep.xy * wider, closeStep.zw * wider);
+        return value;
+      }
     ` + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
       #ifdef USE_MAP
@@ -59,15 +66,24 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         // The fine plan near the region fades into the coarse one over its last few metres.
         vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
         float fine = smoothstep(0., 12., min(inside.x, inside.y));
-        vec4 layer = mix(texture2D(farControl, farUv), texture2D(terrainControl, controlUv), fine);
-        vec4 yard = mix(texture2D(farPaved, farUv), texture2D(terrainPaved, controlUv), fine);
+        // Pictures that a covered or bare spot would hide are not read. Their steps are taken here, outside every branch.
+        vec2 across = dFdx(meters), down = dFdy(meters);
+        vec4 farStep = vec4(across, down) / farArea.zwzw, nearStep = vec4(across, down) / terrainArea.zwzw;
+        vec4 layer = planned(farControl, terrainControl, farUv, controlUv, farStep, nearStep, fine, 1.);
+        vec4 yard = planned(farPaved, terrainPaved, farUv, controlUv, farStep, nearStep, fine, 1.);
         float paved = yard.r;
         ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
 
         vec4 coverage = texture2D(terrainDetail, meters / 134.);
         vec4 terrainPatch = texture2D(terrainDetail, mat2(.83,-.54,.54,.83) * meters / 35. + coverage.rg * .14);
         vec4 fineGrain = texture2D(terrainDetail, meters / 9.1 + terrainPatch.rb * .13);
-        float landDistance = isOrthographic ? length(dFdx(meters)) * 310. : vViewPosition.z;
+        float landDistance = isOrthographic ? length(across) * 310. : vViewPosition.z;
+        float perPixel = max(length(across), length(down)), close = 1. - smoothstep(.03, .22, perPixel);
+        // Streets lie over the plots. Their edges come from the plan, half a texel wide.
+        vec3 plan = planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 1.).rgb;
+        vec3 near = planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 4.5948).rgb;
+        float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .3, .03, .5);
+        vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);
         float closeDetail = 1. - smoothstep(85.,350.,landDistance);
         float green = smoothstep(.17,.83,layer.b + .30*(1.-layer.b) * smoothstep(.34,.62,coverage.b*.55+terrainPatch.r*.45) + (coverage.b-.5)*.42 + (terrainPatch.b-.5)*.38);
         paved = smoothstep(.36,.60,paved + (terrainPatch.r-.5)*.34 + (fineGrain.r-.5)*.10);
@@ -81,77 +97,79 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
           green *= 1. - locallyWet * .78;
         ` : ''}
 
-        vec3 groundPhoto = texture2D(map, meters / ${groundTextureSpan.toFixed(1)}).rgb;
-        vec3 groundLight = mix(vec3(dot(groundPhoto, vec3(.35,.55,.10))), groundPhoto, .30 * (1.-paved));
-        vec3 soil = mix(vec3(.140,.122,.098), vec3(.335,.297,.232), coverage.r*.64+terrainPatch.r*.36);
-        vec3 gravel = mix(vec3(.201,.187,.146), vec3(.548,.475,.337),fineGrain.g);
         vec2 turfUv = meters / 2.5 + coverage.rb * .13;
-        vec3 grassColor = texture2D(turfColor,turfUv).rgb;
-        float turfPatch = smoothstep(.28,.72,terrainPatch.b*.46+coverage.b*.54);
-        // Mown lawns and pitches read a light yellow-green against the darker woods.
-        vec3 grassTint = mix(vec3(.150,.285,.075),vec3(.300,.460,.130),turfPatch);
-        vec3 grass = mix(grassColor * vec3(.72,1.35,.80), grassTint, .52-.30*closeDetail);
-        // Patches of straw and darker clumps a few metres across; close up, blades with shade between them, in tufts.
-        float footprint = max(length(dFdx(meters)), length(dFdy(meters)));
-        float straw = smoothstep(.56, .86, terrainPatch.g * .50 + coverage.g * .25 + fineGrain.b * .40);
-        grass = mix(grass, vec3(.31, .27, .13), straw * .42);
-        grass *= .80 + .34 * smoothstep(.25, .75, texture2D(terrainDetail, meters / 5.3).r);
-        float bladeNear = 1. - smoothstep(.006, .05, footprint);
-        float tufts = texture2D(terrainDetail, meters / 2.3).b;
-        float blades = texture2D(terrainDetail, mat2(.8,-.6,.6,.8) * meters / .61).r * .55 + texture2D(terrainDetail, mat2(.5,.87,-.87,.5) * meters / .23).g * .45;
-        float lit = smoothstep(.28, .82, blades * .72 + tufts * .42);
-        grass *= mix(1., mix(.40, 1.30, lit), bladeNear * .92);
-        grass = mix(grass, grass * vec3(1.16, 1.08, .64), bladeNear * smoothstep(.70, .95, lit) * .55);
-        // Fresh green in spring, straw in autumn, dormant brown in winter (season.js).
-        grass = season < .5 ? grass * vec3(1.08, 1.10, .92) : season > 2.5 ? mix(grass, vec3(.20, .17, .11), .72) : season > 1.5 ? mix(grass, vec3(.30, .24, .11), .45) : grass;
-        // Cut grass catches more light than the forest floor. Keep winter cover.
-        // Preserve the gaps between trees and bring out their shaded understory.
+        vec4 turfStep = vec4(dFdx(turfUv), dFdy(turfUv));
+        float bladeNear = 1. - smoothstep(.006, .05, perPixel);
         float mountain = smoothstep(.946, .971, layer.b);
-        float understory = smoothstep(.978, .997, layer.b);
-        float shade = mountain * (1. - smoothstep(1.7, 2.95, season));
-        float opening = smoothstep(.41, .78, terrainPatch.g * .58 + coverage.r * .42 + reliefFacing * .36);
-        grass *= mix(vec3(1.), mix(vec3(.50, .72, .56), vec3(.26, .44, .35), understory) +
-          opening * vec3(.48, .46, .28), shade);
-        float lawn = yard.a * (1. - smoothstep(1.5, 2.8, season));
-        grass *= mix(vec3(1.), vec3(1.11, 1.38, .94), lawn);
-        vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
-        vec3 albedo = mix(soil,gravel,stones * .67);
-        // Close up, bare ground shows grit and small stones.
-        float grit = texture2D(terrainDetail, mat2(.6,.8,-.8,.6) * meters / .37).r * .6 + texture2D(terrainDetail, meters / 1.1).g * .4;
-
-        albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
-        // Every plot has its own floor: poured slabs or asphalt.
-        float perPixel = max(length(dFdx(meters)), length(dFdy(meters)));
-        float close = 1. - smoothstep(.03, .22, perPixel);
-        vec2 slab = abs(fract(meters / 4.2) - .5);
-        float joint = smoothstep(.486,.496,max(slab.x,slab.y)) * (1. - smoothstep(.10,.5,perPixel));
-        vec3 poured = mix(vec3(.300,.290,.268), vec3(.235,.230,.220), terrainPatch.r) * (1. - .17*joint);
-        vec3 asphalt = asphaltColor(terrainDetail, meters, yard.b, close);
-        vec3 pavement = mix(poured, asphalt * 2.6 / (1. + yard.b), smoothstep(.86,.88,yard.g));
-        pavement *= (.90 + .20*yard.g) * (.88 + .14*fineGrain.g + .10*coverage.r);
-        albedo = mix(albedo,pavement,paved);
-        albedo = mix(albedo,dampSilt,wet*.83);
-        albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
+        bool open = way.r < 1.;
+        vec3 asphalt = vec3(0.), albedo = vec3(0.);
+        if (way.r > 0. || way.b > 0. || paved > 0. && yard.g > .86) asphalt = asphaltColor(terrainDetail, meters, across, down, yard.b, close);
         float contact = layer.a * (1.-layer.r);
-        vec3 contactDust = mix(mix(gravel, dampSilt, .26+.44*wet), pavement * .82, paved);
-        albedo = mix(albedo,contactDust,smoothstep(.02,.42,contact)*.43);
-        albedo *= mix(vec3(1.),vec3(.32,.38,.33),contact*.74);
-        // Streets lie over the plots. Their edges come from the plan, half a texel wide.
-        vec3 plan = mix(texture2D(farPlan, farUv).rgb, texture2D(streetPlan, controlUv).rgb, fine);
-        vec3 near = mix(texture2D(farPlan, farUv, 2.2).rgb, texture2D(streetPlan, controlUv, 2.2).rgb, fine);
-        float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .3, .03, .5);
-        vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);
+        if (open) {
+          vec3 groundPhoto = textureGrad(map, meters / ${groundTextureSpan.toFixed(1)}, across / ${groundTextureSpan.toFixed(1)}, down / ${groundTextureSpan.toFixed(1)}).rgb;
+          vec3 groundLight = mix(vec3(dot(groundPhoto, vec3(.35,.55,.10))), groundPhoto, .30 * (1.-paved));
+          vec3 soil = mix(vec3(.140,.122,.098), vec3(.335,.297,.232), coverage.r*.64+terrainPatch.r*.36);
+          vec3 gravel = mix(vec3(.201,.187,.146), vec3(.548,.475,.337),fineGrain.g);
+          vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
+          albedo = mix(soil,gravel,stones * .67);
+          if (green > 0.) {
+            vec3 grassColor = textureGrad(turfColor, turfUv, turfStep.xy, turfStep.zw).rgb;
+            float turfPatch = smoothstep(.28,.72,terrainPatch.b*.46+coverage.b*.54);
+            // Mown lawns and pitches read a light yellow-green against the darker woods.
+            vec3 grassTint = mix(vec3(.150,.285,.075),vec3(.300,.460,.130),turfPatch);
+            vec3 grass = mix(grassColor * vec3(.72,1.35,.80), grassTint, .52-.30*closeDetail);
+            // Patches of straw and darker clumps a few metres across; close up, blades with shade between them, in tufts.
+            float straw = smoothstep(.56, .86, terrainPatch.g * .50 + coverage.g * .25 + fineGrain.b * .40);
+            grass = mix(grass, vec3(.31, .27, .13), straw * .42);
+            grass *= .80 + .34 * smoothstep(.25, .75, textureGrad(terrainDetail, meters / 5.3, across / 5.3, down / 5.3).r);
+            if (bladeNear > 0.) {
+              const mat2 lean = mat2(.8,-.6,.6,.8), sway = mat2(.5,.87,-.87,.5);
+              float tufts = textureGrad(terrainDetail, meters / 2.3, across / 2.3, down / 2.3).b;
+              float blades = textureGrad(terrainDetail, lean * meters / .61, lean * across / .61, lean * down / .61).r * .55
+                + textureGrad(terrainDetail, sway * meters / .23, sway * across / .23, sway * down / .23).g * .45;
+              float lit = smoothstep(.28, .82, blades * .72 + tufts * .42);
+              grass *= mix(1., mix(.40, 1.30, lit), bladeNear * .92);
+              grass = mix(grass, grass * vec3(1.16, 1.08, .64), bladeNear * smoothstep(.70, .95, lit) * .55);
+            }
+            // Fresh green in spring, straw in autumn, dormant brown in winter (season.js).
+            grass = season < .5 ? grass * vec3(1.08, 1.10, .92) : season > 2.5 ? mix(grass, vec3(.20, .17, .11), .72) : season > 1.5 ? mix(grass, vec3(.30, .24, .11), .45) : grass;
+            // Cut grass catches more light than the forest floor. Keep winter cover.
+            // Preserve the gaps between trees and bring out their shaded understory.
+            float understory = smoothstep(.978, .997, layer.b);
+            float shade = mountain * (1. - smoothstep(1.7, 2.95, season));
+            float opening = smoothstep(.41, .78, terrainPatch.g * .58 + coverage.r * .42 + reliefFacing * .36);
+            grass *= mix(vec3(1.), mix(vec3(.50, .72, .56), vec3(.26, .44, .35), understory) +
+              opening * vec3(.48, .46, .28), shade);
+            float lawn = yard.a * (1. - smoothstep(1.5, 2.8, season));
+            grass *= mix(vec3(1.), vec3(1.11, 1.38, .94), lawn);
+            albedo = mix(albedo,grass,green * (.80+.20*fineGrain.b));
+          }
+          // Every plot has its own floor: poured slabs or asphalt.
+          vec2 slab = abs(fract(meters / 4.2) - .5);
+          float joint = smoothstep(.486,.496,max(slab.x,slab.y)) * (1. - smoothstep(.10,.5,perPixel));
+          vec3 poured = mix(vec3(.300,.290,.268), vec3(.235,.230,.220), terrainPatch.r) * (1. - .17*joint);
+          vec3 pavement = mix(poured, asphalt * 2.6 / (1. + yard.b), smoothstep(.86,.88,yard.g));
+          pavement *= (.90 + .20*yard.g) * (.88 + .14*fineGrain.g + .10*coverage.r);
+          albedo = mix(albedo,pavement,paved);
+          albedo = mix(albedo,dampSilt,wet*.83);
+          albedo *= mix(vec3(.91),groundLight*1.60+vec3(.43),(.59*closeDetail+.20)*(1.-green*.68));
+          vec3 contactDust = mix(mix(gravel, dampSilt, .26+.44*wet), pavement * .82, paved);
+          albedo = mix(albedo,contactDust,smoothstep(.02,.42,contact)*.43);
+          albedo *= mix(vec3(1.),vec3(.32,.38,.33),contact*.74);
+        }
         float sharp = 1. - smoothstep(.10, .34, perPixel);
         vec3 carriage = asphalt * (1. - .16 * (1. - smoothstep(.55,.98,near.r)));
-        vec3 walk = paverColor(terrainDetail, meters, close);
-        // A footway through a wood is a trail of packed earth.
-        walk = mix(walk, vec3(.36, .31, .23) * (.86 + .26 * fineGrain.r), smoothstep(.84, .92, layer.b));
         // At a distance a path narrower than one pixel still covers part of it.
         way.g = mix(way.g, max(way.g, plan.g), max(yard.a, mountain) * (1. - sharp));
-        walk = mix(walk, vec3(.65,.58,.46) * (.90 + .18 * fineGrain.r), yard.a * (.83 - .50 * close));
         float kerb = smoothstep(.30,.35,plan.r) * (1. - smoothstep(.47,.5,plan.r)) * smoothstep(.2,.4,plan.g) * sharp;
         albedo = mix(albedo, carriage * vec3(2.7,1.12,.92) * mix(1., .50, yard.b), way.b * (1.-way.r));
-        albedo = mix(albedo, walk, way.g);
+        if (open && way.g > 0.) {
+          vec3 walk = paverColor(terrainDetail, meters, across, down, close);
+          // A footway through a wood is a trail of packed earth.
+          walk = mix(walk, vec3(.36, .31, .23) * (.86 + .26 * fineGrain.r), smoothstep(.84, .92, layer.b));
+          walk = mix(walk, vec3(.65,.58,.46) * (.90 + .18 * fineGrain.r), yard.a * (.83 - .50 * close));
+          albedo = mix(albedo, walk, way.g);
+        }
         albedo = mix(albedo, mix(vec3(.46,.45,.42), vec3(.36,.35,.33), fineGrain.g), kerb);
         albedo = mix(albedo, carriage, way.r);
         float street = max(way.r, max(way.g, way.b));
@@ -191,17 +209,20 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
       green *= 1. - street;
-      roughnessFactor = mix(roughnessFactor, texture2D(turfRoughness,turfUv).r, green*.78);
+      if (green > 0.) roughnessFactor = mix(roughnessFactor, textureGrad(turfRoughness, turfUv, turfStep.xy, turfStep.zw).r, green*.78);
       roughnessFactor = mix(roughnessFactor, .90 - .12*fineGrain.r, max(street, paved));
       roughnessFactor = mix(roughnessFactor, .51 + .21 * terrainPatch.r, wet * .78);
       roughnessFactor = mix(roughnessFactor, mix(.50, .20, pooled), damp);
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
       vec3 groundNormal = texture2D(normalMap, (vNormalMapUv - vMapUv) + meters / ${groundTextureSpan.toFixed(1)}).xyz * 2.-1.;
-      vec3 greenNormal = texture2D(turfNormal,turfUv).xyz * 2.-1.;
-      // Close up the blades tilt the turf's normal more, at a finer scale too.
-      greenNormal.xy = greenNormal.xy * (1. + 1.6 * bladeNear) + (texture2D(turfNormal, meters / .9).xy * 2. - 1.) * 1.4 * bladeNear;
-      vec3 surfaceNormal = mix(groundNormal,greenNormal,green);
+      vec3 surfaceNormal = groundNormal;
+      if (green > 0.) {
+        vec3 greenNormal = textureGrad(turfNormal, turfUv, turfStep.xy, turfStep.zw).xyz * 2.-1.;
+        // Close up the blades tilt the turf's normal more, at a finer scale too.
+        if (bladeNear > 0.) greenNormal.xy = greenNormal.xy * (1. + 1.6 * bladeNear) + (textureGrad(turfNormal, meters / .9, across / .9, down / .9).xy * 2. - 1.) * 1.4 * bladeNear;
+        surfaceNormal = mix(groundNormal,greenNormal,green);
+      }
       surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled);
       normal = normalize(tbn * surfaceNormal);
     `).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= reliefOpen;\n reflectedLight.directDiffuse *= .64 + .36 * reliefOpen;\n reflectedLight.indirectSpecular *= 1. - damp;\n float flare = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);\n reflectedLight.directSpecular *= min(1., mix(.30, .95, pooled) / max(flare, .001));');

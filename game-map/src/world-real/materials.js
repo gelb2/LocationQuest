@@ -3,7 +3,7 @@ import { imageTexture, surfaceMaps } from '../surfaces.js';
 import { seeded } from '../layout.js';
 import { districtPalette } from '../mapped/spatial.js';
 import { facadeMaterial } from './facade-material.js';
-import { facadeSkinMaterials, mergedSkinMaterial } from './factory/facade-skin.js';
+import { mergedSkinMaterial } from './factory/facade-skin.js';
 import laneColors from './lane-colors.json' with { type: 'json' };
 import windows from './factory/windows.json' with { type: 'json' };
 import { loadFinishLibrary } from './factory/finish-library.js';
@@ -15,7 +15,7 @@ import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
 import { packPictures } from '../pictures/pack.js';
-import { sizes, touch } from './picture-size.js';
+import { sizes } from './picture-size.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -79,7 +79,7 @@ function roadDeck(surface, detail) {
     shader.uniforms.deckDetail = { value: detail };
     shader.fragmentShader = `uniform sampler2D deckDetail;\n${pavingColors}` + shader.fragmentShader.replace('#include <map_fragment>', `
       vec2 deckAt = vMapUv * 10.;
-      diffuseColor.rgb = asphaltColor(deckDetail, deckAt, 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
+      diffuseColor.rgb = asphaltColor(deckDetail, deckAt, dFdx(deckAt), dFdy(deckAt), 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
   };
   return surface;
 }
@@ -106,8 +106,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
-  // 설정이 있는 서울 건물은 마감 배열 재질(창 종류마다 하나, 터치 기기는 모든 종류에 하나)을 쓴다. 광주는 지금 12종뿐이다.
-  const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...!finishes ? [] : touch ? Array(windows.length).fill(mergedSkinMaterial(finishes, detail)) : facadeSkinMaterials(finishes, detail)];
+  // 설정이 있는 서울 건물은 마감 배열 재질 하나를 쓴다. 창 종류는 꼭짓점이 고른다. 광주는 지금 12종뿐이다.
+  const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...!finishes ? [] : Array(windows.length).fill(mergedSkinMaterial(finishes, detail))];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
