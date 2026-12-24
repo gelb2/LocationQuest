@@ -220,6 +220,18 @@ Not built: arch ads would block the streets the tank drives on. Posters, flyers,
 - With ads on, the first load finishes preparing all models, images, and shaders, and no later button press fetches ad files. With ads off, 0 ad files are fetched.
 - Photos from headless WebKit and Chrome show no sinking, floating, reversed text, or flicker.
 
+**Measured values (2026-12-24, headless browsers on a Mac, 1190×710, ads on and off alternated twice)**
+
+| Place | WebKit median frame (on/off) | Chrome median frame (on/off) | Draw calls (on/off) | Triangles (on/off) | Textures (on/off) | Compiled shaders (on/off) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Yeouido | 8~9/9ms | 10.8~12.1/12.0~12.3ms | 247/235 | 1.06M/1.05M | 300/289MB | 122/149 |
+| Mangwon-dong | 10~11/9ms | 9.8~15.0/9.0~12.2ms | 315/303 | 1.16M/1.15M | 352/341MB | 116/131 |
+| Munjeong-dong | 9/10ms | 13.5~14.3/8.4~13.0ms | 270/253~259 | 0.91M/0.90M | 374/363MB | 118/142 |
+
+Chrome at Mangwon-dong varied widely between rounds, so it was measured six more times: 9.0~11.1ms with ads on (median 10.0) and 9.0~11.3ms with ads off (median 9.7).
+
+Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fewer shaders are compiled with ads on because the light is set before the ads are prepared, so the map's shaders are not compiled an extra time without the reflection image. After the screen opens, ads compile 0 shaders and fetch 0 files.
+
 ## Fetching ad creatives
 
 [The adapter](../game-map/src/ads/catalog.js) normalizes provider responses into one format for rendering on ad surfaces (image URL, token, display dimensions). It currently serves only the repository's [test creatives](../game-map/public/ads/) and makes no calls to external ad networks.
