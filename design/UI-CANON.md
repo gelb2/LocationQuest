@@ -198,3 +198,5 @@
 | [게임 소리](../src/shared/ui/sound-synth.ts) · [지도 배경 소리](../game-map/src/sound/ambience-synth.js) | 이 저장소에서 작성한 Web Audio 합성 코드. 외부 소리 파일과 샘플을 쓰지 않는다 | 저장소 코드와 같은 조건. 다른 게임의 소리를 쓰지 않는다 |
 
 소리를 샘플로 렌더링해 길이, 최대·평균 음량, 클리핑과 직류 성분을 검사하고 파형과 주파수 그림을 만든다. Chrome에서 미션 하나를 진행하며 순간마다 소리가 한 번 나는지 확인한다. [렌더 검사](../verification/check-sound.mjs) · [순간 검사](../verification/check-sound-moments.mjs)
+
+빌드한 지도에서 구역을 옮긴 뒤의 배경음, 끈 소리를 지도에서 다시 켜기, 호위전차와 함께 쏠 때의 내 기관총, 재생기 문구의 네 언어를 차례로 확인한다. [차례 검사](../verification/check-sound-order.mjs)
