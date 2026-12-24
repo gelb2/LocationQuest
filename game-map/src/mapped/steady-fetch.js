@@ -49,3 +49,6 @@ export function steadyFetch({ limits = patience, fetcher = (url, options) => fet
     }), { status: response.status, headers: response.headers });
   };
 }
+
+/** 지도의 조각과 구역 자료가 함께 쓴다. 조각을 받느라 회선이 바쁘면 구역 자료의 응답이 늦어도 끊지 않는다. */
+export const mapFetch = steadyFetch();
