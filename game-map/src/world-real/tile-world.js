@@ -68,6 +68,7 @@ import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
+import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
@@ -330,7 +331,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const riverSeen = mirror && riverSight(renderer.getContext());
   if (riverSeen) lifetime.defer(() => riverSeen.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
-  let far, han, hanLoading, landmarksFar, landmarkLoading, lettered = false, closed = false;
+  let far, han, landmarksFar, lettered = false, closed = false;
   function dropPrefetch(kept) {
     for (const [id, first] of firstLoads) {
       if (kept?.has(id)) continue;
@@ -350,52 +351,51 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     han?.dispose();
     landmarksFar?.dispose();
   });
-  let expanding = false, startsClose = false, farLoading;
+  let startsClose = false, farOpening;
   const flightReach = 2500, flightView = { inner: flightReach - 40, outer: 1e9, cells: 0, corner: [0, 0], size: frame.size, shown: true };
   let flightFocus, flightNext, flightLap = 0, flightCellsDirty, flightLanding, arrivedFromFlight = false;
 
-  function fetchFar(...args) { return farLoading = loadView(...args); }
-  async function loadView(aim, overhead = false, overviewRadius, towerCamera, flight = false) {
-    if (!far) far = null;
-    expanding = true;
-    // A city whose far ground is not built yet shows its tiles and the air past them.
-    if (city && !city.far?.spanM) return;
-    if (seoulCity) {
-      hanLoading ??= loadFarHan(base, index.regions[region], index.grid, mats, builtAt, signal).then(water => {
+  const farLoads = farLoading({
+    parts: seoulCity ? {
+      han: () => loadFarHan(base, index.regions[region], index.grid, mats, builtAt, signal).then(water => {
         if (closed) return water.dispose();
         han = water;
         han.group.visible = false;
         han.light(profile);
         scene.add(han.group);
         return han;
-      }, error => {
-        if (!signal?.aborted && !closed) console.error(error);
-      });
-      landmarkLoading ??= import('./far-landmarks.js').then(({ farLandmarks }) => {
+      }),
+      landmarks: () => import('./far-landmarks.js').then(({ farLandmarks }) => {
         if (closed) return;
         landmarksFar = farLandmarks(frame, index.regions[region], mats.detail);
         landmarksFar.group.visible = false;
         landmarksFar.light(profile);
         scene.add(landmarksFar.group);
         return landmarksFar;
-      });
-    }
-    return Promise.all([loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail, windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: hanLoading, models: landmarkLoading, flight, compress: packsColours() }), mats.packed, kit.packed]).then(([ground]) => {
+      }),
+    } : {},
+    async ground(parts, aim, overhead = false, overviewRadius, towerCamera, flight = false) {
+      const [ground] = await Promise.all([loadFarGround(base, index.regions[region], { aim, overhead, overviewRadius, towerCamera, signal, anisotropy, detail: mats.detail,
+        windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: parts.han, models: parts.landmarks, flight, compress: packsColours() }), mats.packed, kit.packed]);
+      return ground;
+    },
+    accept(ground) {
       if (closed) return ground.dispose();
       if (far) {
         scene.remove(far.mesh);
         far.dispose();
       }
-      expanding = false;
       far = ground;
       far.light(profile);
       scene.add(ground.mesh);
-    }, async error => {
-      if (aim) await beforeMapRetry(signal);
-      if (signal?.aborted || closed) return;
-      if (aim) return fetchFar();
-      else console.error(error);
-    });
+    },
+    wait: () => beforeMapRetry(signal), stopped: () => closed || Boolean(signal?.aborted),
+  });
+  function fetchFar(...args) {
+    if (!far) far = null;
+    // A city whose far ground is not built yet shows its tiles and the air past them.
+    if (city && !city.far?.spanM) return farOpening = Promise.resolve();
+    return farOpening = farLoads.open(...args);
   }
   const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
@@ -1806,8 +1806,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
     async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal) {
       if (board) return;
-      await farLoading;
-      if (far?.local && !expanding && (far.cropped || !insideGroup(far.local, index.regions[region], target, 300) ||
+      await farOpening;
+      if (far?.local && !farLoads.expanding && (far.cropped || !insideGroup(far.local, index.regions[region], target, 300) ||
           far.tower && !towerWindow(camera, target, index.regions[region], far.tower.center))) {
         await fetchFar();
         progress();
@@ -2001,7 +2001,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           fetchFar(seoulCity ? target.clone() : undefined, above && !startsClose,
             opening ? namsanViewRadius(camera, target) : undefined,
             opensOnTower && startsClose ? camera : undefined);
-        } else if (far?.local && !expanding) {
+        } else if (farLoads.due) {
+          const again = () => fetchFar(seoulCity ? target.clone() : undefined, above);
+          if (far) farLoads.mend().then(whole => { if (whole && !closed) again(); });
+          else again();
+        } else if (far?.local && !farLoads.expanding) {
           if (!insideGroup(far.local, index.regions[region], target, 300)) fetchFar();
           else if (far.tower && !towerWindow(camera, target, index.regions[region], far.tower.center)) fetchFar(target.clone(), above);
           else if (far.cropped && !above) fetchFar(target.clone());
