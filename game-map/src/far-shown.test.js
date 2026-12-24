@@ -63,9 +63,10 @@ test('서울 가장자리에서는 조각이 없는 도시 밖도 먼 땅이 메
   assert.doesNotMatch(world, /filled/, '도시 밖을 메운 칸으로 넘기면 그 자리가 빈다');
 });
 
-test('땅에서 볼 때 고른 상자는 다시 고르기 전까지 240m를 가도 그리는 끝까지 닿는다', () => {
+test('땅에서 볼 때 고른 상자는 다시 고르기 전까지 가도 그리는 끝까지 닿는다', () => {
   assert.ok(boxPick({ outer: 800, battle: false, touch: true }) >= 800 + 240);
-  assert.ok(boxPick({ outer: 800, battle: true, touch: true }) >= 800 + 240);
+  const phone = boxPick({ outer: 800, battle: true, touch: true });
+  assert.ok(phone >= 800 + 100 && phone < 800 + 240, '휴대폰 전투는 100m마다 다시 고른다');
   assert.equal(boxPick({ outer: 1e9, battle: false, touch: true }), 1e9);
   assert.equal(boxPick({ outer: 800, battle: true, touch: false }), 1850);
 });
@@ -134,4 +135,36 @@ test('위에서 볼 때는 그리는 거리 안에서 지은 조각에 다 덮�
   assert.equal(look(0, { outer: 1e9, battle: false }).triangles, all);
   const seen = look(middle, { outer: 1e9, battle: false }).triangles;
   assert.ok(seen < all && seen > all - 2 * (960 / 75) ** 2, String(seen));
+});
+
+test('휴대폰 전투에서 100m를 가면 상자를 여러 프레임에 나눠 다시 고르고, 다 고를 때까지 앞 목록을 그린다', t => {
+  const span = 15000, n = 9000, plane = [[], [], [], []];
+  for (let i = 0; i < n; i++) [5500 + i % 100 * 40, 5700 + Math.floor(i / 100) * 40].forEach((v, k) => {
+    const at = Math.round(v / span * 65535);
+    plane[k * 2].push(at & 255, at >> 8);
+  });
+  const bytes = new Uint8Array([...plane[0], ...plane[2], ...new Array(n * 2).fill(12), ...new Array(n).fill(0), ...new Array(n).fill(20), ...new Array(n).fill(0)]);
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 200, pitch: 75 }, boxes: {} };
+  const make = () => { const far = makeFarGround(meta, new Float32Array(40000), {}, readBoxes(bytes, n), [0, 0], { phone: true }); t.after(() => far.dispose()); return far; };
+  const go = (far, x) => far.update(new PerspectiveCamera(), { x, z: 7500 }, { inner: 760, outer: 800, cells: middle, corner: [5100, 5100], size: 960, shown: true, battle: true });
+  const list = far => { const { geometry } = far.mesh.getObjectByName('Far buildings'); return Array.from(geometry.attributes.farBox.array.subarray(0, geometry.instanceCount * 4)); };
+  const far = make();
+  go(far, 7500);
+  const before = far.mesh.getObjectByName('Far buildings').geometry.instanceCount, version = far.mesh.getObjectByName('Far buildings').geometry.attributes.farBox.version;
+  assert.ok(before > 1000, String(before));
+  let frames = 0;
+  while (far.mesh.getObjectByName('Far buildings').geometry.attributes.farBox.version === version && frames < 60) {
+    assert.equal(far.mesh.getObjectByName('Far buildings').geometry.instanceCount, before);
+    go(far, 7610); frames++;
+  }
+  assert.ok(frames > 3 && frames < 20, `${frames}프레임`);
+  const whole = make();
+  go(whole, 7610);
+  assert.deepEqual(list(far), list(whole), '한 번에 고른 목록과 같다');
+});
+
+test('440m보다 먼 지은 조각의 상자는 목록에 남아 있어 조각이 내려가는 프레임에 바로 보인다', t => {
+  const { look } = phoneFar(t);
+  assert.equal(look(middle | east, { outer: 1000 }).boxes, 1, '480m 떨어진 동쪽 조각의 상자는 남는다');
+  assert.equal(look(middle, { outer: 1000 }).boxes, 1);
 });

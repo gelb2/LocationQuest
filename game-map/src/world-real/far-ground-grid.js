@@ -22,6 +22,18 @@ export function groundSquares(into, all, { count, pitch, middle: [mx, mz], cells
   return used;
 }
 
+/** 선 조각 가운데 보는 지점에서 `within` 미터 안에 드는 조각만 남긴 비트. */
+export function nearTiles(cells, corner, size, target, within) {
+  let near = 0;
+  for (let i = 0; i < 25; i++) {
+    if (!(cells >> i & 1)) continue;
+    const west = corner[0] + i % 5 * size, north = corner[1] + Math.floor(i / 5) * size;
+    const dx = Math.max(west - target.x, 0, target.x - west - size), dz = Math.max(north - target.z, 0, target.z - north - size);
+    if (dx * dx + dz * dz < within * within) near |= 1 << i;
+  }
+  return near;
+}
+
 /** 고를 때 서 있어 상자를 뺀 조각 가운데 지금은 서지 않은 조각이 있는지. */
 export function tileLeft(picked, cells, corner, size) {
   for (let i = 0; i < 25; i++) {
