@@ -117,7 +117,17 @@ Batching was turned on for desktops on 2026-12-24. The same battle was measured 
 | 95th percentile interval around enemy appearances | 22ms | 31ms | 20ms | 20ms |
 | Frames over 33ms | 0 | 3 | 4 | 0 |
 
-Five views from the same spot were compared with the unbatched build in headless Chrome at 1920×1080. Leaves and the radar panel differ even between runs of the same build. In the distant view without leaves, 0.055% of the pixels outside the radar panel differed, all of them speckle in the windows of distant buildings. Three buildings were brought down on Eulji-ro in WebKit at 1920×1080: only those buildings fell, and their neighbours looked the same as in the unbatched build.
+Five views from the same spot were compared with the unbatched build in headless Chrome at 1920×1080. Leaves and the radar panel differ even between runs of the same build. In the distant view without leaves, 0.055% of the pixels outside the radar panel differed, all of them speckle in the windows of distant buildings. Three buildings each were brought down on Eulji-ro and Gangnam-daero in WebKit at 1920×1080: only those buildings fell, and their neighbours looked the same as in the unbatched build.
+
+In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x speed for 30 seconds at a time while new tiles arrived. In a first pair of runs, 12 frames exceeded 33ms before batching and 26 after. Four more runs, in the order before, after, after, before, did not repeat that.
+
+| Driving | Before, run 1 | After, run 1 | After, run 2 | Before, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average script time | 8.92ms | 8.32ms | 6.97ms | 8.31ms |
+| 95th percentile interval | 24ms | 24ms | 22ms | 23ms |
+| 99th percentile interval | 28ms | 28ms | 26ms | 26ms |
+| Frames over 33ms | 1 | 1 | 0 | 0 |
+| Longest frame | 35ms | 55ms | 31ms | 32ms |
 
 ## Dust overdraw
 
