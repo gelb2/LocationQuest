@@ -7,7 +7,7 @@ import { readArgos } from './battle/argos/saved.js';
 import { createArgos } from './battle/argos/state.js';
 import { places } from './battle/argos/tables.js';
 import { journal } from './battle/argos/journal.js';
-import { seatBubble, slots } from './battle/argos/talk-bubble.js';
+import { holdTicker, seatBubble, slots } from './battle/argos/talk-bubble.js';
 import { layPages, layTalk, signal, splitTalk, talkScore, talkTime, talkTrack, mind } from './battle/argos/talk.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
@@ -832,6 +832,19 @@ test('말풍선은 전차 위에 앉고 화면 끝, 왼쪽 로그, 무전, 작�
   const fire = { left: 575, right: 820, top: 222, bottom: 385 }, corner = { left: 64, right: 328, top: 10, bottom: 66 };
   assert.deepEqual(seatBubble({}, 430, 320, 375, 90, 852, 393, { ticker: none, log: corner, feeds: none, fire }), { left: 190, top: 230, tail: 240 });
   assert.equal(seatBubble({}, 430, 320, 375, 90, 852, 393, { ticker: none, log: corner, feeds: none, fire: { ...fire, left: 380 } }).top, 122);
+});
+
+test('말풍선이 떠 있는 동안 티커가 길어지거나 닫혀도 자리가 되돌아가지 않는다', () => {
+  // 갤럭시 가로 755x297 에서 잰 값이다. 티커 한 줄은 15px, 채널 이름은 15px 이다.
+  const none = { left: 0, right: 0, top: 0, bottom: 0 }, live = { left: 258, right: 551, top: 10, bottom: 0 }, held = { ...none };
+  const around = { ticker: held, log: { left: 12, top: 10, right: 246, bottom: 66 }, feeds: { left: 679, top: 58, right: 743, bottom: 194 }, breach: { left: 76, top: 118, right: 258, bottom: 178 } };
+  const seat = (bottom, fresh = false) => { live.bottom = bottom; holdTicker(held, bottom ? live : none, 45, fresh); return seatBubble({}, 400, 117, 280, 101, 755, 297, around).top; };
+  const start = seat(40, true);
+  for (const bottom of [55, 0, 40, 55, 0]) assert.equal(seat(bottom), start, `티커 아래 끝 ${bottom}`);
+  assert.equal(seat(85), start + 30, '세 줄이 넘는 티커에는 한 번 비킨다');
+  assert.equal(seat(0), start + 30);
+  assert.equal(seat(0, true), start, '다음 말풍선은 두 줄 자리에서 시작한다');
+  assert.equal(holdTicker({ ...none }, none, 45, true).bottom, 0, '티커가 한 번도 뜨지 않았다');
 });
 
 test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서 나온다', () => {

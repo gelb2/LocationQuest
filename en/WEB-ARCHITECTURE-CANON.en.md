@@ -84,7 +84,7 @@ The map and battle code (`game-map/src`, `game-mode/src`) may call only its own 
 | Map drawing | Tile assembly, materials, camera, distant views, the 2D map, billboards (`world-real/`, `pixel-real/`, `illustration/`, `ads/`) | Base, map data |
 | Game rules | Tank, weapons, enemies, escort tanks, effects, sound (`game-mode/src`) | Base |
 | Battle on the map | Roads, building destruction, waves, armory, and tactical map on the city map (`battle/`) | Base, map data, map drawing, game rules |
-| Screen | Entry files, the exploration screen, and the files that open and close one map | Every layer except cheat |
+| Screen | Entry files, the exploration screen, the music player, and the files that open and close one map | Every layer except cheat |
 | Cheat | Scenario setup, cheat panel, and the run-everything check (`cheat/`) | Every layer except screen |
 
 - **Owner of state.** Exactly one module changes a piece of state. Other modules read it or give commands through the functions that module exports. No large object is passed around for several modules to modify. Splitting files while still passing such an object does not count as a split.

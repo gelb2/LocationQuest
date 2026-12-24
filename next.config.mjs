@@ -14,12 +14,16 @@ const apiPolicy = { key: 'Content-Security-Policy', value: "default-src 'none'; 
 // The music player (game-mode/src/ui/music-player.js) plays YouTube in a frame and loads no script of YouTube's into the page.
 // `media-src blob:` below is for the music files the user picks from the device.
 const musicFrame = 'frame-src https://www.youtube.com';
+// The YouTube account of the music player, open only where a client ID is set: the Data API and the revoke address, and playlist pictures.
+const youtubeAccount = Boolean(JSON.parse(readFileSync('game-mode/src/ui/youtube-account.json', 'utf8')).clientId);
+const accountConnect = youtubeAccount ? ' https://www.googleapis.com https://oauth2.googleapis.com' : '';
+const accountImage = youtubeAccount ? ' https://i.ytimg.com' : '';
 
 // The game map is a page made ahead, so its policy is fixed: its scripts and workers are its own files and it draws with WebGL.
 // Its styles are its own files too: the sound button's moved from a <style> element to style.css. The phone check opens the map in a frame of the same origin.
 const mapPolicy = {
   key: 'Content-Security-Policy',
-  value: ["default-src 'none'", "script-src 'self'", "worker-src 'self'", "connect-src 'self'", "img-src 'self' data:",
+  value: ["default-src 'none'", "script-src 'self'", "worker-src 'self'", "connect-src 'self'" + accountConnect, "img-src 'self' data:" + accountImage,
     "style-src 'self'", "font-src 'self'", "media-src blob:", musicFrame, "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
@@ -27,7 +31,7 @@ const mapPolicy = {
 // Inline style attributes stay (the draft's panel is written with them). Sound files and their list come from the same origin.
 const gameModePolicy = {
   key: 'Content-Security-Policy',
-  value: ["default-src 'none'", "script-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' blob:", "connect-src 'self'",
+  value: ["default-src 'none'", "script-src 'self'", "style-src 'self'", "style-src-attr 'unsafe-inline'", "img-src 'self' data: blob:" + accountImage, "media-src 'self' blob:", "connect-src 'self'" + accountConnect,
     musicFrame, "frame-ancestors 'none'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 

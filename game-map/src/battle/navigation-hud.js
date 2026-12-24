@@ -210,6 +210,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     get activePlan() { return activePlan; },
     get returning() { return departure?.returning ?? false; },
     nextSortie: () => nextSortie?.(),
+    /** 다음 회차가 열리는 을지로3가. */
+    get home() { return startPlace?.at; },
     follow, open: () => mini.button.click(),
     close() { active = false; large.close(); },
     checkpoint,

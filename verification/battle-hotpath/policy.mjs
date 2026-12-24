@@ -128,6 +128,7 @@ const confirm = {
   'ui/music-recovery': 'saveMapMusic takeMapMusic',
   // 음악 플레이어에 유튜브 주소를 더하거나 지울 때만 저장한다.
   'ui/youtube-link': 'write',
+  'ui/youtube-account': 'signIn takeReturn',
 };
 // 음악 파일 저장소. 플레이어를 붙일 때 읽고, 사용자가 파일을 더하거나 지울 때 쓴다.
 const database = { 'ui/user-files': 'open open/db.onversionchange act storedFiles' };

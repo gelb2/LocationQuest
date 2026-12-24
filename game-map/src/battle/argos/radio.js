@@ -103,7 +103,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       callsArgos: words.named, end, at: now(), shown: -1 };
     // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
     if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
-    view.radioOpen(channel);
+    view.radioOpen(channel, text);
     if (words.log) log.read(aside([words.log], { urgent: true }));
     return true;
   }
@@ -149,7 +149,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     }
     silenced = false;
     const chars = Math.min(item.text.length, 1 + Math.floor(typed / item.letter));
-    if (chars !== item.shown && (item.shown < 0 || chars === item.text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(item.text.slice(0, chars), ''); }
+    if (chars !== item.shown && (item.shown < 0 || chars === item.text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(item.text.slice(0, chars), '', item.text.slice(chars)); }
   }
   return {
     queue: queueRadio, tie: tieRadio, step: stepRadio,
