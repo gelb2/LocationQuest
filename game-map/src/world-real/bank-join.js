@@ -93,6 +93,7 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     }
     mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     mesh.geometry.setAttribute('bankMoisture', new Float32BufferAttribute(moisture, 1));
+    mesh.name = 'Wet banks';
   }
   return mesh;
 }

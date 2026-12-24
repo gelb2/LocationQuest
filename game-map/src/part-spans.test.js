@@ -153,6 +153,41 @@ test('땅의 칸은 원래 삼각형을 모두 갖는다', () => {
   assert.equal(spans.sizes.reduce((sum, size) => sum + size, 0), geometry.index.count);
 });
 
+test('주인 없이 조각을 가로지르는 메시는 칸으로 나누고 시야 밖 칸을 보내지 않는다', () => {
+  const group = new THREE.Group(), stairs = new THREE.Mesh(mergeGeometries([30, 230, 430].map(x => new THREE.BoxGeometry(4, 4, 4).translate(x, 2, 30))), material);
+  stairs.name = 'Street records';
+  const was = shapes(stairs.geometry.attributes.position.array, stairs.geometry.index.array);
+  group.add(stairs);
+  drain(packGroupSteps(group));
+  const [mesh] = group.children, { spans } = mesh.geometry.userData, starts = new Int32Array(8), counts = new Int32Array(8);
+  assert.equal(mesh.name, 'Street records');
+  assert.deepEqual(shapes(mesh.geometry.attributes.position.array, mesh.geometry.index.array), was);
+  assert.equal(spans.count, 3);
+  assert.equal(chooseSpans(spans, mesh.matrixWorld, eye(30, 60), 520, starts, counts), 1);
+  assert.equal(spans.total, 36);
+});
+
+test('물가는 꼭짓점을 그대로 두고 색인만 칸으로 나눈다', () => {
+  const group = new THREE.Group(), bank = new THREE.Mesh(new THREE.PlaneGeometry(300, 300, 12, 12).rotateX(-Math.PI / 2).toNonIndexed(), material), { position } = bank.geometry.attributes;
+  bank.name = 'Wet banks';
+  group.add(bank);
+  drain(packGroupSteps(group));
+  const { geometry } = group.children[0], { spans } = geometry.userData;
+  assert.equal(geometry.attributes.position, position);
+  assert.ok(spans.count > 9 && spans.whole);
+  assert.deepEqual([...geometry.index.array].sort((a, b) => a - b), Array.from({ length: position.count }, (_, i) => i));
+});
+
+test('건물 장식은 멀어지면 좁은 띠부터 빠지고, 가까우면 모두 남는다', () => {
+  const world = new THREE.Group(), trims = new THREE.Mesh(mergeGeometries([new THREE.BoxGeometry(6, 3, 1).translate(0, 2, 0), new THREE.BoxGeometry(6, .1, .1).translate(0, 9, 0)]).toNonIndexed(), material);
+  trims.name = 'Building trims';
+  world.add(trims);
+  makeDetailRange(world, { packed: true });
+  const [mesh] = world.children, { spans } = mesh.geometry.userData, starts = new Int32Array(8), counts = new Int32Array(8), sent = z => { chooseSpans(spans, mesh.matrixWorld, eye(0, z), 520, starts, counts); return spans.total; };
+  assert.equal(sent(12), 72);
+  assert.equal(sent(200), 36, '10cm 띠만 빠진다');
+});
+
 test('거리 물건은 메시 하나에서 칸마다 켜고 끈다', () => {
   const world = new THREE.Group(), trims = new THREE.Mesh(mergeGeometries([0, 1000].map(x => new THREE.BoxGeometry(4, 4, 4).translate(x, 2, 0))), material);
   trims.name = 'Shop trims';
