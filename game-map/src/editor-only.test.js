@@ -21,10 +21,10 @@ test('건물을 바꿔 그리는 함수는 편집기 연결부만 부르고, 연
 
 test('바꿔 그린 적이 없으면 장마다 불러도 조각을 짓거나 바꾸거나 버리지 않는다', () => {
   const never = name => () => assert.fail(name + ' 을 불렀다');
-  const tiles = new Map(), drafts = tileDrafts({ tiles, held: never('held'), build: never('build'), ready: never('ready'), close: never('close'), shown: never('shown') });
+  const tiles = new Map(), drafts = tileDrafts({ tiles, slots: [], newSlot: never('newSlot'), held: never('held'), build: never('build'), ready: never('ready'), close: never('close'), shown: never('shown') });
   drafts.onDrawn(never('알림'));
   for (let frame = 0; frame < 100; frame++) drafts.step();
   drafts.left({ id: '6_6' });
-  assert.deepEqual([...drafts.everyTile()], []);
+  assert.deepEqual([[...drafts.everyTile()], drafts.spares], [[], []]);
   assert.deepEqual([drafts.again('6_6'), drafts.of('6_6'), drafts.making.size], [false, undefined, 0]);
 });

@@ -4,19 +4,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { tileDrafts } from './world-real/tile-drafts.js';
 
-function open({ slots = 9 } = {}) {
+function open({ builds = 9 } = {}) {
   const did = [], said = [];
   let made = 0;
   const tiles = new Map([['6_6', { id: '6_6', name: '옛 조각' }]]), stands = () => tiles.get('6_6');
+  const slots = [{ name: '자리', tile: stands() }];
+  stands().slot = slots[0];
   const drafts = tileDrafts({
-    tiles, held: key => key === '집' ? stands() : undefined,
-    build(id) { if (made >= slots) return false; const tile = { id, name: '새 조각 ' + ++made, state: 'fetching', backstage: [], entries: drafts.of(id), use: { list: () => [{ key: '집', name: tile.name }] } }; did.push('짓기 ' + tile.name); return tile; },
+    tiles, slots, newSlot: () => ({ name: '여벌', tile: null }), held: key => key === '집' ? stands() : undefined,
+    build(id, slot) { if (made >= builds) return false; const tile = { id, name: '새 조각 ' + ++made, state: 'fetching', backstage: [], slot, entries: drafts.of(id), use: { list: () => [{ key: '집', name: tile.name }] } }; did.push('짓기 ' + tile.name); slot.tile = tile; return tile; },
     ready: tile => tile.state === 'whole',
-    close(tile) { did.push('걷음 ' + tile.name); drafts.left(tile); if (stands() === tile) tiles.delete(tile.id); },
+    close(tile) { did.push('걷음 ' + tile.name); drafts.left(tile); tile.slot.tile = null; if (stands() === tile) tiles.delete(tile.id); },
     shown(tile) { did.push('보임 ' + tile.name); },
   });
   drafts.onDrawn((key, seq, use) => said.push([seq, use?.name ?? null]));
-  return { drafts, tiles, did, said, stands, half: () => drafts.making.get('6_6') };
+  return { drafts, tiles, slots, did, said, stands, half: () => drafts.making.get('6_6') };
 }
 
 test('새 조각이 다 설 때까지 옛 조각이 서 있고, 다 선 장에 한 번 바뀐다', () => {
@@ -42,12 +44,24 @@ test('짓는 동안 온 바꾸기는 버리지 않고 마지막 하나를 이어
   assert.equal(drafts.of('6_6'), undefined);
 });
 
+test('여벌 자리는 처음 바꿀 때 하나만 만들고, 세울 때마다 옛 조각의 자리와 맞바꾼다', () => {
+  const { drafts, slots, half } = open();
+  assert.deepEqual([slots.length, drafts.spares.length], [1, 0]);
+  const names = [];
+  for (let seq = 1; seq <= 3; seq++) {
+    drafts.redraw('집', { floors: seq }, seq);
+    half().state = 'whole'; drafts.step();
+    names.push([slots, drafts.spares].map(list => list.map(({ name, tile }) => name + (tile ? ' ' + tile.name : ' 빔')).join()));
+  }
+  assert.deepEqual(names, [['여벌 새 조각 1', '자리 빔'], ['자리 새 조각 2', '여벌 빔'], ['여벌 새 조각 3', '자리 빔']]);
+});
+
 test('짓지 못하면 옛 조각을 두고 마지막에 온 바꾸기의 실패를 알린다', () => {
   const { drafts, did, said, stands, half } = open();
   drafts.redraw('집', { floors: 9 }, 1); drafts.redraw('집', { floors: 3 }, 2);
   half().state = 'failed'; drafts.step(); drafts.step();
   assert.deepEqual([did, said, stands().name], [['짓기 새 조각 1', '걷음 새 조각 1'], [[2, null]], '옛 조각']);
-  const full = open({ slots: 0 });
+  const full = open({ builds: 0 });
   full.drafts.redraw('집', { floors: 9 }, 7);
   assert.deepEqual([full.said, full.drafts.making.size], [[[7, null]], 0]);
 });

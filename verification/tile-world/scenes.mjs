@@ -96,6 +96,24 @@ export const scenes = {
     return map.take();
   },
 
+  // 자리가 다 찬 전투에서 조각이 드나드는 동안 목록 넷에 든 조각의 수를 장마다 센다. 바뀐 장만 적는다.
+  async '칸이 다 찬 전투에서 조각이 드나들 때 목록에 든 수'(module) {
+    const map = await openWorld(module, { battle: true });
+    let last;
+    const count = () => { const { tiles, built, slots } = map.world.count(), line = `열림 ${tiles} 완성 ${built} 칸 ${slots} | ${map.held()}`; if (line !== last) map.say('셈', last = line); };
+    async function drive(from, to, frames, options) { for (let i = 1; i <= frames; i++) { await run(map, between(from, to, i / frames), 1, options); count(); } }
+    for (const x of [2, 3, 4]) for (const y of [5, 6, 7]) battle.held.add(x + '_' + y);
+    battle.route = ['5_6', '6_6', '7_6'];
+    await drive(at(3, 6), at(3, 6), 40, { fighting: true });
+    await drive(at(3, 6), at(7, 6), 80, { fighting: true });
+    battle.held.clear();
+    await drive(at(7, 6), at(7, 11), 80, { fighting: true });
+    battle.route = [];
+    await drive(at(7, 11), at(3, 11), 60);
+    await map.close();
+    return map.take().filter(line => /^(셈|장|#)/.test(line)).filter((line, i, all) => !line.startsWith('장') || all[i + 1] && !all[i + 1].startsWith('장'));
+  },
+
   async '첫 화면을 날다가 내려앉아 전투를 연다'(module) {
     const flight = flyRound(), map = await openWorld(module, { flight, start: flight.target.clone() }), landing = at(8, 8);
     map.prompt();

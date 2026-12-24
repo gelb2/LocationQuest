@@ -242,8 +242,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const tiles = new Map(), slots = [];
   const { holder, ...finds } = buildingLookup(tiles, half);
   const drafts = tileDrafts({
-    tiles, held: holder, close,
-    build(id) { if (!slots.some(slot => !slot.tile)) addSlot(); return open(id, true); },
+    tiles, slots, held: holder, close, build: open,
+    newSlot() { const slot = makeSlot(); shareSlot(slot); return slot; },
     ready: tile => tile.state === 'built' && !tile.arriving && !unfinished(tile) && (!tile.streamSurface || revealSurface(tile)),
     shown(tile) {
       tile.light.forEach(set => set());
@@ -263,7 +263,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   };
   signal?.addEventListener('abort', stopRequests, { once: true });
   lifetime.defer(() => { signal?.removeEventListener('abort', stopRequests); stopRequests(); });
-  function addSlot() {
+  function makeSlot() {
     const textures = slotTextures(maskTexels, planTexels, anisotropy), waterY = { value: 0 }, shift = { value: new THREE.Vector2() };
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
     const near = uniforms(), far = uniforms();
@@ -272,9 +272,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     resources.useMaterials([ground.terrain, ground.wetBank]);
     reach.add(new THREE.Mesh(undefined, ground.terrain));
     reach.add(new THREE.Mesh(undefined, ground.wetBank));
-    slots.push({ textures, ground, waterY, shift, near, tile: null });
+    return { textures, ground, waterY, shift, near, tile: null };
   }
-  for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) addSlot();
+  for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) slots.push(makeSlot());
   const fines = finePlans({ anisotropy, size: half * 2, texels: planTexels, letGo, signal, stopped: () => closed,
     near: (x, z, reach) => frame.around(x, z, reach).map(({ id }) => tiles.get(id)), inView: tile => inView(tile),
     // Re-inflate the original layers and check their digests again for the fine plan.
@@ -282,7 +282,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       .then(({ bytes }) => wanted() && drawTilePlan(textures, tile.data, bytes, placesIn(tile), undefined, nearSummit(tile), undefined, false, () => wanted() && tile.state !== 'gone')),
     send(tile, textures, use) { sendPlan(tile, textures); enqueue(tile, { bytes: 1, run: use }); } });
   lifetime.defer(() => {
-    for (const slot of slots) releasePlanBuffers(slot.textures);
+    for (const slot of [...slots, ...drafts.spares]) releasePlanBuffers(slot.textures);
     fines.release();
   });
   lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
@@ -446,10 +446,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const nearSummit = tile => Boolean(tile.data?.manifest.namsanTower);
 
   /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time.
-   * `backstage` 이면 같은 번호의 열린 조각을 그대로 두고 화면 밖에서 지을 조각을 돌려준다. */
-  function open(id, backstage = false) {
+   * 여벌 자리 `spare` 를 주면 같은 번호의 열린 조각을 그대로 두고 화면 밖에서 지을 조각을 돌려준다. */
+  function open(id, spare) {
     if (closed || signal?.aborted) return false;
-    const slot = slots.find(each => !each.tile);
+    const slot = spare ?? slots.find(each => !each.tile);
     if (!slot) return false;
     if (openedScene) models.prefetch(cityModels);
     retire.finish(id);
@@ -457,7 +457,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const controller = first?.controller ?? new AbortController(), offset = frame.middle(id);
     const tile = { id, slot, offset, controller, state: 'fetching', tasks: [], resumed: [], loose: new Map(), light: [], tick: [], clear: [], lifetime: [], subjects: [], posts: [], walls: [] };
     slot.tile = tile;
-    if (backstage) tile.backstage = []; else tiles.set(id, tile);
+    if (spare) tile.backstage = []; else tiles.set(id, tile);
     tile.group = new THREE.Group();
     // Choose once for the whole tile. Returning to the sky must not change
     // how a partially assembled road tracks the groups still in the queue.
@@ -469,7 +469,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (!board && seoulCity) tile.packedLayers = first?.packedLayers ?? new Map();
     firstLoads.delete(id);
     requestTile(tile, first?.request);
-    return backstage ? tile : true;
+    return spare ? tile : true;
   }
 
   function requestTile(tile, first) {

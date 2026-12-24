@@ -2,15 +2,19 @@
 // 편집기가 건물 하나의 설정을 바꿔 그려 보는 일. 옛 조각은 그대로 서 있고, 새 조각은 화면 밖에서 다 지은 뒤 한 장에서 바꾼다.
 
 /** `tiles` 는 열린 조각이고 `held(key)` 는 그 건물이 든 열린 조각이다. `build(id)` 는 새 조각을 화면 밖에서 짓기 시작하고, `ready(tile)` 은 다 지어 다 올렸는지 답한다.
- * `close(tile)` 은 조각을 걷고, `shown(tile)` 은 옛 조각의 자리에 넣은 새 조각을 보이게 한다. */
-export function tileDrafts({ tiles, held, build, ready, close, shown }) {
+ * `close(tile)` 은 조각을 걷고, `shown(tile)` 은 옛 조각의 자리에 넣은 새 조각을 보이게 한다.
+ * `slots` 는 지도의 자리다. 화면 밖에서는 `newSlot()` 으로 처음 바꿀 때 하나만 만든 여벌 자리에 짓고, 세울 때 옛 조각의 자리와 맞바꾼다. */
+export function tileDrafts({ tiles, slots, newSlot, held, build, ready, close, shown }) {
+  const spares = [];
   // 조각마다 시험하는 설정. 편집기가 null 을 보낼 때까지 발행한 설정을 대신한다.
   const drafts = new Map();
   // 화면 밖에서 짓고 있는 조각, 그 조각이 답할 바꾸기, 짓는 동안 온 마지막 바꾸기. 모두 조각의 번호로 찾는다.
   const making = new Map(), answering = new Map(), waiting = new Map();
   let listener;
   function start(id, asked) {
-    const tile = build(id);
+    let slot = spares.find(each => !each.tile);
+    if (!slot) spares.push(slot = newSlot());
+    const tile = build(id, slot);
     if (tile) { making.set(id, tile); answering.set(id, asked); }
     else listener?.(asked.key, asked.seq, null);
   }
@@ -22,14 +26,18 @@ export function tileDrafts({ tiles, held, build, ready, close, shown }) {
     return last;
   }
   function swap(tile) {
-    close(tiles.get(tile.id));
+    const old = tiles.get(tile.id);
+    close(old);
     tiles.set(tile.id, tile);
+    slots[slots.indexOf(old.slot)] = tile.slot;
+    spares[spares.indexOf(tile.slot)] = old.slot;
     const works = tile.backstage;
     tile.backstage = undefined;
     works.forEach(work => work());
     shown(tile);
   }
   return {
+    spares,
     /** 조각이 화면에 선 뒤에 할 일. 화면 밖에서 짓는 조각은 설 때까지 모아 둔다. */
     onStage(tile, work) { if (tile.backstage) tile.backstage.push(work); else work(); },
     /** 열린 조각과 화면 밖에서 짓는 조각. */
