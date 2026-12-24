@@ -3,6 +3,7 @@ import { readFormats } from '../pictures/pack.js';
 import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
 import { makeBeacon } from './beacon.js';
+import { placeHeights } from './place-heights.js';
 import { prepareFlightDisplay } from './flight-display.js';
 import { mappedCamera } from './camera.js';
 import { groundSampler } from '../mapped/spatial.js';
@@ -77,7 +78,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search);
   const reflection = !tiles?.board && view.get('reflection') !== 'sky';
-  let ground = tiles ? undefined : groundSampler(data.elevation);
+  let ground = tiles ? undefined : groundSampler(data.elevation), heights;
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   let closing = false;
   const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
@@ -147,7 +148,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
       if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
       // The places' heights come from the tiles now that the ground under them has arrived.
-      for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
+      heights = placeHeights(ground, world.stands);
+      heights.set(data.places.landmarks);
     }
     const measured = name => view.get('measure') === '1' ? view.get(name) : null;
     const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
@@ -535,6 +537,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     }, undefined, undefined, undefined, (error, retry) => {
       if (retry) stage.dispatchEvent(new CustomEvent('lq:frame-stalled', { detail: { retry, error } }));
     }));
+    /** 고른 장소의 조각이 늦게 섰다. 표지를 새 땅에 놓고, 아직 그 자리를 위에서 보고 있으면 화면 가운데로 다시 맞춘다. */
+    function raised(place, rise) {
+      dirty = true;
+      if (place.id !== active || place.live) return;
+      beacon.show(place.point);
+      const { camera, target } = cameras;
+      if (Math.abs(rise) > 3 && !camera.isPerspectiveCamera && target.x === place.point[0] && target.z === place.point[1]) cameras.focus(place);
+    }
     function draw(now) {
       applySize();
       explored ||= !battle;
@@ -542,6 +552,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
       route.follow(camera);
       const near = !battle && close && camera.isPerspectiveCamera;
+      if (!battle && !flyover) heights?.settle(raised);
       beacon.draw(!battle && (near || still));
       beacon.tick(reduced ? 1.9 : now * .001);
       measure?.before();
@@ -1093,7 +1104,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       moveTo(places, [x, z]) {
         markers.dispose();
         world.places(places);
-        for (const place of places) if (place.point) place.baseY = ground(...place.point);
+        heights?.set(places);
         markers = makeMarkers(stage, places, select, renderer.domElement);
         active = undefined;
         close = undefined;

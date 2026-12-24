@@ -58,6 +58,21 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
 /** 꼭 있어야 하는 조각도 다시 받는 동안은 기다린다. 약 8초 동안 다섯 번 못 받으면 포기한다. */
 export const outOfReach = tile => tile?.state === 'failed' && !(tile.retryDelay < 8000);
 
+/** 평면도가 없는 조각은 켤 수 없다. 작업 스레드와 페이지가 모두 그리지 못한 조각을 `again(id)` 으로 한 번 다시 짓는다.
+ * 다시 지어도 못 그리면 거짓을 돌려주고, 그 자리는 먼 땅이 메운다. */
+export function planRetry(again) {
+  const tried = new Set();
+  return {
+    failed(tile) {
+      if (!ownsSlot(tile) || tried.has(tile.id)) return false;
+      tried.add(tile.id);
+      again(tile.id);
+      return true;
+    },
+    drawn(tile) { tried.delete(tile.id); },
+  };
+}
+
 /** New and retried tiles share one budget. A retry already owns a slot. `starts` 는 이번에 새로 요청할 조각의 최대 수다. */
 export function streamRequests(tiles, wanted, limit, open, retry, now = performance.now(), starts = Infinity) {
   let flying = 0;
