@@ -492,6 +492,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
       field.weaveOpen();
+      hooks.keepTile = field.keepRuins;
       armory.refresh();
       equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
@@ -525,6 +526,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
       field.weaveClose();
+      // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
+      hooks.keepTile = undefined;
       debrief.stop();
       field.boards.settle();
       bay.shut();

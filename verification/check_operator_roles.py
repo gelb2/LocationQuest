@@ -426,6 +426,9 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
 
     # Each operator page opened is recorded for a year; the web login can only add rows.
     assert int(query(f"SELECT count(*) FROM operator_access WHERE account_id = '{boss['account']}' AND page = '/admin/accounts'")) >= 1
+    # A page name brought by the request is not recorded, on the operator API either.
+    assert call("GET", "/api/admin/audit", boss["cookie"], **{"x-operator-page": "/admin/made-up"})[0] == 200
+    assert query("SELECT count(*) FROM operator_access WHERE page = '/admin/made-up'") == "0"
     assert web_may("has_any_column_privilege('{role}', 'operator_access', 'INSERT')")
     assert not web_may("has_any_column_privilege('{role}', 'operator_access', 'SELECT')")
     assert not web_may("has_table_privilege('{role}', 'operator_access', 'DELETE')")

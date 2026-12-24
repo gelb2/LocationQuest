@@ -6,7 +6,7 @@ import { centerOf, mapModeAddress, readCenter, regionAddress } from './mode-addr
 import { dropBattle, keepBattle } from './kept-battle.js';
 import { oneMode, preparationGuard, reopensFor, reopensFor2d, wake } from './one-mode.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, mayReopen, openFailure, reloadInFront, reopened, shouldReload, tellFailure } from './open-failure.js';
-import { coverLoading } from '../boot.js';
+import { coverLoading, firstScreen } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
@@ -762,11 +762,30 @@ export function startMappedExplorer(configuration, boot, cover) {
     return point&&origin&&centerOf(origin,point);
   }
 
+  /** 2D에서 무장고를 열려고 뒤에서 만든 3D 지도를 치우고 2D 지도로 되돌린다. 다음에 3D를 누르면 치운 지도를 쓴다. */
+  function setAside() {
+    if(!previousView)return;
+    const mount=host.querySelector('.mode-staged');
+    mount.classList.remove('mode-staged');
+    mount.remove();
+    renderer.suspend(true);
+    parked={renderer,data,opened,live,controller,mount};
+    ({renderer,data,live,mode,controller}=previousView);
+    previousView=undefined;
+    selected=-1;
+    stops.replaceChildren();stopButtons=[];printStops();
+    modeForControls(mode);
+    showRegion();
+  }
+
   async function planBattle(fromBoot=false, entry=false) {
     if(planning||switching)return;
     planning=true;
     if(fromBoot)boot.choice=undefined;
     prefetch();
+    // 투입 화면이 닫히면 그 위에 연 무장고도 닫고, 하던 준비가 끝난 뒤에 다음 화면으로 간다.
+    const life=new AbortController();
+    let arming;
     try {
       const index=await indexed();
       if(!index)throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
@@ -776,15 +795,18 @@ export function startMappedExplorer(configuration, boot, cover) {
         preview:async at=>{
           if(fromBoot)await bootOpening;
           if(planning)renderer?.previewOperation?.(at);
-        },armory:async at=>{
+        },armory:at=>arming=(async()=>{
           if(fromBoot)await bootOpening;
+          if(life.signal.aborted)return;
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
-          if(!renderer?.openArmory)return;
+          if(!renderer?.openArmory||life.signal.aborted)return;
           // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
           const waiting=renderer.battleReady?undefined:loadingCover();
-          try{await guard.run(()=>renderer.openArmory(at,waiting));}
+          try{await guard.run(()=>renderer.openArmory(at,waiting,life.signal));}
           finally{waiting?.close();}
-        }});
+        })()}).finally(()=>life.abort());
+      // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.
+      await arming?.catch(()=>{});
       if(operation&&!visits.pending){
         if(fromBoot)await bootOpening;
         await changeMode(true,false,fromBoot,operation);
@@ -800,6 +822,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       console.error(error);
     } finally {
       renderer?.clearOperationPreview?.();
+      setAside();
       planning=false;
       visits.resume();
     }
@@ -976,6 +999,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     }
   }
   async function restoreAddress(address){
+    // 지도 주소로 연 페이지에는 첫 화면이 없다.
+    if(!boot&&firstScreen(location.pathname,address)){
+      dropBattle(window);battle=false;
+      reloadInFront();
+      return;
+    }
     if(boot&&!address.has('city')&&!address.has('battle')){
       const show=async()=>{
         if(battle||visits.pending)return;
