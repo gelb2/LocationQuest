@@ -261,6 +261,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     resortie: operation => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation } })),
   });
   lifetime.defer(() => debrief.dispose());
+  hooks.standby = () => debrief.waiting ? navigation.home : undefined;
   const resetCommand = mountCommand(field, panel, () => { rods.clear(); return field.restore(); }, on => {
     paused = on;
     rest(on);

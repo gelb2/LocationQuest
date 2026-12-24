@@ -6,7 +6,7 @@
 
 2026-12-05
 
-**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second.**
+**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second. Batch objects that share a material on every device; touch devices also skip triangles narrower than 2 pixels on screen.** [Batches and levels](#batches-and-levels)
 
 Render buildings using their actual footprints, heights based on floor counts, exterior wall textures, and roofs. Render the ground using terrain derived from contour lines and satellite land cover, streets using Gwangju's road surfaces, sidewalks, and crosswalks, and water using water surfaces, shorelines, and embankments. Use the same code and materials inside the region and around it. Do not substitute simplified rectangular buildings or paint the ground into a background image. Reduce detail with camera distance only for small features that occupy a few pixels on screen.
 
@@ -99,6 +99,40 @@ Region data is used for the 2D map, place markers, and the 3D map that opens a s
 
 The 3D map streams terrain tiles across Gwangju in a single coordinate system, with no region boundaries ([Continuous map](#seamless-map)). Region data is used for the 2D map, place markers, and 3D mode with `tiles=0`.
 
+## Batches and levels
+
+Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
+
+- **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
+- **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
+- **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
+
+Batching was turned on for desktops on 2026-12-24. The same battle was measured for 20 seconds at a time in headless WebKit at 1920×1080 (pixel ratio 1), alternating twice between batched and unbatched builds. Draw time is the main-thread time spent drawing one frame.
+
+| Per frame | Before, run 1 | Before, run 2 | After, run 1 | After, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average draw time | 6.12ms | 6.76ms | 4.21ms | 3.98ms |
+| Average script time | 9.09ms | 10.02ms | 7.38ms | 6.89ms |
+| Median draw calls | 1,034 | 1,047 | 501 | 510 |
+| 95th percentile interval around enemy appearances | 22ms | 31ms | 20ms | 20ms |
+| Frames over 33ms | 0 | 3 | 4 | 0 |
+
+Five views from the same spot were compared with the unbatched build in headless Chrome at 1920×1080. Leaves and the radar panel differ even between runs of the same build. In the distant view without leaves, 0.055% of the pixels outside the radar panel differed, all of them speckle in the windows of distant buildings. Three buildings each were brought down on Eulji-ro and Gangnam-daero in WebKit at 1920×1080: only those buildings fell, and their neighbours looked the same as in the unbatched build.
+
+In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x speed for 30 seconds at a time while new tiles arrived. In a first pair of runs, 12 frames exceeded 33ms before batching and 26 after. Four more runs, in the order before, after, after, before, did not repeat that.
+
+| Driving | Before, run 1 | After, run 1 | After, run 2 | Before, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average script time | 8.92ms | 8.32ms | 6.97ms | 8.31ms |
+| 95th percentile interval | 24ms | 24ms | 22ms | 23ms |
+| 99th percentile interval | 28ms | 28ms | 26ms | 26ms |
+| Frames over 33ms | 1 | 1 | 0 | 0 |
+| Longest frame | 35ms | 55ms | 31ms | 32ms |
+
+## Dust overdraw
+
+Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
+
 ## Shadows
 
 Sunlight shadows use a single depth map from one directional light. [Lighting](../../game-map/src/world-real/lighting.js) · [Shadow filtering](../../game-map/src/world-real/shadow-filter.js)
@@ -108,9 +142,10 @@ Sunlight shadows use a single depth map from one directional light. [Lighting](.
 | Shadow map | 2,048² (24-bit depth + unused R8 color). 1,024² at step 6 of [Reducing graphics quality](#reducing-graphics-quality) |
 | Filtering | 3×3 quadratic B-spline-weighted PCF. The weights of three texels are split into two pairs so 4 hardware comparison filter taps produce the weighted sum of nine texels. This uses 1 fewer tap than the three.js default (5 Vogel disk taps + per-pixel rotation noise) and produces no noise pattern |
 | Slope correction | Screen-space derivatives (dFdx·dFdy) give the shadow depth slope of the receiving surface, which is used to offset the comparison depth at each tap. The offset is clamped to ±0.0015 of the depth range (about 1.5m for a typical shadow range). The existing `bias` and `normalBias` stay the same |
-| When the map is redrawn | When the ground visible to the camera shifts by more than 12% of the shadow coverage, when the coverage size changes, or when the sun moves more than 0.5° (2 minutes of clock time). A change in light color alone does not trigger a redraw |
+| When the map is redrawn | When the ground visible to the camera shifts by more than 12% of the shadow coverage, when the coverage size changes, or when another light or shot moves the sun more than 0.125°. A change in light color alone does not trigger a redraw |
+| While time runs | Every time the sun moves 0.125° (30 seconds of clock time) a new shadow map is drawn aside. Its 2×2 squares are drawn one every two frames and swapped in whole after 8 frames. After a late frame, or one whose work passed 9ms, it rests up to seven times. If meanwhile the camera moves more than 12% of the shadow coverage or a new object appears, the partial map is dropped and drawn at once. A map entered by descending from flight draws these in four squares too: outside the coverage it starts the new area over in squares, and a new object is taken in after the map being drawn is finished. During flight it is one square every frame. One 2,048² depth map (12MB) and one 1,024² map (3MB) are created the first time squares are used |
 
-For each pixel that receives shadows, hardware comparison samples drop from 5 → 4, and the shader adds 2 derivative operations and about 20 multiplications. Each shadow redraw renders the shadow casters within the shadow coverage one additional time. When the map follows the current time, the sun triggers a redraw at most once every 2 minutes. Previously, the map redrew shadows whenever a time button or a viewpoint change reapplied the lighting. Now, a lighting update triggers a redraw only when the sun has moved more than 0.5°. Draw calls, triangle counts, and memory use stay the same. Frame measurements will be taken together after 2026-12-15 00:50.
+For each pixel that receives shadows, hardware comparison samples drop from 5 → 4, and the shader adds 2 derivative operations and about 20 multiplications. Each shadow redraw renders the shadow casters within the shadow coverage one additional time. When the map follows the current time, the sun has it draw four squares a minute. Previously, the map redrew shadows whenever a time button or a viewpoint change reapplied the lighting. Now, a lighting update triggers a redraw only when the sun has moved more than 0.125°. Draw calls, triangle counts, and memory use stay the same. Frame measurements will be taken together after 2026-12-15 00:50.
 
 ## Tree counts and rendering cost
 
