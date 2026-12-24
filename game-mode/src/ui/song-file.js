@@ -1,7 +1,7 @@
 // 정본: [음악 플레이어](../../README.md#음악-플레이어)
 // 우리 서버에 둔 곡을 흘려 재생한다. 곡을 짧은 조각 파일로 나눠 두고, 지금 조각과 다음 조각만 풀어 끝과 처음까지 맞물린다.
 // 오디오 요소는 쓰지 않는다: 요소의 반복은 WebKit에서 1.6초를 쉬고, 운영 서버는 파일의 일부만 달라는 요청(Range)에 답하지 않는다.
-import { gameAudioContext } from '../audio/context.js';
+import { musicAudioContext } from '../audio/context.js';
 import { fetchAgain } from '../fetch-again.js';
 
 /** 조각마다 앞뒤에 더 담은 길이, 조각을 맞물리는 길이, 재생을 걸어 둘 여유(초). [조각 만들기](../../tools/cut-music.sh) */
@@ -12,26 +12,34 @@ const EDGE = .1, FADE = .02, AHEAD = .04;
  * 곡은 { file, seconds, parts } 이다.
  */
 export function songFile(on) {
-  let ctx, out, level = 0, kind; // 장치는 효과음과 함께 쓴다. 여기서 멈추지 않는다.
+  let ctx, out, level = 0, kind, sleep;
   let song, packed = new Map();
   // 걸어 둔 조각은 지금 것과 다음 것, 둘까지다.
   // 다 쓴 자리는 다음 조각이 다시 쓴다. 조각마다 새 자리(4MB)를 만들면 WebKit이 치우기 전까지 200MB가 쌓인다.
   let spare = [], lines = [], turn = 0, active = false, loading = false, sounding = false, tick, gate;
 
   function wake() {
+    clearTimeout(sleep);
     if (!ctx) {
-      ctx = gameAudioContext();
+      ctx = musicAudioContext();
       if (!ctx) return false;
       out = ctx.createGain();
       out.gain.value = level;
       out.connect(ctx.destination);
       // 전화처럼 기기가 소리를 가져가면 멈춘 것으로 알린다.
       ctx.addEventListener('statechange', () => { if (sounding && ctx.state !== 'running') on.interrupted(); });
+      // 효과음 장치처럼 앱을 내리거나 페이지를 떠나면 바로 쉰다.
+      const hide = () => { ctx.suspend().catch(() => {}); };
+      document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
+      window.addEventListener('pagehide', hide);
       kind = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a';
     }
-    if (ctx.state !== 'running') ctx.resume().catch(() => { /* 막히면 gate 가 알린다. */ });
+    ctx.resume().catch(() => { /* 막히면 gate 가 알린다. */ });
     return true;
   }
+
+  /** 줄어드는 소리가 끝나면 장치를 쉬게 한다. */
+  const rest = () => { clearTimeout(sleep); sleep = setTimeout(() => { if (!active) ctx.suspend().then(() => { if (active) return ctx.resume(); }).catch(() => {}); }, 100); };
 
   const now = () => ctx.currentTime;
   const partLength = () => song.seconds / song.parts;
@@ -126,6 +134,7 @@ export function songFile(on) {
     clearInterval(tick); clearTimeout(gate);
     for (const line of lines) cut(line);
     lines = [];
+    rest();
     return at;
   }
 
@@ -143,6 +152,8 @@ export function songFile(on) {
       tick = setInterval(step, 250);
       gate = setTimeout(() => { if (active && ctx.state !== 'running') { halt(); on.blocked(); } }, 1000);
     },
+    /** 누른 김에 장치를 만들어 깨워 둔다. 유튜브 곡이 끝나고 저절로 이 곡으로 넘어올 때 iOS가 막지 않는다. */
+    unlock() { if (!ctx && navigator.userActivation?.isActive !== false && wake()) rest(); },
     set level(value) {
       level = value;
       if (out) glide(out, value);

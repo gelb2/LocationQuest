@@ -199,6 +199,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (resumeAt !== undefined) allowRetry();
     wants = true; failed = false; window.dispatchEvent(new CustomEvent('lq:music', { detail: 'player' })); say('loading');
     if (filed()) return playFile();
+    if (tracks.some(item => item.file)) song.unlock();
     prepare();
     if (ready) playReady();
     watchStart();

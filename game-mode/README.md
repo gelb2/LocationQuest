@@ -91,13 +91,13 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 - **유튜브 곡의 재생.** 유튜브 액자를 플레이어 안에 두고 메시지로 재생·멈춤·이동을 보낸다. 유튜브 스크립트는 우리 페이지에 들이지 않고 보안 정책은 `frame-src https://www.youtube.com` 하나만 연다. 액자는 플레이어에 손을 댔을 때 만들어 지도를 여는 시간에 들지 않는다.
 - **파일 곡의 재생.** 〈Return Vector〉 291.2초를 10.4초씩 28조각으로 나눠 `public/audio/music/ReturnVector/` 에 Ogg Opus와 AAC(m4a)로 둔다. ogg는 6.2MB, m4a는 6.1MB다. 브라우저가 Ogg Opus를 재생할 수 있으면 ogg, 아니면 m4a를 받는다. 곡을 틀 때 첫 조각을 받고, 재생하는 동안 다음 조각 하나를 미리 받아 푼다. 풀어 둔 소리는 두 조각(8.1MB)까지다. 받은 압축 파일은 다른 곡으로 바꿀 때까지 남겨 되풀이할 때 다시 받지 않는다. 조각을 푼 자리는 다음 조각이 다시 써서 오래 들어도 쌓이지 않는다. [재생](src/ui/song-file.js)
 - **이음매.** 조각은 앞뒤로 0.1초를 더 담는다. 이웃한 두 조각이 같은 대목을 내는 0.02초 동안 앞 조각을 줄이고 뒤 조각을 키운다. 첫 조각의 앞은 곡의 끝, 마지막 조각의 뒤는 곡의 처음이라 한 곡 반복도 같은 방식으로 이어진다. 2026-12-24에 잰 틈은 0ms다. 브라우저의 오디오 요소를 `loop` 로 되풀이하면 WebKit에서 1.6초, Chromium에서 5~11ms가 빈다. 조각은 [`tools/cut-music.sh`](tools/cut-music.sh) 가 48kHz WAV에서 만든다.
-- **파일 곡의 크기.** 〈Return Vector〉는 원래 크기의 0.1배로 낸다. 주포·착탄의 최고 0.939와 곡의 최고 0.563에 0.1을 곱한 값을 더하면 0.995로, 음악 음량 100%에서도 1을 넘지 않는다. 값은 `music-tracks.json` 의 `gain` 이다. 효과음은 그대로다.
+- **파일 곡의 크기.** 파일 곡은 음악 전용 오디오 장치로 낸다. 효과음 장치에 섞지 않아 곡을 틀어도 효과음의 크기와 파형이 그대로다(2026-12-24 결정). 〈Return Vector〉 원본은 -14.7 LUFS이고, `music-tracks.json` 의 `gain` 1.08을 곱해 유튜브가 맞추는 -14 LUFS로 낸다. 음악 음량 100%에서 곡의 최고점은 0.61이다. 두 장치 모두 음악 때문에 압축기나 리미터를 더하거나 다른 소리를 줄이지 않는다. 음악 장치는 처음 재생을 누를 때 한 번 만들어 곡을 바꿔도 계속 쓴다. 곡을 멈추거나 앱을 내리면 쉬고 다시 틀면 깨어난다. 게임을 잠시 멈춰도 곡은 이어진다. [오디오 장치](src/audio/context.js)
 - **효과음의 크기.** 주포 발사음과 폭발음은 최대 크기로 내고, 다른 효과음은 압축기 뒤에서 30%로 낸다. 음악을 틀거나 멈춰도 바뀌지 않는다. [전투 효과음의 음량](../design/BATTLE-CANON.md#전투-효과음과-불길)을 따른다.
 - **음량 설정.** 전투는 TAB 명령의 가운데 `소리`, 탐색은 장소 이름을 눌러 연 목록의 `소리`에 있다. 터치는 기존 명령 단추 또는 장소 이름을 쓴다. 음악과 효과음은 따로 조절하고 끈다. 음악 음량은 유튜브 곡, 파일 곡, 패널의 BGM에 함께 적용한다. 탐색의 환경음과 단추 소리는 효과음 설정을 따른다. 시험실과 같은 `lq-game-mode-sound`에 네 값을 저장한다.
 - **iPhone.** Safari에서 웹 영상의 재생 크기는 기기 음량을 따른다. 게임 안의 음악 음소거와 파일 곡·패널 BGM의 음량은 게임 설정으로 조절한다. [Apple의 Safari 음량 안내](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html#//apple_ref/doc/uid/TP40009523-CH5-SW10)
 - **겹침.** 곡을 바꾸면 앞 곡의 액자나 조각을 먼저 걷어 유튜브 곡과 파일 곡이 함께 나지 않는다. 플레이어와 패널의 로파이 BGM은 한쪽을 켜면 다른 쪽을 멈춘다. 탭을 숨기면 플레이어가 멈춘다.
 - **출처.** 〈Return Vector〉는 미디어룸이 작곡하고 연주했다. 2026년 12월 24일 납품한 4판을 쓴다(simpleMediaRoom `projects/locationquest-argos-score-v4`, 커밋 `ed99af6`). Mac용 Logic의 기본 악기 음원(Vintage Strat, SoCal Kit, AP v1 Shaker)으로 연주했고 다른 곡의 녹음은 넣지 않았다. 게임과 영상에는 완성곡으로 쓴다.
-- **검사.** `npm run check:music` 이 Chromium과 WebKit에서 두 형식의 이음매, 단추의 동작, 받는 파일과 주포와 겹친 크기를 잰다. [검사](../verification/check-music-file.mjs)
+- **검사.** `npm run check:music` 이 Chromium과 WebKit에서 두 형식의 이음매, 단추의 동작, 받는 파일, 곡의 최고점을 재고, 효과음 장치의 출력이 곡을 틀기 전과 표본까지 같은지 본다. [검사](../verification/check-music-file.mjs)
 - **자리.** 손잡이로 옮기고 자리·곡·접은 상태를 기억한다. 좁은 화면은 ♪ 버튼으로 접힌 채 시작한다. 정지 그림(`still`), 측정(`measure`), 전경 판(`board`)과 다른 화면 안에 연 지도에는 두지 않는다.
 
 ## 시험실

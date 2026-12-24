@@ -23,7 +23,8 @@ test('파일 곡은 조각마다 두 형식이 있고 원본 WAV는 두지 않�
   const folder = new URL(`../../game-mode/public/audio/music/${filed.file}/`, import.meta.url), files = readdirSync(folder).sort();
   assert.deepEqual(files, Array.from({ length: filed.parts }, (_, i) => ['m4a', 'ogg'].map(kind => String(i).padStart(2, '0') + '.' + kind)).flat());
   for (const file of files) assert.ok(statSync(new URL(file, folder)).size < 400_000, file);
-  assert.ok(filed.gain > 0 && filed.gain <= .1);
+  // 푼 곡의 최고점은 0.563이다. 실제 파일의 최고점은 npm run check:music 이 잰다.
+  assert.ok(filed.gain >= 1 && filed.gain * .563 <= 1);
 });
 
 test('유튜브는 액자로만 연다: 지도와 게임 모드의 보안 정책이 스크립트를 열지 않는다', () => {
@@ -292,16 +293,16 @@ test('실곡 검사는 곡 끝에서 종료 알림과 함께 돌아갈 때만 �
   assert.equal(musicClockStep(sample(0, 291.5, 42), after), 'rewind');
 });
 
-/** 장치의 시계를 손으로 돌려 파일 곡의 예약을 본다. 게임의 장치는 한 문서에 하나라 시험들도 하나를 이어 쓴다. */
-const context = { sampleRate: 48000, destination: {} };
+/** 장치의 시계를 손으로 돌려 파일 곡의 예약을 본다. 음악 장치는 한 문서에 하나라 시험들도 하나를 이어 쓴다. */
+const context = { sampleRate: 48000, destination: {}, devices: 0 }, heard = {};
 async function fileDevice(t) {
   const sources = [], made = [], asked = [], told = [], param = () => ({ value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} });
-  Object.assign(context, { state: 'running', currentTime: 0, addEventListener() {}, async resume() {},
+  Object.assign(context, { state: 'running', currentTime: 0, addEventListener(name, run) { heard[name] = run; }, async resume() { if (!context.stuck) context.state = 'running'; }, async suspend() { context.state = 'suspended'; }, stuck: false,
     createGain: () => ({ gain: param(), connect: to => to, disconnect() {} }),
     createBufferSource() { const source = { connect: to => to, disconnect() {}, start(when, offset, length) { Object.assign(source, { when, offset, length }); }, stop(at) { source.stopped = at; } }; sources.push(source); return source; },
     createBuffer: (numberOfChannels, length, sampleRate) => { made.push(length); return { numberOfChannels, length, sampleRate, copyToChannel() {} }; },
     decodeAudioData: async () => ({ numberOfChannels: 2, length: 508800, sampleRate: 48000, getChannelData: () => new Float32Array(1) }) });
-  const globals = { window: { AudioContext: function () { return context; } }, document: { createElement: () => ({ canPlayType: () => '' }) },
+  const globals = { window: { AudioContext: function () { context.devices++; return context; }, addEventListener(name, run) { heard[name] = run; } }, document: { addEventListener(name, run) { heard[name] = run; }, createElement: () => ({ canPlayType: () => '' }) },
     fetch: async url => { asked.push(url.split('/').at(-1)); return new Response(new Uint8Array(8)); } };
   for (const [name, value] of Object.entries(globals)) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
@@ -368,8 +369,36 @@ test('파일 곡을 멈추면 그 자리를 돌려주고 더 받지 않으며, �
   const count = asked.length;
   await run(20);
   assert.equal(asked.length, count);
-  context.state = 'suspended';
+  context.stuck = true;
   song.play(filed, 100);
   await run(1.25);
   assert.deepEqual(told, ['playing', 'blocked']);
+});
+
+test('음악 장치는 한 번만 만들고, 멈추면 쉬고 다시 틀면 깨어나며, 앱을 내리면 바로 쉰다', async t => {
+  const { song, told, run, settle } = await fileDevice(t);
+  song.play(filed, 100);
+  await run(1);
+  song.halt();
+  assert.equal(context.state, 'running', '줄어드는 소리가 끝난 뒤에 쉰다');
+  await run(.25);
+  assert.equal(context.state, 'suspended');
+  song.play(filed, 100);
+  await settle();
+  assert.equal(context.state, 'running');
+  // 멈추자마자 다시 틀면 쉬지 않는다.
+  song.halt();
+  song.play(filed, 50);
+  await run(1);
+  assert.equal(context.state, 'running');
+  song.drop();
+  await run(.25);
+  assert.equal(context.state, 'suspended');
+  song.play({ ...filed }, 0);
+  await run(1);
+  assert.equal(context.state, 'running');
+  heard.pagehide?.();
+  assert.equal(context.state, 'suspended');
+  assert.equal(context.devices, 1);
+  assert.ok(!told.includes('failed'));
 });

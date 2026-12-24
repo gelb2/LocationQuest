@@ -1,5 +1,5 @@
 // 정본: [음악 플레이어](../game-mode/README.md#음악-플레이어)
-// 우리 서버에 둔 곡(〈Return Vector〉)을 실제 플레이어로 틀어, 조각과 반복의 이음매, 단추의 동작, 받는 파일, 주포와 겹친 크기를 잰다.
+// 우리 서버에 둔 곡(〈Return Vector〉)을 실제 플레이어로 틀어, 조각과 반복의 이음매, 단추의 동작, 받는 파일, 곡의 최고점과 효과음 장치의 출력을 잰다.
 // 소리는 스피커로 내지 않는다: 출력 앞에서 표본을 읽고 크기를 0으로 낮춘다. 유튜브 액자는 빈 쪽으로 대신해 밖으로 나가는 요청이 없다.
 // 사용: npm run check:music. 하나만 볼 때는 뒤에 chromium, webkit, webkit-m4a 가운데 하나를 적는다.
 import assert from 'node:assert/strict';
@@ -57,7 +57,9 @@ const origin = `http://127.0.0.1:${server.address().port}/`;
 /** 출력으로 나가는 소리를 읽어 두고 0으로 낮춰 내보낸다. */
 const listen = () => {
   const { connect, disconnect } = AudioNode.prototype, taps = new WeakMap();
-  window.heard = [];
+  // 효과음과 음악의 장치를 따로 듣는다.
+  window.heard = new Map(); window.devices = 0;
+  window.AudioContext = class extends AudioContext { constructor(...rest) { super(...rest); window.devices++; } };
   AudioNode.prototype.connect = function (to, ...rest) {
     if (!(to instanceof AudioDestinationNode) || to.context instanceof OfflineAudioContext) return connect.call(this, to, ...rest);
     if (!taps.has(to)) {
@@ -67,9 +69,9 @@ const listen = () => {
       taps.set(to, tap);
       to.context.audioWorklet.addModule('/tap.js').then(() => {
         const reader = new AudioWorkletNode(to.context, 'tap');
-        reader.port.onmessage = ({ data }) => { if (window.recording) window.heard.push(data); };
+        reader.port.onmessage = ({ data }) => { if (window.recording) window.heard.get(to.context).push(data); };
         connect.call(connect.call(tap, reader), quiet);
-        window.tapped = true;
+        window.heard.set(to.context, []);
       });
     }
     connect.call(this, taps.get(to), ...rest);
@@ -77,14 +79,14 @@ const listen = () => {
   };
   AudioNode.prototype.disconnect = function (...args) { if (taps.has(args[0])) args[0] = taps.get(args[0]); return disconnect.apply(this, args); };
   window.record = async seconds => {
-    window.heard = []; window.recording = true;
+    const parts = []; window.heard.set(musicAudioContext(), parts); window.recording = true;
     await new Promise(done => setTimeout(done, seconds * 1000));
     window.recording = false;
-    const all = new Float32Array(window.heard.length * 4096);
-    window.heard.forEach((part, i) => all.set(part, i * 4096));
-    // 게임 출력의 제한 곡선이 내는 일정한 값(-0.001)은 소리가 아니라서 뺀다.
-    const mean = all.reduce((sum, v) => sum + v, 0) / all.length;
-    return all.map(v => v - mean);
+    // 쉬는 장치는 표본을 내지 않는다.
+    if (!parts.length) return new Float32Array(1);
+    const all = new Float32Array(parts.length * 4096);
+    parts.forEach((part, i) => all.set(part, i * 4096));
+    return all;
   };
   window.loudness = async seconds => { const all = await window.record(seconds); return Math.sqrt(all.reduce((sum, v) => sum + v * v, 0) / all.length); };
   window.hide = hidden => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -108,6 +110,7 @@ async function check(engine) {
     const playing = on => page.waitForFunction(on => document.querySelector('.music-player').dataset.playing === String(on), on, { timeout: 10_000 });
     const seek = seconds => range.evaluate((input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }, seconds);
     const pick = async title => { await button('list').click(); await dock.locator('.music-list button', { hasText: title }).click(); };
+    const device = state => page.waitForFunction(state => musicAudioContext().state === state, state, { timeout: 5000 });
     const frames = () => dock.locator('iframe').count(), silent = async why => { await page.waitForTimeout(200); const left = await page.evaluate(() => loudness(.4)); assert.ok(left < 1e-6, `${engine}: ${why} ${left}`); };
 
     // 플레이어를 펴고 만지고 유튜브 곡을 틀어도 받지 않는다. 고르면 첫 조각과 다음 조각만 받는다.
@@ -119,7 +122,7 @@ async function check(engine) {
     await pick(song.title);
     await playing(true);
     assert.equal(await frames(), 0, '유튜브 액자가 남았습니다');
-    await page.waitForFunction(() => window.tapped);
+    await page.waitForFunction(() => window.heard.has(musicAudioContext()));
     await page.waitForTimeout(1500);
     assert.deepEqual(asked.map(name => name.slice(0, 2)), ['00', '01']);
     assert.equal(await dock.locator('.music-list a').count(), (await page.evaluate(() => tracks.length)) - 1);
@@ -142,15 +145,18 @@ async function check(engine) {
     await page.waitForTimeout(150);
     const stopped = await at();
     await silent('멈춤에서 소리가 납니다');
+    await device('suspended');
     assert.equal(await at(), stopped);
     await button('play').click();
     await playing(true);
+    await device('running');
     assert.ok(Math.abs(await at() - stopped) < 1.5, engine + ': 멈춘 자리에서 이어지지 않습니다');
     await seek(100);
     await page.waitForTimeout(1200);
     assert.ok(Math.abs(await at() - 101) < 1.2, engine + ': 옮긴 자리 ' + await at());
     await page.evaluate(() => hide(true));
     await playing(false);
+    await device('suspended');
     await page.evaluate(() => hide(false));
     await page.waitForTimeout(300);
     await playing(false);
@@ -164,7 +170,7 @@ async function check(engine) {
       await seek(from);
       await page.waitForTimeout(400);
       joins[name] = await page.evaluate(async ({ song, first, second }) => {
-        const all = await record(5), kind = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a', context = gameAudioContext(), rate = context.sampleRate;
+        const all = await record(5), kind = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a', context = musicAudioContext(), rate = context.sampleRate;
         const [one, two] = await Promise.all([first, second].map(async index => (await context.decodeAudioData(await (await fetch(`/game-mode/audio/music/${song.file}/${String(index).padStart(2, '0')}.${kind}`)).arrayBuffer())).getChannelData(0)));
         const length = song.seconds / song.parts * rate, edge = .1 * rate, win = Math.round(.2 * rate);
         /** 들은 소리 `from` 부터 0.2초가 조각의 어느 표본에서 왔는가. */
@@ -209,6 +215,7 @@ async function check(engine) {
     await page.waitForFunction(() => document.querySelector('.music-title').textContent === tracks[0].title);
     assert.equal(await frames(), 1);
     await silent('유튜브 곡으로 넘어간 뒤 파일 곡이 남았습니다');
+    await device('suspended');
     // 다음 곡 단추로 유튜브에서 이 곡으로 온다.
     await button('next').click(); await button('next').click();
     await playing(true);
@@ -222,46 +229,90 @@ async function check(engine) {
     await page.unroute('**/ReturnVector/**');
     await button('play').click();
     await playing(true);
+    // 곡을 멈추고 바꾸고 다시 틀어도 장치는 효과음 하나와 음악 하나다.
+    const devices = await page.evaluate(() => window.devices);
+    assert.ok(devices <= 2, `${engine}: 오디오 장치 ${devices}개`);
     assert.deepEqual(errors, []);
     return joins;
   } finally { await browser.close(); }
 }
 
-/** 게임의 주포·착탄을 그대로 돌린 최고점과, 푼 곡의 최고점. */
-async function loudest() {
+/** 게임의 주포·착탄 변주를 모두 낸 효과음 장치의 출력. `playing` 이면 파일 곡을 음악 음량 100%로 튼 채로 낸다. */
+async function effects(browser, playing) {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    // 두 번 돌린 출력을 견주게 임의 값의 차례를 고정한다.
+    let seed = 1;
+    Math.random = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+    // 먼저 만드는 효과음 장치만 파일로 돌리고, 음악 장치는 그대로 둔다.
+    const Real = window.AudioContext;
+    window.AudioContext = function (...rest) {
+      window.AudioContext = Real;
+      const context = window.offline = new OfflineAudioContext(2, 48000 * 41, 48000);
+      window.rendering = { start: context.startRendering.bind(context), resume: OfflineAudioContext.prototype.resume.bind(context) };
+      Object.defineProperty(context, 'state', { get: () => 'running' });
+      context.resume = async () => {};
+      return context;
+    };
+  });
+  await page.goto(origin);
+  await page.waitForFunction(() => window.audio);
+  const title = await page.evaluate(async () => {
+    await audio.lib.loadManifest(); audio.init(); await audio.lib.prepareEffects(); setVolume('music', 1); audio._applyMix();
+    // 변주는 먼저 풀린 차례로 담긴다. 두 번 모두 같은 변주를 내도록 소리의 내용으로 차례를 맞춘다.
+    const mark = buffer => buffer.getChannelData(0).reduce((sum, v) => sum + Math.abs(v), buffer.length);
+    for (const list of audio.lib.buffers.values()) list.sort((a, b) => mark(a) - mark(b));
+    mountMusicPlayer(document.body.appendChild(document.createElement('div')));
+    return tracks.find(item => item.file).title;
+  });
+  const dock = page.locator('.music-player');
+  await dock.hover();
+  await dock.locator('[data-do=list]').click();
+  if (playing) {
+    await dock.locator('.music-list button', { hasText: title }).click();
+    await page.waitForFunction(() => document.querySelector('.music-player').dataset.playing === 'true');
+  }
+  return page.evaluate(async playing => {
+    for (let i = 0; i < 4; i++) for (const [when, play] of [[1 + i * 4, () => audio.playCannonBlast(0)], [17 + i * 6, () => audio.playImpactExplosion(1)]]) offline.suspend(when).then(() => { play(); rendering.resume(); });
+    const heard = await rendering.start(), data = [0, 1].map(i => heard.getChannelData(i));
+    const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await new Blob(data).arrayBuffer()))].map(v => v.toString(16).padStart(2, '0')).join('');
+    let top = 0;
+    for (const part of data) for (const value of part) top = Math.max(top, Math.abs(value));
+    return { digest, top, music: playing && musicAudioContext() !== offline && musicAudioContext().state };
+  }, playing);
+}
+
+/** 곡을 틀기 전과 튼 뒤의 효과음 장치 출력, 그리고 푼 곡의 최고점. */
+async function outputs() {
   const browser = await launch('chromium');
   try {
-    const page = await browser.newPage();
-    await page.addInitScript(() => {
-      window.AudioContext = function () {
-        const context = window.offline = new OfflineAudioContext(2, 48000 * 41, 48000);
-        window.rendering = { start: context.startRendering.bind(context), resume: OfflineAudioContext.prototype.resume.bind(context) };
-        Object.defineProperty(context, 'state', { get: () => 'running' });
-        context.resume = async () => {};
-        return context;
-      };
-    });
+    const quiet = await effects(browser, false), loud = await effects(browser, true), page = await browser.newPage();
     await page.goto(origin);
-    await page.waitForFunction(() => window.audio);
-    return await page.evaluate(async () => {
-      const top = buffer => { let peak = 0; for (let i = 0; i < 2; i++) for (const value of buffer.getChannelData(i)) peak = Math.max(peak, Math.abs(value)); return peak; };
-      await audio.lib.loadManifest(); audio.init(); await audio.lib.prepareEffects(); audio._applyMix();
-      // 변주 네 개씩 모두 낸다.
-      for (let i = 0; i < 4; i++) for (const [when, play] of [[1 + i * 4, () => audio.playCannonBlast(0)], [17 + i * 6, () => audio.playImpactExplosion(1)]]) offline.suspend(when).then(() => { play(); rendering.resume(); });
-      const gun = top(await rendering.start()), song = tracks.find(item => item.file), decoder = new OfflineAudioContext(2, 1, 48000);
-      let music = 0;
-      for (let i = 0; i < song.parts; i++) music = Math.max(music, top(await decoder.decodeAudioData(await (await fetch(`/game-mode/audio/music/${song.file}/${String(i).padStart(2, '0')}.ogg`)).arrayBuffer())));
-      return { gun, music, gain: song.gain };
+    await page.waitForFunction(() => window.tracks);
+    const song = await page.evaluate(async () => {
+      const song = tracks.find(item => item.file), decoder = new OfflineAudioContext(2, 1, 48000), peaks = {};
+      for (const kind of ['ogg', 'm4a']) for (let i = 0; i < song.parts; i++) {
+        const buffer = await decoder.decodeAudioData(await (await fetch(`/game-mode/audio/music/${song.file}/${String(i).padStart(2, '0')}.${kind}`)).arrayBuffer());
+        for (let side = 0; side < 2; side++) for (const value of buffer.getChannelData(side)) peaks[kind] = Math.max(peaks[kind] ?? 0, Math.abs(value));
+      }
+      return { peaks, gain: song.gain };
     });
+    return { quiet, loud, ...song };
   } finally { await browser.close(); }
 }
 
 try {
   const only = process.argv[2], engines = ['chromium', 'webkit', 'webkit-m4a'].filter(name => !only || name === only);
-  const [{ gun, music, gain }, ...joins] = await Promise.all([loudest(), ...engines.map(check)]);
+  const [{ quiet, loud, peaks, gain }, ...joins] = await Promise.all([outputs(), ...engines.map(check)]);
   engines.forEach((engine, i) => { for (const [name, { gapMs, unevenDb, kind, rate }] of Object.entries(joins[i])) console.log(`${engine} ${kind} ${rate}Hz · ${name}: 틈 ${gapMs.toFixed(2)}ms, 이음매 크기 차 ${unevenDb.toFixed(2)}dB`); });
-  console.log(`주포·착탄 최고 ${gun.toFixed(3)} + 곡 최고 ${music.toFixed(3)} × ${gain} = ${(gun + music * gain).toFixed(3)}`);
-  assert.ok(gun + music * gain <= 1, '음악 음량 100%에서 주포와 겹치면 넘칩니다');
+  for (const [kind, top] of Object.entries(peaks)) {
+    console.log(`곡 최고 ${kind} ${top.toFixed(3)} × ${gain} = ${(top * gain).toFixed(3)}`);
+    assert.ok(top * gain <= 1, '음악 음량 100%에서 곡이 1을 넘습니다');
+  }
+  console.log(`효과음 장치의 주포·착탄 출력: 곡 없이 최고 ${quiet.top.toFixed(4)}, 곡과 함께 ${loud.top.toFixed(4)}, 표본 ${quiet.digest === loud.digest ? '모두 같음' : '다름'}`);
+  assert.equal(loud.music, 'running', '곡이 음악 장치에서 나지 않습니다');
+  assert.ok(quiet.top > .5, '주포 소리가 나지 않았습니다');
+  assert.equal(loud.digest, quiet.digest, '곡을 틀면 효과음 장치의 출력이 달라집니다');
 } finally {
   clearTimeout(limit);
   await Promise.allSettled([...opened].map(browser => browser.close()));
