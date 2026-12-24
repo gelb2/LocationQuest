@@ -95,6 +95,8 @@ import { wallSteps } from './street-walls.js';
 import { woodland } from '../mapped/woodland.js';
 import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
+import { shownParts } from './tile-shown.js';
+import { weaveQueue } from './tile-weave.js';
 import { trafficSteps } from './traffic.js';
 import { makeWalkers } from './walkers.js';
 import { groundCoverSteps } from './ground-cover.js';
@@ -922,14 +924,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt, words),
       function* (group) {
-        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && ((routes, cars, kindOf, seconds) => battle.drive?.(tile, routes, cars, kindOf, seconds)));
+        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && { meet: made => { tile.traffic = made; }, drive: seconds => battle.drive?.(tile, seconds), lost: index => battle.lostCars.get(tile.id)?.has(index) });
         traffic.light(profile.glow);
         tile.light.push(() => traffic.light(profile.glow));
         // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
         tile.tick.push(seconds => {
           // 셰이더를 준비하는 동안 켜면 화면에 그리며 엮느라 한 장에 165ms까지 멈춘다.
-          group.visible = !group.userData.warming && !group.userData.weaving && Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) < 700;
-          if (group.visible) traffic.update(seconds);
+          const far = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) >= 700;
+          if (hiding.put(group, 'far', far)) traffic.update(seconds);
         });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
@@ -940,7 +942,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.avoid?.(tile, x, z)));
+        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.cutOff?.(tile, x, z) ? [1e6, 0, 0] : battle.avoid?.(tile, x, z)));
         tile.tick.push((seconds, camera) => walkers(seconds, camera));
         yield;
         const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
@@ -1196,7 +1198,25 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // A part larger than the share goes up alone in a frame of its own.
   const uploadShare = 3e6;
   let uploaded = 0;
-  const arriving = [], warming = [];
+  const arriving = [], warming = [], hiding = shownParts();
+  /** 숨길 까닭을 푼다. 그림자 지도는 늘 다시 그리지 않으므로, 나온 묶음의 그림자를 이때 그린다. */
+  function reveal(group, why) {
+    hiding.free(group, why);
+    if (group.visible && group.parent?.visible) renderer.shadowMap.needsUpdate = true;
+  }
+  let weaveCamera, wove = 0;
+  /** 지도는 화면이 아니라 필름의 그림에 그리므로 그 그림을 걸어 두고 엮어야 같은 셰이더가 나온다. */
+  const weaving = weaveQueue(batch => {
+    const target = renderer.getRenderTarget();
+    renderer.setRenderTarget(film.picture);
+    try { return renderer.compileAsync(batch, weaveCamera, scene); } finally { renderer.setRenderTarget(target); }
+  }, { hold: hiding.hold, free: reveal });
+  function weaveParts(camera) {
+    const began = performance.now();
+    weaveCamera = camera;
+    weaving.advance(2);
+    wove = performance.now() - began;
+  }
   function enqueue(tile, part) {
     tile.arriving = (tile.arriving ?? 0) + 1;
     arriving.push({ tile, ...part });
@@ -1293,17 +1313,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.add(group, false, tile);
     keepOnGpuOnly(group, arrays);
     tile.group.updateMatrixWorld(true);
-    battle?.joined(tile, group, preparingView || !tile.streamSurface || tile.flightWarmed === true || flightFocus !== undefined);
+    battle?.joined(tile, group);
+    // 움직이는 동안 새로 선 묶음은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다. 막 뒤에서 준비하는 조각은 화면을 열기 전에 엮는다.
+    if (lastTime > 0 && !preparingView && tile.streamSurface && !tile.flightWarmed && flightFocus === undefined && !tile.redrawn) weaving.hold(tile, group);
     tile.light.forEach(light => light());
     if (apart) {
       // 조각 하나의 버퍼가 40MB 까지 간다. 숨긴 채 몇 프레임에 나눠 올리고 다 올라가면 보인다.
       const parts = [];
-      group.visible = false;
-      group.userData.sending = true;
+      hiding.hold(group, 'sending');
       surfaceBuffers.each(group, uploadShare, part => parts.push({ tile, ...part }), () => {
-        delete group.userData.sending;
-        group.visible = !group.userData.weaving;
-        if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
+        reveal(group, 'sending');
       });
       tile.arriving = (tile.arriving ?? 0) + parts.length;
       arriving.unshift(...parts);
@@ -1311,8 +1330,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     if (send) surfaceBuffers.upload(group);
     if (tile.flightWarmed && group.visible) {
-      group.visible = false;
-      group.userData.warming = true;
+      hiding.hold(group, 'warming');
       warming.push({ tile, group });
     }
     if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
@@ -1770,9 +1788,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (tile.state === 'gone') continue;
         return warmMeshes([group], camera, output, schedule, () => closed || tile.state === 'gone').then(() => {
           if (closed || tile.state === 'gone') return;
-          delete group.userData.warming;
-          group.visible = true;
-          if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
+          reveal(group, 'warming');
         });
       }
     },
@@ -1797,14 +1813,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     warmExplore(camera, output, schedule, made) {
       const roots = made ?? scene.children.filter(object => object !== world);
       if (!made) for (const tile of tiles.values()) if (tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, undefined, made ? undefined : new Set());
+      const warm = warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, undefined, made ? undefined : new Set());
+      return made ? warm : warm.then(weaving.release);
     },
     warmBattleScene(camera, output, schedule, unitsOnly, onBatch) {
       if (unitsOnly) return warmMeshes([scene], camera, output, schedule, () => closed, true, unitLayer);
       const roots = scene.children.filter(object => object !== world);
       roots.push(letters);
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
-      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch);
+      return warmMeshes(roots, camera, output, schedule, () => closed, false, undefined, battleDrawn, undefined, onBatch).then(weaving.release);
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. */
     async prepareBattleView(camera, target, schedule, progress, tank = target, until = signal) {
@@ -1927,6 +1944,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     fly(camera, target, seconds = 0, landing = false, destination) {
       retire.advance();
+      weaveParts(camera);
       collection.advance();
       cameraTarget.copy(target);
       reach.aim(target, flightReach);
@@ -1956,12 +1974,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!landing) lighting.follow(camera, true, true);
     },
     cover,
+    /** 이 장에서 새 조각의 셰이더를 엮은 시간(ms). */
+    get wove() { return wove; },
     collection: collection.counts,
     arrays: arrays?.counts,
     /** 로딩이 남긴 쓰레기를 장면을 열기 전에 비운다. */
     settleMemory: () => touch ? collection.whole() : undefined,
+    /** 셰이더를 엮느라 숨긴 묶음이 남아 있으면 참이다. 지도는 그동안 그림을 이어 그린다. */
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();
+      weaveParts(camera);
       collection.advance(battleView ? performance.now() : undefined);
       if (arrays && performance.now() - settled > 1000) { settled = performance.now(); arrays.settle(); }
       // 첫 화면, 탐색, 전투가 같은 지도를 쓴다. 시작 주소의 모드는 전환 뒤에도 바뀌지 않는다.
@@ -2035,7 +2057,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       sky.follow(camera);
       film.settle(ground(target.x, target.z), seconds);
       lighting.follow(camera, casting, arrivedFromFlight);
-      return false;
+      return weaving.hidden > 0;
     },
     light,
     /** Draws the river's mirror before the picture when some of a river near where the camera looks is in the camera's view.
@@ -2081,7 +2103,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       world.add(ghost);
       ghosts.set(id, ghost);
       close(old);
-      open(id);
+      // 고친 건물은 옛 벽을 걷는 그 장에 바로 보인다.
+      if (open(id)) tiles.get(id).redrawn = true;
       return true;
     },
     onDrawn(listener) { drawnTo = listener; },

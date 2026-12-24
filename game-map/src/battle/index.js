@@ -115,7 +115,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => ford.dispose());
   lifetime.defer(() => ford.mesh.removeFromParent());
   scene.draw(ford.mesh);
-  const { tracks } = wireField(renderer, world, start, flight, prepared?.cars, lifetime);
+  const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
   for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
@@ -332,7 +332,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const meter = openFrameMeter({ renderer, element: document.getElementById('battle-meter') });
   lifetime.defer(() => meter.dispose());
   function step(now) {
-    field.weaveNext(2);
     const dt = clock.step(now, held || paused || debriefHeld);
     if (dt === undefined) { meter.pause(); rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
     meter.begin(now);
@@ -495,7 +494,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     abortSortie() { return debrief.abort(); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
-      field.weaveOpen();
       hooks.keepTile = field.keepRuins;
       armory.refresh();
       equip();
@@ -503,6 +501,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       if (escort) escort.draw.group.visible = true;
       batches.leave(false);
       field.startDrivers();
+      field.enterStreets();
       paused = entered = true;
     },
     activate() {
@@ -530,7 +529,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
-      field.weaveClose();
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
       hooks.keepTile = undefined;
       debrief.stop();

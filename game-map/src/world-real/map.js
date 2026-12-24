@@ -550,7 +550,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       applySize();
       explored ||= !battle;
       const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
+      const weaving = world.update(now * .001, camera, reduced, target, casting, battle?.view);
       if (!battle) route.follow(camera);
       route.draw(!battle);
       const near = !battle && close && camera.isPerspectiveCamera;
@@ -560,7 +560,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       measure?.before();
       world.beforePicture(camera);
       if (!flyover) ads?.update(now, camera, reduced, battle?.held);
-      const trace = battle?.trace, filmAt = trace && performance.now();
+      const trace = battle?.trace;
+      trace?.cost('tileCompile', performance.now() - world.wove);
+      const filmAt = trace && performance.now();
       trace?.beginGpu();
       battle?.drawn.begin();
       try { world.film.render(world.scene, camera, now * .001, target); }
@@ -571,7 +573,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (!flyover) ads?.measure(now, camera, world.film.picture.depthTexture);
       if (!battle) markers.draw(camera, active, near);
       measure?.after(now);
-      dirty = reflectionUpdated;
+      dirty = weaving;
       if (!battle && !world.board && last && !reduced) budget.frame(now - last);
       last = now;
     }

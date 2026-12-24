@@ -422,9 +422,13 @@ export function wireStreets(renderer, world, cars, lifetime) {
     lay('flat ' + car.kind + ' ' + wayOf(tankRoot.rotation.y, at), at, zero, burnt);
     audio.playVehicleCrush(false);
   };
+  /** 끊긴 다리 위에는 사람이 없다. 부서진 자리는 탐색에도 남으므로 투입과 상관없이 답한다. */
+  const cutOff = (tile, x, z) => {
+    x += tile.offset[0]; z += tile.offset[1];
+    return field.cellOf(x, z).some(b => b.isDeck && b.state !== 'intact' && field.gap(b, x, z) < 1);
+  };
   const avoid = (tile, x, z) => {
     const [ox, oz] = tile.offset;
-    for (const b of field.cellOf(x + ox, z + oz)) if (b.isDeck && b.state !== 'intact' && field.gap(b, x + ox, z + oz) < 1) return [1e6, 0, 0];
     let moved;
     for (const h of heavies) {
       const dx = x + ox - h.x, dz = z + oz - h.z, d = Math.hypot(dx, dz), keep = h.r + 5, far = keep * 2.2;
@@ -543,8 +547,11 @@ export function wireStreets(renderer, world, cars, lifetime) {
       tilt(dt);
       drawTrees();
     },
+    /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */
+    enterStreets() { hooks.avoid = avoid; },
     /** 탐색으로 나갈 때 부른다. 쓰러지던 것은 마저 눕고, 사람은 보이지 않는 전차를 피하지 않는다. */
     leaveStreets() {
+      hooks.avoid = undefined;
       tilt(60, false);
       drawTrees();
       obstacles.clear(); heavies.length = 0;
@@ -556,11 +563,12 @@ export function wireStreets(renderer, world, cars, lifetime) {
       return again;
     },
   };
-  const links = { keep, avoid, planted };
-  const previous = { keep: hooks.keep, avoid: hooks.avoid, planted: hooks.planted };
+  const links = { keep, planted, cutOff };
+  const previous = { keep: hooks.keep, planted: hooks.planted, cutOff: hooks.cutOff };
   Object.assign(field, api);
   Object.assign(hooks, links);
   lifetime.defer(() => {
+    if (hooks.avoid === avoid) hooks.avoid = undefined;
     // 타일 종료 콜백은 파괴 모형을 회수한 뒤 호출될 수 있다.
     for (const key of Object.keys(links)) if (hooks[key] === links[key]) hooks[key] = previous[key];
     for (const key of Object.keys(api)) if (field[key] === api[key]) {

@@ -42,9 +42,9 @@ test('이미 정한 압축 파일과 다른 조각 및 좌표를 바꾸지 못�
 });
 
 test('맞닿은 조각이 꺼졌거나 셰이더를 기다리며 숨어 있으면 번호를 돌려준다', () => {
-  const tile = (state, visible, ...parts) => ({ state, group: { visible, children: parts.map(weaving => ({ userData: { weaving } })) } });
+  const tile = (state, visible, ...parts) => ({ state, group: { visible, children: parts.map(why => ({ userData: why ? { held: new Set([why]) } : {} })) } });
   const see = tiles => { globalThis.window = { __battle: { field: { tiles: new Map(tiles) } } }; try { return neighboursShown(id); } finally { delete globalThis.window; } };
-  assert.deepEqual(see([[id, tile('built', true)], ['-18_5', tile('built', true, undefined)], ['-20_6', tile('built', true)]]), [2, []]);
-  assert.deepEqual(see([['-18_5', tile('built', false)], ['-20_6', tile('built', true, undefined, true)], ['-19_4', tile('built', true)]]), [3, ['-18_5', '-20_6']]);
+  assert.deepEqual(see([[id, tile('built', true)], ['-18_5', tile('built', true, undefined, 'far')], ['-20_6', tile('built', true)]]), [2, []]);
+  assert.deepEqual(see([['-18_5', tile('built', false)], ['-20_6', tile('built', true, undefined, 'weaving')], ['-19_4', tile('built', true)]]), [3, ['-18_5', '-20_6']]);
   assert.deepEqual(see([['-18_5', tile('building', false)], ['-16_5', tile('built', false)]]), [0, []], '짓는 중인 조각과 먼 조각은 세지 않는다');
 });
