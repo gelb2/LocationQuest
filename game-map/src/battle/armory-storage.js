@@ -2,6 +2,7 @@
 // 무장고 레코드 하나를 읽고 쓴다. IndexedDB 가 1차이고 localStorage 사본을 함께 적는다. 둘 다 없으면 메모리만 쓴다.
 export const DB_NAME = 'lq-argos-armory', STORE_NAME = 'state', DB_VERSION = 1, RECORD_KEY = 'armory';
 export const MIRROR_KEY = 'lq.armory';
+/** 저장소가 이 시간(ms) 안에 답하지 않으면 localStorage 사본만 쓴다. 뒤로 내렸다 돌아온 앱에서 연결이 끊긴 채 답이 없을 때가 있다. */
 const OPEN_TIMEOUT_MS = 3000;
 
 const factory = globalThis.indexedDB;
@@ -42,8 +43,9 @@ export function createArmoryStorage({ idb = factory, local = browserStore() } = 
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, mode);
       const request = work(tx.objectStore(STORE_NAME));
-      tx.oncomplete = () => resolve(request.result);
-      tx.onabort = tx.onerror = () => reject(tx.error);
+      const timer = setTimeout(() => { broken = true; reject(new Error('저장소가 답하지 않음')); }, OPEN_TIMEOUT_MS);
+      tx.oncomplete = () => { clearTimeout(timer); resolve(request.result); };
+      tx.onabort = tx.onerror = () => { clearTimeout(timer); reject(tx.error); };
     });
   }
 
@@ -55,6 +57,8 @@ export function createArmoryStorage({ idb = factory, local = browserStore() } = 
   }
 
   return {
+    /** 사본만 바로 적는다. */
+    mirror,
     async load() {
       let stored = null;
       if (!broken) {
@@ -75,7 +79,7 @@ export function createArmoryStorage({ idb = factory, local = browserStore() } = 
         if (!db) return copied || !local;
         await run(db, 'readwrite', store => store.put(value, RECORD_KEY));
         return true;
-      } catch { opening = undefined; return false; }
+      } catch { opening = undefined; return broken && copied; }
     },
   };
 }
