@@ -69,9 +69,54 @@ def choose(field, items, reason_fn):
     return chosen, seen_of(rows, field, chosen["l"] if chosen else None), (down_of(field, chosen["l"]) if chosen else None)
 
 
+def settle_squashed(g, h, f, hs, fs, use):
+    """A pair of five floors or more with less than 2 m a floor cannot stand, so one of its two numbers is wrong. Returns (height, floors) with the
+    wrong one replaced by the next source that fits, or None for it when no source does (build_entry then computes it from the other).
+    An annex that carries the main building's floors loses the floors. A building whose floors another source confirms loses the height."""
+    count, area = f["v"], g["area"] or 0
+    fits = lambda height, floors: rules.height_reason(height["v"], floors["v"], use) is None
+    near = lambda a, b: abs(a - b) <= max(1, .15 * b)
+    others = [c for c in fs if c is not f and c["l"] in "rno"]
+    digital = next((c for c in others if c["l"] == "n"), None)
+
+    def floors_wrong():
+        for c in fs:
+            if c is not f and not near(c["v"], count) and fits(h, c):
+                break
+        else:
+            c = None
+        f["reason"] = "squashed"
+        return h, c
+
+    if f["l"] == "s":  # the shops of the whole lot give the highest floor of its largest building
+        return floors_wrong()
+    same = [x for x in g.get("neighbours", []) if x["floors"] == count and x["height"] and x["area"] and rules.height_reason(x["height"], count, use) is None]
+    if not digital and any(x["rel"] != "touch" and x["floors"] == count and x["area"] >= 2 * area for x in g.get("neighbours", [])):
+        return floors_wrong()
+    backed = [c for c in fs if c is not f and c["l"] in "rnoal" and near(c["v"], count)]
+    if not backed and any(x["rel"] == "parcel" and x["area"] >= 2 * area and x["floors"] and x["floors"] < count for x in g.get("neighbours", [])):
+        return floors_wrong()
+    name = (g["props"] or {}).get("name")
+    if g["reg"] is None and name and any(x["rel"] == "touch" and x.get("name") == name for x in same):
+        return floors_wrong()
+    other = [c for c in others if not near(c["v"], count)]
+    # one source with both numbers, which fit each other: the register alone is enough, OSM needs the digital map's floors beside it
+    pair = next(((x, c) for c in others if c["v"] != count and (c["l"] == "r" or c in other) for x in hs if x["l"] == c["l"] and c["l"] != "n" and fits(x, c)), None)
+    if pair and (pair[1]["l"] == "r" or sum(near(c["v"], pair[1]["v"]) for c in other) > 1):
+        f["reason"] = h["reason"] = "squashed"
+        return pair
+    # the register repeats V-World's row, so only OSM, the apartment list and the solar grading speak for the floors against the digital map
+    if digital in other and digital["v"] >= g["topShopFloor"] and fits(h, digital) and not any(c["l"] in "oal" for c in backed):
+        f["reason"] = "squashed"
+        return h, digital
+    h["reason"] = "squashed"
+    twins = {c["ref"] for c in fs if c["l"] == "N" and c["v"] == count}
+    return next((c for c in hs if c is not h and c["reason"] is None and fits(c, f) and (c["l"] != "N" or c["ref"] in twins)), None), f
+
+
 def joint_height_floors(g, heights, floors, use):
     """EDITOR-PLAN 21.3: a V-World value that is not 0 is taken whatever the register, the shops or the floor/height ratio say; those only set
-    `differs`. The other sources fill what V-World lacks, and only a height and floor count that agree with each other are paired."""
+    `differs`. The one exception is a pair no building can have (rules.squashed, settle_squashed). The other sources fill what V-World lacks, and only a height and floor count that agree with each other are paired."""
     top = g["topShopFloor"]
     for c in floors:
         c["reason"] = c["reason"] or rules.floors_reason(c["v"], 0)  # a shop on a higher floor is only recorded (differs); it rejects no source
@@ -109,11 +154,14 @@ def joint_height_floors(g, heights, floors, use):
             ff = next((x for x in fs if hh and x["l"] == hh["l"]), fs[0] if fs else None)
             pair, incoherent = (hh, ff), bool(hh and ff)
         h, f = pair or (None, None)
+    if h and f and rules.squashed(h["v"], f["v"]):
+        h, f = settle_squashed(g, h, f, hs, fs, use)
+        incoherent = True
     for c in hs:
-        if c is not h and c["l"] != "v" and f is not None and rules.height_reason(c["v"], f["v"], use):
+        if c is not h and c["l"] != "v" and c["reason"] is None and f is not None and rules.height_reason(c["v"], f["v"], use):
             c["reason"] = "floors_mismatch"
     for c in fs:
-        if c is not f and c["l"] != "v" and h is not None and rules.height_reason(h["v"], c["v"], use):
+        if c is not f and c["l"] != "v" and c["reason"] is None and h is not None and rules.height_reason(h["v"], c["v"], use):
             c["reason"] = "height_mismatch"
     return h, f, incoherent
 
@@ -281,6 +329,12 @@ def build_entry(g, table, user=None):
 
     # --- floors and height
     h, f, incoherent = joint_height_floors(g, ht, fl, use_text)
+    under = g.get("ngiiUnder")
+    if h is None and f is None and under and (under["floors"] or 0) > 0:
+        # nothing gave a height or a floor count: the floors of the digital map's outline this building stands under
+        f = cand("n", under["floors"], under["id"], note=f"수치지도 윤곽이 이 건물의 {under['cover'] * 100:.0f}%를 덮음")
+        fl[:] = [c for c in fl if c["l"] != "n"] + [f]
+        notes.append(f"층수·높이 자료 없음: 이 건물의 {under['cover'] * 100:.0f}%를 덮는 수치지도 윤곽의 {under['floors']}층을 씀")
     facts = {}
     floors = {"use": None, "from": None, "seen": [], "differs": False, "down": None}
     height = {"use": None, "from": None, "seen": [], "differs": False, "down": None}
@@ -315,14 +369,6 @@ def build_entry(g, table, user=None):
         floors.update(use=value, **{"from": "H"}, down=down_of("floors", "H"))
         fl.append(cand("H", value, f"{height['use']}/{per}"))
         notes.append(f"층수 없음: 높이 {height['use']} ÷ 층높이 {per} ({per_key})")
-    elif h is None and f is None and g.get("gba") and g["gba"]["height"] > 2:
-        value = round(g["gba"]["height"], 2)
-        ht.append(cand("g", value, f"gba/{g['gba']['id']}", note="GlobalBuildingAtlas"))
-        height.update(use=value, **{"from": "g"}, down=down_of("height", "g"))
-        floors_value = max(1, round(value / per))
-        floors.update(use=floors_value, **{"from": "H"}, down=down_of("floors", "H"))
-        fl.append(cand("H", floors_value, f"{value}/{per}"))
-        notes.append(f"층수·높이 자료 없음: GlobalBuildingAtlas 높이 {value}m, 층수는 높이로 계산")
     elif h is None and f is None:
         value = 3.8 if area < 120 else 5.2
         floors.update(use=1, **{"from": "x"}, down=down_of("floors", "x"))

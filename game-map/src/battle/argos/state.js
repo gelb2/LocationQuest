@@ -1,6 +1,7 @@
 import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';
-import { argosCopy, argosLine } from '../copy/argos.js';
+import { argosCopy, argosLine, argosMemories } from '../copy/argos.js';
+import { isMemoryId } from '../copy/talks.js';
 import { fill, letterPace, placeName } from '../copy/index.js';
 import { isTickerId, landsKept, maskOf, recentKept, remember, tickerPlan } from '../copy/ticker.js';
 import { layPages, layTalk, talkRecord, talkTrack } from './talk.js';
@@ -15,7 +16,7 @@ const reconTargets = rules.places.filter(node => node.tier === 'PASS_THROUGH').m
   return { node, distance: (east - sillimEast) ** 2 + (north - sillimNorth) ** 2 };
 }).sort((a, b) => b.distance - a.distance).map(({ node }) => node);
 const districts = new Set(rules.empty.districts);
-const memoryIds = new Set(rules.memories.map(item => item.id));
+const memoryIds = { has: isMemoryId };
 const { news, stages } = rules;
 const linked = new Map(rules.linked.map(item => [item.id, item]));
 const [stage1, stage2, stage3] = stages.map(item => item.id);
@@ -136,8 +137,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   lastMemory = state.recalled.at(-1);
   /** 아직 열지 않은 기억에서 하나를 고른다. 모두 열었으면 처음부터 돌고, 바로 앞의 것은 잇따라 내지 않는다. */
   function nextMemory() {
-    const pool = rules.memories;
-    if (state.recalled.length >= pool.length) state.recalled.length = 0;
+    const pool = argosMemories();
+    if (pool.length && pool.every(item => state.recalled.includes(item.id))) state.recalled.length = 0;
     let left = 0;
     for (let i = 0; i < pool.length; i++) if (!state.recalled.includes(pool[i].id) && pool[i].id !== lastMemory) left++;
     let turn = Math.floor(random() * left);
@@ -158,6 +159,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     return true;
   }
   function fieldLog(line, combat = false) {
+    if (!line) return;
     // 실제 거리와 피격 횟수가 다른 문구를 전투가 끝날 때까지 쌓아 두지 않는다.
     for (const [text, at] of fieldTimes) if (now - at >= 5000) fieldTimes.delete(text);
     if (!fieldLines.has(line) && now - (fieldTimes.get(line) ?? -Infinity) >= 5000) fieldLines.set(line, { lines: [line], combat });
@@ -166,7 +168,8 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     if (!hostileBatch) return;
     const { count, names } = hostileBatch;
     if (count > 4) names[3] = '+' + (count - 3);
-    hostileLogs.push({ lines: [argosLine('hostile', { COUNT: count > 1 ? ' x' + count : '', NAMES: names.join(', ') })], combat: true });
+    const line = argosLine('hostile', { COUNT: count > 1 ? ' x' + count : '', NAMES: names.join(', ') });
+    if (line) hostileLogs.push({ lines: [line], combat: true });
     hostileBatch = undefined;
   }
   function hostileUnit(country, name) {
@@ -465,7 +468,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       const each = item.duration ? item.duration / Math.max(1, count) : 575;
       activeLog = { ...item, lines, index: 0, each, at: now, shown: -1 };
       // 말풍선으로 읽는 기록은 장소를 훑는 시간만 지킨다. 다음 이동은 이 시간이 끝나면 시작한다. 장소가 아닌 기록은 기다리지 않는다.
-      if (item.aloft) { readAloft(item); activeLog.until = item.whole && !item.place ? now : now + each * count; } else view.logOpen();
+      if (item.aloft) { readAloft(item); activeLog.until = item.whole && !item.place ? now : now + (item.duration || each * count); } else view.logOpen();
     }
     const item = activeLog;
     if (item.aloft && now < item.until) return;
