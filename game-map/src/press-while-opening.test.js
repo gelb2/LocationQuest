@@ -1,0 +1,118 @@
+// 정본: [화면 배치](../../design/UI-CANON.md#화면-배치)
+// 3D 지도를 여는 중에 누른 투입이 버려지지 않는지, 진짜 지도 여닫기와 모드 바꾸기를 이어서 본다.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { modeChanger } from './mapped/change-mode.js';
+import { mapOpening } from './mapped/opening/index.js';
+
+const none = () => {}, later = () => new Promise(done => setTimeout(done, 1));
+const settle = async () => { for (let i = 0; i < 8; i++) await later(); };
+const operation = { origin: { at: [0, 0] }, seed: 7 };
+
+/** `apart` 는 한 번에 한 모드만 들고 있는 휴대폰 크기, 아니면 데스크톱 크기다. `battle` 은 전투 주소로 연 페이지다. */
+function page(t, { apart, battle = false } = {}) {
+  const calls = [], gates = [], old = { document: globalThis.document, location: globalThis.location, history: globalThis.history, addEventListener: globalThis.addEventListener };
+  const box = () => { const names = new Set(), one = new EventTarget(); return Object.assign(one, { classList: { add: name => names.add(name), remove: name => names.delete(name), contains: name => names.has(name) }, remove() { host.list = host.list.filter(item => item !== one); } }); };
+  const host = { list: [], dataset: {}, get firstElementChild() { return this.list[0]; }, append(one) { this.list.push(one); }, replaceChildren(...all) { this.list = all; }, querySelector() { return this.list.find(one => one.classList.contains('mode-staged')); } };
+  globalThis.document = { hidden: false, createElement: box, querySelector: () => null };
+  globalThis.location = { pathname: '/game-map/index.html', search: '', reload: none };
+  globalThis.history = { state: null, pushState: none, replaceState: none };
+  globalThis.dispatchEvent ??= none;
+  t.after(() => Object.assign(globalThis, old));
+  const scene = name => ({ name, lite: name === '3D', manifest: { originWgs84: [127, 37], bounds: [-100, -100, 100, 100] }, places: { landmarks: [] } });
+  const covers = { now: 0 }, cover = () => { covers.now++; calls.push('막'); let open = true; return { close() { if (open) { open = false; covers.now--; } } }; };
+  let modes;
+  const map = mapOpening({ host, onBoot: none, places: { upcoming: Promise.resolve({}), configuration: new URLSearchParams(), inCity: () => false },
+    files: { load: async () => ({ tiles: {}, regions: { jongno: [200000, 550000] }, grid: { west: 199520, north: 550480, size: 960 } }), places: async () => scene('3D'), scene: async () => scene('2D'), ring: async () => undefined, dropScene: none, dropRing: none },
+    page: { settled: undefined, leaving: none, refuses2d: () => false, wantsTiles: () => true, needsTiles: () => undefined, starting: next => calls.push(next + ' 여는 중'), forget: none, restored: none, goal: none, region: () => 'jongno', modules: async () => ({}), prepare: none, placed: none, sun: none, whole: async () => {}, uncover: none, opened: none, handOver: none,
+      shown: (candidate, { next }) => calls.push(next + ' 보임'), returned: none, failed: (next, failure) => calls.push('실패 화면'), ended: () => modes.visits.resume(),
+      // 지도 열기를 일부러 늦춘다. 문을 열어야 다음으로 간다.
+      make: async (module, mount, { next }) => { await new Promise((open, fail) => gates.push({ next, open, fail })); return { name: next, tiled: next === '3d', view: none, light: none, looking: () => [0, 0], suspend: none, snapshot: none, destroy: none,
+        mode: next === '3d' ? { battleReady: true, setBattle: on => calls.push(on ? '전투' : '탐색'), beginBattle: none, stageExplore: async () => {}, mix: none, abortSortie: none } : undefined }; } } });
+  let depart;
+  const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, index: async () => ({}), placeOf: () => [37, 127], release: none,
+    choose: async ({ cancelled }) => { calls.push('작전 창'); const chosen = await new Promise(done => { depart = done; }); return cancelled() ? undefined : chosen; } };
+  const raised = [];
+  const field = { guard: {}, broken: false, broke: () => calls.push('전투 준비 실패'), over: none, drop: none, raise: async (mode, { operation }) => { raised.push(operation); } };
+  const button = { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } };
+  modes = modeChanger({ battle, map, plan, field, fade: async (shot, night, mix, swap) => { for (const step of swap()) void step; }, apart, day: {}, host, cover, button, address: () => '?', page: { leaving: none, prefetch: none, say: text => calls.push(text), controls: none, aside: none, fold: none, rename: none } });
+  return { calls, covers, map, modes, raised, depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
+}
+
+for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기', false]]) {
+  test(`3D 지도를 여는 중에 투입하고 출발하면, 다 열린 뒤 고른 작전으로 전투가 시작된다 (${size})`, async t => {
+    const { calls, covers, map, modes, raised, depart, gate } = page(t, { apart });
+    map.choose('3d');
+    const opening = await gate('3d');
+    modes.press(true); await settle();
+    depart(); await settle();
+    assert.equal(map.loading, '3d');
+    assert.equal(covers.now, 1, '기다리는 동안 로딩 막을 덮는다');
+    assert.deepEqual(raised, []);
+    opening.open(); await settle();
+    assert.deepEqual(raised, [operation]);
+    assert.equal(modes.battle, true);
+    assert.equal(covers.now, 0);
+    assert.equal(calls.filter(call => call === '전투').length, 1);
+  });
+
+  test(`기다리던 3D 지도를 열지 못하면 막을 걷고 실패 화면을 남긴다 (${size})`, async t => {
+    t.mock.method(console, 'error', none);
+    const { calls, covers, map, modes, raised, depart, gate } = page(t, { apart });
+    map.choose('3d');
+    const opening = await gate('3d');
+    modes.press(true); await settle();
+    depart(); await settle();
+    opening.fail(new Error('지도 자료를 읽지 못했습니다.')); await settle();
+    assert.deepEqual([calls.at(-1), raised, modes.battle, covers.now, map.renderer], ['실패 화면', [], false, 0, null]);
+  });
+
+  test(`기다리는 중에 뒤로 가거나 다른 지도와 동네를 고르면 나중에 고른 것을 따른다 (${size})`, async t => {
+    for (const later of ['뒤로', '2D', '동네']) {
+      const { map, modes, raised, covers, depart, gate } = page(t, { apart });
+      map.choose('3d');
+      const opening = await gate('3d');
+      modes.press(true); await settle();
+      depart(); await settle();
+      if (later === '뒤로') modes.visits.visit(new URLSearchParams('view=2d'));
+      else if (later === '2D') map.choose('2d');
+      else modes.dismiss();
+      opening.open();
+      if (later !== '동네') (await gate('2d')).open();
+      await settle();
+      assert.deepEqual([later, raised, modes.battle, covers.now, map.mode], [later, [], false, 0, later === '동네' ? '3d' : '2d']);
+    }
+  });
+}
+
+test('2D 지도를 여는 중에 뒤로 가서 전투 주소를 고르면, 다 열린 뒤 전투로 바꾼다', async t => {
+  const { map, modes, raised, gate } = page(t, { apart: false });
+  map.choose('2d');
+  const flat = await gate('2d');
+  modes.visits.visit(new URLSearchParams('view=3d&battle=1')); await settle();
+  flat.open(); await settle();
+  (await gate('3d')).open(); await settle();
+  assert.deepEqual([raised.length, modes.battle, map.mode], [1, true, '3d']);
+});
+
+test('전투 주소를 여는 중에 누른 도시 탐색도 다 열린 뒤 따른다', async t => {
+  const { map, modes, gate } = page(t, { apart: false, battle: true });
+  map.choose('3d');
+  const opening = await gate('3d');
+  modes.press(true); await settle();
+  opening.open(); await settle();
+  assert.equal(modes.battle, false);
+});
+
+test('여는 중인 지도를 다시 고르면 새로 열지 않고 그 지도를 함께 기다린다', async t => {
+  const { calls, map, gate } = page(t);
+  map.choose('3d');
+  const opening = await gate('3d');
+  let ready = false;
+  const again = map.choose('3d').then(() => { ready = true; });
+  await settle();
+  assert.equal(ready, false);
+  opening.open(); await again;
+  assert.equal(map.renderer.name, '3d');
+  assert.equal(calls.filter(call => call === '3d 여는 중').length, 1);
+});

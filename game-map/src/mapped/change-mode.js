@@ -10,10 +10,15 @@ const never = () => new Promise(() => {});
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
  * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
-  let switching = false, outdated = false, opening;
+  let switching = false, outdated = false, opening, picked = 0;
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
   const looking = () => map.coords(map.renderer?.looking?.());
 
+  /** 여는 중인 지도를 기다린다. 전투로 가면 로딩 막을 덮어 누른 것을 알린다. 지도를 열지 못했거나 그 사이 다른 것을 골랐으면 `false` 다. */
+  async function mapOpened(next) {
+    const turn = picked, shade = next ? cover() : undefined;
+    try { return await map.finished() && turn === picked && !visits.pending; } finally { shade?.close(); }
+  }
   /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. */
   function reopens(next, fromHistory, operation, center) {
     if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated })) return false;
@@ -40,7 +45,8 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (!fromHistory && !visits.pending) history.pushState(operation ? { argosOperation: { ...operation, fresh: false } } : null, '', location.pathname + nextAddress);
   }
   async function change(next, fromHistory = false, fromBoot = false, operation) {
-    if (switching || map.loading || !fade || next === battle) return;
+    if (switching || !fade || next === battle) return;
+    if (map.loading && !await mapOpened(next) || switching || next === battle) return;
     page.leaving();
     switching = true;
     const control = fromBoot ? document.querySelector('[data-entry=battle]') : button, source = map.renderer;
@@ -192,12 +198,14 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     get switching() { return switching; },
     /** 앱을 켜 둔 사이 새 판이 나왔다. 다음에 모드를 바꿀 때 새로 연다. */
     outdate() { outdated = true; },
+    /** 다른 동네를 골랐다. 지도가 열리기를 기다리던 전환은 그만둔다. */
+    dismiss() { picked++; },
     /** 첫 화면 뒤에서 서울 비행을 연다. */
     begin() { opening = map.choose('3d'); },
     /** 모드 단추. 작전을 그만두면 결산 판에서 고른 뒤에 나간다. */
     async press(planned) {
       if (!battle) return planned ? deploy() : change(true);
-      if (switching || map.loading) return;
+      if (switching || map.loading && !await mapOpened(false) || switching) return;
       const leave = map.renderer?.mode?.abortSortie();
       if (leave && !await leave) return;
       if (battle) change(false);
