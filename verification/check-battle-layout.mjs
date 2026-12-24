@@ -1,6 +1,6 @@
 // 정본: [전투 화면 배치](../design/BATTLE-CANON.md#카메라와-화면)
 // 전투 HUD의 실제 마크업과 CSS를 3D 없이 창 없는 WebKit에 올리고 겹치는 사각형을 잰다. GPU를 쓰지 않는다.
-// 사용: node verification/check-battle-layout.mjs [--root 저장소] [--shots 폴더] [--only 667x375,844x390]
+// 사용: node verification/check-battle-layout.mjs [--root 저장소] [--shots 폴더] [--only 667x375,844x390] [--states 멈춤,수치 칸] [--tongues ko,de]
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -10,7 +10,7 @@ import { build } from 'vite';
 import { webkit } from 'playwright-core';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { values } = parseArgs({ options: { root: { type: 'string', default: resolve(here, '..') }, shots: { type: 'string' }, only: { type: 'string' } } });
+const { values } = parseArgs({ options: { root: { type: 'string', default: resolve(here, '..') }, shots: { type: 'string' }, only: { type: 'string' }, states: { type: 'string' }, tongues: { type: 'string' } } });
 const out = mkdtempSync(join(tmpdir(), 'lq-hud-'));
 // 큰 지도는 전차의 자리와 방향만 읽는다. 전차 모형은 그래픽 칩을 부르므로 그 두 값만 넣는다.
 const noTank = { name: 'no-tank', enforce: 'pre', resolveId: id => id.endsWith('/tank/hull.js') ? '\0tank' : undefined,
@@ -28,7 +28,7 @@ const style = readFileSync(join(out, files.find(name => name.endsWith('.css'))))
 rmSync(out, { recursive: true });
 
 // [너비, 높이, [왼쪽, 오른쪽, 아래 안전 영역], 마우스로 하는 데스크톱]
-const only = values.only?.split(',');
+const only = values.only?.split(','), picked = values.states?.split(',');
 const sizes = [
   [912, 420, [68, 68, 20]], [912, 420, [0, 0, 0]], [844, 390, [59, 59, 20]], [844, 390, [0, 0, 0]], [740, 360, [0, 0, 0]], [740, 360, [59, 59, 20]],
   [667, 375, [0, 0, 0]], [1920, 1080, [0, 0, 0]], [912, 310, [68, 68, 20]], [912, 310, [0, 0, 0]], [755, 297, [0, 0, 0]], [746, 420, [0, 0, 0]],
@@ -127,7 +127,9 @@ let checked = 0;
 const failures = [];
 try {
   const jobs = [];
-  for (const lang of ['ko', 'en', 'ja', 'de']) for (const size of sizes) for (const [state, steps] of Object.entries(states)) jobs.push([lang, size, state, steps]);
+  for (const lang of values.tongues?.split(',') ?? ['ko', 'en', 'ja', 'de']) for (const size of sizes) for (const [state, steps] of Object.entries(states)) {
+    if (!picked || picked.includes(state)) jobs.push([lang, size, state, steps]);
+  }
   const open = async ([width, height], safe, mouse, errors) => {
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: !mouse, isMobile: !mouse, reducedMotion: 'reduce' });
     page.on('pageerror', error => errors.push(error.message));
