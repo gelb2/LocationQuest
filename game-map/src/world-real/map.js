@@ -713,6 +713,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         above = Math.max(above, Math.min(360, slope * reach));
       }
       eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
+      eye.userData.mapAerial = true;
       return { eye, target };
     }
     /** 로딩 막이 덮은 동안 지도를 그리지 않고, 걷히면 비행을 멈춘 자리에서 잇는다. */
@@ -1097,7 +1098,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
           battle.dispose();
           battle = undefined;
           world.releaseLaunch();
-          cameras.adopt(eye, target);
+          cameras.adopt(eye, target, true);
           cameras.camera.layers.enable(unitLayer);
           gatherLights(renderer, world, cameras.camera);
         }

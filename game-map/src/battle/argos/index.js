@@ -113,7 +113,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     /** 피아식별 반전의 무전. 전투기와 지상군의 나라는 서로 다르다. */
     turned(line, jet, army) {
       const { turned, jets, armies, countries } = argosCopy().breach;
-      if (started) argos.strikeRadio([turned[line]], { JET: countries[jet], WING: jets[jet], ARMY: armies[army] }, jet, army);
+      if (started && turned[line]) argos.strikeRadio([turned[line]], { JET: countries[jet], WING: jets[jet], ARMY: armies[army] }, jet, army);
     },
     canFinish: argos.canFinish,
     deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres, operation.resortie); },

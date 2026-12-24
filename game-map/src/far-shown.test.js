@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
+import { Color, PerspectiveCamera } from 'three';
+import { boxPick, makeFarGround, readBoxes, wetBlue } from './world-real/far-ground.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -21,4 +23,201 @@ test('위에서 보거나 조각이 모자라면 먼 땅을 그리고, 전투는
 test('지도는 이 값으로 먼 땅, 한강, 먼 명소를 켜고 끈다', () => {
   const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
   assert.match(world, /const shown = farShown\(\{ far, above, missing, battle: battleView, since: seconds - farSeen \}\)/);
+});
+
+// 보는 지점의 조각을 가운데로 한 5 × 5 칸. `stands` 는 칸의 가운데에 선 조각이 있는지 답한다.
+const size = 960, corner = [-2 * size, -2 * size];
+const look = (target, end, stands) => stream.farCells({ corner, cells: 0, missing: false }, target, size, end, stands);
+const away = (x, z, target) => Math.hypot(Math.max(0, Math.abs(x - target.x) - size / 2), Math.max(0, Math.abs(z - target.z) - size / 2));
+
+test('휴대폰 탐색은 받는 440m 안의 조각이 다 서도 그리는 끝 800m 안이 비면 먼 땅을 그린다', () => {
+  const { open } = stream.tileReach(true), end = stream.gapEnd(800, true, false);
+  assert.equal(end, 800);
+  let empty = 0;
+  for (let x = 40; x < size; x += 80) for (let z = 40; z < size; z += 80) {
+    const target = { x, z }, stands = (cx, cz) => away(cx, cz, target) < open;
+    const { missing } = look(target, end, stands);
+    // 가장 가까운 비어 있는 칸은 네 변 가운데 하나의 너머에 있다.
+    const bare = [x, z, size - x, size - z].some(d => d >= open && d < end) ||
+      [[x, z], [size - x, z], [x, size - z], [size - x, size - z]].some(([a, b]) => Math.hypot(a, b) >= open && Math.hypot(a, b) < end);
+    assert.equal(missing, bare, `${x}, ${z}`);
+    empty += bare;
+  }
+  assert.ok(empty > 100, '받는 거리와 그리는 끝 사이가 비는 자리가 없으면 이 시험은 아무것도 보지 못한다');
+});
+
+test('휴대폰 전투는 받는 440m 안이 모자랄 때만 먼 땅을 그리고, 데스크톱은 그리는 끝까지 본다', () => {
+  assert.deepEqual([stream.gapEnd(800, true, true), stream.gapEnd(800, false, true), stream.gapEnd(1600, false, false)], [440, 800, 1600]);
+  const target = { x: 480, z: 480 }, end = stream.gapEnd(800, true, true);
+  assert.equal(look(target, end, (x, z) => x === 480 && z === 480).missing, false, '가장 가까운 빈 칸이 480m 밖이다');
+  assert.equal(look(target, end, () => false).missing, true);
+  const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(world, /builtCells\(target, gapEnd\(end, touch, inBattle\)\)/);
+});
+
+test('그리는 끝 안의 조각이 다 서면 먼 땅을 끈다', () => {
+  const target = { x: 480, z: 480 };
+  assert.equal(look(target, 1600, () => true).missing, false);
+  assert.equal(look(target, 800, (x, z) => away(x, z, target) < 820).missing, false);
+  assert.equal(look(target, 800, (x, z) => x === 480 && z === 480).missing, true);
+});
+
+test('서울 가장자리에서는 조각이 없는 도시 밖도 먼 땅이 메운다', () => {
+  // 위례 가장자리: 보는 지점의 서쪽 칸들이 도시 밖이고, 도시 안의 조각은 다 섰다.
+  const view = look({ x: 480, z: 480 }, 800, x => x >= 0);
+  const west = [0, 1, 2, 3, 4].reduce((bits, row) => bits | 3 << row * 5, 0);
+  assert.equal(view.missing, true);
+  assert.equal(view.cells & west, 0, '비운 칸만 먼 땅과 상자가 그려진다');
+  assert.equal(view.cells | west, 2 ** 25 - 1);
+  const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(world, /filled/, '도시 밖을 메운 칸으로 넘기면 그 자리가 빈다');
+});
+
+test('땅에서 볼 때 고른 상자는 다시 고르기 전까지 가도 그리는 끝까지 닿는다', () => {
+  assert.ok(boxPick({ outer: 800, battle: false, touch: true }) >= 800 + 240);
+  const phone = boxPick({ outer: 800, battle: true, touch: true });
+  assert.ok(phone >= 800 + 100 && phone < 800 + 240, '휴대폰 전투는 100m마다 다시 고른다');
+  assert.equal(boxPick({ outer: 1e9, battle: false, touch: true }), 1e9);
+  assert.equal(boxPick({ outer: 800, battle: true, touch: false }), 1850);
+});
+
+test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 위에서 보는 시점이다', () => {
+  const map = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  const back = map.slice(map.indexOf('function returnView()'), map.indexOf('return { eye, target };'));
+  assert.match(back, /eye\.userData\.mapAerial = true;/, '달리는 동안 준비하는 첫 그림도 같은 시점이다');
+  assert.match(map, /cameras\.adopt\(eye, target, true\);/);
+});
+
+test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 명소를 보내고, 비행은 더 멀리 보낸다', t => {
+  const film = readFileSync(new URL('./world-real/film.js', import.meta.url), 'utf8'), world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(film, /smoothstep\(farEnd \* \.75, farEnd, fromAim\)/);
+  assert.match(world, /film\.far\(shown && above \? far\.reach : 0,/);
+  assert.match(world, /landmarksFar\.update\(target, drawn, above && far \? far\.reach \+ 100 : end,/);
+  const span = 400 * 75, places = [3500, 3800, 5000, 12000], n = places.length, bytes = new Uint8Array(n * 9);
+  places.forEach((away, i) => { const put = (at, v) => { bytes[at] = v & 255; bytes[at + 1] = v >> 8; }; put(i * 2, Math.round((away + 2000) / span * 65535)); put(n * 2 + i * 2, 32768); bytes.set([12], n * 4 + i); bytes[n * 5 + i] = 12; bytes[n * 7 + i] = 200; });
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 400, pitch: 75 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(160000), {}, readBoxes(bytes, n), [0, 0], { han: { uniforms: {} } });
+  t.after(() => far.dispose());
+  assert.equal(far.reach, 3600);
+  const camera = new PerspectiveCamera(53, 2, 1, 24000), z = span / 2, boxes = far.mesh.getObjectByName('Far buildings').geometry;
+  camera.position.set(1500, 200, z); camera.lookAt(2000, 0, z); camera.updateMatrixWorld();
+  const sent = flight => {
+    Object.assign(camera.userData, { mapAerial: !flight, seoulFlight: flight });
+    far.update(camera, { x: 2000, z }, { inner: 1560, cells: 0, corner: [-400, z - 2400], size: 960, shown: true });
+    return Array.from({ length: boxes.instanceCount }, (_, i) => Math.round((boxes.attributes.farBox.array[i * 4] - 2000) / 100) * 100);
+  };
+  assert.deepEqual(sent(false), [3500, 3800], '3,800m는 다시 고르기 전에 240m를 다가가면 옅게 보인다');
+  assert.deepEqual(sent(true), places);
+});
+
+/** 75m 격자 200칸의 평평한 땅. 상자는 가운데 조각에 하나, 동쪽 옆 조각에 하나다. */
+function phoneFar(t) {
+  const span = 200 * 75, at = (x, z) => [x, z].flatMap(v => { const n = Math.round(v / span * 65535); return [n & 255, n >> 8]; });
+  const [a, b] = [at(7500, 7500), at(8200, 7500)];
+  const bytes = new Uint8Array([a[0], a[1], b[0], b[1], a[2], a[3], b[2], b[3], 12, 12, 12, 12, 0, 0, 20, 20, 0, 0]);
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 200, pitch: 75 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(40000), {}, readBoxes(bytes, 2), [0, 0], { phone: true });
+  t.after(() => far.dispose());
+  const ground = far.mesh.getObjectByName('Far ground').geometry, boxes = far.mesh.getObjectByName('Far buildings').geometry;
+  const corner = [7500 - 2400, 7500 - 2400], camera = new PerspectiveCamera();
+  const look = (cells, options = {}) => {
+    far.update(camera, { x: 7500, z: 7500 }, { inner: 760, outer: 800, cells, corner, size: 960, shown: true, battle: true, ...options });
+    return { triangles: Math.min(ground.drawRange.count, ground.index.count) / 3, boxes: boxes.instanceCount };
+  };
+  return { look, ground };
+}
+const middle = 1 << 12, east = 1 << 13;
+
+test('휴대폰 전투에서 지은 조각 안의 먼 상자와 땅은 GPU에 보내지 않는다', t => {
+  const { look } = phoneFar(t), bare = look(0), one = look(middle), two = look(middle | east);
+  assert.equal(bare.boxes, 2);
+  assert.ok(bare.triangles < 1200, `그리는 끝 밖의 땅도 보낸다: ${bare.triangles}`);
+  assert.ok(one.triangles < bare.triangles - 200 && two.triangles < one.triangles, `${bare.triangles} → ${one.triangles} → ${two.triangles}`);
+  assert.equal(look(middle, { outer: 1000 }).boxes, 1);
+});
+
+test('조각이 내려가면 그 프레임에 먼 땅과 상자가 돌아오고, 조각이 서는 동안에는 상자를 다시 고르지 않는다', t => {
+  const { look } = phoneFar(t);
+  const bare = look(0);
+  assert.equal(look(middle).boxes, 2, '새로 선 조각의 상자는 셰이더가 버린다');
+  assert.equal(look(middle, { outer: 1000 }).boxes, 1);
+  assert.deepEqual([look(0, { outer: 1000 }).boxes, look(0).triangles], [2, bare.triangles]);
+});
+
+test('먼 땅에서 뺀 칸은 모두 지은 조각에 덮이거나 그리는 끝 밖이다', t => {
+  const { look, ground } = phoneFar(t);
+  look(middle | east);
+  const { position } = ground.attributes, kept = new Set(ground.index.array.subarray(0, ground.drawRange.count));
+  const cell = v => Math.floor((v + 2400) / 960);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    if (kept.has(i) || Math.hypot(x, z) > 800) continue;
+    assert.ok(cell(z) === 2 && (cell(x) === 2 || cell(x) === 3), `${x}, ${z}가 비었다`);
+  }
+});
+
+test('위에서 볼 때는 그리는 거리 안에서 지은 조각에 다 덮인 칸만 뺀다', t => {
+  const { look } = phoneFar(t), all = 96 * 96 * 2;
+  assert.equal(look(0, { outer: 1e9, battle: false }).triangles, all);
+  const seen = look(middle, { outer: 1e9, battle: false }).triangles;
+  assert.ok(seen < all && seen > all - 2 * (960 / 75) ** 2, String(seen));
+});
+
+test('휴대폰 전투에서 100m를 가면 상자를 여러 프레임에 나눠 다시 고르고, 다 고를 때까지 앞 목록을 그린다', t => {
+  const span = 15000, n = 9000, plane = [[], [], [], []];
+  for (let i = 0; i < n; i++) [5500 + i % 100 * 40, 5700 + Math.floor(i / 100) * 40].forEach((v, k) => {
+    const at = Math.round(v / span * 65535);
+    plane[k * 2].push(at & 255, at >> 8);
+  });
+  const bytes = new Uint8Array([...plane[0], ...plane[2], ...new Array(n * 2).fill(12), ...new Array(n).fill(0), ...new Array(n).fill(20), ...new Array(n).fill(0)]);
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 200, pitch: 75 }, boxes: {} };
+  const make = () => { const far = makeFarGround(meta, new Float32Array(40000), {}, readBoxes(bytes, n), [0, 0], { phone: true }); t.after(() => far.dispose()); return far; };
+  const go = (far, x) => far.update(new PerspectiveCamera(), { x, z: 7500 }, { inner: 760, outer: 800, cells: middle, corner: [5100, 5100], size: 960, shown: true, battle: true });
+  const list = far => { const { geometry } = far.mesh.getObjectByName('Far buildings'); return Array.from(geometry.attributes.farBox.array.subarray(0, geometry.instanceCount * 4)); };
+  const far = make();
+  go(far, 7500);
+  const before = far.mesh.getObjectByName('Far buildings').geometry.instanceCount, version = far.mesh.getObjectByName('Far buildings').geometry.attributes.farBox.version;
+  assert.ok(before > 1000, String(before));
+  let frames = 0;
+  while (far.mesh.getObjectByName('Far buildings').geometry.attributes.farBox.version === version && frames < 60) {
+    assert.equal(far.mesh.getObjectByName('Far buildings').geometry.instanceCount, before);
+    go(far, 7610); frames++;
+  }
+  assert.ok(frames > 3 && frames < 20, `${frames}프레임`);
+  const whole = make();
+  go(whole, 7610);
+  assert.deepEqual(list(far), list(whole), '한 번에 고른 목록과 같다');
+});
+
+test('휴대폰 전투에서 먼 땅을 끈 동안에도 상자 목록이 따라와 켜지는 프레임에 다시 고르지 않는다', t => {
+  const { look } = phoneFar(t);
+  assert.equal(look(0).boxes, 2);
+  assert.equal(look(middle, { outer: 1000, shown: false, ridges: 780 }).boxes, 1);
+});
+
+test('440m보다 먼 지은 조각의 상자는 목록에 남아 있어 조각이 내려가는 프레임에 바로 보인다', t => {
+  const { look } = phoneFar(t);
+  assert.equal(look(middle | east, { outer: 1000 }).boxes, 1, '480m 떨어진 동쪽 조각의 상자는 남는다');
+  assert.equal(look(middle, { outer: 1000 }).boxes, 1);
+});
+
+test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 물과 같은 식으로 시각마다 색을 바꾼다', t => {
+  const tool = readFileSync(new URL('../tools/geography/build_far_ground.py', import.meta.url), 'utf8');
+  const classes = tool.match(/^CLASSES = .*$/m)[0].match(/#[0-9a-f]{6}/g), painted = tool.match(/^WATER, PARK.* = .*$/m)[0].match(/#[0-9a-f]{6}/g);
+  const water = painted[0], blue = hex => { const c = new Color(hex); return c.b - Math.max(c.r, c.g); };
+  assert.ok(blue(water) > wetBlue[1]);
+  for (const hex of [...classes, ...painted]) if (hex !== water) assert.ok(blue(hex) < wetBlue[0], hex);
+
+  const meta = { west: 0, north: 0, span: 960, picture: { size: 2 }, heights: { size: 2, pitch: 480 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(4), {}, readBoxes(new Uint8Array(9), 1), [0, 0]);
+  t.after(() => far.dispose());
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n#include <opaque_fragment>\n}' };
+  far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld/);
+  const sky = top => ({ gradient: [top, '#888888', '#cccccc'] });
+  const profile = (water, top, waterDusk) => ({ glow: 0, water, waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky: sky(top) });
+  far.light(profile('#1f5560', '#4488cc', 0));
+  const noon = [shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()];
+  far.light(profile('#0a1420', '#080c18', 0));
+  assert.notDeepEqual([shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()], noon);
 });

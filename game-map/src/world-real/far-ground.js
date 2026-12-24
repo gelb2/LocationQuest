@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer } from './detail-range.js';
 import { hanMask } from './far-han.js';
+import { waterAerial, waterSky, waterWaves } from './water-shader.js';
+import { lightWater } from './water.js';
 import { farGroundEdge } from './far-ground-edge.js';
+import { groundSquares, nearTiles, tileLeft } from './far-ground-grid.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
 import { tier, touch } from './picture-size.js';
@@ -12,8 +15,15 @@ import { tier, touch } from './picture-size.js';
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96, sink = 1.5;
 // Boxes stand within this many metres of the aim; a new set is picked when the aim moves a step.
-const boxReach = 2600, cityReach = 15500, boxStep = 240;
-// 터치 기기의 전투는 그리는 끝에 다시 고르는 간격을 더한 거리까지만 상자를 고른다. 그 밖은 셰이더가 버리는 상자다.
+const boxReach = 2600, boxStep = 240;
+// 전투에서 한 프레임에 살펴보는 상자와 적는 상자의 수. 휴대폰 전투가 한 번에 고르는 상자가 들어갈 자리.
+const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
+// 이 거리(m) 안의 지은 조각만 상자를 뺀다. 조각은 560m 밖에서 내려간다.
+const leaveOut = 440, leanStep = 100;
+/** 그림의 물 화소(#0a3245)는 선형 색에서 파랑이 빨강과 초록보다 이만큼 크다. 다른 피복은 모두 앞 값보다 작다. */
+export const wetBlue = [.006, .018];
+/** 첫 화면의 비행에서 먼 건물 상자를 그리는 거리(m). */
+const flightBoxes = 15500;
 // The ridges seen from the ground past the end of what is drawn: a ring of `ridgeRings` × `ridgeTurns` cells out to `ridgeOuter` metres.
 // Past `squeezeFrom` metres a vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane.
 export const ridgeRings = 40, ridgeTurns = 192, ridgeOuter = 20000, squeezeFrom = 6000;
@@ -109,6 +119,14 @@ export function insideGroup(group, [east, north], target, margin = 0) {
   return Math.hypot(east + target.x - group.center[0], north - target.z - group.center[1]) + boxReach + margin <= group.radius;
 }
 
+/** 건물 상자를 고르는 거리. 240m를 갈 때마다 다시 고르므로 땅에서는 그리는 끝보다 그만큼 멀리 고른다.
+ * 휴대폰 전투는 100m마다 나눠 고르므로 120m만 더 멀리 고른다.
+ * 그리는 끝은 매 프레임 조금씩 바뀐다. 200m 단위로 올려 그때마다 다시 고르지 않는다. */
+export function boxPick({ outer, battle, touch }) {
+  if (battle) return touch ? Math.min(1850, Math.ceil((outer + leanStep + 20) / 50) * 50) : 1850;
+  return outer >= 1e9 ? outer : Math.min(1850, Math.ceil((outer + boxStep) / 200) * 200);
+}
+
 /** The boxes' planes as boxes-<hash>.bin holds them. */
 export function readBoxes(bytes, count, local = false, positionDelta = false) {
   const at = new Uint8Array(bytes).buffer;
@@ -143,7 +161,7 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight, phone = touch } = {}) {
   const { pitch } = meta.heights, size = terrain?.side ?? meta.heights.size;
   const field = new THREE.DataTexture(heights, size, size, THREE.RedFormat, THREE.FloatType);
   field.needsUpdate = true;
@@ -172,11 +190,15 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farWindows: { value: windows }, farGlow: { value: 0 },
     ...han?.uniforms,
   };
+  // 그림의 물이 가까운 물과 함께 바뀌도록 같은 빛을 받는다.
+  const water = { color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
+    skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
   const material = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
   material.customProgramCacheKey = () => han ? 'far-ground-han' : 'far-ground';
   material.userData.uniforms = uniforms;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, { farWater: water.color, farSun: water.sun, farSunColor: water.sunColor,
+      farSkyTop: water.skyTop, farSkyLow: water.skyLow, farDusk: water.waterDusk, farSoftDusk: water.softDusk });
     shader.vertexShader = `
       ${heightAt}
       uniform vec2 farCorner;
@@ -219,8 +241,14 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniform bool farFlight;
       uniform float farLift;
       uniform sampler2D farDetail;
+      uniform vec3 farWater, farSun, farSunColor, farSkyTop, farSkyLow;
+      uniform float farDusk;
+      uniform bool farSoftDusk;
       varying vec2 farWorld;
       varying float farRegion;
+      ${waterSky}
+      ${waterWaves}
+      ${waterAerial}
     ` + shader.fragmentShader.replace('void main() {', `void main() {
       // A built tile draws its own ground as far as the tiles are drawn; the far ground fills the rest, and the tiles not built yet.
       float farAway = distance(farWorld, farAim);
@@ -228,6 +256,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       // A skirt is exactly on the shared line. Its geometry already follows the tile mask.
       if (farRegion < -.5 ? farAway >= farInner : farAway < farInner && farBuilt(farWorld)) discard;
       ${han ? 'if (hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
+      float farWet = farFlight ? 0. : smoothstep(${wetBlue[0]}, ${wetBlue[1]}, diffuseColor.b - max(diffuseColor.r, diffuseColor.g));
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
       ${han ? `float green = smoothstep(.015, .11, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
@@ -235,7 +264,13 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
       if (farFlight) diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      // Water is not lit as ground. It takes the colour the tiles' water has at this hour.
+      if (farWet > 0.) {
+        vec3 farView = isOrthographic ? vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) : (vec4(vViewPosition, 0.) * viewMatrix).xyz;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialSurface(farWorld, normalize(farView), farWater, farSun, farSunColor, farSkyTop, farSkyLow, farDusk, 0., 1., farSoftDusk, vec2(0.)), farWet);
+      }`);
   };
   const extent = (size - 1) * pitch, aerialSegments = Math.ceil(size / 2), aerialPitch = extent / aerialSegments;
   const aerialGround = flight ? new THREE.Mesh(
@@ -247,6 +282,20 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     aerialGround.frustumCulled = false;
   }
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
+  const squares = geometry.index.array.slice(), drawnFor = {};
+  geometry.index.setUsage(THREE.DynamicDrawUsage);
+  /** 지은 조각에 덮인 칸과 그리는 끝 밖의 칸을 뺀다. 거리는 100m 단위로 넉넉히 잡아 그리는 끝이 조금씩 바뀌는 동안 다시 모으지 않는다. */
+  function thin(x, z, cellMask, west, north, size, inner, outer) {
+    inner = Math.floor(inner / 100) * 100; outer = Math.ceil(outer / 100) * 100;
+    if (drawnFor.x === x && drawnFor.z === z && drawnFor.cells === cellMask && drawnFor.west === west && drawnFor.north === north &&
+        drawnFor.size === size && drawnFor.inner === inner && drawnFor.outer === outer) return;
+    Object.assign(drawnFor, { x, z, cells: cellMask, west, north, size, inner, outer });
+    const index = geometry.index;
+    const count = groundSquares(index.array, squares, { count: cells, pitch, middle: [x, z], cells: cellMask, corner: [west, north], size, inner, outer });
+    geometry.setDrawRange(0, count);
+    index.clearUpdateRanges();
+    if (count) { index.addUpdateRange(0, count); index.needsUpdate = true; }
+  }
   const mesh = new THREE.Mesh(geometry, material);
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
   // The river's mirror leaves out this layer.
@@ -281,12 +330,16 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     buckets[Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket))].push(i);
   }
   const found = [];
-  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial) {
+  // 하늘에서 보는 탐색은 격자의 끝에서 안개가 다 덮는다. 다시 고르기 전에 움직이는 거리와 건물의 반을 더한 곳까지만 고른다.
+  const veiled = cells * pitch / 2 + boxStep + 100;
+  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial, flight) {
+    job.on = false;
     placed.set(target.x, target.z);
     const eye = aerial ? camera.position : target;
     seenFrom.set(eye.x, eye.z);
     seenAlong.copy(bearing);
-    const reach = Math.min(aerial ? cityReach : boxReach, outer), limit = reach ** 2;
+    const reach = Math.min(!aerial ? boxReach : flight ? flightBoxes : veiled + Math.hypot(eye.x - target.x, eye.z - target.z), outer), limit = reach ** 2;
+    const seen = aerial && !flight ? veiled ** 2 : Infinity;
     if (aerial) view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     found.length = 0;
     const bounds = start => Math.max(0, Math.min(across - 1, Math.floor(start / bucket)));
@@ -311,16 +364,20 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         if (i % stride !== 0 && boxes.height[i] < keepTall) continue;
         const x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
         const near = (x - target.x) ** 2 + (z - target.z) ** 2;
-        if ((aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
+        if (near >= seen || (aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
         const column = Math.floor((x - cx) / size), line = Math.floor((z - cz) / size);
         if (near < inner ** 2 && column >= 0 && column < 5 && line >= 0 && line < 5 && cells >> (line * 5 + column) & 1) continue;
         found.push(i);
       }
     }
     if (found.length > room) grow(found.length);
-    const { farBox, farSide, farWall, farRoof } = box.attributes;
-    found.forEach((i, at) => {
-      const own = farBox.array, side = farSide.array;
+    write(0, found.length);
+    send();
+  }
+  function write(from, to) {
+    const { farBox, farSide, farWall, farRoof } = box.attributes, own = farBox.array, side = farSide.array;
+    for (let at = from; at < to; at++) {
+      const i = found[at];
       own[at * 4] = boxX + boxes.x[i] * step;
       own[at * 4 + 1] = boxZ + boxes.z[i] * step;
       own[at * 4 + 2] = boxes.turn[i] * Math.PI / 256;
@@ -330,15 +387,58 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       const tone = boxes.local ? boxes.roof[i] >> 1 : i;
       walls[tone % walls.length].toArray(farWall.array, at * 3);
       ((boxes.local ? boxes.roof[i] & 1 : boxes.roof[i]) ? pitched : roofs[(tone * 7) % roofs.length]).toArray(farRoof.array, at * 3);
-    });
-    for (const attribute of [farBox, farSide, farWall, farRoof]) {
+    }
+  }
+  function send() {
+    for (const name in box.attributes) {
+      const attribute = box.attributes[name];
+      if (!attribute.isInstancedBufferAttribute) continue;
       attribute.clearUpdateRanges();
       if (found.length) attribute.addUpdateRange(0, found.length * attribute.itemSize);
       attribute.needsUpdate = true;
     }
     box.instanceCount = found.length;
   }
-  grow(4096);
+  // 전투 중에 다시 고르는 상자. 한 프레임에 정한 수만 보고 적는다. 다 적을 때까지 GPU 는 앞 목록을 그린다.
+  const job = { on: false, x: 0, z: 0, limit: 0, cells: 0, west: 0, north: 0, size: 0, c0: 0, c1: 0, r1: 0, row: 0, col: 0, item: 0, written: 0 };
+  const bucketAt = metres => Math.max(0, Math.min(across - 1, Math.floor(metres / bucket)));
+  function begin(target, reach, mask, west, north, size) {
+    placed.set(target.x, target.z);
+    found.length = 0;
+    const c0 = bucketAt(target.x - boxX - reach), row = bucketAt(target.z - boxZ - reach);
+    Object.assign(job, { on: true, x: target.x, z: target.z, limit: reach ** 2, cells: mask, west, north, size,
+      c0, c1: bucketAt(target.x - boxX + reach), r1: bucketAt(target.z - boxZ + reach), row, col: c0, item: 0, written: 0 });
+  }
+  function advance() {
+    let left = boxesSeen;
+    while (left > 0 && job.row <= job.r1) {
+      const list = buckets[job.row * across + job.col];
+      for (; left > 0 && job.item < list.length; left--) {
+        const i = list[job.item++], x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
+        if ((x - job.x) ** 2 + (z - job.z) ** 2 >= job.limit) continue;
+        const column = Math.floor((x - job.west) / job.size), line = Math.floor((z - job.north) / job.size);
+        if (column >= 0 && column < 5 && line >= 0 && line < 5 && job.cells >> (line * 5 + column) & 1) continue;
+        found.push(i);
+      }
+      if (job.item < list.length) return;
+      job.item = 0;
+      if (++job.col > job.c1) { job.col = job.c0; job.row++; }
+    }
+    if (job.row <= job.r1) return;
+    if (found.length > room) {
+      // 새 버퍼에는 앞 목록이 없으므로 한 번에 적는다.
+      grow(found.length);
+      write(0, found.length);
+      job.on = false;
+      send();
+    } else if (left === boxesSeen || !found.length) {
+      const to = Math.min(found.length, job.written + boxesWritten);
+      write(job.written, to);
+      job.written = to;
+      if (to === found.length) { job.on = false; send(); }
+    }
+  }
+  grow(phone ? battleRoom : 4096);
   box.instanceCount = 0;
   const boxMaterial = new THREE.MeshStandardMaterial({ roughness: .9, metalness: 0 });
   boxMaterial.customProgramCacheKey = () => windows ? 'far-boxes-windows' : 'far-boxes';
@@ -469,22 +569,31 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         uniforms.farRidgeInner.value = ridges;
         uniforms.farAim.value.set(target.x, target.z);
       }
-      if (!shown) return;
+      // 휴대폰 전투는 먼 땅을 끈 동안에도 상자를 나눠 골라 둔다.
+      if (!shown && !(battle && phone)) return;
       mesh.position.set(sx, 0, sz);
+      if (mesh.visible) thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
         bearing.dot(seenAlong) < .9988);
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
-      const shaderMask = battle || flight;
-      const near = shaderMask ? -1 : inner, reach = battle ? Math.min(1850, touch ? Math.ceil((outer + boxStep) / 200) * 200 : 1850) : outer, mask = shaderMask ? 0 : cells;
+      // A phone draws these boxes for the whole battle, so it leaves out the ones inside the nearest standing tiles.
+      // Those tiles draw to the end of the view themselves.
+      const shaderMask = battle || flight, lean = battle && phone && !flight;
+      const near = lean ? Infinity : shaderMask ? -1 : inner, reach = boxPick({ outer, battle, touch: phone });
+      const mask = lean ? nearTiles(cells, corner, size, target, leaveOut) : shaderMask ? 0 : cells;
+      const changed = lean ? tileLeft(pickedFor, cells, corner, size) : !flight && pickedFor.cells !== mask;
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
-      if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
-          pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||
-          pickedFor.size !== size || pickedFor.aerial !== aerial || pickedFor.flying !== flight) {
+      const stepped = Math.hypot(target.x - placed.x, target.z - placed.y);
+      const fresh = moved || shifted || changed || pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.size !== size ||
+        pickedFor.aerial !== aerial || pickedFor.flying !== flight || stepped > boxStep;
+      if (fresh || lean && !job.on && stepped > leanStep) {
         Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
-        pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
+        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial, flight);
+        else begin(target, reach, mask, corner[0], corner[1], size);
       }
+      if (job.on) advance();
       uniforms.farAim.value.set(target.x, target.z);
       uniforms.farInner.value = inner;
       uniforms.farOuter.value = outer;
@@ -493,6 +602,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCellSize.value = size;
     },
     light(profile) {
+      lightWater(water, profile, Boolean(han));
       uniforms.farGlow.value = profile.glow * 3.6;
       uniforms.farLift.value = profile.sky.lift ?? 0;
     },
