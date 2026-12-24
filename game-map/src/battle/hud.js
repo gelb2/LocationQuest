@@ -1,8 +1,8 @@
 // 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
 import { restoreHints } from './hints.js';
-import { relabel } from './copy/index.js';
-import { icon, openIcons } from './icons.js';
+import { relabel } from '../shared/copy/index.js';
+import { icon, openIcons } from '../shared/icons.js';
 import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
 import './battle.css';

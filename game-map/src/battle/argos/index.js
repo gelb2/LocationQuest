@@ -5,7 +5,7 @@ import { impactFeedback } from './impact.js';
 import { argosHud, mountArchive } from './hud.js';
 import { operationLog } from '../operation-plan.js';
 import { argosCopy, argosLine } from '../copy/argos.js';
-import { fill } from '../copy/index.js';
+import { fill } from '../../shared/copy/index.js';
 import { createArgos } from './state.js';
 import { places, sillimCenter } from './tables.js';
 import { armory } from '../armory-state.js';

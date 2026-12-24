@@ -1,7 +1,7 @@
 // 정본: [루프 결산 리포트](../../../design/BATTLE-CANON.md#루프-결산-리포트)
 // 결산 판. 화면 요소는 여기서 한 번 만들고 값만 바꾼다. 신림동 도착의 판은 전투를 멈추지 않고, 중단·완파의 판은 고를 때까지 전투를 멈춘다.
 import { clockText, killNames, loopTally, strikeNames, verdict } from './debrief.js';
-import { language, placeName, relabel, say } from './copy/index.js';
+import { language, placeName, relabel, say } from '../shared/copy/index.js';
 import { argosCopy } from './copy/argos.js';
 
 const titles = { arrived: '신림동 도착', destroyed: '전차 완파', aborted: '작전 중단' };

@@ -79,7 +79,7 @@ The map and battle code (`game-map/src`, `game-mode/src`) may call only its own 
 
 | Layer | Contents | May call |
 | --- | --- | --- |
-| Base | Reuse pools, buffer and texture release, coordinates and sizes, sound settings, icons | Base |
+| Base | Reuse pools, buffer and texture release, coordinates and sizes, and the storage, languages, icons, and sound settings both modes share (`shared/`) | Base |
 | Map data | Tile numbers and fetching, and the values of water, ground, roads, and woods (`mapped/`) | Base |
 | Map drawing | Tile assembly, materials, camera, distant views, the 2D map, billboards (`world-real/`, `pixel-real/`, `illustration/`, `ads/`) | Base, map data |
 | Game rules | Tank, weapons, enemies, escort tanks, effects, sound (`game-mode/src`) | Base |
@@ -94,6 +94,21 @@ The map and battle code (`game-map/src`, `game-mode/src`) may call only its own 
 - **Function length.** A new function may have up to 250 lines. Functions that were already longer have their current line count recorded as a [ceiling](../verification/map-structure/known.json). Ceilings only go down.
 
 These boundaries come from the HeavyMach 1 code. Its game rules know nothing about the screen, sound, or storage devices: they take input and time, and return what to draw and what happened. The iOS, Mac, Android, web, and Tauri versions call the same rules and handle their own screen and sound. Our battle moves three.js objects directly, so we carried that boundary over as layers and owners of state. HeavyMach 1 builds a new draw list every frame; we reuse pools and buffers created in advance.
+
+### The Shared Map and the Two Modes
+
+There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode.
+
+| Group | Work | Location | May call |
+| --- | --- | --- | --- |
+| Shared map | Tile loading, drawing, camera, light, time of day, storage, languages, icons | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | Shared map |
+| Exploration mode | Choosing regions and places, sightseeing courses, walking routes, the next place | One folder per task in `explore/` | Shared map |
+| Game mode | Start and waypoints, operation routes, deployment, battle, debriefing | `battle/`, `game-mode/src` | Shared map |
+| Entry files | Choosing and switching modes | `main.js`, `boot.js`, `mapped/explorer.js` | Every group |
+
+- **Openings in the map.** The map offers named functions as the places where a mode plugs in. An entry file creates the mode's module and puts it there. The map does not ask what was plugged in.
+- **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.
+- **Remaining dependencies.** Dependencies not yet removed are listed under `modes` in the [list](../verification/map-structure/known.json). The list only shrinks. `npm run check:fsd` blocks new ones.
 
 ## File Structure
 

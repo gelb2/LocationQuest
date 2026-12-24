@@ -10,7 +10,7 @@ const tracks = [{ title: '첫 곡', videoId: 'aaaaaaaaaaa', seconds: 200 }, { ti
 // 소리 장치, 보이는 영상 칸, 기기 저장소와 계정 화면은 부른 일만 적고, 되부름은 무대가 한다.
 const engine = name => `export const ${name} = (a, b) => musicStage.engine('${name}', a, b);`;
 const instead = {
-  '/music-player.css': '', '/battle/icons.js': "export const ownIcon = () => '';", '/music-tracks.json': `export default ${JSON.stringify(tracks)};`,
+  '/music-player.css': '', '/shared/icons.js': "export const ownIcon = () => '';", '/music-tracks.json': `export default ${JSON.stringify(tracks)};`,
   '/song-file.js': engine('songFile'), '/local-file.js': engine('localFile'), '/video-frame.js': engine('videoFrame'), '/youtube-panel.js': engine('youtubePanel'),
   '/youtube-account.mjs': 'export const takeReturn = () => musicStage.back;',
   '/user-files.mjs': "export const fileTrack = ({ id, name }) => ({ own: 'file', key: 'file:' + id, id, title: name }), audioFile = file => file.type === 'audio', fileRecord = file => ({ id: file.name, name: file.name }), storedFiles = () => musicStage.stored, storeFile = record => musicStage.store(record), removeFile = id => musicStage.said('파일 지움', id);",

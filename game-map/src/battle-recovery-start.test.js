@@ -9,7 +9,7 @@ import { places } from './battle/argos/tables.js';
 import { journal } from './battle/argos/journal.js';
 import { openBreach } from './battle/breach.js';
 import { recoveryStart } from './battle/recovery-start.js';
-import { battleStorage } from './battle/storage.js';
+import { battleStorage } from './shared/storage.js';
 
 const hook = registerHooks({
   resolve: (id, context, next) => id.endsWith('.css') ? { shortCircuit: true, url: 'data:text/javascript,' } : next(id, context),

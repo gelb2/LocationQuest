@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 갈 곳을 고르는 큰 지도의 창. 조각들을 만들어 잇는다.
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
-import { placeName, relabel, say } from '../copy/index.js';
+import { placeName, relabel, say } from '../../shared/copy/index.js';
 import { mapDongLabels } from '../navigation-map-labels.js';
 import { mapItinerary } from '../navigation-map-places.js';
 import { routeDraft } from './draft.js';

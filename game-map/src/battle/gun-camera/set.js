@@ -2,7 +2,7 @@
 // 표적을 찍는 장면: 땅, 빛, 카메라와 카메라를 놓는 자리.
 import * as T from 'three';
 import { field } from '../../../../game-mode/src/field/hook.js';
-import { unitLayer } from '../host.js';
+import { unitLayer } from '../../shared/unit-layers.js';
 import { subjectBounds } from '../subject.js';
 
 /** `mainCamera` 는 본 화면의 카메라다. 표적을 플레이어 쪽에서 비스듬히 본다. */

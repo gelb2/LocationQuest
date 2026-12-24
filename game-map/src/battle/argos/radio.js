@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 방송. 시간표의 뉴스, 길을 간 만큼 나오는 뉴스, 장소·단계의 방송, 전투 무전을 한 번에 하나씩 띄운다.
 import rules from './rules.json' with { type: 'json' };
-import { letterPace } from '../copy/index.js';
+import { letterPace } from '../../shared/copy/index.js';
 import { remember } from '../copy/ticker.js';
 import { aside, pen } from './phrases.js';
 import { opening, returning, washington } from './tables.js';

@@ -2,7 +2,7 @@
 // 화면 구석의 작은 지도.
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { finalColor } from '../argos-plans.js';
-import { placeName, say } from '../copy/index.js';
+import { placeName, say } from '../../shared/copy/index.js';
 import { cityBackground, ground, route, track } from './strokes.js';
 import { tilePictures } from './tile-pictures.js';
 

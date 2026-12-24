@@ -1,6 +1,6 @@
 // 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스)
 // 회중시계 옮기기: 접힌 시계나 꼭지를 끌고, 놓으면 조작과 화면이 쓰는 자리를 비켜 앉는다. 자리는 끌 때와 화면·크기가 바뀔 때만 잰다.
-import { battleStorage } from '../battle/storage.js';
+import { battleStorage } from '../shared/storage.js';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
 export const places = { battle: 'lq-battle-clock-position', map: 'lq-clock-position' };

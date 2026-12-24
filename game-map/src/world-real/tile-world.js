@@ -1,6 +1,6 @@
 import { withSolid } from './cover-split.js';
 import { cameraOcclusion } from './occlusion.js';
-import { unitLayer } from '../battle/host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import * as THREE from 'three';

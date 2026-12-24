@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 큰 지도 한 장을 아래에서 위로 그린다: 도시, 동 이름, 길, 적, 장소, 핀, 가리킨 곳의 이름, 전차.
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
-import { placeName } from '../copy/index.js';
+import { placeName } from '../../shared/copy/index.js';
 import { tankMark } from '../tank-mark.js';
 import { route, track } from './strokes.js';
 

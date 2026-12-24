@@ -3,9 +3,9 @@
 // 받고 푸는 일과 목록 만들기는 로딩에서 끝낸다. 전투 중의 고르기는 만들어 둔 배열만 읽는다.
 import rules from '../argos/rules.json' with { type: 'json' };
 import more from './more/list.json' with { type: 'json' };
-import { argos as korean } from './ko.js';
+import { argos as korean } from '../../shared/copy/ko.js';
 import { argosCopy } from './argos.js';
-import { language } from './index.js';
+import { language } from '../../shared/copy/index.js';
 
 export const tickerAddress = '/api/map/argos-copy';
 const tongues = ['ko', 'en', 'ja', 'de'];

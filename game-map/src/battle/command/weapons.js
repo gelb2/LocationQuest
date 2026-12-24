@@ -1,8 +1,8 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 무기별 교전 규칙의 목록. 고른 줄은 여기에만 있다.
 import { WEAPON_CATALOG } from '../../../../game-mode/src/weapons/catalog.js';
-import { say } from '../copy/index.js';
-import { icon, optionIcon } from '../icons.js';
+import { say } from '../../shared/copy/index.js';
+import { icon, optionIcon } from '../../shared/icons.js';
 
 const weaponNames = Object.fromEntries(Object.values(WEAPON_CATALOG).map(w => [w.id, w.name]));
 

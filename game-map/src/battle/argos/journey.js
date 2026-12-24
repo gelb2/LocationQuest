@@ -2,7 +2,7 @@
 // 길 위의 일. 장소에 들르고, 을지로3가에서 다음 바퀴의 길을 받고, 신림동에서 화면을 다시 켠다. 행정동과 물을 지난 기록도 여기서 낸다.
 import rules from './rules.json' with { type: 'json' };
 import { argosCopy, argosLine } from '../copy/argos.js';
-import { fill, placeName } from '../copy/index.js';
+import { fill, placeName } from '../../shared/copy/index.js';
 import { aside, placeItem, reentryLines, unlockLine } from './phrases.js';
 import { nonnegative } from './saved.js';
 import { districts, euljiro, places, returnChapters, sillim } from './tables.js';

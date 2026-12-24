@@ -1,8 +1,8 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 메뉴의 단계를 화면에 적는다.
 import { useHint } from '../hints.js';
-import { optionIcon } from '../icons.js';
-import { placeName, say } from '../copy/index.js';
+import { optionIcon } from '../../shared/icons.js';
+import { placeName, say } from '../../shared/copy/index.js';
 import { directions, weaponStage } from './model.js';
 
 /** `left()` 는 고른 뒤 닫는 일, `pause(false)` 는 멈춘 전투를 잇는 일이다. */

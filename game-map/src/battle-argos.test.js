@@ -14,8 +14,8 @@ import { tileFrame } from './mapped/tile-index.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
 import original from './battle/argos/original/argos-log.json' with { type: 'json' };
 import { argosCopy } from './battle/copy/argos.js';
-import { fill } from './battle/copy/index.js';
-import { isOwn } from './battle/copy/own.js';
+import { fill } from './shared/copy/index.js';
+import { isOwn } from './shared/copy/own.js';
 import { loadTickerCopy } from './battle/copy/ticker.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 
@@ -206,7 +206,7 @@ test('스무 줄은 원문 그대로이고 네 언어의 길이가 같으며, �
   const source = readFileSync(new URL('./battle/argos/original/argos-replies-20.txt', import.meta.url), 'utf8');
   const expected = new Function('own', `return [${source}]`)(text => text);
   for (const tongue of ['ko', 'en', 'ja', 'de']) {
-    const { argos } = await import(`./battle/copy/${tongue}.js`);
+    const { argos } = await import(`./shared/copy/${tongue}.js`);
     assert.equal(argos.replies.length, 20, tongue);
     if (tongue === 'ko') assert.deepEqual(argos.replies, expected);
   }
@@ -786,7 +786,7 @@ test('말풍선 앞에 전파가 한 칸씩 찼다가 줄고, 재수신을 알�
 
 test('네 언어의 장소·이동 기록은 빈 장 없이 원문을 모두 말풍선에 담는다', async () => {
   for (const tongue of ['ko', 'en', 'ja', 'de']) {
-    const { argos } = await import(`./battle/copy/${tongue}.js`);
+    const { argos } = await import(`./shared/copy/${tongue}.js`);
     assert.ok(argos.signal.length > 5);
     for (const lines of [...Object.values(argos.places), ...Object.values(argos.memories), argos.water.river, argos.water.bridge, argos.empty, argos.early, argos.visits[0]]) {
       const pages = layPages(lines, argos.who), bare = said => said.replace(/\s+/g, ''), text = bare(pages.map(page => page.line.text).join(''));
@@ -918,7 +918,7 @@ test('움직임 줄이기에서는 찍지 않고 한 장을 바로 보인다', (
 
 test('네 언어의 혼잣말 갈래는 같은 자리에 있고, 한 장의 줄과 진행 표시는 잡아 둔 자리를 넘지 않는다', async () => {
   const packs = {};
-  for (const tongue of ['ko', 'en', 'ja', 'de']) packs[tongue] = (await import(`./battle/copy/${tongue}.js`)).argos;
+  for (const tongue of ['ko', 'en', 'ja', 'de']) packs[tongue] = (await import(`./shared/copy/${tongue}.js`)).argos;
   const marks = value => typeof value === 'string' ? isOwn(value) : Object.values(value).map(marks);
   const bundles = pack => [pack.places, pack.memories, pack.water, pack.empty, pack.early, pack.visits, pack.replies, pack.recon, pack.radio.NEWS_CBC_NORTH_AMERICA.interrupt, pack.radio.STAGE_2.log, pack.lines.start];
   const picked = JSON.stringify(marks(bundles(packs.ko)));
@@ -954,7 +954,7 @@ test('말풍선은 편 음악 플레이어·시계 위로, 위가 좁으면 왼�
 });
 
 test('한국어는 낱말 안을 이음 글자로 묶고, 찍는 중에 나뉜 낱말도 이으며, 글자는 바꾸지 않는다', async () => {
-  const { bindRest, bindWords, joiner } = await import('./battle/copy/bind.js');
+  const { bindRest, bindWords, joiner } = await import('./shared/copy/bind.js');
   const text = '단가 4,500원 (경과)', plain = each => each.replaceAll(joiner, '');
   assert.equal(bindWords(text), ['단가', '4,500원', '(경과)'].map(word => [...word].join(joiner)).join(' '));
   for (let at = 0; at <= text.length; at++) {

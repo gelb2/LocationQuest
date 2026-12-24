@@ -216,7 +216,7 @@ TAB이나 터치 화면의 명령 단추를 짚고 방향 입력 없이 떼면 �
 | 음악 재생 중 | 음악 단추의 테두리와 음표가 청록이 된다 |
 | 전략 타격 | 게이지가 모자라면 끊긴 테두리와 옅은 그림, 쓸 수 있으면 주황 테두리, 자리를 고르는 동안 주황 판, 발동 중에는 청록 테두리다 |
 
-[그림 한 벌](../game-map/src/battle/icons.js) · [단추 모양](../game-map/src/battle/keys.css) · [조작 단추](../game-map/src/battle/touch-pad.js)
+[그림 한 벌](../game-map/src/shared/icons.js) · [단추 모양](../game-map/src/battle/keys.css) · [조작 단추](../game-map/src/battle/touch-pad.js)
 
 ### 화면 비용
 

@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { El, take, wrote } from '../fake-page.mjs';
 
 // 말 고르는 목록은 자기 시험이 따로 있어 빈 칸으로 둔다.
-const instead = { '.css': '', '/pick-list.js': 'export const pickList = () => {};', '/mapped/sound-settings.js': "export const openSoundSettings = () => globalThis.commandSaid('소리 설정');" };
+const instead = { '.css': '', '/pick-list.js': 'export const pickList = () => {};', '/shared/sound-settings.js': "export const openSoundSettings = () => globalThis.commandSaid('소리 설정');" };
 registerHooks({ load(url, context, next) { const end = Object.keys(instead).find(each => url.endsWith(each)); return end ? { format: 'module', source: instead[end], shortCircuit: true } : next(url, context); } });
 globalThis.commandSaid = wrote;
 

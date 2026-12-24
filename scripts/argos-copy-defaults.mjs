@@ -2,10 +2,10 @@
 // 뉴스·무전 문구를 바꾸면 다시 실행한다. game-map/src/battle-argos-copy.test.js 가 어긋남을 찾는다.
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { argos as ko } from '../game-map/src/battle/copy/ko.js';
-import { argos as en } from '../game-map/src/battle/copy/en.js';
-import { argos as ja } from '../game-map/src/battle/copy/ja.js';
-import { argos as de } from '../game-map/src/battle/copy/de.js';
+import { argos as ko } from '../game-map/src/shared/copy/ko.js';
+import { argos as en } from '../game-map/src/shared/copy/en.js';
+import { argos as ja } from '../game-map/src/shared/copy/ja.js';
+import { argos as de } from '../game-map/src/shared/copy/de.js';
 import rules from '../game-map/src/battle/argos/rules.json' with { type: 'json' };
 import more from '../game-map/src/battle/copy/more/list.json' with { type: 'json' };
 

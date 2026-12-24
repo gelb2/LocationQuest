@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 아르고스 임무에서 고르는 길의 단추와 길마다의 길이.
 import { routeDistance } from '../argos-plans.js';
-import { say, stopCount } from '../copy/index.js';
+import { say, stopCount } from '../../shared/copy/index.js';
 
 export function planChoices(plans, before, pick) {
   const panel = document.createElement('div'), planButtons = [];

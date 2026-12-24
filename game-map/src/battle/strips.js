@@ -9,7 +9,7 @@ import { drain } from '../world-real/steps.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { bindPiece, cutCollector, eachPiece, releaseCuts, soup } from './cut.js';
 import { battleWork } from './work.js';
-import { castLayer } from './host.js';
+import { castLayer } from '../shared/unit-layers.js';
 import { cutRows, middle } from './strip-shape.js';
 
 /** 단면 목록을 지도의 고가 함수로 짓는다. 무리의 원점은 `at` 이다. */

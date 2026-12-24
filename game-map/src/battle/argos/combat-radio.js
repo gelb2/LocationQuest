@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 전투 무전. 상황마다 하나만 기다리고, 일반 무전끼리는 간격을 둔다. 급한 무전은 바로 끼어든다.
 import rules from './rules.json' with { type: 'json' };
-import { fill } from '../copy/index.js';
+import { fill } from '../../shared/copy/index.js';
 import { landsKept, maskOf, remember } from '../copy/ticker.js';
 
 const combat = new Map(rules.combat.map(item => [item.trigger, item]));

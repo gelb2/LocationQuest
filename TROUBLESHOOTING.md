@@ -600,7 +600,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** iOS Safari에서 티커와 말풍선이 `4,|500원`, `(|경과`처럼 끊긴다.
 - **원인:** iOS의 `word-break: keep-all`이 숫자 속 쉼표와 여는 괄호 뒤에서도 줄을 끊는다.
-- **고친 것:** `keep-all`을 빼고 보통 줄바꿈에서 낱말 안 모든 글자 사이에 `U+2060`을 넣는다([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [낱말 묶기](game-map/src/battle/copy/bind.js)).
+- **고친 것:** `keep-all`을 빼고 보통 줄바꿈에서 낱말 안 모든 글자 사이에 `U+2060`을 넣는다([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [낱말 묶기](game-map/src/shared/copy/bind.js)).
 - **전후:** iOS 27.2 시뮬레이터의 시험 화면에서 끊김 0건, 글 폭은 605.7px 그대로다.
 - **헛짚은 것:** `U+2060`을 숫자에만 넣는 것과 `line-break: strict`는 효과가 없었다.
 - **다시 확인:** 줄바꿈은 iOS 시뮬레이터에서 본다. 맥의 Playwright WebKit에서는 이 끊김이 재현되지 않는다. `node --test game-map/src/battle-argos.test.js`.

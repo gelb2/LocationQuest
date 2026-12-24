@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { skeletons } from '../world-real/tree-model.js';
-import { castManyLayer, unitLayer } from './host.js';
+import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
 import { scene } from './scene.js';
 import { away, treeRest } from './street-tipping.js';
 

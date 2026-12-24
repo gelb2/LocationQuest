@@ -1,6 +1,6 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { letterPace, say } from '../copy/index.js';
-import { isOwn } from '../copy/own.js';
+import { letterPace, say } from '../../shared/copy/index.js';
+import { isOwn } from '../../shared/copy/own.js';
 
 const heading = /^>\s*\[?(?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT)\b/;
 const spoken = /^>\s*(?:(USER|SYS)|\[(USER|면접관|화자 [A-Z])\])\s*:\s*(.*)$/;

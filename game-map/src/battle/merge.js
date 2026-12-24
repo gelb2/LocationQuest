@@ -3,7 +3,7 @@
 // 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
 import * as T from 'three';
 import { MeshStandardMaterial, registerLit } from './three.js';
-import { castLayer } from './host.js';
+import { castLayer } from '../shared/unit-layers.js';
 import { dropVertices } from '../webgl-resources.js';
 
 const rowTexels = 4, rows = 512;

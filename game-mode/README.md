@@ -402,10 +402,10 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 | --- | --- |
 | [사용자 원문](../game-map/src/battle/argos/original/) | 사용자가 쓴 로그·무전·회차·이름 답 여섯 파일. 고치지 않고 보관한다 |
 | [규칙](../game-map/src/battle/argos/rules.json) | 장소 좌표, 스캔 시간, 무전 시각과 차례. 언어와 관계없이 하나만 쓴다 |
-| [한국어](../game-map/src/battle/copy/ko.js) · [영어](../game-map/src/battle/copy/en.js) · [일본어](../game-map/src/battle/copy/ja.js) · [독일어](../game-map/src/battle/copy/de.js) | 줄 수, 머리줄, 화자 차례, 바뀌는 값의 자리가 네 판에서 같다. 한국어 판만 처음부터 받고 나머지는 고를 때 받는다 |
-| [이름 옮기기](../game-map/src/battle/copy/names.js) | 장소와 큰 다리는 정해 둔 이름을 쓴다. 나머지 동과 다리는 소리대로 로마자나 가타카나로 적는다 |
+| [한국어](../game-map/src/shared/copy/ko.js) · [영어](../game-map/src/shared/copy/en.js) · [일본어](../game-map/src/shared/copy/ja.js) · [독일어](../game-map/src/shared/copy/de.js) | 줄 수, 머리줄, 화자 차례, 바뀌는 값의 자리가 네 판에서 같다. 한국어 판만 처음부터 받고 나머지는 고를 때 받는다 |
+| [이름 옮기기](../game-map/src/shared/copy/names.js) | 장소와 큰 다리는 정해 둔 이름을 쓴다. 나머지 동과 다리는 소리대로 로마자나 가타카나로 적는다 |
 
-티커와 말풍선의 한국어는 낱말 사이에서만 줄을 바꾼다. iOS 사파리의 `word-break: keep-all`은 `4,|500원`처럼 숫자 속 쉼표와 여는 괄호 뒤에서 줄을 끊어서, 낱말 안의 글자를 폭 없는 이음 글자로 묶는다([`bind.js`](../game-map/src/battle/copy/bind.js)).
+티커와 말풍선의 한국어는 낱말 사이에서만 줄을 바꾼다. iOS 사파리의 `word-break: keep-all`은 `4,|500원`처럼 숫자 속 쉼표와 여는 괄호 뒤에서 줄을 끊어서, 낱말 안의 글자를 폭 없는 이음 글자로 묶는다([`bind.js`](../game-map/src/shared/copy/bind.js)).
 
 방문 기록과 경로 저장에는 한국어 이름을 그대로 쓰고 화면에 적을 때만 바꾼다. 로마자 글은 같은 뜻에 글자가 두 배쯤 들어서 무전과 말풍선의 글자당 시간을 0.55배로 줄인다. [검사](../game-map/src/battle-tongues.test.js)는 네 판의 짜임, 외국어 판에 남은 한글, 한국어 판에 남은 옛 영문 열쇠말, 화면 코드가 부르는 문구와 지도의 모든 동·다리 이름을 확인한다.
 

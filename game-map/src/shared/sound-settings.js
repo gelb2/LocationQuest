@@ -1,5 +1,5 @@
 import { mix, mixChanges, setMute, setVolume } from '../../../game-mode/src/audio/mix.js';
-import { relabel, say } from '../battle/copy/index.js';
+import { relabel, say } from './copy/index.js';
 
 let dialog;
 

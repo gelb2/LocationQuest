@@ -1,5 +1,5 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { bindRest, bindWords } from '../copy/bind.js';
+import { bindRest, bindWords } from '../../shared/copy/bind.js';
 import { boxOf, screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
 
 const margin = 12, air = 10, tailRoom = 30;

@@ -30,7 +30,7 @@ import { battleStart } from '../battle/entry.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { operationStart, roadGrid } from '../battle/operation-plan.js';
-import { unitLayer } from '../battle/host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { whileLoading } from '../battle/loading.js';
 import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';

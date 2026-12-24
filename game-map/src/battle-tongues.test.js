@@ -3,12 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { argosCopy, argosLine } from './battle/copy/argos.js';
-import { argos as ko } from './battle/copy/ko.js';
-import * as en from './battle/copy/en.js';
-import * as ja from './battle/copy/ja.js';
-import * as de from './battle/copy/de.js';
-import { browserTongue, fill, placeName, say, speak } from './battle/copy/index.js';
-import { romanize, spellName, toKana } from './battle/copy/names.js';
+import { argos as ko } from './shared/copy/ko.js';
+import * as en from './shared/copy/en.js';
+import * as ja from './shared/copy/ja.js';
+import * as de from './shared/copy/de.js';
+import { browserTongue, fill, placeName, say, speak } from './shared/copy/index.js';
+import { romanize, spellName, toKana } from './shared/copy/names.js';
 import { layTalk } from './battle/argos/talk.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import more from './battle/copy/more/list.json' with { type: 'json' };
@@ -50,7 +50,7 @@ test('외국어 판에는 한글이 없고 한국어 판에는 옛 영문 열쇠
 
 test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
   const folder = new URL('./battle/', import.meta.url), missing = [];
-  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'mapped/sound-settings.js', 'mapped/timeline.js', '../../game-mode/src/input/touch.js'];
+  const files = [...readdirSync(folder).filter(name => name.endsWith('.js')).map(name => 'battle/' + name), 'battle/argos/hud.js', 'shared/sound-settings.js', 'mapped/timeline.js', '../../game-mode/src/input/touch.js'];
   for (const file of files) {
     const source = readFileSync(new URL('./' + file, import.meta.url), 'utf8');
     for (const [, text] of source.matchAll(/(?:\bsay\(|\bword\(|\bdescribe\(\w+, |\blabel\('\w+', |data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) {

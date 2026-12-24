@@ -26,7 +26,7 @@ const { tankRoot } = await import(stubs.get('/tank/hull.js'));
 fixture.deregister();
 const { clockText, loopTally, topKind, verdict } = await import('./battle/debrief.js');
 const { mountDebrief } = await import('./battle/debrief-panel.js');
-const { say, speak } = await import('./battle/copy/index.js');
+const { say, speak } = await import('./shared/copy/index.js');
 const { argosCopy } = await import('./battle/copy/argos.js');
 
 class Element extends EventTarget {

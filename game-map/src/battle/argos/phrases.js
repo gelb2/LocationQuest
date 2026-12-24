@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 기록 한 벌을 만드는 문구 함수.
 import { argosCopy, argosLine } from '../copy/argos.js';
-import { fill } from '../copy/index.js';
+import { fill } from '../../shared/copy/index.js';
 
 // 글자를 다시 적을 때마다 겹친 층을 새로 칠한다. 두 장면에 한 번만 적는다.
 export const pen = 30;

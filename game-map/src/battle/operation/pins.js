@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 지도 위의 장소 단추와 출발점 표시.
 import { finalColor } from '../argos-plans.js';
-import { placeName, say } from '../copy/index.js';
+import { placeName, say } from '../../shared/copy/index.js';
 
 export function operationPins({ box, marker, candidates, draft, visited, pick }) {
   const pins = candidates.map(stop => {

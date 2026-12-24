@@ -1,8 +1,8 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 명령 메뉴의 화면 요소: 제목, 소리·언어·무장고 단추, 네 방향의 칸.
-import { openSoundSettings } from '../../mapped/sound-settings.js';
-import { languageKeys, say } from '../copy/index.js';
-import { icon } from '../icons.js';
+import { openSoundSettings } from '../../shared/sound-settings.js';
+import { languageKeys, say } from '../../shared/copy/index.js';
+import { icon } from '../../shared/icons.js';
 import { directions } from './model.js';
 
 export function commandPage({ records, armory, signal }) {

@@ -13,8 +13,8 @@ import { operationPage } from './operation/page.js';
 import { operationPanel } from './operation/panel.js';
 import { operationPins } from './operation/pins.js';
 import { defaultOrigin, encodeStop, presetsFromStart, readOperation } from './operation-plan.js';
-import { battleStorage } from './storage.js';
-import { languageList, openLanguage, relabel, say } from './copy/index.js';
+import { battleStorage } from '../shared/storage.js';
+import { languageList, openLanguage, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
 

@@ -2,7 +2,7 @@
 // 길 네 개의 단추와 고른 길을 적는 기록 줄.
 import { routeDistance } from '../argos-plans.js';
 import { argosLine } from '../copy/argos.js';
-import { placeName, say, stopCount } from '../copy/index.js';
+import { placeName, say, stopCount } from '../../shared/copy/index.js';
 import { operationLog } from '../operation-plan.js';
 import { routeIds } from './draft.js';
 

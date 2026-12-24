@@ -2,7 +2,7 @@
 // 조각의 버퍼와 자르는 동안의 작업 자리(work.js)는 로딩 때 만들어 두고 돌려 쓴다.
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
-import { castLayer } from './host.js';
+import { castLayer } from '../shared/unit-layers.js';
 import { battleWork, fieldNames, fields } from './work.js';
 
 // 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트, 색은 반정밀도 실수 넷이다.

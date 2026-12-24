@@ -22,7 +22,7 @@ function play({ name, seed, minutes, pace, heat, storage, mark, speed = 1, skip 
   const say = (what, ...a) => { seen[what] = (seen[what] ?? 0) + 1; hash.update(JSON.stringify([time, what, a]) + ';'); };
   const view = Object.fromEntries(['record', 'logOpen', 'logLine', 'logText', 'logClose', 'talkOpen', 'talkText', 'talkClose', 'talkSignal', 'talkSpeak', 'radioOpen', 'radioText', 'radioClose', 'unlock'].map(key => [key, (...a) => say(key, ...a)]));
   let store = { getItem: key => data.get(key) ?? null, setItem(key, value) { data.set(key, value); say('저장', value); }, removeItem: key => data.delete(key) };
-  // 게임의 저장소는 적을 것을 모아 두었다가 나중에 적는다(battle/storage.js).
+  // 게임의 저장소는 적을 것을 모아 두었다가 나중에 적는다(shared/storage.js).
   if (mark) store = { ...store, mark(key, serialize) { data.set(key, serialize()); say('모아 저장', data.get(key)); } };
   let argos, laps = 0, waiting = [];
   const make = reset => createArgos({ storage: store, reset, random, view, reboot: count => { say('다시 켬', count); if (dice() < .5) argos.place({ id: stops[0], phase: 'enter' }); waiting.push([time + 3000, () => argos.loop(count)]); }, euljiroReady: () => { say('을지로 준비'); waiting.push([time + 800, () => argos.routeSelected({ stops: ['을지로3가', '서강대교', '신림동'], km: 18.4 + laps, token: laps++ })]); }, routePrinted: token => say('길 찍음', token) });

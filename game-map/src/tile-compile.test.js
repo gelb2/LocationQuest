@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { unitLayer } from './battle/host.js';
+import { unitLayer } from './shared/unit-layers.js';
 import { compileTileScene, flightDrawables } from './world-real/tile-world.js';
 
 test('전투 카메라로 포탑의 빛 번짐도 그려 두고 비행 카메라와 다른 층은 건드리지 않는다', () => {

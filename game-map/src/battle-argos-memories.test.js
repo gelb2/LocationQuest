@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 import { createArgos } from './battle/argos/state.js';
 import { layPages, layTalk, splitLine, talkRecord } from './battle/argos/talk.js';
 import { slots } from './battle/argos/talk-bubble.js';
-import { isOwn } from './battle/copy/own.js';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { isOwn } from './shared/copy/own.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 
 const packs = { ko, en, ja, de };

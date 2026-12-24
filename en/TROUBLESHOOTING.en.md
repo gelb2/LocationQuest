@@ -597,7 +597,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 - **Symptom:** In iOS Safari the ticker and speech bubbles break as `4,|500원` and `(|경과`.
 - **Cause:** `word-break: keep-all` on iOS also breaks after a comma inside a number and after an opening parenthesis.
-- **Fix:** Drop `keep-all` and, with normal wrapping, put `U+2060` between every character inside a word ([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [word binding](../game-map/src/battle/copy/bind.js)).
+- **Fix:** Drop `keep-all` and, with normal wrapping, put `U+2060` between every character inside a word ([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [word binding](../game-map/src/shared/copy/bind.js)).
 - **Before and after:** 0 breaks on a test page in the iOS 27.2 simulator; text width unchanged at 605.7px.
 - **Wrong guesses:** putting `U+2060` only into numbers, and `line-break: strict`, had no effect.
 - **Check again:** look at line breaks in the iOS simulator; Playwright WebKit on a Mac does not reproduce this. `node --test game-map/src/battle-argos.test.js`.

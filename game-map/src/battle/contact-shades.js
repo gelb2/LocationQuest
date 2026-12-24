@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
-import { unitLayer } from './host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 
 /** 지도의 달리는 차가 쓰는 것과 같은 방식이다: 가장자리가 부드러운 어두운 판을 땅에 붙인다(traffic.js). */
 export function contactShades() {

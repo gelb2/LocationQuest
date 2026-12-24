@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 장과 단계 방송. 들른 곳과 누적이 조건을 넘으면 장을 열고 방송을 올린다. 신림동 앞에서 빠진 장을 채우는 정찰 기록도 낸다.
 import { argosCopy } from '../copy/argos.js';
-import { fill, placeName } from '../copy/index.js';
+import { fill, placeName } from '../../shared/copy/index.js';
 import { placeItem, twoDigits, unlockLine } from './phrases.js';
 import { euljiro, hongdae, milestones, park, places, reconChapters, reconTargets, sillim, stage1, stage2, stage3 } from './tables.js';
 

@@ -1,6 +1,6 @@
 // 정본: [음악 플레이어](../../../README.md#음악-플레이어)
 // 플레이어의 뼈대: 음악 단추, 플레이어 상자, 전투에서 자리를 재는 상자.
-import { ownIcon } from '../../../../game-map/src/battle/icons.js';
+import { ownIcon } from '../../../../game-map/src/shared/icons.js';
 
 /** `bounded` 면 전투의 자리 상자도 만든다. */
 export function playerSkin(bounded) {

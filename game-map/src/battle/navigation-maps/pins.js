@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 갈 곳의 핀: 그리기와 손가락에 닿은 핀 찾기.
 import { finalColor } from '../argos-plans.js';
-import { placeName } from '../copy/index.js';
+import { placeName } from '../../shared/copy/index.js';
 import { ground, route } from './strokes.js';
 
 export function mapPins({ ctx, view, dongs, name, visited, numbered }) {
