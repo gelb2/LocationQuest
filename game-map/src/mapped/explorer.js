@@ -99,6 +99,8 @@ export function startMappedExplorer(configuration, boot, cover) {
     preparedOperation=prepared;
     prefetched=true;
   }
+  // 첫 화면으로 들어온 페이지에는 로딩 막의 원본이 따로 없어 첫 화면을 다시 덮는다.
+  const loadingCover=()=>boot?boot.cover():coverLoading(true,true);
   const exploreName=()=>city.id==='seoul'?'서울 탐색':'광주 탐색';
   const nameSwitcher=()=>{
     if(!battle){switcher.removeAttribute('aria-label');switcher.textContent='ARGOS 투입';return;}
@@ -124,7 +126,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     addEventListener('lq:argos-resortie',async({detail})=>{
       if(!battle||switching||loading)return;
       switching=true;
-      const cover=coverLoading(true);
+      const cover=loadingCover();
       try{await renderer.resortie(detail.operation);}
       catch(error){console.error(error);}
       finally{cover?.close();switching=false;visits.resume();}
@@ -742,7 +744,7 @@ export function startMappedExplorer(configuration, boot, cover) {
           if(!renderer?.tiled)await choose('3d',Boolean(renderer),coords(renderer?.looking?.()));
           if(!renderer?.openArmory)return;
           // 주소로 바로 연 탐색 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
-          const waiting=renderer.battleReady?undefined:boot?boot.cover():coverLoading(true,true);
+          const waiting=renderer.battleReady?undefined:loadingCover();
           try{await guard.run(()=>renderer.openArmory(at,waiting));}
           finally{waiting?.close();}
         }});
@@ -803,7 +805,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       }
       const dest=center&&tileFrame(tileIndex,opened).point(center[1],center[0]);
       if(apart&&next&&!renderer.battleReady){
-        waiting=boot?boot.cover():coverLoading(true,true);
+        waiting=loadingCover();
         if(operation)staging={operation,address:location.pathname+mapModeAddress(location.search,city.id,region.id,true,center)};
         await guard.run(()=>renderer.stageBattle(dest,progress,operation,waiting));
         waiting?.close();waiting=undefined;
