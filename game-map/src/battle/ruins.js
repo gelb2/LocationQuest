@@ -704,6 +704,7 @@ export function wireRuins(renderer, world) {
         unplace(b);
         waiting.delete(b);
         field.wallCracks.forget(b);
+        if (b.state === 'collapsing') field.endFall(b);
         if (b.state === 'ruined') shelve(b);
         else if (b.state === 'intact') {
           if (!b.lasting) walls.leave(b);
