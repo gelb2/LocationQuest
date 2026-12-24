@@ -14,6 +14,22 @@ export const widthOf = level => level ? least * ratio ** level : 0;
 /** 화면에서 `width` m 보다 좁은 것을 빼는 단계. */
 export const levelFor = width => width <= least ? 0 : Math.min(steps - 1, Math.floor(Math.log(width / least) / Math.log(ratio)));
 
+// 벽은 바라보는 쪽으로도 나눈다. 수직인 면은 방위 열둘, 그 밖의 기운 면과 바닥, 아래를 보는 면이 하나씩이다.
+const ways = 12, turned = ways + 2, sloping = ways, below = ways + 1, compass = Float64Array.from({ length: ways * 2 }, (_, i) => (i % 2 ? Math.sin : Math.cos)((i >> 1) / ways * Math.PI * 2));
+/** 이보다 가까운 구간은 등진 면도 보낸다(m). 탱크를 가리는 가까운 건물은 옅어져 안쪽이 보인다. */
+const turnFrom = 60;
+/** 옥상 난간벽의 안쪽은 눈이 지붕보다 높으면 지붕 너머로 보인다. 건물의 폭을 이만큼으로 보고 그 띠가 1화소보다 얇을 때만 등진 벽을 뺀다(m). */
+const roofSpan = 20;
+/** 삼각형의 방향이 드는 칸. */
+function wayOf(position, a, b, c) {
+  const ax = position[b] - position[a], ay = position[b + 1] - position[a + 1], az = position[b + 2] - position[a + 2];
+  const bx = position[c] - position[a], by = position[c + 1] - position[a + 1], bz = position[c + 2] - position[a + 2];
+  const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, size = Math.sqrt(x * x + y * y + z * z);
+  if (y < -.999 * size) return below;
+  if (!size || Math.abs(y) > .002 * size) return sloping;
+  return Math.min(ways - 1, Math.floor((Math.atan2(z, x) / Math.PI / 2 + 1) % 1 * ways));
+}
+
 // 묶는 동안만 쓰는 자리. 조각마다 새로 잡지 않는다.
 const scratch = {};
 function room(name, Type, length) {
@@ -190,19 +206,20 @@ function scatter(position, corners, kept, from, count) {
 }
 
 /** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다.
- * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다. */
-export function* packSteps(meshes, wide = false) {
+ * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다.
+ * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다. */
+export function* packSteps(meshes, { wide = false, facing = false } = {}) {
   const borrowed = [];
   let mesh;
   try {
-    return mesh = yield* packedSteps(meshes, wide, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+    return mesh = yield* packedSteps(meshes, wide, facing, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
   } finally {
     // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
     if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
   }
 }
 
-function* packedSteps(meshes, wide, borrow) {
+function* packedSteps(meshes, wide, facing, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -263,8 +280,9 @@ function* packedSteps(meshes, wide, borrow) {
       corner += count;
     } else {
       let group = groups.at(-1);
-      if (!group || group.key !== piece.key || piece.big || group.big) groups.push(group = { key: piece.key, big: piece.big, from: corner, first, box: new THREE.Box3() });
+      if (!group || group.key !== piece.key || piece.big || group.big) groups.push(group = { key: piece.key, big: piece.big, from: corner, first, box: new THREE.Box3(), low: Infinity });
       group.box.union(box);
+      group.low = Math.min(group.low, box.max.y);
       corner += count;
       group.to = corner;
     }
@@ -274,18 +292,35 @@ function* packedSteps(meshes, wide, borrow) {
   }
   const n = groups.length, spans = { count: n, start: new Uint32Array(n), first: new Uint32Array(n + 1), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6),
     ownerBoxes: Float32Array.from(ownerBoxes), homes: Uint16Array.from(homes) };
-  const tally = new Uint32Array(steps), next = new Uint32Array(steps);
+  // 바라보는 쪽이 먼저고 그 안에서 넓은 것이 먼저다. 쪽을 나누지 않으면 칸은 하나다.
+  const sides = facing ? turned : 1, tally = new Uint32Array(sides * steps), next = new Uint32Array(sides * steps), turns = facing && { low: new Float32Array(n).fill(Infinity), start: new Uint32Array(n * sides), sizes: new Uint32Array(n * sides * steps) };
+  const lane = facing ? room('lane', Uint8Array, corners / 3) : undefined;
   for (const [g, { from, to, first, box }] of groups.entries()) {
     tally.fill(0);
-    for (let t = from / 3; t < to / 3; t++) tally[kept[t]]++;
-    for (let level = steps - 1, sum = 0; level >= 0; level--) { next[level] = from + sum * 3; sum += tally[level]; spans.sizes[g * steps + level] = sum * 3; }
-    for (let t = from / 3; t < to / 3; t++) { const at = next[kept[t]]; next[kept[t]] += 3; sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2]; }
+    for (let t = from / 3; t < to / 3; t++) {
+      if (lane) lane[t] = wayOf(position, loose[t * 3] * 3, loose[t * 3 + 1] * 3, loose[t * 3 + 2] * 3);
+      tally[(lane ? lane[t] * steps : 0) + kept[t]]++;
+    }
+    for (let side = 0, begin = from; side < sides; side++) {
+      let sum = 0;
+      for (let level = steps - 1; level >= 0; level--) {
+        const at = side * steps + level;
+        next[at] = begin + sum; sum += tally[at] * 3;
+        spans.sizes[g * steps + level] += sum;
+        if (turns) turns.sizes[(g * sides + side) * steps + level] = sum;
+      }
+      if (turns) turns.start[g * sides + side] = begin;
+      begin += sum;
+    }
+    for (let t = from / 3; t < to / 3; t++) { const slot = (lane ? lane[t] * steps : 0) + kept[t], at = next[slot]; next[slot] += 3; sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2]; }
     spans.start[g] = from; spans.first[g] = first;
+    if (facing === 'open') turns.low[g] = groups[g].low;
     spans.boxes.set([...box.min.toArray(), ...box.max.toArray()], g * 6);
     done += to - from;
     if (done > 2e5) { done = 0; yield; }
   }
   spans.first[n] = vertex;
+  if (turns) spans.turns = turns;
   mapBuffers.recycle(loose);
   const packed = new THREE.BufferGeometry();
   for (const { name, form, out } of outs) packed.setAttribute(name, attributeOf(name, form, fit(out, vertex * form.size)));
@@ -340,6 +375,8 @@ const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building pa
   ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel']];
 /** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 64m 칸으로 나눈다. */
 const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel']);
+/** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠). 등진 면은 앞면이나 지붕에 가려 있다. */
+const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation)\b/.test(key) && 'closed';
 /** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
 const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
@@ -362,7 +399,7 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     yield;
   }
   for (const meshes of lots.values()) {
-    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, across.has(first.name));
+    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)) });
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
     if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = cellSpans(mesh.geometry);
@@ -374,7 +411,7 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
 }
 
 
-const planes = new Float64Array(24), square = new Float64Array(4), around = new THREE.Matrix4();
+const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
 export const spanPixels = 2;
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다. */
@@ -410,7 +447,23 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    const count = sizes[i * steps + (spans.whole ? 0 : levelFor(pixels * away / scale))];
+    const level = spans.whole ? 0 : levelFor(pixels * away / scale);
+    if (spans.turns && camera.isPerspectiveCamera && away >= turnFrom && (ey - spans.turns.low[i]) * roofSpan * scale < away * away) {
+      const { turns } = spans;
+      // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
+      for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
+      for (let w = 0; w < turned; w++) {
+        if (w < ways ? facingMost[w] < 0 && facingMost[(w + 1) % ways] < 0 : w === below && ey > boxes[b + 4]) continue;
+        const at = i * turned + w, some = turns.sizes[at * steps + level];
+        if (!some) continue;
+        if (end === turns.start[at]) counts[drawn - 1] += some;
+        else { starts[drawn] = turns.start[at]; counts[drawn++] = some; }
+        end = turns.start[at] + some;
+        total += some;
+      }
+      continue;
+    }
+    const count = sizes[i * steps + level];
     if (!count) continue;
     if (end === start[i]) counts[drawn - 1] += count;
     else { starts[drawn] = start[i]; counts[drawn++] = count; }
@@ -477,7 +530,8 @@ export function spanSender(renderer, within, region) {
         const spans = mesh.geometry?.userData.spans;
         if (!spans) { if (within) shorten(mesh); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
-        if (spans.count > counts.length) { starts = new Int32Array(spans.count * 2); counts = new Int32Array(spans.count * 2); }
+        const most = spans.count * (spans.turns ? turned : 1);
+        if (most > counts.length) { starts = new Int32Array(most * 2); counts = new Int32Array(most * 2); }
         hang(mesh);
       });
     },
