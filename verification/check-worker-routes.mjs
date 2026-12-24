@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises'
 
 const origin = process.argv[2] ?? 'http://127.0.0.1:8787'
 const store = JSON.parse(await readFile(new URL('../map-store.json', import.meta.url), 'utf8'))
-const home = body => body.includes('id="boot-title"')
+// 지도 화면도 로딩 막을 <template> 안에 담고 있다. 화면에 그려지는 부분만 본다.
+const drawn = body => body.replace(/<template[\s\S]*?<\/template>/gu, '')
+const home = body => drawn(body).includes('id="boot-title"')
 const map = body => body.includes('id="scene"') && !home(body)
 const entries = [
   ['/', home],

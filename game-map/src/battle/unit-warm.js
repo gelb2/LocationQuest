@@ -34,6 +34,8 @@ export function unitWarm(renderer, source, picture, sourceCamera) {
   camera.position.set(0, 4, 28);
   camera.lookAt(0, 0, 0);
   camera.layers.mask = sourceCamera.layers.mask;
+  // 완료를 알려 주지 않는 GPU(갤럭시의 Xclipse)에서 compileAsync는 준비된 재질도 10ms씩 기다린다. 이어지는 draw가 어차피 끝을 기다린다.
+  const tells = renderer.extensions?.has('KHR_parallel_shader_compile') !== false;
   const lights = [];
   source.traverseVisible(object => { if (object.isLight) lights.push(object); });
 
@@ -52,7 +54,8 @@ export function unitWarm(renderer, source, picture, sourceCamera) {
       function flush() {
         if (!undo.length) return;
         try {
-          if (compile) compiling.push(renderer.compileAsync(scene, camera));
+          if (compile && tells) compiling.push(renderer.compileAsync(scene, camera));
+          else if (compile) renderer.compile(scene, camera);
           else renderer.render(scene, camera);
         }
         finally {

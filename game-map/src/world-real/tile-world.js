@@ -330,12 +330,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   if (riverSeen) lifetime.defer(() => riverSeen.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, han, hanLoading, landmarksFar, landmarkLoading, lettered = false, closed = false;
-  function dropPrefetch() {
+  function dropPrefetch(kept) {
     for (const [id, first] of firstLoads) {
+      if (kept?.has(id)) continue;
       first.controller.abort();
       settings.release(id);
+      firstLoads.delete(id);
     }
-    firstLoads.clear();
   }
   lifetime.defer(() => {
     closed = true;
@@ -1701,7 +1702,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!points) return;
       releaseLaunch();
       const destinations = points.map(point => frame.at(point.x, point.z));
-      if (origin) for (const id of landingArea(frame, origin)) launchTiles.add(id);
+      // 전투의 첫 장은 출발지에서 `needed` 안의 조각도 요청한다.
+      if (origin) for (const id of [...landingArea(frame, origin), ...frame.around(origin.x, origin.z, needed).map(tile => tile.id)]) if (index.tiles[id]) launchTiles.add(id);
       if (origin && plans) {
         // 전투가 첫 장에 요청하는 앞길과 같은 거리다. 작전 화면이 처음 골라 두는 길을 먼저 담는다.
         const [x, z] = plans.snapped, held = new Set([...flightPlan.ordered.slice(0, flightPlan.first).map(([id]) => id), ...destinations, ...launchTiles]);
@@ -1962,7 +1964,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (flightFocus !== undefined) {
         flightFocus = undefined;
         arrivedFromFlight = true;
-        dropPrefetch();
+        dropPrefetch(launchLoads);
         for (const tile of tiles.values()) {
           fromFlight.add(tile);
           landTile(tile);
