@@ -42,7 +42,8 @@ export function wallArea(wall, from, to, back, front) {
 }
 
 /** capped = false leaves out the top face, for a piece that meets a ceiling. */
-export function relief(batch, wall, from, to, bottom, top, back, front, capped = true) {
+/** A box on a wall. It goes without its top, its two ends or the side towards the inside where other parts of the building cover them. */
+export function relief(batch, wall, from, to, bottom, top, back, front, capped = true, ends = true, rear = true) {
   const high = (top - bottom) / 5;
   for (let corner = 0; corner < 4; corner++) {
     const along = corner === 1 || corner === 2 ? to : from, offset = corner < 2 ? front : back;
@@ -51,7 +52,7 @@ export function relief(batch, wall, from, to, bottom, top, back, front, capped =
   }
   for (let side = 0; side < 4; side++) {
     // Nobody sees the side that lies against the wall.
-    if (side === 2 && back >= 0) continue;
+    if (side === 2 && (back >= 0 || !rear) || side % 2 && !ends) continue;
     const span = Math.abs(side % 2 ? front - back : to - from) / 5, next = (side + 1) % 4;
     if (span < .016) continue;
     batch.triangle(foot[side], head[side], head[next], lay(first, 0, 0, 0, high, span, high));
