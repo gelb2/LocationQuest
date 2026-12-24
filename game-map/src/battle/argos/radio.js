@@ -11,12 +11,10 @@ const shortestHold = 1600;
 
 export function argosRadio({ ticker, state, persist, random, view, now, combat, log, replies }) {
   const global = [];
-  // 말풍선과 함께 나갈 방송의 상황. 말풍선이 열리기를 기다리는 동안 같은 상황을 다시 올리지 않는다.
-  const tied = [];
   let newsStart = 0, nextNews = 0, lastGlobal = -Infinity, activeRadio, interrupt, silenced = false;
   /** 상황의 묶음에서 하나를 고른다. 이미 올랐거나 이번에 나왔으면 고르지 않는다. */
   function chooseRadio(situation) {
-    if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation || tied.includes(situation)) return;
+    if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation) return;
     for (let i = 0; i < global.length; i++) if (global[i].slot === situation) return;
     return ticker.choose(situation, random, state.said[situation]);
   }
@@ -25,17 +23,12 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     const item = chooseRadio(situation);
     if (item) global.push(item);
   }
-  /** 장소·도하 기록의 방송은 그 말풍선이 열릴 때 함께 나간다. */
-  function tieRadio(situation) {
-    const item = chooseRadio(situation);
-    if (item) tied.push(situation);
-    return item;
-  }
-  /** 말풍선 차례가 부른다. 앞 방송이 떠 있으면 말풍선도 기다린다. 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
+  /** 장소 기록의 방송은 그 말풍선이 열릴 때마다 함께 나간다. 들은 적이 있어도 짝을 거르지 않는다. */
+  const tieRadio = situation => ticker.choose(situation, random, state.said[situation]);
+  /** 말풍선 차례가 부른다. 앞 방송이 떠 있으면 말풍선도 기다리고, 그 방송이 닫히면 급한 전투 무전보다 먼저 나간다.
+   * 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
   const cue = item => () => {
-    if (activeRadio || combat.urgent() || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
-    const at = tied.indexOf(item.slot);
-    if (at >= 0) tied.splice(at, 1);
+    if (activeRadio || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
     air(item);
     return true;
   };
@@ -164,9 +157,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     /** 남은 거리를 받으면 달린 거리에 더해 길 전체로 적는다. 같은 길을 다시 알려도 진행률은 그대로다. */
     measure(remaining) { state.routeTotalM = state.routeTravelledM + remaining; },
     drove(metres) { state.routeTravelledM += metres; },
-    hush() { tied.length = 0; },
     clear(fresh) {
-      tied.length = 0;
       if (fresh) {
         state.heard.clear(); state.washingtonPending = false;
         if (activeRadio) view.radioClose();

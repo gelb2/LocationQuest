@@ -14,21 +14,20 @@ import { unitLayer } from '../shared/unit-layers.js';
 
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
 export const rods = {
-  radius: 36,
-  enemy: { kill: 22, edge: 60 }, // 22m 안은 즉사, 거기서 36m까지 60에서 0으로 준다
-  building: 640, // 착탄점의 피해. 36m까지 곧게 준다
+  radius: 82, // 살상반경. 버섯구름 갓의 가장 넓은 너비 71m보다 15% 크다(2026-12-24 사용자 지시)
+  building: 640, // 착탄점의 피해. 살상반경 끝까지 곧게 준다
   front: 110, // 충격파가 퍼지는 빠르기(m/s)
   fall: .45, // 기둥이 땅에 닿기까지
   drop: 420, // 떨어지기 시작하는 높이
   trail: .9, // 착탄 뒤 기둥이 사라지기까지
   fireball: 17, // 화구의 반지름
   flash: { from: .16, rise: .12, hold: .14, fall: .9, peak: .94, calm: .22, gap: 3 }, // calm 은 동작 줄이기를 켠 기기의 밝기 상한, gap 안에 또 쏘면 섬광을 내지 않는다
-  cloud: { height: 34, cap: 13, roll: 7.5, stem: 4.2, base: 34, life: 11 },
+  cloud: { grow: 1.25, height: 34, cap: 13, roll: 7.5, stem: 4.2, base: 34, life: 11 },
   push: { debris: 26, lift: 9, wreck: 11, lasts: .9 },
   tilt: { most: .26, ease: .7, until: 6.5 }, // 떨어질 때부터 카메라 자리는 그대로 두고 시선만 올리는 각(라디안)
 };
 const lumps = { cap: 52, stem: 16, base: 44 }, count = lumps.cap + lumps.stem + lumps.base;
-const slots = 2, most = { buildings: 160, pushes: 48 };
+const slots = 4, most = { buildings: 160, pushes: 48 };
 const { fall, front, radius, flash: glare, cloud, push, tilt } = rods;
 
 /** 흰 섬광의 밝기. 한 번 켜지고 잠깐 머문 뒤 꺼진다. */
@@ -37,7 +36,7 @@ export function flashAt(t, calm = false) {
   const shape = s <= 0 ? 0 : s < glare.rise ? s / glare.rise : after < 0 ? 1 : Math.max(0, 1 - after / glare.fall) ** 1.6;
   return shape * (calm ? glare.calm : glare.peak);
 }
-export const enemyDamage = d => d <= rods.enemy.kill ? 9999 : d >= radius ? 0 : rods.enemy.edge * (radius - d) / (radius - rods.enemy.kill);
+export const enemyDamage = d => d <= radius ? 9999 : 0;
 export const buildingDamage = d => d >= radius ? 0 : rods.building * (1 - d / radius);
 
 function lumpShape() {
@@ -87,6 +86,7 @@ void main() {
   if (kind < .5) { p = mix(fire, cap, smoothstep(.25, 1.7, t)); size *= .55 + .45 * grown + .035 * t; gone = smoothstep(${(cloud.life * .52).toFixed(2)}, ${cloud.life.toFixed(1)}, t + form.y * .8); }
   else if (kind < 1.5) { p = mix(fire, stem, smoothstep(.2, 1.1, t)); size *= (.45 + .55 * grown) * (.8 + .5 * abs(part - .45)); gone = smoothstep(${(cloud.life * .46).toFixed(2)}, ${(cloud.life * .92).toFixed(2)}, t + part * -1.2 + form.y); }
   else { size *= .35 + .95 * (1. - exp(-1.5 * max(0., t))) ; p = vec3(side.x * out1, size * (.16 + .16 * deep) + .35 * t * deep, side.y * out1); gone = smoothstep(${(cloud.life * .34).toFixed(2)}, ${(cloud.life * .8).toFixed(2)}, t + form.y * 1.6); }
+  p *= ${cloud.grow}; size *= ${cloud.grow};
   worn = gone;
   float cell = floor(form.y * 7.99);
   at = (position.xy + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
@@ -97,7 +97,7 @@ void main() {
   eye.xy += around * position.xy * size;
   ray = normalize((viewMatrix * vec4(sun, 0.)).xyz); ray = vec3(ray.xy * around, ray.z);
   // 화구가 식는 동안 구름의 속이 안에서 밝다.
-  vec3 heart = (viewMatrix * vec4(normalize(vec3(0., kind < .5 ? high : 8., 0.) - p + vec3(0., .01, 0.)), 0.)).xyz; core = vec3(heart.xy * around, heart.z);
+  vec3 heart = (viewMatrix * vec4(normalize(vec3(0., kind < .5 ? high : 8., 0.) * ${cloud.grow} - p + vec3(0., .01, 0.)), 0.)).xyz; core = vec3(heart.xy * around, heart.z);
   hot = kind < .5 ? exp(-max(0., t - .22) * (.98 + .16 * form.y)) : kind < 1.5 ? exp(-max(0., t - .16) * 1.15) : .32 * exp(-max(0., t - .05) * 1.5) * (1. - part);
   tone = (kind < .5 ? vec3(.5, .46, .42) : kind < 1.5 ? vec3(.44, .39, .335) : vec3(.42, .365, .295)) * form.w;
   // 카메라 바로 앞의 덩이는 성기게 해 화면을 막지 않는다.
@@ -313,7 +313,7 @@ export function makeRods({ shared, noise }) {
       camera.getWorldDirection(ahead);
       const d = Math.hypot(way.x, way.z), flat = Math.hypot(ahead.x, ahead.z);
       if (d > 1 && flat > .5 && (way.x * ahead.x + way.z * ahead.z) / (d * flat) > .5)
-        want = Math.min(tilt.most, Math.max(0, Math.atan2(way.y + cloud.height + 12, d) - Math.asin(ahead.y) - camera.fov * Math.PI / 360));
+        want = Math.min(tilt.most, Math.max(0, Math.atan2(way.y + (cloud.height + 12) * cloud.grow, d) - Math.asin(ahead.y) - camera.fov * Math.PI / 360));
     }
     lean += (want - lean) * Math.min(1, dt / tilt.ease * 2.2);
     if (lean < .0005) { lean = 0; return; }

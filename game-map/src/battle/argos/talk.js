@@ -176,12 +176,13 @@ export function talkTrack(view, notice, random = Math.random) {
       else { cue?.(); read?.(); }
     },
     clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
-    step(dt) {
+    /** `held` 는 화면을 덮은 글을 읽는 중이다. 그동안 열면 짝인 방송이 보이지 않는 채로 지나가 기다린다. */
+    step(dt, held) {
       // 읽는 화면을 덮은 동안(dt 0)에는 장을 바꾸지 않는다.
       if (set && dt > 0 && !set.urgent && urgent.length) { tune(-1); view.talkClose?.(); paused = set; set = undefined; }
       if (!set) {
         set = urgent.shift() ?? paused;
-        if (!set && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
+        if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
         if (set === paused) paused = undefined;
         clock = 0;

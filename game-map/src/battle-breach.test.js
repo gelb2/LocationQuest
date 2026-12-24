@@ -41,7 +41,7 @@ test('게이지는 격파·피해·스캔으로 차고 100에서 멈춘다', () 
 
 test('모자라거나 끼우지 않은 타격은 눌러도 아무 일이 없고, 눌러야만 나간다', () => {
   const field = blankField(), said = [], runs = [], breach = openBreach({ field, strike: name => said.push(name) });
-  assert.deepEqual(strikes.map(({ name, cost }) => [name, cost]), [['escortDeploy', 35], ['iffSpoof', 50], ['cruiseSalvo', 75], ['rodsFromGod', 100]]);
+  assert.deepEqual(strikes.map(({ name, cost }) => [name, cost]), [['escortDeploy', 35], ['iffSpoof', 50], ['cruiseSalvo', 75], ['rodsFromGod', 25]]);
   breach.install('iffSpoof', { run: () => { runs.push(1); } });
   breach.press(1);
   assert.deepEqual([runs.length, breach.gauge], [0, 0]);

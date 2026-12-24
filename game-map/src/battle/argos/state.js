@@ -79,6 +79,6 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     },
     /** reading 이면 화면을 덮은 글을 읽는 중이라 말풍선은 그 줄에서 기다린다. */
     step(at, reading = false) { time = at; radio.step(); log.step(recall); log.speak(reading); },
-    hush() { log.hush(); radio.hush(); },
+    hush() { log.hush(); },
   };
 }

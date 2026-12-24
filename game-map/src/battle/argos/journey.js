@@ -22,10 +22,8 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
     waitingRoutes = [];
     const lines = count ? reentryLines(count) : argosCopy().places[euljiro];
     // 글자가 깨지는 세 번째 진입부터는 한 장에 담고, 지난 대화를 다시 받는다는 표시를 붙이지 않는다.
-    // 뒤 회차에는 묶음에 다른 문구가 있을 때 다시 방송한다.
-    const said = !count || ticker.bundled(node.radio) > 1 ? radio.tie(node.radio) : undefined;
     log.push({
-      cue: radio.cue(said), lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
+      cue: radio.cue(radio.tie(node.radio)), lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
       done() {
         entry.finished = true;
         const unlocked = [];

@@ -43,7 +43,8 @@ function battle(storage, fresh) {
   argos.deploy([], fresh);
   return {
     argos, tickers, sets,
-    until(end) { for (time += 20; time <= end; time += 20) argos.step(time); time -= 20; },
+    now: () => time,
+    until(end, reading) { for (time += 20; time <= end; time += 20) argos.step(time, reading); time -= 20; },
     place(id, phase = 'scanned') { argos.place({ id, phase }); },
     ticker: situation => tickers.filter(item => said(situation).includes(item.text)),
     bubble: page => sets.filter(set => set.pages.includes(page)),
@@ -84,16 +85,51 @@ for (const [id, situation, lines] of places) {
       f.place(id === 'magok_district' ? 'anam_korea_univ' : 'magok_district', 'enter');
       f.place(id);
       f.until(400_000);
-      // 문구가 하나뿐인 무전은 한 작전에 한 번이다. 다음 전투에는 말풍선만 나온다.
-      if (!fresh && said(situation).length === 1) {
-        assert.equal(f.ticker(situation).length, 0, round + ' 무전');
-        continue;
-      }
       together(f, situation, lines, round);
       assert.equal(f.ticker(situation).length, f.bubble(own(lines)).length, round + ' 한쪽만 나오지 않는다');
     }
   });
 }
+
+test('같은 작전에서 회차가 바뀌거나 같은 곳에 다시 들어서도 말풍선마다 무전이 나온다', () => {
+  for (const [id, situation, lines] of places.filter(([id]) => id !== 'euljiro_3ga')) {
+    const f = battle(store(), true);
+    f.until(100_000);
+    for (let round = 1; round <= 4; round++) {
+      f.place(id, 'enter');
+      f.until(round * 200_000);
+      if (round % 2) f.place(id, 'leave'); else f.argos.loop(round);
+    }
+    const tickers = f.ticker(situation), bubbles = f.bubble(own(lines));
+    assert.deepEqual([tickers.length, bubbles.length], [4, 4], id);
+    for (const [i, ticker] of tickers.entries()) near(ticker.at, bubbles[i].at, id);
+  }
+});
+
+test('급한 전투 무전이 줄지어 있어도 떠 있는 방송 하나만 기다리고 짝이 나온다', () => {
+  const f = battle(store(), true);
+  f.until(150_000);
+  const lands = ['USA', 'CHN', 'GER', 'RUS', 'JPN', 'KOR', 'GBR', 'FRA'];
+  const fight = end => { for (let i = 0; f.now() < end; i++) { for (const trigger of ['TANK_CRUSH', 'HELI_DOWN', 'AIR_KILL', 'MAIN_GUN_ELEVATE', 'SQUAD_WIPE']) f.argos.combat(trigger, lands[i % 8]); f.until(f.now() + 500); } };
+  fight(200_000);
+  const at = f.now(), airing = f.tickers.at(-1);
+  f.place('sinchon_yonsei_univ', 'enter');
+  fight(260_000);
+  const [ticker] = f.ticker('NEWS_EUROPE_HAMBURG');
+  together(f, 'NEWS_EUROPE_HAMBURG', ko.places.sinchon_yonsei_univ, '신촌');
+  assert.ok(ticker.at <= Math.max(at, airing.end) + 40, `${ticker.at - at}ms 뒤`);
+});
+
+test('기록 화면이나 큰 지도로 덮은 동안에는 짝이 기다렸다가 닫은 뒤 함께 나온다', () => {
+  const f = battle(store(), true);
+  f.until(150_000);
+  f.place('sinchon_yonsei_univ', 'enter');
+  f.until(180_000, true);
+  assert.equal(f.ticker('NEWS_EUROPE_HAMBURG').length, 0);
+  f.until(260_000);
+  together(f, 'NEWS_EUROPE_HAMBURG', ko.places.sinchon_yonsei_univ, '신촌');
+  assert.ok(f.ticker('NEWS_EUROPE_HAMBURG')[0].at >= 180_000);
+});
 
 test('신림동 조기 접근의 기록과 무전은 함께 한 번 나오고, 다음 전투에는 둘 다 나오지 않는다', () => {
   const storage = store(), first = battle(storage, true);
