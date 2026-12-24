@@ -39,6 +39,8 @@ const states = {
   '주소 칸': ['ticker', 'log', 'player', 'list', 'address'],
   '영상 칸': ['ticker', 'log', 'player', 'video', 'bubble'],
   '영상 곡 목록': ['ticker', 'log', 'player', 'video', 'list'],
+  '계정 동의': ['ticker', 'log', 'player', 'list', 'consent'],
+  '계정 재생목록': ['ticker', 'log', 'player', 'list', 'account'],
   '시계': ['ticker', 'log', 'time', 'bubble'],
   '재생기 뒤 시계': ['ticker', 'log', 'player', 'time'],
   '명령': ['log', 'player', 'command'],
@@ -124,6 +126,7 @@ try {
       if (path === '/hud.js') return route.fulfill({ contentType: 'text/javascript', body: script });
       if (path === '/hud.css') return route.fulfill({ contentType: 'text/css', body: style });
       if (path === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="ko" data-landscape="cw"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/hud.css"></head><body><script type="module" src="/hud.js"></script></body></html>' });
+      if (new URL(route.request().url()).hostname === 'i.ytimg.com') return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="#33434a"/></svg>' });
       return route.abort();
     });
     await page.goto('http://hud.test/');
