@@ -250,12 +250,17 @@ async function session(kind, seed, each, course) {
   }
 }
 
+/** 지도의 해는 오늘 날짜를 따른다. 어느 날 돌려도 같게 하루로 묶는다. */
+const RealDate = Date, today = new RealDate(2026, 11, 24, 12).getTime();
+class FixedDate extends RealDate { constructor(...at) { super(...at.length ? at : [today]); } static now() { return today; } }
+
 export async function sessions(only) {
+  globalThis.Date = FixedDate;
   const out = [], back = borrow(), { random } = Math, lost = []; Math.random = roller(7);
   const slip = error => { lost.push(error); say('놓친 오류', error); }; process.on('unhandledRejection', slip);
   try { for (const kind of only ? [only] : Object.keys(kinds)) for (let seed = 1; seed <= 4; seed++) await session(kind, seed, line => out.push(line));
     if (!only) for (const [i, [kind, ...course]] of courses.entries()) await session(kind, 10 + i, line => out.push(line), course); }
-  finally { Math.random = random; back(); process.off('unhandledRejection', slip); if (process.env.EXPLORE_PAGE_WHY) for (const error of lost) process.stderr.write('놓침 ' + error?.stack + '\n'); }
+  finally { globalThis.Date = RealDate; Math.random = random; back(); process.off('unhandledRejection', slip); if (process.env.EXPLORE_PAGE_WHY) for (const error of lost) process.stderr.write('놓침 ' + error?.stack + '\n'); }
   return out.join('\n') + '\n';
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(process.argv[2] ?? new URL('golden.txt', import.meta.url), await sessions(process.env.EXPLORE_PAGE_ONLY));

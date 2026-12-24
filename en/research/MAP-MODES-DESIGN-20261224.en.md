@@ -122,4 +122,4 @@ The twelve modules `tile-world.js` splits into, and the owner of each variable, 
 4. Record the behavior of `explorer.js`, then move game mode to `battle/on-page/` and exploration mode to `explore/`. Done. [Record](../../verification/explore-page/record.mjs)
 5. Split the remaining map code as listed above until no long functions are left.
 
-Each step checks that the recordings match, runs the full tests, and compares the size of the first bundle. After steps 3 and 5, builds from before and after the split are measured in turn for first load, deployment, battle frames, and memory.
+Each step checks that the recordings match, runs the full tests, and compares the size of the first bundle. The map and exploration recordings open a stand-in battle. The [battle opening test](../../game-map/src/battle-open.test.js) calls the real `openBattle` and deploys, returns to exploration, deploys again, and closes it. The first screen is opened in a browser. After steps 3 and 5, builds from before and after the split are measured in turn for first load, deployment, battle frames, and memory.
