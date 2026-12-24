@@ -11,7 +11,7 @@ import { argos as de } from './battle/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import {
-  applyRow, csvColumns, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, toCsv, uploadRow,
+  applyRow, csvColumns, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, switchedVersions, toCsv, uploadRow,
 } from '../../src/shared/argos-copy/contract.mjs';
 import defaults from '../../src/shared/argos-copy/defaults.mjs';
 import { defaultsFile, defaultsText } from '../../scripts/argos-copy-defaults.mjs';
@@ -489,4 +489,63 @@ test('나라는 전투 무전에만 적고, 비우면 저장소 값이나 나라
   const plan = tickerPlan(readTickerCopy({ items: [...noMore, entry] }));
   assert.equal(plan.pick('AIR_KILL', 0, new Set(), 'USA').id, 'c-land');
   assert.equal(plan.pick('AIR_KILL', 0, new Set(), 'RUS'), undefined);
+});
+
+test('전투에서 나왔다가 같은 페이지에서 다시 투입해도 시작 뉴스 세 편이 제 시각에 다시 나온다', async () => {
+  await sendCopy([]);
+  const f = fixture();
+  f.argos.start([]);
+  f.argos.deploy([], true);
+  f.until(150_000);
+  assert.deepEqual(f.shown.map(item => item.at), times);
+  for (const resortie of [false, true]) {
+    // 앞 투입의 마지막 방송이 끝난 뒤 다시 투입한다.
+    f.until(f.now() + 100_000);
+    const from = f.shown.length, start = f.now();
+    f.argos.deploy([], false, undefined, resortie);
+    f.until(start + 150_000);
+    assert.deepEqual(f.shown.slice(from).map(item => item.at - start), times, String(resortie));
+  }
+});
+
+test('대기 문구를 껐다 켜도 승인하지 않은 본문은 게임에 나가지 않는다', () => {
+  const content = (text, more = {}) => ({ situation: 'river', genre: 'place', enabled: true, source: 'generated', text: { ko: { channel: '채널', text } }, ...more });
+  /** 판본을 차례로 남기며 끄고 켠다. 게임에는 마지막 승인 판본이 나간다. */
+  const run = (versions, base) => {
+    const list = [...versions], last = status => list.findLast(row => !status || row.status === status);
+    const published = () => last('approved') && publishedEntry('c-1', last('approved').content, base);
+    return { list, last, published, turn: on => { const made = switchedVersions(last(), last('approved')?.content, on, base); list.push(...made); return made.length; } };
+  };
+  const both = run([{ status: 'approved', content: content('승인') }, { status: 'pending', content: content('대기') }]);
+  assert.equal(both.turn(false), 2);
+  assert.equal(both.published(), null);
+  assert.deepEqual([both.last().status, both.last().content.text.ko.text, both.last().content.enabled], ['pending', '대기', false]);
+  assert.equal(both.turn(true), 2);
+  assert.equal(both.published().text.ko.text, '승인');
+  assert.deepEqual([both.last().status, both.last().content.text.ko.text, both.last().content.enabled], ['pending', '대기', true]);
+  assert.equal(both.turn(true), 0);
+
+  // 승인한 적이 없는 새 문구는 대기로만 남는다.
+  const fresh = run([{ status: 'pending', content: content('대기') }]);
+  fresh.turn(false); fresh.turn(true);
+  assert.equal(fresh.published(), undefined);
+  assert.ok(fresh.list.every(row => row.status === 'pending'));
+
+  // 대기 본문만 꺼 둔 문구를 끄면 승인 판본을 끄고 대기 본문이 마지막에 남는다.
+  const half = run([{ status: 'approved', content: content('승인') }, { status: 'pending', content: content('대기', { enabled: false }) }]);
+  assert.equal(half.turn(false), 2);
+  assert.deepEqual([half.last('approved').content.enabled, half.last().status, half.last().content.text.ko.text], [false, 'pending', '대기']);
+
+  // 저장소 문구를 고쳐 대기로 둔 것은 저장소 본문이 꺼졌다 켜진다.
+  const stock = run([{ status: 'pending', content: { situation: 'river', text: { ko: { text: '대기' } } } }], fallback('river'));
+  stock.turn(false);
+  assert.deepEqual(stock.published(), { id: 'c-1', situation: 'river', off: true });
+  stock.turn(true);
+  assert.equal(stock.published(), null);
+  assert.equal(stock.last().content.text.ko.text, '대기');
+
+  // 승인한 문구는 한 판본만 남긴다.
+  const live = run([{ status: 'approved', content: content('승인') }]);
+  assert.equal(live.turn(false), 1);
+  assert.equal(live.last().status, 'approved');
 });

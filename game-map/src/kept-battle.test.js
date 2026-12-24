@@ -10,6 +10,8 @@ function page(address, { disk = box(), tab = box(), state = null, entry = addres
     performance: { getEntriesByType: () => [{ name: new URL(entry, at).href }] },
     history: { state, replaceState(next, _, url) { this.state = next; this.url = url; } } };
 }
+/** 앱이나 탭이 켜진 채 앞 화면이 이미 한 번 열렸다. */
+const running = tab => { tab.setItem('lq:app-running', '1'); return tab; };
 const battle = '/game-map/index.html?city=seoul&view=3d&battle=1', explore = '/game-map/index.html?city=seoul&view=3d';
 const checkpoint = { clock: 14, region: 'jongno', there: [37.5, 127], start: { at: [10, 20], yaw: 1, wave: 3, navigation: { stops: [] } } };
 const operation = { plan: 'middle', fresh: true };
@@ -18,20 +20,20 @@ test('앱이 켜진 채 페이지만 닫히면 전투 주소, 첫 주소, 앞서
   for (const address of [battle, '/', explore]) {
     const left = page(battle, { entry: explore });
     assert.equal(keepBattle(left, checkpoint, operation), true);
-    const next = page(address, { disk: left.localStorage, tab: left.sessionStorage });
+    const next = page(address, { disk: left.localStorage, tab: running(left.sessionStorage) });
     assert.equal(returnBattle(next, true), true, address);
     assert.equal(next.history.url, battle);
     assert.deepEqual(next.history.state, { argosCheckpoint: checkpoint, argosOperation: { plan: 'middle', fresh: false } });
   }
 });
 
-test('앱을 새로 켜면 전투를 잇지 않고 연 화면을 그대로 둔다', () => {
+test('앱을 새로 켜면 전투를 잇지 않고 첫 화면을 연다', () => {
   const left = page(battle, { entry: explore });
   keepBattle(left, checkpoint, operation);
   for (const address of ['/', battle, explore]) {
     const next = page(address, { disk: left.localStorage });
     assert.equal(returnBattle(next, true), false, address);
-    assert.equal(next.history.url, undefined);
+    assert.equal(next.history.url, address === battle ? '/' : undefined);
   }
 });
 
@@ -58,7 +60,7 @@ test('전투에서 나왔거나 다른 화면으로 넘어갔으면 잇지 않�
 test('처음부터 여는 주소와 이미 자리를 든 화면은 그대로 둔다', () => {
   const left = page(battle);
   keepBattle(left, checkpoint, operation);
-  const own = page(battle, { disk: left.localStorage, tab: left.sessionStorage, state: { mapRecovery: {} } });
+  const own = page(battle, { disk: left.localStorage, tab: running(left.sessionStorage), state: { mapRecovery: {} } });
   assert.equal(returnBattle(own, true), false);
   assert.deepEqual(own.history.state, { mapRecovery: {} });
   const reset = page(battle + '&argos=reset');
@@ -69,10 +71,12 @@ test('처음부터 여는 주소와 이미 자리를 든 화면은 그대로 둔
 test('이어 열다 두 번 닫히면 첫 화면부터 열고, 전투가 선 뒤에는 다시 센다', () => {
   const left = page(battle);
   keepBattle(left, checkpoint, operation);
-  const open = () => returnBattle(page(battle, { disk: left.localStorage, tab: left.sessionStorage }), true);
+  let last;
+  const open = () => returnBattle(last = page(battle, { disk: left.localStorage, tab: running(left.sessionStorage) }), true);
   assert.equal(open(), true);
   keepBattle(left, checkpoint, operation);
-  assert.deepEqual([open(), open(), open(), open()], [true, true, false, false]);
+  assert.deepEqual([open(), open(), open()], [true, true, false]);
+  assert.equal(last.history.url, '/');
 });
 
 test('자리가 덜 적힌 전투는 남기지 않고, 저장을 막은 브라우저에서도 오류를 내지 않는다', () => {
@@ -98,6 +102,11 @@ test('내려가 있는 동안 끊긴 지도는 앞에 나온 뒤 다시 연다',
   for (const f of [...heard]) f();
   assert.deepEqual(calls, ['reload']);
   assert.equal(heard.size, 0);
+  document.hidden = true;
   waits[0]();
-  assert.deepEqual(calls, ['reload', battle]);
+  assert.deepEqual(calls, ['reload'], '다시 내려가 있으면 기다린다');
+  document.hidden = false;
+  for (const f of [...heard]) f();
+  waits[1]();
+  assert.deepEqual(calls, ['reload', 'reload', battle]);
 });

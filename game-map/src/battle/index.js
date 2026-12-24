@@ -31,6 +31,7 @@ import starts from './starts.json' with { type: 'json' };
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from './storage.js';
 import { armory } from './armory-state.js';
+import { recoveryStart } from './recovery-start.js';
 import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
@@ -70,7 +71,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   signal?.throwIfAborted();
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
-  let recovery = start?.navigation;
+  let recovery = start?.navigation, escortLeft = start?.escort;
   if (start?.seed) field.seed = start.seed;
   const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
   lifetime.defer(() => { if (field.spawnTrace === trace) field.spawnTrace = undefined; });
@@ -203,11 +204,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { late.moduleMade = undefined; });
   const equip = (loadout = armory.record.loadout) => { applyLoadout(loadout); panel.applyTargetModes(armory.record.roe); };
   equip();
-  late.roeChanged = modes => { for (const id in modes) armory.setRoe(id, modes[id]); };
-  late.loadoutChanged = points => {
-    for (const { id, occupiedBy } of points) if (occupiedBy) armory.equip(id, occupiedBy.userData.id); else armory.unequip(id);
-  };
-  lifetime.defer(() => { late.roeChanged = late.loadoutChanged = undefined; armory.flush(); });
+  late.roeChanged = armory.setRoes;
+  // 시험실을 닫을 때 저장한 장착을 다시 끼운다(game-mode/src/ui/lab.js).
+  late.restoreLoadout = () => equip();
+  lifetime.defer(() => { late.roeChanged = late.restoreLoadout = undefined; armory.flush(); });
   const { keys } = panel;
   const idle = mountIdle({ open: () => Boolean(document.getElementById('battle-navigation')?.open) });
   lifetime.defer(() => idle.dispose());
@@ -484,13 +484,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
-      return { at: this.point, yaw: tankRoot.rotation.y, wave: field.waves.number,
-        seed: field.seed, navigation: navigation.checkpoint?.(), debrief: debrief.checkpoint() };
+      return { escort: squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
+      armory.refresh();
       equip();
       for (const object of [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh]) object.visible = true;
       paused = entered = true;
@@ -504,6 +504,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       argos.start();
       debrief.start({ saved: recovery && start?.debrief, fresh: Boolean(operation && !recovery) });
       if (operation && !recovery) argos.deploy(operation);
+      if (operation?.fresh && !recovery) field.restartWaves();
+      squad?.restore(escortLeft);
+      escortLeft = undefined;
       breach.start(operation?.fresh);
       breachHud.show(true);
       navigation.start(operation, recovery);

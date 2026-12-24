@@ -5,6 +5,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { packWorkerMap } from '../scripts/pack-deploy.mjs'
+import { staticKeeping, stuckFiles } from './keep.mjs'
 
 const root = new URL('..', import.meta.url).pathname, at = (...path) => join(root, ...path)
 const env = { ...process.env, LQ_HOST: 'cloudflare' }
@@ -42,12 +43,14 @@ const lines = headers => Object.entries(headers).map(([key, value]) => `  ${key}
 const instead = headers => Object.keys(headers).filter(key => key in everyPage || key === 'Cache-Control').map(key => `  ! ${key}`).concat(lines(headers))
 const blocks = [['/*', lines({ ...everyPage, 'Cache-Control': 'private, no-store' })],
   ['/_next/static/*', instead({ 'Cache-Control': 'public, max-age=31536000, immutable' })],
-  ['/game-map/*', instead(headersOf('/game-map/:path*'))], ['/game-mode/*', instead(headersOf('/game-mode/:path*'))]]
+  ...staticKeeping.map(([path, keeping]) => [path, instead({ ...(path.split('/').length === 3 && headersOf(path.replace('*', ':path*'))), 'Cache-Control': keeping })])]
 for (const [path, block] of blocks) if (block.some(line => line.length > 2000)) throw new Error(`${path} 머리글이 2,000자를 넘습니다`)
 writeFileSync(join(assets, '_headers'), blocks.map(([path, block]) => [path, ...block].join('\n')).join('\n\n') + '\n')
 writeFileSync(at('.open-next/site.json'), JSON.stringify({ everyPage, mapPage, storedCities }))
 
 const sizes = readdirSync(assets, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => [join(entry.parentPath, entry.name), statSync(join(entry.parentPath, entry.name)).size])
+const stuck = stuckFiles(sizes.map(([path]) => path.slice(assets.length)))
+if (stuck.length) throw new Error(`이름에 해시가 없는데 다시 묻지 않는 파일 ${stuck.length}개: ${stuck.slice(0, 5).join(', ')} (cloudflare/keep.mjs)`)
 const largest = sizes.reduce((best, each) => each[1] > best[1] ? each : best)
 console.log(`정적 파일 ${sizes.length}개, 모두 ${(sizes.reduce((sum, [, size]) => sum + size, 0) / 1e6).toFixed(1)}MB, 가장 큰 파일 ${(largest[1] / 1e6).toFixed(1)}MB`)
 // The free plan's limits for a worker's files.

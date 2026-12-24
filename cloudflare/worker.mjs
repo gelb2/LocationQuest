@@ -5,6 +5,7 @@ import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
 import { freshPage } from './fresh-page.mjs'
+import { mapFileKeeping } from './keep.mjs'
 import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
 
@@ -39,7 +40,7 @@ async function fromMapStore(request, env, pathname) {
   const headers = new Headers({ ...site.mapPage, ...noStore })
   if (!found) return new Response(null, { status: 404, headers })
   found.writeHttpMetadata(headers)
-  headers.set('Cache-Control', noStore['Cache-Control'])
+  headers.set('Cache-Control', mapFileKeeping(pathname))
   headers.set('ETag', found.httpEtag)
   headers.set('Last-Modified', found.uploaded.toUTCString())
   headers.set('Accept-Ranges', 'bytes')

@@ -12,7 +12,7 @@ const gap = 4;
 /** 시계가 그 위에 놓이지 않는 것. */
 export const blockers = '#stick-zone, #fire-pad button, #battle-breach button, .breach-gauge, #battle-map, #battle-cam, #battle-ticker, #battle-log, '
   + '#battle-pause, #battle-records, #battle-hints, #battle-ammo, #battle-hud .field-status, .music-key, .music-player, #mode-switch, '
-  + '.command-title, .command-cell, .command-sound, .command-language, .command-armory, #battle-debrief[open], '
+  + '.command-title, .command-cell, .command-sound, .command-foot, #battle-debrief[open], '
   + '.stage-title, .tools, .modes, .trail-panel, #course-now';
 // 크기가 바뀌면 다시 비키는 것. 나타나고 사라지는 판이 여기 있다.
 const watched = '#battle-ticker, #stick-zone, #battle-hud, #battle-breach, #battle-map, .music-player, #battle-command, #battle-debrief, .trail-panel';
@@ -154,6 +154,7 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
     if (!drag.now) return false;
     drag.fromX = x; drag.fromY = y; drag.x = x; drag.y = y;
     watch.toggleAttribute('data-dragging', true);
+    document.body.toggleAttribute('data-clock-drag', true);
     return drag.on = true;
   }
   function move(event) {
@@ -171,6 +172,7 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
     drag = undefined;
     if (!done.on) return;
     watch.toggleAttribute('data-dragging', false);
+    document.body.toggleAttribute('data-clock-drag', false);
     swallow = true;
     // 손을 뗀 것이 아니면 끌기 전으로 돌아간다.
     if (event.type !== 'pointerup') { home(); tell(false); return settle(); }

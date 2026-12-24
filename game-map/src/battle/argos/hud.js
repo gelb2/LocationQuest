@@ -5,6 +5,8 @@ import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
 import { bindWords, joiner } from '../copy/bind.js';
 import { iconNode } from '../icons.js';
+import '../../pick-list.css';
+import { pickList } from '../../pick-list.js';
 import './hud.css';
 
 const byId = id => document.getElementById(id);
@@ -47,13 +49,14 @@ export function argosHud(onRadio) {
 
   const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
-  let row, aired = '';
+  let row, aired = '', filled = false;
   log.append(inside);
   const bubble = talkBubble();
   return {
     talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
     logOpen() { inside.classList.remove('fading'); },
     logLine(combat) {
+      if (!filled) log.toggleAttribute('data-filled', filled = true);
       row = combat && combatRows.length === 3 ? combatRows.shift() : spare.pop() ?? inside.firstChild;
       const previous = combatRows.indexOf(row);
       if (previous >= 0) combatRows.splice(previous, 1);
@@ -75,13 +78,13 @@ export function argosHud(onRadio) {
 export function mountArchive(argos, history, signal, autoDrive) {
   const archive = node('section');
   const top = node('header'), title = label('h2', '아르고스 폭주 — 제로데이 접근 기록');
-  const closeButton = node('button', '×'), select = node('select'), scroll = node('div'), page = node('div');
+  const closeButton = node('button', '×'), scroll = node('div'), page = node('div');
+  const picker = pickList({ className: 'argos-chapter', label: say('장'), change: value => show(Number(value), 0) });
   archive.id = 'argos-archive';
   archive.dataset.tongue = '';
   archive.setAttribute('aria-labelledby', 'argos-archive-title');
   title.id = 'argos-archive-title';
   describe(closeButton, '닫기');
-  describe(select, '장');
   scroll.className = 'argos-page';
   scroll.tabIndex = 0;
   archive.hidden = true;
@@ -99,7 +102,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     tabs.set(kind, button);
     menu.append(button);
   }
-  top.append(title, closeButton, menu, preface, select);
+  top.append(title, closeButton, menu, preface, picker);
   scroll.append(page);
   archive.append(top, scroll);
   byId('battle-hud').append(archive);
@@ -110,22 +113,18 @@ export function mountArchive(argos, history, signal, autoDrive) {
   shortcut.append(iconNode('records'), node('kbd', 'H'), label('b', '기록'));
   shortcut.addEventListener('click', open);
   byId('battle-hints').append(shortcut);
-  signal.addEventListener('abort', () => { archive.remove(); shortcut.remove(); }, { once: true });
+  byId('battle-hints').setAttribute('data-records', '');
+  signal.addEventListener('abort', () => { byId('battle-hud')?.removeAttribute('data-archive'); archive.remove(); shortcut.remove(); }, { once: true });
 
   let current, lastFocus, active;
   function fill() {
-    for (let i = 0; i < chapters.length; i++) {
-      if (!argos.state.chapters.has(i + 1) || select.querySelector(`[value="${i + 1}"]`)) continue;
-      const option = node('option', chapters[i].title);
-      option.value = i + 1;
-      const next = [...select.options].find(item => Number(item.value) > i + 1);
-      select.insertBefore(option, next ?? null);
-    }
-    select.value = current ?? argos.state.reading.chapter;
+    const opened = chapters.flatMap(({ title }, i) => argos.state.chapters.has(i + 1) ? [[i + 1, title]] : []);
+    if (opened.length !== picker.items.length) picker.items = opened;
+    picker.value = current ?? argos.state.reading.chapter;
   }
   function show(chapter, offset) {
     current = chapter;
-    select.value = chapter;
+    picker.value = chapter;
     page.textContent = chapters[chapter - 1].text;
     scroll.scrollTop = offset;
     argos.read(chapter, offset);
@@ -137,9 +136,10 @@ export function mountArchive(argos, history, signal, autoDrive) {
     remember();
     active = kind;
     for (const [id, button] of tabs) button.setAttribute('aria-pressed', String(id === kind));
-    select.hidden = preface.hidden = kind !== 'book';
+    picker.hidden = preface.hidden = kind !== 'book';
     scroll.dataset.section = kind;
-    if (!select.hidden) {
+    picker.open(false);
+    if (!picker.hidden) {
       show(argos.state.reading.chapter, argos.state.reading.offset);
       return;
     }
@@ -160,6 +160,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     lastFocus = document.activeElement;
     fill();
     archive.hidden = false;
+    byId('battle-hud').setAttribute('data-archive', '');
     autoDrive(true);
     section('book');
     scroll.focus({ preventScroll: true });
@@ -168,16 +169,18 @@ export function mountArchive(argos, history, signal, autoDrive) {
     if (archive.hidden) return;
     remember();
     active = undefined;
+    picker.open(false);
     archive.hidden = true;
+    byId('battle-hud').removeAttribute('data-archive');
     autoDrive(false);
     lastFocus?.focus({ preventScroll: true });
   }
   closeButton.addEventListener('click', close);
-  select.addEventListener('change', () => show(Number(select.value), 0));
   scroll.addEventListener('scroll', remember, { passive: true });
   addEventListener('keydown', event => {
     if (archive.hidden || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     event.stopImmediatePropagation();
+    if (picker.key(event)) return;
     if (event.code === 'Escape' || event.code === 'KeyH') {
       event.preventDefault();
       if (!event.repeat) close();

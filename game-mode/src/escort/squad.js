@@ -25,7 +25,7 @@ export const escortRules = Object.freeze({
   crash: Object.freeze({ hit: 85, reach: 8.5 }),   // 떨어지는 헬기·전투기 잔해. 식은 폭탄과 같고 거리는 주포 스플래시와 같다
   switchAt: .8,                                    // 적은 다른 차가 지금 표적 거리의 0.8배 안에 들 때만 표적을 바꾼다
 });
-const spot = new THREE.Vector3();
+const spot = new THREE.Vector3(), seat = { at: new THREE.Vector3(), heading: 0 };
 
 /**
  * 호위전차 부대. `shapes` 는 차례대로 네 대의 모양이다: `root, chassis, turretYaw, gunPitch, barrelGrp, auxMgHead, mgBarrelGrp, slotMod` 와
@@ -46,6 +46,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   }));
   const march = createMarch({ field, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
   const missing = [];
+  let returnAt = 0; // 복구한 기체의 자리를 다시 찾을 시각
 
   /** 쏘거나 떨어진 차체를 우리 전차와 같은 식으로 흔든다. */
   function sway(unit, dt) {
@@ -73,7 +74,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   /** 호위전차를 부른다. 살아 있는 기체는 채우고 모자라는 수만 내려보낸다. 강하를 시작하지 못하거나 채울 기체도 모자란 기체도 없으면 false 다. */
   function deployEscort() {
     missing.length = 0;
-    for (let i = 0; i < units.length; i++) if (!units[i].live && units[i].state !== 'drop') missing.push(i);
+    for (let i = 0; i < units.length; i++) if (!units[i].live && units[i].state !== 'drop' && units[i].state !== 'return') missing.push(i);
     if (missing.length) {
       for (let i = 0; i < missing.length; i++) clean(units[missing[i]]);
       for (let i = 0; i < missing.length; i++) units[missing[i]].state = 'drop';
@@ -84,19 +85,23 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
       field.stats.escort.sent += missing.length;
     }
     let filled = missing.length > 0;
-    for (let i = 0; i < units.length; i++) if (units[i].live) { units[i].hp = units[i].maxHp; filled = true; }
+    for (let i = 0; i < units.length; i++) if (units[i].live || units[i].state === 'return') { units[i].hp = units[i].maxHp; filled = true; }
     return filled;
   }
   /** 컨테이너에서 나와 싸울 수 있게 된 순간. */
   function onReady(index, position, heading) {
-    const unit = units[index], { root } = unit, { clock } = field;
+    const unit = units[index];
     if (unit.state !== 'drop') return;
+    unit.hp = unit.maxHp;
+    enter(unit, position, heading);
+  }
+  function enter(unit, position, heading) {
+    const { root, index } = unit, { clock } = field;
     root.position.copy(position);
     root.rotation.set(0, heading, 0);
     root.visible = true;
     unit.live = unit.alive = true;
     unit.state = 'fight';
-    unit.hp = unit.maxHp;
     unit.way = 'wait'; unit.road = null; unit.chasing = unit.wade = unit.ashore = false; restFord(unit.ford);
     unit.fall = unit.hullRock = unit.rollAng = unit.rollVel = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
     unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
@@ -137,10 +142,34 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     }
   }
 
+  /** 복구한 기체를 우리 전차 둘레의 길에 세운다. 자리가 없으면 다음 때에 다시 찾는다. */
+  function comeBack() {
+    if (field.clock < returnAt) return;
+    returnAt = field.clock + .5;
+    for (let i = 0; i < units.length; i++) {
+      const unit = units[i];
+      if (unit.state === 'return' && march.stand(unit, seat)) enter(unit, seat.at, seat.heading);
+    }
+  }
+
   return {
     units, deployEscort, onReady,
+    /** 화면을 다시 열 때 이어받을 차례대로의 체력. 부서졌거나 부르지 않은 기체는 0이고, 내려오던 기체는 다 찬 값이다. 자리를 적을 때만 부른다. */
+    checkpoint: () => units.map(unit => unit.live || unit.state === 'return' ? unit.hp : unit.state === 'drop' ? unit.maxHp : 0),
+    /** `checkpoint()` 의 기체를 남은 체력 그대로 다시 세운다. 우리 전차 둘레의 길을 받으면 선다. */
+    restore(saved) {
+      if (!Array.isArray(saved)) return;
+      for (let i = 0; i < units.length; i++) {
+        if (!(saved[i] > 0) || !Number.isFinite(saved[i]) || units[i].live) continue;
+        clean(units[i]);
+        units[i].state = 'return';
+        units[i].hp = Math.min(units[i].maxHp, saved[i]);
+      }
+      returnAt = 0;
+    },
     step(dt) {
       march.track(dt);
+      comeBack();
       for (let i = 0; i < units.length; i++) {
         const unit = units[i];
         if (unit.state === 'wreck' && !unit.turretGrp.visible) unit.turretGrp.scale.setScalar(0); // 날아간 포탑은 차체보다 먼저 사라진다

@@ -42,6 +42,13 @@ export function localFile(on) {
     rest();
     return at;
   }
+  function sound() {
+    element.play().catch(error => {
+      if (!wanted || error.name === 'AbortError') return;
+      halt();
+      if (error.name === 'NotAllowedError') on.blocked(); else on.failed();
+    });
+  }
   function empty() {
     if (!url) return;
     element.removeAttribute('src');
@@ -63,15 +70,16 @@ export function localFile(on) {
       }
       wanted = true;
       if (from > 0 || element.currentTime > 0) element.currentTime = from;
-      element.play().catch(error => {
-        if (!wanted || error.name === 'AbortError') return;
-        halt();
-        if (error.name === 'NotAllowedError') on.blocked(); else on.failed();
-      });
+      sound();
       clearTimeout(gate);
       gate = setTimeout(() => { if (wanted && ctx.state !== 'running') { halt(); on.blocked(); } }, 1000);
     },
-    seek(seconds) { if (url) element.currentTime = seconds; },
+    seek(seconds) {
+      if (!url) return;
+      element.currentTime = seconds;
+      // 위치를 끄는 동안 곡이 끝나면 요소가 멈춰 있다. 놓은 자리에서 잇고, 끝에 놓았으면 끝난 것으로 알린다.
+      if (wanted && element.paused) { if (seconds >= element.duration) on.ended(); else sound(); }
+    },
     /** 누른 김에 요소와 장치를 깨워 둔다. 다른 곡이 끝나고 저절로 넘어올 때 iOS가 막지 않는다. */
     unlock() { if (!element && navigator.userActivation?.isActive !== false && wake()) { element.load(); rest(); } },
     set level(value) { level = value; if (out) out.gain.value = value; }

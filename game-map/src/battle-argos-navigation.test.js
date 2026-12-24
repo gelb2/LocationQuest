@@ -288,3 +288,43 @@ test('경로를 다시 고르면 이전 계산은 무시하고 선택한 순서�
   await requests[2].reply([], undefined);
   assert.equal(events.length, 1);
 });
+
+test('스캔 값은 한 바퀴에 장소마다 한 번이고, 새 바퀴·새 작전·재출격에서 다시 준다', () => {
+  const key = 'lq-battle-argos', disk = new Map(), storage = { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v) };
+  const pass = { id: 'pass', tier: 'PASS_THROUGH', at: [0, 0], radiusM: 120 };
+  const open = () => {
+    const paid = [], run = argosRun([pass], storage, (_, detail) => { if (detail.reward) paid.push(detail.phase); });
+    return { run, paid, cross(times) { for (let i = 0; i < times * 2; i++) run.update(i % 2 ? 121 : 119, 0, i * 500, undefined, false, false, false, false); } };
+  };
+  const first = open();
+  first.run.deploy(true);
+  first.cross(10);
+  assert.deepEqual(first.paid, ['scanned']);
+  assert.equal(first.run.progress.visits.pass, 1);
+  // 페이지를 다시 열어 이어 가도 같은 바퀴다.
+  const again = open();
+  again.run.deploy(false);
+  again.cross(1);
+  assert.deepEqual(again.paid, []);
+  for (const next of [run => run.lap('short'), run => run.deploy(true), run => run.deploy(false, true)]) {
+    again.paid.length = 0;
+    next(again.run);
+    again.cross(2);
+    assert.deepEqual(again.paid, ['scanned']);
+  }
+  // 모르는 장소와 틀린 값은 버린다.
+  disk.set(key, JSON.stringify({ count: 1, visits: {}, paid: ['없는 곳', 3, null] }));
+  assert.deepEqual(open().run.progress.paid, []);
+  disk.set(key, JSON.stringify({ count: 1, visits: {}, paid: 'pass' }));
+  assert.deepEqual(open().run.progress.paid, []);
+});
+
+test('도착 기록이나 출발을 기다리다 화면을 복구하면 기록만 다시 열고 스캔 값은 다시 주지 않는다', () => {
+  const start = { id: euljiro, tier: 'CORE', at: [0, 0], radiusM: 60 }, end = { id: sillim, tier: 'CORE', final: true, at: [5000, 0], radiusM: 100 };
+  for (const [goal, returning] of [[end, false], [start, true]]) for (let i = 0; i < 3; i++) {
+    const events = [], run = argosRun([start, end], undefined, (_, detail) => events.push(detail), false, () => true);
+    run.resume([goal.id], goal, returning);
+    assert.deepEqual(events.map(({ phase, reward }) => [phase, reward]), [['enter', undefined], ['scanned', undefined]]);
+    assert.deepEqual(run.progress.paid, [goal.id]);
+  }
+});
