@@ -23,27 +23,41 @@ export { gunDetail } from './unit-copy.js';
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
-let turning;
+let turning, tankPaint;
+const moduleShapes = new Map(); // 부포 id → 처음 합친 지오메트리
+/** 부포 한 문을 전차의 재질로 합친다. 같은 부포는 합친 지오메트리를 함께 쓴다. */
+function joinModule(module) {
+  const { id, head, spinPart, barrelGrp, barrelGrps } = module.userData;
+  const made = fuse(module, { moves: new Set([head, spinPart, barrelGrp, ...barrelGrps ?? []].filter(Boolean)), fused: tankPaint });
+  const shapes = moduleShapes.get(id);
+  if (!shapes) moduleShapes.set(id, made.map(mesh => mesh.geometry));
+  else made.forEach((mesh, i) => { mesh.geometry.dispose(); mesh.geometry = shapes[i]; });
+  module.userData.unit = true;
+  return made;
+}
+const keepSurfaces = root => root.traverse(object => { if (object.isMesh && !object.userData.isHitProxy && !object.userData.shadowOnly) origMaterials.set(object, object.material); });
+/** 합친 전차에 뒤에 더하는 부포. fuseTank 뒤에 부른다. */
+export function fuseModule(module) {
+  joinModule(module);
+  keepSurfaces(module);
+}
 /** 전차는 모듈에 한 벌뿐이라 한 번만 합친다. 전투를 다시 만들면 합친 전차를 그대로 쓴다. */
 export function fuseTank() { return turning ??= fuseTankOnce(); }
 function fuseTankOnce() {
-  const fused = fusedMaterial('tank', pbr), wheels = new Map();
+  const fused = tankPaint = fusedMaterial('tank', pbr), wheels = new Map();
   tankRoot.updateMatrixWorld(true);
   for (const { mesh, side, radius } of wheelMeshes) { const { y, z } = local(mesh, chassisPivot); wheels.set(mesh, { y, z, k: side / radius }); }
   const moves = new Set([chassisPivot, turretYaw, ejectionHatchPivot, rightMissilePod, radarRig, gunPitch, ...barrels.map(barrel => barrel.grp)]);
   const leave = new Set([trackShoeMesh, shtoraHalo, ...podTubeCells.map(cell => cell.nose), ...muzzleFlashes.map(flash => flash.mesh), ...hardpoints.map(point => point.ring), ...weaponModules]);
   const made = fuse(tankRoot, { moves, leave, wheels, fused });
-  for (const module of weaponModules) {
-    const { head, spinPart, barrelGrp, barrelGrps } = module.userData;
-    made.push(...fuse(module, { moves: new Set([head, spinPart, barrelGrp, ...barrelGrps ?? []].filter(Boolean)), fused }));
-  }
-  for (const root of [tankRoot, ...weaponModules]) root.userData.unit = true;
+  for (const module of weaponModules) made.push(...joinModule(module));
+  tankRoot.userData.unit = true;
   // 바퀴는 셰이더가 돌리므로 원본이 바퀴마다 적는 각도를 받을 자리가 필요 없다.
   wheelMeshes.length = 0;
   const gear = made.filter(mesh => mesh.userData.rolls);
   // 표면 검수 모드(법선맵·와이어)는 합친 메쉬의 재질을 바꾼다.
   origMaterials.clear();
-  for (const root of [tankRoot, ...weaponModules]) root.traverse(object => { if (object.isMesh && !object.userData.isHitProxy && !object.userData.shadowOnly) origMaterials.set(object, object.material); });
+  for (const root of [tankRoot, ...weaponModules]) keepSurfaces(root);
   return () => {
     for (const mesh of gear) { mesh.instanceColor.setXYZ(0, steeringPolicy.trackDistL, steeringPolicy.trackDistR, 0); mesh.instanceColor.needsUpdate = true; }
     for (const { mesh } of muzzleFlashes) mesh.visible = false; // 포구의 빛 공은 그리지 않는다. 불길은 flames.js 가 그린다.

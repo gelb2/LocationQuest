@@ -271,7 +271,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
 .command-cell[data-direction=right] svg { rotate: 90deg; }
 .command-cell[data-direction=down] svg { rotate: 180deg; }
 #battle-command.weapon-mode { background: none; }
-.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden] { display: none; }
+.weapon-mode :is(.command-title, .command-cell), .command-weapons[hidden], #battle-command .command-weapons button[hidden] { display: none; }
 .command-weapons {
   --weapons-bottom: calc(var(--battle-bottom) + 26px);
   --weapons-height: min(320px, calc(100% - var(--weapons-bottom) - 8px));
@@ -507,3 +507,8 @@ body[data-battle]:is([data-device=phone], [data-input=touch]):has(.music-list:no
 #battle-hud[data-command] #battle-breach { display: none; }
 body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0; transition: opacity .3s ease; }
 @media (prefers-reduced-motion: reduce) { body[data-battle][data-battle-idle] #battle-breach { transition: none; } }
+
+/* 낮은 화면의 멈춤 화면은 아랫줄(언어·무장고)이 아래 상태 글 자리까지 내려오므로 상태 글을 감춘다. */
+@container (height < 500px) {
+  body[data-battle] #battle-hud:has(#battle-command[data-paused]) .field-status { visibility: hidden; }
+}
