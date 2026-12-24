@@ -72,10 +72,10 @@ const { cityGraph, routeLegs, roadOrigin } = await load('src/battle/navigation-g
 const { tileFrame } = await load('src/mapped/tile-index.js');
 const { loadTile, tileScene } = await load('src/mapped/load-tiles.js');
 const { readJson } = await load('src/mapped/load-scene.js');
+const { mapBuffers } = await load('src/mapped/buffer-pool.js');
 const { argosPlans } = await load('src/battle/argos-plans.js');
 
-// 도로 작업 스레드. 같은 자료를 다시 받으면 만든 답을 다시 쓴다.
-const made = new Map();
+// 도로 작업 스레드. 같은 자료를 다시 받는 일이 거의 없어 답을 쌓아 두지 않는다.
 let held = [], answer;
 globalThis.onmessage = null;
 globalThis.postMessage = data => { answer = data; };
@@ -85,19 +85,14 @@ const openWorker = () => (held = [], {
   postMessage(data) {
     if (data.part) { held.push(structuredClone(data)); return; }
     if (!data.id) return;
-    const key = createHash('sha1').update(JSON.stringify(held)).digest('hex');
     workerStats.asked++;
     if (!swallowed && field.clock >= silent) { swallowed = true; held = []; return; }
-    let out = made.get(key);
-    if (!out) {
-      try {
-        for (const part of held) globalThis.onmessage({ data: part });
-        globalThis.onmessage({ data });
-        out = answer.out; workerStats.built++;
-        made.set(key, out);
-        if (made.size > 160) made.delete(made.keys().next().value);
-      } catch (error) { workerStats.errors.push({ clock: Math.round(field.clock), error: String(error.stack).slice(0, 600) }); }
-    }
+    let out;
+    try {
+      for (const part of held) globalThis.onmessage({ data: part });
+      globalThis.onmessage({ data });
+      out = answer.out; answer = undefined; workerStats.built++;
+    } catch (error) { workerStats.errors.push({ clock: Math.round(field.clock), error: String(error.stack).slice(0, 600) }); }
     held = [];
     if (out) this.onmessage({ data: { id: data.id, out } });
   },
@@ -113,6 +108,7 @@ async function tileAt(id) {
   if (cache.has(id)) return cache.get(id);
   const { bytes } = await loadTile('', index, id, { fetcher, hash: async data => index && createHash('sha256').update(data).digest('hex') });
   const layers = Object.fromEntries(Object.entries(bytes).map(([name, value]) => [name, readJson(value)]));
+  for (const value of Object.values(bytes)) mapBuffers.recycle(value);
   const data = tileScene(index, id, layers);
   // 모의의 땅은 모두 0m다. 상판도 맞추지 않으면 다리 위의 등장 자리가 상판 높이와 어긋나 모두 버려진다.
   for (const deck of data.mobility.bridges) deck.deckY = 0;
@@ -123,7 +119,8 @@ async function tileAt(id) {
     return { ring, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] };
   };
   const tile = {
-    id, offset, data,
+    // 도로와 웨이브가 읽는 길·다리·물만 남긴다. 나무와 지형까지 남기면 조각 90장이 수백 MB를 쓴다.
+    id, offset, data: { mobility: { roads: data.mobility.roads, bridges: data.mobility.bridges }, surface: { water: data.surface.water } },
     houses: data.structures.buildings.map(item => {
       const b = shape(move(item.ring));
       return { ...b, x: (b.box[0] + b.box[2]) / 2, z: (b.box[1] + b.box[3]) / 2, baseY: 0, h: item.heightM, state: 'intact' };
