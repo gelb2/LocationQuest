@@ -105,3 +105,8 @@ def check_photo_holds(request, query, inspect, photo, used_elsewhere, reviewer_c
     assert call("POST", "/api/session/login", login("guess노리기"), **near)[0] == 401
     assert query("SELECT count(*) FROM request_counts WHERE position('2001'::bytea IN bucket) > 0") == "0"
     print(f"달리는 속도로 코스 두 개를 완주한 사진 {honest}장을 모두 자동 승인했습니다. 순간 이동·재사용 두 종류·가린 렌즈·좌표 복사는 운영자 심사에 남았습니다. 상한을 넘은 통신망과 상한을 넘은 닉네임의 로그인만 거절했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

@@ -2,17 +2,17 @@ import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
+import { fileFetch } from './file-fetch.js';
 import { loadMappedRing, loadMappedScene, withRing } from './mapped/load-scene.js';
 import { regionFor, regions } from './mapped/regions.js';
 import { isBrook, waterLevel } from './mapped/water-level.js';
 import { groundSampler } from './mapped/spatial.js';
 import { pixelCourses } from './pixel-courses.js';
 
-const fetcher = async url => new Response(await readFile(new URL(url)));
-const load = id => loadMappedScene(new URL('../public/data/' + id + '/', import.meta.url).href, { fetcher });
+const load = id => loadMappedScene(new URL('../public/data/' + id + '/', import.meta.url).href, { fetcher: fileFetch });
 /** The surroundings of a region, checked against the region they belong to. */
 async function loadRing(id, scene) {
-  const base = new URL('../public/data/' + id + '/', import.meta.url).href, layers = await loadMappedRing(base, scene, { fetcher });
+  const base = new URL('../public/data/' + id + '/', import.meta.url).href, layers = await loadMappedRing(base, scene, { fetcher: fileFetch });
   const { layers: files } = JSON.parse(await readFile(new URL('../public/rings/' + id + '/manifest.json', import.meta.url)));
   return { layers, files: ['manifest.json', ...Object.values(files).map(file => file.file)] };
 }

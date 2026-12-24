@@ -65,3 +65,8 @@ def check_second_chance(request, query, inspect, photo):
     found = query(f"SELECT count(*), count(*) FILTER (WHERE state = 'approved') FROM quest_issues WHERE run_id = '{run}'")
     assert found == f"{places}|{places - 1}", found
     print("시간 초과한 미션을 바로 또는 코스 끝에서 한 번 더 받았습니다. 두 번째로 놓친 미션은 다시 나오지 않았습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

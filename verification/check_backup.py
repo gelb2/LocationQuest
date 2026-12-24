@@ -165,3 +165,8 @@ def check_backup(query, database_url):
         print("열 판본이 붙은 DB: " + check_column_versions(database_url, run, folder))
         print("PostgreSQL 16 DB: " + check_other_major(run, folder))
         print(check_restore(database_url, run, folder))
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
