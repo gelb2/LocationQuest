@@ -96,7 +96,7 @@ import { woodland } from '../mapped/woodland.js';
 import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
 import { trafficSteps } from './traffic.js';
-import { makeCrowd, walkSteps } from './walkers.js';
+import { makeCrowd, standingRing, walkSteps } from './walkers.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
@@ -698,7 +698,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const grounds = groundsPlans(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
     yield;
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
-    const shops = [];
+    const shops = [], standing = [];
     tile.light.push(() => shops.forEach(light => light(profile.glow)));
     // A car stands under a viaduct, not in a deck that crosses at the height of the bank.
     const deckOver = undersides(data.viaducts), underLowDeck = ([x, z]) => deckOver(x, z) < terrainAt(x, z) + 2.2;
@@ -869,6 +869,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
+        tile.trunks = rows.map(({ x, z }) => ({ x, z }));
         tile.planting = planting;
         battle?.planted(tile);
         tile.tick.push((seconds, camera, tank, time) => planting.update(camera, seconds, tank, time));
@@ -900,8 +901,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         const before = new Set(group.children);
         if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
-        if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
+        const stood = group.children.filter(each => !before.has(each));
+        if (battle) for (const each of stood) battle.landmark(each);
         yield;
+        for (const each of stood) if (each.isInstancedMesh) { const ring = standingRing(each); if (ring) standing.push(ring); yield; }
         assembleCrossings(group, data, near);
         yield;
         assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
@@ -942,7 +945,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walks = yield* walkSteps(data, roadAt, { pavilion, terrain: terrainAt, streets: seoulCity, blocked: taken });
+        const walks = yield* walkSteps(data, roadAt, { pavilion, terrain: terrainAt, streets: seoulCity, blocked: taken, trees: tile.trunks, shut: standing });
+        tile.trunks = undefined;
         if (tile.state !== 'gone' && walks.length) crowd.add(tile, tile.offset, walks, roadAt, battle && ((x, z, out) => battle.avoid?.(tile, x, z, out)));
         yield;
         const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);

@@ -1,7 +1,7 @@
 // 정본: [걷는 사람](../../../design/GRAPHICS-RENDERING-CANON.md#걷는-사람)
 import { roadIsFootpath } from './road-roles.js';
 
-const step = 2, scan = .5, body = .5, shortest = 14, claim = 1.5, side = .5;
+const step = 2, scan = .25, body = .35, narrowest = .9, tight = .1, shortest = 14, claim = 1.5, side = .5, lot = 4;
 
 /** 걸을 수 있는 면과 걸을 수 없는 면. 지면 그림(street-plan.js)이 차도로 칠하는 곳, 건물 안, 자전거길, 계단은 걸을 수 없다. */
 export function walkShapes({ street, mobility, structures }) {
@@ -67,19 +67,37 @@ function resample(line) {
 }
 
 /** 서울처럼 중앙선 기록이 없는 조각의 걷는 선. 보행로는 그 중심선을, 차도는 양옆 보도의 가운데를 따른다.
- * 결과의 `line` 은 점의 목록이고 `room` 은 그 선에서 옆으로 벗어나도 되는 거리(m)다. */
-export function* walkLines(data, blocked = () => false) {
+ * `posts` 는 나무 밑동·기둥·표지판처럼 비켜 갈 것의 [x, z, 반지름], `shut` 은 거리에 놓인 모형처럼 통째로 비울 다각형이다.
+ * 결과의 `line` 은 [x, z, 그 자리에서 옆으로 벗어나도 되는 거리(m)]의 목록이고 `room` 은 그 거리의 평균이다. */
+export function* walkLines(data, { blocked = () => false, posts = [], shut = [] } = {}) {
   const [west, north, east, south] = data.manifest.bounds, wide = Math.ceil((east - west) / side), tall = Math.ceil((south - north) / side);
   const at = spare.findIndex(cells => cells.length === wide * tall), cells = at < 0 ? new Uint8Array(wide * tall) : spare.splice(at, 1)[0].fill(0);
   const { foot, closed } = walkShapes(data);
   let painted = 0;
-  for (const [shapes, value] of [[foot, 1], [closed, 0]]) for (const shape of shapes) {
+  for (const [shapes, value] of [[foot, 1], [closed, 0], [shut, 0]]) for (const shape of shapes) {
     paint(cells, wide, tall, west, north, shape, value);
     if (++painted % 50 === 0) yield;
   }
   const free = (x, z) => {
     const col = Math.floor((x - west) / side), row = Math.floor((z - north) / side);
     return col >= 0 && row >= 0 && col < wide && row < tall && cells[row * wide + col] === 1;
+  };
+  const lots = Math.ceil(Math.max(east - west, south - north) / lot) + 2, heads = new Int32Array(lots * lots).fill(-1), next = new Int32Array(posts.length);
+  posts.forEach(([x, z], i) => {
+    const col = Math.floor((x - west) / lot) + 1, row = Math.floor((z - north) / lot) + 1;
+    if (col < 0 || row < 0 || col >= lots || row >= lots) return;
+    next[i] = heads[row * lots + col]; heads[row * lots + col] = i;
+  });
+  /** 길을 따라 앞뒤 한 걸음 안에 비켜 갈 것이 있으면 그 옆 자리를 비운다. (rx, rz)는 길의 옆 방향이다. */
+  const clear = (x, z, rx, rz) => {
+    const col = Math.floor((x - west) / lot) + 1, row = Math.floor((z - north) / lot) + 1;
+    for (let r = Math.max(0, row - 1); r <= Math.min(lots - 1, row + 1); r++) for (let c = Math.max(0, col - 1); c <= Math.min(lots - 1, col + 1); c++) {
+      for (let i = heads[r * lots + c]; i >= 0; i = next[i]) {
+        const [px, pz, wide] = posts[i], dx = px - x, dz = pz - z;
+        if (Math.abs(dx * rx + dz * rz) < wide && Math.abs(dx * rz - dz * rx) <= step) return false;
+      }
+    }
+    return true;
   };
   const claimed = new Map(), found = [];
   const cell = (x, z) => Math.floor(x / claim) * 65536 + Math.floor(z / claim);
@@ -95,11 +113,10 @@ export function* walkLines(data, blocked = () => false) {
   function keep(run) {
     if ((run.length - 1) * step < shortest) return;
     own++;
-    let room = 1.2;
-    for (const row of run) room = Math.min(room, row[2]);
     const line = [];
     const finish = () => {
-      let length = 0;
+      let length = 0, room = 0;
+      for (const point of line) room += point[2] / line.length;
       for (let i = 1; i < line.length; i++) length += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
       if (length >= shortest) {
         for (const [x, z] of line) claimed.set(cell(x, z), own);
@@ -114,14 +131,19 @@ export function* walkLines(data, blocked = () => false) {
       if (good && last) {
         const dx = x - last[0], dz = z - last[1], length = Math.hypot(dx, dz);
         good = length > .3 && length < step * 2;
-        // 점과 점 사이도 몸이 지나는 폭으로 다시 본다.
-        for (let part = 0; good && part <= 4; part++) for (const out of [-room - body, 0, room + body]) {
-          if (!free(last[0] + dx * part / 4 - dz / length * out, last[1] + dz * part / 4 + dx / length * out)) { good = false; break; }
-        }
+        // 점과 점 사이도 몸이 지나는 폭으로 다시 본다. 폭이 가장자리에 걸리면 가운데로 모아 한 번 더 본다.
+        const fits = () => {
+          for (let part = 0; part <= 4; part++) for (const hand of [-1, 0, 1]) {
+            const out = hand * (last[2] + (run[i][2] - last[2]) * part / 4 + body);
+            if (!free(last[0] + dx * part / 4 - dz / length * out, last[1] + dz * part / 4 + dx / length * out)) return false;
+          }
+          return true;
+        };
+        if (good && !fits()) { last[2] = run[i][2] = tight; good = fits(); }
       }
-      if (good) { line.push([x, z]); continue; }
+      if (good) { line.push(run[i]); continue; }
       finish();
-      if (open) line.push([x, z]);
+      if (open) line.push(run[i]);
     }
     finish();
   }
@@ -130,18 +152,22 @@ export function* walkLines(data, blocked = () => false) {
     const end = () => { if (run.length) keep(run); run = []; before = undefined; };
     for (let at = 0; at < points.length; at += 4) {
       const x = points[at], z = points[at + 1], rx = points[at + 2] * hand, rz = points[at + 3] * hand;
-      let start, shift, half;
+      let start, shift, half, best = 0;
       for (let d = from; d <= to + scan; d += scan) {
-        const good = d <= to && free(x + rx * d, z + rz * d);
-        if (good) { start ??= d; continue; }
-        if (start === undefined) continue;
-        if (d - scan - start >= 1) { half = (d - scan - start) / 2; shift = start + half; break; }
-        start = undefined;
+        const px = x + rx * d, pz = z + rz * d, on = d <= to && free(px, pz);
+        if (on && clear(px, pz, rx, rz)) { start ??= d; continue; }
+        if (start !== undefined) {
+          // 나무나 기둥이 보도를 둘로 나누면 넓은 쪽으로, 비슷하면 걷던 쪽으로 간다.
+          const width = d - scan - start, worth = width + (before >= start && before <= start + width ? 1 : 0);
+          if (width >= narrowest && worth > best) { best = worth; half = width / 2; shift = start + half; }
+          start = undefined;
+        }
+        if (!on && best) break;
       }
-      if (shift === undefined || before !== undefined && Math.abs(shift - before) > 1) end();
+      if (shift === undefined || before !== undefined && Math.abs(shift - before) > 1.3) end();
       if (shift === undefined) continue;
       before = shift;
-      run.push([x + rx * shift, z + rz * shift, Math.max(.1, half - body)]);
+      run.push([x + rx * shift, z + rz * shift, Math.min(1.2, Math.max(tight, half - body))]);
     }
     end();
   }

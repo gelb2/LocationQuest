@@ -235,15 +235,15 @@ test('Palgakjeong visitors remain on the paved surface outside the steps', async
   camera.lookAt(0, 0, 0);
   for (let second = 0; second < 60; second++) {
     tick(second, camera);
-    assert.equal(people.count, 10);
-    for (let i = 0; i < people.count; i++) {
+    const { drawn } = tick.counts();
+    assert.equal(drawn, 10);
+    for (let i = 0; i < drawn; i++) {
       people.getMatrixAt(i, matrix);
       const [x, y, z] = matrix.elements.slice(12);
       assert.ok(onSummitPlaza(x, z) && Math.hypot(x, z) > 8);
       assert.ok(Math.abs(y - 1.15) < .001);
     }
   }
-  people.geometry.dispose();
   people.material.dispose();
   people.dispose();
 });
