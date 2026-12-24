@@ -98,7 +98,7 @@
         }
       ],
       "touchRate": 32000,
-      "gain": 0.87,
+      "gain": 0.75,
       "priority": 1,
       "maxVoices": 4,
       "loop": null
