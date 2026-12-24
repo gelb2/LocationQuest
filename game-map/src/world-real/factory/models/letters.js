@@ -52,5 +52,7 @@ export function letters(m, f, text, u, y, w, size, color, { thick = .13, gap = .
     }
     x += size * (wide + gap);
   }
+  // 광고판 자리 도구(tools/ads/real-shapes.mjs)만 채워 준다. 글자 줄이 놓인 네모의 두 모서리다.
+  m.parts.texts?.push([m.place(m.on(f, u, y, w)), m.place(m.on(f, x, y + size, w))]);
   return x - u;
 }

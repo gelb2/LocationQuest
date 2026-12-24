@@ -225,7 +225,7 @@ test('확인된 전광판은 자료의 크기로, 백화점은 자리마다 하�
   const real = JSON.parse(readFileSync(new URL('../tools/ads/seoul-real-screens.json', import.meta.url), 'utf8'));
   for (const { basis, sources } of [...real.screens, ...real.stores.map(store => ({ basis: 'store', ...store }))]) { assert.ok(bases[basis]); assert.ok(sources.every(source => source.startsWith('http'))); }
   // 매체 소개 글은 옮기지 않는다. 위치·크기·출처 주소만 있다.
-  for (const screen of real.screens) assert.deepEqual(Object.keys(screen).filter(key => !['id', 'address', 'point', 'type', 'size', 'basis', 'sources', 'wrap', 'bottom', 'faces', 'count', ...(screen.basis === 'place' ? ['name'] : [])].includes(key)), [], screen.id);
+  for (const screen of real.screens) assert.deepEqual(Object.keys(screen).filter(key => !['id', 'address', 'point', 'type', 'size', 'basis', 'sources', 'wrap', 'model', 'bottom', 'faces', 'count', ...(screen.basis === 'place' ? ['name'] : [])].includes(key)), [], screen.id);
   // 동아일보 원통 벽을 감싼 전광판: 조각의 가로 합과 그림의 몫이 이어진다.
   const wrapped = Object.groupBy(sites.filter(site => site.share), site => site.source);
   assert.ok(Object.keys(wrapped).length > 0);

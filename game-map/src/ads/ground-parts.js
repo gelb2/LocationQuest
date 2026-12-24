@@ -13,6 +13,8 @@ export const canonical = { 'wall-screen': [12, 6.75], 'roof-screen': [12, 6.75],
 export const lift = { 'pole-board': 4, 'pole-screen': 4, 'roof-screen': 2, 'roof-board': 2, column: .3, 'media-pole': 2.6, 'media-pole-face': 2.6 };
 /** 크기가 다른 판의 아랫변 높이. 기둥과 다리도 판 세로와 같은 비율로 늘거나 줄어든다. */
 export const liftOf = (kind, h) => lift[kind] * h / canonical[kind][1];
+/** 옥상 판의 다리 끝 여섯 곳: 판 가운데에서 가로로 u, 앞으로 d m(판 앞쪽이 +). 아래 boardPieces의 다리와 빗대가 서는 곳이다. */
+export const roofFeet = w => [-5.5, 0, 5.5].flatMap(u => [-1.1, -3].map(d => [u * w / 12, d]));
 /** 미디어폴(세 면 기둥)의 한 변(m). 광고 판 가운데에서 기둥 축까지는 변 / (2√3). */
 export const poleSide = 1.5;
 export const screens = new Set(['wall-screen', 'roof-screen', 'pole-screen', 'media-pole', 'media-pole-face']);

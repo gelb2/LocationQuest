@@ -37,5 +37,10 @@ for item in survey['department_stores']:
     if not point: left.append(item['name']); continue
     stores.append({'id': f'store/{len(stores) + 1}', 'name': item['name'], 'address': item['address'], 'point': point, 'screen': bool(item['has_screen']), 'sources': urls(item)})
 out = pathlib.Path(__file__).with_name('seoul-real-screens.json')
+# 지도 모형이 이미 그린 화면의 크기와 높이(model)는 손으로 적은 값이라 다시 쓸 때 그대로 옮긴다.
+if out.exists():
+    drawn = {s['sources'][0]: s['model'] for s in json.loads(out.read_text())['screens'] if 'model' in s}
+    for s in screens:
+        if s['sources'] and s['sources'][0] in drawn: s['model'] = drawn[s['sources'][0]]
 out.write_text(json.dumps({'schemaVersion': 1, 'surveyed': '2026-12-24', 'stores': stores, 'screens': screens}, ensure_ascii=False, indent=1) + '\n')
 print(len(stores), '백화점', collections.Counter(s['basis'] for s in screens), '남김', left)

@@ -27,13 +27,14 @@ const ringOf = (context, ref) => { const outline = context.outlines[ref?.outline
 const edgeOf = (context, op) => { const list = faces(context.outlines[op.ring?.outline ?? 0]); return op.face === 'front' || op.face == null ? list.reduce((b, e) => e.length > b.length ? e : b, list[0]) : list[op.face]; };
 
 /**
- * 부품 모형 JSON(설계 1.7)을 지오메트리로. context = { outlines: [[[x,z]...]], lib?: 마감 라이브러리, fine?: false면 멀리서 보는 모형 }.
+ * 부품 모형 JSON(설계 1.7)을 지오메트리로. context = { outlines: [[[x,z]...]], lib?: 마감 라이브러리, fine?: false면 멀리서 보는 모형, texts?: 글자 줄이 놓인 네모를 받을 배열 }.
  * 돌려주는 값: { parts: Parts 지오메트리(재질 하나), wall: 마감 배열의 벽 지오메트리, triangles, trees: 지도의 나무 모형(makeTrees)으로 그릴 줄 }. ops 4000개, 삼각형 60000개를 넘으면 던진다.
  */
 export function partsModel(json, context) {
   if (json.v !== 1) throw new Error('v는 1이어야 한다');
   if ((json.ops?.length ?? 0) > ops.limits.ops) throw new Error('ops가 ' + ops.limits.ops + '개를 넘는다');
   const lib = context.lib ?? facadeLibrary(), tiles = lib.tileSize.map(v => [v.x, v.y]), parts = new Parts(), wall = new Soup(tiles), trees = [];
+  parts.texts = context.texts;
   const run = (op, shift = [0, 0, 0]) => {
     switch (op.op) {
       case 'wall': {
