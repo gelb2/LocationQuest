@@ -228,7 +228,7 @@ Not built: arch ads would block the streets the tank drives on. Posters, flyers,
 | Mangwon-dong | 10~11/9ms | 9.8~15.0/9.0~12.2ms | 315/303 | 1.16M/1.15M | 352/341MB | 116/131 |
 | Munjeong-dong | 9/10ms | 13.5~14.3/8.4~13.0ms | 270/253~259 | 0.91M/0.90M | 374/363MB | 118/142 |
 
-Chrome at Mangwon-dong varied widely between rounds, so it was measured six more times: 9.0~11.1ms with ads on (median 10.0) and 9.0~11.3ms with ads off (median 9.7).
+Values varied widely between rounds, so two places were measured six more times each. The medians with ads on and off were 10.0ms and 9.7ms in Chrome at Mangwon-dong, 10ms and 9.5ms in WebKit at Mangwon-dong, and 13.9ms and 14.4ms in Chrome at Munjeong-dong. The differences are within the 1.5~3ms spread between rounds.
 
 Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fewer shaders are compiled with ads on because the light is set before the ads are prepared, so the map's shaders are not compiled an extra time without the reflection image. In exploration, and in a battle opened directly, ads compile 0 shaders and fetch 0 files after the screen opens. Deploying from exploration fetches 0 ad files and recompiles 271 shaders with ads on (9 of them for ads) and 262 with ads off.
 
