@@ -8,16 +8,17 @@ import './surface-light.js';
 import { forgetLight, frameLight } from './frame-values.js';
 import './cut-away.js';
 import { shadowSteps } from './shadow-steps.js';
+import { depthOnly } from './depth-target.js';
 
 // While the clock runs a shadow map is started for every eighth of a degree the sun has moved, and drawn over the next `squares` squared frames.
 const sunDistance = 900, sunStep = .125 * Math.PI / 180, squares = 2;
 
-/** The sun's shadow map. PCF reads only its depth, but a three.js target always has a colour picture: here one byte a texel, not four.
- * The depth takes two bytes a texel. */
-function shadowMap(size) {
+/** The sun's shadow map. PCF reads only its depth, two bytes a texel. It has no colour picture; a device that asks for one gets one byte a texel. */
+function shadowMap(renderer, size) {
   const map = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat });
   map.depthTexture = Object.assign(new THREE.DepthTexture(size, size, THREE.UnsignedShortType),
     { format: THREE.DepthFormat, compareFunction: THREE.LessEqualCompare, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+  depthOnly(renderer, map);
   return map;
 }
 
@@ -28,12 +29,12 @@ export function mappedLighting(scene, renderer, bounds, ground) {
   let texels = 2048;
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(texels);
-  sun.shadow.map = shadowMap(texels);
+  sun.shadow.map = shadowMap(renderer, texels);
   scene.add(hemisphere, sun, sun.target);
   scene.background = new THREE.Color();
   // Where the light comes from now, and where it came from when the shadow map was drawn.
   const direction = new THREE.Vector3(), cast = new THREE.Vector3();
-  const environment = environmentLight(renderer), steps = shadowSteps(renderer, scene, sun, squares, shadowMap);
+  const environment = environmentLight(renderer), steps = shadowSteps(renderer, scene, sun, squares, size => shadowMap(renderer, size));
   let mirrored, turned = 0, kept = 0;
   // A map of tiles has no edge: its shadows follow where the camera looks.
   const around = bounds.around, middle = around ? around() : { x: (bounds[0] + bounds[2]) / 2, z: (bounds[1] + bounds[3]) / 2 };
@@ -120,7 +121,7 @@ export function mappedLighting(scene, renderer, bounds, ground) {
       texels = 1024;
       sun.shadow.mapSize.setScalar(texels);
       sun.shadow.map?.dispose();
-      sun.shadow.map = shadowMap(texels);
+      sun.shadow.map = shadowMap(renderer, texels);
       drawn = undefined;
     },
     dispose() {
