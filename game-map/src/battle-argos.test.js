@@ -319,7 +319,7 @@ test('탐색을 거쳐 같은 전투 화면에서 처음부터를 눌러도 새 
 async function mountBroadcast(t) {
   const hooks = registerHooks({
     resolve(id, context, next) {
-      if (id === './hud.css' && context.parentURL?.endsWith('/battle/argos/hud.js')) return { shortCircuit: true, url: 'data:text/javascript,' };
+      if (['./hud.css', '../../pick-list.css'].includes(id) && context.parentURL?.endsWith('/battle/argos/hud.js')) return { shortCircuit: true, url: 'data:text/javascript,' };
       return next(id, context);
     },
   });
@@ -329,6 +329,7 @@ async function mountBroadcast(t) {
     options = [];
     classList = { add() {}, remove() {} };
     append() {}
+    prepend() {}
     remove() {}
     focus() {}
     toggleAttribute() {}

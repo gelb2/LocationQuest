@@ -25,8 +25,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,20rem);min-he
 .stage-title{position:absolute;top:18px;left:18px;background:var(--ink);color:var(--paper);border-left:6px solid var(--current);padding:10px 14px 10px 12px;pointer-events:none}
 h1,h2,p{margin:0}
 .stage-title h1{font-size:clamp(1.3rem,2cqw,2rem);line-height:1.2;letter-spacing:-.06em}
-.stage-title select{appearance:none;field-sizing:content;max-width:100%;min-height:44px;margin:-8px 0;padding:0 1.1em 0 0;border:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;pointer-events:auto;background:linear-gradient(45deg,#0000 50%,var(--current) 50%) right .34em top 52%/.36em .36em no-repeat,linear-gradient(-45deg,#0000 50%,var(--current) 50%) right 0 top 52%/.36em .36em no-repeat}
-.stage-title option{color:var(--ink);background:var(--paper);font-size:1rem}
 .stage-title p{margin-top:3px;font-size:.83rem;color:#d1e0d8}
 .tools{position:absolute;right:14px;top:76px;display:grid;gap:5px}
 .tools button{padding:0 8px;font-size:.84rem}

@@ -18,6 +18,7 @@ import { loadTileAreas, loadTileIndex } from './load-tiles.js';
 import { areaNamer, tileFrame } from './tile-index.js';
 import { addSpots, nextStep } from './next-step.js';
 import { regionFor } from './regions.js';
+import { regionList } from './region-list.js';
 import { cityFor, regionViews } from './city.js';
 import { walkingNetwork, walkingRoute } from './walking-route.js';
 
@@ -199,7 +200,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   let region=regionFor(configuration.get('region'),near&&{latitude:near[0],longitude:near[1]},regions);
   // Seoul lists its well-known places and its districts apart; the list opens on the one that holds the region.
   const views=regionViews(city);
-  let listed=views.find(view=>view.regions.includes(region));
+  let listed=views.find(view=>view.regions.includes(region)), areaNow;
   showRegion();
   // The mission picks the region only in the city it lies in.
   const inCity=spot=>{const [west,south,east,north]=city.bbox;return spot&&spot.longitude>west&&spot.longitude<east&&spot.latitude>south&&spot.latitude<north;};
@@ -212,19 +213,16 @@ export function startMappedExplorer(configuration, boot, cover) {
   });
 
   function showRegion() {
-    const list=document.createElement('select');
-    list.setAttribute('aria-label','지도 구역');
-    list.append(...listed.regions.map(({id,title})=>new Option(title,id,false,id===region.id)));
     // On the map of tiles a region is a shortcut to its neighbourhood. The 2D map opens it anew.
     // The address keeps the course the map was opened from (`run`) and the light; only the view, the region and the place change.
-    list.addEventListener('change',()=>{
-      if(renderer?.tiled&&!board)return moveRegion(list.value);
+    const list=regionList(listed.regions,region.id,chosen=>{
+      if(renderer?.tiled&&!board)return moveRegion(chosen);
       const address=new URLSearchParams(location.search);
-      address.set('view',mode??loading??'3d');address.set('region',list.value);address.delete('spot');address.delete('name');
+      address.set('view',mode??loading??'3d');address.set('region',chosen);address.delete('spot');address.delete('name');
       location.assign('?'+address);
     });
     if(chrome){
-      const before=chrome.picker.querySelector('select');
+      const before=chrome.picker.querySelector('.region-list');
       if(before)before.replaceWith(list);
       else chrome.picker.append(list);
       chrome.name.textContent=region.title;
@@ -247,13 +245,11 @@ export function startMappedExplorer(configuration, boot, cover) {
         const key=document.createElement('button');
         key.type='button';key.textContent=view.title;key.dataset.view=view.id;
         key.addEventListener('click',()=>{
-          const name=title.querySelector('option[data-here]')?.textContent;
+          const name=areaNow;
           listed=view;showRegion();
           if(name)showArea(name);
-          const list=title.querySelector('select');
-          list.focus();
-          // A browser without showPicker leaves the list closed under the title, one press away.
-          try{list.showPicker?.();}catch{}
+          const list=title.querySelector('.region-list');
+          list.focus();list.open(true);
         });
         return key;
       }));
@@ -262,15 +258,12 @@ export function startMappedExplorer(configuration, boot, cover) {
     for(const key of keys.children)key.setAttribute('aria-pressed',String(key.dataset.view===listed.id));
   }
 
-  /** On the map of tiles the title names the neighbourhood under the camera: a hidden first option of the region list carries
-   * the name and the region's id, so the list still opens on the regions and the region whose places are listed stays as it was. */
+  /** On the map of tiles the title names the neighbourhood under the camera. The list still opens on the regions,
+   * and the region whose places are listed stays as it was. */
   function showArea(name) {
     if(chrome){if(chrome.name.textContent!==name)chrome.name.textContent=name;return;}
-    const list=document.querySelector('.stage-title select');
-    if(!list)return;
-    let here=list.querySelector('option[data-here]');
-    if(!here){here=new Option('',region.id);here.hidden=true;here.disabled=true;here.dataset.here='';list.prepend(here);}
-    here.value=region.id;here.textContent=name;list.selectedIndex=0;
+    areaNow=name;
+    document.querySelector('.stage-title .region-list')?.call(name);
   }
 
   /** Looks twice a second where the camera of the map of tiles points and names that neighbourhood in the title. */
@@ -280,7 +273,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     const look=()=>{
       if(renderer!==rendered||!named)return;
       const name=named(...rendered.looking())||city.title+' 밖';
-      if(chrome||document.querySelector('.stage-title option[data-here]')?.textContent!==name)showArea(name);
+      if(chrome||areaNow!==name)showArea(name);
     };
     areas.then(found=>{
       if(!found||signal.aborted)return;

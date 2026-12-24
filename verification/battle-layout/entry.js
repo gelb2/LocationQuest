@@ -183,7 +183,7 @@ window.rects = () => {
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = [];
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
-  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-language, .command-armory, #mode-switch, #battle-debrief button, #argos-archive header :is(button, select)')) {
+  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-records, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #mode-switch, #battle-debrief button, #argos-archive header button')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);

@@ -197,7 +197,7 @@ try {
       await page.mouse.move(110, 110);
       await bounds(page, '.place-name, #mode-switch, .tools button, #timeline:not([hidden]), .music-key');
       await name.click();
-      await bounds(page, '.place-name, #mode-switch, .place-close, .trail-panel .cities a, .trail-panel .region-views button, .trail-panel select');
+      await bounds(page, '.place-name, #mode-switch, .place-close, .trail-panel .cities a, .trail-panel .region-views button, .trail-panel .pick-now');
       report.sizes.push([width, height]);
       if (width === 1440 || width === 390) await capture(page, `장소목록-${width}`);
       await page.locator('.place-close').click();

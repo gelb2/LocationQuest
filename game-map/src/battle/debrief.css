@@ -11,7 +11,7 @@
 #battle-debrief:focus { outline: none; }
 /* 명령·멈춤 메뉴나 열람 기록을 연 동안 도착 판은 비켜선다. */
 #battle-hud[data-command] #battle-debrief:not([data-modal]),
-#battle-hud:has(#argos-archive:not([hidden])) #battle-debrief:not([data-modal]) { display: none; }
+#battle-hud[data-archive] #battle-debrief:not([data-modal]) { display: none; }
 #battle-debrief [hidden] { display: none; }
 #battle-debrief h2 { margin: 0; color: #ffc084; font-size: 16px; }
 #battle-debrief h3 { margin: 0 0 2px; color: #ffc084; font-size: 12px; }
@@ -59,11 +59,11 @@ body[data-battle][data-device=phone] .debrief-verdict { margin: 4px 0 !important
 body[data-battle][data-device=phone] #battle-debrief :is(button, .debrief-breach li > span) { min-width: 0; hyphens: auto; overflow-wrap: anywhere; }
 /* 휴대폰 가로에는 판과 글이 함께 설 자리가 없다. 멈춤 화면이 말풍선을 감추듯, 도착 판이 떠 있는 동안 무전·로그·상태·말풍선을 감춘다.
    문구는 열람 기록에 남는다. */
-body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]:not([data-modal])) :is(#battle-ticker, #battle-log, .field-status),
-body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]:not([data-modal])) :is(#argos-talk, #argos-signal) { visibility: hidden; }
+body[data-battle][data-device=phone] #battle-hud[data-debrief=open] :is(#battle-ticker, #battle-log, .field-status),
+body[data-battle][data-device=phone] #battle-hud[data-debrief=open] :is(#argos-talk, #argos-signal) { visibility: hidden; }
 /* 전투를 멈춘 판 뒤의 전략 타격 단추는 누를 수 없다. 휴대폰 가로의 도착 판은 단추 자리까지 쓴다. */
-body[data-battle] #battle-hud:has(#battle-debrief[open][data-modal]) #battle-breach,
-body[data-battle][data-device=phone] #battle-hud:has(#battle-debrief[open]) #battle-breach { display: none; }
+body[data-battle] #battle-hud[data-debrief=modal] #battle-breach,
+body[data-battle][data-device=phone] #battle-hud[data-debrief] #battle-breach { display: none; }
 /* 독일어는 낱말이 길어 줄이 늘어난다. */
 body[data-battle][data-device=phone] #battle-debrief:lang(de) { padding: 6px; font-size: 11px; line-height: 1.15; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) h2 { font-size: 13px; }
@@ -77,5 +77,5 @@ body[data-battle][data-device=phone] #battle-debrief:lang(de) .debrief-score dt 
   body[data-battle][data-device=phone] #battle-debrief > :is(header, .debrief-verdict, footer) { grid-column: 1 / -1; }
   body[data-battle][data-device=phone] .debrief-score { grid-template-columns: minmax(0, 1fr); align-content: start; }
   body[data-battle][data-device=phone] .debrief-breach { margin-top: 4px; }
-  body[data-battle][data-device=phone] #battle-debrief > .debrief-score:has(+ .debrief-breach[hidden]) { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-battle][data-device=phone] #battle-debrief > .debrief-score[data-alone] { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

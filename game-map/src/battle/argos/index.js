@@ -40,10 +40,12 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   const display = document.getElementById('battle-display');
   const clearImpact = () => display.removeAttribute('data-impact');
   display.addEventListener('animationend', event => {
-    if (event.animationName === 'argos-impact') clearImpact();
+    // 조각마다 같은 흔들림이 돈다. 늘 있는 상태 글의 것만 듣는다.
+    if (event.animationName === 'argos-impact' && event.target.matches('.field-status')) clearImpact();
   }, { signal });
   display.addEventListener('animationcancel', event => {
-    if (event.animationName === 'argos-impact') clearImpact();
+    // 조각마다 같은 흔들림이 돈다. 늘 있는 상태 글의 것만 듣는다.
+    if (event.animationName === 'argos-impact' && event.target.matches('.field-status')) clearImpact();
   }, { signal });
   const impact = impactFeedback(argos.fieldLog, () => display.setAttribute('data-impact', ''),
     matchMedia('(prefers-reduced-motion: reduce)'));

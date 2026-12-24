@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 import { useHint } from './hints.js';
 import { openSoundSettings } from '../mapped/sound-settings.js';
-import { languagePicker, placeName, say } from './copy/index.js';
+import { languageKeys, placeName, say } from './copy/index.js';
 import { icon, optionIcon } from './icons.js';
 import { SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { armory as stored } from './armory-state.js';
@@ -67,7 +67,7 @@ export { activeCommand as command };
 export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode, weaponTargetModes, ROE_META }, restore, pause, navigation, archive, armory) {
   const controller = new AbortController(), { signal } = controller;
   const { presets, set, plans } = navigation;
-  const hud = document.getElementById('battle-hud');
+  const hud = document.getElementById('battle-hud'), body = document.body;
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
   const center = document.createElement('span');
@@ -81,13 +81,15 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
   sound.type = 'button'; sound.className = 'command-sound'; sound.innerHTML = icon('sound'); sound.append(named('소리')); sound.hidden = true;
   sound.setAttribute('aria-haspopup', 'dialog');
   sound.addEventListener('click', openSoundSettings, { signal });
-  const tongue = languagePicker('command-language', signal, field.records);
-  tongue.hidden = true;
+  const tongue = languageKeys('command-language', signal, field.records);
   const bay = document.createElement('button');
   bay.type = 'button'; bay.className = 'command-armory'; bay.innerHTML = icon('armory'); bay.append(named('무장고')); bay.hidden = true;
   bay.setAttribute('aria-haspopup', 'dialog');
   bay.addEventListener('click', () => armory?.(), { signal });
-  menu.append(center, sound, tongue, bay);
+  const foot = document.createElement('div');
+  foot.className = 'command-foot'; foot.hidden = true;
+  foot.append(tongue, bay);
+  menu.append(center, sound, foot);
   const cells = {};
   for (const direction of directions) {
     const cell = document.createElement('button');
@@ -149,12 +151,14 @@ export function mountCommand(field, { setTargetMode, targetMode, cycleTargetMode
     redraw = () => paint(stage, options, title, current, selected);
     clearTimeout(flash);
     hud.toggleAttribute('data-command', stage !== 0);
+    hud.toggleAttribute('data-paused', stage !== 0 && menu.hasAttribute('data-paused'));
+    body.toggleAttribute('data-commanding', stage !== 0);
     button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
     const held = menu.hasAttribute('data-paused') && stage === 2;
     sound.hidden = stage !== 1 && !held;
-    tongue.hidden = !held;
-    bay.hidden = !held || !armory;
+    foot.hidden = !held;
+    bay.hidden = !armory;
     center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);
     list.hidden = stage !== weaponStage;
