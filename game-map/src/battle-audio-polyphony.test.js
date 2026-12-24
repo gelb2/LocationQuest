@@ -98,11 +98,11 @@ test('56종은 실제로 재생하고 반복음을 포함해 같은 소리의 �
   assert.equal(read().skippedCooldown, 56);
   assert.equal(read().played, 112);
   assert.equal(read().active, 0);
-  assert.equal(ctx.gains, 28);
-  assert.equal(ctx.pans, 28);
+  assert.equal(ctx.gains, 35);
+  assert.equal(ctx.pans, 35);
 });
 
-test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재생원도 추가하지 않는다', t => {
+test('감쇠·예약·합성·반복을 모두 포함한다. 35개가 차면 재생원도 추가하지 않는다', t => {
   const { lib, ctx, audio, read } = fixture(t);
   const motor = lib.loop('Drive_slow');
   motor.stop(.25);
@@ -118,9 +118,9 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 28개가 차면 재
     for (const [name, def] of Object.entries(sounds)) if (!def.loop && !EVERY_SHOT.has(name)) lib.play(name);
   }
   const report = read();
-  assert.equal(report.active, 28);
-  assert.equal(ctx.playing.size, 28);
-  assert.equal(ctx.sources.length, 28);
+  assert.equal(report.active, 35);
+  assert.equal(ctx.playing.size, 35);
+  assert.equal(ctx.sources.length, 35);
   assert.equal(ctx.peak, report.peak);
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
@@ -152,8 +152,8 @@ test('합성 효과의 층을 중간에 자르지 않으며 층별로 끝나고 
   }
   assert.equal(read().skippedCooldown, 40);
   assert.equal(read().active, 0);
-  assert.equal(ctx.gains, 28);
-  assert.equal(ctx.pans, 28);
+  assert.equal(ctx.gains, 35);
+  assert.equal(ctx.pans, 35);
 });
 
 test('이름별 상한 및 시작 실패와 늦은 종료 뒤에도 같은 채널의 새 소리를 유지한다', t => {
@@ -191,7 +191,7 @@ test('주포를 연사해도 앞 소리가 끝나기를 기다리지 않고 발�
       assert.equal(read().sounds[name].played, shot, `${name} ${shot}번째`);
       assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
     }
-    assert.ok(ctx.playing.size <= 28);
+    assert.ok(ctx.playing.size <= 35);
     for (const g of Object.values(read().groups)) assert.ok(g.active >= 0 && g.active <= g.limit);
   }
   lib.stopEffects();
@@ -249,8 +249,8 @@ test('모든 전투 합성음은 실제 층 수를 예약하고 같은 시각에
     ctx.finish();
     assert.equal(read().active, 0);
   }
-  assert.equal(ctx.gains, 28);
-  assert.equal(ctx.pans, 28);
+  assert.equal(ctx.gains, 35);
+  assert.equal(ctx.pans, 35);
 });
 
 test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에는 예약을 정리한다', t => {
@@ -261,9 +261,9 @@ test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에
       if (name !== 'CannonBlast' && !def.loop) lib.play(name);
     }
   }
-  assert.equal(ctx.playing.size, 27);
+  assert.equal(ctx.playing.size, 34);
   lib.play('CannonBlast');
-  assert.equal(ctx.playing.size, 28);
+  assert.equal(ctx.playing.size, 35);
   assert.equal(read().sounds.CannonBlast.active, 1);
   lib.stopEffects();
   ctx.finish();
@@ -326,4 +326,6 @@ test('호위전차 네 대가 기관총 다섯 문을 함께 쏘아도 우리 �
   }
   const { allyGun } = read().groups;
   assert.ok(allyGun.peak <= allyGun.limit);
+  // 호위 총의 자리는 우리와 적의 소리에 쓰던 28자리 밖에 있다.
+  assert.equal(read().limit, 28 + allyGun.limit);
 });

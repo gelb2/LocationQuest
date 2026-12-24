@@ -1,12 +1,12 @@
 // 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 시작을 예약한 때부터 종료 알림까지 한 자리를 쓴다. 반복음과 감쇠 중인 소리도 포함한다.
-export const MAX_EFFECT_SOURCES = 28;
+export const MAX_EFFECT_SOURCES = 35;
 export const EFFECT_GAP_MS = 50;
 const families = {
   blast: [13, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot'],
   // 호위전차의 포성과 착탄음은 우리 전차 주포의 자리를 쓰지 않는다. 함께 쓰면 주포의 울림이 잘리고 0.05초 안에 겹친 발은 빠진다.
   ally: [5, 'EscortCannon EscortImpact'],
-  // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다.
+  // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다. 전체 상한에도 이 7자리를 더해 두었다. 더하지 않으면 피격음과 적 포성이 더 빠진다.
   allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_loop EscortCramFire_loop'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
   burst: [6, 'AirburstMlrs FlakBurst'],
