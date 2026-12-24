@@ -244,3 +244,22 @@ test('멈춘 잔해 묶음은 모든 조각을 감싸는 공을 가져 화면 �
   assert.equal(batches.meshes().filter(mesh => mesh.visible).length, 0);
   pool.dispose();
 });
+
+test('지도의 재질로 만든 묶음은 전투와 함께 놓고, 그리던 것이 남아 있으면 놓지 않는다', () => {
+  const drawn = new Set(), batches = makeBatches({ draw(mesh) { drawn.add(mesh); mesh.removeFromParent = () => drawn.delete(mesh); } });
+  const geometry = new BoxGeometry(), stays = new MeshBasicMaterial();
+  batches.reserve(geometry, stays, 600);
+  batches.preparePages(2);
+  const before = [batches.inventory().groups, drawn.size];
+  for (let round = 0; round < 3; round++) {
+    const wall = new MeshBasicMaterial(), piece = new Mesh(geometry, wall);
+    batches.reserve(geometry, wall, 48);
+    piece.userData.still = true;
+    batches.add(piece);
+    batches.sync();
+    assert.equal(batches.releaseMaterial(wall), false);
+    batches.remove(piece);
+    assert.equal(batches.releaseMaterial(wall), true);
+    assert.deepEqual([batches.inventory().groups, drawn.size], before);
+  }
+});

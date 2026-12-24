@@ -23,7 +23,7 @@
 | 복구코드 | 서버가 만든 100비트 코드의 SHA-256만 저장한다. 가입은 막지 않고, 가입 뒤 이동한 화면 위에 한 번 띄운다(그 탭에서 닫을 때까지). 닫으면 다시 볼 수 없다. 코드로 비밀번호를 바꾸면 새 코드를 주고 기존 세션을 모두 끝낸다. |
 | SNS 연동 | 로그인한 계정에서 시작한다. `accounts.sns_ids`에 `snsType:snsId` 값을 추가한다. 이미 다른 계정에 연동된 SNS는 거절한다. |
 | 시도 제한 | 닉네임마다 5분에 10번 확인한다. 비교 전에 횟수를 먼저 센다. 운영자 계정의 상한은 [최고관리자 계정](OPERATOR-SECURITY-CANON.md#최고관리자-계정)에 있다. |
-| 요청 상한 | 한도는 아래 [요청 상한](#요청-상한) 표다. 넘으면 `429 TOO_MANY_REQUESTS`다. 통신망 주소는 서버 키로 해시한 값만 저장하고 시간이 지난 값은 보관 정리(사진 접수나 미션 수락 뒤 한 시간에 한 번까지)가 지운다. IPv6는 앞 64비트로 센다. [상한](src/shared/server/request-limit.ts) · [같은 통신망의 상한](INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한) |
+| 요청 상한 | 한도는 아래 [요청 상한](#요청-상한) 표다. 넘으면 `429 TOO_MANY_REQUESTS`다. 통신망 주소는 서버 키로 해시한 값만 저장하고 시간이 지난 값은 보관 정리(사진 접수, 미션 수락, 운영자 로그인, AI 앱 연결 뒤 한 시간에 한 번까지)가 지운다. IPv6는 앞 64비트로 센다. [상한](src/shared/server/request-limit.ts) · [같은 통신망의 상한](INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한) |
 | 계정 지우기 | 닉네임, 로그인, 사진, 거리 기록을 지우고 순위에서 뺀다. 운영 권한이 있으면 거절한다. [저장 항목](PRIVACY-CANON.md#저장-항목) |
 | 최고관리자·운영자 | 참가자 계정이 아니다. 별도 운영자 계정(아이디 `admin` 등)으로 관리자 사이트 `/admin/login`에서 아이디와 비밀번호로 로그인한다. 비밀번호가 없는 계정은 첫 로그인에서 넣은 비밀번호가 그 계정의 비밀번호가 된다. 참가자 계정은 운영 역할을 받지 않는다. [최고관리자 계정](OPERATOR-SECURITY-CANON.md#최고관리자-계정) |
 
@@ -37,7 +37,8 @@
 | --- | --- | --- | --- |
 | `join` | 시간당 3,000 | 통신망 | 계정 없이 오는 새 참가(가입하지 않고 시작, 초대 코드 참가, 처음 가입, 게임 멈춤 동안 AI 앱 연결 승인으로 만드는 계정) |
 | `password` | 시간당 5,000 | 통신망 | 참가자 로그인·비밀번호 복구, 운영자 로그인 |
-| `password_name` | 시간당 20 | 닉네임(운영자는 아이디) | 같은 이름에 대한 로그인·복구 |
+| `password_name` | 시간당 20 | 닉네임. 운영자는 아이디, 로그인한 적이 있는 브라우저면 그 브라우저 | 같은 이름에 대한 로그인·복구 |
+| `operator_new` | 5분에 4 | 아이디 | 그 아이디로 로그인한 적이 없는 브라우저의 [운영자 로그인](OPERATOR-SECURITY-CANON.md#최고관리자-계정) |
 | `nickname` | 시간당 60 | 계정 | 익명 계정의 회원가입·닉네임 등록 |
 | `accept` | 시간당 200 | 계정 | 미션 수락, 장소 건너뛰기, 코스 참가(AI 앱·AI 채팅), AI 앱의 미션 수락 |
 | `photo` | 시간당 600 | 계정 | 촬영 세션 만들기와 사진 파일 올리기 |
@@ -49,6 +50,20 @@
 | `mcp_client` | 시간당 300 | 통신망 | AI 앱 등록 |
 | `mcp_token` | 시간당 3,000 | AI 앱(없으면 통신망) | AI 연결 토큰 발급 |
 | `mcp_unauthorized` | 시간당 3,000 | 통신망 | 토큰 없는 MCP 요청 |
+
+### 게임을 멈춘 동안의 API
+
+`LOCATIONQUEST_FULL_GAME=on`이 아니면 [멈춤 스위치](src/shared/service.ts)를 처리 함수의 첫 줄에서 읽고 `404 NOT_FOUND`로 답한다. 로그인 확인, 요청 상한, DB, 외부 모델, 사진 변환보다 앞이다. [멈춘 API 시험](verification/check-paused-api.test.mjs)은 `src/app`의 모든 API를 닫는 것과 여는 것으로 나눈다. 어느 쪽에도 없는 새 API가 있으면 실패한다.
+
+| 묶음 | 닫는 API(`/api` 아래) |
+| --- | --- |
+| 회원가입·참가자 로그인 | `session/signup`, `session/login`, `session/recover`, `session/nickname`, `session/start`, `session/callback` |
+| 코스 참가·미션 | `programs/join`, `programs/[id]/join`, `runs/[runId]/quests`, `runs/[runId]/race`, `quests/[issueId]`와 그 아래 `expire`·`skip` |
+| 사진 제출 | `quests/[issueId]` 아래 `capture-sessions`(열기·파일·버리기)와 `submissions` |
+| 순위·점수 | `rankings`, `me/record`, `rewards/[awardId]/claim` |
+| AI 채팅·휴대폰 점검 | `chat/answer`, `chat/tools`, `check` |
+
+`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
 
 ## 운영 후보의 참가자 로그인
 

@@ -2,6 +2,8 @@
 // 순수 함수와 파일 읽기만 있다. DOM과 three.js를 부르지 않는다.
 import seoulZones from '../../geodata/cities/seoul/zone-tiles.json' with { type: 'json' };
 import { drain } from '../world-real/steps.js';
+import { checkSettings, mergeSettings } from '../../../src/shared/buildings/contract.mjs';
+import { patience } from '../patience.js';
 
 // 제작기와 같은 구역 분할표로 서울 전체 지도를 구분한다. 편집기와 일부 구역만 실은 지도는 설정도 일부만 실을 수 있다.
 const seoulIds = Object.values(seoulZones).flat();
@@ -91,9 +93,51 @@ async function fetchJson(url, { fetcher, signal, unpack, optional = false, publi
   }
 }
 
+/** 운영자가 관리자 화면에서 올린 건물 설정(src/shared/buildings/publish.mjs). 없는 도시에는 주지 않는다. */
+export const publishedSettings = '/api/map/buildings/seoul/';
+
+// 겹치기 전의 설정. 편집기의 초안은 이미 올린 값이 아니라 배포 파일의 값 위에 얹는다.
+const originals = new WeakMap();
+/** 조각의 설정에 고친 건물만 겹친 새 목록. 빈 수정은 배포 파일의 값으로 돌리고, 합친 값이 범위를 벗어나면 겹치지 않는다. */
+export function withEdits(entries, edits) {
+  if (!edits || !Object.keys(edits).length) return entries;
+  const out = { ...entries };
+  for (const [key, edit] of Object.entries(edits)) {
+    const base = originals.has(out[key]) ? originals.get(out[key]) : out[key];
+    if (base) out[key] = base; else delete out[key];
+    if (!Object.keys(edit).some(name => name !== 'v')) continue;
+    // keep은 제작기가 손대지 않은 건물이라는 표시다. 운영자가 고친 건물에는 남기지 않는다.
+    const { keep, o, ...automatic } = base ?? {}, merged = mergeSettings(automatic, edit);
+    if (!checkSettings(merged).ok) { console.error('고친 건물 설정을 쓸 수 없습니다. ' + key); continue; }
+    out[key] = { ...merged, o: 1 };
+    originals.set(out[key], base);
+  }
+  return out;
+}
+
+/** 고친 조각 목록을 한 번 받고, 그 조각의 파일만 받는다. 받지 못하거나 3초 안에 오지 않으면 배포 파일만 쓴다. */
+function publishedEdits(place, { fetcher, signal, unpack }) {
+  const optional = (work, fallback) => {
+    const wait = patience(3000);
+    return Promise.race([work.catch(() => fallback), wait.done.then(() => fallback)]).finally(wait.stop);
+  };
+  const list = !place ? Promise.resolve({}) : optional(fetchJson(place + 'edits', { fetcher, signal, optional: true })
+    .then(found => found?.v === 1 && record(found.edits) ? found.edits : {}), {});
+  return {
+    any: () => list.then(edits => Object.keys(edits).length > 0),
+    async tile(id, local) {
+      const hash = Object.hasOwn(await list, id) && (await list)[id];
+      if (!hash) return;
+      return optional(fetchJson(`${place}edits/${id}-${hash}`, { fetcher, signal: local, unpack })
+        .then(file => file?.v === 1 && file.tile === id && record(file.buildings) ? file.buildings : undefined));
+    },
+  };
+}
+
 /** 서울 전체 지도는 목록을 못 받아도 재질을 준비하고, 필요한 조각이 목록을 다시 요청한다. */
-export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles, unpack, unpackModels } = {}) {
+export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles, unpack, unpackModels, published } = {}) {
   const place = base + 'buildings/', url = place + 'current.json';
+  const edited = publishedEdits(published, { fetcher, signal, unpack });
   let list, refreshing, failure, retryAt = 0;
   async function readList() {
     const next = requiredTiles ? await fetchJson(url, { fetcher, signal, published: true }) : await fetchJson(url, { fetcher, signal, optional: true });
@@ -152,6 +196,11 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       if (!models.has(hash)) {
         if (models.size >= 64) models.delete(models.keys().next().value);
         const request = fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
+          // 배포한 뒤에 올린 모형은 발행본에만 있다.
+          .catch(async error => {
+            if (signal.aborted || !await edited.any()) throw error;
+            return fetchJson(`${published}models/${hash}`, { fetcher, signal });
+          })
           .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; })
           // 받지 못한 파일은 기억하지 않는다: 조각을 다시 지을 때 다시 받는다.
           .catch(error => { if (models.get(hash) === request) models.delete(hash); throw error; });
@@ -185,7 +234,8 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       if (signal.aborted) return Promise.reject(signal.reason);
       if (!cache.has(id)) {
         const controller = new AbortController();
-        const request = readTile(id, controller.signal)
+        const request = Promise.all([readTile(id, controller.signal), edited.tile(id, controller.signal)])
+          .then(([entries, edits]) => { controller.signal.throwIfAborted(); return withEdits(entries, edits); })
           .catch(error => { if (cache.get(id)?.request === request) cache.delete(id); throw error; });
         cache.set(id, { request, controller });
       }

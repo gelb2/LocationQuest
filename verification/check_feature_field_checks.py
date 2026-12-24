@@ -204,3 +204,8 @@ def check_feature_field_checks(request, query, origin, cookie, fixture_id, stora
           f"가린 사진·사진 아닌 파일·사진 없음·다름의 현장 값 없음·없음의 사유 없음·판본 충돌·다른 출처를 사진과 행 없이 거절, 맞음 {confirmed['distanceM']}m는 "
           f"담당·사진 SHA-256·거리만 남김(좌표 열 없음), 다름·없음은 다시 확인과 이전 함수에도 그대로, 규칙 후보는 확인 전 제외 → 맞음 뒤 정류장 번호 후보 → "
           f"다름·없음은 이유와 함께 제외, 억지로 넣은 다른 하천 미션은 미리보기 409, 원천 차이 2건, 동시 확인 1건, 최고관리자 기록 3건.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

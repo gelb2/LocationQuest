@@ -1,13 +1,15 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
+import { mapBuffers } from './buffer-pool.js';
 import { fetchPacked } from './load-scene.js';
 import { layerFile, tileLayers } from './load-tiles.js';
 import { tileFrame } from './tile-index.js';
+import { touch } from '../world-real/picture-size.js';
 import { landingArea } from '../world-real/flyover.js';
-import { battleAhead, openingRoads, shownReach } from '../world-real/tile-stream.js';
+import { battleAhead, openingRoads, tileReach } from '../world-real/tile-stream.js';
 
 /** 기본 출발지와 처음 달릴 길의 조각. `operation` 은 작전 지도가 준비한 자료이고 자리는 격자 북서쪽 모서리에서 잰 미터다. */
-export function launchTiles(index, region, { origin: [x, z], defaults }, reach = shownReach) {
+export function launchTiles(index, region, { origin: [x, z], defaults }, reach = tileReach(touch, { battle: true }).open) {
   const frame = tileFrame(index, region), { west, north } = index.grid, [east0, north0] = index.regions[region];
   const shift = [west - east0, north0 - north], at = { x: x + shift[0], z: z + shift[1] };
   return [...new Set([
@@ -24,7 +26,7 @@ export async function receiveTiles(base, index, ids, { signal, progress, fetcher
     for (let id; (id = waiting.shift());) {
       await Promise.all(tileLayers.map(async name => {
         const layer = index.tiles[id].layers[name];
-        await fetchPacked(base + 'tiles/' + id + '/' + name + '-' + layerFile(layer), fetcher, signal, layer[1]);
+        mapBuffers.recycle(await fetchPacked(base + 'tiles/' + id + '/' + name + '-' + layerFile(layer), fetcher, signal, layer[1]));
       }));
       progress?.();
     }

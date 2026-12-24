@@ -2,7 +2,9 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { layerNames, validateManifest, validateScene } from './contract.js';
 import { mapBuffers } from './buffer-pool.js';
+import { mapFetch } from './steady-fetch.js';
 import { withHalls } from './halls.js';
+import { within } from './spatial.js';
 import { sha256 as portableHash } from '@noble/hashes/sha2.js';
 
 export async function fetchChecked(url, fetcher, signal, max) {
@@ -100,6 +102,12 @@ export async function sha256(bytes) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/** The scene with the places its own ground reaches. A region's list may hold places elsewhere in the city, which only the map of tiles has ground for. */
+function withinBounds(scene) {
+  const { manifest: { bounds }, places } = scene, landmarks = places.landmarks.filter(({ point }) => within(bounds, point));
+  return landmarks.length === places.landmarks.length ? scene : { ...scene, places: { ...places, landmarks } };
+}
+
 export async function loadMappedScene(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
@@ -113,7 +121,7 @@ export async function loadMappedScene(base, { fetcher = fetchAgain, signal, hash
     if (layer.schemaVersion !== 1 || layer.layer !== name) throw new Error('다른 종류의 장면 레이어입니다.');
     return [name, layer.data, bytes];
   }));
-  const scene = withHalls(validateScene(manifest, Object.fromEntries(raw.map(([name, data]) => [name, data]))));
+  const scene = withinBounds(withHalls(validateScene(manifest, Object.fromEntries(raw.map(([name, data]) => [name, data])))));
   layerBytes.set(scene, { manifest, layers: Object.fromEntries(raw.map(([name, , bytes]) => [name, bytes])) });
   return scene;
 }
@@ -139,7 +147,7 @@ export async function loadMappedRing(base, scene, { fetcher = fetchAgain, signal
 
 /** A scene and, if given, its surroundings, from the bytes `loadMappedScene` and `loadMappedRing` kept. Used by the worker. */
 export function sceneFromBytes({ manifest, layers }, ring) {
-  const scene = withHalls(validateScene(manifest, Object.fromEntries(Object.entries(layers).map(([name, bytes]) => [name, readJson(bytes).data]))));
+  const scene = withinBounds(withHalls(validateScene(manifest, Object.fromEntries(Object.entries(layers).map(([name, bytes]) => [name, readJson(bytes).data])))));
   return ring ? withRing(scene, Object.fromEntries(Object.entries(ring.layers).map(([name, bytes]) => [name, readJson(bytes).data]))) : scene;
 }
 
@@ -154,7 +162,8 @@ export function withRing(scene, ring) {
 }
 
 /** What the tiled map needs of a region: its frame, its ground for the heights of places, and its places. Heights are above sea level as on the tiles. */
-export async function loadRegionPlaces(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
+const steadyAgain = (url, options) => fetchAgain(url, { ...options, fetcher: mapFetch });
+export async function loadRegionPlaces(base, { fetcher = steadyAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const [elevation, places] = await Promise.all(['elevation', 'places'].map(async name => {

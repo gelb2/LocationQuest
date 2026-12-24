@@ -37,7 +37,8 @@ export function watchFailures() {
   const failed = (event: ErrorEvent) => broken(event.error), rejected = (event: PromiseRejectionEvent) => broken(event.reason)
   const leaving = () => void (document.hidden && sendFailures())
   try {
-    waiting = JSON.parse(localStorage.getItem(store) ?? '[]')
+    const kept: unknown = JSON.parse(localStorage.getItem(store) ?? '[]')
+    waiting = Array.isArray(kept) ? kept.filter(line => typeof line === 'string').slice(-20) : []
   } catch { /* Nothing was kept. */ }
   void sendFailures()
   window.addEventListener('error', failed)

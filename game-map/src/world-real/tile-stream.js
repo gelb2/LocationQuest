@@ -25,6 +25,26 @@ export function canRetireFlight(tile, start, end, extent) {
     z < Math.min(start.z, end.z) - extent || z > Math.max(start.z, end.z) + extent;
 }
 
+/** 미리 받던 조각의 파일을 버린다. 받는 중이면 끊고, 이미 받은 압축본은 버퍼 풀로 돌려준다. */
+export function dropEarly(loads, id, { settings, recycle }) {
+  const first = loads.get(id);
+  if (!first) return;
+  loads.delete(id);
+  first.controller.abort();
+  for (const packed of first.packedLayers.values()) recycle(packed);
+  first.packedLayers.clear();
+  settings.release(id);
+}
+
+/** 앞길에서 빠진 조각의 파일을 버린다. `route` 에 있는 것은 전투가 짓거나 길에서 빠질 때까지 목록에 둔다. */
+export function trimLaunch(waiting, loads, route, drop) {
+  for (const id of waiting) {
+    if (loads.has(id) && route.includes(id)) continue;
+    drop(id);
+    waiting.delete(id);
+  }
+}
+
 const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
 
 /** A short retry keeps its place in the fetch limit, including during the opening view.
@@ -59,6 +79,36 @@ export async function fetchTileInputs(tile, { layers, settings, first, wait }) {
 /** 꼭 있어야 하는 조각도 다시 받는 동안은 기다린다. 약 8초 동안 다섯 번 못 받으면 포기한다. */
 export const outOfReach = tile => tile?.state === 'failed' && !(tile.retryDelay < 8000);
 
+/** 평면도가 없는 조각은 켤 수 없다. 작업 스레드와 페이지가 모두 그리지 못한 조각을 `again(id)` 으로 한 번 다시 짓는다.
+ * 다시 지어도 못 그리면 거짓을 돌려주고, 그 자리는 먼 땅이 메운다. */
+export function planRetry(again) {
+  const tried = new Set();
+  return {
+    failed(tile) {
+      if (!ownsSlot(tile) || tried.has(tile.id)) return false;
+      tried.add(tile.id);
+      again(tile.id);
+      return true;
+    },
+    drawn(tile) { tried.delete(tile.id); },
+  };
+}
+
+/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 가까운 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
+ * three.js 는 `visible` 이 거짓일 때만 건너뛰므로 늘 참이나 거짓으로 답한다. */
+export function farShown({ far, above, missing, battle, since }) {
+  return Boolean(far && (above || missing || battle && since < 1.25));
+}
+
+/** 받는 범위를 떠난 조각을 닫는다. `slowly` 인 조각은 앞 조각의 자원을 다 비운 뒤 하나씩 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다. */
+export function leaveTiles(tiles, stays, slowly, retire, close) {
+  for (const tile of [...tiles.values()]) {
+    if (stays(tile)) continue;
+    if (!slowly(tile)) close(tile);
+    else if (!retire.busy) close(tile, true);
+  }
+}
+
 /** New and retried tiles share one budget. A retry already owns a slot. `starts` 는 이번에 새로 요청할 조각의 최대 수다. */
 export function streamRequests(tiles, wanted, limit, open, retry, now = performance.now(), starts = Infinity) {
   let flying = 0;
@@ -75,6 +125,17 @@ export function streamRequests(tiles, wanted, limit, open, retry, now = performa
   }
 }
 
+/**
+ * 보는 지점에서 조각을 여는 거리와 닫는 거리(m).
+ * 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 전투와 땅에서 볼 때는 안개가 짙어지기 시작하는 440m까지만 열고 그 너머는 도시 전체의 먼 모습이 메운다.
+ * 탐색에서 위에서 볼 때는 안개가 없어 먼 상자 건물이 그대로 보이므로 데스크톱과 같은 820m까지 연다.
+ * 투입을 준비하는 동안(`staging`)에는 출발지의 조각이 칸을 먼저 쓰게 넓게 열지 않는다. 이미 연 조각은 칸이 모자랄 때 먼 것부터 내준다.
+ */
+export function tileReach(touch, { above = false, battle = false, staging = false } = {}) {
+  if (!touch) return { open: 820, keep: 1500 };
+  return { open: above && !battle && !staging ? 820 : 440, keep: battle ? 560 : 940 };
+}
+
 // Split at grid lines. A road can enter and leave a corner between two samples.
 function crossings(cuts, from, to, origin, size) {
   const low = Math.min(from, to), high = Math.max(from, to);
@@ -86,8 +147,6 @@ function crossings(cuts, from, to, origin, size) {
 
 /** 전투가 앞길을 미리 요청하는 거리(칸). 첫 로딩도 같은 거리를 준비해야 투입할 때 새로 받지 않는다. */
 export const battleAhead = 2.5;
-/** 조각을 올리는 거리(m). 터치 기기는 안개가 짙어지기 시작하는 곳까지만 올린다. */
-export const shownReach = touch ? 440 : 820;
 
 /** The next squares along the actual road, including bends and long segments between vertices. */
 export function routeTiles(frame, path, cursor, { following, stopReach = 0, distance = frame.size * 1.5 } = {}) {

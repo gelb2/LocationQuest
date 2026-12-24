@@ -42,6 +42,13 @@ def check_operator_headers(request):
     assert status == 401
     headers = {name.lower(): value for name, value in headers.items()}
     assert "no-store" in headers["cache-control"] and "default-src 'none'" in headers["content-security-policy"]
+    for path in ("/mcp", "/mcp/operator"):
+        status, headers, _ = request("POST", path, body="{}", **{"Content-Type": "application/json"})
+        assert status == 401 and "default-src 'none'" in {name.lower(): value for name, value in headers.items()}["content-security-policy"], (path, status)
+    # The connection endpoints stop reading at their limit.
+    for path, refused in (("/api/oauth/register", 413), ("/api/oauth/token", 400)):
+        kind = "application/json" if refused == 413 else "application/x-www-form-urlencoded"
+        assert request("POST", path, body="x" * 5000, **{"Content-Type": kind})[0] == refused, path
     status, headers, html = request("GET", "/")
     headers = {name.lower(): value for name, value in headers.items()}
     nonce = re.search(r"'nonce-([A-Za-z0-9+/=]+)'", headers["content-security-policy"]).group(1)
@@ -116,3 +123,8 @@ def check_operator_headers(request):
             assert "'nonce-" in policy, (path, status, policy)
     print("운영·참가자 HTML의 요청별 nonce, 스크립트 일치, 미리 만든 방문자 첫 화면과 없는 주소 화면의 정책, 인라인 스크립트가 그 두 화면에만 허용되는지(경로 변형 16개), "
           "HSTS·Referrer 정책, API와 게임 지도의 정책 범위를 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

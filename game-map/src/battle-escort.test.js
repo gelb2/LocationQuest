@@ -59,7 +59,7 @@ function battle(t, { drop = true, seed = 7, river } = {}) {
     const road = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
     this.onmessage({ data: { id, out: { heavy: road, light: road, civil: road } } });
   } };
-  const tile = { id: 0, houses: [], offset: [0, 0], roadAt: () => 0, water: () => -level, buildingAt: () => undefined, data: { manifest: { bounds: [0, 0, 0, 0], originWgs84: [127, 37] }, mobility: { roads: [], bridges: [] }, surface: { water: river ? [river] : [] }, elevation: flat } };
+  const tile = { id: 0, houses: [], offset: [0, 0], roadAt: () => 0, water: () => -level, river: river ? true : undefined, riverLevel: () => -level, buildingAt: () => undefined, data: { manifest: { bounds: [0, 0, 0, 0], originWgs84: [127, 37] }, mobility: { roads: [], bridges: [] }, surface: { water: river ? [river] : [] }, elevation: flat } };
   const world = { ground: () => 0, frame: { size: 960, half: 480, at: () => 0 } };
   field.queue.clear();
   Object.assign(field, { ready: true, id: 'map', seed: 7, seeded: false, clock: 1, tick: 1, tiles: new Map([[0, tile]]), separate: [], records: battleStorage({ getItem: () => null, setItem() { field.writes++; }, removeItem() { field.writes++; } }), writes: 0, ford: createFord(),
@@ -847,4 +847,23 @@ test('둘레에 도로가 없으면 우리 전차 둘레의 빈 땅에 선다', 
   run(1, () => { stood = escort.units.filter(u => u.live); return !stood.length; });
   assert.equal(stood.length, 2);
   for (const { root } of stood) assert.ok(Math.abs(Math.hypot(root.position.x - 150, root.position.z - 150) - 16) < 1);
+});
+
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브). 동시 주공격 수는 쏘는 적의 수만 정한다.
+for (const kind of ['heavy', 'light', 'air']) test(`쏠 차례가 아닌 ${kind} 도 우리 전차를 겨누고, 차례가 와야 쏜다`, t => {
+  battle(t);
+  const e = enemy(kind, 30, 40, { y: kind === 'air' ? 17 : 0 }), { attacking } = field;
+  let turn = false;
+  field.attacking = () => turn;
+  t.after(() => { field.attacking = attacking; });
+  e.hp = e.maxHp = 1e9;
+  e.root.rotation.y = Math.atan2(-30, -40) + .8;
+  run(8);
+  const gun = kind === 'air' ? e.chinGunGrp : e.turretGrp;
+  const yaw = new T.Euler().setFromQuaternion(gun.getWorldQuaternion(new T.Quaternion()), 'YXZ').y, off = Math.atan2(-30, -40) - yaw;
+  assert.ok(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < .15, `우리 전차에서 ${off.toFixed(2)}rad 벗어나 있다`);
+  assert.equal(field.hurtTank.length + shots.filter(s => s.enemy).length, 0, '차례가 아니면 쏘지 않는다');
+  turn = true;
+  run(12);
+  assert.ok(shots.some(s => s.enemy), '차례가 오면 쏜다');
 });

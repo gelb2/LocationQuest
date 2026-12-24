@@ -1,4 +1,6 @@
-import { operatorLogIn, usernameBucket } from '@/features/operator-accounts/web.server'
+import { after } from 'next/server'
+import { cleanUpHourly } from '@/features/inspect-evidence/web.server'
+import { operatorLogIn } from '@/features/operator-accounts/web.server'
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, json } from '@/shared/http/response'
 import { requireWebOrigin } from '@/shared/server/auth'
@@ -11,9 +13,9 @@ export async function POST(request: Request) {
   try {
     requireWebOrigin(request)
     await limitRequests('password', request)
-    const input = await parseJsonBody(request, 2048)
-    await limitRequests('password_name', usernameBucket(input.username))
-    return json(await operatorLogIn(input))
+    const signedIn = await operatorLogIn(await parseJsonBody(request, 2048))
+    after(cleanUpHourly)
+    return json(signedIn)
   } catch (error) {
     return errorResponse(error)
   }

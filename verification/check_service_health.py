@@ -111,3 +111,8 @@ def check_service_health(request, query, app_log, guarded_node, owner_env, worke
     shutil.rmtree(storage / keys[2])
     query(f"DELETE FROM capture_requests WHERE request_key LIKE 'abandoned%'; DELETE FROM capture_sessions WHERE object_key IN ('{keys[1]}', '{keys[2]}')")
     print(f"DB가 연결 {closed}개를 끊는 동안 보낸 요청 200건이 모두 성공했습니다. 상태 점검이 빠진 DB 변경을 찾았고, 하루 지난 미접수 파일과 만료 세션만 지웠습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
