@@ -209,7 +209,6 @@ export function createGunnery({ enemies, units }) {
   return {
     turned,
     step(unit, dt) {
-      // 물러나는 기체도 화면에 있는 동안은 쏜다.
       if (field.clock >= unit.pickAt) { unit.pickAt = field.clock + pickEvery; pick(unit); }
       for (let g = 0; g < unit.guns.length; g++) { const { target } = unit.guns[g]; if (target && (!target.alive || !target.root.visible || turned(target))) unit.guns[g].target = null; }
       aimCannon(unit, unit.guns[0], dt);

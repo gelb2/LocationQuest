@@ -80,7 +80,7 @@ function battle(t, { drop = true } = {}) {
   camera.position.set(0, 20, -34); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   const drops = [];
   let ready = true;
-  const escort = field.squad = createEscort({ shapes, tank: tankRoot, enemies, policy: steeringPolicy, camera, launch(list) { if (!ready) return false; drops.push([...list]); if (drop) for (const i of list) land(i); return true; } });
+  const escort = field.squad = createEscort({ shapes, tank: tankRoot, enemies, policy: steeringPolicy, launch(list) { if (!ready) return false; drops.push([...list]); if (drop) for (const i of list) land(i); return true; } });
   const at = new T.Vector3();
   function land(i, x = escortSeats[i].x * 17, z = escortSeats[i].z * 17) { queue.push(() => escort.onReady(i, at.set(x, 0, z), 0)); }
   const queue = [];
@@ -144,17 +144,17 @@ test('네 대가 북·서·동·남에 서고, 다시 부르면 남은 기체를
   escort.struck(escort.units[1], 'enemyShell');
   deploy();
   assert.equal(drops.length, 1, '네 대가 살아 있으면 내려보내지 않는다');
-  assert.deepEqual(escort.units.map(u => [u.live, u.hp, u.until - field.clock]), Array(4).fill([true, 1740, 60]));
+  assert.deepEqual(escort.units.map(u => [u.live, u.hp]), Array(4).fill([true, 1740]));
   for (const i of [0, 3]) for (let n = 0; n < 30; n++) escort.struck(escort.units[i], 'enemyShell');
   field.clock += 10; escort.struck(escort.units[1], 'enemyShell');
   hold(true);
-  const before = escort.units.map(u => [u.state, u.hp, u.until]);
+  const before = escort.units.map(u => [u.state, u.hp]);
   assert.equal(escort.deployEscort(), false, '강하를 시작하지 못하면 쓰지 않은 것이다');
-  assert.deepEqual(escort.units.map(u => [u.live, u.hp, u.until]), before.map(([state, hp, until]) => [state !== 'wreck', hp, until]));
+  assert.deepEqual(escort.units.map(u => [u.live, u.hp]), before.map(([state, hp]) => [state !== 'wreck', hp]));
   hold(false);
   assert.equal(deploy(), true);
   assert.deepEqual(drops.at(-1), [0, 3]);
-  assert.deepEqual(escort.units.map(u => [u.live, u.hp, u.until - field.clock]), Array(4).fill([true, 1740, 60]));
+  assert.deepEqual(escort.units.map(u => [u.live, u.hp]), Array(4).fill([true, 1740]));
   assert.equal(escort.units.length, 4);
   assert.deepEqual([field.stats.escort.sent, field.stats.escort.lost], [6, 2]);
 });
@@ -169,25 +169,44 @@ test('강하 중인 기체는 적이 고르지 않고, 겹쳐 불러도 두 번 
   assert.equal(drops.length, 1);
 });
 
-test('60초가 지나면 우리 전차를 따라오지 않고 물러나고, 화면에 있는 동안은 쏜다', t => {
-  // 화면 밖 판정은 카메라가 가까울 때와 지도를 넓게 볼 때가 다르다. 넓게 보면 40~70m 뒤도 화면 안이다.
-  for (const [far, drive] of [[40, 0], [120, 9], [300, 9]]) {
-    const { escort, deploy } = battle(t);
-    const look = () => { const p = tankRoot.position; camera.position.set(p.x, far * .6, p.z - far * .8); camera.lookAt(p); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
-    deploy();
-    enemy('heavy', 0, 70).hp = 1e9;
-    look();
-    run(59.5);
-    assert.ok(escort.units.every(u => u.live && u.state === 'fight'));
-    shots.length = 0;
-    run(1);
-    assert.ok(escort.units.every(u => u.state !== 'fight'));
-    if (far > 40) shots.length = 0;
-    run(escortRules.away, () => { tankRoot.position.z += drive * dt; look(); return escort.units.some(u => u.live); });
-    assert.ok(escort.units.every(u => !u.live && !u.root.visible), far + ': ' + escort.units.map(u => [u.state, u.way, u.root.position.x | 0, u.root.position.z | 0]).join(' / '));
-    assert.ok(shots.some(s => s.owner?.escort), String(far));
-    assert.equal(field.stats.escort.recalled, 4);
+test('시간이 지나도 떠나지 않고 부서질 때까지 함께 싸운다', t => {
+  const { escort, deploy } = battle(t);
+  late.enemyFireEnabled = false;
+  deploy();
+  const foe = enemy('heavy', 0, 70);
+  foe.hp = foe.maxHp = 1e9;
+  run(200, () => { tankRoot.position.z += 7 * dt; foe.root.position.set(0, 0, tankRoot.position.z + 70); });
+  shots.length = 0;
+  run(10, () => { tankRoot.position.z += 7 * dt; foe.root.position.set(0, 0, tankRoot.position.z + 70); });
+  for (const unit of escort.units) {
+    assert.ok(unit.live && unit.state === 'fight' && unit.root.visible);
+    assert.ok(shots.some(s => s.owner === unit && s.kind === 'main'));
+    assert.ok(Math.hypot(unit.root.position.x - tankRoot.position.x, unit.root.position.z - tankRoot.position.z) < 45);
   }
+  while (escort.units[0].live) escort.struck(escort.units[0], 'enemyShell');
+  assert.deepEqual(escort.units.map(u => u.live), [false, true, true, true]);
+});
+
+test('강 건너에 남은 기체는 화면 밖에서 우리 전차가 지나온 길로 옮겨 다시 싸운다', t => {
+  const { escort, deploy } = battle(t);
+  late.enemyFireEnabled = false;
+  deploy();
+  const { height } = field, water = field.water, [unit] = escort.units;
+  for (const each of escort.units) if (each !== unit) escort.struck(each, 'enemyShell'), each.root.position.set(tankRoot.position.x, 0, -20);
+  const look = () => { const p = tankRoot.position; camera.position.set(p.x, 40, p.z - 50); camera.lookAt(p); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
+  // 우리 전차는 강(z 60~90)을 건너고 호위전차는 건너지 못한다.
+  field.water = (x, z) => z > 60 && z < 90 ? 1 : 0;
+  t.after(() => { field.water = water; field.height = height; });
+  let least = Infinity;
+  run(60, () => {
+    if (tankRoot.position.z < 330) tankRoot.position.z += 9 * dt;
+    look();
+    const p = unit.root.position;
+    assert.ok(!(p.z > 60 && p.z < 90), '물에 들어감');
+    if (p.z > 90 && least === Infinity) { least = Math.hypot(p.x - tankRoot.position.x, p.z - tankRoot.position.z); assert.ok(field.unseen(p, 6), '화면 안에서 옮김'); }
+  });
+  assert.ok(least >= 29 && least <= 160, String(least));
+  assert.ok(Math.hypot(unit.root.position.x - tankRoot.position.x, unit.root.position.z - tankRoot.position.z) < 45);
 });
 
 test('주포는 직격 48, 스플래시 32, 건물 78이고 78m/s로 난다', t => {
@@ -313,7 +332,6 @@ for (const kind of ['heavy', 'light', 'air']) test(`${kind} 은 가까운 호위
   for (const each of escort.units) { pinned(each); disarm(each); }
   alone(field, 0);
   unit.root.position.set(0, 0, -60);
-  unit.until = Infinity;
   const e = enemy(kind, 22, -88, { y: kind === 'air' ? 17 : 0 });
   e.hp = e.maxHp = 1e9;
   run(12);
@@ -364,7 +382,6 @@ test('전투기는 가까운 호위전차에 폭탄을 떨어뜨리고, 폭탄�
   deploy();
   const [unit] = escort.units;
   for (const each of escort.units) { pinned(each); disarm(each); }
-  unit.until = Infinity;
   const jet = enemy('jet');
   jet.hp = jet.maxHp = 1e9;
   // 들어올 길을 정할 때 전투기에 가까운 차가 호위전차가 되게 멀리 둔다.
@@ -419,7 +436,7 @@ test('건물에 가린 호위전차에는 쏘지 않고, 보이면 멈춰 쏜다
   const [unit] = escort.units;
   for (const each of escort.units) { pinned(each); disarm(each); each.root.position.set(300 + each.index * 12, 0, 300); }
   tankRoot.position.set(0, 0, -200);
-  unit.root.position.set(0, 0, 0); unit.until = Infinity;
+  unit.root.position.set(0, 0, 0);
   const e = enemy('heavy', 0, 40, { still: false }), wall = building(0, 20, 30, 8, 20);
   e.speed = 1e-3;
   run(8);
