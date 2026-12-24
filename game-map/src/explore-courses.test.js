@@ -148,3 +148,10 @@ test('코스 모듈은 자기 폴더만 부르고, 바깥은 index.js 하나만 
     assert.equal(file, 'game-map/src/mapped/explorer.js');
   }
 });
+
+test('코스 자료는 코드와 함께 로딩에서 받고, 단추를 누른 뒤 부르는 파일이 없다', () => {
+  const home = 'game-map/src/explore/courses/';
+  for (const file of scripts(home)) assert.doesNotMatch(read(file).replace(/^\s*(?:\/\/|\*|\/\*).*$/gm, ''), /\bfetch\s*\(|\bimport\s*\(|XMLHttpRequest|EventSource|new Image|new Worker|new URL\(|\.src\s*=|\.href\s*=|modulepreload/, file);
+  assert.match(read(home + 'catalog.js'), /^import list from '\.\/courses\.json' with \{ type: 'json' \};$/m);
+  assert.doesNotMatch(read(home + 'courses.css'), /url\(|@import/);
+});
