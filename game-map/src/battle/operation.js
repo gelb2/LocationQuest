@@ -133,7 +133,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   let desktopLabels;
   let clock, preview;
   let origin = initial, fresh = false, selected = 'middle', custom = [], resumed, rows, snapped, result, customMode = false;
-  let openArmory, currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
+  let openArmory, currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0, over = [], logHeight = 0;
   const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
     const button = document.createElement('button');
     button.type = 'button'; button.dataset.plan = routeIds[i];
@@ -173,8 +173,6 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     ctx.fillStyle = '#141d1b'; ctx.fillRect(0, 0, width, height);
     const [a, b, c, d] = raster.bounds, [left, top] = onMap([a, b]);
     ctx.drawImage(raster.large, left, top, (c - a) * scale, (d - b) * scale);
-    const names = desktop.matches ? desktopLabels ??= mapDongLabels(ctx, places, argos.candidates, visited, true) : labels;
-    names.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit));
     const paths = rows?.[routeIds.indexOf(selected)]?.paths;
     if (paths?.length) {
       ctx.beginPath(); ctx.strokeStyle = '#ffae67'; ctx.lineWidth = 2.5;
@@ -182,22 +180,52 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       for (const leg of paths) for (const [a, b] of leg) ctx.lineTo((a - x) * scale, (b - z) * scale);
       ctx.stroke();
     }
-    placeElement(marker, snapped ?? origin.at);
+    // 이름은 길 위에 적고, 점과 출발점 표식을 피한다.
+    const at = snapped ?? origin.at, size = pinSize();
+    const names = desktop.matches ? desktopLabels ??= mapDongLabels(ctx, places, argos.candidates, visited, true) : labels;
+    names.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit), size, at, over);
+    find('.operation-pins').style.setProperty('--pin', size + 'px');
+    placeElement(marker, at);
     for (const { button, stop } of pins) {
       placeElement(button, stop.at);
       button.classList.toggle('visited', !fresh && Boolean(progress.visits[stop.id]));
       button.setAttribute('aria-pressed', String(customMode ? custom.some(item => item.id === stop.id) : origin.id === stop.id));
     }
-    spreadHits(pins);
+    spreadHits(pins, size);
+  }
+  /** 점의 지름. 가장 가까운 두 점이 겹치지 않게 18px에서 9px까지 줄인다. */
+  function pinSize() {
+    let near = Infinity;
+    for (const [i, { stop }] of pins.entries()) for (const { stop: other } of pins.slice(i + 1)) near = Math.min(near, Math.hypot(stop.at[0] - other.at[0], stop.at[1] - other.at[1]));
+    return Math.max(9, Math.min(18, Math.floor(near * scale) - 1));
+  }
+  /** 손가락으로 누른 자리에서 22px 안의 가장 가까운 점. */
+  function nearestPin(a, b) {
+    let found, least = 22;
+    for (const each of pins) {
+      const [left, top] = onMap(each.stop.at), far = Math.hypot(left - a, top - b);
+      if (far < least) { least = far; found = each.stop; }
+    }
+    return found;
   }
   /** 점마다 누르는 원의 지름. 가장 가까운 점까지의 거리를 넘지 않아 원끼리 겹치지 않고, 원 안에서는 늘 그 점이 가장 가깝다. */
-  function spreadHits(list) {
+  function spreadHits(list, size) {
     const at = list.map(({ stop }) => onMap(stop.at));
     for (const [i, { button }] of list.entries()) {
       let room = 44;
       for (const [j, [a, b]] of at.entries()) if (j !== i) room = Math.min(room, Math.hypot(a - at[i][0], b - at[i][1]));
-      button.style.setProperty('--hit', Math.max(18, Math.floor(room)) + 'px');
+      button.style.setProperty('--hit', Math.max(size, Math.floor(room)) + 'px');
     }
+  }
+  /** 지도 위에 놓인 확대 단추와 작전 기록. 이름은 이 자리를 피한다. */
+  function keepClear() {
+    logHeight = log.offsetHeight;
+    over = [find('.operation-zoom'), log].map(({ offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight }) => ({ left: left - 3, top: top - 3, right: left + offsetWidth + 3, bottom: top + offsetHeight + 3 }));
+  }
+  function write(lines) {
+    if (log.textContent === lines.join('')) return;
+    log.replaceChildren(...lines.map(line => { const row = document.createElement('div'); row.textContent = line; return row; }));
+    if (width && log.offsetHeight !== logHeight) { keepClear(); paint(); }
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -205,9 +233,16 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     const pixels = Math.round(w * devicePixelRatio), lines = Math.round(h * devicePixelRatio);
     if (width === w && height === h && canvas.width === pixels && canvas.height === lines) return;
     width = w; height = h;
+    keepClear();
     canvas.width = pixels; canvas.height = lines;
     let a, b;
     [fit, scale, a, b] = fitMap(raster.bounds, [0, 0], width, height, {}, undefined);
+    // 휴대폰처럼 좁아 점이 서로 겹치면 열두 장소와 출발점이 차는 범위로 연다. 가장자리에는 이름이 들어갈 자리를 둔다.
+    if (pinSize() < 18) {
+      const stops = [...pins.map(({ stop }) => stop.at), origin.at], [left, right] = [Math.min, Math.max].map(pick => pick(...stops.map(at => at[0]))), [top, bottom] = [Math.min, Math.max].map(pick => pick(...stops.map(at => at[1])));
+      scale = Math.max(scale, Math.min((width - 130) / (right - left), (height - 64) / (bottom - top)));
+      a = (left + right) / 2; b = (top + bottom) / 2 - 6 / scale;
+    }
     x = a - width / (2 * scale); z = b - height / (2 * scale);
     paint();
   }
@@ -247,7 +282,10 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   };
   canvas.onpointercancel = event => pointer.delete(event.pointerId);
   canvas.onpointerup = event => {
-    if (!pointer.delete(event.pointerId) || panned || customMode) return;
+    if (!pointer.delete(event.pointerId) || panned) return;
+    const stop = event.pointerType === 'touch' && nearestPin(event.offsetX, event.offsetY);
+    if (stop) { input(); pick(stop); return; }
+    if (customMode) return;
     const at = [x + event.offsetX / scale, z + event.offsetY / scale];
     if (at[0] < raster.bounds[0] || at[0] > raster.bounds[2] || at[1] < raster.bounds[1] || at[1] > raster.bounds[3]) return;
     pick({ at, name: dongs?.name(dongs.at(...at)) || '출발점' });
@@ -286,7 +324,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
         if (id !== currentId || controller.signal.aborted) return;
         failed = true;
         clock.stop(); clearInterval(timer);
-        log.textContent = say('경로를 찾지 못했습니다. 출발점을 다시 선택하세요.');
+        write([say('경로를 찾지 못했습니다. 출발점을 다시 선택하세요.')]);
         drawChoices();
       });
     }
@@ -312,9 +350,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   function showSelection() {
     if (!clock || failed || expired || clock.read(performance.now()) !== undefined) return;
     const i = routeIds.indexOf(selected), metres = rows?.[i]?.metres;
-    const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres }).join('\n')
-      : argosLine('origin', { NAME: placeName(origin.name) });
-    if (log.textContent !== text) log.textContent = text;
+    const text = Number.isFinite(metres) ? operationLog({ origin, names: plans[i].stops.map(stop => stop.name), metres })
+      : [argosLine('origin', { NAME: placeName(origin.name) })];
+    write(text);
   }
   function updateClock() {
     const left = clock.read(performance.now());
@@ -323,12 +361,11 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       return;
     }
     if (left > 0) {
-      const text = argosLine('awaiting', { N: left });
-      if (log.textContent !== text) log.textContent = text;
+      write([argosLine('awaiting', { N: left })]);
       return;
     }
     expired = true; clock.stop(); clearInterval(timer);
-    log.textContent = argosLine('automatic');
+    write([argosLine('automatic')]);
     deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true);
   }
   function deploy(start, plan, at, route, auto = false) {
