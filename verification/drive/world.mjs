@@ -182,9 +182,9 @@ const water = new Function('field', 'tankRoot', 'feet', 'mayFord', 'before', 'fo
   ${fieldSource.match(/field\.limitTank = policy => {[\s\S]*?\n  };\n/)[0]}
   return { wet: () => wetAhead || ford.phase > 0, under: waterUnder, clear: () => { wetAhead = 0; ford.phase = 0; ford.wet = false; } };`)(field, tankRoot, feet, mayFord, before, fordBlend, fordDepth, fordDepthAt, fordPhase, fordSupport, trackSeats);
 field.onFall = () => {};
-const frameSource = readFileSync(new URL('game-mode/src/frame.js', root), 'utf8');
-// frame.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
-const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', frameSource.slice(frameSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), frameSource.indexOf('// Subtle grade resistance on steep uphill')));
+const stanceSource = readFileSync(new URL('game-mode/src/tank/stance.js', root), 'utf8');
+// tank/stance.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
+const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', stanceSource.slice(stanceSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), stanceSource.indexOf('// Subtle grade resistance on steep uphill')));
 field.clearRun = () => 24;
 export const under = water.under;
 

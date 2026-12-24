@@ -221,7 +221,7 @@ test('자동 사격은 스페이스와 같은 일제사격을 매 프레임 불�
   const auto = salvos(8, 1), held = salvos(8, 2); // 키 반복은 초당 30번
   assert.equal(auto.length, held.length);
   assert.ok(auto.length >= 24, auto.length);
-  const frame = readFileSync(new URL('../../game-mode/src/frame.js', import.meta.url), 'utf8');
+  const frame = readFileSync(new URL('../../game-mode/src/weapons/main-aim.js', import.meta.url), 'utf8');
   assert.match(frame, /mainAligned && \(!field\.ready \|\| field\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
   assert.doesNotMatch(frame, /mainAutoFireCd|fireMainBarrel/);
 });
