@@ -63,6 +63,8 @@ export async function fetchPacked(url, fetcher, signal, max, packedLayers) {
   const kept = packedLayers?.get(url);
   if (kept) return kept;
   const packed = typeof DecompressionStream === 'function' ? await fetchChecked(url + '.gz', fetcher, signal, max).catch(async error => {
+    // 멈춘 전송(steady-fetch.js)은 압축본이 없는 것이 아니다. 풀린 파일로 다시 기다리지 않는다.
+    if (error.name === 'TimeoutError') throw error;
     if (error instanceof TypeError || error.name === 'AbortError') await beforeMapRetry(signal);
     if (signal?.aborted) throw error;
   }) : undefined;
