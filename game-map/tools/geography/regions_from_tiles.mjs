@@ -2,7 +2,7 @@
 // Makes a map region for each recorded course outside the regions, from the city's tiles instead of the raw files.
 // node game-map/tools/geography/regions_from_tiles.mjs <course id>...   (course ids as in db/places/walk-<id>.json)
 // LQ_CITY=seoul node game-map/tools/geography/regions_from_tiles.mjs <region id>...   (a region of the city's own list, with its box
-//   and the OpenStreetMap features to name in `featured`): the city's tiles, region list and records, as geodata/cities.json names them.
+//   and the records of its places in `featured`): the city's tiles, region list and records, as geodata/cities.json names them.
 // The region's box holds the course's places and 200 m around them, its frame is the box's middle in EPSG:5186 as every region's,
 // and its layers hold the tiles' features that lie wholly within the box and 800 m around it (less where a layer would pass 1.9 MB),
 // moved into that frame (lamps and signals within 330 m).
@@ -14,6 +14,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync
 import { dirname } from 'node:path';
 import { epsg5186 } from '../../src/mapped/tile-index.js';
 import { groundSampler } from '../../src/mapped/spatial.js';
+import { featuredPlaces, wgs84 } from './featured_places.mjs';
 
 const root = new URL('../../../', import.meta.url).pathname, map = root + 'game-map/';
 const cities = JSON.parse(readFileSync(map + 'geodata/cities.json')), cityId = process.env.LQ_CITY || cities.default, city = cities.cities[cityId];
@@ -27,17 +28,6 @@ const build = JSON.parse(readFileSync(map + city.record)).build;
 const template = JSON.parse(readFileSync(map + (own ? 'geodata/docheok.json' : city.catalog)));
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const round = (value, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
-
-/** WGS84 of an EPSG:5186 point, by Newton's steps on the forward series. */
-function wgs84(east, north) {
-  let [lon, lat] = [127 + (east - 200000) / 88500, 38 + (north - 600000) / 110940];
-  for (let step = 0; step < 6; step++) {
-    const [e, n] = epsg5186(lon, lat), [e1] = epsg5186(lon + 1e-5, lat), [, n1] = epsg5186(lon, lat + 1e-5);
-    lon -= (e - east) / ((e1 - e) / 1e-5);
-    lat -= (n - north) / ((n1 - n) / 1e-5);
-  }
-  return [round(lon, 7), round(lat, 7)];
-}
 
 const tileCenter = id => { const [e, s] = id.split('_').map(Number); return [gridWest + size * e + half, gridNorth - size * s - half]; };
 // A layer is plain, or packed where its city keeps its layers packed (pack_tiles.py).
@@ -124,24 +114,25 @@ function makeRegion(course, reach) {
   const elevation = { source: 'contours', kind: 'dtm', verticalReference: 'EGM2008 water level · city contours', datumM: 0, origin: gridOrigin, pitch, cols, rows,
     waterY: Math.min(...underFocus.map(({ id }) => grounds.get(id).elevation.waterY)), rawRangeM: [Math.min(...heights), Math.max(...heights)], heights,
     cover: { origin: [-coverReach, -coverReach], pitch: 10, cols: coverCount, rows: coverCount, cells } };
-  // Named parks, bridges and buildings of OpenStreetMap and the city's bridge record inside the box, nearest the places first.
-  const shrunk = [focus[0] + 20, focus[1] + 20, focus[2] - 20, focus[3] - 20], spots = places.map(p => local(p.longitude, p.latitude));
-  const near = point => Math.min(...spots.map(([x, z]) => Math.hypot(x - point[0], z - point[1])));
-  // The features the region's list names come first, in its order.
-  const named = Object.keys(featured), rank = item => named.includes(item.sourceId) ? named.indexOf(item.sourceId) - 1e9 : near(item.point);
-  const spotted = [...layers.surface.green.filter(item => item.source === 'osm' && item.name), ...layers.mobility.bridges.filter(item => item.source === 'bridges' && item.name),
-    ...layers.structures.buildings.filter(item => item.source === 'osm' && item.name || named.includes(item.sourceId))].filter(item => item.sourceId).sort((a, b) => rank(a) - rank(b));
-  // Where the box holds none of them, the nearest around it; where OpenStreetMap names nothing there, the buildings the register names.
-  const candidates = [spotted.filter(item => inside(item.point, shrunk)), spotted, layers.structures.buildings.filter(item => item.name && item.sourceId).sort((a, b) => rank(a) - rank(b))].find(list => list.length) ?? [];
-  const titles = new Set(), landmarks = [];
-  for (const item of candidates) {
-    // The bridge record calls a bridge without a name 무명교.
-    const name = featured[item.sourceId] ?? item.name;
-    if (titles.has(name) || name === '무명교' || landmarks.length >= 4) continue;
-    titles.add(name);
-    const { id, shift: [sx, sz] } = holder(...item.point), [e, n] = [east0 + item.point[0], north0 - item.point[1]];
-    landmarks.push({ id: item.sourceId.replace(/\W/g, '-'), title: name, ref: item.sourceId, kind: 'landmark', source: item.source, point: item.point, wgs84: wgs84(e, n),
-      baseY: round(grounds.get(id).ground(item.point[0] - sx, item.point[1] - sz)), use: 'map_landmark', fieldValidated: false });
+  // A region that names its places has them wherever they stand in the city.
+  // Another takes named parks, bridges and buildings of OpenStreetMap and the city's bridge record inside the box, nearest the places first.
+  const landmarks = Object.keys(featured).length ? featuredPlaces(city, Object.keys(featured))(featured, [east0, north0]) : [];
+  if (!landmarks.length) {
+    const shrunk = [focus[0] + 20, focus[1] + 20, focus[2] - 20, focus[3] - 20], spots = places.map(p => local(p.longitude, p.latitude));
+    const near = ({ point }) => Math.min(...spots.map(([x, z]) => Math.hypot(x - point[0], z - point[1])));
+    const spotted = [...layers.surface.green.filter(item => item.source === 'osm' && item.name), ...layers.mobility.bridges.filter(item => item.source === 'bridges' && item.name),
+      ...layers.structures.buildings.filter(item => item.source === 'osm' && item.name)].filter(item => item.sourceId).sort((a, b) => near(a) - near(b));
+    // Where the box holds none of them, the nearest around it; where OpenStreetMap names nothing there, the buildings the register names.
+    const candidates = [spotted.filter(item => inside(item.point, shrunk)), spotted, layers.structures.buildings.filter(item => item.name && item.sourceId).sort((a, b) => near(a) - near(b))].find(list => list.length) ?? [];
+    const titles = new Set();
+    for (const item of candidates) {
+      // The bridge record calls a bridge without a name 무명교.
+      if (titles.has(item.name) || item.name === '무명교' || landmarks.length >= 4) continue;
+      titles.add(item.name);
+      const { id, shift: [sx, sz] } = holder(...item.point), [e, n] = [east0 + item.point[0], north0 - item.point[1]];
+      landmarks.push({ id: item.sourceId.replace(/\W/g, '-'), title: item.name, ref: item.sourceId, kind: 'landmark', source: item.source, point: item.point, wgs84: wgs84(e, n),
+        baseY: round(grounds.get(id).ground(item.point[0] - sx, item.point[1] - sz)), use: 'map_landmark', fieldValidated: false });
+    }
   }
   if (!landmarks.length) throw new Error(course + ': no named park, bridge or building inside the box');
   layers.places = { landmarks };

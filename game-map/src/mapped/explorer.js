@@ -22,7 +22,7 @@ import { regionFor } from './regions.js';
 import { regionList } from './region-list.js';
 import { regionMoves } from './region-moves.js';
 import { cityFor, regionViews } from './city.js';
-import { walkingNetwork, walkingRoute } from './walking-route.js';
+import { reachesOnFoot, walkingNetwork, walkingRoute } from './walking-route.js';
 
 function element(id) { return document.getElementById(id); }
 
@@ -401,6 +401,9 @@ export function startMappedExplorer(configuration, boot, cover) {
     const rendered=renderer, viewData=data, destination=goal??live?.mission;
     const from=live?.self.point, to=destination?.point;
     if(!rendered||!from||!to)return;
+    if(region.id===opened&&!reachesOnFoot(viewData,destination)){
+      rendered.route();stageNote.hidden=true;return;
+    }
     if(!walked||Math.hypot(from[0]-walked.from[0],from[1]-walked.from[1])>8){
       // The regional walking network uses the same origin as the tiles only in the opening region.
       if(viewData.lite&&region.id!==opened)return;

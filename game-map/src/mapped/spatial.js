@@ -13,6 +13,9 @@ export function groundSampler(grid) {
   };
 }
 
+/** Whether a point lies in the box [west, north, east, south] of a region's frame. */
+export const within = ([west, north, east, south], [x, z]) => x >= west && x <= east && z >= north && z <= south;
+
 export const hashId = id => hashMore(2166136261, id);
 /** `hash` 뒤에 글을 이어 붙인 값. `hashId(a + b)` 는 `hashMore(hashId(a), b)` 와 같아, 앞이 같은 열쇠를 셀 때 글을 잇지 않는다.
  * 글자 반복자는 글자마다 객체를 만들어 색인으로 돈다. */

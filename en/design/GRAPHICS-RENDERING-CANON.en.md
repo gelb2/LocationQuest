@@ -26,7 +26,7 @@ The 2D map reads the same scene data as the 3D map and keeps north at the top, l
 
 Each artwork pixel is always a square 2~4 screen pixels wide. Zoom changes in eight discrete steps, with each artwork pixel representing between 3.2m and 0.3m. Redraw windows, signs, and roofs at each step to suit its scale. When a pixel represents 2.4m or more, draw houses slightly larger and omit any that have no room. Keep the positions and floor counts of the remaining houses, along with the roads and streams, as specified in the source data. [Building Selection](../../game-map/src/pixel-real/world.js) · [Walls and Roofs](../../game-map/src/pixel-real/building.js)
 
-On the Seoul 2D map, if a region has a designated featured place, leave space around its pin and name on the initial view and when resetting the view. Frame each region on the Gwangju 2D map using its bounds.
+On the Seoul 2D map, if a region has a designated featured place, leave space around its pin and name on the initial view and when resetting the view. If a narrow screen cannot hold them all, hold as many as fit from the head of the list. Frame each region on the Gwangju 2D map using its bounds.
 
 Each color has sixteen shades ranging from deep shadow to sunlit edges. Shadows shift toward blue and highlights toward yellow. Calculate shadows from building and tree heights and cast them onto both the ground and rooftops. In the evening, the sun drops lower and windows, signs, and streetlights light up. [Colors](../../game-map/src/pixel-real/inks.js) · [Ground](../../game-map/src/pixel-real/ground.js)
 
