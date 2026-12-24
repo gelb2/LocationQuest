@@ -8,7 +8,7 @@ const never = () => new Promise(() => {});
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
- * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
@@ -91,10 +91,11 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (next) field.broke();
       const back = map.rollback();
       if (back) page.controls(back);
-      if (fromBoot) { boot.choice = undefined; boot.descending(false); map.renderer?.resumeFlight?.(); }
+      if (fromBoot) { boot.descending(false); boot.failed(); }
       // 전투가 이어지면 탐색의 상태 줄은 보이지 않는다.
       else if (!next && battle) map.renderer?.mode?.notice('탐색 지도를 열지 못했습니다. 다시 누르세요.');
-      else page.say(next ? '전투 화면을 열 수 없습니다.' : '탐색 지도를 열지 못했습니다. 다시 누르세요.');
+      else if (next) page.stopped('전투 화면을 열 수 없습니다.', () => { change(true, false, false, operation); });
+      else page.say('탐색 지도를 열지 못했습니다. 다시 누르세요.');
       console.error(error);
       tellFailure(next ? 'battle_failed' : 'map_failed');
     } finally {

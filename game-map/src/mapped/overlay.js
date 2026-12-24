@@ -19,6 +19,20 @@ export function mapOverlay(overlay, reloads) {
       }
       overlay.hidden = false;
     },
+    /** 보던 탐색 지도 위에 투입하지 못했음을 알린다. 닫으면 탐색을 잇는다. */
+    stopped(title, again) {
+      const heading = document.createElement('h2'), actions = document.createElement('div');
+      heading.textContent = title;
+      actions.className = 'overlay-actions';
+      for (const [name, press] of [['다시 열기', again], ['닫기']]) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.textContent = name;
+        button.onclick = () => { overlay.hidden = true; press?.(); };
+        actions.append(button);
+      }
+      overlay.replaceChildren(heading, actions);
+      overlay.hidden = false;
+    },
     hide() { overlay.hidden = true; },
   };
 }

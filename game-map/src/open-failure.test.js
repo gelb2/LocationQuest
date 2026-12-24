@@ -123,12 +123,12 @@ test('탐색을 열지 못하면 전투 화면에 알리고, 재출격의 실패
   const run = (next, battle) => {
     const told = [], status = {}, opened = [];
     new Function('next', 'battle', 'fromBoot', 'field', 'map', 'page', 'error', 'tellFailure', 'console', failed)(
-      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); } }, new Error('끊김'), () => {}, { error() {} });
+      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); }, stopped: text => told.push(text) }, new Error('끊김'), () => {}, { error() {} });
     return [told, status.textContent, opened];
   };
   assert.deepEqual(run(false, true), [[line], undefined, []], '전투가 이어지면 말풍선에 알린다');
   assert.deepEqual(run(false, false), [[], line, [true]], '이미 탐색으로 나왔으면 상태 줄에 알린다');
-  assert.deepEqual(run(true, false), [[], '전투 화면을 열 수 없습니다.', [true]]);
+  assert.deepEqual(run(true, false), [['전투 화면을 열 수 없습니다.'], undefined, []], '투입하지 못하면 다시 열 단추가 있는 판을 띄운다');
 
   const body = source.match(/async resortie\(operation, failed\) \{([\s\S]*?)\n    \},/)[1];
   const Run = Object.getPrototypeOf(async () => {}).constructor;
