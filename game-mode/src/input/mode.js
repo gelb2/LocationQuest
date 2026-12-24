@@ -38,7 +38,9 @@ window.addEventListener('keydown', e => {
 }, true);
 
 // 눌렀던 버튼에 초점이 남으면 다음 Space·Enter 가 그 버튼을 한 번 더 누른다. 누른 뒤에는 초점을 푼다.
-document.addEventListener('click', e => { const b = e.target.closest?.('button'); if (b && e.detail) b.blur(); });
+// 지도는 전투를 준비하면서 탐색 중에 이 파일을 읽는다. 탐색의 단추는 목록을 닫을 때 돌아갈 자리라 초점을 그대로 둔다.
+const playing = () => body.dataset.battle !== undefined || document.documentElement.dataset.original !== undefined;
+document.addEventListener('click', e => { const b = playing() && e.target.closest?.('button'); if (b && e.detail) b.blur(); });
 // iOS Safari 는 두 손가락 확대·더블탭 확대를 페이지에 적용한다. 조작과 겹치므로 막는다.
 for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => e.preventDefault());
 
