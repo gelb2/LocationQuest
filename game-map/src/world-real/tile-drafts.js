@@ -29,12 +29,15 @@ export function tileDrafts({ renderer, world, held, again }) {
       if (Object.keys(entries).length) drafts.set(id, entries); else drafts.delete(id);
       redrawn.set(id, { key, seq });
       // The walls of the old tile stay on screen until the new tile has made its own (editor-bridge.js, 6.4).
-      const ghost = new THREE.Group();
-      ghost.position.copy(old.group.position);
-      for (const mesh of old.group.children.filter(shell)) ghost.add(mesh);
-      for (const child of old.group.children) for (const mesh of child.children ?? []) if (shell(mesh)) ghost.add(mesh);
-      world.add(ghost);
-      ghosts.set(id, ghost);
+      // 새 벽이 서기 전에 또 바꾸면 처음 남긴 벽을 그대로 둔다.
+      if (!ghosts.has(id)) {
+        const ghost = new THREE.Group();
+        ghost.position.copy(old.group.position);
+        // 옮기면 원래 묶음의 목록이 줄어든다. 먼저 다 고른 뒤에 옮긴다.
+        for (const mesh of [...old.group.children, ...old.group.children.flatMap(child => child.children)].filter(shell)) ghost.add(mesh);
+        world.add(ghost);
+        ghosts.set(id, ghost);
+      }
       again(old);
       return true;
     },
