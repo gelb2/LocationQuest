@@ -21,10 +21,19 @@ try {
   browser = engine === 'webkit' ? await webkit.launch() : await launchGameChrome({ report });
   const { defaultBrowserType, ...phone } = devices['iPhone 15 landscape'];
   page = await (await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' })).newPage();
-  // WebKit에는 음소거 인수가 없다. 소리를 내보내는 마지막 연결만 끊는다.
+  // WebKit에는 음소거 인수가 없다. 마지막 출력만 막는다.
   if (engine === 'webkit') await page.addInitScript(() => {
-    const { connect } = AudioNode.prototype;
-    AudioNode.prototype.connect = function (to, ...rest) { return to instanceof AudioDestinationNode ? to : connect.call(this, to, ...rest); };
+    const { connect, disconnect } = AudioNode.prototype, silent = new WeakMap();
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
+      if (!silent.has(to)) { const gain = to.context.createGain(); gain.gain.value = 0; connect.call(gain, to); silent.set(to, gain); }
+      connect.call(this, silent.get(to), ...rest);
+      return to;
+    };
+    AudioNode.prototype.disconnect = function (...args) {
+      if (silent.has(args[0])) args[0] = silent.get(args[0]);
+      return disconnect.apply(this, args);
+    };
   });
   page.setDefaultTimeout(60000);
   page.on('pageerror', error => report.errors.push(String(error.stack ?? error).slice(0, 500)));
