@@ -85,6 +85,7 @@ def standing_in(folder, tile):
     return book_of(folder).buildings(tile)
 
 
+@lru_cache(maxsize=36)
 def surveyed(tile):
     """수치지도와 OSM의 건물 윤곽. 층수가 적힌 지상 건물만."""
     at, out, seen = tuple(map(int, tile.split("_"))), [], set()
@@ -121,6 +122,9 @@ def candidates(job):
     survey = surveyed(tile)
     stand = [row for near in tiles.around(tile) for row in standing_in(folder, near)]
     tree, seen_tree = STRtree([s for *_, s in stand]), STRtree([q["g"] for q in survey])
+    # 둘레의 지도 도형은 조각 경계를 넘는다. 그것이 지금도 있는지는 이웃 조각의 수치지도와 OSM까지 보고 정한다.
+    wide = list({q["key"]: q for near in tiles.around(tile) for q in surveyed(near)}.values())
+    wide_tree = STRtree([q["g"] for q in wide])
     # 같은 건물 합치기: 작은 쪽의 60% 넘게 겹치면 하나다. 수치지도 윤곽을 앞세운다.
     group = list(range(len(survey)))
 
@@ -158,7 +162,7 @@ def candidates(job):
             b, home, s = stand[i]
             if s.area < .5:
                 continue
-            others = [survey[j] for j in seen_tree.query(s, predicate="intersects") if survey[j]["key"] not in mine]
+            others = [wide[j] for j in wide_tree.query(s, predicate="intersects") if wide[j]["key"] not in mine]
             inside, same = s.intersection(g).area / s.area, max((iou(s, q["g"]) for q in others), default=0)
             seen = min(1, unary_union([q["g"] for q in others]).intersection(s).area / s.area) if others else 0
             if inside < .01 and (same >= SAME or seen >= .6):
@@ -244,6 +248,34 @@ def label(row, q):
         if name:
             return name if re.search("[가-힣]", name) or not korean else korean
     return single[0] if single else None
+
+
+def replaced(q, g, tall, year, yard, standing):
+    """새 건물이 서면 뺄 옛 도형, 남는 도형과 겹치는 넓이, 벽 안쪽이 남는 도형과 닿는지. `yard`는 새 건물이 선 필지다."""
+    gone, clash = [], 0
+    for b in q["near"]:
+        s = shapely.from_wkb(b["g"])
+        still = b["same"] >= SAME or b["seen"] >= .6
+        newer = b["year"] and year and b["year"] >= year
+        home = yard.intersection(s).area / s.area if b["inside"] < .5 else 1
+        shifted = b["same"] < .3 and b["far"] < 30 and .7 < (b["heightM"] or 0) / tall < 1.4 and .6 < s.area / q["area"] < 1.6 and q["cover"] < .3
+        if b["key"] in standing and standing[b["key"]] is None:
+            clash += b["inside"] * s.area
+        elif b["inside"] >= .5 and not (still and b["inside"] < .8) or not still and (home >= .7 or b["inside"] >= .2) and not newer or shifted and home >= .5:
+            gone.append(b)
+        else:
+            clash += b["inside"] * s.area
+    # 새 건물의 벽 안쪽에 남는 도형이 닿으면 안 된다. 제 윤곽이 수치지도에 없는 옛 도형은 빼고, 수치지도에 있거나 새 건물만큼 높은 이웃이면 세우지 않는다.
+    inner, touched = g.buffer(-INSET), False
+    for b in q["near"]:
+        s = shapely.from_wkb(b["g"])
+        if b in gone or s.intersection(inner).area <= SPOT:
+            continue
+        if b["same"] < .3 and not (b["key"] in standing and standing[b["key"]] is None) and ((b["heightM"] or 0) < LOW * tall or b["inside"] >= .3) and not (b["year"] and year and b["year"] >= year):
+            gone.append(b)
+        else:
+            touched = True
+    return gone, clash, touched
 
 
 def main():
@@ -353,29 +385,7 @@ def main():
                 up.append({**info, "old": twin["key"], "home": twin["tile"], "was": [twin["floors"], twin["heightM"]], "heightM": tall, "measured": measured})
                 continue
         # 그 자리에서 뺄 옛 도형: 새 윤곽 안에 있거나 같은 필지에 있고, 수치지도와 OSM에 남아 있지 않은 것.
-        yard, gone, clash = unary_union([land[i][1] for i in q["lots"]]), [], 0
-        for b in q["near"]:
-            s = shapely.from_wkb(b["g"])
-            still = b["same"] >= SAME or b["seen"] >= .6
-            newer = b["year"] and year and b["year"] >= year
-            home = yard.intersection(s).area / s.area if b["inside"] < .5 else 1
-            shifted = b["same"] < .3 and b["far"] < 30 and .7 < (b["heightM"] or 0) / tall < 1.4 and .6 < s.area / q["area"] < 1.6 and q["cover"] < .3
-            if b["key"] in standing and standing[b["key"]] is None:
-                clash += b["inside"] * s.area
-            elif b["inside"] >= .5 and not (still and b["inside"] < .8) or not still and (home >= .7 or b["inside"] >= .2) and not newer or shifted and home >= .5:
-                gone.append(b)
-            else:
-                clash += b["inside"] * s.area
-        # 새 건물의 벽 안쪽에 남는 도형이 닿으면 안 된다. 제 윤곽이 수치지도에 없는 옛 도형은 빼고, 수치지도에 있거나 새 건물만큼 높은 이웃이면 세우지 않는다.
-        inner, touched = g.buffer(-INSET), False
-        for b in q["near"]:
-            s = shapely.from_wkb(b["g"])
-            if b in gone or s.intersection(inner).area <= SPOT:
-                continue
-            if b["same"] < .3 and not (b["key"] in standing and standing[b["key"]] is None) and ((b["heightM"] or 0) < LOW * tall or b["inside"] >= .3) and not (b["year"] and year and b["year"] >= year):
-                gone.append(b)
-            else:
-                touched = True
+        gone, clash, touched = replaced(q, g, tall, year, unary_union([land[i][1] for i in q["lots"]]), standing)
         if touched:
             hold("남는 건물과 겹침")
             continue
@@ -404,7 +414,7 @@ def main():
                 parts.append({"ring": near(p.exterior.coords), "holes": [near(h.coords) for h in p.interiors if Polygon(h).area > 4], "point": near([(c.x, c.y)])[0]})
         text = f"{use or ''} {row['use_note'] if row else ''}"
         item = dict(key=q["key"], tile=q["tile"], name=info["name"], floors=floors, heightM=tall, heightQuality="register_height" if measured else "display_estimate", year=year, use=use, structure=(row["structure"] or None) if row else None,
-                    role=next((r for word, r in ROLES if word in text), None) or ("apartments" if q["use"] == "apartments" else "yes"), roof="flat", parts=parts, gone=sorted({b["key"] for b in gone}))
+                    role=next((r for word, r in ROLES if word in text), None) or ("apartments" if q["use"] == "apartments" else "yes"), roof="flat", parts=parts, gone=sorted({b["key"] for b in gone} - {q["key"]}))
         add.append({"item": {k: v for k, v in item.items() if v is not None}, "why": {**info, "proof": proof, "all": q["all"], "gone": [(b["key"], b["floors"], b["year"], b["inside"], b["far"], b["seen"]) for b in gone]}})
     Path(a.out).write_text(json.dumps({"add": add, "raise": up, "held": held}, ensure_ascii=False))
     if a.listed:

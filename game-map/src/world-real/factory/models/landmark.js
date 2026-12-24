@@ -48,7 +48,7 @@ class Landmark {
     for (const [a, b, c, d] of list) { if (m.fine) m.leaf(e, rect(a - .07, b + .07, c - .07, d + .07, .03), this.frame, metal); m.leaf(e, rect(a, b, c, d, .05), this.glass[Math.floor(this.rand() * this.glass.length)], { rough: .14, metal: .28, glow: this.rand() < .06 ? -.9 : -.12 }); if (m.fine && b - a > 1.6) m.leaf(e, rect((a + b) / 2 - .03, (a + b) / 2 + .03, c, d, .07), this.frame, metal); }
   }
   walls() {
-    const { m } = this; this.many = this.edges.reduce((n, e) => n + this.windows(e, 0, 3).length, 0) * this.N > 320;
+    const { m } = this; this.many = this.flush || this.edges.reduce((n, e) => n + this.windows(e, 0, 3).length, 0) * this.N > 320;
     this.edges.forEach((e, i) => {
       m.slab(e, 0, e.L, FOOT, 0, 0, .05, this.foot, 'ft'); this.ground(e, i);
       for (let k = 0; k < this.N - 1; k++) this.storey(e, this.floorY(k), this.floorY(k + 1), i * 31 + k);
@@ -209,6 +209,8 @@ class Parking extends Landmark {
   feature() { const { m, H } = this, e = this.front, s = Math.min(1.6, e.L * .1); m.slab(e, .6, .6 + s * 1.6, H - s * 1.9, H - .2, 0, .3, m.finish('metal-cassette', '#2b62a8', .1, .1), 'flrtu'); m.leaf(e, rect(.6 + s * .5, .6 + s * .7, H - s * 1.6, H - .5, .34), '#ffffff', glow); m.leaf(e, rect(.6 + s * .7, .6 + s * 1.15, H - s * .75, H - .5, .34), '#ffffff', glow); m.leaf(e, rect(.6 + s * .95, .6 + s * 1.15, H - s * 1.05, H - .5, .34), '#ffffff', glow); m.leaf(e, rect(.6 + s * .7, .6 + s * 1.15, H - s * 1.2, H - s * 1.02, .34), '#ffffff', glow); }
 }
 class Retail extends Landmark {
+  /** 큰 매장은 창이 많아 구멍을 뚫지 않고 유리를 벽에 붙인다. */
+  flush = true;
   /** 외벽 자료나 사진에 창이 있으면 그 창을 낸다. 창 자료가 없는 창고형 매장만 판벽으로 막는다. */
   get open() { return Boolean(this.look.window?.kind ?? this.a.skin?.window); }
   /** 벽 위쪽을 두르는 띠. 창이 있으면 맨 위 창보다 위에 두른다. */

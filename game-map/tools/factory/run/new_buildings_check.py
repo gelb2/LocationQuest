@@ -2,17 +2,25 @@
 
   python run/new_buildings_check.py <조각 폴더> [new-buildings.json] [--drop <겹치는 것을 뺀 목록>]
 
+뺄 옛 도형 가운데 수치지도나 OSM에 지금도 있는 이웃 건물이 섞였는지도 센다(굽기 전 조각을 줄 때만 셀 수 있다. 구운 조각에는 그 도형이 없다).
+구운 조각을 주면(--placed) 목록의 건물이 모두 제 조각에 섰는지 센다.
 윤곽은 자료마다 1m 안팎 어긋나므로 벽에서 1.5m 안쪽만 견준다. 정본: design/TERRAIN-DATA-CANON.md"""
 import argparse
 import collections
 import gzip
 import json
+import sys
+from functools import lru_cache
 from pathlib import Path
 
+import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from new_buildings import surveyed  # noqa: E402
 
 DRIVEN = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"}
 INSET = 1.5      # 벽에서 이만큼 안쪽만 견준다
@@ -50,11 +58,33 @@ def game_roads(path):
     return west, north, nodes, links
 
 
+def iou(a, b):
+    cut = a.intersection(b).area
+    return cut / (a.area + b.area - cut) if cut else 0
+
+
+def near_tiles(tile):
+    c, r = map(int, tile.split("_"))
+    return [f"{c + i}_{r + j}" for i in (-1, 0, 1) for j in (-1, 0, 1)]
+
+
+class Survey:
+    """한 조각의 수치지도와 OSM 윤곽. 조각의 좌표(동쪽 +, 남쪽 +)로 옮긴다."""
+
+    def __init__(self, tile, west, north):
+        self.shapes = [shapely.transform(q["g"], lambda p: np.column_stack((p[:, 0] - west, north - p[:, 1]))) for q in surveyed(tile)]
+        self.tree = STRtree(self.shapes)
+
+    def around(self, shape):
+        return [self.shapes[i] for i in self.tree.query(shape, predicate="intersects")]
+
+
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("tiles", type=Path)
     ask.add_argument("listed", nargs="?", type=Path, default=Path(__file__).parent / "new-buildings.json")
     ask.add_argument("--drop", type=Path)
+    ask.add_argument("--placed", action="store_true")
     a = ask.parse_args()
     index = json.loads((a.tiles / "index.json").read_text())
     size, book = index["grid"]["size"], json.loads(a.listed.read_text())
@@ -77,6 +107,7 @@ def main():
     # 도로망의 점은 도시 격자의 북서쪽 모서리에서 잰 미터이고 z는 남쪽이 +다.
     routes = [LineString([(nodes[p * 2], nodes[p * 2 + 1]), (nodes[q * 2], nodes[q * 2 + 1])]) for p, q in zip(links[::3], links[1::3]) if p != q]
     ways = STRtree(routes)
+    survey = lru_cache(maxsize=64)(lambda t: Survey(t, west, north))
     outlines = {b["key"]: unary_union([shape(p, b["tile"]) for p in b["parts"]]) for b in fresh}
     order = list(outlines)
     among = STRtree([outlines[k] for k in order])
@@ -107,11 +138,21 @@ def main():
         twins = {order[i]: round(outlines[order[i]].intersection(inner).area, 1) for i in among.query(inner, predicate="intersects") if order[i] != b["key"]}
         twins = {k: v for k, v in twins.items() if v > SPOT}
         route = sum(routes[i].intersection(inner).length for i in ways.query(inner, predicate="intersects"))
-        hit = {"물": round(water, 1) if water > SPOT else 0, "도로": round(roads, 1) if roads > LENGTH else 0, "게임 길": round(route, 1) if route > LENGTH else 0, "선 건물": others, "새 건물끼리": twins}
+        still = {}
+        if not a.placed:
+            for t in near_tiles(b["tile"]):
+                for old in layer(t, "structures").get("buildings", []):
+                    if old["sourceId"] in b.get("gone", []):
+                        s = shape(old, t)
+                        # 새 건물과 거의 겹치지 않는데 제 윤곽이 지금의 자료에 그대로 있으면 헐린 건물이 아니다.
+                        if s.intersection(g).area < .2 * s.area and any(iou(s, q) >= .5 for q in survey(t).around(s)):
+                            still[old["sourceId"]] = old.get("floors")
+        stood = not a.placed or any(old["sourceId"] == b["key"] for old in layer(b["tile"], "structures")["buildings"])
+        hit = {"안 섬": not stood, "지금도 있는 건물을 뺌": still, "물": round(water, 1) if water > SPOT else 0, "도로": round(roads, 1) if roads > LENGTH else 0, "게임 길": round(route, 1) if route > LENGTH else 0, "선 건물": others, "새 건물끼리": twins}
         met.update(name for name, value in hit.items() if value)
         if any(hit.values()):
             rows.append({"key": b["key"], "tile": b["tile"], "name": b.get("name"), "floors": b["floors"], "area": round(g.area), **{k: v for k, v in hit.items() if v}})
-    print(json.dumps({"새 건물": len(fresh), "겹치는 건물": len(rows), **{k: met[k] for k in ("물", "도로", "게임 길", "선 건물", "새 건물끼리")}}, ensure_ascii=False))
+    print(json.dumps({"새 건물": len(fresh), "겹치는 건물": len(rows), **{k: met[k] for k in ("안 섬", "지금도 있는 건물을 뺌", "물", "도로", "게임 길", "선 건물", "새 건물끼리")}}, ensure_ascii=False))
     for row in rows:
         print(json.dumps(row, ensure_ascii=False))
     if a.drop:
