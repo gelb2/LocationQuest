@@ -11,7 +11,7 @@ import { openingLight } from './flight-clock.js';
 import { addFinishedPlaces, livePlaces } from './live-places.js';
 import { dayTimes } from './day-time.js';
 import { clockFor, dayTimeOf } from '../sun-path.js';
-import { say } from '../battle/copy/index.js';
+import { openLanguage, placeName, say } from '../battle/copy/index.js';
 import { icon } from '../battle/icons.js';
 import { mountTimeline } from './timeline.js';
 import { loadMappedRing, loadMappedScene, loadRegionPlaces, withRing } from './load-scene.js';
@@ -327,6 +327,17 @@ export function startMappedExplorer(configuration, boot, cover) {
   const moveRegion=regionMoves({
     async load(id){const ticket=generation;return {found:await placesData(id),ticket};},
     show(id,{found,ticket}){if(ticket===generation&&renderer?.tiled)showMoved(regions.find(item=>item.id===id),found);},
+    failed(id,error){
+      console.error(error);
+      // 목록에는 고른 이름이 먼저 적힌다. 지도가 있는 구역으로 되돌린다.
+      showRegion();
+      const {title}=regions.find(item=>item.id===id);
+      const tell=()=>{status.textContent=say('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.',{NAME:placeName(title)});return status.textContent;};
+      const told=tell();
+      chrome?.open(true);
+      // 전투를 준비하지 않은 지도는 고른 언어를 아직 받지 않았다.
+      openLanguage().then(()=>{if(status.textContent===told)tell();});
+    },
   });
   function showMoved(next, found) {
     const {id}=next;
