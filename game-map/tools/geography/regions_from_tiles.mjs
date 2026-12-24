@@ -116,7 +116,7 @@ function makeRegion(course, reach) {
     cover: { origin: [-coverReach, -coverReach], pitch: 10, cols: coverCount, rows: coverCount, cells } };
   // A region that names its places has them wherever they stand in the city.
   // Another takes named parks, bridges and buildings of OpenStreetMap and the city's bridge record inside the box, nearest the places first.
-  const landmarks = Object.keys(featured).length ? featuredPlaces(city, Object.keys(featured))(featured, [east0, north0]) : [];
+  const landmarks = Object.keys(featured).length ? featuredPlaces(city, Object.keys(featured))(featured, [round(east0, 3), round(north0, 3)]) : [];
   if (!landmarks.length) {
     const shrunk = [focus[0] + 20, focus[1] + 20, focus[2] - 20, focus[3] - 20], spots = places.map(p => local(p.longitude, p.latitude));
     const near = ({ point }) => Math.min(...spots.map(([x, z]) => Math.hypot(x - point[0], z - point[1])));
