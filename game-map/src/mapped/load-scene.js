@@ -2,6 +2,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { layerNames, validateManifest, validateScene } from './contract.js';
 import { mapBuffers } from './buffer-pool.js';
+import { mapFetch } from './steady-fetch.js';
 import { withHalls } from './halls.js';
 import { sha256 as portableHash } from '@noble/hashes/sha2.js';
 
@@ -154,7 +155,8 @@ export function withRing(scene, ring) {
 }
 
 /** What the tiled map needs of a region: its frame, its ground for the heights of places, and its places. Heights are above sea level as on the tiles. */
-export async function loadRegionPlaces(base, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
+const steadyAgain = (url, options) => fetchAgain(url, { ...options, fetcher: mapFetch });
+export async function loadRegionPlaces(base, { fetcher = steadyAgain, signal, hash = sha256 } = {}) {
   const manifest = validateManifest(readJson(await fetchChecked(base + 'manifest.json', fetcher, signal, 80_000)));
   if (!base.endsWith('/' + manifest.id + '/')) throw new Error('다른 구역의 장면입니다.');
   const [elevation, places] = await Promise.all(['elevation', 'places'].map(async name => {
