@@ -28,7 +28,7 @@ export const rods = {
   tilt: { most: .26, ease: .7, until: 6.5 }, // 떨어질 때부터 카메라 자리는 그대로 두고 시선만 올리는 각(라디안)
 };
 const lumps = { cap: 52, stem: 16, base: 44 }, count = lumps.cap + lumps.stem + lumps.base;
-const slots = 2, most = { buildings: 160, pushes: 48 };
+const slots = 4, most = { buildings: 160, pushes: 48 };
 const { fall, front, radius, flash: glare, cloud, push, tilt } = rods;
 
 /** 흰 섬광의 밝기. 한 번 켜지고 잠깐 머문 뒤 꺼진다. */

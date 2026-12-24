@@ -126,23 +126,24 @@ test('잔해와 파편은 착탄점에서 바깥으로 한 번 밀린다', () =>
   assert.ok(falling.vel.z > 0);
 });
 
-test('연달아 쏘면 준비한 두 벌을 돌려 쓰고 섬광은 되풀이하지 않는다', () => {
+test('연달아 쏘면 준비한 네 벌이 함께 서고, 다섯째부터 돌려 쓰고 섬광은 되풀이하지 않는다', () => {
   open();
   const meshes = [...made.meshes];
   made.strike(0, 0);
   let rises = 0, was = 0;
   for (let i = 0; i < 60 * 14; i++) {
-    if (i === 60 || i === 90 || i === 120) assert.equal(made.strike(i, 0), true);
+    if (i === 121) assert.equal(made.live.length, 4, '가득 찬 게이지로 쏜 네 발의 구름이 함께 서 있다');
+    if (i === 60 || i === 90 || i === 120 || i === 150) assert.equal(made.strike(i, 0), true);
     made.step(step);
     if (made.veil > 0 && !was) rises++;
     was = made.veil;
-    assert.ok(made.live.length <= 2);
+    assert.ok(made.live.length <= 4);
   }
   assert.equal(rises, 1);
-  assert.equal(m.calls.length, 4, '거둔 타격도 땅에 닿은 것으로 센다');
+  assert.equal(m.calls.length, 5, '거둔 타격도 땅에 닿은 것으로 센다');
   assert.deepEqual(made.meshes, meshes);
   const counts = made.counts();
-  assert.deepEqual([counts.size, counts.active, counts.overflow], [2, 0, 2]);
+  assert.deepEqual([counts.size, counts.active, counts.overflow], [4, 0, 1]);
   made.strike(0, 0); run(1);
   assert.ok(made.veil > 0, '3초가 지나면 다시 켜진다');
 });
