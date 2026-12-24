@@ -60,7 +60,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 아이패드에서 전투가 켜졌다가 꺼지고, 다시 열면 12초 만에 또 꺼진다.
 - **원인:** `webglcontextlost`에서 `preventDefault()`를 부르면 연결을 되살려 달라는 청이 된다. 우리 코드와 three.js가 모두 불렀다. 청한 캔버스가 있으면 WebKit은 페이지를 다시 연 뒤에도 앞 페이지의 지도와 GPU 자료를 쥔다.
-- **고친 것:** 되살리기를 청하지 않고 지도 페이지를 바로 다시 연다. [실패 처리](game-map/src/mapped/open-failure.js) · [3D 지도 열기](game-map/src/mapped/explorer.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). 두 번 끊기면 지도를 비운 새 화면에서 안내와 다시 열기 단추를 띄운다.
+- **고친 것:** 되살리기를 청하지 않고 지도 페이지를 바로 다시 연다. [실패 처리](game-map/src/mapped/open-failure.js) · [3D 지도 열기](game-map/src/mapped/opening/lost.js) · [`9068f6627`](https://github.com/gelb2/LocationQuest/commit/9068f6627). 두 번 끊기면 지도를 비운 새 화면에서 안내와 다시 열기 단추를 띄운다.
 - **전후(맥 WebKit, 다시 연 뒤 남은 탭/GPU):** 청할 때 904/1,428MB, 청하지 않을 때 223/102MB. 아이패드 에어 M2에서 그래픽 프로세스를 실제로 끄면 탭 1,740MB → 479MB, 그래픽 15MB.
 - **틀린 시험:** 웹 검사기에서 `loseContext()`를 부른 시험은 고친 뒤에도 2,582MB가 남았다. 검사기가 객체를 붙들기 때문이며, 그래픽 프로세스를 끄는 시험에서는 풀렸다. 시험 도구가 `location.href`로 주소를 옮기면 Safari가 앞 페이지를 뒤로 가기용으로 1.4GB째 보관하는 것도 값을 흐렸다. 제품 코드는 `pushState`와 다시 읽기를 쓴다.
 - **다시 확인:** `node --test game-map/src/open-failure.test.js`. 실기기에서는 검사기를 떼고 Safari 그래픽 프로세스를 끈다.
@@ -353,7 +353,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 - **증상:** 아이폰은 전투 0~20초에 초당 57~60장, 그 뒤 28~31장이다. 갤럭시는 31~43장이다.
 - **재현:** 그리기를 16장 이상 완전히 쉬면 아이폰이 60장으로 돌아오고 18~20초 뒤 약 1초 만에 기기 전체가 느려진다(같은 GPU 작업 6ms → 19~27ms, 스크립트 22ms → 26~33ms). 1~8장 쉬기와 주기적으로 쉬기는 효과가 없다.
 - **원인:** 오래 많이 일하면 칩이 속도를 낮춘다. 그 일 가운데 하나가 쓰러진 나무였다. 최대 480그루를 화면 밖까지 정밀 모형으로 그리고, 멈춘 나무의 그림자도 매 장 다시 그렸다.
-- **고친 것:** 화면에 드는 나무만 그리고, 멈춘 나무의 그림자는 지도 그림자 사본에 한 번 얹는다([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54), [거리 물건](game-map/src/battle/streets.js)). 화면을 멈추는 방식은 쓰지 않고 한 장의 일을 줄인다.
+- **고친 것:** 화면에 드는 나무만 그리고, 멈춘 나무의 그림자는 지도 그림자 사본에 한 번 얹는다([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54), [쓰러진 나무](game-map/src/battle/felled-trees.js)). 화면을 멈추는 방식은 쓰지 않고 한 장의 일을 줄인다.
 - **전후(480그루가 쓰러진 을지로, 창 없는 WebKit 아이폰 15 Pro 가로):** 한 장의 삼각형 1,162,127 → 717,683개, 나무 몫 455,320 → 12,569개. 갤럭시의 해당 무리는 45만 → 9.4만 개, 4.6ms → 2.5ms.
 - **남은 것:** 갤럭시는 프로세서가 가득 차 있다. 한 장 27ms 가운데 드로우콜 440번을 넘기는 일이 40%, 드라이버가 18%다. 점광원 5개는 아이폰에서 1.0ms이고 이미 어두우면 건너뛴다.
 - **다시 확인:** `node --test game-map/src/battle-street-pool.test.js`.
@@ -418,7 +418,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
   - 첫 화면에 담긴 것이 없는 벽·옥상 물건 묶음이 처음 보일 때 만들어졌다.
   - 정류장 유리처럼 처음 쓰는 재질이 달리는 중에 들어왔다.
 - **찾은 방법:** 늦게 만든 프로그램의 열쇠를 로딩에서 만든 것과 글자 단위로 비교했다. 원인 설명을 두 번 뒤집은 끝에 열쇠 비교로 확정했다.
-- **고친 것:** 로딩에서 조명을 먼저 모으고 물체마다 삼각형 하나를 그려 둔다([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [전투 준비](game-map/src/world-real/map.js)). 색 성분을 맞춘다([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). 준비는 재질마다 한 번이다([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
+- **고친 것:** 로딩에서 조명을 먼저 모으고 물체마다 삼각형 하나를 그려 둔다([`a80096554`](https://github.com/gelb2/LocationQuest/commit/a80096554), [`a8ccf7eb1`](https://github.com/gelb2/LocationQuest/commit/a8ccf7eb1), [전투 준비](game-map/src/battle/on-map/warm.js)). 색 성분을 맞춘다([`b50def97a`](https://github.com/gelb2/LocationQuest/commit/b50def97a), [`bee6e0a3d`](https://github.com/gelb2/LocationQuest/commit/bee6e0a3d)). 준비는 재질마다 한 번이다([`14ec3b578`](https://github.com/gelb2/LocationQuest/commit/14ec3b578)).
 - **전후:** 투입한 첫 그림의 간격 232ms → 112ms, GPU 대기 65ms → 14ms(2026-12-22 WebKit). 전투 중에 늦게 만드는 셰이더는 운영판 1개에서 0개가 됐다.
 - **다시 확인:** `renderer.info.programs.length`를 로딩 직후와 전투 뒤에 비교한다.
 
@@ -629,7 +629,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** iOS Safari에서 티커와 말풍선이 `4,|500원`, `(|경과`처럼 끊긴다.
 - **원인:** iOS의 `word-break: keep-all`이 숫자 속 쉼표와 여는 괄호 뒤에서도 줄을 끊는다.
-- **고친 것:** `keep-all`을 빼고 보통 줄바꿈에서 낱말 안 모든 글자 사이에 `U+2060`을 넣는다([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [낱말 묶기](game-map/src/battle/copy/bind.js)).
+- **고친 것:** `keep-all`을 빼고 보통 줄바꿈에서 낱말 안 모든 글자 사이에 `U+2060`을 넣는다([`de48ed713`](https://github.com/gelb2/LocationQuest/commit/de48ed713), [낱말 묶기](game-map/src/shared/copy/bind.js)).
 - **전후:** iOS 27.2 시뮬레이터의 시험 화면에서 끊김 0건, 글 폭은 605.7px 그대로다.
 - **헛짚은 것:** `U+2060`을 숫자에만 넣는 것과 `line-break: strict`는 효과가 없었다.
 - **다시 확인:** 줄바꿈은 iOS 시뮬레이터에서 본다. 맥의 Playwright WebKit에서는 이 끊김이 재현되지 않는다. `node --test game-map/src/battle-argos.test.js`.
@@ -736,7 +736,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 기둥 앞에서 멈추거나 길을 다시 찾는다.
 - **원인:** 자동 주행에도 기둥 충돌과 밀기를 적용했다.
-- **고친 것:** 기둥은 직접 몰 때만 밀리고, 자동 주행은 차도 안에서 비켜 간다([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [상판·기둥](game-map/src/battle/decks.js)).
+- **고친 것:** 기둥은 직접 몰 때만 밀리고, 자동 주행은 차도 안에서 비켜 간다([`1640e6906`](https://github.com/gelb2/LocationQuest/commit/1640e6906), [기둥](game-map/src/battle/pier-ram.js)).
 - **차도에 선 교각:** 고가 교각을 옆, 기둥 하나, 중앙 분리대로 옮기고 자리가 없으면 뺀다([`dbfe0084a`](https://github.com/gelb2/LocationQuest/commit/dbfe0084a), [교각 자리](game-map/tools/geography/pier-spots.mjs)). 2026-12-24 차도에 선 고가 교각 470개 → 242개, 작전 길 위 25개 → 12개. 자리를 찾지 못한 교각 139개가 남았다.
 - **다시 확인:** `node --test game-map/src/battle-pillar-ram.test.js`.
 
@@ -751,7 +751,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 신림동 도착 뒤 복귀길에서 적 4~7기를 남기고 새 적이 끊긴다. 전차는 계속 달리고 오류는 없다. 1배속에서 3,452초부터 났다.
 - **원인:** 복귀길에서 고정된 카메라가 전차 뒤를 비추면 1.7~4.7km 뒤의 적도 화면 안으로 판정돼 거두지 못했다. 살아 있는 적이 4기 이상이면 다음 웨이브가 시작되지 않는다.
-- **고친 것:** 720m 도로망 밖으로 뒤처진 적은 카메라와 상관없이 거둔다([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [도로와 적](game-map/src/battle/roads.js)).
+- **고친 것:** 720m 도로망 밖으로 뒤처진 적은 카메라와 상관없이 거둔다([`c17b2bf2d`](https://github.com/gelb2/LocationQuest/commit/c17b2bf2d), [도로와 적](game-map/src/battle/roads/retire.js)).
 - **전후:** 고친 뒤 32배속 8,692초 동안 등장과 격파가 함께 없던 가장 긴 시간 61초, 오류 0.
 - **다시 확인:** `node --test game-map/src/battle-redeploy.test.js verification/cheat/route-waves.test.mjs`. 회차 검사는 게임 시각 150초 동안 등장과 격파가 모두 없으면 실패한다.
 
@@ -759,7 +759,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 아이폰에서 두 바퀴째 어느 시점부터 전차와 장갑차가 나오지 않고 헬기와 전투기만 나온다(사용자 제보, v1.0.52).
 - **찾은 결함:** 도로 작업 스레드가 길 요청 하나에 답하지 않으면 다음 요청을 보내지 않아 도로망이 옛 자리에 굳는다. 길은 지상 적만 쓴다. 아이폰에서 답이 실제로 끊겼는지는 확인하지 못했다.
-- **고친 것:** 게임 시각 45초 동안 답이 없으면 작업 스레드를 새로 연다([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [도로와 적](game-map/src/battle/roads.js)).
+- **고친 것:** 게임 시각 45초 동안 답이 없으면 작업 스레드를 새로 연다([`6e6c12140`](https://github.com/gelb2/LocationQuest/commit/6e6c12140), [도로와 적](game-map/src/battle/roads/nets.js)).
 - **전후:** 답을 끊은 모의에서 두 바퀴째 지상 적 등장 540 → 1,935기, 지상 적이 없던 가장 긴 시간 3,094 → 118초.
 - **놓친 까닭:** 회차 검사가 지상과 공중을 합쳐 세어 한쪽만 끊긴 것을 통과시켰다. 지금은 따로 센다.
 - **다시 확인:** `node --test game-map/src/battle-ground-spawn.test.js`. 실기기에서는 `__battle.field.stats.roadRestarts`가 1 이상이면 답이 끊겼던 것이다.
@@ -812,7 +812,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 홈 화면에 둔 앱을 내렸다 다시 열면 지도와 음악 재생기만 있고 전투가 없다.
 - **원인:** 앱이 닫힌 뒤에는 전투 주소(페이지 안에서 바꾼 주소)가 아니라 처음 불러온 주소나 탐색 주소로 다시 열렸다. 전투 자리는 탭 저장소에 15초만 남겼다.
-- **고친 것:** 전투 자리를 기기 저장소에 적고 어느 주소로 열려도 잇는다([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [남긴 전투](game-map/src/mapped/kept-battle.js)).
+- **고친 것:** 전투 자리를 기기 저장소에 적고 어느 주소로 열려도 잇는다([`517ba5deb`](https://github.com/gelb2/LocationQuest/commit/517ba5deb), [남긴 전투](game-map/src/battle/on-page/kept.js)).
 - **처음 재현이 정상으로 나온 까닭:** 재현 도구가 전투 주소로만 다시 열었고, 앞에 떠 있는 상태로 탭을 닫았다.
 - **다시 확인:** `node --test game-map/src/kept-battle.test.js`. 실기기는 홈 화면 앱을 내렸다가 연다.
 
@@ -820,7 +820,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 앱을 켜면 `서울 탐색`과 `ARGOS 투입`을 고르는 화면이 나오지 않고 저장된 전투로 바로 들어간다.
 - **원인:** 앞 항목을 고치며 저장된 전투가 있으면 앱을 언제 켜도 잇게 했다. 페이지만 닫혔다 다시 열린 경우와 앱을 새로 켠 경우를 나누지 않았고, 시험도 새로 켠 앱이 전투로 가는 것을 정상으로 적었다.
-- **고친 것:** 앱을 새로 켜면 비는 탭 저장소의 표시를 확인해, 켜진 채 페이지만 다시 열렸을 때만 잇는다([남긴 전투](game-map/src/mapped/kept-battle.js)). 하던 길은 투입 화면의 `이어서`로 잇는다.
+- **고친 것:** 앱을 새로 켜면 비는 탭 저장소의 표시를 확인해, 켜진 채 페이지만 다시 열렸을 때만 잇는다([남긴 전투](game-map/src/battle/on-page/kept.js)). 하던 길은 투입 화면의 `이어서`로 잇는다.
 - **다시 확인:** `node --test game-map/src/kept-battle.test.js`.
 
 ### 홈 화면 앱이 다시 열릴 때 빈 지도와 탐색 화면 제목이 보인다

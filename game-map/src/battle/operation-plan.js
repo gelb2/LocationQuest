@@ -2,7 +2,7 @@
 import { course } from './argos-course.js';
 import { sillim } from './argos-order.js';
 import { argosLine } from './copy/argos.js';
-import { placeName } from './copy/index.js';
+import { placeName } from '../shared/copy/index.js';
 
 const key = 'lq:argos-operation';
 const planIds = new Set(['short', 'middle', 'long', 'custom']);

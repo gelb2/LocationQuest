@@ -1,8 +1,8 @@
 // 지붕 열 종류(설계 1.6의 roof.shape): flat gable hip shed vault dome mansard sawtooth pyramid hanok.
 // flat·gable·hip·hanok은 지도가 이미 가진 코드(floor, gable·drawGable, tiledRoof)를 그대로 부르고, 나머지 여섯은 같은 바닥 면 쪼개기(GeometryBatch.floor)에
 // 높이 함수를 얹어 만든다. 벽 끝의 틈은 높이만큼 벽 삼각형으로 막는다. worker에서도 돈다(DOM 없음).
-import { drawGable, gable } from '../residential-roofs.js';
-import { tiledRoof } from '../buildings.js';
+import { drawGable } from '../residential-roofs.js';
+import { gable, tiledRoof } from '../../mapped/roof-forms.js';
 import { triangulate } from '../geometry.js';
 
 export const ROOF_SHAPES = ['flat', 'gable', 'hip', 'shed', 'vault', 'dome', 'mansard', 'sawtooth', 'pyramid', 'hanok'];

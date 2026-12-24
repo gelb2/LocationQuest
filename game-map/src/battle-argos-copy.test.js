@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createArgos, readArgos } from './battle/argos/state.js';
+import { readArgos } from './battle/argos/saved.js';
+import { createArgos } from './battle/argos/state.js';
 import { loadTickerCopy, readTickerCopy, tickerAddress, tickerPlan, wordsFor } from './battle/copy/ticker.js';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import {

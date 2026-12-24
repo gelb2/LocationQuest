@@ -1,5 +1,5 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
-import { underDeck } from './bridge-route.js';
+import { underDeck } from './deck-gap.js';
 import { cellAt, packCells } from './road-net.js';
 const cell = 80;
 const key = (column, row) => column * 65536 + row;

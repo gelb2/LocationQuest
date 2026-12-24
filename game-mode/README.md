@@ -84,7 +84,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 ## 음악 플레이어
 
-`src/ui/music-player.js` 하나를 광주·서울 지도, 광주 전투, 게임 모드가 함께 쓴다(2026-12-20 사용자 지시). 모양·치수·동작은 sass.studio 매거진의 플레이어와 같고 색은 지도의 검정·노랑이다. 곡이 여럿이라 다음 곡 버튼을 더했다.
+`src/ui/music-player.js` 하나를 광주·서울 지도, 광주 전투, 게임 모드가 함께 쓴다(2026-12-20 사용자 지시). 모양·치수·동작은 sass.studio 매거진의 플레이어와 같고 색은 지도의 검정·노랑이다. 곡이 여럿이라 다음 곡 버튼을 더했다. 이 파일은 단추를 붙이고 `src/ui/music-player/`의 파일들을 잇는다. 재생 여부는 `playback.js`, 곡 목록은 `shelf.js`, 재생 위치와 길이는 `timeline.js`, 유튜브 액자는 `frame.js`에서만 바꾼다.
 
 - **곡.** `src/ui/music-tracks.json` 에 적는다. 유튜브 곡은 제목과 영상 ID를, 우리 서버의 곡은 제목과 파일 이름, 길이(초), 조각 수, 크기를 적는다. 첫 곡은 Lofi Girl 방송, 둘째 곡은 EDLISE 〈Machinery Force〉(Dust Front OST)다. 아르고스 새 배경음악은 다시 만든다(2026-12-24 사용자 지시). 지금 목록에는 파일 곡이 없고, 아래 파일 곡의 재생 방식은 새 곡이 쓴다.
 - **직접 연결한 음악(2026-12-24 사용자 지시).** 곡 목록 맨 아래의 `파일 추가`와 `YouTube 주소`로 사용자의 곡을 기본 곡 뒤에 더한다. 더한 곡은 다음 곡 단추와 이어 듣기에 함께 들고, 목록의 ✕ 로 지운다. 주소와 파일은 로그인 없이 더한다. 내 재생목록은 [유튜브 계정 연결](#유튜브-계정-연결)로 가져온다. 검색과 API 키는 쓰지 않는다. 음량 설정은 기본 곡과 같다.
@@ -404,10 +404,10 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 | --- | --- |
 | [사용자 원문](../game-map/src/battle/argos/original/) | 사용자가 쓴 로그·무전·회차·이름 답 여섯 파일. 고치지 않고 보관한다 |
 | [규칙](../game-map/src/battle/argos/rules.json) | 장소 좌표, 스캔 시간, 무전 시각과 차례. 언어와 관계없이 하나만 쓴다 |
-| [한국어](../game-map/src/battle/copy/ko.js) · [영어](../game-map/src/battle/copy/en.js) · [일본어](../game-map/src/battle/copy/ja.js) · [독일어](../game-map/src/battle/copy/de.js) | 줄 수, 머리줄, 화자 차례, 바뀌는 값의 자리가 네 판에서 같다. 네 판을 모두 첫 로딩에서 받는다. 언어를 바꿀 때는 새로 받지 않는다 |
-| [이름 옮기기](../game-map/src/battle/copy/names.js) | 장소와 큰 다리는 정해 둔 이름을 쓴다. 나머지 동과 다리는 소리대로 로마자나 가타카나로 적는다 |
+| [한국어](../game-map/src/shared/copy/ko.js) · [영어](../game-map/src/shared/copy/en.js) · [일본어](../game-map/src/shared/copy/ja.js) · [독일어](../game-map/src/shared/copy/de.js) | 줄 수, 머리줄, 화자 차례, 바뀌는 값의 자리가 네 판에서 같다. 네 판을 모두 첫 로딩에서 받는다. 언어를 바꿀 때는 새로 받지 않는다 |
+| [이름 옮기기](../game-map/src/shared/copy/names.js) | 장소와 큰 다리는 정해 둔 이름을 쓴다. 나머지 동과 다리는 소리대로 로마자나 가타카나로 적는다 |
 
-티커와 말풍선의 한국어는 낱말 사이에서만 줄을 바꾼다. iOS 사파리의 `word-break: keep-all`은 `4,|500원`처럼 숫자 속 쉼표와 여는 괄호 뒤에서 줄을 끊어서, 낱말 안의 글자를 폭 없는 이음 글자로 묶는다([`bind.js`](../game-map/src/battle/copy/bind.js)).
+티커와 말풍선의 한국어는 낱말 사이에서만 줄을 바꾼다. iOS 사파리의 `word-break: keep-all`은 `4,|500원`처럼 숫자 속 쉼표와 여는 괄호 뒤에서 줄을 끊어서, 낱말 안의 글자를 폭 없는 이음 글자로 묶는다([`bind.js`](../game-map/src/shared/copy/bind.js)).
 
 방문 기록과 경로 저장에는 한국어 이름을 그대로 쓰고 화면에 적을 때만 바꾼다. 로마자 글은 같은 뜻에 글자가 두 배쯤 들어서 무전과 말풍선의 글자당 시간을 0.55배로 줄인다. [검사](../game-map/src/battle-tongues.test.js)는 네 판의 짜임, 외국어 판에 남은 한글, 한국어 판에 남은 옛 영문 열쇠말, 화면 코드가 부르는 문구와 지도의 모든 동·다리 이름을 확인한다.
 
@@ -535,19 +535,31 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `merge.js` · `units.js` | 탱크와 적의 부품 합치기, 적 꺼내 쓰기 |
 | `batch.js` · `sprites.js` | 파편·탄·탄피·충격파와 연기를 인스턴스로 그리기 |
 | `ground.js` | 높이, 물, 시야선, 둘레 건물 |
-| `ruins.js` · `cut.js` | 건물 한 채를 합친 메쉬에서 지우고 층 묶음으로 잘라 무너뜨리기, 잔해 |
-| `crumble.js` · `hold.js` | 들이받기, 무너짐, 잔해 다시 밀기, 버티는 시간 |
+| `ruins.js` | 건물이 맞고 무너지는 차례, 조각을 여닫을 때의 건물, 되돌리기를 전투가 부르는 이름에 잇기 |
+| `ruin-cut.js` · `ruin-parts.js` · `ruin-tiers.js` · `cut.js` | 건물 한 채의 부품 모으기, 층 높이에서 자르기, 떼어 낸 건물의 목록 |
+| `ruin-mounts.js` · `ruin-paint.js` | 떼어 낸 건물이 빌리는 묶음 64벌, 파괴용 도형과 재질 |
+| `ruin-merged.js` · `ruin-landmarks.js` | 합친 메쉬에서 건물의 구간 지우고 되돌리기, 자기 모형이 선 건물 |
+| `ruin-queue.js` · `ruin-book.js` | 무너질 차례, 무너진 건물의 기록 |
+| `ruin-rubble.js` · `ruin-frame.js` | 무너진 자리의 잔해와 콘크리트 뼈대 |
+| `building-record.js` | 전투가 쓰는 건물 기록과 건물 축의 점 |
+| `crumble.js` | 들이받기·무너짐·갈기를 전투가 부르는 이름에 잇기 |
+| `crumble-push.js` · `hold.js` | 전차와 호위전차가 미는 걸음, 버티는 시간 |
+| `crumble-fall.js` | 떼어 낸 층이 눌려 내려앉는 동안의 기록 |
+| `crumble-grind.js` | 남은 잔해를 궤도로 갈기 |
+| `crumble-dust.js` · `crumble-outline.js` | 부서질 때 나는 먼지·조각·금, 윤곽에서 자리 뽑기 |
 | `flames.js` | 포구·착탄의 불길과 흙 줄기 |
 | `flat-car.js` | 밟힌 차의 모양 |
-| `drivers.js` · `driving.js` | 민간 차량의 상태와 움직임, 값과 셈 |
+| `drivers.js` · `driver-*.js` · `driving.js` | 민간 차량의 상태와 움직임, 값과 셈 |
 | `torn.js` | 층이 갈라진 자리의 깨진 벽·철근·칸막이벽 |
 | `dust.js` | 먼지·잔조각·금의 그림, 버퍼, 셰이더 |
 | `models.js` | 전용 모형이 선 건물을 부수는 자리 |
 | `recoil.js` | 주포 세 문의 진동 |
-| `decks.js` · `strips.js` · `strip-shape.js` | 다리와 고가의 칸 나누기, 절단과 낙하 |
+| `decks.js` · `deck-spans.js` · `deck-picture.js` · `deck-fall.js` · `strips.js` · `strip-shape.js` | 다리와 고가의 칸 나누기, 절단과 낙하 |
+| `pier-stand.js` · `pier-ram.js` | 다리 기둥의 자리와 무너짐, 밀기와 비켜 가기 |
 | `start.js` · `han.js` · `over-road.js` | 서울의 시작 자리, 한강 다리, 길을 막는 건물 가리기 |
 | `pace.js` | 프레임 예산 |
-| `streets.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람, 접촉 그림자 |
+| `streets.js` · `street-*.js` · `felled-trees.js` · `fallen-fixtures.js` · `crushed-cars.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람 |
+| `contact-shades.js` | 접촉 그림자 |
 | `roads.js` · `roads-worker.js` | 차도 길 잇기, 적의 등장과 이동 |
 | `road-trail.js` · `deck-line.js` | 우리 전차가 지나온 길과 끊긴 자리 앞쪽 버리기, 차도 선이 없는 상판의 가운데 선 |
 | `field.js` · `tally.js` | 원본이 묻는 함수 잇기, 카메라 거리, 집계와 자동 조종 |
