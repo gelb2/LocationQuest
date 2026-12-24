@@ -260,10 +260,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const share = samePaint(own);
   lifetime.defer(retire.finish);
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
-  // 터치 기기는 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
-  const spans = touch ? spanSender(renderer, reach.intersects, cover?.region) : undefined;
+  // 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
+  const spans = spanSender(renderer, reach.intersects, cover?.region);
   cover?.split(scene, spans);
-  if (spans) lifetime.defer(spans.close);
+  lifetime.defer(spans.close);
   const collection = collectionWatch(touch ? { wait: 4000 } : undefined);
   lifetime.defer(() => collection.dispose());
   for (const value of Object.values(mats)) for (const material of [value].flat()) if (material?.isMaterial) own(material);
@@ -970,7 +970,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     }
     yield;
-    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: Boolean(spans) });
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
     battle?.opened(tile);
@@ -1140,7 +1140,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
       if (tile.details) yield* tile.details.addSteps(group);
-      if (spans) yield* packGroupSteps(group);
+      yield* packGroupSteps(group);
       yield* boundSteps(group);
     })() };
   }
@@ -1242,7 +1242,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function join(tile, group, send, apart) {
     share(group);
     faceSky(group);
-    spans?.attach(group);
+    spans.attach(group);
     tile.group.add(group);
     reach.add(group);
     cover?.add(group, false, tile);
@@ -1405,7 +1405,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => shapes?.dispose());
   function rehearse() {
     shapes = standIns(stopShapes);
-    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: Boolean(spans) });
+    const street = rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true });
     lifetime.defer(street.dispose);
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(street.group);

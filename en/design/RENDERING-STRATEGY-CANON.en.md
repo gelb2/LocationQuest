@@ -6,7 +6,7 @@
 
 2026-12-05
 
-**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second.**
+**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second. Batch objects that share a material on every device; touch devices also skip triangles narrower than 2 pixels on screen.** [Batches and levels](#batches-and-levels)
 
 Render buildings using their actual footprints, heights based on floor counts, exterior wall textures, and roofs. Render the ground using terrain derived from contour lines and satellite land cover, streets using Gwangju's road surfaces, sidewalks, and crosswalks, and water using water surfaces, shorelines, and embankments. Use the same code and materials inside the region and around it. Do not substitute simplified rectangular buildings or paint the ground into a background image. Reduce detail with camera distance only for small features that occupy a few pixels on screen.
 
@@ -97,6 +97,26 @@ Region data is used for the 2D map, place markers, and the 3D map that opens a s
 - **Size limit.** The compressed region and buffer files together stay within 1.9MB. Scripts and surface textures account for about 1MB of the 2.9MB total that a phone downloads. [Size check](../../game-map/src/regions.test.js)
 
 The 3D map streams terrain tiles across Gwangju in a single coordinate system, with no region boundaries ([Continuous map](#seamless-map)). Region data is used for the 2D map, place markers, and 3D mode with `tiles=0`.
+
+## Batches and levels
+
+Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
+
+- **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
+- **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
+- **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
+
+Batching was turned on for desktops on 2026-12-24. The same battle was measured for 20 seconds at a time in headless WebKit at 1920×1080 (pixel ratio 1), alternating twice between batched and unbatched builds. Draw time is the main-thread time spent drawing one frame.
+
+| Per frame | Before, run 1 | Before, run 2 | After, run 1 | After, run 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Average draw time | 6.12ms | 6.76ms | 4.21ms | 3.98ms |
+| Average script time | 9.09ms | 10.02ms | 7.38ms | 6.89ms |
+| Median draw calls | 1,034 | 1,047 | 501 | 510 |
+| 95th percentile interval around enemy appearances | 22ms | 31ms | 20ms | 20ms |
+| Frames over 33ms | 0 | 3 | 4 | 0 |
+
+Five views from the same spot were compared with the unbatched build in headless Chrome at 1920×1080. Leaves and the radar panel differ even between runs of the same build. In the distant view without leaves, 0.055% of the pixels outside the radar panel differed, all of them speckle in the windows of distant buildings. Collapsed buildings have not been compared on desktop yet.
 
 ## Shadows
 

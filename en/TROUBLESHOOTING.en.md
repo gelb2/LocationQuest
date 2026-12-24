@@ -437,7 +437,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 Values left after the fixes of 2026-12-24, all measured on a mac mini.
 
-- **Enemy appearance, 95th percentile 22 to 24ms (limit 16.8ms).** Unchanged. In this WebKit an empty page also exceeds the limit at 17 to 18ms, and the game's share is the drawing done in every frame. Work specific to the moment of appearance is about 1ms.
+- **Enemy appearance, 95th percentile 22 to 24ms (limit 16.8ms).** Unchanged. In this WebKit an empty page also exceeds the limit at 17 to 18ms, and the game's share is the drawing done in every frame. Work specific to the moment of appearance is about 1ms. Batching buildings that share a material on desktop too cut the average draw time per frame from 6.1–6.8ms to 4.0–4.2ms in WebKit at 1920×1080, and the 95th percentile around an appearance is now 20ms ([Batches and levels](design/RENDERING-STRATEGY-CANON.en.md#batches-and-levels)). Sorting materials by shader reduced shader switches but not time, so it was left out.
 - **First battle draw, 52 to 56ms.** One frame while the white fade at the end of the descent is brightest. Script takes about 10ms; the rest waits for the GPU and compositing.
 - **Shader waits of 20 to 30ms on a first visit.** They occur when street walls, grass, building trims and shop glass first come near. Builds are spread out, but `getProgramInfoLog` still waits once for each.
 - **About 10ms at collapse, and 3 to 15ms of WebKit garbage collection** every 5 to 9 seconds.

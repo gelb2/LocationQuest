@@ -1,4 +1,4 @@
-// 정본: design/RENDERING-STRATEGY-CANON.md#휴대폰과-태블릿의-묶음과-단계
+// 정본: design/RENDERING-STRATEGY-CANON.md#묶음과-단계
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -85,6 +85,8 @@ test('시야 밖 구간과 그리는 끝 밖 구간은 보내지 않고, 멀수�
   assert.deepEqual(pick(eye(0, 30)), [1, 72], '가까운 건물은 모두 그린다');
   assert.deepEqual(pick(eye(0, 900)), [2, 108], '살 세 개를 뺀다');
   assert.deepEqual(pick(eye(0, 900), ([west]) => west < 100), [1, 36]);
+  assert.equal(chooseSpans(spans, packed.matrixWorld, eye(0, 900), 520, starts, counts, undefined, 0, undefined, 0), 1, '빼는 것이 없으면 이웃한 구간이 이어진다');
+  assert.equal(spans.total, 216, '빼는 폭이 0인 데스크톱은 멀어도 모두 보낸다');
   spans.asleep = new Uint8Array(2).fill(1);
   assert.deepEqual(pick(eye(0, 30)), [0, 0]);
 });
