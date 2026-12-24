@@ -109,6 +109,8 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     press(index, ...rest) { if (!courses?.pick(index)) select(index, ...rest); },
     /** 지도나 모드를 바꾸기 앞서 부른다. */
     leave() { courses?.end(); },
+    /** 지도나 모드를 바꾸는 일이 끝난 뒤에 부른다. */
+    rested() { courses?.look(); },
     /** 조각 지도의 제목이 카메라를 따라가게 한다. */
     follow(rendered, signal) {
       watchArea({ areas: map.areas(), frame: map.frame, looking: rendered.looking, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });

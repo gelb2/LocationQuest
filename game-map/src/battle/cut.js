@@ -282,8 +282,9 @@ function blank(kind, room) {
   return geometry;
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
- * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23). */
-export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 600, 40], ['plain', 4200, 16], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
+ * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23).
+ * plain 은 고가의 상판과 차선이다. 조각의 83%가 150개 이하이고, 고가가 가장 많은 조각에서 고가를 모두 한 칸씩 끊은 만큼(294·55·16칸)을 담는다. */
+export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 150, 320], ['plain', 600, 96], ['plain', 4200, 32], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 let fixed;
@@ -391,9 +392,11 @@ export function restCuts(shadows) {
   }
 }
 export const cutEvictions = () => ({ ...Object.fromEntries(evictionNames.map((name, i) => [name, evicted[i]])), spilled, clipShort });
+/** 멀쩡한 건물이나 상판의 그림인지. 닫힌 조각의 다리(`away`)는 돌아올 때 다시 지으므로 뺀다. */
+export const stands = owner => owner?.house?.state === 'intact' && !owner.house.away;
 function rank(slot) {
-  // 무너지기 전의 건물에 붙은 벽이 빠지면 구멍이 난다. 숨겨 둔 깨진 단면은 먼저 내준다.
-  if (slot.owner?.house?.state === 'intact') return slot.mesh.userData.torn && !slot.mesh.visible ? 0 : 5;
+  // 무너지기 전의 건물에 붙은 벽이나 끊기지 않은 다리 상판이 빠지면 구멍이 난다. 숨겨 둔 깨진 단면은 먼저 내준다.
+  if (stands(slot.owner)) return slot.mesh.userData.torn && !slot.mesh.visible ? 0 : 5;
   const { mesh, carrier } = slot;
   for (let at = carrier; at; at = at.parent) if (!at.visible) return 0;
   if (inSight) {
@@ -429,11 +432,12 @@ function victim(kind, count) {
 function evict(kind, count) {
   const best = victim(kind, count);
   if (!best) throw new RangeError(`절단 조각 준비량 초과 ${kind} ${count}`);
-  const { pool } = best.bin;
+  const { bin: { pool }, owner } = best;
   evicted[least]++;
   pool.overflow++;
   pool.retire(best);
   pool.release(best);
+  owner?.lose?.(); // 떨어진 다리 조각은 일부만 남기지 않는다(strips.js)
   return pool;
 }
 function takeCut(kind, count, first) {

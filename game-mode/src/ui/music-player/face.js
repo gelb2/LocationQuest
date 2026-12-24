@@ -3,7 +3,7 @@
 import { soundLevel } from '../../audio/mix.js';
 import { label, write } from './words.js';
 
-const words = { loading: 'Loading', retry: '재생을 다시 눌러 주세요', error: '재생할 수 없습니다',
+const words = { loading: '불러오는 중', retry: '재생을 다시 눌러 주세요', error: '재생할 수 없습니다',
   file: '이 파일은 재생할 수 없습니다', unsaved: '저장하지 못했습니다', address: '유튜브 영상이나 재생목록 주소를 넣어 주세요',
   embed: '이 영상은 여기서 틀 수 없습니다', gone: '영상이 없거나 비공개입니다', wrong: '주소를 다시 확인해 주세요',
   player: 'YouTube 재생기를 열지 못했습니다', offline: '인터넷에 연결해 주세요' };

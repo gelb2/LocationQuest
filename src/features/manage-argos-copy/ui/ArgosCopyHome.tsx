@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import {
-  countryLabel, genreLabel, lacksCountry, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel,
+  countryLabel, fits, genreLabel, lacksCountry, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel,
   type CopyItem, type Lang, type NumberField, type Status,
 } from '@/shared/argos-copy/contract.mjs'
 import { pairs, slots } from '@/shared/argos-copy/talk.mjs'
 import type { CopyList, ListedItem } from '../contract'
-import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, stateChoices, statusChoices, useDraft } from './CopyBoard'
+import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, Room, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
 
 const situationChoices = situations.map(({ key, label, group }) => ({ value: key, label: `${label} (${key})`, group }))
@@ -93,10 +93,12 @@ function Editor({ row, owner, situation, onDone, onClose }: {
     </fieldset>}
     <div className="argos-langs">{languages.map(lang => <fieldset key={lang} lang={lang}>
       <legend>{languageLabel[lang]}</legend>
-      <label>채널<input value={draft.text[lang].channel} maxLength={limits.channel} onChange={event => setSaid(lang, 'channel', event.target.value)} /></label>
-      <label>본문<textarea value={draft.text[lang].text} maxLength={limits.text} rows={6} onChange={event => setSaid(lang, 'text', event.target.value)} /></label>
-      {washington && <label>깨진 화면 문구<textarea value={draft.text[lang].glitch} maxLength={limits.glitch} rows={2}
-        onChange={event => setSaid(lang, 'glitch', event.target.value)} /></label>}
+      <label>채널<input value={draft.text[lang].channel} onChange={event => setSaid(lang, 'channel', event.target.value)} /></label>
+      <Room text={draft.text[lang].channel} most={limits.channel} />
+      <label>본문<textarea value={draft.text[lang].text} rows={6} onChange={event => setSaid(lang, 'text', event.target.value)} /></label>
+      <Room text={draft.text[lang].text} most={fits.ticker[lang]} />
+      {washington && <><label>깨진 화면 문구<textarea value={draft.text[lang].glitch} rows={2}
+        onChange={event => setSaid(lang, 'glitch', event.target.value)} /></label><Room text={draft.text[lang].glitch} most={fits.ticker[lang]} /></>}
       <Preview said={draft.text[lang]} />
     </fieldset>)}</div>
     <div className="argos-fields">

@@ -115,6 +115,14 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(
 @container (width <= 1100px) {
   body[data-battle]:not([data-device=phone], [data-input=touch]) { --battle-tools-bottom: calc(var(--battle-bottom) + 122px); }
 }
+/* 낮은 데스크톱 창은 로그 줄 간격을 21px에서 19px로 줄여 음악 재생기에 곡 두 줄이 들어갈 자리를 낸다. */
+@container (height <= 760px) {
+  body[data-battle]:not([data-device=phone], [data-input=touch]) { --battle-log-height: 342px; }
+}
+/* 낮은 태블릿도 줄여 가득 찬 로그가 음악 재생기에 닿지 않는다. */
+@container (height <= 860px) {
+  body[data-battle][data-input=touch]:not([data-device=phone]) { --battle-log-height: 342px; }
+}
 body[data-battle] #mode-switch {
   top: var(--battle-compass-top); right: calc(var(--battle-right) + var(--battle-feed) + 8px);
 }
@@ -521,6 +529,8 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
     --battle-ticker-end: calc(var(--battle-right) + var(--battle-fire-width) + var(--battle-pad-small) + 14px);
   }
   body[data-battle][data-device=phone] #battle-feeds { gap: 8px; }
+  /* 가장 긴 독일어 무전이 재생기와 말풍선 위에서 끝난다. */
+  body[data-battle][data-device=phone] #battle-ticker { line-height: 1.2; }
   /* 펼친 곡 목록은 위로 자라므로 음악 단추와 접힌 시계 오른쪽에 둔다. */
   body[data-battle][data-device=phone][data-panels~=list] .stage > .music-space { left: calc(var(--battle-left) + 188px); }
   body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) { top: calc(50% - 8px); }

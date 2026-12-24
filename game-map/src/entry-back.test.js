@@ -129,12 +129,12 @@ test('첫 화면 없이 연 페이지에서 첫 화면까지 뒤로 가면 페�
     const calls = [];
     globalThis.location = { pathname: path, search: '', reload: () => calls.push('새로 엶'), replace: () => calls.push('새로 엶') };
     globalThis.window = { location: globalThis.location };
-    const { visits } = modeChanger({ battle: false, map: { choose: async view => calls.push(view) }, plan: {}, field: { drop: () => calls.push('전투 자리 지움') }, page: { leaving: none } });
+    const { visits } = modeChanger({ battle: false, map: { choose: async view => calls.push(view) }, plan: {}, field: { drop: () => calls.push('전투 자리 지움') }, page: { leaving: () => calls.push('코스 끝냄') } });
     await visits.visit(new URLSearchParams(query));
     return calls;
   };
   assert.deepEqual(await go('/', ''), ['전투 자리 지움', '새로 엶']);
-  assert.deepEqual(await go('/', 'city=seoul&view=2d'), ['2d']);
+  assert.deepEqual(await go('/', 'city=seoul&view=2d'), ['코스 끝냄', '2d']);
 });
 
 /** 전투의 한 동작을 그대로 돌린다. 건네지 않은 이름은 아무 일도 하지 않는 값이다. */
