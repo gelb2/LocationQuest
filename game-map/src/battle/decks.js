@@ -405,6 +405,11 @@ export function wireDecks(renderer, world) {
       bridge.split = false;
       again.add(bridge.tile.id);
     }
+    // 맞거나 밀렸지만 끊기지 않은 다리도 건물처럼 처음 체력으로 돌린다.
+    for (const tile of field.tiles.values()) {
+      for (const { spans } of tile.decks ?? []) for (const b of spans) if (b.state === 'intact') Object.assign(b, { hp: b.maxHp, damageStage: 0, shake: 0, leanAngle: 0, targetLean: 0 });
+      for (const pier of tile.piers ?? []) for (const column of pier.columns) column.pushed = 0;
+    }
     for (const key of shut.keys()) again.add(key.split('|')[0]);
     for (const id of felled.values()) again.add(id);
     felled.clear();

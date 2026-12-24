@@ -297,3 +297,16 @@ test('고가 밑의 길에서 투입하면 앞 회차에 높은 곳에 있었어
     assert.equal(deploy(height, 1), top, `앞 회차 높이 ${height}m, 강 위`);
   }
 });
+
+test('도시 복구는 맞거나 밀렸지만 끊기지 않은 다리도 처음 체력으로 되돌린다', () => {
+  battle();
+  const { spans, tile, piers } = bridge('1'), before = spans.map(b => b.maxHp), column = piers[0].columns[0];
+  field.tiles.set(tile.id, tile);
+  push(column, .5);
+  spans.forEach(b => Object.assign(b, { hp: b.maxHp * .2, damageStage: 2 }));
+  field.restoreDecks();
+  assert.deepEqual(spans.map(b => b.hp), before);
+  assert.deepEqual(spans.map(b => b.damageStage), [0, 0, 0]);
+  assert.equal(column.pushed, 0);
+  assert.deepEqual(states(spans), ['intact', 'intact', 'intact']);
+});
