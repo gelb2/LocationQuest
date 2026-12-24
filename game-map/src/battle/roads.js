@@ -499,7 +499,8 @@ export function wireRoads(world, worker, resumeWave, reopen) {
       const n = Math.max(1, Math.round(length / 2)), rx = -dz / length * side, rz = dx / length * side;
       for (let k = i === 1 ? 0 : 1; k <= n; k++) {
         let px = ax + dx * k / n + rx, pz = az + dz * k / n + rz;
-        if (field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
+        // 차로가 건물에 닿거나 상판 밖의 물 위로 나가면 길 가운데로 간다.
+        if (field.water(px, pz) === 1 && !field.deckAt(px, pz) || field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
         out.push([px, pz]);
       }
     }
@@ -652,7 +653,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     nav.firing = hold;
     // 비켜 갈 틈이 없어 앞차를 지나치는 중이면 겹친 채 서지 않는다.
     if (hold && (field.clock > nav.pass || !overlapped(e))) return stop();
-    // 건물에 닿은 적은 우회로를 따라 길로 돌아간 뒤 다시 달린다.
+    // 건물이나 물에 막힌 적은 우회로를 따라 길로 돌아간 뒤 다시 달린다.
     if (nav.turn < nav.aside.length) {
       const ax = nav.aside[nav.turn] - p.x, az = nav.aside[nav.turn + 1] - p.z, left = Math.hypot(ax, az);
       const off = left > .01 ? wrap(Math.atan2(ax, az) - e.root.rotation.y) : 0, most = turnRate[e.kind] * dt;
@@ -736,8 +737,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
     if (front = touching(e, nx, nz)) return queued();
     nav.wait = 0;
-    if (field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) return held();
-    if (walled(nx, nz)) {
+    if (walled(nx, nz) || field.water(nx, nz) === 1 && !field.deckAt(nx, nz, p.y + .5)) {
       if (field.clock >= nav.askAt) {
         const join = detour(p, nav.path, nav.i, nav.aside);
         if (join !== undefined) nav.askAt = field.clock + 1;

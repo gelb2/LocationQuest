@@ -168,3 +168,13 @@ test('사방이 막힌 마당의 전차에는 다가가지 못하고 길 끝에 
   run(60, 30);
   assert.ok(Math.abs(e.root.position.x) < 4 && Math.abs(e.root.position.z - 110) < 12, [e.root.position.x, e.root.position.z].map(Math.round).join());
 });
+
+// 다리가 갈라지는 곳에서는 오른쪽 차로가 상판 밖으로 나간다.
+for (const [name, edge] of [['차로만 물 위로 나가는', () => -1], ['상판이 어긋나 길이 끊기는', z => z < 80 ? -3 : 2]]) for (const kind of ['heavy', 'light']) test(`${name} 다리에서 ${kind} 이 서지 않고 건넌다`, () => {
+  town({ ...straight, tank: [0, 190] });
+  const wet = z => z > 60 && z < 100, on = (x, z) => !wet(z) || x > edge(z) && x < edge(z) + 9;
+  Object.assign(field, { water: (x, z) => wet(z) ? 1 : 0, deckAt: (x, z) => wet(z) && on(x, z) ? {} : undefined });
+  const e = enemy(kind, 0, 20, 0), longest = run(60, 30, () => assert.ok(on(e.root.position.x, e.root.position.z), '물 위로 나갔다'));
+  assert.ok(e.root.position.z > 130, `${e.root.position.z.toFixed(1)} 에서 섰다`);
+  assert.ok(longest < 5, `${longest.toFixed(1)}초 동안 못 움직였다`);
+});

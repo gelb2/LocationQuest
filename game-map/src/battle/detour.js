@@ -8,9 +8,10 @@ const nearby = 1500;  // 앞차를 비켜 갈 때 넓히는 칸 수. 둘레 20m 
 const patience = 5;   // 찾던 적이 이만큼의 틱 동안 묻지 않으면 다음 적이 쓴다
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
-/** 건물과 물에서 `margin` 만큼 떨어져 지상 적이 지날 수 있는 자리인지. `deck` 이면 상판 위로만 다닌다. */
+/** 건물과 물에서 `margin` 만큼 떨어져 지상 적이 지날 수 있는 자리인지. `deck` 이면 상판이나 상판과 높이가 이어지는 땅으로만 다닌다. */
 export function clearAt(field, x, z, high, deck, margin) {
-  if (deck ? !field.deckAt(x, z, high + .5) : field.water(x, z) === 1 && !field.deckAt(x, z, high + .5)) return false;
+  const wet = field.water(x, z) === 1;
+  if ((deck || wet) && !field.deckAt(x, z, high + .5) && (wet || Math.abs(field.height(x, z, high + .5) - high) > 1)) return false;
   for (const b of field.cellOf(x, z)) {
     if (b.isDeck || b.state !== 'intact') continue;
     // 외곽선까지의 거리는 상자가 가까운 건물만 잰다.
