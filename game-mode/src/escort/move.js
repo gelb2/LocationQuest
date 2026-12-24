@@ -3,7 +3,10 @@
 import * as THREE from '../compat/three.js';
 
 export const march = Object.freeze({
-  ring: [16, 22], hold: [11, 24],     // 십자 자리의 거리(m)와 그 자리를 그대로 지키는 범위
+  ring: [16, 22], hold: [11, 28],     // 십자 자리의 거리(m)와 그 자리를 그대로 지키는 범위
+  // 교전 중에는 산개와 집결을 번갈아 한다. 한 대마다 거리(m), 십자 방향에서 벗어나는 각도(도), 속도 배율을 따로 뽑고, `again` 초마다 다시 뽑는다. `lasts` 는 그 대형이 이어지는 시간(초)이다.
+  spread: Object.freeze({ reach: [18, 26], aside: 40, gait: [.6, 1], again: [3, 7], lasts: [9, 14] }),
+  gather: Object.freeze({ reach: [14, 17], aside: 12, gait: [.75, 1], again: [3, 5], lasts: [4, 7] }),
   chaseFrom: 45, chaseTo: 28,         // 이보다 멀면 빨라지고, 이 안에 들면 원래 속도로 돌아온다
   lead: 1.2, keepUp: [4, 20, 1.5],     // 우리 전차가 달릴 때 앞질러 잡는 시간(초). 자리에서 4~20m 뒤처지면 속도를 1.5배까지 올린다
   turn: 1.2, gain: 6, brake: 12,      // 도는 빠르기(rad/초), 가속과 감속(m/초²)
@@ -18,6 +21,7 @@ const trailSize = 256, trailGap = 2.5;
 export const wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const dir = new THREE.Vector3(), contact = new THREE.Vector3();
 const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+const between = ([low, high]) => low + Math.random() * (high - low);
 
 /** 뒤처진 적과 같은 추격 배율(battle/roads.js 의 pace). */
 export const chasePace = (top, own) => Math.max(3, 1.5 * top / own);
@@ -27,6 +31,7 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
   const trailX = new Float64Array(trailSize), trailZ = new Float64Array(trailSize);
   const around = [], struck = [];
   let wasX = 0, wasZ = 0, leadX = 0, leadZ = 0;
+  let shape = march.gather, shapeUntil = 0;
   let laid = 0; // 지금까지 적은 발자국 수. 칸은 이 수를 나눈 나머지다.
 
   function track(dt) {
@@ -74,14 +79,33 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     }
     return false;
   }
+  /** 네 대 가운데 하나라도 적을 겨누는지. */
+  function engaged() {
+    for (let i = 0; i < units.length; i++) if (units[i].live) for (let g = 0; g < units[i].guns.length; g++) if (units[i].guns[g].target) return true;
+    return false;
+  }
+  /** 대형을 정하고, 때가 된 기체는 자리와 속도를 새로 뽑는다. 적이 없고 우리 전차가 서 있으면 뽑지 않고 자리를 지킨다. */
+  function reform(unit) {
+    const { clock } = field, fighting = engaged();
+    if (!fighting) { if (shape !== march.gather) { shape = march.gather; shapeUntil = 0; } }
+    else if (clock >= shapeUntil) { shape = shape === march.spread ? march.gather : march.spread; shapeUntil = clock + between(shape.lasts); }
+    if (unit.shapeOf === shape && (clock < unit.reformAt || !fighting && Math.hypot(leadX, leadZ) < 1)) return false;
+    // 대형이 바뀌어도 네 대가 한꺼번에 움직이지 않게 저마다 늦게 따른다.
+    if (unit.shapeOf !== shape && unit.shapeOf) { unit.shapeOf = shape; unit.reformAt = clock + Math.random() * 1.5; return false; }
+    unit.shapeOf = shape; unit.reformAt = clock + between(shape.again);
+    unit.reach = between(shape.reach); unit.gait = between(shape.gait);
+    unit.aside = (Math.random() * 2 - 1) * shape.aside * Math.PI / 180;
+    return true;
+  }
   function choosePost(unit) {
-    const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z), cx = t.x + leadX, cz = t.z + leadZ;
-    if (unit.way === 'post' && Math.hypot(leadX, leadZ) < 1) {
+    const moved = unit.state === 'fight' && reform(unit);
+    const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z) + unit.aside, cx = t.x + leadX, cz = t.z + leadZ;
+    if (!moved && unit.way === 'post' && Math.hypot(leadX, leadZ) < 1) {
       const away = Math.hypot(unit.goalX - t.x, unit.goalZ - t.z);
       if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && clear(unit, unit.goalX, unit.goalZ)) return true;
     }
-    for (let r = 0; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
-      const a = home + sides[i], x = cx + Math.sin(a) * march.ring[r], z = cz + Math.cos(a) * march.ring[r];
+    for (let r = -1; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
+      const a = home + sides[i], reach = r < 0 ? unit.reach : march.ring[r], x = cx + Math.sin(a) * reach, z = cz + Math.cos(a) * reach;
       if (taken(unit, x, z) || !free(x, z, t.y, 2.6) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !clear(unit, x, z)) continue;
       unit.goalX = x; unit.goalZ = z;
       return true;
@@ -175,7 +199,8 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     aim.on = aim.left > 0;
   }
 
-  const keepUp = left => { const [from, to, most] = march.keepUp; return 1 + (most - 1) * clamp((left - from) / (to - from), 0, 1); };
+  /** 자기 속도로 가다가 자리에서 뒤처진 만큼 빨라진다. */
+  const keepUp = (left, gait) => { const [from, to, most] = march.keepUp; return gait + (most - gait) * clamp((left - from) / (to - from), 0, 1); };
   /** 땅이 이어진 자리면 옮긴다. */
   function shift(unit, x, z) {
     const p = unit.root.position;
@@ -236,6 +261,7 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
   function step(unit, dt) {
     const { root } = unit, p = root.position, was = root.rotation.y, fromX = p.x, fromZ = p.z;
     field.seat(unit, dt);
+    unit.swung = 0;
     if (unit.fall) { unit.speed = 0; return; }
     if (field.clock >= unit.thinkAt) think(unit);
     const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd;
@@ -243,7 +269,7 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     steer(unit);
     let want = 0;
     if (aim.on) {
-      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.state !== 'fight' ? 1 : unit.chasing ? chasePace(top, top) : keepUp(aim.left);
+      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.state !== 'fight' ? 1 : unit.chasing ? chasePace(top, top) : keepUp(aim.left, unit.way === 'post' ? unit.gait : 1);
       const rate = march.turn * Math.min(1.6, pace), off = Math.abs(err), far = Math.hypot(aim.x - p.x, aim.z - p.z);
       root.rotation.y += clamp(err, -rate * dt, rate * dt);
       want = Math.min(top * pace * Math.max(.12, Math.cos(Math.min(1.45, off))), Math.sqrt(2 * march.brake * .5 * aim.left) + .4);
@@ -260,7 +286,7 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
     separate(unit);
     if (unit.speed > .05 || p.x !== fromX || p.z !== fromZ) buildings(unit, dt);
     const mx = p.x - fromX, mz = p.z - fromZ, ahead = mx * sin + mz * cos, turned = wrap(root.rotation.y - was) * march.half;
-    unit.vx = mx / dt; unit.vz = mz / dt;
+    unit.vx = mx / dt; unit.vz = mz / dt; unit.swung = wrap(root.rotation.y - was);
     if (Math.abs(ahead) + Math.abs(turned) > 1e-4) unit.shape.roll?.(ahead - turned, ahead + turned);
     // 가려는데 나아가지 못하면 건물을 밀고 곧장 간다.
     if (field.clock - unit.markAt > march.stuckFor) {
@@ -268,5 +294,5 @@ export function createMarch({ field, tank, enemies, units, policy, camera }) {
       unit.markAt = field.clock; unit.markX = p.x; unit.markZ = p.z;
     }
   }
-  return { track, step, clear, free, reset() { laid = 0; leadX = leadZ = 0; } };
+  return { track, step, clear, free, reset() { laid = 0; leadX = leadZ = shapeUntil = 0; shape = march.gather; } };
 }

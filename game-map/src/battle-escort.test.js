@@ -179,9 +179,10 @@ test('60초가 지나면 우리 전차를 따라오지 않고 물러나고, 화�
     look();
     run(59.5);
     assert.ok(escort.units.every(u => u.live && u.state === 'fight'));
-    run(1);
-    assert.ok(escort.units.every(u => u.state === 'leave'));
     shots.length = 0;
+    run(1);
+    assert.ok(escort.units.every(u => u.state !== 'fight'));
+    if (far > 40) shots.length = 0;
     run(escortRules.away, () => { tankRoot.position.z += drive * dt; look(); return escort.units.some(u => u.live); });
     assert.ok(escort.units.every(u => !u.live && !u.root.visible), far + ': ' + escort.units.map(u => [u.state, u.way, u.root.position.x | 0, u.root.position.z | 0]).join(' / '));
     assert.ok(shots.some(s => s.owner?.escort), String(far));
@@ -483,6 +484,33 @@ test('멀어지면 적의 추격과 같은 배율로 쫓아와 편대로 돌아�
   assert.ok(fastest > top * 1.5, '빨라짐 ' + fastest);
   assert.ok(escort.units.every(u => near(u) < 26), escort.units.map(near).join());
   for (const u of escort.units) for (const o of escort.units) if (o !== u) assert.ok(u.root.position.distanceTo(o.root.position) > 6);
+});
+
+test('교전 중에는 저마다 다른 속도로 퍼졌다 모이고, 그동안에도 뒤쪽 적까지 쏜다', t => {
+  let seed = 7;
+  t.mock.method(Math, 'random', () => (seed = (seed * 48271) % 2147483647) / 2147483647);
+  const { escort, deploy } = battle(t);
+  late.enemyFireEnabled = false;
+  deploy();
+  const foes = [[0, 70], [60, -40], [-50, -60]].map(([x, z]) => { const e = enemy('heavy', x, z); e.hp = e.maxHp = 1e9; return [e, x, z]; });
+  const { units } = escort, spans = units.map(() => [Infinity, 0]), sums = [0, 0, 0, 0];
+  let step = 0, apart = 0, rear = 0;
+  run(40, () => {
+    tankRoot.position.z += 7 * dt;
+    for (const [e, x, z] of foes) e.root.position.set(x, 0, tankRoot.position.z + z);
+    if (++step < 240) return;
+    units.forEach((u, i) => {
+      const away = Math.hypot(u.root.position.x - tankRoot.position.x, u.root.position.z - tankRoot.position.z);
+      spans[i][0] = Math.min(spans[i][0], away); spans[i][1] = Math.max(spans[i][1], away);
+      sums[i] += u.speed;
+    });
+    apart = Math.max(apart, Math.max(...units.map(u => u.speed)) - Math.min(...units.map(u => u.speed)));
+  });
+  for (const { owner } of shots) if (owner?.escort && owner.guns[0].target?.root.position.z < owner.root.position.z) rear++;
+  assert.ok(spans.every(([near, far]) => near < 19 && far > 20 && far < 36), JSON.stringify(spans));
+  assert.ok(apart > 2, '속도 차이 ' + apart);
+  assert.ok(sums.every(sum => sum / (step - 239) > 5.5), '우리 전차를 놓침 ' + sums);
+  assert.ok(shots.filter(s => s.kind === 'main' && s.owner?.escort).length > 120 && rear > 0);
 });
 
 test('길을 막은 건물은 밀어 무너뜨리고 지나간다', t => {

@@ -131,6 +131,8 @@ export function createGunnery({ enemies, units }) {
     const { shape } = unit, { turretYaw, gunPitch } = shape, target = gun.target;
     let want = 4 * rad, ready = false;
     if (target) {
+      // 차체가 도는 만큼 되돌려 겨눈 방향을 지킨다. 차체가 포탑보다 빨리 돌아 그대로 두면 달리는 동안 조준이 풀린다.
+      turretYaw.rotation.y -= unit.swung;
       getEnemyAimPos(target, aim);
       const { yaw, flat, y } = bearing(turretYaw.parent, aim, turretYaw.position, turretYaw.position.y + gunPitch.position.y);
       const far = max(cannon.muzzle + 1, flat - gunPitch.position.z), fly = (far - cannon.muzzle) / cannon.speed;

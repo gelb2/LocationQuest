@@ -39,6 +39,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
     aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, fall: 0, fellAt: -9,
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
     way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
+    shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
     speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, hidden: 0,
   }));
   const march = createMarch({ field, tank, enemies, units, policy, camera }), gunnery = createGunnery({ enemies, units });
@@ -93,7 +94,8 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy, came
     unit.until = clock + escortRules.lasts;
     unit.way = 'wait'; unit.road = null; unit.chasing = false;
     unit.fall = unit.hullRock = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.hidden = 0;
-    unit.roadAt = unit.forceUntil = unit.step = 0;
+    unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
+    unit.shapeOf = null; unit.reach = 16; unit.gait = 1;
     unit.thinkAt = clock + index * .125; unit.pickAt = clock + index * .11;
     unit.markAt = clock; unit.markX = position.x; unit.markZ = position.z;
     for (let g = 0; g < unit.guns.length; g++) { unit.guns[g].target = unit.guns[g].skip = null; unit.guns[g].idle = 0; }
