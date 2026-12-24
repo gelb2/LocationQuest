@@ -70,6 +70,8 @@ The home screen and map open directly in development, preview, and production. C
 
 User instruction (2026-12-12): "For now, let players switch between Gwangju and Seoul with buttons. We’ll decide how to connect Gwangju and Seoul later." Switch between the two city maps using `서울시 지도 열기` (Open Seoul map) on the home screen and the city buttons `광주시` (Gwangju) and `서울시` (Seoul) below the game map title. The Seoul map opens in the Namsan region. Until Seoul has a course, show a message saying there are no courses and omit the course name and course button. Keep Gwangju’s screens, flows, and wording unchanged. Connecting both cities on a single map is out of scope for this work. [Game map screen](design/UI-CANON.en.md#screen-layout)
 
+Exploring Seoul includes 11 walking courses published by its districts (user instruction, 2026-12-24). Choosing a course moves the map to its first place and shows the order of the places and the walk between them. Seoul courses are for viewing only and have no missions, photo submission, scores, or rankings. Battles do not use course data, and the rules for start positions and waypoints stay the same. [Seoul sightseeing courses](QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses)
+
 Complete the Seoul map one region at a time, starting with Namsan. Check the terrain, road and building locations, and heights against the source data. Compare major structures and photo subjects in the game with real-world photos and drawings. Check both the level of detail in the Namsan diorama and performance on phones. If evidence is missing for any of the seven stages or a shared entrance remains, do not mark the region complete, merge it, or deploy it. Work outside Namsan requires the user’s permission.
 
 
