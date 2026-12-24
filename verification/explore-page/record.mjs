@@ -132,6 +132,7 @@ async function session(kind, seed, each, course) {
         map.show(places, places[0].point); map.height(...places[0].point); map.route(places.map(place => place.point)); map.focus(places[0]); return '';
       },
       pick(index) { if (!places) return false; say('코스가 받음', index); if (places[index]) map.focus(places[index]); return true; },
+      look() { say('코스 다시 봄', map.ready()); },
       end() { if (!places) return; say('코스 끝', map.ready()); if (map.ready()) { map.route(); map.back(); } places = undefined; },
     };
   };
@@ -203,7 +204,7 @@ async function session(kind, seed, each, course) {
     '첫 화면 탐색': [onBoot, async () => { const bad = maybe(.25, ['하강']); const said = click('#boot [data-entry=explore]'); await run(rest([3, 60])); return said + bad; }], '첫 화면 투입': [onBoot, async () => { sight.script = plan(); const bad = maybe(.25, ['투입', '작전 화면']); const said = click('#boot [data-entry=battle]'); await run(rest([3, 160])); return said + bad; }],
     전환: [mapped, async () => { sight.script = plan(); sight.debrief = pick([undefined, 'leave', 'stay']); const bad = maybe(.25, ['투입', '돌아옴', '작전 화면', '무장고', '전투 시작', '지도 만들기']); const said = click('#mode-switch'); await run(rest([4, 160, 160])); return `${said} ${sight.script} ${sight.debrief} ${bad}`; }],
     '두 번 누름': [mapped, async () => { sight.script = ['투입']; click('#mode-switch'); click('#mode-switch'); await run(1); click('#mode-switch'); await run(120); }],
-    재출격: [inBattle, async () => { const bad = maybe(.3, ['재출격']); tab.window.dispatchEvent(new Event('lq:argos-resortie', { detail: { operation: operationAt() } })); await run(20); return bad; }],
+    재출격: [inBattle, async () => { const bad = maybe(.3, ['재출격']); tab.window.dispatchEvent(new Event('lq:argos-resortie', { detail: { operation: operationAt(), failed: () => say('결산 판 돌려줌') } })); await run(20); return bad; }],
     평면으로: [mapped, async () => { const bad = maybe(.2, ['지도 만들기']); const said = click('[data-mode="2d"]'); await run(rest([2, 60])); return said + bad; }], 입체로: [mapped, async () => { const bad = maybe(.2, ['지도 만들기']); const said = click('[data-mode="3d"]'); await run(rest([2, 60])); return said + bad; }],
     '다시 열기': [() => find('#overlay button'), async () => { click('#overlay button'); await run(60); }],
     장소: [() => mapped() && !inBattle(), async () => { const one = pick(tab.document.querySelectorAll('.stop')); const said = click(one); await run(rest([1, 12])); return said; }], '지도에서 장소': [() => mapped() && sight.choose, async () => { sight.choose(pick([0, 1, 2, 3, 99]), ...chance(.5) ? [false] : []); await run(8); }],

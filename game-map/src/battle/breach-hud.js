@@ -6,6 +6,7 @@ import { strikes } from './breach.js';
 import { icon } from '../shared/icons.js';
 import { relabel } from '../shared/copy/index.js';
 import { ink } from './ink.js';
+import { breachStep, breachText } from './breach-label.js';
 
 const reach = 320, corners = 48, tapMoves = 10;
 const spot = new Vector3(), ray = new Vector3(), point = new Vector3(), origin = new Vector3();
@@ -25,13 +26,30 @@ export function groundUnder(field, camera, x, y, out) {
 export function mountBreach({ field, breach, camera, canvas, hud = document.getElementById('battle-hud') }) {
   const scope = new AbortController(), { signal } = scope;
   const root = document.getElementById('battle-breach');
-  root.innerHTML = strikes.map(({ label, name }, i) => `<button type="button" data-say-label="${label}" hidden>${icon(name)}<kbd>${i + 1}</kbd><b data-say="${label}"></b><small></small></button>`).join('')
-    + '<div class="breach-gauge" role="meter" aria-label="Breach" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div>';
+  root.innerHTML = `<button type="button" class="breach-tool" data-say-label="도구" aria-expanded="false" aria-controls="battle-strikes">${icon('tools')}<b data-say="도구"></b></button>`
+    + '<div class="breach-gauge" role="meter" aria-label="Breach" aria-valuemin="0" aria-valuemax="100"><span aria-hidden="true"></span></div>'
+    + '<div class="breach-keys" id="battle-strikes" hidden>'
+    + strikes.map(({ label, name }, i) => `<button type="button" data-say-label="${label}" hidden>${icon(name)}<kbd>${i + 1}</kbd><b data-say="${label}"></b><small></small></button>`).join('')
+    + '</div>';
   relabel(root);
-  const buttons = [...root.querySelectorAll('button')], costs = buttons.map(button => button.querySelector('small'));
-  const meter = root.querySelector('.breach-gauge'), bar = meter.querySelector('i'), number = meter.querySelector('span');
+  const tool = root.querySelector('.breach-tool'), keys = root.querySelector('.breach-keys');
+  const buttons = [...keys.querySelectorAll('button')], costs = buttons.map(button => button.querySelector('small'));
+  const meter = root.querySelector('.breach-gauge'), number = meter.querySelector('span');
   const shownText = strikes.map(() => ''), shownState = new Int8Array(strikes.length).fill(-1);
+  let label = '', step = -1, since = 0;
   let shown = -1, any = false, x = 0, y = 0, placed = false, over = false, finger, fromX = 0, fromY = 0, touching = 0, swallow = false;
+
+  /** 타격 단추를 펴고 접는다. 접으면 조준하던 타격은 취소한다. */
+  function unfold(open) {
+    keys.hidden = !open;
+    hud.toggleAttribute('data-tools', open);
+    tool.setAttribute('aria-expanded', String(open));
+    if (!open) breach.cancel();
+  }
+  tool.addEventListener('click', event => {
+    unfold(keys.hidden);
+    if (event.detail) tool.blur();
+  }, { signal });
 
   buttons.forEach((button, i) => button.addEventListener('click', event => {
     breach.press(i);
@@ -112,16 +130,21 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
     }
   }
   return {
-    show(on) { root.hidden = !on; if (!on) breach.cancel(); },
+    /** 전투에 들어올 때마다 접힌 채로 시작한다. */
+    show(on) { root.hidden = !on; unfold(false); },
     /** 카메라와 적 표시가 정해진 뒤 부른다. 바뀐 값만 적는다. */
-    draw() {
+    draw(now = performance.now()) {
       const gauge = Math.floor(breach.gauge);
       if (gauge !== shown) {
+        // 100%를 쓰고 내려오면 바퀴를 처음부터 돈다.
+        if (shown < 0 || shown >= 100) since = now;
         shown = gauge;
-        bar.style.transform = `scaleX(${gauge / 100})`;
-        number.textContent = `Breach ${gauge}%`;
+        label = `Breach ${gauge}%`;
+        step = -1;
         meter.setAttribute('aria-valuenow', gauge);
       }
+      const next = gauge >= 100 ? label.length : breachStep(now - since, label.length);
+      if (next !== step) number.textContent = breachText(step = next, label);
       let live = false;
       for (let i = 0; i < strikes.length; i++) {
         const built = breach.built(i), left = built ? Math.ceil(breach.left(i)) : 0, ready = breach.ready(i);

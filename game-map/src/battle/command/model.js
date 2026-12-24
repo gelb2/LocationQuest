@@ -39,6 +39,8 @@ export function makeCommand(draw = () => {}, moveWeapon = () => {}) {
       } else if (stage === 2) {
         const choice = entry.choices[direction];
         if (!choice || choice.available && !choice.available()) return;
+        // 멈춤 화면 안에서 여는 화면(열람 기록)은 메뉴를 그대로 둔다.
+        if (choice.stays?.()) { choice.run(); return; }
         stage = choice.list ? weaponStage : 3;
         choice.run?.();
         draw(stage, entry.choices, entry.label, choice.value, direction);

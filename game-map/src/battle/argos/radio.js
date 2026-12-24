@@ -3,7 +3,7 @@
 import rules from './rules.json' with { type: 'json' };
 import { letterPace } from '../../shared/copy/index.js';
 import { remember } from '../copy/ticker.js';
-import { aside, pen } from './phrases.js';
+import { aside, pen, read } from './phrases.js';
 import { opening, returning, washington } from './tables.js';
 
 // 글자를 다 찍은 방송이 머무는 가장 짧은 시간.
@@ -82,7 +82,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   }
   /** 방송 하나를 띄운다. 지금 언어에 그 문구가 없으면 띄우지 않는다. */
   function air(item) {
-    const words = item && (item.words ?? ticker.words(item));
+    const words = item && (item.words ? read(item.words) : ticker.words(item));
     // 순서를 기다리는 동안 그 문구가 없는 언어로 바꿨으면 지나간다.
     if (!words) return false;
     if (item.trigger) combat.aired(item);
@@ -97,7 +97,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
     if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
     view.radioOpen(channel, text);
-    if (words.log) log.read(aside([words.log], { urgent: true }));
+    if (words.log) log.read(aside(() => [ticker.words(item)?.log ?? words.log], { urgent: true }));
     return true;
   }
   function stepRadio() {
@@ -116,7 +116,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       if (item.slot) remember(state.said[item.slot], item.id);
       if (item.id === washington) state.washingtonPending = false;
       if (replies.answer(item) || saveBroadcast || item.slot) persist();
-      if (item.interrupt) interrupt = { at: now() + (item.interruptMs ?? 0), lines: item.interrupt };
+      if (item.interrupt) interrupt = { at: now() + (item.interruptMs ?? 0), lines: () => ticker.words(item)?.interrupt ?? item.interrupt };
       activeRadio = undefined;
       view.record?.(item.genre === 'news' ? 'news' : 'radio', item.channel + '\n' + item.text);
       view.radioClose();

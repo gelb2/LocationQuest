@@ -295,8 +295,9 @@ test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉
 });
 
 test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함께 바뀐다', async t => {
-  const { speak } = await import('./shared/copy/index.js');
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
   const { key, dock, adding, rows, paste, note } = await player(t);
+  document.body.dataset.battle = 'seoul';
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
   const play = dock.querySelector('[data-do=play]'), mode = dock.querySelector('[data-do=mode]');
   const all = node => [node, ...node.children.flatMap(all)];
@@ -318,6 +319,15 @@ test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함�
       const now = read();
       assert.ok(now.every(text => text && !/[가-힣]/.test(text)), tongue + ' ' + JSON.stringify(now));
     }
+    // 탐색으로 나가면 한국어로, 다시 들어오면 고른 언어로 적는다.
+    const german = read();
+    delete document.body.dataset.battle; turnBoth();
+    assert.deepEqual(read(), korean);
+    await speak('ja');
+    assert.deepEqual(read(), korean, '탐색에서는 언어가 바뀌어도 한국어다');
+    await speak('de');
+    document.body.dataset.battle = 'seoul'; turnBoth();
+    assert.deepEqual(read(), german);
   } finally { await speak('ko'); }
   assert.deepEqual(read(), korean);
 });
@@ -363,6 +373,38 @@ test('새로 연 화면의 연결 끊기는 저장한 목록을 지우고 구글
   assert.equal(rows().length, tracks.length);
   assert.match(within(view, 'music-account-note')[0].textContent, /권한 관리에서 거두세요/);
   assert.equal(within(view, 'music-account-revoke')[0].href, 'https://myaccount.google.com/permissions');
+});
+
+test('유튜브 계정 화면은 전투에서만 고른 언어로 적는다', async t => {
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { key, view, show } = await accountPlayer(t, { items: [{ kind: 'playlist', id: LIST, title: '계정 목록', account: Date.now() }] });
+  give(t, { dispatchEvent: event => window.dispatchEvent(event) });
+  document.querySelectorAll = () => [];
+  const read = () => ['music-account-back', 'music-account-off', 'music-account-on'].map(name => within(view, name)[0].textContent);
+  click(key);
+  await show();
+  try {
+    await speak('en');
+    assert.ok(read().every(text => /[가-힣]/.test(text)), JSON.stringify(read()));
+    document.body.dataset.battle = 'seoul'; turnBoth();
+    assert.ok(read().every(text => !/[가-힣]/.test(text)), JSON.stringify(read()));
+    delete document.body.dataset.battle; turnBoth();
+    assert.ok(read().every(text => /[가-힣]/.test(text)));
+  } finally { await speak('ko'); }
+});
+
+test('휴대폰 영상 칸의 목록 단추 글자는 고른 언어를 따른다', async t => {
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { title } = await player(t), css = read('./battle/battle.css');
+  give(t, { dispatchEvent: event => window.dispatchEvent(event) });
+  document.querySelectorAll = () => [];
+  assert.match(css, /\.music-title::after \{ content: attr\(data-list\)/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /content: ?['"][^'"]*[가-힣]/);
+  assert.equal(title.dataset.list, '목록');
+  document.body.dataset.battle = 'seoul'; turnBoth();
+  try {
+    for (const tongue of ['en', 'ja', 'de']) { await speak(tongue); assert.ok(title.dataset.list && !/[가-힣]/.test(title.dataset.list), tongue); }
+  } finally { await speak('ko'); }
 });
 
 test('계정 화면을 다시 읽으면 비공개 목록과 좋아요 목록의 영상 번호와 날짜를 함께 새로 적는다', async t => {

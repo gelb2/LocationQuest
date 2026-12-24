@@ -3,7 +3,7 @@
 import { mapDongLabels } from '../navigation-map-labels.js';
 import { fitMap } from '../navigation-map-places.js';
 
-/** `route()` 는 그릴 길, `drawn(place)` 는 지도를 그린 뒤 그 위의 단추를 놓는 일이다. */
+/** `route()` 는 그릴 길, `drawn(place, onMap)` 는 지도를 그린 뒤 그 위의 단추를 놓는 일이다. */
 export function operationMap({ canvas, raster, places, presets, visited, route, drawn }) {
   const ctx = canvas.getContext('2d');
   const desktop = matchMedia('(min-width: 970px) and (min-height: 600px) and (pointer: fine)');
@@ -31,7 +31,7 @@ export function operationMap({ canvas, raster, places, presets, visited, route, 
       for (const leg of paths) for (const [a, b] of leg) ctx.lineTo((a - x) * scale, (b - z) * scale);
       ctx.stroke();
     }
-    drawn(placeElement);
+    drawn(placeElement, onMap);
   }
   return {
     paint,

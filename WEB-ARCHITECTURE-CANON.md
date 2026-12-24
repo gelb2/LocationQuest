@@ -63,7 +63,7 @@
 | 순위·점수 | `rankings`, `me/record`, `rewards/[awardId]/claim` |
 | AI 채팅·휴대폰 점검 | `chat/answer`, `chat/tools`, `check` |
 
-`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
+`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. 지도가 방문을 알리는 `visits`와 운영자가 저장한 코스를 받는 `map/argos-course`·`map/tours`도 연다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
 
 ## 운영 후보의 참가자 로그인
 
@@ -169,6 +169,9 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 고운 평면도 | `coarse`, `refine`, `refineNext`, `prepareBattlePlans`의 본문 | `world-real/tile-fine.js` | `finePlans` |
 | 셰이더를 미리 그리기 | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `tileWarmth`의 `warm`·`battle`·`rehearse`, 나머지는 같은 이름 |
 | 편집기가 건물을 바꿔 그려 보기 | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
+| 건물을 이름과 자리로 찾기 | `buildingIn`, `buildings`, `tileOf`, `buildingAt`, `buildingPoint` | `world-real/tile-lookup.js` | `buildingLookup` |
+
+건물 편집기(`editor=1`)가 건물을 바꿔 그리는 동안 옛 조각은 그대로 서 있다. 새 조각은 화면 밖에서 다 짓고 다 올린 뒤 한 장에서 옛 조각과 바꾼다. 짓는 동안 온 바꾸기는 마지막 하나를 이어서 짓는다. 새 조각은 지도의 16칸(터치 기기 11칸)과 따로 둔 여벌 자리에 짓고, 세울 때 옛 조각의 자리와 맞바꾼다. 여벌 자리는 편집기에서 처음 바꿀 때 만들며 플레이 중에는 없다. 그리지 못하면 지도가 편집기에 빈 결과를 보내고, 관리자 화면은 "지도에 그리지 못했습니다"라고 알린다.
 
 #### 읽기 창구
 

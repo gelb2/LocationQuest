@@ -7,7 +7,7 @@ import { combatRadio } from './combat-radio.js';
 import { argosJourney } from './journey.js';
 import { argosLog } from './log.js';
 import { memoryWalk } from './memories.js';
-import { aside, placeItem } from './phrases.js';
+import { aside, later, placeItem, read } from './phrases.js';
 import { argosRadio } from './radio.js';
 import { nameReplies } from './replies.js';
 import { keepArgos, nonnegative } from './saved.js';
@@ -27,7 +27,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
   /** 다음 기억을 연다. 방송이 딸린 기억은 말풍선과 함께 내보낸다. */
   function recall() {
     const memory = memories.take();
-    return memory && placeItem(argosCopy().memories[memory.id], memory, undefined, radio.cue(radio.tie(memory.radio)));
+    return memory && placeItem(() => argosCopy().memories[memory.id], memory, undefined, radio.cue(radio.tie(memory.radio)));
   }
 
   const { place, loop, district, water, routeSelected } = journey, { canFinish, approachSillim } = chapters, { fieldLog, hostileUnit } = log;
@@ -35,7 +35,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     state, canFinish, place, approachSillim, loop, district, water, routeSelected, combat: combat.event, strikeRadio: combat.strike, struck: combat.struck, fieldLog, hostileUnit,
     prime: ticker.prime, persist,
     /** 타격 발동 알림. 읽던 말풍선을 멈추고 끼어든다. */
-    notice(line) { log.read(aside([line], { urgent: true })); },
+    notice(write) { const line = later(write); log.read(aside(() => [read(line) ?? ''], { urgent: true })); },
     travel(metres) {
       if (!(metres > 0 && Number.isFinite(metres))) return;
       const before = state.driven;

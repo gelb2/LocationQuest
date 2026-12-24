@@ -41,7 +41,7 @@ async function readBody(response, unpack, alive) {
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
 
-/** 머리글도 본문도 이만큼 오지 않으면 멈춘 연결이다. 전투 준비가 기다리는 30초(battle/loading.js)보다 짧아 그 안에 다시 받는다. */
+/** 머리글도 본문도 이만큼 오지 않으면 멈춘 연결이다. 전투 준비가 기다리는 30초(shared/while-loading.js)보다 짧아 그 안에 다시 받는다. */
 const stall = 20000;
 
 /** `work(signal, alive)` 를 기다린다. 느린 응답은 끊지 않고, `alive` 가 `stall` 동안 불리지 않은 연결만 끊는다. 취소를 무시한 늦은 응답은 버린다. */

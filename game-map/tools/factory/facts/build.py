@@ -18,10 +18,10 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-from . import grid, stats
+from . import grid, letters, rules, stats
 from .paths import OUT
 
-SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "gba", "redevelopment")
+SOURCES = ("vworld", "register", "shops", "ngii", "osm", "points", "closed", "more", "solar", "redevelopment")
 
 
 def map_zones():
@@ -60,9 +60,6 @@ def prepare_one(name):
     elif name == "solar":
         from . import more
         result = more.cut_solar()
-    elif name == "gba":
-        from . import more
-        result = more.cut_gba()
     elif name == "redevelopment":
         from . import more
         result = more.cut_redevelopment()
@@ -109,9 +106,9 @@ def tile_job(args):
         try:
             with gzip.open(path, "rt", encoding="utf-8") as stream:
                 held = json.load(stream)
-            if held.get("tile") == grid.tile_id(col, row) and held.get("inputs") == verified and isinstance(held.get("buildings"), dict):
+            if held.get("tile") == grid.tile_id(col, row) and held.get("inputs") == verified and isinstance(held.get("buildings"), dict) and letters.steps_known(held):
                 return grid.tile_id(col, row), None, 0.0
-        except (OSError, ValueError, EOFError, AttributeError):
+        except (OSError, ValueError, EOFError, AttributeError, KeyError, TypeError):
             pass  # 다시 만든 뒤 묶음 검사를 통과해야 기존 파일을 바꾼다.
     started = time.time()
     if _resources is None:
@@ -310,7 +307,8 @@ def write_uses(result, examples):
 
 
 def vworld_priority(store, allowed=None):
-    """Every positive V-World measurement has to match both the adopted value and the source."""
+    """Every positive V-World measurement has to match both the adopted value and the source, except in a pair no building can have
+    (rules.squashed). The pair is read from the V-World rows, not from the reasons the entry gives."""
     bad = []
     for tile in store.tiles():
         if allowed is not None and grid.parse(tile) not in allowed:
@@ -318,8 +316,10 @@ def vworld_priority(store, allowed=None):
         for key, e in store.tile(tile)["buildings"].items():
             if not key.startswith("gis_buildings/"):
                 continue
-            for field in ("floors", "height"):
-                row = next((r for r in e[field]["seen"] if r[0] == "v" and r[1] and r[1] > 0), None)
+            rows = {field: next((r for r in e[field]["seen"] if r[0] == "v" and r[1] and r[1] > 0), None) for field in ("floors", "height")}
+            if all(rows.values()) and rules.squashed(rows["height"][1], rows["floors"][1]) and not rules.squashed(e["height"]["use"], e["floors"]["use"]):
+                continue
+            for field, row in rows.items():
                 if row and (e[field]["from"] != "v" or e[field]["use"] != row[1]):
                     bad.append(f"{key}:{field}")
     return {"count": len(bad), "examples": bad[:10]}

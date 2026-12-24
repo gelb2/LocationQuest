@@ -3,6 +3,7 @@
 import rules from './rules.json' with { type: 'json' };
 import { fill } from '../../shared/copy/index.js';
 import { landsKept, maskOf, remember } from '../copy/ticker.js';
+import { read } from './phrases.js';
 
 const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 // 이 시간 안에 이만큼 격파하거나 맞으면 한 번 울리고 처음부터 다시 센다.
@@ -17,7 +18,11 @@ export function combatRadio(ticker, state, random, now) {
   /** 타격에 딸린 무전. 급한 전투 무전과 같은 차례를 쓰고, 기다리던 앞 무전은 새것으로 바꾼다. */
   function strikeRadio(lines, values, ...countries) {
     for (let i = combatQueue.length - 1; i >= 0; i--) if (combatQueue[i].words) combatQueue.splice(i, 1);
-    for (let i = lines.length - 1; i >= 0; i--) combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: { channel: fill(lines[i][0], values), text: fill(lines[i][1], values) } });
+    const words = i => () => {
+      const said = read(lines)[i], known = read(values);
+      return said ? { channel: fill(said[0], known), text: fill(said[1], known) } : null;
+    };
+    for (let i = read(lines).length - 1; i >= 0; i--) combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: words(i) });
   }
   function combatEvent(trigger, land) {
     const event = combat.get(trigger);

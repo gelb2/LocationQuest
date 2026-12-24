@@ -32,7 +32,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
     const focus = flight.lock(flight.focus()), points = [focus, rider?.spot()].filter(Boolean);
     try {
       world.reserveFlightView(points);
-      await rider?.load();
+      await rider?.load(progress);
       signal?.throwIfAborted();
       const assets = rider?.assets(phase);
       // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
@@ -53,7 +53,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       phase('gpu');
       rider?.drawn();
       await firstPicture(renderer, world, flight.now.camera);
-      const frames = await flight.submit(() => prepareFlightDisplay(flight.draw, warm.uploads, signal));
+      const frames = await flight.submit(() => prepareFlightDisplay(flight.draw, () => warm.uploads(progress), signal));
       performance.mark('서울 비행 화면 제출', { detail: { frames } });
       await world.settleMemory();
       performance.mark('서울 진입 준비 완료', { detail: { tiles: ids } });

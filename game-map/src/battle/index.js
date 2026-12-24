@@ -11,8 +11,8 @@ import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
-import { openLanguage } from '../shared/copy/index.js';
-import { loadTickerCopy } from './copy/ticker.js';
+import { openLanguage, say } from '../shared/copy/index.js';
+import { openTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
@@ -25,6 +25,7 @@ import { openBreach } from './breach.js';
 import { wireEnemyTargets } from './enemy-target.js';
 import { iffSpoof } from './iff-spoof.js';
 import { mountBreach } from './breach-hud.js';
+import { openFrameMeter } from '../../../game-mode/src/ui/frame-meter.js';
 import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
@@ -44,15 +45,24 @@ export function openBattle(options) {
   return prepareBattleSession(lifetime => createBattle(options, lifetime), options.signal);
 }
 
+/** 투입을 그만두거나 전투를 치우면 끊기는 신호. 첫 자료를 받는 일이 듣는다. */
+function untilClosed(signal, lifetime) {
+  const arrival = new AbortController(), stop = () => arrival.abort();
+  signal?.addEventListener('abort', stop, { once: true });
+  lifetime.defer(stop);
+  lifetime.defer(() => signal?.removeEventListener('abort', stop));
+  return arrival.signal;
+}
+function traceSpawns(field, trace, lifetime) {
+  field.spawnTrace = trace;
+  lifetime.defer(() => { if (field.spawnTrace === trace) field.spawnTrace = undefined; });
+  lifetime.defer(() => trace?.dispose());
+  return trace;
+}
 async function createBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }, lifetime) {
-  const arrival = new AbortController();
-  const stopArrival = () => arrival.abort();
-  signal?.addEventListener('abort', stopArrival, { once: true });
-  lifetime.defer(stopArrival);
-  lifetime.defer(() => signal?.removeEventListener('abort', stopArrival));
-  const assets = arrivalAssets(arrival.signal);
-  // 운영 화면에서 내보낸 뉴스·무전 문구. 3초 안에 받지 못하면 저장소 문구다.
-  const tickerCopy = loadTickerCopy(arrival.signal);
+  const arrival = untilClosed(signal, lifetime), assets = arrivalAssets(arrival);
+  // 운영 화면에서 내보낸 문구. 첫 화면에서 받아 둔 것을 쓴다. 3초 안에 받지 못하면 저장소 문구다.
+  const tickerCopy = openTickerCopy(arrival);
   await openLanguage();
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
@@ -74,9 +84,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
   let recovery = start?.navigation, escortLeft = start?.escort;
   if (start?.seed) field.seed = start.seed;
-  const trace = field.spawnTrace = debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined;
-  lifetime.defer(() => { if (field.spawnTrace === trace) field.spawnTrace = undefined; });
-  lifetime.defer(() => trace?.dispose());
+  const trace = traceSpawns(field, debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined, lifetime);
   const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart
     ? (await import('../../../game-mode/src/enemies/raw-stock.js')).rawStock(layer, (await import('./subject.js')).subjectBounds)
     : stockUnits(renderer, models, prepare);
@@ -241,7 +249,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const debrief = mountDebrief({
     parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
     halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
-    resortie: operation => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation } })),
+    resortie: (operation, failed) => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation, failed } })),
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;
@@ -311,9 +319,12 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   const cost = { update: 0, show: 0, argos: 0 }, flashes = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight];
   const showAmmo = ammoDisplay(barrels, late);
+  const meter = openFrameMeter({ renderer, element: document.getElementById('battle-meter') });
+  lifetime.defer(() => meter.dispose());
   function step(now) {
     const dt = clock.step(now, held || paused || debriefHeld);
-    if (dt === undefined) { rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
+    if (dt === undefined) { meter.pause(); rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
+    meter.begin(now);
     const began = performance.now();
     field.finishRuins();
     field.ruinView(field.steadyCamera);
@@ -415,7 +426,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); },
+    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },
@@ -471,6 +482,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },
+    /** 전차 위 말풍선에 한 줄을 띄운다. */
+    notice(text) { argos.tell(() => say(text)); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */
     enter() {
       hooks.keepTile = field.keepRuins;
@@ -499,6 +512,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       operation = undefined;
       contacts.show(true);
       idle.start();
+      meter.start();
     },
     /** 지도의 광고판을 전투에 넘긴다. */
     advertise(boards) { field.boards?.use(boards); },
@@ -528,6 +542,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       escort?.stop();
       breachHud.show(false);
       idle.stop();
+      meter.stop();
       hud.hide();
       presence.settle();
     },

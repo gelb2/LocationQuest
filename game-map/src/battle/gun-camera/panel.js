@@ -28,6 +28,8 @@ export function panel(renderer) {
   }
   const observer = new ResizeObserver(place);
   observer.observe(anchor); observer.observe(canvas);
+  // FPS 표시를 켜면 크기는 그대로 자리만 내려간다. 세로줄의 높이가 바뀔 때 다시 잰다.
+  if (anchor.parentElement) observer.observe(anchor.parentElement);
   window.addEventListener('resize', place);
   phone.addEventListener('change', place);
   return {

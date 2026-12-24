@@ -16,6 +16,7 @@ import { playback } from './music-player/playback.js';
 import { playerShelf } from './music-player/shelf.js';
 import { playerSkin } from './music-player/skin.js';
 import { playerTimeline } from './music-player/timeline.js';
+import { word } from './music-player/words.js';
 import './music-player.css';
 
 export { musicId, musicNext, musicPlace, musicTime } from './music-player/values.js';
@@ -57,7 +58,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   for (const type of ['keydown', 'keyup']) dock.addEventListener(type, event => { if (!/^Key[WASD]$/.test(event.code)) event.stopPropagation(); }, { passive: true });
   dock.addEventListener('pointerenter', player.prepare, { once: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden && player.busy) player.stop(); });
-  addEventListener('lq:language', () => { shelf.rename(); order.name(); });
+  const nameList = () => { skin.title.dataset.list = word('목록'); };
+  nameList();
+  for (const type of ['lq:language', 'lq:both']) addEventListener(type, () => { shelf.rename(); order.name(); nameList(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
 

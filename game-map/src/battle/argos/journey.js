@@ -3,7 +3,7 @@
 import rules from './rules.json' with { type: 'json' };
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, placeName } from '../../shared/copy/index.js';
-import { aside, placeItem, reentryLines, unlockLine } from './phrases.js';
+import { aside, later, placeItem, read, reentryLines, unlockLine } from './phrases.js';
 import { nonnegative } from './saved.js';
 import { districts, euljiro, places, returnChapters, sillim } from './tables.js';
 
@@ -20,7 +20,7 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
     const entry = { routes: waitingRoutes, finished: false };
     euljiroLog = entry;
     waitingRoutes = [];
-    const lines = count ? reentryLines(count) : argosCopy().places[euljiro];
+    const lines = later(() => count ? reentryLines(count) : argosCopy().places[euljiro]);
     // 글자가 깨지는 세 번째 진입부터는 한 장에 담고, 지난 대화를 다시 받는다는 표시를 붙이지 않는다.
     log.push({
       cue: radio.cue(radio.tie(node.radio)), lines, duration: node.scanDurationMs, place: true, aloft: true, recall: count < 2, whole: count >= 2, irregular: count === 2, cursor: count >= 3,
@@ -29,20 +29,20 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
         const unlocked = [];
         if (count && state.awaitingEuljiro) {
           state.awaitingEuljiro = false;
-          for (const number of returnChapters) if (chapters.open(number, false)) unlocked.push(unlockLine(number));
+          for (const number of returnChapters) if (chapters.open(number, false)) unlocked.push(number);
         }
         if (count) persist();
-        if (entry.routes.length) log.next({ lines: [...entry.routes] });
-        if (unlocked.length) log.next(aside(unlocked));
+        if (entry.routes.length) { const routes = [...entry.routes]; log.next({ lines: () => routes.map(read) }); }
+        if (unlocked.length) log.next(aside(() => unlocked.map(unlockLine)));
         if (entry === euljiroLog && here.has(euljiro)) euljiroReady();
       },
     });
   }
   function routeSelected({ stops, km, token }) {
     if (!Array.isArray(stops) || !stops.length || !stops.every(name => typeof name === 'string' && name.trim()) || !Number.isFinite(km) || km < 0) return;
-    const line = argosLine('route', { STOPS: stops.map(placeName).join(' → '), KM: km.toFixed(1) });
-    if (Number.isSafeInteger(token)) log.push({ lines: [line], done: () => routePrinted(token) });
-    else if (euljiroLog?.finished) log.push({ lines: [line] });
+    const names = [...stops], line = later(() => argosLine('route', { STOPS: names.map(placeName).join(' → '), KM: km.toFixed(1) }));
+    if (Number.isSafeInteger(token)) log.push({ lines: () => [line()], done: () => routePrinted(token) });
+    else if (euljiroLog?.finished) log.push({ lines: () => [line()] });
     else (euljiroLog?.routes ?? waitingRoutes).push(line);
     // 토큰이 붙는 것은 을지로3가에서 새로 고른 다음 바퀴의 길이다. 그 밖에는 가던 길을 바꾸거나 다시 알린 것이라 달린 거리를 둔다.
     if (Number.isSafeInteger(token)) radio.newRoute();
@@ -58,13 +58,13 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
       if (phase !== 'scanned') return;
       if (!chapters.canFinish()) {
         // 조기 접근의 기록과 무전은 원문대로 함께 한 번만 나온다.
-        if (!state.early) { state.early = true; block(argosCopy().early, { radio: earlyRadio }); persist(); }
+        if (!state.early) { state.early = true; block(() => argosCopy().early, { radio: earlyRadio }); persist(); }
         return;
       }
       if (pendingReboot || lastSillim === state.loops) return;
       lastSillim = state.loops;
       pendingReboot = true;
-      block(argosCopy().places[id], node, () => {
+      block(() => argosCopy().places[id], node, () => {
         pendingReboot = false;
         euljiroLog = undefined;
         state.pendingReturn = lastSillim + 1;
@@ -78,7 +78,7 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
       else if (phase === 'enter' || state.scanned.has(id)) return;
     } else if (!here.has(id)) {
       here.add(id);
-      block(argosCopy().places[id], node);
+      block(() => argosCopy().places[id], node);
     } else if (phase === 'enter' || state.scanned.has(id)) return;
     state.visited.add(id);
     if (phase === 'scanned') state.scanned.add(id);
@@ -104,7 +104,7 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
     state.empty.add(name);
     const [low, high] = rules.empty.range;
     const rate = (low + Math.floor(random() * (Math.round((high - low) * 10) + 1)) / 10).toFixed(1);
-    block(argosCopy().empty.map(line => fill(line, { DISTRICT: placeName(name), RATE: rate })));
+    block(() => argosCopy().empty.map(line => fill(line, { DISTRICT: placeName(name), RATE: rate })));
     chapters.review();
     persist();
   }
@@ -113,11 +113,10 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
     const id = kind === 'river' ? 'river' : 'bridge:' + name;
     if (waterSeen.has(id)) return;
     waterSeen.add(id);
-    const values = { BRIDGE: placeName(name) };
     const said = ticker.pick(kind, ticker.pools.get(kind).list.length > 1 ? random() : 0, state.heard);
-    block(argosCopy().water[kind].map(line => typeof line === 'string' ? fill(line, values) : line), undefined, undefined,
+    block(() => argosCopy().water[kind].map(line => typeof line === 'string' ? fill(line, { BRIDGE: placeName(name) }) : line), undefined, undefined,
       said && ticker.playable(said, state.heard) ? { ...said, id, said: said.id } : undefined);
-    if (kind === 'bridge') log.fieldLog(argosLine('bridge', { NAME: values.BRIDGE }), true);
+    if (kind === 'bridge') log.fieldLog(() => argosLine('bridge', { NAME: placeName(name) }), true);
   }
   return {
     routeSelected, place, loop, district, water,

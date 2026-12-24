@@ -66,7 +66,7 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
         await whileLoading(async progress => {
           let reached;
           await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
-          await warmth.load(start, { count: progress, until });
+          await warmth.load(start, { count: progress, until }, progress);
           until.throwIfAborted();
           await warmth.staged(progress, until);
         }, signal, document, 90000);

@@ -16,12 +16,20 @@ export function deckFall(strips) {
   /** 떨어진 조각을 멈춘 자리에 놓고 밟을 수 있는 면으로 만든다. */
   function lay(b, half, { tilt, rest } = restOf(b, half)) {
     const { grp, center, ring, box } = half, { dir } = b, slope = Math.tan(tilt), face = { ring, holes: [] };
-    if (grp) { grp.position.y = rest; grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt); }
+    if (!grp) return; // 그림을 내준 조각은 밟는 면도 없다
+    grp.position.y = rest;
+    grp.quaternion.setFromAxisAngle(axis.set(dir[1], 0, -dir[0]), tilt);
     half.slab = { b, top: (x, z) => x < box[0] || x > box[2] || z < box[1] || z > box[3] || !containsAt(face, x, z) ? -Infinity : rest - ((x - center[0]) * dir[0] + (z - center[1]) * dir[1]) * slope };
     field.slabs.push(half.slab);
   }
+  /** 떨어진 조각의 밟는 면을 치운다. */
+  function lift(half) {
+    const at = field.slabs.indexOf(half.slab);
+    if (at >= 0) field.slabs.splice(at, 1);
+    half.slab = null;
+  }
   return {
-    lay,
+    lay, lift,
     /** 두 조각이 떨어지기 시작한다. */
     start(b) { for (const half of b.halves) falling.push({ b, half, y: half.grp?.position.y ?? b.deckY, v: 0, angle: 0, ...restOf(b, half) }); },
     step(dt) {
@@ -43,7 +51,7 @@ export function deckFall(strips) {
     },
     /** 끊긴 칸의 두 조각과 그 위를 밟던 면을 치운다. */
     drop(b) {
-      for (const half of b.halves) { strips.discard(half); const at = field.slabs.indexOf(half.slab); if (at >= 0) field.slabs.splice(at, 1); }
+      for (const half of b.halves) { strips.discard(half); lift(half); }
       for (let i = falling.length - 1; i >= 0; i--) if (falling[i].b === b) falling.splice(i, 1);
       b.halves = [];
     },

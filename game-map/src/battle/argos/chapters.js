@@ -2,7 +2,7 @@
 // 장과 단계 방송. 들른 곳과 누적이 조건을 넘으면 장을 열고 방송을 올린다. 신림동 앞에서 빠진 장을 채우는 정찰 기록도 낸다.
 import { argosCopy } from '../copy/argos.js';
 import { fill, placeName } from '../../shared/copy/index.js';
-import { placeItem, twoDigits, unlockLine } from './phrases.js';
+import { placeItem, twoDigits } from './phrases.js';
 import { euljiro, hongdae, milestones, park, places, reconChapters, reconTargets, sillim, stage1, stage2, stage3 } from './tables.js';
 
 export function argosChapters({ state, persist, view, log, radio }) {
@@ -19,7 +19,7 @@ export function argosChapters({ state, persist, view, log, radio }) {
   function addChapter(number, announce = true) {
     if (state.chapters.has(number)) return false;
     state.chapters.add(number);
-    if (announce) log.unlock(unlockLine(number));
+    if (announce) log.unlock(number);
     view.unlock?.(number);
     return true;
   }
@@ -47,14 +47,13 @@ export function argosChapters({ state, persist, view, log, radio }) {
     const missing = reconChapters.filter(number => !state.chapters.has(number));
     if (!missing.length) return;
     const targets = reconTargets.filter(node => !state.visited.has(node.id));
-    const { recon } = argosCopy(), N = missing.length;
-    const lines = [recon.header, fill(recon.gap, { N }), fill(recon.action, { N })];
-    for (const [i, number] of missing.entries()) {
-      const node = number === 5 ? places.get(park) : targets.shift();
-      lines.push(fill(recon.report, { NO: twoDigits(i + 1), PLACE: placeName(node.name) }));
-      lines.push(fill(recon.recovered, { NO: twoDigits(number) }));
-    }
-    lines.push(recon.verdict);
+    const N = missing.length, found = missing.map(number => number === 5 ? places.get(park) : targets.shift());
+    const lines = () => {
+      const { recon } = argosCopy();
+      return [recon.header, fill(recon.gap, { N }), fill(recon.action, { N }), ...missing.flatMap((number, i) => [
+        fill(recon.report, { NO: twoDigits(i + 1), PLACE: placeName(found[i].name) }), fill(recon.recovered, { NO: twoDigits(number) }),
+      ]), recon.verdict];
+    };
     reconQueued = state.reconPending = true;
     persist();
     log.push(placeItem(lines, undefined, () => {

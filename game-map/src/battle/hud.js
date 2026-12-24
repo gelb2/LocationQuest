@@ -1,7 +1,7 @@
 // 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
 import { restoreHints } from './hints.js';
-import { relabel } from '../shared/copy/index.js';
+import { relabel, turnBoth } from '../shared/copy/index.js';
 import { icon, openIcons } from '../shared/icons.js';
 import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
@@ -18,7 +18,7 @@ const display = `
   <div id="battle-display">
     <div id="battle-log"></div>
     <div id="battle-ticker"></div>
-    <div id="battle-feeds"><div id="battle-map"></div><div id="battle-cam"></div></div>
+    <div id="battle-feeds"><output id="battle-meter" aria-label="FPS" aria-live="off" hidden></output><div id="battle-map"></div><div id="battle-cam"></div></div>
     <div class="field-status"><span id="battle-round" role="status" hidden></span><strong id="battle-helm"></strong><span id="battle-destination" hidden>
       <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
       <span class="battle-scan" data-say="· 스캔 중" hidden></span>
@@ -48,15 +48,16 @@ export function openHud(canvas, city) {
   hud.hidden = true;
   return {
     show() {
-      relabel();
       hud.hidden = false;
       delete document.body.dataset.battleSetup;
       document.body.dataset.battle = city.id;
+      turnBoth();
     },
     hide() {
       hud.hidden = true;
       document.getElementById('lab')?.classList.remove('open');
       for (const key of ['battle', 'battleIdle', 'battleLab', 'battleSetup']) delete document.body.dataset[key];
+      turnBoth();
     },
     destroy() { this.hide(); hud.remove(); },
   };

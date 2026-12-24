@@ -66,7 +66,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     'route-selected': detail => argos.routeSelected(detail),
     water: detail => argos.water(detail),
     route: ({ deviationM }) => {
-      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(argosLine('deviation', { M: deviationM.toFixed(1) }), true);
+      if (Number.isFinite(deviationM) && deviationM >= 0) argos.fieldLog(() => argosLine('deviation', { M: deviationM.toFixed(1) }), true);
     },
   };
   for (const [name, handle] of Object.entries(handlers)) {
@@ -84,14 +84,14 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     offset(out) { if (started) impact.offset(field.clock, out); },
     obstruction() {
       if (!started) return;
-      argos.fieldLog(argosCopy().lines.obstruction, true);
+      argos.fieldLog(() => argosCopy().lines.obstruction, true);
       argos.combat('OBSTRUCTION_RAM');
     },
     dive: radio('AIR_STRIKE_INCOMING'),
     near: radio('CLOSE_RANGE_PANIC'),
     reinforce: radio('COALITION_REINFORCE'),
     collapse: () => { if (started) argos.combat('BUILDING_COLLAPSE'); },
-    board(w, h) { if (started) argos.fieldLog(argosLine('board', { W: Math.round(w), H: Math.round(h) }), true); },
+    board(w, h) { if (started) argos.fieldLog(() => argosLine('board', { W: Math.round(w), H: Math.round(h) }), true); },
     kill(enemy, crushed) {
       if (!started) return;
       engagement(enemy.country);
@@ -104,26 +104,30 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   };
   return {
     archive: archive.open,
+    /** 작전 밖의 알림. 읽던 말풍선을 멈추고 끼어든다. */
+    tell(text) { if (started) argos.notice(text); },
     /** 타격이 발동했다. 알림 문구가 있는 타격은 말풍선을 띄운다. */
     strike(name) {
       const { notes, radio } = argosCopy().breach;
       if (!started) return;
-      if (notes[name]) argos.notice(notes[name]);
-      if (radio[name]) argos.strikeRadio(radio[name], {});
+      if (notes[name]) argos.notice(() => argosCopy().breach.notes[name]);
+      if (radio[name]) argos.strikeRadio(() => argosCopy().breach.radio[name], {});
     },
     /** 피아식별 반전의 무전. 전투기와 지상군의 나라는 서로 다르다. */
     turned(line, jet, army) {
-      const { turned, jets, armies, countries } = argosCopy().breach;
-      if (started) argos.strikeRadio([turned[line]], { JET: countries[jet], WING: jets[jet], ARMY: armies[army] }, jet, army);
+      if (started && argosCopy().breach.turned[line]) argos.strikeRadio(() => [argosCopy().breach.turned[line]], () => {
+        const { jets, armies, countries } = argosCopy().breach;
+        return { JET: countries[jet], WING: jets[jet], ARMY: armies[army] };
+      }, jet, army);
     },
     canFinish: argos.canFinish,
-    deploy(operation) { argos.deploy(operationLog(operation), operation.fresh, operation.metres, operation.resortie); },
+    deploy(operation) { argos.deploy(() => operationLog(operation), operation.fresh, operation.metres, operation.resortie); },
     start() {
       started = true;
       if (initialized) return;
       initialized = true;
       const [lat, lng] = startCoordinates(frame, position.x, position.z);
-      argos.start(argosCopy().lines.start.map(line => fill(line, { LAT: lat, LNG: lng, SEED: field.seed })));
+      argos.start(() => argosCopy().lines.start.map(line => fill(line, { LAT: lat, LNG: lng, SEED: field.seed })));
       travelled = field.stats.driven;
     },
     checkpoint,

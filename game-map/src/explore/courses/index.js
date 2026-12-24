@@ -1,5 +1,5 @@
 // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스) · [화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
-import { makeSession } from './session.js';
+import { makeBeat, makeSession } from './session.js';
 import { makeView } from './view.js';
 import { makeVisit } from './visit.js';
 
@@ -16,16 +16,17 @@ export function addressWith(search, id, stop, at) {
 
 /**
  * 서울 탐색 지도에 관광코스를 붙인다. 지도는 넘겨받은 함수로만 움직인다.
- * `pick(번호)` 는 표식을 눌렀을 때, `end()` 는 구역·지도·모드를 바꾸거나 첫 화면으로 돌아가기 앞서 부른다.
+ * `pick(번호)` 는 표식을 눌렀을 때, `end()` 는 구역·지도·모드를 바꾸거나 첫 화면으로 돌아가기 앞서, `look()` 은 그 일이 끝난 뒤에 부른다.
  */
 export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   const body = document.body;
-  let view;
+  let view, beat;
   function write(id, stop, at) {
     const next = addressWith(location.search, id, stop, at);
     if (next !== location.search) history.replaceState(history.state, '', location.pathname + next);
   }
-  const session = makeSession({ map, write, changed: () => view.draw() });
+  const session = makeSession({ map, write, changed: () => { view.draw(); beat(Boolean(session.now())); } });
+  beat = makeBeat(session.follow);
   view = makeView({ stage, session, closePlaces });
   const visit = makeVisit({
     session, address: () => new URLSearchParams(location.search), show: on => view.show(on), forget: () => write(),
@@ -40,7 +41,6 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   watch.observe(host, { attributes: true, attributeFilter: ['data-mode'] });
   for (const type of ['pointerdown', 'wheel']) host.addEventListener(type, session.hold, { passive: true });
   addEventListener('popstate', visit.moved);
-  setInterval(visit.tick, 1000);
   visit.look();
-  return { pick: session.pick, end: () => session.end(), get open() { return Boolean(session.now()); } };
+  return { pick: session.pick, end: () => session.end(), look: visit.look, get open() { return Boolean(session.now()); } };
 }

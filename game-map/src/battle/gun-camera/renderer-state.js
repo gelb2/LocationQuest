@@ -1,6 +1,7 @@
 // 정본: [표적과 건카메라](../../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 본 화면이 쓰던 렌더러 상태를 적어 두었다가 그대로 돌려놓는다.
 import * as T from 'three';
+import { restoreCounts } from '../../shared/draw-counts.js';
 
 export function rendererState(renderer) {
   const viewport = new T.Vector4(), scissor = new T.Vector4();
@@ -27,8 +28,7 @@ export function rendererState(renderer) {
     renderer.autoClear = clearBefore;
     renderer.shadowMap.needsUpdate = redrawBefore;
     renderer.shadowMap.autoUpdate = shadowAutoBefore;
-    const info = renderer.info.render;
-    info.calls = calls; info.triangles = triangles; info.points = points; info.lines = lines;
+    restoreCounts(renderer.info, calls, triangles, points, lines);
   }
   return { save, restore };
 }

@@ -5,6 +5,7 @@ import { withSolid } from './cover-split.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
 import { rehearseStreet } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
+import { warmTurns } from './warm-turns.js';
 
 function shaderKind(mesh) {
   const { attributes } = mesh.geometry, materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -13,8 +14,8 @@ function shaderKind(mesh) {
 }
 
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `sunLayers` 는 해가 그림자를 만드는 층, `street(shapes)` 는 거리 소품의 대역을 장면에 넣는 일이다. */
-export function tileWarmth({ renderer, scene, sunLayers, lifetime, detail, kept, street }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `street(shapes)` 는 거리 소품의 대역을 장면에 넣는 일이다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, detail, kept, street }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -103,24 +104,24 @@ export function tileWarmth({ renderer, scene, sunLayers, lifetime, detail, kept,
     const set = stage(source), { camera } = set;
     const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
       const last = drawn?.get(mesh);
-      if (last && last[0] === mesh.geometry && last[1] === mesh.material) return false;
-      if (!once) return true;
-      // 셰이더는 재질과 물체의 종류마다 하나다. 같은 것을 물체마다 다시 준비하지 않는다.
-      const kind = shaderKind(mesh);
-      return !once.has(kind) && once.add(kind);
+      return !(last && last[0] === mesh.geometry && last[1] === mesh.material);
     });
+    const gone = standing.watch(meshes);
+    // 셰이더는 재질과 물체의 종류마다 하나다. 같은 것을 물체마다 다시 준비하지 않는다.
+    const byKind = new Map();
+    for (const mesh of meshes) {
+      const kind = once && !gone(mesh) ? shaderKind(mesh) : mesh;
+      if (byKind.has(kind)) byKind.get(kind).push(mesh); else byKind.set(kind, [mesh]);
+    }
+    const kinds = [...byKind.values()];
     // 완료를 알려 주지 않는 GPU(갤럭시의 Xclipse)에서 compileAsync는 준비된 재질도 10ms씩 기다린다. 이어지는 draw가 어차피 끝을 기다린다.
     const tells = renderer.extensions?.has('KHR_parallel_shader_compile') !== false;
-    // 컴파일을 하나씩 기다리면 병렬 컴파일을 지원하지 않는 장치에서 메쉬마다
-    // 한 번씩 타이머를 기다린다. 제출 순서와 프레임당 작업 한도는 유지한다.
-    for (let first = 0; first < meshes.length; first += 8) {
-      if (stopped()) return;
-      const batch = meshes.slice(first, first + 8), made = lastProgram(renderer);
-      await Promise.all(batch.map(mesh => schedule(() => stopped() ? undefined : compile(mesh, set, output, tells))));
-      if (tells) await programsReady(renderer, made, stopped);
-      for (const mesh of batch) await schedule(() => { if (stopped()) return; draw(mesh, set, output); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); });
-      onBatch?.();
-    }
+    await warmTurns(kinds, {
+      gone, stopped, schedule, onBatch,
+      compile: mesh => stopped() ? undefined : compile(mesh, set, output, tells),
+      ready() { const made = lastProgram(renderer); return async () => { if (tells) await programsReady(renderer, made, stopped); }; },
+      draw(mesh) { if (stopped()) return; draw(mesh, set, output); if (!stopped()) drawn?.set(mesh, [mesh.geometry, mesh.material]); },
+    });
   }
   return {
     warm,

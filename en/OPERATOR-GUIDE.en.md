@@ -286,11 +286,11 @@ Super admins manage these switches. Use them when an incident requires a tempora
 
 ## 10. Change and Access Records
 
-Super admins use these records. Open `변경·접속 기록` (Change and Access Records) from the menu. The screen shows 50 records at a time, newest first. It includes operator account creation and password setup (at first login or by command), permission changes, pausing and resuming new mission issuance for places and courses, course publication and draft removal, decisions on photos, place reports, and place candidates, member suspensions, on-site verification of place features, access to operations screens, and failed operator logins. The record excludes photos the server approved automatically.
+Super admins use these records. Open `변경·접속 기록` (Change and Access Records) from the menu. The screen shows 50 records at a time, newest first. It includes operator account creation and password setup (at first login or by command), permission changes, pausing and resuming new mission issuance for places and courses, course publication and draft removal, decisions on photos, place reports, and place candidates, member suspensions, on-site verification of place features, saves and releases of Argos copy, saves and map publications of buildings, access to operations screens, and failed operator logins. The record excludes photos the server approved automatically.
 
 1. Select a `종류` (Type). The default is `전체` (All).
 2. Enter an operator ID in `담당자 또는 대상 계정` (Actor or target account) to see actions they took, changes to their account or permissions, and failed logins for that account. Records from before operator accounts were separated (2026-12-06) belong to participant accounts and display as `참가자 <닉네임>` (Participant &lt;nickname&gt;). Search for them by nickname or account ID.
-3. In `대상 이름에 든 글자` (Target name contains), enter part of a place name, course name, screen URL, or nickname.
+3. In `대상 이름에 든 글자` (Target name contains), enter part of a place name, course name, screen URL, nickname, copy ID, or building ID.
 4. Set the range with `시작일` (Start date) and `종료일` (End date). Dates use Korea local time, and the range includes both dates.
 5. Select `기록 보기` (View records). To see older records, select `다음 50건` (Next 50 records) at the bottom.
 
@@ -484,6 +484,28 @@ A super admin opens `AI 사용 기록` (AI Usage Records) from the menu. It show
 2. View counts of chat questions, conversations, tool calls, members who used AI, and questions from visitors who did not sign in.
 3. `도구별` (By Tool) shows each tool’s call sources (AI app, web chat AI, or web chat button or card), plus counts of calls, denials, failures, and members. `미션 수락·사진 제출` (Mission Acceptance and Photo Submission) shows 50 calls that used AI to accept missions or submit photos.
 4. Under `회원별` (By Member), click a nickname to see that member’s chat conversations and tool calls in batches of 100. `최근 채팅 대화` (Recent Chat Conversations) shows the questions, answers, tools called, cards displayed, and answer validation results.
+
+## 22. Visit statistics
+
+Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the side menu. [How values are counted](OPERATOR-SECURITY-CANON.en.md#visit-statistics)
+
+1. **Period.** Choose the last 7, 30 or 90 days. DAU, WAU and MAU always count back from today.
+2. **Charts.** Point at or tap a line to see that day's values. On a keyboard, the left and right arrows change the day. The same numbers are in **날짜별 표**.
+3. **Suspicious access.** See visits that look like bots or automation, and intervals that reached a request limit.
+
+## 23. Game mode course
+
+Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin/argos-course`). [Allowed values](OPERATOR-SECURITY-CANON.en.md#map-course-settings)
+
+1. **Start.** Choose the starting point, the route taken without input and the waiting time.
+2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong.
+3. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
+4. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
+5. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
+
+## 24. Seoul tours
+
+Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. The order of places cannot be changed here.
 
 ## Test Coverage
 

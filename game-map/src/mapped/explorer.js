@@ -10,7 +10,7 @@ import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
-import { say } from '../shared/copy/index.js';
+import { placeName, say } from '../shared/copy/index.js';
 import { icon } from '../shared/icons.js';
 import { withRing } from './load-scene.js';
 import { regionFiles } from './region-files.js';
@@ -181,7 +181,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
@@ -201,7 +201,11 @@ export function startMappedExplorer(configuration, boot, cover) {
     modeForControls(mode);
     explore.titles.show();
   }
-  function rename() { nameSwitch(switcher, modes.battle, city); }
+  function rename() {
+    const { title } = explore.titles.region;
+    stage.setAttribute('aria-label', modes.battle ? say('{NAME} 게임 지도', { NAME: placeName(title) }) : title + ' 게임 지도');
+    nameSwitch(switcher, modes.battle, city);
+  }
   function modeForControls(view) {
     controls.hidden = false;
     for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.mode === view));
@@ -248,7 +252,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     trail.querySelector('.place-close').hidden = false;
     switcher.hidden = false;
     switcher.onclick = () => modes.press(seoul);
-    addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation));
+    addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation, detail.failed));
     addEventListener('popstate', () => {
       if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
       visits.visit(new URLSearchParams(location.search));

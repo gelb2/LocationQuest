@@ -1,5 +1,5 @@
 import { exploreSound, mix, mixChanges, setExploreSound, setMute, setVolume } from '../../../game-mode/src/audio/mix.js';
-import { relabel, say } from './copy/index.js';
+import { relabel, sayBoth } from './copy/index.js';
 
 let dialog;
 
@@ -18,15 +18,15 @@ export function openSoundSettings() {
     dialog.id = 'map-sound';
     dialog.setAttribute('aria-labelledby', 'map-sound-title');
     dialog.innerHTML = `
-      <header><h2 id="map-sound-title" data-say="소리"></h2><button type="button" data-say="닫기" autofocus></button></header>
+      <header><h2 id="map-sound-title" data-say="소리" data-both></h2><button type="button" data-say="닫기" data-both autofocus></button></header>
       ${[['music', '음악'], ['sfx', '효과음']].map(([kind, name]) => `
         <div class="sound-row" data-kind="${kind}">
-          <label for="map-volume-${kind}" data-say="${name}"></label>
+          <label for="map-volume-${kind}" data-say="${name}" data-both></label>
           <output for="map-volume-${kind}"></output>
           <input id="map-volume-${kind}" type="range" min="0" max="100">
           <button type="button"></button>
         </div>`).join('')}`;
-    dialog.dataset.tongue = '';
+    dialog.dataset.tongue = dialog.dataset.both = '';
     relabel(dialog);
     for (const row of dialog.querySelectorAll('.sound-row')) {
       const kind = row.dataset.kind, state = () => soundRow(kind, document.body.hasAttribute('data-battle'));
@@ -35,7 +35,7 @@ export function openSoundSettings() {
       const sync = () => {
         range.value = Math.round(mix[kind] * 100);
         value.value = range.value + '%';
-        mute.textContent = say(state().muted ? '켜기' : '끄기');
+        mute.textContent = sayBoth(state().muted ? '켜기' : '끄기');
         mute.setAttribute('aria-label', label.textContent + ' ' + mute.textContent);
       };
       range.addEventListener('input', () => setVolume(kind, range.valueAsNumber / 100, false));
@@ -44,7 +44,7 @@ export function openSoundSettings() {
       mute.addEventListener('click', () => state().toggle());
       for (const type of ['change', 'explore']) mixChanges.addEventListener(type, sync);
       dialog.addEventListener('lq:open', sync);
-      addEventListener('lq:language', sync);
+      for (const type of ['lq:language', 'lq:both']) addEventListener(type, sync);
       sync();
     }
     dialog.querySelector('header button').addEventListener('click', () => dialog.close());

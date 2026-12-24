@@ -12,7 +12,7 @@ import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import {
-  applyRow, csvColumns, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, switchedVersions, toCsv, uploadRow,
+  applyRow, csvColumns, fits, fullItem, limits, parseUpload, publishedEntry, situationOf, situations, storedContent, switchedVersions, toCsv, uploadRow,
 } from '../../src/shared/argos-copy/contract.mjs';
 import defaults from '../../src/shared/argos-copy/defaults.mjs';
 import { defaultsFile, defaultsText } from '../../scripts/argos-copy-defaults.mjs';
@@ -76,8 +76,30 @@ test('저장소 문구 목록은 네 언어 판과 같고 상황 이름과 순�
   for (const { trigger, override } of rules.combat) assert.equal(situationOf(trigger).gap, 20, trigger + String(override));
 });
 
+test('나라를 가리는 네 상황의 새 문구는 나라를 적어야 저장한다', () => {
+  // 게임은 이 상황에서 그 일이 난 나라의 문구만 고른다. 나라가 빈 문구는 저장해도 나오지 않는다.
+  const exact = rules.combat.filter(item => item.exactCountry).map(item => item.trigger).sort();
+  assert.deepEqual(situations.filter(item => item.needsCountry).map(item => item.key).sort(), exact);
+  for (const situation of exact) {
+    const row = { situation, channel: { ko: '채널' }, text: { ko: '본문' } };
+    assert.match(errorsOf(row), /나라를 하나 이상 고른다/, situation);
+    assert.match(errorsOf({ ...row, countries: [] }), /나라를 하나 이상 고른다/, situation);
+    assert.equal(errorsOf({ ...row, countries: ['KOR'] }), '', situation);
+    // 끄거나 지우는 저장은 막지 않고, 저장소 문구는 비우면 저장소의 나라로 돌아간다.
+    assert.equal(errorsOf({ ...row, enabled: false }), '', situation);
+    assert.equal(errorsOf({ ...row, deleted: true }), '', situation);
+    assert.equal(errorsOf({ countries: [] }, defaults.find(item => item.situation === situation)), '', situation);
+  }
+  assert.equal(errorsOf({ situation: 'SQUAD_WIPE', channel: { ko: '채널' }, text: { ko: '본문' } }), '');
+});
+
+test('안내서의 CSV 첫 줄은 내려받는 파일의 칸 이름과 같다', async () => {
+  const guide = await readFile(new URL('../../OPERATOR-GUIDE.md', import.meta.url), 'utf8');
+  assert.ok(guide.includes('`' + csvColumns.join(',') + '`'), csvColumns.join(','));
+});
+
 test('틀린 상황, 종류, 길이, 숫자, 언어 빠짐은 거부한다', () => {
-  const row = { situation: 'TANK_CRUSH', channel: { ko: '채널' }, text: { ko: '본문' } };
+  const row = { situation: 'SQUAD_WIPE', channel: { ko: '채널' }, text: { ko: '본문' } };
   assert.equal(errorsOf(row), '');
   assert.match(errorsOf({ ...row, situation: 'NOPE' }), /상황 이름이 없다/);
   assert.match(errorsOf({ ...row, genre: 'ads' }), /종류/);
@@ -98,6 +120,28 @@ test('틀린 상황, 종류, 길이, 숫자, 언어 빠짐은 거부한다', () 
   assert.match(errorsOf({ ...row, enabled: '글쎄' }), /true 나 false/);
   assert.match(errorsOf({ ...row, source: 'ai' }), /original/);
   assert.match(errorsOf({ situation: 'river' }, fallback('STAGE_1')), /저장소 문구의 상황은/);
+});
+
+test('저장소 티커 문구는 네 언어 모두 화면에 들어가는 길이다', () => {
+  for (const base of defaults) {
+    for (const [lang, said] of Object.entries(base.text)) for (const name of ['text', 'glitch']) {
+      assert.ok((said[name]?.length ?? 0) <= fits.ticker[lang], `${lang} ${base.id} ${name} ${said[name]?.length}자`);
+    }
+  }
+});
+
+test('넘치는 글은 지금 길이와 줄일 길이를 알리고, 이미 저장한 긴 글은 고치지 않는 한 막지 않는다', () => {
+  const row = { situation: 'SQUAD_WIPE', channel: { ko: '채널' }, text: { ko: '본문' } };
+  for (const lang of ['ko', 'en', 'ja', 'de']) {
+    const most = fits.ticker[lang], said = length => ({ ...row, channel: { [lang]: 'a' }, text: { [lang]: 'a'.repeat(length) } });
+    assert.equal(errorsOf(said(most)), '', lang);
+    assert.match(errorsOf(said(most + 7)), new RegExp(`지금 ${most + 7}자다. ${most}자까지 들어가니 7자를 줄인다`), lang);
+  }
+  // 이 길이가 생기기 전에 저장한 글: 읽고, 끄고, 다른 칸을 고쳐 다시 저장한다.
+  const long = '가'.repeat(400), old = fullItem(undefined, { situation: 'SQUAD_WIPE', source: 'generated', text: { ko: { channel: '채널', text: long } } });
+  assert.equal(old.text.ko.text, long);
+  for (const change of [{ enabled: false }, { weight: 2 }, { deleted: true }, { text: { ko: long } }]) assert.deepEqual(applyRow(old, change, undefined).errors, [], JSON.stringify(change).slice(0, 40));
+  assert.match(applyRow(old, { text: { ko: long + '가' } }, undefined).errors.join(), /166자를 줄인다/);
 });
 
 test('저장소 문구는 고친 칸만 남기고 비우면 저장소 문구로 돌아간다', () => {
@@ -478,7 +522,7 @@ test('더한 문구의 들은 기록은 남기고 모르는 번호는 버린다'
 test('나라는 전투 무전에만 적고, 비우면 저장소 값이나 나라 없음이며, 게임의 고르기에 들어간다', () => {
   const entry = added('c-land', 'AIR_KILL', { countries: 'KOR, USA' });
   assert.deepEqual(entry.countries, ['KOR', 'USA']);
-  assert.equal(added('c-none', 'AIR_KILL', { countries: [] }).countries, undefined);
+  assert.equal(added('c-none', 'SQUAD_WIPE', { countries: [] }).countries, undefined);
   assert.equal(edited('TANK_CRUSH.1', { countries: null }), null);
   assert.deepEqual(edited('TANK_CRUSH.1', { countries: ['RUS'] }).countries, ['RUS']);
   const row = { situation: 'AIR_KILL', channel: { ko: '채널' }, text: { ko: '본문' } };

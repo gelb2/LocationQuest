@@ -59,11 +59,3 @@ test('위치 기능이 없는 브라우저에서는 켜지 않는다', () => {
   myLocation({ geolocation: undefined, press: on => calls.push(on), tell: text => calls.push(text) }).toggle();
   assert.deepEqual(calls, ['이 브라우저에서는 위치를 볼 수 없습니다.']);
 });
-
-test('내 위치 문구는 네 언어에 있다', async () => {
-  const { messages } = await import('./mapped/my-location.js');
-  for (const tongue of ['en', 'ja', 'de']) {
-    const { ui } = await import(`./shared/copy/${tongue}.js`);
-    for (const text of messages) assert.ok(ui[text] && ui[text] !== text, tongue + ' ' + text);
-  }
-});

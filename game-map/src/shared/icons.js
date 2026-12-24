@@ -14,6 +14,7 @@ const drawings = {
   records: 'M6 3h8.5L18.5 7v14H6zM14.5 3v4h4M9 11.5h6.5M9 15h6.5M9 18.3h3.5',
   music: 'M9.2 17.6V5.6l9.6-2.1v12M9.2 9.3l9.6-2.1M9.2 17.6a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0zM18.8 15.5a2.7 2.7 0 1 1-5.4 0 2.7 2.7 0 0 1 5.4 0z',
   explore: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM15.8 8.2l-2.2 5.4-5.4 2.2 2.2-5.4z',
+  tools: 'M19.8 8.2a5 5 0 0 1-6.6 5.9l-6.3 6.3a2.3 2.3 0 0 1-3.3-3.3l6.3-6.3a5 5 0 0 1 5.9-6.6l-3 3 .6 2.8 2.8.6z',
   // 명령 메뉴와 멈춤 화면
   goal: 'M5.5 21.5v-18M5.5 4.6c4.2-2.2 7.8 2.2 13 0v9c-5.2 2.2-8.8-2.2-13 0',
   drive: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM14.3 12a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 0 1 4.6 0zM3.2 10.7l6.6.7M20.8 10.7l-6.6.7M12 14.3V21',
@@ -56,15 +57,6 @@ export const iconRef = name => '#bi-' + name;
 export const icon = (name, more = '') => `<svg class="battle-icon${more && ' ' + more}" aria-hidden="true"><use href="${iconRef(name)}"/></svg>`;
 /** 그림 모음이 없는 화면(탐색의 음악 단추와 시계)이 쓰는 같은 그림. */
 export const ownIcon = name => `<svg class="line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${drawings[name]}"/></svg>`;
-/** `innerHTML` 을 쓰지 않는 화면(argos/hud.js)이 붙이는 같은 그림. */
-export function iconNode(name) {
-  const [svg, use] = ['svg', 'use'].map(tag => document.createElementNS('http://www.w3.org/2000/svg', tag));
-  svg.setAttribute('class', 'battle-icon');
-  svg.setAttribute('aria-hidden', 'true');
-  use.setAttribute('href', iconRef(name));
-  svg.append(use);
-  return svg;
-}
 
 const options = {
   '목적지': 'goal', '사격': 'main', '조종': 'drive', '시점': 'view',

@@ -2,6 +2,7 @@
 import { Vector3 } from 'three';
 import { unitLayer } from '../../shared/unit-layers.js';
 import { gatherLights } from '../../world-real/map/first-picture.js';
+import { preparationNews } from '../../world-real/preparation-news.js';
 import { armoryOnMap } from './armory.js';
 import { battleRider } from './entry.js';
 import { returnToExplore } from './leave.js';
@@ -47,6 +48,8 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
     abortSortie() { return session.now?.abortSortie(); },
+    /** 전차 위 말풍선에 한 줄을 띄운다. */
+    notice(text) { session.now?.notice(text); },
     /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
     async resortie(operation) {
       if (!session.now) return;
@@ -70,7 +73,8 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
 /** 조각 지도에 얹는 게임모드. 지도(world-real/map.js)는 이 파일을 모르고, 시작 화면(mapped/explorer.js)이 넣어 준다.
  * 지도를 만들기 전에 부르면 유닛 모형을 먼저 조립하고, 지도가 서면 `join`으로 받은 함수만 쓴다. */
 export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced }) {
-  const models = unitModels({ renderer, tiles, lifetime });
+  // 전투 준비에서 일이 하나 끝날 때마다 기다리는 쪽에 알린다. 모형은 지도를 읽는 동안 먼저 만들기 시작한다.
+  const news = preparationNews(), models = unitModels({ renderer, tiles, lifetime, news });
   if (tiles.battle || tiles.flyover && tiles.battleReady) models()?.catch(() => {});
   return {
     /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. */
@@ -79,8 +83,8 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
     first: frame => battleSpots(tiles, frame).first(),
     join(map) {
       const { world, prepare, light, flight, veil } = map, own = { renderer, tiles, lifetime, signal, stage, reduced };
-      const spots = battleSpots(tiles, world.frame), session = battleSession({ ...own, world, models, prepare, light, flight });
-      const warmth = battleWarmth({ ...own, world, prepare, session, flight, warm: map.warm, veil });
+      const spots = battleSpots(tiles, world.frame), step = news.telling(prepare), session = battleSession({ ...own, world, models, prepare: step, light, flight });
+      const warmth = battleWarmth({ ...own, world, prepare, step, news, session, flight, warm: map.warm, veil });
       const shared = { ...map, tiles, signal, reduced, models, session, spots, warmth };
       const staging = battleStage(shared), armory = armoryOnMap(shared), back = returnToExplore(map, session, warmth.uploads);
       return {

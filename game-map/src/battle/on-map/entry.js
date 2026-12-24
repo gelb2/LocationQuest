@@ -13,7 +13,7 @@ export function battleRider({ world, tiles, prepare, session, spots, warmth, war
     return {
       phase: together ? 'battle' : 'map',
       spot: () => start && { x: start.at[0], z: start.at[1] },
-      async load() { [operation] = await Promise.all([operationPromise ?? import('../operation.js'), session.prepared || together && warmth.load(start)]); },
+      async load(progress) { [operation] = await Promise.all([operationPromise ?? import('../operation.js'), session.prepared || together && warmth.load(start, undefined, progress)]); },
       assets: phase => assets ??= session.prepared?.prepareEntry(phase),
       wish: () => [wished(), operation?.defaults],
       async draw(progress) {

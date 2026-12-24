@@ -1,5 +1,6 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 명령 메뉴의 화면 요소: 제목, 소리·언어·무장고 단추, 네 방향의 칸.
+import { chooseMeter, meterChanges, meterChosen } from '../../../../game-mode/src/ui/frame-meter.js';
 import { openSoundSettings } from '../../shared/sound-settings.js';
 import { languageKeys, say } from '../../shared/copy/index.js';
 import { icon } from '../../shared/icons.js';
@@ -26,9 +27,19 @@ export function commandPage({ records, armory, signal }) {
   bay.addEventListener('click', () => armory?.(), { signal });
   const foot = document.createElement('div');
   foot.className = 'command-foot'; foot.hidden = true;
+  const fps = document.createElement('button'), fpsState = document.createElement('b');
+  fps.type = 'button'; fps.className = 'command-sound command-fps'; fps.hidden = true; fps.append(named('FPS 표시'), fpsState);
+  const markFps = () => {
+    const on = meterChosen();
+    fpsState.textContent = say(fpsState.dataset.say = on ? '켬' : '끔');
+    fps.setAttribute('aria-pressed', String(on));
+  };
+  fps.addEventListener('click', () => chooseMeter(!meterChosen()), { signal });
+  meterChanges.addEventListener('change', markFps, { signal });
+  markFps();
   foot.append(tongue, bay);
-  menu.append(center, sound, foot);
-  return { menu, center, sound, bay, foot };
+  menu.append(center, sound, fps, foot);
+  return { menu, center, sound, fps, bay, foot };
 }
 
 /** 네 방향의 칸을 메뉴에 붙인다. `pick(방향)` 은 칸을 누른 것이다. */

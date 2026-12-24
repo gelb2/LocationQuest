@@ -2,12 +2,12 @@
 // 이어하기에 남는 값. 칸마다 바꾸는 모듈이 하나다.
 // journey.js: visited scanned empty early loops awaitingEuljiro pendingReturn · chapters.js: chapters reconPending · radio.js: heard said washingtonPending routeTotalM routeTravelledM nextProgressNews
 // replies.js: nameCalls repliesDue · memories.js: recalled · state.js: driven kills reading
-import rules from './rules.json' with { type: 'json' };
+import { isMemoryId } from '../copy/talks.js';
 import { isTickerId, recentKept } from '../copy/ticker.js';
 import { broadcasts, districts, places, reconChapters, returnChapters, sillim, washington } from './tables.js';
 
 const key = 'lq:argos', version = 1;
-const memoryIds = new Set(rules.memories.map(item => item.id));
+const memoryIds = { has: isMemoryId };
 // 들은 기록에는 방송한 상황과, 한 번만 나오게 정한 무전의 번호가 남는다.
 const heardIds = { has: value => broadcasts.has(value) || isTickerId(value) };
 const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter(value => allowed.has(value)) : []);

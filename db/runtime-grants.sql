@@ -174,4 +174,8 @@ TO :"lq_web_role";
 GRANT SELECT ON argos_copy_versions, argos_copy_releases TO :"lq_web_role";
 GRANT EXECUTE ON FUNCTION save_argos_copy(uuid,text,jsonb), record_argos_copy_release(uuid,integer,integer) TO :"lq_web_role";
 
+-- 게임모드 코스와 서울 관광코스 목록(070): 웹은 판본을 읽고, 저장은 최고관리자 확인이 든 함수로만 한다. OPERATOR-SECURITY-CANON.md#지도-코스-조절
+GRANT SELECT ON map_course_versions TO :"lq_web_role";
+GRANT EXECUTE ON FUNCTION save_map_course(uuid,text,integer,jsonb) TO :"lq_web_role";
+
 COMMIT;

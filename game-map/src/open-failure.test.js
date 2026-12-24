@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import { failureKinds, failureScreens } from '../../src/shared/failures.ts';
 import { fetchChecked } from './mapped/load-scene.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, lostFile, mayReopen, openFailure, reopened, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
+import { ui as de } from './shared/copy/de.js';
+import { ui as en } from './shared/copy/en.js';
+import { ui as ja } from './shared/copy/ja.js';
 import { letLostGo } from './webgl-resources.js';
 
 const pageOf = src => ({ querySelector: () => src && { getAttribute: () => src } });
@@ -109,4 +112,33 @@ test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않
   const source = readFileSync(new URL('./mapped/opening/index.js', import.meta.url), 'utf8');
   assert.match(source, /const index = await files\.load\(\);\s+if \(stale\(\)\) return;\s+tileIndex = index;/);
   assert.doesNotMatch(source, /files\.index\(\)/);
+});
+
+test('탐색을 열지 못하면 전투 화면에 알리고, 재출격의 실패는 결산 판에 돌려준다', async t => {
+  t.mock.method(console, 'error', () => {});
+  const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function change('), failed = source.slice(source.indexOf('} catch (error) {', start) + 17, source.indexOf('} finally {', start));
+  const line = '탐색 지도를 열지 못했습니다. 다시 누르세요.';
+  for (const pack of [en, ja, de]) assert.ok(pack[line] && pack['다음 회차를 열지 못했습니다. 다시 누르세요.']);
+  const run = (next, battle) => {
+    const told = [], status = {}, opened = [];
+    new Function('next', 'battle', 'fromBoot', 'field', 'map', 'page', 'error', 'tellFailure', 'console', failed)(
+      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); } }, new Error('끊김'), () => {}, { error() {} });
+    return [told, status.textContent, opened];
+  };
+  assert.deepEqual(run(false, true), [[line], undefined, []], '전투가 이어지면 말풍선에 알린다');
+  assert.deepEqual(run(false, false), [[], line, [true]], '이미 탐색으로 나왔으면 상태 줄에 알린다');
+  assert.deepEqual(run(true, false), [[], '전투 화면을 열 수 없습니다.', [true]]);
+
+  const body = source.match(/async resortie\(operation, failed\) \{([\s\S]*?)\n    \},/)[1];
+  const Run = Object.getPrototypeOf(async () => {}).constructor;
+  const resortie = async (battle, open) => {
+    const order = [];
+    await new Run('battle', 'switching', 'map', 'cover', 'visits', 'console', 'operation', 'failed', body)(battle, false, { renderer: { mode: { resortie: open } } },
+      () => ({ close: () => order.push('막') }), { resume() {} }, { error() {} }, {}, () => order.push('실패'));
+    return order;
+  };
+  assert.deepEqual(await resortie(true, async () => {}), ['막']);
+  assert.deepEqual(await resortie(true, async () => { throw new Error('끊김'); }), ['막', '실패']);
+  assert.deepEqual(await resortie(false, async () => {}), ['실패'], '열 수 없는 때에 온 부탁도 돌려준다');
 });

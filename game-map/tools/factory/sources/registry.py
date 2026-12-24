@@ -21,6 +21,7 @@ READERS = ("sources", "run", "facts", "layers", "landmarks", "shape", "materials
 NEVER = {".DS_Store"}
 FACTORY_IGNORE = "seoul/factory/"  # the factory's own output inside the cache is not scanned
 GWANGJU_REASON = "광주 자료"
+LICENSE_REASON = "이용 조건"  # 받아 두었으나 이용 조건이 이 서비스와 맞지 않아 읽지 않는 자료
 
 
 def main_checkout():
@@ -189,8 +190,10 @@ def check(reg=None, repo=None, verify_hash=True, jobs=2):
                 else:
                     todo.append((g, rel, want))
         else:
-            if g.get("reason") != GWANGJU_REASON:
-                out["rejected"].append(f"{g['id']}: use:false의 이유는 '{GWANGJU_REASON}' 하나뿐이다(적힌 값: {g.get('reason')!r})")
+            if g.get("reason") == LICENSE_REASON:
+                pass
+            elif g.get("reason") != GWANGJU_REASON:
+                out["rejected"].append(f"{g['id']}: use:false의 이유는 '{GWANGJU_REASON}'와 '{LICENSE_REASON}'뿐이다(적힌 값: {g.get('reason')!r})")
             elif g["root"] != "cache" or any(p.startswith("seoul/") for _, p in members):
                 out["rejected"].append(f"{g['id']}: 서울 자료에 use:false를 적을 수 없다")
     if verify_hash:

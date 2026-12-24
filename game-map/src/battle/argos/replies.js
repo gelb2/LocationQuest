@@ -5,8 +5,8 @@ import { aside } from './phrases.js';
 
 export function nameReplies(state, persist, log) {
   function reply(call) {
-    const { replies } = argosCopy(), index = Math.min(call, replies.length - 1);
-    return aside([replies[index]], { urgent: true, irregular: index >= 2, read() { state.repliesDue--; persist(); } });
+    const index = Math.min(call, argosCopy().replies.length - 1);
+    return aside(() => [argosCopy().replies[index] ?? ''], { urgent: true, irregular: index >= 2, read() { state.repliesDue--; persist(); } });
   }
   function answer(item) {
     if (item.nameReplied || !item.callsArgos) return false;

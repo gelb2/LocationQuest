@@ -44,7 +44,7 @@ export function flightTileWarmer({ renderer, world, ground, prepare, signal, gat
     try { return await work(); } finally { settling = false; }
   }
   // Let Metal finish the submitted uploads while the map is still flying.
-  const uploads = () => hold(() => waitForUploads(renderer.getContext(), signal));
+  const uploads = waiting => hold(() => waitForUploads(renderer.getContext(), signal, undefined, waiting));
   /** 내려앉아 보이는 조각을 모두 준비한다. */
   async function landingView(focus, camera) {
     const ids = world.reserveLandingView(focus);

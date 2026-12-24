@@ -6,7 +6,7 @@ import { placeName, say } from '../../shared/copy/index.js';
 import { directions, weaponStage } from './model.js';
 
 /** `left()` 는 고른 뒤 닫는 일, `pause(false)` 는 멈춘 전투를 잇는 일이다. */
-export function commandPainter({ hud, page: { menu, center, sound, bay, foot }, cells, weapons, halt, button, armory, records, pause, left }) {
+export function commandPainter({ hud, page: { menu, center, sound, fps, bay, foot }, cells, weapons, halt, button, armory, records, pause, left }) {
   const { body } = document, haltName = halt.querySelector('b');
   let flash, redraw;
   function head(stage) {
@@ -17,7 +17,7 @@ export function commandPainter({ hud, page: { menu, center, sound, bay, foot }, 
     button.setAttribute('aria-expanded', String(stage !== 0));
     menu.hidden = stage === 0;
     sound.hidden = stage !== 1 && !held;
-    foot.hidden = !held;
+    foot.hidden = fps.hidden = !held;
     bay.hidden = !armory;
     center.hidden = stage === 1;
     menu.classList.toggle('weapon-mode', stage === weaponStage);

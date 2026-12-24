@@ -6,7 +6,7 @@ const choice = (label, value, run) => ({ label, value, run });
 const fires = { up: 'both', right: 'ground', left: 'air' };
 const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '무기별' };
 
-export function addChoices(command, { field, navigation, setTargetMode, targetMode, restore, pause, archive }) {
+export function addChoices(command, { field, navigation, setTargetMode, targetMode, restore, pause, paused, archive }) {
   const { presets, set, plans } = navigation;
   command.add('up', {
     label: '목적지', value: () => plans ? plans.find(plan => plan.id === navigation.activePlan)?.label ?? '신림동' : field.navigation.stops.at(-1)?.name ?? '',
@@ -28,7 +28,10 @@ export function addChoices(command, { field, navigation, setTargetMode, targetMo
       up: choice('자동', '자동', () => field.lockDrive(false)),
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
-      left: { label: '열람 기록', run() { pause(false); archive(); } },
+      left: {
+        label: '열람 기록', stays: paused,
+        run() { if (!paused()) pause(false); archive(); },
+      },
     },
   });
   const cameraChoices = { up: ['초고도', 'aerial'], left: ['전면', 'hero'], right: ['포수', 'gunner'] };

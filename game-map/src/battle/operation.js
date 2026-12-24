@@ -14,6 +14,7 @@ import { operationPanel } from './operation/panel.js';
 import { operationPins } from './operation/pins.js';
 import { defaultOrigin, encodeStop, presetsFromStart, readOperation } from './operation-plan.js';
 import { battleStorage } from '../shared/storage.js';
+import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
@@ -35,7 +36,7 @@ export async function prepareOperation({ index, base, signal, city }) {
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
     const [raster, dongs, defaults] = await Promise.all([
-      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(),
+      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(), openTickerCopy(signal),
     ]);
     signal?.throwIfAborted();
     if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
@@ -111,7 +112,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     panel.draw();
   } });
   const view = operationMap({ canvas: find('canvas'), raster, places: mapPlaces(city, frame, [0, 0]), presets: argos.candidates, visited,
-    route: () => ({ paths: answers.row()?.paths, from: answers.snapped }), drawn: place => pins.draw(place, answers.snapped ?? draft.origin.at) });
+    route: () => ({ paths: answers.row()?.paths, from: answers.snapped }), drawn: (place, onMap) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap) });
   const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); } });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
   const countdown = departureCountdown({ write: panel.write, stopped: panel.showSelection, signal,

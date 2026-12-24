@@ -19,7 +19,5 @@ export function makeVisit({ session, address, allowed, show, forget }) {
     look,
     /** 뒤로·앞으로 가기로 주소가 바뀌었다. 옮겨 온 주소는 고치지 않고 보던 코스만 접는다. 새 주소의 코스는 화면이 준비되면 연다. */
     moved() { session.end(true); unread = true; },
-    /** 모드를 바꾸는 동안에는 단추를 켤 수 없다. 끝난 때를 알리는 신호가 없어 때마다 다시 본다. */
-    tick() { if (!shown || unread) look(); else session.follow(); },
   };
 }

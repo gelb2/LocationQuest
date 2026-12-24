@@ -29,6 +29,8 @@ export function commandKeys({ command, hud, sound, archive, hold, dragging, sign
       if (!repeat) archive();
       return;
     }
+    // 멈춤 화면에서 연 기록은 제 키로 닫고 멈춤 화면으로 돌아온다.
+    if (command.stage && hud.hasAttribute('data-archive')) return;
     if (code === 'Escape' && (command.stage || !nativeTab())) {
       event.preventDefault();
       event.stopImmediatePropagation();

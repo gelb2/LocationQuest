@@ -14,6 +14,8 @@ const timed = (key, label) => ({ key, label, mode: 'timed', group: '뉴스 시�
 const queue = (key, label, group, genre, priority) => ({ key, label, mode: 'queue', group, genre, once: true, priority, gap: 22, addable: true })
 const water = (key, label) => ({ key, label, mode: 'pool', group: '도하', genre: 'place', once: false, priority: 2, gap: 22, addable: true })
 const combat = (key, label) => ({ key, label, mode: 'pool', group: '전투', genre: 'unit', once: false, gap: 20, addable: true })
+/** 그 일이 난 나라의 문구만 나온다(game-map/src/battle/argos/rules.json 의 `exactCountry`). 나라가 빈 문구는 나오지 않는다. */
+const ofCountry = (key, label) => ({ ...combat(key, label + '(그 나라 문구만)'), needsCountry: true })
 export const situations = [
   { key: 'atSec', label: '전투 시작 뒤 적은 초', mode: 'timed', group: '뉴스 시각', genre: 'news', once: true, addable: true },
   timed('NEWS_INTRO_WASHINGTON', '워싱턴 속보 자리(8초)'),
@@ -60,11 +62,11 @@ export const situations = [
   water('bridge', '한강 다리에 들어설 때'),
   combat('FIRST_ENGAGEMENT', '첫 교전'),
   combat('MAIN_GUN_ELEVATE', '주포를 치켜들 때'),
-  combat('TANK_CRUSH', '전차를 밟고 넘을 때'),
+  ofCountry('TANK_CRUSH', '전차를 밟고 넘을 때'),
   combat('BUILDING_COLLAPSE', '건물이 무너질 때'),
-  combat('AIR_STRIKE_INCOMING', '전투기가 강하할 때(그 나라 문구만)'),
-  combat('AIR_KILL', '전투기를 격추할 때(그 나라 문구만)'),
-  combat('HELI_DOWN', '공격헬기를 격추할 때(그 나라 문구만)'),
+  ofCountry('AIR_STRIKE_INCOMING', '전투기가 강하할 때'),
+  ofCountry('AIR_KILL', '전투기를 격추할 때'),
+  ofCountry('HELI_DOWN', '공격헬기를 격추할 때'),
   combat('RICOCHET_SATURATION', '10초 안에 8발을 맞을 때'),
   combat('SQUAD_WIPE', '15초 안에 4기를 격파할 때'),
   combat('CLOSE_RANGE_PANIC', '지상 적이 35m 안에 들 때'),
@@ -72,7 +74,13 @@ export const situations = [
   combat('COALITION_REINFORCE', '증원 무리가 나올 때'),
 ]
 export const situationOf = key => situations.find(item => item.key === key)
+/** 나라를 적어야 나오는 상황인데 나라가 비었다. */
+export const lacksCountry = item => Boolean(situationOf(item.situation)?.needsCountry) && !item.countries?.length
 
+/** 가장 낮은 휴대폰 화면에 들어가는 글자 수. verification/check-battle-layout.mjs 가 이 길이의 글을 띄워 잰다. */
+export const fits = { ticker: { ko: 235, en: 410, ja: 200, de: 402 }, log: { ko: 85, en: 95, ja: 80, de: 85 }, title: { ko: 48, en: 70, ja: 40, de: 72 }, name: 80 }
+/** 넘친 글에 붙는 말. 들어가면 없다. */
+export const tooLong = (text, most) => text.length > most ? `지금 ${text.length}자다. ${most}자까지 들어가니 ${text.length - most}자를 줄인다` : undefined
 export const limits = { channel: 80, text: 1000, glitch: 500, rows: 500, uploadBytes: 2 * 1024 * 1024, total: 3000 }
 /** 숫자 칸의 [가장 작은 값, 가장 큰 값, 정수만]. */
 export const numberFields = { atSec: [0, 86400, true], seconds: [1, 120, false], weight: [0.01, 100, false], priority: [1, 9, true], gap: [0, 3600, false] }
@@ -81,14 +89,14 @@ export const newItemId = /^c-[a-z0-9._-]{1,60}$/u
 export const itemId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u
 
 const fields = ['channel', 'text', 'glitch']
-const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const control = /[\u0000-\u0009\u000b-\u001f\u007f]/u
 
 /** 저장소 문구의 종류. 적어 두지 않은 원문은 채널이 GNN·CBC면 기록 화면과 같이 뉴스다. */
 const defaultGenre = fallback => fallback.genre ?? (/^(?:GNN|CBC)\b/u.test(fallback.text.ko?.channel ?? '') ? 'news' : situationOf(fallback.situation).genre)
 
 const empty = () => ({ genre: null, situation: null, atSec: null, text: {}, seconds: null, weight: null, priority: null, gap: null, once: null,
-  countries: null, enabled: true, source: 'generated' })
+  countries: null, enabled: true, deleted: false, source: 'generated' })
 
 /** 저장한 판본(없으면 undefined)과 저장소 문구(새 문구면 undefined)를 합친 한 문구. */
 export function fullItem(fallback, content) {
@@ -97,14 +105,14 @@ export function fullItem(fallback, content) {
     countries: fallback.countries ? [...fallback.countries] : null,
     text: Object.fromEntries(Object.entries(fallback.text).map(([lang, said]) => [lang, { ...said }])) })
   if (!content) return item
-  for (const name of ['genre', 'atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'countries', 'enabled', 'source']) if (content[name] !== undefined) item[name] = content[name]
+  for (const name of ['genre', 'atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'countries', 'enabled', 'deleted', 'source']) if (content[name] !== undefined) item[name] = content[name]
   if (!fallback) item.situation = content.situation
   for (const [lang, said] of Object.entries(content.text ?? {})) item.text[lang] = { ...item.text[lang], ...said }
   return item
 }
 
 const words = { true: true, false: false, 예: true, 아니요: false, 아니오: false }
-const boolean = value => typeof value === 'boolean' ? value : words[String(value).trim().toLowerCase()]
+export const boolean = value => typeof value === 'boolean' ? value : words[String(value).trim().toLowerCase()]
 function choice(value, labels) {
   const found = Object.entries(labels).find(([key, label]) => value === key || value === label)
   return found?.[0]
@@ -165,7 +173,8 @@ export function applyRow(current, row, fallback) {
       if (raw !== null && typeof raw !== 'string') { errors.push(`${languageLabel[lang]} ${name}: 글자를 적는다`); continue }
       const value = (raw ?? '').replace(/\r\n?/gu, '\n').trim()
       const label = `${languageLabel[lang]} ${name === 'channel' ? '채널' : name === 'text' ? '본문' : '깨진 화면 문구'}`
-      if (value.length > limits[name]) errors.push(`${label}: ${limits[name]}자까지 적는다`)
+      if (value.length > limits[name]) errors.push(`${label}: ${tooLong(value, limits[name])}`)
+      else if (name !== 'channel' && value !== current.text[lang]?.[name] && tooLong(value, fits.ticker[lang])) errors.push(`${label}: ${tooLong(value, fits.ticker[lang])}`)
       else if (control.test(value) || (name === 'channel' && value.includes('\n'))) errors.push(`${label}: 줄바꿈이나 제어 문자를 뺀다`)
       else if (value && name === 'glitch' && !base?.text.ko?.glitch) errors.push('깨진 화면 문구는 워싱턴 속보에만 있다')
       else {
@@ -179,9 +188,9 @@ export function applyRow(current, row, fallback) {
     }
   }
 
-  for (const [name, label] of [['once', '한 번만'], ['enabled', '켜기']]) {
+  for (const [name, label] of [['once', '한 번만'], ['enabled', '켜기'], ['deleted', '지움']]) {
     if (!given(name)) continue
-    if (blank(row[name])) { item[name] = name === 'enabled' ? true : null; continue }
+    if (blank(row[name])) { item[name] = { enabled: true, deleted: false }[name] ?? null; continue }
     const value = boolean(row[name])
     if (value === undefined) errors.push(`${label}: true 나 false 를 적는다`)
     else item[name] = value
@@ -195,6 +204,8 @@ export function applyRow(current, row, fallback) {
   if (item.situation === 'atSec') {
     if (item.atSec === null) errors.push('전투 시작 뒤 초를 적는다')
   } else if (at && (at.mode !== 'timed' || fallback?.atSec === undefined) && item.atSec !== null) errors.push('전투 시작 뒤 초는 시각을 정하는 뉴스에만 적는다')
+  // 끄거나 지우는 저장은 이 규칙이 생기기 전의 문구도 받는다.
+  if (lacksCountry(item) && item.enabled && !item.deleted) errors.push('이 상황은 그 일이 난 나라의 문구만 나온다. 나라를 하나 이상 고른다')
   if (!fallback) {
     const spoken = Object.entries(item.text)
     if (!spoken.length) errors.push('한 언어라도 채널과 본문을 적는다')
@@ -214,12 +225,14 @@ export function storedContent(item, fallback) {
       text: Object.fromEntries(languages.filter(lang => item.text[lang]).map(lang => [lang, pick(item.text[lang])])) })
     if (item.atSec !== null) content.atSec = item.atSec
     if (item.countries?.length) content.countries = item.countries
+    if (item.deleted) content.deleted = true
     return content
   }
   const base = fullItem(fallback)
   if (item.genre !== base.genre) content.genre = item.genre
   if (item.atSec !== null && item.atSec !== base.atSec) content.atSec = item.atSec
   if (item.enabled === false) content.enabled = false
+  if (item.deleted) content.deleted = true
   if (item.source !== base.source) content.source = item.source
   if (item.countries?.length && item.countries.join() !== base.countries?.join()) content.countries = item.countries
   const text = {}
@@ -232,13 +245,16 @@ export function storedContent(item, fallback) {
 }
 const pick = said => Object.fromEntries(fields.filter(name => said[name]).map(name => [name, said[name]]))
 
+/** 티커 문구를 다루는 함수 한 벌. 말풍선·로그 문구의 한 벌은 talk.mjs 의 것을 쓴다. */
+const tickerForm = { full: fullItem, stored: storedContent }
+
 /** 끄기와 켜기로 새로 남길 판본. `latest` 는 마지막 판본, `approved` 는 마지막으로 승인한 판본의 내용이고 없으면 저장소 문구를 본다.
  * 승인한 내용은 켜짐만 바꿔 승인으로 남기고, 승인을 기다리는 내용은 켜짐만 바꿔 대기로 그 뒤에 남긴다. 바뀌는 것이 없으면 비어 있다. */
-export function switchedVersions(latest, approved, enabled, fallback) {
+export function switchedVersions(latest, approved, enabled, fallback, form = tickerForm) {
   const waiting = latest?.status === 'pending', versions = []
   const add = (status, content) => {
-    const item = fullItem(fallback, content)
-    if (item.enabled !== enabled) versions.push({ status, content: storedContent({ ...item, enabled }, fallback) })
+    const item = form.full(fallback, content)
+    if (item.enabled !== enabled) versions.push({ status, content: form.stored({ ...item, enabled }, fallback) })
   }
   if (approved || fallback) add('approved', approved)
   if (!waiting) return versions
@@ -251,7 +267,7 @@ export function switchedVersions(latest, approved, enabled, fallback) {
 
 /** 게임이 받는 한 줄. 저장소 문구와 같으면 없다. 운영자 정보, 출처, 승인 상태는 담지 않는다. */
 export function publishedEntry(id, content, fallback) {
-  const off = content.enabled === false
+  const off = content.enabled === false || content.deleted === true
   if (off) return fallback ? { id, situation: fallback.situation, off: true } : null
   const entry = { id, situation: fallback?.situation ?? content.situation }
   for (const name of ['genre', 'atSec', ...optional, 'countries', 'text']) if (content[name] !== undefined && content[name] !== null) entry[name] = content[name]
@@ -264,28 +280,28 @@ export function uploadRow(id, item, status) {
   const glitch = by('glitch')
   return { id, genre: item.genre, situation: item.situation, atSec: item.atSec, channel: by('channel'), text: by('text'),
     ...(Object.keys(glitch).length ? { glitch } : {}), seconds: item.seconds, weight: item.weight, priority: item.priority, gap: item.gap,
-    once: item.once, countries: item.countries, enabled: item.enabled, status, source: item.source }
+    once: item.once, countries: item.countries, enabled: item.enabled, deleted: item.deleted, status, source: item.source }
 }
 
 export const csvColumns = ['id', 'genre', 'situation', 'atSec', ...languages.flatMap(lang => fields.map(name => `${name}_${lang}`)),
-  'seconds', 'weight', 'priority', 'gap', 'once', 'countries', 'enabled', 'status', 'source']
+  'seconds', 'weight', 'priority', 'gap', 'once', 'countries', 'enabled', 'deleted', 'status', 'source']
 const clearable = new Set(['atSec', 'seconds', 'weight', 'priority', 'gap', 'once', 'countries'])
 // 표 계산 프로그램이 수식으로 실행하는 첫 글자 앞에 작은따옴표를 붙인다. 올릴 때 다시 뗀다.
 const formula = /^'*[=+\-@\t\r]/u
 
-export function toCsv(rows) {
+/** 칸 이름 줄과 값 줄들을 CSV로 적는다. */
+export function csvLines(columns, lines) {
   const cell = value => {
     let text = value === null || value === undefined ? '' : Array.isArray(value) ? value.join(' ') : String(value)
     if (formula.test(text)) text = "'" + text
     return /[",\r\n]/u.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
   }
-  const lines = [csvColumns.join(',')]
-  for (const row of rows) lines.push(csvColumns.map(column => {
-    const [name, lang] = column.split('_')
-    return cell(lang ? row[name]?.[lang] : row[column])
-  }).join(','))
-  return '\ufeff' + lines.join('\r\n') + '\r\n'
+  return '\ufeff' + [columns.join(','), ...lines.map(cells => cells.map(cell).join(','))].join('\r\n') + '\r\n'
 }
+export const toCsv = rows => csvLines(csvColumns, rows.map(row => csvColumns.map(column => {
+  const [name, lang] = column.split('_')
+  return lang ? row[name]?.[lang] : row[column]
+})))
 
 function parseCsv(text) {
   const rows = []
@@ -309,8 +325,16 @@ function parseCsv(text) {
   return rows.filter(cells => cells.some(cell => cell.trim() !== ''))
 }
 
-/** 올린 파일을 올리기 형식의 줄로 바꾼다. 모양이 틀리면 Error 를 던진다. CSV의 빈 칸은 글자 칸은 그대로 두고 숫자 칸은 비운다. */
-export function parseUpload(source, format) {
+/** CSV의 칸 이름과 값 줄. `known` 에 있는 칸 이름이 첫 줄에 하나도 없으면 Error 를 던진다. */
+export function csvRows(text, known) {
+  const [head, ...lines] = parseCsv(text.replace(/^\ufeff/u, ''))
+  const columns = head?.map(name => name.trim()) ?? []
+  if (!columns.some(name => known.includes(name))) throw new Error('CSV 첫 줄에 칸 이름이 필요하다')
+  return { columns, lines: lines.map(cells => cells.map(value => value.startsWith("'") && formula.test(value.slice(1)) ? value.slice(1) : value)) }
+}
+
+/** 올린 파일을 올리기 형식의 줄로 바꾼다. 모양이 틀리면 Error 를 던진다. CSV의 줄은 `fromCsv` 가 읽는다. */
+export function parseUpload(source, format, fromCsv = itemsFromCsv) {
   const text = source.replace(/^\ufeff/u, '')
   if (format === 'json') {
     let value
@@ -320,15 +344,16 @@ export function parseUpload(source, format) {
     return rows
   }
   if (format !== 'csv') throw new Error('JSON이나 CSV 파일을 올린다')
-  const [head, ...lines] = parseCsv(text)
-  const columns = head?.map(name => name.trim()) ?? []
-  if (!columns.some(name => csvColumns.includes(name))) throw new Error('CSV 첫 줄에 칸 이름이 필요하다')
+  return fromCsv(text)
+}
+/** 티커 문구의 CSV. 빈 칸은 글자 칸은 그대로 두고 숫자 칸은 비운다. */
+function itemsFromCsv(text) {
+  const { columns, lines } = csvRows(text, csvColumns)
   return lines.map(cells => {
     const row = {}
     for (const [index, column] of columns.entries()) {
       if (!csvColumns.includes(column)) continue
-      let value = cells[index] ?? ''
-      if (value.startsWith("'") && formula.test(value.slice(1))) value = value.slice(1)
+      const value = cells[index] ?? ''
       const [name, lang] = column.split('_')
       if (value === '') { if (clearable.has(column)) row[column] = null }
       else if (lang) (row[name] ??= {})[lang] = value

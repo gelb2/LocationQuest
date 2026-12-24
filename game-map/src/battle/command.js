@@ -35,7 +35,7 @@ export function mountCommand(field, panel, restore, pause, navigation, archive, 
   const halt = document.getElementById('battle-pause'), button = document.querySelector('[data-touch=command]');
   const painter = commandPainter({ hud, page, cells, weapons, halt, button, armory, records, pause, left: () => command.close() });
   const command = makeCommand(painter.paint, weapons.move);
-  addChoices(command, { field, navigation, setTargetMode: panel.setTargetMode, targetMode: panel.targetMode, restore, pause, archive });
+  addChoices(command, { field, navigation, setTargetMode: panel.setTargetMode, targetMode: panel.targetMode, restore, pause, paused: () => menu.hasAttribute('data-paused'), archive });
 
   // 멈춘 채 언어를 바꾸면 그 자리에서 다시 적는다.
   addEventListener('lq:language', () => { if (command.stage) painter.again(); }, { signal });
@@ -53,7 +53,7 @@ export function mountCommand(field, panel, restore, pause, navigation, archive, 
 
   const keys = commandKeys({ command, hud, sound, archive, hold, dragging: () => finger.dragging, signal });
   addEventListener('pointerdown', event => {
-    if (command.stage && !document.body.hasAttribute('data-armory') && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
+    if (command.stage && !hud.hasAttribute('data-archive') && !document.body.hasAttribute('data-armory') && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, { capture: true, signal });
   function reset() {
     if (signal.aborted) return;

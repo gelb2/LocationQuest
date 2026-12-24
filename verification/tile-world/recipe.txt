@@ -609,6 +609,7 @@
 장 201
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· hanWaterY(4160)
 · groundFloorSteps#1(1)
 · groundFloorSteps#2(1)
 · groundFloorSteps#3(1)
@@ -1691,6 +1692,7 @@
 장 201
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· hanWaterY(4160)
 · groundFloorSteps#1(1)
 · groundFloorSteps#2(1)
 · groundFloorSteps#3(1)
@@ -2572,6 +2574,7 @@
 장 136
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· hanWaterY(3872)
 · groundFloorSteps#1(1)
 · ownModels#1.0.draw#1.light(1)
 · mappedWaterSteps#1.light(<밤 빛>)
@@ -3780,6 +3783,7 @@
 장 119
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· hanWaterY(3872)
 · groundFloorSteps#1(1)
 · trafficSteps#1.light(1)
 · makeObjectReflections#1.light(<밤 빛>)
@@ -4650,6 +4654,7 @@
 장 141
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· hanWaterY(3872)
 · groundFloorSteps#1(1)
 · mappedWaterSteps#1.light(<밤 빛>)
 · ownModels#1.0.draw#1.light(1)
@@ -5397,6 +5402,7 @@
 장 141
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· hanWaterY(3872)
 · groundFloorSteps#1(1)
 · mappedWaterSteps#1.light(<밤 빛>)
 · ownModels#1.0.draw#1.light(1)
