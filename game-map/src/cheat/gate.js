@@ -5,9 +5,10 @@ import { late } from '../../../game-mode/src/late.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { barrels, tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { scene } from '../battle/scene.js';
 import { projectiles } from '../../../game-mode/src/effects/spawn.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
-import { enemies } from '../../../game-mode/src/enemies/assets.js';
+import { enemies, enemyGroup } from '../../../game-mode/src/enemies/assets.js';
 import { addEnemyInstance } from '../../../game-mode/src/enemies/meshes.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import { DEFAULT_LOADOUT, OWN_LIMIT, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
@@ -24,7 +25,7 @@ export const clocks = { 새벽: 6, 낮: 13, 해질녘: 19, 밤: 23 };
 export const lastLevel = 6;
 
 const enough = 1e7, eye = new Vector3(), way = new Vector3(), nearby = [], quiet = Object.fromEntries(SLOT_IDS.map(slot => [slot, null]));
-const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array(samples), works = new Float64Array(samples);
+const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples);
 
 export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
@@ -260,9 +261,19 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   after.port1.onmessage = () => { if (ticket !== undefined && size && size <= samples) works[size - 1] = performance.now() - previous; };
   lifetime.defer(() => after.port1.close());
   const { info } = renderer;
+  // 화면 그리기와 호위전차 계산에 든 시간. 그리기 안에서 다시 부르는 그리기는 한 번만 센다.
+  let drawing = 0, drawn = 0, squadSpent = 0;
+  const plainRender = renderer.render, { squad } = field, plainSquad = squad?.step;
+  renderer.render = function (...args) {
+    const from = drawing++ ? 0 : performance.now();
+    try { return plainRender.apply(this, args); } finally { if (!--drawing) drawn += performance.now() - from; }
+  };
+  if (squad) squad.step = function (dt) { const from = performance.now(); try { return plainSquad.call(this, dt); } finally { squadSpent += performance.now() - from; } };
+  lifetime.defer(() => { renderer.render = plainRender; if (squad) squad.step = plainSquad; });
   function sample(now) {
-    if (previous !== undefined && size < samples) { gaps[size] = now - previous; calls[size++] = info.render.calls; }
+    if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; calls[size++] = info.render.calls; }
     previous = now;
+    drawn = squadSpent = 0;
     info.reset();
     after.port2.postMessage(0);
     ticket = requestAnimationFrame(sample);
@@ -277,13 +288,38 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = undefined;
     info.autoReset = true;
-    return { gaps, size, calls, works };
+    return { gaps, size, calls, works, draws, squads };
   }
   lifetime.defer(stopFrames);
   const memory = () => ({
     geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length ?? null,
     heapMiB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
   });
+
+  // ── 나눠 보기 ──
+  // 그리는 층을 비워 화면과 그림자에서만 뺀다. 움직임과 사격의 계산은 그대로다. 풀에 넣어 둔 유닛도 함께 숨긴다.
+  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle sprites', 'Rod cloud', 'Rod beam', 'Rod flash']);
+  const rootsOf = {
+    escorts: () => scene.children.filter(child => child.name === 'Battle escorts'),
+    enemies: () => [enemyGroup],
+    effects: () => scene.children.filter(child => effectNames.has(child.name)),
+    pieces: () => scene.children.filter(child => child.name === 'Battle batch'),
+  };
+  const masks = new Map();
+  let hidden;
+  /** 숨긴 뒤에 새로 들어온 것까지 숨긴다. */
+  function hideMore() {
+    if (hidden) for (const root of hidden) root.traverse(object => { if (object.layers.mask) { masks.set(object, object.layers.mask); object.layers.mask = 0; } });
+  }
+  /** `part` 를 화면에서 뺀다. 값이 없으면 모두 되돌린다. */
+  function hide(part) {
+    for (const [object, mask] of masks) object.layers.mask = mask;
+    masks.clear();
+    hidden = part && rootsOf[part]();
+    hideMore();
+    return masks.size;
+  }
+  lifetime.defer(() => hide());
 
   const base = {};
   const soundsNow = () => { for (const [name, sound] of audio.polyphony.sounds) base[name] = sound.played; };
@@ -292,7 +328,10 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   }
 
   return {
-    on, cheats, buy, mounted, watchGun, watchGuns, spawn, clear, waves, strike, block, places, move, clock, round, alive, until, startFrames, stopFrames, memory, errors,
+    on, cheats, buy, mounted, watchGun, watchGuns, spawn, clear, waves, strike, block, places, move, clock, round, alive, until, startFrames, stopFrames, memory, errors, hide, hideMore,
+    /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
+    get frames() { return size; },
+    canvas: renderer.domElement,
     /** 한 자리에 한 문만 끼우고 나머지는 내린다. 저장한 장착은 그대로다. */
     only(id, slot) { equip(id && WEAPON_CATALOG[id].mountType === 'hardpoint' ? { ...quiet, [slot]: id } : quiet); },
     mount(ids) { equip(loadoutOf(ids)); },

@@ -459,7 +459,7 @@ class Gate(unittest.TestCase):
         def first(found):
             return found['rows'][0]
         for spoil in (lambda f: f['rows'].pop(), lambda f: f['rows'].append(first(f)),
-                      lambda f: first(f).update(steps={'fire': True, 'hit': False}), lambda f: first(f).update(steps={}),
+                      lambda f: first(f).update(steps={'fire': True, 'hit': False}), lambda f: first(f).update(steps={}), lambda f: first(f).update(steps={'fire': True, 'sound': None}),
                       lambda f: first(f).update(verdict='미검사'), lambda f: first(f).update(verdict='미구현'),
                       lambda f: first(f).update(errors=['WebGL']), lambda f: first(f).update(frame=dict(frames=0)),
                       lambda f: f.update(problem='제한 시간 초과'), lambda f: f.update(stopped='멈춤'), lambda f: f.update(outside=['404'])):

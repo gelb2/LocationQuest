@@ -312,7 +312,7 @@ def arsenal_evidence(folder):
         if name in unbuilt:
             require(row['verdict'] == '미구현', name + ' 판정 오류')
             continue
-        require(row['verdict'] == '통과' and row.get('steps') and all(value is not False for value in row['steps'].values())
+        require(row['verdict'] == '통과' and row.get('steps') and all(value is True for value in row['steps'].values())
                 and not row['errors'], name + ' ' + row['verdict'])
         require(row['frame']['frames'] > 0 and row['calls']['most'] > 0, name + ' 프레임 기록 누락')
     return len(rows) - len(unbuilt)

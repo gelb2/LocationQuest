@@ -10,6 +10,8 @@ const later = 'cheat-start', off = Object.fromEntries(Object.keys(cheatNames).ma
 export function openCheat(game) {
   const { lifetime } = game, gate = openGate(game);
   let running, report, told = 0;
+  // 화면의 단추로 돌릴 때 더할 조건. 5분 안에 끝나야 하는 맥 검사는 나눠 보기를 따로 돌린다.
+  const options = {};
   const panel = mountPanel({ gate, run, stop: gate.abort });
   /** 한 항목이 끝날 때마다 콘솔에 남긴다. 도중에 탭이 멎어도 어디까지 했는지 안다. */
   function tell({ rows }) {
@@ -17,8 +19,8 @@ export function openCheat(game) {
     for (; told < rows.length; told++) console.log('[치트 항목] ' + JSON.stringify(rows[told]));
   }
   /** 모두 돌리기. 화면의 단추와 창 없는 검사가 같은 함수를 부른다. */
-  function run(options = {}) {
-    running ??= sweep(gate, { ...options, changed(next) { report = next; panel.show(next); tell(next); } }).then(done => {
+  function run(wanted = {}) {
+    running ??= sweep(gate, { ...options, ...wanted, changed(next) { report = next; panel.show(next); tell(next); } }).then(done => {
       console.log('[치트 검사] ' + JSON.stringify(done));
       return done;
     }).finally(() => { running = undefined; panel.idle(); });
@@ -43,7 +45,7 @@ export function openCheat(game) {
     cheats: gate.cheats,
     spawn: (kind, count, reach) => gate.spawn(kind, count, reach),
     start,
-    run, stop: gate.abort,
+    run, options, stop: gate.abort,
     get report() { return report; },
   };
   const waiting = sessionStorage.getItem(later);

@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 치트 빌드를 창 없는 브라우저로 열어 모두 돌리기를 누르고, 탭과 그래픽 메모리와 사진을 더해 한 장으로 적는다.
-// node verification/cheat/arsenal.mjs [chrome|webkit] [--only=losat,mlrs] [--out=폴더] [--phone] [--slow=4] [--pictures]
+// node verification/cheat/arsenal.mjs [chrome|webkit] [--only=losat,mlrs] [--out=폴더] [--phone] [--slow=4] [--pictures] [--breakdown]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { webkit } from 'playwright-core';
@@ -73,6 +73,8 @@ try {
   const idle = await page.evaluate(() => window.__lqCheat.state());
   if (Object.values(idle.cheats).some(Boolean) || Object.values(idle.helped).some(Boolean)) outside.push('치트를 끈 동안 치트가 움직임 ' + JSON.stringify(idle.helped));
   const shoot = async name => { const file = name + '.jpg'; try { await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 82, timeout: 8000 }); pictures.push(file); } catch (error) { outside.push('사진 ' + name + ': ' + error.message.slice(0, 120)); } };
+  const breakdown = args.includes('--breakdown');
+  await page.evaluate(breakdown => { window.__lqCheat.options.breakdown = breakdown; }, breakdown);
   await page.locator('.cheat-open').click();
   await shoot('panel');
   // 화면의 단추로 시작한다. 고른 항목만 돌릴 때는 같은 함수를 이름과 함께 부른다.

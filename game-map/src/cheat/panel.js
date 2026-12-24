@@ -69,19 +69,23 @@ export function mountPanel({ gate, run, stop }) {
     const { frame, seen, steps = {} } = row, missed = Object.keys(steps).filter(name => steps[name] === false).map(name => words[name] ?? name);
     const item = make('div', { className: 'cheat-row' },
       make('b', { textContent: row.name }), make('em', { textContent: row.verdict }),
-      make('span', { textContent: frame.frames ? `중앙 ${frame.median} · 95% ${frame.p95}ms · 33ms 초과 ${frame.over33}/${frame.frames} · 계산 95% ${frame.work95}ms · 드로우콜 ${row.calls.mean}` : '' }),
-      make('span', { textContent: [missed.length && '빠진 단계: ' + missed.join(', '), row.note, row.errors.length && '오류 ' + row.errors.length + '건: ' + row.errors[0].slice(0, 90), row.kind === 'weapon' && `발사 ${seen.fired} · 격파 ${Object.values(seen.kills).reduce((a, b) => a + b, 0)}`].filter(Boolean).join(' · ') }));
+      make('span', { textContent: frame.frames ? `중앙 ${frame.median} · 95% ${frame.p95}ms · 33ms 초과 ${frame.over33}/${frame.frames} · 계산 95% ${frame.work95}ms${row.extra?.mean == null ? '' : ` · 빈 거리보다 ${row.extra.mean > 0 ? '+' : ''}${row.extra.mean}ms`} · 드로우콜 ${row.calls.mean}` : '' }),
+      make('span', { textContent: [missed.length && '빠진 단계: ' + missed.join(', '), Object.values(steps).includes(null) && '소리 미검사(소리가 허락되지 않음)', row.note, row.errors.length && '오류 ' + row.errors.length + '건: ' + row.errors[0].slice(0, 90), row.kind === 'weapon' && `발사 ${seen.fired} · 격파 ${Object.values(seen.kills).reduce((a, b) => a + b, 0)}`].filter(Boolean).join(' · ') }));
     item.dataset.verdict = row.verdict;
     return item;
   }
+  /** 끄고 켠 차이. 줄인 시간이 클수록 그 항목이 무겁다. */
+  const divided = ({ parts }) => make('div', { className: 'cheat-row' }, make('b', { textContent: '무거운 까닭 나누기' }), make('em', { textContent: '측정' }),
+    ...parts.map(({ name, on, off, saved }) => make('span', { textContent: `${name} · 켬 ${on.mean}ms · 끔 ${off.mean}ms · 차이 ${saved.mean}ms · 드로우콜 차이 ${Math.round(saved.calls)}` })));
   refresh();
   return {
     show(report) {
       if (!report.rows.length && !report.base) { drawn.clear(); table.replaceChildren(); }
       for (const row of [report.base, ...report.rows]) if (row && !drawn.has(row.id)) { drawn.set(row.id, row); table.append(draw(row)); }
+      if (report.breakdown && !drawn.has('breakdown')) { drawn.set('breakdown', report.breakdown); table.append(divided(report.breakdown)); }
       const { count } = report;
-      say(report.complete ? `${report.passed ? '전체 통과' : '전체 통과 아님'} · 통과 ${count.통과} · 실패 ${count.실패} · 미검사 ${count.미검사} · 미구현 ${count.미구현}${report.stopped ? ' · ' + report.stopped : ''}`
-        : `${report.rows.length + 1}/${expected.length} · ${report.running?.name ?? '준비'} 검사 중`);
+      say(report.complete ? `${report.passed ? '전체 통과' : '전체 통과 아님'} · 통과 ${count.통과} · 실패 ${count.실패} · 미검사 ${count.미검사} · 미구현 ${count.미구현}${report.unheard ? ` · 소리 미검사 ${report.unheard}` : ''}${report.stopped ? ' · ' + report.stopped : ''}`
+        : `${Math.min(report.rows.length + 1, expected.length)}/${expected.length} · ${report.running?.name ?? '준비'} 검사 중`);
     },
     idle() { delete runKey.dataset.running; runKey.textContent = '모두 돌리기'; refresh(); },
     close() { hud.remove(); },

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { Polyphony } from '../../game-mode/src/audio/polyphony.js';
 import { projectileCapacity } from '../../game-mode/src/weapons/projectile-pool.js';
 import { WEAPON_CATALOG } from '../../game-mode/src/weapons/catalog.js';
-import { frameStats, signs, slowest, summary, verdict, weaponIds, weaponSteps } from './cheat/judge.js';
+import { above, frameStats, shareOf, signs, slowest, summary, verdict, weaponIds, weaponSteps } from './cheat/judge.js';
 import { startFaults } from './cheat/start.js';
 import { waveQueue } from './battle/waves.js';
 
@@ -39,7 +39,7 @@ test('일곱 단계와 구매가 모두 있어야 무기가 통과한다', () =>
 test('프레임 값은 채운 만큼만 세고 33ms 초과를 따로 센다', () => {
   const gaps = new Float64Array(100).fill(16.7);
   gaps[3] = 40; gaps[4] = 33; gaps[50] = 900;
-  assert.deepEqual(frameStats(gaps, 20), { frames: 20, median: 16.7, p95: 33, longest: 40, over33: 1, work: null, work95: null });
+  assert.deepEqual(frameStats(gaps, 20), { frames: 20, median: 16.7, p95: 33, longest: 40, over33: 1, mean: 18.68, workMean: null, work: null, work95: null });
   assert.equal(frameStats(gaps, 0).median, null);
 });
 
@@ -58,9 +58,31 @@ test('한 장 계산 시간도 채운 만큼만 센다', () => {
   assert.deepEqual([work, work95], [4, 9]);
 });
 
-test('느린 차례는 95백분위로 정하고 1ms 안에서 같으면 한 장 계산 시간으로 가른다', () => {
-  const row = (id, p95, work95, over33) => ({ id, frame: { frames: 10, p95, work95, over33 } });
-  assert.deepEqual(slowest([row('a', 16.8, 5, 0), row('b', 30, 1, 1), row('c', 16.7, 9, 0), row('d', 16.7, 5, 1), { id: 'e', frame: { frames: 0 } }]).map(each => each.id), ['b', 'c', 'd', 'a']);
+test('무거운 차례는 앞뒤 빈 거리보다 더 든 간격으로 정하고 0.5ms 안에서 같으면 계산 시간으로 가른다', () => {
+  const rest = (mean, workMean) => ({ frames: 9, mean, workMean });
+  assert.deepEqual(above({ frames: 9, mean: 25, workMean: 20 }, rest(17, 10), rest(21, 14)), { mean: 6, work: 8 });
+  assert.deepEqual(above({ frames: 9, mean: 25, workMean: 20 }, rest(17, 10), undefined), { mean: 8, work: 10 });
+  assert.deepEqual(above({ frames: 0 }, rest(17, 10)), { mean: null, work: null });
+  const row = (id, mean, work) => ({ id, extra: { mean, work } });
+  assert.deepEqual(slowest([row('a', .1, 2), row('b', 8, 0), row('c', 0, 5), row('d', null, null), { id: 'e' }]).map(each => each.id), ['b', 'c', 'a']);
+});
+
+test('소리가 허락되지 않으면 소리만 미검사이고 전체 통과는 아니다', () => {
+  const quiet = { ...good(), sounds: {} };
+  const steps = weaponSteps('kashtan', quiet, false);
+  assert.equal(steps.sound, null);
+  assert.equal(verdict(steps), '통과');
+  assert.equal(verdict(weaponSteps('kashtan', quiet)), '실패');
+  assert.equal(verdict(weaponSteps('kashtan', { ...quiet, fired: 0 }, false)), '실패');
+  const whole = summary([{ id: 'a', verdict: '통과', steps }], ['a']);
+  assert.deepEqual([whole.passed, whole.unheard], [false, 1]);
+});
+
+test('끄고 켠 차이를 구간별로 나눠 센다', () => {
+  const mean = [30, 30, 20, 20, 22, 22, 34, 34], calls = [9, 9, 4, 4, 4, 4, 9, 9];
+  const share = shareOf([[0, 2], [6, 8]], [[2, 4], [4, 6]], { mean, calls });
+  assert.deepEqual([share.on, share.off], [{ frames: 4, mean: 32, calls: 9 }, { frames: 4, mean: 21, calls: 4 }]);
+  assert.deepEqual([share.saved, share.rounds.map(each => each.mean)], [{ mean: 11, calls: 5 }, [10, 12]]);
 });
 
 test('치트 저장은 이름이 나뉘어 일반 저장을 읽지도 고치지도 않는다', () => {
