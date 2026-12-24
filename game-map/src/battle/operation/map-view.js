@@ -3,18 +3,27 @@
 import { mapDongLabels } from '../navigation-map-labels.js';
 import { fitMap } from '../navigation-map-places.js';
 
-/** `route()` 는 그릴 길, `drawn(place, onMap)` 는 지도를 그린 뒤 그 위의 단추를 놓는 일이다. */
-export function operationMap({ canvas, raster, places, presets, visited, route, drawn }) {
+/** `route()` 는 그릴 길과 출발점의 자리, `over` 는 이름이 피할 지도 위의 요소, `drawn(place, onMap, size)` 는 지도를 그린 뒤 그 위에 지름 `size` 의 단추를 놓는 일이다. */
+export function operationMap({ canvas, raster, places, presets, visited, route, over, drawn }) {
   const ctx = canvas.getContext('2d');
   const desktop = matchMedia('(min-width: 970px) and (min-height: 600px) and (pointer: fine)');
   const labels = mapDongLabels(ctx, places, presets, visited);
   let desktopLabels;
-  let fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
+  let fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0, covered = [];
   const onMap = ([a, b]) => [(a - x) * scale, (b - z) * scale];
   function placeElement(element, at) {
     const [a, b] = onMap(at);
     element.style.left = a + 'px'; element.style.top = b + 'px';
     element.hidden = a < 0 || a > width || b < 0 || b > height;
+  }
+  /** 점의 지름. 가장 가까운 두 점이 겹치지 않게 18px에서 9px까지 줄인다. */
+  function pinSize() {
+    let near = Infinity;
+    for (const [i, { at }] of presets.entries()) for (const other of presets.slice(i + 1)) near = Math.min(near, Math.hypot(at[0] - other.at[0], at[1] - other.at[1]));
+    return Math.max(9, Math.min(18, Math.floor(near * scale) - 1));
+  }
+  function measureOver() {
+    covered = over.map(({ offsetLeft: left, offsetTop: top, offsetWidth, offsetHeight }) => ({ left: left - 3, top: top - 3, right: left + offsetWidth + 3, bottom: top + offsetHeight + 3 }));
   }
   function paint() {
     if (!raster || !width || !height) return;
@@ -22,19 +31,22 @@ export function operationMap({ canvas, raster, places, presets, visited, route, 
     ctx.fillStyle = '#141d1b'; ctx.fillRect(0, 0, width, height);
     const [a, b, c, d] = raster.bounds, [left, top] = onMap([a, b]);
     ctx.drawImage(raster.large, left, top, (c - a) * scale, (d - b) * scale);
-    const names = desktop.matches ? desktopLabels ??= mapDongLabels(ctx, places, presets, visited, true) : labels;
-    names.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit));
-    const { paths, from } = route();
+    const { paths, from } = route(), size = pinSize();
     if (paths?.length) {
       ctx.beginPath(); ctx.strokeStyle = '#ffae67'; ctx.lineWidth = 2.5;
       ctx.moveTo(...onMap(from));
       for (const leg of paths) for (const [a, b] of leg) ctx.lineTo((a - x) * scale, (b - z) * scale);
       ctx.stroke();
     }
-    drawn(placeElement, onMap);
+    // 이름은 길 위에 적고, 점과 출발점 표식을 피한다.
+    const names = desktop.matches ? desktopLabels ??= mapDongLabels(ctx, places, presets, visited, true) : labels;
+    names.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit), size, from, covered);
+    drawn(placeElement, onMap, size);
   }
   return {
     paint,
+    /** 지도 위의 작전 기록이 길어지거나 짧아지면 이름을 다시 놓는다. */
+    coverChanged() { if (width) { measureOver(); paint(); } },
     resize() {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
@@ -42,8 +54,16 @@ export function operationMap({ canvas, raster, places, presets, visited, route, 
       if (width === w && height === h && canvas.width === pixels && canvas.height === lines) return;
       width = w; height = h;
       canvas.width = pixels; canvas.height = lines;
+      measureOver();
       let a, b;
       [fit, scale, a, b] = fitMap(raster.bounds, [0, 0], width, height, {}, undefined);
+      // 휴대폰처럼 좁아 점이 서로 겹치면 모든 장소와 출발점이 차는 범위로 연다. 가장자리에는 이름이 들어갈 자리를 둔다.
+      if (pinSize() < 18) {
+        const stops = [...presets.map(({ at }) => at), route().from], xs = stops.map(at => at[0]), zs = stops.map(at => at[1]);
+        const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...zs), bottom = Math.max(...zs);
+        scale = Math.max(scale, Math.min((width - 130) / (right - left), (height - 64) / (bottom - top)));
+        a = (left + right) / 2; b = (top + bottom) / 2 - 6 / scale;
+      }
       x = a - width / (2 * scale); z = b - height / (2 * scale);
       paint();
     },
