@@ -6,19 +6,21 @@ import { GeometryBatch } from './world-real/geometry.js';
 import { makeFacadeProps } from './world-real/facade-props.js';
 import { makeRoofProps } from './world-real/roof-props.js';
 import { paintLine, paintPiece } from './world-real/roads.js';
+import { buildingDetailSteps } from './world-real/building-details.js';
+import { drain } from './world-real/steps.js';
 import { assembleStreetObjects } from './world-real/street-objects.js';
 
 const paint = { userData: { thin: true } };
 const shader = () => ({ uniforms: {}, vertexShader: 'void main() {\n#include <begin_vertex>\n}', fragmentShader: 'void main() {\n#include <opaque_fragment>\n}' });
 
 test('가는 것의 재질은 불투명한 순서에서 뒤의 색과 섞고, 다른 불투명한 것보다 뒤에 그린다', () => {
-  for (const kind of ['boxes', 'strips']) {
+  for (const kind of ['boxes', 'strips', 'ledges']) {
     const material = keepThin(new THREE.MeshStandardMaterial(), kind), made = shader();
     material.onBeforeCompile(made);
     assert.equal(material.transparent, false);
     assert.equal(material.depthWrite, true);
     assert.deepEqual([material.blending, material.blendSrc, material.blendDst], [THREE.CustomBlending, THREE.SrcAlphaFactor, THREE.OneMinusSrcAlphaFactor]);
-    assert.match(made.vertexShader, kind === 'boxes' ? /attribute vec3 thinCore, thinReach/ : /attribute vec4 across/);
+    assert.match(made.vertexShader, { boxes: /attribute vec3 thinCore, thinReach/, strips: /attribute vec4 across/, ledges: /color\.a \* 255/ }[kind]);
     assert.match(made.vertexShader, /thinCover = 1\. \//);
     assert.match(made.fragmentShader, /gl_FragColor\.a = thinCover/);
     assert.doesNotMatch(made.fragmentShader, /discard/);
@@ -66,4 +68,38 @@ test('횡단보도의 줄무늬는 좁은 쪽으로 넓힌다', () => {
   const { across, position } = group.children.find(mesh => mesh.material === mats.laneWhite).geometry.attributes;
   assert.equal(across.count, position.count);
   for (let i = 0; i < across.count; i++) { assert.equal(Math.abs(across.getX(i)), 1); assert.equal(across.getZ(i), 0); assert.ok(Math.abs(across.getW(i) - .46) < .005); }
+});
+
+const square = { id: 'building-1', ring: [[0, 0], [20, 0], [20, 30], [0, 30], [0, 0]], holes: [], point: [10, 15], baseY: 0, heightM: 25, levels: 7, shops: [] };
+const trimsOf = thin => {
+  const group = new THREE.Group();
+  drain(buildingDetailSteps(group, { structures: { buildings: [square] } }, new Set(), () => true, false, undefined, thin));
+  return group.children.find(mesh => mesh.name === 'Building trims');
+};
+
+test('난간의 갓돌은 네 번째 색 바이트에 넓힐 쪽을 담고, 그 쪽으로 옮긴 꼭짓점은 단면 가운데에서 멀어진다', () => {
+  const { geometry: { attributes: { position, color } }, material, renderOrder } = trimsOf(true);
+  assert.equal(material.userData.thin, true);
+  assert.equal(renderOrder, 1);
+  let marked = 0;
+  for (let i = 0; i < position.count; i++) {
+    const code = Math.round(color.getW(i) * 255), y = position.getY(i);
+    const top = Math.abs(y - 25.9) < 1e-4, foot = Math.abs(y - 25.84) < 1e-4;
+    // 난간벽의 윗면은 갓돌의 밑면과 높이가 같다. 표시가 없는 것은 윗면으로만 가린다.
+    if (code > 253) { assert.ok(!top, `${i}: 갓돌에 표시가 없다`); continue; }
+    marked++;
+    assert.ok(top || foot, `${i}: 갓돌이 아닌데 표시가 있다`);
+    assert.equal(code % 2, top ? 1 : 0);
+    const angle = Math.floor(code / 2) * 2 * Math.PI / 127, way = [Math.cos(angle), Math.sin(angle)], x = position.getX(i), z = position.getZ(i);
+    // 벽마다 갓돌은 벽선 안쪽 0.2m 에서 바깥쪽 0.1m 까지 놓인다. 옮긴 쪽으로 0.15m 되돌리면 단면의 가운데(안쪽 0.05m)다.
+    const [cx, cz] = [x - way[0] * .15, z - way[1] * .15], near = Math.min(Math.abs(cx - .05), Math.abs(cx - 19.95), Math.abs(cz - .05), Math.abs(cz - 29.95));
+    assert.ok(near < .01, `${i}: ${near}`);
+  }
+  assert.ok(marked >= 4 * 6 * 4, `표시 ${marked}`);
+});
+
+test('데스크톱의 건물 장식은 넓히지 않고 네 번째 색 바이트도 그대로다', () => {
+  const { geometry: { attributes: { color } }, material } = trimsOf(false);
+  assert.equal(material.userData.thin, undefined);
+  for (let i = 0; i < color.count; i++) assert.equal(color.getW(i), 1);
 });

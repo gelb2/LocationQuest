@@ -208,7 +208,7 @@ const _tmpPaint = new THREE.Color();
 
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
-  // 꼭짓점마다 4바이트다. 방향처럼 네 번째 값은 자리를 맞추는 데만 쓴다.
+  // 꼭짓점마다 4바이트다. 네 번째 값은 255이고, 터치 기기의 난간 갓돌만 넓힐 쪽을 담는다(thin-parts.js 의 markLedge).
   // 무늬의 평균색으로 나눈 지붕 색은 1을 넘는다. 그런 색이 들어온 묶음만 반정밀도 실수(8바이트)로 담는다.
   colors = new Growing(Uint8Array);
 

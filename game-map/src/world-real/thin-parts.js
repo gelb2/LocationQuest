@@ -1,5 +1,5 @@
 // 정본: [한 화소보다 가는 것](../../../design/RENDERING-STRATEGY-CANON.md#한-화소보다-가는-것)
-import { AddEquation, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor } from 'three';
+import { AddEquation, CustomBlending, DataUtils, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor } from 'three';
 import { patchMaterial } from './lod.js';
 
 /** 그림 세로의 화소 수를 2로 나눈 값의 역수. 그림 크기를 정할 때 함께 적는다. */
@@ -42,6 +42,35 @@ const strips = `#include <begin_vertex>
     thinCover = 1. / thinGrow;
   }`;
 
+// 난간 위의 갓돌. 넓힐 쪽을 꼭짓점 색의 네 번째 바이트에 담는다: 255 는 넓히지 않고, 나머지는 바깥쪽 방향(한 바퀴의 127분의 1)의 두 배에 위 꼭짓점이면 1을 더한 수다.
+const ledge = { width: .3, height: .06 }, turns = 127;
+const ledges = `#include <begin_vertex>
+  thinCover = 1.;
+  #ifdef USE_COLOR_ALPHA
+    float thinCode = floor(color.a * 255. + .5);
+    if (thinCode < 254.) {
+      float thinAngle = floor(thinCode * .5) * ${2 * Math.PI / turns};
+      vec3 thinWay = vec3(cos(thinAngle), 0., sin(thinAngle)), thinRise = vec3(0., mod(thinCode, 2.) * 2. - 1., 0.);
+      vec4 thinAt = modelViewMatrix * vec4(transformed, 1.);
+      vec3 thinTurn = cross(mat3(modelViewMatrix) * vec3(-thinWay.z, 0., thinWay.x), rayTo(thinAt));
+      vec2 thinSeen = abs(vec2(dot(mat3(modelViewMatrix) * thinWay, thinTurn), dot(mat3(modelViewMatrix) * thinRise, thinTurn))) / max(length(thinTurn), 1e-4);
+      float thinGrow = clamp(pixelAt(thinAt) / max(dot(thinSeen, vec2(${ledge.width}, ${ledge.height})), 1e-5), 1., 16.);
+      transformed += (thinWay * ${ledge.width} + thinRise * ${ledge.height}) * .5 * (thinGrow - 1.);
+      thinCover = 1. / thinGrow;
+    }
+  #endif`;
+
+/** `batch` 에 방금 더한 갓돌(`first` 번째 꼭짓점부터)에 넓힐 쪽을 적는다. `out` 은 벽의 바깥쪽 방향, `at` 은 갓돌 단면의 가운데를 지나는 한 점이다. */
+export function markLedge(batch, first, [ox, oz], [x, y, z]) {
+  const places = batch.positions.array, colors = batch.colors, full = colors.Type === Uint8Array ? 1 : 0;
+  const code = (sign, up) => { const turn = Math.atan2(oz * sign, ox * sign) / (2 * Math.PI); return Math.round((turn - Math.floor(turn)) * turns) % turns * 2 + up; };
+  const codes = [code(-1, 0), code(-1, 1), code(1, 0), code(1, 1)].map(value => full ? value : DataUtils.toHalfFloat(value / 255));
+  for (let v = first; v < batch.positions.length / 3; v++) {
+    const outside = (places[v * 3] - x) * ox + (places[v * 3 + 2] - z) * oz > 0;
+    colors.array[v * 4 + 3] = codes[(outside ? 2 : 0) + (places[v * 3 + 1] > y ? 1 : 0)];
+  }
+}
+
 /** 화면에서 한 화소보다 가늘어지는 것을 한 화소 굵기로 그리고, 넓힌 만큼 뒤의 색에 옅게 섞는다.
  * 표본이 하나인 그림에서 가는 것은 화소 한가운데에 걸린 자리만 찍혀 점선이 된다. 넓이와 짙기의 곱이 같으므로 멀리서 보는 밝기도 같다.
  * 뒤의 것이 먼저 그려져 있어야 하므로 이 재질을 쓰는 메시는 `orderThin` 으로 다른 불투명한 것보다 뒤에 그린다. */
@@ -50,7 +79,7 @@ export function keepThin(material, kind) {
   Object.assign(material, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: SrcAlphaFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor });
   patchMaterial(material, 'thin-' + kind, shader => {
     shader.uniforms.pixelStep = pixelStep;
-    shader.vertexShader = (kind === 'boxes' ? 'attribute vec3 thinCore, thinReach;\n' : 'attribute vec4 across;\n') + pixelAt + shader.vertexShader.replace('#include <begin_vertex>', kind === 'boxes' ? boxes : strips);
+    shader.vertexShader = { boxes: 'attribute vec3 thinCore, thinReach;\n', strips: 'attribute vec4 across;\n', ledges: '' }[kind] + pixelAt + shader.vertexShader.replace('#include <begin_vertex>', { boxes, strips, ledges }[kind]);
     shader.fragmentShader = 'varying float thinCover;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a = thinCover;');
   });
   return material;
