@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
+import { preparationGuard, reopensFor } from './mapped/one-mode.js';
 import { regionAddress } from './mapped/mode-address.js';
 import { makeBeacon } from './world-real/beacon.js';
 import { makeRouteLine } from './world-real/route-line.js';
@@ -65,4 +66,22 @@ test('구역을 옮기면 주소에서 옛 자리를 지운다', () => {
   assert.deepEqual(Object.fromEntries(next), { city: 'seoul', view: '3d', region: 'gangnam', light: 'day' });
   const explorer = read('./mapped/explorer.js'), move = explorer.match(/async function moveRegion\(id\) \{[\s\S]*?\n  \}/)[0];
   assert.match(move, /history\.replaceState\(null,'',regionAddress\(location\.search,id\)\);/);
+});
+
+test('준비하다 닫힌 탭도 새로 연 페이지가 전투를 준비하면 그 뒤 모드를 같은 페이지에서 바꾼다', () => {
+  const kept = new Map([['lq:battle-preparing', '1']]), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) };
+  const guard = preparationGuard(store, new EventTarget()), turn = () => reopensFor({ touch: true, next: true, tiled: true, closed: guard.closed });
+  assert.equal(turn(), true, '아직 준비하지 못한 페이지');
+  guard.ready();
+  assert.equal(turn(), false);
+  assert.equal(preparationGuard(store, new EventTarget()).closed, false, '다음 페이지');
+  assert.match(read('./mapped/explorer.js'), /if\(candidate\.battleReady\)guard\.ready\(\);/);
+});
+
+test('준비가 끝난 뒤에도 그래픽 연결이 끊겨 다시 여는 표시는 남긴다', async () => {
+  const kept = new Map(), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) };
+  const guard = preparationGuard(store, new EventTarget());
+  guard.ready();
+  await guard.run(() => guard.keep());
+  assert.equal(preparationGuard(store, new EventTarget()).closed, true);
 });

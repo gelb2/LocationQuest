@@ -568,6 +568,7 @@ export function startMappedExplorer(configuration, boot, cover) {
         if(stale()){dispose(candidate);return;}
         if(graphicsLost)throw graphicsLost;
       }
+      if(candidate.battleReady)guard.ready();
       if (selected >= 0) candidate.focus(data.places.landmarks[selected]);
       if (restoring&&!keep) candidate.restore(kept.view);
       printStops();
