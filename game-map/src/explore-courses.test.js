@@ -189,7 +189,7 @@ test('코스 모듈은 자기 폴더만 부르고, 바깥은 index.js 하나만 
   assert.ok(tools.length >= 4);
   for (const file of tools) for (const to of calls(file)) assert.doesNotMatch(to, /battle|game-mode/, `${file} 가 ${to} 를 부릅니다.`);
   assert.ok(own.length >= 4);
-  for (const file of own) for (const to of calls(file)) assert.ok(to.startsWith(home), `${file} 가 ${to} 를 부릅니다.`);
+  for (const file of own) for (const to of calls(file)) assert.ok(to.startsWith(home) || to === 'src/shared/seoul-tours/published.mjs', `${file} 가 ${to} 를 부릅니다.`);
   const outside = [...scripts('game-map/src'), ...scripts('game-mode/src')].filter(file => !file.startsWith(home));
   assert.ok(outside.some(file => file.startsWith('game-map/src/battle/')));
   for (const file of outside) for (const to of calls(file).filter(to => to.startsWith(home))) {

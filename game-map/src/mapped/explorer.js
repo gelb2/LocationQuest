@@ -91,7 +91,8 @@ export function startMappedExplorer(configuration, boot, cover) {
 
   async function prepareEntry(scene, signal) {
     if(!scene.flyingOver)throw new Error('서울 첫 비행을 시작하지 못했습니다.');
-    const operation=import('../battle/operation.js').then(({prepareOperation,prepareOperationScreen})=>{
+    const operation=import('../battle/operation.js').then(async({courseReady,prepareOperation,prepareOperationScreen})=>{
+      await courseReady();
       if(!preparedOperation||preparedOperation.signal.aborted)return prepareOperation({index:tileIndex,city,base,signal});
       prepareOperationScreen(preparedOperation,city);
       return preparedOperation;

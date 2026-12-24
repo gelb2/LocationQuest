@@ -11,6 +11,7 @@ import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
+import { courseReady } from './argos-course.js';
 import { openLanguage } from './copy/index.js';
 import { loadTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
@@ -52,7 +53,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const assets = arrivalAssets(arrival.signal);
   // 운영 화면에서 내보낸 뉴스·무전 문구. 3초 안에 받지 못하면 저장소 문구다.
   const tickerCopy = loadTickerCopy(arrival.signal);
-  await openLanguage();
+  await Promise.all([openLanguage(), courseReady()]);
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
   const hud = openHud(renderer.domElement, tiles.city);

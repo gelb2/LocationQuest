@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { epsg5186 } from '../mapped/tile-index.js';
+import { course, courseReady } from './argos-course.js';
 import { argosPlans, finalColor, routeDistance } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
 import { roadSession } from './road-session.js';
@@ -12,6 +13,7 @@ import { languageList, openLanguage, placeName, relabel, say, stopCount } from '
 import '../pick-list.css';
 import './operation.css';
 
+export { courseReady };
 const routeIds = ['short', 'middle', 'long', 'custom'];
 
 function operationFrame(index) {
@@ -77,6 +79,7 @@ export function prepareOperationScreen(assets, city) {
 
 export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory }) {
   const own = !prepared || prepared.signal?.aborted;
+  await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
   let screen;
   try {
@@ -131,7 +134,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const labels = mapDongLabels(ctx, places, argos.candidates, visited);
   let desktopLabels;
   let clock, preview;
-  let origin = initial, fresh = false, selected = 'middle', custom = [], resumed, rows, snapped, result, customMode = false;
+  let origin = initial, fresh = false, selected = course.autoPlan, custom = [], resumed, rows, snapped, result, customMode = false;
   let openArmory, currentId = 0, expired = false, timer, failed = false, fit = 1, scale = 1, x = 0, z = 0, width = 0, height = 0;
   const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
     const button = document.createElement('button');
@@ -356,7 +359,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     custom = saved.plan === 'custom' ? resumed.stops.slice(0, -1) : [];
     selected = saved.plan; customMode = selected === 'custom'; compute();
   };
-  find('[data-fresh]').onclick = () => { fresh = true; origin = initial; selected = 'middle'; customMode = false; custom = []; resumed = undefined; compute(); };
+  find('[data-fresh]').onclick = () => { fresh = true; origin = initial; selected = course.autoPlan; customMode = false; custom = []; resumed = undefined; compute(); };
   return {
     prepare() {
       dialog.dataset.preparing = '';
