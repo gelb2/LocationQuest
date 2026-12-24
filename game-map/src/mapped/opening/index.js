@@ -126,6 +126,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
   /** `keep` 은 지금 화면을 그대로 두고 그 뒤에서 여는 것이다. 바꾸는 막이 `commit` 이나 `rollback` 으로 끝낸다. `there` 는 열면서 볼 위도와 경도다. */
   async function choose(next, keep = false, there) {
     if (!['2d', '3d'].includes(next) || loading === next || (!keep && now.mode === next && now.renderer)) return;
+    page.leaving();
     if (next === '2d' && page.refuses2d(now.renderer)) await never();
     const first = ++generation === 1, ticket = generation;
     if (next === '3d' && parked) return unpark(keep, there);

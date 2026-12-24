@@ -61,6 +61,8 @@ const courses = [
   ['탐색', '평면으로…', '전환…!투입@투입', '입체로…'], ['탐색 구역', '구역…', '장소', '평면으로…', '구역…', '입체로…', '위치'], ['평면', '입체로~', '평면으로~', '입체로~', '연결 끊김', '그냥…'], ['전투', '연결 끊김', '숨김@새 판', '전환…', '전환…@투입'], ['전투 손', '연결 끊김', '전환…', '평면으로…', '입체로…', '전환…@투입'],
   ['첫 화면', '첫 화면 투입…@미리+무장고+투입', '전환…'], ['평면 서울', '주소 지도', '입체로~', '뒤로~', '앞으로…'],
   ['고르기', '그냥…', '주소 지도', '전환…@투입'], ['탐색', '엶!지도 만들기:파일 없음', '전환…@투입'], ['탐색', '엶!지도 만들기:형식'], ['탐색 구역', '엶!지도 만들기:그래픽 없음', '다시 열기'], ['조각 없이', '엶!구역 자료:자료', '다시 열기'], ['평면', '입체로…!평면1.destroy', '평면으로…!지도 만들기:모듈 없음'], ['탐색', '숨김@새 판', '전환…@투입', '전환…'], ['첫 화면', '저장 거부', '첫 화면 탐색…', '전환…@투입', '연결 끊김', '새로 고침'],
+  // 관광코스를 보다가 장소·구역·지도·모드를 바꾼다.
+  ['탐색', '위치', '코스', '코스 표식', '위치', '구역…', '코스 표식'], ['탐색', '코스', '전환…@투입', '코스 표식', '전환…', '코스', '뒤로…'], ['탐색 구역', '코스', '평면으로…', '입체로…', '코스', '코스', '주소 지도'], ['첫 화면', '첫 화면 탐색…', '코스', '뒤로…', '앞으로…', '코스', '전환…!투입@투입'], ['탐색', '코스', '장소…', '코스', '장소…', '코스', '장소…'], ['광주', '코스'],
 ];
 
 async function session(kind, seed, each, course) {
@@ -118,6 +120,21 @@ async function session(kind, seed, each, course) {
   };
   kit.mountTimeline = (home, { battle, clock: first, change }) => { say('시간 막대', battle, first); sight.bar = change; return spy('막대'); };
   kit.regionList = (regions, now, move) => { say('구역 목록', regions.length, now); const list = tab.document.createElement('div'); list.className = 'region-list'; list.dataset.now = now; list.call = text => { list.dataset.called = text; }; list.open = on => say('목록 폄', on); sight.move = move; sight.regions = regions; return list; };
+  // 관광코스는 지도에 시키는 일만 한다. 화면은 explore-courses.test.js 가 본다.
+  sight.tour = undefined;
+  kit.mountCourses = ({ map, closePlaces }) => {
+    let places;
+    return sight.tour = {
+      get open() { return Boolean(places); },
+      begin() {
+        if (!map.ready()) return '준비 안 됨';
+        closePlaces(); places = [[37.5700, 126.9820], [37.5760, 126.9850]].map((at, i) => ({ id: '코스-' + i, title: '코스 ' + i, source: '자료', point: map.point(...at) }));
+        map.show(places, places[0].point); map.height(...places[0].point); map.route(places.map(place => place.point)); map.focus(places[0]); return '';
+      },
+      pick(index) { if (!places) return false; say('코스가 받음', index); if (places[index]) map.focus(places[index]); return true; },
+      end() { if (!places) return; say('코스 끝', map.ready()); if (map.ready()) { map.route(); map.back(); } places = undefined; },
+    };
+  };
   kit.mountIdle = () => ({ start() {}, wake() {} }); kit.openSoundSettings = () => say('소리 설정');
   kit.loadTileIndex = async base => { say('조각 목록', base); await wait(20); trip('조각 목록'); return indexes[base]; };
   kit.loadTileAreas = async base => { say('동네 이름', base); await wait(40); if (seed === 3) return null; return { cells: 1, names: ['가동', '나동', '다동'], tiles: Object.fromEntries(Object.keys(indexes[base].tiles).map((id, i) => [id, String(i % 3)])) }; };
@@ -209,6 +226,8 @@ async function session(kind, seed, each, course) {
     말: [() => true, async () => { tab.window.dispatchEvent(new Event('lq:language')); await run(1); }], '탭 되살림': [() => true, async () => { tab.window.dispatchEvent(new Event('pagehide', { persisted: true })); await run(1); }],
     '새로 고침': [() => rare(.4), async () => { tab.window.location.reload(); }], '저장 거부': [() => rare(.3), async () => { kit.refuse = !kit.refuse; }], 끊김: [() => rare(.3), async () => { sight.offline = !sight.offline; }],
   };
+  // 차례에 적었을 때만 하는 일. 고르기에 넣으면 앞의 기록이 모두 달라진다.
+  const asked = { 코스: [mapped, async () => { const said = sight.tour ? sight.tour.begin() : '코스 없음'; await run(2); return said; }], '코스 표식': [mapped, async () => { sight.choose(1); await run(2); }] };
   // 세 번째 판은 여는 도중에 고장 난다. 되풀이되는 고장은 두 번째 열 때도 난다.
   let bad = '';
   if (course?.[0].startsWith('엶!')) bad = fail(course.shift().slice(2), 9, '자료');
@@ -224,7 +243,7 @@ async function session(kind, seed, each, course) {
   const names = Object.keys(acts);
   for (let i = 0; i < (course ? course.length + 4 : 26); i++) {
     told = /^(?<name>[^~…!@]+)(?<wait>[~…])?(?:!(?<fault>[^@]+))?(?:@(?<script>.+))?$/.exec(first[i] ?? '')?.groups ?? {};
-    const name = told.name ?? pick(names), [may, act] = acts[name];
+    const name = told.name ?? pick(names), [may, act] = acts[name] ?? asked[name];
     if (!may()) { if (course && told.name) tell(name, '못 함'); continue; }
     let result; try { result = await act(); } catch (error) { result = '오류 ' + error.message; if (process.env.EXPLORE_PAGE_WHY) process.stderr.write(error.stack + '\n'); }
     broken.clear(); tell(first[i] ?? name, (result ?? '') + await settle());

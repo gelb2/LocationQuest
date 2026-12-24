@@ -110,6 +110,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   });
   const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen, page: {
     settled, modules: mapModules, region: () => explore.titles.region.id, goal: () => explore.guide.goalId,
+    leaving: () => explore.leave(),
     refuses2d(renderer) {
       if (!reopensFor2d({ touch: apart, battleReady: renderer?.mode?.battleReady })) return false;
       const address = new URLSearchParams(location.search); address.set('view', '2d');
@@ -131,10 +132,10 @@ export function startMappedExplorer(configuration, boot, cover) {
     forget() { explore.stops.drop(); explore.guide.reset(); },
     restored: place => explore.guide.keep(place),
     make(module, mount, { next, data, ring, signal, tiled, index, opened, first, there, view }) {
-      const { select } = explore, time = day.sun(next), at = there ?? over;
-      if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), index => select(index), { city, region: explore.titles.region });
-      if (!tiled) return module.makeMappedWorld(mount, data, select, signal, time, files.ring(explore.titles.region.id, data));
-      return module.makeMappedWorld(mount, data, select, signal, time, undefined, {
+      const { press } = explore, time = day.sun(next), at = there ?? over;
+      if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), index => press(index), { city, region: explore.titles.region });
+      if (!tiled) return module.makeMappedWorld(mount, data, press, signal, time, files.ring(explore.titles.region.id, data));
+      return module.makeMappedWorld(mount, data, press, signal, time, undefined, {
         index, region: opened, base, city, board, battle: modes.battle, operation: modes.battle ? history.state?.argosOperation : undefined, battleReady: Boolean(chrome), flyover: boot?.looking,
         recovery: first && recovery, view, at: at && map.frame().point(at[1], at[0]) }, { mode: module.battleOnMap });
     },
@@ -168,8 +169,8 @@ export function startMappedExplorer(configuration, boot, cover) {
       modes.visits.resume();
     },
   } });
-  const explore = openExplore({ city, region: first, chrome, stage, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
-    map: { view: map.view, frame: map.frame, areas: files.areas, moveTo: map.moveTo, fixed: board,
+  const explore = openExplore({ city, region: first, chrome, stage, host, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
+    map: { view: map.view, frame: map.frame, areas: files.areas, moveTo: map.moveTo, fixed: board, busy: () => modes.switching || Boolean(map.loading),
       places: async id => { await settled; return files.places(id); }, streets: async () => { await settled; return files.scene(explore.titles.region.id); } },
     elsewhere(id) {
       const address = new URLSearchParams(location.search);
@@ -178,7 +179,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center) => mapModeAddress(location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });

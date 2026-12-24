@@ -23,6 +23,8 @@ export function stopList({ box, status, choose }) {
     /** 다른 자료의 장소로 바꾼다. */
     drop() { clear(); selected = -1; },
     pick(index) { selected = index; },
+    /** 아무 장소도 고르지 않은 것으로 되돌린다. */
+    unpick() { selected = -1; for (const button of buttons) button.setAttribute('aria-pressed', 'false'); },
     /** 고른 장소를 단추와 상태 줄에 적는다. */
     mark(place) {
       buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));

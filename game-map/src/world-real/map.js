@@ -196,6 +196,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       tiled: Boolean(tiles),
       /** Where the camera looks on the ground, in the scene's metres. */
       looking() { const { x, z } = flight.now?.target ?? cameras.target; return [x, z]; },
+      /** 그 자리에서 사람이 서는 높이. */
+      height: (x, z) => world.travelAt(x, z),
       refresh: gate.mark,
       light: setLight, flow: light.move,
       destroy: lifetime.close,
