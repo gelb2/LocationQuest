@@ -11,7 +11,8 @@ import { inflate } from '../mapped/load-scene.js';
 import { zipped } from '../mapped/building-settings.js';
 import { touch } from './picture-size.js';
 
-let worker, asked = 0, idle;
+// `failures` 는 답을 한 번도 받지 못하고 이어서 죽은 작업자의 수다.
+let worker, asked = 0, idle, failures = 0;
 
 /** 길 평면도는 색 세 칸만 읽는다. 터치 기기는 텍셀 2바이트(RGB565)로 올린다: 크기는 그대로이고 한 칸 값의 차이는 255 가운데 4 이하다. */
 function streetPicture(plan) {
@@ -67,6 +68,7 @@ function planWorker() {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
     worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() });
     worker.onmessage = ({ data }) => {
+      failures = 0;
       const job = waiting.get(data.id);
       if (!job) { discard(data); return; }
       waiting.delete(data.id);
@@ -74,7 +76,9 @@ function planWorker() {
       if (data.error) job.reject(new Error(data.error));
       else job.resolve(data);
     };
-    worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate(); worker = null; };
+    worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate();
+      // 다음 일에서 새로 만든다. 두 번 이어서 죽으면 이 기기에서는 작업자를 쓰지 않는다.
+      worker = ++failures < 2 ? undefined : null; };
   } catch {
     worker = null;
   }

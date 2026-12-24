@@ -50,3 +50,8 @@ def check_failures(request, query, origin, operator_cookie, db_log):
     if held == "1":
         query("INSERT INTO account_roles VALUES (md5('player')::uuid, 'place_admin')")
     print(f"휴대폰 400대가 함께 보낸 오류를 DB에 {writes}번 나누어 저장했습니다. 종류·화면·브라우저·앱 판본·시각만 남고 30일 뒤 지워졌습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

@@ -1,53 +1,14 @@
 <p><a href="README.md">한국어</a> | <b>English</b></p>
 
-<p><b>Contact</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
-
-# New Mode and Optimization in Progress
-
-[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
-
-[What the Seoul map completion report measured](research/SEOUL-AI-REPORTS-20261222.md) · Korean report with original research links and [data for 32 areas](research/SEOUL-AI-REPORTS-20261222.csv)
-
-Someone asked me to build a 3D map of Gyeonggi Province in the browser for 1 million won, so I dropped it. I then offered to hand over all the source code for 3 million, and they confessed they had actually been asking me to build it with no capital at all. So I told them to just go, and, set on seeing it through to the very end, I put in Seoul's data, whittled it down, added a free-roam mode and a battle mode, and put this project up. I judge that it is past the PoC stage and has reached the level of debugging and optimization, so I am making it public.
-
-CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
-
-## I leave the verdict to Reddit
-
-I honestly don't know how good my project is. We live in a time when people say you can crank out GTA6 and all of New York City in 10 minutes, as a web game or diorama page that holds 60 fps. So I won't judge it myself. I made this repository public and posted it on Reddit. Take a look at [the Reddit thread](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>) and judge for yourself.
-
-<details open>
-<summary>Reddit comments (December 16, 2026)</summary>
-
-<img src="records/reddit-20261216/who-bit-the-soap.jpg" alt="who_bit_the_soap says the river and building density look great for something called failed, with a reply" width="520">
-
-<img src="records/reddit-20261216/lazd-failure.jpg" alt="lazd asks what made it a failure and whether bridges were the reason, with a reply" width="520">
-
-<img src="records/reddit-20261216/lazd-data.jpg" alt="lazd asks about the data sources and scaling worldwide" width="520">
-
-<img src="records/reddit-20261216/invalidusername.jpg" alt="_invalidusername generates about 95% of buildings procedurally and models only unique ones" width="520">
-
-<img src="records/reddit-20261216/invalidusername-editor.jpg" alt="_invalidusername recommends building the editor and the procedural part first, with the preceding reply" width="520">
-
-<img src="records/reddit-20261216/johannesbonn.jpg" alt="JohannesBonn shares lessons from a driving game set in Bonn and suggests dropping per-building verification and choosing a style" width="520">
-
-</details>
-
-The suggestions were checked against the code. [Technical review](en/records/REDDIT-REVIEW-20261216.en.md)
-
-## PR received from Reddit
-
-The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). A copy with its full commit history is at [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md) · [Optimization analysis](en/records/LQM-ANALYSIS-20261219.en.md) · [Game mode plan](en/records/GAME-MODE-PLAN-20261219.en.md)
-
-Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
-
-**Status**
+**Status** · New Mode and Optimization in Progress
 
 > Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
 
 <div align="center">
 
-<h1>LocationQuest</h1>
+# LocationQuest
+
+[안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
 <p><b>A 3D project in the browser: roam all of Seoul freely, or smash the whole thing</b></p>
 
@@ -75,7 +36,7 @@ Thank you to the owner of that GitLab project. If I am still alive next year, I 
 
 Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
 
-[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [License](#license)
+[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
 
 ## Intro Video
 
@@ -331,6 +292,8 @@ The map data includes 523 candidate places in Namsan, but checking each building
 
 ## Documentation
 
+[What the Seoul map completion report measured](research/SEOUL-AI-REPORTS-20261222.md) · Korean report with original research links and [data for 32 areas](research/SEOUL-AI-REPORTS-20261222.csv)
+
 | What you want to do | What to read |
 | --- | --- |
 | See how map generation, quests, and reviews are implemented | [Technical implementation record](en/records/PROJECT-20261216.en.md) |
@@ -351,6 +314,43 @@ The map data includes 523 candidate places in Namsan, but checking each building
 When research began on 2026-12-02, the repository contained 0 working files and only `.git`. The existing initial commit was `e16796aa`, and the branch was develop. The source material work took place in the `research/feasibility-inventory-20261202` branch. Existing GameDev projects and research were compared as a basis for building the maps, and screenshots and videos received on 2026-12-02 were reviewed to see how missions set in real-world locations could be built. [Review of the supplied screenshots and videos](en/records/FIELD-QUEST-REVIEW-20261202.en.md)
 
 </details>
+
+## A Word from the Developer
+
+Someone asked me to build a 3D map of Gyeonggi Province in the browser for 1 million won, so I dropped it. I then offered to hand over all the source code for 3 million, and they confessed they had actually been asking me to build it with no capital at all. So I told them to just go, and, set on seeing it through to the very end, I put in Seoul's data, whittled it down, added a free-roam mode and a battle mode, and put this project up. I judge that it is past the PoC stage and has reached the level of debugging and optimization, so I am making it public.
+
+CRUD, MSA, clean architecture, hexagonal architecture: we live in an age when one click supposedly gets you all of it, web, iOS, Android, and server included. I heard somewhere that being a developer these days is no different from getting your face tattooed in America, or an irezumi across your back in Japan. So I figured I might as well go for 3D, supposedly the most brutal thing you can do on the web. I wanted to see it through to the bitter end: how much of what do you have to rework before it runs, right up to the limit where a mobile browser's memory blows out? Mixed into this project are the greed to put an entire city in a browser, the stubbornness to finish a game I designed myself from start to finish, and one last desperate struggle to push all the way through what they say is the hardest territory on the web.
+
+<p><b>Contact</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
+
+## I leave the verdict to Reddit
+
+I honestly don't know how good my project is. We live in a time when people say you can crank out GTA6 and all of New York City in 10 minutes, as a web game or diorama page that holds 60 fps. So I won't judge it myself. I made this repository public and posted it on Reddit. Take a look at [the Reddit thread](<https://www.reddit.com/r/threejs/s/b5tFcuCAKw>) and judge for yourself.
+
+<details open>
+<summary>Reddit comments (December 16, 2026)</summary>
+
+<img src="records/reddit-20261216/who-bit-the-soap.jpg" alt="who_bit_the_soap says the river and building density look great for something called failed, with a reply" width="520">
+
+<img src="records/reddit-20261216/lazd-failure.jpg" alt="lazd asks what made it a failure and whether bridges were the reason, with a reply" width="520">
+
+<img src="records/reddit-20261216/lazd-data.jpg" alt="lazd asks about the data sources and scaling worldwide" width="520">
+
+<img src="records/reddit-20261216/invalidusername.jpg" alt="_invalidusername generates about 95% of buildings procedurally and models only unique ones" width="520">
+
+<img src="records/reddit-20261216/invalidusername-editor.jpg" alt="_invalidusername recommends building the editor and the procedural part first, with the preceding reply" width="520">
+
+<img src="records/reddit-20261216/johannesbonn.jpg" alt="JohannesBonn shares lessons from a driving game set in Bonn and suggests dropping per-building verification and choosing a style" width="520">
+
+</details>
+
+The suggestions were checked against the code. [Technical review](en/records/REDDIT-REVIEW-20261216.en.md)
+
+## PR received from Reddit
+
+The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). A copy with its full commit history is at [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md) · [Optimization analysis](en/records/LQM-ANALYSIS-20261219.en.md) · [Game mode plan](en/records/GAME-MODE-PLAN-20261219.en.md)
+
+Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
 
 ## License
 

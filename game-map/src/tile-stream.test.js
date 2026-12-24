@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRetireFlight, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests, outOfReach, tileReach } from './world-real/tile-stream.js';
+import { canRetireFlight, dropEarly, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests, tileReach, trimLaunch, outOfReach } from './world-real/tile-stream.js';
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
@@ -302,4 +302,21 @@ test('위에서 볼 때 여는 조각은 어디를 보아도 터치 기기의 �
   for (let x = 0; x < size; x += 20) for (let z = 0; z < size; z += 20) most = Math.max(most, across(x) * across(z));
   assert.equal(most, 9);
   assert.ok(most + 1 <= 11);
+});
+
+test('미리 받다 버린 조각은 받은 압축본을 풀로 돌려주고, 앞길에 남은 조각만 길에서 빠질 때까지 둔다', () => {
+  const loads = new Map(), returned = [], released = [];
+  for (const id of ['a', 'b', 'c']) loads.set(id, { controller: new AbortController(), packedLayers: new Map([['roads', id + '1'], ['water', id + '2']]) });
+  const kept = [...loads.values()], waiting = new Set(loads.keys());
+  const drop = id => dropEarly(loads, id, { settings: { release: each => released.push(each) }, recycle: packed => returned.push(packed) });
+  trimLaunch(waiting, loads, ['b', 'c'], drop);
+  assert.deepEqual([[...waiting], [...loads.keys()]], [['b', 'c'], ['b', 'c']]);
+  assert.deepEqual([returned, released], [['a1', 'a2'], ['a']]);
+  assert.ok(kept[0].controller.signal.aborted && !kept[0].packedLayers.size);
+  // 전투가 b를 짓기 시작했다. 넘겨준 압축본은 조각의 것이다.
+  loads.delete('b');
+  trimLaunch(waiting, loads, ['b'], drop);
+  assert.deepEqual([waiting.size, loads.size], [0, 0]);
+  assert.deepEqual([returned, released], [['a1', 'a2', 'c1', 'c2'], ['a', 'c']]);
+  assert.ok(!kept[1].controller.signal.aborted && kept[1].packedLayers.size === 2);
 });

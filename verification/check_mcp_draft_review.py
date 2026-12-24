@@ -142,3 +142,8 @@ def check_mcp_draft_review(request, query, origin, cookie, fixture_id):
                   DELETE FROM operator_accounts WHERE account_id IN ({accounts})""")
     print("운영 MCP 초안 검토: 저장은 게시하지 않음(초안 판본 1, 코스 0개), 도구에 게시 없음, 초안 목록에서 AI 앱 초안만 앱·저장 시각·연결 상태로 구분, "
           "초안 화면의 앱·연결 ID·승인한 편집자·연결 중/끝남/끊김, 게시 권한 없는 편집자 403, 다른 미리보기 해시 409, CMS 미리보기 해시로 게시 201.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")
