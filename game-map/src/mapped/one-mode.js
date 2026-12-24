@@ -5,9 +5,9 @@ import { touch } from '../world-real/picture-size.js';
 export const oneMode = () => touch;
 
 /** 모드를 바꿀 때 페이지를 새로 열어 메모리를 모두 놓아야 하는 경우. `tiled` 는 지금 보는 지도가 3D 조각 지도인지다.
- * `broken` 은 이 페이지에서 전투 준비가 실패했던 것, `closed` 는 이 탭이 전투를 준비하다 닫혔던 것이다. */
-export const reopensFor = ({ touch, next, tiled, broken, closed }) =>
-  Boolean(next && broken || touch && (closed || next && !tiled));
+ * `outdated` 는 켜 둔 사이 새 판이 나온 것, `broken` 은 이 페이지에서 전투 준비가 실패했던 것, `closed` 는 이 탭이 전투를 준비하다 닫혔던 것이다. */
+export const reopensFor = ({ touch, next, tiled, broken, closed, outdated }) =>
+  Boolean(outdated || next && broken || touch && (closed || next && !tiled));
 
 /** 터치 기기는 2D 지도를 3D 지도와 전투 위에 겹쳐 두지 않는다. */
 export const reopensFor2d = ({ touch, battleReady }) => Boolean(touch && battleReady);

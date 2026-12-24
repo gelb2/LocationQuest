@@ -1,5 +1,5 @@
 /* 정본: [타임랩스](../../../design/LIGHTING-EFFECTS-CANON.md#타임랩스). 자리: 여기는 시계의 모양, 탐색은 explore.css, 전투는 battle/battle.css 에 있다. */
-#timeline{--t-ink:#eef2ee;--t-dim:#9aaba6;--t-line:#33434a;--t-accent:#fac84d;--t-face:rgba(14,20,22,.9);--t-edge:rgba(238,242,238,.2);
+#timeline{--t-ink:#eef2ee;--t-dim:#9aaba6;--t-line:#33434a;--t-accent:#fac84d;--t-face:rgba(14,20,22,.9);--t-edge:rgba(233,240,235,.32);--t-crown:#0e1416;
   --dial:clamp(128px,16cqmin,160px);--crown:26px;
   position:absolute;right:24px;bottom:max(24px,var(--safe-bottom));z-index:5;width:calc(var(--dial)*.76 + 60px);height:calc(var(--dial) + var(--crown));
   color:var(--t-ink);font-size:12px;line-height:1;text-align:center;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:none}
@@ -17,20 +17,22 @@
 .time-dial i{position:absolute;left:50%;bottom:50%;transform-origin:50% 100%;pointer-events:none;background:linear-gradient(to top,transparent var(--from),var(--t-ink) var(--from))}
 .time-dial .time-hour{--from:67%;width:5px;margin-left:-2.5px;height:36.5%}
 .time-dial .time-minute{--from:59%;width:2px;margin-left:-1px;height:41.5%}
-#timeline[data-playing=true] .time-dial i{will-change:transform}
 .time-now{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:4px;pointer-events:none}
 .time-now span{font-size:17px;font-variant-numeric:tabular-nums}
 .time-now small{font-size:10px;color:var(--t-dim)}
 /* 위쪽 꼭지. 누르는 자리는 44px 이고 보이는 꼭지는 그 아래쪽이다. */
 #timeline .time-play{left:calc(var(--dial)/2 - 24px);top:-12px;width:48px;height:44px;min-width:0;z-index:1}
-#timeline .time-play::before{content:'';position:absolute;left:8px;right:8px;top:13px;height:24px;border:1px solid var(--t-edge);border-radius:4px;background:#0e1416}
-#timeline .time-play svg{position:relative;width:12px;height:12px;top:3px}
-#timeline .time-play:hover,#timeline[data-playing=true] .time-play,#timeline .time-speed:hover{color:var(--t-accent)}
-#timeline .time-speed{left:calc(var(--dial)*.76 + 16px);bottom:0;width:44px;height:44px;min-width:0;border:1px solid var(--t-edge);border-radius:50%;background:var(--t-face);font-size:10px;line-height:1.15;color:var(--t-dim);word-break:keep-all}
+#timeline .time-play::before{content:'';position:absolute;left:7px;right:7px;top:12px;height:26px;box-sizing:border-box;border:1px solid var(--t-edge);border-radius:13px;background:var(--t-crown)}
+#timeline .line-icon{position:relative;width:15px;height:15px;top:3px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#timeline[data-playing=true] .time-play::before{border-color:var(--t-accent)}
+#timeline .time-play:active::before,#timeline .time-speed:active{border-color:var(--t-accent);background:var(--t-accent)}
+#timeline :is(.time-play,.time-speed):active{color:#14100a}
+#timeline .time-play:hover:not(:active),#timeline[data-playing=true] .time-play:not(:active),#timeline .time-speed:hover:not(:active){color:var(--t-accent)}
+#timeline .time-speed{left:calc(var(--dial)*.76 + 16px);bottom:0;width:44px;height:44px;min-width:0;border:1px solid var(--t-edge);border-radius:50%;background:var(--t-face);font-size:10px;font-weight:600;line-height:1.15;color:var(--t-ink);word-break:keep-all}
 #timeline .time-key{display:none}
 /* 접힌 시계와 꼭지는 끌어 옮긴다. 브라우저의 화면 밀기가 끌기를 가로채지 않는다. */
 #timeline button:is(.time-key,.time-play){touch-action:none}
 #timeline[data-dragging] button{cursor:grabbing}
 /* 끄는 동안에는 조작 단추 위로 지나간다. 전투의 지도 상자가 따로 쌓는 순서를 그동안 푼다. */
 #timeline[data-dragging]{z-index:42}
-body[data-battle]:has(#timeline[data-dragging]) .stage{position:absolute;isolation:auto}
+body[data-battle][data-clock-drag] .stage{position:absolute;isolation:auto}

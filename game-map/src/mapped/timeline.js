@@ -26,6 +26,7 @@ SOFTWARE.
 */
 import { clockAfter, clockText, partOfDay, sunAt } from '../sun-path.js';
 import { say } from '../battle/copy/index.js';
+import { ownIcon } from '../battle/icons.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 import { dialGrip, hourTurn, minuteTurn, sunSpan } from './clock-dial.js';
 import { movableClock } from './clock-place.js';
@@ -35,8 +36,7 @@ import './timeline.css';
 export const speeds = [[1, '1분/초'], [10, '10분/초'], [60, '1시간/초'], [240, '4시간/초']];
 const kept = 'lq-time-speed';
 const steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }, hours = { PageUp: 60, PageDown: -60 };
-const icon = path => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>`;
-const icons = { play: icon('M3 1.8v8.4L10 6z'), pause: icon('M3 2h2v8H3zM7 2h2v8H7z') };
+const icons = { play: ownIcon('resume'), pause: ownIcon('pause') };
 const ticks = Array.from({ length: 12 }, (_, hour) => `<path d="M60 10v${hour % 3 ? 3 : 6}" transform="rotate(${hour * 30} 60 60)"/>`).join('');
 
 /** 시계를 `home` 에 단다. 시각({ day, minute })을 옮기거나 흐를 때마다 `change` 가 받는다.
@@ -76,7 +76,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     minuteHand.style.transform = `rotate(${minuteTurn(now)}deg)`;
     if (dayDrawn !== day || halfDrawn !== now < 720) {
       const { rise, set } = sunAt(day, 720), [from, length] = sunSpan(now, rise, set);
-      if (dayDrawn !== day) dial.title = word('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) });
+      if (dayDrawn !== day) dial.setAttribute('aria-description', word('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) }));
       dayDrawn = day; halfDrawn = now < 720;
       sun.setAttribute('stroke-dasharray', `${length} 720`);
       sun.setAttribute('transform', `rotate(${from / 2 - 90} 60 60)`);
@@ -110,9 +110,9 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     nameKeys();
   }
   function nameKeys() {
-    play.title = word(playing ? '멈춤' : '시간 흐르게 하기'); play.setAttribute('aria-label', play.title);
-    pace.textContent = word(speeds[speed][1]); pace.title = word('시간이 흐르는 속도');
-    pace.setAttribute('aria-label', pace.title + ' ' + pace.textContent);
+    play.setAttribute('aria-label', word(playing ? '멈춤' : '시간 흐르게 하기'));
+    pace.textContent = word(speeds[speed][1]);
+    pace.setAttribute('aria-label', word('시간이 흐르는 속도') + ' ' + pace.textContent);
   }
   function speech() {
     watch.setAttribute('aria-label', word('지도의 시각')); dial.setAttribute('aria-label', word('시각'));
@@ -121,6 +121,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
   }
   function open(on) {
     watch.toggleAttribute('data-open', on);
+    document.body.toggleAttribute('data-clock-open', on);
     key.setAttribute('aria-expanded', String(on));
     mover.settle();
   }

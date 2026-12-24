@@ -7,7 +7,7 @@ const missingModule = /Importing a module script failed|dynamically imported mod
 export const lostFile = error => error?.status === 404 || missingModule.test(error?.message ?? '');
 
 /** 지금 페이지를 이루는 첫 모듈의 이름. 배포할 때마다 달라진다. */
-const releaseOf = page => page.querySelector('script[type=module][src]')?.getAttribute('src');
+export const releaseOf = page => page.querySelector('script[type=module][src]')?.getAttribute('src');
 
 /** 같은 배포판에서는 한 번만 참이다. 새로 불러와도 실패하면 거짓이라 되풀이하지 않는다. */
 export function shouldReload(error, { page = document, store = () => sessionStorage } = {}) {
@@ -78,5 +78,13 @@ export function reloadInFront(page = document, place = location, wait = setTimeo
     return;
   }
   place.reload();
-  wait(() => { if (!page.hidden) place.replace(place.href); }, 4000);
+  wait(() => {
+    if (page.hidden) reloadInFront(page, place, wait);
+    else place.replace(place.href);
+  }, 4000);
+}
+
+/** 지도가 열리지 않았거나 다시 열린 까닭을 센다. 브라우저 종류와 판만 함께 남는다. */
+export function tellFailure(kind) {
+  fetch('/api/failures', { method: 'POST', keepalive: true, body: JSON.stringify({ failures: [kind + ' game-map'] }) }).catch(() => {});
 }

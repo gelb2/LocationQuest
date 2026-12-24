@@ -71,12 +71,22 @@ export function operationStart(operation, index, region) {
 }
 
 export function operationClock(now, duration = 10000) {
-  const ends = now + duration;
-  let running = true;
+  let ends = now + duration, running = true, held = false;
   return {
     stop() { running = false; },
-    read(at) { return running ? Math.max(0, Math.ceil((ends - at) / 1000)) : undefined; },
+    /** 화면이 가려진 동안은 세지 않는다. */
+    hold() { held = true; },
+    /** 처음부터 새로 센다. */
+    restart(at) { held = false; ends = at + duration; },
+    read(at) { return running ? Math.max(0, Math.ceil((held ? duration : ends - at) / 1000)) : undefined; },
   };
+}
+
+/** 다른 앱에 갔다 오면 10초를 새로 센다. */
+export function holdWhileHidden(clock, page, signal, now = () => performance.now()) {
+  const follow = () => { if (page.hidden) clock.hold(); else clock.restart(now()); };
+  page.addEventListener('visibilitychange', follow, { signal });
+  if (page.hidden) clock.hold();
 }
 
 export function operationLog({ automatic, origin, names, metres }) {
