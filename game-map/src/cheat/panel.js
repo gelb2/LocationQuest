@@ -69,7 +69,7 @@ export function mountPanel({ gate, run, stop }) {
     const { frame, seen, steps = {} } = row, missed = Object.keys(steps).filter(name => steps[name] === false).map(name => words[name] ?? name);
     const item = make('div', { className: 'cheat-row' },
       make('b', { textContent: row.name }), make('em', { textContent: row.verdict }),
-      make('span', { textContent: frame.frames ? `중앙 ${frame.median} · 95% ${frame.p95}ms · 33ms 초과 ${frame.over33}/${frame.frames} · 드로우콜 ${row.calls.mean}` : '' }),
+      make('span', { textContent: frame.frames ? `중앙 ${frame.median} · 95% ${frame.p95}ms · 33ms 초과 ${frame.over33}/${frame.frames} · 계산 95% ${frame.work95}ms · 드로우콜 ${row.calls.mean}` : '' }),
       make('span', { textContent: [missed.length && '빠진 단계: ' + missed.join(', '), row.note, row.errors.length && '오류 ' + row.errors.length + '건: ' + row.errors[0].slice(0, 90), row.kind === 'weapon' && `발사 ${seen.fired} · 격파 ${Object.values(seen.kills).reduce((a, b) => a + b, 0)}`].filter(Boolean).join(' · ') }));
     item.dataset.verdict = row.verdict;
     return item;

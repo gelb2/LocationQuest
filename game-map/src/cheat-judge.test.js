@@ -38,7 +38,7 @@ test('일곱 단계와 구매가 모두 있어야 무기가 통과한다', () =>
 test('프레임 값은 채운 만큼만 세고 33ms 초과를 따로 센다', () => {
   const gaps = new Float64Array(100).fill(16.7);
   gaps[3] = 40; gaps[4] = 33; gaps[50] = 900;
-  assert.deepEqual(frameStats(gaps, 20), { frames: 20, median: 16.7, p95: 33, longest: 40, over33: 1 });
+  assert.deepEqual(frameStats(gaps, 20), { frames: 20, median: 16.7, p95: 33, longest: 40, over33: 1, work: null, work95: null });
   assert.equal(frameStats(gaps, 0).median, null);
 });
 
@@ -52,9 +52,14 @@ test('빠진 항목이 있으면 전체 통과가 아니고 미구현은 막지 
   assert.equal(summary([], []).passed, false);
 });
 
-test('느린 차례는 95백분위, 33ms 초과 비율, 가장 긴 장으로 정한다', () => {
-  const row = (id, p95, over33, longest) => ({ id, frame: { frames: 10, p95, over33, longest } });
-  assert.deepEqual(slowest([row('a', 20, 0, 21), row('b', 30, 1, 40), row('c', 20, 2, 35), row('d', 20, 0, 25), { id: 'e', frame: { frames: 0 } }]).map(each => each.id), ['b', 'c', 'd', 'a']);
+test('한 장 계산 시간도 채운 만큼만 센다', () => {
+  const { work, work95 } = frameStats([16, 16, 16], 2, [4, 9, 99]);
+  assert.deepEqual([work, work95], [4, 9]);
+});
+
+test('느린 차례는 95백분위로 정하고 1ms 안에서 같으면 한 장 계산 시간으로 가른다', () => {
+  const row = (id, p95, work95, over33) => ({ id, frame: { frames: 10, p95, work95, over33 } });
+  assert.deepEqual(slowest([row('a', 16.8, 5, 0), row('b', 30, 1, 1), row('c', 16.7, 9, 0), row('d', 16.7, 5, 1), { id: 'e', frame: { frames: 0 } }]).map(each => each.id), ['b', 'c', 'd', 'a']);
 });
 
 test('치트 저장은 이름이 나뉘어 일반 저장을 읽지도 고치지도 않는다', () => {

@@ -28,8 +28,8 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     gate.startFrames();
     let steps, crash;
     try { steps = await run(seen, row); } catch (error) { crash = error; }
-    const { gaps, size, calls } = gate.stopFrames();
-    row.frame = frameStats(gaps, size);
+    const { gaps, size, calls, works } = gate.stopFrames();
+    row.frame = frameStats(gaps, size, works);
     let most = 0, sum = 0;
     for (let i = 0; i < size; i++) { sum += calls[i]; most = Math.max(most, calls[i]); }
     row.calls = { mean: size ? Math.round(sum / size) : null, most };
@@ -144,6 +144,7 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     await part(heaviest, '가장 무거운 장면', 'scene', async (seen, row) => {
       const { escort, breachUsed } = gate.stats, sent = escort.sent, rods = breachUsed.rodsFromGod;
       row.loadout = five;
+      gate.watchGuns(five);
       gate.waves(lastLevel);
       gate.strike('escortDeploy');
       let most = 0;
@@ -154,11 +155,23 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
         gate.strike('rodsFromGod', gate.block());
         await gate.until(() => { count(); return false; }, 4.5);
       }
+      // 사거리가 짧은 부포도 쏘게, 아직 쏘지 않은 문이 있으면 그 문의 사거리 안에 적을 더 세운다.
+      let look = 0;
+      const silent = () => five.filter(id => !seen.guns[id]);
+      await gate.until(() => {
+        count();
+        const rest = silent();
+        if (rest.length && gate.clockNow > look) { look = gate.clockNow + 1; for (const [kind, reach] of targets(rest[0])) gate.spawn(kind, 1, reach); }
+        return !rest.length;
+      }, 14);
+      gate.watchGun();
+      row.guns = { ...seen.guns };
+      if (silent().length) row.note = '쏘지 않은 부포: ' + silent().map(id => WEAPON_CATALOG[id].name).join(', ');
       row.most = most;
       row.wave = gate.state().wave;
       return {
         loadout: five.every(gate.mounted), escort: gate.escorts.every(unit => unit.live) && (escort.sent >= sent), wave: row.wave >= lastLevel && most >= 14,
-        rods: breachUsed.rodsFromGod === rods + 3, collapse: seen.collapses > 0, fire: Object.keys(gate.seen.shots).length >= 5,
+        rods: breachUsed.rodsFromGod === rods + 3, collapse: seen.collapses > 0, fire: !silent().length && seen.shots.main > 0 && seen.shots.podMissile > 0,
       };
     });
   }
@@ -189,7 +202,7 @@ export async function sweep(gate, { only, changed = () => {} } = {}) {
     gate.waves(1);
     report.running = undefined;
     report.audio = gate.audible();
-    report.order = slowest(report.rows).map(({ id, name, frame }) => ({ id, name, p95: frame.p95, over33: frame.over33, frames: frame.frames }));
+    report.order = slowest(report.rows).map(({ id, name, frame }) => ({ id, name, p95: frame.p95, work95: frame.work95, over33: frame.over33, frames: frame.frames }));
     // 고른 항목만 돌렸으면 나머지는 미검사다.
     Object.assign(report, summary(report.rows, expected), { complete: true });
     changed(report);

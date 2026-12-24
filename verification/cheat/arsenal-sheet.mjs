@@ -11,8 +11,8 @@ export function arsenalSheet({ engine, phone, problem, stopped, base, rows = [],
   if (missing.length) lines.push('', '돌리지 않은 항목: ' + missing.join(', '));
   if (device) lines.push('', `화면 ${device.screen.join('×')} · 배율 ${device.ratio} · 그림판 ${device.canvas?.join('×')} · 소리 장치 ${audio}`);
   const all = [base, ...rows].filter(Boolean);
-  lines.push('', '| 항목 | 판정 | 중앙값 ms | 95백분위 ms | 가장 긴 장 ms | 33ms 초과 / 장 | 드로우콜 평균 / 최대 | 도형 / 그림 / 셰이더 | 새 셰이더 | 탭 MiB | 그래픽 MiB | 오류 | 켠 치트 |', '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
-  for (const { name, verdict, frame, calls, memory, made, process, errors, cheats } of all) lines.push(`| ${name} | ${verdict} | ${frame.median ?? ''} | ${frame.p95 ?? ''} | ${frame.longest ?? ''} | ${frame.over33} / ${frame.frames} | ${calls.mean ?? ''} / ${calls.most} | ${memory.geometries} / ${memory.textures} / ${memory.programs} | ${made.programs} | ${process?.webMiB ?? ''} | ${process?.gpuMiB ?? ''} | ${errors.length} | ${cheats.join(', ') || '없음'} |`);
+  lines.push('', '| 항목 | 판정 | 중앙값 ms | 95백분위 ms | 가장 긴 장 ms | 한 장 계산 중앙값 / 95백분위 ms | 33ms 초과 / 장 | 드로우콜 평균 / 최대 | 도형 / 그림 / 셰이더 | 새 셰이더 | 탭 MiB | 그래픽 MiB | 오류 | 켠 치트 |', '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
+  for (const { name, verdict, frame, calls, memory, made, process, errors, cheats } of all) lines.push(`| ${name} | ${verdict} | ${frame.median ?? ''} | ${frame.p95 ?? ''} | ${frame.longest ?? ''} | ${frame.work ?? ''} / ${frame.work95 ?? ''} | ${frame.over33} / ${frame.frames} | ${calls.mean ?? ''} / ${calls.most} | ${memory.geometries} / ${memory.textures} / ${memory.programs} | ${made.programs} | ${process?.webMiB ?? ''} | ${process?.gpuMiB ?? ''} | ${errors.length} | ${cheats.join(', ') || '없음'} |`);
   const weapons = rows.filter(row => row.kind === 'weapon');
   if (weapons.length) {
     lines.push('', '| 무기 | 자리 | ' + Object.values(words).join(' | ') + ' | 발사 | 격파 | 비고 |', '| --- | --- | ' + '--- | '.repeat(Object.keys(words).length) + '---: | ---: | --- |');
@@ -21,6 +21,6 @@ export function arsenalSheet({ engine, phone, problem, stopped, base, rows = [],
   for (const { name, steps, note } of rows.filter(row => row.kind !== 'weapon')) lines.push('', `${name}: ${Object.entries(steps ?? {}).map(([step, value]) => `${others[step] ?? step} ${mark(value)}`).join(', ')}${note ? (steps ? ' · ' : '') + note : ''}`);
   const failures = all.flatMap(row => row.errors.map(text => row.name + ': ' + text));
   if (failures.length || outside.length) lines.push('', '오류', ...[...failures, ...outside].slice(0, 20).map(text => '- ' + text.replace(/\n/g, ' ').slice(0, 300)));
-  if (order.length) lines.push('', '95백분위가 긴 차례: ' + order.slice(0, 6).map(({ name, p95, over33, frames }) => `${name} ${p95}ms (33ms 초과 ${over33}/${frames})`).join(', '));
+  if (order.length) lines.push('', '프레임이 무거운 차례(95백분위, 1ms 안에서 같으면 한 장 계산 95백분위): ' + order.slice(0, 6).map(({ name, p95, work95, over33, frames }) => `${name} ${p95}ms (계산 ${work95}ms, 33ms 초과 ${over33}/${frames})`).join(', '));
   return lines.join('\n') + '\n';
 }

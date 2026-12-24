@@ -23,7 +23,7 @@ export const clocks = { 새벽: 6, 낮: 13, 해질녘: 19, 밤: 23 };
 export const lastLevel = 6;
 
 const enough = 1e7, eye = new Vector3(), way = new Vector3(), nearby = [], quiet = Object.fromEntries(SLOT_IDS.map(slot => [slot, null]));
-const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array(samples);
+const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array(samples), works = new Float64Array(samples);
 
 export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
@@ -134,6 +134,13 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     }
   }
 
+  /** 끼운 부포를 한꺼번에 지켜본다. 문마다 쏜 횟수를 `seen.guns` 에 적는다. */
+  function watchGuns(ids) {
+    const guns = ids.map(moduleOf), last = guns.map(gun => gun.userData.fireCd ?? 0);
+    seen.guns = Object.fromEntries(ids.map(id => [id, 0]));
+    watched = () => { for (let i = 0; i < guns.length; i++) { const now = guns[i].userData.fireCd ?? 0; if (now > last[i] + 1e-6) seen.guns[ids[i]]++; last[i] = now; } };
+  }
+
   // ── 적 ──
   const alive = () => { let n = 0; for (const e of enemies) if (e.alive) n++; return n; };
   function openSpot(x, z, y) {
@@ -242,11 +249,16 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
 
   // ── 재기 ──
   let ticket, size = 0, previous;
+  // 그리기 차례가 시작한 때부터 그 장의 스크립트가 모두 끝난 때까지. 화면 주기에 묶인 기기에서도 구간의 무게가 갈린다.
+  const after = new MessageChannel();
+  after.port1.onmessage = () => { if (ticket !== undefined && size && size <= samples) works[size - 1] = performance.now() - previous; };
+  lifetime.defer(() => after.port1.close());
   const { info } = renderer;
   function sample(now) {
     if (previous !== undefined && size < samples) { gaps[size] = now - previous; calls[size++] = info.render.calls; }
     previous = now;
     info.reset();
+    after.port2.postMessage(0);
     ticket = requestAnimationFrame(sample);
   }
   function startFrames() {
@@ -259,7 +271,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = undefined;
     info.autoReset = true;
-    return { gaps, size, calls };
+    return { gaps, size, calls, works };
   }
   lifetime.defer(stopFrames);
   const memory = () => ({
@@ -274,7 +286,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   }
 
   return {
-    on, cheats, buy, mounted, watchGun, spawn, clear, waves, strike, block, places, move, clock, round, alive, until, startFrames, stopFrames, memory, errors,
+    on, cheats, buy, mounted, watchGun, watchGuns, spawn, clear, waves, strike, block, places, move, clock, round, alive, until, startFrames, stopFrames, memory, errors,
     /** 한 자리에 한 문만 끼우고 나머지는 내린다. 저장한 장착은 그대로다. */
     only(id, slot) { equip(id && WEAPON_CATALOG[id].mountType === 'hardpoint' ? { ...quiet, [slot]: id } : quiet); },
     mount(ids) { equip(loadoutOf(ids)); },

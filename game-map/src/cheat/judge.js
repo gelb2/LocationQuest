@@ -39,18 +39,19 @@ export function weaponSteps(id, seen) {
 export const verdict = found => Object.values(found).every(value => value !== false) ? '통과' : '실패';
 
 /** 프레임 간격(ms)의 앞 `count` 개. */
-export function frameStats(gaps, count = gaps.length) {
-  if (!count) return { frames: 0, median: null, p95: null, longest: null, over33: 0 };
-  const sorted = Float64Array.from(gaps.subarray ? gaps.subarray(0, count) : gaps.slice(0, count)).sort();
-  const at = share => +sorted[Math.max(0, Math.ceil(count * share) - 1)].toFixed(1);
+export function frameStats(gaps, count = gaps.length, works) {
+  if (!count) return { frames: 0, median: null, p95: null, longest: null, over33: 0, work: null, work95: null };
+  const order = list => Float64Array.from(list.subarray ? list.subarray(0, count) : list.slice(0, count)).sort();
+  const sorted = order(gaps), busy = works && order(works);
+  const at = (share, list = sorted) => +list[Math.max(0, Math.ceil(count * share) - 1)].toFixed(1);
   let over33 = 0;
   for (const gap of sorted) if (gap > 33) over33++;
-  return { frames: count, median: at(.5), p95: at(.95), longest: at(1), over33 };
+  return { frames: count, median: at(.5), p95: at(.95), longest: at(1), over33, work: busy ? at(.5, busy) : null, work95: busy ? at(.95, busy) : null };
 }
 
-/** 95백분위가 긴 차례. 같으면 33ms 넘은 비율, 그다음은 가장 긴 장으로 가른다. */
+/** 95백분위가 긴 차례. 화면 주기에 묶여 1ms 안에서 같으면 한 장을 만드는 데 쓴 시간의 95백분위로 가른다. */
 export const slowest = rows => rows.filter(row => row.frame?.frames).sort((a, b) =>
-  b.frame.p95 - a.frame.p95 || b.frame.over33 / b.frame.frames - a.frame.over33 / a.frame.frames || b.frame.longest - a.frame.longest);
+  Math.round(b.frame.p95) - Math.round(a.frame.p95) || b.frame.work95 - a.frame.work95 || b.frame.over33 / b.frame.frames - a.frame.over33 / a.frame.frames);
 
 /** 하나라도 실패하거나 돌리지 못하면 전체 통과가 아니다. 만들지 않은 기능은 따로 센다. */
 export function summary(rows, expected) {
