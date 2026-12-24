@@ -162,7 +162,7 @@ try {
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
-    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 750 || mouse)) {
+    if (values.shots && lang === 'ko' && (safe[2] === 20 || height < 340 || width < 700 || width === 746 || mouse)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}.png`) });
     }

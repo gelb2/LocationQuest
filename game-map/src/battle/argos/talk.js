@@ -32,7 +32,7 @@ export function splitTalk(lines) {
 export function layTalk(lines, who) {
   const log = [], talks = [];
   for (const line of lines) {
-    if (typeof line === 'string') { log.push(line); continue; }
+    if (typeof line === 'string') { if (line) log.push(line); continue; }
     talks.push({ title: line.talk, at: log.length, lines: line.lines.map(([speaker, text]) => ({
       who: speaker === 'self' ? '' : who[speaker] ?? speaker,
       tone: speaker === 'self' || who[speaker] ? speaker : 'other', text,
@@ -164,10 +164,10 @@ export function talkTrack(view, notice, random = Math.random) {
     const before = set.pages.length;
     set.pages = set.lay();
     set.tongue = language();
-    if (set.index > 0) set.index = Math.min(set.pages.length - 1, Math.floor(set.index * set.pages.length / before));
+    // 새 언어에서 지운 글이면 장이 없다. 부르는 쪽이 벌을 닫는다.
+    if (set.index > 0) set.index = Math.max(0, Math.min(set.pages.length - 1, Math.floor(set.index * set.pages.length / before)));
   }
   function open() {
-    relay();
     const line = pageAt();
     pace = letterPace();
     time = talkTime(line.text, pace); clock = 0; shown = undefined; beat = 0;
@@ -184,8 +184,9 @@ export function talkTrack(view, notice, random = Math.random) {
     push(pages, { recall, urgent: now, read, cue } = {}) {
       const lay = typeof pages === 'function' ? pages : undefined;
       if (lay) pages = lay();
-      if (pages.length) (now ? urgent : waiting).push({ pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, read, cue });
-      else { cue?.(); read?.(); }
+      // 말풍선을 지운 자리의 짝인 방송은 차례를 지켜 혼자 나간다.
+      if (pages.length || cue) (now ? urgent : waiting).push({ pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, read, cue });
+      else read?.();
     },
     clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
     /** `held` 는 화면을 덮은 글을 읽는 중이다. 그동안 열면 짝인 방송이 보이지 않는 채로 지나가 기다린다. */
@@ -197,6 +198,8 @@ export function talkTrack(view, notice, random = Math.random) {
         if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
         if (set === paused) paused = undefined;
+        relay();
+        if (!set.pages.length) { const { read } = set; set = undefined; read?.(); return; }
         clock = 0;
         if (set.index !== -2) open();
       } else clock += dt;
@@ -205,14 +208,18 @@ export function talkTrack(view, notice, random = Math.random) {
         if (step < signal.levels.length) { tune(signal.levels[step]); return; }
         tune(-1);
         opening.text = notice();
-        set.index = -1;
+        relay();
+        set.index = opening.text || !set.pages.length ? -1 : 0;
         open();
       }
       while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;
       const [, chars, row, writing] = track[beat], mark = chars * 64 + row * 2 + writing;
       if (mark !== shown) { shown = mark; view.talkText?.(chars, row, writing); }
       if (clock < time.typing + time.hold) return;
-      const done = ++set.index >= set.pages.length;
+      set.index++;
+      const last = set.index >= set.pages.length;
+      if (!last) relay();
+      const done = last || !set.pages.length;
       if (!done && (set.urgent || !urgent.length)) { open(); return; }
       view.talkClose?.();
       const closed = set;
