@@ -6,7 +6,7 @@ import test from 'node:test';
 import { read, scenes } from '../../verification/battle-frame/record.mjs';
 
 test('전차, 포탑, 적, 탄, 카메라, 조종판의 값이 걸음마다 같다', async () => {
-  const known = read(await readFile(new URL('../../verification/battle-frame/golden.txt', import.meta.url), 'utf8')), now = read((await scenes()).join('\n'));
+  const known = read(await readFile(new URL('../../verification/battle-frame/golden.txt', import.meta.url), 'utf8')), now = read(await scenes());
   assert.deepEqual([...now.keys()], [...known.keys()]);
   for (const [step, line] of now) assert.equal(line, known.get(step), step + ' 걸음부터 다르다');
 });
