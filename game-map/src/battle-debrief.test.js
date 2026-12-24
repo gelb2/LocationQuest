@@ -36,6 +36,7 @@ class Element extends EventTarget {
   setAttribute(key) { this.attrs.add(key); }
   hasAttribute(key) { return this.attrs.has(key); }
   removeAttribute(key) { this.attrs.delete(key); }
+  toggleAttribute(key, on) { if (on) this.attrs.add(key); else this.attrs.delete(key); }
   show() { this.open = true; }
   showModal() { this.open = true; }
   close() { this.open = false; }

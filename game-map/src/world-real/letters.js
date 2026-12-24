@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { hashId } from '../mapped/spatial.js';
 import { paper } from './picture-size.js';
 import { calm } from './print-sheet.js';
+import { letGo } from '../webgl-resources.js';
 import { R11_EAC_Format, becomePacked, packLetters, packsLetters } from '../pictures/pack.js';
 
 /** Board and lettering of the painted signs. */
@@ -42,7 +43,7 @@ function letterTexture(data, width, height, format) {
 /** 간판 재질과 그 그림 자리. 조각 칸처럼 한 번 만들어 돌려 쓴다: 새 조각은 빌린 재질의 그림에 그리고, 떠난 조각은 GPU 의 그림을 놓고 돌려준다.
  * `made` 는 새로 만든 재질을 지도가 맡게 한다. */
 export function signPool(made = () => {}) {
-  const kinds = { 'Shop signs': { roughness: .62, spare: [] }, 'Blade signs': { roughness: .6, spare: [] } };
+  const lent = new Set(), kinds = { 'Shop signs': { roughness: .62, spare: [] }, 'Blade signs': { roughness: .6, spare: [] } };
   function make(name) {
     const map = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
     map.wrapS = THREE.RepeatWrapping;
@@ -55,15 +56,20 @@ export function signPool(made = () => {}) {
     fill(count) {
       for (const [name, { spare }] of Object.entries(kinds)) while (spare.length < count) spare.push(make(name));
     },
+    /** 재질 하나를 빌린다. `release` 는 처음 부를 때만 돌려준다. 그 뒤에 빌려 간 조각의 그림은 건드리지 않는다. */
     take(name) {
-      const material = kinds[name].spare.pop() ?? make(name);
-      material.emissiveIntensity = 0;
-      return material;
+      const loan = { material: kinds[name].spare.pop() ?? make(name), release };
+      loan.material.emissiveIntensity = 0;
+      lent.add(loan);
+      return loan;
+      function release() {
+        if (!lent.delete(loan)) return;
+        letGo(loan.material.map);
+        kinds[name].spare.push(loan.material);
+      }
     },
-    give(material) {
-      material.map.dispose();
-      kinds[material.name].spare.push(material);
-    },
+    /** 빌려 간 재질의 수. */
+    get lent() { return lent.size; },
   };
 }
 
@@ -112,7 +118,7 @@ export function* signSheet(width, cell, names, draw, into) {
   if (into) {
     let levels;
     if (packsLetters()) yield packLetters(data, width, height).then(made => { levels = made; });
-    // 자리는 압축을 기다린 뒤에 빌린다. 기다리는 동안 떠난 조각은 빌린 것이 없다.
+    // 자리는 압축을 기다린 뒤에 빌린다. 빌린 뒤에 조각이 떠나면 빌린 쪽(ground-floor.js)이 돌려준다.
     return levels ? becomePacked(into(), levels, R11_EAC_Format) : refill(into(), data, width, height);
   }
   const map = letterTexture(data, width, height, THREE.RedFormat);

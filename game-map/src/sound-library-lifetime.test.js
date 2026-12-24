@@ -246,3 +246,43 @@ test('정지·미해독·거리 감쇠 처리와 좌우 출력 없는 장치도 
   lib.loop('Drive_slow').stop(0);
   clean();
 });
+
+/** 받는 망과 소리를 푸는 장치만 대신한다. `down(주소)` 가 참이면 끊긴다. */
+function network(t, down) {
+  const asked = [];
+  const values = { location: { origin: 'https://example.invalid' }, document: { createElement: () => ({ canPlayType: () => '' }) },
+    fetch: async url => {
+      asked.push(String(url));
+      if (down(String(url))) throw new TypeError('끊김');
+      return new Response(String(url).endsWith('.json') ? JSON.stringify({ sounds: { A: { files: ['a.m4a'] }, B: { files: ['b.m4a'] } } }) : new ArrayBuffer(8));
+    } };
+  for (const [name, value] of Object.entries(values)) {
+    const previous = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, value });
+    t.after(() => previous ? Object.defineProperty(globalThis, name, previous) : delete globalThis[name]);
+  }
+  const later = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', run => later(run, 0));
+  return { asked, lib: new SoundLibrary({ ctx: { decodeAudioData: async () => ({ duration: 1 }) }, master: {} }) };
+}
+
+test('받지 못한 소리 파일은 다음 준비에서 다시 받고, 받은 파일은 다시 받지 않는다', async t => {
+  let off = true;
+  const { lib, asked } = network(t, url => off && url.endsWith('b.m4a'));
+  await assert.rejects(lib.prepareEffects(), /효과음을 준비하지 못했습니다. B/);
+  off = false;
+  const before = asked.length, steps = [];
+  await lib.prepareEffects(step => steps.push(step.done));
+  assert.deepEqual(asked.slice(before).map(url => url.split('/').at(-1)), ['b.m4a']);
+  assert.deepEqual(steps, [1, 2]);
+  assert.ok(lib.has('A') && lib.has('B'));
+});
+
+test('소리 목록을 받지 못했으면 다음 준비에서 다시 받는다', async t => {
+  let off = true;
+  const { lib } = network(t, () => off);
+  await assert.rejects(lib.prepareEffects(), /효과음 목록을 열 수 없습니다/);
+  off = false;
+  await lib.prepareEffects();
+  assert.ok(lib.has('A') && lib.has('B'));
+});

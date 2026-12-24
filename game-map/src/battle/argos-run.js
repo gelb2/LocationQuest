@@ -14,33 +14,37 @@ export function roundLabel(count, returning, completed) {
 
 export function readNavigationProgress(storage, places) {
   const visits = Object.create(null);
-  const progress = { count: 0, visits };
+  const progress = { count: 0, visits, paid: [] };
   try {
     const saved = JSON.parse(storage?.getItem(key));
     if (Number.isSafeInteger(saved?.count) && saved.count >= 0) progress.count = saved.count;
     if (planIds.includes(saved?.lastPlan)) progress.lastPlan = saved.lastPlan;
     for (const id of places.keys()) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
+    if (Array.isArray(saved?.paid)) for (const id of saved.paid) if (places.has(id) && !progress.paid.includes(id)) progress.paid.push(id);
   } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 기록한다. */ }
   return progress;
 }
 
 export function argosRun(places, storage, send, reset, canFinish) {
   if (reset) try { storage?.removeItem(key); } catch {}
-  const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits } = progress;
+  const progress = readNavigationProgress(storage, new Map(places.map(place => [place.id, place]))), { visits, paid } = progress;
   const states = new Map(places.map(place => [place.id, { inside: false, scanned: false, passed: false, since: Infinity }]));
-  const serialize = () => JSON.stringify(progress);
+  // 이번 바퀴에 스캔 값을 받은 장소는 있을 때만 적는다.
+  const serialize = () => JSON.stringify({ ...progress, paid: paid.length ? paid : undefined });
   const save = () => {
     if (storage?.mark) storage.mark(key, serialize);
     else try { storage?.setItem(key, serialize()); } catch {}
   };
-  const event = (place, phase) => send('place', { id: place.id, tier: place.tier, phase });
+  const event = (place, phase, reward) => send('place', { id: place.id, tier: place.tier, phase, ...reward && { reward } });
   let water, bridge;
   return {
     progress,
-    deploy(fresh) {
+    /** `resortie` 는 결산 판의 재출격이다. 방문은 두고 새 회차를 연다. */
+    deploy(fresh, resortie) {
       for (const state of states.values()) { state.inside = state.scanned = state.passed = false; state.since = Infinity; }
       water = bridge = undefined;
       if (fresh) for (const id of Object.keys(visits)) delete visits[id];
+      if (fresh || resortie) paid.length = 0;
       // 작전을 확정할 때 방문 전 상태도 남긴다. 작전창만 열어 둔 동안에는 쓰지 않는다.
       save();
     },
@@ -70,12 +74,13 @@ export function argosRun(places, storage, send, reset, canFinish) {
           if (now - state.since < (place.scanDurationMs ?? scanDurationMs)) continue;
         }
         state.scanned = true;
+        // 경계를 다시 넘어도 방문과 스캔 값은 한 바퀴에 한 번만 센다.
+        const reward = !paid.includes(place.id);
+        if (reward) paid.push(place.id);
         // 조기 진입도 정차와 보류 기록을 마쳐야 출발한다. 방문으로는 세지 않는다.
-        if (!place.final || canFinish?.()) {
-          visits[place.id] = (visits[place.id] ?? 0) + 1;
-          save();
-        }
-        event(place, 'scanned');
+        if ((!place.final || canFinish?.()) && (reward || !visits[place.id])) visits[place.id] = (visits[place.id] ?? 0) + 1;
+        save();
+        event(place, 'scanned', reward);
       }
       return passed;
     },
@@ -85,7 +90,8 @@ export function argosRun(places, storage, send, reset, canFinish) {
         if (!scanned.includes(place.id) || (returning && place.final)) continue;
         const state = states.get(place.id);
         state.inside = state.scanned = true;
-        // 화면과 함께 사라진 도착 로그가 끝나야 다음 경로를 받을 수 있다.
+        if (!paid.includes(place.id)) paid.push(place.id);
+        // 화면과 함께 사라진 도착 로그가 끝나야 다음 경로를 받을 수 있다. 스캔 값은 화면이 닫히기 전에 받았다.
         if (place.id === goal?.id && (returning || place.final)) {
           event(place, 'enter');
           event(place, 'scanned');
@@ -95,6 +101,7 @@ export function argosRun(places, storage, send, reset, canFinish) {
     lap(plan, count) {
       progress.count = Math.max(progress.count + 1, count ?? 0);
       progress.lastPlan = plan;
+      paid.length = 0;
       save();
       return progress.count;
     },

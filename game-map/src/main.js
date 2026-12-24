@@ -2,6 +2,8 @@
 import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './mapped/kept-battle.js';
+import { oneMode } from './mapped/one-mode.js';
+import { openFailure, reloadInFront, shouldReload, tellFailure } from './mapped/open-failure.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { openLandscape } from '../../game-mode/src/landscape.js';
@@ -9,7 +11,7 @@ import { keepOnePanel } from './battle/panels.js';
 
 if (window.top === window) {
   returnState();
-  returnBattle(window, navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+  if (returnBattle(window, navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) tellFailure('page_closed');
   claimPage(document);
 }
 const configuration = new URLSearchParams(location.search);
@@ -28,8 +30,9 @@ if (boot) {
   keepLoadingScreen();
   delete document.body.dataset.boot;
 }
-// 전투 주소는 지도 모듈을 받기 전부터 로딩 막으로 덮는다. 덮지 않으면 빈 지도와 탐색 화면의 제목이 먼저 보인다.
-const cover = !boot && whole && configuration.has('battle') ? coverLoading(true) : undefined;
+// 전투와 터치 기기의 3D 지도는 모듈을 받기 전부터 로딩 막으로 덮는다. 덮지 않으면 빈 지도와 아직 눌리지 않는 단추가 먼저 보인다.
+const fighting = configuration.has('battle');
+const cover = !boot && whole && (fighting || oneMode() && configuration.get('view') === '3d') ? coverLoading(fighting) : undefined;
 
 let opening;
 function open() {
@@ -78,8 +81,19 @@ function open() {
 
 if (configuration.get('scene') === 'illustration') await import('./illustration-main.js');
 else await open().catch(error => {
-  cover?.close();
-  if (!boot) throw error;
   console.error(error);
-  boot.failed();
+  if (shouldReload(error)) return reloadInFront();
+  cover?.close();
+  const failure = openFailure(error);
+  if (boot) return boot.failed(failure);
+  // 단추를 맡은 모듈이 없으므로 지도를 고르는 판 대신 할 일과 페이지를 새로 여는 단추를 둔다.
+  const panel = document.getElementById('overlay'), title = document.createElement('h2'), retry = document.createElement('button');
+  title.textContent = failure.title;
+  retry.type = 'button';
+  retry.textContent = '다시 열기';
+  retry.onclick = () => location.reload();
+  panel.replaceChildren(title, retry);
+  if (failure.action) title.insertAdjacentHTML('afterend', `<p>${failure.action}</p>`);
+  panel.hidden = false;
+  tellFailure('map_failed');
 });

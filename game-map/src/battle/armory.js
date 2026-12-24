@@ -299,6 +299,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     open({ tabs = false } = {}) {
       if (showing) return Promise.resolve();
       showing = true;
+      state.refresh();
       last = undefined;
       collect();
       keep();

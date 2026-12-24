@@ -319,7 +319,7 @@ test('탐색을 거쳐 같은 전투 화면에서 처음부터를 눌러도 새 
 async function mountBroadcast(t) {
   const hooks = registerHooks({
     resolve(id, context, next) {
-      if (id === './hud.css' && context.parentURL?.endsWith('/battle/argos/hud.js')) return { shortCircuit: true, url: 'data:text/javascript,' };
+      if (['./hud.css', '../../pick-list.css'].includes(id) && context.parentURL?.endsWith('/battle/argos/hud.js')) return { shortCircuit: true, url: 'data:text/javascript,' };
       return next(id, context);
     },
   });
@@ -329,6 +329,7 @@ async function mountBroadcast(t) {
     options = [];
     classList = { add() {}, remove() {} };
     append() {}
+    prepend() {}
     remove() {}
     focus() {}
     toggleAttribute() {}
@@ -946,4 +947,19 @@ test('한국어는 낱말 안을 이음 글자로 묶고, 찍는 중에 나뉜 �
     assert.equal(whole, bindWords(text));
     assert.equal(plain(whole), text);
   }
+});
+
+test('스캔 값이 붙은 거점만 잔해 400과 타격 게이지를 준다', async t => {
+  const { events, mount } = await mountBroadcast(t), { field } = mount(false);
+  let scans = 0;
+  field.breach = { scan() { scans++; } };
+  const send = detail => events.dispatchEvent(Object.assign(new Event('lq:argos-place'), { detail }));
+  send({ id: euljiro, phase: 'enter' });
+  send({ id: euljiro, phase: 'scanned' });
+  assert.deepEqual([scans, field.stats.scrapEarned], [0, undefined]);
+  send({ id: euljiro, phase: 'scanned', reward: true });
+  assert.deepEqual([scans, field.stats.scrapEarned], [1, 400]);
+  const passing = [...places.values()].find(place => place.tier === 'PASS_THROUGH');
+  send({ id: passing.id, phase: 'scanned', reward: true });
+  assert.deepEqual([scans, field.stats.scrapEarned], [2, 400]);
 });
