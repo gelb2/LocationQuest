@@ -12,8 +12,11 @@ import { webkit } from 'playwright-core';
 const here = dirname(fileURLToPath(import.meta.url));
 const { values } = parseArgs({ options: { root: { type: 'string', default: resolve(here, '..') }, shots: { type: 'string' }, only: { type: 'string' } } });
 const out = mkdtempSync(join(tmpdir(), 'lq-hud-'));
+// 큰 지도는 전차의 자리와 방향만 읽는다. 전차 모형은 그래픽 칩을 부르므로 그 두 값만 넣는다.
+const noTank = { name: 'no-tank', enforce: 'pre', resolveId: id => id.endsWith('/tank/hull.js') ? '\0tank' : undefined,
+  load: id => id === '\0tank' ? 'export const tankRoot = { position: { x: -4200, z: 0 }, rotation: { y: .7 } };' : undefined };
 await build({
-  root: resolve(values.root, 'game-map'), configFile: false, logLevel: 'error',
+  root: resolve(values.root, 'game-map'), configFile: false, logLevel: 'error', plugins: [noTank],
   resolve: { alias: { '@repo': resolve(values.root) } },
   build: { outDir: out, emptyOutDir: true, minify: false, cssCodeSplit: false, modulePreload: false, copyPublicDir: false,
     lib: { entry: resolve(here, 'battle-layout/entry.js'), formats: ['es'], fileName: 'hud' },
@@ -61,7 +64,14 @@ const states = {
   '옮긴 뒤 재생기': ['ticker', 'log', 'drag:middle', 'player', 'bubble'],
   '옮긴 뒤 명령': ['log', 'drag:middle', 'command'],
   '옮긴 뒤 멈춤': ['ticker', 'log', 'drag:middle', 'pause'],
+  // 전투를 덮고 여는 세 판. 판 안의 글과 단추만 잰다.
+  '작전 지도': ['operation'],
+  '작전 지도 이어서': ['operation', 'saved'],
+  '작전 지도의 무장고': ['operation', 'armoryTab'],
+  '무장고': ['armory', 'heavy'],
+  '큰 지도': ['largeMap'],
 };
+const sheets = new Set(['작전 지도', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
 // 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
 const targets = {
   top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],
@@ -136,7 +146,7 @@ try {
   const look = async (lang, [width, height, safe, mouse], state, steps) => {
     const errors = [];
     const page = await open([width, height], safe, mouse, errors);
-    await page.evaluate(options => window.mount(options), { safe, lang, mouse });
+    await page.evaluate(options => window.mount(options), { safe, lang, mouse, steps });
     const shoot = values.shots && lang === 'ko' && state === '옮긴 시계 발사' && ((mkdirSync(values.shots, { recursive: true }), true))
       ? when => page.screenshot({ path: join(values.shots, `${width}x${height}-${safe.join('.')}-끌기-${when}.png`) }) : undefined;
     const covered = [];
@@ -145,8 +155,8 @@ try {
       else await page.evaluate(name => window.act[name](), step);
     }
     await page.waitForTimeout(60);
-    const got = await page.evaluate(() => window.rects());
-    const found = [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    const got = sheets.has(state) ? undefined : await page.evaluate(() => window.rects());
+    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);
