@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { lowRails, tankHeight } from '../tools/low-rails.mjs';
-import { fallLinks, lowLinks, withoutLowLinks } from '../tools/low-links.mjs';
+import { fallLinks, lowLinks, onlyLinks, withoutLowLinks } from '../tools/low-links.mjs';
 import { decodeRoads } from './battle/navigation-data.js';
 import { fallWatch, known, live, liveFalls, lowRoads, newFall, pauseWatch, worse } from '../../verification/drive/low-roads.mjs';
 
@@ -28,13 +28,21 @@ test('건널목, 선로 위를 넘는 도로 고가, 길이 내려간 밑은 막
 
 test('적어 둔 낮은 이음만 빼고, 도로망에 없는 이음이 적혀 있으면 멈춘다', () => {
   const nodes = [0, 0, 10, 0, 20, 0], links = [0, 1, 0, 1, 2, 3];
-  assert.deepEqual(withoutLowLinks(nodes, links, [['고가', 1, [10, 0], [0, 0]]]), [1, 2, 3], '적은 방향과 상관없이 뺀다');
-  assert.throws(() => withoutLowLinks(nodes, links, [['고가', 1, [0, 0], [20, 0]]]), /도로망에 없는 이음/);
+  assert.deepEqual(withoutLowLinks(nodes, links, [['고가', 1, [10, 0], [0, 0]]], []), [1, 2, 3], '적은 방향과 상관없이 뺀다');
+  assert.throws(() => withoutLowLinks(nodes, links, [['고가', 1, [0, 0], [20, 0]]], []), /도로망에 없는 이음/);
 });
 
 test('서울 도로망에는 적어 둔 낮은 이음과 떨어지는 이음이 하나도 없다', () => {
   const { nodes, links } = decodeRoads(gunzipSync(readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url))));
-  for (const link of [...lowLinks, ...fallLinks]) assert.throws(() => withoutLowLinks(nodes, links, [link]), /도로망에 없는/, link[0]);
+  for (const link of [...lowLinks, ...fallLinks]) assert.throws(() => withoutLowLinks(nodes, links, [link], []), /도로망에 없는/, link[0]);
+});
+
+test('상판이 겹친 자리를 가로지르는 긴 이음은 적어 둔 것만 남기고, 적어 둔 것이 없으면 멈춘다', () => {
+  const nodes = [0, 0, 0, 200, 10, 200, 0, 90, 50, 0, 50, 200, 0, 150], links = [0, 1, 0, 0, 2, 0, 3, 6, 0, 4, 5, 0], only = [{ name: '겹친 곳', z: 100, x: [-20, 20], keep: [[[0, 200], [0, 0]]] }];
+  assert.deepEqual(withoutLowLinks(nodes, links, [], only), [0, 1, 0, 3, 6, 0, 4, 5, 0], '비스듬한 이음 하나만 빠진다');
+  assert.throws(() => withoutLowLinks(nodes, links, [], [{ ...only[0], keep: [[[0, 0], [9, 9]]] }]), /도로망에 없는 이음/);
+  const { nodes: X, links: L } = decodeRoads(gunzipSync(readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url))));
+  assert.deepEqual(withoutLowLinks(X, L, [], onlyLinks), [...L], '서울 도로망은 이미 뺀 것이다');
 });
 
 test('머리 위 틈을 4m 아래와 전차 높이 아래로 나눠 센다', () => {
