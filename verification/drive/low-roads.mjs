@@ -1,6 +1,6 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 작전의 네 길을 2m마다 밟으며, 머리 위 다리나 찻길 고가의 밑면까지 틈이 전차(8.9m)보다 낮은 거리를 센다. 4m 아래면 몸통이 상판을 뚫으므로 따로 센다. 철도 고가는 도로망을 구울 때 뺀다.
-// 이어서 네 길과 성수·강남·을지로·이태원·회기 사이 아홉 구간을 자동 주행으로 달려 1.5m 넘게 떨어진 자리와 막힌 자리를 찾는다. 상판 끝이 비스듬히 맞닿은 틈은 틈 셈에 나오지 않고 달려야 나온다. 메모리를 2GB쯤 쓴다.
+// 이어서 네 길과 성수·강남·을지로·이태원·회기·신림 사이 열세 구간을 자동 주행으로 달려 1.5m 넘게 떨어진 자리와 막힌 자리를 찾는다. 상판 끝이 비스듬히 맞닿은 틈은 틈 셈에 나오지 않고 달려야 나온다. 메모리를 2GB쯤 쓴다.
 // 5초 넘게 3m를 못 나아간 자리와 0.5m 넘게 떨어진 자리는 표에만 적고 실패로 세지 않는다.
 // 틈이 운영(v1.0.63)보다 어느 한쪽이라도 늘거나, 운영에 없던 4m 아래 자리가 생기거나, 운영에 없던 자리에서 떨어지거나, 막히면 1로 끝난다.
 //   node verification/drive/low-roads.mjs
@@ -23,11 +23,13 @@ export const live = { '짧은 길': [2, 10], '중간 길': [2, 10], '긴 길': [
 /** 운영에 있던 4m 아래 자리. 도시 격자 좌표(m)다. */
 export const known = [[-17725, 4301], [-19383, -840], [-19330, -828], [-20212, 1459], [-19059, 2323], [-20610, 1212]];
 
-/** 운영에서도 1.5m 넘게 떨어지던 자리. 아홉 구간을 같은 주행으로 쟀다. */
+/** 운영에서도 1.5m 넘게 떨어지던 자리. 같은 주행으로 쟀다. */
 export const liveFalls = [[-7322, 1524], [-8821, 2319], [-10045, 3775], [-9295, 3215]];
-const seongsu = 'seongsu_dong', gangnam = 'gangnam_teheran', euljiro = 'euljiro_3ga', itaewon = 'itaewon';
+const seongsu = 'seongsu_dong', gangnam = 'gangnam_teheran', euljiro = 'euljiro_3ga', itaewon = 'itaewon', hoegi = 'hoegi_kyunghee_univ', sillim = 'sillim_dong';
 /** 작전의 네 길에 들지 않지만 고를 수 있는 구간. */
-export const rides = [[seongsu, gangnam], [gangnam, seongsu], [seongsu, euljiro], [euljiro, seongsu], [seongsu, itaewon], [itaewon, seongsu], [gangnam, itaewon], [itaewon, gangnam], ['hoegi_kyunghee_univ', seongsu]];
+export const rides = [[seongsu, gangnam], [gangnam, seongsu], [seongsu, euljiro], [euljiro, seongsu], [seongsu, itaewon], [itaewon, seongsu], [gangnam, itaewon], [itaewon, gangnam], [hoegi, seongsu],
+  // 정릉천교에서 내부순환로로 올라타 떨어지던 길과, 성수대교 북쪽의 언주로 고가에서 막히던 길이다.
+  [gangnam, hoegi], [hoegi, gangnam], [sillim, seongsu], [seongsu, sillim]];
 
 /** `floorsAt(x, z)` 는 그 자리 바닥들의 높이다. 전차는 앞에서 밟던 바닥보다 2m 넘게 높은 곳으로는 오르지 못한다. */
 export function lowRoads(points, floorsAt) {
