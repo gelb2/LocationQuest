@@ -6,6 +6,7 @@ import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
+import { riverLevel, sameLevel } from './mirror-choice.js';
 import { isBrook, isLake, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 
 /** Where the river breaks: weirs, stepping stones and low crossings. */
@@ -32,7 +33,7 @@ export function* mappedWaterSteps(data, options) {
     han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
     river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
-    lakes.length && (yield* waterSurface(data, lakes, { ...options, normalTexture, still: true, level: (x, z, item) => item.level - waterY })),
+    lakes.length && (yield* waterSurface(data, lakes, { ...options, normalTexture, still: true, lake: true, level: (x, z, item) => item.level - waterY })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
     brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
@@ -69,7 +70,7 @@ export function* mappedWaterSteps(data, options) {
 }
 
 /** One river mirror for every tile. It lies level under where the camera looks; each tile's river reads the same picture.
- * `draw` renders it before the picture at height `y`, if the river is seen. */
+ * `draw` renders it before the picture at height `y`, if the river is seen. `level` is the lake's level, or `riverLevel`. */
 export function sharedMirror(resolution) {
   const mirror = new Reflector(new THREE.PlaneGeometry(1, 1), { clipBias: .003, textureWidth: resolution, textureHeight: resolution, multisample: 0 });
   const reflect = mirror.getReflectionCamera;
@@ -82,13 +83,22 @@ export function sharedMirror(resolution) {
   mirror.getRenderTarget().mirrored = true;
   mirror.rotation.x = -Math.PI / 2;
   const under = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let every = 1, count = 0;
+  let every = 1, count = 0, drawn = riverLevel;
   return {
     texture: mirror.getRenderTarget().texture,
+    /** 반사를 섞는 정도(0~1). */
+    strength: 1,
+    /** 마지막으로 그린 거울이 맞는 수면의 범위와 섞는 정도. 다른 높이의 물은 하늘빛만 받는다. */
+    fit(lake, target) {
+      if (lake !== (drawn !== riverLevel)) return target.set(1, 0, 0);
+      return lake ? target.set(mirror.position.y - sameLevel, mirror.position.y + sameLevel, this.strength) : target.set(-1e9, 1e9, this.strength);
+    },
     /** Where a mesh's corners fall on the mirror's picture. */
     matrixFor: (mesh, target) => target.multiplyMatrices(under, mesh.matrixWorld),
-    draw(renderer, scene, camera, x, y, z) {
-      if (count++ % every) return;
+    draw(renderer, scene, camera, x, y, z, level = riverLevel) {
+      // 다른 물로 옮긴 첫 장은 거르지 않는다.
+      if (count++ % every && level === drawn) return;
+      drawn = level;
       mirror.position.set(x, y, z);
       mirror.updateMatrixWorld();
       mirror.onBeforeRender(renderer, scene, camera);
@@ -99,7 +109,7 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, seoul = false, deepRiver = false }) {
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, lake = false, tiled = false, seoul = false, deepRiver = false }) {
   // A piece of the Han with no waterway near it flows west, as the river does through the city.
   const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined);
   const rapids = rapidLines(data).slice(0, rapidCount);
@@ -113,6 +123,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
       waterDusk:{value:0},deepRiver:{value:deepRiver ? 1 : 0},softDusk:{value:false},aerial:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
+      mirrorFit: { value: new THREE.Vector3(-1e9, 1e9, 1) },
       // limitReach shares its own end of what is drawn with these.
       drawAim: { value: new THREE.Vector3() }, drawEnd: { value: 1e9 },
     },
@@ -169,7 +180,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     mesh.layers.set(detailLayer);
     mesh.userData.readsMirror = true;
     u.tDiffuse.value = mirror.texture;
-    mesh.onBeforeRender = () => mirror.matrixFor(mesh, u.textureMatrix.value);
+    mesh.onBeforeRender = () => { mirror.matrixFor(mesh, u.textureMatrix.value); mirror.fit(lake, u.mirrorFit.value); };
   }
   u.detailNormals.value = normalTexture;
   u.bedColor.value = bedColor;

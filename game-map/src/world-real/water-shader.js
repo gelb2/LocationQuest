@@ -80,6 +80,7 @@ export function waterFragment(reflection) {
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver;
+      uniform vec3 mirrorFit; // the lowest and highest surface the mirror's picture is right for, and how much of it shows
       uniform bool softDusk, aerial;
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
@@ -178,7 +179,8 @@ export function waterFragment(reflection) {
           float smear = clamp(sqrt(rough) * .12, 0., .04);
           vec3 mirrored = (texture2D(tDiffuse, clamp(uv, .002, .998)).rgb * 2. + texture2D(tDiffuse, clamp(uv + vec2(0., smear), .002, .998)).rgb
             + texture2D(tDiffuse, clamp(uv - vec2(0., smear * .6), .002, .998)).rgb) * .25;
-          seen = vec4(pow(max(mirrored, 0.), vec3(1.25)), (isOrthographic ? .55 : .86) * (1. - .7 * smoothstep(.12, .42, length(slope))));
+          seen = vec4(pow(max(mirrored, 0.), vec3(1.25)), (isOrthographic ? .55 : .86) * (1. - .7 * smoothstep(.12, .42, length(slope)))
+            * mirrorFit.z * step(mirrorFit.x, point.y) * step(point.y, mirrorFit.y));
           sky = mix(sky, mirrored, seen.a);
         `:''}
         sky = ${reflection ? 'pow(max(sky, 0.), vec3(1.25))' : 'waterSky(bounce.y, skyTop, skyLow)'};

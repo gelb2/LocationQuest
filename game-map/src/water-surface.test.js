@@ -6,10 +6,11 @@ import { currentAt, waterGeometry } from './world-real/water-mesh.js';
 import { waterFragment } from './world-real/water-shader.js';
 import { makeShoreHighlights } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
-import { makeMappedWater } from './world-real/water.js';
+import { riverLevel } from './world-real/mirror-choice.js';
+import { makeMappedWater, sharedMirror } from './world-real/water.js';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { keepOnGpuOnly } from './webgl-resources.js';
-import { Group } from 'three';
+import { Group, PerspectiveCamera, Scene, Vector3 } from 'three';
 
 const square = (size, holes = []) => ({ ring: [[0, 0], [size, 0], [size, size], [0, size], [0, 0]], holes });
 const island = [[180, 190], [180, 210], [200, 210], [200, 190], [180, 190]];
@@ -78,7 +79,7 @@ const tileWith = water => ({ manifest: { originWgs84: [127, 37.5], bounds: [-500
   mobility: { bridges: [], roads: [] }, street: { fences: [] }, surface: { water: water.map((item, i) => ({ ...square(100), point: [50, 50], id: 'w' + i, sourceId: 'w' + i, holes: [], ...item })) } });
 
 test('수면 높이가 정해진 호수는 조각 자료의 종류와 관계없이 같은 물로 그린다', () => withCanvas(() => {
-  const mirror = { texture: null, matrixFor() {} };
+  const mirror = { texture: null, matrixFor() {}, fit() {} };
   const drawn = item => makeMappedWater(tileWith([item]), { mirror, bedColor: null, materialLayers: null, riverLevel: () => 9, tiled: true }).meshes
     .map(mesh => ({ mirrors: !!mesh.userData.readsMirror, flowing: mesh.material.uniforms.flowing.value, y: mesh.position.y + mesh.geometry.getAttribute('position').array[2] }));
   const [surface] = drawn({ role: 'surface', level: 4 }), [stream] = drawn({ role: 'stream', wide: true, level: 4 });
@@ -88,6 +89,20 @@ test('수면 높이가 정해진 호수는 조각 자료의 종류와 관계없�
   assert.deepEqual(drawn({ role: 'stream', wide: true }).map(mesh => mesh.mirrors), [false]);
   assert.deepEqual(drawn({ role: 'surface' }).map(mesh => [mesh.mirrors, mesh.flowing]), [[true, 1]]);
 }));
+
+test('거울과 높이가 맞지 않는 물은 반사를 읽지 않고, 강은 강의 거울을 그대로 읽는다', () => {
+  assert.match(waterFragment(true), /seen = vec4\([\s\S]{0,260}mirrorFit\.z \* step\(mirrorFit\.x, point\.y\) \* step\(point\.y, mirrorFit\.y\)\);/);
+  const mirror = sharedMirror(8), fit = new Vector3(), camera = new PerspectiveCamera(), shows = (lake, y) => { mirror.fit(lake, fit); return y >= fit.x && y <= fit.y ? fit.z : 0; };
+  const renderer = { getRenderTarget: () => null, setRenderTarget() {}, clear() {}, render() {}, xr: {}, shadowMap: {}, state: { buffers: { depth: { setMask() {} } }, viewport() {} } };
+  camera.position.set(0, 60, 0); camera.lookAt(10, 0, 0); camera.updateMatrixWorld();
+  assert.deepEqual([shows(false, 4), shows(true, 15.71)], [1, 0]);
+  mirror.draw(renderer, new Scene(), camera, 0, 15.71, 0, 15.64);
+  assert.deepEqual([shows(false, 4), shows(true, 15.71), shows(true, 12.69)], [0, 1, 0]);
+  mirror.strength = .5;
+  mirror.draw(renderer, new Scene(), camera, 0, 4.07, 0, riverLevel);
+  assert.deepEqual([shows(false, 4.07), shows(false, 9.07), shows(true, 4.07)], [.5, .5, 0]);
+  mirror.dispose();
+});
 
 test('수면 셰이더의 smoothstep 은 작은 경계를 앞에 둔다', () => {
   for (const source of [waterFragment(true), waterFragment(false)])

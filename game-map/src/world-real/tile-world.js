@@ -91,7 +91,7 @@ import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { streetObjectSteps } from './street-objects.js';
 import { railBedSteps, railPlanSteps, railSteps } from './street-rails.js';
-import { recordSteps } from './street-records.js';
+import { areaOf, recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
 import { assembleGreenhouses } from './greenhouses.js';
@@ -110,6 +110,7 @@ import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, shadeRo
 import { leaveMirror } from './mirror-leaves.js';
 import { markMoving } from './static-cache.js';
 import { mappedWaterSteps, sharedMirror } from './water.js';
+import { mirrorChoice, riverLevel } from './mirror-choice.js';
 import { waterCells } from './water-cells.js';
 import { riverSight } from './river-sight.js';
 import { ownership } from './geometry.js';
@@ -349,7 +350,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(film.dispose);
   lifetime.defer(() => blank.dispose());
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
-  const mirror = reflection ? sharedMirror(640) : undefined, mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
+  const mirror = reflection ? sharedMirror(640) : undefined, mirrored = mirrorChoice(), mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
   if (mirror) lifetime.defer(() => mirror.dispose());
   // 답을 읽는 자리는 지도마다 한 벌이다.
   const riverSeen = mirror && riverSight(renderer.getContext());
@@ -828,12 +829,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!data.surface.water.length) return;
         // Wide water lies at the city's level, which runs down with the river from tile to tile.
         const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, hanLevel: tile.water, tiled: true, seoul: seoulCity });
-        const mirrored = data.surface.water.filter(item => item.role !== 'stream' || item.sourceId === hanRiver || isLake(item));
-        if (mirrored.length) tile.river = true;
+        const lakes = data.surface.water.filter(isLake), rivers = data.surface.water.filter(item => !isLake(item) && (item.role !== 'stream' || item.sourceId === hanRiver));
+        if (lakes.length || rivers.length) tile.river = true;
         // The squares of the river that reads the mirror, to draw the mirror only while one of them is in view.
         if (mirror) {
           const [ox, oz] = tile.offset, y = data.elevation.waterY;
-          tile.waterBoxes = waterCells(mirrored).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
+          const boxes = (waters, level, low, high) => {
+            const cells = waterCells(waters), area = waters.reduce((sum, { ring, holes = [] }) => sum + areaOf(ring) - holes.reduce((all, hole) => all + areaOf(hole), 0), 0) / cells.length;
+            return cells.map(([x0, z0, x1, z1]) => ({ level, area, box: new THREE.Box3(new THREE.Vector3(ox + x0, low, oz + z0), new THREE.Vector3(ox + x1, high, oz + z1)) }));
+          };
+          tile.waterBoxes = [...rivers.length ? boxes(rivers, riverLevel, y - 12, y + 12) : [], ...lakes.flatMap(lake => boxes([lake], lake.level, lake.level - 1, lake.level + 1))];
         }
         if (riverSeen) for (const mesh of water.meshes) if (mesh.userData.readsMirror) riverSeen.watch(mesh);
         group.add(...water.meshes.map(markMoving));
@@ -1827,20 +1832,20 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const { x, z } = cameraTarget;
       camera.updateMatrixWorld();
       mirrorSight.setFromProjectionMatrix(mirrorMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      let seen = false, nearest = Infinity;
+      mirrored.begin();
       for (const tile of tiles.values()) {
         if (!tile.group.visible || !tile.river || Math.hypot(tile.offset[0] - x, tile.offset[1] - z) >= half + longest) continue;
-        for (const box of tile.waterBoxes) {
-          if (!mirrorSight.intersectsBox(box)) continue;
-          seen = true;
-          nearest = Math.min(nearest, box.distanceToPoint(camera.position));
-        }
+        for (const { level, area, box } of tile.waterBoxes) if (mirrorSight.intersectsBox(box)) mirrored.offer(level, area, box.distanceToPoint(camera.position));
       }
-      if (!seen) { riverSeen.away(); return; }
-      if (!riverSeen.seen(camera, gaze.fighting() ? nearest : 0)) return;
-      const level = city?.id === 'seoul' ? hanWaterY(frame.easting(x)) : frame.level(x, z);
+      if (!mirrored.settle(performance.now() / 1000)) { riverSeen.away(); return; }
+      mirror.strength = mirrored.strength;
+      // 다른 물로 옮기면 쉬던 거울도 바로 그린다.
+      if (mirrored.changed) riverSeen.away();
+      if (!riverSeen.seen(camera, gaze.fighting() ? mirrored.away : 0)) return;
+      const lake = mirrored.level !== riverLevel;
+      const level = lake ? mirrored.level : city?.id === 'seoul' ? hanWaterY(frame.easting(x)) : frame.level(x, z);
       if (level === undefined) return;
-      mirror.draw(renderer, scene, camera, x, level + .07, z);
+      mirror.draw(renderer, scene, camera, x, level + .07, z, mirrored.level);
     },
     addRing() {},
     ...finds,
