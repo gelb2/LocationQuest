@@ -1,15 +1,28 @@
 import { areaIndex } from '../mapped/area-index.js';
 import { aside } from '../mapped/aside.js';
+import { deckMarks } from '../mapped/deck-marks.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { drain } from './steps.js';
 
 /** Road paint floats this far above the ground it is sprayed on. */
 export const paintLift = .05;
-const piece = 4;
+const piece = 4, fine = .5;
 
-/** A painted line. `dash` is [painted, period] in metres. `ground` gives the height of the road. */
-export function paintLine(batch, line, ground, width, dash) {
+const strokeSides = [-1, 1, -1, 1, 1, -1];
+/** Where paint of the lane survey lies on a footway. The two surveys differ by up to a metre, so a lane line can run along inside the kerb. */
+const footways = new WeakMap();
+export function footwayPaint({ roadSurfaces = [], crosswalks = [] }) {
+  // The near parts of a tile are made square by square from the same surfaces.
+  if (footways.has(roadSurfaces)) return footways.get(roadSurfaces);
+  const footway = areaIndex(roadSurfaces.filter(({ role }) => role === 'sidewalk')), street = areaIndex([...roadSurfaces.filter(({ role }) => role !== 'sidewalk'), ...crosswalks]);
+  const off = (x, z) => Boolean(footway(x, z)) && !street(x, z);
+  footways.set(roadSurfaces, off);
+  return off;
+}
+
+/** A painted line. `dash` is [painted, period] in metres. `ground` gives the height of the road. Nothing is painted where `off(x, z)` holds. */
+export function paintLine(batch, line, ground, width, dash, off) {
   let travelled = 0;
   for (let i = 1; i < line.length; i++) {
     const [x, z] = line[i - 1], dx = line[i][0] - x, dz = line[i][1] - z, length = Math.hypot(dx, dz);
@@ -19,13 +32,24 @@ export function paintLine(batch, line, ground, width, dash) {
       const px = x + dx * distance / length + nx * sign, pz = z + dz * distance / length + nz * sign;
       return [px, ground(px, pz) + paintLift, pz];
     };
+    const quad = (start, end) => {
+      const a = at(start, -1), b = at(start, 1), c = at(end, -1), d = at(end, 1);
+      batch.triangle(a, b, c);
+      batch.triangle(b, d, c);
+      batch.edges(strokeSides, dz / length, -dx / length, width);
+    };
     const stroke = (from, to) => {
       const count = Math.ceil((to - from) / piece);
       for (let step = 0; step < count; step++) {
         const [start, end] = [from + (to - from) * step / count, from + (to - from) * (step + 1) / count];
-        const a = at(start, -1), b = at(start, 1), c = at(end, -1), d = at(end, 1);
-        batch.triangle(a, b, c);
-        batch.triangle(b, d, c);
+        if (!off) { quad(start, end); continue; }
+        const parts = Math.ceil((end - start) / fine), each = (end - start) / parts;
+        let open;
+        for (let part = 0; part <= parts; part++) {
+          const middle = start + (part + .5) * each, clear = part < parts && !off(x + dx * middle / length, z + dz * middle / length);
+          if (clear) open ??= start + part * each;
+          else if (open !== undefined) { quad(open, start + part * each); open = undefined; }
+        }
       }
     };
     if (dash) {
@@ -42,6 +66,7 @@ export function paintPiece(batch, points, ground) {
   const area = points.reduce((sum, [x, z], i) => { const [u, w] = points[(i + 1) % points.length]; return sum + x * w - z * u; }, 0);
   const ring = (area > 0 ? points : [...points].reverse()).map(([x, z]) => [x, ground(x, z) + paintLift, z]);
   for (let i = 1; i + 1 < ring.length; i++) batch.triangle(ring[0], ring[i], ring[i + 1]);
+  batch.edges(Array((ring.length - 2) * 3).fill(0));
 }
 
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
@@ -149,19 +174,24 @@ const lines = {
   yellow: ['yellow', .15], 'yellow-dashed': ['yellow', .15, [3, 8]], bus: ['blue', .2],
 };
 
-export function assembleRoadPaint(group, { mobility }, ground, mats) {
-  const white = new GeometryBatch(), yellow = new GeometryBatch(), blue = new GeometryBatch(), batches = { white, yellow, blue };
+export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
+  const off = street && footwayPaint(street);
+  const [white, yellow, blue] = [mats.laneWhite, mats.laneYellow, mats.laneBlue].map(paint => new GeometryBatch({ paint })), batches = { white, yellow, blue };
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
     for (const { type, points } of road.markings ?? []) {
-      if (type === 'fill') { paintPiece(white, points, ground); continue; }
+      if (type === 'fill') {
+        const middle = axis => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
+        if (!off?.(middle(0), middle(1))) paintPiece(white, points, ground);
+        continue;
+      }
       // Painted words come from road-text.js, which draws their letters.
       if (type === 'text') continue;
       const [colour, width, dash] = lines[type] ?? lines.separator;
-      paintLine(batches[colour], points, ground, width, dash);
+      paintLine(batches[colour], points, ground, width, dash, off);
     }
   }
-  for (const { id, deckY, middles = [] } of mobility.bridges) for (const stretch of (ownership.id = id, middles)) markStretch({ white, yellow }, stretch, () => deckY);
+  for (const { id, deckY, middles } of mobility.bridges) for (const stretch of (ownership.id = id, deckMarks(middles))) markStretch({ white, yellow }, stretch, () => deckY);
   ownership.id = undefined;
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);

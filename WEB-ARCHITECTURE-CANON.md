@@ -169,6 +169,9 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 고운 평면도 | `coarse`, `refine`, `refineNext`, `prepareBattlePlans`의 본문 | `world-real/tile-fine.js` | `finePlans` |
 | 셰이더를 미리 그리기 | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `tileWarmth`의 `warm`·`battle`·`rehearse`, 나머지는 같은 이름 |
 | 편집기가 건물을 바꿔 그려 보기 | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
+| 건물을 이름과 자리로 찾기 | `buildingIn`, `buildings`, `tileOf`, `buildingAt`, `buildingPoint` | `world-real/tile-lookup.js` | `buildingLookup` |
+
+건물 편집기(`editor=1`)가 건물을 바꿔 그리는 동안 옛 조각은 그대로 서 있다. 새 조각은 화면 밖에서 다 짓고 다 올린 뒤 한 장에서 옛 조각과 바꾼다. 짓는 동안 온 바꾸기는 마지막 하나를 이어서 짓는다. 새 조각은 지도의 16칸(터치 기기 11칸)과 따로 둔 여벌 자리에 짓고, 세울 때 옛 조각의 자리와 맞바꾼다. 여벌 자리는 편집기에서 처음 바꿀 때 만들며 플레이 중에는 없다. 그리지 못하면 지도가 편집기에 빈 결과를 보내고, 관리자 화면은 "지도에 그리지 못했습니다"라고 알린다.
 
 ## 파일 구조
 
@@ -234,5 +237,7 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 `npm run check:fsd`는 TypeScript 소스에서 정적·동적 import와 재수출을 읽고 약식 FSD와 클라이언트 의존성을 확인한다. `npm run build`는 Next 번들과 타입을 검사한다. 로컬 검사의 접속은 루프백, 임시 PostgreSQL, 시험 계정으로 제한한다. 현행 시험 코스는 합성 자료다.
 
 `npm run check:fsd`는 지도·게임 코드도 읽는다. [층](#지도게임-코드의-층)을 거스르는 import, 순환 의존, 상한보다 길어진 함수가 새로 생기면 실패한다. 이미 있던 것은 목록에 적혀 있고, 고치면 목록에서도 지워야 통과한다. 함수를 줄인 뒤에는 `node verification/map-structure/check.mjs --tighten`으로 상한을 내린다.
+
+`npm run check:names`는 지도·게임·검사 코드의 .js와 .mjs에서 정하지도 가져오지도 않은 이름과, 저쪽 파일이 내보내지 않은 이름을 가져온 곳을 찾는다. 형 검사(`npx tsc`)는 이 파일들의 본문을 보지 않는다. 브라우저의 창에 같은 이름이 있는 `close`, `top` 같은 말도 잡으므로 창의 것을 쓰려면 `window.`을 붙인다. 검사가 연 페이지 안에서 도는 함수처럼 이름을 다른 곳에서 받으면 파일 머리에 `/* global 이름 */`으로 적는다. 모의 주행(`verification/drive/world.mjs`)이 글로 잘라 돌리는 게임 코드는 건네받은 이름만 쓰는지 따로 본다.
 
 제품 import 그래프에서 상향 import·기능 간 직접 참조·순환·클라이언트의 DB와 서버 접근을 검사한다. Next 빌드로 서버·클라이언트 경계를 확인하고, 로컬 웹의 시작→촬영→접수→심사→조회 흐름을 DB와 함께 검사한다. 모바일 카메라·위치 권한은 [로컬 HTTPS 시험 방법](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위)에 따라 실기기에서 확인한다. 로컬 제품 동선으로 코스 시작, 조회와 타이머, 카메라 미리보기·JPEG 제출·접수 상태를 시험했다. 이미지 검사는 한 번에 네 작업까지 처리하는 별도 실행기가 맡는다. 운영 계정과 휴대폰 동선은 별도 검증이 필요하다. [후속 실행 기록](AUDIT-FOLLOWUP.md)

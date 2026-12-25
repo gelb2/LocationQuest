@@ -123,8 +123,10 @@ export function pinStrips(tiles, { height }) {
   }));
   const ends = strip => [strip.rows[0], strip.rows.at(-1)], more = new Map();
   for (const strip of strips) for (const end of ends(strip)) {
-    if (!made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6))) continue;
-    const over = kept.filter(deck => covers(deck, end.p, 4));
+    const held = made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6));
+    // 큰 다리의 상판 안에서 끊긴 고가는 그 상판에서 갈라진 길이다. 다른 고가가 그 자리를 이어받으면 아니다.
+    const over = kept.filter(deck => held ? covers(deck, end.p, 4) : deck.lasting && Math.abs(deck.y - end.now) < 4 && covers(deck, end.p, 0));
+    if (!held && strips.some(other => other !== strip && other.rows.slice(1, -1).some(row => Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]) < 4 && Math.abs(row.now - end.now) < 1.5))) continue;
     // 붙인 높이의 상판이 그대로 있으면 둔다.
     if (!over.length || over.some(deck => Math.abs(deck.y - end.now) < 1)) continue;
     const top = Math.min(...over.map(deck => deck.y)), delta = top - end.y;
@@ -236,13 +238,13 @@ export function dipRoads(tiles, { height, lasting }) {
 }
 
 /**
- * 물을 건너는 상판을 뚫고 솟은 땅을 상판 밑으로 낮추는 구간. 등고선만으로 이은 땅은 물길 위에서 부풀어 오른다.
+ * 상판을 뚫고 솟은 땅을 상판 밑으로 낮추는 구간. 등고선만으로 이은 땅은 물길 위와 입체교차 옆에서 부풀어 오른다.
  * 상판의 길이 방향으로 중심선을 놓고 양 끝 `inset`m는 이어진 길을 위해 그대로 둔다. 다리 밖의 차도를 `spared`m 넘게 낮추는 자리는 하지 않는다.
  */
 export function clearDecks(tiles, { height, roadsNear, inset = 6, depths = [1.3, .7, .3], widest = 45, spared = .4 }) {
   const out = [], seen = new Set();
   for (const tile of tiles) for (const deck of tile.decks) {
-    if (!deck.official || !deck.water || !deck.axis || seen.has(deck.id)) continue;
+    if (!deck.official || !deck.axis || seen.has(deck.id)) continue;
     const [ax, az] = deck.axis, flat = deck.ring.map(([x, z]) => [x * ax + z * az, -x * az + z * ax]), along = flat.map(p => p[0]), across = flat.map(p => p[1]);
     const from = Math.min(...along), to = Math.max(...along), low = Math.min(...across), high = Math.max(...across), long = to - from;
     if (long < 2 * inset + 6) continue;

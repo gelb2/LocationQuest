@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { BoxGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial } from 'three';
 import { shownParts } from './world-real/tile-shown.js';
 import { weaveQueue } from './world-real/tile-weave.js';
 
@@ -100,4 +100,13 @@ test('공용 지도가 탐색·전투·비행의 프레임마다 줄을 엮고, 
   assert.match(world, /\{ hold: hiding\.hold, free: reveal \}/);
   assert.doesNotMatch(world, /userData\.(weaving|warming|sending)/);
   assert.doesNotMatch(await read('./battle/field.js'), /weav(ing|eQueue|eNext)|group\.visible = /);
+});
+
+test('모형이 아직 없는 소품은 엮지 않고, 모형이 선 것은 엮는다', () => {
+  const { queue, woven, part } = setup(), group = part(['a', 'b']), [empty, built] = group.children;
+  empty.geometry = new BufferGeometry();
+  for (const mesh of [empty, built]) mesh.userData.make = () => new BoxGeometry();
+  queue.hold({ state: 'built' }, group);
+  queue.advance(9);
+  assert.deepEqual(woven, ['b']);
 });

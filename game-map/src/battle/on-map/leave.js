@@ -6,6 +6,7 @@ import { detailLayer, skywardLayer } from '../../world-real/detail-range.js';
 /** 전투에서 탐색으로 돌아간다. 시점은 미리 만든 카메라 하나에 다시 적는다. */
 export function returnToExplore({ world, prepare, ground, places, explored }, session, uploads) {
   const target = new Vector3(), eye = new PerspectiveCamera(53, 1, .8, 9500), back = { eye, target };
+  eye.userData.mapAerial = true;
   const { topAt } = places.space;
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
