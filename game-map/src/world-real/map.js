@@ -78,6 +78,7 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
   if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)), !tiles.battle && !tiles.board);
   // The places' heights come from the tiles now that the ground under them has arrived.
   heights.set(data.places.landmarks);
+  performance.mark('첫 조각 준비');
 }
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens.
@@ -99,6 +100,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     flyover?.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
     const { world, ground, middle } = await openWorld({ renderer, data, tiles, flyover, seat, reflection, lifetime, signal, time });
     signal?.throwIfAborted();
+    performance.mark('지도 재질 준비');
     const minute = measured('flight-minute');
     const lit = flyover && minute !== null && /^\d+$/.test(minute) ? { ...time, minute: Number(minute) } : time;
 
@@ -133,7 +135,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 비행하는 첫 화면도 로딩에서 광고까지 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
-    if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); }
+    if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); performance.mark('광고 준비'); }
     const opened = guest?.now;
     if (flyover) {
       cameras.release();

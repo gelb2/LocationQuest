@@ -1,5 +1,4 @@
 // 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드) · [지도 전투](../../../../game-mode/README.md#지도-전투)
-import { Vector3 } from 'three';
 import { unitLayer } from '../../shared/unit-layers.js';
 import { gatherLights } from '../../world-real/map/first-picture.js';
 import { preparationNews } from '../../world-real/preparation-news.js';
@@ -10,11 +9,11 @@ import { unitModels } from './models.js';
 import { battleSession } from './session.js';
 import { battleSpots } from './spots.js';
 import { battleStage } from './stage.js';
+import { battleStarts } from './starts.js';
 import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
-function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, spots, warmth, staging, armory, back, tiles }) {
-  const wish = new Vector3();
+function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back }) {
   function setBattle(on) {
     modeChanged(on);
     boards.changeMode();
@@ -60,13 +59,8 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       finally { veil(false); setBattle(true); beginBattle(); }
     },
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
-    previewOperation(at) {
-      if (!tiles.battleReady || flight.landing || gate.closed) return;
-      const spot = spots.point(at, wish);
-      flight.aim(spot);
-      if (!session.prepared) warmth.load({ at: [spot.x, spot.z], yaw: Math.PI }).catch(() => {});
-    },
-    clearOperationPreview: flight.dropAim,
+    previewOperation: starts.preview,
+    clearOperationPreview: starts.clear,
   };
 }
 
@@ -75,7 +69,9 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
 export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced }) {
   // 전투 준비에서 일이 하나 끝날 때마다 기다리는 쪽에 알린다. 모형은 지도를 읽는 동안 먼저 만들기 시작한다.
   const news = preparationNews(), models = unitModels({ renderer, tiles, lifetime, news });
-  if (tiles.battle || tiles.flyover && tiles.battleReady) models()?.catch(() => {});
+  if (tiles.battle || tiles.battleReady && (tiles.flyover || tiles.battleSoon)) models()?.catch(() => {});
+  // 지도를 짓는 동안 전투 코드와 효과음을 받아 푼다.
+  if (tiles.battleSoon) for (const early of [import('../index.js'), import('../../../../game-mode/src/audio/index.js')]) early.catch(() => {});
   return {
     /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. */
     hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(module => module.hooks) : undefined,
@@ -85,8 +81,8 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
       const { world, prepare, light, flight, veil } = map, own = { renderer, tiles, lifetime, signal, stage, reduced };
       const spots = battleSpots(tiles, world.frame), step = news.telling(prepare), session = battleSession({ ...own, world, models, prepare: step, light, flight });
       const warmth = battleWarmth({ ...own, world, prepare, step, news, session, flight, warm: map.warm, veil });
-      const shared = { ...map, tiles, signal, reduced, models, session, spots, warmth };
-      const staging = battleStage(shared), armory = armoryOnMap(shared), back = returnToExplore(map, session, warmth.uploads);
+      const shared = { ...map, tiles, lifetime, signal, reduced, models, session, spots, warmth };
+      const staging = battleStage(shared), starts = battleStarts(shared), armory = armoryOnMap(shared), back = returnToExplore(map, session, warmth.uploads);
       return {
         /** 지도 대신 그리는 장면. 카메라·시점·한 걸음·빛을 스스로 정한다. */
         get now() { return session.now; },
@@ -106,7 +102,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
           if (tiles.operation) session.prepared.deploy(tiles.operation);
         },
         ready: () => warmth.open(session.now),
-        page: controls({ ...map, renderer }, { session, spots, warmth, staging, armory, back, tiles }),
+        page: controls({ ...map, renderer }, { session, starts, staging, armory, back }),
       };
     },
   };

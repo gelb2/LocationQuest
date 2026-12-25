@@ -35,20 +35,3 @@ export function standingWatch(tiles, standing) {
     return { left: waiting.length, moved };
   };
 }
-
-/** 전투를 열 조각이 모두 섰는지 센다. 끝내 받지 못한 조각이 있거나 전투를 시작할 `center` 를 읽지 못하면 전투를 열지 않는다. */
-export function battleWatch(tiles, standing, center) {
-  let completed = 0;
-  return ids => {
-    let ready = 0;
-    for (const id of ids) {
-      const tile = tiles.get(id);
-      if (outOfReach(tile) || tile?.broken && id === center) throw new Error('전투 지도를 열 수 없습니다. ' + id);
-      // 자료를 읽지 못한 둘레의 조각은 먼 땅이 대신한다. 더 기다려도 오지 않는다.
-      if (tile?.broken || standing(tile)) ready++;
-    }
-    const moved = ready > completed;
-    completed = ready;
-    return { left: ids.length - ready, moved };
-  };
-}

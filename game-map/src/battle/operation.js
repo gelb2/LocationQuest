@@ -110,11 +110,18 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   relabel(dialog);
   find('[data-close]').before(languageList('operation-language', signal, battleStorage()));
   const draft = routeDraft({ argos, initial, presets }), visited = id => !draft.fresh && Boolean(progress.visits[id]);
-  const answers = routeAnswers({ roads, first, defaults, draft, signal, answered: draw, lost() {
+  const answers = routeAnswers({ roads, first, defaults, draft, signal, answered: draw, lost() { again(); panel.draw(); },
+    // 고른 자리를 다 지을 때까지 출발 단추를 끄고, 지은 만큼 단추 아래 줄을 채운다.
+    built(onlyPart) {
+      panel.fill(answers.landing.part);
+      if (onlyPart) return;
+      if (answers.landing.failed) again();
+      panel.draw();
+    } });
+  function again() {
     countdown.stop();
     panel.write(say('경로를 찾지 못했습니다. 출발점을 다시 선택하세요.'));
-    panel.draw();
-  } });
+  }
   const view = operationMap({ canvas: find('canvas'), raster, places: mapPlaces(city, frame, [0, 0]), presets: argos.candidates, visited,
     route: () => ({ paths: answers.row()?.paths, from: answers.snapped ?? draft.origin.at }),
     over: [find('.operation-zoom'), find('.operation-log')], drawn: (place, onMap, size) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap, size) });
@@ -187,6 +194,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       if (!answers.plans) compute();
       else {
         answers.again();
+        // 미리 그린 화면의 출발 단추는 켜져 있다. 자리를 다 지을 때까지 끈다.
+        panel.draw();
         if (changed) view.paint();
       }
       dialog.inert = false;

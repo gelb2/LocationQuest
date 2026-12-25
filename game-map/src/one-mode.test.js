@@ -72,7 +72,7 @@ test('전환 중에 누른 뒤로 가기는 전환이 끝난 뒤 마지막 주�
 
 test('같은 페이지 전환은 방문 기록을 남기고 전차는 한 번만 합친다', () => {
   const [explorer, change] = ['explorer', 'change-mode'].map(name => readFileSync(new URL(`./mapped/${name}.js`, import.meta.url), 'utf8'));
-  assert.match(explorer, /battleReady: Boolean\(chrome\), flyover/);
+  assert.match(explorer, /battleReady: Boolean\(chrome\), battleSoon: first && together\.battle, flyover/);
   assert.match(change, /if \(!fromHistory && !visits\.pending\) history\.pushState\(operation \? \{ argosOperation: \{ \.\.\.operation, fresh: false \} \}/);
   const units = readFileSync(new URL('./battle/units.js', import.meta.url), 'utf8');
   assert.match(units, /export function fuseTank\(\) \{ return turning \?\?= fuseTankOnce\(\); \}/);

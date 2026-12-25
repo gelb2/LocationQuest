@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 // 이름이 tile- 로 시작해도 그리기만 하는 파일은 대역을 쓴다.
 const drawing = /\/world-real\/tile-(grounds|models|shapes)\.js$/;
-const real = /\/(world-real\/(tile-[\w-]+|flyover|far-loading|picture-size|geometry|steps|program-ready|warm-turns)|mapped\/(tile-index|buffer-pool|area-index|polygon-coverage|water-level)|gpu-arrays|webgl-resources|collection-watch)\.js$/;
+const real = /\/(world-real\/(tile-[\w-]+|flyover|landing-spots|far-loading|picture-size|geometry|steps|program-ready|warm-turns)|mapped\/(tile-index|buffer-pool|area-index|polygon-coverage|water-level)|gpu-arrays|webgl-resources|collection-watch)\.js$/;
 
 /** 무엇을 불러도 되는 값. 숫자로는 0, 목록으로는 빈 목록이다. */
 export function anything(name = '') {

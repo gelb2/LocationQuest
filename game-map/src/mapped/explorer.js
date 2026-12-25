@@ -13,6 +13,7 @@ import { dayClock } from './day-clock.js';
 import { placeName, say } from '../shared/copy/index.js';
 import { icon } from '../shared/icons.js';
 import { withRing } from './load-scene.js';
+import { mapShelf } from './map-shelf.js';
 import { regionFiles } from './region-files.js';
 import { mapOverlay } from './overlay.js';
 import { mapOpening } from './opening/index.js';
@@ -100,7 +101,9 @@ export function startMappedExplorer(configuration, boot, cover) {
     flow() { map.renderer?.flow?.(day.sun(map.mode)); }, relight() { map.renderer?.light(day.sun(map.mode)); } });
   const upcoming = nextStep(element('next'), element('next-course'));
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
-  const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch(Boolean(chrome));
+  const shelf = mapShelf(), plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan });
+  // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
+  let together = {}, flatSoon = false, flatOpening;
   dress({ overlay: element('overlay'), panel: document.querySelector('.panel-foot'), stageNote, status, chrome, city });
   if (chrome) courseLink(upcoming, element('course-now'), configuration.has('run'));
 
@@ -127,22 +130,25 @@ export function startMappedExplorer(configuration, boot, cover) {
       explore.stops.enable(false);
       buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
       if (apart && !boot && next === '3d') cover ??= coverLoading(modes.battle);
-      if (!cover) overlay.show((next === '2d' ? '2D' : '3D') + ' 지도 여는 중');
+      if (!cover) overlay.show((next === '2d' || flatSoon ? '2D' : '3D') + ' 지도 여는 중');
     },
     forget() { explore.stops.drop(); explore.guide.reset(); },
     restored: place => explore.guide.keep(place),
+    coming,
     make(module, mount, { next, data, ring, signal, tiled, index, opened, first, there, view }) {
       const { press } = explore, time = day.sun(next), at = there ?? over;
       if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), index => press(index), { city, region: explore.titles.region });
       if (!tiled) return module.makeMappedWorld(mount, data, press, signal, time, files.ring(explore.titles.region.id, data));
       return module.makeMappedWorld(mount, data, press, signal, time, undefined, {
-        index, region: opened, base, city, board, battle: modes.battle, operation: modes.battle ? history.state?.argosOperation : undefined, battleReady: Boolean(chrome), flyover: boot?.looking,
+        index, region: opened, base, city, board, battle: modes.battle, operation: modes.battle ? history.state?.argosOperation : undefined, battleReady: Boolean(chrome), battleSoon: first && together.battle, flyover: boot?.looking,
+        shelf, received: amount => boot?.phase('tiles', amount),
         recovery: first && recovery, view, at: at && map.frame().point(at[1], at[0]) }, { mode: module.battleOnMap });
     },
     prepare(candidate, { next, first, signal, left }) {
       candidate.light(day.sun(next));
       if (boot?.looking) return prepareEntry(candidate, signal);
       if (first && next === '3d' && !modes.battle) return prepareBattle(candidate, signal, left);
+      return first && Promise.all([together.launch, together.starts]);
     },
     placed(candidate, { places: { landmarks } }) {
       if (candidate.mode?.battleReady) field.guard.ready();
@@ -151,7 +157,6 @@ export function startMappedExplorer(configuration, boot, cover) {
     },
     shown, returned, whole,
     uncover() {
-      if (!modes.battle && !boot?.looking) prefetch.run();
       overlay.hide();
       if (boot?.choice) queueMicrotask(() => modes.accept(boot.choice));
     },
@@ -186,19 +191,45 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
     prefetch.done();
   }
+  /** 첫 지도를 만드는 동안 함께 받을 것을 시작한다. 첫 화면은 비행의 준비에서 모두 받는다. */
+  function coming({ next, first, tiled, index, signal }) {
+    if (!first || !chrome || boot?.looking) return;
+    // 탐색 주소로 연 지도는 로딩에서 전투까지 준비한다. 작전 지도 자료는 작업 스레드가 만들므로 지도와 함께 시작한다.
+    const battle = tiled && !modes.battle;
+    together = { battle,
+      operation: battle && seoul ? plan.ready(index, signal) : undefined,
+      files: battle ? Promise.all([prefetch.battle(signal), prefetch.ambience()]) : undefined,
+      // 작전 화면에서 고르는 출발지 12곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
+      starts: seoul ? prefetch.starts(signal) : undefined,
+      launch: apart && next === '2d' && !modes.battle ? prefetch.launch(signal, explore.titles.region.id, seoul) : undefined };
+  }
   // 전투를 준비하지 못해도 탐색 지도는 연다.
   async function prepareBattle(scene, signal, left) {
     await Promise.all([
-      chrome && map.index && seoul ? plan.ready(map.index, signal) : undefined,
+      together.operation, together.files,
       scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
     ]);
     if (left()) await never();
+    await together.starts;
+  }
+  /** 2D 지도의 주소도 투입까지 첫 로딩에서 준비한다. 3D 지도와 전투를 만들어 세워 두고 2D 지도를 연다. 터치 기기는 둘을 함께 들지 않는다. */
+  async function openFlat() {
+    if (chrome && !apart && !fighting) {
+      flatSoon = true;
+      await map.choose('3d');
+      // 그 사이 3D 단추를 눌렀거나 다른 지도를 골랐으면 그 지도를 따른다.
+      if (!flatSoon || map.view().ticket !== 1) return;
+      flatSoon = false;
+      // 3D 지도가 고른 장소를 알리던 글을 남기지 않는다.
+      status.textContent = '';
+    }
+    await map.choose('2d');
   }
   /** 무장고를 보려고 만든 3D 지도를 뒤에 두고 2D 지도로 돌아왔다. */
   function aside({ mode, data: { places: { landmarks } } }) {
@@ -221,7 +252,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   function shown(candidate, { next, keep, first, tiled, restoring, signal, data: { manifest, places: { landmarks } }, live }) {
     // 들어온 주소는 첫 화면에서 그대로 두고, 지도 종류를 바꾸면 주소에 적는다.
     const address = new URLSearchParams(location.search), view = board && next === '3d' ? 'board' : next;
-    if (!(first && location.pathname === '/') && !keep && !boot?.looking && !visits.pending && !visits.restoring && address.get('view') !== view) { address.set('view', view); history.replaceState(history.state, '', '?' + address); }
+    if (!(first && location.pathname === '/') && !flatSoon && !keep && !boot?.looking && !visits.pending && !visits.restoring && address.get('view') !== view) { address.set('view', view); history.replaceState(history.state, '', '?' + address); }
     if (explore.stops.selected >= 0) explore.stops.mark(landmarks[explore.stops.selected]);
     else if (!keep && !boot?.looking && !board && !modes.battle && live.mission && !restoring && !over) {
       explore.select(landmarks.indexOf(live.mission), false);
@@ -280,7 +311,9 @@ export function startMappedExplorer(configuration, boot, cover) {
   window.addEventListener('pagehide', event => { if (!event.persisted) map.leave(); });
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-mode]');
-    if (button) modes.look(button.dataset.mode);
+    if (!button) return;
+    flatSoon = false;
+    modes.look(button.dataset.mode);
   });
   for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(1.2), 'zoom-out': map => map.zoom(1 / 1.2), reset: map => map.reset(), 'close-view': map => map.detailView() }))
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });
@@ -294,5 +327,6 @@ export function startMappedExplorer(configuration, boot, cover) {
   const view = configuration.get('view') ?? (fighting || ['city', 'region', 'at', 'spot', 'run', 'light', 'clock', 'date'].some(key => configuration.has(key)) ? '3d' : null);
   if (!fighting && seoul && configuration.has('operation')) map.choose('3d').then(() => modes.deploy(false, true));
   else if (board) map.choose('3d');
-  else if (view === '2d' || view === '3d') map.choose(view);
+  else if (view === '2d') flatOpening = openFlat();
+  else if (view === '3d') map.choose(view);
 }

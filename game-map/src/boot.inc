@@ -14,6 +14,7 @@
     <strong elementtiming="서울 로딩">NOW LOADING</strong>
     <span class="boot-phase" role="status" aria-live="polite" aria-atomic="true">서울 지도를 불러오는 중</span>
     <div class="boot-counts" hidden>
+      <label data-work="tiles">지도 <progress></progress><span>—</span></label>
       <label data-work="models">모형 <progress></progress><span>—</span></label>
       <label data-work="effects">효과음 <progress></progress><span>—</span></label>
     </div>

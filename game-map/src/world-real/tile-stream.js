@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
 import { onPage } from '../gpu-arrays.js';
+import { touch } from './picture-size.js';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
 export function flightSpare(tiles, target, landing, preparing, pinned) {

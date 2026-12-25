@@ -1,10 +1,10 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { Vector3 } from 'three';
-import { whileLoading } from '../../shared/while-loading.js';
+import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
 export function battleStage({ world, tiles, signal, prepare, ground, cameras, flight, light, warm, veil, hold, models, session, spots, warmth }) {
-  const place = new Vector3(), above = { position: new Vector3(), fov: 48 };
+  const untilReady = waitWithShelf(tiles.shelf), place = new Vector3(), above = { position: new Vector3(), fov: 48 };
   /** 하늘에서 내려앉는다. 막이 걷힌 뒤 전차 뒤 150m에서 전투 시점까지 두 번에 나눠 내려간다. */
   async function descend(start, focus) {
     const { prepared } = session;
@@ -63,12 +63,19 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       const halt = new AbortController(), until = halt.signal, leave = () => halt.abort(signal.reason);
       signal?.addEventListener('abort', leave, { once: true });
       try {
-        await whileLoading(async progress => {
+        await untilReady(async progress => {
           let reached;
-          await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
-          await warmth.load(start, { count: progress, until }, progress);
+          await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, true);
+          performance.mark('전투 출발지 조각 준비');
+          // 전투를 만드는 일은 대부분 소리와 모형을 기다린다. 그동안 첫 시야의 조각을 짓는다.
+          const early = new AbortController(), stop = () => early.abort();
+          until.addEventListener('abort', stop, { once: true });
+          world.growBattle(start.at, early.signal).catch(console.error);
+          try { await warmth.load(start, { count: progress, until }, progress); } finally { stop(); }
           until.throwIfAborted();
+          performance.mark('전투 장면 준비');
           await warmth.staged(progress, until);
+          performance.mark('전투 첫 그림 준비');
         }, signal, document, 90000);
       } finally {
         halt.abort();

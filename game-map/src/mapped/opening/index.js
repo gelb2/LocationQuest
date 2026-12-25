@@ -16,7 +16,7 @@ function dispose(rendered) {
 /** `files` 는 도시의 자료, `places` 는 장소를 더할 때 쓰는 값이다. `page` 는 화면이 맡는 일이다.
  * sun: 지도에 건넬 시각 / region·settled: 열 구역과 그것이 정해지는 때 / refuses2d: 2D를 새 페이지로 열어야 하면 연다 / needsTiles: 조각 지도가 아니면 던질 말
  * starting·shown·failed·ended: 여는 막, 다 연 화면, 실패, 끝 / forget·restored: 장소 단추와 걷는 길을 비우고 되돌린다
- * make: 지도를 만든다 / prepare: 보여 주기 전에 마칠 준비 / whole: 보이는 조각이 모두 설 때까지 기다린다 / uncover: 막을 걷는다 / handOver: 끊긴 지도의 자리를 모드가 남긴다 */
+ * coming: 지도를 만드는 동안 함께 받을 것을 시작한다 / make: 지도를 만든다 / prepare: 보여 주기 전에 마칠 준비 / whole: 보이는 조각이 모두 설 때까지 기다린다 / uncover: 막을 걷는다 / handOver: 끊긴 지도의 자리를 모드가 남긴다 */
 export function mapOpening({ host, files, places, onBoot, page }) {
   // `arrival` 은 여는 중인 지도가 다 열리거나 그만둘 때 끝난다.
   let now = {}, parked, staged, loading, arrival, generation = 0, tileIndex, opened, kept;
@@ -165,6 +165,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       }
       const tiled = next === '3d' && Boolean(tileIndex), missing = !tiled && page.needsTiles(next);
       if (missing) throw new Error(missing);
+      page.coming({ next, first, tiled, index: tileIndex, signal });
       const restoring = tiled && Boolean(kept);
       await gather(tiled, stale);
       if (stale()) return;
@@ -190,8 +191,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       // 둘레가 먼 상자인 채로 막을 걷지 않는다.
       if (next === '3d' && !keep) await page.whole(candidate, signal, { left: () => watch.leaving });
       if (stale()) return;
-      watch.check();
-      loading = null;
+      watch.check(); loading = null;
       page.uncover();
       if (candidate.flyingOver) await page.flying(candidate);
       if (stale()) return;

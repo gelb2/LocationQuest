@@ -25,13 +25,15 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
     if (log.offsetHeight !== tall) { tall = log.offsetHeight; grown(); }
   }
   function showSelection() {
-    if (answers.failed || !quiet()) return;
+    if (answers.failed || answers.landing.failed || !quiet()) return;
     const metres = answers.row()?.metres, { origin } = draft;
     write(...Number.isFinite(metres) ? operationLog({ origin, names: answers.plans[draft.at].stops.map(stop => stop.name), metres })
       : [argosLine('origin', { NAME: placeName(origin.name) })]);
   }
   return {
     write, showSelection,
+    /** 고른 자리를 지은 만큼 출발 단추 아래 줄을 채운다. */
+    fill(part) { go.style.setProperty('--ready', String(part)); },
     draw() {
       const { rows, plans, failed } = answers;
       clear.hidden = !draft.customMode;
@@ -47,7 +49,9 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
         detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
         list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
       }
-      go.disabled = !Number.isFinite(answers.row()?.metres);
+      const { landing } = answers;
+      go.disabled = landing.busy || landing.failed || !Number.isFinite(answers.row()?.metres);
+      go.setAttribute('aria-busy', String(landing.busy));
       showSelection();
     },
   };
