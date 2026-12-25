@@ -5,6 +5,7 @@
 //       한곳에 서서 버티기: --stand=x,z 나 --stand=2400m(출발점에서 달린 거리) --until=300 (게임 시각 초)
 //       --drive=1 을 더하면 가장 가까운 길에서 출발해 그 자리까지 건물을 뚫고 몰고 들어간다.
 // 적 객체는 게임처럼 기종마다 거둔 것을 다시 쓴다. 다시 쓸 때 비우는 값은 게임의 코드(enemies/station.js)가 정한다.
+//       --time=1 은 본 스레드에서 도는 적의 주행·길 찾기·등장 자리 잡기의 CPU 시간을 틱마다 재서 `time` 에 적는다.
 //       --keep=1 은 그 값을 비우지 않아, 다시 나온 적이 옛 길로 가던 결함을 되살린다.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -19,7 +20,7 @@ const silent = Number(option.silent ?? Infinity);
 const until = Number(option.until ?? Infinity);
 const dt = .05, speed = 8.4;
 
-const { field, tankRoot, enemies, open, fight, look, report, start: startRoads, rows } = await waveStage({ dt, seed, killEvery, silent, keep: Boolean(option.keep), ground: `
+const { field, tankRoot, enemies, open, fight, look, report, start: startRoads, rows } = await waveStage({ dt, seed, killEvery, silent, keep: Boolean(option.keep), time: Boolean(option.time), ground: `
   export const field = {}, late = { steeringPolicy: { maxFwd: ${speed} }, camShake: 0 }, enemies = [], crushedWrecks = [];
   export const tankRoot = { position: new THREE.Vector3(), rotation: { y: 0 } };` });
 const load = path => import(new URL(path, root));
@@ -183,8 +184,8 @@ run: for (let lap = 1; lap <= laps; lap++) {
     }
   }
 }
-const { alive, worker, reused, jam } = report();
+const { alive, worker, reused, jam, time } = report();
 console.log(JSON.stringify({ planId, stand: stand?.map(Math.round), seed, killEvery, startLeg, stoppedEarly, seconds: Math.round((Date.now() - began) / 1000),
   wave: field.waves.number, stats: { roadRestarts: stats.roadRestarts ?? 0, noSpawn: stats.noSpawn, excluded: field.waves.stats.excluded, lost: stats.lost, stuck: stats.stuck, failures: stats.spawnFailures },
-  alive, worker, holes: holes.slice(0, 8), rows, reused, jam }));
+  alive, worker, holes: holes.slice(0, 8), rows, reused, jam, time }));
 process.exit(0);
