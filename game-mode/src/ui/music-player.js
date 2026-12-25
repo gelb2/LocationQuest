@@ -1,10 +1,11 @@
 // 정본: [음악 플레이어](../../README.md#음악-플레이어)
-// 유튜브 곡과 우리 서버의 곡(song-file.js)을 트는 작은 플레이어. 모양과 동작은 sass.studio 매거진의 플레이어와 같고 색만 다르다. 지도와 게임 모드가 이 파일 하나를 쓴다.
-// 화면과 단추는 두 종류가 같다. 곡을 바꿀 때 앞 곡의 액자나 조각을 걷어 함께 울리지 않는다.
+// 정식 사운드트랙(soundtrack.js, local-file.js), 유튜브 곡, 조각으로 나눈 곡(song-file.js)을 트는 작은 플레이어. 모양과 동작은 sass.studio 매거진의 플레이어와 같고 색만 다르다. 지도와 게임 모드가 이 파일 하나를 쓴다.
+// 화면과 단추는 모두 같다. 곡을 바꿀 때 앞 곡의 액자나 조각을 걷어 함께 울리지 않는다.
 // 유튜브 스크립트를 받지 않는다: 액자(iframe)에 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다. 액자는 플레이어를 조작하거나 재생하던 곡을 복구할 때 만든다.
 // 상태는 music-player/ 의 파일이 하나씩 맡는다: 곡 목록(shelf)·시각(timeline)·이어 듣기 방식(order)·재생(playback)·자리(place). 이 파일은 그것들을 잇고 단추를 붙인다.
 import { mixChanges } from '../audio/mix.js';
 import { removeFile } from './user-files.mjs';
+import { soundtrack } from './soundtrack.js';
 import { removeYouTube } from './youtube-link.mjs';
 import { takeReturn } from './youtube-account.mjs';
 import { playerAdding } from './music-player/adding.js';
@@ -38,7 +39,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (current) player.choose(Math.min(index, shelf.count - 1));
     else shelf.mark();
   }
-  const shelf = playerShelf(skin, recovery?.videoId, { pick: play, discard });
+  const shelf = playerShelf(skin, recovery?.videoId, { inBattle, pick: play, discard });
   const waiting = !shelf.restored && recovery?.videoId?.startsWith('file:') ? recovery : undefined;
   if (!shelf.restored) recovery = undefined;
   const timeline = playerTimeline(skin, { position: recovery?.seconds ?? 0, duration: recovery?.duration ?? shelf.item.seconds ?? 0, live: recovery?.live ?? false, listed: filming() ? recovery?.index ?? 0 : 0 }, seconds => player.seek(seconds));
@@ -75,6 +76,9 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (document.hidden) player.await();
     else player.start();
   }
-  fold.follow();
-  return { dock, key, snapshot: player.snapshot, syncPlayback: () => face.announce(true), fold: () => fold.open(false), video: () => !dock.hidden && filming() };
+  // 전투의 곡은 전투를 여는 동안 받는다. 첫 화면에서 열었으면 로딩 때 이미 받았다.
+  const moved = () => { player.enter(); if (inBattle()) soundtrack(); };
+  if (inBattle()) moved();
+  fold.follow(moved);
+  return { dock, key, soundtrack, snapshot: player.snapshot, syncPlayback: () => face.announce(true), fold: () => fold.open(false), video: () => !dock.hidden && filming() };
 }

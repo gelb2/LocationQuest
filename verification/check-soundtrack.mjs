@@ -1,0 +1,231 @@
+// 정본: [음악 플레이어](../game-mode/README.md#음악-플레이어)
+// 정식 사운드트랙을 새 사용자로 틀어 본다. 소리는 스피커로 내지 않는다.
+// 주소 없이: 실제 플레이어를 작은 화면에 올려, 들리는 소리가 납품한 파일을 푼 것과 같은지 처음과 끝까지 견준다.
+// 주소를 적으면: 그 주소의 첫 화면에서 전투에 들어가 네 곡을 목록에서 고르고, 옮기고, 되풀이하고, 다시 골라 재생 시간과 네트워크 기록을 본다.
+// 사용: node verification/check-soundtrack.mjs [주소] [chromium|webkit] [그림 폴더]
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { webkit } from 'playwright-core';
+import { launchBrowser, newSiteContext } from './browser.mjs';
+
+const songs = JSON.parse(readFileSync(new URL('../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')).filter(track => track.audio);
+const FOLDER = '/game-mode/audio/ost/', original = name => readFileSync(new URL('../game-mode/public/audio/ost/' + name, import.meta.url));
+const site = process.argv.slice(2).find(each => /^https?:/u.test(each)), picked = process.argv.slice(2).filter(each => ['chromium', 'webkit'].includes(each));
+const shots = process.argv.slice(2).find(each => each !== site && !picked.includes(each)), engines = picked.length ? picked : ['chromium', 'webkit'];
+// WebKit은 플레이어 없이 `<audio>`로 틀어도 시작 뒤 첫 0.25초를 파일과 다르게 풀고(셋째 곡 0.890, 넷째 곡 0.966) 1.5초까지 조금 어긋난다(넷째 곡 0.992. 2026-12-26 측정).
+// 그래서 WebKit은 0.25초 뒤부터 견준다. 크기 차의 기준은 두 브라우저가 같다.
+const near = { chromium: { match: .999, step: 1, skip: 0 }, webkit: { match: .99, step: 4, skip: 1 } };
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+if (shots) mkdirSync(shots, { recursive: true });
+
+/** 스피커로 나가는 소리를 0으로 낮추고, 음악 장치의 소리만 따로 읽는다. */
+const listen = () => {
+  const { connect, disconnect } = AudioNode.prototype, taps = new WeakMap(), make = AudioContext.prototype.createMediaElementSource;
+  AudioContext.prototype.createMediaElementSource = function (element) { window.songElement = element; window.songContext = this; return make.call(this, element); };
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (!(to instanceof AudioDestinationNode) || to.context instanceof OfflineAudioContext) return connect.call(this, to, ...rest);
+    if (!taps.has(to)) {
+      const tap = to.context.createGain(), quiet = to.context.createGain(), meter = to.context.createAnalyser();
+      meter.fftSize = 2048; quiet.gain.value = 0;
+      connect.call(connect.call(tap, quiet), to); connect.call(tap, meter);
+      taps.set(to, tap); (window.songTaps ??= new Map()).set(to.context, { tap, quiet, meter });
+    }
+    connect.call(this, taps.get(to), ...rest);
+    return to;
+  };
+  AudioNode.prototype.disconnect = function (...args) { if (taps.has(args[0])) args[0] = taps.get(args[0]); return disconnect.apply(this, args); };
+  /** 지금 음악 장치에서 나가는 소리의 크기. */
+  window.songLoudness = () => { const { meter } = window.songTaps.get(window.songContext), part = new Float32Array(meter.fftSize); meter.getFloatTimeDomainData(part); return Math.sqrt(part.reduce((sum, v) => sum + v * v, 0) / part.length); };
+};
+const player = page => {
+  const dock = page.locator('.music-player');
+  return { dock, button: name => dock.locator(`[data-do=${name}]:visible`).first(), titles: () => dock.locator('.music-list > li:not(.music-add):not(.music-account) > button:first-child').allTextContents(),
+    title: () => dock.locator('.music-title').textContent(), at: () => page.evaluate(() => window.songElement?.currentTime ?? 0),
+    shown: () => dock.locator('.music-times').textContent(),
+    async open(on) { const hidden = await dock.locator('.music-list').isHidden(); if (hidden === on) await dock.locator('.music-title').click(); },
+    async pick(title) { await this.open(true); await dock.locator('.music-list button', { hasText: title }).first().click(); },
+    playing: title => page.waitForFunction(title => { const dock = document.querySelector('.music-player'); return dock.dataset.playing === 'true' && dock.querySelector('.music-title').textContent === title; }, title, { timeout: 20_000 }),
+    seek: seconds => dock.locator('.music-timeline input').evaluate((input, value) => { input.value = value; input.dispatchEvent(new Event('input', { bubbles: true })); }, seconds) };
+};
+
+/** 들리는 소리와 파일을 푼 소리를 견준다. */
+async function sameSound(engine) {
+  const { build } = await import('vite'), here = fileURLToPath(new URL('.', import.meta.url)), work = mkdtempSync(join(tmpdir(), 'lq-ost-')), asked = [];
+  await build({ root: here, configFile: false, logLevel: 'error', build: { outDir: work, minify: false, cssCodeSplit: false, copyPublicDir: false,
+    lib: { entry: resolve(here, 'music-file/entry.js'), formats: ['es'], fileName: () => 'player.js', cssFileName: 'player' } } });
+  const tap = `registerProcessor('tap', class extends AudioWorkletProcessor { process([[left, right]]) { if (left) this.port.postMessage([left.slice(), (right ?? left).slice()]); return true; } });`;
+  const type = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', m4a: 'audio/mp4' };
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    if (path.startsWith(FOLDER)) asked.push(path.slice(FOLDER.length));
+    if (path === '/tap.js') return response.writeHead(200, { 'Content-Type': 'text/javascript' }).end(tap);
+    if (path === '/') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/player.css"><body data-battle><script type="module" src="/player.js"></script>');
+    try {
+      const file = readFileSync(path.startsWith('/game-mode/audio/') ? resolve(here, '../game-mode/public' + path.slice(10)) : join(work, path));
+      response.writeHead(200, { 'Content-Type': type[path.split('.').at(-1)] ?? 'application/octet-stream' }).end(file);
+    } catch { response.writeHead(404).end(); }
+  });
+  await new Promise(done => server.listen(0, '127.0.0.1', done));
+  const browser = engine === 'webkit' ? await webkit.launch() : await launchBrowser({ args: ['--mute-audio'] });
+  try {
+    const page = await (await newSiteContext(browser)).newPage(), music = player(page);
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', error => console.error(engine, error.message));
+    page.on('response', response => { if (response.status() >= 400) console.error(engine, response.status(), response.url()); });
+    await page.addInitScript(listen);
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(() => window.mountMusicPlayer);
+    await page.evaluate(async () => { setVolume('music', 1); window.player = mountMusicPlayer(document.body, { bounded: true }); await player.soundtrack(); });
+    if (await music.dock.isHidden()) await page.locator('.music-key').click();
+    const loaded = asked.length, table = [];
+    for (const [i, song] of songs.entries()) {
+      await page.evaluate(() => { window.heard = []; });
+      await music.pick(song.title);
+      if (!i) await page.evaluate(async () => {
+        const { tap, quiet } = songTaps.get(songContext);
+        await songContext.audioWorklet.addModule('/tap.js');
+        const reader = new AudioWorkletNode(songContext, 'tap');
+        reader.port.onmessage = ({ data }) => heard?.push(data);
+        tap.connect(reader); reader.connect(quiet);
+      });
+      await music.playing(song.title);
+      if (!i) { await page.evaluate(() => { window.heard = []; }); await music.button('restart').click(); await music.playing(song.title); }
+      await sleep(4000);
+      await music.seek(song.seconds - 4);
+      const next = songs[i + 1]?.title;
+      if (next) await music.playing(next); else { await music.button('mode').click(); await sleep(5500); }
+      const found = await page.evaluate(async ({ name, folder, skip }) => {
+        const parts = heard, rate = songContext.sampleRate; window.heard = null;
+        const joined = side => { const all = new Float32Array(parts.length * 128); parts.forEach((part, i) => all.set(part[side], i * 128)); return all; }, played = [joined(0), joined(1)];
+        const file = await (await caches.open('lq-soundtrack')).match(folder + name), decoded = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await file.arrayBuffer()), known = [0, 1].map(side => decoded.getChannelData(Math.min(side, decoded.numberOfChannels - 1)));
+        const win = Math.round(.25 * rate);
+        const score = (at, from, step) => { let xy = 0, xx = 0, yy = 0; for (let i = 0; i < win; i += step) { const x = played[0][at + i], y = known[0][from + i]; xy += x * y; xx += x * x; yy += y * y; } return xy / Math.sqrt(xx * yy + 1e-20); };
+        /** 파일의 `from` 표본이 들은 소리의 어디에 있는가. */
+        const seek = (from, low, high) => {
+          let best = -2, at = low;
+          for (let i = low; i < high; i += 3) { const s = score(i, from, 7); if (s > best) { best = s; at = i; } }
+          best = -2; let near = at;
+          for (let i = Math.max(low, at - 4); i <= at + 4; i++) { const s = score(i, from, 1); if (s > best) { best = s; near = i; } }
+          return { at: near, match: best };
+        };
+        /** 이어지는 구간을 0.25초씩 견준다: 닮은 정도의 가장 작은 값, 크기 차의 폭. 파형 크기가 0.001에 못 미치는 조용한 대목은 두 소리의 차이를 16비트 한 칸(1/32768)의 배수로 잰다. */
+        const follow = (from, seconds, offset, first = 0) => {
+          let match = 1, low = Infinity, high = -Infinity, quiet = 0;
+          for (let i = first; i < seconds * 4; i++) for (const side of [0, 1]) {
+            let xy = 0, xx = 0, yy = 0;
+            for (let k = i * win; k < (i + 1) * win; k++) { const x = played[side][offset + k], y = known[side][from + k]; xy += x * y; xx += x * x; yy += y * y; }
+            if (Math.sqrt(yy / win) < 1e-3) { quiet = Math.max(quiet, Math.sqrt(Math.max(0, xx - 2 * xy + yy) / win) * 32768); continue; }
+            match = Math.min(match, xy / Math.sqrt(xx * yy)); const gain = 10 * Math.log10(xx / yy); low = Math.min(low, gain); high = Math.max(high, gain);
+          }
+          return { match, low, high, quiet };
+        };
+        // 처음 3초는 파일의 1초 자리를 찾아 맨 앞까지 되짚는다. 끝은 파일의 끝 3.25초 앞을 찾아 끝까지 간다.
+        const one = seek(rate, 0, Math.min(played[0].length - win, 6 * rate)), start = one.at - rate, tail = known[0].length - Math.round(3.25 * rate), end = seek(tail, 3 * rate, played[0].length - win);
+        return { rate, lead: start / rate, head: follow(Math.max(0, -start), 3, Math.max(0, start), skip), foot: follow(tail, 3, end.at), seconds: decoded.duration, cut: Math.max(0, -start) / rate };
+      }, { name: song.audio, folder: FOLDER, skip: near[engine].skip });
+      table.push([song.title, found.seconds.toFixed(3), found.head.match.toFixed(5), found.foot.match.toFixed(5), [found.head.low, found.head.high, found.foot.low, found.foot.high].map(v => v.toFixed(2)).join(' '), Math.max(found.head.quiet, found.foot.quiet).toFixed(2)]);
+      for (const [part, { match, low, high, quiet }] of [['처음', found.head], ['끝', found.foot]]) {
+        assert.ok(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}`);
+        assert.ok(quiet < near[engine].step, `${engine} ${song.title} ${part}: 조용한 대목이 16비트 ${quiet}칸만큼 다릅니다`);
+        assert.ok(Math.abs(low) < .1 && Math.abs(high) < .1, `${engine} ${song.title} ${part}: 크기가 다릅니다 ${low} ${high}dB`);
+      }
+      assert.ok(found.cut < .03, `${engine} ${song.title}: 앞이 ${found.cut}초 잘렸습니다`);
+    }
+    assert.deepEqual([loaded, asked.length], [4, 4], engine + ': 받은 횟수');
+    console.log(`\n${engine}\n| 곡 | 길이(초) | 처음 3초 닮음 | 끝 3초 닮음 | 크기 차(dB, 처음과 끝의 최소·최대) | 조용한 대목의 차이(16비트 칸) |\n| --- | --- | --- | --- | --- | --- |\n` + table.map(row => `| ${row.join(' | ')} |`).join('\n'));
+  } finally { await browser.close(); server.close(); rmSync(work, { recursive: true, force: true }); }
+}
+
+/** 그 주소의 게임에서 새 사용자로 듣는다. */
+async function inGame(engine) {
+  const local = /^http:\/\/(?:127\.|localhost)/u.test(site), phone = engine === 'webkit';
+  const browser = phone ? await webkit.launch() : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
+  const context = await newSiteContext(browser, site, phone ? { viewport: { width: 746, height: 420 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage(), music = player(page), log = [], errors = [], began = Date.now(), stamp = () => ((Date.now() - began) / 1000).toFixed(1);
+  page.on('request', request => { const { pathname, origin } = new URL(request.url()); if (origin === new URL(site).origin) log.push({ path: pathname, at: stamp(), request }); });
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(listen);
+  const ost = () => log.filter(({ path }) => path.startsWith(FOLDER)), shot = async name => { if (shots) await page.screenshot({ path: join(shots, `${engine}-${name}.jpg`), type: 'jpeg', quality: 80 }); };
+  const enter = async () => {
+    await page.goto(new URL(local ? '/game-map/home.html' : '/', site).href, { waitUntil: 'domcontentloaded' });
+    await page.locator('#boot:not([hidden]):not([data-loading]) [data-entry=battle]').first().waitFor({ timeout: 180_000 });
+    const loading = stamp(), before = ost().length;
+    await page.locator('[data-entry=battle]').first().click();
+    await page.locator('.argos-operation[open] [data-go]:enabled').waitFor({ timeout: 90_000 });
+    await page.locator('.argos-operation[open] [data-go]').click();
+    await page.waitForFunction(() => document.body.dataset.battle != null && document.getElementById('boot')?.hidden !== false && !document.querySelector('.argos-operation[open]'), null, { timeout: 120_000 });
+    if (await music.dock.isHidden()) await page.locator('.music-key').click();
+    return { loading, before };
+  };
+  /** 5초 동안 흐른 시각. */
+  const advance = async () => { const from = await music.at(); await sleep(5000); return (await music.at()) - from; };
+  try {
+    // 새 사용자: 첫 로딩에서 곡마다 한 번 통째로 받는다.
+    const { loading, before } = await enter();
+    assert.equal(before, 4, `${engine}: 첫 로딩에서 받은 곡 ${before}`);
+    const table = [];
+    for (const { path, request, at } of ost()) {
+      const response = await request.response(), name = path.slice(FOLDER.length), song = songs.find(each => each.audio === name), size = original(name).length;
+      const body = await response.body().catch(() => undefined), headers = await response.allHeaders();
+      if (body) assert.equal(createHash('sha256').update(body).digest('hex'), createHash('sha256').update(original(name)).digest('hex'), name);
+      assert.ok(!request.headers().range && response.status() === 200, name);
+      if (!local) assert.match(headers['cache-control'] ?? '', /immutable/u, name);
+      table.push({ song: song.title, 요청: `${at}초 GET ${response.status()}`, 크기: `${body ? body.length : headers['content-length'] ?? '?'} / ${size}`, 원본대조: body ? '같음' : '본문을 읽지 못함', 저장규칙: headers['cache-control'] });
+    }
+    assert.equal(await music.title(), songs[0].title);
+    await music.open(true);
+    assert.deepEqual((await music.titles()).slice(0, 4), songs.map(song => song.title));
+    await shot('목록');
+    const mark = log.length;
+    for (const [i, song] of songs.entries()) {
+      await music.pick(song.title);
+      await music.playing(song.title);
+      const gone = await advance(), loud = await page.evaluate(() => songLoudness());
+      assert.ok(gone > 4 && gone < 6.5, `${engine} ${song.title}: 5초 동안 ${gone}초`);
+      assert.ok(loud > 1e-4, `${engine} ${song.title}: 소리가 없습니다 ${loud}`);
+      assert.equal(await page.evaluate(() => songElement.playbackRate), 1);
+      Object.assign(table.find(row => row.song === song.title), { 재생: `5초에 ${gone.toFixed(2)}초 흐름`, 표시: await music.shown() });
+      await shot(`곡${i + 1}`);
+      // 처음부터, 탐색
+      await music.button('restart').click(); await music.playing(song.title);
+      await sleep(700);
+      assert.ok(await music.at() < 3, `${engine} ${song.title}: 처음부터 ${await music.at()}`);
+      await music.seek(100);
+      await sleep(1500);
+      assert.ok(Math.abs(await music.at() - 101.5) < 1.5, `${engine} ${song.title}: 옮긴 자리 ${await music.at()}`);
+    }
+    // 한 곡 반복, 저절로 다음 곡, 앞 곡 다시 고르기
+    await music.pick(songs[0].title); await music.playing(songs[0].title);
+    await music.button('mode').click();
+    await music.seek(songs[0].seconds - 2); await sleep(4500);
+    const again = await music.at();
+    assert.ok(again > .5 && again < 5 && await music.title() === songs[0].title, `${engine}: 한 곡 반복 ${again}`);
+    await music.button('mode').click(); await music.button('mode').click();
+    await music.seek(songs[0].seconds - 2);
+    await music.playing(songs[1].title);
+    const passed = await advance();
+    assert.ok(passed > 4, `${engine}: 저절로 넘어간 곡 ${passed}`);
+    await music.pick(songs[3].title); await music.playing(songs[3].title);
+    const phase = log.slice(mark), others = Object.entries(Object.groupBy(phase, ({ path }) => path.replace(/\/[^/]*$/u, '/'))).map(([where, list]) => `${where} ${list.length}`);
+    const refetched = phase.filter(({ path }) => path.startsWith(FOLDER)).length, api = phase.filter(({ path }) => path.startsWith('/api/')).map(({ path }) => path);
+    assert.equal(refetched, 0, engine + ': 듣는 동안 곡을 다시 받았습니다');
+    // 같은 기기로 다시 온다.
+    const old = ost().length;
+    const second = await enter();
+    await music.pick(songs[1].title); await music.playing(songs[1].title);
+    const later = await advance();
+    assert.ok(later > 4, `${engine}: 다시 온 뒤 ${later}`);
+    assert.equal(ost().length, old, engine + ': 다시 왔을 때 곡을 다시 받았습니다');
+    assert.deepEqual(errors, []);
+    console.log(`\n${engine} ${phone ? '휴대폰 크기' : '데스크톱'} ${site}`);
+    console.table(table);
+    console.log(JSON.stringify({ '첫 로딩(초)': loading, '첫 로딩에서 받은 곡': before, '고르기·탐색·반복·다음 곡·다시 고르기 동안 곡 요청': refetched, '그동안 서버 API 요청': api, '그동안 다른 요청': others, '다시 왔을 때 로딩(초)': (second.loading - loading).toFixed(1), '다시 왔을 때 곡 요청': ost().length - old }, null, 1));
+  } catch (error) { await shot('실패').catch(() => {}); console.log(JSON.stringify({ 곡요청: ost().map(({ path, at }) => at + ' ' + path), 오류: errors }, null, 1)); throw error; } finally { await browser.close(); }
+}
+
+for (const engine of engines) await (site ? inGame : sameSound)(engine);

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { askFirst, forGood, mapFileKeeping, staticFileKeeping, stuckFiles } from './keep.mjs'
 
 test('이름에 해시가 든 파일은 다시 받지 않는다', () => {
-  for (const path of ['/game-map/assets/main-BTuovJAt.js', '/game-map/data/gosan/ground-b35fe106ebc0.bin.gz', '/game-map/tiles/9_9/roads-0a1b2c3d4e5f.bin.gz', '/game-mode/assets/index-uBC-50OB.js'])
+  for (const path of ['/game-map/assets/main-BTuovJAt.js', '/game-map/data/gosan/ground-b35fe106ebc0.bin.gz', '/game-map/tiles/9_9/roads-0a1b2c3d4e5f.bin.gz', '/game-mode/assets/index-uBC-50OB.js', '/game-mode/audio/ost/ArgosOST01-d73325321113.m4a'])
     assert.equal(staticFileKeeping(path), forGood, path)
   assert.equal(mapFileKeeping('/game-map/cities/seoul/far/block-d3aa3aae1c20.bin'), forGood)
   assert.equal(mapFileKeeping('/game-map/cities/seoul/buildings/models/1b0cf14b6a60.json.gz'), forGood)

@@ -72,7 +72,8 @@ function open() {
       };
       if (music || boot) {
         const mounted = mount();
-        if (boot) boot.audioReady = mounted;
+        // 정식 사운드트랙도 로딩 화면에서 받아 둔다. 재생을 누른 뒤에는 새로 받지 않는다.
+        if (boot) boot.audioReady = mounted.then(() => player.soundtrack());
         return mounted;
       }
       (window.requestIdleCallback ?? setTimeout)(mount);

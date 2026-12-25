@@ -21,6 +21,7 @@ export const staticKeeping = [
   ['/game-map/tiles/:list', askFirst],
   ['/game-mode/*', askFirst],
   ['/game-mode/assets/*', forGood],
+  ['/game-mode/audio/ost/*', forGood],
   ['/icon*', askFirst],
 ]
 
