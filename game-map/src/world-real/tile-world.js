@@ -28,14 +28,13 @@ import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { emptySettings, loadBuildingSettings, partsHash, publishedBuildingTiles, publishedSettings } from '../mapped/building-settings.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
-import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
+import { facadeLibrary, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
-import { plantBeds } from './namsan-gardens.js';
 import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
@@ -69,7 +68,7 @@ import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedB
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
-import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
+import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
 import { preparePlanters } from './scenery.js';
 import { PrintSheet, rehearsePrints } from './print-sheet.js';
@@ -92,8 +91,8 @@ import { trafficSteps } from './traffic.js';
 import { makeWalkers } from './walkers.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { riverSky } from './sky.js';
-import { crownIndex, makeTrees, treeKit, treeRows } from './vegetation.js';
-import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, shadeRows, useRelief } from './relief.js';
+import { treeKit } from './vegetation.js';
+import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useRelief } from './relief.js';
 import { markMoving } from './static-cache.js';
 import { sharedMirror } from './water.js';
 import { riverSight } from './river-sight.js';
@@ -109,6 +108,7 @@ import { loadPartModels } from './tile-part-models.js';
 import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
 import { tileWaterSteps } from './tile-water.js';
+import { tileWoodSteps } from './tile-woods.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
 // so the memory of the ground stays the same however far the map is moved.
@@ -767,27 +767,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) {
         yield* planDrawn();
         const atRock = gonjiam ? gonjiam.aroundRock(rocks) : () => false;
-        // The tower plaza replaces its recorded building; no tree of the woods grows through it.
-        const plazas = [namsanTower?.item, village?.yard, ...(data.street.records ?? []).filter(row => row.role === 'site' && row.ring)].filter(Boolean);
-        const inPlaza = plazas.length ? (within => row => within(row.x, row.z))(areaIndex(plazas)) : () => false;
-        const trees = pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods;
-        const rows = treeRows(data.vegetation.trees, trees, terrainAt, nearSummit(tile) ? plain : undefined).filter(row => !overGrown(row) && !inParks(row) && !atRock(row) && !inPlaza(row));
-        for (const row of treeRows([], shadeTrees(data, pockets), terrainAt)) rows.push({ ...row, height: row.height * .62, spread: row.spread * .72 });
-        // The roof gardens and plaza trees of a parts model (partsModel's `trees`, in model coordinates: the building's base is added).
-        for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
-        // The trees of the hill do not stand in the cutting under the earth of a tunnel mouth.
-        if (approach.cut) for (let at = rows.length; at--;) if (approach.cut(rows[at].x, rows[at].z)) rows.splice(at, 1);
-        // No crown grows through a viaduct.
-        for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
-        shadeRows(rows, relief);
-        yield;
+        const planting = yield* tileWoodSteps(group, tile, { pockets, relief, renderer, kit, cut: approach.cut, deckOver, summitGround: nearSummit(tile) ? plain : undefined,
+          woods: () => pavilion ? woods.filter(({ x, z }) => !seoul.onSummitPlaza(x - pavilion.point[0], z - pavilion.point[1])) : woods,
+          plazas: [namsanTower?.item, village?.yard, ...(data.street.records ?? []).filter(row => row.role === 'site' && row.ring)].filter(Boolean),
+          blocked: row => overGrown(row) || inParks(row) || atRock(row) });
         // The worker's list of woods is planted now; only the rows stay.
         woods = [];
-        if (data.manifest.namsanTower) plantBeds(group, data, terrainAt, tile.lifetime);
-        const planting = makeTrees(group, renderer, rows, kit);
-        tile.lifetime.push(planting.dispose);
-        tile.leafAt = crownIndex(rows);
-        tile.planting = planting;
         if (battle) onStage(tile, () => battle.planted(tile));
         tile.tick.push((seconds, camera, tank, time) => planting.update(camera, seconds, tank, time));
         watchSight(tile, (eye, target) => planting.keepClear(eye && eye.distanceTo(target), seoulCity));
