@@ -9,6 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { battleReadyAt, brokenShader } from './launch-health.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape, route = '중간 길', from = '첫 화면'] = process.argv.slice(2);
@@ -51,7 +52,7 @@ try {
   });
   let pressed = false;
   page.on('pageerror', error => report.errors.push(String(error)));
-  page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
+  page.on('console', line => { if (brokenShader(line.text()) || line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
   // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.
   page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
   const flown = new Set();
@@ -75,10 +76,17 @@ try {
     await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
     report.passed = true;
   } else {
+  // 막이 걷혔을 때 전투가 준비돼 있지 않으면 실패다. 셰이더가 엮이지 않은 까닭은 콘솔에 있다.
+  const prepared = async () => {
+    report.battleReady = Math.round(await page.evaluate(battleReadyAt, await page.evaluate(direct => direct ? window.liftedAt : performance.now(), direct)));
+    assert.deepEqual(report.errors, []);
+    assert.ok(report.battleReady, '막이 걷혔을 때 전투가 준비돼 있지 않았다');
+  };
   if (direct) {
     await page.goto(origin + '/?city=seoul&region=jongno&view=3d&debug&seed=2', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.liftedAt, null, { timeout: 60000 });
     report.openedMs = await page.evaluate(() => Math.round(window.liftedAt));
+    await prepared();
     await page.waitForTimeout(5000);
     report.late = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ startTime }) => startTime > window.liftedAt).map(({ name }) => new URL(name).pathname));
     assert.deepEqual(report.late.filter(path => !path.startsWith('/api/')), [], '탐색 지도의 막이 걷힌 뒤 새 파일을 받았다');
@@ -90,6 +98,7 @@ try {
   report.ready = await page.evaluate(() => Math.round(performance.getEntriesByName('서울 진입 준비 완료').at(-1).startTime));
   report.plans = await plans();
   assert.ok(report.plans[0]?.tiles.length && report.plans[0].at < report.ready, '첫 화면의 로딩에서 출발지의 고운 평면도를 올리지 않았다');
+  await prepared();
   // 첫 화면의 비행이 다른 조각을 받는 동안에도 출발지가 남아 있어야 한다.
   await page.waitForTimeout(12000);
   }
@@ -104,6 +113,7 @@ try {
   }
   if (from !== '첫 화면' && !direct) {
     await opened('3d');
+    await prepared();
     await page.waitForTimeout(3000);
     await page.mouse.move(320, 180);
   }
