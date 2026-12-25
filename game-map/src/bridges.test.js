@@ -84,3 +84,31 @@ test('다리로 이어지는 차도 앞의 난간만 열고, 밑을 지나는 �
   assert.deepEqual(joined.map(({ start, end }) => [start[0], end[0]]), [[0, 17.5], [22.5, 40]]);
   assert.ok(joined.every(({ posts }) => posts.length === 1), '빈 자리의 기둥은 세우지 않는다');
 });
+
+test('한강을 건너는 1,222m 상판도 64m보다 긴 면이 없다. 그리는 끝을 넘은 꼭짓점 하나가 다리를 통째로 지우지 않는다', async () => {
+  const { Group, Matrix4, MeshBasicMaterial, Vector3 } = await import('three'), { assembleBridges, longestFace } = await import('./world-real/bridges.js');
+  const material = () => new MeshBasicMaterial(), mats = { deck: material(), bridge: material(), kerb: material(), darkMetal: material() };
+  const slanted = [[-480, 610], [-440, 640], [510, -32], [470, -62], [-480, 610]], group = new Group();
+  const item = deck('han', slanted, { source: 'bridges', widthM: 44, deckY: 15, crossesWater: true });
+  assembleBridges(group, [item], [], mats);
+  const edges = new Set(), at = new Vector3(), matrix = new Matrix4(), spot = (x, z) => `${x.toFixed(3)},${z.toFixed(3)}`;
+  let area = 0;
+  for (const mesh of group.children) {
+    if (mesh.material.transparent) continue;
+    if (mesh.isInstancedMesh) {
+      for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, matrix); assert.ok(at.setFromMatrixColumn(matrix, 0).length() <= longestFace); }
+      continue;
+    }
+    const { array } = mesh.geometry.attributes.position;
+    for (let i = 0; i < array.length; i += 9) {
+      const [a, b, c] = [0, 3, 6].map(k => [array[i + k], array[i + k + 2]]);
+      for (const [p, q] of [[a, b], [b, c], [c, a]]) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) <= longestFace + .01);
+      if (mesh.material === mats.deck) { area += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2; for (const p of [a, b, c]) edges.add(spot(...p)); }
+    }
+  }
+  const whole = Math.abs(slanted.slice(1).reduce((sum, [x, z], i) => sum + slanted[i][0] * z - x * slanted[i][1], 0)) / 2;
+  assert.ok(Math.abs(area - whole) < whole * 1e-4);
+  // 옆면의 꼭짓점은 모두 상판의 꼭짓점과 같은 자리다.
+  const sides = group.children.find(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh).geometry.attributes.position.array;
+  for (let i = 0; i < sides.length; i += 3) assert.ok(edges.has(spot(sides[i], sides[i + 2])));
+});
