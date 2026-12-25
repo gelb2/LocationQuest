@@ -29,7 +29,7 @@ function* wallSteps(group, tile, { shapes, mats, replaced }) {
   } else {
     // A building on pilotis has its walls raised a floor; the columns, the inner walls and the cars of the open floor come after (factory/pilotis.js, as tile-shapes.js does).
     const raised = pilotisItems(data.structures.buildings);
-    yield* buildingSteps(group, raised, mats, replaced);
+    yield* buildingSteps(group, raised, mats, replaced, terrainAt);
     const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
     if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
     yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);

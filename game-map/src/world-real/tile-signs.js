@@ -13,8 +13,8 @@ import { stopPrints, tactilePrints } from './stop-prints.js';
 import { streetMaterials } from './street-rehearsal.js';
 
 /** `plans` 는 조각에 놓기로 정한 자리(정류장 `stops`, 공공시설 `fronts`, 공원 `grounds`·`pockets`, 한옥 `halls`, 바위 `rocks()`, 서울 명소 `landmarks`)다. `models` 는 받아 둔 모형 묶음이고 없으면 건너뛴다.
- * `landmark(object)` 는 전투에서 부서질 명소를 알리고, 전투가 없으면 주지 않는다. */
-export function* tileSignSteps(group, tile, { stops, fronts, grounds, pockets, halls, rocks, landmarks }, { oldTown, gonjiam, seoul }, { seoulCity, cityName, time, mats, profile, failed, landmark, taken }) {
+ * `crowd` 는 놓은 명소를 전투에 알리고 걷는 사람이 비켜 갈 자리로 적는다. `landmark` 는 전투가 있을 때만 준다. */
+export function* tileSignSteps(group, tile, { stops, fronts, grounds, pockets, halls, rocks, landmarks }, { oldTown, gonjiam, seoul }, { seoulCity, cityName, time, mats, profile, failed, landmark, taken, crowd }) {
   const { data, terrainAt, roadAt } = tile, stations = () => fronts.filter(({ kind }) => kind === '역');
   let parks;
   if (grounds.some(p => p.localPark)) yield import('./namsan-parks.js').then(module => { parks = module; }, failed);
@@ -38,10 +38,7 @@ export function* tileSignSteps(group, tile, { stops, fronts, grounds, pockets, h
   if (gonjiam) gonjiam.assembleGonjiam(group, rocks(), stations(), terrainAt, near);
   assemblePocketParks(group, pockets, terrainAt, near);
   yield;
-  const before = new Set(group.children);
-  if (seoul) seoul.assembleSeoul(group, landmarks, terrainAt, near);
-  if (landmark) for (const each of group.children) if (!before.has(each)) landmark(each);
-  yield;
+  yield* crowd.placeSteps(tile, group, () => seoul?.assembleSeoul(group, landmarks, terrainAt, near));
   assembleCrossings(group, data, near);
   yield;
   assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);

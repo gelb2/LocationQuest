@@ -6,8 +6,9 @@ const { at, battle, openWorld } = await import('./world.mjs');
 const { pathToFileURL } = await import('node:url');
 
 const map = await openWorld(pathToFileURL(path).href, { battle: true }), { world } = map;
+const twice = new Set();
 /** 전투가 달리는 동안의 한 장. 자리가 비면 지도가 다음 조각으로 채운다. */
-async function frame(x) { const target = at(x, 6); map.look(target); await map.frame(target, { fighting: true }); await map.answerAll(); }
+async function frame(x) { const target = at(x, 6); map.look(target); await map.frame(target, { fighting: true }); await map.answerAll(); for (const name of map.twice()) twice.add(name); }
 const now = () => { const { tiles, slots } = world.count(); return { open: tiles, slots, ...map.made }; };
 map.house('4_6');
 map.stream('4_6');
@@ -26,5 +27,9 @@ for (let turn = 1; turn <= 30; turn++) {
   first ??= now();
 }
 const last = now();
+// 바꿀 조각 앞에 서서 사람과 거리 물건까지 짓게 한다.
+for (let i = 0; i < 200; i++) await frame(4);
+const people = map.people('4_6');
+for (let turn = 31; turn <= 33; turn++) { world.redraw('집', { floors: turn }, turn); for (let i = 0; drawn < turn && i < 400; i++) await frame(4); for (let i = 0; i < 60; i++) await frame(4); }
 await map.close({ note: false });
-console.log(JSON.stringify({ before, first, last, drawn, closed: map.made, errors: [...new Set(map.take().filter(line => line.startsWith('오류')))] }));
+console.log(JSON.stringify({ before, first, last, drawn, people: [people, map.people('4_6')], twice: [...twice], closed: map.made, errors: [...new Set(map.take().filter(line => line.startsWith('오류')))] }));

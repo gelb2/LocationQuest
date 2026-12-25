@@ -17,7 +17,7 @@ import { rise, stepFor, steps } from './pixel-real/projection.js';
 import { namsanBoard, boardSides } from './world-real/namsan-board.js';
 import { mappedCamera } from './world-real/camera.js';
 import { nearShot } from './world-real/director.js';
-import { roadHeight } from './world-real/road-height.js';
+import { roadHeight } from './mapped/road-height.js';
 import { makeRouteLine } from './world-real/route-line.js';
 import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './world-real/street-buildings/namsan-tower.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
@@ -231,17 +231,19 @@ test('Palgakjeong visitors remain on the paved surface outside the steps', async
   const group = new THREE.Group(), camera = new THREE.PerspectiveCamera();
   const tick = makeWalkers(group, { street: { roadSurfaces: [] }, mobility: { roads: [] } }, () => -10, { point: [0, 0] }, () => 1);
   const [people] = group.children, matrix = new THREE.Matrix4();
-  assert.equal(people.count, 10);
+  camera.position.y = 70;
+  camera.lookAt(0, 0, 0);
   for (let second = 0; second < 60; second++) {
     tick(second, camera);
-    for (let i = 0; i < people.count; i++) {
+    const { drawn } = tick.counts();
+    assert.equal(drawn, 10);
+    for (let i = 0; i < drawn; i++) {
       people.getMatrixAt(i, matrix);
       const [x, y, z] = matrix.elements.slice(12);
       assert.ok(onSummitPlaza(x, z) && Math.hypot(x, z) > 8);
       assert.ok(Math.abs(y - 1.15) < .001);
     }
   }
-  people.geometry.dispose();
   people.material.dispose();
   people.dispose();
 });

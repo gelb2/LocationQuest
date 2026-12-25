@@ -42,11 +42,14 @@ test('전차 둘레에 다닐 길이 없어도 지나온 길로 이어지고, �
 const bent = [[0, 0], [300, 40], [600, 200], [800, 420], [780, 440], [585, 225], [290, 70], [-5, 30], [0, 0]];
 test('차도 선이 없는 상판에 가운데 선을 만들고, 조각에서 잘린 상판과 굽은 상판도 끝까지 잇는다', () => {
   const inside = (x, z) => containsPoint({ ring: bent, holes: [] }, [x, z]), blocked = (x, z) => !inside(x, z);
-  const deck = { id: 'bridges/1:0', ring: bent, holes: [], widthM: 28 }, [line] = deckLines([deck, { ...deck, id: 'bridges/1:1' }], [], inside, blocked);
+  const deck = { id: 'bridges/1:0', ring: bent, holes: [], widthM: 28 }, [line] = deckLines([deck, { ...deck, id: 'bridges/1:1' }], [], blocked);
   const [points] = line.centerlines;
   assert.ok(points.length > 2 && points.every(([x, z]) => inside(x, z)));
   assert.ok(Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) > 850);
-  assert.deepEqual(deckLines([deck], [{ widthM: 12, centerlines: [points] }], inside, blocked), [], '차도 선이 있는 상판에는 더하지 않는다');
+  assert.deepEqual(deckLines([deck], [{ widthM: 12, centerlines: [points] }], blocked), [], '차도 선이 있는 상판에는 더하지 않는다');
+  // 앞쪽만 차도가 덮은 상판은 나머지가 비어 있으므로 끝까지 잇는다. 가양대교는 길이의 절반이 덮여 길 없는 상판으로 남았다.
+  const half = points.slice(0, Math.ceil(points.length * .7));
+  assert.equal(deckLines([deck], [{ widthM: 12, centerlines: [half] }], blocked).length, 1);
 });
 
 test('물을 건너는 상판 위의 자리는 상판 높이로, 다리 밑 길의 자리는 땅 높이로 나온다', () => {
@@ -56,4 +59,12 @@ test('물을 건너는 상판 위의 자리는 상판 높이로, 다리 밑 길�
   assert.deepEqual([[...above], [...under]], [[16.6, NaN], [0, 1]]);
   const { spots } = roadSpawns(nodes, links, above), heights = Array.from({ length: spots.length / 5 }, (_, i) => spots[i * 5 + 2]);
   assert.ok(heights.slice(0, 7).every(y => y === 16.6) && heights.slice(7).every(Number.isNaN));
+});
+
+test('나란한 두 상판의 가운데 선은 그 사이 틈이 아니라 각자의 상판 위에 놓인다', () => {
+  const box = (w, e) => [[w, 0], [e, 0], [e, 400], [w, 400], [w, 0]];
+  const decks = [{ id: 'bridges/1:0', ring: box(0, 14), holes: [], widthM: 14 }, { id: 'bridges/2:0', ring: box(15, 29), holes: [], widthM: 14 }];
+  const middles = deckLines(decks, [], () => false).map(({ centerlines: [line] }) => line);
+  assert.equal(middles.length, 2);
+  for (const [i, line] of middles.entries()) assert.ok(line.every(([x]) => Math.abs(x - (i ? 22 : 7)) <= 2), JSON.stringify(line));
 });

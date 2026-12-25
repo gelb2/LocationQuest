@@ -5,6 +5,8 @@ import v8 from 'node:v8';
 import vm from 'node:vm';
 import * as THREE from 'three';
 import { programHold } from './world-real/program-ready.js';
+import { tileWarmth } from './world-real/tile-warm.js';
+import { makeCrowd } from './world-real/walkers.js';
 
 v8.setFlagsFromString('--expose_gc');
 const collect = vm.runInNewContext('gc');
@@ -93,4 +95,22 @@ test('직접 쓴 셰이더는 같은 원문을 쓰는 재질이 하나라도 남
   };
   assert.equal(run(false), 1, 'three.js가 원문의 번호를 갖고 있게 바뀌었으면 물의 대역은 없어도 된다');
   assert.equal(run(true), 0);
+});
+
+test('로딩에서 전투를 준비하면 탐색에서 걷는 사람이 처음 보일 때 셰이더를 엮지 않는다', async () => {
+  const { renderer, scene, camera } = city(), crowd = makeCrowd(), tank = new THREE.Group().add(...[1, 2, 3, 4, 5].map(() => new THREE.PointLight())), output = new THREE.WebGLRenderTarget(4, 4);
+  scene.add(crowd.mesh, tank);
+  camera.layers.enableAll();
+  const defers = [], warmth = tileWarmth({ renderer, scene, standing: { watch: () => () => false }, sunLayers: 1, lifetime: { defer: work => defers.push(work) }, mats: {}, walkers: crowd.mesh, street() {} });
+  // 전투의 빛은 전차에 달려 있고, 준비를 부르는 동안만 켠다(battle/on-map/warm.js 의 lit).
+  const ready = warmth.battle([crowd.mesh], camera, output, async work => work(), () => false);
+  tank.visible = false;
+  await ready;
+  const walkers = () => renderer.info.programs.filter(({ name }) => name === 'Walkers').length;
+  assert.equal(walkers(), 2);
+  crowd.mesh.visible = true;
+  renderer.setRenderTarget(output);
+  renderer.render(scene, camera);
+  assert.equal(walkers(), 2);
+  for (const work of defers) work();
 });

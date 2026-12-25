@@ -6,11 +6,12 @@ import test from 'node:test';
 
 const run = new URL('../../verification/tile-world/swaps.mjs', import.meta.url);
 for (const [device, slots] of [['desktop', 16], ['phone', 11]]) test(`${device}: 칸이 다 찬 채 서른 번 바꿔도 자리와 그림이 늘지 않는다`, () => {
-  const { before, first, last, drawn, closed, errors } = JSON.parse(execFileSync(process.execPath, [run.pathname, device], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n').at(-1));
+  const { before, first, last, drawn, people, twice, closed, errors } = JSON.parse(execFileSync(process.execPath, [run.pathname, device], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n').at(-1));
   assert.deepEqual([before.open, before.slots, before.grounds], [slots, slots, slots], '플레이 중에는 여벌 자리를 만들지 않는다');
   assert.deepEqual([first.slots, first.grounds], [slots, slots + 1], '처음 바꿀 때 여벌 자리를 하나만 만든다');
   assert.deepEqual([last.slots, last.grounds, last.pictures, last.lost], [slots, slots + 1, first.pictures, 0]);
   assert.equal(first.pictures, before.pictures + 3);
-  assert.deepEqual([drawn, errors], [30, []]);
+  assert.deepEqual([drawn, errors], [33, []]);
+  assert.deepEqual([people, twice], [[1, 1], []], '가까이에서 바꿔도 걷는 사람이 두 벌이 되지 않는다');
   assert.equal(closed.lost, closed.grounds * 2, '지도를 닫을 때 자리마다 땅과 물가 재질을 한 번씩 버린다');
 });

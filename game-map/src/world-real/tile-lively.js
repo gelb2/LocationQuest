@@ -4,7 +4,6 @@ import { makeObjectReflections } from './object-reflections.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { markMoving } from './static-cache.js';
 import { trafficSteps } from './traffic.js';
-import { makeWalkers } from './walkers.js';
 
 /** `away()` 는 보는 곳에서 조각까지의 거리(m)이고 `put(group, away)` 는 먼 차를 숨기고 보이는지 답한다. `battle` 이 있으면 부서진 차를 빼고 전투가 차를 몬다. */
 export function* tileTrafficSteps(group, tile, { battle, profile, away, put }) {
@@ -17,8 +16,8 @@ export function* tileTrafficSteps(group, tile, { battle, profile, away, put }) {
   return traffic;
 }
 
-/** `lawns` 는 풀이 나지 않는 마당과 바닥, `half` 는 조각 한 변의 절반이다. */
-export function* tileCrowdSteps(group, tile, { battle, profile, pixelRatio, replaced, pavilion, lawns, half }) {
+/** `crowd` 는 걷는 사람의 묶음이고 `blocked(point)` 는 사람이 설 수 없는 자리, `onStage(tile, work)` 는 조각이 화면에 선 뒤에 할 일을 맡는다. `lawns` 는 풀이 나지 않는 마당과 바닥, `half` 는 조각 한 변의 절반이다. */
+export function* tileCrowdSteps(group, tile, { crowd, blocked, onStage, battle, profile, pixelRatio, replaced, pavilion, lawns, half }) {
   const { data, terrainAt, roadAt } = tile;
   markMoving(group);
   const shines = makeObjectReflections(data, pixelRatio(), replaced);
@@ -26,8 +25,7 @@ export function* tileCrowdSteps(group, tile, { battle, profile, pixelRatio, repl
   tile.light.push(() => shines.light(profile()));
   tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
   yield;
-  const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.cutOff?.(tile, x, z) ? [1e6, 0, 0] : battle.avoid?.(tile, x, z)));
-  tile.tick.push((seconds, camera) => walkers(seconds, camera));
+  yield* crowd.addSteps(tile, data, roadAt, { pavilion, terrain: terrainAt, blocked, onStage });
   yield;
   const cover = yield* groundCoverSteps(data, terrainAt, lawns(), battle ? .8 : 0);
   group.add(cover.mesh);

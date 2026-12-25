@@ -1,6 +1,7 @@
 import { areaIndex, boxIndex } from './area-index.js';
 import { bridgeSites } from './bridge-sites.js';
 import { groundSampler } from './spatial.js';
+import lakes from './lake-levels.json' with { type: 'json' };
 
 const wall = 2.1, bank = .7, opening = 3, reach = [[10, 0], [7, 7], [0, 10], [-7, 7], [-10, 0], [-7, -7], [0, -10], [7, -7]];
 // As tools/geography/brooks.py: water wider than this lies level. A sliver smaller than `sliver` at a tile's corner follows its brook.
@@ -26,7 +27,7 @@ export function hanWaterY(east) {
 export function waterLevel(data, river = () => data.elevation.waterY, han = river) {
   const { elevation, surface } = data, ground = groundSampler(elevation), zone = areaIndex(surface.riverZone ?? []), sites = bridgeSites(data).map(({ deck }) => [...deck.point, deck.deckY - opening]);
   const rivers = surface.water.filter(water => water.role !== 'stream' || water.sourceId === hanRiver), inRiver = areaIndex(rivers);
-  const levelOf = item => item.sourceId === hanRiver ? han : river;
+  const levelOf = item => item.level !== undefined ? () => item.level : item.sourceId === hanRiver ? han : river;
   const mouths = boxIndex(rivers.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - mouth, Math.min(a[1], b[1]) - mouth, Math.max(a[0], b[0]) + mouth, Math.max(a[1], b[1]) + mouth, a, b, item])));
   const brook = (x, z) => {
     const low = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz)));
@@ -170,9 +171,13 @@ function simplify(ring, tolerance) {
  * where the satellite cover (ESA WorldCover 2021, class 80) shows open water no outline holds, the tile's wide water is drawn again
  * from both at `step` metres. Runs alike on the page and in the worker, so the ground's water mask and the water meet. */
 export function settleWideWater(data, step = 6) {
-  const { bounds } = data.manifest, water = data.surface.water;
+  const { bounds, id } = data.manifest, water = data.surface.water, still = lakes[id] ?? {};
   for (const item of water) {
+    // 여러 조각에 걸친 호수도 수면은 하나다(tools/geography/lake-levels.mjs).
+    if (still[item.id] !== undefined) item.level = still[item.id];
     if (item.role !== 'stream') continue;
+    // 이웃 조각에서 잘려 온 작은 조각도 호수의 일부라 넓은 물로 그린다.
+    if (item.level !== undefined) { item.wide = true; continue; }
     const area = Math.abs(signedArea(item.ring)) - item.holes.reduce((sum, hole) => sum + Math.abs(signedArea(hole)), 0);
     const shore = edgesOf(item, bounds).reduce((sum, [a, b]) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
     if (area >= sliver && (!shore || 2 * area / shore >= wideWidth)) item.wide = true;
@@ -254,6 +259,7 @@ export function wideLevels(data) {
   const ground = groundSampler(data.elevation), bounds = data.manifest.bounds, made = new Map(), blend = 120;
   const levels = item => {
     if (made.has(item)) return made.get(item);
+    if (item.level !== undefined) { const still = () => item.level; made.set(item, still); return still; }
     const samples = [];
     for (const [a, b] of edgesOf(item, bounds)) {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -326,12 +332,14 @@ export function wideLevels(data) {
   return levels;
 }
 
-/** How far down the ground gives way to water: under the scene's `waterY`, and under every brook and wide water that lies lower. */
+/** How far down the ground gives way to water: under the scene's `waterY`, and under every brook, wide water and stretch of the Han that lies lower.
+ * A tile with a hill beside the Han has a `waterY` above the river, and the river bed would cover the water. */
 export function lowestWater(data, river, han) {
   const level = waterLevel(data, river, han), levels = wideLevels(data);
   let low = data.elevation.waterY;
-  for (const item of data.surface.water) if (item.role === 'stream' && item.sourceId !== hanRiver) {
-    const at = isWide(item) ? levels(item) : level;
+  for (const item of data.surface.water) if (item.level !== undefined) low = Math.min(low, item.level - .6);
+  for (const item of data.surface.water) if (item.role === 'stream' || item.sourceId === hanRiver) {
+    const at = item.sourceId === hanRiver ? han : isWide(item) ? levels(item) : level;
     for (const [x, z] of isWide(item) ? [item.point, ...item.ring] : item.ring) low = Math.min(low, at(x, z) - .6);
   }
   return low;

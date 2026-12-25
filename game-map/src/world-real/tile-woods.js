@@ -1,6 +1,7 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
 // 조각의 나무. 기록된 나무와 평면도가 고른 숲에서 다른 것과 겹치는 나무를 뺀 뒤 심는다.
 import { areaIndex } from '../mapped/area-index.js';
+import { clearDecks, deckUndersides } from '../mapped/bridge-details.js';
 import { plantBeds } from './namsan-gardens.js';
 import { shadeTrees } from './pocket-parks.js';
 import { shadeRows } from './relief.js';
@@ -18,14 +19,15 @@ export function* tileWoodSteps(group, tile, { woods, plazas, pockets, blocked, s
   for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
   // The trees of the hill do not stand in the cutting under the earth of a tunnel mouth.
   if (cut) for (let at = rows.length; at--;) if (cut(rows[at].x, rows[at].z)) rows.splice(at, 1);
-  // No crown grows through a viaduct.
-  for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
+  // No crown grows through a viaduct or a bridge.
+  clearDecks(rows, deckOver, deckUndersides(data.mobility.bridges));
   shadeRows(rows, relief);
   yield;
   if (data.manifest.namsanTower) plantBeds(group, data, terrainAt, tile.lifetime);
   const planting = makeTrees(group, renderer, rows, kit);
   tile.lifetime.push(planting.dispose);
   tile.leafAt = crownIndex(rows);
+  tile.trunks = rows.map(({ x, z }) => ({ x, z }));
   tile.planting = planting;
   return planting;
 }

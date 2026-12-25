@@ -123,6 +123,33 @@ test('버틸 시간이 지나면 그 기둥이 받치던 칸만 내려앉고 기
   assert.ok(field.restoreDecks().has('1_1'));
 });
 
+test('맞기만 한 다리 칸과 밀다 만 기둥은 조각을 닫았다 열어도 그대로 약하고, 새 작전에서는 처음 값이 된다', () => {
+  for (const make of [() => { battle(); return bridge('1'); }, () => { battle(); const tile = viaduct([2000, 0]); return { tile, group: tile.group.children[0] }; }]) {
+    const { tile, group } = make(), again = () => { field.closeDecks(tile); field.openDecks(tile); field.joinDecks(tile, group); return [tile.decks[0].spans[0], tile.piers[0].columns[0]]; };
+    const first = tile.decks[0].spans[0], column = tile.piers[0].columns[0];
+    field.beforeDamage(first, 100);
+    first.hp -= 100;
+    first.damageStage = 1;
+    push(column, .5);
+    const { hp, maxHp } = first, { pushed } = column;
+    assert.ok(maxHp > 280 && hp === maxHp - 100 && pushed > .4);
+    // 두 번 다녀와도 남고, 다시 맞을 때 최대 체력을 두 번 더하지 않는다.
+    for (let trip = 0; trip < 2; trip++) {
+      const [b, c] = again();
+      assert.notEqual(b, first);
+      field.beforeDamage(b, 1);
+      assert.deepEqual([b.hp, b.maxHp, b.damageStage, b.state, c.pushed, c.state], [hp, maxHp, 1, 'intact', pushed, 'intact']);
+      assert.ok(tile.decks[0].spans.slice(1).every(other => other.hp === other.maxHp));
+    }
+    field.closeDecks(tile);
+    field.restoreDecks();
+    field.openDecks(tile);
+    field.joinDecks(tile, group);
+    assert.ok(tile.decks[0].spans.every(b => b.hp === b.maxHp && !b.damageStage) && tile.piers.every(pier => pier.columns.every(c => !c.pushed)));
+    field.closeDecks(tile);
+  }
+});
+
 test('부술 수 없는 한강 다리의 기둥은 밀리지 않고 그대로다', () => {
   battle();
   const { piers, spans, group } = bridge(han[0]);
@@ -346,6 +373,24 @@ test('땅에 선 승강장은 전차를 막고, 맞은 토막만 무너진다', 
   assert.equal(left(works, -3.9, 3.9), beside);
   assert.deepEqual(halts.filter(b => b.state !== 'intact'), [hit]);
   assert.ok(field.restoreDecks().has('1_1') && halts.every(b => b.state === 'intact'));
+});
+
+test('맞거나 밀린 승강장은 조각을 닫았다 열어도 그 체력으로 돌아오고, 새 작전에서는 처음 값이 된다', async () => {
+  battle();
+  const { tile, halts } = await station(), at = b => field.gap(b, 2, 8) === 0, away = () => { field.closeDecks(tile); assert.equal(tile.halts, undefined); field.openDecks(tile); return tile.halts; };
+  const hit = halts.find(at), leftHp = hit.maxHp - 40;
+  Object.assign(hit, { hp: leftHp, pushed: .4, damageStage: 1 });
+  // 두 번 다녀와도 남는다.
+  for (let trip = 0; trip < 2; trip++) {
+    const back = away(), same = back.find(at);
+    assert.notEqual(same, hit);
+    assert.deepEqual([same.hp, same.pushed, same.damageStage, same.state], [leftHp, .4, 1, 'intact']);
+    assert.ok(back.filter(b => b !== same).every(b => b.hp === b.maxHp && !b.pushed));
+  }
+  field.closeDecks(tile);
+  field.restoreDecks();
+  field.openDecks(tile);
+  assert.ok(tile.halts.every(b => b.hp === b.maxHp && !b.pushed && !b.damageStage));
 });
 
 test('고가 위 승강장은 밑으로 지나가고, 받치던 칸이 끊기면 선로와 함께 떨어진다', async () => {

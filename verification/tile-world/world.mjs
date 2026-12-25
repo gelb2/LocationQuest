@@ -27,7 +27,7 @@ export function flyRound(center = at(6, 6), radius = 1700) {
 
 const log = [], asks = new Map(), made = { slots: 0, grounds: 0, pictures: 0, lost: 0 };
 /** 옥상 물건, 벽 물건, 나무, 전투의 건물 목록에 지금 든 조각의 수. */
-const held = { roofs: [], props: [], trees: [], planted: [], battle: [] };
+const held = { roofs: [], props: [], trees: [], planted: [], battle: [], people: [] };
 const put = (list, tile) => { list.push(tile); }, take = (list, tile) => { const at = list.indexOf(tile); if (at >= 0) list.splice(at, 1); };
 let now = 1000, frame = 0, noted = 0, step = 0;
 /** 일어난 일을 적는다. 화면이 바뀐 뒤의 첫 일 앞에는 몇 번째 장인지 적는다. */
@@ -123,7 +123,7 @@ const stands = {
   buildingSteps: part('벽'), foundationSteps: part('기초', .5), pilotisSteps: function* () {}, bridgeSteps: part('다리'), supportSteps: function* () {}, viaductSteps: part('고가'), roofSkylineSteps: function* () {},
   buildingDetailSteps: part('외벽 장식', 2), busStopSteps: part('정류장', 2), fixtureSteps: part('시설', 2), wallSteps: function* () {}, railSteps: function* () {},
   recordSteps: function* () { return {}; }, streetObjectSteps: function* () { return { light() {} }; }, groundFloorSteps: function* () { return () => {}; }, facadePropSteps: function* () { return []; },
-  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeWalkers: () => () => {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
+  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeCrowd: () => ({ mesh: new THREE.Group(), add: tile => put(held.people, tile), remove: tile => take(held.people, tile), update() {}, upload() {}, dispose() {} }), walkSteps: function* () { return [{}]; }, standingRing() {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
   makeObjectReflections: () => ({ mesh: new THREE.Group(), light() {}, tick() {} }), makeTrees: group => { put(held.trees, group); return { dispose: () => take(held.trees, group), update() {}, keepClear() {} }; }, crownIndex: () => () => 0, treeRows: () => [], shadeTrees: () => [],
   roofLists: () => ({}), streetIndex: () => ({}), markMoving: object => object, tactilePrints() {}, stopPrints() {}, civicPrints() {}, crossingPrints() {}, groundsPrints() {}, pocketPrints() {},
   streetMaterials: () => ({ prints: material(), solid: { userData: { dusk: { value: 0 } } } }), stopSubjects: () => [], civicSubjects: () => [], groundsSubjects: () => [], pocketSubjects: () => [], crossingSubjects: () => [],
@@ -195,7 +195,10 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
     /** 만든 자리(바닥 재질 한 벌), 평면도 그림, 지도를 쓰는 중에 버린 바닥 재질의 수. */
     get made() { const { grounds, pictures, lost } = made; return { grounds, pictures, lost }; },
     /** 조각이 드나든 목록마다 지금 몇 개인지. 같은 조각이 두 번 들면 두 번 센다. */
-    held: () => ['옥상 ' + held.roofs.length, '벽 물건 ' + held.props.length, '나무 ' + held.trees.length, '심은 조각 ' + held.planted.length, '전투 ' + held.battle.length].join(' '),
+    people: id => held.people.filter(tile => tile.id === id).length,
+    /** 지도 전체가 함께 쓰는 묶음에 같은 조각이 두 번 들어간 것. */
+    twice: () => Object.entries({ 전투: held.battle, 사람: held.people }).filter(([, list]) => new Set(list.map(({ id }) => id)).size < list.length).map(([name]) => name),
+    held: () => ['옥상 ' + held.roofs.length, '벽 물건 ' + held.props.length, '나무 ' + held.trees.length, '심은 조각 ' + held.planted.length, '전투 ' + held.battle.length, '사람 ' + held.people.length].join(' '),
     look(target, from = [0, 40, 60]) { camera.position.set(target.x + from[0], from[1], target.z + from[2]); camera.lookAt(target); camera.updateMatrixWorld(); },
     /** 화면 한 장. 통신이 답할 차례를 주고 만들기에 `ms` 를 쓴다. */
     async frame(target, { ms = 6, fighting = false } = {}) {

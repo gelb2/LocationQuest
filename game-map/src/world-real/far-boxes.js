@@ -1,17 +1,32 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 // 먼 건물 상자. 조각 너머의 건물마다 상자 하나이고 모두 한 번에 그린다. 겨눈 곳에서 정한 거리 안의 것만 골라 담는다.
 import * as THREE from 'three';
+import { nearTiles, tileLeft } from './far-ground-grid.js';
 import { touch } from './picture-size.js';
 
 export const boxReach = 2600;
-const cityReach = 15500, boxStep = 240;
-// 터치 기기의 전투는 그리는 끝에 다시 고르는 간격을 더한 거리까지만 상자를 고른다. 그 밖은 셰이더가 버리는 상자다.
+/** 첫 화면의 비행에서 먼 건물 상자를 그리는 거리(m). */
+const flightBoxes = 15500, boxStep = 240;
+// 전투에서 한 프레임에 살펴보는 상자와 적는 상자의 수. 휴대폰 전투가 한 번에 고르는 상자가 들어갈 자리.
+const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
+// 이 거리(m) 안의 지은 조각만 상자를 뺀다. 조각은 560m 밖에서 내려간다.
+const leaveOut = 440, leanStep = 100;
+// 땅에서 보는 탐색은 이만큼 갈 때마다 상자를 다시 고른다. 간격이 짧을수록 그리는 끝 밖의 상자를 덜 보낸다.
+const groundStep = 60;
 
 // Wall and roof tones of far buildings, as the tiles' facades and roofs read from above.
 const walls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'].map(hex => new THREE.Color(hex));
 const roofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab'].map(hex => new THREE.Color(hex)), pitched = new THREE.Color('#8b6d5c');
 
-export function farBoxes(meta, boxes, [east0, north0], models) {
+/** 건물 상자를 고르는 거리. 땅에서는 다시 고르기 전에 가는 거리(탐색 60m, 휴대폰 전투 100m)에 20m를 더한 만큼 그리는 끝보다 멀리 고른다.
+ * 그리는 끝은 매 프레임 조금씩 바뀐다. 50m 단위로 올려 그때마다 다시 고르지 않는다. */
+export function boxPick({ outer, battle, touch }) {
+  if (battle) return touch ? Math.min(1850, Math.ceil((outer + leanStep + 20) / 50) * 50) : 1850;
+  return outer >= 1e9 ? outer : Math.min(1850, Math.ceil((outer + groundStep + 20) / 50) * 50);
+}
+
+/** `veil` 은 하늘에서 보는 탐색의 안개가 다 덮는 거리(m)다. */
+export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = touch }) {
   // A box for each building past the tiles: top and four sides, one draw for all of them.
   const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), kept = [0, 1, 2, 4, 5];
   const box = new THREE.InstancedBufferGeometry();
@@ -39,12 +54,16 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
     buckets[Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket))].push(i);
   }
   const found = [];
-  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial) {
+  // 하늘에서 보는 탐색은 격자의 끝에서 안개가 다 덮는다. 다시 고르기 전에 움직이는 거리와 건물의 반을 더한 곳까지만 고른다.
+  const veiled = veil + boxStep + 100;
+  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial, flight) {
+    job.on = false;
     placed.set(target.x, target.z);
     const eye = aerial ? camera.position : target;
     seenFrom.set(eye.x, eye.z);
     seenAlong.copy(bearing);
-    const reach = Math.min(aerial ? cityReach : boxReach, outer), limit = reach ** 2;
+    const reach = Math.min(!aerial ? boxReach : flight ? flightBoxes : veiled + Math.hypot(eye.x - target.x, eye.z - target.z), outer), limit = reach ** 2;
+    const seen = aerial && !flight ? veiled ** 2 : Infinity;
     if (aerial) view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     found.length = 0;
     const bounds = start => Math.max(0, Math.min(across - 1, Math.floor(start / bucket)));
@@ -69,16 +88,20 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
         if (i % stride !== 0 && boxes.height[i] < keepTall) continue;
         const x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
         const near = (x - target.x) ** 2 + (z - target.z) ** 2;
-        if ((aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
+        if (near >= seen || (aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
         const column = Math.floor((x - cx) / size), line = Math.floor((z - cz) / size);
         if (near < inner ** 2 && column >= 0 && column < 5 && line >= 0 && line < 5 && cells >> (line * 5 + column) & 1) continue;
         found.push(i);
       }
     }
     if (found.length > room) grow(found.length);
-    const { farBox, farSide, farWall, farRoof } = box.attributes;
-    found.forEach((i, at) => {
-      const own = farBox.array, side = farSide.array;
+    write(0, found.length);
+    send();
+  }
+  function write(from, to) {
+    const { farBox, farSide, farWall, farRoof } = box.attributes, own = farBox.array, side = farSide.array;
+    for (let at = from; at < to; at++) {
+      const i = found[at];
       own[at * 4] = boxX + boxes.x[i] * step;
       own[at * 4 + 1] = boxZ + boxes.z[i] * step;
       own[at * 4 + 2] = boxes.turn[i] * Math.PI / 256;
@@ -88,15 +111,58 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
       const tone = boxes.local ? boxes.roof[i] >> 1 : i;
       walls[tone % walls.length].toArray(farWall.array, at * 3);
       ((boxes.local ? boxes.roof[i] & 1 : boxes.roof[i]) ? pitched : roofs[(tone * 7) % roofs.length]).toArray(farRoof.array, at * 3);
-    });
-    for (const attribute of [farBox, farSide, farWall, farRoof]) {
+    }
+  }
+  function send() {
+    for (const name in box.attributes) {
+      const attribute = box.attributes[name];
+      if (!attribute.isInstancedBufferAttribute) continue;
       attribute.clearUpdateRanges();
       if (found.length) attribute.addUpdateRange(0, found.length * attribute.itemSize);
       attribute.needsUpdate = true;
     }
     box.instanceCount = found.length;
   }
-  grow(4096);
+  // 전투 중에 다시 고르는 상자. 한 프레임에 정한 수만 보고 적는다. 다 적을 때까지 GPU 는 앞 목록을 그린다.
+  const job = { on: false, x: 0, z: 0, limit: 0, cells: 0, west: 0, north: 0, size: 0, c0: 0, c1: 0, r1: 0, row: 0, col: 0, item: 0, written: 0 };
+  const bucketAt = metres => Math.max(0, Math.min(across - 1, Math.floor(metres / bucket)));
+  function begin(target, reach, mask, west, north, size) {
+    placed.set(target.x, target.z);
+    found.length = 0;
+    const c0 = bucketAt(target.x - boxX - reach), row = bucketAt(target.z - boxZ - reach);
+    Object.assign(job, { on: true, x: target.x, z: target.z, limit: reach ** 2, cells: mask, west, north, size,
+      c0, c1: bucketAt(target.x - boxX + reach), r1: bucketAt(target.z - boxZ + reach), row, col: c0, item: 0, written: 0 });
+  }
+  function advance() {
+    let left = boxesSeen;
+    while (left > 0 && job.row <= job.r1) {
+      const list = buckets[job.row * across + job.col];
+      for (; left > 0 && job.item < list.length; left--) {
+        const i = list[job.item++], x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
+        if ((x - job.x) ** 2 + (z - job.z) ** 2 >= job.limit) continue;
+        const column = Math.floor((x - job.west) / job.size), line = Math.floor((z - job.north) / job.size);
+        if (column >= 0 && column < 5 && line >= 0 && line < 5 && job.cells >> (line * 5 + column) & 1) continue;
+        found.push(i);
+      }
+      if (job.item < list.length) return;
+      job.item = 0;
+      if (++job.col > job.c1) { job.col = job.c0; job.row++; }
+    }
+    if (job.row <= job.r1) return;
+    if (found.length > room) {
+      // 새 버퍼에는 앞 목록이 없으므로 한 번에 적는다.
+      grow(found.length);
+      write(0, found.length);
+      job.on = false;
+      send();
+    } else if (left === boxesSeen || !found.length) {
+      const to = Math.min(found.length, job.written + boxesWritten);
+      write(job.written, to);
+      job.written = to;
+      if (to === found.length) { job.on = false; send(); }
+    }
+  }
+  grow(phone ? battleRoom : 4096);
   box.instanceCount = 0;
   return {
     geometry: box,
@@ -107,15 +173,22 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
         bearing.dot(seenAlong) < .9988);
       // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
-      const shaderMask = battle || flight;
-      const near = shaderMask ? -1 : inner, reach = battle ? Math.min(1850, touch ? Math.ceil((outer + boxStep) / 200) * 200 : 1850) : outer, mask = shaderMask ? 0 : cells;
+      // A phone draws these boxes for the whole battle, so it leaves out the ones inside the nearest standing tiles.
+      // Those tiles draw to the end of the view themselves.
+      const shaderMask = battle || flight, lean = battle && phone && !flight;
+      const near = lean ? Infinity : shaderMask ? -1 : inner, reach = boxPick({ outer, battle, touch: phone });
+      const mask = lean ? nearTiles(cells, corner, size, target, leaveOut) : shaderMask ? 0 : cells;
+      const changed = lean ? tileLeft(pickedFor, cells, corner, size) : !flight && pickedFor.cells !== mask;
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
-      if (moved || Math.hypot(target.x - placed.x, target.z - placed.y) > boxStep || shifted ||
-          pickedFor.inner !== near || pickedFor.outer !== reach || (!flight && pickedFor.cells !== mask) ||
-          pickedFor.size !== size || pickedFor.aerial !== aerial || pickedFor.flying !== flight) {
+      const stepped = Math.hypot(target.x - placed.x, target.z - placed.y);
+      const fresh = moved || shifted || changed || pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.size !== size ||
+        pickedFor.aerial !== aerial || pickedFor.flying !== flight || stepped > (battle || outer >= 1e9 ? boxStep : groundStep);
+      if (fresh || lean && !job.on && stepped > leanStep) {
         Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
-        pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
+        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial, flight);
+        else begin(target, reach, mask, corner[0], corner[1], size);
       }
+      if (job.on) advance();
     },
   };
 }

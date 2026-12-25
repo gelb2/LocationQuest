@@ -51,7 +51,7 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
   const owners = new Map(data.surface.water.map(item => [item.id, item])), levelOf = ({ id }) => {
     const item = owners.get(id.slice(0, id.lastIndexOf(':', id.lastIndexOf(':') - 1)));
     if (hanLevel && item?.sourceId === hanRiver) return hanLevel;
-    return item && isWide(item) ? levels(item) : level;
+    return item && (isWide(item) || item.level !== undefined) ? levels(item) : level;
   };
   const moisture = [];
   const endAt = new Map();
