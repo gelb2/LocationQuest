@@ -19,16 +19,16 @@ export function tileCrowd({ scene, lifetime, battle, streets }) {
       for (const each of stood) if (each.isInstancedMesh) { const ring = standingRing(each); if (ring) rings.push(ring); yield; }
       standing.set(tile, rings);
     },
-    /** 나무와 거리 모형을 놓은 뒤에 부른다. */
-    *addSteps(tile, data, ground, { pavilion, terrain, blocked }) {
+    /** 나무와 거리 모형을 놓은 뒤에 부른다. `onStage(tile, work)` 는 조각이 화면에 선 뒤에 할 일을 맡는다. */
+    *addSteps(tile, data, ground, { pavilion, terrain, blocked, onStage }) {
       const walks = yield* walkSteps(data, ground, { pavilion, terrain, streets, blocked, trees: tile.trunks, shut: standing.get(tile) });
       tile.trunks = undefined;
       if (tile.state === 'gone' || !walks.length) return;
-      crowd.add(tile, tile.offset, walks, ground, battle && ((x, z, out) => {
+      onStage(tile, () => crowd.add(tile, tile.offset, walks, ground, battle && ((x, z, out) => {
         if (!battle.cutOff?.(tile, x, z)) return battle.avoid?.(tile, x, z, out);
         out[0] = 1e6; out[1] = 0; out[2] = 0;
         return true;
-      }));
+      })));
     },
   };
 }

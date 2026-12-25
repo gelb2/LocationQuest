@@ -807,7 +807,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 - **Symptom:** Cars and the mission guide line on a road under a bridge jump up to the deck and come back down (up to v1.0.60).
 - **Cause:** Each point of a road took the height of the first deck above it. Roads crossing the bridge and roads passing under it were not told apart.
-- **Fix:** The whole road is considered and the surface with the smallest height jumps is chosen: the ground when passing under, the deck when crossing ([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [road height](../game-map/src/world-real/road-height.js)).
+- **Fix:** The whole road is considered and the surface with the smallest height jumps is chosen: the ground when passing under, the deck when crossing ([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [road height](../game-map/src/mapped/road-height.js)).
 - **Before and after (672 car routes in Seoul, computed):** Jumps of more than 2.5m went from 65 (17.1m at most) to 31 (7.9m at most). The remaining ones are steep ground and steps at deck ends.
 - **Check again:** `node --test game-map/src/drives.test.js`.
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Group } from 'three';
-import { sections, undersides, withViaducts } from './mapped/viaducts.js';
+import { groundRoads, sections, undersides, withViaducts } from './mapped/viaducts.js';
+import { containsPoint } from './mapped/polygon-coverage.js';
 import { drain } from './world-real/steps.js';
 import { viaductSteps } from './world-real/viaducts.js';
 
@@ -42,6 +43,26 @@ test('every deck keeps its height from section to section and climbs no steeper 
       assert.ok(Math.hypot(first.x - last.x, first.z - last.z) < .03 && Math.abs(first.y - last.y) < .03, `${id} ${from}m`);
     }
   }
+});
+
+test('상판 끝을 이은 고가는 그 상판의 높이에서 시작하고, 같은 길의 나머지만 땅에 남는다', () => {
+  // 용비교를 지나는 고산자로와 내곡교 북쪽 램프. 서울시 상판이 다리 길보다 일찍 끝난다.
+  const at = (tile, id, end) => sections(files.find(file => file.tile === tile).strips.find(strip => strip.id === id)).at(end).y;
+  const ways = new Set(files.flatMap(({ strips }) => strips.map(({ id }) => id)).filter(id => String(id).startsWith('part/')));
+  assert.ok(ways.size > 40, String(ways.size));
+  assert.ok(Math.max(at('-4_11', 'part/277552906/0', 0), at('-4_11', 'part/277552906/0', -1)) > 79.4);
+  const trimmed = files.filter(file => file.trim);
+  assert.ok(trimmed.length > 25, String(trimmed.length));
+  for (const { tile, strips, trim } of trimmed) for (const [road, rests] of Object.entries(trim)) for (const { ring, holes, centerlines } of rests) {
+    assert.deepEqual(ring[0], ring.at(-1), `${tile} ${road}`);
+    assert.ok([...ring, ...holes.flat(), ...centerlines.flat()].flat().every(Number.isFinite));
+    // 고가의 가운데 밑에는 같은 길이 남지 않는다.
+    for (const strip of strips) if (String(strip.id).split('/')[1] === road.split('/')[2].split(':')[0]) for (const { l, r } of sections(strip).slice(1, -1)) assert.ok(!containsPoint({ ring, holes }, [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]), `${tile} ${road}`);
+  }
+  const roads = [{ id: 'osm/way/1:0', sourceId: 'osm/way/1', role: 'primary' }, { id: 'osm/way/2:0', sourceId: 'osm/way/2' }, { id: 'osm/way/3:0', sourceId: 'osm/way/3' }];
+  const rest = { ring: [[0, 0], [1, 0], [1, 1], [0, 0]], holes: [], centerlines: [] };
+  assert.deepEqual(groundRoads(roads, { hide: [2], trim: { 'osm/way/1:0': [rest, rest] } }), [{ ...roads[0], ...rest }, { ...roads[0], ...rest }, roads[2]]);
+  assert.equal(groundRoads(roads, undefined), roads);
 });
 
 test('the viaduct over the Jeongneungcheon stands on piers in the stream, not on the ground', () => {

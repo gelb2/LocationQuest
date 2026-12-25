@@ -162,6 +162,7 @@ export function awningRule(entry, c, finish, hash) {
 export function decideBuilding(entry, env) {
   const { key } = env;
   const c = readFacts(key, entry);
+  c.pavilion = env.pavilion ?? false;
   const hash = (item) => hashId(`${key}:${item}`);
   const facade = env.facade;
   const body = PRESET(facade.index);
@@ -239,9 +240,9 @@ export function decideBuilding(entry, env) {
   }
 
   // 지붕
-  // 지붕 색: OSM 색이 먼저, 다음 사진에서 잰 평균색, 없으면 구역의 평지붕 색 비율, 모두 없으면 재료 기본색.
+  // 지붕 색: 항공 사진에서 잰 색이 먼저, 다음 OSM에 적힌 색, 없으면 구역의 평지붕 색 비율, 모두 없으면 재료 기본색.
   let roofColor = roof.color, roofColorRule = roof.colorRule;
-  if (roof.colorRule !== 'osm' && c.sub !== 'amusement' && env.roofColor && (env.roofColor.measured || roof.shape === 'flat')) {
+  if (c.sub !== 'amusement' && env.roofColor && (env.roofColor.measured || (roof.colorRule !== 'osm' && roof.shape === 'flat'))) {
     roofColor = env.roofColor.rgb;
     roofColorRule = env.roofColor.measured ? 'aerial' : `aerial-share:${env.roofColor.subtype}`;
   }

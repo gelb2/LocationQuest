@@ -14,7 +14,7 @@ import { siteSteps } from '../../../src/world-real/street-sites.js';
 import { wallSteps } from '../../../src/world-real/street-walls.js';
 import { drain } from '../../../src/world-real/steps.js';
 import { tileGrounds } from '../../../src/world-real/tile-grounds.js';
-import { roadHeight } from '../../../src/world-real/road-height.js';
+import { roadHeight } from '../../../src/mapped/road-height.js';
 
 const layers = ['elevation', 'surface', 'mobility', 'structures', 'vegetation', 'street', 'edge'];
 export function readTile(root, index, id) {

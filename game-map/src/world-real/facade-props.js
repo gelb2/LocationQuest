@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
-import { exteriorOf, paletteOf, skinOf } from './factory/exterior.js';
+import { buriedGlass } from './factory/base-course.js';
+import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
 import { isTrading, streetWalls } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
+import counted from './facade-capacity.json' with { type: 'json' };
 import { keepThin, orderThin } from './thin-parts.js';
 
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
@@ -171,7 +173,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
     // 설정이 있는 건물의 창은 셰이더와 같은 치수(windows.json)를 읽는다. 아파트는 긴 벽의 세 칸마다 한 칸이 벽 띠이고 측벽(9 m 안)은 계단실 창 한 줄뿐이다.
-    const skinned = item.settings?.facade ? { kind: kindById(exteriorOf(item).window), bay: Math.min(2, Math.max(.5, item.settings.facade.bay ?? (exteriorOf(item).finish === 'hanok' ? .853 : 1))), apartment: skinOf(item)?.skin[3] === 1 } : undefined;
+    const facade = item.settings?.facade ? skinOf(item) : undefined;
+    const skinned = facade ? { kind: kindById(facade.exterior.window), bay: bayOf(item, facade.exterior), apartment: facade.skin[3] === 1 } : undefined;
     if (skinned && !skinned.kind.rect) return;
     const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
@@ -195,6 +198,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
       // A wall whose outside is the building itself carries nothing.
       if (built(wall.x(wall.length / 2, .6), wall.z(wall.length / 2, .6)) === item) continue;
       const wallKey = hashMore(hashId(item.id), ':'), key = hashNumber(wallKey, index);
+      // 기단이 1층 창을 막은 벽이다(factory/base-course.js).
+      const closed = Boolean(skinned) && buriedGlass(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, ground);
       // 창마다의 값은 'id:벽:왼쪽:칸:층' 의 해시다. 글을 잇지 않고 앞부분의 해시에 이어 센다.
       const stem = hashMore(key, ':');
       if (low && wall.length > 6 && key % 3 !== 1) {
@@ -207,7 +212,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
           const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
-          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && shopWalls.has(index))) continue;
+          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
@@ -227,7 +232,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
             const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
-            if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+            if (storey === 0 && (closed || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
               if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
               continue;
@@ -259,9 +264,9 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   return made;
 }
 
-/** 처음에 잡는 자리. 2026-12-24에 서울 762조각의 벽을 모두 놓고, 종류마다 그리는 거리의 원 안에 드는 가장 많은 수를 5m 간격으로 세었다:
- * 창틀 12,653, 띠창 문설주 6,847, 방범창 659, 난간 1,651, 차양 6,267, 띠창 창턱 1,954, 실외기 4,472, 선홈통 1,013. 가린 정면을 빼지 않은 상한이라 전투 중에 다시 만들지 않는다. */
-export const facadeCapacity = { frame: 12656, fin: 6848, guard: 664, rail: 1656, hood: 6272, band: 1960, unit: 4472, pipe: 1016 };
+/** 처음에 잡는 자리. 서울 762조각의 건물에 게시 설정을 넣고 벽 물건을 모두 놓아, 종류마다 그리는 거리의 원 안에 드는 가장 많은 수를 센 값이다(tools/facade-capacity.mjs).
+ * 가게 정면에 가린 것과 모형이 대신하는 건물을 빼지 않은 상한이라 전투 중에 다시 만들지 않는다. 건물 자료나 설정이 바뀌면 facade-capacity.test.js가 다시 세라고 실패한다. */
+export const facadeCapacity = counted.capacity;
 
 /** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
 export const gwangjuFacadeCapacity = { frame: 7304, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
@@ -275,7 +280,10 @@ export function makeFacadeProps(capacity) {
 /** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */
 const moved = 5;
 
-/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
+/** 가림 번호를 얹는 묶음에서 색 번호가 쓰는 칸 수. 가림 번호 65,535까지 32비트 실수에 그대로 담긴다. */
+export const coverStep = 128;
+
+/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 는 건물과 함께 걷히는 묶음의 색 목록이다. 그 묶음은 색 번호 칸에 `색 + coverStep × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
 export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
   const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
   if (touch) keepThin(material, 'boxes');
@@ -380,8 +388,8 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0;
     m[o + 8] = ox; m[o + 9] = 0; m[o + 10] = oz; m[o + 11] = 0;
     m[o + 12] = list[at]; m[o + 13] = list[at + 1]; m[o + 14] = list[at + 2]; m[o + 15] = 1;
-    const value = list[at + 6], tint = tints[covered ? value % 64 : value];
-    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / 64;
+    const value = list[at + 6], tint = covered ? covered[value % coverStep] : tints[value];
+    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / coverStep;
     mesh.instanceColor.array[slot * 3] = tint.r; mesh.instanceColor.array[slot * 3 + 1] = tint.g; mesh.instanceColor.array[slot * 3 + 2] = tint.b;
   }
 

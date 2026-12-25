@@ -17,7 +17,7 @@ import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
-import { drivingLines } from '../mapped/bridge-details.js';
+import { clearDecks, deckUndersides, drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
@@ -29,7 +29,6 @@ import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-d
 import { groundFloorSteps } from './ground-floor.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
-import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundsUnderCovers, roadCoverSteps } from './road-covers.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
@@ -74,6 +73,7 @@ import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } fr
 import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
 import { streetMaterials } from './street-rehearsal.js';
 import { tileDrafts } from './tile-drafts.js';
+import { buildingLookup } from './tile-lookup.js';
 import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { standingTiles } from './warm-turns.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
@@ -95,7 +95,7 @@ import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
 import { assembleGreenhouses } from './greenhouses.js';
-import { roadHeight } from './road-height.js';
+import { roadHeight } from '../mapped/road-height.js';
 import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';
@@ -242,19 +242,30 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const crowd = tileCrowd({ scene, lifetime, battle, streets: seoulCity });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
+  const { holder, ...finds } = buildingLookup(tiles, half);
+  const drafts = tileDrafts({
+    tiles, slots, held: holder, close, build: open,
+    newSlot() { const slot = makeSlot(); shareSlot(slot); return slot; },
+    ready: tile => tile.state === 'built' && !tile.arriving && !unfinished(tile) && (!tile.streamSurface || revealSurface(tile)),
+    shown(tile) {
+      tile.light.forEach(set => set());
+      tile.group.visible = flightCellsDirty = renderer.shadowMap.needsUpdate = true;
+    },
+  });
+  const { onStage, everyTile } = drafts;
   // 종료 때 남은 조각의 계절 알림과 원경 나무·물결 그림도 조각 소유자가 정리한다.
   lifetime.defer(() => {
-    for (const tile of tiles.values()) for (const dispose of tile.lifetime) dispose();
+    for (const tile of everyTile()) for (const dispose of tile.lifetime) dispose();
   });
   const stopRequests = () => {
-    for (const tile of tiles.values()) {
+    for (const tile of everyTile()) {
       tile.controller.abort();
       settings.release(tile.id);
     }
   };
   signal?.addEventListener('abort', stopRequests, { once: true });
   lifetime.defer(() => { signal?.removeEventListener('abort', stopRequests); stopRequests(); });
-  function addSlot() {
+  function makeSlot() {
     const textures = slotTextures(maskTexels, planTexels, anisotropy), waterY = { value: 0 }, shift = { value: new THREE.Vector2() };
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
     const near = uniforms(), far = uniforms();
@@ -263,9 +274,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     resources.useMaterials([ground.terrain, ground.wetBank]);
     reach.add(new THREE.Mesh(undefined, ground.terrain));
     reach.add(new THREE.Mesh(undefined, ground.wetBank));
-    slots.push({ textures, ground, waterY, shift, near, tile: null });
+    return { textures, ground, waterY, shift, near, tile: null };
   }
-  for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) addSlot();
+  for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) slots.push(makeSlot());
   const fines = finePlans({ anisotropy, size: half * 2, texels: planTexels, letGo, signal, stopped: () => closed,
     near: (x, z, reach) => frame.around(x, z, reach).map(({ id }) => tiles.get(id)), inView: tile => inView(tile),
     // Re-inflate the original layers and check their digests again for the fine plan.
@@ -273,7 +284,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       .then(({ bytes }) => wanted() && drawTilePlan(textures, tile.data, bytes, placesIn(tile), undefined, nearSummit(tile), undefined, false, () => wanted() && tile.state !== 'gone')),
     send(tile, textures, use) { sendPlan(tile, textures); enqueue(tile, { bytes: 1, run: use }); } });
   lifetime.defer(() => {
-    for (const slot of slots) releasePlanBuffers(slot.textures);
+    for (const slot of [...slots, ...drafts.spares]) releasePlanBuffers(slot.textures);
     fines.release();
   });
   lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
@@ -282,7 +293,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const share = samePaint(own);
   lifetime.defer(retire.finish);
   // 지도를 닫을 때 아직 붙지 않은 묶음은 장면을 순회해도 나오지 않는다.
-  lifetime.defer(() => { for (const tile of tiles.values()) release(leaveParts(tile)); });
+  lifetime.defer(() => { for (const tile of everyTile()) release(leaveParts(tile)); });
   // 휴대폰은 조각을 만들며 버린 자료 300MB가 15초를 기다리는 동안 최고치를 만든다.
   // 재질이 같은 건물 모형을 조각마다 한 번에 그린다.
   const spans = spanSender(renderer, reach.intersects, cover?.region);
@@ -432,16 +443,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     console.error(cause);
   }
 
-  const buildingIn = (tile, key) => tile.data?.structures.buildings.some(item => item.sourceId === key);
   // 고친 건물은 옛 벽을 걷는 그 장에 바로 보인다.
-  const drafts = tileDrafts({ renderer, world, held: key => [...tiles.values()].find(tile => buildingIn(tile, key)), again(tile) { close(tile); if (open(tile.id)) tiles.get(tile.id).redrawn = true; } });
   /** Whether a tile lies within reach of the summit tower, where the broadleaved crowns catch the warm sky of the south-east slopes. */
   const nearSummit = tile => Boolean(tile.data?.manifest.namsanTower);
 
-  /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time. */
-  function open(id) {
+  /** Starts a tile in a free slot: its layers are fetched, then read and built a step at a time.
+   * 여벌 자리 `spare` 를 주면 같은 번호의 열린 조각을 그대로 두고 화면 밖에서 지을 조각을 돌려준다. */
+  function open(id, spare) {
     if (closed || signal?.aborted) return false;
-    const slot = slots.find(each => !each.tile);
+    const slot = spare ?? slots.find(each => !each.tile);
     if (!slot) return false;
     if (openedScene) models.prefetch(cityModels);
     retire.finish(id);
@@ -449,7 +459,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const controller = first?.controller ?? new AbortController(), offset = frame.middle(id);
     const tile = { id, slot, offset, controller, state: 'fetching', tasks: [], resumed: [], loose: new Map(), light: [], tick: [], clear: [], lifetime: [], subjects: [], posts: [], walls: [] };
     slot.tile = tile;
-    tiles.set(id, tile);
+    if (spare) tile.backstage = []; else tiles.set(id, tile);
     tile.group = new THREE.Group();
     // Choose once for the whole tile. Returning to the sky must not change
     // how a partially assembled road tracks the groups still in the queue.
@@ -461,7 +471,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (!board && seoulCity) tile.packedLayers = first?.packedLayers ?? new Map();
     firstLoads.delete(id);
     requestTile(tile, first?.request);
-    return true;
+    return spare ? tile : true;
   }
 
   function requestTile(tile, first) {
@@ -501,8 +511,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   function close(tile, gradual = false) {
+    drafts.left(tile);
     fromFlight.delete(tile);
-    battle?.closed(tile);
+    if (!tile.backstage) battle?.closed(tile);
     cover?.release(tile);
     tile.state = 'gone';
     props.remove(tile);
@@ -520,7 +531,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }
     fines.coarse(tile);
     emptySlot(tile.slot);
-    tiles.delete(tile.id);
+    if (tiles.get(tile.id) === tile) tiles.delete(tile.id);
     renderer.shadowMap.needsUpdate = true;
     for (let i = warming.length; i--;) if (warming[i].tile === tile) warming.splice(i, 1);
     const groups = [standing.close(tile.group), ...leaveParts(tile)];
@@ -530,6 +541,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   function rebuild(id) {
+    if (drafts.again(id)) return;
     const tile = tiles.get(id);
     if (!tile) return;
     close(tile);
@@ -640,7 +652,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const station = shotsIn(data.manifest).some(({ kind }) => kind === '역' || kind === '바위');
     // Seoul's landmarks with models of their own (seoul-landmarks.js) load the same way.
     const seoulHere = (data.manifest.namsanTower && (shotsIn(data.manifest).some(namsanExhibit) ||
-      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설', '잠실롯데', '잠실랜드마크'].includes(kind)) || jongnoInTile(data.manifest);
+      data.structures.buildings.some(b => b.sourceId === 'gis_buildings/11170000099490' || b.sourceId === 'gis_buildings/11140000212740'))) || shotsIn(data.manifest).some(({ kind }) => ['팔각정', '봉수대', '케이블카', '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', '서울공공건물', '묘소', '디디피', '홍대정문', '홍대시설', '봉은사', '삼성거리시설', '잠실롯데', '잠실랜드마크', '경기장'].includes(kind)) || jongnoInTile(data.manifest);
     if (hanokRoofs || station || seoulHere) {
       yield models.take([hanokRoofs && 'hanok', station && 'gonjiam', seoulHere && 'seoul'].filter(Boolean), (name, error) => {
         modelFailed(tile, error);
@@ -728,7 +740,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         } else {
           // A building on pilotis has its walls raised a floor; the columns, the inner walls and the cars of the open floor come after (factory/pilotis.js, as tile-shapes.js does).
           const raised = pilotisItems(data.structures.buildings);
-          yield* buildingSteps(group, raised, mats, replaced);
+          yield* buildingSteps(group, raised, mats, replaced, terrainAt);
           const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
           if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
@@ -754,7 +766,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield;
         }
         tile.data.use = tile.use.list();
-        drafts.drawn(tile);
         assembleGreenhouses(group, data.structures.buildings);
         if (civicLandmarks.length) {
           const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
@@ -809,7 +820,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
       },
       function* (group) {
-        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
+        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads, data.viaducts?.strips));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
       group => viaductSteps(group, data, terrainAt, mats),
@@ -859,8 +870,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
         // The trees of the hill do not stand in the cutting under the earth of a tunnel mouth.
         if (approach.cut) for (let at = rows.length; at--;) if (approach.cut(rows[at].x, rows[at].z)) rows.splice(at, 1);
-        // No crown grows through a viaduct.
-        for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
+        // No crown grows through a viaduct or a bridge.
+        clearDecks(rows, deckOver, deckUndersides(data.mobility.bridges));
         shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.
@@ -871,7 +882,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.leafAt = crownIndex(rows);
         tile.trunks = rows.map(({ x, z }) => ({ x, z }));
         tile.planting = planting;
-        battle?.planted(tile);
+        if (battle) onStage(tile, () => battle.planted(tile));
         tile.tick.push((seconds, camera, tank, time) => planting.update(camera, seconds, tank, time));
         watchSight(tile, (eye, target) => planting.keepClear(eye && eye.distanceTo(target), seoulCity));
       },
@@ -940,7 +951,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        yield* crowd.addSteps(tile, data, roadAt, { pavilion, terrain: terrainAt, blocked: taken });
+        yield* crowd.addSteps(tile, data, roadAt, { pavilion, terrain: terrainAt, blocked: taken, onStage });
         yield;
         const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
         group.add(cover.mesh);
@@ -983,14 +994,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists, cover && (id => cover.owner(tile, id)));
           if (tile.state !== 'gone') {
             for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
-            roofs.add(tile, tile.offset, lists);
+            onStage(tile, () => roofs.add(tile, tile.offset, lists));
           }
         },
         function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced, signs)); },
         function* () {
           tile.streets ??= streetIndex(data);
           const lists = yield* facadePropSteps(raisedFronts.structures.buildings, replaced, faced, { ground: terrainAt, built: tile.buildingAt, street: tile.streets });
-          if (tile.state !== 'gone') props.add(tile, tile.offset, lists);
+          if (tile.state !== 'gone') onStage(tile, () => props.add(tile, tile.offset, lists));
         },
         function* (group) {
           const fixtures = yield* streetObjectSteps(group, street, roadAt, mats, stops, taken);
@@ -1014,7 +1025,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
-    battle?.opened(tile);
+    if (battle) onStage(tile, () => battle.opened(tile));
     tile.state = 'building';
     world.add(tile.group);
     plan.then(() => { tile.planned = true; if (tile.group.visible) renderer.shadowMap.needsUpdate = true; });
@@ -1032,7 +1043,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   let lastStep = 0;
-  const makingNear = () => [...tiles.values()].some(tile => tile.state !== 'failed' && (tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile)));
+  const makingNear = () => [...everyTile()].some(tile => tile.state !== 'failed' && (tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile)));
   const prepareBattlePlans = (camera, target, schedule, progress, from) => fines.prepare(camera, target, schedule, arrive, progress, from);
 
   let building, growing = true, opened = true, preparingView = false;
@@ -1041,7 +1052,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** Queues the squares of near tiles that the eye has come within reach of. */
   function queuePieces() {
     if (!gaze.standing()) return;
-    for (const tile of tiles.values()) for (const piece of tile.pieces ?? []) {
+    for (const tile of everyTile()) for (const piece of tile.pieces ?? []) {
       if (piece.queued || !gaze.pieceNear(tile, piece.box) || !inView(tile, piece.box)) continue;
       piece.queued = true;
       tile.tasks.push(...piece.run());
@@ -1053,7 +1064,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const priorityOf = (tile, klass, label) => streamOrder(tile, klass, cameraTarget, landingTile ?? preparing, here, route, label);
   function nextTask() {
     let best, score = Infinity;
-    for (const tile of tiles.values()) {
+    for (const tile of everyTile()) {
       const task = tile.resumed[0] ?? tile.tasks[0];
       if (!task || (task.klass === 2 && !tile.resumed.length && !(closeEnough(tile) && inView(tile)))) continue;
       const value = priorityOf(tile, task.klass, task.label);
@@ -1073,6 +1084,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     })()) };
   }
 
+  /** 지금 자리에서 보이는 것 가운데 아직 만들 것이 남았는지. */
+  const unfinished = tile => tile.tasks.some(task => task.klass < 2 || closeEnough(tile) && inView(tile)) || tile.resumed.length || tile.parked || building?.tile === tile;
   const busy = (tile, nearby = true) => tile.tasks.some(task => task.klass < 2 || nearby && closeEnough(tile)) ||
     tile.resumed.some(task => task.klass < 2 || nearby) || tile.parked || building?.tile === tile && (building.klass < 2 || nearby);
 
@@ -1184,6 +1197,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (streaming) {
       for (const tile of tiles.values()) if (revealSurface(tile)) renderer.shadowMap.needsUpdate = true;
     }
+    drafts.step();
   }
   function join(tile, group, send, apart) {
     joinPart(tile, group);
@@ -1195,9 +1209,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     cover?.add(group, false, tile);
     keepOnGpuOnly(group, arrays);
     tile.group.updateMatrixWorld(true);
-    battle?.joined(tile, group);
+    if (battle) onStage(tile, () => battle.joined(tile, group));
     // 움직이는 동안 새로 선 묶음은 셰이더를 따로 엮은 뒤에 보인다. 그동안은 먼 땅이 대신한다. 막 뒤에서 준비하는 조각은 화면을 열기 전에 엮는다.
-    if (lastTime > 0 && !preparingView && tile.streamSurface && !tile.flightWarmed && flightFocus === undefined && !tile.redrawn) weaving.hold(tile, group);
+    if (lastTime > 0 && !preparingView && tile.streamSurface && !tile.flightWarmed && flightFocus === undefined && !tile.backstage) weaving.hold(tile, group);
     tile.light.forEach(light => light());
     if (apart) {
       // 조각 하나의 버퍼가 40MB 까지 간다. 숨긴 채 몇 프레임에 나눠 올리고 다 올라가면 보인다.
@@ -1828,26 +1842,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       mirror.draw(renderer, scene, camera, x, level + .07, z);
     },
     addRing() {},
-    /** What each open tile drew its buildings with, for the editor's measure (window.__buildings). */
-    buildings: () => [...tiles.values()].flatMap(tile => tile.data?.use ?? []),
-    /** The tile that holds a building key, if it is open. */
-    tileOf: key => [...tiles.values()].find(tile => buildingIn(tile, key))?.id,
-    /** Draws a tile again with a draft setting for one building (null: the published one). The old tile stays until the new one is made. */
+    ...finds,
+    /** Draws a tile again with a draft setting for one building (null: the published one). The old tile stands until the new one is whole. */
     redraw: drafts.redraw,
     onDrawn: drafts.onDrawn,
-    /** The key of the building that holds a scene point. */
-    buildingAt(x, z) {
-      const tile = [...tiles.values()].find(each => each.data && Math.abs(x - each.offset[0]) <= half && Math.abs(z - each.offset[1]) <= half);
-      const item = tile?.data.structures.buildings.find(each => each.ring && containsPoint(each, [x - tile.offset[0], z - tile.offset[1]]));
-      return item?.sourceId;
-    },
-    /** The middle of a building by its key, in scene metres with the ground under it. */
-    buildingPoint(key) {
-      for (const tile of tiles.values()) {
-        const item = tile.data?.structures.buildings.find(each => each.sourceId === key);
-        if (item) return [item.point[0] + tile.offset[0], item.baseY + item.heightM / 2, item.point[1] + tile.offset[1]];
-      }
-    },
     grow(until, surely) {
       const more = grow(until, surely);
       return more || growing;

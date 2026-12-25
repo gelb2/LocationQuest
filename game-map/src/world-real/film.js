@@ -226,7 +226,7 @@ const filmShader = `
       float lift = smoothstep(-.005, .035, ray.y / max(away, 1.));
       float high = max(1. - exp(-pow(fromAim / (hazeFar * 4.), 1.2)), smoothstep(ridgeEnd * .85, ridgeEnd, away));
       // A tower's top is as pale as its foot. Only the ridges past what is drawn keep the thinner air.
-      high = max(high, depthAir * saturate(3.5 - 2.5 * fromAim / reach.y));
+      high = max(high, depthAir * clamp(3.5 - 2.5 * fromAim / reach.y, 0., 1.));
       haze = mix(haze, high, lift);
     }
     if (depth == 1.) haze = overview || ray.y < 0. ? 1. : 0.;
