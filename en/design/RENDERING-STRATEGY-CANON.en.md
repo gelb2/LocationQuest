@@ -133,7 +133,7 @@ In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x
 
 ## Skip ground color work that never reaches the screen
 
-On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
+On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel. These values come from brief alternation; over 80 continuous seconds the frame rate did not improve ([Phone speed changes already tried](#phone-speed-changes-already-tried)).
 
 - **Read the road cover first.** Pixels fully covered by roadway skip the soil, grass, paving, and sidewalk colors. Pixels without grass skip its color, roughness, and normal. Pixels too far away to show blades skip the blades.
 - **Read both plan maps only in the band where they blend.** Everywhere else, read one.
@@ -148,6 +148,56 @@ Reading fewer textures on walls does not help. Skipping the finish hidden behind
 ## Dust overdraw
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
+
+## Phone speed changes already tried
+
+**Check this table for the same idea before building a new optimization.** Several changes cut draw calls or triangles without shortening the frame. Judge a change by frame time on the target device, alternating before and after. The [troubleshooting log](../../TROUBLESHOOTING.md) lists measurement mistakes.
+
+- **The Galaxy S25 FE is limited by the CPU.** Its frame rate does not follow the picture scale at 1x, 1.5x, or 2x. Look for work done every frame that can be removed.
+- **The iPhone Air is limited by geometry and pixels in the main pass together.** When hot, keeping every draw call but removing the triangles takes it from 29–35 to 60 frames per second. Drawing only the main pass gives 33 and 40; leaving out only the main pass gives 60.
+
+### Galaxy S25 FE
+
+| Change | Work removed | Frame time | Decision |
+| --- | --- | --- | --- |
+| Skip hidden battle objects ([`a2a32e5e0`](https://github.com/gelb2/LocationQuest/commit/a2a32e5e0)) | About 2,300 objects visited per frame | 24.41 → 23.43 ms, difference 0.99±0.53 ms | Kept |
+| Draw only felled trees in view ([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54)) | Felled-tree triangles 450,000 → 94,000 | Felled-tree share 4.6 → 2.5 ms | Kept |
+| Draw moving unit shadows in one call ([`293f76a10`](https://github.com/gelb2/LocationQuest/commit/293f76a10)) | Shadow draw calls 97.8 → 16 | 22.9 → 24.0 ms | Reverted ([`e3afb24ab`](https://github.com/gelb2/LocationQuest/commit/e3afb24ab)) |
+| Batch unit parts | Main-pass draw calls 369 → 327, counted on a Mac | Difference 0.10±0.69 ms (79 pairs) | Reverted ([`b55e360ee`](https://github.com/gelb2/LocationQuest/commit/b55e360ee)) |
+| Upload shared values in one buffer ([`36858b35a`](https://github.com/gelb2/LocationQuest/commit/36858b35a)) | Uniform uploads 1,802 → 731 | 22.3 → 22.0 ms | Kept, but not a speed gain |
+| Share materials between map tiles ([`dbc32d15f`](https://github.com/gelb2/LocationQuest/commit/dbc32d15f)) | Material switches 202 → 163 | CPU 28.4 → 27.9 ms | Kept, but not a speed gain |
+| Skip matrices of the hidden pool ([`cb3d58af2`](https://github.com/gelb2/LocationQuest/commit/cb3d58af2)) | More than 10,000 objects | 41 frames per second before and after | Kept, but not a speed gain |
+| Compare faded buildings by number instead of a texture ([`aa244e534`](https://github.com/gelb2/LocationQuest/commit/aa244e534)) | One texture read per vertex | Paused battle 25.8 → 17.0 ms; moving battle 45.8 and 40.6 → 44.4 and 41.2 frames per second | Kept, but not a speed gain |
+| Merge small map-tile draw calls | About 15 worth merging | A 0.5 ms share | Not built |
+| Cut back faces and distant-roof triangles (`perf/phone-triangles-1224`) | One distant tiled roof 190 → 38 in Euljiro; Hongdae walls 46,100 → 32,200 | 30.4 → 27.5 frames per second | Not merged; not measured on an iPhone |
+| Draw unit shadows with simpler models (`perf/unit-shadows-1224`) | Shadow triangles per ground unit 6,000–8,000 → 2,400–3,500 | Not measured | Not merged |
+
+Hiding all battle text and buttons shortened the Galaxy frame by 0.7–8.5 ms. All six runs on 2026-12-24 went the same way. Each run measured on, off, off, on for 5 seconds apiece. The cost has not been split between layout, paint, and compositing. Two iPhone runs gave -0.1 ms and 2.4 ms.
+
+### iPhone Air
+
+| Change | Frame time | Picture | Decision |
+| --- | --- | --- | --- |
+| Turn off MSAA on phones and tablets | 25 → 22 ms | The screen shader smooths edges | Kept |
+| Also drop normal maps | 22 → 16.8 ms (with MSAA off) | Surface relief disappears | Rejected for quality |
+| Remove `discard` from every material | 32.6 → 29.2 ms | Buildings in front of the tank no longer clear | Used only for buildings outside the fading area ([`1fd5591c1`](https://github.com/gelb2/LocationQuest/commit/1fd5591c1)) |
+| Draw `discard` materials last ([`fd01737de`](https://github.com/gelb2/LocationQuest/commit/fd01737de)) | 30.1, 31.9, 33.2 → 30.5, 30.9, 41.1 ms | Same | Reverted ([`320fd900a`](https://github.com/gelb2/LocationQuest/commit/320fd900a)) |
+| Skip ground color that never reaches the screen ([`d528cf620`](https://github.com/gelb2/LocationQuest/commit/d528cf620)) | 43.1 → 41.2 ms, 2.3 ms within a round | 0.006–0.019% of pixels differ | Kept |
+| Skip wall finish behind glass and grime | Difference 0.0 ms | 74 of 2.2 million pixels differ | Not added |
+| Turn off the five point lights | 1.0 ms | Muzzle flashes no longer light their surroundings | Only lights that are off or out of range are skipped |
+| Shade distant pixels, walls, and ground with shorter formulas (`perf/far-paint-1224`) | Not measured | Fine patterns past 60 m become an average color | Not merged |
+
+Painting the whole main pass one flat color gave different answers depending on how long it was measured. Alternating briefly took 32.6 ms to 18.7 ms. After a 40-second rest and 80 seconds of continuous drawing, the last 50 seconds ran at about 23 frames per second, against 25–29 in two unchanged runs. Painting only pixels past 60 m gave 22–24. The baseline drifts, so differences within 5 frames per second are not judged. There is no evidence yet that cutting color work alone speeds up a hot iPhone.
+
+### Not tried yet
+
+Changes that alter the picture are marked. Read counts come from the code.
+
+1. **A twin ground material without its two `discard` commands.** The ground covers much of the screen and drops pixels outside its plan map and over water. Ground with no water inside its tile looks the same without them. [Ground shader](../../game-map/src/world-real/terrain-shader.js)
+2. **Combine the glow in a small picture first.** The final screen shader reads textures 31 times per pixel, and 16 of those are glow. Combining the four levels in a quarter-width, quarter-height picture leaves 4. Glow edges change slightly. [Screen shader](../../game-map/src/world-real/film.js)
+3. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color.
+4. **Measure the main-pass triangle cut on an iPhone.** `perf/phone-triangles-1224` exists but was measured only on the Galaxy. Distant roof shapes change.
+5. **Read the shadow map fewer times.** It is read 4 times now. One read leaves visible steps on shadow edges.
 
 ## Shadows
 
