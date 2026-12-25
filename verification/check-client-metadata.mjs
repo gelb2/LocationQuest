@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { clientMetadata, ClientMetadataRefused, metadataAddress, publicAddress } from '../src/features/quest-mcp/server/client-metadata.ts';
+import { clientMetadata, ClientMetadataRefused, keptAtMost, metadataAddress, publicAddress } from '../src/features/quest-mcp/server/client-metadata.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'lq-cimd-'));
 const redirectAddress = value => typeof value === 'string' && /^https:\/\/[a-z0-9.-]+\/[^\s#]*$/u.test(value) ? value : undefined;
@@ -25,6 +25,7 @@ try {
       redirect_uris: ['https://app.example.invalid/callback'] });
     const json = body => response.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }).end(body);
     if (request.url === '/good.json') return json(document('Fixture app'));
+    if (request.url.startsWith('/many-')) return json(document('Many'));
     if (request.url === '/chatgpt.json') return json(JSON.stringify({ ...JSON.parse(document('ChatGPT shape')),
       token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'] }));
     if (request.url === '/secret.json') return json(JSON.stringify({ ...JSON.parse(document('Secret client')), token_endpoint_auth_method: 'client_secret_basic' }));
@@ -78,8 +79,15 @@ try {
   const before = asked.length;
   await refusal(url('/moved.json'), local, 'status 302');
   assert.equal(asked.length, before);
+  // Answers kept in memory stop at the limit: the oldest is asked again, the newest is not.
+  for (let i = 0; i <= keptAtMost; i++) await clientMetadata(url(`/many-${i}.json`), local);
+  const full = asked.length;
+  await clientMetadata(url(`/many-${keptAtMost}.json`), local);
+  assert.equal(asked.length, full);
+  await clientMetadata(url('/many-0.json'), local);
+  assert.equal(asked.length, full + 1);
   console.log('클라이언트 메타데이터 문서: 사설·루프백·링크로컬·IPv4 대응 주소 거절, HTTPS 443과 경로만, 이 컴퓨터로 풀리는 이름은 요청 전에 거절, '
-    + '리다이렉트 안 따름, 5KB와 3초 상한, JSON만, 문서의 client_id가 주소와 같고 공개 클라이언트일 때만, 10분 저장과 거절 1분 저장을 확인했습니다.');
+    + '리다이렉트 안 따름, 5KB와 3초 상한, JSON만, 문서의 client_id가 주소와 같고 공개 클라이언트일 때만, 10분 저장과 거절 1분 저장, 기억하는 답 500개 상한을 확인했습니다.');
 } finally {
   for (const each of [server, second]) {
     each?.closeAllConnections();

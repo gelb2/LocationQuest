@@ -3,7 +3,7 @@
 import { crossing } from '../../../../game-map/src/battle/navigation-graph.js';
 import { march } from './rules.js';
 
-export function marchThink({ field, tank, lead, ground: { afloat, apart, clear }, posts: { choosePost, chooseDirect }, trail: { chooseTrail, chooseAshore } }) {
+export function marchThink({ field, tank, lead, ground: { afloat, apart, clear }, posts: { choosePost, chooseDirect, crowded }, trail: { chooseTrail, chooseAshore } }) {
   function chooseRoad(unit) {
     const t = tank.position;
     if (unit.road && unit.step < unit.road.length && Math.abs(unit.roadY - t.y) < 4 && (field.clock < unit.roadAt || Math.hypot(unit.roadX - t.x, unit.roadZ - t.z) < 20)) return true;
@@ -42,6 +42,8 @@ export function marchThink({ field, tank, lead, ground: { afloat, apart, clear }
     if (above && (away < march.chaseFrom && choosePost(unit, wade, true) || chooseDirect(unit, wade, true))) { unit.way = 'post'; unit.drop = true; return; }
     if (trailed) { unit.way = 'trail'; return; }
     if (unit.way !== 'road') unit.step = 0;
+    // 좁은 상판에서는 네 대가 설 자리가 모자란다. 도로를 찾으면 일방통행으로 수백 m를 돌아 우리 전차에서 멀어지므로 자리가 날 때까지 선다.
+    if (!unit.apart && crowded(unit, wade)) { unit.way = 'wait'; unit.road = null; return; }
     const road = (unit.way === 'road' || away > 20 || unit.apart) && chooseRoad(unit);
     if (away > 20 && (!road || unit.roadLong > crossing) && (away < march.chaseFrom && choosePost(unit, true) || chooseDirect(unit, true))) { unit.way = 'post'; unit.wade = true; return; }
     if (road) { unit.way = 'road'; return; }

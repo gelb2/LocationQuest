@@ -1504,6 +1504,32 @@
       "gain": 0.89,
       "priority": 1,
       "maxVoices": 3
+    },
+    "SalvoRush": {
+      "name": "SalvoRush",
+      "files": [
+        {
+          "ogg": "sfx/SalvoRush_v1.ogg",
+          "m4a": "sfx/SalvoRush_v1.m4a"
+        }
+      ],
+      "gain": 0.32,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
+    },
+    "SalvoBurst": {
+      "name": "SalvoBurst",
+      "files": [
+        {
+          "ogg": "sfx/SalvoBurst_v1.ogg",
+          "m4a": "sfx/SalvoBurst_v1.m4a"
+        }
+      ],
+      "gain": 0.54,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
     }
   }
 }

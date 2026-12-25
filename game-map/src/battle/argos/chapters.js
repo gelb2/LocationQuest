@@ -5,7 +5,7 @@ import { fill, placeName } from '../../shared/copy/index.js';
 import { placeItem, twoDigits } from './phrases.js';
 import { euljiro, hongdae, milestones, park, places, reconChapters, reconTargets, sillim, stage1, stage2, stage3 } from './tables.js';
 
-export function argosChapters({ state, persist, view, log, radio }) {
+export function argosChapters({ state, persist, view, log, radio, unread }) {
   let insideRecon = false, reconQueued = false;
   const reached = stage => (stage.visited !== undefined && state.visited.size >= stage.visited)
     || (stage.drivenM !== undefined && state.driven >= stage.drivenM)
@@ -19,6 +19,7 @@ export function argosChapters({ state, persist, view, log, radio }) {
   function addChapter(number, announce = true) {
     if (state.chapters.has(number)) return false;
     state.chapters.add(number);
+    unread.filed(number);
     if (announce) log.unlock(number);
     view.unlock?.(number);
     return true;

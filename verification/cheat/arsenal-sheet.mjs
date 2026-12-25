@@ -1,7 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 전수 검사의 결과를 표 한 장으로 적는다.
 const words = { buy: '구매', mount: '장착', fire: '발사', shot: '탄', hit: '명중', damage: '피해', sound: '소리', reload: '재장전' };
-const others = { aim: '조준', launch: '발동', land: '착탄', turn: '목표 전환', tally: '집계', fire: '사격', wreck: '파괴', loadout: '부포', escort: '호위전차', wave: '웨이브', rods: '신의 지팡이', collapse: '붕괴' };
+const others = { sound: words.sound, aim: '조준', launch: '발동', land: '착탄', turn: '목표 전환', tally: '집계', fire: '사격', wreck: '파괴', loadout: '부포', escort: '호위전차', wave: '웨이브', rods: '신의 지팡이', collapse: '붕괴' };
 const mark = value => value === undefined ? '-' : value === null ? '미검사' : value ? 'O' : 'X';
 const signed = value => value == null ? '' : (value > 0 ? '+' : '') + value;
 

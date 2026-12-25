@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   metadataBase: webOrigin() ? new URL(webOrigin()!) : undefined,
   title: { default: 'LocationQuest', template: '%s · LocationQuest' },
   description,
+  icons: { icon: [{ url: '/favicon.ico', sizes: '32x32' }, { url: '/icon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
   openGraph: { title: 'LocationQuest', description, images: { url: '/share.jpg', width: 1200, height: 630, alt: 'LocationQuest. 실제 장소를 찾아가 사진을 찍으세요' }, siteName: 'LocationQuest', locale: 'ko_KR', type: 'website' },
   twitter: { card: 'summary_large_image' },
 }

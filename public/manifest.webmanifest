@@ -1,12 +1,14 @@
 {
   "name": "LocationQuest",
+  "short_name": "LocationQuest",
   "lang": "ko",
   "start_url": "/",
   "id": "/",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#172c31",
   "theme_color": "#172c31",
-  "description": "실제 장소를 찾아가 사진을 찍는 위치 미션 게임입니다.",
+  "description": "자유롭게 서울 전역을 둘러보거나, 다 부숴보는 브라우저 3D 프로젝트",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -15,19 +17,19 @@
       "purpose": "any"
     },
     {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
       "src": "/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

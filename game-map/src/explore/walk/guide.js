@@ -1,4 +1,5 @@
 // 정본: [화면 배치](../../../../design/UI-CANON.md#화면-배치)
+import { number, placeName, say, written } from '../../shared/copy/index.js';
 import { reachesOnFoot, walkingNetwork, walkingRoute } from '../../mapped/walking-route.js';
 
 /** `paused()` 가 참이면 길을 그리지 않는다. 지금 자리에서 마지막으로 고른 장소나 미션까지 걷는 길. `view()` 는 지금 보는 지도, `streets()` 는 구역의 길 자료를 준다. */
@@ -34,8 +35,9 @@ export function walkGuide({ status, note, view, streets, paused }) {
       }
       renderer.route(walked.points);
       const metres = Math.max(10, Math.round(walked.metres / 10) * 10);
-      status.textContent = destination.title + '까지 약 ' + metres.toLocaleString('ko-KR') + 'm · 걸어서 ' + Math.ceil(walked.metres / 67) + '분';
-      note.textContent = '횡단보도로 건너세요';
+      const minutes = Math.ceil(walked.metres / 67);
+      written(status, at => { at.textContent = say('{NAME}까지 약 {METRES}m · 걸어서 {MINUTES}분', { NAME: placeName(destination.title), METRES: number(metres), MINUTES: minutes }); });
+      note.dataset.say = '횡단보도로 건너세요'; note.textContent = say(note.dataset.say);
       note.hidden = false;
     },
   };

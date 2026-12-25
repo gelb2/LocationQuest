@@ -10,7 +10,7 @@ import { coverLoading } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
-import { placeName, say } from '../shared/copy/index.js';
+import { placeName, say, written } from '../shared/copy/index.js';
 import { icon } from '../shared/icons.js';
 import { withRing } from './load-scene.js';
 import { regionFiles } from './region-files.js';
@@ -37,12 +37,16 @@ const mapModules = async next => {
 
 /** 모드를 바꾸는 단추의 이름. 휴대폰과 태블릿의 전투에서는 그림을, 데스크톱에서는 글자를 보인다. */
 function nameSwitch(button, battle, city) {
-  if (!battle) { button.removeAttribute('aria-label'); button.textContent = 'ARGOS 투입'; return; }
-  const name = document.createElement('span');
-  name.textContent = say(city.id === 'seoul' ? '서울 탐색' : '광주 탐색');
-  button.setAttribute('aria-label', name.textContent);
-  button.innerHTML = icon('explore');
-  button.append(name);
+  // 지도를 여는 동안 index.html 의 글을 옮기던 표지는 여기서 뗀다. 뒤의 이름은 아래가 적는다.
+  delete button.dataset.say;
+  written(button, () => {
+    if (!battle) { button.removeAttribute('aria-label'); button.textContent = say('ARGOS 투입'); return; }
+    const name = document.createElement('span');
+    name.textContent = say(city.id === 'seoul' ? '서울 탐색' : '광주 탐색');
+    button.setAttribute('aria-label', name.textContent);
+    button.innerHTML = icon('explore');
+    button.append(name);
+  });
 }
 
 /** 주소가 여는 도시와 구역, 처음 볼 자리. 남산 판과 전투는 여는 구역이 정해져 있다. */
@@ -72,7 +76,7 @@ function readAddress(configuration) {
 
 /** 문서에 처음부터 있는 자리를 지도 화면에 맞춘다. */
 function dress({ overlay, panel, stageNote, status, chrome, city }) {
-  status.textContent = chrome ? '' : '지도에서 장소를 누르세요.';
+  written(status, at => { at.textContent = chrome ? '' : say('지도에서 장소를 누르세요.'); });
   stageNote.hidden = true;
   element('benchmark').hidden = true;
   overlay.querySelector('p').remove();
@@ -127,7 +131,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       explore.stops.enable(false);
       buttons.forEach(button => button.setAttribute('aria-pressed', 'false'));
       if (apart && !boot && next === '3d') cover ??= coverLoading(modes.battle);
-      if (!cover) overlay.show((next === '2d' ? '2D' : '3D') + ' 지도 여는 중');
+      if (!cover) overlay.show(next === '2d' ? '2D 지도 여는 중' : '3D 지도 여는 중');
     },
     forget() { explore.stops.drop(); explore.guide.reset(); },
     restored: place => explore.guide.keep(place),
@@ -203,7 +207,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   }
   function rename() {
     const { title } = explore.titles.region;
-    stage.setAttribute('aria-label', modes.battle ? say('{NAME} 게임 지도', { NAME: placeName(title) }) : title + ' 게임 지도');
+    stage.setAttribute('aria-label', say('{NAME} 게임 지도', { NAME: placeName(title) }));
     nameSwitch(switcher, modes.battle, city);
   }
   function modeForControls(view) {

@@ -34,6 +34,10 @@
 
 /* 도착 판은 전투가 이어지므로 가운데의 전차를 덜 가리게 둔다. 태블릿은 상태 글 위, 데스크톱은 건카메라와 타격 단추의 왼쪽이다. */
 body[data-battle][data-device=tablet] #battle-debrief:not([data-modal]) { top: auto; bottom: calc(var(--battle-bottom) + 60px); }
+/* 태블릿에서 타격 단추 네 칸을 펴 두면 단추의 오른쪽 끝과 발사 단추 사이로 비킨다. */
+body[data-battle][data-device=tablet] #battle-hud[data-tools] #battle-debrief:not([data-modal]) {
+  left: calc(var(--battle-left) + 442px); right: calc(var(--battle-right) + var(--battle-fire-width) + 8px); width: auto; max-width: 360px; margin-inline: 0 auto;
+}
 body[data-battle]:not([data-device=phone], [data-device=tablet]) #battle-debrief:not([data-modal]) { left: auto; right: calc(var(--battle-right) + 168px + 164px); }
 /* 낮은 데스크톱 창에서는 긴 무전 아래로 내려 상태 글 위에 둔다. */
 @container (height < 800px) {

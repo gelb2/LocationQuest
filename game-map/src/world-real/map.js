@@ -7,6 +7,7 @@ import { placeHeights } from './place-heights.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
+import { say } from '../shared/copy/index.js';
 import { buildScene } from './scene.js';
 import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
@@ -53,7 +54,8 @@ function setUp(renderer) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.domElement.setAttribute('aria-label', '3D 지형');
+  renderer.domElement.dataset.sayLabel = '3D 지형';
+  renderer.domElement.setAttribute('aria-label', say('3D 지형'));
 }
 
 /** 장면과 땅을 만들고, 처음 보일 자리의 조각을 받는다. */

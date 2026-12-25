@@ -9,6 +9,57 @@ export const expected = [...weaponIds, ...strikes.map(item => item.name), heavie
 const round = value => typeof value === 'number' ? +value.toFixed(3) : value;
 const plain = table => Object.fromEntries(Object.entries(table).map(([key, value]) => [key, round(value)]));
 
+function strikeChecks(gate) {
+  return {
+    async cruiseSalvo(seen, row) {
+      const kills = gate.stats.breachKills.cruiseSalvo;
+      row.stood = gate.spawn('heavy', 2, { near: 45, far: 70 }) + gate.spawn('light', 2, { near: 45, far: 70 });
+      if (row.stood < 2) { row.skipped = '미검사'; row.note = '적 두 대를 세울 빈 땅이 없음'; return; }
+      const { aimed, used } = gate.strike('cruiseSalvo');
+      await gate.until(() => false, 5.3); // 마지막 연기가 흩어질 때까지 잰다.
+      const taken = gate.stats.breachKills.cruiseSalvo - kills;
+      const { sounds } = gate.seen;
+      return {
+        launch: !aimed && used, land: seen.damage.cruiseSalvo > 0,
+        tally: taken >= 2 && taken === seen.kills.cruiseSalvo,
+        sound: gate.audible() === 'running' ? sounds.SalvoRush === 1 && sounds.SalvoBurst === 1 : null,
+      };
+    },
+    async rodsFromGod(seen, row) {
+      const kills = gate.stats.breachKills.rodsFromGod;
+      row.stood = gate.spawn('heavy', 3, { near: 45, far: 70 }) + gate.spawn('light', 2, { near: 45, far: 70 });
+      const point = gate.centre();
+      if (!point) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
+      const { aimed, used: ran } = gate.strike('rodsFromGod', point);
+      await gate.until(() => seen.damage.rodsFromGod > 0, 6);
+      await gate.until(() => false, 6); // 구름과 붕괴까지 잰다
+      return { aim: aimed, launch: ran, land: seen.damage.rodsFromGod > 0, tally: gate.stats.breachKills.rodsFromGod > kills };
+    },
+    async iffSpoof(seen, row) {
+      row.stood = gate.spawn('light', 3, { near: 45, far: 75 }) + gate.spawn('heavy', 2, { near: 45, far: 75 });
+      if (!row.stood) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
+      const kills = gate.stats.breachKills.iffSpoof, { used: ran } = gate.strike('iffSpoof');
+      const on = gate.spoofLeft() > 0;
+      let turned = false;
+      await gate.until(() => { turned ||= gate.turned(); return turned && seen.damage.iffSpoof > 0 && gate.stats.breachKills.iffSpoof > kills; }, 45);
+      return { launch: ran && on, turn: turned, land: seen.damage.iffSpoof > 0, tally: gate.stats.breachKills.iffSpoof > kills };
+    },
+    async escortDeploy(seen, row) {
+      gate.cheats({ harmless: false });
+      const { sent, lost } = gate.stats.escort, { used: ran } = gate.strike('escortDeploy');
+      const landed = await gate.until(() => gate.escorts.every(unit => unit.live), 25);
+      row.stood = gate.spawn('light', 3) + gate.spawn('heavy', 2) + gate.spawn('air', 1);
+      await gate.until(() => seen.ally > 20 && seen.damage.escortDeploy > 0, 20);
+      const fought = seen.ally > 0 && seen.damage.escortDeploy > 0;
+      const target = gate.escorts.find(unit => unit.live);
+      if (target) for (let i = 0; i < 60 && target.live; i++) gate.struck(target);
+      await gate.until(() => false, 2);
+      row.note = '파괴는 적 포탄 피해(58)를 피격 함수에 되풀이해 넣어 만듦';
+      return { launch: ran && gate.stats.escort.sent >= sent + 4, land: landed, fire: fought, wreck: gate.stats.escort.lost > lost && target?.state === 'wreck' };
+    },
+  };
+}
+
 /** `only` 를 주면 그 항목만 돌린다. 줄 하나가 끝날 때마다 `changed(report)` 를 부른다. */
 export async function sweep(gate, { only, breakdown = !only?.length || only.includes('breakdown'), changed = () => {} } = {}) {
   const wanted = only?.length ? expected.filter(id => only.includes(id)) : expected;
@@ -113,40 +164,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     }));
   }
 
-  const strikeRuns = {
-    async rodsFromGod(seen, row) {
-      const kills = gate.stats.breachKills.rodsFromGod;
-      row.stood = gate.spawn('heavy', 3, { near: 45, far: 70 }) + gate.spawn('light', 2, { near: 45, far: 70 });
-      const point = gate.centre();
-      if (!point) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
-      const { aimed, used: ran } = gate.strike('rodsFromGod', point);
-      await gate.until(() => seen.damage.rodsFromGod > 0, 6);
-      await gate.until(() => false, 6); // 구름과 붕괴까지 잰다
-      return { aim: aimed, launch: ran, land: seen.damage.rodsFromGod > 0, tally: gate.stats.breachKills.rodsFromGod > kills };
-    },
-    async iffSpoof(seen, row) {
-      row.stood = gate.spawn('light', 3, { near: 45, far: 75 }) + gate.spawn('heavy', 2, { near: 45, far: 75 });
-      if (!row.stood) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
-      const kills = gate.stats.breachKills.iffSpoof, { used: ran } = gate.strike('iffSpoof');
-      const on = gate.spoofLeft() > 0;
-      let turned = false;
-      await gate.until(() => { turned ||= gate.turned(); return turned && seen.damage.iffSpoof > 0 && gate.stats.breachKills.iffSpoof > kills; }, 45);
-      return { launch: ran && on, turn: turned, land: seen.damage.iffSpoof > 0, tally: gate.stats.breachKills.iffSpoof > kills };
-    },
-    async escortDeploy(seen, row) {
-      gate.cheats({ harmless: false });
-      const { sent, lost } = gate.stats.escort, { used: ran } = gate.strike('escortDeploy');
-      const landed = await gate.until(() => gate.escorts.every(unit => unit.live), 25);
-      row.stood = gate.spawn('light', 3) + gate.spawn('heavy', 2) + gate.spawn('air', 1);
-      await gate.until(() => seen.ally > 20 && seen.damage.escortDeploy > 0, 20);
-      const fought = seen.ally > 0 && seen.damage.escortDeploy > 0;
-      const target = gate.escorts.find(unit => unit.live);
-      if (target) for (let i = 0; i < 60 && target.live; i++) gate.struck(target);
-      await gate.until(() => false, 2);
-      row.note = '파괴는 적 포탄 피해(58)를 피격 함수에 되풀이해 넣어 만듦';
-      return { launch: ran && gate.stats.escort.sent >= sent + 4, land: landed, fire: fought, wreck: gate.stats.escort.lost > lost && target?.state === 'wreck' };
-    },
-  };
+  const strikeRuns = strikeChecks(gate);
   async function strike({ name, label }) {
     gate.cheats({ gauge: true });
     const row = await part(name, label, 'strike', async (seen, row) => {

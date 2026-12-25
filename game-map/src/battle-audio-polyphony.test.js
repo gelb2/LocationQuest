@@ -79,7 +79,7 @@ test('한 문서에서 탐색과 전투가 같은 재생 장치를 계속 쓴다
   assert.equal(created, 1);
 });
 
-test('56종은 실제로 재생하고 반복음을 포함해 같은 소리의 간격을 50ms 이상으로 유지한다', t => {
+test('효과음 전체를 재생하고 반복음을 포함해 같은 소리의 간격을 50ms 이상으로 유지한다', t => {
   const { lib, ctx, read } = fixture(t);
   for (const [name, def] of Object.entries(sounds)) {
     if (name === 'LoFiBGM') continue;
@@ -95,8 +95,11 @@ test('56종은 실제로 재생하고 반복음을 포함해 같은 소리의 �
     assert.equal(ctx.sources.length, before + 2, name);
     ctx.finish();
   }
-  assert.equal(read().skippedCooldown, 56);
-  assert.equal(read().played, 112);
+  const expected = Object.keys(sounds).filter(name => name !== 'LoFiBGM');
+  assert.ok(expected.includes('SalvoRush') && expected.includes('SalvoBurst'));
+  assert.equal(expected.length, 58);
+  assert.equal(read().skippedCooldown, expected.length);
+  assert.equal(read().played, 2 * expected.length);
   assert.equal(read().active, 0);
   assert.equal(ctx.gains, 62);
   assert.equal(ctx.pans, 62);
@@ -128,7 +131,7 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 54개가 차면 순
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
   assert.equal(report.groups.main.peak, 5);
-  assert.equal(report.groups.blast.peak, 9);
+  assert.equal(report.groups.blast.peak, 5);
   for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
   ctx.finish();
   assert.equal(read().active, 0);

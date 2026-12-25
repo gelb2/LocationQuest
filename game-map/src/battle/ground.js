@@ -188,8 +188,8 @@ export function wireGround(world) {
     },
   });
   /** 땅, 서 있는 건물, 다리 상판이 선을 막는다. */
-  const solid = (x, y, z, skip) => {
-    if (y < land(x, z)) return true;
+  const solid = (x, y, z, skip, floor = land) => {
+    if (y < floor(x, z)) return true;
     for (const b of cellOf(x, z)) {
       if (b === skip || b.state !== 'intact' || y < b.baseY - 1 || y > b.baseY + b.h) continue;
       const [w, n, e, s] = b.box;
@@ -204,6 +204,22 @@ export function wireGround(world) {
       if (!solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t)) continue;
       let low = Math.max(from, t - stride), high = t;
       for (let k = 0; k < 6; k++) { const mid = (low + high) / 2; if (solid(o.x + d.x * mid, o.y + d.y * mid, o.z + d.z * mid)) high = mid; else low = mid; }
+      return high;
+    }
+    return Infinity;
+  };
+  /** 땅 높이. 전투가 밟은 적 없는 조각에는 높이 칸(1.6MB)을 새로 만들지 않고 조각의 땅을 바로 잰다. */
+  field.floor = (x, z) => {
+    const tile = tileAt(x, z);
+    return !tile ? world.ground(x, z) : grids.has(tile) ? land(x, z) : tile.roadAt(x - tile.offset[0], z - tile.offset[1]);
+  };
+  /** 눈에서 뻗은 선이 처음 닿는 거리. 멀수록 성기게 걷는다: 걸음은 거리의 1/80 이라 1.6km까지 270걸음쯤이다. */
+  field.sight = (o, d, reach) => {
+    for (let t = 0, stride = 2; t <= reach; t += stride) {
+      stride = Math.max(2, t / 80);
+      if (!solid(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t, undefined, field.floor)) continue;
+      let low = Math.max(0, t - stride), high = t;
+      for (let k = 0; k < 7; k++) { const mid = (low + high) / 2; if (solid(o.x + d.x * mid, o.y + d.y * mid, o.z + d.z * mid, undefined, field.floor)) high = mid; else low = mid; }
       return high;
     }
     return Infinity;

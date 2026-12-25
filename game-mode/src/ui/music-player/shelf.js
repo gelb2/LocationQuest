@@ -4,14 +4,18 @@ import tracks from '../music-tracks.json' with { type: 'json' };
 import { saveYouTube, youtubeItems, youtubePage, youtubeTrack } from '../youtube-link.mjs';
 import { keep } from './keep.js';
 import { titled, word } from './words.js';
-import { HOST, TRACK, musicId } from './values.js';
+import { BATTLE_TRACK, HOST, TRACK, musicId } from './values.js';
 
 /** `wanted` 는 이어 들을 곡 이름, `pick`·`discard` 는 줄의 단추를 누른 때 부른다. */
-export function playerShelf({ dock, list, title }, wanted, { pick, discard }) {
+export function playerShelf({ dock, list, title }, wanted, { inBattle, pick, discard }) {
   // 기본 곡 뒤에 직접 연결한 곡을 붙인다. 기기 파일은 저장소에서 읽는 대로 더한다.
   const items = [...tracks, ...youtubeItems().map(youtubeTrack)], rows = [];
   const restored = items.findIndex(item => musicId(item) === wanted);
-  let last, track = restored >= 0 ? restored : Math.max(0, items.findIndex(item => musicId(item) === keep.get(TRACK)));
+  // 탐색과 전투는 처음 곡과 고른 곡을 따로 둔다.
+  const slot = () => inBattle() ? BATTLE_TRACK : TRACK;
+  const first = () => Math.max(0, items.findIndex(item => item.first === (inBattle() ? 'battle' : 'explore')));
+  const home = () => { const index = items.findIndex(item => musicId(item) === keep.get(slot())); return index < 0 ? first() : index; };
+  let last, track = restored >= 0 ? restored : home();
   /** 액자가 알려 준 제목을 저장하고 목록에 적는다. 재생목록은 처음 들은 영상의 제목을 목록에 남긴다. */
   function heard(value) {
     const item = items[track];
@@ -93,7 +97,11 @@ export function playerShelf({ dock, list, title }, wanted, { pick, discard }) {
     fill(bottom) { last = bottom; items.forEach(enter); },
     turn(index) { track = (index + items.length) % items.length; },
     /** 고른 곡을 다음에 열 때를 위해 적어 둔다. */
-    remember() { keep.set(TRACK, musicId(items[track])); },
+    remember() { keep.set(slot(), musicId(items[track])); },
+    /** 이 화면에서 앞서 고른 곡의 이름. */
+    get chosen() { return keep.get(slot()); },
+    /** 이 화면의 처음 곡과, 고른 곡이 있으면 그 곡의 번호. */
+    get first() { return first(); }, get home() { return home(); },
     find: test => items.findIndex(test), filter: test => items.filter(test), some: test => items.some(test), at: index => items[index],
     /** 듣던 곡이 보이게 민다. */
     reveal() { const row = rows[track].row; list.scrollTop = row.offsetTop + row.offsetHeight - list.offsetTop - list.clientHeight; },

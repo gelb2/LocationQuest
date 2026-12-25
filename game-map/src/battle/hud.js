@@ -1,7 +1,7 @@
 // 지도 전투 표시와 시험실이 쓰는 원본 요소를 함께 둔다.
 import page from '../../../game-mode/index.html?raw';
 import { restoreHints } from './hints.js';
-import { relabel, turnBoth } from '../shared/copy/index.js';
+import { relabel } from '../shared/copy/index.js';
 import { icon, openIcons } from '../shared/icons.js';
 import { padState } from './touch-pad.js';
 import '../../../game-mode/style.css';
@@ -19,7 +19,7 @@ const display = `
     <div id="battle-log"></div>
     <div id="battle-ticker"></div>
     <div id="battle-feeds"><output id="battle-meter" aria-label="FPS" aria-live="off" hidden></output><div id="battle-map"></div><div id="battle-cam"></div></div>
-    <div class="field-status"><span id="battle-round" role="status" hidden></span><strong id="battle-helm"></strong><span id="battle-destination" hidden>
+    <div class="field-status"><span id="battle-round" role="status" hidden></span><span id="battle-unread" role="status" data-say="새 문건 갱신 - 열람기록 확인 요망" hidden></span><strong id="battle-helm"></strong><span id="battle-destination" hidden>
       <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
       <span class="battle-scan" data-say="· 스캔 중" hidden></span>
       <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
@@ -51,13 +51,11 @@ export function openHud(canvas, city) {
       hud.hidden = false;
       delete document.body.dataset.battleSetup;
       document.body.dataset.battle = city.id;
-      turnBoth();
     },
     hide() {
       hud.hidden = true;
       document.getElementById('lab')?.classList.remove('open');
       for (const key of ['battle', 'battleIdle', 'battleLab', 'battleSetup']) delete document.body.dataset[key];
-      turnBoth();
     },
     destroy() { this.hide(); hud.remove(); },
   };

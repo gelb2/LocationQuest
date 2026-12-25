@@ -30,6 +30,8 @@ const maxBytes = 5120
 const timeoutMs = 3000
 const keptMs = 10 * 60_000
 const refusalKeptMs = 60_000
+/** Answers and refusals kept at once; the oldest goes first. */
+export const keptAtMost = 500
 const kept = new Map<string, { until: number; value: ClientMetadata | string }>()
 const bidirectional = /[‪-‮⁦-⁩‎‏؜]/u
 
@@ -125,6 +127,11 @@ function readDocument(clientId: string, text: string, redirectAddress: Options['
 
 /** The client a metadata document describes, fetched or kept. Throws ClientMetadataRefused with the reason. */
 export async function clientMetadata(clientId: string, options: Options): Promise<ClientMetadata> {
+  const keep = (until: number, value: ClientMetadata | string) => {
+    kept.delete(clientId)
+    kept.set(clientId, { until, value })
+    if (kept.size > keptAtMost) kept.delete(kept.keys().next().value!)
+  }
   const now = Date.now(), known = kept.get(clientId)
   if (known && known.until > now) {
     if (typeof known.value === 'string') throw new ClientMetadataRefused(known.value)
@@ -134,12 +141,11 @@ export async function clientMetadata(clientId: string, options: Options): Promis
   try {
     if (!url) throw new ClientMetadataRefused('address')
     const value = readDocument(clientId, await fetchDocument(url, options), options.redirectAddress)
-    kept.set(clientId, { until: now + keptMs, value })
+    keep(now + keptMs, value)
     return value
   } catch (error) {
     const why = error instanceof ClientMetadataRefused ? error.message : 'fetch failed'
-    kept.set(clientId, { until: now + refusalKeptMs, value: why })
-    if (kept.size > 500) kept.delete(kept.keys().next().value!)
+    keep(now + refusalKeptMs, why)
     throw new ClientMetadataRefused(why)
   }
 }

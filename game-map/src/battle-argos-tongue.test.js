@@ -49,6 +49,37 @@ test('언어를 바꾸면 차례를 기다리던 장소 기록, 짝 무전, 로�
   for (const text of [fill(en.lines.deviation, { M: '12.0' }), en.lines.automatic.replace(/^>\s*/, '')]) assert.ok(all.includes(text), text);
 });
 
+test('언어를 바꾸면 이미 찍힌 로그 줄, 떠 있는 무전과 말풍선을 그 자리에서 새 언어로 다시 적는다', async t => {
+  t.after(() => speak('ko'));
+  const rows = [], bubbles = [], radios = [];
+  let bubble, radio;
+  const view = {
+    still: () => true, record() {}, logOpen() {}, logClose() {}, logLine(combat, write) { rows.push({ write }); }, logText(text) { rows.at(-1).text = text; },
+    talkOpen(title, line) { bubbles.push(bubble = title + ' ' + line.text); }, talkText() {}, talkClose() { bubble = undefined; }, talkSignal() {},
+    radioOpen(channel, text) { radios.push(radio = channel + ' ' + text); }, radioText() {}, radioClose() { radio = undefined; },
+  };
+  const heard = JSON.stringify({ version: 1, heard: ['NEWS_INTRO_WASHINGTON'] });
+  const argos = createArgos({ storage: { getItem: key => key === 'lq:argos' ? heard : null, setItem() {}, removeItem() {} }, random: () => 0, view });
+  let time = 0;
+  const run = (ms, stop) => { for (const end = time + ms; time < end && !stop?.();) argos.step(time += 20); };
+  argos.step(0);
+  argos.routeSelected({ stops: ['을지로3가', '신촌', '신림동'], km: 23.5 });
+  argos.fieldLog(() => argosLine('deviation', { M: '12.0' }), true);
+  argos.place({ id: euljiro, phase: 'enter' });
+  argos.place({ id: hongdae, phase: 'enter' });
+  run(200_000, () => bubble && radio && rows.length === 2);
+  assert.ok(rows.some(row => row.text.includes('신촌')), rows.map(row => row.text).join('\n'));
+  assert.ok(hangul.test(bubble) && hangul.test(radio));
+  const [shown, aired] = [bubbles.length, radios.length];
+  await speak('en');
+  argos.retell();
+  // 왼쪽 로그의 화면은 줄마다 받은 write 로 다시 적는다(hud.js retell).
+  for (const row of rows) assert.ok(row.write() && !hangul.test(row.write()), row.text);
+  assert.ok(rows.some(row => row.write().includes('Sinchon')), rows.map(row => row.write()).join('\n'));
+  assert.deepEqual([bubbles.length, radios.length], [shown + 1, aired + 1]);
+  assert.ok(!hangul.test(bubble) && !hangul.test(radio), bubble + '\n' + radio);
+});
+
 test('타격의 알림과 무전도 뜨는 순간의 언어로 적는다', async t => {
   const { argos, seen, run } = battle(t);
   argos.notice(() => argosCopy().breach.notes.rodsFromGod);
@@ -94,7 +125,6 @@ test('화면 낭독기가 읽는 이름이 언어를 따른다', () => {
     new Function('modes', 'explore', 'say', 'placeName', 'stage', 'nameSwitch', 'switcher', 'city', body)({ battle }, { titles: { region: { title: '종로·광화문' } } }, (text, { NAME }) => ui[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } }, () => {});
     return label;
   };
-  assert.equal(name(false), '종로·광화문 게임 지도');
-  assert.ok(name(true).includes('Jongno') && !hangul.test(name(true)));
+  for (const battle of [false, true]) assert.ok(name(battle).includes('Jongno') && !hangul.test(name(battle)), '탐색과 전투 모두 고른 언어로 읽는다');
   for (const pack of [ui, ja, de]) assert.ok(pack['주행 조작'] && pack['{NAME} 게임 지도'].includes('{NAME}'));
 });

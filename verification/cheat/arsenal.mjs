@@ -51,12 +51,17 @@ try {
   page = await context.newPage();
   // WebKit에는 음소거 인수가 없다. 스피커로 나가는 마지막 길에 0을 곱한다.
   if (engine === 'webkit') await page.addInitScript(() => {
-    const connect = AudioNode.prototype.connect, mutes = new WeakMap();
+    const { connect, disconnect } = AudioNode.prototype, mutes = new WeakMap();
     AudioNode.prototype.connect = function (to, ...rest) {
       if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
       if (!mutes.has(to)) { const mute = this.context.createGain(); mute.gain.value = 0; connect.call(mute, to); mutes.set(to, mute); }
-      connect.call(this, mutes.get(to));
+      connect.call(this, mutes.get(to), ...rest);
       return to;
+    };
+    // 연결할 때 바꾼 출력 단자를 해제할 때도 쓴다.
+    AudioNode.prototype.disconnect = function (...args) {
+      if (mutes.has(args[0])) args[0] = mutes.get(args[0]);
+      return disconnect.apply(this, args);
     };
   });
   if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });

@@ -67,6 +67,7 @@ test('정식 저장 후 방송 원문·채널·작전 로그를 모두 확인한
   const first = argosCopy().radio.NEWS_INTRO_WASHINGTON;
   history.append('radio', first.channel + '\n' + first.text);
   history.append('log', '> 경로 선택: 홍대');
+  history.append('talk', '[무작위 기록 // 심야]');
   history.flush();
   assert.equal(disk.size, 0);
   records.flush();

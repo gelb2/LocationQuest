@@ -315,6 +315,10 @@ class Gate(unittest.TestCase):
         signal.update(peak=0, rms=0, nonSilent=0)
         self.assertFalse(self.accepted())
 
+    def test_long_route_matches_game(self):
+        order = json.loads((ROOT / 'game-map/src/battle/argos-long.json').read_text())
+        self.assertEqual(ROUTES['loop-long'][1], order)
+
     def test_all_routes(self):
         self.enable_routes()
         self.assertTrue(self.accepted())
@@ -452,8 +456,9 @@ class Gate(unittest.TestCase):
     def test_arsenal_reads_the_games_own_lists(self):
         wanted, unbuilt = arsenal_items()
         self.assertEqual(len(wanted), len(set(wanted)))
-        self.assertTrue({'main', 'pod', 'rodsFromGod', 'heaviest'} <= set(wanted))
+        self.assertTrue({'main', 'pod', 'cruiseSalvo', 'rodsFromGod', 'heaviest'} <= set(wanted))
         self.assertNotIn('rodsFromGod', unbuilt)
+        self.assertNotIn('cruiseSalvo', unbuilt)
 
     def test_arsenal_rejects_partial_or_false_passes(self):
         def first(found):

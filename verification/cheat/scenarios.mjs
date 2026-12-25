@@ -76,7 +76,8 @@ async function command(page, first, second) {
   await menu.locator('[data-direction="' + first + '"]').click();
   await page.waitForTimeout(SETTLE_MS); // 화면이 바뀐 직후의 누름은 받지 않는다
   await menu.locator('[data-direction="' + second + '"]').click();
-  await menu.waitFor({ state: 'hidden' });
+  // 선택 표시는 250ms에 사라져도 직전 선택의 연속 누름을 거르는 시간은 남아 있다.
+  await Promise.all([menu.waitFor({ state: 'hidden' }), page.waitForTimeout(SETTLE_MS)]);
 }
 
 async function drive({ page, record, capture }, rate) {

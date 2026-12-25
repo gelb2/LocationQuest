@@ -57,6 +57,20 @@ test('네 기는 우리 전차의 북·서·동·남 15~18m 에 서로 떨어져
   assert.equal(drop.deploy(), false);
 });
 
+test('부른 뒤 정한 시간이 지나야 떨어지고, 자리는 그 순간의 전차 둘레다', () => {
+  const { drop, center, go } = scene();
+  assert.equal(drop.deploy(undefined, .5), true);
+  assert.equal(drop.deploy(), false, '기다리는 동안 다시 불렀다');
+  go(.4, () => center.x += 1);
+  assert.ok(drop.active && drop.pods.every(pod => pod.state === 'called' && !pod.root.visible));
+  go(.2);
+  assert.equal(drop.pods[0].state, 'falling');
+  for (const { spot } of drop.pods) assert.ok(Math.hypot(spot.x - center.x, spot.z - center.z) <= landing.far + 1e-6);
+  drop.clear();
+  go(1);
+  assert.equal(drop.active, false);
+});
+
 test('건물과 물과 상판 가장자리를 비켜 돌고, 거리는 지킨다', () => {
   const wet = { ...open, water: (x, z) => z < -8 ? 1 : 0 }, block = { ...open, buildings: (x, z, reach) => Math.hypot(x - 17, z) < 7 + reach ? 1 : 0 };
   const bridge = { ...open, height: (x, z) => Math.abs(z) < 14 ? 6 : 0, water: (x, z) => Math.abs(z) < 14 ? 0 : 1 };

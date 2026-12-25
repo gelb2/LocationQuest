@@ -1,5 +1,6 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 import { firstScreen } from '../boot.js';
+import { say } from '../shared/copy/index.js';
 import { modeHistory, recordMode } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
 import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
@@ -95,7 +96,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (back) page.controls(back);
       if (fromBoot) { boot.descending(false); boot.failed(); }
       // 전투가 이어지면 탐색의 상태 줄은 보이지 않는다.
-      else if (!next && battle) map.renderer?.mode?.notice('탐색 지도를 열지 못했습니다. 다시 누르세요.');
+      else if (!next && battle) map.renderer?.mode?.notice(say('탐색 지도를 열지 못했습니다. 다시 누르세요.'));
       else if (next) page.stopped('전투 화면을 열 수 없습니다.', () => { change(true, false, false, operation); });
       else page.say('탐색 지도를 열지 못했습니다. 다시 누르세요.');
       console.error(error);

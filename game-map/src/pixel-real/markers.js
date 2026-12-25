@@ -1,3 +1,4 @@
+import { placeName, written } from '../shared/copy/index.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 const ink = '#172c31', colors = { live: ['#2f7de1', '#8fc0ff', '#1d52a0'], done: ['#3f9a63', '#8ed6a5', '#256842'], chosen: ['#fac84d', '#fff0b8', '#c98a1c'], other: ['#efe2b0', '#fffbe6', '#b39f63'] };
 const check = [[-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2]];
@@ -26,13 +27,13 @@ export function pixelMarkers(canvas, layer, places, select) {
 
   /** Writes the name above its pin, unless a name is already there. */
   function name(place, x, y, size, taken) {
-    const half = place.title.length * size / 2 + 10, box = [x - half, y - size * 1.9, x + half, y];
+    const half = placeName(place.title).length * size / 2 + 10, box = [x - half, y - size * 1.9, x + half, y];
     if (taken.some(other => other[0] < box[2] && other[2] > box[0] && other[1] < box[3] && other[3] > box[1])) return;
     taken.push(box);
     let label = labels.get(place.id);
     if (!label) {
       label = document.createElement('span');
-      label.textContent = place.title;
+      written(label, () => { label.textContent = placeName(place.title); });
       label.style.cssText = `position:absolute;left:0;top:0;padding:2px 7px 3px;background:${ink};color:#f6f9f6;font-weight:700;line-height:1.35;white-space:nowrap`;
       layer.append(label);
       labels.set(place.id, label);

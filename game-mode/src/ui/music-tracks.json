@@ -1,4 +1,8 @@
 [
-  { "title": "lofi hip hop radio — Lofi Girl", "videoId": "rFZHOHl-L8A" },
-  { "title": "Machinery Force — EDLISE (Dust Front OST)", "videoId": "tDetWO0yhhQ" }
+  { "title": "Concrete and Caliber", "audio": "ArgosOST01-d73325321113.m4a", "seconds": 179.879, "first": "battle" },
+  { "title": "Concrete Sentinel", "audio": "ArgosOST02-07b46f7951cf.m4a", "seconds": 179.801 },
+  { "title": "Piston Assembly", "audio": "ArgosOST03-e611232193c8.m4a", "seconds": 179.905 },
+  { "title": "Concrete And Steel Siege", "audio": "ArgosOST04-09ee3c14014d.m4a", "seconds": 178.625 },
+  { "title": "Machinery Force — EDLISE (Dust Front OST)", "videoId": "tDetWO0yhhQ" },
+  { "title": "lofi hip hop radio — Lofi Girl", "videoId": "rFZHOHl-L8A", "live": true, "first": "explore" }
 ]

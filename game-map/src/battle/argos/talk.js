@@ -2,32 +2,6 @@
 import { language, letterPace, say } from '../../shared/copy/index.js';
 import { isOwn } from '../../shared/copy/own.js';
 
-const heading = /^>\s*\[?(?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT)\b/;
-const spoken = /^>\s*(?:(USER|SYS)|\[(USER|면접관|화자 [A-Z])\])\s*:\s*(.*)$/;
-const titleOf = line => /^>\s*\[?((?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT).*?)\]?\s*:?$/.exec(line)?.[1];
-
-/** 언어를 나누기 전에 저장한 작전 로그에서 USER·SYS 대화와 조각 제목을 뗀다. at 은 그 앞까지 찍은 왼쪽 로그의 줄 수다. */
-export function splitTalk(lines) {
-  const log = [], talks = [];
-  let talk, title = '', open = false;
-  for (const line of lines) {
-    const said = spoken.exec(line);
-    if (heading.test(line)) { talk = undefined; title = titleOf(line); open = true; continue; }
-    if (said) {
-      if (!talk) talks.push(talk = { title, at: log.length, lines: [] });
-      talk.lines.push({ who: said[1] ?? said[2], text: said[3] });
-      open = true;
-      continue;
-    }
-    // 대화 바로 뒤에 흘린 혼잣말과 끝 표시는 그 조각의 마지막 줄이다.
-    if (open && talk && /^>\s*\.\.\./.test(line)) { talk.lines.push({ who: '', text: line.replace(/^>\s*/, '') }); continue; }
-    talk = undefined; open = false;
-    if (line.startsWith('[')) title = line.slice(1, -1).split('//').at(-1).trim();
-    log.push(line);
-  }
-  return { log, talks };
-}
-
 /** 언어마다 따로 쓴 묶음은 대화를 미리 나눠 둔다. 정해진 화자가 아니면 적힌 이름이 그대로 화자다. */
 export function layTalk(lines, who) {
   const log = [], talks = [];
@@ -39,6 +13,15 @@ export function layTalk(lines, who) {
     })) });
   }
   return { log, talks };
+}
+
+/** 말풍선으로 읽는 기록 한 벌을 적힌 차례대로 편 줄. 앞의 `count` 줄만 고르면 거기까지 읽은 기록이다. */
+export function aloftRows(lines, who, count = Infinity) {
+  const rows = [];
+  for (const line of lines) {
+    if (typeof line === 'string') { if (line) rows.push(line); } else rows.push(...talkRows(layTalk([line], who).talks[0]));
+  }
+  return rows.slice(0, count);
 }
 
 // 휴대폰은 말풍선이 설 높이가 낮아 한 장에 덜 담는다.
@@ -94,12 +77,12 @@ export function tickerPages(text, lineOf) {
 const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
 /** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
  * 로그 줄은 세 줄까지 한 장에 모으고, 한 장을 넘는 줄은 문장 끝에서 다음 장으로 넘긴다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
- * `whole` 인 벌은 휴대폰 밖에서 여덟 줄과 네 장 몫의 글자까지 한 장이고, 넘으면 다른 벌처럼 나눈다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+ * `rows` 는 그 장까지 보인 기록의 줄 수다(aloftRows). `whole` 인 벌은 휴대폰 밖에서 여덟 줄과 네 장 몫의 글자까지 한 장이고, 넘으면 다른 벌처럼 나눈다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
 export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom(), phone = onPhone()) {
   // 휴대폰에서는 긴 말풍선이 전차를 덮는다. 한 장짜리 벌도 다른 기록처럼 나눈다.
   let single = whole && !phone;
   const pages = [];
-  let title = '', open;
+  let title = '', open, rows = 0;
   if (single) {
     const said = lines.filter(line => typeof line === 'string' && !banner(line)).map(line => line.replace(/^>/, '').trim()).filter(Boolean);
     single = said.length <= sheet.rows && said.join('\n').length <= room * sheet.whole;
@@ -107,25 +90,32 @@ export function layPages(lines, who, { whole, irregular, cursor } = {}, room = s
   for (const line of lines) {
     if (typeof line !== 'string') {
       const [talk] = layTalk([line], who).talks;
-      for (const said of talk.lines) for (const text of splitLine(said.text, room)) pages.push({ title: talk.title, line: { ...said, text, own: [said.tone === 'self'] } });
+      if (talk.title) rows++;
+      for (const said of talk.lines) {
+        rows++;
+        for (const text of splitLine(said.text, room)) pages.push({ title: talk.title, rows, line: { ...said, text, own: [said.tone === 'self'] } });
+      }
       open = undefined;
       continue;
     }
+    if (line) rows++;
     if (banner(line)) { title = line.replace(/^>\s*/, '').slice(1, -1); open = undefined; continue; }
     const said = line.replace(/^>/, '').trim();
     if (!said) continue;
     for (const text of single ? [said] : splitLine(said, room)) {
-      if (open && (single || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; continue; }
-      pages.push(open = { title: title || say('작전 로그'), count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
+      if (open && (single || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; open.rows = rows; continue; }
+      pages.push(open = { title: title || say('작전 로그'), rows, count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
       if (irregular) open.line.irregular = true;
     }
   }
+  if (pages.length) pages.at(-1).rows = rows;
   // 깜박이는 밑줄은 끝 장에만 남는다.
   if (cursor && open) open.line.cursor = true;
   return pages;
 }
 
-export const talkRecord = ({ title, lines }) => [title, ...lines.map(({ who, text }) => who ? `${who}: ${text}` : text)].join('\n');
+const talkRows = ({ title, lines }) => [...title ? [title] : [], ...lines.map(({ who, text }) => who ? `${who}: ${text}` : text)];
+export const talkRecord = talk => talkRows(talk).join('\n');
 
 const letter = 28;
 /** 글자를 찍는 시간과 다 읽을 때까지 띄워 두는 시간. */
@@ -188,10 +178,13 @@ export function talkScore({ text, own = [], irregular }, pace = 1, random = Math
  * 지난 기록(`recall`)은 전파 칸이 찼다가 줄고, 다시 받는다는 말을 먼저 띄운 뒤 첫 장을 연다. `notice` 는 그 말이다.
  * 방송에 딸린 벌(`urgent`)은 읽던 장을 멈추고 바로 끼어들고, 멈춘 장을 처음부터 다시 띄운 뒤 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다.
  * 장은 적는 함수로도 받는다. 언어가 바뀌었으면 다음 장을 열 때 새 언어로 다시 나누고, 읽은 만큼의 자리에서 잇는다.
+ * 장이 열릴 때마다 그 장까지의 줄 수로 `told` 를 부른다. 화면에 뜨지 않은 장은 기록에 적지 않는다.
+ * 타격의 알림(`first`)은 떠 있는 방송의 벌도 멈추고 끼어들고, `wait` 가 있으면 그만큼 비워 둔 뒤 연다.
+ * `stand` 는 답을 기다리는 동안 떠 있는 말풍선이다. 거두면 멈춘 벌이 이어진다.
  * `cue` 가 있는 벌은 여는 순간 함께 낼 방송을 부른다. 방송 자리가 비지 않아 false 를 받으면 기다린다. */
 export function talkTrack(view, notice, random = Math.random) {
   const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
-  let set, paused, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
+  let set, paused, standing = false, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
   const pageAt = () => set.index < 0 ? opening : set.pages[set.index].line;
   /** 언어가 바뀐 벌의 장을 다시 나눈다. */
   function relay() {
@@ -211,28 +204,58 @@ export function talkTrack(view, notice, random = Math.random) {
     else ({ track } = talkScore(line, pace, random));
     time.typing = track.at(-1)[0];
     if (set.index < 0) time.hold = signal.hold;
-    view.talkOpen?.(set.pages[Math.max(0, set.index)].title, line, set.index, set.pages.length);
+    view.talkOpen?.(set.pages[Math.max(0, set.index)].title, line, set.index, set.stands ? 0 : set.pages.length);
+    if (set.index >= 0) set.told?.(set.pages[set.index].rows);
   }
   function tune(next) { if (next !== level) view.talkSignal?.(level = next); }
+  /** 읽던 벌을 멈춘다. 방송에 딸린 벌은 `after` 번째 차례로 돌아간다. */
+  function hold(after) {
+    tune(-1);
+    view.talkClose?.();
+    if (set.urgent) urgent.splice(after, 0, set); else paused = set;
+    set = undefined;
+  }
   return {
+    get standing() { return standing; },
+    /** 답을 기다리는 말풍선을 띄우고, `lay` 가 없으면 바로 거둔다. */
+    stand(lay, told) {
+      standing = Boolean(lay);
+      if (set?.stands) { view.talkClose?.(); set = undefined; }
+      const pages = lay?.();
+      if (!pages?.length) return;
+      if (set) hold(0);
+      set = { pages, lay, tongue: language(), index: 0, stands: true, told };
+      open();
+    },
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
-    push(pages, { recall, urgent: now, read, cue } = {}) {
+    push(pages, { recall, urgent: now, first, wait, read, told, cue } = {}) {
       const lay = typeof pages === 'function' ? pages : undefined;
       if (lay) pages = lay();
       // 말풍선을 지운 자리의 짝인 방송은 차례를 지켜 혼자 나간다.
-      if (pages.length || cue) (now ? urgent : waiting).push({ pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, read, cue });
-      else read?.();
+      if (!pages.length && !cue) { read?.(); return; }
+      const item = { pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, first, wait, read, told, cue };
+      if (first) urgent.unshift(item); else (now ? urgent : waiting).push(item);
     },
-    clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
+    clear() { waiting.length = urgent.length = 0; standing = false; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
+    /** 언어를 바꾸면 떠 있는 장을 새 언어로 다시 연다. 지금 언어에 없는 글은 다음 걸음에서 닫는다. */
+    retell() {
+      if (!set || set.index < 0) return;
+      relay();
+      if (set.pages.length) open();
+    },
     /** `held` 는 화면을 덮은 글을 읽는 중이다. 그동안 열면 짝인 방송이 보이지 않는 채로 지나가 기다린다. */
     step(dt, held) {
       // 읽는 화면을 덮은 동안(dt 0)에는 장을 바꾸지 않는다.
-      if (set && dt > 0 && !set.urgent && urgent.length) { tune(-1); view.talkClose?.(); paused = set; set = undefined; }
+      if (set && dt > 0 && !set.stands && urgent.length && (!set.urgent || urgent[0].first)) hold(1);
       if (!set) {
+        // 타격의 알림은 무전이 뒤따르므로 화면을 덮은 글을 다 읽은 뒤에 연다.
+        if (urgent[0]?.first && held) return;
+        if (urgent[0]?.wait > 0) { urgent[0].wait -= dt; return; }
         set = urgent.shift() ?? paused;
         if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
         if (set === paused) paused = undefined;
+        set.first = false;
         relay();
         if (!set.pages.length) { const { read } = set; set = undefined; read?.(); return; }
         clock = 0;
@@ -250,7 +273,7 @@ export function talkTrack(view, notice, random = Math.random) {
       while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;
       const [, chars, row, writing] = track[beat], mark = chars * 64 + row * 2 + writing;
       if (mark !== shown) { shown = mark; view.talkText?.(chars, row, writing); }
-      if (clock < time.typing + time.hold) return;
+      if (set.stands || clock < time.typing + time.hold) return;
       set.index++;
       const last = set.index >= set.pages.length;
       if (!last) relay();

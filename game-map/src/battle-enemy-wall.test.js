@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as THREE from 'three';
+import { deckReach } from './battle/bridge-route.js';
 import { packNetwork } from './battle/road-net.js';
 import { roadSpawns } from './battle/road-spawn.js';
 
@@ -33,7 +34,7 @@ function town({ nodes, links, houses = [], tank, sees = () => false }) {
   Object.assign(field, {
     seed: 2, clock: 0, tick: 0, stats: { lost: 0, stuck: 0, retired: 0, noSpawn: 0 }, tour: { fight: true }, sees,
     tiles: new Map([[0, { id: 0, houses: [], offset: [0, 0], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } }]]),
-    travelYaw: () => 0, driven: () => true, ready2: () => true, deckAt: () => undefined, water: () => 0, height: () => 0, land: () => 0, note() {}, onFall() {},
+    travelYaw: () => 0, driven: () => true, ready2: () => true, deckAt: () => undefined, deckReach: (p, deckY, free) => deckReach(field, p, deckY, free), water: () => 0, height: () => 0, land: () => 0, note() {}, onFall() {},
     cellOf: () => houses, near: (x, z, r, out = []) => { out.length = 0; for (const b of houses) if (gap(b, x, z) <= (r ?? 40)) out.push(b); return out; }, gap,
   });
   const net = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });

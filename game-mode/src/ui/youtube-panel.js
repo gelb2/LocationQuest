@@ -1,6 +1,6 @@
 // 정본: [유튜브 계정 연결](../../README.md#유튜브-계정-연결)
 // 곡 목록 안에서 펴는 계정 화면. 펴서 연결된 계정을 확인하기 전에는 구글에 요청을 보내지 않는다.
-import { sayBoth as say } from '../../../game-map/src/shared/copy/index.js';
+import { say } from '../../../game-map/src/shared/copy/index.js';
 import { account, connected, disconnect, likedVideos, myPlaylists, playlistVideos, signIn } from './youtube-account.mjs';
 import { saveYouTube, youtubeItems } from './youtube-link.mjs';
 
@@ -12,7 +12,7 @@ const told = { kept: '이 기기에 저장한 목록을 지웠습니다. Google 
 export function youtubePanel({ list, adding, battle, play, renew, forget, shown }) {
   if (!account.clientId) return;
   const open = document.createElement('button'), view = document.createElement('li');
-  open.type = 'button'; open.className = 'music-account-open'; open.textContent = say('YouTube 계정 연결'); open.dataset.say = 'YouTube 계정 연결'; open.dataset.both = '';
+  open.type = 'button'; open.className = 'music-account-open'; open.textContent = say('YouTube 계정 연결'); open.dataset.say = 'YouTube 계정 연결';
   view.className = 'music-account';
   adding.append(open);
   list.append(view);
@@ -123,6 +123,6 @@ export function youtubePanel({ list, adding, battle, play, renew, forget, shown 
     if (connected()) load(); else draw();
   }
   open.addEventListener('click', () => show());
-  for (const type of ['lq:language', 'lq:both']) addEventListener(type, () => { if (showing()) draw(); });
+  addEventListener('lq:language', () => { if (showing()) draw(); });
   return { show, dismiss };
 }

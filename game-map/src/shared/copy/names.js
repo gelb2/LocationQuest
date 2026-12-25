@@ -101,7 +101,10 @@ function spellPart(name, tongue) {
     stem = stem.split(/(IC|스카이웨이|램프|아치)/).map(part => loan[part]?.[tongue === 'ja' ? 1 : 0] ?? (part && spell(part))).filter(Boolean).join(kana ? '' : ' ');
     return bridgeWord[tongue](stem, no, tail === '대교');
   }
-  const area = /^([가-힣]+?)(\d*)(동|가|리|구|읍|면)$/.exec(name);
+  // 종로1·2·3·4가동과 상계3·4동처럼 여러 번호를 묶은 이름은 번호를 그대로 둔다.
+  const joined = /^([가-힣]+?)(\d+(?:·\d+)*)가동$/.exec(name);
+  if (joined) return kana ? spell(joined[1]) + joined[2] + '街洞' : `${spell(joined[1])} ${joined[2]}-ga-dong`;
+  const area = /^([가-힣]+?)((?:\d+(?:·\d+)*)?)(동|가|리|구|읍|면)$/.exec(name);
   if (area && (area[1].length > 1 || area[3] !== '가')) {
     const [, stem, no, unit] = area;
     if (stem.length > 1 || !no) return kana ? spell(stem) + no + units[unit][1] : `${spell(stem)}${no ? ' ' + no : ''}-${units[unit][0]}`;

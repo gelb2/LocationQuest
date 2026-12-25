@@ -1,4 +1,5 @@
 // 정본: [2D 지도와 핀](../../../design/GRAPHICS-RENDERING-CANON.md#2d-지도와-핀)
+import { say } from '../shared/copy/index.js';
 import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { groundSampler } from '../mapped/spatial.js';
@@ -18,7 +19,8 @@ const unitFor = (width, ratio) => Math.max(ratio >= 2.6 ? 4 : ratio >= 1.5 ? 3 :
 export async function makePixelScene(stage, data, select, { city, region }) {
   const canvas = document.createElement('canvas'), names = document.createElement('div'), ctx = canvas.getContext('2d', { alpha: false });
   canvas.className = 'real-pixel';
-  canvas.setAttribute('aria-label', '2D 지형');
+  canvas.dataset.sayLabel = '2D 지형';
+  canvas.setAttribute('aria-label', say('2D 지형'));
   if (!ctx) throw new Error('2D 지도를 열 수 없습니다.');
   names.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
   const priority = openingPlaces(city, region, data.places.landmarks);

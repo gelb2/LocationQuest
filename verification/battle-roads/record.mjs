@@ -34,6 +34,7 @@ const hook = registerHooks({
   },
 });
 const { wireRoads } = await import('../../game-map/src/battle/roads.js').finally(() => hook.deregister());
+const { deckReach } = await import('../../game-map/src/battle/bridge-route.js');
 const { packNetwork } = await import('../../game-map/src/battle/road-net.js');
 const { roadSpawns } = await import('../../game-map/src/battle/road-spawn.js');
 const { createFord } = await import('../../game-map/src/battle/ford.js');
@@ -98,6 +99,7 @@ async function session(seed, each) {
     tiles: new Map([[0, tile(0, 0, 0)], [1, tile(1, 960, 0)], [2, tile(2, 5000, 0)], [3, { id: 3, offset: [0, 0] }]]),
     travelYaw: () => heading, driven: () => driven, ready2: (x, z) => ready || Math.hypot(x, z) < 130,
     deckAt(x, z, y = Infinity) { const found = Math.abs(z + 90) < 6 && x > -200 && x < 150 && y > 5 ? high : bridge && river(z) && Math.abs(x) < 8 && y > 1 ? deck : undefined; if (found) field.deckTop = found.deckY; return found; },
+    deckReach: (p, deckY, free) => deckReach(field, p, deckY, free),
     height: (x, z, y = Infinity) => field.deckAt(x, z, y)?.deckY ?? land(x, z), land, water: (x, z) => river(z) && Math.abs(x) < 300 ? 1 : 0, waterDepth: (x, z) => river(z) ? 4 : -1, waterY: () => 0,
     waterBody: (x, z) => river(z) ? 1 : 0, cellOf: (x, z) => around(x, z, 12), near: (x, z, reach) => around(x, z, reach), gap,
     march: (from, way, reach) => { for (let t = 0; t < reach; t += 3) if (field.cellOf(from.x + way.x * t, from.z + way.z * t).some(b => b.state === 'intact' && gap(b, from.x + way.x * t, from.z + way.z * t) === 0 && from.y + way.y * t < b.h)) return t; return Infinity; },

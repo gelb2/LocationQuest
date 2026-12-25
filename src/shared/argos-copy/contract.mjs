@@ -92,8 +92,8 @@ const fields = ['channel', 'text', 'glitch']
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const control = /[\u0000-\u0009\u000b-\u001f\u007f]/u
 
-/** 저장소 문구의 종류. 적어 두지 않은 원문은 채널이 GNN·CBC면 기록 화면과 같이 뉴스다. */
-const defaultGenre = fallback => fallback.genre ?? (/^(?:GNN|CBC)\b/u.test(fallback.text.ko?.channel ?? '') ? 'news' : situationOf(fallback.situation).genre)
+/** 저장소 문구의 종류. 적어 두지 않은 원문은 채널이 CNN·CBC면 기록 화면과 같이 뉴스다. */
+const defaultGenre = fallback => fallback.genre ?? (/^(?:CNN|CBC)\b/u.test(fallback.text.ko?.channel ?? '') ? 'news' : situationOf(fallback.situation).genre)
 
 const empty = () => ({ genre: null, situation: null, atSec: null, text: {}, seconds: null, weight: null, priority: null, gap: null, once: null,
   countries: null, enabled: true, deleted: false, source: 'generated' })

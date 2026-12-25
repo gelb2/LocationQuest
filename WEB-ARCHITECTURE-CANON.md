@@ -48,6 +48,8 @@
 | `mcp_read` | 분당 20 | 계정(로그인하지 않은 AI 채팅은 통신망) | AI 앱의 도구 호출, AI 채팅의 도구 |
 | `mcp_plan` | 시간당 60 | 계정(로그인하지 않은 AI 채팅은 통신망) | `check_plan`·`create_personal_course`·`submit_photo`, 운영 초안 미리 보기·저장, AI 채팅의 답 |
 | `mcp_client` | 시간당 300 | 통신망 | AI 앱 등록 |
+| `mcp_document` | 시간당 60 | 통신망 | 서버가 AI 앱의 정보 문서를 읽으러 나가는 횟수. 10분 안에 읽은 문서와 등록한 앱은 세지 않는다 |
+| `mcp_documents` | 시간당 1,000 | 모두 합쳐 | 위와 같은 횟수 |
 | `mcp_token` | 시간당 3,000 | AI 앱(없으면 통신망) | AI 연결 토큰 발급 |
 | `mcp_unauthorized` | 시간당 3,000 | 통신망 | 토큰 없는 MCP 요청 |
 

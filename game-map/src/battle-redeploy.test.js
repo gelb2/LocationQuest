@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as THREE from 'three';
 import { roadSpawns } from './battle/road-spawn.js';
+import { deckReach } from './battle/bridge-route.js';
 import { packNetwork } from './battle/road-net.js';
 
 // 모형과 렌더러만 대신한다. 도로, 출현 준비, 생존 수, 웨이브는 지도 코드를 그대로 쓴다.
@@ -40,7 +41,7 @@ function scenario(t, oldX, oldZ, redeploy = true, seen = false) {
   Object.assign(field, {
     seed: 2, clock: 0, stats: { retired: 0, noSpawn: 0 }, tour: { fight: true },
     tiles: new Map([[0, { id: 0, houses: [], offset: [0, 0], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } }]]),
-    travelYaw: () => 0, driven: () => false, ready2: () => true, deckAt: () => undefined,
+    travelYaw: () => 0, driven: () => false, ready2: () => true, deckAt: () => undefined, deckReach: (p, deckY, free) => deckReach(field, p, deckY, free),
     height: () => 0, land: () => 0, water: () => 0, cellOf: () => [], near: () => [], onSpawn: () => {},
   });
   const nodes = [[0, 0], [0, 200], [0, -200], [200, 0], [-200, 0]];
