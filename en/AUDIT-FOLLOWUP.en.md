@@ -262,6 +262,23 @@ Tap "My Location" on the game map to see a route to the mission location or a se
 
 We tested two changes separately, alternating each with the baseline three times. One change replaced distant forests with octahedral trees. The other removed normal maps from building walls. Timing differences stayed within the margin of error both at phone size and with 16 times as many pixels. The number of rendered triangles fell by 6%. We did not adopt either change. We will reassess after measuring performance on a physical phone. [Rendering strategy](design/RENDERING-STRATEGY-CANON.en.md)
 
+### Hiding the home screen tiles (2026-12-25)
+
+We did not adopt a change that hides the home screen tiles instead of closing them, then shows them again on return. To be adopted, it had to make the return more than 1 second faster and add no more than 30MB of tab memory after the return. The return became 0.6 seconds faster. We used headless WebKit on a Mac at phone size and alternated the build without hiding (`a59d1ac9a`) and the build with hiding (`88842c2c3`), six runs each.
+
+| Median | Without | With |
+|---|---|---|
+| Return to the home screen | 8.1s (6.8–10.0) | 7.5s (6.3–11.1) |
+| Tab memory while exploring Gangnam | 1,384MB | 1,466MB |
+| Tab memory right after the return | 1,922MB | 1,836MB |
+| Tab memory 4 seconds after the return | 1,867MB | 1,644MB |
+
+Tab memory 4 seconds after the return differed by up to 680MB between runs of the same build. In five of the twelve runs, the Mac swapped 0.3–1.8GB of memory to disk during the measurement. In the last four runs, which had no swapping, the return times still differed by only 0.5 seconds. We did not measure at desktop size.
+
+### Reusing tiles when leaving a battle (2026-12-25)
+
+We first suspected that leaving a battle was slow because its tiles were closed and built again. Preparing to leave has no step that downloads or builds tiles, and exploration keeps using the tiles from the battle. In the check log for 1.0.62, all 4 tiles present right after leaving were battle tiles. Of the 5.5 and 7.7 seconds spent leaving, 4.2 and 6.0 seconds went to drawing the materials of the first exploration frame in advance. [One set of shaders](design/RENDERING-STRATEGY-CANON.en.md#memory-and-stutter)
+
 ## Places found and points earned
 
 The course screen collects images and names of places the player has found. Unfinished places appear as unlabeled slots that show only how many remain. The home screen shows the total test points the player has received. The game map marks places the player has received approval for in green. The lookup API returns only place names and coordinates. It returns an empty list when there is no session. We got two missions approved in a disposable database and checked four screens. [Lookup API](../src/app/api/me/places/route.ts) · [Course screen](../src/app/runs/[runId]/page.tsx)
