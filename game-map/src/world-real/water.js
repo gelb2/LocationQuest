@@ -4,7 +4,7 @@ import { waterGeometrySteps } from './water-mesh.js';
 import { drain } from './steps.js';
 import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
-import { rapidCount, waterFragment } from './water-shader.js';
+import { rapidCount, waterBed, waterFragment } from './water-shader.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
 import { isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 
@@ -120,17 +120,20 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
       attribute float bankDistance;
       attribute vec2 current;
       varying vec2 stream;
+      varying vec2 bedAt;
       varying vec3 point;
       varying float shore;
       varying vec4 reflectionUv;
       uniform float timeAt;
       uniform mat4 textureMatrix;
+      ${waterBed}
       void main(){
         vec4 worldPosition=modelMatrix*vec4(position,1.);
         shore=bankDistance;
         stream=current;
         float edge=smoothstep(0.,4.5,shore);
         vec2 p=worldPosition.xz;
+        bedAt=riverbedAt(p);
         ${tiled ? '' : `worldPosition.y+=edge*(sin(dot(p,vec2(.22,.10))-timeAt*.92)*.12
           +sin(dot(p,vec2(-.19,.35))+timeAt*.56)*.07
           +sin(dot(p,vec2(.64,-.39))-timeAt*1.46)*.033);`}

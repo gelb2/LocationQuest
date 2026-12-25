@@ -5,7 +5,7 @@ import { fetchChecked, inflate, readJson } from '../mapped/load-scene.js';
 import { R11_EAC_Format, packsLetters } from '../pictures/pack.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { detailLayer } from './detail-range.js';
-import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.js';
+import { waterAerial, waterSky, waterWaves } from './water-shader.js';
 import { markMoving } from './static-cache.js';
 import { lightWater } from './water.js';
 import { hanWaterY } from '../mapped/water-level.js';
@@ -111,7 +111,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       uniforms: {
         ...uniforms, color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() },
         skyTop: { value: new THREE.Color() }, skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() },
-        waterDusk: { value: 0 }, softDusk: { value: false }, materialLayers: { value: mats.detail },
+        waterDusk: { value: 0 }, softDusk: { value: false },
       },
       vertexShader: `
         varying vec3 point;
@@ -127,9 +127,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         uniform float waterDusk;
         uniform bool softDusk, hanFlight;
         uniform float hanTime;
-        uniform sampler2D materialLayers;
         ${waterSky}
-        ${waterRelief}
         ${waterWaves}
         ${waterAerial}
         void main() {
@@ -142,8 +140,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
           float shore = min(min(hanDepth(uv + vec2(step.x, 0.)), hanDepth(uv - vec2(step.x, 0.))),
                             min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
           float depth = mix(.12, 1., smoothstep(.25, .9, shore));
-          vec2 relief = riverbedRelief(point.xz, smoothstep(.6, 1., shore));
-          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, hanFlight || softDusk, relief);
+          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, hanFlight || softDusk, vec2(0.)); // The riverbed has faded out this far away.
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

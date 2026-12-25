@@ -17,11 +17,20 @@ export const waterSky = `
     return mix(water, open, dusk * smoothstep(.03, .78, depth) * .94);
   }`;
 
-/** Sandbars and deep channels of the wide river, away from the banks: x bar, y channel. Read from the broad patches of the material picture. */
-export const waterRelief = `
-  vec2 riverbedRelief(vec2 at, float offshore) {
-    vec2 patches = textureLod(materialLayers, at / vec2(830., 370.), 3.).rg;
-    return offshore * vec2(smoothstep(.54, .66, patches.x), smoothstep(.31, .45, patches.y));
+/** Where the riverbed is read: a slow bend of the river keeps the broad patches from repeating at one spacing. Bent per vertex, as the bend is far longer than a triangle. */
+export const waterBed = `
+  vec2 riverbedAt(vec2 at) {
+    return (at + 120. * vec2(sin(dot(at, vec2(.0011, .0037)) + .7), sin(dot(at, vec2(-.0029, .0016)) + 2.1))) / vec2(830., 370.);
+  }`;
+
+/** Sandbars and deep channels of the wide river near the eye: x bar, y channel. Read from the broad patches of the material picture. */
+const waterRelief = `
+  vec2 riverbedRelief(vec2 bed, float shore, float away) {
+    float near = deepRiver * (1. - smoothstep(140., 430., away));
+    if (near <= 0.) return vec2(0.);
+    vec2 patches = textureLod(materialLayers, bed, 3.).rg;
+    float middle = smoothstep(18., 40., shore);
+    return near * vec2(smoothstep(.54, .66, patches.x) * smoothstep(9., 20., shore) * (1. - .45 * middle), smoothstep(.31, .45, patches.y) * middle);
   }`;
 
 export const waterWaves = `
@@ -60,9 +69,9 @@ export const waterAerial = `
     float fresnel = .03 + .92 * pow(1. - max(0., dot(view, normal)), 4.2);
     vec3 deep = color * vec3(.62,.50,.46), shallow = color * vec3(1.65, 1.17, .74);
     vec3 bed = vec3(.18, .148, .091) * (.93 + .7 * wave.y);
-    vec3 water = mix(mix(bed, mix(shallow, deep, depth), .55 + .45 * depth), waterSky(bounce.y, top, low), fresnel);
+    vec3 water = mix(mix(bed, mix(shallow, deep, depth), .55 + .45 * depth - .3 * relief.x), waterSky(bounce.y, top, low), fresnel);
     water = duskSurface(water, color, top, low, bounce.y, dusk, depth, softDusk, vec4(0.));
-    water *= 1. + .25 * relief.x - .2 * relief.y;
+    water *= 1. + dusk * .25 * relief.x - .2 * relief.y;
     return water + sunColor * pow(max(0., dot(bounce, sun)), 110.) * (.09 + .8 * abs(wave.x));
   }`;
 
@@ -77,6 +86,7 @@ export function waterFragment(reflection) {
       varying vec3 point;
       varying float shore;
       varying vec2 stream;
+      varying vec2 bedAt;
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver;
@@ -128,16 +138,18 @@ export function waterFragment(reflection) {
         if (distance(point.xz, drawAim.xz) > drawEnd) discard;
         vec2 position = point.xz, run = normalize(stream + vec2(1e-4));
         vec3 eye = cameraPosition - point;
-        vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
+        float perPixel = max(length(dFdx(position)), length(dFdy(position)));
+        // The flat map has no distance of its own: a pixel of 1 m reads as 1 km.
+        float away = isOrthographic ? perPixel * 1000. : length(eye);
+        vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : eye / away;
+        vec2 relief = riverbedRelief(bedAt, shore, away);
         if (aerial) {
           float depth = mix(.12, 1., smoothstep(1., 13., shore));
-          vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
           gl_FragColor = vec4(aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, true, relief), 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           return;
         }
-        float perPixel = max(length(dFdx(position)), length(dFdy(position)));
 
         // White water below every weir, stone row and low crossing. It fades as it runs on.
         float broken = 0.;
@@ -186,8 +198,7 @@ export function waterFragment(reflection) {
         // Gravel shows through at the bank, then green water, then the dark of the channel.
         vec4 basin = texture2D(materialLayers, position / 77.);
         float depth = smoothstep(.0, 11., shore + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., shore) * .38;
-        vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
-        // Over a sandbar the water is thinner: the bed and the green of the shallows show.
+        // Over a sandbar the water is thinner and its sand and silt show through. The water keeps its own colour.
         float column = depth - .66 * relief.x;
         vec3 gravel = texture2D(bedColor, (position + slope * 1.4) / 13.).rgb;
         vec3 bed = mix(vec3(.205,.180,.112), gravel * vec3(.86,.80,.62), .62);
@@ -196,7 +207,7 @@ export function waterFragment(reflection) {
         bed *= .62 + .70 * sunlight * (1. + .55 * (1. - smoothstep(.0, .10, abs(net.x + net.y * .4))) * (1. - smoothstep(.05, .5, perPixel)));
         // Shallow water over the gravel is clearer and greener; the channel is deep teal.
         vec3 shallow = color * vec3(1.9,1.32,.80), deep = color * vec3(.62,.50,.46);
-        vec3 body = mix(shallow, deep, smoothstep(.25, 1., column)) * mix(.62, 1.42, streak) * (1. - .3 * relief.y);
+        vec3 body = mix(shallow, deep, smoothstep(.25, 1., depth)) * mix(.62, 1.42, streak) * (1. - .3 * relief.y);
         vec3 water = mix(bed, body, 1. - exp(-column * 3.6)) * mix(.62, 1., sunlight);
         water = mix(water, sky, clamp(fresnel, 0., .94));
         // The evening colours the water and what it mirrors. Sun, flashes and foam are added on top.
