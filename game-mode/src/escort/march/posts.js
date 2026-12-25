@@ -29,29 +29,32 @@ export function marchPosts({ field, tank, units, lead, ground: { free, clear } }
     unit.aside = (Math.random() * 2 - 1) * shape.aside * Math.PI / 180;
     return true;
   }
-  /** 그 자리의 우리 전차 높이까지 갈 수 있는지. 마른땅만 볼 때는 높이를 따지지 않는다. */
-  const reaches = (unit, x, z, wade) => clear(unit, x, z) || wade && clear(unit, x, z, true, field.height(x, z, tank.position.y + .5));
-  function choosePost(unit, wade) {
+  /** 그 자리에서 우리 전차가 밟는 층까지 갈 수 있는지. `drop` 이면 상판 끝에서 떨어져 가는 길도 본다. */
+  function reaches(unit, x, z, wade, drop) {
+    const y = field.height(x, z, tank.position.y + .5);
+    return clear(unit, x, z, false, y, drop) || wade && clear(unit, x, z, true, y, drop);
+  }
+  function choosePost(unit, wade, drop = false) {
     const swim = field.ford.phase > 0, moved = reform(unit);
     const t = tank.position, home = Math.atan2(unit.post.x, unit.post.z) + unit.aside, cx = t.x + lead.x, cz = t.z + lead.z;
     if (!moved && unit.way === 'post' && Math.hypot(lead.x, lead.z) < 1) {
       const away = Math.hypot(unit.goalX - t.x, unit.goalZ - t.z);
-      if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && free(unit.goalX, unit.goalZ, t.y, 2.6, swim) && reaches(unit, unit.goalX, unit.goalZ, wade)) return true;
+      if (away > march.hold[0] && away < march.hold[1] && !taken(unit, unit.goalX, unit.goalZ) && free(unit.goalX, unit.goalZ, t.y, 2.6, swim) && reaches(unit, unit.goalX, unit.goalZ, wade, drop)) return true;
     }
     for (let r = -1; r < march.ring.length; r++) for (let i = 0; i < sides.length; i++) {
       const a = home + sides[i], reach = r < 0 ? unit.reach : march.ring[r], x = cx + Math.sin(a) * reach, z = cz + Math.cos(a) * reach;
-      if (taken(unit, x, z) || !free(x, z, t.y, 2.6, swim) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !reaches(unit, x, z, wade)) continue;
+      if (taken(unit, x, z) || !free(x, z, t.y, 2.6, swim) || Math.abs(field.height(x, z, t.y + .5) - t.y) > 4 || !reaches(unit, x, z, wade, drop)) continue;
       unit.goalX = x; unit.goalZ = z;
       return true;
     }
     return false;
   }
   /** 가로막는 것이 없으면 길을 돌지 않고 우리 전차 쪽으로 곧장 간다. */
-  function chooseDirect(unit, wade) {
+  function chooseDirect(unit, wade, drop = false) {
     const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
     if (away > march.direct || away < march.ring[1]) return false;
     const share = march.ring[0] / away, x = t.x + (p.x - t.x) * share, z = t.z + (p.z - t.z) * share;
-    if (taken(unit, x, z) || !reaches(unit, x, z, wade)) return false;
+    if (taken(unit, x, z) || !reaches(unit, x, z, wade, drop)) return false;
     unit.goalX = x; unit.goalZ = z;
     return true;
   }
