@@ -52,6 +52,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
+import { stepOn } from './steps.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
@@ -1359,17 +1360,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
       const work = tile.details[kind](at.x - x, at.z - z);
-      const advance = () => {
-        // 만들 것이 없는 묶음은 한 차례에 이어서 지나간다.
-        const until = performance.now() + 2;
-        while (!closed && tile.state !== 'gone') {
-          const { value, done } = work.next();
-          if (value) made.push(value);
-          if (done) return true;
-          if (value || performance.now() > until) return false;
-        }
-        return true;
-      };
+      const advance = () => stepOn(work, made, () => closed || tile.state === 'gone');
       while (!await schedule(advance)) signal?.throwIfAborted();
       progress?.();
     }
