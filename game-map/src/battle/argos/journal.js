@@ -36,10 +36,13 @@ export function journal(storage, reset) {
     try { storage?.setItem(key, JSON.stringify({ version: 1, ...entries })); } catch {}
   }
   return {
+    /** 넣은 갈래를 돌려준다. */
     append(kind, text) {
       if (!text || !Object.hasOwn(entries, kind)) return;
-      put(shelf(kind, text), text);
+      const on = shelf(kind, text);
+      put(on, text);
       pending = true;
+      return on;
     },
     latest(kind) { return entries[kind].slice().reverse(); },
     flush,

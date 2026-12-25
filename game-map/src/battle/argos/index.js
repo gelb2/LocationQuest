@@ -22,7 +22,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   try { storage ??= window.localStorage; } catch {}
   const reset = query.get('argos') === 'reset' && !window.history.state?.mapRecovery;
   const history = journal(storage, reset);
-  view.record = history.append;
+  view.record = (kind, text) => { if (history.append(kind, text) === 'news') { argos.unread.filed('news'); archive.unlock(); } };
   function checkpoint() {
     argos.persist();
     history.flush();

@@ -50,6 +50,7 @@ export function argosHud(onRadio) {
   ticker.append(channel, words);
   ticker.hidden = true;
 
+  const notice = byId('battle-unread');
   const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
   let row, aired = '', filled = false;
@@ -76,6 +77,8 @@ export function argosHud(onRadio) {
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
     radioClose() { ticker.hidden = true; onRadio(false); },
+    /** 열어 보지 않은 새 문건이 있다. */
+    unread(any) { if (notice.hidden === any) notice.hidden = !any; },
   };
 }
 
@@ -115,9 +118,13 @@ export function mountArchive(argos, history, signal, autoDrive) {
 
   let current, lastFocus, active;
   function fill() {
-    const opened = chapters.flatMap(({ title }, i) => argos.state.chapters.has(i + 1) ? [[i + 1, title]] : []);
-    if (opened.length !== picker.items.length) picker.items = opened;
+    const { unreadChapters, unreadNews } = argos.state;
+    // 열어 보지 않은 장과 갈래에는 점을 찍는다.
+    const opened = chapters.flatMap(({ title }, i) => argos.state.chapters.has(i + 1) ? [[i + 1, unreadChapters.has(i + 1) ? '● ' + title : title]] : []);
+    if (opened.length !== picker.items.length || opened.some(([, title], i) => title !== picker.items[i][1])) picker.items = opened;
     picker.value = current ?? argos.state.reading.chapter;
+    for (const element of [tabs.get('book'), picker]) element.toggleAttribute('data-unread', unreadChapters.size > 0);
+    tabs.get('news').toggleAttribute('data-unread', unreadNews);
   }
   function show(chapter, offset) {
     current = chapter;
@@ -125,6 +132,8 @@ export function mountArchive(argos, history, signal, autoDrive) {
     page.textContent = chapters[chapter - 1].text;
     scroll.scrollTop = offset;
     argos.read(chapter, offset);
+    argos.unread.seen(chapter);
+    fill();
   }
   const remember = () => {
     if (!archive.hidden && active === 'book') argos.read(current, Math.round(scroll.scrollTop));
@@ -150,6 +159,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     });
     page.replaceChildren(...items);
     if (!items.length) page.textContent = say(empty[kind]);
+    if (kind === 'news') { argos.unread.seen('news'); fill(); }
     scroll.scrollTop = 0;
   }
   function open() {

@@ -176,7 +176,7 @@ test('뉴스 발생 시각, 550ms 깨짐, CBC 뒤 끼어들기', () => {
   assert.equal(f.argos.state.heard.size, 3);
 });
 
-test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 차례대로 답한다', () => {
+test('워싱턴 복구 순간과 이름을 부른 나머지 무전에 차례대로 답한다', () => {
   // 길이 없는 전투라 진행률 뉴스는 들은 것으로 둔다.
   const prior = fixture();
   prior.storage.setItem('lq:argos', JSON.stringify({ version: 1, heard: progressNews.map(item => item.id) }));
@@ -195,8 +195,9 @@ test('워싱턴 복구 순간과 이름을 부른 나머지 무전 네 건에 �
   f.place(park);
   argos.loop(2);
   f.until(300000);
-  assert.equal(argos.state.nameCalls, 5);
-  assert.deepEqual(f.answered(), nameReplies.slice(0, 5));
+  // 새 회차에는 시작 뉴스도 다시 나와, 이름을 부른 두 건에 더 답한다.
+  assert.equal(argos.state.nameCalls, 7);
+  assert.deepEqual(f.answered(), nameReplies.slice(0, 7));
   const intercept = f.bubbles.indexOf(oneBubble([radio.STAGE_2.log]));
   assert.ok(intercept >= 0 && f.bubbles.slice(intercept + 1).some(text => nameReplies.includes('> ' + text)));
   assert.ok(f.lines.every(line => !line.includes('감청') && !line.includes(nameReplies[0])));
@@ -284,11 +285,11 @@ test('원문만 있으면 다섯 번 모두 대답한 뒤 이어서와 복구는
 
 test('원문만 있으면 워싱턴 방송을 중간에 닫아도 이어서와 복구에서 대답과 완성된 방송이 한 번씩만 남는다', async t => {
   await originalsOnly(t);
-  for (const fresh of [false, undefined]) for (const cutoff of [9800, 10400, 12400, 15000]) {
+  for (const fresh of [false, undefined]) for (const cutoff of [9800, 10400, 12400, 21000]) {
     const { storage } = fixture(), first = operation(storage, true);
     first.until(cutoff);
     first.book.flush();
-    assert.equal(first.book.latest('news').length, cutoff === 15000 ? 1 : 0);
+    assert.equal(first.book.latest('news').length, cutoff === 21000 ? 1 : 0);
     const replay = operation(storage, fresh);
     replay.until(24000);
     replay.book.flush();
@@ -380,7 +381,7 @@ async function mountBroadcast(t) {
 test('첫 뉴스가 끝나기 1ms 전에 닫으면 복구 때 다시 나오고 종료 순간에 닫아도 즉시 저장한다', async t => {
   const { storage, events, mount } = await mountBroadcast(t);
   const first = mount(false).app, intro = washington;
-  const finish = 8000 + intro.text.length * 41 + 550;
+  const finish = 8000 + intro.text.length * 79 + 550;
   for (let ms = 0; ms < finish; ms += 20) first.step(ms);
   first.step(finish - 1);
   events.dispatchEvent(new Event('pagehide'));

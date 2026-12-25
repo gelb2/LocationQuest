@@ -1,5 +1,5 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
-// 전투 무전. 상황마다 하나만 기다리고, 일반 무전끼리는 간격을 둔다. 급한 무전은 바로 끼어든다.
+// 전투 무전. 상황마다 하나만 기다리고, 급한 무전끼리와 일반 무전끼리 간격을 둔다. 급한 무전은 떠 있는 일반 무전을 닫고 끼어든다.
 import rules from './rules.json' with { type: 'json' };
 import { fill } from '../../shared/copy/index.js';
 import { landsKept, maskOf, remember } from '../copy/ticker.js';
@@ -10,11 +10,11 @@ const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 const wipe = { kills: 4, ms: 15000 }, ricochet = { hits: 8, ms: 10000 };
 
 export function combatRadio(ticker, state, random, now) {
-  const combatQueue = [];
+  const combatQueue = [], askedAt = new Map(rules.combat.map(({ trigger }) => [trigger, 0]));
   // 최근 전투 무전의 나라. 상황을 가리지 않고 하나다.
   const recentLands = new Array(landsKept).fill(0);
   const fallen = new Float64Array(wipe.kills), fallenLands = new Array(wipe.kills).fill(undefined), struckAt = new Float64Array(ricochet.hits);
-  let lastCombat = -Infinity, lastOrdinary = -Infinity, engaged = false, falls = 0, hits = 0;
+  let lastUrgent = -Infinity, lastOrdinary = -Infinity, engaged = false, falls = 0, hits = 0;
   /** 타격에 딸린 무전. 급한 전투 무전과 같은 차례를 쓰고, 기다리던 앞 무전은 새것으로 바꾼다. */
   function strikeRadio(lines, values, ...countries) {
     for (let i = combatQueue.length - 1; i >= 0; i--) if (combatQueue[i].words) combatQueue.splice(i, 1);
@@ -36,6 +36,7 @@ export function combatRadio(ticker, state, random, now) {
     const said = ticker.pick(trigger, random(), state.heard, land, shun);
     if (!said) return;
     if (trigger === 'FIRST_ENGAGEMENT') engaged = true;
+    askedAt.set(trigger, now());
     combatQueue.push(said);
   }
   /** 짧은 사이에 몰린 격파는 그 가운데 가장 많은 나라의 무전을 부른다. */
@@ -61,11 +62,14 @@ export function combatRadio(ticker, state, random, now) {
     hits = 0;
     combatEvent('RICOCHET_SATURATION', land);
   }
-  /** 바로 끼어들 수 있는 급한 무전의 자리. 없으면 -1. */
+  /** 바로 끼어들 수 있는 급한 무전의 자리. 없으면 -1. 타격 무전은 간격을 두지 않고 줄의 맨 앞에 있다. 오래 기다린 무전은 이미 지난 일이라 버린다. */
   function urgentAt() {
     for (let i = 0; i < combatQueue.length; i++) {
       const item = combatQueue[i];
-      if (item.override && now() - lastCombat >= (item.gap ?? 0)) return i;
+      if (!item.override) continue;
+      if (item.words) return i;
+      if (now() - askedAt.get(item.trigger) > rules.urgentStaleMs) { combatQueue.splice(i--, 1); continue; }
+      if (now() - lastUrgent >= (item.gap ?? rules.urgentCooldownMs)) return i;
     }
     return -1;
   }
@@ -73,22 +77,21 @@ export function combatRadio(ticker, state, random, now) {
     event: combatEvent, strike: strikeRadio, killed, struck,
     urgent: () => urgentAt() >= 0,
     takeUrgent() { const at = urgentAt(); if (at >= 0) return combatQueue.splice(at, 1)[0]; },
-    /** 간격이 지난 것 가운데 앞 순위의 무전. */
+    /** 간격이 지난 일반 무전 가운데 앞 순위의 것. */
     take() {
       let first = -1, priority = Infinity;
       for (let i = 0; i < combatQueue.length; i++) {
         const item = combatQueue[i], rank = item.priority ?? 4;
-        if (now() - (item.override ? lastCombat : lastOrdinary) < (item.gap ?? (item.override ? 0 : rules.combatCooldownMs))) continue;
+        if (item.override || now() - lastOrdinary < (item.gap ?? rules.combatCooldownMs)) continue;
         if (rank < priority) { first = i; priority = rank; }
       }
       if (first >= 0) return combatQueue.splice(first, 1)[0];
     },
     /** 이 무전이 나갔다. 간격과 최근 나라를 적는다. */
     aired(item) {
-      lastCombat = now();
-      if (!item.override) lastOrdinary = now();
+      if (!item.override) lastOrdinary = now(); else if (!item.words) lastUrgent = now();
       remember(recentLands, item.mask);
     },
-    clear() { combatQueue.length = 0; engaged = false; lastCombat = lastOrdinary = -Infinity; falls = hits = 0; recentLands.fill(0); },
+    clear() { combatQueue.length = 0; engaged = false; lastUrgent = lastOrdinary = -Infinity; falls = hits = 0; recentLands.fill(0); },
   };
 }

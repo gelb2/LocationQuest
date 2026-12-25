@@ -20,7 +20,7 @@ export const [stage1, stage2, stage3] = stages.map(item => item.id);
 export const milestones = stages.filter(item => item.perOperation);
 export const washington = 'NEWS_INTRO_WASHINGTON';
 export const broadcasts = new Set([...linked, ...news.map(item => item.id), ...stages.map(item => item.id)]);
-// 묶음에 다른 문구가 있으면 장소·단계 방송은 다음 회차와 다음 전투에, 시작 뉴스는 다음 전투에 다시 나온다.
+// 묶음에 다른 문구가 있으면 장소·단계 방송과 시작 뉴스는 다음 회차와 다음 전투에 다시 나온다. 진행률 뉴스는 새 길을 받을 때마다 모두 다시 나온다.
 export const returning = [...linked, ...stages.filter(item => !item.perOperation).map(item => item.id)];
-export const opening = news.map(item => item.id);
+export const opening = news.map(item => item.id), alongRoute = news.filter(item => item.atProgress !== undefined).map(item => item.id);
 export const returnChapters = [9, 10, 11], reconChapters = [5, 6, 7];

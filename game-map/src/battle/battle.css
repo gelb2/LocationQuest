@@ -85,6 +85,10 @@ body[data-battle][data-meter] { --battle-meter: calc(var(--battle-meter-height) 
   display: block; color: #75e0d2; text-align: center;
   font: 700 clamp(12px, 2cqmin, 15px)/1.5 system-ui, sans-serif;
 }
+/* 열람 기록에서 새 문건을 볼 때까지 깜박인다. */
+#battle-unread:not([hidden]) { display: block; color: #ffa24a; text-align: center; font-weight: 700; animation: battle-unread 1.2s steps(1, end) infinite; }
+@keyframes battle-unread { 60%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #battle-unread:not([hidden]) { animation: none; } }
 #battle-destination:not([hidden]) {
   display: flex; align-items: center; justify-content: center; gap: .42em;
   font: 600 16px/1.4 system-ui, sans-serif;

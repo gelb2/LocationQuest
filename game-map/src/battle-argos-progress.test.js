@@ -133,7 +133,7 @@ test('여러 지점을 한꺼번에 넘으면 22초 간격으로 하나씩 낸�
   f.drive(600, 0);
   const told = f.shown.filter(item => progress.some(rule => rule.id === item.id));
   assert.deepEqual(told.map(item => item.id), progress.map(item => item.id));
-  for (let i = 1; i < told.length; i++) assert.ok(told[i].at - told[i - 1].at >= rules.globalBroadcastCooldownMs / 1000, told[i].id);
+  for (let i = 1; i < told.length; i++) assert.ok(told[i].at - told[i - 1].at >= rules.globalBroadcastCooldownMs / 1000 - 1e-6, told[i].id);
 });
 
 test('급한 전투 무전과 통과 장소 무전이 끼어도 진행률 뉴스는 빠지거나 뒤바뀌지 않는다', () => {
@@ -171,9 +171,9 @@ test('70%에서 중단하고 재출격하면 새 길을 0%부터 재고, 뉴스�
   const from = f.time();
   f.drive(arrival(routes.long));
   const after = f.shown.slice(at).filter(item => progress.some(rule => rule.id === item.id));
-  // 문구가 하나뿐인 뉴스는 작전에 한 번이고, 여럿인 뉴스는 다음 전투라 다시 나온다.
-  const single = id => !more.some(item => item.situation === id);
-  assert.deepEqual(after.map(item => item.id), progress.map(item => item.id).filter(id => !before.includes(id) || !single(id)));
+  // 새 길에서는 앞 길에서 들은 뉴스도 모두 다시 나온다.
+  assert.ok(before.length > 0);
+  assert.deepEqual(after.map(item => item.id), progress.map(item => item.id));
   for (const item of after) assert.ok((item.at - from) * speed >= routes.long * progress.find(rule => rule.id === item.id).atProgress - 20, item.id);
 });
 
