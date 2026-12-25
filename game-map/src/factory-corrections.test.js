@@ -9,11 +9,13 @@ import { gunzipSync } from 'node:zlib';
 import { correctTiles, corrections, newBuildings, overlapped, within } from '../tools/factory/run/corrections.mjs';
 import { movedBases } from '../tools/factory/run/bases.mjs';
 import { pointedAt } from '../tools/factory/run/references.mjs';
+import { unsetBuildings } from '../tools/factory/run/unset.mjs';
 
 const site = new URL('../public/cities/seoul/', import.meta.url), read = path => JSON.parse(readFileSync(new URL(path, site))), zipped = path => JSON.parse(gunzipSync(readFileSync(new URL(path, site))));
 const index = read('tiles/index.json'), current = read('buildings/current.json'), held = new Map();
 const once = (key, make) => { if (!held.has(key)) held.set(key, make()); return held.get(key); };
 const layer = (tile, name) => once(tile + name, () => zipped(`tiles/${tile}/${name}-${index.tiles[tile].layers[name][0].slice(0, 12)}.json.gz`).data), settingsOf = tile => once(tile, () => zipped(`buildings/tiles/${tile}-${current.tiles[tile]}.json.gz`).buildings);
+const listOf = name => JSON.parse(readFileSync(new URL(`../tools/factory/run/${name}`, import.meta.url)));
 const standing = tile => once(tile + ' 건물', () => Map.groupBy(layer(tile, 'structures').buildings, item => item.sourceId));
 
 test('확인해 고친 건물과 새 건물이 실려 있는 조각과 설정에 그대로 있다', () => {
@@ -88,7 +90,11 @@ test('겹친 건물은 적힌 도형만 빼고, 두 조각에 든 건물은 한 
 test('번호가 적힌 건물은 겹쳐도 빼지 않고, 빠진 도형 대신 남는 건물은 목록에 없다', () => {
   const { drops } = overlapped(), gone = new Set(drops.filter(one => !one.stay).map(one => one.id));
   assert.equal(new Set(drops.map(one => `${one.tile} ${one.id}`)).size, drops.length);
-  for (const { id, by, why, stay } of drops) if (by && !stay && why !== '큰 도형') assert.ok(!gone.has(by), `${id} 대신 남는 ${by}도 빠진다`);
+  const twice = overlapped(listOf('overlapped.json')).drops, off = new Set(twice.filter(one => !one.stay).map(one => one.id));
+  for (const { id, by, why, stay } of twice) if (by && !stay && why !== '큰 도형') assert.ok(!off.has(by), `${id} 대신 남는 ${by}도 빠진다`);
+  const { left, tiles } = listOf('on-road.json'), around = tile => { const [x, z] = tile.split('_').map(Number); return [0, -1, 1].flatMap(i => [0, -1, 1].map(j => `${x + i}_${z + j}`)).filter(id => index.tiles[id]); };
+  for (const [tile, rows] of Object.entries(left)) for (const { id } of rows) assert.ok(!gone.has(id), `${tile} ${id}: 남기기로 한 건물이 빠진다`);
+  for (const [tile, rows] of Object.entries(tiles)) for (const { id, why, by } of rows) if (why === '역 출입구') assert.ok(around(tile).some(near => layer(near, 'street').signals?.some(one => one.id === by)), `${id} 자리의 출입구 모형 ${by}가 ${tile} 조각과 이웃에 없다`);
   assert.deepEqual(pointedAt(drops), []);
   const [one] = drops, key = one.id.replace(/:\d+$/u, '');
   assert.equal(pointedAt([one], { [key]: { floors: 3 } }, []).length, 1);
@@ -99,4 +105,15 @@ test('길 둑에 묻힌 건물은 그려지는 땅으로 올리고, 비탈에 �
   const at = (id, x, baseY) => ({ id, baseY, ring: [[x, 0], [x + 10, 0], [x + 10, 10], [x, 0]] });
   const buildings = [at('buried', 100, 20), at('floating', 100, 40), at('sloped', 0, 22), at('level', 100, 29.5)], terrainAt = x => x >= 100 ? 30 : 20 + x / 2;
   assert.deepEqual(movedBases('0_0', { structures: { buildings } }, { terrainAt }).map(({ id, record }) => [id, record.baseY]), [['buried', 30], ['floating', 30]]);
+});
+
+test('굽고 나면 설정 없이 서게 될 건물을 하나에서 멈추지 않고 모두 찾는다', () => {
+  const at = id => ({ id: id + ':0', sourceId: id }), good = { v: 1 };
+  const found = unsetBuildings(['0_0', '1_0'], {
+    standing: id => id === '0_0' ? ['kept', 'bare', 'old', 'overlap', 'moved'].map(at) : [at('bare-2')],
+    raised: [{ key: 'new', tile: '0_0' }, { key: 'new-bad', tile: '1_0' }, { key: 'new-none', tile: '1_0' }], gone: new Set(['old']), drops: [{ id: 'overlap:0', tile: '0_0' }],
+    fresh: new Map([['new', { tile: '0_0' }], ['new-bad', { tile: '1_0' }], ['new-none', { tile: '1_0' }], ['moved', { tile: '0_0' }]]),
+    have: id => id === '0_0' ? { kept: good, moved: good } : {}, made: id => id === '0_0' ? { new: good } : { 'new-bad': {} }, valid: value => value.v === 1,
+  });
+  assert.deepEqual(found.map(one => [one.tile, one.key, one.새설정]), [['0_0', 'bare', false], ['0_0', 'moved', true], ['1_0', 'bare-2', false], ['1_0', 'new-bad', true], ['1_0', 'new-none', true]]);
 });

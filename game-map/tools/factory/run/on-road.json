@@ -1,0 +1,1649 @@
+{
+"v": 1,
+"note": "큰길 위에 적힌 건물과 지하철 출입구를 적은 건물. tiles는 뺄 도형, left는 빼지 않고 남긴 도형이다. 차선만 보임: 층수·용도·연도·대장이 모두 없고 윤곽의 절반 넘게 큰길에 든 도형 588개를 브이월드 항공 사진에서 한 채씩 보고, 차선이나 횡단보도만 보이는 것. 역 출입구: 이름이 역의 출입구인 160㎡ 이하 1층이고 20m 안에 짝이 되는 출입구 모형(by)이 있는 것.",
+"seen": "2026-12-25",
+"tiles": {
+"-10_-1": [
+ {"id": "gis_buildings/11140000171850:0", "why": "차선만 보임"}
+],
+"-10_-10": [
+ {"id": "gis_buildings/11305000031350:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031360:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031370:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031380:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031390:0", "why": "차선만 보임"}
+],
+"-10_-11": [
+ {"id": "gis_buildings/11305000031410:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031430:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031440:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031450:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000031460:0", "why": "차선만 보임"},
+ {"id": "ngii/row957141:0", "why": "역 출입구", "name": "4.19민주묘지역1번출입구", "by": "street_objects/osm-subway_entrance/5917225406"}
+],
+"-10_-12": [
+ {"id": "gis_buildings/11305000016120:0", "why": "차선만 보임"}
+],
+"-10_-13": [
+ {"id": "gis_buildings/11305000015230:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11305000015250:0", "why": "차선만 보임"},
+ {"id": "ngii/row957161:0", "why": "역 출입구", "name": "북한산우이역1번출입구", "by": "street_objects/osm-subway_entrance/5917225402"}
+],
+"-10_-2": [
+ {"id": "gis_buildings/11140000007580:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000071770:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000100730:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000158820:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000158860:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000172820:0", "why": "차선만 보임"}
+],
+"-10_-7": [
+ {"id": "ngii/row956755:0", "why": "역 출입구", "name": "북한산보국문역2번출입구", "by": "street_objects/osm-subway_entrance/5087059949"}
+],
+"-11_-1": [
+ {"id": "gis_buildings/11140000082890:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000090710:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000151550:0", "why": "차선만 보임"}
+],
+"-12_-1": [
+ {"id": "gis_buildings/11140000093280:0", "why": "차선만 보임"}
+],
+"-12_-3": [
+ {"id": "gis_buildings/11110000155400:0", "why": "차선만 보임"}
+],
+"-12_10": [
+ {"id": "gis_buildings/11650000006480:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000180500:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000203180:0", "why": "차선만 보임"}
+],
+"-12_4": [
+ {"id": "gis_buildings/11170000258060:0", "why": "역 출입구", "name": "서빙고역1번출구", "by": "street_objects/osm-subway_entrance/3406517417"}
+],
+"-12_6": [
+ {"id": "ngii/row953652:0", "why": "역 출입구", "name": "구반포역2번출입구", "by": "street_objects/osm-subway_entrance/3413867729"},
+ {"id": "ngii/row953653:0", "why": "역 출입구", "name": "구반포역3번출입구", "by": "street_objects/osm-subway_entrance/3413867730"}
+],
+"-12_8": [
+ {"id": "ngii/row955864:0", "why": "역 출입구", "name": "내방역4번출입구", "by": "street_objects/osm-subway_entrance/3401300627"},
+ {"id": "ngii/row955866:0", "why": "역 출입구", "name": "내방역2번출입구", "by": "street_objects/osm-subway_entrance/3401300628"},
+ {"id": "ngii/row955869:0", "why": "역 출입구", "name": "내방역6번출입구", "by": "street_objects/osm-subway_entrance/3401300625"},
+ {"id": "ngii/row955870:0", "why": "역 출입구", "name": "내방역7번출입구", "by": "street_objects/osm-subway_entrance/3401300624"}
+],
+"-13_-2": [
+ {"id": "gis_buildings/11110000207020:0", "why": "차선만 보임"}
+],
+"-13_0": [
+ {"id": "gis_buildings/11140000202730:0", "why": "차선만 보임"}
+],
+"-13_10": [
+ {"id": "gis_buildings/11620000178060:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000178720:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000178760:0", "why": "차선만 보임"}
+],
+"-13_4": [
+ {"id": "gis_buildings/11170000255270:0", "why": "역 출입구", "name": "이촌역2번출입구", "by": "street_objects/osm-subway_entrance/3403175975"},
+ {"id": "gis_buildings/11170000258150:0", "why": "역 출입구", "name": "이촌역3-1번출입구", "by": "street_objects/osm-subway_entrance/5272944237"},
+ {"id": "gis_buildings/11170000258190:0", "why": "역 출입구", "name": "이촌역3번출입구", "by": "street_objects/osm-subway_entrance/3403175976"}
+],
+"-13_6": [
+ {"id": "ngii/row953655:0", "why": "역 출입구", "name": "동작역6번출입구", "by": "street_objects/osm-subway_entrance/3401123574"},
+ {"id": "ngii/row953657:0", "why": "역 출입구", "name": "동작역8번출입구", "by": "street_objects/osm-subway_entrance/3401123576"},
+ {"id": "ngii/row953658:0", "why": "역 출입구", "name": "동작역9번출입구", "by": "street_objects/osm-subway_entrance/3408485097"}
+],
+"-13_8": [
+ {"id": "gis_buildings/11650000036530:0", "why": "차선만 보임"},
+ {"id": "ngii/row955845:0", "why": "역 출입구", "name": "이수역7번출입구", "by": "street_objects/osm-subway_entrance/3401296506"},
+ {"id": "ngii/row955846:0", "why": "역 출입구", "name": "이수역6번출입구", "by": "street_objects/osm-subway_entrance/3401296508"},
+ {"id": "ngii/row955849:0", "why": "역 출입구", "name": "이수역12번출입구", "by": "street_objects/osm-subway_entrance/3401296507"},
+ {"id": "ngii/row955851:0", "why": "역 출입구", "name": "이수역3번출입구", "by": "street_objects/osm-subway_entrance/3401296510"},
+ {"id": "ngii/row955855:0", "why": "역 출입구", "name": "총신대입구역1번출입구", "by": "street_objects/osm-subway_entrance/3401296515"}
+],
+"-13_9": [
+ {"id": "gis_buildings/11620000200210:0", "why": "역 출입구", "name": "사당역6번출입구", "by": "street_objects/osm-subway_entrance/3403175987"},
+ {"id": "ngii/row955793:0", "why": "역 출입구", "name": "사당역1번출입구", "by": "street_objects/osm-subway_entrance/3403175989"},
+ {"id": "ngii/row955794:0", "why": "역 출입구", "name": "사당역2번출입구", "by": "street_objects/osm-subway_entrance/3403175990"},
+ {"id": "ngii/row955795:0", "why": "역 출입구", "name": "사당역3번출입구", "by": "street_objects/osm-subway_entrance/3403175991"},
+ {"id": "ngii/row955797:0", "why": "역 출입구", "name": "사당역7번출입구", "by": "street_objects/osm-subway_entrance/3403175986"},
+ {"id": "ngii/row955799:0", "why": "역 출입구", "name": "사당역13번출입구", "by": "street_objects/osm-subway_entrance/3403175983"},
+ {"id": "ngii/row955895:0", "why": "역 출입구", "name": "사당역14번출입구", "by": "street_objects/osm-subway_entrance/3403175984"}
+],
+"-14_4": [
+ {"id": "gis_buildings/11170000238760:0", "why": "역 출입구", "name": "이촌역5번출입구", "by": "street_objects/osm-subway_entrance/3403175974"},
+ {"id": "gis_buildings/11170000241590:0", "why": "역 출입구", "name": "이촌역1번출입구", "by": "street_objects/osm-subway_entrance/3403175973"}
+],
+"-14_5": [
+ {"id": "ngii/row954092:0", "why": "역 출입구", "name": "흑석역2번출입구", "by": "street_objects/osm-subway_entrance/3401120488"},
+ {"id": "ngii/row954093:0", "why": "역 출입구", "name": "흑석역3번출입구", "by": "street_objects/osm-subway_entrance/3401120489"}
+],
+"-14_6": [
+ {"id": "gis_buildings/11590000010260:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000079830:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000096190:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000118930:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000125000:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000130200:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000142880:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000146980:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000165200:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000175510:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000178750:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000181690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000189000:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000226770:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000231250:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000262790:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000288070:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000300420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000308570:0", "why": "차선만 보임"}
+],
+"-14_8": [
+ {"id": "gis_buildings/11590000212220:0", "why": "차선만 보임"},
+ {"id": "ngii/row955841:0", "why": "역 출입구", "name": "남성역3번출입구", "by": "street_objects/osm-subway_entrance/3401294940"}
+],
+"-14_9": [
+ {"id": "gis_buildings/11620000211640:0", "why": "역 출입구", "name": "낙성대역7번출입구", "by": "street_objects/osm-subway_entrance/3404830251"},
+ {"id": "gis_buildings/11620000211650:0", "why": "역 출입구", "name": "낙성대역2번출입구", "by": "street_objects/osm-subway_entrance/3404830253"},
+ {"id": "ngii/row955809:0", "why": "역 출입구", "name": "낙성대역8번출입구", "by": "street_objects/osm-subway_entrance/3404830252"}
+],
+"-15_5": [
+ {"id": "gis_buildings/11590000066710:0", "why": "차선만 보임"},
+ {"id": "ngii/row953682:0", "why": "역 출입구", "name": "노들역2번출입구", "by": "street_objects/osm-subway_entrance/3396422899"},
+ {"id": "ngii/row953683:0", "why": "역 출입구", "name": "노들역4번출입구", "by": "street_objects/osm-subway_entrance/3396422900"},
+ {"id": "ngii/row953684:0", "why": "역 출입구", "name": "노들역3번출입구", "by": "street_objects/osm-subway_entrance/3396422901"},
+ {"id": "ngii/row954091:0", "why": "역 출입구", "name": "흑석역1번출입구", "by": "street_objects/osm-subway_entrance/3401120491"},
+ {"id": "ngii/row954094:0", "why": "역 출입구", "name": "흑석역4번출입구", "by": "street_objects/osm-subway_entrance/3401120490"}
+],
+"-15_7": [
+ {"id": "ngii/row955879:0", "why": "역 출입구", "name": "숭실대입구역3번출입구", "by": "street_objects/osm-subway_entrance/3401294935"},
+ {"id": "ngii/row955881:0", "why": "역 출입구", "name": "숭실대입구역1번출입구", "by": "street_objects/osm-subway_entrance/3401294937"},
+ {"id": "ngii/row955882:0", "why": "역 출입구", "name": "숭실대입구역4번출입구", "by": "street_objects/osm-subway_entrance/3401294936"}
+],
+"-15_8": [
+ {"id": "gis_buildings/11620000248420:0", "why": "역 출입구", "name": "서울대입구역7번출입구", "by": "street_objects/osm-subway_entrance/3404830010"},
+ {"id": "gis_buildings/11620000248530:0", "why": "역 출입구", "name": "서울대입구역8번출입구", "by": "street_objects/osm-subway_entrance/3404830011"}
+],
+"-15_9": [
+ {"id": "gis_buildings/11620000207790:0", "why": "역 출입구", "name": "낙성대역3번출입구", "by": "street_objects/osm-subway_entrance/3404830258"},
+ {"id": "gis_buildings/11620000211490:0", "why": "역 출입구", "name": "낙성대역6번출입구", "by": "street_objects/osm-subway_entrance/3404830255"},
+ {"id": "gis_buildings/11620000211510:0", "why": "역 출입구", "name": "낙성대역4번출입구", "by": "street_objects/osm-subway_entrance/3404830257"},
+ {"id": "gis_buildings/11620000258140:0", "why": "역 출입구", "name": "서울대입구역1번출입구", "by": "street_objects/osm-subway_entrance/3404830015"}
+],
+"-16_10": [
+ {"id": "gis_buildings/11620000020620:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000020630:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000020640:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000064570:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000064690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000064700:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000064710:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000064890:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000064900:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085210:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085220:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085250:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085260:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085400:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085470:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11620000085480:0", "why": "차선만 보임"},
+ {"id": "ngii/row955788:0", "why": "역 출입구", "name": "관악산역1번출입구", "by": "street_objects/osm-subway_entrance/9776585978"}
+],
+"-16_5": [
+ {"id": "gis_buildings/11590000068790:0", "why": "역 출입구", "name": "노량진역3번출입구", "by": "street_objects/osm-subway_entrance/3396422894"},
+ {"id": "gis_buildings/11590000285420:0", "why": "역 출입구", "name": "노량진역1번출구", "by": "street_objects/osm-subway_entrance/6264751423"},
+ {"id": "ngii/row953680:0", "why": "역 출입구", "name": "노들역1번출입구", "by": "street_objects/osm-subway_entrance/3396422897"},
+ {"id": "ngii/row953681:0", "why": "역 출입구", "name": "노들역5번출입구", "by": "street_objects/osm-subway_entrance/3396422898"}
+],
+"-16_6": [
+ {"id": "gis_buildings/11590000102530:0", "why": "차선만 보임"},
+ {"id": "ngii/row953660:0", "why": "역 출입구", "name": "상도역2번출입구", "by": "street_objects/osm-subway_entrance/3401294929"},
+ {"id": "ngii/row953661:0", "why": "역 출입구", "name": "상도역5번출입구", "by": "street_objects/osm-subway_entrance/3401294933"},
+ {"id": "ngii/row953663:0", "why": "역 출입구", "name": "상도역4번출입구", "by": "street_objects/osm-subway_entrance/3401294932"}
+],
+"-16_8": [
+ {"id": "gis_buildings/11620000251890:0", "why": "역 출입구", "name": "서울대입구역5번출입구", "by": "street_objects/osm-subway_entrance/3404830009"},
+ {"id": "gis_buildings/11620000251900:0", "why": "역 출입구", "name": "서울대입구역6번출입구", "by": "street_objects/osm-subway_entrance/3404830008"},
+ {"id": "gis_buildings/11620000251940:0", "why": "역 출입구", "name": "서울대입구역4번출입구", "by": "street_objects/osm-subway_entrance/3404830012"},
+ {"id": "gis_buildings/11620000378180:0", "why": "역 출입구", "name": "봉천역5번출입구", "by": "street_objects/osm-subway_entrance/3404827602"},
+ {"id": "gis_buildings/11620000378630:0", "why": "역 출입구", "name": "봉천역6번출입구", "by": "street_objects/osm-subway_entrance/3404827601"},
+ {"id": "gis_buildings/11620000378650:0", "why": "역 출입구", "name": "봉천역2번출입구", "by": "street_objects/osm-subway_entrance/3404827603"},
+ {"id": "gis_buildings/11620000378660:0", "why": "역 출입구", "name": "봉천역1번출입구", "by": "street_objects/osm-subway_entrance/3404827604"}
+],
+"-16_9": [
+ {"id": "gis_buildings/11620000251930:0", "why": "역 출입구", "name": "서울대입구역2번출입구", "by": "street_objects/osm-subway_entrance/3404830014"},
+ {"id": "gis_buildings/11620000251950:0", "why": "역 출입구", "name": "서울대입구역3번출입구", "by": "street_objects/osm-subway_entrance/3404830013"}
+],
+"-17_-5": [
+ {"id": "ngii/row954030:0", "why": "역 출입구", "name": "녹번역1번출입구", "by": "street_objects/osm-subway_entrance/3403538897"},
+ {"id": "ngii/row954034:0", "why": "역 출입구", "name": "녹번역2번출입구", "by": "street_objects/osm-subway_entrance/3403538901"}
+],
+"-17_-7": [
+ {"id": "ngii/row954053:0", "why": "역 출입구", "name": "독바위역1번출입구", "by": "street_objects/osm-subway_entrance/3401440828"}
+],
+"-17_3": [
+ {"id": "ngii/row953734:0", "why": "역 출입구", "name": "여의나루역1번출입구", "by": "street_objects/osm-subway_entrance/3403232530"},
+ {"id": "ngii/row953735:0", "why": "역 출입구", "name": "여의나루역2번출입구", "by": "street_objects/osm-subway_entrance/3403232529"},
+ {"id": "ngii/row953736:0", "why": "역 출입구", "name": "여의나루역4번출입구", "by": "street_objects/osm-subway_entrance/3403232531"}
+],
+"-17_5": [
+ {"id": "ngii/row953688:0", "why": "역 출입구", "name": "노량진역8번출입구", "by": "street_objects/osm-subway_entrance/3396422895"},
+ {"id": "ngii/row953690:0", "why": "역 출입구", "name": "노량진역6번출입구", "by": "street_objects/osm-subway_entrance/3396415991"},
+ {"id": "ngii/row953695:0", "why": "역 출입구", "name": "노량진역9번출입구", "by": "street_objects/osm-subway_entrance/8208979816"}
+],
+"-17_6": [
+ {"id": "gis_buildings/11590000210750:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000286760:0", "why": "차선만 보임"},
+ {"id": "ngii/row953669:0", "why": "역 출입구", "name": "장승배기역6번출입구", "by": "street_objects/osm-subway_entrance/3401292650"},
+ {"id": "ngii/row953670:0", "why": "역 출입구", "name": "장승배기역1번출입구", "by": "street_objects/osm-subway_entrance/3401292649"},
+ {"id": "ngii/row953671:0", "why": "역 출입구", "name": "장승배기역2번출입구", "by": "street_objects/osm-subway_entrance/3401292648"}
+],
+"-17_7": [
+ {"id": "gis_buildings/11590000173560:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000241130:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11590000295820:0", "why": "차선만 보임"}
+],
+"-17_8": [
+ {"id": "gis_buildings/11620000356960:0", "why": "역 출입구", "name": "봉천역3번출입구", "by": "street_objects/osm-subway_entrance/3404827605"},
+ {"id": "gis_buildings/11620000362980:0", "why": "역 출입구", "name": "봉천역4번출입구", "by": "street_objects/osm-subway_entrance/3090581870"}
+],
+"-18_-1": [
+ {"id": "gis_buildings/11410000417770:0", "why": "차선만 보임"}
+],
+"-18_-6": [
+ {"id": "gis_buildings/11380000276420:0", "why": "역 출입구", "name": "역촌역2번출입구", "by": "street_objects/osm-subway_entrance/3401440818"},
+ {"id": "gis_buildings/11380000333810:0", "why": "역 출입구", "name": "역촌역4번출입구", "by": "street_objects/osm-subway_entrance/3401440816"}
+],
+"-18_-7": [
+ {"id": "gis_buildings/11380000202640:0", "why": "역 출입구", "name": "연신내역4번출입구", "by": "street_objects/osm-subway_entrance/3401440834"},
+ {"id": "gis_buildings/11380000202670:0", "why": "역 출입구", "name": "연신내역2번출입구", "by": "street_objects/osm-subway_entrance/3401440830"},
+ {"id": "gis_buildings/11380000275300:0", "why": "역 출입구", "name": "연신내역5번출입구", "by": "street_objects/osm-subway_entrance/3401440835"}
+],
+"-18_-8": [
+ {"id": "gis_buildings/11380000202650:0", "why": "역 출입구", "name": "연신내역 1번 출구", "by": "street_objects/osm-subway_entrance/3401440829"},
+ {"id": "gis_buildings/11380000202660:0", "why": "역 출입구", "name": "연신내역7번출입구", "by": "street_objects/osm-subway_entrance/3401440831"}
+],
+"-18_3": [
+ {"id": "gis_buildings/11560000239390:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11560000239530:0", "why": "차선만 보임"}
+],
+"-18_4": [
+ {"id": "gis_buildings/11560000076110:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11560000076120:0", "why": "차선만 보임"},
+ {"id": "ngii/row953698:0", "why": "역 출입구", "name": "샛강역4번출입구", "by": "street_objects/osm-subway_entrance/3396415985"},
+ {"id": "ngii/row953699:0", "why": "역 출입구", "name": "샛강역2번출입구", "by": "street_objects/osm-subway_entrance/3396415988"},
+ {"id": "ngii/row953700:0", "why": "역 출입구", "name": "샛강역3번출입구", "by": "street_objects/osm-subway_entrance/3396415987"},
+ {"id": "ngii/row954078:0", "why": "역 출입구", "name": "샛강역1번출입구", "by": "street_objects/osm-subway_entrance/3396415986"}
+],
+"-18_5": [
+ {"id": "ngii/row953687:0", "why": "역 출입구", "name": "대방역5번출입구", "by": "street_objects/osm-subway_entrance/3404991283"}
+],
+"-18_6": [
+ {"id": "ngii/row953674:0", "why": "역 출입구", "name": "서울지방병무청역1번출입구", "by": "street_objects/osm-subway_entrance/9787649497"},
+ {"id": "ngii/row953675:0", "why": "역 출입구", "name": "서울지방병무청역2번출입구", "by": "street_objects/osm-subway_entrance/9787649496"},
+ {"id": "ngii/row955887:0", "why": "역 출입구", "name": "신대방삼거리역3번출입구", "by": "street_objects/osm-subway_entrance/3401292054"}
+],
+"-18_7": [
+ {"id": "ngii/row955871:0", "why": "역 출입구", "name": "당곡역1번출입구", "by": "street_objects/osm-subway_entrance/9787649491"},
+ {"id": "ngii/row955876:0", "why": "역 출입구", "name": "보라매병원역2번출입구", "by": "street_objects/osm-subway_entrance/9787649492"},
+ {"id": "ngii/row955877:0", "why": "역 출입구", "name": "보라매병원역1번출입구", "by": "street_objects/osm-subway_entrance/9787649493"}
+],
+"-18_8": [
+ {"id": "gis_buildings/11620000364520:0", "why": "역 출입구", "name": "신림역3번출입구", "by": "street_objects/osm-subway_entrance/3404820999"},
+ {"id": "gis_buildings/11620000364530:0", "why": "역 출입구", "name": "신림역2번출입구", "by": "street_objects/osm-subway_entrance/3404821001"},
+ {"id": "gis_buildings/11620000364540:0", "why": "역 출입구", "name": "신림역1번출입구", "by": "street_objects/osm-subway_entrance/3404821000"},
+ {"id": "gis_buildings/11620000364550:0", "why": "역 출입구", "name": "신림역6번출입구", "by": "street_objects/osm-subway_entrance/3404820996"},
+ {"id": "gis_buildings/11620000364570:0", "why": "역 출입구", "name": "신림역5번출입구", "by": "street_objects/osm-subway_entrance/3404820997"}
+],
+"-19_-10": [
+ {"id": "gis_buildings/11380000359690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11380000364220:0", "why": "역 출입구", "name": "구파발역1번출입구", "by": "street_objects/osm-subway_entrance/3403538895"}
+],
+"-19_-3": [
+ {"id": "gis_buildings/11380000103870:0", "why": "역 출입구", "name": "증산역3번출입구", "by": "street_objects/osm-subway_entrance/3401440805"},
+ {"id": "gis_buildings/11380000103880:0", "why": "역 출입구", "name": "증산역2번출입구", "by": "street_objects/osm-subway_entrance/3401440806"},
+ {"id": "gis_buildings/11380000103890:0", "why": "역 출입구", "name": "증산역1번출입구", "by": "street_objects/osm-subway_entrance/3401440804"},
+ {"id": "gis_buildings/11380000103900:0", "why": "역 출입구", "name": "증산역4번출입구", "by": "street_objects/osm-subway_entrance/3401440803"}
+],
+"-19_-5": [
+ {"id": "gis_buildings/11380000202190:0", "why": "역 출입구", "name": "응암역3번출입구", "by": "street_objects/osm-subway_entrance/3401440813"},
+ {"id": "ngii/row954027:0", "why": "역 출입구", "name": "응암역2번출입구", "by": "street_objects/osm-subway_entrance/3401440812"}
+],
+"-19_-7": [
+ {"id": "gis_buildings/11380000202600:0", "why": "역 출입구", "name": "구산역3번출입구", "by": "street_objects/osm-subway_entrance/3401440838"},
+ {"id": "gis_buildings/11380000202610:0", "why": "역 출입구", "name": "구산역1번출입구", "by": "street_objects/osm-subway_entrance/3401440836"}
+],
+"-19_-9": [
+ {"id": "gis_buildings/11380000359570:0", "why": "역 출입구", "name": "구파발역3번출입구", "by": "street_objects/osm-subway_entrance/3403538894"},
+ {"id": "gis_buildings/11380000359680:0", "why": "역 출입구", "name": "구파발역2번출입구", "by": "street_objects/osm-subway_entrance/3403538893"}
+],
+"-19_12": [
+ {"id": "gis_buildings/11545000152440:0", "why": "차선만 보임"}
+],
+"-19_3": [
+ {"id": "gis_buildings/11560000247420:0", "why": "역 출입구", "name": "국회의사당역4번출입구", "by": "street_objects/osm-subway_entrance/3355353493"},
+ {"id": "gis_buildings/11560000247550:0", "why": "역 출입구", "name": "국회의사당역3번출입구", "by": "street_objects/osm-subway_entrance/3380540193"},
+ {"id": "gis_buildings/11560000247690:0", "why": "역 출입구", "name": "국회의사당역1번출입구", "by": "street_objects/osm-subway_entrance/3396415978"},
+ {"id": "gis_buildings/11560000247700:0", "why": "역 출입구", "name": "국회의사당역2번출입구", "by": "street_objects/osm-subway_entrance/3380540293"},
+ {"id": "gis_buildings/11560000248090:0", "why": "역 출입구", "name": "국회의사당역5번출입구", "by": "street_objects/osm-subway_entrance/3380540294"}
+],
+"-19_6": [
+ {"id": "ngii/row953650:0", "why": "역 출입구", "name": "신풍역1번출입구", "by": "street_objects/osm-subway_entrance/3401287160"}
+],
+"-1_-6": [
+ {"id": "gis_buildings/11260000073500:0", "why": "차선만 보임"}
+],
+"-1_4": [
+ {"id": "ngii/row962902:0", "why": "역 출입구", "name": "몽촌토성역1번출입구", "by": "street_objects/osm-subway_entrance/5873076167"},
+ {"id": "ngii/row962903:0", "why": "역 출입구", "name": "몽촌토성역5번출입구", "by": "street_objects/osm-subway_entrance/3401171488"}
+],
+"-1_6": [
+ {"id": "gis_buildings/11710000096540:0", "why": "역 출입구", "name": "송파역1번출입구", "by": "street_objects/osm-subway_entrance/3401171607"},
+ {"id": "gis_buildings/11710000096550:0", "why": "역 출입구", "name": "송파역2번출입구", "by": "street_objects/osm-subway_entrance/3401171608"},
+ {"id": "ngii/row962848:0", "why": "역 출입구", "name": "석촌역6번출입구", "by": "street_objects/osm-subway_entrance/3401171604"},
+ {"id": "ngii/row962851:0", "why": "역 출입구", "name": "석촌역7번출입구", "by": "street_objects/osm-subway_entrance/3401171605"},
+ {"id": "ngii/row962852:0", "why": "역 출입구", "name": "석촌역3번출입구", "by": "street_objects/osm-subway_entrance/3401171601"},
+ {"id": "ngii/row962855:0", "why": "역 출입구", "name": "석촌역2번출입구", "by": "street_objects/osm-subway_entrance/3401171600"},
+ {"id": "ngii/row964798:0", "why": "역 출입구", "name": "송파역4번출입구", "by": "street_objects/osm-subway_entrance/3401171610"},
+ {"id": "ngii/row964833:0", "why": "역 출입구", "name": "송파역3번출입구", "by": "street_objects/osm-subway_entrance/3401171609"}
+],
+"-1_9": [
+ {"id": "gis_buildings/11680000089590:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000093190:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000108500:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000267650:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000285690:0", "why": "차선만 보임"}
+],
+"-20_11": [
+ {"id": "gis_buildings/11545000104180:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000160510:0", "why": "차선만 보임"}
+],
+"-20_12": [
+ {"id": "gis_buildings/11545000013910:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000028000:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000042800:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000078020:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000078550:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000082700:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000089370:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000102620:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000160600:0", "why": "차선만 보임"}
+],
+"-20_13": [
+ {"id": "gis_buildings/11545000044450:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000067500:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000098870:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000125380:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000150810:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000169150:0", "why": "차선만 보임"}
+],
+"-20_3": [
+ {"id": "ngii/row953757:0", "why": "역 출입구", "name": "당산역9번출입구", "by": "street_objects/osm-subway_entrance/8217973921"}
+],
+"-20_4": [
+ {"id": "gis_buildings/11560000075000:0", "why": "차선만 보임"},
+ {"id": "ngii/row953697:0", "why": "역 출입구", "name": "영등포역5번출입구", "by": "street_objects/osm-subway_entrance/3404991290"}
+],
+"-20_6": [
+ {"id": "ngii/row953646:0", "why": "역 출입구", "name": "신풍역3번출입구", "by": "street_objects/osm-subway_entrance/3401287158"}
+],
+"-20_8": [
+ {"id": "gis_buildings/11530000203760:0", "why": "차선만 보임"}
+],
+"-21_-3": [
+ {"id": "gis_buildings/11440000000430:0", "why": "역 출입구", "name": "디지털미디어시티역8번출입구", "by": "street_objects/osm-subway_entrance/3401440801"},
+ {"id": "gis_buildings/11440000000770:0", "why": "역 출입구", "name": "디지털미디어시티역9번출입구", "by": "street_objects/osm-subway_entrance/3401440802"}
+],
+"-21_12": [
+ {"id": "gis_buildings/11545000030700:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000051810:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000092560:0", "why": "차선만 보임"}
+],
+"-21_13": [
+ {"id": "gis_buildings/11545000042360:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000100520:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000149020:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000154580:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000172210:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11545000176330:0", "why": "차선만 보임"}
+],
+"-21_3": [
+ {"id": "gis_buildings/11560000044080:0", "why": "역 출입구", "name": "영등포구청역2번출입구", "by": "street_objects/osm-subway_entrance/3403318814"},
+ {"id": "ngii/row953722:0", "why": "역 출입구", "name": "영등포구청역1번출입구", "by": "street_objects/osm-subway_entrance/3403318812"},
+ {"id": "ngii/row953724:0", "why": "역 출입구", "name": "영등포구청역7번출입구", "by": "street_objects/osm-subway_entrance/3403318811"}
+],
+"-21_5": [
+ {"id": "gis_buildings/11530000028850:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000028860:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000028870:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000028880:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000028890:0", "why": "차선만 보임"}
+],
+"-21_7": [
+ {"id": "gis_buildings/11560000268440:0", "why": "역 출입구", "name": "대림역10번출입구", "by": "street_objects/osm-subway_entrance/3401285415"},
+ {"id": "ngii/row954562:0", "why": "역 출입구", "name": "대림역11번출입구", "by": "street_objects/osm-subway_entrance/3401285417"}
+],
+"-22_-4": [
+ {"id": "gis_buildings/11380000004510:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11380000004520:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11380000015830:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11380000018410:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11380000018430:0", "why": "차선만 보임"}
+],
+"-22_1": [
+ {"id": "gis_buildings/11560000061800:0", "why": "차선만 보임"},
+ {"id": "ngii/row953810:0", "why": "역 출입구", "name": "신목동역1번출입구", "by": "street_objects/osm-subway_entrance/3396415955"}
+],
+"-22_5": [
+ {"id": "gis_buildings/11530000049320:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000049330:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000049340:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000049350:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000049410:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000049450:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11530000052580:0", "why": "차선만 보임"}
+],
+"-22_8": [
+ {"id": "ngii/row955813:0", "why": "역 출입구", "name": "가산디지털단지역4번출입구", "by": "street_objects/osm-subway_entrance/3192369180"}
+],
+"-22_9": [
+ {"id": "ngii/row955814:0", "why": "역 출입구", "name": "가산디지털단지역5번출입구", "by": "street_objects/osm-subway_entrance/3192369182"},
+ {"id": "ngii/row955816:0", "why": "역 출입구", "name": "가산디지털단지역7번출입구", "by": "street_objects/osm-subway_entrance/3191735345"}
+],
+"-23_1": [
+ {"id": "gis_buildings/11470000214470:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000217600:0", "why": "역 출입구", "name": "염창역2번출입구", "by": "street_objects/osm-subway_entrance/3396415951"},
+ {"id": "gis_buildings/11500000217610:0", "why": "역 출입구", "name": "염창역1번출입구", "by": "street_objects/osm-subway_entrance/3396415950"},
+ {"id": "ngii/row953812:0", "why": "역 출입구", "name": "염창역4번출입구", "by": "street_objects/osm-subway_entrance/3396415953"},
+ {"id": "ngii/row953813:0", "why": "역 출입구", "name": "염창역3번출입구", "by": "street_objects/osm-subway_entrance/3396415952"}
+],
+"-23_3": [
+ {"id": "gis_buildings/11470000148780:0", "why": "역 출입구", "name": "오목교역1번출구", "by": "street_objects/osm-subway_entrance/3403358377"}
+],
+"-23_4": [
+ {"id": "ngii/row953731:0", "why": "역 출입구", "name": "오목교역5번출입구", "by": "street_objects/osm-subway_entrance/3403358374"}
+],
+"-24_-1": [
+ {"id": "ngii/row953852:0", "why": "역 출입구", "name": "가양역3번출입구", "by": "street_objects/osm-subway_entrance/3396415932"},
+ {"id": "ngii/row953853:0", "why": "역 출입구", "name": "가양역4번출입구", "by": "street_objects/osm-subway_entrance/3396415933"},
+ {"id": "ngii/row953854:0", "why": "역 출입구", "name": "가양역5번출입구", "by": "street_objects/osm-subway_entrance/3396415934"}
+],
+"-24_0": [
+ {"id": "ngii/row952880:0", "why": "역 출입구", "name": "증미역4번출입구", "by": "street_objects/osm-subway_entrance/3396415940"},
+ {"id": "ngii/row952881:0", "why": "역 출입구", "name": "증미역1번출입구", "by": "street_objects/osm-subway_entrance/3396415939"},
+ {"id": "ngii/row952882:0", "why": "역 출입구", "name": "증미역3번출입구", "by": "street_objects/osm-subway_entrance/3396415941"},
+ {"id": "ngii/row952883:0", "why": "역 출입구", "name": "증미역2번출입구", "by": "street_objects/osm-subway_entrance/3396415942"}
+],
+"-24_7": [
+ {"id": "gis_buildings/11530000156120:0", "why": "차선만 보임"}
+],
+"-25_-1": [
+ {"id": "ngii/row953856:0", "why": "역 출입구", "name": "가양역7번출입구", "by": "street_objects/osm-subway_entrance/3396415936"},
+ {"id": "ngii/row953857:0", "why": "역 출입구", "name": "가양역8번출입구", "by": "street_objects/osm-subway_entrance/3396415937"},
+ {"id": "ngii/row953859:0", "why": "역 출입구", "name": "가양역2번출입구", "by": "street_objects/osm-subway_entrance/3396415931"},
+ {"id": "ngii/row953860:0", "why": "역 출입구", "name": "가양역1번출입구", "by": "street_objects/osm-subway_entrance/3396415938"}
+],
+"-26_-1": [
+ {"id": "gis_buildings/11500000125900:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000126560:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000126580:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000127290:0", "why": "차선만 보임"}
+],
+"-26_0": [
+ {"id": "gis_buildings/11500000117180:0", "why": "차선만 보임"},
+ {"id": "ngii/row949483:0", "why": "역 출입구", "name": "발산역5번출입구", "by": "street_objects/osm-subway_entrance/3403526282"}
+],
+"-26_1": [
+ {"id": "gis_buildings/11500000057690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000068190:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000071050:0", "why": "차선만 보임"},
+ {"id": "ngii/row949098:0", "why": "역 출입구", "name": "우장산역1번출입구", "by": "street_objects/osm-subway_entrance/3403498032"},
+ {"id": "ngii/row949099:0", "why": "역 출입구", "name": "우장산역2번출입구", "by": "street_objects/osm-subway_entrance/3403498031"}
+],
+"-26_8": [
+ {"id": "gis_buildings/11530000244640:0", "why": "역 출입구", "name": "천왕역3번출입구", "by": "street_objects/osm-subway_entrance/3401277107"},
+ {"id": "ngii/row955860:0", "why": "역 출입구", "name": "천왕역1번출입구", "by": "street_objects/osm-subway_entrance/3401277105"}
+],
+"-27_-1": [
+ {"id": "gis_buildings/11500000111280:0", "why": "역 출입구", "name": "마곡나루역1번출입구", "by": "street_objects/osm-subway_entrance/3396415921"},
+ {"id": "gis_buildings/11500000136110:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000138150:0", "why": "차선만 보임"},
+ {"id": "ngii/row948100:0", "why": "역 출입구", "name": "마곡역7번출입구", "by": "street_objects/osm-subway_entrance/4603040883"},
+ {"id": "ngii/row948710:0", "why": "역 출입구", "name": "마곡역3번출입구", "by": "street_objects/osm-subway_entrance/8074882725"},
+ {"id": "ngii/row948713:0", "why": "역 출입구", "name": "마곡역4번출입구", "by": "street_objects/osm-subway_entrance/8074882724"},
+ {"id": "ngii/row948714:0", "why": "역 출입구", "name": "마곡역6번출입구", "by": "street_objects/osm-subway_entrance/4603040882"},
+ {"id": "ngii/row948731:0", "why": "역 출입구", "name": "마곡역5번출입구", "by": "street_objects/osm-subway_entrance/8074882723"},
+ {"id": "ngii/row948832:0", "why": "역 출입구", "name": "마곡역1번출입구", "by": "street_objects/osm-subway_entrance/4603040884"},
+ {"id": "ngii/row949014:0", "why": "역 출입구", "name": "마곡나루역2번출입구", "by": "street_objects/osm-subway_entrance/5968926276"},
+ {"id": "ngii/row949042:0", "why": "역 출입구", "name": "마곡나루역5번출입구", "by": "street_objects/osm-subway_entrance/5968926279"},
+ {"id": "ngii/row949043:0", "why": "역 출입구", "name": "마곡나루역4번출입구", "by": "street_objects/osm-subway_entrance/5968926278"},
+ {"id": "ngii/row949045:0", "why": "역 출입구", "name": "마곡나루역3번출입구", "by": "street_objects/osm-subway_entrance/5968926277"}
+],
+"-27_-2": [
+ {"id": "gis_buildings/11500000188520:0", "why": "차선만 보임"}
+],
+"-27_5": [
+ {"id": "gis_buildings/11470000178420:0", "why": "차선만 보임"}
+],
+"-27_7": [
+ {"id": "ngii/row955874:0", "why": "역 출입구", "name": "온수역2번출입구", "by": "street_objects/osm-subway_entrance/3401272853"}
+],
+"-28_-1": [
+ {"id": "gis_buildings/11500000167760:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000173970:0", "why": "차선만 보임"},
+ {"id": "ngii/row948587:0", "why": "역 출입구", "name": "신방화역6번출입구", "by": "street_objects/osm-subway_entrance/3396415917"},
+ {"id": "ngii/row948593:0", "why": "역 출입구", "name": "신방화역7번출입구", "by": "street_objects/osm-subway_entrance/3396415916"},
+ {"id": "ngii/row948787:0", "why": "역 출입구", "name": "신방화역5번출입구", "by": "street_objects/osm-subway_entrance/3396415919"}
+],
+"-28_-2": [
+ {"id": "ngii/row948786:0", "why": "역 출입구", "name": "신방화역3번출입구", "by": "street_objects/osm-subway_entrance/3396415915"},
+ {"id": "ngii/row948788:0", "why": "역 출입구", "name": "신방화역4번출입구", "by": "street_objects/osm-subway_entrance/3396415918"},
+ {"id": "ngii/row948815:0", "why": "역 출입구", "name": "신방화역1번출입구", "by": "street_objects/osm-subway_entrance/3235365150"},
+ {"id": "ngii/row948816:0", "why": "역 출입구", "name": "신방화역2번출입구", "by": "street_objects/osm-subway_entrance/3396415914"},
+ {"id": "ngii/row948828:0", "why": "역 출입구", "name": "신방화역8번출입구", "by": "street_objects/osm-subway_entrance/3235365152"}
+],
+"-28_1": [
+ {"id": "gis_buildings/11500000102080:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000102110:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000102120:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000102160:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000102180:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000104190:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000104250:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000104420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000104460:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11500000104890:0", "why": "차선만 보임"}
+],
+"-28_7": [
+ {"id": "gis_buildings/11530000259700:0", "why": "역 출입구", "name": "온수역5번출입구", "by": "street_objects/osm-subway_entrance/3401272852"}
+],
+"-29_-1": [
+ {"id": "gis_buildings/11500000136180:0", "why": "역 출입구", "name": "송정역1번출입구", "by": "street_objects/osm-subway_entrance/3403538936"},
+ {"id": "gis_buildings/11500000175500:0", "why": "역 출입구", "name": "김포공항역4번출입구", "by": "street_objects/osm-subway_entrance/3396415906"},
+ {"id": "ngii/row948599:0", "why": "역 출입구", "name": "공항시장역4번출입구", "by": "street_objects/osm-subway_entrance/3396415908"},
+ {"id": "ngii/row948600:0", "why": "역 출입구", "name": "공항시장역2번출입구", "by": "street_objects/osm-subway_entrance/3396415910"},
+ {"id": "ngii/row948601:0", "why": "역 출입구", "name": "공항시장역1번출입구", "by": "street_objects/osm-subway_entrance/3396415907"},
+ {"id": "ngii/row948602:0", "why": "역 출입구", "name": "공항시장역3번출입구", "by": "street_objects/osm-subway_entrance/3396415911"},
+ {"id": "ngii/row948683:0", "why": "역 출입구", "name": "김포공항역3번출입구", "by": "street_objects/osm-subway_entrance/3396415904"}
+],
+"-29_-2": [
+ {"id": "gis_buildings/11500000195140:0", "why": "역 출입구", "name": "개화산역 2번 출구", "by": "street_objects/osm-subway_entrance/3403547103"}
+],
+"-2_-7": [
+ {"id": "gis_buildings/11260000071120:0", "why": "차선만 보임"}
+],
+"-2_1": [
+ {"id": "ngii/row962962:0", "why": "역 출입구", "name": "광나루역4번출입구", "by": "street_objects/osm-subway_entrance/3402953811"}
+],
+"-2_10": [
+ {"id": "gis_buildings/11680000015080:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000041860:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000045590:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000093280:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000112410:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000117740:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000134610:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000151670:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000152650:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000156400:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000167210:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000188060:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000193100:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000195450:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000200150:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000222060:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000222350:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000245940:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000254610:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000268900:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000270790:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000272190:0", "why": "차선만 보임"}
+],
+"-2_5": [
+ {"id": "ngii/row958640:0", "why": "역 출입구", "name": "잠실역6번출입구", "by": "street_objects/osm-subway_entrance/3401171595"},
+ {"id": "ngii/row958641:0", "why": "역 출입구", "name": "잠실역7번출입구", "by": "street_objects/osm-subway_entrance/357880576"},
+ {"id": "ngii/row958656:0", "why": "역 출입구", "name": "잠실역5번출입구", "by": "street_objects/osm-subway_entrance/3401171594"},
+ {"id": "ngii/row962505:0", "why": "역 출입구", "name": "잠실역2번출입구", "by": "street_objects/osm-subway_entrance/3401171490"},
+ {"id": "ngii/row962878:0", "why": "역 출입구", "name": "잠실역4번출입구", "by": "street_objects/osm-subway_entrance/3401171593"},
+ {"id": "ngii/row962879:0", "why": "역 출입구", "name": "잠실역3번출입구", "by": "street_objects/osm-subway_entrance/3401171492"},
+ {"id": "ngii/row962880:0", "why": "역 출입구", "name": "잠실역2-1번출입구", "by": "street_objects/osm-subway_entrance/3401171491"},
+ {"id": "ngii/row962881:0", "why": "역 출입구", "name": "잠실역1번출입구", "by": "street_objects/osm-subway_entrance/3401171489"},
+ {"id": "ngii/row962882:0", "why": "역 출입구", "name": "잠실역8번출입구", "by": "street_objects/osm-subway_entrance/3413847626"},
+ {"id": "ngii/row962883:0", "why": "역 출입구", "name": "잠실역11번출입구", "by": "street_objects/osm-subway_entrance/3401171597"},
+ {"id": "ngii/row962884:0", "why": "역 출입구", "name": "잠실역10번출입구", "by": "street_objects/osm-subway_entrance/3401171598"}
+],
+"-2_6": [
+ {"id": "ngii/row957352:0", "why": "역 출입구", "name": "석촌고분역3번출입구", "by": "street_objects/osm-subway_entrance/6102706791"},
+ {"id": "ngii/row957354:0", "why": "역 출입구", "name": "석촌고분역1번출입구", "by": "street_objects/osm-subway_entrance/6102706793"}
+],
+"-2_8": [
+ {"id": "gis_buildings/11680000022340:0", "why": "차선만 보임"},
+ {"id": "ngii/row964874:0", "why": "역 출입구", "name": "수서역6번출입구", "by": "street_objects/osm-subway_entrance/3404838218"},
+ {"id": "ngii/row964875:0", "why": "역 출입구", "name": "수서역5번출입구", "by": "street_objects/osm-subway_entrance/3404838217"},
+ {"id": "ngii/row964877:0", "why": "역 출입구", "name": "수서역1번출입구", "by": "street_objects/osm-subway_entrance/3404838219"},
+ {"id": "ngii/row964878:0", "why": "역 출입구", "name": "수서역1-1번출입구", "by": "street_objects/osm-subway_entrance/3404838220"}
+],
+"-2_9": [
+ {"id": "gis_buildings/11680000062750:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000156000:0", "why": "차선만 보임"}
+],
+"-3_-1": [
+ {"id": "ngii/row963325:0", "why": "역 출입구", "name": "중곡역4번출입구", "by": "street_objects/osm-subway_entrance/3401335739"}
+],
+"-3_-14": [
+ {"id": "gis_buildings/11350000361820:0", "why": "차선만 보임"}
+],
+"-3_-2": [
+ {"id": "ngii/row963133:0", "why": "역 출입구", "name": "용마산역1번출입구", "by": "street_objects/osm-subway_entrance/3401335741"},
+ {"id": "ngii/row963134:0", "why": "역 출입구", "name": "용마산역3번출입구", "by": "street_objects/osm-subway_entrance/3401335740"}
+],
+"-3_-3": [
+ {"id": "gis_buildings/11260000135960:0", "why": "역 출입구", "name": "사가정역2번출입구", "by": "street_objects/osm-subway_entrance/3401340638"},
+ {"id": "gis_buildings/11260000261430:0", "why": "역 출입구", "name": "사가정역1번출입구", "by": "street_objects/osm-subway_entrance/3401340639"},
+ {"id": "gis_buildings/11260000261490:0", "why": "역 출입구", "name": "사가정역3번출입구", "by": "street_objects/osm-subway_entrance/3401340636"},
+ {"id": "ngii/row963162:0", "why": "역 출입구", "name": "사가정역4번출입구", "by": "street_objects/osm-subway_entrance/8230068953"}
+],
+"-3_-8": [
+ {"id": "gis_buildings/11260000009260:0", "why": "역 출입구", "name": "화랑대역7번출입구", "by": "street_objects/osm-subway_entrance/3401296528"},
+ {"id": "gis_buildings/11350000488380:0", "why": "역 출입구", "name": "화랑대역3번출입구", "by": "street_objects/osm-subway_entrance/3401296525"}
+],
+"-3_0": [
+ {"id": "ngii/row962992:0", "why": "역 출입구", "name": "아차산역1번출입구", "by": "street_objects/osm-subway_entrance/3402958228"}
+],
+"-3_10": [
+ {"id": "gis_buildings/11650000131830:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000224670:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000029570:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000036870:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000112010:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000148420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000200770:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000206290:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000254100:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000258920:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000265980:0", "why": "차선만 보임"}
+],
+"-3_11": [
+ {"id": "gis_buildings/11650000198940:0", "why": "차선만 보임"}
+],
+"-3_5": [
+ {"id": "gis_buildings/11710000143480:0", "why": "역 출입구", "name": "잠실새내역1번출입구", "by": "street_objects/osm-subway_entrance/3404877581"},
+ {"id": "ngii/row958733:0", "why": "역 출입구", "name": "잠실새내역6번출입구", "by": "street_objects/osm-subway_entrance/3404877574"},
+ {"id": "ngii/row958735:0", "why": "역 출입구", "name": "잠실새내역5번출입구", "by": "street_objects/osm-subway_entrance/4650887402"},
+ {"id": "ngii/row958754:0", "why": "역 출입구", "name": "잠실새내역8번출입구", "by": "street_objects/osm-subway_entrance/3404877580"},
+ {"id": "ngii/row958756:0", "why": "역 출입구", "name": "잠실새내역7번출입구", "by": "street_objects/osm-subway_entrance/3404877576"},
+ {"id": "ngii/row958776:0", "why": "역 출입구", "name": "잠실새내역2번출입구", "by": "street_objects/osm-subway_entrance/3404877577"},
+ {"id": "ngii/row962513:0", "why": "역 출입구", "name": "잠실새내역3번출입구", "by": "street_objects/osm-subway_entrance/3404877578"},
+ {"id": "ngii/row962514:0", "why": "역 출입구", "name": "잠실새내역4번출입구", "by": "street_objects/osm-subway_entrance/3404877579"}
+],
+"-3_8": [
+ {"id": "ngii/row965027:0", "why": "역 출입구", "name": "일원역3번출입구", "by": "street_objects/osm-subway_entrance/3404838209"},
+ {"id": "ngii/row965028:0", "why": "역 출입구", "name": "일원역2번출입구", "by": "street_objects/osm-subway_entrance/3404838208"},
+ {"id": "ngii/row965030:0", "why": "역 출입구", "name": "일원역1번출입구", "by": "street_objects/osm-subway_entrance/3404838207"}
+],
+"-4_-13": [
+ {"id": "gis_buildings/11350000354970:0", "why": "차선만 보임"}
+],
+"-4_-5": [
+ {"id": "gis_buildings/11260000031210:0", "why": "역 출입구", "name": "중화역3번출입구", "by": "street_objects/osm-subway_entrance/3401367561"}
+],
+"-4_-7": [
+ {"id": "gis_buildings/11350000495750:0", "why": "역 출입구", "name": "태릉입구역7번출입구", "by": "street_objects/osm-subway_entrance/3401296531"},
+ {"id": "ngii/row963239:0", "why": "역 출입구", "name": "먹골역2번출입구", "by": "street_objects/osm-subway_entrance/3401382926"},
+ {"id": "ngii/row963241:0", "why": "역 출입구", "name": "먹골역7번출입구", "by": "street_objects/osm-subway_entrance/3401382921"},
+ {"id": "ngii/row963262:0", "why": "역 출입구", "name": "태릉입구역6번출입구", "by": "street_objects/osm-subway_entrance/3401296530"}
+],
+"-4_-8": [
+ {"id": "ngii/row963276:0", "why": "역 출입구", "name": "공릉역4번출입구", "by": "street_objects/osm-subway_entrance/3401383829"}
+],
+"-4_0": [
+ {"id": "ngii/row963023:0", "why": "역 출입구", "name": "군자역4번출입구", "by": "street_objects/osm-subway_entrance/3401335731"},
+ {"id": "ngii/row963027:0", "why": "역 출입구", "name": "군자역1번출입구", "by": "street_objects/osm-subway_entrance/3401335728"}
+],
+"-4_5": [
+ {"id": "ngii/row955991:0", "why": "역 출입구", "name": "종합운동장역1번출입구", "by": "street_objects/osm-subway_entrance/3404875705"},
+ {"id": "ngii/row957678:0", "why": "역 출입구", "name": "종합운동장역2번출입구", "by": "street_objects/osm-subway_entrance/3404875704"},
+ {"id": "ngii/row957680:0", "why": "역 출입구", "name": "종합운동장역9번출입구", "by": "street_objects/osm-subway_entrance/6033315006"},
+ {"id": "ngii/row957684:0", "why": "역 출입구", "name": "종합운동장역8번출입구", "by": "street_objects/osm-subway_entrance/3404875703"},
+ {"id": "ngii/row957738:0", "why": "역 출입구", "name": "종합운동장역5번출입구", "by": "street_objects/osm-subway_entrance/3404875700"},
+ {"id": "ngii/row957739:0", "why": "역 출입구", "name": "종합운동장역7번출입구", "by": "street_objects/osm-subway_entrance/3404875699"},
+ {"id": "ngii/row957740:0", "why": "역 출입구", "name": "종합운동장역3번출입구", "by": "street_objects/osm-subway_entrance/3404875701"},
+ {"id": "ngii/row957741:0", "why": "역 출입구", "name": "종합운동장역6번출입구", "by": "street_objects/osm-subway_entrance/3404875698"},
+ {"id": "ngii/row957742:0", "why": "역 출입구", "name": "종합운동장역4번출입구", "by": "street_objects/osm-subway_entrance/3404875702"}
+],
+"-4_7": [
+ {"id": "ngii/row964982:0", "why": "역 출입구", "name": "대청역7번출입구", "by": "street_objects/osm-subway_entrance/3404838201"},
+ {"id": "ngii/row964983:0", "why": "역 출입구", "name": "대청역8번출입구", "by": "street_objects/osm-subway_entrance/3404838202"},
+ {"id": "ngii/row964984:0", "why": "역 출입구", "name": "대청역1번출입구", "by": "street_objects/osm-subway_entrance/3404838199"},
+ {"id": "ngii/row964985:0", "why": "역 출입구", "name": "대청역2번출입구", "by": "street_objects/osm-subway_entrance/3404838200"},
+ {"id": "ngii/row964994:0", "why": "역 출입구", "name": "대모산입구역3번출입구", "by": "street_objects/osm-subway_entrance/3408209825"},
+ {"id": "ngii/row965003:0", "why": "역 출입구", "name": "대모산입구역7번출입구", "by": "street_objects/osm-subway_entrance/3408209829"}
+],
+"-5_-1": [
+ {"id": "ngii/row963047:0", "why": "역 출입구", "name": "장한평역3번출입구", "by": "street_objects/osm-subway_entrance/3402966106"}
+],
+"-5_-11": [
+ {"id": "ngii/row963298:0", "why": "역 출입구", "name": "중계역6번출입구", "by": "street_objects/osm-subway_entrance/3401391017"}
+],
+"-5_-7": [
+ {"id": "ngii/row963251:0", "why": "역 출입구", "name": "석계역4번출입구", "by": "street_objects/osm-subway_entrance/3401296544"}
+],
+"-5_1": [
+ {"id": "gis_buildings/11215000265640:0", "why": "차선만 보임"}
+],
+"-5_5": [
+ {"id": "gis_buildings/11680000120250:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000169380:0", "why": "차선만 보임"}
+],
+"-5_8": [
+ {"id": "gis_buildings/11680000033250:0", "why": "역 출입구", "name": "개포동역8번출입구", "by": "street_objects/osm-subway_entrance/3408209834"},
+ {"id": "gis_buildings/11680000107170:0", "why": "역 출입구", "name": "개포동역5번출입구", "by": "street_objects/osm-subway_entrance/3408209838"},
+ {"id": "ngii/row965005:0", "why": "역 출입구", "name": "개포동역4번출입구", "by": "street_objects/osm-subway_entrance/3408209836"},
+ {"id": "ngii/row965008:0", "why": "역 출입구", "name": "개포동역2번출입구", "by": "street_objects/osm-subway_entrance/3408209832"},
+ {"id": "ngii/row965009:0", "why": "역 출입구", "name": "개포동역3번출입구", "by": "street_objects/osm-subway_entrance/3408209837"},
+ {"id": "ngii/row965010:0", "why": "역 출입구", "name": "개포동역1번출입구", "by": "street_objects/osm-subway_entrance/3408209833"}
+],
+"-6_-1": [
+ {"id": "ngii/row963097:0", "why": "역 출입구", "name": "답십리역5번출입구", "by": "street_objects/osm-subway_entrance/3402983943"},
+ {"id": "ngii/row963099:0", "why": "역 출입구", "name": "답십리역6번출입구", "by": "street_objects/osm-subway_entrance/3402983944"},
+ {"id": "ngii/row963100:0", "why": "역 출입구", "name": "답십리역3번출입구", "by": "street_objects/osm-subway_entrance/3402983942"}
+],
+"-6_-10": [
+ {"id": "gis_buildings/11320000186400:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11320000186420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11320000186460:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11320000186620:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11320000186860:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11320000187210:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11350000405570:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11350000411320:0", "why": "차선만 보임"}
+],
+"-6_-12": [
+ {"id": "gis_buildings/11320000131980:0", "why": "차선만 보임"},
+ {"id": "ngii/row963308:0", "why": "역 출입구", "name": "노원역3번출입구", "by": "street_objects/osm-subway_entrance/3401392477"},
+ {"id": "ngii/row963309:0", "why": "역 출입구", "name": "노원역8번출입구", "by": "street_objects/osm-subway_entrance/3401392478"}
+],
+"-6_-2": [
+ {"id": "gis_buildings/11230000144630:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000144660:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000144670:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000298700:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000298720:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000362550:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000362850:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11230000363010:0", "why": "차선만 보임"},
+ {"id": "ngii/row963104:0", "why": "역 출입구", "name": "답십리역1번출입구", "by": "street_objects/osm-subway_entrance/3402983945"}
+],
+"-6_-8": [
+ {"id": "gis_buildings/11290000117390:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11290000124680:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11290000126240:0", "why": "차선만 보임"}
+],
+"-6_-9": [
+ {"id": "gis_buildings/11350000413250:0", "why": "차선만 보임"}
+],
+"-6_11": [
+ {"id": "gis_buildings/11650000083970:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000105940:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000131490:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000139290:0", "why": "차선만 보임"}
+],
+"-6_12": [
+ {"id": "gis_buildings/11650000017430:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000039950:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000063690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000142540:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000157970:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000176200:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000198430:0", "why": "차선만 보임"},
+ {"id": "ngii/row964856:0", "why": "역 출입구", "name": "청계산입구역2번출입구", "by": "street_objects/osm-subway_entrance/3408315044"},
+ {"id": "ngii/row964857:0", "why": "역 출입구", "name": "청계산입구역1번출입구", "by": "street_objects/osm-subway_entrance/3408315043"}
+],
+"-6_2": [
+ {"id": "gis_buildings/11215000137890:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11215000251830:0", "why": "차선만 보임"}
+],
+"-6_5": [
+ {"id": "gis_buildings/11680000190280:0", "why": "차선만 보임"}
+],
+"-6_8": [
+ {"id": "ngii/row965012:0", "why": "역 출입구", "name": "구룡역4번출입구", "by": "street_objects/osm-subway_entrance/3408217525"},
+ {"id": "ngii/row965026:0", "why": "역 출입구", "name": "구룡역1번출입구", "by": "street_objects/osm-subway_entrance/3408217526"}
+],
+"-7_-3": [
+ {"id": "gis_buildings/11230000121000:0", "why": "역 출입구", "name": "청량리역1번출입구", "by": "street_objects/osm-subway_entrance/3404991236"},
+ {"id": "gis_buildings/11230000138590:0", "why": "역 출입구", "name": "청량리역3번출입구", "by": "street_objects/osm-subway_entrance/3404991233"},
+ {"id": "gis_buildings/11230000138600:0", "why": "역 출입구", "name": "청량리역 4번출구", "by": "street_objects/osm-subway_entrance/3404991234"},
+ {"id": "gis_buildings/11230000139490:0", "why": "역 출입구", "name": "청량리역 2번출구", "by": "street_objects/osm-subway_entrance/3404991232"},
+ {"id": "ngii/row962570:0", "why": "역 출입구", "name": "청량리역5번출입구", "by": "street_objects/osm-subway_entrance/3404991235"}
+],
+"-7_0": [
+ {"id": "ngii/B0010000000ROJ8VD:0", "why": "역 출입구", "name": "한양대역1번출입구", "by": "street_objects/osm-subway_entrance/1981058749"}
+],
+"-7_1": [
+ {"id": "ngii/row962958:0", "why": "역 출입구", "name": "서울숲역2번출입구", "by": "street_objects/osm-subway_entrance/3408229359"},
+ {"id": "ngii/row962959:0", "why": "역 출입구", "name": "서울숲역3번출입구", "by": "street_objects/osm-subway_entrance/3408229360"},
+ {"id": "ngii/row962960:0", "why": "역 출입구", "name": "서울숲역1번출입구", "by": "street_objects/osm-subway_entrance/3408229358"},
+ {"id": "ngii/row962961:0", "why": "역 출입구", "name": "서울숲역4번출입구", "by": "street_objects/osm-subway_entrance/3408229357"}
+],
+"-7_11": [
+ {"id": "gis_buildings/11650000016630:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000032210:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000043620:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000065600:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000066010:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000105190:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000133650:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000186690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000210300:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000213980:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000218160:0", "why": "차선만 보임"}
+],
+"-7_2": [
+ {"id": "gis_buildings/11200000413530:0", "why": "차선만 보임"}
+],
+"-8_-7": [
+ {"id": "ngii/row963244:0", "why": "역 출입구", "name": "미아사거리역3번출입구", "by": "street_objects/osm-subway_entrance/3401490103"}
+],
+"-8_1": [
+ {"id": "gis_buildings/11200000420610:0", "why": "차선만 보임"}
+],
+"-8_11": [
+ {"id": "gis_buildings/11650000121940:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000133790:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000193810:0", "why": "차선만 보임"}
+],
+"-8_2": [
+ {"id": "gis_buildings/11680000238880:0", "why": "차선만 보임"}
+],
+"-9_-1": [
+ {"id": "gis_buildings/11140000002630:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000024800:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000027820:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000048230:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000049620:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000073420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000081780:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000091280:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000091680:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000116200:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000130820:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000156800:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000172100:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000188750:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11140000204980:0", "why": "차선만 보임"}
+],
+"-9_-10": [
+ {"id": "ngii/row963290:0", "why": "역 출입구", "name": "수유역1번출입구", "by": "street_objects/osm-subway_entrance/3401474885"},
+ {"id": "ngii/row963291:0", "why": "역 출입구", "name": "수유역2번출입구", "by": "street_objects/osm-subway_entrance/3401474886"},
+ {"id": "ngii/row963293:0", "why": "역 출입구", "name": "수유역8번출입구", "by": "street_objects/osm-subway_entrance/3401474883"},
+ {"id": "ngii/row963294:0", "why": "역 출입구", "name": "수유역3번출입구", "by": "street_objects/osm-subway_entrance/3401474887"}
+],
+"-9_-3": [
+ {"id": "gis_buildings/11230000121010:0", "why": "차선만 보임"}
+],
+"-9_0": [
+ {"id": "gis_buildings/11200000299990:0", "why": "차선만 보임"}
+],
+"-9_11": [
+ {"id": "gis_buildings/11650000015330:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000061880:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000071140:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000072360:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000091990:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000097960:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000104690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000114320:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000116160:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000121890:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000130380:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000132130:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000140010:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000160180:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000182660:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000190500:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000211810:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000217240:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000220260:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000225860:0", "why": "차선만 보임"}
+],
+"-9_6": [
+ {"id": "gis_buildings/11650000031300:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000038370:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000059350:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000088630:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000090110:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000110880:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000140100:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000164860:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000174410:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000214310:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000221520:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11650000230450:0", "why": "차선만 보임"}
+],
+"0_10": [
+ {"id": "gis_buildings/11680000030670:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000130220:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000004730:0", "why": "역 출입구", "name": "복정역4번출입구", "by": "street_objects/osm-subway_entrance/3401171628"}
+],
+"0_2": [
+ {"id": "ngii/row962944:0", "why": "역 출입구", "name": "천호역6번출입구", "by": "street_objects/osm-subway_entrance/3396455852"},
+ {"id": "ngii/row962945:0", "why": "역 출입구", "name": "천호역8번출입구", "by": "street_objects/osm-subway_entrance/3396455847"},
+ {"id": "ngii/row962946:0", "why": "역 출입구", "name": "천호역7번출입구", "by": "street_objects/osm-subway_entrance/3396455848"},
+ {"id": "ngii/row962948:0", "why": "역 출입구", "name": "천호역9번출입구", "by": "street_objects/osm-subway_entrance/3396455849"},
+ {"id": "ngii/row962949:0", "why": "역 출입구", "name": "천호역10번출입구", "by": "street_objects/osm-subway_entrance/3396455850"},
+ {"id": "ngii/row962952:0", "why": "역 출입구", "name": "천호역3번출입구", "by": "street_objects/osm-subway_entrance/3396455845"},
+ {"id": "ngii/row962953:0", "why": "역 출입구", "name": "천호역2번출입구", "by": "street_objects/osm-subway_entrance/3396455844"}
+],
+"0_5": [
+ {"id": "ngii/row962863:0", "why": "역 출입구", "name": "방이역4번출입구", "by": "street_objects/osm-subway_entrance/3401442200"}
+],
+"0_7": [
+ {"id": "gis_buildings/11710000051360:0", "why": "역 출입구", "name": "가락시장역5번출입구", "by": "street_objects/osm-subway_entrance/3401171615"},
+ {"id": "gis_buildings/11710000051370:0", "why": "역 출입구", "name": "가락시장역1번출입구", "by": "street_objects/osm-subway_entrance/3401171611"},
+ {"id": "gis_buildings/11710000051380:0", "why": "역 출입구", "name": "가락시장역4번출입구", "by": "street_objects/osm-subway_entrance/3401171614"},
+ {"id": "gis_buildings/11710000051390:0", "why": "역 출입구", "name": "가락시장역6번출입구", "by": "street_objects/osm-subway_entrance/3401171616"},
+ {"id": "gis_buildings/11710000051410:0", "why": "역 출입구", "name": "가락시장역7번출입구", "by": "street_objects/osm-subway_entrance/3401171617"},
+ {"id": "gis_buildings/11710000051440:0", "why": "역 출입구", "name": "가락시장역3번출입구", "by": "street_objects/osm-subway_entrance/3401171613"},
+ {"id": "ngii/row964887:0", "why": "역 출입구", "name": "가락시장역8번출입구", "by": "street_objects/osm-subway_entrance/3401171618"},
+ {"id": "ngii/row964919:0", "why": "역 출입구", "name": "경찰병원역2번출입구", "by": "street_objects/osm-subway_entrance/3404838222"}
+],
+"0_8": [
+ {"id": "ngii/row964870:0", "why": "역 출입구", "name": "문정역2번출입구", "by": "street_objects/osm-subway_entrance/3401171620"},
+ {"id": "ngii/row964873:0", "why": "역 출입구", "name": "문정역3번출입구", "by": "street_objects/osm-subway_entrance/3401171619"}
+],
+"0_9": [
+ {"id": "gis_buildings/11680000059420:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11680000107000:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000017050:0", "why": "역 출입구", "name": "장지역3번출입구", "by": "street_objects/osm-subway_entrance/3401171626"},
+ {"id": "gis_buildings/11710000017060:0", "why": "역 출입구", "name": "장지역2번출입구", "by": "street_objects/osm-subway_entrance/3401171624"},
+ {"id": "gis_buildings/11710000017070:0", "why": "역 출입구", "name": "장지역1번출입구", "by": "street_objects/osm-subway_entrance/3401171623"},
+ {"id": "gis_buildings/11710000051450:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051460:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051470:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051480:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051490:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051500:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051630:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051640:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051660:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051690:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000051720:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000052450:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000052730:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000053230:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000061340:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000061380:0", "why": "차선만 보임"}
+],
+"1_-1": [
+ {"id": "gis_buildings/11740000032490:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11740000032500:0", "why": "차선만 보임"}
+],
+"1_0": [
+ {"id": "ngii/row962805:0", "why": "역 출입구", "name": "암사역사공원역2번출입구", "by": "street_objects/osm-subway_entrance/12121814692"},
+ {"id": "ngii/row962983:0", "why": "역 출입구", "name": "암사역1번출입구", "by": "street_objects/osm-subway_entrance/3396455839"},
+ {"id": "ngii/row962984:0", "why": "역 출입구", "name": "암사역4번출입구", "by": "street_objects/osm-subway_entrance/3396455840"},
+ {"id": "ngii/row963324:0", "why": "역 출입구", "name": "암사역사공원역3번출입구", "by": "street_objects/osm-subway_entrance/12121814691"}
+],
+"1_10": [
+ {"id": "gis_buildings/11710000004710:0", "why": "역 출입구", "name": "복정역2번출입구", "by": "street_objects/osm-subway_entrance/3401171630"},
+ {"id": "gis_buildings/11710000004720:0", "why": "역 출입구", "name": "복정역1번출입구", "by": "street_objects/osm-subway_entrance/3401171627"}
+],
+"1_2": [
+ {"id": "ngii/row962939:0", "why": "역 출입구", "name": "강동역4번출입구", "by": "street_objects/osm-subway_entrance/3401499302"}
+],
+"1_4": [
+ {"id": "gis_buildings/11710000273490:0", "why": "역 출입구", "name": "올림픽공원역2번출입구", "by": "street_objects/osm-subway_entrance/3401446010"}
+],
+"1_6": [
+ {"id": "ngii/row962824:0", "why": "역 출입구", "name": "오금역1번출입구", "by": "street_objects/osm-subway_entrance/3401436586"}
+],
+"1_9": [
+ {"id": "gis_buildings/11710000019040:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000019400:0", "why": "차선만 보임"}
+],
+"2_-1": [
+ {"id": "gis_buildings/11740000031390:0", "why": "차선만 보임"}
+],
+"2_0": [
+ {"id": "gis_buildings/11740000002990:0", "why": "차선만 보임"},
+ {"id": "ngii/row962806:0", "why": "역 출입구", "name": "암사역사공원역1번출입구", "by": "street_objects/osm-subway_entrance/12121814693"}
+],
+"2_1": [
+ {"id": "ngii/row962967:0", "why": "역 출입구", "name": "굽은다리역1번출입구", "by": "street_objects/osm-subway_entrance/3401477830"},
+ {"id": "ngii/row962969:0", "why": "역 출입구", "name": "굽은다리역2번출입구", "by": "street_objects/osm-subway_entrance/3401477828"}
+],
+"2_3": [
+ {"id": "ngii/row962930:0", "why": "역 출입구", "name": "중앙보훈병원역1번출입구", "by": "street_objects/osm-subway_entrance/6102706365"}
+],
+"2_4": [
+ {"id": "ngii/row962907:0", "why": "역 출입구", "name": "둔촌오륜역2번출입구", "by": "street_objects/osm-subway_entrance/6102706371"},
+ {"id": "ngii/row962908:0", "why": "역 출입구", "name": "둔촌오륜역1번출입구", "by": "street_objects/osm-subway_entrance/6102706372"}
+],
+"2_9": [
+ {"id": "gis_buildings/11710000004800:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000004810:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000005010:0", "why": "차선만 보임"}
+],
+"3_0": [
+ {"id": "ngii/row962998:0", "why": "역 출입구", "name": "고덕역5번출입구", "by": "street_objects/osm-subway_entrance/3401477823"},
+ {"id": "ngii/row962999:0", "why": "역 출입구", "name": "고덕역4번출입구", "by": "street_objects/osm-subway_entrance/3401477822"}
+],
+"3_3": [
+ {"id": "ngii/row962931:0", "why": "역 출입구", "name": "중앙보훈병원역3번출입구", "by": "street_objects/osm-subway_entrance/6102706363"},
+ {"id": "ngii/row962932:0", "why": "역 출입구", "name": "중앙보훈병원역2번출입구", "by": "street_objects/osm-subway_entrance/6102706364"}
+],
+"3_7": [
+ {"id": "gis_buildings/11710000005370:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000006880:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11710000066270:0", "why": "역 출입구", "name": "마천역2번출입구", "by": "street_objects/osm-subway_entrance/3401426631"}
+],
+"4_-1": [
+ {"id": "gis_buildings/11740000040240:0", "why": "차선만 보임"}
+],
+"4_0": [
+ {"id": "ngii/row963011:0", "why": "역 출입구", "name": "상일동역7번출입구", "by": "street_objects/osm-subway_entrance/7095480805"},
+ {"id": "ngii/row963014:0", "why": "역 출입구", "name": "상일동역6번출입구", "by": "street_objects/osm-subway_entrance/7095480807"},
+ {"id": "ngii/row963015:0", "why": "역 출입구", "name": "상일동역2번출입구", "by": "street_objects/osm-subway_entrance/7095480806"},
+ {"id": "ngii/row963016:0", "why": "역 출입구", "name": "상일동역5번출입구", "by": "street_objects/osm-subway_entrance/3401453804"},
+ {"id": "ngii/row963017:0", "why": "역 출입구", "name": "상일동역3번출입구", "by": "street_objects/osm-subway_entrance/7095480808"},
+ {"id": "ngii/row963018:0", "why": "역 출입구", "name": "상일동역4번출입구", "by": "street_objects/osm-subway_entrance/3401453803"}
+],
+"5_0": [
+ {"id": "ngii/row962811:0", "why": "역 출입구", "name": "강일역2번출입구", "by": "street_objects/osm-subway_entrance/8566458078"},
+ {"id": "ngii/row963019:0", "why": "역 출입구", "name": "강일역3번출입구", "by": "street_objects/osm-subway_entrance/8566458079"}
+],
+"5_1": [
+ {"id": "gis_buildings/11740000230040:0", "why": "차선만 보임"}
+],
+"6_1": [
+ {"id": "gis_buildings/11740000195660:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11740000232100:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11740000232110:0", "why": "차선만 보임"},
+ {"id": "gis_buildings/11740000232120:0", "why": "차선만 보임"}
+]
+},
+"left": {
+"-10_-10": [
+ {"id": "gis_buildings/11305000021530:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-10_-11": [
+ {"id": "gis_buildings/11305000021580:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000162090:0", "why": "2층 이상", "name": "4.19민주묘지역 1번출구"}
+],
+"-10_-12": [
+ {"id": "gis_buildings/11320000029210:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-10_-4": [
+ {"id": "gis_buildings/11290000429140:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11290000433820:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-10_-6": [
+ {"id": "gis_buildings/11290000357210:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-10_7": [
+ {"id": "gis_buildings/11650000227060:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_-1": [
+ {"id": "gis_buildings/11140000068310:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000069850:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000183960:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000199890:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_-2": [
+ {"id": "gis_buildings/11110000087560:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11110000087590:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11110000087600:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11110000087610:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_-3": [
+ {"id": "gis_buildings/11110000150580:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_2": [
+ {"id": "gis_buildings/11170000151690:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_4": [
+ {"id": "gis_buildings/11170000258900:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_6": [
+ {"id": "gis_buildings/11650000034900:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-11_7": [
+ {"id": "gis_buildings/11650000111330:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-12_-1": [
+ {"id": "gis_buildings/11140000014840:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000018160:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-12_4": [
+ {"id": "gis_buildings/11170000259390:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-13_-1": [
+ {"id": "gis_buildings/11140000092550:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-13_-2": [
+ {"id": "gis_buildings/11110000206970:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-13_6": [
+ {"id": "ngii/row953654:0", "why": "넓은 역사 건물", "name": "동작역5번출입구"},
+ {"id": "ngii/row953656:0", "why": "출입구 모형 없음", "name": "동작역7번출입구"}
+],
+"-13_8": [
+ {"id": "gis_buildings/11650000042680:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11650000077730:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11650000115390:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "ngii/row955843:0", "why": "넓은 역사 건물", "name": "이수역9번출입구"}
+],
+"-13_9": [
+ {"id": "gis_buildings/11590000136610:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000199970:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000200010:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000200280:0", "why": "2층 이상", "name": "사당역4번출입구"},
+ {"id": "ngii/row954826:0", "why": "출입구 모형 없음", "name": "사당역4번출구"},
+ {"id": "ngii/row954899:0", "why": "출입구 모형 없음", "name": "사당역4번출구"},
+ {"id": "ngii/row955680:0", "why": "출입구 모형 없음", "name": "사당역9번출구앞"}
+],
+"-14_-1": [
+ {"id": "gis_buildings/11140000058420:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000170530:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_0": [
+ {"id": "gis_buildings/11170000062670:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_1": [
+ {"id": "gis_buildings/11170000014350:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11170000057900:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_2": [
+ {"id": "gis_buildings/11170000186740:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_3": [
+ {"id": "gis_buildings/11170000181190:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11170000181560:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11170000186180:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_4": [
+ {"id": "gis_buildings/11170000242510:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11170000242520:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_6": [
+ {"id": "gis_buildings/11590000037680:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11590000053550:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11590000184540:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11590000260920:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11590000278490:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_8": [
+ {"id": "gis_buildings/11590000027160:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-14_9": [
+ {"id": "gis_buildings/11620000211660:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-15_1": [
+ {"id": "gis_buildings/11440000117150:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-15_8": [
+ {"id": "gis_buildings/11620000202980:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000228790:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000241800:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-16_-4": [
+ {"id": "gis_buildings/11410000501950:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-16_0": [
+ {"id": "gis_buildings/11410000347130:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_-3": [
+ {"id": "gis_buildings/11410000585690:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_-6": [
+ {"id": "gis_buildings/11380000031470:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11380000087400:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_0": [
+ {"id": "gis_buildings/11440000203020:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_10": [
+ {"id": "gis_buildings/11620000009070:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000075220:0", "why": "출입구 모형 없음", "name": "서울대벤처타운역.삼성동시장입구"}
+],
+"-17_11": [
+ {"id": "gis_buildings/11620000047600:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11620000047610:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_2": [
+ {"id": "gis_buildings/11440000131730:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11440000229340:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_5": [
+ {"id": "gis_buildings/11590000076540:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_6": [
+ {"id": "gis_buildings/11590000257550:0", "why": "2층 이상", "name": "7호선장승배기역2번출구"},
+ {"id": "gis_buildings/11590000265540:0", "why": "출입구 모형 없음", "name": "장승배기역 5번출구"}
+],
+"-17_7": [
+ {"id": "gis_buildings/11590000066540:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-17_8": [
+ {"id": "gis_buildings/11620000296680:0", "why": "2층 이상", "name": "봉천역 3번출구"}
+],
+"-18_-3": [
+ {"id": "gis_buildings/11410000629610:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-18_-4": [
+ {"id": "gis_buildings/11380000176130:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-18_-5": [
+ {"id": "gis_buildings/11380000030870:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-18_-6": [
+ {"id": "gis_buildings/11380000031040:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-18_0": [
+ {"id": "gis_buildings/11440000073600:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11440000208700:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-18_5": [
+ {"id": "gis_buildings/11560000073880:0", "why": "넓은 역사 건물", "name": "코레일유통경인본부,대방역지하철6번출입구"},
+ {"id": "gis_buildings/11560000073910:0", "why": "2층 이상", "name": "대방역7번출구"},
+ {"id": "gis_buildings/11590000053110:0", "why": "넓은 역사 건물", "name": "대방역2번출구"},
+ {"id": "gis_buildings/11590000131130:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11590000143540:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11590000288770:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-19_-3": [
+ {"id": "gis_buildings/11380000108140:0", "why": "2층 이상", "name": "증산역 4번출구"},
+ {"id": "gis_buildings/11410000597050:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-19_-7": [
+ {"id": "gis_buildings/11380000202620:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11380000445240:0", "why": "2층 이상", "name": "연신내역 5번출구"}
+],
+"-19_3": [
+ {"id": "ngii/row953743:0", "why": "넓은 역사 건물", "name": "국회의사당역6번출입구"}
+],
+"-19_4": [
+ {"id": "gis_buildings/11560000197280:0", "why": "넓은 역사 건물", "name": "신길역3번출입구"}
+],
+"-19_7": [
+ {"id": "ngii/row955878:0", "why": "출입구 모형 없음", "name": "보라매공원역2번출입구"},
+ {"id": "ngii/row955893:0", "why": "출입구 모형 없음", "name": "보라매공원역1번출입구"}
+],
+"-19_8": [
+ {"id": "gis_buildings/11620000161850:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-19_9": [
+ {"id": "gis_buildings/11620000150250:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-1_-6": [
+ {"id": "gis_buildings/11260000073830:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-1_3": [
+ {"id": "gis_buildings/11710000118660:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-1_8": [
+ {"id": "gis_buildings/11680000103470:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000285760:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-1_9": [
+ {"id": "gis_buildings/11680000102600:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000116890:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000118530:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000131340:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000151900:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-20_-1": [
+ {"id": "gis_buildings/11440000075440:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-20_-2": [
+ {"id": "gis_buildings/11440000079040:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11440000226150:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11440000294130:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-20_-3": [
+ {"id": "gis_buildings/11410000599010:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11440000000330:0", "why": "넓은 역사 건물", "name": "디지털미디어시티역7번출입구"}
+],
+"-20_4": [
+ {"id": "gis_buildings/11560000075960:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-20_8": [
+ {"id": "gis_buildings/11530000203530:0", "why": "출입구 모형 없음", "name": "구로디지털단지역6번출구앞"}
+],
+"-21_-3": [
+ {"id": "gis_buildings/11380000018960:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-21_10": [
+ {"id": "gis_buildings/11545000172940:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11545000172950:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11545000172960:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-21_12": [
+ {"id": "gis_buildings/11545000025330:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11545000031060:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11545000087360:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11545000179440:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-21_5": [
+ {"id": "gis_buildings/11530000029930:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11530000029940:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11530000029950:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000001020:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000001030:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000001550:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000001560:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-22_-4": [
+ {"id": "gis_buildings/11380000004470:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11380000004540:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-22_0": [
+ {"id": "gis_buildings/11560000065890:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000065910:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-22_1": [
+ {"id": "gis_buildings/11470000102060:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11470000110920:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11470000204580:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044470:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044480:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044490:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044500:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044510:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044520:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11560000044530:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "ngii/row953808:0", "why": "넓은 역사 건물", "name": "신목동역2번출입구"}
+],
+"-22_10": [
+ {"id": "gis_buildings/11545000138270:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-22_5": [
+ {"id": "gis_buildings/11530000029060:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11530000030320:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-22_6": [
+ {"id": "gis_buildings/11530000029860:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11530000029870:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11530000029880:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-22_9": [
+ {"id": "gis_buildings/11545000132910:0", "why": "출입구 모형 없음", "name": "가산디지털단지역9번출구"}
+],
+"-23_1": [
+ {"id": "gis_buildings/11470000139670:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11470000163150:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11500000216250:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11500000216260:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11500000217660:0", "why": "출입구 모형 없음", "name": "등촌역지하철3번출입구"},
+ {"id": "ngii/row952878:0", "why": "출입구 모형 없음", "name": "등촌역지하철4번출입구"}
+],
+"-23_6": [
+ {"id": "gis_buildings/11530000198990:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-24_-2": [
+ {"id": "gis_buildings/11440000249190:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-24_0": [
+ {"id": "ngii/row952873:0", "why": "출입구 모형 없음", "name": "등촌역지하철6번출입구"},
+ {"id": "ngii/row952874:0", "why": "출입구 모형 없음", "name": "등촌역지하철5번출입구"},
+ {"id": "ngii/row952875:0", "why": "출입구 모형 없음", "name": "등촌역지하철8번출입구"},
+ {"id": "ngii/row952877:0", "why": "출입구 모형 없음", "name": "등촌역지하철7번출입구"}
+],
+"-24_2": [
+ {"id": "gis_buildings/11470000095410:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-26_-1": [
+ {"id": "gis_buildings/11500000110870:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-26_1": [
+ {"id": "gis_buildings/11500000030770:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11500000095780:0", "why": "2층 이상", "name": "우장산역 3번출구"}
+],
+"-26_5": [
+ {"id": "gis_buildings/11470000186750:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-27_-1": [
+ {"id": "ngii/row948835:0", "why": "번호가 다른 곳에 적힘", "name": "마곡역2번출입구"}
+],
+"-27_2": [
+ {"id": "gis_buildings/11470000065190:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11470000096090:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-27_3": [
+ {"id": "gis_buildings/11470000083280:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-27_5": [
+ {"id": "gis_buildings/11470000115920:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-28_-1": [
+ {"id": "gis_buildings/11500000176210:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-2_1": [
+ {"id": "gis_buildings/11215000220520:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-2_10": [
+ {"id": "gis_buildings/11680000214700:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-2_5": [
+ {"id": "gis_buildings/11710000184350:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11710000184360:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11710000184460:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11710000184740:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11710000184750:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "ngii/B0010000000RHQSIK:0", "why": "2층 이상", "name": "서울도시철도공사잠실승무관리소,잠실역9번출구"}
+],
+"-2_8": [
+ {"id": "gis_buildings/11680000037300:0", "why": "출입구 모형 없음", "name": "수서역 5번출구"}
+],
+"-3_-1": [
+ {"id": "ngii/row963079:0", "why": "출입구 모형 없음", "name": "중곡역2번출입구"}
+],
+"-3_-14": [
+ {"id": "gis_buildings/11350000361810:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-3_-3": [
+ {"id": "gis_buildings/11260000119310:0", "why": "출입구 모형 없음", "name": "사가정역2번출구"}
+],
+"-3_-4": [
+ {"id": "gis_buildings/11260000261610:0", "why": "2층 이상", "name": "면목역3번출입구"}
+],
+"-3_-5": [
+ {"id": "gis_buildings/11260000124190:0", "why": "2층 이상", "name": "상봉역 3번출구"}
+],
+"-3_10": [
+ {"id": "gis_buildings/11680000259170:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-3_3": [
+ {"id": "gis_buildings/11215000139850:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11215000144170:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-4_-1": [
+ {"id": "gis_buildings/11215000209360:0", "why": "2층 이상", "name": "중곡역입구"}
+],
+"-4_-12": [
+ {"id": "gis_buildings/11350000299600:0", "why": "출입구 모형 없음", "name": "상계역1번출구"},
+ {"id": "gis_buildings/11350000322320:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-4_-6": [
+ {"id": "gis_buildings/11260000031000:0", "why": "2층 이상", "name": "중화역 4번출구"}
+],
+"-4_-7": [
+ {"id": "gis_buildings/11350000487680:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11350000495820:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-4_-8": [
+ {"id": "gis_buildings/11350000403190:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-4_0": [
+ {"id": "gis_buildings/11215000027580:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11215000234670:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11215000258090:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-4_1": [
+ {"id": "gis_buildings/11215000020800:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11215000100450:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-4_3": [
+ {"id": "gis_buildings/11215000138440:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-5_-7": [
+ {"id": "gis_buildings/11290000199390:0", "why": "넓은 역사 건물", "name": "석계역5번출입구"},
+ {"id": "gis_buildings/11350000479800:0", "why": "2층 이상", "name": "석계역1번출구"}
+],
+"-5_7": [
+ {"id": "gis_buildings/11680000071180:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000134140:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000184980:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000262800:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-6_-13": [
+ {"id": "gis_buildings/11350000301460:0", "why": "출입구 모형 없음", "name": "마들역6번출입구"},
+ {"id": "gis_buildings/11350000328540:0", "why": "2층 이상", "name": "마들역 3번출구"}
+],
+"-6_-4": [
+ {"id": "gis_buildings/11230000140800:0", "why": "넓은 역사 건물", "name": "회기역1번출입구"}
+],
+"-6_-7": [
+ {"id": "gis_buildings/11290000130320:0", "why": "2층 이상", "name": "돌곶이역2번출구"}
+],
+"-6_-9": [
+ {"id": "gis_buildings/11350000417410:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-6_7": [
+ {"id": "gis_buildings/11680000120370:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000211650:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_-11": [
+ {"id": "gis_buildings/11320000126890:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11320000186580:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_-13": [
+ {"id": "gis_buildings/11320000129560:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_-14": [
+ {"id": "gis_buildings/11320000127210:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11320000129190:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_-15": [
+ {"id": "gis_buildings/11320000024300:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_-2": [
+ {"id": "gis_buildings/11230000284050:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_6": [
+ {"id": "gis_buildings/11680000082060:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000111400:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-7_7": [
+ {"id": "gis_buildings/11680000194000:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-8_-11": [
+ {"id": "gis_buildings/11320000127250:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11320000129580:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11320000138360:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-8_-12": [
+ {"id": "gis_buildings/11320000127240:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11320000129570:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-8_-3": [
+ {"id": "gis_buildings/11230000035360:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11230000120110:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11230000120470:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-8_-7": [
+ {"id": "gis_buildings/11305000227740:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000227770:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000265490:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000265500:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000265520:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000280820:0", "why": "2층 이상", "name": "미아사거리역1번출입구"}
+],
+"-8_8": [
+ {"id": "gis_buildings/11650000158470:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-1": [
+ {"id": "gis_buildings/11140000027910:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000075520:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000084670:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11140000102020:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11200000304040:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11200000508860:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-10": [
+ {"id": "gis_buildings/11305000176690:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-2": [
+ {"id": "gis_buildings/11230000279040:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11230000279050:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11230000279080:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11230000280310:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11230000366990:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-5": [
+ {"id": "gis_buildings/11290000332100:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11290000360260:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-6": [
+ {"id": "gis_buildings/11290000236840:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11290000265100:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11290000267300:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11290000267340:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11290000336200:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-8": [
+ {"id": "gis_buildings/11305000227750:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000227760:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000228040:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000283730:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000288300:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_-9": [
+ {"id": "gis_buildings/11305000024720:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000024730:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000024740:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000025030:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000025040:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000025100:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11305000027500:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_11": [
+ {"id": "gis_buildings/11650000070250:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11650000113570:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_6": [
+ {"id": "gis_buildings/11650000004860:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11650000190690:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000019050:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000021590:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000031560:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000104070:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11680000263150:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"-9_7": [
+ {"id": "gis_buildings/11650000058260:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11650000113480:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11650000193080:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"0_10": [
+ {"id": "gis_buildings/11680000090380:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11710000000640:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"0_2": [
+ {"id": "gis_buildings/11710000135070:0", "why": "시설이 보이거나 가려서 못 가림"},
+ {"id": "gis_buildings/11710000135110:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"0_8": [
+ {"id": "gis_buildings/11710000061230:0", "why": "시설이 보이거나 가려서 못 가림"}
+],
+"1_2": [
+ {"id": "ngii/row962938:0", "why": "넓은 역사 건물", "name": "강동역1번출입구"}
+],
+"1_4": [
+ {"id": "ngii/row962886:0", "why": "출입구 모형 없음", "name": "올림픽공원역4번출입구"}
+],
+"3_0": [
+ {"id": "ngii/row963000:0", "why": "넓은 역사 건물", "name": "고덕역3번출입구"}
+]
+}
+}
