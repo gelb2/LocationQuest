@@ -58,10 +58,10 @@ test('평면도를 그리지 못하면 준비가 끝난 것으로 넘기지 않�
 
 test('첫 화면의 로딩, 투입, 주소로 바로 연 전투가 모두 전투 셰이더를 엮기 전에 평면도를 올린다', async () => {
   const order = (text, ...calls) => calls.reduce((last, call) => { const next = text.indexOf(call, last); assert.ok(next >= last && next >= 0, call); return next; }, 0);
-  const [entry, stage, warm, world] = await Promise.all(['battle/on-map/entry', 'battle/on-map/stage', 'battle/on-map/warm', 'world-real/tile-world'].map(read));
+  const [entry, stage, warm, world] = await Promise.all(['battle/on-map/entry', 'battle/on-map/stage', 'battle/on-map/warm', 'world-real/tile-staging'].map(read));
   order(entry, 'await world.prepareBattlePlans(', 'await world.warmBattleScene(');
   order(piece(stage, 'async function descend(', '\n  }\n'), 'await world.prepareBattlePlans(', 'world.warmBattleScene(', 'await flight.descend(');
   order(piece(stage, 'session.prepared.position(start, pose)', '\n  }'), 'await descend(');
   order(warm.slice(warm.indexOf('world.prepareBattleView(first')), 'world.prepareBattleView(', 'world.warmBattleScene(');
-  order(piece(world, 'async prepareBattleView(', '\n    },'), 'await this.prepareBattleDetails(', 'await prepareBattlePlans(');
+  order(piece(world, 'async view(', '\n    },'), 'await ground.details(', 'await ground.plans(');
 });
