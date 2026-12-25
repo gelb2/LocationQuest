@@ -114,8 +114,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     });
     lifetime.defer(cameras.dispose);
     const loadingQueue = preparationQueue(flightLoading), exploringQueue = preparationQueue(flightWork, undefined, undefined, .25), playingQueue = preparationQueue(flightWork);
-    // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다.
-    const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : guest?.now ? playingQueue : exploringQueue)(work);
+    // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 사람이 기다리므로 줄이지 않는다.
+    const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : guest?.now && !guest.leaving ? playingQueue : exploringQueue)(work);
     const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);

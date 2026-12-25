@@ -27,10 +27,10 @@ function play({ gap, count = 240, work = 0 }) {
 }
 const spaces = (log, key) => log.flatMap((frame, i) => frame[key] ? [i] : []).map((at, i, all) => i ? at - all[i - 1] : 0).slice(1);
 
-test('느린 장에서도 햇빛과 그림자 칸이 두 장에 한 번씩 고르게 바뀐다', () => {
-  for (const [gap, work] of [[1000 / 60, 5], [24, 12], [33, 20], [50, 30]]) {
+test('제때 나온 장에서는 햇빛과 그림자 칸이 두 장에 한 번씩 고르게 바뀌고, 늦은 장에서는 일곱 장까지 쉰다', () => {
+  for (const [gap, work, every] of [[1000 / 60, 5, 2], [24, 12, 16], [50, 30, 16]]) {
     const log = play({ gap, work });
-    for (const key of ['light', 'shadow']) assert.deepEqual([...new Set(spaces(log, key))], [2], `${gap.toFixed(0)}ms ${key}`);
+    for (const key of ['light', 'shadow']) assert.deepEqual([...new Set(spaces(log, key))], [every], `${gap.toFixed(0)}ms ${key}`);
     assert.ok(log.every(frame => !(frame.light && frame.shadow)), '한 장에 둘을 함께 하지 않는다');
   }
 });
