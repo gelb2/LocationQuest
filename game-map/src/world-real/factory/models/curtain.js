@@ -6,19 +6,20 @@ const metal = { rough: .42, metal: .45 };
 const rect = (u0, u1, y0, y1, w) => [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]];
 const steps = (a, b, size) => { const n = Math.max(1, Math.round((b - a) / size)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 
-/** 밤에 불이 켜진 방의 비율. 일반 건물의 벽(../facade-skin.js의 roomNight·curtainNight)과 같다. */
-export const nightRooms = { window: .48, glass: .4 };
+/** 밤에 불이 켜진 방의 비율. window와 glass는 일반 건물의 벽(../facade-skin.js의 roomNight·curtainNight)과 같고, quiet는 밤에 비는 건물이다. */
+export const nightRooms = { window: .48, glass: .4, quiet: .06 };
 /** 방 하나의 불빛. roll은 0~1의 제비이고, 켜진 방의 밝기는 네 단계다. 꺼진 방은 꺼진 유리의 값을 그대로 쓴다. */
 export function roomGlow(rooms, roll, dark = -.12) {
   const share = nightRooms[rooms]; if (roll >= share) return dark;
+  if (rooms === 'quiet') return -.9;
   const step = Math.floor(roll / share * 4) / 3;
   return -Math.round((rooms === 'glass' ? .42 * (.6 + .28 * step) : .53 * (.35 + .75 * step)) * 1000) / 1000;
 }
 
 // 판유리는 한 장씩 조금 다르게 서 있어 비치는 하늘이 칸마다 다르다.
 const warp = (u0, u1, y0, y1, w, by, rand) => { const a = (rand() - .5) * by, b = (rand() - .5) * by; return [[u0, y0, w + a + b], [u1, y0, w - a + b], [u1, y1, w - a - b], [u0, y1, w + a - b]]; };
-/** 유리 칸마다 색이 조금씩 다르고 세로·가로 틀이 그 앞에 선다. tones = 유리색 목록, bay·row = 칸의 폭과 높이. blank(u, y)가 참이면 그 칸은 비운다. rooms('window' 또는 'glass')를 적으면 폭 3.6 m, 높이 한 층의 방마다 함께 켜고 끄며, night는 방마다 뽑는 제비다. */
-export function curtain(m, f, u0, u1, y0, y1, w, { bay = 1.5, row = 2.2, tones, frame = '#a9b8b4', line = .07, proud = .06, seed = 1, finish = { rough: .14, metal: .28, glow: -.12 }, lit = 0, blind = 0, warped = 0, floor = 0, slab = '#a9c9c3', rooms, night }) {
+/** 유리 칸마다 색이 조금씩 다르고 세로·가로 틀이 그 앞에 선다. tones = 유리색 목록, bay·row = 칸의 폭과 높이. blank(u, y)가 참이면 그 칸은 비운다. rooms(nightRooms의 이름)를 적으면 폭 3.6 m, 높이 한 층의 방마다 함께 켜고 끄며, night는 방마다 뽑는 제비다. backed이면 틀을 유리 앞의 띠 대신 유리 뒤의 판 한 장으로 그린다. */
+export function curtain(m, f, u0, u1, y0, y1, w, { bay = 1.5, row = 2.2, tones, frame = '#a9b8b4', line = .07, proud = .06, seed = 1, finish = { rough: .14, metal: .28, glow: -.12 }, lit = 0, blind = 0, warped = 0, floor = 0, slab = '#a9c9c3', rooms, night, backed = false }) {
   const rand = seeded(Math.abs(Math.round(seed * 97)) + 3), us = steps(u0, u1, m.fine ? bay : bay * 6), ys = steps(y0, y1, m.fine ? row : row * 3);
   const across = Math.max(1, Math.round(3.6 / (us[1] - us[0]))), up = Math.max(1, Math.round(3.4 / (ys[1] - ys[0]))), rolls = [];
   const shine = (i, j) => {
@@ -27,6 +28,14 @@ export function curtain(m, f, u0, u1, y0, y1, w, { bay = 1.5, row = 2.2, tones, 
     if ((i - 1) % across === 0 && (j - 1) % up === 0) rolls[row] = night ? night() : roll;
     return { ...finish, glow: roomGlow(rooms, rolls[row], finish.glow ?? 0) };
   };
+  if (backed && m.fine) {
+    const edge = line / 2; m.leaf(f, rect(u0, u1, y0, y1, w), frame, metal);
+    for (let i = 1; i < us.length; i++) for (let j = 1; j < ys.length; j++) {
+      rand(); rand(); rand(); // 틀을 따로 그릴 때와 유리색이 같게 제비를 맞춘다.
+      m.leaf(f, rect(us[i - 1] + edge, us[i] - edge, ys[j - 1] + edge, ys[j] - edge, w + .02), tones[Math.floor(rand() * tones.length)], shine(i, j));
+    }
+    return;
+  }
   for (let i = 1; i < us.length; i++) for (let j = 1; j < ys.length; j++) m.leaf(f, warp(us[i - 1], us[i], ys[j - 1], ys[j], w, m.fine ? warped : 0, rand), rand() < blind ? ['#94bfb8', '#8bb7b0', '#9fc6bf'][Math.floor(rand() * 3)] : tones[Math.floor(rand() * tones.length)], shine(i, j));
   if (!m.fine) return;
   // 유리 뒤로 비치는 층 바닥: floor m마다 밝은 띠.
@@ -94,14 +103,14 @@ export function chillers(m, x0, x1, z0, z1, y, h, pitch = 2.6) {
 }
 
 /** 네모 창을 낸 돌벽 한 면. windows = [u0, u1, y0, y1] 목록. 벽에서 depth만큼 들어간 유리와 틀을 끼운다. 밤에는 창 하나가 한 방이고, 유리벽(rooms: 'glass')은 창 세 칸이 한 방이다. */
-export function pierced(m, f, u0, u1, y0, y1, w, windows, finish, { depth = .28, tones = ['#4f626b', '#44565f', '#5a6e77'], frame = '#3a4246', bay = 1.3, row = 1.5, rooms = 'window', seed = 1, joints } = {}) {
+export function pierced(m, f, u0, u1, y0, y1, w, windows, finish, { depth = .28, tones = ['#4f626b', '#44565f', '#5a6e77'], frame = '#3a4246', bay = 1.3, row = 1.5, rooms = 'window', backed, seed = 1, joints } = {}) {
   const inside = windows.filter(([a, b, c, d]) => b > u0 && a < u1 && d > y0 && c < y1);
   m.plate(f, rect(u0, u1, y0, y1, 0).map(([u, y]) => [u, y]), m.fine ? inside.map(([a, b, c, d]) => [[a, c], [b, c], [b, d], [a, d]]) : [], w, finish, { depth: m.fine ? depth : 0, eaves: y1 });
   if (joints && m.fine) seams(m, f, u0, u1, y0, y1, w + .012, inside, joints);
   // 창의 색을 고르는 제비는 옆 창과 위층에서 되풀이되므로 불빛은 층마다 따로 뽑는다.
   const draw = seeded(Math.abs(Math.round(seed * 7919)) + 11); let held;
   const night = rooms === 'glass' ? i => { if (i % 3 === 0) held = draw(); return () => held; } : () => draw;
-  inside.forEach(([a, b, c, d], i) => curtain(m, f, a, b, c, d, m.fine ? w - depth : w + .04, { bay, row, tones, frame, seed: seed + i * 3, rooms, night: night(i), line: .07, proud: .04 }));
+  inside.forEach(([a, b, c, d], i) => curtain(m, f, a, b, c, d, m.fine ? w - depth : w + .04, { bay, row, tones, frame, seed: seed + i * 3, rooms, night: night(i), backed, line: .07, proud: .04 }));
 }
 
 /** 큰 판을 붙인 벽의 줄눈: 창을 비켜 곧게 이어지는 가로세로 선. */

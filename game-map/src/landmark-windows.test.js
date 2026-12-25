@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildLibrary } from './world-real/factory/index.js';
-import { landmark } from './world-real/factory/models/landmark.js';
+import { classes, landmark } from './world-real/factory/models/landmark.js';
 
 const lib = buildLibrary({ size: 16 }), ring = [[-30, -20], [30, -20], [30, 20], [-30, 20], [-30, -20]];
 const mall = (window, fine) => landmark(lib, { fine, args: { type: 'retail', name: '시험 매장', facing: 180, seed: 3, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring, height: 40, floors: 8 } });
@@ -38,10 +38,38 @@ function night({ parts }) {
 }
 
 test('전용 모형의 창도 밤에 일반 건물과 같은 비율로 켜진다: 창 48%, 유리벽 40%', () => {
-  const tower = (type, window, size) => landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring: ring.map(([x, z]) => [x * size, z * size]), height: 60, floors: 16 } });
+  const tower = (type, window, size, name = '시험') => landmark(lib, { args: { type, name, facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring: ring.map(([x, z]) => [x * size, z * size]), height: 60, floors: 16 } });
   // 창이 적은 건물은 벽에 구멍을 내고(pierced), 많은 건물은 유리를 벽에 붙인다(storey). 두 길을 모두 본다.
-  for (const [type, window, share] of [['university', 'pair', .48], ['university', 'curtain', .4], ['office', 'grid', .4], ['hospital', 'ribbon', .48]]) for (const size of [.25, 1]) {
+  for (const [type, window, share] of [['university', 'pair', .48], ['retail', 'curtain', .4], ['office', 'grid', .4], ['hospital', 'ribbon', .48]]) for (const size of [.25, 1]) {
     const [lit, all] = night(tower(type, window, size));
     assert.ok(Math.abs(lit / all - share) < .11, `${type} ${window} ${size}: 켜진 유리 ${(lit / all * 100).toFixed(1)}%`);
+  }
+  // 밤에 비는 건물은 6%만 켠다.
+  for (const [type, window, name] of [['church', 'pair', '시험'], ['culture', 'lattice', '경복궁 근정전'], ['culture', 'pair', '서울역사박물관'], ['house', 'pair', '창덕궁 돈화문']]) {
+    const [lit, all] = night(tower(type, window, 1, name));
+    assert.ok(lit / all < .12, `${name} ${type}: 켜진 유리 ${(lit / all * 100).toFixed(1)}%`);
+  }
+  const [lit, all] = night(tower('culture', 'pair', 1, '100주년 기념관')); assert.ok(lit / all > .3, `강의동 ${(lit / all * 100).toFixed(1)}%`);
+});
+
+test('전용 모형은 종류의 기본 창보다 외벽 자료의 창을, 자료의 창보다 사진의 창을 먼저 쓴다', () => {
+  const shape = (type, window, more = {}) => Array.from(landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window }, ...more }, building: { ring, height: 30, floors: 8 } }).parts.attributes.position.array).join();
+  for (const type of Object.keys(classes)) {
+    const seen = new Set(['pair', 'ribbon', 'grid', 'tall', 'curtain'].map(window => shape(type, window))).size;
+    if (type === 'exit' || type === 'hanok' || type === 'church') assert.equal(seen, 1, `${type}은 모양이 정해져 있다`);
+    else assert.equal(seen, 5, `${type}이 자료의 창 다섯 가지 가운데 ${seen}가지만 다르게 냈다`);
+  }
+  // 이름과 살창으로 가린 전각은 종류의 창을 지킨다.
+  for (const name of ['창덕궁 돈화문', '화계사 대웅전']) assert.equal(shape('house', 'pair', { name, facing: 180 }).length, shape('house', undefined, { name }).length);
+  // 사진의 창은 자료의 창을 이긴다. 사진의 창이 자료와 같은 종류이면 자료만 있을 때와 모양이 같다.
+  assert.equal(shape('school', 'grid', { look: { window: { kind: 'punch' } } }), shape('school', 'punch'));
+  assert.equal(shape('church', 'grid', { look: { window: { kind: 'punch' } } }) === shape('church', 'grid'), false);
+});
+
+test('자료의 창이 많아져도 전용 모형의 삼각형은 기본 창일 때보다 크게 늘지 않는다', () => {
+  const triangles = (type, window, floors) => landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring, height: floors * 3.6, floors } }).triangles;
+  for (const type of ['school', 'university', 'culture', 'civic', 'kids']) for (const window of ['pair', 'grid', 'curtain', 'tall', 'ribbon']) for (const floors of [5, 12]) {
+    const now = triangles(type, window, floors), usual = triangles(type, undefined, floors);
+    assert.ok(now < usual * 1.3, `${type} ${window} ${floors}층: ${now}개, 기본 창 ${usual}개`);
   }
 });
