@@ -17,7 +17,7 @@ let browser, page, asked = [];
 
 /** 화면이 바뀌어도 막과 소리 장치를 지켜본다. 숨김은 브라우저 창 대신 문서의 값으로 흉내 낸다. */
 function watch() {
-  if (window !== top) return;
+  if (window !== window.top) return;
   const { connect, disconnect } = AudioNode.prototype, silent = new WeakMap(), contexts = new Set();
   AudioNode.prototype.connect = function (to, ...rest) {
     if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
