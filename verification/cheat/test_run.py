@@ -235,6 +235,9 @@ class Gate(unittest.TestCase):
                 ('첫 투입', dict(clock=9, shots=4)), ('전투에서 나옴', gone), ('뒤로 가기', dict(gone)),
                 ('다시 투입', dict(same=True, clock=18, shots=9, lift=0, errors=[])),
                 ('다시 투입한 전투의 효과음', dict(nonSilent=9, peak=.2)))]
+        if name == 'deploy':
+            row['evidence'] = [dict(step='탐색이 열림', actual=dict(touch=True, shaders=[])),
+                               dict(step='탐색에서 투입', actual=dict(reloaded=False, curtains=[], shaders=[], clock=1.2))]
         if name in ROUTES:
             row.update(lap(name))
         return row
@@ -544,6 +547,8 @@ class Gate(unittest.TestCase):
                 ('rails', '고가역 밑으로 지나가기', dict(high=8)), ('rails', '고가 선로 위로 달리기', dict(low=0)),
                 ('rails', '비켜선 보행자', dict(looks=[dict(before=5, drawn=9, nearest=3, around=2)])), ('rails', '비켜선 보행자', dict(looks=[])), ('rails', '무전의 시작음과 끝음', dict(close=0)),
                 ('return', '뒤로 가기', dict(battle=True)), ('return', '뒤로 가기', dict(clock=12)),
+                ('deploy', '탐색이 열림', dict(touch=False)), ('deploy', '탐색에서 투입', dict(reloaded=True)),
+                ('deploy', '탐색에서 투입', dict(curtains=['전투 준비'])), ('deploy', '탐색에서 투입', dict(shaders=['Shader Error'])),
                 ('return', '다시 투입', dict(shots=4)), ('return', '전투에서 나옴', dict(queue=2))):
             row = next(r for r in self.rows['webkit'] if r['id'] == name)
             item = next(e for e in row['evidence'] if e['step'] == step)

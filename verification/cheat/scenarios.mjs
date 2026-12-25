@@ -6,7 +6,7 @@ import { journal, touchJournal } from './argos-journal.mjs';
 import { loop, waitForFlight } from './argos-loop.mjs';
 import { checkStory, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
 import { nightStreets } from './road-stream.mjs';
-import { railScenes, returnScenes } from './field-scenes.mjs';
+import { deployScenes, railScenes, returnScenes } from './field-scenes.mjs';
 import { measureEffects } from './sound.mjs';
 import { SETTLE_MS } from '../../game-map/src/battle/command-input.js';
 
@@ -200,6 +200,7 @@ export const plan = [
   { id: 'streets', title: '서울 야간 주행 중 조각 교체와 건물 표시', conditions: { width: 1280, height: 800, seed: 1221, rate: 4 }, run: nightStreets },
   railScenes,
   returnScenes,
+  deployScenes,
   journal,
   touchJournal,
   loop,

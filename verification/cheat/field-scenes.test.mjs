@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkRails, checkReturn, railWays, readWalkers, walkerSpots, walkersAway } from './field-scenes.mjs';
+import { checkDeploy, checkRails, checkReturn, railWays, readWalkers, shaderFault, walkerSpots, walkersAway } from './field-scenes.mjs';
 
 const box = (x, z, w, d) => ({ x, z, w, d });
 const gap = (b, x, z) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2));
@@ -55,4 +55,11 @@ test('뒤로 가기로 전투가 살아나거나 예약 사격이 남으면 실�
   checkReturn(good);
   for (const bad of [{ back: { ...good.back, battle: true } }, { back: { ...good.back, clock: 14 } }, { out: { ...good.out, address: true } },
     { again: { ...good.again, queue: 2 } }, { again: { ...good.again, same: false } }]) assert.throws(() => checkReturn({ ...good, ...bad }));
+});
+test('탐색에서 투입할 때 로딩 막이 뜨거나 페이지를 새로 열거나 셰이더 오류가 나면 실패한다', () => {
+  const good = { reloaded: false, curtains: [], shaders: [], clock: 2 };
+  checkDeploy(good);
+  for (const bad of [{ reloaded: true }, { curtains: ['전투를 준비합니다'] }, { shaders: ['x'] }, { clock: 0 }]) assert.throws(() => checkDeploy({ ...good, ...bad }));
+  for (const text of ['THREE.THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false', '전투 셰이더 링크 오류', 'Error: 지도 3D 재질을 컴파일할 수 없습니다.']) assert.match(text, shaderFault);
+  assert.doesNotMatch('GPU stall due to ReadPixels', shaderFault);
 });

@@ -52,7 +52,7 @@ try {
     : await launchGameChrome({ audible, report });
   for (const [i, { run }] of cases.entries()) {
     const row = results[i], began = Date.now();
-    const { width, height } = row.conditions;
+    const { width, height, touch = width < 700 } = row.conditions;
     row.status = 'running';
     save();
     console.log(engine, row.id, row.title);
@@ -71,7 +71,7 @@ try {
       save();
     };
     try {
-      context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 700,
+      context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: Boolean(row.conditions.touch),
         locale: 'ko-KR', deviceScaleFactor: 1, serviceWorkers: 'block' });
       // No private profile, user cookies, production API or credentials.
       await context.route('**/*', route => {

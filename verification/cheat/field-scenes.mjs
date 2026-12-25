@@ -1,5 +1,5 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
-// 고가역의 위와 밑, 비켜서는 보행자, 무전의 시작과 끝, 전투에서 나온 뒤의 방문 기록과 다시 투입하기를 본다.
+// 고가역의 위와 밑, 비켜서는 보행자, 무전의 시작과 끝, 전투에서 나온 뒤의 방문 기록과 다시 투입하기, 탐색에서 투입할 때의 로딩 막과 셰이더를 본다.
 import assert from 'node:assert/strict';
 import { measureEffects } from './sound.mjs';
 import { waitForFlight } from './argos-loop.mjs';
@@ -218,5 +218,41 @@ async function comeBack({ page, start, record, capture }) {
   checkReturn({ first, out, back, again });
 }
 
+/** 브라우저 안에서 돈다. 투입하는 동안 로딩 막이 보이면 그때의 문구를 적는다. 페이지를 새로 열면 이 목록도 사라진다. */
+export function watchCurtain() {
+  const seen = window.curtains = [];
+  const look = () => { for (const screen of document.querySelectorAll('#boot')) if (screen.checkVisibility()) { const said = screen.querySelector('.boot-phase')?.textContent ?? ''; if (seen.at(-1) !== said) seen.push(said); } };
+  look();
+  new MutationObserver(look).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+}
+
+export const shaderFault = /Shader Error|셰이더|컴파일할 수 없/i;
+
+export function checkDeploy({ reloaded, curtains, shaders, clock }) {
+  assert.deepEqual(shaders, [], '셰이더 오류가 남');
+  assert.ok(!reloaded, '투입하며 페이지를 새로 엶');
+  assert.deepEqual(curtains, [], '투입할 때 로딩 막이 다시 뜸');
+  assert.ok(clock > 1, '투입한 전투가 시작하지 않음');
+}
+
+/** 로딩 막은 터치 기기에서만 덮는다. 휴대폰 가로 화면으로 탐색을 바로 열고 투입한다. */
+async function deployFromExplore({ page, start, record, capture }) {
+  const shaders = [];
+  page.on('console', line => { if (shaderFault.test(line.text())) shaders.push(line.text().slice(0, 300)); });
+  await start('/game-map/index.html?city=seoul&view=3d&debug&light=day&seed=2');
+  await page.waitForFunction(() => document.querySelector('#mode-switch')?.checkVisibility() && !document.body.hasAttribute('data-boot') && ![...document.querySelectorAll('#boot')].some(screen => screen.checkVisibility()), null, { timeout: 120000 });
+  record('탐색이 열림', { touch: await page.evaluate(() => matchMedia('(pointer: coarse)').matches), shaders: [...shaders] });
+  await capture('explore');
+  await page.evaluate(watchCurtain);
+  await page.locator('#mode-switch').click();
+  await page.locator('.argos-operation[open] [data-go]:enabled').click();
+  await page.waitForFunction(fighting, null, { timeout: 90000 });
+  const deployed = await page.evaluate(() => ({ reloaded: !window.curtains, curtains: window.curtains ?? [], clock: window.__battle.field.clock }));
+  record('탐색에서 투입', { ...deployed, shaders });
+  await capture('battle');
+  checkDeploy({ ...deployed, shaders });
+}
+
+export const deployScenes = { id: 'deploy', title: '휴대폰 가로 화면의 탐색에서 바로 투입', conditions: { width: 844, height: 390, touch: true, seed: 2, rate: 1 }, run: deployFromExplore };
 export const railScenes = { id: 'rails', title: '고가역 위와 밑, 비켜서는 보행자와 무전음', conditions: { width: 1280, height: 800, seed: 2, rate: 1 }, run: rails };
 export const returnScenes = { id: 'return', title: '전투에서 나와 뒤로 가기와 다시 투입', conditions: { width: 1280, height: 800, seed: 2, rate: 1 }, run: comeBack };
