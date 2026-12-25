@@ -186,7 +186,7 @@
 · makeDetailRange#1.addSteps(Group(: 마을 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 42
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 43
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -265,17 +265,13 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
 장 57
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{dropRelief:undefined}, ƒ0{mappedWaterSteps#1.dispose:undefined}])
-· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · 전투.planted(<조각 building 할 일 51 빛 7 때마다 3 시야 1 떠날 때 3 주인공 2>)
 · makeTrees#1.keepClear(5880.3005, true)
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
@@ -1230,7 +1226,7 @@
 · makeDetailRange#1.addSteps(Group(: 차선))
 장 26
 · pilotisItems([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
-· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실' '정자' '행랑'})
+· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실' '정자' '행랑'}, <groundsUnderCovers#1.terrainAt>)
 장 27
 · pilotisSteps(Group(: buildingSteps), <pilotisItems#1>, <tileMaterials#1.roofTile>, {ground: <groundsUnderCovers#1.terrainAt>})
 장 28
@@ -1280,7 +1276,7 @@
 · makeDetailRange#1.addSteps(Group(: 마을 한옥 동네 전용 모형 빛 없는 모형 탑))
 장 42
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 43
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -1359,17 +1355,13 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefOf#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefOf#1>)
 장 57
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{dropRelief:undefined}, ƒ0{mappedWaterSteps#1.dispose:undefined}])
-· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · 전투.planted(<조각 building 할 일 51 빛 7 때마다 3 시야 1 떠날 때 3 주인공 2>)
 · makeTrees#1.keepClear(5880.3005, true)
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
@@ -2378,7 +2370,7 @@
 · makeDetailRange#1.addSteps(Group(: 마을 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 43
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 44
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -2457,17 +2449,13 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
 장 58
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{dropRelief:undefined}, ƒ0{mappedWaterSteps#1.dispose:undefined}])
-· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · makeTrees#1.keepClear(5473.007, true)
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
 장 59
@@ -3024,7 +3012,7 @@
 · makeDetailRange#1.addSteps(Group(: 차선))
 장 25
 · pilotisItems(<자료.structures.buildings>)
-· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실' '정자' '행랑'})
+· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실' '정자' '행랑'}, <groundsUnderCovers#1.terrainAt>)
 장 26
 · pilotisSteps(Group(: buildingSteps), <pilotisItems#1>, <tileMaterials#1.roofTile>, {ground: <groundsUnderCovers#1.terrainAt>})
 장 27
@@ -3068,7 +3056,7 @@
 · makeDetailRange#1.addSteps(Group(: 마을 한옥 동네 전용 모형 빛 없는 모형 탑))
 장 42
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 43
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -3147,16 +3135,12 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefOf#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefOf#1>)
 장 57
-· makeTrees(Group(), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · makeTrees#1.keepClear(5473.007, false)
 · makeDetailRange#1.addSteps(Group(: 나무))
 장 59
@@ -3662,7 +3646,7 @@
 · makeDetailRange#1.addSteps(Group())
 장 31
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 32
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -3693,6 +3677,8 @@
 · treeRows(<자료.vegetation.trees>, [<drawTilePlan#1.woods.0>, <drawTilePlan#1.woods.1>, <drawTilePlan#1.woods.2>, <drawTilePlan#1.woods.3>, <drawTilePlan#1.woods.4>, <drawTilePlan#1.woods.5>, <drawTilePlan#1.woods.6>], <groundsUnderCovers#1.terrainAt>, <groundsUnderCovers#1.plain>)
 · shadeTrees(<자료>, <pocketPlans#1>)
 · treeRows([], <shadeTrees#1>, <groundsUnderCovers#1.terrainAt>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([], <undersides#1>, <deckUndersides#1>)
 · shadeRows([], <reliefFromArrays#1>)
 장 42
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{dropRelief:undefined}])
@@ -4215,7 +4201,7 @@
 · makeDetailRange#1.addSteps(Group(: 차선))
 장 33
 · pilotisItems([<보통집>])
-· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'무너진집' '길위' '명소' '정자'})
+· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'무너진집' '길위' '명소' '정자'}, <groundsUnderCovers#2.terrainAt>)
 장 34
 · pilotisSteps(Group(: buildingSteps), <pilotisItems#1>, <tileMaterials#1.roofTile>, {ground: <groundsUnderCovers#2.terrainAt>})
 장 35
@@ -4239,7 +4225,7 @@
 · makeDetailRange#1.addSteps(Group())
 장 42
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 43
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#2.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -4263,6 +4249,8 @@
 · treeRows(<자료.vegetation.trees>, [], <groundsUnderCovers#2.terrainAt>, <groundsUnderCovers#2.plain>)
 · shadeTrees(<자료>, <pocketPlans#1>)
 · treeRows([], <shadeTrees#1>, <groundsUnderCovers#2.terrainAt>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([], <undersides#1>, <deckUndersides#1>)
 · shadeRows([], <reliefOf#1>)
 장 53
 · plantBeds(Group(), <자료>, <groundsUnderCovers#2.terrainAt>, [ƒ0{dropRelief:undefined}])
@@ -4422,7 +4410,7 @@
 · drawVillage(Group(), <villagePlan#1>, <tileMaterials#1.detail>)
 장 28
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 29
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -4629,17 +4617,13 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
 장 84
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{mappedWaterSteps#1.dispose:undefined}, ƒ0{undefined}, ƒ0{dropRelief:undefined}])
-· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · 전투.planted(<조각 building 할 일 10 빛 8 때마다 4 시야 1 떠날 때 4 주인공 10>)
 · makeTrees#1.keepClear(5473.007, true)
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
@@ -5181,7 +5165,7 @@
 · drawVillage(Group(), <villagePlan#1>, <tileMaterials#1.detail>)
 장 28
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 29
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -5289,7 +5273,7 @@
 · makeDetailRange#1.addSteps(Group(: 차선))
 장 65
 · pilotisItems([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
-· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실' '정자' '행랑'})
+· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실' '정자' '행랑'}, <groundsUnderCovers#1.terrainAt>)
 장 66
 · pilotisSteps(Group(: buildingSteps), <pilotisItems#1>, <tileMaterials#1.roofTile>, {ground: <groundsUnderCovers#1.terrainAt>})
 장 67
@@ -5388,17 +5372,13 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefOf#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefOf#1>)
 장 84
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{mappedWaterSteps#1.dispose:undefined}, ƒ0{undefined}, ƒ0{dropRelief:undefined}])
-· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · 전투.planted(<조각 building 할 일 10 빛 8 때마다 4 시야 1 떠날 때 4 주인공 10>)
 · makeTrees#1.keepClear(5473.007, true)
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
@@ -6304,7 +6284,7 @@
 · drawVillage(Group(), <villagePlan#1>, <tileMaterials#1.detail>)
 장 28
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 29
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -6973,7 +6953,7 @@
 · makeDetailRange#1.addSteps(Group(: 마을 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 42
 · ownRail(<자료>)
-· drivingLines(<자료.mobility.roads>)
+· drivingLines(<자료.mobility.roads>, undefined)
 · bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
 장 43
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
@@ -7052,17 +7032,13 @@
 · groundsUnderCovers#1.approach.cut(-120, -120)
 · groundsUnderCovers#1.approach.cut(8, 9)
 · groundsUnderCovers#1.approach.cut(1, 2)
-· undersides#1(2, 3)
-· undersides#1(5, 6)
-· undersides#1(61, 9)
-· undersides#1(-120, -120)
-· undersides#1(8, 9)
-· undersides#1(1, 2)
-· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <undersides#1>, <deckUndersides#1>)
+· shadeRows([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <reliefFromArrays#1>)
 장 57
 · plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{dropRelief:undefined}, ƒ0{mappedWaterSteps#1.dispose:undefined}])
-· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
-· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}], <treeKit#1>)
+· crownIndex([<treeRows#1.0>, <treeRows#1.1>, <treeRows#1.2>, <treeRows#1.7>, {x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 · 전투.planted(<조각 building 할 일 15 빛 7 때마다 3 시야 1 떠날 때 3 주인공 2>)
 · makeTrees#1.keepClear(5473.007, true)
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
