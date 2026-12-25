@@ -1,5 +1,6 @@
 // 정본: [지상 광고판 자리](../../../SKY-ADS-CANON.md#지상-광고판-자리)
 // 창 없는 벽의 세로 현수막, 광장과 넓은 보도의 바닥 현수막, 돌출 전광판, 애드벌룬의 자리를 조각 하나에서 고른다. 자리 도구(ground-sites.mjs)가 규칙 자리의 마지막 단계에서 부른다.
+import { goodsAround, goodsHit, goodsSpare } from './roof-goods.mjs';
 import { carriageways } from './stand-clear.mjs';
 import { areaIndex } from '../../src/mapped/area-index.js';
 import { inStop, stopSites } from '../../src/mapped/stop-sites.js';
@@ -186,6 +187,7 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
     const shape = shapes.shapeOf(item), road = nearestRoad(item.point);
     if (!shape || !road) continue;
     const toRoad = [road.at[0] - item.point[0], road.at[1] - item.point[1]], long = Math.hypot(...toRoad) || 1, [w, h] = canonical.balloon;
+    const goods = goodsAround(item, data.structures.buildings, shapes, goodsSpare), facing = Math.atan2(...toRoad), poseAt = (x, top, z) => ({ at: [x, top + lift.balloon + h / 2, z], facing });
     let spot;
     for (let step = 24; step >= -24 && !spot; step -= 3) for (const aside of [0, 6, -6, 12, -12]) {
       const x = item.point[0] + toRoad[0] / long * step - toRoad[1] / long * aside, z = item.point[1] + toRoad[1] / long * step + toRoad[0] / long * aside, top = roofAt(shape, x, z);
@@ -193,11 +195,11 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
       const around = [1.2, 4, 8].flatMap(r => Array.from({ length: 8 }, (_, k) => [x + Math.cos(k * Math.PI / 4) * r, z + Math.sin(k * Math.PI / 4) * r, r]));
       if (around.some(([px, pz, r]) => { const here = buildingAt(px, pz), high = here?.id === item.id ? roofAt(shape, px, pz) : here ? here.baseY + here.heightM : -Infinity; return r < 2 ? Math.abs(high - top) > .3 : high > top + 6; })) continue;
       if (sites.some(site => site.tile === id && site.building === item.id && Math.hypot(site.at[0] - x, site.at[2] - z) < 9)) continue;
+      if (goodsHit({ kind: 'balloon', size: [w, h], ...poseAt(x, top, z) }, goods)) continue;
       spot = [x, top, z];
       break;
     }
     if (!spot) { drop('애드벌룬을 맬 고른 옥상이 없음'); continue; }
-    const facing = Math.atan2(...toRoad);
-    add(id, 'balloon', 'rule', 'rule/balloon', { at: [spot[0], spot[1] + lift.balloon + h / 2, spot[2]], facing }, [w, h], { building: item.id, view: road.at });
+    add(id, 'balloon', 'rule', 'rule/balloon', poseAt(...spot), [w, h], { building: item.id, view: road.at });
   }
 }
