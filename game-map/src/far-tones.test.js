@@ -113,3 +113,21 @@ test('광주시의 상자는 색이 없어 전과 같은 색을 돌려 쓴다', 
   const back = readBoxes(new Uint8Array([0, 128, 0, 128, 0, 128, 0, 128, 12, 12, 12, 12, 0, 0, 20, 20, 0, 1]), 2);
   assert.deepEqual([...back.tone], [0, 16 + 5]);
 });
+
+test('먼 상자의 밤 창은 상세 벽과 같은 비율, 색, 세기로 켜진다', () => {
+  const ground = { west: 0, north: 0, span: 9600, picture: { size: 2 }, heights: { size: 129, pitch: 75 } };
+  const { bytes, ...info } = packBoxes([{ east: 5000, north: -5000, width: 20, depth: 10, turn: 0, height: 30, wall: [.2, .1, .05], roof: [.1, .3, .1], share: .4 }]);
+  const far = makeFarGround({ ...ground, boxes: info }, new Float32Array(129 ** 2), {}, unpackBoxes(bytes, info), [0, 0], { windows: {} });
+  const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: '#include <color_fragment>\n#include <emissivemap_fragment>' };
+  far.mesh.getObjectByName('Far buildings').material.onBeforeCompile(shader);
+  const wall = readFileSync(new URL('./world-real/factory/facade-skin.js', import.meta.url), 'utf8'), number = (text, pattern) => Number(text.match(pattern)[1]);
+  const [rooms, glass] = [/pane \* step\((\.\d+), fract\(tenant \* 7\.3\)\)/, /step\((\.\d+), room\)/].map(pattern => number(wall, pattern));
+  assert.equal(number(shader.fragmentShader, /step\((\.\d+), farRoom\) \* \.86/), rooms);
+  assert.equal(number(shader.fragmentShader, /step\((\.\d+), farRoom\) \* \(\.44/), glass);
+  const lamp = new Color('#fff1bf').toArray(), tint = (text, pattern) => text.match(pattern)[1].split(',').map(Number);
+  const found = tint(shader.fragmentShader, /mix\(vec3\((1\.[^)]*)\)/), wanted = tint(wall, /emissive \* vec3\((1\.[^)]*)\) \* pane \* step/);
+  wanted.forEach((value, i) => assert.ok(Math.abs(value * lamp[i] - found[i]) < .005));
+  far.light({ glow: 1, sky: {} });
+  assert.equal(shader.uniforms.farGlow.value, number(readFileSync(new URL('./world-real/lighting.js', import.meta.url), 'utf8'), /emissiveIntensity = p\.glow \* (\.\d+)/));
+  far.dispose();
+});

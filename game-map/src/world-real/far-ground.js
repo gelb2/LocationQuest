@@ -94,7 +94,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farFlight: { value: false },
     farLift: { value: 0 },
     ...boxTones(meta.boxes),
-    farWindows: { value: windows }, farGlow: { value: 0 },
+    farGlow: { value: 0 },
     ...han?.uniforms,
     farRidgeInner: { value: 800 },
   };
@@ -171,7 +171,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCellSize.value = size;
     },
     light(profile) {
-      uniforms.farGlow.value = profile.glow * 3.6;
+      uniforms.farGlow.value = profile.glow * .62;
       uniforms.farLift.value = profile.sky.lift ?? 0;
     },
     dispose() {
