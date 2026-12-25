@@ -54,11 +54,17 @@ class Landmark {
 
   /** 벽 끝에서 창까지 비우는 폭. */
   margin() { return .4; }
+  /** 벽면 한 층에 서는 창의 수와 간격. 벽의 35% 넘게 비고 창 하나가 7할 넘게 들어갈 자리가 남으면, 그 벽면만 간격과 폭을 함께 좁혀(15%까지) 하나를 더 넣는다. */
+  row(e) {
+    const { bay, width } = this.win, fit = (e.L - 2 * this.margin()) / bay, n = Math.floor(fit + 1e-6);
+    if (!this.kind || n < 1 || fit - n < .7 || e.L - n * bay <= e.L * .35) return { bay, width, n };
+    const k = fit / (n + 1); return { bay: bay * k, width: width * k, n: n + 1 };
+  }
   /** 벽면 한 층의 창. [왼쪽, 오른쪽, 아래, 위] 목록. */
   windows(e, y0, y1) {
     // 층이 낮아 창 높이가 0.4 m도 남지 않으면 아래 벽과 위 벽을 함께 줄인다.
     const room = y1 - y0, thick = this.win.sill + this.win.head, squeeze = room - thick < .4 ? Math.max(0, room * .6 / thick) : 1, sill = this.win.sill * squeeze, head = this.win.head * squeeze;
-    const { bay, width } = this.win, n = Math.floor((e.L - 2 * this.margin()) / bay + 1e-6), lead = (e.L - n * bay) / 2;
+    const { bay, width, n } = this.row(e), lead = (e.L - n * bay) / 2;
     if (e.L < 2.2) return [];
     if (!n) return [[e.L / 2 - .45, e.L / 2 + .45, y0 + sill, y1 - head]];
     return Array.from({ length: n }, (_, i) => [lead + i * bay + (bay - width) / 2, lead + i * bay + (bay + width) / 2, y0 + sill, y1 - head]);

@@ -73,3 +73,16 @@ test('자료의 창이 많아져도 전용 모형의 삼각형은 기본 창일 
     assert.ok(now < usual * 1.3, `${type} ${window} ${floors}층: ${now}개, 기본 창 ${usual}개`);
   }
 });
+
+test('창 하나가 거의 들어갈 자리가 빈 좁은 벽면은 간격을 15%까지 좁혀 창을 하나 더 넣는다', () => {
+  const tower = Object.create(classes.apartment.prototype); Object.assign(tower, { win: { bay: 3.9, width: 3.4, sill: .55, head: .35 }, kind: 'balcony' });
+  for (let L = 2.3; L < 40; L += .05) {
+    const list = tower.windows({ L }, 0, 3), plain = Math.floor((L - 1.4) / 3.9 + 1e-6), more = list.length - Math.max(1, plain);
+    if (!plain) { assert.equal(list.length, 1); continue; }
+    assert.ok(more === 0 || more === 1); assert.ok(list[0][0] > .4 && L - list.at(-1)[1] > .4, `벽 ${L.toFixed(2)}m: 끝에서 ${list[0][0].toFixed(2)}m`);
+    if (more) assert.ok(list[0][1] - list[0][0] >= 3.4 * .85 - 1e-9 && L - plain * 3.9 > L * .35);
+    else assert.ok(L - plain * 3.9 <= L * .35 || (L - 1.4) / 3.9 - plain < .7);
+  }
+  // 창을 자료에서 받지 않은 건물은 종류의 간격을 지킨다.
+  delete tower.kind; assert.equal(tower.windows({ L: 9.1 }, 0, 3).length, Math.floor((9.1 - 2 * tower.margin()) / 3.9));
+});
