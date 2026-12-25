@@ -1,12 +1,12 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import { outOfReach } from './tile-stream.js';
 
-/** `step` 이 남은 조각이 없다고 할 때까지 한 몫씩 짓는다. 나아가면 알리고, 할 일이 없으면 다음 프레임에 다시 본다. `along` 은 함께 끝나야 할 일이다. 기다렸으면 `true` 로 끝난다. */
+/** `step` 이 남은 조각이 없다고 할 때까지 한 몫씩 짓는다. 나아가면 남은 조각의 수를 알리고, 할 일이 없으면 다음 프레임에 다시 본다. `along` 은 함께 끝나야 할 일이다. 기다렸으면 `true` 로 끝난다. */
 export async function raiseTiles(schedule, step, progress, stop, along) {
   for (let waited = false; ; waited = true) {
     stop();
     const { left, moved } = await schedule(step);
-    if (moved && (left || waited)) progress();
+    if (moved && (left || waited)) progress(left);
     if (!left) {
       await along;
       return waited || Boolean(along);
