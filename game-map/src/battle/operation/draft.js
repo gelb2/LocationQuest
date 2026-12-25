@@ -1,12 +1,13 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 고른 출발점과 길. 화면과 도로는 모른다.
+import { course } from '../argos-course.js';
 import { operationStops, presetsFromStart, restoreStops } from '../operation-plan.js';
 
 export const routeIds = ['short', 'middle', 'long', 'custom'];
 
 /** `initial` 은 처음 출발점, `presets` 는 번호로 찾는 장소다. */
 export function routeDraft({ argos, initial, presets }) {
-  let origin = initial, fresh = false, selected = 'middle', custom = [], resumed, customMode = false;
+  let origin = initial, fresh = false, selected = course.autoPlan, custom = [], resumed, customMode = false;
   return {
     get origin() { return origin; },
     /** 방문 기록 없이 처음부터 간다. */
@@ -41,6 +42,6 @@ export function routeDraft({ argos, initial, presets }) {
       custom = saved.plan === 'custom' ? resumed.stops.slice(0, -1) : [];
       selected = saved.plan; customMode = selected === 'custom';
     },
-    restart() { fresh = true; origin = initial; selected = 'middle'; customMode = false; custom = []; resumed = undefined; },
+    restart() { fresh = true; origin = initial; selected = course.autoPlan; customMode = false; custom = []; resumed = undefined; },
   };
 }

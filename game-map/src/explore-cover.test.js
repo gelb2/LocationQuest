@@ -51,10 +51,11 @@ test('남은 조각이 없을 때까지 돌고, 다 서 있으면 알리지 않�
 test('탐색을 처음 열 때와 2D에서 돌아올 때 모두 조각이 선 뒤에 막을 걷는다', () => {
   const opening = read('./mapped/opening/index.js');
   const back = opening.match(/async function unpark\([\s\S]*?\n  \}/)[0], open = opening.slice(opening.indexOf('async function open('));
-  assert.match(back, /await page\.whole\([\s\S]*page\.returned\(/);
+  assert.match(opening, /standTurn\(page\.whole,/);
+  assert.match(back, /await standing\.wait\([\s\S]*page\.returned\(/);
   assert.match(open, /page\.shown\([\s\S]*await page\.whole\([\s\S]*page\.uncover\(\)/);
   const explorer = read('./mapped/explorer.js');
   assert.doesNotMatch(explorer.match(/  function shown\([\s\S]*?\n  \}/)[0], /overlay\.hide\(\)/, '막은 조각이 선 뒤에 걷는다');
-  assert.match(read('./world-real/map/whole-view.js'), /veil\(true\)[\s\S]*prepareExploreView[\s\S]*firstPicture[\s\S]*finally \{ veil\(false\)/);
+  assert.match(read('./world-real/map/whole-view.js'), /veil\(true\)[\s\S]*prepareExploreView[\s\S]*firstPicture[\s\S]*finally \{ if \(mine === turn\) veil\(false\)/);
   assert.match(read('./world-real/map/frames.js'), /else if \(!gate\.veiled\) cameras\.update\(now\)/, '도착하는 움직임은 막이 걷힌 뒤에 시작한다');
 });

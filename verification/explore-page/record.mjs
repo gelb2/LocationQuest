@@ -99,10 +99,11 @@ async function session(kind, seed, each, course) {
       stageBattle: async (at, progress) => { progress(.5); await wait(60); trip('투입'); ready = true; flying = false; progress(1); if (at) [target[0], target[1]] = at; }, stageExplore: async progress => { progress(.7); await wait(30); trip('돌아옴'); },
       setBattle: () => {}, beginBattle: () => { trip('전투 시작'); }, abortSortie: () => sight.debrief && wait(40, sight.debrief === 'leave'), resortie: async () => { await wait(40); trip('재출격'); },
     });
-    return scene(name, { tiled: Boolean(tiles), mode, get flyingOver() { return flying; }, looking: () => [...target], view: () => ({ target: [target[0], 3, target[1]], zoom: 2 }), moveTo: (_, at) => { [target[0], target[1]] = at; }, focus: place => { if (place.point) [target[0], target[1]] = place.point; },
+    return scene(name, { tiled: Boolean(tiles), mode, whole: tiles && (async (waits, until) => { await wait(30); if (until?.aborted) throw until.reason; waits?.(); await wait(40); }), get flyingOver() { return flying; }, looking: () => [...target], view: () => ({ target: [target[0], 3, target[1]], zoom: 2 }), moveTo: (_, at) => { [target[0], target[1]] = at; }, focus: place => { if (place.point) [target[0], target[1]] = place.point; },
       prepareFlightEntry: async (phase, waiting) => { phase('battle'); await waiting; for (const key of ['models', 'effects']) phase(key, { done: 4, total: 4 }); await wait(40); trip('비행 준비'); ready = true; },
       leaveFlight: async () => { await wait(50); trip('하강'); flying = false; }, enterFlight: async () => { await wait(50); trip('비행 다시'); flying = true; } });
   };
+  kit.courseReady = async () => {};
   kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
   kit.prepareOperationScreen = (assets, city) => say('작전 화면 준비', city.id); kit.prepareAmbience = async () => { say('배경 소리'); await wait(10); };
   kit.openOperation = async ({ center, preview, armory, prepared, cancelled }) => {

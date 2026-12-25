@@ -6,6 +6,7 @@ import { cameClosed, openFailure, reloadInFront, reloadsAfter, reopened, tellFai
 import { tileFrame } from '../tile-index.js';
 import { graphicsWatch, stalledNotice } from './lost.js';
 import { movedView, ownPlaces } from './places.js';
+import { standTurn } from './stand-turn.js';
 
 const never = () => new Promise(() => {});
 function dispose(rendered) {
@@ -19,6 +20,7 @@ function dispose(rendered) {
 export function mapOpening({ host, files, places, onBoot, page }) {
   // `arrival` 은 여는 중인 지도가 다 열리거나 그만둘 때 끝난다.
   let now = {}, parked, staged, loading, arrival, generation = 0, tileIndex, opened, kept;
+  const standing = standTurn(page.whole, on => { loading = on ? '3d' : null; });
   const origins = new Map(), frame = () => tileFrame(tileIndex, opened);
   const originNow = () => now.renderer?.tiled && origins.get(opened) || now.data?.manifest.originWgs84;
   const coords = point => { const origin = originNow(); return point && origin && centerOf(origin, point); };
@@ -36,19 +38,13 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     }
     const { renderer, data, live, controller } = parked;
     now = { renderer, data, live, controller, mode: '3d' };
-    const ticket = generation;
     opened = parked.opened;
-    parked = null;
-    loading = keep ? null : '3d';
+    loading = parked = null;
     // 2D 지도를 보는 동안 바뀐 시각도 여기서 맞춘다.
     wake(renderer, page.sun('3d'));
     if (there) renderer.moveTo(data.places.landmarks, frame().point(there[1], there[0]));
-    if (!keep) {
-      // 세워 둔 지도도 옮긴 자리의 조각이 아직 서지 않았으면 덮고 기다린다.
-      await page.whole(renderer, controller.signal, { back: true });
-      if (controller.signal.aborted || ticket !== generation) return undefined;
-      loading = null;
-    }
+    // 세워 둔 지도도 보일 조각이 아직 서지 않았으면 덮고 기다린다.
+    if (!keep && !await standing.wait(renderer, controller.signal)) return undefined;
     page.returned(data, keep);
     if (!keep) page.ended(null);
     return renderer;
@@ -132,13 +128,15 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     // 여는 중인 지도를 다시 고르면 그 지도를 함께 기다린다.
     if (loading === next) return arrival;
     const run = open(next, keep, there);
-    return loading === next ? arrival = run : run;
+    if (loading === next) arrival = run;
+    return run;
   }
   async function open(next, keep, there) {
     if (!['2d', '3d'].includes(next) || (!keep && now.mode === next && now.renderer)) return;
     page.leaving();
     if (next === '2d' && page.refuses2d(now.renderer)) await never();
     const first = ++generation === 1, ticket = generation;
+    standing.stop();
     if (next === '3d' && parked) return unpark(keep, there);
     if (next === '2d' && now.renderer?.mode?.battleReady) {
       parked = { ...now, opened, mount: host.firstElementChild };
@@ -216,7 +214,8 @@ export function mapOpening({ host, files, places, onBoot, page }) {
   return {
     choose, coords, frame,
     /** 여는 중인 지도가 보일 때까지 기다린다. 열지 못했거나 그 사이 다른 지도를 골랐으면 `false` 다. */
-    async finished(ticket = generation) {
+    async finished() {
+      const ticket = generation;
       while (loading && ticket === generation) await arrival.catch(() => {});
       return ticket === generation && Boolean(now.renderer);
     },
@@ -231,8 +230,9 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     view: () => ({ renderer: now.renderer, data: now.data, live: now.live, opened, ticket: generation }),
     /** 지금 보는 지도와 2D 뒤에 남겨 둔 지도. */
     views: () => parked ? [now, parked] : [now],
-    /** 조각 지도를 그대로 두고 고른 구역의 장소로 바꾼 뒤 그리로 옮긴다. */
-    moveTo(data, at) { now.data = data; now.renderer.moveTo(data.places.landmarks, at, true); files.dropScene(); files.dropRing(); },
+    /** 조각 지도를 그대로 두고 고른 구역의 장소로 바꾼 뒤 그리로 옮긴다. 그 자리의 조각이 다 설 때까지 덮는다. */
+    moveTo(data, at) { now.data = data; now.renderer.moveTo(data.places.landmarks, at, true); files.dropScene(); files.dropRing();
+      arrival = standing.wait(now.renderer, now.controller.signal).then(done => { if (done) page.ended(null); }); },
     /** 뒤에서 연 지도를 보이고 앞의 지도를 치운다. */
     commit() {
       staged?.controller.abort();

@@ -186,7 +186,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
@@ -239,12 +239,13 @@ export function startMappedExplorer(configuration, boot, cover) {
     if (!keep) host.dataset.mode = next;
     rename();
   }
-  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 남겨 둔 지도로 돌아온 것이라 덮을 막이 없다. */
+  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮는다. */
   async function whole(scene, signal, { back, left }) {
     if (modes.battle || boot?.looking || back && boot?.onScreen) return;
-    try { await scene.whole?.(back && (() => overlay.show('3D 지도 여는 중'))); }
+    try { await scene.whole?.(back && (() => overlay.show('3D 지도 여는 중')), signal); }
     catch (error) { if (!signal.aborted) console.error(error); }
     if (left?.()) await never();
+    if (back && !signal.aborted) overlay.hide();
   }
   /** 2D 뒤에 남겨 둔 3D 지도로 돌아왔다. */
   function returned({ places: { landmarks } }, keep) {
@@ -279,7 +280,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   window.addEventListener('pagehide', event => { if (!event.persisted) map.leave(); });
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-mode]');
-    if (button && !modes.switching) map.choose(button.dataset.mode);
+    if (button) modes.look(button.dataset.mode);
   });
   for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(1.2), 'zoom-out': map => map.zoom(1 / 1.2), reset: map => map.reset(), 'close-view': map => map.detailView() }))
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });
