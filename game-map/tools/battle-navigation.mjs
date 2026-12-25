@@ -28,6 +28,8 @@ import { isLasting } from '../src/battle/strip-shape.js';
 import argos from '../src/battle/argos-places.json' with { type: 'json' };
 
 const root = new URL('../public/', import.meta.url);
+/** 폭은 9m가 안 되지만 큰길이 막힌 자리를 잇는 차도. 성수역 둘레의 아차산로는 2호선 고가 밑의 틈이 전차보다 낮아 성수일로6길로 잇는다. 한남대교는 한남오거리의 옆길 세 줄로 오른다. 반경으로 고르면 건물 사이가 2m인 길까지 들어온다. */
+const narrow = new Set(['osm/way/382458587', 'osm/way/1066887070', 'osm/way/911205072', 'osm/way/634546872']);
 /** 서강대교(10.1m) 위를 강변북로 고가와 그 연결로(13~18m)가 지난다. 실제로는 서강대교가 위다. 상판을 제 높이로 올릴 때까지 전차가 고가를 뚫는 이음을 뺀다. */
 const flipped = { tiles: ['-18_1', '-17_1', '-18_2', '-17_2', '-18_3'], deck: 'bridges/471', over: new Set(['261477947', '338588828']) };
 const read = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
@@ -123,7 +125,7 @@ for (const city of ['gwangju', 'seoul']) {
     const topOf = new Map(scene.mobility.bridges.map(({ id, deckY }) => [id, deckY])), onDeck = deck => line => line.filter((point, i) => i && i < line.length - 1 || containsPoint(deck, point) || edgeDistance(deck, ...point) < 2).map(([x, z]) => topOf.has(deck.id) ? [x, z, topOf.get(deck.id)] : [x, z]);
     const lines = decks.map(deck => ({ deck, line: onDeck(deck)(deck.endpoints ?? deckLine(deck)) })).filter(({ line }) => line.length > 1);
     // 한강 둔치에서 되살린 길(han_banks.py의 ~bank)은 그리기만 한다. 넣으면 물가에서 끊긴 길 끝을 잇던 자리가 사라져 강남→이태원이 454m 돈다.
-    const streets = [...groundRoads(roads, made).filter(r => (keep(r) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
+    const streets = [...groundRoads(roads, made).filter(r => (keep(r) || narrow.has(r.sourceId) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
     const net = walkingNetwork({ roads: streets, bridges: decks.map(deck => deck.endpoints ? { ...deck, endpoints: onDeck(deck)(deck.endpoints) } : deck), levels });
     for (const { line } of lines) for (const tip of [line[0], line.at(-1)]) leadOff(net, tip, levels, (x, z) => waterAt(x, z) || houseAt(x, z));
     partFloors(net, floorsAt, underDeck);

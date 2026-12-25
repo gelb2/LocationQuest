@@ -151,6 +151,17 @@ test('다리 위에 고가가 겹친 자리에서 고가를 따라가는 점은 
   assert.deepEqual(bridgePoint([[-8, -100], [-8, -130]], 0, { x: -8, y: 25, z: -80 }, field), [0, -100]);
 });
 
+test('다리를 밟고 있어도 고가를 따라가는 길의 점은 다리로 당기지 않고 고가의 가운데에 둔다', () => {
+  // 신림동에서 성수동으로 갈 때 성수대교에 선 전차가 동쪽 바깥의 언주로 고가를 따라 오른다.
+  const bridge = { isDeck: true, lasting: true, state: 'intact', deck: {}, deckY: 25, dir: [0, 1], holes: [], ring: [[-9.5, 0], [9.5, 0], [9.5, -400], [-9.5, -400], [-9.5, 0]] };
+  const over = { isDeck: true, lasting: true, state: 'intact', bridge: { strip: { id: 1 } }, rows: [0, -400].map(z => ({ l: [-1, z], r: [16, z], y: 26 })) };
+  const field = { hanAt: () => true, cellOf: () => [bridge, over], deckAt: () => bridge }, tank = { x: 0, y: 25, z: -70 };
+  assert.deepEqual(bridgePoint([[10.5, -100], [10.5, -130]], 0, tank, field), [7.5, -100]);
+  // 고가가 전차가 오를 수 없게 높으면 다리에 남는다.
+  for (const row of over.rows) row.y = 34;
+  assert.deepEqual(bridgePoint([[10.5, -100], [10.5, -130]], 0, tank, field), [0, -100]);
+});
+
 test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
   const base = '../public/cities/seoul/', bank = '-10_4', span = '-10_3';
   const index = JSON.parse(read(base + 'tiles/index.json')), frame = tileFrame(index, 'jung');

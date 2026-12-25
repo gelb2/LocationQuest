@@ -4,7 +4,7 @@ import { fordPace, waterUnder } from '../../../game-map/src/battle/ford.js';
 import { marchBump } from './march/bump.js';
 import { marchGround } from './march/ground.js';
 import { marchPosts } from './march/posts.js';
-import { clamp, feet, march, wrap } from './march/rules.js';
+import { body, clamp, feet, march, wrap } from './march/rules.js';
 import { marchSeat } from './march/seat.js';
 import { marchSteer } from './march/steer.js';
 import { marchThink } from './march/think.js';
@@ -23,12 +23,18 @@ export function createMarch({ field, tank, enemies, units, policy }) {
     const { root } = unit, p = root.position, was = root.rotation.y, fromX = p.x, fromZ = p.z;
     field.seat(unit, dt);
     unit.swung = 0;
-    if (unit.fall) { unit.speed = 0; return; }
+    if (unit.fall) {
+      // 떨어지는 동안에도 가던 쪽으로 나아가 상판 끝을 벗어난다. 내려앉으면 길을 바로 다시 정한다.
+      const x = p.x + Math.sin(was) * unit.speed * dt, z = p.z + Math.cos(was) * unit.speed * dt;
+      if (ground.free(x, z, p.y, body.r, true)) { p.x = x; p.z = z; } else unit.speed = 0;
+      unit.vx = (p.x - fromX) / dt; unit.vz = (p.z - fromZ) / dt; unit.thinkAt = 0;
+      return;
+    }
     unit.ford.ahead = waterUnder(field, feet, p.x, p.z, p.y, root.rotation.y);
     regroup(unit, dt);
     if (field.clock >= unit.thinkAt) think(unit);
     const away = Math.hypot(p.x - tank.position.x, p.z - tank.position.z), top = policy.maxFwd * fordPace(unit.ford);
-    if (away > march.chaseFrom) unit.chasing = true; else if (away < march.chaseTo) unit.chasing = false;
+    if (away > march.chaseFrom || unit.apart) unit.chasing = true; else if (away < march.chaseTo) unit.chasing = false;
     steer(unit);
     let want = 0;
     // 달리는 중에 뒤에 잡힌 자리로 돌아가면 제자리에서 맴돌다 뒤처진다. 자리가 따라올 때까지 늦춰 간다.
@@ -40,7 +46,7 @@ export function createMarch({ field, tank, enemies, units, policy }) {
       if (unit.coast) want = convoy / march.lead * march.coast * Math.max(0, Math.cos(err));
     }
     if (aim.on) {
-      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.chasing ? chasePace(top, top) : keepUp(aim.left, unit.way === 'post' ? unit.gait : 1);
+      const err = wrap(Math.atan2(aim.x - p.x, aim.z - p.z) - root.rotation.y), pace = unit.drop ? 1 : unit.chasing ? chasePace(top, top) : keepUp(aim.left, unit.way === 'post' ? unit.gait : 1);
       const rate = march.turn * Math.min(1.6, pace), off = Math.abs(err), far = Math.hypot(aim.x - p.x, aim.z - p.z);
       root.rotation.y += clamp(err, -rate * dt, rate * dt);
       want = Math.min(top * pace * Math.max(.12, Math.cos(Math.min(1.45, off))), Math.sqrt(2 * march.brake * .5 * aim.left) + .4);
