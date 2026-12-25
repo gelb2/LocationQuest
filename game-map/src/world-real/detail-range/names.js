@@ -2,7 +2,7 @@
 // 거리에 따라 그리는 작은 부품의 이름과 층.
 export const detailReach = 320;
 export const detailLayer = 1;
-// Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
+// What the river's mirror leaves out: surfaces that face only the sky (roofs, paint on the road, bridge decks), of which a camera below the water sees only the backs, and what cannot be made out in rippled water (mirror-leaves.js).
 export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',

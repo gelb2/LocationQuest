@@ -333,6 +333,8 @@ const planes = new Float64Array(24), square = new Float64Array(4), around = new 
 export const spanPixels = 2;
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다. */
 const dropped = touch ? spanPixels : 0;
+/** 물에 비친 그림은 물결이 번지게 하므로 거울에서는 이보다 좁은 창틀과 살을 빼고 보낸다(화소). 기기마다 같다. */
+export const mirrorPixels = 5;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
@@ -401,7 +403,7 @@ export function spanSender(renderer, within, region) {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다.
     if (drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, dropped);
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, renderer.getRenderTarget()?.mirrored ? mirrorPixels : dropped);
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };

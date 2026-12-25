@@ -1,9 +1,11 @@
 // 정본: [지도 조작](../../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 import { Box3, DoubleSide, Matrix4, Raycaster, Vector3 } from 'three';
+import { skywardLayer } from '../detail-range/names.js';
 
 /** The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open. */
 export function sightLine(scene, { ground, space }) {
-  const sight = new Raycaster(), from = new Vector3(), to = new Vector3();
+  const sight = new Raycaster(); sight.layers.enable(skywardLayer);
+  const from = new Vector3(), to = new Vector3();
   const pieceBox = new Box3(), pieceMatrix = new Matrix4(), pieceHit = new Vector3();
   function pieces(object, far, hits) {
     for (let i = 0; i < object.instanceCount; i++) {

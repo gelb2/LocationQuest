@@ -44,5 +44,7 @@ export function assembleShoreDetails(group, details, ground) {
   }
   instances(grass, reeds, false);
   instances(stone, stones, true);
+  grass.name = 'Shore reeds';
+  stone.name = 'Shore stones';
   group.add(grass, stone);
 }

@@ -77,6 +77,7 @@ export function sharedMirror(resolution) {
     reflected.layers.disable(skywardLayer);
     return reflected;
   };
+  mirror.getRenderTarget().mirrored = true;
   mirror.rotation.x = -Math.PI / 2;
   const under = new THREE.Matrix4(), inverse = new THREE.Matrix4();
   let every = 1, count = 0;
