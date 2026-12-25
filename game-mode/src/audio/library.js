@@ -7,6 +7,8 @@ import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 // 꼬리가 길어 자리가 금방 차는 소리. 자리가 없으면 새 소리를 버리지 않고 먼저 난 소리의 꼬리를 줄인다.
 export const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'RodImpact', 'MissileLaunch', 'BuildingCollapse_low', 'BuildingCollapse_tall']);
+/** 우리 소리는 밀어내지 않고, 순위가 더 낮은 소리만 줄여 자리를 얻는 소리. 순위를 1로 올리면 갈래의 자리를 채워 우리 포탄의 착탄음이 빠진다. */
+const ROOM = new Set(['EnemyCannon']);
 
 // 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
 const touch = deviceTier() !== 'desktop';
@@ -200,7 +202,7 @@ export class SoundLibrary {
       }
     }
     if (after) this._handOver(after);
-    if (polyphony && (priority === 1 || EVERY_SHOT.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
+    if (polyphony && (priority === 1 || EVERY_SHOT.has(as) || ROOM.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
     const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, voices ?? def.maxVoices);
     if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
     polyphony?.prepare(ctx);

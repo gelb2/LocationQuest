@@ -128,7 +128,7 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 54개가 차면 순
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
   assert.equal(report.groups.main.peak, 5);
-  assert.equal(report.groups.blast.peak, 9);
+  assert.equal(report.groups.blast.peak, 12);
   for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
   ctx.finish();
   assert.equal(read().active, 0);
@@ -445,6 +445,23 @@ test('전체 자리가 차 있어도 무전 열림음과 닫힘음은 날아가�
     ctx.finish();
     assert.equal(read().active, 0);
   }
+});
+
+test('적 포성은 전체 자리가 차 있으면 순위가 더 낮은 소리만 줄이고 나며, 우리 소리와 착탄음은 줄이지 않는다', t => {
+  const { lib, ctx, read } = fixture(t), { polyphony } = lib.owner;
+  for (const name of ['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'HmgShot']) lib.play(name);
+  const kept = [...ctx.sources], fill = 54 - polyphony.active;
+  polyphony.active += fill;
+  lib.play('EnemyCannon');
+  assert.equal(read().sounds.EnemyCannon, undefined, '줄일 소리가 없으면 내지 않는다');
+  polyphony.active -= fill;
+  lib.play('ShellWhoosh');
+  const weak = ctx.sources.at(-1), rest = 54 - polyphony.active;
+  polyphony.active += rest;
+  lib.play('EnemyCannon');
+  assert.equal(read().sounds.EnemyCannon.played, 1);
+  assert.ok(weak.stops.length);
+  assert.ok(kept.every(source => !source.stops.length));
 });
 
 test('연사의 시작음, 반복음, 꼬리음은 자리가 모두 차 있어도 한 자리를 이어 쓰고 앞 소리를 자르지 않는다', t => {
