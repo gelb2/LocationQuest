@@ -50,7 +50,8 @@ async function packedPictures(url, { size, bytes: expected }, count, astc, aniso
 const ownPack = manifest => touch ? manifest.packed?.[packsColours() ? tier : 'plain'] : undefined;
 export async function finishFiles(base = import.meta.env.BASE_URL + 'assets/facades/') {
   const own = ownPack(await (await fetchAgain(base + 'finishes.json')).json());
-  return own ? [base + own.file] : [];
+  // packedPictures 가 먼저 부르는 압축본의 이름이다. 빌드에는 이것만 남는다.
+  return own ? [base + own.file + '.gz'] : [];
 }
 
 export async function loadFinishLibrary(base = import.meta.env.BASE_URL + 'assets/facades/', { anisotropy = 8 } = {}) {

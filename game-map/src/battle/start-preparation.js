@@ -3,16 +3,26 @@
 /** 고른 출발지를 짓는 일을 한 번에 하나만 한다. 새로 고르면 하던 일에 `signal` 로 알리고, 그것이 끝난 뒤에 새 자리를 시작한다. */
 export function startQueue(work) {
   let turn, line = Promise.resolve();
-  function stop() { turn?.abort(new DOMException('다른 출발지를 고름', 'AbortError')); turn = undefined; }
+  function stop() { turn?.halt.abort(new DOMException('다른 출발지를 고름', 'AbortError')); turn = undefined; }
   return {
     stop,
-    begin(...args) {
+    begin(start, ...args) {
       stop();
-      const { signal } = turn = new AbortController();
-      return line = line.catch(() => {}).then(() => {
+      const halt = new AbortController(), { signal } = halt, own = turn = { halt, at: start.at, done: false };
+      line = line.catch(() => {}).then(() => {
         signal.throwIfAborted();
-        return work(signal, ...args);
+        return work(signal, start, ...args);
       });
+      line.then(() => { own.done = true; }, () => { if (turn === own) turn = undefined; });
+      return line;
+    },
+    /** 이 자리를 이미 다 지었는지. */
+    done: start => Boolean(turn?.done && same(turn.at, start.at)),
+    /** 투입이 이어받는다. 같은 자리를 짓고 있으면 끝날 때까지, 다른 자리면 그만두고 자원을 돌려줄 때까지 기다린다. 같은 자리를 다 지었으면 참이다. */
+    async take(start) {
+      const kept = turn && same(turn.at, start.at);
+      if (!kept) stop();
+      return line.then(() => Boolean(kept), () => false);
     },
   };
 }
