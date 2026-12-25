@@ -116,7 +116,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       panel.fill(answers.landing.part);
       if (onlyPart) return;
       if (answers.landing.failed) again();
-      draw();
+      panel.draw();
     } });
   function again() {
     countdown.stop();
