@@ -1,19 +1,19 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 실제 서울 조각 두 개를 오가며 전투를 되풀이하고, 회차마다 느는 객체·수신기·빌린 풀이 있으면 이름과 만든 자리를 찍고 실패한다.
-// 사용: node verification/check-leaks.mjs [첫 회차를 뺀 회차 수]
+// 사용: node --expose-gc verification/check-leaks.mjs [첫 회차를 뺀 회차 수] [싸울 조각,떠날 조각] [explore]   explore 는 싸우지 않고 탐색 모드의 지도를 오간다.
 import { census, heard, lent, listening, places, watchPools } from './leaks/counts.mjs';
 import { growing, growingKinds } from './leaks/growth.mjs';
 
 // three는 만든 자리를 적는 고리(counts.mjs)를 건 뒤에 읽어야 한다. 위에서 import로 적으면 그보다 먼저 읽힌다.
 const { openMap } = await import('./leaks/open-map.mjs');
 
-const HOME = '-9_-3', AWAY = '-3_-3', began = Date.now(), rounds = Number(process.argv[2] ?? 3);
+const [rounds = 3, tiles = '-9_-3,-3_-3', mode] = process.argv.slice(2), [HOME, AWAY] = tiles.split(','), fights = mode !== 'explore', began = Date.now();
 const shells = ['main', 'missile', 'enemyShell', 'enemyRocket', 'grenade', 'flak20'];
 const say = (...words) => console.log(((Date.now() - began) / 1000).toFixed(1).padStart(6), ...words);
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
 await watchPools();
-const { module, stay, openBattle, hooks } = await openMap({ keep: [HOME, AWAY], region: 'mapo' });
+const { module, stay, openBattle, hooks } = await openMap({ keep: [HOME, AWAY], region: 'mapo', fights });
 const [{ Vector3 }, { field }, { mapBuffers }] = await Promise.all([import('three'), import('../game-mode/src/field/hook.js'), module('mapped/buffer-pool.js')]);
 listening(globalThis, 'window');
 listening(document, 'document');
@@ -22,8 +22,8 @@ for (const name of ['createElement', 'getElementById']) {
   const make = document[name];
   document[name] = (...given) => listening(make(...given), name === 'createElement' ? 'element' : '#' + given[0]);
 }
-const home = await stay(HOME), start = { at: home, yaw: 0, seed: 7 }, battle = await openBattle(start);
-const { enemies } = await import('../game-mode/src/enemies/assets.js'), { game } = window.__battle, at = new Vector3(), north = new Vector3(0, 0, 1);
+const home = await stay(HOME), start = { at: home, yaw: 0, seed: 7 }, battle = fights && await openBattle(start);
+const { enemies } = await import('../game-mode/src/enemies/assets.js'), { game } = window.__battle ?? {}, at = new Vector3(), north = new Vector3(0, 0, 1);
 let clock = 0;
 async function run(frames) {
   for (let i = 0; i < frames; i++) {
@@ -76,19 +76,19 @@ function count() {
 const judged = ['Mesh', 'InstancedMesh', 'Group', 'BufferGeometry', 'Material', 'Texture', 'Map', 'Set', 'AbortController'];
 const seen = [], totals = [];
 for (let round = 0; round <= rounds; round++) {
-  if (round) battle.position(start);
-  const did = await fight();
+  if (round && fights) battle.position(start);
+  const did = fights ? await fight() : '탐색';
   await stay(AWAY);
-  field.restore();
+  if (fights) field.restore();
   await stay(HOME);
   const { now, live, buffers } = count();
-  // Map으로 쌓으면 이 검사가 회차마다 늘리는 Map까지 세게 된다.
-  seen.push([...now]);
-  totals.push(judged.map(kind => [kind, live[kind]]));
+  // Map이나 배열로 쌓으면 이 검사가 회차마다 늘리는 것까지 세게 된다.
+  seen.push(JSON.stringify([...now]));
+  totals.push(JSON.stringify(judged.map(kind => [kind, live[kind]])));
   say(`회차 ${round}: ${did}, Mesh ${live.Mesh}, 재질 ${live.Material}, 그림 ${live.Texture}, Map ${live.Map}, 배열 ${live.Array}, 버퍼 ${buffers}MB`);
 }
-const [atPlaces, atKinds] = [seen, totals].map(list => list.map(rows => new Map(rows)));
-const found = growing(atPlaces), kinds = growingKinds(atKinds, atPlaces), { errors } = field.stats;
+const [atPlaces, atKinds] = [seen, totals].map(list => list.map(rows => new Map(JSON.parse(rows))));
+const found = growing(atPlaces), kinds = growingKinds(atKinds, atPlaces), errors = field.stats?.errors ?? [];
 for (const { name, counts } of found) say(`느는 것: ${counts.join(' → ')}  ${name}`);
 for (const { name, counts, places: where } of kinds) {
   say(`합계가 느는 종류: ${name} ${counts.join(' → ')}`);

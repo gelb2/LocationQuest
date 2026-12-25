@@ -57,9 +57,9 @@ class PageWorker {
   removeEventListener(kind, work) { this.listeners.get(kind)?.delete(work); }
 }
 
-/** `keep` 조각만 있는 서울 지도를 전투와 함께 연다. */
-export async function openMap({ keep, region }) {
-  const { make } = openPage(`?city=seoul&view=3d&region=${region}&battle=1&debug&seed=7`);
+/** `keep` 조각만 있는 서울 지도를 연다. `fights`가 거짓이면 탐색 모드의 지도다. */
+export async function openMap({ keep, region, fights = true }) {
+  const { make } = openPage(`?city=seoul&view=3d&region=${region}${fights ? '&battle=1' : ''}&debug&seed=7`);
   // 대역은 무엇을 물어도 참으로 답한다. 전투 시험장 표시가 있으면 웨이브가 나오지 않는다.
   document.body.hasAttribute = () => false;
   Object.defineProperty(globalThis, 'Worker', { value: PageWorker, configurable: true, writable: true });
@@ -80,8 +80,8 @@ export async function openMap({ keep, region }) {
     getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, getClearColor: color => color, compileAsync: async () => {},
     getPixelRatio: () => 1, initTexture() {}, copyTextureToTexture() {}, extensions: { has: () => true },
   });
-  const base = '/game-map/cities/seoul/', tiles = { index, region, base, start: [0, 0, 0], city, battle: true, battleReady: true };
-  const world = await buildTileWorld(renderer, tiles, { lifetime: sceneLifetime(), signal: new AbortController().signal, time: 'day', guest: Promise.resolve(hooks) });
+  const base = '/game-map/cities/seoul/', tiles = { index, region, base, start: [0, 0, 0], city, battle: fights, battleReady: fights };
+  const world = await buildTileWorld(renderer, tiles, { lifetime: sceneLifetime(), signal: new AbortController().signal, time: 'day', guest: fights ? Promise.resolve(hooks) : undefined });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000), at = new THREE.Vector3();
   let seconds = 1;
   /** 조각의 가운데로 옮겨, 그 조각이 다 서고 앞 조각이 떠날 때까지 프레임을 돌린다. */
@@ -94,7 +94,7 @@ export async function openMap({ keep, region }) {
     for (let calm = 0, frames = 0; calm < 40; frames++) {
       if (frames > 6000) throw new Error(`조각 ${id}이 6,000프레임 안에 서지 않았습니다.`);
       seconds += 1 / 60;
-      world.update(seconds, camera, false, at, false, { steady: camera, tank: at });
+      world.update(seconds, camera, false, at, false, fights ? { steady: camera, tank: at } : undefined);
       world.grow(performance.now() + 30);
       await later();
       calm = world.growingTiles ? 0 : calm + 1;
