@@ -23,6 +23,13 @@ test('기본 출발지 둘레와 세 길의 앞 2.5칸을 고르고 목록에 �
   assert.ok(!launchTiles({ ...index, tiles: rest }, 'here', operation, 440).includes('5_3'));
 });
 
+test('카메라가 전차에서 비켜난 만큼 둘레를 넓혀 고른다', () => {
+  // 이태원에서 821m 떨어진 조각이 묶음에 빠져, 출발한 뒤에 받았다.
+  const at = [3.5 * 960, 3.5 * 960], ids = away => launchTiles(index, 'here', { origin: at, defaults: { snapped: at, routes: [] } }, 480 - away);
+  assert.ok(ids(1).includes('4_3'));
+  assert.ok(!ids(30).includes('4_3'));
+});
+
 test('조각마다 3D 지도가 부르는 이름의 압축본을 모두 받고, 하나라도 못 받으면 알린다', async () => {
   const asked = [];
   const fetcher = async url => { asked.push(url); return new Response(gzipSync('{}')); };
