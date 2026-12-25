@@ -74,11 +74,26 @@ test('서울 가장자리에서는 조각이 없는 도시 밖도 먼 땅이 메
 });
 
 test('땅에서 볼 때 고른 상자는 다시 고르기 전까지 가도 그리는 끝까지 닿는다', () => {
-  assert.ok(boxPick({ outer: 800, battle: false, touch: true }) >= 800 + 240);
+  for (const touch of [true, false]) assert.equal(boxPick({ outer: 800, battle: false, touch }), 900);
   const phone = boxPick({ outer: 800, battle: true, touch: true });
   assert.ok(phone >= 800 + 100 && phone < 800 + 240, '휴대폰 전투는 100m마다 다시 고른다');
   assert.equal(boxPick({ outer: 1e9, battle: false, touch: true }), 1e9);
   assert.equal(boxPick({ outer: 800, battle: true, touch: false }), 1850);
+});
+
+test('땅에서 보는 탐색은 그리는 끝 안의 상자를 빠뜨리지 않고, 그 밖의 상자는 100m까지만 보낸다', t => {
+  const span = 200 * 75, n = 400, at = i => 5000 + i * 12.5, bytes = new Uint8Array(n * 9);
+  const put = (from, i, metres) => { const v = Math.round(metres / span * 65535); bytes[from + i * 2] = v & 255; bytes[from + i * 2 + 1] = v >> 8; };
+  for (let i = 0; i < n; i++) { put(0, i, at(i)); put(n * 2, i, 7500); bytes.set([12], n * 4 + i); bytes[n * 5 + i] = 12; bytes[n * 7 + i] = 20; }
+  const far = makeFarGround({ west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 200, pitch: 75 }, boxes: {} }, new Float32Array(40000), {}, readBoxes(bytes, n), [0, 0], { phone: true });
+  t.after(() => far.dispose());
+  const boxes = far.mesh.getObjectByName('Far buildings').geometry, camera = new PerspectiveCamera();
+  for (let x = 7000; x <= 8000; x += 7) {
+    far.update(camera, { x, z: 7500 }, { inner: 760, outer: 800, cells: 0, corner: [5100, 5100], size: 960, shown: true });
+    const sent = Array.from({ length: boxes.instanceCount }, (_, i) => boxes.attributes.farBox.array[i * 4]), has = new Set(sent.map(v => Math.round((v - 5000) / 12.5)));
+    for (let i = 0; i < n; i++) if (Math.abs(at(i) - x) < 799) assert.ok(has.has(i), `${x}m에서 ${at(i)}m의 상자가 빠졌다`);
+    assert.ok(sent.every(v => Math.abs(v - x) < 900 + 61), `${x}m에서 화면 밖의 상자를 보낸다`);
+  }
 });
 
 test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 위에서 보는 시점이다', () => {

@@ -20,6 +20,8 @@ const boxReach = 2600, boxStep = 240;
 const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
 // 이 거리(m) 안의 지은 조각만 상자를 뺀다. 조각은 560m 밖에서 내려간다.
 const leaveOut = 440, leanStep = 100;
+// 땅에서 보는 탐색은 이만큼 갈 때마다 상자를 다시 고른다. 간격이 짧을수록 그리는 끝 밖의 상자를 덜 보낸다.
+const groundStep = 60;
 /** 그림에 칠한 물색. 도구의 WATER 와 같다. */
 export const paintedWater = '#0a3245';
 /** 선형 색에서 (파랑 − 빨강) ÷ 세 색의 합이 앞 값이면 땅, 뒤 값이면 물이다. 휴대폰 그림은 한 화소가 37.5m 라 물가의 색이 섞인다. */
@@ -123,12 +125,11 @@ export function insideGroup(group, [east, north], target, margin = 0) {
   return Math.hypot(east + target.x - group.center[0], north - target.z - group.center[1]) + boxReach + margin <= group.radius;
 }
 
-/** 건물 상자를 고르는 거리. 240m를 갈 때마다 다시 고르므로 땅에서는 그리는 끝보다 그만큼 멀리 고른다.
- * 휴대폰 전투는 100m마다 나눠 고르므로 120m만 더 멀리 고른다.
- * 그리는 끝은 매 프레임 조금씩 바뀐다. 200m 단위로 올려 그때마다 다시 고르지 않는다. */
+/** 건물 상자를 고르는 거리. 땅에서는 다시 고르기 전에 가는 거리(탐색 60m, 휴대폰 전투 100m)에 20m를 더한 만큼 그리는 끝보다 멀리 고른다.
+ * 그리는 끝은 매 프레임 조금씩 바뀐다. 50m 단위로 올려 그때마다 다시 고르지 않는다. */
 export function boxPick({ outer, battle, touch }) {
   if (battle) return touch ? Math.min(1850, Math.ceil((outer + leanStep + 20) / 50) * 50) : 1850;
-  return outer >= 1e9 ? outer : Math.min(1850, Math.ceil((outer + boxStep) / 200) * 200);
+  return outer >= 1e9 ? outer : Math.min(1850, Math.ceil((outer + groundStep + 20) / 50) * 50);
 }
 
 /** The boxes' planes as boxes-<hash>.bin holds them. */
@@ -593,7 +594,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       const stepped = Math.hypot(target.x - placed.x, target.z - placed.y);
       const fresh = moved || shifted || changed || pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.size !== size ||
-        pickedFor.aerial !== aerial || pickedFor.flying !== flight || stepped > boxStep;
+        pickedFor.aerial !== aerial || pickedFor.flying !== flight || stepped > (battle || outer >= 1e9 ? boxStep : groundStep);
       if (fresh || lean && !job.on && stepped > leanStep) {
         Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
         if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial, flight);
