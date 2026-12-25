@@ -355,6 +355,80 @@ test('끊긴 고가에 남은 기체는 화면 밖에서 우리 전차가 지나
   assert.ok(gapOf(unit) < 45);
 });
 
+/** 네 대를 상판 위나 밑의 자리에 세운다. */
+function put(units, spots) { units.forEach((unit, i) => { unit.root.position.set(...spots[i]); unit.ford.phase = 0; unit.thinkAt = 0; }); }
+const told = units => units.map(u => [u.way, ...['x', 'y', 'z'].map(k => u.root.position[k].toFixed())].join(' ')).join(' / ');
+/** 우리 전차와 같은 층에서 둘레에 모였는지. */
+const gathered = units => units.filter(u => gapOf(u) < 40 && Math.abs(u.root.position.y - tankRoot.position.y) < 2).length;
+/** 우리 전차를 길 `path` 를 따라 한 대 속도로 몬다. */
+function lead(path, speed = 7) {
+  let i = 0;
+  return () => {
+    const p = tankRoot.position;
+    while (i < path.length && Math.hypot(path[i][0] - p.x, path[i][1] - p.z) < .2) i++;
+    if (i === path.length) return;
+    const dx = path[i][0] - p.x, dz = path[i][1] - p.z, d = Math.hypot(dx, dz), go = Math.min(d, speed * dt);
+    p.x += dx / d * go; p.z += dz / d * go; tankRoot.rotation.y = Math.atan2(dx, dz);
+    if (field.tick % 30 === 0) field.refreshRoads(1); // 게임처럼 달리는 동안 지나온 길을 도로에 잇는다
+  };
+}
+test('우리 전차가 고가 끝에서 아래 길로 떨어지면 네 대가 같은 자리로 내려온다', t => {
+  const { escort, deploy } = battle(t), { units } = escort;
+  late.enemyFireEnabled = false;
+  for (let z = -100; z < 100; z += 20) deck(0, z, z + 20, 12);
+  tankRoot.position.set(0, 12, 0);
+  deploy();
+  put(units, [[0, 12, -16], [0, 12, -28], [0, 12, -40], [0, 12, -52]]);
+  run(60, lead([[0, 180]]));
+  assert.ok(tankRoot.position.y < 1, '우리 전차가 내려감 ' + tankRoot.position.y);
+  assert.equal(gathered(units), 4, told(units));
+});
+test('우리 전차가 3층으로 겹친 고가 밑에 있으면 위층에 남은 기체가 한 층씩 내려와 모인다', t => {
+  const { escort, deploy } = battle(t), { units } = escort;
+  late.enemyFireEnabled = false;
+  for (let z = -120; z < 120; z += 20) { deck(0, z, z + 20, 8); deck(3, z, z + 20, 16); }
+  deploy();
+  put(units, [[3, 16, 6], [3, 16, -20], [0, 8, 24], [3, 16, 40]]);
+  const floors = units.map(() => new Set());
+  run(60, () => units.forEach((u, i) => { if (!u.fall) floors[i].add(Math.round(u.root.position.y / 8) * 8); }));
+  assert.equal(gathered(units), 4, told(units));
+  assert.ok(floors[0].has(16) && floors[0].has(0));
+});
+test('우리 전차가 비탈로 내려와 고가 밑으로 되돌아오면 위에 남은 기체가 찾아온다', t => {
+  const { escort, deploy } = battle(t), { units } = escort;
+  late.enemyFireEnabled = false;
+  const rise = z => Math.max(0, Math.min(12, (200 - z) * .12));
+  for (let z = -100; z < 200; z += 20) { const b = deck(0, z, z + 20, 12); b.topAt = (x, at) => rise(at); b.baseY = -1; b.h = 13; }
+  tankRoot.position.set(0, 12, 0);
+  deploy();
+  const held = [[0, 12, -16], [0, 12, -28], [0, 12, -40], [0, 12, -52]];
+  put(units, held);
+  let away = false;
+  run(130, (drive => () => {
+    drive();
+    if (tankRoot.position.x > 20) away = true;
+    if (!away) put(units, held); // 우리 전차가 밑으로 돌아올 때까지 붙들어 둔다
+  })(lead([[0, 205], [26, 205], [26, 0], [0, 0]])));
+  assert.equal(gathered(units), 4, told(units));
+});
+test('우리 전차가 비탈을 타고 고가로 오르면 밑에 있던 기체가 밑에 서지 않고 비탈로 올라온다', t => {
+  const { escort, deploy } = battle(t), { units } = escort;
+  late.enemyFireEnabled = false;
+  const rise = z => Math.max(0, Math.min(12, (z + 100) * .12));
+  for (let z = -100; z < 200; z += 20) { const b = deck(0, z, z + 20, 12); b.topAt = (x, at) => rise(at); b.baseY = -1; b.h = 13; }
+  tankRoot.position.set(0, 0, -110);
+  deploy();
+  let up = false;
+  const held = [[2, 0, 60], [-2, 0, 74], [2, 0, 88], [-2, 0, 102]];
+  put(units, held);
+  run(110, (drive => () => {
+    drive();
+    if (tankRoot.position.z > 60) up = true;
+    if (!up) put(units, held);
+  })(lead([[0, 80]])));
+  assert.equal(gathered(units), 4, told(units));
+});
+
 test('주포는 직격 48, 스플래시 32, 건물 78이고 78m/s로 난다', t => {
   const { escort, deploy } = battle(t);
   assert.deepEqual([cannon.damage, cannon.splash, cannon.buildingDamage, cannon.speed], [48, 32, 78, 78]);
