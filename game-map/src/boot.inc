@@ -22,15 +22,16 @@
   <h1 id="boot-title">LocationQuest</h1>
   <p class="boot-description" data-say="공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.">공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.</p>
   <nav class="boot-choices" aria-label="시작" data-say-label="시작" inert>
-    <a href="/game-map/index.html?city=seoul&amp;view=3d" data-entry="explore" data-say="서울 탐색">서울 탐색</a>
+    <div class="boot-city">
+      <div class="boot-reel">
+        <a href="/game-map/index.html?city=seoul&amp;view=3d" data-entry="explore" data-say="서울 탐색">서울 탐색</a>
+        <a href="/game-map/index.html?city=gwangju&amp;view=3d" data-say="경기도 광주시 탐색" data-off inert>경기도 광주시 탐색</a>
+      </div>
+      <button class="boot-turn" type="button">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m2.5 7.5 4.5-4.5 4.5 4.5M2.5 12 7 7.5l4.5 4.5"/></svg>
+        <span class="boot-reel"><span data-say="경기도 광주시">경기도 광주시</span><span data-say="서울" data-off>서울</span></span>
+      </button>
+    </div>
     <a href="/game-map/index.html?city=seoul&amp;view=3d&amp;operation=1" data-entry="battle" data-say="ARGOS 투입">ARGOS 투입</a>
-  </nav>
-  <nav class="boot-links" aria-label="다른 화면" data-say-label="다른 화면" inert>
-    <a href="/game-map/index.html?city=gwangju&amp;view=3d" data-say="경기도 광주시">경기도 광주시</a>
-    <a href="/game-map/index.html?city=gwangju&amp;view=3d&amp;battle=1" data-say="경기 광주 전투">경기 광주 전투</a>
-    <a href="/account" data-say="내 코스">내 코스</a>
-    <a href="/connect" data-say="AI 연결">AI 연결</a>
-    <a href="/game-mode" data-say="전차 시안">전차 시안</a>
-    <a href="/licenses" data-say="라이선스">라이선스</a>
   </nav>
 </section>

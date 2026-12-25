@@ -53,7 +53,7 @@ The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서�
 - `서울 탐색`: descends from the flight into the Seoul 3D map.
 - `ARGOS 투입`: opens the operation map over the flight.
 
-The links below lead to the Gwangju map, the Gwangju battle, your courses, AI connections, the tank prototype, and licenses.
+Press the button under `Explore Seoul` and the label rolls up to `Explore Gwangju`, the map of Gwangju, Gyeonggi.
 
 ## ARGOS Battle
 

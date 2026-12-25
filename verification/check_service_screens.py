@@ -83,13 +83,10 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
                 time.sleep(0.2)
         status, text, _ = call("GET", "/")
         assert status == 200 and '<h1 id="boot-title">LocationQuest</h1>' in text, status
-        assert 'data-entry="explore">서울 탐색' in text
-        assert 'href="/game-map/index.html?city=seoul&view=3d&operation=1" data-entry="battle">ARGOS 투입' in text
-        assert 'href="/game-map/index.html?city=gwangju&view=3d"' in text
-        assert 'href="/game-map/index.html?city=gwangju&view=3d&battle=1">경기 광주 전투' in text
-        assert all(f'href="{url}">{label}' in text for url, label in [
-            ('/account', '내 코스'), ('/connect', 'AI 연결'), ('/game-mode', '전차 시안'), ('/licenses', '라이선스'),
-        ])
+        assert 'data-entry="explore" data-say="서울 탐색">서울 탐색' in text
+        assert 'href="/game-map/index.html?city=seoul&view=3d&operation=1" data-entry="battle" data-say="ARGOS 투입">ARGOS 투입' in text
+        assert 'href="/game-map/index.html?city=gwangju&view=3d" data-say="경기도 광주시 탐색"' in text
+        assert not any(f'href="{url}"' in text for url in ('/account', '/connect', '/game-mode', '/licenses')) and '경기 광주 전투' not in text
         assert 'Claude·ChatGPT에서 개인 코스 만들기' not in text
         assert call("GET", "/game-map/entry/seoul.webp", binary=True)[0] == 200
         for route in ('/?city=seoul&view=2d', '/?battle=1', '/?light=dusk', '/?clock=13:51', '/?date=12-13'):

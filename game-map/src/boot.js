@@ -1,5 +1,6 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import { tellFailure } from './mapped/open-failure.js';
+import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 
@@ -25,7 +26,8 @@ export function mountBoot() {
   if (!screen.isConnected) { template.after(screen); relabel(screen); }
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
-  const menus = screen.querySelectorAll('nav');
+  const menu = screen.querySelector('nav');
+  turnCity(menu, matchMedia('(prefers-reduced-motion: reduce)').matches);
   const label = screen.querySelector('.boot-phase');
   const retry = screen.querySelector('.boot-retry');
   const counts = screen.querySelector('.boot-counts');
@@ -36,7 +38,7 @@ export function mountBoot() {
   retry.addEventListener('click', () => location.reload());
   const gate = on => {
     screen.toggleAttribute('data-loading', on);
-    for (const menu of menus) menu.inert = on;
+    menu.inert = on;
   };
   gate(true);
   const tally = (key, count) => {

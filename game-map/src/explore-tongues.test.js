@@ -38,7 +38,7 @@ test('탐색 화면 코드와 HTML 이 적는 문구는 세 언어에 모두 있
   const texts = [];
   for (const file of files) for (const [, text] of source(file).matchAll(/(?:\bsay\(|\bsaid\(|\bword\(|\bworded\((?:[^,()'"]+(?:\([^()]*\))?, )?|data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) texts.push(text);
   for (const file of ['../index.html', './boot.inc']) for (const [, text] of source(file).matchAll(/data-say(?:-label)?="([^"]+)"/g)) texts.push(text);
-  assert.ok(texts.length > 80, String(texts.length));
+  assert.ok(texts.length > 70, String(texts.length));
   // 상수와 표에 적어 두고 그릴 때 `say` 로 옮기는 글.
   for (const [, text] of source('./mapped/open-failure.js').matchAll(/(?:title|action): '([^']+)'/g)) texts.push(text);
   for (const [, text] of source('./mapped/my-location.js').matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)) texts.push(text);
