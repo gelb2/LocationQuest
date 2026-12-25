@@ -107,7 +107,6 @@ export async function scenes() {
     for (const tile of [a, b]) { hooks.planted(tile); field.tiles.set(tile.id, tile); }
     const camera = new T.PerspectiveCamera(44, 2, .5, 9500);
 
-    const aside = new Float64Array(3);
     function* values() {
       for (const mesh of own) {
         if (!mesh.visible) { yield 0; continue; }
@@ -117,7 +116,7 @@ export async function scenes() {
       for (const tile of [a, b]) for (const mesh of tile.thin) yield [...mesh.geometry.attributes.position.array];
       yield Object.entries(field.streetPoolCounts());
       yield [late.camShake, late.hullRock, late.steeringPolicy.pitchVel, late.steeringPolicy.rollVel];
-      for (const [x, z] of [[0, 3], [20, 9], [41, -6], [200, 0]]) yield hooks.avoid(a, x, z, aside) ? [...aside] : 0;
+      for (const [x, z] of [[0, 3], [20, 9], [41, -6], [200, 0]]) yield hooks.avoid(a, x, z) ?? 0;
     }
     const mark = name => {
       batches.sync();
