@@ -16,6 +16,8 @@ const run = (command, args, options) => execFileSync(command, args, { cwd: root,
 const store = JSON.parse(readFileSync(at('map-store.json'), 'utf8')), storedCities = store.enabled ? store.cities : []
 run('npm', ['run', '-s', 'build:map'])
 run('npm', ['run', '-s', 'build:game-mode'])
+// 첫 로딩이 부르는 파일이 하나라도 없으면 여기서 멈춘다.
+run('npm', ['run', '-s', 'check:launch-files'])
 run('npx', ['opennextjs-cloudflare', 'build'])
 
 const assets = at('.open-next/assets')

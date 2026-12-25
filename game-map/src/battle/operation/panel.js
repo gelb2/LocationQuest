@@ -50,7 +50,7 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
         list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
       }
       const { landing } = answers;
-      go.disabled = landing.busy || landing.failed || !Number.isFinite(answers.row()?.metres);
+      go.disabled = landing.busy || landing.failed || answers.elsewhere || !Number.isFinite(answers.row()?.metres);
       go.setAttribute('aria-busy', String(landing.busy));
       showSelection();
     },

@@ -16,6 +16,7 @@ import { withRing } from './load-scene.js';
 import { mapShelf } from './map-shelf.js';
 import { regionFiles } from './region-files.js';
 import { mapOverlay } from './overlay.js';
+import { movingCover } from './moving-cover.js';
 import { mapOpening } from './opening/index.js';
 import { nextStep } from './next-step.js';
 import { regionFor } from './regions.js';
@@ -102,6 +103,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     flow() { map.renderer?.flow?.(day.sun(map.mode)); }, relight() { map.renderer?.light(day.sun(map.mode)); } });
   const upcoming = nextStep(element('next'), element('next-course'));
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
+  const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
   const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan });
   // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
   let together = {}, flatSoon = false, flatOpening;
@@ -272,11 +274,11 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     if (!keep) host.dataset.mode = next;
     rename();
   }
-  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮는다. 옮긴 구역의 2D 자료도 이 막 안에서 받는다. */
+  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮고, 그동안 지도와 단추를 잠근다. 옮긴 구역의 2D 자료도 이 막 안에서 받는다. */
   async function whole(scene, signal, { back, left }) {
     if (modes.battle || boot?.looking || back && boot?.onScreen) return;
-    const shade = back && (() => overlay.show('3D 지도 여는 중'));
-    if (back && files.keeping) shade();
+    const shade = back && moving(() => overlay.show('3D 지도 여는 중'));
+    if (back && files.keeping) shade(1);
     try { await Promise.all([scene.whole?.(shade, signal), files.keeping]); }
     catch (error) { if (!signal.aborted) console.error(error); }
     if (left?.()) await never();
