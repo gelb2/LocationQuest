@@ -44,8 +44,6 @@ const ticks = Array.from({ length: 12 }, (_, hour) => `<path d="M60 10v${hour % 
 export function mountTimeline(home, { battle, clock: first, change }) {
   let clock = first, playing = false, last, ticket, written = -1, dayDrawn, halfDrawn, speed = 1;
   try { speed = Math.max(0, speeds.findIndex(([minutes]) => String(minutes) === (localStorage.getItem(kept) ?? '10'))); } catch { /* 저장소를 못 쓰면 10분/초로 시작한다 */ }
-  // 지도는 한국어로, 전투는 고른 언어로 적는다.
-  const word = (text, values) => battle ? say(text, values) : text.replace(/\{([A-Z]+)\}/g, (_, key) => values[key]);
   const watch = document.createElement('div');
   watch.id = 'timeline'; watch.hidden = true; watch.setAttribute('role', 'group');
   watch.innerHTML = `<button type="button" class="time-play"></button>
@@ -76,7 +74,7 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     minuteHand.style.transform = `rotate(${minuteTurn(now)}deg)`;
     if (dayDrawn !== day || halfDrawn !== now < 720) {
       const { rise, set } = sunAt(day, 720), [from, length] = sunSpan(now, rise, set);
-      if (dayDrawn !== day) dial.setAttribute('aria-description', word('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) }));
+      if (dayDrawn !== day) dial.setAttribute('aria-description', say('해 뜨는 시각 {RISE} · 해 지는 시각 {SET}', { RISE: clockText(rise), SET: clockText(set) }));
       dayDrawn = day; halfDrawn = now < 720;
       sun.setAttribute('stroke-dasharray', `${length} 720`);
       sun.setAttribute('transform', `rotate(${from / 2 - 90} 60 60)`);
@@ -84,10 +82,10 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     if (minute === written) return;
     written = minute;
     digits.textContent = clockText(minute);
-    part.textContent = word(partOfDay(clock));
+    part.textContent = say(partOfDay(clock));
     const read = digits.textContent + ' ' + part.textContent;
     dial.setAttribute('aria-valuenow', minute); dial.setAttribute('aria-valuetext', read);
-    key.setAttribute('aria-label', word('시각') + ' ' + read);
+    key.setAttribute('aria-label', say('시각') + ' ' + read);
   }
   function move(next) { clock = next; draw(); change(clock); }
   const turn = minutes => move(clockAfter(clock, minutes));
@@ -110,12 +108,12 @@ export function mountTimeline(home, { battle, clock: first, change }) {
     nameKeys();
   }
   function nameKeys() {
-    play.setAttribute('aria-label', word(playing ? '멈춤' : '시간 흐르게 하기'));
-    pace.textContent = word(speeds[speed][1]);
-    pace.setAttribute('aria-label', word('시간이 흐르는 속도') + ' ' + pace.textContent);
+    play.setAttribute('aria-label', say(playing ? '멈춤' : '시간 흐르게 하기'));
+    pace.textContent = say(speeds[speed][1]);
+    pace.setAttribute('aria-label', say('시간이 흐르는 속도') + ' ' + pace.textContent);
   }
   function speech() {
-    watch.setAttribute('aria-label', word('지도의 시각')); dial.setAttribute('aria-label', word('시각'));
+    watch.setAttribute('aria-label', say('지도의 시각')); dial.setAttribute('aria-label', say('시각'));
     dayDrawn = undefined; written = -1;
     nameKeys(); draw();
   }

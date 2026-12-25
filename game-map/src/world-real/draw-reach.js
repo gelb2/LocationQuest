@@ -23,7 +23,8 @@ const cut = `
     #ifdef USE_INSTANCING
       reachAt = instanceMatrix * reachAt;
     #endif
-    // A corner past the end of what is drawn goes behind the far plane, so a face across the end is cut where it crosses.
+    // A corner past the end of what is drawn goes behind the far plane. A face with one such corner is lost almost whole,
+    // so faces that can reach across the end are built short (world-real/bridges.js longestFace).
     if (distance((modelMatrix * reachAt).xz, drawAim.xz) > drawEnd) gl_Position.z = 2. * gl_Position.w;
   }`;
 

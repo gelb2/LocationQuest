@@ -58,7 +58,7 @@ node db/places/build_boards.mjs <폴더>
 node db/places/build_share.mjs
 ```
 
-Open the new course map, thumbnail, and photo spot map to inspect them. `build_share.mjs` generates a link preview image at `public/share/<지도>.jpg` for each course. The course screen points to this file for its share image, so the link preview breaks if you omit it. The same command also rewrites the site-wide image (`public/share.jpg`) and icons. Revert any changes to those files and keep only the new course images. Steps 4 and 5 of [Build map data](../build-locationquest-region/SKILL.en.md) generate the 3D map's photo spot list (`shots.mjs`) and place images. Images for untouched courses should be absent from `git status`. For a new neighborhood, update both `REGIONS` in [build_city.py](../../../../db/places/build_city.py) and the [neighborhood stamp](../../../QUEST-COURSE-CANON.en.md#course-policy) list.
+Open the new course map, thumbnail, and photo spot map to inspect them. `build_share.mjs` generates a link preview image at `public/share/<지도>.jpg` for each course. The course screen points to this file for its share image, so the link preview breaks if you omit it. The same command also rewrites the site-wide image (`public/share.jpg`). Revert any changes to that file and keep only the new course images. Steps 4 and 5 of [Build map data](../build-locationquest-region/SKILL.en.md) generate the 3D map's photo spot list (`shots.mjs`) and place images. Images for untouched courses should be absent from `git status`. For a new neighborhood, update both `REGIONS` in [build_city.py](../../../../db/places/build_city.py) and the [neighborhood stamp](../../../QUEST-COURSE-CANON.en.md#course-policy) list.
 
 ## 7. Verify the screens and registration
 

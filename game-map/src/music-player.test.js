@@ -9,14 +9,15 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 const tracks = JSON.parse(read('../../game-mode/src/ui/music-tracks.json')), filed = { title: '시험 곡', file: 'Sample', seconds: 291.2, parts: 28, gain: 1.08 };
 
-test('음악 플레이어의 곡은 제목과 함께 유튜브 영상 ID나 우리 서버의 파일 이름을 갖는다', () => {
-  assert.deepEqual(tracks.slice(0, 2).map(track => track.videoId), ['rFZHOHl-L8A', 'tDetWO0yhhQ']);
-  for (const { title, videoId, file } of tracks) {
+test('음악 플레이어의 곡은 제목과 함께 사운드트랙 파일, 유튜브 영상 ID, 조각 파일 이름 중 하나를 갖는다', () => {
+  assert.deepEqual(tracks.filter(track => track.videoId).map(track => track.videoId), ['tDetWO0yhhQ', 'rFZHOHl-L8A']);
+  for (const { title, videoId, file, audio } of tracks) {
     assert.ok(title.trim());
-    assert.ok(Boolean(videoId) !== Boolean(file));
+    assert.equal([videoId, file, audio].filter(Boolean).length, 1, title);
     if (videoId) assert.match(videoId, /^[\w-]{11}$/);
   }
-  assert.equal(new Set(tracks.map(track => track.videoId ?? track.file)).size, tracks.length);
+  assert.equal(new Set(tracks.map(track => track.videoId ?? track.audio ?? track.file)).size, tracks.length);
+  assert.deepEqual(['battle', 'explore'].map(where => tracks.find(track => track.first === where).title), ['Concrete and Caliber', 'lofi hip hop radio — Lofi Girl']);
 });
 
 test('파일 곡은 조각마다 두 형식이 있고 원본 WAV는 두지 않는다', () => {

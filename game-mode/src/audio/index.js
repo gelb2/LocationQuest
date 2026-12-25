@@ -11,6 +11,8 @@ const OTHERS = 0.18;
 const MAIN_GUN = .87, SMALL_BLAST = .5;
 // 호위전차의 포성과 착탄음은 우리 주포에 이 값을 곱한 크기다. 압축기를 거치던 때와 250Hz 위에서 같은 크기로 들린다.
 const ESCORT_GUN = .29, ESCORT_BLAST = .43;
+// 잔해로 여는 부포의 발사음과 공중폭발음. 압축기를 거치면 파일의 크기를 올려도 커지지 않아, 호위전차의 포성처럼 이 값만 곱해 주포와 같은 길로 낸다(2026-12-25 사용자 신고: 새 무기의 소리가 안 나거나 매우 작다). 250Hz 위에서 원래 부포만 하고 주포보다 3dB 이상 작은 값이다(npm run check:blast).
+const ADDED = { LosatShot: .74, Mortar120Shot: .7, MlrsShot: .57, AirburstMlrs: .8, Autocannon30Shot: .53, Flak20Shot: .56, FlakBurst: .52 };
 // 자리를 넘기는 총소리는 호위전차의 것이다. 우리 총과 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄인다.
 const escortGun = (name, at) => at && { at, as: 'Escort' + name, priority: 5 };
 
@@ -211,7 +213,7 @@ class GameAudio extends HeavyTankAudio {
     if (!this._file(weak ? 'ImpactExplosion_weak' : 'ImpactExplosion_strong', { at, gain, bus: this.mainGun })) super.playImpactExplosion(intensity);
   }
   /** 파일만 있는 소리(잔해로 여는 부포). */
-  playNamed(name, at) { this._file(name, { at }); }
+  playNamed(name, at) { const gain = ADDED[name]; this._file(name, gain ? { at, gain, bus: this.mainGun } : { at }); }
 
   /** 전략 타격. 발동 순간의 장치음과 신의 지팡이의 낙하·착탄이다. 착탄은 주포와 같은 길로 가장 크게 낸다. */
   playBreachLaunch() { this._file('BreachLaunch'); }
@@ -444,6 +446,7 @@ export const AUDITION = {
   BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
   BreachLaunch: a => a.playBreachLaunch(), RodDescent: a => a.playRodDescent(), RodImpact: a => a.playRodImpact(), JetStrafe: a => a.playJetStrafe(),
+  SalvoRush: a => a.playNamed('SalvoRush'), SalvoBurst: a => a.playNamed('SalvoBurst'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
 };
 

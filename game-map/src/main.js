@@ -1,5 +1,6 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
+import { openLanguage, say } from './shared/copy/index.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './battle/on-page/kept.js';
 import { oneMode } from './mapped/one-mode.js';
@@ -21,6 +22,8 @@ const whole = window.top === window && !configuration.has('still') && !configura
 if (whole || configuration.has('battle')) openLandscape(whole);
 else delete document.documentElement.dataset.landscape;
 document.body.dataset.entryReady = '';
+// 첫 화면과 탐색의 글은 고른 언어로 적는다. 네 언어는 여기서 함께 받는다.
+if (configuration.get('scene') !== 'illustration') openLanguage();
 if (boot) {
   configuration.set('city', 'seoul');
   configuration.set('region', 'yongsan');
@@ -69,7 +72,8 @@ function open() {
       };
       if (music || boot) {
         const mounted = mount();
-        if (boot) boot.audioReady = mounted;
+        // 정식 사운드트랙도 로딩 화면에서 받아 둔다. 재생을 누른 뒤에는 새로 받지 않는다.
+        if (boot) boot.audioReady = mounted.then(() => player.soundtrack());
         return mounted;
       }
       (window.requestIdleCallback ?? setTimeout)(mount);
@@ -87,12 +91,13 @@ else await open().catch(error => {
   if (boot) return boot.failed(failure);
   // 단추를 맡은 모듈이 없으므로 지도를 고르는 판 대신 할 일과 페이지를 새로 여는 단추를 둔다.
   const panel = document.getElementById('overlay'), title = document.createElement('h2'), retry = document.createElement('button');
-  title.textContent = failure.title;
+  const worded = (made, text) => { made.dataset.say = text; made.textContent = say(text); return made; };
+  worded(title, failure.title);
   retry.type = 'button';
-  retry.textContent = '다시 열기';
+  worded(retry, '다시 열기');
   retry.onclick = () => location.reload();
   panel.replaceChildren(title, retry);
-  if (failure.action) title.insertAdjacentHTML('afterend', `<p>${failure.action}</p>`);
+  if (failure.action) title.after(worded(document.createElement('p'), failure.action));
   panel.hidden = false;
   tellFailure('map_failed');
 });

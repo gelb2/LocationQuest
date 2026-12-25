@@ -4,15 +4,15 @@ import { musicErrorRecovery } from '../music-recovery.mjs';
 import { songFrame } from './frame.js';
 import { filed, playerOutlets } from './outlets.js';
 import { playerResume } from './resume.js';
-import { musicId } from './values.js';
+import { musicId, whole } from './values.js';
 
 /** `recovery` 는 지도를 다시 열기 전에 듣던 곡, `ours` 는 플레이어를 누른 것인지 답한다. */
 export function playback(skin, { shelf, timeline, order, face, settle, ours }, { recovery, recoverErrors }) {
   const { dock } = skin, { say } = face;
   let wants = false, used = Boolean(recovery), failed = false, stall, limit;
-  const own = () => shelf.item.own;
+  const own = () => shelf.item.own, solid = () => whole(shelf.item);
   const errors = musicErrorRecovery(recovery?.recovering === true && recovery.playing);
-  const resume = playerResume(own() ? undefined : recovery?.seconds, target => wants || ours(target), () => start());
+  const resume = playerResume(own() || solid() ? undefined : recovery?.seconds, target => wants || ours(target), () => start());
   /** 액자나 파일의 첫 답을 15초까지 기다린다. */
   const answer = { came() { clearTimeout(limit); }, wait() { clearTimeout(limit); limit = setTimeout(() => fail(), 15000); } };
   /** 직접 연결한 곡이 멈춘 까닭을 알린다. */
@@ -72,8 +72,8 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
     wants = true; failed = false; claim(); say('loading');
     if (filed(shelf.item)) return outlets.playFile();
     if (shelf.some(item => item.file)) outlets.song.unlock();
-    if (own() === 'file') return outlets.local.play(shelf.item, timeline.position);
-    if (shelf.some(item => item.own === 'file')) outlets.local.unlock();
+    if (solid()) return outlets.local.play(shelf.item, timeline.position);
+    if (shelf.some(whole)) outlets.local.unlock();
     if (own() === 'youtube') {
       outlets.video.play(shelf.item, { start: timeline.position, at: timeline.listed });
       return watchStart(true);
@@ -91,7 +91,7 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
     errors.reset();
     clearTimeout(stall);
     if (filed(shelf.item)) timeline.show(outlets.haltFile() ?? timeline.position);
-    else if (own() === 'file') timeline.show(outlets.local.halt() ?? timeline.position);
+    else if (solid()) timeline.show(outlets.local.halt() ?? timeline.position);
     else if (own()) outlets.video.halt();
     else frame.pause();
     say('paused');
@@ -104,9 +104,9 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
       if (wants) outlets.playFile();
       return;
     }
-    if (own()) {
+    if (own() || solid()) {
       timeline.show(seconds);
-      if (own() === 'file') outlets.local.seek(seconds);
+      if (solid()) outlets.local.seek(seconds);
       return;
     }
     if (resume.at !== undefined) {
@@ -131,12 +131,13 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
   function ended() {
     if (!wants || document.hidden || timeline.seeking || resume.at !== undefined) return;
     let next = order.next(shelf.track, shelf.count);
-    // 접힌 동안에는 영상 곡을 건너뛴다.
-    for (let step = 1; dock.hidden && next >= 0 && shelf.at(next).own === 'youtube' && step < shelf.count; step++) next = order.past(next, shelf.count);
-    if (next < 0) { wants = false; return choose(0, false); }
+    // 끝이 없는 방송과, 접힌 동안의 영상 곡은 저절로 틀지 않는다.
+    const passed = item => item.live || dock.hidden && item.own === 'youtube';
+    for (let step = 1; next >= 0 && passed(shelf.at(next)) && step < shelf.count; step++) next = order.past(next, shelf.count);
+    if (next < 0) { wants = false; return choose(shelf.first, false); }
     if (next !== shelf.track) return choose(next, false);
     if (own() === 'youtube') return dock.hidden ? halted('paused') : outlets.video.replay(shelf.item);
-    if (own() === 'file') { timeline.rewind(); return outlets.local.play(shelf.item, 0); }
+    if (solid()) { timeline.rewind(); return outlets.local.play(shelf.item, 0); }
     if (frame.ready) seek(0); else choose(next, false);
   }
   return {
@@ -145,6 +146,8 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
     restart() { seek(0); if (!wants || !filed(shelf.item)) start(); },
     /** 곡을 고르기 전에 부르면 고른 곡을 바로 튼다. */
     want() { wants = true; },
+    /** 탐색과 전투를 오가면 그 화면의 곡으로 바꾼다. 듣고 있거나 중간에 멈춘 곡은 그대로 둔다. */
+    enter() { if (!wants && !resume.waiting && !failed && !frame.away && (timeline.live || !timeline.position) && shelf.home !== shelf.track) choose(shelf.home, false); },
     /** 기본 곡의 액자를 미리 만든다. */
     prepare: () => frame.prepare(shelf.item),
     /** 숨은 창에서 다시 열렸을 때 다음 누름을 기다린다. */

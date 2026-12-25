@@ -208,7 +208,8 @@ function dustRing(x, y, z) {
 /** 네 기의 강하. `tanks` 는 buildEscortTankMesh 가 만든 네 대이고, 출격이 끝나면 `onReady(index, position, heading)` 를 부른다.
  * 물체는 여기서 처음에 다 만든다. 컨테이너와 문은 따로 놓인 두 물체다. */
 export function createMolotDrop({ tanks, center, ground, onReady = () => {}, posts = escortPosts, random = Math.random }) {
-  const taken = [];
+  const taken = [], called = [];
+  let lead = 0;
   const pods = posts.map((post, index) => {
     const pod = buildMolotDropPod();
     // 문은 날아가므로 처음부터 컨테이너와 따로 둔다. 닫힌 동안에는 자리를 맞춰 준다.
@@ -237,6 +238,18 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     root.rotation.set(0, spot.heading, 0);
     closeDoor(pod);
     pod.tank.root.visible = false;
+  }
+  /** 부른 기체의 자리를 떨어지는 순간의 전차 둘레에서 정한다. */
+  function send() {
+    taken.length = 0;
+    let wait = 0;
+    for (const index of called) {
+      const pod = pods[index];
+      taken.push(pickLanding(ground, center, pod.post, taken, pod.spot));
+      begin(pod, wait);
+      wait += molot.gap[0] + random() * (molot.gap[1] - molot.gap[0]);
+    }
+    called.length = 0;
   }
   function fall(pod, dt) {
     const { root } = pod, low = pod.alt < molot.flash;
@@ -328,22 +341,18 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     pods,
     get busy() { return pods.some(working); },
     get active() { return pods.some(pod => pod.state !== 'idle'); },
-    /** `list` 의 기체를 내려보낸다. 이미 내려오는 중이면 false 다. */
-    deploy(list = pods.map(pod => pod.index)) {
+    /** `list` 의 기체를 `after` 초 뒤에 내려보낸다. 이미 내려오는 중이면 false 다. */
+    deploy(list = pods.map(pod => pod.index), after = 0) {
       if (list.some(index => working(pods[index]))) return false;
-      taken.length = 0;
-      let wait = 0;
-      for (const index of list) {
-        const pod = pods[index];
-        taken.push(pickLanding(ground, center, pod.post, taken, pod.spot));
-        begin(pod, wait);
-        wait += molot.gap[0] + random() * (molot.gap[1] - molot.gap[0]);
-      }
+      for (const index of list) { called.push(index); pods[index].state = 'called'; }
+      lead = after;
+      if (!lead) send();
       return true;
     },
     update(dt) {
+      if (called.length && (lead -= dt) <= 0) send();
       for (const pod of pods) {
-        if (pod.state === 'idle') continue;
+        if (pod.state === 'idle' || pod.state === 'called') continue;
         pod.timer += dt;
         if (pod.state === 'waiting') {
           if (pod.timer < pod.wait) continue;
@@ -360,6 +369,7 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     },
     /** 전투를 닫는다. 내려오던 것도 남기지 않는다. */
     clear() {
+      called.length = 0;
       for (const pod of pods) {
         if (working(pod)) pod.tank.root.visible = false;
         pod.state = 'idle';

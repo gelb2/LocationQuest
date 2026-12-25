@@ -3,6 +3,7 @@
 import { regionAddress } from '../mapped/mode-address.js';
 import { regionMoves } from '../mapped/region-moves.js';
 import { mountCourses } from './courses/index.js';
+import { placeName, say as said, written } from '../shared/copy/index.js';
 import { watchArea } from './places/area.js';
 import { regionTitle } from './places/regions.js';
 import { stopList } from './places/stops.js';
@@ -14,10 +15,11 @@ export { courseLink } from './walk/next.js';
 /** `map` 은 지금 보는 지도(view), 조각 지도의 틀(frame), 구역의 장소(places)·길(streets)·동네(areas) 자료, 장소를 바꿔 옮기기(moveTo), 지도나 모드를 바꾸는 중인지(busy), 전투나 첫 화면을 보는 중인지(offstage), 뒤에 둔 것까지 연 지도 모두(views), 다른 동네를 골랐음을 알리기(picked)를 준다.
  * `elsewhere(구역)` 은 조각 지도가 아닐 때 그 구역을 새로 여는 일이다. */
 export function openExplore({ city, region, chrome, stage, host, heading, status, note, box, locate, map, elsewhere }) {
-  const tell = line => { status.textContent = line; }, titles = regionTitle({ city, region, chrome, stage, host, heading, pick: id => map.view().renderer?.tiled && !map.fixed ? moveRegion(id) : elsewhere(id) });
+  const write = text => written(status, at => { at.textContent = text(); });
+  const tell = line => write(() => said(line)), titles = regionTitle({ city, region, chrome, stage, host, heading, pick: id => map.view().renderer?.tiled && !map.fixed ? moveRegion(id) : elsewhere(id) });
   const stops = stopList({ box, status, tell, choose: index => select(index) });
   const guide = walkGuide({ status, note, view: () => { const { opened, ...now } = map.view(); return { ...now, home: titles.region.id === opened }; }, streets: map.streets, paused: () => courses?.open });
-  const say = text => { status.textContent = text; chrome?.open(true); };
+  const say = text => { tell(text); chrome?.open(true); };
 
   function select(index, reveal = true) {
     const { renderer, data } = map.view(), place = data?.places.landmarks[index];
@@ -48,7 +50,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       // 목록에는 고른 이름이 먼저 적힌다. 지도가 있는 구역으로 되돌린다.
       titles.show();
       const { title } = city.regions.find(item => item.id === id);
-      tell(`${title} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.`);
+      write(() => said('{NAME} 지도 자료를 받지 못해 옮기지 못했습니다. 목록에서 다시 고르세요.', { NAME: placeName(title) }));
       chrome?.open(true);
     },
   });
@@ -64,7 +66,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     history.replaceState(null, '', regionAddress(location.search, id));
     // 받침이 있는 이름 뒤에는 '으로'를 붙인다. ㄹ 받침은 '로'다.
     const last = next.title.charCodeAt(next.title.length - 1) - 0xac00, tail = last >= 0 && last < 11172 && last % 28 && last % 28 !== 8 ? '으로' : '로';
-    status.textContent = next.title + tail + ' 옮겼습니다.';
+    write(() => said(tail === '으로' ? '{NAME}으로 옮겼습니다.' : '{NAME}로 옮겼습니다.', { NAME: placeName(next.title) }));
   }
 
   locateButton(locate, {

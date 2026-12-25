@@ -12,7 +12,7 @@ export function marchSeat({ field, tank, units, ground: { free, afloat }, newest
   /** 길이 막혀 따라오지 못하는 기체를 화면에 보이지 않는 동안 우리 전차가 지나온 길로 옮긴다. 시간제한이 없어 그대로 두면 부서지지도 싸우지도 않고 자리만 차지한다. 물을 건너고 있으면 옮기지 않는다. */
   function regroup(unit, dt) {
     const p = unit.root.position, t = tank.position;
-    unit.lostFor = Math.hypot(p.x - t.x, p.z - t.z) > march.direct && !(afloat(unit) && unit.speed > .35) && field.unseen(p, 6) ? unit.lostFor + dt : 0;
+    unit.lostFor = (Math.hypot(p.x - t.x, p.z - t.z) > march.direct || unit.cut) && !(afloat(unit) && unit.speed > .35) && field.unseen(p, 6) ? unit.lostFor + dt : 0;
     if (unit.lostFor < march.lost) return;
     unit.lostFor = march.lost - march.think;
     newest((x, z) => {

@@ -122,8 +122,8 @@ test('탐색을 열지 못하면 전투 화면에 알리고, 재출격의 실패
   for (const pack of [en, ja, de]) assert.ok(pack[line] && pack['다음 회차를 열지 못했습니다. 다시 누르세요.']);
   const run = (next, battle) => {
     const told = [], status = {}, opened = [];
-    new Function('next', 'battle', 'fromBoot', 'field', 'map', 'page', 'error', 'tellFailure', 'console', failed)(
-      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); }, stopped: text => told.push(text) }, new Error('끊김'), () => {}, { error() {} });
+    new Function('next', 'battle', 'fromBoot', 'field', 'map', 'page', 'error', 'tellFailure', 'console', 'say', failed)(
+      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); }, stopped: text => told.push(text) }, new Error('끊김'), () => {}, { error() {} }, text => text);
     return [told, status.textContent, opened];
   };
   assert.deepEqual(run(false, true), [[line], undefined, []], '전투가 이어지면 말풍선에 알린다');

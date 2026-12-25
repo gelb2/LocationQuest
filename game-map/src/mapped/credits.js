@@ -8,10 +8,14 @@ const ownCredits = {
   seoul: [],
 };
 
+import { say } from '../shared/copy/index.js';
+
+const worded = (element, text) => { element.dataset.say = text; element.textContent = say(text); return element; };
+
 /** 도시의 지도 자료 출처를 판 아래에 적는다. 나중에 더할 출처를 받는 함수를 돌려준다. */
 export function showCredit(foot, city) {
   const panel=document.createElement('details'), summary=document.createElement('summary');
-  summary.textContent='지도 자료 출처';panel.append(summary);foot.append(panel);
+  worded(summary,'지도 자료 출처');panel.append(summary);foot.append(panel);
   for (const [text,url] of [
     ...ownCredits[city.id]??[],
     ['© OpenStreetMap 기여자 · ODbL','https://www.openstreetmap.org/copyright'],
@@ -22,14 +26,14 @@ export function showCredit(foot, city) {
     ['토지 피복 · © ESA WorldCover 2021','https://esa-worldcover.org/en'],
     ['Copernicus GLO-30 출처','https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM'],
   ]) {
-    const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href=url;panel.append(link);
+    const link=document.createElement('a');link.className='attribution';worded(link,text);link.href=url;panel.append(link);
   }
   const notice=document.createElement('small');
   notice.className='geo-credit';
   notice.textContent='produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved';
   panel.append(notice);
   // Every source with its license, and the software, on the game's licenses page.
-  const all=document.createElement('a');all.className='attribution';all.textContent='오픈소스·지도 자료 라이선스';all.href='/licenses';panel.append(all);
+  const all=document.createElement('a');all.className='attribution';worded(all,'오픈소스·지도 자료 라이선스');all.href='/licenses';panel.append(all);
   // The sources the building factory read (tools/factory/sources/registry.json), written to credits.json by tools/factory/mapuse/credits.mjs.
-  return list=>{for(const text of list){const link=document.createElement('a');link.className='attribution';link.textContent=text;link.href='/licenses';all.before(link);}};
+  return list=>{for(const text of list){const link=document.createElement('a');link.className='attribution';worded(link,text);link.href='/licenses';all.before(link);}};
 }

@@ -37,7 +37,12 @@ body[data-explore] .trail-panel {
 .area-picker .pick-rows { position:static; width:auto; max-width:none; margin-top:4px; max-height:min(40cqh,300px) }
 /* 목록을 밀어도 판 위쪽에 남는다. 아래 여백이 제 높이만큼 되당겨 목록의 자리를 차지하지 않는다. */
 .place-close { position:sticky; z-index:1; top:6px; display:grid; place-items:center; margin:6px 6px -50px auto; background:#0e1416; border-radius:10px }
-.place-sound { margin:0 16px; min-width:56px; min-height:44px; padding:0 12px; color:#eef2ee; background:none; border:1px solid #ffffff44; border-radius:10px }
+.place-settings { display:flex; flex-wrap:wrap; gap:4px; align-items:stretch; margin:0 16px }
+.place-settings button { min-width:44px; min-height:44px; padding:0 8px; color:#eef2ee; background:none; border:1px solid #ffffff44; border-radius:10px; white-space:nowrap }
+.place-settings .place-sound { min-width:56px; padding:0 12px }
+.place-tongues { display:flex; flex:1 1 auto; flex-wrap:wrap; gap:4px }
+.place-tongues button { flex:1 0 auto; font-size:.8rem }
+.place-tongues button[aria-pressed=true] { color:#0e1416; background:#fac84d }
 #map-sound {
   box-sizing:border-box; inset:0; margin:auto; width:min(360px,calc(100cqw - 32px)); max-height:calc(100cqh - 32px); padding:14px 16px;
   color:#f5f3ed; background:#101719; border:1px solid #ffffff45; font:500 15px/1.3 system-ui,sans-serif;
@@ -64,7 +69,7 @@ body[data-explore-idle]:not([data-battle]) .stage .music-player[data-video] { op
   body[data-explore]:not([data-battle]) #timeline { left:auto; right:max(10px,var(--safe-right)); bottom:calc(max(10px,var(--safe-bottom)) + 52px) }
   body[data-explore]:not([data-battle]) .stage > .music-key { bottom:calc(max(10px,var(--safe-bottom)) + 50px) }
 }
-@container (width <= 850px) or (height < 500px) {
+@container (width <= 850px) and (height >= 500px) {
   body[data-explore][data-places-open]:not([data-battle]) #timeline { visibility:hidden }
   body[data-explore] .trail-panel { inset:auto 0 calc(max(10px,var(--safe-bottom)) + 106px); width:auto; max-height:min(52cqh,480px); padding-bottom:var(--safe-bottom); border-top:1px solid #fff3 }
 }
@@ -88,9 +93,18 @@ body[data-explore]:not([data-battle]) .stage .music-player:not([hidden]) { top:a
 @container (min-width:851px) and (min-height:500px) {
   body[data-explore][data-course-open] .trail-panel { top:calc(max(12px,var(--safe-top)) + 90px) }
 }
-@container (width <= 850px) or (height < 500px) {
+@container (width <= 850px) and (height >= 500px) {
   body[data-explore] .trail-panel { clip-path:inset(0); transition:clip-path .2s ease }
   @starting-style { body[data-explore] .trail-panel:not([hidden]) { clip-path:inset(100% 0 0) } }
+}
+/* 낮은 화면에서는 관광코스 판과 같은 자리에 왼쪽 끝까지 세운다. 닫기 단추가 오른쪽 위의 모드 단추에서 떨어진다. */
+@container (height < 500px) {
+  body[data-explore] .trail-panel {
+    z-index:42; box-sizing:border-box; inset:max(8px,var(--safe-top)) auto max(8px,var(--safe-bottom)) max(8px,var(--safe-left)); width:min(360px,calc(100cqw - 16px));
+    border:1px solid #e9f0eb52; border-radius:12px; background:#0b1311; clip-path:inset(0); transition:clip-path .2s ease;
+  }
+  @starting-style { body[data-explore] .trail-panel:not([hidden]) { clip-path:inset(0 100% 0 0) } }
+  body[data-places-open] .tour > :is(.tour-key,.tour-row) { visibility:hidden }
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
 img.mode-previous { object-fit:cover }

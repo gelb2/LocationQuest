@@ -19,7 +19,7 @@ export function songFrame(engine, { timeline, resume, errors, answer, recoverErr
   }
   /** 액자를 만든다. 액자가 답할 때까지 듣고 있다고 알린다. */
   function prepare(item) {
-    if (frame || item.file || item.own) return;
+    if (frame || !item.videoId) return;
     frame = document.createElement('iframe');
     frame.allow = 'autoplay; encrypted-media; fullscreen'; frame.tabIndex = -1; frame.title = 'YouTube'; frame.referrerPolicy = 'strict-origin-when-cross-origin';
     // 복구할 때는 음량을 적용하고 위치를 옮긴 뒤 재생한다.

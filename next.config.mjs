@@ -24,7 +24,7 @@ const accountImage = youtubeAccount ? ' https://i.ytimg.com' : '';
 const mapPolicy = {
   key: 'Content-Security-Policy',
   value: ["default-src 'none'", "script-src 'self'", "worker-src 'self'", "connect-src 'self'" + accountConnect, "img-src 'self' data:" + accountImage,
-    "style-src 'self'", "font-src 'self'", "media-src blob:", musicFrame, "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
+    "style-src 'self'", "font-src 'self'", "manifest-src 'self'", "media-src blob:", musicFrame, "frame-ancestors 'self'", "base-uri 'none'", "form-action 'none'", "object-src 'none'"].join('; '),
 };
 
 // The game mode is a page of its own built from game-mode/ (script and styles are files of its own, so scripts need no 'unsafe-inline').

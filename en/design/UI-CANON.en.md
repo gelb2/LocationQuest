@@ -87,7 +87,7 @@ Following the user's instruction of 2026-12-24, game screens do not use system d
 
 ### Seoul sightseeing course screen
 
-Following the user's instruction of 2026-12-24, the Seoul exploration map has sightseeing courses. The text is in Korean.
+Following the user's instruction of 2026-12-24, the Seoul exploration map has sightseeing courses. The text is shown in [the chosen language](../../game-mode/README.md#네-언어). A course name or introduction edited on the operations screen that has no translation is shown in Korean. The four language cells are on the `소리` (Sound) row of the panel that opens from the place name.
 
 - **Button.** The `관광코스` (Courses) button sits below the place name. If the row for a course in progress is showing, the button moves below it. On screens less than 340px high, the button and the course row sit in the middle of the top line so they do not overlap the open music player. It appears only when exploring Seoul in 3D and is hidden during loading, in battle, and on the 2D map.
 - **List.** The button opens a list panel on the left. Each row has the course name, district, number of places, distance, and time. It is never open together with the place list. While open, it covers the music button and hides the course row. Esc and the close button close it.
@@ -127,6 +127,21 @@ Use the same colors and flat buttons for the game map's buttons, titles, panels 
 Turning on `내 위치` (My location) shows the player's position and the walking route. Pressing it again stops location updates and removes both. If location permission is off, the button turns off and a message asks the player to allow location in the browser settings. If no signal arrives, the map says so once and keeps looking. If the signal is lost after the position is shown, the last position stays. The messages are in four languages. [My location](../../game-map/src/mapped/my-location.js)
 
 The close button of the place panel stays at the top of the panel however far the list is scrolled. [Panel styles](../../game-map/src/explore.css) · [Check](../../verification/check-explore-move.mjs)
+
+## App icons
+
+User instruction of 2026-12-25. Browser tabs, phone home screens, and app stores share one set of artwork. [Build tool](../../scripts/app-icon/build.mjs) · [Master](../../design/app-icon/master.png)
+
+| Where | Artwork | Files |
+| --- | --- | --- |
+| Home screens and app stores (48px and up) | The super-heavy tank with its triple main gun on a road in front of Seoul at dusk, the picture on the home screen. The tank uses the faces and material colors of the [game model](../../game-mode/src/tank/hull.js) | `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180px) |
+| Home screens where the device crops to a circle or rounded square | The same artwork with a smaller tank, so every pixel of it falls inside the central circle (radius 40%) | `public/icon-maskable-192.png`, `icon-maskable-512.png` |
+| Browser tabs (16~48px) | The tank from above on a 16-cell grid: two tracks, the hull, and three barrels | `public/icon.svg`, `favicon.ico` |
+
+- Use no lettering, real company marks, or artwork from other games. Keep the tank's shape and material colors, and set only the lighting.
+- Keep the masters in `design/app-icon/` at 1024px, as uncropped, opaque squares. The background (`background.png`) and the tank (`tank.png`) are separate files for stores that use layers.
+- When the tank model or the home screen picture changes, run `node scripts/app-icon/build.mjs` and inspect the results at 16, 32, 180, 192, and 512px.
+- The game screen, home screen, and service screens point to the same files. The game and home screens also open the [manifest](../../public/manifest.webmanifest). The installed app opens in landscape. [Check](../../game-map/src/app-icon.test.js) · [Drafts and the choice](../records/APP-ICON-20261225.en.md)
 
 ## Motion and screen review
 

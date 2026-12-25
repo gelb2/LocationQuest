@@ -1,5 +1,6 @@
 // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스)
 import list from './courses.json' with { type: 'json' };
+import { number, placeName, say, stopCount } from '../../shared/copy/index.js';
 import { toursReady } from '../../../../src/shared/seoul-tours/published.mjs';
 
 const metresPerMinute = 63, minutesPerPlace = 2;
@@ -10,12 +11,13 @@ export function factsOf({ stops }) {
   return { places: stops.length, metres, minutes: Math.round((metres / metresPerMinute + stops.length * minutesPerPlace) / 5) * 5 };
 }
 
-const hours = minutes => minutes < 60 ? minutes + '분' : Math.floor(minutes / 60) + '시간' + (minutes % 60 ? ' ' + minutes % 60 + '분' : '');
+const hours = minutes => minutes < 60 ? say('{M}분', { M: minutes }) : minutes % 60 ? say('{H}시간 {M}분', { H: Math.floor(minutes / 60), M: minutes % 60 }) : say('{H}시간', { H: Math.floor(minutes / 60) });
+const length = metres => metres < 1000 ? number(metres) + 'm' : number(Number((metres / 1000).toFixed(1)), { minimumFractionDigits: 1 }) + 'km';
 
 /** 목록 한 줄에 보이는 글. */
 export function factsText(course) {
   const { places, metres, minutes } = factsOf(course);
-  return `${course.by} · ${places}곳 · ${metres < 1000 ? metres + 'm' : (metres / 1000).toFixed(1) + 'km'} · ${hours(minutes)}`;
+  return `${placeName(course.by)} · ${stopCount(places)} · ${length(metres)} · ${hours(minutes)}`;
 }
 
 /** 목록에 보이는 코스. 운영 화면에서 저장한 값을 받으면 순서와 이름이 바뀌고 숨긴 코스가 빠진다. */

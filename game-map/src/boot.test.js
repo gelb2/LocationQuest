@@ -6,7 +6,7 @@ import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { prepareAmbience } from './sound/ambience-synth.js';
 
 function fixture(t, still = false) {
-  const tags = new Set(), menus = [{}, {}], steps = {};
+  const tags = new Set(), menu = { querySelector: () => null }, steps = {};
   const retry = new EventTarget(), entry = new EventTarget(), counts = {};
   retry.hidden = counts.hidden = true;
   const names = ['models', 'effects'];
@@ -15,13 +15,13 @@ function fixture(t, still = false) {
     return { dataset: { work }, querySelector: name => elements[name] };
   });
   const nodes = {
-    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': {}, '.boot-loading strong': {},
-    img: { decode: () => Promise.resolve() },
+    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': { dataset: {} }, '.boot-loading strong': { dataset: {} },
+    img: { decode: () => Promise.resolve() }, nav: menu,
   };
   entry.dataset = { entry: 'battle' };
   const screen = {
     dataset: {}, isConnected: true, hidden: false, querySelector: name => nodes[name],
-    querySelectorAll: name => name === 'nav' ? menus : [entry],
+    querySelectorAll: () => [entry],
     hasAttribute: name => tags.has(name), toggleAttribute: (name, on) => on ? tags.add(name) : tags.delete(name),
   };
   globalThis.document = { body: { dataset: {} }, getElementById: id => id === 'boot' ? screen : null };
@@ -30,7 +30,7 @@ function fixture(t, still = false) {
   let flights = 0, opens = 0;
   const boot = mountBoot(), scene = { flyingOver: true, mode: { battleReady: true }, startFlight() { flights++; } };
   boot.choose = key => { assert.equal(key, 'battle'); opens++; };
-  return { screen, nodes, boot, entry, menus, retry, scene, steps,
+  return { screen, nodes, boot, entry, menu, retry, scene, steps,
     click() { entry.dispatchEvent(new Event('click', { cancelable: true })); return opens; },
     flights() { return flights; },
     fill() {
@@ -40,17 +40,18 @@ function fixture(t, still = false) {
   };
 }
 
-test('첫 HTML부터 로딩을 표시하고 메뉴 두 곳을 잠근다', () => {
+test('첫 HTML부터 로딩을 표시하고 메뉴를 잠근다', () => {
   const source = readFileSync(new URL('./boot.inc', import.meta.url), 'utf8');
   assert.match(source, /<section id="boot"[^>]* data-loading>/);
   assert.match(source, /NOW LOADING/);
-  assert.equal(source.match(/<nav [^>]* inert>/g)?.length, 2);
+  assert.equal(source.match(/<nav [^>]* inert>/g)?.length, 1);
+  assert.equal(source.match(/<nav /g).length, 1);
   for (const key of ['models', 'effects']) assert.match(source, new RegExp('data-work="' + key + '"'));
 });
 
 test('모형·효과음·음악·화면이 모두 준비되면 첫 장면과 두 선택지를 함께 연다', async t => {
-  const f = fixture(t), { boot, menus, scene } = f;
-  assert.ok(boot.loading && menus.every(menu => menu.inert));
+  const f = fixture(t), { boot, menu, scene } = f;
+  assert.ok(boot.loading && menu.inert);
   assert.equal(f.click(), 0);
   boot.phase('models', { done: 32, total: 32 });
   boot.phase('effects', { done: 44, total: 163 });
@@ -62,12 +63,12 @@ test('모형·효과음·음악·화면이 모두 준비되면 첫 장면과 두
   boot.audioReady = audio.promise;
   const open = boot.ready(scene);
   await new Promise(resolve => setImmediate(resolve));
-  assert.ok(boot.loading && menus.every(menu => menu.inert));
+  assert.ok(boot.loading && menu.inert);
   assert.equal(f.flights(), 0);
   audio.resolve();
   await open;
   assert.equal(f.flights(), 1);
-  assert.ok(!boot.loading && menus.every(menu => !menu.inert));
+  assert.ok(!boot.loading && !menu.inert);
   assert.equal(f.click(), 1);
   boot.leave();
   assert.equal(boot.onScreen, false);
@@ -117,10 +118,10 @@ test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다
 });
 
 test('모드를 새로 여는 동안 같은 로딩 막으로 덮고 닫으면 걷는다', t => {
-  const phase = {}, tags = new Set(), calls = [];
+  const phase = { dataset: {} }, tags = new Set(), calls = [];
   const copy = {
     querySelector: name => name === '.boot-phase' ? phase : { remove: () => calls.push(name) },
-    setAttribute: name => tags.add(name), remove: () => calls.push('screen'),
+    setAttribute: name => tags.add(name), remove: () => calls.push('screen'), querySelectorAll: () => [],
   };
   let template;
   globalThis.document = { body: { dataset: {}, append: node => calls.push(node === copy) }, getElementById: id => id === 'boot-template' ? template : null };

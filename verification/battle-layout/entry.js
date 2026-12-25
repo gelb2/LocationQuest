@@ -9,6 +9,7 @@ import index from '@repo/game-map/index.html?raw';
 import touch from '@repo/game-mode/src/input/touch.js?raw';
 import mainSource from '@repo/game-map/src/main.js?raw';
 import { boxOf, openLandscape, screenHeight, screenWidth } from '@repo/game-mode/src/landscape.js';
+import { behind, orbit } from '@repo/game-map/src/battle/camera-motion.js';
 import { arrowInset, arrowKeepOut, arrowSize, arrowZone, edgeMarkers } from '@repo/game-map/src/battle/contacts.js';
 import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
@@ -60,6 +61,44 @@ function seoulMap() {
   const lay = stops => ({ metres: 123798, paths: stops.map((stop, i) => [stops[i - 1]?.at ?? first.at, stop.at]) });
   return { frame, argos, first, raster, lay, city: { id: 'seoul', regions } };
 }
+/** 전투를 여는 순간의 카메라와 전차. `heading` 은 전차가 보는 쪽이다. 화각·거리·시선은 battle/scene.js, battle/index.js, input/pointer.js 의 값이다.
+ * 말풍선을 화면 한가운데의 점 위에 놓고 재서 휴대폰에서 전차를 덮는 것을 놓쳤다(2026-12-25). */
+const tankAt = new Vector3(), tankSize = [4.6, 7, 7];
+function battleView(heading) {
+  const width = screenWidth(), height = screenHeight(), camera = new PerspectiveCamera(44, width / height, .5, 9500), look = new Vector3(2.2, 3.2, .2);
+  orbit(camera.position, look, behind(heading), .36, 34 * Math.max(1, Math.min(2, 1.15 * height / width)), () => -Infinity);
+  camera.lookAt(look); camera.updateMatrixWorld();
+  const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }, [wide, tall, long] = tankSize, at = new Vector3();
+  for (const x of [-wide, wide]) for (const y of [0, tall]) for (const z of [-long, long]) {
+    at.set(x, y, z).applyAxisAngle(camera.up, heading).project(camera);
+    const px = (at.x + 1) / 2 * width, py = (1 - at.y) / 2 * height;
+    box.left = Math.min(box.left, px); box.right = Math.max(box.right, px); box.top = Math.min(box.top, py); box.bottom = Math.max(box.bottom, py);
+  }
+  return { camera, box };
+}
+/** 전차가 도는 동안 말풍선이 전차를 덮는 넓이(전차 상자의 %)와 말풍선의 자리. 끝에 무전을 짧은 것, 긴 것으로 바꾸고 닫아 자리가 몇 번 옮겨 가는지 센다(PR #909). */
+window.tankCover = async () => {
+  const bubble = $('#argos-talk'), seats = [];
+  let most = 0, tank;
+  for (let turn = 0; turn < 8; turn++) {
+    const { camera, box } = battleView(turn * Math.PI / 4);
+    window.act.follow(camera); await frame(); window.act.follow(camera);
+    const own = boxOf(bubble), x = Math.min(own.right, box.right) - Math.max(own.left, box.left), y = Math.min(own.bottom, box.bottom) - Math.max(own.top, box.top);
+    const share = x > 0 && y > 0 ? 100 * x * y / ((box.right - box.left) * (box.bottom - box.top)) : 0;
+    if (share >= most) { most = share; tank = box; }
+    seats.push([Math.round(own.left), Math.round(own.top)]);
+  }
+  const ticker = boxOf($('#battle-ticker')), own = boxOf(bubble), round = ({ left, right, top, bottom }) => [left, top, right, bottom].map(Math.round);
+  let jumps = 0, last = own.top;
+  for (const text of ['짧은 무전', undefined, '']) {
+    if (text === '') window.act.hush(); else await window.act.ticker(text);
+    window.act.follow(battleView(Math.PI * 7 / 4).camera); await frame();
+    const { top } = boxOf(bubble);
+    if (Math.abs(top - last) > .5) jumps++;
+    last = top;
+  }
+  return { most: Math.round(most), jumps, tank: round(tank), bubble: round(own), ticker: round(ticker), seats };
+};
 /** 무장고는 전투의 전차를 보인다. 화면의 자리만 재므로 전차 대신 빈 물체를 넣는다. */
 function armoryScreen() {
   const body = new Object3D(), part = () => { const made = new Object3D(); body.add(made); return made; };
@@ -145,7 +184,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   bar.setMode(true);
   const view = argosHud(() => {});
   const signal = new AbortController().signal;
-  const archive = mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
+  const archive = mountArchive({ state: { chapters: new Set([1]), unreadChapters: new Set([1]), unreadNews: true, reading: { chapter: 1, offset: 0 } }, unread: { seen() {} }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
   const noop = () => {};
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
     { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, countedWeapons: () => ['main', 'pod', ...Object.values(DEFAULT_LOADOUT)], weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
@@ -161,11 +200,11 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     stats.driven = 73798; field.clock = 9180; stats.buildings = 412; stats.scrapEarned = 128640;
     stats.kills = { heavy: 188, light: 204, air: 96, jet: 132 }; stats.breachUsed = each(12); stats.breachKills = each(148);
   };
-  // 게임이 끼우는 타격 셋을 단다. 순항 미사일 살보는 숨긴 채다.
+  // 게임의 네 타격 단추를 모두 펼쳐 마지막 칸과 티커도 함께 잰다.
   let saved = 25;
   const breach = openBreach({ field, records: { getItem: () => JSON.stringify({ gauge: saved }), mark() {} } });
-  for (const { name } of strikes) if (name !== 'cruiseSalvo') breach.install(name, { run() {}, left: () => 0 });
-  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas') });
+  for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
+  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas'), enemies: [] });
   strikeHud.show(true);
   for (let i = 0; i < 20; i++) breach.scan();
   strikeHud.draw();
@@ -184,8 +223,6 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   const radios = longest(pack.radio, each => typeof each.text === 'string' && typeof each.channel === 'string');
   const radio = radios.sort((a, b) => b.text.length - a.text.length)[0];
   const lines = longest(pack.combat, Array.isArray).flat().filter(line => typeof line === 'string').sort((a, b) => b.length - a.length);
-  const camera = { matrixWorldInverse: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] },
-    projectionMatrix: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } };
   /** 게이지를 `value` 로 놓고 바퀴의 `time`(ms) 자리를 그린다. */
   const gaugeAt = (value, time) => {
     saved = 100; breach.start(false); strikeHud.draw(0);
@@ -202,7 +239,22 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       for (let at = 1; at <= 1401; at += 700) { meter.begin(at); meter.end(); }
       await frame();
     },
-    async ticker() { view.radioOpen(radio.channel); view.radioText(radio.text, ''); await frame(); },
+    async ticker(text = radio.text) { view.radioOpen(radio.channel); view.radioText(text, ''); await frame(); },
+    hush() { view.radioClose(); },
+    /** 모든 무전을 하나씩 띄워, 글줄이 발사 단추·작은 지도에 닿는 것과 가장 낮은 아래 끝을 찾는다. */
+    async everyTicker() {
+      const blocks = [...document.querySelectorAll('#fire-pad button, #battle-map, #battle-cam')].map(boxOf), words = $('#battle-ticker > :last-child'), hit = [];
+      let bottom = 0;
+      for (const each of radios) {
+        view.radioOpen(each.channel); view.radioText(each.text, '');
+        const range = document.createRange(); range.selectNodeContents(words);
+        for (const line of range.getClientRects()) {
+          bottom = Math.max(bottom, line.bottom);
+          if (line.width && blocks.some(box => line.right > box.left && line.left < box.right && line.bottom > box.top && line.top < box.bottom)) { hit.push(each.text.slice(0, 40)); break; }
+        }
+      }
+      return { count: radios.length, bottom: Math.round(bottom), hit };
+    },
     async log() {
       view.logOpen();
       for (let i = 0; i < 6; i++) { view.logLine(false); view.logText(lines[i] ?? '> ' + say('외부 조종 감지')); }
@@ -219,10 +271,15 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
         .reduce((most, each) => each.line.text.length > most.line.text.length ? each : most), { text } = page.line;
       view.talkOpen(page.title, page.line, 0, 12);
       view.talkText(text.length, 1, false);
-      view.follow(camera, { x: 0, y: -11.5, z: 0 });
-      for (let i = 0; i < 4; i++) { await frame(); view.follow(camera, { x: 0, y: -11.5, z: 0 }); }
+      const { camera, box } = battleView(0), outline = Object.assign(document.createElement('div'), { id: 'tank-outline' });
+      // 사진에서 전차의 자리를 본다.
+      outline.style.cssText = `position:fixed;pointer-events:none;outline:1px dashed #7fd;left:${box.left}px;top:${box.top}px;width:${box.right - box.left}px;height:${box.bottom - box.top}px`;
+      body.append(outline);
+      view.follow(camera, tankAt);
+      for (let i = 0; i < 4; i++) { await frame(); view.follow(camera, tankAt); }
       await frame();
     },
+    follow(camera) { view.follow(camera, tankAt); },
     // 운영 화면이 받는 가장 긴 글. 저장소 문구를 이어 붙여 그 언어의 낱말로 잰다.
     async longTicker() { view.radioOpen(filler(lang, limits.channel)); view.radioText(filler(lang, fits.ticker[lang]), ''); await frame(); },
     async longLog() {
@@ -234,7 +291,15 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       const text = filler(lang, 2000), [page] = layPages(['[' + filler(lang, fits.title[lang] - 2) + ']', '> ' + text], pack.who, { whole: true });
       view.talkOpen(page.title, page.line, 0, 12);
       view.talkText(page.line.text.length, 1, false);
-      for (let i = 0; i < 5; i++) { view.follow(camera, { x: 0, y: -11.5, z: 0 }); await frame(); }
+      const { camera } = battleView(0);
+      for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
+    },
+    // 떨어뜨릴 곳을 고르는 동안의 큰 글씨 안내. battle/argos/log.js 의 aim 과 같은 줄이다.
+    async aim() {
+      const text = pack.breach.aim, { camera } = battleView(0);
+      view.talkOpen('', { who: '', tone: 'log', text, own: [false], large: true }, 0, 1);
+      view.talkText(text.length, 1, false);
+      for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
@@ -470,6 +535,9 @@ window.rects = () => {
   add('log', $('#battle-log > div'));
   add('pause', $('#battle-pause'));
   add('ticker', $('#battle-ticker'), true);
+  // 무전은 가운데로 맞춘 글이라 줄마다 폭이 다르다. 발사 단추와는 줄마다 견준다.
+  const ticker = [];
+  if (out.ticker) for (const part of $('#battle-ticker').children) { const range = document.createRange(); range.selectNodeContents(part); ticker.push(...[...range.getClientRects()].map(line => ({ x: line.x, y: line.y, r: line.right, b: line.bottom }))); }
   add('map', $('#battle-map'));
   add('meter', $('#battle-meter'));
   add('cam', $('#battle-cam'));
@@ -517,6 +585,16 @@ window.rects = () => {
       }
       if (over.size) clipped.push(`${element.id || element.className || element.dataset.touch} 위를 ${[...over].join('·')} 이(가) 덮음`);
     }
+  }
+  // 멈춤 화면의 단추는 덮고 있는 조작판보다 위라야 한다. 746×420 에서 조종 원판의 손가락 자리가 "한국어"를 덮어 눌리지 않았다(2026-12-26).
+  if (shown($('#battle-command')) && $('#battle-command').hasAttribute('data-paused') && !shown($('#argos-archive'))) for (const button of document.querySelectorAll('#battle-command button, #battle-pause')) {
+    if (!shown(button) || getComputedStyle(button).pointerEvents === 'none') continue;
+    const box = button.getBoundingClientRect(), over = new Set();
+    for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5]]) {
+      const hit = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);
+      if (hit && !button.contains(hit)) over.add(hit.id || hit.className || hit.tagName);
+    }
+    if (over.size) clipped.push(`멈춤 화면의 ${button.textContent.trim() || button.id} 위를 ${[...over].join('·')} 이(가) 덮음`);
   }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;
@@ -581,5 +659,5 @@ window.rects = () => {
     if (Math.abs(off) > 3) clipped.push('작은 지도 윗변과 티커 주황 글의 높이 차 ' + off.toFixed(1) + 'px');
   }
   if (window.paused && !(shown($('#battle-command')) && $('#battle-pause').hasAttribute('data-stopped'))) clipped.push('기록을 닫았는데 멈춤 화면이 없음');
-  return { out, small, clipped };
+  return { out, ticker, small, clipped };
 };

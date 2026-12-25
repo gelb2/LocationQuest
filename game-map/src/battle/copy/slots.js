@@ -41,6 +41,7 @@ export const slots = [
   ...['hostile', 'impact', 'obstruction', 'board', 'bridge', 'deviation', 'route'].map(name => at('log_' + name, ['lines', name], 'line', { mode: 'any' })),
   ...['origin', 'routeOnly', 'automatic', 'awaiting'].map(name => at('log_' + name, ['lines', name], 'line')),
   ...['shells', 'rockets', 'guided', 'epilogue'].map(name => at('part_' + name, ['lines', name], 'name', { fixed: true })),
+  at('aim', ['breach', 'aim'], 'line', { whole: true }),
   ...each(korean.breach.notes, name => at('note_' + name, ['breach', 'notes', name], 'line', { whole: true })),
   ...each(korean.breach.radio, name => at('strike_' + name, ['breach', 'radio', name], 'radio')),
   at('turned', ['breach', 'turned'], 'call', { mode: 'list' }),

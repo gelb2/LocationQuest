@@ -55,7 +55,7 @@ node db/places/build_boards.mjs <폴더>
 node db/places/build_share.mjs
 ```
 
-새 코스 지도, 작은 그림, 촬영 지점 지도를 직접 연다. `build_share.mjs`는 코스마다 링크 미리보기 그림 `public/share/<지도>.jpg`를 만든다. 코스 화면의 공유 그림이 이 파일을 가리키므로 빠뜨리면 링크 미리보기가 깨진다. 같은 명령이 사이트 공통 그림(`public/share.jpg`)과 아이콘도 다시 쓰니, 그 파일이 바뀌었으면 되돌리고 새 코스 그림만 남긴다. 3D 지도의 촬영 지점 목록(`shots.mjs`)과 장소 그림은 [지도 자료 만들기](../build-locationquest-region/SKILL.md)의 4·5단계에서 만든다. 바꾸지 않은 코스의 그림은 `git status`에 나오지 않아야 한다. 새 동네면 [build_city.py](../../../db/places/build_city.py)의 `REGIONS`와 [동네 도장](../../../QUEST-COURSE-CANON.md#코스-정책) 목록을 함께 고친다.
+새 코스 지도, 작은 그림, 촬영 지점 지도를 직접 연다. `build_share.mjs`는 코스마다 링크 미리보기 그림 `public/share/<지도>.jpg`를 만든다. 코스 화면의 공유 그림이 이 파일을 가리키므로 빠뜨리면 링크 미리보기가 깨진다. 같은 명령이 사이트 공통 그림(`public/share.jpg`)도 다시 쓰니, 그 파일이 바뀌었으면 되돌리고 새 코스 그림만 남긴다. 3D 지도의 촬영 지점 목록(`shots.mjs`)과 장소 그림은 [지도 자료 만들기](../build-locationquest-region/SKILL.md)의 4·5단계에서 만든다. 바꾸지 않은 코스의 그림은 `git status`에 나오지 않아야 한다. 새 동네면 [build_city.py](../../../db/places/build_city.py)의 `REGIONS`와 [동네 도장](../../../QUEST-COURSE-CANON.md#코스-정책) 목록을 함께 고친다.
 
 ## 7. 화면과 등록을 확인한다
 

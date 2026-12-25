@@ -56,7 +56,7 @@ export function talkDefaults() {
 }
 
 // 운영 화면에 보이는 자리의 이름과 나오는 때.
-const strikes = { iffSpoof: '피아식별 반전', escortDeploy: '호위전차 투입', rodsFromGod: '신의 지팡이' };
+const strikes = { iffSpoof: '피아식별 반전', escortDeploy: '호위전차 투입', cruiseSalvo: '순항 미사일 살보(해상)', cruiseSalvoGround: '순항 미사일 살보(지상)', rodsFromGod: '신의 지팡이' };
 const reasons = { arrived: '신림동 도착', destroyed: '전차 완파', aborted: '작전 중단' };
 const tops = { mbt: '전차', ifv: '장갑차', heli: '헬기', jet: '전투기', buildings: '건물' };
 const recons = { header: '머리줄', gap: '빠진 장의 수', action: '드론 수', report: '드론마다 감청한 곳', recovered: '드론마다 되찾은 장', verdict: '마지막 줄' };
@@ -76,6 +76,7 @@ const labels = {
   start: ['끼어드는 기록', '작전 시작 기록', '전투를 시작하고 1초 뒤', bubble],
   signal: ['끼어드는 기록', '지난 대화를 다시 받는 알림', '장소, 기억, 도하 기록의 첫 장 앞', bubble],
   unlocked: ['끼어드는 기록', '제로데이 장이 열렸을 때', '제로데이의 새 장이 열릴 때마다', bubble],
+  aim: ['브리치', '낙하지점 안내', '신의 지팡이 단추를 누르고 떨어뜨릴 곳을 고르는 동안', bubble],
   turned: ['브리치', '피아식별 반전 무전', '피아식별이 뒤집힌 45초 동안 최대 세 번', radioBox],
   log_hostile: ['왼쪽 로그', '격파', '4초 동안 격파한 적을 묶어서', log], log_impact: ['왼쪽 로그', '차체 피격', '4초 안에 두 번 이상 맞았을 때', log],
   log_obstruction: ['왼쪽 로그', '장애물 철거', '전차가 장애물을 밀고 지날 때', log], log_board: ['왼쪽 로그', '광고판 전소', '광고판이 부서졌을 때', log],

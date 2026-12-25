@@ -1,5 +1,7 @@
 import { mountIdle } from '../shared/idle.js';
 import { openSoundSettings } from '../shared/sound-settings.js';
+import { languageKeys, say } from '../shared/copy/index.js';
+import { battleStorage } from '../shared/storage.js';
 
 const icons = {
   'zoom-in': 'M12 5v14M5 12h14',
@@ -25,15 +27,22 @@ export function mountExploreChrome(stage, panel) {
   const sound = document.createElement('button');
   sound.type = 'button';
   sound.className = 'place-sound';
-  sound.textContent = '소리';
+  sound.dataset.say = '소리'; sound.textContent = say('소리');
   sound.setAttribute('aria-haspopup', 'dialog');
   sound.addEventListener('click', openSoundSettings);
-  picker.after(sound);
+  // `소리` 줄에 언어 네 칸을 둔다.
+  const row = document.createElement('div');
+  row.className = 'place-settings';
+  row.append(sound, languageKeys('place-tongues', undefined, battleStorage()));
+  picker.after(row);
+  stage.dataset.tongue = panel.dataset.tongue = '';
   const tools = stage.querySelector('.tools');
   tools.append(...stage.querySelectorAll('.modes button'));
   for (const button of tools.querySelectorAll('button:not(#light)')) {
     const label = button.getAttribute('aria-label') ?? button.textContent;
-    button.setAttribute('aria-label', label);
+    button.dataset.sayLabel = label;
+    button.setAttribute('aria-label', say(label));
+    delete button.dataset.say;
     button.dataset.tip = '';
     button.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[button.id || button.dataset.mode]}"/></svg>`;
   }

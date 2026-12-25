@@ -20,7 +20,7 @@ export function impactFeedback(write, interfere, reduced) {
         if (shots) items.push(argosLine('rockets', { N: shots }));
         if (disrupts) items.push(argosLine('guided', { N: disrupts }));
         return argosLine('impact', { HITS: items.join(' · ') });
-      }, true);
+      }, true, 'radio');
       lastLine = now;
     }
     started = -Infinity;

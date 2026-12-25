@@ -485,13 +485,25 @@ def verify(port):
                 assert query("SELECT count(*) FROM quest_submissions") == "1"
                 assert query("SELECT count(*) FROM evidence_files WHERE media_type = 'image/jpeg' AND byte_count > 0") == "1"
                 assert query("SELECT count(*) FROM evidence_jobs WHERE state = 'queued'") == "1"
-                files = list((Path(pg_socket).resolve() / "objects").iterdir())
-                assert len(files) == 1 and files[0].read_bytes().startswith(b'\xff\xd8\xff')
+                # Local visit counts live beside the photo. Accept only that SQLite file and the exact receipt.
+                storage = Path(app_env["LOCATIONQUEST_LOCAL_FILES"])
+                photo_key, byte_count, digest = query("SELECT object_key, byte_count, encode(sha256, 'hex') FROM evidence_files").split("|")
+                photo = storage / str(UUID(photo_key))
+                entries = set(storage.iterdir())
+                visits = storage / "visits.sqlite"
+                if visits in entries:
+                    with visits.open("rb") as stream:
+                        assert stream.read(16) == b"SQLite format 3\0"
+                    entries.remove(visits)
+                assert entries == {photo}, [entry.name for entry in entries]
+                payload = photo.read_bytes()
+                assert payload.startswith(b'\xff\xd8\xff') and len(payload) == int(byte_count)
+                assert hashlib.sha256(payload).hexdigest() == digest
                 metadata = subprocess.check_output([*guarded_node, "--input-type=module", "-e", """
                     import sharp from 'sharp';
                     const { format, exif } = await sharp(process.argv[1]).metadata();
                     console.log(JSON.stringify({ format, hasExif: Boolean(exif) }));
-                """, str(files[0])], cwd=ROOT, env=app_env, text=True, timeout=10)
+                """, str(photo)], cwd=ROOT, env=app_env, text=True, timeout=10)
                 assert json.loads(metadata) == {"format": "jpeg", "hasExif": False}
                 print("EXIF 없는 브라우저 직접 촬영 JPEG를 제품 API가 접수했습니다.")
                 assert "[locationquest-web]" in db_log.read_text()
@@ -506,10 +518,10 @@ def verify(port):
                     'time', to_char(accepted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
                     ) FROM quest_submissions
                 """))
-                original = files[0].with_suffix(".saved")
-                files[0].rename(original)
+                original = photo.with_suffix(".saved")
+                photo.rename(original)
                 try:
-                    files[0].write_bytes(b"storage unreadable as a photo")
+                    photo.write_bytes(b"storage unreadable as a photo")
                     before_writes = writes()
                     status, _, body = request("POST", f'/api/quests/{accepted["issue"]}/submissions',
                                               json.dumps({"sessionId": accepted["session"]}), Origin=origin,
@@ -522,7 +534,7 @@ def verify(port):
                     assert query("SELECT state_version FROM quest_issues") == "2"
                     print("저장소의 사진을 읽을 수 없을 때 같은 사진 영수증을 돌려줬습니다. 재전송 추가 기록 0건.")
                 finally:
-                    original.replace(files[0])
+                    original.replace(photo)
                 worker = subprocess.check_output([*guarded_node, "scripts/process-evidence-jobs.mjs"], cwd=ROOT, env=worker_env,
                                                  text=True, timeout=20)
                 assert json.loads(worker) == {"ready": 1, "bad_file": 0, "retry": 0, "stale": 0}

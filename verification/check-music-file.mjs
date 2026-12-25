@@ -18,7 +18,7 @@ if (!filed) { console.log('곡 목록에 파일 곡이 없어 잴 것이 없습�
 const here = fileURLToPath(new URL('.', import.meta.url)), work = mkdtempSync(join(tmpdir(), 'lq-music-'));
 await build({ root: here, configFile: false, logLevel: 'error', build: { outDir: work, minify: false, cssCodeSplit: false, copyPublicDir: false,
   lib: { entry: resolve(here, 'music-file/entry.js'), formats: ['es'], fileName: () => 'player.js', cssFileName: 'player' } } });
-const type = { js: 'text/javascript', css: 'text/css', json: 'application/json', ogg: 'audio/ogg', m4a: 'audio/mp4' };
+const type = { js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', ogg: 'audio/ogg', m4a: 'audio/mp4' };
 const tap = `registerProcessor('tap', class extends AudioWorkletProcessor {
   part = new Float32Array(4096); at = 0;
   process([[left]]) {

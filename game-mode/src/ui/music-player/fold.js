@@ -35,7 +35,7 @@ export function playerFold({ dock, key, space, list, title }, { inBattle, filmin
     open, unfold,
     /** 처음 모습: 지난번에 고른 대로, 고른 적이 없으면 넓은 화면에서만 편다. */
     begin(collapsed) { const saved = keep.get(OPEN); open(!collapsed && !cramped() && (saved ? saved === '1' : matchMedia('(min-width: 768px) and (pointer: fine)').matches)); },
-    /** 지도와 전투를 오가면 그 화면의 자리로 옮긴다. */
-    follow() { if (space) new MutationObserver(() => { place.unplace(); if (dock.hidden) return; if (cramped()) return open(false); place.placed(); }).observe(document.body, { attributes: true, attributeFilter: ['data-battle'] }); },
+    /** 지도와 전투를 오가면 그 화면의 자리로 옮긴다. `moved` 는 옮기기 전에 부른다. */
+    follow(moved) { if (space) new MutationObserver(() => { moved(); place.unplace(); if (dock.hidden) return; if (cramped()) return open(false); place.placed(); }).observe(document.body, { attributes: true, attributeFilter: ['data-battle'] }); },
   };
 }
