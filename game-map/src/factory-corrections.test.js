@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { correctTiles, corrections, newBuildings, overlapped, within } from '../tools/factory/run/corrections.mjs';
+import { movedBases } from '../tools/factory/run/bases.mjs';
 import { pointedAt } from '../tools/factory/run/references.mjs';
 
 const site = new URL('../public/cities/seoul/', import.meta.url), read = path => JSON.parse(readFileSync(new URL(path, site))), zipped = path => JSON.parse(gunzipSync(readFileSync(new URL(path, site))));
@@ -92,4 +93,10 @@ test('번호가 적힌 건물은 겹쳐도 빼지 않고, 빠진 도형 대신 �
   const [one] = drops, key = one.id.replace(/:\d+$/u, '');
   assert.equal(pointedAt([one], { [key]: { floors: 3 } }, []).length, 1);
   assert.equal(pointedAt([one], undefined, [['코스', JSON.stringify([one.id])]]).length, 1);
+});
+
+test('길 둑에 묻힌 건물은 그려지는 땅으로 올리고, 비탈에 걸친 건물은 그대로 둔다', () => {
+  const at = (id, x, baseY) => ({ id, baseY, ring: [[x, 0], [x + 10, 0], [x + 10, 10], [x, 0]] });
+  const buildings = [at('buried', 100, 20), at('floating', 100, 40), at('sloped', 0, 22), at('level', 100, 29.5)], terrainAt = x => x >= 100 ? 30 : 20 + x / 2;
+  assert.deepEqual(movedBases('0_0', { structures: { buildings } }, { terrainAt }).map(({ id, record }) => [id, record.baseY]), [['buried', 30], ['floating', 30]]);
 });
