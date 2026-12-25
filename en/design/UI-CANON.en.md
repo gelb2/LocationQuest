@@ -141,7 +141,7 @@ User instruction of 2026-12-25. Browser tabs, phone home screens, and app stores
 - Use no lettering, real company marks, or artwork from other games. Keep the tank's shape and material colors, and set only the lighting.
 - Keep the masters in `design/app-icon/` at 1024px, as uncropped, opaque squares. The background (`background.png`) and the tank (`tank.png`) are separate files for stores that use layers.
 - When the tank model or the home screen picture changes, run `node scripts/app-icon/build.mjs` and inspect the results at 16, 32, 180, 192, and 512px.
-- The game screen, home screen, and service screens point to the same files. The game and home screens also open the [manifest](../../public/manifest.webmanifest). The installed app opens in landscape. [Check](../../game-map/src/app-icon.test.js)
+- The game screen, home screen, and service screens point to the same files. The game and home screens also open the [manifest](../../public/manifest.webmanifest). The installed app opens in landscape. [Check](../../game-map/src/app-icon.test.js) · [Drafts and the choice](../records/APP-ICON-20261225.en.md)
 
 ## Motion and screen review
 

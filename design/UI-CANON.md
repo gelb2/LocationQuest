@@ -164,7 +164,7 @@
 - 글자, 실제 회사 표지, 다른 게임의 그림을 넣지 않는다. 전차의 형상과 재질 색은 바꾸지 않고 빛만 정한다.
 - 원본은 `design/app-icon/`에 1024px로 둔다. 자르지 않은 네모이고 투명한 곳이 없다. 상점에서 층을 나눠 쓰도록 바탕(`background.png`)과 전차(`tank.png`)를 따로 둔다.
 - 전차 모형이나 첫 화면 그림이 바뀌면 `node scripts/app-icon/build.mjs`로 다시 만들고 16, 32, 180, 192, 512px을 직접 본다.
-- 게임 화면, 첫 화면, 서비스 화면이 같은 파일을 가리킨다. 게임 화면과 첫 화면은 [매니페스트](../public/manifest.webmanifest)도 연다. 설치한 앱은 가로로 연다. [검사](../game-map/src/app-icon.test.js)
+- 게임 화면, 첫 화면, 서비스 화면이 같은 파일을 가리킨다. 게임 화면과 첫 화면은 [매니페스트](../public/manifest.webmanifest)도 연다. 설치한 앱은 가로로 연다. [검사](../game-map/src/app-icon.test.js) · [고른 까닭과 시안](../records/APP-ICON-20261225.md)
 
 ## 움직임과 화면 검수
 
