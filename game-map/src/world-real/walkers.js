@@ -25,33 +25,37 @@ function figure(look, close) {
   const turned = (outline, sides, rough, [deep, wide] = [1, 1], [x, z] = [0, 0]) =>
     new THREE.LatheGeometry((close ? outline : rough.map(i => outline[i])).map(([r, y]) => new THREE.Vector2(r, y)), sides).scale(deep, 1, wide).translate(x, 0, z);
   const ball = (size, at, [wide, tall]) => new THREE.SphereGeometry(.5, wide, tall).scale(...size).translate(...at);
-  const long = look === 'coat', skirt = look === 'skirt', stride = long || skirt ? .36 : .5;
+  const long = look === 'coat', skirt = look === 'skirt', stride = skirt ? .26 : long ? .3 : .5;
   for (const side of [-1, 1]) {
     const leg = { swing: side * stride, joint: .88 }, arm = { swing: -side * stride * .8, joint: 1.36 };
-    part(turned([[0, .06], [.046, .07], [.056, .30], [.058, .46], [.076, .66], [.088, .84], [.05, .92]], close ? 8 : 5, [1, 3, 5], [1, 1], [0, side * .088]), skirt ? skin : trousers, { ...leg, paint: skirt ? 0 : .12 });
+    part(turned([[0, .06], [.046, .07], [.056, .30], [.058, .46], [.074, .66], [.078, .84], [.05, .92]], close ? 8 : 5, [1, 3, 5], [1, 1], [0, side * .088]), skirt ? skin : trousers, { ...leg, paint: skirt ? 0 : .12 });
     part(ball([.27, .11, .105], [.045, .055, side * .09], close ? [8, 5] : [5, 3]), shoes, leg);
-    // 소매 위쪽은 둥글고 어깨는 몸통 안에서 시작한다. 팔꿈치 아래는 앞으로 조금 굽는다.
-    const sleeve = turned([[0, .82], [.040, .83], [.045, .97], [.054, 1.12], [.062, 1.26], [.064, 1.34], [.050, 1.395], [0, 1.42]], close ? 8 : 5, [0, 1, 3, 5, 7], [1, 1], [0, side * .196]), hand = ball([.085, .11, .06], [0, .80, side * .196], close ? [6, 4] : [4, 2]);
+    // 소매 위쪽은 안으로 휘어 어깨선을 따라 몸통 속으로 들어간다. 팔꿈치 아래는 앞으로 조금 굽는다.
+    const sleeve = turned([[0, .82], [.040, .83], [.045, .97], [.054, 1.12], [.062, 1.24], [.062, 1.32], [.052, 1.385], [0, 1.43]], close ? 8 : 5, [0, 1, 3, 5, 7], [1, 1], [0, side * .196]), hand = ball([.085, .11, .06], [0, .80, side * .196], close ? [6, 4] : [4, 2]);
     for (const { attributes: { position } } of [sleeve, hand]) for (let i = 0; i < position.count; i++) {
-      const y = position.getY(i), fall = 1.34 - y;
+      const y = position.getY(i), fall = 1.34 - y, bend = Math.max(0, y - 1.22);
       position.setX(i, position.getX(i) + Math.max(0, 1.10 - y) * .3);
-      position.setZ(i, position.getZ(i) + side * Math.max(0, fall) * .09);
+      position.setZ(i, position.getZ(i) + side * (Math.max(0, fall) * .09 - bend * bend * 3.2));
     }
     part(sleeve, '#fff', { ...arm, paint: 1 });
     part(hand, skin, arm);
   }
-  const shoulders = [[.172, 1.22], [.182, 1.32], [.168, 1.385], [.105, 1.435], [.058, 1.46], [0, 1.465]];
-  const hem = long ? [[0, .50], [.215, .50], [.190, .72], [.166, .92], [.150, 1.06]] : [[0, .82], [.162, .82], [.170, .90], [.156, 1.00], [.152, 1.08]];
-  part(turned([...hem, ...shoulders], close ? 14 : 7, [1, 4, 6, 8, 10], [.70, 1.10]), '#fff', { paint: 1 });
-  if (skirt) part(turned([[.232, .50], [.205, .66], [.178, .82], [.150, .99]], close ? 14 : 7, [0, 3], [.78, 1]), '#2a2833', { paint: .2 });
+  const shoulders = [[.176, 1.22], [.186, 1.31], [.172, 1.375], [.112, 1.43], [.066, 1.475], [0, 1.50]];
+  const hem = long ? [[0, .50], [.215, .50], [.190, .72], [.166, .92], [.150, 1.06]]
+    : skirt ? [[0, .94], [.138, .94], [.143, .98], [.147, 1.02], [.152, 1.08]] : [[0, .82], [.162, .82], [.170, .90], [.156, 1.00], [.152, 1.08]];
+  const body = turned([...hem, ...shoulders], close ? 14 : 7, [1, 4, 6, 8, 10], [.66, 1.10]), { position } = body.attributes;
+  // 아랫단은 앞뒤로 두꺼워 내디딘 다리가 옷을 뚫지 않는다.
+  for (let i = 0; i < position.count; i++) position.setX(i, position.getX(i) * (1 + Math.max(0, 1.05 - position.getY(i)) * 1.1));
+  part(body, '#fff', { paint: 1 });
+  if (skirt) part(turned([[.215, .50], [.200, .66], [.182, .82], [.152, 1.00]], close ? 14 : 7, [0, 3], [1, 1.12]), '#2a2833', { paint: .2 });
   if (look === 'pack') {
     const pack = new THREE.CapsuleGeometry(.13, .16, close ? 3 : 1, close ? 10 : 5).scale(.72, 1, 1.12).translate(-.185, 1.16, 0);
     part(pack, '#39424e', { paint: .25 });
   }
   part(turned([[.056, 1.42], [.050, 1.55]], close ? 8 : 4, [0, 1]), skin);
   part(ball([.185, .245, .165], [.018, 1.625, 0], close ? [12, 9] : [6, 4]), skin);
-  // 머리카락은 얼굴을 비우도록 뒤로 물리고 위로 올린다.
-  part(ball([.205, .215, .190], [-.016, 1.668, 0], close ? [12, 8] : [6, 4]), hair);
+  // 머리카락은 뒤로 기울인 반구라 이마선이 매끈하다.
+  part(new THREE.SphereGeometry(.5, close ? 14 : 6, close ? 6 : 3, 0, Math.PI * 2, 0, Math.PI * .54).scale(.232, .262, .196).rotateZ(.5).translate(.004, 1.647, 0), hair);
   if (skirt) part(ball([.13, .36, .185], [-.062, 1.53, 0], close ? [10, 7] : [5, 3]), hair);
   // 발밑의 접촉 그늘. 달리는 차처럼(traffic.js) 가장자리가 옅은 판을 땅에 붙인다. 관절 높이 -1이 이 판을 가리킨다.
   part(new THREE.CircleGeometry(.44, close ? 14 : 7).rotateX(-Math.PI / 2).translate(0, .025, 0), '#05070a', { joint: -1, clear: i => i ? 0 : .72 });
