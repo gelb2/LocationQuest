@@ -5,12 +5,16 @@ import { handed, plain, say, take } from './watch.mjs';
 const { fight, openedBattle, operation } = await import('./open-battle.mjs');
 
 // 게임의 모듈은 첫 전투가 화면판을 정한 뒤에야 읽을 수 있다.
-let hooks, field, late, stage, opened;
+let hooks, field, late, stage, canvasOf, audio, staging, opened;
 const modules = () => opened ??= (async () => {
   (await openedBattle()).destroy();
   [{ hooks }, { field }, { late }, { scene: stage }] = await Promise.all(['game-map/src/battle/hooks.js', 'game-mode/src/field/hook.js', 'game-mode/src/late.js', 'game-map/src/battle/scene.js'].map(path => import('../../' + path)));
   // 효과음 파일은 받지 않는다.
-  const { audio } = await import('../../game-mode/src/audio/index.js');
+  ({ audio } = await import('../../game-mode/src/audio/index.js'));
+  ({ host: canvasOf } = await import('../../game-map/src/battle/host.js'));
+  staging = await import('../../game-mode/src/tank/modules.js');
+  // 소리를 부르는 동안 난수가 원래 것인지 본다. 씨앗으로 싸울 때 조립이 이 이름도 감싼다.
+  Object.getPrototypeOf(audio).playProbe = () => say('# 소리의 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));
   audio.lib.prepareEffects = async told => { told?.({ done: 1, total: 1 }); };
 })();
 
@@ -40,6 +44,7 @@ function short(lines) {
 function standing(battle) {
   say('# 카메라 ' + plain(battle.camera.position) + ' 비율 ' + plain(battle.camera.aspect));
   say('# 시점 ' + ['camYaw', 'tgtYaw', 'camPitch', 'tgtPitch', 'camDist', 'tgtDist', 'camShake', 'enemyFireEnabled'].map(key => key + ' ' + plain(late[key])).join(', '));
+  say(`# 보는 점 ${plain(late.camTarget)} 전투 장면의 부모 ${stage.parent?.type ?? '없음'}`);
   for (const child of stage.children) say(`# 장면 ${child.type} ${child.name} ${child.visible ? '보임' : '숨음'} ${child.children.length}`);
   say('# 전투 자리 ' + Object.keys(hooks).filter(key => typeof hooks[key] === 'function').join(' '));
   say('# 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));
@@ -55,6 +60,7 @@ async function scene(run, options) {
   await run(battle);
   battle.destroy();
   say('# 닫은 뒤 전투 자리 ' + Object.keys(hooks).filter(key => typeof hooks[key] === 'function').join(' '));
+  say(`# 닫은 뒤 그림판 ${plain(canvasOf.canvas)} 전투 장면의 부모 ${stage.parent?.type ?? '없음'}`);
   say('# 닫은 뒤 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));
   return short(take());
 }
@@ -112,6 +118,21 @@ export const scenes = {
     say('그 밖'); call('openBreach#0.strike', 'rodsFromGod'); call('install#1.run', { x: 40, z: 60 }); call('late.cameraPresetChanged', 1); call('late.restoreLoadout'); call('field.shade'); battle.step(400); battle.step(420);
     for (const name of ['mountIdle#0.open', 'openArgos#0.covered', 'openArgos#0.random', 'tankSpot#0.aim']) say(typeof call(name));
     standing(battle);
+  }),
+  '부포를 내려놓았다가 다시 단다': () => scene(async battle => {
+    const { stagingPad, weaponModules } = staging, [first, second] = weaponModules;
+    const pad = () => { say(`# 받침 ${stagingPad.visible ? '보임' : '숨음'} ${plain(stagingPad.position)} 층 ${stagingPad.layers.mask}`); for (const { userData, position } of [first, second]) say(`# 부포 ${userData.id} 제자리 ${plain(userData.homePos)} 지금 ${plain(position)}`); };
+    battle.opened(false); fight(battle, 1); pad();
+    const slots = weaponModules.map(module => module.userData.slot);
+    first.userData.slot = null; first.userData.stowed = false; battle.step(40); pad(); battle.step(60); pad();
+    late.draggedMod = first; battle.step(80); pad(); late.draggedMod = null; battle.step(100); pad();
+    weaponModules.forEach((module, i) => { module.userData.slot = slots[i]; }); battle.step(120); pad();
+  }),
+  '씨앗으로 싸운다': () => scene(async battle => {
+    battle.opened(false); fight(battle, 1);
+    const { step } = field.boards;
+    field.boards.step = (...args) => { say('# 뽑은 난수 ' + plain(Math.random())); audio.playProbe(); say('# 전투의 난수 ' + (Math.random === random ? '원래대로' : '바뀜')); return step(...args); };
+    battle.step(40); battle.step(60); field.boards.step = step; standing(battle);
   }),
   '걸음에서 오류가 난다': () => scene(async battle => {
     battle.opened(false); fight(battle, 1);
