@@ -68,7 +68,8 @@ export function rehearseBlock(mats, { kept, packed } = {}) {
   group.clear().add(...kinds.values());
   makeDetailRange(group, { kept: kept && (() => {}), packed });
   group.visible = false;
-  const shared = new Set(Object.values(mats).flat().flatMap(each => [each, each.map, each.alphaMap]));
+  // 외벽 설정이 없는 도시(경기도 광주시)는 `finishes` 가 비어 있다.
+  const shared = new Set(Object.values(mats).flat().flatMap(each => each ? [each, each.map, each.alphaMap] : []));
   return { group, dispose() {
     group.traverse(({ geometry, material }) => { for (const own of [geometry, material, material?.map, material?.alphaMap]) if (own && !shared.has(own)) own.dispose(); });
   } };
