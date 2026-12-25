@@ -87,6 +87,14 @@ test('겹친 건물은 적힌 도형만 빼고, 두 조각에 든 건물은 한 
   } finally { rmSync(folder, { recursive: true, force: true }); }
 });
 
+test('가장자리에 이웃 건물이 없는 조각은 값만 고치는 줄이 있어도 그대로 둔다', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'lq-no-edge-')), save = (name, data) => { const text = JSON.stringify({ data }), hash = createHash('sha256').update(text).digest('hex'); mkdirSync(join(folder, '0_0'), { recursive: true }); writeFileSync(join(folder, '0_0', `${name}-${hash.slice(0, 12)}.json`), text); return [hash, Buffer.byteLength(text)]; };
+  try {
+    writeFileSync(join(folder, 'index.json'), JSON.stringify({ grid: { west: 0, north: 0, size: 960 }, tiles: { '0_0': { layers: { structures: save('structures', { buildings: [{ id: 'low:0', sourceId: 'low', heightM: 3, ring: [[0, 0], [9, 0], [9, 9], [0, 0]] }] }), edge: save('edge', { trees: [] }) } } } }));
+    assert.deepEqual(correctTiles(folder, ['0_0'], { buildings: newBuildings([{ key: 'low', tile: '0_0', floors: 2, heightM: 7 }]), demolished: [] }).바꾼층, ['0_0/structures']);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+});
+
 test('번호가 적힌 건물은 겹쳐도 빼지 않고, 빠진 도형 대신 남는 건물은 목록에 없다', () => {
   const { drops } = overlapped(), gone = new Set(drops.filter(one => !one.stay).map(one => one.id));
   assert.equal(new Set(drops.map(one => `${one.tile} ${one.id}`)).size, drops.length);

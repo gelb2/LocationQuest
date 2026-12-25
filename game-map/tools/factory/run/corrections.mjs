@@ -83,14 +83,14 @@ export function correctTiles(folder, ids, { buildings, demolished, overlaps = { 
         .filter(item => home === id || item.ring.some(([a, b]) => Math.max(Math.abs(a), Math.abs(b)) <= half + 32)).map(item => [home === id ? 'structures' : 'edge', item]);
     });
     for (const layer of ['structures', 'edge']) change(layer, data => {
-      if (fresh.length) data.buildings = [...(data.buildings ?? []).filter(item => !keys.has(item.sourceId)), ...raised.filter(([where]) => where === layer).map(([, item]) => item)];
+      if (raised.some(([where]) => where === layer) || fresh.length && data.buildings) data.buildings = [...(data.buildings ?? []).filter(item => !keys.has(item.sourceId)), ...raised.filter(([where]) => where === layer).map(([, item]) => item)];
       for (const one of ours) {
         if (one.parts) continue;
-        if (one.gone) data.buildings = (data.buildings ?? []).filter(item => item.sourceId !== one.key);
-        else if ((layer === 'structures') === (one.tile === id)) for (const item of data.buildings) if (item.sourceId === one.key) patch(item, one.record);
+        if (one.gone) { if (data.buildings) data.buildings = data.buildings.filter(item => item.sourceId !== one.key); }
+        else if ((layer === 'structures') === (one.tile === id)) for (const item of data.buildings ?? []) if (item.sourceId === one.key) patch(item, one.record);
       }
-      data.buildings = (data.buildings ?? []).filter(item => !leave[layer].has(item.id) && !razed(item));
-      for (const item of data.buildings) if (given.has(item.id)) patch(item, given.get(item.id));
+      if (data.buildings) data.buildings = data.buildings.filter(item => !leave[layer].has(item.id) && !razed(item));
+      for (const item of data.buildings ?? []) if (given.has(item.id)) patch(item, given.get(item.id));
       if (data.trees && zones.length) data.trees = data.trees.filter(item => !zones.some(({ ring }) => within(ring, item.point)));
     });
     if (!zones.length) continue;
