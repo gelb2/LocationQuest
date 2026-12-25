@@ -16,7 +16,7 @@
 | [build_walks.py](build_walks.py) | 정류장 고르기, 걷는 순서·거리·제한 시간 |
 | [build_notes.py](build_notes.py) | 코스 카드 값, 장소 그림 목록, 장소 이야기(`src/entities/quest/`의 생성 파일) |
 | [build_boards.mjs](build_boards.mjs) | 시 지도, 코스 지도, 촬영 지점 지도 그림(`public/maps/`) |
-| [build_city.py](build_city.py) · [build_streets.py](build_streets.py) · [build_share.mjs](build_share.mjs) | 시 지도 틀과 동네 위치, 제보 화면의 거리 지도, 공유 그림(사이트 하나와 코스마다 하나)과 아이콘 |
+| [build_city.py](build_city.py) · [build_streets.py](build_streets.py) · [build_share.mjs](build_share.mjs) | 시 지도 틀과 동네 위치, 제보 화면의 거리 지도, 공유 그림(사이트 하나와 코스마다 하나) |
 | [get_standard.py](get_standard.py) | 공공데이터포털 표준데이터의 광주시 행 내려받기 |
 
 ## 원천 자료

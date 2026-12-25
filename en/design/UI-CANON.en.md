@@ -128,6 +128,21 @@ Turning on `내 위치` (My location) shows the player's position and the walkin
 
 The close button of the place panel stays at the top of the panel however far the list is scrolled. [Panel styles](../../game-map/src/explore.css) · [Check](../../verification/check-explore-move.mjs)
 
+## App icons
+
+User instruction of 2026-12-25. Browser tabs, phone home screens, and app stores share one set of artwork. [Build tool](../../scripts/app-icon/build.mjs) · [Master](../../design/app-icon/master.png)
+
+| Where | Artwork | Files |
+| --- | --- | --- |
+| Home screens and app stores (48px and up) | The super-heavy tank with its triple main gun on a road in front of Seoul at dusk, the picture on the home screen. The tank uses the faces and material colors of the [game model](../../game-mode/src/tank/hull.js) | `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180px) |
+| Home screens where the device crops to a circle or rounded square | The same artwork with a smaller tank, so every pixel of it falls inside the central circle (radius 40%) | `public/icon-maskable-192.png`, `icon-maskable-512.png` |
+| Browser tabs (16~48px) | The tank from above on a 16-cell grid: two tracks, the hull, and three barrels | `public/icon.svg`, `favicon.ico` |
+
+- Use no lettering, real company marks, or artwork from other games. Keep the tank's shape and material colors, and set only the lighting.
+- Keep the masters in `design/app-icon/` at 1024px, as uncropped, opaque squares. The background (`background.png`) and the tank (`tank.png`) are separate files for stores that use layers.
+- When the tank model or the home screen picture changes, run `node scripts/app-icon/build.mjs` and inspect the results at 16, 32, 180, 192, and 512px.
+- The game screen, home screen, and service screens point to the same files. The game and home screens also open the [manifest](../../public/manifest.webmanifest). The installed app opens in landscape. [Check](../../game-map/src/app-icon.test.js) · [Drafts and the choice](../records/APP-ICON-20261225.en.md)
+
 ## Motion and screen review
 
 Use 120~180ms as the target for transitions triggered by user actions. On the first view of the success screen, animate the stamp, the map and course progress lighting up, the score, and the new rank in that order within 1.3 seconds. Play sounds and vibrations in the same order. When the map first opens, the diamond marking the next place drops into position once. It stays still when the map reopens. Do not make timers, errors or pins repeatedly bounce or flash. When reduced motion is enabled, apply panel and camera movements immediately and stop nonessential ambient animations, vibration and map ambience. The timer display and render loop do not call the API or database.
