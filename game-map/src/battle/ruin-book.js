@@ -70,9 +70,9 @@ export function ruinBook(props, rubble) {
       Object.assign(b, { rubbleMesh: null, craters: [], saved: null, model: null, tile: { id, offset, state: 'gone', replaced: new Set() } });
     },
     /** 다시 열린 조각에 잔해를 놓는다. */
-    regrow(b) {
+    regrow(b, walls) {
       if (b.rubbleMesh || b.state !== 'ruined' || b.tile.state === 'gone') return;
-      b.rubbleMesh = rubble.build(b);
+      b.rubbleMesh = rubble.build(b, walls);
       rubble.sweep(b);
       field.shade();
     },

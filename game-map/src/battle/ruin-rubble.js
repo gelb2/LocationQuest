@@ -7,6 +7,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingStyle, hashId } from '../mapped/spatial.js';
 import { bindPiece, eachPiece, releaseCuts } from './cut.js';
 import { clearedKey } from './ground.js';
+import { siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { pieceGeo, pieceGeos } from './ruin-paint.js';
 import { batches } from './scene.js';
@@ -27,8 +28,15 @@ export function ruinRubble(mats, paint) {
     groundParts.clear(data);
     releaseCuts(data);
   }
-  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. */
-  function build(b) {
+  const spanOf = (ring, i) => Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]), baysOf = span => Math.max(1, Math.round(span / 2.4));
+  /** 남은 벽의 버텍스 수. 한 칸(2.4m)에 삼각형 넷이다. */
+  function wallSize({ ring }) {
+    let count = 0;
+    for (let i = 1; i < ring.length; i++) { const span = spanOf(ring, i); if (span >= 1.2) count += baysOf(span) * 12; }
+    return count;
+  }
+  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. `walls` 가 거짓이면 벽을 세우지 않는다. */
+  function build(b, walls = true) {
     let state = hashId('ruin' + b.id) % 2147483646 + 1;
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     skipId();
@@ -42,9 +50,9 @@ export function ruinRubble(mats, paint) {
     for (const name of wallNames) wall[name] = work.buffers[name];
     let next = wall.first;
     for (let i = 1; i < ring.length; i++) {
-      const [ax, az] = ring[i - 1], [bx, bz] = ring[i], span = Math.hypot(bx - ax, bz - az);
+      const [ax, az] = ring[i - 1], [bx, bz] = ring[i], span = spanOf(ring, i);
       if (span < 1.2) continue;
-      const dx = (bx - ax) / span, dz = (bz - az) / span, bays = Math.max(1, Math.round(span / 2.4)), width = span / bays;
+      const dx = (bx - ax) / span, dz = (bz - az) / span, bays = baysOf(span), width = span / bays;
       // 모서리는 높게, 가운데는 낮게 남는다.
       let height = floor * (.5 + random() * .9);
       for (let k = 0; k < bays; k++) {
@@ -71,9 +79,9 @@ export function ruinRubble(mats, paint) {
     const corners = next - wall.first;
     work.seal(wall, corners);
     at[0] = b.x; at[1] = b.baseY; at[2] = b.z;
-    eachPiece(wall, mats.facades[buildingStyle(item)], at, walls => {
-      walls.position.set(at[0], at[1], at[2]);
-      bindPiece(walls, null, grp.userData);
+    if (walls) eachPiece(wall, mats.facades[buildingStyle(item)], at, mesh => {
+      mesh.position.set(at[0], at[1], at[2]);
+      bindPiece(mesh, null, grp.userData);
     });
     work.rewind(mark);
     if (corners) skipId();
@@ -127,7 +135,7 @@ export function ruinRubble(mats, paint) {
   /** 로딩 때 파편의 자리를 잡는다. 가장 큰 잔해 128곳을 준비한다. 110개 중 외벽 37, 골조 19, 나머지 콘크리트와 철근 40개다. */
   function reserve() {
     const sites = 128;
-    groundParts = batches.rubblePool(sites * 150);
+    groundParts = batches.rubblePool(sites * siteMost);
     for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, 37 * sites);
     for (const cast of [true, false]) {
       batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? 55 * sites : 512);
@@ -140,5 +148,5 @@ export function ruinRubble(mats, paint) {
     batches.preparePages(96);
     return groundParts;
   }
-  return { build, clear, sweep, reserve };
+  return { build, clear, sweep, reserve, wallSize };
 }

@@ -44,6 +44,7 @@ const { hooks } = await import('./battle/hooks.js');
 const { stockPieces } = await import('./battle/cut.js');
 const { wallCracks } = await import('./battle/wall-damage.js');
 const { field } = await import(hook);
+const { tankRoot } = await import(url(stubs['tank/hull.js']));
 const { batches } = await import(url(stubs['./scene.js']));
 stockPieces();
 
@@ -62,7 +63,7 @@ const run = given => new Function('scope', `with (scope) {${source}}`)(new Proxy
 function open(t, saved, at = [0, 0]) {
   for (const key of Object.keys(field)) delete field[key];
   // 벽의 금은 이 구간 앞에서 먼지와 함께 만든다(battle/dust.js).
-  Object.assign(field, { clock: 0, wallCracks: wallCracks([new THREE.Mesh()]) });
+  Object.assign(field, { clock: 0, tick: 0, grain() {}, puff() {}, wallCracks: wallCracks([new THREE.Mesh()]) });
   const closing = [], lifetime = { defer: act => closing.push(act) };
   const close = () => { while (closing.length) closing.pop()(); };
   t.after(close);
@@ -84,7 +85,7 @@ for (const count of [0, 3, items.length]) test(`무너진 건물 ${count}채를 
   assert.deepEqual(Object.values(field.ruinsLeft().tiles).flat().sort(), [...ids].sort());
 });
 
-const whole = b => { const { scraps } = b.rubbleMesh.userData; return scraps.length > 0 && scraps.every(Boolean); };
+const whole = b => { const scraps = b.rubbleMesh?.userData.scraps ?? []; return scraps.length > 0 && !scraps.includes(null); }; // `false` 는 궤도로 밀어낸 조각이다
 // 조각의 가운데와 네 귀퉁이. 건물이 적힌 차례와 상관없이 가까운 것이 남아야 한다.
 for (const at of [[0, 0], [-200, -200], [200, 200], [-200, 200], [200, -200]]) test(`잔해 자리가 모자라면 먼 잔해부터 거둔다. (${at})에 선 전차 둘레 150m의 잔해는 조각 하나도 빠지지 않는다`, t => {
   const { ruined } = open(t, { tiles: { '-13_-2': items.map(({ id }) => id) }, models: [] }, at);
@@ -92,6 +93,29 @@ for (const at of [[0, 0], [-200, -200], [200, 200], [-200, 200], [200, -200]]) t
   assert.ok(near.length > 30, '가까운 건물 ' + near.length);
   assert.ok(ruined.some(b => !whole(b)), '자리가 모자란 판이어야 한다');
   assert.deepEqual(near.filter(b => !whole(b)).map(b => b.id), [], '둘레 ' + near.length + '채');
+});
+
+// 전차가 선 조각이 먼저 서고 이웃 조각은 전투가 선 뒤에 열린다. 이웃의 먼 잔해가 앞서 놓은 가까운 잔해를 밀어내면 안 된다.
+test('늦게 열린 먼 조각의 잔해는 가까운 잔해를 거두지 않고, 달리는 동안 둘레가 채워진다', t => {
+  const ids = items.map(({ id }) => id), { ruined, tile } = open(t, { tiles: { '-13_-2': ids, '-12_-2': ids }, models: [] });
+  const near = ruined.filter(b => Math.hypot(b.x, b.z) < 150);
+  hooks.opened({ ...tile, id: '-12_-2', offset: [512, 0], replaced: new Set(ids), group: new THREE.Group(), owned: new Map(), houses: undefined });
+  const late = field.tiles.get('-12_-2').houses;
+  assert.equal(late.length, items.length);
+  assert.deepEqual(near.filter(b => !whole(b)).map(b => b.id), [], '둘레 ' + near.length + '채');
+  if (!field.ruinsWaiting) return;
+  assert.ok(field.ruinsWaiting() > 100, '자리를 못 받은 건물 ' + field.ruinsWaiting());
+  // 이웃 조각의 한가운데까지 초속 15m로 달리는 동안, 1초마다 둘레 100m를 본다.
+  const all = [...ruined, ...late.filter(b => b.state === 'ruined')], bare = [];
+  field.clock = 60;
+  for (let i = 0; i / 4 < 512; i++) {
+    field.tick = i;
+    tankRoot.position.x = i / 4;
+    field.updateRuins(1 / 60);
+    if (i % 60 === 59) bare.push(...all.filter(b => Math.hypot(b.x - i / 4, b.z) < 100 && !whole(b)).map(b => Math.round(i / 4) + 'm ' + b.id));
+  }
+  tankRoot.position.set(0, 0, 0);
+  assert.deepEqual(bare, []);
 });
 
 test('목록이 옛것이라 건물이 다시 서도, 전차가 선 자리에서 무너진 건물은 잔해로 남아 전차가 끼지 않는다', t => {

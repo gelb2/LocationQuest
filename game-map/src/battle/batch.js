@@ -203,6 +203,8 @@ export function makeBatches(parent) {
       },
       dispose() { for (const slot of pool.items) detach(slot); pool.clear(); },
       counts: () => pool.counts(),
+      /** 비어 있는 자리의 수. */
+      spare: () => capacity - pool.active,
     };
   }
   const made = {
