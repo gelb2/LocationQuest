@@ -3,12 +3,14 @@
 import { markMoving } from './static-cache.js';
 import { makeCrowd, standingRing, walkSteps } from './walkers.js';
 
-export function tileCrowd({ scene, lifetime, battle, streets }) {
+export function tileCrowd({ renderer, scene, lifetime, battle, streets }) {
   const crowd = makeCrowd(), standing = new WeakMap();
   scene.add(markMoving(crowd.mesh));
   lifetime.defer(crowd.dispose);
   return {
-    mesh: crowd.mesh, remove: crowd.remove, update: crowd.update,
+    mesh: crowd.mesh, remove: crowd.remove,
+    /** 걸음을 옮기고, 바뀐 자리와 색을 그 장의 첫 그리기 앞에서 올린다. */
+    update(seconds, camera) { crowd.update(seconds, camera); crowd.upload(renderer, scene, camera); },
     /** `place`가 놓은 거리 모형을 전투에 알리고, 사람이 비켜 갈 자리로 적는다. */
     *placeSteps(tile, group, place) {
       const before = new Set(group.children), rings = [];

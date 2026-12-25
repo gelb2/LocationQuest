@@ -253,6 +253,15 @@ export function makeCrowd(capacity = 384) {
       before = Math.max(1, count);
       mesh.visible = count > 0;
     },
+    /** 이번 장에 바뀐 자리·색·차례를 그림을 그리기 전에 올린다. `update` 뒤, 그 장의 첫 그리기 앞에서 부른다. */
+    upload(renderer, scene, camera) {
+      if (!mesh.visible) return;
+      // 그릴 사람의 차례는 three.js가 그리기 직전에 다시 적는다. 여기서 먼저 적으면 그때는 바뀐 것이 없어 그냥 지나간다.
+      mesh.onBeforeRender(renderer, scene, camera, mesh.geometry, material);
+      renderer.initTexture(mesh._matricesTexture);
+      renderer.initTexture(mesh._colorsTexture);
+      renderer.initTexture(mesh._indirectTexture);
+    },
     counts: () => ({ drawn: count, triangles: drawn, shapes: triangles, capacity, people: parts.reduce((sum, { walks }) => sum + walks.reduce((all, { people }) => all + people.length, 0), 0) }),
     dispose() { parts.length = 0; mesh.removeFromParent(); mesh.dispose(); material.dispose(); },
   };

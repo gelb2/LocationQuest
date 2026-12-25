@@ -248,7 +248,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   scene.add(props.group);
   lifetime.defer(props.dispose);
-  const crowd = tileCrowd({ scene, lifetime, battle, streets: seoulCity });
+  const crowd = tileCrowd({ renderer, scene, lifetime, battle, streets: seoulCity });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
   const { holder, ...finds } = buildingLookup(tiles, half);
