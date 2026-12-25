@@ -36,8 +36,10 @@ function* wallSteps(group, tile, { shapes, mats, replaced }) {
   }
 }
 
-function* partModelSteps(group, tile, { mats, breaks }) {
-  const paint = tile.partModels.length && partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
+function* partModelSteps(group, tile, { mats, breaks, profile }) {
+  if (!tile.partModels.length) return;
+  const paint = partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
+  tile.light.push(() => { paint.userData.dusk.value = indoors(profile()); });
   for (const { item, made } of tile.partModels) {
     const put = (geometry, material, name) => {
       const mesh = new THREE.Mesh(geometry, material);
@@ -70,7 +72,7 @@ export function* tileBuildingSteps(group, tile, { shapes, mats, replaced, modell
     if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
     else tile.use.drawn(item);
   }
-  yield* partModelSteps(group, tile, { mats, breaks: Boolean(landmark) });
+  yield* partModelSteps(group, tile, { mats, breaks: Boolean(landmark), profile });
   data.use = tile.use.list();
   assembleGreenhouses(group, buildings);
   if (!civic.length) return;
