@@ -65,3 +65,11 @@ test('전용 모형은 종류의 기본 창보다 외벽 자료의 창을, 자�
   assert.equal(shape('school', 'grid', { look: { window: { kind: 'punch' } } }), shape('school', 'punch'));
   assert.equal(shape('church', 'grid', { look: { window: { kind: 'punch' } } }) === shape('church', 'grid'), false);
 });
+
+test('자료의 창이 많아져도 전용 모형의 삼각형은 기본 창일 때보다 크게 늘지 않는다', () => {
+  const triangles = (type, window, floors) => landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring, height: floors * 3.6, floors } }).triangles;
+  for (const type of ['school', 'university', 'culture', 'civic', 'kids']) for (const window of ['pair', 'grid', 'curtain', 'tall', 'ribbon']) for (const floors of [5, 12]) {
+    const now = triangles(type, window, floors), usual = triangles(type, undefined, floors);
+    assert.ok(now < usual * 1.3, `${type} ${window} ${floors}층: ${now}개, 기본 창 ${usual}개`);
+  }
+});

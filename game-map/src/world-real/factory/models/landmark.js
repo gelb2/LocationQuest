@@ -39,12 +39,13 @@ class Landmark {
   /** 창을 정한다: 종류의 기본 창 → 외벽 자료의 창 → 사진을 보고 적은 창과 유리색. 뒤에 오는 것이 이긴다. 교회·절·궁궐처럼 모양이 정해진 전각은 종류의 창을 지킨다. */
   openings() {
     const { a, look } = this, seen = look.window?.kind, kind = seen ?? a.skin?.window, shape = WINDOWS[kind], k = shape ? .94 + this.rand() * .12 : 1, fixed = !seen && settled(a);
-    // 종류의 기본 창으로 이미 유리를 벽에 붙이던 건물은 창이 줄어도 구멍을 뚫지 않는다.
-    if (this.win !== PLAIN) this.crowded = this.crowd();
+    const usual = this.win === PLAIN ? 0 : this.count();
     if (shape && !(fixed && this.win !== PLAIN)) this.win = { bay: shape[0] * k, width: shape[1] * k, sill: shape[2], head: shape[3] };
     if (shape && !fixed) this.kind = kind;
     if (look.glass) this.glass = [look.glass, look.glass, shade(look.glass, .9), shade(look.glass, 1.1)];
     const per = look.window?.perFloor; if (per > 1 && per < 60) { const bay = (this.front.L - 2 * this.margin()) / per, k = bay / this.win.bay; if (bay > .9 && bay < 9) this.win = { ...this.win, bay, width: Math.min(bay * .92, this.win.width * k) }; }
+    // 기본 창으로 이미 유리를 벽에 붙이던 건물은 창이 줄어도 구멍을 뚫지 않는다. 나머지는 구멍을 뚫는 창의 수가 기본 창일 때를 넘지 않게 위층부터 유리를 붙인다. 가까이서 보는 1~3층은 늘 뚫는다.
+    this.crowded = usual > 320; this.deep = usual && this.kind ? Math.max(3, Math.floor(this.N * usual / Math.max(1, this.count()))) : this.N;
   }
   /** 밤에 불이 켜지는 방의 종류(curtain.js의 nightRooms). */
   get rooms() { return this.quiet ? 'quiet' : this.kind === 'curtain' ? 'glass' : 'window'; }
@@ -67,18 +68,20 @@ class Landmark {
   /** 창이 많은 큰 건물은 구멍을 뚫지 않고 틀과 유리를 벽에 붙인다. */
   storey(e, y0, y1, seed) {
     const { m } = this, list = this.windows(e, y0, y1);
-    if (m.fine && !this.many) { pierced(m, e, 0, e.L, y0, y1, 0, list, this.wall, { tones: this.glass, frame: this.frame, seed, depth: .22, bay: 1.2, row: 3, rooms: this.rooms }); return; }
+    if (m.fine && !this.many && y0 < this.floorY(this.deep - 1) - .01) { pierced(m, e, 0, e.L, y0, y1, 0, list, this.wall, { tones: this.glass, frame: this.frame, seed, depth: .22, bay: 1.2, row: 3, rooms: this.rooms, backed: Boolean(this.kind) }); return; }
     m.slab(e, 0, e.L, y0, y1, 0, 0, this.wall, 'f');
+    // 틀이 서로 맞닿는 창은 한 줄의 틀을 판 한 장으로 그린다.
+    let from; const joins = i => this.kind && list[i + 1] && list[i + 1][0] - list[i][1] < .17;
     list.forEach(([a, b, c, d], i) => {
-      if (m.fine) m.leaf(e, rect(a - .07, b + .07, c - .07, d + .07, .03), this.frame, metal);
+      from ??= a; if (m.fine && !joins(i)) { m.leaf(e, rect(from - .07, b + .07, c - .07, d + .07, .03), this.frame, metal); from = undefined; }
       m.leaf(e, rect(a, b, c, d, .05), this.glass[Math.floor(this.rand() * this.glass.length)], { rough: .14, metal: .28, glow: this.night(i) });
-      if (m.fine && b - a > 1.6) m.leaf(e, rect((a + b) / 2 - .03, (a + b) / 2 + .03, c, d, .07), this.frame, metal);
+      if (m.fine && b - a > (this.kind === 'grid' ? 1.75 : 1.6)) m.leaf(e, rect((a + b) / 2 - .03, (a + b) / 2 + .03, c, d, .07), this.frame, metal);
     });
   }
-  /** 구멍을 뚫기에는 창이 많은가. */
-  crowd() { return this.edges.reduce((n, e) => n + this.windows(e, 0, 3).length, 0) * this.N > 320; }
+  /** 건물의 창 수. */
+  count() { return this.edges.reduce((n, e) => n + this.windows(e, 0, 3).length, 0) * this.N; }
   walls() {
-    const { m } = this; this.many = this.flush || this.crowded || this.crowd();
+    const { m } = this; this.many = this.flush || this.crowded || this.count() > 320;
     this.edges.forEach((e, i) => {
       m.slab(e, 0, e.L, FOOT, 0, 0, .05, this.foot, 'ft'); this.ground(e, i);
       for (let k = 0; k < this.N - 1; k++) this.storey(e, this.floorY(k), this.floorY(k + 1), i * 31 + k);
