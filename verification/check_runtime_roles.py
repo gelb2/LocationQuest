@@ -30,9 +30,17 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             ("SHOW statement_timeout", "3500ms"), ("SHOW lock_timeout", "1500ms"),
             ("SELECT pg_catalog.has_table_privilege(current_user, 'capture_sessions', 'SELECT')", "t"),
             ("SELECT count(*) FROM (SELECT capture_session_id FROM capture_sessions LIMIT 0) s", "0"),
+            # Game copy (068): the web reads versions and releases and writes only through the functions, which refuse an account without the role.
+            ("SELECT count(*) FROM (SELECT item_id, version, content, status, origin, actor FROM argos_copy_versions LIMIT 0) s", "0"),
+            ("SELECT count(*) FROM (SELECT revision, item_count, actor FROM argos_copy_releases LIMIT 0) s", "0"),
+            ("SELECT outcome FROM save_argos_copy(NULL,'admin','[]')", "forbidden"),
+            ("SELECT outcome FROM record_argos_copy_release(NULL,0,0)", "forbidden"),
             # A course's walking order is readable; the slots stay insert-only for the web (no update or delete).
             ("SELECT count(*) FROM (SELECT run_id, position, definition_id FROM course_slots ORDER BY run_id, position LIMIT 0) s", "0"),
             ("SELECT has_table_privilege(current_user, 'course_slots', 'UPDATE') OR has_table_privilege(current_user, 'course_slots', 'DELETE')", "f"),
+            # The map courses (070): the web reads versions and saves only through the function, which refuses an account without the role.
+            ("SELECT count(*) FROM (SELECT course, revision, content, actor, created_at FROM map_course_versions LIMIT 0) s", "0"),
+            ("SELECT outcome FROM save_map_course(NULL,'argos',0,'{}')", "forbidden"),
         ),
         WORKER_ROLE: (
             ("SELECT current_user", WORKER_ROLE),
@@ -63,6 +71,12 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "SELECT * FROM operator_sessions LIMIT 1",
             "UPDATE operator_accounts SET totp_sealed = NULL",
             "CREATE TEMP TABLE no_temporary_tables (id int)",
+            "INSERT INTO argos_copy_versions SELECT * FROM argos_copy_versions LIMIT 0",
+            "UPDATE argos_copy_versions SET status = 'approved'",
+            "DELETE FROM argos_copy_versions",
+            "INSERT INTO argos_copy_releases SELECT * FROM argos_copy_releases LIMIT 0",
+            "UPDATE argos_copy_releases SET item_count = 0",
+            "DELETE FROM argos_copy_releases",
             # Source records change only through receive_source_snapshot and decide_place_candidate.
             "INSERT INTO source_snapshots SELECT * FROM source_snapshots LIMIT 0",
             "UPDATE source_snapshots SET title = title",
@@ -70,6 +84,9 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "INSERT INTO place_candidates SELECT * FROM place_candidates LIMIT 0",
             "UPDATE place_candidates SET state = 'published'",
             "DELETE FROM place_candidates",
+            "INSERT INTO map_course_versions SELECT * FROM map_course_versions LIMIT 0",
+            "UPDATE map_course_versions SET content = '{}'",
+            "DELETE FROM map_course_versions",
         ),
         WORKER_ROLE: (
             "SELECT version FROM site_access_settings",
@@ -78,6 +95,10 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "SELECT * FROM participant_web_sessions LIMIT 1",
             "SELECT * FROM operator_accounts LIMIT 1",
             "SELECT read_operator_session(NULL)",
+            "SELECT * FROM argos_copy_versions LIMIT 1",
+            "SELECT * FROM argos_copy_releases LIMIT 1",
+            "SELECT * FROM save_argos_copy(NULL,'admin','[]')",
+            "SELECT * FROM record_argos_copy_release(NULL,0,0)",
             "SELECT * FROM capture_sessions LIMIT 1",
             "SELECT * FROM issue_next_quest(NULL,NULL,'role-check',NULL)",
             "SELECT * FROM claim_test_reward(NULL,NULL)",
@@ -86,6 +107,8 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "CREATE TABLE public.no_schema_changes (id int)",
             "SELECT * FROM place_candidates LIMIT 1",
             "SELECT receive_source_snapshot(NULL,NULL,NULL,NULL,NULL)",
+            "SELECT * FROM map_course_versions LIMIT 1",
+            "SELECT * FROM save_map_course(NULL,'argos',0,'{}')",
         ),
     }
     # One connection per role, each statement on its own (autocommit, no stop at an error), its error read between markers. One psql per

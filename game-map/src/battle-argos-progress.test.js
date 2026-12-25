@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createArgos } from './battle/argos/state.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
-import { argos as ko } from './battle/copy/ko.js';
+import { argos as ko } from './shared/copy/ko.js';
 import { loadTickerCopy, tickerPlan } from './battle/copy/ticker.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 

@@ -30,7 +30,8 @@ PAGES = {
     "/admin/quests": {EDIT, PUBLISH}, "/admin/quests/{draft}": {EDIT, PUBLISH},
     "/admin/programs": {PUBLISH, SUPER}, "/admin/accounts": {SUPER}, "/admin/settings": {SUPER}, "/admin/audit": {SUPER}, "/admin/system": {SUPER},
     "/admin/jobs": {REVIEW, SUPER}, "/admin/reports": {PUBLISH, SUPER}, "/admin/quests/compose": {EDIT}, "/admin/connect": {EDIT, PUBLISH},
-    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW}, "/admin/argos-copy": {SUPER},
+    "/admin/members": {SUPER, PUBLISH, REVIEW}, "/admin/members/{member}": {SUPER, PUBLISH, REVIEW}, "/admin/argos-copy": {SUPER}, "/admin/argos-copy/talk": {SUPER},
+    "/admin/buildings": {PLACE}, "/admin/ai-usage": {SUPER}, "/admin/visits": {SUPER}, "/admin/argos-course": {SUPER}, "/admin/tours": {SUPER},
 }
 # Routes answer 403 to anyone without the role, before they read the body. Changes get an empty body or an unknown ID.
 APIS = {
@@ -305,6 +306,17 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
     query(f"INSERT INTO operator_access (account_id, page, network, opened_at) VALUES ('{boss['account']}', '/admin/old-page-{suffix}', '', "
           "statement_timestamp() - interval '400 days')")
 
+    # Game copy and buildings: a saved text, a deleted one, a release, an operator's building and a publish. A setting an agent saved is not listed.
+    # The calls above published once or more, so the revisions go on from there.
+    released, built = (int(query(f"SELECT coalesce(max(revision), 0) + 1 FROM {table}")) for table in ("argos_copy_releases", "building_releases WHERE city = 'seoul'"))
+    query(f"""INSERT INTO argos_copy_versions (item_id, version, content, status, origin, actor) VALUES
+                ('STAGE_1', 1, '{{"situation": "STAGE_1"}}', 'pending', 'upload', '{boss['account']}'),
+                ('t-audit', 1, '{{"situation": "memory", "deleted": true}}', 'approved', 'operator', '{boss['account']}');
+              INSERT INTO argos_copy_releases (revision, item_count, actor) VALUES ({released}, 2, '{boss['account']}');
+              INSERT INTO building_settings (building_key, version, settings, origin, identity, actor, note) VALUES
+                ('osm/way/1', 1, '{{}}', 'agent', '{{}}', '{boss['account']}', NULL), ('osm/way/1', 2, '{{}}', 'operator', '{{}}', '{boss['account']}', '벽 색');
+              INSERT INTO building_releases (city, revision, manifest, origin, actor) VALUES ('seoul', {built}, '{{}}', 'operator', '{boss['account']}')""")
+
     def audit(arguments=""):
         status, text, _ = call("GET", "/api/admin/audit" + arguments, boss["cookie"])
         return status, json.loads(text)
@@ -324,11 +336,24 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
         "report": "place_submissions WHERE reviewed_at IS NOT NULL AND request_key NOT LIKE 'source.%'",
         "candidate": "place_candidates WHERE decided_at IS NOT NULL",
         "access": "operator_access WHERE opened_at >= statement_timestamp() - interval '1 year'", "failure": "operator_auth_failures",
+        "copy": "(SELECT 1 FROM argos_copy_versions UNION ALL SELECT 1 FROM argos_copy_releases) saved",
+        "building": "(SELECT 1 FROM building_settings WHERE origin IN ('operator', 'restore') UNION ALL SELECT 1 FROM building_releases) saved",
     }
     for kind, table in tables.items():
         listed = audit("?kind=" + kind)[1]["rows"]
         assert {row["kind"] for row in listed} <= {kind}, kind
         assert len(listed) == min(50, int(query(f"SELECT count(*) FROM {table}"))), kind
+    texts = audit("?kind=copy")[1]["rows"]
+    assert {(row["subject"], row["detail"], row["flag"]) for row in texts} >= {(f"{released}번째 내보내기 · 기본과 다른 문구 2개", "publish", None),
+        ("t-audit · 1번 판본", "operator approved", True), ("STAGE_1 · 1번 판본", "upload pending", False)}, texts
+    assert audit("?kind=copy&before=" + quote(texts[0]["cursor"]))[1]["rows"] == texts[1:]
+    assert [row["targetId"] for row in audit("?kind=copy&target=STAGE")[1]["rows"]] == ["STAGE_1"]
+    houses = {(row["subject"], row["detail"], row["reason"]) for row in audit("?kind=building")[1]["rows"]}
+    assert houses >= {(f"지도 {built}번째 발행", "publish operator", None), ("osm/way/1 · 2번 판본", "operator", "벽 색")}, houses
+    assert not any("1번 판본" in subject and "osm/way/1 " in subject for subject, _, _ in houses), houses
+    for path in ("copy", "building"):
+        status, shown, _ = call("GET", "/admin/audit?kind=" + path, boss["cookie"])
+        assert status == 200 and ("게임에 내보내기" if path == "copy" else "지도에 올리기") in shown, path
     assert audit(f"?kind=access&target={quote('old-page-' + suffix)}")[1]["rows"] == []  # Older than a year
     roles_listed = audit("?kind=role&who=" + quote(people[EDIT]["nickname"]))[1]["rows"]
     assert any(row["subject"] == people[EDIT]["nickname"] and row["detail"] == EDIT and row["flag"] is True and
@@ -402,6 +427,9 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
 
     # Each operator page opened is recorded for a year; the web login can only add rows.
     assert int(query(f"SELECT count(*) FROM operator_access WHERE account_id = '{boss['account']}' AND page = '/admin/accounts'")) >= 1
+    # A page name brought by the request is not recorded, on the operator API either.
+    assert call("GET", "/api/admin/audit", boss["cookie"], **{"x-operator-page": "/admin/made-up"})[0] == 200
+    assert query("SELECT count(*) FROM operator_access WHERE page = '/admin/made-up'") == "0"
     assert web_may("has_any_column_privilege('{role}', 'operator_access', 'INSERT')")
     assert not web_may("has_any_column_privilege('{role}', 'operator_access', 'SELECT')")
     assert not web_may("has_table_privilege('{role}', 'operator_access', 'DELETE')")
@@ -418,3 +446,8 @@ def check_operator_roles(request, query, fixture_id, web_role, admin, node, owne
           "비밀번호만의 로그인(인증 앱 등록 없음), 인증 시각과 관계없는 요청과 12시간 뒤 세션 종료, 권한 판본 충돌, 감사 실패 시 권한 미변경, "
           "마지막 최고관리자 보호, 철회 직후 거절, 회원 목록·상세와 최고관리자만의 이용 정지(사유, 로그인 종료, 기록, 해제)를 확인했습니다. "
           f"게시 전 확인 목록의 차단 조건 {edited}가지와 게시 거절, 초안 출처, 초안 저장 이력, 장소 판본 이력·이전 판본 채우기·새 판본 공개·판본 충돌을 확인했습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server, the database and the photos and reports it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

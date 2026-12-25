@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { makeBatches } from './battle/batch.js';
 import { bindPiece, mountPieces, piece, releaseCuts, restCuts, stockPieces } from './battle/cut.js';
-import { castLayer } from './battle/host.js';
+import { castLayer } from './shared/unit-layers.js';
 
 const ledger = () => { const log = []; return { log, rest: mesh => log.push(['rest', mesh]), stir: (mesh, casts) => log.push(['stir', mesh, casts]), owe: () => log.push(['owe']) }; };
 const part = { count: 3, position: new Float32Array(9), normal: new Float32Array(9), uv: new Float32Array(6) };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { dialGrip, hourTurn, minuteTurn, sunSpan, turned } from './mapped/clock-dial.js';
-import { speak } from './battle/copy/index.js';
+import { speak } from './shared/copy/index.js';
 
 registerHooks({
   resolve: (name, context, next) => name.endsWith('.css') ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context),

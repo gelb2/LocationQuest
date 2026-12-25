@@ -8,6 +8,7 @@ import { decodeRoads } from './battle/navigation-data.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { withViaducts } from './mapped/viaducts.js';
+import { groundSampler } from './mapped/spatial.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const root = new URL('../public/cities/seoul/', import.meta.url), tiles = new URL('tiles/', root), index = JSON.parse(readFileSync(new URL('index.json', tiles)));
@@ -28,8 +29,8 @@ const doors = () => made ??= Object.keys(index.tiles).filter(id => added[id] || 
   const data = load(id), [east, south] = id.split('_').map(Number), city = [(east + .5) * 960, (south + .5) * 960];
   withTunnels(data, paving[id], added[id]);
   const ox = index.grid.west + city[0] - 199204.4, oz = 546723.9 - index.grid.north + city[1], { terrainAt, roadAt } = tileGrounds(data);
-  return tunnelMouths(data).flatMap(({ row, ends }) => ends.map(({ left, right, deep }) => ({
-    id, data, city, left, right, deep, terrainAt, roadAt, listed: Boolean(added[id]), name: row.attrs?.NAME ?? '',
+  return tunnelMouths(data).flatMap(({ row, ends }) => ends.map(({ left, right, deep, road }) => ({
+    id, data, city, left, right, deep, road, terrainAt, roadAt, listed: Boolean(added[id]), name: row.attrs?.NAME ?? '',
     x: (left[0][0] + right[0][0]) / 2 + ox, z: (left[0][1] + right[0][1]) / 2 + oz,
   })));
 });
@@ -60,13 +61,31 @@ test('벽이 접히지 않았던 입구는 자리가 그대로다', () => {
 });
 
 test('입구 안의 땅은 길 높이보다 0.6m 넘게 솟지 않는다', () => {
-  for (const { id, left, right, deep, terrainAt, roadAt, x, z } of doors()) {
-    const floor = Math.min(roadAt(...left[0]), roadAt(...right[0]));
+  for (const { id, left, right, deep, road, terrainAt, x, z } of doors()) {
+    const floor = road;
     for (let far = .5; far <= deep - 1.5; far++) for (const t of [.2, .35, .5, .65, .8]) {
       const a = along(left, far), b = along(right, far);
       assert.ok(terrainAt(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) - floor < .6, `${id} ${x.toFixed(0)} ${z.toFixed(0)} ${far}m`);
     }
   }
+});
+
+test('입구 앞길은 굴 바닥까지 경사로 이어지고, 길 높이는 바닥에 놓인다', () => {
+  const steep = [], floating = [];
+  for (const { id, left, right, deep, terrainAt, roadAt, data, x, z } of doors()) {
+    const plain = groundSampler(data.elevation), [a, b] = [left[0], right[0]], [p, q] = [along(left, 8), along(right, 8)], way = [(p[0] + q[0] - a[0] - b[0]) / 2, (p[1] + q[1] - a[1] - b[1]) / 2], long = Math.hypot(...way);
+    const at = far => [(a[0] + b[0]) / 2 + way[0] / long * far, (a[1] + b[1]) / 2 + way[1] / long * far], where = `${id} ${x.toFixed(0)} ${z.toFixed(0)}`;
+    let most = 0, land = 0;
+    for (let far = -44; far < 8; far += 2) {
+      most = Math.max(most, Math.abs(terrainAt(...at(far + 2)) - terrainAt(...at(far))) / 2);
+      if (far < -2) land = Math.max(land, Math.abs(plain(...at(far + 2)) - plain(...at(far))) / 2);
+    }
+    if (most > Math.max(.2, land + .1)) steep.push(`${where} ${(most * 100).toFixed(0)}%`);
+    for (let far = -20; far <= deep - 2; far += 2) if (roadAt(...at(far)) - terrainAt(...at(far)) > .3) { floating.push(where); break; }
+  }
+  assert.deepEqual(floating, []);
+  // 굴이 짧아 앞뒤 경사가 겹치는 곳과 원래 땅이 가파른 곳이 남는다.
+  assert.ok(steep.length <= 8, `${steep.length}: ${steep.join(' | ')}`);
 });
 
 test('목록의 터널은 도로망의 선이 옆벽을 지나지 않고 입구에 물이 없어 전차가 막히지 않는다', () => {

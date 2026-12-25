@@ -1,6 +1,16 @@
 // 정본: [서울 관광코스 화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
 import { courseOf, lineOf, placesOf, samplesOf } from './catalog.js';
 
+/** 코스를 보는 동안에만 1초마다 `run` 을 부른다. 코스를 보지 않을 때와 전투 중에는 타이머가 없다. */
+export function makeBeat(run, { start = setInterval, stop = clearInterval } = {}) {
+  let timer;
+  return on => {
+    if (on === (timer !== undefined)) return;
+    if (on) timer = start(run, 1000);
+    else { stop(timer); timer = undefined; }
+  };
+}
+
 /**
  * 연 코스와 지금 장소. 이 값은 여기서만 바꾼다.
  * `map` 은 지도에 시킬 일, `write(코스, 장소, 자리)` 는 주소에 적는 일, `changed` 는 화면을 다시 그리는 일이다.

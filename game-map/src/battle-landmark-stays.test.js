@@ -37,7 +37,7 @@ const stubs = {
 const fixture = registerHooks({
   resolve(id, context, next) {
     const parent = context.parentURL ?? '';
-    const cuts = /\/src\/battle\/(ruins|crumble)\.js$/.test(parent);
+    const cuts = /\/src\/battle\/(ruins?|crumble)[\w-]*\.js$/.test(parent);
     if (parent.includes('/src/battle/')) for (const [end, source] of Object.entries(stubs))
       if (end.startsWith('.') ? cuts && id === end : id.endsWith(end)) return { shortCircuit: true, url: url(source) };
     return next(id, context);

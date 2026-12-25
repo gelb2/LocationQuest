@@ -7,8 +7,6 @@ const text = {
   silent: '위치 신호를 받지 못했습니다. 신호가 잡히면 표시합니다.',
   off: '내 위치 표시를 껐습니다.',
 };
-/** Every line of the button, and the one the map writes when the position is chosen. */
-export const messages = [...Object.values(text), '내 위치를 표시합니다.'];
 
 /** The button that shows where the participant is, and hides it when pressed again.
  * `found(coords, first)` puts the position on the map and answers false when it lies outside; `off()` takes it away. `tell(line, problem)` writes a line. */

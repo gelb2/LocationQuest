@@ -16,7 +16,10 @@ const stubs = new Map([
     export const makeBeveledBox = (w, h, d, material) => new Mesh(new BoxGeometry(w, h, d), material);`)],
 ]);
 const hook = registerHooks({ resolve(id, context, next) {
-  if (/\/tank\/modules[a-z-]*\.js$/.test(context.parentURL ?? '') && stubs.has(id)) return { shortCircuit: true, url: stubs.get(id) };
+  // 부포 모형은 tank/ 와 그 아래 폴더에 있다. 같은 파일을 가리키는 이름을 tank/ 에서 부른 이름으로 맞춘다.
+  const inside = /\/tank\/(?:modules[a-z-]*|losat)\.js$/.test(context.parentURL ?? ''), below = /\/tank\/losat\/[a-z]+\.js$/.test(context.parentURL ?? '');
+  const near = below ? id.replace(/^\.\.\/(?=\.\.)/, '').replace(/^\.\.\/(?=materials|hull)/, './') : id;
+  if ((inside || below) && stubs.has(near)) return { shortCircuit: true, url: stubs.get(near) };
   return next(id, context);
 } });
 const brush = new Proxy({}, { get: () => () => {}, set: () => true });

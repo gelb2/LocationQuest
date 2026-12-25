@@ -16,12 +16,12 @@ const stubs = new Map(Object.entries({
   '../../../game-mode/src/enemies/assets.js': 'export const enemies = []',
   '../../../game-mode/src/field/hook.js': 'export const field = {}',
   '../../../game-mode/src/tank/hull.js': 'export const tankRoot = { position: { x: 1e5, y: 0, z: 1e5 }, rotation: { y: 0 } }',
-  './hooks.js': 'export const hooks = {}',
+  './hooks.js': 'export const hooks = { lostCars: new Map() }',
   './ground.js': 'export const clearedKey = () => 0',
 }));
 const url = id => 'data:text/javascript,' + encodeURIComponent(stubs.get(id));
 const alias = registerHooks({ resolve(id, context, next) {
-  return context.parentURL?.endsWith('/battle/drivers.js') && stubs.has(id) ? { shortCircuit: true, url: url(id) } : next(id, context);
+  return /\/battle\/driver[\w-]*\.js$/.test(context.parentURL) && stubs.has(id) ? { shortCircuit: true, url: url(id) } : next(id, context);
 } });
 const { wireDrivers } = await import('./battle/drivers.js').finally(() => alias.deregister());
 const { field } = await import(url('../../../game-mode/src/field/hook.js'));
@@ -38,9 +38,10 @@ function street(t) {
   wireDrivers();
   const data = { manifest: { bounds: [-240, -240, 240, 240] }, street: { fences: [] },
     mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
-  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, () => 0, (...given) => hooks.drive(tile, ...given));
+  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) });
   let made = steps.next();
   while (!made.done) made = steps.next();
+  field.joinDrivers(tile);
   const shade = group.children[0], at = new T.Matrix4();
   assert.ok(shade.count > 3, '길에 차가 없다');
   return { traffic: made.value, shade, place(i) { shade.getMatrixAt(i, at); return at.elements.slice(12, 15); }, shown(i) { shade.getMatrixAt(i, at); return at.elements[0] !== 0 || at.elements[2] !== 0; } };
@@ -53,6 +54,7 @@ test('전투를 준비한 지도의 차도 탐색에서는 시각을 따라 달�
   const before = Array.from({ length: shade.count }, (_, i) => place(i));
   traffic.update(20.5);
   for (let i = 0; i < shade.count; i++) if (shown(i)) assert.ok(apart(place(i), before[i]) > 3, i + '번 차가 섰다');
+  assert.equal(hooks.drive, undefined, '투입하기 전에 운전을 끼웠다');
 });
 
 test('투입하면 보이던 자리에서 이어 달리고, 나오면 다시 시각을 따른다', t => {
@@ -67,6 +69,7 @@ test('투입하면 보이던 자리에서 이어 달리고, 나오면 다시 시
   traffic.update(20.5);
   assert.ok(seen.some((from, i) => from && apart(place(i), from) > 2), '전투에서 차가 섰다');
   field.restDrivers();
+  assert.equal(hooks.drive, undefined, '나온 뒤에도 운전이 끼워져 있다');
   traffic.update(20);
   for (let i = 0; i < shade.count; i++) if (seen[i]) assert.ok(apart(place(i), seen[i]) < .01);
   // 두 번째 투입도 처음 자리가 아니라 그때 보이는 자리에서 잇는다.

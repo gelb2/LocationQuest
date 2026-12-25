@@ -19,7 +19,7 @@ const { wireRoads } = await import('./battle/roads.js');
 const { wireEnemyTargets } = await import('./battle/enemy-target.js');
 const { wireTally } = await import('./battle/tally.js');
 const { guns, rockUnit, wireRecoil } = await import('./battle/recoil.js');
-const { battleStorage } = await import('./battle/storage.js');
+const { battleStorage } = await import('./shared/storage.js');
 const { createFord, fordDepth, fordHeight, fordHold, fordPace, fordSpeed, trackSeats } = await import('./battle/ford.js');
 const { hanRiver } = await import('./mapped/water-level.js');
 const { packNetwork } = await import('./battle/road-net.js');
@@ -59,7 +59,7 @@ function battle(t, { drop = true, seed = 7, river } = {}) {
     const road = packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
     this.onmessage({ data: { id, out: { heavy: road, light: road, civil: road } } });
   } };
-  const tile = { id: 0, houses: [], offset: [0, 0], roadAt: () => 0, water: () => -level, buildingAt: () => undefined, data: { manifest: { bounds: [0, 0, 0, 0], originWgs84: [127, 37] }, mobility: { roads: [], bridges: [] }, surface: { water: river ? [river] : [] }, elevation: flat } };
+  const tile = { id: 0, houses: [], offset: [0, 0], roadAt: () => 0, water: () => -level, river: river ? true : undefined, riverLevel: () => -level, buildingAt: () => undefined, data: { manifest: { bounds: [0, 0, 0, 0], originWgs84: [127, 37] }, mobility: { roads: [], bridges: [] }, surface: { water: river ? [river] : [] }, elevation: flat } };
   const world = { ground: () => 0, frame: { size: 960, half: 480, at: () => 0 } };
   field.queue.clear();
   Object.assign(field, { ready: true, id: 'map', seed: 7, seeded: false, clock: 1, tick: 1, tiles: new Map([[0, tile]]), separate: [], records: battleStorage({ getItem: () => null, setItem() { field.writes++; }, removeItem() { field.writes++; } }), writes: 0, ford: createFord(),

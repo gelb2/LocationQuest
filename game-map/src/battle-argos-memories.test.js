@@ -5,11 +5,11 @@ import { readFileSync } from 'node:fs';
 import { createArgos } from './battle/argos/state.js';
 import { layPages, layTalk, splitLine, talkRecord } from './battle/argos/talk.js';
 import { slots } from './battle/argos/talk-bubble.js';
-import { isOwn } from './battle/copy/own.js';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { isOwn } from './shared/copy/own.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 
 const packs = { ko, en, ja, de };
@@ -144,6 +144,21 @@ test('한 장을 넘는 줄은 문장 끝에서 나누고, 휴대폰의 작은 �
       const pages = layPages(lines, pack.who, {}, room);
       assert.ok(pages.length <= slots.pips, `${lang} ${id} ${pages.length}장`);
       assert.ok(pages.every(page => page.line.text.split('\n').every(row => row.length <= room)), `${lang} ${id}`);
+    }
+  }
+});
+
+test('휴대폰은 한 장짜리 벌도 세 줄까지 나누고, 글자와 차례는 그대로다', () => {
+  const bare = pages => pages.map(page => page.line.text).join('').replace(/\s+/g, '');
+  for (const [lang, pack] of Object.entries(packs)) {
+    const room = 64 / (lang === 'en' || lang === 'de' ? .55 : 1);
+    for (const [id, radio] of Object.entries(pack.radio)) {
+      if (!radio.interrupt) continue;
+      const one = layPages(radio.interrupt, pack.who, { whole: true }, room, false);
+      const phone = layPages(radio.interrupt, pack.who, { whole: true }, room, true);
+      assert.ok(phone.every(page => page.line.text.split('\n').length <= 3), `${lang} ${id}`);
+      assert.ok(phone.length <= slots.pips, `${lang} ${id} ${phone.length}장`);
+      assert.equal(bare(phone), bare(one), `${lang} ${id}`);
     }
   }
 });
