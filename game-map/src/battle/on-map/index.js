@@ -30,7 +30,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       const { eye, target } = back.view();
       session.leave();
       world.releaseLaunch();
-      cameras.adopt(eye, target);
+      cameras.adopt(eye, target, true);
       cameras.camera.layers.enable(unitLayer);
       gatherLights(renderer, world, cameras.camera);
     }

@@ -140,7 +140,10 @@ test('탐색에서 낮춘 화질을 전투에서 되돌리고, 나오면 다시 
 });
 
 test('절반으로 줄인 그림자 지도를 원래 크기로 되돌린다', () => {
-  const renderer = { shadowMap: { render() {} }, getRenderTarget: () => null, extensions: { has: () => true }, capabilities: {} };
+  // 깊이만 붙인 프레임버퍼를 만드는 부름은 받기만 한다.
+  const gl = { FRAMEBUFFER_COMPLETE: 1, createFramebuffer: () => ({}), deleteFramebuffer() {}, framebufferTexture2D() {}, drawBuffers() {}, readBuffer() {}, checkFramebufferStatus: () => 1 };
+  const renderer = { shadowMap: { render() {} }, getRenderTarget: () => null, extensions: { has: () => true }, capabilities: {},
+    getContext: () => gl, state: { bindFramebuffer() {} }, properties: { get: () => ({}) }, initTexture() {}, setRenderTargetFramebuffer() {} };
   const lighting = mappedLighting(new T.Scene(), renderer, [-100, -100, 100, 100], () => 0), { shadow } = lighting.sun;
   lighting.lower(true);
   assert.deepEqual([shadow.map.width, shadow.mapSize.x], [1024, 1024]);

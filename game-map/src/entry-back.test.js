@@ -149,10 +149,12 @@ test('잔해가 선 조각은 전투하는 동안만 붙들어, 첫 화면이 �
   const field = new Proxy({ keepRuins: tile => tile.ruined }, { get: (own, key) => own[key] ?? (() => {}) }), hooks = {};
   const near = [0, 1, 2].map(i => ({ id: 't' + i, offset: [i * 480, 0], state: 'built', group: { visible: false }, ruined: i === 2 }));
   const spare = () => flightSpare(near, { x: 0, z: 0 }, 't0', undefined, tile => tile.id === 't1' || hooks.keepTile?.(tile))?.id;
-  field.boards = { settle() {} };
+  let queued = 1;
+  Object.assign(field, { boards: { settle() {} }, queue: { clear() { queued = 0; } } });
   runBattle('enter', { field, hooks });
   assert.equal(spare(), undefined, '전투하는 동안에는 잔해를 붙든다');
   runBattle('dispose', { field, hooks });
   assert.equal(spare(), 't2', '전투를 떠나면 그 칸을 내준다');
+  assert.equal(queued, 0, '예약한 발사를 비운다');
   assert.doesNotMatch(read('./battle/field.js'), /hooks\.keepTile/);
 });

@@ -14,8 +14,9 @@ import { receiveContact } from './contact-receiver.js';
 import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
-import { packPictures } from '../pictures/pack.js';
-import { sizes } from './picture-size.js';
+import { keepThin } from './thin-parts.js';
+import { packLayers, packPictures } from '../pictures/pack.js';
+import { sizes, touch } from './picture-size.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -25,6 +26,8 @@ export const onConcrete = (hex, strength = 1) => {
 };
 const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
 const material=options=>new THREE.MeshStandardMaterial(options);
+/** 길에 칠한 줄. 터치 기기는 표본이 하나라 한 화소보다 가는 줄을 한 화소 굵기로 지킨다. */
+const thinPaint = options => { const paint = material({ side: THREE.DoubleSide, ...painted, ...options }); return touch ? keepThin(paint, 'strips') : paint; };
 /** A painted roof: seams between the coats, worn patches down to the concrete and dark stains where rain stands. */
 function flatRoof(surface, detail) {
   surface.userData.extraTextures = [detail];
@@ -119,12 +122,12 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
-    laneWhite: material({ color: laneColors.laneWhite, roughness: .85, side: THREE.DoubleSide, ...painted }),
-    laneYellow: material({ color: laneColors.laneYellow, roughness: .78, side: THREE.DoubleSide, ...painted }),
+    laneWhite: thinPaint({ color: laneColors.laneWhite, roughness: .85 }),
+    laneYellow: thinPaint({ color: laneColors.laneYellow, roughness: .78 }),
     // 세 색의 차선을 한 번에 그리는 재질. 색은 꼭짓점에 있다. 터치 기기의 조각만 쓴다.
-    lanes: material({ vertexColors: true, roughness: .82, side: THREE.DoubleSide, ...painted }),
+    lanes: thinPaint({ vertexColors: true, roughness: .82 }),
     // Bus lanes (Seoul's recorded lane paint).
-    laneBlue: material({ color: laneColors.laneBlue, roughness: .78, side: THREE.DoubleSide, ...painted }),
+    laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
     deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
     gardenWall, fortress,
@@ -162,7 +165,8 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
   const packed = Promise.all([
     packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
-    packPictures(windows.map(({ map }) => map), { alpha: true }),
+    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다.
+    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture).map(pictures => packLayers(pictures, { alpha: true })),
   ]);
   return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }

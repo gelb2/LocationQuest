@@ -74,7 +74,11 @@ test('올린 고가의 교각은 상판 바닥에 닿는다', async () => {
       if (!fix) continue; // 뺀 교각
       const [x, z, top] = fix;
       if (top - made.piers[index][2] < 100) continue;
-      const fits = lifted.some(strip => sections(strip).some(({ l, r, y }) => Math.hypot((l[0] + r[0]) / 2 - x / 100, (l[1] + r[1]) / 2 - z / 100) < 25 && Math.abs(y - deckDepth[strip.kind] - top / 100) < 1.5));
+      // 단면은 45m까지 벌어지므로 두 단면 사이의 높이를 이어 견준다.
+      const fits = lifted.some(strip => sections(strip).map(({ l, r, y }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y - deckDepth[strip.kind]]).some((b, i, rows) => {
+        const a = rows[Math.max(0, i - 1)], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x / 100 - a[0]) * dx + (z / 100 - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        return Math.hypot(a[0] + dx * t - x / 100, a[1] + dz * t - z / 100) < 25 && Math.abs(a[2] + (b[2] - a[2]) * t - top / 100) < 1.5;
+      }));
       checked++;
       if (!fits) apart++;
     }
@@ -132,7 +136,7 @@ test('비스듬히 놓인 끝 난간은 다리를 따라 달리는 차도가 열
   assert.equal(long(openRails(deck, [side], [{ line: [[20, -30], [20, 40]], half: 3.5 }])), 40);
 });
 
-test('물길 위에서 부풀어 상판을 뚫은 땅은 상판 밑으로 낮추고, 곁 차도가 꺼지는 자리는 덜 낮추거나 그대로 둔다', () => {
+test('부풀어 상판을 뚫은 땅은 상판 밑으로 낮추고, 곁 차도가 꺼지는 자리는 덜 낮추거나 그대로 둔다', () => {
   const { deck, tile } = town({ y: 14 }), height = ([, z]) => 13 + 4 * Math.max(0, 1 - Math.abs(z) / 30);
   deck.water = true;
   const cleared = roads => clearDecks([tile], { height, roadsNear: () => roads });
@@ -144,6 +148,7 @@ test('물길 위에서 부풀어 상판을 뚫은 땅은 상판 밑으로 낮추
   const [near] = cleared([[24, 24]]);
   assert.equal(near.kept, false);
   assert.ok(near.hurt <= .4);
+  // 물을 건너지 않는 육교와 입체교차도 같다.
   deck.water = false;
-  assert.deepEqual(cleared([]), []);
+  assert.deepEqual(cleared([]), [far]);
 });

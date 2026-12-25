@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../../game-mode/README.md#지도-전투)
 // 탱크 둘레 조각의 길을 작업 스레드에 보내 잇고, 받은 도로망을 갖는다. 길 요청의 차례와 한도를 이 파일만 안다.
 import { roadIsFootpath } from '../../mapped/road-roles.js';
+import { groundUnder } from '../../mapped/way-floors.js';
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { roadNetwork } from '../road-net.js';
@@ -60,10 +61,10 @@ export function roadNets(world, worker, reopen, renewed) {
       }
       send({ roads });
       yield;
-      for (const deck of data.mobility.bridges) if (!deck.stones && reaches(deck.ring, x - ox, z - oz)) bridges.push({ id: deck.id, deckY: deck.deckY, ring: move(deck.ring), holes: [], widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
+      for (const deck of data.mobility.bridges) if (!deck.stones && reaches(deck.ring, x - ox, z - oz)) bridges.push({ id: deck.id, deckY: deck.deckY, ring: move(deck.ring), holes: (deck.holes ?? []).map(move), widthM: deck.widthM, ...deck.endpoints && { endpoints: move(deck.endpoints) } });
       for (const { deck, strip, spans } of decks ?? []) {
         if (deck) { for (const b of spans) if (b.state !== 'intact') broken.push(b.ring); continue; }
-        if (strip.foot || !near([spans[0]?.x ?? Infinity, spans[0]?.z ?? 0])) continue;
+        if (strip.foot || strip.rail || !near([spans[0]?.x ?? Infinity, spans[0]?.z ?? 0])) continue;
         // 고가는 높이를 적은 길로 따로 잇는다. 끝이 땅에 닿은 곳만 땅의 길과 만난다.
         let line = [];
         const end = () => { if (line.length > 1) strips.push({ points: line, widthM: spans[0].d, down: [line[0], line.at(-1)].map(([px, pz, y]) => Math.abs(y - field.land(px, pz)) < 1.3) }); line = []; };
@@ -72,9 +73,14 @@ export function roadNets(world, worker, reopen, renewed) {
       }
       send({ bridges, broken, strips });
       yield;
+      // 상판 밑의 땅 높이가 있어야 밑의 길과 상판을 나눈다.
+      const grounds = [];
+      for (const deck of bridges) grounds.push(yield* groundUnder(deck, field.land));
+      send({ grounds });
+      yield;
       for (let from = 0; from < houses.length; from += 800) {
         const buildings = [];
-        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring); }
+        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && !b.over && near([b.x, b.z])) buildings.push(b.ring); }
         if (buildings.length) send({ buildings });
         yield;
       }

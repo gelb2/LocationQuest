@@ -7,12 +7,15 @@ import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
 import { packsLetters } from '../pictures/pack.js';
-import { tier } from './picture-size.js';
+import { tier, touch } from './picture-size.js';
+import { lightWater } from './water.js';
 import { boxReach, farBoxes } from './far-boxes.js';
+import { groundSquares } from './far-ground-grid.js';
 import { ridgeOuter, ringGeometry } from './far-ridges.js';
 import { boxPaint, groundPaint, ridgePaint, squeezeFrom } from './far-shaders.js';
 
-export { builtAt } from './far-shaders.js';
+export { boxPick } from './far-boxes.js';
+export { builtAt, paintedWater, wetness } from './far-shaders.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96;
@@ -146,7 +149,7 @@ function groundTextures(heights, size, picture, anisotropy) {
   return { field, map };
 }
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, crop, han, models, terrain, flight, phone = touch } = {}) {
   const { pitch } = meta.heights, size = terrain?.side ?? meta.heights.size;
   const { field, map } = groundTextures(heights, size, picture, anisotropy);
   // Scene x and z of the first height and of the picture's north-west corner.
@@ -165,7 +168,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     ...han?.uniforms,
     farRidgeInner: { value: 800 },
   };
-  const material = groundPaint(map, uniforms, han);
+  // 그림의 물이 가까운 물과 함께 바뀌도록 같은 빛을 받는다.
+  const water = { color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
+    skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
+  const material = groundPaint(map, uniforms, han, water);
   const extent = (size - 1) * pitch, aerialSegments = Math.ceil(size / 2);
   const aerialGround = flight ? new THREE.Mesh(
     new THREE.PlaneGeometry(extent, extent, aerialSegments, aerialSegments).rotateX(-Math.PI / 2), material) : undefined;
@@ -176,6 +182,20 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     aerialGround.frustumCulled = false;
   }
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
+  const squares = geometry.index.array.slice(), drawnFor = {};
+  geometry.index.setUsage(THREE.DynamicDrawUsage);
+  /** 지은 조각에 덮인 칸과 그리는 끝 밖의 칸을 뺀다. 거리는 100m 단위로 넉넉히 잡아 그리는 끝이 조금씩 바뀌는 동안 다시 모으지 않는다. */
+  function thin(x, z, cellMask, west, north, size, inner, outer) {
+    inner = Math.floor(inner / 100) * 100; outer = Math.ceil(outer / 100) * 100;
+    if (drawnFor.x === x && drawnFor.z === z && drawnFor.cells === cellMask && drawnFor.west === west && drawnFor.north === north &&
+        drawnFor.size === size && drawnFor.inner === inner && drawnFor.outer === outer) return;
+    Object.assign(drawnFor, { x, z, cells: cellMask, west, north, size, inner, outer });
+    const index = geometry.index;
+    const count = groundSquares(index.array, squares, { count: cells, pitch, middle: [x, z], cells: cellMask, corner: [west, north], size, inner, outer });
+    geometry.setDrawRange(0, count);
+    index.clearUpdateRanges();
+    if (count) { index.addUpdateRange(0, count); index.needsUpdate = true; }
+  }
   const mesh = new THREE.Mesh(geometry, material);
   Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
   // The river's mirror leaves out this layer.
@@ -183,7 +203,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   const edge = farGroundEdge(first, pitch, material);
   edge.mesh.layers.set(detailLayer);
 
-  const standing = farBoxes(meta, boxes, [east0, north0], models), box = standing.geometry, boxMaterial = boxPaint(uniforms, windows);
+  const standing = farBoxes(meta, boxes, [east0, north0], models, { veil: cells * pitch / 2, phone }), box = standing.geometry, boxMaterial = boxPaint(uniforms, windows);
   // The ridges past the end of what is drawn on the ground: the heights alone, no buildings and no shadows; the air pales them towards the sky.
   const ridgeGeometry = ringGeometry(), ridgeMaterial = ridgePaint(map, uniforms, han);
   const ridge = new THREE.Mesh(ridgeGeometry, ridgeMaterial);
@@ -227,8 +247,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         uniforms.farRidgeInner.value = ridges;
         uniforms.farAim.value.set(target.x, target.z);
       }
-      if (!shown) return;
+      // 휴대폰 전투는 먼 땅을 끈 동안에도 상자를 나눠 골라 둔다.
+      if (!shown && !(battle && phone)) return;
       mesh.position.set(sx, 0, sz);
+      if (mesh.visible) thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
       standing.follow(camera, target, { inner, outer, cells, corner, size, battle, flight, aerial });
       uniforms.farAim.value.set(target.x, target.z);
       uniforms.farInner.value = inner;
@@ -238,6 +260,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCellSize.value = size;
     },
     light(profile) {
+      lightWater(water, profile, Boolean(han));
       uniforms.farGlow.value = profile.glow * 3.6;
       uniforms.farLift.value = profile.sky.lift ?? 0;
     },

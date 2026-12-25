@@ -6,6 +6,7 @@ import { glyphCell, roadWordSheet, signPool, signSheet } from './world-real/lett
 import { tileResources } from './world-real/tile-resources.js';
 import { drain } from './world-real/steps.js';
 import { groundFloorSteps } from './world-real/ground-floor.js';
+import { makeDetailRange } from './world-real/detail-range.js';
 
 const context = { clearRect() {}, fillRect() {}, fillText() {}, getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) };
 const page = t => {
@@ -107,6 +108,30 @@ test('간판을 만들다 떠나기를 되풀이해도 빌린 간판이 모두 �
     assert.equal(signs.lent, 0, most + '번째 걸음에서 떠난 조각이 간판을 돌려주지 않았다');
   }
   assert.equal(made.length, 2);
+});
+
+test('가까이에서만 보이는 간판을 칸으로 나눈 뒤에도 조각이 떠나면 간판이 모두 돌아온다', t => {
+  page(t);
+  const made = [], data = shopStreet();
+  const { release } = tileResources({ useMaterials() {}, useTextures() {} }, { pictures: {}, twigs: {}, barks: [], leaves: [] });
+  for (const packed of [true, false]) {
+    const signs = signPool(material => made.push(material)), tile = new Group(), details = makeDetailRange(tile, { packed });
+    let freed = 0;
+    for (let round = 0; round < 3; round++) {
+      const group = new Group();
+      drain(groundFloorSteps(group, data, () => 0, new Set(), () => false, signs));
+      tile.add(group);
+      drain(details.addSteps(group));
+      const maps = new Set(group.children.filter(({ name }) => name.endsWith('signs')).map(({ material }) => material.map));
+      assert.equal(maps.size, 2);
+      for (const map of maps) map.addEventListener('dispose', () => freed++);
+      assert.equal(signs.lent, 2);
+      release(group);
+      assert.equal(signs.lent, 0, '돌아오지 않은 간판');
+    }
+    assert.ok(freed >= 6);
+  }
+  assert.equal(made.length, 4);
 });
 
 test('이미 돌려준 간판을 또 돌려줘도 다음에 빌려 간 조각의 그림을 지우지 않는다', t => {

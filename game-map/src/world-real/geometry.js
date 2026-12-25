@@ -1,3 +1,4 @@
+import { orderThin } from './thin-parts.js';
 import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
@@ -60,11 +61,14 @@ function sheet(u0, v0, u1, v1, u2, v2) {
   sheets[0][0] = u0; sheets[0][1] = v0; sheets[1][0] = u1; sheets[1][1] = v1; sheets[2][0] = u2; sheets[2][1] = v2;
   return sheets;
 }
-/** 벽 한 칸의 꼭짓점 여섯에 같은 네 바이트를 적는다. */
-function spread(growing, values) {
+/** 벽 한 칸의 꼭짓점 여섯에 같은 네 바이트를 적는다. `last` 를 주면 네 번째 바이트만 그 값으로 바꾼다. */
+function spread(growing, values, last = values[3]) {
   let next = growing.take(24);
   const { array } = growing;
-  for (let corner = 0; corner < 6; corner++) for (let i = 0; i < 4; i++) array[next++] = values[i];
+  for (let corner = 0; corner < 6; corner++) {
+    for (let i = 0; i < 3; i++) array[next++] = values[i];
+    array[next++] = last;
+  }
 }
 
 // 넓은 바닥은 삼각형을 수만 번 나눈다. 좌표를 숫자로 넘겨 나눌 때마다 배열을 만들지 않는다.
@@ -113,7 +117,8 @@ function wallRing(batch, item, ring, lower, upper, storey) {
       rims[next++] = tone;
     }
     if (!storey.skin) continue;
-    spread(batch.skins, storey.skin); spread(batch.tints, storey.tint); spread(batch.trims, storey.trim);
+    // 네 번째 바이트의 첫 비트는 아파트 표시, 나머지 일곱 비트는 벽 번호다. 셰이더가 벽마다 다른 창에 불을 켜고 커튼을 친다.
+    spread(batch.skins, storey.skin, storey.skin[3] + 2 * (((storey.seed ?? 0) + i * 53) & 127)); spread(batch.tints, storey.tint); spread(batch.trims, storey.trim);
   }
 }
 
@@ -124,6 +129,8 @@ export class GeometryBatch {
   positions = new Growing(Float32Array);
   normals = new Growing(Int8Array);
   rimValues = new Growing(Float32Array);
+  // 바닥에 칠한 줄이 가늘어질 때 넓힐 쪽(thin-parts.js). 꼭짓점마다 줄 가운데에서 바깥쪽 방향 x y z 와 줄의 폭(m), 127로 나눈 부호 있는 네 바이트다.
+  acrossValues;
   // 마감 배열을 읽는 벽(설계 6.2): 꼭짓점마다 skin(마감, 창, 간격, 0), tint(벽 색, 마모), trim(창틀 색, 때) 각 네 바이트. 부호 없는 8비트, 정규화하지 않는다.
   skins = new Growing(Uint8Array);
   tints = new Growing(Uint8Array);
@@ -131,7 +138,18 @@ export class GeometryBatch {
   low = [Infinity, Infinity, Infinity];
   high = [-Infinity, -Infinity, -Infinity];
   /** A batch for a material without pictures (`textured: false`) keeps no texture coordinates: a fifth less to build and to send. */
-  constructor({ textured = true } = {}) { this.uvs = textured ? new Growing(Float32Array) : undefined; }
+  constructor({ textured = true, paint } = {}) {
+    this.uvs = textured ? new Growing(Float32Array) : undefined;
+    if (paint?.userData?.thin) this.acrossValues = new Growing(Int8Array);
+  }
+
+  /** 방금 더한 삼각형들의 꼭짓점마다 줄 가운데의 어느 쪽인지(`signs`, 0 이면 넓히지 않는다) 적는다. `x`, `z` 는 +1 쪽의 방향이다. */
+  edges(signs, x = 0, z = 0, width = 0) {
+    if (!this.acrossValues) return;
+    let at = this.acrossValues.take(signs.length * 4);
+    const { array } = this.acrossValues, wide = Math.round(Math.min(1, width) * 127);
+    for (const sign of signs) { array[at++] = Math.round(x * sign * 127); array[at++] = 0; array[at++] = Math.round(z * sign * 127); array[at++] = wide; }
+  }
 
   get vertices() { return this.positions.view; }
 
@@ -180,13 +198,14 @@ export class GeometryBatch {
     geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,4,true));
     if(this.uvs)geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
     if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
+    if(this.acrossValues?.length)geometry.setAttribute('across',new THREE.BufferAttribute(this.acrossValues.fitted,4,true));
     if(this.skins.length)for(const [name,growing] of [['skin',this.skins],['tint',this.tints],['trim',this.trims]])geometry.setAttribute(name,new THREE.BufferAttribute(growing.fitted,4));
     if(this.owners)geometry.userData.owners=this.owners.map(([id,start],index)=>[id,start,(this.owners[index+1]?.[1]??this.positions.length/3)-start]).filter(([id])=>id!==undefined);
     geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
     geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh=new THREE.Mesh(geometry,material);
     mesh.castShadow=cast;mesh.receiveShadow=receive;
-    return mesh;
+    return orderThin(mesh);
   }
 }
 
@@ -194,7 +213,7 @@ const _tmpPaint = new THREE.Color();
 
 /** One mesh for many plain parts. `in(colour)` adds to it in that colour. */
 export class PaintedBatch extends GeometryBatch {
-  // 꼭짓점마다 4바이트다. 방향처럼 네 번째 값은 자리를 맞추는 데만 쓴다.
+  // 꼭짓점마다 4바이트다. 네 번째 값은 255이고, 터치 기기의 난간 갓돌만 넓힐 쪽을 담는다(thin-parts.js 의 markLedge).
   // 무늬의 평균색으로 나눈 지붕 색은 1을 넘는다. 그런 색이 들어온 묶음만 반정밀도 실수(8바이트)로 담는다.
   colors = new Growing(Uint8Array);
 

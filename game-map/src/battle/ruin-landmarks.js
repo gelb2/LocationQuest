@@ -52,7 +52,7 @@ export function modelOf(b) {
   return b.model = null;
 }
 /** 부술 조각이 없는 자리(땅속 시설 위의 동상, 인스턴스로 선 명소). 포탄과 전차는 막고, 체력은 깎이지 않는다. */
-function keep(b) {
+export function keep(b) {
   if (b.lasting) return;
   b.full = b.maxHp;
   Object.assign(b, { lasting: true, hp: Infinity, maxHp: Infinity, hold: Infinity, damageStage: 0, leanAngle: 0, targetLean: 0 });

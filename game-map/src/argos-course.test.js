@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { courseErrors, courseFrom, defaults, limits, storedCourse } from '../../src/shared/argos-course/contract.mjs';
+import { kilometres, planLengths, planMetres } from '../../src/shared/argos-course/lengths.mjs';
 import { publishedContent } from '../../src/shared/published.mjs';
-import { argosPlans, autoPlan } from './battle/argos-plans.js';
-import { defaultOrigin, operationClock } from './battle/operation-plan.js';
+import { argosPlans, autoPlan, routeDistance } from './battle/argos-plans.js';
+import { roadOrigin, routeLegs } from './battle/navigation-graph.js';
+import { defaultOrigin, operationClock, operationStops, stopToRoad } from './battle/operation-plan.js';
 import { kinds, waveLevel } from './battle/waves.js';
+import { argosLegs, argosRoads, legsFile, legsText } from '../tools/battle-argos-legs.mjs';
 
 const count = group => kinds.map(kind => group.filter(unit => unit === kind).length);
 const changed = edit => { const course = structuredClone(defaults); edit(course); return course; };
@@ -75,4 +78,28 @@ test('값을 받는 모듈은 한 번만 묻는다', async () => {
   assert.equal(asked, 1);
   assert.equal(course.autoSeconds, 20);
   assert.doesNotMatch(readFileSync(new URL('./battle/argos-course.js', import.meta.url), 'utf8'), /setInterval|requestAnimationFrame/);
+});
+
+test('운영 화면의 길 거리가 게임의 작전 지도와 같다', () => {
+  const roads = argosRoads(), { net, stops } = roads, byId = new Map(stops.map(stop => [stop.id, stop])), ids = stops.map(stop => stop.id), final = byId.get('sillim_dong');
+  assert.equal(legsText(argosLegs(roads)), readFileSync(legsFile, 'utf8'), 'node game-map/tools/battle-argos-legs.mjs 로 다시 만든다');
+  let seed = 7;
+  const random = n => (seed = seed * 16807 % 2147483647) % n;
+  const orders = Object.values(defaults.plans).map(plan => [defaults.origin, plan]);
+  for (let i = 0; i < 120; i++) {
+    const rest = ids.filter(id => id !== 'euljiro_3ga' && id !== final.id).sort(() => random(2) - 0.5).slice(0, 1 + random(10));
+    orders.push([ids.filter(id => id !== final.id)[random(11)], ['euljiro_3ga', ...rest, final.id]]);
+  }
+  for (const [origin, plan] of orders) {
+    const from = byId.get(origin), game = routeLegs(net, roadOrigin(net, from.at), operationStops(plan.map(id => byId.get(id)), from, final).map(stopToRoad)).metres, shown = planMetres(origin, plan);
+    assert.ok(Math.abs(game - shown) < 1, `${origin} ${plan}: 게임 ${game}, 화면 ${shown}`);
+  }
+  assert.equal(kilometres(23456), routeDistance(23456));
+});
+
+test('다음 길보다 긴 길을 알린다', () => {
+  assert.deepEqual(planLengths(defaults).map(({ over }) => over), [0, 0, 0]);
+  const flipped = changed(course => { course.origin = 'seongsu_dong'; course.plans.short = ['euljiro_3ga', 'hongdae_daeheung', 'itaewon', 'sillim_dong']; });
+  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '39.9km', true], ['middle', '36.2km', false], ['long', '88.8km', false]]);
+  assert.deepEqual(courseErrors(flipped), []);
 });
