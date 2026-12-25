@@ -204,7 +204,7 @@ npm run unit-factory -- status
 | `screens` | 바구니(`basket`), 철망(`slats`), 그물(`net`), 포탑 뒤 상자. 원점은 포탑 축 |
 | `roof` | 조준경, 해치, 기관총, 연막탄(`smoke`), 안테나. 원점은 포탑 축 |
 | `stowage` | 통나무, 연료통 같은 짐 |
-| `paint` | `colors`(바탕과 무늬색), `cut`(색마다 나뉘는 자리 0~1), `kind`(`solid`·`blotch`·`stripe`·`pixel`), `scale`(무늬 크기), `dust`·`wear`(0~1), `ink`(글자색) |
+| `paint` | `colors`(바탕과 무늬색), `cut`(색마다 나뉘는 자리 0~1), `kind`(`solid`·`blotch`·`stripe`·`pixel`), `scale`(무늬 크기), `dust`·`wear`(0~1), `ink`(글자색), `nose`(기수를 무늬색 `color` 하나로 두는 앞뒤 자리. `to`보다 앞은 한 색이고 `from`까지 무늬가 늘어난다) |
 | `marks` | 국가 표식과 번호의 자리, 보는 쪽, 크기 |
 | `ports` | 기관총구(`mg`)·동축기관총(`coax`)·탄피(`eject`)가 나오는 자리 |
 | `varies` | 사진마다 있다 없다 하는 자리의 상자 [`lo`, `hi`]. 몸통 겹침에서 뺀다 |
