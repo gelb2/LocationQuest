@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { Vector3 } from 'three';
+import { locate } from './shown.js';
 
 // 아직 떼지 않은 건물은 방향 세 값만 저장한다. 조각을 돌려주면 벡터도 골조에 남긴다.
 export const upright = Object.freeze(new Vector3(1, 0, 0));
@@ -89,7 +90,7 @@ export function wallCracks(pool) {
           if (!owner.carrier) return;
           for (let at = owner.carrier; at; at = at.parent) if (!at.visible) { this.visible = false; return; }
           this.visible = true;
-          owner.carrier.updateWorldMatrix(true, false);
+          locate(owner.carrier);
           this.updateMatrix();
           this.matrixWorld.multiplyMatrices(owner.carrier.matrixWorld, this.matrix);
           this.matrixWorldNeedsUpdate = false;
