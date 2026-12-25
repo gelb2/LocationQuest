@@ -415,3 +415,34 @@ test('같은 파일을 쓰는 호위전차의 포성은 주포의 열두 자리�
   assert.equal(read().sounds.EscortCannon.peak, 3);
   assert.equal(read().sounds.CannonBlast.peak, 10);
 });
+
+test('호위전차의 연사 시작음과 꼬리음이 겹쳐도 처음 끼운 다섯 문의 소리는 빠지지 않는다', t => {
+  const { lib, ctx, read } = fixture(t), escort = name => ({ as: 'Escort' + name, priority: 5 });
+  // 2026-12-25 실제 전투에서 유탄 한 발이 빠진 순간처럼, 우리 총이 열네 자리를 쓰는 동안 호위전차의 연사가 시작하고 끝난다.
+  for (const name of ['CramFire', 'KashtanFire']) assert.ok(lib.loop(name + '_loop'));
+  for (let i = 0; i < 7; i++) { ctx.currentTime += .06; lib.play('FlameBurst'); if (i < 4) lib.play('HmgShot'); if (i < 1) lib.play('AGLShot'); }
+  for (const name of ['CramFire_end', 'KashtanFire_end', 'CramFire_start', 'KashtanFire_start']) lib.play(name, escort(name));
+  for (let i = 0; i < 2; i++) { ctx.currentTime += .06; lib.play('AGLShot'); }
+  const { groups, sounds: heard } = read();
+  assert.equal(heard.AGLShot.played, 3);
+  assert.deepEqual([groups.gun.active, groups.allyGun.active], [16, 4]);
+});
+
+test('전체 자리가 차 있어도 무전 열림음은 날아가는 소리나 호위전차 소리를 줄이고 난다', t => {
+  for (const rest of [['ShellWhoosh', 5], ['EscortHmgShot', 5], ['EscortCannon', 2]]) {
+    const { lib, ctx, read } = fixture(t), { polyphony } = lib.owner;
+    lib.play('CannonBlast');
+    // 순위가 더 낮은 소리가 이 소리 하나뿐이다.
+    const [as, priority] = rest, file = { EscortHmgShot: 'HmgShot', EscortCannon: 'CannonBlast' }[as] ?? as;
+    lib.play(file, { as, priority });
+    const weak = ctx.sources.at(-1), full = polyphony.active;
+    polyphony.active = 54;
+    lib.play('RadioSquelch_open');
+    assert.equal(read().sounds.RadioSquelch_open?.played, 1, as);
+    assert.ok(weak.stops.length, as);
+    assert.equal(ctx.sources[0].stops.length, 0, '주포의 울림은 줄이지 않는다');
+    polyphony.active -= 54 - full;
+    ctx.finish();
+    assert.equal(read().active, 0);
+  }
+});

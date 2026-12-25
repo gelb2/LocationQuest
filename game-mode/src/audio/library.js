@@ -309,7 +309,7 @@ export class SoundLibrary {
     for (const src of this._effects) this._stopNow(src);
   }
 
-  /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발이라 적의 소리가 먼저 빠진다.
+  /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발, 무전 열림음이라 적의 소리가 먼저 빠진다.
    *  EVERY_SHOT은 밀어낼 소리가 없으면 같은 이름의 앞 소리를 줄이고, 다른 소리는 자기 앞 소리를 자르지 않는다. */
   _makeRoom(name, def) {
     const polyphony = this.owner.polyphony, group = polyphony.sounds.get(name).group, every = EVERY_SHOT.has(name);

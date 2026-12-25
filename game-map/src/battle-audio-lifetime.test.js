@@ -562,6 +562,18 @@ test('호위전차의 연사음은 우리 전차와 따로 이어지고 포구�
   assert.deepEqual(plays.filter(each => each.name === 'CramFire_start').map(each => Boolean(each.at)), [false, true]);
 });
 
+test('호위전차의 연사 시작음과 꼬리음은 우리 것과 이름을 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄어든다', async t => {
+  const { audio, plays, tick } = await setup(t), at = { x: 3, y: 0, z: 1 };
+  for (const name of ['CramFire', 'KashtanFire']) {
+    plays.length = 0;
+    audio.playBurst(name); audio.playBurst(name, at);
+    tick(500);
+    const [ours, theirs] = [plays.filter(play => !play.at), plays.filter(play => play.at)];
+    assert.deepEqual(ours.map(play => [play.name, play.as]), [[name + '_start', undefined], [name + '_end', undefined]]);
+    assert.deepEqual(theirs.map(play => [play.name, play.as, play.priority]), [[name + '_start', 'Escort' + name + '_start', 5], [name + '_end', 'Escort' + name + '_end', 5]]);
+  }
+});
+
 test('호위전차의 포성과 착탄음은 주포와 같은 길에서 크기만 줄여 내고, 우리 주포의 크기는 그대로다', async t => {
   const { audio, plays } = await setup(t);
   audio.mainGun = node();

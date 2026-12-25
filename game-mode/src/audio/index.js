@@ -235,7 +235,7 @@ class GameAudio extends HeavyTankAudio {
     let burst = this._bursts[key];
     if (!burst) {
       burst = this._bursts[key] = { at: at && { x: 0, y: 0, z: 0 } };
-      this._file(name + '_start', { at });
+      this._file(name + '_start', escortGun(name + '_start', at));
       burst.wait = setTimeout(() => {
         burst.due = true;
         if (this._bursts[key] === burst) this._burstLoop(name, key, burst);
@@ -244,7 +244,7 @@ class GameAudio extends HeavyTankAudio {
         clearTimeout(burst.wait);
         burst.loop?.stop();
         delete this._bursts[key];
-        this._file(name + '_end', { at: burst.at });
+        this._file(name + '_end', escortGun(name + '_end', burst.at));
       });
     }
     if (at) { burst.at.x = at.x; burst.at.y = at.y; burst.at.z = at.z; burst.loop?.place(burst.at); }

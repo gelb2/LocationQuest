@@ -1228,7 +1228,7 @@
         }
       ],
       "gain": 0.57,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 1,
       "loop": null
     },
