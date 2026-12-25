@@ -178,8 +178,8 @@ export class SoundLibrary {
     return result;
   }
 
-  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority` 다. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2 } = {}) {
+  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority`, 상한이 `voices` 다. */
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2, voices } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
@@ -199,7 +199,7 @@ export class SoundLibrary {
       }
     }
     if (polyphony && (priority === 1 || EVERY_SHOT.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
-    const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, def.maxVoices);
+    const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, voices ?? def.maxVoices);
     if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
     polyphony?.prepare(ctx);
     const slot = polyphony?.channel();

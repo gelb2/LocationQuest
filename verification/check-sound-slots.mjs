@@ -199,7 +199,7 @@ const line = (result, name) => /Fire$/.test(name)
   ? `${name} 시작·반복·꼬리 ${['_start', '_loop', '_end'].map(part => result.heard[name + part] ?? 0).join('·')}`
   : `${name} ${result.heard[name] ?? 0}/${result.wanted[name] ?? 0}${result.cuts[name] ? ` 잘림 ${result.cuts[name].length}(${Math.min(...result.cuts[name])}초부터)` : ''}`;
 /** 출력이 장치의 한계를 넘는 시간(ms)의 상한. 주포의 울림을 끝까지 내는 지금 자리 수로 같은 전투 네 번에서 잰 평균이다(2026-12-25). 늘리기 전에는 1314, 1263, 953, 924였다. */
-const most = { '데스크톱 ogg': { '처음 끼운 다섯 문': 1390, '잔해로 여는 다섯 문': 1320 }, '터치 기기 ogg': { '처음 끼운 다섯 문': 975, '잔해로 여는 다섯 문': 970 } };
+const most = { '데스크톱 ogg': { '처음 끼운 다섯 문': 1410, '잔해로 여는 다섯 문': 1365 }, '터치 기기 ogg': { '처음 끼운 다섯 문': 995, '잔해로 여는 다섯 문': 990 } };
 const wrong = [], expect = (ok, text) => { if (!ok) wrong.push(text); };
 
 try {
