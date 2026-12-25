@@ -1,7 +1,8 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 작전의 네 길을 2m마다 밟으며, 머리 위 다리나 찻길 고가의 밑면까지 틈이 전차(8.9m)보다 낮은 거리를 센다. 4m 아래면 몸통이 상판을 뚫으므로 따로 센다. 철도 고가는 도로망을 구울 때 뺀다.
-// 이어서 네 길을 자동 주행으로 달려 1.5m 넘게 떨어진 자리와 막힌 자리를 찾는다. 메모리를 2GB쯤 쓴다.
-// 틈이 운영(v1.0.63)보다 어느 한쪽이라도 늘거나, 운영에 없던 4m 아래 자리가 생기거나, 떨어지거나 막히면 1로 끝난다.
+// 이어서 네 길과 성수·강남·을지로·이태원·회기 사이 아홉 구간을 자동 주행으로 달려 1.5m 넘게 떨어진 자리와 막힌 자리를 찾는다. 상판 끝이 비스듬히 맞닿은 틈은 틈 셈에 나오지 않고 달려야 나온다. 메모리를 2GB쯤 쓴다.
+// 5초 넘게 3m를 못 나아간 자리와 0.5m 넘게 떨어진 자리는 표에만 적고 실패로 세지 않는다.
+// 틈이 운영(v1.0.63)보다 어느 한쪽이라도 늘거나, 운영에 없던 4m 아래 자리가 생기거나, 운영에 없던 자리에서 떨어지거나, 막히면 1로 끝난다.
 //   node verification/drive/low-roads.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +17,17 @@ import { lanePavingOf, withLanePaving } from '../../game-map/src/mapped/lane-pav
 import { withRoadPaving } from '../../game-map/src/mapped/road-paving.js';
 import { tileLayers, tileScene } from '../../game-map/src/mapped/load-tiles.js';
 
-export const tank = 8.9, body = 4, drop = 1.5;
+export const tank = 8.9, body = 4, drop = 1.5, step = .5, pause = 5;
 /** 운영(v1.0.63)에서 이 도구로 잰 [4m 아래, 8.9m 아래] 거리(m). */
 export const live = { '짧은 길': [2, 10], '중간 길': [2, 10], '긴 길': [107, 193], '신림동 복귀': [0, 97] };
 /** 운영에 있던 4m 아래 자리. 도시 격자 좌표(m)다. */
 export const known = [[-17725, 4301], [-19383, -840], [-19330, -828], [-20212, 1459], [-19059, 2323], [-20610, 1212]];
+
+/** 운영에서도 1.5m 넘게 떨어지던 자리. 아홉 구간을 같은 주행으로 쟀다. */
+export const liveFalls = [[-7322, 1524], [-8821, 2319], [-10045, 3775], [-9295, 3215]];
+const seongsu = 'seongsu_dong', gangnam = 'gangnam_teheran', euljiro = 'euljiro_3ga', itaewon = 'itaewon';
+/** 작전의 네 길에 들지 않지만 고를 수 있는 구간. */
+export const rides = [[seongsu, gangnam], [gangnam, seongsu], [seongsu, euljiro], [euljiro, seongsu], [seongsu, itaewon], [itaewon, seongsu], [gangnam, itaewon], [itaewon, gangnam], ['hoegi_kyunghee_univ', seongsu]];
 
 /** `floorsAt(x, z)` 는 그 자리 바닥들의 높이다. 전차는 앞에서 밟던 바닥보다 2m 넘게 높은 곳으로는 오르지 못한다. */
 export function lowRoads(points, floorsAt) {
@@ -61,22 +68,40 @@ export function fallWatch() {
   let down, last;
   return { falls, step(x, y, z, falling) {
     if (falling && !down) down = { y: last ?? y, x, z };
-    if (!falling && down) { if (down.y - y > drop) falls.push({ x: down.x, z: down.z, metres: down.y - y }); down = undefined; }
+    if (!falling && down) { if (down.y - y > step) falls.push({ x: down.x, z: down.z, metres: down.y - y }); down = undefined; }
     last = y;
   } };
 }
 
-/** 한 구간을 자동 주행으로 달린다. 1분 동안 3m를 줄이지 못하면 막힌 것이다. */
+/** 운영에 없던 1.5m 넘는 떨어짐인가. 자리는 도시 격자 좌표다. */
+export const newFall = ({ x, z, metres }) => metres > drop && !liveFalls.some(([u, v]) => Math.hypot(u - x, v - z) < 45);
+
+/** 남은 길을 3m 줄이는 데 5초 넘게 걸린 자리와 걸린 시간을 모은다. `step` 은 지금까지 못 줄인 시간(초)을 돌려준다. */
+export function pauseWatch(clock) {
+  const pauses = [];
+  let least = Infinity, mark = clock, at;
+  return { pauses, step(x, z, remaining, now) {
+    if (remaining < least - 3) {
+      if (now - mark > pause) pauses.push({ ...at, seconds: now - mark });
+      least = remaining; mark = now; at = { x, z };
+    }
+    return now - mark;
+  } };
+}
+
+/** 한 구간을 자동 주행으로 달린다. 1분 동안 3m를 줄이지 못하면 막힌 것이다. `notes` 는 실패로 세지 않고 적기만 하는 것이다. */
 async function drive({ from, to, points }, { follow, field, navigation, tankRoot }, [ox, oz]) {
-  const watch = fallWatch(), limit = points.length * 32 / 8.4 * 3 + 120, out = [];
-  let least = Infinity, mark = field.clock;
+  const watch = fallWatch(), slow = pauseWatch(field.clock), limit = points.length * 32 / 8.4 * 3 + 120, out = [];
   const arrived = await follow(points, p => {
     watch.step(p.x, p.y, p.z, (tankRoot.userData.fall ?? 0) > 0);
-    if (navigation.remaining < least - 3) { least = navigation.remaining; mark = field.clock; }
-    if (field.clock - mark > 60) { out.push(`막힘 ${from} → ${to} (${Math.round(p.x - ox)}, ${Math.round(p.z - oz)})`); return false; }
+    if (slow.step(p.x, p.z, navigation.remaining, field.clock) > 60) { out.push(`막힘 ${from} → ${to} (${Math.round(p.x - ox)}, ${Math.round(p.z - oz)})`); return false; }
   }, limit);
   if (!arrived && !out.length) out.push(`${from} → ${to} 도착하지 못함`);
-  return [...out, ...watch.falls.map(({ x, z, metres }) => `떨어짐 ${metres.toFixed(2)}m ${from} → ${to} (${Math.round(x - ox)}, ${Math.round(z - oz)})`)];
+  const spot = ({ x, z }) => `${from} → ${to} (${Math.round(x - ox)}, ${Math.round(z - oz)})`, falls = watch.falls.map(fall => ({ hard: newFall({ x: fall.x - ox, z: fall.z - oz, metres: fall.metres }), text: `떨어짐 ${fall.metres.toFixed(2)}m ${spot(fall)}` }));
+  return {
+    failed: [...out, ...falls.filter(fall => fall.hard).map(fall => fall.text)],
+    notes: [...slow.pauses.map(one => `멈춤 ${one.seconds.toFixed(1)}초 ${spot(one)}`), ...falls.filter(fall => !fall.hard).map(fall => fall.text)],
+  };
 }
 
 function cityFloors(index, base) {
@@ -121,12 +146,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const floorsAt = cityFloors(index, 'public/cities/seoul/'), [ox, oz] = toScene([0, 0]);
   let failed = false;
   for (const [name, order] of Object.entries(plans())) {
-    const legs = routes(order), points = legs.flatMap(leg => leg.points.map(([x, z]) => [x - ox, z - oz])), result = lowRoads(points, floorsAt), found = worse(name, result);
+    const legs = routes(order), points = legs.flatMap(leg => leg.points.map(([x, z]) => [x - ox, z - oz])), result = lowRoads(points, floorsAt), found = worse(name, result), notes = [];
     const metres = points.reduce((sum, p, i) => i ? sum + Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) : 0, 0);
-    for (const leg of legs) found.push(...await drive(leg, world, [ox, oz]));
+    for (const leg of legs) { const ride = await drive(leg, world, [ox, oz]); found.push(...ride.failed); notes.push(...ride.notes); }
     failed ||= found.length > 0;
-    console.log(name, Math.round(metres) + 'm', `틈 4m 아래 ${Math.round(result.under4)}m`, `틈 8.9m 아래 ${Math.round(result.under9)}m`, found.length ? '실패: ' + found.join(', ') : '막힘 0, 떨어짐 0, 통과');
+    console.log(name, Math.round(metres) + 'm', `틈 4m 아래 ${Math.round(result.under4)}m`, `틈 8.9m 아래 ${Math.round(result.under9)}m`, found.length ? '실패: ' + found.join(', ') : '막힘 0, 운영에 없던 떨어짐 0, 통과');
     for (const { x, z, gap, metres } of result.spots) console.log(`  (${Math.round(x)}, ${Math.round(z)}) 틈 ${gap.toFixed(1)}m, ${Math.round(metres)}m`);
+    for (const note of notes) console.log('  ' + note);
+  }
+  for (const pair of rides) for (const leg of routes(pair)) {
+    const ride = await drive(leg, world, [ox, oz]), metres = leg.points.reduce((sum, p, i) => i ? sum + Math.hypot(p[0] - leg.points[i - 1][0], p[1] - leg.points[i - 1][1]) : 0, 0);
+    failed ||= ride.failed.length > 0;
+    console.log(pair.join(' → '), Math.round(metres) + 'm', ride.failed.length ? '실패: ' + ride.failed.join(', ') : '통과');
+    for (const note of ride.notes) console.log('  ' + note);
   }
   process.exit(failed ? 1 : 0);
 }
