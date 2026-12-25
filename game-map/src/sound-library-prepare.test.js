@@ -36,6 +36,17 @@ test('효과음 하나를 못 받아도 나머지로 준비를 마치고, 다음
   assert.deepEqual(counts.at(-1), { done: 4, total: 4 });
 });
 
+test('파일에 적은 크기는 그 파일을 틀 때만 곱한다', async t => {
+  const { lib, prepare } = library(t, new Set()), fetched = globalThis.fetch;
+  globalThis.fetch = async url => url.endsWith('sounds.json')
+    ? Response.json({ sounds: { Cannon: { files: [{ ogg: 'Cannon.ogg', gain: .5 }, { ogg: 'Impact.ogg' }], gain: .8 } } }) : fetched(url);
+  await prepare();
+  const node = () => ({ gain: { value: 1 }, playbackRate: { value: 1 }, connect: other => other, disconnect() {}, start() {} }), heard = [];
+  Object.assign(lib.owner.ctx, { state: 'running', currentTime: 0, createBufferSource: node, createGain() { const made = node(); heard.push(made.gain); return made; } });
+  for (let shot = 0; shot < 4; shot++) lib.play('Cannon');
+  assert.deepEqual(heard.map(({ value }) => value).sort(), [.4, .4, .8, .8]);
+});
+
 test('효과음을 하나도 못 받으면 준비에 실패한다', async t => {
   const { prepare } = library(t, new Set(['Cannon', 'Impact', 'Hatch', 'Water']));
   await assert.rejects(prepare(), /효과음/);

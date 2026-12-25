@@ -42,6 +42,12 @@ for (const stage of ['step', 'draw']) {
   });
 }
 
+test('브라우저 시각이 거꾸로 가도 흐른 시간은 줄지 않는다', t => {
+  const times = [], f = fixture(t, time => times.push(time));
+  for (const at of [5000, 5016, 3000, 3016, 3032]) f.deliver(at);
+  assert.deepEqual(times, [0, 16, 16, 32, 48]);
+});
+
 test('정상 프레임은 연속 실패 횟수를 초기화하고 재시도는 한 번만 작동한다', t => {
   const retries = [], times = [];
   const f = fixture(t, time => {

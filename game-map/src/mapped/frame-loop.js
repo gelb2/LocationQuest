@@ -34,7 +34,8 @@ export function runFrames(draw, page = document, request = requestAnimationFrame
   function frame(now) {
     ticket = null;
     if (stopped || page.hidden || retry) return;
-    if (previous !== undefined) elapsed += now - previous;
+    // 브라우저가 앞 장보다 이른 시각을 주면 흐른 시간은 0이다. 음수로 흐르면 전투의 모든 유닛이 땅에서 튀어 나간다.
+    if (previous !== undefined) elapsed += Math.max(0, now - previous);
     previous = now;
     try {
       draw(elapsed);
