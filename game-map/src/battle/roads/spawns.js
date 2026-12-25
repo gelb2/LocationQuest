@@ -129,13 +129,21 @@ export function waveSpawns({ nets, waves, spots, liveCount }) {
     }
     if (needed) retryAt = Math.min(retryAt, field.clock);
   }
+  function restart() { pack = undefined; requested = false; retryAt = 0; }
   return {
-    prepare, prepared, callJets,
+    prepare, prepared, callJets, restart,
+    /** 첫 무리의 자리를 모두 한 번 찾아 보고 버린다. */
+    rehearse() {
+      const kept = { ...reserveMisses };
+      requested = true;
+      do prepare(); while (pack?.slots.some(slot => !slot.checked));
+      Object.assign(reserveMisses, kept);
+      restart();
+    },
     /** 자동으로 이어지는 웨이브를 기다리지 않고 부른다. */
     ask() { requested = true; },
     /** 지금 웨이브를 이어 갈 때인지. */
     due: auto => field.clock >= retryAt && nets.ready() && (auto || requested),
-    restart() { pack = undefined; requested = false; retryAt = 0; },
     advance(at) {
       const spawning = trace && performance.now();
       const roster = waves.upcoming();

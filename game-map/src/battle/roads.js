@@ -32,6 +32,17 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   field.closeRoads = () => { nets.again(); ways.recheck(); };
   /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. */
   field.refreshRoads = (most = Infinity) => { ways.mark(); nets.step(most); };
+  let rehearsed = false;
+  /** 첫 자리를 찾는 일은 처음 돌 때 여러 배 느리다. 로딩에서 출발지의 길로 한 번 돌리고, 받은 길과 찾은 자리는 버린다. */
+  field.rehearseSpawns = async prepare => {
+    if (rehearsed || field.tick) return;
+    rehearsed = true;
+    do await prepare(() => nets.step(1)); while (nets.gathering());
+    await nets.answer(5000);
+    if (nets.ready()) await prepare(spawns.rehearse);
+    nets.forget();
+    ways.renew(['heavy', 'light', 'civil']);
+  };
   field.gatheringRoads = nets.gathering;
   field.roadsReady = nets.ready;
   field.waves = waves;

@@ -135,3 +135,43 @@ test('사본이 돌아오지 않거나 살아 남은 적이 쌓이면 공중 적
   queue.step(20, 0, () => true);
   assert.equal(queue.step(100, 4, () => true), false);
 });
+test('로딩에서 첫 자리를 미리 찾아 봐도 적이 나오는 시각과 자리는 그대로다', async t => {
+  const said = [];
+  async function play(rehearse) {
+    const counts = stage(t), found = { spots: 0 };
+    field.land = () => { found.spots++; return 0; };
+    if (rehearse) await field.rehearseSpawns(async work => work());
+    const early = { spots: found.spots, requests: counts.requests, enemies: enemies.length, ready: field.roadsReady(), networks: field.networks, misses: JSON.stringify(field.stats.spawnReservationFailures) };
+    const rows = [];
+    field.onSpawn = (e, wave, group) => rows.push([field.clock.toFixed(2), e.kind, wave, group, e.root.position.x, e.root.position.z].join(' '));
+    counts.run(30);
+    said.push(rows);
+    return early;
+  }
+  await play(false);
+  const early = await play(true);
+  assert.ok(early.spots > 0, '자리를 찾아 보지 않았다');
+  assert.deepEqual({ ...early, spots: 0 }, { spots: 0, requests: 1, enemies: 0, ready: false, networks: undefined, misses: JSON.stringify({ candidate: 0, tile: 0, model: 0, pool: 0, outside: 0 }) });
+  assert.ok(said[0].length > 3);
+  assert.deepEqual(said[1], said[0]);
+});
+test('로딩에서 길의 답이 오지 않으면 5초 뒤 그만두고, 전투는 새로 물은 길로 시작한다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const counts = stage(t, { answers: n => n > 1 });
+  let over = false;
+  const done = field.rehearseSpawns(async work => work()).then(() => { over = true; });
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+  assert.equal(over, false);
+  t.mock.timers.tick(5000);
+  await done;
+  assert.equal(field.roadsReady(), false);
+  assert.ok(counts.run(20).ground > 0);
+});
+test('이미 싸운 전투에서는 자리를 미리 찾지 않는다', async t => {
+  const counts = stage(t);
+  counts.run(3);
+  const { requests } = counts;
+  await field.rehearseSpawns(async work => work());
+  assert.equal(counts.requests, requests);
+  assert.equal(field.roadsReady(), true);
+});

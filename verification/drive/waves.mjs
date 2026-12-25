@@ -64,8 +64,10 @@ function watch(p) {
     pairs.get(key).seconds += dt;
   }
 }
+/** 게임의 로딩처럼 출발지에서 첫 자리를 미리 찾아 본다. */
+const loading = () => { look(); return field.rehearseSpawns?.(async work => work()); };
 open(1);
-const began = Date.now(), arrived = await follow(points, watch, Number(option.until ?? 900)), { alive, worker, jam, time, rows: [row] } = report();
+const began = Date.now(), arrived = await follow(points, watch, Number(option.until ?? 900), loading), { alive, worker, jam, time, rows: [row] } = report();
 const overlaps = [...pairs.values()].map(each => ({ ...each, seconds: round(each.seconds) })), longest = stops.reduce((a, b) => b.seconds > (a?.seconds ?? 0) ? b : a, undefined);
 const plan = { name: best.name, from: best.leg.from, to: best.leg.to, start: points[0].map(v => round(v)), end: points.at(-1).map(v => round(v)), back: Boolean(option.back) };
 if (option.log) writeFileSync(option.log, JSON.stringify({ plan, seed, killEvery, points, track, falls, stops, overlaps }));

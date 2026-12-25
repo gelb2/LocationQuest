@@ -24,7 +24,7 @@ export function roadNets(world, worker, reopen, renewed) {
   const nets = {};
   let asked = 0, waiting = false, askedAt, centre, signature = '', stale = true, gathering;
   // 전차를 다른 곳에 다시 세운 횟수와 시각, 마지막 요청과 마지막 답이 몇 번째 자리의 길인지.
-  let place = 0, placedAt = field.clock ?? 0, askedPlace, answered;
+  let place = 0, placedAt = field.clock ?? 0, askedPlace, answered, heard;
   const receive = ({ data: { id, out } }) => {
     waiting = false;
     if (id !== asked) return;
@@ -33,6 +33,7 @@ export function roadNets(world, worker, reopen, renewed) {
     field.roadsTurn = (field.roadsTurn ?? 0) + 1;
     answered = askedPlace;
     renewed(Object.keys(out));
+    heard?.();
   };
   worker.onmessage = receive;
   // 작업 스레드가 오류를 내거나 답을 잃으면 다음 요청이 영영 막힌다. 길은 지상 적만 쓰므로 공중 적만 남는다.
@@ -103,6 +104,15 @@ export function roadNets(world, worker, reopen, renewed) {
       for (; most > 0; most--) if (gathering.next().done) { gathering = undefined; return; }
     },
     gathering: () => Boolean(gathering),
+    /** 요청한 답이 올 때까지 기다린다. `most` 밀리초가 지나면 그만둔다. */
+    answer: most => new Promise(done => { if (!waiting) done(); else { heard = done; setTimeout(done, most); } }),
+    /** 받은 길을 버리고 처음 상태로 돌린다. 아직 오지 않은 답도 받지 않는다. */
+    forget() {
+      asked++;
+      waiting = false; stale = true; signature = ''; centre = gathering = answered = heard = undefined;
+      for (const name in nets) delete nets[name];
+      field.networks = field.roadsTurn = undefined;
+    },
     /** 지금 자리의 길을 받았는지. 답이 끝내 오지 않아도 한도가 지나면 참이다. 지상 적은 자리가 없어 빠지고 공중 적과 웨이브는 이어진다. */
     ready: () => answered === place || field.clock - placedAt > patience,
   };

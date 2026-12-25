@@ -62,6 +62,12 @@ function traceSpawns(field, trace, lifetime) {
   lifetime.defer(() => trace?.dispose());
   return trace;
 }
+/** 로딩이 전장에서 미리 해 두는 일. 둘레의 작은 지도를 그리고 첫 무리의 자리를 찾아 본다. */
+const groundwork = prepare => ({
+  prepareMiniMap: tile => field.prepareMiniMap?.(tile, prepare),
+  rehearseSpawns: () => field.rehearseSpawns(prepare),
+});
+
 async function createBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }, lifetime) {
   const arrival = untilClosed(signal, lifetime), assets = arrivalAssets(arrival);
   // 운영 화면에서 내보낸 문구. 첫 화면에서 받아 둔 것을 쓴다. 3초 안에 받지 못하면 저장소 문구다.
@@ -431,7 +437,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
         ford.warm(field.weave),
       ]);
     },
-    prepareMiniMap(tile) { return field.prepareMiniMap?.(tile, prepare); },
+    ...groundwork(prepare),
     async prepareEntry(onPhase) {
       await Promise.all([
         units.next?.(counts => onPhase?.('models', counts)),

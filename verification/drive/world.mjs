@@ -215,7 +215,7 @@ wireNavigation({ index, region, base: '', city: { id: 'seoul' } });
 export const navigation = field.navigation;
 
 /** 자동 주행으로 `points` 를 따라간다. 도착하거나 `limit` 초가 지날 때까지 매 걸음을 `watch` 에 건넨다. */
-export async function follow(points, watch, limit) {
+export async function follow(points, watch, limit, before) {
   const start = points[0], next = points.find(p => Math.hypot(p[0] - start[0], p[1] - start[1]) > 2) ?? points.at(-1);
   reset();
   field.driven = () => false;
@@ -223,6 +223,7 @@ export async function follow(points, watch, limit) {
   navigation.restore();
   navigation.set([{ id: 'end', name: 'end', at: points.at(-1) }], false);
   await null; await null; await null;
+  if (before) { around(start[0], start[1]); await before(); }
   const pilot = navigationPilot(), end = field.clock + limit, still = { throttle: 0, steer: 0 };
   while (field.clock < end) {
     const p = tankRoot.position;
