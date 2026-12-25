@@ -326,12 +326,13 @@ export function wideLevels(data) {
   return levels;
 }
 
-/** How far down the ground gives way to water: under the scene's `waterY`, and under every brook and wide water that lies lower. */
+/** How far down the ground gives way to water: under the scene's `waterY`, and under every brook, wide water and stretch of the Han that lies lower.
+ * A tile with a hill beside the Han has a `waterY` above the river, and the river bed would cover the water. */
 export function lowestWater(data, river, han) {
   const level = waterLevel(data, river, han), levels = wideLevels(data);
   let low = data.elevation.waterY;
-  for (const item of data.surface.water) if (item.role === 'stream' && item.sourceId !== hanRiver) {
-    const at = isWide(item) ? levels(item) : level;
+  for (const item of data.surface.water) if (item.role === 'stream' || item.sourceId === hanRiver) {
+    const at = item.sourceId === hanRiver ? han : isWide(item) ? levels(item) : level;
     for (const [x, z] of isWide(item) ? [item.point, ...item.ring] : item.ring) low = Math.min(low, at(x, z) - .6);
   }
   return low;
