@@ -13,7 +13,7 @@ import { defaultOrigin, presetsFromStart, stopToRoad } from '../src/battle/opera
 import { readRoads } from '../src/battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from '../src/battle/navigation-graph.js';
 import { partsHash } from '../src/mapped/building-settings.js';
-import { launchTiles } from '../src/mapped/launch-files.js';
+import { launchTiles } from '../src/world-real/launch-files.js';
 import { epsg5186, tileFrame } from '../src/mapped/tile-index.js';
 import { flightLead, flightTiles, makeFlyover } from '../src/world-real/flyover.js';
 import { tileReach } from '../src/world-real/tile-stream.js';

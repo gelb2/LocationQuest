@@ -226,6 +226,9 @@ test('느린 통신에서 뒤쪽 묶음의 조각을 기다리는 준비는 묶�
 
 test('첫 로딩의 준비는 모두 묶음이 오는 소식을 듣는다', () => {
   const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-  assert.equal(read('./world-real/map.js').match(/whileLoading\(/g).length, 1, '지도의 준비는 untilReady 로 감싼다');
-  assert.doesNotMatch(read('./mapped/explorer.js'), /whileLoading\((?!shelf\.heard\()/);
+  for (const name of ['battle/on-map/stage', 'battle/on-map/warm', 'battle/on-page/prefetch', 'world-real/map/flight-entry']) {
+    const source = read(`./${name}.js`);
+    assert.match(source, /untilReady = waitWithShelf\(/, name);
+    assert.doesNotMatch(source, /whileLoading\(/, name);
+  }
 });

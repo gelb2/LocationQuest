@@ -1,6 +1,6 @@
 // 정본: [유튜브 계정 연결](../../README.md#유튜브-계정-연결)
 // 곡 목록 안에서 펴는 계정 화면. 펴서 연결된 계정을 확인하기 전에는 구글에 요청을 보내지 않는다.
-import { sayBoth as say } from '../../../game-map/src/battle/copy/index.js';
+import { sayBoth as say } from '../../../game-map/src/shared/copy/index.js';
 import { account, connected, disconnect, likedVideos, myPlaylists, playlistVideos, signIn } from './youtube-account.mjs';
 import { saveYouTube, youtubeItems } from './youtube-link.mjs';
 
