@@ -8,10 +8,11 @@ import { noteLimited } from './visits'
  * Requests allowed in one hour. `join`, `password`, `check`, `mcp_client`, `mcp_unauthorized` and `mcp_token` without a client are counted by
  * network, which a whole venue or carrier may share: 1,000 participants behind one address must not reach them. `password_name` counts
  * attempts at one nickname from anywhere. `checks` is for everyone together, because the photo storage bills each upload.
+ * `mcp_document` (by network) and `mcp_documents` (everyone) count the times the server reads an AI app's own document.
  * [같은 통신망의 상한](../../../INFRASTRUCTURE-MIGRATION-CANON.md#같은-통신망의-상한)
  */
 const limits = { join: 3000, password: 5000, password_name: 20, operator_new: 4, nickname: 60, accept: 200, photo: 600, place: 200, check: 2000, checks: 3000,
-  mcp_read: 20, mcp_plan: 60, mcp_client: 300, mcp_token: 3000, mcp_unauthorized: 3000 } as const
+  mcp_read: 20, mcp_plan: 60, mcp_client: 300, mcp_document: 60, mcp_documents: 1000, mcp_token: 3000, mcp_unauthorized: 3000 } as const
 /** Seconds each count lasts when not an hour: an AI host's tool calls are counted a minute at a time. [인가 서버](../../../USER-LLM-CANON.md#인가-서버) */
 const windows: Partial<Record<keyof typeof limits, number>> = { mcp_read: 60, operator_new: 300 }
 

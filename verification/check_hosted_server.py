@@ -251,6 +251,14 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
             status, _, body = request("GET", "/api/oauth/consent?" + ask(other, CALLBACK), Cookie=cookie)
             assert (status, json.loads(body)) == (400, {"code": "invalid_client"}) and asked[-1] == "/other.json", (status, body)
             made["clients"] += [DOCUMENT, other]
+            # One network makes the server read at most 60 documents an hour; a document read before still connects, and so does another network.
+            network = {"X-Forwarded-For": "198.51.100.24", "Cookie": cookie}
+            before = len(asked)
+            answers = [request("GET", "/api/oauth/consent?" + ask(f"https://{DOCUMENT_HOST}/none-{i}.json", CALLBACK), **network)[0] for i in range(61)]
+            assert answers == [400] * 60 + [429] and len(asked) - before == 60, (answers, len(asked) - before)
+            assert request("GET", "/api/oauth/consent?" + ask(DOCUMENT, CALLBACK), **network)[0] == 200
+            assert request("GET", "/api/oauth/consent?" + ask(f"https://{DOCUMENT_HOST}/none-61.json", CALLBACK),
+                           **{**network, "X-Forwarded-For": "198.51.100.25"})[0] == 400 and len(asked) - before == 61
 
             # 5. The deployment check the coordinator runs after turning MCP on, against the game over HTTPS, with a test account's
             # participant token for the tool list and the brief.
@@ -284,7 +292,7 @@ def check_hosted_server(query, app_env, guarded_node, db_log, fixture_id, log_pa
                 query(f"DELETE FROM account_roles WHERE account_id = '{made['account']}'; DELETE FROM operator_sessions WHERE account_id = '{made['account']}'")
     print("운영과 같은 설정의 서버: 상태 점검 60번에 DB 확인 1번, 1분 안에는 같은 답, 새 프로세스는 다시 확인. 운영 사이트에 로그인한 편집자의 운영 MCP 승인은(인가 요청은 /admin/connect로) "
           "운영 로그인 세션이면 인증 앱 시각과 관계없이 승인, 세션이 끝나면 401(연결 안 만듦). 서버가 로컬 HTTPS의 "
-          "클라이언트 정보 문서를 한 번 가져와 연결 화면에 문서 호스트를 보이고 토큰과 도구 목록까지 갔으며, client_id가 다른 문서는 거절했습니다.")
+          "클라이언트 정보 문서를 한 번 가져와 연결 화면에 문서 호스트를 보이고 토큰과 도구 목록까지 갔으며, client_id가 다른 문서는 거절했습니다. 한 통신망에서 61번째로 읽는 문서는 429이고 밖으로 나가지 않으며, 읽어 둔 앱과 다른 통신망은 그대로 연결됩니다.")
 
 
 if __name__ == "__main__":
