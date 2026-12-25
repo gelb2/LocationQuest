@@ -13,14 +13,17 @@ function worded(tag, text) {
 /** 지도가 서기 전과 열지 못했을 때 지도 자리에 띄우는 판. `reloads()` 가 참이면 다시 열기 단추가 페이지를 새로 연다. */
 export function mapOverlay(overlay, reloads) {
   let unwatch;
-  /** 여는 동안 통신이 멈추면 안내와 단추로 바꾸고, 다시 오면 여는 중이라는 글로 되돌린다. */
-  function watch(word, heading) {
+  /** 여는 동안 통신이 멈추면 판에 있던 것 아래에 안내와 단추를 붙이고, 다시 오면 뗀다. */
+  function watch(word) {
+    let notice = [];
     unwatch = watchQuiet(stalled => {
-      if (!stalled) { overlay.replaceChildren(heading); return; }
+      for (const part of notice.splice(0)) part.remove();
+      if (!stalled) return;
       const retry = word('button', '다시 열기');
       retry.type = 'button';
       retry.onclick = () => location.reload();
-      overlay.replaceChildren(word('h2', '통신이 멈췄습니다.'), word('p', '인터넷 연결을 확인하고 다시 여세요.'), retry);
+      notice = [word('p', '통신이 멈췄습니다.'), word('p', '인터넷 연결을 확인하고 다시 여세요.'), retry];
+      overlay.append(...notice);
     });
   }
   return {
@@ -39,7 +42,7 @@ export function mapOverlay(overlay, reloads) {
         else retry.dataset.mode = next;
         overlay.append(retry);
         tellFailure('map_failed');
-      } else watch(word, heading);
+      } else watch(word);
       overlay.hidden = false;
     },
     /** 보던 탐색 지도 위에 투입하지 못했음을 알린다. 닫으면 탐색을 잇는다. */

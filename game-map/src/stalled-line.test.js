@@ -167,8 +167,9 @@ test('덮은 로딩 막은 통신이 멈추면 안내와 다시 시도 단추를
   const { calls } = line(t), copy = curtain(), { nodes } = copy;
   let reloads = 0;
   globalThis.location = { reload: () => reloads++ };
+  globalThis.localStorage = { getItem: () => 'ko' };
   globalThis.document = { hidden: false, body: { dataset: {}, append() {} }, getElementById: () => ({ content: { firstElementChild: { cloneNode: () => copy } } }) };
-  t.after(() => { delete globalThis.document; delete globalThis.location; });
+  t.after(() => { delete globalThis.document; delete globalThis.location; delete globalThis.localStorage; });
   const cover = coverLoading(true), file = fetchAgain('/a.bin');
   await pass(t, 10_500);
   assert.match(nodes['.boot-stalled'].textContent, /통신이 멈췄습니다/);
@@ -189,23 +190,68 @@ test('덮은 로딩 막은 통신이 멈추면 안내와 다시 시도 단추를
 test('막이 없는 데스크톱도 지도를 여는 중에 멈추면 알리고, 연 뒤에는 알리지 않는다', async t => {
   clock(t);
   line(t);
-  const element = tag => ({ tag, dataset: {}, children: [], textContent: '', append(...nodes) { this.children.push(...nodes); }, replaceChildren(...nodes) { this.children = nodes; } });
+  const element = tag => ({ tag, dataset: {}, children: [], textContent: '', append(...nodes) { for (const node of nodes) node.remove = () => { this.children = this.children.filter(child => child !== node); }; this.children.push(...nodes); }, replaceChildren(...nodes) { this.children = nodes; } });
   globalThis.document = { hidden: false, createElement: element };
   globalThis.location = { reload() {} };
   t.after(() => { delete globalThis.document; delete globalThis.location; });
   const host = element('div'), overlay = mapOverlay(host, () => false), halt = new AbortController();
   overlay.show('3D 지도 여는 중');
+  host.append(element('progress'));
   const file = fetchAgain('/a.bin', { signal: halt.signal }).catch(() => {});
   await pass(t, 10_500);
-  assert.deepEqual(host.children.map(node => node.tag), ['h2', 'p', 'button']);
-  assert.match(host.children[0].textContent, /통신이 멈췄습니다/);
+  assert.deepEqual(host.children.map(node => node.tag), ['h2', 'progress', 'p', 'p', 'button'], '판에 있던 막대는 그대로 둔다');
+  assert.match(host.children[2].textContent, /통신이 멈췄습니다/);
   arrived();
   await pass(t, 250);
-  assert.deepEqual(host.children.map(node => node.textContent), ['3D 지도 여는 중']);
+  assert.deepEqual(host.children.map(node => node.tag), ['h2', 'progress']);
   overlay.hide();
   await pass(t, 20_000);
   assert.equal(host.hidden, true);
-  assert.equal(host.children.length, 1);
+  assert.equal(host.children.length, 2);
+  halt.abort();
+  await file;
+});
+
+test('스크립트만 남았으면 20초를 기다리고, 다른 파일도 기다리면 10초 뒤에 알린다', async t => {
+  clock(t);
+  line(t);
+  const told = [], stop = watchQuiet(on => told.push(on), { page }), script = Promise.withResolvers();
+  t.after(stop);
+  const code = expecting(script.promise);
+  await pass(t, 19_500);
+  assert.deepEqual(told, []);
+  await pass(t, 1000);
+  assert.deepEqual(told, [true]);
+  arrived();
+  await pass(t, 250);
+  const halt = new AbortController(), file = fetchAgain('/a.bin', { signal: halt.signal }).catch(() => {});
+  await pass(t, 10_250);
+  assert.deepEqual(told, [true, false, true]);
+  halt.abort(); script.resolve();
+  await Promise.all([file, code]);
+});
+
+test('전투를 여는 막은 번역 파일을 받지 못해도 전투의 언어로 알리고, 탐색 막은 한국어로 알린다', async t => {
+  clock(t);
+  line(t);
+  let copy;
+  globalThis.localStorage = { getItem: () => tongue };
+  globalThis.document = { hidden: false, body: { dataset: {}, append() {} }, getElementById: () => ({ content: { firstElementChild: { cloneNode: () => copy = curtain() } } }) };
+  t.after(() => { delete globalThis.document; delete globalThis.localStorage; });
+  const halt = new AbortController(), file = fetchAgain('/a.bin', { signal: halt.signal }).catch(() => {}), said = [];
+  let tongue;
+  for ([tongue] of [['ko'], ['en'], ['ja'], ['de']]) {
+    const cover = coverLoading(true);
+    await pass(t, 10_250);
+    said.push(copy.nodes['.boot-stalled'].textContent);
+    assert.equal(copy.nodes['.boot-stalled'].lang, tongue);
+    cover.close();
+  }
+  assert.equal(new Set(said).size, 4);
+  const cover = coverLoading(false);
+  await pass(t, 10_250);
+  assert.equal(copy.nodes['.boot-stalled'].textContent, said[0]);
+  cover.close();
   halt.abort();
   await file;
 });

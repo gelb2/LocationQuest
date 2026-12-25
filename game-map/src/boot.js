@@ -1,6 +1,7 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import { expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { tellFailure } from './mapped/open-failure.js';
+import { battleTongue } from './shared/copy/tongue.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 
 /** 첫 화면을 띄우는 주소인지. */
@@ -14,11 +15,22 @@ const phases = {
   gpu: '그래픽 준비를 마치는 중',
 };
 
-/** 로딩 막을 덮은 동안 통신이 멈추면 안내와 다시 시도 단추를 보인다. 받던 것은 그대로 두고, 다시 오면 거둔다. 돌려준 함수를 부르면 그만 살핀다. */
-function watchLine(screen) {
+/** 통신이 멈추면 번역 파일도 받지 못하므로 로딩 막이 네 언어를 들고 있는다. */
+const stalled = {
+  ko: ['통신이 멈췄습니다. 인터넷 연결을 확인하고 다시 시도하세요.', '다시 시도'],
+  en: ['The connection has stalled. Check your internet connection and try again.', 'Try again'],
+  ja: ['通信が止まりました。インターネット接続を確認して、もう一度お試しください。', '再試行'],
+  de: ['Die Verbindung steht still. Prüfe deine Internetverbindung und versuche es erneut.', 'Erneut versuchen'],
+};
+
+/** 로딩 막을 덮은 동안 통신이 멈추면 안내와 다시 시도 단추를 보인다. 받던 것은 그대로 두고, 다시 오면 거둔다. 전투를 여는 막은 전투의 언어로, 첫 화면과 탐색은 한국어로 적는다. 돌려준 함수를 부르면 그만 살핀다. */
+function watchLine(screen, tongue = 'ko') {
   const word = screen.querySelector('.boot-stalled'), retry = screen.querySelector('.boot-retry');
   function show(on) {
-    word.textContent = on ? '통신이 멈췄습니다. 인터넷 연결을 확인하고 다시 시도하세요.' : '';
+    const [notice, again] = stalled[on ? tongue : 'ko'];
+    word.textContent = on ? notice : '';
+    word.lang = retry.lang = on ? tongue : 'ko';
+    retry.textContent = again;
     retry.hidden = !on;
   }
   const stop = watchQuiet(show);
@@ -42,9 +54,9 @@ export function mountBoot() {
   const complete = new Set();
   retry.addEventListener('click', () => location.reload());
   let unwatch;
-  const gate = on => {
+  const gate = (on, tongue) => {
     unwatch?.();
-    unwatch = on ? watchLine(screen) : undefined;
+    unwatch = on ? watchLine(screen, tongue) : undefined;
     screen.toggleAttribute('data-loading', on);
     for (const menu of menus) menu.inert = on;
   };
@@ -79,7 +91,7 @@ export function mountBoot() {
       let open = true;
       lent ||= hidden;
       screen.hidden = false;
-      gate(true);
+      gate(true, battleTongue());
       label.textContent = phases.battle;
       return {
         count: tally,
@@ -172,7 +184,7 @@ export function coverLoading(battle, over) {
   screen.querySelector('.boot-phase').textContent = phases[battle ? 'battle' : 'map'];
   screen.setAttribute('data-loading', '');
   screen.querySelector('.boot-retry').addEventListener('click', () => location.reload());
-  const unwatch = watchLine(screen);
+  const unwatch = watchLine(screen, battle ? battleTongue() : 'ko');
   let open = true;
   if (!over) document.body.dataset.boot = '';
   document.body.append(screen);
