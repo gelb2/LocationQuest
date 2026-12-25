@@ -216,6 +216,34 @@ function splitLine(text, room) {
   cut ??= Math.floor(room)
   return [text.slice(0, cut).trimEnd(), ...splitLine(text.slice(cut).trimStart(), room)]
 }
+// 아래 티커 나누기도 게임의 argos/talk.js 와 같다. 어긋나면 game-map/src/battle-argos-pages.test.js 가 찾는다.
+/** 티커 한 장에 담는 줄 수. */
+export const tickerRows = 4
+// 티커를 끊을 자리: 문장 끝, 쉼표나 줄바꿈, 낱말 사이. 독일어의 '3. Dezember'처럼 숫자 뒤의 점은 문장 끝으로 보지 않는다.
+const tickerBreaks = [/(?:(?<!\d)\.|[!?。！？])['"”’)\]」』]*(?:\s+|$)|[。！？][」』]*/g, /[,;:、，](?:\s+|$)|、|\n\s*/g, /\s+/g]
+/** 티커의 글을 네 줄씩 나눈다. `lineOf(i)` 는 나누지 않고 폈을 때 i번째 글자가 놓인 줄이다. 글자는 바꾸지 않고, 나눈 자리의 띄어쓰기만 사라진다. */
+export function tickerPages(text, lineOf) {
+  const pages = [], stop = text.trimEnd().length
+  let from = text.length - text.trimStart().length
+  while (from < stop) {
+    const first = lineOf(from), within = end => lineOf(end - 1) - first < tickerRows
+    let cut = within(stop) ? stop : 0
+    for (const kind of tickerBreaks) {
+      if (cut) break
+      for (const found of text.matchAll(kind)) {
+        const at = found.index + found[0].length, end = text.slice(0, at).trimEnd().length
+        if (end <= from) continue
+        if (at >= stop || !within(end)) break
+        cut = at
+      }
+    }
+    // 끊을 자리가 없는 긴 낱말은 넷째 줄 끝에서 끊는다.
+    if (!cut) for (cut = from + 1; cut < stop && within(cut + 1);) cut++
+    pages.push(text.slice(from, cut).trimEnd())
+    from = cut + text.slice(cut).length - text.slice(cut).trimStart().length
+  }
+  return pages
+}
 /** 말풍선 한 장에 담는 글자 수. */
 const pageRoom = (lang, phone) => (phone ? 64 : 110) / (lang === 'en' || lang === 'de' ? 0.55 : 1)
 /** 한 장에 모두 담는 벌은 휴대폰 밖에서 이만큼까지 한 장이다. 넘으면 다른 벌처럼 나눈다. */

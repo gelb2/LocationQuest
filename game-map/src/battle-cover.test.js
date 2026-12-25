@@ -41,7 +41,11 @@ test('시야에 걸린 건물은 모든 면이 옅어지고 잠깐 시야를 벗
     ring: [[x - 2, 0], [x + 2, 0], [x + 2, 11], [x - 2, 11], [x - 2, 0]] });
   const houses = [{ isDeck: true }, house('roof', 0), house('beside', 11)], cell = () => houses;
   cover.frame(camera, tank, 1, tank, cell);
-  assert(opacity[roof] > 240);
+  // 다 걷힌 건물은 한 화소도 남지 않는다. 화면의 점무늬 값은 언제나 1보다 작다.
+  assert.equal(opacity[roof], 255);
+  const lifted = shader.vertexShader.match(/if \(coverWhole > \.999 && coverOn[^;]*gl_Position = [^;]*;/);
+  assert.ok(lifted, '다 걷힌 건물의 삼각형을 화면 밖으로 보낸다');
+  assert.match(lifted[0], /cameraPosition - coverNow/, '비침과 그림자처럼 다른 자리에서 그리는 그림은 건물을 그대로 그린다');
   assert.equal(opacity[other], 0);
   const level = opacity[roof];
   houses.length = 0;

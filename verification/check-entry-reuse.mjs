@@ -1,5 +1,6 @@
 // 정본: [서비스 화면](../design/UI-CANON.md#서비스-화면)
 // node verification/check-entry-reuse.mjs <로컬 Cloudflare 주소> <기록 폴더> [왕복 횟수]
+/* global __battle */
 import { strict as assert } from 'node:assert';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

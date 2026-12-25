@@ -41,7 +41,7 @@ export function marchBump({ field, tank, enemies, units, ground: { free, barred 
       field.near(p.x + sin * body.at * end, p.z + cos * body.at * end, 4, struck);
       for (let i = 0; i < struck.length; i++) {
         const b = struck[i];
-        if (b.isDeck || b.state !== 'intact' || p.y > b.baseY + b.h) continue;
+        if (b.isDeck || b.over || b.state !== 'intact' || p.y > b.baseY + b.h) continue;
         const x = p.x + sin * body.at * end, z = p.z + cos * body.at * end, [tx, tz] = field.touch(b, x, z);
         let dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz);
         if (d >= body.r) continue;

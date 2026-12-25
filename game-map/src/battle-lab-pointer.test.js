@@ -1,7 +1,9 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+/* global __lqPointer */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { tankSpot } from './battle/tank-spot.js';
 import { loadGame } from './battle-game.fixture.mjs';
 
 const { game, mode, done, send } = await loadGame('?battle&seed=7&debug');
@@ -53,4 +55,37 @@ for (const [name, leave] of [
   assert.notEqual(late.tgtYaw, tgtYaw);
   assert.equal(late.tgtDist, tgtDist);
   send('pointerup', finger(2, 700));
+});
+
+// 전투를 거두고 새 자리에 놓는 코드(battle/index.js)를 그대로 돌린다. 이름을 모르는 것은 아무 일도 하지 않는다.
+const battleSource = readFileSync(new URL('./battle/index.js', import.meta.url), 'utf8');
+const quiet = new Proxy(function () {}, { get: (own, key) => key === Symbol.iterator ? function* () {} : key === Symbol.toPrimitive ? () => 0 : quiet, apply: () => quiet, set: () => true });
+const partly = own => new Proxy(own, { get: (made, key) => key in made ? made[key] : quiet, set: () => true });
+const runWith = (source, given) => new Function('scope', `with (scope) {${source}}`)(new Proxy(given, { has: () => true, get: (own, key) => key === Symbol.unscopables ? undefined : key in own ? own[key] : quiet, set: () => true }));
+
+test('시험실을 연 채 탐색으로 나가면 전투 표시를 지우기 전에 시험실을 닫는다', () => {
+  const dispose = battleSource.match(/\n {4}dispose\(\) \{([^]*?)\n {4}\},/)[1];
+  const order = [], attributes = new Set(['data-battle', 'data-battle-lab']), body = { hasAttribute: name => attributes.has(name) };
+  const run = () => runWith(dispose, { document: { body }, Object, keys: {}, late: {}, escortLeft: null,
+    toggleLab: open => { order.push(['시험실', open, attributes.has('data-battle')]); attributes.delete('data-battle-lab'); },
+    hud: { hide() { order.push(['화면']); attributes.clear(); } } });
+  run();
+  assert.deepEqual(order, [['시험실', false, true], ['화면']]);
+  // 시험실을 열지 않았으면 부르지 않는다.
+  order.length = 0; attributes.add('data-battle');
+  run();
+  assert.deepEqual(order, [['화면']]);
+});
+
+test('탐색으로 나가면 예약한 발사를 거두고, 새 자리에는 멈춘 전차를 놓는다', () => {
+  const dispose = battleSource.match(/\n {4}dispose\(\) \{([^]*?)\n {4}\},/)[1];
+  const { field, steeringPolicy } = game;
+  let shots = 0;
+  field.queue.schedule(0, 550, () => shots++);
+  runWith(dispose, { Object, keys: {}, late: {}, escortLeft: null, field: partly({ queue: field.queue }) });
+  field.queue.drain(9);
+  assert.equal(shots, 0);
+  Object.assign(steeringPolicy, { vL: 8, vR: 8, linearVel: 8 });
+  tankSpot({ field: quiet, late: partly({ steeringPolicy }), tank: { position: {}, rotation: { y: 0 } }, aim() {} })({ at: [0, 0], yaw: 0 });
+  assert.deepEqual([steeringPolicy.vL, steeringPolicy.vR, steeringPolicy.linearVel], [0, 0, 0]);
 });

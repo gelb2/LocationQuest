@@ -178,8 +178,8 @@ export class SoundLibrary {
     return result;
   }
 
-  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority` 다. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2 } = {}) {
+  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority`, 상한이 `voices` 다. */
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2, voices } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
@@ -198,8 +198,8 @@ export class SoundLibrary {
         if (!victim) return true;
       }
     }
-    if (polyphony && EVERY_SHOT.has(as) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
-    const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, def.maxVoices);
+    if (polyphony && (priority === 1 || EVERY_SHOT.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
+    const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, voices ?? def.maxVoices);
     if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
     polyphony?.prepare(ctx);
     const slot = polyphony?.channel();
@@ -309,23 +309,21 @@ export class SoundLibrary {
     for (const src of this._effects) this._stopNow(src);
   }
 
+  /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발이라 적의 소리가 먼저 빠진다.
+   *  EVERY_SHOT은 밀어낼 소리가 없으면 같은 이름의 앞 소리를 줄이고, 다른 소리는 자기 앞 소리를 자르지 않는다. */
   _makeRoom(name, def) {
-    const polyphony = this.owner.polyphony, group = polyphony.sounds.get(name).group;
+    const polyphony = this.owner.polyphony, group = polyphony.sounds.get(name).group, every = EVERY_SHOT.has(name);
     for (let i = 0; i < MAX_VOICES_ALL; i++) {
       const full = polyphony.blocked(name, 1, def.maxVoices);
-      if (!full) return;
-      if (full === 'all') {
-        // 재생원이 모두 찼으면 이미 줄고 있는 소리부터 바로 끊는다.
-        const last = this._fading.values().next().value ?? (this._weakest(def.priority) ?? this.voices.get(name)?.[0])?.src;
-        if (!last) return;
-        this._stopNow(last);
-        continue;
-      }
-      const own = this.voices.get(name)?.[0], old = full === 'sound' ? own : this._weakest(def.priority, group) ?? own;
+      if (!full) break;
+      const own = every ? this.voices.get(name)?.[0] : undefined;
+      const old = full === 'sound' ? own : this._weakest(def.priority, full === 'group' ? group : undefined) ?? own;
       if (!old) return;
       polyphony.leave(old.src);
       this._release(old);
     }
+    // 잦아드는 소리까지 자리를 모두 채웠으면 가장 먼저 줄기 시작한 소리를 끊는다.
+    if (polyphony.full) this._stopNow(this._fading.values().next().value);
   }
 
   _weakest(priority, group) {
@@ -352,6 +350,7 @@ export class SoundLibrary {
     const ctx = this.owner.ctx, out = bus ?? this.owner.master;
     if (!def || !ctx || !out || !this.has(name)) return null;
     const polyphony = name === 'LoFiBGM' ? undefined : this.owner.polyphony;
+    if (polyphony && as === name && def.priority === 1 && !polyphony.cooling(as, ctx.currentTime)) this._makeRoom(as, def);
     const sound = polyphony?.permit(as, ctx.currentTime, 1, def.maxVoices);
     if (polyphony && !sound) return null;
     polyphony?.prepare(ctx);

@@ -1,10 +1,11 @@
 // 정본: [절단 칸과 작업 자리](../../game-mode/README.md#지도-전투)
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { Group, MeshBasicMaterial } from 'three';
 import { bindPiece, cutCounts, cutEvictions, mountPieces, piece, releaseCuts, stockPieces, watchCuts } from './battle/cut.js';
 import { isLasting, stripSpans } from './battle/strip-shape.js';
+import { withRailDecks } from './mapped/viaducts.js';
 import { wireStrips } from './battle/strips.js';
 
 const mats = Object.fromEntries(['deck', 'bridge', 'darkMetal', 'laneYellow', 'laneWhite'].map(name => [name, new MeshBasicMaterial({ name })]));
@@ -15,9 +16,11 @@ const strips = wireStrips({ mats, lost: half => lost.push(half) });
 const drawn = owner => owner.grp?.userData.cuts.length ?? 0;
 const plain = () => cutCounts().filter(({ kind }) => kind === 'plain');
 
-/** 조각마다 부서지는 고가의 단면 목록. 칸이 많은 것부터다. */
-const tiles = readdirSync(folder).filter(name => /^-?\d+_-?\d+\.json$/.test(name)).map(name => {
-  const { strips: all } = JSON.parse(readFileSync(new URL(name, folder)));
+/** 조각마다 부서지는 고가의 단면 목록. 칸이 많은 것부터다. 게임처럼 고가 선로(rail-decks)를 더한다. */
+const read = (kind, name) => { const at = new URL(`./world-real/${kind}/${name}`, import.meta.url); return existsSync(at) ? JSON.parse(readFileSync(at)) : undefined; };
+const names = new Set([...readdirSync(folder), ...readdirSync(new URL('./world-real/rail-decks/', import.meta.url))].filter(name => /^-?\d+_-?\d+\.json$/.test(name)));
+const tiles = [...names].sort().map(name => {
+  const { strips: all } = withRailDecks(read('viaducts', name), read('rail-decks', name));
   const found = all.filter(strip => !isLasting(strip)).map(strip => ({ strip, ...stripSpans(strip, [0, 0]) })).filter(({ spans }) => spans.length > 1);
   return { name, found: found.sort((a, b) => b.spans.length - a.spans.length) };
 });
@@ -42,9 +45,9 @@ function clear(bridges) {
 }
 const whole = ({ rest, had }) => rest.every((section, i) => had[i] > 0 && drawn(section) === had[i]);
 
-test('고가가 셋 이상인 조각 131곳에서 고가를 모두 끊어도 멀쩡한 상판이 남고, 떨어진 두 조각도 남는다', () => {
+test('고가가 셋 이상인 조각 140곳에서 고가를 모두 끊어도 멀쩡한 상판이 남고, 떨어진 두 조각도 남는다', () => {
   const many = tiles.filter(({ found }) => found.length > 2), short = [], fallen = [];
-  assert.equal(many.length, 131);
+  assert.equal(many.length, 140);
   for (const { name, found } of many) {
     const bridges = [];
     for (const one of found) {
