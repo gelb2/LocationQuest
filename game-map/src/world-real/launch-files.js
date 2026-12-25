@@ -1,4 +1,5 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { expecting } from '../../../game-mode/src/arrivals.js';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { fetchPacked } from '../mapped/load-scene.js';
@@ -40,7 +41,7 @@ export async function receiveTiles(base, index, ids, { signal, progress, fetcher
 export async function receiveModules(root, { signal, progress, fetcher = fetchAgain, page = document } = {}) {
   const answer = await fetcher(root + 'battle-prefetch.json', { signal });
   if (!answer.ok) throw new Error('전투 파일 목록을 받지 못했습니다.');
-  await Promise.all((await answer.json()).map(path => new Promise((resolve, reject) => {
+  await Promise.all((await answer.json()).map(path => expecting(new Promise((resolve, reject) => {
     const link = page.createElement('link');
     // 작업 스레드의 파일과, 미리 받기를 모르는 브라우저(load 를 알리지 않는다)는 받아 간직하게만 한다.
     if (/-worker-[^/]+$/.test(path) || !link.relList?.supports?.('modulepreload')) {
@@ -51,5 +52,5 @@ export async function receiveModules(root, { signal, progress, fetcher = fetchAg
     link.onload = () => { progress?.(); resolve(); };
     link.onerror = () => reject(new Error('전투 파일을 받지 못했습니다.'));
     page.head.append(link);
-  })));
+  }))));
 }

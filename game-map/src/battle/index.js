@@ -508,9 +508,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       breach.start(operation?.fresh);
       breachHud.show(true);
       navigation.start(operation, recovery);
+      if (recovery) field.foesBack(start.foes);
       argos.checkpoint();
-      recovery = undefined;
-      operation = undefined;
+      recovery = operation = undefined;
       contacts.show(true);
       idle.start();
       meter.start();

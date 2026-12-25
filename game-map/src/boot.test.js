@@ -6,6 +6,7 @@ import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { prepareAmbience } from './sound/ambience-synth.js';
 
 function fixture(t, still = false) {
+  t.mock.method(globalThis, 'setInterval', () => 0);
   const tags = new Set(), menus = [{}, {}], steps = {};
   const retry = new EventTarget(), entry = new EventTarget(), counts = {};
   retry.hidden = counts.hidden = true;
@@ -15,7 +16,7 @@ function fixture(t, still = false) {
     return { dataset: { work }, querySelector: name => elements[name] };
   });
   const nodes = {
-    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': {}, '.boot-loading strong': {},
+    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': {}, '.boot-stalled': {}, '.boot-loading strong': {},
     img: { decode: () => Promise.resolve() },
   };
   entry.dataset = { entry: 'battle' };
@@ -119,7 +120,7 @@ test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다
 test('모드를 새로 여는 동안 같은 로딩 막으로 덮고 닫으면 걷는다', t => {
   const phase = {}, tags = new Set(), calls = [];
   const copy = {
-    querySelector: name => name === '.boot-phase' ? phase : { remove: () => calls.push(name) },
+    querySelector: name => name === '.boot-phase' ? phase : name === '.boot-retry' ? new EventTarget() : { remove: () => calls.push(name) },
     setAttribute: name => tags.add(name), remove: () => calls.push('screen'),
   };
   let template;
