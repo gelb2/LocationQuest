@@ -52,6 +52,7 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
+import { stepOn } from './steps.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
@@ -1358,12 +1359,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
       const work = tile.details[kind](at.x - x, at.z - z);
-      const advance = () => {
-        if (closed || tile.state === 'gone') return true;
-        const { value, done } = work.next();
-        if (value) made.push(value);
-        return done;
-      };
+      const advance = () => stepOn(work, made, () => closed || tile.state === 'gone');
       while (!await schedule(advance)) signal?.throwIfAborted();
       progress?.();
     }

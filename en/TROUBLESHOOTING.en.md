@@ -1217,6 +1217,13 @@ Measurement errors that overturned conclusions.
 - **An error made by the tool:** a "screen has stopped" dialog on a Galaxy came from the measuring tool wrapping the render function wrongly. Recheck a new error dialog with the tool removed.
 - **Check again:** `node verification/tile-alloc/measure.mjs`, `python3 verification/web-instruments/footprint.py`.
 
+### 2D canvas drawing shows up as readback time
+
+- **Symptom:** `getImageData` took 362ms of the 423ms spent on one tile's ground plan, so a fix was built to cut eight readbacks to one.
+- **Cause:** The browser queues `stroke` and `fill` and draws them all when pixels are first taken out. The time measured on that line was almost entirely deferred drawing. When the pictures were stacked on one canvas and read once, the time saved in the readback moved to the stacking `drawImage` (330 → 356ms on average over the same 13 tiles).
+- **Fix:** After one readback per channel had finished the drawing, a second readback with nothing drawn in between measured the copy alone. Eight copies took 2ms in total, and the strokes that paint the plots took 211ms.
+- **Check again:** When timing the steps of a canvas, finish the drawing of each step with a readback. Compare a fix by drawing the same tile both ways back to back, alternating the order.
+
 ### A shader that failed to compile looks faster
 
 - **Symptom:** A ground shader change appears to save 4.9ms per frame on an iPhone.
