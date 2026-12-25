@@ -12,6 +12,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from collections import Counter
 from contextlib import ExitStack
@@ -23,6 +24,9 @@ import tiles as tilemod
 import zones
 from zone_lock import ZoneLock
 from paths import CACHE, F, HERE, MODULES, PUBLIC_TILES, REPO, RUN
+
+sys.path.insert(0, str(HERE.parent))
+from facts.letters import steps_known  # noqa: E402
 
 FACTORY = HERE.parent
 COLLECTED = tilemod.COLLECTED
@@ -238,8 +242,8 @@ class Line:
             try:
                 data = jsonio.read(F / "facts" / f"{tile}.json.gz")
                 return (isinstance(data, dict) and data.get("tile") == tile and data.get("inputs") == self.verified_inputs
-                        and isinstance(data.get("buildings"), dict))
-            except (OSError, ValueError, EOFError):
+                        and isinstance(data.get("buildings"), dict) and steps_known(data))
+            except (OSError, ValueError, EOFError, KeyError, TypeError, AttributeError):
                 return False
         lacking = [t for t in tiles if not current(t)]
         if lacking:

@@ -1,5 +1,5 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { bindRest, bindWords } from '../copy/bind.js';
+import { bindRest, bindWords } from '../../shared/copy/bind.js';
 import { boxOf, screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
 
 const margin = 12, air = 10, tailRoom = 30;
@@ -201,8 +201,8 @@ export function talkBubble() {
     const { device } = document.body.dataset;
     // 영상 칸은 태블릿과 데스크톱에서도 비킨다.
     const video = Boolean(player && !player.hidden && player.dataset.video !== undefined && player.dataset.covered === undefined);
-    // 영상 칸과 함께 감춘 무전은 자리를 차지하지 않는다.
-    if (video && nodes.ticker.checkVisibility?.({ visibilityProperty: true }) === false) blocks.ticker.bottom = 0;
+    // 영상 칸이나 편 시계 때문에 감춘 무전은 자리를 차지하지 않는다.
+    if ((video || document.body.hasAttribute('data-clock-open')) && nodes.ticker.checkVisibility?.({ visibilityProperty: true }) === false) blocks.ticker.bottom = 0;
     let open = video ? player
       : device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
     // 옮긴 시계를 편 동안에는 태블릿과 데스크톱에서도 비킨다.

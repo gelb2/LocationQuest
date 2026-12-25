@@ -1,7 +1,9 @@
 import { templateLabel, type DraftMission, type EditorialPlace } from '../contract'
 
-export function MissionFields({ mission, places, number, onChange, onRemove }: { mission: DraftMission;
-  places: EditorialPlace[]; number: number; onChange: (mission: DraftMission) => void; onRemove: () => void }) {
+export function MissionFields({ mission, places, number, onChange, onRemove, onMove }: { mission: DraftMission;
+  places: EditorialPlace[]; number: number; onChange: (mission: DraftMission) => void; onRemove: () => void
+  /** Undefined at the end the mission cannot pass. */
+  onMove: { up?: () => void; down?: () => void } }) {
   const place = places.find(option => option.id === mission.placeId && option.versionId === mission.placeVersionId)
   const item = place?.items.find(option => option.id === mission.itemId && option.observationId === mission.observationId)
   const feature = place?.features.find(option => option.id === mission.featureId)
@@ -37,6 +39,10 @@ export function MissionFields({ mission, places, number, onChange, onRemove }: {
     </select></label>}
     <label>제한 시간(분)<input type="number" min={1} max={1440} value={mission.durationSeconds ? Math.ceil(mission.durationSeconds / 60) : ''} required
       onChange={event => onChange({ ...mission, durationSeconds: Number(event.target.value) * 60 })} /></label>
-    <button className="secondary" type="button" onClick={onRemove}>미션 삭제</button>
+    <div className="operator-actions">
+      <button className="secondary" type="button" disabled={!onMove.up} onClick={onMove.up}>위로</button>
+      <button className="secondary" type="button" disabled={!onMove.down} onClick={onMove.down}>아래로</button>
+      <button className="secondary" type="button" onClick={onRemove}>미션 삭제</button>
+    </div>
   </fieldset>
 }

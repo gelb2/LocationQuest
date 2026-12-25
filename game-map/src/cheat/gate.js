@@ -1,0 +1,81 @@
+// 정본: [치트 검증판](../../../design/BATTLE-CANON.md#치트-검증판)
+// 치트가 게임 안쪽을 부르는 하나뿐인 창구. 게임이 쓰는 함수만 부르고, 적의 체력과 규칙 값은 바꾸지 않는다.
+// 하는 일마다 gate/ 의 파일 하나가 맡고, 여기서는 치트를 켜고 끄며 모두를 한 창구로 묶는다.
+import { late } from '../../../game-mode/src/late.js';
+import { field } from '../../../game-mode/src/field/hook.js';
+import { audio } from '../../../game-mode/src/audio/index.js';
+import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { projectiles } from '../../../game-mode/src/effects/spawn.js';
+import { DEFAULT_LOADOUT, OWN_LIMIT, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { armory } from '../battle/armory-state.js';
+import { strikes } from '../battle/breach.js';
+import { openArms } from './gate/arms.js';
+import { kindNames, openFoes } from './gate/foes.js';
+import { openHiding } from './gate/hiding.js';
+import { openMeter } from './gate/meter.js';
+import { openStart } from './gate/opening.js';
+import { openStrikes } from './gate/strikes.js';
+import { watchBattle } from './gate/watching.js';
+
+export { kindNames, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes };
+
+/** 켜고 끄는 치트. 처음에는 모두 꺼져 있다. */
+export const cheatNames = { arsenal: '부포 모두 보유', scrap: '잔해 무한', gauge: '타격 게이지 충전', harmless: '호위전차 무적' };
+export const clocks = { 새벽: 6, 낮: 13, 해질녘: 19, 밤: 23 };
+export const lastLevel = 6;
+
+const enough = 1e7;
+
+export function openGate({ equip, battle, renderer, navigation, lifetime }) {
+  const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
+  const kept = { owned: undefined };
+  // 치트가 실제로 한 일의 수. 치트를 모두 끈 검사에서는 셋 다 0이어야 한다.
+  const helped = { damage: 0, scrap: 0, gauge: 0 };
+  const watch = watchBattle(lifetime, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
+  const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
+  const hiding = openHiding(lifetime), meter = openMeter({ renderer, lifetime, dimmed: hiding.dimmed });
+
+  function keep() {
+    if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
+    if (on.gauge && field.breach.gauge < 100) { field.breach.damage(500); helped.gauge++; }
+    if (on.harmless) for (const unit of field.squad?.units ?? []) if (unit.live && unit.hp < unit.maxHp) { unit.hp = unit.maxHp; helped.damage++; }
+  }
+  function cheats(wanted = {}) {
+    for (const [name, value] of Object.entries(wanted)) {
+      if (!(name in on)) throw new Error('없는 치트 ' + name);
+      if (on[name] === Boolean(value)) continue;
+      on[name] = Boolean(value);
+      const { record } = armory;
+      if (name === 'arsenal' && on.arsenal) { kept.owned = { ...record.owned }; for (const id of SECONDARY_IDS) record.owned[id] = OWN_LIMIT; }
+      else if (name === 'arsenal') { record.owned = kept.owned; trimLoadout(record); equip(); }
+      if (name === 'scrap') { if (on.scrap) kept.scrap = record.scrap; else record.scrap = kept.scrap; }
+    }
+    return { ...on };
+  }
+  /** 가진 수를 넘게 끼운 자리를 비운다. */
+  function trimLoadout(record) {
+    const used = {};
+    for (const slot of SLOT_IDS) { const id = record.loadout[slot]; if (id && (used[id] = (used[id] ?? 0) + 1) > record.owned[id]) record.loadout[slot] = null; }
+  }
+
+  return Object.defineProperties({
+    on, cheats, canvas: renderer.domElement,
+    loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
+    mainAuto(value) { late.mainAutoAim = value; },
+    hold(value) { field.lockDrive(value); },
+    get held() { return field.driveLocked(); },
+    get clockNow() { return field.clock; },
+    get stats() { return field.stats; },
+    get escorts() { return field.squad?.units ?? []; },
+    /** 적 포탄 한 발의 피해를 게임의 피격 함수로 넣는다. 호위전차의 파괴 검사에만 쓴다. */
+    struck(unit) { field.squad.struck(unit, 'enemyShell'); },
+    flying: () => projectiles.length,
+    unlock() { audio.unlock(); },
+    audible: () => audio.ctx?.state ?? 'none',
+    state: () => ({
+      clock: +field.clock.toFixed(1), position: [tankRoot.position.x, tankRoot.position.z].map(Math.round), wave: field.waves.number, alive: foes.alive(),
+      gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
+      escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
+    }),
+  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter].map(Object.getOwnPropertyDescriptors)));
+}

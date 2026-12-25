@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { ringBuffer } from './dust.js';
-import { unitLayer } from './host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 
 export const most = 240;
 

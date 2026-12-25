@@ -1,22 +1,21 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
-import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
+import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
-import { returnBattle } from './mapped/kept-battle.js';
+import { returnBattle } from './battle/on-page/kept.js';
 import { oneMode } from './mapped/one-mode.js';
-import { openFailure, reloadInFront, shouldReload, tellFailure } from './mapped/open-failure.js';
-import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
+import { openFailure, reloadInFront, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
 import { saveMapMusic, takeMapMusic } from '../../game-mode/src/ui/music-recovery.mjs';
 import { openLandscape } from '../../game-mode/src/landscape.js';
 import { keepOnePanel } from './battle/panels.js';
 
 if (window.top === window) {
+  watchScripts();
   returnState();
   if (returnBattle(window, navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) tellFailure('page_closed');
   claimPage(document);
 }
 const configuration = new URLSearchParams(location.search);
-const boot = !hasMapEntry(configuration) && (location.pathname === '/' || location.pathname === '/game-map/home.html')
-  ? mountBoot() : undefined;
+const boot = firstScreen(location.pathname, configuration) ? mountBoot() : undefined;
 // 다른 페이지 안에 끼운 지도와 촬영용 지도는 돌리지 않는다.
 const whole = window.top === window && !configuration.has('still') && !configuration.getAll('view').includes('board') && configuration.get('scene') !== 'illustration';
 if (whole || configuration.has('battle')) openLandscape(whole);

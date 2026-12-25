@@ -2,6 +2,8 @@
 // 순수 함수와 파일 읽기만 있다. DOM과 three.js를 부르지 않는다.
 import seoulZones from '../../geodata/cities/seoul/zone-tiles.json' with { type: 'json' };
 import { drain } from '../world-real/steps.js';
+import { checkSettings, mergeSettings } from '../../../src/shared/buildings/contract.mjs';
+import { patience } from './patience.js';
 
 // 제작기와 같은 구역 분할표로 서울 전체 지도를 구분한다. 편집기와 일부 구역만 실은 지도는 설정도 일부만 실을 수 있다.
 const seoulIds = Object.values(seoulZones).flat();
@@ -12,15 +14,26 @@ export function publishedBuildingTiles(city, index, editor) {
 
 /** 서버가 압축을 풀어 보낸 응답도 있다. */
 export const zipped = bytes => bytes[0] === 0x1f && bytes[1] === 0x8b;
-async function unpacked(response, unpack = inflate) {
-  const bytes = new Uint8Array(await response.arrayBuffer());
+async function unpacked(response, unpack = inflate, alive) {
+  const bytes = alive ? await arriving(response, alive) : new Uint8Array(await response.arrayBuffer());
   if (!zipped(bytes)) return bytes;
   const plain = await unpack(bytes);
   mapBuffers.give(bytes.buffer);
   return plain;
 }
-async function readBody(response, unpack) {
-  const bytes = await unpacked(response, unpack), body = JSON.parse(new TextDecoder().decode(bytes));
+/** 본문을 오는 대로 모은다. 한 덩이가 올 때마다 `alive` 를 부른다. */
+async function arriving(response, alive) {
+  const reader = response.body.getReader(), chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    alive();
+    if (done) break;
+    chunks.push(value);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+async function readBody(response, unpack, alive) {
+  const bytes = await unpacked(response, unpack, alive), body = JSON.parse(new TextDecoder().decode(bytes));
   mapBuffers.give(bytes.buffer);
   return body;
 }
@@ -28,21 +41,49 @@ async function readBody(response, unpack) {
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const hasFile = (list, id) => typeof list?.tiles[id] === 'string' && list.tiles[id].length > 0;
 
+/** 머리글도 본문도 이만큼 오지 않으면 멈춘 연결이다. 전투 준비가 기다리는 30초(shared/while-loading.js)보다 짧아 그 안에 다시 받는다. */
+const stall = 20000;
+
+/** `work(signal, alive)` 를 기다린다. 느린 응답은 끊지 않고, `alive` 가 `stall` 동안 불리지 않은 연결만 끊는다. 취소를 무시한 늦은 응답은 버린다. */
+async function unlessStalled(work, signal) {
+  const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
+  let timer;
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(new DOMException('건물 설정 목록의 연결이 멈췄습니다.', 'TimeoutError')), stall);
+  };
+  const stopped = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
+  signal.addEventListener('abort', cancel, { once: true });
+  alive();
+  try {
+    return await Promise.race([work(controller.signal, () => { if (!controller.signal.aborted) alive(); }), stopped]);
+  } finally {
+    clearTimeout(timer);
+    controller.abort();
+    signal.removeEventListener('abort', cancel);
+  }
+}
+
 /** 발행 목록 자체가 없는 도시만 빈 설정이다. 전송 오류와 5xx는 한 번 더 받는다. */
 async function fetchJson(url, { fetcher, signal, unpack, optional = false, published = false }) {
   for (let again = false; ; again = true) {
     signal.throwIfAborted();
     let response;
-    try {
-      response = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
+    const read = async (signal, alive) => {
+      const reply = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
       signal.throwIfAborted();
+      response = reply;
+      alive?.();
       if (response.ok) {
-        const body = await readBody(response, unpack);
+        const body = await readBody(response, unpack, alive);
         signal.throwIfAborted();
         return body;
       }
       if (optional && response.ok === false && (response.status === 404 || response.status === undefined)) return;
       throw new Error(`건물 설정을 받지 못했습니다. ${response.status} ${url}`);
+    };
+    try {
+      return await (published ? unlessStalled(read, signal) : read(signal));
     } catch (error) {
       const retryable = !response || response.ok || response.status >= 500 || (published && response.status === 404);
       if (again || signal.aborted || !retryable) throw error;
@@ -52,27 +93,54 @@ async function fetchJson(url, { fetcher, signal, unpack, optional = false, publi
   }
 }
 
-// 목록의 전송과 본문 읽기를 함께 제한한다. 취소를 무시한 늦은 응답도 다음 목록을 바꾸지 못한다.
-async function publishedList(url, fetcher, signal) {
-  signal.throwIfAborted();
-  const controller = new AbortController(), cancel = () => controller.abort(signal.reason);
-  signal.addEventListener('abort', cancel, { once: true });
-  const timer = setTimeout(() => controller.abort(new DOMException('건물 설정 목록 응답 시간 초과', 'TimeoutError')), 2500);
-  try {
-    const stopped = new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true }));
-    return await Promise.race([fetchJson(url, { fetcher, signal: controller.signal, published: true }), stopped]);
-  } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', cancel);
+/** 운영자가 관리자 화면에서 올린 건물 설정(src/shared/buildings/publish.mjs). 없는 도시에는 주지 않는다. */
+export const publishedSettings = '/api/map/buildings/seoul/';
+
+// 겹치기 전의 설정. 편집기의 초안은 이미 올린 값이 아니라 배포 파일의 값 위에 얹는다.
+const originals = new WeakMap();
+/** 조각의 설정에 고친 건물만 겹친 새 목록. 빈 수정은 배포 파일의 값으로 돌리고, 합친 값이 범위를 벗어나면 겹치지 않는다. */
+export function withEdits(entries, edits) {
+  if (!edits || !Object.keys(edits).length) return entries;
+  const out = { ...entries };
+  for (const [key, edit] of Object.entries(edits)) {
+    const base = originals.has(out[key]) ? originals.get(out[key]) : out[key];
+    if (base) out[key] = base; else delete out[key];
+    if (!Object.keys(edit).some(name => name !== 'v')) continue;
+    // keep은 제작기가 손대지 않은 건물이라는 표시다. 운영자가 고친 건물에는 남기지 않는다.
+    const { keep, o, ...automatic } = base ?? {}, merged = mergeSettings(automatic, edit);
+    if (!checkSettings(merged).ok) { console.error('고친 건물 설정을 쓸 수 없습니다. ' + key); continue; }
+    out[key] = { ...merged, o: 1 };
+    originals.set(out[key], base);
   }
+  return out;
+}
+
+/** 고친 조각 목록을 한 번 받고, 그 조각의 파일만 받는다. 받지 못하거나 3초 안에 오지 않으면 배포 파일만 쓴다. */
+function publishedEdits(place, { fetcher, signal, unpack }) {
+  const optional = (work, fallback) => {
+    const wait = patience(3000);
+    return Promise.race([work.catch(() => fallback), wait.done.then(() => fallback)]).finally(wait.stop);
+  };
+  const list = !place ? Promise.resolve({}) : optional(fetchJson(place + 'edits', { fetcher, signal, optional: true })
+    .then(found => found?.v === 1 && record(found.edits) ? found.edits : {}), {});
+  return {
+    any: () => list.then(edits => Object.keys(edits).length > 0),
+    async tile(id, local) {
+      const hash = Object.hasOwn(await list, id) && (await list)[id];
+      if (!hash) return;
+      return optional(fetchJson(`${place}edits/${id}-${hash}`, { fetcher, signal: local, unpack })
+        .then(file => file?.v === 1 && file.tile === id && record(file.buildings) ? file.buildings : undefined));
+    },
+  };
 }
 
 /** 서울 전체 지도는 목록을 못 받아도 재질을 준비하고, 필요한 조각이 목록을 다시 요청한다. */
-export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles, unpack, unpackModels } = {}) {
+export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal = new AbortController().signal, requiredTiles, unpack, unpackModels, published } = {}) {
   const place = base + 'buildings/', url = place + 'current.json';
+  const edited = publishedEdits(published, { fetcher, signal, unpack });
   let list, refreshing, failure, retryAt = 0;
   async function readList() {
-    const next = requiredTiles ? await publishedList(url, fetcher, signal) : await fetchJson(url, { fetcher, signal, optional: true });
+    const next = requiredTiles ? await fetchJson(url, { fetcher, signal, published: true }) : await fetchJson(url, { fetcher, signal, optional: true });
     if (!requiredTiles && next === undefined) return;
     if (next?.v !== 1 || !record(next.tiles) || (requiredTiles && next.city !== 'seoul')) throw new Error('건물 설정 목록의 형식이 다릅니다.');
     if (list && next.revision < list.revision) throw new Error('이전 건물 설정 목록입니다.');
@@ -128,6 +196,11 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       if (!models.has(hash)) {
         if (models.size >= 64) models.delete(models.keys().next().value);
         const request = fetchJson(`${place}models/${hash}.json.gz`, { fetcher, signal })
+          // 배포한 뒤에 올린 모형은 발행본에만 있다.
+          .catch(async error => {
+            if (signal.aborted || !await edited.any()) throw error;
+            return fetchJson(`${published}models/${hash}`, { fetcher, signal });
+          })
           .then(file => { if (file?.v !== 1 || !Array.isArray(file.ops)) throw new Error('부품 모형 ' + hash + '를 읽지 못했습니다.'); return file; })
           // 받지 못한 파일은 기억하지 않는다: 조각을 다시 지을 때 다시 받는다.
           .catch(error => { if (models.get(hash) === request) models.delete(hash); throw error; });
@@ -161,7 +234,8 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
       if (signal.aborted) return Promise.reject(signal.reason);
       if (!cache.has(id)) {
         const controller = new AbortController();
-        const request = readTile(id, controller.signal)
+        const request = Promise.all([readTile(id, controller.signal), edited.tile(id, controller.signal)])
+          .then(([entries, edits]) => { controller.signal.throwIfAborted(); return withEdits(entries, edits); })
           .catch(error => { if (cache.get(id)?.request === request) cache.delete(id); throw error; });
         cache.set(id, { request, controller });
       }
@@ -176,8 +250,7 @@ export function emptySettings() {
 
 import { mapBuffers } from './buffer-pool.js';
 import { beforeMapRetry, inflate } from './load-scene.js';
-import { gable } from '../world-real/residential-roofs.js';
-import { tiledRoof } from '../world-real/buildings.js';
+import { gable, tiledRoof } from './roof-forms.js';
 
 /** 탑 둘레 1km 안의 경사 지붕 가운데 박공·기와로 잡히지 않는 것은 능선을 따라 그린다. */
 export function markRidges(data) {

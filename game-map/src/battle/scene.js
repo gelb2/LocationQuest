@@ -5,7 +5,8 @@ import { detailLayer, skywardLayer } from '../world-real/detail-range.js';
 import { makeBatches } from './batch.js';
 import { makeSprites } from './sprites.js';
 import { flatWhileDrawing, updateShown } from './shown.js';
-import { castLayer, castManyLayer, host, unitLayer } from './host.js';
+import { host } from './host.js';
+import { castLayer, castManyLayer, unitLayer } from '../shared/unit-layers.js';
 
 export const canvas = host.canvas;
 

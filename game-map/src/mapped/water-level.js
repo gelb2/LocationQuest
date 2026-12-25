@@ -7,6 +7,8 @@ const wall = 2.1, bank = .7, opening = 3, reach = [[10, 0], [7, 7], [0, 10], [-7
 const wideWidth = 18, sliver = 1000;
 // A wide water lies this far below the low ground of its own shore.
 const below = .2;
+// A brook rises to the river it meets over this last stretch.
+const mouth = 60;
 
 export const hanRiver = 'streams/water/434';
 
@@ -18,23 +20,35 @@ export function hanWaterY(east) {
 
 /** The river lies level. A brook runs down with the land: low between grass banks in a river zone, and a wall's height below the street elsewhere.
  * Below a photographed bridge it runs deeper, so the opening shows. The contours do not record its bed.
- * Wide water of the city's stream records and of the satellite cover lies at the level of its own shore (`wideLevels`). */
-export function waterLevel(data) {
+ * Wide water of the city's stream records and of the satellite cover lies at the level of its own shore (`wideLevels`).
+ * `river(x, z)` is the level a tile draws its rivers at and `han(x)` the Han. Without them they lie at the scene's `waterY`.
+ * `waterY` is one number for a whole tile and may lie above its valleys, so away from a river it does not hold a brook up. */
+export function waterLevel(data, river = () => data.elevation.waterY, han = river) {
   const { elevation, surface } = data, ground = groundSampler(elevation), zone = areaIndex(surface.riverZone ?? []), sites = bridgeSites(data).map(({ deck }) => [...deck.point, deck.deckY - opening]);
+  const rivers = surface.water.filter(water => water.role !== 'stream' || water.sourceId === hanRiver), inRiver = areaIndex(rivers);
+  const levelOf = item => item.sourceId === hanRiver ? han : river;
+  const mouths = boxIndex(rivers.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - mouth, Math.min(a[1], b[1]) - mouth, Math.max(a[0], b[0]) + mouth, Math.max(a[1], b[1]) + mouth, a, b, item])));
   const brook = (x, z) => {
-    let level = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz))) - (zone(x, z) ? bank : wall);
+    const low = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz)));
+    let level = low - (zone(x, z) ? bank : wall);
     for (const [px, pz, under] of sites) {
       const away = Math.hypot(px - x, pz - z);
       if (away < 90 && level > under) level += (under - level) * (1 - Math.max(0, away - 35) / 55);
     }
-    return Math.max(elevation.waterY, level);
+    let away = mouth, met;
+    for (const [, , , , a, b, item] of mouths(x, z)) {
+      const distance = distanceToSegment(x, z, a, b);
+      if (distance < away) [away, met] = [distance, item];
+    }
+    return met ? level + Math.max(0, Math.min(levelOf(met)(x, z), low - below) - level) * (1 - away / mouth) : level;
   };
+  const openWater = (x, z) => { const item = inRiver(x, z); return item ? levelOf(item)(x, z) : brook(x, z); };
   const wide = surface.water.filter(isWide);
-  if (!wide.length) return brook;
+  if (!wide.length) return rivers.length ? openWater : brook;
   const levels = wideLevels(data), inside = areaIndex(wide), shores = boxIndex(wide.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - 6, Math.min(a[1], b[1]) - 6, Math.max(a[0], b[0]) + 6, Math.max(a[1], b[1]) + 6, a, b, item])));
   return (x, z) => {
     const item = inside(x, z) ?? shores(x, z).find(([, , , , a, b]) => distanceToSegment(x, z, a, b) < 6)?.[6];
-    return item ? levels(item)(x, z) : brook(x, z);
+    return item ? levels(item)(x, z) : openWater(x, z);
   };
 }
 
@@ -310,4 +324,15 @@ export function wideLevels(data) {
   };
   settled.set(data, levels);
   return levels;
+}
+
+/** How far down the ground gives way to water: under the scene's `waterY`, and under every brook and wide water that lies lower. */
+export function lowestWater(data, river, han) {
+  const level = waterLevel(data, river, han), levels = wideLevels(data);
+  let low = data.elevation.waterY;
+  for (const item of data.surface.water) if (item.role === 'stream' && item.sourceId !== hanRiver) {
+    const at = isWide(item) ? levels(item) : level;
+    for (const [x, z] of isWide(item) ? [item.point, ...item.ring] : item.ring) low = Math.min(low, at(x, z) - .6);
+  }
+  return low;
 }

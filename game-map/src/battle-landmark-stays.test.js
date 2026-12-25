@@ -37,7 +37,7 @@ const stubs = {
 const fixture = registerHooks({
   resolve(id, context, next) {
     const parent = context.parentURL ?? '';
-    const cuts = /\/src\/battle\/(ruins|crumble)\.js$/.test(parent);
+    const cuts = /\/src\/battle\/(ruins?|crumble)[\w-]*\.js$/.test(parent);
     if (parent.includes('/src/battle/')) for (const [end, source] of Object.entries(stubs))
       if (end.startsWith('.') ? cuts && id === end : id.endsWith(end)) return { shortCircuit: true, url: url(source) };
     return next(id, context);
@@ -73,7 +73,7 @@ const hall = data.structures.buildings.find(({ name }) => name === '세종이야
 const plain = data.structures.buildings.find(({ id, ring, heightM }) => id !== hall.id && ring.length === 5 && heightM <= 8);
 
 /** 전투 하나: 건물 기록을 연 조각과 실제 잔해·밀기 코드. */
-function battle({ items, replaced, group = new THREE.Group(), state = 'built' }) {
+function battle({ items, replaced, group = new THREE.Group(), state = 'built', falls = false }) {
   for (const key of Object.keys(field)) delete field[key];
   globalThis.walls = [];
   globalThis.cut = new Set();
@@ -82,8 +82,8 @@ function battle({ items, replaced, group = new THREE.Group(), state = 'built' })
   wireGround({ frame: { size: 512, half: 256, at: () => '' }, ground: () => 0 });
   field.land = () => 0;
   wireRuins(null, { mats, props: { drop() {} }, inDrawReach: () => true, again() {} });
-  const crashed = [];
-  Object.assign(field, { crash: b => crashed.push(b), wallCracks: { mount() {}, open() {}, watch() {}, leave() {}, forget() {}, clear() {}, nextVisible: () => undefined } });
+  const crashed = [], { crash } = field;
+  Object.assign(field, { crash: (b, hit) => { crashed.push(b); if (falls) crash(b, hit); }, wallCracks: { mount() {}, open() {}, watch() {}, leave() {}, forget() {}, clear() {}, nextVisible: () => undefined } });
   field.reservePieces({}, { defer() {} });
   // game-mode 의 collapseBuilding 과 같은 순서다.
   globalThis.collapse = (b, dir, at) => { if (b && b.state === 'intact') field.beforeCollapse(b, dir, at); };
@@ -364,4 +364,33 @@ test('남산골 관훈동 민씨 가옥은 마을 모형의 삼각형으로 무�
   wreck(b);
   run();
   assert.ok(crashed.includes(b) && !b.lasting && !globalThis.walls.includes(village.id));
+});
+
+test('무너지는 도중에 닫힌 조각은 기록이 붙들지 않고, 다시 열면 무너진 채로 선다', () => {
+  for (const wait of [0, 1, 4]) {
+    const { tile, of } = battle({ items: [plain], replaced: [], falls: true }), house = of(plain.id);
+    wreck(house);
+    for (let i = 0; i < wait; i++) { field.clock++; field.tick++; field.updateRuins(1 / 60); }
+    assert.equal(house.state, 'collapsing');
+    field.closeBuildings(tile);
+    tile.state = 'gone';
+    assert.notEqual(house.tile, tile, `${wait}걸음 뒤 닫은 조각을 붙들고 있다`);
+    assert.equal(house.state, 'ruined');
+    assert.equal(field.fallCounts().active, 0, '닫힌 조각에서 계속 무너진다');
+    const again = { ...tile, state: 'built', owned: new Map(), houses: undefined };
+    field.tiles.set(tile.id, again);
+    field.openBuildings(again);
+    assert.equal(again.houses[0], house);
+    assert.ok(house.tile === again && house.state === 'ruined' && house.rubbleMesh);
+  }
+});
+
+test('전투를 다시 만들어도 잔해의 색은 처음 만든 때와 같다', async () => {
+  const { rubbleMat, exposedCoreMat, bldDmgMat } = await import(url(stubs['world/buildings.js']));
+  const colors = () => [rubbleMat, exposedCoreMat, bldDmgMat].map(({ color }) => color.getHex());
+  battle({ items: [plain], replaced: [] });
+  const first = colors();
+  assert.ok(first.every(color => color > 0 && color < 0xffffff));
+  battle({ items: [plain], replaced: [] });
+  assert.deepEqual(colors(), first);
 });

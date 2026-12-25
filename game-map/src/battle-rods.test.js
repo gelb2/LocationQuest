@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test, { after, before } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 
 // 타격이 부르는 피해·폭발 함수만 기록하는 대역으로 바꾼다. 셈과 차례는 실제 모듈이다.
 const data = source => 'data:text/javascript,' + encodeURIComponent(source);
@@ -185,4 +185,14 @@ test('말풍선과 무전이 네 언어에 있고 한국어는 원문 그대로�
     ['현장무전', '하늘에서 기둥이 떨어진다—차량 뒤집힌다! 충격파 온다, 전부 엎드려!'],
   ]);
   for (const { breach: { notes, radio } } of [en, ja, de]) { assert.ok(notes.rodsFromGod.startsWith('Breach — ')); assert.equal(radio.rodsFromGod.length, 2); for (const [name, text] of radio.rodsFromGod) assert.ok(name && text && !/[가-힣]/.test(name + text)); }
+});
+
+test('섬광 중에 멈추면 흰 막을 걷고, 이어지면 지난 시간에 맞춰 다시 셈한다', () => {
+  open();
+  m.rodStrike(field, 10, 5);
+  while (made.veil < m.rods.flash.peak) made.step(step);
+  made.pause();
+  assert.equal(made.veil, 0);
+  made.step(step);
+  assert.ok(made.veil > 0);
 });

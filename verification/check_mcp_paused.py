@@ -78,3 +78,8 @@ def check_mcp_paused(query, guarded_node, app_env, root):
         app.wait(timeout=10)
     print("게임을 멈춘 동안 AI 도구: 참가·미션 수락·사진 제출은 목록에 없고 부르면 GAME_PAUSED로 거절하고 아무것도 쓰지 않았으며, "
           "참가·수락 권한이 있는 예전 연결도 읽기·개인 코스로만 움직이고, 코스 찾기는 공개 코스를 주지 않았습니다. 401 답에 회원가입 링크가 없습니다.")
+
+
+if __name__ == "__main__":
+    # Alone it checks nothing: the server and the database it reads come from check-web.py.
+    raise SystemExit("혼자 돌지 않습니다. npm run check:web 안에서 돕니다.")

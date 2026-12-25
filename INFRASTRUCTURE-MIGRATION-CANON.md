@@ -54,7 +54,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 마이그레이션의 적용, 배포에서의 자동 실행, 소유자 연결의 보안 조건과 새 파일 작성 규칙은 [운영 DB 마이그레이션](#운영-db-마이그레이션)에 있다.
 
-`GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. DB가 답한 결과는 서버 프로세스마다 1분 동안 다시 쓴다([상태 점검](#상태-점검)). DB를 5분보다 짧은 간격으로 깨우면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 조회 결과를 30분 동안 함께 쓰고, 방문자 첫 화면은 미리 만들어 둔다. 참가자 화면도 코스 정보와 코스 목록처럼 모두에게 같은 자료는 함께 쓴다([공개 코스 자료](#공개-코스-자료)). 운영 화면에서 코스나 장소를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) · [방문자 첫 화면](#방문자-첫-화면) 보관 정리(사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지)는 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다. 두 시간 넘게 검사를 기다린 사진은 예약 재검사가 없는 지금 다음 사진 접수 전까지 그대로 남으므로, 상태 점검이 503으로 알리면 운영자가 사진 검사 DB 연결을 확인한다.
+`GET /api/health`는 DB 연결, DB 판본, 사진 저장소, 두 시간 넘게 검사를 기다린 사진을 확인한다. 하나라도 이상하면 503을 준다. DB가 답한 결과는 서버 프로세스마다 1분 동안 다시 쓴다([상태 점검](#상태-점검)). DB를 5분보다 짧은 간격으로 깨우면 Neon이 쉬지 못해 무료 사용 시간이 줄어든다. 무료 한도 100 CU-시간은 가장 작은 DB를 켠 채 400시간 쓰는 양이다. 다 쓰면 [다음 달까지 DB가 멈춘다](https://neon.com/docs/introduction/plans). 그래서 세션이 없는 방문자가 여는 화면은 조회 결과를 30분 동안 함께 쓰고, 방문자 첫 화면은 미리 만들어 둔다. 참가자 화면도 코스 정보와 코스 목록처럼 모두에게 같은 자료는 함께 쓴다([공개 코스 자료](#공개-코스-자료)). 운영 화면에서 코스나 장소를 바꾸면 바로 새로 읽는다. [공유 조회](src/shared/server/visitor-query.ts) · [방문자 첫 화면](#방문자-첫-화면) 보관 정리(사진 접수, 미션 수락, 운영자 로그인, AI 앱 연결 뒤 서버마다 한 시간에 한 번까지)는 하루 지난 미접수 사진과 만료된 로그인 세션도 지운다. 접수한 사진은 지우지 않는다. 두 시간 넘게 검사를 기다린 사진은 예약 재검사가 없는 지금 다음 사진 접수 전까지 그대로 남으므로, 상태 점검이 503으로 알리면 운영자가 사진 검사 DB 연결을 확인한다.
 
  익명 참가와 닉네임 로그인에는 `LOCATIONQUEST_WEB_ORIGIN`이 필요하다. 운영자는 2026-12-06부터 아이디·비밀번호만으로 로그인한다. `LOCATIONQUEST_OPERATOR_KEY`는 그 전에 봉인한 인증 앱 기록을 열 때만 쓴다. SNS 연동에 쓸 OIDC 클라이언트는 아직 등록하지 않았다.
 
@@ -84,7 +84,7 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 | `GET /runs/<없는 ID>`(307), `GET /api/rankings?course=<없는 ID>`(404) | 매번 새 ID면 1~3 | 같은 ID는 30분 함께 쓴다. 새 ID마다 DB가 있는지 봐야 하므로 캐시로 막을 수 없다 |
 | `GET /api/places/<장소>`(있는 장소 200, 없는 ID 404) | 같은 ID면 첫 번째 1, 두 번째 0 | 처음에는 장소를 멈춰도 방문자 캐시를 비우지 않아 캐시하지 않았다. 장소 쓰기가 공유 사본을 비우게 한 뒤 함께 읽는다([공개 코스 자료](#공개-코스-자료)). 새 ID마다 1이다 |
 | 형식이 맞는 가짜 세션 쿠키(`__Host-lq-session=` 43자)로 여는 모든 화면 | 매번 1(세션 조회) | 고치지 않았다. 세션은 DB에서만 확인할 수 있고 쿠키 값을 바꾸면 캐시를 비켜 간다 |
-| `POST /api/failures`(화면 오류 보고) | 매번 1 | 고치지 않았다. 프로세스 안에서 모아 한 번에 쓰지만 앞 쓰기가 끝나면 다음 요청이 다시 쓴다 |
+| `POST /api/failures`(화면 오류 보고) | 매번 1 | 프로세스 안에서 2초 동안 모아 한 번에 쓰지만 앞 쓰기가 끝나면 다음 요청이 다시 쓴다. 통신망 상한은 요청마다 DB 쓰기를 하나 더하므로 두지 않는다. 앱 판본은 지금 배포만 그대로 적고 나머지는 `other` 하나로 모아, 지어낸 판본이 하루 500줄을 채우지 못한다(2026-12-25) |
 | `POST /api/session/login`(틀린 비밀번호) | 매번 3(통신망 칸, 닉네임 칸, 로그인 조회) | 쓰기라 캐시하지 않는다. [요청 상한](WEB-ARCHITECTURE-CANON.md#요청-상한)의 `password`·`password_name`을 센다 |
 | `POST /api/programs/<프로그램>/join`(새 익명 참가) | 매번 4 | 계정을 만드는 쓰기다. [요청 상한](WEB-ARCHITECTURE-CANON.md#요청-상한)의 `join`을 센다 |
 
@@ -250,6 +250,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 - **CPU 한도.** 무료 워커는 요청마다 CPU 10ms이고, Durable Object는 요청마다 30초다. 화면 렌더와 비밀번호 확인이 10ms를 넘어서 앱 전체를 `AppServer`에 둔다. [워커 한도](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object 한도](https://developers.cloudflare.com/durable-objects/platform/limits/)
 - **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. 서울 지도 파일은 워커 요청으로 센다.
+- **방문 통계.** `AppServer`와 같은 클래스의 둘째 객체 `visits`가 SQLite에 [방문](OPERATOR-SECURITY-CANON.md#방문-통계)을 센다. 신호는 워커 진입점에서 바로 이 객체로 가고 앱 객체를 깨우지 않는다. 방문 한 번에 워커 요청, Durable Object 요청, 행 쓰기를 많아야 세 건씩 쓴다. 하루 방문 100·1,000·10,000에서 최대 300·3,000·30,000건이다. 90일이 지난 행을 지우는 것도 쓰기로 세며 하루 순 브라우저 수만큼이다. 무료 행 쓰기는 하루 100,000건이다. 하루 30,000건을 쓰면 그날은 더 세지 않는다. [요금과 무료 한도](https://developers.cloudflare.com/durable-objects/platform/pricing/)
 - **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다.
 - **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
 - **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.
@@ -339,7 +340,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 
 ## 2. 첫 운영 방식과 공급사 의존성
 
-- **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수나 미션 수락 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
+- **웹과 API.** Vercel에서 모바일 웹과 짧은 API 요청을 운영한다. 서버는 발급·제출 확정·심사·수령을 DB 트랜잭션으로 처리한다. 시간 제한은 DB에 고정한 마감과 요청 시점 검사로 집행한다. 2026-12-12부터 예약 실행이 없다. 보관 기간이 지난 기록·미제출 사진·끝난 로그인 정리는 사진 접수, 미션 수락, 운영자 로그인, AI 앱 연결 뒤 서버마다 한 시간에 한 번까지 돈다([예약 작업 기록](OPERATOR-SECURITY-CANON.md#예약-작업-기록)). Vercel Hobby의 공식 문서상 Cron은 하루 한 번, 예약한 시간대 안에서 실행된다. 첫 소규모 운영에서 더 빠른 작업이 필요하면 접수 작업을 기록하고 운영자 화면에서 재시도 가능한 짧은 작업을 실행한다. 지속적인 대기열 처리가 필요해지면 전용 작업 실행 환경으로 옮긴다. [Vercel Functions 한도](https://vercel.com/docs/functions/limitations) · [Vercel Cron 운영](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs)
 - **DB.** 앱의 짧은 요청은 트랜잭션을 지원하는 Neon 풀 연결을 사용한다. 다단계 검사는 같은 트랜잭션 안에서 실행한다. DB가 끊은 연결로 보낸 쿼리는 아무것도 쓰지 않는 읽기(`read`·`readNamed`·방문자 조회)만 새 연결로 다시 보낸다. 쓰기와 기록 함수는 한 번만 보내고 오류를 호출자에게 돌린다: 답을 잃은 쓰기는 DB에 이미 들어갔을 수 있어, 2026-12-13 진단(C01)이 모든 쿼리를 다시 보내던 코드에서 한 번 부른 쓰기가 두 번 적용되는 것을 재현했다. 다시 보낼 수 있는 쓰기는 요청 키와 DB의 중복 방지로 같은 결과 한 건을 돌려준다(미션 수락·사진 접수). [연결](src/shared/server/postgres.ts) · [결함 시험](verification/check-server-faults.test.mjs) 마이그레이션·논리 백업·복원은 직접 연결과 별도 관리 역할을 쓴다. 웹 실행 역할과 사진 검사 역할의 허용·거절 범위는 [운영 DB 권한](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 따른다. 로컬과 첫 운영에서 같은 PostgreSQL 메이저 버전을 맞추고 버전 변경은 복원 검사 뒤 채택한다. API와 DB는 선택 가능한 인접 리전에서 실제 왕복 지연을 측정한다. [Neon 연결 풀과 직접 연결](https://neon.com/docs/connect/connection-pooling)
 - **권한 적용.** 전용 데이터베이스에 마이그레이션과 역할 권한을 적용한다. 로컬 통합 시험에서도 웹 실행 계정과 사진 검사 계정으로 각각 접속한다. 사진 검사기는 `LOCATIONQUEST_EVIDENCE_DATABASE_URL`을 사용한다. 사진을 접수하면 응답을 보낸 뒤 검사를 시작하고, 읽지 못하면 11초·21초 뒤 다시 검사한다. 그래도 남은 사진은 다음 사진을 접수할 때 함께 검사한다. 매시 재검사 예약 작업과 `CRON_SECRET`은 2026-12-12에 뺐다. DB 제한 시간은 연결 옵션 대신 실행 역할에 저장해 Neon 풀 연결에서도 적용한다. [DB 권한 적용 SQL](db/runtime-grants.sql)
 - **증빙 사진.** 브라우저가 같은 출처의 웹 서버로 사진을 보내고 서버가 소유권을 확인한 뒤 Vercel Blob 비공개 저장소(싱가포르)에 저장한다. 촬영본은 긴 변 1280px의 JPEG이고 파일당 4 MiB까지 받으므로 Vercel 요청 한도 4.5MB 안에 있다. 같은 경로에 다른 파일을 덮어쓰지 않는다. 더 큰 원본을 받게 되면 브라우저 직접 업로드로 바꾼다. 로컬에서는 `LOCATIONQUEST_LOCAL_FILES` 폴더를 쓴다. 검수 화면은 권한 검사 후 작은 미리보기를 제공한다. 큰 원본을 열람해야 하면 인증된 전송 경로와 Vercel 응답 한도를 함께 검증한다. DB에는 논리 객체 키, 실제 버전 또는 불변 파일 키, 해시와 접근 정책을 기록한다. 저장소 주소나 토큰은 서버가 필요할 때 만든다. 클라우드마다 다른 업로드·열람·삭제는 저장소 연결부에서 처리한다. [Vercel Blob 비공개 저장소](https://vercel.com/docs/vercel-blob/private-storage) · [Vercel 파일 전송 한도](https://vercel.com/docs/errors/function_payload_too_large)
@@ -642,7 +643,7 @@ Vercel 함수의 동시 실행은 문서에 정한 수가 없고 "수요에 따�
 | `LOCATIONQUEST_OFFER_KEY` | 미션 제안 서명(무작위 32바이트, base64url) | 옛 값을 쓰면 전환 전에 연 제안을 그대로 수락한다. 새 값이면 그 제안은 새 제안으로 바뀐다 |
 | `LOCATIONQUEST_PROVIDER_NAME`, `LOCATIONQUEST_PROVIDER_ADDRESS`, `LOCATIONQUEST_PROVIDER_PHONE`, `LOCATIONQUEST_PROVIDER_EMAIL`, `LOCATIONQUEST_PRIVACY_OFFICER`, `LOCATIONQUEST_TERMS_DATE` | 사업자 정보. 여섯 개가 모두 있고 `LOCATIONQUEST_LEGAL_PAGES=on`이어야 처리방침, 위치 약관, 위치 동의가 열린다 | 같은 값 |
 | `LOCATIONQUEST_MCP` | `on`이면 참가자·운영 MCP와 인가 서버를 연다. 없거나 다른 값이면 `/mcp`와 보호 리소스 문서가 404다. 운영은 2026-12-07부터 `on`이다. [운영 후보 검사](USER-LLM-CANON.md#운영-후보-검사) | 옛 프로젝트와 같은 값 |
-| `ANTHROPIC_API_KEY` | 웹 채팅(`/chat`)의 Claude API 엔진. 없으면 엔진이 꺼지고 채팅은 빠른 단추만 쓴다. 2026-12-07 운영에 넣었다. [웹 안 채팅](USER-LLM-CANON.md#웹-안-채팅) | 같은 키 또는 새 키 |
+| `ANTHROPIC_API_KEY` | 웹 채팅(`/chat`)의 Claude API 엔진. 없으면 엔진이 꺼지고 채팅은 빠른 단추만 쓴다. 2026-12-07 그때 운영이던 Vercel production에 넣었다. 2026-12-20 운영을 옮긴 클라우드플레어 워커의 [비밀값 목록](#클라우드플레어-워커)에는 이 키가 없다. 채팅은 게임과 함께 멈춰 있고 멈춘 동안 [채팅 API는 404](WEB-ARCHITECTURE-CANON.md#게임을-멈춘-동안의-api)다. 다시 열 때 워커의 비밀값으로 넣는다. 키의 현재 자리는 이 줄에만 적는다. [웹 안 채팅](USER-LLM-CANON.md#웹-안-채팅) | 같은 키 또는 새 키 |
 | `ANTHROPIC_WORKSPACE_ID` | 워크스페이스에 묶이지 않은 키가 쓸 워크스페이스. 넣지 않으면 엔진이 같은 키로 워크스페이스 목록을 읽어 기본 워크스페이스를 쓴다. 운영에는 넣지 않았다 | 넣지 않아도 된다 |
 | `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY` | 참가자 SNS 로그인. 등록한 경우만. 콜백은 게임 주소의 `/api/session/callback`. 2026-12-06부터 운영자는 SNS로 로그인하지 않아 `LOCATIONQUEST_OPERATOR_OIDC_ACR`를 읽지 않는다. | 주소가 바뀌면 인가 서버의 콜백도 바꾼다 |
 

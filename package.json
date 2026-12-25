@@ -25,7 +25,7 @@
     "db:new": "node scripts/new-migration.mjs",
     "admin:password": "node scripts/set-operator-password.mjs",
     "dev": "npm run build:map && npm run build:game-mode && next dev --hostname 127.0.0.1",
-    "build": "npm run check:map && npm run build:map && npm run build:game-mode && next build",
+    "build": "npm run check:map && npm run build:map && npm run build:game-mode && npm run check:cheat-free && next build",
     "start": "next start --hostname 127.0.0.1",
     "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
     "check:hotpaths": "node verification/check-battle-hotpaths.mjs && node --test verification/battle-hotpath/*.test.mjs",
@@ -34,7 +34,7 @@
     "precheck:cheat": "npm run check:hotpaths",
     "precheck:spawn": "npm run check:hotpaths",
     "precheck:web": "npm run check:hotpaths",
-    "check:fsd": "node verification/check-fsd.mjs",
+    "check:fsd": "node verification/check-fsd.mjs && node verification/map-structure/check.mjs && node --test verification/map-structure/*.test.mjs",
     "check:cheat": "python3 verification/cheat/run.py",
     "check:web": "python3 verification/check-web.py",
     "check:spawn": "node verification/check-spawn.mjs",
@@ -54,6 +54,10 @@
     "factory:setup": "python3 game-map/tools/factory/run/cli.py setup",
     "build:cloudflare": "node cloudflare/build.mjs",
     "build:map": "npm run build --workspace game-map -- --base /game-map/ --outDir ../public/game-map --emptyOutDir",
+    "build:cheat": "node verification/cheat/build.mjs",
+    "check:arsenal": "node verification/cheat/arsenal.mjs",
+    "cheat": "node verification/cheat/serve.mjs",
+    "check:cheat-free": "node verification/cheat/cheat-free.mjs public",
     "build:game-mode": "vite build game-mode --base /game-mode/ --outDir ../public/game-mode --emptyOutDir"
   },
   "dependencies": {

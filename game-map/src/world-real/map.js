@@ -1,432 +1,171 @@
-// 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
+// 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) · [공용 지도와 두 모드](../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 import { readFormats } from '../pictures/pack.js';
 import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
-import { makeBeacon } from './beacon.js';
-import { prepareFlightDisplay } from './flight-display.js';
 import { mappedCamera } from './camera.js';
+import { placeHeights } from './place-heights.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
-import { modelPoint, shotsIn } from '../mapped/shots.js';
-import { scenePoint } from '../mapped/live-places.js';
-import { areaIndex } from '../mapped/area-index.js';
 import { runFrames } from '../mapped/frame-loop.js';
-import { makeMarkers } from './markers.js';
-import { measureRendering } from '../render-measure.js';
-import { balanceMapDusk, regionLight, sunLight } from '../lighting.js';
-import { dayTimeOf } from '../sun-path.js';
-import { arrivalSubjects, frameShot, lightShot, nearShot, sunReach } from './director.js';
-import { frameBudget } from './frame-budget.js';
-import { roadDeadline } from './tile-stream.js';
-import { makeRouteLine } from './route-line.js';
 import { buildScene } from './scene.js';
 import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-resources.js';
-import { startEditorBridge } from './editor-bridge.js';
-import { battleStart } from '../battle/entry.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
-import { operationStart, roadGrid } from '../battle/operation-plan.js';
-import { unitLayer } from '../battle/host.js';
-import { detailLayer, skywardLayer } from './detail-range.js';
-import { whileLoading } from '../battle/loading.js';
-import { checkedPreparation, exploreLanding, flightDescent, makeFlyover, preparationQueue, waitForUploads } from './flyover.js';
-import { flightLight } from './flight-light.js';
-import { skyAdsEnabled } from '../ads/enabled.js';
-import { boxOf, pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
+import { makeFlyover, preparationQueue } from './flyover.js';
+import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
+import { measuringHooks } from './map/bench.js';
+import { billboards } from './map/billboards.js';
+import { buildingEditor } from './map/editor.js';
+import { firstPicture } from './map/first-picture.js';
+import { flightEntry } from './map/flight-entry.js';
+import { flightTileWarmer } from './map/flight-tiles.js';
+import { flightLoading, flightWork, mapFlight } from './map/flight.js';
+import { mapFrames } from './map/frames.js';
+import { pictureGate } from './map/gate.js';
+import { mapLight, named } from './map/light.js';
+import { mapPicture } from './map/picture.js';
+import { mapMarks } from './map/marks.js';
+import { placeShots } from './map/places.js';
+import { measuredView } from './map/sample.js';
+import { exploreView } from './map/view.js';
 
-// Building the surroundings takes what the picture leaves of a 60 Hz frame (16.7 ms), short of a margin for the browser's own work.
-// A late frame widens the margin; a run of frames on time narrows it, so each device finds what it can spare.
-// At least 9 ms of every frame is left to the browser: its garbage collector keeps up with what building throws away.
-const growMargin = { start: 9, least: 9, most: 12, late: 20, wider: 1.5, narrower: .5, run: 60 };
-
-// A frame whose own work took longer than this many milliseconds has no room for the light of a running clock.
-const roomy = 9;
-const flightWork = 4;
-/** 비행을 시작하기 전에는 로딩 화면뿐이라 한 장에 더 일한다. */
-const loadingWork = 10;
-
-async function firstFrame(renderer, world, camera, output) {
-  return checkedPreparation(renderer, async () => {
-    const before = renderer.getRenderTarget();
-    renderer.setRenderTarget(world.film.picture);
-    let compiling;
-    try { compiling = world.compile(camera); }
-    finally { renderer.setRenderTarget(before); }
-    await compiling;
-    if (camera.userData.seoulFlight) world.film.prepareExplore();
-    world.beforePicture(camera);
-    world.film.render(world.scene, camera, 0, camera.position, output);
-  });
-}
-
-const nothing = new THREE.Object3D();
-/** three.js는 그림자를 앞 그림의 조명 수로 그린다. 전투의 빛을 먼저 모아야 로딩에서 준비한 그림자 셰이더를 첫 그림부터 쓴다. */
-const gatherLights = (renderer, world, camera) => { renderer.compile(nothing, camera, world.scene); };
-
-/** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens. */
-/** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
-const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
-
-export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles) {
-  // Width only shapes the framing. The device decides the drawing resolution once (draw-ratio.js), and nothing changes it while the map is open.
-  const narrow = stage.clientWidth < 660;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const view = new URLSearchParams(location.search);
-  const reflection = !tiles?.board && view.get('reflection') !== 'sky';
-  let ground = tiles ? undefined : groundSampler(data.elevation);
+/** 그림을 올릴 캔버스와 렌더러. 지도를 닫을 때 마지막에 놓는다. */
+function openRenderer(stage, lifetime) {
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   let closing = false;
   const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: graphicsChip });
-  const lifetime = sceneLifetime();
   lifetime.defer(() => {
     closing = true;
     renderer.dispose();
     if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     renderer.domElement.remove();
   });
+  return renderer;
+}
+function setUp(renderer) {
+  renderer.setPixelRatio(drawRatio(...pictureOf(screenWidth(), screenHeight())));
+  renderer.toneMapping = THREE.CustomToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.domElement.setAttribute('aria-label', '3D 지형');
+}
 
+/** 장면과 땅을 만들고, 처음 보일 자리의 조각을 받는다. */
+async function openWorld({ renderer, data, tiles, flyover, seat, reflection, lifetime, signal, time }) {
+  const opening = data.manifest.focus ?? data.manifest.bounds, middle = [(opening[0] + opening[2]) / 2, (opening[1] + opening[3]) / 2];
+  const settings = { reflection, lifetime, signal, time: named(time) };
+  if (!tiles) {
+    const ground = groundSampler(data.elevation);
+    return { ground, world: await buildScene(renderer, data, { ...settings, ground }) };
+  }
+  const world = await buildTileWorld(renderer, { ...tiles, flyover, start: [middle[0], 0, middle[1]] }, { ...settings, guest: seat?.hooks });
+  return { ground: world.ground, world, middle };
+}
+async function firstTiles({ world, heights, data, tiles, flyover, places, middle, start }) {
+  world.places(data.places.landmarks);
+  // A map opened again where it was left builds the tiles there first.
+  const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
+  const at = places.modelAt(spot) ?? spot?.point;
+  const center = tiles.recovery ? tiles.at : at;
+  const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
+  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
+  // The places' heights come from the tiles now that the ground under them has arrived.
+  heights.set(data.places.landmarks);
+}
+
+/** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens.
+ * `mode`는 조각 지도에 얹을 모드(battle/on-map/index.js)다. 지도는 모드를 가져오지 않고, 부르는 쪽이 넣어 준 것을 정한 자리에서만 부른다. */
+export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles, { mode } = {}) {
+  // Width only shapes the framing. The device decides the drawing resolution once (draw-ratio.js), and nothing changes it while the map is open.
+  const narrow = stage.clientWidth < 660, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const view = new URLSearchParams(location.search), measured = name => view.get('measure') === '1' ? view.get(name) : null;
+  const reflection = !tiles?.board && view.get('reflection') !== 'sky', still = view.get('still') === '1';
+  const lifetime = sceneLifetime(), renderer = openRenderer(stage, lifetime);
   try {
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
     shareFrame(renderer);
     readFormats(renderer);
-    let modelLoading;
-    function prepareBattleModels() {
-      if (view.has('debug') && view.get('parts') === '1') return;
-      return modelLoading ??= import('../battle/unit-preparation.js').then(({ prepareUnits }) => {
-        const models = prepareUnits(tiles.recovery?.start, renderer);
-        lifetime.defer(models.dispose);
-        return models;
-      });
-    }
-    if (tiles?.battle || tiles?.flyover && tiles.battleReady) prepareBattleModels()?.catch(() => {});
-    renderer.setPixelRatio(drawRatio(...pictureOf(screenWidth(), screenHeight())));
-    renderer.toneMapping = THREE.CustomToneMapping;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.domElement.setAttribute('aria-label', '3D 지형');
-    const opening = data.manifest.focus ?? data.manifest.bounds, middle = [(opening[0] + opening[2]) / 2, (opening[1] + opening[3]) / 2];
-    let flyover = tiles?.flyover ? makeFlyover(tileFrame(tiles.index, tiles.region)) : undefined;
+    const seat = tiles && mode?.({ renderer, tiles, lifetime, signal, stage, reduced });
+    setUp(renderer);
+    const flyover = tiles?.flyover ? makeFlyover(tileFrame(tiles.index, tiles.region)) : undefined;
     flyover?.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
-    const world = tiles
-      ? await buildTileWorld(renderer, { ...tiles, flyover, start: [middle[0], 0, middle[1]] }, { reflection, lifetime, signal, time: named(time) })
-      : await buildScene(renderer, data, { reflection, ground, lifetime, signal, time: named(time) });
+    const { world, ground, middle } = await openWorld({ renderer, data, tiles, flyover, seat, reflection, lifetime, signal, time });
     signal?.throwIfAborted();
-    const shots = shotsIn(data.manifest);
-    // The registry pin and the model may lie on opposite sides of a tile edge.
-    // Open and query the tile owning the named model, keeping the pin in place.
-    const modelAt = place => tiles && modelPoint(world.frame, place);
-    let flightTime, descent, landing, suspended = false, primingDisplay = false;
-    function flightFocus() {
-      const { camera, target } = flyover;
-      const focus = camera.position.clone().lerp(target, .72);
-      if (!tiles.index.tiles[world.frame.at(focus.x, focus.z)]) focus.copy(target);
-      focus.y = ground(focus.x, focus.z);
-      return focus;
-    }
-    let start = tiles?.battle && (tiles.recovery?.start ?? (tiles.operation
-      ? operationStart(tiles.operation, tiles.index, tiles.region)
-      : battleStart(world.frame, { ...tiles, center: tiles.at })));
-    if (start && tiles.recovery?.start && tiles.recovery.region !== tiles.region) {
-      const [dx, dz] = world.frame.shift(tiles.recovery.region), [x, z] = start.at;
-      start = { ...start, at: [x + dx, z + dz] };
-    }
-    if (tiles) {
-      ground = world.ground;
-      world.places(data.places.landmarks);
-      // A map opened again where it was left builds the tiles there first.
-      const spot = data.places.landmarks.find(place => place.id === 'mission'), kept = tiles.view;
-      const at = modelAt(spot) ?? spot?.point;
-      const center = tiles.recovery ? tiles.at : at;
-      const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
-      if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
-      // The places' heights come from the tiles now that the ground under them has arrived.
-      for (const place of data.places.landmarks) if (place.point) place.baseY = ground(...place.point);
-    }
-    const measured = name => view.get('measure') === '1' ? view.get(name) : null;
-    const still = view.get('still') === '1', street = measured('street'), given = measured('eye')?.split(',').map(Number);
+    const minute = measured('flight-minute');
+    const lit = flyover && minute !== null && /^\d+$/.test(minute) ? { ...time, minute: Number(minute) } : time;
 
-    let active, dirty = true, last = 0, close, measure;
-    const flightMinute = measured('flight-minute');
-    if (flyover && flightMinute !== null && /^\d+$/.test(flightMinute)) time = { ...time, minute: Number(flightMinute) };
-    let flightStill = false;
-    // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
-    let turn = 0, resting = 0, worked = 0, flowing = false, casting = false, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0, movedAt = 0;
-    let captionPlace = '전체', captionCamera = '전체', captionLight = '낮';
-    const labelSample = () => measure?.setView([captionPlace, captionCamera, captionLight].join(' · '));
-    const buildingAt = tiles ? undefined : areaIndex(data.structures.buildings);
-    const space = {
-      ground, surface: world.roadAt, wet: world.wet, leafAt: world.leafAt,
-      // Tiles bring their posts and walls as they arrive.
-      get posts() { return world.posts; }, get walls() { return world.walls; },
-      topAt: tiles ? world.topAt : (x, z) => {
-        const building = buildingAt(x, z);
-        return building ? world.tops.get(building.id) ?? building.baseY + building.heightM : -Infinity;
-      },
-    };
-    /** The stage seen from a tile, in its own metres. */
-    const shifted = ([ox, oz]) => ({
-      ground: (x, z) => ground(x + ox, z + oz), surface: (x, z) => world.roadAt(x + ox, z + oz), wet: (x, z) => world.wet(x + ox, z + oz),
-      leafAt: (x, z) => world.leafAt(x + ox, z + oz), topAt: (x, z) => world.topAt(x + ox, z + oz),
-      posts: world.posts.map(([x, z]) => [x - ox, z - oz]), walls: world.walls.map(path => path.map(([x, z]) => [x - ox, z - oz])),
-    });
+    let guest;
+    const riding = () => guest, gate = pictureGate(), sample = measuredView();
+    const places = placeShots({ data, tiles, world, ground, narrow, now: () => light.time });
+    const start = seat?.first(world.frame), heights = tiles && placeHeights(ground, world.stands);
+    if (tiles) await firstTiles({ world, heights, data, tiles, flyover, places, middle, start });
+
     // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
       narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles), board: world.board, azimuth: view.has('azimuth') ? Number(view.get('azimuth')) : undefined,
-      roofAt: space.topAt,
-      shot(place) {
-        // On a map of tiles the subjects and their shots are worked out in the metres of the tile that holds the place.
-        const focus = data.places.landmarks.find(item => item.id === active);
-        const [px, pz] = modelAt(focus) ?? [place.x, place.z];
-        const { subjects, offset: [ox, oz] } = tiles ? world.subjectsAt(px, pz) : { subjects: world.subjects, offset: [0, 0] };
-        const stage = tiles ? shifted([ox, oz]) : space, x = px - ox, y = place.y, z = pz - oz;
-        const here = shots.filter(({ point }) => Math.hypot(point[0] - place.x, point[1] - place.z) < 1);
-        const near = arrivalSubjects(subjects, [x, z], here, focus);
-        const found = near.map(item => nearShot(stage, item, { narrow, time })).filter(Boolean).sort((a, b) => b.score - a.score)[0];
-        const shot = found && { ...found, zoom: near[0].zoom, eye: [found.eye[0] + ox, found.eye[1], found.eye[2] + oz], target: [found.target[0] + ox, found.target[1], found.target[2] + oz], subject: { kind: near[0].kind, name: near[0].name, number: near[0].number } };
-        close = shot;
-        return shot ?? { eye: frameShot(space, [place.x, y, place.z], { narrow }), target: [place.x, y, place.z] };
-      },
-      changed() { dirty = true; measure?.reset(); },
+      roofAt: places.space.topAt, shot: places.shot, changed() { gate.mark(); sample.reset(); },
     });
     lifetime.defer(cameras.dispose);
-    const renderSize = new THREE.Vector2();
-    function resize() {
-      const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.clientHeight);
-      cameras.resize(width, height);
-      flyover?.resize(width, height);
-      (battle ?? prepared)?.resize(width, height);
-      renderer.getSize(renderSize);
-      const [across, up] = pictureOf(width, height);
-      if (across !== renderSize.x || up !== renderSize.y) {
-        renderer.setPixelRatio(drawRatio(across, up));
-        renderer.setSize(across, up, false);
-      }
-      world.film.resize(Boolean(battle));
-    }
-    let battle, prepared, modeSize, explored = false;
-    // 출격 전 작전 화면에서 연 무장고. 그동안은 준비한 전투의 전차를 그린다.
-    let armoryView;
-    function applySize() {
-      if (!modeSize) return;
-      modeSize = undefined;
-      resize();
-    }
-    const loadingQueue = preparationQueue(loadingWork), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
-    let startingBattle = Boolean(tiles?.battle);
-    const prepare = work => (startingBattle || flyover && flightTime === undefined ? loadingQueue : playingQueue)(work);
-    const battleSite = center => battleStart(world.frame, { ...tiles, center });
-    const battleProfile = () => typeof time === 'object' ? sunLight(time) : regionLight(time);
-    async function makeBattle(start) {
-      const { openBattle } = await import('../battle/index.js');
-      const models = await prepareBattleModels();
-      return openBattle({ renderer, world, sun: world.sun, tiles, start, models, prepare, signal, initialLight: battleProfile(), flight: Boolean(flyover) });
-    }
-    if (tiles?.battle) {
-      battle = prepared = await makeBattle(start);
-      const session = battle;
-      lifetime.defer(() => session.destroy());
-      if (tiles.operation) prepared.deploy(tiles.operation);
+    const loadingQueue = preparationQueue(flightLoading), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
+    const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : playingQueue)(work);
+    const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
+    const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
+    const light = mapLight({ renderer, world, ground, gate, seen }, lit);
+    const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
+    const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
+    const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: riding, boards, sample, places, reduced, still });
+    const { resize } = picture;
+    guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil: on => flight.wait(gate.veil(on)), modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
+    if (tiles?.battle && guest) {
+      await guest.open(start);
       cameras.release();
     }
     cameras.reset();
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
-    // 서울 지도의 하늘 광고와 지상 광고판(SKY-ADS-CANON.md): 켜졌을 때만 광고 모듈을 받아 모형·그림·자리·셰이더를 준비한다. 실패해도 지도는 연다.
-    // 비행하는 첫 화면도 로딩에서 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
-    let ads, lastGlow = 0;
-    async function openAds() {
-      try {
-        const opened = await (await import('../ads/index.js')).prepareAds({ renderer, scene: world.scene, base: import.meta.env.BASE_URL, world, signal, slice: prepare });
-        lifetime.defer(() => opened.dispose());
-        opened.light(lastGlow);
-        ads = opened;
-        prepared?.advertise(ads.ground?.field);
-      } catch (error) {
-        if (signal?.aborted) throw error;
-        console.error(error);
-      }
-    }
-    const withAds = tiles && !world.board && skyAdsEnabled(tiles.city, view);
-    if (withAds) { relight(); await openAds(); }
+    // 비행하는 첫 화면도 로딩에서 광고까지 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
+    if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); }
+    const opened = guest?.now;
     if (flyover) {
       cameras.release();
-      relight();
+      light.relight();
       await world.warmFlight(flyover);
-      world.approach(flightFocus());
-    } else if (battle) {
-      relight();
+      world.approach(flight.focus());
+    } else if (opened) {
+      light.relight();
       // 화면을 그리는 시계(frame-loop.js)는 0초에서 시작한다. 준비할 때 페이지 시각을 넣으면 그 시각이 될 때까지 시선의 구멍과 앞길 받기가 멈춘다.
-      world.update(0, battle.camera, reduced, battle.target, false, battle.view);
+      world.update(0, opened.camera, reduced, opened.target, false, opened.view);
     }
-    await firstFrame(renderer, world, flyover?.camera ?? battle?.camera ?? cameras.camera);
-    if (battle) {
-      await checkedPreparation(renderer, () => whileLoading(async progress => {
-        await battle.prepareGpu();
-        await Promise.all([
-          battle.prepareEntry(progress),
-          world.prepareBattleView(battle.camera, battle.target, prepare, progress, battle.view.tank),
-        ]);
-        signal?.throwIfAborted();
-        world.update(0, battle.camera, reduced, battle.target, false, battle.view);
-        const output = world.film.warmTarget();
-        try { await world.warmBattleScene(battle.camera, output, prepare, false, progress); }
-        finally { output.dispose(); }
-        await firstFrame(renderer, world, battle.camera);
-        await waitForUploads(renderer.getContext(), signal);
-      }, signal));
-      await world.settleMemory();
-      startingBattle = false;
-      battle.opened();
-      gatherLights(renderer, world, battle.camera);
-    }
+    await firstPicture(renderer, world, flyover?.camera ?? opened?.camera ?? cameras.camera);
+    if (opened) await guest.ready();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
-    const route = makeRouteLine(world.scene, world.travelAt);
-    lifetime.defer(route.dispose);
-    const beacon = makeBeacon(world.scene, world.roadAt);
-    lifetime.defer(beacon.dispose);
-    let markers = makeMarkers(stage, data.places.landmarks, select, renderer.domElement);
-    lifetime.defer(() => markers.dispose());
+    const marks = mapMarks({ stage, world, canvas: renderer.domElement, select, lifetime, heights, places, cameras, gate }, data.places.landmarks);
+    lifetime.defer(gate.close);
+    const frames = mapFrames({ world, tiles, cameras, flight, warm, gate, light, picture, marks, mode: riding, reduced });
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
-    let closed = false, growing = true;
-    lifetime.defer(() => { closed = true; });
     ring?.then(found => {
       if (!found) closePlanWorker();
-      if (!found || closed) return;
+      if (!found || gate.closed) return;
       world.addRing(found, withRing(data, found));
-      growing = true;
+      frames.grow();
     });
-    // The building editor (editor=1) picks buildings, tries draft settings and moves the camera; it lies in the page that holds this one.
-    if (tiles && view.get('editor') === '1') {
-      let picking = false;
-      const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
-      const bridge = startEditorBridge({ enabled: true, handlers: {
-        pick: on => { picking = on; renderer.domElement.style.cursor = on ? 'crosshair' : ''; },
-        draft: (key, settings, seq) => { if (!world.redraw(key, settings, seq)) bridge.drawn(key, seq, null); },
-        look: (key, camera) => {
-          const spot = world.buildingPoint?.(key);
-          if (!spot || !camera) return;
-          // `camera` is the photo's: bearing of the sight (north 0), distance away, eye height above the ground, height aimed at.
-          const b = camera.bearing * Math.PI / 180, floor = ground(spot[0], spot[2]);
-          const target = new THREE.Vector3(camera.target?.[0] ?? spot[0], floor + camera.aim, camera.target?.[2] ?? spot[2]);
-          const eye = new THREE.Vector3(target.x - Math.sin(b) * camera.away, floor + camera.eye, target.z + Math.cos(b) * camera.away);
-          cameras.focus({ point: [target.x, target.z], baseY: floor }, { target: target.toArray(), eye: eye.toArray(), exact: true });
-          cameras.detailView?.();
-          dirty = true;
-        } } });
-      world.onDrawn((key, seq, use) => { bridge.drawn(key, seq, use); dirty = true; });
-      renderer.domElement.addEventListener('pointerdown', event => {
-        if (!picking) return;
-        const box = boxOf(renderer.domElement);
-        pointer.set((event.clientX - box.left) / box.width * 2 - 1, -((event.clientY - box.top) / box.height * 2 - 1));
-        ray.setFromCamera(pointer, cameras.camera);
-        // Walk along the sight until it goes below the top of what stands there.
-        for (let t = 1; t < 4000; t += 1.5) {
-          const at = ray.ray.at(t, new THREE.Vector3()), top = space.topAt(at.x, at.z);
-          if (at.y < top || at.y < ground(at.x, at.z)) {
-            const found = world.buildingAt(at.x, at.z);
-            if (found) { bridge.picked(found, [at.x, at.y, at.z], world.tileOf(found)); picking = false; event.stopPropagation(); }
-            break;
-          }
-        }
-      }, true);
-      lifetime.defer(bridge.close);
-    }
+    if (tiles && view.get('editor') === '1') buildingEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, gate, lifetime });
     const listBuildings = () => world.buildings?.() ?? [];
     window.__buildings = listBuildings;
     lifetime.defer(() => {
       if (window.__buildings === listBuildings) delete window.__buildings;
     });
-    if (view.get('measure') === '1') {
-      measure = measureRendering(stage, renderer, reflection ? '평면 반사' : '하늘 반사');
-      // Measuring tools read the triangles of each mesh and where the camera is from here.
-      window.__scene = world.scene;
-      window.__timings = () => world.timings?.();
-      window.__ads = () => ads;
-      // Close-up inspection (tools/closeups.mjs): a place's scene point with its ground, the camera, the lens and the picture without the air and grade.
-      window.__point = (latitude, longitude) => { const [x, z] = scenePoint(data.manifest, longitude, latitude); return [x, ground(x, z), z]; };
-      // closeups has already checked the sight line. Use its eye even beyond the ordinary map's 34 m limit.
-      window.__restore = ({ target, offset }) => {
-        const [x, y, z] = target, eye = target.map((v, i) => v + offset[i]);
-        cameras.focus({ point: [x, z], baseY: y - 2 }, { target, eye, exact: true });
-        cameras.detailView();
-        dirty = true;
-      };
-      window.__fov = degrees => cameras.lens(degrees);
-      window.__subject = () => close?.subject ?? null;
-      window.__post = on => { world.film.post(on); dirty = true; };
-      // The sun at another minute of a day ({ day, minute }) without opening the map again; the shadow map follows it.
-      if (tiles?.flyover) window.__flightPose = seconds => {
-        if (!flyover) return;
-        flightStill = seconds !== null;
-        if (flightStill) flyover.at(seconds);
-        dirty = true;
-      };
-      window.__clock = clock => { time = clock; relight(); captionLight = dayTimes[named(time)]; labelSample(); dirty = true; };
-      // A camera as `view()` gives it ({ close, target, offset, zoom }), for pictures framed like another map's. `width` in metres sets the zoom from above.
-      window.__look = ({ width, ...state }) => {
-        if (width) state.zoom = (cameras.camera.right - cameras.camera.left) / width;
-        cameras.restore(state); relight(); dirty = true;
-      };
-      window.__ground = (x, z) => ground(x, z);
-      // The first solid thing on the line from the eye toward the target: its distance and name, or null when the line is open.
-      const sight = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
-      const pieceBox = new THREE.Box3(), pieceMatrix = new THREE.Matrix4(), pieceHit = new THREE.Vector3();
-      window.__blocked = (eye, target) => {
-        from.set(...eye); to.set(...target).sub(from);
-        const far = to.length();
-        sight.set(from, to.normalize()); sight.far = far;
-        // Some batched and instanced parts of the map cannot be ray-tested; they are skipped rather than stopping the test.
-        const hits = [];
-        world.scene.traverseVisible(object => {
-          if (!object.isMesh || object.material?.transparent || !object.geometry?.attributes?.position) return;
-          // A shell seen from inside (a landmark's eave, a canopy) faces away from the eye; both faces count.
-          const materials = [object.material].flat(), sides = materials.map(material => material?.side);
-          for (const material of materials) if (material) material.side = THREE.DoubleSide;
-          let tested = false;
-          try { sight.intersectObject(object, false, hits); tested = true; } catch { /* tested by boxes below */ }
-          // Batched parts that cannot be ray-tested are tested on each piece's box.
-          if (!tested && object.isBatchedMesh) {
-            for (let i = 0; i < object.instanceCount; i++) {
-              let piece;
-              try { piece = object.getGeometryIdAt(i); } catch { continue; }
-              if (piece < 0 || !object.getBoundingBoxAt(piece, pieceBox)) continue;
-              object.getMatrixAt(i, pieceMatrix);
-              pieceBox.applyMatrix4(pieceMatrix.premultiply(object.matrixWorld));
-              const point = sight.ray.intersectBox(pieceBox, pieceHit);
-              if (point) { const distance = point.distanceTo(from); if (distance <= far) hits.push({ distance, object }); }
-            }
-          }
-          materials.forEach((material, i) => { if (material) material.side = sides[i]; });
-        });
-        const hit = hits.sort((a, b) => a.distance - b.distance)[0];
-        // Roofs, tree crowns and recorded walls (the city wall among them) are also tested on the map's own height plans, which every tile fills.
-        let plan = Infinity;
-        for (let part = .02; part < 1; part += .02) {
-          const x = eye[0] + (target[0] - eye[0]) * part, y = eye[1] + (target[1] - eye[1]) * part, z = eye[2] + (target[2] - eye[2]) * part;
-          if (y < space.topAt(x, z) || y < (space.leafAt?.(x, z) ?? -Infinity) || y < ground(x, z) - .3) { plan = far * part; break; }
-        }
-        for (const path of space.walls ?? []) for (let i = 1; i < path.length; i++) {
-          const [ax, az] = path[i - 1], [bx, bz] = path[i], dx = target[0] - eye[0], dz = target[2] - eye[2], ex = bx - ax, ez = bz - az, d = dx * ez - dz * ex;
-          if (Math.abs(d) < 1e-9) continue;
-          const t = ((ax - eye[0]) * ez - (az - eye[2]) * ex) / d, u = ((ax - eye[0]) * dz - (az - eye[2]) * dx) / d;
-          if (t > 0 && t < 1 && u >= 0 && u <= 1 && eye[1] + (target[1] - eye[1]) * t < ground(eye[0] + dx * t, eye[2] + dz * t) + 3.2) plan = Math.min(plan, far * t);
-        }
-        const near = Math.min(hit?.distance ?? Infinity, plan);
-        return near < Infinity ? { away: near, of: far, name: near === hit?.distance ? hit.object.name || hit.object.parent?.name || '' : 'plan' } : null;
-      };
-      window.__view = () => ({ position: cameras.camera.position.toArray(), target: cameras.target.toArray(), zoom: cameras.camera.zoom, ...world.count?.() });
-      labelSample();
-      lifetime.defer(measure.destroy);
-    }
+    const setLight = next => { light.set(next); sample.light(dayTimes[named(next)]); sample.label(); };
+    if (view.get('measure') === '1') measuringHooks({ stage, renderer, world, data, tiles, ground, places, cameras, flight, light, boards, gate, sample, setLight, reflection, lifetime });
     // Any touch or key ends the flight at its goal.
     const land = () => cameras.land();
     for (const kind of ['pointerdown', 'wheel', 'keydown']) {
@@ -436,706 +175,32 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const observer = new ResizeObserver(resize);
     lifetime.defer(() => observer.disconnect());
     observer.observe(stage);
-
-    // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
-    const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => () => { world.lower(step); resize(); dirty = true; }));
-    let margin = growMargin.start, onTime = 0, previous, waited = 0, warmWait = 0;
-    let operationPreview, lockedFlight, nearbyFlight, nearbyFlightTile, nextFlightPrep = 0, battleLoading, veiledAt;
-    function drawFlight(now) {
-      world.fly(flyover.camera, flyover.target, now / 1000);
-      world.film.render(world.scene, flyover.camera, 0, flyover.target);
-      dirty = false;
-    }
-    lifetime.defer(runFrames(now => {
-      if (suspended || primingDisplay) return;
-      if (armoryView) {
-        const { camera, target, view } = armoryView;
-        armoryView.armory.frame(now);
-        world.update(now * .001, camera, reduced, target, false, view);
-        world.film.render(world.scene, camera, 0, target);
-        return;
-      }
-      if (flyover) {
-        const began = performance.now();
-        if (landing) {
-          const { camera, target } = flyover;
-          const finished = descent?.step(now, began);
-          world.fly(camera, target, now / 1000, true, descent ? descent.destination : target);
-          // The shadow map is filled again at the handoff, after the descent.
-          const shadows = renderer.shadowMap.needsUpdate;
-          renderer.shadowMap.needsUpdate = false;
-          world.film.render(world.scene, camera, 0, target);
-          renderer.shadowMap.needsUpdate = shadows;
-          if (finished) { descent.done(); descent = undefined; }
-          return;
-        }
-        // 로딩 막이 덮은 동안에는 보이지 않는 비행을 그리지 않는다. 조각은 계속 만든다.
-        if (veiledAt === undefined && (dirty || flightTime !== undefined)) {
-          if (flightTime !== undefined) {
-            if (flightTime < 0) {
-              flightTime = now;
-              performance.mark('서울 비행 시작');
-            }
-            if (!flightStill) {
-              const seconds = (now - flightTime) / 1000;
-              flyover.at(seconds);
-              if (!lockedFlight && !operationPreview) world.streamFlight(seconds, began + 3);
-            }
-          }
-          drawFlight(now);
-        }
-        if (!lockedFlight && !operationPreview && now >= nextFlightPrep) {
-          nearbyFlight = flightFocus();
-          nearbyFlightTile = world.approach(nearbyFlight);
-          nextFlightPrep = now + 500;
-        }
-        if (!settlingFlight && !flightWarming && !primingBattle) world.prepareFlight(Math.min(began + 13, performance.now() + (flightTime === undefined ? loadingWork : flightWork)));
-        if (!lockedFlight && !flightWarming && (!battleLoading || prepared)) {
-          const id = operationPreview
-            ? operationPreviewTiles.find(id => {
-              const tile = world.flightReady(id);
-              return tile && !tile.flightWarmed;
-            })
-            : nearbyFlightTile;
-          (warmFlightTile(id) ?? (operationPreview ? undefined : warmFlightTile(world.nextFlightTile())))?.catch(console.error);
-        }
-        return;
-      }
-      battle?.trace?.frame(now);
-      const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
-      previous = now;
-      // The light of a running clock and a square of its shadow map take turns. After a frame that was late or left little to spare both wait, seven frames at most.
-      const full = (gap > growMargin.late || worked > roomy) && ++resting < 8;
-      if (!full) { resting = 0; turn++; }
-      if (flowing && !full && turn % 2) flow();
-      casting = !full && turn % 2 === 0;
-      if (battle) battle.step(now);
-      else cameras.update(now);
-      // Water, cars and people move, so every frame is drawn unless motion is reduced.
-      if (veiledAt === undefined && (dirty || !reduced || battle?.redraw)) draw(now);
-      worked = performance.now() - began;
-      if ((growing || tiles) && !cameras.flying && !flightWarming) {
-        if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
-        else if (++onTime >= growMargin.run) [margin, onTime] = [Math.max(growMargin.least, margin - growMargin.narrower), 0];
-        // Under sustained load, keep the next road moving forward one short step at a time.
-        const now = performance.now(), until = began + 16.7 - margin, spare = now < until;
-        const maxWait = battle ? 3 : growMargin.run / 2;
-        waited = spare ? 0 : waited + 1;
-        const deadline = roadDeadline(now, until, waited, battle && world.roadPending);
-        growing = world.grow(deadline, waited >= maxWait);
-        if (waited >= maxWait || deadline > until) waited = 0;
-        dirty = true;
-      }
-      // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.
-      if (tiles?.flyover && !flightWarming && (performance.now() - began < roomy || ++warmWait >= (battle ? 4 : growMargin.run / 2))) {
-        warmWait = 0;
-        const camera = battle?.camera ?? cameras.camera;
-        (warmFlightTile(world.nextFlightTile(), camera) ?? warmFlightPart(camera))?.catch(console.error);
-      }
-    }, undefined, undefined, undefined, (error, retry) => {
+    lifetime.defer(runFrames(frames.frame, undefined, undefined, undefined, (error, retry) => {
       if (retry) stage.dispatchEvent(new CustomEvent('lq:frame-stalled', { detail: { retry, error } }));
     }));
-    function draw(now) {
-      applySize();
-      explored ||= !battle;
-      const camera = battle?.camera ?? cameras.camera, target = battle?.target ?? cameras.target;
-      const reflectionUpdated = world.update(now * .001, camera, reduced, target, casting, battle?.view);
-      route.follow(camera);
-      const near = !battle && close && camera.isPerspectiveCamera;
-      beacon.draw(!battle && (near || still));
-      beacon.tick(reduced ? 1.9 : now * .001);
-      measure?.before();
-      world.beforePicture(camera);
-      if (!flyover) ads?.update(now, camera, reduced, battle?.held);
-      const trace = battle?.trace, filmAt = trace && performance.now();
-      trace?.beginGpu();
-      battle?.drawn.begin();
-      try { world.film.render(world.scene, camera, now * .001, target); }
-      finally { battle?.drawn.end(); trace?.endGpu(); trace?.cost('film', filmAt); }
-      const gunAt = trace && performance.now();
-      battle?.picture();
-      trace?.cost('gunCamera', gunAt);
-      if (!flyover) ads?.measure(now, camera, world.film.picture.depthTexture);
-      if (!battle) markers.draw(camera, active, near);
-      measure?.after(now);
-      dirty = reflectionUpdated;
-      if (!battle && !world.board && last && !reduced) budget.frame(now - last);
-      last = now;
-    }
-    /** The sun that the edge of a building uncovers or hides changes the opening of the lens over a third of a second, and is looked up four times a second. */
-    function easedReach(stage, eye, along, sun) {
-      const now = performance.now();
-      if (now - lookedAt > 250) { sunnyNext = sunReach(stage, eye, along, sun); lookedAt = now; }
-      sunny += (sunnyNext - sunny) * Math.min(1, (now - easedAt) / 330);
-      easedAt = now;
-      return sunny;
-    }
-    function flow() {
-      // The shadow map, the mirrored sky and the lens catch up for a moment after the clock stops.
-      flowing = performance.now() - movedAt < 900;
-      relight(true);
-      dirty = true;
-    }
-    function relight(moving = false) {
-      const { camera, target } = flyover ?? battle ?? cameras;
-      if (!moving && !flyover && !battle) world.keepClear(close && camera.isPerspectiveCamera ? camera.position : undefined, target);
-      const profile = flyover ? flightLight(time) : camera.userData.mapAerial ? sunLight(time, { above: true }) : battle ? battleProfile() : camera.isPerspectiveCamera ? lightShot(space, time, camera.position.toArray(), target.toArray(), close?.sun, moving ? easedReach : undefined) : typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
-      if (!flyover) balanceMapDusk(profile);
-      profile.flowing = moving;
-      if (!moving) { sunny = sunnyNext = profile.lit ?? 1; easedAt = performance.now(); }
-      if (world.board) {
-        // By day, fill the shaded slopes without the continuous map's distance haze.
-        const toward = (value, day) => value + (day - value) * profile.full;
-        profile.sky.intensity = toward(profile.sky.intensity, 1.35);
-        profile.sky.reflect = toward(profile.sky.reflect, .42);
-        profile.sun.intensity = toward(profile.sun.intensity, 5.4);
-      }
-      if (suspended && renderer.getContext().isContextLost()) return;
-      world.light(named(time), profile, ground(target.x, target.z));
-      lastGlow = profile.glow;
-      ads?.light(lastGlow);
-      battle?.light(profile);
-    }
-    function descend(end, focus, duration, first = false) {
-      const { camera, target } = flyover;
-      landing = true;
-      camera.userData.mapAerial = true;
-      const interpolate = flightDescent(camera, target, end, focus, duration);
-      let start, wallStart;
-      return new Promise(done => { descent = { destination: first ? undefined : focus, step(now, wall) {
-        if (start === undefined) {
-          start = now;
-          wallStart = wall;
-          if (first) performance.mark('서울 하강 시작');
-        }
-        return interpolate(Math.min(now - start, wall - wallStart));
-      }, done }; });
-    }
-    let flightOutput, operationPreviewTiles = [], flightWarming, settlingFlight, primingBattle;
-    lifetime.defer(() => flightOutput?.dispose());
-    function warmFlightTile(id, source = flyover.camera) {
-      const tile = world.flightReady(id);
-      if (!tile || tile.flightWarmed) return;
-      flightOutput ??= world.film.warmTarget();
-      const camera = source.clone();
-      camera.userData.flightPreparation = true;
-      const [x, z] = tile.offset, y = ground(x, z);
-      camera.position.set(x, y + world.frame.size * 2 / Math.min(1, camera.aspect), z + 1);
-      camera.lookAt(x, y, z);
-      camera.updateMatrixWorld();
-      flightWarming = world.warmFlightTile(tile, camera, flightOutput, prepare).finally(() => { flightWarming = undefined; });
-      return flightWarming;
-    }
-    function warmFlightPart(camera) {
-      flightOutput ??= world.film.warmTarget();
-      return flightWarming = world.nextFlightPart(camera, flightOutput, prepare)?.finally(() => { flightWarming = undefined; });
-    }
-    async function prepareFlightTile(focus) {
-      const id = world.approach(focus);
-      for (;;) {
-        signal?.throwIfAborted();
-        if (closed) throw new DOMException('지도 준비 중단', 'AbortError');
-        if (flightWarming) await flightWarming;
-        const tile = world.flightReady(id, true);
-        if (tile?.flightWarmed) {
-          await prepared?.prepareMiniMap(tile);
-          break;
-        }
-        const warm = warmFlightTile(id);
-        if (warm) await warm;
-        else await new Promise(resolve => setTimeout(resolve, 32));
-      }
-    }
-    async function beforeDescent(focus, enteringBattle = false) {
-      if (!enteringBattle) {
-        await prepareFlightTile(focus);
-        return finishFlightUploads();
-      }
-      const ids = world.reserveLandingView(focus);
-      try {
-        for (const id of ids) {
-          const [x, z] = world.frame.middle(id);
-          await prepareFlightTile({ x, z });
-        }
-        world.approach(focus);
-        await finishFlightUploads();
-        const ready = ids.filter(id => world.flightReady(id, true)?.flightWarmed);
-        if (ready.length !== ids.length) throw new Error('출발지 주변 지도를 준비하지 못했습니다.');
-        performance.mark('서울 출발지 준비 완료', { detail: { tiles: ready } });
-      } finally { world.reserveLandingView(); }
-    }
-    // Let Metal finish the submitted uploads while the map is still flying.
-    async function finishFlightUploads() {
-      settlingFlight = true;
-      try {
-        await waitForUploads(renderer.getContext(), signal);
-      } finally {
-        settlingFlight = false;
-      }
-    }
-    /** 전투에서 탐색으로 돌아갈 때의 시점. 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
-    function returnView() {
-      const point = battle.point;
-      const offset = battle.camera.position.clone().sub(battle.target);
-      const yaw = Math.atan2(offset.x, offset.z);
-      const target = new THREE.Vector3(point[0], ground(...point), point[1]);
-      const eye = new THREE.PerspectiveCamera(53, battle.camera.aspect, .8, 9500);
-      const x = Math.sin(yaw), z = Math.cos(yaw);
-      let reach = 160, above = 240;
-      for (let metres = 12; metres <= reach; metres += 4) {
-        const dx = target.x + x * metres, dz = target.z + z * metres;
-        const slope = (Math.max(ground(dx, dz), space.topAt(dx, dz)) + 6 - target.y) / metres;
-        if (slope * reach > 360) reach = Math.max(12, Math.min(reach, 360 / slope));
-        above = Math.max(above, Math.min(360, slope * reach));
-      }
-      eye.position.copy(target).add(new THREE.Vector3(reach * x, above, reach * z));
-      return { eye, target };
-    }
-    /** 로딩 막이 덮은 동안 지도를 그리지 않고, 걷히면 비행을 멈춘 자리에서 잇는다. */
-    function veil(on) {
-      if (on) veiledAt ??= performance.now();
-      else if (veiledAt !== undefined) {
-        if (flightTime > 0) flightTime += performance.now() - veiledAt;
-        veiledAt = undefined;
-        dirty = true;
-      }
-    }
-    async function warmBehindCover(start, cover) {
-      if (cover) veil(true);
-      try { await warmBattle(start, cover); }
-      finally { veil(false); }
-    }
-    function warmBattle(start, cover) {
-      return battleLoading ??= (async () => {
-        // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
-        const covered = Boolean(cover), loading = startingBattle;
-        if (covered) startingBattle = true;
-        try {
-        const session = await makeBattle(start);
-        let output;
-        try {
-          cover?.until?.throwIfAborted();
-          output = world.film.warmTarget();
-          session.resize(stage.clientWidth, stage.clientHeight);
-          if (flyover) {
-            if (flightWarming) await flightWarming;
-            primingBattle = true;
-            try {
-              await world.warmBattleScene(session.camera, output, prepare, true);
-              if (flightTime === undefined) {
-                await firstFrame(renderer, world, session.camera, output);
-                await firstFrame(renderer, world, flyover.camera);
-              }
-            }
-            finally { primingBattle = false; }
-          } else await firstFrame(renderer, world, session.camera, output);
-          await session.prepareGpu();
-          if (!flyover || covered) {
-            await whileLoading(progress => session.prepareEntry((key, count) => { progress(); cover?.count?.(key, count); }), cover?.until ?? signal);
-            await waitForUploads(renderer.getContext(), signal);
-          }
-          session.opened(false);
-          lifetime.defer(() => session.destroy());
-          prepared = session;
-        } catch (error) {
-          session.destroy();
-          throw error;
-        } finally { output?.dispose(); }
-        } finally { if (!cover?.until?.aborted) startingBattle = loading; } // 제한에 걸려 멈춘 준비는 늦게 끝나도 로딩 몫을 되살리지 않는다.
-      })().catch(error => { battleLoading = undefined; throw error; });
-    }
-    /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
-    async function warmStaged(onProgress, until) {
-      await checkedPreparation(renderer, () => whileLoading(async progress => {
-        const next = () => { progress(); onProgress?.(); };
-        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until);
-        if (tile) await prepared.prepareMiniMap(tile);
-        const output = world.film.warmTarget();
-        try {
-          // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
-          prepared.previewLights(true);
-          let warming;
-          try { warming = world.warmBattleScene(prepared.camera, output, prepare, false, next); }
-          finally { prepared.previewLights(false); }
-          await warming;
-          world.film.prepareBattle();
-          await waitForUploads(renderer.getContext(), signal);
-          // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
-          await prepare(() => {
-            prepared.previewLights(true);
-            try { world.film.render(world.scene, prepared.camera, 0, prepared.target, output); }
-            finally { prepared.previewLights(false); }
-          });
-          await waitForUploads(renderer.getContext(), signal);
-        } finally { output.dispose(); }
-      }, signal));
-    }
-    let entryLoading, entryAssets;
-    function prepareFlightEntry(onPhase, operationPromise) {
-      if (!flyover || closed) throw new Error('서울 비행을 준비할 수 없습니다.');
-      return entryLoading ??= checkedPreparation(renderer, () => whileLoading(async progress => {
-        const phase = (name, counts) => { progress(); onPhase?.(name, counts); };
-        const together = tiles.battleReady;
-        phase(together ? 'battle' : 'map');
-        const focus = lockedFlight = flightFocus(), start = together && battleSite();
-        const points = [focus, start && { x: start.at[0], z: start.at[1] }].filter(Boolean);
-        try {
-          world.reserveFlightView(points);
-          const [operation] = await Promise.all([operationPromise ?? import('../battle/operation.js'), prepared || together && warmBattle(start)]);
-          signal?.throwIfAborted();
-          entryAssets ??= prepared?.prepareEntry(phase);
-          // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
-          const ids = world.reserveFlightView(points, together && operation?.origin && previewPoint(operation.origin), operation?.defaults);
-          const geometry = async () => {
-            for (const id of ids) {
-              const [x, z] = world.frame.middle(id);
-              await prepareFlightTile({ x, z });
-              progress();
-            }
-          };
-          await Promise.all([entryAssets, geometry(), world.launchReady()]);
-          phase('scene');
-          world.approach(focus);
-          world.fly(flyover.camera, flyover.target, 0);
-          if (prepared) {
-            await world.prepareBattleDetails(prepared.view.tank, prepare, progress);
-            if (operation?.origin) await world.prepareBattleDetails(previewPoint(operation.origin), prepare, progress);
-            prepared.previewLights(true);
-            try { await world.warmBattleScene(prepared.camera, flightOutput, prepare, false, progress); }
-            finally { prepared.previewLights(false); }
-          }
-          // 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다.
-          const preview = flyover.camera.clone();
-          focus.y = ground(focus.x, focus.z);
-          const end = exploreLanding(preview, flyover.target, focus);
-          delete preview.userData.seoulFlight;
-          preview.userData.mapAerial = true;
-          preview.position.copy(end.position);
-          preview.fov = end.fov;
-          preview.lookAt(focus);
-          preview.updateProjectionMatrix();
-          settlingFlight = true;
-          try {
-            world.fly(preview, focus, 0, true);
-            await firstFrame(renderer, world, preview, flightOutput);
-          } finally {
-            world.fly(flyover.camera, flyover.target, 0);
-            settlingFlight = false;
-          }
-          phase('gpu');
-          if (prepared) world.film.prepareBattle();
-          await firstFrame(renderer, world, flyover.camera);
-          primingDisplay = true;
-          try {
-            const frames = await prepareFlightDisplay(drawFlight, finishFlightUploads, signal);
-            performance.mark('서울 비행 화면 제출', { detail: { frames } });
-          } finally {
-            primingDisplay = false;
-          }
-          await world.settleMemory();
-          performance.mark('서울 진입 준비 완료', { detail: { tiles: ids } });
-        } finally {
-          world.reserveFlightView();
-          lockedFlight = undefined;
-        }
-      }, signal));
-    }
-    function previewPoint(at) {
-      const [dx, dz] = roadGrid(tiles.index, tiles.region);
-      return new THREE.Vector3(at[0] + dx, 0, at[1] + dz);
-    }
-    function startPreview(at) {
-      if (!tiles?.battleReady || landing || closed) return;
-      operationPreview = previewPoint(at);
-      const { x, z } = operationPreview;
-      world.approach(operationPreview);
-      if (flyover) operationPreviewTiles = world.reserveLandingView(operationPreview);
-      if (!prepared) warmBattle({ at: [x, z], yaw: Math.PI }).catch(() => {});
-    }
+    lifetime.defer(warm.dispose);
+    const entry = flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode: riding });
     return {
+      /** 지도에 얹은 모드가 내준 함수. 얹지 않은 지도에는 없다. */
+      mode: guest?.page,
+      ...exploreView({ world, ground, cameras, places, marks, light, sample, gate, street: measured('street'), given: measured('eye')?.split(',').map(Number), still }),
       snapshot() {
-        if (suspended) return renderer.domElement;
-        if (flyover) world.film.render(world.scene, flyover.camera, landing ? performance.now() * .001 : 0, flyover.target);
-        else draw(last || 0);
+        const flying = flight.now;
+        if (gate.suspended) return renderer.domElement;
+        if (flying) world.film.render(world.scene, flying.camera, flight.landing ? performance.now() * .001 : 0, flying.target);
+        else frames.redraw();
         return renderer.domElement;
       },
-      get battleReady() { return Boolean(prepared); },
-      suspend(on) { suspended = on; dirty = true; },
-      get flyingOver() { return Boolean(flyover); },
-      prepareFlightEntry,
-      /** 작전 화면의 무장고. 전투를 아직 만들지 않았으면 출격 때 만드는 것을 먼저 만들어 같은 것을 쓴다. 닫을 때 끝난다. */
-      async openArmory(at, cover) {
-        if (!tiles || closed || battle) return;
-        const spot = previewPoint(at), start = { at: [spot.x, spot.z], yaw: Math.PI };
-        try {
-          if (flyover && !prepared) world.reserveLandingView(spot);
-          if (!prepared) await warmBehindCover(start, cover);
-          if (flyover) await beforeDescent(spot, true);
-          else await world.prepareBattle(start.at, () => {});
-          prepared.position(start);
-          await world.prepareBattleDetails(prepared.view.tank, prepare);
-        } finally { cover?.close(); }
-        const session = prepared;
-        session.previewLights(true);
-        armoryView = session;
-        try { await session.armory.open({ tabs: true }); }
-        finally {
-          armoryView = undefined;
-          session.previewLights(false);
-          world.approach(operationPreview ?? spot);
-          dirty = true;
-        }
-      },
-      startFlight() { if (flyover) flightTime = -1; },
-      previewOperation: startPreview,
-      clearOperationPreview() {
-        operationPreview = undefined;
-        if (operationPreviewTiles.length) world.reserveLandingView();
-        operationPreviewTiles = [];
-        nextFlightPrep = 0;
-        world.approach?.();
-      },
-      async leaveFlight() {
-        if (!flyover) return;
-        const { camera, target } = flyover;
-        const focus = lockedFlight = flightFocus();
-        await battleLoading?.catch(() => {});
-        await beforeDescent(focus);
-        focus.y = ground(focus.x, focus.z);
-        const end = exploreLanding(camera, target, focus);
-        await descend(end, focus, undefined, true);
-        performance.mark('서울 하강 완료');
-        world.approach();
-        world.releaseLaunch();
-        flyover = undefined;
-        landing = false;
-        lockedFlight = undefined;
-        cameras.adopt(camera, target, true);
-        relight();
-      },
-      resumeFlight() {
-        if (!flyover) return;
-        descent = undefined;
-        lockedFlight = operationPreview = undefined;
-        world.approach();
-        landing = false;
-        flyover.camera.userData.seoulFlight = true;
-        delete flyover.camera.userData.mapAerial;
-        dirty = true;
-      },
-      async enterFlight() {
-        if (!tiles?.flyover || flyover || battle) return;
-        const next = makeFlyover(world.frame);
-        next.resize(stage.clientWidth, stage.clientHeight);
-        suspended = true;
-        try {
-          await world.warmFlight(next);
-          flyover = next;
-          entryLoading = undefined;
-          world.approach(flightFocus());
-          flightTime = undefined;
-          cameras.release();
-          resize();
-          relight();
-          await firstFrame(renderer, world, next.camera);
-          dirty = true;
-        } finally { suspended = false; }
-      },
-      /** 주소로 바로 연 탐색 지도도 로딩에서 전투까지 준비한다. 뒤에 투입할 때 셰이더와 모형을 새로 만들지 않는다. */
-      async prepareBattle() {
-        if (prepared || flyover || !tiles?.battleReady) return;
-        const start = battleSite();
-        // 로딩 막 뒤에서는 지도를 그리지 않는다. 준비하느라 늦은 프레임을 느린 기기로 세어 화질을 내리지 않게 한다.
-        veil(true);
-        startingBattle = true;
-        // 기다림이 끝나면 하던 준비도 멈춘다. 늦게 온 응답이 탐색 도중에 전투를 만들지 않게 한다.
-        const halt = new AbortController(), until = halt.signal, leave = () => halt.abort(signal.reason);
-        signal?.addEventListener('abort', leave, { once: true });
-        try {
-          await whileLoading(async progress => {
-            let reached;
-            await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until);
-            await warmBattle(start, { count: progress, until });
-            until.throwIfAborted();
-            await warmStaged(progress, until);
-          }, signal, document, 90000);
-        } finally {
-          halt.abort();
-          signal?.removeEventListener('abort', leave);
-          world.releaseBattleView();
-          startingBattle = false;
-          veil(false);
-        }
-      },
-      async stageBattle(center, progress, operation, cover) {
-        const start = operation ? operationStart(operation, tiles.index, tiles.region) : battleSite(center);
-        const pose = flyover ? undefined : cameras.state;
-        let focus, end;
-        if (flyover) {
-          const [x, z] = start.at;
-          focus = lockedFlight = new THREE.Vector3(x, 0, z);
-          if (!prepared) {
-            // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
-            if (cover) world.reserveLandingView(focus);
-            await warmBehindCover(start, cover);
-          }
-          cover?.close();
-          await beforeDescent(focus, true);
-          focus.y = ground(x, z);
-          end = { position: focus.clone().add(new THREE.Vector3(-160 * Math.sin(start.yaw), 150, -160 * Math.cos(start.yaw))), fov: 48 };
-        } else {
-          if (!prepared) prepareBattleModels()?.catch(() => {});
-          await world.prepareBattle(start.at, progress);
-        }
-        progress(.66);
-        if (!prepared) await warmBehindCover(start, cover);
-        prepared.position(start, pose);
-        if (operation) prepared.deploy(operation);
-        if (focus) {
-          await world.prepareBattleDetails(prepared.view.tank, prepare);
-          prepared.previewLights(true);
-          settlingFlight = true;
-          try { await world.warmBattleScene(prepared.camera, flightOutput, prepare); }
-          finally { prepared.previewLights(false); settlingFlight = false; }
-          world.film.prepareBattle();
-          await finishFlightUploads();
-          await descend(end, focus, undefined, true);
-          await descend(prepared.camera, prepared.target, 550);
-          performance.mark('서울 하강 완료');
-        } else {
-          await warmStaged();
-        }
-        progress(1);
-      },
-      get recoveryStart() { return battle?.recoveryStart; },
-      get tankPoint() { return battle?.point; },
-      abortSortie() { return battle?.abortSortie(); },
-      /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
-      async resortie(operation) {
-        if (!battle) return;
-        battle.dispose();
-        battle = undefined;
-        try { await this.stageBattle(undefined, () => {}, operation); }
-        finally { this.setBattle(true); this.beginBattle(); }
-      },
-      /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
-      async stageExplore(progress) {
-        const { eye, target } = returnView(), output = world.film.warmTarget();
-        for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
-        eye.lookAt(target);
-        eye.updateMatrixWorld();
-        const withoutBattle = work => {
-          battle.previewLights(false);
-          try { return work(); }
-          finally { battle.previewLights(true); }
-        };
-        try {
-          const made = await world.prepareExploreDetails(eye.position, prepare);
-          await withoutBattle(() => world.warmExplore(eye, output, prepare, explored ? made : undefined));
-          progress(.66);
-          await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
-          await waitForUploads(renderer.getContext(), signal);
-        } finally { output.dispose(); }
-        progress(1);
-      },
-      setBattle(on) {
-        modeSize = true;
-        ads?.changeMode();
-        if (on) {
-          flyover = undefined;
-          landing = false;
-          lockedFlight = undefined;
-          world.approach();
-          cameras.release();
-          battle = prepared;
-          close = undefined;
-          battle.advertise(ads?.ground?.field);
-          battle.enter();
-          gatherLights(renderer, world, battle.camera);
-        } else {
-          const { eye, target } = returnView();
-          battle.dispose();
-          battle = undefined;
-          world.releaseLaunch();
-          cameras.adopt(eye, target);
-          cameras.camera.layers.enable(unitLayer);
-          gatherLights(renderer, world, cameras.camera);
-        }
-        dirty = true;
-        relight();
-      },
-      /** 전투의 첫 그림이 나온 다음 장에 조작 화면을 펴고 전투를 시작한다. */
-      beginBattle() { battle?.activate(); },
-      mix(on, seconds) { prepared?.mix(on, seconds); },
-      focus(place) {
-        active = place.id;
-        close = undefined;
-        if (place.live) beacon.hide();
-        else beacon.show(place.point);
-        captionPlace = place.title;
-        captionCamera = '전체';
-        const requested = Object.hasOwn(world.streetViews, street) && world.streetViews[street];
-        const preset = requested || world.streetViews.corner;
-        const above = ([x, y, z]) => [x, ground(x, z) + y, z];
-        cameras.focus(place, given ? { eye: above(given.slice(0, 3)), target: above(given.slice(3)) } : place.id === 'terminal' ? preset : undefined);
-        relight();
-        labelSample();
-      },
-      reset() {
-        captionPlace = '전체';
-        captionCamera = '전체';
-        cameras.reset();
-        relight();
-        labelSample();
-      },
-      zoom: cameras.zoom,
-      /** On a map of tiles: shows another neighbourhood and its places without opening the map again. */
-      moveTo(places, [x, z]) {
-        markers.dispose();
-        world.places(places);
-        for (const place of places) if (place.point) place.baseY = ground(...place.point);
-        markers = makeMarkers(stage, places, select, renderer.domElement);
-        active = undefined;
-        close = undefined;
-        route.show();
-        beacon.hide();
-        cameras.moveTo([x, z]);
-        relight();
-      },
+      suspend(on) { gate.suspend(on); gate.mark(); },
+      get flyingOver() { return Boolean(flight.now); },
+      prepareFlightEntry: entry.prepare, leaveFlight: entry.leave, enterFlight: entry.enter, startFlight: flight.start, resumeFlight: flight.resume,
       tiled: Boolean(tiles),
-      /** The camera as it is now, and back to such a camera. */
-      view: () => cameras.state,
-      restore(state) {
-        cameras.restore(state);
-        relight();
-      },
       /** Where the camera looks on the ground, in the scene's metres. */
-      looking() { const { x, z } = flyover?.target ?? cameras.target; return [x, z]; },
-      refresh() { dirty = true; },
-      route(points) {
-        route.show(points);
-        dirty = true;
-      },
-      detailView() {
-        captionCamera = '근접';
-        cameras.detailView();
-        relight();
-        if (!still) cameras.arrive();
-        labelSample();
-      },
-      light(next) {
-        time = next;
-        relight();
-        dirty = true;
-        captionLight = dayTimes[named(time)];
-        labelSample();
-      },
-      /** The clock moved a little: the next picture takes the new light, without opening the shot again. */
-      flow(next) {
-        time = next;
-        flowing = true;
-        movedAt = performance.now();
-      },
+      looking() { const { x, z } = flight.now?.target ?? cameras.target; return [x, z]; },
+      /** 그 자리에서 사람이 서는 높이. */
+      height: (x, z) => world.travelAt(x, z),
+      refresh: gate.mark,
+      light: setLight, flow: light.move,
       destroy: lifetime.close,
     };
   } catch (error) {

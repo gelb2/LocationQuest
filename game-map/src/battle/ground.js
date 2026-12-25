@@ -8,7 +8,7 @@ import { containsAt } from '../mapped/polygon-coverage.js';
 import { waterLevel } from '../mapped/water-level.js';
 import { river } from './han.js';
 import { groundGrid } from './ground-grid.js';
-import { underDeck } from './bridge-route.js';
+import { underDeck } from './deck-gap.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
@@ -68,7 +68,7 @@ export function wireGround(world) {
         },
         hanAt(x, z) { return at(x, z)?.sourceId === river; },
         wetAt(x, z) { const item = at(x, z); return !item ? 0 : item.role === 'surface' || item.sourceId === river || areas.get(item) > wideBrook ? 1 : 2; },
-        level(x, z) { level ??= waterLevel(tile.data); return level(x, z); },
+        level(x, z) { level ??= waterLevel(tile.data, tile.riverLevel, tile.water); return level(x, z); },
       });
     }
     return grid;

@@ -64,7 +64,7 @@ test('휴대전화 방송 검사는 미완성 원문, 잘림, 조작부 겹침, 
   const rect = (x, top, width, height) => ({ x, top, width, height, right: x + width, bottom: top + height, chars: 1 });
   const view = {
     width: 360, height: 780, text: argosCopy().radio.NEWS_INTRO_WASHINGTON.text, clipped: false, ink: [], phone: true,
-    log: rect(12, 10, 112, 85), radio: rect(82, 103, 146, 194), records: rect(12, 101, 60, 44),
+    log: rect(12, 10, 112, 85), radio: rect(82, 103, 146, 194), pause: rect(12, 101, 60, 44),
     map: rect(264, 58, 84, 84), cam: rect(264, 154, 84, 84), music: rect(236, 246, 44, 44),
     time: rect(292, 246, 56, 44), status: rect(70, 550, 220, 42), target: rect(280, 630, 52, 52),
   };
@@ -72,7 +72,7 @@ test('휴대전화 방송 검사는 미완성 원문, 잘림, 조작부 겹침, 
   assert.throws(() => checkBroadcast({ ...view, text: view.text.slice(0, -1) }));
   assert.throws(() => checkBroadcast({ ...view, clipped: true }));
   assert.throws(() => checkBroadcast({ ...view, radio: rect(82, 103, 146, 690) }));
-  for (const name of ['log', 'records', 'map', 'cam', 'music', 'time', 'status']) {
+  for (const name of ['log', 'pause', 'map', 'cam', 'music', 'time', 'status']) {
     assert.throws(() => checkBroadcast({ ...view, [name]: rect(227, 296, 44, 44) }));
   }
   assert.throws(() => checkBroadcast({ ...view, ink: ['battle-lock'] }));

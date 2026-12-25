@@ -94,10 +94,10 @@ Following the user's instruction of 2026-12-24, the Seoul exploration map has si
 - **Viewing a course.** Choosing a course closes the panel and moves the map to the first place. A yellow line shows the walk, and numbered markers show the places. Previous, `2/7 운현궁` (place 2 of 7, Unhyeongung), next, and end take the place of the button. Pressing the middle opens the list of places on that course. Pressing a marker on the map also goes to that place.
 - **Ending.** Pressing end, choosing another region or a place from the place list, or going to the 2D map, a battle, or the home screen removes the line and numbers and brings back the region's place markers. Ending by itself does not move the camera. Turning on the player's position keeps the course open.
 - **Address.** The course and place being viewed are kept in the address as `course` and `stop`, and the position as `at`. Opening that address shows the same place. Going back to another screen and then forward opens the same place again. Ending the course removes them.
-- **When files arrive.** The course list and every walk arrive with the map during loading. No course file is requested after a button is pressed. Map tiles around the new position arrive the same way as when the map is dragged.
+- **When files arrive.** The course list and every walk arrive with the map during loading. No course file is requested after a button is pressed. Map tiles around the new position arrive the same way as when the map is dragged. To fit the walk to tiles that arrive late, the map reads the ground height along the walk once a second while a course is open, and lays the walk again only when a height has changed by more than 5cm. This timer does not exist when no course is open or during a battle.
 - **Size.** Buttons are at least 44px. On landscape phone screens of 746×420 and 755×297, the controls do not overlap the place name, music, clock, or map control icons.
 
-[Course rules](../QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses) · [Screen code](../../game-map/src/explore/courses/view.js)
+[Course rules](../QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses) · [Screen code](../../game-map/src/explore/courses/view.js) · [Screen check](../../verification/check-course-screens.mjs)
 
 ## Service screens
 
@@ -123,6 +123,10 @@ These are the screens participants see while the game is paused, following the u
 | Paused screens | URLs for sign-up, sign-in, rankings, AI chat, phone check, missions and program participation | `화면을 찾을 수 없습니다` (Page not found) and `첫 화면으로` (Back to home). |
 
 Use the same colors and flat buttons for the game map's buttons, titles, panels and initial selection dialog. Keep the map artwork and markers as they are ([Map layout](../../game-map/src/chrome.css)). While the game is paused, the map's top bar shows the same links as the site: `경기도 광주시` (Gwangju-si, Gyeonggi-do), `서울시` (Seoul) and `내 코스` (My Courses). The panel's course button appears only when the map was opened from the participant's own personal course. When the game is active, `지도` (Map) in the top bar opens the map of the current city.
+
+Turning on `내 위치` (My location) shows the player's position and the walking route. Pressing it again stops location updates and removes both. If location permission is off, the button turns off and a message asks the player to allow location in the browser settings. If no signal arrives, the map says so once and keeps looking. If the signal is lost after the position is shown, the last position stays. The messages are in four languages. [My location](../../game-map/src/mapped/my-location.js)
+
+The close button of the place panel stays at the top of the panel however far the list is scrolled. [Panel styles](../../game-map/src/explore.css) · [Check](../../verification/check-explore-move.mjs)
 
 ## Motion and screen review
 

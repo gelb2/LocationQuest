@@ -1,7 +1,7 @@
 // 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubeStore, youtubeTrack } from '../../game-mode/src/ui/youtube-link.mjs';
 import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../../game-mode/src/ui/user-files.mjs';
@@ -109,7 +109,7 @@ test('지도와 게임 모드의 보안 정책은 기기 파일의 blob 소리�
 
 test('영상 칸은 200px 이상이고, 음악이 효과음 장치를 쓰거나 줄이지 않는다', () => {
   assert.match(read('../../game-mode/src/ui/music-player.css'), /\.music-video iframe\{[^}]*height:200px/);
-  for (const file of ['music-player.js', 'local-file.js', 'video-frame.js']) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
+  for (const file of ['music-player.js', 'local-file.js', 'video-frame.js', ...readdirSync(new URL('../../game-mode/src/ui/music-player/', import.meta.url)).map(name => 'music-player/' + name)]) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
 });
 
 class Element extends EventTarget {
@@ -122,6 +122,7 @@ class Element extends EventTarget {
   replaceChildren(...items) { this.children = items; }
   remove() { this.removed = true; if (this.parent) this.parent.children = this.parent.children.filter(each => each !== this); }
   setAttribute(name, value) { this[name] = value; }
+  getAttribute(name) { return this[name] ?? null; }
   focus() {}
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, width: 304, height: 243 }; }
   querySelector(selector) {
@@ -293,6 +294,44 @@ test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉
   assert.ok(seat.top + 100 <= panel.top || seat.left + 300 <= panel.left || seat.left >= panel.right, JSON.stringify(seat));
 });
 
+test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함께 바뀐다', async t => {
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { key, dock, adding, rows, paste, note } = await player(t);
+  document.body.dataset.battle = 'seoul';
+  give(t, { dispatchEvent: event => window.dispatchEvent(event) });
+  const play = dock.querySelector('[data-do=play]'), mode = dock.querySelector('[data-do=mode]');
+  const all = node => [node, ...node.children.flatMap(all)];
+  document.querySelectorAll = selector => {
+    const name = { '[data-say]': 'say', '[data-say-label]': 'sayLabel' }[selector];
+    return name ? [key, dock, note, play, mode, title, ...all(dock.querySelector('.music-list'))].filter(node => node.dataset[name] !== undefined) : [];
+  };
+  const title = dock.querySelector('.music-title');
+  click(key);
+  paste('youtu.be/' + ID);
+  paste('없는 주소');
+  const read = () => [...adding.children.slice(0, 2).map(node => node.textContent), adding.children[2].children[1].textContent, adding.children[2].children[0]['aria-label'],
+    key['aria-label'], play['aria-label'], mode['aria-label'], note.textContent, rows().at(-1).children[0].textContent, title.textContent, ...rows().at(-1).children.slice(1).map(node => node['aria-label'])];
+  const korean = read();
+  assert.ok(korean.filter(text => /[가-힣]/.test(text)).length >= 11, JSON.stringify(korean));
+  try {
+    for (const tongue of ['en', 'ja', 'de']) {
+      await speak(tongue);
+      const now = read();
+      assert.ok(now.every(text => text && !/[가-힣]/.test(text)), tongue + ' ' + JSON.stringify(now));
+    }
+    // 탐색으로 나가면 한국어로, 다시 들어오면 고른 언어로 적는다.
+    const german = read();
+    delete document.body.dataset.battle; turnBoth();
+    assert.deepEqual(read(), korean);
+    await speak('ja');
+    assert.deepEqual(read(), korean, '탐색에서는 언어가 바뀌어도 한국어다');
+    await speak('de');
+    document.body.dataset.battle = 'seoul'; turnBoth();
+    assert.deepEqual(read(), german);
+  } finally { await speak('ko'); }
+  assert.deepEqual(read(), korean);
+});
+
 /** 계정 화면에서 이름(className)이 같은 것을 모두 찾는다. */
 const within = (node, name) => [...node.className === name ? [node] : [], ...node.children.flatMap(child => within(child, name))];
 /** 클라이언트 ID가 있는 플레이어의 계정 화면. `answers` 는 가짜 API 응답, `asked` 는 나간 요청. */
@@ -334,6 +373,38 @@ test('새로 연 화면의 연결 끊기는 저장한 목록을 지우고 구글
   assert.equal(rows().length, tracks.length);
   assert.match(within(view, 'music-account-note')[0].textContent, /권한 관리에서 거두세요/);
   assert.equal(within(view, 'music-account-revoke')[0].href, 'https://myaccount.google.com/permissions');
+});
+
+test('유튜브 계정 화면은 전투에서만 고른 언어로 적는다', async t => {
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { key, view, show } = await accountPlayer(t, { items: [{ kind: 'playlist', id: LIST, title: '계정 목록', account: Date.now() }] });
+  give(t, { dispatchEvent: event => window.dispatchEvent(event) });
+  document.querySelectorAll = () => [];
+  const read = () => ['music-account-back', 'music-account-off', 'music-account-on'].map(name => within(view, name)[0].textContent);
+  click(key);
+  await show();
+  try {
+    await speak('en');
+    assert.ok(read().every(text => /[가-힣]/.test(text)), JSON.stringify(read()));
+    document.body.dataset.battle = 'seoul'; turnBoth();
+    assert.ok(read().every(text => !/[가-힣]/.test(text)), JSON.stringify(read()));
+    delete document.body.dataset.battle; turnBoth();
+    assert.ok(read().every(text => /[가-힣]/.test(text)));
+  } finally { await speak('ko'); }
+});
+
+test('휴대폰 영상 칸의 목록 단추 글자는 고른 언어를 따른다', async t => {
+  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { title } = await player(t), css = read('./battle/battle.css');
+  give(t, { dispatchEvent: event => window.dispatchEvent(event) });
+  document.querySelectorAll = () => [];
+  assert.match(css, /\.music-title::after \{ content: attr\(data-list\)/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /content: ?['"][^'"]*[가-힣]/);
+  assert.equal(title.dataset.list, '목록');
+  document.body.dataset.battle = 'seoul'; turnBoth();
+  try {
+    for (const tongue of ['en', 'ja', 'de']) { await speak(tongue); assert.ok(title.dataset.list && !/[가-힣]/.test(title.dataset.list), tongue); }
+  } finally { await speak('ko'); }
 });
 
 test('계정 화면을 다시 읽으면 비공개 목록과 좋아요 목록의 영상 번호와 날짜를 함께 새로 적는다', async t => {

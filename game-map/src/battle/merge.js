@@ -3,7 +3,7 @@
 // 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
 import * as T from 'three';
 import { MeshStandardMaterial, registerLit } from './three.js';
-import { castLayer } from './host.js';
+import { castLayer } from '../shared/unit-layers.js';
 import { dropVertices } from '../webgl-resources.js';
 
 const rowTexels = 4, rows = 512;
@@ -113,6 +113,11 @@ export function twin(material) {
   own.customProgramCacheKey = material.customProgramCacheKey;
   return own;
 }
+
+/** 불빛의 세기를 `from()` 재질에서 읽게 한다. 전투가 화면에 없는 탐색에서도 시각에 따라 원본과 함께 켜지고 꺼진다. */
+export const litAs = (material, from) => Object.defineProperty(material, 'emissiveIntensity', { configurable: true, get: () => from().emissiveIntensity });
+/** 원본과 함께 켜지고 꺼지는 쌍둥이. */
+export const litTwin = material => litAs(twin(material), () => material);
 
 /** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
 export function rollingMaterial(material) {

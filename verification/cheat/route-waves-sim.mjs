@@ -1,7 +1,10 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 브라우저 없이 서울 지도 조각으로 짧은 길을 여러 회차 돌며 지상과 공중의 등장·격파·거둠을 따로 센다.
 // 실제 모듈: roads.js, waves.js, road-spawn.js, road-net.js, roads-worker.js, 목적지 도로망. 모형·화면·적의 사격은 흉내만 낸다.
-// 사용: node --max-old-space-size=1536 verification/cheat/route-waves-sim.mjs --plan=short --laps=4 --seed=2 [--from=0 --to=1 --kill=1.2 --limit=110]
+// 사용: node --max-old-space-size=1536 verification/cheat/route-waves-sim.mjs --plan=short --laps=4 --seed=2 [--from=0 --kill=1.2 --limit=110]
+//       한곳에 서서 버티기: --stand=x,z 나 --stand=2400m(출발점에서 달린 거리) --until=300 (게임 시각 초)
+// 적 객체는 게임처럼 기종마다 거둔 것을 다시 쓴다. 다시 쓸 때 비우는 값은 게임의 코드(enemies/station.js)가 정한다.
+//       --keep=1 은 그 값을 비우지 않아, 다시 나온 적이 옛 길로 가던 결함을 되살린다.
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 import { createHash } from 'node:crypto';
@@ -13,6 +16,7 @@ const killEvery = Number(option.kill ?? 1.2), limit = Number(option.limit ?? 110
 // 이 게임 시각(초) 뒤 첫 도로 요청에 답하지 않는다. 작업 스레드가 오류를 내거나 답을 잃은 경우다.
 const silent = Number(option.silent ?? Infinity);
 let swallowed = false;
+const until = Number(option.until ?? Infinity);
 const dt = .05, speed = 8.4;
 
 const stub = 'data:text/javascript,' + encodeURIComponent(`
@@ -22,10 +26,16 @@ const stub = 'data:text/javascript,' + encodeURIComponent(`
   export const tankRoot = { position: new THREE.Vector3(), rotation: { y: 0 } };
   export const foeOf = () => undefined, seesFoe = e => field.sees(e);
   export const FCS_SPECS = { main: { minRange: 14, maxRange: 148 } }, enemies = [], crushedWrecks = [], enemyGroup = {};
+  // 거둔 적 객체. 기종마다 마지막에 돌아온 것을 먼저 쓴다(battle/unit-copy.js).
+  export const returned = new Map(), renew = { count: 0 };
+  export const release = e => { if (!returned.has(e.spec.id)) returned.set(e.spec.id, []); returned.get(e.spec.id).push(e); };
   let seq = 1;
   function make({ kind, spec, x, y, z, rotY = 0, ...rest }) {
-    const e = { id: seq++, kind, spec, alive: true, hp: 1, maxHp: 1, aimY: 1.5, radius: kind === 'heavy' ? 4 : 3, hullRock: 0,
-      root: { position: new THREE.Vector3(x, y ?? 0, z), rotation: new THREE.Euler(0, rotY, 0), visible: true }, ...rest };
+    const old = returned.get(spec.id)?.pop(), e = old ?? { root: { position: new THREE.Vector3(), rotation: new THREE.Euler() } };
+    if (old) renew.count++;
+    renew.state(e, x, z);
+    Object.assign(e, { id: seq++, kind, spec, alive: true, hp: 1, maxHp: 1, aimY: 1.5, radius: kind === 'heavy' ? 4 : 3, hullRock: 0, stationary: false }, rest);
+    e.root.position.set(x, y ?? 0, z); e.root.rotation.set(0, rotY, 0); e.root.visible = true;
     enemies.push(e);
     return e;
   }
@@ -43,16 +53,19 @@ const stub = 'data:text/javascript,' + encodeURIComponent(`
   export const spawnSprite = () => {};
 `);
 const stage = await import(stub);
-const { field, camera, tankRoot, enemies } = stage;
+const { field, camera, tankRoot, enemies, release } = stage;
 registerHooks({
   resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/battle/roads.js') && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|^\.\/scene\.js$/.test(id))
+    if (/\/battle\/roads(\.js|\/)/.test(context.parentURL) && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|\/scene\.js$/.test(id))
       return { shortCircuit: true, url: stub };
+    // 다시 쓰는 적을 비우는 코드가 읽는 시각도 이 모의의 것이다.
+    if (context.parentURL?.endsWith('/enemies/station.js') && id.endsWith('/field/hook.js')) return { shortCircuit: true, url: stub };
     return next(id, context);
   },
 });
 const load = path => import(new URL(path, root));
 const { wireRoads } = await load('src/battle/roads.js');
+stage.renew.state = option.keep ? () => {} : (await load('../game-mode/src/enemies/station.js')).renewState;
 const { readRoads } = await load('src/battle/navigation-data.js');
 const { cityGraph, routeLegs, roadOrigin } = await load('src/battle/navigation-graph.js');
 const { tileFrame } = await load('src/mapped/tile-index.js');
@@ -150,12 +163,25 @@ function cell(x, z) {
 }
 const some = (name, x, z) => { for (const tile of field.tiles.values()) for (const s of tile[name]) if (within(s, x, z) && inside(s, x, z)) return true; return false; };
 
+// 우리 전차에서 적이 보이는지. 간격과 높이는 게임(battle/field.js 의 sees)과 같다.
+const eye = new camera.position.constructor(), way = new camera.position.constructor();
+function sees(e) {
+  if (e.isJet) return true;
+  if (e.seenAt === undefined || field.tick - e.seenAt >= 8) {
+    e.seenAt = field.tick + e.id % 3;
+    eye.copy(tankRoot.position); eye.y += 5.2;
+    way.copy(e.root.position); way.y += e.aimY + 1.1; way.sub(eye);
+    const reach = way.length();
+    e.seen = field.march(eye, way.divideScalar(reach || 1), reach - 1.5) === Infinity;
+  }
+  return e.seen;
+}
 const stats = { noSpawn: 0, retired: 0, lost: 0, stuck: 0 };
 Object.assign(field, {
   seed, clock: 0, tick: 0, stats, tiles: new Map(), tour: { fight: true },
   ready2: (x, z) => Boolean(tileOfPoint(x, z)), height: () => 0, land: () => 0, water: (x, z) => some('water', x, z) ? 1 : 0,
   deckAt: (x, z) => some('bridges', x, z) ? (field.deckTop = 0, {}) : undefined,
-  cellOf: cell, near: (x, z) => cell(x, z), gap, sees: () => true, note: () => {}, onFall: () => {},
+  cellOf: cell, near: (x, z) => cell(x, z), gap, sees, note: () => {}, onFall: () => {},
   travelYaw: () => tankRoot.rotation.y, driven: () => false, onSpawn: e => count(enemies.at(-1), 'spawned'),
   march(from, dir, reach) {
     for (let t = 1; t < reach; t += 3) {
@@ -182,11 +208,35 @@ field.unitAvailability = spec => {
   for (const w of wrecked) if (w.spec === spec) used++;
   return used >= capacity[kindOf.get(spec.id)] ? 'pool' : undefined;
 };
+// 가야 하는데 1.5m 를 못 벗어난 지상 적의 시간. 8초가 넘으면 걸린 것으로 센다. 쏘려고 멈춘 적과 길 끝에 와서 줄을 선 적은 빼고, 앞차를 기다리는 시간은 넣는다.
+const jam = { seconds: 0, longest: 0, times: 0, ground: 0, overlap: 0, overlapLongest: 0, worst: [] }, marks = new Map(), pairs = new Map();
+function watchJams() {
+  const live = enemies.filter(e => e.alive && side(e) === 'ground');
+  jam.ground += live.length * dt;
+  for (const e of live) {
+    const p = e.root.position, d = Math.hypot(p.x - tankRoot.position.x, p.z - tankRoot.position.z), { nav } = e;
+    let m = marks.get(e.id);
+    if (!m) marks.set(e.id, m = { x: p.x, z: p.z, at: field.clock });
+    const free = d <= (e.pace > 1 ? Math.min(45, e.standoff) : e.standoff) && sees(e) || nav?.none || nav?.parked || nav?.path && nav.i >= nav.path.length;
+    if (free || Math.hypot(p.x - m.x, p.z - m.z) > 1.5) { m.x = p.x; m.z = p.z; m.at = field.clock; m.row = undefined; }
+    const held = field.clock - m.at;
+    if (held > 8) {
+      if (!m.row) { jam.times++; jam.seconds += held; row.jammed += held - dt; jam.worst.push(m.row = { kind: e.kind, clock: Math.round(field.clock), at: [Math.round(p.x), Math.round(p.z)], away: Math.round(d) }); } else jam.seconds += dt;
+      m.row.seconds = Math.round(held); m.row.wall = +Math.min(99, ...field.near(p.x, p.z).filter(b => b.state === 'intact').map(b => gap(b, p.x, p.z))).toFixed(1);
+      row.jammed += dt; row.jamLongest = Math.max(row.jamLongest, held);
+      jam.longest = Math.max(jam.longest, held);
+    }
+    for (const o of live) if (o.id < e.id && Math.hypot(o.root.position.x - p.x, o.root.position.z - p.z) < 4.5) {
+      const key = o.id + '-' + e.id, long = (pairs.get(key) ?? 0) + dt;
+      pairs.set(key, long); jam.overlap += dt; row.overlap += dt; jam.overlapLongest = Math.max(jam.overlapLongest, long);
+    }
+  }
+}
 const side = e => e.kind === 'heavy' || e.kind === 'light' ? 'ground' : 'air';
 const fresh = () => ({ spawned: 0, killed: 0, retired: 0 });
 const rows = [];
 let row;
-function open(lap) { row = { lap, ground: fresh(), air: fresh(), seconds: 0, lastGround: field.clock, groundQuiet: 0, airQuiet: 0, lastAir: field.clock }; rows.push(row); }
+function open(lap) { row = { lap, ground: fresh(), air: fresh(), seconds: 0, lastGround: field.clock, groundQuiet: 0, airQuiet: 0, lastAir: field.clock, jammed: 0, jamLongest: 0, overlap: 0 }; rows.push(row); }
 function count(e, name) {
   row[side(e)][name]++;
   if (name === 'spawned') row[side(e) === 'ground' ? 'lastGround' : 'lastAir'] = field.clock;
@@ -216,7 +266,17 @@ async function stream() {
 const began = Date.now();
 let viewYaw, killAt = 0, stoppedEarly = false;
 const holes = [];
-const at = legs[startLeg][0];
+/** 길을 따라 `metres` 만큼 달린 자리. */
+function along(metres) {
+  for (const path of legs) for (let i = 1; i < path.length; i++) {
+    const [ax, az] = path[i - 1], [bx, bz] = path[i], long = Math.hypot(bx - ax, bz - az);
+    if (metres <= long) return [ax + (bx - ax) * metres / long, az + (bz - az) * metres / long];
+    metres -= long;
+  }
+  return legs.at(-1).at(-1);
+}
+const stand = option.stand?.endsWith('m') ? along(parseFloat(option.stand)) : option.stand?.split(',').map(Number);
+const at = stand ?? legs[startLeg][0];
 tankRoot.position.set(at[0], 0, at[1]);
 open(1);
 run: for (let lap = 1; lap <= laps; lap++) {
@@ -224,9 +284,9 @@ run: for (let lap = 1; lap <= laps; lap++) {
   for (let leg = lap === 1 ? startLeg : 0; leg < legs.length; leg++) {
     const path = legs[leg];
     for (let i = 1; i < path.length;) {
-      if (Date.now() - began > limit * 1000) { stoppedEarly = true; break run; }
+      if (Date.now() - began > limit * 1000 || field.clock > until) { stoppedEarly = true; break run; }
       field.tick++; field.clock += dt; row.seconds += dt;
-      let step = speed * dt;
+      let step = stand ? 0 : speed * dt;
       while (i < path.length && step > 0) {
         const p = tankRoot.position, dx = path[i][0] - p.x, dz = path[i][1] - p.z, left = Math.hypot(dx, dz);
         if (left > 0) tankRoot.rotation.y = Math.atan2(dx, dz);
@@ -251,13 +311,14 @@ run: for (let lap = 1; lap <= laps; lap++) {
       }
       if (field.clock >= killAt) {
         let near, best = Infinity;
-        for (const e of enemies) if (e.alive) { const d = e.root.position.distanceTo(tankRoot.position); if (d < 170 && d < best) { best = d; near = e; } }
-        if (near) { near.alive = false; count(near, 'killed'); wrecked.push({ spec: near.spec, until: field.clock + 10 }); killAt = field.clock + killEvery; }
+        for (const e of enemies) if (e.alive) { const d = e.root.position.distanceTo(tankRoot.position); if (d < 148 && sees(e) && d < best) { best = d; near = e; } }
+        if (near) { near.alive = false; count(near, 'killed'); wrecked.push({ spec: near.spec, until: field.clock + 10, e: near }); killAt = field.clock + killEvery; }
       }
-      while (wrecked.length && wrecked[0].until < field.clock) wrecked.shift();
+      while (wrecked.length && wrecked[0].until < field.clock) release(wrecked.shift().e);
       const before = enemies.filter(e => e.alive);
       field.advanceWave(true);
-      for (const e of before) if (!enemies.includes(e)) count(e, 'retired');
+      for (const e of before) if (!enemies.includes(e)) { count(e, 'retired'); release(e); }
+      watchJams();
       for (const [quiet, last] of [['groundQuiet', 'lastGround'], ['airQuiet', 'lastAir']]) row[quiet] = Math.max(row[quiet], field.clock - row[last]);
       if (field.clock - row.lastGround > 150 && !holes.some(h => h.lap === lap && field.clock - h.clock < 300)) holes.push({
         lap, leg, clock: field.clock, at: [Math.round(tankRoot.position.x), Math.round(tankRoot.position.z)], wave: field.waves.number,
@@ -268,12 +329,14 @@ run: for (let lap = 1; lap <= laps; lap++) {
   }
 }
 for (const r of rows) {
+  for (const key of ['jammed', 'jamLongest', 'overlap']) r[key] = Math.round(r[key]);
   r.seconds = Math.round(r.seconds); r.groundQuiet = Math.round(r.groundQuiet); r.airQuiet = Math.round(r.airQuiet);
   delete r.lastGround; delete r.lastAir;
 }
 const unit = {};
 for (const e of enemies) unit[side(e)] = (unit[side(e)] ?? 0) + 1;
-console.log(JSON.stringify({ planId, seed, killEvery, startLeg, stoppedEarly, seconds: Math.round((Date.now() - began) / 1000),
+console.log(JSON.stringify({ planId, stand: stand?.map(Math.round), seed, killEvery, startLeg, stoppedEarly, seconds: Math.round((Date.now() - began) / 1000),
   wave: field.waves.number, stats: { roadRestarts: stats.roadRestarts ?? 0, noSpawn: stats.noSpawn, excluded: field.waves.stats.excluded, lost: stats.lost, stuck: stats.stuck, failures: stats.spawnFailures },
-  alive: unit, worker: { asked: workerStats.asked, built: workerStats.built, errors: workerStats.errors.slice(0, 3) }, holes: holes.slice(0, 8), rows }));
+  alive: unit, worker: { asked: workerStats.asked, built: workerStats.built, errors: workerStats.errors.slice(0, 3) }, holes: holes.slice(0, 8), rows,
+  reused: stage.renew.count, jam: { ...jam, ...Object.fromEntries(['seconds', 'longest', 'ground', 'overlap', 'overlapLongest'].map(key => [key, Math.round(jam[key])])), worst: jam.worst.sort((a, b) => b.seconds - a.seconds).slice(0, 8) } }));
 process.exit(0);
