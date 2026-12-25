@@ -21,6 +21,7 @@ import { encodeRoads } from '../src/battle/navigation-data.js';
 import { deckLine } from './deck-line.mjs';
 import { leadOff, partFloors } from './lead-off.mjs';
 import { lowRails } from './low-rails.mjs';
+import { withoutLowLinks } from './low-links.mjs';
 import { underDeck } from '../src/battle/deck-gap.js';
 import { river } from '../src/battle/han.js';
 import { isLasting } from '../src/battle/strip-shape.js';
@@ -248,7 +249,7 @@ for (const city of ['gwangju', 'seoul']) {
     if (on !== a && on !== b) { links[k + 1] = on; link(on, b, kind); }
     if (!joinLow(from, on)) link(from, on, 1);
   }
-  const out = gzipSync(encodeRoads({ grid: [index.grid.west, index.grid.north], nodes, links, water }), { level: 9 });
+  const out = gzipSync(encodeRoads({ grid: [index.grid.west, index.grid.north], nodes, links: city === 'seoul' ? withoutLowLinks(nodes, links) : links, water }), { level: 9 });
   if (city === 'seoul' && out.length > 1_000_000) throw new Error('서울 도로망이 1MB를 넘습니다.');
   mkdirSync(new URL('navigation/', base), { recursive: true });
   writeFileSync(new URL('navigation/roads.bin.gz', base), out);
