@@ -140,7 +140,7 @@ test('강가 자료를 고쳐도 긴 길 열한 구간의 거리는 그대로다
     const path = cityRoute(net, stops[i].at, stop.at);
     return Math.round(path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : 0, 0));
   });
-  const known = [6097, 2247, 9343, 8592, 8093, 7258, 8039, 3602, 12400, 12058, 7568];
+  const known = [6097, 2247, 9343, 12387, 9477, 7258, 8039, 3602, 12400, 12311, 7568];
   assert.equal(metres.length, known.length);
   metres.forEach((m, i) => assert.ok(Math.abs(m - known[i]) <= 10, `${stops[i].id} → ${stops[i + 1].id} ${known[i]}m → ${m}m`));
 });

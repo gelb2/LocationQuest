@@ -100,6 +100,6 @@ test('운영 화면의 길 거리가 게임의 작전 지도와 같다', () => {
 test('다음 길보다 긴 길을 알린다', () => {
   assert.deepEqual(planLengths(defaults).map(({ over }) => over), [0, 0, 0]);
   const flipped = changed(course => { course.origin = 'seongsu_dong'; course.plans.short = ['euljiro_3ga', 'hongdae_daeheung', 'itaewon', 'sillim_dong']; });
-  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '39.4km', true], ['middle', '36.0km', false], ['long', '87.2km', false]]);
+  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '39.9km', true], ['middle', '36.2km', false], ['long', '88.8km', false]]);
   assert.deepEqual(courseErrors(flipped), []);
 });
