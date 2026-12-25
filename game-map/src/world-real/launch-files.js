@@ -8,13 +8,16 @@ import { touch } from './picture-size.js';
 import { landingArea } from './flyover.js';
 import { battleAhead, openingRoads, tileReach } from './tile-stream.js';
 
+/** 전투의 카메라는 전차에서 조금 비켜난 곳을 본다(`camPresets`). 그 자리에서 재는 둘레에 드는 조각까지 받는다(m). */
+const sideways = 12;
+
 /** 기본 출발지와 처음 달릴 길의 조각. `operation` 은 작전 지도가 준비한 자료이고 자리는 격자 북서쪽 모서리에서 잰 미터다. */
 export function launchTiles(index, region, { origin: [x, z], defaults }, reach = tileReach(touch, { battle: true }).open) {
   const frame = tileFrame(index, region), { west, north } = index.grid, [east0, north0] = index.regions[region];
   const shift = [west - east0, north0 - north], at = { x: x + shift[0], z: z + shift[1] };
   return [...new Set([
     ...landingArea(frame, at),
-    ...frame.around(at.x, at.z, reach).map(tile => tile.id),
+    ...frame.around(at.x, at.z, reach + sideways).map(tile => tile.id),
     ...openingRoads(frame, defaults.snapped, defaults.routes, shift, frame.size * battleAhead),
   ])].filter(id => index.tiles[id]);
 }
