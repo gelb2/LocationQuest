@@ -730,6 +730,8 @@ def approaches(group, joining, used):
             if not found:
                 continue
             _, points, nodes, w = max(found, key=lambda f: f[0])
+            if w["id"] in INVENTED["approach"]:  # 옹벽도 표고점도 없는 진입로는 땅의 길로 둔다. 곧은 다른 길로 옮겨 놓지 않는다.
+                continue
             p, ids, long = [points[0]], [nodes[0]], 0.
             for q, n in zip(points[1:], nodes[1:]):
                 step = math.dist(p[-1], q)
