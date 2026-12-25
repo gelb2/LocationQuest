@@ -6,7 +6,7 @@ import { ways } from '../../verification/cut-alloc/ways.mjs';
 
 const golden = JSON.parse(readFileSync(new URL('../../verification/cut-alloc/golden-ways.json', import.meta.url)));
 
-test('밀기·맞기·지나치기·닫았다 열기·되돌리기는 부른 차례와 지운 좌표까지 파일을 나누기 전과 같다', async () => {
+test('밀기·맞기·지나치기·닫았다 열기·되돌리기는 부른 차례와 지운 좌표까지 적어 둔 기록과 같다', async () => {
   const { random } = Math;
   try {
     const out = await ways();

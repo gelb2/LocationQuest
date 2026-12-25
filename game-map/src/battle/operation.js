@@ -116,8 +116,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     panel.draw();
   } });
   const view = operationMap({ canvas: find('canvas'), raster, places: mapPlaces(city, frame, [0, 0]), presets: argos.candidates, visited,
-    route: () => ({ paths: answers.row()?.paths, from: answers.snapped }), drawn: (place, onMap) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap) });
-  const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); } });
+    route: () => ({ paths: answers.row()?.paths, from: answers.snapped ?? draft.origin.at }),
+    over: [find('.operation-zoom'), find('.operation-log')], drawn: (place, onMap, size) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap, size) });
+  const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); }, grown: view.coverChanged });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
   const countdown = departureCountdown({ write: panel.write, stopped: panel.showSelection, signal,
     expire: () => deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true) });
@@ -136,7 +137,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   }
   dialog.addEventListener('pointerdown', countdown.touched, true);
   dialog.addEventListener('keydown', countdown.touched, true);
-  mapGestures({ canvas: find('canvas'), view, touched: countdown.touched, tap(a, b) {
+  mapGestures({ canvas: find('canvas'), view, touched: countdown.touched, tap(a, b, finger) {
+    const stop = finger && pins.near(a, b);
+    if (stop) { pick(stop); return; }
     const at = !draft.customMode && view.ground(a, b);
     if (at) pick({ at, name: dongs?.name(dongs.at(...at)) || '출발점' });
   } });

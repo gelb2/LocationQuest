@@ -20,7 +20,7 @@ import { wireStrips } from './strips.js';
 export function wireDecks(renderer, world) {
   const zero = new Vector3(), kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
   const shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
-  const strips = wireStrips(world), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers();
+  const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers();
   pierRam(piers);
 
   /** 고가 하나의 칸들. 끊긴 적이 있으면 끊긴 채로 세운다. */
@@ -30,6 +30,16 @@ export function wireDecks(renderer, world) {
     for (const b of broken ? bridge.spans.filter(({ part }) => broken.has(part)) : []) { b.state = 'ruined'; strips.halve(b); for (const half of b.halves) fall.lay(b, half); }
     if (broken) { bridge.split = true; strips.rest(bridge); }
     return bridge;
+  }
+
+  /** 돌아온 조각의 다리. 떠나 있는 동안 그림을 내준 칸이 있으면 다시 짓는다. */
+  function reopen(bridge) {
+    const { spans } = bridge;
+    for (const b of spans) b.away = false;
+    if (!bridge.split || spans.every(b => b.halves.every(half => half.grp))) return;
+    for (const b of spans) fall.drop(b);
+    picture.draw(bridge);
+    for (const b of spans) if (b.state !== 'intact') { b.state = 'ruined'; for (const half of b.halves) fall.lay(b, half); }
   }
 
   /** 칸이 끊긴다. 두 조각이 가운데부터 꺾여 떨어지고, 올라가 있던 유닛은 받칠 것이 없어져 같이 떨어진다. */
@@ -76,7 +86,7 @@ export function wireDecks(renderer, world) {
     }
     tile.decks = decks.map(deck => {
       const old = kept.get(tile.id + '|' + deck.id);
-      if (old) old.tile = tile;
+      if (old) { old.tile = tile; reopen(old); }
       const bridge = old ?? spansOf(tile, deck, sites, breakSpan);
       bridge.twins = twins.get(deck) ?? [];
       return bridge;
@@ -90,7 +100,7 @@ export function wireDecks(renderer, world) {
     piers.leave(tile);
     for (const bridge of tile.decks ?? []) {
       bridge.spans.forEach(unplace);
-      if (bridge.deck) { if (bridge.tile === tile) bridge.tile = { id: tile.id, offset: tile.offset }; continue; } // 닫힌 조각의 자료를 붙들지 않는다
+      if (bridge.deck) { if (bridge.tile === tile) { bridge.tile = { id: tile.id, offset: tile.offset }; for (const b of bridge.spans) b.away = true; } continue; } // 닫힌 조각의 자료를 붙들지 않는다
       strips.discard(bridge.rest);
       for (const b of bridge.spans) fall.drop(b);
     }

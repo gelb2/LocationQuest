@@ -11,7 +11,7 @@ import { locateButton } from './walk/locate.js';
 
 export { courseLink } from './walk/next.js';
 
-/** `map` 은 지금 보는 지도(view), 조각 지도의 틀(frame), 구역의 장소(places)·길(streets)·동네(areas) 자료, 장소를 바꿔 옮기기(moveTo), 지도나 모드를 바꾸는 중인지(busy), 전투나 첫 화면을 보는 중인지(offstage), 뒤에 둔 것까지 연 지도 모두(views)를 준다.
+/** `map` 은 지금 보는 지도(view), 조각 지도의 틀(frame), 구역의 장소(places)·길(streets)·동네(areas) 자료, 장소를 바꿔 옮기기(moveTo), 지도나 모드를 바꾸는 중인지(busy), 전투나 첫 화면을 보는 중인지(offstage), 뒤에 둔 것까지 연 지도 모두(views), 다른 동네를 골랐음을 알리기(picked)를 준다.
  * `elsewhere(구역)` 은 조각 지도가 아닐 때 그 구역을 새로 여는 일이다. */
 export function openExplore({ city, region, chrome, stage, host, heading, status, note, box, locate, map, elsewhere }) {
   const tell = line => { status.textContent = line; }, titles = regionTitle({ city, region, chrome, stage, host, heading, pick: id => map.view().renderer?.tiled && !map.fixed ? moveRegion(id) : elsewhere(id) });
@@ -34,6 +34,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   /** 조각 지도에서 다른 구역의 동네로 옮긴다. 지도를 다시 열지 않는다. */
   const moveRegion = regionMoves({
     async load(id) {
+      map.picked();
       courses?.end();
       const { ticket } = map.view();
       return { found: await map.places(id), ticket };

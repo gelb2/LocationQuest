@@ -6,8 +6,8 @@ import { placeName, say, stopCount } from '../../shared/copy/index.js';
 import { operationLog } from '../operation-plan.js';
 import { routeIds } from './draft.js';
 
-/** `quiet()` 는 초읽기가 끝나 기록 줄에 고른 길을 적어도 되는가다. */
-export function operationPanel({ find, draft, answers, saved, quiet, select }) {
+/** `quiet()` 는 초읽기가 끝나 기록 줄에 고른 길을 적어도 되는가, `grown()` 은 기록 줄의 높이가 바뀐 뒤 할 일이다. */
+export function operationPanel({ find, draft, answers, saved, quiet, select, grown }) {
   const log = find('.operation-log'), go = find('[data-go]'), originButton = find('[data-origin]'), clear = find('[data-clear]');
   const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
     const button = document.createElement('button');
@@ -17,12 +17,18 @@ export function operationPanel({ find, draft, answers, saved, quiet, select }) {
     button.addEventListener('click', () => select(routeIds[i]));
     return { button, detail, list };
   });
-  function write(text) { if (log.textContent !== text) log.textContent = text; }
+  let tall = 0, said;
+  function write(...lines) {
+    if (said === lines.join('\n')) return;
+    said = lines.join('\n');
+    log.replaceChildren(...lines.map(line => { const row = document.createElement('div'); row.textContent = line; return row; }));
+    if (log.offsetHeight !== tall) { tall = log.offsetHeight; grown(); }
+  }
   function showSelection() {
     if (answers.failed || !quiet()) return;
     const metres = answers.row()?.metres, { origin } = draft;
-    write(Number.isFinite(metres) ? operationLog({ origin, names: answers.plans[draft.at].stops.map(stop => stop.name), metres }).join('\n')
-      : argosLine('origin', { NAME: placeName(origin.name) }));
+    write(...Number.isFinite(metres) ? operationLog({ origin, names: answers.plans[draft.at].stops.map(stop => stop.name), metres })
+      : [argosLine('origin', { NAME: placeName(origin.name) })]);
   }
   return {
     write, showSelection,
