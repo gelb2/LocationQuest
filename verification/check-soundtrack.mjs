@@ -149,7 +149,7 @@ async function inGame(engine) {
   const kept = phone && await webkit.launchPersistentContext(folder, { locale: 'ko-KR', ...phoneSize }), browser = kept || await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
   const context = kept || await newSiteContext(browser, site, { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), music = player(page), log = [], errors = [], began = Date.now(), stamp = () => ((Date.now() - began) / 1000).toFixed(1);
-  page.on('request', request => { const { pathname, origin } = new URL(request.url()); if (origin === new URL(site).origin) log.push({ path: pathname, at: stamp(), request }); });
+  page.on('request', request => { const { pathname, origin, protocol } = new URL(request.url()); if (protocol !== 'blob:' && origin === new URL(site).origin) log.push({ path: pathname, at: stamp(), request }); });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(listen);
   const ost = () => log.filter(({ path }) => path.startsWith(FOLDER)), shot = async name => { if (shots) await page.screenshot({ path: join(shots, `${engine}-${name}.jpg`), type: 'jpeg', quality: 80 }); };
@@ -165,8 +165,14 @@ async function inGame(engine) {
     if (await music.dock.isHidden()) await page.locator('.music-key').click();
     return { loading, before };
   };
-  /** 5초 동안 흐른 시각. */
-  const advance = async () => { const from = await music.at(); await sleep(5000); return (await music.at()) - from; };
+  /** 5초 동안 흐른 시각. WebKit 은 소리가 나기 전에 시각을 0.36초까지 먼저 올리고 0.3초쯤 세워 둔다. 소리는 처음부터 빈 틈 없이 나온다(2026-12-26 녹음). 그 구간을 지난 뒤부터 잰다. */
+  const advance = () => page.evaluate(async () => {
+    const wait = ms => new Promise(done => setTimeout(done, ms)), first = songElement.currentTime;
+    for (let i = 0; i < 100 && songElement.currentTime < first + .6; i++) await wait(50);
+    const from = songElement.currentTime, start = performance.now();
+    await wait(5000);
+    return (songElement.currentTime - from) / (performance.now() - start) * 5000;
+  });
   try {
     // 새 사용자: 첫 로딩에서 곡마다 한 번 통째로 받는다.
     const { loading, before } = await enter();
@@ -189,7 +195,7 @@ async function inGame(engine) {
       await music.pick(song.title);
       await music.playing(song.title);
       const gone = await advance(), loud = await page.evaluate(() => songLoudness());
-      assert.ok(gone > 4 && gone < 6.5, `${engine} ${song.title}: 5초 동안 ${gone}초`);
+      assert.ok(Math.abs(gone - 5) < .15, `${engine} ${song.title}: 5초 동안 ${gone}초`);
       assert.ok(loud > 1e-4, `${engine} ${song.title}: 소리가 없습니다 ${loud}`);
       assert.equal(await page.evaluate(() => songElement.playbackRate), 1);
       Object.assign(table.find(row => row.song === song.title), { 재생: `5초에 ${gone.toFixed(2)}초 흐름`, 표시: await music.shown() });
