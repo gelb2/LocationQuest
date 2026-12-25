@@ -55,11 +55,11 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 ## 소리
 
-`src/audio/index.js` 는 소리마다 원본 함수 이름에서 `play` 를 뺀 이름을 붙이고, `public/audio/sounds.json` 에 같은 이름의 파일이 있으면 파일을 재생한다. 파일이 없거나 아직 풀리지 않았으면 원본 합성음을 낸다. 소리는 첫 터치·키·클릭 뒤에 켜진다(iOS 포함). 파일 소리는 카메라와 소리 위치의 거리로 줄고 좌우로 놓이며, 이름마다 동시 재생 수가 있다.
+`src/audio/index.js` 는 소리마다 원본 함수 이름에서 `play` 를 뺀 이름을 붙이고, `public/audio/sounds.json` 에 같은 이름의 파일이 있으면 파일을 재생한다. 파일이 없거나 아직 풀리지 않았으면 원본 합성음을 낸다. 소리는 첫 터치·키·클릭 뒤에 켜진다(iOS 포함). 파일 소리는 카메라와 소리 위치의 거리로 줄고 좌우로 놓이며, 이름마다 동시 재생 수가 있다. 파일에 적은 `gain` 은 그 파일을 틀 때만 곱한다.
 
 ```json
 { "version": 1, "sounds": {
-  "CannonBlast": { "files": ["CannonBlast_v1.ogg", "CannonBlast_v2.ogg"], "gain": 1, "maxVoices": 4, "priority": 2 },
+  "CannonBlast": { "files": [{ "ogg": "CannonBlast_v1.ogg", "gain": 0.4 }, "CannonBlast_v2.ogg"], "gain": 1, "maxVoices": 4, "priority": 2 },
   "Drive_slow": { "files": [{ "ogg": "Drive_slow.ogg", "m4a": "Drive_slow.m4a" }], "gain": 0.8, "loop": { "start": 0.0, "end": 4.0 } }
 } }
 ```

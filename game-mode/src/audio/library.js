@@ -21,6 +21,7 @@ export class SoundLibrary {
     this.owner = owner;
     this.defs = new Map();      // 이름 -> { files, gain, loop, maxVoices, priority, refDistance, rolloff, urls }
     this.buffers = new Map();   // 이름 -> AudioBuffer[]
+    this.levels = new Map();    // 주소 또는 AudioBuffer -> 그 파일에만 곱하는 크기. 적지 않은 파일은 1이다.
     this.voices = new Map();    // 이름 -> [{ src, gain, at }]
     this.listener = null;       // 듣는 쪽 카메라
     // 페이지 주소가 /game-mode(끝 빗금 없음)여도 파일 위치가 어긋나지 않게 빌드의 base 에서 잡는다.
@@ -47,10 +48,13 @@ export class SoundLibrary {
     const ogg = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') !== '';
     for (const [name, e] of entries) {
       const raw = e.files ?? e.variants ?? (e.file ? [e.file] : []);
-      const urls = (touch ? raw.slice(0, 1) : raw).map(f => {
-        if (typeof f === 'string') return f;
-        return (ogg ? f.ogg : f.m4a) ?? f.m4a ?? f.ogg;
-      }).filter(Boolean).map(f => new URL(f, this.manifestUrl).href);
+      const urls = (touch ? raw.slice(0, 1) : raw).flatMap(f => {
+        const file = typeof f === 'string' ? f : (ogg ? f.ogg : f.m4a) ?? f.m4a ?? f.ogg;
+        if (!file) return [];
+        const url = new URL(file, this.manifestUrl).href;
+        if (f.gain !== undefined) this.levels.set(url, f.gain);
+        return url;
+      });
       if (!urls.length) continue;
       this.defs.set(name, {
         urls, voices: [],
@@ -116,6 +120,7 @@ export class SoundLibrary {
         const res = await fetchAgain(url);
         if (!res.ok) throw new Error(url + ' ' + res.status);
         const buf = await this._pcm(await res.arrayBuffer(), this.defs.get(name)?.rate);
+        if (this.levels.has(url)) this.levels.set(buf, this.levels.get(url));
         if (!this.buffers.has(name)) this.buffers.set(name, []);
         this.buffers.get(name).push(buf);
       } catch { this._done.delete(url); return; } // 다음 준비에서 다시 받는다. 단독 실행과 시험실은 기존 합성음을 쓴다.
@@ -211,7 +216,7 @@ export class SoundLibrary {
       this._idleGains.length = this._idlePans.length = 0;
       this._controlContext = ctx;
     }
-    const g = slot ? slot.gain : this._idleGains.pop() ?? ctx.createGain(); g.gain.value = level;
+    const g = slot ? slot.gain : this._idleGains.pop() ?? ctx.createGain(); g.gain.value = level * (this.levels.get(src.buffer) ?? 1);
     const p = pan === 0 ? undefined : (slot ? slot.pan : this._idlePans.pop() ?? ctx.createStereoPanner?.());
     if (p) p.pan.value = pan;
     const voice = slot?.voice ?? {};
