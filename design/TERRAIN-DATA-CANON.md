@@ -202,7 +202,7 @@ flowchart LR
 - **되살린 것.** 드러난 땅에 실측 노면 252개, 녹지 168개, 찻길 15.7km, 보행로와 자전거길 56.8km를 새 항목으로 더했다. 원래 있던 항목과 땅 높이, 한강 수면 높이, 다리 상판은 그대로다.
 - **전차의 길.** 되살린 길은 id에 `~bank:`가 붙는다. 지도에는 그리고 [전차 도로망](BATTLE-CANON.md#목적지와-경유지)에는 넣지 않는다. 넣으면 한남대교 북단의 연결이 바뀌어 긴 길의 강남→이태원이 454m 늘어난다. [시험](../game-map/src/battle-argos-navigation.test.js)
 - **버린 관계.** 조각을 만드는 도구는 선이 빠져 버린 관계의 이름과 빠진 선 수를 출력한다. 물가가 한 조각에서 400m 이상인 물 관계를 버리게 되면 만들기를 멈춘다. 다른 도구가 고친 관계는 [도시 목록](../game-map/geodata/cities.json)의 `patchedWater`에 관계 번호와 도구 이름을 적는다.
-- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다.
+- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다.
 
 ### 고가도로와 다리
 
@@ -427,7 +427,7 @@ OpenStreetMap 글자가 비오톱 글자보다 앞선다. 비오톱 코드의 �
 - **건물 상자.** 조각의 건물 67,307채마다 외곽을 감싸는 가장 작은 직사각형의 가운데, 폭, 깊이, 방향과 건물 높이, 경사 지붕 여부를 9바이트로 담는다(605KB).
 - **파일.** `game-map/public/far/`에 `heights-<해시>.bin`, `ground-<해시>.webp`, `boxes-<해시>.bin`, `ground.json`을 둔다. 해시는 SHA-256 앞 12자리다. 지도는 처음 위에서 볼 때, 또는 땅에서 보는 지점 820m 안에 받거나 짓는 중인 조각이 있을 때 받는다. 높이와 그림은 GPU에 올린 뒤 페이지의 사본을 지운다.
 - **한강.** 서울 조각의 강 윤곽과 수위를 먼 수면에도 쓴다. 강가의 마스크는 6m 간격으로 굽고, 상판은 조각과 같은 윤곽과 높이로 잇는다. 다 지은 조각 자리만 먼 수면과 상판에서 뺀다. [만들기](../game-map/tools/build-han-distance.mjs)
-- **만들기.** `build_far_ground.py <WorldCover 창 GeoTIFF> <copernicus.tif>`는 도시의 조각을 읽는다. 서울 건물만 갱신할 때는 `LQ_CITY=seoul build_far_ground.py --boxes-only`로 최신 조각 전체의 건물 상자를 다시 만든다. 조각 밖에 이미 있는 건물 상자와 기존 고도·그림은 보존한다. 비행을 열 때 전체 건물 자료를 먼저 받고, 카메라 옆과 바라보는 곳에서 가까운 건물을 촘촘히 그린다. 먼 곳일수록 그리는 수를 줄이되 도심이 끊겨 보이지 않게 한다.
+- **만들기.** `build_far_ground.py <WorldCover 창 GeoTIFF> <copernicus.tif>`는 도시의 조각을 읽는다. 서울 건물만 갱신할 때는 `LQ_CITY=seoul build_far_ground.py --boxes-only`로 최신 조각 전체의 건물 상자를 다시 만든다. 조각 밖에 이미 있는 건물 상자와 기존 고도·그림은 보존한다. 조각의 물 면이 줄었으면 `--dry-only`로 물색이던 자리 가운데 이제 땅인 화소만 다시 칠한다. 나머지 화소와 고도, 건물 상자는 그대로 둔다. 비행을 열 때 전체 건물 자료를 먼저 받고, 카메라 옆과 바라보는 곳에서 가까운 건물을 촘촘히 그린다. 먼 곳일수록 그리는 수를 줄이되 도심이 끊겨 보이지 않게 한다.
 
 ## 수집부터 장면까지
 
