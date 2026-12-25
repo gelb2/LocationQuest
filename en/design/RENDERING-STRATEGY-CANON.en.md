@@ -242,6 +242,26 @@ Two of the kinds were split further in the same scene over 169 rounds. The full 
   - At equal depth, the surface drawn last is the one that shows. Changing the order therefore changes the color of pixels where a kerb and the ground overlap.
   - None of the three methods kept the picture identical. Out of 0.8–0.97 million pixels, up to 49 differ when the ground loses at equal depth (`f1e34e0eb`: ground `renderOrder` 0.5 with `LessDepth`), up to 55 when only the ground moves back with its depth test unchanged, and up to 13 when the kerbs also move behind the ground (0.6 with `LessDepth`). The branch was deleted.
 
+#### Ground color blending
+
+2026-12-25, batch 7 commit `e674a8a48`, headless Chrome on a Mac. Two moments of the Euljiro battle were drawn again and again at 1434×564. The 3D scene takes 8.14 ms of GPU time at 60 seconds and 6.82 ms at 64 seconds. The frames alternated for 170 rounds at 60 seconds and 166 rounds at 64 seconds. Values are the GPU time saved in ms; brackets hold the 95% interval.
+
+| Left out | 60 seconds | 64 seconds |
+| --- | --- | --- |
+| The ground | 1.67 (1.05–1.94) | 1.43 (1.16–1.73) |
+| All color blending | 1.25 (1.00–1.62) | 1.11 (0.94–1.36) |
+| Painting grass | 0.36 (0.15–0.89) | 0.48 (0.27–0.72) |
+| The three stain pictures | 0.37 (0.03–0.70) | 0.31 (-0.02–0.60) |
+| The ground photo | 0.18 (-0.19–0.59) | 0.10 (-0.10–0.36) |
+| Road surface grain | 0.14 (-0.16–0.57) | 0.10 (-0.07–0.35) |
+| The blurred street plan | 0.09 (-0.15–0.56) | 0.08 (-0.19–0.26) |
+| The blurred street plan, only off the streets | 0.02 (-0.22–0.34) | -0.02 (-0.26–0.26) |
+| The terrain relief picture | -0.04 (-0.30–0.28) | -0.04 (-0.31–0.06) |
+| Control, nothing left out | -0.19 (-0.46–0.15) | -0.17 (-0.45–0.11) |
+
+- **Color blending is not reduced further.** A change that keeps the picture identical must save at least 0.3 ms at the lower end of the 95% interval. Reading the blurred street plan only where it is used saved 0.02 ms and -0.02 ms. The cost is spread over many pictures, and leaving out the grass or the stains changes the picture.
+- In another battle scene at `63a303fd1`, color blending took 1.88 ms and 1.84 ms. The build and the scene differ, so those values are not compared directly with the ones above.
+
 ### iPhone Air
 
 | Change | Frame time | Picture | Decision |
