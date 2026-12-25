@@ -136,7 +136,8 @@ export function* foundationSteps(group, buildings, ground, material, replaced) {
   for (const item of buildings) {
     yield;
     ownership.id = item.id;
-    if (replaced?.has(item.id)) continue;
+    // 필로티(pilotisItems가 들어 올린 건물)는 기둥이 땅까지 내려가므로 둘레에 기초 벽을 두르지 않는다.
+    if (replaced?.has(item.id) || item.pilotis) continue;
     const top = item.baseY - facadeSkirt + .02;
     const low = Math.min(...item.ring.map(([x, z]) => ground(x, z)));
     if (low < top) batch.walls(item, low - .3, top);

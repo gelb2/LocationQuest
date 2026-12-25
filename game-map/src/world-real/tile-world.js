@@ -728,7 +728,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           yield* buildingSteps(group, raised, mats, replaced, terrainAt);
           const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
           if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
-          yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
+          yield* foundationSteps(group, raised, terrainAt, mats.bridge, replaced);
         }
         if (data.structures.covers?.length) yield* roadCoverSteps(group, data.structures.covers, mats, terrainAt, new Set([...seoul?.standsIn(landmarksHere, data.structures.covers) ?? [], ...battle?.fallen.get(tile.id) ?? []]));
         let noted = 0;
