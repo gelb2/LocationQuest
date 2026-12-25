@@ -36,8 +36,6 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       kept?.(mesh);
       if (mesh.isInstancedMesh) { crowds.join(mesh); joined.push(mesh); continue; }
       const parts = yield* squareSteps(mesh, packed);
-      // 빌린 간판을 돌려주는 일은 조각에 남는 새 물체가 맡는다.
-      if (mesh.userData.release) parts[0].userData.release = mesh.userData.release;
       mesh.parent.add(...parts);
       mesh.removeFromParent();
       squares.push(...parts.flatMap(part => part.squares ?? part));

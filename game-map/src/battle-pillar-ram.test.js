@@ -348,6 +348,24 @@ test('땅에 선 승강장은 전차를 막고, 맞은 토막만 무너진다', 
   assert.ok(field.restoreDecks().has('1_1') && halts.every(b => b.state === 'intact'));
 });
 
+test('맞거나 밀린 승강장은 조각을 닫았다 열어도 그 체력으로 돌아오고, 새 작전에서는 처음 값이 된다', async () => {
+  battle();
+  const { tile, halts } = await station(), at = b => field.gap(b, 2, 8) === 0, away = () => { field.closeDecks(tile); assert.equal(tile.halts, undefined); field.openDecks(tile); return tile.halts; };
+  const hit = halts.find(at), leftHp = hit.maxHp - 40;
+  Object.assign(hit, { hp: leftHp, pushed: .4, damageStage: 1 });
+  // 두 번 다녀와도 남는다.
+  for (let trip = 0; trip < 2; trip++) {
+    const back = away(), same = back.find(at);
+    assert.notEqual(same, hit);
+    assert.deepEqual([same.hp, same.pushed, same.damageStage, same.state], [leftHp, .4, 1, 'intact']);
+    assert.ok(back.filter(b => b !== same).every(b => b.hp === b.maxHp && !b.pushed));
+  }
+  field.closeDecks(tile);
+  field.restoreDecks();
+  field.openDecks(tile);
+  assert.ok(tile.halts.every(b => b.hp === b.maxHp && !b.pushed && !b.damageStage));
+});
+
 test('고가 위 승강장은 밑으로 지나가고, 받치던 칸이 끊기면 선로와 함께 떨어진다', async () => {
   battle();
   const { tile, halts, group } = await station(12), [bed, works] = ['Rail bed', 'Rail works'].map(name => group.children.find(mesh => mesh.name === name));

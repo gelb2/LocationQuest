@@ -108,7 +108,7 @@ const stands = {
   buildingSteps: part('벽'), foundationSteps: part('기초', .5), pilotisSteps: function* () {}, bridgeSteps: part('다리'), supportSteps: function* () {}, viaductSteps: part('고가'), roofSkylineSteps: function* () {},
   buildingDetailSteps: part('외벽 장식', 2), busStopSteps: part('정류장', 2), fixtureSteps: part('시설', 2), wallSteps: function* () {}, railSteps: function* () {},
   recordSteps: function* () { return {}; }, streetObjectSteps: function* () { return { light() {} }; }, groundFloorSteps: function* () { return () => {}; }, facadePropSteps: function* () { return []; },
-  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeWalkers: () => () => {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
+  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeCrowd: () => ({ mesh: new THREE.Group(), add() {}, remove() {}, update() {}, dispose() {} }), walkSteps: function* () { return []; }, standingRing() {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
   makeObjectReflections: () => ({ mesh: new THREE.Group(), light() {}, tick() {} }), makeTrees: () => ({ dispose() {}, update() {}, keepClear() {} }), crownIndex: () => () => 0, treeRows: () => [], shadeTrees: () => [],
   roofLists: () => ({}), streetIndex: () => ({}), markMoving: object => object, tactilePrints() {}, stopPrints() {}, civicPrints() {}, crossingPrints() {}, groundsPrints() {}, pocketPrints() {},
   streetMaterials: () => ({ prints: material(), solid: { userData: { dusk: { value: 0 } } } }), stopSubjects: () => [], civicSubjects: () => [], groundsSubjects: () => [], pocketSubjects: () => [], crossingSubjects: () => [],

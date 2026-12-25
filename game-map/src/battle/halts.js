@@ -5,7 +5,7 @@ import { boxOf } from '../mapped/area-index.js';
 import { trackNames } from '../world-real/street-rails.js';
 import { gap, place, unplace } from './ground.js';
 import { holdOf } from './hold.js';
-import { upright } from './wall-damage.js';
+import { upright, wallDamage } from './wall-damage.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import * as THREE from './three.js';
@@ -15,7 +15,7 @@ import { rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mo
 const wireHigh = 9;
 
 export function wireHalts(redraw) {
-  const fallen = new Map(), zero = new THREE.Vector3(), whole = new THREE.Group(), away = [0, 0, 0];
+  const fallen = new Map(), marks = wallDamage(), zero = new THREE.Vector3(), whole = new THREE.Group(), away = [0, 0, 0];
   /** 합친 메쉬에서 주인이 `id` 인 구간을 지운다. */
   function erase(tile, id) {
     for (const { at, start, count } of tile.owned?.get(id) ?? []) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
@@ -73,11 +73,12 @@ export function wireHalts(redraw) {
     },
     open(tile) {
       tile.halts = (tile.railPlan?.halts ?? []).map(halt => record(tile, halt));
-      for (const b of tile.halts) { place(b); if (b.state !== 'intact') erase(tile, b.id); }
+      for (const b of tile.halts) { place(b); if (b.state !== 'intact') erase(tile, b.id); else marks.open(b); }
     },
     join(tile) { for (const id of fallen.get(tile.id) ?? []) erase(tile, id); },
-    leave(tile) { tile.halts?.forEach(unplace); tile.halts = undefined; },
+    /** 닫힌 조각의 토막은 버리되, 맞거나 밀린 값은 건물처럼 다음에 열 때까지 남긴다. */
+    leave(tile) { for (const b of tile.halts ?? []) { unplace(b); marks.leave(b); } tile.halts = undefined; },
     /** 무너진 역이 있는 조각을 다시 짓게 한다. */
-    restore(again) { for (const id of fallen.keys()) again.add(id); for (const tile of field.tiles.values()) for (const b of tile.halts ?? []) Object.assign(b, { hp: b.maxHp, state: 'intact', damageStage: 0, pushed: 0, push: null, shake: 0 }); fallen.clear(); },
+    restore(again) { for (const id of fallen.keys()) again.add(id); for (const tile of field.tiles.values()) for (const b of tile.halts ?? []) Object.assign(b, { hp: b.maxHp, state: 'intact', damageStage: 0, pushed: 0, push: null, shake: 0 }); fallen.clear(); marks.clear(); },
   };
 }

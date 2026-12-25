@@ -24,6 +24,17 @@ function boundsOf(at, indices, box) {
 
 const spareKeys = [];
 
+/** 나눈 메시에 원래 메시의 설정을 옮긴다. 그리는 순서가 빠지면 뒤와 섞는 가는 선이 먼저 그려지고, 돌려주는 함수가 빠지면 빌린 간판이 남는다. */
+function inherit(parts, { name, castShadow, receiveShadow, renderOrder, layers, userData: { release } }) {
+  for (const part of parts) {
+    Object.assign(part, { name, castShadow, receiveShadow, renderOrder });
+    part.layers.mask = layers.mask;
+  }
+  // 돌려주는 일은 한 번만 한다.
+  if (release && parts.length) parts[0].userData.release = release;
+  return parts;
+}
+
 /** 휴대폰과 태블릿: 칸들을 메시 하나의 구간으로 둔다. 칸마다 켜고 끄는 자리를 `squares` 로 준다. */
 function packSquares(mesh, lots, count) {
   const { geometry } = mesh, at = geometry.attributes.position.array, sorted = new Uint32Array(count), packed = new THREE.BufferGeometry(), n = lots.length;
@@ -55,8 +66,7 @@ function packSquares(mesh, lots, count) {
   packed.userData.spans = spans;
   for (const flag of ['owners', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
   const part = new THREE.Mesh(packed, mesh.material);
-  Object.assign(part, { name: mesh.name, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow, squares });
-  return part;
+  return Object.assign(part, { squares });
 }
 
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares, or one mesh with a span for each of them (`packed`). */
@@ -86,7 +96,7 @@ export function* squareSteps(mesh, packed) {
     // 나누다 조각이 떠나도 돌려준다.
     spareKeys.push(keys);
   }
-  if (packed) return [packSquares(mesh, [...squares.values()], count)];
+  if (packed) return inherit([packSquares(mesh, [...squares.values()], count)], mesh);
   const parts = [];
   for (const { indices } of squares.values()) {
     yield;
@@ -98,13 +108,9 @@ export function* squareSteps(mesh, packed) {
     if (geometry.userData.owners) piece.userData.owners = geometry.userData.owners;
     if (geometry.userData.kept) piece.userData.kept = true;
     piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    const part = new THREE.Mesh(piece, mesh.material);
-    part.name = mesh.name;
-    part.castShadow = mesh.castShadow;
-    part.receiveShadow = mesh.receiveShadow;
-    parts.push(part);
+    parts.push(new THREE.Mesh(piece, mesh.material));
   }
-  return parts;
+  return inherit(parts, mesh);
 }
 
 export const cutIntoSquares = mesh => drain(squareSteps(mesh));
