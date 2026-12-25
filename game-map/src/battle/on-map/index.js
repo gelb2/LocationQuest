@@ -47,7 +47,6 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     setBattle, beginBattle,
     prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
-    abortSortie() { return session.now?.abortSortie(); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { session.now?.notice(text); },
     /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */

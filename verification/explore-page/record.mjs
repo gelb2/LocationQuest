@@ -97,7 +97,7 @@ async function session(kind, seed, each, course) {
       get battleReady() { return ready; }, get tankPoint() { return [target[0] + 5, target[1]]; }, get recoveryStart() { return { at: [target[0] + 5, target[1]], navigation: seed === 2 && !tiles.operation ? undefined : { id: 'n' } }; },
       prepareBattle: async () => { await wait(40); trip('전투 준비'); ready = true; }, openArmory: async () => { await wait(40); trip('무장고'); ready = true; },
       stageBattle: async (at, progress) => { progress(.5); await wait(60); trip('투입'); ready = true; flying = false; progress(1); if (at) [target[0], target[1]] = at; }, stageExplore: async progress => { progress(.7); await wait(30); trip('돌아옴'); },
-      setBattle: () => {}, beginBattle: () => { trip('전투 시작'); }, abortSortie: () => sight.debrief && wait(40, sight.debrief === 'leave'), resortie: async () => { await wait(40); trip('재출격'); },
+      setBattle: () => {}, beginBattle: () => { trip('전투 시작'); }, resortie: async () => { await wait(40); trip('재출격'); },
     });
     return scene(name, { tiled: Boolean(tiles), mode, get flyingOver() { return flying; }, looking: () => [...target], view: () => ({ target: [target[0], 3, target[1]], zoom: 2 }), moveTo: (_, at) => { [target[0], target[1]] = at; }, focus: place => { if (place.point) [target[0], target[1]] = place.point; },
       prepareFlightEntry: async (phase, waiting) => { phase('battle'); await waiting; for (const key of ['models', 'effects']) phase(key, { done: 4, total: 4 }); await wait(40); trip('비행 준비'); ready = true; },
@@ -200,11 +200,17 @@ async function session(kind, seed, each, course) {
   const back = steps => async () => { const bad = told.fault ? maybe() : '', said = await tab.go(steps) ? '' : '없음'; await run(rest([2, 160])); return said + bad; };
   const onBoot = () => find('#boot') && !find('#boot').hidden && !find('#boot').hasAttribute('data-loading'), inBattle = () => tab.window.location.search.includes('battle=1');
   const mapped = () => find('#scene') && !find('.tools').hidden;
+  /** 탐색에서는 투입 단추를, 전투에서는 멈춤 화면의 나가기를 고른다. */
+  const turn = (to = 'explore') => {
+    if (!inBattle()) return click('#mode-switch');
+    tab.window.dispatchEvent(new Event('lq:argos-leave', { detail: { to, control: tab.document.createElement('button'), over: () => say('결산 판 닫음'), failed: text => say('결산 판 돌려줌', text) } }));
+    return '나가기 ' + to;
+  };
   const acts = {
     그냥: [() => true, () => run(rest([2, 20, 80]))], 오래: [() => true, () => run(8, 2100)],
     '첫 화면 탐색': [onBoot, async () => { const bad = maybe(.25, ['하강']); const said = click('#boot [data-entry=explore]'); await run(rest([3, 60])); return said + bad; }], '첫 화면 투입': [onBoot, async () => { sight.script = plan(); const bad = maybe(.25, ['투입', '작전 화면']); const said = click('#boot [data-entry=battle]'); await run(rest([3, 160])); return said + bad; }],
-    전환: [mapped, async () => { sight.script = plan(); sight.debrief = pick([undefined, 'leave', 'stay']); const bad = maybe(.25, ['투입', '돌아옴', '작전 화면', '무장고', '전투 시작', '지도 만들기']); const said = click('#mode-switch'); await run(rest([4, 160, 160])); return `${said} ${sight.script} ${sight.debrief} ${bad}`; }],
-    '두 번 누름': [mapped, async () => { sight.script = ['투입']; click('#mode-switch'); click('#mode-switch'); await run(1); click('#mode-switch'); await run(120); }],
+    전환: [mapped, async () => { sight.script = plan(); const any = pick(['explore', 'home', 'explore']), to = told.name ? 'explore' : any; const bad = maybe(.25, ['투입', '돌아옴', '작전 화면', '무장고', '전투 시작', '지도 만들기']); const said = turn(to); await run(rest([4, 160, 160])); return `${said} ${sight.script} ${bad}`; }],
+    '두 번 누름': [mapped, async () => { sight.script = ['투입']; turn(); turn(); await run(1); turn(); await run(120); }],
     재출격: [inBattle, async () => { const bad = maybe(.3, ['재출격']); tab.window.dispatchEvent(new Event('lq:argos-resortie', { detail: { operation: operationAt(), failed: () => say('결산 판 돌려줌') } })); await run(20); return bad; }],
     평면으로: [mapped, async () => { const bad = maybe(.2, ['지도 만들기']); const said = click('[data-mode="2d"]'); await run(rest([2, 60])); return said + bad; }], 입체로: [mapped, async () => { const bad = maybe(.2, ['지도 만들기']); const said = click('[data-mode="3d"]'); await run(rest([2, 60])); return said + bad; }],
     '다시 열기': [() => find('#overlay button'), async () => { click('#overlay button'); await run(60); }],

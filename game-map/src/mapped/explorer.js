@@ -11,7 +11,6 @@ import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
 import { placeName, say, written } from '../shared/copy/index.js';
-import { icon } from '../shared/icons.js';
 import { withRing } from './load-scene.js';
 import { regionFiles } from './region-files.js';
 import { mapOverlay } from './overlay.js';
@@ -34,20 +33,6 @@ const mapModules = async next => {
   const [map, { battleOnMap }] = await Promise.all([import('../world-real/map.js'), import('../battle/on-map/index.js')]);
   return { ...map, battleOnMap };
 };
-
-/** 모드를 바꾸는 단추의 이름. 휴대폰과 태블릿의 전투에서는 그림을, 데스크톱에서는 글자를 보인다. */
-function nameSwitch(button, battle, city) {
-  // 지도를 여는 동안 index.html 의 글을 옮기던 표지는 여기서 뗀다. 뒤의 이름은 아래가 적는다.
-  delete button.dataset.say;
-  written(button, () => {
-    if (!battle) { button.removeAttribute('aria-label'); button.textContent = say('ARGOS 투입'); return; }
-    const name = document.createElement('span');
-    name.textContent = say(city.id === 'seoul' ? '서울 탐색' : '광주 탐색');
-    button.setAttribute('aria-label', name.textContent);
-    button.innerHTML = icon('explore');
-    button.append(name);
-  });
-}
 
 /** 주소가 여는 도시와 구역, 처음 볼 자리. 남산 판과 전투는 여는 구역이 정해져 있다. */
 function readAddress(configuration) {
@@ -185,7 +170,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
@@ -208,7 +193,6 @@ export function startMappedExplorer(configuration, boot, cover) {
   function rename() {
     const { title } = explore.titles.region;
     stage.setAttribute('aria-label', say('{NAME} 게임 지도', { NAME: placeName(title) }));
-    nameSwitch(switcher, modes.battle, city);
   }
   function modeForControls(view) {
     controls.hidden = false;
@@ -257,6 +241,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     switcher.hidden = false;
     switcher.onclick = () => modes.press(seoul);
     addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation, detail.failed));
+    addEventListener('lq:argos-leave', ({ detail: { to, ...panel } }) => modes.leave(to, panel));
     addEventListener('popstate', () => {
       if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
       visits.visit(new URLSearchParams(location.search));

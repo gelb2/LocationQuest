@@ -36,19 +36,21 @@ function tab(t, start, { apart = false, dim = false } = {}) {
     const query = new URLSearchParams(globalThis.location.search), home = globalThis.location.pathname === '/' && !query.has('city');
     let opened = none, shut = none;
     const boot = home ? { onScreen: true, loading: false, leave() { this.onScreen = false; }, returning() { one.calls.push('로딩 막'); this.onScreen = true; this.loading = true; }, async ready() { this.loading = false; }, descending: none, failed: none } : undefined;
-    const mode = { battleReady: true, tankPoint: [3, 4], setBattle: on => one.calls.push(on ? '전투 켬' : '전투 끔'), beginBattle: none, stageExplore: async () => { one.calls.push('탐색 그림'); }, stageBattle: async () => { one.raised++; await one.preparing; }, mix: none, abortSortie: () => one.debrief, resortie: async () => { one.sorties++; } };
-    const map = { loading: null, mode: '3d', renderer: { tiled: true, mode, looking: () => [1, 2], snapshot: none, enterFlight: async () => { one.calls.push('비행'); await one.rising; } }, coords: () => [37.5, 127], frame: () => ({ point: () => [0, 0] }), commit: none, rollback: none, setAside: none, views() { return [{ renderer: this.renderer }]; },
+    const mode = { battleReady: true, tankPoint: [3, 4], setBattle: on => { one.calls.push(on ? '전투 켬' : '전투 끔'); if (on) map.renderer.flyingOver = false; }, beginBattle: none, stageExplore: async () => { one.calls.push('탐색 그림'); if (one.broken) throw new Error('탐색을 그리지 못했습니다.'); }, stageBattle: async () => { one.raised++; await one.preparing; }, mix: none, resortie: async () => { one.sorties++; } };
+    const map = { loading: null, mode: '3d', renderer: { tiled: true, mode, looking: () => [1, 2], snapshot: none, enterFlight: async () => { one.calls.push('비행'); map.renderer.flyingOver = true; await one.rising; }, leaveFlight: async () => { map.renderer.flyingOver = false; } }, coords: () => [37.5, 127], frame: () => ({ point: () => [0, 0] }), commit: none, rollback: none, setAside: none, views() { return [{ renderer: this.renderer }]; },
       async choose(view) { this.mode = view; }, finished: () => new Promise(done => { opened = () => { map.loading = null; done(true); }; }) };
     const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, release: none, index: async () => ({}), placeOf: () => [37.6, 127.1], choose: async ({ cancelled }) => cancelled() ? undefined : operation };
     const field = battleStage({ store: storage, apart, cover: none });
     const fade = async (shot, night, mix, swap) => { one.calls.push('흰 막'); for (const step of swap()) void step; if (dim) await new Promise(done => { shut = done; }); };
-    const modes = modeChanger({ battle: query.has('battle'), boot, map, plan, field, fade, apart, day: {}, host: { dataset: { mode: '3d' } }, button, cover: () => ({ close: none }),
+    const modes = modeChanger({ battle: query.has('battle'), boot, map, plan, field, fade, apart, day: {}, host: { dataset: { mode: '3d' } }, button, cover: () => { one.calls.push('덮음'); return { close: none }; },
       address: (next, center) => mapModeAddress(globalThis.location.search, 'seoul', 'jongno', next, center),
-      page: { leaving: none, fold: none, rename: none, controls: none, prefetch: none, prepareEntry: async () => {}, say: none, stopped: none, aside: none } });
+      page: { leaving: none, fold: none, controls: none, prefetch: none, prepareEntry: async () => {}, say: none, stopped: none, aside: none } });
     Object.assign(one, { modes, map, boot, field, opened: () => opened(), fading: () => shut() });
   };
   one.go = async by => { now += by; one.modes.visits.visit(new URLSearchParams(globalThis.location.search)); await settle(); };
-  one.press = async () => { one.modes.press(true); await settle(); };
+  /** 탐색에서는 투입 단추, 전투에서는 멈춤 화면의 나가기다. */
+  one.press = async () => { if (one.modes.battle) one.leave('explore'); else one.modes.press(true); await settle(); };
+  one.leave = to => one.modes.leave(to, { over: () => one.calls.push('판 닫음'), failed: text => one.calls.push(text ?? '못 나감') });
   one.fight = () => new URLSearchParams(globalThis.location.search).has('battle');
   one.battles = () => line.filter(({ url }) => url.includes('battle=1')).length;
   one.open();
@@ -88,31 +90,55 @@ test('전투 중에 뒤로 가면 전투에서 나가고, 앞으로 가면 고�
   }
 });
 
-test('전투에서 첫 화면으로 뒤로 가면 누른 그 자리에서 로딩 막을 덮고 전투를 끝낸다. 탐색은 그리지 않는다', async t => {
-  for (const debrief of [false, true]) {
+test('전투에서 첫 화면으로 뒤로 가거나 메인화면으로 나가면 누른 그 자리에서 로딩 막을 덮고 전투를 끝낸다. 탐색은 그리지 않는다', async t => {
+  for (const home of [false, true]) {
     const one = tab(t, first);
     one.modes.accept('battle'); await settle();
-    let answer;
-    // 결산 판을 띄운 채 뒤로 간다. 전투를 끄면 그 판은 나가지 않는다는 답으로 닫힌다.
-    if (debrief) { one.debrief = new Promise(done => { answer = done; }); await one.press(); assert.equal(one.modes.battle, true); }
     one.calls.length = 0;
-    const back = one.go(-1);
-    assert.deepEqual(one.calls, ['로딩 막', '전투 끔', '비행'], '한 장도 그리기 전에 끝난다');
-    answer?.(false); await back;
-    assert.deepEqual([one.calls.length, one.at, one.boot.onScreen, one.boot.loading, one.modes.battle, one.modes.switching], [3, first, true, false, false, false]);
+    const gone = home ? one.leave('home') : one.go(-1), steps = [...(home ? ['판 닫음'] : []), '로딩 막', '전투 끔', '비행'];
+    await null;
+    assert.deepEqual(one.calls, steps, '한 장도 그리기 전에 끝난다');
+    await gone; await settle();
+    assert.deepEqual([one.calls.length, one.boot.onScreen, one.boot.loading, one.modes.battle, one.modes.switching, one.fight()], [steps.length, true, false, false, false, false]);
   }
 });
 
-test('결산 판의 닫기로 나오면 탐색을 거치고, 거기서 첫 화면으로 가도 전투는 되살아나지 않는다', async t => {
+test('메인화면으로 나가면 전투 주소가 남지 않고, 뒤로 가도 첫 화면이 그대로 있으며, 다시 투입된다', async t => {
   const one = tab(t, first);
   one.modes.accept('battle'); await settle();
-  one.debrief = Promise.resolve(true); one.calls.length = 0;
-  await one.press();
-  assert.deepEqual(one.calls, ['탐색 그림', '흰 막', '전투 끔']);
+  await one.leave('home'); await settle();
+  assert.deepEqual([one.at, one.line.length, one.battles()], ['/', 2, 0]);
+  one.calls.length = 0;
   await one.go(-1);
-  assert.deepEqual([one.calls.slice(3), one.boot.onScreen], [['로딩 막', '비행'], true]);
-  await one.go(1);
-  assert.deepEqual([one.modes.battle, one.boot.onScreen, one.fight(), one.raised, one.battles()], [false, false, false, 1, 0]);
+  assert.deepEqual([one.at, one.boot.onScreen, one.calls], [first, true, []], '로딩 막을 다시 덮지 않는다');
+  one.modes.accept('battle'); await settle();
+  assert.deepEqual([one.modes.battle, one.boot.onScreen, one.raised, one.line.length], [true, false, 2, 2]);
+});
+
+test('지도 주소로 연 페이지에서 메인화면으로 나가면 첫 화면의 주소를 새로 열고, 뒤로 가면 투입 전의 탐색이다', async t => {
+  const start = explore.replace('/?', '/game-map/index.html?');
+  const one = tab(t, start);
+  await one.press();
+  one.calls.length = 0;
+  await one.leave('home'); await settle();
+  assert.deepEqual([one.at, one.reloads, one.line.length, one.battles(), one.modes.battle], ['/game-map/home.html', 1, 2, 0, false]);
+  assert.deepEqual(one.calls, ['판 닫음', '덮음'], '새로 여는 동안 로딩 막으로 덮는다');
+  assert.equal(one.line[0].url, start);
+});
+
+test('탐색을 그리지 못하면 전투에 남고 결산 판에 알린다', async t => {
+  t.mock.method(console, 'error', none);
+  const one = tab(t, explore);
+  await one.press();
+  one.broken = true; one.calls.length = 0;
+  await one.press();
+  assert.deepEqual([one.calls, one.modes.battle, one.modes.switching], [['탐색 그림', '탐색 지도를 열지 못했습니다. 다시 누르세요.'], true, false]);
+  one.broken = false;
+  await one.press();
+  assert.equal(one.modes.battle, false);
+  one.calls.length = 0;
+  await one.leave('explore');
+  assert.deepEqual(one.calls, ['못 나감'], '이미 나온 뒤의 누름은 판을 돌려놓는다');
 });
 
 test('첫 화면으로 돌아가는 중에 앞으로 가면 첫 화면을 다 연 뒤에 그 전투로 간다', async t => {

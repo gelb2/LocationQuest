@@ -116,7 +116,7 @@ Destroying and damaging enemies and scanning places fill the `Breach` gauge. You
 
 ### Debrief
 
-When a run ends at Sillim-dong or you abort the operation, the debrief panel opens. It shows the time, distance driven, kills by unit type, buildings destroyed, and strikes used. `Sortie again` restarts from Euljiro 3-ga, and `To armory` opens the armory.
+When a run ends at Sillim-dong or you abort the operation, the debrief panel opens. It shows the time, distance driven, kills by unit type, buildings destroyed, and strikes used. `Start next run` restarts from Euljiro 3-ga, and `To armory` opens the armory. On the pause screen, `Explore freely`, `Start next run`, and `Exit to main screen` end the battle.
 
 <img src="records/screens-20261224/debrief-en.jpg" alt="Debrief panel showing time, distance, and kills" width="860">
 

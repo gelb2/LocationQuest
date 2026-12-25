@@ -103,7 +103,8 @@
   .operation-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
   .operation-edit :is([data-origin], strong) { grid-area: 1 / 1; padding: 3px 5px; line-height: 1; }
   .operation-edit [data-origin] { display: flex; font-size: 11px; }
-  .operation-edit [data-clear] { padding: 5px 4px; font-size: 12px; }
+  /* 낱말마다 줄을 바꿔 옆의 출발점 이름에 자리를 준다. */
+  .operation-edit [data-clear] { padding: 5px 4px; width: min-content; font-size: 12px; line-height: 1.1; white-space: normal; word-break: keep-all; }
   .argos-operation .operation-edit strong { align-self: start; padding-top: 17px; font-size: 12px; pointer-events: none; }
   .operation-plans small { display: none; }
   .operation-plans button[aria-pressed=true] small { display: block; position: absolute; top: 100px; left: 3px; right: 3px; }

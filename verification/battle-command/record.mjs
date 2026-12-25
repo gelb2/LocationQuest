@@ -47,7 +47,7 @@ async function play(name, { plans = true, armory = true, lab = false }, act) {
   const panel = { setTargetMode: value => { mode = value; wrote('시킴 사격', value); }, targetMode: () => mode, weaponTargetModes: marks, countedWeapons: () => fitted, ROE_META,
     cycleTargetMode: (id, step) => { marks[id] = order[(order.indexOf(marks[id]) + step + 3) % 3]; wrote('시킴 무기', id, marks[id]); } };
   try {
-    const reset = mountCommand(field, panel, said('도시 복구'), said('멈춤'), navigation, said('열람 기록'), armory ? said('무장고') : undefined);
+    const reset = mountCommand(field, panel, said('도시 복구'), said('멈춤'), navigation, said('열람 기록'), armory ? said('무장고') : undefined, (exit, button) => wrote('시킴 나가기', exit, button.dataset.exit));
     line('붙임');
     const { command } = menuFile, find = sought => hud.querySelector(sought);
     /** 창이 먼저 듣고, 막지 않았으면 그 자리가 듣는다. */
@@ -100,20 +100,21 @@ export async function sessions() {
   });
   await play('비켜 두는 키', {}, t => {
     t.step('음악 목록', () => { t.music(true); t.down('Tab'); t.down('Escape'); t.down('KeyH'); t.music(false); }); t.step('Shift 탭', () => t.down('Tab', { shiftKey: true })); t.step('Ctrl 탭', () => t.down('Tab', { ctrlKey: true })); t.step('한글 치는 중', () => t.down('Tab', { isComposing: true }));
-    const swap = new El('button'); swap.id = 'mode-switch'; t.step('화면 바꾸기 위', () => t.down('Tab', { at: swap })); const field = new El('input'); t.step('글칸의 H', () => t.down('KeyH', { at: field })); t.step('H', () => t.down('KeyH')); t.step('H 되풀이', () => t.down('KeyH', { repeat: true }));
+    const field = new El('input'); t.step('글칸의 H', () => t.down('KeyH', { at: field })); t.step('H', () => t.down('KeyH')); t.step('H 되풀이', () => t.down('KeyH', { repeat: true }));
     t.step('무장고', () => { t.body.setAttribute('data-armory', ''); t.down('Tab'); t.body.removeAttribute('data-armory'); });
     const debrief = new El('div'); debrief.setAttribute('data-modal', ''); t.step('결산 판', () => { t.extra.set('battle-debrief', debrief); t.down('Escape'); t.down('Tab'); t.extra.clear(); });
+    t.step('멈춤 화면이 부른 결산 판', () => { t.send(t.halt, 'click'); t.extra.set('battle-debrief', debrief); t.send(debrief, 'pointerdown', { button: 0 }); t.down('Escape'); t.extra.clear(); }); t.step('판을 닫은 뒤 Esc', () => t.down('Escape'));
     for (const id of ['battle-navigation', 'map-sound']) t.step(id, () => { t.extra.set(id, { open: true }); t.down('Tab'); t.extra.clear(); }); t.step('숨은 화면', () => { t.find('#battle-hint-command'); });
   });
   await play('실험실', { lab: true }, t => { t.step('탭', () => t.down('Tab')); t.step('Esc', () => t.down('Escape')); t.step('멈춤 단추', () => t.send(t.halt, 'click')); t.step('Esc 로 닫음', () => t.down('Escape')); });
   await play('멈춤', {}, t => {
-    t.step('Esc', () => t.down('Escape')); t.step('소리', () => t.find('.command-sound').dispatchEvent(new Event('click'))); t.step('무장고', () => t.find('.command-armory').dispatchEvent(new Event('click'))); t.step('조종이 바뀐 뒤 말 바꿈', () => { t.steer(true); t.command.close(); t.down('Escape'); t.steer(false); t.page.dispatchEvent(new Event('lq:language')); });
+    t.step('Esc', () => t.down('Escape')); t.step('나가기 셋', () => { t.wait(1000); for (const button of t.find('.command-exits').children) button.dispatchEvent(new Event('click')); }); t.step('소리', () => t.find('.command-sound').dispatchEvent(new Event('click'))); t.step('무장고', () => t.find('.command-armory').dispatchEvent(new Event('click'))); t.step('조종이 바뀐 뒤 말 바꿈', () => { t.steer(true); t.command.close(); t.down('Escape'); t.steer(false); t.page.dispatchEvent(new Event('lq:language')); });
     t.step('창을 떠남', () => t.page.dispatchEvent(new Event('blur'))); t.step('Esc 되풀이', () => t.down('Escape', { repeat: true })); t.step('자동 조종', () => t.cell('up')); t.step('0.25초', () => t.wait(250));
     t.step('단추로 멈춤', () => t.send(t.halt, 'click')); t.step('단추로 계속', () => { t.send(t.halt, 'pointerdown', { button: 0 }); t.send(t.halt, 'click'); }); t.step('멈추고 기록', () => { t.send(t.halt, 'click'); t.cell('left'); }); t.step('0.25초', () => t.wait(250));
     t.step('멈추고 복구', () => { t.send(t.halt, 'click'); t.cell('right'); }); t.step('밖을 누름', () => t.send(null, 'pointerdown', { button: 0 })); t.step('멈추고 밖을 누름', () => { t.send(t.halt, 'click'); t.send(null, 'pointerdown', { button: 0 }); });
   });
   await play('칸', { plans: false }, t => {
-    t.step('엶', () => t.command.open()); t.step('목적지', () => t.cell('up')); t.step('두 번 누름', () => t.cell('right', 100)); t.step('앞 화면에서 짚고 늦게 뗌', () => t.cell('right', 200, 900)); t.step('홍대', () => t.cell('right')); t.step('0.25초', () => t.wait(250)); t.step('사격', () => { t.command.openAt('right'); }); t.step('지상', () => t.cell('right')); t.step('떠남', () => t.page.dispatchEvent(new Event('blur')));
+    t.step('엶', () => t.command.open()); t.step('회차가 없는 도시의 나가기', () => { t.wait(1000); for (const button of t.find('.command-exits').children) button.dispatchEvent(new Event('click')); }); t.step('목적지', () => t.cell('up')); t.step('두 번 누름', () => t.cell('right', 100)); t.step('앞 화면에서 짚고 늦게 뗌', () => t.cell('right', 200, 900)); t.step('홍대', () => t.cell('right')); t.step('0.25초', () => t.wait(250)); t.step('사격', () => { t.command.openAt('right'); }); t.step('지상', () => t.cell('right')); t.step('떠남', () => t.page.dispatchEvent(new Event('blur')));
     t.step('무기별', () => { t.command.openAt('right'); t.cell('down'); }); t.step('오른쪽', () => t.command.direction('right')); t.step('왼쪽 둘', () => { t.command.direction('left'); t.command.direction('left'); }); t.step('아래', () => { t.command.direction('down'); t.command.direction('right'); }); t.step('위 둘', () => { t.command.direction('up'); t.command.direction('up'); t.command.direction('right'); }); t.step('무기 누름', () => t.weapon(2)); t.step('메뉴 안 누름', () => t.send(t.find('.command-weapons'), 'pointerdown', { button: 0 })); t.step('소리 판 누름', () => { const sheet = new El('div'); sheet.id = 'map-sound'; t.send(sheet, 'pointerdown', { button: 0 }); });
     t.step('다른 무장', () => { t.command.close(); t.fit([1, 3]); t.command.openAt('right'); t.cell('down'); }); t.step('말 바꿈', () => t.page.dispatchEvent(new Event('lq:language')));
   });
