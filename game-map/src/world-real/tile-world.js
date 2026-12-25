@@ -1573,6 +1573,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const id of ids) { renew(id); openFlight(id); }
       return ids;
     },
+    /** 조각 바깥을 채우는 먼 땅을 탐색의 로딩에서 받는다. */
+    async receiveFar(camera, target) { if (!board && far === undefined) await openFar(camera, target, !camera.isPerspectiveCamera); },
     approach(target) {
       const id = target && frame.at(target.x, target.z);
       landingTile = id;
@@ -1658,7 +1660,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     async prepareExploreView(camera, target, whole, schedule, progress, until = signal) {
       const count = standingWatch(tiles, tile => stands(tile) && coversFar(tile));
       preparingView = true;
-      // 조각 바깥을 채우는 먼 땅도 함께 받는다. 없으면 지도 둘레가 안개로 비어 보인다.
+      // 먼 땅은 지도를 만들 때 받는다. 전투나 비행으로 열어 아직 없으면 여기서 함께 받는다. 없으면 지도 둘레가 안개로 비어 보인다.
       const ground = far === undefined && openFar(camera, target, gaze.look(camera, target, true));
       try {
         return await raiseTiles(schedule, () => {
