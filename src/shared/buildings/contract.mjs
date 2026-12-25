@@ -13,7 +13,8 @@ export const MIN_HEIGHT_M = 2.2;
 export const MAX_HEIGHT_M = 560;
 
 const COLOR = /^#[0-9a-f]{6}$/;
-/** 지도 조각의 `sourceId`: GIS건물통합정보, OSM, 수치지도(건물의 UFID, UFID가 빈 도형은 `row`와 행 번호). DB의 is_building_key와 같은 식이다. */
+/** 지도 조각의 `sourceId`: GIS건물통합정보, OSM, 수치지도(건물의 UFID, UFID가 빈 도형은 `row`와 행 번호).
+ *  수치지도의 판을 바꾸면 행 번호가 밀리므로 `ngii/row`로 저장한 설정을 새 번호로 옮긴다(design/TERRAIN-DATA-CANON.md). DB의 is_building_key와 같은 식이다. */
 const BUILDING_KEY = /^(gis_buildings\/[0-9]{14}|osm\/(way|relation)\/[0-9]+|ngii\/(B0010000[0-9A-Z]{9}|row[0-9]+))$/;
 const MODEL_ID = /^(code:[a-z0-9][a-z0-9_.-]{0,63}\/[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}|parts:[0-9a-f]{12})$/;
 // eslint-disable-next-line no-control-regex
