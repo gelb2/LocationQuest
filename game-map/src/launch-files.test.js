@@ -77,10 +77,10 @@ test('2D 지도의 주소도 로딩 안에서 투입을 준비하고, 데이터 
   assert.match(prefetch, /receiveTiles\(base, index, ids,[\s\S]*?await receiveSurroundings\(base,/, '조각 말고 전투가 쓰는 파일도 받는다');
   assert.match(source, /view === '2d'\) flatOpening = openFlat\(\)/);
   assert.match(source, /if \(chrome && !apart && !fighting\) \{\s*flatSoon = true;\s*await map\.choose\('3d'\);/);
-  assert.match(source, /files: battle \? Promise\.all\(\[prefetch\.battle\(signal\), prefetch\.ambience\(\)\]\)/);
+  assert.match(source, /files: tiled \? Promise\.all\(\[prefetch\.battle\(signal\), prefetch\.ambience\(\)\]\)/);
   assert.match(prefetch, /battle\(signal\), ambience\(\)\]\)/, '배경 소리도 단추 뒤에 받지 않는다');
   const opening = read('./mapped/opening/index.js'), at = text => { assert.ok(opening.includes(text), text); return opening.indexOf(text); };
   assert.ok(at('page.coming({') < at('await page.make('), '전투 스크립트는 지도를 짓는 동안 받는다');
   assert.ok(at('await work;') < at('page.shown('), '받기를 기다린 뒤 로딩 막을 걷는다');
-  assert.match(source, /Promise\.all\(\[together\.launch, together\.starts\]\)/);
+  assert.match(source, /Promise\.all\(\[together\.operation, together\.files, together\.launch, together\.starts\]\)/, '전투 주소도 작전 자료를 기다린 뒤에 연다');
 });

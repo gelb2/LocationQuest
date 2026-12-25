@@ -29,7 +29,7 @@ test('탐색 주소는 전투와 함께 작전 지도를 로딩에서 준비한�
   const source = name => readFileSync(new URL(name, import.meta.url), 'utf8'), explorer = source('./mapped/explorer.js');
   assert.match(explorer, /if \(first && next === '3d' && !modes\.battle\) return prepareBattle\(candidate, signal, left\);/);
   const [direct] = explorer.match(/async function prepareBattle\([\s\S]*?\n  \}/);
-  assert.match(explorer, /operation: battle && seoul \? plan\.ready\(index, signal\)/, '작전 지도는 지도를 짓는 동안 준비한다');
+  assert.match(explorer, /operation: tiled && seoul \? plan\.ready\(index, signal\)/, '작전 지도는 지도를 짓는 동안 준비한다');
   assert.match(direct, /together\.operation, together\.files/);
   assert.match(direct, /scene\.mode\?\.prepareBattle\(\)/);
   assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const made = await readyOperation\(/);
