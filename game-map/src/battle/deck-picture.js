@@ -63,6 +63,11 @@ export function deckPicture(mats, strips) {
   function clearOver(b, group = b.bridge.tile.group) {
     const [ox, oz] = b.bridge.tile.offset, seen = new Set(), range = { ring: b.ring, holes: [], box: b.box };
     group.traverse(mesh => {
+      if (mesh.name === 'Lamp pools') {
+        // 상판 바닥에 비친 등불의 빛.
+        for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, railMatrix); const e = railMatrix.elements; if (Math.abs(e[13] - b.baseY - b.h) < 2 && gap(range, e[12] + ox, e[14] + oz) < .7) { mesh.setMatrixAt(i, railMatrix.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
+        return;
+      }
       const { geometry } = mesh, at = geometry?.attributes.position, box = geometry?.boundingBox;
       if (!geometry?.userData.kept && !geometry?.userData.halos || !readable(at) || mesh.isInstancedMesh || seen.has(at)) return;
       seen.add(at);

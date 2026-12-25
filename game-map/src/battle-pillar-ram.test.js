@@ -29,7 +29,9 @@ const fixture = registerHooks({
     return next(id, context);
   },
 });
+const { deckPicture } = await import('./battle/deck-picture.js');
 const { wireDecks } = await import('./battle/decks.js');
+const { makeLampGlow } = await import('./world-real/lamp-glow.js');
 const { wireCrumble } = await import('./battle/crumble.js');
 const { wireGround } = await import('./battle/ground.js');
 const { holdOf } = await import('./battle/hold.js');
@@ -407,4 +409,21 @@ test('고가 위 승강장은 밑으로 지나가고, 받치던 칸이 끊기면
   assert.equal(left(bed, north + 3, south - 3), 0);
   assert.equal(left(works, north + 5, south - 5), 0);
   for (const b of halts) assert.equal(b.state === 'intact', b.z < north || b.z > south, String(b.z));
+});
+
+test('상판에 선 등의 빛은 상판에 놓이고, 칸이 끊기면 그 칸의 빛만 없어진다', t => {
+  const before = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) }) };
+  t.after(() => { globalThis.document = before; });
+  const group = new Group(), lamp = (x, y) => ({ point: [x, 9], toRoad: [0, -1], heightM: 9, y, across: 20 });
+  // 끊기는 칸(x -20~20) 위, 옆 칸 위, 끊기는 칸 밑의 땅.
+  makeLampGlow(group, [lamp(0, 12), lamp(60, 12), lamp(0)], () => 0);
+  const [pools, halos] = ['Lamp pools', 'Lamp halos'].map(name => group.getObjectByName(name)), matrix = new Matrix4(), flat = values => values.map(value => Math.round(value * 100) / 100);
+  const pool = i => { pools.getMatrixAt(i, matrix); return [matrix.elements[13], matrix.elements[0]]; }, halo = i => halos.geometry.attributes.position.getY(i);
+  assert.deepEqual([0, 1, 2].map(i => flat(pool(i))), [[12.12, 20], [12.12, 20], [.12, 22.5]]);
+  assert.ok(halo(0) > 20 && halo(2) < 9);
+  const ring = [[-20, -10], [20, -10], [20, 10], [-20, 10], [-20, -10]];
+  deckPicture({}, {}).clearOver({ ring, box: [-20, -10, 20, 10], baseY: 11.18, h: .82, bridge: { tile: { offset: [0, 0], group } } });
+  assert.deepEqual([0, 1, 2].map(i => flat(pool(i))), [[0, 0], [12.12, 20], [.12, 22.5]]);
+  assert.ok(halo(0) < -1000 && halo(1) > 20 && halo(2) > 8);
 });
