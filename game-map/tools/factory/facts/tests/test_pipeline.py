@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from facts import grid, paths, tile, verify
+from facts import grid, paths, rules, tile, verify
 from facts.store import Facts
 
 HAVE = (paths.OUT / "work" / "vworld-index.npz").exists() and (paths.OUT / "work" / "register.sqlite").exists() and (paths.OUT / "work" / "shards").exists()
@@ -59,14 +59,19 @@ class OneTile(unittest.TestCase):
             row = self.res.ix.find(key.split("/")[-1])
             self.assertIsNotNone(row, key)
             rec = self.res.ix.sf.record(row, ("A16", "A26"))
+            own = {}
             for field, raw in (("floors", "A26"), ("height", "A16")):
                 # dBASE 숫자 칸의 별표만 있는 값은 결측이다. 다른 비숫자는 그대로 오류를 낸다.
                 field_text = rec[raw].strip()
-                value = float(field_text) if field_text.strip("*") else 0
+                own[field] = float(field_text) if field_text.strip("*") else 0
                 seen = [r[:3] for r in entry[field]["seen"] if r[0] == "v"]
-                self.assertEqual(seen, [["v", value, f"row{row}"]], key)
-                if value > 0:
-                    self.assertEqual((entry[field]["from"], entry[field]["use"]), ("v", value), key)
+                self.assertEqual(seen, [["v", own[field], f"row{row}"]], key)
+            kept = {field: (entry[field]["from"], entry[field]["use"]) == ("v", value) for field, value in own.items() if value > 0}
+            if rules.squashed(own["height"], own["floors"]):  # 함께 있을 수 없는 짝은 틀린 쪽을 바꾼다
+                self.assertFalse(all(kept.values()), key)
+                self.assertFalse(rules.squashed(entry["height"]["use"], entry["floors"]["use"]), key)
+            else:
+                self.assertTrue(all(kept.values()), (key, kept))
 
     def test_vworld_numbers_are_the_maps(self):
         # every building key of the map's tile file appears as an entry
