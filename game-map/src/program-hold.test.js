@@ -1,6 +1,6 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
@@ -132,11 +132,35 @@ test('전투의 점광이 켜지고 꺼져도 어느 카메라에서나 점광�
   for (const group of [tank, foes]) for (const light of group.children) light.dispose();
 });
 
-test('자리를 채우는 점광의 수는 전차와 적이 켜는 점광의 수와 같다', () => {
-  const read = path => readFileSync(new URL('../../game-mode/src/' + path, import.meta.url), 'utf8'), hull = read('tank/hull.js');
-  const made = text => text.match(/new THREE\.PointLight\(/g).length;
-  const barrels = hull.match(/(\[[^\]]+\])\.forEach\([^{]*\{(?:(?!\n\}\);)[\s\S])*new THREE\.PointLight\(/)[1];
-  assert.equal(made(hull) - 1 + JSON.parse(barrels.replace(/(^|[^\d])\./g, '$10.')).length + made(read('enemies/assets.js')), battleLamps);
+test('포구 화염과 방해등이 겹치고 포신이 하나씩 숨어도 점광의 수는 늘 같다', () => {
+  const scene = new THREE.Scene(), rest = restingLamps(scene), guns = Array.from({ length: battleLamps }, () => new THREE.Group());
+  for (const gun of guns) scene.add(gun.add(new PointLight(0xffffff, 0, 18)));
+  for (let hidden = 0; hidden < 2 ** battleLamps; hidden++) {
+    guns.forEach((gun, i) => { gun.visible = !(hidden >> i & 1); gun.children[0].intensity = (hidden + i) % 3; });
+    let on = 0;
+    scene.traverseVisible(({ isPointLight }) => { if (isPointLight) on++; });
+    assert.equal(on, battleLamps, hidden.toString(2));
+  }
+  rest.dispose();
+  for (const gun of guns) gun.children[0].dispose();
+});
+
+test('전투가 만드는 광원은 전차의 포구 셋과 방해등, 적의 포구뿐이고, 켜고 끌 때 세기만 바꾼다', () => {
+  const sites = [], switched = [];
+  for (const folder of ['../../game-mode/src/', './battle/']) {
+    const root = new URL(folder, import.meta.url);
+    for (const file of readdirSync(root, { recursive: true })) {
+      if (!file.endsWith('.js')) continue;
+      const text = readFileSync(new URL(file, root), 'utf8');
+      for (const [, kind] of text.matchAll(/new (?:\w+\.)?((?:Point|Spot|RectArea)Light)\(/g)) sites.push(`${file} ${kind}`);
+      if (/(?:flLight|shtoraLight|[mM]uzzleLight|\.light)\.(?:visible|layers|removeFromParent)\b/.test(text)) switched.push(file);
+    }
+  }
+  assert.deepEqual(sites.sort(), ['enemies/assets.js PointLight', 'tank/hull.js PointLight', 'tank/hull.js PointLight']);
+  assert.deepEqual(switched, []);
+  const hull = readFileSync(new URL('../../game-mode/src/tank/hull.js', import.meta.url), 'utf8');
+  const barrels = hull.match(/\[([^\]]+)\]\.forEach\([^{]*\{(?:(?!\n\}\);)[\s\S])*new THREE\.PointLight\(/)[1].split(',').length;
+  assert.equal(barrels + 2, battleLamps);
   assert.ok(battleLamps <= lampSlots);
 });
 
