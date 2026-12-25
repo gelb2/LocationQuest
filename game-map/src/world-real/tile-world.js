@@ -645,7 +645,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     Object.assign(tile, { ground: plain, roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     yield;
     const inside = (x, z) => x >= -half && x < half && z >= -half && z < half;
-    let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods;
+    let rocks = [], halls = [], oldTown, gonjiam, seoul, landmarksHere = [], woods, painted;
     // Only the old town and the station square with the rock have their own models. They load before the tile's steps are queued:
     // a step that waits lets the next step of the same tile run, and those use the models. The rock stands on a tile of its own, away from the station.
     const hanokRoofs = data.structures.buildings.some(({ roof }) => roof === 'hanok');
@@ -692,8 +692,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       .then(found => {
         if (!found || slot.tile !== tile) return;
         plans.drawn(tile);
-        woods = found.woods;
-        shapes = found.shapes;
+        ({ woods, shapes, roadWords: painted } = found);
         applyRelief(shapes?.relief);
         if (shapes) shapes.relief = undefined;
         // The plan's three pictures go up before the ground that reads them joins the picture.
@@ -931,7 +930,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       group => wallSteps(group, data.street.fences, (x, z) => inside(x, z) ? roadAt(x, z) : roadAcross(x + tile.offset[0], z + tile.offset[1]), data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: city?.id === 'seoul' }, taken),
       group => railSteps(group, tile.rails),
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
-      group => roadTexts(group, data, roadAt, words),
+      function* (group) { if (!woods) yield plan; yield* roadTexts(group, painted, roadAt, words); },
       function* (group) {
         const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && { meet: made => { tile.traffic = made; }, drive: seconds => battle.drive?.(tile, seconds), lost: index => battle.lostCars.get(tile.id)?.has(index) });
         traffic.light(profile.glow);

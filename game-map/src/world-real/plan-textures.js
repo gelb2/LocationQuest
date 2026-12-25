@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
+import { roadWords } from '../mapped/road-words.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
@@ -192,7 +193,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
-    const { pixels, built, plan, woods, shapes, buffers } = result;
+    const { pixels, built, plan, woods, roadWords, shapes, buffers } = result;
     workerPool = result.pool ?? workerPool;
     if (buffers) {
       releasePlanBuffers(slot);
@@ -206,11 +207,11 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
       dropOnUpload(each);
       each.needsUpdate = true;
     }
-    return { woods, shapes };
+    return { woods, roadWords, shapes };
   };
   const here = () => {
     const painted = { ...paintedTile(data), places: { landmarks } };
-    return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
+    return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), roadWords: roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
   };
   const fallback = () => current() ? done(here()) : undefined;
   if (!thread) return Promise.resolve().then(fallback);
