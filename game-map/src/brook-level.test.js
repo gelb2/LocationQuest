@@ -1,0 +1,38 @@
+// 정본: [자료값과 표현값](../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import test from 'node:test';
+import { tileFrame } from './mapped/tile-index.js';
+import { tileLayers, tileScene } from './mapped/load-tiles.js';
+import { groundSampler } from './mapped/spatial.js';
+import { hanWaterY, isBrook, hanRiver, lowestWater, waterLevel } from './mapped/water-level.js';
+
+const cities = { 서울: '../public/cities/seoul/tiles/', 광주: '../public/tiles/' };
+for (const [name, path] of Object.entries(cities)) test(`${name}의 모든 조각에서 개울은 둘레 땅보다 높이 뜨지 않고, 물 자리의 땅은 개울을 덮지 않는다`, () => {
+  const root = new URL(path, import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', root))), frame = tileFrame(index, Object.keys(index.regions)[0]);
+  const read = (id, layer) => {
+    const file = new URL(`${id}/${layer}-${index.tiles[id].layers[layer][0].slice(0, 12)}.json`, root), packed = new URL(file.href + '.gz');
+    return JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(file));
+  };
+  const high = [], covered = [];
+  let points = 0;
+  for (const id of Object.keys(index.tiles)) {
+    const data = tileScene(index, id, Object.fromEntries(tileLayers.map(layer => [layer, read(id, layer)])));
+    const brooks = data.surface.water.filter(water => isBrook(water) && water.sourceId !== hanRiver);
+    if (!brooks.length) continue;
+    const [ox, oz] = frame.middle(id), river = (x, z) => frame.level(x + ox, z + oz), han = x => hanWaterY(frame.easting(x + ox));
+    const level = waterLevel(data, river, han), ground = groundSampler(data.elevation), low = lowestWater(data, river, han);
+    for (const { ring } of brooks) for (let i = 1; i < ring.length; i += 3) {
+      const [x, z] = ring[i], y = level(x, z), soil = ground(x, z);
+      points++;
+      if (y > soil + 1.5) high.push(`${id} ${x},${z} ${(y - soil).toFixed(1)}m`);
+      // terrain-shader.js 는 물 자리의 땅을 이 높이보다 2cm 넘게 높을 때만 지운다.
+      if (soil > y + .07 && soil - low <= .02) covered.push(`${id} ${x},${z}`);
+    }
+  }
+  assert.ok(points > 1000, String(points));
+  assert.deepEqual(covered, []);
+  // 넓은 물에 붙은 물가 몇 곳은 그 물의 수면을 따른다.
+  assert.ok(high.length <= points * .001, `${high.length} / ${points}: ${high.slice(0, 8).join(' | ')}`);
+});

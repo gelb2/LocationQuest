@@ -64,7 +64,7 @@ const update = new Map([
 ]);
 registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
-  const stubs = from.endsWith('/enemies/combat.js') ? combat : from.endsWith('/weapons/guns.js') ? guns : from.endsWith('/effects/update.js') ? update : undefined;
+  const stubs = from.endsWith('/enemies/combat.js') ? combat : from.endsWith('/weapons/guns.js') ? guns : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
   return stubs?.has(id) ? { shortCircuit: true, url: stubs.get(id) } : next(id, context);
 } });
 globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} }, style: {} }), querySelectorAll: () => [] };

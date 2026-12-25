@@ -269,12 +269,11 @@ function letGo() {
     }
     draggedMod = null;
     hoveredSlot = null;
-    canvas.style.cursor = 'grab';
     updateSlotVisuals();
   }
   dragging = false;
   freeLook = false;
-  canvas.style.cursor = 'grab';
+  canvas.style.cursor = ''; // 탐색에서도 불린다. 평소 커서는 style.css 가 정한다.
 }
 const release = e => {
   if (e.pointerType === 'touch') {

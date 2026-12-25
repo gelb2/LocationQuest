@@ -1,5 +1,6 @@
 // Seoul sources shown on /licenses. notices.json beside the registry sorts every used group (`use: true`) into one of three:
-//   public   the page shows it: name, provider, terms of use and address
+//   public   the page shows it: name, provider, terms of use and address. A source that only the courses use has no group
+//            in the registry, so it is listed with `groups: []` and its own `edition`
 //   common   the page already shows it in the list above, which Gwangju's map shares
 //   internal the page leaves it out, with the reason: compared only, or our own working files
 // `node src/features/manage-buildings/ui/seoul-credits.mjs` rewrites src/app/licenses/seoul-sources.json from the two files.
@@ -22,7 +23,7 @@ export function unsorted(registry, notices) {
 export function creditsOf(registry, notices) {
   const groups = new Map(registry.groups.map(group => [group.id, group]))
   return notices.public.map(({ groups: [first], ...item }) => {
-    const edition = (groups.get(first)?.edition ?? '').replace(/^AL_\w+ | *\(CC [^)]*\)/g, '')
+    const edition = item.edition ?? (groups.get(first)?.edition ?? '').replace(/^AL_\w+ | *\(CC [^)]*\)/g, '')
     return edition ? { ...item, edition } : item
   })
 }

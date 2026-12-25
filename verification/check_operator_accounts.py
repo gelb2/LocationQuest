@@ -36,6 +36,10 @@ def new_secret():
     return base64.b32encode(secrets.token_bytes(20)).decode()
 
 
+# The mark each username's browser keeps after a sign-in, as a browser would send it back.
+BROWSERS = {}
+
+
 def operator_call(request):
     """Requests at the web origin. Returns status, body, the new operator cookie if one was set, and the headers."""
     def call(method, path, cookie="", value=None, origin=ORIGIN, **headers):
@@ -43,7 +47,11 @@ def operator_call(request):
         status, answer, text = request(method, path, body=body, header_pairs=True, Host=HOST, Origin=origin, Cookie=cookie,
                                        **{"Content-Type": "application/json", **headers})
         fresh = next((v.split(";", 1)[0] for k, v in answer if k.lower() == "set-cookie" and v.startswith("__Host-lq-admin=")), "")
-        return status, text, fresh, {k.lower(): v for k, v in answer}
+        mark = next((v.split(";", 1)[0] for k, v in answer if k.lower() == "set-cookie" and v.startswith("__Host-lq-admin-browser=")), "")
+        if mark:
+            BROWSERS[value["username"].strip().lower()] = mark
+        # A sign-in sets two cookies: the session and the browser's mark.
+        return status, text, fresh, {**{k.lower(): v for k, v in answer}, "set-cookie": "\n".join(v for k, v in answer if k.lower() == "set-cookie")}
     return call
 
 
@@ -63,7 +71,7 @@ def set_password(node, owner_env, username, first, second=None, extra=()):
 def sign_in(call, username, password, secret=None, enroll=False, at=None):
     """Username and password; the authenticator step is not asked for since 2026-12-06 (`secret` and the rest are left for the callers).
     Returns the operator cookie."""
-    status, text, cookie, _ = call("POST", "/api/admin/session", value={"username": username, "password": password})
+    status, text, cookie, _ = call("POST", "/api/admin/session", BROWSERS.get(username, ""), {"username": username, "password": password})
     assert status == 200 and cookie, (username, status, text)
     return cookie
 
@@ -212,7 +220,9 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     assert call("POST", "/api/admin/session", value={"username": "admin", "password": first}, origin="https://outside.invalid")[0] == 403
     status, text, cookie, headers = call("POST", "/api/admin/session", value={"username": "ADMIN ", "password": first})
     assert status == 200 and cookie and json.loads(text) == {"first": True}, (status, text)
-    assert all(part in headers["set-cookie"] for part in ("Secure", "HttpOnly", "SameSite=lax", "Path=/")), headers["set-cookie"]
+    session, mark = sorted(headers["set-cookie"].split("\n"), key=lambda line: line.startswith("__Host-lq-admin-browser="))
+    assert all(part in session for part in ("Secure", "HttpOnly", "SameSite=lax", "Path=/")), "session cookie"
+    assert all(part in mark for part in ("Secure", "HttpOnly", "SameSite=strict", "Path=/", "Max-Age=15552000")), "browser mark"
     assert query(f"""SELECT has_password, position('{first}' IN row_to_json(o)::text) = 0,
                             (SELECT actor_id || ' ' || action || ' ' || reason FROM operator_account_audit WHERE account_id = o.account_id ORDER BY audit_id DESC LIMIT 1)
                      FROM operator_accounts o WHERE account_id = '{admin}'""") == f"t|t|{admin} password 첫 로그인"
@@ -264,22 +274,52 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     assert call("GET", "/admin/accounts", reviewer)[0] == 404
     assert call("POST", "/api/admin/accounts", reviewer, {**base, "username": "made-by-reviewer"})[0] == 403
 
-    # Ten wrong passwords in five minutes: the eleventh try is refused before any compare, even with the right password.
-    for _ in range(10):
-        assert code_of(call("POST", "/api/admin/session", value={"username": "limit-check", "password": "wrong-password-1"})) == "LOGIN_FAILED"
-    status, _, fresh, headers = call("POST", "/api/admin/session", value={"username": "limit-check", "password": other})
-    assert status == 429 and not fresh and headers.get("retry-after") == "300", status
+    # Wrong passwords from browsers that never signed in: four tries in five minutes for one username (the sign-in above was the first),
+    # then a refusal before any compare, even with the right password. The browser that signed in before still gets in (2026-12-25).
+    mark, wrong = BROWSERS["limit-check"], "wrong-password-1"
+    attempt = lambda cookie, password: call("POST", "/api/admin/session", cookie, {"username": "limit-check", "password": password})
+    for _ in range(3):
+        assert code_of(attempt("", wrong)) == "LOGIN_FAILED"
+    altered = mark[:-2] + ("A" if mark[-2] != "A" else "B") + mark[-1]
+    for stranger in ("", altered, BROWSERS["admin"]):  # No mark, an altered one, and one made for another username.
+        answer = attempt(stranger, other)
+        assert answer[0] == 429 and not answer[2] and code_of(answer) == "LOGIN_LIMITED" and answer[3].get("retry-after") == "300", answer[:2]
     assert query(f"SELECT string_agg(kind || ' ' || n, ',' ORDER BY kind) FROM (SELECT kind, count(*) n FROM operator_auth_failures "
-                 f"WHERE account_id = '{limited}' GROUP BY kind) k") == "limited 1,password 10"
+                 f"WHERE account_id = '{limited}' GROUP BY kind) k") == "limited 1,password 3"
+    assert attempt(mark, other)[0] == 200, "someone else's wrong passwords shut the owner out"
+    # Two five-minute windows back to back leave the database's ten with tries for the known browser.
+    next_window = "UPDATE request_counts SET ends_at = clock_timestamp() WHERE ends_at > clock_timestamp() AND ends_at < clock_timestamp() + interval '301 seconds'"
+    query(f"UPDATE operator_accounts SET login_attempts = 0 WHERE account_id = '{limited}'")
+    tried = 4
+    for _ in range(2):
+        query(next_window)
+        assert [code_of(attempt("", wrong)) for _ in range(5)] == ["LOGIN_FAILED"] * 4 + ["LOGIN_LIMITED"]
+        tried += 4
+    assert attempt(mark, other)[0] == 200
+    # Twenty in an hour, however many windows pass. The known browser is counted apart.
+    while tried < 20:
+        query(next_window)
+        assert code_of(attempt("", wrong)) == "LOGIN_FAILED", tried
+        query(f"UPDATE operator_accounts SET login_attempts = 0 WHERE account_id = '{limited}'")
+        tried += 1
+    query(next_window)
+    answer = attempt("", other)
+    assert answer[0] == 429 and code_of(answer) == "TOO_MANY_REQUESTS" and answer[3].get("retry-after") == "3600", answer[:2]
+    assert attempt(mark, other)[0] == 200
+    # A known browser is limited too: ten in five minutes, the eleventh refused with the right password.
+    for _ in range(10):
+        assert code_of(attempt(mark, wrong)) == "LOGIN_FAILED"
+    answer = attempt(mark, other)
+    assert answer[0] == 429 and not answer[2] and code_of(answer) == "LOGIN_LIMITED", answer[:2]
     query(f"UPDATE operator_accounts SET login_window = clock_timestamp() - interval '6 minutes' WHERE account_id = '{limited}'")
-    assert call("POST", "/api/admin/session", value={"username": "limit-check", "password": other})[0] == 200
+    assert attempt(mark, other)[0] == 200
 
     # The owner's command replaces another operator's password and closes their sign-ins.
     replaced = secrets.token_urlsafe(15)
     run = set_password(node, owner_env, "limit-check", replaced)
-    assert run.returncode == 0 and "운영 로그인 2개를 닫았습니다" in run.stdout and replaced not in run.stdout, run.stdout
+    assert run.returncode == 0 and "운영 로그인 5개를 닫았습니다" in run.stdout and replaced not in run.stdout, run.stdout
     assert call("GET", "/admin/submissions", reviewer)[0] == 307
-    assert code_of(call("POST", "/api/admin/session", value={"username": "limit-check", "password": other})) == "LOGIN_FAILED"
+    assert code_of(attempt(mark, other)) == "LOGIN_FAILED"
     reviewer = sign_in(call, "limit-check", replaced)
 
     # Signing out deletes the session; the old cookie opens nothing.
@@ -298,7 +338,7 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     print("운영자 계정: admin 백필 확인, 비밀번호 없는 admin의 첫 로그인이 무작위 비밀번호를 해시로 저장하고 바로 대시보드(참가자 머리말 없음, `비밀번호를 정했습니다.`)를 열며 "
           "기록에 본인·첫 로그인으로 남음, 짧은 비밀번호 거절과 실패 기록, 로그아웃 뒤 같은 비밀번호 재로그인·다른 비밀번호 거절, "
           "비밀번호 명령의 인수·짧은 비밀번호·확인 불일치·없는 아이디 거절과 해시만 저장·출력에 비밀번호 없음·로그인 종료, 운영자 계정의 참가자 API·순위·참가 등록 거절, "
-          "CMS 계정 만들기와 같은 아이디·잘못된 아이디·확인 불일치 거절, 틀린 비밀번호 10번 뒤 맞는 비밀번호 429, 비밀번호 명령의 교체와 로그인 종료, "
+          "CMS 계정 만들기와 같은 아이디·잘못된 아이디·확인 불일치 거절, 처음 보는 브라우저의 틀린 비밀번호 4번 뒤 맞는 비밀번호 429와 로그인한 적이 있는 브라우저의 로그인, 고친 표시와 다른 아이디의 표시 거절, 시간당 20번, 비밀번호 명령의 교체와 로그인 종료, "
           "로그아웃과 다시 로그인을 확인했습니다.")
     return {"account": admin, "password": password, "secret": secret, "cookie": cookie, "username": "admin",
             "reviewer": {"account": limited, "password": replaced, "secret": reviewer_secret, "cookie": reviewer, "username": "limit-check"}}

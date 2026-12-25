@@ -1,5 +1,7 @@
 // 정본: [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 게임의 소리 코드를 화면과 스피커 없이 돌려, 주포와 호위전차의 발사음과 착탄음이 원래 파일의 음색 그대로이고, 주포가 귀에 잘 들리는 250Hz 위에서 다른 무기보다 큰지 잰다.
+// 터치 기기는 소리마다 첫 변주만 받고, ogg를 못 트는 기기는 m4a를 받는다. 기기마다 받는 파일로 따로 잰다.
+// 게임은 변주를 차례로 돌려 가며 튼다. 변주마다 재고, 크기는 변주의 평균으로 견준다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -24,10 +26,16 @@ const sounds = {
 };
 const files = { '주포 발사': 'CannonBlast', '주포 착탄': 'ImpactExplosion_strong', '신의 지팡이 착탄': 'RodImpact', '호위전차 포성': 'CannonBlast', '호위전차 착탄': 'ImpactExplosion_strong' };
 const browser = await chromium.launch({ args: ['--mute-audio'] });
-const measure = async (play, music, file, burst) => {
-  const page = await browser.newPage();
+const devices = [
+  { device: '데스크톱 ogg', form: 'ogg' },
+  { device: '터치 기기 ogg', form: 'ogg', touch: true },
+  { device: '터치 기기 m4a', form: 'm4a', touch: true },
+];
+const measure = async ({ form, touch }, play, music, file, burst, variant) => {
+  const view = await browser.newContext(touch ? { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } : {}), page = await view.newPage();
+  if (form === 'm4a') await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  const result = await page.evaluate(async ({ play, music, file, burst }) => {
+  const result = await page.evaluate(async ({ play, music, file, burst, variant }) => {
     const Offline = OfflineAudioContext, { resume, startRendering } = Offline.prototype, start = 72064, span = 24000;
     let context;
     window.AudioContext = function () {
@@ -42,6 +50,12 @@ const measure = async (play, music, file, burst) => {
     audio.playerPlaying = music;
     await audio.lib.prepareEffects();
     audio._applyMix();
+    const { defs, buffers, _turn: turns } = audio.lib;
+    // 변주는 받은 차례대로 쌓여 화면마다 순서가 다르다. 소리의 힘으로 세워 `variant`가 늘 같은 파일을 가리키게 한다.
+    const force = buffer => buffer.getChannelData(0).reduce((sum, sample) => sum + sample ** 2, 0);
+    for (const list of buffers.values()) if (list.length > 1) { const by = new Map(list.map(buffer => [buffer, force(buffer)])); list.sort((a, b) => by.get(a) - by.get(b)); }
+    for (const [name, { urls }] of defs) turns.set(name, (variant + urls.length - 1) % urls.length);
+    const before = new Map(turns);
     const shots = burst ? 6 : 1, shoot = (0, eval)('(' + play + ')');
     for (let shot = 0; shot < shots; shot++) context.suspend(1.5 + shot * .08).then(() => { shoot(audio); resume.call(context); });
     const whole = await startRendering.call(context);
@@ -80,11 +94,11 @@ const measure = async (play, music, file, burst) => {
       for (const sample of audible.getChannelData(i).subarray(start, start + span)) sum += sample ** 2;
       for (const sample of whole.getChannelData(i)) peak = Math.max(peak, Math.abs(sample));
     }
-    // 소리마다 네 가지 변주 가운데 하나를 튼다. 가장 가까운 파일과 견준다.
     if (file) {
+      // 받은 파일 가운데 가장 가까운 것과 견준다.
       const heard = await tone(whole, start), drifts = [], presses = [];
-      for (const { ogg } of (await (await fetch('/game-mode/audio/sounds.json')).json()).sounds[file].files) {
-        const data = await (await fetch('/game-mode/audio/' + ogg)).arrayBuffer(), original = await context.decodeAudioData(data), own = await tone(original, 0);
+      for (const url of defs.get(file).urls) {
+        const data = await (await fetch(url)).arrayBuffer(), original = await context.decodeAudioData(data), own = await tone(original, 0);
         const apart = heard.map((value, band) => value - own[band]), even = apart.reduce((all, value) => all + value, 0) / apart.length;
         // 크기만 곱했다면 원래 파일과의 차이가 처음부터 끝까지 같다. 압축기를 거치면 앞은 줄고 뒤의 울림은 커진다.
         const power = (buffer, from, to) => buffer.getChannelData(0).subarray(from, to).reduce((all, sample) => all + sample ** 2, 0);
@@ -94,22 +108,31 @@ const measure = async (play, music, file, burst) => {
       }
       drift = Math.min(...drifts); press = Math.min(...presses);
     }
-    return { level: 10 * Math.log10(sum / span), peak, drift, press };
-  }, { play: play.toString(), music, file, burst });
-  await page.close();
+    const variants = Math.max(1, ...[...turns].filter(([name, turn]) => turn !== before.get(name)).map(([name]) => defs.get(name).urls.length)), got = [...defs.values()].filter(({ loop }) => !loop).map(({ urls }) => urls);
+    return { level: 10 * Math.log10(sum / span), peak, drift, press, variants, got };
+  }, { play: play.toString(), music, file, burst, variant });
+  await view.close();
+  assert.ok(result.got.flat().every(url => url.endsWith('.' + form)), `${form}가 아닌 파일을 받았습니다`);
+  assert.ok(touch ? result.got.every(urls => urls.length === 1) : result.got.some(urls => urls.length > 1), '기기에 맞는 변주 수가 아닙니다');
   return result;
 };
 try {
-  for (const music of [false, true]) {
-    const levels = Object.fromEntries(await Promise.all(Object.entries(sounds).map(async ([name, play]) => [name, await measure(play, music, files[name], name.endsWith('연사') && !name.includes('C-RAM') && !name.includes('카쉬탄'))])));
-    console.log(music ? '음악 중' : '음악 없음', Object.entries(levels).map(([name, { level, peak, drift, press }]) => `${name} ${level.toFixed(1)}dB(최대 ${peak.toFixed(2)}${drift === undefined ? '' : `, 음색 차 ${drift.toFixed(1)}dB, 눌림 ${press.toFixed(1)}dB`})`).join(' · '));
+  for (const { device, ...kind } of devices) for (const music of [false, true]) {
+    const levels = Object.fromEntries(await Promise.all(Object.entries(sounds).map(async ([name, play]) => {
+      const burst = name.endsWith('연사') && !name.includes('C-RAM') && !name.includes('카쉬탄'), one = variant => measure(kind, play, music, files[name], burst, variant);
+      const first = await one(0), takes = [first];
+      while (takes.length < first.variants) takes.push(await one(takes.length));
+      return [name, { takes, level: 10 * Math.log10(takes.reduce((sum, { level }) => sum + 10 ** (level / 10), 0) / takes.length) }];
+    })));
+    const most = (takes, of) => Math.max(...takes.map(take => take[of]));
+    console.log(`${device}, ${music ? '음악 중' : '음악 없음'}: ` + Object.entries(levels).map(([name, { takes, level }]) => `${name} ${level.toFixed(1)}dB(${takes.length > 1 ? `변주 ${takes.map(take => take.level).sort((a, b) => a - b).map(value => value.toFixed(1)).join(' ')}, ` : ''}최대 ${most(takes, 'peak').toFixed(2)}${files[name] ? `, 음색 차 ${most(takes, 'drift').toFixed(1)}dB, 눌림 ${most(takes, 'press').toFixed(1)}dB` : ''})`).join(' · '));
     const loudest = Math.max(...Object.entries(levels).filter(([name]) => !files[name]).map(([, { level }]) => level));
     for (const name of Object.keys(files)) {
-      const { level, peak, drift, press } = levels[name];
-      if (!name.startsWith('호위전차')) assert.ok(level >= loudest + 3, `${name}음이 작습니다: ${level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
-      assert.ok(drift < 1, `${name}음이 원래 파일과 다르게 들립니다: 음색 차 ${drift.toFixed(1)}dB`);
-      assert.ok(press < .3, `${name}음의 크기가 도중에 바뀝니다: ${press.toFixed(1)}dB`);
-      assert.ok(peak < 1, `${name}음이 넘칩니다: ${peak.toFixed(2)}`);
+      const { takes, level } = levels[name], drift = most(takes, 'drift'), press = most(takes, 'press'), peak = most(takes, 'peak');
+      if (!name.startsWith('호위전차')) assert.ok(level >= loudest + 3, `${device}: ${name}음이 작습니다: ${level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
+      assert.ok(drift < 1, `${device}: ${name}음이 원래 파일과 다르게 들립니다: 음색 차 ${drift.toFixed(1)}dB`);
+      assert.ok(press < .3, `${device}: ${name}음의 크기가 도중에 바뀝니다: ${press.toFixed(1)}dB`);
+      assert.ok(peak < 1, `${device}: ${name}음이 넘칩니다: ${peak.toFixed(2)}`);
     }
   }
 } finally {

@@ -29,6 +29,8 @@ const open = new Set([
   'api/me', 'api/me/ai-history', 'api/me/location', 'api/me/name', 'api/me/photos', 'api/evidence/[fileId]/preview', 'api/session/end',
   // Place reports, public places, the maps, failure reports and the health check. The local sign-in exists on a developer's server only.
   'api/place-submissions', 'api/place-submissions/[submissionId]', 'api/places/[placeId]', 'api/map/argos-copy', 'api/map/buildings/[city]/[...file]',
+  // The map counts visits and reads the operator's courses while the game is paused.
+  'api/visits', 'api/map/argos-course', 'api/map/tours',
   'api/failures', 'api/health', 'api/local-session', 'api/local-session/end',
 ])
 const routes = readdirSync(app, { recursive: true }).filter(file => /(?:^|\/)route\.ts$/u.test(file)).map(file => file.replace(/\/?route\.ts$/u, ''))

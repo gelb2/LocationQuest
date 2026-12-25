@@ -6,7 +6,8 @@ import { paletteOf, skinOf } from './factory/exterior.js';
 import { drawRoof, riseOf } from './factory/roof-shapes.js';
 import { finishes } from './factory/exterior.js';
 import { offset as insetRing } from './jongno/facade-kit.js';
-import { drawGable, gable, lowHome } from './residential-roofs.js';
+import { drawGable } from './residential-roofs.js';
+import { gable, lowHome, tiledRoof } from '../mapped/roof-forms.js';
 import { Color } from 'three';
 
 // The colours of tiled roofs on the photographed concrete, as onConcrete in materials.js makes them.
@@ -15,30 +16,6 @@ const concreteAverage = new Color('#8b826e');
 const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
 const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
-
-/** Hips every edge up to a ridge along the longest side. Returns nothing for outlines a simple roof would not cover. */
-export function tiledRoof({ ring, holes, roof }) {
-  if (roof !== 'pitched' || holes.length) return undefined;
-  const points = ring.slice(0, -1), count = points.length;
-  const turn = index => {
-    const [a, b, c] = [0, 1, 2].map(step => points[(index + step) % count]);
-    return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
-  };
-  const turns = points.map((_, index) => turn(index));
-  if (Math.min(...turns) < -1.2 && Math.max(...turns) > 1.2) return undefined;
-  const [from, to] = points.map((point, index) => [point, points[(index + 1) % count]])
-    .reduce((best, edge) => Math.hypot(edge[1][0] - edge[0][0], edge[1][1] - edge[0][1]) > Math.hypot(best[1][0] - best[0][0], best[1][1] - best[0][1]) ? edge : best);
-  const length = Math.hypot(to[0] - from[0], to[1] - from[1]), axis = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
-  const along = points.map(([x, z]) => x * axis[0] + z * axis[1]), across = points.map(([x, z]) => z * axis[0] - x * axis[1]);
-  const [low, high, left, right] = [Math.min(...along), Math.max(...along), Math.min(...across), Math.max(...across)];
-  const width = right - left, reach = Math.max(0, (high - low - width) / 2), middle = (low + high) / 2, side = (left + right) / 2;
-  const ridge = [middle - reach, middle + reach].map(u => [u * axis[0] - side * axis[1], u * axis[1] + side * axis[0]]);
-  const nearest = index => along[index] < middle ? 0 : 1;
-  return points.map((point, index) => {
-    const next = (index + 1) % count;
-    return { a: point, b: points[next], top: ridge[nearest(index)], end: ridge[nearest(next)], rise: Math.min(2.6, width * .28) };
-  });
-}
 
 import outlines from './namsan-outlines.json' with { type: 'json' };
 
@@ -57,6 +34,15 @@ function restoreOutline(item, [x,z]) {
   points.push(points[0]);
   item.ring = points;
   item.vworldOutline = true;
+}
+
+// 고친 외곽선·높이와 전용 모형은 모두 타워에서 이 거리 안의 조각에 있다(namsan-move.test.js).
+const namsanReach = 3000;
+
+/** 조각에서 본 정상 타워의 자리. 먼 조각에는 없다. 지도를 어느 동네로 열었는지와 상관없이 조각의 자리로만 정한다. */
+export function namsanTowerFrom({ anchor: [east, south] }, grid, [towerEast, towerNorth]) {
+  const x = towerEast - grid.west - east, z = grid.north - towerNorth - south;
+  return Math.hypot(x, z) < namsanReach ? [x, z] : undefined;
 }
 
 export function prepareNamsanBuildings(data) {

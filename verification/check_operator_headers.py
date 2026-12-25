@@ -42,6 +42,13 @@ def check_operator_headers(request):
     assert status == 401
     headers = {name.lower(): value for name, value in headers.items()}
     assert "no-store" in headers["cache-control"] and "default-src 'none'" in headers["content-security-policy"]
+    for path in ("/mcp", "/mcp/operator"):
+        status, headers, _ = request("POST", path, body="{}", **{"Content-Type": "application/json"})
+        assert status == 401 and "default-src 'none'" in {name.lower(): value for name, value in headers.items()}["content-security-policy"], (path, status)
+    # The connection endpoints stop reading at their limit.
+    for path, refused in (("/api/oauth/register", 413), ("/api/oauth/token", 400)):
+        kind = "application/json" if refused == 413 else "application/x-www-form-urlencoded"
+        assert request("POST", path, body="x" * 5000, **{"Content-Type": kind})[0] == refused, path
     status, headers, html = request("GET", "/")
     headers = {name.lower(): value for name, value in headers.items()}
     nonce = re.search(r"'nonce-([A-Za-z0-9+/=]+)'", headers["content-security-policy"]).group(1)

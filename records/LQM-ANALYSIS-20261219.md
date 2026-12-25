@@ -147,7 +147,7 @@ fifteenmania의 커밋 87개(2026-12-17 15:23 ~ 12-19)를 하나씩 읽었다. �
 
 우리 쪽에서 비용이 새는 곳은 세 가지다.
 
-- 움직이지 않는 타일도 `render`마다 행렬을 다시 합성한다. 한 구역만 여는 화면은 껐다([`LQ:world-real/scene.js:198`](../game-map/src/world-real/scene.js#L198)). 타일 단위 끄기는 없다([`LQ:world-real/tile-world.js:861`](../game-map/src/world-real/tile-world.js#L861)).
+- 움직이지 않는 타일도 `render`마다 행렬을 다시 합성한다. 한 구역만 여는 화면은 껐다([`LQ:world-real/scene.js:75`](../game-map/src/world-real/scene.js#L75)). 타일 단위 끄기는 없다([`LQ:world-real/tile-world.js:861`](../game-map/src/world-real/tile-world.js#L861)).
 - 나무는 가까운 것이 몇 그루여도 그 수종의 버퍼 전체를 올린다. 쓴 앞부분만 올리는 `addUpdateRange`가 없다. 타일당 상한은 중앙값 0.22MB, 최대 2.13MB이고 멈춰 있을 때는 일어나지 않는다.
 - 그림자는 새로 만든 조각이 장면에 붙을 때마다 다시 그린다. 이동 중에는 조각이 계속 붙어 자주 돈다.
 
