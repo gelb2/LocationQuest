@@ -14,7 +14,7 @@ import { mapView } from './view.js';
 function sheet() {
   const dialog = document.createElement('dialog');
   dialog.id = 'battle-navigation'; dialog.dataset.sayLabel = '목적지'; dialog.dataset.tongue = ''; dialog.setAttribute('aria-label', say('목적지'));
-  dialog.innerHTML = '<div><canvas data-say-label="도시 지도"></canvas><footer><output></output><button type="button" data-say="지우기"></button><button type="button" data-say="출발" autofocus></button></footer></div>';
+  dialog.innerHTML = '<div><canvas data-say-label="도시 지도"></canvas><footer><output></output><button type="button" data-say="경유지 지우기"></button><button type="button" data-say="출발" autofocus></button></footer></div>';
   relabel(dialog);
   document.getElementById('battle-hud').append(dialog);
   return dialog;
@@ -81,7 +81,7 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   nav.onMap = map => { view.city(map); if (dialog.open) centre(); };
   button.addEventListener('click', () => {
     if (dialog.open) return;
-    draft.start(); hand.opened(); dialog.showModal(); draft.refresh(); nav.showMap(); plans?.measure(nav, routes.remaining, isOpen);
+    draft.start(); hand.opened(); dialog.showModal(); draft.refresh(); nav.showMap(); plans?.measure(nav, routes.departing, isOpen);
   });
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener('close', hand.letGo);

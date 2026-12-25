@@ -11,7 +11,7 @@ import { readOperation, restoreStops, roadGrid } from './battle/operation-plan.j
 
 // 지도 창·지명 다운로드를 빼고 작전 선택부터 저장까지 같은 경로를 밟는다.
 const stubs = new Map([
-  ['./navigation-maps.js', 'export const smallMap = () => ({ button: new EventTarget(), dispose() {} }), largeMap = () => ({ dispose() {} });'],
+  ['./navigation-maps.js', 'export const smallMap = () => ({ button: new EventTarget(), dispose() {} }), largeMap = (nav, button, name, contains, routes) => { globalThis.mapRoutes = routes; return { dispose() {} }; };'],
   ['./navigation-dongs.js', 'export const loadDongs = async () => null, dongTracker = null, nextDong = null;'],
   ['./navigation-label.js', 'export const locationLabel = () => {};'],
 ]);
@@ -23,6 +23,7 @@ const hook = registerHooks({
   },
 });
 const { mountNavigation } = await import('./battle/navigation-hud.js').finally(() => hook.deregister());
+const { routeDraft } = await import('./battle/navigation-maps/draft.js');
 
 const hongdae = 'hongdae_daeheung';
 function mount(t) {
@@ -67,6 +68,31 @@ test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리
   assert.deepEqual(history.state.argosOperation.stops, saved.stops);
   assert.deepEqual(history.state.argosOperation.origin.at, at());
   assert.equal(history.state.argosOperation.metres, undefined);
+});
+
+test('큰 지도에서 고른 길은 다녀온 곳이 있어도, 전차가 어디서 어느 쪽을 보고 있어도 처음 그대로 다 나온다', t => {
+  const { hud, nav, places, position, scan } = mount(t), ids = stops => stops.map(stop => stop.id), long = hud.plans[2];
+  for (const { id } of long.stops) if (id !== sillim) scan(id);
+  const argos = { plans: hud.plans, final: places.get(sillim) };
+  const draft = routeDraft({ nav, argos, routes: globalThis.mapRoutes, isOpen: () => true, changed() {}, answered() {} });
+  for (const [x, z] of [places.get(hongdae).at, places.get(euljiro).at, places.get(sillim).at]) {
+    [position.x, position.z] = [x, z];
+    draft.start();
+    draft.clear(); draft.refresh();
+    assert.deepEqual(ids(draft.listed), [sillim], '경유지 지우기는 신림동만 남긴다');
+    for (const plan of [...hud.plans, long]) {
+      draft.pick(plan); draft.refresh();
+      assert.deepEqual([ids(draft.stops), ids(draft.listed)], [ids(plan.stops), ids(plan.stops)], plan.id);
+    }
+    assert.equal(draft.listed.length, 12);
+    draft.send();
+    assert.deepEqual([ids(nav.stops), hud.activePlan], [ids(long.stops), 'long']);
+  }
+  // 직접 찍은 곳도 빼지 않는다. 다녀온 곳을 다시 넣은 길과 지도에 찍은 자리가 그대로 남는다.
+  const spot = { at: [position.x + 900, position.z], name: '정류장' };
+  draft.start(); draft.clear(); draft.include(places.get(hongdae)); draft.include(spot); draft.refresh(); draft.send();
+  assert.deepEqual(nav.stops.map(stop => stop.id ?? stop.name), [hongdae, '정류장', sillim]);
+  delete globalThis.mapRoutes;
 });
 
 test('재출격은 을지로3가부터 신림동까지의 길이로 다음 회차를 열고, 앞으로 가기의 작전도 바꾼다', async t => {

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import source from './battle/argos-places.json' with { type: 'json' };
-import { argosPlans, autoPlan, continueRoute, editStops, sameStops, withFinal } from './battle/argos-plans.js';
+import { argosPlans, autoPlan, editStops, sameStops, withFinal } from './battle/argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
 import { decodeRoads } from './battle/navigation-data.js';
@@ -14,18 +14,6 @@ import { manualSteering } from './battle/navigation-stops.js';
 
 const ids = stops => stops.map(stop => stop.id);
 const fixture = argosPlans({ point: (x, z) => [x, z] });
-
-test('셋째 정류장 뒤에 바꾼 길은 방문 장소와 앞쪽 첫 경유지 전의 구간을 건너뛴다', () => {
-  const frame = { point(lon, lat) { const [x, y] = epsg5186(lon, lat); return [x, -y]; } };
-  const { plans, final } = argosPlans(frame), middle = plans[1].stops;
-  const visited = new Set(ids(middle.slice(0, 3)));
-  const [x, z] = middle[2].at;
-  const long = continueRoute(plans[2].stops, stop => visited.has(stop.id), { x, z }, 0);
-  assert.deepEqual(ids(long), ['han_river_park', sillim]);
-  assert.deepEqual(continueRoute([middle[0], final], () => true, { x, z }, 0), [final]);
-  assert.ok(sameStops(long, long.map(stop => ({ ...stop }))));
-  assert.ok(!sameStops(long, plans[2].stops));
-});
 
 test('작전을 확정한 시점부터 아직 방문하지 않은 진행 상황과 기존 회차를 구분한다', () => {
   const disk = new Map(), key = 'lq-battle-argos';

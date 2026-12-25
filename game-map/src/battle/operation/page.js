@@ -15,7 +15,7 @@ export function operationPage() {
         <div class="operation-zoom"><button type="button" data-say-label="지도 확대">+</button><button type="button" data-say-label="지도 축소">−</button></div>
       </div>
       <section class="operation-controls" data-say-label="작전 경로">
-        <div class="operation-edit"><button type="button" data-origin data-say="출발점"></button><strong></strong><button type="button" data-clear data-say="지우기" hidden></button></div>
+        <div class="operation-edit"><button type="button" data-origin data-say="출발점"></button><strong></strong><button type="button" data-clear data-say="경유지 지우기" hidden></button></div>
         <div class="operation-plans" role="group" data-say-label="경로"></div>
         <footer><button type="button" data-go data-say="출발" disabled></button></footer>
       </section>

@@ -1,5 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { argosPlans, autoPlan, continueRoute, sameStop, sameStops, withFinal } from './argos-plans.js';
+import { argosPlans, autoPlan, sameStops, withFinal } from './argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel } from './argos-run.js';
 import { euljiro } from './argos-order.js';
 import { packStops, saveOperation, unpackStops } from './operation-plan.js';
@@ -20,17 +20,10 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
   let departure, deployment, deploy, visited, storage, progress, nextRound, startPlace;
   let completed = false;
-  let selectedStops = [];
-  const visitedPoints = [];
   const withDestination = stops => argos ? withFinal(stops, argos.final) : stops;
   const afterReturn = order => [startPlace, ...order.filter(stop => stop.id !== euljiro)];
-  function remaining(order, plan) {
-    if (!argos) return order;
-    if (departure?.returning) return afterReturn(order);
-    if ((plan && plan === activePlan) || sameStops(order, selectedStops) || sameStops(order, nav.stops)) return nav.stops;
-    return continueRoute(order, stop => stop.id ? visited(stop.id) : visitedPoints.some(point => sameStop(point, stop)),
-      position, tank.rotation.y);
-  }
+  /** 고른 길은 다녀온 곳이 있어도 처음 그대로 다 지난다. 복귀 중에는 을지로3가부터 센다. */
+  const departing = order => argos && departure?.returning ? afterReturn(order) : order;
   function set(stops, plan, opening = false) {
     const order = withDestination(stops);
     const selected = plan ?? argos?.plans.find(candidate => sameStops(candidate.stops, order))?.id;
@@ -42,13 +35,11 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       departure.reselect();
       return;
     }
-    const pending = opening ? order : remaining(order, selected);
-    if (pending === nav.stops) return;
+    if (!opening && sameStops(order, nav.stops)) return;
     departure?.cancel();
     activePlan = selected;
-    selectedStops = order;
-    nameStops(pending); nav.set(pending);
-    remember(pending);
+    nameStops(order); nav.set(order);
+    remember(order);
   }
   function remember(stops, start) {
     if (!deployment) return;
@@ -84,13 +75,11 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       run.deploy(operation.fresh, operation.resortie);
       if (operation.automatic) field.startAutomaticDrive();
       activePlan = operation.plan;
-      visitedPoints.length = 0;
       const [x, z] = nav.grid, start = byId.get(operation.origin.id);
       const scenePoint = ([a, b]) => [a + x, b + z];
       const stops = unpackStops(operation.stops, byId, nav.grid);
       if (start && !start.final && !stops.some(stop => stop.id === start.id)) stops.unshift({ ...start, at: scenePoint(operation.origin.at) });
-      selectedStops = withFinal(stops, argos.final);
-      nav.set(selectedStops, false);
+      nav.set(withFinal(stops, argos.final), false);
       saveOperation(storage, operation);
       const { resortie, ...kept } = operation;
       if (resortie) keepAddress(kept);
@@ -104,7 +93,6 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     function returnToEuljiro(cleared) {
       completed = cleared;
       activePlan = undefined;
-      selectedStops = [];
       return departure.begin();
     }
     const laps = argosLaps(run, argos.final, returnToEuljiro, emit, () => activePlan, canFinish);
@@ -124,27 +112,22 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     checkpoint = () => ({
       deployment, plan: activePlan, returning: departure.returning, completed,
       nextRound: nextRound && { id: nextRound.id, stops: packStops(nextRound.stops, nav.grid) },
-      stops: packStops(nav.stops, nav.grid), selected: packStops(selectedStops, nav.grid),
-      visited: packStops(visitedPoints, nav.grid), scanned: presets.filter(place => run.scanned(place.id)).map(place => place.id),
+      stops: packStops(nav.stops, nav.grid), scanned: presets.filter(place => run.scanned(place.id)).map(place => place.id),
     });
     resume = saved => {
       deployment = saved.deployment;
       activePlan = saved.plan;
       if (saved.nextRound) nextRound = { id: saved.nextRound.id, stops: unpackStops(saved.nextRound.stops, byId, nav.grid) };
-      selectedStops = unpackStops(saved.selected, byId, nav.grid);
-      visitedPoints.push(...unpackStops(saved.visited, byId, nav.grid));
       const stops = saved.returning ? returnToEuljiro(saved.completed) : unpackStops(saved.stops, byId, nav.grid);
       nav.set(stops, false);
       run.resume(saved.scanned, stops[0], saved.returning);
     };
     nav.onArrival = stop => {
-      if (!stop.id) visitedPoints.push(stop);
       const plan = departure.take(stop);
       if (!plan) return laps.arrived(stop);
       nextRound = undefined;
       activePlan = plan.id;
       emit('departed', {});
-      selectedStops = plan.stops;
       const next = plan.stops.slice(1);
       remember(next, stop);
       return next;
@@ -181,7 +164,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   } else if (address.length) start = () => set(address);
 
   const mini = smallMap(field, frame, contacts, argos?.final);
-  const routes = { set, remaining: (stops, plan) => remaining(withDestination(stops), plan), chosen: () => activePlan };
+  const routes = { set, departing: stops => departing(withDestination(stops)), chosen: () => activePlan };
   const large = largeMap(nav, mini.button, name, contains, routes, contacts, mapPlaces(city, frame, nav.grid), presets, argos, visited);
   let overlay;
   function prepare() {
