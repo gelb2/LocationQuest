@@ -29,23 +29,35 @@ test('벽마다 다른 번호를 싣고 아파트 표시는 그대로 둔다', (
 const home = id => ({ id, source: 'gis_buildings', use: '단독주택', floors: 3, heightM: 9.6, ring, holes: [], settings: { facade: { preset: 'brick-red' } } });
 const many = Array.from({ length: 400 }, (_, i) => home('gis_buildings/11140000' + (i * 37 + 100000)));
 
-test('쌍창 건물은 네 가지 창과 다섯 가지 간격으로 갈리고, 그림 자리와 창틀 자리가 같은 값을 쓴다', () => {
-  const kinds = new Map(), bays = new Set();
+test('쌍창 건물은 네 가지 창으로 갈리고, 그림 자리와 창틀 자리가 같은 값을 쓴다', () => {
+  const kinds = new Map();
   for (const item of many) {
     const { exterior, skin, window } = skinOf(item);
     kinds.set(exterior.window, (kinds.get(exterior.window) ?? 0) + 1);
-    bays.add(skin[2]);
     assert.equal(windows[window].id, exterior.window);
     assert.equal(skin[2], Math.round(bayOf(item) * 20));
   }
   assert.deepEqual([...kinds.keys()].sort(), ['pair', 'pair-low', 'pair-step', 'pair-wide']);
   assert.ok(Math.max(...kinds.values()) < many.length * .5);
-  assert.deepEqual([...bays].sort((a, b) => a - b), [19, 20, 21, 22, 23]);
 });
 
-test('자료가 정한 창과 간격, 높은 단지와 광주 건물의 창은 바꾸지 않는다', () => {
+test('제작기가 앞벽에 맞춘 건물도 창 종류의 간격을 지키고, 앞벽은 칸 수로 나누어떨어진다', () => {
+  const front = 24, shop = (item, facade) => ({ ...item, use: '제2종근린생활시설', ring: [[0, 0], [front, 0], [front, 9], [0, 9], [0, 0]], settings: { facade: { bay: 1, ...facade } } });
+  for (const [preset, low, high] of [['office-grid', 1.15, 1.45], ['marble-beige', 1.15, 1.45], ['brick-red', .9, 1.15]]) {
+    const bays = many.map(item => bayOf(shop(item, { preset })));
+    for (const bay of bays) {
+      assert.ok(bay >= low && bay <= high, `${preset} ${bay}`);
+      // 0.05 단위로 내므로 칸마다 6 cm까지 어긋난다.
+      const columns = Math.round(front / (bay * 2.4));
+      assert.ok(Math.abs(front - columns * bay * 2.4) <= columns * .06 + 1e-6, `${preset} 앞벽 끝에 남는 폭`);
+    }
+  }
+  assert.equal(bayOf(shop(many[0], { preset: 'curtain-blue', bay: 1.1 })), 1.1, '유리로 잇는 벽은 제작기의 값');
+});
+
+test('윤곽이 없는 건물의 간격, 높은 단지와 광주 건물의 창은 바꾸지 않는다', () => {
   const [item] = many, set = facade => ({ ...item, settings: { facade } });
-  assert.equal(bayOf(set({ preset: 'brick-red', bay: 1.1 })), 1.1);
+  assert.equal(bayOf({ ...set({ preset: 'brick-red', bay: 1.1 }), ring: undefined }), 1, '윤곽이 없으면 창 종류의 간격');
   assert.equal(bayOf(set({ preset: 'hanok-plaster' })), .85);
   assert.equal(bayOf(set({ preset: 'curtain-blue' })), 1);
   for (const each of many.slice(0, 40)) {

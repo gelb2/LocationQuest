@@ -54,18 +54,30 @@ const pairs = ['pair', 'pair', 'pair-wide', 'pair-step', 'pair-low'];
 /** 프리셋이 고른 쌍창의 변형. 10층부터는 단지의 동끼리 창이 같으므로 나누지 않는다. */
 const windowOf = (item, kind) => kind === 'pair' && item.settings && (item.floors ?? 1) < 10 ? pairs[hashId(item.id + 'window') % pairs.length] : kind;
 
+/** 창 칸을 맞출 앞벽의 길이. 제작기가 창 간격을 정한 건물은 그 식(2.4 m로 나눈 칸 수)에 넣어 `set`이 나오는 가장 긴 벽이고, 나머지는 가장 긴 벽이다. */
+function frontOf(ring, set) {
+  let longest = 0, front = 0;
+  for (let i = 1; i < (ring?.length ?? 0); i++) {
+    const length = Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]);
+    longest = Math.max(longest, length);
+    if (set !== undefined && Math.abs(Math.min(1.4, Math.max(.8, length / Math.max(1, Math.round(length / 2.4)) / 2.4)) - set) < .026) front = Math.max(front, length);
+  }
+  return front || longest;
+}
+
 /**
- * 창 간격 배율(1이면 12 m에 다섯 칸, 2.4 m). 제작기가 앞벽 길이에서 정한 값이 있으면 그 값을 쓴다. 없으면 창 종류의 간격(windows.json의 geometry.bay)에 건물마다 -5~+15%를 더한다.
- * 벽 전체를 유리로 잇는 창은 간격이 없어 1에 둔다. 한옥은 창이 2 m 간격의 기둥 사이에 선다. 셰이더가 읽는 0.05 단위로 낸다.
+ * 창 간격 배율(1이면 12 m에 다섯 칸, 2.4 m). 창 종류의 간격(windows.json의 geometry.bay)에서, 앞벽이 칸 수로 나누어떨어지는 데 필요한 만큼만 움직인다. 앞벽이 한 칸보다 짧으면 종류의 간격 그대로다.
+ * 제작기의 값은 창 종류와 상관없이 2.4 m로 나눈 것이라 앞벽을 찾는 데만 쓴다. 그대로 쓰면 3 m 간격의 창도 촘촘해진다.
+ * 벽 전체를 유리로 잇는 창은 간격이 없어 제작기의 값이나 1에 둔다. 한옥은 창이 2 m 간격의 기둥 사이에 선다. 셰이더가 읽는 0.05 단위로 낸다.
  */
 export function bayOf(item, ex = exteriorOf(item)) {
   const step = value => Math.round(Math.min(2, Math.max(.5, value)) * 20) / 20;
   const set = item.settings?.facade?.bay;
-  if (set !== undefined) return step(set);
-  if (ex.finish === 'hanok') return step(.853);
+  if (ex.finish === 'hanok') return step(set ?? .853);
   const { geometry, trim } = windows.find(({ id }) => id === ex.window) ?? windows[1];
-  if (!trim?.[0]) return 1;
-  return step(geometry.bay / 2.4) + (hashId(item.id + 'bay') % 5 - 1) / 20;
+  if (!trim?.[0]) return step(set ?? 1);
+  const front = frontOf(item.ring, set), own = geometry.bay;
+  return step((front < own ? own : front / Math.round(front / own)) / 2.4);
 }
 
 /**

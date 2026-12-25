@@ -21,6 +21,7 @@ import { rooftopLists, tiledOver } from '../../src/world-real/building-details.j
 import { isTower } from '../../src/mapped/spatial.js';
 import { overRoad as overRoadIn } from '../../src/mapped/over-road.js';
 import { clothSites } from './big-cloths.mjs';
+import { goodsAround, goodsHit, goodsSpare } from './roof-goods.mjs';
 import { boxed, carriageways, drawnBuildings, footOf, hits, standsAlone } from './stand-clear.mjs';
 import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, topView, wallView } from './real-shapes.mjs';
 
@@ -292,7 +293,7 @@ for (const pass of ['자료', '규칙']) {
     };
     /** 옥상 판의 자리. 다리 끝 여섯 곳의 실제 지붕 높이를 재어 가장 낮은 곳에 맞춘다. 지붕이 고르지 않거나 판 자리에 옥상 시설이 있으면 안쪽과 옆으로 옮긴다. */
     const seatOn = (item, wall, [w, h], kind, level = rule.roofLevel) => {
-      const shape = shapes.shapeOf(item), spare = Math.max(0, wall.length - w - 1) / 2;
+      const shape = shapes.shapeOf(item), spare = Math.max(0, wall.length - w - 1) / 2, goods = goodsAround(item, data.structures.buildings, shapes, goodsSpare);
       if (shape) for (const back of [...rule.roofBack, -rule.roofRim]) for (const slide of spare > 1 ? [0, spare / 2, -spare / 2, spare, -spare] : [0]) {
         const [x, z] = onWall(wall, slide, -back), feet = roofFeet(w).map(([u, d]) => roofAt(shape, x + wall.n[1] * u + wall.n[0] * d, z - wall.n[0] * u + wall.n[1] * d));
         const low = Math.min(...feet);
@@ -300,7 +301,8 @@ for (const pass of ['자료', '규칙']) {
         const bottom = low + liftOf(kind, h), view = viewsOf(item, wall);
         let clear = true;
         for (const [behind, most] of insideOf(view.body, [slide - w / 2, slide + w / 2, bottom, bottom + h])) if (most > (back < 0 ? rule.roofRim - .02 : -back - 1.2) && behind < 4) { clear = false; break; }
-        if (clear) return { x, z, y: bottom + h / 2 };
+        // 다리와 빗대는 판 뒤 3m까지 뻗는다. 계단실이나 물탱크를 뚫는 자리는 쓰지 않는다.
+        if (clear && !goodsHit({ kind, size: [w, h], ...panelAt(x, bottom + h / 2, z, Math.atan2(wall.n[0], wall.n[1])) }, goods)) return { x, z, y: bottom + h / 2 };
       }
     };
     const crown = (item, wall, [w, h], kind, basis, source) => {
@@ -588,11 +590,11 @@ for (const pass of ['자료', '규칙']) {
       if (floors >= rule.floorsPerTile) break;
       if (!spaced(id, item.point, rule.floorSpacing, site => site.kind === 'roof-floor')) continue;
       const wall = wallsOf(item).sort((a, b) => b.length - a.length)[0], along = [wall.n[1], -wall.n[0]], lists = rooftopLists(item) ?? {}, blocked = [];
-      for (const kind in lists) if (clearance[kind]) for (let i = 0; i < lists[kind].length; i += 7) blocked.push([lists[kind][i], lists[kind][i + 2], clearance[kind] + rule.floorClear]);
+      for (const kind in lists) if (clearance[kind]) for (let i = 0; i < lists[kind].length; i += 7) blocked.push([lists[kind][i], lists[kind][i + 2], clearance[kind] * Math.max(1, lists[kind][i + 4]) + rule.floorClear]);
       // 판 아래쪽이 큰 길을 본다. 길 쪽 위에서 내려다본 화면에서 글이 바로 선다.
       const toRoad = Math.sign((road.at[0] - item.point[0]) * wall.n[0] + (road.at[1] - item.point[1]) * wall.n[1]) || 1, face = wall.n.map(v => v * toRoad);
       // 위에서 본 지붕: 판 가로, 판 세로, 높이.
-      const over = topView(shapes.shapeOf(item).body, item.point, along, face), shape = shapes.shapeOf(item);
+      const over = topView(shapes.shapeOf(item).body, item.point, along, face), shape = shapes.shapeOf(item), goods = goodsAround(item, data.structures.buildings, shapes, goodsSpare);
       let found;
       for (const [w, h] of rule.floor) {
         for (let v = -24; v <= 24 && !found; v += 2) for (let u = -30; u <= 30 && !found; u += 2) {
@@ -603,6 +605,7 @@ for (const pass of ['자료', '규칙']) {
           let top = -Infinity;
           for (const [, high] of insideOf(over, [u - w / 2 - .15, u + w / 2 + .15, v - h / 2 - .15, v + h / 2 + .15])) if (high > top) top = high;
           if ([-.5, -.25, 0, .25, .5].some(i => [-.5, -.17, .17, .5].some(j => roofAt(shape, cx + along[0] * w * i + face[0] * h * j, cz + along[1] * w * i + face[1] * h * j) < top - .1))) continue;
+          if (goodsHit({ kind: 'roof-floor', size: [w, h], ...panelAt(cx, top + .16, cz, Math.atan2(...face)) }, goods)) continue;
           found = { at: [cx, cz], size: [w, h], top };
         }
         if (found) break;
