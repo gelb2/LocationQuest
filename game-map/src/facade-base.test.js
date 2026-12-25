@@ -4,10 +4,10 @@ import test from 'node:test';
 import { Group, MeshBasicMaterial } from 'three';
 import { facadeSkirt } from './mapped/facade-grid.js';
 import { pilotisItems } from './world-real/factory/pilotis.js';
-import { baseTop, buriedGlass, groundGlass } from './world-real/factory/base-course.js';
+import { baseTop, groundGlass, plates, shutWindows } from './world-real/factory/base-course.js';
 import { assembleFoundations, buildingSteps } from './world-real/buildings.js';
 import { districtPalette } from './mapped/spatial.js';
-import { skinOf, windows } from './world-real/factory/exterior.js';
+import { bayOf, skinOf, windows } from './world-real/factory/exterior.js';
 import { kindById } from './world-real/factory/window-geometry.js';
 import { facadePropSteps } from './world-real/facade-props.js';
 import { drain } from './world-real/steps.js';
@@ -20,8 +20,10 @@ const draw = (item, ground) => {
   const group = new Group(), facades = Array.from({ length: districtPalette.length + windows.length }, () => new MeshBasicMaterial()), roof = new MeshBasicMaterial();
   drain(buildingSteps(group, [item], { facades, roof, roofTile: roof }, undefined, ground));
   const base = group.children.find(mesh => mesh.material === facades[districtPalette.length]).geometry.attributes.position, tops = new Map();
-  // 벽마다 기단의 윗면. 삼각형 둘이 벽 하나다.
+  // 벽마다 기단의 윗면. 삼각형 둘이 벽 하나다. 잘린 창을 막는 판은 밑이 기단 위에 있다.
+  tops.plates = 0;
   for (let i = 0; i < base.count; i += 6) {
+    if (Math.min(...[0, 1, 2, 3, 4, 5].map(k => base.getY(i + k))) > item.baseY) { tops.plates++; continue; }
     const at = Array.from({ length: 6 }, (_, k) => [base.getX(i + k), base.getY(i + k) - item.baseY, base.getZ(i + k)]), mid = axis => (Math.min(...at.map(p => p[axis])) + Math.max(...at.map(p => p[axis]))) / 2;
     tops.set(mid(0) < 1 ? 'west' : mid(0) > 11 ? 'east' : mid(2) < 1 ? 'north' : 'south', Math.max(...at.map(p => p[1])));
     assert.ok(Math.abs(Math.min(...at.map(p => p[1])) + facadeSkirt) < 1e-4, '기단의 밑은 그대로다');
@@ -39,17 +41,47 @@ test('1·2층 건물의 기단은 1층 창턱을 넘지 않는다', () => {
   assert.equal(baseTop(.5, house(3.2, 1), undefined), .5);
 });
 
-test('오르막 땅이 창을 자르는 벽만 기단이 창을 막고, 그 벽의 1층에는 창틀이 없다', () => {
-  const item = house(6.4, 2, 3), rect = rectOf(item), [sill, head] = groundGlass(item, rect), slope = x => 20 + Math.max(0, 1 - x) * (sill + .5);
-  const tops = draw(item, slope);
-  assert.ok(tops.get('west') > head, `서쪽 기단 ${tops.get('west')}m, 창 위 ${head}m`);
-  for (const side of ['east', 'north', 'south']) assert.ok(tops.get(side) <= sill + 1e-3 || buriedGlass(item, ...({ north: [ring[0], ring[1]], south: [ring[2], ring[3]] })[side], rect, slope));
-  const framed = ground => {
-    const lists = drain(facadePropSteps([item], new Set(), () => false, { ground, built: () => undefined, street: () => [] }));
-    return Object.entries(lists).filter(([kind]) => kind !== 'pipe').flatMap(([, values]) => Array.from({ length: values.length / 7 }, (_, i) => values.slice(i * 7, i * 7 + 7))).filter(([x, y]) => x < .3 && y < item.baseY + 2.8).length;
-  };
-  assert.ok(framed(() => 20) > 0);
-  assert.equal(framed(slope), 0);
+const frames = (item, ground) => {
+  const { frame } = drain(facadePropSteps([item], new Set(), () => false, { ground, built: () => undefined, street: () => undefined }));
+  return Array.from({ length: frame.length / 7 }, (_, i) => frame.slice(i * 7, i * 7 + 7));
+};
+const shutOf = (item, k, ground) => shutWindows(item, item.ring[k], item.ring[k + 1], rectOf(item), bayOf(item, skinOf(item).exterior), false, ground);
+
+test('오르막 땅에 잘린 창만 하나씩 막고 나머지 창은 창틀과 함께 남긴다', () => {
+  for (const floors of [2, 4]) {
+    // 북쪽 벽(x가 0에서 12)의 동쪽 끝에서만 땅이 창턱 위로 오른다.
+    const item = house(3.2 * floors, floors, .5), [sill] = groundGlass(item, rectOf(item)), land = x => 20 + Math.max(0, x - 8.5) / 3.5 * (sill + .7);
+    const shut = shutOf(item, 0, land), flat = frames(item, () => 20), steep = frames(item, land), low = list => list.filter(([, y, z]) => z < .5 && y < 20 + 2.8);
+    assert.ok(shut.length > 0 && shut.length < low(flat).length);
+    assert.equal(low(steep).length, low(flat).length - low(flat).filter(([x]) => shut.some(([a, b]) => a < x && x < b)).length);
+    assert.ok(low(steep).length > 0);
+    assert.ok(draw(item, land).plates > 0);
+    for (const top of draw(item, land).values()) assert.ok(top <= sill + 1e-3);
+  }
+});
+
+test('평평한 땅에서는 막는 창이 없고, 다 묻힌 창에는 판을 대지 않는다', () => {
+  const item = house(6.4, 2, .5);
+  assert.equal(shutOf(item, 0, () => 20).length, 0);
+  assert.equal(draw(item, () => 20).plates, 0);
+  const buried = shutOf(item, 0, () => 24);
+  assert.ok(buried.length && buried.every(([, , hidden]) => hidden));
+  assert.deepEqual(plates(buried, 12), []);
+  assert.deepEqual(plates([[1, 2, false], [2.4, 3, false], [5, 6, false]], 6), [[.9, 3.1], [4.9, 6]]);
+});
+
+test('기단이 1층 창을 가린 건물에는 1층 창틀이 없다', () => {
+  const covered = house(16, 5, 3), bare = house(16, 5, .6), ground = item => frames(item, () => 20).filter(([, y]) => y < 20 + 2.8).length;
+  assert.equal(ground(covered), 0);
+  assert.ok(ground(bare) > 0);
+  assert.equal(frames(covered, () => 20).length, frames(bare, () => 20).length - ground(bare));
+});
+
+test('길을 보는 필로티의 2층에도 창틀이 있다', () => {
+  const item = { ...house(16.25, 6, 3), year: 2010 }, [raised] = pilotisItems([{ ...item, settings: { ...item.settings, entrance: { type: 'pilotis' } } }]);
+  const { frame } = drain(facadePropSteps([raised], new Set(), () => false, { ground: () => 20, built: () => undefined, street: () => ({}) }));
+  const first = Array.from({ length: frame.length / 7 }, (_, i) => frame.slice(i * 7, i * 7 + 7)).filter(([, y]) => y < 26);
+  for (const side of [([, , z]) => z < .5, ([, , z]) => z > 8.5, ([x]) => x < .5, ([x]) => x > 11.5]) assert.ok(first.some(side));
 });
 
 test('필로티로 들어 올린 벽에는 기단이 없다', () => {

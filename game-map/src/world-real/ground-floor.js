@@ -115,6 +115,31 @@ export function placeDoor(item, front, fronts, type, at, seed, { ground, built, 
   }
 }
 
+/** 문과 가게 정면을 낼 벽들. 설정이 있는 건물(서울)은 길이 8 m 안에 없거나 이웃 건물이 가려 길 쪽 벽을 못 찾아도 입구를 낸다: 설정의 입구 벽, 없으면 가장 긴 벽이 앞면이다. */
+export function frontsOf(item, street, built, faced) {
+  const fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
+  if (fronts.length || !item.settings?.entrance || item.heightM < 2.6) return fronts;
+  const walls = item.ring.slice(1).map((end, k) => ({ wall: wallFrame(item.ring[k], end), reach: 8, index: k + 1 })).filter(({ wall }) => wall.length >= 2.6), at = item.settings.entrance.wall;
+  const front = walls.find(({ index }) => index === at + 1) ?? walls.sort((a, b) => b.wall.length - a.wall.length)[0];
+  return front && !faced(front.wall) ? [front] : [];
+}
+
+/** 가게가 아닌 건물의 문: { type, wall, index, middle, floor }. `index` 는 ring[index-1]→ring[index] 벽이다. 문을 내지 않으면 undefined다. 창틀(facade-props.js)도 이 자리를 비켜 간다. */
+export function doorOf(item, fronts, seed, around) {
+  // 설정의 입구 자리(entrance.wall: 윤곽의 변 번호 k는 지도 코드의 벽 k+1, at: 그 변 위의 0~1)가 있으면 그 자리에 낸다.
+  const set = item.settings?.entrance, named = Number.isInteger(set?.wall) && set.wall + 1 < item.ring.length ? wallFrame(item.ring[set.wall], item.ring[set.wall + 1]) : undefined;
+  const anchored = named?.length > 1.2 ? named : undefined, front = anchored ?? fronts[0].wall, type = set?.type ?? 'auto';
+  // 출입구를 두지 않기로 한 건물과, 1층을 factory/pilotis.js가 짓는(벽이 없는) 필로티는 문을 내지 않는다.
+  if (type === 'none' || item.pilotis || isPilotis(item)) return;
+  const indexOf = wall => item.ring.findIndex(([x, z], k) => k && item.ring[k - 1][0] === wall.fromX && item.ring[k - 1][1] === wall.fromZ);
+  if (type === 'auto' && (item.floors ?? 1) >= 4 && (item.year ?? 0) >= 2002 && front.length > 6) {
+    const [low, floor] = landAlong(around.ground, front, 0, front.length);
+    if (floor - low <= levelDoor) return { type, wall: front, index: indexOf(front), middle: 1.25, floor, raised: true };
+  }
+  const spot = placeDoor(item, front, fronts, type, anchored ? set.at : undefined, seed, around);
+  return spot && { type, ...spot, index: indexOf(spot.wall) };
+}
+
 /** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. */
 function roughTrim(shader) {
   shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
@@ -242,14 +267,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
     if (replaced.has(item.id)) continue;
     const seed = hashId(item.id), roofY = item.baseY + item.heightM, shops = item.shops ?? [];
     current = item.id;
-    let fronts = streetWalls(item, street, built).filter(({ wall }) => !faced(wall));
-    // 설정이 있는 건물(서울)은 길이 8 m 안에 없거나 이웃 건물이 가려 길 쪽 벽을 못 찾아도 입구를 낸다: 설정의 입구 벽, 없으면 가장 긴 벽이 앞면이다.
-    if (!fronts.length && item.settings?.entrance && item.heightM >= 2.6) {
-      const walls = item.ring.slice(1).map((_, k) => wallFrame(item.ring[k], item.ring[k + 1])).filter(w => w.length >= 2.6), at = item.settings.entrance.wall;
-      const named = Number.isInteger(at) && at + 1 < item.ring.length ? wallFrame(item.ring[at], item.ring[at + 1]) : undefined;
-      const wall = named && named.length >= 2.6 ? named : walls.sort((a, b) => b.length - a.length)[0];
-      if (wall && !faced(wall)) fronts = [{ wall, reach: 8, index: 0 }];
-    }
+    const fronts = frontsOf(item, street, built, faced);
     if (!fronts.length || item.heightM < 2.6) continue;
     counts.buildings++;
     // 한옥은 가게 앞이 아니라 대문과 담이 있는 집이다. 병원·사무실·학교·숙박 같은 건물의 1층은 셔터 내린 가게가 아니라 유리 로비다.
@@ -257,25 +275,19 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
     const trading = isTrading(item) && !hanok;
     const lobby = trading && !shops.length && /의료|업무|숙박|문화|운동|교육|노유자|종교|공공/.test(item.use ?? '');
     if (!trading) {
-      // 설정의 입구 자리(entrance.wall: 윤곽의 변 번호 k는 지도 코드의 벽 k+1, at: 그 변 위의 0~1)가 있으면 그 자리에 낸다.
-      const set = item.settings?.entrance, anchored = Number.isInteger(set?.wall) && set.wall + 1 < item.ring.length ? wallFrame(item.ring[set.wall], item.ring[set.wall + 1]) : undefined;
-      const front = anchored && anchored.length > 1.2 ? anchored : fronts[0].wall, type = set?.type ?? 'auto';
-      const footing = landAlong(ground, front, 0, front.length);
-      const raised = type === 'auto' && (item.floors ?? 1) >= 4 && (item.year ?? 0) >= 2002 && front.length > 6 && footing[1] - footing[0] <= levelDoor;
-      // 출입구를 두지 않기로 한 건물과, 1층을 factory/pilotis.js가 짓는(벽이 없는) 필로티는 문을 내지 않는다.
-      if (type === 'none' || isPilotis(item)) continue;
-      if (raised) {
+      const door = doorOf(item, fronts, seed, { ground, built, faced });
+      if (!door) continue;
+      const { type } = door;
+      if (door.raised) {
         // Newer villas stand on pillars with parking behind them.
-        const wall = front, [, floor] = footing, from = 2.6, count = Math.max(1, Math.round((wall.length - from - .3) / 2.7)), width = (wall.length - from - .3) / count;
+        const { wall, floor } = door, from = 2.6, count = Math.max(1, Math.round((wall.length - from - .3) / 2.7)), width = (wall.length - from - .3) / count;
         face(batches.pier, wall, .05, wall.length - .05, floor - .4, floor + 2.85, .04);
         pane(wall, from, wall.length - .3, floor, floor + 2.5, floor, from, wall.length - .3 - from, seed, roomKinds.parking);
         for (let post = 0; post <= count; post++) relief(batches.pier, wall, from + post * width - .2, from + post * width + .2, floor - .3, floor + 2.6, 0, .22);
         entrance(wall, 1.25, floor, seed, true);
         continue;
       }
-      const spot = placeDoor(item, front, fronts, type, anchored === front ? set.at : undefined, seed, { ground, built, faced });
-      if (!spot) continue;
-      const { wall, middle, floor, plain } = spot;
+      const { wall, middle, floor, plain } = door;
       if (!plain && type !== 'auto' && type !== 'steel' && type !== 'glass') doorOfType(type, wall, middle, floor, seed, item);
       else entrance(wall, middle, floor, seed, type === 'steel' ? false : type === 'auto' ? (item.floors ?? 1) > 2 : true);
       continue;

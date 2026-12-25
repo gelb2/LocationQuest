@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
-import { buriedGlass } from './factory/base-course.js';
+import { coversGlass, shutWindows } from './factory/base-course.js';
 import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
-import { isTrading, streetWalls } from './ground-floor.js';
+import { doorOf, frontsOf, isTrading } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
 import counted from './facade-capacity.json' with { type: 'json' };
@@ -139,7 +139,7 @@ const residential = /주택/, stone = new THREE.Color('#dedad0'), metal = new TH
 export const streetIndex = data => areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
 
 // 건물 하나의 물건을 세는 동안 쓰는 자리. 생성 함수는 건물 사이에서만 쉬므로 조각 여럿이 번갈아 돌아도 섞이지 않는다.
-const shopWalls = new Set(), doors = new Map(), boards = new Set(), boardKey = (index, level) => index * 1000 + level;
+const noFronts = [], shopWalls = new Set(), doors = new Map(), boards = new Set(), boardKey = (index, level) => index * 1000 + level;
 const paintedRect = { x: 4, y: 6, width: 18, height: 22 }, tintScratch = new THREE.Color();
 const level = (item, height, block, px) => item.baseY + (block + 3 * (1 - px / facadeGrid.size)) * height;
 
@@ -179,17 +179,20 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
     // Walls with a shop front or the pillars of a raised villa have no windows on the ground floor; nor does a door.
-    const fronts = streetWalls(item, street, built);
+    const fronts = frontsOf(item, street, built, faced);
     shopWalls.clear(); doors.clear(); boards.clear();
     if (trading) {
-      for (let i = 0; i < fronts.length && i < 3; i++) shopWalls.add(fronts[i].index);
+      // 필로티로 들어 올린 건물은 가게 정면이 없고, 벽의 첫 층이 건물의 2층이다.
+      if (!item.pilotis) for (let i = 0; i < fronts.length && i < 3; i++) shopWalls.add(fronts[i].index);
       // The sign of a shop upstairs hangs on the main front between the windows of its floor and of the floor below.
       for (const [level] of item.shops ?? []) if (fronts.length && level > 1 && level <= 5) boards.add(boardKey(fronts[0].index, level));
     } else if (fronts.length) {
-      const { wall, index } = fronts[0];
-      if (floors >= 4 && year >= 2002 && wall.length > 6) shopWalls.add(index);
-      else doors.set(index, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))));
+      const door = doorOf(item, fronts, seed, { ground, built, faced });
+      if (door?.raised) shopWalls.add(door.index);
+      else if (door) doors.set(door.index, door.middle);
     }
+    // 기단이 1층 창을 가린 건물이다.
+    const closed = Boolean(skinned) && coversGlass(item, skinned.kind.rect);
     // Stone sills and lintels, paler than the wall so the windows read at a distance; a ribbon's frames are its own metal.
     const frameTint = ribbon ? tintScratch.set(palette.frame).lerp(metal, .35) : tintScratch.set(palette.trim).lerp(stone, .6);
     for (let index = 1; index < item.ring.length; index++) {
@@ -198,8 +201,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
       // A wall whose outside is the building itself carries nothing.
       if (built(wall.x(wall.length / 2, .6), wall.z(wall.length / 2, .6)) === item) continue;
       const wallKey = hashMore(hashId(item.id), ':'), key = hashNumber(wallKey, index);
-      // 기단이 1층 창을 막은 벽이다(factory/base-course.js).
-      const closed = Boolean(skinned) && buriedGlass(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, ground);
+      // 땅에 잘리거나 묻혀 판으로 막은 1층 창이다(factory/base-course.js).
+      const shut = skinned ? shutWindows(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, bay, skinned.apartment, ground) : noFronts;
       // 창마다의 값은 'id:벽:왼쪽:칸:층' 의 해시다. 글을 잇지 않고 앞부분의 해시에 이어 센다.
       const stem = hashMore(key, ':');
       if (low && wall.length > 6 && key % 3 !== 1) {
@@ -212,7 +215,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
           const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
-          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shopWalls.has(index)))) continue;
+          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shut.length || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
@@ -232,7 +235,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
             const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
-            if (storey === 0 && (closed || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+            if (storey === 0 && (closed || shut.some(([a, b]) => a < centre && centre < b) || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
               if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
               continue;
