@@ -202,7 +202,7 @@ flowchart LR
 - **되살린 것.** 드러난 땅에 실측 노면 252개, 녹지 168개, 찻길 15.7km, 보행로와 자전거길 56.8km를 새 항목으로 더했다. 원래 있던 항목과 땅 높이, 한강 수면 높이, 다리 상판은 그대로다.
 - **전차의 길.** 되살린 길은 id에 `~bank:`가 붙는다. 지도에는 그리고 [전차 도로망](BATTLE-CANON.md#목적지와-경유지)에는 넣지 않는다. 넣으면 한남대교 북단의 연결이 바뀌어 긴 길의 강남→이태원이 454m 늘어난다. [시험](../game-map/src/battle-argos-navigation.test.js)
 - **버린 관계.** 조각을 만드는 도구는 선이 빠져 버린 관계의 이름과 빠진 선 수를 출력한다. 물가가 한 조각에서 400m 이상인 물 관계를 버리게 되면 만들기를 멈춘다. 다른 도구가 고친 관계는 [도시 목록](../game-map/geodata/cities.json)의 `patchedWater`에 관계 번호와 도구 이름을 적는다.
-- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다.
+- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다. 다리 목록부터 도로망까지는 `viaducts.py --all`, `bridge-decks.mjs <서울을 담은 .osm.pbf>`, `pier-spots.mjs`, `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs` 순서로 돌린다. 2026-12-25에는 `seoul-261211.osm.pbf`로 만들었다. 한강 땅이 바뀐 조각과 그 이웃의 고가 파일 40개가 달라졌고, 세 작전 길을 전차로 달려 1.5m 넘게 떨어지는 곳과 막히는 곳이 없음을 확인했다.
 
 ### 고가도로와 다리
 
