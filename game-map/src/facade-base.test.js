@@ -70,11 +70,24 @@ test('평평한 땅에서는 막는 창이 없고, 다 묻힌 창에는 판을 �
   assert.deepEqual(plates([[1, 2, false], [2.4, 3, false], [5, 6, false]], 6), [[.9, 3.1], [4.9, 6]]);
 });
 
-test('기단이 1층 창을 가린 건물에는 1층 창틀이 없다', () => {
+test('기단이 1층 창을 거의 다 가린 건물에는 1층 창틀이 없다', () => {
   const covered = house(16, 5, 3), bare = house(16, 5, .6), ground = item => frames(item, () => 20).filter(([, y]) => y < 20 + 2.8).length;
   assert.equal(ground(covered), 0);
   assert.ok(ground(bare) > 0);
   assert.equal(frames(covered, () => 20).length, frames(bare, () => 20).length - ground(bare));
+});
+
+test('기단이 1층 창의 아래쪽만 덮으면 창틀과 띠창의 창살이 기단 윗면에서 시작해 유리 위 끝에서 끝난다', () => {
+  for (const [preset, kinds] of [['brick-red', ['frame']], ['tile-beige', ['rim']], ['stone-dark', ['fin', 'band']]]) {
+    const at = base => { const item = house(16, 5, base); item.settings.facade.preset = preset; return item; }, [sill, head] = groundGlass(at(.6), rectOf(at(.6))), top = (sill + head) / 2;
+    const ground = base => { const lists = drain(facadePropSteps([at(base)], new Set(), () => false, { ground: () => 20, built: () => undefined, street: () => undefined })); return kinds.map(kind => Array.from({ length: lists[kind].length / 7 }, (_, i) => lists[kind].slice(i * 7, i * 7 + 7)).filter(([, y]) => y < 20 + head)); };
+    const open = ground(sill - .1), covered = ground(top);
+    for (const [k, kind] of kinds.entries()) {
+      assert.ok(covered[k].length > 0, `${preset} ${kind}`);
+      assert.equal(covered[k].length, open[k].length);
+      for (const [, y, , , , tall] of covered[k]) assert.ok(Math.abs(y - 20 - top) < .01 && Math.abs(y + tall - 20 - head) < .02, `${preset} ${kind}: ${y - 20}m부터 ${tall}m, 기단 ${top}m, 유리 위 끝 ${head}m`);
+    }
+  }
 });
 
 test('길을 보는 필로티의 2층에도 창틀이 있다', () => {

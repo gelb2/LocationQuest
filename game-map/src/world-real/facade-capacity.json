@@ -3,6 +3,7 @@
  "source": "5accabc8dabbc543",
  "capacity": {
   "frame": 13504,
+  "rim": 13504,
   "fin": 11136,
   "guard": 592,
   "rail": 864,
@@ -13,6 +14,13 @@
  },
  "peaks": {
   "frame": {
+   "count": 13498,
+   "at": [
+    -16032.5,
+    3880.5
+   ]
+  },
+  "rim": {
    "count": 13498,
    "at": [
     -16032.5,

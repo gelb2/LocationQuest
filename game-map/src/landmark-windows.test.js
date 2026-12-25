@@ -24,3 +24,24 @@ test('종류별 모형으로 선 매장은 자료의 창을 위층까지 내고,
   for (const window of ['pair', 'ribbon', 'grid', 'curtain']) for (const fine of [true, false]) assert.ok(glass(mall(window, fine)) > wall * .2, `${window} ${fine ? '가까운' : '먼'} 모형의 유리 ${glass(mall(window, fine)).toFixed(0)}㎡`);
   for (const fine of [true, false]) assert.ok(glass(mall(undefined, fine)) < 1);
 });
+
+/** 2층부터 맨 위층까지 유리의 [켜진 넓이, 전체 넓이]. 유리는 밤 불빛이 음수로 적힌 면이고, 꺼진 유리는 -0.12다. */
+function night({ parts }) {
+  const at = parts.attributes.position.array, finish = parts.attributes.finish, index = parts.index.array, area = [0, 0];
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => index[i + k]), glow = finish.array[a * finish.itemSize + 2];
+    if (at[a * 3 + 1] < 8 || glow > -.05) continue;
+    const u = [0, 1, 2].map(k => at[b * 3 + k] - at[a * 3 + k]), v = [0, 1, 2].map(k => at[c * 3 + k] - at[a * 3 + k]), size = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
+    area[1] += size; if (glow < -.13) area[0] += size;
+  }
+  return area;
+}
+
+test('전용 모형의 창도 밤에 일반 건물과 같은 비율로 켜진다: 창 48%, 유리벽 40%', () => {
+  const tower = (type, window, size) => landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring: ring.map(([x, z]) => [x * size, z * size]), height: 60, floors: 16 } });
+  // 창이 적은 건물은 벽에 구멍을 내고(pierced), 많은 건물은 유리를 벽에 붙인다(storey). 두 길을 모두 본다.
+  for (const [type, window, share] of [['university', 'pair', .48], ['university', 'curtain', .4], ['office', 'grid', .4], ['hospital', 'ribbon', .48]]) for (const size of [.25, 1]) {
+    const [lit, all] = night(tower(type, window, size));
+    assert.ok(Math.abs(lit / all - share) < .11, `${type} ${window} ${size}: 켜진 유리 ${(lit / all * 100).toFixed(1)}%`);
+  }
+});
