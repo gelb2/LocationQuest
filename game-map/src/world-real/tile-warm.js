@@ -2,8 +2,8 @@
 import * as THREE from 'three';
 import { stopShapes } from './bus-stops.js';
 import { withSolid } from './cover-split.js';
-import { lastProgram, programsReady, standIns } from './program-ready.js';
-import { rehearseBridge, rehearseStreet } from './street-rehearsal.js';
+import { lastProgram, programsReady, standIns, unmade, withOwnShadow } from './program-ready.js';
+import { rehearseBridge, rehearseSites, rehearseStreet } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { warmTurns } from './warm-turns.js';
 
@@ -14,8 +14,8 @@ function shaderKind(mesh) {
 }
 
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `street(group)` 는 거리 소품과 다리의 대역을 장면에 넣는 일이다. */
-export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, kept, street }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `street(group)` 는 거리 소품과 다리, 공사장, 터널의 대역을 장면에 넣는 일이다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, kept, street }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -76,7 +76,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       if (mesh.castShadow && lamp.shadow.camera.layers.test(mesh.layers)) {
         shadow.render = () => {
           shadow.needsUpdate = true;
-          drawShadow.call(shadow, [lamp], mesh, camera);
+          withOwnShadow(mesh, () => drawShadow.call(shadow, [lamp], mesh, camera));
         };
       }
       shadow.needsUpdate = false;
@@ -127,11 +127,11 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
     warm,
     /** 전투 시점으로 그린다. 앞서 그대로 그린 물체는 건너뛴다. */
     battle: (roots, camera, output, schedule, stopped, onBatch) => warm(roots, camera, output, schedule, stopped, { drawn: battleDrawn, onBatch }),
-    /** 전투에 나오는 거리 소품과 다리의 대역을 한 번 만들어 둔다. */
+    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널의 대역을 한 번 만들어 둔다. */
     rehearse() {
       if (shapes) return;
       shapes = standIns(stopShapes);
-      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats)]) {
+      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail })]) {
         lifetime.defer(dispose);
         street(group);
       }
@@ -140,15 +140,13 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
 }
 
 // Three는 재질을 준비할 때 카메라가 그리지 않는 층도 순회한다.
-// 비행과 착지 준비에서만 전투 전용 물체를 건너뛴다.
+// 비행과 착지 준비에서만 전투 전용 물체를 건너뛴다. 모형이 아직 없는 소품은 늘 건너뛴다.
 export function compileTileScene(renderer, scene, camera) {
-  if ((!camera.userData.seoulFlight && !camera.userData.mapAerial) || camera.layers.isEnabled(unitLayer)) {
-    return renderer.compileAsync(scene, camera);
-  }
+  const whole = (!camera.userData.seoulFlight && !camera.userData.mapAerial) || camera.layers.isEnabled(unitLayer);
   // 조명과 환경은 원래 장면에서 한 번만 모은다. 물체를 새 부모로 옮기지 않는다.
   const subject = new THREE.Group();
   subject.traverse = visit => scene.traverse(object => {
-    if (!object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers)) visit(object);
+    if (!unmade(object) && (whole || !object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers))) visit(object);
   });
   return renderer.compileAsync(subject, camera, scene);
 }
