@@ -106,6 +106,7 @@ Batches and spans are the same on phones, tablets and desktops. Only touch devic
 
 - **Buildings that share a material become one mesh per tile.** The twelve window types share one material, with their pictures in one array texture.
 - **Each mesh is divided into spans.** A span is one 64m cell, or one building of more than 4,000 triangles. Only spans in view are sent, in one `WEBGL_multi_draw` call.
+- **Unlit glass on a building with its own model gives no light at night.** A glow value below 0.17 at the vertex means a dark room and counts as 0. Unlit glass is written as 0.12 or 0.15, and lit windows start at 0.186. Lit windows shine at the value written. [Parts material](../../game-map/src/world-real/parts.js)
 - **A hit building clears only its own vertices.** Other buildings in the same mesh stay.
 
 Batching was turned on for desktops on 2026-12-24. The same battle was measured for 20 seconds at a time in headless WebKit at 1920×1080 (pixel ratio 1), alternating twice between batched and unbatched builds. Draw time is the main-thread time spent drawing one frame.
