@@ -160,6 +160,26 @@ for (const start of [111866, 286084]) test(`넓은 길에 몰린 여덟 대가 �
   assert.ok(longest < 13, `${longest.toFixed(1)}초 동안 못 움직였다`);
   assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
 });
+// 전차가 막 지나간 세 갈래 길목에서 두 줄이 한 길로 들어간다. 서로를 앞차로 보고 바짝 붙은 뒤에야 여럿이 함께 우회로를 잡아 14초와 20초 동안 묶였다.
+const forks = [
+  { from: [[1, .026], [-.577, .817]], cars: [[1.4, 14.1, -1.8], [1.4, 27.5, -1.5], [1.6, 39.9, -1.2], [1.3, 51.6, -.9], [1.3, -11.2, 19.7], [1.4, -19.4, 31.3], [1.6, -27.5, 42.8], [1.6, -35.1, 53.6]] },
+  { from: [[.917, .4], [-.7, .714]], cars: [[1.5, 19.7, 6.2], [1.4, 30.4, 10.9], [1.5, 39.7, 14.9], [1.5, 50.5, 19.6], [5.4, -11.5, 13.8], [1.6, -18.2, 21.7], [1.4, -28.1, 31.9], [1.4, -38.2, 42.1]] },
+];
+forks.forEach(({ from, cars }, k) => test(`옆길에서 온 줄과 한 길로 합쳐지는 적들이 묶이지 않고, 겹치지도 않는다 (${k + 1})`, () => {
+  const out = [Math.sin(4.3), Math.cos(4.3)], nodes = [[0, 0]], links = [];
+  for (const [x, z] of [...from, out]) for (let i = 1; i <= 30; i++) { nodes.push([x * i * 40, z * i * 40]); links.push(i === 1 ? 0 : nodes.length - 2, nodes.length - 1, 40); }
+  town({ nodes, links, tank: out.map(v => v * 180), sees: () => true });
+  field.driven = () => false;
+  for (const [speed, x, z] of cars) {
+    const heavy = speed < 2, [a, b] = from.reduce((p, q) => p[0] * x + p[1] * z > q[0] * x + q[1] * z ? p : q);
+    enemy(heavy ? 'heavy' : 'light', x, z, Math.atan2(-a, -b), { speed, standoff: heavy ? 82 : 48 });
+  }
+  const p = tankRoot.position;
+  let least = Infinity;
+  const longest = run(60, 20, () => { p.x += out[0] * 8.4 / 20; p.z += out[1] * 8.4 / 20; if (field.tick % 10 === 0) field.refreshRoads(1); least = Math.min(least, apart()); });
+  assert.ok(longest < 9, `${longest.toFixed(1)}초 동안 못 움직였다`);
+  assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
+}));
 test('다리 위의 적은 바로 아래 땅에 선 적을 앞차로 보지 않는다', () => {
   town({ ...straight, tank: [0, 190] });
   Object.assign(field, { height: (x, z, y = 0) => y > 10 ? 20 : 0 });
