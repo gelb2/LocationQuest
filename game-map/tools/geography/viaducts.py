@@ -57,6 +57,8 @@ RAIL = {"rail", "subway", "light_rail"}
 LEVEL = "찻길을 넘는데 이어진 길이 짧아 경사 6% 안에서 3m를 뜨지 못한다: 지면 높이의 상판만 놓고 방호벽을 세우지 않는다"
 LANES = {"motorway": 3, "trunk": 3, "primary": 3, "secondary": 2}  # 한 방향 차로 수가 자료에 없을 때
 LANE, SHOULDER = 3.5, 1.5  # 차로 폭과 한쪽 길어깨·방호벽(m)
+# 원자료와 맞대 있지 않다고 판정한 것(verification/bridge-truth). footbridge 도보 링크의 육교, road 도로면 다리, approach 옹벽 진입로를 놓던 길 번호.
+INVENTED = {"footbridge": [], "road": [], "approach": [], **json.loads((HERE / "invented-bridges.json").read_text())}
 
 
 def read_json(path):
@@ -1179,6 +1181,12 @@ def write(tiles, built, columns, overpasses, whole):
                                             for g in getattr(left, "geoms", [left]) if g.geom_type == "Polygon" and g.area > 2]
         if not files[t]["trim"]:
             del files[t]["trim"]
+    # 도보 링크의 육교는 조각의 거리 층에 있다. 층과 해시는 두고, 있지 않은 것의 번호를 조각별 파일에 적는다.
+    gone = set(INVENTED["footbridge"])
+    for t in sorted(tiles.where) if gone else ():
+        found = sorted(row["id"] for row in tiles.layer(t, "street").get("footbridges") or [] if row["id"] in gone)
+        if found:
+            files[t]["noFoot"] = found
     for line, middle, top, o, wide, _ in columns:
         t = tiles.at(*middle)
         if t in tiles.where:
