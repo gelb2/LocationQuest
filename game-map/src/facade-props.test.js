@@ -106,3 +106,32 @@ test('자리를 미리 잡으면 가장 빽빽한 거리에서도 묶음을 다�
     assert.deepEqual(props.group.children.filter(mesh => !meshes.includes(mesh)).map(mesh => mesh.name), [], '전투 중에 다시 만든 묶음');
   } finally { props.dispose(); }
 });
+
+test('칸으로 나눠 훑어도 담는 벽 물건은 목록 전체를 훑을 때와 같다', async () => {
+  const THREE = await import('three');
+  const props = makeFacadeProps(gwangjuFacadeCapacity), camera = new THREE.PerspectiveCamera(50, 21 / 9, .5, 2000), centre = new THREE.Vector3(), ahead = new THREE.Vector3();
+  const lists = Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()])), offset = [-1920, 960];
+  try {
+    props.add('tile', offset, Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()])));
+    let most = 0;
+    for (let turn = 0; turn < 24; turn++) {
+      const from = turn * 997 * propStride % placed.frame.length, battle = turn % 2 === 0;
+      centre.set(placed.frame[from] + offset[0], 5, placed.frame[from + 2] + offset[1]);
+      camera.position.set(centre.x + Math.sin(turn) * 35, 25, centre.z + Math.cos(turn) * 35);
+      camera.lookAt(centre); camera.updateMatrixWorld(); camera.getWorldDirection(ahead);
+      props.update(camera, centre, battle);
+      const flat = Math.hypot(ahead.x, ahead.z), half = Math.atan(Math.tan(25 * Math.PI / 180) * 21 / 9) + (battle ? .58 : .45);
+      for (const mesh of props.group.children) {
+        const kind = mesh.name.split(' ').at(-1), list = lists[kind], wanted = [], m = mesh.instanceMatrix.array, held = [];
+        for (let at = 0; at < list.length; at += propStride) {
+          const x = Math.fround(list[at] + offset[0]), z = Math.fround(list[at + 2] + offset[1]), dx = x - centre.x, dz = z - centre.z, away = Math.hypot(dx, dz);
+          if (away <= propKinds[kind] && (away <= 12 || (dx * ahead.x + dz * ahead.z) / flat / away >= Math.cos(half))) wanted.push(`${x} ${list[at + 1]} ${z}`);
+        }
+        for (let i = 0; i < mesh.count; i++) if (m[i * 16 + 12] < 1e6) held.push(`${m[i * 16 + 12]} ${m[i * 16 + 13]} ${m[i * 16 + 14]}`);
+        assert.deepEqual(held.sort(), wanted.sort(), `${turn} ${kind}`);
+        most = Math.max(most, held.length);
+      }
+    }
+    assert.ok(most > 256, `창틀 ${most}개로는 시험하지 못한다`);
+  } finally { props.dispose(); }
+});

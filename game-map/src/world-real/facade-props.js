@@ -280,6 +280,53 @@ export function makeFacadeProps(capacity) {
 /** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */
 const moved = 5;
 
+/** 놓은 것을 나눠 두는 칸의 크기(m). 다시 채울 때 전차 둘레의 칸만 훑는다. 창틀은 70m 안만 그리는데 조각은 960m라, 나누지 않으면 6만 개를 모두 잰다. */
+const cellSize = 96, none = new Float32Array(0);
+/** 나누는 동안 물건마다의 칸 번호를 적는 자리. 조각을 지을 때마다 다시 쓴다. */
+let homes = new Uint16Array(4096);
+
+/** `lists`를 칸마다 나눈다. 칸마다 종류별 목록과 그 칸에 든 것의 테두리를 돌려준다. `[east, south]`는 조각의 자리다. */
+function byCell(lists, [east, south]) {
+  const cells = [], numbers = new Map(), kinds = Object.keys(lists);
+  for (const kind of kinds) {
+    const list = lists[kind], count = list.length / stride;
+    if (homes.length < count) homes = new Uint16Array(count * 1.5 | 0);
+    let last = NaN, number = 0;
+    for (let i = 0, at = 0; i < count; i++, at += stride) {
+      list[at] += east;
+      list[at + 2] += south;
+      // 담긴 값(32비트)을 다시 읽는다. 더한 값 그대로 테두리를 재면 가장자리의 물건이 테두리 밖으로 나간다.
+      const x = list[at], z = list[at + 2], key = Math.floor(x / cellSize) * 65536 + Math.floor(z / cellSize);
+      if (key !== last) {
+        last = key;
+        number = numbers.get(key) ?? cells.length;
+        if (number === cells.length) {
+          numbers.set(key, number);
+          cells.push({ lists: Object.fromEntries(kinds.map(each => [each, none])), box: [Infinity, Infinity, -Infinity, -Infinity], held: 0, from: 0 });
+        }
+      }
+      const cell = cells[homes[i] = number], { box } = cell;
+      cell.held++;
+      if (x < box[0]) box[0] = x;
+      if (z < box[1]) box[1] = z;
+      if (x > box[2]) box[2] = x;
+      if (z > box[3]) box[3] = z;
+    }
+    const sorted = new Float32Array(list.length);
+    let start = 0;
+    for (const cell of cells) {
+      cell.from = start;
+      if (cell.held) cell.lists[kind] = sorted.subarray(start, start += cell.held * stride);
+      cell.held = 0;
+    }
+    for (let i = 0, read = 0; i < count; i++) {
+      const cell = cells[homes[i]];
+      for (let k = 0; k < stride; k++) sorted[cell.from++] = list[read++];
+    }
+  }
+  return cells.map(({ lists, box }) => ({ lists, box }));
+}
+
 /** 가림 번호를 얹는 묶음에서 색 번호가 쓰는 칸 수. 가림 번호 65,535까지 32비트 실수에 그대로 담긴다. */
 export const coverStep = 128;
 
@@ -341,9 +388,9 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
         if (Math.max(box[0] - ex, ex - box[2], 0) > reach || Math.max(box[1] - ez, ez - box[3], 0) > reach) continue;
         const list = lists[kind];
         for (let at = 0; at < list.length; at += stride) {
-          const dx = list[at] - ex, dz = list[at + 2] - ez, away = Math.hypot(dx, dz);
-          if (list[at + 6] < 0 || away > reach) continue;
-          if (!framed) { if (away > 12 && (dx * fx + dz * fz) / away < cone && flat > .35) continue; }
+          const dx = list[at] - ex, dz = list[at + 2] - ez, square = dx * dx + dz * dz;
+          if (square > reach * reach || list[at + 6] < 0) continue;
+          if (!framed) { if (square > 144 && flat > .35 && dx * fx + dz * fz < cone * Math.sqrt(square)) continue; }
           else {
             ball.center.set(list[at], list[at + 1], list[at + 2]);
             ball.radius = sizes[kind] * Math.max(1, list[at + 4], list[at + 5]) + moved;
@@ -394,9 +441,10 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
   }
 
   function mark(part, entries, on) {
+    const { box } = part;
     for (const kind in entries) {
       const list = part.lists[kind], sought = entries[kind];
-      for (let e = 0; e < sought.length; e += stride) for (let at = 0; at < list.length; at += stride) {
+      for (let e = 0; e < sought.length; e += stride) if (sought[e] >= box[0] && sought[e] <= box[2] && sought[e + 2] >= box[1] && sought[e + 2] <= box[3]) for (let at = 0; at < list.length; at += stride) {
         if (list[at] !== sought[e] || list[at + 1] !== sought[e + 1] || list[at + 2] !== sought[e + 2] || list[at + 3] !== sought[e + 3] || list[at + 4] !== sought[e + 4]) continue;
         if ((list[at + 6] < 0) === on) continue;
         list[at + 6] = -1 - list[at + 6];
@@ -409,18 +457,14 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     group, material,
     /** 마지막으로 채운 가운데. 가려져 있으면 x 가 무한대다. */
     centre: anchor,
-    /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. Each part keeps its own lists and box;
+    /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. They are kept by cell, each with its own lists and box;
      * `remove(owner)` takes all of an owner's parts away again. */
     add(owner, offset, lists) {
-      const box = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const list of Object.values(lists)) for (let at = 0; at < list.length; at += stride) {
-        list[at] += offset[0]; list[at + 2] += offset[1];
-        box[0] = Math.min(box[0], list[at]); box[1] = Math.min(box[1], list[at + 2]); box[2] = Math.max(box[2], list[at]); box[3] = Math.max(box[3], list[at + 2]);
-      }
-      if (box[0] > box[2]) return;
+      const cells = byCell(lists, offset);
+      if (!cells.length) return;
       if (!owners.has(owner)) owners.set(owner, []);
-      owners.get(owner).push({ lists, box });
-      for (const entries of veiled.get(owner)?.values() ?? []) mark({ lists }, entries, true);
+      owners.get(owner).push(...cells);
+      for (const entries of veiled.get(owner)?.values() ?? []) for (const cell of cells) mark(cell, entries, true);
       changed = true;
     },
     remove(owner) { veiled.delete(owner); if (owners.delete(owner)) changed = true; },
