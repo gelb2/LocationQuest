@@ -62,7 +62,7 @@ function traceSpawns(field, trace, lifetime) {
 }
 /** 전투 화면과 치트판이 같은 게이지·발동·집계를 쓴다. 호위전차는 소대 준비 뒤 등록한다. */
 function installStrikes({ field, records, lifetime, audio, argos, tank, enemies, jets, salvo }) {
-  const breach = openBreach({ field, records, strike: name => { audio.playBreachLaunch(); argos.strike(name); } });
+  const breach = openBreach({ field, records, strike: (name, picked) => { audio.playBreachLaunch(); argos.strike(name, picked); } });
   lifetime.defer(() => breach.dispose());
   const spoof = iffSpoof({ field, enemies, tank, fleet: jets, random: () => Math.random(), radio: argos.turned });
   lifetime.defer(() => { field.spoofing = undefined; });

@@ -62,7 +62,7 @@ test('3번 키를 한 번 누르면 25%를 쓴다. 게이지가 모자라거나 
   enemies.push(foe(10));
   assert.equal(fire(), true);
   assert.equal(breach.gauge, 0);
-  assert.equal(breach.radius, 0);
+  assert.equal(breach.aiming, -1);
   assert.equal(breach.fire(spot), false);
   assert.deepEqual(said, ['cruiseSalvo']);
   assert.equal(field.stats.breachUsed.cruiseSalvo, 1);

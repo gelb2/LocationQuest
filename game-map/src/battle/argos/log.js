@@ -53,16 +53,24 @@ export function argosLog(view, now, random) {
   /** 말풍선에 뜬 글은 뜨는 만큼 사용자·시스템 기록에 남는다. 한 벌이 한 묶음이고, 장이 넘어가면 그 묶음을 늘려 적는다.
    * 차례를 기다리다 걷힌 말풍선은 적지 않는다. */
   function readAloft(item) {
+    const told = teller(item.lines);
+    talk.push(() => layPages(read(item.lines), argosCopy().who, item), { recall: item.recall, urgent: item.urgent, first: item.first, wait: item.wait, read: item.read, told: item.opened ? rows => { item.opened(); told(rows); } : told, cue: item.cue });
+  }
+  function teller(lines) {
     let kept, furthest = 0;
-    const told = rows => {
-      item.opened?.();
+    return rows => {
       // 멈췄다가 다시 연 장은 이미 적혀 있다.
-      const text = aloftRows(read(item.lines), argosCopy().who, furthest = Math.max(furthest, rows)).join('\n');
+      const text = aloftRows(read(lines), argosCopy().who, furthest = Math.max(furthest, rows)).join('\n');
       if (text === kept) return;
       view.record?.('talk', text, kept);
       kept = text;
     };
-    talk.push(() => layPages(read(item.lines), argosCopy().who, item), { recall: item.recall, urgent: item.urgent, first: item.first, read: item.read, told, cue: item.cue });
+  }
+  /** 떨어뜨릴 자리를 고르는 동안 말풍선 자리에 큰 글씨의 안내를 띄운다. */
+  function aim(on) {
+    if (on === talk.standing) return;
+    const lines = () => [argosCopy().breach.aim].filter(Boolean);
+    talk.stand(on ? () => lines().map(text => ({ title: '', rows: 1, line: { who: '', tone: 'log', text, own: [false], large: true } })) : undefined, teller(lines));
   }
   /** 왼쪽 로그에 찍는 줄. 채팅은 말풍선에만 뜬다. */
   const written = item => read(item.lines).filter(line => typeof line === 'string' && line);
@@ -107,7 +115,7 @@ export function argosLog(view, now, random) {
     if (item.place && hostileBatch && !logs.some(next => next.place)) flushHostiles();
   }
   return {
-    fieldLog, hostileUnit, read: readAloft, step: stepLog,
+    fieldLog, hostileUnit, read: readAloft, step: stepLog, aim,
     push(item) { logs.push(item); },
     /** 다음 차례로 끼운다. */
     next(item) { logs.unshift(item); },

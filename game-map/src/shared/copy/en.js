@@ -754,6 +754,8 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
+    // 떨어뜨릴 자리를 고르는 동안의 말풍선
+    aim: 'Awaiting impact point - radius around selected coordinates will be erased',
     notes: {
       iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
       escortDeploy: 'Breach — Russian Aerospace Forces secret orbital base Molot, encrypted link broken. Unmanned assault tank drop protocol forced active',

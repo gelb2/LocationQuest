@@ -294,6 +294,13 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       const { camera } = battleView(0);
       for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
     },
+    // 떨어뜨릴 곳을 고르는 동안의 큰 글씨 안내. battle/argos/log.js 의 aim 과 같은 줄이다.
+    async aim() {
+      const text = pack.breach.aim, { camera } = battleView(0);
+      view.talkOpen('', { who: '', tone: 'log', text, own: [false], large: true }, 0, 1);
+      view.talkText(text.length, 1, false);
+      for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
+    },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
     // 직접 연결: 곡 목록의 주소 칸, 주소를 더해 연 영상 칸.
