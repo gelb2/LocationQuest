@@ -16,6 +16,8 @@ const { oneMode } = await import(from('src/mapped/one-mode.js'));
 const { tileFrame } = await import(from('src/mapped/tile-index.js'));
 const { centerOf } = await import(from('src/mapped/mode-address.js'));
 const { hasMapEntry } = await import('../../src/shared/server/map-entry.mjs');
+// node 가 모듈을 읽으며 내는 주의에는 프로세스 번호가 있다. 기록을 시작하기 전에 흘려보낸다.
+await new Promise(done => setTimeout(done, 50));
 const indexes = { '/game-map/cities/seoul/': json('public/cities/seoul/tiles/index.json'), '/game-map/': json('public/tiles/index.json') };
 
 const roller = seed => { let a = seed * 0x9E3779B1 | 0; return () => { a = a + 0x6D2B79F5 | 0; let v = Math.imul(a ^ a >>> 15, 1 | a); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 4294967296; }; };
@@ -75,7 +77,6 @@ async function session(kind, seed, each, course) {
     if (url.startsWith('/api/me/next')) return answer(steps[set.step] ?? {}, steps[set.step] ? 200 : 401);
     if (url === '/api/me/places') return answer({ places: seed % 2 ? [{ name: '숭례문', latitude: 37.5600, longitude: 126.9753 }, { name: '숭례문', latitude: 37.5601, longitude: 126.9753 }, { name: '바다', latitude: 30, longitude: 120 }] : [] });
     if (url.endsWith('credits.json')) return seed === 2 ? answer(undefined, 404) : answer(['서울시 자료', 3, '한강 자료']);
-    if (url.endsWith('battle-prefetch.json')) return answer(['assets/a.js', 'assets/b.js'], seed === 3 ? 500 : 200);
     return answer({}, sight.released ? 404 : 200);
   };
   const tab = openTab(set.at, { server, reduced: set.reduced, framed: set.framed, saveData: set.saveData, geolocation: seed !== 3 });
@@ -99,12 +100,16 @@ async function session(kind, seed, each, course) {
       stageBattle: async (at, progress) => { progress(.5); await wait(60); trip('투입'); ready = true; flying = false; progress(1); if (at) [target[0], target[1]] = at; }, stageExplore: async progress => { progress(.7); await wait(30); trip('돌아옴'); },
       setBattle: () => {}, beginBattle: () => { trip('전투 시작'); }, abortSortie: () => sight.debrief && wait(40, sight.debrief === 'leave'), resortie: async () => { await wait(40); trip('재출격'); },
     });
-    return scene(name, { tiled: Boolean(tiles), mode, get flyingOver() { return flying; }, looking: () => [...target], view: () => ({ target: [target[0], 3, target[1]], zoom: 2 }), moveTo: (_, at) => { [target[0], target[1]] = at; }, focus: place => { if (place.point) [target[0], target[1]] = place.point; },
+    return scene(name, { tiled: Boolean(tiles), mode, whole: tiles && (async (waits, until) => { await wait(30); if (until?.aborted) throw until.reason; waits?.(); await wait(40); }), get flyingOver() { return flying; }, looking: () => [...target], view: () => ({ target: [target[0], 3, target[1]], zoom: 2 }), moveTo: (_, at) => { [target[0], target[1]] = at; }, focus: place => { if (place.point) [target[0], target[1]] = place.point; },
       prepareFlightEntry: async (phase, waiting) => { phase('battle'); await waiting; for (const key of ['models', 'effects']) phase(key, { done: 4, total: 4 }); await wait(40); trip('비행 준비'); ready = true; },
       leaveFlight: async () => { await wait(50); trip('하강'); flying = false; }, enterFlight: async () => { await wait(50); trip('비행 다시'); flying = true; } });
   };
+  // 첫 로딩에서 받는 것. 셋째 판은 서버가 답하지 못한다.
+  const receive = name => async () => { say(name); await wait(30); if (seed === 3) throw new Error(name + ' 고장'); };
+  kit.mapShelf = () => ({ fetch: undefined, heard: work => work, receive: receive('묶음 받기') }); kit.mapPacks = () => ({ packs: [], known: [] });
+  kit.launchTiles = () => []; kit.receiveTiles = receive('조각 받기'); kit.receiveModules = receive('전투 스크립트 받기'); kit.receiveSurroundings = receive('둘레 파일 받기');
   kit.courseReady = async () => {};
-  kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
+  kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, defaults: { snapped: [900, 2700] }, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
   kit.prepareOperationScreen = (assets, city) => say('작전 화면 준비', city.id); kit.prepareAmbience = async () => { say('배경 소리'); await wait(10); };
   kit.openOperation = async ({ center, preview, armory, prepared, cancelled }) => {
     say('작전 화면', center, Boolean(prepared)); trip('작전 화면');

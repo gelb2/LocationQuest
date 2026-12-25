@@ -1,18 +1,21 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
-import { descentMs, flightDescent } from '../flyover.js';
+import { descentMs, flightDescent, makeFlyover } from '../flyover.js';
+import { landingFocus } from '../landing-spots.js';
 
 /** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. */
 export const flightWork = 4, flightLoading = 10;
+/** 내려앉을 자리를 몇 초 앞의 비행으로 정하는지. */
+const landingLead = 4;
 
 /** 서울 위를 도는 비행과 하강. 비행 카메라와 시각, 내려앉을 자리는 여기에만 있다.
  * `first`는 지도를 열 때 만든 비행(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드, `light`는 하강하는 동안 바꿔 갈 빛이다. */
 export function mapFlight({ first, tiles, world, renderer, ground, gate, light, mode }, warm) {
   let flyover = first, time, still = false, descent, descentLight, landing = false, locked, submitting = false;
-  let nearby, nearbyTile, nextLook = 0, aimed, aimedTiles = [];
+  let nearbyTile, scout, nextLook = 0, aimed, aimedTiles = [];
 
   function focus() {
-    const { camera, target } = flyover, point = camera.position.clone().lerp(target, .72);
-    if (!tiles.index.tiles[world.frame.at(point.x, point.z)]) point.copy(target);
+    const point = landingFocus(flyover, world.frame, tiles.index), spot = world.landingSpot ?? world.aimLanding(point);
+    if (spot) { point.x = spot.x; point.z = spot.z; }
     point.y = ground(point.x, point.z);
     return point;
   }
@@ -41,6 +44,18 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     const seconds = (now - time) / 1000;
     flyover.at(seconds);
     if (!locked && !aimed) world.streamFlight(seconds, began + 3);
+  }
+  /** 내려앉을 자리를 비행을 따라 옮기고, 그 조각 가운데 아직 준비하지 못한 것에 다가간다. */
+  function look(now) {
+    if (time > 0 && !still) {
+      // 다음 자리를 짓는 동안 비행이 나아가므로 조금 앞을 겨눈다.
+      scout ??= makeFlyover(world.frame);
+      scout.at((now - time) / 1000 + landingLead);
+      world.aimLanding(landingFocus(scout, world.frame, tiles.index));
+    }
+    const near = focus(), [x, z] = world.frame.middle(world.nextLandingTile() ?? world.frame.at(near.x, near.z));
+    nearbyTile = world.approach({ x, z });
+    nextLook = now + 500;
   }
   const waiting = id => { const tile = world.flightReady(id); return tile && !tile.flightWarmed; };
 
@@ -71,11 +86,12 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     },
     /** 내려앉을 자리를 정해 두고 비행을 따라 조각을 갈지 않는다. */
     lock(point) { return locked = point; },
-    /** 고른 자리의 조각을 비행하는 동안 먼저 만든다. */
+    /** 고른 자리의 조각을 비행하는 동안 먼저 만든다. 그 조각들의 이름을 돌려준다. */
     aim(point) {
       aimed = point;
       world.approach(aimed);
       if (flyover) aimedTiles = world.reserveLandingView(aimed);
+      return aimedTiles;
     },
     get aimed() { return aimed; },
     dropAim() {
@@ -128,11 +144,7 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
         if (time !== undefined) advance(now, began);
         draw(now);
       }
-      if (!locked && !aimed && now >= nextLook) {
-        nearby = focus();
-        nearbyTile = world.approach(nearby);
-        nextLook = now + 500;
-      }
+      if (!locked && !aimed && now >= nextLook) look(now);
       if (!warm.settling && !warm.busy && !mode()?.priming) world.prepareFlight(Math.min(began + 13, performance.now() + (time === undefined ? flightLoading : flightWork)));
       if (locked || warm.busy || mode()?.loading) return;
       const { camera } = flyover;

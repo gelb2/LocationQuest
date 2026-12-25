@@ -70,7 +70,7 @@ async function fetchJson(url, { fetcher, signal, unpack, optional = false, publi
     signal.throwIfAborted();
     let response;
     const read = async (signal, alive) => {
-      const reply = await fetcher(url, published ? { signal, cache: 'no-store' } : { signal });
+      const reply = await fetcher(url, published ? { signal, cache: 'no-cache' } : { signal });
       signal.throwIfAborted();
       response = reply;
       alive?.();
@@ -125,6 +125,7 @@ function publishedEdits(place, { fetcher, signal, unpack }) {
     .then(found => found?.v === 1 && record(found.edits) ? found.edits : {}), {});
   return {
     any: () => list.then(edits => Object.keys(edits).length > 0),
+    files: ids => list.then(edits => ids.filter(id => Object.hasOwn(edits, id) && edits[id]).map(id => `${place}edits/${id}-${edits[id]}`)),
     async tile(id, local) {
       const hash = Object.hasOwn(await list, id) && (await list)[id];
       if (!hash) return;
@@ -229,6 +230,18 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
         return null;
       }
     },
+    /** 운영자가 고친 조각의 설정을 받아 브라우저에 간직하게만 한다. `whole` 이면 배포한 설정과 모형 묶음도 받는다. 풀거나 기억하지 않는다. */
+    async receive(ids, { whole = false, progress } = {}) {
+      const files = [...await edited.files(ids), ...whole ? ids.flatMap(id => [hasFile(list, id) && `${place}tiles/${id}-${list.tiles[id]}.json.gz`, list?.meshes?.[id] && `${place}meshes/${id}-${list.meshes[id]}.bin.gz`]).filter(Boolean) : []];
+      await Promise.all([0, 1, 2, 3].map(async () => {
+        for (let file; (file = files.shift());) {
+          const response = await fetcher(file, { signal });
+          if (!response.ok) throw new Error('건물 설정 파일을 받지 못했습니다. ' + file);
+          await response.arrayBuffer();
+          progress?.();
+        }
+      }));
+    },
     /** 조각의 설정 `{건물키: 설정}`. 목록에 있는 조각은 정상 응답만 기억한다. */
     tileSettings(id) {
       if (signal.aborted) return Promise.reject(signal.reason);
@@ -245,7 +258,7 @@ export async function loadBuildingSettings({ base = '/', fetcher = fetch, signal
 }
 
 export function emptySettings() {
-  return { revision: 0, has: false, from: null, release() {}, meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
+  return { revision: 0, has: false, from: null, release() {}, receive: () => Promise.resolve(), meshes: () => Promise.resolve(null), tileSettings: () => Promise.resolve({}), model: () => Promise.reject(new Error('부품 모형이 없습니다.')) };
 }
 
 import { mapBuffers } from './buffer-pool.js';

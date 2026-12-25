@@ -59,6 +59,10 @@ export async function unpackLayer({ packed, compact, size, digest }, hash = sha2
   return bytes;
 }
 
+/** 목록에 적힌 층의 파일 이름. 좌표를 줄인 묶음은 풀 수 있는 브라우저만 받는다. */
+const packs = packedKey => Boolean(packedKey && typeof DecompressionStream === 'function');
+export const layerFile = ([digest, , packedKey]) => packs(packedKey) ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
+
 /** One tile's layers, checked against the list. `bytes` keeps what arrived for the worker that draws its ground.
  * `unpack` does the unpacking elsewhere; the map hands it to the plan worker so that no frame waits for it. */
 export async function loadTile(base, index, id, { fetcher = fetch, signal, hash = sha256, packedLayers, unpack = layer => unpackLayer(layer, hash) } = {}) {
@@ -66,9 +70,8 @@ export async function loadTile(base, index, id, { fetcher = fetch, signal, hash 
   const raw = await Promise.all(tileLayers.map(async name => {
     const [digest, size, packedKey] = entry.layers[name];
     const prefix = base + 'tiles/' + id + '/' + name + '-';
-    const compact = Boolean(packedKey && typeof DecompressionStream === 'function');
-    const file = compact ? packedKey + '.bin' : digest.slice(0, 12) + '.json';
-    const packed = await fetchPacked(prefix + file, fetcher, signal, size, packedLayers);
+    const compact = packs(packedKey);
+    const packed = await fetchPacked(prefix + layerFile(entry.layers[name]), fetcher, signal, size, packedLayers);
     const bytes = await unpack({ packed, compact, size, digest });
     // 칸이 압축본을 붙들고 있으면 평면도 작업자에게는 다른 배열을 넘긴다.
     if (bytes === packed) return [name, packedLayers ? packed.slice() : packed];

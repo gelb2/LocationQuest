@@ -116,7 +116,7 @@ async function session(seed, each) {
     if (chance(.5)) answer(); else later.push(answer);
   } });
   const later = [];
-  wireRoads({ frame: { half: 480 } }, worker(), seed % 4 ? undefined : 3, seed % 2 ? () => { made.said.push('다시 엶'); return worker(); } : undefined);
+  wireRoads({ frame: { half: 480 } }, worker(), seed % 4 ? undefined : { wave: 3 }, seed % 2 ? () => { made.said.push('다시 엶'); return worker(); } : undefined);
   const near = new THREE.Vector3(), label = `판 ${seed}`;
   const tell = name => {
     const said = made.said.splice(0), sent = posted.splice(0), kinds = {};

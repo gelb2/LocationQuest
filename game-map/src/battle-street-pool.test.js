@@ -296,14 +296,12 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   field.updateStreets(1 / 60);
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 1);
-  const aside = new Float64Array(3);
-  assert.equal(hooks.avoid({ offset: [0, 0] }, 200, 2, aside), false);
+  assert.equal(hooks.avoid({ offset: [0, 0] }, 200, 2), undefined);
   root.visible = true;
   field.updateStreets(1 / 60);
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 2);
-  assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2, aside));
-  assert.ok(Math.hypot(aside[0] - 200, aside[1] - 2) >= 3.4 + 5, '적 전차의 궤도 밖으로 물러난다');
+  assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2));
   field.leaveStreets();
   assert.equal(hooks.avoid, undefined, '탐색의 사람이 보이지 않는 전차를 피한다');
   const { cellOf, gap } = field, tile = { offset: [10, 0] }, deck = { isDeck: true, state: 'ruined' };
@@ -425,6 +423,6 @@ test('호위전차는 발밑의 승용차와 버스를 뭉개고, 옆의 차와 
   steps(8);
   assert.equal(flat(), 2, '4m 옆의 차는 그대로다');
   assert.equal(late.camShake, 0);
-  assert.ok(hooks.avoid({ offset: [0, 0] }, 100, 0, new Float64Array(3)), '보행자는 호위전차를 피한다');
+  assert.ok(hooks.avoid({ offset: [0, 0] }, 100, 0), '보행자는 호위전차를 피한다');
   close();
 });

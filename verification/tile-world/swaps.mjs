@@ -27,9 +27,8 @@ for (let turn = 1; turn <= 30; turn++) {
   first ??= now();
 }
 const last = now();
-// 바꿀 조각 앞에 서서 사람과 거리 물건까지 짓게 한다.
+// 바꿀 조각 앞에 서서 거리 물건까지 짓게 한다.
 for (let i = 0; i < 200; i++) await frame(4);
-const people = map.people('4_6');
 for (let turn = 31; turn <= 33; turn++) { world.redraw('집', { floors: turn }, turn); for (let i = 0; drawn < turn && i < 400; i++) await frame(4); for (let i = 0; i < 60; i++) await frame(4); }
 await map.close({ note: false });
-console.log(JSON.stringify({ before, first, last, drawn, people: [people, map.people('4_6')], twice: [...twice], closed: map.made, errors: [...new Set(map.take().filter(line => line.startsWith('오류')))] }));
+console.log(JSON.stringify({ before, first, last, drawn, twice: [...twice], closed: map.made, errors: [...new Set(map.take().filter(line => line.startsWith('오류')))] }));
