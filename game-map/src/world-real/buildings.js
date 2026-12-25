@@ -106,8 +106,8 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
         if (top !== end) batch.triangle(q, s, r);
       }
     } else roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof).floor(item, () => roofY);
-    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다.
-    if (skin && item.settings.facade.base !== null) {
+    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다. 필로티로 들어 올린 벽은 땅에 닿지 않아 두르지 않는다.
+    if (skin && !item.pilotis && item.settings.facade.base !== null) {
       const base = item.settings.facade.base ?? { finish: item.year && item.year < 1998 ? 'concrete' : 'stone-rough', heightM: .6, color: item.year && item.year < 1998 ? '#9d9c97' : '#8f897d' };
       const layer = finishes.find(f => f.id === base.finish)?.layer ?? 0, hex = [1, 3, 5].map(i => parseInt(base.color.slice(i, i + 2), 16));
       const rect = kindById(skin.exterior.window).rect, course = { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] };

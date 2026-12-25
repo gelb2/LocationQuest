@@ -19,7 +19,7 @@ export function baseTop(heightM = .6, shell, rect) {
 
 /** 오르막 땅이 1층 창을 자르는 벽인지. 이런 벽은 기단으로 창을 막고 창틀도 달지 않는다. */
 export function buriedGlass(shell, from, to, rect, ground) {
-  const glass = ground && storeys(shell).count <= 2 && groundGlass(shell, rect);
+  const glass = ground && !shell.pilotis && storeys(shell).count <= 2 && groundGlass(shell, rect);
   if (!glass) return false;
   const wall = wallFrame(from, to), steps = Math.max(2, Math.ceil(wall.length / 2.4));
   for (let k = 0; k <= steps; k++) {

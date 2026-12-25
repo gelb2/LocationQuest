@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group, MeshBasicMaterial } from 'three';
 import { facadeSkirt } from './mapped/facade-grid.js';
+import { pilotisItems } from './world-real/factory/pilotis.js';
 import { baseTop, buriedGlass, groundGlass } from './world-real/factory/base-course.js';
 import { assembleFoundations, buildingSteps } from './world-real/buildings.js';
 import { districtPalette } from './mapped/spatial.js';
@@ -49,6 +50,14 @@ test('오르막 땅이 창을 자르는 벽만 기단이 창을 막고, 그 벽�
   };
   assert.ok(framed(() => 20) > 0);
   assert.equal(framed(slope), 0);
+});
+
+test('필로티로 들어 올린 벽에는 기단이 없다', () => {
+  const item = house(16.25, 6, 3), [raised] = pilotisItems([{ ...item, settings: { ...item.settings, entrance: { type: 'pilotis' } } }]);
+  assert.ok(raised.pilotis);
+  const group = new Group(), facades = Array.from({ length: districtPalette.length + windows.length }, () => new MeshBasicMaterial()), roof = new MeshBasicMaterial();
+  drain(buildingSteps(group, [raised], { facades, roof, roofTile: roof }, undefined, () => item.baseY));
+  assert.ok(!group.children.some(mesh => mesh.material === facades[districtPalette.length]));
 });
 
 test('기단을 낮춰도 비탈 아래쪽 땅까지 벽이 이어진다', () => {
