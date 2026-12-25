@@ -19,7 +19,8 @@
 }
 .operation-language { flex: none; width: 112px; }
 .operation-language .pick-now { min-height: 36px; padding: 0 9px; }
-.operation-language .pick-rows { right: 0; left: auto; }
+/* 네 언어는 낮은 휴대폰에서도 밀지 않고 다 보인다. */
+.operation-language .pick-rows { right: 0; left: auto; max-height: calc(100cqh - 84px); }
 .argos-operation button:focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
 .argos-operation button[aria-pressed=true] { color: #ffd5a4; border-color: #faa65b; }
 .argos-operation button:disabled { opacity: .5; cursor: default; }

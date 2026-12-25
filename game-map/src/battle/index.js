@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
+/* global __LQ_CHEAT__ */
 import { updateShown } from './shown.js';
 import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
@@ -35,6 +36,7 @@ import { battleStorage } from '../shared/storage.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
+import { tankSpot } from './tank-spot.js';
 import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
@@ -75,7 +77,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.id = 'map';
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
-  const { update } = await import('../../../game-mode/src/frame.js');
+  const { update } = await import('../../../game-mode/src/frame.js'), { toggleLab } = await import('../../../game-mode/src/ui/lab.js');
   const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
@@ -271,7 +273,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { field.boards = undefined; });
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
-  const lockOverlay = openLockOverlay(field, late, camera);
+  const lockOverlay = openLockOverlay(field, late, camera, argos.talkBox);
   lifetime.defer(() => lockOverlay.dispose());
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
@@ -292,7 +294,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
   const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
-  const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
+  const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
     camera.lookAt(late.camTarget);
@@ -371,7 +373,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { lockOverlay.draw(contacts.draw()); breachHud.draw(); argos.follow(camera); }
+    if (opened) { argos.follow(camera); lockOverlay.draw(contacts.draw()); breachHud.draw(); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
@@ -407,21 +409,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   aimCamera();
   rehearse();
   await gunCamera.warm(prepare);
-  function position(spot, pose) {
-    if (spot) {
-      field.placeTank(spot);
-      late.camTarget.copy(late.tgtLook).add(tankRoot.position);
-      field.redeployRoads();
-      field.navigation.replan(false);
-    }
-    if (pose) {
-      heading.set(...pose.offset).normalize();
-      late.camPitch = Math.max(.36, Math.min(1.15, Math.asin(heading.y)));
-      late.tgtPitch = .36;
-    }
-    late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y);
-    aimCamera();
-  }
 
   let operation;
   const battle = {
@@ -475,7 +462,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
       unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
-    position,
+    position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
@@ -526,6 +513,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       entered = false;
       trace?.pause();
       clock.reset();
+      // 일제사격의 남은 발을 다음 투입에서 쏘지 않는다.
+      field.queue.clear();
       rods.clear();
       presence.leave();
       late.camShake = 0;
@@ -544,6 +533,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       breachHud.show(false);
       idle.stop();
       meter.stop();
+      // 시험실이 끈 적 사격과 자동조준을 다음 투입에 넘기지 않는다. 전투 표시를 지우기 전에 닫아야 되돌아온다.
+      if (document.body.hasAttribute('data-battle-lab')) toggleLab(false);
       hud.hide();
       presence.settle();
     },

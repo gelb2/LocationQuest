@@ -96,6 +96,24 @@ export const scenes = {
     return map.take();
   },
 
+  // 자리가 다 찬 전투에서 조각이 드나드는 동안 목록 넷에 든 조각의 수를 장마다 센다. 바뀐 장만 적는다.
+  async '칸이 다 찬 전투에서 조각이 드나들 때 목록에 든 수'(module) {
+    const map = await openWorld(module, { battle: true });
+    let last;
+    const count = () => { const { tiles, built, slots } = map.world.count(), line = `열림 ${tiles} 완성 ${built} 칸 ${slots} | ${map.held()}`; if (line !== last) map.say('셈', last = line); };
+    async function drive(from, to, frames, options) { for (let i = 1; i <= frames; i++) { await run(map, between(from, to, i / frames), 1, options); count(); } }
+    for (const x of [2, 3, 4]) for (const y of [5, 6, 7]) battle.held.add(x + '_' + y);
+    battle.route = ['5_6', '6_6', '7_6'];
+    await drive(at(3, 6), at(3, 6), 40, { fighting: true });
+    await drive(at(3, 6), at(7, 6), 80, { fighting: true });
+    battle.held.clear();
+    await drive(at(7, 6), at(7, 11), 80, { fighting: true });
+    battle.route = [];
+    await drive(at(7, 11), at(3, 11), 60);
+    await map.close();
+    return map.take().filter(line => /^(셈|장|#)/.test(line)).filter((line, i, all) => !line.startsWith('장') || all[i + 1] && !all[i + 1].startsWith('장'));
+  },
+
   async '첫 화면을 날다가 내려앉아 전투를 연다'(module) {
     const flight = flyRound(), map = await openWorld(module, { flight, start: flight.target.clone() }), landing = at(8, 8);
     map.prompt();
@@ -170,20 +188,24 @@ export const scenes = {
     map.house('6_6');
     await run(map, here, 25);
     map.take();
-    // 지도에 바로 달린 묶음 가운데 조각이 아닌 것이 옛 벽이다.
-    const kept = () => { const found = []; world.scene.traverse(({ name, userData, parent }) => { if (['facade', 'foundation'].includes(userData.part) && !parent.userData.tile) found.push(name + '@' + (parent.parent?.parent === world.scene ? '옛 벽' : '조각')); }); return found.filter(each => each.endsWith('옛 벽')).join(' ') || '없음'; };
-    world.onDrawn((key, seq, row) => map.say('다시 그림', key, seq, row));
+    // 화면에 보이는 6_6의 벽과 기초. 한 벌만 보여야 하고, 옛 조각과 새 조각은 묶음의 번호로 가린다.
+    const seen = new Map(), number = group => seen.get(group) ?? (seen.set(group, seen.size + 1), seen.size);
+    const walls = () => { const found = []; world.scene.traverseVisible(({ name, userData, parent }) => { if (!['facade', 'foundation'].includes(userData.part)) return; let top = parent; while (top.parent && top.parent !== world.scene && top.parent.parent !== world.scene) top = top.parent; found.push(name + '@' + number(top)); }); return found.join(' ') || '없음'; };
+    let drawn = 0;
+    world.onDrawn((key, seq, row) => { drawn = seq; map.say('다시 그림', key, seq, row && '새 설정'); });
+    // 바뀐 장만 적는다. 한 장이라도 벽이 빠지거나 겹치면 줄이 늘어난다.
+    const until = async seq => { let frames = 0, last = walls(); while (drawn !== seq && frames++ < 200) { await run(map, here, 1); if (walls() !== last) map.say('보이는 벽', last = walls()); } };
     map.say('없는 건물', world.redraw('없음', {}, 1));
-    map.say('바꿔 보기', world.redraw('집', { floors: 9 }, 2), kept());
+    map.say('처음', walls());
+    map.say('바꿔 보기', world.redraw('집', { floors: 9 }, 2), walls());
+    map.say('짓는 중에 또', world.redraw('집', { floors: 5 }, 3), world.redraw('집', { floors: 3 }, 4), walls());
+    await until(4);
+    map.say('되돌리기', world.redraw('집', null, 5), walls());
+    await until(5);
+    await run(map, here, 3);
+    map.say('되돌림', walls());
+    world.redraw('집', { floors: 2 }, 6);
     await run(map, here, 2);
-    map.say('짓는 중', kept());
-    await run(map, here, 14);
-    map.say('다 지음', kept());
-    world.redraw('집', { floors: 3 }, 3);
-    await run(map, here, 14);
-    map.say('되돌리기', world.redraw('집', null, 4), kept());
-    await run(map, here, 14);
-    map.say('되돌림', kept());
     await map.close();
     return map.take();
   },

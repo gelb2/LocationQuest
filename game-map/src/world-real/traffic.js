@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
 import { carMaterial, carModel } from './car-model.js';
 import { paints } from './parked-cars.js';
-import { wayHeights } from './road-height.js';
+import { wayHeights } from '../mapped/road-height.js';
 
 const gap = 95;
 /** 트럭 묶음의 이름. 광고 트럭(ads/trucks.js)이 이 묶음의 자리를 읽는다. */

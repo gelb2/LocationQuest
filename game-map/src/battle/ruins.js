@@ -15,7 +15,7 @@ import { hooks } from './hooks.js';
 import { clearModel, modelled, restoreModel } from './models.js';
 import { ruinBook } from './ruin-book.js';
 import { ruinCuts } from './ruin-cut.js';
-import { modelOf, raise } from './ruin-landmarks.js';
+import { keep, modelOf, raise } from './ruin-landmarks.js';
 import { enroll, erase, isShell, putBack } from './ruin-merged.js';
 import { ruinPaint } from './ruin-paint.js';
 import { ruinQueue } from './ruin-queue.js';
@@ -45,7 +45,7 @@ export function wireRuins(renderer, world) {
   function warm() {
     if (field.tick % 12) return;
     const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
-    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.separate(b); return; }
+    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.separate(b); return; }
     for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); if (b.model !== undefined) return; }
   }
 
@@ -80,7 +80,7 @@ export function wireRuins(renderer, world) {
     },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;
-      if (b.isDeck) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
+      if (b.isDeck || b.isHalt) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       // 모형이 선 자리는 부품을 읽은 뒤에 무너뜨린다. 없으면 그대로 둔다.
       if (!b.group && modelled(b) && !modelOf(b)) return true;
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
@@ -150,10 +150,13 @@ export function wireRuins(renderer, world) {
       }
     },
     openBuildings(tile) {
-      tile.houses = tile.data.structures.buildings.map(item => {
+      // 길 위에 뜬 시설(mapped/over-road.js)은 포탄만 막는다. 밑으로 전차와 적이 지나간다.
+      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers);
+      tile.houses = [...buildings, ...covers].map(item => {
         const old = book.find(tile, item.id) ?? book.recall(tile, item);
-        if (old) { old.tile = tile; place(old); book.regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
+        if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); book.regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
+        if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }
         if (walls.open(b)) {
           if (b.pushed || b.targetLean || b.damageStage) waiting.add(b);
           else field.wallCracks.watch(b);

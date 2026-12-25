@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { Group, Matrix4, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import { makeRoofProps, roofCapacity, roofLists } from './world-real/roof-props.js';
 import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists, veilSkyline } from './world-real/building-details.js';
 import { gable } from './mapped/roof-forms.js';
+import { roofTints } from './world-real/roof-plan.js';
 import { drain } from './world-real/steps.js';
 
 const base = { source: 'gis_buildings', use: '단독주택', floors: 2, baseY: 8.3, heightM: 6.2, roof: 'flat', holes: [] };
@@ -82,7 +83,9 @@ test('평지붕 건물의 승강기탑·계단실·물탱크·실외기는 인�
     const merged = built(item), split = built(item, true), own = rooftopLists(item);
     const instances = count(split.lists), used = Object.entries(split.lists).filter(([, list]) => list.length).map(([kind]) => kind);
     assert.ok(instances >= 2 && used.every(kind => ['stair', 'cistern', 'unit', 'tower', 'fan'].includes(kind)));
-    assert.equal(used.includes('tower'), item === towerBlock);
+    // 8층 업무 건물은 계단실 옆에 승강기탑이 서고, 아파트 탑은 승강기탑만 선다.
+    assert.ok(used.includes('tower'));
+    assert.equal(used.includes('stair'), item === block);
     for (const [kind, list] of Object.entries(own)) assert.deepEqual([...list], [...new Float32Array(split.lists[kind])]);
     // 꼭짓점 하나가 20B, 인스턴스 하나가 목록 28B 와 자리 78B 다.
     const saved = (merged.points.count - split.points.count) * 20;
@@ -121,6 +124,65 @@ test('좁거나 높은 평지붕도 비지 않고, 흡출기는 한 동에 두 �
   assert.ok(rooftopLists(narrow).unit.length);
   assert.ok(rooftopLists(tall).tower.length);
   for (let i = 0; i < 40; i++) assert.ok(rooftopLists({ ...block, id: 'gis_buildings/4100000' + i }).fan.length / 7 <= 2);
+});
+
+test('1층 건물에는 계단실과 승강기탑이 없고, 좁은 지붕에도 실외기 한 대가 놓인다', () => {
+  for (let i = 0; i < 40; i++) {
+    const two = { ...block, id: 'gis_buildings/4200000' + i, floors: 2, heightM: 7 }, one = { ...two, floors: 1 }, low = rooftopLists(one);
+    assert.ok(rooftopLists(two).stair.length);
+    assert.equal(low.stair.length + low.tower.length, 0);
+    assert.ok(low.unit.length);
+    assert.equal(drain(roofSkylineSteps([one], new Set())), undefined);
+  }
+  const small = { ...block, floors: 1, heightM: 3.6, point: [4, 2.5], ring: [[0, 0], [8, 0], [8, 5], [0, 5], [0, 0]] };
+  for (let i = 0; i < 20; i++) assert.equal(rooftopLists({ ...small, id: 'gis_buildings/4300000' + i }).unit.length / 7, 1);
+});
+
+test('계단실은 윤곽에 붙고 건물마다 자리·길이가 다르며, 옥상 물건은 서로 겹치지 않는다', () => {
+  const places = new Set(), sizes = new Set();
+  for (let i = 0; i < 40; i++) {
+    const w = 9 + i, d = 8 + i % 7 * 2, item = { ...block, id: 'gis_buildings/4400000' + i, floors: 4, heightM: 13, point: [w / 2, d / 2], ring: [[0, 0], [w, 0], [w, d], [0, d], [0, 0]] };
+    const { stair, unit, fan } = rooftopLists(item), [x, , z, angle, sx] = stair, long = Math.abs(Math.sin(angle)) > .5 ? [1.5 * sx, 1.2] : [1.2, 1.5 * sx];
+    assert.ok(Math.min(x - long[0], w - x - long[0], z - long[1], d - z - long[1]) < .3);
+    places.add([x < w / 2, z < d / 2, Math.abs(Math.sin(angle)) > .5].join());
+    sizes.add(sx.toFixed(2));
+    for (const list of [unit, fan]) for (let at = 0; at < list.length; at += 7) assert.ok(Math.abs(list[at] - x) > long[0] || Math.abs(list[at + 2] - z) > long[1]);
+  }
+  assert.ok(places.size >= 6, [...places].join(' '));
+  assert.ok(sizes.size > 20);
+  const wide = { ...block, floors: 4, heightM: 13, point: [40, 30], ring: [[0, 0], [80, 0], [80, 60], [0, 60], [0, 0]] };
+  assert.ok(rooftopLists(wide).stair.length / 7 >= 3);
+});
+
+test('계단실은 입구 반대쪽 벽에 서고 건물 벽 색을 쓴다', () => {
+  const facade = color => ({ facade: { color, preset: 'brick-red' }, entrance: { wall: 0 } });
+  const red = rooftopLists({ ...block, floors: 4, heightM: 13, settings: facade('#714337') }), white = rooftopLists({ ...block, floors: 4, heightM: 13, settings: facade('#e8e7e2') });
+  assert.ok(red.stair[2] > 12);
+  const [a, b] = [red, white].map(({ stair }) => roofTints[stair[6]]);
+  assert.ok(a.r > a.b * 1.8 && Math.abs(b.r - b.b) < .05);
+  // 흰 벽도 외벽 셰이더의 밝기 한계를 넘지 않는다.
+  assert.ok(b.r * .2126 + b.g * .7152 + b.b * .0722 < .251);
+});
+
+test('물탱크는 2000년 전에 지은 4~12층 건물에만 있고, 5층까지는 계단실 위에 선다', () => {
+  const old = { ...block, year: 1988, floors: 4, heightM: 13 }, tank = item => rooftopLists(item).cistern;
+  for (const change of [{ year: 2005 }, { year: 0 }, { floors: 3 }, { use: '창고시설' }]) assert.equal(tank({ ...old, ...change }).length, 0);
+  const { stair, cistern } = rooftopLists(old);
+  assert.deepEqual([cistern[0], cistern[2]], [stair[0], stair[2]]);
+  assert.ok(cistern[1] > stair[1] + 2);
+  const high = rooftopLists({ ...old, floors: 9, heightM: 30 });
+  assert.equal(high.cistern[1], high.stair[1]);
+});
+
+test('먼 상자는 가까운 계단실·승강기탑과 같은 자리에 서고, 붙어 선 둘은 한 상자가 된다', () => {
+  const low = { ...block, floors: 4, heightM: 13 }, matrix = new Matrix4();
+  for (const item of [low, block]) {
+    const mesh = drain(roofSkylineSteps([item], new Set())), { stair, tower } = rooftopLists(item);
+    assert.equal(mesh.count, stair.length / 7);
+    mesh.getMatrixAt(0, matrix);
+    const { elements: e } = matrix, long = Math.hypot(e[0], e[2]), axis = [e[0] / long, e[2] / long];
+    for (const list of [stair.subarray(0, 7), tower]) for (let at = 0; at < list.length; at += 7) assert.ok(Math.abs((list[at] - e[12]) * axis[0] + (list[at + 2] - e[14]) * axis[1]) < long / 2);
+  }
 });
 
 test('먼 옥상 상자는 무너진 건물의 것만 감추고 되돌린다', () => {

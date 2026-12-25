@@ -79,11 +79,10 @@ function generateTrackBandMaps(side = 256) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
-    return t;
+    // 좌우는 흐르는 위치만 따로 갖는다. 원본이 같은 텍스처는 GPU에 한 번만 올라간다.
+    return [t, t.clone()];
   };
-  const paint = fitted(albC, side), bump = fitted(nrmC, side);
-  const mapL = wrap(paint, true), nrmL = wrap(bump, false);
-  const mapR = wrap(paint, true), nrmR = wrap(bump, false);
+  const [mapL, mapR] = wrap(fitted(albC, side), true), [nrmL, nrmR] = wrap(fitted(nrmC, side), false);
   return { mapL, nrmL, mapR, nrmR };
 }
 export const trackBandMaps = generateTrackBandMaps(sizes.track);

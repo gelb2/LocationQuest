@@ -6,7 +6,7 @@
  */
 export function recoveryStart({ field, tank, argos, navigation, debrief }) {
   argos.checkpoint();
-  return { at: [tank.position.x, tank.position.z], yaw: tank.rotation.y, wave: field.waves.number,
+  return { at: [tank.position.x, tank.position.z], y: tank.position.y, yaw: tank.rotation.y, wave: field.waves.number,
     waves: field.waves.checkpoint?.(field.clock), foes: field.foesLeft?.(), ruins: field.ruinsLeft?.(),
     seed: field.seed, navigation: navigation.checkpoint?.(), debrief: debrief.checkpoint() };
 }

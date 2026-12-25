@@ -3,7 +3,7 @@
 import { bridgeGrade } from '../../mapped/bridge-grade.js';
 import { opensWithRegion } from '../../mapped/region-box.js';
 import { deckClearance } from '../deck-clearance.js';
-import { roadHeight } from '../road-height.js';
+import { roadHeight } from '../../mapped/road-height.js';
 import { hospitalPlan } from '../street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from '../street-buildings/ga-tower.js';
 import { terminalGrade } from '../street-buildings/terminal-grade.js';

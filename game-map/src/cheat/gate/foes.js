@@ -15,7 +15,7 @@ export function openFoes(battle) {
   const alive = () => { let n = 0; for (const e of enemies) if (e.alive) n++; return n; };
   function openSpot(x, z, y) {
     if (!field.ready2(x, z) || field.water(x, z)) return false;
-    for (const b of field.near(x, z, 6, nearby)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) < 5) return false;
+    for (const b of field.near(x, z, 6, nearby)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) < 5) return false;
     for (const e of enemies) if (e.alive && Math.hypot(e.root.position.x - x, e.root.position.z - z) < 9) return false;
     eye.copy(tankRoot.position); eye.y += 4.6;
     way.set(x, y + 1.8, z).sub(eye);

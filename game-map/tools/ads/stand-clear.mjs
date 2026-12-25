@@ -1,6 +1,6 @@
 // 정본: [지상 광고판 자리](../../../SKY-ADS-CANON.md#지상-광고판-자리)
 // 홀로 서는 광고(기둥 광고판·기둥 전광판·미디어폴·광고탑)와 바닥 현수막이 위에서 본 네모 전체로 건물이나 차도와 겹치는지 잰다. 자리 도구와 시험이 함께 쓴다.
-import { overRoad } from '../../src/battle/over-road.js';
+import { overRoad } from '../../src/mapped/over-road.js';
 import { roadIsFootpath } from '../../src/mapped/road-roles.js';
 import { containsAt } from '../../src/mapped/polygon-coverage.js';
 import { backGap, poleSide } from '../../src/ads/ground-parts.js';
@@ -10,7 +10,7 @@ export const standsAlone = kind => kind === 'pole-board' || kind === 'pole-scree
 
 /** 차와 자전거가 다니는 면: 보행로를 뺀 길(자전거길은 넣는다)과 도로대장의 차도 면. */
 export const carriageways = ({ mobility, street }) => [...mobility.roads.filter(road => road.ring?.length > 2 && (!roadIsFootpath(road) || road.role === 'cycleway')), ...street.roadSurfaces.filter(shape => shape.ring?.length > 2 && shape.role !== 'sidewalk')];
-/** 지도가 그리는 건물: 길 위를 덮은 땅속 상가와 역(over-road.js)은 지도에 서지 않으므로 뺀다. `sceneAt(조각)`: 이웃 조각의 자료. 이웃에서 온 낮은 건물이 있을 때만 읽는다. */
+/** 땅에 선 건물: 땅속 상가와 길 위에 뜬 역(over-road.js)은 땅을 차지하지 않으므로 뺀다. `sceneAt(조각)`: 이웃 조각의 자료. 이웃에서 온 낮은 건물이 있을 때만 읽는다. */
 export function drawnBuildings(data, sceneAt, id) {
   const away = new Set(overRoad(data)), near = data.edge?.buildings ?? [];
   if (near.some(item => item.heightM <= 12)) { const [i, j] = id.split('_').map(Number); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const scene = (a || b) && sceneAt(`${i + a}_${j + b}`); if (scene) for (const hidden of overRoad(scene)) away.add(hidden); } }

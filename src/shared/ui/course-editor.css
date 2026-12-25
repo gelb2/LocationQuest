@@ -18,6 +18,8 @@
 .course-editor label.check { display: flex; align-items: center; min-height: 44px; font-size: 14px; }
 .course-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .course-wrong { color: #8c2830; font-size: 13px; }
+/* A route longer than the next one. It can still be saved. */
+.course-longer { padding: 6px 10px; border-left: 4px solid var(--admin-ink); background: var(--admin-current); font-size: 13px; font-weight: 700; }
 .course-note { color: var(--admin-muted); font-size: 13px; }
 .course-group { display: flex; flex-direction: column; gap: 12px; }
 .course-routes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
