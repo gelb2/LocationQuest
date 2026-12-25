@@ -348,7 +348,7 @@ async function mountBroadcast(t) {
   const { storage } = fixture(), events = new EventTarget(), nodes = new Map();
   globalThis.window = Object.assign(events, { localStorage: storage, history: {} });
   globalThis.addEventListener = events.addEventListener.bind(events);
-  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   globalThis.removeEventListener = events.removeEventListener.bind(events);
   globalThis.matchMedia = () => ({ matches: false });
   globalThis.document = Object.assign(new EventTarget(), {

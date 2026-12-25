@@ -48,7 +48,9 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
 #battle-log > div > div:nth-last-child(n+16) { opacity: var(--log-age-3); }
 @keyframes argos-cursor { 50% { opacity: 0; } }
 
-#battle-ticker {
+/* 줄 수를 재는 칸이다. 폭과 글꼴이 티커와 같아야 한다. */
+#battle-ticker-room { position: fixed; visibility: hidden; pointer-events: none; }
+:is(#battle-ticker, #battle-ticker-room) {
   color: #fff;
   font: 650 14px/1.35 system-ui, sans-serif;
   white-space: pre-wrap;
@@ -84,7 +86,7 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
 @media (prefers-reduced-motion: reduce) {
   #battle-ticker[data-effect=glitch] > :last-child, #argos-talk .talk-said::after { animation: none; }
 }
-body[data-battle][data-device=phone] #battle-ticker { font-size: 11px; }
+body[data-battle][data-device=phone] :is(#battle-ticker, #battle-ticker-room) { font-size: 11px; }
 body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 9px; }
 
 #argos-archive[hidden] { display: none; }
@@ -132,12 +134,12 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
 .argos-page:focus-visible { outline: 1px solid #819787; outline-offset: -1px; }
 
 @container (orientation: portrait) {
-  body[data-battle][data-device=phone] #battle-ticker {
+  body[data-battle][data-device=phone] :is(#battle-ticker, #battle-ticker-room) {
     right: calc(var(--battle-tools-end) + 120px);
   }
 }
 @container (orientation: portrait) and (width <= 360px) {
-  body[data-battle][data-device=phone] #battle-ticker {
+  body[data-battle][data-device=phone] :is(#battle-ticker, #battle-ticker-room) {
     top: calc(var(--battle-top) + var(--battle-log-height) + 8px);
     left: calc(var(--battle-left) + 70px);
   }

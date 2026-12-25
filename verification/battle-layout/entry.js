@@ -39,6 +39,7 @@ import { mapPlaces } from '@repo/game-map/src/battle/navigation-map-places.js';
 import { openOperation } from '@repo/game-map/src/battle/operation.js';
 import { defaultOrigin, saveOperation } from '@repo/game-map/src/battle/operation-plan.js';
 import { fits, limits } from '@repo/src/shared/argos-copy/contract.mjs';
+import tickers from '@repo/src/shared/argos-copy/defaults.json';
 import news from '@repo/src/shared/argos-copy/defaults.json';
 
 const pads = import.meta.glob('@repo/game-map/src/battle/touch-pad.js', { eager: true });
@@ -282,6 +283,32 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     follow(camera) { view.follow(camera, tankAt); },
     // 운영 화면이 받는 가장 긴 글. 저장소 문구를 이어 붙여 그 언어의 낱말로 잰다.
     async longTicker() { view.radioOpen(filler(lang, limits.channel)); view.radioText(filler(lang, fits.ticker[lang]), ''); await frame(); },
+    // 저장소의 네 줄 넘는 티커를 모두 띄워 나뉜 장이 네 줄 안에 들고 글자가 그대로인지, 네 줄 안의 글은 나누지 않는지 본다.
+    async tickerPages() {
+      const words = $('#battle-ticker > :last-child'), rows = () => Math.round(boxOf(words).height / parseFloat(getComputedStyle(words).lineHeight));
+      const plain = text => text.replace(/[\s\u2060]/g, ''), wrong = window.tickerFaults = [];
+      const loop = event => wrong.push('티커 나누기 오류 ' + event.message);
+      addEventListener('error', loop);
+      const split = window.tickerSplit = { pages: {}, texts: 0 };
+      for (const { id, text } of tickers) {
+        const { channel, text: whole } = text[lang] ?? {};
+        if (!whole) continue;
+        let pages;
+        view.radioOpen(channel, whole, cut => { pages = cut; view.radioText(cut[0].slice(0, 1), '', cut[0].slice(1)); });
+        const long = rows() > 4;
+        if (!long && split.texts % 20) { split.texts++; continue; }
+        split.texts++;
+        await frame();
+        if (Boolean(pages) !== long) { wrong.push(`${id} ${long ? '나누지 않음' : '네 줄 안인데 나눔'}`); continue; }
+        if (!pages) continue;
+        split.pages[id] = pages.length;
+        if (rows() > 4) wrong.push(`${id} 첫 장이 ${rows()}줄`);
+        if (plain(pages.join('')) !== plain(whole)) wrong.push(id + ' 글자가 바뀜');
+        for (const page of pages) { view.radioText(page, ''); if (rows() > 4 || !rows()) wrong.push(`${id} ${rows()}줄: ${page.slice(0, 20)}`); }
+      }
+      removeEventListener('error', loop);
+      view.radioClose();
+    },
     async longLog() {
       view.logOpen();
       for (let i = 0; i < 6; i++) { view.logLine(false); view.logText('> ' + filler(lang, fits.log[lang] - 2)); }
@@ -642,5 +669,6 @@ window.rects = () => {
     if (Math.abs(off) > 3) clipped.push('작은 지도 윗변과 티커 주황 글의 높이 차 ' + off.toFixed(1) + 'px');
   }
   if (window.paused && !(shown($('#battle-command')) && $('#battle-pause').hasAttribute('data-stopped'))) clipped.push('기록을 닫았는데 멈춤 화면이 없음');
+  clipped.push(...window.tickerFaults ?? []);
   return { out, ticker, small, clipped };
 };

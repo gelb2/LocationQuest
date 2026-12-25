@@ -58,7 +58,7 @@ body[data-battle][data-device=phone] {
   line-height: calc(var(--battle-log-height) / 18);
 }
 body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
-#battle-ticker {
+:is(#battle-ticker, #battle-ticker-room) {
   top: var(--battle-top); left: max(calc(50% - 240px), calc(var(--battle-left) + var(--battle-log-width) + 12px));
   right: max(calc(50% - 240px), var(--battle-ticker-end)); text-align: center;
 }
@@ -530,7 +530,7 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
   }
   body[data-battle][data-device=phone] #battle-feeds { gap: 8px; }
   /* 가장 긴 독일어 무전이 재생기와 말풍선 위에서 끝난다. */
-  body[data-battle][data-device=phone] #battle-ticker { line-height: 1.2; right: max(var(--battle-ticker-end), 100% - var(--battle-left) - var(--battle-log-width) - 422px); }
+  body[data-battle][data-device=phone] :is(#battle-ticker, #battle-ticker-room) { line-height: 1.2; right: max(var(--battle-ticker-end), 100% - var(--battle-left) - var(--battle-log-width) - 422px); }
   /* 펼친 곡 목록은 위로 자라므로 음악 단추와 접힌 시계 오른쪽에 둔다. */
   body[data-battle][data-device=phone][data-panels~=list] .stage > .music-space { left: calc(var(--battle-left) + 188px); }
   body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) { top: calc(50% - 8px); }
