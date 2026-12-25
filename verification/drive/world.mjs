@@ -241,4 +241,4 @@ export async function follow(points, watch, limit) {
   }
   return false;
 }
-export { field, tankRoot, late, steeringPolicy, G, grid as roadGrid };
+export { field, tankRoot, late, steeringPolicy, G, grid as roadGrid, stubs };
