@@ -108,8 +108,10 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     tell(text) { if (started) argos.notice(text); },
     /** 타격이 발동했다. 알림 문구가 있는 타격은 말풍선을 띄운다. */
     strike(name) {
-      const { notes, radio } = argosCopy().breach;
       if (!started) return;
+      // 말풍선과 뒤따르는 무전은 언어를 바꿔도 같은 사건이다.
+      if (name === 'cruiseSalvo' && random() < .5) name = 'cruiseSalvoGround';
+      const { notes, radio } = argosCopy().breach;
       if (notes[name]) argos.notice(() => argosCopy().breach.notes[name]);
       if (radio[name]) argos.strikeRadio(() => argosCopy().breach.radio[name], {});
     },

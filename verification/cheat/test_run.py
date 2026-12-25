@@ -452,8 +452,9 @@ class Gate(unittest.TestCase):
     def test_arsenal_reads_the_games_own_lists(self):
         wanted, unbuilt = arsenal_items()
         self.assertEqual(len(wanted), len(set(wanted)))
-        self.assertTrue({'main', 'pod', 'rodsFromGod', 'heaviest'} <= set(wanted))
+        self.assertTrue({'main', 'pod', 'cruiseSalvo', 'rodsFromGod', 'heaviest'} <= set(wanted))
         self.assertNotIn('rodsFromGod', unbuilt)
+        self.assertNotIn('cruiseSalvo', unbuilt)
 
     def test_arsenal_rejects_partial_or_false_passes(self):
         def first(found):

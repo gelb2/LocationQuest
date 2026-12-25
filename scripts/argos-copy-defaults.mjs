@@ -56,7 +56,7 @@ export function talkDefaults() {
 }
 
 // 운영 화면에 보이는 자리의 이름과 나오는 때.
-const strikes = { iffSpoof: '피아식별 반전', escortDeploy: '호위전차 투입', rodsFromGod: '신의 지팡이' };
+const strikes = { iffSpoof: '피아식별 반전', escortDeploy: '호위전차 투입', cruiseSalvo: '순항 미사일 살보(해상)', cruiseSalvoGround: '순항 미사일 살보(지상)', rodsFromGod: '신의 지팡이' };
 const reasons = { arrived: '신림동 도착', destroyed: '전차 완파', aborted: '작전 중단' };
 const tops = { mbt: '전차', ifv: '장갑차', heli: '헬기', jet: '전투기', buildings: '건물' };
 const recons = { header: '머리줄', gap: '빠진 장의 수', action: '드론 수', report: '드론마다 감청한 곳', recovered: '드론마다 되찾은 장', verdict: '마지막 줄' };

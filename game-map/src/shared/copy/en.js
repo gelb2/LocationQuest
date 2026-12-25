@@ -757,6 +757,8 @@ export const argos = {
     notes: {
       iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
       escortDeploy: 'Breach — Russian Aerospace Forces secret orbital base Molot, encrypted link broken. Unmanned assault tank drop protocol forced active',
+      cruiseSalvo: 'Breach — US 7th Fleet, USS Shiloh (CG-67). CIC weapons control compromised',
+      cruiseSalvoGround: 'Breach — US Forces Korea. Remote launcher control seized (MRC)',
       rodsFromGod: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
     },
     // 발동과 함께 차례로 나오는 무전(채널, 본문)
@@ -765,6 +767,8 @@ export const argos = {
         ['Russian Space Control Headquarters', "Why did the station's drop protocol just go live? Cancel the drop right now! Send the override or rip out the control chip, I don't care which!"],
         ['Field radio', 'Four black steel containers coming down with their thrusters lit—the front hatches just blew off and tanks with red optics rolled out!'],
       ],
+      cruiseSalvo: [['Fleet emergency', 'Shiloh CIC here. Weapons bus locked. VLS hatches forced open. Tomahawks away, we can’t stop them!']],
+      cruiseSalvoGround: [['Fire control', 'Two unmanned batteries just fired remotely. The coordinates are on our own line in Seoul!']],
       rodsFromGod: [
         ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
         ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
