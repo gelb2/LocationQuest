@@ -1,10 +1,9 @@
 """Measure how well the downloaded public sources give a building's height and floors, against buildings whose height is recorded.
 
-Usage: height_eval.py --zone <zone>      (zonecut.py must have cut the zone: vworld, solar-2018, gba, apartments)
+Usage: height_eval.py --zone <zone>      (zonecut.py must have cut the zone: vworld, solar-2018, apartments)
 Truth     the zone's GIS building shapes (vworld) whose height column A16 is above 0 (the register's measured height) and whose floors A26 are above 0.
 Baseline  floors x 3.2 m, what the map does when a building has floors and no height.
 Solar     the Seoul 2018 solar-energy map (OA-15944): the row whose point lies in the building shape (the row with the nearest footprint area when several do).
-GBA       GlobalBuildingAtlas LoD1: the footprint that overlaps the building shape most (intersection over the smaller area at least 0.5).
 Floors    한국부동산원 단지 식별정보 동정보 (apartments, 연립, 다세대): the 동 rows of the building's parcel, when the parcel holds one building shape and one 동 row.
 Output: F/sources/height-eval/<zone>.json and a table. A source is `usable` in a bin when it beats the baseline there in both median and 90th-percentile error (at least 30 buildings).
 """
@@ -100,28 +99,6 @@ def main():
             cur = solar.get(i)
             if cur is None or abs(area - vb["poly"].area) < abs(cur["area"] - vb["poly"].area):
                 solar[i] = {"h": h, "fl": fl, "area": area}
-    # GBA
-    gba = {}
-    n_gba = 0
-    for rec in load(zone, "gba", ".parquet"):
-        g = rec.get("g") or []
-        h = fnum(rec["f"].get("height"))
-        if len(g) < 4 or h is None or h < 0:
-            continue
-        n_gba += 1
-        gp = Polygon(g)
-        if not gp.is_valid:
-            gp = gp.buffer(0)
-        if gp.is_empty:
-            continue
-        best = None
-        for i in tree.query(gp, predicate="intersects"):
-            inter = gp.intersection(vw[i]["poly"]).area
-            share = inter / max(1e-9, min(gp.area, vw[i]["poly"].area))
-            if share >= .5 and (best is None or inter > best[0]):
-                best = (inter, i)
-        if best and (best[1] not in gba or best[0] > gba[best[1]]["inter"]):
-            gba[best[1]] = {"h": h, "var": fnum(rec["f"].get("var")), "inter": best[0], "source": rec["f"].get("source")}
     # floors of apartments by parcel
     base_rows = {}
     for rec in load(zone, "apartments", "15106861"):
@@ -158,9 +135,6 @@ def main():
             r["solar"] = solar[i]["h"] - b["h"]
             r["solar_h"] = solar[i]["h"]
             r["solar_fl"] = solar[i]["fl"]
-        if i in gba:
-            r["gba"] = gba[i]["h"] - b["h"]
-            r["gba_h"] = gba[i]["h"]
         rows.append(r)
     # a predictor for buildings with no floors: the median height of the zone's measured buildings in the same footprint-area bin (in-sample, so it favours the predictor)
     edges = [50, 100, 200, 400, 800, 10 ** 9]
@@ -172,8 +146,8 @@ def main():
     med = {k: statistics.median(v) for k, v in by_area.items()}
     for r in rows:
         r["area"] = med[abin(vw[r["i"]]["poly"].area)] - r["h"]
-    report = {"zone": zone, "vworldBuildings": len(vw), "truth": len(truth), "solarRowsInZone": n_solar, "gbaFootprintsInZone": n_gba,
-              "solarMatched": sum(1 for i in truth if i in solar), "gbaMatched": sum(1 for i in truth if i in gba), "tables": {}}
+    report = {"zone": zone, "vworldBuildings": len(vw), "truth": len(truth), "solarRowsInZone": n_solar,
+              "solarMatched": sum(1 for i in truth if i in solar), "tables": {}}
     labels_fl = ["1-2층", "3-5층", "6-10층", "11층 이상"]
     for by, key, edges, labels in (("truth_floors", "fl", [3, 6, 11, 10 ** 6], labels_fl),
                                    ("truth_height", "h", [6, 12, 25, 50, 10 ** 6], ["6m 미만", "6-12m", "12-25m", "25-50m", "50m 이상"])):
@@ -181,7 +155,7 @@ def main():
         for lab, rs in bins_of(rows, key, edges, labels).items():
             base = stats([r["base"] for r in rs])
             entry = {"baseline": base}
-            for src in ("solar", "gba"):
+            for src in ("solar",):
                 got = [r for r in rs if src in r]
                 s = stats([r[src] for r in got])
                 b2 = stats([r["base"] for r in got])
@@ -192,7 +166,7 @@ def main():
         report["tables"][by] = table
     # by the source's own height (what the factory sees when it has no floors)
     own = {}
-    for src, key in (("solar", "solar_h"), ("gba", "gba_h")):
+    for src, key in (("solar", "solar_h"),):
         got = [r for r in rows if src in r]
         t = {}
         for lab, rs in bins_of(got, key, [6, 12, 25, 50, 10 ** 6], ["6m 미만", "6-12m", "12-25m", "25-50m", "50m 이상"]).items():
@@ -201,9 +175,8 @@ def main():
         own[src] = t
     report["tables"]["source_height"] = own
     report["no_floors_predictor"] = {"area_bin_median": stats([r["area"] for r in rows]), "solar": stats([r["solar"] for r in rows if "solar" in r]),
-                                     "area_bin_median_on_solar_buildings": stats([r["area"] for r in rows if "solar" in r]),
-                                     "gba": stats([r["gba"] for r in rows if "gba" in r]), "area_bin_median_on_gba_buildings": stats([r["area"] for r in rows if "gba" in r])}
-    report["all"] = {"baseline": stats([r["base"] for r in rows]), "solar": stats([r["solar"] for r in rows if "solar" in r]), "gba": stats([r["gba"] for r in rows if "gba" in r])}
+                                     "area_bin_median_on_solar_buildings": stats([r["area"] for r in rows if "solar" in r])}
+    report["all"] = {"baseline": stats([r["base"] for r in rows]), "solar": stats([r["solar"] for r in rows if "solar" in r])}
     # floors: solar floors and apartment floors against vworld floors where both exist
     fl_err = {"solar": [], "apartments": []}
     for i in solar:
@@ -216,9 +189,8 @@ def main():
     # coverage: buildings in the zone with no height and no floors in vworld, and what the sources give them
     need_h = [i for i, b in enumerate(vw) if b["h"] <= 0]
     need_f = [i for i, b in enumerate(vw) if b["fl"] <= 0]
-    report["coverage"] = {"noHeight": len(need_h), "noHeight_solar": sum(1 for i in need_h if i in solar), "noHeight_gba": sum(1 for i in need_h if i in gba),
-                          "noFloors": len(need_f), "noFloors_solar": sum(1 for i in need_f if i in solar and solar[i]["fl"]), "noFloors_apartments": sum(1 for i in need_f if i in floors_apt),
-                          "noFloors_gba_height": sum(1 for i in need_f if i in gba)}
+    report["coverage"] = {"noHeight": len(need_h), "noHeight_solar": sum(1 for i in need_h if i in solar),
+                          "noFloors": len(need_f), "noFloors_solar": sum(1 for i in need_f if i in solar and solar[i]["fl"]), "noFloors_apartments": sum(1 for i in need_f if i in floors_apt)}
     out = R.factory_dir() / "sources" / "height-eval"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{zone}.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

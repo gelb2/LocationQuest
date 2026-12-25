@@ -286,11 +286,11 @@ Super admins manage these switches. Use them when an incident requires a tempora
 
 ## 10. Change and Access Records
 
-Super admins use these records. Open `변경·접속 기록` (Change and Access Records) from the menu. The screen shows 50 records at a time, newest first. It includes operator account creation and password setup (at first login or by command), permission changes, pausing and resuming new mission issuance for places and courses, course publication and draft removal, decisions on photos, place reports, and place candidates, member suspensions, on-site verification of place features, access to operations screens, and failed operator logins. The record excludes photos the server approved automatically.
+Super admins use these records. Open `변경·접속 기록` (Change and Access Records) from the menu. The screen shows 50 records at a time, newest first. It includes operator account creation and password setup (at first login or by command), permission changes, pausing and resuming new mission issuance for places and courses, course publication and draft removal, decisions on photos, place reports, and place candidates, member suspensions, on-site verification of place features, saves and releases of Argos copy, saves and map publications of buildings, access to operations screens, and failed operator logins. The record excludes photos the server approved automatically.
 
 1. Select a `종류` (Type). The default is `전체` (All).
 2. Enter an operator ID in `담당자 또는 대상 계정` (Actor or target account) to see actions they took, changes to their account or permissions, and failed logins for that account. Records from before operator accounts were separated (2026-12-06) belong to participant accounts and display as `참가자 <닉네임>` (Participant &lt;nickname&gt;). Search for them by nickname or account ID.
-3. In `대상 이름에 든 글자` (Target name contains), enter part of a place name, course name, screen URL, or nickname.
+3. In `대상 이름에 든 글자` (Target name contains), enter part of a place name, course name, screen URL, nickname, copy ID, or building ID.
 4. Set the range with `시작일` (Start date) and `종료일` (End date). Dates use Korea local time, and the range includes both dates.
 5. Select `기록 보기` (View records). To see older records, select `다음 50건` (Next 50 records) at the bottom.
 

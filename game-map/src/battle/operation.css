@@ -30,13 +30,17 @@
 .operation-pins button {
   position: absolute; translate: -50% -50%; border-radius: 50%; padding: 0; width: 18px; height: 18px;
   box-shadow: 0 0 0 2px var(--final-pin, transparent);
-  border: 2px solid #192622; background: #ffad66; color: transparent; font-size: 0; pointer-events: auto;
+  border: 2px solid #192622; background: #ffad66; color: transparent; font-size: 0;
 }
+/* 점은 18px 로 보인다. 손가락 화면의 44px 최소 크기를 받지 않고, 누르는 자리는 이웃 점에 닿지 않는 원(--hit)으로 보이지 않게 넓힌다.
+   WebKit은 border-radius로 둥글린 자리를 네모로 눌러 보므로 clip-path로 자른 원만 손가락을 받는다. */
+.argos-operation .operation-pins button { min-width: 0; min-height: 0; }
+.operation-pins button::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--hit, 18px); height: var(--hit, 18px); translate: -50% -50%; clip-path: circle(50%); pointer-events: auto; }
 .operation-pins button.visited { background: #a0aaa3; }
 .operation-pins button[aria-pressed=true] { border-color: #fff4dc; }
 .operation-pins button:hover, .operation-pins button:focus-visible {
   width: max-content; border-radius: 0; padding: 2px 7px; height: auto; z-index: 2;
-  font-size: 12px; color: #fff3df; background: #211a13; white-space: nowrap;
+  font-size: 12px; color: #fff3df; background: #211a13; white-space: nowrap; pointer-events: auto;
 }
 .operation-origin {
   position: absolute; translate: -50% -50%; width: 28px; height: 28px;
@@ -49,7 +53,8 @@
   min-height: 0; border-left: 1px solid #4b574e; padding: 10px;
 }
 .operation-edit strong { flex: 1; overflow-wrap: anywhere; }
-.operation-plans { display: grid; align-content: start; gap: 5px; overflow-y: auto; }
+/* 낮은 화면에서도 길 설명이 잘리지 않는다. 줄 높이는 글을 따르고, 넘치는 길은 목록을 밀어 본다. */
+.operation-plans { display: grid; grid-auto-rows: max-content; align-content: start; gap: 5px; overflow-y: auto; }
 .operation-plans button { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; padding: 8px 10px; text-align: left; }
 .operation-plans small { grid-column: 1 / -1; color: #c6d2c8; }
 .argos-operation footer { justify-content: end; padding-top: 5px; border-top: 1px solid #4b574e; }
@@ -80,6 +85,19 @@
   .operation-layout { grid-template-columns: minmax(0, 1fr) minmax(235px, 37%); }
   .operation-controls { gap: 4px; padding: 5px; }
   .operation-zoom button { min-width: 34px; min-height: 29px; }
+}
+/* 주소창이 남은 낮은 화면: 여백을 줄여 길 목록이 한 칸 넘게 보이게 한다. */
+@container (orientation: landscape) and (height < 340px) {
+  .argos-operation header { padding-block: 1px; }
+  .operation-controls { gap: 2px; padding: 3px 5px; }
+  .argos-operation footer { padding-top: 1px; }
+}
+/* 좁은 휴대폰: 제목과 `처음부터`는 두 줄로 접히고, 나누지 못하는 낱말의 단추는 줄지 않는다. */
+@container (orientation: landscape) and (width < 760px) {
+  .argos-operation header { gap: 6px; }
+  .argos-operation h2 { font-size: 14px; }
+  .argos-operation [data-resume], .operation-tabs { flex: none; }
+  .operation-language { width: 104px; }
 }
 /* 손가락 화면: 지도 위 점을 뺀 단추는 44px 이상이다. */
 @media (pointer: coarse) {

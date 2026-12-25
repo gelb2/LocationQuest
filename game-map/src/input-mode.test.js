@@ -50,3 +50,13 @@ test('데스크톱은 마지막으로 쓴 입력을 따른다', async t => {
   key(); assert.equal(dataset.input, 'keyboard');
   press('mouse'); assert.equal(dataset.input, 'pointer');
 });
+
+test('탐색에서는 누른 단추의 초점을 그대로 두고, 전투와 시안 페이지에서만 푼다', async t => {
+  const { dataset } = await mode(t, { width: 1440, height: 900, coarse: false }), root = document.documentElement.dataset;
+  let left = 0;
+  const button = { closest: () => button, blur: () => left++ };
+  const click = () => document.dispatchEvent(Object.defineProperty(Object.assign(new Event('click'), { detail: 1 }), 'target', { get: () => button, set() {} }));
+  click(); assert.equal(left, 0, '탐색');
+  dataset.battle = 'seoul'; click(); assert.equal(left, 1, '전투');
+  delete dataset.battle; root.original = ''; click(); assert.equal(left, 2, '시안 페이지');
+});
