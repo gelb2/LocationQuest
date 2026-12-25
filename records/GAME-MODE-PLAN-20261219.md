@@ -91,7 +91,7 @@
 ### 지면과의 접촉
 
 - **높이.** 도로 경사와 상판을 아는 `world.travelAt`을 쓴다. 남산 타일은 38~266m, 종로 타일은 25~45m다(실측). 첫 단계는 평탄하고 폭 17m 간선도로가 5.4km 있는 종로에서 하고, 남산은 경사 단계에서 쓴다.
-- **다리.** 폭 8m 이상 공식 상판 156곳은 24m 진입 경사가 이미 있다([`LQ:mapped/bridge-grade.js`](../game-map/src/mapped/bridge-grade.js)). 그러나 `travelAt`은 상판 안이면 늘 상판 높이를 준다([`road-height.js:7`](../game-map/src/world-real/road-height.js#L7)). 다리 밑으로 들어간 탱크가 상판으로 튀어 오른다. 지금 높이에서 올라설 수 있는 층만 고르게 하고, 이웃 타일의 다리도 함께 조회한다.
+- **다리.** 폭 8m 이상 공식 상판 156곳은 24m 진입 경사가 이미 있다([`LQ:mapped/bridge-grade.js`](../game-map/src/mapped/bridge-grade.js)). 그러나 `travelAt`은 상판 안이면 늘 상판 높이를 준다([`road-height.js:7`](../game-map/src/mapped/road-height.js#L7)). 다리 밑으로 들어간 탱크가 상판으로 튀어 오른다. 지금 높이에서 올라설 수 있는 층만 고르게 하고, 이웃 타일의 다리도 함께 조회한다.
 - **강.** `world.wet`이 물이고 올라선 상판이 없으면 물가에서 멈춘다.
 - **건물.** 탱크의 회전한 직사각형과 건물 윤곽 다각형을 대조한다. 타일 경계를 넘는 건물이 6,208채(2.9%)라 이웃 타일도 조회한다. 높이 조회용 24m 격자([`LQ:mapped/area-index.js`](../game-map/src/mapped/area-index.js))로 후보를 줄인다.
 - **골목.** 탱크 폭은 약 13m이고 주택가 도로는 6m다. 골목에 들어가면 양옆 건물을 들이받는다. 길 폭으로 탱크를 막지 않는다.

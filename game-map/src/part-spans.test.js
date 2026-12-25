@@ -139,6 +139,14 @@ test('무리를 묶어도 다른 재질과 묶지 않는 이름은 남는다', (
   assert.ok(group.children.find(({ name }) => name === 'Building parts').userData.houses);
 });
 
+test('그리는 순서가 다른 메시는 따로 묶고 그 순서를 지킨다', () => {
+  const group = new THREE.Group(), later = [house('c', 0), house('d', 200)];
+  for (const mesh of later) mesh.renderOrder = 1;
+  group.add(house('a', 0), house('b', 200), ...later);
+  drain(packGroupSteps(group));
+  assert.deepEqual(group.children.map(({ renderOrder }) => renderOrder).sort(), [0, 1]);
+});
+
 test('땅의 칸은 원래 삼각형을 모두 갖는다', () => {
   const geometry = new THREE.PlaneGeometry(300, 300, 12, 12).rotateX(-Math.PI / 2), was = shapes(geometry.attributes.position.array, geometry.index.array), spans = cellSpans(geometry);
   assert.deepEqual(shapes(geometry.attributes.position.array, geometry.index.array), was);

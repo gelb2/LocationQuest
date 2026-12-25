@@ -278,7 +278,7 @@ def survey(job):
     (east, south), raw, cache = job
     spec = tile_spec(east, south)
     frame = LocalFrame(spec)
-    wide = [geom for _, geom, tags, _ in OsmRegion(osm_path(raw, tile_id(east, south)), frame).features()
+    wide = [geom for _, geom, tags, _ in OsmRegion(osm_path(raw, tile_id(east, south)), frame, CITY.get("patchedWater")).features()
             if geom.geom_type in ("Polygon", "MultiPolygon") and tags.get("natural") == "water" and tags.get("water") != POND
             and 2 * geom.area / geom.length >= WIDE]
     if not wide:
@@ -308,7 +308,7 @@ def survey(job):
 def tile_spec(east, south):
     first = catalog()
     return {"id": tile_id(east, south), "projection": GRID["projection"], "elevationPitch": GRID["pitch"], "elevationMargin": GRID["pitch"],
-            "roadWidths": first["roadWidths"], "featured": [], **{key: True for key in ("skipTunnels", "pavedSquares") if CITY.get(key)}, "tile": {"center": list(center(east, south)), "size": SIZE, "grow": GROW}}
+            "roadWidths": first["roadWidths"], "featured": [], **{key: CITY[key] for key in ("skipTunnels", "pavedSquares", "patchedWater") if CITY.get(key)}, "tile": {"center": list(center(east, south)), "size": SIZE, "grow": GROW}}
 
 
 class Shifted:

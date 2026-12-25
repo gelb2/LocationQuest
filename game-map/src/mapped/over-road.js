@@ -66,5 +66,7 @@ export function liftCover(item, roads, roadAt, terrainAt) {
     for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (pieces.every(({ a, b, clear }) => metresTo(a, b, x, z) > clear)) posts.push([x, terrainAt(x, z), z]); }
   }
   const { entrance: _door, model: _parts, ...settings } = item.settings ?? {};
+  // 비탈을 메우는 기단은 떠 있는 몸체에 없다. 그대로 두면 3m로 얇아진 역의 벽을 다 덮어 창이 사라진다.
+  if (settings.facade && ((item.floors ?? 1) > 1 || item.use === '운수시설')) settings.facade = { ...settings.facade, base: null };
   return { ...item, ...item.settings && { settings }, baseY, heightM: Math.max(item.underDeck ? 1.2 : thinnest, item.baseY + item.heightM - baseY), floors: Math.max(1, (item.floors ?? 1) - 1), posts };
 }

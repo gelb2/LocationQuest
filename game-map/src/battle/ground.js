@@ -13,6 +13,11 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 
 const pitch = 1.5;
+// 땅 높이를 미리 적는 조각의 한 변(칸 수)과 m. 적이 나오는 190m까지 덮는다.
+const patch = 8, wide = patch * pitch, afar = 204;
+const patches = [];
+for (let x = -afar; x <= afar; x += wide) for (let z = -afar; z <= afar; z += wide) if (Math.hypot(x, z) <= afar) patches.push([x, z]);
+patches.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 // 강바닥 깊이는 자료에 없다. 화면과 낙하에 쓰는 표현값이다.
 const riverDepth = 1.6, brookDepth = .5;
 /** 진입로의 길 면은 상판을 이만큼까지 덮는다(m). 그 자리는 여전히 상판이다. */
@@ -55,7 +60,7 @@ export function wireGround(world) {
       const { water } = tile.data.surface, areas = new Map(water.map(item => [item, areaOf(item.ring)])), at = areaIndex(water);
       let level, shore;
       grids.set(tile, grid = {
-        heights: new Float32Array(count * count).fill(NaN), wet: new Uint8Array(count * count).fill(255),
+        heights: new Float32Array(count * count).fill(NaN), wet: new Uint8Array(count * count).fill(255), known: new Uint8Array(Math.ceil(count / patch) ** 2),
         at,
         bank(x, z) {
           shore ??= boxIndex(shoreline(water, tile.data.manifest.bounds).map(({ a, b }) =>
@@ -99,8 +104,27 @@ export function wireGround(world) {
   };
   /** 도랑 벽처럼 선 땅인지. 격자 한 칸에 1.2m 넘게 오르내리면 길이 아니다. */
   const steep = (x, z, h) => Math.abs(land(x + pitch, z) - h) > 1.2 || Math.abs(land(x - pitch, z) - h) > 1.2 || Math.abs(land(x, z + pitch) - h) > 1.2 || Math.abs(land(x, z - pitch) - h) > 1.2;
+  let turn = 0, midX = Infinity, midZ = Infinity, facing = Infinity;
+  /**
+   * 전차 둘레의 화면에 드는 쪽에서 아직 재지 않은 가장 가까운 조각 하나의 땅 높이를 적어 둔다. 한가한 프레임에 부른다.
+   * 처음 보는 길의 시야선을 재면 한 프레임에 1,000칸을 새로 계산한다. 적어 두는 값은 언제 재도 같다.
+   */
+  function readyLand({ x, z }, yaw = 0, seen) {
+    if (Math.hypot(x - midX, z - midZ) > wide || Math.cos(yaw - facing) < .995 || facing === Infinity) { midX = x; midZ = z; facing = yaw; turn = 0; }
+    for (let n = 0; n < 200 && turn < patches.length; n++) {
+      const [dx, dz] = patches[turn++], px = midX + dx, pz = midZ + dz;
+      if (seen && !seen(px, pz)) continue;
+      const tile = tiles().get(frame.at(px, pz));
+      if (!tile?.buildingAt) continue;
+      const grid = gridOf(tile), left = Math.floor((px - tile.offset[0] + half) / wide), top = Math.floor((pz - tile.offset[1] + half) / wide), at = top * Math.ceil(count / patch) + left;
+      if (left < 0 || top < 0 || grid.known[at]) continue;
+      grid.known[at] = 1;
+      for (let row = top * patch; row <= Math.min(count - 1, (top + 1) * patch); row++) for (let col = left * patch; col <= Math.min(count - 1, (left + 1) * patch); col++) corner(tile, grid, col, row);
+      return;
+    }
+  }
   Object.assign(field, {
-    land, gap, touch, cellOf, slabs: [], ruins: [],
+    readyLand, land, gap, touch, cellOf, slabs: [], ruins: [],
     /** 조각이 다 서기 전의 땅에는 들어가지 않는다. */
     ready2(x, z) { return Boolean(tileAt(x, z)?.buildingAt); },
     hanAt(x, z) {
