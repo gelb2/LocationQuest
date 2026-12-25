@@ -413,6 +413,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (city && !city.far?.spanM) return farOpening = Promise.resolve();
     return farOpening = farLoads.open(...args);
   }
+  /** 먼 땅을 처음 받는다. */
+  const openFar = (camera, target, above) => fetchFar(seoulCity ? target.clone() : undefined, above && !startsClose,
+    opensOnTower && above && !startsClose ? namsanViewRadius(camera, target) : undefined, opensOnTower && startsClose ? camera : undefined);
   const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
@@ -1563,6 +1566,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const id of ids) { renew(id); openFlight(id); }
       return ids;
     },
+    /** 조각 바깥을 채우는 먼 땅을 탐색의 로딩에서 받는다. */
+    async receiveFar(camera, target) { if (!board && far === undefined) await openFar(camera, target, !camera.isPerspectiveCamera); },
     approach(target) {
       const id = target && frame.at(target.x, target.z);
       landingTile = id;
@@ -1756,12 +1761,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         reach.aim(target, drawn);
         film.reach(camera.userData.mapAerial && far ? far.reach : end);
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
-        if (far === undefined) {
-          const opening = opensOnTower && above && !startsClose;
-          fetchFar(seoulCity ? target.clone() : undefined, above && !startsClose,
-            opening ? namsanViewRadius(camera, target) : undefined,
-            opensOnTower && startsClose ? camera : undefined);
-        } else if (farLoads.due) {
+        if (far === undefined) openFar(camera, target, above);
+        else if (farLoads.due) {
           const again = () => fetchFar(seoulCity ? target.clone() : undefined, above);
           if (far) farLoads.mend().then(whole => { if (whole && !closed) again(); });
           else again();

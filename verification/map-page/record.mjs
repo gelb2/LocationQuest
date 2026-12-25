@@ -40,7 +40,7 @@ function world(tiled, sight) {
     roadAt: ground, travelAt: ground, wet: () => false, leafAt: () => -Infinity, topAt: roof, subjects,
     subjectsAt: (x, z) => ({ subjects: tiled ? subjects.map(one => ({ ...one, point: [one.point[0] - frame.middle(frame.at(x, z))[0], one.point[1] - frame.middle(frame.at(x, z))[1]] })) : subjects, offset: frame.middle(frame.at(x, z)) }), compile: () => wait(5),
     update: () => { sight.steps = (sight.steps ?? 0) + 1; return sight.steps % 7 === 0; }, grow: () => { clock.now += clock.growMs; return ++grown % 9 !== 0; },
-    opening: () => wait(20), approach: focus => focus && frame.at(focus.x, focus.z), warmFlight: () => wait(30), launchReady: () => wait(40), settleMemory: () => wait(5),
+    opening: () => wait(20), receiveFar: () => wait(20), approach: focus => focus && frame.at(focus.x, focus.z), warmFlight: () => wait(30), launchReady: () => wait(40), settleMemory: () => wait(5),
     flightReady: id => { if (!id || !index.tiles[id]) return undefined; const tile = tileFor(id); return clock.now - tile.since > 60 ? tile : undefined; },
     nextFlightTile: () => [...tiles.values()].find(tile => !tile.flightWarmed)?.id, warmFlightTile: tile => wait(20).then(() => { tile.flightWarmed = true; }),
     nextFlightPart: () => clock.now % 5 < 1 ? wait(12) : undefined, reserveLandingView: focus => focus ? near(focus.x, focus.z) : undefined, reserveFlightView: points => points ? near(points[0].x, points[0].z, 2) : undefined,
