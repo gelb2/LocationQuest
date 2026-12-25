@@ -218,7 +218,7 @@ test('꼭지를 누르면 시간이 흐르고, 다이얼을 잡은 동안은 기
   assert.ok(Math.abs(clock.now.minute - held - 1) < 1e-9, '잡고 있던 시간이 한꺼번에 흐르지 않는다');
 });
 
-test('전투의 말은 고른 언어로, 탐색은 한국어로 바뀐다', async t => {
+test('시계의 말은 전투와 탐색 모두 고른 언어로 바뀐다', async t => {
   t.after(() => speak('ko'));
   const { dial, part, pace, play } = await surface(t, { battle: true });
   const words = {};
@@ -231,5 +231,5 @@ test('전투의 말은 고른 언어로, 탐색은 한국어로 바뀐다', asyn
   for (let i = 0; i < 4; i++) assert.equal(new Set(Object.values(words).map(row => row[i])).size, 4, JSON.stringify(words));
   await speak('en');
   const map = await surface(t);
-  assert.equal(map.part.textContent, '저녁');
+  assert.equal(map.part.textContent, words.en[1]);
 });

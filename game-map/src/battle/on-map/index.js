@@ -92,6 +92,8 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
         get now() { return session.now; },
         get over() { return armory.over; },
         get starting() { return warmth.starting; },
+        /** 탐색으로 나가는 준비를 하는 중. */
+        get leaving() { return back.leaving; },
         get priming() { return warmth.priming; },
         get loading() { return warmth.loading; },
         settled: warmth.settled,

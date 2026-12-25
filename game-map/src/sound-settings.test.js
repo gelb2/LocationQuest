@@ -1,6 +1,5 @@
 // 정본: [소리와 진동](../../design/UI-CANON.md#소리와-진동)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const saved = new Map([['lq-sound', 'off']]);
@@ -26,8 +25,8 @@ test('전투에서는 소리가 나는 대로 켜짐으로 보인다', () => {
   assert.deepEqual([mix.sfxMute, saved.get('lq-sound')], [true, 'off']);
 });
 
-test('소리 창은 전투에서만 고른 언어로 적고 탐색에서는 한국어로 적는다', async t => {
-  const { speak, turnBoth } = await import('./shared/copy/index.js');
+test('소리 창은 탐색과 전투에서 고른 언어로 적는다', async t => {
+  const { speak } = await import('./shared/copy/index.js');
   class Node extends EventTarget {
     dataset = {}; nodes = {}; rows = [];
     setAttribute(name, value) { this[name] = value; }
@@ -45,7 +44,7 @@ test('소리 창은 전투에서만 고른 언어로 적고 탐색에서는 한�
   Object.defineProperty(dialog, 'innerHTML', { set(html) {
     this.rows = [...html.matchAll(/data-kind="(\w+)"/g)].map(([, kind]) => Object.assign(new Node(), { dataset: { kind } }));
     this.said = [...html.matchAll(/<(\w+)([^>]*) data-say="([^"]+)"([^>]*)>/g)].map(([, tag, before, say, after]) => {
-      const node = Object.assign(new Node(), { dataset: { say, .../ data-both/.test(before + after) && { both: '' } } });
+      const node = Object.assign(new Node(), { dataset: { say } });
       if (tag === 'label') this.rows.find(row => !row.nodes.label).nodes.label = node;
       return node;
     });
@@ -64,16 +63,8 @@ test('소리 창은 전투에서만 고른 언어로 적고 탐색에서는 한�
   try {
     await speak('en');
     openSoundSettings();
-    assert.ok(korean() && dialog.lang === 'ko', JSON.stringify(read()));
-    body.dataset.battle = 'seoul'; turnBoth();
     assert.ok(read().every(text => text && !/[가-힣]/.test(text)) && dialog.lang === 'en', JSON.stringify(read()));
-    delete body.dataset.battle; turnBoth();
+    await speak('ko');
     assert.ok(korean() && dialog.lang === 'ko', JSON.stringify(read()));
   } finally { await speak('ko'); }
-});
-
-test('전투 화면을 켜고 끌 때 함께 쓰는 창의 글을 다시 적는다', () => {
-  const hud = readFileSync(new URL('./battle/hud.js', import.meta.url), 'utf8');
-  assert.match(hud, /document\.body\.dataset\.battle = city\.id;\s*turnBoth\(\);/);
-  assert.match(hud.slice(hud.indexOf('    hide() {'), hud.indexOf('    destroy()')), /delete document\.body\.dataset\[key\];\s*turnBoth\(\);/);
 });

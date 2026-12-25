@@ -23,7 +23,8 @@ export function programsReady(renderer, after, stopped = () => false) {
 /** 로딩에서 엮은 셰이더를 지도를 닫을 때까지 붙든다. three.js는 셰이더를 쓰던 마지막 재질을 지울 때 셰이더도 지운다. 조각이 닫혔다가 다시 오면 전투 중에 또 엮는다.
  * 그림도 색도 없는 재질 하나가 모든 셰이더를 쓰는 것으로 세어, 닫힌 조각의 재질과 그림, 배열은 붙들지 않는다. 셰이더 종류마다 한 번만 센다. */
 export function programHold(renderer) {
-  const keeper = new THREE.MeshBasicMaterial({ name: 'Program hold' }), blank = new THREE.Mesh(new THREE.BufferGeometry(), keeper);
+  const keeper = new THREE.MeshBasicMaterial({ name: 'Program hold' }), blank = new THREE.Mesh(new THREE.BufferGeometry(), keeper), { info } = renderer;
+  let known = 0;
   return {
     /** 지금까지 엮은 셰이더 가운데 아직 붙들지 않은 것을 붙든다. */
     hold(camera, scene) {
@@ -31,10 +32,20 @@ export function programHold(renderer) {
       // 한 번 엮어야 three.js가 이 재질을 지울 때 셰이더도 함께 놓는다.
       if (!kept()) renderer.compile(blank, camera, scene);
       const held = kept();
-      if (held) for (const program of renderer.info.programs) if (!held.has(program.cacheKey)) { program.usedTimes++; held.set(program.cacheKey, program); }
+      if (held) for (const program of info.programs) if (!held.has(program.cacheKey)) { program.usedTimes++; held.set(program.cacheKey, program); }
+      known = info.programs.length;
     },
+    /** 로딩에 없던 셰이더가 전투 중에 엮였으면 그것도 붙든다. 붙든 셰이더는 지워지지 않으므로 수만 견주면 된다. */
+    keep(camera, scene) { if (known && info.programs.length !== known) this.hold(camera, scene); },
     dispose() { keeper.dispose(); blank.geometry.dispose(); },
   };
+}
+
+/** 같은 셰이더를 쓰는 물체는 이 이름이 같다. */
+export function shaderKind(mesh) {
+  const { attributes } = mesh.geometry, materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  return [materials.map(material => material.id).join('+'), mesh.type, Boolean(mesh.isInstancedMesh), Boolean(mesh.instanceColor),
+    mesh.castShadow, mesh.receiveShadow, Object.keys(attributes).sort().join('+'), attributes.color?.itemSize].join('/');
 }
 
 /** 거리에 들 때 만들 모형이 아직 없는 소품. 이대로 엮으면 위치와 법선이 없는 셰이더가 나오고, 모형이 서면 쓰지 않는다. */

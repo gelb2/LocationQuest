@@ -6,19 +6,23 @@
       "files": [
         {
           "ogg": "sfx/CannonBlast_v1.ogg",
-          "m4a": "sfx/CannonBlast_v1.m4a"
+          "m4a": "sfx/CannonBlast_v1.m4a",
+          "gain": 0.363
         },
         {
           "ogg": "sfx/CannonBlast_v2.ogg",
-          "m4a": "sfx/CannonBlast_v2.m4a"
+          "m4a": "sfx/CannonBlast_v2.m4a",
+          "gain": 0.46
         },
         {
           "ogg": "sfx/CannonBlast_v3.ogg",
-          "m4a": "sfx/CannonBlast_v3.m4a"
+          "m4a": "sfx/CannonBlast_v3.m4a",
+          "gain": 0.476
         },
         {
           "ogg": "sfx/CannonBlast_v4.ogg",
-          "m4a": "sfx/CannonBlast_v4.m4a"
+          "m4a": "sfx/CannonBlast_v4.m4a",
+          "gain": 0.419
         }
       ],
       "gain": 0.88,
@@ -1504,6 +1508,32 @@
       "gain": 0.89,
       "priority": 1,
       "maxVoices": 3
+    },
+    "SalvoRush": {
+      "name": "SalvoRush",
+      "files": [
+        {
+          "ogg": "sfx/SalvoRush_v1.ogg",
+          "m4a": "sfx/SalvoRush_v1.m4a"
+        }
+      ],
+      "gain": 0.32,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
+    },
+    "SalvoBurst": {
+      "name": "SalvoBurst",
+      "files": [
+        {
+          "ogg": "sfx/SalvoBurst_v1.ogg",
+          "m4a": "sfx/SalvoBurst_v1.m4a"
+        }
+      ],
+      "gain": 0.54,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
     }
   }
 }

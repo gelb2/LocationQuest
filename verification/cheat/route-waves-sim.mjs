@@ -10,6 +10,7 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { waveStage } from './wave-stage.mjs';
+import { deckReach } from '../../game-map/src/battle/bridge-route.js';
 
 const root = new URL('../../game-map/', import.meta.url);
 const option = Object.fromEntries(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
@@ -104,6 +105,7 @@ Object.assign(field, {
   clock: 0, tick: 0, stats, tiles: new Map(),
   ready2: (x, z) => Boolean(tileOfPoint(x, z)), height: () => 0, land: () => 0, water: (x, z) => some('water', x, z) ? 1 : 0,
   deckAt: (x, z) => some('bridges', x, z) ? (field.deckTop = 0, {}) : undefined,
+  deckReach: (p, deckY, free) => deckReach(field, p, deckY, free),
   cellOf: cell, near: (x, z) => cell(x, z), gap, note: () => {}, onFall: () => {},
   driven: () => false,
   march(from, dir, reach) {

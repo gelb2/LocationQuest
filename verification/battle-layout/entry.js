@@ -220,7 +220,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   bar.setMode(true);
   const view = argosHud(() => {});
   const signal = new AbortController().signal;
-  const archive = mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
+  const archive = mountArchive({ state: { chapters: new Set([1]), unreadChapters: new Set([1]), unreadNews: true, reading: { chapter: 1, offset: 0 } }, unread: { seen() {} }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
   const noop = () => {};
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
     { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, countedWeapons: () => ['main', 'pod', ...Object.values(DEFAULT_LOADOUT)], weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
@@ -236,11 +236,11 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     stats.driven = 73798; field.clock = 9180; stats.buildings = 412; stats.scrapEarned = 128640;
     stats.kills = { heavy: 188, light: 204, air: 96, jet: 132 }; stats.breachUsed = each(12); stats.breachKills = each(148);
   };
-  // 게임이 끼우는 타격 셋을 단다. 순항 미사일 살보는 숨긴 채다.
+  // 게임의 네 타격 단추를 모두 펼쳐 마지막 칸과 티커도 함께 잰다.
   let saved = 25;
   const breach = openBreach({ field, records: { getItem: () => JSON.stringify({ gauge: saved }), mark() {} } });
-  for (const { name } of strikes) if (name !== 'cruiseSalvo') breach.install(name, { run() {}, left: () => 0 });
-  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas') });
+  for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
+  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas'), enemies: [] });
   strikeHud.show(true);
   for (let i = 0; i < 20; i++) breach.scan();
   strikeHud.draw();
@@ -370,6 +370,13 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       const { camera } = battleView(0);
       for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
     },
+    // 떨어뜨릴 곳을 고르는 동안의 큰 글씨 안내. battle/argos/log.js 의 aim 과 같은 줄이다.
+    async aim() {
+      const text = pack.breach.aim, { camera } = battleView(0);
+      view.talkOpen('', { who: '', tone: 'log', text, own: [false], large: true }, 0, 1);
+      view.talkText(text.length, 1, false);
+      for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
+    },
     async player() { $('.music-key').click(); await frame(); await frame(); },
     async list() { $('.music-title').click(); await frame(); },
     // 직접 연결: 곡 목록의 주소 칸, 주소를 더해 연 영상 칸.
@@ -438,7 +445,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async largeMap() {
       const { frame: at, argos, raster, city } = seoulMap(), { stops } = argos.plans[2], button = $('#battle-map button');
       const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
-      largeMap(nav, button, () => '을지로3가', () => true, { set: noop, remaining: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
+      largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
       button.click(); await frame(); await frame();
     },
   };
@@ -654,6 +661,16 @@ window.rects = () => {
       }
       if (over.size) clipped.push(`${element.id || element.className || element.dataset.touch} 위를 ${[...over].join('·')} 이(가) 덮음`);
     }
+  }
+  // 멈춤 화면의 단추는 덮고 있는 조작판보다 위라야 한다. 746×420 에서 조종 원판의 손가락 자리가 "한국어"를 덮어 눌리지 않았다(2026-12-26).
+  if (shown($('#battle-command')) && $('#battle-command').hasAttribute('data-paused') && !shown($('#argos-archive'))) for (const button of document.querySelectorAll('#battle-command button, #battle-pause')) {
+    if (!shown(button) || getComputedStyle(button).pointerEvents === 'none') continue;
+    const box = button.getBoundingClientRect(), over = new Set();
+    for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5]]) {
+      const hit = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);
+      if (hit && !button.contains(hit)) over.add(hit.id || hit.className || hit.tagName);
+    }
+    if (over.size) clipped.push(`멈춤 화면의 ${button.textContent.trim() || button.id} 위를 ${[...over].join('·')} 이(가) 덮음`);
   }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;

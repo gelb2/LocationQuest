@@ -5,7 +5,7 @@ import { scene } from '../../battle/scene.js';
 /** 화면의 한 부분을 빼고 되돌린다. */
 export function openHiding(lifetime) {
   // 그리는 층을 비워 화면과 그림자에서만 뺀다. 움직임과 사격의 계산은 그대로다. 풀에 넣어 둔 유닛도 함께 숨긴다.
-  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle sprites', 'Battle cracks', 'Rod cloud', 'Rod beam']);
+  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle cracks', 'Rod cloud', 'Rod beam']);
   const rootsOf = {
     escorts: () => scene.children.filter(child => child.name === 'Battle escorts'),
     enemies: () => [enemyGroup],

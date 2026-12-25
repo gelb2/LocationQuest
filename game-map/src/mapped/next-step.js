@@ -1,5 +1,6 @@
 import { groundSampler } from './spatial.js';
 import { scenePoint } from './live-places.js';
+import { say, written } from '../shared/copy/index.js';
 
 /** What the participant does next, in the course the map was opened from. Without a game server the page keeps its link to the first screen.
  * The course's name shows on its own line above the link; the panel's title keeps naming the region the map shows. */
@@ -12,7 +13,7 @@ export async function nextStep(link, course, fetcher = fetch) {
   } catch { /* Opened without the game server, or offline. */ }
   if (next.href) {
     link.href = next.href;
-    link.textContent = next.label;
+    written(link, at => { at.textContent = say(next.label); });
     course.textContent = next.title;
     course.hidden = !next.title;
   }

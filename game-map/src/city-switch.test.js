@@ -20,7 +20,7 @@ test('each key opens its city in 3D at the address the map reads', () => {
 test('on the paused site the header names the two cities and 내 코스, and keeps the sound key', async () => {
   const { showService } = await import('./city-switch.js');
   const made = [];
-  const element = tag => { const node = { tag, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, textContent: '', href: '' }; made.push(node); return node; };
+  const element = tag => { const node = { tag, dataset: {}, attributes: {}, setAttribute(name, value) { this.attributes[name] = value; }, textContent: '', href: '' }; made.push(node); return node; };
   let children = [];
   const nav = { querySelectorAll: () => [{ tag: 'sound' }], replaceChildren: (...items) => { children = items; } };
   const page = { documentElement: { dataset: {} }, createElement: element, querySelector: () => nav };

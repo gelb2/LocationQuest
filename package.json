@@ -41,7 +41,7 @@
     "check:spawn": "node verification/check-spawn.mjs",
     "check:blast": "node verification/check-blast-loudness.mjs",
     "check:slots": "node verification/check-sound-slots.mjs",
-    "check:music": "node verification/check-music-file.mjs",
+    "check:music": "node verification/check-soundtrack.mjs && node verification/check-music-file.mjs",
     "check:hud": "node verification/check-battle-layout.mjs",
     "check:seoul-stream": "node verification/check-seoul-stream.mjs",
     "check:worker-routes": "node verification/check-worker-routes.mjs",

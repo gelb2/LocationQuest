@@ -94,3 +94,21 @@ test('직접 쓴 셰이더는 같은 원문을 쓰는 재질이 하나라도 남
   assert.equal(run(false), 1, 'three.js가 원문의 번호를 갖고 있게 바뀌었으면 물의 대역은 없어도 된다');
   assert.equal(run(true), 0);
 });
+
+test('로딩에 없던 셰이더가 전투 중에 엮여도 그 조각이 닫힐 때 지워지지 않는다', () => {
+  const { gl, renderer, scene, camera, open, close } = city(), held = programHold(renderer);
+  held.keep(camera, scene);
+  assert.equal(renderer.info.programs.length, 0, '로딩 전에는 붙들지 않는다');
+  close(open());
+  renderer.render(scene, camera);
+  held.hold(camera, scene);
+  const loaded = renderer.info.programs.length, tile = open(), late = renderer.info.programs.length;
+  assert.ok(late > loaded, '새 셰이더가 엮여야 시험이 된다');
+  held.keep(camera, scene);
+  close(tile);
+  assert.equal(renderer.info.programs.length, late, '전투 중에 엮인 셰이더가 지워졌다');
+  close(open());
+  assert.equal(renderer.info.programs.length, late);
+  held.dispose();
+  assert.equal(gl.live.size, 0);
+});

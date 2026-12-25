@@ -121,6 +121,8 @@ function dropPicture(texture) {
   if (image.data) {
     mapBuffers.recycle(image.data);
     image.data = null;
+    // 줄인 그림도 같은 배열을 나눠 본다.
+    if (texture.mipmaps?.length) texture.mipmaps = [];
   }
   // A compressed texture's bytes are in its mipmaps.
   else if (texture.isCompressedTexture && texture.mipmaps?.length) texture.mipmaps = [];

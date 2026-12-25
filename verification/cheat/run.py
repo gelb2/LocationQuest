@@ -35,8 +35,8 @@ FIRST, HONGDAE, PARK, FINAL = 'euljiro_3ga', 'hongdae_daeheung', 'han_river_park
 ROUTES = {
     'loop': ('short', [FIRST, HONGDAE, FINAL]),
     'loop-middle': ('middle', [FIRST, 'sinchon_yonsei_univ', HONGDAE, PARK, FINAL]),
-    'loop-long': ('long', [FIRST, 'samcheong_dong', 'anam_korea_univ', 'hoegi_kyunghee_univ',
-                           'seongsu_dong', 'gangnam_teheran', 'itaewon', 'sinchon_yonsei_univ',
+    'loop-long': ('long', [FIRST, 'anam_korea_univ', 'hoegi_kyunghee_univ', 'seongsu_dong',
+                           'gangnam_teheran', 'itaewon', 'samcheong_dong', 'sinchon_yonsei_univ',
                            HONGDAE, 'magok_district', PARK, FINAL]),
 }
 LAP_STEPS = ['첫 출발', '신림동 클리어', '을지로 재출발', '다음 회차 300m 주행']

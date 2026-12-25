@@ -12,6 +12,7 @@ import { assembleFixtures } from './street-fixtures.js';
 import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { siteSteps } from './street-sites.js';
+import { towerStandIn } from './street-buildings/namsan-tower.js';
 import { assembleWalls } from './street-walls.js';
 import { mappedWaterSteps } from './water.js';
 
@@ -76,6 +77,33 @@ export function rehearseSites({ land, concrete, detail }) {
   drain(recordSteps(group, data(tunnel, approaches), { ground: hill, concrete, land, detail }));
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material !== land && material.name !== 'Site debris') material.dispose(); }); } };
+}
+
+/** 셰이더를 따로 쓰는 명소. N서울타워가 있는 조각은 전차가 가까이 가거나 시선을 돌릴 때 처음 선다. */
+export function rehearseLandmarks(detail) {
+  const group = new THREE.Group(), tower = towerStandIn(detail);
+  // 명소의 모형에는 전차를 가릴 때 옅어지는 처리가 붙는다.
+  tower.geometry.userData.whole = true;
+  group.add(tower);
+  group.visible = false;
+  return { group, dispose() { tower.geometry.dispose(); tower.material.dispose(); } };
+}
+
+/** 그림자용 셰이더의 모든 조합. three.js는 투명하게 오려 내지 않는 물체 모두에 그림자용 재질 하나를 나눠 쓴다. 셰이더는 한 번에 여럿 그리는지, 색이 저마다인지가 바뀔 때만 다시 고르고, 그때 온 물체의 그림 유무와 면을 따른다.
+ * 어느 조합이 나올지는 그리는 차례가 정하므로 물체를 하나씩 준비해서는 다 채우지 못한다. 본 화면에도 그림자용 재질을 써서 셰이더가 더 생기지 않게 한다. */
+export function rehearseShadows() {
+  const group = new THREE.Group(), shape = new THREE.BoxGeometry(), map = new THREE.DataTexture(new Uint8Array(4), 1, 1), paints = [];
+  map.needsUpdate = true;
+  for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) for (const picture of [null, map]) paints.push(new THREE.MeshDepthMaterial({ side, map: picture }));
+  for (const material of paints) {
+    material.shadowSide = material.side;
+    const each = new THREE.Mesh(shape, material), many = new THREE.InstancedMesh(shape, material, 1), tinted = new THREE.InstancedMesh(shape, material, 1);
+    tinted.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3);
+    for (const mesh of [each, many, tinted]) mesh.castShadow = true;
+    group.add(each, many, tinted);
+  }
+  group.visible = false;
+  return { group, dispose() { shape.dispose(); map.dispose(); for (const mesh of group.children) if (mesh.isInstancedMesh) mesh.dispose(); for (const material of paints) material.dispose(); } };
 }
 
 const pool = (id, role, x) => ({ id: 'rehearsal ' + id, role, ring: [[x, 0], [x + 20, 0], [x + 20, 20], [x, 20], [x, 0]], holes: [], point: [x + 10, 10] });

@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { editsOf } from '../../src/shared/buildings/publish.mjs';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -29,6 +30,11 @@ export async function serveCheat({ port = 0, host = '127.0.0.1' } = {}) {
     if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
     // 운영자가 고친 문구가 없을 때 쓰는 기본 문구다.
     if (request.url === '/api/map/argos-copy') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(defaultsText());
+    // 로컬에는 운영자가 배포한 변경이 없다. 코스와 건물은 공개 API의 첫 배포 전 응답을 쓴다.
+    if (request.url === '/api/map/tours' || request.url === '/api/map/argos-course')
+      return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"v":1,"revision":0,"content":{}}');
+    if (request.url === '/api/map/buildings/seoul/edits')
+      return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(editsOf('seoul')));
     const file = fileFor(request.url);
     const found = file && statSync(file, { throwIfNoEntry: false });
     if (!found?.isFile()) return response.writeHead(404).end();

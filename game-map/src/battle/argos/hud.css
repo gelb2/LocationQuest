@@ -154,6 +154,8 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
   transition: none; white-space: nowrap;
 }
 #argos-archive .argos-sections [aria-pressed=true] { color: #ffa24a; border-bottom-color: currentColor; }
+#argos-archive .argos-sections [data-unread]::before { content: '● '; color: #ffa24a; }
+#argos-archive .argos-chapter[data-unread] .pick-now { border-color: #ffa24a; }
 #argos-archive .argos-page:not([data-section=book]) > div > div {
   padding-block: 12px; border-bottom: 1px solid #263c34;
 }
@@ -201,6 +203,8 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
 .talk-row[data-age='2'] { opacity: var(--log-age-4); }
 /* 커서는 자리를 차지하지 않아 줄바꿈과 판 크기가 그대로다. */
 .talk-row[data-cursor] .talk-said::after { content: '_'; position: absolute; animation: argos-cursor 1s step-end infinite; }
+/* 떨어뜨릴 자리를 고르는 동안의 안내. */
+#argos-talk[data-large] .talk-row { font-size: calc(var(--log-size) * 5 / 3); font-weight: 700; line-height: 1.35; text-wrap: balance; }
 .talk-rest { visibility: hidden; }
 body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300px, 44cqw), 100cqw - 24px); padding: 10px 20px 18px; line-height: 1.45; }
 /* 아주 낮은 화면은 타격 단추와 무전 사이의 높이가 모자라 여백을 줄이고 옆으로 편다. */

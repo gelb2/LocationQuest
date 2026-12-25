@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as THREE from 'three';
+import { deckReach } from './battle/bridge-route.js';
 import { packNetwork } from './battle/road-net.js';
 import { roadSpawns } from './battle/road-spawn.js';
 
@@ -39,7 +40,7 @@ function drive({ before, broke }) {
   late.steeringPolicy = { maxFwd: 8.4 };
   const pack = links => packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
   let net = pack(before);
-  const flat = { deckAt: () => undefined, water: () => 0, cellOf: () => [], near: (x, z, r, out = []) => { out.length = 0; return out; } };
+  const flat = { deckAt: () => undefined, deckReach: (p, deckY, free) => deckReach(field, p, deckY, free), water: () => 0, cellOf: () => [], near: (x, z, r, out = []) => { out.length = 0; return out; } };
   for (const name in field) delete field[name];
   Object.assign(field, flat, {
     seed: 2, clock: 0, tick: 0, stats: { lost: 0, stuck: 0, retired: 0, noSpawn: 0 }, tour: { fight: true }, ford: { phase: 0, ahead: 0 },

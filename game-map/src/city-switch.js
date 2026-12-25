@@ -5,6 +5,7 @@
 // Seoul has no mission course: its panel hides the course link and says so. Its sightseeing courses are in explore/courses.
 
 import { cities as config, cityFor } from './mapped/city.js';
+import { placeName, say, written } from './shared/copy/index.js';
 
 /** Each city in the order of its key, named as geodata/cities.json names it, with the address that opens it in 3D. */
 export const cities = Object.entries(config.cities).map(([id, { title }]) => ({ id, name: title, query: { city: id, view: '3d' } }));
@@ -19,11 +20,12 @@ export function showCities(page, here, base) {
   const keys = page.createElement('nav');
   page.documentElement.dataset.city = here.id;
   keys.className = 'cities';
-  keys.setAttribute('aria-label', '도시 지도');
+  keys.dataset.sayLabel = '도시 지도';
+  keys.setAttribute('aria-label', say('도시 지도'));
   for (const city of cities) {
     const key = page.createElement('a');
     key.href = cityAddress(city, base);
-    key.textContent = city.name;
+    written(key, at => { at.textContent = placeName(city.name); });
     if (city === here) key.setAttribute('aria-current', 'page');
     keys.append(key);
   }
@@ -36,7 +38,8 @@ export function showCities(page, here, base) {
   if (here.id !== 'seoul' || page.body.hasAttribute('data-explore')) return;
   const note = page.createElement('p');
   note.className = 'city-empty';
-  note.textContent = '서울시에는 미션 코스가 없습니다.';
+  note.dataset.say = '서울시에는 미션 코스가 없습니다.';
+  note.textContent = say(note.dataset.say);
   page.getElementById('walk-status')?.after(note);
 }
 
@@ -50,7 +53,7 @@ export function showService(page, here, base, next) {
   const link = (href, text, current) => {
     const item = page.createElement('a');
     item.href = href;
-    item.textContent = text;
+    written(item, at => { at.textContent = placeName(text); });
     if (current) item.setAttribute('aria-current', 'page');
     return item;
   };

@@ -13,7 +13,7 @@ const families = {
   // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다. 전체 상한에도 이 7자리를 더해 두었다.
   allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_loop EscortCramFire_loop'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
-  burst: [6, 'AirburstMlrs FlakBurst'],
+  burst: [6, 'AirburstMlrs FlakBurst SalvoRush SalvoBurst'],
   // 처음 끼운 다섯 문이 함께 쏘면 중기관총 4, 유탄발사기 3, 화염방사기 7, 연사 반복음 2로 열여섯 자리를 쓴다.
   gun: [16, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],

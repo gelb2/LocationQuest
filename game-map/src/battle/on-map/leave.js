@@ -8,6 +8,7 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   const target = new Vector3(), eye = new PerspectiveCamera(53, 1, .8, 9500), back = { eye, target };
   eye.userData.mapAerial = true;
   const { topAt } = places.space;
+  let leaving = false;
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
     const { point, camera, target: aim } = session.now;
@@ -27,6 +28,7 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   }
   return {
     view,
+    get leaving() { return leaving; },
     /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
     async stage(progress) {
       const battle = session.now, output = (view(), world.film.warmTarget());
@@ -38,13 +40,14 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
         try { return work(); }
         finally { battle.previewLights(true); }
       };
+      leaving = true;
       try {
         const made = await world.prepareExploreDetails(eye.position, prepare);
         await withoutBattle(() => world.warmExplore(eye, output, prepare, explored() ? made : undefined));
         progress(.66);
         await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
         await uploads();
-      } finally { output.dispose(); }
+      } finally { leaving = false; output.dispose(); }
       progress(1);
     },
   };

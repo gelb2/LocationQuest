@@ -1,5 +1,6 @@
 // 정본: [지도 조작](../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 import * as THREE from 'three';
+import { placeName, written } from '../shared/copy/index.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 
 // A finger that lands on a mark still moves the map: the marks take no touches, and a tap on the map picks the mark under it.
@@ -14,8 +15,8 @@ export function makeMarkers(stage, landmarks, select, canvas = stage.querySelect
   const items=landmarks.map((item,index)=>{
     const marker=document.createElement('button');
     marker.type='button';marker.className='real-marker';marker.tabIndex=-1;
-    marker.setAttribute('aria-label',item.title);
-    const label=document.createElement('span');label.textContent=item.title;marker.append(label);
+    const label=document.createElement('span');marker.append(label);
+    written(label,()=>{const name=placeName(item.title);label.textContent=name;marker.setAttribute('aria-label',name);});
     overlay.append(marker);
     if(item.live)marker.classList.add('self');
     if(item.done)marker.classList.add('done');

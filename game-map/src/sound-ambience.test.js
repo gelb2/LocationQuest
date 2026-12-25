@@ -51,7 +51,7 @@ await import('./sound/ambience.js');
 
 test('다른 화면에서 끈 소리를 지도의 소리 창에서 켜면 배경음이 바로 난다', async () => {
   change(scene, 'data-mode', '3d'); change(scene, 'data-region', 'songjeong');
-  change(light, 'aria-label', '빛 바꾸기. 지금은 한낮 풍경');
+  change(light, 'data-time', 'day');
   window.dispatchEvent(new Event('load')); await settle();
   press(); await settle();
   assert.deepEqual([exploreSound(), heard.length, devices.length], [false, 0, 0]);

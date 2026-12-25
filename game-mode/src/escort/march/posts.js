@@ -49,6 +49,11 @@ export function marchPosts({ field, tank, units, lead, ground: { free, clear } }
     }
     return false;
   }
+  /** 우리 전차 앞까지 곧장 갈 수 있어, 다른 호위전차가 자리를 차지했을 뿐인지. */
+  function crowded(unit, wade) {
+    const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z), share = Math.min(1, march.close / away);
+    return away < march.chaseFrom && reaches(unit, t.x + (p.x - t.x) * share, t.z + (p.z - t.z) * share, wade);
+  }
   /** 가로막는 것이 없으면 길을 돌지 않고 우리 전차 쪽으로 곧장 간다. */
   function chooseDirect(unit, wade, drop = false) {
     const p = unit.root.position, t = tank.position, away = Math.hypot(p.x - t.x, p.z - t.z);
@@ -58,5 +63,5 @@ export function marchPosts({ field, tank, units, lead, ground: { free, clear } }
     unit.goalX = x; unit.goalZ = z;
     return true;
   }
-  return { choosePost, chooseDirect, reset() { shapeUntil = 0; shape = march.gather; } };
+  return { choosePost, chooseDirect, crowded, reset() { shapeUntil = 0; shape = march.gather; } };
 }

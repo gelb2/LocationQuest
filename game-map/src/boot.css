@@ -26,6 +26,7 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 .boot-counts label { display:grid; grid-template-columns:3em minmax(40px,1fr) 5.6em; gap:10px; text-align:left; align-items:center }
 .boot-counts label + label { margin-top:8px }
 .boot-counts span { text-align:right }
+.boot-counts b { font-weight:inherit }
 .boot-counts progress { width:100%; height:4px; appearance:none; border:0; background:#e0f1ff33; color:#ffba62 }
 .boot-counts progress::-webkit-progress-bar { background:transparent }
 .boot-counts progress::-webkit-progress-value { background:#ffba62 }
@@ -49,8 +50,17 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 .boot-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 #boot a { display:flex; align-items:center; justify-content:center; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap }
 #boot a:hover { color:#fac84d }
-.boot-choices { position:absolute; left:50%; bottom:clamp(84px,17cqh,180px); transform:translateX(-50%); display:flex; align-items:stretch; border-block:1px solid #f7f8f475 }
+.boot-choices { position:absolute; left:50%; bottom:clamp(84px,17cqh,180px); transform:translateX(-50%); display:grid; grid-template-columns:1fr 1fr; border-block:1px solid #f7f8f475 }
 .boot-choices a { padding:.23em clamp(12px,4cqw,60px); font-size:clamp(1.45rem,4.1cqw,3.55rem); font-weight:560; letter-spacing:-.035em; text-shadow:0 2px 18px #080c10 }
-.boot-choices a + a { border-inline-start:1px solid #f7f8f475 }
-.boot-links { position:absolute; inset:auto max(8px,var(--safe-right)) max(4px,var(--safe-bottom)) max(8px,var(--safe-left)); display:flex; justify-content:center; gap:clamp(4px,1.25cqw,20px); font-size:clamp(.57rem,2.35cqw,.84rem) }
-.boot-links a { min-width:44px }
+.boot-choices > a { border-inline-start:1px solid #f7f8f475 }
+.boot-city { position:relative }
+/* 두 도시의 글을 한 칸에 겹친다. 칸의 폭은 긴 쪽에 맞춰, 도시를 바꿔도 단추의 자리가 움직이지 않는다. */
+.boot-reel { display:grid }
+.boot-reel > * { grid-area:1/1 }
+.boot-reel > [data-off] { visibility:hidden }
+.boot-reel[data-turning] { overflow:clip; mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent) }
+.boot-reel[data-turning] > * > span { display:inline-block; white-space:pre; will-change:transform }
+.boot-turn { position:absolute; top:100%; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:8px; min-height:44px; margin-top:4px; padding:0 14px; appearance:none; border:0; background:none; color:inherit; font:560 clamp(.86rem,1.5cqw,1.05rem)/1.6 system-ui,sans-serif; text-shadow:0 1px 6px #080c10; white-space:nowrap; cursor:pointer }
+.boot-turn .boot-reel { justify-items:start }
+.boot-turn svg { flex:none; color:#fac84d }
+.boot-turn:hover { color:#fac84d }

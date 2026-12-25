@@ -7,6 +7,7 @@ import { placeHeights } from './place-heights.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimes } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
+import { say } from '../shared/copy/index.js';
 import { buildScene } from './scene.js';
 import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
@@ -53,7 +54,8 @@ function setUp(renderer) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.domElement.setAttribute('aria-label', '3D 지형');
+  renderer.domElement.dataset.sayLabel = '3D 지형';
+  renderer.domElement.setAttribute('aria-label', say('3D 지형'));
 }
 
 /** 장면과 땅을 만들고, 처음 보일 자리의 조각을 받는다. */
@@ -113,8 +115,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       roofAt: places.space.topAt, shot: places.shot, changed() { gate.mark(); sample.reset(); },
     });
     lifetime.defer(cameras.dispose);
-    const loadingQueue = preparationQueue(flightLoading), playingQueue = preparationQueue(flightWork, undefined, undefined, .25);
-    const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : playingQueue)(work);
+    const loadingQueue = preparationQueue(flightLoading), exploringQueue = preparationQueue(flightWork, undefined, undefined, .25), playingQueue = preparationQueue(flightWork);
+    // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 사람이 기다리므로 줄이지 않는다.
+    const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : guest?.now && !guest.leaving ? playingQueue : exploringQueue)(work);
     const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);

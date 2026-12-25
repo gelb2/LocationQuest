@@ -3,7 +3,7 @@ import test from 'node:test'
 import { askFirst, forGood, mapFileKeeping, staticFileKeeping, stuckFiles } from './keep.mjs'
 
 test('이름에 해시가 든 파일은 다시 받지 않는다', () => {
-  for (const path of ['/game-map/assets/main-BTuovJAt.js', '/game-map/data/gosan/ground-b35fe106ebc0.bin.gz', '/game-map/tiles/9_9/roads-0a1b2c3d4e5f.bin.gz', '/game-mode/assets/index-uBC-50OB.js'])
+  for (const path of ['/game-map/assets/main-BTuovJAt.js', '/game-map/data/gosan/ground-b35fe106ebc0.bin.gz', '/game-map/tiles/9_9/roads-0a1b2c3d4e5f.bin.gz', '/game-mode/assets/index-uBC-50OB.js', '/game-mode/audio/ost/ArgosOST01-d73325321113.m4a'])
     assert.equal(staticFileKeeping(path), forGood, path)
   assert.equal(mapFileKeeping('/game-map/cities/seoul/far/block-d3aa3aae1c20.bin'), forGood)
   assert.equal(mapFileKeeping('/game-map/cities/seoul/buildings/models/1b0cf14b6a60.json.gz'), forGood)
@@ -11,7 +11,7 @@ test('이름에 해시가 든 파일은 다시 받지 않는다', () => {
 
 test('이름이 그대로인 파일은 열 때마다 바뀌었는지 묻는다', () => {
   for (const path of ['/game-map/home.html', '/game-map/battle-prefetch.json', '/game-map/data/gosan/manifest.json', '/game-map/tiles/index.json', '/game-map/entry/seoul.webp',
-    '/game-map/assets/footbridge.glb', '/game-map/assets/facades/finish-color-block.webp', '/game-map/assets/surfaces/concrete-diff.bc1.ktx.gz', '/game-mode/audio/sounds.json', '/game-mode/audio/sfx/BulletHit_concrete_v2.ogg'])
+    '/game-map/assets/footbridge.glb', '/game-map/assets/facades/finish-color-block.webp', '/game-map/assets/surfaces/concrete-diff.bc1.ktx.gz', '/game-mode/audio/sounds.json', '/game-mode/audio/sfx/BulletHit_concrete_v2.ogg', '/icon.svg', '/icon-192.png', '/icon-maskable-512.png'])
     assert.equal(staticFileKeeping(path), askFirst, path)
   assert.equal(mapFileKeeping('/game-map/cities/seoul/tiles/index.json'), askFirst)
   assert.equal(mapFileKeeping('/game-map/cities/seoul/far/han.r11.gz'), askFirst)
