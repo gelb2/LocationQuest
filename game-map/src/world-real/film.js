@@ -296,7 +296,7 @@ const shrinkShader = `
   }`;
 
 /** 땅에서 볼 때 공기가 쌓이는 거리. 보는 지점을 `clear`(m) 지난 곳부터 옅어지고, 빛마다 정한 공기 거리의 `far`배에서 셋 중 둘이 공기색이 된다. */
-export const airDepth = { clear: 60, far: .39 };
+const airDepth = { clear: 60, far: .39 };
 
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
@@ -427,7 +427,6 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       settledAt = at;
     },
     reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
-    airDepth,
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
     /** 다 그린 화면 위에 덧그릴 것. 전투의 적 표시와 조준 상자가 쓴다. */
