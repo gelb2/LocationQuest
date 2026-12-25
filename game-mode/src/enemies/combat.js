@@ -8,6 +8,7 @@ import { sampleTerrainHeight } from '../world/terrain.js';
 import { tankRoot } from '../tank/hull.js';
 import { weaponModules } from '../tank/modules.js';
 import { FLAME_FLIGHT, KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from '../weapons/catalog.js';
+import { lobSeconds } from '../weapons/added-shots.js';
 import { debris } from '../world/buildings.js';
 import { brassCasingMat, flameStreams, spawnImpactExplosion, spawnShellCasing, spawnSprite, steelCasingMat, takeFlame } from '../effects/spawn.js';
 import { matchesTargetMode, spawnProjectile, weaponTargetModes } from '../weapons/guns.js';
@@ -219,18 +220,19 @@ function getEnemyVelocity(e, out) {
   return out.set(Math.cos(e.orbitAng) * speed, 0, -Math.sin(e.orbitAng) * speed);
 }
 
-export function computeLeadAimPos(origin, target, projSpd, out) {
+/** 탄이 닿을 때 적이 있을 자리. 곧게 가는 탄은 속도(m/s)로 재고 1.5초 앞까지만 본다. 곡사(`lob`)는 실제 비행 시간만큼 본다. */
+export function computeLeadAimPos(origin, target, projSpd, out, lob) {
   getEnemyAimPos(target, out);
-  if (!target || projSpd <= 1) return out;
+  if (!target || !lob && projSpd <= 1) return out;
   getEnemyVelocity(target, _leadVelTmp);
   if (_leadVelTmp.lengthSq() < 0.04) return out;
   // 2-iteration ballistic intercept solver
-  let t = THREE.MathUtils.clamp(origin.distanceTo(out) / projSpd, 0, 1.5);
+  let t = lob ? lobSeconds(lob, origin.distanceTo(out)) : THREE.MathUtils.clamp(origin.distanceTo(out) / projSpd, 0, 1.5);
   const px = out.x + _leadVelTmp.x * t;
   const py = out.y + _leadVelTmp.y * t;
   const pz = out.z + _leadVelTmp.z * t;
   const d2 = Math.hypot(px - origin.x, py - origin.y, pz - origin.z);
-  t = THREE.MathUtils.clamp(d2 / projSpd, 0, 1.5);
+  t = lob ? lobSeconds(lob, d2) : THREE.MathUtils.clamp(d2 / projSpd, 0, 1.5);
   out.set(out.x + _leadVelTmp.x * t, out.y + _leadVelTmp.y * t, out.z + _leadVelTmp.z * t);
   return out;
 }

@@ -81,3 +81,15 @@ test('컴파일 거절 뒤에도 장면의 순회와 계층과 카메라를 보�
   assert.equal(battle.visible, false);
   assert.equal(camera.layers.isEnabled(unitLayer), false);
 });
+
+test('모형이 아직 없는 소품은 전투와 비행 어느 준비에서도 컴파일하지 않는다', async () => {
+  const { scene, camera, renderer, city, detail } = sample();
+  city.userData.make = detail.userData.make = () => new THREE.BoxGeometry();
+  detail.geometry = new THREE.BoxGeometry();
+  for (const userData of [{}, { seoulFlight: true }]) {
+    camera.userData = userData;
+    const made = await compileTileScene(renderer, scene, camera);
+    assert.ok(!made.includes(city));
+    assert.ok(made.includes(detail));
+  }
+});

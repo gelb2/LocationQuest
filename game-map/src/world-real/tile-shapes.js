@@ -89,7 +89,7 @@ function shapesOf(data, replaced, town, packed) {
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
   ownership.id = undefined;
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
-  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
+  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name, userData: { thin: packed } }])));
   const shells = (packed ? packShells(meshes) : meshes).map(packShell);
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
   const groundSpans = packed ? cellSpans(ground.geometry) : undefined;

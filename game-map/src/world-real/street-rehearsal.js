@@ -1,10 +1,14 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import * as THREE from 'three';
+import { assembleBridges } from './bridges.js';
 import { makeDetailRange } from './detail-range.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
 import { clearGlass } from './scenery.js';
+import { drain } from './steps.js';
 import { assembleFixtures } from './street-fixtures.js';
+import { recordSteps } from './street-records.js';
+import { siteSteps } from './street-sites.js';
 
 /** 조각 하나의 정류장·안내판·간판 글씨가 나눠 쓰는 재질. */
 export const streetMaterials = (prints, detail) => ({
@@ -36,4 +40,31 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
   makeDetailRange(group, { kept: kept && (() => {}), packed });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.map?.dispose(); material?.dispose(); }); } };
+}
+
+const span = { id: 'rehearsal bridge', ring: [[0, 0], [24, 0], [24, 10], [0, 10], [0, 0]], holes: [], widthM: 10, deckY: 4, crossesWater: true, source: 'bridges' };
+const stream = { ring: [[6, -20], [18, -20], [18, 30], [6, 30], [6, -20]], holes: [] };
+
+/** 강을 건너는 다리 하나. 난간, 상판, 난간 밑의 접촉 음영은 다리가 있는 조각이 설 때 처음 쓰인다. 출발지에 다리가 없으면 전투 중에 셰이더를 엮는다. 쓰는 때와 지우는 때는 `rehearseStreet` 와 같다. */
+export function rehearseBridge(mats) {
+  const group = new THREE.Group(), shared = new Set(Object.values(mats));
+  assembleBridges(group, [span], [stream], mats);
+  group.visible = false;
+  return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && !shared.has(material)) material.dispose(); }); } };
+}
+
+const lot = (id, phase) => ({ id: 'rehearsal ' + id, role: 'site', ring: [[0, 0], [30, 0], [30, 30], [0, 30], [0, 0]], holes: [], attrs: { phase, state: '공사' } });
+
+const tunnel = [{ id: 'rehearsal tunnel', role: 'tunnel_area', attrs: { NAME: '', HEIG: 6.8 }, ring: [[100, 0], [100, 9], [300, 9], [300, 0], [100, 0]], point: [200, 5] },
+  { id: 'rehearsal soundproof tunnel', role: 'tunnel_area', attrs: { NAME: '방음터널', HEIG: 5 }, ring: [[0, 0], [20, 0], [26, 90], [6, 92], [0, 0]], point: [12, 40] }];
+const approaches = [[40, 100], [300, 360]].map(([from, to]) => ({ id: 'rehearsal road ' + from, role: 'road_surface', ring: [[from, -10], [from, 40], [to, 40], [to, -10], [from, -10]], holes: [] }));
+const hill = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6);
+
+/** 공사장 하나, 헐린 터 하나, 산을 지나는 터널과 방음터널 하나씩. 맨흙, 잔해, 터널 입구의 돌과 유리는 이런 자리가 있는 조각이 설 때 처음 쓰인다. 맨흙(`land`)과 잔해의 재질은 모든 조각이 나눠 쓰므로 지우지 않는다. */
+export function rehearseSites({ land, concrete, detail }) {
+  const group = new THREE.Group(), data = (records, roadSurfaces = []) => ({ street: { records, roadSurfaces, fences: [] }, mobility: { roads: [] }, structures: { buildings: [] } }), ground = () => 0;
+  drain(siteSteps(group, data([lot('works', 'construction'), lot('cleared', 'cleared')]), { ground, land, detail }));
+  drain(recordSteps(group, data(tunnel, approaches), { ground: hill, concrete, land, detail }));
+  group.visible = false;
+  return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material !== land && material.name !== 'Site debris') material.dispose(); }); } };
 }

@@ -573,6 +573,7 @@ test('호위전차의 포성과 착탄음은 주포와 같은 길에서 크기�
     ['CannonBlast', 'EscortCannon', .29], ['ImpactExplosion_strong', 'EscortImpact', .43], ['CannonBlast', 'EscortCannon', .29],
     ['CannonBlast', undefined, undefined], ['ImpactExplosion_strong', undefined, 1],
   ]);
+  assert.deepEqual(plays.map(each => each.voices), [3, undefined, 3, undefined, undefined], '호위전차의 포성은 세 개까지다');
 });
 
 test('호위전차의 기관총과 유탄은 우리 소리와 이름을 따로 세고, 우리 소리의 크기와 길은 그대로다', async t => {

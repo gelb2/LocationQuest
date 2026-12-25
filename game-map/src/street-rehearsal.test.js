@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { stopShapes } from './world-real/bus-stops.js';
-import { rehearseStreet } from './world-real/street-rehearsal.js';
+import { assembleFixtures } from './world-real/street-fixtures.js';
+import { rehearseBridge, rehearseSites, rehearseStreet } from './world-real/street-rehearsal.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : () => {}, set: () => true });
 
@@ -18,5 +19,41 @@ test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 �
   assert.ok(drawn.every(({ geometry }) => geometry.attributes.position?.count > 0), '빈 도형으로 준비하지 않는다');
   assert.ok(drawn.filter(({ material }) => material.name === 'Bus stop names').some(({ isInstancedMesh }) => !isInstancedMesh));
   assert.equal(street.group.visible, false, '화면에 보이지 않는다');
+  const sign = root => root.getObjectByProperty('name', 'Street signs').material.map, tile = new THREE.Group();
+  assembleFixtures(tile, { street: { signals: [{ id: 'sign', point: [0, 0], toRoad: [0, 1], role: 'traffic_sign' }] }, structures: { buildings: [] } }, () => 0, () => false);
+  assert.notEqual(sign(tile), sign(street.group), '조각을 놓아도 준비용 텍스처는 남는다');
+  assert.equal(sign(tile).source, sign(street.group).source, '표지판 그림은 한 번만 올린다');
+  assert.ok(sign(tile).onUpdate && sign(tile).version > 0);
   street.dispose();
+});
+
+test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영을 로딩에서 한 번 그릴 수 있다', () => {
+  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), kerb: paint('kerb') };
+  let gone = 0;
+  for (const material of Object.values(mats)) material.addEventListener('dispose', () => gone++);
+  const { group, dispose } = rehearseBridge(mats), drawn = [];
+  group.traverse(object => { if (object.isMesh) drawn.push(object); });
+  const has = (material, instanced) => drawn.some(mesh => mesh.material === material && Boolean(mesh.isInstancedMesh) === instanced && mesh.castShadow && mesh.receiveShadow);
+  assert.ok(has(mats.darkMetal, true), '난간');
+  assert.ok(has(mats.bridge, true), '턱과 받침');
+  assert.ok(has(mats.bridge, false), '상판의 옆면');
+  assert.ok(has(mats.deck, false), '차도');
+  assert.ok(drawn.some(({ material, geometry }) => material.isMeshBasicMaterial && material.transparent && geometry.attributes.color.itemSize === 4), '접촉 음영');
+  assert.equal(group.visible, false);
+  dispose();
+  assert.equal(gone, 0, '조각이 함께 쓰는 재질은 지우지 않는다');
+});
+
+test('출발지에 공사장과 터널이 없어도 맨흙, 잔해, 터널 입구를 로딩에서 한 번 그릴 수 있다', () => {
+  const land = new THREE.MeshStandardMaterial({ name: 'Bare earth', vertexColors: true });
+  let gone = 0;
+  land.addEventListener('dispose', () => gone++);
+  const concrete = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+  concrete.addEventListener('dispose', () => gone++);
+  const { group, dispose } = rehearseSites({ land, concrete, detail: new THREE.Texture() }), names = group.children.map(({ name }) => name);
+  assert.deepEqual(names.sort(), ['Site debris', 'Site earth', 'Site works', 'Street records', 'Tunnel earth', 'Tunnel panels', 'Tunnel steel']);
+  assert.ok(group.children.every(({ name, castShadow, receiveShadow, geometry }) => (name === 'Tunnel panels' || castShadow && receiveShadow) && geometry.attributes.position.count > 0));
+  assert.equal(group.visible, false);
+  dispose();
+  assert.equal(gone, 0);
 });
