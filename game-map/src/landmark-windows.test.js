@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildLibrary } from './world-real/factory/index.js';
-import { landmark } from './world-real/factory/models/landmark.js';
+import { classes, landmark } from './world-real/factory/models/landmark.js';
 
 const lib = buildLibrary({ size: 16 }), ring = [[-30, -20], [30, -20], [30, 20], [-30, 20], [-30, -20]];
 const mall = (window, fine) => landmark(lib, { fine, args: { type: 'retail', name: '시험 매장', facing: 180, seed: 3, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring, height: 40, floors: 8 } });
@@ -50,4 +50,18 @@ test('전용 모형의 창도 밤에 일반 건물과 같은 비율로 켜진다
     assert.ok(lit / all < .12, `${name} ${type}: 켜진 유리 ${(lit / all * 100).toFixed(1)}%`);
   }
   const [lit, all] = night(tower('culture', 'pair', 1, '100주년 기념관')); assert.ok(lit / all > .3, `강의동 ${(lit / all * 100).toFixed(1)}%`);
+});
+
+test('전용 모형은 종류의 기본 창보다 외벽 자료의 창을, 자료의 창보다 사진의 창을 먼저 쓴다', () => {
+  const shape = (type, window, more = {}) => Array.from(landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window }, ...more }, building: { ring, height: 30, floors: 8 } }).parts.attributes.position.array).join();
+  for (const type of Object.keys(classes)) {
+    const seen = new Set(['pair', 'ribbon', 'grid', 'tall', 'curtain'].map(window => shape(type, window))).size;
+    if (type === 'exit' || type === 'hanok' || type === 'church') assert.equal(seen, 1, `${type}은 모양이 정해져 있다`);
+    else assert.equal(seen, 5, `${type}이 자료의 창 다섯 가지 가운데 ${seen}가지만 다르게 냈다`);
+  }
+  // 이름과 살창으로 가린 전각은 종류의 창을 지킨다.
+  for (const name of ['창덕궁 돈화문', '화계사 대웅전']) assert.equal(shape('house', 'pair', { name, facing: 180 }).length, shape('house', undefined, { name }).length);
+  // 사진의 창은 자료의 창을 이긴다. 사진의 창이 자료와 같은 종류이면 자료만 있을 때와 모양이 같다.
+  assert.equal(shape('school', 'grid', { look: { window: { kind: 'punch' } } }), shape('school', 'punch'));
+  assert.equal(shape('church', 'grid', { look: { window: { kind: 'punch' } } }) === shape('church', 'grid'), false);
 });
