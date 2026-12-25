@@ -174,6 +174,24 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 
 Hiding all battle text and buttons shortened the Galaxy frame by 0.7–8.5 ms. All six runs on 2026-12-24 went the same way. Each run measured on, off, off, on for 5 seconds apiece. The cost has not been split between layout, paint, and compositing. Two iPhone runs gave -0.1 ms and 2.4 ms.
 
+The same day, from 23:46 to 23:50, each element was hidden on its own for ten rounds, twice (v1.0.59). Each round shuffled the order and measured 0.8 seconds apiece. The unchanged frame took 29.8 ms and 27.0 ms. Values are the difference from the unchanged frame with its standard error; negative is faster.
+
+| Hidden | First run (ms) | Second run (ms) |
+| --- | --- | --- |
+| All | -3.0±1.1 | -2.7±0.9 |
+| Log | -1.1±0.6 | -1.4±1.1 |
+| Ticker | +1.1±0.8 | +1.1±1.0 |
+| Minimap | +0.2±1.5 | +0.5±1.1 |
+| Gun camera | +0.6±1.0 | +0.9±0.9 |
+| Bottom status text | +0.6±1.2 | +0.2±0.8 |
+| Pause and archive buttons | +1.2±1.2 | -0.1±1.0 |
+| Breach buttons | +3.0±1.3 | +0.4±0.7 |
+| Touch controls | +0.1±1.2 | -0.8±0.6 |
+| Clock and music | +0.2±0.6 | +0.3±0.9 |
+| Mode buttons | +3.6±1.0 | +2.1±3.0 |
+
+Hiding everything saved about 3 ms in both runs. The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
+
 ### iPhone Air
 
 | Change | Frame time | Picture | Decision |
