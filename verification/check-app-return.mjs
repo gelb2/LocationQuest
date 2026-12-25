@@ -115,8 +115,8 @@ try {
   page = await context.newPage();
   await page.addInitScript(watch);
   page.on('pageerror', error => report.errors.push(String(error)));
-  // 개발 서버에 원래 없는 파일 둘은 코드가 넘어간다.
-  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource/.test(message.text())) troubles.push({ at: Date.now(), text: message.text().slice(0, 600) }); });
+  // 개발 서버에 원래 없는 파일은 코드가 넘어가고, WebGL이 끊겼다는 알림은 검사가 일부러 낸 것이다.
+  page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|WebGL|context/i.test(message.text())) troubles.push({ at: Date.now(), text: message.text().slice(0, 600) }); });
   page.on('response', response => { const { pathname } = new URL(response.url()); if (response.status() >= 400 && !/^\/api\/|favicon|battle-prefetch\.json$/.test(pathname)) troubles.push({ at: Date.now(), text: `없는 파일 ${response.status()} ${pathname}` }); });
   page.on('request', request => { const { protocol, pathname } = new URL(request.url()); if (protocol.startsWith('http') && !pathname.startsWith('/api/')) asked.push(pathname); });
   const opened = Date.now();
