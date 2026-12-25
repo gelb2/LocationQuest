@@ -258,9 +258,12 @@ test('한쪽 궤도만 물가에 걸리면 물 쪽으로 기울어 떠 있지 �
   const ford = { ...createFord(), phase: 1, wet: true, surface: 20 }, p = { x: 0, y: 16.5, z: 0 };
   const sit = field => { const lean = { ...fordLean(field, ford, trackSeats, p, 0) }; return [lean, fordHold(field, ford, trackSeats, p, 0, lean.pitch, lean.roll) - ford.surface]; };
   const [side, high] = sit(over(3));
-  assert.ok(side.roll > .2 && side.roll <= fordTilt, '둔치에 걸린 쪽이 들린다');
+  assert.ok(side.roll > .05 && side.roll < .12, `둔치가 낮으면 조금만 기운다: ${side.roll}`);
   assert.equal(side.pitch, 0);
-  assert.ok(high < -1, `차체 가운데가 수면 아래에 있다: ${high}`);
+  assert.ok(high < -.2, `차체 가운데가 수면 아래에 있다: ${high}`);
+  const wall = { deckAt: () => undefined, waterDepth: x => x > 3 ? -1 : 1.6, height: x => x > 3 ? 22.8 : 18.4 }, [steep, above] = sit(wall);
+  assert.ok(steep.roll > .25 && steep.roll <= fordTilt, `둑이 높으면 더 기운다: ${steep.roll}`);
+  assert.ok(above - Math.sin(steep.roll) * 5.05 < -.4, '물에 뜬 쪽 궤도는 수면에 잠긴다');
   const [both, straddle] = sit({ deckAt: () => undefined, waterDepth: x => Math.abs(x) > 4 ? -1 : 1.6, height: () => 20.3 });
   assert.equal(both.roll, 0);
   assert.ok(straddle > 0, '양쪽 물가에 걸치면 평평하게 얹힌다');

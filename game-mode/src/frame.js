@@ -113,7 +113,9 @@ function mainAimPitch(point) {
   const pitch = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dist)) : Math.atan2(dy, dist);
   return THREE.MathUtils.radToDeg(pitch);
 }
-const pitchLimited = pitch => pitch < mainPitchMin || pitch > mainPitchMax;
+// 물가에 걸쳐 차체가 기울면(battle/ford.js) 그만큼 더 숙이고 들어, 평평할 때와 같은 표적을 겨눈다.
+const leanDeg = () => field.ready ? tankRoot.userData.leanDeg || 0 : 0;
+const pitchLimited = pitch => pitch < mainPitchMin - leanDeg() || pitch > mainPitchMax + leanDeg();
 const attackDelay = (low, high, level) => field.attackDelay ? field.attackDelay(low, high, level, Math.random()) : low + (high - low) * Math.random();
 export function update(ts, dt) {
   const panel = !field.ready || document.body.hasAttribute('data-battle-lab');
@@ -583,7 +585,7 @@ export function update(ts, dt) {
 
     const pitch = mainAimPitch(localAim);
     if (field.ready) field.mainPitchBlocked = activeAim === 'fcs-auto' && pitchLimited(pitch);
-    late.targetPitchDeg = THREE.MathUtils.clamp(pitch, mainPitchMin, mainPitchMax);
+    late.targetPitchDeg = THREE.MathUtils.clamp(pitch, mainPitchMin - leanDeg(), mainPitchMax + leanDeg());
 
     if (panel) {
       dial(slYawEl, lblYawEl, late.targetYawDeg);
@@ -815,6 +817,7 @@ export function update(ts, dt) {
   if (field.ready) targetGroundY = field.fordHeight(targetGroundY, dt);
   const dry = field.ready && field.ford.wet ? 1 - field.ford.phase : 1;
   const lean = field.ready ? field.fordLean() : undefined;
+  tankRoot.userData.leanDeg = lean ? THREE.MathUtils.radToDeg(Math.hypot(lean.pitch, lean.roll)) : 0;
   const targetSlopePitch = (lean ? lean.pitch : 0) + dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
   const targetSlopeRoll  = (lean ? lean.roll : 0) + dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 

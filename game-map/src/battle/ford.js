@@ -71,17 +71,17 @@ export function fordHold(field, ford, seats, p, yaw, pitch, roll) {
   return fordSupport(seats, p.x, p.z, yaw, pitch, roll, bank);
 }
 
-export const fordTilt = .35;
+export const fordTilt = .35, fordDraft = .5;
 const lean = { pitch: 0, roll: 0 }, slope = (rise, reach) => Math.max(-fordTilt, Math.min(fordTilt, Math.atan2(rise, reach)));
 /**
- * 물가에 걸친 차체의 기울기. 좌우와 앞뒤를 따로 보고, 마른 땅이 받치지 않는 쪽은 다 잠겼을 때의 높이까지 내린다.
+ * 물가에 걸친 차체의 기울기. 좌우와 앞뒤를 따로 보고, 마른 땅이 받치지 않는 쪽 궤도는 수면에 `fordDraft` 만큼 잠긴다.
  * 기울이지 않으면 접점 하나만 걸려도 차체가 그 높이에 평평하게 떠 있다. 돌려주는 객체는 다음 부름이 다시 쓴다.
  */
 export function fordLean(field, ford, seats, p, yaw) {
   lean.pitch = lean.roll = 0;
   if (!ford.phase) return lean;
   bankField = field; bankY = p.y + 1;
-  const sin = Math.sin(yaw), cos = Math.cos(yaw), sunk = ford.surface - fordDepth;
+  const sin = Math.sin(yaw), cos = Math.cos(yaw), sunk = ford.surface - fordDraft;
   let left = 0, right = 0, front = 0, back = 0, x0 = 0, x1 = 0, z0 = 0, z1 = 0;
   for (const [lx, lz] of seats) {
     const rise = Math.max(0, bank(p.x + lx * cos + lz * sin, p.z - lx * sin + lz * cos) - sunk);

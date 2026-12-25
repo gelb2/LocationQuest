@@ -134,6 +134,23 @@ const alone = (field, i) => { for (const unit of field.squad.units) if (unit.ind
 const pinned = unit => { unit.way = 'wait'; unit.thinkAt = Infinity; };
 const disarm = unit => { unit.pickAt = Infinity; for (const gun of unit.guns) gun.target = null; };
 
+test('물가에서 차체가 기울어도 우리 주포는 평평할 때와 같은 표적을 겨누고 쏜다', t => {
+  const fires = (roll, side) => {
+    battle(t); 
+    const foe = enemy('heavy', 70 * side, 0);
+    Object.assign(field, { fordLean: () => ({ pitch: 0, roll }), targetLock: { suppressed: () => false, reset() {}, select() { field.mainInRange = true; return foe; } } });
+    late.mainAutoAim = true;
+    run(9, () => { foe.hp = foe.maxHp; });
+    const good = [field.mainPitchBlocked, field.mainAligned];
+    late.mainAutoAim = false; released?.();
+    return good;
+  };
+  for (const side of [1, -1]) {
+    assert.deepEqual(fires(0, side), [false, true], '평평할 때');
+    for (const roll of [.08, .3]) assert.deepEqual(fires(roll, side), [false, true], `${roll} 기울고 표적이 ${side > 0 ? '들린' : '내려간'} 쪽에 있을 때`);
+  }
+});
+
 test('적 전차 포탄 30발에 부서지고, 로켓은 20, 기관포탄은 2를 깎는다', t => {
   const { escort, deploy } = battle(t);
   assert.deepEqual(escortRules.harm, { enemyShell: 58, enemyRocket: 20, enemyTracer: 2 });
