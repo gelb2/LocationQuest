@@ -166,11 +166,19 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       visits.resume();
     }
   }
-  /** 첫 화면의 비행으로 돌아간다. */
+  /** 로딩 막이 덮은 전투를 끝낸다. 지도가 비행을 열며 그리기를 멈출 때까지 쉬지 않으므로 탐색은 한 장도 그리지 않는다. */
+  function endBattle() {
+    map.renderer.mode.mix(false, .3);
+    dispatchEvent(new CustomEvent('lq:mode-sound', { detail: { next: false, seconds: .3 } }));
+    for (const step of swap(false, { fromHistory: true })) void step;
+  }
+  /** 첫 화면의 비행으로 돌아간다. 전투에서는 탐색을 거치지 않고 바로 로딩 막을 덮는다. */
   async function returnToBoot() {
-    if (battle || visits.pending) return;
+    if (battle && map.loading && !await mapOpened() || visits.pending) return;
+    if (battle && reopens(false, true)) await never();
     boot.returning();
     try {
+      if (battle) endBattle();
       if (!map.renderer || map.mode === '2d') await map.choose('3d');
       if (!boot.loading || boot.error) return;
       await map.renderer.enterFlight();
@@ -193,7 +201,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     page.leaving();
     const view = to.get('view'), fighting = to.has('battle');
     if (boot && !to.has('city') && !fighting) {
-      opening = battle ? change(false, true).then(returnToBoot) : returnToBoot();
+      opening = returnToBoot();
       await opening;
     } else if (boot?.onScreen) {
       await opening;
