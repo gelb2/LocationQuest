@@ -68,19 +68,31 @@ function places(flow, { attributes, index }) {
   };
 }
 
-/** `channel` 이 나눈 것을 `out` 의 제자리에 되돌린다. 되풀이되는 값은 이미 푼 앞의 꼭짓점에서 읽는다. */
-function restore(bytes, out, from, step, { fresh, backs }) {
-  const plane = fresh.stream.count, end = out.length;
-  let last = 0, a = fresh.stream.from + fresh.at, b = backs.stream.from + backs.at;
-  for (let at = from; at < end; at += step) {
-    const back = bytes[b++];
-    if (back) out[at] = out[at - back * step];
-    else {
-      const change = bytes[a] | bytes[a + plane] << 8 | bytes[a + 2 * plane] << 16 | bytes[a + 3 * plane] << 24;
-      a++;
-      out[at] = last = last + (change >>> 1 ^ -(change & 1)) | 0;
-    }
+/** 새 값을 풀어 두는 자리. 축마다 새로 만들지 않고 돌려 쓰며, 모자랄 때만 키운다. */
+let values = new Int32Array(8192);
+function freshValues(bytes, a, plane, size) {
+  if (values.length < size) values = new Int32Array(Math.ceil(size * 1.5));
+  const list = values;
+  for (let i = 0, last = 0; i < size; i++, a++) {
+    const change = bytes[a] | bytes[a + plane] << 8 | bytes[a + 2 * plane] << 16 | bytes[a + 3 * plane] << 24;
+    list[i] = last = last + (change >>> 1 ^ -(change & 1)) | 0;
   }
+  return list;
+}
+// 순환 하나에서 새 값도 풀고 부호 없는 배열을 읽고 쓰면 WebKit이 최적화한 뒤에 오히려 세 배 느려진다(2026-12-25).
+// 그래서 새 값은 먼저 풀어 두고, 되풀이되는 구간은 안쪽 순환에서 부호 있는 배열로 복사한다.
+function follow(bytes, out, at, step, list, b) {
+  const end = out.length;
+  for (let known = 0; at < end;) {
+    out[at] = list[known++];
+    at += step; b++;
+    for (let back; at < end && (back = bytes[b]) !== 0; at += step, b++) out[at] = out[at - Math.imul(back, step) | 0];
+  }
+}
+/** `channel` 이 나눈 것을 `out` 의 제자리에 되돌린다. 되풀이되는 값은 이미 푼 앞의 꼭짓점에서 읽는다. */
+function restore(bytes, out, from, step, { size, fresh, backs }) {
+  const list = freshValues(bytes, fresh.stream.from + fresh.at, fresh.stream.count, size);
+  follow(bytes, new Int32Array(out.buffer, out.byteOffset, out.length), from, step, list, backs.stream.from + backs.at);
 }
 function vertices(bytes, { count, unit, stream, at }) {
   const out = mapBuffers.array(unit === 2 ? Uint16Array : Uint32Array, count), plane = stream.count;
