@@ -13,9 +13,9 @@ import { encodeCoordinates } from '../../pack-tile-coordinates.mjs';
 const here = new URL('.', import.meta.url).pathname, sha = body => createHash('sha256').update(body).digest('hex');
 /** 새 건물 목록(new-buildings.json)을 고친 값의 줄로 편다: 세울 건물 한 줄, 뺄 옛 도형 한 채에 한 줄. */
 export const newBuildings = (list = JSON.parse(readFileSync(join(here, 'new-buildings.json'))).buildings) => list.flatMap(({ key, tile, parts, gone = [], ...record }) => [{ key, tile, parts, record }, ...gone.map(old => ({ key: old, tile, gone: true }))]);
-/** 뺄 도형: 겹친 건물(overlapped.json)과 큰길 위에 적힌 건물(on-road.json). 건물 번호가 아니라 도형 번호와 조각으로 적는다. */
+/** 뺄 도형: 겹친 건물(overlapped.json), 큰길 위에 적힌 건물(on-road.json)과 헐린 건물(demolished.json). 건물 번호가 아니라 도형 번호와 조각으로 적는다. */
 export const overlapped = (...lists) => {
-  const [first, ...rest] = lists.length ? lists : ['overlapped.json', 'on-road.json'].map(name => JSON.parse(readFileSync(join(here, name))));
+  const [first, ...rest] = lists.length ? lists : ['overlapped.json', 'on-road.json', 'demolished.json'].map(name => JSON.parse(readFileSync(join(here, name))));
   return { drops: [first, ...rest].flatMap(list => Object.entries(list.tiles).flatMap(([tile, rows]) => rows.map(row => ({ ...row, tile })))), take: Object.entries(first.take).map(([id, { tile, ...record }]) => ({ id, tile, record })) };
 };
 export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()], overlaps: overlapped() }; };

@@ -102,6 +102,12 @@ test('번호가 적힌 건물은 겹쳐도 빼지 않고, 빠진 도형 대신 �
   assert.equal(pointedAt([one], undefined, [['코스', JSON.stringify([one.id])]]).length, 1);
 });
 
+test('헐린 건물은 사진에서 빈 땅이나 공사장으로 확인한 것뿐이고, 세우거나 값을 고친 건물은 빼지 않는다', () => {
+  const rows = Object.values(listOf('demolished.json').tiles).flat(), own = id => id.replace(/:\d+$/u, ''), kept = new Set(newBuildings().filter(one => !one.gone).map(one => one.key));
+  assert.ok(rows.length > 1000);
+  for (const { id, why, roof } of rows) { assert.ok(['빈 땅', '공사장'].includes(why) && roof <= .15, id); assert.ok(!kept.has(own(id)), `${id}: 고친 건물이 빠진다`); }
+});
+
 test('길 둑에 묻힌 건물은 그려지는 땅으로 올리고, 비탈에 걸친 건물은 그대로 둔다', () => {
   const at = (id, x, baseY) => ({ id, baseY, ring: [[x, 0], [x + 10, 0], [x + 10, 10], [x, 0]] });
   const buildings = [at('buried', 100, 20), at('floating', 100, 40), at('sloped', 0, 22), at('level', 100, 29.5)], terrainAt = x => x >= 100 ? 30 : 20 + x / 2;

@@ -1,7 +1,7 @@
 // 정본: [지형 데이터와 렌더러 인계](../../../../design/TERRAIN-DATA-CANON.md)
 // 새 건물 목록(new-buildings.json)을 지금 공개된 서울 지도에 건다. 조각의 건물 층(structures, edge)과 건물 설정만 바꾸고 땅, 길, 나무, 거리 층은 그대로 둔다.
 // 윤곽(parts)이 없는 줄은 지금 선 건물의 층수와 높이만 고친다. 그 건물의 외벽 설정도 새 높이로 다시 정한 것으로 바꾸고 틀린 높이로 만든 부품 모형은 뗀다.
-// 겹친 도형(overlapped.json)과 큰길 위에 적힌 도형(on-road.json)도 여기서 뺀다. 광고, 코스, 코드나 편집기에서 고친 값이 뺄 건물의 번호를 가리키면 아무것도 바꾸지 않고 멈춘다.
+// 겹친 도형(overlapped.json)과 큰길 위에 적힌 도형(on-road.json), 헐린 건물(demolished.json)도 여기서 뺀다. 코스, 코드나 편집기에서 고친 값이 뺄 건물의 번호를 가리키면 아무것도 바꾸지 않고 멈춘다.
 // 이미 선 건물은 1층 마감만 새 설정에서 받고 나머지 외벽 설정은 그대로 둔다. 설정 파일이 없는 조각은 건너뛴다.
 // 바닥이 그려지는 땅에서 1m 넘게 벗어난 건물은 바닥을 옮긴다(bases.mjs).
 // 다시 돌려도 결과가 같다. 땅 높이가 바뀐 뒤에 돌리면 새 건물의 바닥도 새 땅에 맞는다.
@@ -26,7 +26,8 @@ if (!shapes) throw Error('외벽 설정 폴더를 준다.');
 const read = file => JSON.parse(readFileSync(file)), unzip = file => JSON.parse(gunzipSync(readFileSync(file)));
 const rows = newBuildings().filter(wanted), index = read(join(site, 'tiles/index.json')), currentFile = join(site, 'buildings/current.json'), current = read(currentFile);
 const listed = overlapped(), overlaps = { drops: listed.drops.filter(wanted), take: listed.take.filter(wanted) }, whole = key => key.replace(/:\d+$/u, '');
-const pointed = pointedAt(overlaps.drops, edits && read(edits));
+// 광고 자리는 지도를 구운 뒤 다시 뽑으므로(tools/ads/ground-sites.mjs) 멈추지 않고 몇 곳인지만 적는다. 다시 뽑지 않으면 factory-corrections.test.js가 걸린다.
+const all = pointedAt(overlaps.drops, edits && read(edits)), onAds = all.filter(one => one.where.startsWith('game-map/public/ads/')), pointed = all.filter(one => !onAds.includes(one));
 if (pointed.length) throw Error(`뺄 건물을 가리키는 번호가 ${pointed.length}곳에 있다: ${pointed.slice(0, 8).map(one => `${one.key} (${one.where})`).join(', ')}`);
 const shaped = Object.keys(index.tiles).filter(id => wanted({ tile: id }) && existsSync(join(shapes, id + '.json.gz')));
 const near = new Set([...shaped, ...[...rows, ...overlaps.drops].flatMap(({ tile }) => { const [x, z] = tile.split('_').map(Number); return [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${x + i}_${z + j}`)); }).filter(id => index.tiles[id])]);
@@ -69,4 +70,4 @@ const used = new Set(); for (const [id, hash] of Object.entries(current.tiles)) 
 const unused = readdirSync(join(site, 'buildings/models')).filter(name => name.endsWith('.json.gz') && !used.has(name.slice(0, -8)));
 for (const name of unused) rmSync(join(site, 'buildings/models', name));
 if (written) { current.revision++; writeFileSync(currentFile, JSON.stringify(current)); }
-console.log(JSON.stringify({ 세운건물: rows.filter(one => one.parts).length, 값만고친건물: rows.filter(one => !one.parts && !one.gone).length, 뺀도형: gone.size, 새1층마감: refaced, 옮긴바닥: moved.length, 바꾼층: 바꾼층.length, 바꾼설정: written, 뺀모형: unused.length }));
+console.log(JSON.stringify({ 세운건물: rows.filter(one => one.parts).length, 값만고친건물: rows.filter(one => !one.parts && !one.gone).length, 뺀도형: gone.size, 새1층마감: refaced, 옮긴바닥: moved.length, 바꾼층: 바꾼층.length, 바꾼설정: written, 뺀모형: unused.length, 다시뽑을광고자리: onAds.length }));
