@@ -137,13 +137,13 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       await warm(roots, camera, output, schedule, stopped, { once, onBatch, explore: true });
       if (!stopped()) held.hold(camera, scene);
     },
-    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 차와 담장의 대역을 한 번 만들어 둔다. */
+    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 차와 가게, 가로등의 대역을 한 번 만들어 둔다. */
     rehearse() {
       if (shapes) return;
       shapes = standIns(stopShapes);
       for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail }),
         rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }),
-        rehearseBlock({ garden: mats.gardenWall, concrete: mats.bridge, kept, packed: true })]) {
+        rehearseBlock({ mats, kept, packed: true })]) {
         lifetime.defer(dispose);
         street(group);
       }

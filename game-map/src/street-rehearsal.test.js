@@ -5,7 +5,7 @@ import { stopShapes } from './world-real/bus-stops.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
 import { rehearseBlock, rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
-const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
+const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : key === 'getImageData' ? (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
 test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 번 그릴 수 있다', t => {
   const before = globalThis.document;
@@ -77,21 +77,23 @@ test('출발지에 강과 선로가 없어도 물, 거품, 반짝임, 강가 돌
   dispose();
 });
 
-test('출발지에 차, 담장, 풀이 없어도 로딩에서 한 번 그릴 수 있다', t => {
+test('출발지에 차, 가게, 가로등, 담장, 풀이 없어도 로딩에서 한 번 그릴 수 있다', t => {
   const before = globalThis.document;
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
   t.after(() => { globalThis.document = before; });
   const picture = () => new THREE.Texture(), garden = { map: picture(), normalMap: picture(), roughnessMap: picture(), roughness: .9, color: new THREE.Color('#aaa') };
   let gone = 0;
   garden.map.addEventListener('dispose', () => gone++);
-  const { group, dispose } = rehearseBlock({ garden, concrete: { roughness: .8, color: new THREE.Color('#999') }, kept: true, packed: true }), drawn = [];
-  group.traverse(object => { if (object.isMesh) drawn.push(object); });
+  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { gardenWall: garden, bridge: paint('bridge'), laneWhite: paint('laneWhite'), laneYellow: paint('laneYellow') };
+  for (const mat of [mats.bridge, mats.laneWhite, mats.laneYellow]) mat.addEventListener('dispose', () => gone++);
+  const { group, dispose } = rehearseBlock({ mats, kept: true, packed: true }), drawn = [];
+  group.traverse(object => { if (object.isMesh || object.isPoints) drawn.push(object); });
   const names = new Set(drawn.map(({ name, material }) => name || material.name));
-  for (const name of ['Moving cars', 'Street walls', 'Close grass', 'Building trims']) assert.ok(names.has(name), name + ' / ' + [...names]);
-  const flat = drawn.filter(({ material }) => material.isMeshBasicMaterial).map(({ material }) => [material.transparent, material.fog, Boolean(material.alphaMap)].join());
+  for (const name of ['Moving cars', 'Street walls', 'Close grass', 'Building trims', 'Car paint', 'Street posts', 'Street lamps', 'Signal light', 'Guard fences', 'Shop trims', 'Shop glass', 'Lamp pools', 'Lamp halos']) assert.ok(names.has(name), name + ' / ' + [...names]);
+  const flat = drawn.filter(({ name, material }) => material.isMeshBasicMaterial && name !== 'Lamp pools').map(({ material }) => [material.transparent, material.fog, Boolean(material.alphaMap)].join());
   assert.deepEqual(new Set(flat), new Set(['true,true,true', 'false,true,false', 'true,false,false']), '차 밑의 그늘, 등불, 앞길의 빛');
   assert.ok(drawn.every(({ geometry }) => geometry.attributes.position.count > 0), '빈 도형으로 준비하지 않는다');
   assert.equal(group.visible, false);
   dispose();
-  assert.equal(gone, 0, '조각이 나눠 쓰는 담장 그림은 지우지 않는다');
+  assert.equal(gone, 0, '조각이 나눠 쓰는 재질과 담장 그림은 지우지 않는다');
 });

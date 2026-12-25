@@ -87,7 +87,7 @@ const stands = {
   groundOf: () => ({ terrain: Object.assign(material(), { userData: { extraTextures: [] } }), wetBank: material() }),
   earthMaterial: material, letterShaders: () => { const group = new THREE.Group(); group.userData.dispose = () => {}; return group; },
   retainTilePlanWorker: () => () => say('작업자 닫기'), closePlanWorker: () => say('작업자 닫기'),
-  treeKit: () => ({ pictures: {}, twigs: {}, barks: [], leaves: [], dispose() {} }),
+  treeKit: () => ({ weather: { points: Object.assign(new THREE.Points(), { name: '날씨' }) }, pictures: {}, twigs: {}, barks: [], leaves: [], dispose() {} }),
   riverSky: () => ({ mesh: new THREE.Group(), follow() {} }),
   limitReach: () => ({ add() {}, aim() {}, intersects: () => true }),
   makeRoofProps: () => ({ group: new THREE.Group(), material: material(), dispose() {}, update() {}, add: tile => say('옥상', tile.id), remove: tile => say('옥상 빼기', tile.id) }),

@@ -4,13 +4,16 @@ import { assembleBridges } from './bridges.js';
 import { assembleBuildingDetails } from './building-details.js';
 import { makeDetailRange } from './detail-range.js';
 import { makeGroundCover } from './ground-cover.js';
+import { assembleGroundFloors } from './ground-floor.js';
 import { makeObjectReflections } from './object-reflections.js';
+import { assembleParking } from './parked-cars.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
 import { clearGlass } from './scenery.js';
 import { makeShoreHighlights } from './shore.js';
 import { drain } from './steps.js';
 import { assembleFixtures } from './street-fixtures.js';
+import { assembleStreetObjects } from './street-objects.js';
 import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { siteSteps } from './street-sites.js';
@@ -108,19 +111,26 @@ export function rehearseWaterside({ mirror, riverbed, detail, kept, packed }) {
 
 const block = {
   manifest: { bounds: [-300, -300, 300, 300] }, elevation: {}, surface: { green: [], water: [] },
-  mobility: { roads: [{ id: 'rehearsal street', role: 'secondary', ring: [[-300, -5], [300, -5], [300, 5], [-300, 5], [-300, -5]], centerlines: [[[-300, 0], [300, 0]]] }], bikePaths: [], bridges: [] },
-  street: { fences: [{ id: 'rehearsal wall', role: 'garden_wall', path: [[0, 20], [6, 20]] }], records: [], roadSurfaces: [] },
-  structures: { buildings: [{ id: 'rehearsal shop', point: [75, 75], ring: [[60, 60], [90, 60], [90, 90], [60, 90], [60, 60]], holes: [], baseY: 0, heightM: 12 }] },
+  mobility: { roads: [{ id: 'rehearsal street', role: 'secondary', ring: [[-300, -5], [300, -5], [300, 5], [-300, 5], [-300, -5]], holes: [], centerlines: [[[-300, 0], [300, 0]]] }], bikePaths: [], bridges: [] },
+  street: {
+    fences: [{ id: 'rehearsal wall', role: 'garden_wall', path: [[0, 20], [6, 20]] }, { id: 'rehearsal fence', role: 'fence', path: [[0, 30], [6, 30]] }], records: [], roadSurfaces: [], crosswalks: [], humps: [],
+    lamps: [{ id: 'rehearsal lamp', point: [10, 8], toRoad: [0, -1] }], signals: [{ id: 'rehearsal signal', point: [20, 8], toRoad: [0, -1] }],
+    parkingLots: [{ id: 'rehearsal parking', ring: [[-40, 40], [-20, 40], [-20, 60], [-40, 60], [-40, 40]], holes: [], axis: [1, 0], center: [-30, 50], lengthM: 20, widthM: 20 }],
+  },
+  structures: { buildings: [{ id: 'rehearsal shop', role: 'retail', point: [75, 22], ring: [[60, 10], [90, 10], [90, 34], [60, 34], [60, 10]], holes: [], baseY: 0, heightM: 12, settings: { facade: {} } }] },
 };
 
-/** 달리는 차와 그 등불, 담장, 풀, 건물의 테두리. 하강이 끝난 뒤에 지어 첫 화면에서 투입할 때 처음 쓰인다. `garden` 과 `concrete` 는 모든 조각의 담장이 나눠 쓰는 그림이라 지우지 않는다. */
-export function rehearseBlock({ garden, concrete, kept, packed }) {
-  const group = new THREE.Group(), ground = () => 0;
-  drain(trafficSteps(group, block, Object.assign(ground, { levels: () => [0] })));
-  assembleWalls(group, block.street.fences, ground, [], { garden, concrete }, () => false);
-  assembleBuildingDetails(group, block, new Set(), () => undefined);
+/** 달리는 차와 세워 둔 차, 가로등과 신호등과 그 불빛, 울타리, 담장, 풀, 가게의 유리와 테두리, 건물의 테두리. 거리에 가까이 가면 짓는 것들이라 투입하거나 탐색으로 나올 때 처음 쓰인다. `mats` 는 모든 조각이 나눠 쓰므로 지우지 않는다. */
+export function rehearseBlock({ mats, kept, packed }) {
+  const group = new THREE.Group(), ground = Object.assign(() => 0, { levels: () => [0] }), open = () => false, shared = new Set(Object.values(mats));
+  drain(trafficSteps(group, block, ground));
+  assembleWalls(group, block.street.fences, ground, [], { garden: mats.gardenWall, concrete: mats.bridge }, open);
+  assembleStreetObjects(group, { ...block, street: { ...block.street, wallsApart: true } }, ground, mats, [], open);
+  assembleParking(group, block, ground, mats.laneWhite, open, null);
+  assembleBuildingDetails(group, block, new Set(), open);
+  assembleGroundFloors(group, block, ground, new Set(), open);
   makeDetailRange(group, { kept: kept && (() => {}), packed });
   group.add(makeGroundCover(block, ground).mesh);
   group.visible = false;
-  return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material.name !== 'Street walls') { material.map?.dispose(); material.alphaMap?.dispose(); } material?.dispose(); }); } };
+  return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (!material || shared.has(material)) return; if (material.name !== 'Street walls') { material.map?.dispose(); material.alphaMap?.dispose(); } material.dispose(); }); } };
 }

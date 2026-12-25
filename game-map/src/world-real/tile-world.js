@@ -1345,6 +1345,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const readyToFly = tile => tile.flightWarmed === true;
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
 
+  // 간판과 도로 글씨의 대역과 눈·꽃잎은 조각의 무리에 있거나 아직 붙지 않아 따로 센다.
+  const aloft = [letters, kit.weather.points];
   const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, mirror, street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(group);
@@ -1579,15 +1581,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     prepareExploreDetails: (eye, schedule) => prepareDetails('prepareExplore', eye, schedule),
     /** 탐색 그림의 재질을 준비한다. 로딩에서 한 번, 전투에서 나올 때 한 번 부른다. `made`를 주면 그 소품만 준비한다. */
     warmExplore(camera, output, schedule, made, onBatch) {
-      const roots = made ?? scene.children.filter(object => object !== world);
+      const roots = made ?? [...scene.children.filter(object => object !== world), ...aloft];
       if (!made) for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
       const warm = warmth.explore(roots, camera, output, schedule, () => closed, { once: !made, onBatch });
       return made ? warm : warm.then(weaving.release);
     },
     warmBattleScene(camera, output, schedule, unitsOnly, onBatch) {
       if (unitsOnly) return warmth.warm([scene], camera, output, schedule, () => closed, { onlyVisible: true, layer: unitLayer });
-      const roots = scene.children.filter(object => object !== world);
-      roots.push(letters);
+      const roots = [...scene.children.filter(object => object !== world), ...aloft];
       for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
       return warmth.battle(roots, camera, output, schedule, () => closed, onBatch).then(weaving.release);
     },

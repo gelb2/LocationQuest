@@ -46,6 +46,8 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         output = world.film.warmTarget();
         made.resize(stage.clientWidth, stage.clientHeight);
         await hidden(made, output);
+        // 무너진 건물은 탐색으로 나와도 남는다. 견본을 치우기 전에 탐색용 셰이더도 엮는다.
+        await made.unseen(() => world.warmExplore(made.camera, output, step, [made.ruins]));
         await made.prepareGpu();
         news.tell();
         if (!flight.now || covered) {
