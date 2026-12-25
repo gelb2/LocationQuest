@@ -277,7 +277,7 @@ test('모의 주행이 떼어 쓰는 frame.js 의 높이 계산은 건네받은 
   const part = source.slice(source.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), source.indexOf('// Subtle grade resistance on steep uphill'));
   const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 }, userData: {} }, had = 'late' in globalThis;
   if (!had) globalThis.late = {};
-  const field = { ready: true, ford: { phase: 1, wet: true }, fordHeight: y => y, fordLean: () => ({ pitch: 0, roll: .3 }), tankFalls: () => false, deckAt: () => undefined, supportedHeight: (deck, x, z, seat) => seat };
+  const field = { ready: true, ford: { phase: 1, wet: true }, height: () => 0, fordHeight: y => y, fordLean: () => ({ pitch: 0, roll: .3 }), tankFalls: () => false, deckAt: () => undefined, supportedHeight: (deck, x, z, seat) => seat };
   try { new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', part)(field, tankRoot, () => 0, 1 / 60); } finally { if (!had) delete globalThis.late; }
   assert.ok(Math.abs(tankRoot.userData.leanDeg - 17.19) < .01);
   assert.ok(tankRoot.userData.surfRoll > 0);
