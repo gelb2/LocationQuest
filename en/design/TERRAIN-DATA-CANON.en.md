@@ -206,6 +206,7 @@ For each item, if a source has no value, use the next one. The ledger (`seoul/fa
 - Do not use 30m satellite surface elevation (Copernicus). On 110 road sections with spot heights, the mean error of the satellite values was 6.1m for layer 1 and 9.6m for layer 2, larger than the 4.1m and 4.7m errors of the default values.
 - Piers stand 32m apart and shift up to 8m to avoid buildings and roadways. One pier supports both directions where they adjoin. Two columns support a deck wider than 24m.
 - Passing vehicles and the mission guide line follow the surfaces that change height least along the whole route. They stay on the ground under a deck and on the deck when they cross it. A deck within 3m of the ground counts as the road itself. [Road height](../../game-map/src/world-real/road-height.js) · [Test](../../game-map/src/drives.test.js)
+- Open the side railing of a deck across the width of a viaduct that ends against it within 1m of its height (24 decks and 379m on 2026-12-25, including the north end of the Hannam Bridge).
 - Do not paint an elevated road on the ground. Do not draw streetlights, utility poles, or trees that touch a deck.
 - The ledger lists every bridge in the source data as one of `세움` (built), `이미 있음` (already present), `철로 층` (rail layer), `다리 아님` (not a bridge), `지도 밖` (outside the map), or `빠짐` (missing). If any is `빠짐`, the exit code is 1 and check D1 of the factory fails.
 

@@ -808,7 +808,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
       },
       function* (group) {
-        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
+        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads, data.viaducts?.strips));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
       group => viaductSteps(group, data, terrainAt, mats),

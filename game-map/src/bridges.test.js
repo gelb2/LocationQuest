@@ -84,3 +84,14 @@ test('다리로 이어지는 차도 앞의 난간만 열고, 밑을 지나는 �
   assert.deepEqual(joined.map(({ start, end }) => [start[0], end[0]]), [[0, 17.5], [22.5, 40]]);
   assert.ok(joined.every(({ posts }) => posts.length === 1), '빈 자리의 기둥은 세우지 않는다');
 });
+
+test('상판 옆에 같은 높이로 붙는 고가 끝의 난간을 열고, 높이가 다르거나 지나가는 고가 앞에서는 둔다', () => {
+  const deck = { ring: [[0, 0], [100, 0], [100, 30], [0, 30], [0, 0]], holes: [], widthM: 30, deckY: 20 };
+  const side = { start: [0, 0], end: [100, 0], posts: [], normal: [0, 1] };
+  // 폭 10m의 고가가 남쪽(z -60)에서 와서 옆 난간 앞 z 에서 끝난다.
+  const strip = (z, y) => ({ p: [[-60, 14], [z, y]].map(([at, level]) => [4500, at * 100, 5500, at * 100, level * 100, 0]) });
+  const open = strips => openRails(deck, [side], drivingLines([], strips)).map(({ start, end }) => [start[0], end[0]]);
+  assert.deepEqual(open([strip(-.2, 19.95)]), [[0, 45], [55, 100]]);
+  assert.deepEqual(open([strip(-.2, 14)]), [[0, 100]]);
+  assert.deepEqual(open([strip(-20, 20)]), [[0, 100]]);
+});
