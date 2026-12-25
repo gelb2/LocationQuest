@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 처음 나간 요청을 길과 단추마다 적는다.
 import assert from 'node:assert/strict';
+import { battleReadyAt } from './launch-health.mjs';
 
 /** 막이 걷힌 뒤에도 나가도 되는 요청: 달리거나 둘러보는 자리의 지도 조각과 서버에 알리는 요청. */
 export const allowedLate = path => path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes)\/-?\d+_-?\d+/.test(path);
@@ -71,6 +72,8 @@ export const journeys = {
 export async function takeJourney(page, origin, name) {
   const watch = await watchRequests(page), rest = () => page.waitForTimeout(idle);
   const fighting = () => page.waitForFunction(() => document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0 && !document.querySelector('.argos-operation[open]') && !document.querySelector('#mode-switch[aria-busy=true]'), null, { timeout: 90000 });
+  /** 막이 걷힌 바로 뒤에 부른다. 전투를 준비하지 못한 지도도 열리고 투입까지 되므로 화면만 보아서는 모른다. */
+  const prepared = async () => assert.ok(await page.evaluate(battleReadyAt) > 0, '막이 걷힐 때까지 전투를 다 준비하지 못했다');
   const launch = async () => { await page.locator('.argos-operation[open] [data-go]:enabled').click(); await fighting(); await rest(); };
   await journeys[name]({
     async load(query) {
@@ -78,6 +81,8 @@ export async function takeJourney(page, origin, name) {
       await page.goto(origin + query + 'debug&seed=2', { waitUntil: 'domcontentloaded' });
       await watch.open();
       assert.equal(await page.locator('#boot[data-error], #overlay[data-error]').count(), 0, '지도가 열리지 않았다');
+      // 전투 주소는 준비를 마친 때를 남기지 않고, 2D 지도는 3D 단추 뒤에 본다.
+      if (!/[?&](battle=1|view=2d)&/.test(query)) await prepared();
       await rest();
     },
     async enter(way) {
@@ -100,6 +105,7 @@ export async function takeJourney(page, origin, name) {
       watch.stage(mode === '2d' ? '2D 단추' : '3D 단추');
       await page.locator(`.modes [data-mode="${mode}"]`).click();
       await page.waitForFunction(on => window.lqOpen && document.getElementById('scene')?.dataset.mode === on, mode, { timeout: 90000 });
+      if (mode === '3d') await prepared();
       await rest();
     },
     async move(title) {
