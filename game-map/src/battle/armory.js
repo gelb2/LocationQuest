@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OWN_LIMIT, SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 import { relabel, say } from '../shared/copy/index.js';
+import { armoryTank } from './armory-tank.js';
 import './armory.css';
 
 const goal = new THREE.Vector3(), look = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedTarget = new THREE.Vector3(), savedTurn = new THREE.Quaternion();
@@ -26,6 +27,7 @@ const turn = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 export function mountArmory({ state, apply, field, late, camera, canvas, draw, pulse, tank, turret, gun, pod, modules, hardpoints, highlight, glow, hidden = [], cover }) {
   const scope = new AbortController(), { signal } = scope;
+  const body = armoryTank({ turret, gun, modules, hardpoints, highlight, glow, hidden });
   const dialog = element('dialog', 'armory');
   dialog.dataset.tongue = ''; dialog.setAttribute('aria-labelledby', 'armory-title');
   dialog.innerHTML = `
@@ -96,7 +98,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
   function mount() {
     const { loadout, owned } = state.record;
     apply(viewing && slot && SECONDARY_IDS.includes(viewing) && !owned[viewing] ? { ...loadout, [slot]: viewing } : loadout);
-    collect();
+    body.collect();
   }
   function show() {
     mount();
@@ -144,11 +146,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       buy.hidden = owned[own] >= OWN_LIMIT;
       buy.disabled = scrap < price;
     }
-    for (const point of hardpoints) {
-      const on = point.id === slot;
-      point.ring.visible = showing && on;
-      if (on && showing) { point.ring.material = highlight; point.ring.scale.setScalar(1.5); }
-    }
+    body.mark(slot, showing);
   }
 
   // 시점: 고른 곳을 향해 부드럽게 옮긴다. 끌기와 확대는 목표값을 바꾼다.
@@ -170,45 +168,13 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     show();
   }
 
-  // 대기 연출: 관절마다 임의의 각도를 골라 천천히 옮긴다. 각도는 라디안, 속도는 초당 라디안이다.
-  const joint = (object, axis, low, high, speed) => ({ object, axis, low, high, speed, home: 0, to: 0, wait: 0 });
-  const joints = [joint(turret, 'y', -.9, .9, .24), joint(gun, 'x', -.21, .03, .08)];
-  // 부포는 연 동안에도 늘 수 있어 끼울 때마다 새 문의 관절을 더한다.
-  const jointed = new WeakSet();
-  function collect() {
-    for (const { userData: { head } } of modules) {
-      if (!head || jointed.has(head)) continue;
-      jointed.add(head);
-      const added = [joint(head, 'y', -1.4, 1.4, .5), joint(head, 'x', -.26, .08, .2)];
-      for (const each of added) each.home = head.rotation[each.axis];
-      joints.push(...added);
-    }
-  }
-  function drift(dt) {
-    for (const each of joints) {
-      each.wait -= dt;
-      if (each.wait <= 0) { each.to = each.low + Math.random() * (each.high - each.low); each.wait = 2.5 + Math.random() * 3.5; }
-      const gap = each.to - each.object.rotation[each.axis], step = each.speed * dt;
-      each.object.rotation[each.axis] += Math.max(-step, Math.min(step, gap * Math.min(1, dt * 3)));
-    }
-  }
-
   // 열기 전 값.
-  const saved = { yaw: 0, pitch: 0, dist: 0, emissive: 0, opacity: 0, light: 0 };
-  const rings = hardpoints.map(point => ({ point, visible: false, material: null, size: 1 })), shown = hidden.map(object => ({ object, visible: true }));
+  const saved = { yaw: 0, pitch: 0, dist: 0 };
   function keep() {
     savedPosition.copy(camera.position); savedTurn.copy(camera.quaternion); savedTarget.copy(late.camTarget);
     saved.yaw = late.camYaw; saved.pitch = late.camPitch; saved.dist = late.camDist;
-    saved.emissive = glow.lens.emissiveIntensity; saved.opacity = glow.halo.material.opacity; saved.light = glow.light.intensity;
-    for (const each of joints) each.home = each.object.rotation[each.axis];
-    for (const each of rings) { each.visible = each.point.ring.visible; each.material = each.point.ring.material; each.size = each.point.ring.scale.x; }
-    for (const each of shown) { each.visible = each.object.visible; each.object.visible = false; }
   }
   function restore() {
-    for (const each of joints) each.object.rotation[each.axis] = each.home;
-    for (const each of rings) { each.point.ring.visible = each.visible; each.point.ring.material = each.material; each.point.ring.scale.setScalar(each.size); }
-    for (const each of shown) each.object.visible = each.visible;
-    glow.lens.emissiveIntensity = saved.emissive; glow.halo.material.opacity = saved.opacity; glow.light.intensity = saved.light;
     late.camYaw = saved.yaw; late.camPitch = saved.pitch; late.camDist = saved.dist; late.camTarget.copy(savedTarget);
     camera.position.copy(savedPosition); camera.quaternion.copy(savedTurn);
     camera.clearViewOffset();
@@ -253,7 +219,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     const dt = last === undefined ? 0 : Math.min(.05, Math.max(0, (now - last) / 1000));
     last = now;
     pulse(now);
-    drift(dt);
+    body.drift(dt);
     tank.updateMatrixWorld();
     if (anchor) anchor.getWorldPosition(goal); else goal.copy(tank.position).y += lift;
     const ease = dt ? 1 - Math.exp(-dt * 5) : 1;
@@ -275,6 +241,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     pointers.clear();
     viewing = null;
     apply(state.record.loadout);
+    body.restore();
     restore();
     document.body.removeAttribute('data-armory');
     canvas.classList.remove('armory-canvas');
@@ -301,7 +268,8 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       showing = true;
       state.refresh();
       last = undefined;
-      collect();
+      body.collect();
+      body.keep();
       keep();
       cover?.();
       find('.armory-tabs').hidden = !tabs;
@@ -312,7 +280,6 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       view.yaw = want.yaw = tank.rotation.y - .7;
       view.pitch = want.pitch = .42;
       view.dist = want.dist = 34;
-      for (const each of joints) each.wait = 0;
       document.body.setAttribute('data-armory', '');
       canvas.classList.add('armory-canvas');
       relabel(dialog);

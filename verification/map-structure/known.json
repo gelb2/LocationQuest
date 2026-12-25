@@ -5,6 +5,6 @@
   "functions": {
     "game-map/src/world-real/tile-world.js # buildTileWorld": 1460,
     "game-map/src/battle/index.js # createBattle": 500,
-    "game-map/src/battle/armory.js # mountArmory": 308
+    "game-map/src/battle/armory.js # mountArmory": 274
   }
 }
