@@ -32,7 +32,7 @@ def checks(request, query, web_query, origin, account, db_log):
     query(f"INSERT INTO account_roles VALUES ('{account}', 'quest_publisher')")
 
     argos = json.loads((ROOT / "src/shared/argos-course/defaults.json").read_text())
-    tours = {"tours": [{"id": row["id"], "title": row["title"], "intro": "", "shown": True, "from": "", "until": ""}
+    tours = {"tours": [{"id": row["id"], "title": row["title"], "intro": "", "shown": True, "from": "", "until": "", "stops": row["stops"]}
                        for row in json.loads((ROOT / "src/shared/seoul-tours/tours.json").read_text())]}
     routes = [(ARGOS, "/api/map/argos-course", "course", argos), (TOURS, "/api/map/tours", "list", tours)]
     for path, _, key, content in routes:
@@ -60,6 +60,7 @@ def checks(request, query, web_query, origin, account, db_log):
     listed["tours"].reverse()
     listed["tours"][0].update(title=MARKUP, intro="소개", until="2027-01-31")
     listed["tours"][1]["shown"] = False
+    listed["tours"][2]["stops"].reverse()
     bad = copy.deepcopy(argos)
     bad["plans"]["short"] = ["euljiro_3ga", "sillim_dong"]
     status, value = post(ARGOS, {"baseRevision": 0, "course": bad})
@@ -69,7 +70,11 @@ def checks(request, query, web_query, origin, account, db_log):
         assert post(path, {"baseRevision": 0, key: content}) == (409, {"code": "COURSE_CHANGED"}), path
         start = db_log.stat().st_size
         status, headers, sent = send("GET", public, signed=False)
+        # 장소의 순서를 바꾼 코스 하나에만 걷는 길이 붙는다.
+        walked = [row.pop("route") for row in sent["content"].get("tours", []) if "route" in row]
         assert (status, sent) == (200, {"v": 1, "revision": 1, "content": content}), sent
+        assert [[stop["name"] for stop in route] for route in walked] == ([content["tours"][2]["stops"]] if path == TOURS else [])
+        assert all(stop["metres"] > 0 and stop["path"] is not None for route in walked for stop in route[1:])
         assert headers["cache-control"] == "public, max-age=60" and "set-cookie" not in headers, headers
         for tag in (headers["etag"], "W/" + headers["etag"]):
             assert send("GET", public, signed=False, **{"If-None-Match": tag})[0] == 304

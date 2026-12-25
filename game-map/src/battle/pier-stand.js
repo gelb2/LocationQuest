@@ -39,7 +39,7 @@ export function standingPiers() {
   /** 기둥 머리가 받치는 칸들. 칸 경계에 선 기둥은 양쪽 두 칸을 받친다. 겹쳐 지나가는 다른 층의 상판은 뺀다. */
   function heldBy(pier) {
     held.length = 0;
-    for (const c of pier.columns) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
+    for (const c of pier.heads) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
     return held;
   }
   /** 처음 닿을 때 땅의 높이를 재고 버티는 시간을 정한다. 기준은 건물과 같은 부피: 받치는 칸의 바닥 면적 × 상판 높이. 한강 다리의 기둥은 밀리지 않는다. */
@@ -74,6 +74,8 @@ export function standingPiers() {
         posts.place(c);
         return c;
       });
+      // 차도를 넘어 선 두 기둥은 상판 밖에 있어 상판 가운데에서 받치는 칸을 찾는다.
+      pier.heads = record.under ? [{ x: record.under[0] + ox, z: record.under[1] + oz, r: record.r, top: record.top }] : pier.columns;
       piers.push(pier);
     }
     for (const pier of piers) if (felled.has(pier.key)) erase(pier, group);

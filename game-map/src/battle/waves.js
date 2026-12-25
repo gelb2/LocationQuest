@@ -1,21 +1,20 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
+import { course } from './argos-course.js';
+
 export const liveLimit = 24;
 export const kinds = ['heavy', 'light', 'air', 'jet'];
-const counts = [[3, 4, 2, 1], [4, 5, 3, 2], [5, 6, 3, 2], [6, 7, 4, 3], [7, 7, 5, 3], [8, 7, 5, 4]];
-const first = [[3, 1, 1, 0], [2, 2, 2, 1], [3, 2, 2, 1], [3, 4, 2, 1], [4, 3, 2, 2], [4, 4, 2, 2]];
-const slots = [1, 1, 2, 2, 2, 3];
 const interval = [[1, 1], [1, 1], [2.4 / 2.6, 3.4 / 3.6], [2.4 / 2.6, 3.4 / 3.6], [2 / 2.6, 3 / 3.6], [2 / 2.6, 3 / 3.6]];
 const spread = [1, 1, .08 / .09, .08 / .09, .06 / .09, .06 / .09];
 const expand = row => kinds.flatMap((kind, i) => Array(row[i]).fill(kind));
-const levels = counts.map((row, i) => ({
-  difficulty: i + 1,
-  groups: [expand(first[i]), expand(row.map((n, k) => n - first[i][k]))],
-  health: 1 + i / 12,
-  slots: slots[i],
-  interval: interval[i],
-  spread: spread[i],
+let levels, from;
+const build = rows => rows.map(({ first, second, slots, health }, i) => ({
+  difficulty: i + 1, groups: [expand(first), expand(second)], health, slots, interval: interval[i], spread: spread[i],
 }));
-export const waveLevel = number => levels[Math.min(number, levels.length) - 1];
+/** 편성은 로딩에서 한 번 만든다. 전투 중에는 같은 표를 돌려준다. */
+export function waveLevel(number) {
+  if (from !== course.waves) levels = build(from = course.waves);
+  return levels[Math.min(number, levels.length) - 1];
+}
 
 export function attackDelay(low, high, level, roll) {
   const [a, b] = level?.interval ?? interval[0];

@@ -1,6 +1,7 @@
 // 정본: [지도 코스 조절](../../../OPERATOR-SECURITY-CANON.md#지도-코스-조절)
 import 'server-only'
 import { storedTours, tourErrors, toursFrom } from '@/shared/seoul-tours/contract.mjs'
+import { publicTours } from '@/shared/seoul-tours/route.mjs'
 import { courseVersions, saveCourse } from '@/shared/server/map-course'
 import type { FieldError, TourList, ToursPage } from './contract'
 
@@ -13,5 +14,7 @@ export async function toursPage(): Promise<ToursPage> {
 
 export async function saveTours(actor: string, input: Record<string, unknown>): Promise<{ revision: number } | { errors: FieldError[] }> {
   const errors = tourErrors(input.list)
-  return errors.length ? { errors } : saveCourse(actor, 'tours', input.baseRevision, storedTours(input.list as TourList))
+  if (errors.length) return { errors }
+  const list = storedTours(input.list as TourList)
+  return saveCourse(actor, 'tours', input.baseRevision, list, publicTours(list))
 }

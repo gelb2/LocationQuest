@@ -2,7 +2,7 @@
 
 [기록](../CANONICAL.md#문서-등급) · 2026-12-24~25 · [PRD](../PRD.md#서비스-방향) · [진단 결과](ADMIN-AUDIT-20261224.md) · [운영 보안 정본](../OPERATOR-SECURITY-CANON.md) · [English](../en/records/ADMIN-PLAN-20261224.en.md)
 
-고장 난 기능, 방문 통계, 코스 조절 순서로 고친다. 서버와 관리 화면은 이 브랜치(`feat/admin-stats-1224`)에서 끝낸다. 게임이 저장한 값을 읽는 부분은 다른 세션이 고치는 파일에 있어 diff로 넘긴다. diff를 적용하기 전에는 길·웨이브·관광코스를 저장해도 게임이 바뀌지 않는다.
+고장 난 기능, 방문 통계, 코스 조절 순서로 고친다. 서버와 관리 화면은 이 브랜치(`feat/admin-stats-1224`)에서 끝낸다. 게임이 저장한 값을 읽는 부분은 다른 세션이 고치는 파일에 있어 diff로 넘겼다가, 감독 세션의 요청으로 `feat/admin-course-live-1225`에 넣었다. 관광코스 단추는 `refactor/map-modes-1224`가 합쳐져야 지도에 나온다.
 
 ## 순서
 
@@ -32,7 +32,7 @@
 | 화면 | 고치는 값 | 지키는 규칙 |
 | --- | --- | --- |
 | 게임모드 코스 | 출발지, 자동 투입 시간과 길, 세 길의 경유지와 순서, 난이도 여섯 개의 두 무리 편성, 동시 주공격, 체력 | 을지로3가에서 시작해 신림동에서 끝난다. 홍대·대흥을 지난다. 기종별 상한은 전차 8, 장갑차 7, 헬기 5, 전투기 4기다 |
-| 서울 관광코스 | 순서, 이름, 소개, 공개, 시작일과 종료일 | 장소의 순서와 걷는 길은 자치구 기록과 길 만들기 도구를 따른다 |
+| 서울 관광코스 | 순서, 이름, 소개, 공개, 시작일과 종료일, 코스 안 장소의 순서 | 장소를 더하거나 빼지 않는다. 걷는 길은 모든 두 장소 사이에서 미리 찾은 길을 쓴다 |
 
 두 화면의 기능 폴더는 서로 가져다 쓰지 않는다. 저장과 판본만 `src/shared/server/map-course`를 함께 쓴다. 저장할 때마다 판본이 하나 남고, 게임이 읽는 파일을 같은 순간에 바꾼다. 새로 생긴 항목은 코드의 값으로 채우고 없어진 항목은 버린다.
 
@@ -40,28 +40,26 @@
 
 | 파일 | 고치는 브랜치 | 처리 |
 | --- | --- | --- |
-| `game-map/src/battle/`의 `argos-plans`, `index`, `operation-plan`, `operation`, `waves` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | diff로 넘긴다 |
-| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, 서울 관광코스 | diff로 넘긴다 |
+| `game-map/src/battle/`의 `argos-plans`, `index`, `operation-plan`, `operation`, `waves` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | `feat/admin-course-live-1225`에 넣었다 |
+| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, 서울 관광코스 | `feat/admin-course-live-1225`에 넣었다 |
 | 건물 설정 | `fix/admin-leftovers-1225` | 건드리지 않는다 |
 | `src/app/admin/admin-shell.css`, 아르고스 문구 | `feat/game-text-cms-1224` | 건드리지 않는다. 새 화면의 모양은 자기 CSS에 둔다 |
 
-diff는 두 벌이다. 둘 다 저장소 뿌리에서 `git apply`로 넣는다.
-
-- [develop에 넣는 diff](ADMIN-MAP-COURSE-DEVELOP-20261225.diff)
-- [`refactor/map-modes-1224`에 넣는 diff](ADMIN-MAP-COURSE-MODES-20261225.diff). 넣은 뒤 `node verification/explore-page/record.mjs`로 화면 열기 순서 기록을 다시 적는다.
+`refactor/map-modes-1224`가 나눈 파일에 맞춰 여섯 번째 묶음과 합쳤다. 작전 자료보다 코스 저장값을 먼저 받으므로 첫 화면에서 배경 소리 준비가 작전 자료 준비보다 앞선다. [화면 열기 순서 기록](../verification/explore-page/golden.txt)의 70줄이 이 차례로 바뀌었다.
 
 ## 계획끼리 맞지 않던 곳
 
 - **두 무리의 수.** [전투 정본](../design/BATTLE-CANON.md#웨이브)은 두 무리의 수가 같다고 적었다. 관리자는 무리마다 수를 정하므로, 같은 수는 기본값으로 바꿔 적는다.
-- **관광코스의 순서.** [코스 정본](../QUEST-COURSE-CANON.md#서울-관광코스)은 장소 순서를 자치구 기록에 맞춘다. 화면에서는 코스의 순서만 바꾸고 장소 순서는 읽기만 한다.
+- **관광코스의 순서.** [코스 정본](../QUEST-COURSE-CANON.md#서울-관광코스)은 장소 순서를 자치구 기록에 맞춘다. 장소의 순서를 운영 화면에서 바꾸게 되어, 자치구 순서를 기본값으로 바꿔 적었다.
 - **운영 화면과 외부 수집기.** [운영 보안 정본](../OPERATOR-SECURITY-CANON.md#브라우저-bff와-응답)은 운영 응답에 외부 분석 수집기를 붙이지 못하게 한다. 방문 신호는 공개 지도에서만 보내고 운영 화면에는 붙이지 않는다.
 
 ## 만들지 않은 것
 
 - 광주 코스의 소개와 공개 기간. 전체 게임이 꺼져 있어 운영에 나오지 않는다.
 - 적 기종, 등장 간격, 산포, 주공격 간격. 성능 시험이 지금 값을 기준으로 한다.
-- 서울 관광코스의 장소 순서와 추가. 걷는 길을 다시 계산해야 한다.
+- 서울 관광코스에 장소 더하기와 빼기. 장소마다 근거 두 개와 걷는 길을 다시 만들어야 한다.
 - 기존 관리 화면의 기본 선택 줄(`<select>`) 교체. 새 화면에는 쓰지 않았다.
+- `quest_definitions`의 `(place_id, entrance_id)` 색인. [코스 검사](../src/entities/quest/server/course/mission-spec.ts)가 이 표를 끝까지 읽지만 478행에서 0.4ms 아래다. 시험 DB에서 2만 행으로 늘리면 14~30ms였고 색인을 만들면 0.2~1.8ms였다. 2만 행이 넘으면 더한다.
 
 ## 확인 결과 (2026-12-25)
 
