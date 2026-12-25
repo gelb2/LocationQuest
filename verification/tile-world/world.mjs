@@ -118,6 +118,7 @@ const stands = {
   rehearseBridge: () => { say('다리 대역'); return { group: Object.assign(new THREE.Group(), { name: '다리 대역' }), dispose: () => say('다리 대역 놓기') }; },
   rehearseSites: () => { say('공사장과 터널 대역'); return { group: Object.assign(new THREE.Group(), { name: '공사장과 터널 대역' }), dispose: () => say('공사장과 터널 대역 놓기') }; },
   rehearseWaterside: () => { say('물가와 선로 대역'); return { group: Object.assign(new THREE.Group(), { name: '물가와 선로 대역' }), dispose: () => say('물가와 선로 대역 놓기') }; },
+  rehearseMarks: () => ({ group: Object.assign(new THREE.Group(), { name: '길과 표지 대역' }), dispose: () => say('길과 표지 대역 놓기') }),
   rehearseBlock: () => { say('차와 담장 대역'); return { group: Object.assign(new THREE.Group(), { name: '차와 담장 대역' }), dispose: () => say('차와 담장 대역 놓기') }; },
   stopShapes: [['빈 모형', () => new THREE.BoxGeometry()]], busStopModels: [{ prepare: () => say('정류장 모형 준비') }],
   withSolid: (mesh, run) => mesh.userData.solid ? run() : undefined,

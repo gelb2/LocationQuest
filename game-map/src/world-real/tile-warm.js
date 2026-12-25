@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { stopShapes } from './bus-stops.js';
 import { withSolid } from './cover-split.js';
 import { lastProgram, programHold, programsReady, standIns, unmade, withOwnShadow } from './program-ready.js';
-import { rehearseBlock, rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
+import { rehearseBlock, rehearseBridge, rehearseMarks, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { warmTurns } from './warm-turns.js';
 
@@ -132,7 +132,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       await warm(roots, camera, output, schedule, stopped, { drawn: battleDrawn, onBatch });
       if (!stopped()) held.hold(camera, scene);
     },
-    /** 탐색으로 그린다. 전차와 적의 점광원이 없는 장면은 빛을 받는 재질마다 셰이더가 하나씩 더 있다. */
+    /** 탐색으로 그린다. 셰이더는 전투의 것을 그대로 쓴다. */
     async explore(roots, camera, output, schedule, stopped, { once, onBatch } = {}) {
       await warm(roots, camera, output, schedule, stopped, { once, onBatch, explore: true });
       if (!stopped()) held.hold(camera, scene);
@@ -147,6 +147,10 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
         lifetime.defer(dispose);
         street(group);
       }
+      const marks = rehearseMarks();
+      lifetime.defer(marks.dispose);
+      // 길과 표지는 조각의 재질이 아니라 거리와 가림 처리를 받지 않는다.
+      scene.add(marks.group);
     },
   };
 }

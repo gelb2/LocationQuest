@@ -8,6 +8,8 @@ export function makeRouteLine(scene, surface) {
   const layer = options => new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false, toneMapped: false, ...options }));
   const behind = layer({ transparent: true, opacity: .34, depthFunc: THREE.GreaterDepth, depthWrite: false });
   behind.renderOrder = 4;
+  // 길이 정해지기 전에 엮는 셰이더도 길을 그릴 때와 같아야 한다.
+  for (const name of ['position', 'color']) geometry.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(9), 3));
   group.add(layer(), behind);
   group.visible = false;
   for (const mesh of group.children) mesh.frustumCulled = false;

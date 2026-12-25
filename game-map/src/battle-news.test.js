@@ -15,8 +15,8 @@ function battle(t, each, pieces) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const queue = work => new Promise(resolve => setTimeout(() => resolve(work()), each * 1000));
   const news = preparationNews(), done = [], none = () => {};
-  const world = { film: { warmTarget: () => ({ dispose: none }) }, async warmExplore() {}, async warmBattleScene(camera, output, schedule) { for (let i = 0; i < pieces; i++) await schedule(() => done.push(i)); } };
-  const made = { resize: none, async prepareGpu() {}, unseen: work => work(), opened: none, destroy: none, camera: {} };
+  const world = { film: { warmTarget: () => ({ dispose: none }) }, async warmBattleScene(camera, output, schedule) { for (let i = 0; i < pieces; i++) await schedule(() => done.push(i)); } };
+  const made = { resize: none, async prepareGpu() {}, opened: none, destroy: none, camera: {} };
   const { load } = battleWarmth({ renderer: {}, world, tiles: {}, stage: {}, prepare: queue, step: news.telling(queue), news, session: { make: async () => made, keep: none },
     flight: { now: {}, waiting: false }, warm: { idle: async () => {} }, veil: none });
   return { load, done, news, async pass(seconds) { for (let i = 0; i < seconds; i++) { t.mock.timers.tick(1000); await settle(); } } };

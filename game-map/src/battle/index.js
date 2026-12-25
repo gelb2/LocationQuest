@@ -464,8 +464,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     unseen: presence.unseen,
-    /** 무너진 건물과 파편의 견본. `opened` 가 치운다. */
-    ruins: samples,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
       return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };

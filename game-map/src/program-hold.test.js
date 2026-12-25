@@ -1,12 +1,15 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import * as THREE from 'three';
 import { battleStage } from './battle/on-map/stage.js';
-import { battleWarmth } from './battle/on-map/warm.js';
 import { battlePresence } from './battle/presence.js';
+import { PointLight } from './battle/three.js';
+import { unitLayer } from './shared/unit-layers.js';
+import { battleLamps, lampSlots, restingLamps } from './world-real/frame-values.js';
 import { programHold } from './world-real/program-ready.js';
 import { flightDrawables } from './world-real/tile-warm.js';
 
@@ -99,32 +102,42 @@ test('직접 쓴 셰이더는 같은 원문을 쓰는 재질이 하나라도 남
   assert.equal(run(true), 0);
 });
 
-test('전투의 점광원이 켜진 장면과 꺼진 장면은 셰이더가 다르고, 둘 다 엮어 붙들면 오갈 때 새로 엮지 않는다', () => {
-  const { renderer, scene, camera, open } = city(), held = programHold(renderer), muzzle = new THREE.PointLight();
-  scene.add(muzzle);
-  open();
-  const battle = renderer.info.programs.length;
-  muzzle.visible = false;
-  renderer.render(scene, camera);
-  assert.equal(renderer.info.programs.length, battle * 2, '점광원 수가 셰이더의 열쇠에서 빠졌으면 탐색을 따로 준비하지 않아도 된다');
-  held.hold(camera, scene);
-  const loaded = renderer.info.programs.length;
-  for (const lit of [true, false, true, false]) {
-    muzzle.visible = lit;
-    renderer.render(scene, camera);
-    open();
-    assert.equal(renderer.info.programs.length, loaded);
+test('전투의 점광이 켜지고 꺼져도 어느 카메라에서나 점광의 수가 같아 셰이더를 새로 엮지 않는다', () => {
+  const { renderer, scene, camera: first, open } = city(), tank = new THREE.Group(), foes = new THREE.Group();
+  for (const [group, count] of [[tank, battleLamps - 1], [foes, 1]]) {
+    for (let i = 0; i < count; i++) { const muzzle = new PointLight(0xffffff, 1, 18); muzzle.layers.set(unitLayer); group.add(muzzle); }
+    group.visible = false;
+    scene.add(group);
   }
+  const eye = (...layers) => { const camera = new THREE.PerspectiveCamera(); for (const layer of layers) camera.layers.enable(layer); return camera; };
+  // 탐색과 비행, 그 강 거울, 전투, 그 강 거울의 카메라가 보는 층이다.
+  const calm = [eye(1, 2), eye(), eye(1, 2, unitLayer), eye(unitLayer)], fight = [eye(1, 2, unitLayer), eye(unitLayer)];
+  const counts = () => { let on = 0; scene.traverseVisible(({ isPointLight }) => { if (isPointLight) on++; }); return on; };
+  const rest = restingLamps(scene);
+  first.layers.enable(unitLayer);
+  open();
+  const loaded = renderer.info.programs.length;
+  for (const [tankLit, foesLit] of [[true, true], [false, false], [true, false], [false, true], [true, true]]) {
+    tank.visible = tankLit; foes.visible = foesLit;
+    assert.equal(counts(), battleLamps);
+    for (const camera of tankLit && foesLit ? fight : tankLit || foesLit ? [] : calm) renderer.render(scene, camera);
+    open();
+    assert.equal(renderer.info.programs.length, loaded, `전차 ${tankLit} 적 ${foesLit}`);
+  }
+  rest.dispose();
+  tank.visible = foes.visible = false;
+  assert.equal(counts(), 0);
+  renderer.render(scene, calm[0]);
+  assert.equal(renderer.info.programs.length, loaded * 2, 'three.js의 열쇠에서 점광의 수가 빠졌으면 자리를 채우지 않아도 된다');
+  for (const group of [tank, foes]) for (const light of group.children) light.dispose();
 });
 
-test('탐색의 셰이더는 로딩에서 전투의 빛을 끈 채로 한 번만 준비하고, 켜져 있던 빛은 되돌린다', async () => {
-  const seen = [], battle = { lit: true, unseen(work) { this.lit = false; try { return work(); } finally { this.lit = true; } } }, session = { now: battle };
-  const { explore } = battleWarmth({ renderer: {}, world: { async warmExplore() { seen.push(battle.lit); } }, tiles: {}, session });
-  const work = explore(battle, {}, {}, () => {});
-  assert.equal(battle.lit, true, '준비하는 동안 전투의 빛이 꺼져 있다');
-  await work;
-  await explore(battle, {}, {}, () => {});
-  assert.deepEqual(seen, [false]);
+test('자리를 채우는 점광의 수는 전차와 적이 켜는 점광의 수와 같다', () => {
+  const read = path => readFileSync(new URL('../../game-mode/src/' + path, import.meta.url), 'utf8'), hull = read('tank/hull.js');
+  const made = text => text.match(/new THREE\.PointLight\(/g).length;
+  const barrels = hull.match(/(\[[^\]]+\])\.forEach\([^{]*\{(?:(?!\n\}\);)[\s\S])*new THREE\.PointLight\(/)[1];
+  assert.equal(made(hull) - 1 + JSON.parse(barrels.replace(/(^|[^\d])\./g, '$10.')).length + made(read('enemies/assets.js')), battleLamps);
+  assert.ok(battleLamps <= lampSlots);
 });
 
 test('탐색을 준비할 때 늘 숨어 있는 전투의 물체는 건너뛴다', () => {

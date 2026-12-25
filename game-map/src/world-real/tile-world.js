@@ -27,6 +27,7 @@ import { withRoadPaving } from '../mapped/road-paving.js';
 import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
+import { restingLamps } from './frame-values.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
@@ -328,6 +329,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   };
   const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground);
   lifetime.defer(() => lighting.dispose());
+  if (battle) lifetime.defer(restingLamps(scene).dispose);
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
   // Its water, cars and people are marked as moving, so from above the still part is kept.

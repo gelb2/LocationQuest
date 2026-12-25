@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { stopShapes } from './world-real/bus-stops.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
-import { rehearseBlock, rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
+import { rehearseMarks, rehearseBlock, rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : key === 'getImageData' ? (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
@@ -96,4 +96,14 @@ test('출발지에 차, 가게, 가로등, 담장, 풀이 없어도 로딩에서
   assert.equal(group.visible, false);
   dispose();
   assert.equal(gone, 0, '조각이 나눠 쓰는 재질과 담장 그림은 지우지 않는다');
+});
+
+test('길과 표지는 비어 있을 때도 그릴 때와 같은 도형의 값을 갖는다', () => {
+  const { group, dispose } = rehearseMarks(), drawn = [];
+  group.traverse(object => { if (object.isMesh) drawn.push(object); });
+  assert.equal(drawn.length, 4);
+  for (const { geometry } of drawn) assert.ok(geometry.attributes.position.count > 0);
+  assert.equal(drawn.filter(({ geometry }) => geometry.attributes.color).length, 2);
+  dispose();
+  assert.equal(group.children.length, 0);
 });

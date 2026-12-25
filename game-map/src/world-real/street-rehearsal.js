@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import * as THREE from 'three';
+import { makeBeacon } from './beacon.js';
 import { assembleBridges } from './bridges.js';
 import { assembleBuildingDetails } from './building-details.js';
 import { makeDetailRange } from './detail-range.js';
@@ -9,6 +10,7 @@ import { makeObjectReflections } from './object-reflections.js';
 import { assembleParking } from './parked-cars.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
+import { makeRouteLine } from './route-line.js';
 import { clearGlass } from './scenery.js';
 import { makeShoreHighlights } from './shore.js';
 import { drain } from './steps.js';
@@ -44,7 +46,10 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
     group.add(mesh);
   }
   const plate = shapes.find(([name]) => name === 'Bus stop names')[1];
-  group.add(new THREE.Mesh(plate(), prints), new THREE.InstancedMesh(plate(), printMaterial(map), 1));
+  // 여럿을 세운 모형과 재질을 나눠 쓰는 명소의 몸통은 낱개로 그린다(롯데월드타워).
+  const body = new THREE.Mesh(shapes.find(([name]) => name === 'Bus stops')[1](), solid);
+  body.castShadow = true;
+  group.add(new THREE.Mesh(plate(), prints), new THREE.InstancedMesh(plate(), printMaterial(map), 1), body);
   // 명소에 쓴 재질은 전차를 가릴 때 옅어지는 처리가 붙고, 정류장에만 쓴 재질은 붙지 않는다. 이름판은 둘 다 그린다.
   for (const { geometry, material } of group.children) if (material !== prints && material !== clear) geometry.userData.whole = true;
   for (const mesh of group.children) if (mesh.isMesh) { mesh.name = mesh.material.name; mesh.receiveShadow = true; }
@@ -133,4 +138,11 @@ export function rehearseBlock({ mats, kept, packed }) {
   group.add(makeGroundCover(block, ground).mesh);
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (!material || shared.has(material)) return; if (material.name !== 'Street walls') { material.map?.dispose(); material.alphaMap?.dispose(); } material.dispose(); }); } };
+}
+
+/** 걷는 길의 선과 고른 장소의 표지. 전투 주소로 연 지도는 로딩이 끝난 뒤에 만들어, 탐색으로 나올 때 처음 엮었다. */
+export function rehearseMarks() {
+  const group = new THREE.Group(), marks = [makeRouteLine(group, { levels: () => [0] }), makeBeacon(group, () => 0)];
+  group.visible = false;
+  return { group, dispose() { for (const mark of marks) mark.dispose(); } };
 }

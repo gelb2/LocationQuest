@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 /** 묶음에 담는 점광의 수. */
 export const lampSlots = 8;
+/** 전투가 켜는 점광의 수: 전차의 포구 화염 셋과 방해등, 적의 포구 화염. */
+export const battleLamps = 5;
 const samples = 5, few = 3;
 
 // 자리는 std140 규칙으로 센 실수 번호다. 아래 선언의 순서와 같다.
@@ -82,6 +84,23 @@ function shown(light, scene, camera) {
   let node = light;
   while (node !== scene) { if (!node?.visible) return false; node = node.parent; }
   return true;
+}
+const stands = (light, scene) => { for (let node = light; node !== scene; node = node.parent) if (!node?.visible) return false; return true; };
+/** 전투의 점광이 꺼진 동안 그 자리를 채우는 세기 0의 점광. three.js는 점광의 수를 셰이더의 열쇠에 넣는다. 수가 늘 같아야 탐색과 전투가 셰이더 한 벌을 나눠 쓴다. 세기가 0이면 표면의 빛을 계산하지 않는다(surface-light.js). */
+export function restingLamps(scene, count = battleLamps) {
+  const group = new THREE.Group();
+  function lit() {
+    let on = 0;
+    for (const light of lamps) if (light.isPointLight && stands(light, scene)) on++;
+    return on;
+  }
+  for (let i = 0; i < count; i++) {
+    const seat = new THREE.Group(), lamp = new THREE.PointLight('#000', 0);
+    Object.defineProperty(seat, 'visible', { get: () => i >= lit(), set() {} });
+    group.add(seat.add(lamp));
+  }
+  scene.add(group);
+  return { dispose() { group.removeFromParent(); for (const seat of group.children) seat.children[0].dispose(); } };
 }
 const put = (out, from, { x, y, z }) => { out[from] = x; out[from + 1] = y; out[from + 2] = z; };
 
