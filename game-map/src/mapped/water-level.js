@@ -57,6 +57,8 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
 export const embanked = data => (x, z) => bridgeSites(data).some(({ deck: { point } }) => Math.hypot(point[0] - x, point[1] - z) < 60);
 
 export const isWide = water => water.role === 'stream' && water.wide === true;
+/** 수면 높이가 정해진 호수(lake-levels.json). `settleWideWater` 뒤에 읽는다. */
+export const isLake = water => water.level !== undefined;
 export const isBrook = water => water.role === 'stream' && !water.wide;
 
 function distanceToSegment(x, z, a, b) {
