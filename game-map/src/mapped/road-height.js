@@ -1,8 +1,8 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { containsPoint } from './polygon-coverage.js';
 
 // A car does not fit between the road and a deck closer than this: there the deck is the road. The slab takes .82 m of it and a car 1.9 m.
-const clear = 2.8;
+export const clear = 2.8;
 // A street climbs this much without a cost.
 const slope = .12;
 

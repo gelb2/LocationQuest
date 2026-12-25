@@ -95,7 +95,7 @@ import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
 import { assembleGreenhouses } from './greenhouses.js';
-import { roadHeight } from './road-height.js';
+import { roadHeight } from '../mapped/road-height.js';
 import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';
@@ -820,7 +820,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
       },
       function* (group) {
-        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
+        yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads, data.viaducts?.strips));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
       group => viaductSteps(group, data, terrainAt, mats),

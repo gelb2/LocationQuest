@@ -124,10 +124,11 @@ function leaving({ in: inside, out: outside, wide }) {
   const last = all.findLastIndex((p, i) => i < on.length + 40 && decks.some(deck => deck.official && inBox(p, deck.box) && containsPoint(deck, p)));
   if (last < 0) return undefined;
   const deck = decks.find(item => item.official && inBox(all[last], item.box) && containsPoint(item, all[last]));
-  // 상판을 가로지르며 만나는 길은 그 다리의 진입로가 아니다.
+  // 상판을 가로지르며 만나는 길은 그 다리의 진입로가 아니다. 큰 다리의 옆 갈래로 빠지는 길은 상판 위를 20m 넘게 지나왔고 그 위에 다른 고가가 없다.
   const back = all[Math.max(0, last - 12)], run = Math.hypot(all[last][0] - back[0], all[last][1] - back[1]) || 1;
-  const along = Math.abs((all[last][0] - back[0]) * deck.axis[0] + (all[last][1] - back[1]) * deck.axis[1]) / run >= .5;
-  return { tile, decks, deck, path: along && last >= on.length - 12 ? all.slice(last) : undefined, rest: along ? all.slice(last) : undefined, half: wide / 2 };
+  const main = Math.abs((all[last][0] - back[0]) * deck.axis[0] + (all[last][1] - back[1]) * deck.axis[1]) / run >= .5;
+  const along = main || deck.lasting && last >= 20 && all.slice(last - 20, last + 1).every(p => containsPoint(deck, p) && !decks.some(other => other !== deck && other.id !== deck.id && Math.abs(other.y - deck.y) > 1 && other.y > deck.y - 2 && inBox(p, other.box) && containsPoint(other, p)));
+  return { tile, decks, deck, path: along && last >= on.length - 12 ? all.slice(last) : undefined, rest: along ? all.slice(last) : undefined, half: wide / 2, side: !main };
 }
 /** 길이 `reach`m 안에서 처음 닿는 비슷한 높이의 다른 상판과 그 자리. 길이 다음 상판 바로 앞에서 끝나면 그 상판이다. */
 function following(deck, path, decks, near = other => Math.abs(other.y - deck.y) < 2.5, reach = 90) {
@@ -221,15 +222,15 @@ function room({ half, points }, near, flank = .6) {
 const banks2 = [];
 let short = 0;
 for (const end of ends) {
-  const { tile, decks, deck, path, rest, half } = leaving(end) ?? {};
+  const { tile, decks, deck, path, rest, half, side } = leaving(end) ?? {};
   if (!deck) continue;
   carried.add(deck.id);
   // 상판 자료가 도로망의 다리 길보다 먼저 끝나면 상판이 끝난 자리에서 내린다. 고가가 이어받으면 `descend`가 건너뛴다.
   const way = path ?? (deck.lasting || half > 2 ? rest : undefined), before = ramps.length;
   if (!way) { left.gap++; continue; }
   descend(deck, way, half, tile, decks, 16, !path);
-  // 상판이 없는 다리 길에 쌓은 둑은 그 밑을 지나는 차도를 막지 않는 폭으로 좁히고, 좁힐 수 없으면 쌓지 않는다.
-  if (path || deck.lasting || ramps.length === before) continue;
+  // 상판이 없는 다리 길과 큰 다리의 옆 갈래에 쌓은 둑은 그 밑을 지나는 차도를 막지 않는 폭으로 좁히고, 좁힐 수 없으면 쌓지 않는다.
+  if (ramps.length === before || !side && (path || deck.lasting)) continue;
   const bank = ramps.pop(), wide = room(bank, around(tile));
   if (wide >= Math.min(2, bank.half)) { banks2.push({ ...bank, half: wide }); short++; }
   else left.gap++;

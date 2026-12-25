@@ -9,7 +9,7 @@ import { groundSampler } from './mapped/spatial.js';
 import { edgeDistance, withBridges } from './mapped/bridge-grade.js';
 import { withRoadPaving } from './mapped/road-paving.js';
 import { withViaducts } from './mapped/viaducts.js';
-import { roadHeight, wayHeights } from './world-real/road-height.js';
+import { roadHeight, wayHeights } from './mapped/road-height.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const folder = new URL('../public/data/gyeongan/', import.meta.url);

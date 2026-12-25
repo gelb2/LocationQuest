@@ -22,11 +22,6 @@ export function undersides(made) {
   return (x, z) => at(x, z)?.under;
 }
 
-const onGround = made => { const gone = new Set(made.hide.map(id => 'osm/way/' + id)); return item => !gone.has(item.sourceId); };
-
-/** The roads a tile keeps on the ground: a way its viaducts carry is gone, and `trim` leaves only the rest of a way that one carries in part. */
-export const groundRoads = (roads, made) => !made ? roads : roads.filter(onGround(made)).flatMap(road => made.trim?.[road.id]?.map(rest => ({ ...road, ...rest })) ?? [road]);
-
 /** 고가 선로(tools/geography/rail_decks.py)를 도로 고가의 목록 뒤에 잇는다. 도로 고가의 순서 번호를 쓰는 기록(bridges.json)은 그대로 맞는다. */
 export function withRailDecks(made, rail) {
   if (!rail) return made;
@@ -78,13 +73,16 @@ function lowerStations(buildings, rail) {
   }
 }
 
+const onGround = made => { const gone = new Set(made.hide.map(id => 'osm/way/' + id)), drop = new Set(made.drop); return item => !gone.has(item.sourceId) && !drop.has(item.sourceId ?? item.id); };
+
+/** The roads a tile keeps on the ground: a way its viaducts carry is gone, and `trim` leaves only the rest of a way that one carries in part. */
+export const groundRoads = (roads, made) => !made ? roads : roads.filter(onGround(made)).flatMap(road => made.trim?.[road.id]?.map(rest => ({ ...road, ...rest })) ?? [road]);
+
 /** Puts a tile's viaducts in its data: the roads they carry are no longer streets of the ground, nor the flat slabs that stood for some of them,
  * and no lamp, pole or street tree grows through a deck. The page and the worker both use it. */
 export function withViaducts(data, made) {
   if (!made) return data;
-  const kept = onGround(made), under = undersides(made);
-  const drop = new Set(made.drop), rail = made.strips.filter(strip => strip.rail);
-  const stays = item => kept(item) && !drop.has(item.sourceId ?? item.id), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
+  const under = undersides(made), stays = onGround(made), rail = made.strips.filter(strip => strip.rail), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
   data.viaducts = made;
   data.mobility.roads = groundRoads(data.mobility.roads, made);
   data.mobility.bridges = data.mobility.bridges.filter(stays);
