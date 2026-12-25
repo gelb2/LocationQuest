@@ -47,6 +47,7 @@
    "areaDigits": 2,
    "far": {"spanM": 38400},
    "ground": "contours",
+   "patchedWater": {"152336": "han_banks.py", "3769500": "han_banks.py"},
    "skipTunnels": true,
    "pavedSquares": true,
    "dsm": ["seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif", "seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif", "copernicus.tif"],

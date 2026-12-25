@@ -17,7 +17,7 @@ import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
-import { drivingLines } from '../mapped/bridge-details.js';
+import { clearDecks, deckUndersides, drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
@@ -859,8 +859,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
         // The trees of the hill do not stand in the cutting under the earth of a tunnel mouth.
         if (approach.cut) for (let at = rows.length; at--;) if (approach.cut(rows[at].x, rows[at].z)) rows.splice(at, 1);
-        // No crown grows through a viaduct.
-        for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
+        // No crown grows through a viaduct or a bridge.
+        clearDecks(rows, deckOver, deckUndersides(data.mobility.bridges));
         shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.
