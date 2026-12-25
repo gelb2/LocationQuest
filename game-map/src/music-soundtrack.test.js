@@ -30,11 +30,11 @@ test('사운드트랙 네 곡은 원제로 목록 맨 앞에 있고, 파일은 �
 // 플레이어의 모듈은 저장소를 한 번만 연다. 시험마다 같은 저장소를 비워 쓴다.
 const kept = new Map(), box = { match: async url => kept.get(url)?.clone(), put: async (url, response) => { kept.set(url, response); }, delete: async url => kept.delete(url), keys: async () => [...kept.keys()].map(url => ({ url })) };
 /** 기기의 저장소와 서버를 흉내 낸다. `asked` 는 서버에 간 요청이다. */
-function device(t, { broken = false, old = [] } = {}) {
+function device(t, { broken = false, forgets = false, old = [] } = {}) {
   const asked = [], fails = new Set();
   kept.clear();
   for (const name of old) kept.set(FOLDER + name, new Response(name));
-  give(t, { caches: { open: async () => { if (broken) throw new Error('SecurityError'); return box; } },
+  give(t, { caches: { open: async () => { if (broken) throw new Error('SecurityError'); return forgets ? { ...box, put: async () => {} } : box; } },
     fetch: async url => { asked.push(url); return fails.has(url) ? new Response('', { status: 404 }) : new Response(url); } });
   return { asked, fails };
 }
@@ -76,6 +76,15 @@ async function battle(t, given) {
   const page = await player(t, { ...given, bounded: true });
   return { ...page, enter: async on => { page.enter(on); for (const run of watchers) run(); await rest(); } };
 }
+
+test('넣었다고 답하고 남기지 않는 저장소에서도 한 화면에서는 한 번만 받는다', async t => {
+  const { asked } = device(t, { forgets: true }), { songOf, soundtrack } = await files();
+  await soundtrack();
+  assert.equal(asked.length, 4);
+  await soundtrack();
+  assert.equal(await (await songOf(songs[1].audio)).text(), FOLDER + songs[1].audio);
+  assert.equal(asked.length, 4);
+});
 
 test('전투의 처음 곡은 1번이고 탐색의 처음 곡은 그대로이며, 고른 곡은 화면마다 따로 기억한다', async t => {
   device(t);

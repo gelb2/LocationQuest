@@ -144,17 +144,20 @@ async function sameSound(engine) {
 /** 그 주소의 게임에서 새 사용자로 듣는다. */
 async function inGame(engine) {
   const local = /^http:\/\/(?:127\.|localhost)/u.test(site), phone = engine === 'webkit';
-  const browser = phone ? await webkit.launch() : await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
-  const context = await newSiteContext(browser, site, phone ? { viewport: { width: 746, height: 420 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 } });
+  // WebKit 은 보통 창처럼 저장소가 남는 폴더로 연다. 임시 문맥은 비공개 창이라 페이지를 옮기면 저장소가 빈다.
+  const folder = phone && mkdtempSync(join(tmpdir(), 'lq-soundtrack-')), phoneSize = { viewport: { width: 746, height: 420 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+  const kept = phone && await webkit.launchPersistentContext(folder, { locale: 'ko-KR', ...phoneSize }), browser = kept || await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
+  const context = kept || await newSiteContext(browser, site, { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), music = player(page), log = [], errors = [], began = Date.now(), stamp = () => ((Date.now() - began) / 1000).toFixed(1);
   page.on('request', request => { const { pathname, origin } = new URL(request.url()); if (origin === new URL(site).origin) log.push({ path: pathname, at: stamp(), request }); });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(listen);
   const ost = () => log.filter(({ path }) => path.startsWith(FOLDER)), shot = async name => { if (shots) await page.screenshot({ path: join(shots, `${engine}-${name}.jpg`), type: 'jpeg', quality: 80 }); };
   const enter = async () => {
+    const start = Date.now();
     await page.goto(new URL(local ? '/game-map/home.html' : '/', site).href, { waitUntil: 'domcontentloaded' });
     await page.locator('#boot:not([hidden]):not([data-loading]) [data-entry=battle]').first().waitFor({ timeout: 180_000 });
-    const loading = stamp(), before = ost().length;
+    const loading = ((Date.now() - start) / 1000).toFixed(1), before = ost().length;
     await page.locator('[data-entry=battle]').first().click();
     await page.locator('.argos-operation[open] [data-go]:enabled').waitFor({ timeout: 90_000 });
     await page.locator('.argos-operation[open] [data-go]').click();
@@ -224,8 +227,8 @@ async function inGame(engine) {
     assert.deepEqual(errors, []);
     console.log(`\n${engine} ${phone ? '휴대폰 크기' : '데스크톱'} ${site}`);
     console.table(table);
-    console.log(JSON.stringify({ '첫 로딩(초)': loading, '첫 로딩에서 받은 곡': before, '고르기·탐색·반복·다음 곡·다시 고르기 동안 곡 요청': refetched, '그동안 서버 API 요청': api, '그동안 다른 요청': others, '다시 왔을 때 로딩(초)': (second.loading - loading).toFixed(1), '다시 왔을 때 곡 요청': ost().length - old }, null, 1));
-  } catch (error) { await shot('실패').catch(() => {}); console.log(JSON.stringify({ 곡요청: ost().map(({ path, at }) => at + ' ' + path), 오류: errors }, null, 1)); throw error; } finally { await browser.close(); }
+    console.log(JSON.stringify({ '첫 로딩(초)': loading, '첫 로딩에서 받은 곡': before, '고르기·탐색·반복·다음 곡·다시 고르기 동안 곡 요청': refetched, '그동안 서버 API 요청': api, '그동안 다른 요청': others, '다시 왔을 때 로딩(초)': second.loading, '다시 왔을 때 곡 요청': ost().length - old }, null, 1));
+  } catch (error) { await shot('실패').catch(() => {}); console.log(JSON.stringify({ 곡요청: ost().map(({ path, at }) => at + ' ' + path), 오류: errors }, null, 1)); throw error; } finally { await browser.close(); if (folder) rmSync(folder, { recursive: true, force: true }); }
 }
 
 for (const engine of engines) await (site ? inGame : sameSound)(engine);

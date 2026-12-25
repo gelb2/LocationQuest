@@ -17,7 +17,11 @@ async function take(name) {
   const response = await fetchAgain(url, { priority: 'low' });
   if (!response.ok) throw new Error(url + ' ' + response.status);
   const song = new Blob([await response.arrayBuffer()], { type: 'audio/mp4' });
-  try { await box.put(url, new Response(song, { headers: { 'Content-Type': 'audio/mp4' } })); } catch { held.set(name, song); }
+  try {
+    await box.put(url, new Response(song, { headers: { 'Content-Type': 'audio/mp4' } }));
+    // Safari 의 비공개 창은 페이지를 옮긴 뒤 넣었다고 답하고 남기지 않는다.
+    if (!await box.match(url)) held.set(name, song);
+  } catch { held.set(name, song); }
   return song;
 }
 
@@ -37,6 +41,6 @@ export async function dropSong(name) {
 export async function soundtrack() {
   const box = await opened();
   // 받은 파일은 저장소에만 두고 메모리에 쥐지 않는다.
-  await Promise.allSettled(names.map(async name => { if (!await box?.match(FOLDER + name)) await songOf(name); }));
+  await Promise.allSettled(names.map(async name => { if (!held.has(name) && !await box?.match(FOLDER + name)) await songOf(name); }));
   for (const { url } of await box?.keys().catch(() => []) ?? []) if (!names.some(name => url.endsWith(FOLDER + name))) await box.delete(url).catch(() => {});
 }
