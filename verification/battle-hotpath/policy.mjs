@@ -12,6 +12,7 @@ const assembly = {
   'battle/dust': 'billows chunkShape crackPicture makeDust ringBuffer',
   'battle/escort-draw': 'escortDraw escortDraw/local escortDraw/melt escortDraw/put join pose settled strip strip/prune',
   'battle/field': 'wireField',
+  'battle/flak': 'makeFlak',
   'battle/flames': 'makeFlames noiseMap',
   'battle/flat-car': 'crumple',
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',

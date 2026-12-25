@@ -115,12 +115,14 @@ export function fireAdded(mod, id, origin, fwd, right, up, aimDir, dist, target)
 }
 
 const puff = new THREE.Vector3(), rush = new THREE.Vector3();
-/** 공중에서 터지는 두 탄의 그림과 소리. 다른 탄이면 false. */
+/** 공중에서 터지는 두 탄의 그림과 소리. 다른 탄이면 false. 시험실만 입자로 그린다. */
 export function airburst(kind, at) {
   if (kind === 'flak20') {
-    // 연기 색을 검은 탄막으로 바꾸고 크게 부풀린다.
-    spawnSprite({ pos: puff.copy(at), vel: rush.set(spread(1.6), .5, spread(1.6)), color: 0x1b1d20, size0: 1.6, size1: 5.2, life: .8, drag: .9, grav: .2, opacity: .72, useCloud: true, rotVel: spread(1.4) });
-    spawnSprite({ pos: puff.copy(at), vel: rush.set(0, 0, 0), color: 0xffc27a, size0: 1.2, size1: 2, life: .07, additive: true, opacity: .9 });
+    if (field.ready) field.flak(at); // 지도 전투: 겹친 검은 덩이와 한 번 더 터지는 폭발(battle/flak.js)
+    else {
+      spawnSprite({ pos: puff.copy(at), vel: rush.set(spread(1.6), .5, spread(1.6)), color: 0x1b1d20, size0: 12, size1: 15.5, life: 1.8, drag: .9, grav: .2, opacity: .85, useCloud: true, rotVel: spread(.6) });
+      spawnSprite({ pos: puff.copy(at), vel: rush.set(0, 0, 0), color: 0xffc27a, size0: 5, size1: 8, life: .09, additive: true, opacity: .9 });
+    }
     audio.playNamed('FlakBurst', at);
     return true;
   }
