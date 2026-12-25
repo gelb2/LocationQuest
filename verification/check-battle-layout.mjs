@@ -96,12 +96,13 @@ const states = {
   '작전 지도 직접 짜기': ['operation', 'custom'],
   // 점 밖 14px 을 눌러도 가장 가까운 점이 출발점이 된다.
   '작전 지도 누르기': ['operation', 'tapPins'],
+  '작전 지도 언어': ['operation', 'languages'],
   '작전 지도 이어서': ['operation', 'saved'],
   '작전 지도의 무장고': ['operation', 'armoryTab'],
   '무장고': ['armory', 'heavy'],
   '큰 지도': ['largeMap'],
 };
-const sheets = new Set(['작전 지도', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
+const sheets = new Set(['작전 지도', '작전 지도 언어', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
 // 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
 const targets = {
   top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],
@@ -195,11 +196,34 @@ try {
           if (got !== name) covered.push(`${name} 점 옆 14px 을 눌렀는데 ${got} 이(가) 골라짐`);
         }
       }
+      else if (step === 'languages') {
+        // 네 줄이 목록과 화면 안에 다 보이고, 그 자리를 누르면 그 언어로 바뀐다.
+        for (const [row, tongue] of ['en', 'ja', 'de', 'ko', lang].entries()) {
+          const press = async at => { if (mouse) await page.mouse.click(at.x, at.y); else await page.touchscreen.tap(at.x, at.y); await page.waitForTimeout(80); };
+          await press(await page.evaluate(() => { const box = document.querySelector('.operation-language .pick-now').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; }));
+          const seen = await page.evaluate(tongue => {
+            const list = document.querySelector('.operation-language .pick-rows'), port = list.getBoundingClientRect(), wrong = [];
+            let at;
+            for (const line of list.children) {
+              const box = line.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, top = document.elementFromPoint(x, y);
+              if (box.top < port.top - .5 || box.bottom > port.bottom + .5 || box.bottom > innerHeight || box.right > innerWidth) wrong.push(`언어 목록의 ${line.textContent} 줄이 가려짐 (목록 ${Math.round(port.height)}px, 내용 ${list.scrollHeight}px)`);
+              if (top !== line) wrong.push(`언어 목록의 ${line.textContent} 줄 자리를 ${top ? top.className || top.textContent.trim().slice(0, 20) || top.tagName : '화면 밖'} 이(가) 덮음`);
+              if (line.lang === tongue) at = { x, y };
+            }
+            return { at, wrong, count: list.children.length };
+          }, tongue);
+          if (row === 0) covered.push(...seen.wrong);
+          if (seen.count !== 4 || !seen.at) { covered.push('언어 목록의 줄이 넷이 아님'); break; }
+          await press(seen.at);
+          const got = await page.evaluate(() => ({ '짧은 길': 'ko', 'Short route': 'en', '短いルート': 'ja', 'Kurze Route': 'de' })[document.querySelector('[data-plan=short] b').textContent]);
+          if (got !== tongue) { covered.push(`언어 목록에서 ${tongue} 자리를 눌렀는데 ${got} 임`); await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.operation-language').open(false)); }
+        }
+      }
       else await page.evaluate(name => window.act[name](), step);
     }
     await page.waitForTimeout(60);
     const got = sheets.has(state) ? undefined : await page.evaluate(() => window.rects());
-    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...covered, ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
     // 휴대폰에서는 가장 긴 말풍선도 전차의 3분의 1을 넘게 덮지 않고, 무전이 바뀌어도 제자리에 있어야 한다. 타격 단추나 플레이어를 편 화면은 옆자리가 없다.
     if (!mouse && Math.min(width, height) < 600 && beside.has(state)) {
       const { most, jumps, ...where } = await page.evaluate(() => window.tankCover());
