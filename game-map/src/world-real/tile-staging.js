@@ -59,7 +59,7 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
     },
     /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. `covered` 는 로딩 막이 덮여 있다는 뜻이다. 그릴 지도가 없으므로 쉬지 않고 짓는다. */
     async view(camera, target, schedule, progress, tank = target, until = signal, covered = false) {
-      await ground.far(camera, target, progress);
+      await ground.far();
       ids = landingTiles(index, around(eye), around(target), slots.length);
       const wanted = ids, ahead = gaze.through(camera);
       viewing = direct;

@@ -135,7 +135,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
     // 먼 땅은 첫 그림이 부른다. 전투의 셰이더를 엮기 전에 장면에 있게 지도를 만들 때 받는다.
-    const beyond = !flyover && !guest?.now && world.receiveFar?.(cameras.camera, cameras.target);
+    const beyond = !flyover && !guest?.now && world.receiveFar?.();
     // 비행하는 첫 화면도 로딩에서 광고까지 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
     if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); performance.mark('광고 준비'); }
     const opened = guest?.now;

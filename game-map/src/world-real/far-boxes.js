@@ -85,9 +85,8 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
       own[at * 4 + 3] = boxes.height[i] / 2;
       side[at * 2] = boxes.width[i] / 2;
       side[at * 2 + 1] = boxes.depth[i] / 2;
-      const tone = boxes.local ? boxes.roof[i] >> 1 : i;
-      walls[tone % walls.length].toArray(farWall.array, at * 3);
-      ((boxes.local ? boxes.roof[i] & 1 : boxes.roof[i]) ? pitched : roofs[(tone * 7) % roofs.length]).toArray(farRoof.array, at * 3);
+      walls[i % walls.length].toArray(farWall.array, at * 3);
+      (boxes.roof[i] ? pitched : roofs[(i * 7) % roofs.length]).toArray(farRoof.array, at * 3);
     });
     for (const attribute of [farBox, farSide, farWall, farRoof]) {
       attribute.clearUpdateRanges();

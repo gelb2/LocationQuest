@@ -54,7 +54,7 @@ Overwrite every position value in that building's range with 0, which turns its 
 | Place | Handling |
 | --- | --- |
 | Distant buildings seen from the ground | Within the fog end of 800 to 1,600 m they are in the same tile mesh and already gone |
-| Overview from above, tiles not yet built | When selecting building boxes ([`LQ:world-real/far-ground.js:217`](../../game-map/src/world-real/far-ground.js#L217)), leave out the box of a destroyed building. Matching the minimum rectangle center within 1 m, 8,410 of 8,437 buildings in five tiles match, and no building matched two boxes (measured). The tool that makes the boxes will use the id order too, which covers the 27 that did not match |
+| Overview from above, tiles not yet built | When selecting building boxes ([`LQ:world-real/far-boxes.js:42`](../../game-map/src/world-real/far-boxes.js#L42)), leave out the box of a destroyed building. Matching the minimum rectangle center within 1 m, 8,410 of 8,437 buildings in five tiles match, and no building matched two boxes (measured). The tool that makes the boxes will use the id order too, which covers the 27 that did not match |
 | Neighbor walls | The walls already exist. Paste a soot decal on the exposed wall |
 | Ground shade made by the building | It is baked into a 4 m grid image ([`LQ:world-real/relief.js`](../../game-map/src/world-real/relief.js)). Recompute only the 18 m cells around the building and upload only that part. Until then, rubble and the soot floor cover it |
 | Sunlight shadow | Redraw when the collapse starts and when it ends |

@@ -123,7 +123,7 @@ const stands = {
   loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000, flight: true }; },
   loadFarHan: async () => ({ group: new THREE.Group(), uniforms: { hanCover: { value: null }, hanArea: { value: new THREE.Vector4() } }, dispose: () => say('먼 한강 놓기'), light() {}, update() {} }),
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
-  insideGroup: () => true, towerWindow: () => true, towerSite: [1e7, 1e7],
+  towerSite: [1e7, 1e7],
   loadViaducts() {}, loadTunnelPaving() {}, loadTunnelRecords() {}, loadBridges() {}, loadRoadPaving() {}, lanePavingOf() {}, markRidges() {}, publishedBuildingTiles() {},
   hooks: { fallen: new Map(), overRoad: () => [], landmark() {}, opened: tile => say('전투에 알림', tile.id), closed: tile => say('전투에서 뺌', tile.id), planted() {}, joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
 };

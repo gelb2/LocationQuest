@@ -13,36 +13,34 @@ const shape = g => hash([Object.entries(g.attributes).map(([name, at]) => [name,
 const plain = value => value?.isTexture ? 'texture' : value?.toArray ? value.toArray() : value;
 
 /** 75m 간격 120×120 높이와 건물 상자. 상자는 이십 킬로미터에 흩어 놓는다. */
-function city(local, count) {
+function city(count) {
   let seed = 11;
   const random = () => (seed = seed * 48271 % 2147483647) / 2147483647, bytes = new Uint8Array(count * 9), words = new Uint16Array(bytes.buffer, 0, count * 2);
   for (let i = 0; i < count; i++) {
     const near = i % 3 === 0;
     words[i] = near ? 31000 + random() * 3500 : random() * 65535; words[count + i] = near ? 31000 + random() * 3500 : random() * 65535;
-    for (const [k, high] of [[4, 90], [5, 90], [6, 255], [7, 255], [8, local ? 9 : 1]]) bytes[count * k + i] = Math.round(random() * high);
+    for (const [k, high] of [[4, 90], [5, 90], [6, 255], [7, 255], [8, 1]]) bytes[count * k + i] = Math.round(random() * high);
   }
   const size = 120, pitch = 75, span = size * pitch, meta = { west: 190000, north: 555000, span, heights: { size, pitch }, picture: { size: 512 }, boxes: { count } };
-  const boxes = { ...readBoxes(bytes, count, local) };
+  const boxes = readBoxes(bytes, count);
   return { meta, boxes, heights: Float32Array.from({ length: size * size }, (_, i) => 20 + 15 * Math.sin(i / 7) + i % size / 4) };
 }
 const han = () => ({ uniforms: { hanCover: { value: new T.Texture() }, hanArea: { value: new T.Vector4(1, 2, 3, 4) } } });
 const image = () => ({ width: 512, height: 512, close() {} });
 const cases = {
-  '기본': [false, {}],
-  '창문과 한강': [false, { windows: new T.Texture(), han: han(), anisotropy: 8 }],
-  '구역 조각': [true, { windows: new T.Texture(), han: han(), crop: { left: 32, top: 64, width: 128 } }],
-  '비행': [false, { flight: true, han: han(), models: [['a', 0, 0, 300], ['b', 800, 500, 200]] }],
-  '남산 창': [false, { terrain: { side: 40, col: 30, row: 20 }, flight: true }],
+  '기본': {},
+  '창문과 한강': { windows: new T.Texture(), han: han(), anisotropy: 8 },
+  '비행': { flight: true, han: han(), models: [['a', 0, 0, 300], ['b', 800, 500, 200]] },
 };
 
 export function scenes() {
   const out = [];
-  for (const [name, [local, options]] of Object.entries(cases)) {
-    const { meta, boxes, heights } = city(local, name === '비행' ? 14000 : 2600), origin = [194500, 550500], picture = image();
+  for (const [name, options] of Object.entries(cases)) {
+    const { meta, boxes, heights } = city(name === '비행' ? 14000 : 2600), origin = [194500, 550500], picture = image();
     let closed = 0;
     picture.close = () => closed++;
     if (name === '기본') picture.mipmaps = [{ data: new Uint8Array(16), width: 4, height: 4 }];
-    const terrain = options.terrain && heights.slice(0, options.terrain.side ** 2), ground = makeFarGround(meta, terrain ?? heights, picture, boxes, origin, { detail: new T.Texture(), ...options });
+    const ground = makeFarGround(meta, heights, picture, boxes, origin, { detail: new T.Texture(), ...options });
     const parts = ground.mesh.children, camera = new T.PerspectiveCamera(50, 1.8, 1, 9000);
     out.push(`${name} 틀 | ${ground.flight} ${ground.reach} ${ground.ridgeReach} ${ground.mesh.visible} 압축 비움 ${picture.mipmaps === null} 열쇠 ${Object.keys(ground)}`);
     parts.forEach((mesh, i) => {
