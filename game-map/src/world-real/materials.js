@@ -15,7 +15,7 @@ import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
 import { keepThin } from './thin-parts.js';
-import { packPictures } from '../pictures/pack.js';
+import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
@@ -164,7 +164,8 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
   const packed = Promise.all([
     packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
-    packPictures(windows.map(({ map }) => map), { alpha: true }),
+    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다.
+    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture).map(pictures => packLayers(pictures, { alpha: true })),
   ]);
   return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }

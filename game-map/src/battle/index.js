@@ -272,7 +272,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { field.boards = undefined; });
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
-  const lockOverlay = openLockOverlay(field, late, camera);
+  const lockOverlay = openLockOverlay(field, late, camera, argos.talkBox);
   lifetime.defer(() => lockOverlay.dispose());
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
@@ -372,7 +372,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { lockOverlay.draw(contacts.draw()); breachHud.draw(); argos.follow(camera); }
+    if (opened) { argos.follow(camera); lockOverlay.draw(contacts.draw()); breachHud.draw(); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);

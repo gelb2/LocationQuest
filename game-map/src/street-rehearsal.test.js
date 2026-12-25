@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { stopShapes } from './world-real/bus-stops.js';
+import { assembleFixtures } from './world-real/street-fixtures.js';
 import { rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
@@ -18,6 +19,11 @@ test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 �
   assert.ok(drawn.every(({ geometry }) => geometry.attributes.position?.count > 0), '빈 도형으로 준비하지 않는다');
   assert.ok(drawn.filter(({ material }) => material.name === 'Bus stop names').some(({ isInstancedMesh }) => !isInstancedMesh));
   assert.equal(street.group.visible, false, '화면에 보이지 않는다');
+  const sign = root => root.getObjectByProperty('name', 'Street signs').material.map, tile = new THREE.Group();
+  assembleFixtures(tile, { street: { signals: [{ id: 'sign', point: [0, 0], toRoad: [0, 1], role: 'traffic_sign' }] }, structures: { buildings: [] } }, () => 0, () => false);
+  assert.notEqual(sign(tile), sign(street.group), '조각을 놓아도 준비용 텍스처는 남는다');
+  assert.equal(sign(tile).source, sign(street.group).source, '표지판 그림은 한 번만 올린다');
+  assert.ok(sign(tile).onUpdate && sign(tile).version > 0);
   street.dispose();
 });
 

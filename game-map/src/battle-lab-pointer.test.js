@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { tankSpot } from './battle/tank-spot.js';
 import { loadGame } from './battle-game.fixture.mjs';
 
 const { game, mode, done, send } = await loadGame('?battle&seed=7&debug');
@@ -76,7 +77,7 @@ test('시험실을 연 채 탐색으로 나가면 전투 표시를 지우기 전
 });
 
 test('탐색으로 나가면 예약한 발사를 거두고, 새 자리에는 멈춘 전차를 놓는다', () => {
-  const dispose = battleSource.match(/\n {4}dispose\(\) \{([^]*?)\n {4}\},/)[1], position = battleSource.match(/\n {2}function position\(spot, pose\) \{([^]*?)\n {2}\}/)[1];
+  const dispose = battleSource.match(/\n {4}dispose\(\) \{([^]*?)\n {4}\},/)[1];
   const { field, steeringPolicy } = game;
   let shots = 0;
   field.queue.schedule(0, 550, () => shots++);
@@ -84,6 +85,6 @@ test('탐색으로 나가면 예약한 발사를 거두고, 새 자리에는 멈
   field.queue.drain(9);
   assert.equal(shots, 0);
   Object.assign(steeringPolicy, { vL: 8, vR: 8, linearVel: 8 });
-  runWith(position, { spot: { at: [0, 0], yaw: 0 }, pose: undefined, late: partly({ steeringPolicy }) });
+  tankSpot({ field: quiet, late: partly({ steeringPolicy }), tank: { position: {}, rotation: { y: 0 } }, aim() {} })({ at: [0, 0], yaw: 0 });
   assert.deepEqual([steeringPolicy.vL, steeringPolicy.vR, steeringPolicy.linearVel], [0, 0, 0]);
 });
