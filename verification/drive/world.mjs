@@ -179,14 +179,16 @@ const ford = field.ford = createFord();
 export const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
 field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
 field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
-new Function('field', 'tankRoot', 'mayFord', 'before', 'ford', 'under', `
-  ${fieldSource.match(/field\.tankFalls = [\s\S]*?\n  };\n/)[0].replace('late.camShake', '0, field.camShake').replace('late.steeringPolicy.pitchVel', 'field.pitch')}
-  ${fieldSource.match(/field\.limitTank = policy => {[\s\S]*?\n  };\n/)[0]}`)(field, tankRoot, mayFord, before, ford, under);
+new Function('field', 'tankRoot', 'mayFord', 'before', 'ford', 'under', 'late', `
+  ${fieldSource.match(/field\.tankFalls = [\s\S]*?\n  };\n/)[0]}
+  ${fieldSource.match(/field\.limitTank = policy => {[\s\S]*?\n  };\n/)[0]}`)(field, tankRoot, mayFord, before, ford, under, late);
 field.onFall = () => {};
 const frameSource = readFileSync(new URL('game-mode/src/frame.js', root), 'utf8');
 // frame.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
 const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', frameSource.slice(frameSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), frameSource.indexOf('// Subtle grade resistance on steep uphill')));
 field.clearRun = () => 24;
+// 지도가 열린 뒤의 계산을 쓴다. 켜지 않으면 frame.js 가 다리 가장자리를 받치는 높이와 낙하를 건너뛴다.
+field.ready = true;
 
 export function put([x, z], yaw) {
   around(x, z);
