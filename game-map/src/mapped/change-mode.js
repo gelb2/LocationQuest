@@ -8,7 +8,7 @@ const never = () => new Promise(() => {});
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
- * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 스크립트 받기 / flatOpened: 2D 주소의 두 지도를 다 여는 때 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
@@ -18,6 +18,8 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
   /** 여는 중인 지도를 기다린다. 지도를 열지 못했거나 그 사이 다른 것을 골랐으면 `false` 다. */
   async function mapOpened() {
     const turn = picked;
+    // 데스크톱의 2D 주소는 3D 지도를 먼저 세워 두고 2D를 연다. 둘을 다 열 때까지 기다린다.
+    await page.flatOpened?.();
     return await map.finished() && turn === picked && !visits.pending;
   }
   /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. */
@@ -117,7 +119,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     try {
       const operation = await plan.choose({
         center: () => fromBoot || entry ? undefined : looking(), cancelled: () => visits.pending, cover,
-        map: { renderer: () => map.renderer, standing: () => fromBoot ? opening : undefined, tiled: () => map.renderer?.tiled ? undefined : map.choose('3d', Boolean(map.renderer), looking()) },
+        map: { renderer: () => map.renderer, stage: () => map.views().map(({ renderer }) => renderer?.mode).find(mode => mode?.previewOperation), standing: () => fromBoot ? opening : undefined, tiled: () => map.renderer?.tiled ? undefined : map.choose('3d', Boolean(map.renderer), looking()) },
       });
       if (operation && !visits.pending) {
         if (fromBoot) await opening;
@@ -132,7 +134,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       page.say('작전 지도를 열 수 없습니다.');
       console.error(error);
     } finally {
-      plan.end(map.renderer);
+      plan.end(map.views());
       const back = map.setAside();
       if (back) page.aside(back);
       visits.resume();

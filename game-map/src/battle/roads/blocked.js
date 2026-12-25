@@ -6,11 +6,11 @@ import { field } from '../../../../game-mode/src/field/hook.js';
 const body = 4.5;
 
 export function walled(x, z) {
-  for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
+  for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0) return true;
   return false;
 }
 /** 건물이 8m 안에 있는 자리. 트인 곳에서는 몰려 있던 적이 흩어지면 틈이 나므로 앞차를 지나치지 않는다. */
-export const alley = p => field.near(p.x, p.z, 8).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, p.x, p.z) < 8);
+export const alley = p => field.near(p.x, p.z, 8).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, p.x, p.z) < 8);
 /** 비켜 갈 틈이 없어 지나치는 중인 앞차. 그 밖의 적과는 겹치지 않는다. */
 export const passing = nav => field.clock < nav.pass ? nav.through : undefined;
 /** 다음 걸음에 차체가 겹칠 만큼 더 가까워지는 지상 적. */

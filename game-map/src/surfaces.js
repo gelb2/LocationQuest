@@ -103,13 +103,21 @@ async function pictureMaps(base, roles) {
   return loaded.map(({value:image})=>{ const texture=new THREE.Texture(image); texture.flipY=false; return texture; });
 }
 
+const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough',aoMap:'ao'};
+const surfaceBase=(name,role)=>import.meta.env.BASE_URL+'assets/surfaces/'+name+'-'+names[role];
+const packedName=format=>(touch&&format==='etc'?'.'+tier:'')+'.'+format+'.ktx';
+/** 표면 그림 하나를 여는 데 받는 파일. 투입을 기다리는 2D 지도가 받아 둔다. */
+export function surfaceFiles(renderer, name, roles) {
+  const format=compressedFormat(renderer);
+  return roles.map(role=>surfaceBase(name,role)+(format?packedName(format)+'.gz':'.webp'));
+}
+
 export async function surfaceMaps(renderer, name, roles, repeat=[1,1]) {
-  const names={map:'diff',normalMap:'nor_gl',roughnessMap:'rough',aoMap:'ao'};
-  const base=role=>import.meta.env.BASE_URL+'assets/surfaces/'+name+'-'+names[role];
+  const base=role=>surfaceBase(name,role);
   const format=compressedFormat(renderer);
   let textures;
   if(format){
-    const loaded=await Promise.allSettled(roles.map(role=>compressedMap(base(role)+(touch&&format==='etc'?'.'+tier:'')+'.'+format+'.ktx')));
+    const loaded=await Promise.allSettled(roles.map(role=>compressedMap(base(role)+packedName(format))));
     if(loaded.every(result=>result.status==='fulfilled'))textures=loaded.map(result=>result.value);
     else for(const result of loaded)if(result.status==='fulfilled')result.value.dispose();
   }

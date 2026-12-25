@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { wayHeights } from './road-height.js';
+import { wayHeights } from '../mapped/road-height.js';
 
 /** The walk to a place, laid on the streets. Where a building hides it, a faint copy shows through.
  * `surface.levels(x, z)` lists the surfaces at a point, so the line passes under a bridge on the street below. */

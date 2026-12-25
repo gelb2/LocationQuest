@@ -1,0 +1,110 @@
+// 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { landingTiles } from './flyover.js';
+import { outOfReach, streamRequests } from './tile-stream.js';
+
+/** 전투가 시작할 자리의 조각을 미리 받아 짓는다. 짓는 자리와 붙들어 둔 조각의 이름을 혼자 갖는다.
+ * `eye` 는 지금 보는 자리, `reach` 는 짓는 거리, `fetching` 은 함께 받는 수다. `direct` 는 전투로 바로 연 지도인지다.
+ * `ground` 는 조각 지도가 맡는 일이다. far: 먼 땅을 그 자리에 맞춘다 / details·plans: 거리 소품과 고운 평면도 / renew: 짓지 못한 조각을 처음부터 받게 한다. */
+export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, direct, gaze, signal, closed, ground }) {
+  const { open, close, renew, requestTile, grow, arrive, queuePieces, busy } = ground;
+  let at, turn = 0, ids = [], viewing = false;
+  const around = point => frame.around(point.x, point.z, reach).map(({ id }) => id);
+  /** 한 번 받고 짓는다. 다 된 조각의 수를 돌려준다. */
+  function work(wanted, target, covered) {
+    streamRequests(tiles, wanted, fetching, open, requestTile);
+    queuePieces();
+    grow(performance.now() + (covered ? 12 : direct ? 5 : 2), true, true);
+    arrive();
+    queuePieces();
+    let ready = 0;
+    for (const id of wanted) {
+      const tile = tiles.get(id);
+      if (outOfReach(tile) || tile?.broken && id === frame.at(target.x, target.z)) throw new Error('전투 지도를 열 수 없습니다. ' + id);
+      // 자료를 읽지 못한 둘레의 조각은 먼 땅이 대신한다. 더 기다려도 오지 않는다.
+      if (tile?.broken) ready++;
+      else if (tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, gaze.inView(tile))) ready++;
+    }
+    return ready;
+  }
+  /** 칸이 없으면 보는 자리에서 가장 먼 조각을 놓고 연다. 모두 가까워도 하나는 놓는다. 놓지 않으면 출발지가 끝내 열리지 않는다. */
+  function openAt(id) {
+    if (tiles.has(id) || open(id)) return;
+    let farthest, distance = -1;
+    for (const tile of tiles.values()) {
+      if (ids.includes(tile.id)) continue;
+      const away = Math.hypot(tile.offset[0] - eye.x, tile.offset[1] - eye.z);
+      if (away > distance) { farthest = tile; distance = away; }
+    }
+    if (farthest) { close(farthest); open(id); }
+  }
+  return {
+    /** 지금 짓는 출발지. */
+    get at() { return at; },
+    /** 붙들어 둔 조각. */
+    get ids() { return ids; },
+    /** 첫 카메라의 둘레를 짓는 중이다. */
+    get viewing() { return viewing; },
+    /** 준비만 하고 탐색에 머무르면 출발지 조각을 더 붙들지 않는다. */
+    release() { if (ids.length) ids = []; },
+    /** 로딩 막 뒤에서 전투 코드와 소리를 준비하는 동안 첫 시야의 조각을 받아 짓는다. 카메라가 정해지면 `view` 가 나머지를 마친다. */
+    async grow([x, z], until) {
+      const wanted = ids = landingTiles(index, around(eye), around({ x, z }), slots.length);
+      const settled = tile => tile?.broken || outOfReach(tile) || tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, false);
+      while (!until.aborted && !closed() && !wanted.every(id => settled(tiles.get(id)))) {
+        streamRequests(tiles, wanted, fetching, open, requestTile);
+        grow(performance.now() + 8, true, true);
+        arrive();
+        await new Promise(resolve => setTimeout(resolve, 4));
+      }
+      if (!until.aborted) performance.mark('전투 첫 시야 조각 미리 준비');
+    },
+    /** 직접 진입과 복구 때 첫 카메라의 통상 범위만 같은 순서·슬롯으로 마저 올린다. `covered` 는 로딩 막이 덮여 있다는 뜻이다. 그릴 지도가 없으므로 쉬지 않고 짓는다. */
+    async view(camera, target, schedule, progress, tank = target, until = signal, covered = false) {
+      await ground.far(camera, target, progress);
+      ids = landingTiles(index, around(eye), around(target), slots.length);
+      const wanted = ids, ahead = gaze.through(camera);
+      // 탐색이 받기를 그만둔 둘레의 조각은 처음부터 다시 받는다. 두면 다시 받을 차례가 오기 전에 투입이 실패한다.
+      for (const id of wanted) if (outOfReach(tiles.get(id))) renew(id);
+      viewing = direct;
+      try {
+        let completed = 0;
+        while (completed < wanted.length) {
+          until?.throwIfAborted();
+          if (closed()) throw new DOMException('지도 준비 중단', 'AbortError');
+          const count = await schedule(() => ahead(() => work(wanted, target, covered)));
+          if (count > completed) progress();
+          completed = count;
+          if (completed < wanted.length && !covered) await new Promise(requestAnimationFrame);
+        }
+        performance.mark('전투 둘레 조각 준비');
+        await ground.details(tank, schedule, progress);
+        performance.mark('전투 소품 준비');
+        await ground.plans(camera, target, schedule, progress);
+        performance.mark('전투 평면도 준비');
+        return tiles.get(frame.at(target.x, target.z));
+      } catch (error) {
+        ids = [];
+        throw error;
+      } finally { viewing = false; }
+    },
+    /** 전차가 설 조각 하나를 연다. */
+    async stand([x, z], progress, until = signal, covered = false) {
+      const id = at = frame.at(x, z), own = ++turn;
+      // 다른 출발지를 고르면 앞자리의 둘레는 더 붙들지 않는다.
+      if (!ids.includes(id)) ids = [];
+      renew(id);
+      try {
+        while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
+          until?.throwIfAborted();
+          openAt(id);
+          const tile = tiles.get(id);
+          if (outOfReach(tile) || tile?.broken || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
+          if (tile?.state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
+          progress(tile?.terrainAt ? .55 : .3);
+          grow(performance.now() + (covered ? 12 : 5), true, covered);
+          await new Promise(resolve => setTimeout(resolve, covered ? 1 : 45));
+        }
+      } finally { if (own === turn) at = undefined; } // 늦게 끝난 앞자리는 뒤에 고른 출발지를 놓지 않는다.
+    },
+  };
+}

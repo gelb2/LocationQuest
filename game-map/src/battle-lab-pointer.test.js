@@ -1,4 +1,5 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+/* global __lqPointer */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

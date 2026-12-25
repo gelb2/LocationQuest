@@ -1,4 +1,5 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
+import { expecting } from '../../../game-mode/src/arrivals.js';
 import { beforeMapRetry } from '../mapped/load-scene.js';
 
 const files = {
@@ -13,7 +14,7 @@ export function tileModules(load = files) {
   function get(name) {
     let request = held.get(name);
     if (!request) {
-      held.set(name, request = load[name]());
+      held.set(name, request = expecting(load[name]()));
       request.catch(() => held.delete(name));
     }
     return request;

@@ -86,7 +86,7 @@ export function wireTally(world) {
         e.close = near;
       }
       if (!e.buried && q.y < field.land(q.x, q.z) - .6) { e.buried = true; s.buried++; field.note(`${e.kind} #${e.id} 땅속`, q); }
-      if (!e.inWall && field.cellOf(q.x, q.z).some(b => !b.isDeck && b.state === 'intact' && q.y < b.baseY + b.h && field.gap(b, q.x, q.z) === 0)) { e.inWall = true; s.inWall++; field.note(`${e.kind} #${e.id} 건물 안`, q); }
+      if (!e.inWall && field.cellOf(q.x, q.z).some(b => !b.isDeck && !b.over && b.state === 'intact' && q.y < b.baseY + b.h && field.gap(b, q.x, q.z) === 0)) { e.inWall = true; s.inWall++; field.note(`${e.kind} #${e.id} 건물 안`, q); }
     }
     diving = striking;
     s.peakAlive = Math.max(s.peakAlive, alive);
@@ -172,7 +172,7 @@ export function makePilot(random) {
       const yaw = tankRoot.rotation.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 4;
       const px = x + 24 * Math.sin(yaw), pz = z + 24 * Math.cos(yaw);
       if (!field.ready2(px, pz) || field.water(px, pz)) continue;
-      if (field.cellOf(px, pz).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 5)) continue;
+      if (field.cellOf(px, pz).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < 5)) continue;
       path = [[px, pz]]; at = 0; return;
     }
   }

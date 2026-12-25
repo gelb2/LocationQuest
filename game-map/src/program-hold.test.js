@@ -11,7 +11,8 @@ import { PointLight } from './battle/three.js';
 import { unitLayer } from './shared/unit-layers.js';
 import { battleLamps, lampSlots, restingLamps } from './world-real/frame-values.js';
 import { programHold } from './world-real/program-ready.js';
-import { flightDrawables } from './world-real/tile-warm.js';
+import { flightDrawables, tileWarmth } from './world-real/tile-warm.js';
+import { makeCrowd } from './world-real/walkers.js';
 
 v8.setFlagsFromString('--expose_gc');
 const collect = vm.runInNewContext('gc');
@@ -200,4 +201,23 @@ test('탐색 주소의 로딩은 먼 풍경을 받기 시작한 뒤에 전투의
   await prepare();
   assert.ok(seen.includes('먼 풍경 받기 시작'), '먼 풍경을 받지 않고 준비를 끝냈다');
   assert.ok(seen.indexOf('먼 풍경 받기 시작') < seen.indexOf('셰이더 엮기'), seen.join(' → '));
+});
+
+test('로딩에서 전투를 준비하면 탐색에서 걷는 사람이 처음 보일 때 셰이더를 엮지 않는다', async () => {
+  const { renderer, scene, camera } = city(), crowd = makeCrowd(), tank = new THREE.Group().add(...Array.from({ length: battleLamps }, () => new PointLight())), output = new THREE.WebGLRenderTarget(4, 4);
+  scene.add(crowd.mesh, tank);
+  camera.layers.enableAll();
+  const rest = restingLamps(scene), defers = [], warmth = tileWarmth({ renderer, scene, standing: { watch: () => () => false }, sunLayers: 1, lifetime: { defer: work => defers.push(work) }, mats: {}, street() {} });
+  // 전투의 빛은 전차에 달려 있고, 준비를 부르는 동안만 켠다(battle/on-map/warm.js 의 lit).
+  const ready = warmth.battle([crowd.mesh], camera, output, async work => work(), () => false);
+  tank.visible = false;
+  await ready;
+  const walkers = () => renderer.info.programs.filter(({ name }) => name === 'Walkers').length;
+  assert.equal(walkers(), 1);
+  crowd.mesh.visible = true;
+  renderer.setRenderTarget(output);
+  renderer.render(scene, camera);
+  assert.equal(walkers(), 1);
+  rest.dispose();
+  for (const work of defers) work();
 });

@@ -23,6 +23,24 @@ export function modelDelivery(data, signal) {
   };
 }
 
+/** 같은 스크립트를 쓰는 작업자 `count` 개. 한꺼번에 열면 스크립트를 저마다 받으므로, 첫 작업자가 다 읽었다고 알리면(첫 소식) 나머지를 연다.
+ * 그때는 브라우저가 받아 둔 파일을 쓴다. 나머지 자리는 작업자가 열릴 약속이다. */
+export function workerLanes(count, open) {
+  const first = open(), lanes = [first];
+  if (count > 1) {
+    const read = new Promise((resolve, reject) => {
+      first.addEventListener('message', resolve, { once: true });
+      first.addEventListener('error', ({ message }) => reject(new Error(message)), { once: true });
+    });
+    while (lanes.length < count) {
+      const lane = read.then(open);
+      lane.catch(() => {});
+      lanes.push(lane);
+    }
+  }
+  return lanes;
+}
+
 /** 먼저 끝난 작업자가 다음 모형을 받는다. 조립과 업로드가 끝날 때까지 비워 두지 않는다. */
 export function modelQueue(workers, signal, load) {
   const idle = [...workers], waiting = [];

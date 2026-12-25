@@ -1,5 +1,6 @@
 // 장면을 하나씩 그린다. 장면마다 새 프로세스가 캡처 자리를 잡고, 다 그리면 놓는다.
 // node game-map/tools/film/shoot.mjs --build <빌드 폴더> --out <출력 폴더> [--still 장,장] [--samples 16] [--shots /__scout/파일.js] 장면…
+/* global __battle, __rig */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, writeFileSync } from 'node:fs';

@@ -12,10 +12,11 @@ export function battleStage({ store, apart, cover }) {
     get broken() { return broken; },
     broke() { broken = true; },
     async raise(mode, { at, progress, operation, record }) {
-      if (!apart || mode.battleReady) return mode.stageBattle(at, progress, operation);
-      const waiting = cover();
-      if (operation) staging = record;
-      try { await guard.run(() => mode.stageBattle(at, progress, operation, waiting)); } finally { waiting?.close(); }
+      // 작전 화면에서 출발지까지 다 지어 두었으면 막 없이 투입한다. 30초를 기다려도 다 짓지 못한 자동 출발처럼 지을 것이 남았으면 그 순간부터 막을 덮는다.
+      if (mode.battleReady && mode.startReady?.(operation)) return mode.stageBattle(at, progress, operation);
+      const waiting = cover(), work = () => mode.stageBattle(at, progress, operation, waiting);
+      if (apart && operation) staging = record;
+      try { await (apart ? guard.run(work) : work()); } finally { waiting?.close(); }
     },
     /** 사용자가 전투에서 나왔다. */
     drop() { dropBattle(window); },

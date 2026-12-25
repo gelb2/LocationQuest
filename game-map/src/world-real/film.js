@@ -142,7 +142,7 @@ const filmShader = `
   uniform vec3 eye, sun, sunMist, mistColor, hazeColor;
   uniform vec2 airTexel, reach;
   uniform vec3 aim, forward;
-  uniform float hazeFar, glowAmount, farEnd, ridgeEnd, overviewCorners;
+  uniform float hazeFar, airClear, airFar, glowAmount, farEnd, ridgeEnd, overviewCorners;
   uniform bool overview, mirrors;
   #ifdef BOARD
     uniform vec4 boardBase;
@@ -210,7 +210,9 @@ const filmShader = `
     #else
     // The air thickens with distance from where the camera looks and hides all of the ground at the end of what is drawn.
     // Nothing is drawn past it, so the ground there is the haze itself; above the horizon the sky stays.
-    float fromAim = length(hit.xz - aim.xz), haze = max(1. - exp(-pow(fromAim / hazeFar, 1.35)), smoothstep(reach.x, reach.y, fromAim));
+    // What stands between the eye and the aim, and airDepth.clear metres past it, keeps its colour; from there each building further off is paler.
+    float fromAim = length(hit.xz - aim.xz), depthAir = 1. - exp(overview ? -pow(fromAim / hazeFar, 1.35) : -pow(max(0., away - airClear) / airFar, 1.1));
+    float haze = max(depthAir, smoothstep(reach.x, reach.y, fromAim));
     // A face cut at the end of what is drawn reads deeper than it is. From above, its depth would move it towards the middle,
     // so the point where the sight line meets the ground where the camera looks counts too.
     if (overview) haze = max(haze, smoothstep(reach.x, reach.y, length(hit.xz + forward.xz * (aim.y - hit.y) / forward.y - aim.xz)));
@@ -223,6 +225,8 @@ const filmShader = `
     if (!overview && ridgeEnd > 0.) {
       float lift = smoothstep(-.005, .035, ray.y / max(away, 1.));
       float high = max(1. - exp(-pow(fromAim / (hazeFar * 4.), 1.2)), smoothstep(ridgeEnd * .85, ridgeEnd, away));
+      // A tower's top is as pale as its foot. Only the ridges past what is drawn keep the thinner air.
+      high = max(high, depthAir * clamp(3.5 - 2.5 * fromAim / reach.y, 0., 1.));
       haze = mix(haze, high, lift);
     }
     if (depth == 1.) haze = overview || ray.y < 0. ? 1. : 0.;
@@ -291,6 +295,9 @@ const shrinkShader = `
     gl_FragColor = vec4(sum * .25, 1.);
   }`;
 
+/** 땅에서 볼 때 공기가 쌓이는 거리. 보는 지점을 `clear`(m) 지난 곳부터 옅어지고, 빛마다 정한 공기 거리의 `far`배에서 셋 중 둘이 공기색이 된다. */
+const airDepth = { clear: 60, far: .39 };
+
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 /** Draws the scene in full range, then adds air, glow and the final colours in one pass. */
 /** The ground the mist lies on, `seconds` later: it follows the ground under the look within about a second, so a drive over a hill does not pump the mist.
@@ -320,7 +327,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const filmPass = pass('Film picture', filmShader, {
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
-    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
+    airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), airClear: value(0), airFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
   }, { toneMapped: true });
   // 휴대폰과 태블릿은 화소마다 네 번 찍는 다듬기 대신 마지막 그림에서 가장자리를 다듬는다.
   if (!picture.samples) filmPass.defines.EDGES = 1;
@@ -462,6 +469,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     },
     render(scene, camera, seconds, target, output = null) {
       filmPass.uniforms.aim.value.copy(target);
+      filmPass.uniforms.airClear.value = camera.position.distanceTo(target) + airDepth.clear;
+      filmPass.uniforms.airFar.value = filmPass.uniforms.hazeFar.value * airDepth.far;
       camera.getWorldDirection(filmPass.uniforms.forward.value);
       cache.render(scene, camera);
       if (raw) return draw(rawPass, output);

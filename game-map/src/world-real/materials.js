@@ -90,11 +90,12 @@ function roadDeck(surface, detail) {
 // Metres of ground beyond the region that share its fine street plan.
 const nearGround = 150;
 
+/** 땅에 쓰는 표면 그림과 그 역할. */
+export const groundSurfaces = [['land',['map','normalMap']],['concrete',['map','normalMap','roughnessMap']],['grass',['map','normalMap','roughnessMap']]];
+
 async function surfaces(renderer) {
   const results=await Promise.allSettled([
-    surfaceMaps(renderer,'land',['map','normalMap'],[1,1]),
-    surfaceMaps(renderer,'concrete',['map','normalMap','roughnessMap'],[1,1]),
-    surfaceMaps(renderer,'grass',['map','normalMap','roughnessMap'],[1,1]),
+    ...groundSurfaces.map(([name,roles])=>surfaceMaps(renderer,name,roles,[1,1])),
   ]);
   if (results.some(result=>result.status==='rejected')) {
     for(const result of results)if(result.status==='fulfilled')for(const texture of Object.values(result.value))texture.dispose();

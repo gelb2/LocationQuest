@@ -5,7 +5,7 @@ import { areaIndex } from '../mapped/area-index.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
 import { wallSteps } from './street-walls.js';
-import { paintLift } from './roads.js';
+import { footwayPaint, paintLift } from './roads.js';
 
 function quad(batch, ground, [x, z], [ax, az], along, across) {
   const at = (u, v) => {
@@ -89,11 +89,13 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   const { street } = data, white = new GeometryBatch({ paint: mats.laneWhite }), yellow = new GeometryBatch({ paint: mats.laneYellow });
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);
     yield;
+  const off = street.humps.length ? footwayPaint(street) : undefined;
   for (const hump of street.humps) {
     // A raised crossing is already painted as a crosswalk.
     if (!hump.axis || street.crosswalks.some(({ center }) => center && Math.hypot(center[0] - hump.center[0], center[1] - hump.center[1]) < 7)) continue;
     for (let offset = -hump.lengthM / 2 + .3, index = 0; offset < hump.lengthM / 2; offset += .6, index++) {
-      quad(index % 2 ? white : yellow, ground, [hump.center[0] + hump.axis[0] * offset, hump.center[1] + hump.axis[1] * offset], hump.axis, .58, Math.min(3.6, hump.widthM));
+      const at = [hump.center[0] + hump.axis[0] * offset, hump.center[1] + hump.axis[1] * offset];
+      if (!off(...at)) quad(index % 2 ? white : yellow, ground, at, hump.axis, .58, Math.min(3.6, hump.widthM));
     }
   }
   yield;
