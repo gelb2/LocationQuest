@@ -27,7 +27,7 @@ export function lanePath(points, side) {
     for (let k = i === 1 ? 0 : 1; k <= n; k++) {
       let px = ax + dx * k / n + rx, pz = az + dz * k / n + rz;
       // 차로가 건물에 닿거나 상판 밖의 물 위로 나가면 길 가운데로 간다.
-      if (field.water(px, pz) === 1 && !field.deckAt(px, pz) || field.near(px, pz, 2).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
+      if (field.water(px, pz) === 1 && !field.deckAt(px, pz) || field.near(px, pz, 2).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < 1.6)) { px -= rx; pz -= rz; }
       out.push([px, pz]);
     }
   }

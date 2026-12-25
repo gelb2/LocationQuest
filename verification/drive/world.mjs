@@ -43,7 +43,7 @@ const { wireNavigation } = await at('game-map/src/battle/navigation.js');
 const { navigationPilot } = await at('game-map/src/battle/navigation-pilot.js');
 const { steeringPolicy } = await at('game-mode/src/tank/steering.js');
 hook.deregister();
-const { overRoad } = await at('game-map/src/battle/over-road.js');
+const { overRoad } = await at('game-map/src/mapped/over-road.js');
 const { sceneOf, index } = await at('game-map/tools/battle-starts.mjs');
 const { tileFrame, epsg5186 } = await at('game-map/src/mapped/tile-index.js');
 const { boxOf } = await at('game-map/src/mapped/area-index.js');
@@ -52,11 +52,12 @@ const { withTunnels } = await at('game-map/src/mapped/tunnel-mouths.js');
 const { hanWaterY } = await at('game-map/src/mapped/water-level.js');
 const { roadIsFootpath } = await at('game-map/src/mapped/road-roles.js');
 const { withBridges } = await at('game-map/src/mapped/bridge-grade.js');
-const { withViaducts } = await at('game-map/src/mapped/viaducts.js');
+const { withRailDecks, withViaducts } = await at('game-map/src/mapped/viaducts.js');
 const { lanePavingOf, withLanePaving } = await at('game-map/src/mapped/lane-paving.js');
 const { withRoadPaving } = await at('game-map/src/mapped/road-paving.js');
 const { supportSteps } = await at('game-map/src/world-real/bridge-supports.js');
 const { viaductSteps } = await at('game-map/src/world-real/viaducts.js');
+const { railPlan } = await at('game-map/src/world-real/street-rails.js');
 const { ownership } = await at('game-map/src/world-real/geometry.js');
 const { drain } = await at('game-map/src/world-real/steps.js');
 const { decodeRoads } = await at('game-map/src/battle/navigation-data.js');
@@ -101,8 +102,8 @@ function sceneFor(id) {
   if (made) { scenes.delete(id); scenes.set(id, made); return made; }
   const data = sceneOf(id);
   // tile-world.js 가 땅을 읽기 전에 거치는 보정을 같은 순서로 한다.
-  const file = new URL(`game-map/src/world-real/viaducts/${id}.json`, root);
-  if (existsSync(file)) withViaducts(data, json(`game-map/src/world-real/viaducts/${id}.json`));
+  const baked = kind => { const path = `game-map/src/world-real/${kind}/${id}.json`; return existsSync(new URL(path, root)) ? json(path) : undefined; };
+  withViaducts(data, withRailDecks(baked('viaducts'), baked('rail-decks')));
   data.tunnels = true;
   withTunnels(data, paving[id], tunnels[id]);
   withLanePaving(data, lanePavingOf(id));
@@ -119,14 +120,14 @@ function sceneFor(id) {
     ownership.on = false;
     groups.push(supports, viaducts);
   }
-  made = { data, roadAt, groups };
+  made = { data, roadAt, groups, railPlan: railPlan(data, terrainAt) };
   scenes.set(id, made);
   if (scenes.size > 160) scenes.delete(scenes.keys().next().value);
   return made;
 }
 function open(id) {
-  const { data, roadAt, groups } = sceneFor(id), offset = frame.middle(id), [ox, oz] = offset;
-  const tile = { id, offset, data, group: new Group(), state: 'built', roadAt, water: x => hanWaterY(frame.easting(ox + x)), buildingAt: true };
+  const { data, roadAt, groups, railPlan } = sceneFor(id), offset = frame.middle(id), [ox, oz] = offset;
+  const tile = { id, offset, data, railPlan, group: new Group(), state: 'built', roadAt, water: x => hanWaterY(frame.easting(ox + x)), buildingAt: true };
   field.tiles.set(id, tile);
   tile.houses = data.structures.buildings.map(item => {
     const move = ring => ring.map(([x, z]) => [x + ox, z + oz]), ring = move(item.ring), h = item.heightM;

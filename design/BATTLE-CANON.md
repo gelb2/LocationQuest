@@ -425,6 +425,10 @@ DuskSortie의 `656af70`은 지도 여덟 곳과 편성, GPU 작업까지 기다�
 
 [붕괴 모형](../game-map/src/world-real/gate-ruin.js) · [검사](../game-map/src/battle-gate-ruin.test.js)
 
+### 지상역의 승강장
+
+승강장과 지붕은 8m 토막마다 체력이 있고 맞은 토막만 무너진다. 체력과 밀리는 시간은 같은 크기의 낮은 건물과 같다. 땅에 선 토막은 건물처럼 전차를 막는다. 고가 위의 토막은 밑으로 지나가고, 받치던 상판 칸이 끊기면 그 칸의 선로·전선·전주와 함께 떨어진다. 고가 선로의 상판과 기둥은 도로 고가와 같은 규칙을 쓰고, 적과 길 안내는 그 상판을 길로 쓰지 않는다. [승강장](../game-map/src/battle/halts.js) · [시험](../game-map/src/battle-pillar-ram.test.js)
+
 ## 적 기종과 3면도
 
 첫 로딩에서 [적 모형 조립기](../game-mode/src/enemies/factory/model.js)는 함께 움직이고 같은 재질을 쓰는 부품을 묶는다. 위치·법선·그림 좌표를 기존 0.0001 눈금으로 대조해 세 값이 모두 맞으면 첫 정점의 원래 값을 다시 쓴다. 날카로운 모서리와 무늬가 갈리는 자리에는 정점을 따로 둔다. [검사](../game-map/src/battle-model-index.test.js)는 이전 조립 결과와 정점 값, 삼각형 순서, 인덱스의 크기를 비교한다.

@@ -4,6 +4,17 @@
 const cell = 4;
 export const isRail = row => row.role === 'rail_line' && !/RRD00[56]/.test(row.attrs?.DIVI ?? '');
 
+/** 선로 하나의 가운데 선([x, z, …] cm)을 두 레일의 기록으로 바꾼다. */
+export function railsOf(track, id) {
+  const line = Array.from({ length: track.length / 2 }, (_, i) => [track[i * 2] / 100, track[i * 2 + 1] / 100]);
+  return [-.7175, .7175].map(off => ({
+    id: `track/${id}/${off}`, role: 'rail_line', attrs: { DIVI: 'RRD004' }, path: line.map(([x, z], i) => {
+      const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [x - (b[1] - a[1]) / long * off, z + (b[0] - a[0]) / long * off];
+    }),
+  }));
+}
+
 /** The rails of a tile cut into pieces of at most 3 m: [ax, az, bx, bz, electric]. A piece that lies on one already taken (the same rail in two editions of the map) is left out. */
 export function railPieces(records = []) {
   const pieces = [], cells = new Map(), key = (x, z) => Math.floor(x / cell) * 8192 + Math.floor(z / cell);

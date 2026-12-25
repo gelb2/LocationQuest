@@ -13,7 +13,7 @@ export function clearAt(field, x, z, high, deck, margin) {
   const wet = field.water(x, z) === 1;
   if ((deck || wet) && !field.deckAt(x, z, high + .5) && (wet || Math.abs(field.height(x, z, high + .5) - high) > 1)) return false;
   for (const b of field.cellOf(x, z)) {
-    if (b.isDeck || b.state !== 'intact') continue;
+    if (b.isDeck || b.over || b.state !== 'intact') continue;
     // 외곽선까지의 거리는 상자가 가까운 건물만 잰다.
     const { box } = b;
     if (x > box[0] - margin && x < box[2] + margin && z > box[1] - margin && z < box[3] + margin && field.gap(b, x, z) < margin) return false;
@@ -33,7 +33,7 @@ export function createDetour(field, enemies) {
   }
   /** 벽에 붙어 선 자리에서 첫 칸까지. 그 사이가 막히면 첫걸음에 다시 닿는다. */
   function leaves(x, z) {
-    for (let t = .25; t < 1; t += .25) for (const b of field.cellOf(x, z)) if (!b.isDeck && b.state === 'intact' && field.gap(b, west + half + (x - west - half) * t, north + half + (z - north - half) * t) === 0) return false;
+    for (let t = .25; t < 1; t += .25) for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, west + half + (x - west - half) * t, north + half + (z - north - half) * t) === 0) return false;
     return true;
   }
   function begin(p, path, from, out) {
