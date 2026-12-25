@@ -140,6 +140,47 @@ export function doorOf(item, fronts, seed, around) {
   return spot && { type, ...spot, index: indexOf(spot.wall) };
 }
 
+/** 가게 정면의 칸. 길 쪽 벽 셋까지 4.5m 안팎으로 나누고, 여러 층 건물의 앞면 첫 2.3m는 계단실 문이다. */
+const shopBays = (item, wall, side) => {
+  const first = (item.floors ?? 1) > 1 && side === 0 && wall.length > 7 ? 2.3 : 0, span = wall.length - first, bays = Math.max(1, Math.round(span / 4.5));
+  return { first, bays, width: span / bays };
+};
+/** 칸이 딛는 땅 [가장 낮은 곳, 바닥]. 한 칸 안에서 땅이 0.9m 넘게 기울거나 지붕에 걸리면 벽으로 두고 undefined다. */
+const bayLand = (item, wall, left, width, ground) => {
+  const land = landAlong(ground, wall, left, left + width);
+  return land[1] - land[0] > .9 || land[1] + 3.1 > item.baseY + item.heightM + .4 ? undefined : land;
+};
+/** 간판과 간판 자리의 띠가 가게 바닥에서 시작하는 높이와 간판의 키. */
+const boardLow = 2.78, boardTall = .8;
+/** 위층 가게 간판의 아래 높이. */
+const upperBoard = (item, storey) => item.baseY + (storey - .12) * storeys(item).height;
+
+/** 가게 간판이 벽을 차지한 네모 [벽 번호, 왼쪽, 오른쪽, 아래, 위]. 벽 물건(facade-props.js)이 이 자리를 비켜 간다. 이름이 없는 칸의 간판 띠와 모서리의 돌출 간판도 넣는다. */
+export function signSpots(item, fronts, ground) {
+  const spots = [];
+  if (!fronts.length || item.heightM < 2.6 || item.roof === 'hanok' || item.settings?.roof?.shape === 'hanok' || !isTrading(item)) return spots;
+  const roofY = item.baseY + item.heightM, shops = item.shops ?? [], [{ wall: main, index }] = fronts;
+  const blades = item.heightM > 8 && main.length > 4 ? Math.min(3, shops.filter(([storey, name]) => storey > 1 && name.length < 7).length) : 0;
+  for (let order = 0; order < blades; order++) {
+    const low = item.baseY + storeys(item).height * 1.1 + (order >> 1) * 3.5, along = order % 2 ? .3 : main.length - .35;
+    if (low + 3.2 <= roofY) spots.push([index, along - .11, along + .11, low - .05, low + 3.25]);
+  }
+  if (isPilotis(item)) return spots;
+  for (const [side, front] of fronts.slice(0, 3).entries()) {
+    const { first, bays, width } = shopBays(item, front.wall, side);
+    for (let bay = 0; bay < bays; bay++) {
+      const left = first + bay * width, land = bayLand(item, front.wall, left, width, ground);
+      if (!land) continue;
+      spots.push([front.index, left + .1, left + width - .1, land[1] + boardLow, land[1] + boardLow + boardTall]);
+      for (let storey = 2; storey <= 5 && !side; storey++) {
+        const low = upperBoard(item, storey);
+        if (low + 1 < roofY && shops.filter(([level]) => level === storey)[bay]) spots.push([front.index, left + .1, left + width - .1, low, low + boardTall]);
+      }
+    }
+  }
+  return spots;
+}
+
 /** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. */
 function roughTrim(shader) {
   shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
@@ -311,8 +352,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
     // 필로티로 들어 올린 건물은 1층에 벽이 없어 가게 앞을 달 자리가 없다.
     if (isPilotis(item)) continue;
     for (const [side, { wall, reach }] of fronts.slice(0, 3).entries()) {
-      const first = (item.floors ?? 1) > 1 && side === 0 && wall.length > 7 ? 2.3 : 0;
-      const span = wall.length - first, bays = Math.max(1, Math.round(span / 4.5)), width = span / bays;
+      const { first, bays, width } = shopBays(item, wall, side);
       const [stairFoot, stair] = first ? landAlong(ground, wall, .1, first) : [0, 0];
       if (first && stair - stairFoot <= levelDoor && stair + 2.75 <= roofY + .3) {
         face(batches.pier, wall, .03, first, stairFoot - .1, stair + 2.95, .045);
@@ -321,9 +361,10 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
       for (let bay = 0; bay < bays; bay++) {
         const left = first + bay * width, key = seed + shown * 37, shop = street1[shown++];
         const from = left + .24, to = left + width - .24, pitch = (to - from) / 3;
-        // 칸마다 제 앞의 땅에 선다. 비탈에서는 칸이 계단처럼 어긋난다. 한 칸 안에서 땅이 0.9m 넘게 기울거나 지붕에 걸리면 벽으로 둔다.
-        const [foot, floor] = landAlong(ground, wall, left, left + width);
-        if (floor - foot > .9 || floor + 3.1 > roofY + .4) continue;
+        // 칸마다 제 앞의 땅에 선다. 비탈에서는 칸이 계단처럼 어긋난다.
+        const land = bayLand(item, wall, left, width, ground);
+        if (!land) continue;
+        const [foot, floor] = land;
         const rise = part => floor - landAlong(ground, wall, from + part * pitch, from + (part + 1) * pitch)[0], wanted = key % 3;
         const door = floor - foot <= levelDoor || rise(wanted) <= levelDoor ? wanted : [0, 1, 2].reduce((best, part) => rise(part) < rise(best) ? part : best);
         face(batches.pier, wall, Math.max(.03, left), Math.min(wall.length - .03, left + width), foot - .1, floor + 2.95, .045);
@@ -352,18 +393,18 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
           counts.boards++;
           // Light boxes stand deeper off the wall in a pale case; painted boards sit close in a dark frame.
           const boxed = hashId(name) % 3 === 0, deep = boxed ? .36 : .24;
-          relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + .8, 0, deep);
+          relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + boardTall, 0, deep);
           face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign, name));
         };
         // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다. 첫 칸에 가게가 있으면 상가 자료에 빠진 가게를 다음 빈 칸에 단다.
         const named = bay ? missedShop(item) : item.name?.split(',')[0].trim() ?? missedShop(item);
-        if (shop) board(shop[1], floor + 2.78);
-        else if (named && named.length <= 14 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + 2.78);
-        else relief(batches.frame, wall, left + .10, left + width - .10, floor + 2.78, floor + 3.34, 0, .2);
+        if (shop) board(shop[1], floor + boardLow);
+        else if (named && named.length <= 14 && side === 0 && !shown_name.has(item.id) && shown_name.add(item.id)) board(named, floor + boardLow);
+        else relief(batches.frame, wall, left + .10, left + width - .10, floor + boardLow, floor + 3.34, 0, .2);
         if (!shut && !lobby && (key >>> 5) % 5 < 2 && reach < 6) { counts.awnings++; awning(trims, wall, left + .2, left + width - .2, floor + 2.76, key >>> 3); }
         for (let storey = 2; storey <= 5; storey++) {
           const upstairs = side ? undefined : shops.filter(([level]) => level === storey)[bay];
-          const low = item.baseY + (storey - .12) * storeys(item).height;
+          const low = upperBoard(item, storey);
           if (upstairs && low + 1 < roofY) board(upstairs[1], low);
         }
       }

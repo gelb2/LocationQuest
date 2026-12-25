@@ -7,7 +7,7 @@ import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
-import { doorOf, frontsOf, isTrading } from './ground-floor.js';
+import { doorOf, frontsOf, isTrading, signSpots } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
 import counted from './facade-capacity.json' with { type: 'json' };
@@ -141,6 +141,11 @@ export const streetIndex = data => areaIndex([...data.street.roadSurfaces, ...da
 // 건물 하나의 물건을 세는 동안 쓰는 자리. 생성 함수는 건물 사이에서만 쉬므로 조각 여럿이 번갈아 돌아도 섞이지 않는다.
 const noFronts = [], shopWalls = new Set(), doors = new Map(), boards = new Set(), boardKey = (index, level) => index * 1000 + level;
 const paintedRect = { x: 4, y: 6, width: 18, height: 22 }, tintScratch = new THREE.Color();
+/** 가게 간판의 네모(signSpots) 가운데 벽 `index` 의 `[left, right]` x `[low, high]` 에 걸리는 것이 있는지. */
+const onSign = (signs, index, left, right, low, high) => signs.some(sign => sign[0] === index && left < sign[2] && right > sign[1] && low < sign[4] && high > sign[3]);
+/** 실외기와 받침대가 놓인 자리에서 차지하는 반폭, 아래, 위(m). shapes.unit의 크기다. */
+const unitHalf = .4, unitDown = .34, unitUp = .56;
+const unitFits = (signs, index, wall, along, y) => along > .45 && along + .45 < wall.length && !onSign(signs, index, along - unitHalf, along + unitHalf, y - unitDown, y + unitUp);
 const level = (item, height, block, px) => item.baseY + (block + 3 * (1 - px / facadeGrid.size)) * height;
 
 /** 물건 목록을 모으는 자리. 조각마다 다시 만들지 않고, 다 모은 만큼만 새 배열로 낸다. */
@@ -195,6 +200,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const closed = Boolean(skinned) && coversGlass(item, skinned.kind.rect);
     // Stone sills and lintels, paler than the wall so the windows read at a distance; a ribbon's frames are its own metal.
     const frameTint = ribbon ? tintScratch.set(palette.frame).lerp(metal, .35) : tintScratch.set(palette.trim).lerp(stone, .6);
+    const signs = signSpots(item, fronts, ground);
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < 2.6 || faced(wall)) continue;
@@ -230,7 +236,9 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
           const centre = (from + to) / 2, whole = part > .999;
           // Nothing hangs where the wall meets a neighbour, up to the neighbour's roof.
           const wx = wall.x(centre, .6), wz = wall.z(centre, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity;
-          const floor = ground(wx, wz);
+          const floor = ground(wx, wz), pitch = 25 * metre * bay, paneOf = storey => hashNumber(hashMore(hashNumber(across, column), ':'), storey);
+          // 간판에 걸려 위로 옮긴 실외기가 있는 층. 그 아래 층의 것이 다시 그 자리에 가지 않는다.
+          let lifted = 0;
           for (let storey = 0; storey < count; storey++) {
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
             const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
@@ -240,18 +248,34 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
               if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
               continue;
             }
-            const pane = hashNumber(hashMore(hashNumber(across, column), ':'), storey);
+            const pane = paneOf(storey);
             put('frame', wall, centre, bottom, part, tall, frameTint);
             // Guards on the low windows of older houses; brick walls already paint them on every other column.
             const painted = palette.pattern === 'brick' && column % 2 === 0;
             if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, part, tall, guardColours[pane % guardColours.length]);
-            else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
+            else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0 && !onSign(signs, index, centre - .92 * part, centre + .92 * part, bottom - .09, bottom + .62)) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
             // Blade signs of the shops upstairs stand out of both ends of the main front.
             const blade = trading && boards.size && index === fronts[0]?.index && (centre < 1.5 || centre > wall.length - 1.5);
-            if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(boardKey(index, storey + 1)) && pane % 20 < 7) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
+            if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(boardKey(index, storey + 1)) && pane % 20 < 7 && !onSign(signs, index, centre - .98 * part, centre + .98 * part, top - .22, top + .14)) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
             // Condensers under some windows, none on towers; a cut window needs room for the whole unit.
-            const shift = (pane % 5 - 2) * .12;
-            if (!tower && floors <= 10 && storey >= 1 && !boards.has(boardKey(index, storey)) && pane % 9 < (house ? 2 : 3) && centre + shift - .45 > 0 && centre + shift + .45 < wall.length) put('unit', wall, centre + shift, bottom - .66, 1, 1, unitColours[pane % unitColours.length]);
+            const share = house ? 2 : 3;
+            if (tower || floors > 10 || storey < 1 || pane % 9 >= share || boards.has(boardKey(index, storey))) continue;
+            const shift = (pane % 5 - 2) * .12, y = bottom - .66, colour = unitColours[pane % unitColours.length];
+            if (centre + shift <= .45 || centre + shift + .45 >= wall.length) continue;
+            if (unitFits(signs, index, wall, centre + shift, y)) { put('unit', wall, centre + shift, y, 1, 1, colour); continue; }
+            // 가게 간판에 걸리는 실외기는 옆 창과의 가운데를 넘지 않는 데까지 옆으로, 안 되면 비어 있는 위층 창 밑으로 옮긴다. 자리가 없으면 달지 않는다.
+            const room = Math.min(.7, pitch / 2 - .45);
+            let side = 0;
+            for (let step = .12; step <= room && !side; step += .12) side = unitFits(signs, index, wall, centre + step, y) ? step : unitFits(signs, index, wall, centre - step, y) ? -step : 0;
+            if (side) { put('unit', wall, centre + side, y, 1, 1, colour); continue; }
+            for (let up = Math.max(storey, lifted) + 1; up < count; up++) {
+              const over = level(item, height, up - up % 3, (2 - up % 3) * 42 + rect.y + rect.height) - .66;
+              if (level(item, height, up - up % 3, (2 - up % 3) * 42 + rect.y) > roofY - .25) break;
+              if (paneOf(up) % 9 < share || boards.has(boardKey(index, up)) || !unitFits(signs, index, wall, centre + shift, over)) continue;
+              put('unit', wall, centre + shift, over, 1, 1, colour);
+              lifted = up;
+              break;
+            }
           }
         }
       }

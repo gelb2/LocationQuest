@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group } from 'three';
 import { assembleBuildingDetails } from './world-real/building-details.js';
+import { facadePropSteps, propStride, shapes } from './world-real/facade-props.js';
 import { GeometryBatch } from './world-real/geometry.js';
+import { frontsOf, signSpots } from './world-real/ground-floor.js';
+import { drain } from './world-real/steps.js';
+import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 import { bayOf, exteriorOf, groundPresets, presets, skinOf, windows } from './world-real/factory/exterior.js';
 
 const ring = [[0, 0], [12, 0], [12, 9], [0, 9], [0, 0]], box = { ring, holes: [] };
@@ -92,4 +96,24 @@ test('돌림띠는 자료가 정한 건물에만 두 줄로 두른다', () => {
   };
   const added = draw({ cornice: true }) - draw({ cornice: false });
   assert.ok(added > 0 && added <= 4 * 2 * 30, String(added));
+});
+
+test('실외기는 가게 간판에 걸리지 않게 옆이나 위로 비켜 달고, 간판이 없는 건물에서는 자리가 그대로다', () => {
+  const around = { ground: () => 0, built: () => undefined, street: () => true }, shops = [[1, '건대네일'], [1, '시안사진관'], [2, '하늘미용실'], [3, '바다학원']];
+  const units = items => drain(facadePropSteps(items, new Set(), () => false, around)).unit, unit = shapes.unit();
+  unit.computeBoundingBox();
+  const { min, max } = unit.boundingBox;
+  let hung = 0;
+  for (const { id } of many) {
+    const item = { ...home(id), baseY: 0, use: '제2종근린생활시설', shops }, list = units([item]), signs = signSpots(item, frontsOf(item, around.street, around.built, () => false), around.ground);
+    assert.ok(signs.length > 3, '가게 건물에는 간판 자리가 있다');
+    for (let at = 0; at < list.length; at += propStride) for (const [index, left, right, low, high] of signs) {
+      const [along, out] = wallFrame(ring[index - 1], ring[index]).project(list[at], list[at + 2]);
+      if (Math.abs(out) > .03) continue;
+      hung++;
+      assert.ok(along + max.x <= left + .01 || along + min.x >= right - .01 || list[at + 1] + max.y <= low + .01 || list[at + 1] + min.y >= high - .01, `${id}: 벽 ${index}의 실외기가 간판에 걸린다`);
+    }
+  }
+  assert.ok(hung > 1000, '실외기를 모두 빼서 통과하지 않는다');
+  assert.deepEqual(signSpots({ ...home('a'), baseY: 0 }, frontsOf(home('a'), around.street, around.built, () => false), around.ground), [], '주택에는 간판 자리가 없다');
 });
