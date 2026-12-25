@@ -34,7 +34,7 @@ export function ruinBook(props, rubble) {
       for (const b of book.values()) if (b.special) models.push(b.key);
       // 아직 열지 않은 조각의 것은 앞에서 받은 대로 넘긴다.
       for (const [key, special] of hooks.carried) if (special && !book.has(key)) models.push(key);
-      return { tiles, models };
+      return { name: hooks.name, tiles, models };
     },
     has: b => book.has(b.key),
     all: () => book.values(),
@@ -42,7 +42,7 @@ export function ruinBook(props, rubble) {
     clear() {
       book.clear();
       for (const key of hooks.carried.keys()) { const cut = key.indexOf('|'); hooks.fallen.get(key.slice(0, cut))?.delete(key.slice(cut + 1)); }
-      hooks.carried.clear();
+      hooks.forget();
     },
     /** 무너지는 순간: 벽에 달린 것까지 지우고 기록에 남긴다. */
     write(b) {

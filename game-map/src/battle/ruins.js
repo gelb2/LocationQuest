@@ -34,6 +34,7 @@ export function wireRuins(renderer, world) {
   const cuts = ruinCuts(mats, paint, world.roofs, world.cover);
   const queue = ruinQueue(cuts, topple);
   const waiting = new Set();   // 체력이 깎여 떼어 낼 건물
+  const bare = [];   // 조각은 섰고 잔해는 아직 놓지 않은 건물
 
   function topple(b, hit) {
     book.write(b);
@@ -90,6 +91,14 @@ export function wireRuins(renderer, world) {
     },
     finishRuins: cuts.finish,
     ruinsLeft: book.checkpoint,
+    /** 지금 무너진 건물 목록의 이름. 되돌리면 바뀐다. */
+    ruinsName: () => hooks.name,
+    /** 전차가 밟고 있는 둘레의 무너진 건물. 목록 전체가 옛것이어도 전차가 선 자리의 건물은 다시 서지 않게 한다. */
+    ruinsNear(x, z) {
+      const tiles = {}, models = [];
+      for (const b of field.near(x, z, 20, around)) if (!b.isDeck && hooks.fallen.get(b.tile.id)?.has(b.id)) { (tiles[b.tile.id] ??= []).push(b.id); if (b.special) models.push(b.key); }
+      return { tiles, models };
+    },
     keepRuins: view.keepTile,
     trim() {
       if (!view.aimed) view.aim(camera);
@@ -154,7 +163,7 @@ export function wireRuins(renderer, world) {
       const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers);
       tile.houses = [...buildings, ...covers].map(item => {
         const old = book.find(tile, item.id) ?? book.recall(tile, item);
-        if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); book.regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
+        if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); if (old.state === 'ruined') bare.push(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
         if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }
         if (walls.open(b)) {
@@ -164,6 +173,12 @@ export function wireRuins(renderer, world) {
         place(b);
         return b;
       });
+    },
+    /** 새로 선 조각의 잔해를 (x, z)에서 먼 것부터 놓는다. 잔해 자리가 모자라면 먼저 놓은 것부터 거두므로 가까운 것이 남는다. */
+    layRuins(x, z) {
+      bare.sort((a, b) => (b.x - x) ** 2 + (b.z - z) ** 2 - (a.x - x) ** 2 - (a.z - z) ** 2);
+      for (const b of bare) book.regrow(b);
+      bare.length = 0;
     },
     closeBuildings(tile) {
       queue.flush(tile);

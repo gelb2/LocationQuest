@@ -380,6 +380,7 @@ test('무너지는 도중에 닫힌 조각은 기록이 붙들지 않고, 다시
     const again = { ...tile, state: 'built', owned: new Map(), houses: undefined };
     field.tiles.set(tile.id, again);
     field.openBuildings(again);
+    field.layRuins(0, 0);
     assert.equal(again.houses[0], house);
     assert.ok(house.tile === again && house.state === 'ruined' && house.rubbleMesh);
   }

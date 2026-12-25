@@ -53,6 +53,9 @@ function watch() {
   const { setItem } = Storage.prototype, { replaceState } = history;
   Storage.prototype.setItem = function (key, value) { window.writes.push({ at: performance.now(), key: String(key), bytes: String(value).length }); return setItem.call(this, key, value); };
   history.replaceState = function (...args) { window.writes.push({ at: performance.now(), key: 'history' }); return replaceState.apply(this, args); };
+  // 전투 중 15초마다 하는 저장(battle/on-page/keeper.js).
+  const repeat = window.setInterval;
+  window.setInterval = function (act, ms, ...rest) { if (ms === 15000 && /document\.hidden/.test(String(act))) window.periodic = act; return repeat.call(this, act, ms, ...rest); };
   const seen = () => {
     if ([...document.querySelectorAll('[data-loading]:not([hidden]) .boot-loading')].some(node => node.checkVisibility({ visibilityProperty: true }))) window.veils++;
     requestAnimationFrame(seen);
@@ -70,6 +73,12 @@ const state = () => page.evaluate(() => {
   return { foes: field.foesLeft(), waves: field.waves.checkpoint(field.clock), ruins: Object.entries(ruins.tiles).flatMap(([tile, ids]) => ids.map(id => tile + '|' + id)).sort(),
     standing: [...field.tiles.values()].flatMap(tile => (tile.houses ?? []).filter(b => b.state !== 'intact').map(b => b.key + ':' + b.state + ':' + Boolean(b.rubbleMesh))).sort(), clock: field.clock, wave: field.waves.number, seed: field.seed, at: [tankRoot.position.x, tankRoot.position.z], geometries: renderer.info.memory.geometries, sound: window.sound.states(), veils: window.veils, origin: performance.timeOrigin };
 });
+/** `at` 둘레 150m에서 무너졌다고 적힌 건물과, 그 가운데 잔해가 한 조각이라도 빠진 건물. 궤도로 밀어낸 조각(false)은 빠진 것이 아니다. */
+const rubbleNear = at => page.evaluate(([x, z]) => {
+  const { field, hooks } = window.__battle, whole = ({ scraps = [] } = {}) => scraps.length > 0 && !scraps.includes(null);
+  const near = [...field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => hooks.fallen.get(b.tile.id)?.has(b.id) && Math.hypot(b.x - x, b.z - z) < 150);
+  return { fallen: near.map(b => b.key).sort(), lost: near.filter(b => !whole(b.rubbleMesh?.userData)).map(b => b.key).sort() };
+}, at);
 const troubles = report.troubles = [];
 report.missing = [];
 /** 전투가 설 때까지 기다린다. 화면 오류가 나온 뒤 25초 안에 서지 않으면 그 까닭을 적고 끝낸다. */
@@ -133,28 +142,31 @@ const noteMore = more => page.evaluate(more => {
     hooks.fallen.get(tile).add('gis_buildings/' + (11110000000000 + i) + ':0');
   }
 }, more);
-/** 저장 한 번의 크기와 시간. */
+/** 전투 중 15초마다 하는 저장을 그대로 100번 불러 크기와 시간을 잰다. 만들기와 쓰기를 나눠 적어 오래 걸린 한 번의 까닭을 남긴다. */
 const saving = () => page.evaluate(async () => {
-  // 전투가 저장할 때 부르는 것과 같은 셋을 다시 읽는다. `__battle.recoveryStart` 는 전투를 열 때 한 번 읽은 값이다.
-  const { field } = window.__battle, left = () => ({ ...window.__battle.recoveryStart, foes: field.foesLeft(), waves: field.waves.checkpoint(field.clock), ruins: field.ruinsLeft() });
-  const times = [], counts = 100;
-  let size = 0;
-  // 실제 저장은 15초에 한 번이라 이어서 쓰지 않고 띄운다. Safari의 시계는 1ms 단위라 평균도 함께 본다.
-  for (let i = 0; i < counts; i++) {
-    const at = performance.now(), text = JSON.stringify(left());
-    localStorage.setItem('lq:check-size', text);
-    times.push(performance.now() - at); size = text.length;
-    await new Promise(done => setTimeout(done, 50));
-  }
-  localStorage.removeItem('lq:check-size');
-  times.sort((a, b) => a - b);
-  const { foes, ruins, waves } = left(), ms = value => +value.toFixed(3);
-  return { length: size, added: JSON.stringify({ foes, ruins, waves }).length, ruins: Object.values(ruins.tiles).reduce((sum, ids) => sum + ids.length, 0), foes: foes.length,
-    meanMs: ms(times.reduce((sum, value) => sum + value, 0) / counts), medianMs: ms(times[counts / 2]), p95Ms: ms(times[Math.ceil(counts * .95) - 1]), mostMs: ms(times[counts - 1]) };
+  const counts = 100, rows = [], put = Storage.prototype.setItem, make = JSON.stringify;
+  let writing = 0, making = 0, size = 0;
+  Storage.prototype.setItem = function (key, value) { const at = performance.now(); put.call(this, key, value); writing += performance.now() - at; size += value.length; };
+  JSON.stringify = function (...args) { const at = performance.now(), text = make.apply(this, args); making += performance.now() - at; return text; };
+  try {
+    // 실제 저장은 15초에 한 번이라 이어서 쓰지 않고 띄운다. Safari의 시계는 1ms 단위라 평균도 함께 본다.
+    for (let i = 0; i < counts; i++) {
+      const heap = performance.memory?.usedJSHeapSize;
+      writing = making = size = 0;
+      const at = performance.now();
+      window.periodic();
+      rows.push({ turn: i, ms: performance.now() - at, making, writing, size, freedKB: heap && Math.max(0, Math.round((heap - performance.memory.usedJSHeapSize) / 1024)) });
+      await new Promise(done => setTimeout(done, 50));
+    }
+  } finally { Storage.prototype.setItem = put; JSON.stringify = make; }
+  const ms = value => +value.toFixed(3), times = rows.map(row => row.ms).sort((a, b) => a - b), short = ({ turn, ms: all, making, writing, freedKB }) => ({ turn, ms: ms(all), making: ms(making), writing: ms(writing), freedKB });
+  const list = window.__battle.field.ruinsLeft();
+  return { length: rows.at(-1).size, listLength: make(list).length, ruins: Object.values(list.tiles).reduce((sum, ids) => sum + ids.length, 0),
+    meanMs: ms(times.reduce((sum, value) => sum + value, 0) / counts), medianMs: ms(times[counts / 2]), p95Ms: ms(times[Math.ceil(counts * .95) - 1]), mostMs: ms(times.at(-1)), slowest: [...rows].sort((a, b) => b.ms - a.ms).slice(0, 5).map(short) };
 });
 let held;
 /** 앱을 내린다. 그 순간 그리기가 멈추므로 이때 읽은 전투가 저장한 전투다. */
-const away = async () => { await page.evaluate(() => window.hide(true)); held = await state(); };
+const away = async () => { await page.evaluate(() => window.hide(true)); held = await state(); held.near = await rubbleNear(held.at); };
 const back = () => page.evaluate(() => window.hide(false));
 
 /** 화면이 살아 있는 두 길과 저장 횟수. */
@@ -197,7 +209,7 @@ async function again() {
     const loaded = page.waitForEvent('domcontentloaded', { timeout: 60000 });
     await back(); await loaded; await running();
   });
-  Object.assign(lost, { held, first: await firstFoes() });
+  Object.assign(lost, { held, first: await firstFoes(), near: await rubbleNear(held.at) });
   const rebuilt = await page.evaluate(() => [...window.__battle.field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => b.state === 'ruined').map(b => Boolean(b.rubbleMesh?.userData.scraps.some(Boolean) || b.rubbleMesh?.userData.cuts.length)));
   report.rebuilt = { ruined: rebuilt.length, shown: rebuilt.filter(Boolean).length };
   console.log('다시 선 잔해', JSON.stringify(report.rebuilt), '받은 것', report.noted ?? 0);
@@ -206,7 +218,7 @@ async function again() {
     const address = page.url();
     await away(); await page.goto('about:blank'); await page.goto(address, { waitUntil: 'domcontentloaded' }); await running();
   });
-  Object.assign(dropped, { held, first: await firstFoes() });
+  Object.assign(dropped, { held, first: await firstFoes(), near: await rubbleNear(held.at) });
   for (const row of [lost, dropped]) {
     judge(() => assert.ok(row.after.wave - row.held.wave <= 1, row.name + ': 웨이브가 건너뛰었다'));
     // 앱을 내린 뒤 멈춘 화면의 적이 그대로 선다.
@@ -218,6 +230,9 @@ async function again() {
     judge(() => assert.ok(row.off.every(off => off < 3), row.name + ': 적의 자리가 다르다'));
     const again = row.held.ruins.filter(key => !row.after.ruins.includes(key));
     judge(() => assert.deepEqual(again, [], row.name + ': 무너진 건물이 다시 섰다 ' + again.slice(0, 3)));
+    const had = row.held.near.fallen, has = had.filter(key => row.near.fallen.includes(key) && !row.near.lost.includes(key));
+    console.log(row.name, '전차 둘레 150m의 무너진 건물', had.length, '다시 연 뒤 잔해가 온전한 것', has.length);
+    judge(() => assert.equal(has.length, had.length, row.name + ': 가까운 잔해가 빠졌다 ' + had.filter(key => !has.includes(key)).slice(0, 3)));
     for (const key of report.toppled) judge(() => assert.ok(row.after.standing.includes(key + ':ruined:true'), row.name + ': 잔해가 없다 ' + key));
     judge(() => assert.equal(row.after.seed, row.held.seed, row.name + ': 다른 전투를 열었다'));
   }

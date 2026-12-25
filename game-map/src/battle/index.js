@@ -466,7 +466,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
-      return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };
+      return recoveryStart({ escort: escortLeft ?? squad?.checkpoint(), field, tank: tankRoot, argos, navigation, debrief });
     },
     /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
     abortSortie() { return debrief.abort(); },

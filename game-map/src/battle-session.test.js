@@ -1,4 +1,5 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+import { hooks as mapHooks } from './battle/hooks.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -41,7 +42,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   const tiles = new Map([[1, { id: 1 }], [2, { id: 2 }]]);
   const field = { tiles, ready: true }, released = [];
   const before = () => {};
-  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]), carried: new Map([['1|2', false]]), lostCars: new Map([[1, new Set([3])]]) };
+  const hooks = { opened: before, closed: before, fallen: new Map([[1, 2]]), carried: new Map([['1|2', false]]), name: '첫', forget: mapHooks.forget, lostCars: new Map([[1, new Set([3])]]) };
   const session = await prepareBattleSession(async scope => {
     ownTileHooks(scope, hooks, field);
     hooks.opened = () => {};
@@ -59,6 +60,7 @@ test('일시 복귀에는 조각을 유지하고 전투 종료 때 한 곳이 �
   assert.equal(tiles.size, 0);
   assert.equal(field.ready, false);
   assert.equal(hooks.fallen.size + hooks.carried.size, 0);
+  assert.notEqual(hooks.name, '첫', '끝난 전투의 목록을 다음 전투가 쓰지 않는다');
   assert.equal(hooks.lostCars.size, 0);
   assert.equal(hooks.opened, before);
   assert.equal(hooks.closed, before);

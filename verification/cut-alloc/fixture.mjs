@@ -88,6 +88,7 @@ export async function battle(extra) {
     const tile = { id, offset: [0, 0], state: 'built', replaced: new Set(), terrainAt: () => 0, data: { structures: { buildings } } };
     field.tiles.set(id, tile);
     field.openBuildings(tile);
+    field.layRuins(0, 0);
     return tile;
   }
   /** 화면에 서 있는 삼각형 전체. 같은 입력이면 같은 값이어야 한다. 어느 칸에 몇 토막으로 나눠 담았는지는 보지 않는다. */

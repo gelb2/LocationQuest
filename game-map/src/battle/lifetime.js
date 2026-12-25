@@ -34,7 +34,7 @@ export function ownTileHooks(lifetime, hooks, field) {
     finally {
       tiles.clear();
       hooks.fallen.clear();
-      hooks.carried.clear();
+      hooks.forget();
       hooks.lostCars.clear();
       names.forEach((name, index) => { hooks[name] = before[index]; });
     }

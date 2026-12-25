@@ -59,20 +59,21 @@ const quiet = new Proxy(function () {}, { get: (own, key) => key === Symbol.iter
 const run = given => new Function('scope', `with (scope) {${source}}`)(new Proxy(given, { has: () => true, get: (own, key) => key === Symbol.unscopables ? undefined : key in own ? own[key] : quiet, set: () => true }));
 
 /** 화면을 다시 연다: 저장을 받고, 지도가 조각을 세우고, 전투가 이어받는다. */
-function open(t, saved) {
+function open(t, saved, at = [0, 0]) {
   for (const key of Object.keys(field)) delete field[key];
   // 벽의 금은 이 구간 앞에서 먼지와 함께 만든다(battle/dust.js).
   Object.assign(field, { clock: 0, wallCracks: wallCracks([new THREE.Mesh()]) });
   const closing = [], lifetime = { defer: act => closing.push(act) };
-  t.after(() => { while (closing.length) closing.pop()(); });
+  const close = () => { while (closing.length) closing.pop()(); };
+  t.after(close);
   hooks.recall(saved);
   const tile = { id: '-13_-2', offset: [0, 0], data: { structures: { buildings: items } }, replaced: new Set(hooks.fallen.get('-13_-2')), state: 'built', group: new THREE.Group(), terrainAt: () => 0, owned: new Map() };
   hooks.opened(tile);
   const material = () => new THREE.MeshStandardMaterial(), mats = { facades: Array.from({ length: 16 }, material), roofTile: {}, bridge: material() };
   const world = { mats, frame: { size: 512, half: 256, at: () => '' }, ground: () => 0, props: { drop() {} }, inDrawReach: () => true, again() {} };
   batches.beginPreparation();
-  run({ Object, wireField, renderer: {}, world, start: { at: [0, 0], yaw: 0 }, prepared: undefined, lifetime, field, batches, charredMaterials: { scrap: new THREE.BoxGeometry(), [Symbol.iterator]: function* () {} } });
-  return { tile, ruined: tile.houses.filter(b => b.state === 'ruined') };
+  run({ Object, wireField, renderer: {}, world, start: { at, yaw: 0 }, prepared: undefined, lifetime, field, batches, charredMaterials: { scrap: new THREE.BoxGeometry(), [Symbol.iterator]: function* () {} } });
+  return { tile, close, ruined: tile.houses.filter(b => b.state === 'ruined') };
 }
 const chosen = items.slice(0, 3).map(({ id }) => id);
 
@@ -80,9 +81,34 @@ for (const count of [0, 3, items.length]) test(`무너진 건물 ${count}채를 
   const ids = items.slice(0, count).map(({ id }) => id);
   const { ruined } = open(t, { tiles: { '-13_-2': ids }, models: [] });
   assert.deepEqual(ruined.map(b => b.id), ids);
-  // 뒤에 놓은 잔해가 앞의 자리를 이어 쓸 만큼 많아도 마지막 건물의 파편은 남는다.
-  for (const b of ruined.slice(-3)) assert.ok(b.rubbleMesh.userData.scraps.some(Boolean), b.id);
   assert.deepEqual(Object.values(field.ruinsLeft().tiles).flat().sort(), [...ids].sort());
+});
+
+const whole = b => { const { scraps } = b.rubbleMesh.userData; return scraps.length > 0 && scraps.every(Boolean); };
+// 조각의 가운데와 네 귀퉁이. 건물이 적힌 차례와 상관없이 가까운 것이 남아야 한다.
+for (const at of [[0, 0], [-200, -200], [200, 200], [-200, 200], [200, -200]]) test(`잔해 자리가 모자라면 먼 잔해부터 거둔다. (${at})에 선 전차 둘레 150m의 잔해는 조각 하나도 빠지지 않는다`, t => {
+  const { ruined } = open(t, { tiles: { '-13_-2': items.map(({ id }) => id) }, models: [] }, at);
+  const near = ruined.filter(b => Math.hypot(b.x - at[0], b.z - at[1]) < 150);
+  assert.ok(near.length > 30, '가까운 건물 ' + near.length);
+  assert.ok(ruined.some(b => !whole(b)), '자리가 모자란 판이어야 한다');
+  assert.deepEqual(near.filter(b => !whole(b)).map(b => b.id), [], '둘레 ' + near.length + '채');
+});
+
+test('목록이 옛것이라 건물이 다시 서도, 전차가 선 자리에서 무너진 건물은 잔해로 남아 전차가 끼지 않는다', t => {
+  const { ruined, close } = open(t, { name: '첫', tiles: { '-13_-2': items.map(({ id }) => id) }, models: [] });
+  // 큰 건물 한가운데에 선 전차. 그 건물이 서 있으면 궤도가 벽 안에 놓인다.
+  const under = ruined.filter(b => field.gap(b, b.x, b.z) === 0).sort((a, b) => b.w * b.d - a.w * a.d)[0], at = [under.x, under.z];
+  const place = JSON.parse(JSON.stringify({ ruinsName: field.ruinsName(), ruinsNear: field.ruinsNear(...at) }));
+  assert.equal(place.ruinsName, '첫');
+  assert.ok(place.ruinsNear.tiles['-13_-2'].includes(under.id));
+  assert.ok(JSON.stringify(place).length < 3000, JSON.stringify(place).length + '자');
+  const later = { name: place.ruinsName, ...place.ruinsNear };
+  close();
+  const { tile, ruined: again } = open(t, later, at), standing = tile.houses.filter(b => b.state === 'intact' && !b.over);
+  assert.ok(standing.length > 1000, '나머지는 다시 선다');
+  assert.ok(again.some(b => b.id === under.id));
+  // 전차의 몸(반지름 6.2m)에 닿는 건물이 없다.
+  assert.deepEqual(standing.filter(b => field.gap(b, ...at) < 6.2).map(b => b.id), []);
 });
 
 test('이번 지도에 없는 건물과 상한 값은 그것만 빼고 연다', t => {
