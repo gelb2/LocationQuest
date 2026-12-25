@@ -37,7 +37,7 @@ function street(t) {
   tankRoot.position.x = tankRoot.position.z = 1e5;
   wireDrivers();
   const data = { manifest: { bounds: [-240, -240, 240, 240] }, street: { fences: [] },
-    mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
+    surface: { water: [] }, mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
   const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) });
   let made = steps.next();
   while (!made.done) made = steps.next();
