@@ -7,7 +7,7 @@ import { outOfReach, streamRequests } from './tile-stream.js';
  * `ground` 는 조각 지도가 맡는 일이다. far: 먼 땅을 그 자리에 맞춘다 / details·plans: 거리 소품과 고운 평면도 / renew: 짓지 못한 조각을 처음부터 받게 한다. */
 export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, direct, gaze, signal, closed, ground }) {
   const { open, close, renew, requestTile, grow, arrive, queuePieces, busy } = ground;
-  let at, ids = [], viewing = false;
+  let at, turn = 0, ids = [], viewing = false;
   const around = point => frame.around(point.x, point.z, reach).map(({ id }) => id);
   /** 한 번 받고 짓는다. 다 된 조각의 수를 돌려준다. */
   function work(wanted, target, covered) {
@@ -26,11 +26,12 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
     }
     return ready;
   }
-  /** 칸이 없으면 멀리 있는 조각을 놓고 연다. */
+  /** 칸이 없으면 보는 자리에서 가장 먼 조각을 놓고 연다. 모두 가까워도 하나는 놓는다. 놓지 않으면 출발지가 끝내 열리지 않는다. */
   function openAt(id) {
     if (tiles.has(id) || open(id)) return;
-    let farthest, distance = frame.size * 2;
+    let farthest, distance = -1;
     for (const tile of tiles.values()) {
+      if (ids.includes(tile.id)) continue;
       const away = Math.hypot(tile.offset[0] - eye.x, tile.offset[1] - eye.z);
       if (away > distance) { farthest = tile; distance = away; }
     }
@@ -86,7 +87,9 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
     },
     /** 전차가 설 조각 하나를 연다. */
     async stand([x, z], progress, until = signal, covered = false) {
-      const id = at = frame.at(x, z);
+      const id = at = frame.at(x, z), own = ++turn;
+      // 다른 출발지를 고르면 앞자리의 둘레는 더 붙들지 않는다.
+      if (!ids.includes(id)) ids = [];
       renew(id);
       try {
         while (!tiles.get(id)?.buildingAt || busy(tiles.get(id))) {
@@ -99,7 +102,7 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
           grow(performance.now() + (covered ? 12 : 5), true, covered);
           await new Promise(resolve => setTimeout(resolve, covered ? 1 : 45));
         }
-      } finally { at = undefined; }
+      } finally { if (own === turn) at = undefined; } // 늦게 끝난 앞자리는 뒤에 고른 출발지를 놓지 않는다.
     },
   };
 }

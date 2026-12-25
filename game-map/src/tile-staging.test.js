@@ -1,0 +1,49 @@
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { tileStaging } from './world-real/tile-staging.js';
+
+const size = 960, idOf = (x, z) => Math.floor(x / size) + '_' + Math.floor(z / size);
+const frame = { size, at: idOf, middle: id => id.split('_').map(n => (Number(n) + .5) * size), around: (x, z) => [{ id: idOf(x, z) }] };
+
+/** 칸이 `count` 개인 지도. 연 조각은 `steps` 번 지으면 선다. 눈은 0_0 한가운데에 있다. */
+function town(count, steps = 3) {
+  const tiles = new Map(), slots = Array.from({ length: count }, () => ({ tile: undefined })), closed = [];
+  const open = id => {
+    const slot = slots.find(each => !each.tile);
+    if (!slot) return false;
+    const tile = { id, slot, offset: frame.middle(id), state: 'fetching', left: steps, planned: false };
+    slot.tile = tile;
+    tiles.set(id, tile);
+    return true;
+  };
+  const close = tile => { closed.push(tile.id); tile.slot.tile = undefined; tiles.delete(tile.id); };
+  const grow = () => { for (const tile of tiles.values()) if (tile.left && !--tile.left) Object.assign(tile, { state: 'built', planned: true, terrainAt: () => 0, buildingAt: () => 0 }); };
+  const ground = { open, close, grow, renew() {}, requestTile() {}, arrive() {}, queuePieces() {}, busy: tile => tile.left > 0, far() {}, details() {}, plans() {} };
+  const staging = tileStaging({ index: { tiles: new Proxy({}, { get: () => ({}) }) }, frame, tiles, slots, eye: { x: size / 2, z: size / 2 }, reach: 440, fetching: 4, direct: false,
+    gaze: { inView: () => true, through: () => work => work() }, closed: () => false, ground });
+  return { staging, tiles, open, closed };
+}
+const soon = () => AbortSignal.timeout(1500);
+
+test('칸이 모두 가까운 조각으로 차 있어도 출발지 조각을 연다', async () => {
+  const { staging, tiles, open, closed } = town(4);
+  for (const id of ['0_0', '1_0', '0_1', '1_1']) open(id);
+  await staging.stand([size * 5.5, size * 5.5], () => {}, soon());
+  assert.ok(tiles.get('5_5').buildingAt);
+  assert.deepEqual(closed, ['1_1'], '보는 자리에서 가장 먼 조각 하나만 내준다');
+});
+
+test('늦게 끝난 앞자리가 뒤 자리의 우선권을 지우지 않는다', async () => {
+  const { staging } = town(4, 1e9);
+  const until = new AbortController();
+  const first = staging.stand([size * .5, size * .5], () => {}, until.signal), rest = new AbortController();
+  const second = staging.stand([size * 5.5, size * 5.5], () => {}, rest.signal);
+  until.abort();
+  await assert.rejects(first);
+  const kept = staging.at;
+  rest.abort();
+  await assert.rejects(second);
+  assert.equal(kept, '5_5');
+  assert.equal(staging.at, undefined);
+});

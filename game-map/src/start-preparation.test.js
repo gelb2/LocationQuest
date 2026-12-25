@@ -65,17 +65,45 @@ test('앞서 고른 자리의 늦은 답과 실패는 새 자리의 상태를 �
 
 test('새로 고르면 하던 준비를 끊고, 그것이 끝난 뒤에 새 자리만 짓는다', async () => {
   const log = [], ends = {};
-  const queue = startQueue(async (signal, name) => {
+  const queue = startQueue(async (signal, { name }) => {
     log.push(name + ' 시작');
     await new Promise(resolve => { ends[name] = resolve; signal.addEventListener('abort', resolve); });
     if (signal.aborted) { log.push(name + ' 끊김'); signal.throwIfAborted(); }
     log.push(name + ' 끝');
   });
-  const first = queue.begin('가'), lost = assert.rejects(first, { name: 'AbortError' });
+  const first = queue.begin({ at: [0, 0], name: '가' }), lost = assert.rejects(first, { name: 'AbortError' });
   await settle();
-  const second = queue.begin('나'), skipped = assert.rejects(second, { name: 'AbortError' }), third = queue.begin('다');
+  const second = queue.begin({ at: [0, 0], name: '나' }), skipped = assert.rejects(second, { name: 'AbortError' }), third = queue.begin({ at: [0, 0], name: '다' });
   await lost; await skipped; await settle();
   ends.다();
   await third;
   assert.deepEqual(log, ['가 시작', '가 끊김', '다 시작', '다 끝']);
+});
+
+test('투입은 같은 자리를 짓던 일을 이어받고, 다른 자리면 그 일을 거둔 뒤에 시작한다', async () => {
+  const log = [];
+  let end;
+  const queue = startQueue(async (signal, { at }) => {
+    log.push(at.join() + ' 시작');
+    await new Promise(resolve => { end = resolve; signal.addEventListener('abort', () => setTimeout(resolve, 5)); });
+    log.push(at.join() + (signal.aborted ? ' 거둠' : ' 끝'));
+    signal.throwIfAborted();
+  });
+  const here = { at: [1, 2] }, there = { at: [3, 4] };
+  queue.begin(here);
+  await settle();
+  assert.equal(queue.done(here), false);
+  const same = queue.take({ at: [1, 2] });
+  end();
+  assert.equal(await same, true);
+  assert.equal(queue.done(here), true);
+  assert.equal(queue.done(there), false);
+  assert.deepEqual(log, ['1,2 시작', '1,2 끝'], '같은 자리를 새로 시작하지 않는다');
+
+  const dropped = assert.rejects(queue.begin(here), { name: 'AbortError' });
+  await settle();
+  assert.equal(await queue.take(there), false);
+  assert.deepEqual(log.slice(2), ['1,2 시작', '1,2 거둠'], '거둔 뒤에야 넘긴다');
+  assert.equal(queue.done(here), false);
+  await dropped;
 });
