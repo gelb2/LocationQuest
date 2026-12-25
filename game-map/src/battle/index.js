@@ -35,6 +35,7 @@ import { battleStorage } from '../shared/storage.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
+import { tankSpot } from './tank-spot.js';
 import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
@@ -292,7 +293,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
   const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
-  const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
+  const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
     camera.lookAt(late.camTarget);
@@ -407,24 +408,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   aimCamera();
   rehearse();
   await gunCamera.warm(prepare);
-  function position(spot, pose) {
-    if (spot) {
-      // 고가를 고르는 기준 높이다. 앞 회차의 높이가 남으면 고가 밑의 길에서 투입해도 고가 위에 놓인다. 강 위의 길은 다리뿐이다.
-      tankRoot.position.y = field.water(...spot.at) === 1 ? 1e5 : field.land(...spot.at);
-      field.placeTank(spot);
-      late.steeringPolicy.reset();
-      late.camTarget.copy(late.tgtLook).add(tankRoot.position);
-      field.redeployRoads();
-      field.navigation.replan(false);
-    }
-    if (pose) {
-      heading.set(...pose.offset).normalize();
-      late.camPitch = Math.max(.36, Math.min(1.15, Math.asin(heading.y)));
-      late.tgtPitch = .36;
-    }
-    late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y);
-    aimCamera();
-  }
 
   let operation;
   const battle = {
@@ -478,7 +461,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
       unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
-    position,
+    position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
