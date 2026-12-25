@@ -1,6 +1,6 @@
 // 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 시작을 예약한 때부터 종료 알림까지 한 자리를 쓴다. 반복음도 포함한다. 다른 소리에 밀려난 소리는 자리를 바로 내놓고 0.12초 동안 여분 자리에서 잦아든다.
-export const MAX_EFFECT_SOURCES = 48;
+export const MAX_EFFECT_SOURCES = 47;
 /** 밀려난 소리가 0.12초 동안 잦아드는 여분 자리. 전체 상한에 넣지 않는다. */
 const FADING_SOURCES = 8;
 export const EFFECT_GAP_MS = 50;

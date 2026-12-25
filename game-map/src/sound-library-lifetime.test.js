@@ -90,17 +90,17 @@ test('한 이름의 오래된 소리를 순서대로 한 번씩 교체하고 잔
   clean();
 });
 
-test('총 48개에서 더 낮은 우선순위만 차례로 교체한다', t => {
+test('총 47개에서 더 낮은 우선순위만 차례로 교체한다', t => {
   const { lib, define, sources, active, clean } = fixture(t);
-  define('ambient', { maxVoices: 48, priority: 6 });
+  define('ambient', { maxVoices: 47, priority: 6 });
   define('peer', { maxVoices: 2, priority: 6 });
-  for (let i = 0; i < 48; i++) lib.play('ambient');
+  for (let i = 0; i < 47; i++) lib.play('ambient');
   assert.equal(lib.play('peer'), true);
-  assert.equal(sources.length, 48);
+  assert.equal(sources.length, 47);
   lib.play('WaterEnter');
   lib.play('WaterExit');
-  assert.equal(sources.length, 50);
-  assert.equal(active().length, 48);
+  assert.equal(sources.length, 49);
+  assert.equal(active().length, 47);
   assert.deepEqual(sources.slice(0, 2).map(s => s.stops), [[10.12], [10.12]]);
   assert.ok(sources.slice(2).every(s => !s.stops.length));
   for (const source of sources) source.end();
