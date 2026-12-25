@@ -604,7 +604,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
   }
   const overlapped = e => {
     const p = e.root.position;
-    for (const o of enemies) if (o !== e && o.alive && o.kind !== 'air' && Math.hypot(o.root.position.x - p.x, o.root.position.z - p.z) < body) return true;
+    for (const o of enemies) if (o !== e && o.alive && o.kind !== 'air' && Math.hypot(o.root.position.x - p.x, o.root.position.z - p.z) < body && Math.abs(o.root.position.y - p.y) < 4) return true;
     return false;
   };
   function sameEnd(a, b) {
@@ -721,7 +721,7 @@ export function wireRoads(world, worker, resumeWave, reopen) {
     let front;
     const through = passing(nav);
     for (const o of enemies) {
-      if (o === e || o === through || !o.alive || o.kind === 'air') continue;
+      if (o === e || o === through || !o.alive || o.kind === 'air' || Math.abs(o.root.position.y - p.y) > 4) continue; // 다리 위와 아래
       const dx = o.root.position.x - p.x, dz = o.root.position.z - p.z, d = Math.hypot(dx, dz);
       if (d < spacing && (dx * Math.sin(want) + dz * Math.cos(want)) / (d || 1) > .6 && ahead(nav, o)) { front = o; break; }
     }

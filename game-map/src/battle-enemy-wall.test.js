@@ -160,6 +160,17 @@ for (const start of [111866, 286084]) test(`넓은 길에 몰린 여덟 대가 �
   assert.ok(longest < 13, `${longest.toFixed(1)}초 동안 못 움직였다`);
   assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
 });
+test('다리 위의 적은 바로 아래 땅에 선 적을 앞차로 보지 않는다', () => {
+  town({ ...straight, tank: [0, 190] });
+  Object.assign(field, { height: (x, z, y = 0) => y > 10 ? 20 : 0 });
+  tankRoot.position.y = 20;
+  const above = enemy('heavy', 0, 0, 0), below = enemy('heavy', 0, 24, 0, { stationary: true });
+  above.root.position.y = 20;
+  run(20, 30);
+  assert.ok(above.root.position.z > 30 && Math.abs(above.root.position.x) < 4, `${above.root.position.x.toFixed(1)}, ${above.root.position.z.toFixed(1)} 까지 갔다`);
+  assert.equal(above.nav.aside.length, 0, '아래에 선 적을 비켜 갔다');
+  assert.equal(below.root.position.y, 0);
+});
 test('길 끝에 온 적들은 한 자리에 겹치지 않고 줄을 선다', () => {
   town(straight);
   for (let i = 0; i < 5; i++) enemy(i % 2 ? 'light' : 'heavy', -1.4, 120 - i * 14, 0);
