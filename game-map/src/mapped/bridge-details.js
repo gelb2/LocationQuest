@@ -1,8 +1,10 @@
 import { containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
+import { sections } from './viaducts.js';
 
 export const railTop = 1.155;
 export const deckThickness = .82;
+const reach = 6, step = 1; // 고가 끝을 뻗는 길이와 상판과의 높이 차(m)
 
 const pointAt = (a, b, fraction) => [
   a[0] + (b[0] - a[0]) * fraction,
@@ -22,9 +24,15 @@ export function bridgePavingRing(links) {
   return [...ring, ring[0]];
 }
 
-/** 차도의 중심선과 난간을 비울 폭의 절반. */
-export const drivingLines = roads => roads.filter(road => !roadIsFootpath(road)).flatMap(({ centerlines, widthM }) =>
-  (centerlines ?? []).filter(line => line.length > 1).map(line => ({ line, half: (widthM ?? 6) / 2 + .5 })));
+/** 차도의 중심선과 난간을 비울 폭의 절반. 상판에 붙는 고가는 두 끝을 6m 뻗어 적고, 높이 `y` 가 같은 상판의 난간만 연다. */
+export const drivingLines = (roads, strips = []) => [...roads.filter(road => !roadIsFootpath(road)).flatMap(({ centerlines, widthM }) =>
+  (centerlines ?? []).filter(line => line.length > 1).map(line => ({ line, half: (widthM ?? 6) / 2 + .5 }))), ...strips.filter(strip => !strip.foot && strip.p.length > 1).flatMap(strip => {
+  const rows = sections(strip);
+  return [[rows[1], rows[0]], [rows.at(-2), rows.at(-1)]].map(([before, { l, r, y }]) => {
+    const from = pointAt(before.l, before.r, .5), end = pointAt(l, r, .5), long = Math.hypot(end[0] - from[0], end[1] - from[1]) || 1;
+    return { line: [from, end, [end[0] + (end[0] - from[0]) / long * reach, end[1] + (end[1] - from[1]) / long * reach]], half: Math.hypot(l[0] - r[0], l[1] - r[1]) / 2, y };
+  });
+})];
 
 /** `from`에서 `end`로 가던 길을 더 뻗은 점. 조각(960m) 경계에서 잘린 길은 경계 밖의 난간까지 20m, 그 밖에는 3m다. */
 const beyond = (from, end) => {
@@ -41,7 +49,8 @@ export function openRails(bridge, runs, lines) {
   return runs.flatMap(run => {
     const { start, end } = run, length = size(run), ux = (end[0] - start[0]) / length, uz = (end[1] - start[1]) / length;
     const across = Math.abs(ux * axis[0] + uz * axis[1]) < .6, gaps = [];
-    for (const { line, half } of lines) {
+    for (const { line, half, y } of lines) {
+      if (y !== undefined && Math.abs(y - bridge.deckY) > step) continue;
       const ends = containsPoint(bridge, line[0]) || containsPoint(bridge, line.at(-1));
       // 상판 끝 바로 앞에서 끊겨 적힌 차도도 그 끝의 난간을 연다.
       const path = across || line.some(point => point.some(value => Math.abs(Math.abs(value) - 480) < 1)) ? [beyond(line[1], line[0]), ...line, beyond(line.at(-2), line.at(-1))] : line;
