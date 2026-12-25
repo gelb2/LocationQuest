@@ -47,3 +47,16 @@ test('호위전차가 물에 들고 날 때 그 자리에서 우리 전차와 �
   sound.splash(true, { x: 3 }); sound.splash(false, { x: 9 });
   assert.deepEqual(played, [['WaterEnter', 3], ['WaterExit', 9]]);
 });
+
+test('거둬진 도하 반복음은 물에 있는 동안 다시 건다', () => {
+  const loops = [];
+  const transit = transitAudio({
+    play: () => true,
+    loop() { let gone = false; const handle = { stop: () => { gone = true; }, ended: () => gone }; loops.push(handle); return handle; },
+  });
+  transit.step(true); transit.step(true);
+  assert.equal(loops.length, 1);
+  loops[0].stop(); // 소리 장치를 새로 만들며 거둔 상태
+  transit.step(true); transit.step(true);
+  assert.equal(loops.length, 2);
+});
