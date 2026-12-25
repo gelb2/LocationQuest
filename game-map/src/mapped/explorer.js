@@ -149,7 +149,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       candidate.light(day.sun(next));
       if (boot?.looking) return prepareEntry(candidate, signal);
       if (first && next === '3d' && !modes.battle) return prepareBattle(candidate, signal, left);
-      return first && Promise.all([together.launch, together.starts, together.flat, music]);
+      return first && Promise.all([together.operation, together.files, together.launch, together.starts, together.flat, music]);
     },
     placed(candidate, { places: { landmarks } }) {
       if (candidate.mode?.battleReady) field.guard.ready();
@@ -201,10 +201,10 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   function coming({ next, first, tiled, index, signal }) {
     if (!first || !chrome || boot?.looking) return;
     // 탐색 주소로 연 지도는 로딩에서 전투까지 준비한다. 작전 지도 자료는 작업 스레드가 만들므로 지도와 함께 시작한다.
-    const battle = tiled && !modes.battle;
-    together = { battle,
-      operation: battle && seoul ? plan.ready(index, signal) : undefined,
-      files: battle ? Promise.all([prefetch.battle(signal), prefetch.ambience()]) : undefined,
+    // 전투 주소도 같다. 전투에서 나와 다시 투입할 때 작전 자료를 새로 받거나 길을 새로 셈하지 않는다.
+    together = { battle: tiled && !modes.battle,
+      operation: tiled && seoul ? plan.ready(index, signal) : undefined,
+      files: tiled ? Promise.all([prefetch.battle(signal), prefetch.ambience()]) : undefined,
       // 작전 화면에서 고르는 출발지 12곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
       starts: seoul ? prefetch.starts(signal) : undefined,
       // 2D 단추와 걷는 길이 쓸 지금 구역의 자료.

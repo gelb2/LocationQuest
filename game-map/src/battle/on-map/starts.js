@@ -5,6 +5,7 @@ import { startQueue } from '../start-preparation.js';
 /** 작전 화면에서 고른 출발지를 투입할 때 할 준비까지 마쳐 둔다. 다른 곳을 고르거나 작전 화면을 닫으면 그만둔다. */
 export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, cameras, flight, session, spots, warmth }) {
   const wish = new Vector3(), queue = startQueue(build);
+  let ear;
   signal?.addEventListener('abort', queue.stop, { once: true });
   lifetime.defer(queue.stop);
 
@@ -24,15 +25,16 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
       await new Promise(resolve => setTimeout(resolve, 32));
     }
   }
-  async function build(until, start, ids, progress) {
-    if (!session.prepared) await warmth.load(start);
+  async function build(until, start, ids, tell) {
+    const step = () => ear?.(), progress = part => { tell(part); ear?.(part); };
+    if (!session.prepared) await warmth.load(start, undefined, step);
     until.throwIfAborted();
     const { prepared } = session;
     if (!flight.now) {
       await world.prepareBattle(start.at, progress, until);
       until.throwIfAborted();
       prepared.position(start, cameras.state);
-      await warmth.staged();
+      await warmth.staged(step, until, false);
       return;
     }
     await landed(until, ids, progress);
@@ -49,6 +51,18 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
       const spot = spots.point(at, wish), ids = flight.aim(spot), start = { at: [spot.x, spot.z], yaw: Math.PI };
       if (!session.prepared) warmth.load(start).catch(() => {});
       return queue.begin(start, ids, progress);
+    },
+    /** 이 작전의 출발지를 다 지어 두어 바로 투입할 수 있는지. */
+    ready: operation => queue.done(spots.planned(operation)),
+    /** 투입이 미리 짓던 일을 이어받는다. 기다리는 동안 나아간 몫을 `heard` 로 듣는다. */
+    async take(start, heard) {
+      ear = heard;
+      try {
+        const kept = await queue.take(start);
+        if (kept) return;
+        if (flight.now) flight.dropAim();
+        else world.releaseBattleView();
+      } finally { ear = undefined; }
     },
     clear() {
       queue.stop();
