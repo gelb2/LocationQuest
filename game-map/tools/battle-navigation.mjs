@@ -20,6 +20,7 @@ import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
 import { deckLine } from './deck-line.mjs';
 import { leadOff, partFloors } from './lead-off.mjs';
+import { lowRails } from './low-rails.mjs';
 import { underDeck } from '../src/battle/deck-gap.js';
 import { river } from '../src/battle/han.js';
 import { isLasting } from '../src/battle/strip-shape.js';
@@ -72,6 +73,13 @@ for (const city of ['gwangju', 'seoul']) {
     if (soils.size > 24) soils.delete(soils.keys().next().value);
     return found;
   };
+  // 고가 선로는 조각 경계를 넘어 뻗으므로 도시 전체를 한 번에 읽는다. 선로로 바꾼 다리 면(drop)은 찻길이 아니다.
+  const railUrl = id => new URL(`../src/world-real/rail-decks/${id}.json`, root), rails = city === 'seoul' ? Object.fromEntries(Object.keys(index.tiles).filter(id => existsSync(railUrl(id))).map(id => [id, read(railUrl(id))])) : {};
+  const underLow = lowRails(Object.entries(rails).flatMap(([id, { strips }]) => {
+    const [dx, dz] = tileOf(id).map(at => (at + .5) * size * 100);
+    return strips.map(strip => ({ ...strip, p: strip.p.map(([lx, lz, rx, rz, ...rest]) => [lx + dx, lz + dz, rx + dx, rz + dz, ...rest]) }));
+  }));
+  let low = 0;
   for (const [id, entry] of Object.entries(index.tiles)) {
     const layer = name => read(new URL(`tiles/${id}/${name}-${entry.layers[name][0].slice(0, 12)}.json`, base)).data;
     const [col, row] = tileOf(id), ox = (col + .5) * size, oz = (row + .5) * size;
@@ -89,8 +97,8 @@ for (const city of ['gwangju', 'seoul']) {
     const soilAt = (x, z) => { const u = Math.floor(x / size + .5), v = Math.floor(z / size + .5); return soilOf(`${col + u}_${row + v}`)(x - u * size, z - v * size); };
     const around = { mobility: { bridges: overhead.flatMap(it => it.bridges) }, viaducts: { strips: overhead.flatMap(it => it.strips) } };
     const levels = tileFloors(around, soilAt), floorsAt = tileFloors(around, soilAt, 0), heightOf = (x, z, floor) => floor ?? levels(x, z).at(-1).y;
-    const hidden = new Set(made?.hide.map(id => 'osm/way/' + id));
-    const decks = bridges.filter(b => keep(b) && !b.stones && !hidden.has(b.sourceId) && !/(철교|철도|육교)/.test(b.name ?? ''));
+    const hidden = new Set(made?.hide.map(id => 'osm/way/' + id)), dropped = new Set(rails[id]?.drop);
+    const decks = bridges.filter(b => keep(b) && !b.stones && !hidden.has(b.sourceId) && !dropped.has(b.sourceId ?? b.id) && !/(철교|철도|육교)/.test(b.name ?? ''));
     const high = (scene.viaducts?.strips ?? []).filter(s => !s.foot && !s.rail).map(strip => sections(strip));
     const raised = high.flatMap(rows => rows.slice(1).map((b, i) => {
       const a = rows[i];
@@ -122,6 +130,15 @@ for (const city of ['gwangju', 'seoul']) {
         if (topOf.has(deck.id)) heights.get(a).push(topOf.get(deck.id));
       }
     }
+    /** 두 길목 사이에서 전차가 밟는 높이. 두 끝이 땅이면 땅이고, 아니면 두 끝을 이은 높이에 가장 가까운 바닥이다. */
+    const footOf = (a, b) => {
+      const soil = net.floors[a].every(floor => floor === land) && net.floors[b].every(floor => floor === land), from = heightOf(...net.nodes[a], net.floors[a][0]), to = heightOf(...net.nodes[b], net.floors[b][0]);
+      return (x, z, t) => {
+        const list = floorsAt(x - ox, z - oz), y = from + (to - from) * t;
+        return soil ? list.at(-1).y : list.reduce((best, it) => Math.abs(it.y - y) < Math.abs(best - y) ? it.y : best, y === y ? Infinity : list.at(-1).y);
+      };
+    };
+    const shut = (a, b) => { const [p, q] = [a, b].map(i => [net.nodes[i][0] + ox, net.nodes[i][1] + oz]), yes = underLow(p, q, footOf(a, b)); if (yes) low++; return yes; };
     for (let a = 0; a < at.length; a++) {
       const [ax, az] = net.nodes[a];
       if (Math.abs(ax) >= size / 2 - 8 || Math.abs(az) >= size / 2 - 8) edgeEnds.add(at[a]);
@@ -135,17 +152,17 @@ for (const city of ['gwangju', 'seoul']) {
           else if (mainRiver(x, z)) { kind = -1; break; }
           else if (waterAt(x, z) && kind < 3) kind = 2;
         }
-        if (kind >= 0) link(at[a], at[b], kind);
+        if (kind >= 0 && !shut(a, b)) link(at[a], at[b], kind);
       }
     }
     // Connect opposite banks only where the sampled line crosses water once.
-    const banks = at.map((a, i) => [a, net.nodes[i], net.floors[i]]).filter(([, [x, z], floors]) =>
+    const banks = at.map((a, i) => [a, net.nodes[i], net.floors[i], i]).filter(([, [x, z], floors]) =>
       floors.includes(land) && !waterAt(x, z) && [[18, 0], [-18, 0], [0, 18], [0, -18]].some(([dx, dz]) => waterAt(x + dx, z + dz)));
     for (let i = 0; i < banks.length; i++) {
-      const [a, [ax, az]] = banks[i];
+      const [a, [ax, az], , from] = banks[i];
       let best, least = 160;
       for (let j = i + 1; j < banks.length; j++) {
-        const [b, [bx, bz]] = banks[j], length = Math.hypot(bx - ax, bz - az);
+        const [b, [bx, bz], , to] = banks[j], length = Math.hypot(bx - ax, bz - az);
         if (length < 12 || length >= least) continue;
         let wet = 0, first = 0, last = 0, valid = true;
         const count = Math.ceil(length / 4);
@@ -155,6 +172,7 @@ for (const city of ['gwangju', 'seoul']) {
           if (waterAt(x, z)) { wet++; first ||= k; last = k; }
         }
         if (!valid || wet < 3 || last - first + 1 !== wet || first * length / count > 24 || (count - last) * length / count > 24) continue;
+        if (shut(from, to)) continue;
         best = b; least = length;
       }
       if (best !== undefined) link(a, best, 2);
@@ -184,13 +202,14 @@ for (const city of ['gwangju', 'seoul']) {
     for (let i = 0, bare = 0; i <= n; i++) if ((bare = topAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n) ? 0 : bare + 1) > 4) return false;
     return true;
   };
+  const joinLow = (a, b) => { const [p, q] = [a, b].map(i => [nodes[i * 2], nodes[i * 2 + 1]]), from = heights.get(a)[0], to = heights.get(b)[0], yes = underLow(p, q, (x, z, t) => from + (to - from) * t); if (yes) low++; return yes; };
   const cells = new Map(), cell = 36, key = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
   for (const [a, name] of ends) {
     const x = nodes[a * 2], z = nodes[a * 2 + 1];
     for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) {
       for (const [b, other] of cells.get(key(x + u * cell, z + v * cell)) ?? []) {
         const gap = Math.hypot(x - nodes[b * 2], z - nodes[b * 2 + 1]);
-        if (gap <= (name && name === other ? 36 : 3) && (gap <= 3 || carries(x, z, nodes[b * 2], nodes[b * 2 + 1])) && heights.get(a).some(y => heights.get(b).some(other => Math.abs(y - other) < underDeck + .15 * gap))) link(a, b, name && name === other ? 1 : 0);
+        if (gap <= (name && name === other ? 36 : 3) && (gap <= 3 || carries(x, z, nodes[b * 2], nodes[b * 2 + 1])) && heights.get(a).some(y => heights.get(b).some(other => Math.abs(y - other) < underDeck + .15 * gap)) && !joinLow(a, b)) link(a, b, name && name === other ? 1 : 0);
       }
     }
     const address = key(x, z);
@@ -216,11 +235,11 @@ for (const city of ['gwangju', 'seoul']) {
     const [k, px, pz] = best, [a, b, kind] = links.slice(k, k + 3), on = point(Math.round(px), Math.round(pz), y);
     heights.set(on, [...heights.get(on) ?? [], y]);
     if (on !== a && on !== b) { links[k + 1] = on; link(on, b, kind); }
-    link(from, on, 1);
+    if (!joinLow(from, on)) link(from, on, 1);
   }
   const out = gzipSync(encodeRoads({ grid: [index.grid.west, index.grid.north], nodes, links, water }), { level: 9 });
   if (city === 'seoul' && out.length > 1_000_000) throw new Error('서울 도로망이 1MB를 넘습니다.');
   mkdirSync(new URL('navigation/', base), { recursive: true });
   writeFileSync(new URL('navigation/roads.bin.gz', base), out);
-  console.log(city, nodes.length / 2, links.length / 3, out.length);
+  console.log(city, nodes.length / 2, links.length / 3, out.length, '낮은 고가 선로 밑에서 뺀 길', low);
 }
