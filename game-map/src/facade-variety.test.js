@@ -1,14 +1,14 @@
 // 정본: [거리별로 그리는 것](../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group } from 'three';
+import { Color, Group } from 'three';
 import { assembleBuildingDetails } from './world-real/building-details.js';
-import { facadePropSteps, propStride, shapes } from './world-real/facade-props.js';
+import { facadePropSteps, propStride, shapes, tintOf } from './world-real/facade-props.js';
 import { GeometryBatch } from './world-real/geometry.js';
 import { frontsOf, signSpots } from './world-real/ground-floor.js';
-import { drain } from './world-real/steps.js';
 import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 import { bayOf, exteriorOf, groundPresets, presets, skinOf, windows } from './world-real/factory/exterior.js';
+import { drain } from './world-real/steps.js';
 
 const ring = [[0, 0], [12, 0], [12, 9], [0, 9], [0, 0]], box = { ring, holes: [] };
 const wallBytes = (seed, apartment) => {
@@ -32,6 +32,31 @@ test('벽마다 다른 번호를 싣고 아파트 표시는 그대로 둔다', (
 
 const home = id => ({ id, source: 'gis_buildings', use: '단독주택', floors: 3, heightM: 9.6, ring, holes: [], settings: { facade: { preset: 'brick-red' } } });
 const many = Array.from({ length: 400 }, (_, i) => home('gis_buildings/11140000' + (i * 37 + 100000)));
+
+test('돌 테두리는 벽돌과 회벽 계열에만 두르고, 창틀은 외벽 목록의 색 그대로다', () => {
+  const ringed = new Set(['brick', 'long-brick', 'stucco', 'stucco-line']);
+  for (const preset of ['brick-red', 'brick-long-white', 'stucco-ivory', 'render-white', 'tile-beige', 'mosaic-white', 'granite-white', 'concrete-bare']) {
+    const item = { ...many[0], baseY: 0, settings: { facade: { preset } } }, { finish, trim, frame } = exteriorOf(item);
+    const lists = drain(facadePropSteps([item], new Set(), () => false, { ground: () => -1, built: () => undefined, street: () => undefined })), [used, bare] = ringed.has(finish) ? ['frame', 'rim'] : ['rim', 'frame'];
+    assert.ok(lists[used].length > 0, `${preset}: ${used}`);
+    assert.equal(lists[bare].length, 0, `${preset}: ${bare}`);
+    assert.equal(lists[used][propStride - 1], tintOf(new Color(used === 'frame' ? trim : frame)), preset);
+  }
+});
+
+test('띠창은 칸마다 틀을 두르지 않고, 창턱과 윗틀이 유리의 아래와 위에 붙는다', () => {
+  for (const preset of ['office-band', 'stone-dark', 'louver-gray', 'metal-silver']) {
+    const item = { ...many[0], baseY: 0, settings: { facade: { preset } } }, { rect } = windows.find(({ id }) => id === exteriorOf(item).window);
+    const lists = drain(facadePropSteps([item], new Set(), () => false, { ground: () => -1, built: () => undefined, street: () => undefined }));
+    assert.equal(lists.frame.length + lists.rim.length, 0, preset);
+    assert.ok(lists.band.length > 0 && lists.fin.length > 0, preset);
+    const storey = item.heightM / item.floors, foot = [0, 1, 2].map(row => 3 * storey * (1 - (row * 42 + rect.y + rect.height) / 128));
+    for (let at = 0; at < lists.band.length; at += propStride) {
+      assert.ok(foot.some(y => Math.abs(y - lists.band[at + 1]) < .01), `${preset} 창턱 ${lists.band[at + 1]}`);
+      assert.ok(Math.abs(lists.band[at + 5] - 3 * storey * rect.height / 128) < .01, `${preset} 띠 높이 ${lists.band[at + 5]}`);
+    }
+  }
+});
 
 test('쌍창 건물은 네 가지 창으로 갈리고, 그림 자리와 창틀 자리가 같은 값을 쓴다', () => {
   const kinds = new Map();

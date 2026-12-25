@@ -16,7 +16,7 @@ import { keepThin, orderThin } from './thin-parts.js';
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
 // A band of glass across a whole storey gets a sill and a head over the wall's length and mullions on its painted frames.
-export const propKinds = { frame: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
+export const propKinds = { frame: 70, rim: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
 const casting = new Set(['hood', 'unit']);
 // 터치 기기는 빈 자리를 그리지 않고 찬 개수만 보낸다.
 // Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
@@ -74,6 +74,13 @@ export const shapes = {
     box(out, [-FRAME.outer, FRAME.outer], [FRAME.top, 1.02], [0, .11], .96);
     box(out, [-.95, .95], [-.05, .008], [0, .15], 1.04);
     box(out, [-.028, .028], [0, FRAME.top], [0, .028], .5, 'top bottom');
+  }),
+  // 돌 테두리가 없는 벽의 금속 틀: 유리 가장자리에 붙은 네 변과 가운데 문설주.
+  rim: () => geometryOf(out => {
+    for (const side of [-1, 1]) box(out, side < 0 ? [-FRAME.inner - .05, -FRAME.inner + .012] : [FRAME.inner - .012, FRAME.inner + .05], [0, FRAME.top], [0, .035], .95, 'top bottom');
+    box(out, [-FRAME.inner - .05, FRAME.inner + .05], [FRAME.top - .008, FRAME.top + .03], [0, .035], .95, 'left right');
+    box(out, [-FRAME.inner - .05, FRAME.inner + .05], [-.03, .012], [0, .05], 1, 'left right bottom');
+    box(out, [-.022, .022], [0, FRAME.top], [0, .025], .85, 'top bottom');
   }),
   // Bars over the glass, standing off the wall.
   guard: () => geometryOf(out => {
@@ -133,7 +140,7 @@ const guardColours = ['#e6e6e0', '#b8bcbc', '#3f5a4c', '#2b2d2e'].map(hex => new
 const railColours = ['#2b2d2e', '#e2e2dc', '#5b4a3c', '#43494c'].map(hex => new THREE.Color(hex));
 const pipeColours = ['#8d9192', '#c9bfa8', '#4f5253', '#d9d6cc'].map(hex => new THREE.Color(hex));
 const unitColours = ['#e3e4df', '#d6d7d1', '#ece8dc', '#c9cbc6'].map(hex => new THREE.Color(hex));
-const residential = /주택/, stone = new THREE.Color('#dedad0'), metal = new THREE.Color('#8c9396');
+const residential = /주택/;
 
 /** The streets a wall can look onto, for `facadePropSteps`. */
 export const streetIndex = data => areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
@@ -173,7 +180,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   // 생성 함수 안에서 돌면 최적화가 늦어 좌표마다 수를 새로 담는다. 건물 하나의 일은 보통 함수로 둔다.
   function building(item) {
     if (replaced.has(item.id) || item.heightM < 2.6 || item.roof === 'hanok') return;
-    const palette = paletteOf(item), ribbon = palette.pattern === 'glass';
+    const palette = paletteOf(item);
     const seed = hashId(item.id), { count, height } = storeys(item), roofY = item.baseY + item.heightM, year = item.year ?? 0, floors = item.floors || count;
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
@@ -181,6 +188,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const facade = item.settings?.facade ? skinOf(item) : undefined;
     const skinned = facade ? { kind: kindById(facade.exterior.window), bay: bayOf(item, facade.exterior), apartment: facade.skin[3] === 1 } : undefined;
     if (skinned && !skinned.kind.rect) return;
+    // 띠창과 커튼월은 층마다 이어진 유리다. 창턱과 윗틀은 그 유리의 아래와 위에 붙는다(설정이 없는 건물의 그림은 27과 7).
+    const ribbon = palette.pattern === 'glass' || skinned?.kind.id === 'ribbon', [foot, head] = skinned ? [skinned.kind.rect.y + skinned.kind.rect.height, skinned.kind.rect.y] : [27, 7];
     const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
     // Walls with a shop front or the pillars of a raised villa have no windows on the ground floor; nor does a door.
@@ -198,8 +207,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     }
     // 기단이 1층 창을 가린 건물이다.
     const closed = Boolean(skinned) && coversGlass(item, skinned.kind.rect);
-    // Stone sills and lintels, paler than the wall so the windows read at a distance; a ribbon's frames are its own metal.
-    const frameTint = ribbon ? tintScratch.set(palette.frame).lerp(metal, .35) : tintScratch.set(palette.trim).lerp(stone, .6);
+    // 돌 테두리는 외벽 목록의 trim 색, 금속 틀은 frame 색 그대로다. 벽돌과 회벽 계열이 아닌 벽에는 돌 테두리 없이 얇은 금속 틀을 단다(표현 규칙).
+    const ringed = !facade || /brick|stucco/.test(facade.exterior.finish), frameTint = tintScratch.set(ribbon || !ringed ? palette.frame : palette.trim);
     const signs = signSpots(item, fronts, ground);
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
@@ -220,7 +229,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         const wx = wall.x(wall.length / 2, .6), wz = wall.z(wall.length / 2, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity, floor = ground(wx, wz);
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
-          const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
+          const bottom = level(item, height, storey - turn, row * 42 + foot), top = level(item, height, storey - turn, row * 42 + head);
           if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shut.length || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
@@ -245,11 +254,11 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
             if (storey === 0 && (closed || shut.some(([a, b]) => a < centre && centre < b) || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
-              if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
+              if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + foot), 1, level(item, height, block, row * 42 + head) - level(item, height, block, row * 42 + foot), frameTint);
               continue;
             }
             const pane = paneOf(storey);
-            put('frame', wall, centre, bottom, part, tall, frameTint);
+            put(ringed ? 'frame' : 'rim', wall, centre, bottom, part, tall, frameTint);
             // Guards on the low windows of older houses; brick walls already paint them on every other column.
             const painted = palette.pattern === 'brick' && column % 2 === 0;
             if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, part, tall, guardColours[pane % guardColours.length]);
@@ -296,7 +305,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
 export const facadeCapacity = counted.capacity;
 
 /** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
-export const gwangjuFacadeCapacity = { frame: 7304, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
+export const gwangjuFacadeCapacity = { frame: 7304, rim: 8, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
 
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
