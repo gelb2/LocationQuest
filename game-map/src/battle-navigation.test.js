@@ -284,6 +284,19 @@ test('한쪽 궤도만 물가에 걸리면 물 쪽으로 기울어 떠 있지 �
   assert.deepEqual({ ...fordLean(over(3), createFord(), trackSeats, p, 0) }, { pitch: 0, roll: 0 }, '물에 들지 않았으면 기울지 않는다');
 });
 
+test('둑으로 올라서는 동안 땅의 비탈과 물가 기울이기를 겹쳐 더하지 않는다', () => {
+  // 차체 가운데가 막 둑에 올랐다. 물에서 나온 뒤 1.5초 동안은 기울이기가 남아 있다.
+  const bank = { deckAt: () => undefined, waterDepth: x => x > -1 ? -1 : 1.6, height: x => x > -1 ? 22.8 : 18.4 };
+  const ford = { ...createFord(), phase: .95, wet: false, surface: 20 }, p = { x: 0, y: 20, z: 0 };
+  const lean = (pitch, roll) => ({ ...fordLean(bank, ford, trackSeats, p, 0, pitch, roll) }), alone = lean(0, 0).roll;
+  assert.ok(alone > .25);
+  for (const slope of [.1, alone, .5]) assert.ok(Math.abs(slope + lean(0, slope).roll - Math.max(slope, alone)) < 1e-9, `비탈 ${slope} 에서 둘 가운데 큰 쪽만큼만 기운다`);
+  assert.equal(lean(0, -.2).roll, alone, '비탈이 반대쪽이면 그대로 더한다');
+  const source = readFileSync(new URL('../../game-mode/src/tank/stance.js', import.meta.url), 'utf8'), seat = readFileSync(new URL('./battle/roads/seat.js', import.meta.url), 'utf8');
+  assert.match(source, /field\.fordLean\(slopePitch, slopeRoll\)/);
+  assert.match(seat, /fordLean\(field, ford, e\.feet, p, yaw, slopePitch, slopeRoll\)/);
+});
+
 test('모의 주행이 떼어 쓰는 stance.js 의 높이 계산은 건네받은 이름만으로 지도 전투에서 돈다', () => {
   // verification/drive/world.mjs 가 같은 두 줄 사이를 잘라 돌린다.
   const source = readFileSync(new URL('../../game-mode/src/tank/stance.js', import.meta.url), 'utf8');

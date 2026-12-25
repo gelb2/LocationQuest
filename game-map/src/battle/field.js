@@ -107,7 +107,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
   };
   field.tankSpeed = () => fordPace(ford);
   field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
-  field.fordLean = () => fordLean(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y);
+  field.fordLean = (pitch, roll) => fordLean(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
   field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
   /** `spot.y` 는 전투를 이을 때 적어 둔 전차의 높이다. 겹쳐 지나는 다리와 길 가운데 있던 쪽을 고른다. */
   field.placeTank = (spot = start) => {

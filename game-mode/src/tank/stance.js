@@ -33,11 +33,13 @@ export function seatTank(dt) {
   }
   if (field.ready) targetGroundY = field.fordHeight(targetGroundY, dt);
   const dry = field.ready && field.ford.wet ? 1 - field.ford.phase : 1;
+  const slopePitch = dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
+  const slopeRoll  = dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
   // 물가에 한쪽만 걸리면 물 쪽으로 기운다(battle/ford.js). 주포는 기운 만큼 더 숙이고 든다(weapons/main-aim.js).
-  const lean = field.ready ? field.fordLean() : undefined;
+  const lean = field.ready ? field.fordLean(slopePitch, slopeRoll) : undefined;
   tankRoot.userData.leanDeg = lean ? Math.hypot(lean.pitch, lean.roll) * 180 / Math.PI : 0;
-  const targetSlopePitch = (lean ? lean.pitch : 0) + dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
-  const targetSlopeRoll  = (lean ? lean.roll : 0) + dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
+  const targetSlopePitch = slopePitch + (lean ? lean.pitch : 0);
+  const targetSlopeRoll  = slopeRoll + (lean ? lean.roll : 0);
 
   const suspAlpha = 1 - Math.exp(-dt * 9.5);
   if (typeof tankRoot.userData.surfY !== 'number') {

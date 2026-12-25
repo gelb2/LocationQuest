@@ -72,12 +72,13 @@ export function fordHold(field, ford, seats, p, yaw, pitch, roll) {
 }
 
 export const fordTilt = .35, fordDraft = .5;
-const lean = { pitch: 0, roll: 0 }, slope = (rise, reach) => Math.max(-fordTilt, Math.min(fordTilt, Math.atan2(rise, reach)));
+const lean = { pitch: 0, roll: 0 }, beyond = (tilt, ground) => tilt * ground > 0 ? Math.sign(tilt) * Math.max(0, Math.abs(tilt) - Math.abs(ground)) : tilt, slope = (rise, reach) => Math.max(-fordTilt, Math.min(fordTilt, Math.atan2(rise, reach)));
 /**
  * 물가에 걸친 차체의 기울기. 좌우와 앞뒤를 따로 보고, 마른 땅이 받치지 않는 쪽 궤도는 수면에 `fordDraft` 만큼 잠긴다.
+ * 둑의 비탈이 이미 같은 쪽으로 기울인 만큼(`pitch`, `roll`)은 뺀다. 올라서는 동안 같은 둑을 두 번 세지 않는다.
  * 기울이지 않으면 접점 하나만 걸려도 차체가 그 높이에 평평하게 떠 있다. 돌려주는 객체는 다음 부름이 다시 쓴다.
  */
-export function fordLean(field, ford, seats, p, yaw) {
+export function fordLean(field, ford, seats, p, yaw, pitch = 0, roll = 0) {
   lean.pitch = lean.roll = 0;
   if (!ford.phase) return lean;
   bankField = field; bankY = p.y + 1;
@@ -90,6 +91,6 @@ export function fordLean(field, ford, seats, p, yaw) {
     x0 = Math.min(x0, lx); x1 = Math.max(x1, lx); z0 = Math.min(z0, lz); z1 = Math.max(z1, lz);
   }
   const blend = fordBlend(ford.phase);
-  lean.pitch = blend * slope(back - front, z1 - z0); lean.roll = blend * slope(right - left, x1 - x0);
+  lean.pitch = beyond(blend * slope(back - front, z1 - z0), pitch); lean.roll = beyond(blend * slope(right - left, x1 - x0), roll);
   return lean;
 }
