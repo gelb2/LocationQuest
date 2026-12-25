@@ -4,7 +4,9 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { bldDmgMat, debrisGeo, exposedCoreMat, rebarGeo, rebarMat, rubbleMat, winMat } from '../../../game-mode/src/world/buildings.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { buildingStyle, hashId } from '../mapped/spatial.js';
+import { hashId } from '../mapped/spatial.js';
+import { wallOf } from '../world-real/factory/exterior.js';
+import { isPilotis } from '../world-real/factory/pilotis.js';
 import { bindPiece, eachPiece, releaseCuts } from './cut.js';
 import { clearedKey } from './ground.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
@@ -19,7 +21,7 @@ export function ruinRubble(mats, paint) {
   const bend = new Float64Array(6);
   const helper = new THREE.Object3D();
   let groundParts;
-  const wallNames = ['position', 'normal', 'uv', 'rim'], at = [0, 0, 0];
+  const wallNames = ['position', 'normal', 'uv', 'rim'], skinNames = ['skin', 'tint', 'trim'], at = [0, 0, 0];
   /** 잔해를 치우고 자리를 돌려준다. */
   function clear(b) {
     if (!b.rubbleMesh) return;
@@ -40,8 +42,12 @@ export function ruinRubble(mats, paint) {
     // 벽의 꼭짓점은 작업 자리에 바로 적는다.
     const work = battleWork(), mark = work.mark(), wall = work.open();
     for (const name of wallNames) wall[name] = work.buffers[name];
+    const { skin, style } = wallOf(item, mats.facades);
+    if (skin) for (const name of skinNames) wall[name] = work.buffers[name];
+    const open = isPilotis(item);
     let next = wall.first;
-    for (let i = 1; i < ring.length; i++) {
+    // 필로티는 1층에 벽이 없다. 기둥과 보, 떨어진 벽 조각만 남는다.
+    for (let i = open ? ring.length : 1; i < ring.length; i++) {
       const [ax, az] = ring[i - 1], [bx, bz] = ring[i], span = Math.hypot(bx - ax, bz - az);
       if (span < 1.2) continue;
       const dx = (bx - ax) / span, dz = (bz - az) / span, bays = Math.max(1, Math.round(span / 2.4)), width = span / bays;
@@ -63,6 +69,7 @@ export function ruinRubble(mats, paint) {
             normal[to] = dz; normal[to + 1] = 0; normal[to + 2] = -dx;
             uv[next * 2] = u / facadeGrid.width; uv[next * 2 + 1] = y / floor / facadeGrid.rows;
             rim[to] = span - u; rim[to + 1] = 3; rim[to + 2] = .5;
+            if (skin) for (const name of skinNames) for (let part = 0; part < 4; part++) work.buffers[name][next * 4 + part] = skin[name][part];
           }
         }
         height = top;
@@ -71,10 +78,10 @@ export function ruinRubble(mats, paint) {
     const corners = next - wall.first;
     work.seal(wall, corners);
     at[0] = b.x; at[1] = b.baseY; at[2] = b.z;
-    eachPiece(wall, mats.facades[buildingStyle(item)], at, walls => {
+    eachPiece(wall, mats.facades[style], at, walls => {
       walls.position.set(at[0], at[1], at[2]);
       bindPiece(walls, null, grp.userData);
-    });
+    }, 'wall');
     work.rewind(mark);
     if (corners) skipId();
     const put = (geometry, mat, y, width, height, depth, tilt) => {
