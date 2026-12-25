@@ -44,11 +44,8 @@ test('전투 중 글이 바뀔 때 화면 전체를 다시 찾는 :has() 규칙�
   for (const rule of found) without(rule, /(?:body(?!:not\(\[data-battle\]\))[^ ]*|#battle-hud|#battle-display|#battle-log|#battle-hints|html[^ ]*|\.stage):has\((?!> #boot-template)/, rule);
 });
 
-test('로그·무전·말풍선은 제 상자 안에서 배치를 끝내고, 휴대폰은 보이는 줄만 그린다', () => {
-  const hud = plain(new URL('game-map/src/battle/argos/hud.css', root).pathname), page = plain(new URL('game-map/src/battle/battle.css', root).pathname);
-  assert.match(hud, /#battle-log \{[^}]*contain: layout style;/);
-  assert.match(hud, /#battle-log > div \{[^}]*overflow: hidden;[^}]*contain: layout paint style;/);
-  assert.match(hud, /:is\(#battle-ticker, #argos-talk\) \{ contain: layout style; \}/);
+test('휴대폰 로그는 보이는 줄만 그린다', () => {
+  const page = plain(new URL('game-map/src/battle/battle.css', root).pathname);
   // 줄 높이와 로그 높이로 센 줄 수가 숨기기 시작하는 줄과 같아야 한다.
   const heights = [...page.matchAll(/--battle-log-height: (\d+)px;/g)].map(match => Number(match[1])).filter(height => height < 100);
   const lines = [...page.matchAll(/\[data-device=phone\] #battle-log \{ line-height: (\d+)px; \}/g)].map(match => Number(match[1]));

@@ -14,8 +14,6 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
   overflow-wrap: anywhere;
 }
 #battle-log {
-  /* 바탕(::before)이 상자 밖까지 나가므로 칠하기는 안쪽 칸에만 가둔다. */
-  contain: layout style;
   white-space: pre-wrap;
   isolation: isolate;
 }
@@ -41,7 +39,6 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
   justify-content: end;
   max-height: inherit;
   overflow: hidden;
-  contain: layout paint style;
   transition: opacity 160ms;
 }
 #battle-log > div.fading { opacity: var(--log-age-4); transition: opacity 7s linear 3s; }
@@ -60,8 +57,6 @@ body[data-battle][data-device=phone] #battle-hud { --log-size: 10px; }
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-/* 흔들리는 글과 그림자, 꼬리가 상자 밖으로 나간다. 배치만 가둔다. */
-:is(#battle-ticker, #argos-talk) { contain: layout style; }
 #battle-ticker > :first-child { color: var(--battle-orange); font-size: 11px; margin-bottom: 3px; }
 #battle-ticker[data-effect=glitch] > :last-child {
   text-shadow: 2px 0 #d24f40, -2px 0 #97d3bd, 0 1px 4px #000;
