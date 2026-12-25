@@ -209,6 +209,21 @@ body[data-battle][data-device=phone] #argos-talk { max-width: min(440px, max(300
 @container (height < 340px) {
   body[data-battle][data-device=phone] #argos-talk { max-width: 370px; padding: 7px 18px 15px; line-height: 1.38; }
 }
+/* 휴대폰에서 전차 옆에 세운 말풍선. 전차 쪽 변은 옅어지지 않고 거기서 꼬리가 나온다. */
+body[data-battle][data-device=phone] #argos-talk[data-aside] { padding: 9px 10px 9px 14px; }
+body[data-battle][data-device=phone] #argos-talk[data-aside=right] { padding: 9px 14px 9px 10px; }
+#argos-talk[data-aside] .talk-title { flex-wrap: wrap; gap: 2px 10px; }
+#argos-talk[data-aside] .talk-title i { flex: 0 1 auto; flex-wrap: wrap; margin-top: .2em; }
+#argos-talk[data-aside]::before {
+  inset: 0 -10px 0 0;
+  background:
+    linear-gradient(90deg, transparent, #060b094c 12px) 0 0 / 100% 4px,
+    linear-gradient(90deg, transparent, #060b0998 12px) 0 4px / 100% 4px,
+    linear-gradient(90deg, transparent, var(--log-dark) 12px) 0 8px / 100% calc(100% - 8px);
+  background-repeat: no-repeat;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, calc(100% - 10px) calc(var(--talk-tail) - 9px), 100% var(--talk-tail), calc(100% - 10px) calc(var(--talk-tail) + 9px), calc(100% - 10px) 100%, 0 100%);
+}
+#argos-talk[data-aside=right]::before { inset: 0 0 0 -10px; scale: -1 1; }
 /* 말풍선 앞에 전차 위에서 한 칸씩 찼다가 줄어드는 전파 칸. */
 #argos-signal {
   position: fixed; left: 0; top: 0; z-index: 7; pointer-events: none; box-sizing: border-box;

@@ -7,7 +7,7 @@ import { readArgos } from './battle/argos/saved.js';
 import { createArgos } from './battle/argos/state.js';
 import { places } from './battle/argos/tables.js';
 import { journal } from './battle/argos/journal.js';
-import { holdTicker, seatBubble, slots } from './battle/argos/talk-bubble.js';
+import { asideWidth, holdTicker, seatAside, seatBubble, slots } from './battle/argos/talk-bubble.js';
 import { aloftRows, layPages, layTalk, signal, talkScore, talkTime, talkTrack, mind } from './battle/argos/talk.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
@@ -907,6 +907,32 @@ test('말풍선이 떠 있는 동안 티커가 길어지거나 닫혀도 자리�
   assert.equal(seat(0), start + 30);
   assert.equal(seat(0, true), start, '다음 말풍선은 두 줄 자리에서 시작한다');
   assert.equal(holdTicker({ ...none }, none, 45, true).bottom, 0, '티커가 한 번도 뜨지 않았다');
+});
+
+test('휴대폰의 말풍선은 전차 왼쪽에 서서 전차를 덮지 않고, 티커가 길어지거나 닫혀도 움직이지 않으며, 꼬리는 포탑을 가리킨다', () => {
+  // 갤럭시 가로 755x297 에서 잰 값이다. 전차가 도는 동안 꼭대기의 점은 352~404px, 왼쪽 끝은 255~312px 이다.
+  const none = { left: 0, right: 0, top: 0, bottom: 0 }, ticker = { left: 258, right: 617, top: 10, bottom: 55 };
+  const blocks = { ticker, feeds: { left: 679, top: 12, right: 743, bottom: 148 }, log: { left: 12, top: 10, right: 246, bottom: 66 }, fire: { left: 559, top: 149, right: 743, bottom: 279 }, panel: none,
+    breach: { left: 12, top: 122, right: 72, bottom: 182 }, gauge: { left: 12, top: 168, right: 92, bottom: 182 }, mode: { left: 184, top: 70, right: 228, bottom: 114 }, stick: { left: 12, top: 189, right: 102, bottom: 279 } };
+  const width = asideWidth(755, 297, blocks);
+  assert.ok(width >= 150 && width <= 160, String(width));
+  for (const [x, edge] of [[352, 255], [404, 312]]) {
+    const seat = {};
+    assert.ok(seatAside(seat, x, 57, 10.8, width, 150, 755, 297, blocks));
+    assert.ok(seat.left + width <= edge + 1, `전차 왼쪽 끝 ${edge} 말풍선 오른쪽 끝 ${seat.left + width}`);
+    assert.ok(seat.left > blocks.gauge.right && seat.top > blocks.mode.bottom && seat.top + 150 <= 297 - 4, JSON.stringify(seat));
+    assert.equal(seat.side, 'left');
+    assert.equal(seat.top + seat.tail, Math.round(57 + 7.5 * 10.8), '꼬리의 높이');
+    for (const bottom of [0, 40, 114, 174]) {
+      const now = {};
+      seatAside(now, x, 57, 10.8, width, 150, 755, 297, { ...blocks, ticker: { ...ticker, bottom } });
+      assert.deepEqual(now, seat, `티커 아래 끝 ${bottom}`);
+    }
+  }
+  // 타격 단추를 펴거나 낮은 화면에서 플레이어를 펴면 옆자리가 없어 전차 위로 돌아간다.
+  assert.equal(asideWidth(755, 297, { ...blocks, breach: { ...blocks.breach, right: 258 } }), 0);
+  assert.equal(seatAside({}, 380, 57, 10.8, width, 150, 755, 297, { ...blocks, breach: { ...blocks.breach, right: 258 } }), false);
+  assert.equal(asideWidth(755, 297, { ...blocks, panel: { left: 183, right: 487, top: 183, bottom: 289 } }), 0);
 });
 
 test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서 나온다', () => {
