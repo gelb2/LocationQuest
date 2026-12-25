@@ -26,22 +26,33 @@ function level(p, q, paths) {
   return same;
 }
 
-/** 상판에 그릴 차선 줄기. 긴 줄기부터 남기고, 남긴 줄기의 폭 안에 다시 놓이거나 30도 넘게 어긋난 부분은 뺀다. 차로 하나가 안 되는 2.5m보다 좁은 줄기도 뺀다. */
+/** 상판에 그릴 차선 줄기. 가장 넓은 줄기의 절반이 안 되는 옆 갈래는 뒤로 미루고, 긴 줄기부터 남긴다. 남긴 줄기의 폭 안에 다시 놓이거나 30도 넘게 어긋난 부분은 뺀다. 차로 하나가 안 되는 2.5m보다 좁은 줄기도 뺀다. */
 export function deckMarks(middles = []) {
-  const kept = [], paths = [];
-  for (const stretch of middles.filter(({ widthM }) => widthM >= narrowest).sort((a, b) => lengthOf(b.path) - lengthOf(a.path))) {
+  const kept = [], paths = [], main = Math.max(...middles.map(({ widthM }) => widthM)) / 2;
+  for (const stretch of middles.filter(({ widthM }) => widthM >= narrowest).sort((a, b) => (b.widthM >= main) - (a.widthM >= main) || lengthOf(b.path) - lengthOf(a.path))) {
     const { path, widthM, stops } = stretch, runs = [], longer = [...paths];
     const free = point => kept.every(other => beside(point, other.path) >= (other.widthM + widthM) / 2 - 1.5);
-    let run;
+    const pieces = [];
     for (let i = 1; i < path.length; i++) {
       const [a, b] = [path[i - 1], path[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)), at = k => k === n ? b : !k ? a : [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n];
       for (let k = 0; k < n; k++) {
-        const [p, q] = [at(k), at(k + 1)];
-        if (!free([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]) || !level(p, q, longer)) { run = undefined; continue; }
-        if (!run) runs.push(run = [p]);
-        else if (k) run.pop();
-        run.push(q);
+        const [p, q] = [at(k), at(k + 1)], open = free([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]);
+        pieces.push({ p, q, k, open, drawn: open && level(p, q, longer) });
       }
+    }
+    // 휘어 가는 줄기는 가운데만 어긋나 보인다. 양쪽을 남긴 줄기는 그 사이도 이어 그린다.
+    for (let i = 0; i < pieces.length; i++) {
+      if (pieces[i].drawn || !pieces[i - 1]?.drawn) continue;
+      let to = i;
+      while (pieces[to]?.open && !pieces[to].drawn) to++;
+      if (pieces[to]?.drawn) for (let k = i; k < to; k++) pieces[k].drawn = true;
+    }
+    let run;
+    for (const { p, q, k, drawn } of pieces) {
+      if (!drawn) { run = undefined; continue; }
+      if (!run) runs.push(run = [p]);
+      else if (k) run.pop();
+      run.push(q);
     }
     // 온전한 줄기는 그대로 쓰고, 잘린 끝에는 정지선을 긋지 않는다.
     const whole = runs.length === 1 && runs[0][0] === path[0] && runs[0].at(-1) === path.at(-1);

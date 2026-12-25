@@ -94,4 +94,9 @@ test('상판 옆에 같은 높이로 붙는 고가 끝의 난간을 열고, 높�
   assert.deepEqual(open([strip(-.2, 19.95)]), [[0, 45], [55, 100]]);
   assert.deepEqual(open([strip(-.2, 14)]), [[0, 100]]);
   assert.deepEqual(open([strip(-20, 20)]), [[0, 100]]);
+  // 끝이 상판에서 3m 안이면 열고, 5m 떨어져 사이가 비었으면 둔다.
+  assert.deepEqual(open([strip(-2, 20)]), [[0, 45], [55, 100]]);
+  assert.deepEqual(open([strip(-5, 20)]), [[0, 100]]);
+  // 상판 안에서 끝나는 고가는 난간을 지나는 폭만 연다.
+  assert.deepEqual(open([{ p: [[4000, -2000, 5000, -2000, 2000, 0], [6000, 1000, 7000, 1000, 2000, 0]] }]).map(run => run.map(Math.round)), [[0, 53], [63, 100]]);
 });
