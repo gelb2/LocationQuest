@@ -9,7 +9,7 @@ import * as de from './shared/copy/de.js';
 import * as moreEn from './shared/copy/explore/en.js';
 import * as moreJa from './shared/copy/explore/ja.js';
 import * as moreDe from './shared/copy/explore/de.js';
-import { placeName, speak } from './shared/copy/index.js';
+import { fill, placeName, speak } from './shared/copy/index.js';
 import { dayTimes } from './mapped/day-time.js';
 import courses from './explore/courses/courses.json' with { type: 'json' };
 
@@ -29,7 +29,9 @@ test('탐색 판 세 언어는 열쇠가 같고 한글이 없으며 자리표시
     for (const part of ['ui', 'names']) assert.deepEqual(Object.keys(pack[part]).sort(), Object.keys(moreEn[part]).sort(), tongue + ' ' + part);
     for (const [key, text] of [...Object.entries(pack.ui), ...Object.entries(pack.names)]) {
       assert.ok(text && !hangul.test(text), tongue + ' ' + key);
-      assert.deepEqual((text.match(/\{[A-Z]+\}/g) ?? []).sort(), (key.match(/\{[A-Z]+\}/g) ?? []).sort(), tongue + ' ' + key);
+      assert.deepEqual((text.match(/\{\w+\}/g) ?? []).sort(), (key.match(/\{\w+\}/g) ?? []).sort(), tongue + ' ' + key);
+      // 자리표마다 값을 넣으면 남는 자리표가 없다. 숫자가 든 {P95} 가 그대로 화면에 남았다(2026-12-26).
+      assert.doesNotMatch(fill(text, new Proxy({}, { get: () => '1' })), /\{\w+\}/, tongue + ' ' + key);
     }
   }
 });

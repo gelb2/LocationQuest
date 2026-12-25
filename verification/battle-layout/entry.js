@@ -586,6 +586,16 @@ window.rects = () => {
       if (over.size) clipped.push(`${element.id || element.className || element.dataset.touch} 위를 ${[...over].join('·')} 이(가) 덮음`);
     }
   }
+  // 멈춤 화면의 단추는 덮고 있는 조작판보다 위라야 한다. 746×420 에서 조종 원판의 손가락 자리가 "한국어"를 덮어 눌리지 않았다(2026-12-26).
+  if (shown($('#battle-command')) && $('#battle-command').hasAttribute('data-paused') && !shown($('#argos-archive'))) for (const button of document.querySelectorAll('#battle-command button, #battle-pause')) {
+    if (!shown(button) || getComputedStyle(button).pointerEvents === 'none') continue;
+    const box = button.getBoundingClientRect(), over = new Set();
+    for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5]]) {
+      const hit = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);
+      if (hit && !button.contains(hit)) over.add(hit.id || hit.className || hit.tagName);
+    }
+    if (over.size) clipped.push(`멈춤 화면의 ${button.textContent.trim() || button.id} 위를 ${[...over].join('·')} 이(가) 덮음`);
+  }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;
     if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('타격 단추 글 넘침 ' + button.textContent);

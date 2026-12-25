@@ -418,6 +418,8 @@ body[data-battle] #stick-zone {
 @container (height < 340px) {
   body[data-battle][data-device=phone] #stick-zone { height: calc(var(--battle-stick) + 16px); }
 }
+/* 명령·멈춤 메뉴는 조종 원판의 손가락 자리보다 위다. 같은 층이면 뒤에 선 원판이 아래 줄의 언어 단추를 덮는다. */
+body[data-battle][data-commanding] #stick-zone { z-index: 4; }
 body[data-battle] #stick-zone #stick-base {
   width: var(--battle-stick); height: var(--battle-stick);
   margin: calc(var(--battle-stick) / -2) 0 0 calc(var(--battle-stick) / -2);

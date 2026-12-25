@@ -35,7 +35,7 @@ export const spokenPack = () => pack;
 export const letterPace = () => tongue === 'en' || tongue === 'de' ? .55 : 1;
 
 export function fill(text, values) {
-  const filled = text.replace(/\{([A-Z]+)\}/g, (all, name) => values[name] ?? all);
+  const filled = text.replace(/\{([A-Z][A-Z0-9]*)\}/g, (all, name) => values[name] ?? all);
   // 값을 채운 줄도 혼잣말 갈래를 잇는다.
   if (isOwn(text)) own(filled);
   return filled;
