@@ -7,11 +7,12 @@ const swap = (text, from, to) => {
   return text.replace(from, to);
 };
 
-/** 세기가 0이거나 닿지 않는 점조명은 표면의 빛을 계산하지 않는다. 더해질 값이 0이라 화면은 같다. */
+/** 세기가 0이거나 닿지 않는 점조명은 표면의 빛을 계산하지 않는다. 더해질 값이 0이라 화면은 같다.
+ * 꺼진 점조명은 거리와 감쇠도 셈하지 않는다. 탐색에서는 점조명 다섯이 늘 꺼져 있다(frame-values.js). */
 export function skipDarkLamps(text) {
-  const loop = text.indexOf('i < NUM_POINT_LIGHTS'), call = text.indexOf('RE_Direct(', loop);
-  if (loop < 0 || call < 0) throw new Error(`three ${THREE.REVISION}: 점조명 셰이더가 바뀌었습니다`);
-  return text.slice(0, call) + 'if ( directLight.visible ) ' + text.slice(call);
+  const loop = text.indexOf('i < NUM_POINT_LIGHTS'), info = text.indexOf('getPointLightInfo(', loop), call = text.indexOf('RE_Direct(', info), end = text.indexOf(';', call) + 1;
+  if (loop < 0 || info < 0 || call < 0) throw new Error(`three ${THREE.REVISION}: 점조명 셰이더가 바뀌었습니다`);
+  return text.slice(0, info) + 'if ( pointLight.color != vec3( 0.0 ) ) {\n\t\t' + text.slice(info, call) + 'if ( directLight.visible ) ' + text.slice(call, end) + '\n\t\t}' + text.slice(end);
 }
 
 // 거친 비금속(벽·땅·잎)은 반짝임이 4% 아래로 넓게 퍼진다. 금속과 매끈한 유리는 그대로 계산한다.
