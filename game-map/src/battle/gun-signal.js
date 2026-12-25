@@ -10,8 +10,8 @@ const vertexShader = `
     at = uv;
     gl_Position = vec4(position.xy, 0., 1.);
   }`;
-const screenMaterial = (uniforms, fragmentShader) => new ShaderMaterial({
-  uniforms, vertexShader, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false,
+const screenMaterial = (name, uniforms, fragmentShader) => new ShaderMaterial({
+  name, uniforms, vertexShader, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false,
 });
 const uniform = value => ({ value });
 
@@ -37,7 +37,7 @@ function labelTexture() {
 export function gunSignal(picture, signal) {
   const clock = uniform(0), live = uniform(false), focus = uniform(1), air = uniform(false);
   const labels = labelTexture(), row = uniform(0);
-  const sensor = screenMaterial({
+  const sensor = screenMaterial('Gun sensor', {
     picture: uniform(picture.texture), depth: uniform(picture.depthTexture), clock, live, focus, air,
   }, `
     varying vec2 at;
@@ -72,7 +72,7 @@ export function gunSignal(picture, signal) {
       level *= 1. - .30 * dot(edge, edge);
       gl_FragColor = vec4(level * vec3(.78, 1., .80), 1.);
     }`);
-  const display = screenMaterial({ image: uniform(signal.texture), labels: uniform(labels), row }, `
+  const display = screenMaterial('Gun display', { image: uniform(signal.texture), labels: uniform(labels), row }, `
     varying vec2 at;
     uniform sampler2D image, labels;
     uniform float row;

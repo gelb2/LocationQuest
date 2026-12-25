@@ -25,7 +25,7 @@ export function makeWeather() {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
   const air = { eye: { value: new THREE.Vector3() }, seconds: { value: 0 }, fall: { value: 1 }, drift: { value: 1 }, near: { value: 0 }, sharp: { value: 1 }, wide: { value: 1 } };
-  const material = new THREE.PointsMaterial({ size: 1, sizeAttenuation: true, alphaTest: .5, fog: false });
+  const material = new THREE.PointsMaterial({ name: 'Weather points', size: 1, sizeAttenuation: true, alphaTest: .5, fog: false });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, air);
     shader.vertexShader = 'uniform vec3 eye; uniform float seconds, fall, drift, near, sharp, wide;\n' + shader.vertexShader.replace('#include <begin_vertex>', `

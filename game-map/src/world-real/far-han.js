@@ -108,6 +108,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       }`;
     mesh.name = 'Far Han River';
     mesh.material = new THREE.ShaderMaterial({
+      name: 'Far Han River',
       uniforms: {
         ...uniforms, color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, sunColor: { value: new THREE.Color() },
         skyTop: { value: new THREE.Color() }, skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() },

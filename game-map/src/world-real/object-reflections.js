@@ -75,7 +75,7 @@ export function makeObjectReflections(data, pixelRatio, replaced) {
     pixelRatio: { value: pixelRatio },
   };
   const material = new THREE.ShaderMaterial({
-    uniforms, vertexShader, fragmentShader, lights: true,
+    name: 'Object reflections', uniforms, vertexShader, fragmentShader, lights: true,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const mesh = new THREE.Points(geometry, material);

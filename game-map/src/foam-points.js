@@ -10,7 +10,7 @@ export function makeFoamPoints(renderer){
   geometry.setAttribute('position',position);
   geometry.setAttribute('foamAlpha',opacity);
   const material=new THREE.ShaderMaterial({
-    transparent:true,depthWrite:false,
+    name:'River foam',transparent:true,depthWrite:false,
     uniforms:{pixelRatio:{value:renderer.getPixelRatio()}, tint:{value:new THREE.Color('#bad1bf')}},
     vertexShader:`
       attribute float foamAlpha;

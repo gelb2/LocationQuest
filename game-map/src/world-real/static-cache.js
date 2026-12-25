@@ -56,9 +56,9 @@ const restoreShader = `
 export function makeStaticCache(renderer, picture, enabled = true) {
   const kept = new THREE.WebGLRenderTarget(1, 1, { type: picture.texture.type, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const value = item => ({ value: item });
-  const pass = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: true, depthFunc: THREE.AlwaysDepth, depthWrite: true, toneMapped: false });
-  const keep = pass(keepShader, { picture: value(picture.texture), depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), texel: value(new THREE.Vector2()), reach: value(new THREE.Vector2()) });
-  const restore = pass(restoreShader, { kept: value(kept.texture), keptDepth: value(kept.depthTexture) });
+  const pass = (name, fragmentShader, uniforms) => new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms, depthTest: true, depthFunc: THREE.AlwaysDepth, depthWrite: true, toneMapped: false });
+  const keep = pass('Still picture keep', keepShader, { picture: value(picture.texture), depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), texel: value(new THREE.Vector2()), reach: value(new THREE.Vector2()) });
+  const restore = pass('Still picture restore', restoreShader, { kept: value(kept.texture), keptDepth: value(kept.depthTexture) });
   const quad = new FullScreenQuad(), seen = new THREE.Matrix4(), key = new Float64Array(34), last = new Float64Array(34);
   let changedAt = -Infinity, keptAt = -Infinity, valid = false, on = false;
   const moving = [];

@@ -25,7 +25,7 @@ export function makeShoreHighlights(data, hanLevel, riverLevel) {
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const material=new THREE.ShaderMaterial({
-    clipping:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
+    name:'River shore',clipping:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
     uniforms:{ elapsed:{value:0}, tint:{value:new THREE.Color('#a9bdad')} },
     vertexShader:`
       varying vec2 edge;
