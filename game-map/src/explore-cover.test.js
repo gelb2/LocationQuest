@@ -58,7 +58,7 @@ test('다른 곳을 잇달아 골라 두 기다림이 겹쳐도 뒤의 조각이
   const run = release => {
     const hidden = new Set(), tiles = new Map();
     const weaving = weaveQueue(async () => {}, { hold: group => hidden.add(group), free: group => hidden.delete(group) });
-    const hold = group => weaving.hold({ state: 'built' }, group), piece = () => { const mesh = { isMesh: true, material: {} }; return { traverse: each => each(mesh) }; };
+    const hold = group => weaving.hold({ state: 'built' }, group), piece = () => { const mesh = { isMesh: true, material: {}, userData: {} }; return { traverse: each => each(mesh) }; };
     const cover = exploreTiles({ tiles, standing: tile => tile.parts.length === 4 && !tile.parts.some(part => hidden.has(part)), release: () => release && weaving.release(), closed: () => false });
     const wait = (id, signal, parts = []) => {
       tiles.set(id, { state: 'built', parts });
