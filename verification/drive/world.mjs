@@ -172,8 +172,8 @@ const before = { x: 0, y: 0, z: 0, copy(p) { this.x = p.x; this.y = p.y; this.z 
 const ford = await at('game-map/src/battle/ford.js');
 const { supportedHeight } = await at('game-map/src/battle/bridge-route.js');
 // 물, 물가, 떨어지기는 field.js 의 한 묶음을 그대로 쓴다.
-const under = new Function('field', 'tankRoot', 'feet', 'before', 'late', 'supportedHeight', ...Object.keys(ford),
-  fieldSource.slice(fieldSource.indexOf('const ford = field.ford = createFord();'), fieldSource.indexOf('const steady = new THREE.PerspectiveCamera();')) + 'return under;')(field, tankRoot, feet, before, late, supportedHeight, ...Object.values(ford));
+const under = new Function('field', 'tankRoot', 'feet', 'before', 'late', 'supportedHeight', 'start', ...Object.keys(ford),
+  fieldSource.slice(fieldSource.indexOf('const ford = field.ford = createFord();'), fieldSource.indexOf('const steady = new THREE.PerspectiveCamera();')) + 'return under;')(field, tankRoot, feet, before, late, supportedHeight, { at: [0, 0], yaw: 0 }, ...Object.values(ford));
 field.onFall = () => {};
 const stanceSource = readFileSync(new URL('game-mode/src/tank/stance.js', root), 'utf8');
 // tank/stance.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.

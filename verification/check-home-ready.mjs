@@ -1,5 +1,6 @@
 // 정본: [서비스 화면](../design/UI-CANON.md#서비스-화면)
 // node verification/check-home-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> [--faults] [--audible]
+/* global top */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
