@@ -71,6 +71,24 @@ test('가까운 사람만 한 묶음으로 그린다', () => {
   crowd.dispose();
 });
 
+test('바뀐 자리와 색과 차례를 그리기 전에 올리고 그릴 때는 다시 올리지 않는다', () => {
+  const walks = run(walkSteps(street(900), flat, { streets: true })), crowd = makeCrowd(200), { mesh } = crowd, camera = above(0, 40, 7), sent = [];
+  const renderer = { initTexture: texture => sent.push([texture, texture.version]) }, sheets = [mesh._matricesTexture, mesh._colorsTexture, mesh._indirectTexture];
+  crowd.upload(renderer, undefined, camera);
+  assert.equal(sent.length, 0, '그릴 사람이 없으면 올리지 않는다');
+  crowd.add('a', still, walks, flat);
+  for (const second of [0, 5]) {
+    sent.length = 0;
+    crowd.update(second, camera);
+    crowd.upload(renderer, undefined, camera);
+    assert.deepEqual(sent.map(([texture]) => texture), sheets);
+    assert.equal(mesh._multiDrawCount, crowd.counts().drawn);
+    mesh.onBeforeRender(renderer, undefined, camera, mesh.geometry, mesh.material);
+    assert.deepEqual(sheets.map(({ version }) => version), sent.map(([, version]) => version), '그리기 직전에 바뀐 텍스처가 없다');
+  }
+  crowd.dispose();
+});
+
 test('25m 안에서만 촘촘한 모형을 쓰고 확대하면 그 거리를 늘린다', () => {
   const [walk] = run(walkSteps(street(40), flat, { streets: true })), crowd = makeCrowd(4), camera = above(0, 20, 7);
   walk.people = [{ start: walk.length / 2, speed: 0, wide: .1, seed: 1 }];
