@@ -7,8 +7,9 @@ export const requestPlans = (roads, from, plans) => roads.request({
   from: from.at, plans: plans.map(plan => plan.stops.map(stopToRoad)),
 });
 
-/** `answered` 는 답을 받은 뒤, `lost` 는 길이 없을 때, `built` 는 고른 자리를 짓는 일이 나아가거나(`onlyPart`) 끝났을 때 할 일이다. */
-export function routeAnswers({ roads, first, defaults, draft, signal, answered, lost, built }) {
+/** `answered` 는 답을 받은 뒤, `lost` 는 길이 없을 때, `built` 는 고른 자리를 짓는 일이 나아가거나(`onlyPart`) 끝났을 때 할 일이다.
+ * `counting()` 은 자동 출발을 세는 중인지다. 그동안에는 자동 출발이 갈 자리 하나만 짓고, 멈추면 고른 자리를 짓는다. */
+export function routeAnswers({ roads, first, defaults, draft, signal, counting = () => false, answered, lost, built }) {
   let plans, rows, snapped, failed = false, currentId = 0, preview, preparedFor;
   // 짓지 못한 자리는 다시 고를 때 새로 시작한다.
   const landing = landingState((at, fill) => preview?.(at, fill), onlyPart => {
@@ -16,7 +17,7 @@ export function routeAnswers({ roads, first, defaults, draft, signal, answered, 
     if (landing.failed) preparedFor = undefined;
     built(onlyPart);
   });
-  function prepareOrigin(at = draft.origin.at) { if (preview) landing.choose(at); }
+  function prepareOrigin(at = draft.origin.at) { if (preview) landing.choose(counting() ? defaults.snapped : at); }
   return {
     get plans() { return plans; },
     get rows() { return rows; },
@@ -25,6 +26,8 @@ export function routeAnswers({ roads, first, defaults, draft, signal, answered, 
     get failed() { return failed; },
     /** 고른 자리를 짓는 중인지(`busy`), 지은 몫(`part`), 짓지 못했는지(`failed`). */
     landing,
+    /** 지금 짓는 자리가 고른 출발점과 다르다. 자동 출발이 갈 자리를 짓는 동안이다. */
+    get elsewhere() { return counting() && !draft.untouched(first); },
     row: () => rows?.[draft.at],
     ask() {
       plans = draft.plans();
