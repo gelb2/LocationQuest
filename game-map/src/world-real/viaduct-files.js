@@ -6,11 +6,12 @@ const rails = import.meta.glob('./rail-decks/*.json', { import: 'default', eager
 import { withRailDecks } from '../mapped/viaducts.js';
 import paving from './tunnel-paving.json';
 import bridges from './bridges.json';
+import deckRoads from './deck-roads.json';
 import roadPaving from './road-paving.json';
 import tunnels from './tunnel-records.json';
 
-/** 그리지 않을 상판, 맞춘 상판 높이, 진입로. [bridge-decks.mjs](../../tools/geography/bridge-decks.mjs) */
-export const loadBridges = id => bridges[id] ?? {};
+/** 그리지 않을 상판, 맞춘 상판 높이, 진입로([bridge-decks.mjs](../../tools/geography/bridge-decks.mjs))와 상판의 차선, 상판에 설 시설([deck-roads.mjs](../../tools/geography/deck-roads.mjs)) */
+export const loadBridges = id => ({ ...bridges[id], roads: deckRoads[id] });
 
 /** 산 터널이 지나는 조각에서 땅 위에 남는 포장. [tunnel_paving.py](../../tools/geography/tunnel_paving.py) */
 export const loadTunnelPaving = id => paving[id];

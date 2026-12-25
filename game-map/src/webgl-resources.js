@@ -169,7 +169,7 @@ export function keepOnGpuOnly(root, arrays) {
       geometry.boundingSphere ?? geometry.computeBoundingSphere();
       for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
         // 전투를 켠 지도는 건물·다리마다 구간을 남긴 메쉬의 좌표를 들고 있다가, 무너진 것의 좌표만 고쳐 보낸다.
-        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept || geometry.userData.track) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
+        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept || geometry.userData.halos || geometry.userData.track) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
         if (attribute && !attribute.isInstancedBufferAttribute && !attribute.isInterleavedBufferAttribute && attribute.onUploadCallback !== dropArray) attribute.onUpload(dropArray);
       }
     }

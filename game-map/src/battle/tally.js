@@ -35,7 +35,7 @@ export function wireTally(world) {
     if (hitPlayer || directHitEnemy) field.argos?.engagement(hitPlayer ? shot.owner?.country : directHitEnemy.country);
     if (on !== '소멸') field.strike(directHitBuilding && !directHitBuilding.isDeck ? '건물' : directHitEnemy || hitPlayer || hitEscort || hitBoard ? '차량' : '땅', directHitBuilding && !directHitBuilding.isDeck ? field.outward(directHitBuilding, shot.grp.position) : undefined, directHitBuilding);
     if (directHitEnemy) field.armorChips(shot.grp.position, shot.vel, shot.kind);
-    if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7);
+    if (shot.kind === 'main' && on !== '소멸') field.knock(shot.grp.position.x, shot.grp.position.z, 7, false, undefined, true, shot.grp.position.y);
   };
   field.onCollapse = b => { field.boards?.collapse(b); if (b.isDeck) s.decks++; else { s.buildings++; field.argos?.collapse(); } field.note(b.isDeck ? `${b.name} ${b.part}번 칸 절단` : `건물 붕괴 ${b.h}m`, b); };
   field.onFall = who => add(s.falls, who);

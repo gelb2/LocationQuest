@@ -1,5 +1,6 @@
 import { areaIndex, boxOf } from './area-index.js';
 import { bridgeRails } from './bridge-details.js';
+import { withDeckRoads } from './deck-roads.js';
 import { containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
 
@@ -29,7 +30,7 @@ export function edgeDistance(shape, x, z) {
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
 /** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 고가 끝에 이어진 길의 둑과 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
-export function withBridges(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers } = {}) {
+export function withBridges(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
@@ -38,7 +39,7 @@ export function withBridges(data, { drop = [], level = {}, rise, ramps = [], ban
   data.ramps = ramps;
   data.dips = dips;
   data.banks = banks;
-  return data;
+  return roads ? withDeckRoads(data, roads) : data;
 }
 
 /** 미리 구운 진입로(tools/geography/bridge-decks.mjs): `[반폭, x, z, 높이, …]`(cm). 거리 자료가 없는 도로와 좁은 다리도 상판 높이로 잇는다. */
