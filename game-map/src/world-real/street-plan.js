@@ -31,7 +31,8 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   const { street, mobility } = data;
   const height = Math.round(width * (bounds[3] - bounds[1]) / (bounds[2] - bounds[0]));
   const canvas = makeCanvas(width, height);
-  const ctx = canvas.getContext('2d', { alpha: false });
+  // 다 그린 뒤 픽셀을 꺼내므로 페이지 메모리에 그린다.
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   inMetres(ctx, bounds);
   // Neighbouring records share an edge. Adding their cover leaves no seam between them.
   ctx.globalCompositeOperation = 'lighter';
@@ -68,7 +69,7 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
     ctx.globalCompositeOperation = 'lighter';
   }
   // The mean of four shifted copies. It widens each edge to two and a half texels, so edges stay straight when enlarged.
-  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false });
+  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false, willReadFrequently: true });
   for (const [index, [x, z]] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]].entries()) {
     mix.globalAlpha = 1 / (index + 1);
     mix.drawImage(canvas, x, z);

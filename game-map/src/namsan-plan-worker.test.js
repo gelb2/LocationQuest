@@ -11,7 +11,7 @@ test('메뉴와 전투에서 같은 지면 작업자를 쓰고 마지막 지도�
   globalThis.OffscreenCanvas = class { getContext() { return {}; } };
   globalThis.Worker = class {
     constructor() { created++; }
-    postMessage({ id }) { this.onmessage({ data: { id } }); }
+    postMessage({ id }) { this.onmessage({ data: { id, levels: { data: new Uint8Array(4), width: 1 } } }); }
     terminate() { closed++; }
   };
   const leave = retainTilePlanWorker(), next = retainTilePlanWorker();
@@ -56,23 +56,24 @@ test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버�
     }
   });
   const slot = { width: 512, texture: {}, paved: {}, plan: {} };
-  let owner = 'old', closed = 0;
+  let owner = 'old';
   const town = { own: new Set(['hall']), gates: [] };
   const draw = key => drawTilePlan(slot, { manifest: {} }, {}, [], [], false, {}, false, () => owner === key, key === 'new' ? town : undefined);
   const old = draw(owner);
   owner = 'new';
   const current = draw(owner);
-  const plan = { close: () => assert.fail('새 그림 해제') };
+  const levels = () => ({ data: new Uint8Array(65536), width: 1 }), fresh = levels(), stale = levels();
   assert.deepEqual(requests, [undefined, town]);
   const wall = new Float32Array(8192), previous = new Uint8Array(65536), shared = new Uint8Array(65536);
   const later = new Uint8Array(32768);
   const view = wall.subarray(100);
-  replies[1]({ plan, pixels: 'new surface', built: 'new road', shapes: { town: ['new hall'], wall, shared }, buffers: [wall.buffer] });
+  replies[1]({ levels: fresh, pixels: 'new surface', built: 'new road', shapes: { town: ['new hall'], wall, shared }, buffers: [wall.buffer] });
   assert.deepEqual((await current).shapes.town, ['new hall']);
-  replies[0]({ plan: { close: () => closed++ }, pixels: 'old surface', built: 'old road', shapes: { town: ['old hall'] }, buffers: [previous.buffer] });
+  replies[0]({ levels: stale, pixels: 'old surface', built: 'old road', shapes: { town: ['old hall'] }, buffers: [previous.buffer, stale.data.buffer] });
   assert.equal(await old, undefined);
-  assert.equal(closed, 1);
-  assert.equal(slot.plan.image, plan);
+  assert.equal(stale.data.length, 0);
+  assert.equal(slot.plan.image.data, fresh.data);
+  assert.deepEqual(slot.plan.mipmaps.map(({ width }) => width), [1]);
   assert.equal(slot.texture.image.data, 'new surface');
   assert.equal(slot.paved.image.data, 'new road');
   // 아직 지도에 서 있는 건물의 좌표는 무너지는 순간까지 쓸 수 있다.
@@ -86,7 +87,7 @@ test('칸을 돌려쓴 뒤에 도착한 옛 조각은 새 그림과 지면 버�
   assert.equal(shared.byteLength, 65536);
   owner = 'later';
   const next = draw(owner);
-  replies[2]({ pixels: later, buffers: [later.buffer] });
+  replies[2]({ levels: levels(), pixels: later, buffers: [later.buffer] });
   await next;
   assert.equal(slot.texture.image.data.byteLength, 32768);
   releasePlanBuffers(slot);
@@ -100,7 +101,7 @@ test('남산 근접 건물을 그리는 동안 평면도 작업자를 재사용�
   globalThis.OffscreenCanvas = class { getContext() { return {}; } };
   globalThis.Worker = class {
     constructor() { threads.push(this); }
-    postMessage({ id }) { this.onmessage({ data: { id } }); }
+    postMessage({ id }) { this.onmessage({ data: { id, levels: { data: new Uint8Array(4), width: 1 } } }); }
     terminate() { this.closed = true; }
   };
   t.after(() => {

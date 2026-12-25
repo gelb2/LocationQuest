@@ -299,11 +299,18 @@ export function* namsanTowerSteps(group, plan, ground, detail) {
   if (plan.item) yield* plazaSteps(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]), (u, v) => ground(x + u, z + v) - y);
   if (plan.relay) drawRelay(relay, plan.relay, x, y, z);
   yield;
-  const mesh = new THREE.Mesh(joined(parts, relay).translate(x, y, z), partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
-  // Dusk and night share the window switch. Only the night profile has a blue key light.
-  const light = new Float32Array(mesh.geometry.attributes.position.count);
+  const geometry = joined(parts, relay).translate(x, y, z), light = new Float32Array(geometry.attributes.position.count);
   light.set(towerBody().flood, parts.position.length / 3);
-  mesh.geometry.setAttribute('shaftLight', new THREE.BufferAttribute(light, 1));
+  const mesh = towerMesh(geometry, light, detail);
+  group.add(mesh);
+  return { top: y + height, material: mesh.material };
+}
+
+/** `light` 는 버텍스마다 밤 조명을 받는 정도다. */
+function towerMesh(geometry, light, detail) {
+  const mesh = new THREE.Mesh(geometry, partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
+  geometry.setAttribute('shaftLight', new THREE.BufferAttribute(light, 1));
+  // Dusk and night share the window switch. Only the night profile has a blue key light.
   const night = { value: 0 }, compile = mesh.material.onBeforeCompile;
   mesh.material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
@@ -317,6 +324,13 @@ export function* namsanTowerSteps(group, plan, ground, detail) {
   };
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'N Seoul Tower';
-  group.add(mesh);
-  return { top: y + height, material: mesh.material };
+  return mesh;
+}
+
+/** 탑과 같은 재질의 작은 도형. 탑이 있는 조각은 전투 중에 처음 서므로 로딩에서 이것으로 셰이더를 준비한다(street-rehearsal.js). */
+export function towerStandIn(detail) {
+  const parts = new Parts(), geometry = new THREE.BufferGeometry();
+  beam(parts, [0, 0, 0], [0, 1, 0], 1, white);
+  for (const name of streams) geometry.setAttribute(name, new THREE.BufferAttribute(Float32Array.from(parts[name]), 3));
+  return towerMesh(geometry.setIndex([...parts.index]), new Float32Array(parts.position.length / 3), detail);
 }
