@@ -1,6 +1,6 @@
 // 정본: [선로](../../../design/GRAPHICS-RENDERING-CANON.md#선로)
 import * as THREE from 'three';
-import { railAt, railPieces, railsOf, sleepers } from '../mapped/rail-lines.js';
+import { railAt, railPieceSteps, railsOf, sleeperSteps } from '../mapped/rail-lines.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { recordsOf } from '../mapped/street-records-of.js';
@@ -14,6 +14,7 @@ import { bytes, colorBytes, halves } from './small-attributes.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
 import { cellSpans } from './part-spans.js';
+import { drain } from './steps.js';
 
 const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1, eaveHigh = 3.9, roofThick = .28;
 // 상판의 난간 안에 들도록 고가 위의 자갈은 땅 위보다 이만큼 좁다. 승강장 밑으로 이만큼 비면 차가 지나간다(m).
@@ -122,11 +123,17 @@ function stationSlabs(data, records, rails, { ground, level, raised }) {
 }
 
 /** 조각의 선로가 놓이는 높이와 역의 토막. 그림과 전투가 함께 쓴다. */
-export function railPlan(data, ground) {
-  const records = recordsOf(data), rails = railPieces([...records, ...(data.viaducts?.tracks ?? []).flatMap(railsOf)]), raised = railDeckAt(data.viaducts), river = rails.pieces.length ? riverCrossing(data, rails) : undefined, carrier = railDecks(data, rails), level = bedLevel(carrier, ground, river, raised);
+export function* railPlanSteps(data, ground) {
+  const records = recordsOf(data), rails = yield* railPieceSteps([...records, ...(data.viaducts?.tracks ?? []).flatMap(railsOf)]);
+  yield;
+  const raised = railDeckAt(data.viaducts), river = rails.pieces.length ? riverCrossing(data, rails) : undefined;
+  yield;
+  const carrier = railDecks(data, rails), level = bedLevel(carrier, ground, river, raised);
   if (!rails.pieces.length) return { records, rails, river, carrier, raised, level, platforms: [], roofs: [], halts: [] };
+  yield;
   return { records, rails, river, carrier, raised, level, ...stationSlabs(data, records, rails, { ground, level, raised }) };
 }
+export const railPlan = (data, ground) => drain(railPlanSteps(data, ground));
 
 /** 고가 위의 세모는 꼭짓점을 나누지 않고 뒤에 모은다. 전투에서 끊긴 칸 위의 것만 지울 수 있다. */
 function apart(position, track, index, raised) {
@@ -197,8 +204,9 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     const here = measured(col, row), on = (dx, dz) => measured(col + dx, row + dz) < shoulder;
     return here >= shoulder && (on(-1, 0) && on(1, 0) || on(0, -1) && on(0, 1) || on(-1, -1) && on(1, 1) || on(-1, 1) && on(1, -1)) ? shoulder - .4 : here;
   };
-  const corner = (key, x, z, y = level(x, z)) => {
-    if (!points.has(key)) { points.set(key, position.length / 3); position.push(x, y, z); track.push(-1, 0); }
+  // 높이는 새 꼭짓점에서만 셈한다. 큰 강을 건너는 선로의 높이는 물까지의 거리를 재느라 비싸다.
+  const corner = (key, x, z, height = level) => {
+    if (!points.has(key)) { points.set(key, position.length / 3); position.push(x, height(x, z), z); track.push(-1, 0); }
     return points.get(key);
   };
   let done = 0;
@@ -216,7 +224,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     }
   }
   for (const key of touched) {
-    if (++done % 900 === 0) yield;
+    if (++done % 40 === 0) yield;
     const col = Math.floor(key / side), row = key - col * side;
     if (col < 0 || row < 0 || col >= side - 1 || row >= side - 1) continue;
     const around = [[col, row], [col + 1, row], [col + 1, row + 1], [col, row + 1]], ring = [], edge = [];
@@ -243,7 +251,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
         const dz = value(Math.round((x + half) / pitch), Math.min(side - 1, Math.round((z + half) / pitch) + 1)) - value(Math.round((x + half) / pitch), Math.max(0, Math.round((z + half) / pitch) - 1)), size = Math.hypot(dx, dz) || 1;
         // Over the river the side is the bridge's girder, not a bank.
         const [fx, fz] = [x + dx / size, z + dz / size];
-        return corner(name + 'foot', fx, fz, raised(x, z) !== undefined ? level(x, z) - lift - .03 : river?.over(fx, fz) ? level(fx, fz) - 2.6 : spans(x, z, fx, fz) ? level(x, z) - 2.6 : ground(fx, fz) - .15);
+        return corner(name + 'foot', fx, fz, () => raised(x, z) !== undefined ? level(x, z) - lift - .03 : river?.over(fx, fz) ? level(fx, fz) - 2.6 : spans(x, z, fx, fz) ? level(x, z) - 2.6 : ground(fx, fz) - .15);
       };
       const [p, q] = [edge[at], edge[at + 1]], [a, b] = [corner(p[0]), corner(q[0])], [c, d] = [foot(q), foot(p)];
       face(a, b, c); face(a, c, d);
@@ -251,14 +259,15 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   }
   yield;
   // Ribbons along the sleepers: each joins the next one of its own rail.
-  const ties = sleepers(rails);
+  const ties = yield* sleeperSteps(rails);
   tally.sleepers = ties;
   yield;
   let start;
-  ties.forEach((tie, at) => {
+  for (const [at, tie] of ties.entries()) {
+    if (at % 200 === 199) yield;
     const next = ties[at + 1], joined = next && next.id === tie.id && Math.hypot(next.x - tie.x, next.z - tie.z) < 1.3;
     if (!start) start = { tie, length: 0 };
-    if (joined && Math.hypot(next.x - start.tie.x, next.z - start.tie.z) < 6) return;
+    if (joined && Math.hypot(next.x - start.tie.x, next.z - start.tie.z) < 6) continue;
     const first = start.tie, last = joined ? next : tie, length = Math.hypot(last.x - first.x, last.z - first.z);
     if (length > .3) {
       const base = position.length / 3;
@@ -270,9 +279,11 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
       face(base, base + 1, base + 3); face(base, base + 3, base + 2);
     }
     start = joined ? { tie: next } : undefined;
-  });
+  }
+  yield;
   const parted = parapeted ? apart(position, track, index, raised) : undefined;
   if (parted) ({ position, track, index } = parted);
+  yield;
   const geometry = new THREE.BufferGeometry();
   if (parted?.high && ownership.on) geometry.userData.track = parted.high;
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -282,6 +293,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   geometry.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from({ length: position.length / 3 * 4 }, (_, at) => at % 4 === 1 ? 127 : 0), 4, true));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
+  yield;
   if (parapeted) geometry.userData.spans = cellSpans(geometry);
   const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
   mesh.name = trackNames.bed;
@@ -293,6 +305,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     const piers = new Parts(), { crossing, high } = river, { dir: [ux, uz] } = crossing[crossing.length >> 1], along = ({ x, z }) => x * ux + z * uz, low = data.elevation.waterY - 2;
     const runs = crossing.map(along), from = Math.min(...runs), to = Math.max(...runs), count = Math.max(1, Math.round((to - from) / 60));
     for (let i = 0; i < count; i++) {
+      yield;
       const at = from + (i + .5) * (to - from) / count, here = crossing.filter(piece => Math.abs(along(piece) - at) < 2.2);
       if (!here.length) continue;
       const x = here.reduce((sum, piece) => sum + piece.x, 0) / here.length, z = here.reduce((sum, piece) => sum + piece.z, 0) / here.length, turn = [0, Math.atan2(ux, uz), 0];
@@ -300,7 +313,9 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     }
     // 강가에서 땅 위로 이어지는 구간은 나란한 선로 묶음마다 30m 간격으로, 차도를 피해 세운다.
     const rows = new Map();
+    let seen = 0;
     for (const piece of rails.pieces) {
+      if (++seen % 200 === 0) yield;
       const { x, z } = piece, row = Math.round(along(piece) / 30);
       if (Math.abs(along(piece) - row * 30) > 1.5 || river.over(x, z) || !river.y(x, z) || level(x, z) - ground(x, z) < 5) continue;
       (rows.get(row) ?? rows.set(row, []).get(row)).push([z * ux - x * uz, x, z]);
@@ -434,9 +449,11 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     yield;
   }
   // The contact wire over the middle of each electric track and the cable that carries it.
+  let hung = 0;
   for (const line of tracks.values()) {
     let from = 0;
     for (let at = 1; at <= line.length; at++) {
+      if (++hung % 300 === 0) yield;
       const broken = at === line.length || Math.hypot(line[at].x - line[at - 1].x, line[at].z - line[at - 1].z) > 3;
       if (!broken && at - from < 12) continue;
       const [a, b] = [line[from], line[broken ? at - 1 : at]], [low, next] = [level(a.x, a.z), level(b.x, b.z)];
@@ -444,6 +461,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       from = at;
     }
   }
+  yield;
   let material;
   for (const [name, { parts: made, owners }] of [[trackNames.works, works], [trackNames.fittings, near]]) {
     if (!made.index.length) continue;
@@ -492,7 +510,7 @@ export function* railSteps(group, tally) {
   // Pieces that run on in one line and one slope, within 2 cm, are one bar of up to 15 m.
   const bars = [];
   for (const [at, { id, a, b, dir }] of pieces.entries()) {
-    if (at % 1500 === 1499) yield;
+    if (at % 60 === 59) yield;
     const next = level(...b), last = bars.at(-1);
     if (last?.id === id && last.b[0] === a[0] && last.b[1] === a[1] && Math.hypot(b[0] - last.a[0], b[1] - last.a[1]) < 15.2) {
       const long = Math.hypot(b[0] - last.a[0], b[1] - last.a[1]), off = p => Math.abs((p.b[0] - last.a[0]) * (b[1] - last.a[1]) - (p.b[1] - last.a[1]) * (b[0] - last.a[0])) / long;
@@ -517,8 +535,8 @@ export function* railSteps(group, tally) {
     // Eight sleepers 60 cm apart in a row are one copy of a model of eight, which takes an eighth of the memory. The few beside a switch stand alone.
     const material = new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#5f5b54', roughness: .92 }), rows = [], single = [], together = 8, wide = .25;
     const follows = (a, b) => b && b.id === a.id && Math.abs((b.x - a.x) * a.dir[0] + (b.z - a.z) * a.dir[1] - .6) < .03 && Math.abs((b.x - a.x) * a.dir[1] - (b.z - a.z) * a.dir[0]) < .03;
-    for (let at = 0; at < ties.length;) {
-      if (at % 1500 < 8) yield;
+    for (let at = 0, rest = 0; at < ties.length;) {
+      if (at >= rest) { yield; rest = at + 60; }
       let end = at;
       const a = ties[at];
       while (end - at < together - 1 && follows(ties[end], ties[end + 1])) end++;

@@ -91,7 +91,7 @@ import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { streetObjectSteps } from './street-objects.js';
-import { railBedSteps, railPlan, railSteps } from './street-rails.js';
+import { railBedSteps, railPlanSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
@@ -1017,7 +1017,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
     }
     yield;
-    tile.railPlan = railPlan(data, terrainAt);
+    tile.railPlan = yield* railPlanSteps(data, terrainAt);
     yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
