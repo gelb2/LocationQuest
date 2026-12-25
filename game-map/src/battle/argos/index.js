@@ -158,6 +158,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     },
     /** 카메라가 정해진 뒤 말풍선을 전차 위로 옮긴다. */
     follow(camera) { if (started) view.follow(camera, position); },
+    talkBox: () => started ? view.talkBox() : null,
     dispose() { sound.stop(); clearImpact(); checkpoint(); scope.abort(); view.dispose(); field.argos = undefined; field.readingArchive = false; },
     test: {
       place(id, phase) { emit('place', { id, tier: places.get(id)?.tier, phase }); },
