@@ -25,8 +25,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import { clockAfter, clockText, partOfDay, sunAt } from '../sun-path.js';
-import { say } from '../battle/copy/index.js';
-import { ownIcon } from '../battle/icons.js';
+import { say } from '../shared/copy/index.js';
+import { ownIcon } from '../shared/icons.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 import { dialGrip, hourTurn, minuteTurn, sunSpan } from './clock-dial.js';
 import { movableClock } from './clock-place.js';

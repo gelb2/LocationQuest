@@ -24,7 +24,7 @@ test('들고 있는 방향이 바뀌어도 같다', () => {
 });
 
 test('전투와 탐색은 플레이하는 동안 해상도를 바꾸지 않는다', async () => {
-  const map = await readFile(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  const map = (await Promise.all(['map.js', 'map/picture.js'].map(name => readFile(new URL('./world-real/' + name, import.meta.url), 'utf8')))).join('\n');
   const calls = [...map.matchAll(/setPixelRatio\(([^\n]*)\);/g)].map(([, value]) => value);
-  assert.ok(calls.length && calls.every(value => value.startsWith('drawRatio(')), calls.join(', '));
+  assert.ok(calls.length === 2 && calls.every(value => value.startsWith('drawRatio(')), calls.join(', '));
 });

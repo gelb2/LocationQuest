@@ -4,7 +4,7 @@ import test from 'node:test';
 import * as T from 'three';
 import { ReusePool } from '../../game-mode/src/reuse-pool.js';
 import { createProjectilePool, projectileCapacity, releaseProjectileAt } from '../../game-mode/src/weapons/projectile-pool.js';
-import { battleStorage } from './battle/storage.js';
+import { battleStorage } from './shared/storage.js';
 import { journal } from './battle/argos/journal.js';
 
 test('중간 반납 뒤 빈칸을 우선 쓰고, 가득 차면 가장 오래된 활성 칸만 덮는다', () => {

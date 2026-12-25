@@ -1,5 +1,5 @@
-import { argos as korean } from './ko.js';
-import { fill, language, spokenPack } from './index.js';
+import { argos as korean } from '../../shared/copy/ko.js';
+import { fill, language, spokenPack } from '../../shared/copy/index.js';
 import { memoriesIn, withTalks } from './talks.js';
 
 export const argosCopy = () => withTalks(spokenPack().argos ?? korean, language());

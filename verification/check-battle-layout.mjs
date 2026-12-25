@@ -37,9 +37,14 @@ const sizes = [
 ].filter(([width, height]) => !only || only.includes(width + 'x' + height));
 const states = {
   '재생기 닫힘': ['ticker', 'log', 'bubble'],
+  // 운영 화면에서 저장되는 가장 긴 티커·로그·말풍선 제목.
+  '가장 긴 글': ['longTicker', 'longLog', 'longTalk'],
+  '가장 긴 글과 재생기': ['longTicker', 'longLog', 'player', 'longTalk'],
+  '가장 긴 글과 시계': ['longTicker', 'longLog', 'time', 'longTalk'],
   '재생기 열림': ['ticker', 'log', 'player', 'bubble'],
   '곡 목록': ['ticker', 'log', 'player', 'list'],
   '가득 찬 로그': ['ticker', 'fullLog'],
+  '가득 찬 로그와 곡 목록': ['ticker', 'fullLog', 'player', 'list'],
   '주소 칸': ['ticker', 'log', 'player', 'list', 'address'],
   '영상 칸': ['ticker', 'log', 'player', 'video', 'bubble'],
   '영상 곡 목록': ['ticker', 'log', 'player', 'video', 'list'],
@@ -86,12 +91,17 @@ const states = {
   '옮긴 뒤 멈춤': ['ticker', 'log', 'drag:middle', 'pause'],
   // 전투를 덮고 여는 세 판. 판 안의 글과 단추만 잰다.
   '작전 지도': ['operation'],
+  '작전 지도 짧은 길': ['operation', 'short'],
+  '작전 지도 긴 길': ['operation', 'long'],
+  '작전 지도 직접 짜기': ['operation', 'custom'],
+  // 점 밖 14px 을 눌러도 가장 가까운 점이 출발점이 된다.
+  '작전 지도 누르기': ['operation', 'tapPins'],
   '작전 지도 이어서': ['operation', 'saved'],
   '작전 지도의 무장고': ['operation', 'armoryTab'],
   '무장고': ['armory', 'heavy'],
   '큰 지도': ['largeMap'],
 };
-const sheets = new Set(['작전 지도', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
+const sheets = new Set(['작전 지도', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
 // 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
 const targets = {
   top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],
@@ -174,6 +184,15 @@ try {
     const covered = [];
     for (const step of steps) {
       if (step.startsWith('drag:')) { const under = await dragClock(page, step.slice(5), shoot); if (under) covered.push('끄는 시계를 ' + under + ' 이(가) 덮음'); }
+      else if (step === 'tapPins') {
+        if (mouse) continue;
+        for (const { name, x, y } of await page.evaluate(() => window.act.pinTaps())) {
+          await page.touchscreen.tap(x, y);
+          await page.waitForTimeout(40);
+          const got = await page.evaluate(() => document.querySelector('.operation-pins [aria-pressed=true]')?.dataset.place);
+          if (got !== name) covered.push(`${name} 점 옆 14px 을 눌렀는데 ${got} 이(가) 골라짐`);
+        }
+      }
       else await page.evaluate(name => window.act[name](), step);
     }
     await page.waitForTimeout(60);

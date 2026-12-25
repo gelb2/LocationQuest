@@ -11,8 +11,9 @@ const stubs = new Map([
   ['../../../game-mode/src/world/buildings.js', 'export function collapseBuilding() {}'], ['./ground.js', 'export function clearedKey() {}'], ['./scene.js', 'export const batches = {};'],
 ]);
 const url = source => 'data:text/javascript,' + encodeURIComponent(source);
-const fixture = registerHooks({ resolve: (id, context, next) => context.parentURL?.endsWith('/battle/crumble.js') && stubs.has(id) ? { shortCircuit: true, url: url(stubs.get(id)) } : next(id, context) });
-const { chipping, wireCrumble } = await import('./battle/crumble.js').finally(() => fixture.deregister());
+const fixture = registerHooks({ resolve: (id, context, next) => /\/battle\/crumble[\w-]*\.js$/.test(context.parentURL) && stubs.has(id) ? { shortCircuit: true, url: url(stubs.get(id)) } : next(id, context) });
+const { wireCrumble } = await import('./battle/crumble.js').finally(() => fixture.deregister());
+const { chipping } = await import('./battle/crumble-dust.js');
 const { field } = await import(url(stubs.get('../../../game-mode/src/field/hook.js')));
 const { HITS } = await import('../../game-mode/src/weapons/catalog.js');
 const { caps } = await import('./battle/dust.js');

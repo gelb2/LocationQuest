@@ -72,7 +72,7 @@ def checks(request, query, web_query, origin, account, db_log):
     print("권한: 로그인 없음 401, 다른 역할 403, 다른 출처의 쓰기 403, 저장된 행 0.")
 
     # 잘못된 자료
-    for wrong in ({"situation": "NOPE"}, {"channel": {"ko": "가" * 81}}, {"text": {"ko": "가" * 1001}}, {"genre": "ads"}, {"priority": 10}, {"text": {}}, {"countries": []}):
+    for wrong in ({"situation": "NOPE"}, {"channel": {"ko": "가" * 81}}, {"text": {"ko": "가" * 1001}}, {"text": {"ko": "가" * 236}}, {"genre": "ads"}, {"priority": 10}, {"text": {}}, {"countries": []}):
         status, value = post(API, {**body, "item": {**item, **wrong}})
         assert status == 400 and value["code"] == "INVALID_ITEM" and value["errors"], (wrong, status, value)
     # 빈 본문과 번호 없는 요청은 서버 오류가 아니라 400이다 (check_operator_roles.py의 호출 방식)

@@ -1,5 +1,5 @@
 // 서울 건물 제작기 · 부품 메쉬 조립. 건물 윤곽(미터), 층수, 재질을 받아 기단·1층·벽·창·문·처마·지붕·옥상 설비·간판·배관·난간을 만든다.
-// 있는 코드를 부른다: faces/offset/panel(facade-kit), triangulate(geometry), tiledRoof(buildings), homeFixtures·lowHome(roof-props·residential-roofs),
+// 있는 코드를 부른다: faces/offset/panel(facade-kit), triangulate(geometry), tiledRoof(mapped/roof-forms), homeFixtures·lowHome(roof-props·residential-roofs),
 // containsPoint(polygon-coverage), Parts(parts), mergeGeoParts(mesh-utils, soup.js를 거쳐). 없는 것(창 깊이 열림, 쇼윈도, 난간 등)만 여기서 더한다.
 import * as THREE from 'three';
 import { faces, offset as plainInset } from '../jongno/facade-kit.js';
@@ -21,7 +21,7 @@ function inset(ring, metres) {
   return [...moved, moved[0]];
 }
 import { GeometryBatch, triangulate } from '../geometry.js';
-import { tiledRoof } from '../buildings.js';
+import { tiledRoof } from '../../mapped/roof-forms.js';
 import { drawRoof, riseOf } from './roof-shapes.js';
 import { containsPoint } from '../../mapped/polygon-coverage.js';
 import { hashId } from '../../mapped/spatial.js';

@@ -8,16 +8,41 @@ import { freshPage } from './fresh-page.mjs'
 import { mapFileKeeping } from './keep.mjs'
 import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
 import { mapStoreHeaders, mapStorePath } from '../src/shared/server/map-store/request.ts'
+import { readVisit } from '../src/shared/server/visits/intake.mjs'
+import { Visits } from '../src/shared/server/visits/store.mjs'
 
 /**
  * The Next.js app in one Durable Object. A free worker may compute 10 ms a request, which a page rendered by React passes; a Durable
  * Object may compute 30 seconds on every plan. One object also keeps what one server kept before: database connections, the minute's
  * health answer, the visitors' pages (cloudflare/cache.mjs).
+ * A second object of this class, `visits`, only counts visits, so a signal neither waits for the app nor wakes it. It is the same class
+ * because a new one needs a Durable Object migration, and `wrangler rollback` does not go back past one.
  */
 export class AppServer extends DurableObject {
   fetch(request) {
     return app.fetch(request, this.env, this.ctx)
   }
+
+  get visits() { return this.counted ??= new Visits(this.ctx.storage.sql) }
+  visit(seen) { return this.visits.visit(seen) }
+  visitLimited(action) { this.visits.limited(action) }
+  visitSummary(days) { return this.visits.summary(days) }
+}
+
+const near = { locationHint: 'apac' }
+/** Until this moment this worker's copy drops signals: the day's writing is used up. */
+let fullUntil = 0
+
+async function visit(request, env, url) {
+  const read = Date.now() < fullUntil ? { status: 204 }
+    : await readVisit(request, { origin: url.origin, address: request.headers.get('cf-connecting-ip') ?? '', country: request.cf?.country })
+  let status = read.status ?? 204
+  if (read.seen) {
+    const kept = await env.APP.get(env.APP.idFromName('visits'), near).visit(read.seen)
+    if (kept === 'limited') status = 429
+    if (kept === 'full') fullUntil = Date.now() + 600_000
+  }
+  return new Response(null, { status, headers: { ...site.everyPage, ...noStore } })
 }
 
 const storedMap = new RegExp(`^/game-map/cities/(?:${site.storedCities.join('|') || '(?!)'})/[\\w./-]+$`, 'u')
@@ -83,11 +108,12 @@ export default {
     if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
     if (mapScreens.has(pathname)) return freshPage(request, await env.ASSETS.fetch(new Request(new URL(pathname === '/game-map' ? mapPage : pathname, url), request)))
     if (pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
+    if (pathname === '/api/visits') return visit(request, env, url)
     // Next.js image conversion is off (next.config.mjs); OpenNext's own would spend the month's image allowance on anyone's request.
     const image = pathname === '/_next/image' || pathname.startsWith('/cdn-cgi/')
     if (image || (files.test(pathname) && !request.headers.get('accept')?.includes('text/html'))) return new Response(null, { status: 404, headers: { ...site.everyPage, ...noStore } })
     // Near the database in Singapore. The hint counts when the object is first made.
-    const server = env.APP.get(env.APP.idFromName('app'), { locationHint: 'apac' })
+    const server = env.APP.get(env.APP.idFromName('app'), near)
     const answer = await server.fetch(trusted(request, url))
     if (!answer.headers.has('Vercel-CDN-Cache-Control')) return answer
     const response = new Response(answer.body, answer)

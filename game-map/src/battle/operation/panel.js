@@ -1,0 +1,58 @@
+// 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
+// 길 네 개의 단추와 고른 길을 적는 기록 줄.
+import { routeDistance } from '../argos-plans.js';
+import { argosLine } from '../copy/argos.js';
+import { placeName, say, stopCount } from '../../shared/copy/index.js';
+import { operationLog } from '../operation-plan.js';
+import { routeIds } from './draft.js';
+
+/** `quiet()` 는 초읽기가 끝나 기록 줄에 고른 길을 적어도 되는가, `grown()` 은 기록 줄의 높이가 바뀐 뒤 할 일이다. */
+export function operationPanel({ find, draft, answers, saved, quiet, select, grown }) {
+  const log = find('.operation-log'), go = find('[data-go]'), originButton = find('[data-origin]'), clear = find('[data-clear]');
+  const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.plan = routeIds[i];
+    const name = document.createElement('b'), detail = document.createElement('span'), list = document.createElement('small');
+    name.dataset.say = title; name.textContent = say(title); button.append(name, detail, list); find('.operation-plans').append(button);
+    button.addEventListener('click', () => select(routeIds[i]));
+    return { button, detail, list };
+  });
+  let tall = 0, said;
+  function write(...lines) {
+    if (said === lines.join('\n')) return;
+    said = lines.join('\n');
+    log.replaceChildren(...lines.map(line => { const row = document.createElement('div'); row.textContent = line; return row; }));
+    if (log.offsetHeight !== tall) { tall = log.offsetHeight; grown(); }
+  }
+  function showSelection() {
+    if (answers.failed || answers.landing.failed || !quiet()) return;
+    const metres = answers.row()?.metres, { origin } = draft;
+    write(...Number.isFinite(metres) ? operationLog({ origin, names: answers.plans[draft.at].stops.map(stop => stop.name), metres })
+      : [argosLine('origin', { NAME: placeName(origin.name) })]);
+  }
+  return {
+    write, showSelection,
+    /** 고른 자리를 지은 만큼 출발 단추 아래 줄을 채운다. */
+    fill(part) { go.style.setProperty('--ready', String(part)); },
+    draw() {
+      const { rows, plans, failed } = answers;
+      clear.hidden = !draft.customMode;
+      originButton.setAttribute('aria-pressed', String(!draft.customMode));
+      if (saved()) {
+        find('[data-resume]').setAttribute('aria-pressed', String(draft.resumed));
+        find('[data-fresh]').setAttribute('aria-pressed', String(draft.fresh));
+      }
+      find('.operation-edit strong').textContent = placeName(draft.origin.name);
+      for (const [i, { button, detail, list }] of choices.entries()) {
+        const stops = plans[i].stops, metres = rows?.[i]?.metres;
+        button.setAttribute('aria-pressed', String(i === draft.at));
+        detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
+        list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
+      }
+      const { landing } = answers;
+      go.disabled = landing.busy || landing.failed || !Number.isFinite(answers.row()?.metres);
+      go.setAttribute('aria-busy', String(landing.busy));
+      showSelection();
+    },
+  };
+}

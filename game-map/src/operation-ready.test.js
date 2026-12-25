@@ -26,10 +26,11 @@ test('준비에 실패하거나 멈춰도 탐색 지도를 막지 않고, 하던
 });
 
 test('탐색 주소는 전투와 함께 작전 지도를 로딩에서 준비한다', () => {
-  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const [, direct] = source.match(/ticket===1&&next==='3d'&&!battle\) \{([\s\S]*?)\n {6}\}/);
-  assert.match(source, /const operationReady=battleSoon&&city\.id==='seoul'\?readyOperation\(/);
-  assert.match(direct, /operationReady/);
-  assert.ok(source.indexOf('const operationReady=') < source.indexOf('module.makeMappedWorld('), '작전 지도는 지도를 짓는 동안 준비한다');
-  assert.match(direct, /prepareBattle/);
+  const source = name => readFileSync(new URL(name, import.meta.url), 'utf8'), explorer = source('./mapped/explorer.js');
+  assert.match(explorer, /if \(first && next === '3d' && !modes\.battle\) return prepareBattle\(candidate, signal, left\);/);
+  const [direct] = explorer.match(/async function prepareBattle\([\s\S]*?\n  \}/);
+  assert.match(explorer, /operation: battle && seoul \? plan\.ready\(index, signal\)/, '작전 지도는 지도를 짓는 동안 준비한다');
+  assert.match(direct, /together\.operation, together\.files/);
+  assert.match(direct, /scene\.mode\?\.prepareBattle\(\)/);
+  assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const made = await readyOperation\(/);
 });

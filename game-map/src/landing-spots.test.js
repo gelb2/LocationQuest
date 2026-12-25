@@ -40,7 +40,7 @@ test('비행하는 동안 내려앉을 자리의 네 조각은 늘 다 지어져
 });
 
 test('첫 화면의 로딩이 비행의 파일을 모두 기다리고, 비행하는 동안에는 자리를 바꾸기만 한다', () => {
-  const source = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
-  assert.match(source, /Promise\.all\(\[entryAssets, geometry\(\), world\.launchReady\(\), world\.receiveFlight\(\{ progress \}\)\]\)/);
-  assert.equal(source.match(/receiveFlight/g).length, 1);
+  const read = name => readFileSync(new URL('./world-real/' + name, import.meta.url), 'utf8'), source = read('map/flight-entry.js');
+  assert.match(source, /Promise\.all\(\[assets, geometry\(\), world\.launchReady\(\), world\.receiveFlight\(\{ progress \}\)\]\)/);
+  assert.doesNotMatch(read('map.js') + read('map/flight.js'), /receiveFlight/);
 });

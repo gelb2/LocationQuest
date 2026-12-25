@@ -484,6 +484,13 @@
       "when": 1798130604577,
       "tag": "069_copy_building_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1798131565545,
+      "tag": "070_map_course",
+      "breakpoints": true
     }
   ]
 }

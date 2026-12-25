@@ -64,7 +64,7 @@ updateStubs.set('../weapons/projectile-pool.js', data(`import { projectiles } fr
 const hook = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL || '';
   const stubs = from.endsWith('/enemies/combat.js') ? combatStubs : from.endsWith('/weapons/guns.js') ? gunStubs
-    : from.endsWith('/effects/update.js') ? updateStubs : null;
+    : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? updateStubs : null;
   if (stubs?.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
 } });
@@ -221,7 +221,7 @@ test('자동 사격은 스페이스와 같은 일제사격을 매 프레임 불�
   const auto = salvos(8, 1), held = salvos(8, 2); // 키 반복은 초당 30번
   assert.equal(auto.length, held.length);
   assert.ok(auto.length >= 24, auto.length);
-  const frame = readFileSync(new URL('../../game-mode/src/frame.js', import.meta.url), 'utf8');
+  const frame = readFileSync(new URL('../../game-mode/src/weapons/main-aim.js', import.meta.url), 'utf8');
   assert.match(frame, /mainAligned && \(!field\.ready \|\| field\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
   assert.doesNotMatch(frame, /mainAutoFireCd|fireMainBarrel/);
 });

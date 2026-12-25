@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createArgos } from './battle/argos/state.js';
 import { argosCopy, argosLine } from './battle/copy/argos.js';
-import { fill, language, speak } from './battle/copy/index.js';
+import { fill, language, speak } from './shared/copy/index.js';
 import { talkTrack } from './battle/argos/talk.js';
 import { impactFeedback } from './battle/argos/impact.js';
-import { argos as en } from './battle/copy/en.js';
-import { ui as de } from './battle/copy/de.js';
-import { ui as ja } from './battle/copy/ja.js';
-import { ui } from './battle/copy/en.js';
+import { argos as en } from './shared/copy/en.js';
+import { ui as de } from './shared/copy/de.js';
+import { ui as ja } from './shared/copy/ja.js';
+import { ui } from './shared/copy/en.js';
 
 const hangul = /[가-힣]/, euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung';
 globalThis.document ??= { querySelectorAll: () => [] };
@@ -87,11 +87,11 @@ test('화면 낭독기가 읽는 이름이 언어를 따른다', () => {
   assert.match(read('../../game-mode/src/input/touch.js'), /id="stick-zone" data-say-label="주행 조작" aria-label="주행 조작"/);
   assert.match(read('./battle/argos/hud.js'), /for \(const part of picker\.children\) describe\(part, '장'\);/);
   assert.match(read('../index.html'), /class="stage" aria-label="게임 지도"/);
-  const explorer = read('./mapped/explorer.js'), body = explorer.match(/const nameStage=\(\)=>\{([\s\S]*?)\n  \};/)[1];
-  assert.match(explorer.match(/const nameSwitcher=\(\)=>\{([\s\S]*?)\n  \};/)[1], /^\s*nameStage\(\);/);
+  const explorer = read('./mapped/explorer.js'), body = explorer.match(/function rename\(\) \{([\s\S]*?)\n  \}/)[1];
+  assert.match(explorer, /addEventListener\('lq:language', rename\);/);
   const name = battle => {
     let label;
-    new Function('battle', 'region', 'say', 'placeName', 'stage', body)(battle, { title: '종로·광화문' }, (text, { NAME }) => ui[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } });
+    new Function('modes', 'explore', 'say', 'placeName', 'stage', 'nameSwitch', 'switcher', 'city', body)({ battle }, { titles: { region: { title: '종로·광화문' } } }, (text, { NAME }) => ui[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } }, () => {});
     return label;
   };
   assert.equal(name(false), '종로·광화문 게임 지도');
