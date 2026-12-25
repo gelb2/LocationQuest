@@ -27,6 +27,7 @@ export const ui = {
   '주행 조작': 'Driving stick', '{NAME} 게임 지도': '{NAME} game map',
   '전투 화면을 열 수 없습니다.': 'The battle did not open.', '다시 열기': 'Reopen', '지도 자료를 열 수 없습니다.': 'The map data did not open.',
   '탐색 지도를 열지 못했습니다. 다시 누르세요.': 'The exploration map did not open. Press again.', '다음 회차를 열지 못했습니다. 다시 누르세요.': 'The next round did not open. Press again.', '목록': 'List',
+  '{NAME} 준비 중': 'Preparing {NAME}', '화면을 누르면 {NAME} 준비를 시작합니다': 'Tap the screen to start preparing {NAME}',
   '{NAME} · 최종 목적지': '{NAME} · final destination', '경로를 찾지 못했습니다. 출발점을 다시 선택하세요.': 'No route found. Choose another start.', '경로 없음': 'No route', '계산 중': 'Calculating',
   '아르고스 폭주 — 제로데이 접근 기록': 'ARGOS OVERRUN — ZERO-DAY ACCESS LOG', '장': 'Chapter', '제로데이': 'Zero-day', '뉴스': 'News', '전투 무전': 'Combat radio', '작전 로그': 'Operation log', '사용자·시스템': 'USER-SYS',
   '아르고스 시스템 폭주 제로데이 당일 접근이 기록된 내역: 누군가가 쓴 단편소설로 보이나 작성자는 미상이다.': 'Accessed on the zero-day of the ARGOS system overrun: it reads like a short story someone wrote, author unknown.',
