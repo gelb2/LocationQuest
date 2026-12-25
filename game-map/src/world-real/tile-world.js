@@ -18,11 +18,10 @@ import { bridgeSteps } from './bridges.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides } from '../mapped/viaducts.js';
-import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
-import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
-import { groundFloorSteps } from './ground-floor.js';
+import { gwangjuRoofCapacity, makeRoofProps } from './roof-props.js';
+import { roofSkylineSteps, skylineNear } from './building-details.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
-import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
+import { facadeCapacity, gwangjuFacadeCapacity, makeFacadeProps } from './facade-props.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
@@ -31,9 +30,8 @@ import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
 import { tileGrounds } from './tile-grounds.js';
-import { assembleRoadPaint, roadEdges } from './roads.js';
+import { assembleRoadPaint } from './roads.js';
 import { roadTexts } from './road-text.js';
-import { parkingSteps } from './parked-cars.js';
 import { terrainSteps } from './terrain-mesh.js';
 import { fieldMesh, namsanFields } from './namsan-fields.js';
 import { namsanBoard, boardSides } from './namsan-board.js';
@@ -77,7 +75,6 @@ import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
-import { streetObjectSteps } from './street-objects.js';
 import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
@@ -105,6 +102,7 @@ import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from
 import { jongnoInTile } from './jongno/here.js';
 import { modelledIds, tileModules } from './tile-modules.js';
 import { loadPartModels } from './tile-part-models.js';
+import { tilePieces } from './tile-pieces.js';
 import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
 import { tileWaterSteps } from './tile-water.js';
@@ -870,44 +868,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // must be present on arrival even when the eye is above the street range.
     if (tile.summitArrival) far.push(near.shift());
     tile.tasks.push(...farTasks(far, tile.streamSurface), ...near.map((run, index) => ({ klass: 2, label: 'near ' + index, run })));
-    // Building trims, shop fronts and the objects of the street come by squares, each when the eye comes within reach of it.
-    const pieces = [], edges = roadEdges(data, roadAt);
-    for (let z = -half; z < half; z += pieceSize) for (let x = -half; x < half; x += pieceSize) pieces.push([x, z, x + pieceSize, z + pieceSize]);
-    // A square at the tile's edge also takes the kerbs that run just past it.
-    const edgeBox = ([x0, z0, x1, z1]) => [x0 <= -half ? -Infinity : x0, z0 <= -half ? -Infinity : z0, x1 >= half ? Infinity : x1, z1 >= half ? Infinity : z1];
-    tile.pieces = pieces.map(box => ({ box, queued: false, run: () => pieceTasks(box) }));
-    let parked = false;
-    const kerbside = () => !parked && (parked = true) && data;
-    function pieceTasks([x0, z0, x1, z1]) {
-      const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
-      const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
-      const raisedFronts = { ...fronts, structures: { ...fronts.structures, buildings: pilotisItems(fronts.structures.buildings) } };
-      const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), wallsApart: true, crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
-      return [
-        function* (group) {
-          const lists = roofLists();
-          yield* buildingDetailSteps(group, raisedFronts, replaced, faced, lists, cover && (id => cover.owner(tile, id)));
-          if (tile.state !== 'gone') {
-            for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
-            onStage(tile, () => roofs.add(tile, tile.offset, lists));
-          }
-        },
-        function* (group) { shops.push(yield* groundFloorSteps(group, fronts, terrainAt, replaced, faced, signs)); },
-        function* () {
-          tile.streets ??= streetIndex(data);
-          const lists = yield* facadePropSteps(raisedFronts.structures.buildings, replaced, faced, { ground: terrainAt, built: tile.buildingAt, street: tile.streets });
-          if (tile.state !== 'gone') onStage(tile, () => props.add(tile, tile.offset, lists));
-        },
-        function* (group) {
-          const fixtures = yield* streetObjectSteps(group, street, roadAt, mats, stops, taken);
-          fixtures.light(profile.glow);
-          tile.light.push(() => fixtures.light(profile.glow));
-        },
-        group => parkingSteps(group, street, terrainAt, mats.laneWhite, point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] }), kerbside()),
-        // Kerbs and the railings between lanes are smaller than a pixel past the reach of small parts.
-        group => edges(group, mats, edgeBox([x0, z0, x1, z1])),
-      ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
-    }
+    tile.pieces = tilePieces(tile, { half, size: pieceSize, mats, signs, stops, replaced, faced, taken, profile: () => profile, owner: cover && (id => cover.owner(tile, id)), addShop: light => shops.push(light),
+      noParking: point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] }),
+      putRoofs: lists => onStage(tile, () => roofs.add(tile, tile.offset, lists)), putProps: lists => onStage(tile, () => props.add(tile, tile.offset, lists)) });
     yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
