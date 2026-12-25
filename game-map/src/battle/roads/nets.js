@@ -74,7 +74,7 @@ export function roadNets(world, worker, reopen, renewed) {
       yield;
       for (let from = 0; from < houses.length; from += 800) {
         const buildings = [];
-        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && near([b.x, b.z])) buildings.push(b.ring); }
+        for (let i = from; i < Math.min(houses.length, from + 800); i++) { const b = houses[i]; if (b.state === 'intact' && !b.over && near([b.x, b.z])) buildings.push(b.ring); }
         if (buildings.length) send({ buildings });
         yield;
       }

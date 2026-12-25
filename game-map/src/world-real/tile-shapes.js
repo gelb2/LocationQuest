@@ -83,13 +83,13 @@ function shapesOf(data, replaced, town, packed) {
   const skip = new Set(replaced);
   // 필로티 건물은 벽을 둘째 층부터 올리고(pilotisItems), 비워진 1층의 기둥·안쪽 벽·차는 따로 짓는다.
   const raised = pilotisItems(data.structures.buildings);
-  drain(buildingSteps(group, raised, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length + windows.length), roofTile: { key: 'tile' } }, skip));
+  drain(buildingSteps(group, raised, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length + windows.length), roofTile: { key: 'tile' } }, skip, terrainAt));
   ownership.id = undefined;
   drain(pilotisSteps(group, raised, { key: 'tile' }));
   drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
   ownership.id = undefined;
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
-  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name }])));
+  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name, userData: { thin: packed } }])));
   const shells = (packed ? packShells(meshes) : meshes).map(packShell);
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
   const groundSpans = packed ? cellSpans(ground.geometry) : undefined;

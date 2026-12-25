@@ -2,13 +2,16 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
-import { exteriorOf, paletteOf, skinOf } from './factory/exterior.js';
+import { buriedGlass } from './factory/base-course.js';
+import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
 import { isTrading, streetWalls } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
+import counted from './facade-capacity.json' with { type: 'json' };
+import { keepThin, orderThin } from './thin-parts.js';
 
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
@@ -36,19 +39,28 @@ function box(out, [x0, x1], [y0, y1], [z0, z1], shade, skip = '') {
     left: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
     right: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
   };
-  for (const [name, quad] of Object.entries(faces)) if (!skip.includes(name)) quadInto(out, quad, shade * (name === 'bottom' ? .7 : 1));
+  const whole = extent([[x0, y0, z0], [x1, y1, z1]]);
+  for (const [name, quad] of Object.entries(faces)) if (!skip.includes(name)) quadInto(out, quad, shade * (name === 'bottom' ? .7 : 1), whole);
 }
 
-function quadInto(out, [a, b, c, d], shade) {
-  for (const corner of [a, b, c, a, c, d]) { out.position.push(...corner); out.color.push(shade, shade, shade); }
+/** 가운데와 축마다 가운데에서 끝까지의 길이. 한 화소보다 가늘어질 때 이 덩어리째 넓힌다(thin-parts.js). */
+function extent(corners) {
+  const low = [0, 1, 2].map(axis => Math.min(...corners.map(corner => corner[axis]))), high = [0, 1, 2].map(axis => Math.max(...corners.map(corner => corner[axis])));
+  return { core: low.map((value, axis) => (value + high[axis]) / 2), reach: low.map((value, axis) => (high[axis] - value) / 2) };
+}
+
+function quadInto(out, [a, b, c, d], shade, { core, reach } = extent([a, b, c, d])) {
+  for (const corner of [a, b, c, a, c, d]) { out.position.push(...corner); out.color.push(shade, shade, shade); out.core.push(...core); out.reach.push(...reach); }
 }
 
 function geometryOf(make) {
-  const out = { position: [], color: [] };
+  const out = { position: [], color: [], core: [], reach: [] };
   make(out);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(out.position, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(out.color, 3));
+  geometry.setAttribute('thinCore', new THREE.Float32BufferAttribute(out.core, 3));
+  geometry.setAttribute('thinReach', new THREE.Float32BufferAttribute(out.reach, 3));
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -90,11 +102,11 @@ export const shapes = {
   // The outdoor half of an air conditioner on an angle-iron bracket.
   unit: () => geometryOf(out => {
     box(out, [-.4, .4], [0, .56], [.06, .34], .95);
-    const sides = 8;
+    const sides = 8, disc = extent([[-.29, .09, .343], [.09, .47, .343]]);
     for (let side = 0; side < sides; side++) {
       const [a, b] = [side, side + 1].map(step => step / sides * Math.PI * 2);
       const at = turn => [-.1 + Math.cos(turn) * .19, .28 + Math.sin(turn) * .19, .343];
-      quadInto(out, [[-.1, .28, .343], at(a), at(b), at(b)], .22);
+      quadInto(out, [[-.1, .28, .343], at(a), at(b), at(b)], .22, disc);
     }
     box(out, [.17, .36], [.06, .5], [.34, .343], .7, 'top bottom left right');
     for (const x of [-.33, .33]) {
@@ -161,7 +173,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
     // 설정이 있는 건물의 창은 셰이더와 같은 치수(windows.json)를 읽는다. 아파트는 긴 벽의 세 칸마다 한 칸이 벽 띠이고 측벽(9 m 안)은 계단실 창 한 줄뿐이다.
-    const skinned = item.settings?.facade ? { kind: kindById(exteriorOf(item).window), bay: Math.min(2, Math.max(.5, item.settings.facade.bay ?? (exteriorOf(item).finish === 'hanok' ? .853 : 1))), apartment: skinOf(item)?.skin[3] === 1 } : undefined;
+    const facade = item.settings?.facade ? skinOf(item) : undefined;
+    const skinned = facade ? { kind: kindById(facade.exterior.window), bay: bayOf(item, facade.exterior), apartment: facade.skin[3] === 1 } : undefined;
     if (skinned && !skinned.kind.rect) return;
     const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
@@ -185,6 +198,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
       // A wall whose outside is the building itself carries nothing.
       if (built(wall.x(wall.length / 2, .6), wall.z(wall.length / 2, .6)) === item) continue;
       const wallKey = hashMore(hashId(item.id), ':'), key = hashNumber(wallKey, index);
+      // 기단이 1층 창을 막은 벽이다(factory/base-course.js).
+      const closed = Boolean(skinned) && buriedGlass(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, ground);
       // 창마다의 값은 'id:벽:왼쪽:칸:층' 의 해시다. 글을 잇지 않고 앞부분의 해시에 이어 센다.
       const stem = hashMore(key, ':');
       if (low && wall.length > 6 && key % 3 !== 1) {
@@ -197,7 +212,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
           const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
-          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && shopWalls.has(index))) continue;
+          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
@@ -217,7 +232,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
             const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
-            if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+            if (storey === 0 && (closed || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
               if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
               continue;
@@ -249,9 +264,9 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   return made;
 }
 
-/** 처음에 잡는 자리. 2026-12-24에 서울 762조각의 벽을 모두 놓고, 종류마다 그리는 거리의 원 안에 드는 가장 많은 수를 5m 간격으로 세었다:
- * 창틀 12,653, 띠창 문설주 6,847, 방범창 659, 난간 1,651, 차양 6,267, 띠창 창턱 1,954, 실외기 4,472, 선홈통 1,013. 가린 정면을 빼지 않은 상한이라 전투 중에 다시 만들지 않는다. */
-export const facadeCapacity = { frame: 12656, fin: 6848, guard: 664, rail: 1656, hood: 6272, band: 1960, unit: 4472, pipe: 1016 };
+/** 처음에 잡는 자리. 서울 762조각의 건물에 게시 설정을 넣고 벽 물건을 모두 놓아, 종류마다 그리는 거리의 원 안에 드는 가장 많은 수를 센 값이다(tools/facade-capacity.mjs).
+ * 가게 정면에 가린 것과 모형이 대신하는 건물을 빼지 않은 상한이라 전투 중에 다시 만들지 않는다. 건물 자료나 설정이 바뀌면 facade-capacity.test.js가 다시 세라고 실패한다. */
+export const facadeCapacity = counted.capacity;
 
 /** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
 export const gwangjuFacadeCapacity = { frame: 7304, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
@@ -268,6 +283,7 @@ const moved = 5;
 /** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
 export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
   const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
+  if (touch) keepThin(material, 'boxes');
   // 조각마다 지금 감춘 건물과 그 물건. 감춘 것은 목록에 남기고 색 번호만 음수로 바꾼다.
   const veiled = new Map();
   group.name = name;
@@ -286,6 +302,7 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     mesh.castShadow = casters.has(kind);
     mesh.receiveShadow = true;
     mesh.layers.set(detailLayer);
+    orderThin(mesh);
     mesh.name = name + ' ' + kind;
     // 로딩에서는 담긴 것이 없어도 하나를 그려 화면·그림자 셰이더를 준비한다. 빈 칸의 행렬은 0 이라 화면에 남지 않는다.
     mesh.userData.reserved = true;

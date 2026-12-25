@@ -10,7 +10,7 @@ import { bridge, ground, levelAt, viaduct } from './level.js';
 function passable(x, z, y, deck) {
   if (!field.ready2(x, z)) return true;
   if (!field.deckAt(x, z, y + .5) && (deck || field.water(x, z) === 1)) return false;
-  return !field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && field.gap(b, x, z) === 0);
+  return !field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, x, z) === 0);
 }
 
 export function roadWays(nets) {
@@ -26,21 +26,23 @@ export function roadWays(nets) {
     trace?.cost('tree', at);
     return kept[kind] = { x, z, level, found, spare: found ? undefined : tree?.found ?? tree?.spare };
   }
-  /** 적의 자리에서 탱크까지의 길. */
-  function route(kind, at) {
+  /** 적의 자리에서 탱크까지의 길. `trailing` 은 이 적이 앞서 전차의 자취를 따랐는지다. 자취와 도로가 나란하면 길을 다시 찾을 때마다 옮겨 다니지 않게, 40m 넘게 짧아질 때만 바꾼다. */
+  function route(kind, at, trailing) {
     const { x, z } = at, net = nets.of(kind), tree = treeOf(kind, true)?.found, level = levelAt(at), from = net?.entry(x, z, level === viaduct, false, level === bridge);
     // 전차가 지나온 길 바로 곁에 있으면 그 길이 도로보다 가까울 때 그대로 따라간다.
     const beside = trail.near(at), behind = beside < 0 ? Infinity : trail.metres(beside, tankRoot.position);
-    const along = () => beside < 0 ? undefined : { points: trail.follow(beside, tankRoot.position, [[x, z]]), metres: behind };
+    const along = () => beside < 0 ? undefined : { points: trail.follow(beside, tankRoot.position, [[x, z]]), metres: behind, trailing: true };
     if (!tree || !from || from.gap > 40) return along();
     const ends = [from.a, from.b].map(node => ({ node, all: tree.cost[node] + Math.hypot(net.at[node * 3] - from.on[0], net.at[node * 3 + 1] - from.on[1]) })).sort((p, q) => p.all - q.all);
-    if (behind < ends[0].all || !Number.isFinite(ends[0].all)) return along();
+    if (behind < ends[0].all + (trailing === undefined ? 0 : trailing ? 40 : -40) || !Number.isFinite(ends[0].all)) return along();
     const points = [[x, z], from.on];
     let last = -1;
     for (let node = ends[0].node; node >= 0; node = tree.back[node]) { points.push(net.point(node)); last = node; }
+    // 도로로 가도 곁에 있는 자취의 앞선 자리로 이어지면, 되돌아갔다가 이 자리를 다시 지난다. 바로 자취를 따른다.
+    if (tree.via[last] >= 0 && beside >= tree.via[last]) return along();
     if (tree.via[last] >= 0) trail.follow(tree.via[last], tankRoot.position, points);
     else points.push(tree.start.on);
-    return { points, metres: ends[0].all };
+    return { points, metres: ends[0].all, trailing: false };
   }
   return {
     treeOf, route,

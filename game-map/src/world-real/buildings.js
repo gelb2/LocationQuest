@@ -3,6 +3,7 @@ import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js'
 import { drain } from './steps.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
 import { paletteOf, skinOf } from './factory/exterior.js';
+import { kindById } from './factory/window-geometry.js';
 import { drawRoof, riseOf } from './factory/roof-shapes.js';
 import { finishes } from './factory/exterior.js';
 import { offset as insetRing } from './jongno/facade-kit.js';
@@ -16,6 +17,8 @@ const concreteAverage = new Color('#8b826e');
 const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
 const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
+import { baseTop, buriedGlass, groundGlass } from './factory/base-course.js';
+import { beamDepth } from './factory/pilotis.js';
 
 import outlines from './namsan-outlines.json' with { type: 'json' };
 
@@ -68,8 +71,8 @@ export function markNamsanRoofs(data) {
 
 export const assembleBuildings = (...args) => drain(buildingSteps(...args));
 
-/** The walls and roofs of `buildings`, one building a step. */
-export function* buildingSteps(group, buildings, { roof, facades, roofTile }, replaced) {
+/** The walls and roofs of `buildings`, one building a step. With `ground`, a wall whose windows a slope would cut is closed by the base course. */
+export function* buildingSteps(group, buildings, { roof, facades, roofTile }, replaced, ground) {
   const roofBatch = new PaintedBatch();
   const wallBatches = facades.map(() => new GeometryBatch());
   const tileBatch = new PaintedBatch();
@@ -104,16 +107,21 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
         if (top !== end) batch.triangle(q, s, r);
       }
     } else roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof).floor(item, () => roofY);
-    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다.
-    if (skin && item.settings.facade.base !== null) {
+    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다. 필로티로 들어 올린 벽은 땅에 닿지 않아 두르지 않는다.
+    if (skin && !item.pilotis && item.settings.facade.base !== null) {
       const base = item.settings.facade.base ?? { finish: item.year && item.year < 1998 ? 'concrete' : 'stone-rough', heightM: .6, color: item.year && item.year < 1998 ? '#9d9c97' : '#8f897d' };
       const layer = finishes.find(f => f.id === base.finish)?.layer ?? 0, hex = [1, 3, 5].map(i => parseInt(base.color.slice(i, i + 2), 16));
-      const ring = insetRing(item.ring, -.04), swelled = { ...item, ring, holes: [] };
-      wallBatches[districtPalette.length].walls(swelled, item.baseY - facadeSkirt, item.baseY + (base.heightM ?? .6), { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] });
+      const rect = kindById(skin.exterior.window).rect, course = { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] };
+      const low = baseTop(base.heightM, shell, rect), ring = insetRing(item.ring, -.04);
+      for (let i = 1; i < ring.length; i++) {
+        // 오르막 땅이 창을 자르는 벽은 기단이 1층 창을 다 막는다. 나머지 벽은 창턱까지만 두른다.
+        const wall = [ring[i - 1], ring[i]], top = buriedGlass(shell, ...wall, rect, ground) ? groundGlass(shell, rect)[1] + .1 : low;
+        wallBatches[districtPalette.length].walls({ ...item, ring: wall, holes: [] }, item.baseY - facadeSkirt, item.baseY + top, course);
+      }
     }
     // 평지붕 난간벽: 자료의 층 높이에 맞춰 낮추고(층 높이의 1/3 안), 벽과 같은 마감으로 올린다.
     const raised = skin && !settingsRoof?.match(/gable|hip|shed|vault|dome|mansard|sawtooth|pyramid|hanok/) && !ridge && !tiled ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12), storeys(shell).height / 3) : 0;
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { skin: skin.skin, tint: skin.tint, trim: skin.trim } });
+    wallBatches[style].walls(item, item.baseY - (item.pilotis ? beamDepth : facadeSkirt), roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { seed: hashId('rooms' + item.id), skin: skin.skin, tint: skin.tint, trim: skin.trim } });
   }
   addBatch(group, roofBatch, roof, { cast: true });
   if (roofTile) addBatch(group, tileBatch, roofTile, { cast: true });

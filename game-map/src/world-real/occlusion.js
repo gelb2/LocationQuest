@@ -6,7 +6,7 @@ import { giveFrame, orShared } from './frame-values.js';
 import { patchMaterial, screenDither } from './lod.js';
 
 const samples = 5, interval = .05;
-const fadeTime = .2, linger = .12, faint = 249, size = 256;
+const fadeTime = .2, linger = .12, gone = 255, size = 256;
 // 갤럭시의 멈춘 전투에서 꼭짓점마다 그림을 읽으면 한 장이 7ms 넘게 길어졌다. 옅은 건물이 열두 채까지면 번호를 바로 견주고, 넘을 때만 그림에서 읽는다.
 const few = 3;
 const sides = [0, -.5, .5, -1, 1];
@@ -25,6 +25,8 @@ const position = `#include <worldpos_vertex>
   if (owner != 0 && coverCount > 0) {
     if (coverCount <= ${few * 4}) for (int i = 0; i < ${few}; ++i) coverWhole += dot(vec4(equal(coverFew[i], vec4(coverOwner))), coverLevels[i]);
     else coverWhole = texelFetch(coverBuildings, ivec2(owner % ${size}, owner / ${size}), 0).r;
+    // 다 걷힌 건물은 삼각형을 화면 밖으로 보내 화소를 계산하지 않는다. 그림자는 다른 재질로 그리므로 그대로 남는다.
+    if (coverWhole > .999 && coverOn && dot(cameraPosition - coverNow, cameraPosition - coverNow) < 1.) gl_Position = vec4(0., 0., 2., 1.);
   }`;
 const discard = `#include <alphatest_fragment>
   if (coverOn && dot(cameraPosition - coverNow, cameraPosition - coverNow) < 1.) {
@@ -146,8 +148,8 @@ export function cameraOcclusion(ground, shells = new Set()) {
     if (material.customProgramCacheKey().includes('|battle-cover')) return;
     patchMaterial(material, 'battle-cover', shader => {
       Object.assign(shader.uniforms, { coverOn: enabled, coverNow: now, coverRadius2: radius, coverEye: eye, coverAim: aim, coverBuildings: images, coverCount: count, coverFew: names, coverLevels: faints });
-      shader.vertexShader = `attribute float coverOwner; uniform sampler2D coverBuildings; uniform int coverCount; flat varying float coverWhole; varying vec3 coverWorld;\n`
-        + shader.vertexShader.replace('#include <common>', orShared(`uniform vec4 coverFew[${few}], coverLevels[${few}];`)).replace('#include <worldpos_vertex>', position);
+      shader.vertexShader = `attribute float coverOwner; uniform sampler2D coverBuildings; uniform int coverCount; uniform bool coverOn; flat varying float coverWhole; varying vec3 coverWorld;\n`
+        + shader.vertexShader.replace('#include <common>', orShared(`uniform vec4 coverFew[${few}], coverLevels[${few}]; uniform vec3 coverNow;`)).replace('#include <worldpos_vertex>', position);
       const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
       shader.fragmentShader = `uniform bool coverOn; flat varying float coverWhole; varying vec3 coverWorld;\n${dither}\n`
         + shader.fragmentShader.replace('#include <common>', orShared(`uniform float coverRadius2; uniform vec3 coverNow, coverEye[${samples}], coverAim[${samples}];`)).replace('#include <alphatest_fragment>', material === ground
@@ -226,10 +228,10 @@ export function cameraOcclusion(ground, shells = new Set()) {
         seenUntil = time + linger;
         blockers(camera.position, tank, cell, point, hit);
       }
-      const change = faint * Math.min(1, (time - updated) / fadeTime);
+      const change = gone * Math.min(1, (time - updated) / fadeTime);
       updated = time;
       for (const owner of active) {
-        const level = levels[owner] = time <= until[owner] ? Math.min(faint, levels[owner] + change) : Math.max(0, levels[owner] - change);
+        const level = levels[owner] = time <= until[owner] ? Math.min(gone, levels[owner] + change) : Math.max(0, levels[owner] - change);
         const byte = Math.round(level);
         if (opacity[owner] !== byte) { opacity[owner] = byte; stale = true; }
         if (!level) { active.delete(owner); homes.delete(owner); }

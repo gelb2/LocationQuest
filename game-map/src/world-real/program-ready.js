@@ -20,6 +20,16 @@ export function programsReady(renderer, after, stopped = () => false) {
   });
 }
 
+/** 거리에 들 때 만들 모형이 아직 없는 소품. 이대로 엮으면 위치와 법선이 없는 셰이더가 나오고, 모형이 서면 쓰지 않는다. */
+export const unmade = object => Boolean(object.userData.make) && !object.geometry?.attributes.position;
+
+/** `run`이 `mesh`의 그림자를 그릴 때 이 물체에 맞는 셰이더를 고르게 한다. three.js는 그림자용 재질 하나를 모든 물체가 나눠 쓰고, 그리는 면이나 그림이 달라져도 앞 물체의 셰이더를 그대로 쓴다. 그러면 로딩에서 빠진 조합이 전투에서 그리는 차례가 바뀔 때 엮인다. */
+export function withOwnShadow(mesh, run) {
+  const { onBeforeShadow } = mesh;
+  mesh.onBeforeShadow = (...given) => { given[5].needsUpdate = true; onBeforeShadow.apply(mesh, given); };
+  try { return run(); } finally { mesh.onBeforeShadow = onBeforeShadow; }
+}
+
 /** 거리에 들 때 모형을 만드는 소품은 그때까지 도형이 비어 있다. 빈 도형으로 준비하면 쓰지 않는 셰이더가 나온다. 재질 이름마다 실제 모형의 첫 삼각형만 떼어 대신 그린다. `shapes`는 이름과 모형을 만드는 함수의 쌍이다. */
 export function standIns(shapes) {
   const kept = new Map(shapes.map(([name, make]) => {
@@ -32,7 +42,7 @@ export function standIns(shapes) {
   }));
   return {
     /** 모형을 아직 만들지 않은 소품이면 대신 그릴 도형을 준다. */
-    of: mesh => mesh.userData.make && !mesh.geometry.attributes.position ? kept.get(mesh.material.name) : undefined,
+    of: mesh => unmade(mesh) ? kept.get(mesh.material.name) : undefined,
     dispose() { for (const geometry of kept.values()) geometry.dispose(); kept.clear(); },
   };
 }

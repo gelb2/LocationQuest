@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { paintedColors } from './small-attributes.js';
+import { orderThin } from './thin-parts.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 
 /** Components of each array the worker sends for a building shell (geometry.js). The directions are four signed bytes and the colours four unsigned bytes, normalised (half floats where a colour passes 1);
@@ -13,7 +14,7 @@ export function shellGeometry(arrays, box) {
     if (!array) continue;
     if (name === 'index') geometry.setIndex(new THREE.BufferAttribute(array, 1));
     else if (name === 'color') geometry.setAttribute(name, paintedColors(array));
-    else if (name === 'normal') geometry.setAttribute(name, new THREE.BufferAttribute(array, 4, true));
+    else if (name === 'normal' || name === 'across') geometry.setAttribute(name, new THREE.BufferAttribute(array, 4, true));
     else if (widths[name]) geometry.setAttribute(name, new THREE.BufferAttribute(array, widths[name]));
     else throw new Error('작업자가 보낸 배열 ' + name + '의 성분 수를 모릅니다. world-real/shell-geometry.js에 적으세요.');
   }
@@ -30,7 +31,7 @@ export function meshFromShell({ name, cast, receive, owners, spans, arrays, box 
   mesh.name = name;
   mesh.castShadow = cast;
   mesh.receiveShadow = receive;
-  return mesh;
+  return orderThin(mesh);
 }
 
 function dropArray() {

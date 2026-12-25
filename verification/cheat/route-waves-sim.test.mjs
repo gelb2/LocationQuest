@@ -20,3 +20,9 @@ test('한곳에 서서 300초를 버티는 동안 다시 나온 적이 10초 넘
   assert.equal(now.stats.stuck, 0);
   assert.ok(kept.jam.seconds > 60, JSON.stringify(kept.jam));
 });
+
+test('도로에서 떨어진 건물 사이로 몰고 들어가 300초를 버텨도 적이 전차까지 와서 웨이브가 넘어간다', async () => {
+  const { wave, rows: [{ ground }], jam } = JSON.parse((await run(process.execPath, ['--max-old-space-size=1536', file, '--stand=-3040,1950', '--drive=1', '--until=300', '--seed=7', '--limit=600'])).stdout);
+  assert.ok(wave >= 6 && ground.killed > 50, `웨이브 ${wave}, 지상 격파 ${ground.killed}`);
+  assert.ok(jam.longest < 15, JSON.stringify(jam));
+});

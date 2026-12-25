@@ -1,7 +1,7 @@
 // 지붕 규칙(설계서 5.3 지붕 모양·지붕 색·옥상 물건·처마와 파라펫).
 import { hullArea, ringArea, extents } from './geometry.mjs';
 import { hashId } from '../../../src/mapped/spatial.js';
-import { parseColor } from './classify.mjs';
+import { paintedRoof } from './classify.mjs';
 
 const OSM_SHAPE = { flat: 'flat', gabled: 'gable', hipped: 'hip', skillion: 'shed', pyramidal: 'pyramid', dome: 'dome', mansard: 'mansard', gambrel: 'mansard' };
 const MATERIAL = { concrete: 'concrete', tile: 'tile', slate: 'slate', metal: 'metal', glass: 'glass', thatch: 'wood', tar: 'concrete', stone: 'concrete' };
@@ -17,10 +17,10 @@ export function coverableByHip(parts) {
 
 // 경사 지붕의 색이 자료에 없으면 평지붕 방수색 대신 서울 주택가에 흔한 기와·금속 지붕 색을 건물마다 나눈다.
 const PITCHED_COLORS = ['#a24f38', '#8a4534', '#b0603f', '#44505f', '#3b444d', '#565a5a', '#6a5548'];
-const FUN_COLORS = ['#e8554a', '#f0b429', '#3aa6c9', '#7cc67a', '#d96ba0', '#f28c38'];
+export const FUN_COLORS = ['#e8554a', '#f0b429', '#3aa6c9', '#7cc67a', '#d96ba0', '#f28c38'];
 const FUN_SHAPE = { platform: 'hip', hall: 'hip', shop: 'gable', kiosk: 'pyramid' };
 
-/** 지붕 모양과 재료와 색. 규칙 번호는 r1~r9. */
+/** 지붕 모양과 재료와 색. 규칙 번호는 r1~r10. */
 export function decideRoof(entry, c) {
   if (c.sub === 'amusement') return { shape: FUN_SHAPE[c.tier] ?? 'hip', material: 'metal', color: FUN_COLORS[hashId(`${c.key}:roof`) % FUN_COLORS.length], rule: `r9${c.tier?.[0] ?? ''}`, colorRule: 'fun' };
   const roof = entry.roof ?? {};
@@ -39,11 +39,12 @@ export function decideRoof(entry, c) {
   } else if (material === 'slate') { shape = 'gable'; rule = 'r4'; }
   else if (material === 'metal') { shape = 'shed'; rule = 'r5'; }
   else if (roof.use === 'dome') { shape = 'dome'; rule = 'r6'; }
+  else if (c.pavilion && !material) { shape = 'gable'; rule = 'r10'; } // 전각 구역에서 지붕 자료가 없는 건물
   if (shape === 'hip' && !coverableByHip(c.parts)) { shape = 'flat'; rule += '!concave'; }
-  let mat = material ?? (shape === 'hanok' || shape === 'gable' || shape === 'hip' ? (from === 'o' ? 'concrete' : 'tile') : 'concrete');
+  let mat = material ?? (shape === 'hanok' || shape === 'gable' || shape === 'hip' ? (from === 'o' && !c.pavilion ? 'concrete' : 'tile') : 'concrete');
   if (shape === 'hanok') mat = 'tile';
   if (shape === 'flat' && mat !== 'glass' && mat !== 'metal') mat = 'concrete';
-  const osmColor = parseColor(entry.colours?.roof);
+  const osmColor = paintedRoof(entry.colours?.roof);
   let color = osmColor, colorRule = 'osm';
   if (!color) {
     colorRule = mat;

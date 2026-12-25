@@ -43,7 +43,7 @@ const { wireNavigation } = await at('game-map/src/battle/navigation.js');
 const { navigationPilot } = await at('game-map/src/battle/navigation-pilot.js');
 const { steeringPolicy } = await at('game-mode/src/tank/steering.js');
 hook.deregister();
-const { overRoad } = await at('game-map/src/battle/over-road.js');
+const { overRoad } = await at('game-map/src/mapped/over-road.js');
 const { sceneOf, index } = await at('game-map/tools/battle-starts.mjs');
 const { tileFrame, epsg5186 } = await at('game-map/src/mapped/tile-index.js');
 const { boxOf } = await at('game-map/src/mapped/area-index.js');
@@ -178,6 +178,8 @@ const stanceSource = readFileSync(new URL('game-mode/src/tank/stance.js', root),
 // tank/stance.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
 const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', stanceSource.slice(stanceSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), stanceSource.indexOf('// Subtle grade resistance on steep uphill')));
 field.clearRun = () => 24;
+// 지도가 열린 뒤의 계산을 쓴다. 켜지 않으면 frame.js 가 다리 가장자리를 받치는 높이와 낙하를 건너뛴다.
+field.ready = true;
 
 export function put([x, z], yaw) {
   around(x, z);
@@ -232,4 +234,4 @@ export async function follow(points, watch, limit) {
   }
   return false;
 }
-export { field, tankRoot, late, under, steeringPolicy, G, grid as roadGrid };
+export { field, tankRoot, late, under, steeringPolicy, G, grid as roadGrid, stubs };

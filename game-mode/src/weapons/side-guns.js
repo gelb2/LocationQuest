@@ -6,7 +6,7 @@ import { computeLeadAimPos, fireSingleSecondary, getEnemyAimPos, pickTargetForTu
 import { field } from '../field/hook.js';
 import { late } from '../late.js';
 import { weaponModules } from '../tank/modules.js';
-import { LEADS, lobSeconds } from './added-shots.js';
+import { LEADS } from './added-shots.js';
 import { KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from './catalog.js';
 
 const aimPoint = new THREE.Vector3(), origin = new THREE.Vector3(), localTarget = new THREE.Vector3();
@@ -63,13 +63,9 @@ function engage(mod, tgt, dt) {
   const spec = FCS_SPECS[mod.userData.id], head = mod.userData.head, line = mod.userData.fcsLine;
   const id = mod.userData.id;
   // 유탄과 화염은 앞을 겨누지 않는다. 잔해로 연 곡사는 비행 시간만큼 앞을 겨눈다.
-  const lob = LOB[id], leadSpd = lob ? origin.distanceTo(tgt.root.position) / lobSeconds(lob, origin.distanceTo(tgt.root.position))
-    : LEADS.has(id) ? WEAPON_CATALOG[id].muzzleSpeed : 0;
-  if (leadSpd > 0) {
-    computeLeadAimPos(origin, tgt, leadSpd, aimPoint);
-  } else {
-    getEnemyAimPos(tgt, aimPoint);
-  }
+  const lob = LOB[id];
+  if (lob || LEADS.has(id)) computeLeadAimPos(origin, tgt, WEAPON_CATALOG[id].muzzleSpeed, aimPoint, lob);
+  else getEnemyAimPos(tgt, aimPoint);
   const localTgt = mod.worldToLocal(localTarget.copy(aimPoint));
   const desiredSecYaw = Math.atan2(localTgt.x, localTgt.z);
   let err = desiredSecYaw - head.rotation.y;

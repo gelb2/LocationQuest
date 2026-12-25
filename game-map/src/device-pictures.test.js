@@ -1,11 +1,11 @@
 // 정본: [기기별 그림 크기](../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CanvasTexture, Group, Mesh, MeshStandardMaterial, RGBA_ASTC_4x4_Format } from 'three';
+import { CanvasTexture, DataArrayTexture, Group, Mesh, MeshStandardMaterial, RGBA_ASTC_4x4_Format } from 'three';
 import { astcLevels, astcRgbaBlocks } from './pictures/astc-rgba.js';
 import { eacBlocks, eacLevels } from './pictures/eac.js';
 import { etcBlocks } from './pictures/etc.js';
-import { becomePacked, packLine } from './pictures/pack.js';
+import { becomePacked, becomeStacked, packLine } from './pictures/pack.js';
 import { deviceTier, pictureSizes } from './world-real/picture-size.js';
 import { sheetUploader } from './world-real/sheet-upload.js';
 
@@ -130,6 +130,15 @@ test('압축한 그림은 같은 텍스처에 담기고, 올린 뒤 블록을 �
   assert.equal(texture.mipmaps.length, 0);
   const kept = becomePacked(new CanvasTexture({ width: 8, height: 8, getContext() {} }), levels(8), RGBA_ASTC_4x4_Format, true);
   assert.equal(kept.onUpdate, null);
+});
+
+test('겹친 배열은 단계마다 장을 차례로 이어 같은 텍스처에 담는다', () => {
+  const texture = new DataArrayTexture(new Uint8Array(8 * 8 * 4 * 3), 8, 8, 3);
+  const layer = value => [8, 4].map(size => ({ data: new Uint8Array(size * size).fill(value), width: size, height: size }));
+  assert.equal(becomeStacked(texture, [layer(1), layer(2), layer(3)]), texture);
+  assert.deepEqual(texture.image, { width: 8, height: 8, depth: 3 });
+  assert.deepEqual([texture.isCompressedArrayTexture, texture.isDataArrayTexture, texture.generateMipmaps], [true, false, false]);
+  assert.deepEqual(texture.mipmaps.map(({ data, width }) => [width, data.length, data[0], data[width * width], data.at(-1)]), [[8, 192, 1, 2, 3], [4, 48, 1, 2, 3]]);
 });
 
 test('압축한 그림은 한 번에 올리고, 압축하는 중인 캔버스는 띠로 가져가지 않는다', () => {

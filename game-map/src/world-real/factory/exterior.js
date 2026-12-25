@@ -1,5 +1,6 @@
 // 서울 건물 제작기 · 외벽 결정(설계 5.1·5.2·5.3·7.3). 지도의 작업자(worker)도 부르므로 DOM과 텍스처를 쓰지 않는다.
 import { buildingStyle, districtPalette, hashId } from '../../mapped/spatial.js';
+import { storeys } from '../../mapped/facade-grid.js';
 import { gable, tiledRoof } from '../../mapped/roof-forms.js';
 import presets from './presets.json' with { type: 'json' };
 import windows from './windows.json' with { type: 'json' };
@@ -48,6 +49,25 @@ export function presetIndex(item) {
   return pickBy(sets[0], key + 'facade');
 }
 
+// 쌍창 프리셋은 서울 건물의 73%다. 폭과 단 수가 다른 네 가지로 나눈다(표현값). 쌍창이 열에 넷, 나머지가 둘씩이다.
+const pairs = ['pair', 'pair', 'pair-wide', 'pair-step', 'pair-low'];
+/** 프리셋이 고른 쌍창의 변형. 10층부터는 단지의 동끼리 창이 같으므로 나누지 않는다. */
+const windowOf = (item, kind) => kind === 'pair' && item.settings && (item.floors ?? 1) < 10 ? pairs[hashId(item.id + 'window') % pairs.length] : kind;
+
+/**
+ * 창 간격 배율(1이면 12 m에 다섯 칸, 2.4 m). 제작기가 앞벽 길이에서 정한 값이 있으면 그 값을 쓴다. 없으면 창 종류의 간격(windows.json의 geometry.bay)에 건물마다 -5~+15%를 더한다.
+ * 벽 전체를 유리로 잇는 창은 간격이 없어 1에 둔다. 한옥은 창이 2 m 간격의 기둥 사이에 선다. 셰이더가 읽는 0.05 단위로 낸다.
+ */
+export function bayOf(item, ex = exteriorOf(item)) {
+  const step = value => Math.round(Math.min(2, Math.max(.5, value)) * 20) / 20;
+  const set = item.settings?.facade?.bay;
+  if (set !== undefined) return step(set);
+  if (ex.finish === 'hanok') return step(.853);
+  const { geometry, trim } = windows.find(({ id }) => id === ex.window) ?? windows[1];
+  if (!trim?.[0]) return 1;
+  return step(geometry.bay / 2.4) + (hashId(item.id + 'bay') % 5 - 1) / 20;
+}
+
 /**
  * 건물 한 채의 외벽: { preset, finish, window, wall, trim, frame, roof, base, levels, wear, dirt, tone }.
  * item.settings.facade가 있으면 그 값(설계 1.6)을, 없으면 지금 buildingStyle(0~11)과 5.2의 규칙을 쓴다. 광주는 settings가 없어 지금과 같은 종류가 나온다.
@@ -61,7 +81,7 @@ export function exteriorOf(item, { now = 2026 } = {}) {
   const finish = set.finish ?? preset.finish, w = wearOf({ year: Y, use, kind: finish, floors: F, wideRoad: !!item.wideRoad }, now);
   const baseOf = set.base === null ? null : set.base ?? { finish: (Y && Y < 1998) ? 'concrete' : 'stone-rough', heightM: Math.min(.9, Math.max(.45, .45 + (item.slopeM ?? 0))), color: (Y && Y < 1998) ? '#9d9c97' : '#8f897d' };
   return {
-    preset: preset.id, index: preset.index, finish, window: set.window ?? preset.window,
+    preset: preset.id, index: preset.index, finish, window: set.window ?? windowOf(item, preset.window),
     wall: set.color ?? preset.wall, trim: set.trim ?? preset.trim, frame: set.frame ?? preset.frame,
     roof: { ...roofShape(item), ...(item.settings?.roof ?? {}) }, base: baseOf, levels: set.levels ?? [],
     // 한옥 회벽은 오래돼도 검게 얼룩지지 않는다: 때를 0.4에서 자른다.
@@ -81,17 +101,26 @@ export function roofShape(item) {
 }
 
 
+/** 1층만 다른 돌로 두르는 외벽. 제작기가 고르는 다섯 가지이고, 셰이더가 이 차례로 마감과 색을 읽는다. */
+export const groundPresets = ['granite-rough', 'granite-white', 'stone-dark', 'metal-dark', 'tile-beige'].map(name => ({ layer: finishById[presetByName[name].finish].layer, wall: presetByName[name].wall }));
+const groundNumbers = { 'granite-rough': 1, 'granite-white': 2, 'stone-dark': 3, 'metal-dark': 4, 'tile-beige': 5 };
+/** 1층 마감의 번호. 0은 위층과 같다. 1층짜리와, 1층에 벽이 없는 필로티 건물은 0이다. */
+function groundOf(item, ex) {
+  const level = ex.levels.find(({ from, to }) => from === 1 && to === 1);
+  return !level || item.pilotis || storeys(item).count < 2 ? 0 : groundNumbers[level.preset] ?? 0;
+}
+
 const hexBytes = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const legacyFinish = { brick: 'brick', tile: 'tile', stone: 'stone', panel: 'panel', glass: 'glass', stucco: 'stucco', tower: 'tower' };
 
-/** 꼭짓점이 싣는 값(설계 6.2): 어느 재질(창 종류)의 배치에 넣는지와 skin·tint·trim 네 바이트씩. 설정이 없는 건물은 undefined(지금 12종 재질). */
+/** 꼭짓점이 싣는 값(설계 6.2): skin의 둘째 바이트는 창 번호(0~15) + 1층 마감 x16 + 발코니 x128이다. 어느 재질(창 종류)의 배치에 넣는지와 skin·tint·trim 네 바이트씩. 설정이 없는 건물은 undefined(지금 12종 재질). */
 export function skinOf(item) {
   if (!item.settings?.facade) return undefined;
   const ex = exteriorOf(item), layer = finishes.find(f => f.id === ex.finish)?.layer ?? 0;
-  const window = Math.max(0, windows.findIndex(w => w.id === ex.window)), bay = Math.round(Math.min(2, Math.max(.5, item.settings.facade.bay ?? (ex.finish === 'hanok' ? .853 : 1))) * 20);   // 한옥은 창 간격이 기둥 간격(2 m)과 같다: 창이 기둥 사이에 선다
+  const window = Math.max(0, windows.findIndex(w => w.id === ex.window)), bay = Math.round(bayOf(item, ex) * 20);
   const byte = v => Math.round(Math.min(1, Math.max(0, v)) * 255);
   const apartment = /공동주택/.test(item.use ?? '') && (item.floors ?? 1) >= 4 ? 1 : 0;
-  return { window, skin: [layer, window, bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
+  return { window, skin: [layer, window + 16 * groundOf(item, ex) + 128 * (item.settings.trims?.balcony === true && apartment), bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
 }
 
 /** 외벽과 지붕 색을 지금 팔레트의 모양(facade, roof, trim, pattern, frame)으로: 처마·갓돌·창 부속이 같은 색을 읽게 한다. */

@@ -5,6 +5,7 @@ import { touch } from './picture-size.js';
 import { seenSun } from '../lighting.js';
 import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
+import { measurePixels } from './thin-parts.js';
 
 // Sixteen shades in a square of four by four. The last pass averages just such a square, so no grain is left.
 const ordered = `
@@ -372,6 +373,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     resize(battle) {
       renderer.getDrawingBufferSize(size);
       picture.setSize(size.x, size.y);
+      measurePixels(size.y);
       cache.resize();
       for (const target of explore) target.setSize(Math.ceil(size.x / part), Math.ceil(size.y / part));
       fitCombat();
@@ -431,6 +433,11 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       draw(airPass, air);
       draw(mirrorPass, mirror);
       draw(filmPass, null);
+    },
+    /** 비행 없이 바로 연 지도에서 젖은 길의 반사를 한 번 그려 둔다. 첫 그림이 마른 시각이면 길이 젖은 시각으로 바뀔 때 셰이더를 새로 엮었다. */
+    prepareMirror() {
+      const before = renderer.getRenderTarget();
+      try { draw(mirrorPass, mirror); } finally { renderer.setRenderTarget(before); }
     },
     /** 전투의 첫 그림이 처음 쓰는 화면 셰이더와 버퍼를 준비한다. 비행 그림은 `over`를 그리지 않아서 여기서 한 번 그린다. */
     // 착지할 때 탐색용 버퍼를 반납하고 다시 만들지 않도록 전투 크기로 미리 그린다.

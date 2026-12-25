@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { drain } from './steps.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { storeys } from '../mapped/facade-grid.js';
 import { hashId, isTower } from '../mapped/spatial.js';
 import { paletteOf } from './factory/exterior.js';
 import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
@@ -9,6 +10,8 @@ import { homeFixtures, placeRoof, roofLists, roofShapes } from './roof-props.js'
 import { PaintedBatch, addBatch, ownership } from './geometry.js';
 import { detailLayer } from './detail-range.js';
 import { patchMaterial } from './lod.js';
+import { touch } from './picture-size.js';
+import { keepThin, markLedge } from './thin-parts.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
 function box(batch, x, z, width, depth, turn, low, high) {
@@ -128,7 +131,7 @@ const _tmpCoping = new THREE.Color(), copingTint = new THREE.Color('#b9b5aa');
 export const assembleBuildingDetails = (...args) => drain(buildingDetailSteps(...args));
 
 /** Roof furniture and wall services, one building a step. */
-export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover) {
+export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover, thin = touch) {
   const trims = new PaintedBatch({ textured: false });
   const copings = new Map(), copingFor = ({ facade }) => copings.get(facade) ?? (copings.set(facade, trims.in('#' + _tmpCoping.set(0xffffff).set(facade).lerp(copingTint, .45).getHexString())), copings.get(facade));
   const batches = { ledge: trims.in('#aaa69b'), unit: trims.in('#c4c7c4'), pot: trims.in('#8a5a41'), leaf: trims.in('#5d7c3d'), tarp: trims.in('#2c5f9e'), solar: trims.in('#1c2740'), pipe: trims.in('#c8a02c'), fan: trims.in('#4b5052') };
@@ -148,8 +151,22 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover)
       // 설정이 있는 건물의 난간벽은 벽 마감 그대로 buildings.js가 벽과 함께 올린다. 여기서는 갓돌만 얹는다.
       const parapet = item.settings?.facade ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12)) : .84;
       if (!tiled && !item.settings?.facade) relief(copingFor(paletteOf(item)), wall, 0, wall.length, roofY - .18, roofY + .84, -.16, .06);
-      if (!tiled && wall.length > 1.2) relief(batches.ledge, wall, 0, wall.length, roofY + parapet, roofY + parapet + .06, -.20, .10);
+      const coping = !tiled && wall.length > 1.2, first = trims.positions.length / 3;
+      if (coping) relief(batches.ledge, wall, 0, wall.length, roofY + parapet, roofY + parapet + .06, -.20, .10);
       else relief(batches.ledge, wall, 0, wall.length, roofY - .12, roofY + .06, -.1, .38);
+      if (!thin) continue;
+      const across = coping ? -.05 : .14, middle = wall.at(0, coping ? roofY + parapet + .03 : roofY - .03, across), beyond = wall.at(0, 0, across + 1);
+      markLedge(trims, first, coping ? 'coping' : 'eave', [beyond[0] - middle[0], beyond[2] - middle[2]], middle);
+    }
+    // 돌림띠: 오래된 석조 건물과 종교 시설(설정의 trims.cornice)은 1층 위와 지붕 아래에 돌을 내밀어 두른다.
+    if (item.settings?.trims?.cornice === true && !hanokEave(item)) {
+      const stone = copingFor(paletteOf(item)), { count, height } = storeys(item);
+      for (let index = 1; index < item.ring.length; index++) {
+        const wall = wallFrame(item.ring[index - 1], item.ring[index]);
+        if (wall.length < 1.2) continue;
+        if (count > 1 && !item.pilotis) relief(stone, wall, 0, wall.length, item.baseY + height, item.baseY + height + .22, -.05, .14, true, true, false);
+        if (!tiled) relief(stone, wall, 0, wall.length, roofY - .5, roofY - .16, -.05, .3, true, true, false);
+      }
     }
     if (longest && item.heightM > 4.5) wallServices(batches, item, seed, roofY, faced);
     // 가림 번호는 색 번호 위에 얹는다(facade-props.js).
@@ -186,13 +203,15 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover)
   }
   const prepared = group.addCutBatch && group.cutTrims;
   if (prepared) for (let i = 0; i < 4; i++) Math.random(); // 원 재질 UUID와 같은 난수 순서
-  const mesh = addBatch(group, trims, prepared || new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 }), { cast: true });
+  const paint = prepared || new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 });
+  const mesh = addBatch(group, trims, prepared || !thin ? paint : keepThin(paint, 'ledges'), { cast: true });
   if (mesh) mesh.name = 'Building trims';
 }
 
+/** 옥상 계단실의 폭. 오르내릴 층이 없는 1층 건물에는 두지 않는다(저층 주택의 homeFixtures와 같다). */
 function stairWidth(item, seed) {
   const [x, z] = item.point;
-  return seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
+  return item.floors !== 1 && seed % 5 && [[1.6, 1.6], [-1.6, 1.6], [1.6, -1.6], [-1.6, -1.6]]
     .every(([u, v]) => containsPoint(item, [x + u, z + v])) ? 3 + seed % 3 * .5 : 0;
 }
 

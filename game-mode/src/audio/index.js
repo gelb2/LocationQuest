@@ -11,6 +11,8 @@ const OTHERS = 0.18;
 const MAIN_GUN = .87, SMALL_BLAST = .5;
 // 호위전차의 포성과 착탄음은 우리 주포에 이 값을 곱한 크기다. 압축기를 거치던 때와 250Hz 위에서 같은 크기로 들린다.
 const ESCORT_GUN = .29, ESCORT_BLAST = .43;
+// 호위전차 네 대의 포성은 우리 주포의 열두 자리를 따르지 않고 동시에 세 개까지 난다.
+const ESCORT_GUN_VOICES = 3;
 // 자리를 넘기는 총소리는 호위전차의 것이다. 우리 총과 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄인다.
 const escortGun = (name, at) => at && { at, as: 'Escort' + name, priority: 5 };
 
@@ -202,7 +204,7 @@ class GameAudio extends HeavyTankAudio {
 
   playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.mainGun })) super.playCannonBlast(i); }
   /** 호위전차의 포성과 착탄음. 우리 전차 주포처럼 파일의 소리에 크기만 곱하고 동시 재생 수를 따로 센다. */
-  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon', gain: ESCORT_GUN, bus: this.mainGun }); }
+  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon', voices: ESCORT_GUN_VOICES, gain: ESCORT_GUN, bus: this.mainGun }); }
   playEscortImpact(at) { this._file('ImpactExplosion_strong', { at, as: 'EscortImpact', gain: ESCORT_BLAST, bus: this.mainGun }); }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
