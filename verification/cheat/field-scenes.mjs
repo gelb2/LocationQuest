@@ -5,7 +5,7 @@ import { measureEffects } from './sound.mjs';
 import { waitForFlight } from './argos-loop.mjs';
 
 // 2호선 당산역. 승강장이 차도 위를 지나간다(지도 조각 -20_2).
-const station = '37.53484,126.90264', tile = '-20_2';
+const station = [126.90264, 37.53484], tile = '-20_2';
 const fighting = () => Boolean(document.body.dataset.battle) && window.__battle?.field.ready && window.__battle.field.clock > 1;
 
 /** 브라우저 안에서 돈다. 고가 위의 역 토막 가운데 밑으로 곧게 42m 를 갈 수 있는 자리와, 그 역의 선로를 따라 갈 자리를 고른다. */
@@ -104,9 +104,18 @@ export function checkRails({ under, above, people, radio }) {
 }
 
 async function rails({ page, start, record, capture }) {
-  await start('/game-map/index.html?city=seoul&view=3d&battle=1&debug&light=day&seed=2&at=' + station);
+  await start('/game-map/index.html?city=seoul&view=3d&battle=1&debug&light=day&seed=2&at=' + station[1] + ',' + station[0]);
   await page.waitForFunction(fighting, null, { timeout: 90000 });
-  await page.waitForFunction(id => window.__battle.field.tiles.get(id)?.halts?.length, tile, { timeout: 60000 });
+  // 전투는 가장 가까운 구역의 출발 자리에서 열린다. 자동 주행을 끄고 역 옆으로 옮겨 조각이 열리기를 기다린다.
+  const begun = await page.evaluate(lngLat => {
+    const { field, tankRoot, world, position } = window.__battle, { x, z } = tankRoot.position, at = world.frame.point(...lngLat);
+    field.lockDrive(true);
+    position({ at, yaw: 0 });
+    return { from: [x, z], at };
+  }, station);
+  const opened = await page.waitForFunction(({ id, at }) => window.__battle.field.tiles.get(id)?.halts?.length && window.__battle.field.ready2(...at), { id: tile, at: begun.at }, { timeout: 60000 }).then(() => true, () => false);
+  record('역까지 옮기기', { ...begun, opened, tiles: await page.evaluate(() => [...window.__battle.field.tiles.values()].map(({ id, state, halts }) => [id, state, halts?.length ?? 0])) });
+  assert.ok(opened, '역이 있는 조각이 열리지 않음');
   const ways = await page.evaluate(railWays, tile);
   record('고가역에서 고른 자리', ways);
   assert.ok(ways.under && ways.above, '고가역에서 지나갈 자리를 찾지 못함');
@@ -116,7 +125,11 @@ async function rails({ page, start, record, capture }) {
   const above = await ride(page, ways.above, 15);
   record('고가 선로 위로 달리기', above);
   await capture('above');
+  // 보행자는 조각이 다 지어진 뒤에 나온다.
+  await page.waitForFunction(id => window.__battle.field.tiles.get(id)?.state === 'built', tile, { timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(500);
   const spot = await page.evaluate(walkerSpot);
+  record('고른 보행자', { ...spot, tiles: await page.evaluate(() => [...window.__battle.field.tiles.values()].map(({ id, state }) => [id, state])) });
   assert.ok(spot.at, '전차를 놓을 만한 보행자가 없음. 보행자 ' + spot.people + '명');
   await page.evaluate(({ at, yaw }) => window.__battle.position({ at, yaw }), spot);
   await page.waitForTimeout(1000);
@@ -145,7 +158,7 @@ async function comeBack({ page, start, record, capture }) {
   await start('/?debug&seed=2');
   await waitForFlight(page);
   await page.locator('[data-entry=explore]').first().click();
-  await page.waitForFunction(() => !document.body.hasAttribute('data-boot') && window.__view?.().built > 0, null, { timeout: 90000 });
+  await page.waitForFunction(() => !document.body.hasAttribute('data-boot') && document.querySelector('#mode-switch')?.checkVisibility(), null, { timeout: 90000 });
   // 전투 화면의 단추는 포인터를 움직여야 나온다.
   const press = async selector => { await page.mouse.move(600 + Math.random() * 40, 400); await page.locator(selector).click(); };
   const deploy = async () => {

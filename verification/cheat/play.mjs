@@ -80,17 +80,18 @@ try {
         return route.abort();
       });
       page = await context.newPage();
-      if (row.id === 'argos' || row.id === 'gwangju')
+      if (['argos', 'gwangju', 'return'].includes(row.id))
         await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
-      page.on('pageerror', e => error(e.stack ?? e));
+      // 웹킷은 메시지도 스택도 빈 오류를 낸다. 이름과 난 자리를 적는다.
+      page.on('pageerror', e => error(e.stack || `빈 페이지 오류 ${e.name} ${e.message} ${page.url()}`));
       page.on('crash', () => error('브라우저 중단'));
       page.on('response', r => {
         const url = new URL(r.url());
         if (r.status() >= 400) error(r.status() + ' ' + url.pathname);
       });
       page.on('console', m => {
-        if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|WebGL: INVALID|context lost|셰이더 링크 오류|not big enough/i.test(m.text())) error(m.text());
+        if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|WebGL: INVALID|context lost|셰이더 링크 오류|not big enough/i.test(m.text())) error(m.text() || `빈 콘솔 오류 ${JSON.stringify(m.location())}`);
       });
       const start = async path => {
         const url = new URL(path, origin);
