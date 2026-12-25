@@ -1,26 +1,41 @@
 // 정본: [지형 데이터와 렌더러 인계](../../../../design/TERRAIN-DATA-CANON.md)
 // 새 건물 목록(new-buildings.json)을 지금 공개된 서울 지도에 건다. 조각의 건물 층(structures, edge)과 건물 설정만 바꾸고 땅, 길, 나무, 거리 층은 그대로 둔다.
 // 윤곽(parts)이 없는 줄은 지금 선 건물의 층수와 높이만 고친다. 그 건물의 외벽 설정도 새 높이로 다시 정한 것으로 바꾸고 틀린 높이로 만든 부품 모형은 뗀다.
+// 겹친 도형(overlapped.json)도 여기서 뺀다. 광고, 코스, 코드나 편집기에서 고친 값이 뺄 건물의 번호를 가리키면 아무것도 바꾸지 않고 멈춘다.
+// 이미 선 건물은 1층 마감만 새 설정에서 받고 나머지 외벽 설정은 그대로 둔다. 설정 파일이 없는 조각은 건너뛴다.
 // 다시 돌려도 결과가 같다. 땅 높이가 바뀐 뒤에 돌리면 새 건물의 바닥도 새 땅에 맞는다.
-//   node run/new-buildings.mjs <외벽 설정 폴더> [도시 폴더]
-import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+//   node run/new-buildings.mjs <외벽 설정 폴더> [도시 폴더] [편집기에서 고친 값 파일]
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { checkSettings } from '../../../../src/shared/buildings/contract.mjs';
+import { FACADE_PRESETS } from '../shape/shared.mjs';
 import { canonical, hash12 } from '../verify/io.mjs';
-import { correctTiles, newBuildings } from './corrections.mjs';
+import { correctSettings, correctTiles, newBuildings, overlapped } from './corrections.mjs';
+import { pointedAt } from './references.mjs';
 
-const [shapes, site = new URL('../../../public/cities/seoul', import.meta.url).pathname] = process.argv.slice(2);
+const [shapes, site = new URL('../../../public/cities/seoul', import.meta.url).pathname, edits] = process.argv.slice(2);
 if (!shapes) throw Error('외벽 설정 폴더를 준다.');
 const read = file => JSON.parse(readFileSync(file)), unzip = file => JSON.parse(gunzipSync(readFileSync(file)));
 const rows = newBuildings(), index = read(join(site, 'tiles/index.json')), currentFile = join(site, 'buildings/current.json'), current = read(currentFile);
-const near = new Set(rows.flatMap(({ tile }) => { const [x, z] = tile.split('_').map(Number); return [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${x + i}_${z + j}`)); }).filter(id => index.tiles[id]));
-const { 바꾼층 } = correctTiles(join(site, 'tiles'), [...near], { buildings: rows, demolished: [] });
+const overlaps = overlapped(), whole = key => key.replace(/:\d+$/u, '');
+const pointed = pointedAt(overlaps.drops, edits && read(edits));
+if (pointed.length) throw Error(`뺄 건물을 가리키는 번호가 ${pointed.length}곳에 있다: ${pointed.slice(0, 8).map(one => `${one.key} (${one.where})`).join(', ')}`);
+const shaped = Object.keys(index.tiles).filter(id => existsSync(join(shapes, id + '.json.gz')));
+const near = new Set([...shaped, ...[...rows, ...overlaps.drops].flatMap(({ tile }) => { const [x, z] = tile.split('_').map(Number); return [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${x + i}_${z + j}`)); }).filter(id => index.tiles[id])]);
+const { 바꾼층 } = correctTiles(join(site, 'tiles'), [...near], { buildings: rows, demolished: [], overlaps });
 // 설정: 조각에 그려지는 건물(제 건물과 가장자리의 이웃 건물)만큼만 둔다.
-const fresh = new Map(rows.filter(one => !one.gone).map(one => [one.key, one])), gone = new Set(rows.filter(one => one.gone).map(one => one.key)), made = new Map(), now = read(join(site, 'tiles/index.json'));
-const settingOf = key => { const { tile } = fresh.get(key); if (!made.has(tile)) made.set(tile, unzip(join(shapes, tile + '.json.gz')).buildings); return made.get(tile)[key]; };
+const fresh = new Map([...rows.filter(one => !one.gone).map(one => [one.key, one]), ...overlaps.take.map(({ id, tile }) => [whole(id), { tile }])]), gone = new Set([...rows.filter(one => one.gone).map(one => one.key), ...overlaps.drops.map(one => whole(one.id))]), made = new Map(), now = read(join(site, 'tiles/index.json'));
+const shapeOf = tile => { if (!made.has(tile)) made.set(tile, existsSync(join(shapes, tile + '.json.gz')) ? unzip(join(shapes, tile + '.json.gz')).buildings : {}); return made.get(tile); }, settingOf = key => shapeOf(fresh.get(key).tile)[key];
+const finishOf = name => FACADE_PRESETS.find(one => one.name === name)?.finish, sameLevels = (a, b) => a?.length === 1 && b?.length === 1 && a[0].from === 1 && a[0].to === 1 && b[0].from === 1 && b[0].to === 1;
+/** 이미 선 건물의 1층 마감. 벽 몸통과 같은 마감이 되면 지금 것을 둔다. */
+function groundOf(value, next) {
+  const [old, fresh] = [value.facade?.levels, next?.facade?.levels];
+  if (!sameLevels(old, fresh) || old[0].preset === fresh[0].preset || finishOf(fresh[0].preset) === (value.facade.finish ?? finishOf(value.facade.preset))) return false;
+  value.facade.levels = fresh; return true;
+}
 const layer = (id, name) => { const [digest] = now.tiles[id].layers[name], file = join(site, 'tiles', id, `${name}-${digest.slice(0, 12)}.json`); try { return unzip(file + '.gz').data; } catch (error) { if (error.code !== 'ENOENT') throw error; return read(file).data; } };
-let written = 0;
+let written = 0, refaced = 0;
 for (const id of near) {
   const file = join(site, 'buildings/tiles', `${id}-${current.tiles[id]}.json.gz`), body = unzip(file), before = canonical(body);
   const drawn = [...layer(id, 'structures').buildings, ...(layer(id, 'edge').buildings ?? [])].map(item => item.sourceId), kept = new Set(drawn);
@@ -29,7 +44,8 @@ for (const id of near) {
     const value = settingOf(key), { ok, errors } = checkSettings(value ?? {});
     if (!value || !ok) throw Error(`${key} 설정이 없거나 형식이 다르다: ${JSON.stringify(errors)}`);
     body.buildings[key] = value;
-  }
+  } else if (body.buildings[key] && groundOf(body.buildings[key], shapeOf(id)[key])) refaced++;
+  correctSettings(id, body.buildings);
   const text = canonical(body), hash = hash12(text);
   if (text === before) continue;
   rmSync(file); writeFileSync(join(site, 'buildings/tiles', `${id}-${hash}.json.gz`), gzipSync(text, { level: 9 })); current.tiles[id] = hash; written++;
@@ -39,4 +55,4 @@ const used = new Set(); for (const [id, hash] of Object.entries(current.tiles)) 
 const unused = readdirSync(join(site, 'buildings/models')).filter(name => name.endsWith('.json.gz') && !used.has(name.slice(0, -8)));
 for (const name of unused) rmSync(join(site, 'buildings/models', name));
 if (written) { current.revision++; writeFileSync(currentFile, JSON.stringify(current)); }
-console.log(JSON.stringify({ 세운건물: rows.filter(one => one.parts).length, 값만고친건물: rows.filter(one => !one.parts && !one.gone).length, 뺀도형: gone.size, 바꾼층: 바꾼층.length, 바꾼설정: written, 뺀모형: unused.length }));
+console.log(JSON.stringify({ 세운건물: rows.filter(one => one.parts).length, 값만고친건물: rows.filter(one => !one.parts && !one.gone).length, 뺀도형: gone.size, 새1층마감: refaced, 바꾼층: 바꾼층.length, 바꾼설정: written, 뺀모형: unused.length }));

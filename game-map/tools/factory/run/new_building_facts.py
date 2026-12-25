@@ -18,6 +18,11 @@ EMPTY = {"id": {}, "outline": {"use": "n"}, "floors": {}, "height": {}, "roof": 
 def main():
     source, out = Path(sys.argv[1]), Path(sys.argv[2])
     listed = json.loads(Path(sys.argv[3] if len(sys.argv) > 3 else Path(__file__).parent / "new-buildings.json").read_text())["buildings"]
+    overlapped = json.loads((Path(__file__).parent / "overlapped.json").read_text())
+    own = lambda number: number.rsplit(":", 1)[0]
+    takes = collections.defaultdict(list)
+    for number, row in overlapped["take"].items():
+        takes[row["tile"]].append((own(number), row))
     by_tile = collections.defaultdict(list)
     for one in listed:
         by_tile[one["tile"]].append(one)
@@ -26,11 +31,22 @@ def main():
         target = out / path.name
         target.unlink(missing_ok=True)
         tile = path.name.split(".")[0]
-        if tile not in by_tile:
+        if tile not in by_tile and tile not in takes and tile not in overlapped["tiles"]:
             os.link(path, target)
             continue
         body = json.loads(gzip.open(path).read())
         known = body["buildings"]
+        # 뺀 도형의 1층 상가와 준공 연도는 그 자리에 남는 건물로 옮긴다.
+        for row in overlapped["tiles"].get(tile, []):
+            old, stay = known.get(own(row["id"])), known.get(own(row.get("by") or ""))
+            if old and stay and old is not stay:
+                shops = stay["x"].setdefault("groundShops", [])
+                shops += [shop for shop in old["x"].get("groundShops") or [] if shop["id"] not in {each["id"] for each in shops}]
+        for key, row in takes[tile]:
+            if key in known:
+                for name, value in (("approved", str(row["year"])), ("name", row.get("name"))):
+                    if value and not (known[key].get(name) or {}).get("use"):
+                        known[key][name] = {**(known[key].get(name) or {}), "use": value, "from": "r"}
         for one in by_tile[tile]:
             olds = [known.pop(key) for key in one.get("gone", []) if key in known]
             entry = copy.deepcopy(known.get(one["key"]) or EMPTY)
