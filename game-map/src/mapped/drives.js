@@ -9,7 +9,8 @@ import { keep } from './region-box.js';
 export function driveRoutes({ mobility, manifest }) {
   // Cars come and go at the edge of what opens with the region.
   const [west, north, east, south] = manifest.focus ? manifest.focus.map((value, index) => value + (index < 2 ? -keep : keep)) : manifest.bounds;
-  const network = walkingNetwork({ roads: mobility.roads.filter(road => wide.has(road.role)), bridges: mobility.bridges });
+  // 선으로 적힌 다리는 거의 보행로와 자전거길이다. 차는 넓은 길의 다리와 상판만 건넌다.
+  const network = walkingNetwork({ roads: mobility.roads.filter(road => wide.has(road.role)), bridges: mobility.bridges.filter(bridge => !bridge.endpoints || wide.has(bridge.role)) });
   const gates = network.nodes.filter((point, index) => network.inside[index] && network.edges[index].size === 1
     && Math.min(point[0] - west, east - point[0], point[1] - north, south - point[1]) < 30);
   const pairs = gates.flatMap((from, index) => gates.slice(index + 1).map(to => [from, to])).filter(([from, to]) => span(from, to) > 420)

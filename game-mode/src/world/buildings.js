@@ -1281,7 +1281,8 @@ export function resolveTankBuildingCollisions(dt, sinY, cosY, drive) {
   for (let i = 0; i < nearby.length; i++) {
     const b = nearby[i];
     if (b.hitCooldown > 0) b.hitCooldown = Math.max(0, b.hitCooldown - dt);
-    if (b.state !== 'intact' || b.isDeck) continue;
+    // 길 위에 뜬 역과 덮개(b.over) 밑으로는 지나간다.
+    if (b.state !== 'intact' || b.isDeck || b.over) continue;
     const hw = b.w * 0.5, hd = b.d * 0.5;
     let cx = THREE.MathUtils.clamp(tankRoot.position.x, b.x - hw, b.x + hw);
     let cz = THREE.MathUtils.clamp(tankRoot.position.z, b.z - hd, b.z + hd);

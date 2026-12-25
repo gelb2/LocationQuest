@@ -8,7 +8,7 @@ import { loadTickerCopy, tickerPlan } from './battle/copy/ticker.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 
 // 을지로3가에서 잰 가장 짧은 길과 가장 긴 길(m), 전차의 자동 주행 속도(tank/steering.js maxFwd, m/s).
-const routes = { short: 19600, long: 73798 }, speed = 8.4;
+const routes = { short: 19540, long: 76240 }, speed = 8.4;
 const progress = rules.news.filter(item => item.atProgress !== undefined).sort((a, b) => a.atProgress - b.atProgress);
 const news = [...rules.news.filter(item => item.atProgress === undefined), ...progress];
 const original = [

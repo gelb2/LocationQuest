@@ -10,10 +10,10 @@ import { tileScene, tileLayers } from '../game-map/src/mapped/load-tiles.js';
 import { applyBuildingSettings, partsHash } from '../game-map/src/mapped/building-settings.js';
 import { eachDongCell } from './cheat/tile-location.mjs';
 import { dongGrid } from '../game-map/src/battle/navigation-dongs.js';
-import { overRoad } from '../game-map/src/battle/over-road.js';
+import { overRoad } from '../game-map/src/mapped/over-road.js';
 import { handMade } from '../game-map/tools/factory/run/standing.mjs';
 import { recordedWorks } from '../game-map/src/mapped/record-cover.js';
-import { withViaducts } from '../game-map/src/mapped/viaducts.js';
+import { withRailDecks, withViaducts } from '../game-map/src/mapped/viaducts.js';
 import { roadIsFootpath } from '../game-map/src/mapped/road-roles.js';
 
 const [proof, out] = process.argv.slice(2);
@@ -95,7 +95,7 @@ for (const key of keys) {
   const standing = handMade(index, key, docs);
   const settings = unpack(join(models, 'tiles', key + '-' + sha + '.json.gz'), sha);
   assert.equal(settings.tile, key);
-  const data = withViaducts(tileScene(index, key, docs), optional(join('game-map/src/world-real/viaducts', key + '.json')));
+  const data = withViaducts(tileScene(index, key, docs), withRailDecks(optional(join('game-map/src/world-real/viaducts', key + '.json')), optional(join('game-map/src/world-real/rail-decks', key + '.json'))));
   const [mx, mz] = data.manifest.anchor;
   const original = data.structures.buildings.slice(), works = recordedWorks(data);
   applyBuildingSettings(data, settings.buildings);

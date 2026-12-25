@@ -244,7 +244,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     overlay.hide();
     host.dataset.mode = '3d';
     modeForControls('3d');
-    if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(null, '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
+    if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(history.state?.exploreBehind ? { exploreBehind: true } : null, '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
   }
 
   addEventListener('lq:language', rename);

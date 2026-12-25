@@ -14,7 +14,8 @@ function touchdown(e) {
 
 export function seat(e, dt) {
   const p = e.root.position, yaw = e.root.rotation.y, sin = Math.sin(yaw), cos = Math.cos(yaw), half = e.kind === 'heavy' ? 2.6 : 2.2;
-  const h = (f, r) => field.height(p.x + sin * f + cos * r, p.z + cos * f - sin * r, p.y + .5);
+  const reach = field.deckReach(p, e.deckY, p.y + .5); // 우리 전차와 같은 상판에 머문다
+  const h = (f, r) => field.height(p.x + sin * f + cos * r, p.z + cos * f - sin * r, reach);
   const front = h(half, 0), back = h(-half, 0), left = h(0, 1.4), right = h(0, -1.4), land = Math.max(h(0, 0), (front + back) / 2);
   // 호위전차는 우리 전차와 같은 규칙으로 물에 든다. 적은 다리 위로만 건너므로 `ford` 가 없다.
   const { ford } = e, floor = ford ? fordHeight(field, ford, p, land, dt) : land, level = ford?.wet ? 1 - ford.phase : 1;
@@ -27,6 +28,7 @@ export function seat(e, dt) {
     return;
   }
   if (e.fall) touchdown(e);
+  e.deckY = field.deckAt(p.x, p.z, reach) ? field.deckTop : NaN;
   p.y += (floor - p.y) * (1 - Math.exp(-dt * 9.5));
   e.root.rotation.order = 'YXZ';
   const ease = 1 - Math.exp(-dt * 6);
