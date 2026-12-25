@@ -22,9 +22,7 @@ import { gwangjuRoofCapacity, makeRoofProps } from './roof-props.js';
 import { roofSkylineSteps, skylineNear } from './building-details.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, gwangjuFacadeCapacity, makeFacadeProps } from './facade-props.js';
-import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
-import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { emptySettings, loadBuildingSettings, partsHash, publishedBuildingTiles, publishedSettings } from '../mapped/building-settings.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, useFinishes } from './factory/index.js';
@@ -57,6 +55,7 @@ import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { busStopModels } from './bus-stops.js';
+import { tileBuildingSteps } from './tile-buildings.js';
 import { tileDrafts } from './tile-drafts.js';
 import { buildingLookup } from './tile-lookup.js';
 import { compileTileScene, tileWarmth } from './tile-warm.js';
@@ -65,7 +64,6 @@ import { civicPlanSteps, facedBy, inForecourt } from './civic.js';
 import { besideBridge, ownRail } from './crossings.js';
 import { groundsPlans, onGrounds } from './grounds.js';
 import { inPocket, pocketFloors, pocketPlans } from './pocket-parks.js';
-import { partsMaterial } from './parts.js';
 import { preparePlanters } from './scenery.js';
 import { rehearsePrints } from './print-sheet.js';
 import { touch } from './picture-size.js';
@@ -76,7 +74,6 @@ import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
-import { assembleGreenhouses } from './greenhouses.js';
 import { roadHeight } from './road-height.js';
 import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
@@ -411,15 +408,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // 이 도시의 조각이 쓰는 모형 묶음. 지도가 열리면 미리 받아, 뒤에 새 배포가 나가 옛 파일이 없어져도 쓴다.
   const models = tileModules(), cityModels = ['hanok', seoulCity ? 'seoul' : 'gonjiam'];
 
-  /** A building mesh from the worker's arrays, with the material its key names. */
-  function shellMesh(shell) {
-    const { key } = shell;
-    const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
-    const mesh = meshFromShell(shell, material);
-    mesh.userData.part = kind;
-    return mesh;
-  }
-
   let openedScene = false;
   function modelFailed(tile, cause) {
     if (closed || tile.state === 'gone' || signal?.aborted) return;
@@ -649,6 +637,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const deckOver = undersides(data.viaducts), underLowDeck = ([x, z]) => deckOver(x, z) < terrainAt(x, z) + 2.2;
     const civicLandmarks = seoul?.civicLandmarks(landmarksHere) ?? [];
     const fields = seoulCity ? namsanFields(data.surface.green) : [];
+    const landmark = battle && (each => battle.landmark(each));
     const far = [
       function* (group) {
         yield* planDrawn();
@@ -665,47 +654,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
       function* (group) {
         yield* planDrawn();
-        if (shapes) {
-          for (const shell of shapes.shells) { group.add(shellMesh(shell)); yield; }
-          if (shapes.cars?.length) { const fill = pilotisCars(group, shapes.cars); tile.tick.push((_, camera, tank) => fill(camera, tank)); yield; }
-          // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
-          shapes.shells = undefined;
-        } else {
-          // A building on pilotis has its walls raised a floor; the columns, the inner walls and the cars of the open floor come after (factory/pilotis.js, as tile-shapes.js does).
-          const raised = pilotisItems(data.structures.buildings);
-          yield* buildingSteps(group, raised, mats, replaced);
-          const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
-          if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
-          yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
-        }
-        let noted = 0;
-        for (const item of data.structures.buildings) {
-          if (++noted % 256 === 0) yield;
-          if (partIds.has(item.id)) continue;
-          if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
-          else tile.use.drawn(item);
-        }
-        const partsPaint = tile.partModels.length && partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
-        for (const { item, made } of tile.partModels) {
-          const put = (geometry, material, name) => { const mesh = new THREE.Mesh(geometry, material); mesh.name = name; mesh.position.y = item.baseY; mesh.castShadow = mesh.receiveShadow = true; if (battle) {
-            // 파괴할 때 같은 모형을 다시 풀지 않고 이 조각의 원본을 잘라 쓴다.
-            mesh.userData.house = item.id;
-            geometry.userData.whole = true;
-          }
-          group.add(mesh); };
-          if (made.parts) put(made.parts, partsPaint, 'Parts model ' + item.sourceId);
-          if (made.wall) put(made.wall, facadeLibrary().material, 'Parts wall ' + item.sourceId);
-          yield;
-        }
-        tile.data.use = tile.use.list();
-        assembleGreenhouses(group, data.structures.buildings);
-        if (civicLandmarks.length) {
-          const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
-          const before = new Set(group.children);
-          yield* seoul.seoulBuildingSteps(group, civicLandmarks, data.manifest, terrainAt, material);
-          if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
-          tile.light.push(() => { material.userData.dusk.value = indoors(profile); });
-        }
+        yield* tileBuildingSteps(group, tile, { shapes, mats, replaced, modelled: partIds, civic: civicLandmarks, seoul, profile: () => profile, landmark });
       },
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
       function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }); },
@@ -775,7 +724,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
     ], near = [
       group => tileSignSteps(group, tile, { stops, fronts, grounds, pockets, halls, rocks: () => rocks, landmarks: landmarksHere }, { oldTown, gonjiam, seoul },
-        { seoulCity, cityName: city?.fullName, time: () => time, mats, profile: () => profile, failed: error => modelFailed(tile, error), landmark: battle && (each => battle.landmark(each)), taken }),
+        { seoulCity, cityName: city?.fullName, time, mats, profile: () => profile, failed: error => modelFailed(tile, error), landmark, taken }),
       group => fixtureSteps(group, data, roadAt, taken),
       // Every wall of the tile in one mesh, and the stairs, slopes and tunnels of its records in another.
       // A long line belongs to the tile that holds its middle and may run on over the next one, whose ground it then stands on.

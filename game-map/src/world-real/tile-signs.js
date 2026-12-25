@@ -29,7 +29,7 @@ export function* tileSignSteps(group, tile, { stops, fronts, grounds, pockets, h
   // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
   yield* busStopSteps(group, stops, roadAt, near);
   yield;
-  assembleCivicFronts(group, fronts, roadAt, { ...near, time: time() });
+  assembleCivicFronts(group, fronts, roadAt, { ...near, time });
   yield;
   if (oldTown) oldTown.assembleHanok(group, halls, terrainAt, near);
   yield;
