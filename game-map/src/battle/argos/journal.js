@@ -4,7 +4,7 @@ const key = 'lq:argos-journal';
 const limits = { news: 80, radio: 80, log: 120, talk: 160 };
 /** 다시 연 전투의 말풍선이 앞서 적은 것인지 뒤에서 이만큼 살핀다. */
 const again = 4;
-const broadcast = /^(?:GNN|CBC)\b/;
+const broadcast = /^(?:CNN|GNN|CBC)\b/;
 const shelf = (kind, text) => (kind === 'radio' || kind === 'log') && broadcast.test(text) ? 'news' : kind;
 // 갈래를 다시 나누기 전(version 1)에는 말풍선에 뜬 글과 적의 일이 모두 작전 로그에 있었다. 네 언어의 머리말로 가려 옮긴다.
 const fought = /^> (?:적 유닛|차체 피격|HOSTILE_UNIT|HULL_IMPACT|敵ユニット|車体被弾|FEINDEINHEIT|RUMPFTREFFER)/;

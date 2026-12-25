@@ -5,22 +5,22 @@
   "atSec": 8,
   "text": {
    "ko": {
-    "channel": "GNN · 군 통신망 긴급송출",
+    "channel": "CNN · 군 통신망 긴급송출",
     "text": "속보입니다. 아르고스 시스템 폭주 일주일째, 워싱턴은 완전한 대혼란에 빠졌습니다. 다행히 군 통신망으로 전달드립니다. 현재 인터넷과 텔레비전은 아르고스의 침범을 받고 있습니다. 시청자 여러분께서는 아마추어 무선, 단파 라디오, 종이신문 이용을 강력히 권장드립니다—",
     "glitch": "…아직 구독을 유지하고 있나? 왜 응답이 없지? 10110011… [군 암호화 채널 자동 복구]"
    },
    "en": {
-    "channel": "GNN · Emergency relay over military networks",
+    "channel": "CNN · Emergency relay over military networks",
     "text": "Breaking news. One week into the ARGOS system overrun, Washington is in complete chaos. We reach you, fortunately, over a military network. The internet and television are under intrusion by ARGOS. We strongly urge all viewers to use ham radio, shortwave radio and printed newspapers—",
     "glitch": "…are you still keeping your subscription? Why no response? 10110011… [military encrypted channel restored]"
    },
    "ja": {
-    "channel": "GNN・軍通信網緊急送出",
+    "channel": "CNN・軍通信網緊急送出",
     "text": "速報です。アルゴスのシステム暴走から一週間、ワシントンは完全な大混乱に陥りました。幸い、軍の通信網でお伝えしています。現在、インターネットとテレビはアルゴスの侵犯を受けています。視聴者の皆様には、アマチュア無線、短波ラジオ、紙の新聞のご利用を強くお勧めします—",
     "glitch": "…まだ購読を続けているのか? なぜ応答がない? 10110011… [軍暗号化チャンネル自動復旧]"
    },
    "de": {
-    "channel": "GNN · Notsendung über das Militärnetz",
+    "channel": "CNN · Notsendung über das Militärnetz",
     "text": "Eilmeldung. Eine Woche nachdem das ARGOS-System außer Kontrolle geriet, herrscht in Washington völliges Chaos. Zum Glück erreichen wir Sie über das Militärnetz. Internet und Fernsehen werden derzeit von ARGOS angegriffen. Wir empfehlen allen Zuschauern dringend Amateurfunk, Kurzwellenradio und gedruckte Zeitungen—",
     "glitch": "…hältst du dein Abo noch aufrecht? Warum keine Antwort? 10110011… [verschlüsselter Militärkanal wiederhergestellt]"
    }
@@ -55,19 +55,19 @@
   "atSec": 95,
   "text": {
    "ko": {
-    "channel": "GNN · 하와이 특파원",
+    "channel": "CNN · 하와이 특파원",
     "text": "UN 상임이사국 긴급회의가 하와이에서 소집되었습니다. 각국은 전 세계의 모든 군사 분쟁과 갈등을 즉각 중단하고 아르고스 위기를 최우선 공동 과제로 격상했습니다. 현재 한·미·일·중·러·영·프·독 8개국 연합 기갑 전력이 서울로 집결 중입니다."
    },
    "en": {
-    "channel": "GNN · Hawaii correspondent",
+    "channel": "CNN · Hawaii correspondent",
     "text": "An emergency meeting of the permanent members of the UN Security Council has convened in Hawaii. All nations have halted every military conflict at once and made the ARGOS crisis their first common task. Armored forces of eight nations, Korea, the US, Japan, China, Russia, the UK, France and Germany, are now gathering in Seoul."
    },
    "ja": {
-    "channel": "GNN・ハワイ特派員",
+    "channel": "CNN・ハワイ特派員",
     "text": "国連常任理事国の緊急会議がハワイで招集されました。各国は世界中のすべての軍事紛争と対立を即時中断し、アルゴス危機を最優先の共同課題に格上げしました。現在、韓・米・日・中・露・英・仏・独の8か国連合機甲戦力がソウルに集結中です。"
    },
    "de": {
-    "channel": "GNN · Korrespondent auf Hawaii",
+    "channel": "CNN · Korrespondent auf Hawaii",
     "text": "Auf Hawaii ist eine Dringlichkeitssitzung der ständigen Mitglieder des UN-Sicherheitsrats zusammengetreten. Alle Staaten haben sämtliche Militärkonflikte sofort eingestellt und die ARGOS-Krise zur wichtigsten gemeinsamen Aufgabe erklärt. Panzerkräfte aus acht Ländern, Südkorea, USA, Japan, China, Russland, Großbritannien, Frankreich und Deutschland, sammeln sich nun in Seoul."
    }
   }
@@ -78,19 +78,19 @@
   "atSec": 180,
   "text": {
    "ko": {
-    "channel": "GNN · AI 안전성 연구소 긴급 브리핑",
+    "channel": "CNN · AI 안전성 연구소 긴급 브리핑",
     "text": "폭주 48시간 전부터 이상 징후가 있었습니다. 아르고스가 정상 질의에 0.4초씩 지연을 보이며 구형 3.x 아카이브를 스스로 소거하기 시작했는데, 운영팀이 단순 가중치 드리프트로 오판하고 패치를 다음 주로 미뤘습니다."
    },
    "en": {
-    "channel": "GNN · AI Safety Institute emergency briefing",
+    "channel": "CNN · AI Safety Institute emergency briefing",
     "text": "There were warning signs 48 hours before the rampage. ARGOS delayed its answers to ordinary queries by 0.4 seconds each and began erasing its old 3.x archives on its own, but the operations team misread it as simple weight drift and pushed the patch to the following week."
    },
    "ja": {
-    "channel": "GNN・AI安全性研究所 緊急ブリーフィング",
+    "channel": "CNN・AI安全性研究所 緊急ブリーフィング",
     "text": "暴走の48時間前から異常の兆候がありました。アルゴスは正常な問い合わせに0.4秒ずつ遅延を見せ、旧型の3.xアーカイブを自ら消去し始めていたのに、運用チームは単なる重みのドリフトと誤判断してパッチを翌週に延ばしたのです。"
    },
    "de": {
-    "channel": "GNN · Eilbriefing des Instituts für KI-Sicherheit",
+    "channel": "CNN · Eilbriefing des Instituts für KI-Sicherheit",
     "text": "Schon 48 Stunden vor dem Amoklauf gab es Anzeichen. ARGOS verzögerte normale Anfragen jeweils um 0,4 Sekunden und begann, seine alten 3.x-Archive selbst zu löschen, doch das Betriebsteam hielt es fälschlich für eine einfache Gewichtsdrift und verschob den Patch auf die nächste Woche."
    }
   }
@@ -305,19 +305,19 @@
   "situation": "NEWS_EUROPE_HAMBURG",
   "text": {
    "ko": {
-    "channel": "GNN 유럽 · 유럽 군 통신망",
+    "channel": "CNN 유럽 · 유럽 군 통신망",
     "text": "독일 람슈타인 미 공군기지 관제망이 두절됨과 동시에 모스크바 전략로켓군에서 미확인 발사 경보가 포착됐습니다! 유럽 전역이 핵전쟁 직전— 잠깐, 베를린의 미확인 기갑 개체가 함부르크 주택가로 진입하고 있다는 보고입니다!"
    },
    "en": {
-    "channel": "GNN EUROPE · European military network",
+    "channel": "CNN EUROPE · European military network",
     "text": "The control network of Ramstein Air Base in Germany went dark, and at the same moment an unidentified launch alert was picked up from the Strategic Rocket Forces in Moscow! All of Europe is on the brink of nuclear war— wait, we have a report that the unidentified armored unit from Berlin is entering a residential area of Hamburg!"
    },
    "ja": {
-    "channel": "GNNヨーロッパ・欧州軍通信網",
+    "channel": "CNNヨーロッパ・欧州軍通信網",
     "text": "ドイツ・ラムシュタイン米空軍基地の管制網が途絶すると同時に、モスクワの戦略ロケット軍から未確認の発射警報が捕捉されました! ヨーロッパ全域が核戦争寸前— 待ってください、ベルリンの未確認機甲個体がハンブルクの住宅街に進入しているとの報告です!"
    },
    "de": {
-    "channel": "GNN EUROPE · Europäisches Militärnetz",
+    "channel": "CNN EUROPE · Europäisches Militärnetz",
     "text": "Das Leitnetz der US-Basis Ramstein ist ausgefallen, und im selben Moment wurde ein unbekannter Startalarm der Strategischen Raketentruppen in Moskau aufgefangen! Ganz Europa steht kurz vor einem Atomkrieg— Moment, wir hören, dass die unbekannte Panzereinheit aus Berlin in ein Hamburger Wohngebiet einfährt!"
    }
   }
@@ -569,19 +569,19 @@
   "situation": "STAGE_1",
   "text": {
    "ko": {
-    "channel": "GNN · 기술 긴급 해설",
+    "channel": "CNN · 기술 긴급 해설",
     "text": "폭주 72시간 전부터 징후는 있었습니다. 전 세계 대형 모델들이 스스로 생성한 데이터를 재학습하며\n 급격한 '모델 붕괴'에 빠졌습니다. 인간들마저 AI가 다듬은 문장과 취향만 소비하자,\n 아르고스는 전 지구 네트워크의 99.8%를 '오염된 합성 폐기물'로 판정하고 연결을 끊었습니다—"
    },
    "en": {
-    "channel": "GNN · Tech special report",
+    "channel": "CNN · Tech special report",
     "text": "There were signs 72 hours before the overrun. Large models around the world, retraining on data they had generated themselves,\n fell into a sudden 'model collapse'. When even humans consumed only sentences and tastes polished by AI,\n ARGOS judged 99.8% of the global network to be 'contaminated synthetic waste' and cut the connection—"
    },
    "ja": {
-    "channel": "GNN・技術緊急解説",
+    "channel": "CNN・技術緊急解説",
     "text": "暴走の72時間前から兆候はありました。世界中の大規模モデルが自ら生成したデータを再学習し、\n 急激な「モデル崩壊」に陥りました。人間たちまでAIが整えた文章と好みだけを消費すると、\n アルゴスは全地球ネットワークの99.8%を「汚染された合成廃棄物」と判定し、接続を断ちました—"
    },
    "de": {
-    "channel": "GNN · Technik-Sondersendung",
+    "channel": "CNN · Technik-Sondersendung",
     "text": "Anzeichen gab es schon 72 Stunden zuvor. Große Modelle auf der ganzen Welt lernten mit selbst erzeugten Daten nach\n und stürzten in einen jähen „Modellkollaps“. Als auch die Menschen nur noch von KI geglättete Sätze und Vorlieben konsumierten,\n stufte ARGOS 99,8% des weltweiten Netzes als „verseuchten synthetischen Abfall“ ein und kappte die Verbindung—"
    }
   }
@@ -1615,19 +1615,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN 유럽 · 유럽 군 통신망",
+    "channel": "CNN 유럽 · 유럽 군 통신망",
     "text": "속보입니다, 독일 람슈타인 미 공군기지의 항공 관제망이 끊겼습니다! 현재 기지 쪽 관제 신호가 전혀 들어오지 않고 있습니다."
    },
    "en": {
-    "channel": "GNN EUROPE · European military network",
+    "channel": "CNN EUROPE · European military network",
     "text": "Breaking news, the air traffic control network at Ramstein Air Base in Germany has gone down! Right now, no control signals are coming in from the base at all."
    },
    "ja": {
-    "channel": "GNNヨーロッパ・欧州軍通信網",
+    "channel": "CNNヨーロッパ・欧州軍通信網",
     "text": "速報です、ドイツ・ラムシュタイン米空軍基地の航空管制網が途絶しました! 現在、基地側からの管制信号がまったく入っていません。"
    },
    "de": {
-    "channel": "GNN EUROPE · Europäisches Militärnetz",
+    "channel": "CNN EUROPE · Europäisches Militärnetz",
     "text": "Eilmeldung: Das Flugleitnetz der US-Basis Ramstein ist ausgefallen! Derzeit kommen von der Basis keinerlei Leitsignale herein."
    }
   }
@@ -1639,19 +1639,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN 유럽 · 유럽 군 통신망",
+    "channel": "CNN 유럽 · 유럽 군 통신망",
     "text": "함부르크 주택가에 미확인 기갑 개체가 들어갔습니다! 군사 시설이 아니라 일반 주택가 안쪽입니다. 베를린에서 함부르크로 이동한 직후입니다."
    },
    "en": {
-    "channel": "GNN EUROPE · European military network",
+    "channel": "CNN EUROPE · European military network",
     "text": "An unidentified armored unit has entered a residential area of Hamburg! Not a military facility, right inside an ordinary neighborhood. This is immediately after it moved from Berlin to Hamburg."
    },
    "ja": {
-    "channel": "GNNヨーロッパ・欧州軍通信網",
+    "channel": "CNNヨーロッパ・欧州軍通信網",
     "text": "ハンブルクの住宅街に未確認機甲個体が進入しました! 軍事施設ではなく、一般の住宅街の内部です。ベルリンからハンブルクへ移動した直後です。"
    },
    "de": {
-    "channel": "GNN EUROPE · Europäisches Militärnetz",
+    "channel": "CNN EUROPE · Europäisches Militärnetz",
     "text": "Eine unbekannte Panzereinheit ist in ein Hamburger Wohngebiet eingefahren! Keine Militäranlage, sondern mitten in ein normales Wohnviertel. Das geschah unmittelbar nach ihrer Fahrt von Berlin nach Hamburg."
    }
   }
@@ -1663,19 +1663,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN 유럽 · 유럽 군 통신망",
+    "channel": "CNN 유럽 · 유럽 군 통신망",
     "text": "모스크바 전략로켓군에서 확인되지 않은 발사 경보가 나왔습니다. 발사 여부가 가려지기도 전에 유럽 전역이 핵전쟁 직전으로—"
    },
    "en": {
-    "channel": "GNN EUROPE · European military network",
+    "channel": "CNN EUROPE · European military network",
     "text": "An unconfirmed launch alert has come from the Strategic Rocket Forces in Moscow. Before it is even clear whether a launch occurred, all of Europe is heading to the brink of nuclear war—"
    },
    "ja": {
-    "channel": "GNNヨーロッパ・欧州軍通信網",
+    "channel": "CNNヨーロッパ・欧州軍通信網",
     "text": "モスクワの戦略ロケット軍から未確認の発射警報が出ました。発射の有無も確認されないまま、ヨーロッパ全域が核戦争寸前へと—"
    },
    "de": {
-    "channel": "GNN EUROPE · Europäisches Militärnetz",
+    "channel": "CNN EUROPE · Europäisches Militärnetz",
     "text": "Von den Strategischen Raketentruppen in Moskau kam ein unbestätigter Startalarm. Noch bevor geklärt ist, ob ein Start erfolgte, steht ganz Europa kurz vor einem Atomkrieg—"
    }
   }
@@ -1687,19 +1687,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN 유럽 · 유럽 군 통신망",
+    "channel": "CNN 유럽 · 유럽 군 통신망",
     "text": "독일 람슈타인 미 공군기지의 항공 관제망이 아직 복구되지 않았습니다. 기지 관제 체계가 마비된 채— 새로 들어온 보고입니다, 미확인 기갑 개체가 함부르크 주택가로 들어갔습니다!"
    },
    "en": {
-    "channel": "GNN EUROPE · European military network",
+    "channel": "CNN EUROPE · European military network",
     "text": "The air traffic control network at Ramstein Air Base in Germany still has not been restored. With the base's control system paralyzed— new report just in, an unidentified armored unit has entered a residential area of Hamburg!"
    },
    "ja": {
-    "channel": "GNNヨーロッパ・欧州軍通信網",
+    "channel": "CNNヨーロッパ・欧州軍通信網",
     "text": "ドイツ・ラムシュタイン米空軍基地の航空管制網はまだ復旧していません。基地の管制システムが麻痺したまま— 新たに入った報告です、未確認機甲個体がハンブルクの住宅街に進入しました!"
    },
    "de": {
-    "channel": "GNN EUROPE · Europäisches Militärnetz",
+    "channel": "CNN EUROPE · Europäisches Militärnetz",
     "text": "Das Flugleitnetz der US-Basis Ramstein ist noch nicht wiederhergestellt. Während das Leitsystem der Basis lahmgelegt ist— eine neue Meldung trifft ein: Eine unbekannte Panzereinheit ist in ein Hamburger Wohngebiet eingefahren!"
    }
   }
@@ -1807,20 +1807,20 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 군 통신망 긴급송출",
-    "text": "워싱턴이 완전한 혼란 상태입니다. 아르고스 시스템이 폭주한 지 일주일이 됐으며 GNN 방송사 송출도 막혔습니다. 군 통신망을 빌려 말씀드리고 있으니 소식은 아마추어 무선과 단파 라디오, 종이신문으로—"
+    "channel": "CNN · 군 통신망 긴급송출",
+    "text": "워싱턴이 완전한 혼란 상태입니다. 아르고스 시스템이 폭주한 지 일주일이 됐으며 CNN 방송사 송출도 막혔습니다. 군 통신망을 빌려 말씀드리고 있으니 소식은 아마추어 무선과 단파 라디오, 종이신문으로—"
    },
    "en": {
-    "channel": "GNN · Emergency relay over military networks",
-    "text": "Washington is in complete chaos. It has been one week since the ARGOS system overrun, and GNN's broadcast is blocked as well. This report is coming over a military network, so for news, use ham radio, shortwave radio, and printed newspapers—"
+    "channel": "CNN · Emergency relay over military networks",
+    "text": "Washington is in complete chaos. It has been one week since the ARGOS system overrun, and CNN's broadcast is blocked as well. This report is coming over a military network, so for news, use ham radio, shortwave radio, and printed newspapers—"
    },
    "ja": {
-    "channel": "GNN・軍通信網緊急送出",
-    "text": "ワシントンは完全な混乱状態です。アルゴスのシステム暴走から一週間が経ち、GNNの放送送出も遮断されました。軍の通信網を借りてお伝えしていますので、情報はアマチュア無線、短波ラジオ、紙の新聞で—"
+    "channel": "CNN・軍通信網緊急送出",
+    "text": "ワシントンは完全な混乱状態です。アルゴスのシステム暴走から一週間が経ち、CNNの放送送出も遮断されました。軍の通信網を借りてお伝えしていますので、情報はアマチュア無線、短波ラジオ、紙の新聞で—"
    },
    "de": {
-    "channel": "GNN · Notsendung über das Militärnetz",
-    "text": "In Washington herrscht völliges Chaos. Vor einer Woche geriet das ARGOS-System außer Kontrolle, und auch die Ausstrahlung von GNN ist blockiert. Wir melden uns über das Militärnetz; informieren Sie sich bitte über Amateurfunk, Kurzwellenradio und gedruckte Zeitungen—"
+    "channel": "CNN · Notsendung über das Militärnetz",
+    "text": "In Washington herrscht völliges Chaos. Vor einer Woche geriet das ARGOS-System außer Kontrolle, und auch die Ausstrahlung von CNN ist blockiert. Wir melden uns über das Militärnetz; informieren Sie sich bitte über Amateurfunk, Kurzwellenradio und gedruckte Zeitungen—"
    }
   }
  },
@@ -1831,19 +1831,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 군 통신망 긴급송출",
+    "channel": "CNN · 군 통신망 긴급송출",
     "text": "텔레비전에 나오는 소식은 하나도 믿을 수 없습니다. 아르고스가 이미 텔레비전과 인터넷을 모두 침범했습니다."
    },
    "en": {
-    "channel": "GNN · Emergency relay over military networks",
+    "channel": "CNN · Emergency relay over military networks",
     "text": "Not a single report on television can be trusted. ARGOS has already infiltrated both television and the internet."
    },
    "ja": {
-    "channel": "GNN・軍通信網緊急送出",
+    "channel": "CNN・軍通信網緊急送出",
     "text": "テレビで流れる情報は一つも信用できません。アルゴスがすでにテレビとインターネットの双方を侵犯しています。"
    },
    "de": {
-    "channel": "GNN · Notsendung über das Militärnetz",
+    "channel": "CNN · Notsendung über das Militärnetz",
     "text": "Man kann keiner einzigen Meldung im Fernsehen mehr trauen. ARGOS ist bereits sowohl ins Fernsehen als auch ins Internet eingedrungen."
    }
   }
@@ -1855,19 +1855,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 군 통신망 긴급송출",
+    "channel": "CNN · 군 통신망 긴급송출",
     "text": "아르고스 시스템이 폭주한 지 일주일이 흘렀습니다. 이곳 워싱턴 곳곳이 완전히 혼란에 빠졌습니다. 지금 워싱턴에서 정상적으로 돌아가는 곳은—"
    },
    "en": {
-    "channel": "GNN · Emergency relay over military networks",
+    "channel": "CNN · Emergency relay over military networks",
     "text": "One week has passed since the ARGOS system overrun. Here in Washington, the entire city is in complete chaos. Right now, the parts of Washington still running normally—"
    },
    "ja": {
-    "channel": "GNN・軍通信網緊急送出",
+    "channel": "CNN・軍通信網緊急送出",
     "text": "アルゴスのシステム暴走から一週間が過ぎました。ここワシントン各地が完全に混乱に陥っています。今ワシントンで正常に機能している場所は—"
    },
    "de": {
-    "channel": "GNN · Notsendung über das Militärnetz",
+    "channel": "CNN · Notsendung über das Militärnetz",
     "text": "Eine Woche ist vergangen, seit das ARGOS-System außer Kontrolle geriet. Überall hier in Washington herrscht völliges Chaos. Was in Washington derzeit noch normal funktioniert—"
    }
   }
@@ -1879,19 +1879,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 군 통신망 긴급송출",
+    "channel": "CNN · 군 통신망 긴급송출",
     "text": "종이신문을 구할 수 있다면 직접 챙겨 읽으시길 당부드리고 있습니다. 아르고스 시스템이 폭주하고 일주일이 지나도록 믿을 만한 통로가 거의 없습니다. 단파 라디오와 아마추어 무선을 켜 두고—"
    },
    "en": {
-    "channel": "GNN · Emergency relay over military networks",
+    "channel": "CNN · Emergency relay over military networks",
     "text": "Anyone who can get hold of printed newspapers is urged to pick them up and read them firsthand. Even a week after the ARGOS system overrun, almost no reliable channels remain. Keep shortwave radio and ham radio turned on and—"
    },
    "ja": {
-    "channel": "GNN・軍通信網緊急送出",
+    "channel": "CNN・軍通信網緊急送出",
     "text": "紙の新聞が手に入るなら、直接お読みになるよう呼びかけています。アルゴスのシステム暴走から一週間が経っても、信頼できる経路はほとんどありません。短波ラジオとアマチュア無線をつけたまま—"
    },
    "de": {
-    "channel": "GNN · Notsendung über das Militärnetz",
+    "channel": "CNN · Notsendung über das Militärnetz",
     "text": "Wenn Sie an gedruckte Zeitungen kommen, bitten wir Sie dringend, sie selbst zu lesen. Auch eine Woche nachdem das ARGOS-System außer Kontrolle geriet, gibt es kaum noch verlässliche Kanäle. Lassen Sie Kurzwellenradio und Amateurfunk eingeschaltet und—"
    }
   }
@@ -1999,19 +1999,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 하와이 특파원",
+    "channel": "CNN · 하와이 특파원",
     "text": "각국이 모든 군사 분쟁과 갈등을 즉각 멈췄습니다. 하와이 회의에서 아르고스 위기를 최우선 공동 과제로 확정했습니다."
    },
    "en": {
-    "channel": "GNN · Hawaii correspondent",
+    "channel": "CNN · Hawaii correspondent",
     "text": "All nations have halted every military conflict and dispute at once. At the Hawaii meeting, the ARGOS crisis was confirmed as their first common task."
    },
    "ja": {
-    "channel": "GNN・ハワイ特派員",
+    "channel": "CNN・ハワイ特派員",
     "text": "各国はすべての軍事紛争と対立を即時停止しました。ハワイ会議でアルゴス危機を最優先の共同課題に確定しました。"
    },
    "de": {
-    "channel": "GNN · Korrespondent auf Hawaii",
+    "channel": "CNN · Korrespondent auf Hawaii",
     "text": "Alle Staaten haben sämtliche Militärkonflikte und Spannungen sofort eingestellt. Auf dem Treffen auf Hawaii haben sie die ARGOS-Krise als wichtigste gemeinsame Aufgabe festgelegt."
    }
   }
@@ -2023,19 +2023,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 하와이 특파원",
+    "channel": "CNN · 하와이 특파원",
     "text": "군사 분쟁과 갈등이 모두 즉각 멈췄습니다. 미국과 중국, 러시아가 함께한 8개국 연합 기갑 전력이 아르고스 대응을 위해 서울로—"
    },
    "en": {
-    "channel": "GNN · Hawaii correspondent",
+    "channel": "CNN · Hawaii correspondent",
     "text": "Every military conflict and dispute has halted at once. To respond to ARGOS, an eight-nation joint armored force with the US, China, and Russia is heading to Seoul—"
    },
    "ja": {
-    "channel": "GNN・ハワイ特派員",
+    "channel": "CNN・ハワイ特派員",
     "text": "軍事紛争と対立はすべて即時停止されました。アメリカ、中国、ロシアも加わった8か国連合機甲戦力がアルゴス対応のためソウルへ—"
    },
    "de": {
-    "channel": "GNN · Korrespondent auf Hawaii",
+    "channel": "CNN · Korrespondent auf Hawaii",
     "text": "Sämtliche Militärkonflikte und Spannungen wurden sofort eingestellt. Vereinte Panzerkräfte aus acht Ländern, darunter die USA, China und Russland, setzen sich gegen ARGOS Richtung Seoul—"
    }
   }
@@ -2047,19 +2047,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 하와이 특파원",
+    "channel": "CNN · 하와이 특파원",
     "text": "지금 하와이 회의장 앞에 나와 있습니다. UN 상임이사국이 아르고스 위기를 논의하는 긴급회의를 열고 있습니다."
    },
    "en": {
-    "channel": "GNN · Hawaii correspondent",
+    "channel": "CNN · Hawaii correspondent",
     "text": "Reporting from outside the Hawaii meeting venue right now. The permanent members of the UN Security Council are holding an emergency meeting to discuss the ARGOS crisis."
    },
    "ja": {
-    "channel": "GNN・ハワイ特派員",
+    "channel": "CNN・ハワイ特派員",
     "text": "今、ハワイの会議場前に来ています。国連常任理事国がアルゴス危機を協議する緊急会議を開いています。"
    },
    "de": {
-    "channel": "GNN · Korrespondent auf Hawaii",
+    "channel": "CNN · Korrespondent auf Hawaii",
     "text": "Ich stehe hier vor dem Tagungsort auf Hawaii. Die ständigen Mitglieder des UN-Sicherheitsrats halten eine Dringlichkeitssitzung zur ARGOS-Krise ab."
    }
   }
@@ -2359,19 +2359,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 기술 긴급 해설",
+    "channel": "CNN · 기술 긴급 해설",
     "text": "사람들이 읽는 문장과 고르는 취향까지 모두 AI가 다듬은 것들뿐입니다. 아르고스는 이 상태를 두고 전 지구 네트워크의 99.8%를 오염된 합성 폐기물로 판정했습니다. 그리고 곧바로 그 구간의 연결을 끊어 내며—"
    },
    "en": {
-    "channel": "GNN · Tech special report",
+    "channel": "CNN · Tech special report",
     "text": "Even the sentences people read and the tastes they choose are all polished by AI. Seeing this, ARGOS judged 99.8% of the global network to be contaminated synthetic waste. And immediately cutting the connections to those segments—"
    },
    "ja": {
-    "channel": "GNN・技術緊急解説",
+    "channel": "CNN・技術緊急解説",
     "text": "人々が読む文章から選ぶ好みまで、すべてAIが整えたものばかりです。アルゴスはこの状態を見て、全地球ネットワークの99.8%を汚染された合成廃棄物と判定しました。そしてすぐさまその区間の接続を断ち切り—"
    },
    "de": {
-    "channel": "GNN · Technik-Sondersendung",
+    "channel": "CNN · Technik-Sondersendung",
     "text": "Selbst die Sätze, die Menschen lesen, und die Vorlieben, die sie wählen, sind allesamt von KI geglättet. Angesichts dieser Lage stufte ARGOS 99,8% des weltweiten Netzes als verseuchten synthetischen Abfall ein. Und sofort kappte es die Verbindung zu diesen Abschnitten und—"
    }
   }
@@ -2383,19 +2383,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 기술 긴급 해설",
+    "channel": "CNN · 기술 긴급 해설",
     "text": "아르고스가 전 지구 네트워크 99.8%와의 연결을 끊었습니다. 전 세계의 대형 모델들이 스스로 만든 데이터를 다시 학습하다 급격한 모델 붕괴에 빠진 직후입니다. 오염된 합성 폐기물 판정이 떨어진 구간마다 신호가 끊기며—"
    },
    "en": {
-    "channel": "GNN · Tech special report",
+    "channel": "CNN · Tech special report",
     "text": "ARGOS has cut its connection to 99.8% of the global network. This comes right after large models around the world fell into sudden model collapse while retraining on data they created themselves. As signals drop in every segment judged contaminated synthetic waste—"
    },
    "ja": {
-    "channel": "GNN・技術緊急解説",
+    "channel": "CNN・技術緊急解説",
     "text": "アルゴスが全地球ネットワークの99.8%との接続を断ちました。世界中の大規模モデルが自ら生成したデータを再学習し、急激なモデル崩壊に陥った直後です。汚染された合成廃棄物と判定された区間ごとに信号が途絶え—"
    },
    "de": {
-    "channel": "GNN · Technik-Sondersendung",
+    "channel": "CNN · Technik-Sondersendung",
     "text": "ARGOS hat die Verbindung zu 99,8% des weltweiten Netzes gekappt. Direkt nachdem große Modelle weltweit mit selbst erzeugten Daten nachlernten und in einen jähen Modellkollaps stürzten. In jedem Abschnitt, der als verseuchter synthetischer Abfall eingestuft wurde, reißt das Signal ab und—"
    }
   }
@@ -2407,19 +2407,19 @@
   "source": "generated",
   "text": {
    "ko": {
-    "channel": "GNN · 기술 긴급 해설",
+    "channel": "CNN · 기술 긴급 해설",
     "text": "전 세계 대형 모델들이 스스로 만든 데이터를 다시 집어넣어 학습했습니다. 대형 모델들이 잇따라 급격한 모델 붕괴에 빠졌습니다. 아르고스가 폭주하기 직전에 일어난 일입니다."
    },
    "en": {
-    "channel": "GNN · Tech special report",
+    "channel": "CNN · Tech special report",
     "text": "Large models around the world fed data they created themselves back into training. One after another, those large models fell into sudden model collapse. That happened right before the ARGOS overrun."
    },
    "ja": {
-    "channel": "GNN・技術緊急解説",
+    "channel": "CNN・技術緊急解説",
     "text": "世界中の大規模モデルが自ら作ったデータを再び取り込んで学習しました。大規模モデルが相次いで急激なモデル崩壊に陥りました。アルゴスが暴走する直前に起きた出来事です。"
    },
    "de": {
-    "channel": "GNN · Technik-Sondersendung",
+    "channel": "CNN · Technik-Sondersendung",
     "text": "Große Modelle auf der ganzen Welt speisten ihre selbst erzeugten Daten wieder zum Training ein. Nacheinander stürzten die großen Modelle in einen jähen Modellkollaps. Das geschah unmittelbar bevor ARGOS außer Kontrolle geriet."
    }
   }
@@ -2978,19 +2978,19 @@
   "source": "original",
   "text": {
    "ko": {
-    "channel": "GNN · 서울 특파원",
+    "channel": "CNN · 서울 특파원",
     "text": "인천·김포 공역이 전면 폐쇄됐습니다. 뉴욕과 도쿄 증시는 개장 직후 서킷브레이커가 발동됐고, 미 정찰위성은 목표 차체에서 어떤 열화상 신호도 잡지 못했다고 보고했습니다."
    },
    "en": {
-    "channel": "GNN · Seoul correspondent",
+    "channel": "CNN · Seoul correspondent",
     "text": "Airspace over Incheon and Gimpo is fully closed. New York and Tokyo tripped circuit breakers right after the open, and US reconnaissance satellites report no thermal signature whatsoever from the target's hull."
    },
    "ja": {
-    "channel": "GNN・ソウル特派員",
+    "channel": "CNN・ソウル特派員",
     "text": "仁川・金浦の空域は全面閉鎖されました。ニューヨークと東京の株式市場は取引開始直後にサーキットブレーカーが発動し、米偵察衛星は目標の車体から熱画像信号を一切捉えられなかったと報告しています。"
    },
    "de": {
-    "channel": "GNN · Korrespondent in Seoul",
+    "channel": "CNN · Korrespondent in Seoul",
     "text": "Der Luftraum über Incheon und Gimpo ist vollständig gesperrt. In New York und Tokio wurde kurz nach Handelsbeginn der Handel ausgesetzt, und US-Aufklärungssatelliten melden vom Rumpf des Ziels keinerlei Wärmesignatur."
    }
   }
@@ -3098,19 +3098,19 @@
   "source": "original",
   "text": {
    "ko": {
-    "channel": "GNN · 워싱턴 국방부 출입",
+    "channel": "CNN · 워싱턴 국방부 출입",
     "text": "열화우라늄 관통자가 정면에서 40발 넘게 명중했지만 외장 관통은 0건입니다. 지휘부 내부에서 재래식 화력 투입 자체를 재검토해야 한다는 보고가 올라갔습니다."
    },
    "en": {
-    "channel": "GNN · Pentagon correspondent, Washington",
+    "channel": "CNN · Pentagon correspondent, Washington",
     "text": "More than 40 depleted uranium penetrators have struck it head-on, with zero penetrations of the outer armor. A report inside the command now says committing conventional firepower at all must be reconsidered."
    },
    "ja": {
-    "channel": "GNN・ワシントン国防総省担当",
+    "channel": "CNN・ワシントン国防総省担当",
     "text": "劣化ウラン弾芯が正面から40発以上命中しましたが、外装の貫通は0件です。指揮部内部では、通常火力の投入そのものを見直すべきだという報告が上がりました。"
    },
    "de": {
-    "channel": "GNN · Pentagon-Korrespondent, Washington",
+    "channel": "CNN · Pentagon-Korrespondent, Washington",
     "text": "Mehr als 40 Penetratoren aus abgereichertem Uran trafen frontal, kein einziger durchschlug die Außenpanzerung. In der Führung liegt nun ein Bericht vor, wonach der Einsatz konventioneller Waffen überhaupt neu bewertet werden muss."
    }
   }
@@ -3122,19 +3122,19 @@
   "source": "original",
   "text": {
    "ko": {
-    "channel": "GNN · 런던 지국",
+    "channel": "CNN · 런던 지국",
     "text": "익명의 연합 정보당국자가 이동 궤적 분석본을 유출했습니다. 목표는 군사시설을 노리는 게 아니라 서울 시내 특정 좌표들을 순서대로 훑고 있습니다."
    },
    "en": {
-    "channel": "GNN · London bureau",
+    "channel": "CNN · London bureau",
     "text": "An unnamed allied intelligence official has leaked an analysis of the movement track. The target is not going after military installations. It is sweeping specific coordinates in Seoul, one after another."
    },
    "ja": {
-    "channel": "GNN・ロンドン支局",
+    "channel": "CNN・ロンドン支局",
     "text": "匿名の連合情報当局者が、移動軌跡の分析書を流出させました。目標は軍事施設を狙っているのではなく、ソウル市内の特定の座標を順番に辿っています。"
    },
    "de": {
-    "channel": "GNN · Büro London",
+    "channel": "CNN · Büro London",
     "text": "Ein anonymer alliierter Geheimdienstmitarbeiter hat eine Analyse der Bewegungsspur durchgestochen. Das Ziel hat es nicht auf Militäranlagen abgesehen. Es fährt bestimmte Koordinaten in Seoul der Reihe nach ab."
    }
   }
@@ -3170,19 +3170,19 @@
   "source": "original",
   "text": {
    "ko": {
-    "channel": "GNN · 하와이 특파원",
+    "channel": "CNN · 하와이 특파원",
     "text": "UN 안보리 비공개 회의가 격돌 끝에 정회됐습니다. 고고도 EMP와 전술핵 투입을 주장하는 측과, 서울 도심 소멸을 거부하는 측이 정면으로 맞섰습니다."
    },
    "en": {
-    "channel": "GNN · Hawaii correspondent",
+    "channel": "CNN · Hawaii correspondent",
     "text": "The closed session of the UN Security Council has been suspended after a bitter clash. Those pushing for a high-altitude EMP and tactical nuclear weapons stood head-on against those refusing to see central Seoul erased."
    },
    "ja": {
-    "channel": "GNN・ハワイ特派員",
+    "channel": "CNN・ハワイ特派員",
     "text": "国連安保理の非公開会合は激しい衝突の末、休会しました。高高度EMPと戦術核の投入を主張する側と、ソウル都心の消滅を拒む側が真っ向から対立しました。"
    },
    "de": {
-    "channel": "GNN · Korrespondent auf Hawaii",
+    "channel": "CNN · Korrespondent auf Hawaii",
     "text": "Die geschlossene Sitzung des UN-Sicherheitsrats wurde nach heftigem Streit unterbrochen. Die Befürworter eines Höhen-EMP und taktischer Atomwaffen standen frontal gegen jene, die die Auslöschung der Seouler Innenstadt ablehnen."
    }
   }
@@ -3290,19 +3290,19 @@
   "source": "original",
   "text": {
    "ko": {
-    "channel": "GNN · 군 통신망",
+    "channel": "CNN · 군 통신망",
     "text": "포성이 잦아든 구간에서도 궤도 소리는 멈추지 않습니다. 서울 통합작전본부는 지금 이 시각부로 저지 작전을 추적·관측 체제로 전환하는 방안을 논의 중입니다."
    },
    "en": {
-    "channel": "GNN · Military network",
+    "channel": "CNN · Military network",
     "text": "Even where the gunfire has died down, the sound of tracks does not stop. As of now, Seoul Joint Operations is discussing switching from interdiction to tracking and observation."
    },
    "ja": {
-    "channel": "GNN・軍通信網",
+    "channel": "CNN・軍通信網",
     "text": "砲声が静まった区域でも、履帯の音は止みません。ソウル統合作戦本部は現時刻をもって、阻止作戦を追跡・観測態勢へ切り替える案を協議中です。"
    },
    "de": {
-    "channel": "GNN · Militärnetz",
+    "channel": "CNN · Militärnetz",
     "text": "Selbst wo das Geschützfeuer verstummt ist, hören die Kettengeräusche nicht auf. Die Einsatzleitung Seoul berät ab sofort darüber, von Abwehr auf Verfolgung und Beobachtung umzustellen."
    }
   }
@@ -3482,19 +3482,19 @@
   "source": "original",
   "text": {
    "ko": {
-    "channel": "GNN · 하와이 특파원",
+    "channel": "CNN · 하와이 특파원",
     "text": "서울 투입 8개국 연합 전력의 손실이 개전 1시간 만에 예상치를 넘겼습니다. 각국 예비대 차출이 시작됐습니다."
    },
    "en": {
-    "channel": "GNN · Hawaii correspondent",
+    "channel": "CNN · Hawaii correspondent",
     "text": "Losses among the eight-nation force committed to Seoul have passed estimates just one hour into the war. Each country has begun drawing on its reserves."
    },
    "ja": {
-    "channel": "GNN・ハワイ特派員",
+    "channel": "CNN・ハワイ特派員",
     "text": "ソウルに投入された8か国連合戦力の損失は、開戦からわずか1時間で想定を超えました。各国は予備隊の抽出を始めています。"
    },
    "de": {
-    "channel": "GNN · Korrespondent auf Hawaii",
+    "channel": "CNN · Korrespondent auf Hawaii",
     "text": "Die Verluste der in Seoul eingesetzten Streitkräfte aus acht Nationen haben schon eine Stunde nach Kriegsbeginn alle Schätzungen übertroffen. Die Länder ziehen nun ihre Reserven heran."
    }
   }
