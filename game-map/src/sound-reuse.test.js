@@ -95,13 +95,13 @@ test('교체한 소리의 종료를 확인한 뒤 이전 감쇠와 방향·출�
   c.end();
 });
 
-test('종료 알림이 늦어도 교체한 짧은 효과음은 35개까지만 남기고 반복음과 음악을 보존한다', t => {
+test('종료 알림이 늦어도 교체한 짧은 효과음은 48개까지만 남기고 반복음과 음악을 보존한다', t => {
   const { lib, play } = fixture(t, 1);
   const music = lib.owner.musicBus = {};
   const song = lib.loop('sound', { bus: music }), loop = lib.loop('sound');
   const first = play(), second = play();
-  for (let i = 0; i < 35; i++) play();
-  assert.equal(lib._effects.size, 36);
+  for (let i = 0; i < 48; i++) play();
+  assert.equal(lib._effects.size, 49);
   assert.equal(lib.voices.get('sound').length, 1);
   assert.deepEqual(first.src.stops, [2.12, 2]);
   assert.equal(first.pan.outputs.length, 0);

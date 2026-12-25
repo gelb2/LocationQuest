@@ -1,16 +1,21 @@
 // 정본: [전투 효과음과 불길](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
-// 시작을 예약한 때부터 종료 알림까지 한 자리를 쓴다. 반복음과 감쇠 중인 소리도 포함한다.
-export const MAX_EFFECT_SOURCES = 35;
+// 시작을 예약한 때부터 종료 알림까지 한 자리를 쓴다. 반복음도 포함한다. 다른 소리에 밀려난 소리는 자리를 바로 내놓고 0.12초 동안 여분 자리에서 잦아든다.
+export const MAX_EFFECT_SOURCES = 48;
+/** 밀려난 소리가 0.12초 동안 잦아드는 여분 자리. 전체 상한에 넣지 않는다. */
+const FADING_SOURCES = 8;
 export const EFFECT_GAP_MS = 50;
 const families = {
-  blast: [13, 'CannonBlast EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot'],
+  // 0.933초마다 세 발씩 나가고 한 발이 길게는 3.36초 울린다. 열두 자리면 앞 발의 꼬리를 자르지 않는다.
+  main: [12, 'CannonBlast'],
+  blast: [12, 'EnemyCannon MissileLaunch ImpactExplosion_weak ImpactExplosion_strong RodDescent RodImpact LosatShot Mortar120Shot'],
   // 호위전차의 포성과 착탄음은 우리 전차 주포의 자리를 쓰지 않는다. 함께 쓰면 주포의 울림이 잘리고 0.05초 안에 겹친 발은 빠진다.
   ally: [5, 'EscortCannon EscortImpact'],
-  // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다. 전체 상한에도 이 7자리를 더해 두었다. 더하지 않으면 피격음과 적 포성이 더 빠진다.
+  // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다. 전체 상한에도 이 7자리를 더해 두었다.
   allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_loop EscortCramFire_loop'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
   burst: [6, 'AirburstMlrs FlakBurst'],
-  gun: [8, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
+  // 처음 끼운 다섯 문이 함께 쏘면 중기관총 4, 유탄발사기 3, 화염방사기 7, 연사 반복음 2로 열여섯 자리를 쓴다.
+  gun: [16, 'AGLShot FlameBurst AutocannonShot GatlingShot HmgShot EnemyMG JetStrafe KashtanFire_start KashtanFire_loop KashtanFire_end CramFire_start CramFire_loop CramFire_end MlrsShot Autocannon30Shot Flak20Shot'],
   hit: [8, 'ShellWhoosh BulletWhiz BulletHit_concrete BulletHit_ground BulletHit_metal CasingDrop_small CasingDrop_large CasingPile EndcapDrop'],
   debris: [8, 'VehicleCrush_small VehicleCrush_large BuildingChip BuildingCollapse_low BuildingCollapse_tall'],
   jet: [4, 'JetApproach_loop JetFlyby JetAway BombWhistle'],
@@ -29,8 +34,8 @@ export class Polyphony {
       }
     }
     this.active = this.peak = this.played = this.skippedCooldown = this.skippedLimit = 0;
-    this.next = 0;
-    this.slots = Array.from({ length: MAX_EFFECT_SOURCES }, (_, index) => ({
+    this.next = this.used = 0;
+    this.slots = Array.from({ length: MAX_EFFECT_SOURCES + FADING_SOURCES }, (_, index) => ({
       index,
       source: null, sound: null, gain: null, pan: null, synth: false, leaving: false,
       nodes: [], voice: { src: null, gain: null, name: '', priority: 0 },
@@ -56,7 +61,8 @@ export class Polyphony {
       this.skippedCooldown++;
       return null;
     }
-    if (this.blocked(name, layers, limit)) {
+    // 잦아드는 소리가 여분 자리를 넘겨 쌓이면 빈 재생원이 모자랄 수 있다.
+    if (this.blocked(name, layers, limit) || this.used + layers > this.slots.length) {
       this.skippedLimit++;
       return null;
     }
@@ -73,33 +79,38 @@ export class Polyphony {
     const main = this.sounds.get('CannonBlast');
     const reserved = sound !== main && !main.active ? 1 : 0;
     if (sound.active + layers > limit) return 'sound';
-    if (group.active + layers > group.limit - (group === main.group ? reserved : 0)) return 'group';
+    if (group.active + layers > group.limit) return 'group';
     return this.active + layers > MAX_EFFECT_SOURCES - reserved ? 'all' : '';
   }
 
-  /** 꼬리를 줄이는 소리는 이름과 갈래의 자리를 먼저 내놓는다. 재생원 자리는 끝날 때까지 쓴다. */
+  /** 꼬리를 줄이는 소리는 이름·갈래·전체의 자리를 먼저 내놓는다. 재생원과 음량 노드는 끝날 때까지 쓴다. */
   leave(source) {
     for (const slot of this.slots) if (slot.source === source && !slot.leaving) {
       slot.leaving = true;
+      this.active--;
       slot.sound.active--;
       slot.sound.group.active--;
       return;
     }
   }
 
+  /** 재생원 자리가 하나도 없다. */
+  get full() { return this.used === this.slots.length; }
+
   // permit부터 start까지 한 호출 안에서 실행한다. 장치의 일회용 재생원만 새로 연결한다.
   channel() {
-    for (let i = 0; i < MAX_EFFECT_SOURCES; i++) {
-      const slot = this.slots[(this.next + i) % MAX_EFFECT_SOURCES];
+    for (let i = 0; i < this.slots.length; i++) {
+      const slot = this.slots[(this.next + i) % this.slots.length];
       if (!slot.source) return slot;
     }
     throw new Error('효과음 채널이 부족합니다.');
   }
 
   started(slot, sound, source, synth = false) {
-    this.next = (slot.index + 1) % MAX_EFFECT_SOURCES;
+    this.next = (slot.index + 1) % this.slots.length;
     slot.sound = sound;
     slot.source = source;
+    this.used++;
     slot.synth = synth;
     sound.last = sound.request;
     sound.peak = Math.max(sound.peak, ++sound.active);
@@ -112,8 +123,9 @@ export class Polyphony {
 
   release(slot, source) {
     if (slot.source !== source) return;
-    this.active--;
+    this.used--;
     if (!slot.leaving) {
+      this.active--;
       slot.sound.active--;
       slot.sound.group.active--;
     }
