@@ -18,7 +18,14 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
     return { button, detail, list };
   });
   let tall = 0, said;
-  function write(...lines) {
+  /** 출발 단추가 꺼져 있는 까닭. */
+  function waiting() {
+    const NAME = placeName(draft.origin.name);
+    if (answers.elsewhere) return ['> ' + say('화면을 누르면 {NAME} 준비를 시작합니다', { NAME })];
+    return answers.landing.busy ? ['> ' + say('{NAME} 준비 중', { NAME })] : [];
+  }
+  function write(...given) {
+    const lines = [...given, ...waiting()];
     if (said === lines.join('\n')) return;
     said = lines.join('\n');
     log.replaceChildren(...lines.map(line => { const row = document.createElement('div'); row.textContent = line; return row; }));

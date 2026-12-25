@@ -1,9 +1,10 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|바로 열기|모든 길] [첫 화면|탐색|길 이름]
+// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|자동 출발|바로 열기|모든 길] [첫 화면|탐색|첫 화면에서 탐색|2D 주소|길 이름]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
 // `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다.
 // `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 막이 걷힌 뒤 지도 조각과 서버에 알리는 요청 말고 새로 나간 것이 있으면 실패한다. 뒤에 길 이름을 적으면 그 길만 돈다.
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 3D 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
+// `첫 화면에서 탐색` 은 첫 화면의 서울 탐색으로 들어간 뒤, `2D 주소` 는 2D 주소로 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 다 짓기 전에 출발하면 로딩 막이 뜨므로 막은 세지 않고 전투가 서는지 본다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -14,8 +15,10 @@ import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape, route = '중간 길', from = '첫 화면'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '바로 열기', '모든 길'].includes(route) && (route !== '모든 길' ? ['첫 화면', '탐색'] : process.argv[7] ? Object.keys(journeys) : [from]).includes(from));
-const direct = from === '탐색';
+const routes = ['짧은 길', '중간 길', '긴 길', '자동 출발', '바로 열기', '모든 길'];
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && routes.includes(route));
+assert.ok((route !== '모든 길' ? ['첫 화면', '탐색', '첫 화면에서 탐색', '2D 주소'] : process.argv[7] ? Object.keys(journeys) : [from]).includes(from));
+const direct = from === '탐색', home = from.startsWith('첫 화면'), automatic = route === '자동 출발';
 const report = { engine, shape, route, from, errors: [], fetched: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
@@ -109,7 +112,7 @@ try {
     await page.waitForTimeout(5000);
     report.late = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ startTime }) => startTime > window.liftedAt).map(({ name }) => new URL(name).pathname));
     assert.deepEqual(report.late.filter(path => !path.startsWith('/api/')), [], '탐색 지도의 막이 걷힌 뒤 새 파일을 받았다');
-  } else {
+  } else if (home) {
   await page.goto(origin + '/?debug&seed=2', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#boot[data-error], #boot:not([data-loading]) [data-entry=battle]'), null, { timeout: 60000 });
   assert.equal(await page.locator('#boot[data-error]').count(), 0, '첫 화면이 열리지 않았다');
@@ -120,26 +123,42 @@ try {
   // 첫 화면의 비행이 다른 조각을 받는 동안에도 출발지가 남아 있어야 한다.
   await page.waitForTimeout(12000);
   }
+  // 막이 걷히고 고른 지도가 보일 때까지 기다린다. 쉬는 화면의 단추는 숨으므로 누르기 전에 화면을 건드린다.
+  const opened = mode => page.waitForFunction(mode => document.getElementById('scene')?.dataset.mode === mode && document.getElementById('overlay')?.hidden && !document.querySelector('[data-loading]:not([hidden])'), mode, { timeout: 90000 });
+  if (from === '첫 화면에서 탐색') await page.locator('[data-entry=explore]').click();
+  if (from === '2D 주소') {
+    await page.goto(origin + '/?city=seoul&region=jongno&view=2d&debug&seed=2', { waitUntil: 'domcontentloaded' });
+    await opened('2d');
+    await page.mouse.move(300, 160);
+    await page.locator('.modes [data-mode="3d"]').click();
+  }
+  if (from !== '첫 화면' && !direct) {
+    await opened('3d');
+    await page.waitForTimeout(3000);
+    await page.mouse.move(320, 180);
+  }
   await page.evaluate(() => { window.pressedAt = performance.now(); });
   pressed = true;
-  await page.locator(direct ? '#mode-switch' : '[data-entry=battle]').click();
+  await page.locator(from === '첫 화면' ? '[data-entry=battle]' : '#mode-switch').click();
   await page.locator('.argos-operation[open]').waitFor();
-  for (const tongue of ['English', '日本語', 'Deutsch', '한국어']) {
+  if (!automatic) for (const tongue of ['English', '日本語', 'Deutsch', '한국어']) {
     await page.locator('.operation-language .pick-now').click();
     await page.locator('.operation-language [role=option]', { hasText: tongue }).click();
     await page.waitForTimeout(200);
   }
   report.dialogFetched = [...report.fetched];
-  await page.locator('.argos-operation[open] button', { hasText: route }).click();
-  await page.locator('.argos-operation[open] [data-go]:enabled').click();
-  await page.waitForFunction(() => window.__battle?.field.clock > 1, null, { timeout: 60000 });
+  if (!automatic) {
+    await page.locator('.argos-operation[open] button', { hasText: route }).click();
+    await page.locator('.argos-operation[open] [data-go]:enabled').click();
+  }
+  await page.waitForFunction(() => window.__battle?.field.clock > 1, null, { timeout: automatic ? 90000 : 60000 });
   report.veils = await page.evaluate(() => window.veils);
   report.tiles = [...new Set(report.fetched.map(path => path.match(/\/tiles\/(-?\d+_-?\d+)/)?.[1]).filter(Boolean))];
   await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-${from}-전투.jpg`), type: 'jpeg', quality: 86 });
   assert.deepEqual(report.errors, []);
-  assert.deepEqual(report.veils, [], '투입한 뒤 로딩 막이 다시 떴다');
+  if (!automatic) assert.deepEqual(report.veils, [], '투입한 뒤 로딩 막이 다시 떴다');
   assert.deepEqual(report.fetched.filter(path => !path.includes('/tiles/')), [], '투입한 뒤 새 자산을 받았다');
-  if (!direct) {
+  if (from === '첫 화면') {
   assert.deepEqual(report.tiles.filter(id => report.prepared.includes(id)), [], '준비한 조각을 닫고 다시 받았다');
   assert.deepEqual(report.tiles, [], '출발지나 처음 달릴 길의 조각을 로딩에서 받지 않았다');
   const launched = (await plans()).at(-1).tiles;

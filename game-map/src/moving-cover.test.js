@@ -16,6 +16,8 @@ test('옮기는 판이 있는 동안에만 지도와 단추를 잠그고, 진행
   let shows = 0;
   const show = () => { shows++; bar.parentNode = null; overlay.hidden = false; };
   const told = moving(show);
+  told(-1);
+  assert.equal(shows, 0, '기다린 조각이 없으면 판을 띄우지 않는다');
   assert.deepEqual(locked(), [false, false], '기다릴 것이 없으면 잠그지 않는다');
   told(4);
   assert.deepEqual([shows, bar.value, locked()], [1, 0, [true, true]]);
@@ -25,6 +27,8 @@ test('옮기는 판이 있는 동안에만 지도와 단추를 잠그고, 진행
   assert.equal(bar.value, .4, '볼 조각이 늘어도 뒤로 가지 않는다');
   told(0);
   assert.ok(shows === 1 && bar.value < 1, '그림을 올리는 일이 남아 끝까지 채우지 않는다');
+  told(-1);
+  assert.equal(bar.value, 1);
   overlay.hidden = true;
   assert.deepEqual(locked(), [false, false]);
   // 지도를 새로 열거나 열지 못한 판에는 막대가 없다.
