@@ -1,13 +1,13 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 // 상판에 그릴 차선과 상판에 설 가로등·표지판을 상판 높이로 옮긴다. 어느 길이 상판 위의 길인지는 도로망의 층 정보로 미리 가려 적었다(tools/geography/deck-roads.mjs).
-import { areaIndex, boxOf } from './area-index.js';
+import { areaIndex, boxIndex, boxOf } from './area-index.js';
 import { deckMarks } from './deck-marks.js';
 import { containsPoint } from './polygon-coverage.js';
 
 const inset = .6, aligned = Math.cos(Math.PI / 9), dm = value => Math.round(value * 10), key = ([x, z]) => dm(x) + ',' + dm(z);
 
 /** 상판에 그릴 차선 줄기. 도로망에서 만든 것이 있으면 그것을, 없으면 상판 폭으로 어림한 것을 쓴다. */
-export const deckLanes = deck => deck.laneLines ?? deckMarks(deck.middles);
+export const deckLanes = deck => deck.laneLines ??= deckMarks(deck.middles);
 
 const unpack = ([width, oneway, ...at]) => ({ widthM: width / 10, oneway: oneway === 1, stops: [0, 0], path: Array.from({ length: at.length / 2 }, (_, i) => [at[i * 2] / 10, at[i * 2 + 1] / 10]) });
 
@@ -38,13 +38,17 @@ export function standOn(deck, item) {
 
 /** 상판이 싣는 차선을 땅에서 걷는다. 상판 밑을 나란히 지나는 땅 위 길의 차선은 남긴다. */
 function liftPaint(roads, decks, carried) {
-  const over = areaIndex(decks), ground = roads.filter(road => !carried.has(road)).flatMap(({ centerlines = [], widthM = 6 }) => centerlines.filter(line => line.length > 1).map(line => ({ line, half: widthM / 2 + 1.5, box: boxOf({ ring: line }, widthM / 2 + 1.5) })));
+  const over = areaIndex(decks), boxes = decks.map(deck => boxOf(deck));
+  // 상판 밑을 지나는 구간만 본다.
+  const ground = boxIndex(roads.filter(road => !carried.has(road)).flatMap(({ centerlines = [], widthM = 6 }) => centerlines.flatMap(line => line.slice(1).map((b, i) => { const a = line[i], half = widthM / 2 + 1.5; return [Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.max(a[0], b[0]) + half, Math.max(a[1], b[1]) + half, [a, b], half]; }))).filter(([w, n, e, s]) => boxes.some(box => w <= box[2] && e >= box[0] && n <= box[3] && s >= box[1])));
   const lifted = (a, b) => {
     const x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, deck = over(x, z);
     if (!deck) return false;
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, along = ({ dx, dz }) => Math.abs((b[0] - a[0]) * dx + (b[1] - a[1]) * dz) / length > aligned;
-    if (!deckLanes(deck).some(({ path, widthM }) => { const at = nearest(path, x, z); return at.away < widthM / 2 + 2 && along(at); })) return false;
-    return !ground.some(({ line, half, box }) => { if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) return false; const at = nearest(line, x, z); return at.away < half && along(at); });
+    // 폭의 절반에 견준 거리. 상판의 줄기와 땅 위 길이 겹쳐 보이면 가운데에 더 가까운 길의 차선이다.
+    const share = deckLanes(deck).reduce((best, { path, widthM }) => { const at = nearest(path, x, z), half = widthM / 2 + 2; return at.away < half && along(at) ? Math.min(best, at.away / half) : best; }, Infinity);
+    if (share === Infinity) return false;
+    return !ground(x, z).some(([, , , , line, half]) => { const at = nearest(line, x, z); return at.away < half && at.away / half <= share && along(at); });
   };
   /** 상판에 오르지 않은 부분만 남긴 줄들. 그대로면 원래 줄이다. */
   const kept = points => {
@@ -61,17 +65,17 @@ function liftPaint(roads, decks, carried) {
     }
     return whole ? [points] : pieces;
   };
-  const touched = (points, boxes) => points.some(([x, z]) => boxes.some(([w, n, e, s]) => x >= w && x <= e && z >= n && z <= s));
-  const boxes = decks.map(deck => boxOf(deck, 60));
+  /** 줄의 상자가 상판의 상자와 겹치는지. */
+  const touched = points => { const [w, n, e, s] = boxOf({ ring: points }); return boxes.some(box => w <= box[2] && e >= box[0] && n <= box[3] && s >= box[1]); };
   for (const road of roads) {
     if (road.markings?.length) road.markings = road.markings.flatMap(mark => {
-      if (!touched(mark.points, boxes)) return [mark];
+      if (!touched(mark.points)) return [mark];
       if (mark.type === 'fill' || mark.type === 'text') { const [a, b] = [mark.points[0], mark.points[mark.type === 'fill' ? mark.points.length >> 1 : 1]]; return b && lifted(a, b) ? [] : [mark]; }
       const pieces = kept(mark.points);
       return pieces[0] === mark.points ? [mark] : pieces.map(points => ({ ...mark, points }));
     });
     if (road.middles?.length) road.middles = road.middles.flatMap(middle => {
-      const pieces = touched(middle.path, boxes) ? kept(middle.path) : [middle.path];
+      const pieces = touched(middle.path) ? kept(middle.path) : [middle.path];
       return pieces[0] === middle.path ? [middle] : pieces.map(path => ({ ...middle, path, stops: [path[0] === middle.path[0] ? middle.stops[0] : 0, path.at(-1) === middle.path.at(-1) ? middle.stops[1] : 0] }));
     });
   }

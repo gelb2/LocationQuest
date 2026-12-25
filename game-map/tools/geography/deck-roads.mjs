@@ -71,7 +71,7 @@ for (const id of Object.keys(index.tiles)) {
     const [west, north, east, south] = boxOf({ ring }, 8).map(value => Math.max(0, Math.min(across - 1, Math.floor((value + half) / grain))));
     for (let row = north; row <= south; row++) for (let col = west; col <= east; col++) if (Number.isNaN(floor[row * across + col])) floor[row * across + col] = roadAt((col + .5) * grain - half, (row + .5) * grain - half);
   }
-  const things = [...data.street.lamps, ...data.street.signals].filter(({ role }) => !role || role.endsWith('sign')).map(({ point, name, role, id }) => ({ at: out(point), name, role, id, wet: Boolean(wet(...point)), ground: roadAt(...point) }));
+  const things = [...data.street.lamps, ...data.street.signals].filter(({ role }) => !role || role.endsWith('sign')).map(({ point, name, role, id }) => ({ at: out(point), spot: point.map(dm), name, role, id, wet: Boolean(wet(...point)), ground: roadAt(...point) }));
   city.set(id, { ox, oz, things, floor, roads: new Set(data.mobility.roads.map(road => +String(road.sourceId ?? road.id).replace(/^osm\/way\//, ''))) });
 }
 const heightAt = ([x, z]) => { const tile = city.get(Math.floor(x / size) + '_' + Math.floor(z / size)); return tile?.floor[Math.floor((z - tile.oz + half) / grain) * (size / grain) + Math.floor((x - tile.ox + half) / grain)]; };
@@ -226,7 +226,7 @@ function onStrip({ ends: [a, b] }, [x, z]) {
   return { at: [cx + n[0] * keep, cz + n[1] * keep], y: a.y + (b.y - a.y) * t, to: [-n[0] * Math.sign(keep), -n[1] * Math.sign(keep)], wide, away: Math.max(0, Math.abs(off) - wide / 2) };
 }
 const roadDecks = decks.filter(deck => deck.ways.length || deck.lines.length), lost = [];
-for (const [id, tile] of city) for (const { at, name, role, id: thing, wet, ground } of tile.things) {
+for (const [id, tile] of city) for (const { at, spot, name, role, id: thing, wet, ground } of tile.things) {
   const around = roadDecks.filter(({ box }) => inBox(at, [box[0] - reach, box[1] - reach, box[2] + reach, box[3] + reach])).map(deck => ({ deck, away: containsPoint(deck, at) ? 0 : edgeDistance(deck, ...at) })).filter(({ away }) => away <= reach).sort((a, b) => a.away - b.away || b.deck.y - a.deck.y);
   const named = name && bridgeName.exec(name)?.[0], beside = Math.min(Infinity, ...waysNear(at, 24).filter(({ way }) => !way.over).map(({ way, away }) => away - way.half));
   let found = around[0];
@@ -236,7 +236,6 @@ for (const [id, tile] of city) for (const { at, name, role, id: thing, wet, grou
     if (named === '잠수교') found = around.filter(({ away }) => away < found.away + 6).sort((a, b) => a.deck.y - b.deck.y)[0];
   }
   const stands = found && (named ? found.away <= 3 || wet || beside > 6 && found.away <= 8 : found.away <= (wet ? 3 : 0) && beside > 4);
-  const spot = [dm(at[0] - tile.ox), dm(at[1] - tile.oz)];
   // 고가 위의 등: 고가에서 3m 안이고 곁에 땅 위 길이 없다.
   const strip = beside > 4 && !(stands && found.away <= 3) ? near(structures, at).filter(item => item.strip && inBox(at, [item.box[0] - 3, item.box[1] - 3, item.box[2] + 3, item.box[3] + 3]) && (containsPoint(item, at) || edgeDistance(item, ...at) <= 3)).map(item => onStrip(item, at)).filter(({ y, away }) => away <= 3 && y - ground > 2.5).sort((a, b) => a.away - b.away || b.y - a.y)[0] : undefined;
   if (strip) {

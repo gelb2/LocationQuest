@@ -342,6 +342,29 @@ test('부딪친 가드레일 삼각형과 전선만 한 번 누르고, 다음 �
   close();
 });
 
+test('다리 위의 전차는 상판에 선 것만, 다리 밑의 전차는 땅에 선 것만 쓰러뜨린다', t => {
+  const { close } = prepare(t, true), group = new T.Group(), geometry = new T.BufferGeometry();
+  // 같은 자리의 땅(1m)과 상판(12m) 위에 선 난간 삼각형 하나씩.
+  const position = new T.Float32BufferAttribute([0, 1, 0, .2, 1, 0, .1, 1, .2, 0, 13, 0, .2, 13, 0, .1, 13, .2], 3);
+  geometry.setAttribute('position', position);
+  const fence = new T.Mesh(geometry, new T.MeshStandardMaterial());
+  fence.name = 'Guard fences';
+  group.add(fence);
+  const posts = [0, 12].map(y => { const mesh = standing(group, 'Street posts', lampPost(), 0); mesh.setMatrixAt(0, new T.Matrix4().makeTranslation(0, y, 0)); return mesh; });
+  const details = makeDetailRange(group, { kept: hooks.keep }), tile = { id: 'a', offset: [0, 0], group, details, roadAt: () => 0 };
+  field.tiles.set('a', tile);
+  const left = () => { const found = []; details.take((a, b, mesh, matrices, i) => { if (posts.includes(mesh)) found.push(matrices[i + 13]); return false; }, [0, 0, 9], () => {}); return found; };
+  assert.deepEqual(left(), [0, 12]);
+  const near = (a, b) => Math.hypot(a, b) < 2;
+  field.knock(0, 0, 2, true, near, true, 12, 3);
+  assert.deepEqual(left(), [0]);
+  assert.deepEqual([position.getY(0), position.getY(3)], [1, Math.fround(12.11)]);
+  field.knock(0, 0, 2, true, near, true, 0, 3);
+  assert.deepEqual(left(), []);
+  assert.deepEqual([position.getY(0), position.getY(3)], [Math.fround(.11), Math.fround(12.11)]);
+  close();
+});
+
 test('준비 도중 취소돼도 등록한 항목과 해당 도형만 정리한다', t => {
   const original = scene.children.slice(), add = scene.add;
   const lifetime = sceneLifetime();
