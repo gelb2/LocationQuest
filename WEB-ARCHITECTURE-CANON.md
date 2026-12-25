@@ -170,6 +170,15 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 셰이더를 미리 그리기 | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `tileWarmth`의 `warm`·`battle`·`rehearse`, 나머지는 같은 이름 |
 | 편집기가 건물을 바꿔 그려 보기 | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
 | 건물을 이름과 자리로 찾기 | `buildingIn`, `buildings`, `tileOf`, `buildingAt`, `buildingPoint` | `world-real/tile-lookup.js` | `buildingLookup` |
+| 자료에 다리·길·건물 기록 맞추기 | `prepare`의 첫 부분 | `world-real/tile-records.js` | `tileRecordSteps` |
+| 부품 모형 받아 짓기 | `prepare`의 `wanted` 부분 | `world-real/tile-part-models.js` | `loadPartModels` |
+| 벽·지붕·기초와 공공건물 | `prepare`의 `far` 세 번째, `shellMesh` | `world-real/tile-buildings.js` | `tileBuildingSteps` |
+| 한옥·터미널·남산타워 같은 따로 만든 건물 | `prepare`의 `far` 여섯 번째 | `world-real/tile-own-models.js` | `tileOwnModelSteps` |
+| 물과 물가 | `prepare`의 `far` 아홉 번째 | `world-real/tile-water.js` | `tileWaterSteps` |
+| 나무 | `prepare`의 `far` 열 번째 | `world-real/tile-woods.js` | `tileWoodSteps` |
+| 정류장·공공시설·공원의 이름판과 물건 | `prepare`의 `near` 첫 번째 | `world-real/tile-signs.js` | `tileSignSteps` |
+| 차, 사람, 가까운 풀 | `prepare`의 `near` 끝의 둘 | `world-real/tile-lively.js` | `tileTrafficSteps`, `tileCrowdSteps` |
+| 외벽 장식·가게·거리 물건을 칸으로 나눠 짓기 | `pieceTasks` | `world-real/tile-pieces.js` | `tilePieces` |
 
 건물 편집기(`editor=1`)가 건물을 바꿔 그리는 동안 옛 조각은 그대로 서 있다. 새 조각은 화면 밖에서 다 짓고 다 올린 뒤 한 장에서 옛 조각과 바꾼다. 짓는 동안 온 바꾸기는 마지막 하나를 이어서 짓는다. 새 조각은 지도의 16칸(터치 기기 11칸)과 따로 둔 여벌 자리에 짓고, 세울 때 옛 조각의 자리와 맞바꾼다. 여벌 자리는 편집기에서 처음 바꿀 때 만들며 플레이 중에는 없다. 그리지 못하면 지도가 편집기에 빈 결과를 보내고, 관리자 화면은 "지도에 그리지 못했습니다"라고 알린다.
 

@@ -66,7 +66,7 @@
 | `tile-set.js` | `tiles`, `openedScene` | 조각을 열고 닫는다. 닫을 때 부를 일을 정해진 차례로 부른다 | 받기, 칸 |
 | `tile-queue.js` | `building`, `growing`, `lastStep`, `timings` | 만들 단계를 고르고 프레임의 남은 시간만큼 돌린다 | 시야, 조각 목록 |
 | `tile-uploads.js` | `arriving`, `uploaded`, `warming`, `settled` | 만든 묶음을 프레임마다 3MB까지 GPU에 올리고 장면에 붙인다 | 조각 목록 |
-| `tile-recipe.js`와 단계별 파일 | 조각마다 새로 만드는 값 | 조각 하나를 땅·건물·다리·물·나무·거리로 만든다. 지금의 `prepare` 475줄 | 재질, 조각 자료 |
+| `tile-recipe.js`와 단계별 파일 | 조각마다 새로 만드는 값 | 조각 하나를 땅·건물·다리·물·나무·거리로 만든다. 475줄이던 `prepare`를 12월 25일에 단계별 파일 아홉으로 나눠 202줄이 남았다. 파일은 [지도 코드의 자리](../WEB-ARCHITECTURE-CANON.md#지도-코드의-자리) 표에 있다 | 재질, 조각 자료 |
 | `tile-far.js` | `far`, `han`, `landmarksFar`, `hanLoading`, `landmarkLoading`, `farLoading`, `expanding`, `startsClose`, `farSeen`, `cellView` | 조각 너머의 땅·한강·명소. 다 지은 칸은 먼 모습에서 뺀다 | 조각 목록 |
 | `tile-wanted.js` | `last`, `velocity`, `lastTime`, `here`, `route`, `opened`, `preparing`, `landingTile`, `battleTiles`, `launchTiles` | 지금 필요한 조각을 차례대로 정하고 필요 없는 조각을 닫는다 | 조각 목록, 전투의 앞길 |
 | `tile-flight.js` | `flightPlan`, `flightNext`, `flightLap`, `flightView`, `flightFocus`, `flightLanding`, `flightCellsDirty`, `arrivedFromFlight`, `entryTiles`, `fromFlight` | 첫 화면의 비행과 내려앉기 | 필요한 조각, 만들기, 올리기, 먼 모습 |
