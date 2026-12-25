@@ -129,7 +129,7 @@ test('조각을 다시 받을 때는 저장분을 버리고, 묶음을 못 받�
   assert.match(source, /if \(!packed\) await receiveTiles\(base, index, ids/);
 });
 
-test('묶음을 다 받기 전에도 먼저 온 조각은 바로 꺼내고, 첫 묶음은 혼자 받는다', async () => {
+test('묶음을 다 받기 전에도 먼저 온 조각은 바로 꺼낸다', async () => {
   const both = pack('flight/0-555555555555.bin', [mesh, roads], ['1_1', '2_1']), asked = [];
   let finish;
   const held = new Promise(resolve => { finish = resolve; }), size = both.body.length - 100;
@@ -144,13 +144,30 @@ test('묶음을 다 받기 전에도 먼저 온 조각은 바로 꺼내고, 첫 
       control.close();
     } }));
   } });
-  const done = shelf.receive(base, [both, two]);
+  const done = shelf.receive(base, [both]);
   assert.equal(await (await shelf.fetch(base + mesh[0])).text(), 'mesh');
-  assert.deepEqual(asked, [both.file]);
   finish();
   await done;
   assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
-  assert.deepEqual(asked, [both.file, two.file]);
+  assert.deepEqual(asked, [both.file]);
+});
+
+test('묶음은 차례대로 넷씩 받는다. 앞의 것이 끝나야 다음 것을 부른다', async () => {
+  const packs = Array.from({ length: 7 }, (_, at) => pack(`flight/${at}_0-${String(at).repeat(12)}.bin`, [[`tiles/${at}_0/roads-${String(at).repeat(12)}.bin.gz`, 'road']], [at + '_0']));
+  const asked = [], ends = [], shelf = mapShelf({ store: memory(), fetcher: async url => {
+    asked.push(packs.findIndex(({ file }) => url.endsWith(file)));
+    await new Promise(resolve => ends.push(resolve));
+    return new Response(new Uint8Array(packs.find(({ file }) => url.endsWith(file)).body));
+  } });
+  const done = shelf.receive(base, packs), settled = () => new Promise(resolve => setTimeout(resolve, 10));
+  await settled();
+  assert.deepEqual(asked, [0, 1, 2, 3]);
+  ends[1]();
+  await settled();
+  assert.deepEqual(asked, [0, 1, 2, 3, 4]);
+  for (let at = 0; at < packs.length; at++) { ends[at](); await settled(); }
+  await done;
+  assert.deepEqual(asked, [0, 1, 2, 3, 4, 5, 6]);
 });
 
 test('같은 묶음을 두 화면이 불러도 한 번만 받고, 다른 화면이 쓰는 묶음은 지우지 않는다', async () => {
@@ -166,18 +183,27 @@ test('같은 묶음을 두 화면이 불러도 한 번만 받고, 다른 화면�
   assert.deepEqual(again, []);
 });
 
-test('첫 화면은 비행의 첫 묶음과 기본 출발지를 먼저, 나머지 출발지를 맨 뒤에 받는다', () => {
-  const index = { flight: { packs: ['f0', 'f1', 'f2'] }, starts: { packs: ['s0', 's1', 's2'] } };
-  assert.deepEqual(mapPacks(index, true).packs, ['f0', 's0', 'f1', 'f2', 's1', 's2']);
-  assert.deepEqual(mapPacks(index), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
-  assert.deepEqual(mapPacks({}, true).packs, []);
+test('첫 화면은 비행의 첫 시야와 기본 출발지를 먼저, 나머지 출발지를 맨 뒤에 받는다', () => {
+  const index = { flight: { first: 2, packs: ['f0', 'f1', 'f2'] }, starts: { first: 1, packs: ['s0', 's1', 's2'] } };
+  assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 'f1', 's0', 'f2', 's1', 's2']);
+  assert.deepEqual(mapPacks(index, false, false), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
+  assert.deepEqual(mapPacks({}, true, true), { packs: [], known: [] });
+});
+
+test('데스크톱은 넓은 둘레의 묶음까지 받고, 휴대폰은 받지 않되 저장분을 지우지 않는다', () => {
+  const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, wide: { first: 1, packs: ['w0', 'w1'] } }, known = ['f0', 'f1', 's0', 's1', 'w0', 'w1'];
+  assert.deepEqual(mapPacks(index, true, true), { packs: ['f0', 's0', 'w0', 'f1', 's1', 'w1'], known });
+  assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1']);
+  assert.deepEqual(mapPacks(index, true, false), { packs: ['f0', 's0', 'f1', 's1'], known });
 });
 
 test('느린 통신에서 뒤쪽 묶음의 조각을 기다리는 준비는 묶음이 오는 동안 끊기지 않고, 묶음도 멈추면 끊긴다', async () => {
   const page = Object.assign(new EventTarget(), { hidden: false }), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-  /** 첫 묶음을 조금씩 40ms마다 보낸다. `stuck` 이면 셋째 조각부터 보내지 않는다. */
+  // 앞선 네 묶음이 자리를 다 차지해 `two` 는 차례를 기다린다.
+  const ahead = [1, 2, 3, 4].map(at => ({ ...one, file: `flight/${at}_9-111111111111.bin` }));
+  /** 앞선 묶음을 조금씩 40ms마다 보낸다. `stuck` 이면 셋째 조각부터 보내지 않는다. */
   const slow = stuck => mapShelf({ store: memory(), fetcher: async url => {
-    if (!url.endsWith(one.file)) return server([])(url);
+    if (url.endsWith(two.file)) return server([])(url);
     let step = 0;
     return new Response(new ReadableStream({ async pull(control) {
       if (stuck && step === 2) return new Promise(() => {});
@@ -188,7 +214,7 @@ test('느린 통신에서 뒤쪽 묶음의 조각을 기다리는 준비는 묶�
     } }));
   } });
   async function wait(shelf, wrap) {
-    shelf.receive(base, [one, two]).catch(() => {});
+    shelf.receive(base, [...ahead, two]).catch(() => {});
     return whileLoading(wrap(async () => (await shelf.fetch(base + mesh[0])).text()), undefined, page, 200);
   }
   const going = slow();

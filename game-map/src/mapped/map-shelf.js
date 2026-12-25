@@ -1,7 +1,10 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { touch } from '../world-real/picture-size.js';
 import { mapFetch } from './steady-fetch.js';
 
 const shelfName = 'lq-map', megabyte = 1e6;
+/** 한 번에 받는 묶음의 수. 앞 차례의 조각이 뒤 차례와 회선을 나눠 쓰는 만큼 늦어지므로 다 한꺼번에 부르지 않는다. */
+const lanes = 4;
 const pathOf = url => new URL(url, globalThis.location?.href ?? 'https://map.invalid/').pathname;
 
 /** 묶음 하나를 받는 대로 파일로 나눈다. 앞 4바이트가 목록의 길이이고, 목록은 `[이름, 크기]` 의 차례다(tools/pack-flight.mjs). */
@@ -118,7 +121,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
       const stop = watch(progress);
       try { return await work(progress); } finally { stop(); }
     },
-    /** 묶음을 `packs` 의 차례로 받는다. 첫 묶음을 혼자 받고 나머지를 둘씩 받는다. 받았거나 받는 묶음은 다시 받지 않는다.
+    /** 묶음을 `packs` 의 차례로 넷씩 받는다. 받았거나 받는 묶음은 다시 받지 않는다.
      * `known` 은 이 지도의 모든 묶음이다. 거기 없는 파일은 저장소에서 지운다. */
     async receive(base, packs, { known = packs, signal } = {}) {
       const fresh = packs.filter(pack => !works.has(pack.file)).map(pack => {
@@ -144,8 +147,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
         settle(work);
         return true;
       }
-      if (waiting[0]?.pack === packs[0]) await next();
-      await Promise.all([0, 1].map(async () => { while (await next()); }));
+      await Promise.all(Array.from({ length: lanes }, async () => { while (await next()); }));
       // 하나를 못 받아도 나머지는 끝까지 받은 뒤에 알린다.
       await Promise.all(all);
     },
@@ -179,8 +181,12 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
   };
 }
 
-/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다. */
-export function mapPacks(index, flight) {
-  const flying = index.flight?.packs ?? [], starts = index.starts?.packs ?? [];
-  return { packs: flight ? [...flying.slice(0, 1), ...starts.slice(0, 1), ...flying.slice(1), ...starts.slice(1)] : starts, known: [...flying, ...starts] };
+/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다.
+ * `desktop` 은 전투의 둘레가 넓어 출발지마다 조각을 더 짓는 기기다. `known` 에는 이 기기가 받지 않는 묶음도 들어간다. */
+export function mapPacks({ flight: flying, starts, wide }, flight, desktop = !touch) {
+  const groups = [flight && flying, starts, desktop && wide].filter(Boolean);
+  return {
+    packs: [...groups.flatMap(({ first, packs }) => packs.slice(0, first)), ...groups.flatMap(({ first, packs }) => packs.slice(first))],
+    known: [flying, starts, wide].flatMap(group => group?.packs ?? []),
+  };
 }
