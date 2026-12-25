@@ -35,6 +35,7 @@
     "precheck:spawn": "npm run check:hotpaths",
     "precheck:web": "npm run check:hotpaths",
     "check:fsd": "node verification/check-fsd.mjs && node verification/map-structure/check.mjs && node --test verification/map-structure/*.test.mjs",
+    "check:names": "node verification/map-structure/check-names.mjs && node --test verification/map-structure/names.test.mjs",
     "check:cheat": "python3 verification/cheat/run.py",
     "check:web": "python3 verification/check-web.py",
     "check:spawn": "node verification/check-spawn.mjs",
