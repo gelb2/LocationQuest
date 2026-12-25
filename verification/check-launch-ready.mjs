@@ -2,7 +2,7 @@
 // node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|바로 열기] [첫 화면|탐색]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
 // `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다.
-// 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 출발지 조각은 보던 자리와 달라 세지 않는다.
+// 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 3D 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 조각이 아닌 파일(먼 땅 등)을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -37,8 +37,12 @@ try {
       return disconnect.apply(this, args);
     };
     window.veils = [];
+    // 기본값은 250개라 첫 로딩의 파일만으로 찬다.
+    performance.setResourceTimingBufferSize(5000);
     const seen = () => {
       const veil = [...document.querySelectorAll('[data-loading]:not([hidden]) .boot-loading')].some(n => n.checkVisibility({ visibilityProperty: true }));
+      const map = document.getElementById('scene');
+      if (!window.liftedAt && map?.dataset.mode && document.getElementById('overlay')?.hidden && !document.querySelector('[data-loading]:not([hidden])')) window.liftedAt = performance.now();
       if (window.pressedAt && veil) window.veils.push(Math.round(performance.now() - window.pressedAt));
       requestAnimationFrame(seen);
     };
@@ -72,9 +76,11 @@ try {
   } else {
   if (direct) {
     await page.goto(origin + '/?city=seoul&region=jongno&view=3d&debug&seed=2', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode && !document.querySelector('[data-loading]:not([hidden])'), null, { timeout: 60000 });
-    report.openedMs = await page.evaluate(() => Math.round(performance.now()));
-    await page.waitForTimeout(3000);
+    await page.waitForFunction(() => window.liftedAt, null, { timeout: 60000 });
+    report.openedMs = await page.evaluate(() => Math.round(window.liftedAt));
+    await page.waitForTimeout(5000);
+    report.late = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ startTime }) => startTime > window.liftedAt).map(({ name }) => new URL(name).pathname));
+    assert.deepEqual(report.late.filter(path => !path.startsWith('/api/') && !/\/(?:tiles|meshes)\//.test(path)), [], '탐색 지도의 막이 걷힌 뒤 새 파일을 받았다');
   } else {
   await page.goto(origin + '/?debug&seed=2', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#boot[data-error], #boot:not([data-loading]) [data-entry=battle]'), null, { timeout: 60000 });
