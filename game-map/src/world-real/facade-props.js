@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
+import { buriedGlass } from './factory/base-course.js';
 import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
@@ -187,6 +188,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
       // A wall whose outside is the building itself carries nothing.
       if (built(wall.x(wall.length / 2, .6), wall.z(wall.length / 2, .6)) === item) continue;
       const wallKey = hashMore(hashId(item.id), ':'), key = hashNumber(wallKey, index);
+      // 기단이 1층 창을 막은 벽이다(factory/base-course.js).
+      const closed = Boolean(skinned) && buriedGlass(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, ground);
       // 창마다의 값은 'id:벽:왼쪽:칸:층' 의 해시다. 글을 잇지 않고 앞부분의 해시에 이어 센다.
       const stem = hashMore(key, ':');
       if (low && wall.length > 6 && key % 3 !== 1) {
@@ -199,7 +202,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
           const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
-          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && shopWalls.has(index))) continue;
+          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
@@ -219,7 +222,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
             const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
-            if (storey === 0 && (shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+            if (storey === 0 && (closed || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
               if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
               continue;
