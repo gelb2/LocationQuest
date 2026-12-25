@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { lowRails, tankHeight } from '../tools/low-rails.mjs';
 import { fallLinks, lowLinks, withoutLowLinks } from '../tools/low-links.mjs';
 import { decodeRoads } from './battle/navigation-data.js';
-import { fallWatch, known, live, lowRoads, worse } from '../../verification/drive/low-roads.mjs';
+import { fallWatch, known, live, lowRoads, pauseWatch, worse } from '../../verification/drive/low-roads.mjs';
 
 /** 남북으로 놓인 폭 10m 고가 선로. 상판 두께는 1.8m다. */
 const rail = y => ({ kind: 'viaduct', rail: 1, p: [[-500, -10000, 500, -10000, y * 100, 0], [-500, 10000, 500, 10000, y * 100, 0]] });
@@ -53,10 +53,18 @@ test('합계가 늘지 않아도 4m 아래가 늘거나 새 자리가 생기면 
   assert.equal(worse('짧은 길', { ...same, spots: [{ x: x + 500, z, gap: 6 }] }).length, 0);
 });
 
-test('떨어지기 시작한 자리와 1.5m 넘게 떨어진 높이를 적는다', () => {
+test('떨어지기 시작한 자리와 0.5m 넘게 떨어진 높이를 적는다', () => {
   const watch = fallWatch();
   for (const [x, y, falling] of [[0, 10, false], [1, 9.8, true], [2, 8, true], [3, 6.7, false], [4, 6.7, false], [5, 6, true], [6, 5.4, false]]) watch.step(x, y, 0, falling);
-  assert.equal(watch.falls.length, 1, '1.3m 턱은 세지 않는다');
-  assert.equal(watch.falls[0].x, 1);
-  assert.equal(watch.falls[0].metres.toFixed(1), '3.3');
+  watch.step(7, 5.3, 0, true); watch.step(8, 5, 0, false);
+  assert.deepEqual(watch.falls.map(({ x, metres }) => [x, metres.toFixed(1)]), [[1, '3.3'], [5, '1.3']], '0.4m 턱은 적지 않는다');
+});
+
+test('남은 길을 3m 줄이는 데 5초 넘게 걸린 자리를 적는다', () => {
+  const watch = pauseWatch(0);
+  for (const [x, left, now] of [[0, 100, 0], [4, 96, 1], [8, 92, 5], [6, 94, 9], [7, 93, 12]]) watch.step(x, 0, left, now);
+  assert.equal(watch.pauses.length, 0, '아직 빠져나오지 않았다');
+  assert.equal(watch.step(7, 0, 93, 13), 8, '못 줄인 시간');
+  watch.step(12, 0, 88, 14);
+  assert.deepEqual(watch.pauses, [{ x: 8, z: 0, seconds: 9 }]);
 });
