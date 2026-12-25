@@ -5,7 +5,7 @@
 // 이미 선 건물은 1층 마감만 새 설정에서 받고 나머지 외벽 설정은 그대로 둔다. 설정 파일이 없는 조각은 건너뛴다.
 // 바닥이 그려지는 땅에서 1m 넘게 벗어난 건물은 바닥을 옮긴다(bases.mjs).
 // 다시 돌려도 결과가 같다. 땅 높이가 바뀐 뒤에 돌리면 새 건물의 바닥도 새 땅에 맞는다.
-//   node run/new-buildings.mjs <외벽 설정 폴더> [도시 폴더] [편집기에서 고친 값 파일]
+//   node run/new-buildings.mjs <외벽 설정 폴더> [도시 폴더] [편집기에서 고친 값 파일] [--tiles=<먼저 구워 볼 조각,…>]
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -18,14 +18,15 @@ import { pointedAt } from './references.mjs';
 import { movedBases } from './bases.mjs';
 import { sceneOf } from '../../battle-starts.mjs';
 
-const [shapes, site = new URL('../../../public/cities/seoul', import.meta.url).pathname, edits] = process.argv.slice(2);
+const [shapes, site = new URL('../../../public/cities/seoul', import.meta.url).pathname, edits] = process.argv.slice(2).filter(one => !one.startsWith('--'));
+const only = process.argv.find(one => one.startsWith('--tiles='))?.slice(8).split(','), wanted = one => !only || only.includes(one.tile);
 if (!shapes) throw Error('외벽 설정 폴더를 준다.');
 const read = file => JSON.parse(readFileSync(file)), unzip = file => JSON.parse(gunzipSync(readFileSync(file)));
-const rows = newBuildings(), index = read(join(site, 'tiles/index.json')), currentFile = join(site, 'buildings/current.json'), current = read(currentFile);
-const overlaps = overlapped(), whole = key => key.replace(/:\d+$/u, '');
+const rows = newBuildings().filter(wanted), index = read(join(site, 'tiles/index.json')), currentFile = join(site, 'buildings/current.json'), current = read(currentFile);
+const listed = overlapped(), overlaps = { drops: listed.drops.filter(wanted), take: listed.take.filter(wanted) }, whole = key => key.replace(/:\d+$/u, '');
 const pointed = pointedAt(overlaps.drops, edits && read(edits));
 if (pointed.length) throw Error(`뺄 건물을 가리키는 번호가 ${pointed.length}곳에 있다: ${pointed.slice(0, 8).map(one => `${one.key} (${one.where})`).join(', ')}`);
-const shaped = Object.keys(index.tiles).filter(id => existsSync(join(shapes, id + '.json.gz')));
+const shaped = Object.keys(index.tiles).filter(id => wanted({ tile: id }) && existsSync(join(shapes, id + '.json.gz')));
 const near = new Set([...shaped, ...[...rows, ...overlaps.drops].flatMap(({ tile }) => { const [x, z] = tile.split('_').map(Number); return [-1, 0, 1].flatMap(i => [-1, 0, 1].map(j => `${x + i}_${z + j}`)); }).filter(id => index.tiles[id])]);
 const { 바꾼층 } = correctTiles(join(site, 'tiles'), [...near], { buildings: rows, demolished: [], overlaps });
 const standing = read(join(site, 'tiles/index.json')), moved = [...near].flatMap(id => movedBases(id, sceneOf(id, standing, pathToFileURL(site + '/'))));
