@@ -506,6 +506,7 @@ def report(out, summary):
                 parts.append('<figure><img loading="lazy" alt="' + esc(shot['label']) + '" src="' +
                              esc(Path(shot['file']).name) + '"></figure>')
             parts.append('<pre class="failed">' + esc('\n'.join(row['errors'])) + '</pre>')
+            parts.extend(f'<p>통지 {count}번 · {esc(text)}</p>' for text, count in row.get('notices', {}).items())
             parts.append('<details><summary>실제 관측값</summary><pre>' +
                          esc(json.dumps(row['evidence'], ensure_ascii=False, indent=2)) + '</pre></details>')
     for engine in BROWSERS:

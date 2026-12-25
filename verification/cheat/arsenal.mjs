@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 치트 빌드를 창 없는 브라우저로 열어 모두 돌리기를 누르고, 탭과 그래픽 메모리와 사진을 더해 한 장으로 적는다.
 // node verification/cheat/arsenal.mjs [chrome|webkit] [--only=losat,mlrs] [--out=폴더] [--phone] [--slow=4] [--pictures] [--breakdown]
+import { countNotice } from './notices.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { webkit } from 'playwright-core';
@@ -25,14 +26,14 @@ const stop = async status => { clearInterval(memoryTimer); try { await browser?.
 process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143)); process.once('SIGALRM', () => stop(142));
 const timer = setTimeout(() => { console.error('제한 시간을 넘겨 끝냅니다.'); void finish('제한 시간 초과'); }, limit);
 let page, monitor, finished = false;
-const outside = [], told = [], pictures = [], memory = [];
+const notices = {}, outside = [], told = [], pictures = [], memory = [];
 async function finish(problem) {
   if (finished) return;
   finished = true;
   clearTimeout(timer); clearInterval(memoryTimer);
   let result;
   try { result = await Promise.race([page.evaluate(() => window.__lqCheat?.report), new Promise((_, no) => setTimeout(no, 5000))]); } catch { /* 탭이 멎었다 */ }
-  const whole = { engine, phone, slow, only, problem, ...result ?? { rows: told }, outside, pictures, process: memory };
+  const whole = { engine, phone, slow, only, problem, ...result ?? { rows: told }, outside, notices, pictures, process: memory };
   for (const row of [whole.base, ...whole.rows ?? []]) if (row) {
     const own = memory.filter(each => each.id === row.id), most = key => own.length ? Math.max(...own.map(each => each[key] ?? 0)) || null : null;
     row.process = { webMiB: most('webMiB'), gpuMiB: most('gpuMiB') };
@@ -64,7 +65,7 @@ try {
     };
   });
   if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });
-  page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 500)));
+  page.on('pageerror', error => { if (!countNotice(notices, error.message)) outside.push(String(error.stack || error).slice(0, 500)); });
   page.on('console', line => { const text = line.text(); if (text.startsWith('[치트 항목] ')) told.push(JSON.parse(text.slice(8))); });
   page.on('crash', () => { outside.push('탭이 죽음'); void finish('탭이 죽음'); });
   page.on('response', answer => { if (answer.status() >= 400) outside.push(answer.status() + ' ' + new URL(answer.url()).pathname); });

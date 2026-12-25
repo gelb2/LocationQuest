@@ -7,6 +7,7 @@ import { webkit } from 'playwright-core';
 import { launchGameChrome } from './chrome.mjs';
 import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
 import { nativeFrame } from './native-frame.mjs';
+import { countNotice } from './notices.mjs';
 import { plan } from './scenarios.mjs';
 import { extraLoops } from './argos-loop.mjs';
 import { judgeMemory, routeMemory } from './route-memory.mjs';
@@ -23,7 +24,7 @@ const available = plan.flatMap(test => test.id === 'loop' ? [test, ...extraLoops
 assert.ok(ids.every(id => available.some(test => test.id === id)), '알 수 없는 검사 경로');
 const cases = available.filter(test => (ids.length ? ids.includes(test.id) : plan.includes(test))
   || allRoutes && test.conditions.route);
-const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [] }));
+const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [], notices: {} }));
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
 const log = join(out, engine + '.json');
@@ -84,7 +85,7 @@ try {
         await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
       // 웹킷은 메시지도 스택도 빈 오류를 낸다. 이름과 난 자리를 적는다.
-      page.on('pageerror', e => error(e.stack || `빈 페이지 오류 ${e.name} ${e.message} ${page.url()}`));
+      page.on('pageerror', e => { if (countNotice(row.notices, e.message)) save(); else error(e.stack || `빈 페이지 오류 ${e.name} ${e.message} ${page.url()}`); });
       page.on('crash', () => error('브라우저 중단'));
       page.on('response', r => {
         const url = new URL(r.url());
@@ -126,7 +127,7 @@ try {
       await context?.close().catch(error);
       row.wallMs = Date.now() - began;
       row.status = row.errors.length ? 'failed' : 'passed';
-      console.log(row.status, row.wallMs + 'ms', row.errors.slice(0, 2).map(e => e.slice(0, 170)));
+      console.log(row.status, row.wallMs + 'ms', row.errors.slice(0, 2).map(e => e.slice(0, 170)), row.notices);
       save();
     }
   }
