@@ -1,4 +1,4 @@
-키 · 붙임 | 단계 0 | 123 6a0ec384c87a span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+키 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
 키 · 탭 누름 | 단계 1 | 29 f050762e4c1e small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도" / button 초점 / 가로챔
 키 · 되풀이 | 단계 1 | 2 dd64dd3f91bc 가로챔
 키 · 탭 뗌 | 단계 1 | 0 e3b0c44298fc 
@@ -27,24 +27,25 @@
 키 · 치움 | 단계 0 | 8 6da6012ce3c2 div hidden = true / 시킴 멈춤 false
 키 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 키 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-비켜 두는 키 · 붙임 | 단계 0 | 123 6a0ec384c87a span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+비켜 두는 키 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
 비켜 두는 키 · 음악 목록 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · Shift 탭 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · Ctrl 탭 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · 한글 치는 중 | 단계 0 | 0 e3b0c44298fc 
-비켜 두는 키 · 화면 바꾸기 위 | 단계 0 | 1 f05a955b95c4 
 비켜 두는 키 · 글칸의 H | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · H | 단계 0 | 3 574cbd5804b2 시킴 열람 기록 / 가로챔
 비켜 두는 키 · H 되풀이 | 단계 0 | 2 dd64dd3f91bc 가로챔
 비켜 두는 키 · 무장고 | 단계 0 | 2 776fa33565d2 
-비켜 두는 키 · 결산 판 | 단계 0 | 2 103cb1cb2862 
+비켜 두는 키 · 결산 판 | 단계 0 | 1 e784f600d458 
+비켜 두는 키 · 멈춤 화면이 부른 결산 판 | 단계 2 | 55 5a1e0def8512 b 글 "직접" / small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점
+비켜 두는 키 · 판을 닫은 뒤 Esc | 단계 0 | 18 2e9f161af34b button dataset.sayLabel = 멈춤 / b dataset.say = 멈춤 / b 글 "멈춤" / button aria-label = 멈춤 / 시킴 멈춤 false / 가로챔
 비켜 두는 키 · battle-navigation | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · map-sound | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · 숨은 화면 | 단계 0 | 0 e3b0c44298fc 
-비켜 두는 키 · 치움 | 단계 0 | 8 6d2d7565febb button hidden = false / span.command-title hidden = false / b 글 "멈춤" / button aria-label = 멈춤 / 시킴 멈춤 false
+비켜 두는 키 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 비켜 두는 키 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-실험실 · 붙임 | 단계 0 | 123 6a0ec384c87a span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+실험실 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
 실험실 · 탭 | 단계 0 | 0 e3b0c44298fc 
 실험실 · Esc | 단계 0 | 0 e3b0c44298fc 
 실험실 · 멈춤 단추 | 단계 2 | 55 5a1e0def8512 b 글 "직접" / small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점
@@ -52,8 +53,9 @@
 실험실 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 실험실 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 실험실 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-멈춤 · 붙임 | 단계 0 | 123 6a0ec384c87a span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+멈춤 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
 멈춤 · Esc | 단계 2 | 57 9bd0e97a2680 small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점 / 가로챔
+멈춤 · 나가기 셋 | 단계 2 | 3 3622fc9b2761 시킴 나가기 explore explore / 시킴 나가기 resortie resortie / 시킴 나가기 home home
 멈춤 · 소리 | 단계 2 | 1 c26ca36a1f54 소리 설정
 멈춤 · 무장고 | 단계 2 | 1 953e31a68336 시킴 무장고
 멈춤 · 조종이 바뀐 뒤 말 바꿈 | 단계 2 | 66 b57f62aac695 small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점 / 가로챔
@@ -71,8 +73,9 @@
 멈춤 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 멈춤 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 멈춤 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-칸 · 붙임 | 단계 0 | 123 6a0ec384c87a span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+칸 · 붙임 | 단계 0 | 136 b728bec054a1 span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
 칸 · 엶 | 단계 1 | 26 819d35b76ea8 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
+칸 · 회차가 없는 도시의 나가기 | 단계 1 | 2 12fe819bfec5 시킴 나가기 explore explore / 시킴 나가기 home home
 칸 · 목적지 | 단계 2 | 15 49904ddc8117 b 글 "홍대·대흥" / small 글 "" / b 글 "강남 테헤란로" / small 글 "" / b 글 "신림동" / small 글 ""
 칸 · 두 번 누름 | 단계 2 | 0 e3b0c44298fc 
 칸 · 앞 화면에서 짚고 늦게 뗌 | 단계 2 | 0 e3b0c44298fc 
@@ -94,7 +97,7 @@
 칸 · 치움 | 단계 0 | 10 8f5705bebcc7 div hidden = true / div.command-weapons hidden = true / 시킴 멈춤 false
 칸 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 칸 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-손가락 · 붙임 | 단계 0 | 123 6a0ec384c87a span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+손가락 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
 손가락 · 짚음 | 단계 1 | 27 5e31fb2ffb90 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
 손가락 · 둘째 손가락 | 단계 1 | 0 e3b0c44298fc 
 손가락 · 탭과 함께 | 단계 1 | 2 dd64dd3f91bc 가로챔

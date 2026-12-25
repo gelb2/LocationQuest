@@ -45,7 +45,6 @@ import tickers from '@repo/src/shared/argos-copy/defaults.json';
 import news from '@repo/src/shared/argos-copy/defaults.json';
 
 const pads = import.meta.glob('@repo/game-map/src/battle/touch-pad.js', { eager: true });
-const drawn = import.meta.glob('@repo/game-map/src/shared/icons.js', { eager: true });
 const panels = import.meta.glob('@repo/game-map/src/battle/panels.js', { eager: true });
 const $ = selector => document.querySelector(selector);
 const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
@@ -229,7 +228,8 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   // 결산 판은 가장 긴 값(긴 길, 한 시간이 넘는 회차, 세 자리 전과, 전략 타격 네 줄)으로 띄운다.
   const each = value => ({ escortDeploy: value, iffSpoof: value, cruiseSalvo: value, rodsFromGod: value });
   const stats = { driven: 0, kills: {}, buildings: 0, breachUsed: each(0), breachKills: each(0) }, field = { clock: 0, stats };
-  const debrief = mountDebrief({ parent: $('#battle-hud'), field, halt: noop, armory: noop, resortie: noop,
+  let leaving;
+  const debrief = mountDebrief({ parent: $('#battle-hud'), field, halt: noop, armory: noop, resortie: noop, leave: (to, panel) => { leaving = panel; },
     navigation: { plans: [{ id: 'long', label: '긴 길' }], activePlan: 'long', returning: false, nextSortie: noop } });
   debrief.start({ fresh: true });
   const run = () => {
@@ -245,9 +245,8 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   for (let i = 0; i < 20; i++) breach.scan();
   strikeHud.draw();
   await speak(lang);
+  // 탐색의 투입 단추는 전투에서 보이지 않아야 한다.
   $('#mode-switch').hidden = false;
-  const picture = Object.values(drawn)[0]?.icon('explore') ?? '';
-  $('#mode-switch').innerHTML = `${picture}<span>${say('서울 탐색')}</span>`;
   $('#battle-map').innerHTML = '<button type="button"></button>';
   // 게임처럼 정사각 칸을 채운다.
   $('#battle-cam').append(Object.assign(document.createElement('div'), { textContent: ' ' }));
@@ -413,7 +412,10 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async recharging() { gaugeAt(25, 3400); await frame(); },
     async typing() { gaugeAt(25, 200); await frame(); },
     async arrival() { run(); window.dispatchEvent(new CustomEvent('lq:argos-loop', { detail: { count: 1 } })); await frame(); },
-    async abort() { run(); debrief.abort(); await frame(); },
+    /** 멈춤 화면에서 고른 나가기의 결산. */
+    async leave(exit) { run(); debrief.abort(exit); await frame(); },
+    /** 고른 화면을 열지 못했을 때의 안내. */
+    async missed() { await new Promise(done => setTimeout(done, 400)); $('.debrief-go').click(); leaving.failed('탐색 지도를 열지 못했습니다. 다시 누르세요.'); await frame(); },
     // 투입 전의 작전 지도. 저장한 길이 있으면 위 줄에 이어서·처음부터가 더 붙는다.
     async operation() {
       const { frame: at, argos, first, raster, lay, city } = seoulMap();
@@ -460,7 +462,7 @@ function coveredArrows(shown) {
   const zones = new Float64Array(nodes.length * 4), width = screenWidth(), height = screenHeight(), phone = document.body.dataset.device === 'phone';
   let filled = 0;
   for (const [id, box] of nodes) filled = arrowZone(zones, filled, id, box);
-  const buttons = [...document.querySelectorAll('#mode-switch, #battle-pause, .music-key, #fire-pad button, #battle-breach button, #battle-map, #battle-cam')].filter(shown).map(node => [node.id || node.className || node.dataset.touch, boxOf(node)]);
+  const buttons = [...document.querySelectorAll('#battle-pause, .music-key, #fire-pad button, #battle-breach button, #battle-map, #battle-cam')].filter(shown).map(node => [node.id || node.className || node.dataset.touch, boxOf(node)]);
   const hit = new Set(), size = arrowSize(false, phone), most = 6;
   for (let shift = 0; shift < 8; shift++) {
     const marks = edgeMarkers();
@@ -626,7 +628,6 @@ window.rects = () => {
   add('stickZone', $('#stick-zone'));
   for (const key of ['main', 'pod', 'target', 'command']) add('fire-' + key, $(`[data-touch=${key}]`));
   add('musicKey', $('.music-key'));
-  add('mode', $('#mode-switch'));
   if ($('#timeline')?.hasAttribute('data-open') || document.body.dataset.device === 'desktop') add('timePanel', $('#timeline')); else add('timeKey', $('#timeline'));
   add('player', $('.music-player'));
   add('bubble', $('#argos-talk'));
@@ -638,11 +639,13 @@ window.rects = () => {
     add('menu-language', $('.command-language'));
     add('menu-fps', $('.command-fps'));
     add('menu-armory', $('.command-armory'));
+    for (const button of document.querySelectorAll('.command-exits button')) add('menu-' + button.dataset.exit, button);
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = coveredArrows(shown);
+  if (shown($('#mode-switch'))) clipped.push('탐색의 투입 단추가 전투에 보임');
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
-  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #mode-switch, #battle-debrief button, #argos-archive header button')) {
+  for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #battle-debrief button, #argos-archive header button')) {
     if (!shown(element)) continue;
     const box = element.getBoundingClientRect();
     if (box.width < 43.5 || box.height < 43.5) small.push(`${element.className || element.id || element.dataset.touch} ${Math.round(box.width)}×${Math.round(box.height)}`);
@@ -652,7 +655,7 @@ window.rects = () => {
   for (const text of panel?.querySelectorAll('button, dd, dt, li > *, h2, p') ?? []) if (text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).display !== 'inline') clipped.push('결산 글 넘침 ' + text.textContent);
   // 보이는 단추와 다이얼은 그 자리를 눌렀을 때 맨 위에 있어야 한다. 명령·멈춤·기록은 조작판을 덮고 연다.
   if (!shown($('#battle-command')) && !shown($('#argos-archive')) && !$('#battle-debrief[data-modal]')) {
-    for (const element of document.querySelectorAll('.music-key, .music-player button:not(.music-list button), #timeline :is(button, .time-dial, .time-line), #battle-pause, #battle-breach button, #mode-switch, #battle-map > button, #fire-pad button, #stick-base')) {
+    for (const element of document.querySelectorAll('.music-key, .music-player button:not(.music-list button), #timeline :is(button, .time-dial, .time-line), #battle-pause, #battle-breach button, #battle-map > button, #fire-pad button, #stick-base')) {
       if (!shown(element) || (element.id !== 'stick-base' && getComputedStyle(element).pointerEvents === 'none')) continue;
       const box = element.getBoundingClientRect(), owner = element.id === 'stick-base' ? element.parentNode : element, over = new Set();
       for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5], [.5, .12], [.5, .88]]) {
@@ -663,13 +666,14 @@ window.rects = () => {
     }
   }
   // 멈춤 화면의 단추는 덮고 있는 조작판보다 위라야 한다. 746×420 에서 조종 원판의 손가락 자리가 "한국어"를 덮어 눌리지 않았다(2026-12-26).
-  if (shown($('#battle-command')) && $('#battle-command').hasAttribute('data-paused') && !shown($('#argos-archive'))) for (const button of document.querySelectorAll('#battle-command button, #battle-pause')) {
+  if (shown($('#battle-command')) && $('#battle-command').hasAttribute('data-paused') && !shown($('#argos-archive')) && !panel?.hasAttribute('data-modal')) for (const button of document.querySelectorAll('#battle-command button, #battle-pause')) {
     if (!shown(button) || getComputedStyle(button).pointerEvents === 'none') continue;
     const box = button.getBoundingClientRect(), over = new Set();
     for (const [x, y] of [[.5, .5], [.12, .5], [.88, .5]]) {
       const hit = document.elementFromPoint(box.x + box.width * x, box.y + box.height * y);
       if (hit && !button.contains(hit)) over.add(hit.id || hit.className || hit.tagName);
     }
+    if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('멈춤 화면의 단추 글 넘침 ' + button.textContent.trim());
     if (over.size) clipped.push(`멈춤 화면의 ${button.textContent.trim() || button.id} 위를 ${[...over].join('·')} 이(가) 덮음`);
   }
   for (const button of document.querySelectorAll('#battle-breach button')) {

@@ -151,7 +151,7 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 
 | 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
 | --- | --- | --- | --- |
-| 전투 켜고 끄기, 재출격, 출발지 미리보기 | `setBattle`, `beginBattle`, `resortie`, `startPreview`, `mix`, `abortSortie` | `battle/on-map/index.js` | `setBattle`, `beginBattle`, `resortie`, `previewOperation`, `mix`, `abortSortie` |
+| 전투 켜고 끄기, 재출격, 출발지 미리보기 | `setBattle`, `beginBattle`, `resortie`, `startPreview`, `mix` | `battle/on-map/index.js` | `setBattle`, `beginBattle`, `resortie`, `previewOperation`, `mix` |
 | 만든 전투와 지금 켠 전투 | `battle`, `prepared`, `makeBattle` | `battle/on-map/session.js` | `now`, `prepared`, `make` |
 | 투입 직전까지 준비 | `prepareBattle`, `stageBattle` | `battle/on-map/stage.js` | `prepare`, `to` |
 | 전투를 만들고 첫 그림을 미리 그리기 | `warmBattle`, `warmBehindCover`, `warmStaged` | `battle/on-map/warm.js` | `load`(본문은 `build`), `behindCover`, `staged` |

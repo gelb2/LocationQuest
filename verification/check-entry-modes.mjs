@@ -86,7 +86,7 @@ async function bounds(page, selector) {
 
 async function timing(page, on, source = '#mode-switch', shots = false) {
   await page.evaluate(() => performance.clearMarks());
-  if (source === '#mode-switch') {
+  if (on && source === '#mode-switch') {
     const { x, y } = await page.locator(source).boundingBox();
     await page.mouse.move(x + 4, y + 4);
   }
@@ -107,9 +107,14 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
     const address = new URLSearchParams(location.search);
     return address.get('city') === 'seoul' || Boolean(document.querySelector('#boot:not([hidden])'));
   });
-  await page.locator(source).click(wait);
-  // 작전 경로가 있는 서울 전투는 중단 결산 판에서 닫기를 골라야 나간다. 광주시 전투는 판 없이 나간다.
-  if (!on && new URL(page.url()).searchParams.get('city') === 'seoul') await page.locator('#battle-debrief[data-modal] [data-say="닫기"]').click(wait);
+  if (on) await page.locator(source).click(wait);
+  else {
+    // 나가기는 멈춤 화면에 있다. 회차가 있는 서울은 결산 판에서 한 번 더 고르고, 광주시는 바로 나간다. 판이 뜬 뒤 0.35초 안의 누름은 받지 않는다.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(400);
+    await page.locator('#battle-command [data-exit=explore]').click(wait);
+    if (new URL(page.url()).searchParams.get('city') === 'seoul') { await page.waitForTimeout(400); await page.locator('#battle-debrief[data-modal] .debrief-go').click(wait); }
+  }
   if (operation) await page.locator('.argos-operation [data-go]').click(wait);
   if (shots) {
     await page.waitForFunction(() => window.fadePart?.effect.getTiming().duration === 350, null, wait);
@@ -124,7 +129,7 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
     await page.evaluate(() => { window.captureFade = false; window.fadePart.finish(); });
   }
   await page.waitForFunction(on => document.body.hasAttribute('data-battle') === on &&
-    !document.querySelector('[aria-busy="true"]#mode-switch, [aria-busy="true"][data-entry=battle]'), on, wait);
+    !document.querySelector('[aria-busy="true"]#mode-switch, [aria-busy="true"][data-exit], [aria-busy="true"][data-entry=battle]'), on, wait);
   const marks = await page.evaluate(() => Object.fromEntries(performance.getEntriesByType('mark').map(item => [item.name, item.startTime])));
   if (!shots && marks['모드 전환 밝아짐']) {
     const times = { on, prepareMs: marks['모드 전환 밝아짐'] - marks['모드 전환 누름'], peakMs: marks['모드 전환 걷힘'] - marks['모드 전환 가장 밝음'] };
@@ -236,7 +241,7 @@ try {
       await page.setViewportSize(size(width, height));
       await page.waitForFunction(([w, h]) => innerWidth === w && innerHeight === h &&
         (document.body.dataset.device === 'phone') === (Math.min(w, h) < 600), [width, height]);
-      await bounds(page, '#mode-switch, #battle-feeds');
+      await bounds(page, '#battle-feeds');
       report.battleSizes.push([width, height]);
     }
     // 전투는 가로로만 그린다. 세로로 들면 화면을 돌려 그려 끄는 방향이 달라진다.

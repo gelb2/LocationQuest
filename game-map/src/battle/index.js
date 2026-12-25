@@ -259,13 +259,14 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
     halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
     resortie: (operation, failed) => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation, failed } })),
+    leave: (to, panel) => window.dispatchEvent(new CustomEvent('lq:argos-leave', { detail: { to, ...panel } })),
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;
   const resetCommand = mountCommand(field, panel, () => { salvo.clear(); rods.clear(); return field.restore(); }, on => {
     paused = on;
     rest(on);
-  }, navigation, argos.archive, () => bay.open());
+  }, navigation, argos.archive, () => bay.open(), debrief.abort);
   lifetime.defer(() => resetCommand.dispose());
   const bay = mountArmory({
     state: armory, apply: equip, field, late, camera, canvas: renderer.domElement, draw: () => show(), pulse: pulseShtora,
@@ -476,8 +477,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     get recoveryStart() {
       return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };
     },
-    /** 탐색으로 나가기 전의 결산. 판이 없으면 값이 없고, 있으면 고른 뒤에 끝난다. */
-    abortSortie() { return debrief.abort(); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { argos.tell(() => say(text)); },
     /** 전투의 물체를 화면에 넣는다. `activate`까지는 멈춘 장면을 그린다. */

@@ -21,8 +21,6 @@ body[data-battle] {
   --battle-log-height: 378px;
   /* FPS 표시를 켜면 수치 칸이 작은 지도 자리에 서고 지도와 건카메라가 그만큼 내려간다. */
   --battle-meter: 0px;
-  /* 탐색 단추의 자리. 건카메라 왼쪽이다. */
-  --battle-compass-top: calc(var(--battle-feed-top) + var(--battle-meter) + var(--battle-feed) + 12px);
   --battle-ticker-end: calc(var(--battle-right) + var(--battle-feed) + 12px);
   --battle-tools-left: var(--battle-left);
   --battle-tools-end: var(--battle-right);
@@ -126,9 +124,6 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hints :is(
 /* 낮은 태블릿도 줄여 가득 찬 로그가 음악 재생기에 닿지 않는다. */
 @container (height <= 860px) {
   body[data-battle][data-input=touch]:not([data-device=phone]) { --battle-log-height: 342px; }
-}
-body[data-battle] #mode-switch {
-  top: var(--battle-compass-top); right: calc(var(--battle-right) + var(--battle-feed) + 8px);
 }
 #battle-display kbd, #battle-breach kbd {
   display: inline-grid; place-items: center; min-width: 25px; height: 24px; padding: 0 7px;
@@ -288,13 +283,6 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
     --battle-tools-top: calc(var(--battle-top) + var(--battle-log-height) + 4px);
     --battle-ticker-end: var(--battle-tools-end);
   }
-  /* 좁은 화면은 건카메라 왼쪽까지 무전이 차서, 탐색 단추를 접힌 시계 오른쪽에 둔다. 폭은 keys.css 의 52px 보다 좁게 묶는다. */
-  body[data-battle][data-device=phone] #mode-switch {
-    top: var(--battle-tools-top); right: auto; left: calc(var(--battle-left) + 172px); max-width: 44px;
-  }
-  /* 편 곡 목록과 도착 결산 판은 탐색 단추를 덮지 않는다. */
-  body[data-explore][data-battle][data-device=phone][data-panels~=list] #mode-switch:not([hidden]) { display: none; }
-  body[data-battle][data-device=phone] #battle-hud #battle-debrief:not([data-modal]) { left: calc(var(--battle-left) + 220px); }
   body[data-battle][data-device=phone] .stage > .music-key { left: calc(var(--battle-left) + 68px); right: auto; }
   body[data-battle][data-device=phone] .stage > #timeline[data-battle]:not([data-open]) { left: calc(var(--battle-left) + 122px); right: auto; }
   body[data-battle][data-device=phone] #battle-hud .field-status {
@@ -333,8 +321,9 @@ body[data-battle][data-battle-lab] #battle-pause { display: none; }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause { min-width: 60px; margin: 0; }
 .command-cell { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; }
 .command-sound { min-width: 64px; min-height: 44px; padding: 0 10px; }
-/* 언어 네 칸과 무장고는 도시 복구·열람 기록 줄 아래 한 줄에 둔다. */
-.command-foot { display: flex; gap: 6px; margin-top: calc(var(--command-y) + 54px); }
+/* 언어 네 칸과 무장고는 도시 복구·열람 기록 줄 아래 한 줄에, 전투를 끝내는 단추 셋은 그 아래 한 줄에 둔다. */
+.command-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: calc(var(--command-y) + 34px); transform: translate(-50%, 0); }
+.command-options, .command-exits { display: flex; justify-content: center; gap: 6px; }
 .command-language { display: flex; gap: 4px; }
 .command-foot button { min-width: 44px; min-height: 40px; padding: 0 8px; }
 .command-foot .command-armory { margin-left: 8px; }
@@ -441,18 +430,21 @@ body[data-battle][data-input=touch] #battle-command {
 }
 body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-foot) { top: 51%; }
 body[data-battle][data-input=touch] .command-cell { min-height: clamp(44px, 10.5cqmin, 82px); }
-/* 멈춤 화면은 언어 칸이 아래 상태 글에 닿지 않을 만큼 위로 올린다. 위 칸에 걸리는 무전은 그동안 감춘다. */
+/* 멈춤 화면은 맨 아래 단추가 상태 글에 닿지 않을 만큼 위로 올린다. 위 칸에 걸리는 무전은 그동안 감춘다. */
 body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) {
-  top: min(51%, calc(100% - var(--battle-bottom) - var(--command-y) - var(--command-half) - 122px));
+  top: min(51%, calc(100% - var(--battle-bottom) - var(--command-y) - var(--command-half) - var(--command-below, 166px)));
 }
 body[data-battle][data-input=touch] #battle-command { --command-half: clamp(22px, 5.25cqmin, 41px); }
 body[data-battle][data-input=touch] #battle-command[data-paused] .command-title { margin-top: calc(-1 * var(--command-y) - var(--command-half) - 26px); }
-body[data-battle][data-input=touch] .command-foot { margin-top: calc(var(--command-y) + var(--command-half) + 32px); }
+body[data-battle][data-input=touch] .command-foot { gap: 4px; margin-top: calc(var(--command-y) + var(--command-half) + 5px); }
 body[data-battle][data-input=touch] .command-foot button { height: 44px; }
 body[data-battle][data-input=touch] .command-foot .command-armory { margin-left: 2px; }
-/* 휴대전화는 표적 단추의 왼쪽 끝에 맞춰 조종 원판과의 사이에 놓는다. */
+/* 휴대전화는 표적 단추의 왼쪽 끝에 맞춰 조종 원판과의 사이에 놓는다. 단추가 두 줄이라 상태 글은 멈춘 동안 감춘다. */
+body[data-battle][data-device=phone] #battle-command { --command-below: 104px; }
+body[data-battle][data-device=phone] #battle-hud[data-paused] .field-status { visibility: hidden; }
 @container (orientation: landscape) and (height >= 340px) {
-  body[data-battle][data-device=phone] .command-foot { left: auto; right: calc(var(--battle-right) + 2.5 * var(--battle-pad-main) + 6px); gap: 4px; transform: translateY(-50%); }
+  body[data-battle][data-device=phone] .command-foot { left: auto; right: calc(var(--battle-right) + 2.5 * var(--battle-pad-main) + 6px); align-items: flex-end; transform: none; }
+  body[data-battle][data-device=phone] :is(.command-options, .command-exits) { gap: 4px; }
   body[data-battle][data-device=phone] .command-language { gap: 4px; }
   body[data-battle][data-device=phone] .command-foot button { padding: 0 7px; }
 }
@@ -472,7 +464,8 @@ body[data-battle][data-input=touch] #battle-hud[data-paused] #battle-ticker { vi
   #battle-command { --command-x: 106px; --command-y: 60px; font-size: 12px; }
   .command-cell { padding: 0 8px; gap: 4px; }
   .command-cell svg:not(.battle-icon) { width: 13px; height: 13px; }
-  .command-foot { flex-wrap: wrap; justify-content: center; width: calc(100cqw - 24px); }
+  .command-foot { width: calc(100cqw - 24px); }
+  .command-options, .command-exits { flex-wrap: wrap; }
   body[data-battle][data-input=touch] #battle-command { --command-y: 52px; }
   body[data-battle][data-input=touch] :is(.command-title, .command-cell, .command-sound, .command-foot) { top: 46%; }
   body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
@@ -541,8 +534,7 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
   body[data-battle][data-device=phone] :is(#battle-ticker, #battle-ticker-room) { line-height: 1.2; right: max(var(--battle-ticker-end), 100% - var(--battle-left) - var(--battle-log-width) - 422px); }
   /* 펼친 곡 목록은 위로 자라므로 음악 단추와 접힌 시계 오른쪽에 둔다. */
   body[data-battle][data-device=phone][data-panels~=list] .stage > .music-space { left: calc(var(--battle-left) + 188px); }
-  body[data-battle][data-input=touch] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) { top: calc(50% - 8px); }
-  body[data-battle][data-input=touch] #battle-hud[data-paused] .field-status { visibility: hidden; }
+  body[data-battle][data-input=touch] #battle-command[data-paused] .command-title { margin-top: calc(-1 * var(--command-y) - var(--command-half) - 13px); }
 }
 
 /* 수동 전술 지정 타격. 도구 단추와 Breach 글자가 왼쪽에 있고, 도구를 누르면 타격 단추가 펴진다. */
@@ -588,10 +580,6 @@ body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach:not(
 /* 낮거나 좁은 휴대폰도 타격 단추를 44px 이상으로 유지한다. */
 @container (orientation: landscape) and ((height < 340px) or (width < 880px)) {
   body[data-battle][data-device=phone] #battle-hud { --breach-key: 44px; --breach-gutter: 2px; --breach-label: 60px; }
-}
-/* 좁은 휴대폰의 명령 메뉴 윗칸은 10px 내려 접힌 시계 옆의 탐색 단추를 비킨다. */
-@container (orientation: landscape) and (width < 880px) and (height >= 340px) {
-  body[data-battle][data-device=phone] #battle-command:not([data-paused]) .command-cell[data-direction=up] { translate: 0 10px; }
 }
 /* 곡 목록은 단추 자리까지 올라온다. 휴대폰의 편 시계는 말풍선이 앉을 자리를 줄인다. */
 body[data-battle][data-device=phone][data-clock-open] #battle-breach,

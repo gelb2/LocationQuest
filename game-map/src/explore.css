@@ -75,15 +75,12 @@ body[data-explore-idle]:not([data-battle]) .stage .music-player[data-video] { op
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore]:not([data-battle]) :is(.tools,#timeline,.music-key,.music-player) { transition:none } }
 #mode-switch { position:fixed; z-index:9; top:max(12px,var(--safe-top)); right:max(14px,var(--safe-right)); min-height:44px; padding:0 10px; appearance:none; border:0; outline:0; box-shadow:none; background:none; color:#f6f8f6; font:650 1rem system-ui,sans-serif; text-shadow:0 1px 6px #040608; white-space:nowrap }
-#mode-switch .battle-icon { display:none }
 #mode-switch:focus-visible { outline:2px solid currentColor; outline-offset:2px; box-shadow:none }
 body[data-boot] #mode-switch, body[data-battle] #mode-switch { display:none }
 #mode-fade { position:fixed; inset:0; z-index:100; opacity:0; background:#fff; pointer-events:none }
 .mode-previous { display:block; width:100%; height:100% }
 #mode-switch::after { content:''; position:absolute; left:10px; right:10px; bottom:3px; height:1px; background:#fac84d; transform-origin:left; transform:scaleX(var(--ready,0)); transition:transform .18s ease }
-body[data-explore][data-battle]:not([data-boot]) #mode-switch:not([hidden]) { display:block; transition:opacity .25s ease }
-body[data-battle][data-battle-idle] #mode-switch:not(:focus-visible):not([aria-busy=true]) { opacity:0; pointer-events:none }
-@media (prefers-reduced-motion:reduce) { #mode-switch, #mode-switch::after { transition:none!important } }
+@media (prefers-reduced-motion:reduce) { #mode-switch::after { transition:none!important } }
 .mode-staged { visibility:hidden }
 body[data-battle] .map-markers { display:none }
 #boot a[data-entry] { position:relative }

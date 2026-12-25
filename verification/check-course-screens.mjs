@@ -165,9 +165,11 @@ try {
   expect('전투 화면의 코스', [fight.row, fight.key, fight.course], ['', false, null]);
   await stopped('전투 중');
   await scene('전투', { clear: false });
-  await wake(); await page.click('#mode-switch');
-  await rest(1500);
-  if (await seen('#battle-debrief[data-modal]')) { await scene('결산', { clear: false }); await page.click('#battle-debrief footer button:last-child'); }
+  await wake(); await page.keyboard.press('Escape');
+  await rest(500);
+  await page.click('#battle-command [data-exit=explore]');
+  await rest(500);
+  await scene('결산', { clear: false }); await page.click('#battle-debrief .debrief-go');
   await until('돌아온 탐색', () => !document.body.hasAttribute('data-battle') && document.querySelector('.tour-key')?.checkVisibility());
   await rest(2500);
   await scene('돌아온 탐색');

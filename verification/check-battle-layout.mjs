@@ -83,7 +83,11 @@ const states = {
   '낙하지점 안내': ['ticker', 'log', 'tools', 'aim'],
   // 신림동 도착의 결산 판은 전투를 멈추지 않는다. 읽고 누르는 조작과 겹치지 않아야 한다.
   '도착 결산': ['ticker', 'log', 'bubble', 'arrival'],
-  '중단 결산': ['ticker', 'log', 'abort'],
+  // 멈춤 화면의 나가기 셋이 부르는 결산. 멈춤 화면을 덮고 뜬다.
+  '자유모드 결산': ['ticker', 'log', 'pause', 'leave:explore'],
+  '재출격 결산': ['ticker', 'log', 'pause', 'leave:resortie'],
+  '메인화면 결산': ['ticker', 'log', 'pause', 'leave:home'],
+  '나가기 실패 결산': ['ticker', 'log', 'pause', 'leave:explore', 'missed'],
   // 시계를 끌어 놓는다. 조작과 글이 있는 자리에 놓아도 빈자리에 앉아야 한다. 글이 뜨기 전에 옮긴 것도 본다.
   '먼저 옮긴 시계': ['drag:top', 'ticker', 'log', 'bubble'],
   '옮긴 시계 스틱': ['ticker', 'log', 'drag:stick', 'bubble'],
@@ -146,7 +150,7 @@ function overlaps({ out: boxes, ticker }, state, phone) {
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
     const a = names[i], b = names[j], p = boxes[a], q = boxes[b];
     // 스틱의 손가락 자리에는 누르는 것을 두지 않는다. 글과 말풍선은 손가락을 받지 않아 그 위에 뜬다.
-    if ([a, b].includes('stickZone') && !['player', 'timePanel', 'timeKey', 'musicKey', 'pause', 'map', 'mode', 'breach-tool'].includes(a === 'stickZone' ? b : a) && !(a.startsWith('fire-') || b.startsWith('fire-'))) continue;
+    if ([a, b].includes('stickZone') && !['player', 'timePanel', 'timeKey', 'musicKey', 'pause', 'map', 'breach-tool'].includes(a === 'stickZone' ? b : a) && !(a.startsWith('fire-') || b.startsWith('fire-'))) continue;
     // 무전과 말풍선이 모두 길어 판 위에 자리가 남지 않으면 판이 말풍선 아래쪽을 덮는다.
     if (a === 'player' && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
     // 말풍선은 음악·시각·기록 단추 위를 지난다. 글과 판, 타격·발사 단추와는 겹치지 않는다.
@@ -225,11 +229,11 @@ try {
           if (got !== tongue) { covered.push(`언어 목록에서 ${tongue} 자리를 눌렀는데 ${got} 임`); await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.operation-language').open(false)); }
         }
       }
-      else await page.evaluate(name => window.act[name](), step);
+      else await page.evaluate(([name, given]) => window.act[name](given), step.split(':'));
     }
     await page.waitForTimeout(60);
     const got = sheets.has(state) ? undefined : await page.evaluate(() => window.rects());
-    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...covered, ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...covered, ...errors] : [...(state === '기록' || steps.some(step => step.startsWith('leave:')) ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
     if (state === '나뉜 티커와 표적') {
       const { drawn, pages, wrong } = await page.evaluate(() => window.targetWords(window.act.page));
       if (values.cover) console.log(JSON.stringify([lang, `${width}x${height}/${safe}`, state, { drawn, pages, wrong }]));
