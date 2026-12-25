@@ -237,6 +237,7 @@ Two of the kinds were split further in the same scene over 169 rounds. The full 
 - Leaving out one kind of building part paints what stood behind it instead. The single values do not add up to the value of the whole batch.
 - Drawing unit shadows from simpler models (`perf/unit-shadows-1224`) is not adopted. Removing those shadows entirely does not save 1 ms.
 - Drawing objects in shader order is not adopted either. GPU time rose by 1.84 ms (1.19–2.57).
+- Reducing the wall shader's work for stone ground floors, the band above them, and balconies is not adopted. On 2026-12-25, Gangnam at phone size was measured 199 times over two runs on `befb51428`. Turning all of that work off changed GPU time by -0.02 ms (-0.09 to 0.04). A version that calculated the band only for pixels near the joint changed it by 0.00 ms (-0.09 to 0.08).
 
 ### iPhone Air
 
