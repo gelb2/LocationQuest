@@ -85,7 +85,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         signal?.throwIfAborted();
         world.update(0, first.camera, reduced, first.target, false, first.view);
         const output = world.film.warmTarget();
-        try { await Promise.all([world.warmBattleScene(first.camera, output, prepare, false, progress), first.rehearseSpawns()]); }
+        try { await Promise.all([world.warmBattleScene(first.camera, output, prepare, false, progress), first.rehearseSpawns(signal)]); }
         finally { output.dispose(); }
         await firstPicture(renderer, world, first.camera);
         await uploads(progress);
@@ -106,7 +106,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         const output = world.film.warmTarget();
         try {
           // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
-          await Promise.all([lit(() => world.warmBattleScene(prepared.camera, output, prepare, false, next)), prepared.rehearseSpawns()]);
+          await Promise.all([lit(() => world.warmBattleScene(prepared.camera, output, prepare, false, next)), prepared.rehearseSpawns(until)]);
           world.film.prepareBattle();
           await uploads(next);
           // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.

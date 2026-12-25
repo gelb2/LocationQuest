@@ -65,7 +65,7 @@ function traceSpawns(field, trace, lifetime) {
 /** 로딩이 전장에서 미리 해 두는 일. 둘레의 작은 지도를 그리고 첫 무리의 자리를 찾아 본다. */
 const groundwork = prepare => ({
   prepareMiniMap: tile => field.prepareMiniMap?.(tile, prepare),
-  rehearseSpawns: () => field.rehearseSpawns(prepare),
+  rehearseSpawns: until => field.rehearseSpawns(prepare, until),
 });
 
 async function createBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }, lifetime) {

@@ -36,17 +36,23 @@ export function wireRoads(world, worker, start, reopen) {
   field.closeRoads = () => { nets.again(); ways.recheck(); };
   /** 탱크가 움직이거나 조각이 바뀌면 둘레의 길을 다시 잇는다. `most` 는 이번에 할 단계 수다. */
   field.refreshRoads = (most = Infinity) => { ways.mark(); nets.step(most); };
-  async function rehearse(prepare) {
-    do await prepare(() => nets.step(1)); while (nets.gathering());
-    await nets.answer(5000);
-    if (nets.ready()) await prepare(spawns.rehearse);
-    nets.forget();
-    ways.renew(['heavy', 'light', 'civil']);
+  async function rehearse(prepare, until) {
+    const over = () => field.tick || until?.aborted;
+    do await prepare(() => { if (!over()) nets.step(1); }); while (!over() && nets.gathering());
+    await nets.answer(5000, until);
+    await prepare(() => {
+      // 기다리는 동안 시작한 전투의 길과 무리는 버리지 않는다.
+      if (field.tick) return;
+      if (!until?.aborted && nets.ready()) spawns.rehearse();
+      nets.forget();
+      ways.renew(['heavy', 'light', 'civil']);
+    });
+    if (until?.aborted) rehearsal = undefined;
   }
   let rehearsal;
   /** 첫 자리를 찾는 일은 처음 돌 때 여러 배 느리다. 로딩에서 출발지의 길로 한 번 돌리고, 받은 길과 찾은 자리는 버린다.
-   * 전투 중에 버리지 않게, 로딩을 그만두고 다시 들어온 쪽도 앞서 시작한 준비를 기다린다. */
-  field.rehearseSpawns = async prepare => { if (!field.tick) await (rehearsal ??= rehearse(prepare)); };
+   * 로딩을 그만두고 다시 들어온 쪽도 앞서 시작한 준비를 기다린다. `until` 이 끊기면 답을 기다리지 않고 끝낸다. */
+  field.rehearseSpawns = async (prepare, until) => { if (!field.tick) await (rehearsal ??= rehearse(prepare, until)); };
   field.gatheringRoads = nets.gathering;
   field.roadsReady = nets.ready;
   field.waves = waves;

@@ -38,7 +38,7 @@ function around(x) {
   return packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
 }
 
-function stage(t, { answers = () => true, road = around, houses = [] } = {}) {
+function stage(t, { answers = () => true, road = around, houses = [], hold = send => send() } = {}) {
   globalThis.document = { body: { hasAttribute: () => false } };
   t.after(() => { delete globalThis.document; enemies.length = 0; });
   enemies.length = 0;
@@ -56,7 +56,7 @@ function stage(t, { answers = () => true, road = around, houses = [] } = {}) {
     return { postMessage({ id }) {
       if (!id || !answers(++counts.requests)) return;
       const net = road(tankRoot.position.x);
-      this.onmessage({ data: { id, out: { heavy: net, light: net } } });
+      hold(() => this.onmessage({ data: { id, out: { heavy: net, light: net } } }));
     } };
   };
   wireRoads({ frame: { half: 480 } }, open(), undefined, open);
@@ -198,4 +198,27 @@ test('로딩을 그만두고 바로 다시 들어와도, 앞서 시작한 준비
   t.mock.timers.tick(5000);
   await second;
   assert.equal(field.roadsReady(), false);
+});
+test('로딩이 끊기면 길의 답을 더 기다리지 않고, 다음 로딩에서 다시 준비한다', async t => {
+  const counts = stage(t, { answers: n => n > 1 }), halt = new AbortController();
+  const first = field.rehearseSpawns(async work => work(), halt.signal);
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+  halt.abort();
+  await first;
+  assert.equal(counts.requests, 1);
+  await field.rehearseSpawns(async work => work());
+  assert.equal(counts.requests, 2);
+});
+test('준비가 끝나기 전에 전투가 시작되면 달리는 전투의 길과 무리를 버리지 않는다', async t => {
+  let reply;
+  const counts = stage(t, { hold: send => { reply = send; } });
+  const done = field.rehearseSpawns(async work => work());
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+  field.tick = 1; field.clock = .05;
+  reply();
+  await done;
+  assert.equal(field.roadsReady(), true);
+  assert.ok(field.networks);
+  assert.ok(counts.run(20).ground > 0);
+  assert.equal(counts.requests, 1);
 });

@@ -104,8 +104,12 @@ export function roadNets(world, worker, reopen, renewed) {
       for (; most > 0; most--) if (gathering.next().done) { gathering = undefined; return; }
     },
     gathering: () => Boolean(gathering),
-    /** 요청한 답이 올 때까지 기다린다. `most` 밀리초가 지나면 그만둔다. */
-    answer: most => new Promise(done => { if (!waiting) done(); else { heard = done; setTimeout(done, most); } }),
+    /** 요청한 답이 올 때까지 기다린다. `most` 밀리초가 지나거나 `until` 이 끊기면 그만둔다. */
+    answer: (most, until) => new Promise(done => {
+      if (!waiting || until?.aborted) return done();
+      heard = done; setTimeout(done, most);
+      until?.addEventListener('abort', done, { once: true });
+    }),
     /** 받은 길을 버리고 처음 상태로 돌린다. 아직 오지 않은 답도 받지 않는다. */
     forget() {
       asked++;

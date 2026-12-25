@@ -31,7 +31,7 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       signal?.removeEventListener('abort', leave);
     }
   }
-  async function landingReady(start, cover, beat) {
+  async function landingReady(start, cover, beat, until) {
     const [x, z] = start.at, focus = flight.lock(place.set(x, 0, z));
     if (!session.prepared) {
       // 출발지 조각을 전투와 함께 만든다. 막이 걷힌 뒤 하강 앞에서 기다리는 시간이 준다.
@@ -39,6 +39,8 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       await warmth.behindCover(start, cover, beat);
     }
     await warm.landingView(focus, flight.now.camera, beat);
+    // 막이 걷히면 바로 내려가므로, 첫 무리의 자리는 출발지 조각이 다 지어진 여기서 찾아 본다.
+    await session.prepared.rehearseSpawns(until);
     cover?.close();
     focus.y = ground(x, z);
     return focus;
@@ -53,7 +55,7 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
       await starts.take(start, heard);
       until.throwIfAborted();
-      if (flight.now) focus = await landingReady(start, cover, beat);
+      if (flight.now) focus = await landingReady(start, cover, beat, until);
       else {
         if (!session.prepared) models()?.catch(() => {});
         await world.prepareBattle(start.at, at => { heard(at); progress(at); }, until);
