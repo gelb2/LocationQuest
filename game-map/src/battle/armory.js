@@ -1,14 +1,12 @@
 // 정본: [무장고](../../../design/BATTLE-CANON.md#무장고)
 // 전투의 장면·카메라를 그대로 쓰는 무장고. 왼쪽은 전차, 오른쪽은 장착과 무기 값이다. 화면 요소와 듣는 것은 mountArmory 에서 한 번 만든다.
-import * as THREE from 'three';
 import { OWN_LIMIT, SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
-import { boxOf } from '../../../game-mode/src/landscape.js';
 import { relabel, say } from '../shared/copy/index.js';
 import { armoryTank } from './armory-tank.js';
+import { armoryView } from './armory-view.js';
 import './armory.css';
 
-const goal = new THREE.Vector3(), look = new THREE.Vector3(), savedPosition = new THREE.Vector3(), savedTarget = new THREE.Vector3(), savedTurn = new THREE.Quaternion();
-const lift = 3, fixed = ['main', 'pod'];
+const fixed = ['main', 'pod'];
 const roes = [['ground', '지상'], ['air', '공중'], ['both', '양용']];
 const fields = [
   ['공격력', w => w.damage, '', undefined, '발당'], ['DPS', w => w.dps], ['살상반경', w => w.blastRadiusM, 'm'], ['유효 사거리', w => w.maxRangeM, 'm', w => w.minRangeM],
@@ -23,7 +21,6 @@ const element = (tag, className, parent) => {
   return made;
 };
 const word = (made, text) => { made.dataset.say = text; made.textContent = say(text); return made; };
-const turn = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 export function mountArmory({ state, apply, field, late, camera, canvas, draw, pulse, tank, turret, gun, pod, modules, hardpoints, highlight, glow, hidden = [], cover }) {
   const scope = new AbortController(), { signal } = scope;
@@ -42,14 +39,16 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       <h3 data-say="보유 부포"></h3><ul class="armory-owned"></ul>
     </section>`;
   const find = selector => dialog.querySelector(selector);
-  const stage = find('.armory-stage'), title = find('.armory-card h3');
+  const view = armoryView({ stage: find('.armory-stage'), canvas, camera, late, field, tank, turret, signal, centred: () => { stale = 2; } });
+  const title = find('.armory-card h3');
   let slot = hardpoints[0].id, viewing = null, showing = false, last, stale = 0, done;
 
+  const lookChosen = () => { const point = hardpoints.find(point => point.id === slot); if (point) view.focusSlot(point); };
   const choose = (button, run) => button.addEventListener('click', run, { signal });
   const fixedRows = fixed.map(id => {
     const button = element('button', '', find('.armory-fixed'));
     word(button, WEAPON_CATALOG[id].name);
-    choose(button, () => { slot = null; viewing = id; show(); focus(id === 'main' ? gun : pod, id === 'main' ? 0 : .9); });
+    choose(button, () => { slot = null; viewing = id; show(); view.focus(id === 'main' ? gun : pod, id === 'main' ? 0 : .9); });
     return { id, button };
   });
   const slotRows = hardpoints.map(point => {
@@ -78,7 +77,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     row.dataset.weapon = id;
     const name = word(element('button', 'armory-name', row), WEAPON_CATALOG[id].name);
     const count = element('span', 'armory-count', row), action = element('button', 'armory-action', row), buy = element('button', 'armory-buy', row);
-    choose(name, () => { viewing = id; show(); focusSlot(hardpoints.find(point => point.id === slot)); });
+    choose(name, () => { viewing = id; show(); lookChosen(); });
     choose(buy, () => { if (state.buy(id)) show(); });
     choose(action, () => {
       const mounted = slot && state.record.loadout[slot] === id;
@@ -88,7 +87,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
         if (!mounted) slot = target;
         viewing = null;
         show();
-        focusSlot(hardpoints.find(point => point.id === slot));
+        lookChosen();
       } else show();
     });
     return { id, name, count, action, buy };
@@ -149,70 +148,11 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     body.mark(slot, showing);
   }
 
-  // 시점: 고른 곳을 향해 부드럽게 옮긴다. 끌기와 확대는 목표값을 바꾼다.
-  const view = { yaw: 0, pitch: 0, dist: 0 }, want = { yaw: 0, pitch: .42, dist: 30 };
-  let anchor = null;
-  function focus(part, yaw, dist = 17) {
-    anchor = part;
-    want.yaw = tank.rotation.y + turret.rotation.y + yaw;
-    want.pitch = .5; want.dist = dist;
-  }
-  function focusSlot(point) {
-    if (!point) return;
-    const { x, z } = point.pos, base = point.parent === turret ? 0 : -turret.rotation.y;
-    focus(point.ring, base + Math.atan2(x, z) + (Math.abs(x) < .5 ? .5 : 0));
-  }
   function selectSlot(point) {
     slot = point.id; viewing = null;
-    focusSlot(point);
+    view.focusSlot(point);
     show();
   }
-
-  // 열기 전 값.
-  const saved = { yaw: 0, pitch: 0, dist: 0 };
-  function keep() {
-    savedPosition.copy(camera.position); savedTurn.copy(camera.quaternion); savedTarget.copy(late.camTarget);
-    saved.yaw = late.camYaw; saved.pitch = late.camPitch; saved.dist = late.camDist;
-  }
-  function restore() {
-    late.camYaw = saved.yaw; late.camPitch = saved.pitch; late.camDist = saved.dist; late.camTarget.copy(savedTarget);
-    camera.position.copy(savedPosition); camera.quaternion.copy(savedTurn);
-    camera.clearViewOffset();
-    camera.updateMatrixWorld();
-  }
-
-  /** 전차가 왼쪽(또는 위) 화면의 가운데에 오도록 투영의 중심을 옮긴다. */
-  function centre() {
-    if (!showing) return;
-    const whole = boxOf(canvas), part = boxOf(stage);
-    if (!whole.width || !part.width) return;
-    camera.setViewOffset(whole.width, whole.height, whole.width / 2 - (part.left - whole.left + part.width / 2), whole.height / 2 - (part.top - whole.top + part.height / 2), whole.width, whole.height);
-    stale = 2;
-  }
-  const observer = new ResizeObserver(centre);
-  observer.observe(stage); observer.observe(canvas);
-
-  const pointers = new Map();
-  let spread = 0;
-  const clamp = () => { want.pitch = Math.max(.08, Math.min(1.3, want.pitch)); want.dist = Math.max(9, Math.min(70, want.dist)); };
-  const apart = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
-  stage.addEventListener('pointerdown', event => {
-    if (pointers.size >= 2) return;
-    stage.setPointerCapture?.(event.pointerId);
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pointers.size === 2) spread = apart();
-  }, { signal });
-  stage.addEventListener('pointermove', event => {
-    const at = pointers.get(event.pointerId);
-    if (!at) return;
-    const dx = event.clientX - at.x, dy = event.clientY - at.y;
-    at.x = event.clientX; at.y = event.clientY;
-    if (pointers.size === 2) { const next = apart(); want.dist *= spread / next; spread = next; }
-    else { want.yaw -= dx * .0065; want.pitch += dy * .0055; }
-    clamp();
-  }, { signal });
-  for (const kind of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.addEventListener(kind, event => pointers.delete(event.pointerId), { signal });
-  stage.addEventListener('wheel', event => { event.preventDefault(); want.dist *= Math.exp(event.deltaY * .0012); clamp(); }, { passive: false, signal });
 
   function frame(now) {
     if (!showing) return;
@@ -221,28 +161,17 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     pulse(now);
     body.drift(dt);
     tank.updateMatrixWorld();
-    if (anchor) anchor.getWorldPosition(goal); else goal.copy(tank.position).y += lift;
-    const ease = dt ? 1 - Math.exp(-dt * 5) : 1;
-    look.lerp(goal, ease);
-    view.yaw += turn(want.yaw - view.yaw) * ease;
-    view.pitch += (want.pitch - view.pitch) * ease;
-    view.dist += (want.dist - view.dist) * ease;
-    late.camTarget.copy(look);
-    late.camYaw = view.yaw; late.camPitch = view.pitch; late.camDist = view.dist;
-    field.placeCamera(camera, 0, 0);
-    camera.lookAt(look);
-    camera.updateMatrixWorld();
+    view.move(dt);
     draw();
   }
 
   function close() {
     if (!showing) return;
     showing = false;
-    pointers.clear();
     viewing = null;
     apply(state.record.loadout);
     body.restore();
-    restore();
+    view.leave();
     document.body.removeAttribute('data-armory');
     canvas.classList.remove('armory-canvas');
     stale = 2;
@@ -270,22 +199,17 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
       last = undefined;
       body.collect();
       body.keep();
-      keep();
+      view.open();
       cover?.();
       find('.armory-tabs').hidden = !tabs;
       find('h2').hidden = tabs;
-      anchor = null; viewing = null; slot = hardpoints[0].id;
-      // 앞 왼쪽 위에서 전차 전체를 본다.
-      look.copy(tank.position).y += lift;
-      view.yaw = want.yaw = tank.rotation.y - .7;
-      view.pitch = want.pitch = .42;
-      view.dist = want.dist = 34;
+      viewing = null; slot = hardpoints[0].id;
       document.body.setAttribute('data-armory', '');
       canvas.classList.add('armory-canvas');
       relabel(dialog);
       dialog.showModal();
       show();
-      centre();
+      view.centre();
       state.flush();
       frame(performance.now());
       return new Promise(resolve => { done = resolve; });
@@ -294,7 +218,7 @@ export function mountArmory({ state, apply, field, late, camera, canvas, draw, p
     dispose() {
       if (showing) { dialog.close(); close(); }
       scope.abort();
-      observer.disconnect();
+      view.dispose();
       dialog.remove();
     },
   };
