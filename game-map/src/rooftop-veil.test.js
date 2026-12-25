@@ -164,9 +164,9 @@ test('계단실은 입구 반대쪽 벽에 서고 건물 벽 색을 쓴다', () 
   assert.ok(b.r * .2126 + b.g * .7152 + b.b * .0722 < .251);
 });
 
-test('물탱크는 2000년 전에 지은 3~12층 건물에만 있고, 5층까지는 계단실 위에 선다', () => {
+test('물탱크는 2000년 전에 지은 4~12층 건물에만 있고, 5층까지는 계단실 위에 선다', () => {
   const old = { ...block, year: 1988, floors: 4, heightM: 13 }, tank = item => rooftopLists(item).cistern;
-  for (const change of [{ year: 2005 }, { year: 0 }, { floors: 2 }, { use: '창고시설' }]) assert.equal(tank({ ...old, ...change }).length, 0);
+  for (const change of [{ year: 2005 }, { year: 0 }, { floors: 3 }, { use: '창고시설' }]) assert.equal(tank({ ...old, ...change }).length, 0);
   const { stair, cistern } = rooftopLists(old);
   assert.deepEqual([cistern[0], cistern[2]], [stair[0], stair[2]]);
   assert.ok(cistern[1] > stair[1] + 2);

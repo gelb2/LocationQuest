@@ -6,9 +6,10 @@ import { hashId, isTower } from '../mapped/spatial.js';
 import { paletteOf, presets } from './factory/exterior.js';
 import wallLook from './factory/wall-look.json' with { type: 'json' };
 
-/** 인스턴스에 곱하는 색. 외벽 목록의 벽 색을 외벽 셰이더와 같은 밝기 한계로 눌러 둔다. 0번은 흰색, 1번은 노란 통, 2번은 강판이다. */
-export const roofTints = [new Color(0xffffff), new Color('#c49b58'), new Color('#b8bec1')];
-const yellow = 1, steel = 2, numbers = new Map(), luminance = ({ r, g, b }) => r * .2126 + g * .7152 + b * .0722;
+/** 인스턴스에 곱하는 색. 외벽 목록의 벽 색을 외벽 셰이더와 같은 밝기 한계로 눌러 둔다. 0번은 흰색이고, 그다음 셋은 물탱크의 노란 통, 흡출기의 강판, 천막의 파랑이다. */
+export const roofTints = [new Color(0xffffff), new Color('#c49b58'), new Color('#b8bec1'), new Color('#2c5f9e')];
+// 통의 재료를 적은 자료가 없어 색은 건물 번호로 고른다. 넷 가운데 둘이 강판이다.
+const tankTints = [2, 1, 2, 3], numbers = new Map(), luminance = ({ r, g, b }) => r * .2126 + g * .7152 + b * .0722;
 const bytes = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
 const walls = presets.map(({ wall }) => [wall, bytes(wall)]);
 
@@ -55,8 +56,8 @@ export function ringArea(ring) {
   return twice / 2;
 }
 
-/** 옥상 물탱크를 둔 건물: 2000년 전에 지은 3~12층 주택·상가·숙박·의료·교육·업무 건물(표현값). */
-const tanked = (item, floors) => item.year > 1800 && item.year < 2000 && floors >= 3 && floors <= 12 && /주택|근린|판매|숙박|의료|교육|업무/.test(item.use ?? '');
+/** 옥상 물탱크를 둔 건물: 2000년 전에 지은 4~12층 주택·상가·숙박·의료·교육·업무 건물(표현값). */
+const tanked = (item, floors) => item.year > 1800 && item.year < 2000 && floors >= 4 && floors <= 12 && /주택|근린|판매|숙박|의료|교육|업무/.test(item.use ?? '');
 
 /** 윤곽의 변. `t` 는 변을 따라, `n` 은 지붕 안쪽이다. */
 function edgesOf(ring) {
@@ -152,7 +153,7 @@ export function planRoof(item, seed, put, { home = false, fill = true } = {}) {
 
   const { housing } = plan;
   if (tanked(item, floors)) {
-    const color = item.year < 1990 ? yellow : steel;
+    const color = tankTints[hashId(item.id + ':tank') % tankTints.length];
     // 5층까지는 계단실 위에, 더 높으면 계단실 옆 지붕에 놓는다.
     if (housing && floors <= 5) put('cistern', housing.x, housing.z, facing(housing.axis), 1, 1, housing.top, color);
     else {

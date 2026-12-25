@@ -42,7 +42,7 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
   try {
     for (const x of [0, 100, 400]) {
       const lists = roofLists();
-      placeRoof(lists, { ...house, roof: 'flat', floors: 3, year: 1992 }, 1);
+      placeRoof(lists, { ...house, roof: 'flat', floors: 4, year: 1992 }, 1);
       props.add(x, [x, 0], lists);
     }
     props.update(camera, centre);
@@ -59,7 +59,7 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
 test('wide roofs share the positions of stair enclosures and tanks on a rotated home', () => {
   const rotate = ([x, z]) => [.8*x - .6*z, .6*x + .8*z];
   const flat = Array.from({ length: 100 }, (_, i) => ({
-    ...house, id: house.id + i, roof: 'flat', floors: 3, year: 1992, point: rotate(house.point.map(v => v * 1.25)), ring: house.ring.map(p => rotate(p.map(v => v * 1.25))),
+    ...house, id: house.id + i, roof: 'flat', floors: 4, year: 1992, point: rotate(house.point.map(v => v * 1.25)), ring: house.ring.map(p => rotate(p.map(v => v * 1.25))),
   })).find(item => !gable(item));
   const lists = roofLists();
   placeRoof(lists, flat, hashId(flat.id));
