@@ -225,6 +225,16 @@ class Gate(unittest.TestCase):
                 for label, w, h in [('portrait', 360, 780), ('landscape', 844, 390)]]
             row['evidence'].extend(dict(step=label, actual=dict(width=60, height=44, overlap=[]))
                                    for label in ('portrait', 'landscape'))
+        if name == 'rails':
+            row['evidence'] = [dict(step=step, actual=actual) for step, actual in (
+                ('고가역 밑으로 지나가기', dict(metres=39, under=20, high=.4, pushed=0)), ('고가 선로 위로 달리기', dict(metres=16, low=7)),
+                ('비켜선 보행자', dict(before=5, after=dict(nearest=12, chosen=12))), ('무전의 시작음과 끝음', dict(open=1, close=1)))]
+        if name == 'return':
+            gone = dict(battle=False, address=False, clock=9, queue=0)
+            row['evidence'] = [dict(step=step, actual=actual) for step, actual in (
+                ('첫 투입', dict(clock=9, shots=4)), ('전투에서 나옴', gone), ('뒤로 가기', dict(gone)),
+                ('다시 투입', dict(same=True, clock=18, shots=9, lift=0, errors=[])),
+                ('다시 투입한 전투의 효과음', dict(nonSilent=9, peak=.2)))]
         if name in ROUTES:
             row.update(lap(name))
         return row
@@ -528,6 +538,23 @@ class Gate(unittest.TestCase):
         for aim in [None, dict(self.tile['aim'], frameKey='wrong'), dict(self.tile['aim'], distance=3)]:
             self.tile['aim'] = aim
             self.assertFalse(self.accepted())
+
+    def test_field_scenes_need_every_step_and_a_battle_that_stays_closed(self):
+        for name, step, change in (
+                ('rails', '고가역 밑으로 지나가기', dict(high=8)), ('rails', '고가 선로 위로 달리기', dict(low=0)),
+                ('rails', '비켜선 보행자', dict(after=dict(nearest=3, chosen=12))), ('rails', '무전의 시작음과 끝음', dict(close=0)),
+                ('return', '뒤로 가기', dict(battle=True)), ('return', '뒤로 가기', dict(clock=12)),
+                ('return', '다시 투입', dict(shots=4)), ('return', '전투에서 나옴', dict(queue=2))):
+            row = next(r for r in self.rows['webkit'] if r['id'] == name)
+            item = next(e for e in row['evidence'] if e['step'] == step)
+            kept = item['actual']
+            item['actual'] = {**kept, **change}
+            self.assertFalse(self.accepted(), step)
+            item['actual'] = kept
+            row['evidence'].remove(item)
+            self.assertFalse(self.accepted(), step)
+            row['evidence'].append(item)
+        self.assertTrue(self.accepted())
 
     def test_caption_uses_center_and_neighbor_names_without_rewriting_screenshots(self):
         from verification.cheat.tile_report import seoul_gallery

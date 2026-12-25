@@ -29,7 +29,7 @@ EFFECTS = sum(len(row['files']) for row in json.loads((ROOT / 'game-mode/public/
               if row['name'] != 'LoFiBGM')
 HOMES = {'home-' + engine: engine for engine in BROWSERS}
 HOME_SHOTS = ('로딩', '진행', '메뉴', '작전', '탐색', '재진입')
-CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'journal', 'journal-touch', 'loop', 'lab')
+CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'rails', 'return', 'journal', 'journal-touch', 'loop', 'lab')
 ALL_CASES = (*CASES[:-1], 'loop-middle', 'loop-long', 'lab')
 FIRST, HONGDAE, PARK, FINAL = 'euljiro_3ga', 'hongdae_daeheung', 'han_river_park', 'sillim_dong'
 ROUTES = {
@@ -41,7 +41,7 @@ ROUTES = {
 }
 LAP_STEPS = ['첫 출발', '신림동 클리어', '을지로 재출발', '다음 회차 300m 주행']
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
-         'shared': ['map', 'battle'], 'streets': ['night'], 'journal': ['live', 'radio', 'log', 'book'],
+         'shared': ['map', 'battle'], 'streets': ['night'], 'rails': ['under', 'above', 'people'], 'return': ['back', 'again'], 'journal': ['live', 'radio', 'log', 'book'],
          'journal-touch': ['portrait-live', 'landscape-live', 'portrait', 'landscape'], 'lab': ['units'],
          **{name: ['clear', 'return', 'next'] for name in ROUTES}}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
@@ -232,6 +232,29 @@ def phone_journal(row):
                 item['step'] + ' 기록 단추 크기 또는 겹침')
 
 
+def rails_evidence(seen):
+    """고가역 밑 38m, 선로 위 15m, 전차에서 7m 밖의 보행자, 무전의 두 음(field-scenes.mjs)."""
+    steps = ('고가역 밑으로 지나가기', '고가 선로 위로 달리기', '비켜선 보행자', '무전의 시작음과 끝음')
+    if not all(step in seen for step in steps):
+        return False
+    under, above, people, radio = (seen[step] for step in steps)
+    return (under['metres'] > 38 and under['under'] > 0 and under['high'] < 1.5 and not under['pushed']
+            and above['metres'] > 15 and above['low'] > 3
+            and people['before'] < 6 and people['after']['chosen'] > 7 and people['after']['nearest'] > 7
+            and radio['open'] > 0 and radio['close'] > 0)
+
+
+def return_evidence(seen):
+    steps = ('첫 투입', '전투에서 나옴', '뒤로 가기', '다시 투입', '다시 투입한 전투의 효과음')
+    if not all(step in seen for step in steps):
+        return False
+    first, out, back, again, sound = (seen[step] for step in steps)
+    return (not any(view[key] for view in (out, back) for key in ('battle', 'address')) and back['clock'] == out['clock']
+            and again['same'] and again['clock'] > first['clock'] and again['shots'] > first['shots']
+            and abs(again['lift']) < 1.5 and not out['queue'] and again['errors'] == []
+            and sound['nonSilent'] >= 3 and sound['peak'] > .001)
+
+
 def browser_evidence(out, engine, all_routes=False, audible=False):
     report = json.loads((out / (engine + '.json')).read_text())
     require(report['engine'] == engine, '브라우저 불일치')
@@ -251,6 +274,9 @@ def browser_evidence(out, engine, all_routes=False, audible=False):
             lap_evidence(row)
         if name == 'journal-touch':
             phone_journal(row)
+        if name in ('rails', 'return'):
+            seen = {item['step']: item['actual'] for item in row['evidence']}
+            require((rails_evidence if name == 'rails' else return_evidence)(seen), name + ' 장면 근거 부족')
         require([s['label'] for s in row['captures']] == SHOTS[name], name + ' 장면 누락·반복')
         for shot in row['captures']:
             path = out / shot['file']
