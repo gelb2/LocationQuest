@@ -1,10 +1,11 @@
 // 정본: [서울 건물 자동 제작기](../../../tools/factory/README.md)
 // 빌드 때 미리 세운 명소 모형 묶음(조각마다 파일 하나). 브라우저가 partsModel을 부르는 대신 꼭짓점을 그대로 읽는다.
 // 값은 지도가 세워 GPU에 올리는 바이트와 같다(잃는 것 없음). 부품의 방향과 색은 지도가 쓰는 4바이트로 미리 바꾼다(smallParts).
-//   [u32 머리 길이][머리 JSON][블록…]   머리: { v: 2, models: [{ key, sign, triangles, trees, parts?, wall? }] }
-//   지오메트리: { attributes: { 이름: [자리, 꼭짓점 수, 폭, 종류, [축마다 서로 다른 값의 수]] }, index: [자리, 개수, 바이트 폭], userData }
-// 한 축에는 같은 값이 되풀이된다. 처음 나온 값만 표에 적고, 꼭짓점마다 표를 거꾸로 세어 몇 번째 값인지 적는다(0은 새 값). 가까운 꼭짓점은 작은 수가 되어 gzip이 잘 줄인다.
-// 표는 앞 값과의 차로, 표와 번호는 같은 자리 바이트끼리 모아 적는다.
+//   [u32 머리 길이][머리 JSON][흐름…]   머리: { v: 3, models: [{ key, sign, triangles, trees, parts?, wall? }], sizes: [흐름마다 항목 수] }
+//   지오메트리: { attributes: { 이름: [꼭짓점 수, 폭, 종류, [축마다 새 값의 수]] }, index: [개수, 바이트 폭], userData }
+// 한 축에는 같은 값이 되풀이된다. 꼭짓점마다 같은 값이 몇 꼭짓점 앞에 나왔는지 1바이트로 적고, 앞의 255개에 없으면 0과 함께 새 값을 적는다.
+// 삼각형은 지금까지 나온 가장 큰 번호의 다음에서 몇을 뺀 꼭짓점인지 적는다. 새 값은 앞 새 값과의 차로 적는다.
+// 같은 종류의 값은 모형이 달라도 한 흐름에 잇고, 여러 바이트 값은 같은 자리 바이트끼리 모은다. 그래야 gzip이 잘 줄인다.
 import * as THREE from 'three';
 import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { smallParts } from '../small-attributes.js';
@@ -19,77 +20,123 @@ export function signOf(hash, { outlines, holes, year, use, heightM, floors }) {
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
 
-const apart = (array, stride) => {
-  const from = new Uint8Array(array.buffer, array.byteOffset, array.byteLength), count = from.length / stride, out = new Uint8Array(from.length);
-  for (let byte = 0, at = 0; byte < stride; byte++) for (let i = byte; i < from.length; i += stride) out[at++] = from[i];
-  return count ? out : from;
-};
-const together = (from, stride) => {
-  const out = mapBuffers.array(Uint8Array, from.length);
-  for (let byte = 0, at = 0; byte < stride; byte++) for (let i = byte; i < out.length; i += stride) out[i] = from[at++];
-  return out.buffer;
-};
-
-/** 4바이트 값의 한 축을 처음 나온 값의 표와 번호로 나눈다. */
+const reach = 255;
+/** 4바이트 값의 한 축을 새 값과, 같은 값이 나온 꼭짓점까지의 거리로 나눈다. */
 function channel(words, from, step) {
-  const seen = new Map(), count = words.length / step, back = new Uint32Array(count), fresh = [];
+  const count = words.length / step, backs = new Uint8Array(count), fresh = [], seen = new Map();
   let last = 0;
   for (let i = 0; i < count; i++) {
-    const word = words[from + i * step], at = seen.get(word);
-    if (at !== undefined) { back[i] = seen.size - at; continue; }
-    seen.set(word, seen.size);
-    const change = word - last | 0;
-    fresh.push((change << 1 ^ change >> 31) >>> 0);
-    last = word;
+    const word = words[from + i * step], back = i - (seen.get(word) ?? -Infinity);
+    if (back <= reach) backs[i] = back;
+    else {
+      const change = word - last | 0;
+      fresh.push((change << 1 ^ change >> 31) >>> 0);
+      last = word;
+    }
+    seen.set(word, i);
   }
-  return { fresh: Uint32Array.from(fresh), back: fresh.length > 65535 ? back : Uint16Array.from(back) };
+  return { fresh, backs };
 }
-/** `channel` 이 나눈 것을 `out` 의 제자리에 되돌린다. 읽은 바이트 수를 돌려준다. */
-function restore(bytes, out, from, step, size) {
-  const table = mapBuffers.array(Uint32Array, size), count = out.length / step, wide = size > 65535;
-  let last = 0, known = 0;
-  for (let i = 0; i < size; i++) {
-    const change = bytes[i] | bytes[i + size] << 8 | bytes[i + 2 * size] << 16 | bytes[i + 3 * size] << 24;
-    table[i] = last = last + (change >>> 1 ^ -(change & 1)) | 0;
+/** 삼각형 번호를 그때까지의 가장 큰 번호 다음에서 뺀 수로 바꾼다. */
+function steps(array) {
+  let next = 0;
+  return Array.from(array, vertex => { const step = next - vertex >>> 0; if (vertex >= next) next = vertex + 1; return step; });
+}
+
+/** 종류가 같은 값을 잇는 흐름의 차례와 폭. 머리를 앞에서부터 읽으면 자리가 나오므로 자리는 적지 않는다. */
+function streams() {
+  const list = [], names = new Map();
+  return {
+    list,
+    /** 흐름에 `count` 개를 더하고 그 앞의 수를 돌려준다. */
+    take(name, width, count) {
+      let stream = names.get(name);
+      if (!stream) { names.set(name, stream = { width, count: 0, parts: [] }); list.push(stream); }
+      const at = stream.count;
+      stream.count += count;
+      return { stream, at };
+    },
+  };
+}
+/** 머리에 적힌 지오메트리마다 흐름 안의 자리를 찾는다. 적을 때와 풀 때 같은 차례로 부른다. */
+function places(flow, { attributes, index }) {
+  return {
+    attributes: Object.entries(attributes).map(([name, [count, width, kind, sizes]]) => ({
+      name, count, width, kind, axes: sizes.map(size => ({ size, fresh: flow.take(name + ' 새 값', 4, size), backs: flow.take(name + ' 거리', 1, count) })),
+    })),
+    index: { count: index[0], unit: index[1], ...flow.take('삼각형 ' + index[1], index[1], index[0]) },
+  };
+}
+
+/** 새 값을 풀어 두는 자리. 축마다 새로 만들지 않고 돌려 쓰며, 모자랄 때만 키운다. */
+let values = new Int32Array(8192);
+function freshValues(bytes, a, plane, size) {
+  if (values.length < size) values = new Int32Array(Math.ceil(size * 1.5));
+  const list = values;
+  for (let i = 0, last = 0; i < size; i++, a++) {
+    const change = bytes[a] | bytes[a + plane] << 8 | bytes[a + 2 * plane] << 16 | bytes[a + 3 * plane] << 24;
+    list[i] = last = last + (change >>> 1 ^ -(change & 1)) | 0;
   }
-  const a = 4 * size, b = a + count, c = b + count, d = c + count;
-  for (let i = 0, at = from; i < count; i++, at += step) {
-    let back = bytes[a + i] | bytes[b + i] << 8;
-    if (wide) back |= bytes[c + i] << 16 | bytes[d + i] << 24;
-    out[at] = back ? table[known - back] : table[known++];
+  return list;
+}
+// 순환 하나에서 새 값도 풀고 부호 없는 배열을 읽고 쓰면 WebKit이 최적화한 뒤에 오히려 세 배 느려진다(2026-12-25).
+// 그래서 새 값은 먼저 풀어 두고, 되풀이되는 구간은 안쪽 순환에서 부호 있는 배열로 복사한다.
+function follow(bytes, out, at, step, list, b) {
+  const end = out.length;
+  for (let known = 0; at < end;) {
+    out[at] = list[known++];
+    at += step; b++;
+    for (let back; at < end && (back = bytes[b]) !== 0; at += step, b++) out[at] = out[at - Math.imul(back, step) | 0];
   }
-  mapBuffers.give(table.buffer);
-  return a + count * (wide ? 4 : 2);
+}
+/** `channel` 이 나눈 것을 `out` 의 제자리에 되돌린다. 되풀이되는 값은 이미 푼 앞의 꼭짓점에서 읽는다. */
+function restore(bytes, out, from, step, { size, fresh, backs }) {
+  const list = freshValues(bytes, fresh.stream.from + fresh.at, fresh.stream.count, size);
+  follow(bytes, new Int32Array(out.buffer, out.byteOffset, out.length), from, step, list, backs.stream.from + backs.at);
+}
+function vertices(bytes, { count, unit, stream, at }) {
+  const out = mapBuffers.array(unit === 2 ? Uint16Array : Uint32Array, count), plane = stream.count;
+  let next = 0;
+  for (let i = 0, a = stream.from + at; i < count; i++, a++) {
+    let step = bytes[a] | bytes[a + plane] << 8;
+    if (unit === 4) step |= bytes[a + 2 * plane] << 16 | bytes[a + 3 * plane] << 24;
+    out[i] = next - step;
+    if (out[i] >= next) next = out[i] + 1;
+  }
+  return out;
 }
 
 /** rows: [{ key, sign, made }] (made는 partsModel의 결과) → 바이트 */
 export function packModels(rows) {
-  const blocks = []; let size = 0;
-  const put = (array, stride) => { const at = size; blocks.push(apart(array, stride)); size += array.byteLength; return at; };
+  const flow = streams();
   function geometry(made, small) {
     if (!made) return;
-    const shown = new THREE.BufferGeometry(), attributes = {};
+    const shown = new THREE.BufferGeometry(), attributes = {}, axes = [];
     for (const [name, attribute] of Object.entries(made.attributes)) shown.setAttribute(name, attribute);
     if (small) smallParts(shown);
     for (const [name, { array, itemSize, count }] of Object.entries(shown.attributes)) {
       const kind = kinds.indexOf(array.constructor), width = kind ? 1 : itemSize;
       if (kind < 0 || kind && itemSize !== 4) throw new Error('꼭짓점 값은 Float32Array이거나 4바이트여야 한다: ' + name);
-      const words = new Uint32Array(array.buffer, array.byteOffset, count * width), from = size;
-      attributes[name] = [from, count, itemSize, kind, Array.from({ length: width }, (_, axis) => {
-        const { fresh, back } = channel(words, axis, width);
-        put(fresh, 4); put(back, back.BYTES_PER_ELEMENT);
-        return fresh.length;
-      })];
+      const words = new Uint32Array(array.buffer, array.byteOffset, count * width), split = Array.from({ length: width }, (_, axis) => channel(words, axis, width));
+      axes.push(...split);
+      attributes[name] = [count, itemSize, kind, split.map(({ fresh }) => fresh.length)];
     }
-    const { array } = made.index;
-    return { attributes, index: [put(array, array.BYTES_PER_ELEMENT), array.length, array.BYTES_PER_ELEMENT], userData: made.userData };
+    const { array } = made.index, row = { attributes, index: [array.length, array.BYTES_PER_ELEMENT], userData: made.userData }, at = places(flow, row);
+    at.attributes.flatMap(each => each.axes).forEach(({ fresh, backs }, i) => { fresh.stream.parts.push(axes[i].fresh); backs.stream.parts.push(axes[i].backs); });
+    at.index.stream.parts.push(steps(array));
+    return row;
   }
-  const head = new TextEncoder().encode(JSON.stringify({ v: 2, models: rows.map(({ key, sign, made }) => ({ key, sign, triangles: made.triangles, trees: made.trees, parts: geometry(made.parts, true), wall: geometry(made.wall) })) }));
-  const out = new Uint8Array(4 + head.length + size);
+  const models = rows.map(({ key, sign, made }) => ({ key, sign, triangles: made.triangles, trees: made.trees, parts: geometry(made.parts, true), wall: geometry(made.wall) }));
+  const head = new TextEncoder().encode(JSON.stringify({ v: 3, models, sizes: flow.list.map(({ count }) => count) }));
+  const out = new Uint8Array(4 + head.length + flow.list.reduce((sum, { width, count }) => sum + width * count, 0));
   new DataView(out.buffer).setUint32(0, head.length, true);
   out.set(head, 4);
-  let at = 4 + head.length;
-  for (const block of blocks) { out.set(block, at); at += block.length; }
+  let from = 4 + head.length;
+  for (const { width, count, parts } of flow.list) {
+    let at = from;
+    for (const part of parts) for (const value of part) { for (let byte = 0; byte < width; byte++) out[at + byte * count] = value >>> 8 * byte; at++; }
+    from += width * count;
+  }
   return out;
 }
 
@@ -114,20 +161,21 @@ export function readsBack(bytes, rows) {
 
 /** 바이트 → 건물 부분의 id와 지문으로 모형을 찾는 함수. 지문이 같으면 모형을 푸는 함수를, 다르면 undefined를 돌려준다. */
 export function openModels(bytes) {
-  const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length))), from = 4 + length;
-  if (head.v !== 2) throw new Error('미리 세운 모형의 판이 다르다');
-  const rows = new Map(head.models.map(row => [row.key, row]));
+  const length = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + length)));
+  if (head.v !== 3) throw new Error('미리 세운 모형의 판이 다르다');
+  const flow = streams(), rows = new Map(head.models.map(row => [row.key, { ...row, parts: row.parts && { ...row.parts, ...places(flow, row.parts) }, wall: row.wall && { ...row.wall, ...places(flow, row.wall) } }]));
+  let end = 4 + length;
+  for (const stream of flow.list) { stream.from = end; end += stream.width * stream.count; }
+  if (end !== bytes.length || flow.list.some(({ count }, i) => count !== head.sizes[i])) throw new Error('미리 세운 모형의 길이가 다르다');
   const geometry = row => {
     if (!row) return undefined;
     const out = new THREE.BufferGeometry();
-    for (const [name, [start, count, width, kind, sizes]] of Object.entries(row.attributes)) {
-      const words = mapBuffers.array(Uint32Array, count * sizes.length);
-      let at = from + start;
-      for (const [axis, size] of sizes.entries()) at += restore(bytes.subarray(at), words, axis, sizes.length, size);
+    for (const { name, count, width, kind, axes } of row.attributes) {
+      const words = mapBuffers.array(Uint32Array, count * axes.length);
+      for (const [axis, each] of axes.entries()) restore(bytes, words, axis, axes.length, each);
       out.setAttribute(name, new THREE.BufferAttribute(new kinds[kind](words.buffer, 0, count * width), width, kind > 0));
     }
-    const [at, count, unit] = row.index;
-    out.setIndex(new THREE.BufferAttribute(new (unit === 2 ? Uint16Array : Uint32Array)(together(bytes.subarray(from + at, from + at + count * unit), unit), 0, count), 1));
+    out.setIndex(new THREE.BufferAttribute(vertices(bytes, row.index), 1));
     out.userData = row.userData ?? {};
     return out;
   };
