@@ -1,4 +1,5 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { touch } from '../world-real/picture-size.js';
 import { mapFetch } from './steady-fetch.js';
 
 const shelfName = 'lq-map', megabyte = 1e6;
@@ -180,7 +181,12 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
   };
 }
 
-/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다. */
-export function mapPacks({ flight: { first = 0, packs: flying = [] } = {}, starts: { first: home = 0, packs: starts = [] } = {} }, flight) {
-  return { packs: flight ? [...flying.slice(0, first), ...starts.slice(0, home), ...flying.slice(first), ...starts.slice(home)] : starts, known: [...flying, ...starts] };
+/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다.
+ * `desktop` 은 전투의 둘레가 넓어 출발지마다 조각을 더 짓는 기기다. `known` 에는 이 기기가 받지 않는 묶음도 들어간다. */
+export function mapPacks({ flight: flying, starts, wide }, flight, desktop = !touch) {
+  const groups = [flight && flying, starts, desktop && wide].filter(Boolean);
+  return {
+    packs: [...groups.flatMap(({ first, packs }) => packs.slice(0, first)), ...groups.flatMap(({ first, packs }) => packs.slice(first))],
+    known: [flying, starts, wide].flatMap(group => group?.packs ?? []),
+  };
 }

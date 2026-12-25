@@ -185,9 +185,16 @@ test('같은 묶음을 두 화면이 불러도 한 번만 받고, 다른 화면�
 
 test('첫 화면은 비행의 첫 시야와 기본 출발지를 먼저, 나머지 출발지를 맨 뒤에 받는다', () => {
   const index = { flight: { first: 2, packs: ['f0', 'f1', 'f2'] }, starts: { first: 1, packs: ['s0', 's1', 's2'] } };
-  assert.deepEqual(mapPacks(index, true).packs, ['f0', 'f1', 's0', 'f2', 's1', 's2']);
-  assert.deepEqual(mapPacks(index), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
-  assert.deepEqual(mapPacks({}, true).packs, []);
+  assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 'f1', 's0', 'f2', 's1', 's2']);
+  assert.deepEqual(mapPacks(index, false, false), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
+  assert.deepEqual(mapPacks({}, true, true), { packs: [], known: [] });
+});
+
+test('데스크톱은 넓은 둘레의 묶음까지 받고, 휴대폰은 받지 않되 저장분을 지우지 않는다', () => {
+  const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, wide: { first: 1, packs: ['w0', 'w1'] } }, known = ['f0', 'f1', 's0', 's1', 'w0', 'w1'];
+  assert.deepEqual(mapPacks(index, true, true), { packs: ['f0', 's0', 'w0', 'f1', 's1', 'w1'], known });
+  assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1']);
+  assert.deepEqual(mapPacks(index, true, false), { packs: ['f0', 's0', 'f1', 's1'], known });
 });
 
 test('느린 통신에서 뒤쪽 묶음의 조각을 기다리는 준비는 묶음이 오는 동안 끊기지 않고, 묶음도 멈추면 끊긴다', async () => {

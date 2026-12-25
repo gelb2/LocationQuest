@@ -9,7 +9,7 @@ const stamped = /[-/][0-9a-f]{12}\.[a-z0-9.]+$/u
 export const mapFileKeeping = path => stamped.test(path) ? forGood : askFirst
 
 /** R2에 둔 도시의 파일 가운데 워커의 정적 파일로도 싣는 것: 첫 로딩의 묶음과 이름이 그대로인 목록. 정적 파일 요청은 워커 요청으로 세지 않는다. */
-export const besideWorker = path => /^(?:flight|starts)\//u.test(path) || !stamped.test(path)
+export const besideWorker = path => /^(?:flight|starts|wide)\//u.test(path) || !stamped.test(path)
 
 /** 워커를 거치지 않는 정적 파일의 규칙. 뒤의 것이 앞의 것을 바꾼다. */
 export const staticKeeping = [
@@ -24,6 +24,7 @@ export const staticKeeping = [
   ['/game-map/tiles/:list', askFirst],
   ['/game-map/cities/:city/flight/*', forGood],
   ['/game-map/cities/:city/starts/*', forGood],
+  ['/game-map/cities/:city/wide/*', forGood],
   ['/game-mode/*', askFirst],
   ['/game-mode/assets/*', forGood],
 ]
