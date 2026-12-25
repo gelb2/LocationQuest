@@ -6,7 +6,7 @@ import { paintKey } from './world-real/same-paint.js';
 import { drain } from './world-real/steps.js';
 import { namsanTowerSteps } from './world-real/street-buildings/namsan-tower.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
-import { rehearseBridge, rehearseLandmarks, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
+import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
@@ -92,4 +92,22 @@ test('남산 조각이 서기 전에도 N서울타워의 셰이더를 로딩에�
   assert.equal(stand.geometry.userData.whole, true, '전차를 가릴 때 옅어지는 처리가 붙는다');
   assert.equal(group.visible, false);
   dispose();
+});
+
+test('그리는 차례가 바뀌어도 새로 나오지 않게 그림자용 셰이더의 모든 조합을 로딩에서 그린다', () => {
+  const { group, dispose } = rehearseShadows();
+  // three.js가 그림자용 재질에 옮겨 적는 값이다. 오려 내는 재질만 제 사본을 쓴다.
+  const way = mesh => [Boolean(mesh.isInstancedMesh), Boolean(mesh.instanceColor), mesh.material.shadowSide, Boolean(mesh.material.map)].join();
+  const ways = new Set(group.children.map(way));
+  for (const kind of ['false,false', 'true,false', 'true,true']) for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) for (const picture of [false, true]) assert.ok(ways.has([kind, side, picture].join()), [kind, side, picture].join());
+  assert.equal(group.children.length, ways.size, '같은 조합을 두 번 그리지 않는다');
+  for (const { castShadow, material, geometry } of group.children) {
+    assert.ok(castShadow && material.isMeshDepthMaterial && !material.alphaTest && !material.alphaMap && !material.alphaToCoverage);
+    assert.deepEqual(Object.keys(geometry.attributes).sort(), ['normal', 'position', 'uv']);
+  }
+  assert.equal(group.visible, false);
+  let gone = 0;
+  for (const material of new Set(group.children.map(({ material }) => material))) material.addEventListener('dispose', () => gone++);
+  dispose();
+  assert.equal(gone, 6);
 });
