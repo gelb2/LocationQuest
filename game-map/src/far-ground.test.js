@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { unpackBoxes } from './world-real/far-box-file.js';
 import { readBoxes } from './world-real/far-ground.js';
 
 const root = new URL('../public/far/', import.meta.url), tiles = new URL('../public/tiles/', import.meta.url);
@@ -103,8 +104,8 @@ test('압축한 고도는 원래 값으로 돌아온다', async () => {
 test('잠실·신천·방이와 남산 남쪽 조각의 건물은 서울 전체 원거리 자료에도 들어 있다', () => {
   const base = new URL('../public/cities/seoul/', import.meta.url), read = file => readFileSync(new URL(file, base));
   const { grid, tiles } = JSON.parse(read('tiles/index.json'));
-  const { boxes: { file, count, west, north, span } } = JSON.parse(read('far/ground.json'));
-  const { x, z } = readBoxes(read('far/' + file), count), step = span / 65535, totals = new Map();
+  const { boxes } = JSON.parse(read('far/ground.json')), { file, count, west, north, span } = boxes;
+  const { x, z } = unpackBoxes(read('far/' + file), boxes), step = span / 65535, totals = new Map();
   const ids = ['-2_5', '-3_5', '-4_5', '0_5', '-12_2', '-12_3'];
   for (let i = 0; i < count; i++) {
     const col = Math.floor((west + step * x[i] - grid.west) / grid.size);

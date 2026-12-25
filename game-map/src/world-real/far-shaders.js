@@ -111,8 +111,11 @@ export function boxPaint(uniforms, windows) {
       uniform vec2 farAim;
       uniform float farInner, farOuter;
       attribute vec4 farBox;
-      attribute vec2 farSide;
-      attribute vec3 farWall, farRoof;
+      // 폭, 깊이와 색 번호(벽 × 16 + 지붕).
+      attribute vec3 farSide;
+      uniform vec4 farWalls[16];
+      uniform vec3 farRoofs[16];
+      uniform vec2 farShade;
       varying vec3 farTint;
       ${windows ? 'varying vec2 farPane; varying float farWallFace;' : ''}
     ` + shader.vertexShader.replace('void main() {', `void main() {
@@ -125,8 +128,8 @@ export function boxPaint(uniforms, windows) {
       // The rectangle's width runs at farBox.z from east towards north; the scene's z runs south.
       vec3 farAlong = vec3(cos(farBox.z), 0., -sin(farBox.z)), farAcross = vec3(sin(farBox.z), 0., cos(farBox.z));
       vec3 objectNormal = normal.x * farAlong + normal.y * vec3(0., 1., 0.) + normal.z * farAcross;
-      // Walls without their windows read lighter than the tiles' facades, so they are toned down.
-      farTint = normal.y > .5 ? farRoof * .85 : farWall * (.60 + .12 * fract(farBox.x * .137 + farBox.y * .071));
+      int farTone = int(farSide.z + .5);
+      farTint = normal.y > .5 ? farRoofs[farTone & 15] : farWalls[farTone >> 4].rgb * (farShade.x + farShade.y * fract(farBox.x * .137 + farBox.y * .071));
       ${windows ? `farWallFace = 1. - normal.y;
       farPane = vec2((normal.x > .5 || normal.x < -.5 ? position.z * farSide.y : position.x * farSide.x) / 12.
         + fract(farBox.x), position.y * farBox.w / 9.6 + fract(farBox.y));` : ''}

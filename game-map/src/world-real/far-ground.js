@@ -8,7 +8,8 @@ import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
 import { packsLetters } from '../pictures/pack.js';
 import { tier } from './picture-size.js';
-import { farBoxes } from './far-boxes.js';
+import { boxTones, farBoxes, plainTone } from './far-boxes.js';
+import { unpackBoxes } from './far-box-file.js';
 import { ridgeOuter, ringGeometry } from './far-ridges.js';
 import { boxPaint, groundPaint, ridgePaint, squeezeFrom } from './far-shaders.js';
 
@@ -43,7 +44,7 @@ export async function loadFarGround(base, origin, { signal, anisotropy = 4, deta
   const heights = Float32Array.from(heightFile.packed ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer), value => value / 10);
   // 터치 기기의 먼 땅 그림은 작업 스레드가 ASTC 4×4 로 담는다.
   const picture = compress ? await packedPicture(image, signal) : await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  return makeFarGround(meta, heights, picture, readBoxes(boxBytes, meta.boxes.count), origin, { anisotropy, detail, windows, han: river, models: landmarks?.models, flight });
+  return makeFarGround(meta, heights, picture, meta.boxes.walls ? unpackBoxes(boxBytes, meta.boxes) : readBoxes(boxBytes, meta.boxes.count), origin, { anisotropy, detail, windows, han: river, models: landmarks?.models, flight });
 }
 
 export function restoreHeights(bytes) {
@@ -56,11 +57,12 @@ export function restoreHeights(bytes) {
   return values;
 }
 
-/** The boxes' planes as boxes-<hash>.bin holds them. */
+/** 광주시의 상자 파일. 건물의 색이 없어 정해 둔 색을 차례로 돌려 쓴다. 서울의 파일은 far-box-file.js 가 읽는다. */
 export function readBoxes(bytes, count) {
   const at = new Uint8Array(bytes).buffer;
   return { count, x: new Uint16Array(at, 0, count), z: new Uint16Array(at, count * 2, count), width: new Uint8Array(at, count * 4, count),
-    depth: new Uint8Array(at, count * 5, count), turn: new Uint8Array(at, count * 6, count), height: new Uint8Array(at, count * 7, count), roof: new Uint8Array(at, count * 8, count) };
+    depth: new Uint8Array(at, count * 5, count), turn: new Uint8Array(at, count * 6, count), height: new Uint8Array(at, count * 7, count),
+    tone: new Uint8Array(at, count * 8, count).map((pitched, i) => plainTone(i, pitched)), tall: new Map() };
 }
 
 /** 높이와 그림을 GPU 에 올릴 텍스처로 만든다. 올린 뒤 이 화면은 사본을 갖지 않는다. */
@@ -91,6 +93,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
     farFlight: { value: false },
     farLift: { value: 0 },
+    ...boxTones(meta.boxes),
     farWindows: { value: windows }, farGlow: { value: 0 },
     ...han?.uniforms,
     farRidgeInner: { value: 800 },

@@ -1,15 +1,26 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 // 먼 건물 상자. 조각 너머의 건물마다 상자 하나이고 모두 한 번에 그린다. 겨눈 곳에서 정한 거리 안의 것만 골라 담는다.
 import * as THREE from 'three';
+import { toneCount } from './far-box-file.js';
 import { touch } from './picture-size.js';
 
 export const boxReach = 2600;
 const cityReach = 15500, boxStep = 240;
 // 터치 기기의 전투는 그리는 끝에 다시 고르는 간격을 더한 거리까지만 상자를 고른다. 그 밖은 셰이더가 버리는 상자다.
 
-// Wall and roof tones of far buildings, as the tiles' facades and roofs read from above.
-const walls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'].map(hex => new THREE.Color(hex));
-const roofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab'].map(hex => new THREE.Color(hex)), pitched = new THREE.Color('#8b6d5c');
+// 광주시의 상자에는 건물의 색이 없다. 위에서 본 벽과 지붕의 색을 차례로 돌려 쓴다. 지붕의 마지막은 경사 지붕이다.
+const plainWalls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'], plainRoofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab', '#8b6d5c'];
+export const plainTone = (i, pitched) => i % 5 * toneCount + (pitched ? 5 : i * 7 % 5);
+
+/** 상자의 색 번호가 고르는 색(선형)과 건물마다 다른 밝기. 벽의 넷째 값은 창의 몫이다. */
+export function boxTones({ walls, roofs }) {
+  const fill = (list, Type) => Array.from({ length: toneCount }, (_, i) => new Type(...list[i] ?? []));
+  if (walls) return { farWalls: { value: fill(walls, THREE.Vector4) }, farRoofs: { value: fill(roofs, THREE.Vector3) }, farShade: { value: new THREE.Vector2(.86, .20) } };
+  const linear = (hex, by) => new THREE.Color(hex).toArray().map(value => value * by);
+  // Walls without their windows read lighter than the tiles' facades, so they are toned down.
+  return { farWalls: { value: fill(plainWalls.map(hex => [...linear(hex, 1), 0]), THREE.Vector4) }, farRoofs: { value: fill(plainRoofs.map(hex => linear(hex, .85)), THREE.Vector3) },
+    farShade: { value: new THREE.Vector2(.60, .12) } };
+}
 
 export function farBoxes(meta, boxes, [east0, north0], models) {
   // A box for each building past the tiles: top and four sides, one draw for all of them.
@@ -27,7 +38,7 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
   function grow(need) {
     if (room) box.dispose();
     room = Math.max(4096, 2 ** Math.ceil(Math.log2(need)));
-    for (const [name, width] of [['farBox', 4], ['farSide', 2], ['farWall', 3], ['farRoof', 3]]) {
+    for (const [name, width] of [['farBox', 4], ['farSide', 3]]) {
       box.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(room * width), width).setUsage(THREE.DynamicDrawUsage));
     }
   }
@@ -76,19 +87,18 @@ export function farBoxes(meta, boxes, [east0, north0], models) {
       }
     }
     if (found.length > room) grow(found.length);
-    const { farBox, farSide, farWall, farRoof } = box.attributes;
+    const { farBox, farSide } = box.attributes;
     found.forEach((i, at) => {
       const own = farBox.array, side = farSide.array;
       own[at * 4] = boxX + boxes.x[i] * step;
       own[at * 4 + 1] = boxZ + boxes.z[i] * step;
       own[at * 4 + 2] = boxes.turn[i] * Math.PI / 256;
-      own[at * 4 + 3] = boxes.height[i] / 2;
-      side[at * 2] = boxes.width[i] / 2;
-      side[at * 2 + 1] = boxes.depth[i] / 2;
-      walls[i % walls.length].toArray(farWall.array, at * 3);
-      (boxes.roof[i] ? pitched : roofs[(i * 7) % roofs.length]).toArray(farRoof.array, at * 3);
+      own[at * 4 + 3] = boxes.tall.get(i) ?? boxes.height[i] / 2;
+      side[at * 3] = boxes.width[i] / 2;
+      side[at * 3 + 1] = boxes.depth[i] / 2;
+      side[at * 3 + 2] = boxes.tone[i];
     });
-    for (const attribute of [farBox, farSide, farWall, farRoof]) {
+    for (const attribute of [farBox, farSide]) {
       attribute.clearUpdateRanges();
       if (found.length) attribute.addUpdateRange(0, found.length * attribute.itemSize);
       attribute.needsUpdate = true;
