@@ -1,0 +1,21 @@
+// 정본: [웹 구조](../../WEB-ARCHITECTURE-CANON.md)
+// 건물의 이름으로 조각과 자리를, 자리로 건물의 이름을 찾는지 본다.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildingLookup } from './world-real/tile-lookup.js';
+
+const ring = [[-5, -5], [5, -5], [5, 5], [-5, 5]];
+const house = (sourceId, point) => ({ sourceId, point, baseY: 3, heightM: 10, ring: ring.map(([x, z]) => [x + point[0], z + point[1]]), holes: [] });
+const tiles = new Map([
+  ['0_0', { id: '0_0', offset: [0, 0], data: { use: ['가의 설정'], structures: { buildings: [house('가', [10, 20])] } } }],
+  ['1_0', { id: '1_0', offset: [100, 0], data: { structures: { buildings: [house('나', [-10, 0])] } } }],
+  ['2_0', { id: '2_0', offset: [200, 0] }],
+]);
+
+test('이름과 자리로 열린 조각의 건물을 찾는다', () => {
+  const find = buildingLookup(tiles, 50);
+  assert.deepEqual([find.holder('나').id, find.tileOf('가'), find.tileOf('없음')], ['1_0', '0_0', undefined]);
+  assert.deepEqual([find.buildingAt(10, 20), find.buildingAt(90, 0), find.buildingAt(40, 40), find.buildingAt(200, 0)], ['가', '나', undefined, undefined]);
+  assert.deepEqual([find.buildingPoint('나'), find.buildingPoint('없음')], [[90, 8, 0], undefined]);
+  assert.deepEqual(find.buildings(), ['가의 설정']);
+});

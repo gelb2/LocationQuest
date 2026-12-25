@@ -125,6 +125,8 @@ There is one map, and exploration mode and game mode each add their own parts on
 - **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.
 - **Remaining dependencies.** No dependency crosses a mode. `npm run check:fsd` blocks new ones.
 
+While the building editor (`editor=1`) redraws a building, the old tile stays standing. The new tile is built and uploaded in full off screen, then replaces the old one in a single frame. Of the changes that arrive during a build, only the last is built next. The new tile is built on a spare slot kept apart from the map's 16 slots (11 on touch devices) and trades slots with the old tile when it goes up. The spare slot is created on the first change in the editor and does not exist during play. If a tile cannot be drawn, the map sends the editor an empty result and the admin screen says the building could not be drawn. Looking up a building by name or place lives in `world-real/tile-lookup.js`.
+
 ## File Structure
 
 ```text
