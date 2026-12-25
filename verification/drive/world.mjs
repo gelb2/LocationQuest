@@ -172,12 +172,13 @@ const fieldSource = readFileSync(new URL('game-map/src/battle/field.js', root), 
 const feet = new Function('return ' + fieldSource.match(/const feet = (\[.*\]);/)[1])();
 const before = { x: 0, y: 0, z: 0, copy(p) { this.x = p.x; this.y = p.y; this.z = p.z; } };
 // 도하 규칙은 게임의 함수를 그대로 부르고, field.js 안에 있는 두 함수만 글에서 옮긴다.
-const { createFord, fordHeight, fordHold, fordPace, restFord, trackSeats, waterUnder } = await at('game-map/src/battle/ford.js');
+const { createFord, fordHeight, fordHold, fordLean, fordPace, restFord, trackSeats, waterUnder } = await at('game-map/src/battle/ford.js');
 const { supportedHeight } = await at('game-map/src/battle/bridge-route.js');
 field.supportedHeight = supportedHeight;
 const ford = field.ford = createFord();
 export const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
 field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
+field.fordLean = () => fordLean(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y);
 field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
 new Function('field', 'tankRoot', 'mayFord', 'before', 'ford', 'under', `
   ${fieldSource.match(/field\.tankFalls = [\s\S]*?\n  };\n/)[0].replace('late.camShake', '0, field.camShake').replace('late.steeringPolicy.pitchVel', 'field.pitch')}

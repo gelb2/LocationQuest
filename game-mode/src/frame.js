@@ -814,8 +814,9 @@ export function update(ts, dt) {
   }
   if (field.ready) targetGroundY = field.fordHeight(targetGroundY, dt);
   const dry = field.ready && field.ford.wet ? 1 - field.ford.phase : 1;
-  const targetSlopePitch = dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
-  const targetSlopeRoll  = dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
+  const lean = field.ready ? field.fordLean() : undefined;
+  const targetSlopePitch = (lean ? lean.pitch : 0) + dry * -Math.atan2((hFL + hFR) * 0.5 - (hRL + hRR) * 0.5, 6.5);
+  const targetSlopeRoll  = (lean ? lean.roll : 0) + dry * Math.atan2((hFL + hRL) * 0.5 - (hFR + hRR) * 0.5, 7.8);
 
   const suspAlpha = 1 - Math.exp(-dt * 9.5);
   if (typeof tankRoot.userData.surfY !== 'number') {
