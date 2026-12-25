@@ -1,3 +1,4 @@
+import { boxIndex, boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
 import { sections } from './viaducts.js';
@@ -5,6 +6,24 @@ import { sections } from './viaducts.js';
 export const railTop = 1.155;
 export const deckThickness = .82;
 const reach = 3, step = 1; // 고가 끝을 뻗는 길이와 상판과의 높이 차(m)
+
+/** The level of the underside of the lowest bridge deck over a point, or undefined in the open. */
+export function deckUndersides(bridges) {
+  const near = boxIndex(bridges.filter(bridge => Number.isFinite(bridge.deckY)).map(bridge => [...boxOf(bridge), bridge]));
+  return (x, z) => {
+    let low;
+    for (const [, , , , bridge] of near(x, z)) if (!(bridge.deckY - deckThickness >= low) && containsPoint(bridge, [x, z])) low = bridge.deckY - deckThickness;
+    return low;
+  };
+}
+
+/** Takes away the trees whose crown reaches a deck: `undersides` give the level of the underside over a point. */
+export function clearDecks(rows, ...undersides) {
+  for (let at = rows.length; at--;) {
+    const row = rows[at];
+    if (undersides.some(under => under(row.x, row.z) < row.y + row.height + .4)) rows.splice(at, 1);
+  }
+}
 
 const pointAt = (a, b, fraction) => [
   a[0] + (b[0] - a[0]) * fraction,

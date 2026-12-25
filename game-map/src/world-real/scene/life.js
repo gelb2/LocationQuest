@@ -3,7 +3,7 @@
 import { makeBirds } from '../birds.js';
 import { makeGroundCover } from '../ground-cover.js';
 import { pocketFloors } from '../pocket-parks.js';
-import { roadHeight } from '../road-height.js';
+import { roadHeight } from '../../mapped/road-height.js';
 import { trafficSteps } from '../traffic.js';
 import { makeWalkers } from '../walkers.js';
 

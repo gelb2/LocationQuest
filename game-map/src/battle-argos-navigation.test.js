@@ -129,6 +129,22 @@ test('저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최
   assert.ok(lengths[0] < lengths[1] && lengths[1] < lengths[2]);
 });
 
+test('강가 자료를 고쳐도 긴 길 열한 구간의 거리는 그대로다', () => {
+  const zipped = readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url));
+  const raw = decodeRoads(gunzipSync(zipped)), net = cityGraph(raw), [west, north] = raw.grid;
+  const { plans } = argosPlans({ point(lon, lat) {
+    const [x, y] = epsg5186(lon, lat);
+    return [x - west, north - y];
+  } });
+  const stops = plans[2].stops, metres = stops.slice(1).map((stop, i) => {
+    const path = cityRoute(net, stops[i].at, stop.at);
+    return Math.round(path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : 0, 0));
+  });
+  const known = [6097, 2247, 7461, 7294, 7273, 7258, 8039, 3602, 11634, 11328, 7443];
+  assert.equal(metres.length, known.length);
+  metres.forEach((m, i) => assert.ok(Math.abs(m - known[i]) <= 10, `${stops[i].id} → ${stops[i + 1].id} ${known[i]}m → ${m}m`));
+});
+
 test('지나가는 곳은 도로에서 반경에 처음 닿는 곳까지 잇는다', () => {
   assert.deepEqual(routeToRadius([[0, 0], [100, 0], [200, 0]], [0, 0], [94, 0], 30), [[0, 0], [65, 0]]);
   assert.deepEqual(routeToRadius([[0, 0], [100, 0]], [30, 0], [40, 0], 30), [[30, 0]]);
