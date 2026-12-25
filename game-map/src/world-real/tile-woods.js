@@ -27,7 +27,6 @@ export function* tileWoodSteps(group, tile, { woods, plazas, pockets, blocked, s
   const planting = makeTrees(group, renderer, rows, kit);
   tile.lifetime.push(planting.dispose);
   tile.leafAt = crownIndex(rows);
-  tile.trunks = rows.map(({ x, z }) => ({ x, z }));
   tile.planting = planting;
   return planting;
 }
