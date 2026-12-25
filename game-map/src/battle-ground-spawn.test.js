@@ -187,3 +187,15 @@ test('높은 다리 밑의 강물 위에는 나오지 않고, 물을 받치는 �
   assert.equal(over(20), 0);
   assert.ok(over(1) > 0);
 });
+test('로딩을 그만두고 바로 다시 들어와도, 앞서 시작한 준비가 끝난 뒤에 전투를 연다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  stage(t, { answers: n => n > 1 });
+  let over = false;
+  field.rehearseSpawns(async work => work());
+  const second = field.rehearseSpawns(async work => work()).then(() => { over = true; });
+  for (let i = 0; i < 50; i++) await Promise.resolve();
+  assert.equal(over, false);
+  t.mock.timers.tick(5000);
+  await second;
+  assert.equal(field.roadsReady(), false);
+});
