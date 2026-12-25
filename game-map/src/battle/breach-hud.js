@@ -1,15 +1,14 @@
 // 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
-// 타격 단추와 숫자 키, 지면 조준. 조준 원은 게임 화면을 다 그린 뒤의 선(ink.js)에 함께 그려 물체와 드로우콜을 더하지 않는다.
+// 타격 단추와 숫자 키, 지면 고르기. 고르는 동안의 안내는 전차 위 말풍선이 한다(argos/log.js).
 import { Vector3 } from 'three';
-import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
+import { boxOf } from '../../../game-mode/src/landscape.js';
 import { strikes } from './breach.js';
 import { icon } from '../shared/icons.js';
 import { relabel } from '../shared/copy/index.js';
-import { ink } from './ink.js';
 import { breachStep, breachText } from './breach-label.js';
 
-const reach = 320, corners = 48, tapMoves = 10;
-const spot = new Vector3(), ray = new Vector3(), point = new Vector3(), origin = new Vector3();
+const reach = 320, tapMoves = 10;
+const spot = new Vector3(), ray = new Vector3(), origin = new Vector3();
 const digits = strikes.map((_, i) => 'Digit' + (i + 1));
 
 /** 화면의 한 점(-1~1)이 닿는 지면. 하늘이나 320m 밖이면 false 다. 건물에 닿으면 그 자리의 땅이다. */
@@ -37,7 +36,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
   const meter = root.querySelector('.breach-gauge'), number = meter.querySelector('span');
   const shownText = strikes.map(() => ''), shownState = new Int8Array(strikes.length).fill(-1);
   let label = '', step = -1, since = 0;
-  let shown = -1, any = false, x = 0, y = 0, placed = false, over = false, finger, fromX = 0, fromY = 0, touching = 0, swallow = false;
+  let shown = -1, any = false, x = 0, y = 0, finger, fromX = 0, fromY = 0, touching = 0, swallow = false;
 
   /** 타격 단추를 펴고 접는다. 접으면 조준하던 타격은 취소한다. */
   function unfold(open) {
@@ -77,7 +76,6 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
     const box = boxOf(canvas);
     x = (event.clientX - box.left) / box.width * 2 - 1;
     y = 1 - (event.clientY - box.top) / box.height * 2;
-    placed = true;
   }
   const take = event => { event.preventDefault(); event.stopImmediatePropagation(); };
   // 조준하는 동안 지도를 누르면 발동이다. 한 손가락을 끌거나 두 손가락을 쓰면 시점 조작으로 넘긴다.
@@ -96,8 +94,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
     fromX = event.clientX; fromY = event.clientY;
   }, { capture: true, signal });
   addEventListener('pointermove', event => {
-    if (event.pointerType !== 'touch') { aimAt(event); over = event.target === canvas; }
-    else if (event.pointerId === finger && Math.hypot(event.clientX - fromX, event.clientY - fromY) > tapMoves) finger = undefined;
+    if (event.pointerId === finger && Math.hypot(event.clientX - fromX, event.clientY - fromY) > tapMoves) finger = undefined;
   }, { capture: true, passive: true, signal });
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, event => {
     if (event.pointerType !== 'touch') { if (swallow && event.target === canvas) event.stopImmediatePropagation(); return; }
@@ -111,24 +108,6 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
 
   function shoot() { if (breach.aiming >= 0 && groundUnder(field, camera, x, y, spot)) breach.fire(spot); }
 
-  /** 지면에 붙은 얇은 원 하나. 터치는 짚기 전까지 화면 가운데를 가리킨다. */
-  function ring() {
-    if (document.body.dataset.input === 'touch') { x = y = 0; }
-    else if (!placed || !over) return;
-    if (!groundUnder(field, camera, x, y, spot)) return;
-    const { radius } = breach, wide = screenWidth() / 2, tall = screenHeight() / 2;
-    ink.pen('#ffa24a', 1.5, .95);
-    let open = false;
-    for (let i = 0; i <= corners; i++) {
-      const turn = i / corners * Math.PI * 2, px = spot.x + Math.cos(turn) * radius, pz = spot.z + Math.sin(turn) * radius;
-      point.set(px, field.land(px, pz) + .3, pz).applyMatrix4(camera.matrixWorldInverse);
-      if (point.z > -1) { open = false; continue; }
-      point.applyMatrix4(camera.projectionMatrix);
-      const sx = (point.x + 1) * wide, sy = (1 - point.y) * tall;
-      if (open) ink.lineTo(sx, sy);
-      else { ink.moveTo(sx, sy); open = true; }
-    }
-  }
   return {
     /** 전투에 들어올 때마다 접힌 채로 시작한다. */
     show(on) { root.hidden = !on; unfold(false); },
@@ -163,7 +142,6 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
         if (text !== shownText[i]) costs[i].textContent = shownText[i] = text;
       }
       if (live !== any) root.toggleAttribute('data-live', any = live);
-      if (breach.aiming >= 0) ring();
     },
     dispose() { scope.abort(); root.hidden = true; root.replaceChildren(); },
   };

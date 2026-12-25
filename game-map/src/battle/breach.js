@@ -8,12 +8,15 @@ export const strikes = [
   { name: 'cruiseSalvo', label: '순항 미사일 살보', cost: 75 },
   { name: 'rodsFromGod', label: '신의 지팡이', cost: 25 },
 ];
+/** 타격의 말풍선, 무전, 강하가 잇따르는 간격(초). */
+export const beat = .25;
 /** 게이지 충전량(%). `damage` 는 적 한 기의 체력을 0까지 깎았을 때의 합이다. */
 export const charge = { kill: { heavy: 1, light: .5, air: 1, jet: 1 }, damage: .2, scan: 10 };
 
 export const breachTally = () => ({ escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 });
 const key = 'lq:breach';
 
+/** `strike(name, picked)` 는 발동할 때마다 부른다. `picked` 는 지면을 골라 발동했는지다. */
 export function openBreach({ field, records, strike = () => {} }) {
   let gauge = 0, aiming = -1;
   const runs = strikes.map(() => null);
@@ -31,14 +34,13 @@ export function openBreach({ field, records, strike = () => {} }) {
     if (!ready(i) || runs[i].run(point) === false) return false;
     set(gauge - cost);
     field.stats.breachUsed[name]++;
-    strike(name);
+    strike(name, Boolean(point));
     return true;
   }
   const breach = field.breach = {
     get gauge() { return gauge; },
     /** 지면을 고르는 중인 차례. 아니면 -1. */
     get aiming() { return aiming; },
-    get radius() { return aiming < 0 ? 0 : runs[aiming].radius; },
     ready,
     built: i => Boolean(runs[i]),
     /** 발동 중인 타격의 남은 시간(초). */

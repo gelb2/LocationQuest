@@ -722,6 +722,8 @@ export const argos = {
   },
   // 수동 전술 지정 타격. 알림은 말풍선, turned 는 피아식별 반전의 무전이다.
   breach: {
+    // 떨어뜨릴 자리를 고르는 동안의 말풍선
+    aim: '낙하지점 지정대기 - 선택 좌표 반경 소거',
     notes: {
       iffSpoof: 'Breach — 다국적군 연합 공중통제망(IFF Mode-5) 피아식별 테이블 반전',
       escortDeploy: 'Breach — 러시아 항공우주군 비밀 궤도기지 몰로트 암호통신 돌파. 무인강습전차 강하 프로토콜 강제 활성화',

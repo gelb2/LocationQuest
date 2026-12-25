@@ -673,6 +673,18 @@
    "required": []
   },
   {
+   "key": "aim",
+   "label": "기종: aim",
+   "group": "로그에 들어가는 이름",
+   "when": "격파 줄 안",
+   "where": "name",
+   "shape": "line",
+   "mode": "one",
+   "whole": true,
+   "tokens": [],
+   "required": []
+  },
+  {
    "key": "note_iffSpoof",
    "label": "피아식별 반전 알림",
    "group": "브리치",

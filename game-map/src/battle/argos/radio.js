@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 방송. 시간표의 뉴스, 길을 간 만큼 나오는 뉴스, 장소·단계의 방송, 전투 무전을 한 번에 하나씩 띄운다.
-// 순위는 말풍선과 짝인 방송, 뉴스, 단계 해설, 타격 무전, 급한 전투 무전, 일반 전투 무전이다. 앞의 셋은 떠 있는 전투 무전을 닫고 들어간다.
+// 순위는 말풍선과 짝인 방송, 뉴스, 단계 해설, 이어지는 타격 무전, 급한 전투 무전, 일반 전투 무전이다. 앞의 셋은 떠 있는 전투 무전을 닫고 들어간다.
+// 플레이어가 부른 타격의 말풍선과 짝인 무전은 떠 있는 뉴스도 닫고 들어가고, 닫힌 뉴스는 그 뒤에 처음부터 다시 나온다.
 import rules from './rules.json' with { type: 'json' };
 import { letterPace } from '../../shared/copy/index.js';
 import { remember } from '../copy/ticker.js';
@@ -12,7 +13,7 @@ const shortestHold = 1600, reading = { combat: 22, broadcast: 60 };
 
 export function argosRadio({ ticker, state, persist, random, view, now, combat, log, replies }) {
   const global = [];
-  let newsStart = 0, nextNews = 0, lastGlobal = -Infinity, activeRadio, interrupt, silenced = false;
+  let newsStart = 0, nextNews = 0, lastGlobal = -Infinity, activeRadio, held, interrupt, silenced = false;
   /** 상황의 묶음에서 하나를 고른다. 이미 올랐거나 이번에 나왔으면 고르지 않는다. */
   function chooseRadio(situation) {
     if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation) return;
@@ -37,7 +38,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   /** 말풍선 차례가 부른다. 떠 있는 전투 무전은 닫고 들어가고, 다른 방송이 떠 있으면 말풍선도 기다린다.
    * 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
   const cue = item => () => {
-    if ((activeRadio && !yields()) || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
+    if ((activeRadio && !yields()) || held || combat.paired || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
     if (activeRadio) drop();
     air(item);
     return true;
@@ -87,6 +88,9 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   }
   const broadcastDue = () => timely() || progressed() || staged() >= 0;
   function takeRadio() {
+    // 짝 무전이 말풍선을 기다리는 동안에는 새 방송을 열지 않는다.
+    if (combat.paired) return combat.takePair();
+    if (held) { const item = held; held = undefined; return item; }
     if (timely()) {
       const item = ticker.timeline[nextNews++];
       // 워싱턴은 화면이 깨진 뒤에 닫았으면 원문을 다시 들려준다.
@@ -118,7 +122,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
     if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
     view.radioOpen(channel, text);
-    if (words.log) log.read(aside(() => [ticker.words(item)?.log ?? words.log], { urgent: true }));
+    if (words.log && !item.again) log.read(aside(() => [ticker.words(item)?.log ?? words.log], { urgent: true }));
     return true;
   }
   /** 기록 화면의 갈래. 시각과 진행률에 나오는 방송은 뉴스, 전투와 타격에 딸린 것은 전투 무전, 장소·물·단계의 방송은 작전 로그다. */
@@ -136,6 +140,15 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     view.radioOpen(words.channel, words.text);
   }
   function stepRadio() {
+    const { paired } = combat;
+    if (paired && activeRadio && activeRadio.pair !== paired) {
+      const item = combat.takePair();
+      if (item) {
+        if (activeRadio.trigger === undefined) held = { ...activeRadio, again: true };
+        drop();
+        air(item);
+      }
+    }
     if (interrupt && now() >= interrupt.at) { log.read(aside(interrupt.lines, { urgent: true })); interrupt = undefined; }
     // 뉴스와 단계 해설은 떠 있는 전투 무전을 닫고 들어가고, 급한 무전은 일반 전투 무전만 닫는다.
     if (activeRadio && yields() && now() - activeRadio.at < activeRadio.end && (broadcastDue() || (!activeRadio.override && combat.urgent()))) drop();
@@ -192,7 +205,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       if (fresh) {
         state.heard.clear(); state.washingtonPending = false;
         if (activeRadio) view.radioClose();
-        activeRadio = interrupt = undefined;
+        activeRadio = held = interrupt = undefined;
         global.length = 0;
         silenced = false;
         lastGlobal = -Infinity;

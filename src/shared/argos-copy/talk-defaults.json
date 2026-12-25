@@ -5240,6 +5240,21 @@
   ]
  },
  {
+  "id": "talk.aim",
+  "slot": "aim",
+  "blocks": [
+   {
+    "kind": "line",
+    "text": {
+     "ko": "낙하지점 지정대기 - 선택 좌표 반경 소거",
+     "en": "Awaiting impact point - radius around selected coordinates will be erased",
+     "ja": "落下地点 指定待機 - 選択座標の半径を消去",
+     "de": "Warte auf Einschlagpunkt - Radius um gewählte Koordinaten wird ausgelöscht"
+    }
+   }
+  ]
+ },
+ {
   "id": "talk.note_iffSpoof",
   "slot": "note_iffSpoof",
   "blocks": [

@@ -4,6 +4,7 @@ import rules from './rules.json' with { type: 'json' };
 import { fill } from '../../shared/copy/index.js';
 import { landsKept, maskOf, remember } from '../copy/ticker.js';
 import { read } from './phrases.js';
+import { beat } from '../breach.js';
 
 const combat = new Map(rules.combat.map(item => [item.trigger, item]));
 // 이 시간 안에 이만큼 격파하거나 맞으면 한 번 울리고 처음부터 다시 센다.
@@ -14,15 +15,19 @@ export function combatRadio(ticker, state, random, now) {
   // 최근 전투 무전의 나라. 상황을 가리지 않고 하나다.
   const recentLands = new Array(landsKept).fill(0);
   const fallen = new Float64Array(wipe.kills), fallenLands = new Array(wipe.kills).fill(undefined), struckAt = new Float64Array(ricochet.hits);
-  let lastUrgent = -Infinity, lastOrdinary = -Infinity, engaged = false, falls = 0, hits = 0;
+  // `cueing` 은 발동 말풍선이 아직 열리지 않았다는 뜻이고, `opened` 는 열린 시각이다. 짝 무전은 그 `beat` 뒤에 나간다.
+  let lastUrgent = -Infinity, lastOrdinary = -Infinity, engaged = false, falls = 0, hits = 0, pairs = 0, cueing = false, opened = -Infinity;
   /** 타격에 딸린 무전. 급한 전투 무전과 같은 차례를 쓰고, 기다리던 앞 무전은 새것으로 바꾼다. */
-  function strikeRadio(lines, values, ...countries) {
+  function strikeRadio(lines, values, ...countries) { queueStrike(undefined, lines, values, countries); }
+  /** 발동 알림의 말풍선과 짝인 무전. 말풍선이 열리고 `beat` 뒤에 떠 있는 방송을 닫고 나간다. */
+  function pairRadio(lines, values, ...countries) { queueStrike(++pairs, lines, values, countries); }
+  function queueStrike(pair, lines, values, countries) {
     for (let i = combatQueue.length - 1; i >= 0; i--) if (combatQueue[i].words) combatQueue.splice(i, 1);
     const words = i => () => {
       const said = read(lines)[i], known = read(values);
       return said ? { channel: fill(said[0], known), text: fill(said[1], known) } : null;
     };
-    for (let i = read(lines).length - 1; i >= 0; i--) combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', mask: maskOf(countries), words: words(i) });
+    for (let i = read(lines).length - 1; i >= 0; i--) combatQueue.unshift({ trigger: 'BREACH', override: true, said: 'BREACH', pair, mask: maskOf(countries), words: words(i) });
   }
   function combatEvent(trigger, land) {
     const event = combat.get(trigger);
@@ -74,7 +79,14 @@ export function combatRadio(ticker, state, random, now) {
     return -1;
   }
   return {
-    event: combatEvent, strike: strikeRadio, killed, struck,
+    event: combatEvent, strike: strikeRadio, pair: pairRadio, killed, struck,
+    /** 기다리는 짝 무전의 번호. 없으면 undefined. 줄의 맨 앞에 선다. */
+    get paired() { return combatQueue[0]?.pair; },
+    /** 발동 말풍선을 줄에 세웠다. */
+    cue() { cueing = true; },
+    /** 그 말풍선이 열렸거나, 열 말풍선이 없다. */
+    lead() { if (cueing) { cueing = false; opened = now(); } },
+    takePair() { if (combatQueue[0]?.pair && !cueing && now() - opened >= beat * 1000) return combatQueue.shift(); },
     urgent: () => urgentAt() >= 0,
     takeUrgent() { const at = urgentAt(); if (at >= 0) return combatQueue.splice(at, 1)[0]; },
     /** 간격이 지난 일반 무전 가운데 앞 순위의 것. */
@@ -92,6 +104,6 @@ export function combatRadio(ticker, state, random, now) {
       if (!item.override) lastOrdinary = now(); else if (!item.words) lastUrgent = now();
       remember(recentLands, item.mask);
     },
-    clear() { combatQueue.length = 0; engaged = false; lastUrgent = lastOrdinary = -Infinity; falls = hits = 0; recentLands.fill(0); },
+    clear() { combatQueue.length = 0; cueing = false; engaged = false; lastUrgent = lastOrdinary = -Infinity; falls = hits = 0; recentLands.fill(0); },
   };
 }

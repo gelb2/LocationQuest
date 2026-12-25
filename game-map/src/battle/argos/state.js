@@ -12,6 +12,7 @@ import { argosRadio } from './radio.js';
 import { nameReplies } from './replies.js';
 import { keepArgos, nonnegative } from './saved.js';
 import { unreadRecords } from './unread.js';
+import { beat } from '../breach.js';
 
 // 주행거리는 이만큼 갈 때마다 저장에 올린다.
 const savedMetres = 100;
@@ -33,10 +34,17 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
 
   const { place, loop, district, water, routeSelected } = journey, { canFinish, approachSillim } = chapters, { fieldLog, hostileUnit } = log;
   return {
-    state, canFinish, place, approachSillim, loop, district, water, routeSelected, combat: combat.event, strikeRadio: combat.strike, struck: combat.struck, fieldLog, hostileUnit,
+    state, canFinish, place, approachSillim, loop, district, water, routeSelected, combat: combat.event, strikeRadio: combat.strike, pairRadio: combat.pair, struck: combat.struck, fieldLog, hostileUnit,
     prime: ticker.prime, persist, unread,
     /** 타격 발동 알림. 읽던 말풍선을 멈추고 끼어든다. */
     notice(write) { const line = later(write); log.read(aside(() => [read(line) ?? ''], { urgent: true })); },
+    /** 타격의 발동 알림. 짝인 무전(`pairRadio`)은 이 말풍선이 열리고 0.25초 뒤에 나간다. 자리를 골라 부른 타격은 안내가 사라진 것이 보이게 같은 시간을 비운다. */
+    launched(write, picked) {
+      const line = later(write);
+      combat.cue();
+      log.read(aside(() => [read(line) ?? ''], { urgent: true, first: true, wait: picked ? beat * 1000 : 0, opened: combat.lead, read: combat.lead }));
+    },
+    aim: log.aim,
     travel(metres) {
       if (!(metres > 0 && Number.isFinite(metres))) return;
       const before = state.driven;
@@ -60,6 +68,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
       chapters.clear(fresh);
       memories.clear();
       log.clear(fresh);
+      combat.lead();
       if (fresh) { replies.clear(); combat.clear(); state.driven = state.kills = savedAt = 0; }
       radio.clear(fresh);
       if (fresh || resortie) { radio.newRoute(); radio.measure(0); }
@@ -80,7 +89,7 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     },
     /** reading 이면 화면을 덮은 글을 읽는 중이라 말풍선은 그 줄에서 기다린다. */
     step(at, reading = false) { time = at; radio.step(); log.step(recall); log.speak(reading); },
-    hush() { log.hush(); },
+    hush() { log.hush(); combat.lead(); },
     /** 언어를 바꾸면 떠 있는 방송과 말풍선을 새 언어로 이어 보인다. */
     retell() { radio.retell(); log.retell(); },
   };
