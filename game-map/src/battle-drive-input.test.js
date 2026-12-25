@@ -59,7 +59,7 @@ const stubs = new Map([
 const url = source => 'data:text/javascript,' + encodeURIComponent(source);
 const fixture = registerHooks({
   resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/battle/crumble.js') && stubs.has(id)) return { shortCircuit: true, url: url(stubs.get(id)) };
+    if (/\/battle\/crumble[\w-]*\.js$/.test(context.parentURL) && stubs.has(id)) return { shortCircuit: true, url: url(stubs.get(id)) };
     return next(id, context);
   },
 });

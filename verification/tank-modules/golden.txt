@@ -1,0 +1,408 @@
+buildAutocannon30Module 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+buildAutocannon30Module 1 ← 0 | Mesh darkSteelMat [0,0.08,0,0,0,0,1,1,1] 그림자 도형 0 06c56f2b0f
+buildAutocannon30Module 2 ← 0 | Group  [0,0.16,0,0,0,0,1,1,1]
+buildAutocannon30Module 3 ← 2 | Mesh darkSteelMat [0,0.02,0,0,0,0,1,1,1] 그림자 도형 1 20926353ce
+buildAutocannon30Module 4 ← 2 | Mesh armorMat [0,0.14,-0.16,0,0,0,1,1,1] 그림자 받음 도형 2 f1ddaa17af
+buildAutocannon30Module 5 ← 2 | Mesh armorMat [0,0.44,-0.7,0,0,0,1,1,1] 그림자 도형 3 a06e8f2831
+buildAutocannon30Module 6 ← 2 | Mesh darkSteelMat [-0.34,0.73,-0.7,0,0,0,1,1,1] 그림자 도형 4 8117af7b48
+buildAutocannon30Module 7 ← 2 | Mesh darkSteelMat [-0.38,0.94,-0.72,0,0,0,1,1,1] 도형 5 a09f4e0d1a
+buildAutocannon30Module 8 ← 2 | Mesh armorMat [-0.52,0.54,0,0,0,0,1,1,1] 그림자 도형 6 c8a64581d6
+buildAutocannon30Module 9 ← 2 | Mesh darkSteelMat [-0.53,0.78,0.02,0,0,1.5708,1,1,1] 그림자 도형 7 4b3c08fe59
+buildAutocannon30Module 10 ← 2 | Mesh appliqueMat [-0.82,0.5,-0.1,0,0,0,1,1,1] 그림자 받음 도형 8 7f37ddb37c
+buildAutocannon30Module 11 ← 2 | Mesh darkSteelMat [-0.62,0.18,-0.1,0,0,0,1,1,1] 그림자 도형 9 bed3462196
+buildAutocannon30Module 12 ← 2 | Mesh darkSteelMat [-0.82,0.86,-0.1,0,0,0,1,1,1] 그림자 도형 10 d37330cb1c
+buildAutocannon30Module 13 ← 2 | Mesh darkSteelMat [-1.065,0.5,-0.34,0,0,0,1,1,1] 도형 11 ee73f88c99
+buildAutocannon30Module 14 ← 2 | Mesh darkSteelMat [-1.065,0.5,0.16,0,0,0,1,1,1] 도형 12 ee73f88c99
+buildAutocannon30Module 15 ← 2 | Mesh darkSteelMat [-0.72,0.86,0.02,0,0,0,1,1,1] 그림자 도형 13 104a7e3dd1
+buildAutocannon30Module 16 ← 2 | Mesh appliqueMat [-0.58,0.85,0.02,0,0,-0.24,1,1,1] 그림자 도형 14 6f37cd8e77
+buildAutocannon30Module 17 ← 2 | Mesh gunMetalMat [-0.5,0.8308,0.02,0,0,-0.24,1,1,1] 도형 15 e646b78b34
+buildAutocannon30Module 18 ← 2 | Mesh gunMetalMat [-0.58,0.85,0.02,0,0,-0.24,1,1,1] 도형 16 e646b78b34
+buildAutocannon30Module 19 ← 2 | Mesh gunMetalMat [-0.66,0.8692,0.02,0,0,-0.24,1,1,1] 도형 17 e646b78b34
+buildAutocannon30Module 20 ← 2 | Mesh armorMat [0.52,0.54,0,0,0,0,1,1,1] 그림자 도형 18 c8a64581d6
+buildAutocannon30Module 21 ← 2 | Mesh darkSteelMat [0.53,0.78,0.02,0,0,1.5708,1,1,1] 그림자 도형 19 4b3c08fe59
+buildAutocannon30Module 22 ← 2 | Mesh appliqueMat [0.82,0.5,-0.1,0,0,0,1,1,1] 그림자 받음 도형 20 7f37ddb37c
+buildAutocannon30Module 23 ← 2 | Mesh darkSteelMat [0.62,0.18,-0.1,0,0,0,1,1,1] 그림자 도형 21 bed3462196
+buildAutocannon30Module 24 ← 2 | Mesh darkSteelMat [0.82,0.86,-0.1,0,0,0,1,1,1] 그림자 도형 22 d37330cb1c
+buildAutocannon30Module 25 ← 2 | Mesh darkSteelMat [1.065,0.5,-0.34,0,0,0,1,1,1] 도형 23 ee73f88c99
+buildAutocannon30Module 26 ← 2 | Mesh darkSteelMat [1.065,0.5,0.16,0,0,0,1,1,1] 도형 24 ee73f88c99
+buildAutocannon30Module 27 ← 2 | Mesh darkSteelMat [0.72,0.86,0.02,0,0,0,1,1,1] 그림자 도형 25 104a7e3dd1
+buildAutocannon30Module 28 ← 2 | Mesh appliqueMat [0.58,0.85,0.02,0,0,0.24,1,1,1] 그림자 도형 26 6f37cd8e77
+buildAutocannon30Module 29 ← 2 | Mesh gunMetalMat [0.5,0.8308,0.02,0,0,0.24,1,1,1] 도형 27 e646b78b34
+buildAutocannon30Module 30 ← 2 | Mesh gunMetalMat [0.58,0.85,0.02,0,0,0.24,1,1,1] 도형 28 e646b78b34
+buildAutocannon30Module 31 ← 2 | Mesh gunMetalMat [0.66,0.8692,0.02,0,0,0.24,1,1,1] 도형 29 e646b78b34
+buildAutocannon30Module 32 ← 2 | Mesh darkSteelMat [0.74,0.92,-0.36,0,0,0,1,1,1] 그림자 도형 30 763112fafa
+buildAutocannon30Module 33 ← 2 | Mesh darkSteelMat [0.74,1.1,-0.36,0,0,0,1,1,1] 그림자 받음 도형 31 c6ee6745e8
+buildAutocannon30Module 34 ← 2 | Mesh darkSteelMat [0.74,1.23,-0.12,0,0,0,1,1,1] 도형 32 17e617f678
+buildAutocannon30Module 35 ← 2 | Mesh glowAmberMat [0.7,1.1,-0.135,0,0,0,1,1,1] 도형 33 19c32145f5
+buildAutocannon30Module 36 ← 2 | Mesh glowTealMat [0.84,1.11,-0.135,0,0,0,1,1,1] 도형 34 111b98d0e3
+buildAutocannon30Module 37 ← 2 | Group  [0,0.78,0.02,0,0,0,1,1,1]
+buildAutocannon30Module 38 ← 37 | Mesh darkSteelMat [0,0,0,0,0,1.5708,1,1,1] 그림자 도형 35 6bc8f2b874
+buildAutocannon30Module 39 ← 37 | Mesh armorMat [0,0,-0.01,0,0,0,1,1,1] 그림자 받음 도형 36 0a74a17a24
+buildAutocannon30Module 40 ← 37 | Mesh appliqueMat [0,0.02,1.04,0,0,0,1,1,1] 그림자 도형 37 75cf399be7
+buildAutocannon30Module 41 ← 37 | Mesh darkSteelMat [0,-0.16,0.96,0,0,0,1,1,1] 도형 38 4ac9f63cde
+buildAutocannon30Module 42 ← 37 | Mesh darkSteelMat [-0.25,0.14,0,0,0,0,1,1,1] 그림자 도형 39 b480d8c26b
+buildAutocannon30Module 43 ← 37 | Mesh darkSteelMat [-0.25,0.02,-0.41,1.5708,0,0,1,1,1] 그림자 도형 40 afd69fe7f6
+buildAutocannon30Module 44 ← 37 | Mesh darkSteelMat [-0.25,-0.19,-0.06,0,0,0,1,1,1] 도형 41 c62eef5cf5
+buildAutocannon30Module 45 ← 37 | Mesh darkSteelMat [-0.25,0.02,0.78,1.5708,0,0,1,1,1] 그림자 도형 42 328be4dcf2
+buildAutocannon30Module 46 ← 37 | Mesh darkSteelMat [-0.25,0.02,0.62,1.5708,0,0,1,1,1] 그림자 도형 43 26f716f45d
+buildAutocannon30Module 47 ← 37 | Mesh appliqueMat [-0.25,0.02,1.04,1.5708,0,0,1,1,1] 그림자 도형 44 26f716f45d
+buildAutocannon30Module 48 ← 37 | Mesh gunMetalMat [-0.25,-0.16,0.7,1.5708,0,0,1,1,1] 그림자 도형 45 b9693ef61d
+buildAutocannon30Module 49 ← 37 | Group  [0,0,0,0,0,0,1,1,1]
+buildAutocannon30Module 50 ← 49 | Mesh gunMetalMat [-0.25,0.02,1.54,1.5708,0,0,1,1,1] 그림자 도형 46 46a9670a6e
+buildAutocannon30Module 51 ← 49 | Mesh darkSteelMat [-0.25,0.02,1.36,1.5708,0,0,1,1,1] 그림자 도형 47 ed67d2c354
+buildAutocannon30Module 52 ← 49 | Group  [-0.25,0.02,2.26,0,0,0,1,1,1]
+buildAutocannon30Module 53 ← 52 | Mesh gunMetalMat [0,0,0,1.5708,0,0,1,1,1] 그림자 도형 48 ffb5b46248
+buildAutocannon30Module 54 ← 52 | Mesh darkSteelMat [0,0,0.06,0,0,0,1,1,1] 그림자 도형 49 94eb183a82
+buildAutocannon30Module 55 ← 52 | Mesh darkSteelMat [0,-0.092,0.245,0,0,0,1,1,1] 그림자 도형 50 12d8443209
+buildAutocannon30Module 56 ← 52 | Mesh darkSteelMat [0,0.092,0.245,0,0,0,1,1,1] 그림자 도형 51 12d8443209
+buildAutocannon30Module 57 ← 52 | Mesh darkSteelMat [0,0,0.195,0,0,0,1,1,1] 그림자 도형 52 3ccdd6b265
+buildAutocannon30Module 58 ← 52 | Mesh darkSteelMat [0,0,0.31,0,0,0,1,1,1] 그림자 도형 53 3ccdd6b265
+buildAutocannon30Module 59 ← 52 | Mesh darkSteelMat [0,0,0.425,0,0,0,1,1,1] 그림자 도형 54 573f47969e
+buildAutocannon30Module 60 ← 52 | Mesh gunMetalMat [0,0,0.46,1.5708,0,0,1,1,1] 도형 55 e575569907
+buildAutocannon30Module 61 ← 37 | Mesh darkSteelMat [0.25,0.14,0,0,0,0,1,1,1] 그림자 도형 56 b480d8c26b
+buildAutocannon30Module 62 ← 37 | Mesh darkSteelMat [0.25,0.02,-0.41,1.5708,0,0,1,1,1] 그림자 도형 57 afd69fe7f6
+buildAutocannon30Module 63 ← 37 | Mesh darkSteelMat [0.25,-0.19,-0.06,0,0,0,1,1,1] 도형 58 c62eef5cf5
+buildAutocannon30Module 64 ← 37 | Mesh darkSteelMat [0.25,0.02,0.78,1.5708,0,0,1,1,1] 그림자 도형 59 328be4dcf2
+buildAutocannon30Module 65 ← 37 | Mesh darkSteelMat [0.25,0.02,0.62,1.5708,0,0,1,1,1] 그림자 도형 60 26f716f45d
+buildAutocannon30Module 66 ← 37 | Mesh appliqueMat [0.25,0.02,1.04,1.5708,0,0,1,1,1] 그림자 도형 61 26f716f45d
+buildAutocannon30Module 67 ← 37 | Mesh gunMetalMat [0.25,-0.16,0.7,1.5708,0,0,1,1,1] 그림자 도형 62 b9693ef61d
+buildAutocannon30Module 68 ← 37 | Group  [0,0,0,0,0,0,1,1,1]
+buildAutocannon30Module 69 ← 68 | Mesh gunMetalMat [0.25,0.02,1.54,1.5708,0,0,1,1,1] 그림자 도형 63 46a9670a6e
+buildAutocannon30Module 70 ← 68 | Mesh darkSteelMat [0.25,0.02,1.36,1.5708,0,0,1,1,1] 그림자 도형 64 ed67d2c354
+buildAutocannon30Module 71 ← 68 | Group  [0.25,0.02,2.26,0,0,0,1,1,1]
+buildAutocannon30Module 72 ← 71 | Mesh gunMetalMat [0,0,0,1.5708,0,0,1,1,1] 그림자 도형 65 ffb5b46248
+buildAutocannon30Module 73 ← 71 | Mesh darkSteelMat [0,0,0.06,0,0,0,1,1,1] 그림자 도형 66 94eb183a82
+buildAutocannon30Module 74 ← 71 | Mesh darkSteelMat [0,-0.092,0.245,0,0,0,1,1,1] 그림자 도형 67 12d8443209
+buildAutocannon30Module 75 ← 71 | Mesh darkSteelMat [0,0.092,0.245,0,0,0,1,1,1] 그림자 도형 68 12d8443209
+buildAutocannon30Module 76 ← 71 | Mesh darkSteelMat [0,0,0.195,0,0,0,1,1,1] 그림자 도형 69 3ccdd6b265
+buildAutocannon30Module 77 ← 71 | Mesh darkSteelMat [0,0,0.31,0,0,0,1,1,1] 그림자 도형 70 3ccdd6b265
+buildAutocannon30Module 78 ← 71 | Mesh darkSteelMat [0,0,0.425,0,0,0,1,1,1] 그림자 도형 71 573f47969e
+buildAutocannon30Module 79 ← 71 | Mesh gunMetalMat [0,0,0.46,1.5708,0,0,1,1,1] 도형 72 e575569907
+buildAutocannon30Module 값 | {id:autocannon30,label:30mm 쌍열 기관포,head:#2,pitchGrp:#37,spinPart:null,slot:null,barrelGrps:[#49,#68],recoils:[0,0]}
+buildFlak20Module 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+buildFlak20Module 1 ← 0 | Mesh darkSteelMat [0,0.08,0,0,0,0,1,1,1] 그림자 도형 0 06c56f2b0f
+buildFlak20Module 2 ← 0 | Group  [0,0.16,0,0,0,0,1,1,1]
+buildFlak20Module 3 ← 2 | Mesh armorMat [0,0.17,-0.02,0,0,0,1,1,1] 그림자 받음 도형 1 698b0bf5ee
+buildFlak20Module 4 ← 2 | Mesh appliqueMat [0,0.19,-0.58,0,0,0,1,1,1] 그림자 받음 도형 2 7caf6342f2
+buildFlak20Module 5 ← 2 | Mesh armorMat [-0.43,0.55,0.04,0,0,0,1,1,1] 그림자 받음 도형 3 cd96949517
+buildFlak20Module 6 ← 2 | Mesh darkSteelMat [-0.43,0.78,0.04,0,0,1.5708,1,1,1] 그림자 도형 4 4a68c72b8e
+buildFlak20Module 7 ← 2 | Mesh armorMat [0.43,0.55,0.04,0,0,0,1,1,1] 그림자 받음 도형 5 cd96949517
+buildFlak20Module 8 ← 2 | Mesh darkSteelMat [0.43,0.78,0.04,0,0,1.5708,1,1,1] 그림자 도형 6 4a68c72b8e
+buildFlak20Module 9 ← 2 | Group  [0,0.78,0.04,-0.35,0,0,1,1,1]
+buildFlak20Module 10 ← 9 | Mesh armorMat [0,0.02,-0.02,0,0,0,1,1,1] 그림자 받음 도형 7 94518688d9
+buildFlak20Module 11 ← 9 | Mesh darkSteelMat [0,0.02,0.37,0,0,0,1,1,1] 그림자 도형 8 6eadc47785
+buildFlak20Module 12 ← 9 | Mesh darkSteelMat [0,0.02,-0.43,0,0,0,1,1,1] 그림자 도형 9 979ccc8f2b
+buildFlak20Module 13 ← 9 | Mesh darkSteelMat [-0.5,0,0,0,0,1.5708,1,1,1] 도형 10 4c9b2492cd
+buildFlak20Module 14 ← 9 | Mesh appliqueMat [-0.67,0.02,0,0,0,1.5708,1,1,1] 그림자 도형 11 7c6ea468d4
+buildFlak20Module 15 ← 9 | Mesh appliqueMat [-0.67,0.02,0,0,0,1.5708,1,1,1] 도형 12 7ffd0864d5
+buildFlak20Module 16 ← 9 | Mesh darkSteelMat [-0.67,0.02,0,0,0,1.5708,1,1,1] 도형 13 5bfe2a5b5d
+buildFlak20Module 17 ← 9 | Mesh darkSteelMat [-0.46,0.2,0.12,0,0,0,1,1,1] 그림자 도형 14 03cd37f30c
+buildFlak20Module 18 ← 9 | Mesh darkSteelMat [0.5,0,0,0,0,1.5708,1,1,1] 도형 15 4c9b2492cd
+buildFlak20Module 19 ← 9 | Mesh appliqueMat [0.67,0.02,0,0,0,1.5708,1,1,1] 그림자 도형 16 7c6ea468d4
+buildFlak20Module 20 ← 9 | Mesh appliqueMat [0.67,0.02,0,0,0,1.5708,1,1,1] 도형 17 7ffd0864d5
+buildFlak20Module 21 ← 9 | Mesh darkSteelMat [0.67,0.02,0,0,0,1.5708,1,1,1] 도형 18 5bfe2a5b5d
+buildFlak20Module 22 ← 9 | Mesh darkSteelMat [0.46,0.2,0.12,0,0,0,1,1,1] 그림자 도형 19 03cd37f30c
+buildFlak20Module 23 ← 9 | Mesh darkSteelMat [-0.14,0.14,0.68,1.5708,0,0,1,1,1] 그림자 도형 20 0d11c09134
+buildFlak20Module 24 ← 9 | Mesh gunMetalMat [-0.14,0.14,-0.51,1.5708,0,0,1,1,1] 도형 21 8a1bdc7089
+buildFlak20Module 25 ← 9 | Group  [0,0,0,0,0,0,1,1,1]
+buildFlak20Module 26 ← 25 | Mesh gunMetalMat [-0.14,0.14,1.54,1.5708,0,0,1,1,1] 그림자 도형 22 8a407b6d9b
+buildFlak20Module 27 ← 25 | Mesh darkSteelMat [-0.14,0.14,2.28,1.5708,0,0,1,1,1] 도형 23 d0178ee9bc
+buildFlak20Module 28 ← 25 | Mesh darkSteelMat [-0.14,0.14,2.42,1.5708,0,0,1,1,1] 그림자 도형 24 5a60ba84dd
+buildFlak20Module 29 ← 9 | Mesh darkSteelMat [0.14,0.14,0.68,1.5708,0,0,1,1,1] 그림자 도형 25 0d11c09134
+buildFlak20Module 30 ← 9 | Mesh gunMetalMat [0.14,0.14,-0.51,1.5708,0,0,1,1,1] 도형 26 8a1bdc7089
+buildFlak20Module 31 ← 9 | Group  [0,0,0,0,0,0,1,1,1]
+buildFlak20Module 32 ← 31 | Mesh gunMetalMat [0.14,0.14,1.54,1.5708,0,0,1,1,1] 그림자 도형 27 8a407b6d9b
+buildFlak20Module 33 ← 31 | Mesh darkSteelMat [0.14,0.14,2.28,1.5708,0,0,1,1,1] 도형 28 d0178ee9bc
+buildFlak20Module 34 ← 31 | Mesh darkSteelMat [0.14,0.14,2.42,1.5708,0,0,1,1,1] 그림자 도형 29 5a60ba84dd
+buildFlak20Module 35 ← 9 | Mesh darkSteelMat [-0.14,-0.1,0.68,1.5708,0,0,1,1,1] 그림자 도형 30 0d11c09134
+buildFlak20Module 36 ← 9 | Mesh gunMetalMat [-0.14,-0.1,-0.51,1.5708,0,0,1,1,1] 도형 31 8a1bdc7089
+buildFlak20Module 37 ← 9 | Group  [0,0,0,0,0,0,1,1,1]
+buildFlak20Module 38 ← 37 | Mesh gunMetalMat [-0.14,-0.1,1.54,1.5708,0,0,1,1,1] 그림자 도형 32 8a407b6d9b
+buildFlak20Module 39 ← 37 | Mesh darkSteelMat [-0.14,-0.1,2.28,1.5708,0,0,1,1,1] 도형 33 d0178ee9bc
+buildFlak20Module 40 ← 37 | Mesh darkSteelMat [-0.14,-0.1,2.42,1.5708,0,0,1,1,1] 그림자 도형 34 5a60ba84dd
+buildFlak20Module 41 ← 9 | Mesh darkSteelMat [0.14,-0.1,0.68,1.5708,0,0,1,1,1] 그림자 도형 35 0d11c09134
+buildFlak20Module 42 ← 9 | Mesh gunMetalMat [0.14,-0.1,-0.51,1.5708,0,0,1,1,1] 도형 36 8a1bdc7089
+buildFlak20Module 43 ← 9 | Group  [0,0,0,0,0,0,1,1,1]
+buildFlak20Module 44 ← 43 | Mesh gunMetalMat [0.14,-0.1,1.54,1.5708,0,0,1,1,1] 그림자 도형 37 8a407b6d9b
+buildFlak20Module 45 ← 43 | Mesh darkSteelMat [0.14,-0.1,2.28,1.5708,0,0,1,1,1] 도형 38 d0178ee9bc
+buildFlak20Module 46 ← 43 | Mesh darkSteelMat [0.14,-0.1,2.42,1.5708,0,0,1,1,1] 그림자 도형 39 5a60ba84dd
+buildFlak20Module 47 ← 9 | Mesh appliqueMat [0,-0.1,0.9,0,0,0,1,1,1] 도형 40 4e9ef8b99c
+buildFlak20Module 48 ← 9 | Mesh appliqueMat [0,0.14,0.9,0,0,0,1,1,1] 도형 41 4e9ef8b99c
+buildFlak20Module 49 ← 9 | Mesh appliqueMat [-0.14,0.02,0.9,0,0,0,1,1,1] 도형 42 5d39628a4b
+buildFlak20Module 50 ← 9 | Mesh appliqueMat [0.14,0.02,0.9,0,0,0,1,1,1] 도형 43 5d39628a4b
+buildFlak20Module 51 ← 9 | Mesh darkSteelMat [0.2,0.29,-0.04,0,0,0,1,1,1] 도형 44 f326e2435b
+buildFlak20Module 52 ← 9 | Mesh darkSteelMat [0.2,0.42,-0.02,0,0,0,1,1,1] 그림자 받음 도형 45 3cce39148b
+buildFlak20Module 53 ← 9 | Mesh glowTealMat [0.2,0.42,0.165,0,0,0,1,1,1] 도형 46 88a7c99af5
+buildFlak20Module 54 ← 9 | Mesh darkSteelMat [-0.24,0.4,-0.26,0,0,0,1,1,1] 도형 47 afa27ffa00
+buildFlak20Module 값 | {id:flak20,label:20mm 4연장 대공포,head:#2,pitchGrp:#9,spinPart:null,slot:null,barrelGrps:[#25,#31,#37,#43],recoils:[0,0,0,0]}
+buildLOSATModule 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+buildLOSATModule 1 ← 0 | Mesh darkSteelMat [0,0.08,0,0,0,0,1,1,1] 그림자 도형 0 06c56f2b0f
+buildLOSATModule 2 ← 0 | Group  [0,0.16,0,0,0,0,1,1,1]
+buildLOSATModule 3 ← 2 | Mesh armorMat [0,0.14,-0.03,0,0,0,1,1,1] 그림자 받음 도형 1 ff61b61d78
+buildLOSATModule 4 ← 2 | Mesh appliqueMat [0,0.13,0.45,0,0,0,1,1,1] 그림자 도형 2 2da43edc13
+buildLOSATModule 5 ← 2 | Mesh darkSteelMat [0,0.12,-0.51,0,0,0,1,1,1] 도형 3 1c6b816c42
+buildLOSATModule 6 ← 2 | Mesh armorMat [-0.44,0,0,0,0,0,1,1,1] 그림자 도형 4 87a34a1608
+buildLOSATModule 7 ← 2 | Mesh armorMat [0.44,0,0,0,0,0,1,1,1] 그림자 도형 4 87a34a1608
+buildLOSATModule 8 ← 2 | Mesh darkSteelMat [-0.44,0.84,-0.1,0,0,1.5708,1,1,1] 도형 5 33e91c502e
+buildLOSATModule 9 ← 2 | Mesh gunMetalMat [-0.56,0.84,-0.1,0,0,1.5708,1,1,1] 도형 6 092d30c0b6
+buildLOSATModule 10 ← 2 | Mesh darkSteelMat [0.47,0.84,-0.1,0,0,1.5708,1,1,1] 도형 7 715ccd97c7
+buildLOSATModule 11 ← 2 | Mesh gunMetalMat [0.52,0.84,-0.1,0,0,1.5708,1,1,1] 도형 8 90093af489
+buildLOSATModule 12 ← 2 | Mesh appliqueMat [-0.63,0.36,-0.08,0,0,0,1,1,1] 그림자 받음 도형 9 4e5b9a6f6a
+buildLOSATModule 13 ← 2 | Mesh darkSteelMat [-0.56,0.68,-0.1,0,0,0,1,1,1] 도형 10 a065565119
+buildLOSATModule 14 ← 2 | Mesh darkSteelMat [-0.66,0.6,-0.24,0,0,0,1,1,1] 도형 11 c3dfb6cde8
+buildLOSATModule 15 ← 2 | Mesh gunMetalMat [-0.66,0.83,-0.24,0,0,0,1,1,1] 도형 12 931dbc1b48
+buildLOSATModule 16 ← 2 | Group  [0,0.84,-0.1,-0.05,0,0,1,1,1]
+buildLOSATModule 17 ← 16 | Mesh darkSteelMat [0,0,0.28,0,0,0,1,1,1] 도형 13 8143221157
+buildLOSATModule 18 ← 16 | Mesh darkSteelMat [0,0,0.28,0,0,0,1,1,1] 도형 14 c00e3ad353
+buildLOSATModule 19 ← 16 | Mesh appliqueMat [0,0,-0.18,0,0,0,1,1,1] 그림자 받음 도형 15 775608b9a3
+buildLOSATModule 20 ← 16 | Mesh appliqueMat [0,0,0.74,0,0,0,1,1,1] 그림자 받음 도형 16 775608b9a3
+buildLOSATModule 21 ← 16 | Mesh darkSteelMat [-0.35,0,0.28,0,0,0,1,1,1] 도형 17 db6f529ed4
+buildLOSATModule 22 ← 16 | Mesh darkSteelMat [0.35,0,0.28,0,0,0,1,1,1] 도형 18 db6f529ed4
+buildLOSATModule 23 ← 16 | Mesh armorMat [0,0.355,0.28,0,0,0,1,1,1] 그림자 도형 19 f1436fb626
+buildLOSATModule 24 ← 16 | Mesh armorMat [0,0.395,0.28,0,0,0,1,1,1] 도형 20 6fb0da40f6
+buildLOSATModule 25 ← 16 | Mesh darkSteelMat [0,-0.34,0.28,0,0,0,1,1,1] 도형 21 eb2a9a6163
+buildLOSATModule 26 ← 16 | Mesh missileMat [-0.165,0.165,0.28,0,0,0,1,1,1] 그림자 도형 22 3e13932a6c
+buildLOSATModule 27 ← 16 | Mesh darkSteelMat [-0.165,0.165,1.14,0,0,0,1,1,1] 도형 23 ed9c0d8646
+buildLOSATModule 28 ← 16 | Mesh darkSteelMat [-0.165,0.165,1.38,0,0,0,1,1,1] 도형 24 42dc99e3fb
+buildLOSATModule 29 ← 16 | Mesh darkSteelMat [-0.165,0.286,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 30 ← 16 | Mesh darkSteelMat [-0.165,0.044,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 31 ← 16 | Mesh darkSteelMat [-0.286,0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 32 ← 16 | Mesh darkSteelMat [-0.044,0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 33 ← 16 | Mesh darkSteelMat [-0.165,0.165,-0.84,0,0,0,1,1,1] 도형 27 79dcd771fa
+buildLOSATModule 34 ← 16 | Mesh gunMetalMat [-0.165,0.165,-0.92,1.5708,0,0,1,1,1] 도형 28 38236c791b
+buildLOSATModule 35 ← 16 | Mesh darkSteelMat [-0.165,0.165,-0.975,1.5708,0,0,1,1,1] 도형 29 249f7ecc35
+buildLOSATModule 36 ← 16 | Group  [-0.165,0.165,1.49,0,0,0,1,1,1]
+buildLOSATModule 37 ← 36 | Mesh appliqueMat [0,0,0,0,0,0,1,1,1] 도형 30 69e8a00fba
+buildLOSATModule 38 ← 36 | Mesh armorMat [0,0,0.055,0,0,0,1,1,1] 도형 31 c8cc37acb1
+buildLOSATModule 39 ← 36 | Mesh gunMetalMat [0,0,0.082,0,0,-0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 40 ← 36 | Mesh gunMetalMat [0,0,0.082,0,0,0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 41 ← 36 | Mesh gunMetalMat [0,0,0.086,1.5708,0,0,1,1,1] 도형 33 8003333bd7
+buildLOSATModule 42 ← 16 | Mesh missileMat [0.165,0.165,0.28,0,0,0,1,1,1] 그림자 도형 22 3e13932a6c
+buildLOSATModule 43 ← 16 | Mesh darkSteelMat [0.165,0.165,1.14,0,0,0,1,1,1] 도형 23 ed9c0d8646
+buildLOSATModule 44 ← 16 | Mesh darkSteelMat [0.165,0.165,1.38,0,0,0,1,1,1] 도형 24 42dc99e3fb
+buildLOSATModule 45 ← 16 | Mesh darkSteelMat [0.165,0.286,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 46 ← 16 | Mesh darkSteelMat [0.165,0.044,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 47 ← 16 | Mesh darkSteelMat [0.044,0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 48 ← 16 | Mesh darkSteelMat [0.286,0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 49 ← 16 | Mesh darkSteelMat [0.165,0.165,-0.84,0,0,0,1,1,1] 도형 27 79dcd771fa
+buildLOSATModule 50 ← 16 | Mesh gunMetalMat [0.165,0.165,-0.92,1.5708,0,0,1,1,1] 도형 28 38236c791b
+buildLOSATModule 51 ← 16 | Mesh darkSteelMat [0.165,0.165,-0.975,1.5708,0,0,1,1,1] 도형 29 249f7ecc35
+buildLOSATModule 52 ← 16 | Group  [0.165,0.165,1.49,0,0,0,1,1,1]
+buildLOSATModule 53 ← 52 | Mesh appliqueMat [0,0,0,0,0,0,1,1,1] 도형 30 69e8a00fba
+buildLOSATModule 54 ← 52 | Mesh armorMat [0,0,0.055,0,0,0,1,1,1] 도형 31 c8cc37acb1
+buildLOSATModule 55 ← 52 | Mesh gunMetalMat [0,0,0.082,0,0,-0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 56 ← 52 | Mesh gunMetalMat [0,0,0.082,0,0,0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 57 ← 52 | Mesh gunMetalMat [0,0,0.086,1.5708,0,0,1,1,1] 도형 33 8003333bd7
+buildLOSATModule 58 ← 16 | Mesh missileMat [-0.165,-0.165,0.28,0,0,0,1,1,1] 그림자 도형 22 3e13932a6c
+buildLOSATModule 59 ← 16 | Mesh darkSteelMat [-0.165,-0.165,1.14,0,0,0,1,1,1] 도형 23 ed9c0d8646
+buildLOSATModule 60 ← 16 | Mesh darkSteelMat [-0.165,-0.165,1.38,0,0,0,1,1,1] 도형 24 42dc99e3fb
+buildLOSATModule 61 ← 16 | Mesh darkSteelMat [-0.165,-0.044,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 62 ← 16 | Mesh darkSteelMat [-0.165,-0.286,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 63 ← 16 | Mesh darkSteelMat [-0.286,-0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 64 ← 16 | Mesh darkSteelMat [-0.044,-0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 65 ← 16 | Mesh darkSteelMat [-0.165,-0.165,-0.84,0,0,0,1,1,1] 도형 27 79dcd771fa
+buildLOSATModule 66 ← 16 | Mesh gunMetalMat [-0.165,-0.165,-0.92,1.5708,0,0,1,1,1] 도형 28 38236c791b
+buildLOSATModule 67 ← 16 | Mesh darkSteelMat [-0.165,-0.165,-0.975,1.5708,0,0,1,1,1] 도형 29 249f7ecc35
+buildLOSATModule 68 ← 16 | Group  [-0.165,-0.165,1.49,0,0,0,1,1,1]
+buildLOSATModule 69 ← 68 | Mesh appliqueMat [0,0,0,0,0,0,1,1,1] 도형 30 69e8a00fba
+buildLOSATModule 70 ← 68 | Mesh armorMat [0,0,0.055,0,0,0,1,1,1] 도형 31 c8cc37acb1
+buildLOSATModule 71 ← 68 | Mesh gunMetalMat [0,0,0.082,0,0,-0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 72 ← 68 | Mesh gunMetalMat [0,0,0.082,0,0,0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 73 ← 68 | Mesh gunMetalMat [0,0,0.086,1.5708,0,0,1,1,1] 도형 33 8003333bd7
+buildLOSATModule 74 ← 16 | Mesh missileMat [0.165,-0.165,0.28,0,0,0,1,1,1] 그림자 도형 22 3e13932a6c
+buildLOSATModule 75 ← 16 | Mesh darkSteelMat [0.165,-0.165,1.14,0,0,0,1,1,1] 도형 23 ed9c0d8646
+buildLOSATModule 76 ← 16 | Mesh darkSteelMat [0.165,-0.165,1.38,0,0,0,1,1,1] 도형 24 42dc99e3fb
+buildLOSATModule 77 ← 16 | Mesh darkSteelMat [0.165,-0.044,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 78 ← 16 | Mesh darkSteelMat [0.165,-0.286,1.45,0,0,0,1,1,1] 도형 25 0e5dbd46d2
+buildLOSATModule 79 ← 16 | Mesh darkSteelMat [0.044,-0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 80 ← 16 | Mesh darkSteelMat [0.286,-0.165,1.45,0,0,0,1,1,1] 도형 26 70869db62d
+buildLOSATModule 81 ← 16 | Mesh darkSteelMat [0.165,-0.165,-0.84,0,0,0,1,1,1] 도형 27 79dcd771fa
+buildLOSATModule 82 ← 16 | Mesh gunMetalMat [0.165,-0.165,-0.92,1.5708,0,0,1,1,1] 도형 28 38236c791b
+buildLOSATModule 83 ← 16 | Mesh darkSteelMat [0.165,-0.165,-0.975,1.5708,0,0,1,1,1] 도형 29 249f7ecc35
+buildLOSATModule 84 ← 16 | Group  [0.165,-0.165,1.49,0,0,0,1,1,1]
+buildLOSATModule 85 ← 84 | Mesh appliqueMat [0,0,0,0,0,0,1,1,1] 도형 30 69e8a00fba
+buildLOSATModule 86 ← 84 | Mesh armorMat [0,0,0.055,0,0,0,1,1,1] 도형 31 c8cc37acb1
+buildLOSATModule 87 ← 84 | Mesh gunMetalMat [0,0,0.082,0,0,-0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 88 ← 84 | Mesh gunMetalMat [0,0,0.082,0,0,0.7854,1,1,1] 도형 32 9e4ba6fa57
+buildLOSATModule 89 ← 84 | Mesh gunMetalMat [0,0,0.086,1.5708,0,0,1,1,1] 도형 33 8003333bd7
+buildLOSATModule 90 ← 16 | Mesh darkSteelMat [0.58,0,0,0,0,0,1,1,1] 도형 34 11ef0d1be1
+buildLOSATModule 91 ← 16 | Mesh darkSteelMat [0.73,0.02,0.18,0,0,0,1,1,1] 그림자 받음 도형 35 e0da0cf817
+buildLOSATModule 92 ← 16 | Mesh appliqueMat [0.73,0.195,0.49,0,0,0,1,1,1] 도형 36 9a7d120896
+buildLOSATModule 93 ← 16 | Mesh appliqueMat [0.585,0.065,0.49,0,0,0,1,1,1] 도형 37 e32685e68f
+buildLOSATModule 94 ← 16 | Mesh appliqueMat [0.875,0.065,0.49,0,0,0,1,1,1] 도형 38 e32685e68f
+buildLOSATModule 95 ← 16 | Mesh gunMetalMat [0.73,0.02,-0.12,0,0,0,1,1,1] 도형 39 10aa5f5837
+buildLOSATModule 96 ← 16 | Mesh gunMetalMat [0.73,0.09,0.465,0,0,0,1,1,1] 도형 40 279fa86340
+buildLOSATModule 97 ← 16 | Mesh glowAmberMat [0.73,0.09,0.48,0,0,0,1,1,1] 도형 41 a5889a04b2
+buildLOSATModule 98 ← 16 | Mesh gunMetalMat [0.67,-0.06,0.47,1.5708,0,0,1,1,1] 도형 42 981e559b8a
+buildLOSATModule 99 ← 16 | Mesh glowTealMat [0.67,-0.06,0.515,1.5708,0,0,1,1,1] 도형 43 94b97324c8
+buildLOSATModule 100 ← 16 | Mesh gunMetalMat [0.79,-0.06,0.47,1.5708,0,0,1,1,1] 도형 44 6eb4449b0d
+buildLOSATModule 101 ← 16 | Mesh darkSteelMat [0.79,-0.06,0.51,1.5708,0,0,1,1,1] 도형 45 1930cccf06
+buildLOSATModule 값 | {id:losat,label:LOSAT 대전차 미사일,head:#2,pitchGrp:#16,spinPart:null,slot:null}
+buildMLRSModule 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+buildMLRSModule 1 ← 0 | Mesh darkSteelMat [0,0.08,0,0,0,0,1,1,1] 그림자 도형 0 06c56f2b0f
+buildMLRSModule 2 ← 0 | Group  [0,0.16,0,0,0,0,1,1,1]
+buildMLRSModule 3 ← 2 | Mesh armorMat [0,0.16,0.02,0,0,0,1,1,1] 그림자 받음 도형 1 72c27a71bc
+buildMLRSModule 4 ← 2 | Mesh appliqueMat [0,0,0,0,-1.5708,0,1,1,1] 그림자 도형 2 b3c7f2c447
+buildMLRSModule 5 ← 2 | Mesh appliqueMat [0,0.16,-0.52,0,0,0,1,1,1] 그림자 도형 3 86dd9091f3
+buildMLRSModule 6 ← 2 | Mesh armorMat [-0.61,0,0,0,-1.5708,0,1,1,1] 그림자 도형 4 afc47621cf
+buildMLRSModule 7 ← 2 | Mesh darkSteelMat [-0.7,0.68,0.15,1.08246,0,0,1,1,1] 도형 5 cae630059d
+buildMLRSModule 8 ← 2 | Mesh darkSteelMat [-0.72,0.9,-0.22,0,0,1.5708,1,1,1] 그림자 도형 6 b1c8919d05
+buildMLRSModule 9 ← 2 | Mesh darkSteelMat [-0.52,0.9,-0.22,0,0,1.5708,1,1,1] 도형 7 b3713975a6
+buildMLRSModule 10 ← 2 | Mesh armorMat [0.61,0,0,0,-1.5708,0,1,1,1] 그림자 도형 8 afc47621cf
+buildMLRSModule 11 ← 2 | Mesh darkSteelMat [0.7,0.68,0.15,1.08246,0,0,1,1,1] 도형 9 cae630059d
+buildMLRSModule 12 ← 2 | Mesh darkSteelMat [0.72,0.9,-0.22,0,0,1.5708,1,1,1] 그림자 도형 10 b1c8919d05
+buildMLRSModule 13 ← 2 | Mesh darkSteelMat [0.52,0.9,-0.22,0,0,1.5708,1,1,1] 도형 11 b3713975a6
+buildMLRSModule 14 ← 2 | Mesh darkSteelMat [0.75,0.62,-0.06,0,0,0,1,1,1] 도형 12 359a62c06c
+buildMLRSModule 15 ← 2 | Mesh darkSteelMat [0.9,0.65,0.02,0,0,0,1,1,1] 그림자 받음 도형 13 8b4b50f846
+buildMLRSModule 16 ← 2 | Mesh glowAmberMat [0.9,0.69,0.23,0,0,0,1,1,1] 도형 14 5c06f971f9
+buildMLRSModule 17 ← 2 | Mesh glowTealMat [0.9,0.58,0.23,0,0,0,1,1,1] 도형 15 1cc8af64bd
+buildMLRSModule 18 ← 2 | Mesh darkSteelMat [-0.65,1.13,-0.34,0,0,0,1,1,1] 도형 16 135a17d55c
+buildMLRSModule 19 ← 2 | Mesh radomeMat [-0.65,1.34,-0.34,0,0,0,1,1,1] 그림자 도형 17 f1e10c67cf
+buildMLRSModule 20 ← 2 | Mesh glowRedMat [-0.65,1.42,-0.34,0,0,0,1,1,1] 도형 18 bd2551f620
+buildMLRSModule 21 ← 2 | Group  [0,0.9,-0.22,-0.58,0,0,1,1,1]
+buildMLRSModule 22 ← 21 | Mesh armorMat [0,0,0.03,0,0,0,1,1,1] 그림자 받음 도형 19 6eadc4edd7
+buildMLRSModule 23 ← 21 | Mesh appliqueMat [0,0,1.26,0,0,0,1,1,1] 그림자 받음 도형 20 903a9dd9bf
+buildMLRSModule 24 ← 21 | Mesh appliqueMat [0,0,-0.44,0,0,0,1,1,1] 그림자 도형 21 79f8d6519c
+buildMLRSModule 25 ← 21 | Mesh darkSteelMat [-0.49,0,0.41,0,0,0,1,1,1] 그림자 도형 22 8f22d34529
+buildMLRSModule 26 ← 21 | Mesh darkSteelMat [0.49,0,0.41,0,0,0,1,1,1] 그림자 도형 23 8f22d34529
+buildMLRSModule 27 ← 21 | Mesh darkSteelMat [-0.16,0.29,0.41,0,0,0,1,1,1] 도형 24 384bb0d74f
+buildMLRSModule 28 ← 21 | Mesh darkSteelMat [0.16,0.29,0.41,0,0,0,1,1,1] 도형 25 384bb0d74f
+buildMLRSModule 29 ← 21 | Mesh darkSteelMat [-0.28,-0.29,0.68,0,0,0,1,1,1] 도형 26 25123aee9a
+buildMLRSModule 30 ← 21 | Mesh darkSteelMat [-0.28,-0.33,0.58,0,0,0,1,1,1] 도형 27 bd9017529d
+buildMLRSModule 31 ← 21 | Mesh darkSteelMat [0.28,-0.29,0.68,0,0,0,1,1,1] 도형 28 25123aee9a
+buildMLRSModule 32 ← 21 | Mesh darkSteelMat [0.28,-0.33,0.58,0,0,0,1,1,1] 도형 29 bd9017529d
+buildMLRSModule 33 ← 21 | Mesh missileMat [-0.31,0.145,0.29,0,0,0,1,1,1] 그림자 도형 30 8721845488
+buildMLRSModule 34 ← 21 | Mesh darkSteelMat [-0.31,0.145,1.455,0,0,0,1,1,1] 그림자 받음 도형 31 d39988fce8
+buildMLRSModule 35 ← 21 | Mesh darkSteelMat [-0.31,0.145,1.53,0,0,0,1,1,1] 받음 도형 32 ce1abff574
+buildMLRSModule 36 ← 21 | Mesh gunMetalMat [-0.31,0.145,-0.58,1.5708,0,0,1,1,1] 도형 33 0aec0c2803
+buildMLRSModule 37 ← 21 | Group  [-0.31,0.145,1.56,0,0,0,1,1,1]
+buildMLRSModule 38 ← 37 | Mesh appliqueMat [0,0,0.014,1.5708,0,0,1,1,1] 도형 34 3817affbb7
+buildMLRSModule 39 ← 37 | Mesh darkSteelMat [0,0,0.042,1.5708,0,0,1,1,1] 도형 35 3ca82033a0
+buildMLRSModule 40 ← 21 | Mesh missileMat [0,0.145,0.29,0,0,0,1,1,1] 그림자 도형 30 8721845488
+buildMLRSModule 41 ← 21 | Mesh darkSteelMat [0,0.145,1.455,0,0,0,1,1,1] 그림자 받음 도형 31 d39988fce8
+buildMLRSModule 42 ← 21 | Mesh darkSteelMat [0,0.145,1.53,0,0,0,1,1,1] 받음 도형 32 ce1abff574
+buildMLRSModule 43 ← 21 | Mesh gunMetalMat [0,0.145,-0.58,1.5708,0,0,1,1,1] 도형 36 0aec0c2803
+buildMLRSModule 44 ← 21 | Group  [0,0.145,1.56,0,0,0,1,1,1]
+buildMLRSModule 45 ← 44 | Mesh appliqueMat [0,0,0.014,1.5708,0,0,1,1,1] 도형 37 3817affbb7
+buildMLRSModule 46 ← 44 | Mesh darkSteelMat [0,0,0.042,1.5708,0,0,1,1,1] 도형 38 3ca82033a0
+buildMLRSModule 47 ← 21 | Mesh missileMat [0.31,0.145,0.29,0,0,0,1,1,1] 그림자 도형 30 8721845488
+buildMLRSModule 48 ← 21 | Mesh darkSteelMat [0.31,0.145,1.455,0,0,0,1,1,1] 그림자 받음 도형 31 d39988fce8
+buildMLRSModule 49 ← 21 | Mesh darkSteelMat [0.31,0.145,1.53,0,0,0,1,1,1] 받음 도형 32 ce1abff574
+buildMLRSModule 50 ← 21 | Mesh gunMetalMat [0.31,0.145,-0.58,1.5708,0,0,1,1,1] 도형 39 0aec0c2803
+buildMLRSModule 51 ← 21 | Group  [0.31,0.145,1.56,0,0,0,1,1,1]
+buildMLRSModule 52 ← 51 | Mesh appliqueMat [0,0,0.014,1.5708,0,0,1,1,1] 도형 40 3817affbb7
+buildMLRSModule 53 ← 51 | Mesh darkSteelMat [0,0,0.042,1.5708,0,0,1,1,1] 도형 41 3ca82033a0
+buildMLRSModule 54 ← 21 | Mesh missileMat [-0.31,-0.145,0.29,0,0,0,1,1,1] 그림자 도형 30 8721845488
+buildMLRSModule 55 ← 21 | Mesh darkSteelMat [-0.31,-0.145,1.455,0,0,0,1,1,1] 그림자 받음 도형 31 d39988fce8
+buildMLRSModule 56 ← 21 | Mesh darkSteelMat [-0.31,-0.145,1.53,0,0,0,1,1,1] 받음 도형 32 ce1abff574
+buildMLRSModule 57 ← 21 | Mesh gunMetalMat [-0.31,-0.145,-0.58,1.5708,0,0,1,1,1] 도형 42 0aec0c2803
+buildMLRSModule 58 ← 21 | Group  [-0.31,-0.145,1.56,0,0,0,1,1,1]
+buildMLRSModule 59 ← 58 | Mesh appliqueMat [0,0,0.014,1.5708,0,0,1,1,1] 도형 43 3817affbb7
+buildMLRSModule 60 ← 58 | Mesh darkSteelMat [0,0,0.042,1.5708,0,0,1,1,1] 도형 44 3ca82033a0
+buildMLRSModule 61 ← 21 | Mesh missileMat [0,-0.145,0.29,0,0,0,1,1,1] 그림자 도형 30 8721845488
+buildMLRSModule 62 ← 21 | Mesh darkSteelMat [0,-0.145,1.455,0,0,0,1,1,1] 그림자 받음 도형 31 d39988fce8
+buildMLRSModule 63 ← 21 | Mesh darkSteelMat [0,-0.145,1.53,0,0,0,1,1,1] 받음 도형 32 ce1abff574
+buildMLRSModule 64 ← 21 | Mesh gunMetalMat [0,-0.145,-0.58,1.5708,0,0,1,1,1] 도형 45 0aec0c2803
+buildMLRSModule 65 ← 21 | Group  [0,-0.145,1.56,0,0,0,1,1,1]
+buildMLRSModule 66 ← 65 | Mesh appliqueMat [0,0,0.014,1.5708,0,0,1,1,1] 도형 46 3817affbb7
+buildMLRSModule 67 ← 65 | Mesh darkSteelMat [0,0,0.042,1.5708,0,0,1,1,1] 도형 47 3ca82033a0
+buildMLRSModule 68 ← 21 | Mesh missileMat [0.31,-0.145,0.29,0,0,0,1,1,1] 그림자 도형 30 8721845488
+buildMLRSModule 69 ← 21 | Mesh darkSteelMat [0.31,-0.145,1.455,0,0,0,1,1,1] 그림자 받음 도형 31 d39988fce8
+buildMLRSModule 70 ← 21 | Mesh darkSteelMat [0.31,-0.145,1.53,0,0,0,1,1,1] 받음 도형 32 ce1abff574
+buildMLRSModule 71 ← 21 | Mesh gunMetalMat [0.31,-0.145,-0.58,1.5708,0,0,1,1,1] 도형 48 0aec0c2803
+buildMLRSModule 72 ← 21 | Group  [0.31,-0.145,1.56,0,0,0,1,1,1]
+buildMLRSModule 73 ← 72 | Mesh appliqueMat [0,0,0.014,1.5708,0,0,1,1,1] 도형 49 3817affbb7
+buildMLRSModule 74 ← 72 | Mesh darkSteelMat [0,0,0.042,1.5708,0,0,1,1,1] 도형 50 3ca82033a0
+buildMLRSModule 75 ← 2 | Mesh darkSteelMat [-0.28,0.29,0.54,0,0,0,1,1,1] 도형 51 a0130fb8a3
+buildMLRSModule 76 ← 2 | Mesh darkSteelMat [-0.28,0.47903,0.51274,-0.14323,0,0,1,1,1] 그림자 도형 52 215ac9e97a
+buildMLRSModule 77 ← 2 | Mesh gunMetalMat [-0.28,0.61591,0.493,-0.14323,0,0,1,1,1] 도형 53 2e20180173
+buildMLRSModule 78 ← 2 | Mesh darkSteelMat [0.28,0.29,0.54,0,0,0,1,1,1] 도형 54 a0130fb8a3
+buildMLRSModule 79 ← 2 | Mesh darkSteelMat [0.28,0.47903,0.51274,-0.14323,0,0,1,1,1] 그림자 도형 55 215ac9e97a
+buildMLRSModule 80 ← 2 | Mesh gunMetalMat [0.28,0.61591,0.493,-0.14323,0,0,1,1,1] 도형 56 2e20180173
+buildMLRSModule 값 | {id:mlrs,label:6연장 곡사 로켓포,head:#2,pitchGrp:#21,spinPart:null,slot:null}
+buildMortar120Module 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+buildMortar120Module 1 ← 0 | Mesh darkSteelMat [0,0.08,0,0,0,0,1,1,1] 그림자 도형 0 06c56f2b0f
+buildMortar120Module 2 ← 0 | Group  [0,0.16,0,0,0,0,1,1,1]
+buildMortar120Module 3 ← 2 | Mesh darkSteelMat [0,0.07,0,0,0,0,1,1,1] 그림자 도형 1 ceff9c52ba
+buildMortar120Module 4 ← 2 | Mesh darkSteelMat [0,0.08,-0.14,0,0,0,1,1,1] 도형 2 b0a4078565
+buildMortar120Module 5 ← 2 | Mesh armorMat [-0.56,0.5,0.02,0,0,0,1,1,1] 그림자 받음 도형 3 909c54e349
+buildMortar120Module 6 ← 2 | Mesh appliqueMat [-0.8,0.48,0.02,0,0,-0.14,1,1,1] 그림자 도형 4 5458a36d9a
+buildMortar120Module 7 ← 2 | Mesh darkSteelMat [-0.35,0.92,0.02,0,0,0,1,1,1] 도형 5 f0f7d34795
+buildMortar120Module 8 ← 2 | Mesh darkSteelMat [-0.3,0.78,0.16,0,0,1.5708,1,1,1] 도형 6 a372b6427e
+buildMortar120Module 9 ← 2 | Mesh armorMat [0.56,0.5,0.02,0,0,0,1,1,1] 그림자 받음 도형 7 909c54e349
+buildMortar120Module 10 ← 2 | Mesh appliqueMat [0.8,0.48,0.02,0,0,0.14,1,1,1] 그림자 도형 8 5458a36d9a
+buildMortar120Module 11 ← 2 | Mesh darkSteelMat [0.35,0.92,0.02,0,0,0,1,1,1] 도형 9 f0f7d34795
+buildMortar120Module 12 ← 2 | Mesh darkSteelMat [0.3,0.78,0.16,0,0,1.5708,1,1,1] 도형 10 a372b6427e
+buildMortar120Module 13 ← 2 | Mesh armorMat [0,0.29,0.44,-0.32,0,0,1,1,1] 그림자 받음 도형 11 2d7f9991cd
+buildMortar120Module 14 ← 2 | Mesh armorMat [0,0.52,-0.78,0,0,0,1,1,1] 그림자 받음 도형 12 5124c99aa5
+buildMortar120Module 15 ← 2 | Mesh appliqueMat [-0.36,0.94,-0.8,0,0,0,1,1,1] 도형 13 af2bd396a3
+buildMortar120Module 16 ← 2 | Mesh appliqueMat [0.36,0.94,-0.8,0,0,0,1,1,1] 도형 14 af2bd396a3
+buildMortar120Module 17 ← 2 | Mesh appliqueMat [0,0.62,-1.14,0,0,0,1,1,1] 그림자 도형 15 718a2138a4
+buildMortar120Module 18 ← 2 | Mesh darkSteelMat [0.8,0.54,-0.8,0,0,0,1,1,1] 그림자 도형 16 fdb2ef0646
+buildMortar120Module 19 ← 2 | Mesh gunMetalMat [0.94,0.52,-0.8,0,0,-1.5708,1,1,1] 도형 17 77e471ecb2
+buildMortar120Module 20 ← 2 | Mesh darkSteelMat [1.045,0.52,-0.8,0,0,-1.5708,1,1,1] 도형 18 81f010f549
+buildMortar120Module 21 ← 2 | Mesh appliqueMat [0.95,0.64,-0.8,0,0,-0.3,1,1,1] 도형 19 e6e6fb0c0f
+buildMortar120Module 22 ← 2 | Mesh darkSteelMat [-0.82,0.54,-0.8,1.5708,0,0,1,1,1] 그림자 도형 20 06961a30f1
+buildMortar120Module 23 ← 2 | Mesh appliqueMat [-0.82,0.54,-0.9,1.5708,0,0,1,1,1] 도형 21 bfb200fe61
+buildMortar120Module 24 ← 2 | Mesh appliqueMat [-0.82,0.54,-0.7,1.5708,0,0,1,1,1] 도형 22 bfb200fe61
+buildMortar120Module 25 ← 2 | Mesh darkSteelMat [-0.56,0.93,0.14,0,0,0,1,1,1] 도형 23 58c54e8b37
+buildMortar120Module 26 ← 2 | Mesh darkSteelMat [-0.56,1.08,0.14,0,0,0,1,1,1] 그림자 받음 도형 24 8098d11ae9
+buildMortar120Module 27 ← 2 | Mesh glowTealMat [-0.595,1.09,0.295,0,0,0,1,1,1] 도형 25 7766e5e865
+buildMortar120Module 28 ← 2 | Mesh glowAmberMat [-0.475,1.04,0.295,0,0,0,1,1,1] 도형 26 7d1d2aafac
+buildMortar120Module 29 ← 2 | Mesh darkSteelMat [0.58,0.93,-0.18,0,0,0,1,1,1] 도형 27 4c71ed72a4
+buildMortar120Module 30 ← 2 | Group  [0.58,1.06,-0.18,-0.25,0,0,1,1,1]
+buildMortar120Module 31 ← 30 | Mesh darkSteelMat [0,0,-0.02,0,0,0,1,1,1] 도형 28 e11dc5be59
+buildMortar120Module 32 ← 30 | Mesh radomeMat [0,0,0.02,0,0,0,1,1,1] 도형 29 6fc9bbfa01
+buildMortar120Module 33 ← 2 | Group  [0,0.78,0.16,-0.94248,0,0,1,1,1]
+buildMortar120Module 34 ← 33 | Mesh darkSteelMat [-0.27,-0.02,0.06,0,0,0,1,1,1] 도형 30 ec08384e8d
+buildMortar120Module 35 ← 33 | Mesh appliqueMat [-0.23,-0.22,0.35,1.5708,0,0,1,1,1] 도형 31 416c0510a1
+buildMortar120Module 36 ← 33 | Mesh darkSteelMat [-0.23,-0.22,0.59,1.5708,0,0,1,1,1] 도형 32 087fc6742a
+buildMortar120Module 37 ← 33 | Mesh darkSteelMat [0.27,-0.02,0.06,0,0,0,1,1,1] 도형 33 ec08384e8d
+buildMortar120Module 38 ← 33 | Mesh appliqueMat [0.23,-0.22,0.35,1.5708,0,0,1,1,1] 도형 34 416c0510a1
+buildMortar120Module 39 ← 33 | Mesh darkSteelMat [0.23,-0.22,0.59,1.5708,0,0,1,1,1] 도형 35 087fc6742a
+buildMortar120Module 40 ← 33 | Mesh darkSteelMat [0,-0.24,0.06,0,0,0,1,1,1] 도형 36 092eb5161b
+buildMortar120Module 41 ← 33 | Mesh armorMat [0,0,0.2,0,0,0,1,1,1] 그림자 받음 도형 37 ec7a0334ad
+buildMortar120Module 42 ← 33 | Mesh darkSteelMat [0,0,0.28,1.5708,0,0,1,1,1] 도형 38 d81bd85481
+buildMortar120Module 43 ← 33 | Group  [0,0,0,0,0,0,1,1,1]
+buildMortar120Module 44 ← 43 | Mesh darkSteelMat [0,0,-0.19,0,0,0,1,1,1] 그림자 도형 39 102613a0ec
+buildMortar120Module 45 ← 43 | Mesh gunMetalMat [0,0,-0.38,0,0,0,1,1,1] 도형 40 f43574ace7
+buildMortar120Module 46 ← 43 | Mesh appliqueMat [0,0.24,-0.24,0,0,1.5708,1,1,1] 도형 41 9a5245690c
+buildMortar120Module 47 ← 43 | Mesh gunMetalMat [0,0,0.73,1.5708,0,0,1,1,1] 그림자 도형 42 c0559b08fe
+buildMortar120Module 48 ← 43 | Mesh darkSteelMat [0,0,0.6,1.5708,0,0,1,1,1] 그림자 도형 43 9b2ab3777d
+buildMortar120Module 49 ← 43 | Mesh appliqueMat [0,0,0.94,1.5708,0,0,1,1,1] 도형 44 28b929eba5
+buildMortar120Module 50 ← 43 | Mesh darkSteelMat [-0.23,-0.22,0.94,0,0,0,1,1,1] 도형 45 b897744e36
+buildMortar120Module 51 ← 43 | Mesh gunMetalMat [-0.23,-0.22,0.7,1.5708,0,0,1,1,1] 도형 46 3a8f4c595b
+buildMortar120Module 52 ← 43 | Mesh darkSteelMat [0.23,-0.22,0.94,0,0,0,1,1,1] 도형 47 b897744e36
+buildMortar120Module 53 ← 43 | Mesh gunMetalMat [0.23,-0.22,0.7,1.5708,0,0,1,1,1] 도형 48 3a8f4c595b
+buildMortar120Module 54 ← 43 | Mesh darkSteelMat [0,0,1.44,1.5708,0,0,1,1,1] 그림자 도형 49 bdf893fc9a
+buildMortar120Module 55 ← 43 | Mesh gunMetalMat [0,0,1.54,0,0,0,1,1,1] 도형 50 c8aec5b158
+buildMortar120Module 56 ← 43 | Mesh darkSteelMat [0,0,1.525,1.5708,0,0,1,1,1] 도형 51 b28b8934da
+buildMortar120Module 값 | {id:mortar120,label:120mm 자동 박격포,head:#2,pitchGrp:#33,spinPart:null,slot:null,barrelGrp:#43,recoil:0}
+makeLOSATRound 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+makeLOSATRound 1 ← 0 | Mesh gunMetalMat [0,0,0.73,1.5708,0,0,1,1,1] 도형 0 4d55649ecb
+makeLOSATRound 2 ← 0 | Mesh darkSteelMat [0,0,0.5,1.5708,0,0,1,1,1] 도형 1 024dd64005
+makeLOSATRound 3 ← 0 | Mesh appliqueMat [0,0,0.34,1.5708,0,0,1,1,1] 도형 2 c113978092
+makeLOSATRound 4 ← 0 | Mesh missileMat [0,0,-0.18,1.5708,0,0,1,1,1] 그림자 도형 3 43f4a7ab3a
+makeLOSATRound 5 ← 0 | Mesh darkSteelMat [0,0,-0.18,1.5708,0,0,1,1,1] 도형 4 1f4985060b
+makeLOSATRound 6 ← 0 | Mesh darkSteelMat [0,0,-0.72,1.5708,0,0,1,1,1] 도형 5 19c384f536
+makeLOSATRound 7 ← 0 | Mesh gunMetalMat [0,0,-0.805,1.5708,0,0,1,1,1] 도형 6 7e4cb89cd5
+makeLOSATRound 8 ← 0 | Mesh glowAmberMat [0,0,-0.845,1.5708,0,0,1,1,1] 도형 7 405547ec7f
+makeLOSATRound 9 ← 0 | Mesh darkSteelMat [0,0,0,0,0,0,1,1,1] 도형 8 31bde8c056
+makeLOSATRound 10 ← 0 | Mesh darkSteelMat [0,0,0,0,0,1.5708,1,1,1] 도형 8 31bde8c056
+makeLOSATRound 11 ← 0 | Mesh darkSteelMat [0,0,0,0,0,3.14159,1,1,1] 도형 8 31bde8c056
+makeLOSATRound 12 ← 0 | Mesh darkSteelMat [0,0,0,0,0,4.71239,1,1,1] 도형 8 31bde8c056
+makeLOSATRound 값 | {}
+makeMLRSRocket 0 ← -1 | Group  [0,0,0,0,0,0,1,1,1]
+makeMLRSRocket 1 ← 0 | Mesh missileMat [0,0,-0.06,1.5708,0,0,1,1,1] 그림자 도형 0 c41f75e7b2
+makeMLRSRocket 2 ← 0 | Mesh appliqueMat [0,0,0.26,1.5708,0,0,1,1,1] 도형 1 d2421582e1
+makeMLRSRocket 3 ← 0 | Mesh darkSteelMat [0,0,0.38,1.5708,0,0,1,1,1] 도형 2 2cdbc6cfb6
+makeMLRSRocket 4 ← 0 | Mesh darkSteelMat [0,0,0.52,1.5708,0,0,1,1,1] 도형 3 519af1b7f9
+makeMLRSRocket 5 ← 0 | Mesh glowAmberMat [0,0,0.59,1.5708,0,0,1,1,1] 도형 4 4dfe510c86
+makeMLRSRocket 6 ← 0 | Mesh darkSteelMat [0,0,-0.47,1.5708,0,0,1,1,1] 도형 5 a3e7073883
+makeMLRSRocket 7 ← 0 | Mesh gunMetalMat [0,0,-0.555,1.5708,0,0,1,1,1] 도형 6 88acbdf444
+makeMLRSRocket 8 ← 0 | Mesh glowAmberMat [0,0,-0.595,1.5708,0,0,1,1,1] 도형 7 cd73d7d78c
+makeMLRSRocket 9 ← 0 | Mesh darkSteelMat [0,0,0,0,0,0.7854,1,1,1] 그림자 도형 8 eb309646a1
+makeMLRSRocket 10 ← 0 | Mesh darkSteelMat [0,0,0,0,0,2.35619,1,1,1] 그림자 도형 8 eb309646a1
+makeMLRSRocket 11 ← 0 | Mesh darkSteelMat [0,0,0,0,0,3.92699,1,1,1] 그림자 도형 8 eb309646a1
+makeMLRSRocket 12 ← 0 | Mesh darkSteelMat [0,0,0,0,0,5.49779,1,1,1] 그림자 도형 8 eb309646a1
+makeMLRSRocket 값 | {}

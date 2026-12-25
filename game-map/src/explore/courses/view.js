@@ -59,8 +59,8 @@ export function makeView({ stage, session, closePlaces }) {
     all.hidden = !listed;
     rows.replaceChildren(...listed
       ? listed.stops.map((stop, index) => line(`${index + 1}. ${stop.name}`, stop.metres && `앞 장소에서 ${stop.metres.toLocaleString('ko-KR')}m`, now?.stop === index, () => { open(false); session.go(index); }))
-      : courses.map(course => line(course.title, factsText(course), now?.course === course, () => { open(false); session.open(course.id); })));
-    source.textContent = listed ? `장소 순서: ${listed.by} 전국길관광정보표준데이터 ${listed.date}` : '장소 순서: 전국길관광정보표준데이터';
+      : courses.map(course => line(course.title, [course.intro, factsText(course)].filter(Boolean).join(' · '), now?.course === course, () => { open(false); session.open(course.id); })));
+    source.textContent = listed ? `${listed.reordered ? '장소' : '장소 순서'}: ${listed.by} 전국길관광정보표준데이터 ${listed.date}` : '장소 순서: 전국길관광정보표준데이터';
   }
   function open(on, focus = false) {
     if (on) { closePlaces(); fill(); }

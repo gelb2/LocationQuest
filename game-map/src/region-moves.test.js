@@ -56,14 +56,14 @@ test('다른 구역을 고른 뒤 온 실패는 알리지 않는다', async () =
 });
 
 test('탐색 상태 줄은 고른 언어와 상관없이 한국어로 적는다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /status\.textContent=`\$\{title\} 지도 자료를 받지 못해 옮기지 못했습니다\. 목록에서 다시 고르세요\.`;/);
-  assert.doesNotMatch(explorer, /status\.textContent=[^;]*\bsay\(/);
-  assert.doesNotMatch(explorer, /tellTongue/);
+  const explore = readFileSync(new URL('./explore/index.js', import.meta.url), 'utf8');
+  assert.match(explore, /tell\(`\$\{title\} 지도 자료를 받지 못해 옮기지 못했습니다\. 목록에서 다시 고르세요\.`\)/);
+  assert.match(explore, /const tell = line => \{ status\.textContent = line; \}/);
+  assert.doesNotMatch(explore, /tongueLine|shared\/copy/);
 });
 
 test('구역 목록은 이 순서로 옮긴다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /if\(renderer\?\.tiled&&!board\)return moveRegion\(chosen\);/);
-  assert.match(explorer, /const moveRegion=regionMoves\(\{/);
+  const explore = readFileSync(new URL('./explore/index.js', import.meta.url), 'utf8');
+  assert.match(explore, /\.tiled && !map\.fixed \? moveRegion\(id\) :/);
+  assert.match(explore, /const moveRegion = regionMoves\(\{/);
 });

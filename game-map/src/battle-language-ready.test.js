@@ -1,7 +1,7 @@
 // 정본: [네 언어](../../game-mode/README.md#네-언어)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { languagePacks, tongues } from './battle/copy/index.js';
+import { languagePacks, tongues } from './shared/copy/index.js';
 
 const settle = () => new Promise(setImmediate);
 

@@ -1,0 +1,190 @@
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+// 조각을 여닫는 장면. 장면마다 일어난 일을 차례대로 돌려준다.
+import * as THREE from 'three';
+import { unitLayer } from '../../game-map/src/shared/unit-layers.js';
+import { at, battle, flyRound, openWorld } from './world.mjs';
+
+const between = (from, to, share) => from.clone().lerp(to, share);
+/** `count` 장을 그린다. 통신은 `every` 장마다 답한다. */
+async function run(map, target, count, options = {}, every = 1) {
+  for (let i = 0; i < count; i++) {
+    map.look(target);
+    await map.frame(target, options);
+    if (i % every === every - 1) await map.answerAll();
+  }
+}
+
+const units = new THREE.Layers();
+units.enable(unitLayer);
+/** 준비할 때 다르게 다루는 물체를 하나씩 둔다: 숨긴 것, 그림자를 지는 것, 아래에 물체가 달린 것, 묶음, 빈 모형, 가림을 나눠 그리는 것, 전투 차량. */
+function models() {
+  const box = () => new THREE.BoxGeometry(), paint = new THREE.MeshStandardMaterial(), named = (name, mesh, more = {}) => Object.assign(mesh, { name }, more);
+  const empty = named('빈 모형', new THREE.InstancedMesh(new THREE.BufferGeometry(), Object.assign(new THREE.MeshStandardMaterial(), { name: '빈 모형' }), 4), { count: 0 });
+  empty.userData.make = () => {};
+  const split = named('가림', new THREE.Mesh(box(), paint)), unit = named('차량', new THREE.Mesh(box(), paint), { castShadow: true }), away = named('숨긴 차량', new THREE.Mesh(box(), paint), { visible: false });
+  split.userData.solid = true;
+  for (const each of [unit, away]) each.layers.set(unitLayer);
+  const pieces = new THREE.InstancedBufferGeometry().copy(box());
+  pieces.instanceCount = 9;
+  return [named('상자', new THREE.Mesh(box(), paint)), named('같은 상자', new THREE.Mesh(box(), paint)), named('숨긴 상자', new THREE.Mesh(box(), paint), { visible: false }), named('그림자', new THREE.Mesh(box(), paint), { castShadow: true }),
+    named('부모', new THREE.Mesh(box(), paint)).add(named('자식', new THREE.Mesh(box(), paint))), named('묶음', new THREE.InstancedMesh(box(), paint, 5)), named('빈 묶음', new THREE.InstancedMesh(box(), paint, 5), { count: 0 }), named('조각 묶음', new THREE.Mesh(pieces, paint)), empty, split, unit, away];
+}
+
+export const scenes = {
+  async '탐색하며 멀리 옮기면 먼 조각을 닫고 새 조각을 연다'(module) {
+    const map = await openWorld(module);
+    await run(map, at(6, 6), 30);
+    map.note('첫 자리');
+    for (let i = 1; i <= 24; i++) await run(map, between(at(6, 6), at(10, 6), i / 24), 2, {}, 2);
+    map.note('네 칸 옮긴 뒤');
+    await run(map, at(1, 1), 30);
+    map.note('건너뛴 뒤');
+    await map.close();
+    return map.take();
+  },
+
+  async '통신이 끊기면 한 번 더 받고, 또 끊기면 쉬었다가 다시 요청한다'(module) {
+    const map = await openWorld(module), here = at(6, 6);
+    map.look(here);
+    await map.frame(here);
+    const refuse = async () => { for (const turn of [...map.asks.values()]) turn.refuse(); await map.settle(); };
+    await refuse(); map.note('한 번 끊김');
+    await refuse(); map.note('두 번 끊김');
+    await run(map, here, 3, {}, 99); map.note('쉬는 동안');
+    map.wait(600);
+    await run(map, here, 20); map.note('쉬고 난 뒤');
+    await map.close();
+    return map.take();
+  },
+
+  async '받는 중에 떠나면 요청을 취소하고 칸을 돌려준다'(module) {
+    const map = await openWorld(module);
+    await run(map, at(2, 2), 2, {}, 99);
+    map.note('요청만 한 때');
+    await run(map, at(11, 11), 2, {}, 99);
+    map.note('떠난 뒤');
+    await run(map, at(11, 11), 12);
+    await map.close();
+    return map.take();
+  },
+
+  async '만드는 중에 떠나면 만들던 것까지 놓는다'(module) {
+    const map = await openWorld(module);
+    await run(map, at(2, 2), 7, { ms: 2 });
+    map.note('만드는 중');
+    await run(map, at(11, 11), 10, { ms: 2 });
+    map.note('떠난 뒤');
+    await map.close();
+    return map.take();
+  },
+
+  async '전투는 붙든 조각을 남기고 한 번에 하나씩 닫는다'(module) {
+    const map = await openWorld(module, { battle: true });
+    await run(map, at(3, 6), 30, { fighting: true });
+    battle.held.add('3_6').add('2_5');
+    battle.route = ['4_6', '5_6', '6_6'];
+    map.note('출발');
+    for (let i = 1; i <= 40; i++) await run(map, between(at(3, 6), at(9, 6), i / 40), 1, { fighting: true });
+    map.note('여섯 칸 달린 뒤');
+    battle.held.clear();
+    await run(map, at(9, 6), 12, { fighting: true });
+    map.note('놓은 뒤');
+    battle.route = [];
+    await run(map, at(9, 6), 8);
+    map.note('탐색으로 돌아온 뒤');
+    await map.close();
+    return map.take();
+  },
+
+  async '첫 화면을 날다가 내려앉아 전투를 연다'(module) {
+    const flight = flyRound(), map = await openWorld(module, { flight, start: flight.target.clone() }), landing = at(8, 8);
+    map.prompt();
+    await map.answerAll();
+    await map.world.warmFlight(flight);
+    map.note('비행 준비');
+    const reserved = map.world.reserveFlightView([landing], landing);
+    map.say('붙든 자리', ...reserved);
+    for (let i = 0; i < 60; i++) await map.fly(flight, i / 2);
+    map.note('30초 비행');
+    for (let id; (id = map.world.nextFlightTile());) {
+      await map.world.warmFlightTile(map.world.flightReady(id), flight.camera, null, work => map.turn(work));
+      map.say('비행에 세움', id);
+    }
+    map.world.approach(landing);
+    map.say('내릴 자리', ...map.world.reserveLandingView(landing));
+    for (let i = 0; i < 20; i++) { map.look(landing); map.world.fly(map.camera, landing, 31 + i / 60, true, landing); map.wait(16); map.world.prepareFlight(performance.now() + 6); await map.settle(); }
+    map.note('내려앉음');
+    map.look(landing);
+    const tile = await map.world.prepareBattleView(map.camera, landing, work => map.turn(work), () => {});
+    map.say('전투 출발 조각', tile.id);
+    map.world.approach();
+    map.world.releaseLaunch?.();
+    map.world.reserveLandingView();
+    await run(map, landing, 40, { fighting: true });
+    map.note('전투');
+    await map.close();
+    return map.take();
+  },
+
+  async '무너진 건물을 되돌리려고 조각을 다시 짓는다'(module) {
+    const map = await openWorld(module, { battle: true }), here = at(6, 6);
+    await run(map, here, 25, { fighting: true });
+    map.take();
+    map.world.again('6_6');
+    map.note('다시 짓기 시작');
+    await run(map, here, 12, { fighting: true });
+    map.note('다시 지음');
+    await map.close();
+    return map.take();
+  },
+
+  async '셰이더를 한 물체씩 엮고 그린 뒤 물체를 되돌린다'(module) {
+    const lines = [];
+    for (const tells of [true, false]) {
+      const map = await openWorld(module, { battle: true, drawing: { tells } }), here = at(6, 6), { world, renderer, camera } = map;
+      await run(map, here, 25);
+      map.take();
+      const made = models(), group = new THREE.Group().add(...made, new THREE.PointLight()), picture = { name: '필름' }, schedule = work => map.turn(work);
+      world.scene.add(group);
+      const looks = () => made.map(({ geometry, children, visible, frustumCulled, count }) => [geometry.drawRange.count, geometry.instanceCount ?? '-', children.length, visible, frustumCulled, count ?? '-'].join('/')).join(' ');
+      const before = looks(), same = () => map.say('그대로인가', looks() === before, renderer.getRenderTarget(), renderer.sortObjects);
+      const step = async (name, work) => { map.say('#', name, tells); await work(); same(); };
+      await step('소품만', () => world.warmExplore(camera, picture, schedule, [group]));
+      await step('전투 소품', () => world.prepareBattleDetails(here, schedule));
+      await step('전투 소품 다시', () => world.prepareBattleDetails(here, schedule));
+      await step('전투', () => world.warmBattleScene(camera, picture, schedule, false, () => map.say('여덟 개 끝')));
+      await step('전투 다시', () => world.warmBattleScene(camera, picture, schedule, false, () => map.say('여덟 개 끝')));
+      made[0].material = new THREE.MeshBasicMaterial();
+      await step('재질을 바꾼 뒤', () => world.warmBattleScene(camera, picture, schedule));
+      await step('전투 차량만', () => world.warmBattleScene(Object.assign(camera.clone(), { layers: units }), picture, schedule, true));
+      await step('탐색', () => world.warmExplore(camera, picture, schedule));
+      let left = 3;
+      await step('준비하다 닫기', () => world.warmExplore(camera, picture, async work => { if (!left--) await map.close({ note: false }); return map.turn(work); }));
+      lines.push(...map.take());
+    }
+    return lines;
+  },
+
+  async '편집기가 건물 하나의 설정을 바꿔 보고 되돌린다'(module) {
+    const map = await openWorld(module), here = at(6, 6), { world } = map;
+    map.house('6_6');
+    await run(map, here, 25);
+    map.take();
+    // 지도에 바로 달린 묶음 가운데 조각이 아닌 것이 옛 벽이다.
+    const kept = () => { const found = []; world.scene.traverse(({ name, userData, parent }) => { if (['facade', 'foundation'].includes(userData.part) && !parent.userData.tile) found.push(name + '@' + (parent.parent?.parent === world.scene ? '옛 벽' : '조각')); }); return found.filter(each => each.endsWith('옛 벽')).join(' ') || '없음'; };
+    world.onDrawn((key, seq, row) => map.say('다시 그림', key, seq, row));
+    map.say('없는 건물', world.redraw('없음', {}, 1));
+    map.say('바꿔 보기', world.redraw('집', { floors: 9 }, 2), kept());
+    await run(map, here, 2);
+    map.say('짓는 중', kept());
+    await run(map, here, 14);
+    map.say('다 지음', kept());
+    world.redraw('집', { floors: 3 }, 3);
+    await run(map, here, 14);
+    map.say('되돌리기', world.redraw('집', null, 4), kept());
+    await run(map, here, 14);
+    map.say('되돌림', kept());
+    await map.close();
+    return map.take();
+  },
+};

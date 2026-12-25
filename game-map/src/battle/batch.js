@@ -2,7 +2,7 @@
 // 로딩 때 묶음을 등록한다. 전투에서는 원래 물체의 행렬과 색만 GPU로 보낸다.
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
-import { castManyLayer, unitLayer } from './host.js';
+import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
 function toned(like) {

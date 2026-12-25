@@ -1,5 +1,6 @@
 // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스)
 import list from './courses.json' with { type: 'json' };
+import { toursReady } from '../../../../src/shared/seoul-tours/published.mjs';
 
 const metresPerMinute = 63, minutesPerPlace = 2;
 
@@ -17,8 +18,10 @@ export function factsText(course) {
   return `${course.by} · ${places}곳 · ${metres < 1000 ? metres + 'm' : (metres / 1000).toFixed(1) + 'km'} · ${hours(minutes)}`;
 }
 
-export const courses = list;
-export const courseOf = id => list.find(course => course.id === id);
+/** 목록에 보이는 코스. 운영 화면에서 저장한 값을 받으면 순서와 이름이 바뀌고 숨긴 코스가 빠진다. */
+export const courses = [...list];
+export const coursesReady = () => toursReady(courses);
+export const courseOf = id => courses.find(course => course.id === id);
 
 /** 지도 표식이 받는 장소. */
 export const placesOf = (course, point) => course.stops.map(({ name, at }, index) => ({ id: `course-${course.id}-${index + 1}`, title: name, point: point(...at) }));

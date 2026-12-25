@@ -133,6 +133,14 @@ export function CopyForm({ kind, row, item, status, kept, summary, fixed, onDone
   </form>
 }
 
+/** 지금 글자 수와 화면에 들어가는 글자 수. 넘으면 줄일 글자 수를 알린다. */
+export function Room({ text, most }: { text: string; most: number | undefined }) {
+  const { length } = text.trim()
+  if (!most || !length) return null
+  return length > most ? <span className="argos-room" data-over="" role="status">{`지금 ${length}자입니다. ${most}자까지 들어갑니다. ${length - most}자를 줄이세요.`}</span>
+    : <span className="argos-room">{`${length} / ${most}자`}</span>
+}
+
 function History({ row, summary, onRestored }: { row: Kept; summary: (version: CopyVersion) => string; onRestored: (message: string) => void }) {
   const [versions, setVersions] = useState<CopyVersion[] | null>(null)
   const [message, setMessage] = useState('')
