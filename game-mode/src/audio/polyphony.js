@@ -90,7 +90,7 @@ export class Polyphony {
       this.active--;
       slot.sound.active--;
       slot.sound.group.active--;
-      return;
+      return slot;
     }
   }
 

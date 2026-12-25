@@ -2,7 +2,7 @@
 // 게임의 소리 코드를 화면과 스피커 없이 60프레임 간격으로 돌려 네 가지를 잰다.
 // 1. 무기마다 5초를 쏘아 낸 발수, 난 소리 수, 도중에 잘린 소리 수. 2. 처음 끼운 다섯 문과 잔해로 여는 다섯 문을 주포와 함께 쏠 때의 같은 수.
 // 3. 주포, 다섯 문, 호위전차 넷, 적 열셋, 폭발과 붕괴가 겹칠 때 합친 출력이 장치의 한계를 넘는 시간과 밀려난 소리.
-// 4. 3의 전투에서 호위전차가 C-RAM, 카쉬탄, 유탄발사기를 0.5초마다 끊어 쏘고 무전이 2초마다 열릴 때 내 무기와 무전 열림음이 모두 나는지.
+// 4. 3의 전투에서 호위전차가 C-RAM, 카쉬탄, 유탄발사기를 0.5초마다 끊어 쏘고 무전이 2초마다 열리고 닫힐 때 내 무기와 무전음이 모두 나고, 시작음 없이 반복음만 나는 연사가 없는지.
 // 사용: npm run check:slots  ·  다른 사본과 견주기: npm run check:slots -- <저장소 사본의 절대 경로>  ·  표만 내기: 끝에 --table
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -237,9 +237,10 @@ try {
   for (const [device, kind] of Object.entries(devices).slice(0, 2)) for (const [name, list] of [['처음 끼운 다섯 문', five], ['잔해로 여는 다섯 문', later]]) {
     const runs = await Promise.all([1, 2, 3, 4].map(seed => measure(battle(['주포(세 발 일제사격)', ...list], seed, true), BATTLE, kind, seed)));
     const total = (key, sound) => runs.reduce((sum, run) => sum + (run[key][sound] ?? 0), 0);
-    const must = [...OWN.filter(own => !own.startsWith('Flame')), 'RadioSquelch_open'].filter(sound => total('wanted', sound));
-    console.log(`\n## 호위전차가 끊어 쏘고 무전이 열리는 전투 · ${device} · 주포와 ${name}\n난 소리/부른 소리: ${[...must, 'RadioSquelch_close', 'EscortHmgShot', 'EscortAGLShot', 'EscortCannon', 'EscortImpact', ...['Cram', 'Kashtan'].flatMap(gun => ['_start', '_loop', '_end'].map(part => 'Escort' + gun + 'Fire' + part))].map(sound => `${sound} ${total('heard', sound)}/${total('wanted', sound)}`).join(' · ')}`);
+    const must = [...OWN.filter(own => !own.startsWith('Flame')), 'RadioSquelch_open', 'RadioSquelch_close'].filter(sound => total('wanted', sound));
+    console.log(`\n## 호위전차가 끊어 쏘고 무전이 열리는 전투 · ${device} · 주포와 ${name}\n난 소리/부른 소리: ${[...must, 'EscortHmgShot', 'EscortAGLShot', 'EscortCannon', 'EscortImpact', ...['Cram', 'Kashtan'].flatMap(gun => ['_start', '_loop', '_end'].map(part => 'Escort' + gun + 'Fire' + part))].map(sound => `${sound} ${total('heard', sound)}/${total('wanted', sound)}`).join(' · ')}`);
     for (const sound of must) expect(!total('refused', sound + ' 자리'), `${device} ${name}: 호위전차가 끊어 쏘면 ${sound}이 자리가 없어 ${total('refused', sound + ' 자리')}번 빠진다`);
+    for (const gun of ['CramFire', 'KashtanFire', 'EscortCramFire', 'EscortKashtanFire']) { const [start, loop] = ['_start', '_loop'].map(part => total('heard', gun + part)); expect(loop <= start, `${device} ${name}: ${gun} 시작음 ${start}번에 반복음이 ${loop}번 나서 ${loop - start}번은 반복음만 난다`); }
   }
 } finally { await browser.close(); server.close(); }
 console.log(wrong.length ? '\n실패 ' + wrong.length + '\n' + wrong.join('\n') : '\n통과');

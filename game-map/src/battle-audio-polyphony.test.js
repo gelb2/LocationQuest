@@ -428,8 +428,8 @@ test('호위전차의 연사 시작음과 꼬리음이 겹쳐도 처음 끼운 �
   assert.deepEqual([groups.gun.active, groups.allyGun.active], [16, 4]);
 });
 
-test('전체 자리가 차 있어도 무전 열림음은 날아가는 소리나 호위전차 소리를 줄이고 난다', t => {
-  for (const rest of [['ShellWhoosh', 5], ['EscortHmgShot', 5], ['EscortCannon', 2]]) {
+test('전체 자리가 차 있어도 무전 열림음과 닫힘음은 날아가는 소리나 호위전차 소리를 줄이고 난다', t => {
+  for (const radio of ['RadioSquelch_open', 'RadioSquelch_close']) for (const rest of [['ShellWhoosh', 5], ['EscortHmgShot', 5], ['EscortCannon', 2]]) {
     const { lib, ctx, read } = fixture(t), { polyphony } = lib.owner;
     lib.play('CannonBlast');
     // 순위가 더 낮은 소리가 이 소리 하나뿐이다.
@@ -437,12 +437,38 @@ test('전체 자리가 차 있어도 무전 열림음은 날아가는 소리나 
     lib.play(file, { as, priority });
     const weak = ctx.sources.at(-1), full = polyphony.active;
     polyphony.active = 54;
-    lib.play('RadioSquelch_open');
-    assert.equal(read().sounds.RadioSquelch_open?.played, 1, as);
+    lib.play(radio);
+    assert.equal(read().sounds[radio]?.played, 1, as);
     assert.ok(weak.stops.length, as);
     assert.equal(ctx.sources[0].stops.length, 0, '주포의 울림은 줄이지 않는다');
     polyphony.active -= 54 - full;
     ctx.finish();
     assert.equal(read().active, 0);
   }
+});
+
+test('연사의 시작음, 반복음, 꼬리음은 자리가 모두 차 있어도 한 자리를 이어 쓰고 앞 소리를 자르지 않는다', t => {
+  const { lib, ctx, read } = fixture(t), burst = {}, escort = { as: 'EscortCramFire_start', priority: 5 };
+  lib.play('CannonBlast');
+  lib.play('CramFire_start', { ...escort, hold: burst });
+  const [, start] = ctx.sources, { polyphony } = lib.owner;
+  assert.equal(burst.src, start);
+  const rest = 54 - polyphony.active;
+  polyphony.active += rest;
+  const refused = {};
+  lib.play('CramFire_start', { as: 'EscortCramFire_end', priority: 5, hold: refused });
+  assert.equal(refused.src, undefined, '빠진 소리는 적지 않는다');
+  ctx.currentTime += .14;
+  const loop = lib.loop('CramFire_loop', { as: 'EscortCramFire_loop', after: burst.src });
+  assert.ok(loop);
+  assert.deepEqual([start.stops.length, read().active, read().groups.allyGun.active], [0, 54, 1]);
+  start.finish();
+  ctx.currentTime += .3;
+  loop.stop();
+  lib.play('CramFire_end', { as: 'EscortCramFire_end', priority: 5, after: loop.src });
+  assert.equal(read().sounds.EscortCramFire_end.played, 1);
+  assert.deepEqual([read().active, read().groups.allyGun.active], [54, 1]);
+  polyphony.active -= rest;
+  ctx.finish();
+  assert.deepEqual([read().active, read().groups.allyGun.active, polyphony.used], [0, 0, 0]);
 });
