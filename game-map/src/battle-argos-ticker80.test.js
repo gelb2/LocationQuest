@@ -37,7 +37,8 @@ test('원문 121개가 글자 그대로 한국어 판에 있고 네 언어가 �
   for (const [i, row] of source.entries()) {
     const { id, situation, countries } = added[i];
     assert.equal(situation, row.situation, id);
-    assert.equal(ko.radio[id].channel, row.channel, id);
+    // 방송사 이름은 보관본의 GNN 대신 CNN 으로 낸다(2026-12-26 사용자 지시).
+    assert.equal(ko.radio[id].channel, row.channel.replace(/^GNN\b/, 'CNN'), id);
     assert.equal(ko.radio[id].text, row.text, id);
     if (row.land) assert.deepEqual(countries, [row.land], id);
     for (const [lang, pack] of Object.entries(packs)) {

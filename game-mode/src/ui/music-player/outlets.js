@@ -1,18 +1,19 @@
 // 정본: [음악 플레이어](../../../README.md#음악-플레이어)
-// 우리 서버의 곡, 기기 파일, 보이는 영상 칸. 셋의 소식을 재생 쪽이 받는 몇 가지로 모은다.
+// 조각으로 나눈 곡, 통째로 트는 파일(정식 사운드트랙과 기기 파일), 보이는 영상 칸. 셋의 소식을 재생 쪽이 받는 몇 가지로 모은다.
 import { mix, soundLevel } from '../../audio/mix.js';
 import { localFile } from '../local-file.js';
 import { songFile } from '../song-file.js';
 import { videoFrame } from '../video-frame.js';
+import { whole } from './values.js';
 
-/** 우리 서버의 곡인가. */
+/** 조각으로 나눈 곡인가. */
 export const filed = item => Boolean(item.file);
 
 /** `on`: wants·again·playing·waiting·ended·failed·halted(까닭)·stop·say·resumed·shown(액자에서 틂)·heard(제목)·ready. */
 export function playerOutlets({ dock, box }, { shelf, timeline, answer, videoError }, on) {
   const own = () => shelf.item.own;
   const song = songFile({
-    held: () => on.wants() && own() === 'file',
+    held: () => on.wants() && whole(shelf.item),
     again: on.again,
     playing() {
       if (!on.wants() || document.hidden) return on.stop();
@@ -31,7 +32,7 @@ export function playerOutlets({ dock, box }, { shelf, timeline, answer, videoErr
     waiting: () => on.say('loading'),
     time: timeline.heard,
     duration: value => { timeline.lasts(value); timeline.show(timeline.position); },
-    ended: () => on.ended(), failed: () => on.halted('file'), blocked: () => on.halted('retry'), interrupted: () => on.stop()
+    ended: () => on.ended(), failed: () => on.halted(shelf.item.audio ? 'error' : 'file'), blocked: () => on.halted('retry'), interrupted: () => on.stop()
   });
   const video = videoFrame(box, {
     ready() { on.mix(); if (!on.wants()) on.say('idle'); },

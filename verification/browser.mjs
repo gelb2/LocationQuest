@@ -30,6 +30,7 @@ export async function launchBrowser({ gpu = false, ...options } = {}) {
   return browser;
 }
 
+/** 검사는 한국어 화면의 단추 이름으로 누른다. 지도는 브라우저의 언어로 열린다. */
 export function newSiteContext(browser, _origin, options) {
-  return browser.newContext(options);
+  return browser.newContext({ locale: 'ko-KR', ...options });
 }

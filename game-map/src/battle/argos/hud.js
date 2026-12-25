@@ -1,6 +1,6 @@
-import chapters from './zero-day.json' with { type: 'json' };
+import { zeroDay } from './zero-day.js';
 import { talkBubble } from './talk-bubble.js';
-import { say } from '../../shared/copy/index.js';
+import { language, say } from '../../shared/copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
 import { bindRest, bindWords, joiner } from '../../shared/copy/bind.js';
@@ -50,15 +50,17 @@ export function argosHud(onRadio) {
   ticker.append(channel, words);
   ticker.hidden = true;
 
+  const notice = byId('battle-unread');
   const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
-  let row, aired = '', filled = false;
+  let row, typing, aired = '', filled = false;
   log.append(inside);
   const bubble = talkBubble();
   return {
     talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
     logOpen() { inside.classList.remove('fading'); },
-    logLine(combat) {
+    /** `write` 는 이 줄을 지금 언어로 적는다. */
+    logLine(combat, write) {
       if (!filled) log.toggleAttribute('data-filled', filled = true);
       row = combat && combatRows.length === 3 ? combatRows.shift() : spare.pop() ?? inside.firstChild;
       const previous = combatRows.indexOf(row);
@@ -66,9 +68,15 @@ export function argosHud(onRadio) {
       if (combat) combatRows.push(row);
       row.toggleAttribute('data-combat', Boolean(combat));
       inside.append(row);
+      row.retell = write;
+      typing = row;
     },
     logText(text) { row.textContent = text; },
-    logClose() { inside.classList.add('fading'); },
+    logClose() { typing = undefined; inside.classList.add('fading'); },
+    /** 찍어 둔 줄을 바꾼 언어로 다시 적는다. 찍는 중인 줄은 로그가 이어 찍는다. */
+    retell() {
+      for (const each of inside.children) if (each !== typing) each.textContent = each.retell?.() ?? each.textContent;
+    },
     radioOpen(text, whole = '') { channel.textContent = bindWords(text); said.textContent = aired = ''; rest.textContent = bindWords(whole); ticker.hidden = false; onRadio(true); },
     /** `text` 까지 보인다. `after` 는 아직 치지 않은 글이다. */
     radioText(text, effect, after = '') {
@@ -76,6 +84,8 @@ export function argosHud(onRadio) {
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
     radioClose() { ticker.hidden = true; onRadio(false); },
+    /** 열어 보지 않은 새 문건이 있다. */
+    unread(any) { if (notice.hidden === any) notice.hidden = !any; },
   };
 }
 
@@ -113,18 +123,28 @@ export function mountArchive(argos, history, signal, autoDrive) {
   byId('battle-hud').append(archive);
   signal.addEventListener('abort', () => { byId('battle-hud')?.removeAttribute('data-archive'); archive.remove(); }, { once: true });
 
-  let current, lastFocus, active;
+  let current, lastFocus, active, tongue, tall = 0;
   function fill() {
-    const opened = chapters.flatMap(({ title }, i) => argos.state.chapters.has(i + 1) ? [[i + 1, title]] : []);
-    if (opened.length !== picker.items.length) picker.items = opened;
+    const { unreadChapters, unreadNews } = argos.state;
+    // 열어 보지 않은 장과 갈래에는 점을 찍는다.
+    const opened = zeroDay().flatMap(({ title }, i) => argos.state.chapters.has(i + 1) ? [[i + 1, unreadChapters.has(i + 1) ? '● ' + title : title]] : []);
+    if (opened.length !== picker.items.length || opened.some(([, title], i) => title !== picker.items[i][1])) picker.items = opened;
     picker.value = current ?? argos.state.reading.chapter;
+    for (const element of [tabs.get('book'), picker]) element.toggleAttribute('data-unread', unreadChapters.size > 0);
+    tabs.get('news').toggleAttribute('data-unread', unreadNews);
   }
   function show(chapter, offset) {
     current = chapter;
     picker.value = chapter;
-    page.textContent = chapters[chapter - 1].text;
+    page.textContent = zeroDay()[chapter - 1].text;
+    // 언어를 바꾸면 글의 길이가 달라진다. 읽던 데가 글의 같은 자리에 오게 옮긴다.
+    if (tongue !== undefined && tongue !== language() && tall) offset = Math.round(offset * scroll.scrollHeight / tall);
+    tongue = language();
     scroll.scrollTop = offset;
+    tall = scroll.scrollHeight;
     argos.read(chapter, offset);
+    argos.unread.seen(chapter);
+    fill();
   }
   const remember = () => {
     if (!archive.hidden && active === 'book') argos.read(current, Math.round(scroll.scrollTop));
@@ -144,12 +164,13 @@ export function mountArchive(argos, history, signal, autoDrive) {
     const items = rows.map(text => {
       const block = node('div');
       const [first, ...rest] = text.split('\n');
-      if (kind !== 'log' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
+      if (!first.startsWith('>')) block.append(node('strong', first), rest.join('\n'));
       else block.textContent = text;
       return block;
     });
     page.replaceChildren(...items);
     if (!items.length) page.textContent = say(empty[kind]);
+    if (kind === 'news') { argos.unread.seen('news'); fill(); }
     scroll.scrollTop = 0;
   }
   function open() {
@@ -174,6 +195,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
   }
   closeButton.addEventListener('click', close);
   scroll.addEventListener('scroll', remember, { passive: true });
+  addEventListener('lq:language', () => { if (!archive.hidden) section(active); }, { signal });
   addEventListener('keydown', event => {
     if (archive.hidden || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     event.stopImmediatePropagation();

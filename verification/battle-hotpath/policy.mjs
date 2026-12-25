@@ -26,7 +26,7 @@ const assembly = {
   'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/index': 'controls', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/salvo': 'makeSalvo/prepare',
-  'battle/salvo-art': 'salvoArt',
+  'battle/salvo-art': 'salvoArt salvoArt/shared strip',
   'battle/salvo-model': 'salvoGeometry',
   'battle/salvo-paint': 'salvoPaint',
   'battle/ruin-view': 'ruinView',
@@ -102,7 +102,7 @@ const cleanup = {
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
   'battle/armory': 'jointed',
-  'battle/argos-plans': 'ids', 'battle/argos/saved': 'chapters', 'battle/argos/chapters': 'state.chapters', 'battle/argos/radio': 'state.heard',
+  'battle/argos-plans': 'ids', 'battle/argos/saved': 'chapters', 'battle/argos/chapters': 'state.chapters', 'battle/argos/unread': 'state.unreadChapters', 'battle/argos/radio': 'state.heard',
   'battle/argos/journey': 'state.empty state.scanned state.visited here waterSeen',
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command/keys': 'captured', 'battle/command/choices': 'command',
   'battle/contacts': 'edges', 'battle/decks': 'again shut.get(key)', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',

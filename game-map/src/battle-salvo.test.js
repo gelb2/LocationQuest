@@ -20,7 +20,7 @@ function play(t, enemies = [], fail = false) {
   const breach = openBreach({ field, strike: name => said.push(name) });
   const salvo = makeSalvo({
     field, enemies, tank: { x: 40, z: 12 }, paint: new Texture(),
-    light: { day: { value: 1 }, cloud: { value: null }, sun: { value: new Vector3(0,1,0) } },
+    light: { day: { value: 1 }, noise: { value: null }, sun: { value: new Vector3(0,1,0) } },
     launch: () => voices.push('start'), burst: () => voices.push('burst'),
     impact: (at, scale, silent) => { bursts.push([at.x, at.y, at.z]); if (!silent) voices.push('impact'); },
     damage(e, amount) {
@@ -62,7 +62,7 @@ test('3번 키를 한 번 누르면 25%를 쓴다. 게이지가 모자라거나 
   enemies.push(foe(10));
   assert.equal(fire(), true);
   assert.equal(breach.gauge, 0);
-  assert.equal(breach.radius, 0);
+  assert.equal(breach.aiming, -1);
   assert.equal(breach.fire(spot), false);
   assert.deepEqual(said, ['cruiseSalvo']);
   assert.equal(field.stats.breachUsed.cruiseSalvo, 1);
@@ -81,7 +81,7 @@ test('서로 멀리 떨어진 적 여덟 대가 움직여도 여덟 발이 각�
   const tips = salvo.meshes[0].geometry.getAttribute('tip');
   salvo.update(.5);
   assert.equal(tips.getZ(0), spot.z + 18);
-  for (let i = 0; i < 180; i++) salvo.update(1 / 60);
+  for (let i = 0; i < 300; i++) salvo.update(1 / 60);
   assert.equal(bursts.length, 8);
   assert.deepEqual(bursts, targets.map(e => [e.root.position.x, 4, spot.z + 18]));
   assert.deepEqual(voices, ['start', 'burst']);
@@ -118,7 +118,7 @@ test('풀 네 칸이 가득 차면 먼저 쓴 칸만 돌린다. 멈춤·정리 �
   const enemy = foe(3);
   const { salvo, fire, breach, bursts } = play(t, [enemy]);
   const meshes = salvo.meshes.slice(), geometry = meshes.map(mesh => mesh.geometry), material = meshes.map(mesh => mesh.material);
-  assert.equal(meshes.length, 8);
+  assert.equal(meshes.length, 12);
   salvo.warm(true);
   assert.ok(meshes.every(m => m.visible));
   salvo.warm(false);
@@ -134,7 +134,7 @@ test('풀 네 칸이 가득 차면 먼저 쓴 칸만 돌린다. 멈춤·정리 �
   const stopped = bursts.length;
   salvo.update(9);
   assert.equal(bursts.length, stopped);
-  for (let i = 0; i < 128; i++) { enemy.alive = true; enemy.hp = 220; enemy.id = ++seq; breach.damage(500); assert.ok(fire()); salvo.update(4); }
+  for (let i = 0; i < 128; i++) { enemy.alive = true; enemy.hp = 220; enemy.id = ++seq; breach.damage(500); assert.ok(fire()); salvo.update(6); }
   assert.equal(bursts.length, stopped + 128 * 8);
   assert.equal(salvo.counts().active, 0);
   assert.equal(salvo.counts().release, salvo.counts().acquire);
@@ -158,7 +158,7 @@ test('살보의 모형은 삼각형이 모두 바깥을 향하고 색 좌표가 
   const model = salvoGeometry();
   t.after(() => model.dispose());
   const { position, normal, uv } = model.attributes;
-  assert.equal(position.count, 510 * 3);
+  assert.equal(position.count, 764 * 3);
   assert.equal(normal.count, position.count);
   assert.equal(uv.count, position.count);
   assert.ok(uv.array.every(n => n >= 0 && n <= 1));
@@ -178,8 +178,12 @@ test('살보의 모형은 삼각형이 모두 바깥을 향하고 색 좌표가 
 test('네 칸의 여덟 발은 모형과 그림을 공유하고 작전이 끝나면 그림을 한 번만 지운다', t => {
   const { salvo, fire, breach, voices } = play(t, [foe(1)]);
   const source = salvo.meshes[1], paint = source.material.uniforms.paint.value;
-  for (let i = 0; i < salvo.meshes.length; i += 2) {
-    const ribbon = salvo.meshes[i], body = salvo.meshes[i + 1];
+  for (let i = 0; i < salvo.meshes.length; i += 3) {
+    const [ribbon, body, smoke] = salvo.meshes.slice(i, i + 3);
+    assert.equal(smoke.geometry.instanceCount, 8);
+    assert.equal(smoke.geometry.attributes.position, salvo.meshes[2].geometry.attributes.position);
+    for (const a of ['origin', 'tip']) assert.equal(smoke.geometry.attributes[a], ribbon.geometry.attributes[a]);
+    assert.equal(smoke.material.uniforms.age, ribbon.material.uniforms.age);
     assert.equal(body.geometry.instanceCount, 8);
     assert.equal(body.material.uniforms.paint.value, paint);
     for (const a of ['position', 'normal', 'uv']) assert.equal(body.geometry.attributes[a], source.geometry.attributes[a]);

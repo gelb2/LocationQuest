@@ -3,9 +3,8 @@
 import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../user-files.mjs';
 import { parseYouTube, saveYouTube, unlinkYouTube, youtubeTrack } from '../youtube-link.mjs';
 import { youtubePanel } from '../youtube-panel.js';
-import { keep } from './keep.js';
 import { label, write } from './words.js';
-import { TRACK, musicId } from './values.js';
+import { musicId } from './values.js';
 
 /** `play` 는 목록을 접고 그 번호의 곡을 튼다. `discard` 는 곡을 지운다. */
 export function playerAdding({ list, picker }, { inBattle, shelf, player, tell, settle, unfold, play, discard }) {
@@ -80,7 +79,7 @@ export function playerAdding({ list, picker }, { inBattle, shelf, player, tell, 
   const restore = waiting => storedFiles().then(records => {
     for (const record of records) shelf.connect(fileTrack(record));
     // 앞서 고른 파일 곡, 지도를 다시 연 자리의 파일 곡으로 돌아간다. 그사이 곡을 만졌으면 그대로 둔다.
-    const chosen = waiting?.videoId ?? keep.get(TRACK), index = shelf.find(item => item.own === 'file' && musicId(item) === chosen);
+    const chosen = waiting?.videoId ?? shelf.chosen, index = shelf.find(item => item.own === 'file' && musicId(item) === chosen);
     if (index < 0 || player.touched) return shelf.mark();
     player.choose(index, false);
     if (waiting) player.reopen(waiting);

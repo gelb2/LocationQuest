@@ -2,28 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { parseYouTube, removeYouTube, saveYouTube, youtubeItems, youtubeStore, youtubeTrack } from '../../game-mode/src/ui/youtube-link.mjs';
 import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../../game-mode/src/ui/user-files.mjs';
 import { videoSource } from '../../game-mode/src/ui/video-frame.js';
 import { account, tokenKey } from '../../game-mode/src/ui/youtube-account.mjs';
+import { click, database, give, player, settle, shelf } from '../../verification/music-player/page.mjs';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const tracks = JSON.parse(read('../../game-mode/src/ui/music-tracks.json'));
 const ID = 'dQw4w9WgXcQ', LIST = 'PL0123456789abcdef';
-
-/** 전역 값을 시험 동안만 바꾼다. */
-function give(t, values) {
-  for (const [name, value] of Object.entries(values)) {
-    const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    Object.defineProperty(globalThis, name, { configurable: true, value });
-    t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
-  }
-}
-const shelf = (saved = {}) => {
-  const values = new Map(Object.entries(saved));
-  return { values, getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
-};
 
 test('유튜브 영상과 재생목록 주소에서 ID를 뽑는다', () => {
   for (const address of [`https://www.youtube.com/watch?v=${ID}`, `https://youtu.be/${ID}?t=3`, `youtu.be/${ID}`, `  https://m.youtube.com/shorts/${ID} `,
@@ -69,23 +56,6 @@ test('저장한 주소는 모르는 값을 남기고 빠진 제목은 종류 이
   }
 });
 
-/** 파일 저장소만 흉내 낸다. */
-function database(records, version = 1) {
-  const later = run => { const request = {}; queueMicrotask(() => { request.result = run(); request.onsuccess?.(); }); return request; };
-  const db = { version, objectStoreNames: { contains: () => true }, close() {},
-    transaction() {
-      const transaction = { objectStore: () => ({
-        count: () => later(() => records.size),
-        getAll: () => later(() => [...records.values()]),
-        put: record => later(() => records.set(record.id, record)),
-        delete: id => later(() => records.delete(id))
-      }) };
-      setImmediate(() => transaction.oncomplete());
-      return transaction;
-    } };
-  return { open: () => later(() => db) };
-}
-
 test('기기 파일은 더한 차례로 되살리고, 저장소가 없거나 값이 빠진 줄은 넘긴다', async t => {
   assert.deepEqual(await storedFiles(), []);
   const blob = new Blob(['x']);
@@ -111,77 +81,6 @@ test('영상 칸은 200px 이상이고, 음악이 효과음 장치를 쓰거나 
   assert.match(read('../../game-mode/src/ui/music-player.css'), /\.music-video iframe\{[^}]*height:200px/);
   for (const file of ['music-player.js', 'local-file.js', 'video-frame.js', ...readdirSync(new URL('../../game-mode/src/ui/music-player/', import.meta.url)).map(name => 'music-player/' + name)]) assert.ok(!/gameAudioContext|DynamicsCompressor/.test(read('../../game-mode/src/ui/' + file)), file);
 });
-
-class Element extends EventTarget {
-  children = [];
-  dataset = {};
-  style = { setProperty() {}, removeProperty() {} };
-  nodes = new Map();
-  get firstElementChild() { return this.children[0]; }
-  append(...items) { for (const item of items) item.parent = this; this.children.push(...items); }
-  replaceChildren(...items) { this.children = items; }
-  remove() { this.removed = true; if (this.parent) this.parent.children = this.parent.children.filter(each => each !== this); }
-  setAttribute(name, value) { this[name] = value; }
-  getAttribute(name) { return this[name] ?? null; }
-  focus() {}
-  getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, width: 304, height: 243 }; }
-  querySelector(selector) {
-    if (!this.nodes.has(selector)) {
-      const node = new Element();
-      if (selector === '.music-times') node.append(new Element(), new Element());
-      this.nodes.set(selector, node);
-    }
-    return this.nodes.get(selector);
-  }
-}
-const click = node => node.dispatchEvent(new Event('click'));
-const settle = () => new Promise(done => setImmediate(done));
-
-/** 실제 플레이어를 붙인다. 화면 요소, 소리 장치, 유튜브 응답만 대신한다. */
-async function player(t, { saved = {}, records = new Map(), indexedDB = database(records) } = {}) {
-  const hook = registerHooks({ resolve(id, context, next) {
-    if (id === './music-player.css') return { shortCircuit: true, url: 'data:text/javascript,export {}' };
-    return next(id, context);
-  } });
-  const { mountMusicPlayer } = await import('../../game-mode/src/ui/music-player.js').finally(() => hook.deregister());
-  const window = Object.assign(new EventTarget(), {}), frames = [], audios = [], storage = shelf(saved);
-  window.AudioContext = class { state = 'running'; destination = {}; currentTime = 0;
-    addEventListener() {} async resume() { this.state = 'running'; } async suspend() { this.state = 'suspended'; }
-    createGain() { return { gain: { value: 1 }, connect: to => to }; }
-    createMediaElementSource() { return { connect: to => to }; }
-  };
-  const document = Object.assign(new EventTarget(), { hidden: false, body: new Element(), createElement(name) {
-    const node = new Element();
-    node.tag = name;
-    if (name === 'iframe') {
-      node.commands = [];
-      node.contentWindow = { postMessage: data => node.commands.push(JSON.parse(data)) };
-      frames.push(node);
-    }
-    if (name === 'audio') {
-      Object.assign(node, { paused: true, ended: false, currentTime: 0, canPlayType: () => '', load() {}, removeAttribute() { delete this.src; },
-        play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } });
-      audios.push(node);
-    }
-    return node;
-  } });
-  give(t, { window, document, addEventListener: window.addEventListener.bind(window), location: { origin: 'https://example.invalid' },
-    localStorage: storage, indexedDB, matchMedia: () => ({ matches: false }), innerWidth: 1280, innerHeight: 720 });
-  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  const home = new Element(), mounted = mountMusicPlayer(home, { collapsed: true });
-  await settle(); await settle();
-  const { dock, key } = mounted;
-  const list = dock.querySelector('.music-list'), title = dock.querySelector('.music-title');
-  const rows = () => list.children.filter(row => !['music-add', 'music-account'].includes(row.className));
-  const adding = list.children.find(row => row.className === 'music-add'), form = adding.children[2];
-  const paste = address => { form.children[0].value = address; form.dispatchEvent(new Event('submit', { cancelable: true })); };
-  const press = action => { dock.closest = () => ({ dataset: { do: action } }); click(dock); };
-  const tell = (event, info, frame = frames.at(-1)) => window.dispatchEvent(Object.assign(new Event('message'), {
-    source: frame.contentWindow, origin: 'https://www.youtube.com', data: JSON.stringify({ event, info })
-  }));
-  const sent = (func, frame = frames.at(-1)) => frame.commands.filter(command => command.func === func);
-  return { ...mounted, key, dock, list, title, rows, adding, form, paste, press, tell, sent, frames, audios, storage, records, note: dock.querySelector('.music-status') };
-}
 
 test('연결한 곡이 없으면 기본 곡만 있고, 주소를 붙이면 뒤에 더해져 보이는 액자에서 튼다', async t => {
   const { key, dock, title, rows, paste, frames, tell, storage, note, form } = await player(t);
@@ -295,9 +194,8 @@ test('전차 말풍선은 유튜브 영상 칸과 겹치지 않는 자리에 앉
 });
 
 test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함께 바뀐다', async t => {
-  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { speak } = await import('./shared/copy/index.js');
   const { key, dock, adding, rows, paste, note } = await player(t);
-  document.body.dataset.battle = 'seoul';
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
   const play = dock.querySelector('[data-do=play]'), mode = dock.querySelector('[data-do=mode]');
   const all = node => [node, ...node.children.flatMap(all)];
@@ -319,15 +217,6 @@ test('언어를 바꾸면 플레이어의 단추 이름, 안내, 곡 줄이 함�
       const now = read();
       assert.ok(now.every(text => text && !/[가-힣]/.test(text)), tongue + ' ' + JSON.stringify(now));
     }
-    // 탐색으로 나가면 한국어로, 다시 들어오면 고른 언어로 적는다.
-    const german = read();
-    delete document.body.dataset.battle; turnBoth();
-    assert.deepEqual(read(), korean);
-    await speak('ja');
-    assert.deepEqual(read(), korean, '탐색에서는 언어가 바뀌어도 한국어다');
-    await speak('de');
-    document.body.dataset.battle = 'seoul'; turnBoth();
-    assert.deepEqual(read(), german);
   } finally { await speak('ko'); }
   assert.deepEqual(read(), korean);
 });
@@ -375,8 +264,8 @@ test('새로 연 화면의 연결 끊기는 저장한 목록을 지우고 구글
   assert.equal(within(view, 'music-account-revoke')[0].href, 'https://myaccount.google.com/permissions');
 });
 
-test('유튜브 계정 화면은 전투에서만 고른 언어로 적는다', async t => {
-  const { speak, turnBoth } = await import('./shared/copy/index.js');
+test('유튜브 계정 화면은 고른 언어로 적는다', async t => {
+  const { speak } = await import('./shared/copy/index.js');
   const { key, view, show } = await accountPlayer(t, { items: [{ kind: 'playlist', id: LIST, title: '계정 목록', account: Date.now() }] });
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
   document.querySelectorAll = () => [];
@@ -385,23 +274,20 @@ test('유튜브 계정 화면은 전투에서만 고른 언어로 적는다', as
   await show();
   try {
     await speak('en');
-    assert.ok(read().every(text => /[가-힣]/.test(text)), JSON.stringify(read()));
-    document.body.dataset.battle = 'seoul'; turnBoth();
     assert.ok(read().every(text => !/[가-힣]/.test(text)), JSON.stringify(read()));
-    delete document.body.dataset.battle; turnBoth();
+    await speak('ko');
     assert.ok(read().every(text => /[가-힣]/.test(text)));
   } finally { await speak('ko'); }
 });
 
 test('휴대폰 영상 칸의 목록 단추 글자는 고른 언어를 따른다', async t => {
-  const { speak, turnBoth } = await import('./shared/copy/index.js');
+  const { speak } = await import('./shared/copy/index.js');
   const { title } = await player(t), css = read('./battle/battle.css');
   give(t, { dispatchEvent: event => window.dispatchEvent(event) });
   document.querySelectorAll = () => [];
   assert.match(css, /\.music-title::after \{ content: attr\(data-list\)/);
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /content: ?['"][^'"]*[가-힣]/);
   assert.equal(title.dataset.list, '목록');
-  document.body.dataset.battle = 'seoul'; turnBoth();
   try {
     for (const tongue of ['en', 'ja', 'de']) { await speak(tongue); assert.ok(title.dataset.list && !/[가-힣]/.test(title.dataset.list), tongue); }
   } finally { await speak('ko'); }
@@ -528,7 +414,7 @@ test('위치를 옮길 때와 멈췄다 바로 틀 때 온 멈춤 알림은 재�
   tell('onStateChange', 1);
   tell('onStateChange', 2);
   tell('onStateChange', 0);
-  assert.equal(title.textContent, tracks[1 % tracks.length].title);
+  assert.equal(title.textContent, tracks[0].title);
   assert.equal(dock.querySelector('[data-do=play]')['aria-label'], '일시정지');
 });
 

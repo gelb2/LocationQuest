@@ -23,7 +23,7 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank }) {
   lifetime.defer(sprites.share(dust.shared, noise));
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
   const salvo = makeSalvo({
-    field, enemies, tank, damage: damageEnemy, impact: spawnImpactExplosion, paint: salvoPaint(), light: dust.shared,
+    field, enemies, tank, damage: damageEnemy, impact: spawnImpactExplosion, paint: salvoPaint(), light: { ...dust.shared, noise: { value: noise } },
     launch: () => audio.playNamed('SalvoRush'), burst: () => audio.playNamed('SalvoBurst'),
   });
   lifetime.defer(salvo.dispose);

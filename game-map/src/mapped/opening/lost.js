@@ -1,4 +1,5 @@
 // 정본: [메모리와 끊김](../../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { language, say } from '../../shared/copy/index.js';
 import { GraphicsLost, lostAtStart, mayReopen, reloadInFront, tellFailure } from '../open-failure.js';
 
 /** 여는 지도 하나의 그래픽 연결을 지켜본다. 끊기면 페이지를 다시 열어 복구하고, 지도를 보여 주기 전에 또 끊기면 원인을 알린다. */
@@ -36,9 +37,10 @@ export function stalledNotice(mount, signal, { ignored, reopen }) {
     if (signal.aborted || ignored() || alert?.isConnected) return;
     const panel = alert = document.createElement('dialog');
     panel.className = 'frame-stalled';
-    panel.setAttribute('aria-label', '화면 복구');
-    const text = document.createElement('p'), button = label => { const made = document.createElement('button'); made.type = 'button'; made.textContent = label; return made; };
-    text.textContent = '화면이 멈췄습니다.';
+    panel.dataset.tongue = ''; panel.dataset.sayLabel = '화면 복구'; panel.lang = language(); panel.setAttribute('aria-label', say('화면 복구'));
+    const text = document.createElement('p'), worded = (made, line) => { made.dataset.say = line; made.textContent = say(line); return made; };
+    const button = label => { const made = worded(document.createElement('button'), label); made.type = 'button'; return made; };
+    worded(text, '화면이 멈췄습니다.');
     const resume = button('계속하기'), reload = button('지도 다시 열기');
     panel.append(text, resume, reload);
     panel.onkeydown = e => e.stopPropagation();

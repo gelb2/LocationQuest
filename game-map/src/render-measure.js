@@ -1,4 +1,5 @@
 import { keepCounts } from './shared/draw-counts.js';
+import { say, written } from './shared/copy/index.js';
 export function measureRendering(host,renderer,reflection){
   const caption=document.createElement('output');
   caption.className='render-measure';
@@ -9,12 +10,14 @@ export function measureRendering(host,renderer,reflection){
   let position=0,previous=null,calls=0,triangles=0;
   const waiting = '프레임 표본 수집 중';
   let view = '';
-  const scoped = text => view ? view + ' · ' + text : text;
+  const scoped = text => view ? say(view) + ' · ' + text : text;
   const reset = () => {
     position = calls = triangles = 0;
     previous = null;
-    const label = scoped(waiting);
-    if (caption.textContent !== label) caption.textContent = label;
+    written(caption, () => {
+      const label = scoped(say(waiting));
+      if (caption.textContent !== label) caption.textContent = label;
+    });
   };
   reset();
   document.addEventListener('visibilitychange',reset);
@@ -38,9 +41,8 @@ export function measureRendering(host,renderer,reflection){
       if(position<intervals.length)return;
       intervals.sort();
       const p95=intervals[Math.ceil(intervals.length*.95)-1];
-      caption.textContent=scoped(reflection)+' · '+intervals.length+'프레임 · p95 '+p95.toFixed(1)+'ms'
-        +' · 드로콜 '+Math.round(calls/position)+' · 삼각형 '+Math.round(triangles/position)
-        +' · 텍스처 '+renderer.info.memory.textures;
+      const values={FRAMES:intervals.length,P95:p95.toFixed(1),CALLS:Math.round(calls/position),TRIANGLES:Math.round(triangles/position),TEXTURES:renderer.info.memory.textures};
+      written(caption,()=>{caption.textContent=say('{SCOPE} · {FRAMES}프레임 · p95 {P95}ms · 드로콜 {CALLS} · 삼각형 {TRIANGLES} · 텍스처 {TEXTURES}',{SCOPE:scoped(say(reflection)),...values});});
       position=0;calls=0;triangles=0;
     },
     destroy(){

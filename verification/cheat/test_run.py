@@ -315,6 +315,10 @@ class Gate(unittest.TestCase):
         signal.update(peak=0, rms=0, nonSilent=0)
         self.assertFalse(self.accepted())
 
+    def test_long_route_matches_game(self):
+        order = json.loads((ROOT / 'game-map/src/battle/argos-long.json').read_text())
+        self.assertEqual(ROUTES['loop-long'][1], order)
+
     def test_all_routes(self):
         self.enable_routes()
         self.assertTrue(self.accepted())

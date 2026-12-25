@@ -673,6 +673,18 @@
    "required": []
   },
   {
+   "key": "aim",
+   "label": "낙하지점 안내",
+   "group": "브리치",
+   "when": "신의 지팡이 단추를 누르고 떨어뜨릴 곳을 고르는 동안",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "whole": true,
+   "tokens": [],
+   "required": []
+  },
+  {
    "key": "note_iffSpoof",
    "label": "피아식별 반전 알림",
    "group": "브리치",

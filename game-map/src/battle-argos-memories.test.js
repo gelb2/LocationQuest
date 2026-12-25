@@ -70,7 +70,7 @@ function battle(storage, random) {
   let time = 0;
   const seen = [];
   const view = {
-    record(kind, value) { if (kind === 'log' && value.startsWith('[무작위 기록')) seen.push(value.split('\n')[0]); },
+    record(kind, value, was) { if (kind === 'talk' && !was && value.startsWith('[무작위 기록')) seen.push(value.split('\n')[0]); },
     logOpen() {}, logLine() {}, logText() {}, logClose() {}, talkOpen() {}, talkText() {}, talkClose() {}, radioOpen() {}, radioText() {}, radioClose() {},
   };
   const argos = createArgos({ storage, random, view });

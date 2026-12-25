@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 이어하기에 남는 값. 칸마다 바꾸는 모듈이 하나다.
 // journey.js: visited scanned empty early loops awaitingEuljiro pendingReturn · chapters.js: chapters reconPending · radio.js: heard said washingtonPending routeTotalM routeTravelledM nextProgressNews
-// replies.js: nameCalls repliesDue · memories.js: recalled · state.js: driven kills reading
+// replies.js: nameCalls repliesDue · memories.js: recalled · unread.js: unreadChapters unreadNews · state.js: driven kills reading
 import { isMemoryId } from '../copy/talks.js';
 import { isTickerId, recentKept } from '../copy/ticker.js';
 import { broadcasts, districts, places, reconChapters, returnChapters, sillim, washington } from './tables.js';
@@ -42,6 +42,8 @@ export function readArgos(storage, reset) {
     // 이번 바퀴에 말풍선으로 연 이동 중의 기억. 연 차례대로 남고, 이 칸이 없던 때의 기록은 빈 것으로 읽는다.
     recalled: [...valid(data.recalled, memoryIds)],
     chapters, heard, loops, said,
+    // 아직 열어 보지 않은 새 문건. 이 칸이 없던 때의 기록은 모두 본 것으로 읽는다.
+    unreadChapters: new Set([...valid(data.unreadChapters, chapterNumbers)].filter(number => chapters.has(number))), unreadNews: data.unreadNews === true,
     // 진행률 뉴스의 분모와 분자. 분모는 고른 길 전체(이미 달린 거리 + 남은 거리), 분자는 이 바퀴에서 달린 거리다.
     // 0 은 경로를 모르는 상태다. 이 칸이 없던 때의 기록도 0 이다.
     routeTotalM: Number.isFinite(data.routeTotalM) && data.routeTotalM >= 0 ? data.routeTotalM : 0,

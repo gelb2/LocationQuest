@@ -1,283 +1,95 @@
 // 정본: [순항 미사일 살보](../../../design/BATTLE-CANON.md#순항-미사일-살보)
-// Gemini Neon의 HT-01·HT-03 시안에서 가져온 색과 질감. 전투를 준비할 때 한 번만 만든다.
+// 순항 미사일의 표면 그림 한 장. 동체는 앞뒤 길이를 가로로, 둘레를 세로로 편다. 전투를 준비할 때 한 번만 그린다.
 import * as T from 'three';
+import { fitted } from '../pictures/fitted.js';
+import { sizes } from '../world-real/picture-size.js';
 
-const TEX_SIZE = 256;
-
-function createRng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// 바탕의 이음선과 색 띠. 가장자리에서 밉맵끼리 번지지 않게 칸 사이를 비운다.
-function mainBands(ctx, rand, paintArmorGrain, drawRivet) {
-  const noseGrad = ctx.createLinearGradient(0, 0, 0, 14);
-  noseGrad.addColorStop(0.0, '#ffdf88');
-  noseGrad.addColorStop(0.32, '#ff9d3b');
-  noseGrad.addColorStop(0.46, '#242629');
-  noseGrad.addColorStop(0.58, '#ede6d4');
-  noseGrad.addColorStop(1.0, '#d8d0be');
-  ctx.fillStyle = noseGrad;
-  ctx.fillRect(0, 0, 256, 14);
-  ctx.fillStyle = 'rgba(20, 20, 18, 0.78)';
-  ctx.fillRect(0, 12.5, 256, 1.5);
-  ctx.fillStyle = '#474e48';
-  ctx.fillRect(0, 14, 256, 28);
-  paintArmorGrain(0, 14, 256, 28, 220, 10);
-  ctx.fillStyle = '#e8e1cf';
-  ctx.fillRect(0, 19, 256, 7);
-  ctx.fillStyle = 'rgba(20, 20, 18, 0.72)';
-  ctx.fillRect(0, 18, 256, 1.2);
-  ctx.fillRect(0, 26, 256, 1.2);
-  ctx.fillStyle = '#34383d';
-  for (let i = 0; i < 6; i++) {
-    const bx = i * (256 / 6) + 8;
-    ctx.beginPath();
-    ctx.moveTo(bx, 19);
-    ctx.lineTo(bx + 7, 19);
-    ctx.lineTo(bx + 3, 26);
-    ctx.lineTo(bx - 4, 26);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.fillStyle = '#ff9d3b';
-  ctx.fillRect(0, 31, 256, 3.5);
-  ctx.fillStyle = '#dca432';
-  ctx.fillRect(0, 34.5, 256, 1.2);
-  ctx.fillStyle = 'rgba(164, 172, 178, 0.35)';
-  ctx.fillRect(0, 39.5, 256, 2);
-  ctx.fillStyle = '#181a1c';
-  ctx.fillRect(0, 42, 256, 18);
-  ctx.fillStyle = '#26292d';
-  ctx.fillRect(0, 45, 256, 12);
-  for (let i = 0; i < 16; i++) {
-    const rx = i * 16;
-    ctx.fillStyle = '#34373b';
-    ctx.fillRect(rx + 2, 46, 8, 10);
-    ctx.fillStyle = 'rgba(164, 172, 178, 0.32)';
-    ctx.fillRect(rx + 2, 46, 8, 1.5);
-    if (i % 2 === 0) {
-      ctx.fillStyle = '#ff9d3b';
-      ctx.fillRect(rx + 11.5, 49, 3, 4);
-    }
-  }
-  ctx.fillStyle = 'rgba(8, 8, 10, 0.85)';
-  ctx.fillRect(0, 42, 256, 2);
-  ctx.fillRect(0, 58, 256, 2);
-  ctx.fillStyle = '#3f4540';
-  ctx.fillRect(0, 60, 256, 56);
-  const panelW = 256 / 6;
-  for (let i = 0; i < 6; i++) {
-    const px = i * panelW;
-    const tone = (i % 2 === 0 ? 1 : -1) * (6 + rand() * 8);
-    ctx.fillStyle =
-      tone > 0
-        ? `rgba(255, 255, 245, ${tone / 240})`
-        : `rgba(0, 0, 0, ${-tone / 200})`;
-    ctx.fillRect(px, 60, panelW, 56);
-  }
-  paintArmorGrain(0, 60, 256, 56, 520, 22);
-  ctx.fillStyle = '#e6dfd0';
-  ctx.fillRect(0, 68, 256, 5.5);
-  ctx.fillStyle = '#ff9d3b';
-  ctx.fillRect(0, 74.5, 256, 2.5);
-  ctx.fillStyle = 'rgba(222, 216, 200, 0.82)';
-  ctx.fillRect(0, 103, 256, 3.2);
-  for (let i = 0; i < 4; i++) {
-    const mx = i * 64 + 10;
-    ctx.fillStyle = 'rgba(20, 20, 18, 0.72)';
-    ctx.fillRect(mx - 2, 82, 24, 14);
-    ctx.fillStyle = '#ebe4d4';
-    ctx.fillRect(mx, 84, 12, 3);
-    ctx.fillRect(mx, 89, 8, 2.5);
-    ctx.fillStyle = '#ff9d3b';
-    ctx.fillRect(mx + 14, 84, 5, 7.5);
-    ctx.fillStyle = 'rgba(222, 216, 200, 0.68)';
-    ctx.fillRect(mx + 30, 84, 2, 10);
-    ctx.fillRect(mx + 34, 84, 2, 10);
-    ctx.fillRect(mx + 38, 84, 6, 4);
-  }
-  ctx.fillStyle = 'rgba(8, 8, 10, 0.72)';
-  ctx.fillRect(0, 60, 256, 1.8);
-  ctx.fillRect(0, 99, 256, 1.5);
-  ctx.fillRect(0, 114.5, 256, 1.5);
-  ctx.fillStyle = 'rgba(164, 172, 178, 0.34)';
-  ctx.fillRect(0, 62, 256, 1.3);
-  ctx.fillRect(0, 112.8, 256, 1.2);
-  for (let i = 0; i < 6; i++) {
-    const sx = Math.round(i * panelW);
-    ctx.fillStyle = 'rgba(8, 8, 10, 0.72)';
-    ctx.fillRect(sx, 60, 1.4, 56);
-    ctx.fillStyle = 'rgba(164, 172, 178, 0.25)';
-    ctx.fillRect(sx + 1.5, 60, 1.0, 56);
-    drawRivet(sx + 6, 64.5, 1.3);
-    drawRivet(sx + panelW - 6, 64.5, 1.3);
-    drawRivet(sx + 6, 109.5, 1.3);
-    drawRivet(sx + panelW - 6, 109.5, 1.3);
-  }
-  ctx.fillStyle = '#26292d';
-  ctx.fillRect(0, 116, 256, 20);
-  paintArmorGrain(0, 116, 256, 20, 160, 8);
-  ctx.fillStyle = 'rgba(192, 138, 46, 0.32)';
-  ctx.fillRect(0, 121, 256, 5);
-  ctx.fillStyle = '#a4acb2';
-  ctx.fillRect(0, 129, 256, 2.2);
-  ctx.fillStyle = '#0f1012';
-  ctx.fillRect(0, 131.5, 256, 4.5);
-  const coreGrad = ctx.createLinearGradient(0, 136, 0, 152);
-  coreGrad.addColorStop(0.0, '#ff3b24');
-  coreGrad.addColorStop(0.32, '#ff7b24');
-  coreGrad.addColorStop(0.65, '#ff9d3b');
-  coreGrad.addColorStop(0.88, '#ffd97a');
-  coreGrad.addColorStop(1.0, '#fff5cc');
-  ctx.fillStyle = coreGrad;
-  ctx.fillRect(0, 136, 256, 16);
-  for (let i = 0; i < 12; i++) {
-    ctx.fillStyle = 'rgba(255, 245, 204, 0.28)';
-    ctx.fillRect(i * (256 / 12) + 4, 138, 4, 13);
-  }
-  ctx.fillStyle = '#fff5cc';
-  ctx.fillRect(0, 152, 256, 4);
-}
-
-function trimBands(ctx, paintArmorGrain, drawRivet) {
-  ctx.fillStyle = '#464d47';
-  ctx.fillRect(0, 156, 128, 100);
-  paintArmorGrain(0, 156, 128, 100, 320, 14);
-  ctx.fillStyle = '#26292d';
-  ctx.fillRect(0, 156, 128, 11);
-  ctx.fillRect(0, 245, 128, 11);
-  ctx.fillRect(0, 156, 10, 100);
-  ctx.fillRect(118, 156, 10, 100);
-  ctx.fillStyle = '#ebe4d4';
-  ctx.fillRect(12, 194, 104, 14);
-  ctx.fillStyle = 'rgba(20, 20, 18, 0.78)';
-  ctx.fillRect(12, 192.5, 104, 1.5);
-  ctx.fillRect(12, 208, 104, 1.5);
-  ctx.fillStyle = '#ff9d3b';
-  ctx.fillRect(22, 214, 48, 5);
-  ctx.fillStyle = '#dca432';
-  ctx.fillRect(74, 214, 14, 5);
-  ctx.fillStyle = 'rgba(8, 8, 10, 0.72)';
-  ctx.fillRect(58, 167, 1.8, 78);
-  ctx.fillStyle = 'rgba(164, 172, 178, 0.42)';
-  ctx.fillRect(10, 167, 108, 1.8);
-  ctx.fillRect(10, 243, 108, 1.5);
-  drawRivet(18, 175, 1.6);
-  drawRivet(110, 175, 1.6);
-  drawRivet(18, 236, 1.6);
-  drawRivet(110, 236, 1.6);
-  ctx.fillStyle = '#2b2f33';
-  ctx.fillRect(132, 156, 80, 100);
-  paintArmorGrain(132, 156, 80, 100, 180, 8);
-  ctx.fillStyle = '#a4acb2';
-  ctx.fillRect(132, 156, 80, 9);
-  ctx.fillStyle = '#4b514c';
-  ctx.fillRect(132, 165, 80, 32);
-  ctx.fillStyle = '#ebe4d4';
-  ctx.fillRect(132, 202, 80, 18);
-  ctx.fillStyle = 'rgba(20, 20, 18, 0.76)';
-  ctx.fillRect(132, 200, 80, 2);
-  ctx.fillRect(132, 220, 80, 2);
-  ctx.fillStyle = '#ff9d3b';
-  ctx.fillRect(132, 226, 80, 15);
-  ctx.fillStyle = '#ff3b24';
-  ctx.fillRect(132, 241, 80, 5);
-  ctx.fillStyle = '#181a1c';
-  ctx.fillRect(132, 246, 80, 10);
-  ctx.fillStyle = 'rgba(8, 8, 10, 0.75)';
-  ctx.fillRect(170, 165, 1.6, 80);
-  drawRivet(144, 176, 1.5);
-  drawRivet(198, 176, 1.5);
-  drawRivet(144, 192, 1.5);
-  drawRivet(198, 192, 1.5);
-  ctx.fillStyle = '#181a1c';
-  ctx.fillRect(216, 156, 40, 50);
-  const emitGrad = ctx.createLinearGradient(220, 160, 252, 202);
-  emitGrad.addColorStop(0.0, '#ff3b24');
-  emitGrad.addColorStop(0.35, '#ff9d3b');
-  emitGrad.addColorStop(0.55, '#ffe596');
-  emitGrad.addColorStop(0.78, '#ff9d3b');
-  emitGrad.addColorStop(1.0, '#ff3b24');
-  ctx.fillStyle = emitGrad;
-  ctx.fillRect(220, 160, 32, 42);
-  ctx.fillStyle = '#fff6d6';
-  ctx.fillRect(228, 166, 16, 30);
-  ctx.fillStyle = '#181a1c';
-  ctx.fillRect(216, 208, 40, 48);
-  const visorGrad = ctx.createLinearGradient(220, 212, 220, 252);
-  visorGrad.addColorStop(0.0, '#1b4642');
-  visorGrad.addColorStop(0.42, '#35c9a8');
-  visorGrad.addColorStop(0.62, '#a7f3e0');
-  visorGrad.addColorStop(0.82, '#35c9a8');
-  visorGrad.addColorStop(1.0, '#1b4642');
-  ctx.fillStyle = visorGrad;
-  ctx.fillRect(220, 212, 32, 40);
-  ctx.fillStyle = '#ff9d3b';
-  ctx.fillRect(220, 212, 32, 4);
-  ctx.fillRect(220, 248, 32, 4);
-}
+/** 칸의 자리 [왼쪽, 위, 폭, 높이]. 모형(salvo-model.js)이 같은 표를 읽는다. */
+export const sheet = {
+  size: 512,
+  hull: [4, 4, 504, 248], wing: [4, 260, 248, 120], fin: [260, 260, 120, 120],
+  duct: [4, 388, 200, 60], spine: [4, 456, 200, 24], mouth: [212, 388, 60, 60], fire: [280, 388, 120, 120],
+};
+const grey = '#b3babd', dark = '#2b3033', line = 'rgba(28,33,37,.72)', bright = 'rgba(255,255,255,.34)', orange = '#f2690f', yellow = '#e8ac12';
 
 export function salvoPaint() {
-  const rand = createRng(0x48543033);
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = TEX_SIZE;
+  canvas.width = canvas.height = sheet.size;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#242629';
-  ctx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
+  let state = 40503;
+  const random = () => (state = state * 16807 % 2147483647) / 2147483647;
+  const box = (x, y, w, h, fill) => { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); };
+  /** 이음선. 어두운 줄 옆에 밝은 줄을 붙여 골처럼 보이게 한다. */
+  const seam = (x, y, w, h) => { box(x, y, w, h, line); if (w > h) box(x, y + h, w, 1, bright); else box(x + w, y, 1, h, bright); };
+  const rivets = (x, y, count, dx, dy) => { for (let i = 0; i < count; i++) { box(x + i * dx, y + i * dy, 1.6, 1.6, 'rgba(30,35,38,.5)'); box(x + i * dx - .6, y + i * dy - .6, 1, 1, 'rgba(255,255,255,.4)'); } };
+  const letters = (text, x, y, size, fill, weight = 800) => { ctx.font = `${weight} ${size}px "Arial Narrow", Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = fill; ctx.fillText(text, x, y); };
+  /** 비스듬한 경고 띠. */
+  const chevrons = (x, y, w, h, step) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); box(x, y, w, h, yellow); ctx.fillStyle = '#17191b';
+    for (let at = -h; at < h + w; at += step * 2) { ctx.beginPath(); ctx.moveTo(x, y + at); ctx.lineTo(x + w, y + at + w); ctx.lineTo(x + w, y + at + w + step); ctx.lineTo(x, y + at + step); ctx.fill(); }
+    ctx.restore();
+  };
+  const grain = ([x, y, w, h], count, strength) => { for (let i = 0; i < count; i++) box(x + random() * w, y + random() * h, 1 + random() * 5, 1 + random() * 1.6, random() < .5 ? `rgba(255,255,255,${strength})` : `rgba(20,24,28,${strength})`); };
 
-  function paintArmorGrain(x, y, w, h, density, streakCount) {
-    for (let i = 0; i < density; i++) {
-      const gx = x + rand() * w;
-      const gy = y + rand() * h;
-      const gw = 1 + rand() * 3.2;
-      const gh = 1 + rand() * 2.2;
-      ctx.fillStyle =
-        rand() > 0.48
-          ? 'rgba(255, 250, 235, 0.042)'
-          : 'rgba(8, 10, 12, 0.068)';
-      ctx.fillRect(gx, gy, gw, gh);
-    }
-    for (let i = 0; i < streakCount; i++) {
-      const sx = x + rand() * w;
-      const sy = y + rand() * (h * 0.72);
-      const sw = 1.2 + rand() * 3.5;
-      const sh = 4 + rand() * (h * 0.28);
-      const g = ctx.createLinearGradient(sx, sy, sx, sy + sh);
-      g.addColorStop(
-        0,
-        rand() > 0.45
-          ? 'rgba(192, 138, 46, 0.34)'
-          : 'rgba(110, 62, 32, 0.28)'
-      );
-      g.addColorStop(1, 'rgba(110, 62, 32, 0.0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(sx, sy, sw, sh);
-    }
+  box(0, 0, sheet.size, sheet.size, grey);
+  // 동체. 아래(칸의 위아래 끝)는 조금 어둡고 등(가운데)은 밝다.
+  const [hx, hy, hw, hh] = sheet.hull, at = u => hx + u * hw;
+  const round = ctx.createLinearGradient(0, hy, 0, hy + hh);
+  for (const [stop, color] of [[0, '#8b9498'], [.25, '#a9b1b5'], [.5, '#c3c9cb'], [.75, '#a9b1b5'], [1, '#8b9498']]) round.addColorStop(stop, color);
+  box(hx - 4, hy - 4, hw + 8, hh + 8, round);
+  grain(sheet.hull, 900, .05);
+  // 앞코: 짙은 덮개, 주황 띠
+  box(0, 0, at(.132), hy + hh + 4, dark);
+  for (let i = 0; i < 160; i++) box(random() * at(.13), hy + random() * hh, 2 + random() * 7, 1, `rgba(255,255,255,${.02 + random() * .04})`);
+  box(at(.004), hy, 5, hh, '#8d959a');
+  box(at(.132), 0, 9, hy + hh + 4, orange);
+  seam(at(.132) + 9, 0, 2, hy + hh + 4);
+  // 판의 이음과 리벳
+  for (const u of [.24, .335, .43, .6, .69, .8, .87]) { seam(at(u), 0, 1.6, hy + hh + 4); rivets(at(u) - 5, hy + 6, 20, 0, 12.4); rivets(at(u) + 6, hy + 6, 20, 0, 12.4); }
+  for (const v of [.125, .375, .625, .875]) seam(at(.155), hy + v * hh, at(.8) - at(.155), 1.4);
+  // 옆구리 양쪽의 무늬. 칸의 1/4 은 오른쪽, 3/4 는 왼쪽 옆구리다. 칸은 겉에서 볼 때 좌우가 뒤집혀 펴진다.
+  for (const side of [.25, .75]) {
+    const y = hy + side * hh, up = side < .5 ? -1 : 1;
+    ctx.save(); ctx.translate(at(.385), y); ctx.scale(-up, up); letters('03', 0, 0, 38, '#1c2023', 900); ctx.restore();
+    ctx.save(); ctx.translate(at(.205), y); ctx.scale(-up, up); letters('ARGOS', 0, -5, 11, 'rgba(24,28,31,.85)'); letters('NO STEP', 0, 7, 8, '#b43a16'); ctx.restore();
+    box(at(.262), y - 15, 26, 30, 'rgba(255,255,255,.1)'); ctx.strokeStyle = line; ctx.lineWidth = 1.4; ctx.strokeRect(at(.262), y - 15, 26, 30); rivets(at(.262) + 3, y - 12, 4, 6.5, 0); rivets(at(.262) + 3, y + 10, 4, 6.5, 0);
+    ctx.strokeStyle = line; ctx.strokeRect(at(.62), y - 12, 24, 24); rivets(at(.62) + 3, y - 9, 4, 6, 0); rivets(at(.62) + 3, y + 7, 4, 6, 0);
   }
-  function drawRivet(cx, cy, r = 1.6) {
-    ctx.fillStyle = 'rgba(8, 8, 10, 0.72)';
-    ctx.beginPath();
-    ctx.arc(cx + 0.5, cy + 0.6, r + 0.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#606562';
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(164, 172, 178, 0.85)';
-    ctx.beginPath();
-    ctx.arc(cx - 0.4, cy - 0.4, r * 0.45, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // 허리의 경고 띠와 꼬리의 짙은 판
+  chevrons(at(.7), 0, 15, hy + hh + 4, 12);
+  seam(at(.7) - 2, 0, 1.6, hy + hh + 4); seam(at(.7) + 15, 0, 1.6, hy + hh + 4);
+  box(at(.93), 0, hx + hw + 4 - at(.93), hy + hh + 4, '#3a3f42');
+  // 배기 그을음과 달군 노즐
+  for (let i = 0; i < 260; i++) { const v = random() * hh, long = 14 + random() * 70, fade = ctx.createLinearGradient(at(.94), 0, at(.94) - long, 0); fade.addColorStop(0, `rgba(26,24,22,${.1 + random() * .2})`); fade.addColorStop(1, 'rgba(26,24,22,0)'); box(at(.94) - long, hy + v, long, 1 + random() * 3.4, fade); }
+  const heat = ctx.createLinearGradient(at(.955), 0, at(1), 0);
+  heat.addColorStop(0, '#4d4a48'); heat.addColorStop(.45, '#6c5547'); heat.addColorStop(.8, '#8a4a2a'); heat.addColorStop(1, '#2a211d');
+  box(at(.955), 0, hx + hw + 4 - at(.955), hy + hh + 4, heat);
 
-  mainBands(ctx, rand, paintArmorGrain, drawRivet);
-  trimBands(ctx, paintArmorGrain, drawRivet);
-  const texture = new T.CanvasTexture(canvas);
+  // 날개: 세로가 앞뒤다. 앞날은 짙고 끝은 주황이다.
+  const [wx, wy, ww, wh] = sheet.wing;
+  box(wx - 4, wy - 4, ww + 8, wh + 8, '#a5adb1'); grain(sheet.wing, 260, .05);
+  box(wx - 4, wy - 4, ww + 8, 15, '#50575b'); box(wx - 4, wy + 11, ww + 8, 1.4, bright);
+  seam(wx - 4, wy + wh * .72, ww + 8, 1.6); for (const u of [.28, .56, .82]) seam(wx + ww * u, wy + 8, 1.5, wh - 8);
+  rivets(wx + 8, wy + wh * .72 - 6, 20, 12, 0);
+  box(wx + ww * .88, wy - 4, ww * .12 + 8, wh + 8, orange); seam(wx + ww * .88, wy - 4, 1.6, wh + 8);
+  letters('NO STEP', wx + ww * .42, wy + wh * .5, 13, '#b43a16');
+  const [fx, fy, fw, fh] = sheet.fin;
+  box(fx - 4, fy - 4, fw + 8, fh + 8, '#929b9f'); grain(sheet.fin, 120, .05);
+  box(fx - 4, fy - 4, fw + 8, 14, '#474d51'); box(fx + fw * .62, fy - 4, fw * .2, fh + 8, orange); box(fx + fw * .82, fy - 4, fw * .18 + 8, fh + 8, dark);
+  seam(fx + 10, fy + fh * .68, fw * .5, 1.6); rivets(fx + 12, fy + fh * .6, 6, 10, 0);
+  // 흡입구, 등줄기, 흡입구의 입
+  const [dx, dy, dw, dh] = sheet.duct;
+  box(dx - 4, dy - 4, dw + 8, dh + 8, '#848d91'); grain(sheet.duct, 90, .06); box(dx - 4, dy - 4, 12, dh + 8, orange); seam(dx + 8, dy - 4, 1.6, dh + 8); seam(dx + dw * .45, dy - 4, 1.6, dh + 8); rivets(dx + 18, dy + 8, 12, 13, 0);
+  const [sx, sy, sw, sh] = sheet.spine;
+  box(sx - 4, sy - 4, sw + 8, sh + 8, '#6d767a'); for (let i = 1; i < 6; i++) seam(sx + sw * i / 6, sy - 4, 1.6, sh + 8);
+  const [mx, my, mw, mh] = sheet.mouth;
+  box(mx - 4, my - 4, mw + 8, mh + 8, '#0b0d0e'); ctx.strokeStyle = '#767f83'; ctx.lineWidth = 5; ctx.strokeRect(mx + 1, my + 1, mw - 2, mh - 2);
+  // 노즐 속의 불
+  const [ox, oy, ow, oh] = sheet.fire, glow = ctx.createRadialGradient(ox + ow / 2, oy + oh / 2, 0, ox + ow / 2, oy + oh / 2, ow / 2);
+  for (const [stop, color] of [[0, '#fff6dc'], [.4, '#ffd27a'], [.72, '#ff8a2a'], [1, '#c23c10']]) glow.addColorStop(stop, color);
+  box(ox - 4, oy - 4, ow + 8, oh + 8, glow);
+
+  const texture = new T.CanvasTexture(fitted(canvas, sizes.armor));
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;

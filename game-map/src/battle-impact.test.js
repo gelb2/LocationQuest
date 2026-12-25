@@ -37,7 +37,7 @@ test('게임에서 동일한 로켓 표시를 쓰는 두 가지 피격을 구분
   f.finish(3.999);
   assert.equal(f.lines.length, 0);
   f.finish(4);
-  assert.deepEqual(f.lines, [['> 차체 피격: 120mm 관통탄 2회 · 로켓 1회 · 대전차 미사일 1회 직격 // 외장 손실 0.0% -> 무시. 기동 계속.', true]]);
+  assert.deepEqual(f.lines, [['> 차체 피격: 120mm 관통탄 2회 · 로켓 1회 · 대전차 미사일 1회 직격 // 외장 손실 0.0% -> 무시. 기동 계속.', true, 'radio']]);
   for (let i = 0; i < 10; i++) f.hit(5 + i / 10, 'enemyShell', 'heavy', .12);
   f.finish(10);
   assert.equal(f.lines.length, 1);

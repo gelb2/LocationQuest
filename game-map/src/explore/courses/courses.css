@@ -18,7 +18,7 @@ body[data-course-open] .tour { --tour-top:calc(max(12px,var(--safe-top)) + 90px)
 }
 .tour:has(> .tour-panel:not([hidden])) > :is(.tour-key,.tour-row) { visibility:hidden }
 .tour-panel header { flex:none; display:flex; align-items:center; gap:6px; padding:6px 6px 6px 16px; border-bottom:1px solid #e9f0eb2e }
-.tour-panel h2 { flex:1; min-width:0; margin:0; font-size:1.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.tour-panel h2 { flex:1; min-width:0; margin:0; font-size:1.05rem; word-break:keep-all; overflow-wrap:anywhere }
 .tour-panel header button { padding:0 10px; border:1px solid #e9f0eb52; border-radius:10px; background:none }
 .tour-rows { flex:1; min-height:0; margin:0; padding:6px; list-style:none; overflow-y:auto; overscroll-behavior:contain; touch-action:var(--pan-down,pan-y); scrollbar-width:thin; scrollbar-color:#e9f0eb52 transparent }
 .tour-rows button { display:block; width:100%; padding:7px 10px; border:0; border-radius:8px; background:none; text-align:left; word-break:keep-all }

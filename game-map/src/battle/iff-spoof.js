@@ -68,7 +68,7 @@ export function iffSpoof({ field, enemies, tank, fleet, random, radio }) {
     }
     const at = lines + Math.floor(random() * (order.length - lines)), line = order[at];
     order[at] = order[lines]; order[lines] = line;
-    radio(line, jet, army);
+    radio(line, jet, army, lines === 0);
     lines++;
     lineAt = field.clock + spoof.gap[0] + random() * (spoof.gap[1] - spoof.gap[0]);
   }

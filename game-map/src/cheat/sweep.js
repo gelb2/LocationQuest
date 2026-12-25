@@ -16,7 +16,7 @@ function strikeChecks(gate) {
       row.stood = gate.spawn('heavy', 2, { near: 45, far: 70 }) + gate.spawn('light', 2, { near: 45, far: 70 });
       if (row.stood < 2) { row.skipped = '미검사'; row.note = '적 두 대를 세울 빈 땅이 없음'; return; }
       const { aimed, used } = gate.strike('cruiseSalvo');
-      await gate.until(() => false, 3); // 마지막 불꽃이 사라질 때까지 잰다.
+      await gate.until(() => false, 5.3); // 마지막 연기가 흩어질 때까지 잰다.
       const taken = gate.stats.breachKills.cruiseSalvo - kills;
       const { sounds } = gate.seen;
       return {

@@ -5,6 +5,7 @@ import { createMolotDrop } from '../../../game-mode/src/escort/molot.js';
 import { escortPosts } from '../../../game-mode/src/escort/landing.js';
 import { shtoraLensMat } from '../../../game-mode/src/tank/hull.js';
 import { escortDraw } from './escort-draw.js';
+import { beat } from './breach.js';
 
 const idle = (tank, dt) => idleEscortTank(tank, dt, shtoraLensMat.emissiveIntensity);
 
@@ -40,7 +41,8 @@ export function openEscort({ field, tank, lifetime, random = Math.random }) {
     idle,
     /** 강하를 시작한다. `list` 는 내려보낼 기체 번호(0 북 agl, 1 서 kashtan, 2 동 cram, 3 남 hmg)다. 먼저 부른 강하가 끝나지 않았으면 false 다. */
     deploy(list) {
-      return drop.deploy(list);
+      // 말풍선과 무전이 차례로 뜬 뒤에 떨어진다.
+      return drop.deploy(list, 2 * beat);
     },
     step(dt) {
       if (drop.active) drop.update(dt);

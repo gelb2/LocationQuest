@@ -68,7 +68,7 @@ test('지면 조준은 같은 단추와 취소로 풀리고, 지면을 고르면
   breach.install('rodsFromGod', { radius: 40, run: point => { points.push({ ...point }); } });
   full(breach);
   breach.press(3);
-  assert.deepEqual([breach.aiming, breach.radius, breach.gauge], [3, 40, 100]);
+  assert.deepEqual([breach.aiming, breach.gauge], [3, 100]);
   breach.press(3);
   assert.equal(breach.aiming, -1);
   assert.equal(breach.cancel(), false);
