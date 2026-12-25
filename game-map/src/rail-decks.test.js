@@ -55,6 +55,30 @@ test('2호선 고가역의 승강장은 상판에 얹히고 밑의 차도는 비
   }
 });
 
+test('고가 선로가 있는 모든 조각에서 승강장과 지붕의 토막은 나란한 선로의 높이를 따르고 이웃 토막과 턱이 지지 않는다', () => {
+  // 승강장 바닥은 선로면보다 1.27m 높다. 평평한 땅 승강장은 선로의 비탈만큼 2.3m까지 어긋난다.
+  // 고치기 전에는 신내역이 옆 상판과 5.8~7.9m 어긋나고, 한양대역의 끝 토막이 4.5m 턱이 졌다.
+  const heights = new Map(); let seen = 0;
+  for (const { tile } of files) {
+    const data = sceneOf(tile), { terrainAt } = tileGrounds(data), plan = railPlan(data, terrainAt);
+    for (const { row, slabs, floor, long } of [...plan.platforms, ...plan.roofs]) {
+      let last;
+      for (const { point: [x, z] } of slabs) {
+        const y = floor(x, z), name = `${tile} ${row.attrs?.NAME ?? row.id} ${x.toFixed(0)},${z.toFixed(0)}`;
+        let off = Infinity;
+        for (const piece of plan.rails.pieces) if (Math.hypot(piece.x - x, piece.z - z) < 8 && Math.abs(piece.dir[0] * long[0] + piece.dir[1] * long[1]) > .9) off = Math.min(off, Math.abs(y - 1.27 - plan.level(piece.x, piece.z)));
+        if (off < Infinity) { seen++; assert.ok(off < 2.5, `${name} 선로와 ${off.toFixed(1)}m`); }
+        if (last !== undefined) assert.ok(Math.abs(y - last) < 1, `${name} 이웃 토막과 ${(y - last).toFixed(1)}m`);
+        last = y;
+        heights.set(row.attrs?.NAME, [...heights.get(row.attrs?.NAME) ?? [], y]);
+      }
+    }
+  }
+  assert.ok(seen > 2000, String(seen));
+  // 신내역의 두 승강장은 같은 고가 선로를 사이에 둔다. 한쪽 밑으로 땅 선로가 비스듬히 지나간다.
+  assert.ok(heights.get('신내역').every(y => y > 43 && y < 50), String(heights.get('신내역').map(y => y.toFixed(1))));
+});
+
 test('땅 위의 역은 땅에 그대로 있고 차도를 덮는 토막만 뺀다', () => {
   const { plan, clear } = underStation('-21_5');
   assert.ok(plan.halts.length > 20);
