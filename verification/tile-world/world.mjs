@@ -124,7 +124,7 @@ const stands = {
   samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
-  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000, flight: true }; },
+  loadFarGround: async () => { say('먼 땅 요청'); if (stands.far) await stands.far; return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000, flight: true }; },
   loadFarHan: async () => ({ group: new THREE.Group(), uniforms: { hanCover: { value: null }, hanArea: { value: new THREE.Vector4() } }, dispose: () => say('먼 한강 놓기'), light() {}, update() {} }),
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
   insideGroup: () => true, towerWindow: () => true, towerSite: [1e7, 1e7],
@@ -162,7 +162,7 @@ function drawingRenderer(tells) {
 /** 지도를 열고 다루는 손잡이를 준다. */
 export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing } = {}) {
   const { buildTileWorld } = await import(module);
-  log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = 0; stands.prompt = false; stands.house = undefined; battle.route = []; battle.held.clear();
+  log.length = 0; asks.clear(); made.slots = 0; now = 1000; frame = noted = 0; stands.prompt = false; stands.house = stands.far = undefined; battle.route = []; battle.held.clear();
   const cleanup = [], leaving = new AbortController();
   const lifetime = { defer: work => cleanup.push(work) };
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
@@ -196,6 +196,8 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
     wait(ms) { now += ms; },
     /** 이 조각에 건물 하나를 둔다. */
     house(id) { stands.house = id; },
+    /** 먼 땅의 답을 붙들어 둔다. 돌려준 함수를 부르면 답한다. */
+    holdFar() { let answer; stands.far = new Promise(resolve => { answer = resolve; }); return answer; },
     /** 이제부터 통신이 곧바로 답한다. */
     prompt() { stands.prompt = true; },
     async close({ note = true } = {}) { if (note) this.note('닫기 전'); leaving.abort(); for (const work of cleanup.reverse()) await work(); await settle(); },
