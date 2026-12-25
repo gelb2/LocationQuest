@@ -58,6 +58,8 @@ body[data-battle][data-device=phone] {
   line-height: calc(var(--battle-log-height) / 18);
 }
 body[data-battle][data-device=phone] #battle-log { line-height: 17px; }
+/* 휴대폰 로그는 세로 다섯 줄, 가로 네 줄 높이다. 그 위로 밀려나 보이지 않는 줄은 그리지 않는다. */
+body[data-battle][data-device=phone] #battle-log > div > div:nth-last-child(n+6) { display: none; }
 :is(#battle-ticker, #battle-ticker-room) {
   top: var(--battle-top); left: max(calc(50% - 240px), calc(var(--battle-left) + var(--battle-log-width) + 12px));
   right: max(calc(50% - 240px), var(--battle-ticker-end)); text-align: center;
@@ -264,6 +266,7 @@ body[data-battle]:is([data-input=touch], [data-device=phone]) .music-space :is(.
     --battle-ticker-end: calc(var(--battle-tools-end) + 124px);
   }
   body[data-battle][data-device=phone] #battle-log { line-height: 14px; }
+  body[data-battle][data-device=phone] #battle-log > div > div:nth-last-child(n+5) { display: none; }
 }
 /* 높이가 낮으면 곡 목록은 짧게 편다. */
 @container (orientation: landscape) and (height < 426px) {
