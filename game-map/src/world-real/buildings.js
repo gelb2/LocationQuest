@@ -139,7 +139,12 @@ export function* foundationSteps(group, buildings, ground, material, replaced) {
     // 필로티(pilotisItems가 들어 올린 건물)는 기둥이 땅까지 내려가므로 둘레에 기초 벽을 두르지 않는다.
     if (replaced?.has(item.id) || item.pilotis) continue;
     const top = item.baseY - facadeSkirt + .02;
-    const low = Math.min(...item.ring.map(([x, z]) => ground(x, z)));
+    // 긴 변의 가운데가 꺼진 땅도 있어 꼭짓점 사이를 1m마다 잰다.
+    let low = Infinity;
+    for (let i = 1; i < item.ring.length; i++) {
+      const [ax, az] = item.ring[i - 1], [bx, bz] = item.ring[i], steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+      for (let k = 0; k < steps; k++) low = Math.min(low, ground(ax + (bx - ax) * k / steps, az + (bz - az) * k / steps));
+    }
     if (low < top) batch.walls(item, low - .3, top);
   }
   const mesh = addBatch(group, batch, material, { cast: true });
