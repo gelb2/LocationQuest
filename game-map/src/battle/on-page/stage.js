@@ -12,7 +12,7 @@ export function battleStage({ store, apart, cover }) {
     get broken() { return broken; },
     broke() { broken = true; },
     async raise(mode, { at, progress, operation, address }) {
-      // 작전 화면에서 출발지까지 다 지어 두었으면 막 없이 투입한다. 자동 출발처럼 지을 것이 남았으면 누른 순간부터 막을 덮는다.
+      // 작전 화면에서 출발지까지 다 지어 두었으면 막 없이 투입한다. 30초를 기다려도 다 짓지 못한 자동 출발처럼 지을 것이 남았으면 그 순간부터 막을 덮는다.
       if (mode.battleReady && mode.startReady?.(operation)) return mode.stageBattle(at, progress, operation);
       const waiting = cover(), work = () => mode.stageBattle(at, progress, operation, waiting);
       if (apart && operation) staging = { operation, address: address() };

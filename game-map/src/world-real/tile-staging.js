@@ -63,6 +63,8 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
       await ground.far(camera, target, progress);
       ids = landingTiles(index, around(eye), around(target), slots.length);
       const wanted = ids, ahead = gaze.through(camera);
+      // 탐색이 받기를 그만둔 둘레의 조각은 처음부터 다시 받는다. 두면 다시 받을 차례가 오기 전에 투입이 실패한다.
+      for (const id of wanted) if (outOfReach(tiles.get(id))) renew(id);
       viewing = direct;
       try {
         let completed = 0;

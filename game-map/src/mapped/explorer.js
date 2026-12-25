@@ -16,6 +16,7 @@ import { withRing } from './load-scene.js';
 import { mapShelf } from './map-shelf.js';
 import { regionFiles } from './region-files.js';
 import { mapOverlay } from './overlay.js';
+import { lostTilesNotice } from './lost-tiles.js';
 import { movingCover } from './moving-cover.js';
 import { mapOpening } from './opening/index.js';
 import { nextStep } from './next-step.js';
@@ -103,6 +104,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   const upcoming = nextStep(element('next'), element('next-course'));
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
   const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
+  const lostTiles = lostTilesNotice(element('overlay'), () => map.renderer?.refetchTiles?.());
   const shelf = mapShelf(), plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan });
   // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
   let together = {}, flatSoon = false, flatOpening;
@@ -140,10 +142,11 @@ export function startMappedExplorer(configuration, boot, cover) {
     make(module, mount, { next, data, ring, signal, tiled, index, opened, first, there, view }) {
       const { press } = explore, time = day.sun(next), at = there ?? over;
       if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), index => press(index), { city, region: explore.titles.region });
+      lostTiles('');
       if (!tiled) return module.makeMappedWorld(mount, data, press, signal, time, files.ring(explore.titles.region.id, data));
       return module.makeMappedWorld(mount, data, press, signal, time, undefined, {
         index, region: opened, base, city, board, battle: modes.battle, operation: modes.battle ? history.state?.argosOperation : undefined, battleReady: Boolean(chrome), battleSoon: first && together.battle, flyover: boot?.looking,
-        shelf, received: amount => boot?.phase('tiles', amount),
+        shelf, lost: lostTiles, received: amount => boot?.phase('tiles', amount),
         recovery: first && recovery, view, at: at && map.frame().point(at[1], at[0]) }, { mode: module.battleOnMap });
     },
     prepare(candidate, { next, first, signal, left }) {

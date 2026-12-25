@@ -15,6 +15,18 @@ export async function raiseTiles(schedule, step, progress, stop, along) {
   }
 }
 
+/** 겹쳐 도는 기다림을 센다. 앞의 기다림이 그만두며 끝나도 뒤의 기다림이 남아 있으면 `on` 은 그대로 참이다. */
+export function coverTurns() {
+  let running = 0;
+  return {
+    get on() { return running > 0; },
+    async during(work) {
+      running++;
+      try { return await work(); } finally { running--; }
+    },
+  };
+}
+
 /** 기다림을 그만뒀거나 지도를 닫았으면 짓기를 멈춘다. */
 export const stopIf = (until, closed) => () => {
   until?.throwIfAborted();

@@ -19,7 +19,7 @@ function town(count, steps = 3) {
   };
   const close = tile => { closed.push(tile.id); tile.slot.tile = undefined; tiles.delete(tile.id); };
   const grow = () => { for (const tile of tiles.values()) if (tile.left && !--tile.left) Object.assign(tile, { state: 'built', planned: true, terrainAt: () => 0, buildingAt: () => 0 }); };
-  const ground = { open, close, grow, renew() {}, requestTile() {}, arrive() {}, queuePieces() {}, busy: tile => tile.left > 0, far() {}, details() {}, plans() {} };
+  const ground = { open, close, grow, renew(id) { if (tiles.get(id)?.state === 'failed') close(tiles.get(id)); }, requestTile() {}, arrive() {}, queuePieces() {}, busy: tile => tile.left > 0, far() {}, details() {}, plans() {} };
   const staging = tileStaging({ index: { tiles: new Proxy({}, { get: () => ({}) }) }, frame, tiles, slots, eye: { x: size / 2, z: size / 2 }, reach: 440, fetching: 4, direct: false,
     gaze: { inView: () => true, through: () => work => work() }, closed: () => false, ground });
   return { staging, tiles, open, closed };
@@ -46,4 +46,13 @@ test('늦게 끝난 앞자리가 뒤 자리의 우선권을 지우지 않는다'
   await assert.rejects(second);
   assert.equal(kept, '5_5');
   assert.equal(staging.at, undefined);
+});
+
+test('탐색이 받기를 그만둔 조각이 남아 있어도 투입할 때 처음부터 다시 받는다', async () => {
+  const { staging, tiles, open, closed } = town(4), at = { x: size / 2, z: size / 2 };
+  open('0_0');
+  Object.assign(tiles.get('0_0'), { state: 'failed', left: 0, retryDelay: 8000, retryAt: Infinity });
+  const tile = await staging.view({}, at, async work => work(), () => {}, at, soon(), true);
+  assert.deepEqual(closed, ['0_0']);
+  assert.equal(tile.state, 'built');
 });

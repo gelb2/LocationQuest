@@ -28,6 +28,12 @@ body[data-explore] .overlay { z-index:4; background:#101518d0; text-align:center
 .overlay .moving::-webkit-progress-bar { background:transparent }
 .overlay .moving::-webkit-progress-value { background:#ffba62 }
 .overlay .moving::-moz-progress-bar { background:#ffba62 }
+/* 조각을 끝내 받지 못했을 때의 안내. 로딩 판, 2D 지도, 전투에서는 띄우지 않는다. */
+.lost-tiles { position:absolute; z-index:3; top:calc(max(12px,var(--safe-top)) + 94px); left:50%; translate:-50%; display:flex; align-items:center; gap:4px 12px; width:max-content; max-width:calc(100% - 28px); padding:4px 4px 4px 14px; color:#f1f5f2; background:#0e1416e6; border:1px solid #ffffff44; border-radius:10px; font-size:.875rem; pointer-events:none }
+.lost-tiles p { margin:0 }
+.lost-tiles button { flex:none; min-width:44px; min-height:44px; padding:0 12px; color:#0e1416; background:#fac84d; border:0; border-radius:8px; font:inherit; font-weight:600; pointer-events:auto }
+.lost-tiles button:disabled { opacity:.45 }
+.lost-tiles:empty, .overlay:not([hidden]) ~ .lost-tiles, #scene:not([data-mode="3d"]) ~ .lost-tiles, body:is([data-battle],[data-boot]) .lost-tiles { display:none }
 :is(.tools,.modes,#timeline,#mode-switch)[inert] { opacity:.4 }
 body[data-explore] .trail-panel {
   position:fixed; inset:max(64px,calc(var(--safe-top) + 56px)) auto max(110px,calc(var(--safe-bottom) + 108px)) 0;

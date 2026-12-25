@@ -193,6 +193,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       ...exploreView({ world, ground, cameras, places, marks, light, sample, gate, street: measured('street'), given: measured('eye')?.split(',').map(Number), still }),
       /** 보이는 조각이 모두 선 뒤에 끝난다. 구역 하나만 연 지도에는 없다. */
       whole: tiles && wholeView({ world, renderer, cameras, flight, warm, veil, schedule: loadingQueue, signal, mode: riding }),
+      /** 끝내 받지 못한 조각만 지금 다시 받는다. 나아가는 상태는 `tiles.lost` 로 알린다. */
+      refetchTiles: world.refetchTiles,
       snapshot() {
         const flying = flight.now;
         if (gate.suspended) return renderer.domElement;

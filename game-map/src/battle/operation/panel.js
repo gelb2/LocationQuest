@@ -25,7 +25,7 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
     return answers.landing.busy ? ['> ' + say('{NAME} 준비 중', { NAME })] : [];
   }
   function write(...given) {
-    const lines = [...given, ...waiting()];
+    const lines = [...new Set([...given, ...waiting()])];
     if (said === lines.join('\n')) return;
     said = lines.join('\n');
     log.replaceChildren(...lines.map(line => { const row = document.createElement('div'); row.textContent = line; return row; }));

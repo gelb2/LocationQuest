@@ -25,6 +25,7 @@ export const ui = {
   '도시 지도': 'City map', '경로': 'Route', '지우기': 'Clear', '출발': 'Go', '{N}곳': '{N} stops', '1곳': '1 stop', '서울 탐색': 'Explore', '광주 탐색': 'Explore', '새벽': 'Dawn', '아침': 'Morning', '낮': 'Midday', '오후': 'Afternoon', '저녁': 'Evening', '밤': 'Night', '1분/초': '1 min/s', '10분/초': '10 min/s', '1시간/초': '1 h/s', '4시간/초': '4 h/s', '시각': 'Time', '지도의 시각': 'Time on the map', '시간이 흐르는 속도': 'Speed of time', '시간 흐르게 하기': 'Run the clock', '해 뜨는 시각 {RISE} · 해 지는 시각 {SET}': 'Sunrise {RISE} · Sunset {SET}', '경유지': 'Waypoint', '출발점': 'Start', '지금 자리': 'Current position',
   'ARGOS 투입': 'Deploy ARGOS', '이어서': 'Continue', '처음부터': 'Start over', '닫기': 'Close', '서울 작전 지도': 'Seoul operation map', '지도 확대': 'Zoom in', '지도 축소': 'Zoom out', '작전 경로': 'Operation route', '언어': 'Language',
   '주행 조작': 'Driving stick', '{NAME} 게임 지도': '{NAME} game map',
+  '일부 건물을 받지 못했습니다': 'Some buildings did not load', '다시 받기': 'Load again',
   '통신이 멈췄습니다.': 'The connection has stalled.', '전투 화면을 열 수 없습니다.': 'The battle did not open.', '다시 열기': 'Reopen', '지도 자료를 열 수 없습니다.': 'The map data did not open.',
   '탐색 지도를 열지 못했습니다. 다시 누르세요.': 'The exploration map did not open. Press again.', '다음 회차를 열지 못했습니다. 다시 누르세요.': 'The next round did not open. Press again.', '목록': 'List',
   '{NAME} 준비 중': 'Preparing {NAME}', '화면을 누르면 {NAME} 준비를 시작합니다': 'Tap the screen to start preparing {NAME}',

@@ -16,7 +16,7 @@ import { operationPins } from './operation/pins.js';
 import { defaultOrigin, encodeStop, presetsFromStart, readOperation } from './operation-plan.js';
 import { battleStorage } from '../shared/storage.js';
 import { openTickerCopy } from './copy/ticker.js';
-import { languageList, openLanguage, relabel, say } from '../shared/copy/index.js';
+import { languageList, openLanguage, placeName, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
 
@@ -130,6 +130,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); }, grown: view.coverChanged });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
   const countdown = departureCountdown({ write: panel.write, signal,
+    building: () => answers.landing.busy, waiting: () => panel.write('> ' + say('{NAME} 준비 중', { NAME: placeName(first.name) })),
     stopped() {
       if (counting) { counting = false; answers.again(); panel.draw(); }
       panel.showSelection();
