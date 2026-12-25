@@ -70,8 +70,8 @@ export function wireField(renderer, world, start, cars, lifetime) {
     group.traverse(split);
     if (tile.traffic) field.joinDrivers(tile);
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
-  // 전투 코드가 준비되기 전에 선 조각을 잇는다.
-  for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }
+  /** 전투 코드가 준비되기 전에 선 조각을 잇는다. 앞 화면에서 무너진 건물은 이때 잔해를 놓으므로 잔해 자리(`reservePieces`)를 잡은 뒤에 부른다. */
+  field.takeTiles = () => { for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); } };
 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
   field.sees = e => {

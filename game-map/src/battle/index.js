@@ -116,7 +116,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const ordnance = prepareOrdnance();
   lifetime.defer(ordnance.dispose);
   for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 128);
-  field.reservePieces(charredMaterials, lifetime);
+  field.reservePieces(charredMaterials, lifetime); field.takeTiles();
   lifetime.defer(effects.prepareBattleEffects(sprites, apart));
   const shades = contactShades();
   ownEffects(lifetime, [shades.mesh]);

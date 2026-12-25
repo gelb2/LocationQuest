@@ -1,6 +1,7 @@
 // 정본: [뒤로 내렸다 돌아올 때](../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
-// node verification/check-app-return.mjs <로컬 지도 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [stay|again]
+// node verification/check-app-return.mjs <로컬 지도 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [stay|again] [무너진 건물 수]
 // stay 는 화면이 살아 있는 두 길과 저장 횟수, again 은 화면을 다시 여는 두 길만 본다. 안 적으면 모두 본다.
+// 무너진 건물 수는 0, 3(안 적었을 때), 또는 더 큰 수다. 셋까지는 실제로 무너뜨리고, 나머지는 가까운 건물부터 무너진 것으로 적어 저장한다.
 // 전투 중에 다른 앱에 갔다 돌아오는 길을 차례로 밟는다. 숨음과 소리 끊김은 로딩 막도, 새 요청도 없이 같은 전투가 이어져야 한다.
 // WebGL 끊김과 버려진 페이지는 같은 자리에서 이어져야 하고, 돌아오는 데 걸린 시간과 받은 파일 수를 적는다.
 import assert from 'node:assert/strict';
@@ -9,11 +10,11 @@ import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
 
-const [origin, out, engine, shape, part = 'all'] = process.argv.slice(2);
+const [origin, out, engine, shape, part = 'all', count = '3'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['all', 'stay', 'again'].includes(part));
-const name = [engine, shape, part].join('-'), limitMs = part === 'all' ? 480000 : 240000;
-const report = { engine, shape, part, errors: [], wrong: [], stage: '화면 열기', steps: [], passed: false };
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['all', 'stay', 'again'].includes(part) && Number.isInteger(Number(count)));
+const many = Number(count), name = [engine, shape, part, count].join('-'), limitMs = part === 'all' ? 480000 : 240000;
+const report = { engine, shape, part, count: many, errors: [], wrong: [], stage: '화면 열기', steps: [], passed: false };
 await mkdir(out, { recursive: true });
 let browser, page, asked = [];
 
@@ -117,18 +118,29 @@ async function topple() {
   assert.ok(fell.length >= 2, '건물이 무너지지 않았다: ' + JSON.stringify(seen) + ' 고른 것 ' + keys.length);
   return fell;
 }
+/** 많이 무너진 전투의 저장을 만든다. 가까운 건물부터 무너진 것으로 적기만 하고, 다시 연 화면이 잔해를 놓는다. */
+const noteMore = more => page.evaluate(more => {
+  const { field, hooks, tankRoot } = window.__battle, { x, z } = tankRoot.position;
+  const near = [...field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => b.state === 'intact' && !b.lasting && !b.over).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+  for (const b of near.slice(0, Math.max(0, more))) {
+    if (!hooks.fallen.has(b.tile.id)) hooks.fallen.set(b.tile.id, new Set());
+    hooks.fallen.get(b.tile.id).add(b.item.id);
+  }
+}, more);
 /** 저장 한 번의 크기와 시간. */
 const saving = () => page.evaluate(() => {
+  // 전투가 저장할 때 부르는 것과 같은 셋을 다시 읽는다. `__battle.recoveryStart` 는 전투를 열 때 한 번 읽은 값이다.
+  const { field } = window.__battle, left = () => ({ ...window.__battle.recoveryStart, foes: field.foesLeft(), waves: field.waves.checkpoint(field.clock), ruins: field.ruinsLeft() });
   const times = [];
   let size = 0;
   for (let i = 0; i < 40; i++) {
-    const at = performance.now(), text = JSON.stringify(window.__battle.recoveryStart);
+    const at = performance.now(), text = JSON.stringify(left());
     localStorage.setItem('lq:check-size', text);
     times.push(performance.now() - at); size = text.length;
   }
   localStorage.removeItem('lq:check-size');
   times.sort((a, b) => a - b);
-  const { foes, ruins, waves } = window.__battle.recoveryStart;
+  const { foes, ruins, waves } = left();
   return { bytes: size, added: JSON.stringify({ foes, ruins, waves }).length, foes: foes.length, medianMs: +times[20].toFixed(3), mostMs: +times[39].toFixed(3) };
 });
 let held;
@@ -149,7 +161,8 @@ async function stay() {
   });
   console.log('전투 20초의 저장', JSON.stringify(report.writing));
   report.saving = await saving();
-  console.log('저장', JSON.stringify(report.saving), '무너뜨린 건물', report.toppled.length);
+  report.kept = await page.evaluate(() => localStorage.getItem('lq:argos-return')?.length);
+  console.log('저장', JSON.stringify(report.saving), '기기에 적힌 글자', report.kept, '무너뜨린 건물', report.toppled.length);
   const hidden = await step('숨었다 돌아옴', async () => {
     await away(); await page.waitForTimeout(8000); await back(); await page.waitForTimeout(700);
   });
@@ -176,6 +189,9 @@ async function again() {
     await back(); await loaded; await running();
   });
   Object.assign(lost, { held, first: await firstFoes() });
+  const rebuilt = await page.evaluate(() => [...window.__battle.field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => b.state === 'ruined').map(b => Boolean(b.rubbleMesh?.userData.scraps.some(Boolean) || b.rubbleMesh?.userData.cuts.length)));
+  report.rebuilt = { ruined: rebuilt.length, shown: rebuilt.filter(Boolean).length };
+  console.log('다시 선 잔해', JSON.stringify(report.rebuilt), '받은 것', report.noted ?? 0);
   await page.screenshot({ path: join(out, `${name}-끊긴-뒤.jpg`), type: 'jpeg', quality: 86 });
   const dropped = await step('숨은 동안 페이지가 버려짐', async () => {
     const address = page.url();
@@ -191,7 +207,8 @@ async function again() {
     row.off = row.held.foes.filter(foe => foe.at).map(foe => Math.min(...row.first.filter(each => each.at && each.id === foe.id && Math.round(each.hp) === Math.round(foe.hp)).map(({ at }) => Math.hypot(at[0] - foe.at[0], at[2] - foe.at[2]))));
     console.log(row.name, '적', row.held.foes.length, '자리 차이(m)', JSON.stringify(row.off.map(off => +off.toFixed(1))), '무너진 건물', row.held.ruins.length);
     judge(() => assert.ok(row.off.every(off => off < 3), row.name + ': 적의 자리가 다르다'));
-    for (const key of row.held.ruins) judge(() => assert.ok(row.after.ruins.includes(key), row.name + ': 무너진 건물이 다시 섰다 ' + key));
+    const again = row.held.ruins.filter(key => !row.after.ruins.includes(key));
+    judge(() => assert.deepEqual(again, [], row.name + ': 무너진 건물이 다시 섰다 ' + again.slice(0, 3)));
     for (const key of report.toppled) judge(() => assert.ok(row.after.standing.includes(key + ':ruined:true'), row.name + ': 잔해가 없다 ' + key));
     judge(() => assert.equal(row.after.seed, row.held.seed, row.name + ': 다른 전투를 열었다'));
   }
@@ -219,10 +236,15 @@ async function walk() {
   // 첫 무리가 다 나온 뒤에 건물을 무너뜨리고 잰다.
   begin('적을 기다림');
   await page.waitForFunction(() => window.__battle.field.foesLeft().length >= 3, null, { timeout: 40000 });
-  begin('건물을 무너뜨림');
-  report.toppled = await topple();
-  const noted = await page.evaluate(() => Object.entries(window.__battle.field.ruinsLeft().tiles).flatMap(([tile, ids]) => ids.map(id => tile + '|' + id)));
-  for (const key of report.toppled) judge(() => assert.ok(noted.includes(key), '무너진 건물이 저장에 없다 ' + key));
+  report.toppled = [];
+  if (many) {
+    begin('건물을 무너뜨림');
+    report.toppled = await topple();
+    await noteMore(many - report.toppled.length);
+    const noted = await page.evaluate(() => Object.entries(window.__battle.field.ruinsLeft().tiles).flatMap(([tile, ids]) => ids.map(id => tile + '|' + id)));
+    report.noted = noted.length;
+    for (const key of report.toppled) judge(() => assert.ok(noted.includes(key), '무너진 건물이 저장에 없다 ' + key));
+  }
   await page.waitForTimeout(2000);
   if (part !== 'again') await stay();
   if (part !== 'stay') await again();
