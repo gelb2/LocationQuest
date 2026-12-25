@@ -275,6 +275,11 @@ export function makeBatches(parent) {
       for (const set of sets.values()) if (!set.still) send(set); else if (set.dirty) { send(set); set.dirty = false; }
     },
     meshes: () => [...sets.values()].map(set => set.mesh).concat(spares?.items ?? []),
+    /** 셰이더를 준비하려고 켠 묶음을 모두 끄고, 그 전에 놓은 잔해는 다음 `sync` 에서 다시 적게 한다. */
+    rewrite() {
+      for (const mesh of made.meshes()) { mesh.visible = false; mesh.count = 0; }
+      for (const set of sets.values()) set.dirty = true;
+    },
     count: () => [...sets.values()].filter(set => set.n).length,
   };
   return made;

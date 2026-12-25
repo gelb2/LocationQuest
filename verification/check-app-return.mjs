@@ -48,7 +48,7 @@ function watch() {
   window.hide = on => { hidden = on; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
   window.sound = { states: () => [...contexts].map(context => context.state), stop: () => Promise.all([...contexts].map(context => context.suspend())) };
   // 이 페이지의 표시. 다시 열면 바뀐다. WebKit 의 performance.timeOrigin 은 같은 페이지에서도 1ms 씩 달라진다.
-  window.born = crypto.randomUUID();
+  window.born = crypto.getRandomValues(new Uint32Array(2)).join();
   window.veils = 0;
   // 기기 저장소에 쓴 때. 다시 열 자리만 따로 센다.
   window.writes = [];
@@ -77,7 +77,18 @@ const state = () => page.evaluate(() => {
 });
 /** `at` 둘레 150m에서 무너졌다고 적힌 건물과, 그 가운데 잔해가 한 조각이라도 빠진 건물. 궤도로 밀어낸 조각(false)은 빠진 것이 아니다. */
 const rubbleNear = at => page.evaluate(([x, z]) => {
-  const { field, hooks } = window.__battle, whole = ({ scraps = [] } = {}) => scraps.length > 0 && !scraps.includes(null);
+  const { field, hooks } = window.__battle, seen = new Map();
+  // 그려지는 묶음에 실제로 적힌 자리. 자료에 있어도 묶음이 꺼져 있으면 화면에는 없다.
+  const placed = set => {
+    if (!seen.has(set)) {
+      const spots = new Set();
+      for (const mesh of [set.mesh, ...set.lent ?? []]) if (mesh?.visible) for (let i = 0; i < mesh.count; i++) spots.add(mesh.instanceMatrix.array.slice(i * 16 + 12, i * 16 + 15).join());
+      seen.set(set, spots);
+    }
+    return seen.get(set);
+  };
+  // `false` 는 궤도로 밀어낸 조각이고 `null` 은 자리를 빼앗긴 조각이다.
+  const whole = ({ scraps = [] } = {}) => scraps.length > 0 && scraps.every(slot => slot === false || slot && placed(slot.set).has(slot.matrix.slice(12, 15).join()));
   const near = [...field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => hooks.fallen.get(b.tile.id)?.has(b.id) && Math.hypot(b.x - x, b.z - z) < 150);
   return { fallen: near.map(b => b.key).sort(), lost: near.filter(b => !whole(b.rubbleMesh?.userData)).map(b => b.key).sort() };
 }, at);

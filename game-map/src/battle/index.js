@@ -445,7 +445,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       batches.finishPreparation();
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
-      for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
+      batches.rewrite();
       escort?.draw.opened();
       dust.update(field.clock); flames.update(field.clock); rods.warm(false);
       opened = true;
