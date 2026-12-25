@@ -41,7 +41,6 @@ import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks,
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
-import { makeObjectReflections } from './object-reflections.js';
 import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { gpuArrays, onPage } from '../gpu-arrays.js';
@@ -78,13 +77,9 @@ import { roadHeight } from './road-height.js';
 import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';
-import { trafficSteps } from './traffic.js';
-import { makeWalkers } from './walkers.js';
-import { groundCoverSteps } from './ground-cover.js';
 import { riverSky } from './sky.js';
 import { treeKit } from './vegetation.js';
 import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useRelief } from './relief.js';
-import { markMoving } from './static-cache.js';
 import { sharedMirror } from './water.js';
 import { riverSight } from './river-sight.js';
 import { ownership } from './geometry.js';
@@ -97,6 +92,7 @@ import { modelledIds, tileModules } from './tile-modules.js';
 import { tileOwnModelSteps } from './tile-own-models.js';
 import { loadPartModels } from './tile-part-models.js';
 import { tilePieces } from './tile-pieces.js';
+import { tileCrowdSteps, tileTrafficSteps } from './tile-lively.js';
 import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
 import { tileSignSteps } from './tile-signs.js';
@@ -694,36 +690,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt, words),
       function* (group) {
-        const traffic = yield* trafficSteps(markMoving(group), data, tile.travelAt, battle && { meet: made => { tile.traffic = made; }, drive: seconds => battle.drive?.(tile, seconds), lost: index => battle.lostCars.get(tile.id)?.has(index) });
-        traffic.light(profile.glow);
-        tile.light.push(() => traffic.light(profile.glow));
-        // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.
-        tile.tick.push(seconds => {
-          // 셰이더를 준비하는 동안 켜면 화면에 그리며 엮느라 한 장에 165ms까지 멈춘다.
-          const far = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) >= 700;
-          if (hiding.put(group, 'far', far)) traffic.update(seconds);
-        });
+        const traffic = yield* tileTrafficSteps(group, tile, { battle, profile: () => profile, put: (each, far) => hiding.put(each, 'far', far),
+          away: () => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
-      function* (group) {
-        markMoving(group);
-        const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
-        group.add(shines.mesh);
-        tile.light.push(() => shines.light(profile));
-        tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
-        yield;
-        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.cutOff?.(tile, x, z) ? [1e6, 0, 0] : battle.avoid?.(tile, x, z)));
-        tile.tick.push((seconds, camera) => walkers(seconds, camera));
-        yield;
-        const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
-        group.add(cover.mesh);
-        // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
-        tile.tick.push((seconds, camera) => {
-          const near = Math.max(Math.abs(camera.position.x), Math.abs(camera.position.z)) < half + 120;
-          if (near) cover.update(camera);
-          else cover.mesh.visible = false;
-        });
-      },
+      group => tileCrowdSteps(group, tile, { battle, profile: () => profile, pixelRatio: () => renderer.getPixelRatio(), replaced, pavilion, half,
+        lawns: () => [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])] }),
     ];
     if (seoulCity) far.push(function* (group) {
       const skyline = yield* roofSkylineSteps(data.structures.buildings, replaced);
