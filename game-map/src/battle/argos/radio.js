@@ -80,6 +80,32 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     }
     return combat.take();
   }
+  /** 장마다 글을 치고 머무는 시간을 그 장의 글자 수로 정한다. 신호가 끊기는 방송은 끝 장이 잡음으로 끝난다.
+   * 적은 재생 시간은 글자 수대로 장에 나누고, 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. */
+  function paginate(item, pages) {
+    const { letter, glitch, noise, seconds } = item, letters = pages.reduce((sum, page) => sum + page.length, 0);
+    let start = 0, before = 0;
+    item.pages = pages.map((text, i) => {
+      const typing = text.length * letter, last = i === pages.length - 1 && noise;
+      const stay = seconds === undefined ? typing + (last || Math.max(shortestHold, text.length * 22 * letterPace()))
+        : Math.max((seconds - glitch) * text.length / letters, typing + (last || shortestHold));
+      const page = { text, start };
+      // 화면은 글 전체의 55%를 친 자리에서 깨진다.
+      const broken = letters * letter * .55 - before * letter;
+      if (broken >= 0 && broken < typing) item.glitchAt = start + Math.floor(broken);
+      start += stay;
+      before += text.length;
+      return page;
+    });
+    item.page = 0;
+    item.end = start + glitch;
+  }
+  /** `typed` 만큼 지난 때의 장과 글자를 적는다. 채널 이름은 장이 넘어가도 그대로다. */
+  function type(item, typed) {
+    while (item.page < item.pages.length - 1 && typed >= item.pages[item.page + 1].start) { item.page++; item.shown = -1; }
+    const { text, start } = item.pages[item.page], chars = Math.min(text.length, 1 + Math.floor((typed - start) / item.letter));
+    if (chars !== item.shown && (item.shown < 0 || chars === text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(text.slice(0, chars), '', text.slice(chars)); }
+  }
   /** 방송 하나를 띄운다. 지금 언어에 그 문구가 없으면 띄우지 않는다. */
   function air(item) {
     const words = item && (item.words ? read(item.words) : ticker.words(item));
@@ -88,15 +114,18 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (item.trigger) combat.aired(item);
     else lastGlobal = now();
     const { channel, text } = words;
-    const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(shortestHold, text.length * 22 * letterPace());
     const noise = item.signalLost ? rules.signalLostNoiseMs : 0, glitch = item.glitchMs ?? 0;
-    // 적은 재생 시간은 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. 비우면 지금 시간이다.
-    const end = item.seconds === undefined ? typing + glitch + (noise || holding) : Math.max(item.seconds, typing + glitch + (noise || shortestHold));
-    activeRadio = { ...item, channel, text, letter, typing, glitch, corrupted: words.glitch, interrupt: words.interrupt, noise,
-      callsArgos: words.named, end, at: now(), shown: -1 };
+    const mine = activeRadio = { ...item, channel, text, letter: 19 * letterPace(), glitch, corrupted: words.glitch, interrupt: words.interrupt, noise,
+      callsArgos: words.named, at: now(), shown: -1 };
+    paginate(mine, [text]);
     // 워싱턴은 화면이 돌아온 순간에 이미 답한다. 방송을 끝내기 전 닫았다면 방송만 다시 들려준다.
     if (item.id === washington && state.washingtonPending) activeRadio.nameReplied = true;
-    view.radioOpen(channel, text);
+    view.radioOpen(channel, text, pages => {
+      if (activeRadio !== mine) return;
+      paginate(mine, pages);
+      mine.shown = -1;
+      type(mine, now() - mine.at);
+    });
     if (words.log) log.read(aside(() => [ticker.words(item)?.log ?? words.log], { urgent: true }));
     return true;
   }
@@ -122,7 +151,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       view.radioClose();
       return;
     }
-    const glitchAt = Math.floor(item.typing * .55);
+    const { glitchAt } = item;
     let typed = elapsed;
     if (item.glitch && elapsed >= glitchAt) {
       if (elapsed < glitchAt + item.glitch) {
@@ -137,12 +166,11 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       }
     }
     if (item.noise && typed >= item.end - item.glitch - item.noise) {
-      if (!silenced) { silenced = true; view.radioText(item.text, 'noise'); }
+      if (!silenced) { silenced = true; view.radioText(item.pages.at(-1).text, 'noise'); }
       return;
     }
     silenced = false;
-    const chars = Math.min(item.text.length, 1 + Math.floor(typed / item.letter));
-    if (chars !== item.shown && (item.shown < 0 || chars === item.text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(item.text.slice(0, chars), '', item.text.slice(chars)); }
+    type(item, typed);
   }
   return {
     queue: queueRadio, tie: tieRadio, step: stepRadio,

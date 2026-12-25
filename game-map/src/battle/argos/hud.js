@@ -1,5 +1,7 @@
 import chapters from './zero-day.json' with { type: 'json' };
 import { talkBubble } from './talk-bubble.js';
+import { tickerPages, tickerRows } from './talk.js';
+import { boxOf } from '../../../../game-mode/src/landscape.js';
 import { say } from '../../shared/copy/index.js';
 import { argosCopy } from '../copy/argos.js';
 import { tickerLetters } from '../copy/ticker.js';
@@ -39,6 +41,47 @@ function primeGlyphs(copy) {
   requestAnimationFrame(() => requestAnimationFrame(() => { sheet.hidden = true; }));
 }
 
+/** 티커와 폭과 글꼴이 같은 보이지 않는 칸에 글을 펴고, 네 줄을 넘으면 나눈 장을 `split` 에 건넨다. 티커가 뜰 때 한 번만 잰다.
+ * 크기를 바로 물으면 그 자리에서 화면 배치를 다시 계산하므로, 같은 프레임의 배치가 끝나고 그리기 전에 불리는 관찰자에서 잰다.
+ * 칸은 티커보다 얕은 자리에 있어야 관찰자 안에서 티커의 글을 바꿔도 그 프레임에 말풍선의 관찰자까지 이어서 불린다. */
+function tickerRoom() {
+  const room = node('div'), words = document.createTextNode('');
+  room.id = 'battle-ticker-room';
+  room.setAttribute('aria-hidden', 'true');
+  room.append(words);
+  byId('battle-hud').append(room);
+  let text = '', split;
+  const observer = new ResizeObserver(() => {
+    const cut = split;
+    split = undefined;
+    if (!cut) return;
+    const line = parseFloat(getComputedStyle(room).lineHeight), { top, height } = boxOf(room);
+    if (Math.round(height / line) <= tickerRows) return;
+    const range = document.createRange();
+    const pages = tickerPages(text, i => {
+      // 낱말을 묶은 이음 글자만큼 뒤에 있다.
+      const at = bindWords(text.slice(0, i + 1)).length - 1;
+      range.setStart(words, at);
+      range.setEnd(words, at + 1);
+      const box = boxOf(range);
+      return Math.floor(((box.top + box.bottom) / 2 - top) / line);
+    });
+    if (pages.length > 1) cut(pages);
+  });
+  return {
+    lay(whole, then) {
+      text = whole;
+      split = then;
+      words.data = bindWords(whole);
+      // 크기가 그대로여도 다시 불리게 한다.
+      observer.unobserve(room);
+      observer.observe(room);
+    },
+    forget() { split = undefined; },
+    dispose() { observer.disconnect(); },
+  };
+}
+
 export function argosHud(onRadio) {
   primeGlyphs([argosCopy(), tickerLetters()]);
   const log = byId('battle-log'), ticker = byId('battle-ticker');
@@ -54,9 +97,11 @@ export function argosHud(onRadio) {
   const combatRows = [];
   let row, aired = '', filled = false;
   log.append(inside);
-  const bubble = talkBubble();
+  // 말풍선의 관찰자보다 먼저 만들어, 나눈 첫 장의 높이를 말풍선이 잰다.
+  const room = tickerRoom(), bubble = talkBubble();
   return {
-    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
+    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, talkBox: bubble.box,
+    dispose() { room.dispose(); bubble.dispose(); },
     logOpen() { inside.classList.remove('fading'); },
     logLine(combat) {
       if (!filled) log.toggleAttribute('data-filled', filled = true);
@@ -69,13 +114,17 @@ export function argosHud(onRadio) {
     },
     logText(text) { row.textContent = text; },
     logClose() { inside.classList.add('fading'); },
-    radioOpen(text, whole = '') { channel.textContent = bindWords(text); said.textContent = aired = ''; rest.textContent = bindWords(whole); ticker.hidden = false; onRadio(true); },
+    /** 네 줄을 넘는 글이면 같은 프레임에 `split` 을 나눈 장들로 부른다. */
+    radioOpen(text, whole = '', split) {
+      channel.textContent = bindWords(text); said.textContent = aired = ''; rest.textContent = bindWords(whole); ticker.hidden = false; onRadio(true);
+      if (split) room.lay(whole, pages => { aired = ''; split(pages); });
+    },
     /** `text` 까지 보인다. `after` 는 아직 치지 않은 글이다. */
     radioText(text, effect, after = '') {
       if (aired !== text) { said.textContent = bindWords(aired = text); rest.textContent = bindRest(text, after); }
       if (ticker.dataset.effect !== effect) ticker.dataset.effect = effect;
     },
-    radioClose() { ticker.hidden = true; onRadio(false); },
+    radioClose() { room.forget(); ticker.hidden = true; onRadio(false); },
   };
 }
 

@@ -260,11 +260,13 @@ Game mode routes and waves are edited at `/admin/argos-course`, and the list of 
 | Game mode course | Short, medium and long routes | 3–12 places, from Euljiro 3-ga to Sillim-dong through Hongdae·Daeheung. The three routes differ |
 | Game mode course | Two groups for difficulty 1–6 | At least one unit per group. Up to 8 tanks, 7 armored vehicles, 5 helicopters and 4 jets across both groups. 1–3 simultaneous main attacks, 50–300% health |
 | Seoul tours | Order, name, introduction, visibility, period | Name of 1–40 characters, introduction of up to 80. Start and end dates are Korean dates and are included |
+| Seoul tours | Order of places in a tour | Every place of the tour once. Places are not added or removed |
 
 - Every save keeps a version with its author and time, and versions are never deleted. If someone else saved after the screen was opened, the save is refused with `409 COURSE_CHANGED`. The screen lists the latest 20 versions. Loading one and saving it makes a new version.
 - The version and the file in photo storage, `map-course/argos.json` or `map-course/tours.json`, change together. If the file cannot be replaced, no version is kept.
-- The game reads `/api/map/argos-course` and `/api/map/tours`, which return the file without sign-in or a database query and are cached for 60 seconds. They contain neither author nor time.
-- The game fetches them once while loading. If nothing arrives within 3 seconds or the values are wrong, it uses the values in the code. Items added since the save take the code's values, and removed items are dropped. [Game mode values](../src/shared/argos-course/contract.mjs) · [Tour values](../src/shared/seoul-tours/contract.mjs)
+- The game mode course screen shows the distance of all three routes and updates it whenever the starting point or a route changes. It matches the distance the operation map measures from that starting point. If the short route is longer than the medium one, or the medium one longer than the long one, a notice appears on that route and next to the save button. Saving is still allowed. [Distances](../src/shared/argos-course/lengths.mjs) · [Building the leg table](../game-map/tools/battle-argos-legs.mjs)
+- The game reads `/api/map/argos-course` and `/api/map/tours`, which return the file without sign-in or a database query and are cached for 60 seconds. They contain neither author nor time. A tour whose places were reordered also carries the walking path for that order. [Adding paths](../src/shared/seoul-tours/route.mjs)
+- The game fetches them once while loading. If nothing arrives within 3 seconds or the values are wrong, it uses the values in the code. It fetches nothing after the drop. Items added since the save take the code's values, and removed items are dropped. [Game mode values](../src/shared/argos-course/contract.mjs) · [Tour values](../src/shared/seoul-tours/contract.mjs)
 
 ## Building settings
 

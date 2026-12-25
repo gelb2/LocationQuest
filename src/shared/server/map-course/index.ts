@@ -40,8 +40,8 @@ function store() {
   return found
 }
 
-/** 판본을 남기고 게임이 읽는 파일을 바꾼다. 파일을 바꾸지 못하면 판본도 남기지 않는다. */
-export async function saveCourse(actor: string, course: MapCourse, base: unknown, content: object) {
+/** 판본을 남기고 게임이 읽는 파일을 바꾼다. 파일에 판본과 다른 내용을 실으려면 `published`로 준다. 파일을 바꾸지 못하면 판본도 남기지 않는다. */
+export async function saveCourse(actor: string, course: MapCourse, base: unknown, content: object, published = content) {
   if (typeof base !== 'number' || !Number.isSafeInteger(base) || base < 0 || base > 2_147_483_646) throw new HttpError(400, 'INVALID_VERSION')
   const files = store(), client = await db().connect()
   try {
@@ -52,7 +52,7 @@ export async function saveCourse(actor: string, course: MapCourse, base: unknown
     if (row.outcome === 'conflict') throw new HttpError(409, 'COURSE_CHANGED')
     if (row.outcome === 'invalid') throw new HttpError(400, 'INVALID_COURSE')
     if (row.outcome !== 'saved') throw new Error('Unexpected course outcome')
-    await files.replace(fileOf(course), Buffer.from(JSON.stringify({ v: 1, revision: row.saved_revision, content })), 'application/json')
+    await files.replace(fileOf(course), Buffer.from(JSON.stringify({ v: 1, revision: row.saved_revision, content: published })), 'application/json')
     await client.query('COMMIT')
     delete shared.lqMapCourse?.[course]
     return { revision: row.saved_revision }

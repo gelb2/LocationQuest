@@ -27,7 +27,7 @@ import { emptySettings, loadBuildingSettings, partsHash, publishedBuildingTiles,
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
-import { tileGrounds } from './tile-grounds.js';
+import { groundsUnderCovers } from './road-covers.js';
 import { assembleRoadPaint } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { terrainSteps } from './terrain-mesh.js';
@@ -69,7 +69,7 @@ import { touch } from './picture-size.js';
 import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
 import { fixtureSteps } from './street-fixtures.js';
-import { railBedSteps, railSteps } from './street-rails.js';
+import { railBedSteps, railPlanSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
@@ -531,8 +531,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const { data, slot } = tile;
     tile.use = makeBuildingUse(tile.id);
     if (seoulCity) yield* tileRecordSteps(tile, { files: bridgeFiles, grid: index.grid, draft: () => drafts.of(tile.id) });
-    if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
-    const { plain, terminal, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
+    const { plain, terminal, roadAt, terrainAt, uncut, approach, recorded } = groundsUnderCovers(tile, data, seoulCity);
     // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
     const level = tile.riverLevel = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
@@ -583,8 +582,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
-      landmarksHere = seoul.seoulPlans(data, terrainAt);
-      const owned = new Set(seoul.standsIn(landmarksHere, data.structures.buildings));
+      landmarksHere = seoul.seoulPlans(recorded(), terrainAt);
+      const owned = new Set(seoul.standsIn(landmarksHere, recorded().structures.buildings));
       for (const id of owned) { replaced.add(id); partIds.delete(id); }
       // Its own model wins over a class model the settings name for the same building.
       tile.partModels = tile.partModels.filter(({ item }) => !owned.has(item.id));
@@ -650,10 +649,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
       function* (group) {
         yield* planDrawn();
-        yield* tileBuildingSteps(group, tile, { shapes, mats, replaced, modelled: partIds, civic: civicLandmarks, seoul, profile: () => profile, landmark });
+        yield* tileBuildingSteps(group, tile, { shapes, mats, replaced, modelled: partIds, civic: civicLandmarks, seoul, profile: () => profile, landmark, stands: () => [...seoul?.standsIn(landmarksHere, data.structures.covers) ?? [], ...battle?.fallen.get(tile.id) ?? []] });
       },
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
-      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }); },
+      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half, plan: tile.railPlan }); },
       function* (group) { tile.sites = yield* siteSteps(group, data, { ground: terrainAt, land: earth, detail: mats.detail }); },
       group => tileOwnModelSteps(group, tile, { terminal, hospital, gaTower, namsanTower }, { oldTown, village, town, shapes: () => shapes, mats, civic: civicLandmarks, profile: () => profile, planDrawn, landmark,
         rocksHere() { if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt); } }),
@@ -713,13 +712,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       noParking: point => underLowDeck(point) || atDoor(point) || seoulCity && overGrown({ x: point[0], z: point[1] }),
       putRoofs: lists => onStage(tile, () => roofs.add(tile, tile.offset, lists)), putProps: lists => onStage(tile, () => props.add(tile, tile.offset, lists)) });
     yield;
+    tile.railPlan = yield* railPlanSteps(data, terrainAt);
+    yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
     // The original GIS polygon reaches into the open plaza. Use the modelled roof for clearance.
-    if (pavilion) {
-      const [x, z] = pavilion.point, original = tile.buildingAt(x, z);
-      if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
-    }
+    const [x, z] = pavilion?.point ?? [], original = pavilion && tile.buildingAt(x, z);
+    if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     yield;
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
@@ -1058,7 +1057,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const readyToFly = tile => tile.flightWarmed === true;
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
 
-  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, detail: mats.detail, kept: Boolean(battle), street(group) {
+  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, mirror, street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(group);
     cover?.add(group, false);

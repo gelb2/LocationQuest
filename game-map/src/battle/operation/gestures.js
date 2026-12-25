@@ -1,7 +1,7 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 지도를 끌고 벌리고 누르는 손짓.
 
-/** `tap(a, b)` 는 끌지 않고 뗀 자리다. */
+/** `tap(a, b, finger)` 는 끌지 않고 뗀 자리와 손가락으로 눌렀는지다. */
 export function mapGestures({ canvas, view, touched, tap }) {
   const pointer = new Map();
   let panned = false;
@@ -31,6 +31,6 @@ export function mapGestures({ canvas, view, touched, tap }) {
   };
   canvas.onpointercancel = event => pointer.delete(event.pointerId);
   canvas.onpointerup = event => {
-    if (pointer.delete(event.pointerId) && !panned) tap(event.offsetX, event.offsetY);
+    if (pointer.delete(event.pointerId) && !panned) tap(event.offsetX, event.offsetY, event.pointerType === 'touch');
   };
 }

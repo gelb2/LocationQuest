@@ -23,7 +23,8 @@ const { battleStorage } = await import('./shared/storage.js');
 const { createFord, fordDepth, fordHeight, fordHold, fordPace, fordSpeed, trackSeats } = await import('./battle/ford.js');
 const { hanRiver } = await import('./mapped/water-level.js');
 const { packNetwork } = await import('./battle/road-net.js');
-const { roadSpawns } = await import('./battle/road-spawn.js');
+const { roadDeck, roadSpawns } = await import('./battle/road-spawn.js');
+const { linksUnder } = await import('./battle/deck-under.js');
 done();
 const { field, late, tankRoot, enemies, projectiles, steeringPolicy, camera } = game;
 const dt = 1 / 60, seats = ['agl', 'kashtan', 'cram', 'hmg'];
@@ -866,4 +867,19 @@ for (const kind of ['heavy', 'light', 'air']) test(`쏠 차례가 아닌 ${kind}
   turn = true;
   run(12);
   assert.ok(shots.some(s => s.enemy), '차례가 오면 쏜다');
+});
+
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브). 한강 다리 위에서도 적이 나온다.
+test('다리 위의 등장 자리는 게임이 세운 상판의 높이와 맞아 버려지지 않는다', t => {
+  battle(t);
+  const deck = { ring: [[-90, 94], [90, 94], [90, 106], [-90, 106], [-90, 94]], deckY: 14, widthM: 12, holes: [] }, nodes = [[-90, 100], [90, 100], [0, 60], [0, 140]], links = [0, 1, 180, 2, 3, 80];
+  const span = span => Object.assign(span, { isDeck: true, deckY: deck.deckY, depth: 1, baseY: deck.deckY - 1 });
+  span(building(0, 100, 180, 12, 1));
+  const above = new Float64Array(2).fill(NaN);
+  // 물은 상판 밑의 가운데만 흐른다. 상판 밑을 지나는 길의 자리는 땅이다.
+  linksUnder(nodes, links, [deck], (x, z) => Math.abs(x) > 20 && Math.abs(x) < 80, above);
+  const { spots } = roadSpawns(nodes, links, above), heights = [], ground = [];
+  for (let s = 0; s < spots.length; s += 5) if (Number.isNaN(spots[s + 2])) ground.push(spots[s]); else heights.push(roadDeck(field, spots[s], spots[s + 1], spots[s + 2]));
+  assert.ok(heights.length > 10 && heights.every(y => y === 14), heights.join());
+  assert.ok(ground.length > 4, '다리 밑의 길은 땅에 남는다');
 });

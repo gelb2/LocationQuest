@@ -46,13 +46,19 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     seoulBuildingSteps: makes('명소 건물'), seoulPrints: () => ({ id: '명소 간판' }), assembleSeoul: puts('명소 소품'), seoulSubjects: () => [{ id: '명소 주인공' }], pavedFloors: () => [{ id: '명소 바닥' }],
   };
   const shells = () => ({ shells: [{ key: 'facade 0' }, { key: 'roof 0' }], ground: { id: '땅 배열' }, groundSpans: [], cars: [{ id: '필로티 차' }], relief: { id: '음영 배열' }, town: bare ? undefined : [{ key: 'hallTimber' }, { key: 'roof' }] });
-  const steps = Object.fromEntries(['buildingSteps', 'foundationSteps', 'pilotisSteps', 'bridgeSteps', 'supportSteps', 'namsanTowerSteps', 'bankJoinSteps', 'buildingDetailSteps', 'busStopSteps', 'fixtureSteps', 'wallSteps', 'railSteps', 'parkingSteps', 'railBedSteps', 'siteSteps', 'recordSteps'].map(label => [label, makes(label)]));
+  const steps = Object.fromEntries(['buildingSteps', 'foundationSteps', 'pilotisSteps', 'bridgeSteps', 'supportSteps', 'namsanTowerSteps', 'bankJoinSteps', 'buildingDetailSteps', 'busStopSteps', 'fixtureSteps', 'wallSteps', 'railSteps', 'parkingSteps', 'railBedSteps', 'siteSteps', 'recordSteps', 'roadCoverSteps'].map(label => [label, makes(label)]));
   const detail = { id: '결' }, ripples = name(new THREE.Texture(), '물결');
   ripples.addEventListener('dispose', () => tell('물결 그림 놓기'));
   return {
     ...steps, ...bare ? {} : buildings, ...town,
     tileMaterials: async () => Object.assign(mats(), { detail, riverbed: new THREE.Color() }), tileScene: (_, id) => tileOf(id, bare),
-    tileGrounds: () => ({ plain: ground(1), roadAt: ground(2), terrainAt: ground(3), uncut: ground(4), approach: { cut: x => x > 400 }, terminal: bare ? undefined : plan('터미널', { floor: 1, eave: 6 })() }),
+    // 땅과 길의 높이를 정하고 길 위의 시설을 건물 목록에서 뗀다.
+    groundsUnderCovers: (tile, data, seoul) => {
+      const { structures } = data;
+      if (seoul) { tile.unbuilt = ['길위']; structures.buildings = structures.buildings.filter(({ id }) => id !== '길위'); structures.covers = [{ id: '덮개' }, { id: '무너진집' }]; }
+      return { ...{ plain: ground(1), roadAt: ground(2), terrainAt: ground(3), uncut: ground(4), approach: { cut: x => x > 400 }, terminal: bare ? undefined : plan('터미널', { floor: 1, eave: 6 })() }, recorded: () => seoul ? { ...data, structures: { ...structures, buildings: [...structures.buildings, ...structures.covers] } } : data };
+    },
+    railPlanSteps: function* () { yield; return { id: '선로 계획' }; },
     roadHeight: () => Object.assign(() => 5, { levels: () => [5] }), hanWaterY: x => x / 100, lowestWater: () => -2,
     partsHash: settings => settings?.parts, signOf: (hash, { year }) => hash + year,
     loadBuildingSettings: async () => ({ has: true, release() {}, tileSettings: async () => (bare ? {} : { 보통집: {} }), meshes: async () => { await until('모형 묶음'); return [{}]; }, model: async hash => { await until('모형'); if (hash === '다') throw new Error('모형 없음'); return { hash }; } }),
@@ -83,9 +89,9 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     makeDetailRange: () => ({ *addSteps() {}, update() {}, keepClear() {} }), reliefOf: () => ({ id: '그늘' }), reliefFromArrays: () => ({ id: '받은 그늘' }), useRelief() {}, dropRelief() {},
   };
 }
-const guest = seen => ({ fallen: new Map([['6_6', new Set(['무너진집'])]]), lostCars: new Map([['6_6', new Set([1])]]), overRoad: () => ['길위'], landmark() {}, opened(tile) { seen.tile = tile; }, closed() {}, planted() {}, joined() {}, keep: () => true, ahead: () => [], keepTile: () => false, drive() {}, avoid: () => [0, 0, 0], cutOff: (tile, x) => +x === 200 });
+const guest = seen => ({ fallen: new Map([['6_6', new Set(['무너진집'])]]), lostCars: new Map([['6_6', new Set([1])]]), landmark() {}, opened(tile) { seen.tile = tile; }, closed() {}, planted() {}, joined() {}, keep: () => true, ahead: () => [], keepTile: () => false, drive() {}, avoid: () => [0, 0, 0], cutOff: (tile, x) => +x === 200 });
 /** 전투 손잡이를 부른 것도 적는다. */
-async function watchedGuest(seen) { const { watched } = await import('./trace.mjs'), hooks = guest(seen); for (const key of ['overRoad', 'landmark', 'opened', 'planted', 'keep', 'drive', 'avoid', 'cutOff']) hooks[key] = watched('전투.' + key, hooks[key]); return hooks; }
+async function watchedGuest(seen) { const { watched } = await import('./trace.mjs'), hooks = guest(seen); for (const key of ['landmark', 'opened', 'planted', 'keep', 'drive', 'avoid', 'cutOff']) hooks[key] = watched('전투.' + key, hooks[key]); return hooks; }
 
 /** 조각에 붙은 형상마다 보임, 그림자, 높이와 붙인 표시. */
 function shapes(map, world) {

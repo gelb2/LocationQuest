@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { defaults, fixed, limits, placeIds, planIds } from '@/shared/argos-course/contract.mjs'
+import { kilometres, planLengths } from '@/shared/argos-course/lengths.mjs'
 import { CourseVersions } from '@/shared/ui/CourseVersions'
 import { useCourseSave } from '@/shared/ui/course-save'
 import '@/shared/ui/course-editor.css'
@@ -15,11 +16,12 @@ const kindLabels = ['전차', '장갑차', '헬기', '전투기']
 const plans = planIds as PlanId[]
 type Wave = ArgosCourse['waves'][number]
 
-function Route({ id, stops, wrong, onChange }: { id: PlanId; stops: string[]; wrong?: string; onChange: (stops: string[]) => void }) {
+function Route({ id, stops, length, longer, wrong, onChange }: { id: PlanId; stops: string[]; length: string; longer?: string; wrong?: string; onChange: (stops: string[]) => void }) {
   const swap = (index: number) => onChange(stops.map((stop, i) => i === index ? stops[index + 1] : i === index + 1 ? stops[index] : stop))
   const last = stops.length - 1, left = placeIds.filter(place => !stops.includes(place))
   return <section className="admin-panel course-group" aria-label={planLabel[id]}>
-    <h3>{`${planLabel[id]} · ${stops.length}곳`}</h3>
+    <h3>{`${planLabel[id]} · ${stops.length}곳 · ${length}`}</h3>
+    {longer && <p className="course-longer">{longer}</p>}
     {wrong && <p className="course-wrong" role="alert">{wrong}</p>}
     <ol className="course-stops">{stops.map((stop, index) => {
       const name = placeLabel[stop], held = index === 0 || index === last
@@ -39,6 +41,10 @@ export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
   const { busy, message, save, wrong } = useCourseSave('/api/admin/argos-course')
   const dirty = JSON.stringify(course) !== JSON.stringify(page.course)
   const change = (next: Partial<ArgosCourse>) => setCourse({ ...course, ...next })
+  const lengths = planLengths(course)
+  // 다음 길보다 긴 길에만 있다.
+  const longer = Object.fromEntries(lengths.map(({ id, over }, i) => [id, over > 0 ? `${planLabel[plans[i + 1]]}보다 ${over < 100 ? '조금' : kilometres(over)} 깁니다.` : undefined]))
+  const flipped = plans.filter(id => longer[id]).map(id => `${planLabel[id]}이 ${longer[id]}`).join(' ')
   const wave = (index: number, next: Partial<Wave>) => change({ waves: course.waves.map((row, i) => i === index ? { ...row, ...next } : row) })
   const units = (index: number, group: 'first' | 'second', kind: number, value: number) =>
     wave(index, { [group]: course.waves[index][group].map((n, i) => i === kind ? value : n) })
@@ -58,8 +64,8 @@ export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
       {wrong('autoSeconds') && <p className="course-wrong" role="alert">{wrong('autoSeconds')}</p>}
     </section>
 
-    <div><h2>길</h2><p className="course-note">세 길은 을지로3가에서 시작해 신림동에서 끝납니다. 홍대·대흥은 필수 스캔 장소라 뺄 수 없습니다.</p></div>
-    <div className="course-routes">{plans.map(id => <Route key={id} id={id} stops={course.plans[id]} wrong={wrong('plans.' + id)} onChange={stops => change({ plans: { ...course.plans, [id]: stops } })} />)}</div>
+    <div><h2>길</h2><p className="course-note">세 길은 을지로3가에서 시작해 신림동에서 끝납니다. 홍대·대흥은 필수 스캔 장소라 뺄 수 없습니다. {`거리는 ${placeLabel[course.origin]}에서 출발해 신림동까지 잰 값입니다.`}</p></div>
+    <div className="course-routes">{plans.map((id, i) => <Route key={id} id={id} stops={course.plans[id]} length={kilometres(lengths[i].metres)} longer={longer[id]} wrong={wrong('plans.' + id)} onChange={stops => change({ plans: { ...course.plans, [id]: stops } })} />)}</div>
 
     <section className="admin-panel course-group">
       <h2>웨이브</h2>
@@ -82,7 +88,7 @@ export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
     </section>
 
     <div className="course-bar">
-      <p role="status">{message || (dirty ? '저장하지 않은 값이 있습니다.' : page.revision ? `${page.revision}번 기록을 쓰고 있습니다.` : '기본값을 쓰고 있습니다.')}</p>
+      <p role="status">{message || flipped + (flipped && ' ') + (dirty ? '저장하지 않은 값이 있습니다.' : page.revision ? `${page.revision}번 기록을 쓰고 있습니다.` : '기본값을 쓰고 있습니다.')}</p>
       <button type="button" disabled={!dirty || busy} onClick={() => setCourse(page.course)}>되돌리기</button>
       <button type="button" className="course-primary" disabled={!dirty || busy} onClick={() => save({ baseRevision: page.revision, course })}>저장</button>
     </div>

@@ -24,7 +24,7 @@ const make = lines => 'data:text/javascript,' + encodeURIComponent(`const kit = 
 const pass = (...names) => make(names.map(name => `export const ${name} = (...args) => kit.${name}(...args);`).join(' '));
 const stubs = {
   'world-real/map.js': pass('makeMappedWorld'), 'pixel-real/map.js': pass('makePixelScene'), 'battle/on-map/index.js': make(`export const battleOnMap = '전투 자리';`),
-  'battle/operation.js': pass('prepareOperation', 'prepareOperationScreen', 'openOperation'), 'sound/ambience-synth.js': pass('prepareAmbience'),
+  'battle/operation.js': pass('courseReady', 'prepareOperation', 'prepareOperationScreen', 'openOperation'), 'sound/ambience-synth.js': pass('prepareAmbience'),
   'mapped/timeline.js': pass('mountTimeline'), 'mapped/region-list.js': pass('regionList'), 'mapped/load-tiles.js': pass('loadTileIndex', 'loadTileAreas'),
   'mapped/load-scene.js': pass('loadMappedScene', 'loadMappedRing', 'loadRegionPlaces', 'withRing'), 'shared/idle.js': pass('mountIdle'), 'explore/courses/index.js': pass('mountCourses'), 'shared/sound-settings.js': pass('openSoundSettings'),
   'world-real/picture-size.js': make(`export let touch = false; kit.setTouch = on => { touch = on; };`),

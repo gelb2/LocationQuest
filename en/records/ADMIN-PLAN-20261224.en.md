@@ -4,7 +4,7 @@
 
 [Record](../CANONICAL.en.md#document-tiers) · 2026-12-24 to 25 · [PRD](../PRD.en.md) · [Audit](ADMIN-AUDIT-20261224.en.md) · [Operator security](../OPERATOR-SECURITY-CANON.en.md)
 
-The order is broken features, visit statistics, then course settings. The server and admin screens are finished on this branch (`feat/admin-stats-1224`). The part of the game that reads the saved values sits in files other sessions are editing, so it is handed over as diffs. Until a diff is applied, saving routes, waves or Seoul tours does not change the game.
+The order is broken features, visit statistics, then course settings. The server and admin screens are finished on this branch (`feat/admin-stats-1224`). The part of the game that reads the saved values sits in files other sessions are editing, so it was handed over as diffs and then, at the coordinator session's request, added on `feat/admin-course-live-1225`. The Seoul tour button appears on the map once `refactor/map-modes-1224` is merged.
 
 ## Order
 
@@ -34,7 +34,7 @@ These are upper bounds, with every visit entering both modes and every browser d
 | Screen | Values | Rules |
 | --- | --- | --- |
 | Game mode course | Starting point, automatic start time and route, stops and order of the three routes, two enemy groups for six difficulties, simultaneous main attacks, health | Starts at Euljiro 3-ga, passes Hongdae·Daeheung and ends at Sillim-dong. At most 8 tanks, 7 armored vehicles, 5 helicopters and 4 jets |
-| Seoul tours | Order, name, introduction, visibility, start and end dates | The order of places and the walking paths follow the district's record and the path tool |
+| Seoul tours | Order, name, introduction, visibility, start and end dates, order of places in a tour | Places are not added or removed. Walking paths come from paths found in advance between every two places |
 
 The two features do not import each other. They share only saving and versions, in `src/shared/server/map-course`. Each save keeps a version and replaces the file the game reads at the same moment. New items take the code's values, and removed items are dropped.
 
@@ -42,28 +42,26 @@ The two features do not import each other. They share only saving and versions, 
 
 | Files | Branches editing them | Handling |
 | --- | --- | --- |
-| `argos-plans`, `index`, `operation-plan`, `operation`, `waves` in `game-map/src/battle/` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | Diff |
-| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, Seoul tours | Diff |
+| `argos-plans`, `index`, `operation-plan`, `operation`, `waves` in `game-map/src/battle/` | `refactor/map-modes-1224`, `feat/hud-tools-1224`, `feat/cheat-build-1224` | Added on `feat/admin-course-live-1225` |
+| `game-map/src/explore/courses/`, `game-map/src/mapped/explorer.js` | `refactor/map-modes-1224`, Seoul tours | Added on `feat/admin-course-live-1225` |
 | Building settings | `fix/admin-leftovers-1225` | Not touched |
 | `src/app/admin/admin-shell.css`, ARGOS copy | `feat/game-text-cms-1224` | Not touched. New screens keep their styles in their own CSS |
 
-There are two diffs. Apply either with `git apply` at the repository root.
-
-- [Diff for develop](../../records/ADMIN-MAP-COURSE-DEVELOP-20261225.diff)
-- [Diff for `refactor/map-modes-1224`](../../records/ADMIN-MAP-COURSE-MODES-20261225.diff). After applying it, run `node verification/explore-page/record.mjs` to record the page opening order again.
+This branch was merged with the sixth batch to match the files split by `refactor/map-modes-1224`. The saved course is fetched before the operation data, so the first screen now prepares the ambient sound before the operation data. That order changed 70 lines in the [page opening record](../../verification/explore-page/golden.txt).
 
 ## Where the documents disagreed
 
 - **Size of the two groups.** The [battle rules](../../design/BATTLE-CANON.md#웨이브) said both groups are the same size. The admin sets each group, so equal size is now described as the default.
-- **Order of the tours.** The [course rules](../../QUEST-COURSE-CANON.md#서울-관광코스) take the order of places from the district's record. The screen changes only the order of the tours and shows the places read-only.
+- **Order of the tours.** The [course rules](../../QUEST-COURSE-CANON.md#서울-관광코스) take the order of places from the district's record. The admin screen can now change it, so the district's order is described as the default.
 - **Admin screens and outside collectors.** [Operator security](../OPERATOR-SECURITY-CANON.en.md#browser-bff-and-responses) forbids outside analytics on operator responses. Signals are sent only by the public map, never by admin screens.
 
 ## Not built
 
 - Introduction and period for Gwangju courses. The full game is off, so they do not appear in production.
 - Enemy models, spawn intervals, spread and main attack intervals. The performance tests are based on the current values.
-- The order of places in a Seoul tour, and adding places. The walking paths would have to be computed again.
+- Adding or removing places in a Seoul tour. Each place needs two sources and new walking paths.
 - Replacing the browser's `<select>` lists on existing admin screens. The new screens do not use them.
+- An index on `quest_definitions (place_id, entrance_id)`. The [course check](../../src/entities/quest/server/course/mission-spec.ts) reads the whole table, but that takes under 0.4 ms with 478 rows. In a test database grown to 20,000 rows it took 14–30 ms, and 0.2–1.8 ms with the index. Add it once the table passes 20,000 rows.
 
 ## Results (2026-12-25)
 

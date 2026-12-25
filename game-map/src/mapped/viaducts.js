@@ -1,5 +1,6 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
-import { areaIndex } from './area-index.js';
+import { areaIndex, boxIndex } from './area-index.js';
+import { containsPoint } from './polygon-coverage.js';
 
 export const deckDepth = { viaduct: 1.8, bridge: .82 };
 
@@ -21,12 +22,64 @@ export function undersides(made) {
   return (x, z) => at(x, z)?.under;
 }
 
+/** 고가 선로(tools/geography/rail_decks.py)를 도로 고가의 목록 뒤에 잇는다. 도로 고가의 순서 번호를 쓰는 기록(bridges.json)은 그대로 맞는다. */
+export function withRailDecks(made, rail) {
+  if (!rail) return made;
+  const { hide = [], strips = [], piers = [], footbridges = [] } = made ?? {};
+  return { v: 1, tile: rail.tile, ...made, hide, footbridges, drop: rail.drop, tracks: rail.tracks, platforms: rail.platforms, strips: [...strips, ...rail.strips], piers: [...piers, ...rail.piers], railPiers: rail.piers.length };
+}
+
+/** 고가 선로의 상판 윗면. 상판 밖 `margin` 미터까지는 그 상판의 높이로 본다. 없으면 undefined다. */
+export function railDeckAt(made, margin = 1.5) {
+  const parts = (made?.strips ?? []).filter(strip => strip.rail).flatMap(strip => {
+    const rows = sections(strip);
+    return rows.slice(1).map((b, index) => {
+      const a = rows[index], mid = ({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2], [ax, az] = mid(a), [bx, bz] = mid(b), xs = [a.l[0], a.r[0], b.l[0], b.r[0]], zs = [a.l[1], a.r[1], b.l[1], b.r[1]];
+      const half = row => Math.hypot(row.l[0] - row.r[0], row.l[1] - row.r[1]) / 2;
+      return [Math.min(...xs) - margin, Math.min(...zs) - margin, Math.max(...xs) + margin, Math.max(...zs) + margin, { ax, az, dx: bx - ax, dz: bz - az, long: (bx - ax) ** 2 + (bz - az) ** 2, y: a.y, rise: b.y - a.y, from: half(a), more: half(b) - half(a) }];
+    });
+  });
+  if (!parts.length) return () => undefined;
+  const near = boxIndex(parts);
+  return (x, z) => {
+    let found, least = margin;
+    for (const [w, n, e, s, p] of near(x, z)) {
+      if (x < w || x > e || z < n || z > s) continue;
+      const t = p.long ? Math.max(0, Math.min(1, ((x - p.ax) * p.dx + (z - p.az) * p.dz) / p.long)) : 0, out = Math.hypot(x - p.ax - p.dx * t, z - p.az - p.dz * t) - p.from - p.more * t;
+      if (out < least) { least = Math.max(out, 0); found = p.y + p.rise * t; if (out <= 0) break; }
+    }
+    return found;
+  };
+}
+
+/** 고가 선로 밑의 역사는 상판 밑면까지만 선다. 건물 자료의 높이는 승강장 지붕까지 잰 값이다. */
+function lowerStations(buildings, rail) {
+  const under = undersides({ strips: rail });
+  for (const item of buildings) {
+    if (!item.ring) continue;
+    const xs = item.ring.map(([x]) => x), zs = item.ring.map(([, z]) => z), west = Math.min(...xs), north = Math.min(...zs), wide = Math.max(...xs) - west, deep = Math.max(...zs) - north;
+    if (under(west + wide / 2, north + deep / 2) === undefined && item.ring.every(([x, z]) => under(x, z) === undefined)) continue;
+    let inside = 0, below = 0, low = Infinity;
+    for (let i = .5; i < 8; i++) for (let k = .5; k < 8; k++) {
+      const x = west + wide * i / 8, z = north + deep * k / 8;
+      if (!containsPoint({ ring: item.ring, holes: item.holes ?? [] }, [x, z])) continue;
+      inside++;
+      const y = under(x, z);
+      if (y !== undefined) { below++; low = Math.min(low, y); }
+    }
+    if (below * 2 < inside || !below || item.baseY + item.heightM <= low - .1 || low - .1 - item.baseY < 2.4) continue;
+    item.heightM = low - .1 - item.baseY;
+    item.underDeck = true;
+  }
+}
+
 /** Puts a tile's viaducts in its data: the roads they carry are no longer streets of the ground, nor the flat slabs that stood for some of them,
  * and no lamp, pole or street tree grows through a deck. The page and the worker both use it. */
 export function withViaducts(data, made) {
   if (!made) return data;
   const gone = new Set(made.hide.map(id => 'osm/way/' + id)), under = undersides(made);
-  const stays = item => !gone.has(item.sourceId), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
+  const drop = new Set(made.drop), rail = made.strips.filter(strip => strip.rail);
+  const stays = item => !gone.has(item.sourceId) && !drop.has(item.sourceId ?? item.id), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
   data.viaducts = made;
   data.mobility.roads = data.mobility.roads.filter(stays);
   data.mobility.bridges = data.mobility.bridges.filter(stays);
@@ -35,5 +88,6 @@ export function withViaducts(data, made) {
   data.street.signals = data.street.signals.filter(fits(8));
   data.vegetation.trees = data.vegetation.trees.filter(fits(9));
   data.street.footbridges = [...data.street.footbridges ?? [], ...made.footbridges];
+  if (rail.length) lowerStations(data.structures.buildings, rail);
   return data;
 }

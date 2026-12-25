@@ -1,5 +1,6 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
+import { copyDepth, depthOnly } from '../world-real/depth-target.js';
 import { unitWarm } from './unit-warm.js';
 import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, stillManyLayer } from '../shared/unit-layers.js';
 
@@ -36,11 +37,11 @@ export function unitShadows(renderer, sun, units) {
       still.setSize(map.width, map.height);
       still.depthTexture.type = map.depthTexture.type;
       still.depthTexture.format = map.depthTexture.format;
-      renderer.initRenderTarget(still);
+      depthOnly(renderer, still);
       ready = true;
     }
     const target = renderer.getRenderTarget(), { autoClear } = renderer;
-    if (redrawn) renderer.copyTextureToTexture(map.depthTexture, still.depthTexture);
+    if (redrawn) copyDepth(renderer, map, still);
     frame.near = camera.near; frame.far = camera.far;
     frame.projectionMatrix.copy(camera.projectionMatrix);
     frame.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
@@ -55,7 +56,7 @@ export function unitShadows(renderer, sun, units) {
       waiting.length = 0;
     }
     if (redrawn) owed = false;
-    renderer.copyTextureToTexture(still.depthTexture, map.depthTexture);
+    copyDepth(renderer, still, map);
     renderer.setRenderTarget(map);
     put(moving);
     renderer.setRenderTarget(target);

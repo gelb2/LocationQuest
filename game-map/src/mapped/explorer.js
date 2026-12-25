@@ -108,7 +108,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     const spot = step.spot ?? step.spots?.[0];
     if (inCity(spot)) explore.titles.settle(regionFor(null, spot, city.regions));
   });
-  const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen, page: {
+  const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen && !boot.lent, page: {
     settled, sun: view => day.sun(view), modules: mapModules, region: () => explore.titles.region.id, goal: () => explore.guide.goalId,
     leaving: () => explore.leave(),
     refuses2d(renderer) {
@@ -161,7 +161,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     },
     handOver: ({ there, start, region }) => field.handOver({ clock: day.now, there, start, region }, { switching: modes.switching, fighting: modes.battle }),
     failed(next, failure, error) {
-      if (boot?.onScreen) { console.error(error); boot.failed(failure); return; }
+      if (boot?.onScreen && !boot.lent) { console.error(error); boot.failed(failure); return; }
       overlay.show(failure.title, next, failure);
       console.error(error);
     },
@@ -171,7 +171,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     },
   } });
   const explore = openExplore({ city, region: first, chrome, stage, host, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
-    map: { view: map.view, frame: map.frame, areas: files.areas, views: map.views, moveTo: map.moveTo, fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading),
+    map: { view: map.view, frame: map.frame, areas: files.areas, views: map.views, moveTo: map.moveTo, picked: () => modes.dismiss(), fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading),
       places: async id => { await settled; return files.places(id); }, streets: async () => { await settled; return files.scene(explore.titles.region.id); } },
     elsewhere(id) {
       if (id === explore.titles.region.id) return;
@@ -181,7 +181,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, rename, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: prefetch.run, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
@@ -244,7 +244,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     overlay.hide();
     host.dataset.mode = '3d';
     modeForControls('3d');
-    if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(null, '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
+    if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(history.state?.exploreBehind ? { exploreBehind: true } : null, '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
   }
 
   addEventListener('lq:language', rename);
@@ -270,7 +270,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   window.addEventListener('pagehide', event => { if (!event.persisted) map.leave(); });
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-mode]');
-    if (button && !modes.switching) map.choose(button.dataset.mode);
+    if (button) modes.look(button.dataset.mode);
   });
   for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(1.2), 'zoom-out': map => map.zoom(1 / 1.2), reset: map => map.reset(), 'close-view': map => map.detailView() }))
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });

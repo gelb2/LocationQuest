@@ -498,14 +498,14 @@ Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the sid
 Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin/argos-course`). [Allowed values](OPERATOR-SECURITY-CANON.en.md#map-course-settings)
 
 1. **Start.** Choose the starting point, the route taken without input and the waiting time.
-2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong.
+2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong. The distance next to each route name runs from the chosen starting point to Sillim-dong. If the order flips, such as the short route becoming longer than the middle one, that route shows a notice. It can still be saved.
 3. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
 4. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
 5. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
 
 ## 24. Seoul tours
 
-Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. The order of places cannot be changed here.
+Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. To change the order inside a tour, open **장소 순서** and use **↑** and **↓**. The walking path on the map follows. **자치구 순서로** restores the original order.
 
 ## Test Coverage
 

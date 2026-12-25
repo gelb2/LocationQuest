@@ -146,14 +146,14 @@ test('터치 기기는 첫 화면 위에 전투 준비 막을 한 문구로 덮�
   const page = fixture(t), boot = mountBoot();
   boot.leave();
   const cover = boot.cover();
-  assert.ok(boot.loading && boot.onScreen);
+  assert.ok(boot.loading && boot.onScreen && boot.lent, '빌려 쓴 막이라 지도 실패를 첫 화면의 실패로 알리지 않는다');
   assert.match(page.nodes['.boot-phase'].textContent, /전투와 효과음/);
   cover.count('models', { done: 3, total: 32 });
   assert.match(page.nodes['.boot-phase'].textContent, /전투와 효과음/);
   assert.equal(page.steps.models.span.textContent, '3 / 32');
   cover.close();
   cover.close();
-  assert.ok(!boot.loading && !boot.onScreen);
+  assert.ok(!boot.loading && !boot.onScreen && !boot.lent);
   assert.ok(page.nodes['.boot-counts'].hidden);
 });
 

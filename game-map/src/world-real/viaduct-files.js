@@ -1,7 +1,9 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 // 서울을 열 때 목록을 한 번 받는다. 상판과 교각은 해당 조각이 열릴 때 세운다.
 const files = import.meta.glob('./viaducts/*.json', { import: 'default', eager: true });
+const rails = import.meta.glob('./rail-decks/*.json', { import: 'default', eager: true });
 
+import { withRailDecks } from '../mapped/viaducts.js';
 import paving from './tunnel-paving.json';
 import bridges from './bridges.json';
 import roadPaving from './road-paving.json';
@@ -19,5 +21,5 @@ export const loadRoadPaving = id => roadPaving[id];
 /** 시설 기록 층이 없는 조각의 터널 기록. [tunnel_records.py](../../tools/geography/tunnel_records.py) */
 export const loadTunnelRecords = id => tunnels[id];
 
-/** The viaducts and bridges of a tile, or undefined where it has none. */
-export const loadViaducts = id => files[`./viaducts/${id}.json`];
+/** The viaducts and bridges of a tile with the decks its railway runs on (tools/geography/rail_decks.py), or undefined where it has none. */
+export const loadViaducts = id => withRailDecks(files[`./viaducts/${id}.json`], rails[`./rail-decks/${id}.json`]);

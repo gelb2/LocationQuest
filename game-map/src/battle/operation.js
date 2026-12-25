@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { epsg5186 } from '../mapped/tile-index.js';
+import { courseReady } from './argos-course.js';
 import { argosPlans } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
 import { roadSession } from './road-session.js';
@@ -18,6 +19,8 @@ import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
+
+export { courseReady };
 
 function operationFrame(index) {
   const { west, north } = index.grid;
@@ -78,6 +81,7 @@ export function prepareOperationScreen(assets, city) {
 
 export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory }) {
   const own = !prepared || prepared.signal?.aborted;
+  await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
   let screen;
   try {
@@ -112,8 +116,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     panel.draw();
   } });
   const view = operationMap({ canvas: find('canvas'), raster, places: mapPlaces(city, frame, [0, 0]), presets: argos.candidates, visited,
-    route: () => ({ paths: answers.row()?.paths, from: answers.snapped }), drawn: (place, onMap) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap) });
-  const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); } });
+    route: () => ({ paths: answers.row()?.paths, from: answers.snapped ?? draft.origin.at }),
+    over: [find('.operation-zoom'), find('.operation-log')], drawn: (place, onMap, size) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap, size) });
+  const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); }, grown: view.coverChanged });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
   const countdown = departureCountdown({ write: panel.write, stopped: panel.showSelection, signal,
     expire: () => deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true) });
@@ -132,7 +137,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   }
   dialog.addEventListener('pointerdown', countdown.touched, true);
   dialog.addEventListener('keydown', countdown.touched, true);
-  mapGestures({ canvas: find('canvas'), view, touched: countdown.touched, tap(a, b) {
+  mapGestures({ canvas: find('canvas'), view, touched: countdown.touched, tap(a, b, finger) {
+    const stop = finger && pins.near(a, b);
+    if (stop) { pick(stop); return; }
     const at = !draft.customMode && view.ground(a, b);
     if (at) pick({ at, name: dongs?.name(dongs.at(...at)) || '출발점' });
   } });

@@ -1,5 +1,6 @@
 // 정본: [다리 기둥 밀기](../../design/BATTLE-CANON.md#다리-기둥-밀기)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { Group, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
@@ -36,6 +37,8 @@ const { wireNavigation } = await import('./battle/navigation.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
 const { steeringPolicy } = await import('../../game-mode/src/tank/steering.js');
 fixture.deregister();
+const { recoveryStart } = await import('./battle/recovery-start.js');
+const { tankSpot } = await import('./battle/tank-spot.js');
 const { supportSteps } = await import('./world-real/bridge-supports.js');
 const { viaductSteps } = await import('./world-real/viaducts.js');
 const { ownership } = await import('./world-real/geometry.js');
@@ -243,4 +246,120 @@ test('적 차량이 보는 자리에는 기둥이 없다', () => {
     assert.ok(field.cellOf(c.x, c.z).every(b => !b.isPier));
     assert.equal(field.solid(c.x, 1, c.z), false);
   }
+});
+
+// 정본: [뒤로 내렸다 돌아올 때](../../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
+/** 새로 연 페이지에서 적은 자리에 전차를 놓는다. 놓는 줄은 field.js 의 실제 코드다. */
+function comeBack(start) {
+  Object.assign(tankRoot.position, { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } });
+  const placed = readFileSync(new URL('./battle/field.js', import.meta.url), 'utf8').match(/tankRoot\.position\.set\(spot\.at\[0\].*\);/)[0];
+  new Function('tankRoot', 'field', 'spot', placed)(tankRoot, field, JSON.parse(JSON.stringify(start)));
+  return tankRoot.position.y;
+}
+const leave = (x, y, z) => recoveryStart({ field: { waves: {} }, tank: { position: { x, y, z }, rotation: { y: 0 } }, argos: { checkpoint() {} }, navigation: {}, debrief: { checkpoint() {} } });
+
+test('고가 위에서 내렸다 돌아오면 고가 위에, 고가 밑에서 내렸으면 밑에 놓인다', () => {
+  battle();
+  viaduct([1000, 0]);
+  const x = 1048, z = 0, top = field.deckAt(x, z, 1e5).topAt(x, z);
+  assert.ok(top > 5, String(top));
+  assert.equal(comeBack(leave(x, top, z)), top);
+  assert.equal(comeBack(leave(x, 0, z)), 0);
+});
+
+test('다리 밑에서 내렸다 돌아오면 다리 위로 올라가지 않는다', () => {
+  battle();
+  bridge('1', { offset: [3000, 0] });
+  assert.equal(comeBack(leave(3050, 10, 0)), 10);
+  assert.equal(comeBack(leave(3050, 0, 0)), 0);
+});
+
+test('높이를 적지 않은 옛 자리도 전투를 잇는다', () => {
+  battle();
+  bridge('1', { offset: [3000, 0] });
+  const { y, ...old } = leave(3050, 10, 0);
+  assert.equal(comeBack(old), 10);
+});
+
+test('고가 밑의 길에서 투입하면 앞 회차에 높은 곳에 있었어도 고가 밑에 놓이고, 강 위에서는 다리 위에 놓인다', () => {
+  battle();
+  viaduct([1000, 0]);
+  const x = 1048, z = 0, top = field.deckAt(x, z, 1e5).topAt(x, z);
+  const here = Object.assign(Object.create(field), { placeTank(spot) { tankRoot.position.y = field.height(...spot.at, spot.y); }, redeployRoads() {}, navigation: { replan() {} } });
+  const view = { steeringPolicy: { reset() {} }, tgtLook: new Vector3(), camTarget: new Vector3() };
+  const place = tankSpot({ field: here, late: view, tank: tankRoot, aim() {} });
+  const deploy = (height, wet) => {
+    tankRoot.position.y = height;
+    field.water = () => wet;
+    place({ at: [x, z], yaw: 0 });
+    return tankRoot.position.y;
+  };
+  for (const height of [0, top, 60]) {
+    assert.equal(deploy(height, 0), 0, `앞 회차 높이 ${height}m`);
+    assert.equal(deploy(height, 1), top, `앞 회차 높이 ${height}m, 강 위`);
+  }
+});
+
+test('도시 복구는 맞거나 밀렸지만 끊기지 않은 다리도 처음 체력으로 되돌린다', () => {
+  battle();
+  const { spans, tile, piers } = bridge('1'), before = spans.map(b => b.maxHp), column = piers[0].columns[0];
+  field.tiles.set(tile.id, tile);
+  push(column, .5);
+  spans.forEach(b => Object.assign(b, { hp: b.maxHp * .2, damageStage: 2 }));
+  field.restoreDecks();
+  assert.deepEqual(spans.map(b => b.hp), before);
+  assert.deepEqual(spans.map(b => b.damageStage), [0, 0, 0]);
+  assert.equal(column.pushed, 0);
+  assert.deepEqual(states(spans), ['intact', 'intact', 'intact']);
+});
+
+/** 남북으로 놓인 40m 승강장. `deck` 이 있으면 그 높이의 고가 선로 위에 선다. */
+async function station(deck) {
+  const { withRailDecks, withViaducts } = await import('./mapped/viaducts.js'), { railPlan, railBedSteps } = await import('./world-real/street-rails.js');
+  const rails = [-4.2, -2.7].map(x => ({ id: 'r' + x, role: 'rail_line', attrs: { DIVI: 'RRD004' }, path: [[x, -60], [x, 60]] })), platform = { id: 'A0191221-1', role: 'station_area', ring: rectangle(-1, -20, 5, 20), holes: [], point: [2, 0] };
+  const data = { manifest, mobility: { bridges: [], roads: [], bikePaths: [] }, surface: { water: [] }, street: { records: [...rails, platform], roadSurfaces: [], lamps: [], signals: [] }, vegetation: { trees: [] }, structures: { buildings: [] }, elevation: { waterY: 0 } };
+  const row = z => [-800, z, 600, z, deck * 100, 0];
+  if (deck) withViaducts(data, withRailDecks(undefined, { tile: '1_1', drop: [], tracks: [], piers: [], strips: [{ id: 'rail/1/0', name: null, kind: 'viaduct', rail: 1, lanes: 0, oneway: 1, from: 0, ends: [0, 0], p: [row(-6000), row(6000)] }] }));
+  const group = new Group(), tile = { id: '1_1', offset: [0, 0], data, group: new Group().add(group), railPlan: railPlan(data, () => 0), owned: new Map() };
+  ownership.on = true;
+  tile.rails = drain(railBedSteps(group, data, { ground: () => 0, detail: null, plan: tile.railPlan }));
+  ownership.on = false;
+  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) tile.owned.set(id, [...tile.owned.get(id) ?? [], { mesh, at: mesh.geometry.attributes.position, start, count }]);
+  field.openDecks(tile);
+  field.joinDecks(tile, group);
+  field.tiles.set(tile.id, tile);
+  return { tile, group, halts: tile.halts };
+}
+/** 메쉬에 남은 세모 가운데 z 가 low..high 인 것의 수. */
+const left = (mesh, low, high) => { const { position } = mesh.geometry.attributes, index = mesh.geometry.index; let n = 0; for (let i = 0; i < index.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => new Vector3().fromBufferAttribute(position, index.getX(i + k))), z = (a.z + b.z + c.z) / 3; if (z > low && z < high && b.sub(a).cross(c.sub(a)).length() > 1e-6) n++; } return n; };
+
+test('땅에 선 승강장은 전차를 막고, 맞은 토막만 무너진다', async () => {
+  battle();
+  const { halts, group } = await station(), works = group.children.find(mesh => mesh.name === 'Rail works');
+  assert.equal(halts.length, 5);
+  assert.ok(halts.every(b => !b.over && b.baseY <= 0 && b.h > 1));
+  assert.ok(field.solid(2, 1, 0) && field.cellOf(2, 0).some(b => b.isHalt && field.gap(b, 2, 0) === 0));
+  const before = left(works, 4.1, 11.9), beside = left(works, -3.9, 3.9), hit = halts.find(b => field.gap(b, 2, 8) === 0);
+  assert.ok(before > 0);
+  hit.fall();
+  assert.equal(left(works, 4.1, 11.9), 0, '무너진 토막의 그림이 사라진다');
+  assert.equal(left(works, -3.9, 3.9), beside);
+  assert.deepEqual(halts.filter(b => b.state !== 'intact'), [hit]);
+  assert.ok(field.restoreDecks().has('1_1') && halts.every(b => b.state === 'intact'));
+});
+
+test('고가 위 승강장은 밑으로 지나가고, 받치던 칸이 끊기면 선로와 함께 떨어진다', async () => {
+  battle();
+  const { tile, halts, group } = await station(12), [bed, works] = ['Rail bed', 'Rail works'].map(name => group.children.find(mesh => mesh.name === name));
+  assert.equal(halts.length, 5);
+  assert.ok(halts.every(b => b.over && b.baseY > 11.9 && b.baseY < 12.1));
+  assert.ok(!field.solid(2, 2, 0) && field.solid(2, 12.8, 0));
+  const { spans } = tile.decks[0], cut = spans.find(b => field.gap(b, 0, 14) === 0), [, north, , south] = cut.box;
+  assert.ok(left(bed, north + 3, south - 3) > 0);
+  cut.state = 'collapsing';
+  cut.fall();
+  settle();
+  assert.equal(left(bed, north + 3, south - 3), 0);
+  assert.equal(left(works, north + 5, south - 5), 0);
+  for (const b of halts) assert.equal(b.state === 'intact', b.z < north || b.z > south, String(b.z));
 });

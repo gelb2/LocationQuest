@@ -47,7 +47,7 @@ export function openPage(search) {
     addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, screen: { width: 1280, height: 720 }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); } getContext() { return brush(this); } }, Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} }, CustomEvent: Event,
     Worker: class { addEventListener() {} removeEventListener() {} postMessage() {} terminate() {} }, AudioContext: Sound, webkitAudioContext: Sound, Image: class { decode() { return Promise.resolve(); } },
-    MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} disconnect() {} }, fetch: async () => { throw new TypeError('끊김'); } });
+    MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} unobserve() {} disconnect() {} }, fetch: async () => { throw new TypeError('끊김'); } });
   return { page, make };
 }
 export { THREE };
