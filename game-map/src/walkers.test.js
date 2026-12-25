@@ -59,6 +59,9 @@ test('가까운 사람만 한 묶음으로 그린다', () => {
   for (let i = 0; i < drawn; i++) { const { 12: x, 14: z } = at(crowd, i); assert.ok(Math.hypot(x, 40, z - 7) < 180); }
   for (let i = 0; i < 200; i++) assert.equal(mesh.getVisibleAt(i), i < drawn);
   assert.equal(shapes.length, 8);
+  // 옅은 그늘을 섞되 불투명한 것들의 차례에서 땅과 가는 난간 뒤에 그린다.
+  const { transparent, blending, depthWrite } = mesh.material;
+  assert.deepEqual([transparent, blending, depthWrite, mesh.renderOrder], [false, THREE.CustomBlending, true, 2]);
   // 먼 모형은 앞선 모형의 364개보다 많지 않다.
   assert.ok(shapes.slice(4).every(count => count <= 364));
   crowd.update(1, above(0, 400, 7));

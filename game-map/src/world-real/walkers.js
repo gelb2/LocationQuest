@@ -154,8 +154,8 @@ export function* walkSteps(data, ground, { pavilion, terrain = ground, streets =
 /** 지도 전체의 걷는 사람을 한 묶음으로 그린다. 눈에서 180m 안이고 화면의 좌우에 드는 사람만 앞자리에 모아, 그 수만큼만 올리고 그린다.
  * 2026-12-25에 서울 762조각의 사람 442,638명을 놓아 세면 180m 원 안의 가장 많은 수는 341명이다. 걸어 옮겨 갈 몫을 더해 자리를 잡았다. */
 export function makeCrowd(capacity = 384) {
-  // 발밑 그늘의 옅은 가장자리 때문에 투명 재질이다. 몸은 불투명하게 깊이까지 적는다.
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, transparent: true }), time = { value: 0 };
+  // 발밑 그늘의 옅은 가장자리만 뒤의 색에 섞는다. 섞기를 켠 채 불투명한 것들의 차례에 그린다. 투명한 것의 차례에 그리면 GPU가 더 걸린다.
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }), time = { value: 0 };
   material.name = 'Walkers';
   material.onBeforeCompile = shader => {
     shader.uniforms.stepTime = time;
@@ -181,6 +181,8 @@ export function makeCrowd(capacity = 384) {
   mesh.visible = false;
   mesh.name = 'Walkers';
   mesh.receiveShadow = true;
+  // 그늘이 섞일 땅과 가는 난간(`orderThin`)이 먼저 그려져 있어야 한다.
+  mesh.renderOrder = 2;
   mesh.layers.set(detailLayer);
   const parts = [], sight = new THREE.Frustum(), view = new THREE.Matrix4(), moved = new Float64Array(3);
   let count = 0, before = 1, closer = close, drawn = 0;
