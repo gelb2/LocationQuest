@@ -134,6 +134,7 @@ const stands = {
   rehearseWaterside: () => { say('물가와 선로 대역'); return { group: Object.assign(new THREE.Group(), { name: '물가와 선로 대역' }), dispose: () => say('물가와 선로 대역 놓기') }; },
   rehearseLandmarks: () => { say('명소 대역'); return { group: Object.assign(new THREE.Group(), { name: '명소 대역' }), dispose: () => say('명소 대역 놓기') }; },
   rehearseShadows: () => { say('그림자 대역'); return { group: Object.assign(new THREE.Group(), { name: '그림자 대역' }), dispose: () => say('그림자 대역 놓기') }; },
+  rehearseBlock: (_, { kept, packed }) => { say('거리 구획 대역', kept, packed); return { group: Object.assign(new THREE.Group(), { name: '거리 구획 대역' }), dispose: () => say('거리 구획 대역 놓기') }; },
   stopShapes: [['빈 모형', () => new THREE.BoxGeometry()]], busStopModels: [{ prepare: () => say('정류장 모형 준비') }],
   withSolid: (mesh, run) => mesh.userData.solid ? run() : undefined,
   samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),

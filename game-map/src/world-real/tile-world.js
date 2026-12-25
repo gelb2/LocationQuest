@@ -1115,6 +1115,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function weaveParts(camera) {
     const began = performance.now();
     weaveCamera = camera;
+    warmth.keep(camera);
     weaving.advance(2);
     wove = performance.now() - began;
   }
@@ -1366,8 +1367,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   } });
   async function prepareDetails(kind, at, schedule, progress) {
     const made = [];
-    if (kind === 'prepareBattle') for (const model of busStopModels) await schedule(() => { model.prepare(); return true; });
-    if (kind === 'prepareBattle') warmth.rehearse();
+    if (kind === 'prepareBattle') { for (const model of busStopModels) await schedule(() => { model.prepare(); return true; }); warmth.rehearse(); }
     for (const tile of [...tiles.values()]) {
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;

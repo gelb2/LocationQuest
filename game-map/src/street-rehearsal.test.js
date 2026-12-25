@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
+import { rehearseBlock } from './world-real/block-rehearsal.js';
 import { stopShapes } from './world-real/bus-stops.js';
+import { ownership } from './world-real/geometry.js';
 import { paintKey } from './world-real/same-paint.js';
 import { drain } from './world-real/steps.js';
 import { namsanTowerSteps } from './world-real/street-buildings/namsan-tower.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
 import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
-const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
+const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : /^create.*Gradient$/.test(String(key)) ? () => ({ addColorStop() {} }) : key === 'createImageData' || key === 'getImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
 test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 번 그릴 수 있다', t => {
   const before = globalThis.document;
@@ -110,4 +112,31 @@ test('그리는 차례가 바뀌어도 새로 나오지 않게 그림자용 셰�
   for (const material of new Set(group.children.map(({ material }) => material))) material.addEventListener('dispose', () => gone++);
   dispose();
   assert.equal(gone, 6);
+});
+
+test('출발지 둘레에서 막이 걷힌 뒤에 붙는 거리 물체도 로딩에서 모두 한 번 그릴 수 있다', t => {
+  const before = globalThis.document, own = ownership.id;
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  ownership.on = true;
+  ownership.id = 'the tile being built';
+  t.after(() => { globalThis.document = before; ownership.on = false; ownership.id = own; });
+  const paint = name => new THREE.MeshStandardMaterial({ name, map: new THREE.Texture() });
+  const mats = { detail: new THREE.Texture(), ...Object.fromEntries(['laneWhite', 'laneYellow', 'gardenWall', 'bridge', 'roof', 'roofTile'].map(name => [name, paint(name)])), facades: Array.from({ length: 12 }, (_, index) => paint('facade ' + index)) };
+  let gone = 0;
+  for (const material of [mats.detail, ...Object.values(mats).flat()]) for (const each of [material, material.map]) each?.addEventListener('dispose', () => gone++);
+  const { group, dispose } = rehearseBlock(mats, { kept: true, packed: true }), drawn = [];
+  group.traverse(object => { if (object.isMesh || object.isPoints) drawn.push(object); });
+  const names = new Set(drawn.flatMap(({ name, material }) => [name, material.name]));
+  for (const name of ['Street walls', 'Street posts', 'Street lamps', 'Guard fences', 'Lamp pools', 'Lamp halos', 'Close grass', 'Car paint', 'Building trims', 'Shop trims', 'Shop glass', 'Greenhouses', 'Seoul civic buildings']) assert.ok(names.has(name), name);
+  assert.ok(drawn.some(({ material }) => mats.facades.includes(material)), '외벽 설정이 없는 건물의 벽');
+  // 가로등과 재질을 나눠 쓰는 울타리와 울타리만 있는 구획은 셰이더가 다르다.
+  const dither = ({ material }) => material.customProgramCacheKey().includes('instance-dither'), fences = drawn.filter(({ name }) => name === 'Guard fences');
+  assert.deepEqual(fences.map(dither).sort(), [false, true]);
+  assert.ok(drawn.some(mesh => mesh.material.name === 'Seoul civic buildings' && !mesh.isInstancedMesh && dither(mesh)), '낱개로 선 명소');
+  assert.ok(drawn.every(({ geometry }) => !geometry.userData.owners), '가림 번호를 남기지 않는다');
+  assert.ok(drawn.every(({ name }) => !/signs/.test(name)), '간판은 따로 준비한다');
+  assert.equal(ownership.id, 'the tile being built', '짓던 조각의 주인을 되돌린다');
+  assert.equal(group.visible, false, '화면에 보이지 않는다');
+  dispose();
+  assert.equal(gone, 0, '조각이 함께 쓰는 재질과 그림은 지우지 않는다');
 });

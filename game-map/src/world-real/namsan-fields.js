@@ -102,6 +102,8 @@ export function fieldGeometry(ground, left, top, span) {
   return geometry;
 }
 
+export const fieldPaint = map => new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, alphaTest: .02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+
 export function fieldMesh(ground, fields) {
   const points = fields.flatMap(field => field.ring);
   const xs = points.map(p => p[0]), zs = points.map(p => p[1]);
@@ -114,8 +116,7 @@ export function fieldMesh(ground, fields) {
   const map = new THREE.CanvasTexture(fitted(canvas, canvas.width * sizes.print));
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const material = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, alphaTest: .02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  const mesh = new THREE.Mesh(fieldGeometry(ground, left, top, span), material);
+  const mesh = new THREE.Mesh(fieldGeometry(ground, left, top, span), fieldPaint(map));
   mesh.receiveShadow = true;
   return mesh;
 }
