@@ -343,10 +343,13 @@ export function surfaceUploader(renderer, makeTarget) {
   const view = new Scene(), camera = new OrthographicCamera();
   const material = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
   const pool = [], seen = new Set();
+  // 보이지 않는 재질은 그리지 않지만, three.js는 도형을 그릴 것으로 적어 두고 닫을 때 버퍼를 지운다.
+  const hidden = new MeshBasicMaterial({ visible: false }), slip = new Mesh(undefined, hidden);
+  slip.frustumCulled = false;
   let output;
 
   /** `sent` 는 좌표를 이미 올려 페이지에서 지운 조각이다. 남은 색인을 올린다. */
-  function upload(group, sent = false) {
+  function upload(group, sent = false, bin) {
     const previous = renderer.getRenderTarget();
     const face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
     const shadows = renderer.shadowMap.needsUpdate;
@@ -364,19 +367,22 @@ export function surfaceUploader(renderer, makeTarget) {
         view.add(mesh);
         g.setDrawRange(g.drawRange.start, Math.min(3, g.drawRange.count));
       });
-      if (!seen.size) return;
+      if (!seen.size && !bin) return;
+      if (bin) { slip.geometry = bin; view.add(slip); }
       output ??= makeTarget();
       renderer.shadowMap.needsUpdate = false;
       renderer.setRenderTarget(output);
       renderer.render(view, camera);
     } finally {
+      view.remove(slip);
+      slip.geometry = null;
       for (const mesh of view.children) {
         const g = mesh.geometry;
         g.setDrawRange(g.drawRange.start, mesh.userData.count);
         mesh.geometry = null;
       }
       view.clear();
-      if (seen.size) renderer.setRenderTarget(previous, face, level);
+      if (seen.size || bin) renderer.setRenderTarget(previous, face, level);
       renderer.shadowMap.needsUpdate = shadows;
       seen.clear();
     }
@@ -385,39 +391,74 @@ export function surfaceUploader(renderer, makeTarget) {
   // 버퍼 하나만 붙여 그리면 그 버퍼만 올라간다. 정점 세 개짜리 이 도형 하나를 계속 돌려 쓴다.
   const carrier = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)), cart = new Group();
   cart.add(new Mesh(carrier, material));
-  const carry = attributes => {
-    attributes.forEach((attribute, i) => carrier.setAttribute('part' + i, attribute));
-    try { upload(cart); } finally { attributes.forEach((_, i) => carrier.deleteAttribute('part' + i)); }
+  // three.js는 한 번이라도 그린 도형만 닫을 때 버퍼를 지운다. 올리기만 하고 그리지 않은 개체 묶음의 버퍼는 여기서 지운다.
+  // `made` 는 여기서 만든 버퍼, `drawn` 은 three.js가 지울 버퍼, `users` 는 같은 버퍼를 쓰는 묶음의 수다.
+  const made = new WeakSet(), drawn = new WeakSet(), users = new WeakMap(), calls = new Map();
+  function note() { made.add(this); calls.get(this).call(this); }
+  const carry = (attributes, bin) => {
+    attributes.forEach((attribute, i) => {
+      carrier.setAttribute('part' + i, attribute);
+      calls.set(attribute, attribute.onUploadCallback);
+      attribute.onUploadCallback = note;
+    });
+    try { upload(cart, false, bin); } finally {
+      attributes.forEach((attribute, i) => {
+        carrier.deleteAttribute('part' + i);
+        attribute.onUploadCallback = calls.get(attribute);
+      });
+      calls.clear();
+    }
   };
 
   let warmed = false;
   return {
     upload,
     /** `group` 의 버퍼를 `share` 바이트씩 묶어 올리는 일을 `add` 에 준다. 마지막 일은 색인을 올리고 `done` 을 부른다.
-     * 다 올리기 전에 조각이 닫히면 `drop` 이 이미 올린 버퍼를 지운다. */
+     * 다 올리기 전에 조각이 닫히면 `drop` 이 이미 올린 버퍼를 지운다. 다 올린 뒤에는 개체 묶음과 그 도형이 모두 닫힐 때 지운다. */
     each(group, share, add, done) {
-      const seen = new Set(), sent = [];
-      let batch = [], bytes = 0, indices = 0;
-      const drop = () => {
-        if (!sent.length) return;
-        sent.forEach((attribute, i) => carrier.setAttribute('part' + i, attribute));
-        carrier.dispose();
-        sent.forEach((_, i) => carrier.deleteAttribute('part' + i));
-        sent.length = 0;
+      const seen = new Set(), held = new Set(), plain = new Set(), wanted = new Set(), bin = new BufferGeometry();
+      let batch = [], bytes = 0, indices = 0, open = 0, sent = false, listed = false;
+      const letGo = () => {
+        let i = 0;
+        for (const attribute of held) {
+          const others = users.get(attribute) - 1;
+          users.set(attribute, others);
+          if (others || !made.has(attribute) || drawn.has(attribute)) continue;
+          made.delete(attribute);
+          bin.setAttribute('part' + i++, attribute);
+        }
+        held.clear();
+        if (listed) bin.dispose();
+        for (const name in bin.attributes) bin.deleteAttribute(name);
+      };
+      const left = ({ target }) => {
+        target.removeEventListener('dispose', left);
+        if (!--open && sent) letGo();
       };
       const flush = () => {
         if (!batch.length) return;
         const attributes = batch;
-        add({ bytes, drop, run: () => { carry(attributes); sent.push(...attributes); } });
+        add({ bytes, drop: letGo, run: () => { listed = true; carry(attributes, bin); } });
         batch = [];
         bytes = 0;
       };
       group.traverse(object => {
-        if (!object.isMesh || object.isBatchedMesh || object.isSkinnedMesh || !object.geometry) return;
-        if (!seen.has(object.geometry)) { seen.add(object.geometry); indices += onPage(object.geometry.index)?.byteLength ?? 0; }
-        for (const attribute of [...Object.values(object.geometry.attributes), object.instanceMatrix, object.instanceColor]) {
-          if (!onPage(attribute) || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
+        const { geometry } = object;
+        if (!object.isMesh || object.isBatchedMesh || object.isSkinnedMesh || !geometry) return;
+        if (!seen.has(geometry)) { seen.add(geometry); indices += onPage(geometry.index)?.byteLength ?? 0; }
+        if (object.isInstancedMesh) for (const owner of geometry.userData.pooled ? [object] : [object, geometry]) {
+          if (owner === geometry && wanted.has(geometry)) continue;
+          wanted.add(owner);
+          open++;
+          owner.addEventListener('dispose', left);
+        }
+        else if (geometry.attributes.position) plain.add(geometry);
+        for (const attribute of [...Object.values(geometry.attributes), object.instanceMatrix, object.instanceColor]) {
+          if (!attribute || attribute.isInterleavedBufferAttribute || seen.has(attribute)) continue;
           seen.add(attribute);
+          // 여러 조각이 돌려 쓰는 도형은 조각을 닫아도 남는다.
+          if (!geometry.userData.pooled || attribute === object.instanceMatrix || attribute === object.instanceColor) { held.add(attribute); users.set(attribute, (users.get(attribute) ?? 0) + 1); }
+          if (!onPage(attribute)) continue;
           const size = attribute.array.byteLength;
           if (batch.length === 12 || bytes && bytes + size > share) flush();
           batch.push(attribute);
@@ -425,7 +466,17 @@ export function surfaceUploader(renderer, makeTarget) {
         }
       });
       flush();
-      add({ bytes: indices || 1, drop, run() { upload(group, true); done(); } });
+      add({ bytes: indices || 1, drop: letGo, run() {
+        upload(group, true);
+        // 여기서 그린 도형의 버퍼는 그 도형을 닫을 때 three.js가 지운다.
+        for (const geometry of plain) for (const attribute of Object.values(geometry.attributes)) {
+          drawn.add(attribute);
+          if (held.delete(attribute)) users.set(attribute, users.get(attribute) - 1);
+        }
+        sent = true;
+        if (!open) letGo();
+        done();
+      } });
     },
     /** 로딩 화면에서 한 번 부른다. 첫 도로를 올리는 프레임이 이 재질의 셰이더를 기다리지 않는다. */
     warm() {
@@ -433,7 +484,7 @@ export function surfaceUploader(renderer, makeTarget) {
       warmed = true;
       upload(cart);
     },
-    dispose() { output?.dispose(); material.dispose(); carrier.dispose(); },
+    dispose() { output?.dispose(); material.dispose(); hidden.dispose(); carrier.dispose(); },
   };
 }
 

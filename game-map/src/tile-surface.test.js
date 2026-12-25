@@ -7,6 +7,10 @@ import { tileFrame } from './mapped/tile-index.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farGroundEdge } from './world-real/far-ground-edge.js';
 import { tileSkirt } from './world-real/tile-shapes.js';
+import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
+import { WebGLGeometries } from 'three/src/renderers/webgl/WebGLGeometries.js';
+import { WebGLObjects } from 'three/src/renderers/webgl/WebGLObjects.js';
+import { build } from './world-real/detail-range/models.js';
 import { coversFar, landTile, manualAhead, travelSpeed, orderUploads, revealSurface, roadQueue, stageSurface, streamOrder, surfaceUploader } from './world-real/tile-stream.js';
 
 const frame = tileFrame({
@@ -310,17 +314,49 @@ test('버퍼를 올리는 셰이더는 로딩 때 한 번만 미리 그린다', 
   uploader.dispose();
 });
 
+/** three.js의 버퍼 관리 모듈을 그대로 돌리고, 만든 GL 버퍼와 지운 GL 버퍼를 센다. */
+function bufferRenderer() {
+  const live = new Set(), calls = [], count = { made: 0, freed: 0 };
+  const gl = { ARRAY_BUFFER: 1, FLOAT: 2, bindBuffer() {}, bufferData() {}, bufferSubData() {},
+    createBuffer() { const buffer = {}; live.add(buffer); count.made++; return buffer; },
+    deleteBuffer(buffer) { assert.ok(live.delete(buffer), '같은 버퍼를 두 번 지운다'); count.freed++; } };
+  const states = { releaseStatesOfGeometry() {}, releaseStatesOfObject() {} }, info = { render: { frame: 0 }, memory: { geometries: 0 } };
+  const attributes = new WebGLAttributes(gl), geometries = new WebGLGeometries(gl, attributes, info, states), objects = new WebGLObjects(gl, geometries, attributes, states, info);
+  return { live, calls, count, info, holds: attribute => Boolean(attributes.get(attribute)),
+    getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, shadowMap: { needsUpdate: false },
+    render(view) {
+      info.render.frame++;
+      for (const object of view.children) objects.update(object);
+      calls.push(view.children.filter(({ material }) => material.visible).flatMap(({ geometry }) => Object.values(geometry.attributes)));
+    } };
+}
+const shapeOf = (...sizes) => sizes.reduce((geometry, size, i) => geometry.setAttribute(i ? 'extra' + i : 'position', new THREE.BufferAttribute(new Float32Array(size), 1)), new THREE.BufferGeometry());
+const crowdOf = (geometry, count = 4) => new THREE.InstancedMesh(geometry, new THREE.MeshBasicMaterial(), count);
+const groupOf = (...objects) => new THREE.Group().add(...objects);
+/** 묶음 하나를 끝까지 올린다. */
+function sendAll(uploader, group) {
+  const parts = [];
+  let done = 0;
+  uploader.each(group, 1600, part => parts.push(part), () => done++);
+  for (const { run } of parts) run();
+  assert.equal(done, 1);
+}
+const buffersOf = object => [...Object.values(object.geometry.attributes), object.instanceMatrix, object.instanceColor].filter(Boolean);
+
 test('큰 조각의 버퍼는 정한 크기로 나눠 한 번씩 올리고, 도중에 닫히면 올린 것만 지운다', () => {
-  const calls = [];
-  const renderer = { getRenderTarget: () => null, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, setRenderTarget() {}, shadowMap: { needsUpdate: false },
-    render(view) { calls.push(view.children.flatMap(({ geometry }) => Object.values(geometry.attributes))); } };
+  const renderer = bufferRenderer(), { calls, live } = renderer;
   const uploader = surfaceUploader(renderer, () => ({ dispose() {} }));
-  const make = (...sizes) => sizes.reduce((geometry, size, i) => geometry.setAttribute(i ? 'extra' + i : 'position', new THREE.BufferAttribute(new Float32Array(size), 1)), new THREE.BufferGeometry());
-  const shared = make(200, 200, 100), other = make(300, 50), group = new THREE.Group();
-  const crowd = new THREE.InstancedMesh(shared, new THREE.MeshBasicMaterial(), 4);
-  group.add(new THREE.Mesh(shared), new THREE.Mesh(other), crowd);
+  const shared = shapeOf(200, 200, 100), other = shapeOf(300, 50), crowd = crowdOf(shared), group = groupOf(new THREE.Mesh(shared), new THREE.Mesh(other), crowd);
   const wanted = [...Object.values(shared.attributes), ...Object.values(other.attributes), crowd.instanceMatrix];
   const parts = [];
+  uploader.each(group, 1600, part => parts.push(part), () => assert.fail('닫힌 조각을 보여 준다'));
+  parts[0].run();
+  assert.ok(wanted.some(renderer.holds) && !wanted.every(renderer.holds));
+  parts[1].drop(); parts[2]?.drop();
+  assert.ok(!wanted.some(renderer.holds));
+  assert.equal(renderer.info.memory.geometries, 1);
+
+  calls.length = parts.length = 0;
   let done = 0;
   uploader.each(group, 1600, part => parts.push(part), () => done++);
   assert.ok(parts.every(({ bytes }) => bytes <= 1600));
@@ -333,16 +369,80 @@ test('큰 조각의 버퍼는 정한 크기로 나눠 한 번씩 올리고, 도�
   const sent = calls.slice(0, -1).flat().filter(attribute => wanted.includes(attribute));
   assert.deepEqual(new Set(sent), new Set(wanted));
   assert.equal(sent.length, wanted.length);
-  // 도중에 닫힌 조각
-  const again = [];
-  uploader.each(group, 1600, part => again.push(part), () => assert.fail('닫힌 조각을 보여 준다'));
-  again[0].run();
-  const first = calls.at(-1).filter(attribute => wanted.includes(attribute)), freed = [];
-  const { dispose } = THREE.BufferGeometry.prototype;
-  THREE.BufferGeometry.prototype.dispose = function () { freed.push(...Object.values(this.attributes)); dispose.call(this); };
-  try { again[1].drop(); again[2]?.drop(); } finally { THREE.BufferGeometry.prototype.dispose = dispose; }
-  assert.deepEqual(freed.filter(attribute => wanted.includes(attribute)), first);
+  assert.ok(wanted.every(renderer.holds));
+  crowd.dispose(); shared.dispose(); other.dispose(); uploader.dispose();
+  assert.equal(live.size, 0);
+});
+
+test('올리기만 하고 그리지 않은 개체 묶음은 닫을 때 버퍼를 지운다', () => {
+  const renderer = bufferRenderer(), { live, count } = renderer;
+  const uploader = surfaceUploader(renderer, () => ({ dispose() {} }));
+  const make = () => { const crowd = crowdOf(shapeOf(30, 30)); crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(12), 3); return crowd; };
+  const [first, second] = [make(), make()];
+  sendAll(uploader, groupOf(first, second));
+  assert.equal(live.size, 9);
+  // 조각을 비우는 순서: 개체 묶음을 모두 닫은 뒤 도형을 닫는다(tile-resources.js).
+  first.dispose(); second.dispose(); first.geometry.dispose();
+  assert.ok(buffersOf(second).every(renderer.holds), '아직 닫지 않은 도형의 버퍼를 지운다');
+  second.geometry.dispose();
+  assert.equal(live.size, 1, '남는 것은 올리는 도형의 좌표 하나다');
+  // 잇달아 여러 조각을 닫아도, 그사이 올린 것이 없어도 지운다.
+  const crowds = [make(), make(), make()];
+  for (const crowd of crowds) sendAll(uploader, groupOf(crowd));
+  for (const crowd of crowds) { crowd.dispose(); crowd.geometry.dispose(); }
+  assert.equal(live.size, 1);
+  assert.equal(renderer.info.memory.geometries, 1);
   uploader.dispose();
+  assert.equal(count.made, count.freed);
+});
+
+test('살아 있는 조각과 함께 쓰는 버퍼는 닫을 때 지우지 않는다', () => {
+  const renderer = bufferRenderer(), { live } = renderer;
+  const uploader = surfaceUploader(renderer, () => ({ dispose() {} }));
+  const make = position => { const crowd = crowdOf(new THREE.BufferGeometry().setAttribute('position', position)); return crowd; };
+  // 두 조각이 같은 좌표를 쓰고, 나중 조각이 설 때는 페이지의 배열을 이미 버렸다.
+  const shape = new THREE.BufferAttribute(new Float32Array(30), 3).onUpload(function () { this.array = null; });
+  const near = make(shape), far = make(shape);
+  sendAll(uploader, groupOf(near));
+  assert.equal(shape.array, null);
+  sendAll(uploader, groupOf(far));
+  near.dispose(); near.geometry.dispose();
+  assert.ok(renderer.holds(shape) && !renderer.holds(near.instanceMatrix));
+  far.dispose(); far.geometry.dispose();
+  assert.ok(!renderer.holds(shape));
+  // 다른 곳에서 이미 그려 올라가 있던 좌표
+  const drawn = new THREE.Mesh(shapeOf(30)), guest = make(drawn.geometry.attributes.position);
+  renderer.render(groupOf(drawn));
+  sendAll(uploader, groupOf(guest));
+  guest.dispose(); guest.geometry.dispose();
+  assert.ok(renderer.holds(drawn.geometry.attributes.position));
+  drawn.geometry.dispose();
+  // 같은 묶음의 보통 메쉬와 나눠 쓰는 좌표는 그 메쉬를 닫을 때 지운다.
+  const wall = new THREE.Mesh(shapeOf(30)), posts = make(wall.geometry.attributes.position);
+  sendAll(uploader, groupOf(wall, posts));
+  posts.dispose(); posts.geometry.dispose();
+  assert.ok(renderer.holds(wall.geometry.attributes.position));
+  wall.geometry.dispose();
+  // 여러 조각이 돌려 쓰는 도형
+  const pooled = crowdOf(shapeOf(30));
+  pooled.geometry.userData.pooled = true;
+  sendAll(uploader, groupOf(pooled));
+  pooled.dispose();
+  assert.ok(renderer.holds(pooled.geometry.attributes.position) && !renderer.holds(pooled.instanceMatrix));
+  assert.equal(live.size, 2);
+});
+
+test('빈 도형에서 실제 도형으로 옮긴 개체별 값은 묶음이 닫힐 때까지 남는다', () => {
+  const renderer = bufferRenderer(), uploader = surfaceUploader(renderer, () => ({ dispose() {} }));
+  const crowd = crowdOf(shapeOf(9)), empty = crowd.geometry, dither = new THREE.InstancedBufferAttribute(new Float32Array(4), 1);
+  empty.setAttribute('lodDither', dither);
+  crowd.userData.make = () => shapeOf(30);
+  sendAll(uploader, groupOf(crowd));
+  build(crowd);
+  assert.notEqual(crowd.geometry, empty);
+  assert.ok(renderer.holds(dither));
+  crowd.dispose(); crowd.geometry.dispose();
+  assert.equal(renderer.live.size, 1);
 });
 
 test('하강 후 조립하는 수표동은 지면·도로·교량이 준비되면 나무를 기다리지 않고 표시한다', () => {
