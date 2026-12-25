@@ -112,7 +112,8 @@ export function argosHud(onRadio) {
       row.toggleAttribute('data-combat', Boolean(combat));
       inside.append(row);
     },
-    logText(text) { row.textContent = text; },
+    // 한 글자마다 부른다. 줄의 글자 노드를 새로 만들지 않고 글만 바꾼다.
+    logText(text) { if (row.firstChild) row.firstChild.data = text; else row.textContent = text; },
     logClose() { inside.classList.add('fading'); },
     /** 네 줄을 넘는 글이면 같은 프레임에 `split` 을 나눈 장들로 부른다. */
     radioOpen(text, whole = '', split) {
