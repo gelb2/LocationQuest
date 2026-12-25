@@ -139,10 +139,11 @@ export function startMappedExplorer(configuration, boot, cover) {
         index, region: opened, base, city, board, battle: modes.battle, operation: modes.battle ? history.state?.argosOperation : undefined, battleReady: Boolean(chrome), flyover: boot?.looking,
         recovery: first && recovery, view, at: at && map.frame().point(at[1], at[0]) }, { mode: module.battleOnMap });
     },
-    prepare(candidate, { next, first, signal, left }) {
+    prepare(candidate, { next, signal, left }) {
       candidate.light(day.sun(next));
       if (boot?.looking) return prepareEntry(candidate, signal);
-      if (first && next === '3d' && !modes.battle) return prepareBattle(candidate, signal, left);
+      // 2D로 먼저 열었어도 3D를 여는 로딩에서 전투까지 준비한다. 투입하느라 여는 3D는 고른 출발지로 바로 준비한다.
+      if (next === '3d' && !modes.battle && !modes.switching) return prepareBattle(candidate, signal, left);
     },
     placed(candidate, { places: { landmarks } }) {
       if (candidate.mode?.battleReady) field.guard.ready();

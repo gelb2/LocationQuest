@@ -1,7 +1,9 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import * as THREE from 'three';
 import { assembleBridges } from './bridges.js';
+import { assembleBuildingDetails } from './building-details.js';
 import { makeDetailRange } from './detail-range.js';
+import { makeGroundCover } from './ground-cover.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
@@ -13,6 +15,7 @@ import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { siteSteps } from './street-sites.js';
 import { assembleWalls } from './street-walls.js';
+import { trafficSteps } from './traffic.js';
 import { mappedWaterSteps } from './water.js';
 
 /** 조각 하나의 정류장·안내판·간판 글씨가 나눠 쓰는 재질. */
@@ -101,4 +104,23 @@ export function rehearseWaterside({ mirror, riverbed, detail, kept, packed }) {
   // 물결 그림은 모든 조각이 함께 쓴다. 물이 한 번도 서지 않은 지도에서는 이 대역만 GPU에 올리므로 함께 놓는다.
   const ripples = water.meshes[0].material.uniforms.detailNormals.value;
   return { group, dispose() { water.dispose(); ripples.dispose(); group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.dispose(); }); } };
+}
+
+const block = {
+  manifest: { bounds: [-300, -300, 300, 300] }, elevation: {}, surface: { green: [], water: [] },
+  mobility: { roads: [{ id: 'rehearsal street', role: 'secondary', ring: [[-300, -5], [300, -5], [300, 5], [-300, 5], [-300, -5]], centerlines: [[[-300, 0], [300, 0]]] }], bikePaths: [], bridges: [] },
+  street: { fences: [{ id: 'rehearsal wall', role: 'garden_wall', path: [[0, 20], [6, 20]] }], records: [], roadSurfaces: [] },
+  structures: { buildings: [{ id: 'rehearsal shop', point: [75, 75], ring: [[60, 60], [90, 60], [90, 90], [60, 90], [60, 60]], holes: [], baseY: 0, heightM: 12 }] },
+};
+
+/** 달리는 차와 그 등불, 담장, 풀, 건물의 테두리. 하강이 끝난 뒤에 지어 첫 화면에서 투입할 때 처음 쓰인다. `garden` 과 `concrete` 는 모든 조각의 담장이 나눠 쓰는 그림이라 지우지 않는다. */
+export function rehearseBlock({ garden, concrete, kept, packed }) {
+  const group = new THREE.Group(), ground = () => 0;
+  drain(trafficSteps(group, block, Object.assign(ground, { levels: () => [0] })));
+  assembleWalls(group, block.street.fences, ground, [], { garden, concrete }, () => false);
+  assembleBuildingDetails(group, block, new Set(), () => undefined);
+  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  group.add(makeGroundCover(block, ground).mesh);
+  group.visible = false;
+  return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material.name !== 'Street walls') { material.map?.dispose(); material.alphaMap?.dispose(); } material?.dispose(); }); } };
 }

@@ -15,13 +15,8 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
   /** 탐색으로 나온 그림의 셰이더도 로딩에서 한 번 엮는다. 전투로 바로 연 사람은 탐색을 연 적이 없어, 나오는 단추를 누른 뒤에 엮었다. */
   async function explore(battle, camera, output, turns, progress) {
     if (explored) return;
-    const shown = battle === session.now;
-    let work;
-    // 조명은 부르는 순간에 모은다. 전투의 빛을 끈 채로 부르고 바로 되돌린다.
-    battle.previewLights(false);
-    try { work = world.warmExplore(camera, output, turns, undefined, progress); }
-    finally { if (shown) battle.previewLights(true); }
-    await work;
+    // 조명은 부르는 순간에 모은다.
+    await battle.unseen(() => world.warmExplore(camera, output, turns, undefined, progress));
     explored = true;
   }
   async function hidden(made, output) {

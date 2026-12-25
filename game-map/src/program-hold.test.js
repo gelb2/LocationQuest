@@ -5,6 +5,7 @@ import v8 from 'node:v8';
 import vm from 'node:vm';
 import * as THREE from 'three';
 import { battleWarmth } from './battle/on-map/warm.js';
+import { battlePresence } from './battle/presence.js';
 import { programHold } from './world-real/program-ready.js';
 import { flightDrawables } from './world-real/tile-warm.js';
 
@@ -116,7 +117,7 @@ test('전투의 점광원이 켜진 장면과 꺼진 장면은 셰이더가 다�
 });
 
 test('탐색의 셰이더는 로딩에서 전투의 빛을 끈 채로 한 번만 준비하고, 켜져 있던 빛은 되돌린다', async () => {
-  const seen = [], battle = { lit: true, previewLights(on) { this.lit = on; } }, session = { now: battle };
+  const seen = [], battle = { lit: true, unseen(work) { this.lit = false; try { return work(); } finally { this.lit = true; } } }, session = { now: battle };
   const { explore } = battleWarmth({ renderer: {}, world: { async warmExplore() { seen.push(battle.lit); } }, tiles: {}, session });
   const work = explore(battle, {}, {}, () => {});
   assert.equal(battle.lit, true, '준비하는 동안 전투의 빛이 꺼져 있다');
@@ -134,4 +135,14 @@ test('탐색을 준비할 때 늘 숨어 있는 전투의 물체는 건너뛴다
   const camera = new THREE.PerspectiveCamera();
   assert.deepEqual(flightDrawables([scene], camera, false, undefined, true), [wall, rubble]);
   assert.equal(flightDrawables([scene], camera).length, 3);
+});
+
+test('나오는 준비를 하는 동안만 전투의 물체와 빛을 모두 숨긴다', () => {
+  const lights = new THREE.Group(), foes = new THREE.Group(), dust = new THREE.Mesh();
+  dust.visible = false;
+  const { unseen } = battlePresence({}, [lights, foes], [dust]);
+  assert.equal(unseen(() => [lights, foes, dust].some(({ visible }) => visible)), false);
+  assert.deepEqual([lights, foes, dust].map(({ visible }) => visible), [true, true, false]);
+  assert.throws(() => unseen(() => { throw new Error('끊김'); }));
+  assert.equal(foes.visible, true, '준비가 끊겨도 되돌린다');
 });

@@ -463,6 +463,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
+    unseen: presence.unseen,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
       return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };

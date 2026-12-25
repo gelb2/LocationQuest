@@ -51,7 +51,7 @@ function battle(sight, options) {
   const it = spy('전투', { camera, target, view: { tank }, redraw: false, held: false, trace: sight.trace ? spy('재기') : undefined, drawn: spy('그린 수'), armory: spy('무장고', { open: () => wait(80) }),
     get point() { return [target.x, target.z]; }, get recoveryStart() { return { at: [target.x, target.z] }; },
     position(start) { target.set(start.at[0], 3, start.at[1]); tank.copy(target); camera.position.copy(target).add({ x: -11, y: 6, z: 14 }); camera.lookAt(target); camera.updateMatrixWorld(); },
-    step() { target.x += .2; tank.copy(target); camera.position.x += .2; camera.updateMatrixWorld(); }, prepareGpu: () => wait(20), prepareEntry: async seen => { await wait(10); seen?.('models', { done: 1 }); await wait(10); seen?.('effects', { done: 2 }); }, prepareMiniMap: () => wait(8), abortSortie: () => '중단' });
+    step() { target.x += .2; tank.copy(target); camera.position.x += .2; camera.updateMatrixWorld(); }, unseen: work => work(), prepareGpu: () => wait(20), prepareEntry: async seen => { await wait(10); seen?.('models', { done: 1 }); await wait(10); seen?.('effects', { done: 2 }); }, prepareMiniMap: () => wait(8), abortSortie: () => '중단' });
   return it;
 }
 

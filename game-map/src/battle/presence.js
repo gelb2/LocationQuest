@@ -5,8 +5,14 @@ import { restCuts } from './cut.js';
  * 차의 운전과 사람이 비키는 일도 이 사이에만 한다. */
 export function battlePresence({ field, batches, shadows, renderer }, solid, drawn) {
   // 탐색에서는 늘 숨어 있다. 탐색의 셰이더를 준비할 때 건너뛴다(tile-warm.js).
-  for (const object of [...solid, ...drawn]) object.userData.battleOnly = true;
+  const all = [...solid, ...drawn], shown = all.map(() => false);
+  for (const object of all) object.userData.battleOnly = true;
   return {
+    /** 탐색으로 나왔을 때처럼 전투의 물체와 빛을 모두 끈 채로 부르고, 부른 뒤 바로 되돌린다. */
+    unseen(work) {
+      for (let i = 0; i < all.length; i++) { shown[i] = all[i].visible; all[i].visible = false; }
+      try { return work(); } finally { for (let i = 0; i < all.length; i++) all[i].visible = shown[i]; }
+    },
     enter() {
       for (const object of solid) object.visible = true;
       batches.leave(false);

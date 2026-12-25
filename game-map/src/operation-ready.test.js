@@ -27,7 +27,7 @@ test('준비에 실패하거나 멈춰도 탐색 지도를 막지 않고, 하던
 
 test('탐색 주소는 전투와 함께 작전 지도를 로딩에서 준비한다', () => {
   const source = name => readFileSync(new URL(name, import.meta.url), 'utf8'), explorer = source('./mapped/explorer.js');
-  assert.match(explorer, /if \(first && next === '3d' && !modes\.battle\) return prepareBattle\(candidate, signal, left\);/);
+  assert.match(explorer, /if \(next === '3d' && !modes\.battle && !modes\.switching\) return prepareBattle\(candidate, signal, left\);/);
   const [direct] = explorer.match(/async function prepareBattle\([\s\S]*?\n  \}/);
   assert.match(direct, /plan\.ready\(map\.index, signal\)/);
   assert.match(direct, /scene\.mode\?\.prepareBattle\(\)/);

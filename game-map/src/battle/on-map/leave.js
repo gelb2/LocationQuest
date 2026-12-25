@@ -32,16 +32,11 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
       for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
       eye.lookAt(target);
       eye.updateMatrixWorld();
-      const withoutBattle = work => {
-        battle.previewLights(false);
-        try { return work(); }
-        finally { battle.previewLights(true); }
-      };
       try {
         const made = await world.prepareExploreDetails(eye.position, prepare);
-        await withoutBattle(() => world.warmExplore(eye, output, prepare, explored() ? made : undefined));
+        await battle.unseen(() => world.warmExplore(eye, output, prepare, explored() ? made : undefined));
         progress(.66);
-        await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+        await prepare(() => battle.unseen(() => world.film.render(world.scene, eye, 0, target, output)));
         await uploads();
       } finally { output.dispose(); }
       progress(1);
