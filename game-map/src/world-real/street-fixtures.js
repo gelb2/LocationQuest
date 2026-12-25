@@ -157,9 +157,9 @@ function signs(group, rows, ground) {
     batch.triangle(spots[0], spots[1], spots[2], [uv[0], uv[1], uv[2]]);
     batch.triangle(spots[0], spots[2], spots[3], [uv[0], uv[2], uv[3]]);
   };
-  for (const { id, point: [x, z], toRoad: [dx, dz], role, code } of rows) {
+  for (const { id, point: [x, z], toRoad: [dx, dz], role, code, y: deckY } of rows) {
     ownership.id = `sign ${x} ${z}`;
-    const guide = role === 'guide_sign', seed = hashId(id), y = ground(x, z), height = guide ? 5.4 : 2.9, size = guide ? 1.35 : .34;
+    const guide = role === 'guide_sign', seed = hashId(id), y = deckY ?? ground(x, z), height = guide ? 5.4 : 2.9, size = guide ? 1.35 : .34;
     // Plates face the traffic, square to the way to the road.
     const [ax, az] = [dx, dz], lift = guide ? .85 : .34, reach = guide ? 1.9 : 0;
     // A guide sign stands on a post as thick as a lamp's; a thin one left the board floating over the road from 40 m.

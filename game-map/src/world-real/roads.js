@@ -1,6 +1,6 @@
 import { areaIndex } from '../mapped/area-index.js';
 import { aside } from '../mapped/aside.js';
-import { deckMarks } from '../mapped/deck-marks.js';
+import { deckLanes } from '../mapped/deck-roads.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { drain } from './steps.js';
@@ -70,8 +70,16 @@ export function paintPiece(batch, points, ground) {
 }
 
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
-function markStretch({ white, yellow }, { path, widthM, stops }, ground) {
+function markStretch({ white, yellow }, { path, widthM, stops, oneway }, ground) {
   const half = widthM / 2;
+  if (oneway) {
+    // 한 방향 차도: 왼쪽 끝은 노란 선, 오른쪽 끝은 흰 선이다.
+    const lanes = Math.max(1, Math.floor((widthM - .4) / 3));
+    paintLine(yellow, aside(path, .32 - half), ground, .14);
+    for (let lane = 1; lane < lanes; lane++) paintLine(white, aside(path, (half - .32) * (2 * lane / lanes - 1)), ground, .13, [3, 8]);
+    paintLine(white, aside(path, half - .32), ground, .14);
+    return;
+  }
   if (widthM < 5.4) {
     for (const side of [-1, 1]) paintLine(white, aside(path, side * (half - .32)), ground, .12);
     return;
@@ -191,7 +199,7 @@ export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
       paintLine(batches[colour], points, ground, width, dash, off);
     }
   }
-  for (const { id, deckY, middles } of mobility.bridges) for (const stretch of (ownership.id = id, deckMarks(middles))) markStretch({ white, yellow }, stretch, () => deckY);
+  for (const deck of mobility.bridges) for (const stretch of (ownership.id = deck.id, deckLanes(deck))) markStretch({ white, yellow }, stretch, () => deck.deckY);
   ownership.id = undefined;
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);

@@ -64,14 +64,18 @@ export function deckPicture(mats, strips) {
     const [ox, oz] = b.bridge.tile.offset, seen = new Set(), range = { ring: b.ring, holes: [], box: b.box };
     group.traverse(mesh => {
       const { geometry } = mesh, at = geometry?.attributes.position, box = geometry?.boundingBox;
-      if (!geometry?.userData.kept || !readable(at) || mesh.isInstancedMesh || seen.has(at)) return;
+      if (!geometry?.userData.kept && !geometry?.userData.halos || !readable(at) || mesh.isInstancedMesh || seen.has(at)) return;
       seen.add(at);
       if (box && (box.max.x + ox < b.box[0] - 2 || box.min.x + ox > b.box[2] + 2 || box.max.z + oz < b.box[1] - 2 || box.min.z + oz > b.box[3] + 2)) return;
       const { array } = at;
       let changed = false;
       for (let i = 0; i < at.count; i++) {
         const y = array[i * 3 + 1];
-        if (y > b.baseY - .8 && y < b.baseY + b.h + 4.5 && gap(range, array[i * 3] + ox, array[i * 3 + 2] + oz) < .7) { array[i * 3] = array[i * 3 + 1] = array[i * 3 + 2] = 0; changed = true; }
+        if (y > b.baseY - .8 && y < b.baseY + b.h + (mesh.isPoints ? 12 : 4.5) && gap(range, array[i * 3] + ox, array[i * 3 + 2] + oz) < (mesh.isPoints ? 2 : .7)) {
+          // 등불의 빛무리는 점이라 한곳에 모으면 거기서 빛난다. 땅 밑 멀리 내린다.
+          if (mesh.isPoints) array[i * 3 + 1] = -1e4; else array[i * 3] = array[i * 3 + 1] = array[i * 3 + 2] = 0;
+          changed = true;
+        }
       }
       if (changed) { at.clearUpdateRanges(); at.needsUpdate = true; }
     });
