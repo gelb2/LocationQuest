@@ -126,22 +126,31 @@ const noteMore = more => page.evaluate(more => {
     if (!hooks.fallen.has(b.tile.id)) hooks.fallen.set(b.tile.id, new Set());
     hooks.fallen.get(b.tile.id).add(b.item.id);
   }
+  // 열린 조각의 건물로 모자라면 떠나온 조각의 몫을 같은 길이의 번호로 채운다.
+  for (let i = near.length; i < more; i++) {
+    const tile = '900_' + i % 40;
+    if (!hooks.fallen.has(tile)) hooks.fallen.set(tile, new Set());
+    hooks.fallen.get(tile).add('gis_buildings/' + (11110000000000 + i) + ':0');
+  }
 }, more);
 /** 저장 한 번의 크기와 시간. */
-const saving = () => page.evaluate(() => {
+const saving = () => page.evaluate(async () => {
   // 전투가 저장할 때 부르는 것과 같은 셋을 다시 읽는다. `__battle.recoveryStart` 는 전투를 열 때 한 번 읽은 값이다.
   const { field } = window.__battle, left = () => ({ ...window.__battle.recoveryStart, foes: field.foesLeft(), waves: field.waves.checkpoint(field.clock), ruins: field.ruinsLeft() });
-  const times = [];
+  const times = [], counts = 100;
   let size = 0;
-  for (let i = 0; i < 40; i++) {
+  // 실제 저장은 15초에 한 번이라 이어서 쓰지 않고 띄운다. Safari의 시계는 1ms 단위라 평균도 함께 본다.
+  for (let i = 0; i < counts; i++) {
     const at = performance.now(), text = JSON.stringify(left());
     localStorage.setItem('lq:check-size', text);
     times.push(performance.now() - at); size = text.length;
+    await new Promise(done => setTimeout(done, 50));
   }
   localStorage.removeItem('lq:check-size');
   times.sort((a, b) => a - b);
-  const { foes, ruins, waves } = left();
-  return { bytes: size, added: JSON.stringify({ foes, ruins, waves }).length, foes: foes.length, medianMs: +times[20].toFixed(3), mostMs: +times[39].toFixed(3) };
+  const { foes, ruins, waves } = left(), ms = value => +value.toFixed(3);
+  return { length: size, added: JSON.stringify({ foes, ruins, waves }).length, ruins: Object.values(ruins.tiles).reduce((sum, ids) => sum + ids.length, 0), foes: foes.length,
+    meanMs: ms(times.reduce((sum, value) => sum + value, 0) / counts), medianMs: ms(times[counts / 2]), p95Ms: ms(times[Math.ceil(counts * .95) - 1]), mostMs: ms(times[counts - 1]) };
 });
 let held;
 /** 앱을 내린다. 그 순간 그리기가 멈추므로 이때 읽은 전투가 저장한 전투다. */
