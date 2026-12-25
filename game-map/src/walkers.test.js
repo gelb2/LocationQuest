@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as THREE from 'three';
 import { areaIndex } from './mapped/area-index.js';
@@ -26,10 +27,24 @@ function street(length) {
   return data;
 }
 
-for (const [name, id] of [['홍대', '-18_0'], ['강남역', '-9_7'], ['을지로', '-12_-1']]) test(`${name} 사람은 보도에만 서고 차도와 건물 안에 들지 않는다`, async () => {
+/** 비켜서기는 실제 구현을 쓰고 차와 건물 목록만 시험이 준다. */
+const stubs = { 'enemies/assets': 'export const enemies = []', 'field/hook': 'export const field = { cellOf: () => [], gap: () => 9 }', 'tank/hull': 'export const tankRoot = { position: { x: 0, z: 0 } }' };
+const stubbed = key => 'data:text/javascript,' + encodeURIComponent(stubs[key]);
+const alias = registerHooks({ resolve(id, context, next) {
+  const key = context.parentURL?.endsWith('/battle/street-avoid.js') && Object.keys(stubs).find(each => id.endsWith(each + '.js'));
+  return key ? { shortCircuit: true, url: stubbed(key) } : next(id, context);
+} });
+const { streetAvoid } = await import('./battle/street-avoid.js').finally(() => alias.deregister());
+const [{ enemies }, { field }, { tankRoot }] = await Promise.all(Object.keys(stubs).map(key => import(stubbed(key))));
+
+const places = [['홍대', '-18_0'], ['강남역', '-9_7'], ['을지로', '-12_-1']];
+async function openTile(id) {
   const index = await loadTileIndex(base, options), { bytes } = await loadTile(base, index, id, options);
-  const data = tileScene(index, id, Object.fromEntries(Object.entries(bytes).map(([key, value]) => [key, readJson(value)])));
-  const walks = run(walkSteps(data, flat, { streets: true })), crowd = makeCrowd(4000);
+  return tileScene(index, id, Object.fromEntries(Object.entries(bytes).map(([key, value]) => [key, readJson(value)])));
+}
+
+for (const [name, id] of places) test(`${name} 사람은 보도에만 서고 차도와 건물 안에 들지 않는다`, async () => {
+  const data = await openTile(id), walks = run(walkSteps(data, flat, { streets: true })), crowd = makeCrowd(4000);
   assert.ok(walks.reduce((sum, { length }) => sum + length, 0) > 8000);
   crowd.add(id, still, walks, flat);
   const { foot, closed } = walkShapes(data), onFoot = areaIndex(foot), shut = areaIndex(closed), trunks = data.vegetation.trees.map(({ point }) => point);
@@ -137,4 +152,54 @@ test('탱크가 오면 비켜서고, 비켜설 곳이 없으면 그리지 않는
   crowd.update(0, camera);
   assert.equal(crowd.counts().drawn, 0);
   crowd.dispose();
+});
+
+for (const [name, id] of places) test(`${name}에서 화면 밖의 길을 건너뛰어도 그리는 사람과 자리가 같다`, async t => {
+  const data = await openTile(id), hill = (x, z) => 6 * Math.sin(x / 90) + 4 * Math.cos(z / 70), walks = run(walkSteps(data, hill, { streets: true }));
+  const offset = [640, -1280], tile = { offset }, way = streetAvoid(), every = makeCrowd(4000), quick = makeCrowd(4000), camera = new THREE.PerspectiveCamera(50, 2.17, .1, 4000);
+  const block = { over: false }, deck = { isDeck: true, state: 'ruined' };
+  // 네 번에 한 번은 전차 서쪽을 건물이 막는다. 북쪽 띠는 끊긴 다리다.
+  let walled = false;
+  t.mock.method(field, 'cellOf', () => [block, deck]);
+  t.mock.method(field, 'gap', (what, x, z) => what === block ? walled ? tankRoot.position.x - 14 - x : 9 : Math.abs(z - offset[1] + 60) - 5);
+  let asked = 0;
+  const avoid = (x, z, out) => {
+    asked++;
+    if (!way.cutOff(tile, x, z)) return way.avoid(tile, x, z, out);
+    out[0] = 1e6; out[1] = out[2] = 0;
+    return true;
+  };
+  every.add(id, offset, walks, hill, avoid);
+  quick.add(id, offset, walks, hill, avoid, walk => way.stirs(tile, walk));
+  const lines = walks.filter(({ length }) => length > 40), all = { every: 0, quick: 0 };
+  let seen = 0, pushedIn = 0;
+  for (let turn = 0; turn < 96; turn++) {
+    // 길 한가운데에 선 전차 뒤에서 보며 돈다. 두 번에 한 번은 전차를 화면 왼쪽 바로 밖에 둔다. 적 넷은 한 줄로 서서 사람을 차례로 민다.
+    const { points } = lines[turn * 7 % lines.length], middle = (points.length / 10 | 0) * 5, x = points[middle] + offset[0], z = points[middle + 2] + offset[1], angle = turn * Math.PI / 12, look = angle + (turn % 2 ? 1.05 : 0);
+    walled = turn % 4 === 0;
+    tankRoot.position.x = x; tankRoot.position.z = z;
+    enemies.length = 0;
+    if (turn % 3) for (let i = 1; i < 5; i++) enemies.push({ alive: true, kind: 'tank', root: { position: { x: x + Math.cos(angle * 1.7) * i * 11, z: z + Math.sin(angle * 1.7) * i * 11 } } });
+    way.watch();
+    camera.position.set(x - 16 * Math.cos(angle), points[middle + 1] + (turn % 5 ? 9 : 60), z - 16 * Math.sin(angle));
+    camera.lookAt(camera.position.x + 46 * Math.cos(look), points[middle + 1], camera.position.z + 46 * Math.sin(look));
+    for (const [key, crowd] of [['every', every], ['quick', quick]]) { asked = 0; crowd.update(turn * 1.7, camera); all[key] += asked; }
+    const { drawn } = every.counts();
+    assert.deepEqual(quick.counts(), every.counts());
+    for (let i = 0; i < drawn; i++) {
+      assert.deepEqual([...at(quick, i)], [...at(every, i)]);
+      assert.equal(quick.mesh.getGeometryIdAt(i), every.mesh.getGeometryIdAt(i));
+    }
+    assert.deepEqual(quick.mesh._colorsTexture.image.data.subarray(0, drawn * 4), every.mesh._colorsTexture.image.data.subarray(0, drawn * 4));
+    seen += drawn;
+    way.reset(); quick.update(turn * 1.7, camera); every.update(turn * 1.7, camera);
+    assert.deepEqual(quick.counts(), every.counts());
+    pushedIn += Math.max(0, drawn - every.counts().drawn);
+  }
+  assert.ok(seen > 1000, `그린 사람 ${seen}`);
+  assert.ok(pushedIn > 0, '화면 밖에서 밀려 들어온 사람이 없다');
+  assert.ok(all.quick < all.every * .7, `물은 횟수 ${all.every} → ${all.quick}`);
+  t.diagnostic(`그린 사람 ${seen}, 밀려 들어온 사람 ${pushedIn}, 비키기를 물은 횟수 ${all.every} → ${all.quick}`);
+  enemies.length = 0;
+  every.dispose(); quick.dispose();
 });

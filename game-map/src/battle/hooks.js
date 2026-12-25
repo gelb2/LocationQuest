@@ -32,6 +32,8 @@ export const hooks = {
   keep() {},
   /** 끊긴 다리 위인가. */
   cutOff: undefined,
+  /** 그 길에 전차를 피해 물러날 사람이 있는가. */
+  stirs: undefined,
   /** 프레임마다 묻는 것. 전투가 화면에 있는 동안에만 끼우고, 물러날 때 뺀다. */
   drive: undefined, avoid: undefined,
 };

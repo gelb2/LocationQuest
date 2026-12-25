@@ -28,7 +28,7 @@ export function tileCrowd({ scene, lifetime, battle, streets }) {
         if (!battle.cutOff?.(tile, x, z)) return battle.avoid?.(tile, x, z, out);
         out[0] = 1e6; out[1] = 0; out[2] = 0;
         return true;
-      })));
+      }), battle && (walk => battle.stirs?.(tile, walk) ?? Boolean(battle.avoid))));
     },
   };
 }

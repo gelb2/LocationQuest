@@ -63,6 +63,8 @@ function figure(look, close) {
 }
 
 const reach = 180, fade = 12, turnRoom = .8, close = 25;
+/** 사람이 걷는 선에서 옆으로 벗어나는 가장 먼 거리(m). 쉼터 앞마당의 1.5m가 가장 멀다. */
+export const strayed = 2;
 // 차림이 나오는 비율. 이름의 차례는 `looks`와 같다.
 const figures = [0, 1, 3, 0, 2, 1, 0, 2, 3, 0, 1, 2];
 const middleOf = (from, to, share) => from + (to - from) * share;
@@ -70,13 +72,15 @@ const middleOf = (from, to, share) => from + (to - from) * share;
 /** 선을 [x, y, z, 처음부터 잰 거리, 옆으로 벗어나도 되는 거리]의 숫자 배열로 바꾼다. 높이를 미리 재 두어 매 프레임 지면을 묻지 않는다. */
 function walkOf(line, ground, { loop = false, plaza = false, room = 1.2 } = {}) {
   const points = new Float32Array(line.length * 5);
-  let length = 0, west = Infinity, north = Infinity, east = -Infinity, south = -Infinity;
+  let length = 0, west = Infinity, north = Infinity, east = -Infinity, south = -Infinity, low = Infinity, high = -Infinity;
   line.forEach(([x, z, beside = 9], i) => {
+    const y = ground(x, z);
     if (i) length += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
-    points.set([x, ground(x, z), z, length, beside], i * 5);
+    points.set([x, y, z, length, beside], i * 5);
     west = Math.min(west, x); east = Math.max(east, x); north = Math.min(north, z); south = Math.max(south, z);
+    low = Math.min(low, y); high = Math.max(high, y);
   });
-  return { points, length, loop, plaza, room, west, north, east, south, people: [] };
+  return { points, length, loop, plaza, room, west, north, east, south, low, high, people: [] };
 }
 
 // 거리 시설의 반지름(m). 지하철 입구는 커서 자리를 통째로 비운다.
@@ -182,10 +186,29 @@ export function makeCrowd(capacity = 384) {
   mesh.name = 'Walkers';
   mesh.receiveShadow = true;
   mesh.layers.set(detailLayer);
-  const parts = [], sight = new THREE.Frustum(), view = new THREE.Matrix4(), moved = new Float64Array(3);
+  const parts = [], sight = new THREE.Frustum(), view = new THREE.Matrix4(), moved = new Float64Array(3), spot = new Float64Array(4);
   let count = 0, before = 1, closer = close, drawn = 0;
 
-  function stand({ points, length, loop }, person, part, seconds, eye) {
+  /** 길 하나가 통째로 화면의 왼쪽이나 오른쪽 밖인가. */
+  function beyond({ west, east, north, south, low, high }, { x, z }) {
+    for (let k = 0; k < 2; k++) {
+      const { normal: n, constant } = sight.planes[k];
+      if (n.x * (x + (n.x > 0 ? east : west)) + n.y * (n.y > 0 ? high : low) + n.z * (z + (n.z > 0 ? south : north)) + constant < -2 - strayed) return true;
+    }
+    return false;
+  }
+  /** `spot`의 사람이 너무 멀거나 화면의 좌우 밖인가. 눈에서 잰 거리를 `spot[3]`에 적는다. */
+  function unseen(eye) {
+    // Math.hypot은 부를 때마다 메모리를 쓴다.
+    const x = spot[0], y = spot[1], z = spot[2], ex = x - eye.x, ey = y - eye.y, ez = z - eye.z, away = spot[3] = Math.sqrt(ex * ex + ey * ey + ez * ez);
+    if (away >= reach) return true;
+    // 위아래로 벗어난 사람은 강 반사에 들 수 있어 남긴다.
+    for (let k = 0; k < 2; k++) { const { normal: n, constant } = sight.planes[k]; if (n.x * x + n.y * y + n.z * z + constant < -2) return true; }
+    return false;
+  }
+
+  /** `pushed`면 전차에 밀려 화면 안으로 들어올 수 있으므로 비킨 뒤에 화면을 본다. */
+  function stand({ points, length, loop }, person, part, seconds, eye, pushed) {
     const { ground, avoid, x: ox, z: oz } = part, { start, speed, wide, seed } = person;
     const round = (start + seconds * speed) % (loop ? length : length * 2), back = !loop && round >= length, at = back ? length * 2 - round : round;
     let low = 1, high = points.length / 5 - 1;
@@ -193,29 +216,29 @@ export function makeCrowd(capacity = 384) {
     const b = low * 5, a = b - 5, span = points[b + 3] - points[a + 3] || 1, share = (at - points[a + 3]) / span;
     const dx = (points[b] - points[a]) / span, dz = (points[b + 2] - points[a + 2]) / span;
     // 길 끝에서는 0.8m 안에서 반 바퀴를 돌아 반대쪽 보행선으로 옮긴다.
-    let way = back ? -1 : 1, heading = Math.atan2(dz * way, dx * way);
+    const toward = back ? -1 : 1;
+    let way = toward, turned = 0;
     if (!loop && length > turnRoom * 4) {
       const past = round < turnRoom ? round : round > length * 2 - turnRoom ? round - length * 2 : Math.abs(round - length) < turnRoom ? round - length : undefined;
-      if (past !== undefined) { way *= Math.abs(past) / turnRoom; heading -= (past < 0 ? past + turnRoom : past - turnRoom) / turnRoom * Math.PI / 2; }
+      if (past !== undefined) { way *= Math.abs(past) / turnRoom; turned = (past < 0 ? past + turnRoom : past - turnRoom) / turnRoom * Math.PI / 2; }
     }
     // 나무나 기둥 옆에서는 비는 폭 안으로 모인다.
     const out = Math.min(wide, middleOf(points[a + 4], points[b + 4], share)) * way;
-    let x = middleOf(points[a], points[b], share) - dz * out, y = middleOf(points[a + 1], points[b + 1], share), z = middleOf(points[a + 2], points[b + 2], share) + dx * out;
+    const x = middleOf(points[a], points[b], share) - dz * out, y = middleOf(points[a + 1], points[b + 1], share), z = middleOf(points[a + 2], points[b + 2], share) + dx * out;
+    spot[0] = x + ox; spot[1] = y; spot[2] = z + oz;
+    if (count >= capacity || !pushed && unseen(eye)) return;
+    let heading;
     if (avoid?.(x, z, moved)) {
       if (moved[0] > 1e5) return;
-      x = moved[0]; z = moved[1]; heading = -moved[2]; y = ground(x, z);
-    }
-    x += ox; z += oz;
-    // Math.hypot은 부를 때마다 메모리를 쓴다.
-    const ex = x - eye.x, ey = y - eye.y, ez = z - eye.z, away = Math.sqrt(ex * ex + ey * ey + ez * ez);
-    if (away >= reach || count >= capacity) return;
-    // 위아래로 벗어난 사람은 강 반사에 들 수 있어 남긴다.
-    for (let k = 0; k < 2; k++) { const { normal: n, constant } = sight.planes[k]; if (n.x * x + n.y * y + n.z * z + constant < -2) return; }
+      spot[0] = moved[0] + ox; spot[1] = ground(moved[0], moved[1]); spot[2] = moved[1] + oz; heading = -moved[2];
+    } else heading = Math.atan2(dz * toward, dx * toward) - turned;
+    if (pushed && unseen(eye)) return;
+    const away = spot[3];
     // 키와 어깨 너비가 사람마다 조금씩 다르다.
     const size = Math.min(1, (reach - away) / fade), tall = (.92 + seed % 7 * .025) * size, broad = (.92 + seed % 5 * .045) * size, c = Math.cos(heading) * broad, s = Math.sin(heading) * broad;
     const tint = tints[seed * 7 % tints.length], kind = figures[seed % figures.length] + (away < closer ? 0 : looks.length);
     // 소수를 인자로 넘기면 부를 때마다 메모리를 쓴다. 행렬의 배열에 바로 적는다.
-    cells[0] = c; cells[2] = s; cells[5] = tall; cells[8] = -s; cells[10] = c; cells[12] = x; cells[13] = y; cells[14] = z;
+    cells[0] = c; cells[2] = s; cells[5] = tall; cells[8] = -s; cells[10] = c; cells[12] = spot[0]; cells[13] = spot[1]; cells[14] = spot[2];
     mesh.setMatrixAt(count, place);
     wear.x = tint.r; wear.y = tint.g; wear.z = tint.b; wear.w = seed * 1.7 % 6.283;
     mesh.setColorAt(count, wear);
@@ -226,8 +249,9 @@ export function makeCrowd(capacity = 384) {
 
   return {
     mesh,
-    /** `avoid(x, z, out)`는 비켜설 자리와 방향을 `out`에 적고 참을 돌려준다. 자리가 1e5m를 넘으면 그 사람을 그리지 않는다. */
-    add(key, [x, z], walks, ground, avoid) { parts.push({ key, x, z, walks, ground, avoid }); },
+    /** `avoid(x, z, out)`는 비켜설 자리와 방향을 `out`에 적고 참을 돌려준다. 자리가 1e5m를 넘으면 그 사람을 그리지 않는다.
+     * `near(walk)`는 그 길에 밀려날 사람이 있을 때만 참이다. 없으면 모든 길에 있다고 본다. */
+    add(key, [x, z], walks, ground, avoid, near) { parts.push({ key, x, z, walks, ground, avoid, near }); },
     remove(key) { const at = parts.findIndex(part => part.key === key); if (at >= 0) parts.splice(at, 1); },
     update(seconds, camera) {
       count = drawn = 0;
@@ -243,7 +267,9 @@ export function makeCrowd(capacity = 384) {
           for (let i = 0; i < walks.length; i++) {
             const walk = walks[i], { people } = walk;
             if (walk.west - x > reach || x - walk.east > reach || walk.north - z > reach || z - walk.south > reach) continue;
-            for (let k = 0; k < people.length; k++) stand(walk, people[k], part, seconds, eye);
+            const pushed = Boolean(part.avoid && (!part.near || part.near(walk)));
+            if (!pushed && beyond(walk, part)) continue;
+            for (let k = 0; k < people.length; k++) stand(walk, people[k], part, seconds, eye, pushed);
           }
         }
       }

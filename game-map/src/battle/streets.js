@@ -59,10 +59,10 @@ export function wireStreets(renderer, world, prepared, lifetime) {
   };
   const links = {
     keep(mesh) { fixtures.know(mesh); cars.know(mesh); cuts.know(mesh); },
-    cutOff: way.cutOff,
+    cutOff: way.cutOff, stirs: way.stirs,
     planted(tile) { trees.plant(tile.planting.kit); memory.plant(tile); },
   };
-  const previous = { keep: hooks.keep, planted: hooks.planted, cutOff: hooks.cutOff };
+  const previous = { keep: hooks.keep, planted: hooks.planted, cutOff: hooks.cutOff, stirs: hooks.stirs };
   Object.assign(field, api);
   Object.assign(hooks, links);
   lifetime.defer(() => {

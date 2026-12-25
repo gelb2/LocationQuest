@@ -4,7 +4,11 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { strayed } from '../world-real/walkers.js';
 import { liveLimit } from './waves.js';
+
+/** 궤도 둘레로 비우는 너비(m)와, 그 몇 배 안의 사람까지 물러나는가. */
+const room = 5, spread = 2.2;
 
 export function streetAvoid() {
   const heavies = [];
@@ -21,12 +25,20 @@ export function streetAvoid() {
     for (let i = 0; i < here.length; i++) if (here[i].isDeck && here[i].state !== 'intact' && field.gap(here[i], x, z) < 1) return true;
     return false;
   };
+  /** 이 길에 물러날 사람이 있는가. 걷는 자리 어디에도 닿는 차가 없으면 `avoid`는 아무도 옮기지 않는다. */
+  const stirs = ({ offset }, { west, north, east, south }) => {
+    for (let i = 0; i < heavies.length; i++) {
+      const h = heavies[i], x = h.x - offset[0], z = h.z - offset[1], far = (h.r + room) * spread + strayed;
+      if (x > west - far && x < east + far && z > north - far && z < south + far) return true;
+    }
+    return false;
+  };
   /** 비켜설 자리와 방향을 `out`에 적고 참을 돌려준다. 물러난 자리가 건물 안이면 1e6m로 적어 그리지 않게 한다. */
   const avoid = (tile, x, z, out) => {
     const ox = tile.offset[0], oz = tile.offset[1];
     let moved = false;
     for (let i = 0; i < heavies.length; i++) {
-      const h = heavies[i], dx = x + ox - h.x, dz = z + oz - h.z, d = Math.sqrt(dx * dx + dz * dz), keep = h.r + 5, far = keep * 2.2;
+      const h = heavies[i], dx = x + ox - h.x, dz = z + oz - h.z, d = Math.sqrt(dx * dx + dz * dz), keep = h.r + room, far = keep * spread;
       if (d >= far) continue;
       // 가까울수록 크게 물러나 언제나 궤도 밖에 선다. 물러난 사람은 탱크를 등진다.
       const to = keep + d * (far - keep) / far, ux = d > .1 ? dx / d : 1, uz = d > .1 ? dz / d : 0;
@@ -41,7 +53,7 @@ export function streetAvoid() {
   };
   function reset() { obstacles.clear(); heavies.length = 0; }
   return {
-    avoid, cutOff, reset,
+    avoid, cutOff, stirs, reset,
     /** 이번 걸음에 비킬 것을 다시 적는다. */
     watch() {
       reset();
