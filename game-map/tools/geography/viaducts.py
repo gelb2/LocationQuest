@@ -1057,6 +1057,9 @@ def make(tiles, wanted):
             banks = [p for p in axis if not water.holds(*(np.array(p) + (np.array(p) - np.array(part.centroid.coords[0])) * 6 / max(math.dist(p, part.centroid.coords[0]), 1)))]
             if len(banks) < 2 or wide > 60 or part.area / part.minimum_rotated_rectangle.area < .6 or math.dist(*axis) < 5:
                 continue  # 강을 따라 물가에 걸친 도로면은 건너는 다리가 아니다
+            if f"road/{row}-{k}" in INVENTED["road"]:
+                note("수치지도 도로면", part, f"{row}-{k}", None, math.dist(*axis), "다리 아님", "교량 자료 어느 것에도 없는 자리다")
+                continue
             way = {"id": f"road/{row}-{k}", "kind": "residential", "nodes": ["a", "b"], "p": axis, "name": None, "layer": None, "lanes": None, "oneway": None, "width": str(round(wide, 2)), "state": ("세움", None)}
             line = Line(way)
             line.key, line.type, line.width_from, line.lost = 0, "bridge", "수치지도 도로면", 0
