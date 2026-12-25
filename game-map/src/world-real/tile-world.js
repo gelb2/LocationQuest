@@ -3,7 +3,7 @@ import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import * as THREE from 'three';
-import { indoors, regionLight } from '../lighting.js';
+import { regionLight } from '../lighting.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 import { stopSiteSteps, inStop } from '../mapped/stop-sites.js';
@@ -22,7 +22,7 @@ import { gwangjuRoofCapacity, makeRoofProps } from './roof-props.js';
 import { roofSkylineSteps, skylineNear } from './building-details.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, gwangjuFacadeCapacity, makeFacadeProps } from './facade-props.js';
-import { groundIn, meshFromShell } from './shell-geometry.js';
+import { groundIn } from './shell-geometry.js';
 import { emptySettings, loadBuildingSettings, partsHash, publishedBuildingTiles, publishedSettings } from '../mapped/building-settings.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, useFinishes } from './factory/index.js';
@@ -91,10 +91,10 @@ import { ownership } from './geometry.js';
 import { lowestWater, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
-import { ownModels } from './street-buildings/own-models.js';
-import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
+import { namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
 import { modelledIds, tileModules } from './tile-modules.js';
+import { tileOwnModelSteps } from './tile-own-models.js';
 import { loadPartModels } from './tile-part-models.js';
 import { tilePieces } from './tile-pieces.js';
 import { tileRecordSteps } from './tile-records.js';
@@ -659,47 +659,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
       function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }); },
       function* (group) { tile.sites = yield* siteSteps(group, data, { ground: terrainAt, land: earth, detail: mats.detail }); },
-      function* (group) {
-        if (oldTown) {
-          if (village) {
-            const material = oldTown.drawVillage(group, village, mats.detail);
-            tile.light.push(() => { material.userData.dusk.value = indoors(profile); });
-            yield;
-          }
-          yield* planDrawn();
-          if (shapes?.town) {
-            for (const shell of shapes.town) {
-              const material = shell.key === 'hallTimber' ? oldTown.timberMaterial() : mats[shell.key];
-              group.add(meshFromShell(shell, material));
-              yield;
-            }
-            shapes.town = undefined;
-          } else {
-            // Without a worker keep yielding between roofs, as on a single-threaded device.
-            yield* oldTown.townSteps(group, data, terrainAt, mats, town);
-          }
-        }
-        if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt);
-        yield;
-        for (const { draw } of ownModels(data, { terminal, hospital, gaTower })) {
-          const made = draw(group, mats);
-          if (made) tile.light.push(() => made.light(profile.glow));
-          yield;
-        }
-        if (namsanTower) {
-          const { material } = yield* namsanTowerSteps(group, namsanTower, terrainAt, mats.detail);
-          // The drum's windows and the mast's lamp show from dusk; the tower is floodlit at night.
-          tile.light.push(() => { material.userData.dusk.value = indoors(profile, .45); });
-        }
-        yield;
-        // 사진으로 만든 모형은 무너질 때 그 모양 그대로 갈라지도록 배열을 모두 들고 있는다.
-        if (battle) battle.landmark(group);
-        tile.tops = new Map([terminal && [terminal.item.id, terminal.floor + terminal.eave + 2], hospital && [hospital.item.id, hospital.upperRoof], gaTower && [gaTower.item.id, gaTower.roof]].filter(Boolean));
-        for (const { shells } of civicLandmarks) {
-          for (const { id, baseY, heightM } of shells) tile.tops.set(id, baseY + heightM);
-        }
-        tile.streetViews = { ...terminal?.views, hospital: hospital?.view, ...gaTower?.views };
-      },
+      group => tileOwnModelSteps(group, tile, { terminal, hospital, gaTower, namsanTower }, { oldTown, village, town, shapes: () => shapes, mats, civic: civicLandmarks, profile: () => profile, planDrawn, landmark,
+        rocksHere() { if (gonjiam) rocks = gonjiam.rockPlans(data, terrainAt); } }),
       function* (group) {
         yield* bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);

@@ -3,9 +3,8 @@
   "modes": [],
   "cycles": [],
   "functions": {
-    "game-map/src/world-real/tile-world.js # buildTileWorld": 1523,
+    "game-map/src/world-real/tile-world.js # buildTileWorld": 1484,
     "game-map/src/battle/index.js # createBattle": 500,
-    "game-map/src/world-real/tile-world.js # buildTileWorld > prepare": 265,
     "game-map/src/battle/armory.js # mountArmory": 308
   }
 }
