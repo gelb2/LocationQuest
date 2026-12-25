@@ -6,7 +6,7 @@ import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer, skywardLayer } from './detail-range.js';
-import { isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
+import { isBrook, isLake, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 
 /** Where the river breaks: weirs, stepping stones and low crossings. */
 function rapidLines({ surface, street, mobility }) {
@@ -22,15 +22,17 @@ export const makeMappedWater = (...args) => drain(mappedWaterSteps(...args));
 export function* mappedWaterSteps(data, options) {
   const { waterY } = data.elevation, level = waterLevel(data, options.riverLevel, options.hanLevel), normalTexture = detailNormal();
   const han = options.hanLevel ? data.surface.water.filter(water => water.sourceId === hanRiver) : [];
-  const river = data.surface.water.filter(water => water.role !== 'stream' && !han.includes(water));
-  const wide = data.surface.water.filter(water => isWide(water) && !han.includes(water)), brooks = data.surface.water.filter(water => isBrook(water) && !han.includes(water));
+  // 이어진 호수를 한 조각은 강, 다른 조각은 개울 기록으로 담아도 같은 물로 그린다.
+  const lakes = data.surface.water.filter(isLake), rest = data.surface.water.filter(water => !han.includes(water) && !isLake(water));
+  const river = rest.filter(water => water.role !== 'stream'), wide = rest.filter(isWide), brooks = rest.filter(isBrook);
   // A lake or river of the stream records lies at the level of its own shore. Each one's level is worked out a step at a time.
   const levels = wideLevels(data);
   for (const item of wide) { levels(item); yield; }
   const parts = [
     han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
-    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
+    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
+    lakes.length && (yield* waterSurface(data, lakes, { ...options, normalTexture, still: true, level: (x, z, item) => item.level - waterY })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
     brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);

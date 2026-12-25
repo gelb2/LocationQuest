@@ -113,7 +113,7 @@ import { mappedWaterSteps, sharedMirror } from './water.js';
 import { waterCells } from './water-cells.js';
 import { riverSight } from './river-sight.js';
 import { ownership } from './geometry.js';
-import { lowestWater, hanRiver, hanWaterY } from '../mapped/water-level.js';
+import { lowestWater, hanRiver, hanWaterY, isLake } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { ownModels } from './street-buildings/own-models.js';
@@ -828,11 +828,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (!data.surface.water.length) return;
         // Wide water lies at the city's level, which runs down with the river from tile to tile.
         const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, hanLevel: tile.water, tiled: true, seoul: seoulCity });
-        if (data.surface.water.some(item => item.role !== 'stream' || item.sourceId === hanRiver)) tile.river = true;
+        const mirrored = data.surface.water.filter(item => item.role !== 'stream' || item.sourceId === hanRiver || isLake(item));
+        if (mirrored.length) tile.river = true;
         // The squares of the river that reads the mirror, to draw the mirror only while one of them is in view.
         if (mirror) {
           const [ox, oz] = tile.offset, y = data.elevation.waterY;
-          tile.waterBoxes = waterCells(data.surface.water.filter(item => item.role !== 'stream' || item.sourceId === hanRiver)).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
+          tile.waterBoxes = waterCells(mirrored).map(([x0, z0, x1, z1]) => new THREE.Box3(new THREE.Vector3(ox + x0, y - 12, oz + z0), new THREE.Vector3(ox + x1, y + 12, oz + z1)));
         }
         if (riverSeen) for (const mesh of water.meshes) if (mesh.userData.readsMirror) riverSeen.watch(mesh);
         group.add(...water.meshes.map(markMoving));

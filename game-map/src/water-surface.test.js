@@ -66,6 +66,29 @@ test('한강 물가 반짝임은 수면과 같은 높이에 선다', () => {
   for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(p[i + 1] - (7.12 + p[i] * .001)) < .2);
 });
 
+/** 물결 그림을 그릴 캔버스를 흉내 낸 동안 `use`를 돌린다. */
+async function withCanvas(use) {
+  const { document } = globalThis;
+  const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  try { return await use(); } finally { globalThis.document = document; }
+}
+/** 넓이 100m 물 여러 개를 가진 조각. 땅은 평평하다. */
+const tileWith = water => ({ manifest: { originWgs84: [127, 37.5], bounds: [-500, -500, 500, 500] }, elevation: { waterY: 2, cols: 2, rows: 2, pitch: 1000, origin: [-500, -500], heights: [5, 5, 5, 5] },
+  mobility: { bridges: [], roads: [] }, street: { fences: [] }, surface: { water: water.map((item, i) => ({ ...square(100), point: [50, 50], id: 'w' + i, sourceId: 'w' + i, holes: [], ...item })) } });
+
+test('수면 높이가 정해진 호수는 조각 자료의 종류와 관계없이 같은 물로 그린다', () => withCanvas(() => {
+  const mirror = { texture: null, matrixFor() {} };
+  const drawn = item => makeMappedWater(tileWith([item]), { mirror, bedColor: null, materialLayers: null, riverLevel: () => 9, tiled: true }).meshes
+    .map(mesh => ({ mirrors: !!mesh.userData.readsMirror, flowing: mesh.material.uniforms.flowing.value, y: mesh.position.y + mesh.geometry.getAttribute('position').array[2] }));
+  const [surface] = drawn({ role: 'surface', level: 4 }), [stream] = drawn({ role: 'stream', wide: true, level: 4 });
+  assert.deepEqual(stream, surface);
+  assert.deepEqual([stream.mirrors, stream.flowing], [true, .18]);
+  assert.ok(Math.abs(stream.y - 4.07) < 1e-6, String(stream.y));
+  assert.deepEqual(drawn({ role: 'stream', wide: true }).map(mesh => mesh.mirrors), [false]);
+  assert.deepEqual(drawn({ role: 'surface' }).map(mesh => [mesh.mirrors, mesh.flowing]), [[true, 1]]);
+}));
+
 test('수면 셰이더의 smoothstep 은 작은 경계를 앞에 둔다', () => {
   for (const source of [waterFragment(true), waterFragment(false)])
     for (const [, from, to] of source.matchAll(/smoothstep\((-?[\d.]+),\s*(-?[\d.]+),/g)) assert.ok(Number(from) < Number(to), `${from}, ${to}`);
