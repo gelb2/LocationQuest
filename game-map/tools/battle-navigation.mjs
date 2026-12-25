@@ -28,8 +28,8 @@ import { isLasting } from '../src/battle/strip-shape.js';
 import argos from '../src/battle/argos-places.json' with { type: 'json' };
 
 const root = new URL('../public/', import.meta.url);
-/** 폭은 9m가 안 되지만 큰길이 막힌 자리를 잇는 차도. 성수역 둘레의 아차산로는 2호선 고가 밑의 틈이 전차보다 낮아 성수일로6길로 잇는다. 반경으로 고르면 건물 사이가 2m인 길까지 들어온다. */
-const narrow = new Set(['osm/way/382458587']);
+/** 폭은 9m가 안 되지만 큰길이 막힌 자리를 잇는 차도. 성수역 둘레의 아차산로는 2호선 고가 밑의 틈이 전차보다 낮아 성수일로6길로 잇는다. 한남대교는 한남오거리의 옆길 세 줄로 오른다. 반경으로 고르면 건물 사이가 2m인 길까지 들어온다. */
+const narrow = new Set(['osm/way/382458587', 'osm/way/1066887070', 'osm/way/911205072', 'osm/way/634546872']);
 /** 서강대교(10.1m) 위를 강변북로 고가와 그 연결로(13~18m)가 지난다. 실제로는 서강대교가 위다. 상판을 제 높이로 올릴 때까지 전차가 고가를 뚫는 이음을 뺀다. */
 const flipped = { tiles: ['-18_1', '-17_1', '-18_2', '-17_2', '-18_3'], deck: 'bridges/471', over: new Set(['261477947', '338588828']) };
 const read = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
