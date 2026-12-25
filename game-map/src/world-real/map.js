@@ -13,7 +13,7 @@ import { buildTileWorld } from './tile-world.js';
 import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { tileFrame } from '../mapped/tile-index.js';
-import { letLostGo, sceneLifetime, shortPasses, useFirstVertex } from '../webgl-resources.js';
+import { letLostGo, sceneLifetime, shortPasses, solidContext, useFirstVertex } from '../webgl-resources.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
@@ -39,7 +39,7 @@ function openRenderer(stage, lifetime) {
   // The film draws the picture into its own targets; the canvas takes one pass without depth testing, so it has no depth buffer.
   let closing = false;
   const canvas = letLostGo(THREE.createCanvasElement(), () => { if (!closing) stage.dispatchEvent(new Event('lq:graphics-lost')); });
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: graphicsChip });
+  const renderer = new THREE.WebGLRenderer({ canvas, context: solidContext(canvas, graphicsChip), antialias: false, depth: false, powerPreference: graphicsChip });
   lifetime.defer(() => {
     closing = true;
     renderer.dispose();

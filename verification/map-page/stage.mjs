@@ -52,7 +52,7 @@ class Element extends EventTarget {
   removeEventListener(type, run, options) { this.heard--; super.removeEventListener(type, run, options); }
   getRootNode() { return this; } setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return true; }
   getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight, right: this.clientWidth, bottom: this.clientHeight }; }
-  setAttribute() {} append(one) { this.children.push(one); } remove() { say('캔버스 치움'); } querySelector() { return null; }
+  setAttribute() {} append(one) { this.children.push(one); } remove() { say('캔버스 치움'); } getContext() { return gl; } querySelector() { return null; }
 }
 export const lost = { on: false };
 const gl = new Proxy({ polls: 0 }, { get(target, key) {
