@@ -10,6 +10,7 @@ import { poseOf, readSites, tether } from './ads/sites.js';
 import { areaIndex } from './mapped/area-index.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 import { blankSpan } from '../tools/ads/big-cloths.mjs';
+import { goodsAround, goodsHit } from '../tools/ads/roof-goods.mjs';
 import { boxed, buried, carriageways, drawnBuildings, footOf, hits, standsAlone } from '../tools/ads/stand-clear.mjs';
 import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
 
@@ -35,6 +36,9 @@ test('광장의 바닥 현수막 전부가 땅 위 2~8cm에 놓이고, 차도·�
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length}/${sites.length}곳`);
 });
+
+/** 옥상 위에 서거나 깔리거나 매인 광고. */
+const onRoof = new Set(['roof-board', 'roof-screen', 'roof-floor', 'balloon']);
 
 const grid = (across, along) => Array.from({ length: across * along }, (_, i) => [((i % across) + .5) / across - .5, (Math.floor(i / across) + .5) / along - .5]);
 
@@ -66,11 +70,13 @@ test('건물에 거는 광고판 전부가 실제로 그려지는 벽과 지붕�
   const sites = readSites(file).filter(site => site.building), wrong = [], seen = { plain: 0, parts: 0, landmark: 0 };
   for (const [tile, list] of Object.entries(Object.groupBy(sites, site => site.tile))) {
     const data = sceneOf(root, index, settings, tile), shapes = tileShapes(root, data), items = new Map(data.structures.buildings.map(item => [item.id, item])), built = areaIndex([...data.structures.buildings, ...(data.edge?.buildings ?? [])]);
-    for (const { id, kind, basis, at: [x, y, z], facing, size: [w, h], building } of list) {
+    for (const site of list) {
+      const { id, kind, basis, at: [x, y, z], facing, size: [w, h], building } = site;
       const shape = items.has(building) && shapes.shapeOf(items.get(building)), n = [Math.sin(facing), Math.cos(facing)];
       const say = (what, ...values) => wrong.push([id, basis, shape?.kind, what, ...values.map(value => value.toFixed(2))].join(' '));
       if (!shape) { say('지도에 서지 않는 건물'); continue; }
       seen[shape.kind]++;
+      if (onRoof.has(kind)) { const box = goodsHit(site, goodsAround(items.get(building), data.structures.buildings, shapes)); if (box) say(`옥상 물건을 뚫음 ${box.kind}`); }
       const on = (u, d) => [x + n[1] * u + n[0] * d, z - n[0] * u + n[1] * d];
       if (kind === 'wall-cloth') {
         // 천이 벽에서 떨어져 있고(0.05~1.2m), 창과 간판을 가리지 않으며, 벽 모서리 안쪽이다.

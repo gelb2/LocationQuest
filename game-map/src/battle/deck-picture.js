@@ -26,7 +26,7 @@ export function deckPicture(mats, strips) {
   function draw(bridge) {
     const { deck, tile, spans } = bridge, [ox, oz] = tile.offset, { data } = tile, made = cutCollector();
     withCutPoints(() => {
-      assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads));
+      assembleBridges(made, [deck], data.surface.water, mats, data.elevation.waterY, ownRail(data), drivingLines(data.mobility.roads, data.viaducts?.strips));
       assembleRoadPaint(made, { mobility: { roads: [], bridges: [deck] } }, () => deck.deckY, mats);
     });
     const work = battleWork(), mark = work.mark(), shift = [ox, 0, oz];

@@ -45,6 +45,10 @@ STEP = 12  # 높이를 푸는 간격(m)
 DEPTH = {"viaduct": 1.8, "bridge": .82}  # 거더 바닥까지의 두께(m)
 LOWEST = 3.0  # 가장 높은 곳이 지면에서 이만큼 뜨지 않는 다리는 고가가 아니라 둑에서 둑으로 건너는 다리다
 APPROACH = 130  # 길을 넘는 짧은 다리가 높이에 이르지 못하면 이어진 길을 이만큼까지 옹벽 램프로 쓴다(m)
+WEDGE = 14  # 비스듬한 상판 끝까지 고가를 늘리는 한도(m)
+REST, STEP_UP = 20, 1.2  # 상판이 다리 길보다 이만큼(m) 일찍 끝나고, 그 끝이 땅보다 이만큼(m) 높으면 나머지를 잇는다
+# 천호대교·한남대교·노량대교의 끝. bridge-decks.mjs 가 올린 상판에서 땅까지 진입로를 놓으므로 고가로 잇지 않는다.
+SLOPED = {86099066, 86099068, 59054221, 524280032, 228476242, 1384129336}
 PIER, REACH = 32, 8  # 교각 간격과 자리를 옮기는 폭(m): 간격은 25~40m 안에 남는다
 DRIVE = {"motorway", "trunk", "primary", "secondary", "tertiary", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
          "residential", "unclassified", "living_street", "service", "busway"}
@@ -69,7 +73,7 @@ class Tiles:
     def __init__(self, zone=None):
         work = F / "run" / "tiles"
         roots = ([work / zone / "public" / "tiles"] if zone else []) + [SITE]
-        self.where, self.index, self.kept = {}, {}, {}
+        self.where, self.index = {}, {}
         for root in roots:
             if not (root / "index.json").is_file():
                 continue
@@ -88,11 +92,10 @@ class Tiles:
         size = self.grid["size"]
         return f"{math.floor((east - self.grid['west']) / size)}_{math.floor((self.grid['north'] - north) / size)}"
 
+    # 서울 762조각을 모두 쥐면 7GB다. 이웃을 오가는 동안 다시 읽지 않을 만큼만 쥔다.
+    @functools.lru_cache(maxsize=24)
     def layer(self, tile, name):
-        key = (tile, name)
-        if key not in self.kept:
-            self.kept[key] = read_json(self.where[tile] / tile / f"{name}-{self.index[tile]['layers'][name][0][:12]}.json.gz")["data"]
-        return self.kept[key]
+        return read_json(self.where[tile] / tile / f"{name}-{self.index[tile]['layers'][name][0][:12]}.json.gz")["data"]
 
     def polygons(self, tile, items):
         """(도형, 자료) 목록. 조각 좌표(동, 남)를 동·북으로 바꾼다."""
@@ -120,6 +123,15 @@ class Tiles:
         c, r = int(u), int(v)
         a, b = u - c, v - r
         return float((heights[r, c] * (1 - a) + heights[r, c + 1] * a) * (1 - b) + (heights[r + 1, c] * (1 - a) + heights[r + 1, c + 1] * a) * b)
+
+
+class Few(dict):
+    """조각마다 만든 것을 스물네 조각까지만 쥔다. 넘으면 먼저 넣은 것부터 놓는다."""
+
+    def __setitem__(self, key, value):
+        if len(self) >= 24:
+            del self[next(iter(self))]
+        super().__setitem__(key, value)
 
 
 class Shapes:
@@ -310,6 +322,18 @@ class Line:
         first, last = int(before is not None), len(t) - int(after is not None)
         self.t, self.miter = t[first:last], scale[first:last]
         self.out = np.column_stack([-self.t[:, 1], self.t[:, 0]])  # 왼쪽
+
+    def extend(self, end, point, sunk):
+        """끝에 점 하나를 폭과 방향 그대로 덧댄다. 옆은 열어 둔다."""
+        at = self.n if end else 0
+        put = lambda rows, value: np.insert(rows, at, value, axis=0)
+        self.p, self.h = put(self.p, point), put(self.h, self.h[end])
+        for name in ("t", "out", "miter", "left", "right", "mate_width", "ground"):
+            setattr(self, name, put(getattr(self, name), getattr(self, name)[end]))
+        self.merged, self.sunk = put(self.merged, (1, 1)), put(self.sunk, sunk)
+        self.node.insert(at, None)
+        self.n += 1
+        self.along = np.r_[0, np.cumsum(np.hypot(*np.diff(self.p, axis=0).T))]
 
     def edges(self):
         return self.p + self.out * (self.left * self.miter)[:, None], self.p - self.out * (self.right * self.miter)[:, None]
@@ -743,6 +767,51 @@ def covered(geom, shapes, grow=.5):
     return (part.length if geom.geom_type.endswith("LineString") else part.area) / size
 
 
+def beyond(way, official, tiles):
+    """상판 자료가 다리 길보다 일찍 끝난 구간. 상판 끝이 땅보다 STEP_UP 넘게 높은 곳만 고가로 잇는다."""
+    if way["kind"] not in DRIVE or way["kind"] == "service" or way["id"] in SLOPED:
+        return []
+    line = LineString(way["p"])
+    near = official.near(line)
+    rest = line.difference(unary_union([g.buffer(1) for g, _ in near]))
+    out = []
+    for k, part in enumerate(getattr(rest, "geoms", [rest])):
+        if part.length < REST:
+            continue
+        points = list(part.coords)
+        ends = [min(((g.distance(Point(p)), d["deckY"]) for g, d in near), default=(math.inf, 0)) for p in (points[0], points[-1])]
+        inner = [part.interpolate(at) for at in (10, part.length - 10)]
+        lows = [tiles.ground(p.x, p.y) for p in inner]
+        if not any(away < 2 and low is not None and deck - low > STEP_UP for (away, deck), low in zip(ends, lows)):
+            continue
+        where = {tuple(p): node for p, node in zip(map(tuple, way["p"]), way["nodes"])}
+        nodes = [where.get(tuple(p), f"part/{way['id']}/{k}/{i}") for i, p in enumerate(points)]
+        out.append({**way, "id": f"part/{way['id']}/{k}", "p": points, "nodes": nodes, "state": None})
+    return out
+
+
+def tuck(line, official):
+    """상판 끝이 길과 비스듬하면 네모난 고가 끝과의 사이에 쐐기 꼴 틈이 남는다. 두 모서리가 상판에 들 때까지 고가 끝을 5cm 낮춰 늘린다."""
+    tucked = 0
+    for end in (0, -1):
+        middle, h = Point(line.p[end]), float(line.h[end])
+        decks = [g for g, d in official.near(middle.buffer(20)) if abs(d["deckY"] - h) < .6]
+        if not decks or min(g.distance(middle) for g in decks) > 3:
+            continue
+        deck = unary_union([make_valid(g) for g in decks])
+        step = line.t[end] * (1 if end else -1)
+        corners = [row[end] for row in line.edges()]
+        out = lambda far: sum(deck.distance(Point(q + step * far)) > .05 for q in corners)
+        far = min(np.arange(0, WEDGE + .5, .5), key=lambda d: (out(d), d))
+        if not far:
+            continue
+        # 방호벽은 제 끝에서 멈추고, 늘린 자리는 옆이 열린 바닥이다.
+        for go in (.1, float(far) + .4):
+            line.extend(end, line.p[end] + step * go, .05)
+        tucked += 1
+    return tucked
+
+
 def make(tiles, wanted):
     size = tiles.grid["size"]
     have = sorted(tiles.where)
@@ -794,6 +863,7 @@ def make(tiles, wanted):
             w["state"] = ("철로 층", "철도 다리: 선로와 자갈은 철로 층이 그린다")
         elif covered(line, official) >= .5:
             w["state"] = ("이미 있음", None)
+            picked += beyond(w, official, tiles)
         elif w["kind"] in FOOT:
             w["state"] = None
         elif w["tunnel"]:
@@ -811,7 +881,7 @@ def make(tiles, wanted):
     lines = [Line(w) for w in picked + gaps]
     groups = components(lines)
     built, strips, columns, skipped = [], [], [], []
-    blocked_rows, street_rows = {}, {}
+    blocked_rows, street_rows = Few(), Few()
 
     def around(lines_, layer, cache, name, keep=lambda item: True):
         """길 둘레 조각의 도형만 읽는다."""
@@ -1031,6 +1101,7 @@ def make(tiles, wanted):
             if line.intersects(city):
                 state, why = w.get("state") or ("빠짐", None)
                 note("OpenStreetMap", line, w["id"], w["name"], line.length, state, why, w["kind"])
+    print("비스듬한 상판 끝까지 늘린 고가 끝", sum(tuck(line, official) for line in built if line.type == "viaduct" and line.way["kind"] in DRIVE))
     return built, columns, overpasses, ledger, gaps, zone
 
 
@@ -1064,7 +1135,7 @@ def write(tiles, built, columns, overpasses, whole):
     half = tiles.grid["size"] / 2
     files = collections.defaultdict(lambda: {"v": 1, "tile": None, "hide": set(), "strips": [], "piers": [], "footbridges": []})
     cm = lambda v: int(round(v * 100))
-    total = 0.
+    total, carried = 0., collections.defaultdict(list)
     for line in built:
         a, b = line.edges()
         rows = thinned(line)
@@ -1085,9 +1156,29 @@ def write(tiles, built, columns, overpasses, whole):
             run[1]["p"].append(point(j))
             run[1]["ends"][1] = int(j == line.n - 1 and 1 not in getattr(line, "extra", {}))
             total += float(line.along[j] - line.along[i])
-        for t in {tiles.at(p[0] + dx, p[1] + dy) for p in line.p for dx in (-40, 40) for dy in (-40, 40)}:
-            if t in tiles.where and isinstance(line.id, int):
-                files[t]["hide"].add(line.id)
+        near = {tiles.at(p[0] + dx, p[1] + dy) for p in line.p for dx in (-40, 40) for dy in (-40, 40)} & set(tiles.where)
+        for t in near if isinstance(line.id, int) else ():
+            files[t]["hide"].add(line.id)
+        if str(line.id).startswith("part/"):
+            carried[f"osm/way/{line.id.split('/')[1]}"].append(line)
+            for t in near:
+                files[t].setdefault("trim", {})
+    # 상판 끝을 이은 구간은 그 길의 나머지가 땅이나 다른 상판에 남아 있다. 고가에 덮인 외곽과 중심선만 땅에서 뺀다.
+    for t in [t for t in files if "trim" in files[t]]:
+        mx, my = tiles.middle(t)
+        local = lambda points: [[round(x - mx, 2), round(my - y, 2)] for x, y in points]
+        for road in tiles.layer(t, "mobility")["roads"]:
+            if road["sourceId"] not in carried:
+                continue
+            over = unary_union([make_valid(q) for line in carried[road["sourceId"]] for q in line.quads()]).buffer(.6)
+            geom = next((g for g, _ in tiles.polygons(t, [road])), Polygon())
+            left = geom.difference(over)
+            lines = [part for path in road.get("centerlines") or [] if len(path) > 1
+                     for part in (lambda rest: getattr(rest, "geoms", [rest]))(LineString([(mx + x, my - z) for x, z in path]).difference(over)) if part.length > 1]
+            files[t]["trim"][road["id"]] = [{"ring": local(g.exterior.coords), "holes": [local(h.coords) for h in g.interiors], "centerlines": [local(p.coords) for p in lines]}
+                                            for g in getattr(left, "geoms", [left]) if g.geom_type == "Polygon" and g.area > 2]
+        if not files[t]["trim"]:
+            del files[t]["trim"]
     for line, middle, top, o, wide, _ in columns:
         t = tiles.at(*middle)
         if t in tiles.where:
@@ -1126,7 +1217,7 @@ def steepest(lines):
 def pierced(tiles, built):
     """고가 상판과 같은 높이까지 올라와 겹친 건물."""
     found = {}
-    cache = {}
+    cache = Few()
     for line in (l for l in built if l.type == "viaduct"):
         for i, quad in enumerate(line.quads()):
             t = tiles.at(*line.p[i])

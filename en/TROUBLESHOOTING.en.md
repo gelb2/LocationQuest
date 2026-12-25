@@ -807,7 +807,7 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 - **Symptom:** Cars and the mission guide line on a road under a bridge jump up to the deck and come back down (up to v1.0.60).
 - **Cause:** Each point of a road took the height of the first deck above it. Roads crossing the bridge and roads passing under it were not told apart.
-- **Fix:** The whole road is considered and the surface with the smallest height jumps is chosen: the ground when passing under, the deck when crossing ([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [road height](../game-map/src/world-real/road-height.js)).
+- **Fix:** The whole road is considered and the surface with the smallest height jumps is chosen: the ground when passing under, the deck when crossing ([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [road height](../game-map/src/mapped/road-height.js)).
 - **Before and after (672 car routes in Seoul, computed):** Jumps of more than 2.5m went from 65 (17.1m at most) to 31 (7.9m at most). The remaining ones are steep ground and steps at deck ends.
 - **Check again:** `node --test game-map/src/drives.test.js`.
 
@@ -1216,6 +1216,13 @@ Measurement errors that overturned conclusions.
 - **Worth knowing:** `queryObjects` does not count `ArrayBuffer` or typed arrays. The number boxes in Chrome allocation samples (about 1GB in 60s) do not exist in Safari. A battle opened by address reads 400 to 600MB lower than first screen → deploy → battle.
 - **An error made by the tool:** a "screen has stopped" dialog on a Galaxy came from the measuring tool wrapping the render function wrongly. Recheck a new error dialog with the tool removed.
 - **Check again:** `node verification/tile-alloc/measure.mjs`, `python3 verification/web-instruments/footprint.py`.
+
+### 2D canvas drawing shows up as readback time
+
+- **Symptom:** `getImageData` took 362ms of the 423ms spent on one tile's ground plan, so a fix was built to cut eight readbacks to one.
+- **Cause:** The browser queues `stroke` and `fill` and draws them all when pixels are first taken out. The time measured on that line was almost entirely deferred drawing. When the pictures were stacked on one canvas and read once, the time saved in the readback moved to the stacking `drawImage` (330 → 356ms on average over the same 13 tiles).
+- **Fix:** After one readback per channel had finished the drawing, a second readback with nothing drawn in between measured the copy alone. Eight copies took 2ms in total, and the strokes that paint the plots took 211ms.
+- **Check again:** When timing the steps of a canvas, finish the drawing of each step with a readback. Compare a fix by drawing the same tile both ways back to back, alternating the order.
 
 ### A shader that failed to compile looks faster
 

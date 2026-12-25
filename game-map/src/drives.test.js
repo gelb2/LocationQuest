@@ -6,9 +6,10 @@ import { driveRoutes } from './mapped/drives.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { groundSampler } from './mapped/spatial.js';
-import { withBridges } from './mapped/bridge-grade.js';
+import { edgeDistance, withBridges } from './mapped/bridge-grade.js';
+import { withRoadPaving } from './mapped/road-paving.js';
 import { withViaducts } from './mapped/viaducts.js';
-import { roadHeight, wayHeights } from './world-real/road-height.js';
+import { roadHeight, wayHeights } from './mapped/road-height.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const folder = new URL('../public/data/gyeongan/', import.meta.url);
@@ -54,14 +55,32 @@ test('다리 밑을 지나는 길은 땅에, 다리를 건너는 길은 상판�
   assert.deepEqual(low.levels(0, 0), [1]);
 });
 
+/** 땅이 서울시 상판보다 10cm 넘게 높은데 차도도 건물도 없는 자리가 100㎡(4m 칸 여섯 개 남짓)를 넘는 상판. */
+function unpaved(id, data) {
+  const { roadAt } = tileGrounds(data), found = [];
+  for (const deck of data.mobility.bridges) {
+    if (deck.role !== 'official_deck_outline' || deck.strip !== undefined) continue;
+    const xs = deck.ring.map(p => p[0]), zs = deck.ring.map(p => p[1]);
+    let area = 0;
+    for (let x = Math.max(-478, Math.min(...xs)); x < Math.min(478, Math.max(...xs)); x += 4) for (let z = Math.max(-478, Math.min(...zs)); z < Math.min(478, Math.max(...zs)); z += 4) {
+      const p = [x, z];
+      if (!containsPoint(deck, p) || edgeDistance(deck, x, z) < 2 || roadAt(x, z) < deck.deckY + .1) continue;
+      if (![data.street.roadSurfaces, data.mobility.roads, data.mobility.bikePaths, data.structures.buildings].some(items => items.some(item => containsPoint(item, p)))) area += 16;
+    }
+    if (area > 100) found.push(`${id} ${deck.name ?? deck.sourceId} ${area}㎡`);
+  }
+  return found;
+}
+
 test('서울의 차 길은 다리 밑에서 상판 높이로 솟지 않는다', () => {
   const root = new URL('../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', root)));
   const decks = JSON.parse(readFileSync(new URL('world-real/bridges.json', import.meta.url)));
+  const laid = JSON.parse(readFileSync(new URL('world-real/road-paving.json', import.meta.url)));
   const read = (id, name) => {
     const file = new URL(`${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`, root), packed = new URL(file.href + '.gz');
     return JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(file));
   };
-  const leaps = [];
+  const leaps = [], bare = [];
   let routes = 0;
   for (const id of Object.keys(index.tiles)) {
     const mobility = read(id, 'mobility');
@@ -70,6 +89,8 @@ test('서울의 차 길은 다리 밑에서 상판 높이로 솟지 않는다', 
     const strips = new URL(`world-real/viaducts/${id}.json`, import.meta.url);
     if (existsSync(strips)) withViaducts(data, JSON.parse(readFileSync(strips)));
     withBridges(data, decks[id] ?? {});
+    withRoadPaving(data, laid[id]);
+    bare.push(...unpaved(id, data));
     const surface = roadHeight(data, tileGrounds(data).roadAt), ground = groundSampler(data.elevation);
     for (const points of driveRoutes(data)) {
       const heights = wayHeights(points, surface.levels);
@@ -81,6 +102,8 @@ test('서울의 차 길은 다리 밑에서 상판 높이로 솟지 않는다', 
     }
   }
   assert.ok(routes > 600, String(routes));
+  // 땅이 상판을 덮은 자리에서 길이 맨땅으로 끊기지 않는다.
+  assert.deepEqual(bare, []);
   // 남은 곳은 상판 끝이 길보다 높은 다리다.
   assert.ok(leaps.length <= 18, `${leaps.length}: ${leaps.join(' | ')}`);
 });
