@@ -60,6 +60,8 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     },
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
+    /** 이 작전의 출발지를 다 지어 두어 막 없이 투입할 수 있는지. */
+    startReady: operation => Boolean(operation) && starts.ready(operation),
     clearOperationPreview: starts.clear,
   };
 }
@@ -82,7 +84,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
       const spots = battleSpots(tiles, world.frame), step = news.telling(prepare), session = battleSession({ ...own, world, models, prepare: step, light, flight });
       const warmth = battleWarmth({ ...own, world, prepare, step, news, session, flight, warm: map.warm, veil });
       const shared = { ...map, tiles, lifetime, signal, reduced, models, session, spots, warmth };
-      const staging = battleStage(shared), starts = battleStarts(shared), armory = armoryOnMap(shared), back = returnToExplore(map, session, warmth.uploads);
+      const starts = battleStarts(shared), staging = battleStage({ ...shared, starts }), armory = armoryOnMap(shared), back = returnToExplore(map, session, warmth.uploads);
       return {
         /** 지도 대신 그리는 장면. 카메라·시점·한 걸음·빛을 스스로 정한다. */
         get now() { return session.now; },

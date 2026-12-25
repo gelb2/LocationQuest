@@ -69,9 +69,9 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     /** 전투를 만드는 중이다. */
     get loading() { return Boolean(loading) && !session.prepared; },
     settled: async () => { await loading?.catch(() => {}); },
-    async behindCover(start, cover) {
+    async behindCover(start, cover, ear) {
       if (cover) veil(true);
-      try { await load(start, cover); }
+      try { await load(start, cover, ear); }
       finally { veil(false); }
     },
     /** 전투로 바로 연 지도의 첫 그림을 로딩에서 끝낸다. */
@@ -96,11 +96,12 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
       gatherLights(renderer, world, first.camera);
     },
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
-    async staged(onProgress, until) {
+    async staged(onProgress, until, covered = Boolean(until)) {
       const { prepared } = session;
       await checkedPreparation(renderer, () => untilReady(async progress => {
         const next = () => { progress(); onProgress?.(); };
-        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until, Boolean(until));
+        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until, covered);
+        until?.throwIfAborted();
         if (tile) await prepared.prepareMiniMap(tile);
         const output = world.film.warmTarget();
         try {

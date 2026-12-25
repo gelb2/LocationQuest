@@ -20,7 +20,8 @@ export function battlePrefetch({ allowed, base, files, shelf, plan }) {
     const { launchTiles, receiveTiles } = await import('../../world-real/launch-files.js');
     const ids = launchTiles(index, region, ready);
     const fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
-    await untilReady(progress => Promise.all([
+    // 한쪽을 못 받아도 다른 쪽은 끝까지 받은 뒤에 막을 걷는다.
+    const done = await untilReady(progress => Promise.allSettled([
       receiveTiles(base, index, ids, { signal, progress, fetcher }),
       (async () => {
         const [{ receiveSurroundings }, { loadBuildingSettings, publishedSettings }] = await Promise.all([import('../launch-surroundings.js'), import('../../mapped/building-settings.js')]);
@@ -28,6 +29,8 @@ export function battlePrefetch({ allowed, base, files, shelf, plan }) {
         await receiveSurroundings(base, { ids, settings, signal, progress, fetcher });
       })(),
     ]), signal);
+    const missed = done.find(({ status }) => status === 'rejected');
+    if (missed) throw missed.reason;
   }
   return {
     ambience, battle,

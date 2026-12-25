@@ -1,0 +1,34 @@
+// 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const manifest = JSON.parse(readFileSync(new URL('./world-real/factory/finishes.json', import.meta.url), 'utf8'));
+
+test('휴대폰이 받아 두는 마감 묶음의 이름은 지도가 부르는 이름과 같다', async context => {
+  const { matchMedia, fetch } = globalThis, asked = [];
+  context.after(() => Object.assign(globalThis, { matchMedia, fetch }));
+  globalThis.matchMedia = () => ({ matches: true });
+  const own = { file: 'finishes-phone-ab.bin', size: 1, bytes: 1 };
+  globalThis.fetch = async url => {
+    asked.push(String(url));
+    return String(url).endsWith('.json') ? Response.json({ size: 1, finishes: manifest.map(({ id }) => ({ id, mean: [0, 0, 0] })), packed: Object.fromEntries(['plain', 'phone', 'tablet'].map(name => [name, own])) }) : new Response(new Uint8Array(3));
+  };
+  const { finishFiles, loadFinishLibrary } = await import('./world-real/factory/finish-library.js');
+  const files = await finishFiles('/facades/');
+  assert.equal(files.length, 1);
+  asked.length = 0;
+  await loadFinishLibrary('/facades/').catch(() => {});
+  assert.deepEqual(asked, ['/facades/finishes.json', ...files]);
+});
+
+test('3D 지도를 여는 스크립트는 모두 미리 받는 목록에 든다', async () => {
+  const page = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8').match(/const mapModules = [\s\S]*?\n};/)[0];
+  const opened = [...page.matchAll(/import\('\.\.\/([^']+)'\)/g)].map(([, path]) => path).filter(path => !path.startsWith('pixel-real/'));
+  assert.ok(opened.length > 1);
+  const bundle = Object.fromEntries([...opened, 'battle/operation.js', 'battle/index.js'].map(path => [path + '-ab', { type: 'chunk', facadeModuleId: '/repo/game-map/src/' + path, fileName: path + '-ab', imports: [], dynamicImports: [] }]));
+  const { default: vite } = await import('../vite.config.js');
+  let list;
+  vite.plugins.find(plugin => plugin.name === 'battle-prefetch').generateBundle.call({ emitFile({ source }) { list = JSON.parse(source); } }, {}, bundle);
+  for (const path of opened) assert.ok(list.includes(path + '-ab'), path);
+});

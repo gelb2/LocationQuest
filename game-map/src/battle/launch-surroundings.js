@@ -21,13 +21,14 @@ async function soundFiles() {
   return [...library.defs.values()].flatMap(({ urls }) => urls);
 }
 
-/** 새로 여는 전투 페이지가 조각 말고 쓰는 파일을 받아 간직한다: 표면과 마감 그림, 먼 땅과 강, 길 이름, 효과음, 출발지와 앞길 조각의 건물. */
+/** 새로 여는 전투 페이지가 조각 말고 쓰는 파일을 받아 간직한다. 하나를 못 받아도 나머지는 끝까지 받은 뒤에 알린다: 표면과 마감 그림, 먼 땅과 강, 길 이름, 효과음, 출발지와 앞길 조각의 건물. */
 export async function receiveSurroundings(base, { ids, settings, signal, progress, fetcher }) {
   const device = readExtensions();
   readFormats(device);
   const lists = await Promise.all([
     groundSurfaces.flatMap(([name, roles]) => surfaceFiles(device, name, roles)), finishFiles(), farFiles(base, { signal, fetcher }), soundFiles(),
   ]);
+  let missed;
   const files = [...lists.flat(), base + 'navigation/map-roads.json.gz', base + 'tiles/areas.json'];
   await Promise.all([
     settings.receive(ids, { whole: true, progress }).then(async () => {
@@ -37,11 +38,17 @@ export async function receiveSurroundings(base, { ids, settings, signal, progres
     }),
     ...Array.from({ length: 6 }, async () => {
       for (let file; (file = files.shift());) {
-        const response = await fetcher(file, { signal });
-        if (!response.ok) throw new Error('전투가 쓸 파일을 받지 못했습니다. ' + file);
-        await response.arrayBuffer();
-        progress?.();
+        try {
+          const response = await fetcher(file, { signal });
+          if (!response.ok) throw new Error('전투가 쓸 파일을 받지 못했습니다. ' + file);
+          await response.arrayBuffer();
+          progress?.();
+        } catch (error) {
+          signal?.throwIfAborted();
+          missed ??= error;
+        }
       }
     }),
   ]);
+  if (missed) throw missed;
 }

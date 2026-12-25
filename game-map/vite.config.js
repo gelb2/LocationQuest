@@ -105,7 +105,7 @@ const battlePrefetch = () => ({
   name: 'battle-prefetch',
   enforce: 'post',
   generateBundle(_options, bundle) {
-    const starts = Object.values(bundle).filter(item => /\/(battle\/(index|operation)|world-real\/map)\.js$/.test(item.facadeModuleId ?? ''));
+    const starts = Object.values(bundle).filter(item => /\/(battle\/(index|operation|on-map\/index)|world-real\/map)\.js$/.test(item.facadeModuleId ?? ''));
     if (!starts.length) return;
     const files = new Set();
     function visit(name) {
