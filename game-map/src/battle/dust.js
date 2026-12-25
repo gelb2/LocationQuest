@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
-import { unitLayer } from './host.js';
+import { unitLayer } from '../shared/unit-layers.js';
 import { fitted } from '../pictures/fitted.js';
 import { sizes } from '../world-real/picture-size.js';
 import { wallCracks } from './wall-damage.js';

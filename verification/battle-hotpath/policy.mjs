@@ -6,8 +6,9 @@ const assembly = {
   'battle/batch': 'toned makeBatches/build',
   'battle/contacts': 'openContacts',
   'battle/crumble': 'wireCrumble',
+  'battle/crumble-fall': 'buildingFalls',
   'battle/cut': 'blank makeCutSlot mountPieces',
-  'battle/decks': 'wireDecks',
+  'battle/decks': 'wireDecks', 'battle/deck-picture': 'deckPicture', 'battle/deck-fall': 'deckFall', 'battle/pier-stand': 'standingPiers', 'battle/pier-ram': 'pierRam',
   'battle/dust': 'billows chunkShape crackPicture makeDust ringBuffer',
   'battle/escort-draw': 'escortDraw escortDraw/local escortDraw/melt escortDraw/put join pose settled strip strip/prune',
   'battle/field': 'wireField',
@@ -16,19 +17,31 @@ const assembly = {
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
   'battle/ford-traces': 'traces',
   'battle/ground': 'wireGround',
-  'battle/gun-camera': 'openGunCamera openGunCamera/warm panel',
+  'battle/gun-camera': 'openGunCamera', 'battle/gun-camera/panel': 'panel', 'battle/gun-camera/renderer-state': 'rendererState', 'battle/gun-camera/set': 'gunSet', 'battle/gun-camera/subjects': 'gunSubjects', 'battle/gun-camera/warm': 'warmGunCamera',
   'battle/gun-signal': 'gunSignal labelTexture screenMaterial',
   'battle/index': 'createBattle createBattle/rehearse',
   'battle/lifetime': 'ownEffects',
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
-  'battle/roads': 'wireRoads',
+  'battle/roads/spots': 'spawnSpots',
+  'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/index': 'controls', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/ruin-view': 'ruinView',
-  'battle/ruins': 'wireRuins wireRuins/prepareFrame wireRuins/reservePieces',
+  'battle/ruin-mounts': 'ruinMounts/prepareFrame ruinMounts/reserve',
+  'battle/ruin-paint': 'ruinPaint',
+  'battle/ruin-queue': 'ruinQueue',
+  'battle/ruin-rubble': 'ruinRubble',
+  'battle/ruins': 'wireRuins',
   'battle/shadow': 'unitShadows',
   'battle/sight-pool': 'sightPool/prepare',
+  'battle/smoke': 'battleSmoke',
   'battle/sprites': 'makeSprites makeSprites/create',
-  'battle/streets': 'contactShades stockFixtures wireStreets wireStreets/stock wireStreets/makeWoods',
+  'battle/contact-shades': 'contactShades',
+  'battle/fallen-fixtures': 'fallenFixtures stockFixtures',
+  'battle/street-tipping': 'streetTipping',
+  'battle/felled-trees': 'felledTrees felledTrees/makeWoods',
+  'battle/crushed-cars': 'crushedCars',
+  'battle/street-shelf': 'streetShelf streetShelf/stock',
+  'battle/street-cuts': 'streetCuts',
   'battle/strips': 'wireStrips',
   'battle/subject': 'projectSubject',
   'battle/unit-copy': 'copyOf copyOf/copy copyOf/preparePaint',
@@ -54,12 +67,14 @@ const assembly = {
   'enemies/station': 'register stationUnit',
   'escort/exhibit': 'make',
   'escort/mesh': 'shapeEscortTank buildEscortTankMesh',
+  'escort/shape/tracks': 'escortTracks', 'escort/shape/hull': 'escortHull', 'escort/shape/turret': 'escortTurret', 'escort/shape/optics': 'escortObserver escortRoof', 'escort/shape/weapons': 'escortSlot escortMachineGun escortMainGun',
   'escort/molot': 'makeMolotStencilMat buildMolotDropPod createMolotDrop',
   'studio-sky': 'studioSky',
   'tank/hull': 'buildAsymmetricTrackPod buildContinuousTrackBandGeo makeRedHaloTex makeShtoraLensTex makeTrackShoeGeo',
   'tank/materials': 'generateTrackBandMaps/wrap makeBeveledBox makePlanExtruded makeSideExtruded makeStrut',
   'tank/modules': 'buildAGLModule buildCRAMModule buildFlamerModule buildKashtanModule buildTwinHMGModule makePadLabel',
-  'tank/modules-added': 'buildAutocannon30Module buildFlak20Module buildLOSATModule buildMLRSModule buildMortar120Module makeBoreConeGeoMLRS makeChamferedTubeGeoLOSAT makeExtrudeMLRS makeFinGeoLOSAT makeHollowRingGeoMLRS makeLOSATRound makeMLRSRocket makeMuzzleBrakeAutocannon30 makePerforatedFrameMLRS makeYokeCheekGeoLOSAT',
+  'tank/modules-added': 'buildAutocannon30Module buildFlak20Module buildMLRSModule buildMortar120Module makeBoreConeGeoMLRS makeExtrudeMLRS makeHollowRingGeoMLRS makeMLRSRocket makeMuzzleBrakeAutocannon30 makePerforatedFrameMLRS',
+  'tank/losat': 'buildLOSATModule', 'tank/losat/plinth': 'losatPlinth yokeCheek', 'tank/losat/frame': 'losatFrame', 'tank/losat/cells': 'chamferedTube losatCells', 'tank/losat/sight': 'losatSight', 'tank/losat/round': 'finShape makeLOSATRound',
   'tank/modules-shared': 'makeMountBase',
   'textures/armor-pbr': 'generateArmorPBRMaps/makeTex',
   // 무장고는 로딩과 멈춘 화면에서만 문을 더 만들고 옮긴다.
@@ -82,16 +97,18 @@ const cleanup = {
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
   'battle/armory': 'jointed',
-  'battle/argos-plans': 'ids', 'battle/argos/state': 'state.chapters state.empty state.scanned state.visited state.heard here waterSeen chapters',
-  'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command': 'captured command',
-  'battle/contacts': 'edges', 'battle/decks': 'seen again shut.get(key)', 'battle/drivers': 'seen gone.get(c.tile.id)',
+  'battle/argos-plans': 'ids', 'battle/argos/saved': 'chapters', 'battle/argos/chapters': 'state.chapters', 'battle/argos/radio': 'state.heard',
+  'battle/argos/journey': 'state.empty state.scanned state.visited here waterSeen',
+  'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command/keys': 'captured', 'battle/command/choices': 'command',
+  'battle/contacts': 'edges', 'battle/decks': 'again shut.get(key)', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',
   'battle/driving': 'done', 'battle/escort-draw': 'center', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
-  'battle/ground-grid': 'found', 'battle/idle': 'keys pointers', 'battle/lifetime': 'held',
+  'battle/ground-grid': 'found', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
   'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',
-  'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads': 'attackers', 'battle/rods': 'each.hit',
-  'battle/ruins': 'waiting seen hooks.fallen.get(tile.id) tile.replaced again changed world.cover swapped',
+  'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
+  'battle/ruin-book': 'hooks.fallen.get(tile.id) tile.replaced', 'battle/ruin-cut': 'cover swapped',
+  'battle/ruin-merged': 'seen', 'battle/ruin-tiers': 'cover', 'battle/ruins': 'waiting again changed',
   'battle/scene': 'adopted sprites batches', 'battle/spawn-trace': 'seen', 'battle/sprites': 'live',
-  'battle/streets': 'seen laid again materials geometries field', 'battle/target-lock': 'rangeReleased',
+  'battle/street-shelf': 'laid materials geometries', 'battle/street-cuts': 'seen', 'battle/street-memory': 'again', 'battle/fallen-fixtures': 'field', 'battle/crushed-cars': 'field', 'battle/street-knock': 'field', 'battle/target-lock': 'rangeReleased',
   'battle/three': 'lit', 'battle/unit-copy': 'sources submitted waiting issued parts',
   'battle/unit-warm': 'objects casters compiled', 'battle/units': 'compiled',
   'audio/index': 'this._demoTimers this._passes', 'audio/library': 'this._effects this._fading',
@@ -101,17 +118,19 @@ const collections = {
 const storage = {
   'battle/argos-run': 'argosRun argosRun/save',
   'battle/argos/journal': 'journal journal/flush',
-  'battle/argos/state': 'createArgos/persist readArgos',
+  'battle/argos/saved': 'keepArgos/persist readArgos',
   'battle/hints': 'useHint',
   'battle/operation-plan': 'saveOperation',
 };
 const confirm = {
-  'battle/storage': 'battleStorage/commit',
+  'shared/storage': 'battleStorage/commit',
+  // 앱을 내릴 때와 전투 중 15초마다 이어 할 자리를 남긴다. 나머지는 페이지를 열거나 전투에서 나올 때다.
+  'battle/on-page/kept': 'keepBattle dropBattle returnBattle',
   'battle/armory-storage': 'createArmoryStorage/mirror',
   'mapped/timeline': 'mountTimeline/event.click',
   'sound/ambience': 'event.click',
   // 소리 단추와 소리 창, FPS 표시 단추를 누를 때만 저장한다.
-  'audio/mix': 'set setExploreSound', 'ui/frame-meter': 'chooseMeter', 'ui/music-player': 'set', 'ui/panel': 'saveTargetModes',
+  'audio/mix': 'set setExploreSound', 'ui/frame-meter': 'chooseMeter', 'ui/music-player/keep': 'set', 'ui/panel': 'saveTargetModes',
   'ui/music-recovery': 'saveMapMusic takeMapMusic',
   // 음악 플레이어에 유튜브 주소를 더하거나 지울 때만 저장한다.
   'ui/youtube-link': 'write',
@@ -124,14 +143,14 @@ const has = (list, key, name) => list[key]?.split(' ').includes(name);
 function nonGraph(file, { target, op, path, expression }) {
   if (op === 'add' && /\.(?:copy|set|multiplyScalar)\([\s\S]*\)$/.test(target)) return true;
   if (op === 'add' && has(collections, file, target)) return true;
-  if (op === 'add' && file === 'battle/crumble' && target === '(b.cleared ??= new Set())') return true;
+  if (op === 'add' && file === 'battle/crumble-grind' && target === '(b.cleared ??= new Set())') return true;
   if (op === 'attach' && target === 'audio' && file === 'battle/index') return true;
   if (file === 'effects/spawn' && ['run.layer', 'session.layer'].includes(target)) return true;
   if (file === 'battle/scene' && ['sprites','batches','super'].includes(target) &&
       ['adopt/group.add','adopt/group.remove','add','remove','draw'].includes(path)) return true;
   if (target.endsWith('.classList')) return true;
   // 음악 플레이어 곡 목록의 한 줄(화면 요소).
-  if (op === 'remove' && file === 'ui/music-player' && path === 'mountMusicPlayer/discard' && target === 'row') return true;
+  if (op === 'remove' && file === 'ui/music-player/shelf' && path === 'playerShelf/take' && target === 'row') return true;
   return op === 'remove' && /\.remove\(\)$/.test(expression) &&
     /^(?:archive|shortcut|menu|canvas|anchor|hud|dialog|button|frame|command)$/.test(target);
 }
@@ -145,6 +164,8 @@ export function classify(row) {
   if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
+    // 전투와 무장고의 준비를 마치고 걷는 로딩 막이다.
+    if (/^battle\/on-(?:map|page)\//.test(file) && ['cover', 'waiting'].includes(target)) return '화면·파일 종료';
     // 무장고 저장소의 IndexedDB 연결을 닫는다. 장면 물체가 아니다.
     if (file === 'battle/armory-storage' && target === 'db') return '저장 경계';
     if (has(database, file, path) && target === 'db') return '저장 경계';

@@ -285,6 +285,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "order",
+   "whole": true,
    "tokens": [],
    "required": []
   },
@@ -309,6 +310,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "one",
+   "whole": true,
    "situation": "STAGE_2",
    "tokens": [],
    "required": []
@@ -341,6 +343,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "one",
+   "whole": true,
    "tokens": [],
    "required": []
   },
@@ -352,6 +355,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "one",
+   "whole": true,
    "tokens": [
     "{NO}"
    ],
@@ -676,6 +680,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "one",
+   "whole": true,
    "tokens": [],
    "required": []
   },
@@ -687,6 +692,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "one",
+   "whole": true,
    "tokens": [],
    "required": []
   },
@@ -698,6 +704,7 @@
    "where": "bubble",
    "shape": "line",
    "mode": "one",
+   "whole": true,
    "tokens": [],
    "required": []
   },

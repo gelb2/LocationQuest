@@ -28,7 +28,8 @@ test('파일 곡은 조각마다 두 형식이 있고 원본 WAV는 두지 않�
 });
 
 test('유튜브는 액자로만 연다: 지도와 게임 모드의 보안 정책이 스크립트를 열지 않는다', () => {
-  const config = read('../../next.config.mjs'), player = read('../../game-mode/src/ui/music-player.js');
+  const config = read('../../next.config.mjs'), folder = '../../game-mode/src/ui/music-player/';
+  const player = [read('../../game-mode/src/ui/music-player.js'), ...readdirSync(new URL(folder, import.meta.url)).map(file => read(folder + file))].join('\n');
   assert.equal(config.match(/musicFrame,/g).length, 2);
   assert.ok(!/script-src[^"]*youtube/.test(config));
   assert.ok(!/createElement\('script'\)/.test(player));
@@ -36,7 +37,7 @@ test('유튜브는 액자로만 연다: 지도와 게임 모드의 보안 정책
 });
 
 test('곡이 끝나면 고른 방식대로 이어 듣는다', () => {
-  const source = read('../../game-mode/src/ui/music-player.js').match(/export const musicNext = (.*);/)[1], next = new Function('return ' + source)();
+  const source = read('../../game-mode/src/ui/music-player/values.js').match(/export const musicNext = (.*);/)[1], next = new Function('return ' + source)();
   assert.deepEqual([next('all', 0, 2), next('all', 1, 2)], [1, 0]);
   assert.deepEqual([next('one', 0, 2), next('one', 1, 2)], [0, 1]);
   assert.deepEqual([next('once', 0, 2), next('once', 1, 2)], [1, -1]);
