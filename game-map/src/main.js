@@ -1,4 +1,5 @@
 // 정본: [그래픽 렌더링](../../design/GRAPHICS-RENDERING-CANON.md) · [렌더링 전략](../../design/RENDERING-STRATEGY-CANON.md)
+import { arrived, expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './battle/on-page/kept.js';
@@ -33,9 +34,28 @@ if (boot) {
 const fighting = configuration.has('battle');
 const cover = !boot && whole && (fighting || oneMode() && configuration.get('view') === '3d') ? coverLoading(fighting) : undefined;
 
+/** 단추를 맡은 모듈이 없으므로 지도를 고르는 판 대신 할 일과 페이지를 새로 여는 단추를 둔다. */
+function offerReload({ title, action }) {
+  const panel = document.getElementById('overlay'), heading = document.createElement('h2'), retry = document.createElement('button');
+  heading.textContent = title;
+  retry.type = 'button';
+  retry.textContent = '다시 열기';
+  retry.onclick = () => location.reload();
+  panel.replaceChildren(heading, retry);
+  if (action) heading.insertAdjacentHTML('afterend', `<p>${action}</p>`);
+  panel.hidden = false;
+}
+// 요청으로 받지 않는 스크립트와 그림도 다 오면 온 것으로 친다. 끊은 요청도 여기에 적히므로 요청으로 받는 파일은 뺀다.
+new PerformanceObserver(list => {
+  if (list.getEntries().some(({ initiatorType }) => !['fetch', 'beacon'].includes(initiatorType))) arrived();
+}).observe({ type: 'resource' });
+// 막이 없는 화면은 지도 코드를 받는 동안만 여기서 살핀다. 그 뒤는 지도 자리의 판이 맡는다.
+const quiet = boot || cover ? undefined : watchQuiet(stalled => stalled && offerReload({ title: '통신이 멈췄습니다.', action: '인터넷 연결을 확인하고 다시 여세요.' }));
+
 let opening;
 function open() {
-  opening ??= import('./mapped/explorer.js').then(({ startMappedExplorer }) => {
+  opening ??= expecting(import('./mapped/explorer.js')).then(({ startMappedExplorer }) => {
+    quiet?.();
     // 첫 장면을 그리면 mapRecovery가 사라지므로 음악도 먼저 읽는다.
     const withMusic = window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name));
     const music = withMusic && takeMapMusic(history.state);
@@ -78,21 +98,14 @@ function open() {
   return opening;
 }
 
-if (configuration.get('scene') === 'illustration') await import('./illustration-main.js');
+if (configuration.get('scene') === 'illustration') await import('./illustration-main.js').then(quiet);
 else await open().catch(error => {
   console.error(error);
   if (shouldReload(error)) return reloadInFront();
+  quiet?.();
   cover?.close();
   const failure = openFailure(error);
   if (boot) return boot.failed(failure);
-  // 단추를 맡은 모듈이 없으므로 지도를 고르는 판 대신 할 일과 페이지를 새로 여는 단추를 둔다.
-  const panel = document.getElementById('overlay'), title = document.createElement('h2'), retry = document.createElement('button');
-  title.textContent = failure.title;
-  retry.type = 'button';
-  retry.textContent = '다시 열기';
-  retry.onclick = () => location.reload();
-  panel.replaceChildren(title, retry);
-  if (failure.action) title.insertAdjacentHTML('afterend', `<p>${failure.action}</p>`);
-  panel.hidden = false;
+  offerReload(failure);
   tellFailure('map_failed');
 });

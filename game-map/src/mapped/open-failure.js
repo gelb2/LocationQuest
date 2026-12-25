@@ -6,6 +6,9 @@ const missingModule = /Importing a module script failed|dynamically imported mod
 /** 배포로 파일 이름이 바뀌어 열려 있던 페이지가 옛 파일을 찾은 실패인지. 전송이 끊긴 때도 모듈은 같은 오류를 낸다. */
 export const lostFile = error => error?.status === 404 || missingModule.test(error?.message ?? '');
 
+/** 통신이 멈추거나 끊겨 받지 못한 실패인지. `line` 은 받던 쪽이 적는다. 뒤의 문장은 Chrome, Safari, Firefox의 것이다. */
+const lostLine = error => error?.name === 'TimeoutError' || Boolean(error?.line) || error instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(error.message);
+
 /** 지금 페이지를 이루는 첫 모듈의 이름. 배포할 때마다 달라진다. */
 export const releaseOf = page => page.querySelector('script[type=module][src]')?.getAttribute('src');
 
@@ -66,7 +69,7 @@ export function reopened(store = () => sessionStorage) {
 export function openFailure(error) {
   if (error instanceof GraphicsLost) return { title: '기기의 메모리가 모자라 지도가 닫혔습니다.', action: '다른 앱과 탭을 닫고 다시 여세요.', reload: true };
   if (/WebGL context/i.test(error?.message ?? '')) return { title: '3D 화면을 만들지 못했습니다.', action: '다른 탭을 닫고 브라우저를 완전히 종료한 뒤 다시 여세요.', reload: true };
-  if (lostFile(error)) return { title: '지도 파일을 받지 못했습니다.', action: '인터넷 연결을 확인하고 다시 여세요.', reload: true };
+  if (lostFile(error) || lostLine(error)) return { title: '지도 파일을 받지 못했습니다.', action: '인터넷 연결을 확인하고 다시 여세요.', reload: true };
   return { title: '지도 자료를 열 수 없습니다.' };
 }
 
@@ -98,7 +101,7 @@ export function watchScripts(page = window, tell = tellFailure) {
   const told = new Set();
   const count = error => {
     const battle = new URLSearchParams(page.location.search).has('battle');
-    if (told.has(battle) || page.navigator.onLine === false || !error?.stack?.includes(page.location.origin + '/') || error.name === 'AbortError' || lostFile(error)) return;
+    if (told.has(battle) || page.navigator.onLine === false || !error?.stack?.includes(page.location.origin + '/') || error.name === 'AbortError' || lostFile(error) || lostLine(error)) return;
     told.add(battle);
     tell('script_failed');
   };
