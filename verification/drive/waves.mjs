@@ -1,8 +1,9 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 실제 높이의 땅·상판·진입로 위에서 자동 주행하는 전차를 웨이브의 적이 쫓는다. 작전 길 가운데 고른 자리를 지나는 길의 앞뒤만 달린다.
-//   node --max-old-space-size=2500 verification/drive/waves.mjs [--at=127.0133,37.5268] [--reach=1500] [--back=1] [--kill=1.2] [--seed=3] [--until=900] [--log=기록.json]
+//   node --max-old-space-size=2500 verification/drive/waves.mjs [--at=127.0133,37.5268] [--reach=1500] [--back=1] [--kill=1.2] [--seed=3] [--until=900] [--log=기록.json] [--time=1]
 // `--at` 은 경도,위도이고 기본값은 한남대교의 가운데다. `--back=1` 은 거꾸로 달린다. 결과와 기록의 x, z 는 장면 좌표(m)다.
 // 씨앗은 적의 나라만 바꾼다. 다른 흐름을 보려면 적 하나를 격파하는 간격 `--kill`(초)을 바꾼다.
+// `--time=1` 은 본 스레드에서 도는 적의 주행·길 찾기·등장 자리 잡기의 CPU 시간을 틱마다 재서 `time` 에 적는다.
 // `--log` 에는 전차의 0.1초 간격 자취, 떨어진 때와 2초 넘게 선 때, 4.5m 안으로 겹친 적의 쌍을 적는다.
 import { writeFileSync } from 'node:fs';
 import { waveStage } from '../cheat/wave-stage.mjs';
@@ -13,7 +14,7 @@ import { epsg5186 } from '../../game-map/src/mapped/tile-index.js';
 const option = Object.fromEntries(process.argv.slice(2).map(arg => arg.replace(/^--/, '').split('=')));
 const [lng, lat] = (option.at ?? '127.0133,37.5268').split(',').map(Number), reach = Number(option.reach ?? 1500);
 const seed = Number(option.seed ?? 3), killEvery = Number(option.kill ?? 1.2);
-const stage = await waveStage({ dt, seed, killEvery, ground: `
+const stage = await waveStage({ dt, seed, killEvery, time: Boolean(option.time), ground: `
   import { field } from '${stubs.field}'; import { tankRoot } from '${stubs.tank}'; import { enemies } from '${stubs.enemies}';
   export { field, tankRoot, enemies }; export { late } from '${stubs.late}'; export { crushedWrecks } from '${stubs.enemies}';` });
 const { field, tankRoot, enemies, side, rows, open, look, fight, report, start } = stage;
@@ -64,10 +65,10 @@ function watch(p) {
   }
 }
 open(1);
-const began = Date.now(), arrived = await follow(points, watch, Number(option.until ?? 900)), { alive, worker, jam, rows: [row] } = report();
+const began = Date.now(), arrived = await follow(points, watch, Number(option.until ?? 900)), { alive, worker, jam, time, rows: [row] } = report();
 const overlaps = [...pairs.values()].map(each => ({ ...each, seconds: round(each.seconds) })), longest = stops.reduce((a, b) => b.seconds > (a?.seconds ?? 0) ? b : a, undefined);
 const plan = { name: best.name, from: best.leg.from, to: best.leg.to, start: points[0].map(v => round(v)), end: points.at(-1).map(v => round(v)), back: Boolean(option.back) };
 if (option.log) writeFileSync(option.log, JSON.stringify({ plan, seed, killEvery, points, track, falls, stops, overlaps }));
 console.log(JSON.stringify({ plan, seed, killEvery, arrived, took: Math.round((Date.now() - began) / 1000), wave: field.waves.number, stuck: field.stats.stuck, lost: field.stats.lost, alive, worker, row, jam, overlaps, onDeck: onDeck.size,
-  tank: { longest, falls: falls.filter(fall => fall.who === '탱크') }, falls: falls.length }));
+  tank: { longest, falls: falls.filter(fall => fall.who === '탱크') }, falls: falls.length, time }));
 process.exit(0);

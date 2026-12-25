@@ -9,9 +9,10 @@ const load = path => import(new URL(path, root));
 
 /**
  * `ground` 는 `field`, `late`, `tankRoot`, `enemies`, `crushedWrecks` 를 내보내는 모듈 글이다.
+ * `time` 이면 본 스레드에서 도는 몫의 CPU 시간(ms)을 틱마다 재서 결과의 `time` 에 적는다. tree 는 전차까지의 길 나무, move 는 적의 주행 전체, prepare 는 등장 자리 잡기다. move 와 prepare 는 그 안에서 만든 tree 를 포함한다.
  * `silent` 뒤의 첫 도로 요청에는 답하지 않는다. `keep` 이면 다시 쓰는 적의 값을 비우지 않는다.
  */
-export async function waveStage({ ground, dt, seed, killEvery, silent = Infinity, keep = false }) {
+export async function waveStage({ ground, dt, seed, killEvery, silent = Infinity, keep = false, time = false }) {
   const stub = 'data:text/javascript,' + encodeURIComponent(`
     import * as THREE from '${import.meta.resolve('three')}';
 ${ground}
@@ -157,6 +158,24 @@ ${ground}
   globalThis.document = { body: { hasAttribute: () => false } };
   Object.assign(field, { seed, tour: { fight: true }, sees, travelYaw: () => tankRoot.rotation.y, onSpawn: () => count(enemies.at(-1), 'spawned') });
 
+  // 맥이 바쁘면 벽시계에는 다른 프로그램에 밀린 시간이 섞인다. 게임 코드가 재는 시계도 이 스레드의 CPU 시간으로 바꾼다.
+  const cpu = () => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1000; };
+  const times = { tree: [], move: [], prepare: [], all: [] }, spent = { tree: 0, move: 0, prepare: 0 }, slow = [];
+  function timed(name, call) { const run = field[call]; field[call] = (...args) => { const at = cpu(), out = run(...args); spent[name] += cpu() - at; return out; }; }
+  /** 이번 틱에 쓴 시간을 적고 비운다. */
+  function clockIn() {
+    const all = spent.move + spent.prepare;
+    times.all.push(all);
+    if (all > 2) slow.push({ clock: +field.clock.toFixed(2), ms: +all.toFixed(2), ...Object.fromEntries(Object.entries(spent).map(([name, ms]) => [name, +ms.toFixed(2)])) });
+    for (const name in spent) { if (spent[name]) times[name].push(spent[name]); spent[name] = 0; }
+  }
+  /** 한 번이라도 쓴 틱만 센다. */
+  function summary(list) {
+    list.sort((a, b) => a - b);
+    const at = part => +(list[Math.min(list.length - 1, Math.floor(list.length * part))] ?? 0).toFixed(2);
+    return { ticks: list.length, p50: at(.5), p95: at(.95), p99: at(.99), max: at(1), over2: list.filter(ms => ms > 2).length };
+  }
+
   let killAt = 0, viewYaw;
   /** 시점은 처음 방향을 유지한다. 길이 굽으면 카메라가 전차 뒤나 옆을 비춘다. */
   function look() {
@@ -185,6 +204,7 @@ ${ground}
     const before = enemies.filter(e => e.alive);
     field.advanceWave(true);
     for (const e of before) if (!enemies.includes(e)) { count(e, 'retired'); release(e); }
+    if (time) clockIn();
     watchJams();
     for (const [quiet, last] of [['groundQuiet', 'lastGround'], ['airQuiet', 'lastAir']]) row[quiet] = Math.max(row[quiet], field.clock - row[last]);
     return before;
@@ -199,7 +219,12 @@ ${ground}
     const alive = {};
     for (const e of enemies) alive[side(e)] = (alive[side(e)] ?? 0) + 1;
     return { alive, worker: { asked: workerStats.asked, built: workerStats.built, errors: workerStats.errors.slice(0, 3) }, rows, reused: stage.renew.count,
-      jam: { ...jam, ...Object.fromEntries(['seconds', 'longest', 'ground', 'overlap', 'overlapLongest'].map(key => [key, Math.round(jam[key])])), worst: jam.worst.sort((a, b) => b.seconds - a.seconds).slice(0, 8) } };
+      jam: { ...jam, ...Object.fromEntries(['seconds', 'longest', 'ground', 'overlap', 'overlapLongest'].map(key => [key, Math.round(jam[key])])), worst: jam.worst.sort((a, b) => b.seconds - a.seconds).slice(0, 8) },
+      ...time && { time: { ...Object.fromEntries(Object.entries(times).map(([name, list]) => [name, summary(list)])), slow: slow.sort((a, b) => b.ms - a.ms).slice(0, 12) } } };
   }
-  return { field, tankRoot, enemies, side, rows, open, look, fight, report, start: half => wireRoads({ frame: { half } }, openWorker(), undefined, openWorker) };
+  return { field, tankRoot, enemies, side, rows, open, look, fight, report, start(half) {
+    if (time) { performance.now = cpu; field.spawnTrace = { cost(name, at) { if (name in spent) spent[name] += cpu() - at; }, fail() {}, spawn() {} }; }
+    wireRoads({ frame: { half } }, openWorker(), undefined, openWorker);
+    if (time) { timed('move', 'moveEnemy'); timed('prepare', 'prepareSpawns'); }
+  } };
 }
