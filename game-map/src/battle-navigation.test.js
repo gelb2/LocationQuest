@@ -138,6 +138,19 @@ test('넓은 상판 안쪽의 길 점은 상판에 붙은 연결로로 옮기지
   assert.deepEqual(bridgePoint([[11, -100], [11, -130]], 0, tank, field), [0, -100]);
 });
 
+test('다리 위에 고가가 겹친 자리에서 고가를 따라가는 점은 그대로 두고, 다리의 점은 고가 밑까지 옮기지 않는다', () => {
+  // 성수대교 북쪽의 배치. 폭 19m 다리의 동쪽 절반 위로 폭 17m 고가가 3m 높게 겹친다.
+  const bridge = { isDeck: true, lasting: true, state: 'intact', deck: {}, deckY: 25, dir: [0, 1], holes: [], ring: [[-9.5, 0], [9.5, 0], [9.5, -400], [-9.5, -400], [-9.5, 0]] };
+  const over = { isDeck: true, lasting: true, state: 'intact', bridge: { strip: { id: 1 } }, rows: [0, -400].map(z => ({ l: [-1, z], r: [16, z], y: 28 })) };
+  const field = { hanAt: () => true, cellOf: () => [bridge, over], deckAt: () => undefined };
+  const [x] = bridgePoint([[7.5, -100], [7.5, -130]], 0, { x: 7.5, y: 28, z: -80 }, field);
+  assert.equal(x, 7.5);
+  const [lane] = bridgePoint([[-8, -100], [-8, -130]], 0, { x: -8, y: 25, z: -80 }, field);
+  assert.equal(lane, -4);
+  over.state = 'collapsing';
+  assert.deepEqual(bridgePoint([[-8, -100], [-8, -130]], 0, { x: -8, y: 25, z: -80 }, field), [0, -100]);
+});
+
 test('한남대로 남쪽 차로는 상판으로 오르고 옆의 낮은 길은 높이를 유지한다', () => {
   const base = '../public/cities/seoul/', bank = '-10_4', span = '-10_3';
   const index = JSON.parse(read(base + 'tiles/index.json')), frame = tileFrame(index, 'jung');

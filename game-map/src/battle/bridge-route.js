@@ -105,6 +105,20 @@ function insideBy(ring, x, z) {
   }
   return least;
 }
+/** (x, z) 를 덮는 고가 가운데 `test(높이, 가운데 선까지의 거리, 고가의 방향)` 을 지나는 것이 있는지. */
+function underViaduct(field, x, z, test) {
+  for (const span of field.cellOf(x, z)) {
+    if (!span.isDeck || !span.rows || span.bridge?.strip?.rail || span.state !== 'intact') continue;
+    for (let i = 1; i < span.rows.length; i++) {
+      const a = span.rows[i - 1], b = span.rows[i], ax = (a.l[0] + a.r[0]) / 2, az = (a.l[1] + a.r[1]) / 2;
+      const vx = (b.l[0] + b.r[0]) / 2 - ax, vz = (b.l[1] + b.r[1]) / 2 - az, size = Math.hypot(vx, vz), t = ((x - ax) * vx + (z - az) * vz) / (size * size);
+      if (!(size > .1 && t >= -.01 && t <= 1.01)) continue;
+      const off = Math.abs((x - ax) * vz - (z - az) * vx) / size;
+      if (off <= Math.hypot(a.l[0] - a.r[0], a.l[1] - a.r[1]) / 2 && test(a.y + (b.y - a.y) * t, off, vx / size, vz / size)) return true;
+    }
+  }
+  return false;
+}
 export function bridgePoint(path, cursor, vehicle, field) {
   if (cursor + 1 >= path.length) return;
   const [x, z] = path[cursor], [u, v] = path[cursor + 1];
@@ -115,10 +129,15 @@ export function bridgePoint(path, cursor, vehicle, field) {
   // 옆에 붙은 연결로로 옮기면 상판과 연결로 사이의 틈 앞에서 선다.
   for (const span of field.cellOf(x, z)) {
     if (!span.isDeck || !span.lasting || span.rows || span.state !== 'intact' || Math.abs(span.deckY - vehicle.y) > 2 + Math.hypot(x - vehicle.x, z - vehicle.z) * .09 || !containsAt(span, x, z)) continue;
-    if (insideBy(span.ring, x, z) >= 5) return;
+    const inside = insideBy(span.ring, x, z);
+    if (inside >= 5) return;
+    // 길이 다리 위에 겹친 고가의 가운데 선을 따라가면 그 고가의 길이다. 다리로 옮기면 고가 옆으로 벗어나 떨어진다.
+    if (underViaduct(field, x, z, (y, off, ux, uz) => off < 2.5 && Math.abs(dx * ux + dz * uz) > .99 && Math.abs(y - vehicle.y) <= 2 + Math.hypot(x - vehicle.x, z - vehicle.z) * .09)) break;
     const p = acrossDeck(span, x, z, dx, dz);
     if (!p) continue;
-    const shift = Math.hypot(p[0] - x, p[1] - z), part = Math.min(1, 18 / (shift || 1));
+    // 상판의 가운데나 그 옆 6m(전차 몸통)를 고가가 덮고 있으면 고가로 올라타거나 부딪친다. 가장자리에서 5.5m 안쪽까지만 옮긴다.
+    const covered = [0, -6, 6].some(side => underViaduct(field, p[0] + dz * side, p[1] - dx * side, y => y > span.deckY - 1 && y < span.deckY + 10));
+    const shift = Math.hypot(p[0] - x, p[1] - z), part = Math.min(1, (covered ? 5.5 - inside : 18) / (shift || 1));
     return [x + (p[0] - x) * part, z + (p[1] - z) * part];
   }
   const on = field.deckAt?.(vehicle.x, vehicle.z, vehicle.y);
