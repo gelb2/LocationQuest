@@ -2,6 +2,8 @@
   "randomPoolIntervalM": 1400,
   "globalBroadcastCooldownMs": 22000,
   "combatCooldownMs": 20000,
+  "urgentCooldownMs": 12000,
+  "urgentStaleMs": 30000,
   "signalLostNoiseMs": 260,
   "places": [
     {"id":"euljiro_3ga","name":"을지로3가","tier":"CORE","coords":{"lat":37.5663,"lng":126.991},"scanDurationMs":4500,"radio":"RADIO_EULJIRO_STOP"},

@@ -152,6 +152,8 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
   transition: none; white-space: nowrap;
 }
 #argos-archive .argos-sections [aria-pressed=true] { color: #ffa24a; border-bottom-color: currentColor; }
+#argos-archive .argos-sections [data-unread]::before { content: '● '; color: #ffa24a; }
+#argos-archive .argos-chapter[data-unread] .pick-now { border-color: #ffa24a; }
 #argos-archive .argos-page:not([data-section=book]) > div > div {
   padding-block: 12px; border-bottom: 1px solid #263c34;
 }

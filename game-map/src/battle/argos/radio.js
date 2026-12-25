@@ -1,13 +1,14 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
 // 방송. 시간표의 뉴스, 길을 간 만큼 나오는 뉴스, 장소·단계의 방송, 전투 무전을 한 번에 하나씩 띄운다.
+// 순위는 말풍선과 짝인 방송, 뉴스, 단계 해설, 타격 무전, 급한 전투 무전, 일반 전투 무전이다. 앞의 셋은 떠 있는 전투 무전을 닫고 들어간다.
 import rules from './rules.json' with { type: 'json' };
 import { letterPace } from '../../shared/copy/index.js';
 import { remember } from '../copy/ticker.js';
 import { aside, pen, read } from './phrases.js';
-import { opening, returning, washington } from './tables.js';
+import { alongRoute, opening, returning, washington } from './tables.js';
 
-// 글자를 다 찍은 방송이 머무는 가장 짧은 시간.
-const shortestHold = 1600;
+// 글자를 다 찍은 방송이 머무는 가장 짧은 시간과, 한 글자마다 머무는 시간. 뉴스·장소·단계 방송은 다 읽을 때까지 둔다.
+const shortestHold = 1600, reading = { combat: 22, broadcast: 60 };
 
 export function argosRadio({ ticker, state, persist, random, view, now, combat, log, replies }) {
   const global = [];
@@ -25,60 +26,80 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   }
   /** 장소 기록의 방송은 그 말풍선이 열릴 때마다 함께 나간다. 들은 적이 있어도 짝을 거르지 않는다. */
   const tieRadio = situation => ticker.choose(situation, random, state.said[situation]);
-  /** 말풍선 차례가 부른다. 앞 방송이 떠 있으면 말풍선도 기다리고, 그 방송이 닫히면 급한 전투 무전보다 먼저 나간다.
+  /** 떠 있는 것이 전투 무전이면 앞 순위에 자리를 내준다. 사용자가 부른 타격의 무전은 끝까지 들려준다. */
+  const yields = () => activeRadio.trigger !== undefined && !activeRadio.words;
+  /** 떠 있는 무전을 닫는다. 다 보인 것이 아니라 기록에 남기지 않는다. */
+  function drop() {
+    activeRadio = undefined;
+    silenced = false;
+    view.radioClose();
+  }
+  /** 말풍선 차례가 부른다. 떠 있는 전투 무전은 닫고 들어가고, 다른 방송이 떠 있으면 말풍선도 기다린다.
    * 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
   const cue = item => () => {
-    if (activeRadio || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
+    if ((activeRadio && !yields()) || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
+    if (activeRadio) drop();
     air(item);
     return true;
   };
-  function release(slots) {
+  /** 들은 기록에서 뺀다. `least` 는 묶음에 있어야 하는 문구 수다. */
+  function release(slots, least = 2) {
     for (let i = 0; i < slots.length; i++) {
       // 화면이 깨진 뒤에 닫은 워싱턴은 원문을 마저 들려줄 때까지 들은 기록에 둔다.
       if (slots[i] === washington && state.washingtonPending) continue;
-      if (ticker.bundled(slots[i]) > 1) state.heard.delete(slots[i]);
+      if (ticker.bundled(slots[i]) >= least) state.heard.delete(slots[i]);
     }
   }
   /** 이 작전에서 아직 내지 않은 뉴스다. */
   function awaits(item) {
     return item.slot ? !state.heard.has(item.slot) && ticker.bundled(item.slot) > 0 : ticker.playable(item, state.heard);
   }
-  function takeRadio() {
-    if (combat.urgent()) return combat.takeUrgent();
-    const { timeline, progressTimeline } = ticker;
+  /** 시각이 된 뉴스가 있다. */
+  function timely() {
+    const { timeline } = ticker;
     while (nextNews < timeline.length) {
       const item = timeline[nextNews];
       if (item.id === washington && state.washingtonPending && !item.off) break;
       if (awaits(item)) break;
       nextNews++;
     }
-    if (nextNews < timeline.length && now() - newsStart >= timeline[nextNews].atSec * 1000) {
-      const item = timeline[nextNews++];
+    return nextNews < timeline.length && now() - newsStart >= timeline[nextNews].atSec * 1000;
+  }
+  /** 진행률에 닿은 뉴스가 있다. 빠르게 여러 지점을 지나도 방송 사이의 간격을 두고 하나씩 낸다. */
+  function progressed() {
+    const { progressTimeline } = ticker;
+    while (state.nextProgressNews < progressTimeline.length && !awaits(progressTimeline[state.nextProgressNews])) state.nextProgressNews++;
+    if (state.nextProgressNews >= progressTimeline.length) return false;
+    const item = progressTimeline[state.nextProgressNews];
+    const due = state.routeTotalM > 0 ? state.routeTravelledM / state.routeTotalM >= item.atProgress
+      : item.atSec !== undefined && now() - newsStart >= item.atSec * 1000;
+    return due && now() - lastGlobal >= (item.gap ?? rules.globalBroadcastCooldownMs);
+  }
+  /** 간격이 지난 단계 해설 가운데 앞 순위의 자리. 없으면 -1. */
+  function staged() {
+    let first = -1, priority = Infinity;
+    for (let i = 0; i < global.length; i++) {
+      const item = global[i], rank = item.priority ?? 4;
+      if (now() - lastGlobal < (item.gap ?? rules.globalBroadcastCooldownMs)) continue;
+      if (rank < priority) { first = i; priority = rank; }
+    }
+    return first;
+  }
+  const broadcastDue = () => timely() || progressed() || staged() >= 0;
+  function takeRadio() {
+    if (timely()) {
+      const item = ticker.timeline[nextNews++];
       // 워싱턴은 화면이 깨진 뒤에 닫았으면 원문을 다시 들려준다.
       if (!item.slot || (item.id === washington && state.washingtonPending)) return item;
       return ticker.choose(item.slot, random, state.said[item.slot]);
     }
-    while (state.nextProgressNews < progressTimeline.length && !awaits(progressTimeline[state.nextProgressNews])) state.nextProgressNews++;
-    if (state.nextProgressNews < progressTimeline.length) {
-      const item = progressTimeline[state.nextProgressNews];
-      const due = state.routeTotalM > 0 ? state.routeTravelledM / state.routeTotalM >= item.atProgress
-        : item.atSec !== undefined && now() - newsStart >= item.atSec * 1000;
-      // 빠르게 여러 지점을 지나도 방송 사이의 간격을 두고 하나씩 낸다.
-      if (due && now() - lastGlobal >= (item.gap ?? rules.globalBroadcastCooldownMs)) {
-        state.nextProgressNews++;
-        return item.slot ? ticker.choose(item.slot, random, state.said[item.slot]) : item;
-      }
+    if (progressed()) {
+      const item = ticker.progressTimeline[state.nextProgressNews++];
+      return item.slot ? ticker.choose(item.slot, random, state.said[item.slot]) : item;
     }
-    if (global.length) {
-      let first = -1, priority = Infinity;
-      for (let i = 0; i < global.length; i++) {
-        const item = global[i], rank = item.priority ?? 4;
-        if (now() - lastGlobal < (item.gap ?? rules.globalBroadcastCooldownMs)) continue;
-        if (rank < priority) { first = i; priority = rank; }
-      }
-      if (first >= 0) return global.splice(first, 1)[0];
-    }
-    return combat.take();
+    const stage = staged();
+    if (stage >= 0) return global.splice(stage, 1)[0];
+    return combat.takeUrgent() ?? combat.take();
   }
   /** 방송 하나를 띄운다. 지금 언어에 그 문구가 없으면 띄우지 않는다. */
   function air(item) {
@@ -88,7 +109,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (item.trigger) combat.aired(item);
     else lastGlobal = now();
     const { channel, text } = words;
-    const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(shortestHold, text.length * 22 * letterPace());
+    const letter = 19 * letterPace(), typing = text.length * letter, holding = Math.max(shortestHold, text.length * (item.trigger ? reading.combat : reading.broadcast) * letterPace());
     const noise = item.signalLost ? rules.signalLostNoiseMs : 0, glitch = item.glitchMs ?? 0;
     // 적은 재생 시간은 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. 비우면 지금 시간이다.
     const end = item.seconds === undefined ? typing + glitch + (noise || holding) : Math.max(item.seconds, typing + glitch + (noise || shortestHold));
@@ -100,14 +121,24 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (words.log) log.read(aside(() => [ticker.words(item)?.log ?? words.log], { urgent: true }));
     return true;
   }
+  /** 기록 화면의 갈래. 시각과 진행률에 나오는 방송은 뉴스, 전투와 타격에 딸린 것은 전투 무전, 장소·물·단계의 방송은 작전 로그다. */
+  const shelfOf = item => item.genre === 'news' || item.atSec !== undefined || item.atProgress !== undefined ? 'news' : item.trigger !== undefined ? 'radio' : 'log';
+  /** 떠 있는 방송을 바꾼 언어로 잇는다. 찍은 만큼의 자리와 닫히는 시각은 그대로다. */
+  function retell() {
+    const item = activeRadio, words = item && (item.words ? read(item.words) : ticker.words(item));
+    if (!item) return;
+    if (!words) { drop(); return; }
+    if (words.text === item.text) return;
+    item.channel = words.channel; item.text = words.text; item.corrupted = words.glitch; item.interrupt = words.interrupt;
+    item.letter = item.typing / Math.max(1, words.text.length);
+    item.shown = -1;
+    silenced = false;
+    view.radioOpen(words.channel, words.text);
+  }
   function stepRadio() {
     if (interrupt && now() >= interrupt.at) { log.read(aside(interrupt.lines, { urgent: true })); interrupt = undefined; }
-    // 급한 무전은 떠 있는 일반 전투 무전만 닫고 들어간다. 닫은 무전은 다 보인 것이 아니라 기록에 남기지 않는다.
-    if (activeRadio?.trigger && !activeRadio.override && now() - activeRadio.at < activeRadio.end && combat.urgent()) {
-      activeRadio = undefined;
-      silenced = false;
-      view.radioClose();
-    }
+    // 뉴스와 단계 해설은 떠 있는 전투 무전을 닫고 들어가고, 급한 무전은 일반 전투 무전만 닫는다.
+    if (activeRadio && yields() && now() - activeRadio.at < activeRadio.end && (broadcastDue() || (!activeRadio.override && combat.urgent()))) drop();
     if (!activeRadio && !air(takeRadio())) return;
     const item = activeRadio, elapsed = now() - item.at;
     if (elapsed >= item.end) {
@@ -118,7 +149,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       if (replies.answer(item) || saveBroadcast || item.slot) persist();
       if (item.interrupt) interrupt = { at: now() + (item.interruptMs ?? 0), lines: () => ticker.words(item)?.interrupt ?? item.interrupt };
       activeRadio = undefined;
-      view.record?.(item.genre === 'news' ? 'news' : 'radio', item.channel + '\n' + item.text);
+      view.record?.(shelfOf(item), item.channel + '\n' + item.text);
       view.radioClose();
       return;
     }
@@ -145,15 +176,15 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (chars !== item.shown && (item.shown < 0 || chars === item.text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(item.text.slice(0, chars), '', item.text.slice(chars)); }
   }
   return {
-    queue: queueRadio, tie: tieRadio, step: stepRadio,
+    queue: queueRadio, tie: tieRadio, step: stepRadio, retell,
     /** 기록에 묶을 방송의 차례. 방송이 없으면 없다. */
     cue: item => item && cue(item),
     /** 이미 넘긴 조건의 방송은 들은 것으로 둔다. */
     skip(situation) { state.heard.add(situation); },
-    /** 장소·단계 방송을 다음 회차에 다시 낸다. */
-    lap() { release(returning); },
-    /** 새로 고른 길이다. 달린 거리를 처음부터 잰다. */
-    newRoute() { state.routeTravelledM = 0; state.nextProgressNews = 0; },
+    /** 장소·단계 방송과 시작 뉴스를 다음 회차에 다시 낸다. */
+    lap() { release(returning); release(opening); newsStart = now(); nextNews = 0; },
+    /** 새로 고른 길이다. 달린 거리를 처음부터 재고, 진행률 뉴스를 처음부터 다시 낸다. */
+    newRoute() { state.routeTravelledM = 0; state.nextProgressNews = 0; release(alongRoute, 1); },
     /** 남은 거리를 받으면 달린 거리에 더해 길 전체로 적는다. 같은 길을 다시 알려도 진행률은 그대로다. */
     measure(remaining) { state.routeTotalM = state.routeTravelledM + remaining; },
     drove(metres) { state.routeTravelledM += metres; },
