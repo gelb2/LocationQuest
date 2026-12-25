@@ -3,6 +3,7 @@
 // 주소 없이: 실제 플레이어를 작은 화면에 올려, 들리는 소리가 납품한 파일을 푼 것과 같은지 처음과 끝까지 견준다.
 // 주소를 적으면: 그 주소의 첫 화면에서 전투에 들어가 네 곡을 목록에서 고르고, 옮기고, 되풀이하고, 다시 골라 재생 시간과 네트워크 기록을 본다.
 // 사용: node verification/check-soundtrack.mjs [주소] [chromium|webkit] [그림 폴더]
+/* global heard, mountMusicPlayer, setVolume, songContext, songElement, songLoudness, songTaps */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';

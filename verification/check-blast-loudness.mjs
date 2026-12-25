@@ -135,6 +135,8 @@ try {
     console.log(`${device}, ${music ? '음악 중' : '음악 없음'}: ` + Object.entries(levels).map(([name, { takes, level }]) => `${name} ${level.toFixed(1)}dB(${takes.length > 1 ? `변주 ${takes.map(take => take.level).sort((a, b) => a - b).map(value => value.toFixed(1)).join(' ')}, ` : ''}최대 ${most(takes, 'peak').toFixed(2)}${files[name] ? `, 음색 차 ${most(takes, 'drift').toFixed(1)}dB, 눌림 ${most(takes, 'press').toFixed(1)}dB` : ''})`).join(' · '));
     const loudest = Math.max(...Object.entries(levels).filter(([name]) => !files[name]).map(([, { level }]) => level));
     for (const [name, peer] of Object.entries(peers)) assert.ok(levels[name].level >= levels[peer].level - 1, `${device}: ${name}음이 작습니다: ${levels[name].level.toFixed(1)}dB, ${peer} ${levels[peer].level.toFixed(1)}dB`);
+    // 주포만 커지면 다른 무기와 전투기 소리가 묻힌다(2026-12-26 사용자 신고: 다른 소리가 거의 음소거 수준으로 작다).
+    assert.ok(levels['주포 발사'].level <= loudest + 7, `${device}: 주포 발사음에 다른 소리가 묻힙니다: ${levels['주포 발사'].level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
     for (const name of Object.keys(files)) {
       const { takes, level } = levels[name], drift = most(takes, 'drift'), press = most(takes, 'press'), peak = most(takes, 'peak');
       if (!name.startsWith('호위전차')) assert.ok(level >= loudest + 3, `${device}: ${name}음이 작습니다: ${level.toFixed(1)}dB, 가장 큰 다른 소리 ${loudest.toFixed(1)}dB`);
