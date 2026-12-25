@@ -277,7 +277,11 @@ Tab memory 4 seconds after the return differed by up to 680MB between runs of th
 
 ### Reusing tiles when leaving a battle (2026-12-25)
 
-We first suspected that leaving a battle was slow because its tiles were closed and built again. Preparing to leave has no step that downloads or builds tiles, and exploration keeps using the tiles from the battle. In the check log for 1.0.62, all 4 tiles present right after leaving were battle tiles. Of the 5.5 and 7.7 seconds spent leaving, 4.2 and 6.0 seconds went to drawing the materials of the first exploration frame in advance. [One set of shaders](design/RENDERING-STRATEGY-CANON.en.md#memory-and-stutter)
+We first suspected that leaving a battle was slow because its tiles were closed and built again. Preparing to leave has no step that downloads or builds tiles, and exploration keeps using the tiles from the battle. In the check log for 1.0.62, all 4 tiles present right after leaving were battle tiles. Of the 5.5 and 7.7 seconds spent leaving, 4.2 and 6.0 seconds went to drawing the materials of the first exploration frame in advance. [Memory and stutter](design/RENDERING-STRATEGY-CANON.en.md#memory-and-stutter)
+
+### Skipping materials already drawn when leaving a battle (2026-12-25)
+
+We did not adopt a change (`e0c8f8e5d`) that remembers the materials drawn during loading and battle preparation and skips them when the player leaves a battle. A test build in which exploration and battle share one set of shaders (`55e6fd477`) drew all 286 kinds in 66ms without this change and compiled no new shaders. This is one measurement in headless WebKit at phone size. With two sets of shaders, materials drawn in battle cannot be skipped in exploration, so the shader compile time remains.
 
 ## Places found and points earned
 
