@@ -60,7 +60,7 @@ void main() {
   vec3 n = normalize(face), look = normalize(eye);
   float lit = max(dot(n, sun), 0.), sky = .5 + .5 * n.y;
   float gloss = pow(max(dot(n, normalize(sun + look)), 0.), 42.);
-  float rim = pow(1. - max(dot(n, look), 0.), 3.);
+  float rim = pow(1. - clamp(dot(n, look), 0., 1.), 3.);
   // 하늘빛은 위에서, 땅에 되비친 빛은 아래에서 온다.
   vec3 around = mix(vec3(.3, .27, .23), vec3(.5, .6, .74), sky);
   vec3 light = around * (.3 + .6 * day) + vec3(1.18, 1.09, .95) * lit * day;
@@ -100,7 +100,8 @@ const fragmentShader = `
 varying vec2 at;
 varying float faint, spark, frame;
 void main() {
-  float x = abs(at.x), along = at.y;
+  // 데스크톱은 화소마다 네 점을 찍는다. 얇게 접힌 띠의 가장자리 화소에는 띠 밖으로 늘여 셈한 값이 들어와, 묶지 않으면 식은 불꽃 자리에서 밝기가 만 배로 튄다.
+  float x = min(1., abs(at.x)), along = clamp(at.y, 0., 1.);
   float head = 1. - smoothstep(.03, .13, along);
   float core = 1. - smoothstep(.03, .24 + .16 * head, x);
   float halo = (1. - x) * (1. - x);
@@ -160,7 +161,7 @@ varying vec3 ray;
 varying float old, wide, thick, seed, rest;
 float lumps(vec2 p) { return texture2D(noise, p / 47. + seed).r * .68 + texture2D(noise, p / 23. - seed).g * .32; }
 void main() {
-  float worn = old / ${linger.toFixed(1)}, here = lumps(grain);
+  float worn = max(0., old) / ${linger.toFixed(1)}, here = lumps(grain);
   if (worn >= 1.) discard;
   // 결의 높낮이가 가장자리를 밀고 당겨 뭉게뭉게한 윤곽을 만든다.
   // 다 지난 줄기의 끝도 같은 결로 둥글게 닫는다.
@@ -177,7 +178,7 @@ void main() {
   float lit = smoothstep(-.6, 1., dot(n, ray));
   vec3 color = vec3(.82, .83, .85) * mix(vec3(.3, .34, .42), vec3(1.3, 1.22, 1.08), lit) * mix(.72, 1.08, smoothstep(.2, .75, here)) * day;
   // 막 나온 연기는 배기 불빛을 받는다.
-  color += vec3(1.7, .62, .16) * exp(-old * 8.) * (.35 + .65 * here);
+  color += vec3(1.7, .62, .16) * exp(-max(0., old) * 8.) * (.35 + .65 * here);
   gl_FragColor = vec4(color * a, a);
 }`;
 const layered = { transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor };
