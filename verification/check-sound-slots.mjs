@@ -1,8 +1,7 @@
 // 정본: [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길)
-// 게임의 소리 코드를 화면과 스피커 없이 60프레임 간격으로 돌려 네 가지를 잰다.
+// 게임의 소리 코드를 화면과 스피커 없이 60프레임 간격으로 돌려 세 가지를 잰다.
 // 1. 무기마다 5초를 쏘아 낸 발수, 난 소리 수, 도중에 잘린 소리 수. 2. 처음 끼운 다섯 문과 잔해로 여는 다섯 문을 주포와 함께 쏠 때의 같은 수.
 // 3. 주포, 다섯 문, 호위전차 넷, 적 열셋, 폭발과 붕괴가 겹칠 때 합친 출력이 장치의 한계를 넘는 시간과 밀려난 소리.
-// 4. 3의 전투에서 호위전차가 C-RAM, 카쉬탄, 유탄발사기를 0.5초마다 끊어 쏘고 무전이 2초마다 열리고 닫힐 때 내 무기와 무전음이 모두 나고, 시작음 없이 반복음만 나는 연사가 없는지.
 // 사용: npm run check:slots  ·  다른 사본과 견주기: npm run check:slots -- <저장소 사본의 절대 경로>  ·  표만 내기: 끝에 --table
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -59,8 +58,8 @@ function shoot({ reload, call, also, missile, ripple, salvo, pod }, seconds) {
   return events;
 }
 
-/** 가장 시끄러운 전투. 적 전차 여섯, 장갑차 넷, 헬기 셋의 사격 간격은 게임의 값이고 차례는 `seed`로 정해져 고치기 전과 후가 같다. `choppy`면 호위전차가 끊어 쏘고 무전이 열리고 닫힌다. */
-function battle(names, seed, choppy = false) {
+/** 가장 시끄러운 전투. 적 전차 여섯, 장갑차 넷, 헬기 셋의 사격 간격은 게임의 값이고 차례는 `seed`로 정해져 고치기 전과 후가 같다. */
+function battle(names, seed) {
   let state = seed * 2654435761 >>> 0;
   const random = () => (state = Math.imul(state ^ state >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 2 ** 32;
   const at = { x: 0, y: 2, z: 0 }, events = names.flatMap(name => shoot(guns[name], BATTLE)), later = [];
@@ -74,9 +73,7 @@ function battle(names, seed, choppy = false) {
     for (let time = escort * .2; time < BATTLE; time += .916) later.push([time, 'playEscortCannon', at], [time + .8, 'playEscortImpact', at]);
     for (let time = escort * .04; time < BATTLE; time += .1667) later.push([time, 'playHmgShot', at]);
   }
-  for (let time = .03; time < BATTLE; time += .0667) if (!choppy) later.push([time, 'playCramFire', at]); else if (time % 1 < .5) later.push([time, 'playCramFire', at], [time, 'playKashtanFire', at]);
-  if (choppy) for (let time = .3; time < BATTLE; time += .55) later.push([time, 'playAGLShot', at]);
-  if (choppy) for (let time = .7; time < BATTLE; time += 2) later.push([time, 'radio', 'RadioSquelch_open'], [time + 1, 'radio', 'RadioSquelch_close']);
+  for (let time = .03; time < BATTLE; time += .0667) later.push([time, 'playCramFire', at]);
   const burst = (from, shots, gap, wait, vol) => { for (let time = random() * from; time < BATTLE; time += wait()) for (let i = 0; i < shots; i++) later.push([time + i * gap, 'playEnemyMG', vol]); };
   for (let i = 0; i < 6; i++) {
     for (let time = random() * 3; time < BATTLE; time += 3.5 + random() * 1.6) later.push([time, 'playEnemyCannon', .62], [time + .8, 'playImpactExplosion', .58]);
@@ -157,7 +154,7 @@ async function replay({ events, seconds, seed }) {
   const step = time => {
     const from = clock();
     for (const [key, timer] of [...timers]) if (timer.at <= now() + 1e-6 && timers.delete(key)) timer.run();
-    while (queue.length && queue[0][0] <= time + 1e-9) { const [, call, ...rest] = queue.shift(); if (call === 'radio') lib.play(...rest); else audio[call](...rest); }
+    while (queue.length && queue[0][0] <= time + 1e-9) { const [, call, ...rest] = queue.shift(); audio[call](...rest); }
     const took = clock() - from;
     spent += took; worst = Math.max(worst, took);
   };
@@ -233,14 +230,6 @@ try {
     expect(mean('over') <= most[device][name], `${device} ${name}: 한계를 넘은 시간 ${mean('over').toFixed(0)}ms가 상한 ${most[device][name]}ms를 넘는다`);
     for (const own of OWN) expect(own.startsWith('Flame') || !refused[own + ' 자리'], `${device} ${name}: ${own}이 자리가 없어 ${refused[own + ' 자리']}번 빠진다`);
     for (const [pair, value] of Object.entries(pushed)) { const [by, , gone] = pair.split(' '); expect(!OWN.includes(gone) || OWN.includes(by), `${device} ${name}: ${gone}이 ${by}에 ${value}번 밀려난다`); }
-  }
-  for (const [device, kind] of Object.entries(devices).slice(0, 2)) for (const [name, list] of [['처음 끼운 다섯 문', five], ['잔해로 여는 다섯 문', later]]) {
-    const runs = await Promise.all([1, 2, 3, 4].map(seed => measure(battle(['주포(세 발 일제사격)', ...list], seed, true), BATTLE, kind, seed)));
-    const total = (key, sound) => runs.reduce((sum, run) => sum + (run[key][sound] ?? 0), 0);
-    const must = [...OWN.filter(own => !own.startsWith('Flame')), 'RadioSquelch_open', 'RadioSquelch_close'].filter(sound => total('wanted', sound));
-    console.log(`\n## 호위전차가 끊어 쏘고 무전이 열리는 전투 · ${device} · 주포와 ${name}\n난 소리/부른 소리: ${[...must, 'EscortHmgShot', 'EscortAGLShot', 'EscortCannon', 'EscortImpact', ...['Cram', 'Kashtan'].flatMap(gun => ['_start', '_loop', '_end'].map(part => 'Escort' + gun + 'Fire' + part))].map(sound => `${sound} ${total('heard', sound)}/${total('wanted', sound)}`).join(' · ')}`);
-    for (const sound of must) expect(!total('refused', sound + ' 자리'), `${device} ${name}: 호위전차가 끊어 쏘면 ${sound}이 자리가 없어 ${total('refused', sound + ' 자리')}번 빠진다`);
-    for (const gun of ['CramFire', 'KashtanFire', 'EscortCramFire', 'EscortKashtanFire']) { const [start, loop] = ['_start', '_loop'].map(part => total('heard', gun + part)); expect(loop <= start, `${device} ${name}: ${gun} 시작음 ${start}번에 반복음이 ${loop}번 나서 ${loop - start}번은 반복음만 난다`); }
   }
 } finally { await browser.close(); server.close(); }
 console.log(wrong.length ? '\n실패 ' + wrong.length + '\n' + wrong.join('\n') : '\n통과');

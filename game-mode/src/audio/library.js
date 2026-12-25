@@ -7,8 +7,6 @@ import { MAX_EFFECT_SOURCES as MAX_VOICES_ALL } from './polyphony.js';
 const MAX_IDLE_CONTROLS = 8;
 // 꼬리가 길어 자리가 금방 차는 소리. 자리가 없으면 새 소리를 버리지 않고 먼저 난 소리의 꼬리를 줄인다.
 export const EVERY_SHOT = new Set(['CannonBlast', 'ImpactExplosion_strong', 'ImpactExplosion_weak', 'RodImpact', 'MissileLaunch', 'BuildingCollapse_low', 'BuildingCollapse_tall']);
-/** 우리 소리는 밀어내지 않고, 순위가 더 낮은 소리만 줄여 자리를 얻는 소리. 순위를 1로 올리면 갈래의 자리를 채워 우리 포탄의 착탄음이 빠진다. */
-const ROOM = new Set(['EnemyCannon']);
 
 // 터치 기기는 소리마다 변주 하나만 푼다. 163개를 모두 풀면 아이폰 설정 WebKit의 탭이 385MB를 더 쓴다.
 const touch = deviceTier() !== 'desktop';
@@ -180,9 +178,8 @@ export class SoundLibrary {
     return result;
   }
 
-  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority`, 상한이 `voices` 다.
-   *  소리가 시작되면 `hold.src` 에 재생원을 적는다. `after` 는 앞서 난 재생원이고, 그 소리는 끝까지 나면서 자리만 새 소리에 넘긴다. */
-  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2, voices, hold, after } = {}) {
+  /** 한 번 재생. 풀린 파일이 없거나 소리가 꺼져 있으면 false. `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, 그때의 순위가 `priority`, 상한이 `voices` 다. */
+  play(name, { gain = 1, at = null, rate = 1, delay = 0, bus = this.owner.master, as = name, priority: rank = 2, voices } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx;
     if (!def || !ctx || !bus || !this.has(name) || ctx.state !== 'running') return false;
@@ -201,8 +198,7 @@ export class SoundLibrary {
         if (!victim) return true;
       }
     }
-    if (after) this._handOver(after);
-    if (polyphony && (priority === 1 || EVERY_SHOT.has(as) || ROOM.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
+    if (polyphony && (priority === 1 || EVERY_SHOT.has(as)) && !polyphony.cooling(as, ctx.currentTime + delay)) this._makeRoom(as, def);
     const sound = polyphony?.permit(as, ctx.currentTime + delay, 1, voices ?? def.maxVoices);
     if (polyphony && !sound) return true; // 상한에 닿으면 합성음으로도 우회하지 않는다.
     polyphony?.prepare(ctx);
@@ -225,7 +221,6 @@ export class SoundLibrary {
     list.push(voice);
     this.voices.set(as, list);
     this._effects.add(src);
-    if (hold) hold.src = src;
     return true;
   }
 
@@ -314,7 +309,7 @@ export class SoundLibrary {
     for (const src of this._effects) this._stopNow(src);
   }
 
-  /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발, 무전음이라 적의 소리가 먼저 빠진다.
+  /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발이라 적의 소리가 먼저 빠진다.
    *  EVERY_SHOT은 밀어낼 소리가 없으면 같은 이름의 앞 소리를 줄이고, 다른 소리는 자기 앞 소리를 자르지 않는다. */
   _makeRoom(name, def) {
     const polyphony = this.owner.polyphony, group = polyphony.sounds.get(name).group, every = EVERY_SHOT.has(name);
@@ -329,12 +324,6 @@ export class SoundLibrary {
     }
     // 잦아드는 소리까지 자리를 모두 채웠으면 가장 먼저 줄기 시작한 소리를 끊는다.
     if (polyphony.full) this._stopNow(this._fading.values().next().value);
-  }
-
-  /** 이어지는 소리에 자리를 넘긴다. 앞 소리는 줄이지 않고 여분 자리에서 끝까지 난다. */
-  _handOver(src) {
-    const slot = this.owner.polyphony?.leave(src);
-    if (slot) this._removeVoice(slot.voice);
   }
 
   _weakest(priority, group) {
@@ -354,14 +343,13 @@ export class SoundLibrary {
   }
 
   /** 이음매 없는 반복음. 반환값으로 음량·속도를 바꾸고 멈춘다. 파일이 없으면 null. bus 로 연결할 모선을 고른다(기본은 효과음 모선).
-   *  `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이고, `after` 는 자리를 넘겨줄 앞 소리의 재생원이다.
+   *  `as` 는 같은 파일을 쓰되 동시 재생 수를 따로 세는 이름이다.
    *  m4a 는 앞뒤에 빈 구간이 붙을 수 있으므로 AudioBuffer 로 푼 뒤 loopStart·loopEnd 를 sounds.json 의 정확한 길이로 맞춘다. */
-  loop(name, { gain = 1, rate = 1, bus = null, fadeIn = 0.08, fadeOut = 0.12, as = name, after } = {}) {
+  loop(name, { gain = 1, rate = 1, bus = null, fadeIn = 0.08, fadeOut = 0.12, as = name } = {}) {
     const def = this.defs.get(name);
     const ctx = this.owner.ctx, out = bus ?? this.owner.master;
     if (!def || !ctx || !out || !this.has(name)) return null;
     const polyphony = name === 'LoFiBGM' ? undefined : this.owner.polyphony;
-    if (after) this._handOver(after);
     if (polyphony && as === name && def.priority === 1 && !polyphony.cooling(as, ctx.currentTime)) this._makeRoom(as, def);
     const sound = polyphony?.permit(as, ctx.currentTime, 1, def.maxVoices);
     if (polyphony && !sound) return null;

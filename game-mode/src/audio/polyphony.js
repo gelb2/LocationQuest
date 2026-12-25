@@ -11,7 +11,7 @@ const families = {
   // 호위전차의 포성과 착탄음은 우리 전차 주포의 자리를 쓰지 않는다. 함께 쓰면 주포의 울림이 잘리고 0.05초 안에 겹친 발은 빠진다.
   ally: [6, 'EscortCannon EscortImpact'],
   // 호위전차의 총이 먼저 난 작은 소리로 우리 총의 간격과 자리를 쓰면 우리 총소리가 빠진다. 전체 상한에도 이 7자리를 더해 두었다.
-  allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_start EscortKashtanFire_loop EscortKashtanFire_end EscortCramFire_start EscortCramFire_loop EscortCramFire_end'],
+  allyGun: [7, 'EscortHmgShot EscortAGLShot EscortKashtanFire_loop EscortCramFire_loop'],
   // 공중폭발은 연사음과 자리를 다투지 않는다.
   burst: [6, 'AirburstMlrs FlakBurst'],
   // 처음 끼운 다섯 문이 함께 쏘면 중기관총 4, 유탄발사기 3, 화염방사기 7, 연사 반복음 2로 열여섯 자리를 쓴다.
@@ -90,7 +90,7 @@ export class Polyphony {
       this.active--;
       slot.sound.active--;
       slot.sound.group.active--;
-      return slot;
+      return;
     }
   }
 

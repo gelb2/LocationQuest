@@ -58,8 +58,7 @@ async function setup(t) {
   });
   Object.assign(audio.lib, {
     has: () => true,
-    // 소리가 시작되면 재생원을 `hold`에 적는 것까지 소리 모음과 같다.
-    play(name, options) { played.push(name); plays.push({ name, ...options }); if (options?.hold) options.hold.src = {}; return true; },
+    play(name, options) { played.push(name); plays.push({ name, ...options }); return true; },
     stopEffects() { releases++; },
     loop(name, options) {
       const handle = {
@@ -548,26 +547,6 @@ test('연사 반복음의 자리가 없으면 다음 발에서 다시 걸고, �
   assert.deepEqual(active(), []);
 });
 
-test('자리가 없어 시작음을 내지 못한 연사는 반복음만 갑자기 내지 않고, 시작음이 난 뒤에 반복음을 잇는다', async t => {
-  const { audio, tick, active, loops, played } = await setup(t), at = { x: 3, y: 0, z: 1 }, { play, loop } = audio.lib;
-  let full = true;
-  const after = [];
-  audio.lib.play = (name, options) => { if (full) return true; after.push([name, options.after]); return play(name, options); };
-  audio.lib.loop = (name, options) => { after.push([name, options.after]); return Object.assign(loop(name, options), { src: 'loop' }); };
-  for (let ms = 0; ms < 600; ms += 60) { audio.playCramFire(at); tick(60); }
-  assert.deepEqual([played, active()], [[], []]);
-  tick(400);
-  assert.deepEqual(played, [], '한 번도 나지 않은 연사는 꼬리음도 내지 않는다');
-  audio.playCramFire(at); tick(60);
-  full = false;
-  for (let ms = 0; ms < 300; ms += 60) { audio.playCramFire(at); tick(60); }
-  assert.deepEqual([played, loops.length], [['CramFire_start'], 1]);
-  tick(400);
-  assert.deepEqual(played, ['CramFire_start', 'CramFire_end']);
-  // 반복음은 시작음의 자리를, 꼬리음은 반복음의 자리를 이어받는다.
-  assert.deepEqual(after.map(([name, source]) => [name, typeof source]), [['CramFire_start', 'undefined'], ['CramFire_loop', 'object'], ['CramFire_end', 'string']]);
-});
-
 test('호위전차의 연사음은 우리 전차와 따로 이어지고 포구를 따라가며, 한쪽이 멈추면 그쪽만 끝난다', async t => {
   const { audio, tick, active, plays } = await setup(t);
   const at = { x: 40, y: 3, z: 0 };
@@ -581,18 +560,6 @@ test('호위전차의 연사음은 우리 전차와 따로 이어지고 포구�
   assert.deepEqual(active(), [own]);
   assert.deepEqual(plays.filter(each => each.name === 'CramFire_end').map(each => each.at.x), [44]);
   assert.deepEqual(plays.filter(each => each.name === 'CramFire_start').map(each => Boolean(each.at)), [false, true]);
-});
-
-test('호위전차의 연사 시작음과 꼬리음은 우리 것과 이름을 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄어든다', async t => {
-  const { audio, plays, tick } = await setup(t), at = { x: 3, y: 0, z: 1 };
-  for (const name of ['CramFire', 'KashtanFire']) {
-    plays.length = 0;
-    audio.playBurst(name); audio.playBurst(name, at);
-    tick(500);
-    const [ours, theirs] = [plays.filter(play => !play.at), plays.filter(play => play.at)];
-    assert.deepEqual(ours.map(play => [play.name, play.as]), [[name + '_start', undefined], [name + '_end', undefined]]);
-    assert.deepEqual(theirs.map(play => [play.name, play.as, play.priority]), [[name + '_start', 'Escort' + name + '_start', 5], [name + '_end', 'Escort' + name + '_end', 5]]);
-  }
 });
 
 test('호위전차의 포성과 착탄음은 주포와 같은 길에서 크기만 줄여 내고, 우리 주포의 크기는 그대로다', async t => {

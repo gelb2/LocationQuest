@@ -226,7 +226,7 @@ class GameAudio extends HeavyTankAudio {
   playAutocannonShot(at) { if (!this._file('AutocannonShot', { at })) super.playAutocannonShot(); }
   playGatlingShot(at) { if (!this._file('GatlingShot', { at })) super.playGatlingShot(); }
   playHmgShot(at) { if (!this._file('HmgShot', escortGun('HmgShot', at))) this.playAutocannonShot(at); }
-  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.35초 동안 다음 발이 없으면 꼬리음. 셋은 자리 하나를 이어 쓴다. 파일이 없으면 원본처럼 한 발씩 낸다.
+  /** 연사 무기. 한 발마다 부른다: 첫 발에 시작음, 0.14초 뒤부터 반복음, 0.35초 동안 다음 발이 없으면 꼬리음. 파일이 없으면 원본처럼 한 발씩 낸다.
    *  `at`은 호위전차의 포구다. 우리 전차의 연사와 따로 세고, 쏘는 동안 그 자리에서 들린다. */
   playBurst(name, at) {
     if (!this._canPlay) return;
@@ -235,31 +235,26 @@ class GameAudio extends HeavyTankAudio {
     let burst = this._bursts[key];
     if (!burst) {
       burst = this._bursts[key] = { at: at && { x: 0, y: 0, z: 0 } };
+      this._file(name + '_start', { at });
+      burst.wait = setTimeout(() => {
+        burst.due = true;
+        if (this._bursts[key] === burst) this._burstLoop(name, key, burst);
+      }, 140);
       watchQuiet(burst, 350, () => {
         clearTimeout(burst.wait);
         burst.loop?.stop();
         delete this._bursts[key];
-        if (burst.src !== undefined) this._file(name + '_end', { ...escortGun(name + '_end', burst.at), after: burst.loop?.src });
+        this._file(name + '_end', { at: burst.at });
       });
     }
     if (at) { burst.at.x = at.x; burst.at.y = at.y; burst.at.z = at.z; burst.loop?.place(burst.at); }
-    // 자리가 없어 시작음이나 반복음을 내지 못했으면 다음 발에서 다시 낸다. 시작음 없이 반복음만 나지 않는다.
-    if (burst.src === undefined) this._burstStart(name, key, burst);
-    else if (burst.due && !burst.loop) this._burstLoop(name, key, burst);
+    // 자리가 없어 반복음을 걸지 못했으면 다음 발에서 다시 건다.
+    if (burst.due && !burst.loop) this._burstLoop(name, key, burst);
     burst.lastAudio = performance.now();
-  }
-  /** 시작음이 나면 재생원이 `burst.src` 에 적힌다. 파일이 없으면 null 로 두고 반복음부터 낸다. */
-  _burstStart(name, key, burst) {
-    if (!this._file(name + '_start', { ...escortGun(name + '_start', burst.at), hold: burst })) burst.src = null;
-    if (burst.src === undefined) return;
-    burst.wait = setTimeout(() => {
-      burst.due = true;
-      if (this._bursts[key] === burst) this._burstLoop(name, key, burst);
-    }, 140);
   }
   _burstLoop(name, key, burst) {
     if (!this._canPlay) return;
-    burst.loop = this.lib.loop(name + '_loop', { fadeIn: 0.008, fadeOut: 0.013, as: key + '_loop', after: burst.src });
+    burst.loop = this.lib.loop(name + '_loop', { fadeIn: 0.008, fadeOut: 0.013, as: key + '_loop' });
     if (burst.at) burst.loop?.place(burst.at);
   }
   playKashtanFire(at) { this.playBurst('KashtanFire', at); }
