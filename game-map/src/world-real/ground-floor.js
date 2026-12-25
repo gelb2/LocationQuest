@@ -102,6 +102,19 @@ export function doorSpot(walls, middle, ground, half, high, roofY) {
   }
 }
 
+/** 문 자리: 설정의 자리에서 가까운 곳, 길 쪽 벽, 이웃에 막히지 않은 나머지 벽 순서로 땅에 닿는 곳을 찾는다. 처마나 아치가 지붕에 걸리면 `plain` 으로 보통 문을 낸다. */
+export function placeDoor(item, front, fronts, type, at, seed, { ground, built, faced }) {
+  const roofY = item.baseY + item.heightM, middle = wall => wall.length * (wall === front && Number.isFinite(at) ? at : .25 + seed % 50 / 100);
+  const others = () => item.ring.slice(1).map((end, k) => wallFrame(item.ring[k], end)).filter(wall => wall.length >= 2.6 && !faced(wall) && !built(wall.x(wall.length / 2, .8), wall.z(wall.length / 2, .8)));
+  const [half, high] = { canopy: [1.5, 3.12], shutter: [1.8, 2.9], arch: [1.23, 3.65] }[type] ?? [1.23, 2.75];
+  for (const walls of [() => [front], () => fronts.map(({ wall }) => wall), others]) {
+    const list = walls(), spot = doorSpot(list, middle, ground, half, high, roofY);
+    if (spot) return spot;
+    const plain = high > 2.75 && doorSpot(list, middle, ground, 1.23, 2.75, roofY);
+    if (plain) return { ...plain, plain };
+  }
+}
+
 /** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. */
 function roughTrim(shader) {
   shader.vertexShader = 'varying vec3 trimAt;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntrimAt = position;');
@@ -223,18 +236,6 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
       for (const [a, b] of [[0, Math.max(0, middle - 1.2)], [Math.min(wall.length, middle + 1.2), wall.length]]) if (b - a > .6) fence(wall, a, b);
     }
   };
-  /** 문 자리: 설정의 자리에서 가까운 곳, 길 쪽 벽, 이웃에 막히지 않은 나머지 벽 순서로 땅에 닿는 곳을 찾는다. 처마나 아치가 지붕에 걸리면 `plain` 으로 보통 문을 낸다. */
-  const placeDoor = (item, front, fronts, type, at, seed, roofY) => {
-    const middle = wall => wall.length * (wall === front && Number.isFinite(at) ? at : .25 + seed % 50 / 100);
-    const others = () => item.ring.slice(1).map((end, k) => wallFrame(item.ring[k], end)).filter(wall => wall.length >= 2.6 && !faced(wall) && !built(wall.x(wall.length / 2, .8), wall.z(wall.length / 2, .8)));
-    const [half, high] = { canopy: [1.5, 3.12], shutter: [1.8, 2.9], arch: [1.23, 3.65] }[type] ?? [1.23, 2.75];
-    for (const walls of [[front], fronts.map(({ wall }) => wall), others()]) {
-      const spot = doorSpot(walls, middle, ground, half, high, roofY);
-      if (spot) return spot;
-      const plain = high > 2.75 && doorSpot(walls, middle, ground, 1.23, 2.75, roofY);
-      if (plain) return { ...plain, plain };
-    }
-  };
   for (const item of buildings) {
     yield;
     ownership.id = item.id;
@@ -272,7 +273,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
         entrance(wall, 1.25, floor, seed, true);
         continue;
       }
-      const spot = placeDoor(item, front, fronts, type, anchored === front ? set.at : undefined, seed, roofY);
+      const spot = placeDoor(item, front, fronts, type, anchored === front ? set.at : undefined, seed, { ground, built, faced });
       if (!spot) continue;
       const { wall, middle, floor, plain } = spot;
       if (!plain && type !== 'auto' && type !== 'steel' && type !== 'glass') doorOfType(type, wall, middle, floor, seed, item);
