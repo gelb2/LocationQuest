@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { drivingLines, openRails } from './mapped/bridge-details.js';
+import { clearDecks, deckThickness, deckUndersides, drivingLines, openRails } from './mapped/bridge-details.js';
 import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { plainPiers } from './world-real/bridge-supports.js';
@@ -83,4 +83,14 @@ test('다리로 이어지는 차도 앞의 난간만 열고, 밑을 지나는 �
   const joined = openRails(deck, [long], drivingLines([{ role: 'service', widthM: 4, centerlines: [[[20, -30], [20, 5]]] }]));
   assert.deepEqual(joined.map(({ start, end }) => [start[0], end[0]]), [[0, 17.5], [22.5, 40]]);
   assert.ok(joined.every(({ posts }) => posts.length === 1), '빈 자리의 기둥은 세우지 않는다');
+});
+
+test('다리 상판을 뚫는 나무는 밑면 높이로 가린다', () => {
+  const ring = [[0, 0], [40, 0], [40, 10], [0, 10], [0, 0]], under = deckUndersides([{ ring, holes: [], deckY: 10 }, { ring, holes: [], deckY: 14 }, { ring, holes: [] }]);
+  assert.ok(Math.abs(under(20, 5) - (10 - deckThickness)) < 1e-9);
+  assert.equal(under(20, 11), undefined);
+  assert.equal(deckUndersides([])(0, 0), undefined);
+  const rows = [{ x: 20, z: 5, y: 1, height: 9 }, { x: 20, z: 5, y: 1, height: 7 }, { x: 20, z: 12, y: 1, height: 9 }];
+  clearDecks(rows, () => undefined, under);
+  assert.deepEqual(rows.map(row => [row.z, row.height]), [[5, 7], [12, 9]]);
 });

@@ -190,6 +190,16 @@ Use only values verified against source data as real-world values. Rendering val
 | Distant terrain | Elevation grids for terrain tiles, with Copernicus GLO-30 beyond the tiles. ESA WorldCover 2021 land cover classes. Water, lawns, road surfaces, parking lots, and building footprints and heights from the tiles | Colors by land cover class and feature, patches of forest texture, shadows around tall buildings, and brightness of ground that receives shadows (0.62×). The smallest rectangular box that encloses each building footprint, plus wall and roof colors |
 | Lighting | Use the sun’s elevation, calculated from the current time in Gwangju, to select morning, midday, sunset, or night | Light color, sky, and fog for each time of day |
 
+### Han River Banks
+
+The Han River water surface is Seoul's stream outline (`streams/water/434`) minus the areas OpenStreetMap records as land. Seoul's outline covers everything between the levees, so water covered the Hangang parks, Bamseom, Nodeulseom, and Seonyudo. The OpenStreetMap Han River relations (152336, 3769500), which correct this during the tile build, were missing ways in the downloaded extract and were dropped whole. On 2026-12-25 the [tool](../../game-map/tools/geography/han_banks.py) corrected 79 tiles and exposed 74 areas of land, 348.1ha in total. The Han River went from 3,804.8ha to 3,456.8ha.
+
+- **Shoreline.** Follow the OpenStreetMap shoreline. Strips narrower than 6m and areas smaller than 500㎡ stay water. Areas that satellite land cover (ESA WorldCover 2021) classes as more than half water also stay water (15 areas, 7.2ha, the largest 1.9ha).
+- **Restored features.** The exposed land gained 252 surveyed road surfaces, 168 green areas, 15.7km of roadways, and 56.8km of footpaths and cycleways as new entries. Existing entries, ground heights, the Han River water level, and bridge decks are unchanged.
+- **Tank routes.** Restored roads carry `~bank:` in their id. The map draws them, and the [tank road network](../../design/BATTLE-CANON.md#목적지와-경유지) leaves them out. Including them changes the links at the north end of Hannam Bridge and lengthens the Gangnam–Itaewon leg of the long route by 454m. [Test](../../game-map/src/battle-argos-navigation.test.js)
+- **Dropped relations.** The tile build prints the name of each relation it drops for missing ways and the number of missing ways. The build stops if it would drop a water relation with 400m or more of shoreline in one tile. List relations corrected by another tool under `patchedWater` in the [city list](../../game-map/geodata/cities.json), with the relation number and the tool name.
+- **Rebuilding.** After rebuilding Han River tiles, run `han_banks.py <.osm.pbf containing Seoul> <digital map folder>`. Then rebuild the [distant Han River](../../game-map/tools/build-han-distance.mjs), the [distant ground picture](../../game-map/tools/geography/build_far_ground.py), the bridge list, the missing pavement, and the road network, in that order.
+
 ### Viaducts and Bridges
 
 The [build tool](../../game-map/tools/geography/viaducts.py) writes the viaducts and bridges of Seoul's tiles to [per-tile files](../../game-map/src/world-real/viaducts/). When the map opens a tile, it loads that tile's file and builds the [decks and piers](../../game-map/src/world-real/viaducts.js). The tile's layer files and hashes stay the same. For a new zone, run `viaducts.py --zone <구역>`. Step 4 of the [automatic building factory](../../game-map/tools/factory/README.md) runs the same command. To rebuild every tile on the map, run `viaducts.py --all`.
@@ -205,7 +215,7 @@ For each item, if a source has no value, use the next one. The ledger (`seoul/fa
 - Interpolate road heights through the spot heights and keep the longitudinal slope below 6%. An end that meets a road off the bridge comes down to the ground. The ground over water takes the height of the banks on both sides.
 - Do not use 30m satellite surface elevation (Copernicus). On 110 road sections with spot heights, the mean error of the satellite values was 6.1m for layer 1 and 9.6m for layer 2, larger than the 4.1m and 4.7m errors of the default values.
 - Piers stand 32m apart and shift up to 8m to avoid buildings and roadways. One pier supports both directions where they adjoin. Two columns support a deck wider than 24m.
-- Do not paint an elevated road on the ground. Do not draw streetlights, utility poles, or trees that touch a deck.
+- Do not paint an elevated road on the ground. Do not draw streetlights, utility poles, or trees that touch a deck. This applies to viaduct and bridge decks alike.
 - The ledger lists every bridge in the source data as one of `세움` (built), `이미 있음` (already present), `철로 층` (rail layer), `다리 아님` (not a bridge), `지도 밖` (outside the map), or `빠짐` (missing). If any is `빠짐`, the exit code is 1 and check D1 of the factory fails.
 
 ## Which Sources Take Priority
