@@ -110,3 +110,26 @@ test('전투에 화면을 넘긴 동안에는 휠이 지도 시점을 움직이�
   assert.equal(view.camera.fov, 50);
   view.dispose();
 });
+
+test('높고 낮은 건물이 빽빽한 거리 어디서든 확대는 물러나지 않고, 축소는 440m까지 물러난다', () => {
+  let seed = 5;
+  const random = () => { seed = seed + 0x6D2B79F5 | 0; let v = Math.imul(seed ^ seed >>> 15, 1 | seed); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 4294967296; };
+  for (let street = 0; street < 150; street++) {
+    const roofs = Array.from({ length: 14 }, () => {
+      const x = random() * 160 - 80, z = random() * 160 - 80;
+      return box(x, z, x + 6 + random() * 34, z + 6 + random() * 34, 15 + (random() < .3 ? 60 + random() * 400 : 4 + random() * 40));
+    });
+    const turn = random() * Math.PI * 2, tilt = .3 + random() * 1.1, far = 40 + random() * 300;
+    const { view, wheel, away, roofAt } = amongRoofs(roofs, [Math.sin(tilt) * Math.cos(turn) * far, 12.4 + Math.cos(tilt) * far, Math.sin(tilt) * Math.sin(turn) * far]);
+    wheel(-240, 1);
+    for (let i = 0, was = away(); i < 50; i++, was = away()) {
+      wheel(-240, 1);
+      assert.ok(away() < was + 3, `${street}번 거리에서 확대했는데 ${was}m에서 ${away()}m로 물러났다`);
+    }
+    wheel(240, 90);
+    const { x, y, z } = view.camera.position;
+    assert.ok(away() > 439, `${street}번 거리에서 ${away()}m까지만 축소된다`);
+    assert.ok(y > roofAt(x, z), `${street}번 거리에서 눈이 건물 속에 있다`);
+    view.dispose();
+  }
+});
