@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
-export function battleStage({ world, tiles, signal, reduced, prepare, ground, cameras, flight, light, warm, veil, hold, models, session, spots, warmth, starts }) {
+export function battleStage({ world, tiles, signal, prepare, ground, cameras, flight, light, warm, veil, hold, models, session, spots, warmth, starts }) {
   const untilReady = waitWithShelf(tiles.shelf), place = new Vector3(), above = { position: new Vector3(), fov: 48 };
   /** 하늘에서 내려앉는다. 막이 걷힌 뒤 전차 뒤 150m에서 전투 시점까지 두 번에 나눠 내려간다. */
   async function descend(start, focus) {
@@ -80,8 +80,6 @@ export function battleStage({ world, tiles, signal, reduced, prepare, ground, ca
       try {
         await haltable(async (progress, until) => {
           let reached;
-          // 먼 땅과 한강, 명소는 지도를 처음 갱신할 때 받기 시작한다. 준비가 끝난 뒤에 받으면 투입할 때 그 셰이더를 엮는다.
-          world.update(0, cameras.camera, reduced, cameras.target, false);
           await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, true);
           performance.mark('전투 출발지 조각 준비');
           // 전투를 만드는 일은 대부분 소리와 모형을 기다린다. 그동안 첫 시야의 조각을 짓는다.

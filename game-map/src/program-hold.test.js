@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import * as THREE from 'three';
-import { battleStage } from './battle/on-map/stage.js';
 import { battlePresence } from './battle/presence.js';
 import { PointLight } from './battle/three.js';
 import { unitLayer } from './shared/unit-layers.js';
@@ -186,21 +185,6 @@ test('나오는 준비를 하는 동안만 전투의 물체와 빛을 모두 숨
   assert.equal(foes.visible, true, '준비가 끊겨도 되돌린다');
   previewLights(false);
   assert.deepEqual([lights.visible, foes.visible], [false, true]);
-});
-
-test('탐색 주소의 로딩은 먼 풍경을 받기 시작한 뒤에 전투의 셰이더를 엮는다', async t => {
-  // 먼 땅과 한강, 명소는 지도를 처음 갱신할 때 받기 시작한다. 엮는 일이 앞서면 투입할 때 그 셰이더를 엮는다.
-  const before = globalThis.document;
-  globalThis.document = Object.assign(new EventTarget(), { hidden: false, visibilityState: 'visible' });
-  t.after(() => { globalThis.document = before; });
-  const seen = [], camera = {}, target = {}, note = name => async () => { seen.push(name); };
-  const world = { update(seconds, ...view) { seen.push('먼 풍경 받기 시작'); assert.deepEqual([view[0], view[2]], [camera, target], '탐색의 카메라로 받는다'); },
-    prepareBattle: note('출발지 조각'), growBattle: async () => {}, releaseBattleView() {} };
-  const { prepare } = battleStage({ world, tiles: { battleReady: true }, cameras: { camera, target }, flight: {}, veil() {}, session: {},
-    spots: { site: () => ({ at: [0, 0] }) }, warmth: { load: note('전투 만들기'), staged: note('셰이더 엮기') } });
-  await prepare();
-  assert.ok(seen.includes('먼 풍경 받기 시작'), '먼 풍경을 받지 않고 준비를 끝냈다');
-  assert.ok(seen.indexOf('먼 풍경 받기 시작') < seen.indexOf('셰이더 엮기'), seen.join(' → '));
 });
 
 test('로딩에서 전투를 준비하면 탐색에서 걷는 사람이 처음 보일 때 셰이더를 엮지 않는다', async () => {
