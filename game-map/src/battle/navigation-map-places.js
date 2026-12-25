@@ -1,7 +1,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import districts from '../../geodata/cities/seoul/zone-names.json' with { type: 'json' };
 import { visitOrder } from './navigation-stops.js';
-import { placeName } from './copy/index.js';
+import { placeName } from '../shared/copy/index.js';
 import { fetchLayer, readJson } from '../mapped/load-scene.js';
 
 // 지점은 지역 명소·답사 목록 또는 지도 조각의 같은 이름을 가진 시설에서 가져왔다.

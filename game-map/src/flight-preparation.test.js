@@ -193,7 +193,7 @@ test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 �
   assert.match(draws[0][1].fragmentShader, /ground\.a > \.97/);
   assert.ok(draws[0][0] && draws[0][0] !== film.picture);
   assert.equal(target, film.picture);
-  const map = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
+  const map = readFileSync(new URL('./world-real/map/first-picture.js', import.meta.url), 'utf8');
   assert.match(map, /if \(!camera\.userData\.seoulFlight\) world\.film\.prepareMirror\(\);/);
 });
 
@@ -323,8 +323,8 @@ test('준비 중 시간이 끝나 추가한 일에는 프레임 하나만 예약
   assert.equal(frames.length, 0);
 });
 
-test('제출이 끝난 경우에만 화면을 열고 실패·유실·시간 초과·취소 때도 동기 객체를 회수한다', async () => {
-  for (const state of ['success', 'signaled', 'failed', 'lost', 'expired', 'aborted', 'missing']) {
+test('제출이 끝난 경우에만 화면을 열고 실패·유실·취소 때도 동기 객체를 회수한다', async () => {
+  for (const state of ['success', 'signaled', 'failed', 'lost', 'aborted', 'missing']) {
     const controller = new AbortController();
     let time = 0, deleted = 0, flushed = 0;
     const fence = {};
@@ -336,7 +336,7 @@ test('제출이 끝난 경우에만 화면을 열고 실패·유실·시간 초�
       isContextLost() { return time && state === 'lost'; },
       clientWaitSync(value, flags, wait) {
         assert.deepEqual([value, flags, wait], [fence, 0, 0]);
-        if (!time || state === 'expired') return this.TIMEOUT_EXPIRED;
+        if (!time) return this.TIMEOUT_EXPIRED;
         if (state === 'failed') return this.WAIT_FAILED;
         return state === 'signaled' ? this.ALREADY_SIGNALED : this.CONDITION_SATISFIED;
       },
@@ -345,11 +345,51 @@ test('제출이 끝난 경우에만 화면을 열고 실패·유실·시간 초�
       time += 1000;
       if (state === 'aborted') controller.abort();
       resolve();
-    }, () => time);
+    });
     if (state === 'success' || state === 'signaled') await pending;
     else await assert.rejects(pending, state === 'aborted' ? { name: 'AbortError' } : /GPU/);
     assert.equal(deleted, state === 'missing' ? 0 : 1);
     assert.equal(flushed, deleted);
+  }
+});
+
+/** `after`초 뒤에 신호가 오는 그래픽 연결. 한 장에 1초가 지난다. */
+function lateGpu(t, after) {
+  let time = 0;
+  t.mock.method(performance, 'now', () => time * 1000);
+  const gl = {
+    CONDITION_SATISFIED: 1, ALREADY_SIGNALED: 2, TIMEOUT_EXPIRED: 3, WAIT_FAILED: 4, open: 0, lost: false,
+    fenceSync() { this.open++; return {}; }, flush() {}, deleteSync() { this.open--; },
+    isContextLost() { return this.lost; },
+    clientWaitSync() { return time < after ? this.TIMEOUT_EXPIRED : this.CONDITION_SATISFIED; },
+  };
+  return { gl, second() { time++; }, get time() { return time; } };
+}
+
+test('그래픽 연결이 살아 있으면 신호가 늦어도 끝까지 기다린다', async t => {
+  const late = lateGpu(t, 200);
+  await waitForUploads(late.gl, undefined, next => { late.second(); next(); });
+  assert.equal(late.time, 200);
+  assert.equal(late.gl.open, 0);
+});
+
+test('새 결과가 없으면 끝내는 준비도 늦은 신호를 기다리는 동안은 끝내지 않는다', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const late = lateGpu(t, 200), page = Object.assign(new EventTarget(), { hidden: false });
+  const frame = next => { late.second(); t.mock.timers.tick(1000); next(); };
+  let told = 0;
+  await whileLoading(progress => waitForUploads(late.gl, undefined, frame, () => { told++; progress(); }), undefined, page);
+  assert.equal(late.time, 200);
+  assert.equal(told, 200);
+});
+
+test('늦은 신호를 기다리는 동안에도 연결이 끊기거나 취소하면 바로 실패한다', async t => {
+  for (const how of ['lost', 'aborted']) {
+    const late = lateGpu(t, Infinity), stop = new AbortController();
+    const frame = next => { late.second(); if (late.time === 60) how === 'lost' ? late.gl.lost = true : stop.abort(); next(); };
+    await assert.rejects(waitForUploads(late.gl, stop.signal, frame), how === 'lost' ? /끊겼/ : { name: 'AbortError' });
+    assert.equal(late.time, 60);
+    assert.equal(late.gl.open, 0);
   }
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dropBattle, keepBattle, returnBattle } from './mapped/kept-battle.js';
+import { dropBattle, keepBattle, returnBattle } from './battle/on-page/kept.js';
 import { reloadInFront } from './mapped/open-failure.js';
 
 const box = (store = new Map()) => ({ store, getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) });

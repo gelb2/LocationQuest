@@ -45,11 +45,14 @@ export function mountBoot() {
     counts.hidden = false;
   };
   performance.mark('첫 화면 준비 시작');
+  let lent = false;
   const boot = {
     looking: true,
     audioReady: undefined,
     get loading() { return screen.hasAttribute('data-loading'); },
     get onScreen() { return !screen.hidden; },
+    /** 탐색 지도 위에 로딩 막으로 덮여 있다. 이때 열지 못한 지도는 첫 화면이 아니라 탐색의 실패 화면으로 알린다. */
+    get lent() { return lent; },
     phase(key, count) {
       if (boot.error || !boot.loading) return;
       if (phases[key] && label.textContent !== phases[key]) label.textContent = phases[key];
@@ -57,8 +60,9 @@ export function mountBoot() {
     },
     /** 터치 기기가 첫 화면과 같은 페이지에서 전투를 만드는 동안 로딩 막을 다시 덮는다. 문구는 하나만 두고 모형과 효과음의 수를 올린다. */
     cover() {
-      const hidden = screen.hidden;
+      const hidden = screen.hidden, before = lent;
       let open = true;
+      lent ||= hidden;
       screen.hidden = false;
       gate(true);
       label.textContent = phases.battle;
@@ -70,6 +74,7 @@ export function mountBoot() {
           gate(false);
           counts.hidden = true;
           screen.hidden = hidden;
+          lent = before;
         },
       };
     },
@@ -78,7 +83,7 @@ export function mountBoot() {
       // 그림이나 음악 하나를 받지 못해도 지도와 전투는 연다.
       await Promise.all([image.decode().catch(() => {}), Promise.resolve(boot.audioReady).catch(console.error), document.fonts?.ready]);
       if (screen.hidden || !boot.looking || boot.error) return;
-      if (!scene.flyingOver || !scene.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
+      if (!scene.flyingOver || !scene.mode?.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
       if (!complete.has('models') || !complete.has('effects')) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
       performance.mark('서울 비행 첫 장면');
       if (!posterOnly) {

@@ -10,7 +10,7 @@ const stubs = new Map(Object.entries({
   '/tank/hull.js': 'export const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } };',
   '/enemies/assets.js': 'export const enemies = [];',
   '/tank/modules.js': 'export const weaponModules = [];',
-  '/weapons/guns.js': 'export function fireTurretMissilePod() {}',
+  '/weapons/guns.js': 'export function fireTurretMissilePod() {} export const podTarget = () => null;',
   '/field/hook.js': 'export const field = {};',
   '/navigation-pilot.js': 'export const navigationPilot = () => ({});',
 }).map(([end, source]) => [end, url(source)]));
@@ -26,7 +26,7 @@ const { tankRoot } = await import(stubs.get('/tank/hull.js'));
 fixture.deregister();
 const { clockText, loopTally, topKind, verdict } = await import('./battle/debrief.js');
 const { mountDebrief } = await import('./battle/debrief-panel.js');
-const { say, speak } = await import('./battle/copy/index.js');
+const { say, speak } = await import('./shared/copy/index.js');
 const { argosCopy } = await import('./battle/copy/argos.js');
 
 class Element extends EventTarget {
@@ -77,12 +77,12 @@ function battle() {
   };
 }
 const button = (dialog, say) => dialog.all().find(node => node.dataset.say === say);
-function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }] } = {}) {
+function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }], armory, resortie } = {}) {
   const parent = new Element(), halts = [], sorties = [];
   let closeArmory;
   const navigation = { plans, activePlan: 'long', returning, nextSortie: () => ({ plan: 'short' }) };
   const debrief = mountDebrief({ parent, field, navigation, halt: on => halts.push(on),
-    armory: () => new Promise(done => { closeArmory = done; }), resortie: operation => sorties.push(operation) });
+    armory: armory ?? (() => new Promise(done => { closeArmory = done; })), resortie: resortie ?? (operation => sorties.push(operation)) });
   const [dialog] = parent.children;
   return { debrief, dialog, navigation, halts, sorties, closeArmory: () => closeArmory(), parent };
 }
@@ -200,9 +200,10 @@ test('중단의 판은 고를 때까지 전투를 멈추고, 닫기는 나가고
   assert.equal(await leave, true);
   const stay = debrief.abort();
   button(dialog, '재출격').dispatchEvent(new Event('click'));
-  assert.equal(await stay, false);
   await tick();
   assert.equal(sorties.length, 1);
+  debrief.start({ fresh: true });
+  assert.equal(await stay, false, '다음 회차가 열리면 전투에 남는다');
   const gone = debrief.abort();
   debrief.stop();
   assert.equal(await gone, false, '화면이 먼저 닫히면 나가기를 다시 부르지 않는다');
@@ -234,7 +235,9 @@ test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 
   debrief.abort();
   button(dialog, '재출격').dispatchEvent(new Event('click'));
   await tick();
-  assert.equal(debrief.waiting, false, '다음 작전이 없으면 놓는다');
+  assert.ok(debrief.waiting && dialog.open, '다음 작전이 없으면 판으로 돌아온다');
+  button(dialog, '닫기').dispatchEvent(new Event('click'));
+  assert.equal(debrief.waiting, false);
   debrief.dispose();
 });
 
@@ -283,4 +286,78 @@ test('최다 전과는 표의 앞 갈래가 이기고 전과가 없으면 문장
   assert.equal(verdict(none, argosCopy().debrief), argosCopy().debrief.aborted);
   assert.equal(clockText(3 * 3600 + 5 * 60 + 9), '3:05:09');
   assert.equal(clockText(9.9), '0:09');
+});
+
+test('다음 회차를 열지 못하면 같은 판이 안내와 함께 다시 뜨고, 재출격을 또 누를 수 있다', async t => {
+  t.mock.method(console, 'error', () => {});
+  const missed = '다음 회차를 열지 못했습니다. 다시 누르세요.';
+  const press = (dialog, name) => button(dialog, name).dispatchEvent(new Event('click'));
+  // 길을 못 찾음, 길 찾기가 거절됨, 지도가 다음 회차를 열지 못함.
+  for (const [why, nextSortie, resortie] of [['길 없음', () => undefined], ['거절', () => Promise.reject(new Error('끊김'))], ['던짐', () => { throw new Error('끊김'); }], ['지도', () => ({ plan: 'short' }), (operation, failed) => failed()]]) {
+    const game = battle(), { debrief, dialog, navigation, halts } = panel({ resortie });
+    debrief.start({ fresh: true });
+    game.kill(3, 'light');
+    lap();
+    const good = navigation.nextSortie;
+    navigation.nextSortie = nextSortie;
+    press(dialog, '재출격');
+    await tick();
+    assert.ok(dialog.open && !dialog.hasAttribute('data-modal'), why);
+    assert.ok(dialog.words().includes(missed) && dialog.words().includes('신림동 도착') && dialog.words().includes('3'), why);
+    assert.deepEqual(halts, [], why);
+    navigation.nextSortie = good;
+    press(dialog, '닫기');
+    assert.equal(debrief.waiting, false, why);
+    lap();
+    assert.ok(!dialog.words().includes(missed), '새 결산에는 안내가 남지 않는다');
+    debrief.dispose();
+  }
+});
+
+test('중단의 판에서 재출격이 실패하면 다시 멈추고, 닫기는 처음처럼 나간다', async () => {
+  battle();
+  let failed;
+  const { debrief, dialog, halts, parent } = panel({ resortie: (operation, fail) => { failed = fail; } });
+  debrief.start({ fresh: true });
+  const leave = debrief.abort();
+  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  await tick();
+  assert.equal(halts.at(-1), false);
+  // 지도는 전투를 내려놓고 다시 켠 뒤에 실패를 알린다.
+  debrief.stop();
+  debrief.start();
+  failed();
+  assert.ok(dialog.open && dialog.hasAttribute('data-modal') && parent.hasAttribute('data-debrief'));
+  assert.equal(halts.at(-1), true);
+  button(dialog, '닫기').dispatchEvent(new Event('click'));
+  assert.equal(await leave, true);
+  assert.equal(halts.at(-1), false);
+  // 새 회차가 이미 달리면 늦게 온 실패로 판을 띄우지 않는다.
+  debrief.abort();
+  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  await tick();
+  debrief.stop();
+  debrief.start({ fresh: true });
+  failed();
+  assert.ok(!dialog.open && !debrief.waiting);
+  assert.equal(halts.at(-1), false);
+  debrief.dispose();
+});
+
+test('무장고를 열지 못하면 멈춘 전투를 잇고, 중단의 판은 멈춘 채 남는다', async t => {
+  t.mock.method(console, 'error', () => {});
+  for (const armory of [() => Promise.reject(new Error('끊김')), () => { throw new Error('끊김'); }]) {
+    battle();
+    const { debrief, dialog, halts } = panel({ armory });
+    debrief.start({ fresh: true });
+    lap();
+    button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
+    await tick();
+    assert.deepEqual(halts, [true, false]);
+    debrief.abort();
+    button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
+    await tick();
+    assert.equal(halts.at(-1), true);
+    debrief.dispose();
+  }
 });

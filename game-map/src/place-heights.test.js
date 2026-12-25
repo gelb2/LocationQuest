@@ -38,9 +38,10 @@ test('다른 구역으로 다시 옮기면 앞 구역의 장소는 고치지 않
 });
 
 test('지도를 열 때와 구역을 옮길 때 모두 이 높이를 쓰고, 그릴 때 바로잡는다', () => {
-  const map = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(map, /place\.baseY = ground/);
+  const source = name => readFileSync(new URL('./world-real/' + name, import.meta.url), 'utf8'), map = source('map.js'), marks = source('map/marks.js');
+  assert.doesNotMatch(map + marks, /place\.baseY = ground/);
   assert.match(map, /heights\.set\(data\.places\.landmarks\)/);
-  assert.match(map, /heights\?\.set\(places\)/);
-  assert.match(map, /heights\?\.settle\(/);
+  assert.match(marks, /setPins\(next\) \{ heights\?\.set\(next\);/);
+  assert.match(marks, /settle\(\) \{ heights\?\.settle\(raised\); \}/);
+  assert.match(source('map/picture.js'), /if \(!session && !flight\.now\) marks\.settle\(\);/);
 });

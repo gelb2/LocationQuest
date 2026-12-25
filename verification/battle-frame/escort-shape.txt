@@ -1,0 +1,482 @@
+빈 자리 1 | Group HT-01 0f36cca62777  1d8fc6ceb1f9 10010  {}
+빈 자리 2 | .Group chassis 0f36cca62777  1d8fc6ceb1f9 10010  {}
+빈 자리 3 | ..Group  fedf1bc5e409  1d8fc6ceb1f9 10010  {}
+빈 자리 4 | ...Mesh  5b8fe8ab8a46 5400e43f855f 2c80b26b282d 11110  {}
+빈 자리 5 | ...Mesh  776741f4d474 cdb5de3014df 2c80b26b282d 11110  {}
+빈 자리 6 | ...Mesh  0f36cca62777 e250ed8bf8ae cbc469a2d4d6 11110  {"band":-1}
+빈 자리 7 | ...Mesh  cf07af37e52e d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+빈 자리 8 | ...Mesh  cf07af37e52e fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 9 | ...Mesh  5a121c04a13b d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+빈 자리 10 | ...Mesh  5a121c04a13b fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 11 | ...Mesh  ea1c1da062d9 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+빈 자리 12 | ...Mesh  ea1c1da062d9 fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 13 | ...Mesh  48d99aded0a3 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+빈 자리 14 | ...Mesh  48d99aded0a3 fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 15 | ...Mesh  5231ed14d534 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+빈 자리 16 | ...Mesh  5231ed14d534 fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 17 | ...Mesh  41dc5460c3bf d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+빈 자리 18 | ...Mesh  41dc5460c3bf fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 19 | ...Mesh  680edb1b7d3d 4b435330b965 3a0825c78aaa 10010  {"wheel":{"side":-1,"radius":0.38}}
+빈 자리 20 | ...Mesh  ed51d3997f4c 2ee73798a3f8 cdb296f4750c 10010  {"wheel":{"side":-1,"radius":0.42}}
+빈 자리 21 | ...Mesh  e51723b1be42 9ca922f06fa1 2c80b26b282d 10010  {}
+빈 자리 22 | ...Mesh  6a8ec0df491f 29eb176ee1b9 3ce4d3f75c02 11110  {}
+빈 자리 23 | ...Mesh  0ec97fbef6a9 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 24 | ...Mesh  289f59304ed8 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 25 | ...Mesh  9d870934e18d 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 26 | ...Mesh  be996143fb5f 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 27 | ...Mesh  5d421d843e0a 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 28 | ...Mesh  2bdf6a82d069 86f6c82e9afc 2c80b26b282d 11110  {}
+빈 자리 29 | ..Group  a447f2c70db8  1d8fc6ceb1f9 10010  {}
+빈 자리 30 | ...Mesh  d0c8819da454 5400e43f855f 2c80b26b282d 11110  {}
+빈 자리 31 | ...Mesh  e05759cc9edd cdb5de3014df 2c80b26b282d 11110  {}
+빈 자리 32 | ...Mesh  0f36cca62777 e250ed8bf8ae cbc469a2d4d6 11110  {"band":1}
+빈 자리 33 | ...Mesh  cf07af37e52e d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+빈 자리 34 | ...Mesh  cf07af37e52e fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 35 | ...Mesh  5a121c04a13b d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+빈 자리 36 | ...Mesh  5a121c04a13b fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 37 | ...Mesh  ea1c1da062d9 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+빈 자리 38 | ...Mesh  ea1c1da062d9 fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 39 | ...Mesh  48d99aded0a3 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+빈 자리 40 | ...Mesh  48d99aded0a3 fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 41 | ...Mesh  5231ed14d534 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+빈 자리 42 | ...Mesh  5231ed14d534 fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 43 | ...Mesh  41dc5460c3bf d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+빈 자리 44 | ...Mesh  41dc5460c3bf fd4796d7a605 cdb296f4750c 10010  {}
+빈 자리 45 | ...Mesh  680edb1b7d3d 4b435330b965 3a0825c78aaa 10010  {"wheel":{"side":1,"radius":0.38}}
+빈 자리 46 | ...Mesh  ed51d3997f4c 2ee73798a3f8 cdb296f4750c 10010  {"wheel":{"side":1,"radius":0.42}}
+빈 자리 47 | ...Mesh  56e40435679c 9ca922f06fa1 2c80b26b282d 10010  {}
+빈 자리 48 | ...Mesh  98cddf598022 29eb176ee1b9 3ce4d3f75c02 11110  {}
+빈 자리 49 | ...Mesh  5107753df29b 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 50 | ...Mesh  5aa6dd34cc91 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 51 | ...Mesh  a4d8c8a788f9 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 52 | ...Mesh  32250cbd2e1e 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 53 | ...Mesh  82695ead898b 0db5f14013b1 cdb296f4750c 11110  {}
+빈 자리 54 | ...Mesh  cd4d141d00e2 86f6c82e9afc 2c80b26b282d 11110  {}
+빈 자리 55 | ..Mesh shoeMesh 0f36cca62777 e255d12fc6cd eb96b6957966 11100 308c9e647499 {}
+빈 자리 56 | ..Mesh  0f36cca62777 4c090a183f45 3ce4d3f75c02 11110  {}
+빈 자리 57 | ..Mesh  3312735ad333 cc130c9c975e cdb296f4750c 11110  {}
+빈 자리 58 | ..Mesh  f7f1b845f08a 7ea540d59f62 2c80b26b282d 11110  {}
+빈 자리 59 | ..Mesh  1625568eb49b 57f5a897df49 b162de3f99f2 10010  {}
+빈 자리 60 | ..Mesh  3b5f91c3a38c 9ce28aeb22ea 2c80b26b282d 11110  {}
+빈 자리 61 | ..Mesh  630a403a26c9 0ebcd4ef564c 2c80b26b282d 11110  {}
+빈 자리 62 | ..Mesh  46c1fc46bb2c af9d3284e6c2 0ab84febc58c 10010  {}
+빈 자리 63 | ..Mesh  4f771ce06884 421fd9d2e6ed 711e05876dd0 10010  {}
+빈 자리 64 | ..Mesh  a81ebc57e208 0ebcd4ef564c 2c80b26b282d 11110  {}
+빈 자리 65 | ..Mesh  746613e6ec90 af9d3284e6c2 0ab84febc58c 10010  {}
+빈 자리 66 | ..Mesh  5a0ac170b7cd 421fd9d2e6ed 711e05876dd0 10010  {}
+빈 자리 67 | ..Mesh  b0ecaca03106 cf8db7df0e1d 2c80b26b282d 11010  {}
+빈 자리 68 | ..Mesh  029f0df666a5 cf8db7df0e1d 2c80b26b282d 11010  {}
+빈 자리 69 | ..Mesh  8dd1122fc987 e3ea523df7d1 2c80b26b282d 11110  {}
+빈 자리 70 | ..Mesh  6fb4575da65b e3ea523df7d1 2c80b26b282d 11110  {}
+빈 자리 71 | ..Mesh  2f8136871e2c e3ea523df7d1 2c80b26b282d 11110  {}
+빈 자리 72 | ..Mesh  99b0719149e7 e3ea523df7d1 2c80b26b282d 11110  {}
+빈 자리 73 | ..Mesh  55294739ad66 e3ea523df7d1 2c80b26b282d 11110  {}
+빈 자리 74 | ..Mesh  8d6b3d64e051 cec55f4b1cf4 cdb296f4750c 11110  {}
+빈 자리 75 | ..Mesh  9339e4dd65e5 92de908d67d5 2c80b26b282d 11010  {}
+빈 자리 76 | ..Mesh  6c764c2905c3 7a51bbe67561 b162de3f99f2 10010  {}
+빈 자리 77 | ..Mesh  9ce865e1d429 92de908d67d5 2c80b26b282d 11010  {}
+빈 자리 78 | ..Mesh  8fdc48a568d7 7a51bbe67561 b162de3f99f2 10010  {}
+빈 자리 79 | ..Group turretYaw 946e54fdd9d4  1d8fc6ceb1f9 10010  {}
+빈 자리 80 | ...Mesh  69ba41ef1007 c59e395d6bcd 2c80b26b282d 10010  {}
+빈 자리 81 | ...Mesh  0f36cca62777 e8cec0382086 3ce4d3f75c02 11110  {}
+빈 자리 82 | ...Mesh  c2e06ddfb74b fd1cd5b6b4de cdb296f4750c 11110  {}
+빈 자리 83 | ...Mesh  6bad5d4c2449 78d50560a927 3ce4d3f75c02 11110  {}
+빈 자리 84 | ...Mesh  a354b735a64b 23f03a42cd72 cdb296f4750c 11110  {}
+빈 자리 85 | ...Mesh  bf13d33dba29 d9c190dca488 cdb296f4750c 11110  {}
+빈 자리 86 | ...Mesh  d2d5ca51e0c4 8284b997826e cdb296f4750c 11110  {}
+빈 자리 87 | ...Mesh  287987e67482 78d50560a927 3ce4d3f75c02 11110  {}
+빈 자리 88 | ...Mesh  c0523f602183 23f03a42cd72 cdb296f4750c 11110  {}
+빈 자리 89 | ...Mesh  ab3e2014d0d9 d9c190dca488 cdb296f4750c 11110  {}
+빈 자리 90 | ...Mesh  d47cb7e5a5ab 8284b997826e cdb296f4750c 11110  {}
+빈 자리 91 | ...Mesh  9aa521bfa8f6 d30c5cff7ec6 3ce4d3f75c02 11110  {}
+빈 자리 92 | ...Mesh  25192c88b16a e4b447d45762 cdb296f4750c 11110  {}
+빈 자리 93 | ...Group ejHatchPivot f50045e88918  1d8fc6ceb1f9 10010  {}
+빈 자리 94 | ....Mesh  d86e6e93ae92 bae0a1992b2c cdb296f4750c 11110  {}
+빈 자리 95 | ...Group  0242f185d306  1d8fc6ceb1f9 10010  {}
+빈 자리 96 | ....Mesh  0f36cca62777 5c7ca91f537a cdb296f4750c 11110  {}
+빈 자리 97 | ....Mesh  da43705065c7 af0c28cc77ab 3ce4d3f75c02 11110  {}
+빈 자리 98 | ....Mesh  a00cc819c812 3c4ec9413d86 3ce4d3f75c02 11110  {}
+빈 자리 99 | ....Group  b4e79a11ac42  1d8fc6ceb1f9 10010  {}
+빈 자리 100 | .....Mesh  0f36cca62777 25db395250c6 cdb296f4750c 11110  {}
+빈 자리 101 | .....Mesh  0c2ae39b0aeb 760a87aead45 3ce4d3f75c02 11110  {}
+빈 자리 102 | .....Mesh  1f36cb2bb99b 54ec0750a92c 2c80b26b282d 10010  {}
+빈 자리 103 | .....Mesh  9c1528f878f7 52406a88f104 3a0825c78aaa 10010  {}
+빈 자리 104 | .....Mesh  64297d395a6f 3679a944af2b 514711daa285 10010  {}
+빈 자리 105 | .....Mesh  64e37d7713e3 bd92319f5bae 2c80b26b282d 10010  {}
+빈 자리 106 | .....Mesh  64e37d7713e3 4f116d51a207 2c80b26b282d 10010  {}
+빈 자리 107 | .....Mesh  75c8d8b383e6 4f116d51a207 2c80b26b282d 10010  {}
+빈 자리 108 | .....Sprite halo 244fd3b3939b 7b31d75cacce a916f52f9901 10010  {}
+빈 자리 109 | ...Mesh  b527dc2b396e 4138ca12a8ff 3ce4d3f75c02 11010  {}
+빈 자리 110 | ...Mesh  c20256744e3c 8593ec8b33bc 2c80b26b282d 10010  {}
+빈 자리 111 | ...Mesh  11338b39e1e2 36073f6740e0 3a0825c78aaa 10010  {}
+빈 자리 112 | ...Mesh  01dabb909e97 36073f6740e0 3a0825c78aaa 10010  {}
+빈 자리 113 | ...Mesh  b11ac2f47f85 36073f6740e0 3a0825c78aaa 10010  {}
+빈 자리 114 | ...Mesh  a0b63c73ed99 e4ec3b34d0ff 2c80b26b282d 10010  {}
+빈 자리 115 | ...Group radarRig 9c7fab25f4b2  1d8fc6ceb1f9 10010  {}
+빈 자리 116 | ....Mesh  0f36cca62777 88e95ab163a5 2c80b26b282d 11110  {}
+빈 자리 117 | ....Mesh  4f660bd7a33c 315571a0afbd cdb296f4750c 11110  {}
+빈 자리 118 | ....Mesh  938292a16a2b fa250199e218 0ab84febc58c 10010  {}
+빈 자리 119 | ...Mesh  67cae3540894 ba86949dc930 2c80b26b282d 10010  {}
+빈 자리 120 | ...Mesh  49b0988cc56f 35e4db63ba73 2c80b26b282d 10010  {}
+빈 자리 121 | ...Mesh slotRing 67a30d7aef40 d69ccb31595f d4fc9f6d737c 10010  {}
+빈 자리 122 | ...Mesh  c7870c3a9e82 787a4b9ddac5 2c80b26b282d 10010  {}
+빈 자리 123 | ...Group slotMount 3b33166ad182  1d8fc6ceb1f9 10010  {}
+빈 자리 124 | ...Group  c900876debe3  1d8fc6ceb1f9 10010  {}
+빈 자리 125 | ....Mesh  c25da3a8f108 28f9cd68d786 2c80b26b282d 10010  {}
+빈 자리 126 | ....Group auxMgHead 08f5dab67bb4  1d8fc6ceb1f9 10010  {}
+빈 자리 127 | .....Mesh  5224dcd7f7d9 106a2f179f82 3ce4d3f75c02 11110  {}
+빈 자리 128 | .....Mesh  53c6e60e23c8 f6d236e6cdfa 2c80b26b282d 11110  {}
+빈 자리 129 | .....Mesh  f3163a7a854f b680190c7f78 cdb296f4750c 11110  {}
+빈 자리 130 | .....Mesh  b2f513b27b6a 5875ec3bac9f 2c80b26b282d 11110  {}
+빈 자리 131 | .....Mesh  15d1f6a471b3 70d68a4cdeac 0ab84febc58c 10010  {}
+빈 자리 132 | .....Group mgBarrelGrp 0f36cca62777  1d8fc6ceb1f9 10010  {}
+빈 자리 133 | ......Mesh  16b9bfe41eb8 d93278d38e77 2c80b26b282d 10010  {}
+빈 자리 134 | ......Mesh  188c5245c529 225f955421d2 3a0825c78aaa 11010  {}
+빈 자리 135 | ......Mesh  bc760210fd83 7f312357feb2 2c80b26b282d 10010  {}
+빈 자리 136 | ...Group gunPitch 0543218557dd  1d8fc6ceb1f9 10010  {}
+빈 자리 137 | ....Mesh  cd94a5fbb7b9 2d0eacfc59ef 2c80b26b282d 11010  {}
+빈 자리 138 | ....Mesh  41cb06525f24 3e58442044da 2c80b26b282d 11110  {}
+빈 자리 139 | ....Group barrelGrp 01ed73aa876d  1d8fc6ceb1f9 10010  {}
+빈 자리 140 | .....Mesh  34a899d0ed06 528ab5b4bf86 3ce4d3f75c02 11110  {}
+빈 자리 141 | .....Mesh  4bef0d11ea14 28393ba843aa 8542459f06cd 10010  {}
+빈 자리 142 | .....Mesh  cbc1f3faab56 28393ba843aa 8542459f06cd 10010  {}
+빈 자리 143 | .....Mesh  671a4a9b99cb b4065ed748c1 3a0825c78aaa 11010  {}
+빈 자리 144 | .....Mesh  549ac6e1cc11 049cb65c574f 3a0825c78aaa 11010  {}
+빈 자리 145 | .....Mesh  4cad3f02baad 5b68d078c4fe 2c80b26b282d 10010  {}
+빈 자리 146 | .....Mesh  c4023394d0d4 23fa60d3a92f 2c80b26b282d 10010  {}
+빈 자리 147 | .....Mesh  fcedcf92a614 44e6fcbf71f9 3950f107f72f 10010  {}
+빈 자리 148 | .....Mesh flash ddb587d98067 bee7de9d3b69 07bd76efde14 10010  {}
+빈 자리 값 | root=object chassis=object shoeMesh=object turretYaw=object ejHatchPivot=object halo=object radarRig=object slotRing=object slotMount=object auxMgHead=object mgBarrelGrp=object gunPitch=object barrelGrp=object flash=object slotMod=object slotKind=empty recoil=0 mgRecoil=0 flashLife=0 hatchTimer=0 hatchAng=0 wheels=object shoes=object segs=object totalLen=15.809884560998611 updateShoes=function tracks=object roll=function 바퀴 16 난수 854582179 궤도 da8e32a90985
+agl 1 | Group HT-01 0f36cca62777  1d8fc6ceb1f9 10010  {}
+agl 2 | .Group chassis 0f36cca62777  1d8fc6ceb1f9 10010  {}
+agl 3 | ..Group  fedf1bc5e409  1d8fc6ceb1f9 10010  {}
+agl 4 | ...Mesh  5b8fe8ab8a46 5400e43f855f 2c80b26b282d 11110  {}
+agl 5 | ...Mesh  776741f4d474 cdb5de3014df 2c80b26b282d 11110  {}
+agl 6 | ...Mesh  0f36cca62777 e250ed8bf8ae cbc469a2d4d6 11110  {"band":-1}
+agl 7 | ...Mesh  cf07af37e52e d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+agl 8 | ...Mesh  cf07af37e52e fd4796d7a605 cdb296f4750c 10010  {}
+agl 9 | ...Mesh  5a121c04a13b d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+agl 10 | ...Mesh  5a121c04a13b fd4796d7a605 cdb296f4750c 10010  {}
+agl 11 | ...Mesh  ea1c1da062d9 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+agl 12 | ...Mesh  ea1c1da062d9 fd4796d7a605 cdb296f4750c 10010  {}
+agl 13 | ...Mesh  48d99aded0a3 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+agl 14 | ...Mesh  48d99aded0a3 fd4796d7a605 cdb296f4750c 10010  {}
+agl 15 | ...Mesh  5231ed14d534 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+agl 16 | ...Mesh  5231ed14d534 fd4796d7a605 cdb296f4750c 10010  {}
+agl 17 | ...Mesh  41dc5460c3bf d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+agl 18 | ...Mesh  41dc5460c3bf fd4796d7a605 cdb296f4750c 10010  {}
+agl 19 | ...Mesh  680edb1b7d3d 4b435330b965 3a0825c78aaa 10010  {"wheel":{"side":-1,"radius":0.38}}
+agl 20 | ...Mesh  ed51d3997f4c 2ee73798a3f8 cdb296f4750c 10010  {"wheel":{"side":-1,"radius":0.42}}
+agl 21 | ...Mesh  e51723b1be42 9ca922f06fa1 2c80b26b282d 10010  {}
+agl 22 | ...Mesh  6a8ec0df491f 29eb176ee1b9 3ce4d3f75c02 11110  {}
+agl 23 | ...Mesh  0ec97fbef6a9 0db5f14013b1 cdb296f4750c 11110  {}
+agl 24 | ...Mesh  289f59304ed8 0db5f14013b1 cdb296f4750c 11110  {}
+agl 25 | ...Mesh  9d870934e18d 0db5f14013b1 cdb296f4750c 11110  {}
+agl 26 | ...Mesh  be996143fb5f 0db5f14013b1 cdb296f4750c 11110  {}
+agl 27 | ...Mesh  5d421d843e0a 0db5f14013b1 cdb296f4750c 11110  {}
+agl 28 | ...Mesh  2bdf6a82d069 86f6c82e9afc 2c80b26b282d 11110  {}
+agl 29 | ..Group  a447f2c70db8  1d8fc6ceb1f9 10010  {}
+agl 30 | ...Mesh  d0c8819da454 5400e43f855f 2c80b26b282d 11110  {}
+agl 31 | ...Mesh  e05759cc9edd cdb5de3014df 2c80b26b282d 11110  {}
+agl 32 | ...Mesh  0f36cca62777 e250ed8bf8ae cbc469a2d4d6 11110  {"band":1}
+agl 33 | ...Mesh  cf07af37e52e d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+agl 34 | ...Mesh  cf07af37e52e fd4796d7a605 cdb296f4750c 10010  {}
+agl 35 | ...Mesh  5a121c04a13b d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+agl 36 | ...Mesh  5a121c04a13b fd4796d7a605 cdb296f4750c 10010  {}
+agl 37 | ...Mesh  ea1c1da062d9 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+agl 38 | ...Mesh  ea1c1da062d9 fd4796d7a605 cdb296f4750c 10010  {}
+agl 39 | ...Mesh  48d99aded0a3 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+agl 40 | ...Mesh  48d99aded0a3 fd4796d7a605 cdb296f4750c 10010  {}
+agl 41 | ...Mesh  5231ed14d534 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+agl 42 | ...Mesh  5231ed14d534 fd4796d7a605 cdb296f4750c 10010  {}
+agl 43 | ...Mesh  41dc5460c3bf d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+agl 44 | ...Mesh  41dc5460c3bf fd4796d7a605 cdb296f4750c 10010  {}
+agl 45 | ...Mesh  680edb1b7d3d 4b435330b965 3a0825c78aaa 10010  {"wheel":{"side":1,"radius":0.38}}
+agl 46 | ...Mesh  ed51d3997f4c 2ee73798a3f8 cdb296f4750c 10010  {"wheel":{"side":1,"radius":0.42}}
+agl 47 | ...Mesh  56e40435679c 9ca922f06fa1 2c80b26b282d 10010  {}
+agl 48 | ...Mesh  98cddf598022 29eb176ee1b9 3ce4d3f75c02 11110  {}
+agl 49 | ...Mesh  5107753df29b 0db5f14013b1 cdb296f4750c 11110  {}
+agl 50 | ...Mesh  5aa6dd34cc91 0db5f14013b1 cdb296f4750c 11110  {}
+agl 51 | ...Mesh  a4d8c8a788f9 0db5f14013b1 cdb296f4750c 11110  {}
+agl 52 | ...Mesh  32250cbd2e1e 0db5f14013b1 cdb296f4750c 11110  {}
+agl 53 | ...Mesh  82695ead898b 0db5f14013b1 cdb296f4750c 11110  {}
+agl 54 | ...Mesh  cd4d141d00e2 86f6c82e9afc 2c80b26b282d 11110  {}
+agl 55 | ..Mesh shoeMesh 0f36cca62777 e255d12fc6cd eb96b6957966 11100 308c9e647499 {}
+agl 56 | ..Mesh  0f36cca62777 4c090a183f45 3ce4d3f75c02 11110  {}
+agl 57 | ..Mesh  3312735ad333 cc130c9c975e cdb296f4750c 11110  {}
+agl 58 | ..Mesh  f7f1b845f08a 7ea540d59f62 2c80b26b282d 11110  {}
+agl 59 | ..Mesh  1625568eb49b 57f5a897df49 b162de3f99f2 10010  {}
+agl 60 | ..Mesh  3b5f91c3a38c 9ce28aeb22ea 2c80b26b282d 11110  {}
+agl 61 | ..Mesh  630a403a26c9 0ebcd4ef564c 2c80b26b282d 11110  {}
+agl 62 | ..Mesh  46c1fc46bb2c af9d3284e6c2 0ab84febc58c 10010  {}
+agl 63 | ..Mesh  4f771ce06884 421fd9d2e6ed 711e05876dd0 10010  {}
+agl 64 | ..Mesh  a81ebc57e208 0ebcd4ef564c 2c80b26b282d 11110  {}
+agl 65 | ..Mesh  746613e6ec90 af9d3284e6c2 0ab84febc58c 10010  {}
+agl 66 | ..Mesh  5a0ac170b7cd 421fd9d2e6ed 711e05876dd0 10010  {}
+agl 67 | ..Mesh  b0ecaca03106 cf8db7df0e1d 2c80b26b282d 11010  {}
+agl 68 | ..Mesh  029f0df666a5 cf8db7df0e1d 2c80b26b282d 11010  {}
+agl 69 | ..Mesh  8dd1122fc987 e3ea523df7d1 2c80b26b282d 11110  {}
+agl 70 | ..Mesh  6fb4575da65b e3ea523df7d1 2c80b26b282d 11110  {}
+agl 71 | ..Mesh  2f8136871e2c e3ea523df7d1 2c80b26b282d 11110  {}
+agl 72 | ..Mesh  99b0719149e7 e3ea523df7d1 2c80b26b282d 11110  {}
+agl 73 | ..Mesh  55294739ad66 e3ea523df7d1 2c80b26b282d 11110  {}
+agl 74 | ..Mesh  8d6b3d64e051 cec55f4b1cf4 cdb296f4750c 11110  {}
+agl 75 | ..Mesh  9339e4dd65e5 92de908d67d5 2c80b26b282d 11010  {}
+agl 76 | ..Mesh  6c764c2905c3 7a51bbe67561 b162de3f99f2 10010  {}
+agl 77 | ..Mesh  9ce865e1d429 92de908d67d5 2c80b26b282d 11010  {}
+agl 78 | ..Mesh  8fdc48a568d7 7a51bbe67561 b162de3f99f2 10010  {}
+agl 79 | ..Group turretYaw 946e54fdd9d4  1d8fc6ceb1f9 10010  {}
+agl 80 | ...Mesh  69ba41ef1007 c59e395d6bcd 2c80b26b282d 10010  {}
+agl 81 | ...Mesh  0f36cca62777 e8cec0382086 3ce4d3f75c02 11110  {}
+agl 82 | ...Mesh  c2e06ddfb74b fd1cd5b6b4de cdb296f4750c 11110  {}
+agl 83 | ...Mesh  6bad5d4c2449 78d50560a927 3ce4d3f75c02 11110  {}
+agl 84 | ...Mesh  a354b735a64b 23f03a42cd72 cdb296f4750c 11110  {}
+agl 85 | ...Mesh  bf13d33dba29 d9c190dca488 cdb296f4750c 11110  {}
+agl 86 | ...Mesh  d2d5ca51e0c4 8284b997826e cdb296f4750c 11110  {}
+agl 87 | ...Mesh  287987e67482 78d50560a927 3ce4d3f75c02 11110  {}
+agl 88 | ...Mesh  c0523f602183 23f03a42cd72 cdb296f4750c 11110  {}
+agl 89 | ...Mesh  ab3e2014d0d9 d9c190dca488 cdb296f4750c 11110  {}
+agl 90 | ...Mesh  d47cb7e5a5ab 8284b997826e cdb296f4750c 11110  {}
+agl 91 | ...Mesh  9aa521bfa8f6 d30c5cff7ec6 3ce4d3f75c02 11110  {}
+agl 92 | ...Mesh  25192c88b16a e4b447d45762 cdb296f4750c 11110  {}
+agl 93 | ...Group ejHatchPivot f50045e88918  1d8fc6ceb1f9 10010  {}
+agl 94 | ....Mesh  d86e6e93ae92 bae0a1992b2c cdb296f4750c 11110  {}
+agl 95 | ...Group  0242f185d306  1d8fc6ceb1f9 10010  {}
+agl 96 | ....Mesh  0f36cca62777 5c7ca91f537a cdb296f4750c 11110  {}
+agl 97 | ....Mesh  da43705065c7 af0c28cc77ab 3ce4d3f75c02 11110  {}
+agl 98 | ....Mesh  a00cc819c812 3c4ec9413d86 3ce4d3f75c02 11110  {}
+agl 99 | ....Group  b4e79a11ac42  1d8fc6ceb1f9 10010  {}
+agl 100 | .....Mesh  0f36cca62777 25db395250c6 cdb296f4750c 11110  {}
+agl 101 | .....Mesh  0c2ae39b0aeb 760a87aead45 3ce4d3f75c02 11110  {}
+agl 102 | .....Mesh  1f36cb2bb99b 54ec0750a92c 2c80b26b282d 10010  {}
+agl 103 | .....Mesh  9c1528f878f7 52406a88f104 3a0825c78aaa 10010  {}
+agl 104 | .....Mesh  64297d395a6f 3679a944af2b 514711daa285 10010  {}
+agl 105 | .....Mesh  64e37d7713e3 bd92319f5bae 2c80b26b282d 10010  {}
+agl 106 | .....Mesh  64e37d7713e3 4f116d51a207 2c80b26b282d 10010  {}
+agl 107 | .....Mesh  75c8d8b383e6 4f116d51a207 2c80b26b282d 10010  {}
+agl 108 | .....Sprite halo 244fd3b3939b 7b31d75cacce a916f52f9901 10010  {}
+agl 109 | ...Mesh  b527dc2b396e 4138ca12a8ff 3ce4d3f75c02 11010  {}
+agl 110 | ...Mesh  c20256744e3c 8593ec8b33bc 2c80b26b282d 10010  {}
+agl 111 | ...Mesh  11338b39e1e2 36073f6740e0 3a0825c78aaa 10010  {}
+agl 112 | ...Mesh  01dabb909e97 36073f6740e0 3a0825c78aaa 10010  {}
+agl 113 | ...Mesh  b11ac2f47f85 36073f6740e0 3a0825c78aaa 10010  {}
+agl 114 | ...Mesh  a0b63c73ed99 e4ec3b34d0ff 2c80b26b282d 10010  {}
+agl 115 | ...Group radarRig 9c7fab25f4b2  1d8fc6ceb1f9 10010  {}
+agl 116 | ....Mesh  0f36cca62777 88e95ab163a5 2c80b26b282d 11110  {}
+agl 117 | ....Mesh  4f660bd7a33c 315571a0afbd cdb296f4750c 11110  {}
+agl 118 | ....Mesh  938292a16a2b fa250199e218 0ab84febc58c 10010  {}
+agl 119 | ...Mesh  67cae3540894 ba86949dc930 2c80b26b282d 10010  {}
+agl 120 | ...Mesh  49b0988cc56f 35e4db63ba73 2c80b26b282d 10010  {}
+agl 121 | ...Mesh slotRing 67a30d7aef40 d69ccb31595f 600073e4583b 10010  {}
+agl 122 | ...Mesh  c7870c3a9e82 787a4b9ddac5 2c80b26b282d 10010  {}
+agl 123 | ...Group slotMount 3b33166ad182  1d8fc6ceb1f9 10010  {}
+agl 124 | ....Group  0f36cca62777  1d8fc6ceb1f9 10010  {"id":"agl","label":"자동 유탄발사기","head":"모형","spinPart":null,"slot":null,"barrelGrp":"모형","recoil":0,"fireCd":0,"missileCd":0,"shotParity":0,"spinBoost":0,"target":null}
+agl 125 | .....Mesh  c25da3a8f108 29c45a96661a 2c80b26b282d 11010  {}
+agl 126 | .....Group  08f5dab67bb4  1d8fc6ceb1f9 10010  {}
+agl 127 | ......Mesh  3bbfee3d2302 e0ed84c32d09 3ce4d3f75c02 11110  {}
+agl 128 | ......Mesh  1eca30a5ff6e 587ac46b6407 2c80b26b282d 11110  {}
+agl 129 | ......Mesh  209cd8c24ef8 1f4e3a15fc19 cdb296f4750c 11010  {}
+agl 130 | ......Mesh  653ae1f69724 9e62f9d3a488 2c80b26b282d 10010  {}
+agl 131 | ......Group  0f36cca62777  1d8fc6ceb1f9 10010  {}
+agl 132 | .......Mesh  5653e8c8661d 8b86db292d56 3a0825c78aaa 11010  {}
+agl 133 | .......Mesh  b055b5fba1e7 73fc7369de2f 2c80b26b282d 10010  {}
+agl 134 | .......Mesh  eb46b3b043a3 c56466546725 f9145ce791c8 10010  {}
+agl 135 | ......Mesh  8dcfed248ba2 8a6198f8906f 2c80b26b282d 11110  {}
+agl 136 | ......Mesh  8b081753a33d 2c3f1c6cdd3f 2b3d1f976c4c 10010  {}
+agl 137 | ...Group  c900876debe3  1d8fc6ceb1f9 10010  {}
+agl 138 | ....Mesh  c25da3a8f108 28f9cd68d786 2c80b26b282d 10010  {}
+agl 139 | ....Group auxMgHead 08f5dab67bb4  1d8fc6ceb1f9 10010  {}
+agl 140 | .....Mesh  5224dcd7f7d9 106a2f179f82 3ce4d3f75c02 11110  {}
+agl 141 | .....Mesh  53c6e60e23c8 f6d236e6cdfa 2c80b26b282d 11110  {}
+agl 142 | .....Mesh  f3163a7a854f b680190c7f78 cdb296f4750c 11110  {}
+agl 143 | .....Mesh  b2f513b27b6a 5875ec3bac9f 2c80b26b282d 11110  {}
+agl 144 | .....Mesh  15d1f6a471b3 70d68a4cdeac 0ab84febc58c 10010  {}
+agl 145 | .....Group mgBarrelGrp 0f36cca62777  1d8fc6ceb1f9 10010  {}
+agl 146 | ......Mesh  16b9bfe41eb8 d93278d38e77 2c80b26b282d 10010  {}
+agl 147 | ......Mesh  188c5245c529 225f955421d2 3a0825c78aaa 11010  {}
+agl 148 | ......Mesh  bc760210fd83 7f312357feb2 2c80b26b282d 10010  {}
+agl 149 | ...Group gunPitch 0543218557dd  1d8fc6ceb1f9 10010  {}
+agl 150 | ....Mesh  cd94a5fbb7b9 2d0eacfc59ef 2c80b26b282d 11010  {}
+agl 151 | ....Mesh  41cb06525f24 3e58442044da 2c80b26b282d 11110  {}
+agl 152 | ....Group barrelGrp 01ed73aa876d  1d8fc6ceb1f9 10010  {}
+agl 153 | .....Mesh  34a899d0ed06 528ab5b4bf86 3ce4d3f75c02 11110  {}
+agl 154 | .....Mesh  4bef0d11ea14 28393ba843aa 8542459f06cd 10010  {}
+agl 155 | .....Mesh  cbc1f3faab56 28393ba843aa 8542459f06cd 10010  {}
+agl 156 | .....Mesh  671a4a9b99cb b4065ed748c1 3a0825c78aaa 11010  {}
+agl 157 | .....Mesh  549ac6e1cc11 049cb65c574f 3a0825c78aaa 11010  {}
+agl 158 | .....Mesh  4cad3f02baad 5b68d078c4fe 2c80b26b282d 10010  {}
+agl 159 | .....Mesh  c4023394d0d4 23fa60d3a92f 2c80b26b282d 10010  {}
+agl 160 | .....Mesh  fcedcf92a614 44e6fcbf71f9 3950f107f72f 10010  {}
+agl 161 | .....Mesh flash ddb587d98067 bee7de9d3b69 07bd76efde14 10010  {}
+agl 값 | root=object chassis=object shoeMesh=object turretYaw=object ejHatchPivot=object halo=object radarRig=object slotRing=object slotMount=object auxMgHead=object mgBarrelGrp=object gunPitch=object barrelGrp=object flash=object slotMod=object slotKind=agl recoil=0 mgRecoil=0 flashLife=0 hatchTimer=0 hatchAng=0 wheels=object shoes=object segs=object totalLen=15.809884560998611 updateShoes=function tracks=object roll=function 바퀴 16 난수 756170870 궤도 da8e32a90985
+flamer 1 | Group HT-01 0f36cca62777  1d8fc6ceb1f9 10010  {}
+flamer 2 | .Group chassis 0f36cca62777  1d8fc6ceb1f9 10010  {}
+flamer 3 | ..Group  fedf1bc5e409  1d8fc6ceb1f9 10010  {}
+flamer 4 | ...Mesh  5b8fe8ab8a46 5400e43f855f 2c80b26b282d 11110  {}
+flamer 5 | ...Mesh  776741f4d474 cdb5de3014df 2c80b26b282d 11110  {}
+flamer 6 | ...Mesh  0f36cca62777 e250ed8bf8ae cbc469a2d4d6 11110  {"band":-1}
+flamer 7 | ...Mesh  cf07af37e52e d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+flamer 8 | ...Mesh  cf07af37e52e fd4796d7a605 cdb296f4750c 10010  {}
+flamer 9 | ...Mesh  5a121c04a13b d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+flamer 10 | ...Mesh  5a121c04a13b fd4796d7a605 cdb296f4750c 10010  {}
+flamer 11 | ...Mesh  ea1c1da062d9 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+flamer 12 | ...Mesh  ea1c1da062d9 fd4796d7a605 cdb296f4750c 10010  {}
+flamer 13 | ...Mesh  48d99aded0a3 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+flamer 14 | ...Mesh  48d99aded0a3 fd4796d7a605 cdb296f4750c 10010  {}
+flamer 15 | ...Mesh  5231ed14d534 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+flamer 16 | ...Mesh  5231ed14d534 fd4796d7a605 cdb296f4750c 10010  {}
+flamer 17 | ...Mesh  41dc5460c3bf d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":-1,"radius":0.36}}
+flamer 18 | ...Mesh  41dc5460c3bf fd4796d7a605 cdb296f4750c 10010  {}
+flamer 19 | ...Mesh  680edb1b7d3d 4b435330b965 3a0825c78aaa 10010  {"wheel":{"side":-1,"radius":0.38}}
+flamer 20 | ...Mesh  ed51d3997f4c 2ee73798a3f8 cdb296f4750c 10010  {"wheel":{"side":-1,"radius":0.42}}
+flamer 21 | ...Mesh  e51723b1be42 9ca922f06fa1 2c80b26b282d 10010  {}
+flamer 22 | ...Mesh  6a8ec0df491f 29eb176ee1b9 3ce4d3f75c02 11110  {}
+flamer 23 | ...Mesh  0ec97fbef6a9 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 24 | ...Mesh  289f59304ed8 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 25 | ...Mesh  9d870934e18d 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 26 | ...Mesh  be996143fb5f 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 27 | ...Mesh  5d421d843e0a 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 28 | ...Mesh  2bdf6a82d069 86f6c82e9afc 2c80b26b282d 11110  {}
+flamer 29 | ..Group  a447f2c70db8  1d8fc6ceb1f9 10010  {}
+flamer 30 | ...Mesh  d0c8819da454 5400e43f855f 2c80b26b282d 11110  {}
+flamer 31 | ...Mesh  e05759cc9edd cdb5de3014df 2c80b26b282d 11110  {}
+flamer 32 | ...Mesh  0f36cca62777 e250ed8bf8ae cbc469a2d4d6 11110  {"band":1}
+flamer 33 | ...Mesh  cf07af37e52e d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+flamer 34 | ...Mesh  cf07af37e52e fd4796d7a605 cdb296f4750c 10010  {}
+flamer 35 | ...Mesh  5a121c04a13b d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+flamer 36 | ...Mesh  5a121c04a13b fd4796d7a605 cdb296f4750c 10010  {}
+flamer 37 | ...Mesh  ea1c1da062d9 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+flamer 38 | ...Mesh  ea1c1da062d9 fd4796d7a605 cdb296f4750c 10010  {}
+flamer 39 | ...Mesh  48d99aded0a3 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+flamer 40 | ...Mesh  48d99aded0a3 fd4796d7a605 cdb296f4750c 10010  {}
+flamer 41 | ...Mesh  5231ed14d534 d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+flamer 42 | ...Mesh  5231ed14d534 fd4796d7a605 cdb296f4750c 10010  {}
+flamer 43 | ...Mesh  41dc5460c3bf d52d86cbd9be 2c80b26b282d 11010  {"wheel":{"side":1,"radius":0.36}}
+flamer 44 | ...Mesh  41dc5460c3bf fd4796d7a605 cdb296f4750c 10010  {}
+flamer 45 | ...Mesh  680edb1b7d3d 4b435330b965 3a0825c78aaa 10010  {"wheel":{"side":1,"radius":0.38}}
+flamer 46 | ...Mesh  ed51d3997f4c 2ee73798a3f8 cdb296f4750c 10010  {"wheel":{"side":1,"radius":0.42}}
+flamer 47 | ...Mesh  56e40435679c 9ca922f06fa1 2c80b26b282d 10010  {}
+flamer 48 | ...Mesh  98cddf598022 29eb176ee1b9 3ce4d3f75c02 11110  {}
+flamer 49 | ...Mesh  5107753df29b 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 50 | ...Mesh  5aa6dd34cc91 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 51 | ...Mesh  a4d8c8a788f9 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 52 | ...Mesh  32250cbd2e1e 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 53 | ...Mesh  82695ead898b 0db5f14013b1 cdb296f4750c 11110  {}
+flamer 54 | ...Mesh  cd4d141d00e2 86f6c82e9afc 2c80b26b282d 11110  {}
+flamer 55 | ..Mesh shoeMesh 0f36cca62777 e255d12fc6cd eb96b6957966 11100 308c9e647499 {}
+flamer 56 | ..Mesh  0f36cca62777 4c090a183f45 3ce4d3f75c02 11110  {}
+flamer 57 | ..Mesh  3312735ad333 cc130c9c975e cdb296f4750c 11110  {}
+flamer 58 | ..Mesh  f7f1b845f08a 7ea540d59f62 2c80b26b282d 11110  {}
+flamer 59 | ..Mesh  1625568eb49b 57f5a897df49 b162de3f99f2 10010  {}
+flamer 60 | ..Mesh  3b5f91c3a38c 9ce28aeb22ea 2c80b26b282d 11110  {}
+flamer 61 | ..Mesh  630a403a26c9 0ebcd4ef564c 2c80b26b282d 11110  {}
+flamer 62 | ..Mesh  46c1fc46bb2c af9d3284e6c2 0ab84febc58c 10010  {}
+flamer 63 | ..Mesh  4f771ce06884 421fd9d2e6ed 711e05876dd0 10010  {}
+flamer 64 | ..Mesh  a81ebc57e208 0ebcd4ef564c 2c80b26b282d 11110  {}
+flamer 65 | ..Mesh  746613e6ec90 af9d3284e6c2 0ab84febc58c 10010  {}
+flamer 66 | ..Mesh  5a0ac170b7cd 421fd9d2e6ed 711e05876dd0 10010  {}
+flamer 67 | ..Mesh  b0ecaca03106 cf8db7df0e1d 2c80b26b282d 11010  {}
+flamer 68 | ..Mesh  029f0df666a5 cf8db7df0e1d 2c80b26b282d 11010  {}
+flamer 69 | ..Mesh  8dd1122fc987 e3ea523df7d1 2c80b26b282d 11110  {}
+flamer 70 | ..Mesh  6fb4575da65b e3ea523df7d1 2c80b26b282d 11110  {}
+flamer 71 | ..Mesh  2f8136871e2c e3ea523df7d1 2c80b26b282d 11110  {}
+flamer 72 | ..Mesh  99b0719149e7 e3ea523df7d1 2c80b26b282d 11110  {}
+flamer 73 | ..Mesh  55294739ad66 e3ea523df7d1 2c80b26b282d 11110  {}
+flamer 74 | ..Mesh  8d6b3d64e051 cec55f4b1cf4 cdb296f4750c 11110  {}
+flamer 75 | ..Mesh  9339e4dd65e5 92de908d67d5 2c80b26b282d 11010  {}
+flamer 76 | ..Mesh  6c764c2905c3 7a51bbe67561 b162de3f99f2 10010  {}
+flamer 77 | ..Mesh  9ce865e1d429 92de908d67d5 2c80b26b282d 11010  {}
+flamer 78 | ..Mesh  8fdc48a568d7 7a51bbe67561 b162de3f99f2 10010  {}
+flamer 79 | ..Group turretYaw 946e54fdd9d4  1d8fc6ceb1f9 10010  {}
+flamer 80 | ...Mesh  69ba41ef1007 c59e395d6bcd 2c80b26b282d 10010  {}
+flamer 81 | ...Mesh  0f36cca62777 e8cec0382086 3ce4d3f75c02 11110  {}
+flamer 82 | ...Mesh  c2e06ddfb74b fd1cd5b6b4de cdb296f4750c 11110  {}
+flamer 83 | ...Mesh  6bad5d4c2449 78d50560a927 3ce4d3f75c02 11110  {}
+flamer 84 | ...Mesh  a354b735a64b 23f03a42cd72 cdb296f4750c 11110  {}
+flamer 85 | ...Mesh  bf13d33dba29 d9c190dca488 cdb296f4750c 11110  {}
+flamer 86 | ...Mesh  d2d5ca51e0c4 8284b997826e cdb296f4750c 11110  {}
+flamer 87 | ...Mesh  287987e67482 78d50560a927 3ce4d3f75c02 11110  {}
+flamer 88 | ...Mesh  c0523f602183 23f03a42cd72 cdb296f4750c 11110  {}
+flamer 89 | ...Mesh  ab3e2014d0d9 d9c190dca488 cdb296f4750c 11110  {}
+flamer 90 | ...Mesh  d47cb7e5a5ab 8284b997826e cdb296f4750c 11110  {}
+flamer 91 | ...Mesh  9aa521bfa8f6 d30c5cff7ec6 3ce4d3f75c02 11110  {}
+flamer 92 | ...Mesh  25192c88b16a e4b447d45762 cdb296f4750c 11110  {}
+flamer 93 | ...Group ejHatchPivot f50045e88918  1d8fc6ceb1f9 10010  {}
+flamer 94 | ....Mesh  d86e6e93ae92 bae0a1992b2c cdb296f4750c 11110  {}
+flamer 95 | ...Group  0242f185d306  1d8fc6ceb1f9 10010  {}
+flamer 96 | ....Mesh  0f36cca62777 5c7ca91f537a cdb296f4750c 11110  {}
+flamer 97 | ....Mesh  da43705065c7 af0c28cc77ab 3ce4d3f75c02 11110  {}
+flamer 98 | ....Mesh  a00cc819c812 3c4ec9413d86 3ce4d3f75c02 11110  {}
+flamer 99 | ....Group  b4e79a11ac42  1d8fc6ceb1f9 10010  {}
+flamer 100 | .....Mesh  0f36cca62777 25db395250c6 cdb296f4750c 11110  {}
+flamer 101 | .....Mesh  0c2ae39b0aeb 760a87aead45 3ce4d3f75c02 11110  {}
+flamer 102 | .....Mesh  1f36cb2bb99b 54ec0750a92c 2c80b26b282d 10010  {}
+flamer 103 | .....Mesh  9c1528f878f7 52406a88f104 3a0825c78aaa 10010  {}
+flamer 104 | .....Mesh  64297d395a6f 3679a944af2b 514711daa285 10010  {}
+flamer 105 | .....Mesh  64e37d7713e3 bd92319f5bae 2c80b26b282d 10010  {}
+flamer 106 | .....Mesh  64e37d7713e3 4f116d51a207 2c80b26b282d 10010  {}
+flamer 107 | .....Mesh  75c8d8b383e6 4f116d51a207 2c80b26b282d 10010  {}
+flamer 108 | .....Sprite halo 244fd3b3939b 7b31d75cacce a916f52f9901 10010  {}
+flamer 109 | ...Mesh  b527dc2b396e 4138ca12a8ff 3ce4d3f75c02 11010  {}
+flamer 110 | ...Mesh  c20256744e3c 8593ec8b33bc 2c80b26b282d 10010  {}
+flamer 111 | ...Mesh  11338b39e1e2 36073f6740e0 3a0825c78aaa 10010  {}
+flamer 112 | ...Mesh  01dabb909e97 36073f6740e0 3a0825c78aaa 10010  {}
+flamer 113 | ...Mesh  b11ac2f47f85 36073f6740e0 3a0825c78aaa 10010  {}
+flamer 114 | ...Mesh  a0b63c73ed99 e4ec3b34d0ff 2c80b26b282d 10010  {}
+flamer 115 | ...Group radarRig 9c7fab25f4b2  1d8fc6ceb1f9 10010  {}
+flamer 116 | ....Mesh  0f36cca62777 88e95ab163a5 2c80b26b282d 11110  {}
+flamer 117 | ....Mesh  4f660bd7a33c 315571a0afbd cdb296f4750c 11110  {}
+flamer 118 | ....Mesh  938292a16a2b fa250199e218 0ab84febc58c 10010  {}
+flamer 119 | ...Mesh  67cae3540894 ba86949dc930 2c80b26b282d 10010  {}
+flamer 120 | ...Mesh  49b0988cc56f 35e4db63ba73 2c80b26b282d 10010  {}
+flamer 121 | ...Mesh slotRing 67a30d7aef40 d69ccb31595f 600073e4583b 10010  {}
+flamer 122 | ...Mesh  c7870c3a9e82 787a4b9ddac5 2c80b26b282d 10010  {}
+flamer 123 | ...Group slotMount 3b33166ad182  1d8fc6ceb1f9 10010  {}
+flamer 124 | ....Group  0f36cca62777  1d8fc6ceb1f9 10010  {"id":"flamer","label":"화염방사기","head":"모형","spinPart":null,"slot":null,"fireCd":0,"missileCd":0,"shotParity":0,"spinBoost":0,"target":null}
+flamer 125 | .....Mesh  c25da3a8f108 29c45a96661a 2c80b26b282d 11010  {}
+flamer 126 | .....Group  08f5dab67bb4  1d8fc6ceb1f9 10010  {}
+flamer 127 | ......Mesh  3bbfee3d2302 b04265ec78bb 3ce4d3f75c02 11110  {}
+flamer 128 | ......Mesh  ac68c825c826 ecd3a719b9ed 2c80b26b282d 11110  {}
+flamer 129 | ......Mesh  428a55897b51 eab9ebbd7974 6c9e2cdb507d 11010  {}
+flamer 130 | ......Mesh  a99560e4e937 17b873bb23e7 6c9e2cdb507d 10010  {}
+flamer 131 | ......Mesh  14b144f11463 17b873bb23e7 6c9e2cdb507d 10010  {}
+flamer 132 | ......Mesh  d53da3176b56 e741cf06da28 ecd21d78394e 10010  {}
+flamer 133 | ......Mesh  7d173968137e e741cf06da28 ecd21d78394e 10010  {}
+flamer 134 | ......Mesh  15ed700aa85c ec97a1746045 2c80b26b282d 10010  {}
+flamer 135 | ......Mesh  a0366b546e50 eab9ebbd7974 6c9e2cdb507d 11010  {}
+flamer 136 | ......Mesh  5e1efa0ebf85 17b873bb23e7 6c9e2cdb507d 10010  {}
+flamer 137 | ......Mesh  ab9b008408b7 17b873bb23e7 6c9e2cdb507d 10010  {}
+flamer 138 | ......Mesh  ca28d278351f e741cf06da28 ecd21d78394e 10010  {}
+flamer 139 | ......Mesh  05b2d908613a e741cf06da28 ecd21d78394e 10010  {}
+flamer 140 | ......Mesh  609710896719 ec97a1746045 2c80b26b282d 10010  {}
+flamer 141 | ......Mesh  2efd657e8a2b 9c0491f6d0ec 3a0825c78aaa 11010  {}
+flamer 142 | ......Mesh  634aca2fa9cd 045a21fa96eb 2c80b26b282d 10010  {}
+flamer 143 | ......Mesh  a67572d74963 6542ca7281c1 3a0825c78aaa 10010  {}
+flamer 144 | ......Mesh  54cf32c1c3d2 44d69c3294ba 2c80b26b282d 10010  {}
+flamer 145 | ......Mesh  d1e29512394e bb8a083d0ec4 e4dd83ce731f 10010  {}
+flamer 146 | ...Group  c900876debe3  1d8fc6ceb1f9 10010  {}
+flamer 147 | ....Mesh  c25da3a8f108 28f9cd68d786 2c80b26b282d 10010  {}
+flamer 148 | ....Group auxMgHead 08f5dab67bb4  1d8fc6ceb1f9 10010  {}
+flamer 149 | .....Mesh  5224dcd7f7d9 106a2f179f82 3ce4d3f75c02 11110  {}
+flamer 150 | .....Mesh  53c6e60e23c8 f6d236e6cdfa 2c80b26b282d 11110  {}
+flamer 151 | .....Mesh  f3163a7a854f b680190c7f78 cdb296f4750c 11110  {}
+flamer 152 | .....Mesh  b2f513b27b6a 5875ec3bac9f 2c80b26b282d 11110  {}
+flamer 153 | .....Mesh  15d1f6a471b3 70d68a4cdeac 0ab84febc58c 10010  {}
+flamer 154 | .....Group mgBarrelGrp 0f36cca62777  1d8fc6ceb1f9 10010  {}
+flamer 155 | ......Mesh  16b9bfe41eb8 d93278d38e77 2c80b26b282d 10010  {}
+flamer 156 | ......Mesh  188c5245c529 225f955421d2 3a0825c78aaa 11010  {}
+flamer 157 | ......Mesh  bc760210fd83 7f312357feb2 2c80b26b282d 10010  {}
+flamer 158 | ...Group gunPitch 0543218557dd  1d8fc6ceb1f9 10010  {}
+flamer 159 | ....Mesh  cd94a5fbb7b9 2d0eacfc59ef 2c80b26b282d 11010  {}
+flamer 160 | ....Mesh  41cb06525f24 3e58442044da 2c80b26b282d 11110  {}
+flamer 161 | ....Group barrelGrp 01ed73aa876d  1d8fc6ceb1f9 10010  {}
+flamer 162 | .....Mesh  34a899d0ed06 528ab5b4bf86 3ce4d3f75c02 11110  {}
+flamer 163 | .....Mesh  4bef0d11ea14 28393ba843aa 8542459f06cd 10010  {}
+flamer 164 | .....Mesh  cbc1f3faab56 28393ba843aa 8542459f06cd 10010  {}
+flamer 165 | .....Mesh  671a4a9b99cb b4065ed748c1 3a0825c78aaa 11010  {}
+flamer 166 | .....Mesh  549ac6e1cc11 049cb65c574f 3a0825c78aaa 11010  {}
+flamer 167 | .....Mesh  4cad3f02baad 5b68d078c4fe 2c80b26b282d 10010  {}
+flamer 168 | .....Mesh  c4023394d0d4 23fa60d3a92f 2c80b26b282d 10010  {}
+flamer 169 | .....Mesh  fcedcf92a614 44e6fcbf71f9 3950f107f72f 10010  {}
+flamer 170 | .....Mesh flash ddb587d98067 bee7de9d3b69 07bd76efde14 10010  {}
+flamer 값 | root=object chassis=object shoeMesh=object turretYaw=object ejHatchPivot=object halo=object radarRig=object slotRing=object slotMount=object auxMgHead=object mgBarrelGrp=object gunPitch=object barrelGrp=object flash=object slotMod=object slotKind=flamer recoil=0 mgRecoil=0 flashLife=0 hatchTimer=0 hatchAng=0 wheels=object shoes=object segs=object totalLen=15.809884560998611 updateShoes=function tracks=object roll=function 바퀴 16 난수 365256075 궤도 da8e32a90985
