@@ -69,7 +69,7 @@ body[data-explore-idle]:not([data-battle]) .stage .music-player[data-video] { op
   body[data-explore]:not([data-battle]) #timeline { left:auto; right:max(10px,var(--safe-right)); bottom:calc(max(10px,var(--safe-bottom)) + 52px) }
   body[data-explore]:not([data-battle]) .stage > .music-key { bottom:calc(max(10px,var(--safe-bottom)) + 50px) }
 }
-@container (width <= 850px) or (height < 500px) {
+@container (width <= 850px) and (height >= 500px) {
   body[data-explore][data-places-open]:not([data-battle]) #timeline { visibility:hidden }
   body[data-explore] .trail-panel { inset:auto 0 calc(max(10px,var(--safe-bottom)) + 106px); width:auto; max-height:min(52cqh,480px); padding-bottom:var(--safe-bottom); border-top:1px solid #fff3 }
 }
@@ -93,9 +93,18 @@ body[data-explore]:not([data-battle]) .stage .music-player:not([hidden]) { top:a
 @container (min-width:851px) and (min-height:500px) {
   body[data-explore][data-course-open] .trail-panel { top:calc(max(12px,var(--safe-top)) + 90px) }
 }
-@container (width <= 850px) or (height < 500px) {
+@container (width <= 850px) and (height >= 500px) {
   body[data-explore] .trail-panel { clip-path:inset(0); transition:clip-path .2s ease }
   @starting-style { body[data-explore] .trail-panel:not([hidden]) { clip-path:inset(100% 0 0) } }
+}
+/* 낮은 화면에서는 관광코스 판과 같은 자리에 왼쪽 끝까지 세운다. 닫기 단추가 오른쪽 위의 모드 단추에서 떨어진다. */
+@container (height < 500px) {
+  body[data-explore] .trail-panel {
+    z-index:42; box-sizing:border-box; inset:max(8px,var(--safe-top)) auto max(8px,var(--safe-bottom)) max(8px,var(--safe-left)); width:min(360px,calc(100cqw - 16px));
+    border:1px solid #e9f0eb52; border-radius:12px; background:#0b1311; clip-path:inset(0); transition:clip-path .2s ease;
+  }
+  @starting-style { body[data-explore] .trail-panel:not([hidden]) { clip-path:inset(0 100% 0 0) } }
+  body[data-places-open] .tour > :is(.tour-key,.tour-row) { visibility:hidden }
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
 img.mode-previous { object-fit:cover }
