@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 
 const count = 3, spare = 2, fallMs = 40000;
 const running = page => page.waitForFunction(() => window.__battle?.field.clock > .5 && document.getElementById('overlay')?.hidden !== false && !document.querySelector('[data-loading]:not([hidden])'), null, { timeout: 120000 });
-/** 고른 건물의 상태. 잔해가 놓였는지는 rubbleMesh 로 본다. */
-const states = (page, keys) => page.evaluate(keys => [...window.__battle.field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => keys.includes(b.key)).map(b => ({ key: b.key, state: b.state, rubble: Boolean(b.rubbleMesh) })), keys);
+/** 고른 건물의 상태. 다른 잔해에 자리를 내준 덩어리는 `scraps` 에 빈 값으로 남으므로, 빈 값이 아닌 덩어리가 있어야 잔해가 놓인 것이다. */
+const states = (page, keys) => page.evaluate(keys => [...window.__battle.field.tiles.values()].flatMap(tile => tile.houses ?? []).filter(b => keys.includes(b.key)).map(b => ({ key: b.key, state: b.state, rubble: Boolean(b.rubbleMesh?.userData.scraps?.some(Boolean)) })), keys);
 
 /** 가까운 건물 다섯을 때려 셋이 무너지면 그 열쇠를 돌려준다. 모형을 읽는 중인 건물은 바로 무너지지 않아 둘을 더 고르고, 선 것은 다시 때린다. */
 async function topple(page) {
@@ -16,7 +16,7 @@ async function topple(page) {
       const { field, tankRoot, game } = window.__battle, { x, z } = tankRoot.position;
       window.felling ??= field.near(x, z, 120).filter(b => !b.isDeck && !b.lasting && !b.over && b.tile.state === 'built' && b.state === 'intact').slice(0, most);
       for (const b of window.felling) if (b.state === 'intact') game.damageBuilding(b, b.maxHp * 4, new (tankRoot.position.constructor)(b.x, b.baseY + 3, b.z));
-      return window.felling.filter(b => b.state === 'ruined' && b.rubbleMesh).map(b => b.key);
+      return window.felling.filter(b => b.state === 'ruined' && b.rubbleMesh?.userData.scraps?.some(Boolean)).map(b => b.key);
     }, count + spare);
     await page.waitForTimeout(500);
   } while (fell.length < count && Date.now() - from < fallMs);
