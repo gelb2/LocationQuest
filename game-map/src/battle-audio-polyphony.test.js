@@ -98,11 +98,11 @@ test('56종은 실제로 재생하고 반복음을 포함해 같은 소리의 �
   assert.equal(read().skippedCooldown, 56);
   assert.equal(read().played, 112);
   assert.equal(read().active, 0);
-  assert.equal(ctx.gains, 35);
-  assert.equal(ctx.pans, 35);
+  assert.equal(ctx.gains, 62);
+  assert.equal(ctx.pans, 62);
 });
 
-test('감쇠·예약·합성·반복을 모두 포함한다. 35개가 차면 재생원도 추가하지 않는다', t => {
+test('감쇠·예약·합성·반복을 모두 포함한다. 54개가 차면 순위가 낮은 소리는 재생원도 추가하지 않는다', t => {
   const { lib, ctx, audio, read } = fixture(t);
   const motor = lib.loop('Drive_slow');
   motor.stop(.25);
@@ -118,13 +118,17 @@ test('감쇠·예약·합성·반복을 모두 포함한다. 35개가 차면 재
     for (const [name, def] of Object.entries(sounds)) if (!def.loop && !EVERY_SHOT.has(name)) lib.play(name);
   }
   const report = read();
-  assert.equal(report.active, 35);
-  assert.equal(ctx.playing.size, 35);
-  assert.equal(ctx.sources.length, 35);
-  assert.equal(ctx.peak, report.peak);
+  assert.equal(report.active, 54);
+  assert.equal(report.peak, 54);
+  assert.ok(ctx.peak <= 62);
+  const { length } = ctx.sources;
+  ctx.currentTime += .06;
+  for (const [name, def] of Object.entries(sounds)) if (!def.loop && def.priority > 2) lib.play(name);
+  assert.equal(ctx.sources.length, length);
   assert.ok(report.skippedLimit > 0);
   assert.equal(report.groups.drive.active, 3);
-  assert.equal(report.groups.blast.peak, 8);
+  assert.equal(report.groups.main.peak, 5);
+  assert.equal(report.groups.blast.peak, 9);
   for (const g of Object.values(report.groups)) assert.ok(g.peak <= g.limit);
   ctx.finish();
   assert.equal(read().active, 0);
@@ -152,8 +156,8 @@ test('합성 효과의 층을 중간에 자르지 않으며 층별로 끝나고 
   }
   assert.equal(read().skippedCooldown, 40);
   assert.equal(read().active, 0);
-  assert.equal(ctx.gains, 35);
-  assert.equal(ctx.pans, 35);
+  assert.equal(ctx.gains, 62);
+  assert.equal(ctx.pans, 62);
 });
 
 test('이름별 상한 및 시작 실패와 늦은 종료 뒤에도 같은 채널의 새 소리를 유지한다', t => {
@@ -191,7 +195,8 @@ test('주포를 연사해도 앞 소리가 끝나기를 기다리지 않고 발�
       assert.equal(read().sounds[name].played, shot, `${name} ${shot}번째`);
       assert.ok(read().sounds[name].active <= sounds[name].maxVoices);
     }
-    assert.ok(ctx.playing.size <= 35);
+    assert.ok(read().active <= 54);
+    assert.ok(ctx.playing.size <= 62);
     for (const g of Object.values(read().groups)) assert.ok(g.active >= 0 && g.active <= g.limit);
   }
   lib.stopEffects();
@@ -249,8 +254,8 @@ test('모든 전투 합성음은 실제 층 수를 예약하고 같은 시각에
     ctx.finish();
     assert.equal(read().active, 0);
   }
-  assert.equal(ctx.gains, 35);
-  assert.equal(ctx.pans, 35);
+  assert.equal(ctx.gains, 62);
+  assert.equal(ctx.pans, 62);
 });
 
 test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에는 예약을 정리한다', t => {
@@ -261,9 +266,9 @@ test('난전에서도 주포 첫 발을 위한 자리를 남기며 중단 시에
       if (name !== 'CannonBlast' && !def.loop) lib.play(name);
     }
   }
-  assert.equal(ctx.playing.size, 34);
+  assert.equal(read().active, 53);
   lib.play('CannonBlast');
-  assert.equal(ctx.playing.size, 35);
+  assert.equal(read().active, 54);
   assert.equal(read().sounds.CannonBlast.active, 1);
   lib.stopEffects();
   ctx.finish();
@@ -282,7 +287,7 @@ test('호위전차 네 대가 함께 쏘아도 우리 전차 주포의 울림과
   for (let i = 0; i < 4; i++) { ctx.currentTime += .06; lib.play('CannonBlast', { as: 'EscortCannon' }); lib.play('ImpactExplosion_strong', { as: 'EscortImpact' }); }
   assert.ok(own.every(source => !source.stops.length));
   assert.equal(read().sounds.CannonBlast.played, 3);
-  assert.equal(read().groups.blast.active, 3);
+  assert.equal(read().groups.main.active, 3);
   assert.ok(read().groups.ally.peak <= read().groups.ally.limit);
   // 호위전차가 쏜 바로 뒤에도 우리 주포는 50ms를 기다리지 않는다.
   ctx.currentTime += .01;
@@ -326,6 +331,87 @@ test('호위전차 네 대가 기관총 다섯 문을 함께 쏘아도 우리 �
   }
   const { allyGun } = read().groups;
   assert.ok(allyGun.peak <= allyGun.limit);
-  // 호위 총의 자리는 우리와 적의 소리에 쓰던 28자리 밖에 있다.
-  assert.equal(read().limit, 28 + allyGun.limit);
+  // 호위 총의 자리는 우리와 적의 소리에 쓰는 47자리 밖에 있다.
+  assert.equal(read().limit, 47 + allyGun.limit);
+});
+
+test('주포를 쉬지 않고 쏘아도 앞 발의 울림을 끝까지 낸다', t => {
+  const { lib, ctx, read } = fixture(t);
+  const LONG = 3.36, ends = new Map(), shots = [];
+  // 세 발이 0.22초 간격으로 나가고 0.933초마다 되풀이된다. 가장 긴 발사음은 3.36초다.
+  for (let salvo = 0; salvo < 8; salvo++) for (let barrel = 0; barrel < 3; barrel++) {
+    ctx.currentTime = 10 + salvo * .933 + barrel * .22;
+    for (const source of [...ctx.playing]) if (ends.get(source) <= ctx.currentTime) source.finish();
+    lib.play('CannonBlast');
+    shots.push(ctx.sources.at(-1));
+    ends.set(shots.at(-1), ctx.currentTime + LONG);
+  }
+  assert.equal(read().sounds.CannonBlast.played, 24);
+  assert.ok(shots.every(source => !source.stops.length), '앞 발의 꼬리를 줄이지 않는다');
+});
+
+test('적의 소리로 자리가 모두 차도 내 무기는 한 발도 빠지지 않고, 밀려난 소리는 0.12초 동안 잦아든다', t => {
+  const { lib, ctx, read } = fixture(t);
+  const own = { HmgShot: [.16, .64], AGLShot: [.55, 1.15], FlameBurst: [.0667, .4], MissileLaunch: [2.4, 2.06], LosatShot: [6, .92], Mortar120Shot: [4.5, .65] };
+  const enemy = ['EnemyMG', 'EnemyCannon', 'BulletWhiz', 'BulletHit_metal', 'BulletHit_concrete', 'BulletHit_ground', 'VehicleCrush_small', 'BuildingChip', 'JetFlyby', 'BombWhistle', 'FlakBurst', 'WaterExit'];
+  const next = {}, fired = {}, ends = new Map(), mine = new Set(), start = ctx.currentTime;
+  const play = (name, long, options) => {
+    const before = ctx.sources.length;
+    lib.play(name, options);
+    if (ctx.sources.length > before) ends.set(ctx.sources.at(-1), ctx.currentTime + long);
+    return ctx.sources.length > before && ctx.sources.at(-1);
+  };
+  for (let frame = 0; frame < 600; frame++) {
+    const time = frame / 60;
+    ctx.currentTime = start + time;
+    for (const source of [...ctx.playing]) if (Math.min(ends.get(source), source.stops[0] ?? Infinity) <= ctx.currentTime) source.finish();
+    for (const name of enemy) play(name, 3);
+    play('HmgShot', 3, { as: 'EscortHmgShot', priority: 5 });
+    play('CannonBlast', 3, { as: 'EscortCannon' });
+    for (const [name, [gap, long]] of Object.entries(own)) if (time >= (next[name] ?? 1)) {
+      next[name] = (next[name] ?? 1) + gap;
+      fired[name] = (fired[name] ?? 0) + 1;
+      mine.add(play(name, long));
+    }
+  }
+  for (const [name, shots] of Object.entries(fired)) assert.equal(read().sounds[name].played, shots, name);
+  assert.ok([...mine].every(source => !source.stops.length), '내 무기의 소리를 다른 소리가 밀어내지 않는다');
+  const pushed = ctx.sources.filter(source => source.stops.length);
+  assert.ok(pushed.length > 0);
+  for (const source of pushed) assert.ok(source.stops[0] > source.at + .1, '바로 끊지 않는다');
+  assert.ok(read().peak <= read().limit);
+});
+
+test('내 연사 반복음은 적의 기관총이 자리를 채워도 첫 요청에 걸린다', t => {
+  const { lib, ctx } = fixture(t);
+  for (let i = 0; i < 40; i++) { ctx.currentTime += .06; for (const name of ['EnemyMG', 'JetStrafe', 'BulletWhiz', 'BulletHit_metal', 'BuildingChip', 'EnemyCannon', 'JetFlyby', 'FlakBurst', 'WaterExit']) lib.play(name); }
+  assert.ok(lib.loop('CramFire_loop'));
+  assert.ok(lib.loop('KashtanFire_loop'));
+});
+
+test('밀려난 소리가 여분 자리를 넘겨 쌓여도 새 소리가 오류를 내지 않는다', t => {
+  const { lib, ctx, audio, read } = fixture(t);
+  const small = Object.keys(sounds).filter(name => sounds[name].priority > 1 && !sounds[name].loop);
+  for (let i = 0; i < 8; i++) { ctx.currentTime += .06; for (const name of small) lib.play(name); }
+  // 종료 알림이 늦은 채 주포와 총이 자리를 계속 만든다.
+  for (let i = 0; i < 40; i++) { ctx.currentTime += .051; for (const name of ['CannonBlast', 'ImpactExplosion_strong', 'HmgShot', 'Flak20Shot', 'ImpactExplosion_weak', 'BuildingCollapse_tall']) lib.play(name); }
+  for (const source of [...ctx.playing].filter(source => !source.stops.length).slice(0, 20)) {
+    source.finish();
+    ctx.currentTime += .06;
+    for (const name of small) lib.play(name);
+    audio.playVehicleCrush(true);
+  }
+  assert.ok(read().active <= read().limit);
+  assert.ok(ctx.playing.size <= audio.polyphony.slots.length);
+  lib.stopEffects();
+  audio.polyphony.stopSynth();
+  assert.equal(read().active, 0);
+  assert.equal(ctx.playing.size, 0);
+});
+
+test('같은 파일을 쓰는 호위전차의 포성은 주포의 열두 자리가 아니라 자기 상한을 따른다', t => {
+  const { lib, ctx, read } = fixture(t);
+  for (let i = 0; i < 10; i++) { ctx.currentTime += .06; lib.play('CannonBlast', { as: 'EscortCannon', voices: 3 }); lib.play('CannonBlast'); }
+  assert.equal(read().sounds.EscortCannon.peak, 3);
+  assert.equal(read().sounds.CannonBlast.peak, 10);
 });

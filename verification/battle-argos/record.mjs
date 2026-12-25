@@ -19,7 +19,7 @@ function play({ name, seed, minutes, pace, heat, storage, mark, speed = 1, skip 
   const dice = () => (p = p * 16807 % 2147483647) / 2147483647, chance = perMinute => dice() < perMinute * 50 / minute, pick = list => list[Math.floor(dice() * list.length)];
   const data = new Map(storage), out = [], seen = {};
   let hash = createHash('sha256'), time = 0;
-  const say = (what, ...a) => { seen[what] = (seen[what] ?? 0) + 1; hash.update(JSON.stringify([time, what, a]) + ';'); };
+  const say = (what, ...a) => { seen[what] = (seen[what] ?? 0) + 1; hash.update(JSON.stringify([time, what, a.filter(value => typeof value !== 'function')]) + ';'); };
   const view = Object.fromEntries(['record', 'logOpen', 'logLine', 'logText', 'logClose', 'talkOpen', 'talkText', 'talkClose', 'talkSignal', 'talkSpeak', 'radioOpen', 'radioText', 'radioClose', 'unlock'].map(key => [key, (...a) => say(key, ...a)]));
   let store = { getItem: key => data.get(key) ?? null, setItem(key, value) { data.set(key, value); say('저장', value); }, removeItem: key => data.delete(key) };
   // 게임의 저장소는 적을 것을 모아 두었다가 나중에 적는다(shared/storage.js).

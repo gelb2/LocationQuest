@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   countryLabel, fits, genreLabel, lacksCountry, languageLabel, languages, limits, numberFields, numberLabel, situationOf, situations, sourceLabel,
   type CopyItem, type Lang, type NumberField, type Status,
 } from '@/shared/argos-copy/contract.mjs'
-import { pairs, slots } from '@/shared/argos-copy/talk.mjs'
+import { pairs, slots, tickerPages, tickerRows } from '@/shared/argos-copy/talk.mjs'
 import type { CopyList, ListedItem } from '../contract'
 import { anyChoice, choicesOf, CopyBoard, CopyForm, inState, Room, stateChoices, statusChoices, useDraft } from './CopyBoard'
 import { Picker } from './Picker'
@@ -32,6 +32,37 @@ function draftOf(row: ListedItem | null, situation: string): Draft {
     text: Object.fromEntries(languages.map(lang => [lang, { channel: item?.text[lang]?.channel ?? '', text: item?.text[lang]?.text ?? '',
       glitch: item?.text[lang]?.glitch ?? '' }])) as Draft['text'],
   }
+}
+
+/** 낱말 안에서 줄을 끊지 않게 하는 폭 없는 글자. 게임의 game-map/src/shared/copy/bind.js 와 같다. */
+const bound = (text: string, lang: Lang) => lang === 'ko' ? text.replace(/(\S)(?=\S)/gu, '$1\u2060') : text
+const times = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열']
+
+/** 티커가 가장 좁은 휴대폰에서 나뉘는 줄 수와 장 수. 게임(argos/hud.js)과 같은 폭과 글꼴의 보이지 않는 칸에 넣어 센다.
+ * 깨진 화면 문구(`whole`)는 잠깐 한 번에 나오므로 장으로 나누지 않는다. */
+function PhoneLines({ text, lang, whole = false }: { text: string; lang: Lang; whole?: boolean }) {
+  const said = text.trim(), box = useRef<HTMLParagraphElement>(null), [[lines, pages], setLaid] = useState([0, 1])
+  useLayoutEffect(() => {
+    const { current } = box
+    const words = current?.firstChild
+    if (!current || !words) return
+    const line = parseFloat(getComputedStyle(current).lineHeight), { top } = current.getBoundingClientRect(), range = document.createRange()
+    setLaid([Math.round(current.offsetHeight / line), tickerPages(said, i => {
+      const at = bound(said.slice(0, i + 1), lang).length - 1
+      range.setStart(words, at)
+      range.setEnd(words, at + 1)
+      const box = range.getBoundingClientRect()
+      return Math.floor(((box.top + box.bottom) / 2 - top) / line)
+    }).length])
+  }, [said, lang])
+  if (!said) return null
+  const over = lines > tickerRows
+  return <>
+    <div className="argos-phone" aria-hidden="true"><p ref={box}>{bound(said, lang)}</p></div>
+    {lines > 0 && <span className="argos-room" data-over={over ? '' : undefined} role={over ? 'status' : undefined}>
+      {!over ? `휴대폰에서 ${lines}줄` : `휴대폰에서 ${lines}줄입니다. ` + (whole ? `${tickerRows}줄을 넘으면 전차와 표적 글자를 덮습니다.`
+        : `${times[pages] ?? pages} 번에 나눠 나옵니다.`)}</span>}
+  </>
 }
 
 function Preview({ said }: { said: Draft['text'][Lang] }) {
@@ -97,8 +128,10 @@ function Editor({ row, owner, situation, onDone, onClose }: {
       <Room text={draft.text[lang].channel} most={limits.channel} />
       <label>본문<textarea value={draft.text[lang].text} rows={6} onChange={event => setSaid(lang, 'text', event.target.value)} /></label>
       <Room text={draft.text[lang].text} most={fits.ticker[lang]} />
+      <PhoneLines text={draft.text[lang].text} lang={lang} />
       {washington && <><label>깨진 화면 문구<textarea value={draft.text[lang].glitch} rows={2}
-        onChange={event => setSaid(lang, 'glitch', event.target.value)} /></label><Room text={draft.text[lang].glitch} most={fits.ticker[lang]} /></>}
+        onChange={event => setSaid(lang, 'glitch', event.target.value)} /></label><Room text={draft.text[lang].glitch} most={fits.ticker[lang]} />
+        <PhoneLines text={draft.text[lang].glitch} lang={lang} whole /></>}
       <Preview said={draft.text[lang]} />
     </fieldset>)}</div>
     <div className="argos-fields">
