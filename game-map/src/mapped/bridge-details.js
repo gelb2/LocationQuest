@@ -4,7 +4,7 @@ import { sections } from './viaducts.js';
 
 export const railTop = 1.155;
 export const deckThickness = .82;
-const reach = 6, step = 1; // 고가 끝을 뻗는 길이와 상판과의 높이 차(m)
+const reach = 3, step = 1; // 고가 끝을 뻗는 길이와 상판과의 높이 차(m)
 
 const pointAt = (a, b, fraction) => [
   a[0] + (b[0] - a[0]) * fraction,
@@ -24,15 +24,39 @@ export function bridgePavingRing(links) {
   return [...ring, ring[0]];
 }
 
-/** 차도의 중심선과 난간을 비울 폭의 절반. 상판에 붙는 고가는 두 끝을 6m 뻗어 적고, 높이 `y` 가 같은 상판의 난간만 연다. */
+/** 차도의 중심선과 난간을 비울 폭의 절반. 상판에 붙는 고가는 양 끝에서 안쪽으로 단면을 차례로 적는다. */
 export const drivingLines = (roads, strips = []) => [...roads.filter(road => !roadIsFootpath(road)).flatMap(({ centerlines, widthM }) =>
-  (centerlines ?? []).filter(line => line.length > 1).map(line => ({ line, half: (widthM ?? 6) / 2 + .5 }))), ...strips.filter(strip => !strip.foot && strip.p.length > 1).flatMap(strip => {
+  (centerlines ?? []).filter(line => line.length > 1).map(line => ({ line, half: (widthM ?? 6) / 2 + .5 }))), ...strips.filter(strip => !strip.foot && !strip.rail && strip.p.length > 1).flatMap(strip => {
   const rows = sections(strip);
-  return [[rows[1], rows[0]], [rows.at(-2), rows.at(-1)]].map(([before, { l, r, y }]) => {
-    const from = pointAt(before.l, before.r, .5), end = pointAt(l, r, .5), long = Math.hypot(end[0] - from[0], end[1] - from[1]) || 1;
-    return { line: [from, end, [end[0] + (end[0] - from[0]) / long * reach, end[1] + (end[1] - from[1]) / long * reach]], half: Math.hypot(l[0] - r[0], l[1] - r[1]) / 2, y };
-  });
+  return [{ rows }, { rows: [...rows].reverse() }];
 })];
+
+/** 난간에서 고가 끝이 차지하는 구간들. 상판과 높이가 같은 끝쪽 단면만 보고, 끝이 상판 밖이면 3m 안의 상판까지 뻗는다. 옆 난간과 나란히 스치는 단면은 난간을 열지 않는다. */
+function stripGaps(bridge, rows, start, [ux, uz], length, across) {
+  const gaps = [], level = ({ y }) => Math.abs(y - bridge.deckY) <= step, [end, before] = rows;
+  if (!level(end)) return gaps;
+  const clip = (a, b) => {
+    const ring = [a.l, a.r, b.r, b.l], turn = Math.sign((a.r[0] - a.l[0]) * (b.r[1] - a.l[1]) - (a.r[1] - a.l[1]) * (b.r[0] - a.l[0]));
+    let low = 0, high = length;
+    for (let i = 0; i < 4; i++) {
+      const [px, pz] = ring[i], ex = ring[(i + 1) % 4][0] - px, ez = ring[(i + 1) % 4][1] - pz;
+      const at = turn * (ex * (start[1] - pz) - ez * (start[0] - px)), grow = turn * (ex * uz - ez * ux);
+      if (Math.abs(grow) < 1e-9) { if (at < 0) return; } else if (grow > 0) low = Math.max(low, -at / grow); else high = Math.min(high, -at / grow);
+    }
+    if (high - low > .05) gaps.push([low, high]);
+  };
+  const from = pointAt(before.l, before.r, .5), to = pointAt(end.l, end.r, .5), long = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+  if (!containsPoint(bridge, to) && (across || Math.abs((to[0] - from[0]) * uz - (to[1] - from[1]) * ux) >= .35 * long)) {
+    const far = ([x, z]) => [x + (to[0] - from[0]) / long * reach, z + (to[1] - from[1]) / long * reach];
+    clip(end, { l: far(end.l), r: far(end.r) });
+  }
+  for (let i = 1; i < rows.length && level(rows[i - 1]); i++) {
+    const [ax, az] = pointAt(rows[i - 1].l, rows[i - 1].r, .5), [bx, bz] = pointAt(rows[i].l, rows[i].r, .5);
+    if (!across && Math.abs((bx - ax) * uz - (bz - az) * ux) < .35 * Math.hypot(bx - ax, bz - az)) break;
+    clip(rows[i - 1], rows[i]);
+  }
+  return gaps;
+}
 
 /** `from`에서 `end`로 가던 길을 더 뻗은 점. 조각(960m) 경계에서 잘린 길은 경계 밖의 난간까지 20m, 그 밖에는 3m다. */
 const beyond = (from, end) => {
@@ -49,8 +73,8 @@ export function openRails(bridge, runs, lines) {
   return runs.flatMap(run => {
     const { start, end } = run, length = size(run), ux = (end[0] - start[0]) / length, uz = (end[1] - start[1]) / length;
     const across = Math.abs(ux * axis[0] + uz * axis[1]) < .6, gaps = [];
-    for (const { line, half, y } of lines) {
-      if (y !== undefined && Math.abs(y - bridge.deckY) > step) continue;
+    for (const { line, half, rows } of lines) {
+      if (rows) { gaps.push(...stripGaps(bridge, rows, start, [ux, uz], length, across)); continue; }
       const ends = containsPoint(bridge, line[0]) || containsPoint(bridge, line.at(-1));
       // 상판 끝 바로 앞에서 끊겨 적힌 차도도 그 끝의 난간을 연다.
       const path = across || line.some(point => point.some(value => Math.abs(Math.abs(value) - 480) < 1)) ? [beyond(line[1], line[0]), ...line, beyond(line.at(-2), line.at(-1))] : line;
