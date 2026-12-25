@@ -25,18 +25,24 @@ export function holdTarget({ orbit, overview, board, free, ground, lower, upper 
   };
 }
 
-/** 가까이 볼 때 눈이 지붕에 가리거나 땅에 묻히지 않게 한다. */
-export function clearEye({ orbit, close, ground, hidden }) {
+/** 가까이 볼 때 눈이 지붕에 가리거나 땅에 묻히지 않게 한다. 축소는 언제나 물러나게 한다. */
+export function clearEye({ orbit, close, ground, hidden, inside }) {
+  const reach = new THREE.Vector3(), aim = new THREE.Vector3(NaN), turned = new THREE.Spherical();
+  let last = Infinity;
   return () => {
-    const { position } = close;
-    const reach = position.clone().sub(orbit.target);
-    for (let lift = 0; lift < 26 && hidden(position, orbit.target); lift += 1) position.y += 1;
-    if (hidden(position, orbit.target)) {
-      for (let part = 1; part > .25; part -= .05) {
-        position.copy(orbit.target).addScaledVector(reach, part);
-        if (!hidden(position, orbit.target)) break;
-      }
-    }
-    position.y = Math.max(position.y, ground(position.x, position.z) + (position.distanceTo(orbit.target) < besideReach ? 1.5 : 3));
+    const { position } = close, { target } = orbit, blocked = () => hidden(position, target);
+    const far = reach.copy(position).sub(target).length(), backing = aim.distanceToSquared(target) < 1e-6 && far > last + 1e-6;
+    // 같은 방향으로 물러나며 트인 자리를 찾는다. 목표가 건물 안이면 당길수록 벽 속이다.
+    const back = () => { for (let away = far; away <= orbit.maxDistance && blocked(); away += 1) position.copy(target).addScaledVector(reach, away / far); };
+    // 거리는 두고 위에서 내려다보는 쪽으로 세운다. 축소하다 눈 뒤의 건물에 막혔을 때다.
+    const stand = () => {
+      turned.setFromVector3(reach);
+      while (turned.phi > orbit.minPolarAngle && blocked()) { turned.phi = Math.max(orbit.minPolarAngle, turned.phi - .03); position.setFromSpherical(turned).add(target); }
+    };
+    const pull = () => { for (let part = 1; part > .25 && blocked(); part -= .05) position.copy(target).addScaledVector(reach, part); };
+    for (let lift = 0; lift < 26 && blocked(); lift += 1) position.y += 1;
+    if (blocked()) for (const way of inside(target) ? [back, stand] : backing ? [stand, back] : [pull]) if (blocked()) way();
+    position.y = Math.max(position.y, ground(position.x, position.z) + (position.distanceTo(target) < besideReach ? 1.5 : 3));
+    aim.copy(target); last = position.distanceTo(target);
   };
 }

@@ -24,7 +24,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   const overview = new THREE.OrthographicCamera(-1, 1, 1, -1, -3000, 7000);
   const close = new THREE.PerspectiveCamera(47, 1, .8, 9500);
   for (const camera of [overview, close]) for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
-  let streetView, lens, handed = false, maxZoom = 2.5;
+  let streetView, lens, handed = false;
   const orbit = new OrbitControls(overview, canvas);
   // As in a map app: one finger or the left button moves the map, the right button turns it, the wheel zooms.
   // Two fingers are handled in camera/two-fingers.js: spread to zoom, turned to turn, moved up or down together to tilt.
@@ -39,7 +39,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   orbit.maxDistance = farthest;
   // A place marked inside a building is seen through that building's own roof.
   const hidden = roofSight(roofAt), forgetFingers = twoFingerTurn(canvas, orbit);
-  const hold = holdTarget({ orbit, overview, board, free, ground, lower, upper }), rise = clearEye({ orbit, close, ground, hidden });
+  const hold = holdTarget({ orbit, overview, board, free, ground, lower, upper }), rise = clearEye({ orbit, close, ground, hidden, inside: ({ x, y, z }) => y < roofAt(x, z) });
   const flight = cameraFlight({ orbit, close, reduced, roofAt, changed }), { land } = flight;
 
   orbit.addEventListener('change', () => {
@@ -73,7 +73,6 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     } else if (camera === overview) {
       overviewTarget.copy(target);
     }
-    if (camera === close) maxZoom = Math.max(2.5, zoom);
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
     orbit.update();
@@ -168,9 +167,15 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     zoom(factor) {
       land();
       const camera = orbit.object;
-      const limits = camera === close ? [.8, maxZoom] : [orbit.minZoom, orbit.maxZoom];
-      camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, ...limits);
-      camera.updateProjectionMatrix();
+      if (camera === close) {
+        // 휠과 두 손가락처럼 보는 곳까지의 거리를 바꾼다.
+        const away = close.position.clone().sub(orbit.target), far = away.length();
+        close.position.copy(orbit.target).addScaledVector(away, THREE.MathUtils.clamp(far / factor, orbit.minDistance, orbit.maxDistance) / far);
+        orbit.update();
+      } else {
+        camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, orbit.minZoom, orbit.maxZoom);
+        camera.updateProjectionMatrix();
+      }
       changed();
     },
     detailView() {
