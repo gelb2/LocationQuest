@@ -30,6 +30,24 @@ function groupedOf(material) {
 // 멈춘 잔해의 큰 묶음은 이만큼만 제 자리를 갖고, 넘치는 몫은 공용 여분 묶음을 빌려 그린다.
 const pageSize = 256;
 
+/** 멈춘 묶음의 물체 `n`개를 모두 감싸는 공을 적는다. 화면이나 그림자 카메라 밖이면 three 가 그 묶음을 건너뛴다. */
+function enclose(mesh, n) {
+  const { array } = mesh.instanceMatrix, ball = mesh.geometry.boundingSphere ?? (mesh.geometry.computeBoundingSphere(), mesh.geometry.boundingSphere);
+  const reach = ball.center.length() + ball.radius;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, scale = 0;
+  for (let i = 0, end = n * 16; i < end; i += 16) {
+    const x = array[i + 12], y = array[i + 13], z = array[i + 14];
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+    if (z < z0) z0 = z; if (z > z1) z1 = z;
+    for (let axis = i; axis < i + 12; axis += 4) scale = Math.max(scale, array[axis] ** 2 + array[axis + 1] ** 2 + array[axis + 2] ** 2);
+  }
+  const sphere = mesh.boundingSphere;
+  sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + reach * Math.sqrt(scale);
+  mesh.frustumCulled = true;
+}
+
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
   let sealed = false, away = false, spares, shadows;
@@ -110,23 +128,6 @@ export function makeBatches(parent) {
     mesh.matrixWorld.toArray(to.instanceMatrix.array, index * 16);
     if (tones) { const { color, opacity } = mesh.material, { array } = to.geometry.attributes.tone, at = index * 4; array[at] = color.r; array[at + 1] = color.g; array[at + 2] = color.b; array[at + 3] = opacity; }
     if (tint) to.instanceColor.array.set(mesh.userData.color, index * 3);
-  }
-  /** 멈춘 묶음의 물체 `n`개를 모두 감싸는 공을 적는다. 화면이나 그림자 카메라 밖이면 three 가 그 묶음을 건너뛴다. */
-  function enclose(mesh, n) {
-    const { array } = mesh.instanceMatrix, ball = mesh.geometry.boundingSphere ?? (mesh.geometry.computeBoundingSphere(), mesh.geometry.boundingSphere);
-    const reach = ball.center.length() + ball.radius;
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, scale = 0;
-    for (let i = 0, end = n * 16; i < end; i += 16) {
-      const x = array[i + 12], y = array[i + 13], z = array[i + 14];
-      if (x < x0) x0 = x; if (x > x1) x1 = x;
-      if (y < y0) y0 = y; if (y > y1) y1 = y;
-      if (z < z0) z0 = z; if (z > z1) z1 = z;
-      for (let axis = i; axis < i + 12; axis += 4) scale = Math.max(scale, array[axis] ** 2 + array[axis + 1] ** 2 + array[axis + 2] ** 2);
-    }
-    const sphere = mesh.boundingSphere;
-    sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-    sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + reach * Math.sqrt(scale);
-    mesh.frustumCulled = true;
   }
   function upload(attribute, n) {
     attribute.clearUpdateRanges();
