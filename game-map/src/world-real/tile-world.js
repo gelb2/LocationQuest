@@ -72,8 +72,8 @@ import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
 import { bandOf, busStopModels, busStopSteps, stopShapes, stopSubjects } from './bus-stops.js';
-import { lastProgram, programsReady, standIns } from './program-ready.js';
-import { rehearseBridge, rehearseStreet, streetMaterials } from './street-rehearsal.js';
+import { lastProgram, programsReady, standIns, unmade, withOwnShadow } from './program-ready.js';
+import { rehearseBridge, rehearseSites, rehearseStreet, streetMaterials } from './street-rehearsal.js';
 import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
@@ -1457,7 +1457,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(() => shapes?.dispose());
   function rehearse() {
     shapes = standIns(stopShapes);
-    for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true }), rehearseBridge(mats)]) {
+    for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept: Boolean(battle), packed: true }), rehearseBridge(mats), rehearseSites({ land: earth, concrete: mats.bridge, detail: mats.detail })]) {
       lifetime.defer(dispose);
       // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
       reach.add(group);
@@ -1549,7 +1549,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (mesh.castShadow && flightLamp.shadow.camera.layers.test(mesh.layers)) {
           shadow.render = () => {
             shadow.needsUpdate = true;
-            drawShadow.call(shadow, [flightLamp], mesh, camera);
+            withOwnShadow(mesh, () => drawShadow.call(shadow, [flightLamp], mesh, camera));
           };
         }
         shadow.needsUpdate = false;
@@ -2126,15 +2126,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 }
 
 // Three는 재질을 준비할 때 카메라가 그리지 않는 층도 순회한다.
-// 비행과 착지 준비에서만 전투 전용 물체를 건너뛴다.
+// 비행과 착지 준비에서만 전투 전용 물체를 건너뛴다. 모형이 아직 없는 소품은 늘 건너뛴다.
 export function compileTileScene(renderer, scene, camera) {
-  if ((!camera.userData.seoulFlight && !camera.userData.mapAerial) || camera.layers.isEnabled(unitLayer)) {
-    return renderer.compileAsync(scene, camera);
-  }
+  const whole = (!camera.userData.seoulFlight && !camera.userData.mapAerial) || camera.layers.isEnabled(unitLayer);
   // 조명과 환경은 원래 장면에서 한 번만 모은다. 물체를 새 부모로 옮기지 않는다.
   const subject = new THREE.Group();
   subject.traverse = visit => scene.traverse(object => {
-    if (!object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers)) visit(object);
+    if (!unmade(object) && (whole || !object.layers.isEnabled(unitLayer) || camera.layers.test(object.layers))) visit(object);
   });
   return renderer.compileAsync(subject, camera, scene);
 }

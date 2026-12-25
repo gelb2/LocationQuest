@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { BoxGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial } from 'three';
+import { BoxGeometry, BufferGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial } from 'three';
 import { weaveQueue } from './battle/weave-queue.js';
 
 function setup() {
@@ -84,4 +84,13 @@ test('전투는 화면에 들어올 때 셰이더 줄을 열고 물러날 때 �
   const source = await readFile(new URL('./battle/index.js', import.meta.url), 'utf8');
   assert.match(source, /\n    enter\(\) \{\n\s*field\.weaveOpen\(\);/);
   assert.match(source, /\n    dispose\(\) \{\n\s*field\.weaveClose\(\);/);
+});
+
+test('모형이 아직 없는 소품은 엮지 않고, 모형이 선 것은 엮는다', () => {
+  const { queue, woven, part } = setup(), group = part(['a', 'b']), [empty, built] = group.children;
+  empty.geometry = new BufferGeometry();
+  for (const mesh of [empty, built]) mesh.userData.make = () => new BoxGeometry();
+  queue.hold({ state: 'built' }, group);
+  queue.advance(9);
+  assert.deepEqual(woven, ['b']);
 });

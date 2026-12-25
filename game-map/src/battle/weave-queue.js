@@ -1,7 +1,8 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { unmade } from '../world-real/program-ready.js';
 
 /** 달리는 동안 들어온 조각의 셰이더를 프레임마다 조금씩 엮는다. 한꺼번에 엮으면 그 프레임이 40ms 까지 멈춘다.
- * 다 엮을 때까지 조각을 숨기고, 이미 엮은 재질만 쓰는 조각은 숨기지 않는다.
+ * 다 엮을 때까지 조각을 숨기고, 이미 엮은 재질만 쓰는 조각은 숨기지 않는다. 모형이 아직 없는 소품은 엮지 않는다.
  * 줄은 전투 프레임에서만 엮는다. 전투 밖에서 숨기면 다시 보여 줄 프레임이 없으므로 `open`과 `close` 사이에만 숨긴다. */
 export function weaveQueue(weave, now = () => performance.now()) {
   const waiting = [], woven = new WeakMap();
@@ -31,7 +32,7 @@ export function weaveQueue(weave, now = () => performance.now()) {
     hold(tile, group) {
       if (!running) return;
       const objects = [];
-      group.traverse(object => { if ((object.isMesh || object.isPoints || object.isLine) && object.material && fresh(object)) objects.push(object); });
+      group.traverse(object => { if ((object.isMesh || object.isPoints || object.isLine) && object.material && !unmade(object) && fresh(object)) objects.push(object); });
       if (!objects.length) return;
       group.visible = false;
       group.userData.weaving = true;

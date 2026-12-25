@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { stopShapes } from './world-real/bus-stops.js';
-import { rehearseBridge, rehearseStreet } from './world-real/street-rehearsal.js';
+import { rehearseBridge, rehearseSites, rehearseStreet } from './world-real/street-rehearsal.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : () => {}, set: () => true });
 
@@ -36,4 +36,18 @@ test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영�
   assert.equal(group.visible, false);
   dispose();
   assert.equal(gone, 0, '조각이 함께 쓰는 재질은 지우지 않는다');
+});
+
+test('출발지에 공사장과 터널이 없어도 맨흙, 잔해, 터널 입구를 로딩에서 한 번 그릴 수 있다', () => {
+  const land = new THREE.MeshStandardMaterial({ name: 'Bare earth', vertexColors: true });
+  let gone = 0;
+  land.addEventListener('dispose', () => gone++);
+  const concrete = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
+  concrete.addEventListener('dispose', () => gone++);
+  const { group, dispose } = rehearseSites({ land, concrete, detail: new THREE.Texture() }), names = group.children.map(({ name }) => name);
+  assert.deepEqual(names.sort(), ['Site debris', 'Site earth', 'Site works', 'Street records', 'Tunnel earth', 'Tunnel panels', 'Tunnel steel']);
+  assert.ok(group.children.every(({ name, castShadow, receiveShadow, geometry }) => (name === 'Tunnel panels' || castShadow && receiveShadow) && geometry.attributes.position.count > 0));
+  assert.equal(group.visible, false);
+  dispose();
+  assert.equal(gone, 0);
 });
