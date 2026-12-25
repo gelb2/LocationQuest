@@ -9,7 +9,8 @@ import { field } from '../field/hook.js';
 import { createFord, restFord } from '../../../game-map/src/battle/ford.js';
 import { rockPitch, rockRoll, rollPull, settleRock } from '../tank/rock.js';
 import { cannon, createGunnery, makeGuns } from './fire.js';
-import { body, createMarch, feet } from './move.js';
+import { body, feet } from './march/rules.js';
+import { createMarch } from './move.js';
 
 /** 차례와 부포. 방향은 지도의 북·서·동·남이다(x 는 동쪽, z 는 남쪽). */
 export const escortSeats = [

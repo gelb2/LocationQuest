@@ -1,5 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { placeName, say } from './copy/index.js';
+import { placeName, say } from '../shared/copy/index.js';
 
 // 한글과 한자는 한 칸, 로마자와 숫자는 반 칸 남짓이다.
 function wide(text) {

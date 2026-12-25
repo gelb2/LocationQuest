@@ -3,7 +3,7 @@
 // 무리마다의 행렬을 표(poses)에 적어 버텍스 셰이더가 정점을 옮긴다. 보이는 것이 없으면 아무것도 그리지 않는다.
 import * as T from 'three';
 import { MeshBasicMaterial } from './three.js';
-import { castLayer, unitLayer } from './host.js';
+import { castLayer, unitLayer } from '../shared/unit-layers.js';
 import { fuse, fusedMaterial, twin } from './merge.js';
 import { dropVertices } from '../webgl-resources.js';
 import { unitLevel } from '../world-real/lod.js';

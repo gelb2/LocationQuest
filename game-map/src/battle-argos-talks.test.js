@@ -7,19 +7,19 @@ import { layPages, talkTrack } from './battle/argos/talk.js';
 import { slots as bubble } from './battle/argos/talk-bubble.js';
 import { iffSpoof } from './battle/iff-spoof.js';
 import { argosCopy, argosLine, argosMemories } from './battle/copy/argos.js';
-import { speak } from './battle/copy/index.js';
-import { isOwn } from './battle/copy/own.js';
+import { speak } from './shared/copy/index.js';
+import { isOwn } from './shared/copy/own.js';
 import { loadTickerCopy, openTickerCopy, tickerLetters } from './battle/copy/ticker.js';
 import { chooser, isMemoryId, readTalks } from './battle/copy/talks.js';
 import { shapes as gameShapes, slots as gameSlots } from './battle/copy/slots.js';
-import { argos as ko } from './battle/copy/ko.js';
-import { argos as en } from './battle/copy/en.js';
-import { argos as ja } from './battle/copy/ja.js';
-import { argos as de } from './battle/copy/de.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
-import { languages, parseUpload, situationOf, switchedVersions } from '../../src/shared/argos-copy/contract.mjs';
+import { fits, languages, parseUpload, situationOf, switchedVersions } from '../../src/shared/argos-copy/contract.mjs';
 import {
-  applyTalk, fullTalk, pairs, publishedTalk, shapes, slotOf, slots, storedTalk, talkCsv, talkLimits, talkPages, talkRow, talksFromCsv,
+  applyTalk, fullTalk, lineRoom, pairs, publishedTalk, shapes, slotOf, slots, storedTalk, talkCsv, talkLimits, talkPages, talkRow, talksFromCsv,
 } from '../../src/shared/argos-copy/talk.mjs';
 import defaults from '../../src/shared/argos-copy/talk-defaults.mjs';
 import { written } from '../../scripts/argos-copy-defaults.mjs';
@@ -283,7 +283,6 @@ test('틀린 줄은 거부하고, 언어 하나를 비우면 저장소 문구가
   wrong({ slot: 'signal', blocks: [line('a')] }, /더하는 자리가 아니다/);
   wrong({ slot: '__proto__', blocks: [line('a')] }, /더하는 자리가 아니다/);
   assert.match(errorsOf('talk.signal', { slot: 'memory' })[0], /바꾸지 않는다/);
-  assert.match(errorsOf('talk.start', { blocks: Array.from({ length: 9 }, () => four('{LAT} {LNG} {SEED}')) }).join(), /8줄/);
   await send([edited('talk.signal', { blocks: [line('한국어만')] })]);
   assert.equal(argosCopy().signal, '한국어만');
   await speak('ja');
@@ -320,6 +319,38 @@ test('JSON과 CSV로 내려받은 모든 문구를 다시 올리면 바뀐 것�
   assert.deepEqual(fresh.map(({ id, slot, blocks }) => [id, slot, blocks.map(block => block.text.ko)]), [[undefined, 'memory', ['가', '나']], [undefined, 'memory', ['다']]]);
 });
 
+test('저장소 말풍선·로그 문구는 네 언어 모두 들어가고, 넘치는 줄만 줄일 길이를 알린다', () => {
+  for (const item of defaults) for (const block of item.blocks) for (const lang of languages) {
+    const most = lineRoom(slotOf(item.slot), block.kind, block.text[lang], lang);
+    assert.ok(!most || block.text[lang].length <= most, `${lang} ${item.id} ${block.text[lang].length}자 / ${most}자`);
+    assert.ok((block.label?.[lang].length ?? 0) <= fits.name, `${lang} ${item.id} 이름`);
+  }
+  const log = defaults.find(item => slotOf(item.slot).where === 'log' && slotOf(item.slot).mode === 'pool' && !slotOf(item.slot).required.length) ?? defaults.find(item => slotOf(item.slot).where === 'log');
+  const say = (lang, length) => [{ ...log.blocks[0], text: { ...log.blocks[0].text, [lang]: (log.blocks[0].text[lang] + 'a'.repeat(200)).slice(0, length) } }];
+  for (const lang of languages) {
+    const most = fits.log[lang];
+    assert.deepEqual(errorsOf(log.id, { blocks: say(lang, most) }), [], lang);
+    assert.match(errorsOf(log.id, { blocks: say(lang, most + 5) }).join(), new RegExp(`지금 ${most + 5}자다. ${most}자까지 들어가니 5자를 줄인다`), lang);
+  }
+  // 이 길이가 생기기 전에 저장한 줄은 옆에 줄을 더해도 막지 않는다.
+  const long = '[' + '가'.repeat(120) + ']', old = fullTalk(undefined, { situation: 'memory', blocks: [line(long)] });
+  assert.deepEqual(applyTalk(old, { blocks: [line(long), line('나')] }, undefined).errors, []);
+  assert.match(applyTalk(old, { blocks: [line('[가' + long.slice(1))] }, undefined).errors.join(), /75자를 줄인다/);
+});
+
+test('한 장에 담는 기록은 여덟 줄과 네 장 몫을 넘을 때만 나누고, 깜박이는 밑줄은 끝 장에 둔다', () => {
+  const eight = Array.from({ length: 8 }, () => '가'.repeat(31));
+  assert.equal(layPages(eight, ko.who, { whole: true }, 64, false).length, 1);
+  assert.equal(layPages(eight, ko.who, { whole: true }, 64, true).length, 4, '휴대폰에서는 나눈다');
+  for (const lines of [[...eight, '나'], ['가'.repeat(300)]]) {
+    const pages = layPages(lines, ko.who, { whole: true, irregular: true, cursor: true }, 64, false);
+    assert.ok(pages.length > 1 && pages.every(page => page.line.text.length <= 64 && page.line.own.length <= bubble.rows && page.line.irregular));
+    assert.deepEqual(pages.map(page => Boolean(page.line.cursor)), pages.map((_, i) => i === pages.length - 1));
+    const mine = talkPages(lines.map(text => line(text)), 'ko', { whole: true, phone: true });
+    assert.deepEqual(mine.map(page => page.rows.map(row => row.text).join('\n')), pages.map(page => page.line.text));
+  }
+});
+
 test('운영 화면의 미리 보기는 게임이 나누는 장과 같고 말풍선 자리를 넘지 않는다', async () => {
   assert.deepEqual([talkLimits.pages, talkLimits.rows], [bubble.pips, bubble.rows]);
   const read = (value, path) => path.reduce((found, name) => found[name], value);
@@ -330,7 +361,7 @@ test('운영 화면의 미리 보기는 게임이 나누는 장과 같고 말풍
       const slot = slotOf(item.slot), { path } = gameSlots.find(each => each.key === item.slot);
       if (slot.where !== 'bubble') continue;
       const found = slot.mode === 'pool' ? pack.memories[item.id.slice('talk.memory.'.length)] : slot.mode === 'order' ? pack.replies[item.order - 1] : read(pack, path);
-      const whole = Boolean(slot.whole), game = layPages([found].flat(), pack.who, { whole }, room);
+      const whole = Boolean(slot.whole), game = layPages([found].flat(), pack.who, { whole }, room, phone);
       const mine = talkPages(item.blocks, lang, { whole, phone });
       assert.deepEqual(mine.map(page => page.rows.map(row => row.text).join('\n')), game.map(page => page.line.text), `${lang} ${item.id}`);
       assert.deepEqual(mine.map(page => [page.title, page.who, page.rows.map(row => row.own)]), game.map(page => [page.title, page.line.who, page.line.own]), `${lang} ${item.id}`);

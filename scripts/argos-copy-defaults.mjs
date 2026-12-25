@@ -2,11 +2,11 @@
 // 게임의 문구를 바꾸면 다시 실행한다. game-map/src/battle-argos-copy.test.js 와 battle-argos-talks.test.js 가 어긋남을 찾는다.
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { argos as ko } from '../game-map/src/battle/copy/ko.js';
-import { argos as en, ui as enUi } from '../game-map/src/battle/copy/en.js';
-import { argos as ja, ui as jaUi } from '../game-map/src/battle/copy/ja.js';
-import { argos as de, ui as deUi } from '../game-map/src/battle/copy/de.js';
-import { isOwn } from '../game-map/src/battle/copy/own.js';
+import { argos as ko } from '../game-map/src/shared/copy/ko.js';
+import { argos as en, ui as enUi } from '../game-map/src/shared/copy/en.js';
+import { argos as ja, ui as jaUi } from '../game-map/src/shared/copy/ja.js';
+import { argos as de, ui as deUi } from '../game-map/src/shared/copy/de.js';
+import { isOwn } from '../game-map/src/shared/copy/own.js';
 import { baseId, slots } from '../game-map/src/battle/copy/slots.js';
 import rules from '../game-map/src/battle/argos/rules.json' with { type: 'json' };
 import more from '../game-map/src/battle/copy/more/list.json' with { type: 'json' };

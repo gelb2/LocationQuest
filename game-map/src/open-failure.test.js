@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { failureKinds, failureScreens } from '../../src/shared/failures.ts';
 import { fetchChecked } from './mapped/load-scene.js';
 import { GraphicsLost, cameClosed, leaveClosed, lostAtStart, lostFile, mayReopen, openFailure, reopened, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
-import { ui as de } from './battle/copy/de.js';
-import { ui as en } from './battle/copy/en.js';
-import { ui as ja } from './battle/copy/ja.js';
+import { ui as de } from './shared/copy/de.js';
+import { ui as en } from './shared/copy/en.js';
+import { ui as ja } from './shared/copy/ja.js';
 import { letLostGo } from './webgl-resources.js';
 
 const pageOf = src => ({ querySelector: () => src && { getAttribute: () => src } });
@@ -82,9 +82,9 @@ test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 
 });
 
 test('전투를 열지 못한 일을 세고, 탐색과 전투의 화면 이름을 가른다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const start = explorer.indexOf('async function changeMode('), failed = explorer.slice(explorer.indexOf('}catch(error){', start), explorer.indexOf('}finally{', start));
-  assert.match(failed, /tellFailure\(next\?'battle_failed':'map_failed'\)/);
+  const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function turn('), failed = source.slice(source.indexOf('} catch (error) {', start), source.indexOf('} finally {', start));
+  assert.match(failed, /tellFailure\(next \? 'battle_failed' : 'map_failed'\)/);
   const sent = [], send = (url, { body }) => { sent.push(...JSON.parse(body).failures); return Promise.resolve(); };
   tellFailure('battle_failed', { place: { search: '?view=3d' }, send });
   tellFailure('graphics_lost', { place: { search: '?view=3d&battle=1' }, send });
@@ -109,33 +109,33 @@ test('잡지 못한 스크립트 오류는 탐색과 전투에서 한 번씩만 
 });
 
 test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않고 실패를 알린다', () => {
-  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(source, /const index=await loadIndex\(\);/);
-  assert.doesNotMatch(source, /const index=await indexed\(\);\s+if\(stale\(\)\)return;\s+tileIndex=index;/);
+  const source = readFileSync(new URL('./mapped/opening/index.js', import.meta.url), 'utf8');
+  assert.match(source, /const index = await files\.load\(\);\s+if \(stale\(\)\) return;\s+tileIndex = index;/);
+  assert.doesNotMatch(source, /files\.index\(\)/);
 });
 
 test('탐색을 열지 못하면 전투 화면에 알리고, 재출격의 실패는 결산 판에 돌려준다', async t => {
   t.mock.method(console, 'error', () => {});
-  const source = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  const start = source.indexOf('async function changeMode('), failed = source.slice(source.indexOf('}catch(error){', start) + 14, source.indexOf('}finally{', start));
+  const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function turn('), failed = source.slice(source.indexOf('} catch (error) {', start) + 17, source.indexOf('} finally {', start));
   const line = '탐색 지도를 열지 못했습니다. 다시 누르세요.';
   for (const pack of [en, ja, de]) assert.ok(pack[line] && pack['다음 회차를 열지 못했습니다. 다시 누르세요.']);
   const run = (next, battle) => {
     const told = [], status = {}, opened = [];
-    new Function('next', 'battle', 'battleBroken', 'previousView', 'fromBoot', 'status', 'chrome', 'renderer', 'error', 'tellFailure', 'console', failed)(
-      next, battle, false, undefined, false, status, { open: on => opened.push(on) }, { notice: text => told.push(text) }, new Error('끊김'), () => {}, { error() {} });
+    new Function('next', 'battle', 'fromBoot', 'field', 'map', 'page', 'error', 'tellFailure', 'console', failed)(
+      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); }, stopped: text => told.push(text) }, new Error('끊김'), () => {}, { error() {} });
     return [told, status.textContent, opened];
   };
   assert.deepEqual(run(false, true), [[line], undefined, []], '전투가 이어지면 말풍선에 알린다');
   assert.deepEqual(run(false, false), [[], line, [true]], '이미 탐색으로 나왔으면 상태 줄에 알린다');
-  assert.deepEqual(run(true, false), [[], '전투 화면을 열 수 없습니다.', [true]]);
+  assert.deepEqual(run(true, false), [['전투 화면을 열 수 없습니다.'], undefined, []], '투입하지 못하면 다시 열 단추가 있는 판을 띄운다');
 
-  const body = source.match(/addEventListener\('lq:argos-resortie',async\(\{detail\}\)=>\{([\s\S]*?)\n    \}\);/)[1];
+  const body = source.match(/async resortie\(operation, failed\) \{([\s\S]*?)\n    \},/)[1];
   const Run = Object.getPrototypeOf(async () => {}).constructor;
   const resortie = async (battle, open) => {
     const order = [];
-    await new Run('battle', 'switching', 'loading', 'loadingCover', 'renderer', 'visits', 'console', 'detail', body)(battle, false, false,
-      () => ({ close: () => order.push('막') }), { resortie: open }, { resume() {} }, { error() {} }, { operation: {}, failed: () => order.push('실패') });
+    await new Run('battle', 'switching', 'map', 'cover', 'visits', 'console', 'operation', 'failed', body)(battle, false, { renderer: { mode: { resortie: open } } },
+      () => ({ close: () => order.push('막') }), { resume() {} }, { error() {} }, {}, () => order.push('실패'));
     return order;
   };
   assert.deepEqual(await resortie(true, async () => {}), ['막']);

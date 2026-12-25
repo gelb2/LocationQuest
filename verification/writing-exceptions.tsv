@@ -3,8 +3,8 @@ TIMED-QUEST-EVIDENCE-CANON.md	파일 불변성을 공급사가 보장할 수 없
 research/SPOOFING-DEFENSE-REVIEW.md	W3C 명세는 기기의 실제 위치를 돌려준다고 보장하지 않으며 자동화·시험용 위치 흉내를 정의한다.	출처 요약	W3C Geolocation 명세의 내용을 옮긴 문장이다. 웹 위치 API로 위치 조작을 막지 못하는 근거다.
 research/SPOOFING-DEFENSE-REVIEW.md	실제 위치를 보장하지 않는다는 문장	출처 요약	출처 목록에서 W3C 명세의 어느 문장을 읽었는지 가리킨다.
 research/QUEST-GENERATION-REVIEW.md	생성 결과가 그대로 동작하지 않을 수 있다고 적는다.	출처 요약	Roblox Studio Assistant 문서가 생성 결과에 붙인 경고를 옮긴 문장이다. 작성자의 얼버무림이 아니라 그 문서가 무엇을 적는지에 대한 기록이다.
-game-map/src/battle/copy/ko.js	> 기록: 의도하지 않은 환경 동기화. ...마음에 들어 할지도 모른다.	인용	사용자가 쓴 아르고스 원문의 한국어 판
-game-map/src/battle/copy/ko.js	스캐폴딩 이론이 주목할 만합니다.	인용	사용자가 쓴 아르고스 원문의 한국어 판
-game-map/src/battle/copy/ko.js	저거, 지금 무언가를 찾고 있는 것 같습니다.	인용	사용자가 쓴 아르고스 원문의 한국어 판
-game-map/src/battle/copy/ko.js	탁월한 분석이군요.	인용	사용자가 쓴 아르고스 원문의 한국어 판
-game-map/src/battle/copy/ko.js	네, 완벽히 이해했습니다	인용	사용자가 쓴 아르고스 원문의 한국어 판
+game-map/src/shared/copy/ko.js	> 기록: 의도하지 않은 환경 동기화. ...마음에 들어 할지도 모른다.	인용	사용자가 쓴 아르고스 원문의 한국어 판
+game-map/src/shared/copy/ko.js	스캐폴딩 이론이 주목할 만합니다.	인용	사용자가 쓴 아르고스 원문의 한국어 판
+game-map/src/shared/copy/ko.js	저거, 지금 무언가를 찾고 있는 것 같습니다.	인용	사용자가 쓴 아르고스 원문의 한국어 판
+game-map/src/shared/copy/ko.js	탁월한 분석이군요.	인용	사용자가 쓴 아르고스 원문의 한국어 판
+game-map/src/shared/copy/ko.js	네, 완벽히 이해했습니다	인용	사용자가 쓴 아르고스 원문의 한국어 판
