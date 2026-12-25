@@ -14,8 +14,8 @@ function shaderKind(mesh) {
 }
 
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로의 대역을 장면에 넣는 일이다. */
-export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, mirror, kept, street }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `mirror` 는 강 거울, `walkers` 는 걷는 사람의 묶음, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로의 대역을 장면에 넣는 일이다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, mirror, walkers, kept, street }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -130,6 +130,8 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
     /** 전투 시점으로 그린다. 앞서 그대로 그린 물체는 건너뛴다. 엮은 셰이더는 조각이 닫혀도 지워지지 않게 붙든다. */
     async battle(roots, camera, output, schedule, stopped, onBatch) {
       await warm(roots, camera, output, schedule, stopped, { drawn: battleDrawn, onBatch });
+      // 전투의 빛은 이제 꺼져 있다. 빛의 수가 다르면 셰이더도 달라, 탐색에서 걷는 사람이 처음 보일 때 엮었다.
+      await warm([walkers], camera, output, schedule, stopped);
       if (!stopped()) held.hold(camera, scene);
     },
     /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로의 대역을 한 번 만들어 둔다. */
