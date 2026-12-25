@@ -184,7 +184,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   bar.setMode(true);
   const view = argosHud(() => {});
   const signal = new AbortController().signal;
-  const archive = mountArchive({ state: { chapters: new Set([1]), reading: { chapter: 1, offset: 0 } }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
+  const archive = mountArchive({ state: { chapters: new Set([1]), unreadChapters: new Set([1]), unreadNews: true, reading: { chapter: 1, offset: 0 } }, unread: { seen() {} }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
   const noop = () => {};
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
     { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, countedWeapons: () => ['main', 'pod', ...Object.values(DEFAULT_LOADOUT)], weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),

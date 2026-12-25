@@ -68,6 +68,8 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
     // 옆자리가 작은 지도에 막히면 지도 아래로 내려가 옆에 앉고, 그래도 좁으면 단추 아래로 간다.
     else if (beside >= margin && beside + width <= screenWidth - margin) { at = beside; top = Math.max(top, feeds.bottom + air); }
     else top = breach.bottom + air;
+    // 두 단추 사이가 말풍선보다 좁으면 타격 단추 바로 아래, 발사 단추 왼쪽에 앉는다. 아래의 목적지 글은 덮지 않는다.
+    if (hits(fire, at, top, width, height) && fire.left - air - width >= margin) { at = fire.left - air - width; top = breach.bottom + air; }
   }
   // 영상 칸은 어느 것도 덮을 수 없어 옮긴 시계처럼 사방의 빈자리를 찾는다.
   if (panel?.moved || panel?.video) { if (hits(panel, at, top, width, height) && clearOf(at, top, width, height, screenWidth, screenHeight, blocks)) { at = found.x; top = found.y; } }
