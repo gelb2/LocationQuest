@@ -231,19 +231,17 @@ test('Palgakjeong visitors remain on the paved surface outside the steps', async
   const group = new THREE.Group(), camera = new THREE.PerspectiveCamera();
   const tick = makeWalkers(group, { street: { roadSurfaces: [] }, mobility: { roads: [] } }, () => -10, { point: [0, 0] }, () => 1);
   const [people] = group.children, matrix = new THREE.Matrix4();
-  camera.position.y = 70;
-  camera.lookAt(0, 0, 0);
+  assert.equal(people.count, 10);
   for (let second = 0; second < 60; second++) {
     tick(second, camera);
-    const { drawn } = tick.counts();
-    assert.equal(drawn, 10);
-    for (let i = 0; i < drawn; i++) {
+    for (let i = 0; i < people.count; i++) {
       people.getMatrixAt(i, matrix);
       const [x, y, z] = matrix.elements.slice(12);
       assert.ok(onSummitPlaza(x, z) && Math.hypot(x, z) > 8);
       assert.ok(Math.abs(y - 1.15) < .001);
     }
   }
+  people.geometry.dispose();
   people.material.dispose();
   people.dispose();
 });
