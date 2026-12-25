@@ -2,13 +2,18 @@
 import * as THREE from 'three';
 import { assembleBridges } from './bridges.js';
 import { makeDetailRange } from './detail-range.js';
+import { makeObjectReflections } from './object-reflections.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
 import { clearGlass } from './scenery.js';
+import { makeShoreHighlights } from './shore.js';
 import { drain } from './steps.js';
 import { assembleFixtures } from './street-fixtures.js';
+import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { siteSteps } from './street-sites.js';
+import { assembleWalls } from './street-walls.js';
+import { mappedWaterSteps } from './water.js';
 
 /** 조각 하나의 정류장·안내판·간판 글씨가 나눠 쓰는 재질. */
 export const streetMaterials = (prints, detail) => ({
@@ -49,6 +54,10 @@ const stream = { ring: [[6, -20], [18, -20], [18, 30], [6, 30], [6, -20]], holes
 export function rehearseBridge(mats) {
   const group = new THREE.Group(), shared = new Set(Object.values(mats));
   assembleBridges(group, [span], [stream], mats);
+  // 무너진 난간의 조각은 여럿을 한 번에 그리는 도형이 아니라 낱개다.
+  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.darkMetal);
+  piece.castShadow = piece.receiveShadow = true;
+  group.add(piece);
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && !shared.has(material)) material.dispose(); }); } };
 }
@@ -67,4 +76,29 @@ export function rehearseSites({ land, concrete, detail }) {
   drain(recordSteps(group, data(tunnel, approaches), { ground: hill, concrete, land, detail }));
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material !== land && material.name !== 'Site debris') material.dispose(); }); } };
+}
+
+const pool = (id, role, x) => ({ id: 'rehearsal ' + id, role, ring: [[x, 0], [x + 20, 0], [x + 20, 20], [x, 20], [x, 0]], holes: [], point: [x + 10, 10] });
+const rail = (id, x) => ({ id: 'rehearsal rail ' + id, role: 'rail_line', attrs: { DIVI: 'RRD004' }, path: [[x, 0], [x, 90]] });
+const waterside = {
+  manifest: { originWgs84: [0, 0], bounds: [-200, -200, 200, 200] }, elevation: { waterY: 0, cols: 2, rows: 2, pitch: 400, origin: [-200, -200], heights: [2, 2, 2, 2] },
+  surface: { water: [pool('river', 'river', 0), pool('brook', 'stream', 40)] }, mobility: { bridges: [], roads: [] },
+  street: { fences: [{ id: 'rehearsal bank', role: 'revetment', path: [[0, 0], [6, 0]] }], records: [rail('left', 100), rail('right', 101.5)], roadSurfaces: [] },
+  structures: { buildings: [{ id: 'rehearsal house', ring: [[60, 60], [90, 60], [90, 90], [60, 90], [60, 60]], holes: [], baseY: 0, heightM: 30 }] },
+};
+
+/** 강과 시내, 물가의 거품과 돌, 창과 난간의 반짝임, 전깃줄이 있는 선로 한 줄. 출발지에 강이나 선로가 없으면 동네를 옮길 때 처음 쓰인다.
+ * 물과 거품, 반짝임은 직접 쓴 셰이더다. three.js는 그 원문을 쓰는 마지막 재질이 지워지면 원문의 번호를 버리고, 다음 조각에서 새 번호로 또 엮는다. 이 대역이 원문을 지도를 닫을 때까지 갖고 있는다.
+ * `mirror` 는 모든 조각이 함께 쓰는 강 거울이다. */
+export function rehearseWaterside({ mirror, riverbed, detail, kept, packed }) {
+  const group = new THREE.Group(), ground = () => 2;
+  const water = drain(mappedWaterSteps(waterside, { reflection: false, mirror, bedColor: riverbed, materialLayers: detail, tiled: true }));
+  group.add(...water.meshes, makeShoreHighlights(waterside).mesh, makeObjectReflections(waterside, 1).mesh);
+  assembleWalls(group, waterside.street.fences, ground, [], {});
+  drain(railSteps(group, drain(railBedSteps(group, waterside, { ground, detail, half: 120 }))));
+  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  group.visible = false;
+  // 물결 그림은 모든 조각이 함께 쓴다. 물이 한 번도 서지 않은 지도에서는 이 대역만 GPU에 올리므로 함께 놓는다.
+  const ripples = water.meshes[0].material.uniforms.detailNormals.value;
+  return { group, dispose() { water.dispose(); ripples.dispose(); group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.dispose(); }); } };
 }

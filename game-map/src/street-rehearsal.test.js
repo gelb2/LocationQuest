@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { stopShapes } from './world-real/bus-stops.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
-import { rehearseBridge, rehearseSites, rehearseStreet } from './world-real/street-rehearsal.js';
+import { rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
-const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : () => {}, set: () => true });
+const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
 test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 번 그릴 수 있다', t => {
   const before = globalThis.document;
@@ -35,6 +35,7 @@ test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영�
   group.traverse(object => { if (object.isMesh) drawn.push(object); });
   const has = (material, instanced) => drawn.some(mesh => mesh.material === material && Boolean(mesh.isInstancedMesh) === instanced && mesh.castShadow && mesh.receiveShadow);
   assert.ok(has(mats.darkMetal, true), '난간');
+  assert.ok(has(mats.darkMetal, false), '떨어진 난간 조각');
   assert.ok(has(mats.bridge, true), '턱과 받침');
   assert.ok(has(mats.bridge, false), '상판의 옆면');
   assert.ok(has(mats.deck, false), '차도');
@@ -56,4 +57,22 @@ test('출발지에 공사장과 터널이 없어도 맨흙, 잔해, 터널 입�
   assert.equal(group.visible, false);
   dispose();
   assert.equal(gone, 0);
+});
+
+test('출발지에 강과 선로가 없어도 물, 거품, 반짝임, 강가 돌, 선로를 로딩에서 한 번 그릴 수 있다', t => {
+  const before = globalThis.document;
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  t.after(() => { globalThis.document = before; });
+  const mirror = { texture: new THREE.Texture(), matrixFor() {} }, detail = new THREE.Texture();
+  const { group, dispose } = rehearseWaterside({ mirror, riverbed: new THREE.Texture(), detail, kept: true, packed: true }), drawn = [];
+  group.traverse(object => { if (object.isMesh || object.isLine || object.isPoints) drawn.push(object); });
+  const water = drawn.filter(({ material }) => material.name === 'GyeonganSurveyWater');
+  assert.equal(new Set(water.map(({ material }) => material.fragmentShader)).size, 2, '거울을 읽는 강과 읽지 않는 시내');
+  assert.ok(drawn.some(({ geometry }) => geometry.attributes.isMetal), '반짝임');
+  assert.ok(drawn.some(({ material }) => material.uniforms?.elapsed), '거품');
+  const names = new Set(drawn.map(({ name }) => name));
+  for (const name of ['Rail bed', 'Rails', 'Sleepers', 'Rail works', 'Rail wires', 'Bank stones']) assert.ok(names.has(name), name);
+  assert.ok(drawn.every(({ geometry }) => geometry.attributes.position.count > 0), '빈 도형으로 준비하지 않는다');
+  assert.equal(group.visible, false);
+  dispose();
 });
