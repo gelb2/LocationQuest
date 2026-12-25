@@ -294,6 +294,37 @@ export function dedupeRing(ring) {
   return out;
 }
 
+// 정본: [자료값과 표현값](../../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)
+const turnOf = ring => { let sum = 0; for (let i = 1; i < ring.length; i++) sum += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1]; return sum; };
+const turned = (ring, sign) => turnOf(ring) * sign < 0 ? ring.toReversed() : ring;
+/** 건물 윤곽은 한 방향으로, 마당은 반대 방향으로 돈다. 창틀·문·기둥은 이 방향으로 벽의 바깥쪽을 안다. OSM과 수치지도에서 온 윤곽에는 거꾸로 도는 것이 섞여 있다. */
+export const outward = building => {
+  const ring = turned(building.ring, 1), holes = building.holes?.map(hole => turned(hole, -1));
+  return ring === building.ring && !holes?.some((hole, i) => hole !== building.holes[i]) ? building : { ...building, ring, ...(holes && { holes }) };
+};
+
+/** 설정의 문 자리(변 번호 `wall`, 변 위의 0~1 `at`)를 `from` 윤곽에서 `to` 윤곽의 가장 가까운 변으로 옮긴다. 짧은 변을 지우거나 방향을 바꾸면 변 번호가 밀린다. */
+export function movedDoor(door, from, to) {
+  if (!Number.isInteger(door?.wall) || door.wall + 1 >= from.length) return door;
+  const [ax, az] = from[door.wall], [bx, bz] = from[door.wall + 1], at = Number.isFinite(door.at) ? door.at : .5, x = ax + (bx - ax) * at, z = az + (bz - az) * at;
+  let best;
+  for (let wall = 0; wall + 1 < to.length; wall++) {
+    const [cx, cz] = to[wall], dx = to[wall + 1][0] - cx, dz = to[wall + 1][1] - cz, t = Math.max(0, Math.min(1, ((x - cx) * dx + (z - cz) * dz) / (dx * dx + dz * dz || 1))), far = Math.hypot(cx + dx * t - x, cz + dz * t - z);
+    if (!best || far < best.far - 1e-9) best = { wall, at: t, far };
+  }
+  return { ...door, wall: best.wall, ...(Number.isFinite(door.at) && { at: +best.at.toFixed(3) }) };
+}
+
+/** 짧은 변을 정리하고 방향을 맞춘 건물의 윤곽과, 거기에 맞춰 옮긴 문 자리. */
+function settleRing(item, settings) {
+  const before = item.ring, { ring, holes } = outward({ ring: dedupeRing(before), holes: item.holes });
+  item.ring = ring;
+  if (holes) item.holes = holes;
+  const door = settings?.entrance;
+  if (!door || ring.length === before.length && turnOf(before) > 0) return settings;
+  return { ...settings, entrance: { ...movedDoor(door, before, ring), ...(door.more && { more: door.more.map(each => movedDoor(each, before, ring)) }) } };
+}
+
 /** 점 셋 아래이거나 두 방향 모두 50cm가 안 되는 윤곽: 도형이 아니라 점이다(자료의 12cm짜리 5층 건물 등). */
 export function pointLike(ring) {
   if (!ring || ring.length < 4) return true;
@@ -326,9 +357,9 @@ export function* buildingSettingsSteps(data, entries) {
       batch++;
       const entry = entries[item.sourceId];
       // 손으로 만든 모형이 서거나 한옥으로 서 있는 건물은 윤곽 한 점도 바꾸지 않는다(제작기 run/standing.mjs).
-      if (entry?.keep) { count++; continue; }
+      if (entry?.keep) { count++; if (item.ring) Object.assign(item, outward(item)); continue; }
       // 설정이 있는 조각에서는 설정이 없는 건물도 짧은 변을 정리한다: 새 마감의 부품이 변마다 짝을 맞춘다.
-      if (!entry) { if (item.ring) item.ring = dedupeRing(item.ring); continue; }
+      if (!entry) { if (item.ring) settleRing(item); continue; }
       count++;
       const { o, ...settings } = entry, { facts, roof } = settings;
       if (facts) {
@@ -338,8 +369,7 @@ export function* buildingSettingsSteps(data, entries) {
         if (Array.isArray(facts.outline) && item.point) { item.ring = outlineRing(item, facts.outline); item.vworldOutline = true; }
       }
       if (roof?.shape) item.roof = roofKind(roof.shape, item.roof);
-      if (item.ring) item.ring = dedupeRing(item.ring);
-      item.settings = settings;
+      item.settings = item.ring ? settleRing(item, settings) : settings;
       item.overridden = o === 1;
     }
   }

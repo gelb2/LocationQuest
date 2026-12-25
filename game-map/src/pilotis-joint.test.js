@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group, MeshBasicMaterial } from 'three';
-import { outward } from './mapped/load-tiles.js';
+import { outward } from './mapped/building-settings.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { districtPalette } from './mapped/spatial.js';
 import { buildingSteps } from './world-real/buildings.js';

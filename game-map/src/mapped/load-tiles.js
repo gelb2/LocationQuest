@@ -82,15 +82,6 @@ export async function loadTile(base, index, id, { fetcher = fetch, signal, hash 
   return { id, entry, bytes: Object.fromEntries(raw) };
 }
 
-// 정본: [자료값과 표현값](../../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)
-const turnOf = ring => { let sum = 0; for (let i = 1; i < ring.length; i++) sum += ring[i - 1][0] * ring[i][1] - ring[i][0] * ring[i - 1][1]; return sum; };
-const turned = (ring, sign) => turnOf(ring) * sign < 0 ? ring.toReversed() : ring;
-/** 건물 윤곽은 한 방향으로, 마당은 반대 방향으로 돈다. 창틀·문·기둥은 이 방향으로 벽의 바깥쪽을 안다. OSM과 수치지도에서 온 윤곽에는 거꾸로 도는 것이 섞여 있다. */
-export const outward = building => {
-  const ring = turned(building.ring, 1), holes = building.holes?.map(hole => turned(hole, -1));
-  return ring === building.ring && !holes?.some((hole, i) => hole !== building.holes[i]) ? building : { ...building, ring, ...(holes && { holes }) };
-};
-
 /** A tile as a scene: its features in metres from its middle. `edge` holds what neighbours stand near it, for painting its ground only. */
 export function tileScene(index, id, layers) {
   const half = index.grid.size / 2, data = {};
@@ -99,7 +90,6 @@ export function tileScene(index, id, layers) {
     if (layer.schemaVersion !== 1 || layer.layer !== name || layer.tile !== id) throw new Error('다른 조각의 레이어입니다.');
     data[name] = layer.data;
   }
-  data.structures = { ...data.structures, buildings: data.structures.buildings.map(outward) };
   return settleWideWater(withHalls(withParkPlots({ manifest: tileManifest(index, id), ...data, places: { landmarks: [] } })));
 }
 
