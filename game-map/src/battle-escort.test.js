@@ -355,6 +355,8 @@ test('끊긴 고가에 남은 기체는 화면 밖에서 우리 전차가 지나
   assert.ok(gapOf(unit) < 45);
 });
 
+/** 우리 전차를 상판 위에 세운다. 게임처럼 차체의 높이도 함께 맞춰야 첫 프레임에 상판 밑으로 빠지지 않는다. */
+function park(x, y, z) { tankRoot.position.set(x, y, z); tankRoot.userData.surfY = y; }
 /** 네 대를 상판 위나 밑의 자리에 세운다. */
 function put(units, spots) { units.forEach((unit, i) => { unit.root.position.set(...spots[i]); unit.ford.phase = 0; unit.thinkAt = 0; }); }
 const told = units => units.map(u => [u.way, ...['x', 'y', 'z'].map(k => u.root.position[k].toFixed())].join(' ')).join(' / ');
@@ -376,7 +378,7 @@ test('우리 전차가 고가 끝에서 아래 길로 떨어지면 네 대가 �
   const { escort, deploy } = battle(t), { units } = escort;
   late.enemyFireEnabled = false;
   for (let z = -100; z < 100; z += 20) deck(0, z, z + 20, 12);
-  tankRoot.position.set(0, 12, 0);
+  park(0, 12, 0);
   deploy();
   put(units, [[0, 12, -16], [0, 12, -28], [0, 12, -40], [0, 12, -52]]);
   run(60, lead([[0, 180]]));
@@ -399,7 +401,7 @@ test('우리 전차가 비탈로 내려와 고가 밑으로 되돌아오면 위�
   late.enemyFireEnabled = false;
   const rise = z => Math.max(0, Math.min(12, (200 - z) * .12));
   for (let z = -100; z < 200; z += 20) { const b = deck(0, z, z + 20, 12); b.topAt = (x, at) => rise(at); b.baseY = -1; b.h = 13; }
-  tankRoot.position.set(0, 12, 0);
+  park(0, 12, 0);
   deploy();
   const held = [[0, 12, -16], [0, 12, -28], [0, 12, -40], [0, 12, -52]];
   put(units, held);
@@ -426,6 +428,30 @@ test('우리 전차가 비탈을 타고 고가로 오르면 밑에 있던 기체
     if (tankRoot.position.z > 60) up = true;
     if (!up) put(units, held);
   })(lead([[0, 80]])));
+  assert.equal(gathered(units), 4, told(units));
+});
+
+test('2m 간격으로 겹친 고가의 위층에서도 한 층씩 내려와 모인다', t => {
+  const { escort, deploy } = battle(t), { units } = escort;
+  late.enemyFireEnabled = false;
+  // 정릉천교(16.6m)와 그 위로 옆이 겹치는 내부순환로(17.9m)처럼 층이 가깝다.
+  for (let z = -120; z < 120; z += 20) { deck(0, z, z + 20, 8); deck(6, z, z + 20, 10); }
+  deploy();
+  put(units, [[8, 10, 6], [8, 10, -20], [-4, 8, 24], [8, 10, 40]]);
+  run(60);
+  assert.equal(gathered(units), 4, told(units));
+});
+test('옆으로 겹친 고가가 비탈로 갈라져 오르면 네 대가 우리 전차를 따라 같은 고가로 오른다', t => {
+  const { escort, deploy } = battle(t), { units } = escort;
+  late.enemyFireEnabled = false;
+  // 성수대교 북쪽의 언주로 고가처럼 옆 상판과 같은 높이에서 시작해 6% 로 오른다.
+  const rise = z => 12 + Math.max(0, Math.min(10, z * .06));
+  for (let z = -100; z < 400; z += 20) { deck(0, z, z + 20, 12); const b = deck(8, z, z + 20, 12); b.topAt = (x, at) => rise(at); b.baseY = 11; b.h = 13; }
+  park(8, 12, -60);
+  deploy();
+  put(units, [[8, 12, -76], [-3, 12, -60], [-3, 12, -76], [-3, 12, -44]]);
+  run(130, lead([[8, 300]]));
+  assert.ok(tankRoot.position.y > 21, '우리 전차가 오름 ' + tankRoot.position.y);
   assert.equal(gathered(units), 4, told(units));
 });
 
