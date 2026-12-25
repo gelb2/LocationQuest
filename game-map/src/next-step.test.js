@@ -3,7 +3,7 @@ import test from 'node:test';
 import { addSpots, nextStep } from './mapped/next-step.js';
 
 test('the map links to the next mission on a line of its own and keeps its link without the game server', async () => {
-  const link = { href: '/', textContent: '코스 고르기' }, course = { textContent: '', hidden: true };
+  const link = { href: '/', textContent: '코스 고르기', dataset: {} }, course = { textContent: '', hidden: true };
   assert.deepEqual(await nextStep(link, course, async () => { throw new TypeError('offline'); }), {});
   assert.deepEqual(await nextStep(link, course, async () => new Response('', { status: 503 })), {});
   assert.deepEqual([link.href, link.textContent, course.textContent, course.hidden], ['/', '코스 고르기', '', true]);

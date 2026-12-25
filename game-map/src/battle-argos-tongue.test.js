@@ -125,7 +125,6 @@ test('화면 낭독기가 읽는 이름이 언어를 따른다', () => {
     new Function('modes', 'explore', 'say', 'placeName', 'stage', 'nameSwitch', 'switcher', 'city', body)({ battle }, { titles: { region: { title: '종로·광화문' } } }, (text, { NAME }) => ui[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } }, () => {});
     return label;
   };
-  assert.equal(name(false), '종로·광화문 게임 지도');
-  assert.ok(name(true).includes('Jongno') && !hangul.test(name(true)));
+  for (const battle of [false, true]) assert.ok(name(battle).includes('Jongno') && !hangul.test(name(battle)), '탐색과 전투 모두 고른 언어로 읽는다');
   for (const pack of [ui, ja, de]) assert.ok(pack['주행 조작'] && pack['{NAME} 게임 지도'].includes('{NAME}'));
 });
