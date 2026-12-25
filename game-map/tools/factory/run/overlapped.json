@@ -51,12 +51,10 @@
  {"id": "gis_buildings/11500000159630:0", "why": "작은 부속동", "by": "ngii/B0010000000R8007I:0"},
  {"id": "gis_buildings/11500000194590:0", "why": "묻힘", "by": "ngii/B0010000000SHRHA3:0"},
  {"id": "gis_buildings/11500000201090:0", "why": "헐린집", "by": "ngii/B0010000000R7Z3R3:0"},
- {"id": "gis_buildings/11500000207430:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R7WBGX:0"},
  {"id": "gis_buildings/11500000208530:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SHRHA3:0"},
  {"id": "gis_buildings/11500000209180:0", "why": "작은 부속동", "by": "ngii/B0010000000SHRHA3:0"},
  {"id": "gis_buildings/11500000210900:0", "why": "작은 부속동", "by": "ngii/B0010000000R7W5V6:0"},
- {"id": "gis_buildings/11500000290930:0", "why": "두 자료", "by": "ngii/B0010000000R7R2OR:0"},
- {"id": "gis_buildings/11500000291200:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R7R2OR:0"}
+ {"id": "gis_buildings/11500000290930:0", "why": "두 자료", "by": "ngii/B0010000000R7R2OR:0"}
 ],
 "-29_-1": [
  {"id": "gis_buildings/11500000136250:0", "why": "묻힘", "by": "ngii/B0010000000R81J50:0"},
@@ -133,9 +131,7 @@
  {"id": "gis_buildings/11500000139990:0", "why": "층수 없는 1층", "by": "osm/way/1460750272:0"},
  {"id": "gis_buildings/11500000154660:0", "why": "두 자료", "by": "ngii/B0010000000R8429Q:0"},
  {"id": "gis_buildings/11500000157470:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R831WB:0"},
- {"id": "gis_buildings/11500000158450:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R87VKX:0"},
  {"id": "gis_buildings/11500000158460:0", "why": "작은 부속동", "by": "ngii/B0010000000R87VKX:0"},
- {"id": "gis_buildings/11500000158480:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R834R9:0"},
  {"id": "gis_buildings/11500000160280:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R87VHU:0"},
  {"id": "gis_buildings/11500000161320:0", "why": "묻힘", "by": "ngii/B0010000000R87VHU:0"},
  {"id": "gis_buildings/11500000162130:0", "why": "묻힘", "by": "ngii/B0010000000R8324K:0"},
@@ -161,9 +157,7 @@
 "-28_0": [
  {"id": "gis_buildings/11500000137640:0", "why": "작은 부속동", "by": "ngii/B0010000000R869H7:0"},
  {"id": "gis_buildings/11500000154770:0", "why": "두 자료", "by": "ngii/B0010000000R84QAF:0"},
- {"id": "gis_buildings/11500000154920:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R84QY3:0"},
  {"id": "gis_buildings/11500000157700:0", "why": "두 자료", "by": "ngii/B0010000000R84QZ4:0"},
- {"id": "gis_buildings/11500000159510:0", "why": "헐린집", "by": "ngii/B0010000000R848E1:0"},
  {"id": "gis_buildings/11500000162620:0", "why": "두 자료", "by": "ngii/B0010000000R84R39:0"},
  {"id": "gis_buildings/11500000184110:0", "why": "묻힘", "by": "ngii/B0010000000R8477T:0"},
  {"id": "gis_buildings/11500000184280:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8512J:0"},
@@ -229,7 +223,6 @@
  {"id": "gis_buildings/11500000188350:0", "why": "묻힘", "by": "ngii/B0010000000R7XWRU:0"},
  {"id": "gis_buildings/11500000188570:0", "why": "큰 도형", "by": "osm/way/1457071523:0"},
  {"id": "gis_buildings/11500000191900:0", "why": "큰 도형", "by": "osm/way/1457071523:0"},
- {"id": "gis_buildings/11500000209330:0", "why": "헐린집", "by": "ngii/B0010000000R7XTYY:0"},
  {"id": "gis_buildings/11500000304500:0", "why": "묻힘", "by": "ngii/B0010000000R7P95D:0"},
  {"id": "gis_buildings/11500000304510:0", "why": "묻힘", "by": "ngii/B0010000000R7P95D:0"},
  {"id": "ngii/B0010000000R7XVAC:0", "why": "큰 도형", "by": "osm/way/1457071523:0"},
@@ -299,7 +292,6 @@
  {"id": "gis_buildings/11470000150610:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R89YXF:0"},
  {"id": "gis_buildings/11470000180200:0", "why": "작은 부속동", "by": "ngii/B0010000000R73ZFR:0"},
  {"id": "gis_buildings/11470000180830:0", "why": "두 번 적힘", "by": "gis_buildings/11470000180831:0"},
- {"id": "gis_buildings/11470000186550:0", "why": "새로 지은 자리", "by": "gis_buildings/11470000231120:0"},
  {"id": "gis_buildings/11470000189950:0", "why": "두 번 적힘", "by": "gis_buildings/11470000189951:0"}
 ],
 "-27_4": [
@@ -402,7 +394,6 @@
  {"id": "gis_buildings/11530000255740:0", "why": "작은 부속동", "by": "ngii/B0010000000RETASC:0"},
  {"id": "gis_buildings/11530000255870:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RESRVV:0"},
  {"id": "gis_buildings/11530000256450:0", "why": "작은 부속동", "by": "ngii/B0010000000REST68:0"},
- {"id": "gis_buildings/11530000256670:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RESS23:0"},
  {"id": "osm/way/1330194166:0", "why": "묻힘", "by": "ngii/B0010000000RESWOT:0"},
  {"id": "osm/way/677592368:0", "why": "두 자료", "by": "ngii/B0010000000RES51F:0"},
  {"id": "osm/way/678310473:0", "why": "두 자료", "by": "ngii/B0010000000RESSRS:0"},
@@ -421,7 +412,6 @@
  {"id": "gis_buildings/11500000187660:0", "why": "묻힘", "by": "ngii/B0010000000R882G1:0"},
  {"id": "gis_buildings/11500000187670:0", "why": "묻힘", "by": "ngii/B0010000000R882G1:0"},
  {"id": "gis_buildings/11500000187680:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R882G1:0"},
- {"id": "gis_buildings/11500000187690:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R882G1:0"},
  {"id": "gis_buildings/11500000187710:0", "why": "묻힘", "by": "ngii/B0010000000R882G1:0"},
  {"id": "gis_buildings/11500000191160:0", "why": "묻힘", "by": "ngii/B0010000000R882G1:0"},
  {"id": "gis_buildings/11500000192580:0", "why": "묻힘", "by": "ngii/B0010000000R882G1:0"},
@@ -473,7 +463,6 @@
  {"id": "gis_buildings/11500000127080:0", "why": "묻힘", "by": "ngii/B0010000000R85ITR:0"},
  {"id": "gis_buildings/11500000127220:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R83IWS:0"},
  {"id": "gis_buildings/11500000128950:0", "why": "묻힘", "by": "osm/way/828810451:0"},
- {"id": "gis_buildings/11500000134710:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R83IPL:0"},
  {"id": "ngii/B0010000000R83GNH:0", "why": "묻힘", "by": "osm/way/827636016:0"},
  {"id": "ngii/B0010000000R83HKF:0", "why": "묻힘", "by": "osm/way/828810448:0"},
  {"id": "ngii/B0010000000R87VP2:0", "why": "묻힘", "by": "osm/way/827010896:0"},
@@ -522,7 +511,6 @@
  {"id": "gis_buildings/11500000017550:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8DNKV:0"},
  {"id": "gis_buildings/11500000017570:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8PVTO:0"},
  {"id": "gis_buildings/11500000042850:0", "why": "두 자료", "by": "ngii/B0010000000R8O8IP:0"},
- {"id": "gis_buildings/11500000061340:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8PSVN:0"},
  {"id": "gis_buildings/11500000064550:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8PLH2:0"},
  {"id": "gis_buildings/11500000356110:0", "why": "두 번 적힘", "by": "gis_buildings/11500000356120:0"},
  {"id": "gis_buildings/11500000367380:0", "why": "두 번 적힘", "by": "gis_buildings/11500000367400:0"},
@@ -556,10 +544,8 @@
  {"id": "osm/way/477247295:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8PK9T:0"}
 ],
 "-26_2": [
- {"id": "gis_buildings/11470000154410:0", "why": "헐린집", "by": "ngii/B0010000000R8D9OL:0"},
  {"id": "gis_buildings/11470000188270:0", "why": "새로 지은 자리", "by": "gis_buildings/11500000048540:0"},
  {"id": "gis_buildings/11500000045650:0", "why": "두 자료", "by": "ngii/B0010000000R8OW50:0"},
- {"id": "gis_buildings/11500000045820:0", "why": "헐린집", "by": "ngii/B0010000000R8JD7E:0"},
  {"id": "gis_buildings/11500000046660:0", "why": "헐린집", "by": "ngii/B0010000000R8L2EC:0"},
  {"id": "gis_buildings/11500000051240:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8L2IG:0"},
  {"id": "gis_buildings/11500000054430:0", "why": "두 자료", "by": "ngii/B0010000000R8OXNJ:0"},
@@ -583,7 +569,6 @@
  {"id": "gis_buildings/11470000215950:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8GF4A:0"},
  {"id": "gis_buildings/11470000227880:0", "why": "묻힘", "by": "ngii/B0010000000R8J2UQ:0"},
  {"id": "gis_buildings/11470000233420:0", "why": "두 번 적힘", "by": "gis_buildings/11470000233490:0"},
- {"id": "gis_buildings/11500000041350:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8IIR2:0"},
  {"id": "gis_buildings/11500000047120:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8JD29:0"},
  {"id": "gis_buildings/11500000079220:0", "why": "묻힘", "by": "ngii/B0010000000R8GB79:0"},
  {"id": "gis_buildings/11500000362380:0", "why": "두 번 적힘", "by": "gis_buildings/11500000361760:0"},
@@ -653,9 +638,7 @@
 "-26_7": [
  {"id": "gis_buildings/11530000212170:0", "why": "묻힘", "by": "ngii/B0010000000REK4KP:0"},
  {"id": "gis_buildings/11530000220510:0", "why": "묻힘", "by": "ngii/B0010000000RELNK9:0"},
- {"id": "gis_buildings/11530000224120:0", "why": "헐린집", "by": "ngii/B0010000000RELNK9:0"},
  {"id": "gis_buildings/11530000230190:0", "why": "작은 부속동", "by": "ngii/B0010000000REKCQ3:0"},
- {"id": "gis_buildings/11530000233930:0", "why": "새로 지은 자리", "by": "ngii/B0010000000REL619:0"},
  {"id": "gis_buildings/11530000238100:0", "why": "작은 부속동", "by": "ngii/B0010000000REM25A:0"},
  {"id": "gis_buildings/11530000238110:0", "why": "묻힘", "by": "ngii/B0010000000REM25A:0"},
  {"id": "gis_buildings/11530000238830:0", "why": "작은 부속동", "by": "ngii/B0010000000REKFS8:0"},
@@ -803,17 +786,14 @@
  {"id": "osm/way/1413808849:0", "why": "두 자료", "by": "ngii/B0010000000R8D1QF:0"}
 ],
 "-25_3": [
- {"id": "gis_buildings/11470000028650:0", "why": "헐린집", "by": "ngii/B0010000000R8DWP9:0"},
  {"id": "gis_buildings/11470000099600:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8RXUT:0"},
  {"id": "gis_buildings/11470000109150:0", "why": "묻힘", "by": "ngii/B0010000000SHQXW4:0"},
  {"id": "gis_buildings/11470000178760:0", "why": "작은 부속동", "by": "ngii/B0010000000R8DV8R:0"},
  {"id": "gis_buildings/11470000184330:0", "why": "작은 부속동", "by": "ngii/B0010000000R8DTXE:0"},
  {"id": "gis_buildings/11470000196490:0", "why": "작은 부속동", "by": "ngii/B0010000000SHQXW4:0"},
  {"id": "gis_buildings/11500000041270:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8FPVA:0"},
- {"id": "gis_buildings/11500000056030:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8H6TR:0"},
  {"id": "gis_buildings/11500000087560:0", "why": "두 자료", "by": "ngii/B0010000000R8FQ1H:0"},
  {"id": "gis_buildings/11500000235960:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8E6WR:0"},
- {"id": "gis_buildings/11500000282660:0", "why": "헐린집", "by": "ngii/B0010000000R8D4LD:0"},
  {"id": "ngii/B0010000000R72EVL:0", "why": "묻힘", "by": "ngii/B0010000000SHTHID:0"},
  {"id": "ngii/B0010000000R72JQL:0", "why": "묻힘", "by": "ngii/B0010000000SHTHID:0"},
  {"id": "ngii/B0010000000R8FPXC:0", "why": "작은 부속동", "by": "ngii/B0010000000R8FPYD:0"},
@@ -870,10 +850,8 @@
  {"id": "gis_buildings/11530000000920:0", "why": "작은 부속동", "by": "gis_buildings/11530000531700:0"},
  {"id": "gis_buildings/11530000001350:0", "why": "작은 부속동", "by": "ngii/B0010000000RDY0HV:0"},
  {"id": "gis_buildings/11530000012320:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R744BT:0"},
- {"id": "gis_buildings/11530000021260:0", "why": "헐린집", "by": "ngii/B0010000000R6ZN72:0"},
  {"id": "gis_buildings/11530000190530:0", "why": "묻힘", "by": "ngii/B0010000000RFY6WI:0"},
  {"id": "gis_buildings/11530000199260:0", "why": "작은 부속동", "by": "ngii/B0010000000SIMJXO:0"},
- {"id": "gis_buildings/11530000199570:0", "why": "헐린집", "by": "ngii/B0010000000SIMJXO:0"},
  {"id": "gis_buildings/11530000213670:0", "why": "묻힘", "by": "ngii/B0010000000RELD0F:0"}
 ],
 "-25_7": [
@@ -882,7 +860,6 @@
  {"id": "gis_buildings/11530000191360:0", "why": "작은 부속동", "by": "osm/way/881261121:0"},
  {"id": "gis_buildings/11530000208980:0", "why": "작은 부속동", "by": "ngii/B0010000000REMUJG:0"},
  {"id": "gis_buildings/11530000209470:0", "why": "묻힘", "by": "ngii/B0010000000REPEBV:0"},
- {"id": "gis_buildings/11530000229700:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000634100:0"},
  {"id": "gis_buildings/11530000240610:0", "why": "묻힘", "by": "ngii/B0010000000RDYVCL:0"},
  {"id": "gis_buildings/11530000509500:0", "why": "묻힘", "by": "ngii/B0010000000RFZPGM:0"},
  {"id": "gis_buildings/11530000531770:0", "why": "묻힘", "by": "ngii/B0010000000RFZGLI:0"},
@@ -922,14 +899,12 @@
 "-24_1": [
  {"id": "gis_buildings/11470000011740:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8Y8O5:0"},
  {"id": "gis_buildings/11470000024140:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8YDPB:0"},
- {"id": "gis_buildings/11470000042340:0", "why": "새로 지은 자리", "by": "ngii/B0010000000R8QE7M:0"},
  {"id": "gis_buildings/11470000119670:0", "why": "두 자료", "by": "ngii/B0010000000R8XUNP:0"},
  {"id": "gis_buildings/11470000128800:0", "why": "묻힘", "by": "ngii/B0010000000R8Y8O5:0"},
  {"id": "gis_buildings/11470000140500:0", "why": "작은 부속동", "by": "ngii/B0010000000R8Y8O5:0"},
  {"id": "gis_buildings/11470000166460:0", "why": "두 자료", "by": "ngii/B0010000000R8X61F:0"},
  {"id": "gis_buildings/11470000200450:0", "why": "두 자료", "by": "ngii/B0010000000R8X3CN:0"},
  {"id": "gis_buildings/11500000218140:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8YU36:0"},
- {"id": "gis_buildings/11500000234090:0", "why": "헐린집", "by": "ngii/B0010000000R8YHB1:0"},
  {"id": "gis_buildings/11500000239000:0", "why": "두 자료", "by": "ngii/B0010000000R8YV8C:0"},
  {"id": "osm/way/476679307:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8Y3AM:0"},
  {"id": "osm/way/476679309:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R8Y3AM:0"},
@@ -993,9 +968,6 @@
  {"id": "gis_buildings/11530000063450:0", "why": "작은 부속동", "by": "ngii/B0010000000R6TMH5:0"},
  {"id": "gis_buildings/11530000063940:0", "why": "작은 부속동", "by": "ngii/B0010000000R6TOD3:0"},
  {"id": "gis_buildings/11530000064040:0", "why": "작은 부속동", "by": "ngii/B0010000000R6TP8Z:0"},
- {"id": "gis_buildings/11530000065040:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000605480:0"},
- {"id": "gis_buildings/11530000065890:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000605480:0"},
- {"id": "gis_buildings/11530000066830:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000605480:0"},
  {"id": "gis_buildings/11530000066910:0", "why": "묻힘", "by": "ngii/B0010000000R6T5V2:0"},
  {"id": "gis_buildings/11530000067420:0", "why": "묻힘", "by": "ngii/B0010000000R6T5V2:0"},
  {"id": "gis_buildings/11530000074070:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SHS5N5:0"},
@@ -1015,7 +987,6 @@
  {"id": "gis_buildings/11530000189690:0", "why": "작은 부속동", "by": "gis_buildings/11530000852880:0"},
  {"id": "gis_buildings/11530000190320:0", "why": "묻힘", "by": "gis_buildings/11530000852920:0"},
  {"id": "gis_buildings/11530000192150:0", "why": "묻힘", "by": "ngii/B0010000000RG3YRB:0"},
- {"id": "gis_buildings/11530000759540:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000852920:0"},
  {"id": "gis_buildings/11530000852780:0", "why": "큰 도형"},
  {"id": "osm/way/1203845359:0", "why": "큰 도형"},
  {"id": "osm/way/1417503098:0", "why": "두 자료", "by": "ngii/B0010000000RG3YRB:0"},
@@ -1033,7 +1004,6 @@
  {"id": "gis_buildings/11500000279820:0", "why": "묻힘", "by": "osm/way/910850712:0"},
  {"id": "gis_buildings/11500000279830:0", "why": "묻힘", "by": "osm/way/910850712:0"},
  {"id": "gis_buildings/11500000279960:0", "why": "두 자료", "by": "ngii/B0010000000R9Q4QW:0"},
- {"id": "gis_buildings/11500000279990:0", "why": "헐린집", "by": "ngii/B0010000000R9NX95:0"},
  {"id": "gis_buildings/11500000360360:0", "why": "두 번 적힘", "by": "gis_buildings/11500000360370:0"},
  {"id": "ngii/B0010000000R9MBU3:0", "why": "두 조각에 적힘", "by": "ngii/B0010000000R9MBU3:0", "stay": "-23_1"},
  {"id": "ngii/B0010000000R9NX73:0", "why": "묻힘", "by": "osm/way/910850712:0"},
@@ -1046,7 +1016,6 @@
 ],
 "-23_1": [
  {"id": "gis_buildings/11470000061790:0", "why": "작은 부속동", "by": "ngii/B0010000000R91YAL:0"},
- {"id": "gis_buildings/11470000087490:0", "why": "헐린집", "by": "ngii/B0010000000R8WZGM:0"},
  {"id": "gis_buildings/11470000158100:0", "why": "묻힘", "by": "ngii/B0010000000R8WCO7:0"},
  {"id": "gis_buildings/11470000204830:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R91QNQ:0"},
  {"id": "gis_buildings/11500000216720:0", "why": "묻힘", "by": "ngii/B0010000000R91XKU:0"},
@@ -1112,7 +1081,6 @@
  {"id": "osm/way/446616498:0", "why": "층수 없는 1층", "by": "ngii/B0010000000R6S7LT:0"}
 ],
 "-23_4": [
- {"id": "gis_buildings/11470000024260:0", "why": "헐린집", "by": "ngii/B0010000000RDXK41:0"},
  {"id": "gis_buildings/11470000161140:0", "why": "작은 부속동", "by": "ngii/B0010000000SHZ7D4:0"}
 ],
 "-23_5": [
@@ -1133,10 +1101,7 @@
 ],
 "-23_6": [
  {"id": "gis_buildings/11470000108970:0", "why": "묻힘", "by": "ngii/B0010000000R6UW21:0"},
- {"id": "gis_buildings/11530000054790:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000853320:0"},
- {"id": "gis_buildings/11530000055830:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000853320:0"},
  {"id": "gis_buildings/11530000055840:0", "why": "묻힘", "by": "gis_buildings/11530000853320:0"},
- {"id": "gis_buildings/11530000055850:0", "why": "새로 지은 자리", "by": "gis_buildings/11530000853320:0"},
  {"id": "gis_buildings/11530000056470:0", "why": "묻힘", "by": "gis_buildings/11530000519050:0"},
  {"id": "gis_buildings/11530000187940:0", "why": "묻힘", "by": "ngii/B0010000000SINDH3:0"},
  {"id": "gis_buildings/11530000188560:0", "why": "묻힘", "by": "ngii/B0010000000SINDH3:0"},
@@ -1247,7 +1212,6 @@
 ],
 "-22_6": [
  {"id": "gis_buildings/11530000039070:0", "why": "작은 부속동", "by": "ngii/B0010000000SHZ8RJ:0"},
- {"id": "gis_buildings/11530000040510:0", "why": "새로 지은 자리", "by": "ngii/B0010000000SHZ8RJ:0"},
  {"id": "gis_buildings/11530000043600:0", "why": "묻힘", "by": "osm/way/1332578690:0"},
  {"id": "gis_buildings/11530000050290:0", "why": "작은 부속동", "by": "ngii/B0010000000RCXYPZ:0"},
  {"id": "gis_buildings/11530000198000:0", "why": "작은 부속동", "by": "ngii/B0010000000RDZXR3:0"},
@@ -1266,7 +1230,6 @@
  {"id": "gis_buildings/11530000125600:0", "why": "두 번 적힘", "by": "gis_buildings/11530000852800:0"},
  {"id": "gis_buildings/11530000125850:0", "why": "두 번 적힘", "by": "gis_buildings/11530000852790:0"},
  {"id": "gis_buildings/11530000135670:0", "why": "작은 부속동", "by": "ngii/B0010000000REE4ON:0"},
- {"id": "gis_buildings/11530000605450:0", "why": "헐린집", "by": "osm/way/508301597:0"},
  {"id": "gis_buildings/11545000032440:0", "why": "큰 도형", "by": "osm/way/314952423:0"},
  {"id": "gis_buildings/11545000040230:0", "why": "큰 도형", "by": "osm/way/314952423:0"},
  {"id": "gis_buildings/11545000078690:0", "why": "큰 도형", "by": "ngii/B0010000000SIMYKQ:0"},
@@ -1294,7 +1257,6 @@
  {"id": "gis_buildings/11545000102940:0", "why": "큰 도형", "by": "osm/way/1414104036:0"},
  {"id": "gis_buildings/11545000110400:0", "why": "작은 부속동", "by": "ngii/B0010000000REF59A:0"},
  {"id": "gis_buildings/11545000168810:0", "why": "묻힘", "by": "gis_buildings/11545000564180:0"},
- {"id": "gis_buildings/11545000170930:0", "why": "헐린집", "by": "ngii/B0010000000REHXXS:0"},
  {"id": "gis_buildings/11545000177640:0", "why": "작은 부속동", "by": "ngii/B0010000000REF0PL:0"},
  {"id": "ngii/B0010000000REEYXQ:0", "why": "층수 없는 1층", "by": "ngii/B0010000000REHXXS:0"},
  {"id": "ngii/B0010000000REFG7J:0", "why": "층수 없는 1층", "by": "ngii/B0010000000REFG8K:0"},
@@ -1308,19 +1270,13 @@
 ],
 "-21_-4": [
  {"id": "gis_buildings/11380000003750:0", "why": "묻힘", "by": "ngii/B0010000000RAS35D:0"},
- {"id": "gis_buildings/11380000003920:0", "why": "헐린집", "by": "ngii/B0010000000RAS3X5:0"},
  {"id": "gis_buildings/11380000010330:0", "why": "작은 부속동", "by": "ngii/B0010000000RAQ9HT:0"},
  {"id": "gis_buildings/11380000010370:0", "why": "묻힘", "by": "ngii/B0010000000RAQ6PY:0"},
  {"id": "gis_buildings/11380000011080:0", "why": "헐린집", "by": "ngii/B0010000000RAS35D:0"},
- {"id": "gis_buildings/11380000011770:0", "why": "헐린집", "by": "osm/way/1289336357:0"},
- {"id": "gis_buildings/11380000012120:0", "why": "헐린집", "by": "ngii/B0010000000RAS3W4:0"},
  {"id": "gis_buildings/11380000014720:0", "why": "층수 없는 1층", "by": "osm/way/1289336361:0"},
  {"id": "gis_buildings/11380000015710:0", "why": "작은 부속동", "by": "gis_buildings/11380000822750:0"},
- {"id": "gis_buildings/11380000016970:0", "why": "헐린집", "by": "ngii/B0010000000RAS4FO:0"},
  {"id": "gis_buildings/11380000016990:0", "why": "묻힘", "by": "ngii/B0010000000RAS4FO:0"},
  {"id": "gis_buildings/11380000017480:0", "why": "묻힘", "by": "osm/way/1289336362:0"},
- {"id": "gis_buildings/11380000017600:0", "why": "헐린집", "by": "osm/way/1289336361:0"},
- {"id": "gis_buildings/11380000018120:0", "why": "헐린집", "by": "ngii/B0010000000RAQ6PY:0"},
  {"id": "gis_buildings/11380000018160:0", "why": "묻힘", "by": "ngii/B0010000000RAS3W4:0"},
  {"id": "gis_buildings/11380000018240:0", "why": "묻힘", "by": "ngii/B0010000000RAS38G:0"},
  {"id": "gis_buildings/11380000018250:0", "why": "묻힘", "by": "ngii/B0010000000RAS38G:0"},
@@ -1344,7 +1300,6 @@
  {"id": "gis_buildings/11380000018090:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAQ9FR:0"},
  {"id": "gis_buildings/11380000018980:0", "why": "작은 부속동", "by": "osm/way/1289333823:0"},
  {"id": "gis_buildings/11380000019450:0", "why": "묻힘", "by": "ngii/B0010000000RAR5X6:0"},
- {"id": "gis_buildings/11440000000400:0", "why": "새로 지은 자리", "by": "gis_buildings/11440000676110:0"},
  {"id": "gis_buildings/11440000004520:0", "why": "묻힘", "by": "gis_buildings/11440000676110:0"},
  {"id": "gis_buildings/11440000009080:0", "why": "작은 부속동", "by": "ngii/B0010000000RAQ6Z8:0"},
  {"id": "gis_buildings/11440000678060:0", "why": "작은 부속동", "by": "gis_buildings/11440000003910:0"},
@@ -1405,18 +1360,15 @@
 ],
 "-21_4": [
  {"id": "gis_buildings/11560000020460:0", "why": "묻힘", "by": "gis_buildings/11560000825940:0"},
- {"id": "gis_buildings/11560000036010:0", "why": "헐린집", "by": "ngii/B0010000000RCYYGR:0"},
  {"id": "ngii/B0010000000RCZM88:0", "why": "두 자료", "by": "osm/way/355392138:0"},
  {"id": "osm/way/1226128643:0", "why": "묻힘", "by": "ngii/B0010000000RD06SE:0"},
  {"id": "osm/way/1451702256:0", "why": "두 자료", "by": "ngii/B0010000000RD0B5W:0"}
 ],
 "-21_5": [
  {"id": "gis_buildings/11530000028610:0", "why": "묻힘", "by": "ngii/B0010000000RD0WGS:0"},
- {"id": "gis_buildings/11560000005870:0", "why": "헐린집", "by": "ngii/B0010000000RD0V6H:0"},
  {"id": "gis_buildings/11560000010610:0", "why": "묻힘", "by": "ngii/B0010000000RDJE7K:0"},
  {"id": "gis_buildings/11560000018740:0", "why": "묻힘", "by": "ngii/B0010000000RD0HOL:0"},
  {"id": "gis_buildings/11560000020920:0", "why": "작은 부속동", "by": "ngii/B0010000000RD0GQM:0"},
- {"id": "gis_buildings/11560000233840:0", "why": "새로 지은 자리", "by": "gis_buildings/11560000790570:0"},
  {"id": "gis_buildings/11560001120650:0", "why": "작은 부속동", "by": "ngii/B0010000000RDK2QS:0"}
 ],
 "-21_6": [
@@ -1430,7 +1382,6 @@
 "-21_7": [
  {"id": "gis_buildings/11530000094470:0", "why": "작은 부속동", "by": "ngii/B0010000000RE3JLO:0"},
  {"id": "gis_buildings/11530000097140:0", "why": "묻힘", "by": "ngii/B0010000000REDZD6:0"},
- {"id": "gis_buildings/11530000194160:0", "why": "헐린집", "by": "ngii/B0010000000REDVE3:0"},
  {"id": "gis_buildings/11560000275600:0", "why": "묻힘", "by": "ngii/B0010000000RE2E2Z:0"},
  {"id": "gis_buildings/11560000392830:0", "why": "묻힘", "by": "ngii/B0010000000RE5Q3F:0"}
 ],
@@ -1517,7 +1468,6 @@
 ],
 "-20_-6": [
  {"id": "gis_buildings/11380000306340:0", "why": "작은 부속동", "by": "ngii/B0010000000RB645T:0"},
- {"id": "gis_buildings/11380000312130:0", "why": "헐린집", "by": "ngii/B0010000000SI1BWU:0"},
  {"id": "gis_buildings/11380000316490:0", "why": "묻힘", "by": "ngii/B0010000000RB63K7:0"},
  {"id": "gis_buildings/11380000318850:0", "why": "작은 부속동", "by": "ngii/B0010000000RB645T:0"},
  {"id": "gis_buildings/11380000322250:0", "why": "묻힘", "by": "ngii/B0010000000RB63K7:0"},
@@ -1588,7 +1538,6 @@
  {"id": "gis_buildings/11440000054900:0", "why": "층수 없는 1층", "by": "gis_buildings/11440000677600:0"},
  {"id": "gis_buildings/11440000055020:0", "why": "층수 없는 1층", "by": "gis_buildings/11440000677630:0"},
  {"id": "gis_buildings/11440000057380:0", "why": "층수 없는 1층", "by": "gis_buildings/11440000598590:0"},
- {"id": "gis_buildings/11440000224360:0", "why": "새로 지은 자리", "by": "gis_buildings/11440000598590:0"},
  {"id": "gis_buildings/11440000659210:0", "why": "큰 도형"}
 ],
 "-20_3": [
@@ -1627,12 +1576,9 @@
  {"id": "gis_buildings/11560000189140:0", "why": "묻힘", "by": "ngii/B0010000000RD4KSW:0"},
  {"id": "gis_buildings/11560000189150:0", "why": "묻힘", "by": "ngii/B0010000000RD4KSW:0"},
  {"id": "gis_buildings/11560000192030:0", "why": "작은 부속동", "by": "ngii/B0010000000RCW97R:0"},
- {"id": "gis_buildings/11560000196240:0", "why": "헐린집", "by": "ngii/B0010000000RCU54I:0"},
  {"id": "gis_buildings/11560000196810:0", "why": "작은 부속동", "by": "osm/way/1418797623:0"},
  {"id": "gis_buildings/11560000197460:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RD4KSW:0"},
- {"id": "gis_buildings/11560000198760:0", "why": "새로 지은 자리", "by": "gis_buildings/11560000838580:0"},
  {"id": "gis_buildings/11560000198780:0", "why": "작은 부속동", "by": "ngii/B0010000000RD2D1W:0"},
- {"id": "gis_buildings/11560000199500:0", "why": "헐린집", "by": "ngii/B0010000000RD5JAE:0"},
  {"id": "gis_buildings/11560000231980:0", "why": "묻힘", "by": "ngii/B0010000000RD4SFR:0"},
  {"id": "gis_buildings/11560000231990:0", "why": "묻힘", "by": "ngii/B0010000000RD4SFR:0"},
  {"id": "gis_buildings/11560000236660:0", "why": "작은 부속동", "by": "ngii/B0010000000RDITH8:0"},
@@ -1678,7 +1624,6 @@
  {"id": "gis_buildings/11560000291010:0", "why": "묻힘", "by": "ngii/B0010000000RGH3Y1:0"},
  {"id": "gis_buildings/11560000292540:0", "why": "묻힘", "by": "ngii/B0010000000SIXHXX:0"},
  {"id": "gis_buildings/11560000292550:0", "why": "작은 부속동", "by": "ngii/B0010000000SIXHXX:0"},
- {"id": "gis_buildings/11560000304710:0", "why": "새로 지은 자리", "by": "osm/way/1447932928:0"},
  {"id": "gis_buildings/11560000335920:0", "why": "작은 부속동", "by": "ngii/B0010000000RE5SGU:0"},
  {"id": "gis_buildings/11590000265040:0", "why": "작은 부속동", "by": "ngii/B0010000000RGHAKU:0"},
  {"id": "osm/way/1447933104:0", "why": "두 자료", "by": "ngii/B0010000000RGGG2H:0"},
@@ -1723,13 +1668,11 @@
  {"id": "gis_buildings/11620000119210:0", "why": "두 번 적힘", "by": "gis_buildings/11545000110490:0"},
  {"id": "gis_buildings/11620000127320:0", "why": "묻힘", "by": "ngii/B0010000000RGGTLD:0"},
  {"id": "gis_buildings/11620000128310:0", "why": "두 자료", "by": "ngii/B0010000000RGGQPE:0"},
- {"id": "gis_buildings/11620000136250:0", "why": "헐린집", "by": "ngii/B0010000000RGD20Y:0"},
  {"id": "osm/way/615728148:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SIJP3X:0"}
 ],
 "-20_10": [
  {"id": "gis_buildings/11545000018260:0", "why": "묻힘", "by": "osm/way/1161047809:0"},
  {"id": "gis_buildings/11545000040550:0", "why": "작은 부속동", "by": "ngii/B0010000000RGVWDN:0"},
- {"id": "gis_buildings/11545000080230:0", "why": "헐린집", "by": "ngii/B0010000000RGST48:0"},
  {"id": "gis_buildings/11545000124450:0", "why": "새로 지은 자리", "by": "gis_buildings/11545000892920:0"},
  {"id": "gis_buildings/11545000137800:0", "why": "작은 부속동", "by": "ngii/B0010000000RECS7S:0"},
  {"id": "gis_buildings/11545000151520:0", "why": "작은 부속동", "by": "osm/way/1161047809:0"},
@@ -1784,18 +1727,14 @@
  {"id": "ngii/B0010000000RBGVK9:0", "why": "층수 없는 1층", "by": "osm/relation/12913996:0"}
 ],
 "-19_-8": [
- {"id": "gis_buildings/11380000212280:0", "why": "새로 지은 자리", "by": "osm/way/445333352:0"},
  {"id": "gis_buildings/11380000302450:0", "why": "작은 부속동", "by": "ngii/B0010000000RB3ZDT:0"},
- {"id": "gis_buildings/11380000353900:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000800010:0"},
  {"id": "gis_buildings/11380000368340:0", "why": "묻힘", "by": "ngii/B0010000000RBI376:0"},
  {"id": "gis_buildings/11380000824810:0", "why": "묻힘", "by": "gis_buildings/11380000207300:0"},
  {"id": "osm/way/1116270737:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RB3ZDT:0"}
 ],
 "-19_-7": [
  {"id": "gis_buildings/11380000224090:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000819640:0"},
- {"id": "gis_buildings/11380000272120:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825720:0"},
  {"id": "gis_buildings/11380000283810:0", "why": "작은 부속동", "by": "osm/way/1147544592:0"},
- {"id": "gis_buildings/11380000315360:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825690:0"},
  {"id": "gis_buildings/11380000330730:0", "why": "작은 부속동", "by": "gis_buildings/11380000821480:0"},
  {"id": "gis_buildings/11380000454510:0", "why": "두 번 적힘", "by": "gis_buildings/11380000454920:0"},
  {"id": "gis_buildings/11380000531320:0", "why": "두 번 적힘", "by": "gis_buildings/11380000451760:0"},
@@ -1807,7 +1746,6 @@
 "-19_-6": [
  {"id": "gis_buildings/11380000253240:0", "why": "작은 부속동", "by": "ngii/B0010000000RB6SJV:0"},
  {"id": "gis_buildings/11380000255220:0", "why": "작은 부속동", "by": "gis_buildings/11380000822330:0"},
- {"id": "gis_buildings/11380000280550:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825440:0"},
  {"id": "gis_buildings/11380000283100:0", "why": "작은 부속동", "by": "gis_buildings/11380000821700:0"},
  {"id": "gis_buildings/11380000284140:0", "why": "작은 부속동", "by": "gis_buildings/11380000820660:0"},
  {"id": "gis_buildings/11380000286520:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825620:0"},
@@ -1846,8 +1784,6 @@
  {"id": "gis_buildings/11380000106790:0", "why": "묻힘", "by": "ngii/B0010000000RAGX4U:0"},
  {"id": "gis_buildings/11380000143300:0", "why": "큰 도형"},
  {"id": "gis_buildings/11380000147480:0", "why": "작은 부속동", "by": "gis_buildings/11380000823650:0"},
- {"id": "gis_buildings/11380000148560:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825940:0"},
- {"id": "gis_buildings/11380000160030:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000824600:0"},
  {"id": "gis_buildings/11380000184780:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAJIIW:0"},
  {"id": "gis_buildings/11380000190170:0", "why": "묻힘", "by": "gis_buildings/11380000821930:0"},
  {"id": "gis_buildings/11380000454500:0", "why": "두 번 적힘", "by": "gis_buildings/11380000454990:0"},
@@ -1925,7 +1861,6 @@
  {"id": "gis_buildings/11560000077840:0", "why": "묻힘", "by": "gis_buildings/11560001218400:0"},
  {"id": "gis_buildings/11560000210500:0", "why": "작은 부속동", "by": "ngii/B0010000000RD17PD:0"},
  {"id": "gis_buildings/11560000317680:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SIN9VD:0"},
- {"id": "gis_buildings/11560000317750:0", "why": "새로 지은 자리", "by": "ngii/B0010000000SIN9VD:0"},
  {"id": "gis_buildings/11560000317770:0", "why": "묻힘", "by": "ngii/B0010000000SIN9VD:0"},
  {"id": "ngii/B0010000000RD52OB:0", "why": "두 자료", "by": "osm/way/1248978322:0"},
  {"id": "ngii/B0010000000RD55LB:0", "why": "두 자료", "by": "osm/way/1248978326:0"},
@@ -2026,8 +1961,6 @@
  {"id": "gis_buildings/11380000086440:0", "why": "작은 부속동", "by": "gis_buildings/11380000630420:0"},
  {"id": "gis_buildings/11380000232340:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825810:0"},
  {"id": "gis_buildings/11380000297020:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825820:0"},
- {"id": "gis_buildings/11380000344560:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825650:0"},
- {"id": "gis_buildings/11380000344880:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825650:0"},
  {"id": "gis_buildings/11380000349500:0", "why": "작은 부속동", "by": "gis_buildings/11380000822610:0"},
  {"id": "gis_buildings/11380000354660:0", "why": "작은 부속동", "by": "ngii/B0010000000RBHO3M:0"},
  {"id": "gis_buildings/11380000367950:0", "why": "작은 부속동", "by": "ngii/B0010000000RBHO3M:0"}
@@ -2037,11 +1970,9 @@
  {"id": "gis_buildings/11380000032960:0", "why": "묻힘", "by": "ngii/B0010000000RAVKQI:0"},
  {"id": "gis_buildings/11380000097410:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825490:0"},
  {"id": "gis_buildings/11380000218520:0", "why": "묻힘", "by": "ngii/B0010000000SHT73O:0"},
- {"id": "gis_buildings/11380000238930:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000780870:0"},
  {"id": "gis_buildings/11380000239730:0", "why": "두 번 적힘", "by": "gis_buildings/11380000820060:0"},
  {"id": "gis_buildings/11380000242750:0", "why": "묻힘", "by": "ngii/B0010000000SHT73O:0"},
  {"id": "gis_buildings/11380000243780:0", "why": "묻힘", "by": "ngii/B0010000000SHT73O:0"},
- {"id": "gis_buildings/11380000300130:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000825460:0"},
  {"id": "gis_buildings/11380000820070:0", "why": "두 번 적힘", "by": "gis_buildings/11380000820060:0"},
  {"id": "gis_buildings/11380000820380:0", "why": "묻힘", "by": "ngii/B0010000000RAW76M:0"},
  {"id": "osm/way/1437040712:0", "why": "두 자료", "by": "ngii/B0010000000RB8X8R:0"},
@@ -2070,7 +2001,6 @@
  {"id": "gis_buildings/11380000146500:0", "why": "새로 지은 자리", "by": "osm/way/1062896611:0"},
  {"id": "gis_buildings/11380000177990:0", "why": "새로 지은 자리", "by": "osm/way/1062896606:0"},
  {"id": "gis_buildings/11380000185470:0", "why": "작은 부속동", "by": "ngii/B0010000000RAG1UO:0"},
- {"id": "gis_buildings/11380000185810:0", "why": "헐린집", "by": "ngii/B0010000000RAIB4A:0"},
  {"id": "gis_buildings/11380000193710:0", "why": "묻힘", "by": "ngii/B0010000000RAG5TR:0"},
  {"id": "gis_buildings/11380000201300:0", "why": "묻힘", "by": "ngii/B0010000000RAQ68H:0"},
  {"id": "osm/way/1062896608:0", "why": "두 자료", "by": "ngii/B0010000000RAG5IG:0"},
@@ -2088,8 +2018,6 @@
  {"id": "osm/way/1064264832:0", "why": "두 자료", "by": "ngii/B0010000000RAIBU0:0"}
 ],
 "-18_-3": [
- {"id": "gis_buildings/11410000548210:0", "why": "새로 지은 자리", "by": "gis_buildings/11410001298170:0"},
- {"id": "gis_buildings/11410000548290:0", "why": "새로 지은 자리", "by": "gis_buildings/11410001298120:0"},
  {"id": "gis_buildings/11410000548810:0", "why": "새로 지은 자리", "by": "gis_buildings/11410000774600:0"},
  {"id": "gis_buildings/11410000549290:0", "why": "새로 지은 자리", "by": "gis_buildings/11410001298100:0"},
  {"id": "gis_buildings/11410000561730:0", "why": "새로 지은 자리", "by": "gis_buildings/11410000771440:0"},
@@ -2106,12 +2034,8 @@
  {"id": "osm/way/641079566:0", "why": "두 자료", "by": "ngii/B0010000000RAMNTF:0"}
 ],
 "-18_-2": [
- {"id": "gis_buildings/11410000338100:0", "why": "새로 지은 자리", "by": "gis_buildings/11410001298140:0"},
  {"id": "gis_buildings/11410000584220:0", "why": "두 조각에 적힘", "by": "gis_buildings/11410000584220:0", "stay": "-18_-3"},
  {"id": "gis_buildings/11410000616820:0", "why": "두 조각에 적힘", "by": "gis_buildings/11410000616820:0", "stay": "-18_-3"}
-],
-"-18_-1": [
- {"id": "gis_buildings/11440000164230:0", "why": "새로 지은 자리", "by": "gis_buildings/11440000566450:0"}
 ],
 "-18_3": [
  {"id": "gis_buildings/11560000244660:0", "why": "묻힘", "by": "ngii/B0010000000R9SMI8:0"},
@@ -2127,7 +2051,6 @@
 "-18_5": [
  {"id": "gis_buildings/11560000071970:0", "why": "묻힘", "by": "ngii/B0010000000RD7S0F:0"},
  {"id": "gis_buildings/11560000074540:0", "why": "작은 부속동", "by": "ngii/B0010000000RD4NPW:0"},
- {"id": "gis_buildings/11560000116400:0", "why": "헐린집", "by": "ngii/B0010000000RD4Q3D:0"},
  {"id": "gis_buildings/11590000259520:0", "why": "묻힘", "by": "gis_buildings/11590000608670:0"}
 ],
 "-18_6": [
@@ -2215,14 +2138,9 @@
 "-18_9": [
  {"id": "gis_buildings/11620000090510:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001302740:0"},
  {"id": "gis_buildings/11620000093910:0", "why": "두 자료", "by": "ngii/B0010000000SIMQ31:0"},
- {"id": "gis_buildings/11620000094130:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RGSE0P:0"},
  {"id": "gis_buildings/11620000110430:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RGC3WU:0"},
  {"id": "gis_buildings/11620000389100:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001302820:0"},
  {"id": "gis_buildings/11620000672610:0", "why": "묻힘", "by": "ngii/B0010000000RGCAAF:0"}
-],
-"-18_10": [
- {"id": "gis_buildings/11620000099720:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001469130:0"},
- {"id": "gis_buildings/11620000099730:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001469130:0"}
 ],
 "-18_11": [
  {"id": "gis_buildings/11620000050340:0", "why": "묻힘", "by": "osm/way/546738895:0"},
@@ -2273,7 +2191,6 @@
  {"id": "gis_buildings/11380000033320:0", "why": "묻힘", "by": "osm/way/901412381:0"},
  {"id": "gis_buildings/11380000033460:0", "why": "작은 부속동", "by": "osm/way/901412380:0"},
  {"id": "gis_buildings/11380000068190:0", "why": "작은 부속동", "by": "gis_buildings/11380000442010:0"},
- {"id": "gis_buildings/11380000068480:0", "why": "헐린집", "by": "ngii/B0010000000RAZJHC:0"},
  {"id": "gis_buildings/11380000068500:0", "why": "작은 부속동", "by": "ngii/B0010000000RAZJHC:0"},
  {"id": "gis_buildings/11380000068510:0", "why": "묻힘", "by": "ngii/B0010000000RAZJHC:0"},
  {"id": "gis_buildings/11380000070380:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAZJHC:0"}
@@ -2281,7 +2198,6 @@
 "-17_-6": [
  {"id": "gis_buildings/11380000030570:0", "why": "작은 부속동", "by": "ngii/B0010000000RAW3CO:0"},
  {"id": "gis_buildings/11380000030580:0", "why": "묻힘", "by": "ngii/B0010000000RAW3CO:0"},
- {"id": "gis_buildings/11380000031440:0", "why": "헐린집", "by": "ngii/B0010000000RAXFI7:0"},
  {"id": "gis_buildings/11380000035030:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAVV14:0"},
  {"id": "gis_buildings/11380000035070:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAVUZ1:0"},
  {"id": "gis_buildings/11380000035760:0", "why": "묻힘", "by": "ngii/B0010000000RAVVY1:0"},
@@ -2298,7 +2214,6 @@
  {"id": "gis_buildings/11380000050250:0", "why": "묻힘", "by": "gis_buildings/11380000777800:0"},
  {"id": "gis_buildings/11380000050260:0", "why": "묻힘", "by": "ngii/B0010000000RAWBP9:0"},
  {"id": "gis_buildings/11380000050300:0", "why": "묻힘", "by": "osm/way/901467782:0"},
- {"id": "gis_buildings/11380000050770:0", "why": "헐린집", "by": "ngii/B0010000000RAWE9W:0"},
  {"id": "gis_buildings/11380000050880:0", "why": "묻힘", "by": "osm/way/901467783:0"},
  {"id": "gis_buildings/11380000051130:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAWBM6:0"},
  {"id": "gis_buildings/11380000051470:0", "why": "작은 부속동", "by": "ngii/B0010000000RAWBM6:0"},
@@ -2307,7 +2222,6 @@
  {"id": "gis_buildings/11380000051730:0", "why": "묻힘", "by": "ngii/B0010000000RAWBL5:0"},
  {"id": "gis_buildings/11380000052470:0", "why": "묻힘", "by": "ngii/B0010000000RAWBSC:0"},
  {"id": "gis_buildings/11380000052890:0", "why": "큰 도형", "by": "osm/way/1209725365:0"},
- {"id": "gis_buildings/11380000052980:0", "why": "헐린집", "by": "ngii/B0010000000RAWCEZ:0"},
  {"id": "gis_buildings/11380000053090:0", "why": "묻힘", "by": "ngii/B0010000000RAWCVG:0"},
  {"id": "gis_buildings/11380000053180:0", "why": "묻힘", "by": "ngii/B0010000000RAWCVG:0"},
  {"id": "gis_buildings/11380000053290:0", "why": "큰 도형", "by": "osm/way/1209725365:0"},
@@ -2322,7 +2236,6 @@
  {"id": "gis_buildings/11380000054230:0", "why": "묻힘", "by": "ngii/B0010000000RAWCPA:0"},
  {"id": "gis_buildings/11380000058710:0", "why": "묻힘", "by": "ngii/B0010000000RAW4FS:0"},
  {"id": "gis_buildings/11380000059300:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RAW3CO:0"},
- {"id": "gis_buildings/11380000060900:0", "why": "새로 지은 자리", "by": "gis_buildings/11380000820040:0"},
  {"id": "gis_buildings/11380000068440:0", "why": "작은 부속동", "by": "ngii/B0010000000RAZJHC:0"},
  {"id": "gis_buildings/11380000087640:0", "why": "층수 없는 1층", "by": "osm/way/901467781:0"},
  {"id": "gis_buildings/11380000087850:0", "why": "묻힘", "by": "ngii/B0010000000RAWE6T:0"},
@@ -2345,7 +2258,6 @@
  {"id": "gis_buildings/11380000026630:0", "why": "묻힘", "by": "osm/way/1289346882:0"},
  {"id": "gis_buildings/11380000026660:0", "why": "묻힘", "by": "osm/way/1289346882:0"},
  {"id": "gis_buildings/11380000026870:0", "why": "묻힘", "by": "osm/way/1289619712:0"},
- {"id": "gis_buildings/11380000027100:0", "why": "헐린집", "by": "ngii/B0010000000RA6G32:0"},
  {"id": "gis_buildings/11380000027140:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RADIEM:0"},
  {"id": "gis_buildings/11380000027160:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RADIEM:0"},
  {"id": "gis_buildings/11380000027210:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RADIDL:0"},
@@ -2353,7 +2265,6 @@
  {"id": "gis_buildings/11380000027230:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RADIDL:0"},
  {"id": "gis_buildings/11380000027240:0", "why": "묻힘", "by": "osm/way/1289346885:0"},
  {"id": "gis_buildings/11380000027250:0", "why": "묻힘", "by": "osm/way/1289346886:0"},
- {"id": "gis_buildings/11380000027260:0", "why": "새로 지은 자리", "by": "osm/way/1289346886:0"},
  {"id": "gis_buildings/11380000027500:0", "why": "묻힘", "by": "ngii/B0010000000RADIEM:0"},
  {"id": "gis_buildings/11380000027510:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RADIEM:0"},
  {"id": "gis_buildings/11380000027590:0", "why": "묻힘", "by": "osm/way/1289346888:0"},
@@ -2374,7 +2285,6 @@
  {"id": "gis_buildings/11380000055900:0", "why": "묻힘", "by": "ngii/B0010000000R9RIRC:0"},
  {"id": "gis_buildings/11380000056820:0", "why": "묻힘", "by": "osm/way/1289619682:0"},
  {"id": "gis_buildings/11380000056830:0", "why": "묻힘", "by": "osm/way/1289619682:0"},
- {"id": "gis_buildings/11380000087680:0", "why": "헐린집", "by": "ngii/B0010000000RAW2NY:0"},
  {"id": "gis_buildings/11380000088750:0", "why": "작은 부속동", "by": "osm/way/1289346881:0"},
  {"id": "gis_buildings/11410000500310:0", "why": "작은 부속동", "by": "ngii/B0010000000RA7CQM:0"},
  {"id": "gis_buildings/11410000502410:0", "why": "묻힘", "by": "ngii/B0010000000RAC7IE:0"},
@@ -2383,7 +2293,6 @@
  {"id": "gis_buildings/11410000518700:0", "why": "묻힘", "by": "ngii/B0010000000RA7CQM:0"},
  {"id": "gis_buildings/11410000518730:0", "why": "묻힘", "by": "ngii/B0010000000RADGDJ:0"},
  {"id": "gis_buildings/11410000518850:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RA7CQM:0"},
- {"id": "gis_buildings/11410000518960:0", "why": "새로 지은 자리", "by": "osm/way/1467054899:0"},
  {"id": "gis_buildings/11410000528980:0", "why": "작은 부속동", "by": "ngii/B0010000000RA76PF:0"},
  {"id": "gis_buildings/11410000530870:0", "why": "묻힘", "by": "ngii/B0010000000RAC7JF:0"},
  {"id": "gis_buildings/11410000531080:0", "why": "묻힘", "by": "ngii/B0010000000RAC7IE:0"},
@@ -2524,8 +2433,6 @@
  {"id": "gis_buildings/11620000266380:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001427900:0"},
  {"id": "gis_buildings/11620000271210:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001540170:0"},
  {"id": "gis_buildings/11620000271540:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001427550:0"},
- {"id": "gis_buildings/11620000293030:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001556170:0"},
- {"id": "gis_buildings/11620000310220:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001446760:0"},
  {"id": "gis_buildings/11620000317620:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001488980:0"},
  {"id": "gis_buildings/11620000318510:0", "why": "큰 도형", "by": "osm/way/1140802103:0"},
  {"id": "gis_buildings/11620000318540:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RGNZDI:0"},
@@ -2541,7 +2448,6 @@
 ],
 "-17_9": [
  {"id": "gis_buildings/11620000062150:0", "why": "작은 부속동", "by": "ngii/B0010000000RF2RR2:0"},
- {"id": "gis_buildings/11620000297220:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001459560:0"},
  {"id": "gis_buildings/11620000300540:0", "why": "작은 부속동", "by": "gis_buildings/11620001360550:0"},
  {"id": "gis_buildings/11620000302170:0", "why": "묻힘", "by": "ngii/B0010000000RGOW58:0"},
  {"id": "gis_buildings/11620000302940:0", "why": "묻힘", "by": "ngii/B0010000000RGOW58:0"},
@@ -2556,8 +2462,7 @@
  {"id": "gis_buildings/11620000068490:0", "why": "작은 부속동", "by": "ngii/B0010000000RF88YW:0"},
  {"id": "gis_buildings/11620000068580:0", "why": "묻힘", "by": "gis_buildings/11620000652880:0"},
  {"id": "gis_buildings/11620000633820:0", "why": "작은 부속동", "by": "ngii/B0010000000RF49B6:0"},
- {"id": "gis_buildings/11620000633980:0", "why": "묻힘", "by": "ngii/B0010000000RF7D24:0"},
- {"id": "gis_buildings/11620000726450:0", "why": "새로 지은 자리", "by": "gis_buildings/11620000726590:0"}
+ {"id": "gis_buildings/11620000633980:0", "why": "묻힘", "by": "ngii/B0010000000RF7D24:0"}
 ],
 "-17_11": [
  {"id": "gis_buildings/11620000039180:0", "why": "작은 부속동", "by": "osm/way/1138782597:0"}
@@ -2618,7 +2523,6 @@
  {"id": "gis_buildings/11590000027150:0", "why": "묻힘", "by": "ngii/B0010000000RD81F4:0"},
  {"id": "gis_buildings/11590000031990:0", "why": "묻힘", "by": "ngii/B0010000000RD81AZ:0"},
  {"id": "gis_buildings/11590000037590:0", "why": "묻힘", "by": "ngii/B0010000000RD81AZ:0"},
- {"id": "gis_buildings/11590000040580:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RD80XL:0"},
  {"id": "gis_buildings/11590000045730:0", "why": "묻힘", "by": "ngii/B0010000000RH3YJ4:0"},
  {"id": "gis_buildings/11590000052410:0", "why": "묻힘", "by": "ngii/B0010000000RH3WGZ:0"},
  {"id": "gis_buildings/11590000060020:0", "why": "큰 도형", "by": "ngii/B0010000000RD82WM:0"},
@@ -2742,8 +2646,6 @@
 ],
 "-16_8": [
  {"id": "gis_buildings/11620000251730:0", "why": "작은 부속동", "by": "ngii/B0010000000RFS7DU:0"},
- {"id": "gis_buildings/11620000257830:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001504490:0"},
- {"id": "gis_buildings/11620000257840:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001504490:0"},
  {"id": "gis_buildings/11620000272460:0", "why": "작은 부속동", "by": "ngii/B0010000000RH2K17:0"},
  {"id": "gis_buildings/11620000273230:0", "why": "묻힘", "by": "ngii/B0010000000RGB9QT:0"},
  {"id": "gis_buildings/11620000274400:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001360390:0"},
@@ -2751,11 +2653,9 @@
  {"id": "osm/way/1136864654:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RGK2HM:0"}
 ],
 "-16_9": [
- {"id": "gis_buildings/11620000254990:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001508020:0"},
  {"id": "gis_buildings/11620000268870:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001514250:0"},
  {"id": "gis_buildings/11620000270160:0", "why": "헐린집", "by": "ngii/B0010000000RGOYRW:0"},
  {"id": "gis_buildings/11620000284570:0", "why": "작은 부속동", "by": "ngii/B0010000000RGJNJ8:0"},
- {"id": "gis_buildings/11620000285090:0", "why": "새로 지은 자리", "by": "gis_buildings/11620001504830:0"},
  {"id": "gis_buildings/11620000298380:0", "why": "묻힘", "by": "osm/way/548472965:0"},
  {"id": "gis_buildings/11620000302760:0", "why": "작은 부속동", "by": "osm/way/586166427:0"},
  {"id": "gis_buildings/11620000302770:0", "why": "작은 부속동", "by": "osm/way/586166427:0"},
@@ -2774,11 +2674,9 @@
  {"id": "osm/way/586177635:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RGOYQV:0"}
 ],
 "-16_10": [
- {"id": "gis_buildings/11620000011990:0", "why": "헐린집", "by": "ngii/B0010000000RF8CIK:0"},
  {"id": "gis_buildings/11620000020730:0", "why": "묻힘", "by": "osm/way/605436086:0"},
  {"id": "gis_buildings/11620000020780:0", "why": "작은 부속동", "by": "osm/way/605436086:0"},
  {"id": "gis_buildings/11620000064580:0", "why": "묻힘", "by": "ngii/B0010000000RF8987:0"},
- {"id": "gis_buildings/11620000066090:0", "why": "새로 지은 자리", "by": "gis_buildings/11620000633640:0"},
  {"id": "gis_buildings/11620000078670:0", "why": "묻힘", "by": "osm/way/1530313056:0"},
  {"id": "ngii/B0010000000RF1N28:0", "why": "묻힘", "by": "ngii/B0010000000RF1MRW:0"},
  {"id": "osm/way/567075029:0", "why": "두 자료", "by": "ngii/B0010000000RF7G7C:0"}
@@ -2792,12 +2690,10 @@
 ],
 "-16_12": [
  {"id": "gis_buildings/11620000035610:0", "why": "묻힘", "by": "osm/way/439703636:0"},
- {"id": "gis_buildings/11620000037400:0", "why": "헐린집", "by": "ngii/B0010000000SIJSPM:0"},
  {"id": "gis_buildings/11620000038070:0", "why": "작은 부속동", "by": "ngii/B0010000000RF2ANH:0"}
 ],
 "-15_0": [
  {"id": "gis_buildings/11440000195690:0", "why": "층수 없는 1층", "by": "gis_buildings/11440000630430:0"},
- {"id": "gis_buildings/11440000200210:0", "why": "새로 지은 자리", "by": "gis_buildings/11440000617800:0"},
  {"id": "gis_buildings/11440000202360:0", "why": "층수 없는 1층", "by": "gis_buildings/11440000618140:0"}
 ],
 "-15_2": [
@@ -2866,7 +2762,6 @@
  {"id": "osm/way/615435499:0", "why": "두 자료", "by": "ngii/B0010000000RDRPJF:0"}
 ],
 "-15_7": [
- {"id": "gis_buildings/11590000031650:0", "why": "헐린집", "by": "ngii/B0010000000RFW5BU:0"},
  {"id": "gis_buildings/11590000059330:0", "why": "두 번 적힘", "by": "gis_buildings/11620000246720:0"},
  {"id": "gis_buildings/11590000060040:0", "why": "묻힘", "by": "ngii/B0010000000RFVJ40:0"},
  {"id": "gis_buildings/11590000165680:0", "why": "작은 부속동", "by": "gis_buildings/11620000246730:0"},
@@ -2951,7 +2846,6 @@
 ],
 "-14_9": [
  {"id": "gis_buildings/11590000097950:0", "why": "새로 지은 자리", "by": "gis_buildings/11590000329910:0"},
- {"id": "gis_buildings/11590000121970:0", "why": "새로 지은 자리", "by": "gis_buildings/11590000649780:0"},
  {"id": "gis_buildings/11620000182550:0", "why": "작은 부속동", "by": "gis_buildings/11620000614740:0"},
  {"id": "gis_buildings/11620000194920:0", "why": "묻힘", "by": "ngii/B0010000000RF0MVZ:0"},
  {"id": "osm/way/901776497:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RF1A92:0"},
@@ -2994,7 +2888,6 @@
  {"id": "gis_buildings/11590000178820:0", "why": "작은 부속동", "by": "ngii/B0010000000RFKMK8:0"},
  {"id": "gis_buildings/11590000238590:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RFKSLF:0"},
  {"id": "gis_buildings/11590000489810:0", "why": "작은 부속동", "by": "ngii/B0010000000SIMRON:0"},
- {"id": "gis_buildings/11650000044520:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000340570:0"},
  {"id": "gis_buildings/11650000053650:0", "why": "작은 부속동", "by": "ngii/B0010000000RFKI8S:0"},
  {"id": "gis_buildings/11650000211660:0", "why": "두 번 적힘", "by": "gis_buildings/11650000134230:0"},
  {"id": "gis_buildings/11650000225760:0", "why": "두 번 적힘", "by": "gis_buildings/11650000225761:0"},
@@ -3011,7 +2904,6 @@
  {"id": "gis_buildings/11590000088670:0", "why": "작은 부속동", "by": "ngii/B0010000000RFIJL4:0"},
  {"id": "gis_buildings/11650000000630:0", "why": "층수 없는 1층", "by": "osm/way/851442670:0"},
  {"id": "gis_buildings/11650000058720:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RFEUTJ:0"},
- {"id": "gis_buildings/11650000143090:0", "why": "헐린집", "by": "ngii/B0010000000SIMS55:0"},
  {"id": "gis_buildings/11650000157300:0", "why": "층수 없는 1층", "by": "osm/way/851442670:0"},
  {"id": "gis_buildings/11650000189080:0", "why": "작은 부속동", "by": "gis_buildings/11650000295560:0"},
  {"id": "gis_buildings/11650000198390:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RFEUTJ:0"},
@@ -3083,9 +2975,7 @@
  {"id": "osm/way/772873178:0", "why": "묻힘", "by": "osm/way/772873177:0"}
 ],
 "-12_4": [
- {"id": "gis_buildings/11170000248640:0", "why": "새로 지은 자리", "by": "ngii/B0010000000SHSR59:0"},
  {"id": "gis_buildings/11170000248690:0", "why": "묻힘", "by": "ngii/B0010000000SHSR59:0"},
- {"id": "gis_buildings/11170000248760:0", "why": "새로 지은 자리", "by": "ngii/B0010000000SHSR59:0"},
  {"id": "gis_buildings/11170000251810:0", "why": "새로 지은 자리", "by": "ngii/B0010000000SHSR59:0"},
  {"id": "gis_buildings/11170000254720:0", "why": "묻힘", "by": "ngii/B0010000000RDQ017:0"},
  {"id": "gis_buildings/11170000258360:0", "why": "묻힘", "by": "ngii/B0010000000RDOVYX:0"}
@@ -3095,7 +2985,6 @@
 ],
 "-12_6": [
  {"id": "gis_buildings/11650000014140:0", "why": "작은 부속동", "by": "osm/way/1263163054:0"},
- {"id": "gis_buildings/11650000096980:0", "why": "헐린집", "by": "ngii/B0010000000RDOFH0:0"},
  {"id": "gis_buildings/11650000108540:0", "why": "묻힘", "by": "ngii/B0010000000RDOPNG:0"},
  {"id": "gis_buildings/11650000108590:0", "why": "작은 부속동", "by": "ngii/B0010000000RFLFBT:0"},
  {"id": "gis_buildings/11650000127360:0", "why": "묻힘", "by": "ngii/B0010000000RFLFBT:0"},
@@ -3107,14 +2996,12 @@
 "-12_7": [
  {"id": "gis_buildings/11650000009830:0", "why": "작은 부속동", "by": "ngii/B0010000000RFJC4H:0"},
  {"id": "gis_buildings/11650000041640:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000247430:0"},
- {"id": "gis_buildings/11650000065090:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000324730:0"},
  {"id": "gis_buildings/11650000070600:0", "why": "두 번 적힘", "by": "gis_buildings/11650000247460:0"},
  {"id": "gis_buildings/11650000096190:0", "why": "묻힘", "by": "ngii/B0010000000RFJC3G:0"},
  {"id": "gis_buildings/11650000108380:0", "why": "작은 부속동", "by": "gis_buildings/11650000356300:0"},
  {"id": "gis_buildings/11650000112920:0", "why": "두 번 적힘", "by": "gis_buildings/11650000246980:0"}
 ],
 "-12_8": [
- {"id": "gis_buildings/11650000013140:0", "why": "헐린집", "by": "ngii/B0010000000RFH0XW:0"},
  {"id": "gis_buildings/11650000040660:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000247920:0"},
  {"id": "gis_buildings/11650000142130:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RFAYKA:0"},
  {"id": "gis_buildings/11650000159130:0", "why": "묻힘", "by": "ngii/B0010000000RFGNEZ:0"},
@@ -3177,7 +3064,6 @@
 ],
 "-11_9": [
  {"id": "gis_buildings/11650000035940:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000246780:0"},
- {"id": "gis_buildings/11650000054340:0", "why": "헐린집", "by": "ngii/B0010000000RR8FTA:0"},
  {"id": "gis_buildings/11650000058050:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000246740:0"},
  {"id": "gis_buildings/11650000145670:0", "why": "새로 지은 자리", "by": "gis_buildings/11650000285950:0"},
  {"id": "gis_buildings/11650000162760:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RFDNJ1:0"},
@@ -3187,7 +3073,6 @@
  {"id": "osm/way/1445249510:0", "why": "두 자료", "by": "ngii/B0010000000RR8UZV:0"}
 ],
 "-10_-13": [
- {"id": "gis_buildings/11305000000800:0", "why": "헐린집", "by": "ngii/B0010000000RIXWM0:0"},
  {"id": "gis_buildings/11305000009670:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RIXMMQ:0"},
  {"id": "gis_buildings/11305000015080:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RJ0UK0:0"},
  {"id": "gis_buildings/11305000015090:0", "why": "작은 부속동", "by": "ngii/B0010000000RJ0UK0:0"},
@@ -3204,7 +3089,6 @@
 "-10_-11": [
  {"id": "gis_buildings/11305000021310:0", "why": "작은 부속동", "by": "ngii/B0010000000RJ27TO:0"},
  {"id": "gis_buildings/11305000021590:0", "why": "작은 부속동", "by": "ngii/B0010000000RJ2GIM:0"},
- {"id": "gis_buildings/11305000088200:0", "why": "새로 지은 자리", "by": "gis_buildings/11305000922630:0"},
  {"id": "gis_buildings/11305000140730:0", "why": "작은 부속동", "by": "gis_buildings/11305000762260:0"},
  {"id": "gis_buildings/11305000141140:0", "why": "작은 부속동", "by": "ngii/B0010000000RJ2K9H:0"},
  {"id": "gis_buildings/11320000044920:0", "why": "묻힘", "by": "ngii/B0010000000RJ053U:0"}
@@ -3231,7 +3115,6 @@
  {"id": "gis_buildings/11305000340690:0", "why": "작은 부속동", "by": "ngii/B0010000000RJ6O5L:0"}
 ],
 "-10_-8": [
- {"id": "gis_buildings/11305000044890:0", "why": "헐린집", "by": "ngii/B0010000000RJCLBU:0"},
  {"id": "gis_buildings/11305000117770:0", "why": "작은 부속동", "by": "gis_buildings/11305000656810:0"},
  {"id": "gis_buildings/11305000327390:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RJESJB:0"},
  {"id": "gis_buildings/11305000329770:0", "why": "작은 부속동", "by": "ngii/B0010000000RJEE7L:0"},
@@ -3290,8 +3173,6 @@
  {"id": "gis_buildings/11320000031850:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RJ0ONX:0"},
  {"id": "gis_buildings/11320000032920:0", "why": "작은 부속동", "by": "ngii/B0010000000RJ0ONX:0"},
  {"id": "gis_buildings/11320000129830:0", "why": "묻힘", "by": "gis_buildings/11320000265960:0"},
- {"id": "gis_buildings/11320000132030:0", "why": "헐린집", "by": "ngii/B0010000000RJQM20:0"},
- {"id": "gis_buildings/11320000134530:0", "why": "헐린집", "by": "ngii/B0010000000RQ70NN:0"},
  {"id": "gis_buildings/11320000134860:0", "why": "작은 부속동", "by": "ngii/B0010000000RQNWEQ:0"},
  {"id": "gis_buildings/11320000136100:0", "why": "작은 부속동", "by": "ngii/B0010000000SKG5JS:0"},
  {"id": "gis_buildings/11320000139310:0", "why": "묻힘", "by": "ngii/B0010000000RQNW6I:0"},
@@ -3332,14 +3213,10 @@
 ],
 "-9_-8": [
  {"id": "gis_buildings/11305000026640:0", "why": "묻힘", "by": "ngii/B0010000000SK6VXM:0"},
- {"id": "gis_buildings/11305000092320:0", "why": "헐린집", "by": "ngii/B0010000000SK6VUJ:0"},
  {"id": "gis_buildings/11305000100750:0", "why": "묻힘", "by": "ngii/B0010000000SK6VMB:0"},
  {"id": "gis_buildings/11305000100940:0", "why": "작은 부속동", "by": "ngii/B0010000000SK6VXM:0"},
  {"id": "gis_buildings/11305000104270:0", "why": "묻힘", "by": "ngii/B0010000000SK6VYN:0"},
- {"id": "gis_buildings/11305000108510:0", "why": "헐린집", "by": "ngii/B0010000000SK6VYN:0"},
- {"id": "gis_buildings/11305000109320:0", "why": "헐린집", "by": "ngii/B0010000000SK6VLA:0"},
  {"id": "gis_buildings/11305000109340:0", "why": "작은 부속동", "by": "ngii/B0010000000SK6VMB:0"},
- {"id": "gis_buildings/11305000110010:0", "why": "헐린집", "by": "ngii/B0010000000SK6VMB:0"},
  {"id": "gis_buildings/11305000110020:0", "why": "묻힘", "by": "ngii/B0010000000SK6VMB:0"},
  {"id": "gis_buildings/11305000110030:0", "why": "묻힘", "by": "ngii/B0010000000SK6VMB:0"},
  {"id": "gis_buildings/11305000110570:0", "why": "큰 도형", "by": "ngii/B0010000000SKDDKY:0"},
@@ -3354,17 +3231,14 @@
  {"id": "gis_buildings/11305000136180:0", "why": "작은 부속동", "by": "ngii/B0010000000SK6VMB:0"},
  {"id": "gis_buildings/11305000146190:0", "why": "큰 도형", "by": "ngii/B0010000000SK6VSH:0"},
  {"id": "gis_buildings/11305000167020:0", "why": "큰 도형", "by": "ngii/B0010000000SK6VSH:0"},
- {"id": "gis_buildings/11305000169280:0", "why": "헐린집", "by": "ngii/B0010000000SK6VTI:0"},
  {"id": "gis_buildings/11305000242350:0", "why": "작은 부속동", "by": "gis_buildings/11305000682250:0"},
  {"id": "gis_buildings/11305000258670:0", "why": "묻힘", "by": "ngii/B0010000000RQJ5K1:0"},
  {"id": "gis_buildings/11305000287370:0", "why": "묻힘", "by": "ngii/B0010000000SKD8KT:0"},
  {"id": "gis_buildings/11305000287380:0", "why": "묻힘", "by": "ngii/B0010000000SKD8KT:0"},
  {"id": "gis_buildings/11305000288430:0", "why": "작은 부속동", "by": "ngii/B0010000000SKD8IR:0"},
  {"id": "gis_buildings/11305000298430:0", "why": "묻힘", "by": "gis_buildings/11305000675860:0"},
- {"id": "gis_buildings/11305000301210:0", "why": "새로 지은 자리", "by": "gis_buildings/11305000346610:0"},
  {"id": "gis_buildings/11305000303560:0", "why": "묻힘", "by": "ngii/B0010000000SKD8KT:0"},
  {"id": "gis_buildings/11305000325540:0", "why": "묻힘", "by": "ngii/B0010000000SKD8KT:0"},
- {"id": "gis_buildings/11305000325930:0", "why": "헐린집", "by": "ngii/B0010000000SKD8LU:0"},
  {"id": "gis_buildings/11305000326060:0", "why": "묻힘", "by": "ngii/B0010000000SKD8LU:0"}
 ],
 "-9_-7": [
@@ -3383,9 +3257,7 @@
  {"id": "gis_buildings/11305000227900:0", "why": "묻힘", "by": "ngii/B0010000000RPDTWU:0"},
  {"id": "gis_buildings/11305000282710:0", "why": "묻힘", "by": "ngii/B0010000000SKD8BK:0"},
  {"id": "gis_buildings/11305000282720:0", "why": "작은 부속동", "by": "ngii/B0010000000SKD8BK:0"},
- {"id": "gis_buildings/11305000289680:0", "why": "새로 지은 자리", "by": "gis_buildings/11305000627850:0"},
  {"id": "gis_buildings/11305000304060:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SKD8KT:0"},
- {"id": "gis_buildings/11305000344290:0", "why": "헐린집", "by": "ngii/B0010000000RJIB1G:0"},
  {"id": "osm/way/877699969:0", "why": "두 자료", "by": "ngii/B0010000000RQMDWO:0"}
 ],
 "-9_-5": [
@@ -3490,7 +3362,6 @@
 ],
 "-8_-10": [
  {"id": "gis_buildings/11320000154570:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RQ1ZRK:0"},
- {"id": "gis_buildings/11320000159310:0", "why": "헐린집", "by": "ngii/B0010000000RQ36PR:0"},
  {"id": "gis_buildings/11320000263800:0", "why": "묻힘", "by": "ngii/B0010000000RPK6WE:0"},
  {"id": "gis_buildings/11320000267590:0", "why": "작은 부속동", "by": "ngii/B0010000000RPK73M:0"}
 ],
@@ -3511,7 +3382,6 @@
 ],
 "-8_-7": [
  {"id": "gis_buildings/11290000013760:0", "why": "큰 도형", "by": "gis_buildings/11290000835530:0"},
- {"id": "gis_buildings/11305000229790:0", "why": "헐린집", "by": "ngii/B0010000000RPZW5S:0"},
  {"id": "gis_buildings/11305000247970:0", "why": "묻힘", "by": "ngii/B0010000000RPZV1N:0"},
  {"id": "gis_buildings/11305000252430:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RPZT8S:0"},
  {"id": "gis_buildings/11305000257110:0", "why": "묻힘", "by": "ngii/B0010000000RPZW4R:0"},
@@ -3552,7 +3422,6 @@
  {"id": "gis_buildings/11200000316590:0", "why": "두 조각에 적힘", "by": "gis_buildings/11200000316590:0", "stay": "-7_-1"}
 ],
 "-8_9": [
- {"id": "gis_buildings/11650000139650:0", "why": "헐린집", "by": "ngii/B0010000000RQP2XH:0"},
  {"id": "gis_buildings/11650000246040:0", "why": "두 번 적힘", "by": "gis_buildings/11650000231150:0"}
 ],
 "-8_10": [
@@ -3581,7 +3450,6 @@
 ],
 "-7_-15": [
  {"id": "gis_buildings/11320000019150:0", "why": "묻힘", "by": "ngii/B0010000000RNO5TC:0"},
- {"id": "gis_buildings/11320000024670:0", "why": "헐린집", "by": "ngii/B0010000000RO3PM5:0"},
  {"id": "gis_buildings/11320000026030:0", "why": "묻힘", "by": "ngii/B0010000000RNO5TC:0"},
  {"id": "osm/way/1119339497:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RO3MT9:0"},
  {"id": "osm/way/708949546:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNM9F0:0"},
@@ -3605,7 +3473,6 @@
  {"id": "osm/way/1054159555:0", "why": "두 자료", "by": "ngii/B0010000000RO5V4V:0"}
 ],
 "-7_-13": [
- {"id": "gis_buildings/11320000081230:0", "why": "새로 지은 자리", "by": "gis_buildings/11320000262870:0"},
  {"id": "gis_buildings/11320000127360:0", "why": "묻힘", "by": "osm/way/381670857:0"},
  {"id": "gis_buildings/11320000127550:0", "why": "묻힘", "by": "osm/way/381670857:0"},
  {"id": "gis_buildings/11320000128010:0", "why": "묻힘", "by": "osm/way/381670857:0"},
@@ -3662,7 +3529,6 @@
  {"id": "gis_buildings/11290000012820:0", "why": "묻힘", "by": "ngii/B0010000000RO6YYT:0"},
  {"id": "gis_buildings/11290000064220:0", "why": "묻힘", "by": "ngii/B0010000000RPYC57:0"},
  {"id": "gis_buildings/11290000065460:0", "why": "묻힘", "by": "ngii/B0010000000RPYCTV:0"},
- {"id": "gis_buildings/11290000067460:0", "why": "새로 지은 자리", "by": "gis_buildings/11290000846850:0"},
  {"id": "gis_buildings/11290000098650:0", "why": "묻힘", "by": "ngii/B0010000000ROGMNG:0"},
  {"id": "gis_buildings/11290000098660:0", "why": "묻힘", "by": "ngii/B0010000000ROGMNG:0"},
  {"id": "gis_buildings/11290000101480:0", "why": "묻힘", "by": "gis_buildings/11290000801380:0"},
@@ -3679,7 +3545,6 @@
  {"id": "ngii/B0010000000ROP24M:0", "why": "층수 없는 1층", "by": "ngii/B0010000000ROS6MB:0"}
 ],
 "-7_-4": [
- {"id": "gis_buildings/11230000042730:0", "why": "헐린집", "by": "ngii/B0010000000RPT0RC:0"},
  {"id": "gis_buildings/11230000042800:0", "why": "작은 부속동", "by": "ngii/B0010000000RPT0RC:0"},
  {"id": "gis_buildings/11230000060340:0", "why": "묻힘", "by": "osm/way/1279055342:0"},
  {"id": "gis_buildings/11230000111220:0", "why": "작은 부속동", "by": "ngii/B0010000000SKDMZM:0"},
@@ -3722,8 +3587,6 @@
  {"id": "gis_buildings/11200000342950:0", "why": "묻힘", "by": "ngii/B0010000000ROENYQ:0"},
  {"id": "gis_buildings/11200000343540:0", "why": "작은 부속동", "by": "ngii/B0010000000ROENYQ:0"},
  {"id": "gis_buildings/11230000120980:0", "why": "작은 부속동", "by": "ngii/B0010000000ROFBXE:0"},
- {"id": "gis_buildings/11230000287760:0", "why": "헐린집", "by": "ngii/B0010000000ROETXV:0"},
- {"id": "gis_buildings/11230000287940:0", "why": "헐린집", "by": "ngii/B0010000000ROETXV:0"},
  {"id": "gis_buildings/11230000362220:0", "why": "작은 부속동", "by": "ngii/B0010000000RQOG96:0"},
  {"id": "osm/way/474283797:0", "why": "두 자료", "by": "ngii/B0010000000RLIBEV:0"}
 ],
@@ -3779,17 +3642,13 @@
 ],
 "-7_2": [
  {"id": "gis_buildings/11200000413200:0", "why": "묻힘", "by": "osm/way/601252645:0"},
- {"id": "gis_buildings/11200000424440:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RL9MXG:0"},
- {"id": "gis_buildings/11200000432520:0", "why": "새로 지은 자리", "by": "gis_buildings/11200000515330:0"}
+ {"id": "gis_buildings/11200000424440:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RL9MXG:0"}
 ],
 "-7_9": [
  {"id": "gis_buildings/11650000034010:0", "why": "묻힘", "by": "gis_buildings/11650000247910:0"},
  {"id": "gis_buildings/11650000050360:0", "why": "작은 부속동", "by": "ngii/B0010000000RRBCDU:0"},
- {"id": "gis_buildings/11650000109480:0", "why": "헐린집", "by": "ngii/B0010000000RQTXGZ:0"},
  {"id": "gis_buildings/11650000120810:0", "why": "묻힘", "by": "gis_buildings/11650000246850:0"},
  {"id": "gis_buildings/11650000129840:0", "why": "묻힘", "by": "ngii/B0010000000RQV1TI:0"},
- {"id": "gis_buildings/11650000153390:0", "why": "헐린집", "by": "ngii/B0010000000RQTXGZ:0"},
- {"id": "gis_buildings/11650000156460:0", "why": "헐린집", "by": "ngii/B0010000000RQTX2L:0"},
  {"id": "gis_buildings/11650000177300:0", "why": "두 번 적힘", "by": "gis_buildings/11650000246760:0"},
  {"id": "gis_buildings/11650000187400:0", "why": "작은 부속동", "by": "ngii/B0010000000RQVB65:0"},
  {"id": "gis_buildings/11650000242750:0", "why": "두 번 적힘", "by": "gis_buildings/11650000246640:0"},
@@ -3800,7 +3659,6 @@
  {"id": "osm/way/369534801:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RR289D:0"}
 ],
 "-7_10": [
- {"id": "gis_buildings/11650000004180:0", "why": "헐린집", "by": "ngii/B0010000000SL36ZX:0"},
  {"id": "gis_buildings/11650000107460:0", "why": "묻힘", "by": "ngii/B0010000000RRCVHI:0"},
  {"id": "gis_buildings/11650000108410:0", "why": "작은 부속동", "by": "osm/way/1285931479:0"},
  {"id": "gis_buildings/11650000161960:0", "why": "헐린집", "by": "ngii/B0010000000RRC3V4:0"},
@@ -3826,7 +3684,6 @@
  {"id": "gis_buildings/11350000337930:0", "why": "작은 부속동", "by": "ngii/B0010000000RN2VK7:0"},
  {"id": "gis_buildings/11350000337950:0", "why": "묻힘", "by": "ngii/B0010000000RO1XJ8:0"},
  {"id": "gis_buildings/11350000338330:0", "why": "묻힘", "by": "ngii/B0010000000RO1XJ8:0"},
- {"id": "gis_buildings/11350000341660:0", "why": "헐린집", "by": "ngii/B0010000000RO1XK9:0"},
  {"id": "gis_buildings/11350000341950:0", "why": "작은 부속동", "by": "gis_buildings/11350000652820:0"},
  {"id": "gis_buildings/11350000343020:0", "why": "작은 부속동", "by": "ngii/B0010000000RO3TJ6:0"},
  {"id": "gis_buildings/11350000345860:0", "why": "묻힘", "by": "ngii/B0010000000SKHCDU:0"}
@@ -3860,7 +3717,6 @@
  {"id": "gis_buildings/11350000412170:0", "why": "작은 부속동", "by": "ngii/B0010000000RN21QJ:0"},
  {"id": "gis_buildings/11350000412180:0", "why": "묻힘", "by": "ngii/B0010000000RN21QJ:0"},
  {"id": "gis_buildings/11350000412380:0", "why": "작은 부속동", "by": "ngii/B0010000000RN1ZJ9:0"},
- {"id": "gis_buildings/11350000412690:0", "why": "헐린집", "by": "ngii/B0010000000RN20RJ:0"},
  {"id": "gis_buildings/11350000418530:0", "why": "묻힘", "by": "ngii/B0010000000RN1ZLB:0"}
 ],
 "-6_-9": [
@@ -3909,10 +3765,8 @@
 ],
 "-6_-6": [
  {"id": "gis_buildings/11230000007530:0", "why": "작은 부속동", "by": "osm/way/1524795979:0"},
- {"id": "gis_buildings/11230000007830:0", "why": "헐린집", "by": "ngii/B0010000000SKF1EI:0"},
  {"id": "gis_buildings/11230000010570:0", "why": "헐린집", "by": "ngii/B0010000000SK7230:0"},
  {"id": "gis_buildings/11230000010900:0", "why": "작은 부속동", "by": "osm/way/1524795967:0"},
- {"id": "gis_buildings/11230000021870:0", "why": "헐린집", "by": "ngii/B0010000000SK7230:0"},
  {"id": "gis_buildings/11290000097740:0", "why": "작은 부속동", "by": "ngii/B0010000000RO1C6A:0"},
  {"id": "gis_buildings/11290000105970:0", "why": "작은 부속동", "by": "ngii/B0010000000RMTRMV:0"},
  {"id": "gis_buildings/11290000142060:0", "why": "작은 부속동", "by": "gis_buildings/11290000846950:0"},
@@ -3923,7 +3777,6 @@
 ],
 "-6_-5": [
  {"id": "gis_buildings/11230000002270:0", "why": "작은 부속동", "by": "ngii/B0010000000SK7162:0"},
- {"id": "gis_buildings/11230000002300:0", "why": "헐린집", "by": "ngii/B0010000000SK7173:0"},
  {"id": "gis_buildings/11230000004240:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SKEUYU:0"},
  {"id": "gis_buildings/11230000009210:0", "why": "묻힘", "by": "ngii/B0010000000SKF1DH:0"},
  {"id": "gis_buildings/11230000009410:0", "why": "묻힘", "by": "ngii/B0010000000SKF1DH:0"},
@@ -3956,18 +3809,14 @@
  {"id": "gis_buildings/11230000175660:0", "why": "두 자료", "by": "ngii/B0010000000RNZRDT:0"},
  {"id": "gis_buildings/11230000176840:0", "why": "헐린집", "by": "ngii/B0010000000RMIKXO:0"},
  {"id": "gis_buildings/11230000188760:0", "why": "두 자료", "by": "ngii/B0010000000RME249:0"},
- {"id": "gis_buildings/11230000192460:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZPR5:0"},
  {"id": "gis_buildings/11230000192710:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZPR5:0"},
  {"id": "gis_buildings/11230000214600:0", "why": "작은 부속동", "by": "osm/way/1073633920:0"},
  {"id": "gis_buildings/11230000222970:0", "why": "작은 부속동", "by": "ngii/B0010000000RME227:0"},
  {"id": "gis_buildings/11230000223550:0", "why": "작은 부속동", "by": "ngii/B0010000000RNZR8O:0"},
  {"id": "gis_buildings/11230000230270:0", "why": "두 자료", "by": "ngii/B0010000000RMI4OZ:0"},
- {"id": "gis_buildings/11230000242180:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RMIC9S:0"},
  {"id": "gis_buildings/11230000246050:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZA87:0"},
- {"id": "gis_buildings/11230000246080:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZA76:0"},
  {"id": "gis_buildings/11230000246120:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNZA76:0"},
  {"id": "gis_buildings/11230000246440:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RMI3V5:0"},
- {"id": "gis_buildings/11230000246630:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RMI3V5:0"},
  {"id": "gis_buildings/11230000253100:0", "why": "두 자료", "by": "ngii/B0010000000RLJPUQ:0"},
  {"id": "ngii/B0010000000RLJNZT:0", "why": "작은 부속동", "by": "osm/way/330249790:0"},
  {"id": "ngii/B0010000000RLJPNJ:0", "why": "두 자료", "by": "gis_buildings/11230000231990:0"},
@@ -3992,7 +3841,6 @@
  {"id": "gis_buildings/11230000140020:0", "why": "묻힘", "by": "ngii/B0010000000RM9Y40:0"},
  {"id": "gis_buildings/11230000160390:0", "why": "두 번 적힘", "by": "gis_buildings/11230000160391:0"},
  {"id": "gis_buildings/11230000161480:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RLIS42:0"},
- {"id": "gis_buildings/11230000165470:0", "why": "헐린집", "by": "ngii/B0010000000RNWK06:0"},
  {"id": "gis_buildings/11230000187870:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RM6TPD:0"},
  {"id": "gis_buildings/11230000219370:0", "why": "두 자료", "by": "ngii/B0010000000RLIQLH:0"},
  {"id": "gis_buildings/11230000221670:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RLIC1J:0"},
@@ -4056,12 +3904,9 @@
  {"id": "gis_buildings/11200000444640:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RJSV1A:0"},
  {"id": "gis_buildings/11200000444870:0", "why": "큰 도형", "by": "ngii/B0010000000RQOOGL:0"},
  {"id": "gis_buildings/11200000447050:0", "why": "작은 부속동", "by": "ngii/B0010000000RKOYFO:0"},
- {"id": "gis_buildings/11200000447120:0", "why": "헐린집", "by": "ngii/B0010000000RJSETL:0"},
  {"id": "gis_buildings/11200000448520:0", "why": "작은 부속동", "by": "ngii/B0010000000SK6JR4:0"},
- {"id": "gis_buildings/11200000452370:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RL7HJV:0"},
  {"id": "gis_buildings/11200000455800:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RL7DLT:0"},
  {"id": "gis_buildings/11200000455810:0", "why": "묻힘", "by": "ngii/B0010000000RL7DLT:0"},
- {"id": "gis_buildings/11200000455900:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNVHJL:0"},
  {"id": "gis_buildings/11200000455990:0", "why": "묻힘", "by": "ngii/B0010000000RL7DLT:0"},
  {"id": "gis_buildings/11200000459330:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RJSV1A:0"},
  {"id": "gis_buildings/11200000461670:0", "why": "묻힘", "by": "ngii/B0010000000RL7DLT:0"},
@@ -4070,8 +3915,6 @@
  {"id": "gis_buildings/11200000470420:0", "why": "작은 부속동", "by": "ngii/B0010000000RNVHKM:0"},
  {"id": "gis_buildings/11200000472120:0", "why": "묻힘", "by": "ngii/B0010000000RNOS28:0"},
  {"id": "gis_buildings/11200000472390:0", "why": "묻힘", "by": "ngii/B0010000000RJT1UA:0"},
- {"id": "gis_buildings/11200000472610:0", "why": "헐린집", "by": "ngii/B0010000000RJT1UA:0"},
- {"id": "gis_buildings/11200000478650:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RL6XUL:0"},
  {"id": "gis_buildings/11200000480940:0", "why": "작은 부속동", "by": "ngii/B0010000000RJSWPZ:0"},
  {"id": "ngii/B0010000000SKB4BE:0", "why": "묻힘", "by": "ngii/B0010000000RL7DLT:0"},
  {"id": "osm/way/1258189295:0", "why": "두 자료", "by": "ngii/B0010000000RL6RRC:0"},
@@ -4096,7 +3939,6 @@
 "-6_9": [
  {"id": "gis_buildings/11680000016610:0", "why": "묻힘", "by": "ngii/B0010000000RR23GF:0"},
  {"id": "gis_buildings/11680000083360:0", "why": "묻힘", "by": "ngii/B0010000000RR23GF:0"},
- {"id": "gis_buildings/11680000158660:0", "why": "헐린집", "by": "ngii/B0010000000RR2512:0"},
  {"id": "gis_buildings/11680000246830:0", "why": "작은 부속동", "by": "osm/way/1078183959:0"},
  {"id": "gis_buildings/11680000352010:0", "why": "두 번 적힘", "by": "gis_buildings/11680000352020:0"},
  {"id": "osm/way/1078183979:0", "why": "두 자료", "by": "ngii/B0010000000RR2EPZ:0"},
@@ -4180,9 +4022,6 @@
  {"id": "gis_buildings/11350000470800:0", "why": "묻힘", "by": "ngii/B0010000000SKFS2X:0"},
  {"id": "gis_buildings/11350000471720:0", "why": "묻힘", "by": "ngii/B0010000000RMZTFW:0"}
 ],
-"-5_-7": [
- {"id": "gis_buildings/11290000115300:0", "why": "새로 지은 자리", "by": "gis_buildings/11290000845370:0"}
-],
 "-5_-6": [
  {"id": "gis_buildings/11230000011620:0", "why": "작은 부속동", "by": "ngii/B0010000000RMQVGQ:0"},
  {"id": "gis_buildings/11230000013440:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RMQLSS:0"},
@@ -4190,7 +4029,6 @@
  {"id": "gis_buildings/11230000019910:0", "why": "두 번 적힘", "by": "gis_buildings/11230000019911:0"},
  {"id": "gis_buildings/11230000020030:0", "why": "묻힘", "by": "ngii/B0010000000RMQMEF:0"},
  {"id": "gis_buildings/11290000107410:0", "why": "묻힘", "by": "ngii/B0010000000RLU6BZ:0"},
- {"id": "gis_buildings/11290000153150:0", "why": "새로 지은 자리", "by": "gis_buildings/11290000845160:0"},
  {"id": "gis_buildings/11290000192790:0", "why": "작은 부속동", "by": "ngii/B0010000000RMSGQN:0"},
  {"id": "gis_buildings/11290000466700:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RMSLHJ:0"},
  {"id": "ngii/B0010000000RLZ34U:0", "why": "작은 부속동", "by": "osm/way/425371565:0"},
@@ -4202,17 +4040,13 @@
  {"id": "gis_buildings/11230000012570:0", "why": "큰 도형", "by": "ngii/B0010000000SK4JW7:0"},
  {"id": "gis_buildings/11230000012910:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RMQL11:0"},
  {"id": "gis_buildings/11230000013420:0", "why": "두 자료", "by": "ngii/B0010000000RMQLVV:0"},
- {"id": "gis_buildings/11230000015950:0", "why": "헐린집", "by": "ngii/B0010000000SKF137:0"},
  {"id": "gis_buildings/11230000016930:0", "why": "묻힘", "by": "ngii/B0010000000SK4JX8:0"},
- {"id": "gis_buildings/11230000018750:0", "why": "헐린집", "by": "ngii/B0010000000SK4JX8:0"},
  {"id": "gis_buildings/11230000149920:0", "why": "큰 도형", "by": "osm/way/1480713043:0"},
  {"id": "gis_buildings/11230000150110:0", "why": "큰 도형", "by": "osm/way/1480713043:0"},
  {"id": "gis_buildings/11230000151660:0", "why": "큰 도형", "by": "ngii/B0010000000SK4JW7:0"},
  {"id": "gis_buildings/11230000151680:0", "why": "두 번 적힘", "by": "gis_buildings/11230000151681:0"},
  {"id": "gis_buildings/11230000152460:0", "why": "큰 도형", "by": "osm/way/1480713043:0"},
- {"id": "gis_buildings/11230000179930:0", "why": "헐린집", "by": "ngii/B0010000000SK4JU5:0"},
  {"id": "gis_buildings/11230000180610:0", "why": "작은 부속동", "by": "ngii/B0010000000SK4JU5:0"},
- {"id": "gis_buildings/11230000191230:0", "why": "헐린집", "by": "ngii/B0010000000SK6YKC:0"},
  {"id": "gis_buildings/11230000191620:0", "why": "두 번 적힘", "by": "gis_buildings/11230000191621:0"},
  {"id": "gis_buildings/11230000193640:0", "why": "묻힘", "by": "osm/way/1455917352:0"},
  {"id": "gis_buildings/11230000194560:0", "why": "큰 도형", "by": "ngii/B0010000000RNZPJX:0"},
@@ -4220,7 +4054,6 @@
  {"id": "gis_buildings/11230000196790:0", "why": "묻힘", "by": "ngii/B0010000000SK6YME:0"},
  {"id": "gis_buildings/11230000197510:0", "why": "두 자료", "by": "ngii/B0010000000RNZPBP:0"},
  {"id": "gis_buildings/11230000199700:0", "why": "큰 도형", "by": "osm/way/1455917356:0"},
- {"id": "gis_buildings/11230000200240:0", "why": "헐린집", "by": "ngii/B0010000000SKEYII:0"},
  {"id": "gis_buildings/11230000200400:0", "why": "큰 도형", "by": "osm/way/1455917356:0"},
  {"id": "gis_buildings/11230000202540:0", "why": "큰 도형", "by": "osm/way/1455917356:0"},
  {"id": "gis_buildings/11230000203100:0", "why": "두 번 적힘", "by": "gis_buildings/11230000203101:0"},
@@ -4253,15 +4086,12 @@
 "-5_-4": [
  {"id": "gis_buildings/11230000147390:0", "why": "두 번 적힘", "by": "gis_buildings/11230000147391:0"},
  {"id": "gis_buildings/11230000194760:0", "why": "큰 도형", "by": "ngii/B0010000000SKE2HL:0"},
- {"id": "gis_buildings/11230000196540:0", "why": "헐린집", "by": "ngii/B0010000000SK6YA2:0"},
  {"id": "gis_buildings/11230000196550:0", "why": "묻힘", "by": "ngii/B0010000000SK6Y80:0"},
  {"id": "gis_buildings/11230000201830:0", "why": "큰 도형", "by": "ngii/B0010000000SKE2HL:0"},
  {"id": "gis_buildings/11230000206240:0", "why": "큰 도형", "by": "ngii/B0010000000SKE2HL:0"},
  {"id": "gis_buildings/11230000212110:0", "why": "두 자료", "by": "ngii/B0010000000RMI3LV:0"},
  {"id": "gis_buildings/11230000224560:0", "why": "두 번 적힘", "by": "gis_buildings/11230000224561:0"},
- {"id": "gis_buildings/11230000246400:0", "why": "헐린집", "by": "ngii/B0010000000RNZPFT:0"},
  {"id": "gis_buildings/11230000250600:0", "why": "묻힘", "by": "ngii/B0010000000RNZPLZ:0"},
- {"id": "gis_buildings/11230000255800:0", "why": "헐린집", "by": "ngii/B0010000000RNZPFT:0"},
  {"id": "gis_buildings/11260000092880:0", "why": "작은 부속동", "by": "ngii/B0010000000RM054Y:0"},
  {"id": "ngii/B0010000000SKE45B:0", "why": "묻힘", "by": "osm/way/1066946333:0"},
  {"id": "osm/way/1062637076:0", "why": "묻힘", "by": "ngii/B0010000000RNZ9LJ:0"},
@@ -4302,7 +4132,6 @@
  {"id": "gis_buildings/11200000359860:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RL1WRC:0"},
  {"id": "gis_buildings/11200000360830:0", "why": "묻힘", "by": "ngii/B0010000000RNUWP5:0"},
  {"id": "gis_buildings/11215000043480:0", "why": "작은 부속동", "by": "ngii/B0010000000RL2E59:0"},
- {"id": "gis_buildings/11215000184930:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000493130:0"},
  {"id": "ngii/B0010000000RK7521:0", "why": "묻힘", "by": "ngii/B0010000000RL9FR3:0"},
  {"id": "ngii/B0010000000RK7532:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RL9FR3:0"},
  {"id": "ngii/B0010000000RK7543:0", "why": "작은 부속동", "by": "ngii/B0010000000RL9FR3:0"},
@@ -4316,18 +4145,13 @@
  {"id": "gis_buildings/11215000126440:0", "why": "두 번 적힘", "by": "gis_buildings/11215000126690:0"},
  {"id": "gis_buildings/11215000127050:0", "why": "두 번 적힘", "by": "gis_buildings/11215000282550:0"},
  {"id": "gis_buildings/11215000137840:0", "why": "묻힘", "by": "ngii/B0010000000RNV3RF:0"},
- {"id": "gis_buildings/11215000154540:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000283190:0"},
  {"id": "gis_buildings/11215000173520:0", "why": "작은 부속동", "by": "osm/way/1139093368:0"},
  {"id": "gis_buildings/11215000181650:0", "why": "작은 부속동", "by": "gis_buildings/11215000521910:0"},
- {"id": "gis_buildings/11215000193240:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000105140:0"},
  {"id": "gis_buildings/11215000204680:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNV3RF:0"},
- {"id": "gis_buildings/11215000210500:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000282410:0"},
- {"id": "gis_buildings/11215000218650:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000105140:0"},
  {"id": "gis_buildings/11215000220980:0", "why": "두 번 적힘", "by": "gis_buildings/11215000149990:0"},
  {"id": "gis_buildings/11215000228600:0", "why": "두 번 적힘", "by": "gis_buildings/11215000203490:0"},
  {"id": "gis_buildings/11215000229610:0", "why": "묻힘", "by": "gis_buildings/11215000344220:0"},
  {"id": "gis_buildings/11215000239350:0", "why": "작은 부속동", "by": "ngii/B0010000000RL3AWX:0"},
- {"id": "gis_buildings/11215000242220:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000352370:0"},
  {"id": "gis_buildings/11215000270040:0", "why": "작은 부속동", "by": "ngii/B0010000000RL3OIX:0"},
  {"id": "gis_buildings/11215000371300:0", "why": "묻힘", "by": "ngii/B0010000000RL4JIT:0"},
  {"id": "ngii/B0010000000RL3RI0:0", "why": "작은 부속동", "by": "osm/way/1120240306:0"},
@@ -4366,8 +4190,6 @@
  {"id": "gis_buildings/11680000095680:0", "why": "작은 부속동", "by": "ngii/B0010000000RR2XA3:0"},
  {"id": "gis_buildings/11680000187020:0", "why": "묻힘", "by": "ngii/B0010000000RR2MM4:0"},
  {"id": "gis_buildings/11680000223770:0", "why": "작은 부속동", "by": "ngii/B0010000000RR2TB0:0"},
- {"id": "gis_buildings/11680000258100:0", "why": "헐린집", "by": "ngii/B0010000000RR2IJX:0"},
- {"id": "gis_buildings/11680000266550:0", "why": "새로 지은 자리", "by": "osm/way/700870365:0"},
  {"id": "gis_buildings/11680000270540:0", "why": "작은 부속동", "by": "ngii/B0010000000RR2TG5:0"},
  {"id": "ngii/B0010000000SLA6QV:0", "why": "작은 부속동", "by": "osm/way/1457055569:0"}
 ],
@@ -4415,13 +4237,10 @@
 "-4_-13": [
  {"id": "gis_buildings/11350000297500:0", "why": "묻힘", "by": "ngii/B0010000000RO3GOY:0"},
  {"id": "gis_buildings/11350000312740:0", "why": "묻힘", "by": "gis_buildings/11350000860970:0"},
- {"id": "gis_buildings/11350000312770:0", "why": "새로 지은 자리", "by": "gis_buildings/11350000860970:0"},
- {"id": "gis_buildings/11350000312780:0", "why": "새로 지은 자리", "by": "gis_buildings/11350000860810:0"},
  {"id": "gis_buildings/11350000313140:0", "why": "묻힘", "by": "gis_buildings/11350000860810:0"},
  {"id": "gis_buildings/11350000313170:0", "why": "작은 부속동", "by": "gis_buildings/11350000860970:0"},
  {"id": "gis_buildings/11350000354850:0", "why": "묻힘", "by": "ngii/B0010000000RNHL0S:0"},
  {"id": "gis_buildings/11350000361690:0", "why": "작은 부속동", "by": "ngii/B0010000000RO3DSZ:0"},
- {"id": "gis_buildings/11350000361850:0", "why": "헐린집", "by": "ngii/B0010000000RO3DSZ:0"},
  {"id": "gis_buildings/11350000362690:0", "why": "작은 부속동", "by": "ngii/B0010000000RO3DW3:0"},
  {"id": "gis_buildings/11350000365040:0", "why": "묻힘", "by": "ngii/B0010000000RNI5ZC:0"},
  {"id": "gis_buildings/11350000383400:0", "why": "작은 부속동", "by": "ngii/B0010000000RO3DRY:0"},
@@ -4467,7 +4286,6 @@
 ],
 "-4_-9": [
  {"id": "gis_buildings/11350000430700:0", "why": "작은 부속동", "by": "ngii/B0010000000RNCPTK:0"},
- {"id": "gis_buildings/11350000437180:0", "why": "헐린집", "by": "ngii/B0010000000RNCPSJ:0"},
  {"id": "gis_buildings/11350000437340:0", "why": "작은 부속동", "by": "ngii/B0010000000RNCPTK:0"},
  {"id": "gis_buildings/11350000440820:0", "why": "묻힘", "by": "ngii/B0010000000RNCPTK:0"},
  {"id": "gis_buildings/11350000449860:0", "why": "묻힘", "by": "gis_buildings/11350000845690:0"},
@@ -4480,7 +4298,6 @@
 ],
 "-4_-8": [
  {"id": "gis_buildings/11350000470900:0", "why": "작은 부속동", "by": "ngii/B0010000000RNX07U:0"},
- {"id": "gis_buildings/11350000471820:0", "why": "새로 지은 자리", "by": "gis_buildings/11350000845460:0"},
  {"id": "gis_buildings/11350000485860:0", "why": "묻힘", "by": "gis_buildings/11350000845370:0"},
  {"id": "gis_buildings/11350000487640:0", "why": "작은 부속동", "by": "ngii/B0010000000RNXLEM:0"}
 ],
@@ -4488,8 +4305,6 @@
  {"id": "gis_buildings/11260000011800:0", "why": "새로 지은 자리", "by": "ngii/B0010000000SK74A9:0"},
  {"id": "gis_buildings/11260000021280:0", "why": "묻힘", "by": "ngii/B0010000000RMUE1Y:0"},
  {"id": "gis_buildings/11260000031120:0", "why": "작은 부속동", "by": "ngii/B0010000000RLSFHC:0"},
- {"id": "gis_buildings/11260000034320:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RO1MM0:0"},
- {"id": "gis_buildings/11260000044500:0", "why": "헐린집", "by": "ngii/B0010000000RMUVN1:0"},
  {"id": "gis_buildings/11260000051150:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RO17NM:0"},
  {"id": "gis_buildings/11260000052860:0", "why": "두 자료", "by": "ngii/B0010000000RMUVFT:0"},
  {"id": "gis_buildings/11260000058670:0", "why": "작은 부속동", "by": "ngii/B0010000000RMZ8TP:0"},
@@ -4502,20 +4317,15 @@
  {"id": "osm/way/717174164:0", "why": "두 자료", "by": "ngii/B0010000000RM1F16:0"}
 ],
 "-4_-6": [
- {"id": "gis_buildings/11260000005730:0", "why": "헐린집", "by": "ngii/B0010000000SK8PPA:0"},
  {"id": "gis_buildings/11260000005810:0", "why": "두 자료", "by": "ngii/B0010000000RO0K7I:0"},
  {"id": "gis_buildings/11260000012150:0", "why": "두 자료", "by": "ngii/B0010000000RMP6WG:0"},
  {"id": "gis_buildings/11260000015700:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RO0U1M:0"},
  {"id": "gis_buildings/11260000024720:0", "why": "헐린집", "by": "ngii/B0010000000RO0UWH:0"},
- {"id": "gis_buildings/11260000027590:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RO5Y5Z:0"},
- {"id": "gis_buildings/11260000030080:0", "why": "헐린집", "by": "ngii/B0010000000RO0VOA:0"},
  {"id": "gis_buildings/11260000030530:0", "why": "두 자료", "by": "ngii/B0010000000RM2RFX:0"},
- {"id": "gis_buildings/11260000044820:0", "why": "헐린집", "by": "ngii/B0010000000RO0J4E:0"},
  {"id": "gis_buildings/11260000045580:0", "why": "묻힘", "by": "ngii/B0010000000RO0JAK:0"},
  {"id": "gis_buildings/11260000047660:0", "why": "두 자료", "by": "ngii/B0010000000RMPESK:0"},
  {"id": "gis_buildings/11260000050820:0", "why": "두 자료", "by": "ngii/B0010000000RO0IZ8:0"},
  {"id": "gis_buildings/11260000052840:0", "why": "두 자료", "by": "ngii/B0010000000RO0VQC:0"},
- {"id": "gis_buildings/11260000058090:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RO0J0A:0"},
  {"id": "ngii/B0010000000RMPSFL:0", "why": "두 자료", "by": "gis_buildings/11260000016500:0"},
  {"id": "ngii/B0010000000RMPSNT:0", "why": "새로 지은 자리", "by": "gis_buildings/11260000024860:0"},
  {"id": "ngii/B0010000000RO0VTF:0", "why": "두 자료", "by": "gis_buildings/11260000045620:0"},
@@ -4541,9 +4351,7 @@
  {"id": "gis_buildings/11260000197320:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZXQC:0"},
  {"id": "gis_buildings/11260000197330:0", "why": "헐린집", "by": "ngii/B0010000000RNZXRD:0"},
  {"id": "gis_buildings/11260000199670:0", "why": "헐린집", "by": "ngii/B0010000000RNWXAT:0"},
- {"id": "gis_buildings/11260000255890:0", "why": "새로 지은 자리", "by": "gis_buildings/11260000404160:0"},
  {"id": "gis_buildings/11260000317720:0", "why": "작은 부속동", "by": "ngii/B0010000000SK8PO9:0"},
- {"id": "gis_buildings/11260000321380:0", "why": "헐린집", "by": "ngii/B0010000000RNYKRZ:0"},
  {"id": "osm/way/1477874108:0", "why": "두 자료", "by": "ngii/B0010000000RNZLAK:0"},
  {"id": "osm/way/372197005:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RO0HDL:0"},
  {"id": "osm/way/372339338:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RO0H4C:0"},
@@ -4553,7 +4361,6 @@
  {"id": "osm/way/476624606:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RMKED0:0"}
 ],
 "-4_-4": [
- {"id": "gis_buildings/11260000102140:0", "why": "헐린집", "by": "ngii/B0010000000RMHOTN:0"},
  {"id": "gis_buildings/11260000131050:0", "why": "작은 부속동", "by": "ngii/B0010000000RMCS1U:0"},
  {"id": "gis_buildings/11260000144650:0", "why": "헐린집", "by": "ngii/B0010000000RMDBN0:0"},
  {"id": "gis_buildings/11260000169240:0", "why": "작은 부속동", "by": "ngii/B0010000000RMGEJ2:0"},
@@ -4566,14 +4373,12 @@
 ],
 "-4_-3": [
  {"id": "gis_buildings/11230000261510:0", "why": "두 번 적힘", "by": "gis_buildings/11230000261511:0"},
- {"id": "gis_buildings/11260000124250:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNYYDZ:0"},
  {"id": "gis_buildings/11260000167380:0", "why": "작은 부속동", "by": "ngii/B0010000000RNY0K8:0"},
  {"id": "gis_buildings/11260000234950:0", "why": "묻힘", "by": "ngii/B0010000000RNYZ3Q:0"},
  {"id": "ngii/B0010000000RNYSHX:0", "why": "두 자료", "by": "gis_buildings/11230000263640:0"},
  {"id": "ngii/B0010000000RNYSJZ:0", "why": "두 자료", "by": "gis_buildings/11230000263510:0"}
 ],
 "-4_-2": [
- {"id": "gis_buildings/11215000121940:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000256570:0"},
  {"id": "gis_buildings/11215000224220:0", "why": "묻힘", "by": "gis_buildings/11215000441670:0"},
  {"id": "gis_buildings/11215000241160:0", "why": "두 번 적힘", "by": "gis_buildings/11215000204190:0"},
  {"id": "gis_buildings/11230000361730:0", "why": "묻힘", "by": "ngii/B0010000000RNREVQ:0"}
@@ -4590,10 +4395,8 @@
 "-4_0": [
  {"id": "gis_buildings/11215000012090:0", "why": "작은 부속동", "by": "ngii/B0010000000RKW7SI:0"},
  {"id": "gis_buildings/11215000013760:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RKUXLZ:0"},
- {"id": "gis_buildings/11215000049090:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000419390:0"},
  {"id": "gis_buildings/11215000068200:0", "why": "작은 부속동", "by": "ngii/B0010000000RNU8E6:0"},
  {"id": "gis_buildings/11215000103340:0", "why": "묻힘", "by": "ngii/B0010000000RKWQV4:0"},
- {"id": "gis_buildings/11215000108430:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000131860:0"},
  {"id": "gis_buildings/11215000119690:0", "why": "작은 부속동", "by": "ngii/B0010000000RNU7YP:0"},
  {"id": "gis_buildings/11215000148310:0", "why": "묻힘", "by": "gis_buildings/11215000480340:0"},
  {"id": "gis_buildings/11215000151410:0", "why": "두 번 적힘", "by": "gis_buildings/11215000031990:0"},
@@ -4601,11 +4404,9 @@
  {"id": "gis_buildings/11215000175890:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000009720:0"},
  {"id": "gis_buildings/11215000183510:0", "why": "두 번 적힘", "by": "gis_buildings/11215000201520:0"},
  {"id": "gis_buildings/11215000202470:0", "why": "작은 부속동", "by": "gis_buildings/11215000183150:0"},
- {"id": "gis_buildings/11215000228280:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000489850:0"},
  {"id": "gis_buildings/11215000239510:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNU8E6:0"},
  {"id": "gis_buildings/11215000254550:0", "why": "작은 부속동", "by": "gis_buildings/11215000557010:0"},
  {"id": "gis_buildings/11215000260920:0", "why": "묻힘", "by": "ngii/B0010000000RKCJYG:0"},
- {"id": "gis_buildings/11215000268320:0", "why": "새로 지은 자리", "by": "gis_buildings/11215000131860:0"},
  {"id": "gis_buildings/11215000570190:0", "why": "작은 부속동", "by": "ngii/B0010000000RNUC2Y:0"}
 ],
 "-4_1": [
@@ -4615,7 +4416,6 @@
  {"id": "gis_buildings/11215000045160:0", "why": "작은 부속동", "by": "gis_buildings/11215000283480:0"},
  {"id": "gis_buildings/11215000046300:0", "why": "큰 도형", "by": "ngii/B0010000000RKOTGK:0"},
  {"id": "gis_buildings/11215000047120:0", "why": "큰 도형", "by": "ngii/B0010000000RKOTGK:0"},
- {"id": "gis_buildings/11215000070440:0", "why": "헐린집", "by": "ngii/B0010000000RKWY1I:0"},
  {"id": "gis_buildings/11215000070620:0", "why": "묻힘", "by": "gis_buildings/11215000256020:0"},
  {"id": "gis_buildings/11215000103730:0", "why": "묻힘", "by": "osm/relation/8757406:0"},
  {"id": "gis_buildings/11215000104420:0", "why": "묻힘", "by": "ngii/B0010000000RL36IF:0"},
@@ -4635,7 +4435,6 @@
  {"id": "gis_buildings/11215000041530:0", "why": "묻힘", "by": "gis_buildings/11215000570610:0"},
  {"id": "gis_buildings/11215000079580:0", "why": "작은 부속동", "by": "gis_buildings/11215000040820:0"},
  {"id": "gis_buildings/11215000210750:0", "why": "묻힘", "by": "ngii/B0010000000RKXDZW:0"},
- {"id": "gis_buildings/11215000237280:0", "why": "헐린집", "by": "ngii/B0010000000RNULW1:0"},
  {"id": "gis_buildings/11215000282780:0", "why": "묻힘", "by": "ngii/B0010000000RKZYL5:0"}
 ],
 "-4_3": [
@@ -4682,9 +4481,7 @@
  {"id": "osm/way/468994220:0", "why": "큰 도형"}
 ],
 "-4_8": [
- {"id": "gis_buildings/11680000008300:0", "why": "새로 지은 자리", "by": "osm/way/1171068247:0"},
  {"id": "gis_buildings/11680000050700:0", "why": "작은 부속동", "by": "ngii/B0010000000RS2DIS:0"},
- {"id": "gis_buildings/11680000178160:0", "why": "헐린집", "by": "ngii/B0010000000RR07PQ:0"},
  {"id": "osm/way/1171068253:0", "why": "두 자료", "by": "ngii/B0010000000RR07PQ:0"}
 ],
 "-4_9": [
@@ -4721,15 +4518,11 @@
  {"id": "gis_buildings/11260000009650:0", "why": "작은 부속동", "by": "ngii/B0010000000RO0F28:0"}
 ],
 "-3_-5": [
- {"id": "gis_buildings/11260000018200:0", "why": "헐린집", "by": "ngii/B0010000000RO4JT7:0"},
  {"id": "gis_buildings/11260000053700:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RO0EJO:0"},
  {"id": "gis_buildings/11260000054830:0", "why": "작은 부속동", "by": "ngii/B0010000000RO0FLR:0"},
  {"id": "gis_buildings/11260000107510:0", "why": "헐린집", "by": "ngii/B0010000000RO5YIC:0"},
  {"id": "gis_buildings/11260000119680:0", "why": "작은 부속동", "by": "ngii/B0010000000SKEKVH:0"},
- {"id": "gis_buildings/11260000156440:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZUTC:0"},
- {"id": "gis_buildings/11260000169850:0", "why": "헐린집", "by": "ngii/B0010000000RNZVG0:0"},
  {"id": "gis_buildings/11260000214210:0", "why": "작은 부속동", "by": "ngii/B0010000000RNZHHN:0"},
- {"id": "gis_buildings/11260000254820:0", "why": "헐린집", "by": "ngii/B0010000000RNZV5P:0"},
  {"id": "gis_buildings/11260000262430:0", "why": "작은 부속동", "by": "ngii/B0010000000RNZFTX:0"},
  {"id": "ngii/B0010000000RLVCE9:0", "why": "묻힘", "by": "osm/way/1024679466:0"},
  {"id": "osm/way/1044316128:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RMJRUT:0"},
@@ -4749,12 +4542,10 @@
  {"id": "gis_buildings/11260000119610:0", "why": "묻힘", "by": "ngii/B0010000000RLXDEC:0"},
  {"id": "gis_buildings/11260000119620:0", "why": "작은 부속동", "by": "ngii/B0010000000RLXDEC:0"},
  {"id": "gis_buildings/11260000148580:0", "why": "작은 부속동", "by": "ngii/B0010000000RNZ3QI:0"},
- {"id": "gis_buildings/11260000174650:0", "why": "헐린집", "by": "ngii/B0010000000RNZFQU:0"},
  {"id": "gis_buildings/11260000183720:0", "why": "층수 없는 1층", "by": "ngii/B0010000000SK6Z92:0"},
  {"id": "gis_buildings/11260000183810:0", "why": "작은 부속동", "by": "ngii/B0010000000SK6Z92:0"},
  {"id": "gis_buildings/11260000191400:0", "why": "두 자료", "by": "ngii/B0010000000RMF61B:0"},
  {"id": "gis_buildings/11260000215820:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZ46Z:0"},
- {"id": "gis_buildings/11260000253480:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNZ4UN:0"},
  {"id": "gis_buildings/11260000261980:0", "why": "작은 부속동", "by": "ngii/B0010000000RNZGHM:0"},
  {"id": "ngii/B0010000000RNZ3JB:0", "why": "두 자료", "by": "gis_buildings/11260000183630:0"},
  {"id": "ngii/B0010000000RNZ4A3:0", "why": "두 자료", "by": "gis_buildings/11260000209470:0"},
@@ -4773,7 +4564,6 @@
  {"id": "gis_buildings/11260000153890:0", "why": "작은 부속동", "by": "osm/way/1256615247:0"},
  {"id": "gis_buildings/11260000166940:0", "why": "두 자료", "by": "ngii/B0010000000RM9389:0"},
  {"id": "gis_buildings/11260000238790:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RNYXCX:0"},
- {"id": "gis_buildings/11260000250600:0", "why": "헐린집", "by": "ngii/B0010000000RNYS2I:0"},
  {"id": "gis_buildings/11260000261370:0", "why": "묻힘", "by": "ngii/B0010000000RNYRDS:0"},
  {"id": "ngii/B0010000000RM1KS2:0", "why": "두 자료", "by": "gis_buildings/11260000147770:0"},
  {"id": "osm/way/1112326998:0", "why": "두 자료", "by": "ngii/B0010000000RM8658:0"}
@@ -4819,7 +4609,6 @@
  {"id": "gis_buildings/11215000110810:0", "why": "작은 부속동", "by": "ngii/B0010000000RKX70R:0"},
  {"id": "gis_buildings/11215000117220:0", "why": "작은 부속동", "by": "ngii/B0010000000RKO9WG:0"},
  {"id": "gis_buildings/11215000132770:0", "why": "묻힘", "by": "ngii/B0010000000RKO9N7:0"},
- {"id": "gis_buildings/11215000133390:0", "why": "새로 지은 자리", "by": "ngii/B0010000000RKRP7A:0"},
  {"id": "gis_buildings/11215000137480:0", "why": "작은 부속동", "by": "gis_buildings/11215000544030:0"},
  {"id": "gis_buildings/11215000153240:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RKSCB2:0"},
  {"id": "gis_buildings/11215000172030:0", "why": "작은 부속동", "by": "ngii/B0010000000RKRP7A:0"},
@@ -4842,7 +4631,6 @@
  {"id": "gis_buildings/11215000133890:0", "why": "묻힘", "by": "ngii/B0010000000SKBSA1:0"},
  {"id": "gis_buildings/11215000218680:0", "why": "두 번 적힘", "by": "gis_buildings/11215000282540:0"},
  {"id": "gis_buildings/11215000236730:0", "why": "묻힘", "by": "osm/way/628519403:0"},
- {"id": "gis_buildings/11215000255850:0", "why": "새로 지은 자리", "by": "osm/way/1479290881:0"},
  {"id": "osm/way/1229872080:0", "why": "두 자료", "by": "ngii/B0010000000RKXS3F:0"}
 ],
 "-3_3": [
@@ -4857,7 +4645,6 @@
  {"id": "gis_buildings/11710000152420:0", "why": "묻힘", "by": "ngii/B0010000000RIEG7M:0"},
  {"id": "gis_buildings/11710000152440:0", "why": "묻힘", "by": "ngii/B0010000000RICIVA:0"},
  {"id": "gis_buildings/11710000156150:0", "why": "두 자료", "by": "ngii/B0010000000RIBZVQ:0"},
- {"id": "gis_buildings/11710000157420:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000467610:0"},
  {"id": "gis_buildings/11710000157600:0", "why": "작은 부속동", "by": "ngii/B0010000000RIBPI3:0"},
  {"id": "gis_buildings/11710000157610:0", "why": "묻힘", "by": "ngii/B0010000000RIBPI3:0"},
  {"id": "gis_buildings/11710000166230:0", "why": "작은 부속동", "by": "ngii/row958787:0"},
@@ -4874,7 +4661,6 @@
  {"id": "gis_buildings/11710000001960:0", "why": "두 번 적힘", "by": "gis_buildings/11710000001961:0"},
  {"id": "gis_buildings/11710000002530:0", "why": "두 번 적힘", "by": "gis_buildings/11710000002531:0"},
  {"id": "gis_buildings/11710000002770:0", "why": "두 번 적힘", "by": "gis_buildings/11710000002771:0"},
- {"id": "gis_buildings/11710000141560:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000444840:0"},
  {"id": "gis_buildings/11710000141780:0", "why": "두 번 적힘", "by": "gis_buildings/11710000141781:0"},
  {"id": "gis_buildings/11710000142950:0", "why": "두 번 적힘", "by": "gis_buildings/11710000142951:0"},
  {"id": "gis_buildings/11710000143220:0", "why": "두 번 적힘", "by": "gis_buildings/11710000143221:0"},
@@ -4888,9 +4674,7 @@
  {"id": "gis_buildings/11710000159570:0", "why": "두 번 적힘", "by": "gis_buildings/11710000159571:0"},
  {"id": "gis_buildings/11710000161880:0", "why": "두 번 적힘", "by": "gis_buildings/11710000161881:0"},
  {"id": "gis_buildings/11710000163680:0", "why": "두 번 적힘", "by": "gis_buildings/11710000163681:0"},
- {"id": "gis_buildings/11710000165520:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000336110:0"},
  {"id": "gis_buildings/11710000170960:0", "why": "작은 부속동", "by": "ngii/B0010000000RI8RO8:0"},
- {"id": "gis_buildings/11710000173840:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000521890:0"},
  {"id": "osm/way/800238621:0", "why": "두 자료", "by": "ngii/B0010000000RIBOO8:0"}
 ],
 "-3_7": [
@@ -5020,7 +4804,6 @@
  {"id": "ngii/B0010000000RLYOPZ:0", "why": "묻힘", "by": "osm/way/1037242409:0"}
 ],
 "-2_-4": [
- {"id": "gis_buildings/11260000279030:0", "why": "헐린집", "by": "ngii/B0010000000RNZ2D4:0"},
  {"id": "gis_buildings/11260000287970:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RM32UO:0"},
  {"id": "gis_buildings/11260000303840:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RM32UO:0"},
  {"id": "gis_buildings/11260000404140:0", "why": "두 번 적힘", "by": "gis_buildings/11260000404150:0"},
@@ -5062,7 +4845,6 @@
  {"id": "gis_buildings/11710000101300:0", "why": "두 번 적힘", "by": "gis_buildings/11710000101301:0"},
  {"id": "gis_buildings/11710000104500:0", "why": "작은 부속동", "by": "gis_buildings/11710000538110:0"},
  {"id": "gis_buildings/11710000105910:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000486420:0"},
- {"id": "gis_buildings/11710000106040:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000538960:0"},
  {"id": "gis_buildings/11710000138841:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000138840:0"},
  {"id": "gis_buildings/11710000140890:0", "why": "두 번 적힘", "by": "gis_buildings/11710000140891:0"},
  {"id": "gis_buildings/11710000140910:0", "why": "두 번 적힘", "by": "gis_buildings/11710000140911:0"},
@@ -5209,7 +4991,6 @@
  {"id": "gis_buildings/11260000070690:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNYMDN:0"},
  {"id": "gis_buildings/11260000071930:0", "why": "작은 부속동", "by": "ngii/B0010000000SKFQUN:0"},
  {"id": "gis_buildings/11260000071940:0", "why": "작은 부속동", "by": "ngii/B0010000000SKFQUN:0"},
- {"id": "gis_buildings/11260000073700:0", "why": "헐린집", "by": "ngii/B0010000000RNYMDN:0"},
  {"id": "gis_buildings/11260000076950:0", "why": "묻힘", "by": "ngii/B0010000000RO0B02:0"},
  {"id": "gis_buildings/11260000084860:0", "why": "헐린집", "by": "ngii/B0010000000RO0B02:0"},
  {"id": "gis_buildings/11260000085000:0", "why": "큰 도형", "by": "ngii/B0010000000RQOLQS:0"},
@@ -5219,10 +5000,8 @@
  {"id": "gis_buildings/11260000085170:0", "why": "큰 도형", "by": "ngii/B0010000000RQOLQS:0"},
  {"id": "gis_buildings/11260000085240:0", "why": "큰 도형", "by": "ngii/B0010000000RQOLQS:0"},
  {"id": "gis_buildings/11260000085300:0", "why": "묻힘", "by": "ngii/B0010000000RO0AZ0:0"},
- {"id": "gis_buildings/11260000085320:0", "why": "헐린집", "by": "ngii/B0010000000RO0B02:0"},
  {"id": "gis_buildings/11260000085530:0", "why": "묻힘", "by": "ngii/B0010000000RO0AQR:0"},
  {"id": "gis_buildings/11260000085630:0", "why": "묻힘", "by": "ngii/B0010000000RO0AQR:0"},
- {"id": "gis_buildings/11260000085790:0", "why": "헐린집", "by": "ngii/B0010000000RO0AQR:0"},
  {"id": "gis_buildings/11260000085800:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RO0AQR:0"},
  {"id": "gis_buildings/11260000089400:0", "why": "묻힘", "by": "ngii/B0010000000RMNZEP:0"},
  {"id": "gis_buildings/11260000089410:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RO0AJK:0"},
@@ -5284,7 +5063,6 @@
  {"id": "gis_buildings/11710000211850:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000538620:0"},
  {"id": "gis_buildings/11710000222010:0", "why": "두 번 적힘", "by": "gis_buildings/11710000222011:0"},
  {"id": "gis_buildings/11710000226740:0", "why": "작은 부속동", "by": "ngii/B0010000000RI1DWV:0"},
- {"id": "gis_buildings/11710000239050:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000467240:0"},
  {"id": "gis_buildings/11710000356130:0", "why": "두 번 적힘", "by": "gis_buildings/11710000349630:0"},
  {"id": "gis_buildings/11710000425990:0", "why": "두 번 적힘", "by": "gis_buildings/11710000425991:0"},
  {"id": "gis_buildings/11710000464030:0", "why": "두 번 적힘", "by": "gis_buildings/11710000464340:0"},
@@ -5395,7 +5173,6 @@
 "0_1": [
  {"id": "gis_buildings/11740000058940:0", "why": "묻힘", "by": "osm/way/1273992536:0"},
  {"id": "gis_buildings/11740000064140:0", "why": "작은 부속동", "by": "gis_buildings/11740000547800:0"},
- {"id": "gis_buildings/11740000065850:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000523210:0"},
  {"id": "gis_buildings/11740000080500:0", "why": "작은 부속동", "by": "gis_buildings/11740000547810:0"},
  {"id": "gis_buildings/11740000106180:0", "why": "작은 부속동", "by": "ngii/B0010000000RHDLN5:0"},
  {"id": "gis_buildings/11740000119670:0", "why": "묻힘", "by": "ngii/B0010000000RHXL24:0"},
@@ -5411,7 +5188,6 @@
  {"id": "gis_buildings/11710000110920:0", "why": "두 번 적힘", "by": "gis_buildings/11710000110921:0"},
  {"id": "gis_buildings/11710000112220:0", "why": "두 번 적힘", "by": "gis_buildings/11710000112221:0"},
  {"id": "gis_buildings/11710000117000:0", "why": "두 번 적힘", "by": "gis_buildings/11710000117001:0"},
- {"id": "gis_buildings/11710000120150:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000435310:0"},
  {"id": "gis_buildings/11710000120480:0", "why": "두 번 적힘", "by": "gis_buildings/11710000120481:0"},
  {"id": "gis_buildings/11710000125290:0", "why": "두 번 적힘", "by": "gis_buildings/11710000125291:0"},
  {"id": "gis_buildings/11710000125940:0", "why": "두 번 적힘", "by": "gis_buildings/11710000125941:0"},
@@ -5442,8 +5218,6 @@
 "0_5": [
  {"id": "gis_buildings/11710000193520:0", "why": "두 자료", "by": "ngii/B0010000000RHKGZJ:0"},
  {"id": "gis_buildings/11710000195480:0", "why": "두 번 적힘", "by": "gis_buildings/11710000195481:0"},
- {"id": "gis_buildings/11710000208600:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000445300:0"},
- {"id": "gis_buildings/11710000208900:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000445290:0"},
  {"id": "gis_buildings/11710000209000:0", "why": "두 번 적힘", "by": "gis_buildings/11710000209001:0"},
  {"id": "gis_buildings/11710000212540:0", "why": "두 번 적힘", "by": "gis_buildings/11710000212541:0"},
  {"id": "gis_buildings/11710000237350:0", "why": "두 번 적힘", "by": "gis_buildings/11710000237351:0"},
@@ -5462,9 +5236,7 @@
  {"id": "gis_buildings/11710000241200:0", "why": "두 자료", "by": "ngii/B0010000000RHP6VA:0"},
  {"id": "gis_buildings/11710000242670:0", "why": "두 번 적힘", "by": "gis_buildings/11710000242671:0"},
  {"id": "gis_buildings/11710000243780:0", "why": "두 번 적힘", "by": "gis_buildings/11710000243781:0"},
- {"id": "gis_buildings/11710000244630:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000336100:0"},
  {"id": "gis_buildings/11710000248570:0", "why": "두 번 적힘", "by": "gis_buildings/11710000248571:0"},
- {"id": "gis_buildings/11710000250340:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000336100:0"},
  {"id": "gis_buildings/11710000336190:0", "why": "두 번 적힘", "by": "gis_buildings/11710000336191:0"}
 ],
 "0_7": [
@@ -5555,7 +5327,6 @@
  {"id": "gis_buildings/11740000010840:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000429320:0"},
  {"id": "gis_buildings/11740000013410:0", "why": "묻힘", "by": "ngii/B0010000000RK2XM8:0"},
  {"id": "gis_buildings/11740000019250:0", "why": "작은 부속동", "by": "gis_buildings/11740000519140:0"},
- {"id": "gis_buildings/11740000021280:0", "why": "헐린집", "by": "ngii/B0010000000RK1I8E:0"},
  {"id": "gis_buildings/11740000024280:0", "why": "두 번 적힘", "by": "gis_buildings/11740000499860:0"},
  {"id": "gis_buildings/11740000032810:0", "why": "작은 부속동", "by": "ngii/B0010000000RK3DOR:0"},
  {"id": "gis_buildings/11740000519100:0", "why": "두 번 적힘", "by": "gis_buildings/11740000523740:0"},
@@ -5567,7 +5338,6 @@
  {"id": "osm/way/569585395:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNQV7I:0"}
 ],
 "1_1": [
- {"id": "gis_buildings/11740000077980:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000523230:0"},
  {"id": "gis_buildings/11740000085550:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RHGDZC:0"},
  {"id": "gis_buildings/11740000104770:0", "why": "작은 부속동", "by": "gis_buildings/11740000586260:0"},
  {"id": "gis_buildings/11740000104880:0", "why": "작은 부속동", "by": "ngii/B0010000000RHDKR8:0"},
@@ -5575,7 +5345,6 @@
  {"id": "gis_buildings/11740000129810:0", "why": "작은 부속동", "by": "ngii/B0010000000RI4GGL:0"},
  {"id": "gis_buildings/11740000130240:0", "why": "작은 부속동", "by": "ngii/B0010000000RHQL4Z:0"},
  {"id": "gis_buildings/11740000130420:0", "why": "묻힘", "by": "ngii/B0010000000RHQL4Z:0"},
- {"id": "gis_buildings/11740000145360:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000608680:0"},
  {"id": "gis_buildings/11740000154770:0", "why": "작은 부속동", "by": "ngii/B0010000000SKLW05:0"},
  {"id": "gis_buildings/11740000471380:0", "why": "묻힘", "by": "ngii/B0010000000RHFM9U:0"},
  {"id": "gis_buildings/11740000523330:0", "why": "두 번 적힘", "by": "gis_buildings/11740000523590:0"},
@@ -5589,8 +5358,6 @@
  {"id": "gis_buildings/11740000094510:0", "why": "작은 부속동", "by": "gis_buildings/11740000523120:0"},
  {"id": "gis_buildings/11740000097370:0", "why": "묻힘", "by": "ngii/B0010000000RHHKDY:0"},
  {"id": "gis_buildings/11740000097380:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RHHKDY:0"},
- {"id": "gis_buildings/11740000097460:0", "why": "헐린집", "by": "ngii/B0010000000RHHKDY:0"},
- {"id": "gis_buildings/11740000097470:0", "why": "헐린집", "by": "ngii/B0010000000RHHKDY:0"},
  {"id": "gis_buildings/11740000114300:0", "why": "큰 도형", "by": "ngii/B0010000000SKLW27:0"},
  {"id": "gis_buildings/11740000121470:0", "why": "헐린집", "by": "ngii/B0010000000RHDFU6:0"},
  {"id": "gis_buildings/11740000121950:0", "why": "큰 도형", "by": "ngii/B0010000000SKLW27:0"},
@@ -5598,13 +5365,10 @@
  {"id": "gis_buildings/11740000130130:0", "why": "작은 부속동", "by": "ngii/B0010000000RHTBNB:0"},
  {"id": "gis_buildings/11740000130330:0", "why": "큰 도형", "by": "ngii/B0010000000SKLW27:0"},
  {"id": "gis_buildings/11740000153980:0", "why": "작은 부속동", "by": "ngii/B0010000000RHF1FF:0"},
- {"id": "gis_buildings/11740000161580:0", "why": "헐린집", "by": "ngii/B0010000000SKLVEI:0"},
  {"id": "gis_buildings/11740000161610:0", "why": "작은 부속동", "by": "ngii/B0010000000RHYG42:0"},
- {"id": "gis_buildings/11740000168040:0", "why": "헐린집", "by": "ngii/B0010000000RHDMN6:0"},
  {"id": "gis_buildings/11740000177830:0", "why": "큰 도형", "by": "ngii/B0010000000SKLW27:0"},
  {"id": "gis_buildings/11740000180080:0", "why": "큰 도형", "by": "ngii/B0010000000SKLW27:0"},
  {"id": "gis_buildings/11740000204310:0", "why": "묻힘", "by": "ngii/B0010000000SK7P1L:0"},
- {"id": "gis_buildings/11740000216070:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000523050:0"},
  {"id": "gis_buildings/11740000436040:0", "why": "묻힘", "by": "gis_buildings/11740000523920:0"}
 ],
 "1_3": [
@@ -5612,7 +5376,6 @@
  {"id": "gis_buildings/11740000208240:0", "why": "작은 부속동", "by": "ngii/B0010000000SKLHI8:0"},
  {"id": "gis_buildings/11740000208250:0", "why": "묻힘", "by": "ngii/B0010000000SKLHI8:0"},
  {"id": "gis_buildings/11740000212190:0", "why": "작은 부속동", "by": "gis_buildings/11740000522400:0"},
- {"id": "gis_buildings/11740000229530:0", "why": "새로 지은 자리", "by": "osm/way/693200621:0"},
  {"id": "gis_buildings/11740000612000:0", "why": "작은 부속동", "by": "ngii/B0010000000RHJ418:0"},
  {"id": "gis_buildings/11740000694960:0", "why": "작은 부속동", "by": "ngii/B0010000000RHIX10:0"},
  {"id": "gis_buildings/11740000758910:0", "why": "작은 부속동", "by": "ngii/B0010000000RHIABN:0"},
@@ -5644,22 +5407,17 @@
 "1_7": [
  {"id": "gis_buildings/11710000017820:0", "why": "두 번 적힘", "by": "gis_buildings/11710000017821:0"},
  {"id": "gis_buildings/11710000027710:0", "why": "두 번 적힘", "by": "gis_buildings/11710000027711:0"},
- {"id": "gis_buildings/11710000028100:0", "why": "헐린집", "by": "ngii/B0010000000RRQGAA:0"},
- {"id": "gis_buildings/11710000029470:0", "why": "헐린집", "by": "ngii/B0010000000RRZO1I:0"},
  {"id": "gis_buildings/11710000029520:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000467370:0"},
  {"id": "gis_buildings/11710000039260:0", "why": "두 번 적힘", "by": "gis_buildings/11710000039261:0"},
  {"id": "gis_buildings/11710000039430:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000332820:0"},
  {"id": "gis_buildings/11710000042040:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000432180:0"},
  {"id": "gis_buildings/11710000045690:0", "why": "두 번 적힘", "by": "gis_buildings/11710000045691:0"},
- {"id": "gis_buildings/11710000045700:0", "why": "헐린집", "by": "ngii/B0010000000RRQGAA:0"},
  {"id": "gis_buildings/11710000073980:0", "why": "작은 부속동", "by": "ngii/B0010000000RS12RP:0"},
  {"id": "gis_buildings/11710000077260:0", "why": "두 번 적힘", "by": "gis_buildings/11710000077261:0"},
- {"id": "gis_buildings/11710000083510:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000332810:0"},
- {"id": "gis_buildings/11710000096080:0", "why": "헐린집", "by": "ngii/B0010000000RS12QO:0"}
+ {"id": "gis_buildings/11710000083510:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000332810:0"}
 ],
 "1_8": [
  {"id": "gis_buildings/11710000024100:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000467230:0"},
- {"id": "gis_buildings/11710000031580:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000493000:0"},
  {"id": "gis_buildings/11710000031890:0", "why": "두 번 적힘", "by": "gis_buildings/11710000031891:0"},
  {"id": "gis_buildings/11710000032020:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000493130:0"},
  {"id": "gis_buildings/11710000035500:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000503230:0"},
@@ -5689,15 +5447,12 @@
 ],
 "2_-1": [
  {"id": "gis_buildings/11740000027580:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RLCZFE:0"},
- {"id": "gis_buildings/11740000027670:0", "why": "헐린집", "by": "ngii/B0010000000RLDHAS:0"},
  {"id": "osm/way/1426360606:0", "why": "두 자료", "by": "ngii/B0010000000RLDHBT:0"}
 ],
 "2_0": [
  {"id": "gis_buildings/11740000000530:0", "why": "묻힘", "by": "ngii/B0010000000RNPUS1:0"},
- {"id": "gis_buildings/11740000006830:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000523710:0"},
  {"id": "gis_buildings/11740000018760:0", "why": "층수 없는 1층", "by": "ngii/B0010000000RNPWW7:0"},
  {"id": "gis_buildings/11740000018800:0", "why": "묻힘", "by": "gis_buildings/11740000523710:0"},
- {"id": "gis_buildings/11740000031440:0", "why": "새로 지은 자리", "by": "gis_buildings/11740000523510:0"},
  {"id": "gis_buildings/11740000032880:0", "why": "작은 부속동", "by": "gis_buildings/11740000284820:0"},
  {"id": "gis_buildings/11740000233630:0", "why": "작은 부속동", "by": "ngii/B0010000000RK2L6G:0"},
  {"id": "gis_buildings/11740000233640:0", "why": "묻힘", "by": "ngii/B0010000000RK2L6G:0"},
@@ -5711,7 +5466,6 @@
  {"id": "gis_buildings/11740000188620:0", "why": "작은 부속동", "by": "ngii/B0010000000RHXHRP:0"},
  {"id": "gis_buildings/11740000188630:0", "why": "작은 부속동", "by": "ngii/B0010000000RHXHRP:0"},
  {"id": "gis_buildings/11740000192880:0", "why": "묻힘", "by": "gis_buildings/11740000538420:0"},
- {"id": "gis_buildings/11740000221370:0", "why": "헐린집", "by": "ngii/B0010000000RHDG1E:0"},
  {"id": "gis_buildings/11740000342570:0", "why": "두 번 적힘", "by": "gis_buildings/11740000342730:0"},
  {"id": "gis_buildings/11740000435740:0", "why": "작은 부속동", "by": "ngii/B0010000000RHG4IM:0"},
  {"id": "gis_buildings/11740000538410:0", "why": "두 번 적힘", "by": "gis_buildings/11740000538420:0"},
@@ -5773,13 +5527,10 @@
  {"id": "gis_buildings/11710000078340:0", "why": "두 번 적힘", "by": "gis_buildings/11710000078341:0"},
  {"id": "gis_buildings/11710000083480:0", "why": "두 번 적힘", "by": "gis_buildings/11710000083481:0"},
  {"id": "gis_buildings/11710000091850:0", "why": "두 번 적힘", "by": "gis_buildings/11710000091851:0"},
- {"id": "gis_buildings/11710000251080:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000464020:0"},
  {"id": "gis_buildings/11710000252570:0", "why": "두 번 적힘", "by": "gis_buildings/11710000252571:0"},
  {"id": "gis_buildings/11710000257260:0", "why": "작은 부속동", "by": "ngii/B0010000000RHDJ2I:0"},
  {"id": "gis_buildings/11710000260620:0", "why": "두 번 적힘", "by": "gis_buildings/11710000260621:0"},
- {"id": "gis_buildings/11710000260640:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000464020:0"},
  {"id": "gis_buildings/11710000260840:0", "why": "두 번 적힘", "by": "gis_buildings/11710000260841:0"},
- {"id": "gis_buildings/11710000261210:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000356240:0"},
  {"id": "gis_buildings/11710000261750:0", "why": "두 번 적힘", "by": "gis_buildings/11710000261751:0"},
  {"id": "gis_buildings/11710000266470:0", "why": "두 번 적힘", "by": "gis_buildings/11710000266471:0"},
  {"id": "gis_buildings/11710000266660:0", "why": "두 번 적힘", "by": "gis_buildings/11710000266661:0"},
@@ -5892,7 +5643,6 @@
 "3_7": [
  {"id": "gis_buildings/11710000005650:0", "why": "작은 부속동", "by": "osm/way/1018465757:0"},
  {"id": "gis_buildings/11710000005790:0", "why": "두 번 적힘", "by": "gis_buildings/11710000005791:0"},
- {"id": "gis_buildings/11710000006780:0", "why": "새로 지은 자리", "by": "gis_buildings/11710000489610:0"},
  {"id": "gis_buildings/11710000008270:0", "why": "작은 부속동", "by": "osm/way/1018465751:0"},
  {"id": "gis_buildings/11710000008740:0", "why": "묻힘", "by": "ngii/B0010000000RRW886:0"},
  {"id": "gis_buildings/11710000008880:0", "why": "층수 없는 1층", "by": "osm/way/1018465751:0"},
