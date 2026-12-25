@@ -16,21 +16,33 @@ export const lowLinks = [
 /** 위 이음을 피해 새로 도는 길에서 1.5m 넘게 떨어지던 이음. 숫자는 떨어진 높이(m)다. 같은 도구의 자동 주행으로 쟀다. */
 export const fallLinks = [
   ['뚝섬교 남쪽 끝의 왕십리로', 3.27, [-6377, 2277], [-6377, 2285]],
-  ['성수대교 북쪽 들머리', 1.62, [-7106, 2187], [-7173, 2580]],
   ['서빙고고가차도 옆 서빙고로', 1.53, [-10026, 3737], [-10045, 3777]],
-  ['성수대교 북쪽 들머리', 1.62, [-7061, 1815], [-7200, 2884]],
   ['이촌동 강변북로', 1.71, [-10830, 4424], [-10851, 4435]],
-  ['성수대교 북쪽 들머리', 1.62, [-7074, 1920], [-7200, 2884]],
+  ['강남터미널고가도로', 1.66, [-10155, 5922], [-10191, 5823]],
+  ['두모교 남쪽', 1.51, [-8796, 2268], [-8774, 2221]],
 ];
 
+/** 두 상판이 겹쳐 비스듬히 넘나드는 이음마다 떨어지거나 상판을 뚫는 자리. `z` 를 가로지르는 100m 넘는 이음은 `keep` 만 남긴다. 성수대교 위로 언주로 고가가 겹친다. 앞의 셋은 고가를, 뒤의 넷은 다리의 서쪽 차로를 따라간다. */
+export const onlyLinks = [{
+  name: '성수대교 북쪽', z: 2500, x: [-7260, -7060], keep: [
+    [[-7192, 2882], [-7106, 2187]], [[-7192, 2882], [-7061, 1815]], [[-7192, 2882], [-7074, 1920]],
+    [[-7173, 2580], [-7074, 1814]], [[-7173, 2580], [-7086, 1920]], [[-7173, 2580], [-7122, 2198]], [[-7173, 2580], [-7108, 2094]],
+  ],
+}];
+
 /** `links` 는 `[길목, 길목, 종류]` 를 이어 적은 배열이다. 도로망에 없는 이음이 목록에 있으면 자료가 바뀐 것이므로 멈춘다. */
-export function withoutLowLinks(nodes, links, list = [...lowLinks, ...fallLinks]) {
+export function withoutLowLinks(nodes, links, list = [...lowLinks, ...fallLinks], only = onlyLinks) {
   const key = (a, b) => [a.join(), b.join()].sort().join('|'), left = new Map(list.map(([name, , a, b]) => [key(a, b), name])), out = [];
-  const at = i => [nodes[i * 2], nodes[i * 2 + 1]], shut = new Set(left.keys());
+  const at = i => [nodes[i * 2], nodes[i * 2 + 1]], shut = new Set(left.keys()), kept = new Set();
+  for (const { name, keep } of only) for (const [a, b] of keep) { kept.add(key(a, b)); left.set(key(a, b), name); }
+  const crosses = (a, b) => only.some(({ z, x: [west, east] }) => {
+    const x = a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]);
+    return (a[1] - z) * (b[1] - z) < 0 && x > west && x < east && Math.hypot(a[0] - b[0], a[1] - b[1]) > 100;
+  });
   for (let i = 0; i < links.length; i += 3) {
-    const id = key(at(links[i]), at(links[i + 1]));
-    if (shut.has(id)) left.delete(id);
-    else out.push(links[i], links[i + 1], links[i + 2]);
+    const a = at(links[i]), b = at(links[i + 1]), id = key(a, b);
+    left.delete(id);
+    if (!shut.has(id) && (kept.has(id) || !crosses(a, b))) out.push(links[i], links[i + 1], links[i + 2]);
   }
   if (left.size) throw new Error('도로망에 없는 이음: ' + [...left].join(' '));
   return out;
