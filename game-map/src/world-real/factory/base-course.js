@@ -17,10 +17,14 @@ export function baseTop(heightM = .6, shell, rect) {
   return Math.min(heightM, height / 3, Math.max(height / 7, groundGlass(shell, rect)?.[0] ?? Infinity));
 }
 
-/** 기단이 1층 창을 가리는 건물인지. 3층부터는 기단이 창턱을 넘을 수 있고, 그런 1층에는 창틀을 달지 않는다. */
-export function coversGlass(item, rect) {
+/** 기단 위로 이만큼(m) 남지 않은 1층 창에는 창틀을 달지 않는다. */
+const leastGlass = .4;
+/** 기단이 1층 창의 아래쪽을 가린 건물에서 남은 유리가 시작하는 높이(바닥에서 잰 m). 가리지 않으면 0, 남은 유리가 없으면 Infinity다. 3층부터는 기단이 창턱을 넘을 수 있고, 그런 1층의 창틀은 기단 윗면에서 시작한다. */
+export function glassAbove(item, rect) {
   const glass = item.pilotis || item.settings.facade.base === null ? undefined : groundGlass(item, rect);
-  return Boolean(glass) && baseTop(item.settings.facade.base?.heightM, item, rect) > glass[0] + .1;
+  if (!glass) return 0;
+  const top = baseTop(item.settings.facade.base?.heightM, item, rect);
+  return top <= glass[0] + .1 ? 0 : glass[1] - top < leastGlass ? Infinity : top;
 }
 
 const metre = facadeGrid.width / facadeGrid.size, none = [];

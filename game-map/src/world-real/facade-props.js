@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
-import { coversGlass, shutWindows } from './factory/base-course.js';
+import { glassAbove, shutWindows } from './factory/base-course.js';
 import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
@@ -205,8 +205,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
       if (door?.raised) shopWalls.add(door.index);
       else if (door) doors.set(door.index, door.middle);
     }
-    // 기단이 1층 창을 가린 건물이다.
-    const closed = Boolean(skinned) && coversGlass(item, skinned.kind.rect);
+    // 기단이 1층 창의 아래쪽을 가린 건물에서는 1층 창틀이 기단 윗면에서 시작한다.
+    const above = skinned ? glassAbove(item, skinned.kind.rect) : 0, closed = above === Infinity, onBase = (storey, y) => storey === 0 && above ? Math.max(y, item.baseY + above) : y;
     // 돌 테두리는 외벽 목록의 trim 색, 금속 틀은 frame 색 그대로다. 벽돌과 회벽 계열이 아닌 벽에는 돌 테두리 없이 얇은 금속 틀을 단다(표현 규칙).
     const ringed = !facade || /brick|stucco/.test(facade.exterior.finish), frameTint = tintScratch.set(ribbon || !ringed ? palette.frame : palette.trim);
     const signs = signSpots(item, fronts, ground);
@@ -229,7 +229,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         const wx = wall.x(wall.length / 2, .6), wz = wall.z(wall.length / 2, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity, floor = ground(wx, wz);
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
-          const bottom = level(item, height, storey - turn, row * 42 + foot), top = level(item, height, storey - turn, row * 42 + head);
+          const bottom = onBase(storey, level(item, height, storey - turn, row * 42 + foot)), top = level(item, height, storey - turn, row * 42 + head);
           if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shut.length || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
@@ -250,11 +250,12 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
           let lifted = 0;
           for (let storey = 0; storey < count; storey++) {
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
-            const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
+            const bottom = onBase(storey, level(item, height, block, row * 42 + rect.y + rect.height)), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
             if (storey === 0 && (closed || shut.some(([a, b]) => a < centre && centre < b) || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
-              if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + foot), 1, level(item, height, block, row * 42 + head) - level(item, height, block, row * 42 + foot), frameTint);
+              const low = onBase(storey, level(item, height, block, row * 42 + foot));
+              if (whole) put('fin', wall, centre, low, 1, level(item, height, block, row * 42 + head) - low, frameTint);
               continue;
             }
             const pane = paneOf(storey);
