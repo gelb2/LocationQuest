@@ -35,6 +35,7 @@
 | `cheat/gate.js` | 372줄, 가장 긴 함수 343줄 | 켜고 끄기 81줄과 지켜보기·무장·적·타격·시작 조건·재기·나눠 보기 일곱 파일 |
 | `cheat/sweep.js` | 가장 긴 함수 266줄 | 무거운 까닭을 나눠 재는 일을 `breakdown.js`로 뗐다 |
 | `battle/index.js`의 효과 | `createBattle` 518줄 | 먼지·불꽃·신의 지팡이·도섭 물결을 `smoke.js`로 뗐다. `createBattle`은 아직 250줄을 넘는다 |
+| `battle/armory.js` | 334줄, 가장 긴 함수 308줄 | 조립 94줄과 무기 판·시점·전차 관절 세 파일. 쓰는 차례는 [다섯 장면의 기록](../verification/armory/golden.txt)이 지킨다 |
 | `tile-world.js`의 시야·숨김·엮기·고운 평면도·셰이더 준비·편집기 미리보기 | `buildTileWorld` 1,972줄 | `tile-sight.js`, `tile-shown.js`, `tile-weave.js`, `tile-fine.js`, `tile-warm.js`, `tile-drafts.js`. 묶음을 숨기고 보이는 일은 `tile-shown.js`만 한다. `buildTileWorld`는 아직 250줄을 넘는다 |
 | `world-real/buildings.js`, `mapped/woodland.js` | 서로 부르는 파일 묶음 두 곳 | 지붕 판정과 나무 종류를 지도 자료 층으로 옮겨 없앴다 |
 
