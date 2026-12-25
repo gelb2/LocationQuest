@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { stopShapes } from './world-real/bus-stops.js';
+import { paintKey } from './world-real/same-paint.js';
+import { drain } from './world-real/steps.js';
+import { namsanTowerSteps } from './world-real/street-buildings/namsan-tower.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
-import { rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
+import { rehearseBridge, rehearseLandmarks, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : key === 'createImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
@@ -73,6 +76,20 @@ test('출발지에 강과 선로가 없어도 물, 거품, 반짝임, 강가 돌
   const names = new Set(drawn.map(({ name }) => name));
   for (const name of ['Rail bed', 'Rails', 'Sleepers', 'Rail works', 'Rail wires', 'Bank stones']) assert.ok(names.has(name), name);
   assert.ok(drawn.every(({ geometry }) => geometry.attributes.position.count > 0), '빈 도형으로 준비하지 않는다');
+  assert.equal(group.visible, false);
+  dispose();
+});
+
+test('남산 조각이 서기 전에도 N서울타워의 셰이더를 로딩에서 한 번 그릴 수 있다', () => {
+  const detail = new THREE.Texture(), { group, dispose } = rehearseLandmarks(detail), [stand] = group.children, tile = new THREE.Group();
+  drain(namsanTowerSteps(tile, { x: 0, z: 0, base: 0 }, () => 0, detail));
+  const tower = tile.getObjectByName('N Seoul Tower');
+  assert.deepEqual(Object.keys(stand.geometry.attributes).sort(), Object.keys(tower.geometry.attributes).sort());
+  assert.deepEqual([stand.castShadow, stand.receiveShadow], [tower.castShadow, tower.receiveShadow], '그림자를 주고받는 것도 같아야 같은 셰이더를 쓴다');
+  assert.equal(paintKey(stand.material), paintKey(tower.material));
+  const source = material => { const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; material.onBeforeCompile(shader); return shader.vertexShader + shader.fragmentShader; };
+  assert.equal(source(stand.material), source(tower.material));
+  assert.equal(stand.geometry.userData.whole, true, '전차를 가릴 때 옅어지는 처리가 붙는다');
   assert.equal(group.visible, false);
   dispose();
 });

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { stopShapes } from './bus-stops.js';
 import { withSolid } from './cover-split.js';
 import { lastProgram, programHold, programsReady, standIns, unmade, withOwnShadow } from './program-ready.js';
-import { rehearseBridge, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
+import { rehearseBridge, rehearseLandmarks, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { warmTurns } from './warm-turns.js';
 
@@ -14,8 +14,8 @@ function shaderKind(mesh) {
 }
 
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로의 대역을 장면에 넣는 일이다. */
-export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, mirror, kept, street }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 명소의 대역을 장면에 넣는 일이다. `seoul` 이면 N서울타워의 대역도 둔다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, mirror, kept, street, seoul }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -137,7 +137,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       if (shapes) return;
       shapes = standIns(stopShapes);
       for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail }),
-        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true })]) {
+        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : [])]) {
         lifetime.defer(dispose);
         street(group);
       }

@@ -12,6 +12,7 @@ import { assembleFixtures } from './street-fixtures.js';
 import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { siteSteps } from './street-sites.js';
+import { towerStandIn } from './street-buildings/namsan-tower.js';
 import { assembleWalls } from './street-walls.js';
 import { mappedWaterSteps } from './water.js';
 
@@ -76,6 +77,16 @@ export function rehearseSites({ land, concrete, detail }) {
   drain(recordSteps(group, data(tunnel, approaches), { ground: hill, concrete, land, detail }));
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material !== land && material.name !== 'Site debris') material.dispose(); }); } };
+}
+
+/** 셰이더를 따로 쓰는 명소. N서울타워가 있는 조각은 전차가 가까이 가거나 시선을 돌릴 때 처음 선다. */
+export function rehearseLandmarks(detail) {
+  const group = new THREE.Group(), tower = towerStandIn(detail);
+  // 명소의 모형에는 전차를 가릴 때 옅어지는 처리가 붙는다.
+  tower.geometry.userData.whole = true;
+  group.add(tower);
+  group.visible = false;
+  return { group, dispose() { tower.geometry.dispose(); tower.material.dispose(); } };
 }
 
 const pool = (id, role, x) => ({ id: 'rehearsal ' + id, role, ring: [[x, 0], [x + 20, 0], [x + 20, 20], [x, 20], [x, 0]], holes: [], point: [x + 10, 10] });
