@@ -18,7 +18,7 @@ export function seat(e, dt) {
   const front = h(half, 0), back = h(-half, 0), left = h(0, 1.4), right = h(0, -1.4), land = Math.max(h(0, 0), (front + back) / 2);
   // 호위전차는 우리 전차와 같은 규칙으로 물에 든다. 적은 다리 위로만 건너므로 `ford` 가 없다.
   const { ford } = e, floor = ford ? fordHeight(field, ford, p, land, dt) : land, level = ford?.wet ? 1 - ford.phase : 1;
-  const slopePitch = level * Math.atan2(back - front, half * 2), slopeRoll = level * Math.atan2(left - right, 2.8), lean = ford && fordLean(field, ford, e.feet, p, yaw, slopePitch, slopeRoll);
+  const slopePitch = level * Math.atan2(back - front, half * 2), slopeRoll = level * Math.atan2(left - right, 2.8), lean = ford && fordLean(field, ford, e.feet, p, yaw, slopePitch, slopeRoll, dt);
   if (ford) e.leanDeg = Math.hypot(lean.pitch, lean.roll) * THREE.MathUtils.RAD2DEG;
   if (ford && (ford.phase || ford.ahead)) e.fall = 0; // 물가에서는 떨어지지 않고 둑에 걸친 채 내려간다
   else if (floor < p.y - .8) {

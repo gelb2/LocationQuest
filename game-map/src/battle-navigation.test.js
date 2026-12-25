@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { createFord, dampLife, disturbedLife, fordBlend, fordDepth, fordDepthAt, fordHold, fordLean, fordPhase, fordSpeed, fordSupport, fordTilt, mayFord, trackSeats } from './battle/ford.js';
+import { createFord, dampLife, disturbedLife, fordBlend, fordDepth, fordDepthAt, fordHold, fordLean, fordPhase, fordSpeed, fordSupport, fordTilt, mayFord, restFord, trackSeats } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, overRing } from './battle/navigation-graph.js';
 import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, sunkRing, supportedHeight } from './battle/bridge-route.js';
@@ -293,8 +293,22 @@ test('둑으로 올라서는 동안 땅의 비탈과 물가 기울이기를 겹�
   for (const slope of [.1, alone, .5]) assert.ok(Math.abs(slope + lean(0, slope).roll - Math.max(slope, alone)) < 1e-9, `비탈 ${slope} 에서 둘 가운데 큰 쪽만큼만 기운다`);
   assert.equal(lean(0, -.2).roll, alone, '비탈이 반대쪽이면 그대로 더한다');
   const source = readFileSync(new URL('../../game-mode/src/tank/stance.js', import.meta.url), 'utf8'), seat = readFileSync(new URL('./battle/roads/seat.js', import.meta.url), 'utf8');
-  assert.match(source, /field\.fordLean\(slopePitch, slopeRoll\)/);
-  assert.match(seat, /fordLean\(field, ford, e\.feet, p, yaw, slopePitch, slopeRoll\)/);
+  assert.match(source, /field\.fordLean\(slopePitch, slopeRoll, dt\)/);
+  assert.match(seat, /fordLean\(field, ford, e\.feet, p, yaw, slopePitch, slopeRoll, dt\)/);
+});
+
+test('둑에 닿는 궤도가 바뀌어도 기울이기가 한 장에 튀지 않고, 늦춘 동안에도 비탈과 겹치지 않는다', () => {
+  const bank = { deckAt: () => undefined, waterDepth: x => x > 3 ? -1 : 1.6, height: x => x > 3 ? 22.8 : 18.4 }, open = { ...bank, waterDepth: () => 1.6 };
+  const ford = { ...createFord(), phase: 1, wet: true, surface: 20 }, p = { x: 0, y: 16.5, z: 0 }, full = fordLean(bank, ford, trackSeats, p, 0).roll;
+  restFord(ford); ford.phase = 1;
+  const seen = []; for (let i = 0; i < 120; i++) seen.push(fordLean(i < 60 ? bank : open, ford, trackSeats, p, 0, 0, 0, 1 / 60).roll);
+  assert.ok(seen.every((v, i) => Math.abs(v - (seen[i - 1] ?? 0)) < full * .06), '한 장에 다 바뀌지 않는다');
+  assert.ok(seen[59] > full * .9, '1초면 거의 다 기운다');
+  assert.ok(seen[119] < full * .1, '접점이 없어지면 1초에 거의 풀린다');
+  ford.leanRoll = full;
+  assert.equal(fordLean(open, ford, trackSeats, p, 0, 0, .5, 1 / 60).roll, 0, '비탈이 더 가파르면 남은 기울이기를 더하지 않는다');
+  restFord(ford);
+  assert.deepEqual([ford.leanPitch, ford.leanRoll], [0, 0], '전차를 새로 놓으면 남지 않는다');
 });
 
 test('모의 주행이 떼어 쓰는 stance.js 의 높이 계산은 건네받은 이름만으로 지도 전투에서 돈다', () => {
