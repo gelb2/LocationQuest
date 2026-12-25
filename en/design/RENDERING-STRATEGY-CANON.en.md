@@ -186,17 +186,15 @@ While a frame is drawn, the battle group's children become a flat list of the vi
 | Cut back faces and distant-roof triangles (`perf/phone-triangles-1224`) | One distant tiled roof 190 → 38 in Euljiro; Hongdae walls 46,100 → 32,200 | 30.4 → 27.5 frames per second | Not merged; not measured on an iPhone |
 | Draw unit shadows with simpler models (`perf/unit-shadows-1224`) | Shadow triangles per ground unit 6,000–8,000 → 2,400–3,500 | Not measured | Not merged |
 
-Hiding all battle text and buttons shortened the Galaxy frame by 0.7–8.5 ms. All six runs on 2026-12-24 went the same way. Each run measured on, off, off, on for 5 seconds apiece. The cost has not been split between layout, paint, and compositing. Two iPhone runs gave -0.1 ms and 2.4 ms.
+Values measured by hiding all battle text and buttons, or by hiding the gun camera panel, are not used. The hiding rule in the surviving measuring tool also hid the game canvas, and it shrank the gun camera panel to zero, which removed its 3D picture. When measuring again, keep the layout and skip only the painting (`visibility: hidden`), and check that the game canvas is still composited while the text is hidden.
 
-The same day, from 23:46 to 23:50, each element was hidden on its own for ten rounds, twice (v1.0.59). Each round shuffled the order and measured 0.8 seconds apiece. The unchanged frame took 29.8 ms and 27.0 ms. Values are the difference from the unchanged frame with its standard error; negative is faster.
+On 2026-12-24, from 23:46 to 23:50, each element was hidden on its own on the Galaxy for ten rounds, twice (v1.0.59). Each round shuffled the order and measured 0.8 seconds apiece. The unchanged frame took 29.8 ms and 27.0 ms. Values are the difference from the unchanged frame with its standard error; negative is faster.
 
 | Hidden | First run (ms) | Second run (ms) |
 | --- | --- | --- |
-| All | -3.0±1.1 | -2.7±0.9 |
 | Log | -1.1±0.6 | -1.4±1.1 |
 | Ticker | +1.1±0.8 | +1.1±1.0 |
 | Minimap | +0.2±1.5 | +0.5±1.1 |
-| Gun camera | +0.6±1.0 | +0.9±0.9 |
 | Bottom status text | +0.6±1.2 | +0.2±0.8 |
 | Pause and archive buttons | +1.2±1.2 | -0.1±1.0 |
 | Breach buttons | +3.0±1.3 | +0.4±0.7 |
@@ -204,7 +202,7 @@ The same day, from 23:46 to 23:50, each element was hidden on its own for ten ro
 | Clock and music | +0.2±0.6 | +0.3±0.9 |
 | Mode buttons | +3.6±1.0 | +2.1±3.0 |
 
-Hiding everything saved about 3 ms in both runs. The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
+The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
 
 ### GPU time with one kind removed, on a Mac
 
