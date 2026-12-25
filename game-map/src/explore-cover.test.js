@@ -51,7 +51,7 @@ test('남은 조각이 없을 때까지 돌고, 다 서 있으면 알리지 않�
 test('탐색을 처음 열 때와 2D에서 돌아올 때 모두 조각이 선 뒤에 막을 걷는다', () => {
   const opening = read('./mapped/opening/index.js');
   const back = opening.match(/async function unpark\([\s\S]*?\n  \}/)[0], open = opening.slice(opening.indexOf('async function open('));
-  assert.match(opening, /standTurn\(page\.whole,/);
+  assert.match(opening, /standTurn\(\{[^\n]*whole: page\.whole/);
   assert.match(back, /await standing\.wait\([\s\S]*page\.returned\(/);
   assert.match(open, /page\.shown\([\s\S]*await page\.whole\([\s\S]*page\.uncover\(\)/);
   const explorer = read('./mapped/explorer.js');

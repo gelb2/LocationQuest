@@ -239,3 +239,24 @@ test('구를 옮기는 중에 투입하면 그 자리의 조각이 선 뒤에 �
   waiting.pop().done(); await settle();
   assert.equal(raised.length, 1);
 });
+
+test('2D에서 돌아와 조각을 기다리는 사이 다른 구를 고르면 두 기다림이 새 구에서 함께 끝난다', async () => {
+  const { standTurn } = await import('./mapped/opening/stand-turn.js'), life = new AbortController(), waits = [], ended = [];
+  let loading = null;
+  const turn = standTurn({ at: () => ({ renderer: {}, controller: life }), loading: () => loading, load: mode => { loading = mode; }, ended: () => ended.push(turn.moving),
+    whole: (_, signal) => new Promise(done => waits.push({ signal, done })) });
+  const back = turn.wait(), move = turn.move();
+  assert.deepEqual([waits.map(({ signal }) => signal.aborted), turn.moving], [[true, false], false]);
+  waits[0].done(); await settle();
+  assert.equal(loading, '3d');
+  waits[1].done();
+  assert.equal(await back, true); await move;
+  assert.deepEqual([loading, ended], [null, [false]]);
+  // 다 열린 지도에서 옮기는 동안은 코스가 다음 장소를 받는다. 지도를 새로 열면 기다리던 쪽은 모두 그만둔다.
+  const first = turn.move(), second = turn.move();
+  assert.equal(turn.moving, true);
+  turn.stop();
+  waits[2].done(); waits[3].done();
+  await Promise.all([first, second]);
+  assert.deepEqual([turn.moving, ended.length], [false, 1]);
+});
