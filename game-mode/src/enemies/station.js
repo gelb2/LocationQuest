@@ -22,7 +22,7 @@ function register(parent, obj) {
  */
 export function renewState(e, x, z) {
   e.stuck = e.lost = e.buried = e.inWall = e.close = e.dived = false;
-  e.fall = 0; e.fellAt = -9;
+  e.fall = 0; e.fellAt = -9; e.deckY = NaN;
   e.foe = e.foeAt = e.foeSeen = e.foeSeenAt = e.seen = e.seenAt = undefined;
   e.shownAt = e.roofAt = e.orbitTight = e.orbitGoal = e.pace = undefined;
   const { nav } = e;

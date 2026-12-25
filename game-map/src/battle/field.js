@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createFord, fordHeight, fordHold, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
-import { supportedHeight } from './bridge-route.js';
+import { deckReach, supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
 import { ownTileHooks } from './lifetime.js';
 import { wireDecks } from './decks.js';
@@ -91,6 +91,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
   const before = new THREE.Vector3();
   const ford = field.ford = createFord();
   field.supportedHeight = supportedHeight;
+  field.deckReach = (p, deckY, free) => deckReach(field, p, deckY, free);
   const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
   /** 차체를 `yaw` 로 돌려 곧장 갈 때 한강에 빠지지 않는 거리. */
   field.clearRun = (yaw, most) => {

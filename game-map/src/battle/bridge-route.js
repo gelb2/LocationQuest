@@ -17,6 +17,15 @@ export function sampleLeg(path) {
   return points;
 }
 
+/** 달리는 상판이 한 걸음 사이에 달라지는 높이. 비탈 12%에서 앞 궤도까지의 4.45m가 0.53m다. */
+const sameDeck = .6;
+/** 차체 밑의 상판을 고를 때 물을 높이. 높이 `deckY` 의 상판을 달리고 있으면 그 상판이 이어지는 동안 더 높은 상판을 보지 않는다.
+ * 2m 안의 가장 높은 상판을 고르면 옆을 겹쳐 지나는 고가로 올라탔다가 고가가 갈라지는 곳에서 떨어진다. 상판이 끊기면 `free` 에서 다시 고른다. */
+export function deckReach(field, p, deckY, free = p.y) {
+  const low = deckY + sameDeck - underDeck;
+  return Math.abs(p.y - deckY) < 1.2 && field.deckAt(p.x, p.z, low) && field.deckTop > deckY - sameDeck ? low : free;
+}
+
 // 다리와 고가의 가장자리에 걸친 한 접점이 물 밑이나 아래 차로의 높이를 읽어도 전차 가운데가 선 상판 `span` 을 기준으로 높이와 기울기를 잰다.
 // 가운데가 상판을 벗어나거나 상판이 무너지면 `span` 이 없어 읽은 높이 그대로다.
 export function supportedHeight(span, x, z, sample, seat) {

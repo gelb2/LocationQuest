@@ -38,7 +38,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     escort: true, index, post: escortSeats[index], shape, root: shape.root, slot: shape.slotMod,
     turretGrp: shape.turretYaw, turretX: shape.turretYaw.position.x, turretY: shape.turretYaw.position.y, turretZ: shape.turretYaw.position.z,
     kind: 'heavy', state: 'idle', live: false, alive: false, hp: 0, maxHp: escortRules.hp,
-    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, rollAng: 0, rollVel: 0, fall: 0, fellAt: -9,
+    aimY: escortRules.aimY, radius: body.round, hits: cannon, hullRock: 0, rollAng: 0, rollVel: 0, fall: 0, fellAt: -9, deckY: NaN,
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
     way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadLong: 0, roadX: 0, roadZ: 0, thinkAt: 0, forceUntil: 0, chasing: false,
     shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
