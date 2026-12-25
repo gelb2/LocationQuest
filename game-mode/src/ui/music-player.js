@@ -60,7 +60,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   document.addEventListener('visibilitychange', () => { if (document.hidden && player.busy) player.stop(); });
   const nameList = () => { skin.title.dataset.list = word('목록'); };
   nameList();
-  for (const type of ['lq:language', 'lq:both']) addEventListener(type, () => { shelf.rename(); order.name(); nameList(); });
+  addEventListener('lq:language', () => { shelf.rename(); order.name(); nameList(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
 

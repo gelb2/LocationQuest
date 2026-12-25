@@ -37,7 +37,12 @@ body[data-explore] .trail-panel {
 .area-picker .pick-rows { position:static; width:auto; max-width:none; margin-top:4px; max-height:min(40cqh,300px) }
 /* 목록을 밀어도 판 위쪽에 남는다. 아래 여백이 제 높이만큼 되당겨 목록의 자리를 차지하지 않는다. */
 .place-close { position:sticky; z-index:1; top:6px; display:grid; place-items:center; margin:6px 6px -50px auto; background:#0e1416; border-radius:10px }
-.place-sound { margin:0 16px; min-width:56px; min-height:44px; padding:0 12px; color:#eef2ee; background:none; border:1px solid #ffffff44; border-radius:10px }
+.place-settings { display:flex; flex-wrap:wrap; gap:4px; align-items:stretch; margin:0 16px }
+.place-settings button { min-width:44px; min-height:44px; padding:0 8px; color:#eef2ee; background:none; border:1px solid #ffffff44; border-radius:10px; white-space:nowrap }
+.place-settings .place-sound { min-width:56px; padding:0 12px }
+.place-tongues { display:flex; flex:1 1 auto; flex-wrap:wrap; gap:4px }
+.place-tongues button { flex:1 0 auto; font-size:.8rem }
+.place-tongues button[aria-pressed=true] { color:#0e1416; background:#fac84d }
 #map-sound {
   box-sizing:border-box; inset:0; margin:auto; width:min(360px,calc(100cqw - 32px)); max-height:calc(100cqh - 32px); padding:14px 16px;
   color:#f5f3ed; background:#101719; border:1px solid #ffffff45; font:500 15px/1.3 system-ui,sans-serif;

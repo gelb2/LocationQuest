@@ -15,7 +15,7 @@ function fixture(t, still = false) {
     return { dataset: { work }, querySelector: name => elements[name] };
   });
   const nodes = {
-    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': {}, '.boot-loading strong': {},
+    '.boot-counts': counts, '.boot-retry': retry, '.boot-phase': { dataset: {} }, '.boot-loading strong': { dataset: {} },
     img: { decode: () => Promise.resolve() },
   };
   entry.dataset = { entry: 'battle' };
@@ -117,10 +117,10 @@ test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다
 });
 
 test('모드를 새로 여는 동안 같은 로딩 막으로 덮고 닫으면 걷는다', t => {
-  const phase = {}, tags = new Set(), calls = [];
+  const phase = { dataset: {} }, tags = new Set(), calls = [];
   const copy = {
     querySelector: name => name === '.boot-phase' ? phase : { remove: () => calls.push(name) },
-    setAttribute: name => tags.add(name), remove: () => calls.push('screen'),
+    setAttribute: name => tags.add(name), remove: () => calls.push('screen'), querySelectorAll: () => [],
   };
   let template;
   globalThis.document = { body: { dataset: {}, append: node => calls.push(node === copy) }, getElementById: id => id === 'boot-template' ? template : null };

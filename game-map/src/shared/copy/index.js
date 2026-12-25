@@ -6,7 +6,16 @@ import { pickList } from '../../pick-list.js';
 
 export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'Deutsch' };
 const key = 'lq-language';
-const load = { en: () => import('./en.js'), ja: () => import('./ja.js'), de: () => import('./de.js') };
+// 전투 문구와 탐색 문구를 따로 두고, 받은 뒤에 하나로 합친다.
+const joined = async (battle, explore) => {
+  const [base, more] = await Promise.all([battle, explore]);
+  return { ...base, ui: { ...more.ui, ...base.ui }, names: { ...more.names, ...base.names } };
+};
+const load = {
+  en: () => joined(import('./en.js'), import('./explore/en.js')),
+  ja: () => joined(import('./ja.js'), import('./explore/ja.js')),
+  de: () => joined(import('./de.js'), import('./explore/de.js')),
+};
 const korean = { ui: {}, names: {} };
 /** 외국어 문구. 받은 것은 남기고 못 받은 것은 잊어 다음에 다시 받는다. */
 export function languagePacks(load, wait, report = console.error) {
@@ -18,6 +27,7 @@ export function languagePacks(load, wait, report = console.error) {
 const packs = languagePacks(load, () => new Promise(resolve => setTimeout(resolve, 250)));
 let tongue = 'ko', pack = korean, wanted = 0;
 const spelled = new Map();
+const locales = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP', de: 'de-DE' };
 
 export const language = () => tongue;
 export const spokenPack = () => pack;
@@ -35,9 +45,8 @@ export function say(text, values) {
   const said = pack.ui[text] ?? text;
   return values ? fill(said, values) : said;
 }
-/** 탐색과 전투가 함께 쓰는 창의 문구. 전투에서만 고른 언어로 적고 탐색에서는 한국어로 적는다. */
-const chosen = () => document.body?.dataset?.battle !== undefined;
-export const sayBoth = (text, values) => chosen() ? say(text, values) : values ? fill(text, values) : text;
+/** 거리와 수를 고른 언어의 방식으로 적는다. */
+export const number = (value, options) => value.toLocaleString(locales[tongue], options);
 /** 영어와 독일어는 하나일 때 말이 다르다. */
 export const stopCount = count => count === 1 ? say('1곳') : say('{N}곳', { N: count });
 /** 장소·동·다리 이름. 정해 둔 이름이 없으면 소리대로 옮겨 적는다. */
@@ -48,21 +57,21 @@ export function placeName(name) {
   return text;
 }
 
-/** 말이 정해진 요소에 표지를 달아 언어를 바꿀 때 다시 적는다. `data-both` 는 탐색과 전투가 함께 쓰는 창의 요소다. */
-export function relabel(root = document) {
-  const word = (element, text) => element.dataset.both === undefined ? say(text) : sayBoth(text);
-  // 같은 글을 다시 적어도 브라우저는 배치를 새로 계산한다. 달라진 것만 적는다.
-  for (const element of root.querySelectorAll('[data-say]')) { const text = word(element, element.dataset.say); if (element.textContent !== text) element.textContent = text; }
-  for (const element of root.querySelectorAll('[data-say-label]')) { const text = word(element, element.dataset.sayLabel); if (element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text); }
-  for (const element of root.querySelectorAll('[data-tongue]')) {
-    const lang = element.dataset.both === undefined || chosen() ? tongue : 'ko';
-    if (element.lang !== lang) element.lang = lang;
-  }
+const writers = new WeakMap();
+/** 값이 섞인 글처럼 `data-say` 로 적을 수 없는 것은 적는 함수를 남겨, 언어를 바꿀 때 다시 부른다. 같은 요소에는 마지막에 남긴 것만 부른다. */
+export function written(element, write) {
+  writers.set(element, write);
+  element.dataset.written = '';
+  write(element);
+  return element;
 }
-/** 탐색과 전투를 오갈 때 함께 쓰는 창을 그 화면의 언어로 다시 적는다. */
-export function turnBoth() {
-  relabel();
-  dispatchEvent(new Event('lq:both'));
+/** 말이 정해진 요소에 표지를 달아 언어를 바꿀 때 다시 적는다. */
+export function relabel(root = document) {
+  // 같은 글을 다시 적어도 브라우저는 배치를 새로 계산한다. 달라진 것만 적는다.
+  for (const element of root.querySelectorAll('[data-say]')) { const text = say(element.dataset.say); if (element.textContent !== text) element.textContent = text; }
+  for (const element of root.querySelectorAll('[data-say-label]')) { const text = say(element.dataset.sayLabel); if (element.getAttribute('aria-label') !== text) element.setAttribute('aria-label', text); }
+  for (const element of root.querySelectorAll('[data-written]')) writers.get(element)?.(element);
+  for (const element of root.querySelectorAll('[data-tongue]')) if (element.lang !== tongue) element.lang = tongue;
 }
 
 export async function speak(next, records) {

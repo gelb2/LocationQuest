@@ -13,13 +13,11 @@ function worded(tag, text) {
 export function mapOverlay(overlay, reloads) {
   return {
     show(title, next, { action, reload } = {}) {
-      // 탐색 화면은 한국어로, 전투를 열던 화면은 고른 언어로 알린다.
-      const word = reloads() ? worded : (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
-      const heading = word('h2', title);
+      const heading = worded('h2', title);
       overlay.replaceChildren(heading);
-      if (action) overlay.append(word('p', action));
+      if (action) overlay.append(worded('p', action));
       if (next) {
-        const retry = word('button', '다시 열기');
+        const retry = worded('button', '다시 열기');
         retry.type = 'button';
         // 전투는 실패한 파일과 모듈을 이 페이지가 기억할 때가 있어 늘 새로 연다.
         if (reload || reloads()) retry.onclick = () => location.reload();

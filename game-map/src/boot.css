@@ -26,6 +26,7 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 .boot-counts label { display:grid; grid-template-columns:3em minmax(40px,1fr) 5.6em; gap:10px; text-align:left; align-items:center }
 .boot-counts label + label { margin-top:8px }
 .boot-counts span { text-align:right }
+.boot-counts b { font-weight:inherit }
 .boot-counts progress { width:100%; height:4px; appearance:none; border:0; background:#e0f1ff33; color:#ffba62 }
 .boot-counts progress::-webkit-progress-bar { background:transparent }
 .boot-counts progress::-webkit-progress-value { background:#ffba62 }

@@ -87,7 +87,7 @@ Following the user's instruction of 2026-12-24, game screens do not use system d
 
 ### Seoul sightseeing course screen
 
-Following the user's instruction of 2026-12-24, the Seoul exploration map has sightseeing courses. The text is in Korean.
+Following the user's instruction of 2026-12-24, the Seoul exploration map has sightseeing courses. The text is shown in [the chosen language](../../game-mode/README.md#네-언어). A course name or introduction edited on the operations screen that has no translation is shown in Korean. The four language cells are on the `소리` (Sound) row of the panel that opens from the place name.
 
 - **Button.** The `관광코스` (Courses) button sits below the place name. If the row for a course in progress is showing, the button moves below it. On screens less than 340px high, the button and the course row sit in the middle of the top line so they do not overlap the open music player. It appears only when exploring Seoul in 3D and is hidden during loading, in battle, and on the 2D map.
 - **List.** The button opens a list panel on the left. Each row has the course name, district, number of places, distance, and time. It is never open together with the place list. While open, it covers the music button and hides the course row. Esc and the close button close it.

@@ -1,6 +1,10 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import { tellFailure } from './mapped/open-failure.js';
+import { relabel, say } from './shared/copy/index.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
+
+/** 언어를 바꾸면 다시 적는 글. */
+const worded = (element, text) => { element.dataset.say = text; element.textContent = say(text); };
 
 /** 첫 화면을 띄우는 주소인지. */
 export const firstScreen = (path, query) => !hasMapEntry(query) && (path === '/' || path === '/game-map/home.html');
@@ -17,7 +21,8 @@ export function mountBoot() {
   const template = document.getElementById('boot-template');
   const screen = document.getElementById('boot') ?? template?.content.firstElementChild.cloneNode(true);
   if (!screen) return;
-  if (!screen.isConnected) template.after(screen);
+  // 본뜬 첫 화면은 `relabel` 이 들어가지 않는 template 에서 나오므로 붙일 때 적는다.
+  if (!screen.isConnected) { template.after(screen); relabel(screen); }
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
   const menus = screen.querySelectorAll('nav');
@@ -55,7 +60,7 @@ export function mountBoot() {
     get lent() { return lent; },
     phase(key, count) {
       if (boot.error || !boot.loading) return;
-      if (phases[key] && label.textContent !== phases[key]) label.textContent = phases[key];
+      if (phases[key] && label.textContent !== say(phases[key])) worded(label, phases[key]);
       tally(key, count);
     },
     /** 터치 기기가 첫 화면과 같은 페이지에서 전투를 만드는 동안 로딩 막을 다시 덮는다. 문구는 하나만 두고 모형과 효과음의 수를 올린다. */
@@ -65,7 +70,7 @@ export function mountBoot() {
       lent ||= hidden;
       screen.hidden = false;
       gate(true);
-      label.textContent = phases.battle;
+      worded(label, phases.battle);
       return {
         count: tally,
         close() {
@@ -108,9 +113,9 @@ export function mountBoot() {
       boot.looking = false;
       boot.error = true;
       screen.dataset.error = '';
-      screen.querySelector('.boot-loading strong').textContent = reload ? title : '준비를 마치지 못했습니다';
+      worded(screen.querySelector('.boot-loading strong'), reload ? title : '준비를 마치지 못했습니다');
       counts.hidden = true;
-      label.textContent = reload ? action : '다시 시도하면 첫 화면을 새로 불러옵니다.';
+      worded(label, reload ? action : '다시 시도하면 첫 화면을 새로 불러옵니다.');
       retry.hidden = false;
       tellFailure('map_failed');
     },
@@ -131,7 +136,7 @@ export function mountBoot() {
     boot.choose?.(boot.choice);
   });
   document.body.dataset.boot = '';
-  document.title = 'LocationQuest · 서울 탐색과 ARGOS';
+  document.title = say('LocationQuest · 서울 탐색과 ARGOS');
   return boot;
 }
 
@@ -153,7 +158,8 @@ export function coverLoading(battle, over) {
   if (!source) return;
   const screen = source.cloneNode(true);
   screen.querySelector('#boot-poster').remove();
-  screen.querySelector('.boot-phase').textContent = phases[battle ? 'battle' : 'map'];
+  worded(screen.querySelector('.boot-phase'), phases[battle ? 'battle' : 'map']);
+  relabel(screen);
   screen.setAttribute('data-loading', '');
   let open = true;
   if (!over) document.body.dataset.boot = '';

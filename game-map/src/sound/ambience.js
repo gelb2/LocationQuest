@@ -4,9 +4,9 @@
 import { gameAudioContext } from '../../../game-mode/src/audio/context.js';
 import { exploreSound as soundOn, mixChanges, setExploreSound, soundLevel } from '../../../game-mode/src/audio/mix.js';
 import { ambience, prepareAmbience, tap } from './ambience-synth.js';
+import { say } from '../shared/copy/index.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const times = { 아침: 'dawn', 한낮: 'day', 노을: 'dusk', 밤: 'night' };
 let context, outlet, effects, playing, timer, connecting;
 mixChanges.addEventListener('change', () => effects?.gain.setTargetAtTime(soundLevel('sfx'), context.currentTime, .05));
 
@@ -55,10 +55,9 @@ function prepare() {
 
 /** What the map shows now: a renderer is open, the light it draws, and the region. */
 function shown() {
-  const label = document.getElementById('light')?.getAttribute('aria-label') ?? '';
   return {
     open: Boolean(document.getElementById('scene')?.dataset.mode),
-    time: times[label.match(/지금은 (\S+) 풍경/)?.[1]],
+    time: document.getElementById('light')?.dataset.time,
     region: document.getElementById('scene')?.dataset.region,
   };
 }
@@ -93,7 +92,7 @@ const icons = {
 };
 
 const button = document.createElement('button');
-button.type = 'button'; button.className = 'sound'; button.setAttribute('aria-label', '소리');
+button.type = 'button'; button.className = 'sound'; button.dataset.sayLabel = '소리'; button.setAttribute('aria-label', say('소리'));
 function paint() {
   button.setAttribute('aria-pressed', String(soundOn()));
   button.replaceChildren(icons[soundOn() ? 'on' : 'off'].cloneNode(true));
@@ -127,7 +126,7 @@ const watch = new MutationObserver(update);
 new MutationObserver(prepare).observe(document.body, { attributes: true, attributeFilter: ['data-boot'] });
 // 바람의 표본은 처음 누르기 전에 만들어 둔다.
 addEventListener('load', () => setTimeout(prepareAmbience), { once: true });
-for (const [id, attributes] of [['scene', ['data-mode', 'data-region']], ['light', ['aria-label']]]) {
+for (const [id, attributes] of [['scene', ['data-mode', 'data-region']], ['light', ['data-time']]]) {
   const target = document.getElementById(id);
   if (target) watch.observe(target, { attributes: true, attributeFilter: attributes });
 }
