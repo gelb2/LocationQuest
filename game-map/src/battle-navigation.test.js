@@ -271,6 +271,18 @@ test('한쪽 궤도만 물가에 걸리면 물 쪽으로 기울어 떠 있지 �
   assert.deepEqual({ ...fordLean(over(3), createFord(), trackSeats, p, 0) }, { pitch: 0, roll: 0 }, '물에 들지 않았으면 기울지 않는다');
 });
 
+test('모의 주행이 떼어 쓰는 frame.js 의 높이 계산은 건네받은 이름만으로 지도 전투에서 돈다', () => {
+  // verification/drive/world.mjs 가 같은 두 줄 사이를 잘라 돌린다.
+  const source = readFileSync(new URL('../../game-mode/src/frame.js', import.meta.url), 'utf8');
+  const part = source.slice(source.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), source.indexOf('// Subtle grade resistance on steep uphill'));
+  const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 }, userData: {} }, had = 'late' in globalThis;
+  if (!had) globalThis.late = {};
+  const field = { ready: true, ford: { phase: 1, wet: true }, fordHeight: y => y, fordLean: () => ({ pitch: 0, roll: .3 }), tankFalls: () => false, deckAt: () => undefined, supportedHeight: (deck, x, z, seat) => seat };
+  try { new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', part)(field, tankRoot, () => 0, 1 / 60); } finally { if (!had) delete globalThis.late; }
+  assert.ok(Math.abs(tankRoot.userData.leanDeg - 17.19) < .01);
+  assert.ok(tankRoot.userData.surfRoll > 0);
+});
+
 test('같은 자리에서 두 번 막히면 지나온 길을 가까운 점부터 되돌아간다', () => {
   const trail = drivenTrail(5, 6);
   for (let x = 0; x <= 40; x++) trail.mark(x, 0);
