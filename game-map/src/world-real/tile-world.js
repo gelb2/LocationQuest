@@ -56,24 +56,21 @@ import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
 import { builtAt, insideGroup, loadFarGround, namsanViewRadius, towerWindow } from './far-ground.js';
-import { bandOf, busStopModels, busStopSteps, stopSubjects } from './bus-stops.js';
-import { streetMaterials } from './street-rehearsal.js';
+import { busStopModels } from './bus-stops.js';
 import { tileDrafts } from './tile-drafts.js';
 import { buildingLookup } from './tile-lookup.js';
 import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { standingTiles } from './warm-turns.js';
-import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedBy, inForecourt } from './civic.js';
-import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
-import { assembleFootbridges } from './footbridges.js';
-import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
-import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects } from './pocket-parks.js';
+import { civicPlanSteps, facedBy, inForecourt } from './civic.js';
+import { besideBridge, ownRail } from './crossings.js';
+import { groundsPlans, onGrounds } from './grounds.js';
+import { inPocket, pocketFloors, pocketPlans } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
 import { preparePlanters } from './scenery.js';
-import { PrintSheet, rehearsePrints } from './print-sheet.js';
+import { rehearsePrints } from './print-sheet.js';
 import { touch } from './picture-size.js';
 import { packsColours } from '../pictures/pack.js';
 import { sheetUploader } from './sheet-upload.js';
-import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { railBedSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
@@ -105,6 +102,7 @@ import { loadPartModels } from './tile-part-models.js';
 import { tilePieces } from './tile-pieces.js';
 import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
+import { tileSignSteps } from './tile-signs.js';
 import { tileWaterSteps } from './tile-water.js';
 import { tileWoodSteps } from './tile-woods.js';
 
@@ -776,47 +774,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         watchSight(tile, (eye, target) => planting.keepClear(eye && eye.distanceTo(target), seoulCity));
       },
     ], near = [
-      function* (group) {
-        let parks;
-        if (grounds.some(p => p.localPark)) yield import('./namsan-parks.js').then(module => { parks = module; }, error => modelFailed(tile, error));
-        const sheet = new PrintSheet(), shared = { parks, tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf, city?.fullName), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds, parks), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
-        const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
-        yield;
-        const prints = yield* sheet.materialSteps(true);
-        // 메시에 붙기 전에 떠나도 큰 캔버스를 비운다.
-        tile.lifetime.push(() => letGo(prints.map));
-        const near = { ...shared, seoulBoards, sheet, ...streetMaterials(prints, mats.detail) };
-        yield;
-        // 전투 중에 조각이 들어오므로 제작기 하나마다 프레임을 넘긴다.
-        yield* busStopSteps(group, stops, roadAt, near);
-        yield;
-        assembleCivicFronts(group, fronts, roadAt, { ...near, time });
-        yield;
-        if (oldTown) oldTown.assembleHanok(group, halls, terrainAt, near);
-        yield;
-        assembleGrounds(group, grounds, terrainAt, near);
-        yield;
-        if (gonjiam) gonjiam.assembleGonjiam(group, rocks, fronts.filter(({ kind }) => kind === '역'), terrainAt, near);
-        assemblePocketParks(group, pockets, terrainAt, near);
-        yield;
-        const before = new Set(group.children);
-        if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
-        if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
-        yield;
-        assembleCrossings(group, data, near);
-        yield;
-        assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
-        // 다리 칸이 끊기면 사진으로 만든 난간도 그 칸만큼 지운다.
-        if (battle) group.traverse(object => { if (object.geometry) object.geometry.userData.kept = true; });
-        tile.light.push(() => {
-          const lit = indoors(profile);
-          near.prints.emissiveIntensity = lit * .75;
-          near.solid.userData.dusk.value = lit;
-        });
-        tile.subjects.push(...stopSubjects(stops, seoulCity, roadAt), ...civicSubjects(fronts), ...(oldTown ? oldTown.hanokSubjects(halls) : []), ...groundsSubjects(grounds), ...pocketSubjects(pockets), ...crossingSubjects(data), ...(gonjiam ? gonjiam.gonjiamSubjects(rocks, fronts.filter(({ kind }) => kind === '역')) : []), ...(seoul ? seoul.seoulSubjects(landmarksHere) : []));
-        tile.posts = [...data.street.lamps, ...data.street.signals.filter(row => !row.role || row.role === 'utility_pole' || !taken(row.point))].map(item => item.point).concat(stops.map(stop => stop.point));
-        tile.walls = data.street.fences.filter(row => row.role === 'city_wall').map(row => row.path);
-      },
+      group => tileSignSteps(group, tile, { stops, fronts, grounds, pockets, halls, rocks: () => rocks, landmarks: landmarksHere }, { oldTown, gonjiam, seoul },
+        { seoulCity, cityName: city?.fullName, time: () => time, mats, profile: () => profile, failed: error => modelFailed(tile, error), landmark: battle && (each => battle.landmark(each)), taken }),
       group => fixtureSteps(group, data, roadAt, taken),
       // Every wall of the tile in one mesh, and the stairs, slopes and tunnels of its records in another.
       // A long line belongs to the tile that holds its middle and may run on over the next one, whose ground it then stands on.
