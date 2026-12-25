@@ -67,7 +67,9 @@ async function session(seed, each) {
   const houses = new Map(), traced = seed % 3 === 0, posted = [];
   const house = (i, j) => {
     const id = i + ',' + j;
-    if (!houses.has(id)) houses.set(id, { x: i * block + 30, z: j * block + 30, w: 36, d: 36, baseY: 0, h: Math.abs(i * 5 + j * 3) % 8 === 3 ? 60 + Math.abs(i * 31 + j * 17) % 140 : 8 + Math.abs(i * 13 + j * 7) % 40, state: 'intact', half: Math.abs(i * 7 + j) % 9 === 4 ? 27 : 18, isDeck: false, ring: [[-18, -18], [18, -18], [18, 18], [-18, 18]].map(([a, b]) => [i * block + 30 + a, j * block + 30 + b]) });
+    if (houses.has(id)) return houses.get(id);
+    const x = i * block + 30, z = j * block + 30, half = Math.abs(i * 7 + j) % 9 === 4 ? 27 : 18;
+    houses.set(id, { x, z, w: 36, d: 36, baseY: 0, h: Math.abs(i * 5 + j * 3) % 8 === 3 ? 60 + Math.abs(i * 31 + j * 17) % 140 : 8 + Math.abs(i * 13 + j * 7) % 40, state: 'intact', half, box: [x - half, z - half, x + half, z + half], isDeck: false, ring: [[-18, -18], [18, -18], [18, 18], [-18, 18]].map(([a, b]) => [i * block + 30 + a, j * block + 30 + b]) });
     return houses.get(id);
   };
   const around = (x, z, reach) => { const out = []; for (let i = Math.floor((x - reach - 48) / block); i <= Math.floor((x + reach - 12) / block); i++) for (let j = Math.floor((z - reach - 48) / block); j <= Math.floor((z + reach - 12) / block); j++) { const b = house(i, j); if (!river(b.z) && gap(b, x, z) <= reach) out.push(b); } return out; };

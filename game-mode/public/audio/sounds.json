@@ -23,7 +23,7 @@
       ],
       "gain": 0.88,
       "priority": 1,
-      "maxVoices": 3,
+      "maxVoices": 12,
       "loop": null
     },
     "ShellWhoosh": {
@@ -124,7 +124,7 @@
         }
       ],
       "gain": 0.68,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 4,
       "loop": null
     },
@@ -149,8 +149,8 @@
         }
       ],
       "gain": 0.52,
-      "priority": 6,
-      "maxVoices": 3,
+      "priority": 1,
+      "maxVoices": 7,
       "loop": null
     },
     "AutocannonShot": {
@@ -174,7 +174,7 @@
         }
       ],
       "gain": 0.7,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 5,
       "loop": null
     },
@@ -199,7 +199,7 @@
         }
       ],
       "gain": 0.55,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 6,
       "loop": null
     },
@@ -224,7 +224,7 @@
         }
       ],
       "gain": 0.42,
-      "priority": 2,
+      "priority": 1,
       "maxVoices": 3,
       "loop": null
     },
@@ -787,7 +787,7 @@
         }
       ],
       "gain": 0.32,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 2,
       "loop": null
     },
@@ -800,7 +800,7 @@
         }
       ],
       "gain": 0.32,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 1,
       "loop": {
         "start": 0,
@@ -828,7 +828,7 @@
         }
       ],
       "gain": 0.32,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 2,
       "loop": null
     },
@@ -853,7 +853,7 @@
         }
       ],
       "gain": 0.36,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 2,
       "loop": null
     },
@@ -866,7 +866,7 @@
         }
       ],
       "gain": 0.36,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 1,
       "loop": {
         "start": 0,
@@ -894,7 +894,7 @@
         }
       ],
       "gain": 0.36,
-      "priority": 4,
+      "priority": 1,
       "maxVoices": 2,
       "loop": null
     },
@@ -919,7 +919,7 @@
         }
       ],
       "gain": 0.24,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 5,
       "loop": null
     },
@@ -1334,7 +1334,7 @@
         }
       ],
       "gain": 1.09,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 2
     },
     "MlrsShot": {
@@ -1358,7 +1358,7 @@
         }
       ],
       "gain": 1.2,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 6
     },
     "AirburstMlrs": {
@@ -1406,7 +1406,7 @@
         }
       ],
       "gain": 1.07,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 4
     },
     "Mortar120Shot": {
@@ -1430,7 +1430,7 @@
         }
       ],
       "gain": 1.15,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 3
     },
     "Flak20Shot": {
@@ -1454,7 +1454,7 @@
         }
       ],
       "gain": 1,
-      "priority": 3,
+      "priority": 1,
       "maxVoices": 4
     },
     "FlakBurst": {

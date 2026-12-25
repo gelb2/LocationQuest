@@ -30,7 +30,7 @@ export function streetAvoid() {
       [x, z] = [h.x + ux * to - ox, h.z + uz * to - oz];
       moved = [x, z, -Math.atan2(uz, ux)];
     }
-    if (moved && field.cellOf(x + ox, z + oz).some(b => !b.isDeck && field.gap(b, x + ox, z + oz) < .3)) return [1e6, 0, 0];
+    if (moved && field.cellOf(x + ox, z + oz).some(b => !b.isDeck && !b.over && field.gap(b, x + ox, z + oz) < .3)) return [1e6, 0, 0];
     return moved;
   };
   function reset() { obstacles.clear(); heavies.length = 0; }

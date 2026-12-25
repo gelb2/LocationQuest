@@ -111,6 +111,25 @@ export function packPictures(textures, options) {
 
 /** 네 칸을 담은 바이트를 압축한다. 담지 못하면 undefined 다. */
 export const packBytes = (pixels, width, height, options) => colours ? send({ pixels, width, height, options }) : Promise.resolve();
+/** 한 장씩 압축한 단계들을 다시 겹쳐 같은 배열 텍스처에 담는다. */
+export function becomeStacked(texture, layers) {
+  const { depth } = texture.image, mipmaps = layers[0].map((level, step) => {
+    const size = level.data.byteLength, all = new Uint8Array(size * depth);
+    layers.forEach((levels, i) => all.set(levels[step].data, i * size));
+    return { ...level, data: all };
+  });
+  becomePacked(texture, mipmaps, RGBA_ASTC_4x4_Format);
+  texture.image.depth = depth;
+  return Object.assign(texture, { isDataArrayTexture: false, isCompressedArrayTexture: true });
+}
+
+/** 겹친 배열 그림을 한 장씩 압축해 같은 텍스처에 담는다. 한 장이라도 담지 못하면 원래 그림을 쓴다. */
+export async function packLayers(texture, options) {
+  const { data, width, height, depth } = texture.image, bytes = width * height * 4;
+  if (!colours) return;
+  const layers = await Promise.all(Array.from({ length: depth }, (_, i) => packBytes(data.slice(i * bytes, (i + 1) * bytes), width, height, { srgb: texture.colorSpace === 'srgb', ...options })));
+  if (layers.every(Boolean)) becomeStacked(texture, layers);
+}
 /** 한 칸짜리 글자 그림을 압축한다. 보낸 바이트는 작업 스레드로 넘어가므로 사본을 보낸다. */
 export const packLetters = (bytes, width, height) => letters ? send({ pixels: bytes.slice(), width, height, letters: true }, true) : Promise.resolve();
 export { R11_EAC_Format, RGBA_ASTC_4x4_Format };

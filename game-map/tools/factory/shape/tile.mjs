@@ -5,7 +5,9 @@ import { complexNames } from './classify.mjs';
 import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from './decide.mjs';
 import { FAMILY_OF_FINISH, neighbourVote } from './facade.mjs';
 import { FACADE_PRESETS } from './shared.mjs';
+import { pointInRing } from './geometry.mjs';
 import { loadGround } from './ground.mjs';
+import { isPavilion, loadHeritage, woodenZones } from './heritage.mjs';
 import { loadMapRings } from './mapring.mjs';
 import { loadRoofColors, roofColorOf } from './roofcolor.mjs';
 import { fileHash, readJson, writeJson } from './io.mjs';
@@ -70,14 +72,6 @@ function segmentHitsRect(a, b, r) {
   }
   return true;
 }
-function pointInRing(p, ring) {
-  let inside = false;
-  for (let i = 1; i < ring.length; i += 1) {
-    const [x0, y0] = ring[i - 1], [x1, y1] = ring[i];
-    if ((y0 > p[1]) !== (y1 > p[1]) && p[0] < ((x1 - x0) * (p[1] - y0)) / (y1 - y0) + x0) inside = !inside;
-  }
-  return inside;
-}
 
 /** 한 번의 제작에서 가까운 이웃만 재사용한다. 서울 전체의 건물별 판정과 근거를 쌓아 두지 않는다. */
 export function shapeCache() {
@@ -105,9 +99,11 @@ export function decideTile(tile, env) {
   inputs[`facts/${tile}`] = fileHash(factsFile(tile));
   const own = Object.entries(facts.buildings).sort(byKey);
   const pool = own.map(([key, entry]) => ({ key, entry, own: true }));
+  const heritage = loadHeritage(tile, inputs), around = heritage.zones.length ? Object.values(facts.buildings) : null;
   for (const other of neighbourTiles(tile)) {
     const nf = readJson(factsFile(other));
     inputs[`facts/${other}`] = fileHash(factsFile(other));
+    around?.push(...Object.values(nf.buildings));
     for (const [key, entry] of Object.entries(nf.buildings).sort(byKey)) {
       if (inBand(entry.id?.center, tile)) pool.push({ key, entry, own: false });
     }
@@ -160,6 +156,7 @@ export function decideTile(tile, env) {
     if (item.facade.rule === '14a') item.facade.position = near.length;
   }
 
+  const pavilions = around ? woodenZones(heritage.zones, around) : [];
   const ground = loadGround(tile, inputs);
   const mapRings = loadMapRings(tile, neighbourTiles(tile), inputs);
   const roofs = loadRoofColors(tile, inputs);
@@ -168,7 +165,7 @@ export function decideTile(tile, env) {
   const entries = new Map(), stats = [], edge = [];
   for (const item of pool) {
     if (!item.own) continue;
-    const out = decideBuilding(item.entry, { key: item.key, landmarkKeys: env.landmarkKeys, ground, mapRings: mapRings?.get(item.key) ?? null, roofColor: roofColorOf(roofs, item.entry, item.key), facade: item.facade });
+    const out = decideBuilding(item.entry, { key: item.key, landmarkKeys: env.landmarkKeys, ground, mapRings: mapRings?.get(item.key) ?? null, roofColor: roofColorOf(roofs, item.entry, item.key), facade: item.facade, pavilion: isPavilion(item.key, item.entry, pavilions, heritage.tags) });
     entries.set(item.key, { settings: out.settings, why: out.why });
     stats.push({ key: item.key, preset: out.settings.facade.preset, ok: out.check.ok, errors: out.check.errors, cls: out.cls, floors: out.floors, rule: item.facade.rule, awning: out.why.awning, sign: out.why.sign, flags: out.why.flags, find: out.why.find });
     const parts = absoluteParts(tile, item.c.parts);
