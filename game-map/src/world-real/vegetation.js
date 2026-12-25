@@ -439,6 +439,9 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
     kit,
     dispose() {
       if (stopLight) stopLight();
+      // 눈과 꽃잎은 나무 묶음이 함께 쓰는 한 벌이다. 떠나는 조각에서 떼어 두면 남은 조각이 다음 프레임에 받는다.
+      const air = kit.weather?.points;
+      if (air?.parent && air.parent === group.parent) air.removeFromParent();
       if (own) kit.dispose();
       // 원경 인스턴스는 이 묶음만 쓴다. 조각을 순회할 때 다시 해제하지 않는다.
       far.removeFromParent();
