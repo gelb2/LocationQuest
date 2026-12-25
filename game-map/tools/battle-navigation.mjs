@@ -27,6 +27,8 @@ import { isLasting } from '../src/battle/strip-shape.js';
 import argos from '../src/battle/argos-places.json' with { type: 'json' };
 
 const root = new URL('../public/', import.meta.url);
+/** 서강대교(10.1m) 위를 강변북로 고가와 그 연결로(13~18m)가 지난다. 실제로는 서강대교가 위다. 상판을 제 높이로 올릴 때까지 전차가 고가를 뚫는 이음을 뺀다. */
+const flipped = { tiles: ['-18_1', '-17_1', '-18_2', '-17_2', '-18_3'], deck: 'bridges/471', over: new Set(['261477947', '338588828']) };
 const read = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
 
 for (const city of ['gwangju', 'seoul']) {
@@ -79,6 +81,15 @@ for (const city of ['gwangju', 'seoul']) {
     const [dx, dz] = tileOf(id).map(at => (at + .5) * size * 100);
     return strips.map(strip => ({ ...strip, p: strip.p.map(([lx, lz, rx, rz, ...rest]) => [lx + dx, lz + dz, rx + dx, rz + dz, ...rest]) }));
   }));
+  const flippedDecks = [], flippedOver = [];
+  if (city === 'seoul') for (const id of flipped.tiles) {
+    const [dx, dz] = tileOf(id).map(at => (at + .5) * size), scene = sceneOf(id);
+    flippedDecks.push(...scene.mobility.bridges.filter(it => it.id.split(':')[0] === flipped.deck).map(it => ({ y: it.deckY, ring: it.ring.map(([x, z]) => [x + dx, z + dz]), holes: [] })));
+    flippedOver.push(...(scene.viaducts?.strips ?? []).filter(it => flipped.over.has(String(it.id))).map(it => ({ ...it, p: it.p.map(([lx, lz, rx, rz, ...rest]) => [lx + dx * 100, lz + dz * 100, rx + dx * 100, rz + dz * 100, ...rest]) })));
+  }
+  const underFlipped = lowRails(flippedOver);
+  /** 다른 상판을 밟고 있으면 높이를 비워 틈을 재지 않게 한다. */
+  const blocked = (p, q, footAt) => underLow(p, q, footAt) || underFlipped(p, q, (x, z, t) => { const y = footAt(x, z, t); return flippedDecks.some(deck => Math.abs(deck.y - y) < 1 && containsPoint(deck, [x, z])) ? y : NaN; });
   let low = 0;
   for (const [id, entry] of Object.entries(index.tiles)) {
     const layer = name => read(new URL(`tiles/${id}/${name}-${entry.layers[name][0].slice(0, 12)}.json`, base)).data;
@@ -138,7 +149,7 @@ for (const city of ['gwangju', 'seoul']) {
         return soil ? list.at(-1).y : list.reduce((best, it) => Math.abs(it.y - y) < Math.abs(best - y) ? it.y : best, y === y ? Infinity : list.at(-1).y);
       };
     };
-    const shut = (a, b) => { const [p, q] = [a, b].map(i => [net.nodes[i][0] + ox, net.nodes[i][1] + oz]), yes = underLow(p, q, footOf(a, b)); if (yes) low++; return yes; };
+    const shut = (a, b) => { const [p, q] = [a, b].map(i => [net.nodes[i][0] + ox, net.nodes[i][1] + oz]), yes = blocked(p, q, footOf(a, b)); if (yes) low++; return yes; };
     for (let a = 0; a < at.length; a++) {
       const [ax, az] = net.nodes[a];
       if (Math.abs(ax) >= size / 2 - 8 || Math.abs(az) >= size / 2 - 8) edgeEnds.add(at[a]);
@@ -202,7 +213,7 @@ for (const city of ['gwangju', 'seoul']) {
     for (let i = 0, bare = 0; i <= n; i++) if ((bare = topAt(ax + (bx - ax) * i / n, az + (bz - az) * i / n) ? 0 : bare + 1) > 4) return false;
     return true;
   };
-  const joinLow = (a, b) => { const [p, q] = [a, b].map(i => [nodes[i * 2], nodes[i * 2 + 1]]), from = heights.get(a)[0], to = heights.get(b)[0], yes = underLow(p, q, (x, z, t) => from + (to - from) * t); if (yes) low++; return yes; };
+  const joinLow = (a, b) => { const [p, q] = [a, b].map(i => [nodes[i * 2], nodes[i * 2 + 1]]), from = heights.get(a)[0], to = heights.get(b)[0], yes = blocked(p, q, (x, z, t) => from + (to - from) * t); if (yes) low++; return yes; };
   const cells = new Map(), cell = 36, key = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
   for (const [a, name] of ends) {
     const x = nodes[a * 2], z = nodes[a * 2 + 1];
