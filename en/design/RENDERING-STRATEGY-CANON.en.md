@@ -130,6 +130,16 @@ In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x
 | Frames over 33ms | 1 | 1 | 0 | 0 |
 | Longest frame | 35ms | 55ms | 31ms | 32ms |
 
+**Pieces of collapsed buildings are not batched.** On 2026-12-25 a build let pieces of the same size share buffers and sent them in one `WEBGL_multi_draw` call per material. A paused battle was measured in headless Chrome at phone size (1440×664 drawing buffer), in 12 pairs with batching off and on. Draw calls fell, but GPU time rose at both 36 and 69 collapsed buildings, and main-thread time fell only at 69, so the change was left out. Measure GPU time first in any new attempt. Desktop size was not measured.
+
+| Collapsed buildings | All draw calls, off → on | Piece draw calls, off → on | Median main-thread difference | Pairs with less main-thread time | Median GPU difference | Pairs with less GPU time |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 298 → 251 | 56 → 9 | 0.0ms | 4/12 | +0.08ms | 6/12 |
+| 36 | 284 → 245 | 72 → 33 | 0.0ms | 4/12 | +0.14ms | 0/12 |
+| 69 | 417 → 291 | 186 → 60 | -0.3ms | 9/12 | +0.42ms | 3/12 |
+
+Differences are the value with batching on minus the value with it off. The triangle count was the same either way.
+
 ## Skip ground color work that never reaches the screen
 
 On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
