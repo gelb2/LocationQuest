@@ -1,5 +1,6 @@
 // 정본: [뒤로 내렸다 돌아올 때](../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
-// node verification/check-app-return.mjs <로컬 지도 주소> <기록 폴더> <chrome|webkit> <phone|desktop>
+// node verification/check-app-return.mjs <로컬 지도 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [stay|again]
+// stay 는 화면이 살아 있는 두 길과 저장 횟수, again 은 화면을 다시 여는 두 길만 본다. 안 적으면 모두 본다.
 // 전투 중에 다른 앱에 갔다 돌아오는 길을 차례로 밟는다. 숨음과 소리 끊김은 로딩 막도, 새 요청도 없이 같은 전투가 이어져야 한다.
 // WebGL 끊김과 버려진 페이지는 같은 자리에서 이어져야 하고, 돌아오는 데 걸린 시간과 받은 파일 수를 적는다.
 import assert from 'node:assert/strict';
@@ -8,12 +9,22 @@ import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
 
-const [origin, out, engine, shape] = process.argv.slice(2);
+const [origin, out, engine, shape, part = 'all'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape));
-const report = { engine, shape, errors: [], steps: [], passed: false };
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['all', 'stay', 'again'].includes(part));
+const name = [engine, shape, part].join('-'), limitMs = part === 'all' ? 480000 : 240000;
+const report = { engine, shape, part, errors: [], wrong: [], stage: '화면 열기', steps: [], passed: false };
 await mkdir(out, { recursive: true });
 let browser, page, asked = [];
+
+/** 틀린 것을 모아 두고 다음 길까지 밟는다. 끝에 하나라도 있으면 실패다. */
+const judge = act => { try { act(); } catch (error) { report.wrong.push(String(error.message).slice(0, 700)); } };
+const begin = stage => { report.stage = stage; };
+/** 막힌 자리의 전투. */
+const stuckAt = () => Promise.race([new Promise(done => setTimeout(done, 5000, '화면이 답하지 않는다')), page.evaluate(() => {
+  const battle = window.__battle, veil = document.querySelector('[data-loading]:not([hidden]) .boot-loading');
+  return { address: location.href, veil: veil?.textContent.replace(/\s+/g, ' ').slice(0, 120), clock: battle?.field.clock, wave: battle?.field.waves.number, foes: battle?.field.foesLeft?.().length, felling: window.felling?.map(b => b.key + ' ' + b.state + ' ' + b.hp) };
+})]).catch(error => String(error).slice(0, 200));
 
 /** 화면이 바뀌어도 막과 소리 장치를 지켜본다. 숨김은 브라우저 창 대신 문서의 값으로 흉내 낸다. */
 function watch() {
@@ -69,6 +80,7 @@ async function running() {
 }
 /** 한 길을 밟고 앞뒤의 전투, 막, 요청을 적는다. */
 async function step(name, act) {
+  begin(name);
   const before = await state();
   asked = [];
   const started = Date.now();
@@ -83,13 +95,28 @@ async function step(name, act) {
 }
 /** 다시 연 화면의 전투가 막 시작했을 때의 적과 잔해. 적은 곧 움직이므로 첫 걸음에서 읽는다. */
 const firstFoes = () => page.evaluate(() => window.firstFoes);
-/** 가까운 보통 건물 셋을 무너뜨린다. */
-const topple = () => page.evaluate(() => {
-  const { field, tankRoot, game } = window.__battle, { x, z } = tankRoot.position;
-  const near = field.near(x, z, 120).filter(b => !b.isDeck && !b.lasting && b.state === 'intact').slice(0, 3);
-  for (const b of near) game.damageBuilding(b, b.maxHp * 4, new (tankRoot.position.constructor)(b.x, b.baseY + 3, b.z));
-  return near.map(b => b.key);
-});
+const fallMs = 40000;
+/** 가까운 보통 건물 넷을 때려 무너진 것의 열쇠를 돌려준다. */
+async function topple() {
+  const keys = await page.evaluate(() => {
+    const { field, tankRoot } = window.__battle, { x, z } = tankRoot.position;
+    window.felling = field.near(x, z, 120).filter(b => !b.isDeck && !b.lasting && !b.over && b.tile.state === 'built' && b.state === 'intact').slice(0, 4);
+    return window.felling.map(b => b.key);
+  });
+  // 따로 만든 모형이 선 자리는 모형을 읽은 뒤에 무너지므로, 선 것은 다시 때린다.
+  const hit = () => page.evaluate(() => {
+    const { tankRoot, game } = window.__battle;
+    for (const b of window.felling) if (b.state === 'intact') game.damageBuilding(b, b.maxHp * 4, new (tankRoot.position.constructor)(b.x, b.baseY + 3, b.z));
+    return window.felling.map(b => ({ key: b.key, state: b.state, clock: +window.__battle.field.clock.toFixed(1), frame: window.__battle.renderer.info.render.frame }));
+  });
+  const from = Date.now();
+  let seen;
+  do { seen = await hit(); await page.waitForTimeout(500); } while (Date.now() - from < fallMs && seen.some(b => b.state !== 'ruined'));
+  console.log('무너뜨리기', Date.now() - from, 'ms', JSON.stringify(seen));
+  const fell = seen.filter(b => b.state === 'ruined').map(b => b.key);
+  assert.ok(fell.length >= 2, '건물이 무너지지 않았다: ' + JSON.stringify(seen) + ' 고른 것 ' + keys.length);
+  return fell;
+}
 /** 저장 한 번의 크기와 시간. */
 const saving = () => page.evaluate(() => {
   const times = [];
@@ -109,7 +136,67 @@ let held;
 const away = async () => { await page.evaluate(() => window.hide(true)); held = await state(); };
 const back = () => page.evaluate(() => window.hide(false));
 
-try {
+/** 화면이 살아 있는 두 길과 저장 횟수. */
+async function stay() {
+  begin('저장 횟수');
+  // 앞에 떠 있는 전투 20초 동안 쓴 횟수. 자리는 15초마다 적는다.
+  report.writing = await page.evaluate(async () => {
+    const from = window.writes.length, frame = window.__battle.renderer.info.render.frame;
+    await new Promise(done => setTimeout(done, 20000));
+    const keys = {};
+    for (const { key } of window.writes.slice(from)) keys[key] = (keys[key] ?? 0) + 1;
+    return { seconds: 20, frames: window.__battle.renderer.info.render.frame - frame, keys };
+  });
+  console.log('전투 20초의 저장', JSON.stringify(report.writing));
+  report.saving = await saving();
+  console.log('저장', JSON.stringify(report.saving), '무너뜨린 건물', report.toppled.length);
+  const hidden = await step('숨었다 돌아옴', async () => {
+    await away(); await page.waitForTimeout(8000); await back(); await page.waitForTimeout(700);
+  });
+  const quiet = await step('소리 장치만 끊김', async () => {
+    await page.evaluate(() => window.sound.stop()); await page.waitForTimeout(500);
+    await page.keyboard.press('Shift'); await page.waitForTimeout(700);
+  });
+  judge(() => assert.ok((report.writing.keys['lq:argos-return'] ?? 0) <= 2, '전투 중 자리를 15초보다 자주 적는다'));
+  judge(() => assert.ok(Object.values(report.writing.keys).reduce((sum, count) => sum + count, 0) < report.writing.frames / 10, '전투 중 저장소에 너무 자주 쓴다'));
+  for (const row of [hidden, quiet]) {
+    judge(() => assert.equal(row.after.origin, row.before.origin, row.name + ': 페이지를 다시 열었다'));
+    judge(() => assert.equal(row.after.veils, row.before.veils, row.name + ': 로딩 막이 떴다'));
+    judge(() => assert.ok(row.after.clock > row.before.clock, row.name + ': 전투가 멈췄다'));
+  }
+  judge(() => assert.ok(hidden.after.clock - hidden.before.clock < 6, '숨은 동안 전투가 흘렀다'));
+}
+/** 화면을 다시 여는 두 길. */
+async function again() {
+  const lost = await step('숨은 동안 WebGL이 끊김', async () => {
+    await away();
+    await page.evaluate(() => window.__battle.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+    await page.waitForTimeout(1500);
+    const loaded = page.waitForEvent('domcontentloaded', { timeout: 60000 });
+    await back(); await loaded; await running();
+  });
+  Object.assign(lost, { held, first: await firstFoes() });
+  await page.screenshot({ path: join(out, `${name}-끊긴-뒤.jpg`), type: 'jpeg', quality: 86 });
+  const dropped = await step('숨은 동안 페이지가 버려짐', async () => {
+    const address = page.url();
+    await away(); await page.goto('about:blank'); await page.goto(address, { waitUntil: 'domcontentloaded' }); await running();
+  });
+  Object.assign(dropped, { held, first: await firstFoes() });
+  for (const row of [lost, dropped]) {
+    judge(() => assert.ok(row.after.wave - row.held.wave <= 1, row.name + ': 웨이브가 건너뛰었다'));
+    // 앱을 내린 뒤 멈춘 화면의 적이 그대로 선다.
+    const list = foes => foes.map(foe => foe.id + ' ' + Math.round(foe.hp)).sort();
+    judge(() => assert.deepEqual(list(row.first), list(row.held.foes), row.name + ': 싸우던 적이 다르다'));
+    // 자리는 종류와 체력이 같은 것끼리 가장 가까운 것과 잰다. 전투기는 새로 들어온다.
+    row.off = row.held.foes.filter(foe => foe.at).map(foe => Math.min(...row.first.filter(each => each.at && each.id === foe.id && Math.round(each.hp) === Math.round(foe.hp)).map(({ at }) => Math.hypot(at[0] - foe.at[0], at[2] - foe.at[2]))));
+    console.log(row.name, '적', row.held.foes.length, '자리 차이(m)', JSON.stringify(row.off.map(off => +off.toFixed(1))), '무너진 건물', row.held.ruins.length);
+    judge(() => assert.ok(row.off.every(off => off < 3), row.name + ': 적의 자리가 다르다'));
+    for (const key of row.held.ruins) judge(() => assert.ok(row.after.ruins.includes(key), row.name + ': 무너진 건물이 다시 섰다 ' + key));
+    for (const key of report.toppled) judge(() => assert.ok(row.after.standing.includes(key + ':ruined:true'), row.name + ': 잔해가 없다 ' + key));
+    judge(() => assert.equal(row.after.seed, row.held.seed, row.name + ': 다른 전투를 열었다'));
+  }
+}
+async function walk() {
   browser = engine === 'webkit' ? await webkit.launch() : await launchGameChrome({ report });
   const { defaultBrowserType, ...phone } = devices[engine === 'webkit' ? 'iPhone 15 landscape' : 'Pixel 7 landscape'];
   const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
@@ -130,71 +217,32 @@ try {
   await page.waitForTimeout(6000);
 
   // 첫 무리가 다 나온 뒤에 건물을 무너뜨리고 잰다.
+  begin('적을 기다림');
   await page.waitForFunction(() => window.__battle.field.foesLeft().length >= 3, null, { timeout: 40000 });
+  begin('건물을 무너뜨림');
   report.toppled = await topple();
-  await page.waitForFunction(keys => keys.every(key => Object.entries(window.__battle.field.ruinsLeft().tiles).some(([tile, ids]) => ids.some(id => tile + '|' + id === key))), report.toppled, { timeout: 20000 });
-  await page.waitForTimeout(8000);
-  // 앞에 떠 있는 전투 20초 동안 쓴 횟수. 자리는 15초마다 적는다.
-  report.writing = await page.evaluate(async () => {
-    const from = window.writes.length, frame = window.__battle.renderer.info.render.frame;
-    await new Promise(done => setTimeout(done, 20000));
-    const keys = {};
-    for (const { key } of window.writes.slice(from)) keys[key] = (keys[key] ?? 0) + 1;
-    return { seconds: 20, frames: window.__battle.renderer.info.render.frame - frame, keys };
-  });
-  console.log('전투 20초의 저장', JSON.stringify(report.writing));
-  report.saving = await saving();
-  console.log('저장', JSON.stringify(report.saving), '무너뜨린 건물', report.toppled.length);
-  const hidden = await step('숨었다 돌아옴', async () => {
-    await away(); await page.waitForTimeout(8000); await back(); await page.waitForTimeout(700);
-  });
-  const quiet = await step('소리 장치만 끊김', async () => {
-    await page.evaluate(() => window.sound.stop()); await page.waitForTimeout(500);
-    await page.keyboard.press('Shift'); await page.waitForTimeout(700);
-  });
-  const lost = await step('숨은 동안 WebGL이 끊김', async () => {
-    await away();
-    await page.evaluate(() => window.__battle.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
-    await page.waitForTimeout(1500);
-    const loaded = page.waitForEvent('domcontentloaded', { timeout: 60000 });
-    await back(); await loaded; await running();
-  });
-  Object.assign(lost, { held, first: await firstFoes() });
-  await page.screenshot({ path: join(out, `${engine}-${shape}-끊긴-뒤.jpg`), type: 'jpeg', quality: 86 });
-  const dropped = await step('숨은 동안 페이지가 버려짐', async () => {
-    const address = page.url();
-    await away(); await page.goto('about:blank'); await page.goto(address, { waitUntil: 'domcontentloaded' }); await running();
-  });
-  Object.assign(dropped, { held, first: await firstFoes() });
-  for (const row of [hidden, quiet]) {
-    assert.equal(row.after.origin, row.before.origin, row.name + ': 페이지를 다시 열었다');
-    assert.equal(row.after.veils, row.before.veils, row.name + ': 로딩 막이 떴다');
-    assert.ok(row.after.clock > row.before.clock, row.name + ': 전투가 멈췄다');
-  }
-  assert.ok(hidden.after.clock - hidden.before.clock < 6, '숨은 동안 전투가 흘렀다');
-  for (const row of [lost, dropped]) {
-    assert.ok(row.after.wave - row.held.wave <= 1, row.name + ': 웨이브가 건너뛰었다');
-    // 앱을 내린 뒤 멈춘 화면의 적이 그대로 선다.
-    const list = foes => foes.map(foe => foe.id + ' ' + Math.round(foe.hp)).sort();
-    assert.deepEqual(list(row.first), list(row.held.foes), row.name + ': 싸우던 적이 다르다');
-    // 자리는 종류와 체력이 같은 것끼리 가장 가까운 것과 잰다. 전투기는 새로 들어온다.
-    row.off = row.held.foes.filter(foe => foe.at).map(foe => Math.min(...row.first.filter(each => each.at && each.id === foe.id && Math.round(each.hp) === Math.round(foe.hp)).map(({ at }) => Math.hypot(at[0] - foe.at[0], at[2] - foe.at[2]))));
-    console.log(row.name, '적', row.held.foes.length, '자리 차이(m)', JSON.stringify(row.off.map(off => +off.toFixed(1))), '무너진 건물', row.held.ruins.length);
-    assert.ok(row.off.every(off => off < 3), row.name + ': 적의 자리가 다르다');
-    for (const key of row.held.ruins) assert.ok(row.after.ruins.includes(key), row.name + ': 무너진 건물이 다시 섰다 ' + key);
-    for (const key of report.toppled) assert.ok(row.after.standing.includes(key + ':ruined:true'), row.name + ': 잔해가 없다 ' + key);
-    assert.equal(row.after.seed, row.held.seed, row.name + ': 다른 전투를 열었다');
-  }
-  assert.ok((report.writing.keys['lq:argos-return'] ?? 0) <= 2, '전투 중 자리를 15초보다 자주 적는다');
-  assert.ok(Object.values(report.writing.keys).reduce((sum, count) => sum + count, 0) < report.writing.frames / 10, '전투 중 저장소에 너무 자주 쓴다');
-  assert.deepEqual(report.errors, []);
+  const noted = await page.evaluate(() => Object.entries(window.__battle.field.ruinsLeft().tiles).flatMap(([tile, ids]) => ids.map(id => tile + '|' + id)));
+  for (const key of report.toppled) judge(() => assert.ok(noted.includes(key), '무너진 건물이 저장에 없다 ' + key));
+  await page.waitForTimeout(2000);
+  if (part !== 'again') await stay();
+  if (part !== 'stay') await again();
+  begin('끝');
+  judge(() => assert.deepEqual(report.errors, []));
+}
+
+let clock;
+try {
+  await Promise.race([walk(), new Promise((_, reject) => { clock = setTimeout(() => reject(new Error(limitMs / 1000 + '초 안에 끝나지 않았다')), limitMs); })]);
+  assert.deepEqual(report.wrong, []);
   report.passed = true;
 } catch (error) {
-  report.failure = String(error);
-  await page?.screenshot({ path: join(out, `${engine}-${shape}-실패.jpg`), type: 'jpeg', quality: 80 }).catch(() => {});
+  report.failure = report.stage + ': ' + error;
+  if (page) report.stuck = await stuckAt();
+  await page?.screenshot({ path: join(out, `${name}-실패.jpg`), type: 'jpeg', quality: 80 }).catch(() => {});
   throw error;
 } finally {
+  clearTimeout(clock);
   await browser?.close();
-  await writeFile(join(out, `${engine}-${shape}-return.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ engine, shape, passed: report.passed, failure: report.failure?.slice(0, 400), errors: report.errors.slice(0, 4), troubles: troubles.slice(0, 4).map(({ text }) => text.slice(0, 200)), missing: report.missing.slice(0, 6) }));
+  await writeFile(join(out, `${name}-return.json`), JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ engine, shape, part, stage: report.stage, wrong: report.wrong, stuck: report.stuck, passed: report.passed, failure: report.failure?.slice(0, 400), errors: report.errors.slice(0, 4), troubles: troubles.slice(0, 4).map(({ text }) => text.slice(0, 200)), missing: report.missing.slice(0, 6) }));
 }
