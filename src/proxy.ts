@@ -9,6 +9,8 @@ import { fullGame } from '@/shared/service'
 // `/` at the web origin without a session cookie and without the query the home reads is the visitor home made ahead.
 // The proxy marks the request and next.config.mjs rewrites what it marked. [방문자 첫 화면](../INFRASTRUCTURE-MIGRATION-CANON.md#방문자-첫-화면)
 const visitorMark = 'x-lq-visitor-home'
+// The operator page being opened, for the access record (shared/server/auth.ts).
+const operatorPage = 'x-operator-page'
 // One page per deployment. A local server that starts again makes its own, so a page made from an earlier database is not served.
 const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || (onCloudflare && deploymentName()) || randomBytes(6).toString('hex')
 const sessionCookies = ['__Host-lq-session', 'lq_session']
@@ -42,7 +44,7 @@ const publicEndpoints = new Set([
   '/api/oauth/authorize', '/api/oauth/consent', '/api/oauth/register', '/api/oauth/revoke', '/api/oauth/token',
 ])
 // The published building settings and ticker copy carry their own cache headers (features/manage-buildings, features/manage-argos-copy).
-const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/argos-copy$)/u
+const publicFiles = /^\/(?:(?:_next\/static|\.well-known|api\/map\/buildings)\/|api\/map\/(?:argos-copy|argos-course|tours)$)/u
 const resource = /^\/(?:api|game-map|game-mode|_next)(?:\/|$)|\.[^/]+$/u
 
 function noStore(response: NextResponse) {
@@ -73,7 +75,13 @@ function fromMapStore(request: NextRequest, pathname: string) {
 
 export function proxy(request: NextRequest) {
   const { pathname, searchParams } = request.nextUrl
+  // PostgreSQL refuses a NUL letter in any text, so an address that carries one is answered here for every page and API.
+  if (/%00/u.test(request.nextUrl.search)) return noStore(NextResponse.json({ code: 'INVALID_TEXT' }, { status: 400 }))
   const covered = !publicEndpoints.has(pathname) && !publicFiles.test(pathname)
+  // The proxy's own marks: what a request brings under these names goes no further, on the API either.
+  const forwarded = new Headers(request.headers)
+  forwarded.delete(visitorMark)
+  forwarded.delete(operatorPage)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   const mapRequest = request.method === 'GET' || request.method === 'HEAD'
   const entry = !onCloudflare && mapRequest && pathname === '/' && mapEntry(searchParams, fullGame())
@@ -87,7 +95,8 @@ export function proxy(request: NextRequest) {
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
   if (!rendered.test(pathname) || (paused.test(pathname) && !fullGame())) {
-    const response = NextResponse.next()
+    const marked = request.headers.has(visitorMark) || request.headers.has(operatorPage)
+    const response = NextResponse.next(marked ? { request: { headers: forwarded } } : undefined)
     if (covered) noStore(response)
     if (covered && !resource.test(pathname)) {
       // The not-found page cannot carry a nonce for each response.
@@ -96,8 +105,6 @@ export function proxy(request: NextRequest) {
     return response
   }
   const origin = webOrigin()
-  const forwarded = new Headers(request.headers)
-  forwarded.delete(visitorMark)
   if (pathname === '/' && origin && request.headers.get('host') === new URL(origin).host &&
       !sessionCookies.some(name => request.cookies.has(name)) && !homeQuery.some(key => searchParams.has(key))) {
     // A page made ahead cannot carry a nonce for each response. It shows nothing from the request.
@@ -111,7 +118,7 @@ export function proxy(request: NextRequest) {
   const operator = pathname.startsWith('/admin')
   const policy = policyFor(`'self' 'nonce-${nonce}' 'strict-dynamic'`, operator)
   forwarded.set('Content-Security-Policy', policy)
-  if (operator) forwarded.set('x-operator-page', pathname)
+  if (operator) forwarded.set(operatorPage, pathname)
   const response = NextResponse.next({ request: { headers: forwarded } })
   response.headers.set('Content-Security-Policy', policy)
   return noStore(response)

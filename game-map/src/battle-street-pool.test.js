@@ -28,13 +28,13 @@ const stubs = new Map(Object.entries({
 }));
 const url = key => 'data:text/javascript,' + encodeURIComponent(stubs.get(key));
 const alias = registerHooks({ resolve(id, ctx, next) {
-  if (ctx.parentURL?.endsWith('/battle/streets.js') && id.startsWith('../../../game-mode/src/')) {
+  if (/\/battle\/(?:contact-shades|crushed-cars|fallen-fixtures|street[-\w]*)\.js$/.test(ctx.parentURL) && id.startsWith('../../../game-mode/src/')) {
     const key = id.slice('../../../game-mode/src/'.length, -3);
     if (stubs.has(key)) return { shortCircuit: true, url: url(key) };
   }
   return next(id, ctx);
 } });
-const { wireStreets, contactShades } = await import('./battle/streets.js').finally(() => alias.deregister());
+const [{ wireStreets }, { contactShades }] = await Promise.all([import('./battle/streets.js'), import('./battle/contact-shades.js')]).finally(() => alias.deregister());
 delete globalThis.location;
 const { field } = await import(url('field/hook'));
 const { hits, dust } = await import(url('effects/spawn'));
@@ -291,6 +291,8 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   const shade = contactShades();
   const root = { parent: scene, position: { x: 200, y: 0, z: 2 }, rotation: { y: 0 }, visible: false };
   enemies.push({ root, alive: true, kind: 'tank' });
+  assert.equal(hooks.avoid, undefined, '투입하기 전에 피할 자리를 끼웠다');
+  field.enterStreets();
   field.updateStreets(1 / 60);
   shade.update(tracks);
   assert.equal(shade.mesh.count, tracks.length + 1);
@@ -303,7 +305,13 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   assert.ok(hooks.avoid({ offset: [0, 0] }, 200, 2, aside));
   assert.ok(Math.hypot(aside[0] - 200, aside[1] - 2) >= 3.4 + 5, '적 전차의 궤도 밖으로 물러난다');
   field.leaveStreets();
-  assert.equal(hooks.avoid({ offset: [0, 0] }, 200, 2, aside), false, '탐색의 사람이 보이지 않는 전차를 피한다');
+  assert.equal(hooks.avoid, undefined, '탐색의 사람이 보이지 않는 전차를 피한다');
+  const { cellOf, gap } = field, tile = { offset: [10, 0] }, deck = { isDeck: true, state: 'ruined' };
+  field.cellOf = () => [deck]; field.gap = (_, x) => Math.abs(x - 210);
+  assert.deepEqual([hooks.cutOff(tile, 200, 0), hooks.cutOff(tile, 205, 0)], [true, false], '탐색의 사람이 끊긴 다리 위를 걷는다');
+  deck.state = 'intact';
+  assert.equal(hooks.cutOff(tile, 200, 0), false);
+  Object.assign(field, { cellOf, gap });
   close();
   shade.mesh.geometry.dispose(); shade.mesh.material.alphaMap.dispose(); shade.mesh.material.dispose(); shade.mesh.dispose();
 });
@@ -409,6 +417,7 @@ test('호위전차는 발밑의 승용차와 버스를 뭉개고, 옆의 차와 
   t.after(() => { field.squad = undefined; field.tick = 0; });
   late.camShake = 0;
   const flat = () => Object.entries(field.streetPoolCounts()).filter(([key]) => key.startsWith('flat ')).reduce((sum, [, c]) => sum + c.active, 0);
+  field.enterStreets();
   const steps = n => { for (let i = 0; i < n; i++) { field.tick++; field.updateStreets(1 / 60); } };
   steps(8);
   assert.equal(flat(), 1, '선 호위전차는 뭉개지 않고 달리는 것만 버스를 뭉갠다');

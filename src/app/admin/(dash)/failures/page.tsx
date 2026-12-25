@@ -21,7 +21,7 @@ export default async function Failures() {
       <h2>최근 기록</h2>
       <ul className="operator-list">{recent.map(row => <li key={row.kind + row.screen + row.browser + row.version + row.lastAt.getTime()}>
         <strong>{failureKinds[row.kind]}</strong> {row.times}번
-        <div>{[failureScreens[row.screen], row.browser, '앱 ' + row.version.replace('T', ' ')].join(' · ')}</div>
+        <div>{[failureScreens[row.screen], row.browser, row.version === 'other' ? '앱 다른 판' : '앱 ' + row.version.replace('T', ' ')].join(' · ')}</div>
         <div>마지막 {formatQuestTime(row.lastAt.toISOString())}</div>
       </li>)}</ul>
     </> : <p>저장된 오류가 없습니다.</p>}

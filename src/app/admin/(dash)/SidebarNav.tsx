@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import Link from '@/shared/ui/Link'
 
 export type NavIconName = 'home' | 'photo' | 'inbox' | 'pin' | 'map' | 'document' | 'changes' | 'edit' | 'people' | 'link' | 'pulse' | 'alert'
-  | 'report' | 'clock' | 'history' | 'lock' | 'settings' | 'info' | 'member' | 'chat'
+  | 'report' | 'clock' | 'history' | 'lock' | 'settings' | 'info' | 'member' | 'chat' | 'chart'
 export type NavItem = { href: string; label: string; icon: NavIconName; exact: boolean }
 export type NavGroup = { label: string; items: NavItem[] }
 
@@ -38,6 +38,7 @@ function NavIcon({ name }: { name: NavIconName }) {
     history: <><path d="M3 5V2M3 5h3" {...common} /><path d="M3.7 5A6.5 6.5 0 1 1 3 11" {...common} /><path d="M9 5.5V9l2.5 1.5" {...common} /></>,
     member: <><circle cx="9" cy="6" r="3" {...common} /><path d="M3 16c.6-3.2 2.8-5 6-5s5.4 1.8 6 5" {...common} /></>,
     chat: <><path d="M4.5 3h9A1.5 1.5 0 0 1 15 4.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3.5 3V12A1.5 1.5 0 0 1 3 10.5v-6A1.5 1.5 0 0 1 4.5 3z" {...common} /><path d="M6 6.5h6M6 9h4" {...common} /></>,
+    chart: <path d="M3 2.5v13h12.5M6.5 12.5V9M10 12.5V5.5M13.5 12.5V7.5" {...common} />,
     lock: <><rect x="3.5" y="7" width="11" height="9" rx="2" {...common} /><path d="M6 7V5a3 3 0 0 1 6 0v2M9 10v3" {...common} /></>,
     settings: <><circle cx="9" cy="9" r="2.5" {...common} /><path d="M9 2.5v2M9 13.5v2M2.5 9h2M13.5 9h2M4.4 4.4l1.4 1.4M12.2 12.2l1.4 1.4M13.6 4.4l-1.4 1.4M5.8 12.2l-1.4 1.4" {...common} /></>,
     info: <><circle cx="9" cy="9" r="7" {...common} /><path d="M9 8v4M9 5.5h.01" {...common} /></>,

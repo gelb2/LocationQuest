@@ -44,7 +44,7 @@ The steps are the same for every role.
 | ![Dashboard after login](../evidence/operator-guide/03-home-super-phone.jpg) | ![Sidebar and dashboard after login](../evidence/operator-guide/03-home-super-desktop.jpg) |
 | ![Menu drawer on a phone](../evidence/operator-guide/05-menu-phone.jpg) | On wide screens, the menu is always visible on the left |
 
-- If the ID or password is wrong, the site displays `아이디나 비밀번호가 맞지 않습니다.` (The ID or password is incorrect.). After 10 failed attempts for one ID within 5 minutes, the site rejects even the correct password and displays `여러 번 틀려 이 아이디의 로그인을 5분 동안 막았습니다. 5분 뒤 다시 시도하세요.` (Too many failed attempts. Login for this ID is blocked for 5 minutes. Try again in 5 minutes.).
+- If the ID or password is wrong, the site displays `아이디나 비밀번호가 맞지 않습니다.` (The ID or password is incorrect.). From a browser used for the first time, one ID gets 4 attempts in 5 minutes. Beyond that, the site rejects even the correct password and displays `로그인 시도가 많아 5분 동안 막았습니다. 5분 뒤 다시 시도하거나 전에 로그인한 브라우저를 쓰세요.` (Too many login attempts. Blocked for 5 minutes. Try again in 5 minutes or use a browser you have logged in with before.). Attempts by other people count too. A browser that has logged in with that ID before is counted separately and can still log in.
 - A login session lasts 12 hours. If you open a screen again after that, the site takes you to the admin login. If you click `끊기` (Disconnect) for the AI connection or `CSV 내려받기` (Download CSV), submit a photo decision, or suspend or reinstate a user from a screen still open after the session expires, the site takes you to the admin login and returns you to that screen after you log in.
 - The super admin dashboard displays `처리방침과 위치 약관이 닫혀 있어 참가자에게 위치 이용 동의를 묻지 않습니다.` (The privacy policy and location terms are disabled, so participants are not asked to consent to location use.). After legal review, add the business name, address, phone number, email address, privacy officer, terms date, and `LOCATIONQUEST_LEGAL_PAGES=on` to the server environment, then redeploy to clear the message. The `운영 점검` (Operational checks) link in the message opens the row that lists the missing settings. [User Tasks](PRIVACY-CANON.en.md#what-the-user-needs-to-do)
 
@@ -286,11 +286,11 @@ Super admins manage these switches. Use them when an incident requires a tempora
 
 ## 10. Change and Access Records
 
-Super admins use these records. Open `변경·접속 기록` (Change and Access Records) from the menu. The screen shows 50 records at a time, newest first. It includes operator account creation and password setup (at first login or by command), permission changes, pausing and resuming new mission issuance for places and courses, course publication and draft removal, decisions on photos, place reports, and place candidates, member suspensions, on-site verification of place features, access to operations screens, and failed operator logins. The record excludes photos the server approved automatically.
+Super admins use these records. Open `변경·접속 기록` (Change and Access Records) from the menu. The screen shows 50 records at a time, newest first. It includes operator account creation and password setup (at first login or by command), permission changes, pausing and resuming new mission issuance for places and courses, course publication and draft removal, decisions on photos, place reports, and place candidates, member suspensions, on-site verification of place features, saves and releases of Argos copy, saves and map publications of buildings, access to operations screens, and failed operator logins. The record excludes photos the server approved automatically.
 
 1. Select a `종류` (Type). The default is `전체` (All).
 2. Enter an operator ID in `담당자 또는 대상 계정` (Actor or target account) to see actions they took, changes to their account or permissions, and failed logins for that account. Records from before operator accounts were separated (2026-12-06) belong to participant accounts and display as `참가자 <닉네임>` (Participant &lt;nickname&gt;). Search for them by nickname or account ID.
-3. In `대상 이름에 든 글자` (Target name contains), enter part of a place name, course name, screen URL, or nickname.
+3. In `대상 이름에 든 글자` (Target name contains), enter part of a place name, course name, screen URL, nickname, copy ID, or building ID.
 4. Set the range with `시작일` (Start date) and `종료일` (End date). Dates use Korea local time, and the range includes both dates.
 5. Select `기록 보기` (View records). To see older records, select `다음 50건` (Next 50 records) at the bottom.
 
@@ -305,9 +305,9 @@ Super admins use these records. Open `변경·접속 기록` (Change and Access 
 
 ## 11. Scheduled jobs and photo rechecks
 
-Super admins and photo reviewers can open this screen. Photos are checked as soon as they are submitted. Cleanup runs after a photo is submitted or a mission is accepted, at most once per hour per server (the hourly scheduled job was removed on 2026-12-12).
+Super admins and photo reviewers can open this screen. Photos are checked as soon as they are submitted. Cleanup runs after a photo submission, mission acceptance, operator sign-in, or AI app connection, at most once per hour per server (the hourly scheduled job was removed on 2026-12-12).
 
-1. Open `예약 작업` (Scheduled Jobs) from the menu. The `마지막 완료` (Last Completed) timestamp appears at the top. If the last run failed, `마지막 실행이 실패했습니다. 아래 표의 오류 코드를 확인하세요.` (The last run failed. Check the error code in the table below.) appears in red. If there are no run records, `아직 실행 기록이 없습니다. 사진 접수나 미션 수락 뒤 첫 정리가 돕니다.` (There are no run records yet. The first cleanup runs after a photo is submitted or a mission is accepted.) appears.
+1. Open `예약 작업` (Scheduled Jobs) from the menu. The `마지막 완료` (Last Completed) timestamp appears at the top. If the last run failed, `마지막 실행이 실패했습니다. 아래 표의 오류 코드를 확인하세요.` (The last run failed. Check the error code in the table below.) appears in red. If there are no run records, `아직 실행 기록이 없습니다. 사진 접수, 미션 수락, 운영자 로그인, AI 앱 연결 뒤 첫 정리가 돕니다.` (There are no run records yet. The first cleanup runs after a photo submission, mission acceptance, operator sign-in, or AI app connection.) appears.
 2. In `최근 실행 50번` (Last 50 Runs), review each run’s start time, result, duration, number of photos checked, number of unsubmitted photos and expired login sessions deleted, and deployed version. Possible results are `완료` (Completed), `일부 다음에 다시` (Retry Some Next Time) (some photos could not be checked and will be retried on the next run), `실패 (오류 코드)` (Failed (Error Code)), and `끝을 기록하지 못함` (Completion Not Recorded) (the run stopped before it finished).
 3. In `재시도 한도를 넘긴 사진 검사` (Photo Checks That Exceeded the Retry Limit), photo reviewers click `다시 검사` (Recheck) for a photo that could not be checked after four attempts. The photo returns to the queue and is checked again immediately. The same button appears on the photo screen (`자세히 보기` (View Details)). If the photo has already been requeued or reviewed, `이미 다시 검사 중이거나 판정한 사진입니다.` (This photo is already being rechecked or has already been reviewed.) appears.
 
@@ -485,9 +485,31 @@ A super admin opens `AI 사용 기록` (AI Usage Records) from the menu. It show
 3. `도구별` (By Tool) shows each tool’s call sources (AI app, web chat AI, or web chat button or card), plus counts of calls, denials, failures, and members. `미션 수락·사진 제출` (Mission Acceptance and Photo Submission) shows 50 calls that used AI to accept missions or submit photos.
 4. Under `회원별` (By Member), click a nickname to see that member’s chat conversations and tool calls in batches of 100. `최근 채팅 대화` (Recent Chat Conversations) shows the questions, answers, tools called, cards displayed, and answer validation results.
 
+## 22. Visit statistics
+
+Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the side menu. [How values are counted](OPERATOR-SECURITY-CANON.en.md#visit-statistics)
+
+1. **Period.** Choose the last 7, 30 or 90 days. DAU, WAU and MAU always count back from today.
+2. **Charts.** Point at or tap a line to see that day's values. On a keyboard, the left and right arrows change the day. The same numbers are in **날짜별 표**.
+3. **Suspicious access.** See visits that look like bots or automation, and intervals that reached a request limit.
+
+## 23. Game mode course
+
+Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin/argos-course`). [Allowed values](OPERATOR-SECURITY-CANON.en.md#map-course-settings)
+
+1. **Start.** Choose the starting point, the route taken without input and the waiting time.
+2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong.
+3. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
+4. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
+5. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
+
+## 24. Seoul tours
+
+Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. To change the order inside a tour, open **장소 순서** and use **↑** and **↓**. The walking path on the map follows. **자치구 순서로** restores the original order.
+
 ## Test Coverage
 
-- Sign-in (username and password only, per the user’s instruction on 2026-12-06). In a disposable database, the [operator account test](../verification/check_operator_accounts.py) checks the first sign-in for `admin` when no password is set (stores the random password as a hash and records `첫 로그인` (First Sign-in)) → dashboard → sign-out → successful sign-in with the same password and rejection of a different password. It also checks when the password command is rejected, rejection after 10 incorrect password attempts, and denial of access to the participant API and participant registration for operator accounts. The same file checks that migration 055 transfers roles and backfills `admin`, and that accounts migrated by 055 cannot set a password through first sign-in.
+- Sign-in (username and password only, per the user’s instruction on 2026-12-06). In a disposable database, the [operator account test](../verification/check_operator_accounts.py) checks the first sign-in for `admin` when no password is set (stores the random password as a hash and records `첫 로그인` (First Sign-in)) → dashboard → sign-out → successful sign-in with the same password and rejection of a different password. It also checks when the password command is rejected, rejection of a new browser after incorrect passwords and sign-in from a browser that has signed in before, and denial of access to the participant API and participant registration for operator accounts. The same file checks that migration 055 transfers roles and backfills `admin`, and that accounts migrated by 055 cannot set a password through first sign-in.
 - Screenshots 01~05 were taken on 2026-12-07 with a fresh disposable database. To capture desktop screenshot 02, `admin`, which had no password set, signed in for the first time with a random password. For the phone screenshot, `admin` signed in with the same password and opened the URL that first sign-in opens (`/admin?password=set`). Then `admin` created 6 operator accounts for different roles in the CMS and took screenshot 04.
 - The 49 screenshots from section 3 onward were taken on 2026-12-06 in the local app with a disposable database while signed in as operators with different roles. The publisher registered a program. The location manager uploaded the standard park file and the Gwangju park file, then made three parks public whose locations matched within 15m across the two datasets. The editor used those three parks to create a draft and fixed the issues flagged under `보완할 것 2개` (2 Items to Fix) for a location closed to new mission issuance and a duplicate mission. The publisher then previewed and published the draft. A photo reviewer approved a photo that a participant submitted from 164m away from the designated photo spot. Screenshot 32 came from a run before the sign-in method changed, after a save failed because authentication had expired. The same screen now appears when permissions change, versions conflict, or the connection drops. The invitation code in screenshot 56 was canceled by calling the operator API directly because the browser proxy used for screenshots could not forward the DELETE request body.
 - Screenshots 34·52·60~62·69·33·73~78 were retaken on 2026-12-07 with a fresh disposable database. On the field verification screen, the location manager marked stops 38914·38297 and the stream at Ssangnyeong Bridge as matches. The manager then uploaded the 2026-11-09 bus stop file, a copy with 38297 changed to 99297, the Gwangju bridge file, and a copy with the Ssangnyeong Bridge number changed. The two AI app drafts were saved using `save_draft` through the operator MCP. To show the second connection as expired, its approval timestamp was set to 13 hours earlier in the database. The three scheduled job run records and the photo that failed validation four times were created directly in the database.

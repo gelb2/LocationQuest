@@ -44,8 +44,9 @@ function brookWalls(group, data, ground, level, material) {
 
 export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
 
-export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel) {
-  const batch = new GeometryBatch(), level = waterLevel(data), levels = wideLevels(data);
+/** `hanLevel(x)` and `riverLevel(x, z)` are the heights a tile draws the Han and its other rivers at. */
+export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel, riverLevel) {
+  const batch = new GeometryBatch(), level = waterLevel(data, riverLevel, hanLevel), levels = wideLevels(data);
   // A shore of wide water takes that water's own level; the shore knows which water it belongs to.
   const owners = new Map(data.surface.water.map(item => [item.id, item])), levelOf = ({ id }) => {
     const item = owners.get(id.slice(0, id.lastIndexOf(':', id.lastIndexOf(':') - 1)));

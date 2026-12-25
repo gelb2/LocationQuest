@@ -3,7 +3,7 @@
 // the second storey its record names, and a tree to a stand too small for the 7 m grid.
 import { containsPoint } from './polygon-coverage.js';
 import { hashId } from './spatial.js';
-import { treeSpecies } from './woodland.js';
+import { treeSpecies } from './tree-species.js';
 
 /** The letter the forest grid uses for a biotope code: H1..H12 are A..L, E1..E9 are 1..9 (tools/geography/forest_types.py). */
 export function standLetter(code = '') {

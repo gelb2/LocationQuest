@@ -8,6 +8,9 @@ import { readOperatorRoles } from '@/shared/server/auth'
 import { recordOperatorAuthFailure } from '@/shared/server/operator-auth-failures'
 import { decoyHash, hashPassword, passwordMatches } from '@/shared/server/password'
 import { db } from '@/shared/server/postgres'
+import { limitRequests } from '@/shared/server/request-limit'
+import { noteLimited } from '@/shared/server/visits'
+import { knownOperatorBrowser, rememberOperatorBrowser } from '@/shared/server/web-session/operator-browser'
 import { matchingStep, openOperatorSecret, sealOperatorSecret } from '@/shared/server/web-session/operator-code'
 import { openOperatorSession, operatorSessionDigest } from '@/shared/server/web-session/operator-store'
 import type { OperatorAccount, OperatorAccountRow } from './contract'
@@ -19,10 +22,26 @@ function username(value: unknown) {
   return typeof value === 'string' && value.length <= 100 ? value.normalize('NFKC').trim().toLowerCase() : ''
 }
 
-/** The bucket that counts sign-in attempts at one username from anywhere. */
-export function usernameBucket(value: unknown) {
-  const name = username(value)
-  return name ? 'operator:' + name : ''
+/**
+ * Counts a try before anything is compared. A browser that has signed in to this username before has a count of its own. Every other
+ * browser shares the username's: 4 in five minutes, so that two of those windows never fill the 10 the database allows and a known
+ * browser always has tries left, and 20 in an hour. The first refusal of a window is recorded for an account that exists.
+ */
+async function countTry(name: string, known: string | undefined) {
+  if (!name) return
+  try {
+    if (known) return await limitRequests('password_name', 'operator-browser:' + known)
+    await limitRequests('operator_new', 'operator:' + name)
+    await limitRequests('password_name', 'operator:' + name)
+  } catch (error) {
+    if (!(error instanceof HttpError) || error.status !== 429) throw error
+    const { retryAfter, first } = error as HttpError & { retryAfter: number; first: boolean }
+    if (first) {
+      const { rows: [row] } = await db().query<{ account_id: string }>('SELECT account_id FROM operator_accounts WHERE username = $1', [name])
+      if (row) await recordOperatorAuthFailure(row.account_id, 'limited')
+    }
+    throw retryAfter === 300 ? Object.assign(new HttpError(429, 'LOGIN_LIMITED'), { retryAfter }) : error
+  }
 }
 
 function passwordInput(value: unknown) {
@@ -31,25 +50,31 @@ function passwordInput(value: unknown) {
 }
 
 /**
- * Username and password open the operator session (2026-12-06: no authenticator step). Ten tries in five minutes for one username are
- * counted before the password is compared; a missing username compares against a decoy so it takes as long. An account made without a
+ * Username and password open the operator session (2026-12-06: no authenticator step). Tries are counted before the password is
+ * compared (`countTry`, and ten in five minutes for one username in the database); a missing username compares against a decoy so it takes as long. An account made without a
  * password (`admin` before its first sign-in) takes the password typed here as its own, stored as a hash and recorded; an account moved
  * by 055 never does. Returns whether the password was set now.
  */
 export async function operatorLogIn(input: Record<string, unknown>) {
   const name = username(input.username)
   const password = typeof input.password === 'string' && input.password.length <= 100 ? input.password : ''
+  const known = await knownOperatorBrowser(name)
+  await countTry(name, known)
   const { rows: [row] } = usernameRule.test(name)
     ? await db().query<{ account_id: string; password_hash: string | null; limited: boolean }>('SELECT * FROM begin_operator_login($1)', [name])
     : { rows: [] }
   if (row?.limited) {
     await recordOperatorAuthFailure(row.account_id, 'limited')
+    noteLimited('operator_login')
     throw Object.assign(new HttpError(429, 'LOGIN_LIMITED'), { retryAfter: 300 })
   }
   if (row && !row.password_hash && password.length >= 8) {
     const hash = await hashPassword(password)
     const { rows: [claimed] } = await db().query<{ account: string | null }>('SELECT claim_operator_password($1, $2) AS account', [name, hash])
-    if (claimed.account && await openOperatorSession(claimed.account, hash)) return { first: true }
+    if (claimed.account && await openOperatorSession(claimed.account, hash)) {
+      await rememberOperatorBrowser(name, known)
+      return { first: true }
+    }
   }
   const matched = await passwordMatches(password, row?.password_hash ?? await decoyHash)
   if (!row?.password_hash || !matched) {
@@ -57,6 +82,7 @@ export async function operatorLogIn(input: Record<string, unknown>) {
     throw new HttpError(401, 'LOGIN_FAILED')
   }
   if (!await openOperatorSession(row.account_id, row.password_hash)) throw new HttpError(401, 'LOGIN_FAILED')
+  await rememberOperatorBrowser(name, known)
   return { first: false }
 }
 

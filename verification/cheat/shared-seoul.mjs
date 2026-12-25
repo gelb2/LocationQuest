@@ -58,6 +58,20 @@ export function sharedSeoulSource() {
   return { at: lat + ',' + lon, expected };
 }
 
+/** 브라우저 안에서 돈다. `id`와 맞닿은 조각을 [본 수, 숨은 조각 번호]로 돌려준다.
+ * `__buildings()`는 자료 목록이라 숨은 조각도 들어 있다. 조각이 꺼졌거나 셰이더나 버퍼를 기다리며 숨은 부분이 있으면 숨은 것으로 센다. 멀어서 끈 차는 세지 않는다. */
+export function neighboursShown(id) {
+  const place = key => key.split('_').map(Number), [x, z] = place(id), hidden = [];
+  let seen = 0;
+  for (const [key, { state, group }] of window.__battle?.field.tiles ?? []) {
+    const [column, row] = place(key);
+    if (key === id || state !== 'built' || Math.abs(column - x) > 1 || Math.abs(row - z) > 1) continue;
+    seen++;
+    if (!group.visible || group.children.some(({ userData: { held } }) => held?.size && [...held].some(why => why !== 'far'))) hidden.push(key);
+  }
+  return [seen, hidden];
+}
+
 // Read actual responses for each navigation. Loading a second copy in the test could hide a bad URL in the game.
 async function visit({ page, start, capture, record }, path, expected, battle) {
   const label = battle ? 'battle' : 'map', reads = [];
@@ -83,6 +97,12 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
       await page.waitForFunction(id => window.__buildings().some(row => row.tile !== id), tile, { timeout: 30000 });
       await page.waitForLoadState('networkidle', { timeout: 30000 });
     }
+    // 지어진 이웃 조각이 모두 보일 때까지 기다린다. 끝내 숨은 조각은 번호를 적고 실패한다.
+    let neighbours;
+    for (const end = Date.now() + 30000; ; await page.waitForTimeout(500)) {
+      neighbours = await page.evaluate(neighboursShown, tile);
+      if (neighbours[0] && !neighbours[1].length || Date.now() > end) break;
+    }
     const { buildings, meshes, active } = await page.evaluate(tile => {
       const b = window.__battle, scene = window.__scene;
       let meshes = 0;
@@ -96,7 +116,9 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
     await capture(label);
     const requests = await Promise.all(reads);
     const drawn = { count: buildings.length, sha256: hash(JSON.stringify(buildings)) };
-    record(battle ? '신길동 게임' : '신길동 탐색', { tile, requests, meshes, active, drawn });
+    record(battle ? '신길동 게임' : '신길동 탐색', { tile, requests, meshes, active, drawn, neighbours });
+    assert.ok(neighbours[0], label + ' 이웃 조각이 하나도 지어지지 않음');
+    assert.deepEqual(neighbours[1], [], label + ' 이웃 조각이 지어졌으나 화면에서 숨음');
     assert.ok(active && meshes > 0 && drawn.count > 0, '공용 지도 표시 실패');
     const received = {};
     for (const request of requests) {

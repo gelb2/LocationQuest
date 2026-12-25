@@ -11,11 +11,13 @@ function read(id) {
     const [hash] = index.tiles[id].layers[name];
     return [name, JSON.parse(gunzipSync(readFileSync(new URL(id + '/' + name + '-' + hash.slice(0, 12) + '.json.gz', root))))];
   })));
-  tile.manifest.namsanTower = [198958.1 - index.grid.west - tile.manifest.anchor[0], index.grid.north - 550191.7 - tile.manifest.anchor[1]];
+  tile.manifest.namsanTower = namsanTowerFrom(tile.manifest, index.grid, towerSite);
   return stopSites(tile, true);
 }
 import { stopSites } from './mapped/stop-sites.js';
 import { stopPrints } from './world-real/stop-prints.js';
+import { namsanTowerFrom } from './world-real/buildings.js';
+import { towerSite } from './world-real/street-buildings/namsan-tower.js';
 
 test('남산 정류장마다 표지판 하나에 서울시 번호를 쓰고 두 학교 이름을 보존한다', () => {
   const north = read('-13_0'), south = read('-13_1');

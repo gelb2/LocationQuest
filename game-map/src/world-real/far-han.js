@@ -94,6 +94,8 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   }
   const group = new THREE.Group();
   group.add(mesh, decks);
+  // 먼 땅이 열려 update 가 켤 때까지 감춘다.
+  group.visible = false;
 
   {
     const visibility = `

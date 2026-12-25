@@ -48,7 +48,7 @@ test('locating on the tiled Gwangju map draws a walk with the tile road and brid
   const id = frame.at(...live.mission.point), [ox, oz] = frame.middle(id);
   const tile = await readTile(base, index, id), deck = tile.mobility.bridges.find(bridge => bridge.sourceId === 'bridges/9');
   const { roadAt } = tileGrounds(tile), surface = roadHeight(tile, roadAt);
-  const scene = new THREE.Scene(), line = makeRouteLine(scene, (x, z) => surface(x - ox, z - oz));
+  const scene = new THREE.Scene(), line = makeRouteLine(scene, { levels: (x, z) => surface.levels(x - ox, z - oz) });
   try {
     line.show(points);
     line.follow({ isPerspectiveCamera: false, zoom: 1 });
@@ -263,7 +263,9 @@ for (const decoded of [false, true]) test(`조각을 그린 뒤에도 받은 자
   assert.equal(first.bytes.surface.byteLength, 0);
   assert.deepEqual((await load()).bytes, drawn);
   assert.equal(requests.length, 7);
-  const [a, b] = packedLayers.keys();
+  // 도착한 순서가 아니라 이름으로 고른다. 두 층 모두 해시로만 걸러지는 JSON이다.
+  const [a, b] = ['mobility', 'surface'].map(name => [...packedLayers.keys()].find(url => url.includes(`/${name}-`)));
+  assert.ok(a && b, [...packedLayers.keys()].join());
   packedLayers.set(a, packedLayers.get(b));
   await assert.rejects(load, /해시/);
   packedLayers.clear();
