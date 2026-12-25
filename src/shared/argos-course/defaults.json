@@ -1,0 +1,18 @@
+{
+  "origin": "euljiro_3ga",
+  "autoPlan": "middle",
+  "autoSeconds": 10,
+  "plans": {
+    "short": ["euljiro_3ga", "hongdae_daeheung", "sillim_dong"],
+    "middle": ["euljiro_3ga", "sinchon_yonsei_univ", "hongdae_daeheung", "han_river_park", "sillim_dong"],
+    "long": ["euljiro_3ga", "anam_korea_univ", "hoegi_kyunghee_univ", "seongsu_dong", "gangnam_teheran", "itaewon", "samcheong_dong", "sinchon_yonsei_univ", "hongdae_daeheung", "magok_district", "han_river_park", "sillim_dong"]
+  },
+  "waves": [
+    { "first": [3, 1, 1, 0], "second": [0, 3, 1, 1], "slots": 1, "health": 1 },
+    { "first": [2, 2, 2, 1], "second": [2, 3, 1, 1], "slots": 1, "health": 1.0833333333333333 },
+    { "first": [3, 2, 2, 1], "second": [2, 4, 1, 1], "slots": 2, "health": 1.1666666666666667 },
+    { "first": [3, 4, 2, 1], "second": [3, 3, 2, 2], "slots": 2, "health": 1.25 },
+    { "first": [4, 3, 2, 2], "second": [3, 4, 3, 1], "slots": 2, "health": 1.3333333333333333 },
+    { "first": [4, 4, 2, 2], "second": [4, 3, 3, 2], "slots": 3, "health": 1.4166666666666667 }
+  ]
+}

@@ -6,7 +6,8 @@ import sharp from 'sharp';
 import { gzipSync } from 'node:zlib';
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
 import { nearby, namsanOverview, towerDistance } from '../tools/pack-seoul-distance.mjs';
-import { namsanViewRadius, readBoxes, restoreHeights, ringGeometry, towerNodes, towerWindow } from './world-real/far-ground.js';
+import { namsanViewRadius, readBoxes, restoreHeights, towerNodes, towerWindow } from './world-real/far-ground.js';
+import { ringGeometry } from './world-real/far-ridges.js';
 
 const root = new URL('../public/cities/seoul/far/', import.meta.url);
 const read = name => readFileSync(new URL(name, root));

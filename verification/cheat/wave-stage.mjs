@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 브라우저 없는 전투 모의가 함께 쓰는 웨이브와 적. 땅과 전차는 부르는 쪽이 준다(route-waves-sim.mjs, ../drive/waves.mjs).
-// 실제 모듈: roads.js, waves.js, road-spawn.js, road-net.js, roads-worker.js. 모형·화면·적의 사격은 흉내만 낸다.
+// 실제 모듈: roads.js 와 roads/, waves.js, road-spawn.js, road-net.js, roads-worker.js. 모형·화면·적의 사격은 흉내만 낸다.
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
 
@@ -49,9 +49,12 @@ ${ground}
   const { field, camera, tankRoot, enemies, release } = stage;
   registerHooks({
     resolve(id, context, next) {
-      // 땅을 만드는 코드가 roads.js 를 이미 읽었을 수 있어, 모의의 것은 `?waves` 를 붙여 따로 읽는다.
-      if (context.parentURL?.endsWith('/battle/roads.js?waves') && /game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|^\.\/scene\.js$/.test(id))
-        return { shortCircuit: true, url: stub };
+      // 땅을 만드는 코드가 roads.js 와 roads/ 의 모듈을 이미 읽었을 수 있어, 모의의 것은 `?waves` 를 붙여 따로 읽는다.
+      if (/\/battle\/roads(\/[\w-]+)?\.js\?waves$/.test(context.parentURL)) {
+        if (/game-mode\/src\/(field|late|enemies\/(assets|meshes|jets|units)|effects|tank|escort)|\/scene\.js$/.test(id)) return { shortCircuit: true, url: stub };
+        const url = id.startsWith('.') && new URL(id, context.parentURL);
+        if (url && url.pathname.includes('/battle/roads/')) return { shortCircuit: true, url: url.href + '?waves' };
+      }
       // 다시 쓰는 적을 비우는 코드가 읽는 시각도 이 모의의 것이다.
       if (context.parentURL?.endsWith('/enemies/station.js') && id.endsWith('/field/hook.js')) return { shortCircuit: true, url: stub };
       // 그리지 않으므로 셰이더를 고치는 three 대신 원본을 준다. 지도 모듈이 먼저 고친 뒤에는 같은 자리를 다시 고치지 못한다.

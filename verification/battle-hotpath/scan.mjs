@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { relative } from 'node:path';
 
 export const sourcePath = /^(?:game-mode|game-map)\/src\/.*\.[cm]?[jt]sx?$/;
-export const battlePath = /^(?:game-mode\/src\/|game-map\/src\/(?:battle\/|sound\/|mapped\/(?:timeline|sound-settings)\.js$))/;
+export const battlePath = /^(?:game-mode\/src\/|game-map\/src\/(?:battle\/|shared\/|sound\/|mapped\/timeline\.js$))/;
 const storageName = /^(?:localStorage|sessionStorage|indexedDB)$/;
 const typeName = /^(?:THREE|T|three)$/;
 const isThree = /^(?:three(?:\/.*)?|.*\/(?:compat\/)?three\.js)$/;

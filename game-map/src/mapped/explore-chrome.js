@@ -1,5 +1,5 @@
-import { mountIdle } from '../battle/idle.js';
-import { openSoundSettings } from './sound-settings.js';
+import { mountIdle } from '../shared/idle.js';
+import { openSoundSettings } from '../shared/sound-settings.js';
 
 const icons = {
   'zoom-in': 'M12 5v14M5 12h14',
@@ -67,6 +67,7 @@ export function mountExploreChrome(stage, panel) {
   const idle = mountIdle({
     hud: panel, attribute: 'data-explore-idle', controls: '.tools, .music-key, .music-player, #timeline',
     zones: '.tools, .music-key, .music-player, #timeline, .trail-panel, .place-name, #course-now',
+    watched: { body: ['data-battle', 'data-boot'], hud: ['hidden'] },
     open: () => !panel.hidden || document.body.hasAttribute('data-battle') || document.body.hasAttribute('data-boot'),
   });
   idle.start();

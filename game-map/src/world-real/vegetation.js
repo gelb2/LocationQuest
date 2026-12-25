@@ -1,7 +1,7 @@
 import { instanceDither, stepLod } from './lod.js';
 import * as THREE from 'three';
 import { hashId, treeForm } from '../mapped/spatial.js';
-import { treeSpecies } from '../mapped/woodland.js';
+import { treeSpecies } from '../mapped/tree-species.js';
 import { slopeAttribute, slopeLight, slopeLit } from './relief.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';

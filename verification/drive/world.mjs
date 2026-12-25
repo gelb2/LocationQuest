@@ -36,6 +36,7 @@ const hook = registerHooks({
 });
 const at = path => import(new URL(path, root).href);
 const { wireGround, place, unplace } = await at('game-map/src/battle/ground.js');
+const { turnedBox } = await at('game-map/src/battle/building-record.js');
 const { wireCrumble } = await at('game-map/src/battle/crumble.js');
 const { wireDecks } = await at('game-map/src/battle/decks.js');
 const { wireNavigation } = await at('game-map/src/battle/navigation.js');
@@ -43,7 +44,6 @@ const { navigationPilot } = await at('game-map/src/battle/navigation-pilot.js');
 const { steeringPolicy } = await at('game-mode/src/tank/steering.js');
 hook.deregister();
 const { overRoad } = await at('game-map/src/battle/over-road.js');
-const { mayFord, fordSpeed } = await at('game-map/src/battle/ford.js');
 const { sceneOf, index } = await at('game-map/tools/battle-starts.mjs');
 const { tileFrame, epsg5186 } = await at('game-map/src/mapped/tile-index.js');
 const { boxOf } = await at('game-map/src/mapped/area-index.js');
@@ -95,9 +95,6 @@ wireGround({ frame, ground: () => 0 });
 wireCrumble();
 wireDecks(null, { mats });
 
-// 게임 파일에 적힌 함수는 그대로 꺼내 쓴다. 화면 모듈을 함께 읽지 않는다.
-// ruins.js 의 건물 기록 가운데 충돌이 읽는 값.
-const ruinsBox = new Function('boxOf', readFileSync(new URL('game-map/src/battle/ruins.js', root), 'utf8').match(/function turnedBox[\s\S]*?\n}\n/)[0] + 'return turnedBox;')(boxOf);
 const scenes = new Map(), fallen = new Set();
 function sceneFor(id) {
   let made = scenes.get(id);
@@ -133,7 +130,7 @@ function open(id) {
   field.tiles.set(id, tile);
   tile.houses = data.structures.buildings.map(item => {
     const move = ring => ring.map(([x, z]) => [x + ox, z + oz]), ring = move(item.ring), h = item.heightM;
-    const b = { name: item.name ?? item.id, id: item.id, key: id + '|' + item.id, item, tile, ring, holes: item.holes.map(move), box: boxOf({ ring }), ...ruinsBox(ring), baseY: item.baseY, h,
+    const b = { name: item.name ?? item.id, id: item.id, key: id + '|' + item.id, item, tile, ring, holes: item.holes.map(move), box: boxOf({ ring }), ...turnedBox(ring), baseY: item.baseY, h,
       isTall: h > 16, state: fallen.has(id + '|' + item.id) ? 'collapsing' : 'intact', pushed: 0, shake: 0, hitCooldown: 0 };
     place(b);
     return b;
@@ -171,21 +168,15 @@ const resolve = new Function('refBuildings', 'field', 'buildingsNear', 'tankRoot
 const fieldSource = readFileSync(new URL('game-map/src/battle/field.js', root), 'utf8');
 const feet = new Function('return ' + fieldSource.match(/const feet = (\[.*\]);/)[1])();
 const before = { x: 0, y: 0, z: 0, copy(p) { this.x = p.x; this.y = p.y; this.z = p.z; } };
-// 도하 규칙은 게임의 함수를 그대로 부르고, field.js 안에 있는 두 함수만 글에서 옮긴다.
-const { createFord, fordHeight, fordHold, fordPace, restFord, trackSeats, waterUnder } = await at('game-map/src/battle/ford.js');
+const ford = await at('game-map/src/battle/ford.js');
 const { supportedHeight } = await at('game-map/src/battle/bridge-route.js');
-field.supportedHeight = supportedHeight;
-const ford = field.ford = createFord();
-export const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
-field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
-field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
-new Function('field', 'tankRoot', 'mayFord', 'before', 'ford', 'under', `
-  ${fieldSource.match(/field\.tankFalls = [\s\S]*?\n  };\n/)[0].replace('late.camShake', '0, field.camShake').replace('late.steeringPolicy.pitchVel', 'field.pitch')}
-  ${fieldSource.match(/field\.limitTank = policy => {[\s\S]*?\n  };\n/)[0]}`)(field, tankRoot, mayFord, before, ford, under);
+// 물, 물가, 떨어지기는 field.js 의 한 묶음을 그대로 쓴다.
+const under = new Function('field', 'tankRoot', 'feet', 'before', 'late', 'supportedHeight', ...Object.keys(ford),
+  fieldSource.slice(fieldSource.indexOf('const ford = field.ford = createFord();'), fieldSource.indexOf('const steady = new THREE.PerspectiveCamera();')) + 'return under;')(field, tankRoot, feet, before, late, supportedHeight, ...Object.values(ford));
 field.onFall = () => {};
-const frameSource = readFileSync(new URL('game-mode/src/frame.js', root), 'utf8');
-// frame.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
-const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', frameSource.slice(frameSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), frameSource.indexOf('// Subtle grade resistance on steep uphill')));
+const stanceSource = readFileSync(new URL('game-mode/src/tank/stance.js', root), 'utf8');
+// tank/stance.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
+const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', stanceSource.slice(stanceSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), stanceSource.indexOf('// Subtle grade resistance on steep uphill')));
 field.clearRun = () => 24;
 
 export function put([x, z], yaw) {
@@ -194,7 +185,7 @@ export function put([x, z], yaw) {
   Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
   tankRoot.rotation.y = yaw;
   before.copy(tankRoot.position);
-  restFord(ford);
+  ford.restFord(field.ford);
   field.shore = -99;
   steeringPolicy.reset();
 }
@@ -202,7 +193,7 @@ export const dt = 1 / 60;
 /** 손(`hand`)이 있으면 직접 몰고, 없으면 `pilot` 이 낸 조향으로 간다. */
 export function step({ throttle, steer }) {
   field.tick++;
-  const tank = tankRoot.position, drive = steeringPolicy.update(throttle * fordPace(ford), steer, dt);
+  const tank = tankRoot.position, drive = steeringPolicy.update(throttle * field.tankSpeed(), steer, dt);
   tankRoot.rotation.y += drive.yawRate * dt;
   const sinY = Math.sin(tankRoot.rotation.y), cosY = Math.cos(tankRoot.rotation.y);
   tank.x += sinY * drive.linearVel * dt; tank.z += cosY * drive.linearVel * dt;
@@ -241,4 +232,4 @@ export async function follow(points, watch, limit) {
   }
   return false;
 }
-export { field, tankRoot, late, steeringPolicy, G, grid as roadGrid, stubs };
+export { field, tankRoot, late, under, steeringPolicy, G, grid as roadGrid, stubs };

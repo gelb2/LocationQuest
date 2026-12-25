@@ -118,7 +118,7 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 
 ## 서울 관광코스
 
-서울 탐색 지도에서 보는 걷기 코스다. 장소의 순서는 자치구가 [전국길관광정보표준데이터](https://www.data.go.kr/data/15017321/standard.do)에 공개한 순서를 따른다. 위의 등록 절차, 운영 DB, 미션과 사진 제출은 쓰지 않는다.
+서울 탐색 지도에서 보는 걷기 코스다. 장소의 순서는 자치구가 [전국길관광정보표준데이터](https://www.data.go.kr/data/15017321/standard.do)에 공개한 순서가 기본이다. 최고관리자가 운영 화면에서 바꿀 수 있다. 위의 등록 절차, 운영 DB, 미션과 사진 제출은 쓰지 않는다.
 
 | 항목 | 규칙 |
 | --- | --- |
@@ -129,8 +129,10 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 | 서는 자리 | 장소에서 가장 가까운 길이나 보도다. 건물·강 위와 끊긴 길에는 두지 않는다. 담 때문에 다른 길에 놓이면 원본 목록의 `enter`에 들어가는 자리를 적는다. |
 | 걷는 길 | [코스 길 만들기](game-map/tools/courses/build.mjs)가 서울 지도 조각의 2m 칸에서 찾는다. 보도와 산책로, 골목, 길 밖, 차도 순으로 고른다. 건물과 물은 지나지 않는다. 한 구간에서 길 밖과 차도는 각각 20m까지다. 들어갈 수 없는 땅을 지나면 `via`에 돌아갈 자리를 적는다. |
 | 만든 목록 | `node game-map/tools/courses/build.mjs`가 [화면이 쓰는 목록](game-map/src/explore/courses/courses.json)을 만든다. 장소마다 이름, 자리(`at`), 앞 장소에서 오는 길(`path`), 거리(`metres`)를 담는다. 좌표는 WGS84 소수 여섯째 자리다. 원본 목록이나 지도 조각을 바꾸면 다시 만든다. |
+| 목록 고치기 | 최고관리자가 [운영 화면](OPERATOR-SECURITY-CANON.md#지도-코스-조절)에서 코스의 순서, 이름, 소개, 공개, 기간과 코스 안 장소의 순서를 고친다. 지도는 로딩에서 한 번 받고, 받지 못하면 만든 목록을 그대로 쓴다. 저장한 뒤 지도의 장소가 바뀌었으면 그 코스는 만든 목록의 순서로 돌아간다. |
+| 순서를 바꾼 길 | `node game-map/tools/courses/links.mjs`가 코스의 모든 두 장소 사이의 길을 찾아 [서버가 쓰는 목록](src/shared/seoul-tours/links.json)에 적는다. 걷는 길과 같은 조건을 지킨다. 두 장소 사이에 `via`가 있으면 그 자리를 지난다. 만든 목록을 바꾸면 이 도구와 `node scripts/seoul-tour-list.mjs`도 다시 돌린다. |
 | 거리와 시간 | 거리는 구간의 합이다. 시간은 [코스 정책](#코스-정책)과 같이 1분에 63m로 걷고 장소마다 2분을 더해 5분 단위로 반올림한다. |
-| 모듈 | [explore/courses](game-map/src/explore/courses/)가 목록, 상태, 화면을 맡는다. 길 만들기 도구와 이 폴더는 전투와 게임 모드 코드를 가져오지 않고, 그쪽도 이 폴더를 가져오지 않는다. 지도는 여는 쪽이 넘긴 함수로만 움직인다. |
+| 모듈 | [explore/courses](game-map/src/explore/courses/)가 목록, 상태, 화면을 맡는다. 길 만들기 도구와 이 폴더는 전투와 게임 모드 코드를 가져오지 않고(운영 화면의 값은 [공용 규칙](src/shared/seoul-tours/)으로 읽는다), 그쪽도 이 폴더를 가져오지 않는다. 지도는 여는 쪽이 넘긴 함수로만 움직인다. |
 
 [시험](game-map/src/explore-courses.test.js) · [길 만들기 시험](game-map/src/explore-courses-paths.test.js) · [화면](design/UI-CANON.md#서울-관광코스-화면)
 

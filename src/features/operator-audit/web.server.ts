@@ -7,6 +7,7 @@ import { db } from '@/shared/server/postgres'
 export const auditKinds = {
   all: '전체', account: '운영자 계정', role: '권한', enrollment: '인증 앱(12월 6일 전)', place: '장소 발급', course: '코스 발급', publish: '코스 게시', archive: '초안 폐기',
   photo: '사진 판정', report: '장소 제보·수정 검수', candidate: '장소 후보 판정', feature: '장소 특징 현장 확인', member: '회원 이용 정지', access: '화면 열기', failure: '로그인 실패', sitegate: '접근 암호',
+  copy: '아르고스 문구', building: '건물',
 } as const
 export type AuditKind = keyof typeof auditKinds
 
@@ -29,6 +30,9 @@ export interface AuditRow {
 const day = /^\d{4}-\d{2}-\d{2}$/u
 const pageSize = 50
 
+/** A day of the calendar: `2026-02-30` has the right shape and is refused. */
+const realDay = (value: string) => day.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
+
 function seoulDay(value: string, after = 0) {
   const time = new Date(`${value}T00:00:00+09:00`).getTime()
   if (Number.isNaN(time)) throw new HttpError(400, 'INVALID_AUDIT_FILTER')
@@ -41,7 +45,7 @@ export function readAuditFilter(get: (name: string) => string | null | undefined
   const filter = { kind: (value('kind') || 'all') as AuditKind, who: value('who'), target: value('target'), from: value('from'),
     until: value('until'), before: value('before') }
   if (!Object.hasOwn(auditKinds, filter.kind) || filter.who.length > 36 || filter.target.length > 80 ||
-      (filter.from && !day.test(filter.from)) || (filter.until && !day.test(filter.until)) || filter.before.length > 120 ||
+      (filter.from && !realDay(filter.from)) || (filter.until && !realDay(filter.until)) || filter.before.length > 120 ||
       (filter.before && !/^[^|]+\|[a-z]+:[0-9a-f:-]+$/u.test(filter.before))) throw new HttpError(400, 'INVALID_AUDIT_FILTER')
   return filter
 }

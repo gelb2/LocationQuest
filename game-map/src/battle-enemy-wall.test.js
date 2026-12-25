@@ -15,7 +15,7 @@ const stub = 'data:text/javascript,' + encodeURIComponent(`
 const { field, late, tankRoot, enemies } = await import(stub);
 const hook = registerHooks({
   resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/battle/roads.js') && (id.includes('game-mode/src/') || id === './scene.js')) return { shortCircuit: true, url: stub };
+    if (/\/battle\/roads(\/[\w-]+)?\.js$/.test(context.parentURL) && (id.includes('game-mode/src/') || id.endsWith('/scene.js'))) return { shortCircuit: true, url: stub };
     return next(id, context);
   },
 });
