@@ -68,6 +68,14 @@ test('멈춤 단추를 누르면 전투 시계가 서고 다시 누르면 멈춘
   assert.ok(Math.abs(run(1) - before - 1 / 60) < 1e-9, '멈춘 시간이 한꺼번에 흘렀다');
 });
 
+test('시각이 거꾸로 가도 전투의 한 걸음은 음수가 되지 않는다', () => {
+  const clock = frameClock();
+  assert.equal(clock.step(9000, false), 0);
+  assert.equal(clock.step(7000, false), 0);
+  assert.ok(Math.abs(clock.step(7016, false) - .016) < 1e-9);
+  assert.equal(clock.step(9000, false), .05);
+});
+
 test('Esc로 멈추고 Esc로 잇는다. 초점을 잃거나 바깥을 눌러도 멈춘 채다', t => {
   const { page, key, paused, menu } = surface(t);
   key('Escape');
