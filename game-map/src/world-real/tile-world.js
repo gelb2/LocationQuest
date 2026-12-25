@@ -29,9 +29,6 @@ import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { emptySettings, loadBuildingSettings, partsHash, publishedBuildingTiles, publishedSettings } from '../mapped/building-settings.js';
-import { signOf } from './factory/baked.js';
-import { openTileModels } from './tile-models.js';
-import { smallParts } from './small-attributes.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
@@ -113,6 +110,7 @@ import { ownModels } from './street-buildings/own-models.js';
 import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
 import { modelledIds, tileModules } from './tile-modules.js';
+import { loadPartModels } from './tile-part-models.js';
 import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
 
@@ -577,36 +575,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (battle) tile.partIds = partIds;
     const wanted = data.structures.buildings.filter(item => partsHash(item.settings) && !battle?.fallen.get(tile.id)?.has(item.id));
     if (wanted.length) {
-      // The files come together; the models are built one after another, giving the page a turn every few milliseconds.
-      // The build has made most of them already (tools/bake-landmarks.mjs): those are read as they are. One whose values differ here (an editor's draft, the summit survey) is made on the spot.
-      const contextOf = item => ({ outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors });
-      yield (async () => {
-        const ready = openTileModels(tile, await settings.meshes(tile.id));
-        if (tile.controller.signal.aborted) return;
-        const files = wanted.map(item => {
-          const hash = partsHash(item.settings), open = ready?.(item.id, signOf(hash, contextOf(item)));
-          return open ? { open } : settings.model(hash).then(json => ({ json }), error => ({ error }));
-        });
-        let since = performance.now();
-        for (const [index, item] of wanted.entries()) {
-          const key = item.sourceId ?? item.id, { open, json, error } = await files[index];
-          if (tile.state === 'gone') return;
-          try {
-            if (error) throw error;
-            const made = open ? open() : partsModel(json, contextOf(item));
-            if (!open) smallParts(made.parts);
-            tile.partModels.push({ item, made });
-            replaced.add(item.id);
-            partIds.add(item.id);
-            tile.use.model(key, 'parts:' + partsHash(item.settings), { triangles: made.triangles });
-          } catch (failure) {
-            console.error(failure);
-            tile.use.fallback(key, 'parts');
-          }
-          if (performance.now() - since > 8) { await new Promise(resolve => setTimeout(resolve, 0)); since = performance.now(); }
-        }
-        ready?.close();
-      })();
+      yield loadPartModels(tile, wanted, { settings, stand(id) { replaced.add(id); partIds.add(id); } });
       if (tile.state === 'gone') return;
     }
     // 전투에서 무너진 건물은 조각을 다시 지을 때 짓지 않는다.
