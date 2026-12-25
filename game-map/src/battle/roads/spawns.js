@@ -28,7 +28,8 @@ export function waveSpawns({ nets, waves, spots, liveCount }) {
   function calledCount() { let n = 0; for (const e of enemies) if (e.alive && e.called) n++; return n; }
   /** 다음에 나올 적 하나의 자리를 잡는다. */
   function prepare() {
-    if (!nets.ready() || !field.tour.fight && !requested || document.body.hasAttribute('data-battle-lab')) return;
+    if (!nets.ready()) return field.readyLand?.(tankRoot.position);
+    if (!field.tour.fight && !requested || document.body.hasAttribute('data-battle-lab')) return;
     const roster = waves.upcoming(), { x, z } = tankRoot.position, heading = field.travelYaw(), auto = !field.driven();
     if (pack?.roster !== roster) {
       const slots = roster.map(({ kind, spec }, i) => {
@@ -43,7 +44,8 @@ export function waveSpawns({ nets, waves, spots, liveCount }) {
       for (const slot of pack.slots) if (!slot.done && slot.reason !== 'model') { slot.checked = false; slot.spot = undefined; }
     }
     const slot = nextSpawnSlot(pack, field.unitAvailability);
-    if (!slot) return;
+    // 자리를 찾지 않는 프레임에는 다음 시야선이 지날 땅을 미리 재 둔다.
+    if (!slot) return field.readyLand?.(tankRoot.position);
     slot.checked = true;
     slot.spot = undefined;
     slot.reason = field.unitAvailability?.(slot.spec);
