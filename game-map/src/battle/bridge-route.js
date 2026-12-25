@@ -17,10 +17,10 @@ export function sampleLeg(path) {
   return points;
 }
 
-// 다리 가장자리에 걸친 한 접점이 물 밑이나 아래 차로의 높이를 읽어도
-// 나머지 접점이 받치는 상판을 기준으로 기울기를 잰다.
+// 다리와 고가의 가장자리에 걸친 한 접점이 물 밑이나 아래 차로의 높이를 읽어도 전차 가운데가 선 상판 `span` 을 기준으로 높이와 기울기를 잰다.
+// 가운데가 상판을 벗어나거나 상판이 무너지면 `span` 이 없어 읽은 높이 그대로다.
 export function supportedHeight(span, x, z, sample, seat) {
-  if (!span?.lasting || sample >= seat - 1.2) return sample;
+  if (!span || sample >= seat - 1.2) return sample;
   return span.topAt ? span.topAt(x, z) : span.deckY;
 }
 

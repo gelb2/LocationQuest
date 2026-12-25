@@ -8,13 +8,13 @@ import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js
 import { cityGraph, cityRoute, overRing } from './battle/navigation-graph.js';
 import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, sunkRing, supportedHeight } from './battle/bridge-route.js';
 
-test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울지 않는다', () => {
+test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울거나 떨어지지 않는다', () => {
   const slope = { lasting: true, topAt: (_x, z) => 26 + .05 * z };
   assert.equal(supportedHeight(slope, 0, 4, 23, 26), 26.2);
   assert.equal(supportedHeight(slope, 0, 4, 26.4, 26), 26.4);
   assert.equal(supportedHeight({ lasting: true, deckY: 20 }, 0, 0, 0, 20), 20);
   assert.equal(supportedHeight(undefined, 0, 0, 0, 20), 0);
-  assert.equal(supportedHeight({ lasting: false }, 0, 0, 0, 20), 0);
+  assert.equal(supportedHeight({ lasting: false, deckY: 20 }, 0, 0, 0, 20), 20);
 });
 
 test('도로망의 긴 직선 중간에서 실제 상판 폭을 따라가고 원래 경유지는 유지한다', () => {
