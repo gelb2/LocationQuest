@@ -21,12 +21,21 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
     }
     world.film.resize(Boolean(mode()?.now));
   }
+  function settle() {
+    if (!late) return;
+    late = false;
+    resize();
+  }
   // 탐색에서 느려지면 효과만 차례로 낮춘다. 해상도는 그대로다.
   const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => on => { world.lower(step, on); late = true; gate.mark(); }));
   return {
     resize,
     /** 모드를 얹거나 내렸다. 다음 그림을 그리기 직전에 크기를 다시 재고, 모드가 그리는 동안에는 낮춘 효과를 되돌린다. */
     modeChanged(on) { late = true; budget.lift(on); },
+    /** 화면의 크기가 바뀌었다. 크기를 바꾸면 캔버스가 비므로 다음 그림을 그리기 직전에 바꾼다. */
+    sized() { late = true; gate.mark(); },
+    /** 미뤄 둔 크기를 맞춘다. 비행과 하강은 그리기 전에 부른다. */
+    settle,
     /** 준비하느라 늦은 프레임은 느린 기기로 세지 않는다. */
     hold: budget.hold,
     get last() { return last; },
@@ -34,7 +43,7 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
     get explored() { return explored; },
     /** `marks`는 길·표지·핀, `casting`은 그림자 한 칸을 새로 그릴 차례인지다. */
     draw(now, marks, casting) {
-      if (late) { late = false; resize(); }
+      settle();
       const session = mode()?.now, { route, beacon } = marks;
       explored ||= !session;
       const camera = session?.camera ?? cameras.camera, target = session?.target ?? cameras.target;

@@ -40,6 +40,7 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
     redraw() { picture.draw(picture.last || 0, marks, casting); },
     frame(now) {
       if (gate.suspended || flight.submitting) return;
+      if (mode()?.over || flight.now) picture.settle();
       if (mode()?.over) return mode().over.frame(now);
       if (flight.now) return flight.frame(now);
       const session = mode()?.now;

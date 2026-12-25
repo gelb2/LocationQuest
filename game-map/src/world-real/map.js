@@ -172,7 +172,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       addEventListener(kind, land, { capture: true, passive: true });
       lifetime.defer(() => removeEventListener(kind, land, { capture: true }));
     }
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(picture.sized);
     lifetime.defer(() => observer.disconnect());
     observer.observe(stage);
     lifetime.defer(runFrames(frames.frame, undefined, undefined, undefined, (error, retry) => {
