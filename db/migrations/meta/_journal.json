@@ -491,6 +491,13 @@
       "when": 1798131565545,
       "tag": "070_map_course",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798170509234,
+      "tag": "071_building_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -192,7 +192,19 @@ test('건물키', () => {
   assert.equal(isBuildingKey('gis_buildings/123'), false);
   assert.equal(isBuildingKey('osm/way/1/../2'), false);
   assert.deepEqual(parseBuildingKey('osm/way/123'), { source: 'osm/way', id: '123' });
+  assert.equal(isBuildingKey('ngii/B0010000000LTF5R1'), true);
+  assert.equal(isBuildingKey('ngii/row965028'), true);
+  assert.equal(isBuildingKey('ngii/866'), false, '도로 도형의 번호는 건물이 아니다');
+  assert.equal(isBuildingKey('ngii/B0010000000ltf5r1'), false);
+  assert.deepEqual(parseBuildingKey('ngii/row965028'), { source: 'ngii', id: 'row965028' });
   assert.equal(parseBuildingKey('x'), null);
+});
+
+test('DB는 건물 번호를 화면·서버와 같은 식으로 검사한다', () => {
+  const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+  const [, sql] = read('../../../db/migrations/071_building_keys.sql').match(/p_key ~ '([^']+)'/);
+  const [, code] = read('./contract.mjs').match(/const BUILDING_KEY = \/(.+)\/;/);
+  assert.equal(sql, code.replaceAll('\\/', '/'));
 });
 
 test('외벽 목록 50종', () => {
