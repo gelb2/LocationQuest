@@ -113,7 +113,7 @@ const collections = {
   'battle/unit-warm': 'objects casters compiled', 'battle/units': 'compiled',
   'audio/index': 'this._demoTimers this._passes', 'audio/library': 'this._effects this._fading',
   'enemies/factory/prepared': 'group.users', 'enemies/factory/skin': 'once',
-  'input/mode': 'listeners', 'world/buildings': 'prepared',
+  'input/mode': 'listeners', arrivals: 'listeners', 'world/buildings': 'prepared',
 };
 const storage = {
   'battle/argos-run': 'argosRun argosRun/save',

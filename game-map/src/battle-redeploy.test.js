@@ -210,7 +210,7 @@ function faraway(t, delay, seconds) {
   const pump = () => { for (const letter of mail.splice(0)) if (letter.due <= field.clock) worker.onmessage(letter); else mail.push(letter); };
   field.stats = { retired: 0, noSpawn: 0 };
   tankRoot.position.x = 0;
-  wireRoads({ frame: { half: 480 } }, worker, 1, () => worker);
+  wireRoads({ frame: { half: 480 } }, worker, { wave: 1 }, () => worker);
   field.refreshRoads(); pump();
   assert.ok(field.roadsReady());
   tankRoot.position.x = 3000; field.tiles.get(0).offset = [3000, 0];

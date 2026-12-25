@@ -1,4 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { arrived, expecting } from '../../../game-mode/src/arrivals.js';
 import { pictureRatio } from '../world-real/picture-size.js';
 import { loadDongs } from './navigation-dongs.js';
 
@@ -18,6 +19,7 @@ function open(base, url) {
   function connect() {
     const source = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
     source.onmessage = ({ data }) => {
+      if (data.arrived) { for (const job of pending.values()) job.wait(); arrived(); return; }
       const job = pending.get(data.id);
       if (!job) {
         data.map?.image.close();
@@ -34,18 +36,22 @@ function open(base, url) {
     return source;
   }
   function request(fields) {
-    return new Promise((resolve, reject) => {
+    return expecting(new Promise((resolve, reject) => {
       controller.signal.throwIfAborted();
       worker ??= connect();
       const id = ++next;
-      const timer = setTimeout(() => fail(new Error('도로망 응답 시간이 지났습니다.')), 45000);
+      let timer;
+      // 도로망이 오고 있으면 다시 센다.
+      const wait = () => { clearTimeout(timer); timer = setTimeout(() => fail(new Error('도로망 응답 시간이 지났습니다.')), 45000); };
+      wait();
       pending.set(id, {
+        wait,
         resolve(value) { clearTimeout(timer); resolve(value); },
         reject(reason) { clearTimeout(timer); reject(reason); },
       });
       try { worker.postMessage({ ...fields, id, url }); }
       catch (error) { fail(error); }
-    });
+    }));
   }
   return {
     users: 0,
