@@ -44,9 +44,9 @@
 지도 · 숨은 크기 | 0 e3b0c44298fc 
 지도 · 닫기 | 6 086757af9924 dialog.argos-operation 닫음 / 결과 undefined
 이어서 · 미리 그림 | 461 7c34d35d6a51 small 글 "안암 → 회기 → 성수동 → 강남 테헤란로 → 이태원 → 삼청동 → 신촌 → 홍대·대흥 → 마곡 → 한강공원 → 신림동" / span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false
-이어서 · 엶 | 180 89c69d7b22e4 small 글 "신림동" / dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / 시계 켬 100
-이어서 · 답 | 9 928c4498678e span 글 "4.9km · 5곳" / span 글 "10.3km · 12곳" / span 글 "1.8km · 1곳" / button disabled = false
-이어서 · 이어서 | 26 b0e877aba197 span 글 "계산 중" / small 글 "을지로3가 → 경유지 → 신림동" / button disabled = true / div 글 "> 출발점 설정: 홍대"
+이어서 · 엶 | 180 b2ec43826a43 small 글 "신림동" / dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / 시계 켬 100
+이어서 · 답 | 4 d1530ed581a4 span 글 "3.3km · 3곳" / span 글 "4.9km · 5곳" / span 글 "10.3km · 12곳" / span 글 "1.8km · 1곳"
+이어서 · 이어서 | 26 d35619e900fd small 글 "을지로3가 → 안암 → 회기 → 성수동 → 강남 테헤란로 → 이태원 → 삼청동 → 신촌 → 마곡 → 한강공원 → 신림동" / span 글 "계산 중" / small 글 "을지로3가 → 경유지 → 신림동" / div 글 "> 출발점 설정: 홍대"
 이어서 · 답 | 12 d8de74355434 span 글 "3.3km · 3곳" / div 글 "> 출발점 설정: 홍대" / div 글 "> 경로 선택: 홍대 → 을지로3가 → 경유지 → 신림동 (3.3km)" / button disabled = false
 이어서 · 하나 더 | 10 0e0ef72ddeaa span 글 "계산 중" / small 글 "을지로3가 → 경유지 → 안암 → 신림동" / button disabled = true / div 글 "> 출발점 설정: 홍대"
 이어서 · 답 | 8 c21f17776a5d span 글 "4.1km · 4곳" / button disabled = false / div 글 "> 출발점 설정: 홍대" / div 글 "> 경로 선택: 홍대 → 을지로3가 → 경유지 → 안암 → 신림동 (4.1km)"
@@ -84,11 +84,11 @@
 답이 닫은 뒤 · 닫기 | 6 086757af9924 dialog.argos-operation 닫음 / 결과 undefined
 답이 닫은 뒤 · 늦은 답 | 0 e3b0c44298fc 
 지금 자리에서 자동 · 미리 그림 | 458 c5e05ea1a222 small 글 "안암 → 회기 → 성수동 → 강남 테헤란로 → 이태원 → 삼청동 → 신촌 → 홍대·대흥 → 마곡 → 한강공원 → 신림동" / span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false
-지금 자리에서 자동 · 엶 | 177 4327c4c3094a small 글 "신림동" / dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / 시계 켬 100
-지금 자리에서 자동 · 답 | 9 928c4498678e span 글 "4.9km · 5곳" / span 글 "10.3km · 12곳" / span 글 "1.8km · 1곳" / button disabled = false
+지금 자리에서 자동 · 엶 | 177 07a1370e11bc small 글 "신림동" / dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / 시계 켬 100
+지금 자리에서 자동 · 답 | 4 d1530ed581a4 span 글 "3.3km · 3곳" / span 글 "4.9km · 5곳" / span 글 "10.3km · 12곳" / span 글 "1.8km · 1곳"
 지금 자리에서 자동 · 10초 | 9 43af21aefc96 시계 끔 / div 글 "> 입력 없음. 자율 경로로 출발." / dialog.argos-operation 닫음 / 결과 {fresh:false,automatic:true,origin:{id:euljiro_3ga,at:[-11032.1248,-824.6435],name:을지로3가},plan:middle,stops:[sinchon_yonsei_univ,hongdae_daeheung,han_river_park,sillim_dong],names:[신촌,홍대·대흥,한강
 지금 자리에 길 없음 · 미리 그림 | 458 c5e05ea1a222 small 글 "안암 → 회기 → 성수동 → 강남 테헤란로 → 이태원 → 삼청동 → 신촌 → 홍대·대흥 → 마곡 → 한강공원 → 신림동" / span 글 "1.8km · 1곳" / small 글 "신림동" / button disabled = false
-지금 자리에 길 없음 · 엶 | 177 4327c4c3094a small 글 "신림동" / dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / 시계 켬 100
+지금 자리에 길 없음 · 엶 | 177 07a1370e11bc small 글 "신림동" / dialog.argos-operation 펼침 / div 글 "> 조작 입력 대기… 10" / 시계 켬 100
 지금 자리에 길 없음 · 끊긴 답 | 7 742d4b7e96fb span 글 "경로 없음" / span 글 "경로 없음" / span 글 "경로 없음" / span 글 "경로 없음"
 지금 자리에 길 없음 · 시계 | 0 e3b0c44298fc 
 지금 자리에 길 없음 · 닫힘 | 6 086757af9924 dialog.argos-operation 닫음 / 결과 undefined
