@@ -140,6 +140,20 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
   assert.equal(look(tank, Math.PI)[0], false);
 });
 
+test('모형을 아직 만들지 않은 묶음은 어느 시점에서도 그리지 않는다', () => {
+  const group = new THREE.Group(), far = [new THREE.Matrix4().setPosition(5000, 0, 0)];
+  crowd(group, () => new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Wall letters' }), far, { range: [0, 62] });
+  crowd(group, () => new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Bus stops' }), [new THREE.Matrix4()], { range: [0, 62] });
+  const details = makeDetailRange(group, { kept() {} }), above = new THREE.OrthographicCamera(), eye = new THREE.PerspectiveCamera(), tank = new THREE.Vector3();
+  const empty = () => group.children.filter(({ visible, geometry }) => visible && !geometry.attributes.position).length;
+  assert.equal(empty(), 0, '붙인 직후');
+  above.zoom = 4;
+  for (const [name, camera, at] of [['위에서', above], ['탐색', eye], ['전투', eye, tank], ['다시 위에서', above]]) {
+    for (let i = 0; i < 3; i++) { details.update(camera, tank, at, i / 60); assert.equal(empty(), 0, name); }
+  }
+  assert.ok(group.children[1].geometry.attributes.position, '둘레에 있는 모형은 만든다');
+});
+
 test('이름판 그림을 그리다 떠나면 그리던 캔버스를 비운다', t => {
   const canvases = [], context = { setTransform() {}, clearRect() {}, fillRect() {} };
   globalThis.document = { createElement: () => { const canvas = { width: 0, height: 0, getContext: () => context }; canvases.push(canvas); return canvas; } };
