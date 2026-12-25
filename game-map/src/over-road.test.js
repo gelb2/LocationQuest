@@ -30,6 +30,7 @@ test('왕십리역과 건대입구역은 밑의 길에서 5m 이상 떠서 서�
     assert.ok(under > 0, name);
     assert.ok(station.heightM >= 3, name);
     assert.ok(station.posts.length >= 8, `${name} 기둥 ${station.posts.length}`);
+    assert.equal(station.settings.facade.base, null, `${name}의 창을 기단이 가린다`);
     for (const [x, , z] of station.posts) for (const road of data.mobility.roads) if (road.widthM >= 9 && road.role !== 'footway') for (const line of road.centerlines ?? []) for (const [a, b] of line) assert.ok(Math.hypot(a - x, b - z) > road.widthM / 2, `${name} 기둥이 차도에 섰다`);
   }
 });

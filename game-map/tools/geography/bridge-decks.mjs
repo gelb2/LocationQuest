@@ -42,6 +42,8 @@ for (const id of Object.keys(index.tiles)) {
   const made = new URL(`../../src/world-real/viaducts/${id}.json`, import.meta.url);
   if (existsSync(made)) withViaducts(data, JSON.parse(readFileSync(made)));
   withTunnels(data, paving[id], tunnels[id]);
+  // 762조각을 한꺼번에 쥔다. 상판과 길 높이에 쓰지 않는 건물·나무·가로 시설을 버리지 않으면 4GB를 쓴다. 땅 높이를 바꾸는 건물은 경기광주 터미널 하나이고 서울 조각에는 없다.
+  data.structures = { buildings: [] }; data.vegetation = { trees: [] }; data.street = { roadSurfaces: data.street.roadSurfaces };
   const [east, south] = id.split('_').map(Number), out = ([x, z]) => [x + (east + .5) * size, z + (south + .5) * size];
   const tile = { id, out, data, own: { drop: [], level: {}, ramps: [], banks: [], dips: [] } };
   tile.decks = data.mobility.bridges.filter(deck => !deck.stones).map(deck => {

@@ -4,6 +4,7 @@ import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from '../dec
 import { FAMILY_VARIANTS, facadeCandidates, neighbourVote } from '../facade.mjs';
 import { shapeCache, touchesRect } from '../tile.mjs';
 import { checkSettings, FACADE_PRESETS } from '../shared.mjs';
+import { isPavilion, woodenZones } from '../heritage.mjs';
 import { roofColorOf } from '../roofcolor.mjs';
 
 const RING = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]];
@@ -269,17 +270,66 @@ test('놀이시설 구역 판정: 박물관·미술관 면은 놀이시설이 �
   assert.equal(v([{ kind: 'leisure=miniature_golf', name: null }]), 'amusement');
 });
 
-test('지붕 색: 사진에서 잰 색이 먼저, 없으면 구역 비율, OSM 색은 그대로', () => {
+test('지붕 색: 사진에서 잰 색이 먼저, 다음 OSM에 적힌 색, 없으면 구역 비율', () => {
   const measured = decide(entry(), { roofColor: { rgb: '#c8c4bc', measured: true } });
   assert.equal(measured.settings.roof.color, '#c8c4bc');
   assert.equal(measured.why.roofColor, 'aerial');
   const share = decide(entry(), { roofColor: { rgb: '#eeeeee', measured: false, subtype: '흰색' } });
   assert.equal(share.settings.roof.color, '#eeeeee');
   assert.equal(share.why.roofColor, 'aerial-share:흰색');
-  const osm = decide(entry({ colours: { wall: null, wallMaterial: null, roof: '#336699' } }), { roofColor: { rgb: '#c8c4bc', measured: true } });
-  assert.equal(osm.settings.roof.color, '#336699');
+  const written = entry({ colours: { wall: null, wallMaterial: null, roof: '#336699' } });
+  assert.equal(decide(written, { roofColor: { rgb: '#c8c4bc', measured: true } }).settings.roof.color, '#c8c4bc');
+  assert.equal(decide(written, { roofColor: { rgb: '#eeeeee', measured: false, subtype: '흰색' } }).settings.roof.color, '#336699');
   const none = decide(entry());
   assert.notEqual(none.why.roofColor, 'aerial');
+});
+
+test('관광 명소(tourism=attraction) 안의 건물은 놀이시설이 아니다: 궁궐과 시장에 놀이시설 색을 칠하지 않는다', () => {
+  const inside = (name, over = {}) => entry({ use: { use: '문화및집회시설', seen: [] }, x: { ring: [RING], groundShops: [], venue: [{ kind: 'tourism=attraction', name }] }, ...over });
+  for (const name of ['경복궁', '종묘', '남대문시장']) assert.equal(readFacts('k', inside(name)).sub, null);
+  const out = decide(inside('경복궁'), { roofColor: { rgb: '#424d51', measured: true } });
+  assert.deepEqual([out.settings.roof.color, out.why.roofColor, out.why.amusement], ['#424d51', 'aerial', undefined]);
+  assert.equal(readFacts('k', inside('어린이 놀이동산')).sub, 'amusement'); // 이름이 놀이시설이면 그대로 놀이시설이다
+});
+
+test('전각 구역: 목구조가 다수인 문화재 구역에서 지붕 자료가 없는 건물은 기와 맞배지붕이고 옥상 물건이 없다', () => {
+  const zone = [[[[0, 0], [200, 0], [200, 200], [0, 200], [0, 0]], []]];
+  const none = { use: null, material: null, from: null };
+  const blank = (over = {}) => entry({ use: { use: null, seen: [] }, structure: { use: null, text: null, seen: [] }, floors: { use: 1 }, roof: none, id: { pnu: null, areaM2: 180, center: [100, 100] }, ...over });
+  const of = (use) => blank({ structure: { use, text: null, seen: [] } });
+  const wood = of('일반목구조'), brick = of('벽돌구조');
+  assert.equal(woodenZones([zone], [wood, wood, wood, wood, brick, blank()]).length, 1);
+  assert.equal(woodenZones([zone], [wood, wood, wood, brick, brick]).length, 0); // 대학·산성처럼 목구조가 다수가 아닌 구역
+  assert.equal(woodenZones([zone], [wood, wood]).length, 0);
+  const tags = new Map([['osm/way/1', { building: 'yes', amenity: 'toilets' }], ['osm/way/2', { building: 'warehouse' }], ['osm/way/3', { building: 'gatehouse' }]]);
+  const pavilion = (e, key = 'k') => isPavilion(key, e, [zone], tags);
+  assert.equal(pavilion(blank()), true);
+  assert.equal(pavilion(wood), true);
+  assert.equal(pavilion(blank(), 'osm/way/3'), true);
+  assert.equal(pavilion(brick), false);
+  assert.equal(pavilion({ ...wood, floors: { use: 3 } }), false);
+  assert.equal(pavilion(blank(), 'osm/way/1'), false);
+  assert.equal(pavilion(blank(), 'osm/way/2'), false);
+  assert.equal(pavilion(blank({ use: { use: '창고시설', seen: [] } })), false);
+  assert.equal(pavilion(blank({ name: { use: '창덕궁관리소', seen: [] } })), false);
+  assert.equal(pavilion(blank({ floors: { use: 4 } })), false);
+  assert.equal(pavilion(blank({ id: { pnu: null, areaM2: 180, center: [300, 100] } })), false);
+  const out = decide(blank(), { pavilion: true });
+  assert.deepEqual([out.settings.roof.shape, out.settings.roof.material, out.settings.roof.props, out.why.roof], ['gable', 'tile', [], 'r10']);
+  assert.equal(decide(blank({ roof: { use: 'flat', material: 'concrete', from: 'r' } }), { pavilion: true }).settings.roof.shape, 'flat'); // 적힌 자료가 먼저다
+  assert.equal(decide(blank({ roof: { use: 'gabled', material: null, from: 'o' } }), { pavilion: true }).settings.roof.material, 'tile');
+  assert.equal(decide(blank()).settings.roof.shape, 'flat');
+});
+
+test('지붕 색: OSM의 색 이름과 채도가 끝까지 찬 값은 칠하지 않는다', () => {
+  const roofed = roof => entry({ colours: { wall: null, wallMaterial: null, roof } });
+  for (const label of ['blue', 'red', 'green', 'brown', '#0000FF', '#00CC99']) {
+    const photo = decide(roofed(label), { roofColor: { rgb: '#3a5f8a', measured: true } });
+    assert.deepEqual([photo.settings.roof.color, photo.why.roofColor], ['#3a5f8a', 'aerial'], label); // 실제로 파란 금속 지붕은 사진에서 잰 파랑으로 남는다
+    const share = decide(roofed(label), { roofColor: { rgb: '#6f8a7a', measured: false, subtype: '녹색 방수' } });
+    assert.equal(share.why.roofColor, 'aerial-share:녹색 방수', label);
+    assert.deepEqual(decide(roofed(label)).settings.roof, decide(roofed(null)).settings.roof, label);
+  }
 });
 
 test('지붕 색 찾기: 가까운 영상 값을 건물에 붙이고, 없으면 구역 비율대로 나눈다', () => {

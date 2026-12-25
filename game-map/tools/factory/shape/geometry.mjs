@@ -73,3 +73,13 @@ export function distanceToPolygon(point, ring) {
   }
   return inside ? 0 : best;
 }
+
+/** 점이 닫힌 윤곽 안에 있는가. */
+export function pointInRing(p, ring) {
+  let inside = false;
+  for (let i = 1; i < ring.length; i += 1) {
+    const [x0, y0] = ring[i - 1], [x1, y1] = ring[i];
+    if ((y0 > p[1]) !== (y1 > p[1]) && p[0] < ((x1 - x0) * (p[1] - y0)) / (y1 - y0) + x0) inside = !inside;
+  }
+  return inside;
+}

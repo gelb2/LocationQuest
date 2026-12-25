@@ -36,7 +36,7 @@ export function streetAvoid() {
     }
     if (!moved) return false;
     const there = field.cellOf(x + ox, z + oz);
-    for (let i = 0; i < there.length; i++) if (!there[i].isDeck && field.gap(there[i], x + ox, z + oz) < .3) { out[0] = 1e6; out[1] = 0; out[2] = 0; break; }
+    for (let i = 0; i < there.length; i++) if (!there[i].isDeck && !there[i].over && field.gap(there[i], x + ox, z + oz) < .3) { out[0] = 1e6; out[1] = 0; out[2] = 0; break; }
     return true;
   };
   function reset() { obstacles.clear(); heavies.length = 0; }
