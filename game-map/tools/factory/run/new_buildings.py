@@ -31,6 +31,7 @@ SAME = .5            # 두 윤곽의 겹침(교집합 ÷ 합집합)이 이보다
 THIN = .45           # 대장 연면적이 윤곽 넓이 × 층수의 이 몫보다 작으면 윤곽 전체가 그 층수로 선 건물이 아니다(낮은 기단 위의 탑, 다른 동의 줄)
 INSET, SPOT = 1.5, 4  # 벽에서 1.5m 안쪽이 4㎡ 넘게 닿으면 겹친 것이다. 그보다 작으면 자료마다 다른 윤곽 오차다(new_buildings_check.py와 같은 값)
 FULL = .8, 1.2       # 지금 선 도형의 값만 올릴 때는 연면적이 윤곽 넓이 × 층수와 맞아야 한다
+TOWER = 15  # 이 층수부터 고층
 WAITS = .3           # 옛 도형의 이 몫 넘게 지금 다른 건물이 서 있으면 그 자리는 그 건물을 기다린다
 SKIP = {"roof", "no", "construction", "demolished", "carport", "canopy"}
 DRIVEN = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link", "service", "track"}
@@ -156,7 +157,10 @@ def candidates(job):
         cover, best = sum(c for *_, c in over) / g.area, max((iou(s, g) for _, _, s, _ in over), default=0)
         top = max((floors_of(b) for b, _, s, c in over if c >= .25 * g.area or (c >= .5 * s.area and c >= .1 * g.area)), default=0)
         said = max([q["floors"] for q in members] + [round((q["tall"] or 0) / 3.3) for q in members])
-        if 0 < said < 3 or best >= SAME and top >= .95 * said and said:
+        if best >= SAME and top >= .95 * said and said:
+            continue
+        # 1·2층은 고층 단지에 딸린 상가와 부속 건물만 본다. 새 고층과 같은 필지인지는 고를 때 가른다.
+        if 0 < said < 3 and not any(wide[i]["floors"] >= TOWER for i in wide_tree.query(g.buffer(300))):
             continue
         near, mine = [], {q["key"] for q in members}
         for i in tree.query(g.buffer(120)):
@@ -185,6 +189,10 @@ def one_each(found):
         if ngii[i]:
             continue
         met = [(shapes[j].intersection(shapes[i]).area, j) for j in tree.query(shapes[i], predicate="intersects") if ngii[j]]
+        # 수치지도에 1·2층만 적힌 자리에 OSM이 더 높은 건물을 그렸으면 다시 짓기 전의 윤곽이다. 낮은 쪽을 뺀다.
+        low = {j for _, j in met if found[j]["said"] < 3 <= q["said"] and shapes[j].intersection(shapes[i].buffer(-INSET)).area > SPOT}
+        gone |= low
+        met = [(cut, j) for cut, j in met if j not in low]
         if any(shapes[j].intersection(shapes[i].buffer(-INSET)).area > SPOT for _, j in met):
             gone.add(i)
         met = [(cut, j) for cut, j in met if cut > .5 * min(shapes[i].area, shapes[j].area)]
@@ -261,6 +269,24 @@ def registered(b, rows, year):
     return False
 
 
+def kin(a, b):
+    """두 이름이 같은 단지를 말하는지. 빈칸을 빼고 앞 네 글자 넘게 같거나 짧은 쪽이 통째로 들어 있으면 같다. "101동"처럼 동 번호뿐인 이름은 말해 주는 것이 없다."""
+    a, b = ("".join(re.sub(r"(제?\d+동|아파트|\(.*?\)|\s)", "", n or "")) for n in (a, b))
+    return min(len(a), len(b)) >= 3 and (a in b or b in a or a[:4] == b[:4] and len(a) > 3)
+
+
+def cleared(q, gone):
+    """옆 동이 뺀 옛 도형을 둘레에서 지우고, 이 자리에 선 건물을 다시 잰다. 지울 것이 없으면 None."""
+    near = [b for b in q["near"] if b["key"] not in gone]
+    if len(near) == len(q["near"]):
+        return None
+    g = shapely.from_wkb(q["g"])
+    over = [(b, s, s.intersection(g).area) for b in near for s in [shapely.from_wkb(b["g"])]]
+    over = [(b, s, cut) for b, s, cut in over if cut > .02 * g.area or cut > .5 * s.area > .5]
+    return {**q, "near": near, "cover": round(sum(cut for *_, cut in over) / g.area, 2), "best": round(max((iou(s, g) for _, s, _ in over), default=0), 2),
+            "top": round(max((floors_of(b) for b, s, cut in over if cut >= .25 * g.area or (cut >= .5 * s.area and cut >= .1 * g.area)), default=0), 1)}
+
+
 def replaced(q, g, tall, year, yard, standing, rows=()):
     """새 건물이 서면 뺄 옛 도형, 남는 도형과 겹치는 넓이, 벽 안쪽이 남는 도형과 닿는지. `yard`는 새 건물이 선 필지, `rows`는 그 필지의 대장이다."""
     gone, clash, inner = [], 0, g.buffer(-INSET)
@@ -273,7 +299,11 @@ def replaced(q, g, tall, year, yard, standing, rows=()):
         shifted = b["same"] < .3 and b["far"] < 30 and .7 < (b["heightM"] or 0) / tall < 1.4 and .6 < s.area / q["area"] < 1.6 and q["cover"] < .3
         # 새 건물과 닿지 않고 지금 자료에 다른 건물이 선 자리는, 그 건물을 세울 때까지 옛 도형을 둔다. 빼면 빈 땅이 된다.
         waits = b["seen"] >= WAITS and s.intersection(inner).area <= SPOT
-        if b["key"] in fixed or waits:
+        # 층수도 높이도 없는 OSM 윤곽은 공사 중에 그려 둔 같은 건물이다. 자료에 남아 있어도 새 건물이 대신한다.
+        blank = b["key"].startswith("osm/") and not b["floors"] and s.intersection(inner).area > SPOT
+        if blank:
+            gone.append(b)
+        elif b["key"] in fixed or waits:
             clash += b["inside"] * s.area
         elif b["inside"] >= .5 and not (still and b["inside"] < .8) or not still and (home >= .7 or b["inside"] >= .2) and not newer or shifted and home >= .5:
             gone.append(b)
@@ -298,6 +328,7 @@ def main():
     ask.add_argument("out")
     ask.add_argument("--floors", nargs=2, type=int, default=[4, 999])
     ask.add_argument("--area", type=float, default=100)
+    ask.add_argument("--company", action="store_true", help="고른 건물과 같은 필지의 낮은 동과 상가도 함께 고른다")
     ask.add_argument("--only")
     ask.add_argument("--in", dest="within")
     ask.add_argument("--standing")
@@ -346,8 +377,22 @@ def main():
             tallest = max(tops, key=lambda r: r["floors"], default=None)
             if tallest and tallest["floors"] == q["ngii"] and (tallest["footprint"] or 0) > q["area"]:
                 q["row"] = tallest
-    add, up, held, lanes = [], [], [], {}
-    for q in found:
+    add, up, held, lanes = [], [], {}, {}
+    razed, yards = set(), {}  # 지금까지 뺀 옛 도형과 새 고층이 선 필지(그 고층의 이름들)
+
+    def turns():
+        yield from found
+        if a.company:
+            yield from [q for q in found if q["key"] not in done and set(q["lots"]) & yards.keys()]
+        # 두 동이 옛 건물 하나의 자리에 서면 먼저 고른 동이 그 건물을 뺀다. 빠졌던 동을 빈 자리에서 다시 본다.
+        while True:
+            again = [r for q in found if q["key"] in held and held[q["key"]]["why"] in ("비슷한 층수의 건물이 이미 섬", "남는 건물과 겹침") and (q["key"], len(razed)) not in seen for r in [cleared(q, razed)] if r]
+            seen.update((q["key"], len(razed)) for q in again)
+            if not again:
+                return
+            yield from again
+    done, seen = set(), set()
+    for q in turns():
         row, g = q["row"], shapely.from_wkb(q["g"])
         floors = int(row["floors"]) if row else q["osm"] or q["ngii"]
         approved = str(row["approved"] or "") if row else ""
@@ -355,15 +400,19 @@ def main():
         info = dict(key=q["key"], tile=q["tile"], name=label(row, q), floors=floors, ngii=q["ngii"], osm=q["osm"], area=round(q["area"]), year=year, cover=q["cover"], best=q["best"], top=q["top"], serial=row["serial"] if row else None, pnu=q["pnu"])
         if only and not only & set(q["all"]):
             continue
-        if not a.floors[0] <= floors <= a.floors[1]:
+        if not a.floors[0] <= floors <= a.floors[1] and not (a.company and floors < a.floors[0] and set(q["lots"]) & yards.keys()):
             continue
+        done.add(q["key"])
+        held.pop(q["key"], None)
 
         def hold(why):
-            held.append({**info, "why": why})
+            held[q["key"]] = {**info, "why": why}
         if any(b["key"] in standing and standing[b["key"]] is None and b["inside"] > .1 for b in q["near"]):
             hold("전용 모형이 섬")
             continue
-        if not row and not q["osm"]:
+        # 대장이 상가와 경비실을 빠뜨린 단지가 있다. 새 고층과 같은 필지에 있고 수치지도에 같은 단지 이름이 적힌 낮은 건물은 수치지도만으로 세운다.
+        akin = floors < a.floors[0] and any(kin(n, m) for n in q["names"] for lot in q["lots"] for m in yards.get(lot, ()))
+        if not row and not q["osm"] and not akin:
             hold("대장에 없고 수치지도 하나뿐")
             continue
         full = filled(row, q["area"], floors)
@@ -429,8 +478,12 @@ def main():
         text = f"{use or ''} {row['use_note'] if row else ''}"
         item = dict(key=q["key"], tile=q["tile"], name=info["name"], floors=floors, heightM=tall, heightQuality="register_height" if measured else "display_estimate", year=year, use=use, structure=(row["structure"] or None) if row else None,
                     role=next((r for word, r in ROLES if word in text), None) or ("apartments" if q["use"] == "apartments" else "yes"), roof="flat", parts=parts, gone=sorted({b["key"] for b in gone} - {q["key"]}))
+        razed |= {b["key"] for b in gone}
+        if floors >= a.floors[0]:
+            for lot in q["lots"]:
+                yards.setdefault(lot, set()).update([*q["names"], info["name"]])
         add.append({"item": {k: v for k, v in item.items() if v is not None}, "why": {**info, "proof": proof, "all": q["all"], "gone": [(b["key"], b["floors"], b["year"], b["inside"], b["far"], b["seen"]) for b in gone]}})
-    Path(a.out).write_text(json.dumps({"add": add, "raise": up, "held": held}, ensure_ascii=False))
+    Path(a.out).write_text(json.dumps({"add": add, "raise": up, "held": list(held.values())}, ensure_ascii=False))
     if a.listed:
         path = Path(a.listed)
         book = json.loads(path.read_text())
@@ -439,7 +492,7 @@ def main():
         book["buildings"] = sorted(book["buildings"] + [r for r in rows if r["key"] not in have], key=lambda b: (b["tile"], b["key"]))
         line = lambda value: json.dumps(value, ensure_ascii=False, separators=(",", ":"))
         path.write_text('{"v":1,"note":' + line(book["note"]) + ',"buildings":[\n' + ",\n".join(map(line, book["buildings"])) + "\n]}\n")
-    print(json.dumps({"add": len(add), "raise": len(up), "held": collections.Counter(h["why"] for h in held), "근거": collections.Counter(x["why"]["proof"] for x in add)}, ensure_ascii=False))
+    print(json.dumps({"add": len(add), "raise": len(up), "held": collections.Counter(h["why"] for h in held.values()), "근거": collections.Counter(x["why"]["proof"] for x in add)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

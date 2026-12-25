@@ -66,6 +66,35 @@ class Picked(unittest.TestCase):
         gone = {key for b in listed for key in b.get("gone", [])}
         self.assertEqual(raised & gone, set())
 
+    def test_두_동이_옛_건물_하나의_자리에_서면_한_동이_뺀_뒤_다른_동을_다시_잰다(self):
+        # 센터필드: 옛 24층 하나를 36층 두 동으로 다시 지었다. 옛 건물이 남아 있는 동안에는 둘째 동이 "이미 섬"으로 보인다.
+        west, east, old = box(500, 400, 540, 450), box(560, 400, 600, 450), box(510, 400, 600, 450)
+        found = self.pick({"0_0": [standing("gis_buildings/old", old, 24)]}, {"0_0": [survey("ngii/west", west, 36), survey("ngii/east", east, 36)]})
+        second = next(q for q in found if q["key"] == "ngii/east")
+        self.assertGreaterEqual(second["top"], pick.LOW * 36)
+        again = pick.cleared(second, {"gis_buildings/old"})
+        self.assertEqual((again["top"], again["cover"], again["near"]), (0, 0, []))
+        self.assertIsNone(pick.cleared(second, {"gis_buildings/other"}))
+
+    def test_공사_중에_그린_층수_없는_OSM_윤곽은_새_건물이_대신한다(self):
+        tower, outline = box(500, 400, 540, 430), box(502, 402, 535, 440)
+        plan = ({"sourceId": "osm/way/1", "floors": None, "heightM": None, "year": None}, "0_0", outline)
+        found = self.pick({"0_0": [plan]}, {"0_0": [survey("ngii/tower", tower, 32), dict(survey("osm/way/1", outline, 0))]})
+        gone, _, touched = pick.replaced(next(q for q in found if q["key"] == "ngii/tower"), tower, 100, 2025, tower.buffer(20), {})
+        self.assertEqual([b["key"] for b in gone], ["osm/way/1"])
+        self.assertFalse(touched)
+
+    def test_같은_단지_이름만_같다고_본다(self):
+        for a, b, same in (("래미안원베일리아파트", "래미안 원베일리 114동", True), ("가톨릭대학교간호대학", "가톨릭대학교 서울성모병원", True), ("강남성모병원", "가톨릭대학교 서울성모병원", False), ("101동", "101동", False), (None, "센터필드", False)):
+            self.assertEqual(pick.kin(a, b), same, (a, b))
+
+    def test_수치지도의_낮은_옛_윤곽이_OSM의_고층을_밀어내지_않는다(self):
+        def row(key, shape, said):
+            return dict(key=key, g=shape.wkb_hex, said=said, all=[key], names=[], osm=0, year=None, tall=None, use=None)
+        tower, old, same = box(0, 0, 30, 30), box(5, 5, 25, 40), box(1, 1, 30, 30)
+        self.assertEqual([q["key"] for q in pick.one_each([row("osm/way/1", tower, 17), row("ngii/old", old, 1)])], ["osm/way/1"])
+        self.assertEqual([q["key"] for q in pick.one_each([row("osm/way/1", tower, 17), row("ngii/same", same, 16)])], ["ngii/same"])
+
 
 if __name__ == "__main__":
     unittest.main()

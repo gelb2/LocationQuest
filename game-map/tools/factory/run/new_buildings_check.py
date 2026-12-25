@@ -72,11 +72,14 @@ class Survey:
     """한 조각의 수치지도와 OSM 윤곽. 조각의 좌표(동쪽 +, 남쪽 +)로 옮긴다."""
 
     def __init__(self, tile, west, north):
-        self.shapes = [shapely.transform(q["g"], lambda p: np.column_stack((p[:, 0] - west, north - p[:, 1]))) for q in surveyed(tile)]
+        rows = surveyed(tile)
+        self.keys = [q["key"] for q in rows]
+        self.shapes = [shapely.transform(q["g"], lambda p: np.column_stack((p[:, 0] - west, north - p[:, 1]))) for q in rows]
         self.tree = STRtree(self.shapes)
 
-    def around(self, shape):
-        return [self.shapes[i] for i in self.tree.query(shape, predicate="intersects")]
+    def around(self, shape, but=None):
+        """닿는 윤곽. 옛 도형이 바로 그 OSM 윤곽에서 왔으면(but) 저 자신은 지금도 있다는 근거가 못 된다."""
+        return [self.shapes[i] for i in self.tree.query(shape, predicate="intersects") if self.keys[i] != but]
 
 
 def main():
@@ -145,7 +148,7 @@ def main():
                     if old["sourceId"] in b.get("gone", []):
                         s = shape(old, t)
                         # 새 건물과 거의 겹치지 않는데 제 윤곽이 지금의 자료에 그대로 있으면 헐린 건물이 아니다.
-                        if s.intersection(g).area < .2 * s.area and any(iou(s, q) >= .5 for q in survey(t).around(s)):
+                        if s.intersection(g).area < .2 * s.area and any(iou(s, q) >= .5 for q in survey(t).around(s, old["sourceId"])):
                             still[old["sourceId"]] = old.get("floors")
         stood = not a.placed or any(old["sourceId"] == b["key"] for old in layer(b["tile"], "structures")["buildings"])
         hit = {"안 섬": not stood, "지금도 있는 건물을 뺌": still, "물": round(water, 1) if water > SPOT else 0, "도로": round(roads, 1) if roads > LENGTH else 0, "게임 길": round(route, 1) if route > LENGTH else 0, "선 건물": others, "새 건물끼리": twins}
