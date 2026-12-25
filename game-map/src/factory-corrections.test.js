@@ -94,7 +94,8 @@ test('번호가 적힌 건물은 겹쳐도 빼지 않고, 빠진 도형 대신 �
   for (const { id, by, why, stay } of twice) if (by && !stay && why !== '큰 도형') assert.ok(!off.has(by), `${id} 대신 남는 ${by}도 빠진다`);
   const { left, tiles } = listOf('on-road.json'), around = tile => { const [x, z] = tile.split('_').map(Number); return [0, -1, 1].flatMap(i => [0, -1, 1].map(j => `${x + i}_${z + j}`)).filter(id => index.tiles[id]); };
   for (const [tile, rows] of Object.entries(left)) for (const { id } of rows) assert.ok(!gone.has(id), `${tile} ${id}: 남기기로 한 건물이 빠진다`);
-  for (const [tile, rows] of Object.entries(tiles)) for (const { id, why, by } of rows) if (why === '역 출입구') assert.ok(around(tile).some(near => layer(near, 'street').signals?.some(one => one.id === by)), `${id} 자리의 출입구 모형 ${by}가 ${tile} 조각과 이웃에 없다`);
+  // 출입구와 정류장은 대신 서는 모형이 그 조각이나 이웃 조각에 있어야 한다.
+  for (const [tile, rows] of Object.entries(tiles)) for (const { id, why, by } of rows) if (by) assert.ok(around(tile).some(near => layer(near, 'street')[why === '역 출입구' ? 'signals' : 'stops']?.some(one => one.id === by)), `${id} 자리에 설 ${by}가 ${tile} 조각과 이웃에 없다`);
   assert.deepEqual(pointedAt(drops), []);
   const [one] = drops, key = one.id.replace(/:\d+$/u, '');
   assert.equal(pointedAt([one], { [key]: { floors: 3 } }, []).length, 1);
