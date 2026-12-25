@@ -9,8 +9,6 @@ const url = source => 'data:text/javascript,' + encodeURIComponent(source);
 const stubs = new Map(Object.entries({
   'field/hook.js': 'export const field = {};',
   'tank/hull.js': 'export const tankRoot = { position: { x: 0, y: 0, z: 0 } };',
-  'enemies/assets.js': 'export const enemies = [];',
-  'battle/ink.js': 'export const ink = {};', './ink.js': 'export const ink = {};',
 }).map(([end, source]) => [end, url(source)]));
 const fixture = registerHooks({
   resolve(id, context, next) {

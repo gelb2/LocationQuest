@@ -204,7 +204,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   let saved = 25;
   const breach = openBreach({ field, records: { getItem: () => JSON.stringify({ gauge: saved }), mark() {} } });
   for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
-  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas') });
+  const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas'), enemies: [] });
   strikeHud.show(true);
   for (let i = 0; i < 20; i++) breach.scan();
   strikeHud.draw();

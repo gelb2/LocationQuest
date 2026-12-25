@@ -244,7 +244,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     breach.install('escortDeploy', { run: squad.deployEscort, again: true });
   }
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
-  const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement });
+  const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement, enemies });
   lifetime.defer(() => breachHud.dispose());
   // 다음 모듈을 읽지 못해도 조작판을 닫을 때 일시정지 콜백이 실행된다.
   let paused = false, entered = false, debriefHeld = false;

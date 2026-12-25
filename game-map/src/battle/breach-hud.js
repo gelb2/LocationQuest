@@ -2,7 +2,6 @@
 // 타격 단추와 숫자 키, 지면 고르기. 고르는 동안의 안내는 전차 위 말풍선이 한다(argos/log.js).
 import { Vector3 } from 'three';
 import { boxOf, screenHeight } from '../../../game-mode/src/landscape.js';
-import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { strikes } from './breach.js';
 import { icon } from '../shared/icons.js';
 import { relabel } from '../shared/copy/index.js';
@@ -14,7 +13,7 @@ const spot = new Vector3(), ray = new Vector3(), point = new Vector3(), origin =
 const digits = strikes.map((_, i) => 'Digit' + (i + 1));
 
 /** 화면의 한 점(-1~1)이 닿는 지면. 하늘이면 false 다. 건물에 닿으면 그 자리의 땅, 가려지지 않은 적에 닿으면 그 적이 선 땅이다. */
-export function groundUnder(field, camera, x, y, out, units = enemies) {
+export function groundUnder(field, camera, x, y, out, units) {
   camera.getWorldPosition(origin);
   ray.set(x, y, .5).unproject(camera).sub(origin).normalize();
   const away = field.sight(origin, ray, reach), pixel = 2 / (camera.projectionMatrix.elements[5] * screenHeight());
@@ -39,7 +38,7 @@ export function groundUnder(field, camera, x, y, out, units = enemies) {
   return true;
 }
 
-export function mountBreach({ field, breach, camera, canvas, hud = document.getElementById('battle-hud') }) {
+export function mountBreach({ field, breach, camera, canvas, enemies, hud = document.getElementById('battle-hud') }) {
   const scope = new AbortController(), { signal } = scope;
   const root = document.getElementById('battle-breach');
   root.innerHTML = `<button type="button" class="breach-tool" data-say-label="도구" aria-expanded="false" aria-controls="battle-strikes">${icon('tools')}<b data-say="도구"></b></button>`
@@ -123,7 +122,7 @@ export function mountBreach({ field, breach, camera, canvas, hud = document.getE
   addEventListener('contextmenu', event => { if (swallow && event.target === canvas) event.preventDefault(); }, { capture: true, signal });
   addEventListener('blur', () => { finger = undefined; touching = 0; }, { signal });
 
-  function shoot() { if (breach.aiming >= 0 && groundUnder(field, camera, x, y, spot)) breach.fire(spot); }
+  function shoot() { if (breach.aiming >= 0 && groundUnder(field, camera, x, y, spot, enemies)) breach.fire(spot); }
 
   return {
     /** 전투에 들어올 때마다 접힌 채로 시작한다. */
