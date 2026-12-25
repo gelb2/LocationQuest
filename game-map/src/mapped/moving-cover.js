@@ -13,12 +13,14 @@ export function movingCover(overlay, parts) {
   return show => {
     let most = 0, shown = 0;
     return left => {
+      // 조각은 다 서 있어 판을 띄우지 않았다.
+      if (left < 0 && !most) return;
       if (!most) {
         show();
         bar.setAttribute('aria-label', overlay.textContent);
         overlay.append(bar);
       }
-      // 조각이 다 선 뒤에도 그림을 GPU에 올리는 일이 남으므로 막대를 끝까지 채우지 않는다. 볼 조각이 늘어도 뒤로 가지 않는다.
+      // 조각이 다 선 뒤에 그림을 GPU에 올리는 일이 남으므로 그 몫을 하나 더 센다. 다 올리면 -1 이 온다. 볼 조각이 늘어도 뒤로 가지 않는다.
       most = Math.max(most, left, 1);
       shown = Math.max(shown, (most - left) / (most + 1));
       bar.value = shown;
