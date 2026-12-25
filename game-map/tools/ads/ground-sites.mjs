@@ -588,7 +588,7 @@ for (const pass of ['자료', '규칙']) {
       if (floors >= rule.floorsPerTile) break;
       if (!spaced(id, item.point, rule.floorSpacing, site => site.kind === 'roof-floor')) continue;
       const wall = wallsOf(item).sort((a, b) => b.length - a.length)[0], along = [wall.n[1], -wall.n[0]], lists = rooftopLists(item) ?? {}, blocked = [];
-      for (const kind in lists) if (clearance[kind]) for (let i = 0; i < lists[kind].length; i += 7) blocked.push([lists[kind][i], lists[kind][i + 2], clearance[kind] + rule.floorClear]);
+      for (const kind in lists) if (clearance[kind]) for (let i = 0; i < lists[kind].length; i += 7) blocked.push([lists[kind][i], lists[kind][i + 2], clearance[kind] * Math.max(1, lists[kind][i + 4]) + rule.floorClear]);
       // 판 아래쪽이 큰 길을 본다. 길 쪽 위에서 내려다본 화면에서 글이 바로 선다.
       const toRoad = Math.sign((road.at[0] - item.point[0]) * wall.n[0] + (road.at[1] - item.point[1]) * wall.n[1]) || 1, face = wall.n.map(v => v * toRoad);
       // 위에서 본 지붕: 판 가로, 판 세로, 높이.

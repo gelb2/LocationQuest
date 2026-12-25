@@ -267,7 +267,10 @@ export function makeFacadeProps(capacity) {
 /** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */
 const moved = 5;
 
-/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
+/** 가림 번호를 얹는 묶음에서 색 번호가 쓰는 칸 수. 가림 번호 65,535까지 32비트 실수에 그대로 담긴다. */
+export const coverStep = 128;
+
+/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 는 건물과 함께 걷히는 묶음의 색 목록이다. 그 묶음은 색 번호 칸에 `색 + coverStep × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
 export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
   const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
   // 조각마다 지금 감춘 건물과 그 물건. 감춘 것은 목록에 남기고 색 번호만 음수로 바꾼다.
@@ -370,8 +373,8 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0;
     m[o + 8] = ox; m[o + 9] = 0; m[o + 10] = oz; m[o + 11] = 0;
     m[o + 12] = list[at]; m[o + 13] = list[at + 1]; m[o + 14] = list[at + 2]; m[o + 15] = 1;
-    const value = list[at + 6], tint = tints[covered ? value % 64 : value];
-    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / 64;
+    const value = list[at + 6], tint = covered ? covered[value % coverStep] : tints[value];
+    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / coverStep;
     mesh.instanceColor.array[slot * 3] = tint.r; mesh.instanceColor.array[slot * 3 + 1] = tint.g; mesh.instanceColor.array[slot * 3 + 2] = tint.b;
   }
 
