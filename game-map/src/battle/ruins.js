@@ -89,6 +89,7 @@ export function wireRuins(renderer, world) {
       return true;
     },
     finishRuins: cuts.finish,
+    ruinsLeft: book.checkpoint,
     keepRuins: view.keepTile,
     trim() {
       if (!view.aimed) view.aim(camera);
@@ -150,7 +151,7 @@ export function wireRuins(renderer, world) {
     },
     openBuildings(tile) {
       tile.houses = tile.data.structures.buildings.map(item => {
-        const old = book.find(tile, item.id);
+        const old = book.find(tile, item.id) ?? book.recall(tile, item);
         if (old) { old.tile = tile; place(old); book.regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
         if (walls.open(b)) {

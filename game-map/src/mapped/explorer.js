@@ -158,12 +158,11 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       if (explore.stops.selected >= 0) candidate.focus(landmarks[explore.stops.selected]);
       explore.stops.print(landmarks);
     },
-    shown, returned, whole,
+    shown, returned, whole, flying: candidate => boot.ready(candidate),
     uncover() {
       overlay.hide();
       if (boot?.choice) queueMicrotask(() => modes.accept(boot.choice));
     },
-    flying: candidate => boot.ready(candidate),
     opened(first) {
       // '처음부터'는 방문 기록을 지우므로 한 번만 따른다. 나중에 새로 고치면 이어서 연다.
       if (modes.battle && history.state?.argosOperation?.fresh) history.replaceState({ ...history.state, argosOperation: { ...history.state.argosOperation, fresh: false } }, '');

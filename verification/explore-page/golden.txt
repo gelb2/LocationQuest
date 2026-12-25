@@ -1,13 +1,13 @@
-첫 화면 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 1 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 ddc621592b1e | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 1 · 전환 |   undefined  |  | 문서 230b03e1adb3 | 부름 7 a9900a3ecf38 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
-첫 화면 1 · 뒤로 |  | / · 기록 1/2  | 문서 fdfdbaecfb53 | 부름 3 d47265d42877 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
-첫 화면 1 · 전환 |  미리,무장고 leave  |  | 문서 fdfdbaecfb53 | 부름 0 e3b0c44298fc 
-첫 화면 1 · 장소 판 |  | 몸 data-entry-ready,data-explore,data-places-open | 문서 b9bb55d60cf9 | 부름 0 e3b0c44298fc 
-첫 화면 1 · 시각 단추 |  |  | 문서 b9bb55d60cf9 | 부름 0 e3b0c44298fc 
-첫 화면 1 · 조작 |  |  | 문서 b9bb55d60cf9 | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
-첫 화면 1 · 조작 |  |  | 문서 b9bb55d60cf9 | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
-첫 화면 1 · 숨김 | 새 판 | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.516377%2C127.140081 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 다동 · 서울 탐색 | 문서 107445191799 | 부름 12 374e4ae23dc8 지도1.looking×3 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 물음 /src/main.js 움직임 표시 모드 전환 걷힘
+첫 화면 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 1 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 17a600b94a8a | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 1 · 전환 |   undefined  |  | 문서 15f0b45d47a3 | 부름 7 a9900a3ecf38 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
+첫 화면 1 · 뒤로 |  | / · 기록 1/2  | 문서 4911f6b1edb4 | 부름 3 d47265d42877 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
+첫 화면 1 · 전환 |  미리,무장고 leave  |  | 문서 4911f6b1edb4 | 부름 0 e3b0c44298fc 
+첫 화면 1 · 장소 판 |  | 몸 data-entry-ready,data-explore,data-places-open | 문서 1de26e4de8c1 | 부름 0 e3b0c44298fc 
+첫 화면 1 · 시각 단추 |  |  | 문서 1de26e4de8c1 | 부름 0 e3b0c44298fc 
+첫 화면 1 · 조작 |  |  | 문서 1de26e4de8c1 | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
+첫 화면 1 · 조작 |  |  | 문서 1de26e4de8c1 | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
+첫 화면 1 · 숨김 | 새 판 | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.516377%2C127.140081 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 다동 · 서울 탐색 | 문서 a1f658b59efb | 부름 12 374e4ae23dc8 지도1.looking×3 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 물음 /src/main.js 움직임 표시 모드 전환 걷힘
 첫 화면 1 · 두 번 누름 |  → 새로 고침 | /?city=seoul&view=3d&region=yongsan&at=37.516377%2C127.140137&clock=19%3A10&date=8-13 · 기록 3/3  · 가동 · ARGOS 투입 | 문서 0de9afc5aed2 | 부름 29 865a98118652 지도1.looking 지도1.전투.clearOperationPreview 지도1.전투.abortSortie 코스 다시 봄×2 표시 모드 전환 누름 주소 더함 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 지도2.전투.prepareBattle 동네 이름 막대.setMode 지도2.whole 지도2.looking
 첫 화면 1 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 4/4  · 서울 탐색 | 문서 ad7cc4192281 | 부름 19 58338b160b2f 주소 더함 표시 모드 전환 누름 지도2.looking×4 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
 첫 화면 1 · 구역 | jongno-gu | /game-map/index.html?city=seoul&view=3d&battle=1&region=jongno-gu · 종로구 게임 지도 · LocationQuest · 종로구 · 종로구로 옮겼습니다. | 문서 e24d6bcb728c | 부름 6 c4964cf265be 구역 장소 지도2.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄
@@ -15,10 +15,10 @@
 첫 화면 1 · 말 |  | 가동 | 문서 17b9fe7d6e30 | 부름 1 fca98082a97c 지도2.looking
 첫 화면 1 · 시각 단추 |  |  | 문서 17b9fe7d6e30 | 부름 0 e3b0c44298fc 
 첫 화면 1 · 숨김 |  | 저장 argos-return,app-running,argos-tab | 문서 17b9fe7d6e30 | 부름 4 c7b06a68bab7 지도2.looking×3 물음 /src/main.js
-첫 화면 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0c3a377cb712 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 2 · 전환 |   undefined  |  | 문서 9760c8c5e3ac | 부름 8 0e97d6d1044e 지도1.looking×2 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
-첫 화면 2 · 평면으로 |  | /?city=seoul&view=2d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  | 문서 9760c8c5e3ac | 부름 2 3cd077849efd 지도1.looking 주소 더함
-첫 화면 2 · 구역 | yongsan고장 구역 장소 모듈 없음 | /?city=seoul&view=2d&region=yongsan · 용산구 · 용산구로 옮겼습니다. | 문서 32fe336c8de9 | 부름 6 36eeef053a05 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.moveTo 구역 목록 주소 바꿈
+첫 화면 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 d7e932f5afc5 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 2 · 전환 |   undefined  |  | 문서 72b23defb883 | 부름 8 0e97d6d1044e 지도1.looking×2 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
+첫 화면 2 · 평면으로 |  | /?city=seoul&view=2d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  | 문서 72b23defb883 | 부름 2 3cd077849efd 지도1.looking 주소 더함
+첫 화면 2 · 구역 | yongsan고장 구역 장소 모듈 없음 | /?city=seoul&view=2d&region=yongsan · 용산구 · 용산구로 옮겼습니다. | 문서 7d6a9d2f312d | 부름 6 36eeef053a05 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.moveTo 구역 목록 주소 바꿈
 첫 화면 2 · 화면 멈춤 |  → 새로 고침 | 몸 data-entry-ready,data-explore · 모드 2d surface ·  · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 d17258d1a859 | 부름 39 e930f00f6a5d 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도2.light 지도2.전투.prepareBattle 동네 이름 막대.setMode×2 지도2.whole 지도2.looking 코스 다시 봄×2 지도2.suspend 지도2.view 구역 자료 둘레 2D 지도 평면3.light
 첫 화면 2 · 평면으로 | 고장 지도 만들기 그래픽 없음 |  | 문서 d17258d1a859 | 부름 0 e3b0c44298fc 
 첫 화면 2 · 입체로 |  | /?city=seoul&view=3d&region=yongsan · 모드 3d surface · 가동 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 7e443c7e5f94 | 부름 10 730f5d50686b 평면3.destroy 지도2.light 지도2.suspend 지도2.whole 막대.setMode 막대.show 주소 바꿈 코스 다시 봄 지도2.looking×2
@@ -31,85 +31,85 @@
 첫 화면 2 · 말 |  |  | 문서 1970f5ef962f | 부름 0 e3b0c44298fc 
 첫 화면 2 · 빠른 뒤로 |  → 뒤로 | /?city=seoul&view=3d&region=yongsan · 기록 2/3  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 1859e8fa38c1 | 부름 22 2c8214108d77 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도5.light 지도5.전투.prepareBattle 동네 이름 막대.setMode 지도5.whole 지도5.looking 코스 다시 봄
 첫 화면 2 · 숨김 |  |  | 문서 1859e8fa38c1 | 부름 0 e3b0c44298fc 
-첫 화면 3 · 엶 | 고장 작전 자료 자료 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined  · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 3D 지도 여는 중 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 c2ff4557c2c3 | 부름 21 e1651983c404 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 기록된 오류×2 지도1.destroy 물음 /api/failures 코스 다시 봄
-첫 화면 3 · 목록 갈래 |  |  | 문서 c2ff4557c2c3 | 부름 2 73bb0fae6725 구역 목록 목록 폄
-첫 화면 3 · 오래 |  |  | 문서 c2ff4557c2c3 | 부름 0 e3b0c44298fc 
-첫 화면 3 · 말 |  |  | 문서 c2ff4557c2c3 | 부름 0 e3b0c44298fc 
-첫 화면 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 fe2f629cf1fb | 부름 35 65f89c758ee9 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-첫 화면 4 · 첫 화면 탐색 |  |  | 문서 3cc5228303e3 | 부름 2 a1610a962342 작전 자료 놓음 지도1.leaveFlight
-첫 화면 4 · 전환 중 끊김 |  → 새로 고침 |  | 문서 fe2f629cf1fb | 부름 40 92b2bc6ee772 지도1.looking×3 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도2.looking
-첫 화면 4 · 시간 막대 |  |  | 문서 fe2f629cf1fb | 부름 7 082543d8a590 지도2.flow×6 지도2.looking
-첫 화면 4 · 두 번 누름 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.528986%2C127.137231 · 기록 2/2 argosOperation · 나동 · 서울 탐색 · (숨김)아침 | 문서 cd492d8c2d21 | 부름 24 882596d219b8 지도2.looking×6 작전 화면 고른 작전 표시 모드 전환 누름 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도2.전투.clearOperationPreview 코스 다시 봄
-첫 화면 4 · 평면으로 | 고장 지도 만들기 파일 없음 | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 025708c8978d | 부름 6 506c0f570414 지도2.suspend 지도2.view 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
-첫 화면 4 · 주소 지도 |  | / · 기록 3/3  | 문서 025708c8978d | 부름 5 eea4fcd5e9a1 주소 더함 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄
-첫 화면 4 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 3fa796ae12d4 | 부름 0 e3b0c44298fc 
-첫 화면 4 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 4/4  | 문서 3fa796ae12d4 | 부름 2 529fbc88912d 주소 더함 코스 다시 봄
-첫 화면 4 · 빠른 뒤로 |  |  | 문서 3fa796ae12d4 | 부름 5 25a046a70e80 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄×2
-첫 화면 4 · 빠른 뒤로 |  |  | 문서 3fa796ae12d4 | 부름 5 25a046a70e80 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄×2
-첫 화면 4 · 목록 갈래 |  | 용산구 | 문서 2a586dd21033 | 부름 2 73bb0fae6725 구역 목록 목록 폄
-첫 화면 4 · 시간 막대 |  |  | 문서 2a586dd21033 | 부름 0 e3b0c44298fc 
-첫 화면 4 · 탭 되살림 |  |  | 문서 2a586dd21033 | 부름 0 e3b0c44298fc 
-첫 화면 4 · 숨김 |  |  | 문서 2a586dd21033 | 부름 1 b03b0baa6a4e 물음 /src/main.js
-첫 화면 4 · 저장 거부 |  |  | 문서 2a586dd21033 | 부름 0 e3b0c44298fc 
-첫 화면 4 · 덮인 지도 끊김 |  |  | 문서 2a586dd21033 | 부름 0 e3b0c44298fc 
-첫 화면 손 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 손 1 · 첫 화면 탐색 |  |  | 문서 8153b3b45159 | 부름 2 a1610a962342 작전 자료 놓음 지도1.leaveFlight
-첫 화면 손 1 · 전환 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.508639%2C127.146095 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 ebc1dc25a74c | 부름 27 4b7f8eaef4a5 지도1.looking×8 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 손 1 · 뒤로 |  | / · 기록 1/2  | 문서 867296aafb4f | 부름 5 79bdb4ce097f 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
-첫 화면 손 1 · 전환 |  기다림,투입 leave  | 몸 data-boot,data-entry-ready,data-explore · ARGOS 투입 | 문서 e05ce5085625 | 부름 19 ab866824a141 지도1.looking×5 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 손 1 · 목록 갈래 |  | 용산구 | 문서 99b3d0d8282e | 부름 2 4f556adb8c54 구역 목록 목록 폄
-첫 화면 손 1 · 앞으로 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.508639%2C127.146095 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 2e9e376b2cda | 부름 21 0992c9bd048a 작전 자료 놓음 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
-첫 화면 손 1 · 장소 판 |  |  | 문서 2e9e376b2cda | 부름 0 e3b0c44298fc 
-첫 화면 손 1 · 탭 되살림 |  | 저장 argos-return,app-running,argos-tab,left-state | 문서 2e9e376b2cda | 부름 0 e3b0c44298fc 
-첫 화면 손 1 · 숨김 |  |  | 문서 2e9e376b2cda | 부름 4 fc2f2805e249 지도1.looking×3 물음 /src/main.js
-첫 화면 손 1 · 두 번 누름 |  | ARGOS 투입 · 저장 app-running,argos-tab,left-state | 문서 ab1f0dad7056 | 부름 18 342d26f15fb5 지도1.전투.abortSortie×3 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×3 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
-첫 화면 손 1 · 구역 | namsan |  | 문서 ab1f0dad7056 | 부름 2 add5f6a65730 지도1.looking 구역 장소
-첫 화면 손 1 · 위치 |  | /?city=seoul&view=3d&region=namsan&battle=1 · 기록 2/2  · 남산 게임 지도 · LocationQuest · 남산 · 남산으로 옮겼습니다. | 문서 4165f7224e23 | 부름 10 f61edd2bfe67 위치 켬 지도1.focus 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록 주소 바꿈 코스 다시 봄 지도1.refresh×2
-첫 화면 손 1 · 목록 갈래 |  |  | 문서 9bba65e28591 | 부름 2 10cefc5ac006 구역 목록 목록 폄
-첫 화면 손 1 · 말 |  |  | 문서 9bba65e28591 | 부름 0 e3b0c44298fc 
+첫 화면 3 · 엶 | 고장 작전 자료 자료 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined  · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 3D 지도 여는 중 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 ca97fec3bab6 | 부름 21 e1651983c404 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 기록된 오류×2 지도1.destroy 물음 /api/failures 코스 다시 봄
+첫 화면 3 · 목록 갈래 |  |  | 문서 ca97fec3bab6 | 부름 2 73bb0fae6725 구역 목록 목록 폄
+첫 화면 3 · 오래 |  |  | 문서 ca97fec3bab6 | 부름 0 e3b0c44298fc 
+첫 화면 3 · 말 |  |  | 문서 ca97fec3bab6 | 부름 0 e3b0c44298fc 
+첫 화면 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0e5a3353cc30 | 부름 35 65f89c758ee9 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+첫 화면 4 · 첫 화면 탐색 |  |  | 문서 aa5ef5b5538a | 부름 2 a1610a962342 작전 자료 놓음 지도1.leaveFlight
+첫 화면 4 · 전환 중 끊김 |  → 새로 고침 |  | 문서 0e5a3353cc30 | 부름 40 92b2bc6ee772 지도1.looking×3 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도2.looking
+첫 화면 4 · 시간 막대 |  |  | 문서 0e5a3353cc30 | 부름 7 082543d8a590 지도2.flow×6 지도2.looking
+첫 화면 4 · 두 번 누름 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.528986%2C127.137231 · 기록 2/2 argosOperation · 나동 · 서울 탐색 · (숨김)아침 | 문서 0f2cd604f065 | 부름 24 882596d219b8 지도2.looking×6 작전 화면 고른 작전 표시 모드 전환 누름 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도2.전투.clearOperationPreview 코스 다시 봄
+첫 화면 4 · 평면으로 | 고장 지도 만들기 파일 없음 | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 945778f6f94a | 부름 6 506c0f570414 지도2.suspend 지도2.view 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
+첫 화면 4 · 주소 지도 |  | / · 기록 3/3  | 문서 945778f6f94a | 부름 5 eea4fcd5e9a1 주소 더함 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄
+첫 화면 4 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 03940c9be3b6 | 부름 0 e3b0c44298fc 
+첫 화면 4 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 4/4  | 문서 03940c9be3b6 | 부름 2 529fbc88912d 주소 더함 코스 다시 봄
+첫 화면 4 · 빠른 뒤로 |  |  | 문서 03940c9be3b6 | 부름 5 25a046a70e80 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄×2
+첫 화면 4 · 빠른 뒤로 |  |  | 문서 03940c9be3b6 | 부름 5 25a046a70e80 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄×2
+첫 화면 4 · 목록 갈래 |  | 용산구 | 문서 696cc4a05bf1 | 부름 2 73bb0fae6725 구역 목록 목록 폄
+첫 화면 4 · 시간 막대 |  |  | 문서 696cc4a05bf1 | 부름 0 e3b0c44298fc 
+첫 화면 4 · 탭 되살림 |  |  | 문서 696cc4a05bf1 | 부름 0 e3b0c44298fc 
+첫 화면 4 · 숨김 |  |  | 문서 696cc4a05bf1 | 부름 1 b03b0baa6a4e 물음 /src/main.js
+첫 화면 4 · 저장 거부 |  |  | 문서 696cc4a05bf1 | 부름 0 e3b0c44298fc 
+첫 화면 4 · 덮인 지도 끊김 |  |  | 문서 696cc4a05bf1 | 부름 0 e3b0c44298fc 
+첫 화면 손 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 손 1 · 첫 화면 탐색 |  |  | 문서 fad6ea37c4ac | 부름 2 a1610a962342 작전 자료 놓음 지도1.leaveFlight
+첫 화면 손 1 · 전환 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.508639%2C127.146095 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 e3d964aa3277 | 부름 27 4b7f8eaef4a5 지도1.looking×8 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 손 1 · 뒤로 |  | / · 기록 1/2  | 문서 b2e0920f4b98 | 부름 5 79bdb4ce097f 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
+첫 화면 손 1 · 전환 |  기다림,투입 leave  | 몸 data-boot,data-entry-ready,data-explore · ARGOS 투입 | 문서 c83130cc193b | 부름 19 ab866824a141 지도1.looking×5 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 손 1 · 목록 갈래 |  | 용산구 | 문서 f056013709b0 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+첫 화면 손 1 · 앞으로 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.508639%2C127.146095 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 816d919a1a0e | 부름 21 0992c9bd048a 작전 자료 놓음 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+첫 화면 손 1 · 장소 판 |  |  | 문서 816d919a1a0e | 부름 0 e3b0c44298fc 
+첫 화면 손 1 · 탭 되살림 |  | 저장 argos-return,app-running,argos-tab,left-state | 문서 816d919a1a0e | 부름 0 e3b0c44298fc 
+첫 화면 손 1 · 숨김 |  |  | 문서 816d919a1a0e | 부름 4 fc2f2805e249 지도1.looking×3 물음 /src/main.js
+첫 화면 손 1 · 두 번 누름 |  | ARGOS 투입 · 저장 app-running,argos-tab,left-state | 문서 2531405d6280 | 부름 18 342d26f15fb5 지도1.전투.abortSortie×3 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×3 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+첫 화면 손 1 · 구역 | namsan |  | 문서 2531405d6280 | 부름 2 add5f6a65730 지도1.looking 구역 장소
+첫 화면 손 1 · 위치 |  | /?city=seoul&view=3d&region=namsan&battle=1 · 기록 2/2  · 남산 게임 지도 · LocationQuest · 남산 · 남산으로 옮겼습니다. | 문서 42ce1dfd631d | 부름 10 f61edd2bfe67 위치 켬 지도1.focus 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록 주소 바꿈 코스 다시 봄 지도1.refresh×2
+첫 화면 손 1 · 목록 갈래 |  |  | 문서 321f52c0bcb0 | 부름 2 10cefc5ac006 구역 목록 목록 폄
+첫 화면 손 1 · 말 |  |  | 문서 321f52c0bcb0 | 부름 0 e3b0c44298fc 
 첫 화면 손 1 · 새로 고침 |  → 새로 고침 | 가동 ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 저장 app-running,argos-tab | 문서 92314ade6160 | 부름 21 f2dbdb941fcf 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 코스 다시 봄 지도2.looking
-첫 화면 손 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0c3a377cb712 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 손 2 · 전환 |   stay  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.526458%2C127.155338 · 기록 2/2 argosOperation · 다동 · 서울 탐색 | 문서 848da452f9bd | 부름 26 49ce4c39a4fa 지도1.looking×7 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 손 2 · 뒤로 |  | / · 기록 1/2  | 문서 1423dac60e18 | 부름 5 79bdb4ce097f 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
-첫 화면 손 2 · 첫 화면 탐색 |  | ARGOS 투입 | 문서 9cf825fa00a9 | 부름 8 455443201f62 지도1.looking×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘
-첫 화면 손 2 · 목록 갈래 |  | 용산구 | 문서 be7e9f02d905 | 부름 2 73bb0fae6725 구역 목록 목록 폄
-첫 화면 손 2 · 위치 |  | 다동 · 내 위치를 찾는 중입니다. | 문서 d17af956b96e | 부름 10 4e65fafc33b3 위치 켬 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-첫 화면 손 2 · 탭 되살림 |  |  | 문서 d17af956b96e | 부름 0 e3b0c44298fc 
-첫 화면 손 2 · 그냥 |  |  | 문서 d17af956b96e | 부름 0 e3b0c44298fc 
-첫 화면 손 2 · 지도에서 장소 |  | yongsan 장소 1까지 약 5,630m · 걸어서 84분 · 장소 4 yongsan-1 · 횡단보도로 건너세요 | 문서 287c32f58f44 | 부름 3 94ac5e251b9e 지도1.focus 구역 자료 지도1.route
-첫 화면 손 2 · 두 번 누름 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.514404%2C127.167948 · 기록 2/2 argosOperation · 서울시 밖 · 서울 탐색 | 문서 e676439cf1c5 | 부름 24 49b96813e600 지도1.looking×6 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 손 2 · 시간 막대 |  | (숨김)아침 | 문서 4eaed2b4b91d | 부름 10 637243837f85 지도1.flow×6 지도1.looking×4
-첫 화면 손 2 · 두 번 누름 |  |  | 문서 4eaed2b4b91d | 부름 7 fe2cf7157704 지도1.전투.abortSortie×3 지도1.looking×4
-첫 화면 손 2 · 화면 멈춤 |  |  | 문서 4eaed2b4b91d | 부름 1 6b5a00cfb09e 다시 그림
-첫 화면 손 2 · 오래 |  |  | 문서 4eaed2b4b91d | 부름 8 1bcc46f61a7c 지도1.looking×8
+첫 화면 손 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 d7e932f5afc5 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 손 2 · 전환 |   stay  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.526458%2C127.155338 · 기록 2/2 argosOperation · 다동 · 서울 탐색 | 문서 1d088e37ae02 | 부름 26 49ce4c39a4fa 지도1.looking×7 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 손 2 · 뒤로 |  | / · 기록 1/2  | 문서 0378dcba6623 | 부름 5 79bdb4ce097f 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
+첫 화면 손 2 · 첫 화면 탐색 |  | ARGOS 투입 | 문서 1be2e03eeb64 | 부름 8 455443201f62 지도1.looking×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘
+첫 화면 손 2 · 목록 갈래 |  | 용산구 | 문서 dcb941aeed12 | 부름 2 73bb0fae6725 구역 목록 목록 폄
+첫 화면 손 2 · 위치 |  | 다동 · 내 위치를 찾는 중입니다. | 문서 8c9a35f7414d | 부름 10 4e65fafc33b3 위치 켬 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+첫 화면 손 2 · 탭 되살림 |  |  | 문서 8c9a35f7414d | 부름 0 e3b0c44298fc 
+첫 화면 손 2 · 그냥 |  |  | 문서 8c9a35f7414d | 부름 0 e3b0c44298fc 
+첫 화면 손 2 · 지도에서 장소 |  | yongsan 장소 1까지 약 5,630m · 걸어서 84분 · 장소 4 yongsan-1 · 횡단보도로 건너세요 | 문서 43236be4657a | 부름 3 94ac5e251b9e 지도1.focus 구역 자료 지도1.route
+첫 화면 손 2 · 두 번 누름 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.514404%2C127.167948 · 기록 2/2 argosOperation · 서울시 밖 · 서울 탐색 | 문서 8faa3684e324 | 부름 24 49b96813e600 지도1.looking×6 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 손 2 · 시간 막대 |  | (숨김)아침 | 문서 9da8564adb72 | 부름 10 637243837f85 지도1.flow×6 지도1.looking×4
+첫 화면 손 2 · 두 번 누름 |  |  | 문서 9da8564adb72 | 부름 7 fe2cf7157704 지도1.전투.abortSortie×3 지도1.looking×4
+첫 화면 손 2 · 화면 멈춤 |  |  | 문서 9da8564adb72 | 부름 1 6b5a00cfb09e 다시 그림
+첫 화면 손 2 · 오래 |  |  | 문서 9da8564adb72 | 부름 8 1bcc46f61a7c 지도1.looking×8
 첫 화면 손 2 · 연결 끊김 | 숨은 채 → 새로 고침 | 몸 data-entry-ready,data-explore · 가동 ·  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 | 문서 1970f5ef962f | 부름 25 8f2b4dc692bb 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 코스 다시 봄 지도2.looking
 첫 화면 손 2 · 덮인 지도 끊김 |  |  | 문서 1970f5ef962f | 부름 0 e3b0c44298fc 
-첫 화면 손 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 0c3a377cb712 | 부름 27 4a176d7538dd 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 지도3.looking
-첫 화면 손 2 · 첫 화면 투입 |  | 저장 app-running,battle-preparing | 문서 b9d2d5c92e13 | 부름 6 b44df62384ef 작전 화면 고른 작전 표시 모드 전환 누름 지도3.looking 지도3.전투.startReady 지도3.전투.stageBattle
-첫 화면 손 2 · 그냥 |  | 저장 app-running | 문서 1075f0992aad | 부름 3 3462a53f4a27 표시 모드 전환 밝아짐 지도3.전투.mix 움직임
-첫 화면 손 2 · 그냥 |  | 다동 | 문서 68d7f2b88bf1 | 부름 1 e52169bd257a 지도3.looking
-첫 화면 손 2 · 지도에서 장소 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.523793%2C127.147301 · 기록 4/4 argosOperation · 몸 data-entry-ready,data-explore · 내 위치를 표시합니다. · 서울 탐색 · 장소 4 self | 문서 23a1540a28c9 | 부름 9 bef6cf50d007 지도3.focus 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 주소 더함 움직임 표시 모드 전환 걷힘
-첫 화면 손 2 · 끊김 |  |  | 문서 23a1540a28c9 | 부름 0 e3b0c44298fc 
-첫 화면 손 3 · 엶 | 고장 지도 만들기 그래픽 없음 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined  · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 3D 지도 여는 중 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 c8c5560d8231 | 부름 13 4575dc9435ae 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show 구역 장소 물음 /api/me/places 3D 지도 기록된 오류 물음 /api/failures 코스 다시 봄
-첫 화면 손 3 · 말 |  |  | 문서 c8c5560d8231 | 부름 0 e3b0c44298fc 
-첫 화면 손 3 · 말 |  |  | 문서 c8c5560d8231 | 부름 0 e3b0c44298fc 
-첫 화면 손 3 · 장소 판 |  |  | 문서 c8c5560d8231 | 부름 0 e3b0c44298fc 
-첫 화면 손 3 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  | 문서 c8c5560d8231 | 부름 2 18ee2677c890 주소 더함 코스 다시 봄
-첫 화면 손 3 · 오래 |  |  | 문서 c8c5560d8231 | 부름 0 e3b0c44298fc 
-첫 화면 손 3 · 뒤로 |  | / · 기록 1/2  · 모드 undefined surface | 문서 d82f05416496 | 부름 2 ea603f0af1be 막대.show 3D 지도
-첫 화면 손 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 fe2f629cf1fb | 부름 35 65f89c758ee9 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-첫 화면 손 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 144a81cf7404 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 손 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 d7e932f5afc5 | 부름 27 4a176d7538dd 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 지도3.looking
+첫 화면 손 2 · 첫 화면 투입 |  | 저장 app-running,battle-preparing | 문서 e1376abcc857 | 부름 6 b44df62384ef 작전 화면 고른 작전 표시 모드 전환 누름 지도3.looking 지도3.전투.startReady 지도3.전투.stageBattle
+첫 화면 손 2 · 그냥 |  | 저장 app-running | 문서 7a701b6edba7 | 부름 3 3462a53f4a27 표시 모드 전환 밝아짐 지도3.전투.mix 움직임
+첫 화면 손 2 · 그냥 |  | 다동 | 문서 8dd6b850160f | 부름 1 e52169bd257a 지도3.looking
+첫 화면 손 2 · 지도에서 장소 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.523793%2C127.147301 · 기록 4/4 argosOperation · 몸 data-entry-ready,data-explore · 내 위치를 표시합니다. · 서울 탐색 · 장소 4 self | 문서 4b4b40f241aa | 부름 9 bef6cf50d007 지도3.focus 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 주소 더함 움직임 표시 모드 전환 걷힘
+첫 화면 손 2 · 끊김 |  |  | 문서 4b4b40f241aa | 부름 0 e3b0c44298fc 
+첫 화면 손 3 · 엶 | 고장 지도 만들기 그래픽 없음 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined  · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 3D 지도 여는 중 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 d11673fa686f | 부름 13 4575dc9435ae 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show 구역 장소 물음 /api/me/places 3D 지도 기록된 오류 물음 /api/failures 코스 다시 봄
+첫 화면 손 3 · 말 |  |  | 문서 d11673fa686f | 부름 0 e3b0c44298fc 
+첫 화면 손 3 · 말 |  |  | 문서 d11673fa686f | 부름 0 e3b0c44298fc 
+첫 화면 손 3 · 장소 판 |  |  | 문서 d11673fa686f | 부름 0 e3b0c44298fc 
+첫 화면 손 3 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  | 문서 d11673fa686f | 부름 2 18ee2677c890 주소 더함 코스 다시 봄
+첫 화면 손 3 · 오래 |  |  | 문서 d11673fa686f | 부름 0 e3b0c44298fc 
+첫 화면 손 3 · 뒤로 |  | / · 기록 1/2  · 모드 undefined surface | 문서 2f5fc6ca2e98 | 부름 2 ea603f0af1be 막대.show 3D 지도
+첫 화면 손 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0e5a3353cc30 | 부름 35 65f89c758ee9 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+첫 화면 손 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 8d8bb4dffc88 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
 첫 화면 손 4 · 전환 중 끊김 |  → 새로 고침 | /?city=seoul&view=3d&region=yongsan&at=37.516497%2C127.137491&battle=1 · 기록 3/3 argosOperation · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 83a6f62c2413 | 부름 34 9e1b6eddb777 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.suspend 주소 더함 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 코스 다시 봄 지도2.looking
 첫 화면 손 4 · 뒤로 |  → 뒤로 | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/3  · ARGOS 투입 | 문서 26c41b3d78cb | 부름 22 44f334f3fd9b 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도3.light 지도3.전투.prepareBattle 동네 이름 막대.setMode 지도3.whole 지도3.looking 코스 다시 봄
-첫 화면 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 덮개 (숨김)3D 지도 여는 중 | 문서 fe2f629cf1fb | 부름 27 4a09cb84b4de 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도4.startFlight 표시 첫 화면 준비 완료 지도4.looking
+첫 화면 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 덮개 (숨김)3D 지도 여는 중 | 문서 0e5a3353cc30 | 부름 27 4a09cb84b4de 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도4.startFlight 표시 첫 화면 준비 완료 지도4.looking
 첫 화면 손 4 · 빠른 뒤로 |  → 뒤로 | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/3  · 몸 data-entry-ready,data-explore · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 26c41b3d78cb | 부름 22 44f9c95840f7 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도5.light 지도5.전투.prepareBattle 동네 이름 막대.setMode 지도5.whole 지도5.looking 코스 다시 봄
-첫 화면 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 덮개 (숨김)3D 지도 여는 중 | 문서 fe2f629cf1fb | 부름 27 f050c0b5b0b4 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도6.light 지도6.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도6.startFlight 표시 첫 화면 준비 완료 지도6.looking
-첫 화면 손 4 · 화면 멈춤 |  → 새로 고침 |  | 문서 fe2f629cf1fb | 부름 29 85f2070e4142 지도6.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도7.light 지도7.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도7.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도7.looking
-첫 화면 손 4 · 위치 |  | 내 위치를 찾는 중입니다. | 문서 3694721424f5 | 부름 2 c4c2f0d341d4 위치 켬 지도7.looking
-첫 화면 손 4 · 그냥 |  |  | 문서 3694721424f5 | 부름 0 e3b0c44298fc 
-첫 화면 손 4 · 목록 갈래 |  | 용산구 | 문서 c4c6608b1d30 | 부름 2 4f556adb8c54 구역 목록 목록 폄
-첫 화면 손 4 · 덮인 지도 끊김 |  |  | 문서 c4c6608b1d30 | 부름 0 e3b0c44298fc 
-첫 화면 손 4 · 위치 |  | 가동 · 내 위치 표시를 껐습니다. | 문서 244d45d98535 | 부름 4 bdd4f97ec4fc 위치 끔 지도7.route 지도7.refresh 지도7.looking
+첫 화면 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 덮개 (숨김)3D 지도 여는 중 | 문서 0e5a3353cc30 | 부름 27 f050c0b5b0b4 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도6.light 지도6.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도6.startFlight 표시 첫 화면 준비 완료 지도6.looking
+첫 화면 손 4 · 화면 멈춤 |  → 새로 고침 |  | 문서 0e5a3353cc30 | 부름 29 85f2070e4142 지도6.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도7.light 지도7.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도7.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도7.looking
+첫 화면 손 4 · 위치 |  | 내 위치를 찾는 중입니다. | 문서 86bf773bb22a | 부름 2 c4c2f0d341d4 위치 켬 지도7.looking
+첫 화면 손 4 · 그냥 |  |  | 문서 86bf773bb22a | 부름 0 e3b0c44298fc 
+첫 화면 손 4 · 목록 갈래 |  | 용산구 | 문서 021819f82467 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+첫 화면 손 4 · 덮인 지도 끊김 |  |  | 문서 021819f82467 | 부름 0 e3b0c44298fc 
+첫 화면 손 4 · 위치 |  | 가동 · 내 위치 표시를 껐습니다. | 문서 4465f0f4c3b5 | 부름 4 bdd4f97ec4fc 위치 끔 지도7.route 지도7.refresh 지도7.looking
 첫 화면 손 4 · 빠른 뒤로 |  → 뒤로 | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/3  · 몸 data-entry-ready,data-explore ·  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 26c41b3d78cb | 부름 22 ed8f10a89843 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도8.light 지도8.전투.prepareBattle 동네 이름 막대.setMode 지도8.whole 지도8.looking 코스 다시 봄
 첫 화면 손 4 · 다시 열기 |  → 새로 고침 | /?city=seoul&view=2d&region=yongsan&at=37.519730%2C126.991226&clock=19%3A10&date=8-13 · 모드 2d surface · 용산구 · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 f5e9e0c4a397 | 부름 23 89d91275a007 주소 바꿈 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 전투 스크립트 받기 배경 소리 묶음 받기 작전 자료 물음 /api/me/places 조각 받기 둘레 파일 받기 둘레 2D 지도 평면9.light 막대.setMode 코스 다시 봄
 첫 화면 손 4 · 평면으로 | 고장 지도 만들기 그래픽 없음 |  | 문서 f5e9e0c4a397 | 부름 0 e3b0c44298fc 
@@ -119,32 +119,32 @@
 첫 화면 손 4 · 평면으로 |  |  | 문서 5e6621a503ff | 부름 0 e3b0c44298fc 
 첫 화면 손 4 · 시각 단추 |  | 아침 | 문서 8a126fe8aff5 | 부름 2 69994a55c702 막대.set 평면10.light
 첫 화면 손 4 · 탭 되살림 |  |  | 문서 8a126fe8aff5 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 6  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ec10b2ccf00a | 부름 25 b4ecc6bbbccc 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 자료 아낌 1 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 cee077a16355 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 자료 아낌 1 · 전환 |   leave  | 창 argos-operation · 저장 app-running,battle-preparing | 문서 e4c9555be8a7 | 부름 4 a9cdcb2eb3af 지도1.looking 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory
-첫 화면 자료 아낌 1 · 뒤로 |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 창  · 저장 app-running | 문서 33d021463356 | 부름 2 e4d3993da8b8 지도1.전투.clearOperationPreview 지도1.enterFlight
-첫 화면 자료 아낌 1 · 전환 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.521144%2C127.131481 · 기록 2/2 argosOperation · 서울 탐색 | 문서 a7d12d71327f | 부름 30 bd36f50a14ec 지도1.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 물음 /api/failures 기록된 오류 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 자료 아낌 1 · 말 |  |  | 문서 a7d12d71327f | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 1 · 시간 막대 |  |  | 문서 a7d12d71327f | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
-첫 화면 자료 아낌 1 · 숨김 |  | (숨김)아침 · 저장 argos-return,app-running,argos-tab | 문서 03ecc47deab2 | 부름 4 fc2f2805e249 지도1.looking×3 물음 /src/main.js
-첫 화면 자료 아낌 1 · 입체로 |  |  | 문서 03ecc47deab2 | 부름 2 be1491999e5b 지도1.looking×2
-첫 화면 자료 아낌 1 · 뒤로 |  | / · 기록 1/2  | 문서 039e4be6a558 | 부름 5 2a355e894d44 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
-첫 화면 자료 아낌 1 · 저장 거부 |  |  | 문서 039e4be6a558 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 1 · 숨김 |  |  | 문서 039e4be6a558 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 1 · 평면으로 |  | /?city=seoul&view=2d&region=yongsan&at=37.521144%2C127.131481 · 기록 2/2  | 문서 039e4be6a558 | 부름 2 74ca0ff78014 지도1.looking 주소 더함
-첫 화면 자료 아낌 1 · 조작 |  |  | 문서 039e4be6a558 | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
-첫 화면 자료 아낌 1 · 두 번 누름 |  | ARGOS 투입 · 저장 app-running,argos-tab | 문서 b913ec73f579 | 부름 11 880a342c2188 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘 지도1.looking×4 코스 다시 봄
-첫 화면 자료 아낌 1 · 목록 갈래 |  | 용산구 | 문서 6c119aa550dc | 부름 2 4f556adb8c54 구역 목록 목록 폄
-첫 화면 자료 아낌 1 · 위치 |  | 가동 · 내 위치를 찾는 중입니다. | 문서 a790474fb30c | 부름 2 55f5bd24ae2d 위치 켬 지도1.looking
-첫 화면 자료 아낌 1 · 빠른 뒤로 |  | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 49652b27e3d1 | 부름 6 88971901d6d8 코스 다시 봄×2 지도1.suspend 지도1.view 막대.show 기록된 오류
-첫 화면 자료 아낌 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 658b5456d58a | 부름 25 852696890784 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 자료 아낌 2 · 전환 |   undefined  | 창 argos-operation | 문서 33b5e9658260 | 부름 2 eb7f5d09aab5 지도1.looking 작전 화면
-첫 화면 자료 아낌 2 · 첫 화면 탐색 |  |  | 문서 33b5e9658260 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 2 · 장소 | 없음 |  | 문서 33b5e9658260 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 2 · 입체로 | 고장 지도 만들기 형식 |  | 문서 33b5e9658260 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 2 · 전환 |  기다림 leave 고장 지도 만들기 모듈 없음 | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.529298%2C127.154462 · 기록 2/2 argosOperation · 다동 · 서울 탐색 · 창  | 문서 744de49d51b5 | 부름 23 c8e385909cc9 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 자료 아낌 2 · 전환 |  무장고,투입 undefined 고장 돌아옴 파일 없음 |  | 문서 744de49d51b5 | 부름 7 8de7ffb4799d 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 지도1.전투.notice 기록된 오류 물음 /api/failures 코스 다시 봄
-첫 화면 자료 아낌 2 · 지도에서 장소 |  | 내 위치를 표시합니다. · 장소 5 self | 문서 3f75ede2dfb8 | 부름 2 9e19fd57973f 지도1.focus 지도1.looking
+첫 화면 자료 아낌 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 6  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 283af3a4eb5f | 부름 25 b4ecc6bbbccc 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 자료 아낌 1 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 e056c60f5733 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 자료 아낌 1 · 전환 |   leave  | 창 argos-operation · 저장 app-running,battle-preparing | 문서 3cbb4cc015cf | 부름 4 a9cdcb2eb3af 지도1.looking 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory
+첫 화면 자료 아낌 1 · 뒤로 |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 창  · 저장 app-running | 문서 b6fa3b92f653 | 부름 2 e4d3993da8b8 지도1.전투.clearOperationPreview 지도1.enterFlight
+첫 화면 자료 아낌 1 · 전환 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.521144%2C127.131481 · 기록 2/2 argosOperation · 서울 탐색 | 문서 21c3b58d0ff9 | 부름 30 bd36f50a14ec 지도1.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 물음 /api/failures 기록된 오류 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 자료 아낌 1 · 말 |  |  | 문서 21c3b58d0ff9 | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 1 · 시간 막대 |  |  | 문서 21c3b58d0ff9 | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
+첫 화면 자료 아낌 1 · 숨김 |  | (숨김)아침 · 저장 argos-return,app-running,argos-tab | 문서 3f69a77676cd | 부름 4 fc2f2805e249 지도1.looking×3 물음 /src/main.js
+첫 화면 자료 아낌 1 · 입체로 |  |  | 문서 3f69a77676cd | 부름 2 be1491999e5b 지도1.looking×2
+첫 화면 자료 아낌 1 · 뒤로 |  | / · 기록 1/2  | 문서 0b8ab85fa5ac | 부름 5 2a355e894d44 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
+첫 화면 자료 아낌 1 · 저장 거부 |  |  | 문서 0b8ab85fa5ac | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 1 · 숨김 |  |  | 문서 0b8ab85fa5ac | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 1 · 평면으로 |  | /?city=seoul&view=2d&region=yongsan&at=37.521144%2C127.131481 · 기록 2/2  | 문서 0b8ab85fa5ac | 부름 2 74ca0ff78014 지도1.looking 주소 더함
+첫 화면 자료 아낌 1 · 조작 |  |  | 문서 0b8ab85fa5ac | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
+첫 화면 자료 아낌 1 · 두 번 누름 |  | ARGOS 투입 · 저장 app-running,argos-tab | 문서 19ac4e4da12a | 부름 11 880a342c2188 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘 지도1.looking×4 코스 다시 봄
+첫 화면 자료 아낌 1 · 목록 갈래 |  | 용산구 | 문서 43115e4ef290 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+첫 화면 자료 아낌 1 · 위치 |  | 가동 · 내 위치를 찾는 중입니다. | 문서 ed0c719279f7 | 부름 2 55f5bd24ae2d 위치 켬 지도1.looking
+첫 화면 자료 아낌 1 · 빠른 뒤로 |  | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 0392874f2648 | 부름 6 88971901d6d8 코스 다시 봄×2 지도1.suspend 지도1.view 막대.show 기록된 오류
+첫 화면 자료 아낌 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 a35546060e53 | 부름 25 852696890784 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 자료 아낌 2 · 전환 |   undefined  | 창 argos-operation | 문서 39dab1e1c10c | 부름 2 eb7f5d09aab5 지도1.looking 작전 화면
+첫 화면 자료 아낌 2 · 첫 화면 탐색 |  |  | 문서 39dab1e1c10c | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 2 · 장소 | 없음 |  | 문서 39dab1e1c10c | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 2 · 입체로 | 고장 지도 만들기 형식 |  | 문서 39dab1e1c10c | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 2 · 전환 |  기다림 leave 고장 지도 만들기 모듈 없음 | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.529298%2C127.154462 · 기록 2/2 argosOperation · 다동 · 서울 탐색 · 창  | 문서 3d625418a279 | 부름 23 c8e385909cc9 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 자료 아낌 2 · 전환 |  무장고,투입 undefined 고장 돌아옴 파일 없음 |  | 문서 3d625418a279 | 부름 7 8de7ffb4799d 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 지도1.전투.notice 기록된 오류 물음 /api/failures 코스 다시 봄
+첫 화면 자료 아낌 2 · 지도에서 장소 |  | 내 위치를 표시합니다. · 장소 5 self | 문서 d6fe28fee3c1 | 부름 2 9e19fd57973f 지도1.focus 지도1.looking
 첫 화면 자료 아낌 2 · 숨김 | 새 판 → 새로 고침 | 몸 data-entry-ready,data-explore · 가동 ·  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  | 문서 47a2876341b5 | 부름 25 3e3b847fcca5 지도1.looking×3 물음 /src/main.js 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 코스 다시 봄 지도2.looking
 첫 화면 자료 아낌 2 · 화면 멈춤 |  |  | 문서 47a2876341b5 | 부름 1 6b5a00cfb09e 다시 그림
 첫 화면 자료 아낌 2 · 지도에서 장소 |  | yongsan 장소 2 위치를 표시합니다. · 장소 4 yongsan-2 | 문서 7697cd4b43e2 | 부름 1 c807f5043db2 지도2.focus
@@ -156,17 +156,17 @@
 첫 화면 자료 아낌 2 · 지도에서 장소 |  | yongsan 장소 1까지 약 5,630m · 걸어서 84분 · 장소 4 yongsan-1 · 횡단보도로 건너세요 | 문서 cffdf1caf111 | 부름 3 a49dd5102b75 지도2.focus 구역 자료 지도2.route
 첫 화면 자료 아낌 2 · 시간 막대 |  | (숨김)아침 | 문서 3e98bea73564 | 부름 10 5601bbd8d69a 지도2.flow×6 지도2.looking×4
 첫 화면 자료 아낌 2 · 평면으로 |  | 덮개 2D 지도 여는 중 · 장소 0  · (숨김)횡단보도로 건너세요 | 문서 480188b9fbb2 | 부름 4 e8a926997775 지도2.suspend 지도2.view 막대.show 물음 /api/me/places
-첫 화면 자료 아낌 3 · 엶 | 고장 비행 준비 파일 없음 → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 6  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running,reloaded-release | 문서 36920109dc8b | 부름 42 04bb42613a49 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 3D 지도×2 지도1.light 지도1.prepareFlightEntry 구역 자료 들기×2 배경 소리×2 전투 스크립트 받기×2 작전 자료×2 기록된 오류×2 기록된 주의 떠남 새로 고침 지도2.light 지도2.prepareFlightEntry 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 자료 아낌 3 · 첫 화면 투입 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.512289%2C127.165975 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 서울 탐색 | 문서 701c7c611a03 | 부름 22 e4675f98cd6d 작전 화면 지도2.전투.previewOperation 전투 스크립트 받기 고른 작전 기록된 오류 표시 모드 전환 누름 지도2.looking 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도2.전투.clearOperationPreview 코스 다시 봄
-첫 화면 자료 아낌 3 · 전환 |  무장고,투입 leave  |  | 문서 367670856310 | 부름 3 8a89577b9850 지도2.전투.abortSortie 표시 모드 전환 누름 지도2.전투.stageExplore
-첫 화면 자료 아낌 3 · 뒤로 |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · ARGOS 투입 | 문서 809ce46b0168 | 부름 18 40613e912251 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 지도2.enterFlight 지도2.prepareFlightEntry 배경 소리 전투 스크립트 받기 작전 화면 준비 기록된 오류 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 자료 아낌 3 · 위치 |  못 켬 | 이 브라우저에서는 위치를 볼 수 없습니다. | 문서 8b0ca5c4fd12 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 3 · 말 |  |  | 문서 8b0ca5c4fd12 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 3 · 조작 |  |  | 문서 8b0ca5c4fd12 | 부름 4 3812c40aa581 지도2.zoom×2 지도2.reset 지도2.detailView
-첫 화면 자료 아낌 3 · 그냥 |  |  | 문서 8b0ca5c4fd12 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 3 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  · 몸 data-entry-ready,data-explore · 서울 탐색 | 문서 37e18e87a58b | 부름 17 82a0e5b44a1c 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도2.looking 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
-첫 화면 자료 아낌 3 · 조작 |  |  | 문서 37e18e87a58b | 부름 4 3812c40aa581 지도2.zoom×2 지도2.reset 지도2.detailView
-첫 화면 자료 아낌 3 · 숨김 | 새 판 | 저장 argos-return,app-running,reloaded-release,argos-tab | 문서 37e18e87a58b | 부름 1 b03b0baa6a4e 물음 /src/main.js
+첫 화면 자료 아낌 3 · 엶 | 고장 비행 준비 파일 없음 → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 6  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running,reloaded-release | 문서 c3812b555f1d | 부름 42 04bb42613a49 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 3D 지도×2 지도1.light 지도1.prepareFlightEntry 구역 자료 들기×2 배경 소리×2 전투 스크립트 받기×2 작전 자료×2 기록된 오류×2 기록된 주의 떠남 새로 고침 지도2.light 지도2.prepareFlightEntry 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 자료 아낌 3 · 첫 화면 투입 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.512289%2C127.165975 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 서울 탐색 | 문서 b389aab6d9a3 | 부름 22 e4675f98cd6d 작전 화면 지도2.전투.previewOperation 전투 스크립트 받기 고른 작전 기록된 오류 표시 모드 전환 누름 지도2.looking 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도2.전투.clearOperationPreview 코스 다시 봄
+첫 화면 자료 아낌 3 · 전환 |  무장고,투입 leave  |  | 문서 709fa8a6411e | 부름 3 8a89577b9850 지도2.전투.abortSortie 표시 모드 전환 누름 지도2.전투.stageExplore
+첫 화면 자료 아낌 3 · 뒤로 |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · ARGOS 투입 | 문서 afaf7fbd21d9 | 부름 18 40613e912251 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 지도2.enterFlight 지도2.prepareFlightEntry 배경 소리 전투 스크립트 받기 작전 화면 준비 기록된 오류 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 자료 아낌 3 · 위치 |  못 켬 | 이 브라우저에서는 위치를 볼 수 없습니다. | 문서 41186bdd4027 | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 3 · 말 |  |  | 문서 41186bdd4027 | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 3 · 조작 |  |  | 문서 41186bdd4027 | 부름 4 3812c40aa581 지도2.zoom×2 지도2.reset 지도2.detailView
+첫 화면 자료 아낌 3 · 그냥 |  |  | 문서 41186bdd4027 | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 3 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  · 몸 data-entry-ready,data-explore · 서울 탐색 | 문서 2fbdeff6bdc5 | 부름 17 82a0e5b44a1c 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도2.looking 지도2.전투.startReady 지도2.전투.stageBattle 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+첫 화면 자료 아낌 3 · 조작 |  |  | 문서 2fbdeff6bdc5 | 부름 4 3812c40aa581 지도2.zoom×2 지도2.reset 지도2.detailView
+첫 화면 자료 아낌 3 · 숨김 | 새 판 | 저장 argos-return,app-running,reloaded-release,argos-tab | 문서 2fbdeff6bdc5 | 부름 1 b03b0baa6a4e 물음 /src/main.js
 첫 화면 자료 아낌 3 · 두 번 누름 |  → 새로 고침 | /game-map/index.html?city=seoul&view=3d&clock=19%3A10&date=8-13&region=yongsan&at=37.512289%2C127.166031 · 기록 3/3  ·  · ARGOS 투입 · 장소 5  · 저장 app-running,reloaded-release,argos-tab | 문서 f6f87dad2d18 | 부름 29 c86edf52f2dc 지도2.전투.abortSortie×3 표시 모드 전환 누름 주소 더함 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 기록된 오류×2 물음 /api/me/places 3D 지도 지도3.light 지도3.전투.prepareBattle 동네 이름 막대.setMode 지도3.whole 코스 다시 봄
 첫 화면 자료 아낌 3 · 새로 고침 |  → 새로 고침 |  | 문서 f6f87dad2d18 | 부름 24 bff92c32b73e 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 기록된 오류×2 물음 /api/me/places 3D 지도 지도4.light 지도4.전투.prepareBattle 동네 이름 막대.setMode 지도4.whole 코스 다시 봄
 첫 화면 자료 아낌 3 · 전환 |   stay  | /game-map/index.html?city=seoul&view=3d&clock=19%3A10&date=8-13&region=yongsan&at=37.514236%2C127.152247&battle=1 · 기록 4/4 argosOperation · 서울 탐색 | 문서 8ff4249ccf8e | 부름 22 8e3e891d8eea 지도4.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 전투 스크립트 받기 지도4.전투.startReady 지도4.전투.stageBattle 기록된 오류 표시 모드 전환 밝아짐 지도4.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도4.전투.setBattle 지도4.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도4.전투.clearOperationPreview 코스 다시 봄
@@ -175,14 +175,14 @@
 첫 화면 자료 아낌 3 · 그냥 |  |  | 문서 c41a773c3da6 | 부름 0 e3b0c44298fc 
 첫 화면 자료 아낌 3 · 위치 |  못 켬 | 이 브라우저에서는 위치를 볼 수 없습니다. | 문서 e7b17ccd44ca | 부름 0 e3b0c44298fc 
 첫 화면 자료 아낌 3 · 조작 |  |  | 문서 e7b17ccd44ca | 부름 4 dba0615860f7 평면5.zoom×2 평면5.reset 평면5.detailView
-첫 화면 자료 아낌 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 96e545bee80a | 부름 34 5e645b9092b5 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-첫 화면 자료 아낌 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 bae0e1183319 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 자료 아낌 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ee7442a855c2 | 부름 34 5e645b9092b5 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+첫 화면 자료 아낌 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 22599bae1e04 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
 첫 화면 자료 아낌 4 · 전환 중 끊김 |  → 새로 고침 | 장소 4  | 문서 4b86e7b914fc | 부름 37 123f12e9da1e 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 지도2.전투.prepareBattle 동네 이름 막대.setMode 지도2.whole 지도2.looking 코스 다시 봄
-첫 화면 자료 아낌 4 · 뒤로 |  → 뒤로 | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 장소 5  | 문서 96e545bee80a | 부름 23 eb9aba561ca8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
-첫 화면 자료 아낌 4 · 전환 |  미리,무장고 undefined 고장 작전 화면 모듈 없음 → 새로 고침 | 저장 app-running,reloaded-release | 문서 96e545bee80a | 부름 27 516dcf2d2ee2 지도3.looking 작전 화면 기록된 주의 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도4.looking
-첫 화면 자료 아낌 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 bae0e1183319 | 부름 7 7b322b7735fa 작전 자료 놓음 지도4.leaveFlight 지도4.looking×3 주소 더함 코스 다시 봄
-첫 화면 자료 아낌 4 · 탭 되살림 |  |  | 문서 bae0e1183319 | 부름 0 e3b0c44298fc 
-첫 화면 자료 아낌 4 · 화면 멈춤 |  |  | 문서 bae0e1183319 | 부름 1 6b5a00cfb09e 다시 그림
+첫 화면 자료 아낌 4 · 뒤로 |  → 뒤로 | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 장소 5  | 문서 ee7442a855c2 | 부름 23 eb9aba561ca8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
+첫 화면 자료 아낌 4 · 전환 |  미리,무장고 undefined 고장 작전 화면 모듈 없음 → 새로 고침 | 저장 app-running,reloaded-release | 문서 ee7442a855c2 | 부름 27 516dcf2d2ee2 지도3.looking 작전 화면 기록된 주의 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도4.looking
+첫 화면 자료 아낌 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 22599bae1e04 | 부름 7 7b322b7735fa 작전 자료 놓음 지도4.leaveFlight 지도4.looking×3 주소 더함 코스 다시 봄
+첫 화면 자료 아낌 4 · 탭 되살림 |  |  | 문서 22599bae1e04 | 부름 0 e3b0c44298fc 
+첫 화면 자료 아낌 4 · 화면 멈춤 |  |  | 문서 22599bae1e04 | 부름 1 6b5a00cfb09e 다시 그림
 첫 화면 자료 아낌 4 · 연결 끊김 |  → 새로 고침 | 장소 4  | 문서 4b86e7b914fc | 부름 27 2724160f77ba 지도4.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도5.light 지도5.전투.prepareBattle 동네 이름 막대.setMode 지도5.whole 지도5.looking 코스 다시 봄
 첫 화면 자료 아낌 4 · 저장 거부 |  |  | 문서 4b86e7b914fc | 부름 0 e3b0c44298fc 
 첫 화면 자료 아낌 4 · 시간 막대 |  |  | 문서 4b86e7b914fc | 부름 7 f8beb4a9d7ea 지도5.flow×6 지도5.looking
@@ -196,55 +196,55 @@
 첫 화면 자료 아낌 4 · 그냥 |  |  | 문서 a88c03e6d53b | 부름 1 0edbb8359111 지도5.looking
 첫 화면 자료 아낌 4 · 장소 판 |  | 몸 data-entry-ready,data-explore | 문서 66d7fb7259b2 | 부름 0 e3b0c44298fc 
 첫 화면 자료 아낌 4 · 두 번 누름 |  → 새로 고침 | /?city=seoul&view=3d&region=yongsan&at=37.513840%2C127.158751&clock=00%3A10&date=7-19&battle=1 · 기록 3/3 argosOperation ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  | 문서 00543daa9086 | 부름 27 0bfedb91ecd1 지도5.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 주소 더함 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도6.light 동네 이름 막대.setMode 코스 다시 봄 지도6.looking
-첫 화면 정지 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 99a90d64ae7e | 부름 25 83fec42ccffe 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 정지 1 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 c2d770e0fedf | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 정지 1 · 전환 |   leave  | 창 argos-operation | 문서 0a8bd4285aa5 | 부름 2 eb7f5d09aab5 지도1.looking 작전 화면
-첫 화면 정지 1 · 뒤로 |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 창  | 문서 2f702d0fe461 | 부름 2 e4d3993da8b8 지도1.전투.clearOperationPreview 지도1.enterFlight
-첫 화면 정지 1 · 전환 |   leave  | 창 argos-operation | 문서 36713e042232 | 부름 5 819df644721b 지도1.looking 작전 화면 지도1.prepareFlightEntry 배경 소리 작전 화면 준비
-첫 화면 정지 1 · 앞으로 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 창  | 문서 36a40bfc15ee | 부름 5 6b8867624fdd 지도1.전투.clearOperationPreview 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 작전 자료 놓음 지도1.leaveFlight
-첫 화면 정지 1 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 0d8cb2f4bb45 | 부름 0 e3b0c44298fc 
-첫 화면 정지 1 · 목록 갈래 |  | 용산구 | 문서 253eae4db8bc | 부름 2 73bb0fae6725 구역 목록 목록 폄
-첫 화면 정지 1 · 오래 |  | 몸 data-entry-ready,data-explore,data-places-open · 가동 | 문서 f53dde1cdc09 | 부름 10 bbcaf23bfb67 지도1.looking×9 코스 다시 봄
-첫 화면 정지 1 · 주소 지도 |  | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 444455b75e0b | 부름 10 8bb1af85a7c9 주소 더함 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×2
-첫 화면 정지 1 · 목록 갈래 |  | 용산구 | 문서 6f7fe0545571 | 부름 2 73bb0fae6725 구역 목록 목록 폄
-첫 화면 정지 1 · 입체로 |  | 가동 | 문서 444455b75e0b | 부름 2 be1491999e5b 지도1.looking×2
-첫 화면 정지 1 · 장소 | 없음 |  | 문서 444455b75e0b | 부름 0 e3b0c44298fc 
-첫 화면 정지 1 · 그냥 |  |  | 문서 444455b75e0b | 부름 1 24c6a3964b99 지도1.looking
-첫 화면 정지 1 · 시간 막대 |  |  | 문서 444455b75e0b | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
-첫 화면 정지 1 · 구역 | gangnam-gu | /?region=gangnam-gu · 강남구 게임 지도 · LocationQuest · 강남구로 옮겼습니다. | 문서 8ac4629c4ee0 | 부름 7 b25d8641b21c 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
-첫 화면 정지 1 · 위치 | 밖 | 지금 위치는 이 지도 밖입니다. | 문서 6accaaab0af6 | 부름 1 b709f4b0c1cf 위치 켬
-첫 화면 정지 1 · 오래 |  | (숨김)아침 | 문서 5b0302784fc4 | 부름 8 1bcc46f61a7c 지도1.looking×8
-첫 화면 정지 1 · 오래 |  |  | 문서 5b0302784fc4 | 부름 8 1bcc46f61a7c 지도1.looking×8
-첫 화면 정지 1 · 그냥 |  |  | 문서 5b0302784fc4 | 부름 2 be1491999e5b 지도1.looking×2
-첫 화면 정지 1 · 숨김 |  |  | 문서 5b0302784fc4 | 부름 4 fc2f2805e249 지도1.looking×3 물음 /src/main.js
-첫 화면 정지 1 · 목록 갈래 |  | 강남구 | 문서 4a58f816cbd4 | 부름 2 644b8345d4eb 구역 목록 목록 폄
-첫 화면 정지 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 398f9cd879ab | 부름 25 d28aa622431e 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 정지 2 · 전환 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.518765%2C127.161397 · 기록 2/2 argosOperation · 서울시 밖 · 서울 탐색 | 문서 74284c9b4e79 | 부름 23 89cf4a2cdf16 지도1.looking×7 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.snapshot 지도1.전투.mix 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 움직임 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 정지 2 · 뒤로 |  | / · 기록 1/2  · ARGOS 투입 | 문서 33c7178d4b86 | 부름 20 12c6b223fbe2 표시 모드 전환 누름 지도1.전투.stageExplore 지도1.snapshot 지도1.전투.mix 지도1.전투.setBattle 막대.setMode 막대.show 움직임 지도1.looking×5 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 정지 2 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.518765%2C127.161397 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 db5e52a182ef | 부름 7 810481ca75e7 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 정지 2 · 시간 막대 |  |  | 문서 db5e52a182ef | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
-첫 화면 정지 2 · 시각 단추 |  |  | 문서 db5e52a182ef | 부름 0 e3b0c44298fc 
-첫 화면 정지 2 · 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · 가동 · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 da21bedb100b | 부름 2 4be60d8810f1 지도1.focus 지도1.looking
-첫 화면 정지 2 · 끊김 |  |  | 문서 da21bedb100b | 부름 0 e3b0c44298fc 
-첫 화면 정지 2 · 지도에서 장소 |  | 내 위치를 표시합니다. · 장소 4 self | 문서 4e88616d6560 | 부름 1 7125f28b0762 지도1.focus
-첫 화면 정지 2 · 말 |  |  | 문서 4e88616d6560 | 부름 0 e3b0c44298fc 
-첫 화면 정지 2 · 구역 | mapo | /?city=seoul&view=3d&region=mapo · 마포구 게임 지도 · LocationQuest · 마포구로 옮겼습니다. · 장소 4  | 문서 ef951fb97302 | 부름 8 1c52a441930b 구역 장소 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
-첫 화면 정지 2 · 화면 멈춤 |  |  | 문서 ef951fb97302 | 부름 1 6b5a00cfb09e 다시 그림
-첫 화면 정지 2 · 시각 단추 |  |  | 문서 ef951fb97302 | 부름 0 e3b0c44298fc 
+첫 화면 정지 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 6bedbf437cfb | 부름 25 83fec42ccffe 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 정지 1 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 443edd4db32a | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 정지 1 · 전환 |   leave  | 창 argos-operation | 문서 e6ad4224e9c6 | 부름 2 eb7f5d09aab5 지도1.looking 작전 화면
+첫 화면 정지 1 · 뒤로 |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 창  | 문서 051b4d50c6cc | 부름 2 e4d3993da8b8 지도1.전투.clearOperationPreview 지도1.enterFlight
+첫 화면 정지 1 · 전환 |   leave  | 창 argos-operation | 문서 ff31eb6016ab | 부름 5 819df644721b 지도1.looking 작전 화면 지도1.prepareFlightEntry 배경 소리 작전 화면 준비
+첫 화면 정지 1 · 앞으로 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 창  | 문서 a0a0ea676ca6 | 부름 5 6b8867624fdd 지도1.전투.clearOperationPreview 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 작전 자료 놓음 지도1.leaveFlight
+첫 화면 정지 1 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 4d0e31f80b61 | 부름 0 e3b0c44298fc 
+첫 화면 정지 1 · 목록 갈래 |  | 용산구 | 문서 aa5ae08ba120 | 부름 2 73bb0fae6725 구역 목록 목록 폄
+첫 화면 정지 1 · 오래 |  | 몸 data-entry-ready,data-explore,data-places-open · 가동 | 문서 fd1683cacc0f | 부름 10 bbcaf23bfb67 지도1.looking×9 코스 다시 봄
+첫 화면 정지 1 · 주소 지도 |  | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 728eb29eaaa5 | 부름 10 8bb1af85a7c9 주소 더함 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×2
+첫 화면 정지 1 · 목록 갈래 |  | 용산구 | 문서 284e68072061 | 부름 2 73bb0fae6725 구역 목록 목록 폄
+첫 화면 정지 1 · 입체로 |  | 가동 | 문서 728eb29eaaa5 | 부름 2 be1491999e5b 지도1.looking×2
+첫 화면 정지 1 · 장소 | 없음 |  | 문서 728eb29eaaa5 | 부름 0 e3b0c44298fc 
+첫 화면 정지 1 · 그냥 |  |  | 문서 728eb29eaaa5 | 부름 1 24c6a3964b99 지도1.looking
+첫 화면 정지 1 · 시간 막대 |  |  | 문서 728eb29eaaa5 | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
+첫 화면 정지 1 · 구역 | gangnam-gu | /?region=gangnam-gu · 강남구 게임 지도 · LocationQuest · 강남구로 옮겼습니다. | 문서 fe926a1b68d4 | 부름 7 b25d8641b21c 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
+첫 화면 정지 1 · 위치 | 밖 | 지금 위치는 이 지도 밖입니다. | 문서 d3fcb97dc1e4 | 부름 1 b709f4b0c1cf 위치 켬
+첫 화면 정지 1 · 오래 |  | (숨김)아침 | 문서 766c2b06ecb3 | 부름 8 1bcc46f61a7c 지도1.looking×8
+첫 화면 정지 1 · 오래 |  |  | 문서 766c2b06ecb3 | 부름 8 1bcc46f61a7c 지도1.looking×8
+첫 화면 정지 1 · 그냥 |  |  | 문서 766c2b06ecb3 | 부름 2 be1491999e5b 지도1.looking×2
+첫 화면 정지 1 · 숨김 |  |  | 문서 766c2b06ecb3 | 부름 4 fc2f2805e249 지도1.looking×3 물음 /src/main.js
+첫 화면 정지 1 · 목록 갈래 |  | 강남구 | 문서 da0e19157080 | 부름 2 644b8345d4eb 구역 목록 목록 폄
+첫 화면 정지 2 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 dde3a92b857c | 부름 25 d28aa622431e 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 정지 2 · 전환 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.518765%2C127.161397 · 기록 2/2 argosOperation · 서울시 밖 · 서울 탐색 | 문서 f1d185f31a88 | 부름 23 89cf4a2cdf16 지도1.looking×7 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.snapshot 지도1.전투.mix 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 움직임 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 정지 2 · 뒤로 |  | / · 기록 1/2  · ARGOS 투입 | 문서 378c44bf5f74 | 부름 20 12c6b223fbe2 표시 모드 전환 누름 지도1.전투.stageExplore 지도1.snapshot 지도1.전투.mix 지도1.전투.setBattle 막대.setMode 막대.show 움직임 지도1.looking×5 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 정지 2 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.518765%2C127.161397 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 ccd446e47867 | 부름 7 810481ca75e7 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 정지 2 · 시간 막대 |  |  | 문서 ccd446e47867 | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
+첫 화면 정지 2 · 시각 단추 |  |  | 문서 ccd446e47867 | 부름 0 e3b0c44298fc 
+첫 화면 정지 2 · 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · 가동 · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 3de012d5bfec | 부름 2 4be60d8810f1 지도1.focus 지도1.looking
+첫 화면 정지 2 · 끊김 |  |  | 문서 3de012d5bfec | 부름 0 e3b0c44298fc 
+첫 화면 정지 2 · 지도에서 장소 |  | 내 위치를 표시합니다. · 장소 4 self | 문서 b15cfae0e84f | 부름 1 7125f28b0762 지도1.focus
+첫 화면 정지 2 · 말 |  |  | 문서 b15cfae0e84f | 부름 0 e3b0c44298fc 
+첫 화면 정지 2 · 구역 | mapo | /?city=seoul&view=3d&region=mapo · 마포구 게임 지도 · LocationQuest · 마포구로 옮겼습니다. · 장소 4  | 문서 ea5ad1d9b290 | 부름 8 1c52a441930b 구역 장소 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
+첫 화면 정지 2 · 화면 멈춤 |  |  | 문서 ea5ad1d9b290 | 부름 1 6b5a00cfb09e 다시 그림
+첫 화면 정지 2 · 시각 단추 |  |  | 문서 ea5ad1d9b290 | 부름 0 e3b0c44298fc 
 첫 화면 정지 2 · 전환 중 끊김 |  → 새로 고침 | /?city=seoul&view=3d&region=mapo&battle=1&at=37.515682%2C127.155610 · 기록 3/3 argosOperation · 몸 data-entry-ready,data-explore ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · (숨김)아침 | 문서 50c9a78009ba | 부름 40 069ed113c7fa 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.snapshot 지도1.전투.mix 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode×2 막대.show×3 주소 더함 움직임 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 코스 다시 봄 지도2.looking
 첫 화면 정지 2 · 빠른 뒤로 |  → 뒤로 | /?city=seoul&view=3d&region=mapo · 기록 2/3  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 0e93f4f7ea66 | 부름 22 edd455733b16 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도3.light 지도3.전투.prepareBattle 동네 이름 막대.setMode 지도3.whole 지도3.looking 코스 다시 봄
 첫 화면 정지 2 · 구역 | gwangjin고장 구역 장소 그래픽 없음 |  | 문서 0e93f4f7ea66 | 부름 1 c1c642d700ac 구역 장소
 첫 화면 정지 2 · 조작 |  | /?city=seoul&view=3d&region=gwangjin · 광진구 게임 지도 · LocationQuest · 광진구 · 광진구로 옮겼습니다. · 덮개 3D 지도 여는 중 | 문서 2e4ab362ff62 | 부름 9 6108f7d9cfa5 지도3.zoom×2 지도3.reset 지도3.detailView 지도3.moveTo 구역 자료 들기 지도3.whole 구역 목록 주소 바꿈
-첫 화면 정지 2 · 빠른 뒤로 |  → 뒤로 | / · 기록 1/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  · 덮개 (숨김)3D 지도 여는 중 | 문서 398f9cd879ab | 부름 23 4c5b55ccbc44 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도4.looking
-첫 화면 정지 2 · 목록 갈래 |  | 용산구 | 문서 63d1de1b4b05 | 부름 2 4f556adb8c54 구역 목록 목록 폄
-첫 화면 정지 3 · 엶 | 고장 지도 만들기 그래픽 없음 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined  · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 3D 지도 여는 중 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 31e995ae1ac0 | 부름 13 4575dc9435ae 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show 구역 장소 물음 /api/me/places 3D 지도 기록된 오류 물음 /api/failures 코스 다시 봄
-첫 화면 정지 3 · 목록 갈래 |  |  | 문서 31e995ae1ac0 | 부름 2 73bb0fae6725 구역 목록 목록 폄
-첫 화면 정지 3 · 숨김 |  |  | 문서 31e995ae1ac0 | 부름 0 e3b0c44298fc 
-첫 화면 정지 3 · 오래 |  |  | 문서 31e995ae1ac0 | 부름 0 e3b0c44298fc 
-첫 화면 정지 3 · 숨김 |  |  | 문서 31e995ae1ac0 | 부름 1 b03b0baa6a4e 물음 /src/main.js
-첫 화면 정지 3 · 오래 |  |  | 문서 31e995ae1ac0 | 부름 0 e3b0c44298fc 
-첫 화면 정지 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 d9a2912293cd | 부름 34 b89ab4879ca4 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-첫 화면 정지 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 247ad5b9018d | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 정지 2 · 빠른 뒤로 |  → 뒤로 | / · 기록 1/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  · 덮개 (숨김)3D 지도 여는 중 | 문서 dde3a92b857c | 부름 23 4c5b55ccbc44 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도4.looking
+첫 화면 정지 2 · 목록 갈래 |  | 용산구 | 문서 aa9b9b60d536 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+첫 화면 정지 3 · 엶 | 고장 지도 만들기 그래픽 없음 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined  · 용산구 게임 지도 · LocationQuest · 용산구 ·  · ARGOS 투입 · 덮개 3D 지도 여는 중 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 c4640ce7a47c | 부름 13 4575dc9435ae 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show 구역 장소 물음 /api/me/places 3D 지도 기록된 오류 물음 /api/failures 코스 다시 봄
+첫 화면 정지 3 · 목록 갈래 |  |  | 문서 c4640ce7a47c | 부름 2 73bb0fae6725 구역 목록 목록 폄
+첫 화면 정지 3 · 숨김 |  |  | 문서 c4640ce7a47c | 부름 0 e3b0c44298fc 
+첫 화면 정지 3 · 오래 |  |  | 문서 c4640ce7a47c | 부름 0 e3b0c44298fc 
+첫 화면 정지 3 · 숨김 |  |  | 문서 c4640ce7a47c | 부름 1 b03b0baa6a4e 물음 /src/main.js
+첫 화면 정지 3 · 오래 |  |  | 문서 c4640ce7a47c | 부름 0 e3b0c44298fc 
+첫 화면 정지 4 · 엶 |  → 새로 고침 | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 a89d4296f92b | 부름 34 b89ab4879ca4 표시 첫 화면 준비 시작×2 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 장소×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+첫 화면 정지 4 · 첫 화면 탐색 |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 37e412bb30c2 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
 첫 화면 정지 4 · 전환 중 끊김 |  → 새로 고침 | /?city=seoul&view=3d&region=yongsan&at=37.522054%2C127.131743&battle=1 · 기록 3/3 argosOperation · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 저장 argos-return,app-running,argos-tab | 문서 83a6f62c2413 | 부름 40 47a311a961ae 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.snapshot 지도1.전투.mix 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode×2 막대.show×3 주소 더함 움직임 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 코스 다시 봄 지도2.looking
 첫 화면 정지 4 · 뒤로 |  → 뒤로 | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/3  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 90dee9a26b1a | 부름 22 44f334f3fd9b 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도3.light 지도3.전투.prepareBattle 동네 이름 막대.setMode 지도3.whole 지도3.looking 코스 다시 봄
 첫 화면 정지 4 · 앞으로 |  → 뒤로 | /?city=seoul&view=3d&region=yongsan&at=37.522054%2C127.131743&battle=1 · 기록 3/3 argosOperation · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 저장 argos-return,argos-return-tries,app-running,argos-tab | 문서 83a6f62c2413 | 부름 22 907209e4b1ba 주소 바꿈×2 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도4.light 동네 이름 막대.setMode 코스 다시 봄 지도4.looking
@@ -292,38 +292,38 @@
 탐색 2 · 엶 |  | /game-map/index.html?view=3d&city=seoul · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 3d surface · 종로·광화문 게임 지도 · LocationQuest · 나동 · 도심 한 바퀴 위치를 표시합니다. · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5 mission · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 3ba89c1af9d0 | 부름 27 77f76c82af56 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 묶음 받기 구역 자료 들기 구역 장소 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode 지도1.whole 지도1.looking×3 코스 다시 봄
 탐색 2 · 평면으로 |  | 덮개 2D 지도 여는 중 · 장소 0  | 문서 09798b8104ca | 부름 4 d1cfac755577 지도1.suspend 지도1.view 막대.show 구역 자료
 탐색 2 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 2/2  · 덮개 (숨김)3D 지도 여는 중 · 장소 5  | 문서 aea394acab55 | 부름 9 2b3f0a05b2c1 주소 더함 지도1.light 지도1.suspend 지도1.whole 막대.setMode 막대.show 코스 다시 봄 지도1.looking×2
-탐색 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  | 문서 356043fff6f4 | 부름 27 b20ca63f78d7 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 지도2.looking
-탐색 2 · 화면 멈춤 |  → 새로 고침 | 장소 4  | 문서 75456e8668e9 | 부름 29 9bb1403f0c5b 지도2.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
-탐색 2 · 시간 막대 |  |  | 문서 75456e8668e9 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
-탐색 2 · 시간 막대 |  |  | 문서 75456e8668e9 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
-탐색 2 · 조작 |  |  | 문서 75456e8668e9 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-탐색 2 · 장소 | 없음 | (숨김)아침 | 문서 785a037bcb34 | 부름 1 e52169bd257a 지도3.looking
-탐색 2 · 탭 되살림 |  | 저장 app-running,left-state | 문서 785a037bcb34 | 부름 0 e3b0c44298fc 
-탐색 2 · 조작 |  |  | 문서 785a037bcb34 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-탐색 2 · 장소 판 |  |  | 문서 785a037bcb34 | 부름 0 e3b0c44298fc 
-탐색 2 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 b1749b04923d | 부름 1 402c0c27fded 지도3.focus
-탐색 2 · 말 |  |  | 문서 b1749b04923d | 부름 0 e3b0c44298fc 
-탐색 2 · 조작 |  |  | 문서 b1749b04923d | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-탐색 2 · 시간 막대 |  |  | 문서 b1749b04923d | 부름 10 70cea6e5aa4f 지도3.flow×6 지도3.looking×4
-탐색 2 · 목록 갈래 |  | 용산구 | 문서 6c0390684ae0 | 부름 2 4f556adb8c54 구역 목록 목록 폄
-탐색 2 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 4/4  · 몸 data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 c0c09d113133 | 부름 20 e6b212af54a9 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도3.looking×4 지도3.전투.startReady 지도3.전투.stageBattle 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+탐색 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  | 문서 fbc2605a2e14 | 부름 27 b20ca63f78d7 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 지도2.looking
+탐색 2 · 화면 멈춤 |  → 새로 고침 | 장소 4  | 문서 4460c8a65995 | 부름 29 9bb1403f0c5b 지도2.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
+탐색 2 · 시간 막대 |  |  | 문서 4460c8a65995 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
+탐색 2 · 시간 막대 |  |  | 문서 4460c8a65995 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
+탐색 2 · 조작 |  |  | 문서 4460c8a65995 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+탐색 2 · 장소 | 없음 | (숨김)아침 | 문서 a4ec360830c1 | 부름 1 e52169bd257a 지도3.looking
+탐색 2 · 탭 되살림 |  | 저장 app-running,left-state | 문서 a4ec360830c1 | 부름 0 e3b0c44298fc 
+탐색 2 · 조작 |  |  | 문서 a4ec360830c1 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+탐색 2 · 장소 판 |  |  | 문서 a4ec360830c1 | 부름 0 e3b0c44298fc 
+탐색 2 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 4edb7c788b63 | 부름 1 402c0c27fded 지도3.focus
+탐색 2 · 말 |  |  | 문서 4edb7c788b63 | 부름 0 e3b0c44298fc 
+탐색 2 · 조작 |  |  | 문서 4edb7c788b63 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+탐색 2 · 시간 막대 |  |  | 문서 4edb7c788b63 | 부름 10 70cea6e5aa4f 지도3.flow×6 지도3.looking×4
+탐색 2 · 목록 갈래 |  | 용산구 | 문서 0e7c0936f448 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+탐색 2 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 4/4  · 몸 data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 11f091780730 | 부름 20 e6b212af54a9 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도3.looking×4 지도3.전투.startReady 지도3.전투.stageBattle 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
 탐색 3 · 엶 | 고장 구역 장소 자료 | /game-map/index.html?view=3d&city=seoul · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 undefined surface · 종로·광화문 게임 지도 · LocationQuest · 종로·광화문 ·  · ARGOS 투입 · 덮개 지도 자료를 열 수 없습니다.다시 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 121b8f542372 | 부름 18 055fc07fbbfd 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show 묶음 받기 구역 자료 들기 구역 장소 작전 자료 전투 스크립트 받기 배경 소리 기록된 오류×3 물음 /api/failures 코스 다시 봄
 탐색 3 · 연결 끊김 |  → 새로 고침 | 모드 3d surface · 도심 한 바퀴 위치를 표시합니다. · 덮개 (숨김)3D 지도 여는 중 · 장소 6 mission · (숨김)밤 | 문서 e50f47c5a09a | 부름 28 0d173b2c9859 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 묶음 받기 구역 자료 들기 구역 장소 작전 자료 전투 스크립트 받기 배경 소리 기록된 오류×2 물음 /api/me/places 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode 지도1.whole 코스 다시 봄
 탐색 3 · 시간 막대 |  | (숨김)아침 | 문서 f7e7959af386 | 부름 6 99d37987d855 지도1.flow×6
 탐색 3 · 목록 갈래 |  |  | 문서 6ff1672209a4 | 부름 2 5170410ba12c 구역 목록 목록 폄
 탐색 3 · 목록 갈래 |  |  | 문서 6ff1672209a4 | 부름 2 5170410ba12c 구역 목록 목록 폄
-탐색 3 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 용산구 ·  · 장소 6  · (숨김)밤 | 문서 6689000c5597 | 부름 27 ee32c226f6d8 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 기록된 오류 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료
-탐색 3 · 목록 갈래 |  |  | 문서 0225b79135c1 | 부름 2 4f556adb8c54 구역 목록 목록 폄
-탐색 3 · 전환 |   undefined  |  | 문서 0225b79135c1 | 부름 8 ca516e496822 지도2.looking 작전 화면 지도2.전투.previewOperation 전투 스크립트 받기 지도2.전투.openArmory 기록된 오류 지도2.전투.clearOperationPreview 코스 다시 봄
-탐색 3 · 오래 |  |  | 문서 0225b79135c1 | 부름 0 e3b0c44298fc 
-탐색 3 · 끊김 |  |  | 문서 0225b79135c1 | 부름 0 e3b0c44298fc 
-탐색 3 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 b943389a160b | 부름 0 e3b0c44298fc 
-탐색 3 · 주소 지도 | ?city=seoul&view=2d | /game-map/index.html?city=seoul&view=2d · 기록 3/3  · 몸 data-entry-ready,data-explore,data-places-open · 모드 2d surface · 덮개 (숨김)2D 지도 여는 중 · 장소 4  · 밤 | 문서 98dab1369e22 | 부름 16 b2e77a6bd57a 주소 더함 작전 자료 놓음 지도2.leaveFlight 지도2.looking 지도2.suspend 지도2.view 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면3.light 구역 목록 막대.setMode 코스 다시 봄
-탐색 3 · 평면으로 |  |  | 문서 98dab1369e22 | 부름 0 e3b0c44298fc 
-탐색 3 · 탭 되살림 |  |  | 문서 98dab1369e22 | 부름 0 e3b0c44298fc 
-탐색 3 · 조작 |  |  | 문서 98dab1369e22 | 부름 4 bc8351a73ede 평면3.zoom×2 평면3.reset 평면3.detailView
-탐색 3 · 말 |  |  | 문서 98dab1369e22 | 부름 0 e3b0c44298fc 
-탐색 3 · 장소 |  | yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 71b24e1a81e1 | 부름 1 1218125e7e85 평면3.focus
+탐색 3 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 용산구 ·  · 장소 6  · (숨김)밤 | 문서 2ebe32ca95fb | 부름 27 ee32c226f6d8 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 기록된 오류 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료
+탐색 3 · 목록 갈래 |  |  | 문서 cba7d957ed44 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+탐색 3 · 전환 |   undefined  |  | 문서 cba7d957ed44 | 부름 8 ca516e496822 지도2.looking 작전 화면 지도2.전투.previewOperation 전투 스크립트 받기 지도2.전투.openArmory 기록된 오류 지도2.전투.clearOperationPreview 코스 다시 봄
+탐색 3 · 오래 |  |  | 문서 cba7d957ed44 | 부름 0 e3b0c44298fc 
+탐색 3 · 끊김 |  |  | 문서 cba7d957ed44 | 부름 0 e3b0c44298fc 
+탐색 3 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 764b9dee0c44 | 부름 0 e3b0c44298fc 
+탐색 3 · 주소 지도 | ?city=seoul&view=2d | /game-map/index.html?city=seoul&view=2d · 기록 3/3  · 몸 data-entry-ready,data-explore,data-places-open · 모드 2d surface · 덮개 (숨김)2D 지도 여는 중 · 장소 4  · 밤 | 문서 69c0e59a685c | 부름 16 b2e77a6bd57a 주소 더함 작전 자료 놓음 지도2.leaveFlight 지도2.looking 지도2.suspend 지도2.view 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면3.light 구역 목록 막대.setMode 코스 다시 봄
+탐색 3 · 평면으로 |  |  | 문서 69c0e59a685c | 부름 0 e3b0c44298fc 
+탐색 3 · 탭 되살림 |  |  | 문서 69c0e59a685c | 부름 0 e3b0c44298fc 
+탐색 3 · 조작 |  |  | 문서 69c0e59a685c | 부름 4 bc8351a73ede 평면3.zoom×2 평면3.reset 평면3.detailView
+탐색 3 · 말 |  |  | 문서 69c0e59a685c | 부름 0 e3b0c44298fc 
+탐색 3 · 장소 |  | yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 20f3c54ffd07 | 부름 1 1218125e7e85 평면3.focus
 탐색 4 · 엶 |  → 새로 고침 | /game-map/index.html?view=3d&city=seoul · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 3d surface · 종로·광화문 게임 지도 · LocationQuest · 나동 · 도심 한 바퀴 위치를 표시합니다. · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5 mission · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 f2441a128f22 | 부름 41 adb76f5a1701 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×4 막대.show×3 묶음 받기×2 구역 자료 들기×2 구역 장소×2 작전 자료×2 전투 스크립트 받기×2 배경 소리×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode 지도1.whole 지도1.looking 코스 다시 봄
 탐색 4 · 두 번 누름 |  | /game-map/index.html?view=3d&city=seoul&region=jongno&battle=1&at=37.530458%2C127.168821 · 기록 2/2 argosOperation · 서울시 밖 · 서울 탐색 | 문서 16dffa5788e0 | 부름 24 a6ff05ea7cb4 지도1.looking×6 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
 탐색 4 · 전환 |  미리,투입 leave  |  | 문서 b91d2ada98ce | 부름 3 a10149634d67 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore
@@ -345,7 +345,7 @@
 탐색 손 1 · 엶 |  | /game-map/index.html?view=3d&city=seoul&region=jung · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 3d surface · 중구 게임 지도 · LocationQuest · 다동 ·  · ARGOS 투입 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 7  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 cc4ba4788c6e | 부름 24 9ccc83859e26 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 지도1.전투.prepareBattle 동네 이름 막대.setMode 지도1.whole 지도1.looking×3 코스 다시 봄
 탐색 손 1 · 장소 | 없음 |  | 문서 cc4ba4788c6e | 부름 0 e3b0c44298fc 
 탐색 손 1 · 구역 | gangdong |  | 문서 cc4ba4788c6e | 부름 1 89288a7a09c6 구역 장소
-탐색 손 1 · 전환 |   stay  | /game-map/index.html?view=3d&city=seoul&region=gangdong · 강동구 게임 지도 · LocationQuest · 강동구 · 강동구로 옮겼습니다. · 덮개 3D 지도 여는 중 · 장소 5  · 저장 app-running,battle-preparing | 문서 2099ca98a2c7 | 부름 12 4c7dabea4210 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록 주소 바꿈
+탐색 손 1 · 전환 |   stay  | /game-map/index.html?view=3d&city=seoul&region=gangdong · 강동구 게임 지도 · LocationQuest · 강동구 · 강동구로 옮겼습니다. · 덮개 3D 지도 여는 중 · 장소 5  · 저장 app-running,battle-preparing | 문서 b619d9f53e92 | 부름 12 4c7dabea4210 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록 주소 바꿈
 탐색 손 1 · 평면으로 |  | /game-map/index.html?view=2d&city=seoul&region=gangdong&at=37.545800%2C127.132200 · 기록 2/2  · 저장 app-running | 문서 5c29d53daca6 | 부름 5 6fd0cf55cefa 지도1.looking 주소 더함 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
 탐색 손 1 · 전환 |  무장고,투입 undefined  | /game-map/index.html?view=3d&city=seoul&region=gangdong&at=37.522575%2C127.155194&battle=1 · 기록 3/3 argosOperation · 가동 · 서울 탐색 · 덮개 (숨김)3D 지도 여는 중 | 문서 4a5ca784e2e2 | 부름 15 6ae446f563a5 지도1.looking×5 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 움직임 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
 탐색 손 1 · 구역 | seongdong |  | 문서 4a5ca784e2e2 | 부름 1 e69c8b58d43d 구역 장소
@@ -395,7 +395,7 @@
 탐색 손 3 · 평면으로 |  |  | 문서 4fa85fecebe6 | 부름 0 e3b0c44298fc 
 탐색 손 3 · 시각 단추 |  | 아침 | 문서 6ea05d314a60 | 부름 2 b932bbad131e 막대.set 평면4.light
 탐색 손 3 · 평면으로 | 고장 지도 만들기 모듈 없음 |  | 문서 6ea05d314a60 | 부름 0 e3b0c44298fc 
-탐색 손 3 · 입체로 |  | 몸 data-boot,data-entry-ready,data-explore · 장소 0  | 문서 9c39f5881f80 | 부름 3 15fdb1dd76be 평면4.destroy 막대.show 구역 장소
+탐색 손 3 · 입체로 |  | 몸 data-boot,data-entry-ready,data-explore · 장소 0  | 문서 7003e8f1a2d3 | 부름 3 15fdb1dd76be 평면4.destroy 막대.show 구역 장소
 탐색 손 3 · 오래 |  | /game-map/index.html?view=3d&city=seoul&region=jung&battle=1&at=37.508413%2C127.139093&clock=19%3A10&date=8-13 · 몸 data-entry-ready,data-explore · 모드 3d surface · 장소 7  · (숨김)아침 | 문서 249c8af47933 | 부름 8 582a0824788d 물음 /api/me/places 3D 지도 지도5.light 주소 바꿈 동네 이름 막대.setMode 막대.show 코스 다시 봄
 탐색 손 3 · 목록 갈래 |  |  | 문서 b9ec1c2ff7f6 | 부름 2 cfbd0a7c0a99 구역 목록 목록 폄
 탐색 손 3 · 재출격 | 고장 재출격 형식 |  | 문서 b9ec1c2ff7f6 | 부름 4 2952762d0959 지도5.전투.resortie 기록된 오류 코스 다시 봄 결산 판 돌려줌
@@ -411,14 +411,14 @@
 탐색 손 4 · 입체로 |  |  | 문서 6add4f999080 | 부름 3 d5619816eab6 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
 탐색 손 4 · 빠른 뒤로 |  | ARGOS 투입 | 문서 9d6ba1832161 | 부름 8 455443201f62 지도1.looking×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 움직임 표시 모드 전환 걷힘
 탐색 손 4 · 평면으로 | 고장 지도 만들기 파일 없음 | /game-map/index.html?view=2d&city=seoul&region=jung&at=37.515196%2C127.140678 · 기록 3/3  | 문서 9d6ba1832161 | 부름 2 4e106e39e7a5 지도1.looking 주소 더함
-탐색 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 4/4  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  · 덮개 (숨김)3D 지도 여는 중 | 문서 3a7e3504bb7a | 부름 27 53b7453ae95f 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 지도2.looking
-탐색 손 4 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 9356cbdad378 | 부름 0 e3b0c44298fc 
-탐색 손 4 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 5/5  · 몸 data-entry-ready,data-explore,data-places-open | 문서 df766620a96f | 부름 7 5b17e2cd9390 주소 더함 작전 자료 놓음 지도2.leaveFlight 지도2.looking×3 코스 다시 봄
-탐색 손 4 · 입체로 |  |  | 문서 df766620a96f | 부름 2 9f70e7192928 지도2.looking×2
-탐색 손 4 · 시각 단추 |  |  | 문서 df766620a96f | 부름 0 e3b0c44298fc 
-탐색 손 4 · 목록 갈래 |  |  | 문서 df766620a96f | 부름 3 48a2837a0483 구역 목록 목록 폄 지도2.looking
-탐색 손 4 · 시간 막대 |  |  | 문서 df766620a96f | 부름 7 082543d8a590 지도2.flow×6 지도2.looking
-탐색 손 4 · 탭 되살림 |  |  | 문서 df766620a96f | 부름 0 e3b0c44298fc 
+탐색 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 4/4  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  · 덮개 (숨김)3D 지도 여는 중 | 문서 73eec6eff3d3 | 부름 27 53b7453ae95f 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 지도2.looking
+탐색 손 4 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 e3ca17896f8a | 부름 0 e3b0c44298fc 
+탐색 손 4 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 5/5  · 몸 data-entry-ready,data-explore,data-places-open | 문서 b214ce4ec6f4 | 부름 7 5b17e2cd9390 주소 더함 작전 자료 놓음 지도2.leaveFlight 지도2.looking×3 코스 다시 봄
+탐색 손 4 · 입체로 |  |  | 문서 b214ce4ec6f4 | 부름 2 9f70e7192928 지도2.looking×2
+탐색 손 4 · 시각 단추 |  |  | 문서 b214ce4ec6f4 | 부름 0 e3b0c44298fc 
+탐색 손 4 · 목록 갈래 |  |  | 문서 b214ce4ec6f4 | 부름 3 48a2837a0483 구역 목록 목록 폄 지도2.looking
+탐색 손 4 · 시간 막대 |  |  | 문서 b214ce4ec6f4 | 부름 7 082543d8a590 지도2.flow×6 지도2.looking
+탐색 손 4 · 탭 되살림 |  |  | 문서 b214ce4ec6f4 | 부름 0 e3b0c44298fc 
 탐색 손 4 · 평면으로 |  → 새로 고침 | /game-map/index.html?city=seoul&view=2d&clock=00%3A10&date=7-19 · 몸 data-entry-ready,data-explore · 모드 2d surface · 남산 게임 지도 · LocationQuest · 남산 · 덮개 (숨김)2D 지도 여는 중 · 장소 5  · 아침 | 문서 bf2f25023a61 | 부름 24 31be517e5461 주소 바꿈 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×3 막대.show×2 전투 스크립트 받기 배경 소리 묶음 받기 구역 자료 작전 자료 조각 받기 둘레 파일 받기 물음 /api/me/places 둘레 2D 지도 평면3.light 막대.setMode 코스 다시 봄
 탐색 손 4 · 숨김 |  |  | 문서 bf2f25023a61 | 부름 1 b03b0baa6a4e 물음 /src/main.js
 탐색 손 4 · 저장 거부 |  |  | 문서 bf2f25023a61 | 부름 0 e3b0c44298fc 
@@ -454,7 +454,7 @@
 탐색 구역 2 · 전환 |   leave  | 창 argos-operation | 문서 61aba9b4a763 | 부름 2 e31deda85f2a 평면4.looking 작전 화면
 탐색 구역 2 · 전환 |  미리,투입 leave  | /game-map/index.html?view=3d&region=dongdaemun&light=night&city=seoul&battle=1&at=37.519673%2C127.148752 · 기록 3/3 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 가동 · 서울 탐색 · (숨김)아침 · 창  | 문서 24f479841bda | 부름 27 16f4d87e9446 고른 작전 표시 모드 전환 누름 평면4.looking 지도3.light 지도3.suspend 지도3.moveTo 지도3.전투.startReady 지도3.전투.stageBattle 지도3.looking×5 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면4.destroy 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도3.전투.clearOperationPreview 코스 다시 봄
 탐색 구역 2 · 뒤로 |  | /game-map/index.html?view=2d&region=dongdaemun&light=night · 기록 2/3  | 문서 96b3f8d2fbd1 | 부름 5 d16bb8ec1a31 표시 모드 전환 누름 지도3.전투.stageExplore 표시 모드 전환 밝아짐 지도3.전투.mix 움직임
-탐색 구역 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 0c3a377cb712 | 부름 35 37a8cf673265 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
+탐색 구역 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 d7e932f5afc5 | 부름 35 37a8cf673265 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
 탐색 구역 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?view=2d&region=dongdaemun&light=night · 기록 2/3  · 몸 data-entry-ready,data-explore · 모드 2d surface · 동대문·흥인지문 게임 지도 · LocationQuest · 동대문·흥인지문 · 덮개 (숨김)2D 지도 여는 중 · 아침 | 문서 bbc4feb497e2 | 부름 34 3d6946261158 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도6.light 지도6.전투.prepareBattle 동네 이름 막대.setMode×2 지도6.whole 지도6.looking 코스 다시 봄×2 지도6.suspend 지도6.view 구역 자료 둘레 2D 지도 평면7.light
 탐색 구역 2 · 저장 거부 |  |  | 문서 bbc4feb497e2 | 부름 0 e3b0c44298fc 
 탐색 구역 2 · 탭 되살림 |  |  | 문서 bbc4feb497e2 | 부름 0 e3b0c44298fc 
@@ -528,7 +528,7 @@
 탐색 자리 2 · 전환 |   leave  | 창 argos-operation | 문서 b53a8f304333 | 부름 2 e31deda85f2a 평면4.looking 작전 화면
 탐색 자리 2 · 전환 |  미리,투입 leave  | /game-map/index.html?city=seoul&run=r1&view=3d&region=dongdaemun&battle=1&at=37.519673%2C127.148752 · 기록 3/3 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 가동 · 서울 탐색 · 장소 6  · (숨김)밤 · 창  | 문서 28d8323de30d | 부름 27 e201c1c09eec 고른 작전 표시 모드 전환 누름 평면4.looking 지도3.light 지도3.suspend 지도3.moveTo 지도3.전투.startReady 지도3.전투.stageBattle 지도3.looking×5 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면4.destroy 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도3.전투.clearOperationPreview 코스 다시 봄
 탐색 자리 2 · 뒤로 |  | /game-map/index.html?city=seoul&run=r1&view=2d&region=dongdaemun · 기록 2/3  | 문서 080f0686c2db | 부름 5 2138046e5df3 표시 모드 전환 누름 지도3.전투.stageExplore 표시 모드 전환 밝아짐 지도3.전투.mix 움직임
-탐색 자리 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 9c5cd5da3bd8 | 부름 35 4bec8595aded 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
+탐색 자리 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 cb7eb1314e96 | 부름 35 4bec8595aded 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
 탐색 자리 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?city=seoul&run=r1&view=2d&region=dongdaemun · 기록 2/3  · 몸 data-entry-ready,data-explore · 모드 2d surface · 동대문·흥인지문 게임 지도 · LocationQuest · 동대문·흥인지문 · 덮개 (숨김)2D 지도 여는 중 · 장소 4  · 밤 | 문서 aef41d3ab774 | 부름 34 1809c272a235 조각 목록 시간 막대 물음 /api/me/next?run=r1 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도6.light 지도6.전투.prepareBattle 동네 이름 막대.setMode×2 지도6.whole 지도6.looking 코스 다시 봄×2 지도6.suspend 지도6.view 구역 자료 둘레 2D 지도 평면7.light
 탐색 자리 2 · 저장 거부 |  |  | 문서 aef41d3ab774 | 부름 0 e3b0c44298fc 
 탐색 자리 2 · 탭 되살림 |  |  | 문서 aef41d3ab774 | 부름 0 e3b0c44298fc 
@@ -602,7 +602,7 @@
 탐색 장소 2 · 전환 |   leave  | 창 argos-operation | 문서 13a92081e088 | 부름 2 e31deda85f2a 평면4.looking 작전 화면
 탐색 장소 2 · 전환 |  미리,투입 leave  | /game-map/index.html?city=seoul&view=3d&region=dongdaemun&battle=1&at=37.519673%2C127.148752 · 기록 3/3 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 가동 · 서울 탐색 · (숨김)밤 · 창  | 문서 6ad0a0cef806 | 부름 27 e26490b5d185 고른 작전 표시 모드 전환 누름 평면4.looking 지도3.light 지도3.suspend 지도3.moveTo 지도3.전투.startReady 지도3.전투.stageBattle 지도3.looking×5 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면4.destroy 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도3.전투.clearOperationPreview 코스 다시 봄
 탐색 장소 2 · 뒤로 |  | /game-map/index.html?city=seoul&kind=%EA%B3%B5%EA%B3%B5%EA%B8%B0%EA%B4%80&view=2d&region=dongdaemun · 기록 2/3  | 문서 90f8336a605a | 부름 5 2138046e5df3 표시 모드 전환 누름 지도3.전투.stageExplore 표시 모드 전환 밝아짐 지도3.전투.mix 움직임
-탐색 장소 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 c815c645568e | 부름 35 ec34b4889fd3 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
+탐색 장소 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 5a7148247299 | 부름 35 ec34b4889fd3 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
 탐색 장소 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?city=seoul&kind=%EA%B3%B5%EA%B3%B5%EA%B8%B0%EA%B4%80&view=2d&region=dongdaemun · 기록 2/3  · 몸 data-entry-ready,data-explore · 모드 2d surface · 동대문·흥인지문 게임 지도 · LocationQuest · 동대문·흥인지문 · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 54024fa5af49 | 부름 34 afc949faec67 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도6.light 지도6.전투.prepareBattle 동네 이름 막대.setMode×2 지도6.whole 지도6.looking 코스 다시 봄×2 지도6.suspend 지도6.view 구역 자료 둘레 2D 지도 평면7.light
 탐색 장소 2 · 저장 거부 |  |  | 문서 54024fa5af49 | 부름 0 e3b0c44298fc 
 탐색 장소 2 · 탭 되살림 |  |  | 문서 54024fa5af49 | 부름 0 e3b0c44298fc 
@@ -656,8 +656,8 @@
 고르기 1 · 저장 거부 |  |  | 문서 80c0ce9b7796 | 부름 0 e3b0c44298fc 
 고르기 1 · 말 |  |  | 문서 80c0ce9b7796 | 부름 0 e3b0c44298fc 
 고르기 2 · 엶 |  | /game-map/index.html · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 undefined  · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 ·  · ARGOS 투입 · 덮개 이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 cfda8ae66f4d | 부름 5 99df173eb816 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2
-고르기 2 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)밤 | 문서 a52c38f34a6b | 부름 26 c0b05ee178df 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-고르기 2 · 전환 |   leave  | 창 argos-operation · 저장 app-running,battle-preparing | 문서 a7f6437a045f | 부름 4 a9cdcb2eb3af 지도1.looking 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory
+고르기 2 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)밤 | 문서 56adcc3b49ff | 부름 26 c0b05ee178df 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+고르기 2 · 전환 |   leave  | 창 argos-operation · 저장 app-running,battle-preparing | 문서 95917fec52e4 | 부름 4 a9cdcb2eb3af 지도1.looking 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory
 고르기 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html · 기록 1/2  · 몸 data-entry-ready,data-explore · 모드 undefined  · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 · 덮개 이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 0  · 밤 · 창  | 문서 cfda8ae66f4d | 부름 5 99df173eb816 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2
 고르기 2 · 장소 판 |  |  | 문서 cfda8ae66f4d | 부름 0 e3b0c44298fc 
 고르기 2 · 탭 되살림 |  |  | 문서 cfda8ae66f4d | 부름 0 e3b0c44298fc 
@@ -713,7 +713,7 @@
 평면 서울 2 · 전환 |   leave  | 창 argos-operation | 문서 80760d4255ef | 부름 2 0fd9c0947707 평면4.looking 작전 화면
 평면 서울 2 · 전환 |  미리,투입 leave  | /game-map/index.html?view=3d&city=seoul&region=mapo&battle=1&at=37.519673%2C127.148752 · 기록 3/3 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 가동 · 서울 탐색 · 장소 5  · (숨김)밤 · 창  | 문서 204fbfab6724 | 부름 27 4348b182aae4 고른 작전 표시 모드 전환 누름 평면4.looking 지도3.light 지도3.suspend 지도3.moveTo 지도3.전투.startReady 지도3.전투.stageBattle 지도3.looking×5 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면4.destroy 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도3.전투.clearOperationPreview 코스 다시 봄
 평면 서울 2 · 뒤로 |  | /game-map/index.html?view=2d&city=seoul&region=mapo · 기록 2/3  | 문서 5f1a684cbf49 | 부름 5 2138046e5df3 표시 모드 전환 누름 지도3.전투.stageExplore 표시 모드 전환 밝아짐 지도3.전투.mix 움직임
-평면 서울 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 356043fff6f4 | 부름 35 84d671ba3c6a 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
+평면 서울 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 fbc2605a2e14 | 부름 35 84d671ba3c6a 주소 더함 지도3.looking×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 막대.setMode×2 막대.show×3 움직임 표시 모드 전환 걷힘 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 지도5.looking
 평면 서울 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?view=2d&city=seoul&region=mapo · 기록 2/3  · 몸 data-entry-ready,data-explore · 모드 2d surface · 마포구 게임 지도 · LocationQuest · 마포구 · 덮개 (숨김)2D 지도 여는 중 · 장소 4  · 밤 | 문서 4cd35b803c26 | 부름 36 802fdb0721d0 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도6.light 지도6.전투.prepareBattle 지도6.focus 지도6.detailView 동네 이름 막대.setMode×2 지도6.whole 지도6.looking 코스 다시 봄×2 지도6.suspend 지도6.view 구역 자료 둘레 2D 지도 평면7.light
 평면 서울 2 · 저장 거부 |  |  | 문서 4cd35b803c26 | 부름 0 e3b0c44298fc 
 평면 서울 2 · 탭 되살림 |  |  | 문서 4cd35b803c26 | 부름 0 e3b0c44298fc 
@@ -807,7 +807,7 @@
 평면 3 · 엶 | 고장 구역 장소 자료 | /game-map/index.html?view=2d&region=gyeongan · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 2d surface · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 · 경안천 위치를 표시합니다. · ARGOS 투입 · 덮개 (숨김)2D 지도 여는 중 · 장소 5 mission · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 80c0ce9b7796 | 부름 23 e28c18b5208e 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show×3 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/failures 기록된 오류×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면1.light 평면1.focus 평면1.detailView 막대.setMode
 평면 3 · 전환 |  무장고,투입 undefined  | 모드 2d surface,surface mode-staged · 장소 0  | 문서 289f96e616f1 | 부름 4 242d92a628a5 표시 모드 전환 누름 평면1.looking 구역 장소 물음 /api/me/places
 평면 3 · 전환 |  미리,투입 stay  |  | 문서 289f96e616f1 | 부름 1 6a679490c1a5 3D 지도
-평면 3 · 평면으로 |  | 장소 5  | 문서 380f15bb20fe | 부름 3 559b57e971ba 지도2.light 동네 이름 지도2.전투.stageBattle
+평면 3 · 평면으로 |  | 장소 5  | 문서 79cc08065647 | 부름 3 559b57e971ba 지도2.light 동네 이름 지도2.전투.stageBattle
 평면 3 · 입체로 |  | /game-map/index.html?view=3d&region=gyeongan&city=gwangju&at=37.411329%2C127.260625 · 기록 2/2  · 모드 3d surface · 광주 탐색 · (숨김)밤 | 문서 39c51b46814b | 부름 13 9c8b178476f5 지도2.looking 주소 더함 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면1.destroy 지도2.전투.setBattle 지도2.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘
 평면 3 · 위치 |  못 켬 | 이 브라우저에서는 위치를 볼 수 없습니다. | 문서 93c28043cd11 | 부름 0 e3b0c44298fc 
 평면 3 · 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · gyeongan 장소 2 위치를 표시합니다. · 장소 5 gyeongan-2 | 문서 4987cf5419cc | 부름 1 5bc3d36f26fe 지도2.focus
@@ -901,7 +901,7 @@
 평면 손 3 · 평면으로 |  |  | 문서 529071efd503 | 부름 0 e3b0c44298fc 
 평면 손 3 · 시각 단추 |  | 아침 | 문서 d091338b00df | 부름 2 cae0e905afba 막대.set 평면5.light
 평면 손 3 · 평면으로 | 고장 지도 만들기 모듈 없음 |  | 문서 d091338b00df | 부름 0 e3b0c44298fc 
-평면 손 3 · 입체로 |  | 몸 data-boot,data-entry-ready,data-explore · 장소 0  | 문서 c87ad0f610ab | 부름 3 f615c480cd24 평면5.destroy 막대.show 구역 장소
+평면 손 3 · 입체로 |  | 몸 data-boot,data-entry-ready,data-explore · 장소 0  | 문서 71994757cb32 | 부름 3 f615c480cd24 평면5.destroy 막대.show 구역 장소
 평면 손 3 · 오래 |  | /game-map/index.html?view=3d&city=seoul&region=jung&clock=19%3A10&date=8-13&battle=1&at=37.508413%2C127.139093 · 몸 data-entry-ready,data-explore · 모드 3d surface · 장소 5  · (숨김)아침 | 문서 332daaeee8c0 | 부름 8 1bdefa1afcc3 물음 /api/me/places 3D 지도 지도6.light 주소 바꿈 동네 이름 막대.setMode 막대.show 코스 다시 봄
 평면 손 3 · 목록 갈래 |  |  | 문서 3fb6367247ae | 부름 2 cfbd0a7c0a99 구역 목록 목록 폄
 평면 손 3 · 재출격 | 고장 재출격 형식 |  | 문서 3fb6367247ae | 부름 4 ac41c72352f0 지도6.전투.resortie 기록된 오류 코스 다시 봄 결산 판 돌려줌
@@ -917,16 +917,16 @@
 평면 손 4 · 입체로 |  |  | 문서 b5ea7678d320 | 부름 3 e2b57264ca91 표시 모드 전환 밝아짐 지도2.전투.mix 움직임
 평면 손 4 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?view=2d&city=seoul&region=jung · 기록 1/2  · 모드 2d surface · 중구 ·  · ARGOS 투입 · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 d612e4a58a58 | 부름 21 ead76bdaa1dc 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 전투 스크립트 받기 배경 소리 묶음 받기 작전 자료 물음 /api/me/places 조각 받기 둘레 파일 받기 둘레 2D 지도 평면3.light 막대.setMode 코스 다시 봄
 평면 손 4 · 평면으로 | 고장 지도 만들기 파일 없음 |  | 문서 d612e4a58a58 | 부름 0 e3b0c44298fc 
-평면 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 fe2f629cf1fb | 부름 27 f79915b710bc 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도4.startFlight 표시 첫 화면 준비 완료 지도4.looking
-평면 손 4 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 7f7ef08ed8e9 | 부름 0 e3b0c44298fc 
-평면 손 4 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 3/3  · 몸 data-entry-ready,data-explore,data-places-open | 문서 e1769281b7a5 | 부름 7 8386690053c9 주소 더함 작전 자료 놓음 지도4.leaveFlight 지도4.looking×3 코스 다시 봄
-평면 손 4 · 입체로 |  |  | 문서 e1769281b7a5 | 부름 2 6acd1b168412 지도4.looking×2
-평면 손 4 · 시각 단추 |  |  | 문서 e1769281b7a5 | 부름 0 e3b0c44298fc 
-평면 손 4 · 목록 갈래 |  |  | 문서 e1769281b7a5 | 부름 3 ff1763209d60 구역 목록 목록 폄 지도4.looking
-평면 손 4 · 시간 막대 |  |  | 문서 e1769281b7a5 | 부름 7 080d46fddeb9 지도4.flow×6 지도4.looking
-평면 손 4 · 탭 되살림 |  |  | 문서 e1769281b7a5 | 부름 0 e3b0c44298fc 
+평면 손 4 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 0e5a3353cc30 | 부름 27 f79915b710bc 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 지도4.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도4.startFlight 표시 첫 화면 준비 완료 지도4.looking
+평면 손 4 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open | 문서 368bbf77ff92 | 부름 0 e3b0c44298fc 
+평면 손 4 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 3/3  · 몸 data-entry-ready,data-explore,data-places-open | 문서 0f61637e7cda | 부름 7 8386690053c9 주소 더함 작전 자료 놓음 지도4.leaveFlight 지도4.looking×3 코스 다시 봄
+평면 손 4 · 입체로 |  |  | 문서 0f61637e7cda | 부름 2 6acd1b168412 지도4.looking×2
+평면 손 4 · 시각 단추 |  |  | 문서 0f61637e7cda | 부름 0 e3b0c44298fc 
+평면 손 4 · 목록 갈래 |  |  | 문서 0f61637e7cda | 부름 3 ff1763209d60 구역 목록 목록 폄 지도4.looking
+평면 손 4 · 시간 막대 |  |  | 문서 0f61637e7cda | 부름 7 080d46fddeb9 지도4.flow×6 지도4.looking
+평면 손 4 · 탭 되살림 |  |  | 문서 0f61637e7cda | 부름 0 e3b0c44298fc 
 평면 손 4 · 평면으로 |  → 새로 고침 | /game-map/index.html?city=seoul&view=2d&clock=00%3A10&date=7-19 · 몸 data-entry-ready,data-explore · 모드 2d surface · 남산 게임 지도 · LocationQuest · 남산 · 덮개 (숨김)2D 지도 여는 중 · 아침 | 문서 2ed40f333f96 | 부름 23 fc7b147b9e60 주소 바꿈 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 전투 스크립트 받기 배경 소리 묶음 받기 구역 자료 작전 자료 조각 받기 둘레 파일 받기 물음 /api/me/places 둘레 2D 지도 평면5.light 막대.setMode 코스 다시 봄
-평면 손 4 · 숨김 |  |  | 문서 2ed40f333f96 | 부름 1 b03b0baa6a4e 물음 /src/main.js
+평면 손 4 · 숨김 |  |  | 문서 2ed40f333f96 | 부름 3 b902d05cb24e 기록된 오류×2 물음 /src/main.js
 평면 손 4 · 저장 거부 |  |  | 문서 2ed40f333f96 | 부름 0 e3b0c44298fc 
 평면 손 4 · 지도에서 장소 |  |  | 문서 2ed40f333f96 | 부름 0 e3b0c44298fc 
 평면 손 4 · 시각 단추 |  | 한낮 | 문서 69aa344b7a7d | 부름 2 96a7d3bf1d88 막대.set 평면5.light
@@ -957,21 +957,21 @@
 광주 2 · 엶 |  | /game-map/index.html?view=3d&city=gwangju&clock=0830&date=0801 · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 3d surface · 경안천 수변 게임 지도 · LocationQuest · 가동 · 경안천 위치를 표시합니다. · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5 mission · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)한낮 · 창  · 저장 app-running | 문서 5cd879922dbf | 부름 23 7c867fe3eb4f 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show×2 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode 지도1.whole 지도1.looking×3
 광주 2 · 평면으로 |  | 덮개 2D 지도 여는 중 · 장소 0  | 문서 6f9be5e46af9 | 부름 4 758573c6f0a9 지도1.suspend 지도1.view 막대.show 구역 자료
 광주 2 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 2/2  · 덮개 (숨김)3D 지도 여는 중 · 장소 5  | 문서 f21d8a463b10 | 부름 8 3ff1a4d0c649 주소 더함 지도1.light 지도1.suspend 지도1.whole 막대.setMode 막대.show 지도1.looking×2
-광주 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · 장소 4  · (숨김)밤 | 문서 a52c38f34a6b | 부름 26 9f15427de583 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도2.looking
-광주 2 · 화면 멈춤 |  → 새로 고침 |  | 문서 a52c38f34a6b | 부름 29 9bb1403f0c5b 지도2.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
-광주 2 · 시간 막대 |  |  | 문서 a52c38f34a6b | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
-광주 2 · 시간 막대 |  |  | 문서 a52c38f34a6b | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
-광주 2 · 조작 |  |  | 문서 a52c38f34a6b | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-광주 2 · 장소 | 없음 | (숨김)아침 | 문서 19762b44cc76 | 부름 1 e52169bd257a 지도3.looking
-광주 2 · 탭 되살림 |  | 저장 app-running,left-state | 문서 19762b44cc76 | 부름 0 e3b0c44298fc 
-광주 2 · 조작 |  |  | 문서 19762b44cc76 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-광주 2 · 장소 판 |  |  | 문서 19762b44cc76 | 부름 0 e3b0c44298fc 
-광주 2 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 3086b12c00ae | 부름 1 402c0c27fded 지도3.focus
-광주 2 · 말 |  |  | 문서 3086b12c00ae | 부름 0 e3b0c44298fc 
-광주 2 · 조작 |  |  | 문서 3086b12c00ae | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-광주 2 · 시간 막대 |  |  | 문서 3086b12c00ae | 부름 10 70cea6e5aa4f 지도3.flow×6 지도3.looking×4
-광주 2 · 목록 갈래 |  | 용산구 | 문서 6a8c08fa9d92 | 부름 2 4f556adb8c54 구역 목록 목록 폄
-광주 2 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 4/4  · 몸 data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 7a6e045dce3b | 부름 20 e6b212af54a9 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도3.looking×4 지도3.전투.startReady 지도3.전투.stageBattle 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+광주 2 · 주소 지도 |  → 새로 고침 | / · 기록 3/3  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest ·  · 장소 4  · (숨김)밤 | 문서 56adcc3b49ff | 부름 26 9f15427de583 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도2.looking
+광주 2 · 화면 멈춤 |  → 새로 고침 |  | 문서 56adcc3b49ff | 부름 29 9bb1403f0c5b 지도2.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
+광주 2 · 시간 막대 |  |  | 문서 56adcc3b49ff | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
+광주 2 · 시간 막대 |  |  | 문서 56adcc3b49ff | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
+광주 2 · 조작 |  |  | 문서 56adcc3b49ff | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+광주 2 · 장소 | 없음 | (숨김)아침 | 문서 0108c6b8ce8a | 부름 1 e52169bd257a 지도3.looking
+광주 2 · 탭 되살림 |  | 저장 app-running,left-state | 문서 0108c6b8ce8a | 부름 0 e3b0c44298fc 
+광주 2 · 조작 |  |  | 문서 0108c6b8ce8a | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+광주 2 · 장소 판 |  |  | 문서 0108c6b8ce8a | 부름 0 e3b0c44298fc 
+광주 2 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 30638e184e8d | 부름 1 402c0c27fded 지도3.focus
+광주 2 · 말 |  |  | 문서 30638e184e8d | 부름 0 e3b0c44298fc 
+광주 2 · 조작 |  |  | 문서 30638e184e8d | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+광주 2 · 시간 막대 |  |  | 문서 30638e184e8d | 부름 10 70cea6e5aa4f 지도3.flow×6 지도3.looking×4
+광주 2 · 목록 갈래 |  | 용산구 | 문서 52d57e3eea6a | 부름 2 4f556adb8c54 구역 목록 목록 폄
+광주 2 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 4/4  · 몸 data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 61f23c670f17 | 부름 20 e6b212af54a9 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도3.looking×4 지도3.전투.startReady 지도3.전투.stageBattle 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
 광주 3 · 엶 | 고장 구역 장소 자료 | /game-map/index.html?view=3d&city=gwangju&clock=0830&date=0801 · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 undefined surface · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 ·  · ARGOS 투입 · 덮개 지도 자료를 열 수 없습니다.다시 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 한낮 · 창  · 저장 app-running | 문서 581fb87bb9f2 | 부름 13 10fb5044c94d 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/failures 기록된 오류×2
 광주 3 · 연결 끊김 |  → 새로 고침 | 모드 3d surface · 경안천 위치를 표시합니다. · 덮개 (숨김)3D 지도 여는 중 · 장소 5 mission · (숨김)한낮 | 문서 808ff0f774e6 | 부름 23 d965996a3e09 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show×2 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/me/places 기록된 오류 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode 지도1.whole
 광주 3 · 시간 막대 |  | (숨김)아침 | 문서 1727de9747a5 | 부름 6 99d37987d855 지도1.flow×6
@@ -1029,7 +1029,7 @@
 조각 없이 2 · 뒤로 |  | /game-map/index.html?view=2d&region=paldang&tiles=0 · 기록 2/3  · 모드 2d surface · 남종면 팔당 · ARGOS 투입 · 밤 | 문서 912fe139caaf | 부름 24 561ab888d66b 표시 모드 전환 누름 지도5.전투.stageExplore 표시 모드 전환 밝아짐 지도5.전투.mix 움직임×2 지도5.looking×3 표시 모드 전환 가장 밝음 지도5.전투.setBattle 막대.setMode×2 막대.show×3 표시 모드 전환 걷힘 지도5.suspend 지도5.view 구역 자료 물음 /api/me/places 2D 지도 평면6.light 구역 목록
 조각 없이 2 · 위치 |  | 내 위치 표시를 껐습니다. | 문서 3a5cf7e7bde1 | 부름 5 9c0bbe663391 위치 끔 평면6.route 평면6.refresh 지도5.route 지도5.refresh
 조각 없이 2 · 두 번 누름 |  | /game-map/index.html?view=3d&region=paldang&city=gwangju&battle=1&at=37.502739%2C127.309538 · 기록 3/3  · 모드 3d surface · 나동 · 광주 탐색 · (숨김)밤 | 문서 cad9eecaa22a | 부름 23 ba6367d14fe5 표시 모드 전환 누름 평면6.looking 지도5.light 지도5.suspend 지도5.moveTo 지도5.전투.startReady 지도5.전투.stageBattle 표시 모드 전환 밝아짐 지도5.전투.mix 움직임×2 지도5.looking×4 표시 모드 전환 가장 밝음 평면6.destroy 지도5.전투.setBattle 지도5.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘
-조각 없이 2 · 주소 지도 |  → 새로 고침 | / · 기록 4/4  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 0c3a377cb712 | 부름 26 e26ea56e914f 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도7.light 지도7.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도7.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도7.looking
+조각 없이 2 · 주소 지도 |  → 새로 고침 | / · 기록 4/4  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 | 문서 d7e932f5afc5 | 부름 26 e26ea56e914f 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도7.light 지도7.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도7.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도7.looking
 조각 없이 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?view=3d&region=paldang&city=gwangju&battle=1&at=37.502739%2C127.309538 · 기록 3/4  · 몸 data-entry-ready,data-explore · 남종면 팔당 게임 지도 · LocationQuest · 나동 · 광주 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 f2302a0fd3df | 부름 16 92ac12a0251f 조각 목록 시간 막대 물음 /api/me/next 구역 목록 막대.show×2 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도8.light 동네 이름 막대.setMode 지도8.looking
 조각 없이 2 · 저장 거부 |  |  | 문서 f2302a0fd3df | 부름 0 e3b0c44298fc 
 조각 없이 2 · 탭 되살림 |  |  | 문서 f2302a0fd3df | 부름 0 e3b0c44298fc 
@@ -1085,33 +1085,33 @@
 조각 없이 4 · 화면 멈춤 | 창 없음 |  | 문서 c9c9c10a25a5 | 부름 0 e3b0c44298fc 
 조각 없이 4 · 시각 단추 |  | 아침 | 문서 2ed40f333f96 | 부름 2 cd625e82cf36 막대.set 평면7.light
 조각 없이 4 · 구역 | hongdae → 이동 | /game-map/index.html?city=seoul&view=2d&region=hongdae · 기록 6/6  · 홍대 게임 지도 · LocationQuest · 홍대 · 밤 | 문서 09a2c67fd7e2 | 부름 35 24f069c954e3 떠남 이동 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도8.light 지도8.전투.prepareBattle 동네 이름 막대.setMode×2 지도8.whole 지도8.looking 코스 다시 봄×2 지도8.suspend 지도8.view 구역 자료 둘레 2D 지도 평면9.light
-전투 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 3e44d9f67cba | 부름 27 ae0defc82b6c 주소 바꿈 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-전투 1 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 5 yongsan-0 | 문서 e434426387a1 | 부름 1 58b4025b216d 지도1.focus
-전투 1 · 구역 | dongdaemun-gu | /?region=dongdaemun-gu · 동대문구 게임 지도 · LocationQuest · 다동 · 동대문구로 옮겼습니다. · 장소 5  | 문서 67748ba4ddb4 | 부름 7 9ed74e725932 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
-전투 1 · 전환 |   undefined  |  | 문서 67748ba4ddb4 | 부름 11 e64e6b47ae70 지도1.looking×6 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory 지도1.전투.clearOperationPreview 코스 다시 봄
-전투 1 · 평면으로 |  | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 1b2fc7d8db3f | 부름 6 89969d7a49f1 지도1.suspend 지도1.view 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
-전투 1 · 탭 되살림 |  |  | 문서 1b2fc7d8db3f | 부름 0 e3b0c44298fc 
-전투 1 · 그냥 |  |  | 문서 1b2fc7d8db3f | 부름 0 e3b0c44298fc 
-전투 1 · 그냥 |  |  | 문서 1b2fc7d8db3f | 부름 0 e3b0c44298fc 
-전투 1 · 숨김 |  |  | 문서 1b2fc7d8db3f | 부름 1 b03b0baa6a4e 물음 /src/main.js
-전투 1 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore | 문서 ebd6dcc703cc | 부름 0 e3b0c44298fc 
+전투 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 7aa1de8aa6d1 | 부름 27 ae0defc82b6c 주소 바꿈 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+전투 1 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 5 yongsan-0 | 문서 52ca9247018c | 부름 1 58b4025b216d 지도1.focus
+전투 1 · 구역 | dongdaemun-gu | /?region=dongdaemun-gu · 동대문구 게임 지도 · LocationQuest · 다동 · 동대문구로 옮겼습니다. · 장소 5  | 문서 c677fc508f0d | 부름 7 9ed74e725932 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
+전투 1 · 전환 |   undefined  |  | 문서 c677fc508f0d | 부름 11 e64e6b47ae70 지도1.looking×6 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory 지도1.전투.clearOperationPreview 코스 다시 봄
+전투 1 · 평면으로 |  | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 59a5ac6f09a8 | 부름 6 89969d7a49f1 지도1.suspend 지도1.view 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
+전투 1 · 탭 되살림 |  |  | 문서 59a5ac6f09a8 | 부름 0 e3b0c44298fc 
+전투 1 · 그냥 |  |  | 문서 59a5ac6f09a8 | 부름 0 e3b0c44298fc 
+전투 1 · 그냥 |  |  | 문서 59a5ac6f09a8 | 부름 0 e3b0c44298fc 
+전투 1 · 숨김 |  |  | 문서 59a5ac6f09a8 | 부름 1 b03b0baa6a4e 물음 /src/main.js
+전투 1 · 장소 판 |  | 몸 data-boot,data-entry-ready,data-explore | 문서 81118178f91f | 부름 0 e3b0c44298fc 
 전투 2 · 엶 |  | /game-map/index.html?battle=1&city=seoul&view=3d · 기록 1/1 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 종로·광화문 게임 지도 · LocationQuest · 가동 ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 eaaa0d289892 | 부름 24 01ca5a7831b1 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 주소 바꿈×2 동네 이름 막대.setMode 코스 다시 봄 지도1.looking×3
 전투 2 · 평면으로 |  | 덮개 2D 지도 여는 중 · 장소 0  | 문서 329b066e01f2 | 부름 4 d1cfac755577 지도1.suspend 지도1.view 막대.show 구역 자료
-전투 2 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  | 문서 0c3a377cb712 | 부름 27 2cebb68246dd 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 지도2.looking
-전투 2 · 화면 멈춤 |  → 새로 고침 |  | 문서 0c3a377cb712 | 부름 29 9bb1403f0c5b 지도2.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
-전투 2 · 시간 막대 |  |  | 문서 0c3a377cb712 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
-전투 2 · 시간 막대 |  |  | 문서 0c3a377cb712 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
-전투 2 · 조작 |  |  | 문서 0c3a377cb712 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-전투 2 · 장소 | 없음 | (숨김)아침 | 문서 23bc9724ff43 | 부름 1 e52169bd257a 지도3.looking
-전투 2 · 탭 되살림 |  | 저장 app-running,left-state | 문서 23bc9724ff43 | 부름 0 e3b0c44298fc 
-전투 2 · 조작 |  |  | 문서 23bc9724ff43 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-전투 2 · 장소 판 |  |  | 문서 23bc9724ff43 | 부름 0 e3b0c44298fc 
-전투 2 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 90699967183c | 부름 1 402c0c27fded 지도3.focus
-전투 2 · 말 |  |  | 문서 90699967183c | 부름 0 e3b0c44298fc 
-전투 2 · 조작 |  |  | 문서 90699967183c | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
-전투 2 · 시간 막대 |  |  | 문서 90699967183c | 부름 10 70cea6e5aa4f 지도3.flow×6 지도3.looking×4
-전투 2 · 목록 갈래 |  | 용산구 | 문서 bb8511955e19 | 부름 2 4f556adb8c54 구역 목록 목록 폄
-전투 2 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 3/3  · 몸 data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 3e2b76523657 | 부름 20 e6b212af54a9 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도3.looking×4 지도3.전투.startReady 지도3.전투.stageBattle 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+전투 2 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 용산구 게임 지도 · LocationQuest · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  | 문서 d7e932f5afc5 | 부름 27 2cebb68246dd 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 지도2.looking
+전투 2 · 화면 멈춤 |  → 새로 고침 |  | 문서 d7e932f5afc5 | 부름 29 9bb1403f0c5b 지도2.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도3.light 지도3.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도3.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도3.looking
+전투 2 · 시간 막대 |  |  | 문서 d7e932f5afc5 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
+전투 2 · 시간 막대 |  |  | 문서 d7e932f5afc5 | 부름 7 2b6bc7d58c40 지도3.flow×6 지도3.looking
+전투 2 · 조작 |  |  | 문서 d7e932f5afc5 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+전투 2 · 장소 | 없음 | (숨김)아침 | 문서 4d10755ef0ed | 부름 1 e52169bd257a 지도3.looking
+전투 2 · 탭 되살림 |  | 저장 app-running,left-state | 문서 4d10755ef0ed | 부름 0 e3b0c44298fc 
+전투 2 · 조작 |  |  | 문서 4d10755ef0ed | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+전투 2 · 장소 판 |  |  | 문서 4d10755ef0ed | 부름 0 e3b0c44298fc 
+전투 2 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 4 yongsan-0 | 문서 a24326a246f7 | 부름 1 402c0c27fded 지도3.focus
+전투 2 · 말 |  |  | 문서 a24326a246f7 | 부름 0 e3b0c44298fc 
+전투 2 · 조작 |  |  | 문서 a24326a246f7 | 부름 4 8f5b07188915 지도3.zoom×2 지도3.reset 지도3.detailView
+전투 2 · 시간 막대 |  |  | 문서 a24326a246f7 | 부름 10 70cea6e5aa4f 지도3.flow×6 지도3.looking×4
+전투 2 · 목록 갈래 |  | 용산구 | 문서 20ed1886da52 | 부름 2 4f556adb8c54 구역 목록 목록 폄
+전투 2 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 3/3  · 몸 data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 245a618c9cac | 부름 20 e6b212af54a9 주소 더함 작전 자료 놓음 표시 모드 전환 누름 지도3.looking×4 지도3.전투.startReady 지도3.전투.stageBattle 표시 모드 전환 밝아짐 지도3.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도3.전투.setBattle 지도3.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
 전투 2 · 연결 끊김 |  → 새로 고침 | 종로·광화문 게임 지도 · LocationQuest ·  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · 저장 app-running | 문서 53837304ce09 | 부름 25 8b7c3ab71d11 지도3.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도4.light 동네 이름 막대.setMode 코스 다시 봄 지도4.looking
 전투 2 · 말 |  |  | 문서 53837304ce09 | 부름 0 e3b0c44298fc 
 전투 3 · 엶 | 고장 조각 목록 파일 없음 → 새로 고침 | /game-map/index.html?battle=1&city=seoul&view=3d · 기록 1/1 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 종로·광화문 게임 지도 · LocationQuest · 종로·광화문 ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running,reloaded-release | 문서 926d6084a55b | 부름 32 e7c9d2739e6c 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 기록된 오류×3 기록된 주의 떠남 새로 고침 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 주소 바꿈×2 동네 이름 막대.setMode 코스 다시 봄
@@ -1137,7 +1137,7 @@
 전투 3 · 앞으로 |  | /game-map/index.html?city=seoul&view=2d · 기록 3/3  · 덮개 2D 지도 여는 중 · 장소 0  | 문서 35fa5543088b | 부름 4 419d41488ed6 지도1.suspend 지도1.view 막대.show 물음 /api/me/places
 전투 4 · 엶 |  → 새로 고침 | /game-map/index.html?battle=1&city=seoul&view=3d · 기록 1/1 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 종로·광화문 게임 지도 · LocationQuest · 가동 ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 b8b16b6d894b | 부름 37 605eca729728 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 자료 들기×2 구역 장소×2 묶음 받기×2 작전 자료×2 전투 스크립트 받기×2 배경 소리×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 주소 바꿈×2 동네 이름 막대.setMode 코스 다시 봄 지도1.looking
 전투 4 · 두 번 누름 |  | /game-map/index.html?city=seoul&view=3d&region=jongno&at=37.573230%2C126.981783 · 기록 2/2  · ARGOS 투입 | 문서 d6290e2d1ebe | 부름 18 1d4a6e1b302f 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×4 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 코스 다시 봄
-전투 4 · 전환 |   leave  |  | 문서 f21a4758ad63 | 부름 8 0c309f8586d3 지도1.looking×2 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
+전투 4 · 전환 |   leave  |  | 문서 2cd7b949b039 | 부름 8 0c309f8586d3 지도1.looking×2 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
 전투 4 · 전환 중 끊김 |  → 새로 고침 | 덮개 (숨김)3D 지도 여는 중 | 문서 b78bc46e1126 | 부름 30 a9b650ddbc49 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 지도2.전투.prepareBattle 동네 이름 막대.setMode 지도2.whole 지도2.looking 코스 다시 봄
 전투 4 · 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · jongno 장소 0 위치를 표시합니다. · 장소 4 jongno-0 | 문서 1b101a6530a5 | 부름 1 44ccef4113f1 지도2.focus
 전투 4 · 위치 | 밖 | 지금 위치는 이 지도 밖입니다. | 문서 018ca9ebb2a9 | 부름 1 b709f4b0c1cf 위치 켬
@@ -1158,11 +1158,11 @@
 전투 4 · 앞으로 |  | /game-map/index.html?city=seoul&view=3d · 기록 2/2  | 문서 eb3011bc23e5 | 부름 4 471cc7b67102 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄
 전투 4 · 장소 판 |  | 몸 data-entry-ready,data-explore,data-places-open | 문서 5b68c1aa7f9f | 부름 0 e3b0c44298fc 
 전투 4 · 두 번 누름 |  |  | 문서 5b68c1aa7f9f | 부름 12 9208030125fb 표시 모드 전환 누름×3 기록된 오류×3 물음 /api/failures×3 코스 다시 봄×3
-전투 손 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 3e44d9f67cba | 부름 27 ae0defc82b6c 주소 바꿈 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-전투 손 1 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 5 yongsan-0 | 문서 e434426387a1 | 부름 1 58b4025b216d 지도1.focus
-전투 손 1 · 구역 | gwanak | /?region=gwanak · 관악구 게임 지도 · LocationQuest · 다동 · 관악구로 옮겼습니다. · 장소 5  | 문서 0de5e5d6bf3a | 부름 7 948a70972edc 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
-전투 손 1 · 전환 |   leave  | /?region=gwanak&city=seoul&view=3d&battle=1&at=37.522364%2C127.136743 · 기록 2/2 argosOperation · 몸 data-boot,data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 2aea5cc99734 | 부름 26 7146cd377221 지도1.looking×7 작전 화면 지도1.전투.openArmory 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-전투 손 1 · 재출격 |  |  | 문서 2aea5cc99734 | 부름 3 ad24e00efccd 지도1.전투.resortie 코스 다시 봄 지도1.looking
+전투 손 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 7aa1de8aa6d1 | 부름 27 ae0defc82b6c 주소 바꿈 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+전투 손 1 · 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · yongsan 장소 0 위치를 표시합니다. · 장소 5 yongsan-0 | 문서 52ca9247018c | 부름 1 58b4025b216d 지도1.focus
+전투 손 1 · 구역 | gwanak | /?region=gwanak · 관악구 게임 지도 · LocationQuest · 다동 · 관악구로 옮겼습니다. · 장소 5  | 문서 ba64b39d8c82 | 부름 7 948a70972edc 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
+전투 손 1 · 전환 |   leave  | /?region=gwanak&city=seoul&view=3d&battle=1&at=37.522364%2C127.136743 · 기록 2/2 argosOperation · 몸 data-boot,data-entry-ready,data-explore · 가동 · 서울 탐색 | 문서 2c875e099e07 | 부름 26 7146cd377221 지도1.looking×7 작전 화면 지도1.전투.openArmory 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+전투 손 1 · 재출격 |  |  | 문서 2c875e099e07 | 부름 3 ad24e00efccd 지도1.전투.resortie 코스 다시 봄 지도1.looking
 전투 손 1 · 평면으로 |  → 새로 고침 | /?region=gwanak&city=seoul&view=2d&battle=1&at=37.522364%2C127.136743&clock=19%3A10&date=8-13 · 몸 data-entry-ready,data-explore · 모드 2d surface · 관악구 ·  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · 밤 · 저장 argos-return,app-running,argos-tab | 문서 1bc5f4f5e708 | 부름 20 dfba5678f4c0 주소 바꿈×3 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 묶음 받기 물음 /api/me/places 둘레 2D 지도 평면2.light 막대.setMode 코스 다시 봄
 전투 손 1 · 전환 |  미리,무장고 leave  |  | 문서 93fac3c3e62b | 부름 4 b1a7037dae26 표시 모드 전환 누름 기록된 오류 물음 /api/failures 코스 다시 봄
 전투 손 1 · 구역 | seodaemun → 이동 | /?region=seodaemun&city=seoul&view=2d&battle=1&clock=19%3A10&date=8-13 · 기록 3/3  · 서대문구 게임 지도 · LocationQuest · 서대문구 | 문서 46c9b83533ee | 부름 17 767e8a958b7a 떠남 이동 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 묶음 받기 물음 /api/me/places 둘레 2D 지도 평면3.light 막대.setMode 코스 다시 봄
@@ -1180,7 +1180,7 @@
 전투 손 1 · 목록 갈래 |  | 종로구 | 문서 598bc89ee14a | 부름 2 ada1e4d0f333 구역 목록 목록 폄
 전투 손 1 · 다시 열기 |  → 새로 고침 | /game-map/index.html?city=seoul&view=2d&battle=1&region=jongno-gu&clock=19%3A10&date=8-13 · 모드 2d surface ·  · 서울 탐색 · 장소 4  · 밤 | 문서 6b8c4b8f9f57 | 부름 18 ab9697b9ae0f 주소 바꿈 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 묶음 받기 물음 /api/me/places 둘레 2D 지도 평면5.light 막대.setMode 코스 다시 봄
 전투 손 1 · 장소 판 |  |  | 문서 6b8c4b8f9f57 | 부름 0 e3b0c44298fc 
-전투 손 1 · 주소 지도 |  → 새로 고침 | / · 기록 5/5  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)밤 | 문서 ccd8bdfd61f1 | 부름 27 7dcddbe39f1d 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도6.light 지도6.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도6.startFlight 표시 첫 화면 준비 완료 지도6.looking
+전투 손 1 · 주소 지도 |  → 새로 고침 | / · 기록 5/5  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)밤 | 문서 4ddb90499956 | 부름 27 7dcddbe39f1d 주소 더함 떠남 새로 고침 코스 다시 봄×2 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도6.light 지도6.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도6.startFlight 표시 첫 화면 준비 완료 지도6.looking
 전투 손 2 · 엶 |  | /game-map/index.html?battle=1&city=seoul&region=namsan&view=3d · 기록 1/1 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 남산 게임 지도 · LocationQuest · 가동 ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 e31812215eb7 | 부름 24 7c54f2ebf75b 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 주소 바꿈×2 동네 이름 막대.setMode 코스 다시 봄 지도1.looking×3
 전투 손 2 · 평면으로 |  → 새로 고침 | /game-map/index.html?battle=1&city=seoul&region=namsan&view=2d&clock=19%3A10&date=8-13 · 모드 2d surface · 남산 · 밤 · 저장 argos-return,app-running,argos-tab | 문서 d4f354e010c7 | 부름 20 3fd43295cf43 주소 바꿈×3 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 묶음 받기 물음 /api/me/places 둘레 2D 지도 평면2.light 막대.setMode 코스 다시 봄
 전투 손 2 · 구역 | cheongnyangni → 이동 | /game-map/index.html?battle=1&city=seoul&region=cheongnyangni&view=2d&clock=19%3A10&date=8-13 · 기록 2/2  · 청량리 게임 지도 · LocationQuest · 청량리 | 문서 8e085d88eef2 | 부름 17 f494f41d30ec 떠남 이동 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 구역 자료 묶음 받기 물음 /api/me/places 둘레 2D 지도 평면3.light 막대.setMode 코스 다시 봄
@@ -1209,7 +1209,7 @@
 전투 손 3 · 평면으로 |  |  | 문서 dc5f5d98978c | 부름 0 e3b0c44298fc 
 전투 손 3 · 시각 단추 |  | 아침 | 문서 1f77777e6fb8 | 부름 2 7e6d9bca8b01 막대.set 평면2.light
 전투 손 3 · 평면으로 | 고장 지도 만들기 모듈 없음 |  | 문서 1f77777e6fb8 | 부름 0 e3b0c44298fc 
-전투 손 3 · 입체로 |  | 몸 data-boot,data-entry-ready,data-explore · 장소 0  | 문서 c65f2e64af0b | 부름 3 918804708241 평면2.destroy 막대.show 구역 장소
+전투 손 3 · 입체로 |  | 몸 data-boot,data-entry-ready,data-explore · 장소 0  | 문서 da6d4d66666e | 부름 3 918804708241 평면2.destroy 막대.show 구역 장소
 전투 손 3 · 오래 |  | /game-map/index.html?battle=1&city=seoul&region=namsan&view=3d&clock=19%3A10&date=8-13 · 몸 data-entry-ready,data-explore · 모드 3d surface · 장소 5  · (숨김)아침 | 문서 c2f8a9efa94b | 부름 8 21d33456e0ab 물음 /api/me/places 3D 지도 지도3.light 주소 바꿈 동네 이름 막대.setMode 막대.show 코스 다시 봄
 전투 손 3 · 목록 갈래 |  |  | 문서 c2f8a9efa94b | 부름 2 0edab8b203e4 구역 목록 목록 폄
 전투 손 3 · 재출격 | 고장 재출격 형식 |  | 문서 c2f8a9efa94b | 부름 4 a5af11ef02a9 지도3.전투.resortie 기록된 오류 코스 다시 봄 결산 판 돌려줌
@@ -1219,7 +1219,7 @@
 전투 손 3 · 지도에서 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · namsan 장소 2 위치를 표시합니다. · 장소 4 namsan-2 | 문서 cf40c39932d9 | 부름 1 1e173b4bb2d5 평면4.focus
 전투 손 4 · 엶 |  → 새로 고침 | /game-map/index.html?battle=1&city=seoul&region=namsan&view=3d · 기록 1/1 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 남산 게임 지도 · LocationQuest · 가동 ·  · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 da884b2ab4bf | 부름 37 09b266af4a32 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×2 막대.show×3 구역 자료 들기×2 구역 장소×2 묶음 받기×2 작전 자료×2 전투 스크립트 받기×2 배경 소리×2 물음 /api/me/places×2 물음 /api/failures 떠남 새로 고침 3D 지도 지도1.light 주소 바꿈×2 동네 이름 막대.setMode 코스 다시 봄 지도1.looking
 전투 손 4 · 두 번 누름 |  | /game-map/index.html?city=seoul&region=namsan&view=3d&at=37.550730%2C126.988783 · 기록 2/2  · ARGOS 투입 | 문서 a6b37bf8464c | 부름 18 de1a993385f9 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×4 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 코스 다시 봄
-전투 손 4 · 전환 |   leave  | 저장 app-running,battle-preparing | 문서 de237e3cddb0 | 부름 8 0c0ec0c385dc 지도1.looking×2 작전 화면 지도1.전투.openArmory 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
+전투 손 4 · 전환 |   leave  | 저장 app-running,battle-preparing | 문서 4519ba3f5030 | 부름 8 0c0ec0c385dc 지도1.looking×2 작전 화면 지도1.전투.openArmory 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
 전투 손 4 · 전환 중 끊김 |  → 새로 고침 | /game-map/index.html?city=seoul&region=namsan&view=3d&at=37.527801%2C127.133133&battle=1 · 기록 3/3 argosOperation · 서울 탐색 · 저장 app-running | 문서 da884b2ab4bf | 부름 28 b55126a6f6ab 표시 모드 전환 밝아짐 지도1.전투.mix 움직임 지도1.suspend 주소 더함 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 주소 바꿈 코스 다시 봄 지도2.looking
 전투 손 4 · 위치 |  | 내 위치를 찾는 중입니다. | 문서 5878b63abfda | 부름 2 2aa73c1a634a 위치 켬 지도2.looking
 전투 손 4 · 오래 |  | 저장 argos-return,app-running,argos-tab | 문서 5878b63abfda | 부름 8 107f515a3284 지도2.looking×8
@@ -1240,22 +1240,22 @@
 전투 손 4 · 전환 |   stay 고장 투입 자료 | 가동 · 덮개 전투 화면을 열 수 없습니다.다시 열기닫기 | 문서 c47c203d1710 | 부름 19 5b9340e54165 평면5.looking×2 작전 화면 물음 /api/me/places 3D 지도 지도6.light 지도6.looking×2 지도6.전투.openArmory 고른 작전 표시 모드 전환 누름 지도6.전투.startReady 지도6.전투.stageBattle 지도6.destroy 막대.setMode 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
 전투 손 4 · 시각 단추 |  | 노을 | 문서 76dc404e67bd | 부름 2 0aece189a23f 막대.set 평면5.light
 전투 손 4 · 화면 멈춤 | 창 없음 |  | 문서 76dc404e67bd | 부름 0 e3b0c44298fc 
-전투 광주 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 3e44d9f67cba | 부름 27 ae0defc82b6c 주소 바꿈 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-전투 광주 1 · 장소 | 없음 |  | 문서 3e44d9f67cba | 부름 0 e3b0c44298fc 
-전투 광주 1 · 구역 | songpa | /?region=songpa · 송파구 게임 지도 · LocationQuest · 나동 · 송파구로 옮겼습니다. | 문서 249fc1f94c20 | 부름 7 e5fbc1c162f7 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
-전투 광주 1 · 전환 |   undefined  |  | 문서 249fc1f94c20 | 부름 9 69e8f3f1ef01 지도1.looking×6 작전 화면 지도1.전투.clearOperationPreview 코스 다시 봄
-전투 광주 1 · 평면으로 |  | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 de51dd22e93b | 부름 6 89969d7a49f1 지도1.suspend 지도1.view 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
-전투 광주 1 · 끊김 |  |  | 문서 de51dd22e93b | 부름 0 e3b0c44298fc 
-전투 광주 1 · 시간 막대 |  | (숨김)아침 | 문서 e0da1cb5db4e | 부름 0 e3b0c44298fc 
-전투 광주 1 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  | 문서 e0da1cb5db4e | 부름 2 18ee2677c890 주소 더함 코스 다시 봄
-전투 광주 1 · 목록 갈래 |  | 송파구 | 문서 02be7f514e8a | 부름 2 fd5c498af6c7 구역 목록 목록 폄
-전투 광주 1 · 탭 되살림 |  |  | 문서 02be7f514e8a | 부름 0 e3b0c44298fc 
-전투 광주 1 · 뒤로 |  | /?region=songpa · 기록 1/2  · 모드 3d surface · 나동 · 덮개 (숨김)2D 지도 여는 중 | 문서 81afbc2837bd | 부름 10 1d1fdf37918f 지도1.light 지도1.suspend 막대.setMode 막대.show 코스 다시 봄 지도1.looking×5
-전투 광주 1 · 조작 |  |  | 문서 81afbc2837bd | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
-전투 광주 1 · 지도에서 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · 숭례문 위치를 표시합니다. · 장소 5 done-0 | 문서 a24a03ccfcac | 부름 1 0a4244ffe2ca 지도1.focus
-전투 광주 1 · 말 |  |  | 문서 a24a03ccfcac | 부름 0 e3b0c44298fc 
-전투 광주 1 · 조작 |  |  | 문서 a24a03ccfcac | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
-전투 광주 1 · 시간 막대 |  |  | 문서 a24a03ccfcac | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
+전투 광주 1 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 7aa1de8aa6d1 | 부름 27 ae0defc82b6c 주소 바꿈 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+전투 광주 1 · 장소 | 없음 |  | 문서 7aa1de8aa6d1 | 부름 0 e3b0c44298fc 
+전투 광주 1 · 구역 | songpa | /?region=songpa · 송파구 게임 지도 · LocationQuest · 나동 · 송파구로 옮겼습니다. | 문서 ff47a905d457 | 부름 7 e5fbc1c162f7 구역 장소 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈 코스 다시 봄 지도1.looking
+전투 광주 1 · 전환 |   undefined  |  | 문서 ff47a905d457 | 부름 9 69e8f3f1ef01 지도1.looking×6 작전 화면 지도1.전투.clearOperationPreview 코스 다시 봄
+전투 광주 1 · 평면으로 |  | 모드 undefined  · 덮개 2D 지도 여는 중 | 문서 18390300938d | 부름 6 89969d7a49f1 지도1.suspend 지도1.view 막대.show 기록된 오류 물음 /api/failures 코스 다시 봄
+전투 광주 1 · 끊김 |  |  | 문서 18390300938d | 부름 0 e3b0c44298fc 
+전투 광주 1 · 시간 막대 |  | (숨김)아침 | 문서 6fd30f360c85 | 부름 0 e3b0c44298fc 
+전투 광주 1 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  | 문서 6fd30f360c85 | 부름 2 18ee2677c890 주소 더함 코스 다시 봄
+전투 광주 1 · 목록 갈래 |  | 송파구 | 문서 aaa821e26169 | 부름 2 fd5c498af6c7 구역 목록 목록 폄
+전투 광주 1 · 탭 되살림 |  |  | 문서 aaa821e26169 | 부름 0 e3b0c44298fc 
+전투 광주 1 · 뒤로 |  | /?region=songpa · 기록 1/2  · 모드 3d surface · 나동 · 덮개 (숨김)2D 지도 여는 중 | 문서 9d19d8b19d64 | 부름 10 1d1fdf37918f 지도1.light 지도1.suspend 막대.setMode 막대.show 코스 다시 봄 지도1.looking×5
+전투 광주 1 · 조작 |  |  | 문서 9d19d8b19d64 | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
+전투 광주 1 · 지도에서 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · 숭례문 위치를 표시합니다. · 장소 5 done-0 | 문서 73b8df30647b | 부름 1 0a4244ffe2ca 지도1.focus
+전투 광주 1 · 말 |  |  | 문서 73b8df30647b | 부름 0 e3b0c44298fc 
+전투 광주 1 · 조작 |  |  | 문서 73b8df30647b | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
+전투 광주 1 · 시간 막대 |  |  | 문서 73b8df30647b | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
 전투 광주 2 · 엶 |  | /game-map/index.html?battle=1&city=gwangju&view=3d · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 3d surface · 경안천 수변 게임 지도 · LocationQuest · 다동 ·  · 광주 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 2729e5fcdbab | 부름 19 3fde38aa9d06 조각 목록 시간 막대 물음 /api/me/next 구역 목록 막대.show×2 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 주소 바꿈 동네 이름 막대.setMode 지도1.looking×3
 전투 광주 2 · 평면으로 |  | /game-map/index.html?battle=1&city=gwangju&view=2d · 모드 2d surface · 경안천 수변 · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 df1ffd457387 | 부름 12 78f09a2c0a4f 지도1.suspend 지도1.view 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면2.light 주소 바꿈 구역 목록 막대.setMode
 전투 광주 2 · 구역 | paldang → 이동 | /game-map/index.html?battle=1&city=gwangju&view=2d&region=paldang · 기록 2/2  · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 927e5dcd5627 | 부름 14 d0fa55caf923 떠남 이동 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면3.light 막대.setMode
@@ -1265,7 +1265,7 @@
 전투 광주 2 · 뒤로 |  → 뒤로 | /game-map/index.html?battle=1&city=gwangju&view=2d · 기록 1/2  ·  | 문서 927e5dcd5627 | 부름 13 0bd864689aeb 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면4.light 막대.setMode
 전투 광주 2 · 위치 |  | 지금 위치는 이 지도 밖입니다. | 문서 e63888d81340 | 부름 1 b709f4b0c1cf 위치 켬
 전투 광주 2 · 두 번 누름 |  |  | 문서 e35a70a09e5f | 부름 9 0222c3c08835 표시 모드 전환 누름×3 기록된 오류×3 물음 /api/failures×3
-전투 광주 2 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 0c3a377cb712 | 부름 26 56059e1580c6 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도5.looking
+전투 광주 2 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · (숨김)밤 | 문서 d7e932f5afc5 | 부름 26 56059e1580c6 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도5.light 지도5.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도5.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도5.looking
 전투 광주 2 · 빠른 뒤로 |  → 뒤로 | /game-map/index.html?battle=1&city=gwangju&view=2d · 기록 1/2  · 몸 data-entry-ready,data-explore · 모드 2d surface · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 · 광주 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 밤 | 문서 927e5dcd5627 | 부름 13 92a34be10465 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면6.light 막대.setMode
 전투 광주 2 · 저장 거부 |  |  | 문서 927e5dcd5627 | 부름 0 e3b0c44298fc 
 전투 광주 2 · 탭 되살림 |  |  | 문서 927e5dcd5627 | 부름 0 e3b0c44298fc 
@@ -1276,7 +1276,7 @@
 전투 광주 2 · 숨김 |  |  | 문서 5be406130e5b | 부름 1 b03b0baa6a4e 물음 /src/main.js
 전투 광주 2 · 화면 멈춤 | 창 없음 |  | 문서 5be406130e5b | 부름 0 e3b0c44298fc 
 전투 광주 2 · 재출격 |  |  | 문서 5be406130e5b | 부름 2 fba4802f9151 기록된 오류 결산 판 돌려줌
-전투 광주 3 · 엶 | 고장 구역 장소 형식 | /game-map/index.html?battle=1&city=gwangju · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined surface · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 ·  · ARGOS 투입 · 덮개 이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running,reopened-graphics | 문서 376baaf521f1 | 부름 11 c9ef672d4db6 조각 목록 시간 막대 물음 /api/me/next 구역 목록 막대.show 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/failures 기록된 오류
+전투 광주 3 · 엶 | 고장 구역 장소 형식 | /game-map/index.html?battle=1&city=gwangju · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 undefined surface · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 ·  · ARGOS 투입 · 덮개 이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running,reopened-graphics | 문서 ee0146da6c7e | 부름 11 c9ef672d4db6 조각 목록 시간 막대 물음 /api/me/next 구역 목록 막대.show 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/failures 기록된 오류
 전투 광주 3 · 시간 막대 |  → 새로 고침 | /game-map/index.html?battle=1&city=gwangju&view=3d · 몸 data-entry-ready,data-explore · 모드 3d surface · 광주 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 4  · (숨김)밤 · 저장 app-running | 문서 fb62aab20735 | 부름 18 86d22e8a89a2 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 구역 목록 막대.show×2 구역 자료 들기 구역 장소 전투 스크립트 받기 배경 소리 물음 /api/me/places 기록된 오류 3D 지도 지도1.light 주소 바꿈 동네 이름 막대.setMode
 전투 광주 3 · 구역 | taejeon-south |  | 문서 fb62aab20735 | 부름 1 a1f36b44a750 구역 장소
 전투 광주 3 · 주소 지도 | ?city=seoul&view=3d&battle=1&region=taejeon-south | /game-map/index.html?city=seoul&view=3d&battle=1&region=taejeon-south · 기록 2/2  · 태전 힐스테이트 게임 지도 · LocationQuest · 태전 힐스테이트 · 태전 힐스테이트로 옮겼습니다. | 문서 b7c516073c20 | 부름 5 f9f8408f29f5 주소 더함 지도1.moveTo 구역 자료 들기 구역 목록 주소 바꿈
@@ -1338,7 +1338,7 @@
 작전 2 · 구역 | jamsil | /game-map/index.html?city=seoul&view=2d&region=jamsil · 모드 2d surface · 잠실 게임 지도 · LocationQuest · 잠실 · 잠실로 옮겼습니다. · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 e25ba063e1b5 | 부름 18 76688711ef24 구역 장소 지도1.moveTo 구역 자료 들기 지도1.whole 구역 목록×2 주소 바꿈 지도1.suspend 지도1.view 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면2.light 막대.setMode 코스 다시 봄
 작전 2 · 위치 |  | 몸 data-entry-ready,data-explore,data-places-open · 지금 위치는 이 지도 밖입니다. | 문서 16f10ba12d8f | 부름 1 b709f4b0c1cf 위치 켬
 작전 2 · 전환 |   undefined  |  | 문서 16f10ba12d8f | 부름 14 db12569f2b6e 평면2.looking×2 작전 화면 지도1.전투.previewOperation 지도1.light 지도1.suspend×2 지도1.moveTo 지도1.전투.openArmory 지도1.전투.clearOperationPreview 막대.setMode 막대.show 구역 목록 코스 다시 봄
-작전 2 · 전환 |   leave  | 모드 2d surface,surface mode-staged | 문서 3e35623e61c9 | 부름 11 253c244aa261 평면2.looking×2 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.light 지도1.suspend 지도1.moveTo 지도1.전투.startReady 지도1.전투.stageBattle
+작전 2 · 전환 |   leave  | 모드 2d surface,surface mode-staged | 문서 d6bb344dca66 | 부름 11 253c244aa261 평면2.looking×2 작전 화면 지도1.전투.previewOperation 고른 작전 표시 모드 전환 누름 지도1.light 지도1.suspend 지도1.moveTo 지도1.전투.startReady 지도1.전투.stageBattle
 작전 2 · 뒤로 |  | /game-map/index.html?city=seoul&view=3d&region=namsan&battle=1&at=37.509883%2C127.159477 · 기록 2/3 argosOperation · 몸 data-entry-ready,data-explore · 모드 3d surface · 가동 · 서울 탐색 · (숨김)밤 | 문서 3a7ac2cb765c | 부름 18 1b1a0f72dda8 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면2.destroy 지도1.looking×5 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
 작전 2 · 조작 |  |  | 문서 3a7ac2cb765c | 부름 4 42359fc0dded 지도1.zoom×2 지도1.reset 지도1.detailView
 작전 2 · 장소 판 |  |  | 문서 3a7ac2cb765c | 부름 0 e3b0c44298fc 
@@ -1642,39 +1642,39 @@
 조각 없이 18 · 시각 단추 |  | 아침 | 문서 00015c8092e0 | 부름 2 b2686d039c2d 막대.set 평면3.light
 조각 없이 18 · 그냥 |  |  | 문서 00015c8092e0 | 부름 0 e3b0c44298fc 
 조각 없이 18 · 전환 |  미리,무장고 stay 고장 작전 화면 자료 | /game-map/index.html?view=3d&region=taejeon&city=gwangju&battle=1&at=37.392039%2C127.233438 · 기록 3/3  · 모드 3d surface · 나동 · 광주 탐색 · (숨김)아침 | 문서 8d3e1c8e97be | 부름 25 b0e404050881 표시 모드 전환 누름 평면3.looking 구역 장소 물음 /api/me/places 3D 지도 지도4.light 동네 이름 지도4.전투.stageBattle 지도4.looking×5 표시 모드 전환 밝아짐 지도4.전투.mix 움직임×2 표시 모드 전환 가장 밝음 평면3.destroy 지도4.전투.setBattle 지도4.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘
-첫 화면 19 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 19 · 첫 화면 투입~@기다림+투입 |  | 창 argos-operation | 문서 bcc193888087 | 부름 1 8addea903a92 작전 화면
-첫 화면 19 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 2/2  · 몸 data-entry-ready,data-explore · 창  | 문서 ddc621592b1e | 부름 8 a80f4f99d6db 주소 더함 지도1.전투.clearOperationPreview 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 코스 다시 봄
-첫 화면 19 · 뒤로… |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore | 문서 ccd8bdfd61f1 | 부름 13 b3d6927c47a1 지도1.enterFlight 지도1.looking×5 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 19 · 주소 지도 |  | 기록 2/2  | 문서 ccd8bdfd61f1 | 부름 12 4cebfa4264c7 주소 더함 지도1.enterFlight 지도1.looking×3 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 19 · 전환 |   stay  |  | 문서 ccd8bdfd61f1 | 부름 9 4628873dcaff 지도1.looking×6 작전 화면 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 19 · 빠른 뒤로 |  |  | 문서 ccd8bdfd61f1 | 부름 17 864e4d8bda9a 지도1.enterFlight×2 지도1.prepareFlightEntry×2 배경 소리×2 작전 화면 준비×2 표시 서울 비행 첫 장면×2 지도1.startFlight×2 표시 첫 화면 준비 완료×2 코스 다시 봄 지도1.looking×2
-첫 화면 20 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 fe2f629cf1fb | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 20 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 144a81cf7404 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 20 · 뒤로…!비행 다시 | 고장 비행 다시 모듈 없음 | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore | 문서 9ca8cbfc722c | 부름 9 b39fa0933777 지도1.enterFlight 물음 /api/failures 기록된 오류 코스 다시 봄 지도1.looking×5
-첫 화면 20 · 앞으로… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  | 문서 9ca8cbfc722c | 부름 6 43fc1a4da0bb 코스 다시 봄 지도1.looking×5
-첫 화면 20 · 입체로 |  |  | 문서 9ca8cbfc722c | 부름 2 be1491999e5b 지도1.looking×2
-첫 화면 20 · 입체로 | 고장 지도 만들기 형식 |  | 문서 9ca8cbfc722c | 부름 0 e3b0c44298fc 
-첫 화면 20 · 지도에서 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · 내 위치를 표시합니다. · 장소 4 self | 문서 28539d13173d | 부름 1 7125f28b0762 지도1.focus
-첫 화면 21 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 21 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 ddc621592b1e | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 21 · 뒤로~ |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore | 문서 0d056a6b39eb | 부름 1 ef18dc45351f 지도1.enterFlight
-첫 화면 21 · 앞으로~ |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  | 문서 94ba109a1ede | 부름 3 d46e6f9125c1 지도1.prepareFlightEntry 배경 소리 작전 화면 준비
-첫 화면 21 · 뒤로… |  | / · 기록 1/2  | 문서 ccd8bdfd61f1 | 부름 16 3d0cfc8f9a4e 표시 서울 비행 첫 장면×2 지도1.startFlight×2 표시 첫 화면 준비 완료×2 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 코스 다시 봄 지도1.looking×5
-첫 화면 21 · 첫 화면 투입…@투입 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509441%2C127.139129 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 e90b182371b3 | 부름 24 967bbed75fff 작전 화면 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 21 · 뒤로~ |  | / · 기록 1/2  | 문서 215d8c9f4f16 | 부름 5 79bdb4ce097f 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
-첫 화면 21 · 앞으로… |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509441%2C127.139129 · 기록 2/2 argosOperation | 문서 bcedd536e075 | 부름 26 57b5eb5109f0 지도1.looking×6 표시 모드 전환 가장 밝음×2 지도1.전투.setBattle×2 막대.setMode×2 막대.show×2 움직임×3 표시 모드 전환 걷힘×2 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 지도1.전투.beginBattle 코스 다시 봄
-첫 화면 21 · 말 |  |  | 문서 bcedd536e075 | 부름 0 e3b0c44298fc 
-첫 화면 21 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 3/3  | 문서 bcedd536e075 | 부름 4 329c671e53a3 주소 더함 코스 다시 봄 지도1.looking×2
-첫 화면 22 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 fe2f629cf1fb | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 22 · 숨김@새 판 | 새 판 → 새로 고침 |  | 문서 fe2f629cf1fb | 부름 29 2d08659ea755 지도1.looking×3 물음 /src/main.js 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도2.looking
-첫 화면 22 · 첫 화면 탐색…!하강 | 고장 하강 자료 |  | 문서 fe2f629cf1fb | 부름 7 d637900d20f3 작전 자료 놓음 지도2.leaveFlight 지도2.resumeFlight 기록된 오류 코스 다시 봄 지도2.looking×2
-첫 화면 22 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 144a81cf7404 | 부름 7 67f2fe41204d 작전 자료 놓음 지도2.leaveFlight 지도2.looking×3 주소 더함 코스 다시 봄
-첫 화면 22 · 저장 거부 |  |  | 문서 144a81cf7404 | 부름 0 e3b0c44298fc 
-첫 화면 22 · 입체로 |  |  | 문서 144a81cf7404 | 부름 0 e3b0c44298fc 
-첫 화면 23 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 23 · 첫 화면 투입…!투입@투입 | 고장 투입 자료 |  | 문서 a699b9c86d42 | 부름 16 2d7b6e703c48 작전 화면 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 물음 /api/failures×2 기록된 오류 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 23 · 첫 화면 탐색 | 못 함 |  | 문서 a699b9c86d42 | 부름 0 e3b0c44298fc 
+첫 화면 19 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 19 · 첫 화면 투입~@기다림+투입 |  | 창 argos-operation | 문서 4b28b50e5dbe | 부름 1 8addea903a92 작전 화면
+첫 화면 19 · 주소 지도 | ?city=seoul&view=3d | /game-map/index.html?city=seoul&view=3d · 기록 2/2  · 몸 data-entry-ready,data-explore · 창  | 문서 17a600b94a8a | 부름 8 a80f4f99d6db 주소 더함 지도1.전투.clearOperationPreview 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 코스 다시 봄
+첫 화면 19 · 뒤로… |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore | 문서 4ddb90499956 | 부름 13 b3d6927c47a1 지도1.enterFlight 지도1.looking×5 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 19 · 주소 지도 |  | 기록 2/2  | 문서 4ddb90499956 | 부름 12 4cebfa4264c7 주소 더함 지도1.enterFlight 지도1.looking×3 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 19 · 전환 |   stay  |  | 문서 4ddb90499956 | 부름 9 4628873dcaff 지도1.looking×6 작전 화면 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 19 · 빠른 뒤로 |  |  | 문서 4ddb90499956 | 부름 17 864e4d8bda9a 지도1.enterFlight×2 지도1.prepareFlightEntry×2 배경 소리×2 작전 화면 준비×2 표시 서울 비행 첫 장면×2 지도1.startFlight×2 표시 첫 화면 준비 완료×2 코스 다시 봄 지도1.looking×2
+첫 화면 20 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0e5a3353cc30 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 20 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 8d8bb4dffc88 | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 20 · 뒤로…!비행 다시 | 고장 비행 다시 모듈 없음 | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore | 문서 15be3ce8ef95 | 부름 9 b39fa0933777 지도1.enterFlight 물음 /api/failures 기록된 오류 코스 다시 봄 지도1.looking×5
+첫 화면 20 · 앞으로… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  | 문서 15be3ce8ef95 | 부름 6 43fc1a4da0bb 코스 다시 봄 지도1.looking×5
+첫 화면 20 · 입체로 |  |  | 문서 15be3ce8ef95 | 부름 2 be1491999e5b 지도1.looking×2
+첫 화면 20 · 입체로 | 고장 지도 만들기 형식 |  | 문서 15be3ce8ef95 | 부름 0 e3b0c44298fc 
+첫 화면 20 · 지도에서 장소 |  | 몸 data-boot,data-entry-ready,data-explore,data-places-open · 내 위치를 표시합니다. · 장소 4 self | 문서 3fbccc9c8bd8 | 부름 1 7125f28b0762 지도1.focus
+첫 화면 21 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 21 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 17a600b94a8a | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 21 · 뒤로~ |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore | 문서 f47d8617801c | 부름 1 ef18dc45351f 지도1.enterFlight
+첫 화면 21 · 앞으로~ |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  | 문서 ea0ad0ccf008 | 부름 3 d46e6f9125c1 지도1.prepareFlightEntry 배경 소리 작전 화면 준비
+첫 화면 21 · 뒤로… |  | / · 기록 1/2  | 문서 4ddb90499956 | 부름 16 3d0cfc8f9a4e 표시 서울 비행 첫 장면×2 지도1.startFlight×2 표시 첫 화면 준비 완료×2 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 코스 다시 봄 지도1.looking×5
+첫 화면 21 · 첫 화면 투입…@투입 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509441%2C127.139129 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 6792c2c88120 | 부름 24 967bbed75fff 작전 화면 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 21 · 뒤로~ |  | / · 기록 1/2  | 문서 281c4d29c0c4 | 부름 5 79bdb4ce097f 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임
+첫 화면 21 · 앞으로… |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509441%2C127.139129 · 기록 2/2 argosOperation | 문서 5cc4321b77d2 | 부름 26 57b5eb5109f0 지도1.looking×6 표시 모드 전환 가장 밝음×2 지도1.전투.setBattle×2 막대.setMode×2 막대.show×2 움직임×3 표시 모드 전환 걷힘×2 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 지도1.전투.beginBattle 코스 다시 봄
+첫 화면 21 · 말 |  |  | 문서 5cc4321b77d2 | 부름 0 e3b0c44298fc 
+첫 화면 21 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 3/3  | 문서 5cc4321b77d2 | 부름 4 329c671e53a3 주소 더함 코스 다시 봄 지도1.looking×2
+첫 화면 22 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0e5a3353cc30 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 22 · 숨김@새 판 | 새 판 → 새로 고침 |  | 문서 0e5a3353cc30 | 부름 29 2d08659ea755 지도1.looking×3 물음 /src/main.js 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도2.light 지도2.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도2.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도2.looking
+첫 화면 22 · 첫 화면 탐색…!하강 | 고장 하강 자료 |  | 문서 0e5a3353cc30 | 부름 7 d637900d20f3 작전 자료 놓음 지도2.leaveFlight 지도2.resumeFlight 기록된 오류 코스 다시 봄 지도2.looking×2
+첫 화면 22 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 8d8bb4dffc88 | 부름 7 67f2fe41204d 작전 자료 놓음 지도2.leaveFlight 지도2.looking×3 주소 더함 코스 다시 봄
+첫 화면 22 · 저장 거부 |  |  | 문서 8d8bb4dffc88 | 부름 0 e3b0c44298fc 
+첫 화면 22 · 입체로 |  |  | 문서 8d8bb4dffc88 | 부름 0 e3b0c44298fc 
+첫 화면 23 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 23 · 첫 화면 투입…!투입@투입 | 고장 투입 자료 |  | 문서 0558762c3c78 | 부름 16 2d7b6e703c48 작전 화면 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 물음 /api/failures×2 기록된 오류 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 23 · 첫 화면 탐색 | 못 함 |  | 문서 0558762c3c78 | 부름 0 e3b0c44298fc 
 첫 화면 23 · 전환…@투입 |   stay  → 새로 고침 | /?clock=19%3A10&date=8-13&city=seoul&view=3d&region=yongsan&battle=1&at=37.519470%2C127.129838 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 94220cee55ac | 부름 28 1f83415b5b55 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 주소 더함 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 주소 바꿈 코스 다시 봄 지도2.looking
 첫 화면 23 · 주소 지도 | ?city=seoul&view=2d | /game-map/index.html?city=seoul&view=2d · 기록 3/3  · ARGOS 투입 · 덮개 2D 지도 여는 중 · 장소 0  | 문서 ea67791b7668 | 부름 21 db9d72a89c6d 주소 더함 표시 모드 전환 누름 지도2.전투.stageExplore 표시 모드 전환 밝아짐 지도2.전투.mix 움직임×2 지도2.looking×2 표시 모드 전환 가장 밝음 지도2.전투.setBattle 막대.setMode 막대.show×2 표시 모드 전환 걷힘 지도2.suspend 지도2.view 구역 자료 물음 /api/me/places 둘레 2D 지도
 첫 화면 23 · 그냥 |  | 모드 2d surface · 용산구 · 덮개 (숨김)2D 지도 여는 중 · 장소 4  · 밤 | 문서 61daa6ffe8df | 부름 5 b86be50cf362 평면3.light 구역 목록 막대.setMode 막대.show 코스 다시 봄
@@ -1747,12 +1747,12 @@
 전투 손 31 · 입체로… |  | /game-map/index.html?city=seoul&region=namsan&view=3d&at=37.550730%2C126.988783&clock=19%3A10&date=8-13 · 모드 3d surface · 가동 · 장소 5  · (숨김)밤 | 문서 01acfe2786ea | 부름 14 0704b98536b4 평면3.destroy 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도4.light 주소 바꿈 동네 이름 막대.setMode 지도4.whole 지도4.looking×2 코스 다시 봄
 전투 손 31 · 전환…@투입 |   stay  | /game-map/index.html?city=seoul&region=namsan&view=3d&at=37.513186%2C127.155910&clock=19%3A10&date=8-13&battle=1 · 기록 3/3 argosOperation · 서울시 밖 · 서울 탐색 | 문서 1b7e887b7312 | 부름 24 86048227ac3f 지도4.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도4.전투.stageBattle 표시 모드 전환 밝아짐 지도4.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도4.전투.setBattle 지도4.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도4.전투.clearOperationPreview 코스 다시 봄
 전투 손 31 · 입체로 |  |  | 문서 1b7e887b7312 | 부름 0 e3b0c44298fc 
-첫 화면 32 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 fe2f629cf1fb | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 32 · 첫 화면 투입…@미리+무장고+투입 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509405%2C127.130884 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 925dca3fffef | 부름 26 7e0f3cb68100 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-첫 화면 32 · 전환… |  미리,무장고 undefined  | /?city=seoul&view=3d&region=yongsan&at=37.509405%2C127.130940 · 기록 3/3  · ARGOS 투입 | 문서 5297b551f841 | 부름 19 0f3d92063c7d 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×5 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 코스 다시 봄
-첫 화면 32 · 뒤로 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509405%2C127.130884 · 기록 2/3 argosOperation · 서울 탐색 | 문서 cac7b5e9312a | 부름 20 7cf5fc6de18d 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
-첫 화면 32 · 빠른 뒤로 |  | ARGOS 투입 | 문서 da8ca57495d7 | 부름 13 66c95b69fb22 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 표시 모드 전환 걷힘
-첫 화면 32 · 뒤로 |  | / · 기록 1/3  | 문서 da8ca57495d7 | 부름 0 e3b0c44298fc 
+첫 화면 32 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 0e5a3353cc30 | 부름 26 8968bd94136a 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 32 · 첫 화면 투입…@미리+무장고+투입 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509405%2C127.130884 · 기록 2/2 argosOperation · 몸 data-entry-ready,data-explore · 나동 · 서울 탐색 | 문서 e2c372bcfeb7 | 부름 26 7e0f3cb68100 작전 화면 지도1.전투.previewOperation 지도1.전투.openArmory 고른 작전 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 32 · 전환… |  미리,무장고 undefined  | /?city=seoul&view=3d&region=yongsan&at=37.509405%2C127.130940 · 기록 3/3  · ARGOS 투입 | 문서 84b392af69ca | 부름 19 0f3d92063c7d 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×5 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 코스 다시 봄
+첫 화면 32 · 뒤로 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.509405%2C127.130884 · 기록 2/3 argosOperation · 서울 탐색 | 문서 36e89d4945c6 | 부름 20 7cf5fc6de18d 표시 모드 전환 누름 지도1.looking×6 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
+첫 화면 32 · 빠른 뒤로 |  | ARGOS 투입 | 문서 b883781dc858 | 부름 13 66c95b69fb22 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 표시 모드 전환 걷힘
+첫 화면 32 · 뒤로 |  | / · 기록 1/3  | 문서 b883781dc858 | 부름 0 e3b0c44298fc 
 평면 서울 33 · 엶 |  | /game-map/index.html?view=2d&city=seoul&region=jung · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 2d surface · 중구 게임 지도 · LocationQuest · 중구 ·  · ARGOS 투입 · 덮개 (숨김)2D 지도 여는 중 · 장소 4  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 2f9d27098041 | 부름 36 955369533fa3 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×4 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places×2 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode×2 지도1.whole 지도1.looking 코스 다시 봄×2 지도1.suspend 지도1.view 구역 자료 둘레 2D 지도 평면2.light
 평면 서울 33 · 주소 지도 | ?city=seoul&view=3d&battle=1 | /game-map/index.html?city=seoul&view=3d&battle=1 · 기록 2/2  · 모드 3d surface · 다동 · 서울 탐색 · 장소 6  · (숨김)밤 | 문서 e8cc2d0da8ad | 부름 22 2d0de7a6ae11 주소 더함 표시 모드 전환 누름 평면2.looking 지도1.light 지도1.suspend 지도1.moveTo 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×2 표시 모드 전환 가장 밝음 평면2.destroy 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 표시 모드 전환 걷힘 코스 다시 봄
 평면 서울 33 · 입체로~ |  |  | 문서 e8cc2d0da8ad | 부름 0 e3b0c44298fc 
@@ -1762,12 +1762,12 @@
 평면 서울 33 · 빠른 뒤로 |  → 새로 고침 | /game-map/index.html?view=3d&city=seoul&region=jung&clock=19%3A10&date=8-13&at=37.562840%2C126.991396 · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · 저장 app-running,argos-tab | 문서 0163c4f1bfe5 | 부름 25 8bbdb1796e6e 표시 모드 전환 누름 주소 더함 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도3.light 지도3.전투.prepareBattle 동네 이름 막대.setMode 지도3.whole 지도3.looking 코스 다시 봄
 고르기 34 · 엶 |  | /game-map/index.html · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 undefined  · 경안천 수변 게임 지도 · LocationQuest · 경안천 수변 ·  · ARGOS 투입 · 덮개 이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running | 문서 cfda8ae66f4d | 부름 5 99df173eb816 조각 목록 시간 막대 물음 /api/me/next 구역 목록×2
 고르기 34 · 그냥… |  |  | 문서 cfda8ae66f4d | 부름 0 e3b0c44298fc 
-고르기 34 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)밤 | 문서 77bddde651ff | 부름 26 c0b05ee178df 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
-고르기 34 · 전환…@투입 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.520502%2C127.148708 · 기록 3/3 argosOperation · 서울 탐색 | 문서 dc4d332d2793 | 부름 25 a2b9eda38eab 지도1.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
-고르기 34 · 두 번 누름 |  | /?city=seoul&view=3d&region=yongsan&at=37.520502%2C127.148765 · 기록 4/4  · ARGOS 투입 | 문서 89a5e59da736 | 부름 18 29d2dd526a3c 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×4 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 코스 다시 봄
-고르기 34 · 시각 단추 |  |  | 문서 89a5e59da736 | 부름 0 e3b0c44298fc 
-고르기 34 · 뒤로 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.520502%2C127.148708 · 기록 3/4 argosOperation | 문서 90ab13168ff4 | 부름 5 2ee2248ea187 작전 자료 놓음 표시 모드 전환 누름 지도1.looking 지도1.전투.startReady 지도1.전투.stageBattle
-고르기 34 · 말 |  |  | 문서 90ab13168ff4 | 부름 0 e3b0c44298fc 
+고르기 34 · 주소 지도 |  → 새로 고침 | / · 기록 2/2  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)밤 | 문서 b4b7bc0a5f2d | 부름 26 c0b05ee178df 주소 더함 떠남 새로 고침 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking
+고르기 34 · 전환…@투입 |   undefined  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.520502%2C127.148708 · 기록 3/3 argosOperation · 서울 탐색 | 문서 ebdb161108e7 | 부름 25 a2b9eda38eab 지도1.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+고르기 34 · 두 번 누름 |  | /?city=seoul&view=3d&region=yongsan&at=37.520502%2C127.148765 · 기록 4/4  · ARGOS 투입 | 문서 b299bfa059a8 | 부름 18 29d2dd526a3c 지도1.전투.abortSortie 표시 모드 전환 누름 지도1.전투.stageExplore 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 지도1.looking×4 표시 모드 전환 가장 밝음 지도1.전투.setBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 코스 다시 봄
+고르기 34 · 시각 단추 |  |  | 문서 b299bfa059a8 | 부름 0 e3b0c44298fc 
+고르기 34 · 뒤로 |  | /?city=seoul&view=3d&region=yongsan&battle=1&at=37.520502%2C127.148708 · 기록 3/4 argosOperation | 문서 3ceb5b581abc | 부름 5 2ee2248ea187 작전 자료 놓음 표시 모드 전환 누름 지도1.looking 지도1.전투.startReady 지도1.전투.stageBattle
+고르기 34 · 말 |  |  | 문서 3ceb5b581abc | 부름 0 e3b0c44298fc 
 탐색 35 · 엶 | 고장 지도 만들기 파일 없음 → 새로 고침 | /game-map/index.html?view=3d&city=seoul · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 undefined surface · 종로·광화문 게임 지도 · LocationQuest · 종로·광화문 ·  · ARGOS 투입 · 덮개 지도 파일을 받지 못했습니다.인터넷 연결을 확인하고 다시 여세요.다시 열기 · 장소 0  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · 밤 · 창  · 저장 app-running,reloaded-release | 문서 359ead58b16e | 부름 35 55f02b762600 조각 목록×2 시간 막대×2 물음 /api/me/next×2 물음 /game-map/cities/seoul/credits.json×2 구역 목록×4 막대.show×2 묶음 받기×2 구역 자료 들기×2 구역 장소×2 작전 자료×2 전투 스크립트 받기×2 배경 소리×2 물음 /api/me/places×2 3D 지도×2 기록된 주의 떠남 새로 고침 물음 /api/failures 기록된 오류 코스 다시 봄
 탐색 35 · 전환 | 못 함 |  | 문서 359ead58b16e | 부름 0 e3b0c44298fc 
 탐색 35 · 오래 |  |  | 문서 359ead58b16e | 부름 0 e3b0c44298fc 
@@ -1797,10 +1797,10 @@
 탐색 40 · 숨김 |  | 저장 argos-return,app-running,argos-tab | 문서 0407c88230e2 | 부름 4 c7b06a68bab7 지도2.looking×3 물음 /src/main.js
 탐색 40 · 평면으로 |  | /game-map/index.html?view=2d&city=seoul&clock=19%3A10&date=8-13&region=jongno&battle=1&at=37.523402%2C127.150162 · 모드 2d surface · 종로·광화문 · 덮개 (숨김)2D 지도 여는 중 · 밤 | 문서 beb329a8f95f | 부름 13 4384cddb2ffd 지도2.suspend 지도2.view 막대.show×2 구역 자료 물음 /api/me/places 둘레 2D 지도 평면3.light 주소 바꿈 구역 목록 막대.setMode 코스 다시 봄
 탐색 40 · 지도에서 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · jongno 장소 1 위치를 표시합니다. · 장소 4 jongno-1 | 문서 98c15542f720 | 부름 1 44b06348341e 평면3.focus
-첫 화면 41 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 41 · 저장 거부 |  |  | 문서 ccd8bdfd61f1 | 부름 0 e3b0c44298fc 
-첫 화면 41 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 ddc621592b1e | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 41 · 전환…@투입 |   stay  | /?city=seoul&view=3d&region=yongsan&at=37.524817%2C127.126035&battle=1 · 기록 3/3 argosOperation · 나동 · 서울 탐색 | 문서 ebc1dc25a74c | 부름 25 eb00d7ee72a7 지도1.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
+첫 화면 41 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 41 · 저장 거부 |  |  | 문서 4ddb90499956 | 부름 0 e3b0c44298fc 
+첫 화면 41 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 17a600b94a8a | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 41 · 전환…@투입 |   stay  | /?city=seoul&view=3d&region=yongsan&at=37.524817%2C127.126035&battle=1 · 기록 3/3 argosOperation · 나동 · 서울 탐색 | 문서 e3d964aa3277 | 부름 25 eb00d7ee72a7 지도1.looking×7 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 표시 모드 전환 밝아짐 지도1.전투.mix 움직임×2 표시 모드 전환 가장 밝음 지도1.전투.setBattle 지도1.전투.beginBattle 막대.setMode 막대.show 주소 더함 표시 모드 전환 걷힘 지도1.전투.clearOperationPreview 코스 다시 봄
 첫 화면 41 · 연결 끊김 |  → 새로 고침 | 가동 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 94220cee55ac | 부름 25 b2fbb6a083c6 지도1.suspend 주소 바꿈×2 물음 /api/failures 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 코스 다시 봄 지도2.looking
 첫 화면 41 · 새로 고침 |  → 새로 고침 |  | 문서 94220cee55ac | 부름 23 ef7dcd6fd714 떠남 새로 고침 주소 바꿈×2 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도3.light 동네 이름 막대.setMode 코스 다시 봄 지도3.looking
 첫 화면 41 · 화면 멈춤 |  |  | 문서 94220cee55ac | 부름 1 6b5a00cfb09e 다시 그림
@@ -1835,14 +1835,14 @@
 탐색 구역 44 · 뒤로 |  | /game-map/index.html?view=3d&region=jongno&light=night&city=seoul · 기록 1/2  · 모드 3d surface · 가동 · 덮개 (숨김)3D 지도 여는 중 · 장소 4  · (숨김)아침 | 문서 cd9e239e51c2 | 부름 12 616b8c422292 평면3.destroy 지도1.light 지도1.suspend 지도1.whole 막대.setMode 막대.show 코스 다시 봄 지도1.looking×5
 탐색 구역 44 · 지도에서 장소 |  | 몸 data-entry-ready,data-explore,data-places-open · jongno 장소 2 위치를 표시합니다. · 장소 4 jongno-2 | 문서 054948df9e96 | 부름 2 359df63c5b01 지도1.focus 지도1.looking
 탐색 구역 44 · 시간 막대 |  |  | 문서 054948df9e96 | 부름 7 58d879b9c149 지도1.flow×6 지도1.looking
-탐색 구역 44 · 전환 |   undefined  |  | 문서 4c5b3ceaf382 | 부름 7 233ce9671602 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
-첫 화면 45 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 ccd8bdfd61f1 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
-첫 화면 45 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 ddc621592b1e | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
-첫 화면 45 · 코스 |  | 덮개 3D 지도 여는 중 | 문서 ac02e01c3378 | 부름 5 086b0f130ac9 지도1.moveTo 지도1.height 지도1.route 지도1.focus 지도1.whole
-첫 화면 45 · 뒤로… |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 덮개 (숨김)3D 지도 여는 중 | 문서 c56509082cd0 | 부름 19 36c40aa46191 코스 끝 지도1.route 지도1.view 지도1.looking×6 지도1.moveTo 지도1.restore 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
-첫 화면 45 · 앞으로… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 4ee93df52734 | 부름 9 240e5c646e6d 작전 자료 놓음 지도1.leaveFlight 지도1.looking×6 코스 다시 봄
-첫 화면 45 · 코스 |  | 덮개 3D 지도 여는 중 | 문서 ac02e01c3378 | 부름 5 086b0f130ac9 지도1.moveTo 지도1.height 지도1.route 지도1.focus 지도1.whole
-첫 화면 45 · 전환…!투입@투입 |   undefined 고장 투입 형식 | 덮개 전투 화면을 열 수 없습니다.다시 열기닫기 | 문서 eb5aaef3bc08 | 부름 22 1545e411f12f 지도1.looking×8 작전 화면 고른 작전 코스 끝 지도1.route 지도1.view 지도1.moveTo 지도1.restore 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 기록된 오류 물음 /api/failures 지도1.전투.clearOperationPreview 코스 다시 봄
+탐색 구역 44 · 전환 |   undefined  |  | 문서 897990d05d7c | 부름 7 233ce9671602 지도1.looking×2 작전 화면 고른 작전 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle
+첫 화면 45 · 엶 |  | / · 기록 1/1  · 몸 data-boot,data-entry-ready,data-explore · 모드 3d surface · 용산구 게임 지도 · LocationQuest · 가동 ·  · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5  · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 4ddb90499956 | 부름 26 72e8e89593d8 표시 첫 화면 준비 시작 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 장소 물음 /api/me/places 3D 지도 지도1.light 지도1.prepareFlightEntry 구역 자료 들기 배경 소리 전투 스크립트 받기 작전 자료 동네 이름 막대.setMode 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄 지도1.looking×3
+첫 화면 45 · 첫 화면 탐색… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 17a600b94a8a | 부름 7 993c411b7dc2 작전 자료 놓음 지도1.leaveFlight 지도1.looking×3 주소 더함 코스 다시 봄
+첫 화면 45 · 코스 |  | 덮개 3D 지도 여는 중 | 문서 5b496af9eebc | 부름 5 086b0f130ac9 지도1.moveTo 지도1.height 지도1.route 지도1.focus 지도1.whole
+첫 화면 45 · 뒤로… |  | / · 기록 1/2  · 몸 data-boot,data-entry-ready,data-explore · 덮개 (숨김)3D 지도 여는 중 | 문서 49f2a153e4f1 | 부름 19 36c40aa46191 코스 끝 지도1.route 지도1.view 지도1.looking×6 지도1.moveTo 지도1.restore 지도1.enterFlight 지도1.prepareFlightEntry 배경 소리 작전 화면 준비 표시 서울 비행 첫 장면 지도1.startFlight 표시 첫 화면 준비 완료 코스 다시 봄
+첫 화면 45 · 앞으로… |  | /?city=seoul&view=3d&region=yongsan&at=37.519730%2C126.991226 · 기록 2/2  · 몸 data-entry-ready,data-explore | 문서 7eab8f52cce7 | 부름 9 240e5c646e6d 작전 자료 놓음 지도1.leaveFlight 지도1.looking×6 코스 다시 봄
+첫 화면 45 · 코스 |  | 덮개 3D 지도 여는 중 | 문서 5b496af9eebc | 부름 5 086b0f130ac9 지도1.moveTo 지도1.height 지도1.route 지도1.focus 지도1.whole
+첫 화면 45 · 전환…!투입@투입 |   undefined 고장 투입 형식 | 덮개 전투 화면을 열 수 없습니다.다시 열기닫기 | 문서 a1a8cc363e8d | 부름 22 1545e411f12f 지도1.looking×8 작전 화면 고른 작전 코스 끝 지도1.route 지도1.view 지도1.moveTo 지도1.restore 표시 모드 전환 누름 지도1.전투.startReady 지도1.전투.stageBattle 기록된 오류 물음 /api/failures 지도1.전투.clearOperationPreview 코스 다시 봄
 첫 화면 45 · 다시 열기 |  → 새로 고침 | /?city=seoul&view=3d&region=yongsan&at=37.531963%2C127.155836&clock=19%3A10&date=8-13&battle=1 · 기록 3/3 argosOperation · 서울 탐색 · 덮개 (숨김)이동할 지도 환경을 고르세요.2D 환경 열기3D 환경 열기 | 문서 94220cee55ac | 부름 25 f992effdb436 표시 모드 전환 누름 지도1.looking 주소 더함 떠남 새로 고침 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록 막대.show×2 구역 자료 들기 구역 장소 묶음 받기 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도2.light 동네 이름 막대.setMode 주소 바꿈 코스 다시 봄 지도2.looking
 첫 화면 45 · 시각 단추 |  |  | 문서 94220cee55ac | 부름 0 e3b0c44298fc 
 탐색 46 · 엶 |  | /game-map/index.html?view=3d&city=seoul · 기록 1/1  · 몸 data-entry-ready,data-explore · 모드 3d surface · 종로·광화문 게임 지도 · LocationQuest · 나동 · 도심 한 바퀴 위치를 표시합니다. · ARGOS 투입 · 덮개 (숨김)3D 지도 여는 중 · 장소 5 mission · (숨김)경안천을 바탕으로 재구성한 게임 구간 · (숨김)밤 · 창  · 저장 app-running | 문서 f2441a128f22 | 부름 27 77f76c82af56 조각 목록 시간 막대 물음 /api/me/next 물음 /game-map/cities/seoul/credits.json 구역 목록×2 막대.show×2 묶음 받기 구역 자료 들기 구역 장소 작전 자료 전투 스크립트 받기 배경 소리 물음 /api/me/places 3D 지도 지도1.light 지도1.전투.prepareBattle 지도1.focus 지도1.detailView 동네 이름 막대.setMode 지도1.whole 지도1.looking×3 코스 다시 봄

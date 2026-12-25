@@ -1,5 +1,6 @@
 // 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 // 지도를 열고 바꾼다. 지금 보는 지도, 투입하는 동안 덮어 둔 지도, 2D 뒤에 남겨 둔 지도를 혼자 들고 있다.
+import { expecting } from '../../../../game-mode/src/arrivals.js';
 import { centerOf } from '../mode-address.js';
 import { wake } from '../one-mode.js';
 import { cameClosed, openFailure, reloadInFront, reloadsAfter, reopened, tellFailure } from '../open-failure.js';
@@ -155,7 +156,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     let candidate;
     const closed = next === '3d' && !keep && cameClosed(), watch = graphicsWatch(mount, signal);
     // 지도 코드는 자료를 받는 동안 함께 받는다.
-    const coming = closed ? Promise.reject(watch.refuse()) : page.modules(next);
+    const coming = closed ? Promise.reject(watch.refuse()) : expecting(page.modules(next));
     coming.catch(() => {});
     try {
       if (!tileIndex && next === '3d' && page.wantsTiles(keep)) {

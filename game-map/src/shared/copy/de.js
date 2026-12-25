@@ -25,7 +25,7 @@ export const ui = {
   '도시 지도': 'Stadtkarte', '경로': 'Route', '지우기': 'Löschen', '출발': 'Los', '{N}곳': '{N} Orte', '1곳': '1 Ort', '서울 탐색': 'Erkunden', '광주 탐색': 'Erkunden', '새벽': 'Früh', '아침': 'Morgen', '낮': 'Mittag', '오후': 'Nachmittag', '저녁': 'Abend', '밤': 'Nacht', '1분/초': '1 Min/s', '10분/초': '10 Min/s', '1시간/초': '1 Std/s', '4시간/초': '4 Std/s', '시각': 'Uhrzeit', '지도의 시각': 'Uhrzeit auf der Karte', '시간이 흐르는 속도': 'Zeittempo', '시간 흐르게 하기': 'Zeit laufen lassen', '해 뜨는 시각 {RISE} · 해 지는 시각 {SET}': 'Sonnenaufgang {RISE} · Sonnenuntergang {SET}', '경유지': 'Wegpunkt', '출발점': 'Startpunkt', '지금 자리': 'Aktuelle Position',
   'ARGOS 투입': 'ARGOS einsetzen', '이어서': 'Fortsetzen', '처음부터': 'Von vorn', '닫기': 'Schließen', '서울 작전 지도': 'Einsatzkarte Seoul', '지도 확대': 'Vergrößern', '지도 축소': 'Verkleinern', '작전 경로': 'Einsatzroute', '언어': 'Sprache',
   '주행 조작': 'Fahrsteuerung', '{NAME} 게임 지도': 'Spielkarte {NAME}',
-  '전투 화면을 열 수 없습니다.': 'Das Gefecht ließ sich nicht öffnen.', '다시 열기': 'Neu öffnen', '지도 자료를 열 수 없습니다.': 'Die Kartendaten ließen sich nicht öffnen.',
+  '통신이 멈췄습니다.': 'Die Verbindung steht still.', '전투 화면을 열 수 없습니다.': 'Das Gefecht ließ sich nicht öffnen.', '다시 열기': 'Neu öffnen', '지도 자료를 열 수 없습니다.': 'Die Kartendaten ließen sich nicht öffnen.',
   '탐색 지도를 열지 못했습니다. 다시 누르세요.': 'Die Erkundungskarte ließ sich nicht öffnen. Bitte erneut drücken.', '다음 회차를 열지 못했습니다. 다시 누르세요.': 'Die nächste Runde ließ sich nicht öffnen. Bitte erneut drücken.', '목록': 'Liste',
   '{NAME} 준비 중': '{NAME} wird vorbereitet', '화면을 누르면 {NAME} 준비를 시작합니다': 'Tippe auf den Bildschirm, um {NAME} vorzubereiten',
   '{NAME} · 최종 목적지': '{NAME} · Endziel', '경로를 찾지 못했습니다. 출발점을 다시 선택하세요.': 'Keine Route gefunden. Wähle einen anderen Startpunkt.', '경로 없음': 'Keine Route', '계산 중': 'Berechnung',

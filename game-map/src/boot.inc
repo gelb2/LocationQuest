@@ -18,6 +18,8 @@
       <label data-work="models">모형 <progress></progress><span>—</span></label>
       <label data-work="effects">효과음 <progress></progress><span>—</span></label>
     </div>
+    <p class="boot-stalled" role="alert"></p>
+    <a class="boot-late" href="">통신이 멈췄습니다. 인터넷 연결을 확인하고 여기를 눌러 다시 시도하세요.</a>
     <button class="boot-retry" type="button" hidden>다시 시도</button>
   </div>
   <h1 id="boot-title">LocationQuest</h1>
