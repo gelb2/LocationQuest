@@ -1,5 +1,5 @@
 // 정본: [뒤로 내렸다 돌아올 때](../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
-// node verification/check-app-return.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop>
+// node verification/check-app-return.mjs <로컬 지도 주소> <기록 폴더> <chrome|webkit> <phone|desktop>
 // 전투 중에 다른 앱에 갔다 돌아오는 길을 차례로 밟는다. 숨음과 소리 끊김은 로딩 막도, 새 요청도 없이 같은 전투가 이어져야 한다.
 // WebGL 끊김과 버려진 페이지는 같은 자리에서 이어져야 하고, 돌아오는 데 걸린 시간과 받은 파일 수를 적는다.
 import assert from 'node:assert/strict';
@@ -59,11 +59,12 @@ const state = () => page.evaluate(() => {
     standing: [...field.tiles.values()].flatMap(tile => (tile.houses ?? []).filter(b => b.state !== 'intact').map(b => b.key + ':' + b.state + ':' + Boolean(b.rubbleMesh))).sort(), clock: field.clock, wave: field.waves.number, seed: field.seed, at: [tankRoot.position.x, tankRoot.position.z], geometries: renderer.info.memory.geometries, sound: window.sound.states(), veils: window.veils, origin: performance.timeOrigin };
 });
 const troubles = report.troubles = [];
-/** 전투가 설 때까지 기다린다. 화면 오류나 없는 파일이 나온 뒤 25초 안에 서지 않으면 그 까닭을 적고 끝낸다. */
+report.missing = [];
+/** 전투가 설 때까지 기다린다. 화면 오류가 나온 뒤 25초 안에 서지 않으면 그 까닭을 적고 끝낸다. */
 async function running() {
   const from = troubles.length;
   let watching;
-  const stuck = new Promise((_, reject) => { watching = setInterval(() => { const first = troubles[from]; if (first && Date.now() - first.at > 25000) reject(new Error('전투가 서지 않았다: ' + troubles.slice(from, from + 4).map(({ text }) => text).join(' / '))); }, 1000); });
+  const stuck = new Promise((_, reject) => { watching = setInterval(() => { const first = troubles[from]; if (first && Date.now() - first.at > 25000) reject(new Error('전투가 서지 않았다: ' + troubles.slice(from, from + 4).map(({ text }) => text).join(' / ') + ' · 없는 파일 ' + report.missing.slice(0, 4).join(', '))); }, 1000); });
   try { await Promise.race([stuck, page.waitForFunction(() => window.__battle?.field.clock > .5 && !document.querySelector('[data-loading]:not([hidden]) .boot-loading')?.checkVisibility({ visibilityProperty: true }), null, { timeout: 150000 })]); } finally { clearInterval(watching); }
 }
 /** 한 길을 밟고 앞뒤의 전투, 막, 요청을 적는다. */
@@ -115,12 +116,12 @@ try {
   page = await context.newPage();
   await page.addInitScript(watch);
   page.on('pageerror', error => report.errors.push(String(error)));
-  // 개발 서버에 원래 없는 파일은 코드가 넘어가고, WebGL이 끊겼다는 알림은 검사가 일부러 낸 것이다.
+  // WebGL이 끊겼다는 알림은 검사가 일부러 낸 것이다. 없는 파일은 코드가 다른 이름으로 다시 받기도 하므로 적기만 한다.
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|WebGL|context/i.test(message.text())) troubles.push({ at: Date.now(), text: message.text().slice(0, 600) }); });
-  page.on('response', response => { const { pathname } = new URL(response.url()); if (response.status() >= 400 && !/^\/api\/|favicon|battle-prefetch\.json$/.test(pathname)) troubles.push({ at: Date.now(), text: `없는 파일 ${response.status()} ${pathname}` }); });
+  page.on('response', response => { const { pathname } = new URL(response.url()); if (response.status() >= 400 && !/^\/api\/|favicon|battle-prefetch\.json$/.test(pathname)) report.missing.push(`${response.status()} ${pathname}`); });
   page.on('request', request => { const { protocol, pathname } = new URL(request.url()); if (protocol.startsWith('http') && !pathname.startsWith('/api/')) asked.push(pathname); });
   const opened = Date.now();
-  await page.goto(origin + '/?debug&seed=2&city=seoul&view=3d&battle=1', { waitUntil: 'domcontentloaded' });
+  await page.goto(new URL('?debug&seed=2&city=seoul&view=3d&battle=1', origin).href, { waitUntil: 'domcontentloaded' });
   await running();
   report.opened = { ms: Date.now() - opened, asked: asked.length };
   console.log('처음 열기', JSON.stringify(report.opened));
@@ -195,5 +196,5 @@ try {
 } finally {
   await browser?.close();
   await writeFile(join(out, `${engine}-${shape}-return.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ engine, shape, passed: report.passed, failure: report.failure?.slice(0, 400), errors: report.errors.slice(0, 4), troubles: troubles.slice(0, 4).map(({ text }) => text.slice(0, 200)) }));
+  console.log(JSON.stringify({ engine, shape, passed: report.passed, failure: report.failure?.slice(0, 400), errors: report.errors.slice(0, 4), troubles: troubles.slice(0, 4).map(({ text }) => text.slice(0, 200)), missing: report.missing.slice(0, 6) }));
 }
