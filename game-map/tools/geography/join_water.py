@@ -1,17 +1,19 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# dependencies = ["numpy", "shapely==2.2.0"]
+# dependencies = ["numpy", "shapely==2.2.0", "pyproj==3.8.0", "osmium==4.4.0"]
 # ///
 """같은 물을 나눠 담은 면을 잇는다. 정본: design/TERRAIN-DATA-CANON.md#자료값과-표현값
 
-  uv run game-map/tools/geography/join_water.py [--only -21_0,-20_-1] [--dry]
+  uv run game-map/tools/geography/join_water.py <서울.osm.pbf> [--only -21_0,-20_-1] [--dry]
 
 서울 조각은 하천 면(15165046), 수치지도의 하천경계·실폭 물·못, OSM의 물을 서로 0.4~3m 띄워 담았다. 지도는 물 면의 가장자리마다 물가를 그리므로 강 한가운데에 흙 띠와 벽이 선다.
 길, 건물이 없는 3.4m보다 좁은 틈을 물로 메우고, 둘레의 40%가 더 큰 물에 붙은 조각을 그 물에 넣는다. 남는 물끼리는 같은 꼭짓점을 쓰게 해 그 사이에 물가가 생기지 않는다.
+하천 면 자료의 한강에는 섬이 없다. OSM의 섬(place=island, islet)을 물에서 도려내 밤섬, 노들섬, 선유도, 서래섬의 땅을 되살린다.
 중심선에서 만든 5m 개울(streams/ngii-river-line)은 그대로 둔다. 여러 번 돌려도 결과가 같고, 물 면이 바뀐 뒤 다시 돌린다."""
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 import gzip
 from hashlib import sha256
 import json
@@ -19,6 +21,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+import numpy as np
 from shapely import STRtree, make_valid, set_precision, union_all
 from shapely.affinity import translate
 from shapely.geometry import MultiLineString, MultiPolygon, Polygon, box
@@ -35,8 +38,11 @@ REACH = 1.7  # 이 두 배보다 좁은 틈을 메운다(m)
 SHARE = .4  # 둘레의 이만큼이 더 큰 물에 붙어 있으면 그 물의 일부다
 AROUND = 12  # 이웃 조각에서 함께 읽는 폭(m). 이음매가 조각 가장자리에서 만난다
 LEAST = 1  # ㎡
+ISLAND = 300  # 이보다 넓은 섬을 남긴다(㎡)
+FLOATING = ("가빛섬", "채빛섬", "솔빛섬", "예빛섬")  # 이름은 섬이고 물에 띄운 건물이다(세빛섬)
 GRID = .001  # m
 INDEX = json.loads((TILES / "index.json").read_text())
+ISLANDS = []
 SIZE = INDEX["grid"]["size"]
 
 
@@ -67,6 +73,37 @@ def is_line(row):
     return row["id"].startswith(LINE)
 
 
+@lru_cache(maxsize=48)
+def shapes(identity, name, pick):
+    return [(item, shape(item)) for item in pick(read(identity, name)["data"])]
+
+
+def islands(pbf):
+    """섬마다 면(서울 격자의 좌표, 남쪽이 +)."""
+    import osmium
+    from pyproj import Transformer
+    from shapely import from_wkb, transform
+    to, outline, west, north = Transformer.from_crs(4326, 5186, always_xy=True), osmium.geom.WKBFactory(), INDEX["grid"]["west"], INDEX["grid"]["north"]
+
+    def place(corners):
+        x, y = to.transform(corners[:, 0], corners[:, 1])
+        return np.column_stack((x - west, north - y))
+    found = []
+    for area in osmium.FileProcessor(str(pbf)).with_areas(osmium.filter.KeyFilter("place")).with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        if area.tags.get("place") in ("island", "islet") and area.tags.get("name") not in FLOATING:
+            geometry = only(transform(from_wkb(bytes.fromhex(outline.create_multipolygon(area))), place))
+            if geometry.area > ISLAND:
+                found.append(geometry)
+    return found
+
+
+def island_in(identity):
+    col, row = map(int, identity.split("_"))
+    east, south = (col + .5) * SIZE, (row + .5) * SIZE
+    near = box(east - SIZE / 2 - AROUND, south - SIZE / 2 - AROUND, east + SIZE / 2 + AROUND, south + SIZE / 2 + AROUND)
+    return only(union_all([translate(island.intersection(near), -east, -south) for island in ISLANDS if island.intersects(near)]))
+
+
 def around(identity, name, pick):
     """조각과 이웃 여덟의 면. 이웃 것은 이 조각의 좌표로 옮긴다."""
     col, row = map(int, identity.split("_"))
@@ -76,13 +113,32 @@ def around(identity, name, pick):
             other = f"{col + east}_{row + down}"
             if other not in INDEX["tiles"]:
                 continue
-            for item in pick(read(other, name)["data"]):
-                geometry = shape(item)
+            for item, geometry in shapes(other, name, pick):
                 if east or down:
                     geometry = translate(geometry, east * SIZE, down * SIZE)
                     geometry = only(geometry.intersection(near))
                 if not geometry.is_empty:
                     yield item, geometry, not (east or down)
+
+
+def waters(data):
+    return data["water"]
+
+
+def paved(data):
+    return data["roads"] + data["bikePaths"]
+
+
+def surfaced(data):
+    return data["roadSurfaces"]
+
+
+def built(data):
+    return data["buildings"]
+
+
+def start(found):
+    ISLANDS[:] = found
 
 
 def join(identity):
@@ -91,17 +147,20 @@ def join(identity):
     rows = [row for row in document["data"]["water"] if not is_line(row)]
     if not rows:
         return None
-    everything = [geometry for row, geometry, _ in around(identity, "surface", lambda data: data["water"]) if not is_line(row)]
+    everything = [geometry for row, geometry, _ in around(identity, "surface", waters) if not is_line(row)]
+    island = island_in(identity)
     # 1mm 격자에 맞춰 계산한다. 거의 겹친 선이 많아 그대로 빼면 GEOS가 멈춘다.
-    water = union_all(everything, grid_size=GRID)
+    water = only(union_all(everything, grid_size=GRID).difference(island, grid_size=GRID))
     # 틈: 물을 1.7m 넓혔다 되돌려 새로 드는 곳. 땅에 놓인 길과 건물은 물이 되지 않는다.
-    kept = [geometry for name, pick in (("mobility", lambda data: data["roads"] + data["bikePaths"]), ("street", lambda data: data["roadSurfaces"]), ("structures", lambda data: data["buildings"]))
-            for _, geometry, _ in around(identity, name, pick)]
     closed = water.buffer(REACH, quad_segs=4).buffer(-REACH - .01, quad_segs=4)
     fresh = only(only(closed).difference(only(water), grid_size=GRID))
+    kept, narrow = [island], STRtree(faces(fresh))
+    for name, pick in (("mobility", paved), ("street", surfaced), ("structures", built)) if not fresh.is_empty else ():
+        kept += [geometry for _, geometry, _ in around(identity, name, pick) if len(narrow.query(geometry, predicate="intersects"))]
     gaps = faces(only(fresh.difference(only(union_all(kept, grid_size=GRID)), grid_size=GRID)).intersection(own, grid_size=GRID), .01)
     # 한강은 늘 가장 큰 물로 둔다.
-    pieces = [[row, only(shape(row).intersection(own))] for row in rows]
+    pieces = [[row, only(shape(row).intersection(own).difference(island, grid_size=GRID))] for row in rows]
+    pieces, drowned = [piece for piece in pieces if not piece[1].is_empty], round(sum(shape(row).intersection(island).area for row in rows))
     pieces.sort(key=lambda piece: (piece[0].get("sourceId") != HAN, -piece[1].area))
     border = own.exterior.buffer(.05)
     into = {}
@@ -112,7 +171,7 @@ def join(identity):
         touching = [(shore.intersection(pieces[other][1].buffer(2 * REACH, quad_segs=2)).length, -other) for other in range(index) if pieces[other][1].distance(pieces[index][1]) < 2 * REACH]
         if touching and sum(length for length, _ in touching) >= shore.length * SHARE:
             into[index] = -max(touching)[1]
-    if not gaps and not into:
+    if not gaps and not into and not drowned:
         return None
     groups = {}
     for index, (row, geometry) in enumerate(pieces):
@@ -155,7 +214,7 @@ def join(identity):
             after.append(item)
     before = sum(geometry.area for _, geometry in pieces)
     document["data"]["water"] = after + [row for row in document["data"]["water"] if is_line(row)]
-    return document, Counter({"조각": 1, "합친 물 면": len(into), "메운 틈": len(gaps), "늘어난 물 ㎡": round(sum(shape(item).area for item in after) - before)})
+    return document, Counter({"조각": 1, "합친 물 면": len(into), "메운 틈": len(gaps), "드러난 섬 ㎡": drowned, "늘어난 물 ㎡": round(sum(shape(item).area for item in after) - before)})
 
 
 def threaded(ring, points):
@@ -208,13 +267,13 @@ writeFileSync(root + 'index.json', JSON.stringify(index));"""
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("--only"), ask.add_argument("--dry", action="store_true"), ask.add_argument("--jobs", type=int, default=4)
+    ask.add_argument("osm", type=Path), ask.add_argument("--only"), ask.add_argument("--dry", action="store_true"), ask.add_argument("--jobs", type=int, default=4)
     ask = ask.parse_args()
-    chosen = ask.only.split(",") if ask.only else list(INDEX["tiles"])
+    chosen = ask.only.split(",") if ask.only else sorted(INDEX["tiles"], key=lambda key: tuple(map(int, key.split("_"))))
     total, old, packed = Counter(), [], []
     # 이웃을 고치기 전 자료로 모두 계산한 다음에 쓴다.
-    with ProcessPoolExecutor(ask.jobs) as pool:
-        results = dict(zip(chosen, pool.map(join, chosen, chunksize=4)))
+    with ProcessPoolExecutor(ask.jobs, initializer=start, initargs=(islands(ask.osm),)) as pool:
+        results = dict(zip(chosen, pool.map(join, chosen, chunksize=16)))
     for identity, result in results.items():
         if result:
             total += result[1]
