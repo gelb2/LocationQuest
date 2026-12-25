@@ -194,7 +194,7 @@ export function talkBubble() {
   const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), mode: box(), stick: box(), gauge: box(), low: false };
   const pad = document.querySelectorAll('#fire-pad button');
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach'), mode: document.getElementById('mode-switch'), stick: document.getElementById('stick-base') };
-  const live = box();
+  const live = box(), own = box();
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
@@ -271,6 +271,7 @@ export function talkBubble() {
     if (seat.side !== side) { side = seat.side; root.dataset.aside = side; }
     if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
+    own.left = x; own.right = x + width; own.top = y; own.bottom = y + height;
   }
   /** 새 말풍선이나 전파 아이콘이 뜰 때 한 번 정한다. 유튜브 영상 칸이 열려 있으면 칸을 비켜 앉는 규칙을 쓴다. */
   function choose() {
@@ -325,6 +326,8 @@ export function talkBubble() {
       }
     },
     close() { root.hidden = true; },
+    /** 떠 있는 말풍선의 화면 자리. 표적 글자가 비킨다. */
+    box: () => root.hidden ? null : own,
     /** 전파 칸을 `level` 칸까지 채운다. 음수면 아이콘을 거둔다. */
     signal(level) {
       if (level >= 0 && root.hidden && wifi.hidden) choose();

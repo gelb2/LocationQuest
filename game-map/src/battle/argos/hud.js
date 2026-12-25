@@ -100,7 +100,7 @@ export function argosHud(onRadio) {
   // 말풍선의 관찰자보다 먼저 만들어, 나눈 첫 장의 높이를 말풍선이 잰다.
   const room = tickerRoom(), bubble = talkBubble();
   return {
-    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow,
+    talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, talkBox: bubble.box,
     dispose() { room.dispose(); bubble.dispose(); },
     logOpen() { inside.classList.remove('fading'); },
     logLine(combat) {

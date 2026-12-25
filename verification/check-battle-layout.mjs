@@ -43,6 +43,8 @@ const states = {
   '가장 긴 글과 시계': ['longTicker', 'longLog', 'time', 'longTalk'],
   // 네 줄을 넘는 티커는 여러 장으로 나뉜다.
   '긴 티커 나누기': ['tickerPages'],
+  // 나뉜 티커의 장마다 말풍선과 표적 글자가 겹치지 않는다.
+  '나뉜 티커와 표적': ['log', 'splitTicker', 'bubble'],
   '재생기 열림': ['ticker', 'log', 'player', 'bubble'],
   '곡 목록': ['ticker', 'log', 'player', 'list'],
   '가득 찬 로그': ['ticker', 'fullLog'],
@@ -226,6 +228,12 @@ try {
     await page.waitForTimeout(60);
     const got = sheets.has(state) ? undefined : await page.evaluate(() => window.rects());
     const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...covered, ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    if (state === '나뉜 티커와 표적') {
+      const { drawn, pages, wrong } = await page.evaluate(() => window.targetWords(window.act.page));
+      if (values.cover) console.log(JSON.stringify([lang, `${width}x${height}/${safe}`, state, { drawn, pages, wrong }]));
+      if (!drawn) found.push('표적 글자를 그리지 못함');
+      for (const [what, { count }] of Object.entries(wrong)) found.push(`겹침 ${count}번: ${what}`);
+    }
     // 휴대폰에서는 가장 긴 말풍선도 전차의 3분의 1을 넘게 덮지 않고, 무전이 바뀌어도 제자리에 있어야 한다. 타격 단추나 플레이어를 편 화면은 옆자리가 없다.
     if (!mouse && Math.min(width, height) < 600 && beside.has(state)) {
       const { most, jumps, ...where } = await page.evaluate(() => window.tankCover());

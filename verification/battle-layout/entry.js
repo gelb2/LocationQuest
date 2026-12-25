@@ -26,11 +26,13 @@ import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { placeName, say, speak } from '@repo/game-map/src/shared/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
-import { Object3D, PerspectiveCamera, Vector3 } from '@repo/game-mode/src/compat/three.js';
+import { BoxGeometry, Mesh, Object3D, PerspectiveCamera, Vector3 } from '@repo/game-mode/src/compat/three.js';
 import modules from '@repo/game-mode/src/tank/modules.js?raw';
 import { cities } from '@repo/game-map/geodata/cities.json';
 import regions from '@repo/game-map/geodata/cities/seoul/regions.json';
 import { epsg5186 } from '@repo/game-map/src/mapped/tile-index.js';
+import { ink } from '@repo/game-map/src/battle/ink.js';
+import { openLockOverlay } from '@repo/game-map/src/battle/lock-overlay.js';
 import { mountArmory } from '@repo/game-map/src/battle/armory.js';
 import { normalizeArmory } from '@repo/game-map/src/battle/armory-state.js';
 import { argosPlans } from '@repo/game-map/src/battle/argos-plans.js';
@@ -99,6 +101,39 @@ window.tankCover = async () => {
     last = top;
   }
   return { most: Math.round(most), jumps, tank: round(tank), bubble: round(own), ticker: round(ticker), seats };
+};
+/** 나뉜 티커를 한 장씩 넘기며 표적을 화면 곳곳에 두고, 게임이 그린 표적 글자가 티커와 말풍선에 겹치는 자리를 센다. */
+window.targetWords = async show => {
+  const { camera } = battleView(Math.PI * 7 / 4), wide = screenWidth(), tall = screenHeight(), field = { clock: 9, mainInRange: true, mainAligned: true, targetLock: { canSwitch: true, outOfRange: false } };
+  const root = new Object3D(), late = { mainTarget: { alive: true, country: 'RUS', name: 'BTR-82A', kind: 'layout-target', root } };
+  root.add(new Mesh(new BoxGeometry(4, 3, 8)));
+  const overlay = openLockOverlay(field, late, camera, window.act.talkBox), wrong = {}, meet = (a, b) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+  const note = (what, at) => { wrong[what] ??= { count: 0, at }; wrong[what].count++; };
+  let drawn = 0;
+  for (const page of window.tickerCut) {
+    show(page); window.act.follow(camera); await frame(); window.act.follow(camera); await frame();
+    const ticker = boxOf($('#battle-ticker')), bubble = boxOf($('#argos-talk'));
+    if (meet(ticker, bubble)) note('티커와 말풍선', 0);
+    for (let row = 1; row < 12; row++) for (let column = 1; column < 20; column++) {
+      root.position.set(column / 10 - 1, 1 - row / 7.5, .5).unproject(camera).sub(camera.position).setLength(90).add(camera.position);
+      ink.begin(wide, tall); overlay.draw(false);
+      // 글자의 그늘(#0f1414)만 모으면 표적 글자의 자리다.
+      const words = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+      for (let i = 0; i < ink.count; i++) {
+        const at = i * 12, { data } = ink;
+        if (data[at + 7] !== 1 || Math.max(data[at + 8], data[at + 9], data[at + 10]) > .1) continue;
+        words.left = Math.min(words.left, data[at], data[at + 2]); words.right = Math.max(words.right, data[at], data[at + 2]);
+        words.top = Math.min(words.top, data[at + 1], data[at + 3]); words.bottom = Math.max(words.bottom, data[at + 1], data[at + 3]);
+      }
+      if (words.right < words.left) continue;
+      drawn++;
+      const at = [column / 20, row / 15, ...[words.left, words.top, words.right, words.bottom].map(Math.round)];
+      if (meet(words, ticker)) note('표적 글자와 티커', at);
+      if (meet(words, bubble)) note('표적 글자와 말풍선', at);
+    }
+  }
+  overlay.dispose();
+  return { drawn, pages: window.tickerCut.length, wrong };
 };
 /** 무장고는 전투의 전차를 보인다. 화면의 자리만 재므로 전차 대신 빈 물체를 넣는다. */
 function armoryScreen() {
@@ -242,6 +277,8 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     },
     async ticker(text = radio.text) { view.radioOpen(radio.channel); view.radioText(text, ''); await frame(); },
     hush() { view.radioClose(); },
+    page(text) { view.radioText(text, ''); },
+    talkBox: () => view.talkBox(),
     /** 모든 무전을 하나씩 띄워, 글줄이 발사 단추·작은 지도에 닿는 것과 가장 낮은 아래 끝을 찾는다. */
     async everyTicker() {
       const blocks = [...document.querySelectorAll('#fire-pad button, #battle-map, #battle-cam')].map(boxOf), words = $('#battle-ticker > :last-child'), hit = [];
@@ -308,6 +345,18 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       }
       removeEventListener('error', loop);
       view.radioClose();
+    },
+    /** 가장 많이 나뉘는 티커의 첫 장을 띄운다. */
+    async splitTicker() {
+      let most = [];
+      for (const { text } of tickers) {
+        const { channel, text: whole } = text[lang] ?? {};
+        if (!whole) continue;
+        view.radioOpen(channel, whole, pages => { if (pages.length > most.length) most = pages; });
+        await frame();
+      }
+      window.tickerCut = most;
+      view.radioText(most[0] ?? '', ''); await frame();
     },
     async longLog() {
       view.logOpen();
