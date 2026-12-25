@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { airCheck, airLimits, airMinimum } from '../air-check.mjs';
 import { airBody } from '../../../src/enemies/factory/form.js';
+import { airSections } from '../../../src/enemies/factory/air-shapes.js';
 import { raise } from '../../../src/enemies/factory/skeletons.js';
 
 const load = (base, id) => JSON.parse(readFileSync(new URL(base + id + '.json', import.meta.url)));
@@ -86,4 +87,18 @@ test('미국과 영국 AH-64E는 같은 외형과 도장을 쓴다', () => {
   assert.deepEqual(us.form, uk.form);
   assert.deepEqual(us.paint, uk.paint);
   assert.notEqual(us.country, uk.country);
+});
+
+// 외곽선 오차는 위·옆·아래 끝점만 본다. 그 사이가 납작하면 앞에서 별처럼 보인다. 채운 정도는 원이 .79, 마름모가 .5다.
+for (const id of ['jpn-f-2', 'gbr-typhoon', 'fra-rafale', 'ger-tornado-ids']) test(`${id}의 코 단면은 둥글다`, () => {
+  const parts = load(units, id).form.body.filter(b => b.is === 'sections' && !b.two && !/glass/i.test(b.mat ?? ''));
+  const tip = Math.max(...parts.flatMap(b => b.sections.map(s => s.z)));
+  const nose = parts.flatMap(({ soften, sections }) => sections.filter(s => tip - s.z > .2 && tip - s.z < 2.4).map(s => ({ soften, s })));
+  assert.ok(nose.length >= 2);
+  for (const { soften, s } of nose) {
+    const ring = airSections({ soften, axial: 1, sections: [s, { ...s, z: s.z + 1 }] }, 0)[0], [xs, ys] = [0, 1].map(k => ring.map(p => p[k]));
+    const area = Math.abs(ring.reduce((sum, [x, y], i) => { const [u, v] = ring[(i + 1) % ring.length]; return sum + x * v - u * y; }, 0)) / 2;
+    const filled = area / (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+    assert.ok(filled > .7, `z ${s.z}: ${filled.toFixed(2)}`);
+  }
 });
