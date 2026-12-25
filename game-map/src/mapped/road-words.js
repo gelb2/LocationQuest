@@ -77,25 +77,20 @@ export function roadWords(data) {
     for (const { put } of others) if ((put.x - x) ** 2 + (put.z - z) ** 2 < 25 && covers(x, z, fx, fz, along, half, put.ring)) return true;
     return false;
   };
-  for (const word of words) {
-    const { x, z, fx, fz, count } = word, others = [];
-    let least = -reach, most = reach, twice = false;
-    for (const [, , , , other] of wordsAt(x, z)) {
-      if (!other.put) continue;
-      others.push(other);
-      const dx = other.x - x, dz = other.z - z, first = dx * fx + dz * fz;
-      if (fx * other.fx + fz * other.fz < .9 || Math.abs(dz * fx - dx * fz) > 2 || Math.abs(first) > reach) continue;
-      // 두 번 측량한 같은 글자는 하나만 놓는다.
-      if (other.text === word.text && Math.abs(first) < 1.5) twice = true;
-      // 같은 차로에 앞뒤로 적힌 글자는 순서를 지킨다.
-      const now = (other.put.x - x) * fx + (other.put.z - z) * fz;
-      if (first > 0) most = Math.min(most, now); else least = Math.max(least, now);
+  /** 고른 자리를 촘촘히 다시 잰다. 한 점이라도 차도 밖이면 false다. */
+  const paved = (x, z, { fx, fz }, along, half) => {
+    for (let row = -2; row < 3; row++) for (let i = 0, n = Math.ceil(half * 8); i <= n; i++) {
+      const f = row * along / 2, s = (i / n * 2 - 1) * half;
+      if (!on(x + fx * f - fz * s, z + fz * f + fx * s)) return false;
     }
-    if (twice) continue;
-    const slim = Math.min(narrow, word.step) * count / 2 - 1;
+    return true;
+  };
+  /** 기록된 자리에서 가까운 곳부터 찾아 놓는다. 온전히 차도 안인 자리가 없으면 끝이 조금 걸치는 가장 가까운 자리에 둔다. */
+  const settle = (word, others, [least, most]) => {
+    const { x, z, fx, fz, count } = word, slim = Math.min(narrow, word.step) * count / 2 - 1;
+    let edge;
     // 앞뒤 글자 사이가 좁으면 길이를 줄여 다시 찾는다.
-    for (let i = 0, squeeze = 1; !word.put; i++) {
-      if (i > reach * 4) { if (squeeze < .7) break; squeeze -= .2; i = 0; }
+    for (let squeeze = 1; squeeze > .5 && !edge; squeeze -= .2) for (let i = 0; i <= reach * 4; i++) {
       const at = (i % 2 ? -1 : 1) * Math.ceil(i / 2) / 2;
       if (at < least || at > most) continue;
       const cx = x + fx * at, cz = z + fz * at;
@@ -103,9 +98,56 @@ export function roadWords(data) {
       if (slim > 0 && blocked(cx, cz, word, long * squeeze / 2, slim, others) || !fits(word, at, on)) continue;
       const along = long * Math.min(squeeze, Math.max(.7, word.fit / word.step)) / 2, half = word.fit * count / 2, px = cx - fz * word.shift, pz = cz + fx * word.shift;
       if (blocked(px, pz, word, along + gap, half + beside, others)) continue;
+      const inside = paved(px, pz, word, along, half);
+      if (!inside && edge) continue;
       const corner = (f, s) => [px + fx * f * along - fz * s * half, pz + fz * f * along + fx * s * half];
-      word.put = { x: px, z: pz, along: along * 2, step: word.fit, ring: [corner(-1, -1), corner(-1, 1), corner(1, 1), corner(1, -1)] };
+      edge = { x: px, z: pz, along: along * 2, step: word.fit, ring: [corner(-1, -1), corner(-1, 1), corner(1, 1), corner(1, -1)] };
+      if (inside) break;
     }
+    word.put = edge;
+  };
+  /** 앞뒤로 갈 수 있는 끝. 같은 차로에 앞뒤로 적힌 글자의 순서를 지킨다. 두 번 측량한 같은 글자는 하나만 놓으므로 undefined다. */
+  const span = (word, others) => {
+    const { x, z, fx, fz } = word;
+    let least = -reach, most = reach;
+    for (const other of others) {
+      const dx = other.x - x, dz = other.z - z, first = dx * fx + dz * fz;
+      if (fx * other.fx + fz * other.fz < .9 || Math.abs(dz * fx - dx * fz) > 2 || Math.abs(first) > reach) continue;
+      if (other.text === word.text && Math.abs(first) < 1.5) return undefined;
+      const now = (other.put.x - x) * fx + (other.put.z - z) * fz;
+      if (first > 0) most = Math.min(most, now); else least = Math.max(least, now);
+    }
+    return [least, most];
+  };
+  const around = word => wordsAt(word.x, word.z).map(([, , , , other]) => other).filter(({ put }) => put);
+  /** 같은 차로에서 바로 앞과 바로 뒤에 놓인 글자. */
+  const neighbours = (word, others) => [1, -1].flatMap(way => {
+    let best, least = reach;
+    for (const other of others) {
+      const dx = other.x - word.x, dz = other.z - word.z, first = (dx * word.fx + dz * word.fz) * way;
+      if (first > 0 && first < least && word.fx * other.fx + word.fz * other.fz > .9 && Math.abs(dz * word.fx - dx * word.fz) < 2) { best = other; least = first; }
+    }
+    return best ? [best] : [];
+  });
+  const lost = [];
+  for (const word of words) {
+    const others = around(word), ends = span(word, others);
+    if (!ends) continue;
+    settle(word, others, ends);
+    if (!word.put) lost.push(word);
+  }
+  // 빽빽한 세 줄의 가운데 글자는 앞뒤 글자를 밀어내고 셋을 함께 다시 놓는다. 하나라도 자리가 없으면 되돌린다.
+  for (const word of lost) {
+    const pair = neighbours(word, around(word)), was = pair.map(({ put }) => put);
+    if (!pair.length) continue;
+    for (const other of pair) other.put = undefined;
+    for (const each of [word, ...pair]) {
+      const others = around(each), ends = span(each, others);
+      if (ends) settle(each, others, ends);
+    }
+    if (word.put && pair.every(({ put }) => put)) continue;
+    word.put = undefined;
+    pair.forEach((other, i) => { other.put = was[i]; });
   }
   return words.filter(({ put }) => put).map(({ text, fx, fz, put: { x, z, step, along } }) => ({ text, x, z, fx, fz, step, along }));
 }

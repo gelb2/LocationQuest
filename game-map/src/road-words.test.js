@@ -39,6 +39,12 @@ test('앞뒤로 빽빽한 세 줄은 가운데 글자의 길이를 줄여 모두
   assert.ok(words.find(({ text }) => text === '보호구역').along < 2.6);
 });
 
+test('사이에 들어갈 자리가 없으면 앞뒤 글자를 밀어내고 셋을 모두 남긴다', () => {
+  const words = roadWords(scene(6, [['30', 0, 2], ['어린이', 0, -2], ['보호구역', 0, 0]]));
+  assert.deepEqual(words.toSorted((a, b) => a.z - b.z).map(({ text }) => text), ['어린이', '보호구역', '30']);
+  for (const a of words) for (const b of words) if (a !== b) assert.ok(!touches(a, square(b)), a.text + ' ' + b.text);
+});
+
 test('보도에 걸친 글자는 차도 안으로 들어오고, 좁은 길에서는 줄어든다. 읽을 폭이 없으면 뺀다', () => {
   const [moved] = roadWords(scene(10, [['일방통행', 1.8, 0]], [], [box(2.6, -60, 5, 60)]));
   assert.ok(moved.x + half(moved) <= 2.6 && moved.step === .75, `${moved.x}`);
