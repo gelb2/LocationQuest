@@ -60,10 +60,10 @@ async function ride(page, way, metres) {
 }
 
 /** 브라우저 안에서 돈다. 걷는 사람은 지도 전체를 한 묶음으로 그린다(world-real/tile-crowd.js). 자리 번호는 장마다 바뀌므로 그린 자리만 읽는다.
- * 그 묶음이 없는 빌드에서는 아무것도 돌려주지 않는다. */
+ * `__battle.scene`은 전투 물체만 담은 묶음이라 지도 장면에서 찾는다. 묶음이 없으면 아무것도 돌려주지 않는다. */
 export function readWalkers() {
   let crowd;
-  window.__battle.scene.traverse(mesh => { if (mesh.isBatchedMesh && mesh.name === 'Walkers') crowd = mesh; });
+  window.__battle.world.scene.traverse(mesh => { if (mesh.isBatchedMesh && mesh.name === 'Walkers') crowd = mesh; });
   if (!crowd) return undefined;
   const drawn = [], cells = crowd.matrixWorld.clone();
   if (crowd.visible) for (let i = 0; i < crowd.instanceCount; i++) if (crowd.getVisibleAt(i)) {
@@ -94,9 +94,8 @@ export function walkersAway(people, [x, z]) {
   return { drawn: away.length, nearest: away.length ? Math.min(...away) : null, around: away.filter(each => each > 11 && each < 27).length };
 }
 
-/** 걷는 사람이 없는 빌드면 `없음`을 적는다. 전체 검증(run.py)은 이것을 통과로 세지 않는다. */
 async function watchWalkers(page) {
-  if (!await page.evaluate(readWalkers)) return '없음';
+  assert.ok(await page.evaluate(readWalkers), '걷는 사람을 그리는 묶음을 찾지 못함');
   const seen = async () => { const people = await page.evaluate(readWalkers); return people.length ? page.evaluate(walkerSpots, people) : []; };
   let spots = [];
   for (let tries = 0; tries < 40 && !spots.length; tries++) { spots = await seen(); if (!spots.length) await page.waitForTimeout(1000); }
@@ -116,10 +115,8 @@ export function checkRails({ under, above, people, radio }) {
   assert.ok(under.metres > 38 && under.under > 0, '고가역 밑을 지나가지 못함 ' + under.metres.toFixed(1) + 'm');
   assert.ok(under.high < 1.5 && !under.pushed, '고가역 밑에서 역에 막히거나 위로 올라감');
   assert.ok(above.metres > 15 && above.low > 3, '고가 선로 위에서 떨어지거나 멈춤');
-  if (people !== '없음') {
-    assert.ok(people.looks.length, '전차를 놓을 만한 보행자가 없음');
-    assert.ok(people.looks.every(look => look.before < 7 && (look.nearest === null || look.nearest > 7)) && people.looks.at(-1).around > 0, '보행자가 전차에서 비키지 않음');
-  }
+  assert.ok(people.looks.length, '전차를 놓을 만한 보행자가 없음');
+  assert.ok(people.looks.every(look => look.before < 7 && (look.nearest === null || look.nearest > 7)) && people.looks.at(-1).around > 0, '보행자가 전차에서 비키지 않음');
   assert.ok(radio.open > 0 && radio.close > 0, '무전의 시작음과 끝음이 나지 않음');
 }
 

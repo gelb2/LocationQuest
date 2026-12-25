@@ -10,11 +10,12 @@ function world({ walls = [], people = [], high = 8, crowded = true } = {}) {
   // 자리 하나는 늘 비워 둔다. 보이지 않는 자리는 읽지 않아야 한다.
   const crowd = { isBatchedMesh: true, name: 'Walkers', visible: people.length > 0, instanceCount: people.length + 1, matrixWorld: { clone: () => ({ elements: [] }) },
     getVisibleAt: i => i < people.length, getMatrixAt: i => ({ elements: Object.assign(Array(16).fill(0), { 12: people[i][0], 14: people[i][1] }) }) };
-  const scene = { traverse: each => { each({ name: 'Walkers', isInstancedMesh: true }); if (crowded) each(crowd); } };
+  // 전투 묶음에는 보행자가 없다. 지도 장면에서만 찾아야 한다.
+  const scene = { traverse: each => each({ name: 'Argos' }) }, map = { traverse: each => { each({ name: 'Walkers', isInstancedMesh: true }); if (crowded) each(crowd); } };
   const tile = { id: 't', state: 'built', offset: [0, 0], halts: [halt], decks: [{ strip: { rail: 1 }, spans }], piers: [] };
   const all = [...walls.map(each => ({ ...each, state: 'intact' })), halt, ...spans];
   const field = { tiles: new Map([['t', tile]]), land: () => 0, water: () => 0, ready2: () => true, gap, near: (x, z, reach) => all.filter(b => gap(b, x, z) < reach) };
-  globalThis.window = { __battle: { field, scene, tankRoot: { position: { x: 0, y: 0, z: 0 } } } };
+  globalThis.window = { __battle: { field, scene, world: { scene: map }, tankRoot: { position: { x: 0, y: 0, z: 0 } } } };
 }
 test('고가역 밑으로 곧게 지날 길과 선로를 따라 달릴 자리를 고른다', () => {
   world();
@@ -46,7 +47,6 @@ test('그린 사람만 읽고, 벽에 붙지 않은 자리를 사람 5m 옆에�
 test('막히거나 떨어지거나 비키지 않으면 실패한다', () => {
   const good = { under: { metres: 39, under: 9, high: .3, pushed: 0 }, above: { metres: 16, low: 7 }, people: { looks: [{ before: 5, drawn: 0, nearest: null, around: 0 }, { before: 5, drawn: 4, nearest: 12, around: 2 }] }, radio: { open: 1, close: 1 } };
   checkRails(good);
-  checkRails({ ...good, people: '없음' });
   for (const bad of [{ under: { ...good.under, metres: 10 } }, { under: { ...good.under, high: 8 } }, { above: { metres: 16, low: 0 } },
     { people: { looks: [{ before: 5, drawn: 4, nearest: 5, around: 2 }] } }, { people: { looks: [{ before: 5, drawn: 4, nearest: 40, around: 0 }] } }, { people: { looks: [] } }, { radio: { open: 1, close: 0 } }]) assert.throws(() => checkRails({ ...good, ...bad }));
 });
