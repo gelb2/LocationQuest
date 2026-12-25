@@ -88,13 +88,30 @@ function stationSlabs(data, records, rails, { ground, level, raised }) {
     return railAt(rails, ...row.point).dir || box.axes.some((axis, at) => [-1, 1].some(way => railAt(rails, box.middle[0] + axis[0] * (box.size[at] / 2 + 1.5) * way, box.middle[1] + axis[1] * (box.size[at] / 2 + 1.5) * way).dir));
   };
   const rows = [...recorded, ...areas.filter(row => isRoof(row) && !recorded.some(other => containsPoint(under(other), row.point) || row.ring.some(point => containsPoint(under(other), point))) && clearOfRails(row))];
-  // 땅 위의 승강장은 한 높이로 평평하고, 고가 위의 승강장은 상판을 따라간다.
-  const flatTop = ({ ring }) => ring.reduce((sum, [x, z]) => sum + level(x, z), 0) / ring.length + railHigh + platformHigh;
+  // 땅 위의 승강장은 한 높이로 평평하고, 고가의 승강장은 상판을 따라간다. 윤곽이 옆 상판에 닿은 꼭짓점은 땅의 높이에 넣지 않는다.
+  const flatTop = ({ ring }) => { const own = ring.filter(at => raised(...at) === undefined), points = own.length ? own : ring; return points.reduce((sum, [x, z]) => sum + level(x, z), 0) / points.length + railHigh + platformHigh; };
   const cut = row => {
     const box = boxAround(row.ring), [long, size] = box.size[0] >= box.size[1] ? [box.axes[0], box.size] : [box.axes[1], box.size.toReversed()], slabs = slabsOf(under(row), long);
-    return { row, box, long, size, slabs, high: slabs.filter(({ point }) => raised(...point) !== undefined).length * 2 > slabs.length || flatTop(row) - platformHigh - ground(...row.point) > passable };
+    // 상판이 승강장 폭까지 덮지 않아도, 토막의 옆을 나란히 지나는 고가 선로가 그 승강장의 선로다.
+    const beside = ([x, z]) => {
+      if (raised(x, z) !== undefined) return level(x, z);
+      const sides = [-1, 1].flatMap(way => rails.near(x - long[1] * size[1] / 2 * way, z + long[0] * size[1] / 2 * way));
+      let found, least = size[1] / 2 + 4;
+      for (const piece of sides) {
+        // 토막에서 선로에 내린 수선의 발. 3m 조각의 가운데를 읽으면 이웃 토막과 턱이 진다.
+        const along = (x - piece.x) * piece.dir[0] + (z - piece.z) * piece.dir[1], foot = [piece.x + piece.dir[0] * along, piece.z + piece.dir[1] * along], away = Math.hypot(foot[0] - x, foot[1] - z);
+        if (away < least && Math.abs(piece.dir[0] * long[0] + piece.dir[1] * long[1]) > .95 && Math.abs(along) < 4 && raised(...foot) !== undefined) [least, found] = [away, foot];
+      }
+      return found && level(...found);
+    };
+    const touches = row.ring.some(at => raised(...at) !== undefined), decks = touches ? slabs.map(({ point }) => [point, beside(point)]).filter(([, y]) => y !== undefined) : [];
+    const high = decks.length * 2 > slabs.length, mean = flatTop(row), lifted = mean - platformHigh - ground(...row.point) > passable;
+    // 선로 끝을 넘어간 토막은 가장 가까운 토막의 높이를 잇는다.
+    const nearest = (x, z) => { let y, least = Infinity; for (const [at, here] of decks) { const away = Math.hypot(at[0] - x, at[1] - z); if (away < least) [least, y] = [away, here]; } return y; };
+    const floor = high ? (x, z) => (raised(x, z) === undefined ? nearest(x, z) : level(x, z)) + railHigh + platformHigh : () => mean;
+    return { row, box, long, size, slabs, high: high || lifted, floor };
   };
-  const platforms = rows.map(row => { const made = cut(row), mean = flatTop(row); return { ...made, floor: made.high ? (x, z) => (raised(x, z) === undefined ? mean : level(x, z) + railHigh + platformHigh) : () => mean }; });
+  const platforms = rows.map(cut);
   const halts = new Map(), block = (id, slab, base, top) => {
     const known = halts.get(id), [x, z] = slab.point;
     if (known) { known.top = Math.max(known.top, top); return; }
@@ -108,7 +125,8 @@ function stationSlabs(data, records, rails, { ground, level, raised }) {
   }
   const roofs = areas.filter(isRoof).map((row, index) => {
     const made = cut(row), below = platforms.find(platform => platform.row === row || containsPoint(under(platform.row), row.point)) ?? platforms.find(platform => row.ring.some(point => containsPoint(under(platform.row), point)));
-    const mean = below ? flatTop(below.row) : level(...row.point) + railHigh + platformHigh, floor = made.high ? (x, z) => (raised(x, z) === undefined ? mean : level(x, z) + railHigh + platformHigh) : () => mean;
+    // 지붕은 덮는 승강장의 높이를 따른다. 승강장이 없으면 고가 위에서는 상판을, 땅에서는 그 자리의 선로를 따른다.
+    const mean = level(...row.point) + railHigh + platformHigh, floor = below ? below.floor : made.high ? made.floor : () => mean;
     for (const slab of made.slabs) {
       const y = floor(...slab.point) + eaveHigh, [x, z] = slab.point, holder = below?.slabs.find(each => !each.gone && containsPoint({ ring: each.ring, holes: [] }, [x, z]));
       slab.id = holder?.id ?? `roof/${index}/${slab.at}`;
