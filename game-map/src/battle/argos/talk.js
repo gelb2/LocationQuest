@@ -152,12 +152,11 @@ export function talkScore({ text, own = [], irregular }, pace = 1, random = Math
  * 방송에 딸린 벌(`urgent`)은 읽던 장을 멈추고 바로 끼어들고, 멈춘 장을 처음부터 다시 띄운 뒤 잇는다. `read` 는 마지막 장을 닫은 뒤 부른다.
  * 장은 적는 함수로도 받는다. 언어가 바뀌었으면 다음 장을 열 때 새 언어로 다시 나누고, 읽은 만큼의 자리에서 잇는다.
  * 장이 열릴 때마다 그 장까지의 줄 수로 `told` 를 부른다. 화면에 뜨지 않은 장은 기록에 적지 않는다.
- * 타격의 알림(`first`)은 떠 있는 방송의 벌도 멈추고 끼어들고, `wait` 가 있으면 그만큼 비워 둔 뒤 연다.
- * `stand` 는 답을 기다리는 동안 떠 있는 말풍선이다. 거두면 멈춘 벌이 이어진다.
+ * 타격의 알림(`first`)은 떠 있는 방송의 벌도 멈추고 끼어든다.
  * `cue` 가 있는 벌은 여는 순간 함께 낼 방송을 부른다. 방송 자리가 비지 않아 false 를 받으면 기다린다. */
 export function talkTrack(view, notice, random = Math.random) {
   const waiting = [], urgent = [], opening = { who: '', tone: 'log', text: '' };
-  let set, paused, standing = false, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
+  let set, paused, clock = 0, shown, time, pace = 1, level = -1, track, beat = 0;
   const pageAt = () => set.index < 0 ? opening : set.pages[set.index].line;
   /** 언어가 바뀐 벌의 장을 다시 나눈다. */
   function relay() {
@@ -177,39 +176,28 @@ export function talkTrack(view, notice, random = Math.random) {
     else ({ track } = talkScore(line, pace, random));
     time.typing = track.at(-1)[0];
     if (set.index < 0) time.hold = signal.hold;
-    view.talkOpen?.(set.pages[Math.max(0, set.index)].title, line, set.index, set.stands ? 0 : set.pages.length);
+    view.talkOpen?.(set.pages[Math.max(0, set.index)].title, line, set.index, set.pages.length);
     if (set.index >= 0) set.told?.(set.pages[set.index].rows);
   }
   function tune(next) { if (next !== level) view.talkSignal?.(level = next); }
-  /** 읽던 벌을 멈춘다. 방송에 딸린 벌은 `after` 번째 차례로 돌아간다. */
-  function hold(after) {
+  /** 끼어드는 벌에 자리를 내준다. 방송에 딸린 벌은 그 바로 다음 차례로 돌아간다. */
+  function hold() {
     tune(-1);
     view.talkClose?.();
-    if (set.urgent) urgent.splice(after, 0, set); else paused = set;
+    if (set.urgent) urgent.splice(1, 0, set); else paused = set;
     set = undefined;
   }
   return {
-    get standing() { return standing; },
-    /** 답을 기다리는 말풍선을 띄우고, `lay` 가 없으면 바로 거둔다. */
-    stand(lay, told) {
-      standing = Boolean(lay);
-      if (set?.stands) { view.talkClose?.(); set = undefined; }
-      const pages = lay?.();
-      if (!pages?.length) return;
-      if (set) hold(0);
-      set = { pages, lay, tongue: language(), index: 0, stands: true, told };
-      open();
-    },
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
-    push(pages, { recall, urgent: now, first, wait, read, told, cue } = {}) {
+    push(pages, { recall, urgent: now, first, read, told, cue } = {}) {
       const lay = typeof pages === 'function' ? pages : undefined;
       if (lay) pages = lay();
       // 말풍선을 지운 자리의 짝인 방송은 차례를 지켜 혼자 나간다.
       if (!pages.length && !cue) { read?.(); return; }
-      const item = { pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, first, wait, read, told, cue };
+      const item = { pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, first, read, told, cue };
       if (first) urgent.unshift(item); else (now ? urgent : waiting).push(item);
     },
-    clear() { waiting.length = urgent.length = 0; standing = false; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
+    clear() { waiting.length = urgent.length = 0; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
     /** 언어를 바꾸면 떠 있는 장을 새 언어로 다시 연다. 지금 언어에 없는 글은 다음 걸음에서 닫는다. */
     retell() {
       if (!set || set.index < 0) return;
@@ -219,11 +207,10 @@ export function talkTrack(view, notice, random = Math.random) {
     /** `held` 는 화면을 덮은 글을 읽는 중이다. 그동안 열면 짝인 방송이 보이지 않는 채로 지나가 기다린다. */
     step(dt, held) {
       // 읽는 화면을 덮은 동안(dt 0)에는 장을 바꾸지 않는다.
-      if (set && dt > 0 && !set.stands && urgent.length && (!set.urgent || urgent[0].first)) hold(1);
+      if (set && dt > 0 && urgent.length && (!set.urgent || urgent[0].first)) hold();
       if (!set) {
         // 타격의 알림은 무전이 뒤따르므로 화면을 덮은 글을 다 읽은 뒤에 연다.
         if (urgent[0]?.first && held) return;
-        if (urgent[0]?.wait > 0) { urgent[0].wait -= dt; return; }
         set = urgent.shift() ?? paused;
         if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();
         if (!set) return;
@@ -246,7 +233,7 @@ export function talkTrack(view, notice, random = Math.random) {
       while (beat + 1 < track.length && track[beat + 1][0] <= clock) beat++;
       const [, chars, row, writing] = track[beat], mark = chars * 64 + row * 2 + writing;
       if (mark !== shown) { shown = mark; view.talkText?.(chars, row, writing); }
-      if (set.stands || clock < time.typing + time.hold) return;
+      if (clock < time.typing + time.hold) return;
       set.index++;
       const last = set.index >= set.pages.length;
       if (!last) relay();

@@ -446,6 +446,7 @@ export const AUDITION = {
   BulletWhiz: a => a.playBulletWhiz(), BulletHit_concrete: a => a.playBulletHit('concrete'), BulletHit_metal: a => a.playBulletHit('metal'), BulletHit_ground: a => a.playBulletHit('ground'),
   JetApproach_loop: a => !a._forceSynth && a.jetDemo(), JetAway: a => !a._forceSynth && a.lib.play('JetAway'),
   BreachLaunch: a => a.playBreachLaunch(), RodDescent: a => a.playRodDescent(), RodImpact: a => a.playRodImpact(), JetStrafe: a => a.playJetStrafe(),
+  SalvoRush: a => a.playNamed('SalvoRush'), SalvoBurst: a => a.playNamed('SalvoBurst'),
   JetFlyby: a => a.playJetFlyby(), BombWhistle: a => a.playBombWhistle(),
 };
 

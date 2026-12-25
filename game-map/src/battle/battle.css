@@ -561,28 +561,29 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
 #battle-breach b { font-weight: inherit; word-break: keep-all; }
 #battle-breach small { font-size: 11px; font-variant-numeric: tabular-nums; }
 body[data-battle]:not([data-device=phone], [data-input=touch])[data-panels~=music] .breach-keys { display: none; }
-/* 손가락 화면: 멈춤 단추 밑에 도구 단추, 그 밑에 Breach 글자, 오른쪽에 타격 단추 한 줄이다. */
+/* 터치 화면은 도구 오른쪽에 타격 네 칸을 한 줄로 둔다. 펼치면 무전도 마지막 칸을 비킨다. */
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hud {
+  --breach-key: 60px; --breach-gutter: 4px; --breach-label: 80px;
+}
+body[data-battle][data-device=phone] #battle-hud[data-tools] #battle-ticker {
+  --open-width: calc(var(--breach-label) + 6px + 4 * var(--breach-key) + 3 * var(--breach-gutter));
+  left: max(50% - 240px, var(--battle-left) + max(var(--battle-log-width), var(--open-width)) + 12px);
+}
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-breach:not([hidden]) {
-  --breach-key: 60px;
-  bottom: auto; display: grid; grid-template-columns: 80px auto; grid-template-rows: 44px 14px auto; column-gap: 6px; row-gap: 3px; align-items: start;
+  bottom: auto; display: grid; grid-template-columns: var(--breach-label) auto; grid-template-rows: 44px 14px auto; column-gap: 6px; row-gap: 3px; align-items: start;
   top: calc(var(--battle-top) + min(var(--battle-log-height), 100cqh - var(--battle-top) - var(--battle-bottom) - 112px) + 56px);
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-breach .breach-tool { justify-self: start; width: 60px; height: 44px; padding: 0; }
 /* 접어도 Breach 글자는 도구 단추 밑에 남는다. */
 body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-gauge { grid-column: 1; grid-row: 2; }
 body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-keys {
-  position: static; grid-column: 2; grid-row: 1 / -1; width: max-content; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--breach-key);
+  position: static; grid-column: 2; grid-row: 1 / -1; width: max-content; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--breach-key); gap: var(--breach-gutter);
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-keys button { height: var(--breach-key); }
 body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach:not([hidden]) { --breach-key: 84px; }
-/* 낮거나 좁은 휴대폰은 타격 단추를 44px 로 펴서 로그 폭 안에 둔다. 무전은 편 동안에도 제자리다. */
+/* 낮거나 좁은 휴대폰도 타격 단추를 44px 이상으로 유지한다. */
 @container (orientation: landscape) and ((height < 340px) or (width < 880px)) {
-  body[data-battle][data-device=phone] #battle-breach:not([hidden]) { --breach-key: 44px; }
-  body[data-battle][data-device=phone] .breach-keys { gap: 2px; }
-}
-/* 좁은 휴대폰은 도구 단추 칸을 단추 폭으로 좁힌다. Breach 글자는 단추 줄 밑으로 지나간다. */
-@container (orientation: landscape) and (width < 880px) and (height >= 340px) {
-  body[data-battle][data-device=phone] #battle-breach:not([hidden]) { grid-template-columns: 60px auto; }
+  body[data-battle][data-device=phone] #battle-hud { --breach-key: 44px; --breach-gutter: 2px; --breach-label: 60px; }
 }
 /* 좁은 휴대폰의 명령 메뉴 윗칸은 10px 내려 접힌 시계 옆의 탐색 단추를 비킨다. */
 @container (orientation: landscape) and (width < 880px) and (height >= 340px) {

@@ -75,8 +75,6 @@ const states = {
   'Breach 타이핑': ['ticker', 'log', 'typing', 'bubble'],
   'Breach 점': ['ticker', 'log', 'tools', 'dots', 'bubble'],
   'Breach 충전 중': ['ticker', 'log', 'recharging', 'bubble'],
-  // 신의 지팡이의 떨어뜨릴 곳을 고르는 동안. 큰 글씨가 무전·로그·단추와 겹치지 않아야 한다.
-  '낙하지점 안내': ['ticker', 'log', 'tools', 'aim'],
   // 신림동 도착의 결산 판은 전투를 멈추지 않는다. 읽고 누르는 조작과 겹치지 않아야 한다.
   '도착 결산': ['ticker', 'log', 'bubble', 'arrival'],
   '중단 결산': ['ticker', 'log', 'abort'],

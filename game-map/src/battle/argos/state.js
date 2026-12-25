@@ -12,7 +12,6 @@ import { argosRadio } from './radio.js';
 import { nameReplies } from './replies.js';
 import { keepArgos, nonnegative } from './saved.js';
 import { unreadRecords } from './unread.js';
-import { beat } from '../breach.js';
 
 // 주행거리는 이만큼 갈 때마다 저장에 올린다.
 const savedMetres = 100;
@@ -38,13 +37,12 @@ export function createArgos({ storage, reset, random = Math.random, view, reboot
     prime: ticker.prime, persist, unread,
     /** 타격 발동 알림. 읽던 말풍선을 멈추고 끼어든다. */
     notice(write) { const line = later(write); log.read(aside(() => [read(line) ?? ''], { urgent: true })); },
-    /** 타격의 발동 알림. 짝인 무전(`pairRadio`)은 이 말풍선이 열리고 0.25초 뒤에 나간다. 자리를 골라 부른 타격은 안내가 사라진 것이 보이게 같은 시간을 비운다. */
-    launched(write, picked) {
+    /** 타격의 발동 알림. 짝인 무전(`pairRadio`)은 이 말풍선이 열리고 0.25초 뒤에 나간다. */
+    launched(write) {
       const line = later(write);
       combat.cue();
-      log.read(aside(() => [read(line) ?? ''], { urgent: true, first: true, wait: picked ? beat * 1000 : 0, opened: combat.lead, read: combat.lead }));
+      log.read(aside(() => [read(line) ?? ''], { urgent: true, first: true, opened: combat.lead, read: combat.lead }));
     },
-    aim: log.aim,
     travel(metres) {
       if (!(metres > 0 && Number.isFinite(metres))) return;
       const before = state.driven;

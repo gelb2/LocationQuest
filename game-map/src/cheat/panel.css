@@ -5,8 +5,11 @@
 #cheat-panel button[aria-pressed=true] { border-color: var(--battle-orange); color: var(--battle-orange); }
 /* 작전 로그 바로 아래라 로그·무전·타격 단추를 가리지 않는다. */
 #cheat-panel .cheat-open { position: fixed; z-index: 45; top: var(--battle-dock-top); left: var(--battle-left); border-color: var(--battle-orange); color: var(--battle-orange); }
-/* 휴대폰은 그 자리에 기록과 멈춤 단추가 있어 그 아래로 내린다. */
-body[data-device=phone] #cheat-panel .cheat-open { top: calc(var(--battle-dock-top) + 96px); }
+/* 휴대폰은 타격 게이지 아래에 두고 낮은 화면에서는 조종 스틱도 비킨다. */
+body[data-device=phone] #cheat-panel .cheat-open { top: calc(var(--battle-dock-top) + 114px); }
+@container (orientation: landscape) and (height < 420px) {
+  body[data-device=phone] #cheat-panel .cheat-open { left: calc(var(--battle-left) + var(--battle-stick) + 8px); }
+}
 .cheat-body { position: fixed; z-index: 46; top: var(--battle-top); left: 50%; transform: translateX(-50%); display: grid; gap: 10px; width: min(620px, calc(100cqw - 24px)); max-height: calc(100cqh - var(--battle-top) - var(--battle-bottom)); padding: 12px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid #f5f3ed66; background: #171f1ef2; pointer-events: auto; box-sizing: border-box; }
 .cheat-body[hidden] { display: none; }
 .cheat-body header { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }

@@ -282,8 +282,7 @@ export function talkBubble() {
   }
   return {
     still: () => calm.matches,
-    open(label, { who: speaker, text, cursor, large }, index, total) {
-      flag(root, 'data-large', Boolean(large));
+    open(label, { who: speaker, text, cursor }, index, total) {
       // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
       const lines = (cursor ? text.replace(/_$/, '') : text).split('\n');
       blink = Boolean(cursor);

@@ -200,10 +200,10 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     stats.driven = 73798; field.clock = 9180; stats.buildings = 412; stats.scrapEarned = 128640;
     stats.kills = { heavy: 188, light: 204, air: 96, jet: 132 }; stats.breachUsed = each(12); stats.breachKills = each(148);
   };
-  // 게임이 끼우는 타격 셋을 단다. 순항 미사일 살보는 숨긴 채다.
+  // 게임의 네 타격 단추를 모두 펼쳐 마지막 칸과 티커도 함께 잰다.
   let saved = 25;
   const breach = openBreach({ field, records: { getItem: () => JSON.stringify({ gauge: saved }), mark() {} } });
-  for (const { name } of strikes) if (name !== 'cruiseSalvo') breach.install(name, { run() {}, left: () => 0 });
+  for (const { name } of strikes) breach.install(name, { run() {}, left: () => 0 });
   const strikeHud = mountBreach({ field, breach, camera: null, canvas: document.createElement('canvas') });
   strikeHud.show(true);
   for (let i = 0; i < 20; i++) breach.scan();
@@ -292,13 +292,6 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       view.talkOpen(page.title, page.line, 0, 12);
       view.talkText(page.line.text.length, 1, false);
       const { camera } = battleView(0);
-      for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
-    },
-    // 떨어뜨릴 곳을 고르는 동안의 큰 글씨 안내. battle/argos/log.js 의 aim 과 같은 줄이다.
-    async aim() {
-      const text = pack.breach.aim, { camera } = battleView(0);
-      view.talkOpen('', { who: '', tone: 'log', text, own: [false], large: true }, 0, 1);
-      view.talkText(text.length, 1, false);
       for (let i = 0; i < 5; i++) { view.follow(camera, tankAt); await frame(); }
     },
     async player() { $('.music-key').click(); await frame(); await frame(); },

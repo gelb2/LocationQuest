@@ -64,7 +64,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, SalvoRush, SalvoBurst, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
 
 ### 연사 무기와 전폭기
 
@@ -75,6 +75,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 도하와 무전은 미디어룸의 2026년 12월 21일 납품분을 사용한다(커밋 `cf48cdd`). 외부 샘플 없이 제작한 물소리와 무전 잡음 각 항목에 세 변형과 두 형식이 있다. [재생 조건](../design/BATTLE-CANON.md#전투-효과음과-불길)
 
 전략 타격 네 소리(BreachLaunch, JetStrafe, RodDescent, RodImpact)는 미디어룸의 2026년 12월 24일 납품분이다(simpleMediaRoom `projects/locationquest-strategic-sfx-v1`, 커밋 `df148e50`). 외부 녹음 없이 합성했다.
+
+순항 미사일 살보의 두 소리(SalvoRush, SalvoBurst)는 미디어룸이 외부 녹음 없이 합성했다(simpleMediaRoom `projects/locationquest-salvo-v1`, 커밋 `d8cbaf01`). [재생 시점](../design/BATTLE-CANON.md#순항-미사일-살보)
 
 착탄 뒤에 띠링거리는 소리는 쓰지 않는다(2026-12-20 사용자 지시). 탄피는 2026-12-20 미디어룸이 새로 만든 마른 소리(CasingDrop_small·_large, CasingPile)를 바닥에 처음 닿을 때만 낸다. 부포 탄피가 0.4초에 셋 넘게 떨어지면 낱개 대신 무더기 소리 하나를 낸다. 탄이 쇠에 맞는 소리는 울림 없는 것으로 바꿨다. 주행음 세 종에는 1.7~3.5kHz의 짧은 쇳소리가 초당 8~14번 섞여 있어 `sounds.json` 의 `lowpass` 로 1.3kHz 위를 자른다. 착탄음·건물 붕괴음·파편음·화염·차 눌리는 소리의 꼬리와 해치 소리에도 같은 쇳소리가 있어 파일에서 걷어 냈다. 첫 타격과 250Hz 아래 울림은 그대로다. 장갑에 맞는 소리는 휘파람처럼 미끄러지던 것 대신 `BulletHit_metal` 을 쓴다. 새 소리를 넣을 때 음정이 남는 금속 울림이 없는지 본다.
 
@@ -370,15 +372,15 @@ Chrome에서 실제 내비게이션을 빠르게 확인할 때는 `debug` 주소
 | --- | --- | ---: | --- |
 | 1 | 호위전차 투입 | 35% | 바로 |
 | 2 | 피아식별 반전 | 50% | 바로 |
-| 3 | 순항 미사일 살보 | 75% | 지면 지정 |
+| 3 | [순항 미사일 살보](../design/BATTLE-CANON.md#순항-미사일-살보) | 25% | 바로, 적 자동 선택 |
 | 4 | 신의 지팡이 | 25% | 지면 지정 |
 
 - **도구 단추.** 타격 단추는 멈춤 단추 밑의 `도구` 단추를 눌러 펴고 다시 눌러 접는다(2026-12-24 사용자 지시). 전투에 들어올 때는 접힌 상태다. 숫자 키는 접혀 있어도 듣는다. 접으면 지면을 고르던 타격은 취소한다.
 - **게이지 글자.** 막대 없이 글자로 보인다. `Breach 25%`를 찍어 내고 점 `.`, `..`, `...`을 붙인 뒤 지운다. 이어 `recharging`을 두 번 찍고 다시 `Breach 25%`를 찍는다. `recharging`은 네 언어에서 같다. 100%는 `Breach 100%`로 가만히 두고, 타격을 써 100% 아래로 내려가면 다시 되풀이한다. 글자 칸의 크기는 정해 두어 둘레의 단추가 움직이지 않는다. 화면 읽기 프로그램에는 숫자만 알린다.
-- **단추.** 필요한 게이지를 함께 적는다. 모자라면 눌러도 아무 일이 없다. 피아식별 반전은 발동 중에 남은 시간을 적고 다시 받지 않는다. 호위전차 투입은 시간제한이 없고 싸우는 중에도 다시 받는다. 코드가 끼워진 타격만 단추와 키가 있다. 지금은 호위전차 투입, 피아식별 반전, 신의 지팡이 셋이다.
-- **지면 지정.** 단추를 누르면 전차 위 말풍선 자리에 큰 글씨로 `낙하지점 지정대기 - 선택 좌표 반경 소거`가 뜨고, 고를 때까지 서 있다. 지도를 누르면 안내가 사라지고 그 자리에 발동한다. 지면에는 표시를 그리지 않는다(2026-12-25 사용자 지시). 터치는 손가락을 떼는 자리다. 같은 단추, Esc, 오른쪽 클릭으로 취소하면 읽던 말풍선이 이어진다. 고르는 동안에도 전차를 몰고 시점을 끌 수 있다. 하늘을 누르면 발동하지 않는다. 지면을 고르는 타격은 모두 이 안내를 쓴다.
+- **단추.** 필요한 게이지를 함께 적는다. 모자라면 눌러도 아무 일이 없다. 피아식별 반전은 발동 중에 남은 시간을 적고 다시 받지 않는다. 호위전차 투입은 시간제한이 없고 싸우는 중에도 다시 받는다. 타격 네 가지 모두 단추와 숫자 키로 쓸 수 있다.
+- **지면 지정.** 단추를 누르면 지면에 얇은 원이 보인다. 지도를 누른 자리에 발동한다. 터치는 손가락을 떼는 자리다. 같은 단추, Esc, 오른쪽 클릭으로 취소한다. 조준하는 동안에도 전차를 몰고 시점을 끌 수 있다. 하늘을 누르면 발동하지 않는다.
 - **저장.** 게이지와 발동 횟수는 메모리에서만 바꾼다. 게이지는 [자리를 적을 때](../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)와 멈출 때 `lq:breach`로 저장하고 새 작전은 0에서 시작한다. `field.stats.breachUsed`와 `breachKills`가 타격별 발동 횟수와 격파 수다.
-- **알림.** 발동하면 말풍선에 `Breach` 알림이 바로 뜨고, 0.25초 뒤에 위쪽 티커의 무전이 나온다. 호위전차는 무전이 나오고 0.25초 뒤에 컨테이너가 떨어지기 시작한다(2026-12-25 사용자 지시). 이 간격은 [상수표](../game-map/src/battle/breach.js)의 `beat`이고 [시험](../game-map/src/battle-breach-cue.test.js)이 지킨다. 지면을 골라 발동한 타격은 안내가 사라지고 0.25초 뒤에 알림이 뜬다. 무전은 떠 있는 방송이 뉴스여도 닫고 들어가며, 닫힌 뉴스와 단계 해설은 무전이 끝난 뒤 처음부터 다시 나온다. 피아식별 반전은 첫 무전만 이렇게 나온다. 네 타격의 한국어 [원문](../game-map/src/battle/argos/original/argos-breach.txt).
+- **알림.** 발동하면 말풍선에 `Breach` 알림이, 위쪽 티커에 무전이 나온다. 호위전차 투입과 피아식별 반전은 말풍선이 뜨고 0.25초 뒤에 무전이 나오고, 호위전차는 무전 0.25초 뒤에 컨테이너가 떨어지기 시작한다(2026-12-25 사용자 지시). 이 간격은 [상수표](../game-map/src/battle/breach.js)의 `beat`이고 [시험](../game-map/src/battle-breach-cue.test.js)이 지킨다. 이 두 타격의 무전은 떠 있는 방송이 뉴스여도 닫고 들어가며, 닫힌 뉴스와 단계 해설은 무전이 끝난 뒤 처음부터 다시 나온다. 피아식별 반전은 첫 무전만 이렇게 나온다. 네 타격의 한국어 [원문](../game-map/src/battle/argos/original/argos-breach.txt).
 
 피아식별 반전은 45초 동안 전투기가 고르는 목표를 전차에서 적 지상군으로 바꾼다. 나라가 다르고 폭탄 하나가 닿는 거리에 가장 많이 모인 지상군을 고른다. 폭탄과 피해는 원래 전투기의 것이고, 폭탄을 떨어뜨리기 전에 헬기와 같은 예광탄으로 기총소사를 한다. 이미 전차로 오던 전투기는 쏘지 않고 지나간 뒤 다음 진입부터 지상군을 친다. 곧 닿을 전투기가 두 기보다 적으면 15초 간격으로 세 차례까지 두 기 편대를 부른다. 동시 등장 상한 24기 안에서만 부르고, 부른 편대는 끝난 뒤 돌아오지 않는다. 지상군이 없으면 부르지 않으며 전투기는 전차도 노리지 않는다. 무전은 바로 한 번, 그 뒤 12~15초마다 나와 세 번까지다. 한 번의 반전에서 같은 문장을 되풀이하지 않고, 전투기와 지상군의 나라는 늘 다르다. 적이 누구를 노릴지는 [표적 고르기](../game-map/src/battle/enemy-target.js)의 `field.enemyTarget(kind, country, by)` 한 곳에서 정한다. [반전 코드](../game-map/src/battle/iff-spoof.js) · [단추와 조준](../game-map/src/battle/breach-hud.js) · [게이지 글자](../game-map/src/battle/breach-label.js)
 

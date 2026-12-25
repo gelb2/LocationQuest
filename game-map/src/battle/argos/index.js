@@ -12,6 +12,8 @@ import { armory } from '../armory-state.js';
 import { earnScrap, SCRAP } from '../scrap.js';
 
 const prefix = 'lq:argos-';
+// 말풍선이 뜬 0.25초 뒤에 무전이 나오는 타격(2026-12-25 사용자 지시).
+const paced = new Set(['escortDeploy', 'iffSpoof']);
 const emit = (name, detail) => window.dispatchEvent(new CustomEvent(prefix + name, { detail }));
 
 export function openArgos({ covered = () => false, field, library, frame, city, query, position, gunPitch, random }) {
@@ -107,10 +109,18 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     /** 작전 밖의 알림. 읽던 말풍선을 멈추고 끼어든다. */
     tell(text) { if (started) argos.notice(text); },
     /** 타격이 발동했다. 알림 문구가 있는 타격은 말풍선을 띄운다. */
-    strike(name, picked) {
+    strike(name) {
       if (!started) return;
-      if (argosCopy().breach.radio[name]) argos.pairRadio(() => argosCopy().breach.radio[name], {});
-      argos.launched(() => argosCopy().breach.notes[name], picked);
+      // 말풍선과 뒤따르는 무전은 언어를 바꿔도 같은 사건이다.
+      if (name === 'cruiseSalvo' && random() < .5) name = 'cruiseSalvoGround';
+      const { notes, radio } = argosCopy().breach, note = () => argosCopy().breach.notes[name], said = () => argosCopy().breach.radio[name];
+      if (paced.has(name)) {
+        if (radio[name]) argos.pairRadio(said, {});
+        argos.launched(note);
+        return;
+      }
+      if (notes[name]) argos.notice(note);
+      if (radio[name]) argos.strikeRadio(said, {});
     },
     /** 피아식별 반전의 무전. 전투기와 지상군의 나라는 서로 다르다. 첫 무전은 발동 말풍선과 짝이다. */
     turned(line, jet, army, first) {
@@ -153,7 +163,6 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
         swam[i] = ford.wet;
       }
       impact.finish(field.clock);
-      argos.aim(field.breach?.aiming >= 0);
       argos.step(elapsed, field.readingArchive || covered());
     },
     /** 카메라가 정해진 뒤 말풍선을 전차 위로 옮긴다. */

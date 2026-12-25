@@ -41,7 +41,7 @@ test('게이지는 격파·피해·스캔으로 차고 100에서 멈춘다', () 
 
 test('모자라거나 끼우지 않은 타격은 눌러도 아무 일이 없고, 눌러야만 나간다', () => {
   const field = blankField(), said = [], runs = [], breach = openBreach({ field, strike: name => said.push(name) });
-  assert.deepEqual(strikes.map(({ name, cost }) => [name, cost]), [['escortDeploy', 35], ['iffSpoof', 50], ['cruiseSalvo', 75], ['rodsFromGod', 25]]);
+  assert.deepEqual(strikes.map(({ name, cost }) => [name, cost]), [['escortDeploy', 35], ['iffSpoof', 50], ['cruiseSalvo', 25], ['rodsFromGod', 25]]);
   breach.install('iffSpoof', { run: () => { runs.push(1); } });
   breach.press(1);
   assert.deepEqual([runs.length, breach.gauge], [0, 0]);
@@ -65,20 +65,20 @@ test('모자라거나 끼우지 않은 타격은 눌러도 아무 일이 없고,
 
 test('지면 조준은 같은 단추와 취소로 풀리고, 지면을 고르면 한 번 나간다', () => {
   const field = blankField(), points = [], breach = openBreach({ field });
-  breach.install('cruiseSalvo', { radius: 40, run: point => { points.push({ ...point }); } });
+  breach.install('rodsFromGod', { radius: 40, run: point => { points.push({ ...point }); } });
   full(breach);
-  breach.press(2);
-  assert.deepEqual([breach.aiming, breach.gauge], [2, 100]);
-  breach.press(2);
+  breach.press(3);
+  assert.deepEqual([breach.aiming, breach.radius, breach.gauge], [3, 40, 100]);
+  breach.press(3);
   assert.equal(breach.aiming, -1);
   assert.equal(breach.cancel(), false);
-  breach.press(2);
+  breach.press(3);
   assert.equal(breach.cancel(), true);
   assert.equal(breach.fire({ x: 1 }), false);
-  breach.press(2);
+  breach.press(3);
   breach.fire({ x: 3, y: 1, z: 5 });
   breach.fire({ x: 9, y: 1, z: 9 });
-  assert.deepEqual([points, breach.gauge, breach.aiming], [[{ x: 3, y: 1, z: 5 }], 25, -1]);
+  assert.deepEqual([points, breach.gauge, breach.aiming], [[{ x: 3, y: 1, z: 5 }], 75, -1]);
 });
 
 test('격파와 피해마다 저장소에 쓰지 않고 체크포인트에서 한 번 쓴다', () => {
@@ -178,6 +178,21 @@ test('알림과 무전은 사용자 원문 그대로이고 네 언어가 여덟 
   for (const [lang, { breach }] of Object.entries(packs)) for (const jet of lands) for (const army of lands) if (jet !== army) for (const [channel, text] of breach.turned) {
     const said = fill(channel + text, { JET: breach.countries[jet], WING: breach.jets[jet], ARMY: breach.armies[army] });
     assert.doesNotMatch(said, /[{}]|undefined/, lang);
+  }
+});
+
+test('살보는 해상·지상 두 사건의 알림과 무전을 짝지어 네 언어로 싣는다', () => {
+  const rows = original.split('CRUISE_SALVO 75%\n')[1].split('\n\n')[0].split('\n').map(line => line.slice(2));
+  for (const [index, name] of ['cruiseSalvo', 'cruiseSalvoGround'].entries()) {
+    assert.equal(ko.breach.notes[name], rows[index]);
+    for (const { breach } of Object.values(packs)) {
+      assert.match(breach.notes[name], /^Breach — .+/);
+      assert.equal(breach.radio[name].length, 1);
+      const [[channel, text]] = breach.radio[name];
+      assert.ok(channel && text);
+      if (breach === ko.breach) assert.equal(`[${channel}] ${text}`, rows[2 + index]);
+      else assert.doesNotMatch(channel + text + breach.notes[name], /[가-힣]/);
+    }
   }
 });
 
