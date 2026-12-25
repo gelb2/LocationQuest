@@ -5,7 +5,9 @@ import { BoxGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial, Scene, T
 import { sceneLifetime, sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 
-function fixture() {
+/** 읽을 때마다 `tick` ms 가 흐르는 시계로 나눠 비운다. 맥이 바빠도 한 걸음에 비우는 수가 같다. */
+function fixture(tick = .1) {
+  let time = 0;
   const scene = new Scene(), resources = sceneResources(scene), lifetime = sceneLifetime();
   const counts = new Map();
   function track(thing) {
@@ -15,7 +17,7 @@ function fixture() {
   }
   const shared = track(new Texture()), bark = track(new MeshStandardMaterial({ map: shared }));
   const kit = { pictures: { shared }, twigs: {}, leaves: [], barks: [bark] };
-  const { retire, release } = tileResources(resources, kit);
+  const { retire, release } = tileResources(resources, kit, undefined, () => time += tick);
   lifetime.defer(() => resources.release());
   lifetime.defer(retire.finish);
   const common = [shared, bark];
@@ -93,4 +95,16 @@ test('컨텍스트 유실이나 도중 오류가 있어도 나머지를 닫고 �
     lifetime.close();
     check([...old.items, ...common], 1);
   }
+});
+
+test('한 걸음이 정한 시간을 넘겨도 하나씩은 나아가 끝까지 비운다', () => {
+  const { lifetime, group, common, check, retire } = fixture(5);
+  const old = group(8);
+  retire.start('left', old.group);
+  let steps = 0;
+  while (retire.busy && steps++ < 256) retire.advance();
+  assert.ok(steps > 8 && steps < 256, String(steps));
+  check(old.items, 1);
+  check(common, 0);
+  lifetime.close();
 });

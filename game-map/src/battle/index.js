@@ -11,6 +11,7 @@ import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
+import { courseReady } from './argos-course.js';
 import { openLanguage, say } from '../shared/copy/index.js';
 import { openTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
@@ -34,6 +35,7 @@ import { battleStorage } from '../shared/storage.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
+import { tankSpot } from './tank-spot.js';
 import { mountArmory } from './armory.js';
 import { mountDebrief } from './debrief-panel.js';
 import { spawnTrace } from './spawn-trace.js';
@@ -63,7 +65,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const arrival = untilClosed(signal, lifetime), assets = arrivalAssets(arrival);
   // 운영 화면에서 내보낸 문구. 첫 화면에서 받아 둔 것을 쓴다. 3초 안에 받지 못하면 저장소 문구다.
   const tickerCopy = openTickerCopy(arrival);
-  await openLanguage();
+  await Promise.all([openLanguage(), courseReady()]);
   host.canvas = renderer.domElement;
   lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
   const hud = openHud(renderer.domElement, tiles.city);
@@ -74,7 +76,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.id = 'map';
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
-  const { update } = await import('../../../game-mode/src/frame.js');
+  const { update } = await import('../../../game-mode/src/frame.js'), { toggleLab } = await import('../../../game-mode/src/ui/lab.js');
   const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
@@ -270,7 +272,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => { field.boards = undefined; });
   const closeTargetLock = wireTargetLock(field);
   lifetime.defer(closeTargetLock);
-  const lockOverlay = openLockOverlay(field, late, camera);
+  const lockOverlay = openLockOverlay(field, late, camera, argos.talkBox);
   lifetime.defer(() => lockOverlay.dispose());
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
@@ -291,7 +293,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
   const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
-  const heading = new THREE.Vector3(), _tmpSun = new THREE.Vector3();
+  const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
     camera.lookAt(late.camTarget);
@@ -370,7 +372,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
     const middle = performance.now();
     show();
-    if (opened) { lockOverlay.draw(contacts.draw()); breachHud.draw(); argos.follow(camera); }
+    if (opened) { argos.follow(camera); lockOverlay.draw(contacts.draw()); breachHud.draw(); }
     cost.update = middle - began; cost.show = performance.now() - middle;
   }
   step(0);
@@ -406,21 +408,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   aimCamera();
   rehearse();
   await gunCamera.warm(prepare);
-  function position(spot, pose) {
-    if (spot) {
-      field.placeTank(spot);
-      late.camTarget.copy(late.tgtLook).add(tankRoot.position);
-      field.redeployRoads();
-      field.navigation.replan(false);
-    }
-    if (pose) {
-      heading.set(...pose.offset).normalize();
-      late.camPitch = Math.max(.36, Math.min(1.15, Math.asin(heading.y)));
-      late.tgtPitch = .36;
-    }
-    late.camYaw = late.tgtYaw = behind(tankRoot.rotation.y);
-    aimCamera();
-  }
 
   let operation;
   const battle = {
@@ -474,7 +461,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
       unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
-    position,
+    position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
@@ -525,6 +512,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       entered = false;
       trace?.pause();
       clock.reset();
+      // 일제사격의 남은 발을 다음 투입에서 쏘지 않는다.
+      field.queue.clear();
       rods.clear();
       presence.leave();
       late.camShake = 0;
@@ -543,6 +532,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       breachHud.show(false);
       idle.stop();
       meter.stop();
+      // 시험실이 끈 적 사격과 자동조준을 다음 투입에 넘기지 않는다. 전투 표시를 지우기 전에 닫아야 되돌아온다.
+      if (document.body.hasAttribute('data-battle-lab')) toggleLab(false);
       hud.hide();
       presence.settle();
     },

@@ -70,7 +70,8 @@ export function navigationPilot() {
     drive() {
       const clock = field.clock;
       if (path !== nav.paths[0]) { reset(); path = nav.paths[0]; }
-      if (nav.holding) { movedAt = clock; return out(0); }
+      // 스캔하려고 멈춘 동안에는 앞서 막던 건물을 잊고 적을 겨눈다. 다시 가면 앞을 새로 본다.
+      if (nav.holding) { movedAt = clock; field.obstacle = null; return out(0); }
       if (!returning) trail.mark(p.x, p.z);
       const point = towards();
       if (!point) return clock < nav.glide ? out(.6) : nav.planning ? out(0) : null;

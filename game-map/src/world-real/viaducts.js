@@ -15,9 +15,11 @@ const widthOf = row => Math.hypot(row.r[0] - row.l[0], row.r[1] - row.l[1]);
 
 /** Two triangles; the concrete is drawn from both sides, so the winding only matters for the asphalt, which `up` turns to the sky. */
 function quad(batch, a, b, c, d, uv = [[0, 0], [1, 0], [1, 1], [0, 1]], up = false) {
-  if (up && (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]) < 0) { [b, d] = [d, b]; uv = [uv[0], uv[3], uv[2], uv[1]]; }
+  const turned = up && (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]) < 0;
+  if (turned) { [b, d] = [d, b]; uv = [uv[0], uv[3], uv[2], uv[1]]; }
   batch.triangle(a, b, c, [uv[0], uv[1], uv[2]]);
   batch.triangle(a, c, d, [uv[0], uv[2], uv[3]]);
+  return turned;
 }
 
 /** The outline of one side of a deck from the top of its barrier down to the soffit, as [metres in from the edge, metres over the deck]. */
@@ -82,7 +84,11 @@ function line(batch, rows, s, part, off, width, dash, shown = () => true) {
   for (let index = 1; index < rows.length; index++) {
     const from = s[index - 1], long = s[index] - from;
     if (long < .05 || !shown(rows[index - 1], rows[index])) continue;
-    const stroke = (p, q) => quad(batch, at(index, p, -1), at(index, q, -1), at(index, q, 1), at(index, p, 1), undefined, true);
+    const stroke = (p, q) => {
+      const a = at(index, p, -1), d = at(index, p, 1), x = d[0] - a[0], z = d[2] - a[2], wide = Math.hypot(x, z) || 1;
+      const turned = quad(batch, a, at(index, q, -1), at(index, q, 1), d, undefined, true);
+      batch.edges(turned ? [-1, 1, 1, -1, 1, -1] : [-1, -1, 1, -1, 1, 1], x / wide, z / wide, width);
+    };
     if (!dash) stroke(0, 1);
     else for (let start = Math.floor(from / dash[1]) * dash[1]; start < from + long; start += dash[1]) {
       const p = Math.max(0, (start - from) / long), q = Math.min(1, (start + dash[0] - from) / long);
@@ -155,7 +161,7 @@ function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0], ground
 export function* viaductSteps(group, data, ground, mats) {
   const made = data.viaducts;
   if (!made) return;
-  const asphalt = new GeometryBatch(), concrete = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch(), metal = new GeometryBatch(), inWater = areaIndex(data.surface.water), wet = (x, z) => Boolean(inWater(x, z));
+  const asphalt = new GeometryBatch(), concrete = new GeometryBatch(), white = new GeometryBatch({ paint: mats.laneWhite }), yellow = new GeometryBatch({ paint: mats.laneYellow }), metal = new GeometryBatch(), inWater = areaIndex(data.surface.water), wet = (x, z) => Boolean(inWater(x, z));
   for (const [index, strip] of made.strips.entries()) {
     if (index % 4 === 3) yield;
     ownership.id = 'strip/' + strip.id;

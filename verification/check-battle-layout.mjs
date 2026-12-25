@@ -10,7 +10,7 @@ import { build } from 'vite';
 import { webkit } from 'playwright-core';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { values } = parseArgs({ options: { root: { type: 'string', default: resolve(here, '..') }, shots: { type: 'string' }, only: { type: 'string' }, states: { type: 'string' }, tongues: { type: 'string' } } });
+const { values } = parseArgs({ options: { root: { type: 'string', default: resolve(here, '..') }, shots: { type: 'string' }, only: { type: 'string' }, states: { type: 'string' }, tongues: { type: 'string' }, cover: { type: 'boolean' } } });
 const out = mkdtempSync(join(tmpdir(), 'lq-hud-'));
 // 큰 지도는 전차의 자리와 방향만 읽는다. 전차 모형은 그래픽 칩을 부르므로 그 두 값만 넣는다.
 const noTank = { name: 'no-tank', enforce: 'pre', resolveId: id => id.endsWith('/tank/hull.js') ? '\0tank' : undefined,
@@ -41,6 +41,10 @@ const states = {
   '가장 긴 글': ['longTicker', 'longLog', 'longTalk'],
   '가장 긴 글과 재생기': ['longTicker', 'longLog', 'player', 'longTalk'],
   '가장 긴 글과 시계': ['longTicker', 'longLog', 'time', 'longTalk'],
+  // 네 줄을 넘는 티커는 여러 장으로 나뉜다.
+  '긴 티커 나누기': ['tickerPages'],
+  // 나뉜 티커의 장마다 말풍선과 표적 글자가 겹치지 않는다.
+  '나뉜 티커와 표적': ['log', 'splitTicker', 'bubble'],
   '재생기 열림': ['ticker', 'log', 'player', 'bubble'],
   '곡 목록': ['ticker', 'log', 'player', 'list'],
   '가득 찬 로그': ['ticker', 'fullLog'],
@@ -91,17 +95,24 @@ const states = {
   '옮긴 뒤 멈춤': ['ticker', 'log', 'drag:middle', 'pause'],
   // 전투를 덮고 여는 세 판. 판 안의 글과 단추만 잰다.
   '작전 지도': ['operation'],
+  '작전 지도 짧은 길': ['operation', 'short'],
+  '작전 지도 긴 길': ['operation', 'long'],
+  '작전 지도 직접 짜기': ['operation', 'custom'],
+  // 점 밖 14px 을 눌러도 가장 가까운 점이 출발점이 된다.
+  '작전 지도 누르기': ['operation', 'tapPins'],
+  '작전 지도 언어': ['operation', 'languages'],
   '작전 지도 이어서': ['operation', 'saved'],
   '작전 지도의 무장고': ['operation', 'armoryTab'],
   '무장고': ['armory', 'heavy'],
   '큰 지도': ['largeMap'],
 };
-const sheets = new Set(['작전 지도', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
+const sheets = new Set(['작전 지도', '작전 지도 언어', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
 // 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
 const targets = {
   top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],
   map: ['#battle-map', .92, .25], corner: [null, .02, .02], middle: [null, .5, .55],
 };
+const beside = new Set(['재생기 닫힘', '시계', '도구 접힘', '수치 칸', '펴서 옮김', '펴서 발사', '옮긴 뒤 펴기']);
 /** 접힌 시계는 그대로, 편 시계는 꼭지를 잡고 끈다. `shot` 은 끄는 중에 부른다. */
 async function dragClock(page, to, shot) {
   const [selector, x, y] = targets[to];
@@ -128,19 +139,20 @@ async function dragClock(page, to, shot) {
   return under;
 }
 const menu = name => name.startsWith('menu-');
-function overlaps({ out: boxes }, state, phone) {
+function overlaps({ out: boxes, ticker }, state, phone) {
   const found = [], names = Object.keys(boxes);
   for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
     const a = names[i], b = names[j], p = boxes[a], q = boxes[b];
     // 스틱의 손가락 자리에는 누르는 것을 두지 않는다. 글과 말풍선은 손가락을 받지 않아 그 위에 뜬다.
     if ([a, b].includes('stickZone') && !['player', 'timePanel', 'timeKey', 'musicKey', 'pause', 'map', 'mode', 'breach-tool'].includes(a === 'stickZone' ? b : a) && !(a.startsWith('fire-') || b.startsWith('fire-'))) continue;
     // 무전과 말풍선이 모두 길어 판 위에 자리가 남지 않으면 판이 말풍선 아래쪽을 덮는다.
-    if ((a === 'player' || a === 'timePanel') && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
+    if (a === 'player' && b === 'bubble' && (boxes.ticker?.b ?? 0) + q.h + 20 > p.y) continue;
     // 말풍선은 음악·시각·기록 단추 위를 지난다. 글과 판, 타격·발사 단추와는 겹치지 않는다.
     if ((a === 'bubble' || b === 'bubble') && ![a, b].some(name => name.startsWith('breach-') || name.startsWith('fire-')) && !['ticker', 'log', 'map', 'cam', 'player', 'timePanel'].includes(a === 'bubble' ? b : a)) continue;
     // 명령·멈춤 메뉴는 어둡게 깐 조작판 위에 뜬다. 메뉴끼리, 그리고 읽고 누르는 것과 본다.
     if ((menu(a) || menu(b)) && [a, b].some(name => name === 'stick' || name.startsWith('fire-') || name === 'log')) continue;
 
+    if (a === 'ticker' && b.startsWith('fire-')) { if (ticker.some(line => Math.min(line.r, q.r) - Math.max(line.x, q.x) > .5 && Math.min(line.b, q.b) - Math.max(line.y, q.y) > .5)) found.push(`${a}↔${b}`); continue; }
     const x = Math.min(p.r, q.r) - Math.max(p.x, q.x), y = Math.min(p.b, q.b) - Math.max(p.y, q.y);
     if (x > .5 && y > .5) found.push(`${a}↔${b} ${Math.round(x)}×${Math.round(y)}`);
   }
@@ -179,11 +191,56 @@ try {
     const covered = [];
     for (const step of steps) {
       if (step.startsWith('drag:')) { const under = await dragClock(page, step.slice(5), shoot); if (under) covered.push('끄는 시계를 ' + under + ' 이(가) 덮음'); }
+      else if (step === 'tapPins') {
+        if (mouse) continue;
+        for (const { name, x, y } of await page.evaluate(() => window.act.pinTaps())) {
+          await page.touchscreen.tap(x, y);
+          await page.waitForTimeout(40);
+          const got = await page.evaluate(() => document.querySelector('.operation-pins [aria-pressed=true]')?.dataset.place);
+          if (got !== name) covered.push(`${name} 점 옆 14px 을 눌렀는데 ${got} 이(가) 골라짐`);
+        }
+      }
+      else if (step === 'languages') {
+        // 네 줄이 목록과 화면 안에 다 보이고, 그 자리를 누르면 그 언어로 바뀐다.
+        for (const [row, tongue] of ['en', 'ja', 'de', 'ko', lang].entries()) {
+          const press = async at => { if (mouse) await page.mouse.click(at.x, at.y); else await page.touchscreen.tap(at.x, at.y); await page.waitForTimeout(80); };
+          await press(await page.evaluate(() => { const box = document.querySelector('.operation-language .pick-now').getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; }));
+          const seen = await page.evaluate(tongue => {
+            const list = document.querySelector('.operation-language .pick-rows'), port = list.getBoundingClientRect(), wrong = [];
+            let at;
+            for (const line of list.children) {
+              const box = line.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2, top = document.elementFromPoint(x, y);
+              if (box.top < port.top - .5 || box.bottom > port.bottom + .5 || box.bottom > innerHeight || box.right > innerWidth) wrong.push(`언어 목록의 ${line.textContent} 줄이 가려짐 (목록 ${Math.round(port.height)}px, 내용 ${list.scrollHeight}px)`);
+              if (top !== line) wrong.push(`언어 목록의 ${line.textContent} 줄 자리를 ${top ? top.className || top.textContent.trim().slice(0, 20) || top.tagName : '화면 밖'} 이(가) 덮음`);
+              if (line.lang === tongue) at = { x, y };
+            }
+            return { at, wrong, count: list.children.length };
+          }, tongue);
+          if (row === 0) covered.push(...seen.wrong);
+          if (seen.count !== 4 || !seen.at) { covered.push('언어 목록의 줄이 넷이 아님'); break; }
+          await press(seen.at);
+          const got = await page.evaluate(() => ({ '짧은 길': 'ko', 'Short route': 'en', '短いルート': 'ja', 'Kurze Route': 'de' })[document.querySelector('[data-plan=short] b').textContent]);
+          if (got !== tongue) { covered.push(`언어 목록에서 ${tongue} 자리를 눌렀는데 ${got} 임`); await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.operation-language').open(false)); }
+        }
+      }
       else await page.evaluate(name => window.act[name](), step);
     }
     await page.waitForTimeout(60);
     const got = sheets.has(state) ? undefined : await page.evaluate(() => window.rects());
-    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    const found = sheets.has(state) ? [...await page.evaluate(() => window.sheet()), ...covered, ...errors] : [...(state === '기록' || state === '중단 결산' ? [] : overlaps(got, state)), ...got.small.map(each => '작은 단추 ' + each), ...got.clipped, ...covered, ...errors];
+    if (state === '나뉜 티커와 표적') {
+      const { drawn, pages, wrong } = await page.evaluate(() => window.targetWords(window.act.page));
+      if (values.cover) console.log(JSON.stringify([lang, `${width}x${height}/${safe}`, state, { drawn, pages, wrong }]));
+      if (!drawn) found.push('표적 글자를 그리지 못함');
+      for (const [what, { count }] of Object.entries(wrong)) found.push(`겹침 ${count}번: ${what}`);
+    }
+    // 휴대폰에서는 가장 긴 말풍선도 전차의 3분의 1을 넘게 덮지 않고, 무전이 바뀌어도 제자리에 있어야 한다. 타격 단추나 플레이어를 편 화면은 옆자리가 없다.
+    if (!mouse && Math.min(width, height) < 600 && beside.has(state)) {
+      const { most, jumps, ...where } = await page.evaluate(() => window.tankCover());
+      if (values.cover) console.log(JSON.stringify([lang, `${width}x${height}/${safe}`, state, { most, jumps, ...where }]));
+      if (most > 33) found.push(`말풍선이 전차의 ${most}%를 덮음`);
+      if (jumps) found.push(`무전이 바뀔 때 말풍선이 ${jumps}번 옮겨 감`);
+    }
     checked++;
     const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
     if (found.length) failures.push([label, found]);

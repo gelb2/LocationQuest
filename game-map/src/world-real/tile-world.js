@@ -1345,7 +1345,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const readyToFly = tile => tile.flightWarmed === true;
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
 
-  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, detail: mats.detail, kept: Boolean(battle), street(group) {
+  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(group);
     cover?.add(group, false);

@@ -5,6 +5,7 @@ import { listFile, tourList } from '../../scripts/seoul-tour-list.mjs';
 import { defaults, openOn, storedTours, tourErrors, toursFrom } from '../../src/shared/seoul-tours/contract.mjs';
 import courses from './explore/courses/courses.json' with { type: 'json' };
 import { openTours, toursReady } from '../../src/shared/seoul-tours/published.mjs';
+import { publicTours, routeOf } from '../../src/shared/seoul-tours/route.mjs';
 
 const changed = edit => { const list = structuredClone(defaults); edit(list.tours); return list; };
 const noon = Date.parse('2026-12-25T03:00:00Z');
@@ -20,10 +21,32 @@ test('틀린 칸을 저장하지 않고 칸 이름을 알린다', () => {
     ['tours', rows => rows.pop()], ['tours', rows => { rows[0] = rows[1]; }], ['tours', rows => { rows[0].id = 'busan'; }],
     ['jeongdong.title', rows => { rows[0].title = ''; }], ['jeongdong.title', rows => { rows[0].title = '가'.repeat(41); }], ['jeongdong.title', rows => { rows[0].title = '줄\n바꿈'; }],
     ['jongno.intro', rows => { rows[1].intro = '가'.repeat(81); }], ['jongno.shown', rows => { rows[1].shown = 'yes'; }],
+    ['jongno.stops', rows => { rows[1].stops.pop(); }], ['jongno.stops', rows => { rows[1].stops[0] = rows[1].stops[1]; }], ['jongno.stops', rows => { delete rows[1].stops; }],
     ['jongno.from', rows => { rows[1].from = '2026-02-30'; }], ['jongno.until', rows => { rows[1].from = '2026-12-25'; rows[1].until = '2026-12-24'; }],
   ]) assert.deepEqual(tourErrors(changed(edit)).map(error => error.field), [field], String(edit));
   for (const nothing of [undefined, null, {}, { tours: [null] }]) assert.equal(tourErrors(nothing)[0].field, 'tours');
   assert.deepEqual(storedTours({ tours: defaults.tours.map(tour => ({ ...tour, later: 1 })) }), defaults);
+});
+
+test('장소의 순서를 바꾸면 그 순서로 걷는 길을 함께 받는다', () => {
+  const list = changed(rows => { rows[0].stops.reverse(); }), sent = publicTours(list), [course, next] = openTours(courses, sent, noon), before = courses[0].stops;
+  assert.deepEqual(sent.tours.filter(tour => tour.route).map(tour => tour.id), ['jeongdong']);
+  assert.deepEqual(course.stops.map(stop => stop.name), before.map(stop => stop.name).reverse());
+  assert.equal(course.reordered, true);
+  assert.equal(next.stops, courses[1].stops);
+  assert.equal(course.stops[0].path, undefined);
+  // 거꾸로 걸으면 같은 길을 뒤집어 쓰므로 거리의 합이 같다.
+  const metres = stops => stops.reduce((sum, stop) => sum + (stop.metres ?? 0), 0);
+  assert.equal(metres(course.stops), metres(before));
+  assert.deepEqual(course.stops[1].path, before.at(-1).path.toReversed());
+  assert.deepEqual(routeOf('jeongdong', before.map(stop => stop.name)), before);
+  // 지도의 장소가 바뀌었거나 길이 깨졌으면 지도의 순서로 돌아간다.
+  for (const harm of [route => route.pop(), route => { route[1].path[0] = [0, 0]; }, route => { route[2].at = [37.5, 127]; }, route => { route[0] = null; }, route => { delete route[1].metres; }]) {
+    const broken = structuredClone(sent);
+    harm(broken.tours[0].route);
+    assert.equal(openTours(courses, broken, noon)[0].stops, before, String(harm));
+  }
+  assert.equal(openTours(courses, list, noon)[0].stops, before);
 });
 
 test('순서·이름·소개·숨김을 따르고 장소와 길은 바꾸지 않는다', () => {

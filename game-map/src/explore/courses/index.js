@@ -1,4 +1,5 @@
 // 정본: [서울 관광코스](../../../../QUEST-COURSE-CANON.md#서울-관광코스) · [화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
+import { courses, coursesReady } from './catalog.js';
 import { makeBeat, makeSession } from './session.js';
 import { makeView } from './view.js';
 import { makeVisit } from './visit.js';
@@ -20,7 +21,7 @@ export function addressWith(search, id, stop, at) {
  */
 export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   const body = document.body;
-  let view, beat;
+  let view, beat, listed = false;
   function write(id, stop, at) {
     const next = addressWith(location.search, id, stop, at);
     if (next !== location.search) history.replaceState(history.state, '', location.pathname + next);
@@ -30,7 +31,8 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   view = makeView({ stage, session, closePlaces });
   const visit = makeVisit({
     session, address: () => new URLSearchParams(location.search), show: on => view.show(on), forget: () => write(),
-    allowed: () => host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
+    // 모두 숨겼거나 기간이 끝났으면 단추도 없다.
+    allowed: () => listed && courses.length > 0 && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
   });
 
   const watch = new MutationObserver(() => {
@@ -41,6 +43,7 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   watch.observe(host, { attributes: true, attributeFilter: ['data-mode'] });
   for (const type of ['pointerdown', 'wheel']) host.addEventListener(type, session.hold, { passive: true });
   addEventListener('popstate', visit.moved);
-  visit.look();
+  // 단추와 주소에 적힌 코스는 받은 목록으로 연다. 받지 못하면 저장소 목록이다.
+  coursesReady().then(() => { listed = true; visit.look(); });
   return { pick: session.pick, end: () => session.end(), look: visit.look, get open() { return Boolean(session.now()); } };
 }

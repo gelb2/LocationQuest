@@ -11,6 +11,7 @@ import { isTrading, streetWalls } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
 import counted from './facade-capacity.json' with { type: 'json' };
+import { keepThin, orderThin } from './thin-parts.js';
 
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
@@ -38,19 +39,28 @@ function box(out, [x0, x1], [y0, y1], [z0, z1], shade, skip = '') {
     left: [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
     right: [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
   };
-  for (const [name, quad] of Object.entries(faces)) if (!skip.includes(name)) quadInto(out, quad, shade * (name === 'bottom' ? .7 : 1));
+  const whole = extent([[x0, y0, z0], [x1, y1, z1]]);
+  for (const [name, quad] of Object.entries(faces)) if (!skip.includes(name)) quadInto(out, quad, shade * (name === 'bottom' ? .7 : 1), whole);
 }
 
-function quadInto(out, [a, b, c, d], shade) {
-  for (const corner of [a, b, c, a, c, d]) { out.position.push(...corner); out.color.push(shade, shade, shade); }
+/** 가운데와 축마다 가운데에서 끝까지의 길이. 한 화소보다 가늘어질 때 이 덩어리째 넓힌다(thin-parts.js). */
+function extent(corners) {
+  const low = [0, 1, 2].map(axis => Math.min(...corners.map(corner => corner[axis]))), high = [0, 1, 2].map(axis => Math.max(...corners.map(corner => corner[axis])));
+  return { core: low.map((value, axis) => (value + high[axis]) / 2), reach: low.map((value, axis) => (high[axis] - value) / 2) };
+}
+
+function quadInto(out, [a, b, c, d], shade, { core, reach } = extent([a, b, c, d])) {
+  for (const corner of [a, b, c, a, c, d]) { out.position.push(...corner); out.color.push(shade, shade, shade); out.core.push(...core); out.reach.push(...reach); }
 }
 
 function geometryOf(make) {
-  const out = { position: [], color: [] };
+  const out = { position: [], color: [], core: [], reach: [] };
   make(out);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(out.position, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(out.color, 3));
+  geometry.setAttribute('thinCore', new THREE.Float32BufferAttribute(out.core, 3));
+  geometry.setAttribute('thinReach', new THREE.Float32BufferAttribute(out.reach, 3));
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -92,11 +102,11 @@ export const shapes = {
   // The outdoor half of an air conditioner on an angle-iron bracket.
   unit: () => geometryOf(out => {
     box(out, [-.4, .4], [0, .56], [.06, .34], .95);
-    const sides = 8;
+    const sides = 8, disc = extent([[-.29, .09, .343], [.09, .47, .343]]);
     for (let side = 0; side < sides; side++) {
       const [a, b] = [side, side + 1].map(step => step / sides * Math.PI * 2);
       const at = turn => [-.1 + Math.cos(turn) * .19, .28 + Math.sin(turn) * .19, .343];
-      quadInto(out, [[-.1, .28, .343], at(a), at(b), at(b)], .22);
+      quadInto(out, [[-.1, .28, .343], at(a), at(b), at(b)], .22, disc);
     }
     box(out, [.17, .36], [.06, .5], [.34, .343], .7, 'top bottom left right');
     for (const x of [-.33, .33]) {
@@ -273,6 +283,7 @@ const moved = 5;
 /** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 인 묶음은 색 번호 칸에 `색 + 64 × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
 export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
   const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
+  if (touch) keepThin(material, 'boxes');
   // 조각마다 지금 감춘 건물과 그 물건. 감춘 것은 목록에 남기고 색 번호만 음수로 바꾼다.
   const veiled = new Map();
   group.name = name;
@@ -291,6 +302,7 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
     mesh.castShadow = casters.has(kind);
     mesh.receiveShadow = true;
     mesh.layers.set(detailLayer);
+    orderThin(mesh);
     mesh.name = name + ' ' + kind;
     // 로딩에서는 담긴 것이 없어도 하나를 그려 화면·그림자 셰이더를 준비한다. 빈 칸의 행렬은 0 이라 화면에 남지 않는다.
     mesh.userData.reserved = true;
