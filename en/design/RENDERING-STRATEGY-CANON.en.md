@@ -242,7 +242,7 @@ Two of the kinds were split further in the same scene over 169 rounds. The full 
 - Drawing objects in shader order is not adopted either. GPU time rose by 1.84 ms (1.19–2.57).
 - **Drawing the ground after the other opaque surfaces is not adopted either.** At batch 7 commit `e674a8a48`, alternating both orders on a frame frozen 12 seconds into battle saves 0.59 ms (0.53–0.65) of 5.66 ms of GPU time in Euljiro and 0.48 ms (0.41–0.54) of 6.87 ms in Yeouido. An earlier run at `63a303fd1`, 60 seconds into battle, saved 1.35 ms. The cause of the difference was not isolated.
   - At equal depth, the surface drawn last is the one that shows. Changing the order therefore changes the color of pixels where a kerb and the ground overlap.
-  - None of the three methods kept the picture identical. Out of 0.8–0.97 million pixels, up to 49 differ when the ground loses at equal depth, up to 55 when only the ground moves back, and up to 13 when the kerbs also move behind the ground.
+  - None of the three methods kept the picture identical. Out of 0.8–0.97 million pixels, up to 49 differ when the ground loses at equal depth (`f1e34e0eb`: ground `renderOrder` 0.5 with `LessDepth`), up to 55 when only the ground moves back with its depth test unchanged, and up to 13 when the kerbs also move behind the ground (0.6 with `LessDepth`). The branch was deleted.
 
 ### iPhone Air
 
