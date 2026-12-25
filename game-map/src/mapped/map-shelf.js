@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { touch } from '../world-real/picture-size.js';
+import { expecting } from '../../../game-mode/src/arrivals.js';
 import { mapFetch } from './steady-fetch.js';
 
 const shelfName = 'lq-map', megabyte = 1e6;
@@ -143,7 +144,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
       async function next() {
         const work = waiting.shift();
         if (!work) return false;
-        await receivePack(base, work.pack, signal).then(work.resolve, error => { count.total -= work.pack.bytes; work.reject(error); });
+        await expecting(receivePack(base, work.pack, signal)).then(work.resolve, error => { count.total -= work.pack.bytes; work.reject(error); });
         settle(work);
         return true;
       }
