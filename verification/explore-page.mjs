@@ -78,15 +78,22 @@ export async function pickPlace({ page, press }, id, report) {
   }
 }
 
-/** 페이지 안에서 부른다. 보는 곳(전투에서는 전차)에서 450~800m의 자리 가운데 선 조각도 먼 땅도 그리지 않는 자리의 수(192곳 중). 주소에 `debug` 가 있어야 한다. */
+/** 페이지 안에서 부른다. 보는 곳(전투에서는 전차)에서 450~800m의 192곳 가운데 선 조각도 먼 땅도 그리지 않는 자리. `north` 는 북쪽에서, `off` 는 카메라가 보는 쪽에서 잰 각(도)이다. 주소에 `debug` 가 있어야 한다. */
 export function bareGround() {
   const [x, , z] = document.body.hasAttribute('data-battle') ? window.__battle.view.tank.toArray() : window.__view().target, half = 480;
+  const [eye, aim] = document.body.hasAttribute('data-battle') ? [window.__battle.camera.position.toArray(), window.__battle.target.toArray()] : [window.__view().position, window.__view().target];
+  const ahead = Math.atan2(aim[0] - eye[0], eye[2] - aim[2]);
+  const degrees = angle => Math.round(((angle * 180 / Math.PI) % 360 + 360) % 360);
   const tiles = [...window.__battle.field.tiles.values()].filter(tile => tile.state === 'built' && tile.group.visible);
-  let far = false, bare = 0;
+  let far = false;
+  const bare = [];
   window.__scene.traverseVisible(mesh => { if (mesh.name === 'Far ground') far = true; });
   for (let away = 450; away <= 800; away += 50) for (let turn = 0; turn < 24; turn++) {
     const px = x + Math.cos(turn * Math.PI / 12) * away, pz = z + Math.sin(turn * Math.PI / 12) * away;
-    if (!far && !tiles.some(({ offset }) => Math.abs(offset[0] - px) <= half && Math.abs(offset[1] - pz) <= half)) bare++;
+    if (!far && !tiles.some(({ offset }) => Math.abs(offset[0] - px) <= half && Math.abs(offset[1] - pz) <= half)) {
+      const north = Math.atan2(px - x, z - pz), off = degrees(north - ahead);
+      bare.push({ away, north: degrees(north), off: Math.min(off, 360 - off) });
+    }
   }
   return bare;
 }

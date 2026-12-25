@@ -51,7 +51,7 @@ try {
     await page.screenshot({ path: join(out, `${engine}-${shape}-${id}.jpg`), type: 'jpeg', quality: 84 });
   }
   assert.deepEqual(Object.entries(report.places).filter(([, place]) => !place.ready).map(([id]) => places[id][1]), [], '옮긴 동네에 숨은 조각이나 먼 상자 건물이 남았다');
-  assert.deepEqual(Object.entries(report.places).filter(([, place]) => place.bare).map(([id, place]) => [places[id][1], place.bare]), [], '보는 곳에서 450~800m에 땅과 건물이 없는 자리가 있다');
+  assert.deepEqual(Object.entries(report.places).filter(([, place]) => place.bare.length).map(([id, place]) => [places[id][1], place.bare]), [], '보는 곳에서 450~800m에 땅과 건물이 없는 자리가 있다');
   assert.ok(report.close.length && report.close.every(({ inside }) => inside), '목록을 밀면 닫기 단추가 판 밖으로 나간다');
   assert.deepEqual(report.errors, []);
   report.passed = true;
