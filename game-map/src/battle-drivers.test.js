@@ -29,8 +29,9 @@ test('차체 자리를 다시 쓰면 옛 기록이 빠지고, 조각을 닫아�
   try {
     const points = [{ x: 0, y: 0, z: 0 }, { x: 200, y: 0, z: 0 }], routes = [0, 1].map(turn => ({ points: turn ? points.toReversed() : points, marks: [0, 200], length: 200 }));
     for (let i = 0; i < 5; i++) {
-      const tile = { id: 't' + i, offset: [0, 0], data: { street: { fences: [] } } };
-      hooks.drive(tile, routes, [{ route: routes[0], start: 2, speed: 0, color: 0 }], () => 'sedan');
+      const tile = { id: 't' + i, offset: [0, 0], data: { street: { fences: [] } }, traffic: { routes, cars: [{ route: routes[0], start: 2, speed: 0, color: 0 }], kindOf: () => 'sedan' } };
+      field.joinDrivers(tile);
+      hooks.drive(tile);
       field.updateDrivers(field.drivers.rules.step * 1.01);
       field.closeDrivers(tile);
       assert.equal(laid, i + 1, '차를 밟지 않았다');

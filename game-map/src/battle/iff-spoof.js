@@ -1,5 +1,6 @@
 // 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
 // 피아식별 반전. 전투기가 고르는 목표만 전차에서 적 지상군으로 바꾼다. 폭탄과 예광탄, 피해는 원본 그대로다.
+import { argosCopy } from './copy/argos.js';
 import { lands } from './copy/ticker.js';
 
 export const spoof = { lasts: 45, group: 2, calls: 3, every: 15, lines: 3, gap: [12, 15] };
@@ -27,7 +28,8 @@ export function densest(enemies, tank, country) {
 
 export function iffSpoof({ field, enemies, tank, fleet, random, radio }) {
   let until = -Infinity, calls = 0, callAt = 0, lines = 0, lineAt = 0;
-  const order = [0, 1, 2, 3];
+  // 운영 화면에서 지운 무전의 번호는 뺀다.
+  const order = argosCopy().breach.turned.flatMap((line, i) => line ? [i] : []), most = Math.min(spoof.lines, order.length);
   const on = () => field.clock < until;
   /** 전투기의 목표. 반전하지 않은 때는 undefined, 반전했지만 지상군이 없으면 null 이다(enemy-target.js). */
   const target = (kind, country) => kind === 'jet' && on() ? densest(enemies, tank, country) : undefined;
@@ -81,7 +83,7 @@ export function iffSpoof({ field, enemies, tank, fleet, random, radio }) {
         callAt = clock + 1;
         if (coming() < spoof.group && call()) { calls++; callAt = clock + spoof.every; }
       }
-      if (lines < spoof.lines && clock >= lineAt) speak();
+      if (lines < most && clock >= lineAt) speak();
     },
     stop() { until = -Infinity; },
   };

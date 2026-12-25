@@ -46,13 +46,13 @@ test('무장고를 준비하다 투입 화면이 닫히면 무장고를 열지 �
 
 /** 투입 화면을 한 번 여닫는다. `during` 은 화면이 떠 있는 동안 할 일이다. */
 async function plan(during) {
-  const calls = [], names = ['prefetch', 'indexed', 'preparedOperation', 'visits', 'city', 'base', 'coords', 'choose', 'loadingCover', 'guard', 'changeMode', 'setAside', 'boot', 'bootOpening', 'status', 'chrome', 'shouldReload', 'reloadInFront', 'console'];
+  const calls = [], names = ['prefetch', 'indexed', 'preparedOperation', 'visits', 'city', 'base', 'coords', 'choose', 'loadingCover', 'guard', 'changeMode', 'setAside', 'boot', 'bootOpening', 'status', 'chrome', 'receiveBattle', 'shouldReload', 'reloadInFront', 'console'];
   const source = explorer.match(/async function planBattle\([\s\S]*?\n  \}\n/)[0];
   const renderer = { tiled: true, battleReady: true, clearOperationPreview: () => calls.push('미리보기 지움'),
     openArmory: (at, cover, signal) => new Promise(done => signal.addEventListener('abort', () => { calls.push('무장고 닫힘'); setTimeout(() => { calls.push('무장고 정리'); done(); }, 5); })) };
-  const start = new Function('renderer', ...names, `let planning=false, switching=false; ${source} return planBattle;`)(renderer, () => {}, async () => ({}),
+  const start = new Function('renderer', ...names, `let planning=false, switching=false, parked; ${source} return planBattle;`)(renderer, () => {}, async () => ({}),
     { openOperation: options => during(options, calls) }, { pending: undefined, resume: () => calls.push('주소 따름') }, {}, '', () => {}, async () => {}, () => ({ close() {} }), { run: work => work() },
-    async () => calls.push('투입'), () => calls.push('2D로'), undefined, undefined, {}, { open() {} }, () => false, () => {}, { error: error => calls.push(String(error)), warn() {} });
+    async () => calls.push('투입'), () => calls.push('2D로'), undefined, undefined, {}, { open() {} }, async () => {}, () => false, () => {}, { error: error => calls.push(String(error)), warn() {} });
   await start();
   return calls;
 }
