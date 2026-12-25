@@ -25,6 +25,10 @@ const assembly = {
   'battle/roads/spots': 'spawnSpots',
   'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/index': 'controls', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
+  'battle/salvo': 'makeSalvo/prepare',
+  'battle/salvo-art': 'salvoArt',
+  'battle/salvo-model': 'salvoGeometry',
+  'battle/salvo-paint': 'salvoPaint',
   'battle/ruin-view': 'ruinView',
   'battle/ruin-mounts': 'ruinMounts/prepareFrame ruinMounts/reserve',
   'battle/ruin-paint': 'ruinPaint',
@@ -91,6 +95,7 @@ const cleanup = {
   'battle/unit-copy': 'recycleCopies/clear',
   'effects/spawn': 'finishEffects',
   'effects/debris': 'flyingDebris/prepare',
+  'battle/salvo': 'makeSalvo/dispose',
   'enemies/ordnance': 'ordnance/dispose',
   'weapons/projectile-pool': 'createProjectilePool/dispose',
 };

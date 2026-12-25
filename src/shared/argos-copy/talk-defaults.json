@@ -5270,6 +5270,36 @@
   ]
  },
  {
+  "id": "talk.note_cruiseSalvo",
+  "slot": "note_cruiseSalvo",
+  "blocks": [
+   {
+    "kind": "line",
+    "text": {
+     "ko": "Breach — 미 7함대 이지스순양함(USS Shiloh, CG-67) CIC 무장관제 침투",
+     "en": "Breach — US 7th Fleet, USS Shiloh (CG-67). CIC weapons control compromised",
+     "ja": "Breach — 米第7艦隊の巡洋艦シャイロー（CG-67）戦闘指揮所の武器管制に侵入",
+     "de": "Breach — 7. US-Flotte. Waffenkontrolle der USS Shiloh (CG-67) im CIC kompromittiert"
+    }
+   }
+  ]
+ },
+ {
+  "id": "talk.note_cruiseSalvoGround",
+  "slot": "note_cruiseSalvoGround",
+  "blocks": [
+   {
+    "kind": "line",
+    "text": {
+     "ko": "Breach — 주한미군 지상배치 무인 미사일발사대(MRC) 사격통제권 탈취",
+     "en": "Breach — US Forces Korea. Remote launcher control seized (MRC)",
+     "ja": "Breach — 在韓米軍の地上無人発射機（MRC）の射撃管制を奪取",
+     "de": "Breach — US-Truppen in Korea. Feuerleitung der unbemannten MRC-Werfer übernommen"
+    }
+   }
+  ]
+ },
+ {
   "id": "talk.note_rodsFromGod",
   "slot": "note_rodsFromGod",
   "blocks": [
@@ -5316,6 +5346,48 @@
      "en": "Field radio",
      "ja": "現場無線",
      "de": "Feldfunk"
+    }
+   }
+  ]
+ },
+ {
+  "id": "talk.strike_cruiseSalvo",
+  "slot": "strike_cruiseSalvo",
+  "blocks": [
+   {
+    "kind": "radio",
+    "text": {
+     "ko": "CG-67 샤일로 CIC 무장 버스 잠김. VLS 해치 강제 개방—토마호크 살보 발사됐다, 차단 불가!",
+     "en": "Shiloh CIC here. Weapons bus locked. VLS hatches forced open. Tomahawks away, we can’t stop them!",
+     "ja": "シャイロー戦闘指揮所、武器系統がロックされた。発射口が勝手に開いた。トマホーク一斉発射、止められない！",
+     "de": "Hier Shiloh. Waffenbus gesperrt. Die Startklappen gingen von selbst auf. Die Tomahawks sind unterwegs, wir können sie nicht stoppen!"
+    },
+    "label": {
+     "ko": "해상긴급",
+     "en": "Fleet emergency",
+     "ja": "海上緊急",
+     "de": "Seenotruf"
+    }
+   }
+  ]
+ },
+ {
+  "id": "talk.strike_cruiseSalvoGround",
+  "slot": "strike_cruiseSalvoGround",
+  "blocks": [
+   {
+    "kind": "radio",
+    "text": {
+     "ko": "무인 발사대 2개 포대 원격 점화 확인. 표적 좌표가 서울 시내 우리 저지선으로 찍혀 있어!",
+     "en": "Two unmanned batteries just fired remotely. The coordinates are on our own line in Seoul!",
+     "ja": "無人発射機2個中隊の遠隔発射を確認。目標座標がソウル市内の味方の阻止線だぞ！",
+     "de": "Zwei unbemannte Batterien haben ferngesteuert gefeuert. Die Koordinaten liegen auf unserer eigenen Linie in Seoul!"
+    },
+    "label": {
+     "ko": "포병통제",
+     "en": "Fire control",
+     "ja": "砲兵管制",
+     "de": "Artillerie"
     }
    }
   ]

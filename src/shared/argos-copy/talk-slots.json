@@ -697,6 +697,30 @@
    "required": []
   },
   {
+   "key": "note_cruiseSalvo",
+   "label": "순항 미사일 살보(해상) 알림",
+   "group": "브리치",
+   "when": "타격을 발동한 순간",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "whole": true,
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "note_cruiseSalvoGround",
+   "label": "순항 미사일 살보(지상) 알림",
+   "group": "브리치",
+   "when": "타격을 발동한 순간",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "whole": true,
+   "tokens": [],
+   "required": []
+  },
+  {
    "key": "note_rodsFromGod",
    "label": "신의 지팡이 알림",
    "group": "브리치",
@@ -711,6 +735,28 @@
   {
    "key": "strike_escortDeploy",
    "label": "호위전차 투입 무전",
+   "group": "브리치",
+   "when": "타격을 발동한 뒤 차례로",
+   "where": "radio",
+   "shape": "radio",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "strike_cruiseSalvo",
+   "label": "순항 미사일 살보(해상) 무전",
+   "group": "브리치",
+   "when": "타격을 발동한 뒤 차례로",
+   "where": "radio",
+   "shape": "radio",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "strike_cruiseSalvoGround",
+   "label": "순항 미사일 살보(지상) 무전",
    "group": "브리치",
    "when": "타격을 발동한 뒤 차례로",
    "where": "radio",

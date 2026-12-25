@@ -5,7 +5,7 @@
 export const strikes = [
   { name: 'escortDeploy', label: '호위전차 투입', cost: 35 },
   { name: 'iffSpoof', label: '피아식별 반전', cost: 50 },
-  { name: 'cruiseSalvo', label: '순항 미사일 살보', cost: 75 },
+  { name: 'cruiseSalvo', label: '순항 미사일 살보', cost: 25 },
   { name: 'rodsFromGod', label: '신의 지팡이', cost: 25 },
 ];
 /** 게이지 충전량(%). `damage` 는 적 한 기의 체력을 0까지 깎았을 때의 합이다. */
@@ -24,7 +24,8 @@ export function openBreach({ field, records, strike = () => {} }) {
     gauge = next;
     records?.mark(key, serialize);
   }
-  const ready = i => Boolean(runs[i]) && gauge >= strikes[i].cost && (runs[i].again || !(runs[i].left?.() > 0));
+  const ready = i => Boolean(runs[i]) && gauge >= strikes[i].cost && runs[i].available?.() !== false
+    && (runs[i].again || !(runs[i].left?.() > 0));
   function launch(i, point) {
     const { name, cost } = strikes[i];
     aiming = -1;
@@ -45,6 +46,7 @@ export function openBreach({ field, records, strike = () => {} }) {
     left: i => runs[i]?.left?.() ?? 0,
     /**
      * 타격을 끼운다. `run(point)` 가 false 를 돌려주면 게이지를 쓰지 않는다. `radius` 가 있으면 지면을 고른 뒤 그 자리를 받는다.
+     * `available()` 이 false면 맞힐 적이 없는 동안 단추도 꺼진다.
      * `again` 이면 발동 중에도 다시 부를 수 있다. `left()` 는 남은 시간, `step()` 은 전투 걸음마다 부르는 일이다. 끼우지 않은 타격은 단추도 키도 없다.
      */
     install(name, action) { runs[strikes.findIndex(item => item.name === name)] = action; },

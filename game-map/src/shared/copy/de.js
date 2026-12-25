@@ -757,6 +757,8 @@ export const argos = {
     notes: {
       iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
       escortDeploy: 'Breach — Verschlüsselter Funk der geheimen Orbitalbasis Molot der russischen Luft- und Weltraumkräfte geknackt. Abwurfprotokoll für unbemannte Sturmpanzer zwangsaktiviert',
+      cruiseSalvo: 'Breach — 7. US-Flotte. Waffenkontrolle der USS Shiloh (CG-67) im CIC kompromittiert',
+      cruiseSalvoGround: 'Breach — US-Truppen in Korea. Feuerleitung der unbemannten MRC-Werfer übernommen',
       rodsFromGod: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
     },
     // 발동과 함께 차례로 나오는 무전(채널, 본문)
@@ -765,6 +767,8 @@ export const argos = {
         ['Russische Raumfahrtleitzentrale', 'Warum läuft auf einmal das Abwurfprotokoll der Station? Abwurf sofort abbrechen! Override senden oder den Steuerchip rausreißen, egal wie!'],
         ['Feldfunk', 'Vier schwarze Stahlcontainer stürzen mit gezündeten Bremsdüsen herab—die Frontklappen sind weggeflogen, und Panzer mit roter Optik rollen heraus!'],
       ],
+      cruiseSalvo: [['Seenotruf', 'Hier Shiloh. Waffenbus gesperrt. Die Startklappen gingen von selbst auf. Die Tomahawks sind unterwegs, wir können sie nicht stoppen!']],
+      cruiseSalvoGround: [['Artillerie', 'Zwei unbemannte Batterien haben ferngesteuert gefeuert. Die Koordinaten liegen auf unserer eigenen Linie in Seoul!']],
       rodsFromGod: [
         ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
         ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],
