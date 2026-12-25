@@ -153,8 +153,12 @@ export function wireGround(world) {
         if (high > top && (from === undefined || from > high - underDeck)) { best = b; top = high; reach = from; }
       }
       if (best) {
-        const ground = land(x, z);
-        if (ground > top && (reach === undefined || reach > ground - underDeck) && (reach === undefined || !steep(x, z, ground) || reach - .5 > (ground + top) / 2)) { if (ground > top + thinCover) best = undefined; top = ground; }
+        const ground = best.bridge?.dug ? -Infinity : land(x, z);
+        if (ground > top && (reach === undefined || reach > ground - underDeck) && (reach === undefined || !steep(x, z, ground) || reach - .5 > (ground + top) / 2)) {
+          // 개울 위 상판을 덮은 흙은 물이 아니다. 높이만 땅을 따르고 상판 위로 친다.
+          if (ground > top + thinCover && !field.water(x, z)) best = undefined;
+          top = ground;
+        }
       }
       field.deckTop = top;
       return best;

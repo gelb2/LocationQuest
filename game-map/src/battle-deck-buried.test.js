@@ -23,19 +23,20 @@ const fixture = registerHooks({
 });
 const { wireDecks } = await import('./battle/decks.js');
 const { wireGround } = await import('./battle/ground.js');
+const { fordDepthAt } = await import('./battle/ford.js');
 fixture.deregister();
 const { field } = await import(stubs.get('field/hook.js'));
 
 const material = new MeshBasicMaterial(), mats = new Proxy({}, { get: () => material });
 /** 길이 160m, 폭 10m, 높이 12m 고가. 땅은 서쪽 2m에서 오르기 시작해 x=80에서 상판과 만나고, 동쪽에서는 상판을 10m까지 덮는다. */
 const hill = x => Math.max(2, Math.min(22, 12 + (x - 80) * .25));
-function battle(roadAt = hill) {
+function battle(roadAt = hill, water = [], waterY = 0) {
   for (const key of Object.keys(field)) delete field[key];
   Object.assign(field, { clock: 1, tiles: new Map(), shade() {}, puff() {}, grain() {}, crack() {}, onCollapse() {}, closeRoads() {}, clearStreet() {}, beforeDamage() {} });
   wireGround({ frame: { size: 512, half: 256, at: () => '1_1' }, ground: () => 0 });
   wireDecks(null, { mats });
   const p = Array.from({ length: 11 }, (_, i) => [i * 1600, -500, i * 1600, 500, 1200, 0]);
-  const data = { manifest: { bounds: [0, 0, 0, 0], originWgs84: [127, 37] }, mobility: { bridges: [], roads: [], bikePaths: [] }, surface: { water: [] }, street: { roadSurfaces: [] }, elevation: { waterY: 0 }, viaducts: { strips: [{ id: 7, name: '시험고가', kind: 'viaduct', lanes: 2, oneway: 0, from: 0, ends: [1, 1], p }], piers: [] } };
+  const data = { manifest: { bounds: [0, 0, 0, 0], originWgs84: [127, 37] }, mobility: { bridges: [], roads: [], bikePaths: [] }, surface: { water }, street: { roadSurfaces: [] }, elevation: { waterY }, viaducts: { strips: [{ id: 7, name: '시험고가', kind: 'viaduct', lanes: 2, oneway: 0, from: 0, ends: [1, 1], p }], piers: [] } };
   const tile = { id: '1_1', offset: [0, 0], data, group: new Group(), owned: new Map(), roadAt, state: 'built' };
   field.tiles.set(tile.id, tile);
   field.openDecks(tile);
@@ -91,6 +92,23 @@ test('상판 높이로 판 도랑의 벽을 따라 달려도 벽을 타고 오�
   }
   t.after(battle(x => x < 40 ? 12 : 24));
   for (const lift of [0, .5]) assert.equal(field.height(41, 0, 24 + lift), 24);
+});
+
+test('개울 위 상판을 덮은 흙에서는 높이만 땅을 따르고 물에 들지 않는다', t => {
+  // 성산동의 고가(1026970700)에서 땅이 상판을 덮은 자리를 개울로 보아 전차가 8초씩 잠겼다.
+  const ring = [[60, -8], [180, -8], [180, 8], [60, 8], [60, -8]];
+  t.after(battle(hill, [{ role: 'surface', ring, holes: [], wide: true }], 24));
+  const y = field.land(120, 0);
+  assert.ok(field.waterBody(120, 0) && field.waterY(120, 0) > y && y > 20, '수면이 바닥보다, 바닥이 상판보다 높다');
+  assert.equal(field.height(120, 0, y), y);
+  assert.equal(fordDepthAt(field, 120, 0, y), -1);
+});
+
+test('땅이 끊긴 상판으로 적어 둔 다리는 묻힌 자리에서도 상판을 밟는다', t => {
+  t.after(battle());
+  const { bridge } = field.deckAt(30, 0, 12);
+  bridge.dug = true;
+  assert.equal(field.height(120, 0, 22), 12);
 });
 
 test('겹친 두 층에서 아래 상판만 묻히면 위 상판의 유닛은 위에 있다', t => {

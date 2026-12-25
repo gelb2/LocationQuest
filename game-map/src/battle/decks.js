@@ -18,6 +18,10 @@ import { standingPiers } from './pier-stand.js';
 import { stripSpans } from './strip-shape.js';
 import { wireStrips } from './strips.js';
 
+// 광잔교, 사천교, 성산대교, 내곡I.C광장연결교와 이름 없는 다리 하나. 둘레의 땅이 도랑이나 물가 둑으로 끊겨, 덮은 땅을 밟으면 턱에서 더 떨어진다.
+// 땅 자료를 고치면 뺀다. 그때까지 이 상판은 땅에 묻힌 자리에서도 상판을 밟는다.
+const dugDecks = new Set(['bridges/514', 'bridges/207', 'bridges/470', 'bridges/ngii-bridge_area/A0070000-1405', 'osm/way/327917407']);
+
 export function wireDecks(renderer, world) {
   const zero = new Vector3(), kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
   const shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
@@ -98,6 +102,7 @@ export function wireDecks(renderer, world) {
       if (old) { old.tile = tile; reopen(old); }
       const bridge = old ?? spansOf(tile, deck, sites, breakSpan);
       if (!old) bridge.spans.forEach(wear);
+      bridge.dug = dugDecks.has(String(deck.id).split(':')[0]);
       bridge.twins = twins.get(deck) ?? [];
       return bridge;
     });
