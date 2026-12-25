@@ -159,7 +159,7 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 전차를 내려놓을 자리 | `battleSite`, `previewPoint` | `battle/on-map/spots.js` | `site`, `point` |
 | 유닛 모형 | `prepareBattleModels` | `battle/on-map/models.js` | `unitModels` |
 
-**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지 여섯 가지는 저마다 파일 하나가 맡는다.
+**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지는 아래 표의 파일이 맡는다.
 
 | 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
 | --- | --- | --- | --- |
