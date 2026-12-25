@@ -240,7 +240,8 @@ def rails_evidence(seen):
     under, above, people, radio = (seen[step] for step in steps)
     return (under['metres'] > 38 and under['under'] > 0 and under['high'] < 1.5 and not under['pushed']
             and above['metres'] > 15 and above['low'] > 3
-            and people['before'] < 6 and people['after']['chosen'] > 7 and people['after']['nearest'] > 7
+            and type(people) is dict and bool(people['looks']) and people['looks'][-1]['around'] > 0
+            and all(look['before'] < 7 and (look['nearest'] is None or look['nearest'] > 7) for look in people['looks'])
             and radio['open'] > 0 and radio['close'] > 0)
 
 

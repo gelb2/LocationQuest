@@ -228,7 +228,7 @@ class Gate(unittest.TestCase):
         if name == 'rails':
             row['evidence'] = [dict(step=step, actual=actual) for step, actual in (
                 ('고가역 밑으로 지나가기', dict(metres=39, under=20, high=.4, pushed=0)), ('고가 선로 위로 달리기', dict(metres=16, low=7)),
-                ('비켜선 보행자', dict(before=5, after=dict(nearest=12, chosen=12))), ('무전의 시작음과 끝음', dict(open=1, close=1)))]
+                ('비켜선 보행자', dict(looks=[dict(before=5, drawn=9, nearest=12, around=2)])), ('무전의 시작음과 끝음', dict(open=1, close=1)))]
         if name == 'return':
             gone = dict(battle=False, address=False, clock=9, queue=0)
             row['evidence'] = [dict(step=step, actual=actual) for step, actual in (
@@ -542,7 +542,7 @@ class Gate(unittest.TestCase):
     def test_field_scenes_need_every_step_and_a_battle_that_stays_closed(self):
         for name, step, change in (
                 ('rails', '고가역 밑으로 지나가기', dict(high=8)), ('rails', '고가 선로 위로 달리기', dict(low=0)),
-                ('rails', '비켜선 보행자', dict(after=dict(nearest=3, chosen=12))), ('rails', '무전의 시작음과 끝음', dict(close=0)),
+                ('rails', '비켜선 보행자', dict(looks=[dict(before=5, drawn=9, nearest=3, around=2)])), ('rails', '비켜선 보행자', dict(looks=[])), ('rails', '무전의 시작음과 끝음', dict(close=0)),
                 ('return', '뒤로 가기', dict(battle=True)), ('return', '뒤로 가기', dict(clock=12)),
                 ('return', '다시 투입', dict(shots=4)), ('return', '전투에서 나옴', dict(queue=2))):
             row = next(r for r in self.rows['webkit'] if r['id'] == name)
@@ -554,6 +554,11 @@ class Gate(unittest.TestCase):
             row['evidence'].remove(item)
             self.assertFalse(self.accepted(), step)
             row['evidence'].append(item)
+        # 걷는 사람이 없는 빌드는 전체 검증을 통과하지 못한다.
+        item = next(e for r in self.rows['webkit'] if r['id'] == 'rails' for e in r['evidence'] if e['step'] == '비켜선 보행자')
+        kept, item['actual'] = item['actual'], '없음'
+        self.assertFalse(self.accepted())
+        item['actual'] = kept
         self.assertTrue(self.accepted())
 
     def test_caption_uses_center_and_neighbor_names_without_rewriting_screenshots(self):

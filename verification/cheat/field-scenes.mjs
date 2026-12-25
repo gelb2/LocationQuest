@@ -59,47 +59,67 @@ async function ride(page, way, metres) {
   return page.evaluate(() => window.ride);
 }
 
-/** 브라우저 안에서 돈다. 비켜설 틈이 있는 보행자와, 그 옆에 전차를 놓을 자리. */
-export function walkerSpot() {
-  const { field, tankRoot } = window.__battle, found = [];
-  for (const { id, group, offset: [ox, oz], state } of field.tiles.values()) {
-    if (state !== 'built') continue;
-    group.traverse(mesh => {
-      if (mesh.name !== 'Walkers' || !mesh.visible) return;
-      const { array } = mesh.instanceMatrix;
-      for (let i = 0; i < mesh.count; i++) found.push({ tile: id, index: i, x: array[i * 16 + 12] + ox, z: array[i * 16 + 14] + oz });
-    });
+/** 브라우저 안에서 돈다. 걷는 사람은 지도 전체를 한 묶음으로 그린다(world-real/tile-crowd.js). 자리 번호는 장마다 바뀌므로 그린 자리만 읽는다.
+ * 그 묶음이 없는 빌드에서는 아무것도 돌려주지 않는다. */
+export function readWalkers() {
+  let crowd;
+  window.__battle.scene.traverse(mesh => { if (mesh.isBatchedMesh && mesh.name === 'Walkers') crowd = mesh; });
+  if (!crowd) return undefined;
+  const drawn = [], cells = crowd.matrixWorld.clone();
+  if (crowd.visible) for (let i = 0; i < crowd.instanceCount; i++) if (crowd.getVisibleAt(i)) {
+    const { elements } = crowd.getMatrixAt(i, cells) ?? cells;
+    drawn.push([elements[12], elements[14]]);
   }
-  const { x, z } = tankRoot.position, far = each => Math.hypot(each.x - x, each.z - z);
-  const open = (a, b) => field.ready2(a, b) && !field.water(a, b) && !field.near(a, b, 9).some(each => !each.isDeck && each.state === 'intact' && field.gap(each, a, b) < 7);
-  for (const each of found.filter(one => far(one) < 400).sort((a, b) => far(a) - far(b))) for (let turn = 0; turn < 16; turn++) {
-    const yaw = turn * Math.PI / 8, at = [each.x + Math.sin(yaw) * 5, each.z + Math.cos(yaw) * 5];
-    if (open(...at)) return { people: found.length, ...each, at, yaw };
-  }
-  return { people: found.length };
+  return drawn;
 }
 
-/** 브라우저 안에서 돈다. 전차에서 가장 가까운 사람까지와, 고른 사람까지의 거리(m). 건물에 막혀 치운 사람은 아주 멀다. */
-export function walkersAway({ tile: id, index }) {
-  const { field, tankRoot: { position: { x, z } } } = window.__battle;
-  let nearest = Infinity, chosen;
-  for (const each of field.tiles.values()) each.group.traverse(mesh => {
-    if (mesh.name !== 'Walkers' || !mesh.visible) return;
-    const { array } = mesh.instanceMatrix, [ox, oz] = each.offset;
-    for (let i = 0; i < mesh.count; i++) {
-      const away = Math.hypot(array[i * 16 + 12] + ox - x, array[i * 16 + 14] + oz - z);
-      nearest = Math.min(nearest, away);
-      if (each.id === id && i === index) chosen = away;
+/** 브라우저 안에서 돈다. 화면에 있는 사람 옆 5m 에서 전차를 놓을 만한 자리를 가까운 것부터 고른다. */
+export function walkerSpots(people) {
+  const { field, tankRoot: { position: { x, z } } } = window.__battle, spots = [];
+  const open = (a, b) => field.ready2(a, b) && !field.water(a, b) && !field.near(a, b, 9).some(each => !each.isDeck && !each.over && each.state === 'intact' && field.gap(each, a, b) < 7);
+  for (const [px, pz] of people.toSorted((a, b) => Math.hypot(a[0] - x, a[1] - z) - Math.hypot(b[0] - x, b[1] - z))) {
+    if (spots.some(({ at }) => Math.hypot(at[0] - px, at[1] - pz) < 25)) continue;
+    for (let turn = 0; turn < 16; turn++) {
+      const yaw = turn * Math.PI / 8, at = [px + Math.sin(yaw) * 5, pz + Math.cos(yaw) * 5];
+      if (open(...at)) { spots.push({ at, yaw, person: [px, pz] }); break; }
     }
-  });
-  return { nearest, chosen };
+    if (spots.length === 4) break;
+  }
+  return spots;
+}
+
+/** 전차 가운데에서 가장 가까운 사람까지의 거리와, 물러선 사람이 서는 12~27m 안의 수. */
+export function walkersAway(people, [x, z]) {
+  const away = people.map(([a, b]) => Math.hypot(a - x, b - z));
+  return { drawn: away.length, nearest: away.length ? Math.min(...away) : null, around: away.filter(each => each > 11 && each < 27).length };
+}
+
+/** 걷는 사람이 없는 빌드면 `없음`을 적는다. 전체 검증(run.py)은 이것을 통과로 세지 않는다. */
+async function watchWalkers(page) {
+  if (!await page.evaluate(readWalkers)) return '없음';
+  const seen = async () => { const people = await page.evaluate(readWalkers); return people.length ? page.evaluate(walkerSpots, people) : []; };
+  let spots = [];
+  for (let tries = 0; tries < 40 && !spots.length; tries++) { spots = await seen(); if (!spots.length) await page.waitForTimeout(1000); }
+  const looks = [];
+  for (const { at, yaw, person } of spots) {
+    await page.evaluate(spot => window.__battle.position(spot), { at, yaw });
+    await page.waitForTimeout(1000);
+    const [people, tank] = await Promise.all([page.evaluate(readWalkers), page.evaluate(() => { const { x, z } = window.__battle.tankRoot.position; return [x, z]; })]);
+    looks.push({ before: Math.hypot(tank[0] - person[0], tank[1] - person[1]), ...walkersAway(people, tank) });
+    // 물러선 자리가 건물 안이면 그 사람은 그리지 않는다. 비켜선 사람이 보이는 자리까지 옮겨 본다.
+    if (looks.at(-1).around) break;
+  }
+  return { looks };
 }
 
 export function checkRails({ under, above, people, radio }) {
   assert.ok(under.metres > 38 && under.under > 0, '고가역 밑을 지나가지 못함 ' + under.metres.toFixed(1) + 'm');
   assert.ok(under.high < 1.5 && !under.pushed, '고가역 밑에서 역에 막히거나 위로 올라감');
   assert.ok(above.metres > 15 && above.low > 3, '고가 선로 위에서 떨어지거나 멈춤');
-  assert.ok(people.before < 6 && people.after.chosen > 7 && people.after.nearest > 7, '보행자가 전차에서 비키지 않음');
+  if (people !== '없음') {
+    assert.ok(people.looks.length, '전차를 놓을 만한 보행자가 없음');
+    assert.ok(people.looks.every(look => look.before < 7 && (look.nearest === null || look.nearest > 7)) && people.looks.at(-1).around > 0, '보행자가 전차에서 비키지 않음');
+  }
   assert.ok(radio.open > 0 && radio.close > 0, '무전의 시작음과 끝음이 나지 않음');
 }
 
@@ -125,15 +145,7 @@ async function rails({ page, start, record, capture }) {
   const above = await ride(page, ways.above, 15);
   record('고가 선로 위로 달리기', above);
   await capture('above');
-  // 보행자는 조각이 다 지어진 뒤에 나온다.
-  await page.waitForFunction(id => window.__battle.field.tiles.get(id)?.state === 'built', tile, { timeout: 60000 }).catch(() => {});
-  await page.waitForTimeout(500);
-  const spot = await page.evaluate(walkerSpot);
-  record('고른 보행자', { ...spot, tiles: await page.evaluate(() => [...window.__battle.field.tiles.values()].map(({ id, state }) => [id, state])) });
-  assert.ok(spot.at, '전차를 놓을 만한 보행자가 없음. 보행자 ' + spot.people + '명');
-  await page.evaluate(({ at, yaw }) => window.__battle.position({ at, yaw }), spot);
-  await page.waitForTimeout(1000);
-  const people = { before: Math.hypot(spot.at[0] - spot.x, spot.at[1] - spot.z), count: spot.people, after: await page.evaluate(walkersAway, spot) };
+  const people = await watchWalkers(page);
   record('비켜선 보행자', people);
   await capture('people');
   // 방송이 끝나야 끝음이 난다. 4배로 돌려 기다리는 시간을 줄인다.
