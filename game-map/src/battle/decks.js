@@ -21,6 +21,14 @@ import { wireStrips } from './strips.js';
 export function wireDecks(renderer, world) {
   const zero = new Vector3(), kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
   const shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
+  const worn = new Map(); // 칸 열쇠 → 맞기만 한 칸의 체력. 건물처럼 조각을 떠났다 돌아와도 약한 채로 있다
+  const wornKey = b => b.bridge.tile.id + '|' + (b.bridge.deck ?? b.bridge.strip).id + '|' + b.part;
+  function keepWear(b) {
+    if (b.state !== 'intact' || !(b.hp < b.maxHp)) return;
+    const { hp, maxHp, measured, under, damageStage, leanAngle, targetLean } = b;
+    worn.set(wornKey(b), { hp, maxHp, measured, under, damageStage, leanAngle, targetLean });
+  }
+  function wear(b) { const key = wornKey(b), mark = worn.get(key); if (mark && b.state === 'intact') Object.assign(b, mark); worn.delete(key); }
   const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts(() => field.shade());
   pierRam(piers);
 
@@ -89,10 +97,11 @@ export function wireDecks(renderer, world) {
       const old = kept.get(tile.id + '|' + deck.id);
       if (old) { old.tile = tile; reopen(old); }
       const bridge = old ?? spansOf(tile, deck, sites, breakSpan);
+      if (!old) bridge.spans.forEach(wear);
       bridge.twins = twins.get(deck) ?? [];
       return bridge;
     });
-    for (const strip of tile.data.viaducts?.strips ?? []) tile.decks.push(stripOf(tile, strip));
+    for (const strip of tile.data.viaducts?.strips ?? []) { const bridge = stripOf(tile, strip); bridge.spans.forEach(wear); tile.decks.push(bridge); }
     for (const { spans } of tile.decks) spans.forEach(place);
     halts.open(tile);
   };
@@ -103,6 +112,7 @@ export function wireDecks(renderer, world) {
     piers.leave(tile);
     for (const bridge of tile.decks ?? []) {
       bridge.spans.forEach(unplace);
+      if (!bridge.deck || !bridge.split) bridge.spans.forEach(keepWear); // 끊긴 다리는 칸을 통째로 갖고 있다(kept)
       if (bridge.deck) { if (bridge.tile === tile) { bridge.tile = { id: tile.id, offset: tile.offset }; for (const b of bridge.spans) b.away = true; } continue; } // 닫힌 조각의 자료를 붙들지 않는다
       strips.discard(bridge.rest);
       for (const b of bridge.spans) fall.drop(b);
@@ -130,6 +140,7 @@ export function wireDecks(renderer, world) {
     halts.restore(again);
     shut.clear();
     kept.clear();
+    worn.clear();
     return again;
   };
 }

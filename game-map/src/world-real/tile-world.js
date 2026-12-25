@@ -52,8 +52,9 @@ import { namsanBoard, boardSides } from './namsan-board.js';
 import { tileSkirt } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
+import { stepOn } from './steps.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farShown, farTasks, fetchTileInputs, flightSpare, gapEnd, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -99,7 +100,7 @@ import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';
 import { trafficSteps } from './traffic.js';
-import { makeWalkers } from './walkers.js';
+import { tileCrowd } from './tile-crowd.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
@@ -238,6 +239,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   scene.add(props.group);
   lifetime.defer(props.dispose);
+  const crowd = tileCrowd({ scene, lifetime, battle, streets: seoulCity });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
   // 종료 때 남은 조각의 계절 알림과 원경 나무·물결 그림도 조각 소유자가 정리한다.
@@ -505,6 +507,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.state = 'gone';
     props.remove(tile);
     roofs.remove(tile);
+    crowd.remove(tile);
     tile.controller.abort();
     for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
@@ -866,6 +869,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
+        tile.trunks = rows.map(({ x, z }) => ({ x, z }));
         tile.planting = planting;
         battle?.planted(tile);
         tile.tick.push((seconds, camera, tank, time) => planting.update(camera, seconds, tank, time));
@@ -895,10 +899,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (gonjiam) gonjiam.assembleGonjiam(group, rocks, fronts.filter(({ kind }) => kind === '역'), terrainAt, near);
         assemblePocketParks(group, pockets, terrainAt, near);
         yield;
-        const before = new Set(group.children);
-        if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
-        if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
-        yield;
+        yield* crowd.placeSteps(tile, group, () => seoul?.assembleSeoul(group, landmarksHere, terrainAt, near));
         assembleCrossings(group, data, near);
         yield;
         assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
@@ -939,8 +940,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.cutOff?.(tile, x, z) ? [1e6, 0, 0] : battle.avoid?.(tile, x, z)));
-        tile.tick.push((seconds, camera) => walkers(seconds, camera));
+        yield* crowd.addSteps(tile, data, roadAt, { pavilion, terrain: terrainAt, blocked: taken });
         yield;
         const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
         group.add(cover.mesh);
@@ -1319,22 +1319,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   /** A cell replaces both the far ground and its boxes on the frame its own surface is visible.
-   * `filled` also counts squares outside the city. Flights keep their separate warm-up. */
-  const cellView = { cells: 0, filled: 0, corner: [0, 0], missing: false };
-  function builtCells(target, flight = false) {
+   * Squares outside the city never have one, so the far ground stays there. Flights keep their separate warm-up. */
+  const cellView = { cells: 0, corner: [0, 0], missing: false };
+  let cellFlight = false;
+  const cellStands = (x, z) => coversFar(tiles.get(frame.at(x, z)), cellFlight);
+  function builtCells(target, end, flight = false) {
     const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
     corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
-    let cells = 0, filled = 0, missing = false;
-    for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
-      const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
-      const tile = tiles.get(id);
-      const visible = coversFar(tile, flight);
-      if (visible) { cells |= bit; filled |= bit; }
-      else if (!index.tiles[id]) filled |= bit;
-      else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < reachNow) missing = true;
-    }
-    cellView.cells = cells; cellView.filled = filled; cellView.missing = missing;
-    return cellView;
+    cellFlight = flight;
+    return farCells(cellView, target, frame.size, end, cellStands);
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
@@ -1359,12 +1352,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!tile.details || tile.state !== 'built' || openingFlight && !readyToFly(tile)) continue;
       const [x, z] = tile.offset;
       const work = tile.details[kind](at.x - x, at.z - z);
-      const advance = () => {
-        if (closed || tile.state === 'gone') return true;
-        const { value, done } = work.next();
-        if (value) made.push(value);
-        return done;
-      };
+      const advance = () => stepOn(work, made, () => closed || tile.state === 'gone');
       while (!await schedule(advance)) signal?.throwIfAborted();
       progress?.();
     }
@@ -1710,7 +1698,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         flightFocus = focus;
         flightLanding = landing;
         flightCellsDirty = false;
-        const { cells, corner } = builtCells(target, true);
+        const { cells, corner } = builtCells(target, flightReach, true);
         flightView.cells = cells;
         flightView.corner = corner;
       }
@@ -1767,9 +1755,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       queuePieces();
       fines.refine(camera, target, makingNear, lastStep);
       if (!board) {
-        const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target);
+        const end = reachAt(target, Boolean(far)), { cells, corner, missing } = builtCells(target, gapEnd(end, touch, fighting));
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
-        // and the far ground fills the tiles near the aim that are not built yet.
+        // and the far ground fills every place before the end where no tile stands. Touch devices build tiles only part of the way there.
         if (missing) farSeen = seconds;
         const shown = farShown({ far, above, missing, battle: battleView, since: seconds - farSeen }), drawn = shown && above ? longest : end;
         reach.aim(target, drawn);
@@ -1790,11 +1778,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.cropped && !above) fetchFar(target.clone());
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
-        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
+        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
-          landmarksFar.update(target, drawn, above ? 6500 : end, above ? cells : filled, corner, frame.size, shown);
+          landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);
         }
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }
@@ -1808,6 +1796,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
       roofs.update(camera, battleView?.tank ?? gaze.eye());
+      crowd.update(reduced ? 0 : seconds, camera);
       const rooftops = camera.isPerspectiveCamera && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
