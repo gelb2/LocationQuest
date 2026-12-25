@@ -1,41 +1,73 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|바로 열기] [첫 화면|탐색]
+// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|바로 열기|모든 길] [첫 화면|탐색|길 이름]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
 // `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다.
+// `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 막이 걷힌 뒤 지도 조각과 서버에 알리는 요청 말고 새로 나간 것이 있으면 실패한다. 뒤에 길 이름을 적으면 그 길만 돈다.
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 3D 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { journeys, takeJourney } from './late-requests.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape, route = '중간 길', from = '첫 화면'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '바로 열기'].includes(route) && ['첫 화면', '탐색'].includes(from));
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '바로 열기', '모든 길'].includes(route) && (route !== '모든 길' ? ['첫 화면', '탐색'] : process.argv[7] ? Object.keys(journeys) : [from]).includes(from));
 const direct = from === '탐색';
 const report = { engine, shape, route, from, errors: [], fetched: [], passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
 let browser, page;
+/** 페이지 안에서 돈다. */
+function silence() {
+  // WebKit에는 음소거 인수가 없다. 소리를 풀고 섞는 일은 그대로 두고 마지막 출력만 막는다.
+  const { connect, disconnect } = AudioNode.prototype, silent = new WeakMap();
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
+    if (!silent.has(to)) { const gain = to.context.createGain(); gain.gain.value = 0; connect.call(gain, to); silent.set(to, gain); }
+    connect.call(this, silent.get(to), ...rest);
+    return to;
+  };
+  AudioNode.prototype.disconnect = function (...args) {
+    if (silent.has(args[0])) args[0] = silent.get(args[0]);
+    return disconnect.apply(this, args);
+  };
+}
+/** 오류와 받지 못한 파일을 적고 소리를 끈 새 방문. */
+async function visit(phone) {
+  const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
+  page = await context.newPage();
+  await page.addInitScript(silence);
+  page.on('pageerror', error => report.errors.push(String(error)));
+  page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
+  // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.
+  page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
+  return context;
+}
+/** 길마다 새로 온 방문으로 돌고, 막이 걷힌 뒤 나간 요청을 적는다. */
+async function everyWay(phone) {
+  report.late = {};
+  for (const name of process.argv[7] ? [from] : Object.keys(journeys)) {
+    const context = await visit(phone), watch = await takeJourney(page, origin, name);
+    report.late[name] = watch.late();
+    // 아무것도 보지 못한 검사가 통과하지 않게 한다.
+    assert.ok(watch.sent.length > 50 && watch.veils.some(([, on]) => !on), name + ': 로딩을 보지 못했다');
+    await page.screenshot({ path: join(out, `${engine}-${shape}-${name}.jpg`), type: 'jpeg', quality: 84 });
+    await context.close();
+  }
+  assert.deepEqual(report.errors, []);
+  assert.deepEqual(Object.entries(report.late).filter(([, late]) => late.length), [], '막이 걷힌 뒤 새 파일을 받았다');
+  report.passed = true;
+}
 try {
   browser = engine === 'webkit' ? await webkit.launch() : await launchGameChrome({ report });
   const { defaultBrowserType, ...phone } = devices[engine === 'webkit' ? 'iPhone 15 landscape' : 'Pixel 7 landscape'];
-  const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
-  page = await context.newPage();
+  if (route === '모든 길') await everyWay(phone);
+  else {
+  await visit(phone);
   await page.addInitScript(() => {
-    // WebKit에는 음소거 인수가 없다. 소리를 풀고 섞는 일은 그대로 두고 마지막 출력만 막는다.
-    const { connect, disconnect } = AudioNode.prototype, silent = new WeakMap();
-    AudioNode.prototype.connect = function (to, ...rest) {
-      if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
-      if (!silent.has(to)) { const gain = to.context.createGain(); gain.gain.value = 0; connect.call(gain, to); silent.set(to, gain); }
-      connect.call(this, silent.get(to), ...rest);
-      return to;
-    };
-    AudioNode.prototype.disconnect = function (...args) {
-      if (silent.has(args[0])) args[0] = silent.get(args[0]);
-      return disconnect.apply(this, args);
-    };
     window.veils = [];
     // 기본값은 250개라 첫 로딩의 파일만으로 찬다.
     performance.setResourceTimingBufferSize(5000);
@@ -49,10 +81,6 @@ try {
     requestAnimationFrame(seen);
   });
   let pressed = false;
-  page.on('pageerror', error => report.errors.push(String(error)));
-  page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
-  // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.
-  page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
   const flown = new Set();
   page.on('request', request => {
     const { protocol, pathname } = new URL(request.url());
@@ -120,6 +148,7 @@ try {
   }
   report.passed = true;
   }
+  }
 } catch (error) {
   report.failure = String(error);
   report.screen = await page?.evaluate(() => ({ text: document.body.innerText.slice(0, 300), marks: performance.getEntriesByType('mark').slice(-6).map(m => [m.name, Math.round(m.startTime), m.detail]) })).catch(() => null);
@@ -127,5 +156,5 @@ try {
 } finally {
   await browser?.close();
   await writeFile(join(out, `${engine}-${shape}-${route}-${from}-launch.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ engine, shape, route, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles, screen: report.passed ? undefined : report.screen, errors: report.errors.slice(0, 4) }));
+  console.log(JSON.stringify({ engine, shape, route, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles, late: report.late, screen: report.passed ? undefined : report.screen, errors: report.errors.slice(0, 4) }));
 }

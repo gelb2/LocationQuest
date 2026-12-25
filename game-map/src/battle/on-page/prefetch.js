@@ -9,7 +9,7 @@ export function battlePrefetch({ allowed, base, files, shelf, plan }) {
   let modules;
   /** 배경 소리는 첫 손짓에 켜진다. 그때 스크립트를 받거나 소리를 만들지 않게 로딩에서 끝낸다. */
   const ambience = () => import('../../sound/ambience-synth.js').then(module => module.prepareAmbience()).catch(console.error);
-  /** 전투가 쓰는 스크립트를 모두 받는다. 못 받으면 투입할 때 다시 받는다. 개발 서버에는 파일 목록이 없다. */
+  /** 3D와 2D 지도, 전투가 쓰는 스크립트를 모두 받는다. 못 받으면 투입할 때 다시 받는다. 개발 서버에는 파일 목록이 없다. */
   function battle(signal) {
     if (!allowed || import.meta.env.DEV) return undefined;
     return modules ??= untilReady(async progress => (await import('../../world-real/launch-files.js')).receiveModules(import.meta.env.BASE_URL, { signal, progress }), signal)
@@ -31,8 +31,6 @@ export function battlePrefetch({ allowed, base, files, shelf, plan }) {
   }
   return {
     ambience, battle,
-    /** 첫 화면이 이미 모두 받았다. */
-    done() { modules = Promise.resolve(); },
     /** 출발지 12곳의 조각을 묶음으로 받아 브라우저 저장소에 둔다. 묶음이 없는 개발 서버에서는 고를 때 받는다. */
     async starts(signal) {
       try {

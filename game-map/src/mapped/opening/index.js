@@ -230,7 +230,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     /** 지금 보는 지도와 2D 뒤에 남겨 둔 지도. */
     views: () => parked ? [now, parked] : [now],
     /** 조각 지도를 그대로 두고 고른 구역의 장소로 바꾼 뒤 그리로 옮긴다. 그 자리의 조각이 다 설 때까지 덮는다. */
-    moveTo(data, at) { now.data = data; now.renderer.moveTo(data.places.landmarks, at, true); files.dropScene(); files.dropRing(); standing.move(); },
+    moveTo(data, at) { now.data = data; now.renderer.moveTo(data.places.landmarks, at, true); files.dropScene(); files.dropRing(); files.keep(data.manifest.id, now.controller.signal); standing.move(); },
     /** 카메라가 옮겨 간 자리의 조각이 다 설 때까지 덮는다. `moving` 은 그러는 중인지다. */
     stand: standing.move,
     get moving() { return standing.moving; },

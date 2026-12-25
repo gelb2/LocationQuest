@@ -240,7 +240,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | --- | --- | --- |
 | 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
 | 정적 파일·광주 지도·게임·소리 | Vercel CDN | 워커의 정적 파일. 머리글은 빌드가 [응답 헤더](next.config.mjs)와 프록시의 값으로 `_headers`에 적는다 |
-| 서울 지도 | 프록시가 r2.dev로 rewrite | R2 바인딩 `MAPS`로 읽는다. 공개 개발 주소를 쓰지 않는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`)과 이름이 그대로인 목록·길 자료는 정적 파일로도 싣고, 정적 파일이 먼저 답한다. [싣는 파일](cloudflare/keep.mjs) R2에도 같은 파일을 두어, 배포 전에 연 페이지가 부르는 옛 묶음은 R2에서 보낸다 |
+| 서울 지도 | 프록시가 r2.dev로 rewrite | R2 바인딩 `MAPS`로 읽는다. 공개 개발 주소를 쓰지 않는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`, `lists/`)과 이름이 그대로인 목록·길 자료는 정적 파일로도 싣고, 정적 파일이 먼저 답한다. [싣는 파일](cloudflare/keep.mjs) R2에도 같은 파일을 두어, 배포 전에 연 페이지가 부르는 옛 묶음은 R2에서 보낸다 |
 | 사진 저장 | Vercel Blob 비공개 | R2 바인딩 `PHOTOS`(버킷 `locationquest-evidence`). 버킷에 공개 주소를 열지 않는다. 이름은 Blob과 같은 `evidence/…`다 |
 | 사진 확인·미리보기 | sharp | Images 바인딩 `IMAGES`([사진 처리](src/shared/server/photo.mjs)). 무료 한도는 한 달 변환 5,000건이고 넘으면 과금 없이 오류(9422)로 답하며, 그 사진은 검사 대기로 남는다. 사진 한 장이 변환 2건을 쓴다 |
 | 방문자 화면과 조회 저장 | Vercel 캐시 | `AppServer`의 저장 공간([화면 저장](cloudflare/cache.mjs)). 30분이 지나면 그 요청에서 다시 만든다 |

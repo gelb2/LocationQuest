@@ -82,6 +82,7 @@ import { assembleCivicFronts, civicPlanSteps, civicPrints, civicSubjects, facedB
 import { assembleCrossings, crossingPrints, besideBridge, crossingSubjects, ownRail } from './crossings.js';
 import { assembleFootbridges } from './footbridges.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from './grounds.js';
+import * as parks from './namsan-parks.js';
 import { assemblePocketParks, inPocket, pocketFloors, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from './pocket-parks.js';
 import { partsMaterial } from './parts.js';
 import { preparePlanters } from './scenery.js';
@@ -905,8 +906,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
     ], near = [
       function* (group) {
-        let parks;
-        if (grounds.some(p => p.localPark)) yield import('./namsan-parks.js').then(module => { parks = module; }, error => modelFailed(tile, error));
         const sheet = new PrintSheet(), shared = { parks, tactile: tactilePrints(sheet), pictures: stopPrints(sheet, stops, bandOf, city?.fullName), signs: civicPrints(sheet, fronts), boards: oldTown && oldTown.hanokPrints(sheet, halls), places: groundsPrints(sheet, grounds, parks), bridges: crossingPrints(sheet, data), pockets: pocketPrints(sheet, pockets), gonjiam: gonjiam && gonjiam.gonjiamPrints(sheet) };
         const seoulBoards = seoul?.seoulPrints(sheet, landmarksHere);
         yield;
