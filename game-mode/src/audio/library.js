@@ -315,6 +315,12 @@ export class SoundLibrary {
     for (const src of this._effects) this._stopNow(src);
   }
 
+  /** 장치를 바꾸기 전에 반복음까지 남은 파일 재생원을 모두 거둔다. */
+  dropSources() {
+    for (const slot of this.owner.polyphony?.slots ?? []) if (slot.source && !slot.synth) this._stopNow(slot.source);
+    this.stopEffects();
+  }
+
   /** 순위가 더 낮은 소리의 꼬리를 줄여 자리를 만든다. 순위 1은 우리 전차의 무기와 큰 폭발이라 적의 소리가 먼저 빠진다.
    *  EVERY_SHOT은 밀어낼 소리가 없으면 같은 이름의 앞 소리를 줄이고, 다른 소리는 자기 앞 소리를 자르지 않는다. */
   _makeRoom(name, def) {
@@ -398,6 +404,8 @@ export class SoundLibrary {
         src.stop(ctx.currentTime + duration * 5);
       } catch { this._stopNow(src); }
     };
-    return { src, buffer: buf, set, place, stop };
+    /** 끝났거나 거둔 반복음이다. */
+    const ended = () => !src.onended;
+    return { src, buffer: buf, set, place, stop, ended };
   }
 }

@@ -19,7 +19,8 @@ export function transitAudio(library) {
         if (!wet) pause();
         library.play(wet ? 'WaterEnter' : 'WaterExit');
       }
-      if (wet && !loop) loop = library.loop('WaterWade');
+      // 소리 장치를 새로 만들면 걸어 둔 반복음이 거둬진다.
+      if (wet && (!loop || loop.ended?.())) loop = library.loop('WaterWade');
     },
     /** 호위전차가 물에 들고 나는 소리. 파일의 소리를 그 자리에서 한 번 낸다. */
     splash(inWater, at) { splashAt.at = at; library.play(inWater ? 'WaterEnter' : 'WaterExit', splashAt); },

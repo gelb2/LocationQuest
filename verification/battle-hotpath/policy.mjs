@@ -170,6 +170,8 @@ export function classify(row) {
   if (op === 'context') return file === 'audio/context' && ['gameAudioContext', 'musicAudioContext'].includes(path) ? '단일 장치' : '위반';
   if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
+    // 되살리지 못한 효과음 장치를 새로 만들며 앞 장치를 닫는다. 장치는 하나만 남는다.
+    if (file === 'audio/context' && path === 'replace' && target.replaceAll('?', '') === 'old') return '단일 장치';
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
     // 전투와 무장고의 준비를 마치고 걷는 로딩 막이다.
     if (/^battle\/on-(?:map|page)\//.test(file) && ['cover', 'waiting'].includes(target)) return '화면·파일 종료';
