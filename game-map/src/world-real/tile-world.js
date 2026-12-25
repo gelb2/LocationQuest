@@ -19,11 +19,7 @@ import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
-import { undersides, withViaducts } from '../mapped/viaducts.js';
-import { withTunnels } from '../mapped/tunnel-mouths.js';
-import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
-import { withBridges } from '../mapped/bridge-grade.js';
-import { withRoadPaving } from '../mapped/road-paving.js';
+import { undersides } from '../mapped/viaducts.js';
 import { gwangjuRoofCapacity, makeRoofProps, roofLists } from './roof-props.js';
 import { buildingDetailSteps, roofSkylineSteps, skylineNear } from './building-details.js';
 import { groundFloorSteps } from './ground-floor.js';
@@ -32,8 +28,7 @@ import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
-import { namsanTowerFrom, prepareNamsanBuildings } from './buildings.js';
-import { buildingSettingsSteps, emptySettings, loadBuildingSettings, markRidges, partsHash, publishedBuildingTiles, publishedSettings, withEdits } from '../mapped/building-settings.js';
+import { emptySettings, loadBuildingSettings, partsHash, publishedBuildingTiles, publishedSettings } from '../mapped/building-settings.js';
 import { signOf } from './factory/baked.js';
 import { openTileModels } from './tile-models.js';
 import { smallParts } from './small-attributes.js';
@@ -118,6 +113,7 @@ import { ownModels } from './street-buildings/own-models.js';
 import { namsanTowerSteps, namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
 import { modelledIds, tileModules } from './tile-modules.js';
+import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
@@ -560,30 +556,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function* prepare(tile) {
     const { data, slot } = tile;
     tile.use = makeBuildingUse(tile.id);
-    if (seoulCity) {
-      // What the viaducts carry is taken off the ground before anything reads the streets (tools/geography/viaducts.py).
-      const viaducts = bridgeFiles.loadViaducts(tile.id);
-      if (viaducts) withViaducts(data, viaducts);
-      data.tunnels = true;
-      data.tunnelPaving = bridgeFiles.loadTunnelPaving(tile.id);
-      data.tunnelRecords = bridgeFiles.loadTunnelRecords(tile.id);
-      withTunnels(data, data.tunnelPaving, data.tunnelRecords);
-      data.lanePaving = lanePavingOf(tile.id);
-      withLanePaving(data, data.lanePaving);
-      data.settledBridges = bridgeFiles.loadBridges(tile.id);
-      withBridges(data, data.settledBridges);
-      data.roadPaving = bridgeFiles.loadRoadPaving(tile.id);
-      withRoadPaving(data, data.roadPaving);
-      // The tiles around the summit tower keep the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.
-      // The first screen opens on Yongsan and moves here without opening the map again, so the tile decides and not the region the map opened on.
-      if (seoulCity) {
-        data.manifest.namsanTower = namsanTowerFrom(data.manifest, index.grid, towerSite);
-        if (data.manifest.namsanTower) { yield; prepareNamsanBuildings(data); }
-      }
-      tile.entries = withEdits(tile.entries, drafts.of(tile.id));
-      yield* buildingSettingsSteps(data, tile.entries);
-      if (Object.keys(tile.entries).length) markRidges(data);
-    }
+    if (seoulCity) yield* tileRecordSteps(tile, { files: bridgeFiles, grid: index.grid, draft: () => drafts.of(tile.id) });
     if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
     const { plain, terminal, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
     // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
