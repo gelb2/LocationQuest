@@ -56,7 +56,7 @@ export function scenes() {
       ground.update(camera, new T.Vector3(...target), { inner: 800, outer: 4000, cells: 0b0111001110011100000000000, corner: [-2400, -2400], size: 960, shown: true, ...more });
       mark(step);
     };
-    ground.light({ glow: .5, sky: { lift: .2 } }); mark('불빛');
+    ground.light({ glow: .5, sun: { position: [2, 5, 3], color: '#ffe0b0' }, sky: { lift: .2, gradient: ['#4070b0', '#90b0d0', '#d0dce4'] }, fog: '#c0ccd4', water: '#1c4a5c', waterDusk: .3 }); mark('불빛');
     see('숨김', [0, 200, 400], [0, 0, 0], { shown: false });
     see('능선만', [0, 200, 400], [30, 0, -60], { shown: false, ridges: 900 });
     see('처음', [0, 200, 400], [0, 0, 0]);

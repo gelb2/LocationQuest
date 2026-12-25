@@ -17,7 +17,7 @@ import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
 import { bankJoinSteps } from './bank-join.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
-import { drivingLines } from '../mapped/bridge-details.js';
+import { clearDecks, deckUndersides, drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides, withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
@@ -54,7 +54,7 @@ import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { stepOn } from './steps.js';
 import { flightLead, flightPeriod, flightTiles, landingArea, landingTiles, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farShown, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farShown, farTasks, fetchTileInputs, flightSpare, gapEnd, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -859,8 +859,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         for (const { item, made } of tile.partModels) for (const tree of made.trees ?? []) rows.push({ ...tree, y: tree.y + item.baseY });
         // The trees of the hill do not stand in the cutting under the earth of a tunnel mouth.
         if (approach.cut) for (let at = rows.length; at--;) if (approach.cut(rows[at].x, rows[at].z)) rows.splice(at, 1);
-        // No crown grows through a viaduct.
-        for (let at = rows.length; at--;) { const row = rows[at], under = deckOver(row.x, row.z); if (under !== undefined && under < row.y + row.height + .4) rows.splice(at, 1); }
+        // No crown grows through a viaduct or a bridge.
+        clearDecks(rows, deckOver, deckUndersides(data.mobility.bridges));
         shadeRows(rows, relief);
         yield;
         // The worker's list of woods is planted now; only the rows stay.
@@ -1319,22 +1319,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
 
   /** A cell replaces both the far ground and its boxes on the frame its own surface is visible.
-   * `filled` also counts squares outside the city. Flights keep their separate warm-up. */
-  const cellView = { cells: 0, filled: 0, corner: [0, 0], missing: false };
-  function builtCells(target, flight = false) {
+   * Squares outside the city never have one, so the far ground stays there. Flights keep their separate warm-up. */
+  const cellView = { cells: 0, corner: [0, 0], missing: false };
+  let cellFlight = false;
+  const cellStands = (x, z) => coversFar(tiles.get(frame.at(x, z)), cellFlight);
+  function builtCells(target, end, flight = false) {
     const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
     corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
-    let cells = 0, filled = 0, missing = false;
-    for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
-      const id = frame.at(corner[0] + (column + .5) * frame.size, corner[1] + (row + .5) * frame.size), bit = 1 << (row * 5 + column);
-      const tile = tiles.get(id);
-      const visible = coversFar(tile, flight);
-      if (visible) { cells |= bit; filled |= bit; }
-      else if (!index.tiles[id]) filled |= bit;
-      else if (Math.hypot(Math.max(0, Math.abs(corner[0] + (column + .5) * frame.size - target.x) - half), Math.max(0, Math.abs(corner[1] + (row + .5) * frame.size - target.z) - half)) < reachNow) missing = true;
-    }
-    cellView.cells = cells; cellView.filled = filled; cellView.missing = missing;
-    return cellView;
+    cellFlight = flight;
+    return farCells(cellView, target, frame.size, end, cellStands);
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
@@ -1705,7 +1698,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         flightFocus = focus;
         flightLanding = landing;
         flightCellsDirty = false;
-        const { cells, corner } = builtCells(target, true);
+        const { cells, corner } = builtCells(target, flightReach, true);
         flightView.cells = cells;
         flightView.corner = corner;
       }
@@ -1762,9 +1755,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       queuePieces();
       fines.refine(camera, target, makingNear, lastStep);
       if (!board) {
-        const end = reachAt(target, Boolean(far)), { cells, filled, corner, missing } = builtCells(target);
+        const end = reachAt(target, Boolean(far)), { cells, corner, missing } = builtCells(target, gapEnd(end, touch, fighting));
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
-        // and the far ground fills the tiles near the aim that are not built yet.
+        // and the far ground fills every place before the end where no tile stands. Touch devices build tiles only part of the way there.
         if (missing) farSeen = seconds;
         const shown = farShown({ far, above, missing, battle: battleView, since: seconds - farSeen }), drawn = shown && above ? longest : end;
         reach.aim(target, drawn);
@@ -1785,11 +1778,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else if (far.cropped && !above) fetchFar(target.clone());
           else if (far.opening && namsanViewRadius(camera, target) > far.opening.radius - 120) fetchFar(target.clone(), true);
         }
-        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells: above ? cells : filled, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
+        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
-          landmarksFar.update(target, drawn, above ? 6500 : end, above ? cells : filled, corner, frame.size, shown);
+          landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);
         }
         film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
       }

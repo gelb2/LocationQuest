@@ -1,7 +1,7 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 // 길의 점이 어느 바닥에 있는지를 묻는 한 곳이다. 바닥은 땅이거나 상판이고, 상판이면 그 높이를 적는다.
-// `levels(x, z)` 는 그 자리의 바닥 `{ y, floor }` 를 상판부터 적고 땅을 맨 뒤에 둔다. 상판과 땅이 3m보다 가까우면 상판만 있다(road-height.js와 같다).
-import { wayHeights } from './road-height.js';
+// `levels(x, z)` 는 그 자리의 바닥 `{ y, floor }` 를 상판부터 적고 땅을 맨 뒤에 둔다. 상판과 땅이 2.8m보다 가까우면 상판만 있다(road-height.js와 같다).
+import { clear, wayHeights } from './road-height.js';
 import { boxIndex, boxOf } from './area-index.js';
 import { edgeDistance } from './bridge-grade.js';
 import { containsPoint } from './polygon-coverage.js';
@@ -9,7 +9,7 @@ import { sections } from './viaducts.js';
 
 const middle = ({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2];
 
-const clear = 3, cell = 6, margin = 22; // 상판과 땅의 최소 틈, 땅을 재는 칸과 둘레(m).
+const cell = 6, margin = 22; // 땅을 재는 칸과 둘레(m).
 const step = 1, along = 4, hole = 4, rise = 1.5; // 거리로 짐작해 잇는 자리에서 전차가 넘는 틈과 턱(m).
 /** 땅의 표시. */
 export const land = undefined;

@@ -102,7 +102,8 @@ for (const city of ['gwangju', 'seoul']) {
     // 상판의 끝점은 상판 가장자리에 있다. 정리한 상판의 높이를 함께 적어 밑의 땅으로 잡히지 않게 한다.
     const topOf = new Map(scene.mobility.bridges.map(({ id, deckY }) => [id, deckY])), onDeck = deck => line => line.filter((point, i) => i && i < line.length - 1 || containsPoint(deck, point) || edgeDistance(deck, ...point) < 2).map(([x, z]) => topOf.has(deck.id) ? [x, z, topOf.get(deck.id)] : [x, z]);
     const lines = decks.map(deck => ({ deck, line: onDeck(deck)(deck.endpoints ?? deckLine(deck)) })).filter(({ line }) => line.length > 1);
-    const streets = [...groundRoads(roads, made).filter(r => keep(r) || intoSinchon(r)), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
+    // 한강 둔치에서 되살린 길(han_banks.py의 ~bank)은 그리기만 한다. 넣으면 물가에서 끊긴 길 끝을 잇던 자리가 사라져 강남→이태원이 454m 돈다.
+    const streets = [...groundRoads(roads, made).filter(r => (keep(r) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
     const net = walkingNetwork({ roads: streets, bridges: decks.map(deck => deck.endpoints ? { ...deck, endpoints: onDeck(deck)(deck.endpoints) } : deck), levels });
     for (const { line } of lines) for (const tip of [line[0], line.at(-1)]) leadOff(net, tip, levels, (x, z) => waterAt(x, z) || houseAt(x, z));
     partFloors(net, floorsAt, underDeck);
