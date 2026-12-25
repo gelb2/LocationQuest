@@ -6,18 +6,19 @@ const metal = { rough: .42, metal: .45 };
 const rect = (u0, u1, y0, y1, w) => [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]];
 const steps = (a, b, size) => { const n = Math.max(1, Math.round((b - a) / size)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 
-/** 밤에 불이 켜진 방의 비율. 일반 건물의 벽(../facade-skin.js의 roomNight·curtainNight)과 같다. */
-export const nightRooms = { window: .48, glass: .4 };
+/** 밤에 불이 켜진 방의 비율. window와 glass는 일반 건물의 벽(../facade-skin.js의 roomNight·curtainNight)과 같고, quiet는 밤에 비는 건물이다. */
+export const nightRooms = { window: .48, glass: .4, quiet: .06 };
 /** 방 하나의 불빛. roll은 0~1의 제비이고, 켜진 방의 밝기는 네 단계다. 꺼진 방은 꺼진 유리의 값을 그대로 쓴다. */
 export function roomGlow(rooms, roll, dark = -.12) {
   const share = nightRooms[rooms]; if (roll >= share) return dark;
+  if (rooms === 'quiet') return -.9;
   const step = Math.floor(roll / share * 4) / 3;
   return -Math.round((rooms === 'glass' ? .42 * (.6 + .28 * step) : .53 * (.35 + .75 * step)) * 1000) / 1000;
 }
 
 // 판유리는 한 장씩 조금 다르게 서 있어 비치는 하늘이 칸마다 다르다.
 const warp = (u0, u1, y0, y1, w, by, rand) => { const a = (rand() - .5) * by, b = (rand() - .5) * by; return [[u0, y0, w + a + b], [u1, y0, w - a + b], [u1, y1, w - a - b], [u0, y1, w + a - b]]; };
-/** 유리 칸마다 색이 조금씩 다르고 세로·가로 틀이 그 앞에 선다. tones = 유리색 목록, bay·row = 칸의 폭과 높이. blank(u, y)가 참이면 그 칸은 비운다. rooms('window' 또는 'glass')를 적으면 폭 3.6 m, 높이 한 층의 방마다 함께 켜고 끄며, night는 방마다 뽑는 제비다. */
+/** 유리 칸마다 색이 조금씩 다르고 세로·가로 틀이 그 앞에 선다. tones = 유리색 목록, bay·row = 칸의 폭과 높이. blank(u, y)가 참이면 그 칸은 비운다. rooms(nightRooms의 이름)를 적으면 폭 3.6 m, 높이 한 층의 방마다 함께 켜고 끄며, night는 방마다 뽑는 제비다. */
 export function curtain(m, f, u0, u1, y0, y1, w, { bay = 1.5, row = 2.2, tones, frame = '#a9b8b4', line = .07, proud = .06, seed = 1, finish = { rough: .14, metal: .28, glow: -.12 }, lit = 0, blind = 0, warped = 0, floor = 0, slab = '#a9c9c3', rooms, night }) {
   const rand = seeded(Math.abs(Math.round(seed * 97)) + 3), us = steps(u0, u1, m.fine ? bay : bay * 6), ys = steps(y0, y1, m.fine ? row : row * 3);
   const across = Math.max(1, Math.round(3.6 / (us[1] - us[0]))), up = Math.max(1, Math.round(3.4 / (ys[1] - ys[0]))), rolls = [];

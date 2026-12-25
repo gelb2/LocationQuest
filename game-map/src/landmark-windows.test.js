@@ -38,10 +38,16 @@ function night({ parts }) {
 }
 
 test('전용 모형의 창도 밤에 일반 건물과 같은 비율로 켜진다: 창 48%, 유리벽 40%', () => {
-  const tower = (type, window, size) => landmark(lib, { args: { type, name: '시험', facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring: ring.map(([x, z]) => [x * size, z * size]), height: 60, floors: 16 } });
+  const tower = (type, window, size, name = '시험') => landmark(lib, { args: { type, name, facing: 180, seed: 5, skin: { finish: 'stone', wall: '#a7a59f', trim: '#8b8983', frame: '#33393b', window } }, building: { ring: ring.map(([x, z]) => [x * size, z * size]), height: 60, floors: 16 } });
   // 창이 적은 건물은 벽에 구멍을 내고(pierced), 많은 건물은 유리를 벽에 붙인다(storey). 두 길을 모두 본다.
-  for (const [type, window, share] of [['university', 'pair', .48], ['university', 'curtain', .4], ['office', 'grid', .4], ['hospital', 'ribbon', .48]]) for (const size of [.25, 1]) {
+  for (const [type, window, share] of [['university', 'pair', .48], ['retail', 'curtain', .4], ['office', 'grid', .4], ['hospital', 'ribbon', .48]]) for (const size of [.25, 1]) {
     const [lit, all] = night(tower(type, window, size));
     assert.ok(Math.abs(lit / all - share) < .11, `${type} ${window} ${size}: 켜진 유리 ${(lit / all * 100).toFixed(1)}%`);
   }
+  // 밤에 비는 건물은 6%만 켠다.
+  for (const [type, window, name] of [['church', 'pair', '시험'], ['culture', 'lattice', '경복궁 근정전'], ['culture', 'pair', '서울역사박물관'], ['house', 'pair', '창덕궁 돈화문']]) {
+    const [lit, all] = night(tower(type, window, 1, name));
+    assert.ok(lit / all < .12, `${name} ${type}: 켜진 유리 ${(lit / all * 100).toFixed(1)}%`);
+  }
+  const [lit, all] = night(tower('culture', 'pair', 1, '100주년 기념관')); assert.ok(lit / all > .3, `강의동 ${(lit / all * 100).toFixed(1)}%`);
 });
