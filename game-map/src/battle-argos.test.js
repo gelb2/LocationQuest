@@ -3,17 +3,19 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { registerHooks } from 'node:module';
 import rules from './battle/argos/rules.json' with { type: 'json' };
-import { createArgos, places, readArgos } from './battle/argos/state.js';
+import { readArgos } from './battle/argos/saved.js';
+import { createArgos } from './battle/argos/state.js';
+import { places } from './battle/argos/tables.js';
 import { journal } from './battle/argos/journal.js';
-import { holdTicker, seatBubble, slots } from './battle/argos/talk-bubble.js';
+import { asideWidth, holdTicker, seatAside, seatBubble, slots } from './battle/argos/talk-bubble.js';
 import { layPages, layTalk, signal, splitTalk, talkScore, talkTime, talkTrack, mind } from './battle/argos/talk.js';
 import { argosDistrict, startCoordinates } from './battle/argos/districts.js';
 import { tileFrame } from './mapped/tile-index.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
 import original from './battle/argos/original/argos-log.json' with { type: 'json' };
 import { argosCopy } from './battle/copy/argos.js';
-import { fill } from './battle/copy/index.js';
-import { isOwn } from './battle/copy/own.js';
+import { fill } from './shared/copy/index.js';
+import { isOwn } from './shared/copy/own.js';
 import { loadTickerCopy } from './battle/copy/ticker.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 
@@ -204,7 +206,7 @@ test('스무 줄은 원문 그대로이고 네 언어의 길이가 같으며, �
   const source = readFileSync(new URL('./battle/argos/original/argos-replies-20.txt', import.meta.url), 'utf8');
   const expected = new Function('own', `return [${source}]`)(text => text);
   for (const tongue of ['ko', 'en', 'ja', 'de']) {
-    const { argos } = await import(`./battle/copy/${tongue}.js`);
+    const { argos } = await import(`./shared/copy/${tongue}.js`);
     assert.equal(argos.replies.length, 20, tongue);
     if (tongue === 'ko') assert.deepEqual(argos.replies, expected);
   }
@@ -346,7 +348,7 @@ async function mountBroadcast(t) {
   const { storage } = fixture(), events = new EventTarget(), nodes = new Map();
   globalThis.window = Object.assign(events, { localStorage: storage, history: {} });
   globalThis.addEventListener = events.addEventListener.bind(events);
-  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   globalThis.removeEventListener = events.removeEventListener.bind(events);
   globalThis.matchMedia = () => ({ matches: false });
   globalThis.document = Object.assign(new EventTarget(), {
@@ -796,7 +798,7 @@ test('말풍선 앞에 전파가 한 칸씩 찼다가 줄고, 재수신을 알�
 
 test('네 언어의 장소·이동 기록은 빈 장 없이 원문을 모두 말풍선에 담는다', async () => {
   for (const tongue of ['ko', 'en', 'ja', 'de']) {
-    const { argos } = await import(`./battle/copy/${tongue}.js`);
+    const { argos } = await import(`./shared/copy/${tongue}.js`);
     assert.ok(argos.signal.length > 5);
     for (const lines of [...Object.values(argos.places), ...Object.values(argos.memories), argos.water.river, argos.water.bridge, argos.empty, argos.early, argos.visits[0]]) {
       const pages = layPages(lines, argos.who), bare = said => said.replace(/\s+/g, ''), text = bare(pages.map(page => page.line.text).join(''));
@@ -855,6 +857,32 @@ test('말풍선이 떠 있는 동안 티커가 길어지거나 닫혀도 자리�
   assert.equal(seat(0), start + 30);
   assert.equal(seat(0, true), start, '다음 말풍선은 두 줄 자리에서 시작한다');
   assert.equal(holdTicker({ ...none }, none, 45, true).bottom, 0, '티커가 한 번도 뜨지 않았다');
+});
+
+test('휴대폰의 말풍선은 전차 왼쪽에 서서 전차를 덮지 않고, 티커가 길어지거나 닫혀도 움직이지 않으며, 꼬리는 포탑을 가리킨다', () => {
+  // 갤럭시 가로 755x297 에서 잰 값이다. 전차가 도는 동안 꼭대기의 점은 352~404px, 왼쪽 끝은 255~312px 이다.
+  const none = { left: 0, right: 0, top: 0, bottom: 0 }, ticker = { left: 258, right: 617, top: 10, bottom: 55 };
+  const blocks = { ticker, feeds: { left: 679, top: 12, right: 743, bottom: 148 }, log: { left: 12, top: 10, right: 246, bottom: 66 }, fire: { left: 559, top: 149, right: 743, bottom: 279 }, panel: none,
+    breach: { left: 12, top: 122, right: 72, bottom: 182 }, gauge: { left: 12, top: 168, right: 92, bottom: 182 }, mode: { left: 184, top: 70, right: 228, bottom: 114 }, stick: { left: 12, top: 189, right: 102, bottom: 279 } };
+  const width = asideWidth(755, 297, blocks);
+  assert.ok(width >= 150 && width <= 160, String(width));
+  for (const [x, edge] of [[352, 255], [404, 312]]) {
+    const seat = {};
+    assert.ok(seatAside(seat, x, 57, 10.8, width, 150, 755, 297, blocks));
+    assert.ok(seat.left + width <= edge + 1, `전차 왼쪽 끝 ${edge} 말풍선 오른쪽 끝 ${seat.left + width}`);
+    assert.ok(seat.left > blocks.gauge.right && seat.top > blocks.mode.bottom && seat.top + 150 <= 297 - 4, JSON.stringify(seat));
+    assert.equal(seat.side, 'left');
+    assert.equal(seat.top + seat.tail, Math.round(57 + 7.5 * 10.8), '꼬리의 높이');
+    for (const bottom of [0, 40, 114, 174]) {
+      const now = {};
+      seatAside(now, x, 57, 10.8, width, 150, 755, 297, { ...blocks, ticker: { ...ticker, bottom } });
+      assert.deepEqual(now, seat, `티커 아래 끝 ${bottom}`);
+    }
+  }
+  // 타격 단추를 펴거나 낮은 화면에서 플레이어를 펴면 옆자리가 없어 전차 위로 돌아간다.
+  assert.equal(asideWidth(755, 297, { ...blocks, breach: { ...blocks.breach, right: 258 } }), 0);
+  assert.equal(seatAside({}, 380, 57, 10.8, width, 150, 755, 297, { ...blocks, breach: { ...blocks.breach, right: 258 } }), false);
+  assert.equal(asideWidth(755, 297, { ...blocks, panel: { left: 183, right: 487, top: 183, bottom: 289 } }), 0);
 });
 
 test('2단계 해설은 지나가며 기록한 곳을 더해 셋째 장소에서 나온다', () => {
@@ -928,7 +956,7 @@ test('움직임 줄이기에서는 찍지 않고 한 장을 바로 보인다', (
 
 test('네 언어의 혼잣말 갈래는 같은 자리에 있고, 한 장의 줄과 진행 표시는 잡아 둔 자리를 넘지 않는다', async () => {
   const packs = {};
-  for (const tongue of ['ko', 'en', 'ja', 'de']) packs[tongue] = (await import(`./battle/copy/${tongue}.js`)).argos;
+  for (const tongue of ['ko', 'en', 'ja', 'de']) packs[tongue] = (await import(`./shared/copy/${tongue}.js`)).argos;
   const marks = value => typeof value === 'string' ? isOwn(value) : Object.values(value).map(marks);
   const bundles = pack => [pack.places, pack.memories, pack.water, pack.empty, pack.early, pack.visits, pack.replies, pack.recon, pack.radio.NEWS_CBC_NORTH_AMERICA.interrupt, pack.radio.STAGE_2.log, pack.lines.start];
   const picked = JSON.stringify(marks(bundles(packs.ko)));
@@ -964,7 +992,7 @@ test('말풍선은 편 음악 플레이어·시계 위로, 위가 좁으면 왼�
 });
 
 test('한국어는 낱말 안을 이음 글자로 묶고, 찍는 중에 나뉜 낱말도 이으며, 글자는 바꾸지 않는다', async () => {
-  const { bindRest, bindWords, joiner } = await import('./battle/copy/bind.js');
+  const { bindRest, bindWords, joiner } = await import('./shared/copy/bind.js');
   const text = '단가 4,500원 (경과)', plain = each => each.replaceAll(joiner, '');
   assert.equal(bindWords(text), ['단가', '4,500원', '(경과)'].map(word => [...word].join(joiner)).join(' '));
   for (let at = 0; at <= text.length; at++) {

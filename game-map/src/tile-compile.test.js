@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { unitLayer } from './battle/host.js';
-import { compileTileScene, flightDrawables } from './world-real/tile-world.js';
+import { unitLayer } from './shared/unit-layers.js';
+import { compileTileScene, flightDrawables } from './world-real/tile-warm.js';
 
 test('전투 카메라로 포탑의 빛 번짐도 그려 두고 비행 카메라와 다른 층은 건드리지 않는다', () => {
   const tank = new THREE.Group(), camera = new THREE.PerspectiveCamera();
@@ -80,4 +80,16 @@ test('컴파일 거절 뒤에도 장면의 순회와 계층과 카메라를 보�
   assert.equal(battle.children[0], hidden);
   assert.equal(battle.visible, false);
   assert.equal(camera.layers.isEnabled(unitLayer), false);
+});
+
+test('모형이 아직 없는 소품은 전투와 비행 어느 준비에서도 컴파일하지 않는다', async () => {
+  const { scene, camera, renderer, city, detail } = sample();
+  city.userData.make = detail.userData.make = () => new THREE.BoxGeometry();
+  detail.geometry = new THREE.BoxGeometry();
+  for (const userData of [{}, { seoulFlight: true }]) {
+    camera.userData = userData;
+    const made = await compileTileScene(renderer, scene, camera);
+    assert.ok(!made.includes(city));
+    assert.ok(made.includes(detail));
+  }
 });

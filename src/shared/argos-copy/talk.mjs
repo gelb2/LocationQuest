@@ -1,6 +1,6 @@
 // 정본: [말풍선·로그 문구](../../../game-mode/README.md#말풍선로그-문구) · [운영 API](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
 // 말풍선, 왼쪽 로그, 브리치, 결산 판의 문구를 운영 화면과 서버가 함께 검사하는 자리. 게임은 내보낸 자료를 game-map/src/battle/copy/talks.js 로 읽는다.
-import { boolean, csvLines, csvRows, isObject, languageLabel, languages } from './contract.mjs'
+import { boolean, csvLines, csvRows, fits, isObject, languageLabel, languages, tooLong } from './contract.mjs'
 import table from './talk-slots.json' with { type: 'json' }
 
 /** 자리의 이름, 묶음, 모양, 채워 넣는 자리와 문구 하나에 딸린 티커의 짝(`pairs`). scripts/argos-copy-defaults.mjs 가 게임의 표에서 만든다. */
@@ -34,7 +34,18 @@ export function fullTalk(fallback, content) {
 
 const says = ({ text, label }, lang) => [label?.[lang], text[lang]].filter(Boolean).join(' ')
 
-function checkBlocks(blocks, slot, fallback) {
+const isTitle = text => text.startsWith('[') || /^>\s*\[[^\]]*\]$/u.test(text)
+/** 이 줄이 화면에 들어가는 글자 수. 여러 장으로 나뉘는 말풍선 본문과 밀어 보는 결산 판에는 없다. */
+export function lineRoom(slot, kind, text, lang) {
+  if (slot.shape === 'name') return fits.name
+  if (kind === 'talk' || (slot.where === 'bubble' && isTitle(text))) return fits.title[lang]
+  if (slot.where === 'radio') return fits.ticker[lang]
+  if (slot.where === 'log') return fits.log[lang]
+  // 다시 받는 알림은 대화 앞에 한 장으로만 뜬다.
+  return slot.key === 'signal' ? Math.floor(pageRoom(lang, true) * wholeRooms) : undefined
+}
+
+function checkBlocks(blocks, slot, fallback, current) {
   const errors = [], allowed = shapes[slot.shape]
   if (blocks.length > talkLimits.blocks) return [`한 벌에 ${talkLimits.blocks}줄까지 적는다`]
   if (single(slot.shape) && blocks.length > 1) errors.push('이 자리는 한 줄만 적는다')
@@ -55,6 +66,10 @@ function checkBlocks(blocks, slot, fallback) {
     for (const [i, block] of blocks.entries()) {
       const at = `${name} ${i + 1}번째 줄`, able = spoken.has(block.kind) || block.kind === 'talk' ? [] : slot.tokens
       if (!block.text[lang]) errors.push(`${at}: 글이 비어 있다`)
+      else if (!current.blocks.some(kept => kept.text[lang] === block.text[lang])) {
+        const long = tooLong(block.text[lang], lineRoom(slot, block.kind, block.text[lang], lang))
+        if (long) errors.push(`${at}: ${long}`)
+      }
       if (labelled[block.kind] && !block.label?.[lang]) errors.push(`${at}: ${labelled[block.kind]} 칸이 비어 있다`)
       const all = says(block, lang)
       for (const token of tokens(all)) {
@@ -65,8 +80,7 @@ function checkBlocks(blocks, slot, fallback) {
     }
     for (const token of needed) if (!found.has(token)) errors.push(`${name}: 채워 넣는 자리 ${token} 빠짐`)
     if (slot.where !== 'bubble') continue
-    if (slot.whole && blocks.length > talkLimits.rows) errors.push(`${name}: 한 장에 담는 기록이라 ${talkLimits.rows}줄까지 적는다`)
-    const count = talkPages(blocks, lang, { whole: slot.whole, phone: true }).length
+    const count = talkPages(blocks, lang, { whole: slot.whole, phone: true, alone: slot.key === 'signal' }).length
     if (count > talkLimits.pages) errors.push(`${name}: 휴대폰에서 말풍선이 ${count}장이다. ${talkLimits.pages}장까지 적는다`)
   }
   return errors
@@ -86,7 +100,7 @@ function readBlocks(value, errors) {
         if (said === undefined || said === null) continue
         if (typeof said !== 'string') { errors.push(`${languageLabel[lang]} ${at}: 글자를 적는다`); continue }
         const text = said.trimEnd()
-        if (text.length > talkLimits[name]) errors.push(`${languageLabel[lang]} ${at}: ${talkLimits[name]}자까지 적는다`)
+        if (text.length > talkLimits[name]) errors.push(`${languageLabel[lang]} ${at}: ${tooLong(text, talkLimits[name])}`)
         else if (/[\u0000-\u001f\u007f]/u.test(text)) errors.push(`${languageLabel[lang]} ${at}: 줄바꿈이나 제어 문자를 뺀다`)
         else if (text.trim()) block[name][lang] = text
       }
@@ -125,7 +139,7 @@ export function applyTalk(current, row, fallback) {
   // 저장소 문구의 줄을 모두 지우면 그 자리를 비운 것이다. 되돌릴 때 볼 수 있게 줄은 저장소 것을 둔다.
   if (!errors.length && fallback && !item.blocks.length) { item.deleted = true; item.blocks = fallback.blocks.map(tidy) }
   if (slot.fixed && (item.deleted || !item.enabled)) errors.push('다른 문구 안에 들어가는 이름이라 고치기만 한다')
-  if (!errors.length && !item.deleted) errors.push(...checkBlocks(item.blocks, slot, fallback))
+  if (!errors.length && !item.deleted) errors.push(...checkBlocks(item.blocks, slot, fallback, current))
   if (!errors.length && new TextEncoder().encode(JSON.stringify(storedTalk(item, fallback))).length > talkLimits.bytes) errors.push('한 벌의 글이 너무 길다. 줄을 줄인다')
   return { item, errors: errors.slice(0, 20) }
 }
@@ -202,9 +216,47 @@ function splitLine(text, room) {
   cut ??= Math.floor(room)
   return [text.slice(0, cut).trimEnd(), ...splitLine(text.slice(cut).trimStart(), room)]
 }
+// 아래 티커 나누기도 게임의 argos/talk.js 와 같다. 어긋나면 game-map/src/battle-argos-pages.test.js 가 찾는다.
+/** 티커 한 장에 담는 줄 수. */
+export const tickerRows = 4
+// 티커를 끊을 자리: 문장 끝, 쉼표나 줄바꿈, 낱말 사이. 독일어의 '3. Dezember'처럼 숫자 뒤의 점은 문장 끝으로 보지 않는다.
+const tickerBreaks = [/(?:(?<!\d)\.|[!?。！？])['"”’)\]」』]*(?:\s+|$)|[。！？][」』]*/g, /[,;:、，](?:\s+|$)|、|\n\s*/g, /\s+/g]
+/** 티커의 글을 네 줄씩 나눈다. `lineOf(i)` 는 나누지 않고 폈을 때 i번째 글자가 놓인 줄이다. 글자는 바꾸지 않고, 나눈 자리의 띄어쓰기만 사라진다. */
+export function tickerPages(text, lineOf) {
+  const pages = [], stop = text.trimEnd().length
+  let from = text.length - text.trimStart().length
+  while (from < stop) {
+    const first = lineOf(from), within = end => lineOf(end - 1) - first < tickerRows
+    let cut = within(stop) ? stop : 0
+    for (const kind of tickerBreaks) {
+      if (cut) break
+      for (const found of text.matchAll(kind)) {
+        const at = found.index + found[0].length, end = text.slice(0, at).trimEnd().length
+        if (end <= from) continue
+        if (at >= stop || !within(end)) break
+        cut = at
+      }
+    }
+    // 끊을 자리가 없는 긴 낱말은 넷째 줄 끝에서 끊는다.
+    if (!cut) for (cut = from + 1; cut < stop && within(cut + 1);) cut++
+    pages.push(text.slice(from, cut).trimEnd())
+    from = cut + text.slice(cut).length - text.slice(cut).trimStart().length
+  }
+  return pages
+}
+/** 말풍선 한 장에 담는 글자 수. */
+const pageRoom = (lang, phone) => (phone ? 64 : 110) / (lang === 'en' || lang === 'de' ? 0.55 : 1)
+/** 한 장에 모두 담는 벌은 휴대폰 밖에서 이만큼까지 한 장이다. 넘으면 다른 벌처럼 나눈다. */
+const wholeRooms = 4
 /** 말풍선의 장: 제목, 말하는 이, 줄과 그 줄이 혼잣말인지. */
-export function talkPages(blocks, lang, { whole = false, phone = false } = {}) {
-  const room = (phone ? 64 : 110) / (lang === 'en' || lang === 'de' ? 0.55 : 1), pages = []
+export function talkPages(blocks, lang, { whole = false, phone = false, alone = false } = {}) {
+  const room = pageRoom(lang, phone), pages = []
+  // 휴대폰에서는 한 장짜리 벌도 나눈다. 다시 받는 알림(alone)은 어디서나 한 장이다.
+  whole &&= !phone || alone
+  if (whole) {
+    const said = blocks.filter(({ kind, text }) => (kind === 'line' || kind === 'own') && text[lang] && !isTitle(text[lang])).map(({ text }) => text[lang].replace(/^>/u, '').trim()).filter(Boolean)
+    whole = said.length <= talkLimits.rows && said.join('\n').length <= room * wholeRooms
+  }
   let title = '', talk = '', open
   for (const { kind, text: { [lang]: text }, label } of blocks) {
     if (!text) continue
@@ -215,7 +267,7 @@ export function talkPages(blocks, lang, { whole = false, phone = false } = {}) {
       open = undefined
       continue
     }
-    if (text.startsWith('[') || /^>\s*\[[^\]]*\]$/u.test(text)) { title = text.replace(/^>\s*/u, '').slice(1, -1); open = undefined; continue }
+    if (isTitle(text)) { title = text.replace(/^>\s*/u, '').slice(1, -1); open = undefined; continue }
     const said = text.replace(/^>/u, '').trim()
     if (!said) continue
     for (const part of whole ? [said] : splitLine(said, room)) {

@@ -1,7 +1,8 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
+import { copyDepth, depthOnly } from '../world-real/depth-target.js';
 import { unitWarm } from './unit-warm.js';
-import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, stillManyLayer } from './host.js';
+import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, stillManyLayer } from '../shared/unit-layers.js';
 
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
  * 그래서 탱크가 달려도 건물·나무의 그림자를 다시 그리지 않고, 지도의 모든 재질이 같은 그림자 맵 하나로 탱크 그림자를 받는다.
@@ -36,11 +37,11 @@ export function unitShadows(renderer, sun, units) {
       still.setSize(map.width, map.height);
       still.depthTexture.type = map.depthTexture.type;
       still.depthTexture.format = map.depthTexture.format;
-      renderer.initRenderTarget(still);
+      depthOnly(renderer, still);
       ready = true;
     }
     const target = renderer.getRenderTarget(), { autoClear } = renderer;
-    if (redrawn) renderer.copyTextureToTexture(map.depthTexture, still.depthTexture);
+    if (redrawn) copyDepth(renderer, map, still);
     frame.near = camera.near; frame.far = camera.far;
     frame.projectionMatrix.copy(camera.projectionMatrix);
     frame.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
@@ -55,7 +56,7 @@ export function unitShadows(renderer, sun, units) {
       waiting.length = 0;
     }
     if (redrawn) owed = false;
-    renderer.copyTextureToTexture(still.depthTexture, map.depthTexture);
+    copyDepth(renderer, still, map);
     renderer.setRenderTarget(map);
     put(moving);
     renderer.setRenderTarget(target);

@@ -4,11 +4,12 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { argosRun } from './battle/argos-run.js';
 import { euljiro, sillim } from './battle/argos-order.js';
-import { createArgos, places } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/state.js';
+import { places } from './battle/argos/tables.js';
 import { journal } from './battle/argos/journal.js';
 import { openBreach } from './battle/breach.js';
 import { recoveryStart } from './battle/recovery-start.js';
-import { battleStorage } from './battle/storage.js';
+import { battleStorage } from './shared/storage.js';
 
 const hook = registerHooks({
   resolve: (id, context, next) => id.endsWith('.css') ? { shortCircuit: true, url: 'data:text/javascript,' } : next(id, context),
@@ -29,7 +30,7 @@ function battle(t) {
   });
   const given = {
     window: Object.assign(page, { history: {} }), addEventListener: page.addEventListener.bind(page), removeEventListener() {},
-    matchMedia: () => ({ matches: false }), ResizeObserver: class { observe() {} disconnect() {} },
+    matchMedia: () => ({ matches: false }), ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
     document: Object.assign(new EventTarget(), { createElement: node, createElementNS: node, createTextNode: node, getElementById: node, querySelectorAll: () => [] }),
   };
   for (const [key, value] of Object.entries(given)) {

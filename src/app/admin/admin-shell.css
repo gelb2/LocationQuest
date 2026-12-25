@@ -418,7 +418,11 @@ dialog.admin-drawer::backdrop { background: color-mix(in srgb, var(--admin-ink) 
 .argos-log p { margin: 0; }
 .argos-newer { display: flex; flex-direction: column; align-items: start; gap: 6px; padding: 12px; border: 2px solid var(--admin-ink); border-radius: 8px; background: #fff; }
 .argos-newer p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.argos-errors { color: #8c2830; }
+.argos-errors, .argos-room[data-over] { color: #8c2830; }
+.argos-room { color: var(--admin-muted); font-size: 12px; }
+/* 줄 수를 세는 칸. 폭은 휴대폰 가운데 티커가 가장 좁은 912×420(양옆 안전 영역 68px)의 값이다. */
+.argos-phone { height: 0; overflow: hidden; visibility: hidden; }
+.argos-phone > p { width: 261px; margin: 0; font: 650 11px/14px system-ui, sans-serif; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; text-wrap: pretty; }
 .argos-history > li { padding-block: 8px; border-top: 1px solid var(--admin-soft-line); }
 .argos-history > li > * { display: block; margin: 0 0 4px; }
 .argos-history p { white-space: pre-wrap; overflow-wrap: anywhere; }

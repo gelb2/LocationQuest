@@ -1,6 +1,6 @@
 // 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
-import { language, letterPace, say } from '../copy/index.js';
-import { isOwn } from '../copy/own.js';
+import { language, letterPace, say } from '../../shared/copy/index.js';
+import { isOwn } from '../../shared/copy/own.js';
 
 const heading = /^>\s*\[?(?:CACHE_FRAGMENT|AUDIO_TRANSCRIPT)\b/;
 const spoken = /^>\s*(?:(USER|SYS)|\[(USER|면접관|화자 [A-Z])\])\s*:\s*(.*)$/;
@@ -42,7 +42,7 @@ export function layTalk(lines, who) {
 }
 
 // 휴대폰은 말풍선이 설 높이가 낮아 한 장에 덜 담는다.
-const sheet = { lines: 3, letters: 110, phone: 64 };
+const sheet = { lines: 3, letters: 110, phone: 64, whole: 4, rows: 8 };
 const onPhone = () => globalThis.document?.body?.dataset.device === 'phone';
 export const sheetRoom = (phone = onPhone()) => (phone ? sheet.phone : sheet.letters) / letterPace();
 // 끊을 자리: 문장 끝, 쉼표 뒤, 낱말 사이의 차례로 고른다.
@@ -63,16 +63,47 @@ export function splitLine(text, room) {
   cut ??= Math.floor(room);
   return [text.slice(0, cut).trimEnd(), ...splitLine(text.slice(cut).trimStart(), room)];
 }
+/** 티커 한 장에 담는 줄 수. */
+export const tickerRows = 4;
+// 티커를 끊을 자리: 문장 끝, 쉼표나 줄바꿈, 낱말 사이. 독일어의 '3. Dezember'처럼 숫자 뒤의 점은 문장 끝으로 보지 않는다.
+const tickerBreaks = [/(?:(?<!\d)\.|[!?。！？])['"”’)\]」』]*(?:\s+|$)|[。！？][」』]*/g, /[,;:、，](?:\s+|$)|、|\n\s*/g, /\s+/g];
+/** 티커의 글을 네 줄씩 나눈다. `lineOf(i)` 는 나누지 않고 폈을 때 i번째 글자가 놓인 줄이다. 글자는 바꾸지 않고, 나눈 자리의 띄어쓰기만 사라진다. */
+export function tickerPages(text, lineOf) {
+  const pages = [], stop = text.trimEnd().length;
+  let from = text.length - text.trimStart().length;
+  while (from < stop) {
+    const first = lineOf(from), within = end => lineOf(end - 1) - first < tickerRows;
+    let cut = within(stop) ? stop : 0;
+    for (const kind of tickerBreaks) {
+      if (cut) break;
+      for (const found of text.matchAll(kind)) {
+        const at = found.index + found[0].length, end = text.slice(0, at).trimEnd().length;
+        if (end <= from) continue;
+        if (at >= stop || !within(end)) break;
+        cut = at;
+      }
+    }
+    // 끊을 자리가 없는 긴 낱말은 넷째 줄 끝에서 끊는다.
+    if (!cut) for (cut = from + 1; cut < stop && within(cut + 1);) cut++;
+    pages.push(text.slice(from, cut).trimEnd());
+    from = cut + text.slice(cut).length - text.slice(cut).trimStart().length;
+  }
+  return pages;
+}
 // 머리말 자리: '[...]' 한 줄. 깨진 재진입 기록은 '>' 뒤에 온다.
 const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
 /** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
  * 로그 줄은 세 줄까지 한 장에 모으고, 한 장을 넘는 줄은 문장 끝에서 다음 장으로 넘긴다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
- * `whole` 인 벌은 휴대폰 밖에서는 길이와 상관없이 한 장이다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+ * `whole` 인 벌은 휴대폰 밖에서 여덟 줄과 네 장 몫의 글자까지 한 장이고, 넘으면 다른 벌처럼 나눈다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
 export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom(), phone = onPhone()) {
   // 휴대폰에서는 긴 말풍선이 전차를 덮는다. 한 장짜리 벌도 다른 기록처럼 나눈다.
-  const single = whole && !phone;
+  let single = whole && !phone;
   const pages = [];
   let title = '', open;
+  if (single) {
+    const said = lines.filter(line => typeof line === 'string' && !banner(line)).map(line => line.replace(/^>/, '').trim()).filter(Boolean);
+    single = said.length <= sheet.rows && said.join('\n').length <= room * sheet.whole;
+  }
   for (const line of lines) {
     if (typeof line !== 'string') {
       const [talk] = layTalk([line], who).talks;
@@ -87,9 +118,10 @@ export function layPages(lines, who, { whole, irregular, cursor } = {}, room = s
       if (open && (single || (open.count < sheet.lines && open.line.text.length + text.length < room))) { open.line.text += '\n' + text; open.line.own.push(isOwn(line)); open.count++; continue; }
       pages.push(open = { title: title || say('작전 로그'), count: 1, line: { who: '', tone: 'log', text, own: [isOwn(line)] } });
       if (irregular) open.line.irregular = true;
-      if (cursor) open.line.cursor = true;
     }
   }
+  // 깜박이는 밑줄은 끝 장에만 남는다.
+  if (cursor && open) open.line.cursor = true;
   return pages;
 }
 

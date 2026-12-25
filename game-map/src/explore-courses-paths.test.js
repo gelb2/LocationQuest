@@ -1,8 +1,10 @@
 // 정본: [서울 관광코스](../../QUEST-COURSE-CANON.md#서울-관광코스)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import saved from './explore/courses/courses.json' with { type: 'json' };
 import { frame, gridAround, makeCourse, sources } from '../tools/courses/build.mjs';
+import { linksFile, linksOf, linksText } from '../tools/courses/links.mjs';
 import { sceneOf } from '../tools/courses/scenes.mjs';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { cell, cost, paintGrid } from '../tools/courses/grid.mjs';
@@ -23,6 +25,22 @@ function inside([x, z]) {
 
 const beside = (grid, [x, z]) => [-cell, 0, cell].some(dx => [-cell, 0, cell].some(dz => { const value = grid.at(x + dx, z + dz); return value > 0 && value <= cost.surface; }));
 
+/** `line` 이 건물과 물을 지나지 않고, 길 밖과 차도를 20m 넘게 지나지 않는다. */
+function walked(grid, line, name) {
+  let off = 0, road = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), parts = Math.max(1, Math.ceil(length));
+    for (let part = 0; part < parts; part++) {
+      const spot = [0, 1].map(axis => a[axis] + (b[axis] - a[axis]) * (part + .5) / parts), passed = grid.at(...spot);
+      // 산책로는 한 칸 너비로 칠하므로 옆 칸이 길이면 길 위로 본다.
+      if (passed === cost.off && !beside(grid, spot)) off += length / parts;
+      if (passed === cost.road) road += length / parts;
+      if (!passed || passed === cost.off) assert.equal(inside(spot), undefined, name);
+    }
+  }
+  assert.ok(off <= 20 && road <= 20, `${name} 길 밖 ${off.toFixed()}m, 차도 ${road.toFixed()}m`);
+}
+
 for (const source of sources) test(`${source.title}: 저장된 목록과 같고, 장소와 걷는 길이 건물·물·차도 위에 있지 않다`, () => {
   const { course, grid } = makeCourse(source), point = ([lat, lon]) => frame.point(lon, lat);
   assert.deepEqual(course, saved.find(({ id }) => id === source.id));
@@ -31,21 +49,22 @@ for (const source of sources) test(`${source.title}: 저장된 목록과 같고,
     const here = point(at), value = grid.at(...here);
     assert.ok(value > 0 && value <= cost.surface, `${name} 자리의 값 ${value}`);
     assert.equal(inside(here), undefined, name);
-    let off = 0, road = 0;
-    const line = [...before ? [before] : [], ...path.map(point), here];
-    for (let i = 1; i < line.length; i++) {
-      const [a, b] = [line[i - 1], line[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), parts = Math.max(1, Math.ceil(length));
-      for (let part = 0; part < parts; part++) {
-        const spot = [0, 1].map(axis => a[axis] + (b[axis] - a[axis]) * (part + .5) / parts), passed = grid.at(...spot);
-        // 산책로는 한 칸 너비로 칠하므로 옆 칸이 길이면 길 위로 본다.
-        if (passed === cost.off && !beside(grid, spot)) off += length / parts;
-        if (passed === cost.road) road += length / parts;
-        if (!passed || passed === cost.off) assert.equal(inside(spot), undefined, name);
-      }
-    }
-    assert.ok(off <= 20 && road <= 20, `${name} 길 밖 ${off.toFixed()}m, 차도 ${road.toFixed()}m`);
+    walked(grid, [...before ? [before] : [], ...path.map(point), here], name);
     before = here;
   }
+});
+
+test('운영 화면에서 순서를 바꿀 때 쓰는 모든 두 장소 사이의 길도 건물·물·차도 위에 있지 않다', () => {
+  const rows = sources.map(source => {
+    const { row, grid } = linksOf(source), at = row.stops.map(({ at: [lat, lon] }) => frame.point(lon, lat)), count = at.length;
+    assert.equal(Object.keys(row.links).length, count * (count - 1) / 2);
+    for (const [key, { path }] of Object.entries(row.links)) {
+      const [from, to] = key.split('-').map(Number);
+      walked(grid, [at[from], ...path.map(([lat, lon]) => frame.point(lon, lat)), at[to]], `${row.stops[from].name}↔${row.stops[to].name}`);
+    }
+    return row;
+  });
+  assert.equal(readFileSync(linksFile, 'utf8'), linksText(rows), 'node game-map/tools/courses/links.mjs 를 다시 돌린다');
 });
 
 test('길 찾기는 보도로 돌아가고, 막힌 곳은 이어지지 않는다고 답한다', () => {

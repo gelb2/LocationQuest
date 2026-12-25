@@ -63,7 +63,7 @@
 | 순위·점수 | `rankings`, `me/record`, `rewards/[awardId]/claim` |
 | AI 채팅·휴대폰 점검 | `chat/answer`, `chat/tools`, `check` |
 
-`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
+`me/next`와 `me/places`는 지도가 부르므로 열어 두고 참가자의 개인 코스와 빈 목록만 답한다. 지도가 방문을 알리는 `visits`와 운영자가 저장한 코스를 받는 `map/argos-course`·`map/tours`도 연다. AI 앱 연결, 개인 코스, 장소 제보, 저장된 내 정보와 삭제, 운영자 API도 연다. 사진 미리보기의 작은 그림은 멈춘 동안 운영자에게만 만든다.
 
 ## 운영 후보의 참가자 로그인
 
@@ -85,6 +85,90 @@ OpenID Connect 연결은 HTTPS 게임 출처, 인가 서버, 클라이언트 자
 | `src/shared` | 업무 독립 UI, DB 접속·트랜잭션, 인증 세션 읽기, 파일 저장, HTTP | `shared` 내부 |
 
 SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·서버용 저장소와 클라이언트 DB 차단 규칙을 참고했다. Next의 `app`이 화면을 조립하므로 별도 `pages`·`widgets` 계층은 두지 않는다. 기능끼리 직접 import하거나 경유해서 참조하는 코드와 순환 의존을 막는다. 사진 제출과 심사처럼 한 화면에 여러 기능이 필요하면 `app`에서 조립한다. 공개 진입점은 읽을 코드, UI, 서버 용도를 이름으로 구분한다. 범용 `index.ts`에 서버 저장소와 브라우저 훅을 같이 내보내지 않는다. [로컬 참고 원본](sass/SOURCES.md#약식-fsd와-웹-구조)
+
+## 지도·게임 코드의 층
+
+지도와 전투 코드(`game-map/src`, `game-mode/src`)는 아래 표에서 자기 층과 허용한 층만 부른다. 층과 다른 폴더에 있는 파일은 [층 목록](verification/map-structure/layers.mjs)에 이름으로 적는다.
+
+| 층 | 있는 것 | 부르는 층 |
+| --- | --- | --- |
+| 공용 | 다시 쓰는 풀, 버퍼와 텍스처 해제, 좌표와 치수, 두 모드가 함께 쓰는 저장·언어·아이콘·소리 설정(`shared/`) | 공용 |
+| 지도 자료 | 조각 번호와 받기, 물·땅·길·숲의 값 계산(`mapped/`) | 공용 |
+| 지도 그림 | 조각 조립, 재질, 카메라, 원경, 2D 지도, 광고판(`world-real/`, `pixel-real/`, `illustration/`, `ads/`) | 공용, 지도 자료 |
+| 게임 규칙 | 전차, 무기, 적, 호위전차, 효과, 소리(`game-mode/src`) | 공용 |
+| 전투 연결 | 지도 위의 도로, 건물 파괴, 웨이브, 무장고, 전술 지도(`battle/`) | 공용, 지도 자료, 지도 그림, 게임 규칙 |
+| 화면 | 시작 파일, 탐색 화면, 음악 플레이어, 지도 한 장을 여닫는 파일 | 치트를 뺀 모든 층 |
+| 치트 | 상황 설정, 치트 판, 한 번에 다 돌리는 검사(`cheat/`) | 화면을 뺀 모든 층 |
+
+- **상태의 주인.** 상태 하나는 모듈 하나만 바꾼다. 다른 모듈은 그 모듈이 낸 함수로 읽거나 시킨다. 여러 모듈이 함께 고치는 큰 객체를 돌려 쓰지 않는다. 파일만 나누고 그 객체를 넘기면 나눈 것으로 치지 않는다.
+- **조립.** 나눈 모듈끼리 서로 부르지 않는다. 조립 파일 하나가 모듈을 만들고 필요한 함수만 건넨다. [건물 파괴의 조립](game-map/src/battle/ruins.js)이 떼어 내기, 무너질 차례, 무너진 기록, 바닥 파편을 이렇게 잇는다.
+- **프레임마다 도는 코드.** 결과는 미리 만든 버퍼와 객체에 다시 채워 돌려준다. 전투 중에는 새 객체를 만들지 않는다. 함수의 인자도 `...args`로 모아 넘기지 않는다.
+- **시험과 치트의 창구.** 모듈마다 읽는 함수와 시키는 함수를 하나의 창구로 낸다. 치트와 시험은 게임이 쓰는 함수를 그대로 부른다. 전투 코드는 치트를 모른다. 치트로 들어가는 자리는 `battle/index.js`에서 빌드 값 `__LQ_CHEAT__`로 감싼 한 줄이고, 값이 꺼진 빌드에서는 그 줄과 `cheat/` 폴더가 함께 빠진다. [헤비멕1 치트 빌드 조사](records/CHEAT-BUILD-SURVEY-20261224.md)
+- **함수 길이.** 새 함수는 250줄까지 쓴다. 이미 더 긴 함수는 지금 줄 수를 [상한](verification/map-structure/known.json)으로 적었다. 상한은 줄이기만 한다.
+
+이 경계는 헤비멕1의 코드에서 가져왔다. 헤비멕1의 게임 규칙은 화면·소리·저장 장치를 모르고, 입력과 시간을 받아 그릴 것과 일어난 일을 돌려준다. iOS, Mac, Android, 웹, Tauri는 같은 규칙 코드를 부르고 자기 화면과 소리를 맡는다. 우리 전투는 three.js 물체를 직접 움직이므로 그 경계를 층과 상태의 주인으로 옮겼다. 헤비멕1은 프레임마다 그릴 목록을 새로 만들지만 우리는 만들어 둔 풀과 버퍼를 다시 쓴다.
+
+### 공용 지도와 두 모드
+
+지도는 하나이고, 일반모드와 게임모드가 그 위에 자기 것을 얹는다. 두 모드는 하는 일이 다르므로 서로 부르지 않는다. 지도도 모드를 부르지 않는다.
+
+| 묶음 | 하는 일 | 있는 곳 | 부르는 묶음 |
+| --- | --- | --- | --- |
+| 공용 지도 | 조각 불러오기, 그리기, 카메라, 빛, 시각, 저장·언어·아이콘 | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | 공용 지도 |
+| 일반모드 | 구역과 장소 고르기, 관광코스, 걷는 길, 다음 장소 | `explore/`에 일마다 폴더 하나 | 공용 지도 |
+| 게임모드 | 출발지와 경유지, 작전 경로, 투입, 전투, 결산 | `battle/`, `game-mode/src` | 공용 지도 |
+| 시작 파일 | 모드 고르기와 바꾸기 | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js` | 모든 묶음 |
+
+- **지도가 내주는 자리.** 지도는 모드가 끼울 자리를 이름 붙은 함수로 내준다. 시작 파일이 모드의 모듈을 만들어 그 자리에 넣는다. 지도는 자리에 무엇이 들어왔는지 묻지 않는다. 게임모드는 [`battle/on-map/index.js`](game-map/src/battle/on-map/index.js)가 [지도 화면](game-map/src/world-real/map.js)의 `mode` 자리에 들어가고, 화면은 지도가 돌려준 `mode`로만 투입과 재출격을 부른다.
+- **모드가 받는 것.** 모드의 모듈은 지도 객체를 통째로 받지 않고 쓸 함수만 받는다.
+- **남은 의존.** 모드를 넘는 의존은 없다. `npm run check:fsd`가 새 의존을 막는다.
+
+#### 지도 코드의 자리
+
+지도 화면과 이어진 지도는 하는 일마다 파일 하나로 나뉜다. 고칠 곳은 아래 표에서 찾는다. `옛 이름`은 `map.js`와 `tile-world.js`에 모두 들어 있던 때(커밋 `ec1b98007`)의 함수 이름이다. 그 두 파일을 고친 브랜치를 합칠 때 같은 줄의 파일로 옮긴다.
+
+**지도 화면.** [`world-real/map.js`](game-map/src/world-real/map.js)는 조립과 `prepare`, `snapshot`, `listBuildings`만 갖는다.
+
+| 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
+| --- | --- | --- | --- |
+| 다음 그림을 그릴지, 쉴지 | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil`(비행 시각을 미루는 일은 `flight.js`의 `wait`) |
+| 화면 갱신마다 한 바퀴 | `frame`, 남는 시간에 짓기 | `world-real/map/frames.js` | `frame`, `spareTime` |
+| 땅 위의 그림 한 장, 화면 크기 | `draw`, `resize`, `applySize` | `world-real/map/picture.js` | `draw`, `resize` |
+| 비추는 시각과 빛 | `named`, `easedReach`, `flow`, `relight`, `balanced`, `light` | `world-real/map/light.js` | `named`, `easedReach`, `flow`, `relight`, `set`, `move` |
+| 비행과 하강의 한 장, 내려앉을 자리 | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
+| 비행하는 동안 조각 준비 | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
+| 첫 화면 비행을 준비하고, 내려앉고, 다시 올라가기 | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare`(본문은 `load`), `leave`, `enter` |
+| 첫 그림 | `firstFrame`, `gatherLights` | `world-real/map/first-picture.js` | `firstPicture`, `gatherLights` |
+| 고른 장소와 가까이 볼 구도 | `shifted`, `shot`, `modelAt`, `posts`, `walls`, `showAll` | `world-real/map/places.js` | `shot`, `leave`(옛 `showAll`) |
+| 핀·표지·걷는 길 | `raised`, 핀 만들기 | `world-real/map/marks.js` | `raised`, `setPins`, `rest` |
+| 장소와 동네로 카메라 옮기기 | `focus`, `reset`, `moveTo`, `restore`, `route`, `detailView` | `world-real/map/view.js` | 같은 이름 |
+| 광고판 | `openAds` | `world-real/map/billboards.js` | `open` |
+| 건물 편집기, 측정 도구 | `pick`, `draft`, `look`, `measured`, `labelSample` | `world-real/map/editor.js`, `bench.js`, `sample.js` | `buildingEditor`, `measuringHooks`, `measuredView` |
+
+**지도에 얹는 전투.** 지도 화면에 있던 전투 코드는 `battle/on-map/`에 있다.
+
+| 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
+| --- | --- | --- | --- |
+| 전투 켜고 끄기, 재출격, 출발지 미리보기 | `setBattle`, `beginBattle`, `resortie`, `startPreview`, `mix`, `abortSortie` | `battle/on-map/index.js` | `setBattle`, `beginBattle`, `resortie`, `previewOperation`, `mix`, `abortSortie` |
+| 만든 전투와 지금 켠 전투 | `battle`, `prepared`, `makeBattle` | `battle/on-map/session.js` | `now`, `prepared`, `make` |
+| 투입 직전까지 준비 | `prepareBattle`, `stageBattle` | `battle/on-map/stage.js` | `prepare`, `to` |
+| 전투를 만들고 첫 그림을 미리 그리기 | `warmBattle`, `warmBehindCover`, `warmStaged` | `battle/on-map/warm.js` | `load`(본문은 `build`), `behindCover`, `staged` |
+| 첫 화면 준비에 함께 싣는 전투 | `prepareFlightEntry`의 전투 부분 | `battle/on-map/entry.js` | `battleRider` |
+| 전투에서 탐색으로 돌아가기 | `returnView`, `stageExplore` | `battle/on-map/leave.js` | `view`, `stage` |
+| 무장고 | `openArmory` | `battle/on-map/armory.js` | `open` |
+| 전차를 내려놓을 자리 | `battleSite`, `previewPoint` | `battle/on-map/spots.js` | `site`, `point` |
+| 유닛 모형 | `prepareBattleModels` | `battle/on-map/models.js` | `unitModels` |
+
+**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지 여섯 가지는 저마다 파일 하나가 맡는다.
+
+| 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
+| --- | --- | --- | --- |
+| 눈의 자리와 시야 | `inView`, `closeEnough`, `pieceNear`, `watch` | `world-real/tile-sight.js` | `tileSight` |
+| 묶음을 숨기고 보이기 | `shownParts` | `world-real/tile-shown.js` | `shownParts` |
+| 달리는 동안 셰이더 엮기 | `weaveQueue` | `world-real/tile-weave.js` | `weaveQueue` |
+| 고운 평면도 | `coarse`, `refine`, `refineNext`, `prepareBattlePlans`의 본문 | `world-real/tile-fine.js` | `finePlans` |
+| 셰이더를 미리 그리기 | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `tileWarmth`의 `warm`·`battle`·`rehearse`, 나머지는 같은 이름 |
+| 편집기가 건물을 바꿔 그려 보기 | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
 
 ## 파일 구조
 
@@ -148,5 +232,9 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 ## 구현 검사
 
 `npm run check:fsd`는 TypeScript 소스에서 정적·동적 import와 재수출을 읽고 약식 FSD와 클라이언트 의존성을 확인한다. `npm run build`는 Next 번들과 타입을 검사한다. 로컬 검사의 접속은 루프백, 임시 PostgreSQL, 시험 계정으로 제한한다. 현행 시험 코스는 합성 자료다.
+
+`npm run check:fsd`는 지도·게임 코드도 읽는다. [층](#지도게임-코드의-층)을 거스르는 import, 순환 의존, 상한보다 길어진 함수가 새로 생기면 실패한다. 이미 있던 것은 목록에 적혀 있고, 고치면 목록에서도 지워야 통과한다. 함수를 줄인 뒤에는 `node verification/map-structure/check.mjs --tighten`으로 상한을 내린다.
+
+`npm run check:names`는 지도·게임·검사 코드의 .js와 .mjs에서 정하지도 가져오지도 않은 이름과, 저쪽 파일이 내보내지 않은 이름을 가져온 곳을 찾는다. 형 검사(`npx tsc`)는 이 파일들의 본문을 보지 않는다. 브라우저의 창에 같은 이름이 있는 `close`, `top` 같은 말도 잡으므로 창의 것을 쓰려면 `window.`을 붙인다. 검사가 연 페이지 안에서 도는 함수처럼 이름을 다른 곳에서 받으면 파일 머리에 `/* global 이름 */`으로 적는다.
 
 제품 import 그래프에서 상향 import·기능 간 직접 참조·순환·클라이언트의 DB와 서버 접근을 검사한다. Next 빌드로 서버·클라이언트 경계를 확인하고, 로컬 웹의 시작→촬영→접수→심사→조회 흐름을 DB와 함께 검사한다. 모바일 카메라·위치 권한은 [로컬 HTTPS 시험 방법](INFRASTRUCTURE-MIGRATION-CANON.md#1-환경별-구성과-검증-범위)에 따라 실기기에서 확인한다. 로컬 제품 동선으로 코스 시작, 조회와 타이머, 카메라 미리보기·JPEG 제출·접수 상태를 시험했다. 이미지 검사는 한 번에 네 작업까지 처리하는 별도 실행기가 맡는다. 운영 계정과 휴대폰 동선은 별도 검증이 필요하다. [후속 실행 기록](AUDIT-FOLLOWUP.md)

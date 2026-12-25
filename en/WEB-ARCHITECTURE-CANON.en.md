@@ -65,7 +65,7 @@ Unless `LOCATIONQUEST_FULL_GAME=on`, the first line of each handler reads the [p
 | Rankings and scores | `rankings`, `me/record`, `rewards/[awardId]/claim` |
 | AI chat and phone check | `chat/answer`, `chat/tools`, `check` |
 
-The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
+The map calls `me/next` and `me/places`, so they stay open and answer with only the participant's personal course and an empty list. The map also uses `visits` to report visits and `map/argos-course` and `map/tours` to read the courses saved by operators, so these stay open. AI app connections, personal courses, place reports, stored personal information and its deletion, and operator APIs also stay open. While the game is paused, small photo previews are made only for operators.
 
 ## Participant Login in the Production Candidate
 
@@ -87,6 +87,43 @@ The [Operations CMS, Accounts, and Web Security Canonical Spec](OPERATOR-SECURIT
 | `src/shared` | Domain-independent UI, DB connections and transactions, authentication session reads, file storage, and HTTP | Within `shared` |
 
 The design draws on the four layers and explicit public entry points of the SaaS web app, as well as Candidate's App Router, server-side repositories, and rules blocking client access to the DB. Next.js `app` composes screens, so there are no separate `pages` or `widgets` layers. Features cannot reference one another directly or transitively, and circular dependencies are prohibited. When a screen needs multiple features, such as photo submission and review, compose them in `app`. Name public entry points to distinguish read code, UI, and server code. Do not export server-side repositories and browser hooks from the same general-purpose `index.ts`. [Local Reference Sources](sass/SOURCES.en.md#fsd-lite-and-web-architecture)
+
+## Layers of the Map and Game Code
+
+The map and battle code (`game-map/src`, `game-mode/src`) may call only its own layer and the layers allowed in the table below. A file whose layer differs from its folder is named in the [layer list](../verification/map-structure/layers.mjs).
+
+| Layer | Contents | May call |
+| --- | --- | --- |
+| Base | Reuse pools, buffer and texture release, coordinates and sizes, and the storage, languages, icons, and sound settings both modes share (`shared/`) | Base |
+| Map data | Tile numbers and fetching, and the values of water, ground, roads, and woods (`mapped/`) | Base |
+| Map drawing | Tile assembly, materials, camera, distant views, the 2D map, billboards (`world-real/`, `pixel-real/`, `illustration/`, `ads/`) | Base, map data |
+| Game rules | Tank, weapons, enemies, escort tanks, effects, sound (`game-mode/src`) | Base |
+| Battle on the map | Roads, building destruction, waves, armory, and tactical map on the city map (`battle/`) | Base, map data, map drawing, game rules |
+| Screen | Entry files, the exploration screen, the music player, and the files that open and close one map | Every layer except cheat |
+| Cheat | Scenario setup, cheat panel, and the run-everything check (`cheat/`) | Every layer except screen |
+
+- **Owner of state.** Exactly one module changes a piece of state. Other modules read it or give commands through the functions that module exports. No large object is passed around for several modules to modify. Splitting files while still passing such an object does not count as a split.
+- **Assembly.** Split modules do not call one another. One assembly file creates them and hands each only the functions it needs. The [assembly of building destruction](../game-map/src/battle/ruins.js) connects detaching, the collapse queue, the record of ruins, and ground debris this way.
+- **Code that runs every frame.** Results are written into buffers and objects created in advance. No new objects are created during battle, and arguments are not collected with `...args`.
+- **Access for tests and cheats.** Each module exports its reads and commands as one access point. Cheats and tests call the same functions the game uses. Battle code knows nothing about cheats. The only way into the cheat code is one line in `battle/index.js` guarded by the build value `__LQ_CHEAT__`; a build with the value off contains neither that line nor the `cheat/` folder. [HeavyMach 1 cheat build survey (Korean)](../records/CHEAT-BUILD-SURVEY-20261224.md)
+- **Function length.** A new function may have up to 250 lines. Functions that were already longer have their current line count recorded as a [ceiling](../verification/map-structure/known.json). Ceilings only go down.
+
+These boundaries come from the HeavyMach 1 code. Its game rules know nothing about the screen, sound, or storage devices: they take input and time, and return what to draw and what happened. The iOS, Mac, Android, web, and Tauri versions call the same rules and handle their own screen and sound. Our battle moves three.js objects directly, so we carried that boundary over as layers and owners of state. HeavyMach 1 builds a new draw list every frame; we reuse pools and buffers created in advance.
+
+### The Shared Map and the Two Modes
+
+There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode.
+
+| Group | Work | Location | May call |
+| --- | --- | --- | --- |
+| Shared map | Tile loading, drawing, camera, light, time of day, storage, languages, icons | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | Shared map |
+| Exploration mode | Choosing regions and places, sightseeing courses, walking routes, the next place | One folder per task in `explore/` | Shared map |
+| Game mode | Start and waypoints, operation routes, deployment, battle, debriefing | `battle/`, `game-mode/src` | Shared map |
+| Entry files | Choosing and switching modes | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js` | Every group |
+
+- **Openings in the map.** The map offers named functions as the places where a mode plugs in. An entry file creates the mode's module and puts it there. The map does not ask what was plugged in. For game mode, [`battle/on-map/index.js`](../game-map/src/battle/on-map/index.js) goes into the `mode` opening of the [map screen](../game-map/src/world-real/map.js), and the screen starts a deployment or a new sortie only through the `mode` that the map returns.
+- **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.
+- **Remaining dependencies.** No dependency crosses a mode. `npm run check:fsd` blocks new ones.
 
 ## File Structure
 
@@ -150,5 +187,9 @@ Only the home page and courses open to everyone are available to search engines.
 ## Implementation checks
 
 `npm run check:fsd` reads static and dynamic imports and re-exports in the TypeScript source to check the simplified FSD rules and client dependencies. `npm run build` checks Next.js bundling and types. Local checks use only loopback connections, a temporary PostgreSQL instance, and test accounts. The current test courses use synthetic data.
+
+`npm run check:fsd` also reads the map and game code. It fails when a new import goes against the [layers](#layers-of-the-map-and-game-code), a new circular dependency appears, or a function grows past its ceiling. Existing cases are listed, and a fixed case must also be removed from the list. After shortening a function, run `node verification/map-structure/check.mjs --tighten` to lower its ceiling.
+
+`npm run check:names` searches the .js and .mjs files of the map, game, and verification code for names that are neither defined nor imported, and for imports of names the other file does not export. Type checking (`npx tsc`) does not look inside these files. The check also catches words such as `close` and `top` that exist on the browser window, so write `window.` when the window's own name is meant. When a name comes from elsewhere, as in a function that runs inside a page opened by a check, declare it at the top of the file with `/* global name */`.
 
 The checks inspect the application’s import graph for imports from higher layers, direct references between features, circular dependencies, and client access to the database or server code. The Next.js build verifies server and client boundaries. Local web checks exercise the full flow from starting a course through taking a photo, receiving the submission, reviewing it, and viewing the result, with the database in the loop. Mobile camera and location permissions are checked on physical devices using the [local HTTPS testing guide](INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment). Local tests covered starting a course, viewing course details and the timer, previewing the camera feed, submitting a JPEG, and checking its receipt status. A separate worker handles image checks and processes up to four jobs at a time. Production accounts and the phone workflow require separate verification. [Follow-up run record](AUDIT-FOLLOWUP.en.md)

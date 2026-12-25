@@ -1,12 +1,15 @@
 // 정본: 전차 위 말풍선(game-mode/README.md#전차-위-말풍선). 사용자 원문이 묶어 둔 티커와 말풍선이 함께 나오는지 본다.
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import base from 'node:test';
 import { createArgos } from './battle/argos/state.js';
-import { layPages } from './battle/argos/talk.js';
-import { argos as ko } from './battle/copy/ko.js';
+import { layPages, tickerPages } from './battle/argos/talk.js';
+import { argos as ko } from './shared/copy/ko.js';
 import { loadTickerCopy } from './battle/copy/ticker.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 
+// 짝은 티커가 한 장일 때와 휴대폰에서 여러 장으로 나뉠 때 모두 지켜야 한다. 나눌 때는 한 줄을 27자로 센다.
+let paged = false, split = 0;
+const test = (name, run) => { for (const phone of [false, true]) base(name + (phone ? ' · 나뉜 티커' : ''), t => { paged = phone; return run(t); }); };
 const pages = (lines, how) => layPages(lines, ko.who, how).map(page => page.line.text);
 /** 그 상황에서 낼 수 있는 모든 티커 문구. */
 const said = situation => [ko.radio[situation].text, ...more.filter(item => item.situation === situation).map(item => ko.radio[item.id].text)];
@@ -23,7 +26,7 @@ function store() {
 /** 전투 하나. 티커가 열린 시각과 말풍선 한 벌이 열린 시각(전파 아이콘부터)을 적는다. */
 function battle(storage, fresh) {
   const tickers = [], sets = [];
-  let time = -20, pending;
+  let time = -20, pending, lay;
   const view = {
     record() {}, logOpen() {}, logLine() {}, logText() {}, logClose() {}, talkText() {},
     talkSignal(level) { if (level >= 0) pending ??= time; },
@@ -34,8 +37,12 @@ function battle(storage, fresh) {
       sets.at(-1)?.pages.push(line.text);
     },
     talkClose() { pending = undefined; },
-    radioOpen() { tickers.push({ at: time, text: '' }); },
-    radioText(text, effect) { if (effect !== 'glitch' && text.length > tickers.at(-1).text.length) tickers.at(-1).text = text; },
+    radioOpen(channel, text, cut) {
+      tickers.push({ at: time, text });
+      const parts = paged ? tickerPages(text, i => Math.floor(i / 27)) : [];
+      if (parts.length > 1) { split++; lay = () => cut(parts); }
+    },
+    radioText() {},
     radioClose() { tickers.at(-1).end = time; },
   };
   const argos = createArgos({ storage, random: () => 0, view });
@@ -44,7 +51,7 @@ function battle(storage, fresh) {
   return {
     argos, tickers, sets,
     now: () => time,
-    until(end, reading) { for (time += 20; time <= end; time += 20) argos.step(time, reading); time -= 20; },
+    until(end, reading) { for (time += 20; time <= end; time += 20) { argos.step(time, reading); lay?.(); lay = undefined; } time -= 20; },
     place(id, phase = 'scanned') { argos.place({ id, phase }); },
     ticker: situation => tickers.filter(item => said(situation).includes(item.text)),
     bubble: page => sets.filter(set => set.pages.includes(page)),
@@ -249,3 +256,5 @@ test('이름을 부른 티커가 끝나면 장소 기록을 읽는 중에도 바
     assert.ok(f.sets.some(set => replies.includes(set.pages[0]) && Math.abs(set.at - hawaii.end) <= 40), hawaii.text);
   }
 });
+
+base('나뉜 티커로 돌린 시험에서 실제로 나뉜 티커가 있다', () => assert.ok(split > 20, String(split)));

@@ -485,6 +485,28 @@ A super admin opens `AI 사용 기록` (AI Usage Records) from the menu. It show
 3. `도구별` (By Tool) shows each tool’s call sources (AI app, web chat AI, or web chat button or card), plus counts of calls, denials, failures, and members. `미션 수락·사진 제출` (Mission Acceptance and Photo Submission) shows 50 calls that used AI to accept missions or submit photos.
 4. Under `회원별` (By Member), click a nickname to see that member’s chat conversations and tool calls in batches of 100. `최근 채팅 대화` (Recent Chat Conversations) shows the questions, answers, tools called, cards displayed, and answer validation results.
 
+## 22. Visit statistics
+
+Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the side menu. [How values are counted](OPERATOR-SECURITY-CANON.en.md#visit-statistics)
+
+1. **Period.** Choose the last 7, 30 or 90 days. DAU, WAU and MAU always count back from today.
+2. **Charts.** Point at or tap a line to see that day's values. On a keyboard, the left and right arrows change the day. The same numbers are in **날짜별 표**.
+3. **Suspicious access.** See visits that look like bots or automation, and intervals that reached a request limit.
+
+## 23. Game mode course
+
+Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin/argos-course`). [Allowed values](OPERATOR-SECURITY-CANON.en.md#map-course-settings)
+
+1. **Start.** Choose the starting point, the route taken without input and the waiting time.
+2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong. The distance next to each route name runs from the chosen starting point to Sillim-dong. If the order flips, such as the short route becoming longer than the middle one, that route shows a notice. It can still be saved.
+3. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
+4. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
+5. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
+
+## 24. Seoul tours
+
+Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. To change the order inside a tour, open **장소 순서** and use **↑** and **↓**. The walking path on the map follows. **자치구 순서로** restores the original order.
+
 ## Test Coverage
 
 - Sign-in (username and password only, per the user’s instruction on 2026-12-06). In a disposable database, the [operator account test](../verification/check_operator_accounts.py) checks the first sign-in for `admin` when no password is set (stores the random password as a hash and records `첫 로그인` (First Sign-in)) → dashboard → sign-out → successful sign-in with the same password and rejection of a different password. It also checks when the password command is rejected, rejection of a new browser after incorrect passwords and sign-in from a browser that has signed in before, and denial of access to the participant API and participant registration for operator accounts. The same file checks that migration 055 transfers roles and backfills `admin`, and that accounts migrated by 055 cannot set a password through first sign-in.

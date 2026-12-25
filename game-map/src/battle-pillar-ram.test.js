@@ -1,5 +1,6 @@
 // 정본: [다리 기둥 밀기](../../design/BATTLE-CANON.md#다리-기둥-밀기)
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { Group, Matrix4, MeshBasicMaterial, Vector3 } from 'three';
@@ -36,6 +37,8 @@ const { wireNavigation } = await import('./battle/navigation.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
 const { steeringPolicy } = await import('../../game-mode/src/tank/steering.js');
 fixture.deregister();
+const { recoveryStart } = await import('./battle/recovery-start.js');
+const { tankSpot } = await import('./battle/tank-spot.js');
 const { supportSteps } = await import('./world-real/bridge-supports.js');
 const { viaductSteps } = await import('./world-real/viaducts.js');
 const { ownership } = await import('./world-real/geometry.js');
@@ -243,6 +246,71 @@ test('적 차량이 보는 자리에는 기둥이 없다', () => {
     assert.ok(field.cellOf(c.x, c.z).every(b => !b.isPier));
     assert.equal(field.solid(c.x, 1, c.z), false);
   }
+});
+
+// 정본: [뒤로 내렸다 돌아올 때](../../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
+/** 새로 연 페이지에서 적은 자리에 전차를 놓는다. 놓는 줄은 field.js 의 실제 코드다. */
+function comeBack(start) {
+  Object.assign(tankRoot.position, { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } });
+  const placed = readFileSync(new URL('./battle/field.js', import.meta.url), 'utf8').match(/tankRoot\.position\.set\(spot\.at\[0\].*\);/)[0];
+  new Function('tankRoot', 'field', 'spot', placed)(tankRoot, field, JSON.parse(JSON.stringify(start)));
+  return tankRoot.position.y;
+}
+const leave = (x, y, z) => recoveryStart({ field: { waves: {} }, tank: { position: { x, y, z }, rotation: { y: 0 } }, argos: { checkpoint() {} }, navigation: {}, debrief: { checkpoint() {} } });
+
+test('고가 위에서 내렸다 돌아오면 고가 위에, 고가 밑에서 내렸으면 밑에 놓인다', () => {
+  battle();
+  viaduct([1000, 0]);
+  const x = 1048, z = 0, top = field.deckAt(x, z, 1e5).topAt(x, z);
+  assert.ok(top > 5, String(top));
+  assert.equal(comeBack(leave(x, top, z)), top);
+  assert.equal(comeBack(leave(x, 0, z)), 0);
+});
+
+test('다리 밑에서 내렸다 돌아오면 다리 위로 올라가지 않는다', () => {
+  battle();
+  bridge('1', { offset: [3000, 0] });
+  assert.equal(comeBack(leave(3050, 10, 0)), 10);
+  assert.equal(comeBack(leave(3050, 0, 0)), 0);
+});
+
+test('높이를 적지 않은 옛 자리도 전투를 잇는다', () => {
+  battle();
+  bridge('1', { offset: [3000, 0] });
+  const { y, ...old } = leave(3050, 10, 0);
+  assert.equal(comeBack(old), 10);
+});
+
+test('고가 밑의 길에서 투입하면 앞 회차에 높은 곳에 있었어도 고가 밑에 놓이고, 강 위에서는 다리 위에 놓인다', () => {
+  battle();
+  viaduct([1000, 0]);
+  const x = 1048, z = 0, top = field.deckAt(x, z, 1e5).topAt(x, z);
+  const here = Object.assign(Object.create(field), { placeTank(spot) { tankRoot.position.y = field.height(...spot.at, spot.y); }, redeployRoads() {}, navigation: { replan() {} } });
+  const view = { steeringPolicy: { reset() {} }, tgtLook: new Vector3(), camTarget: new Vector3() };
+  const place = tankSpot({ field: here, late: view, tank: tankRoot, aim() {} });
+  const deploy = (height, wet) => {
+    tankRoot.position.y = height;
+    field.water = () => wet;
+    place({ at: [x, z], yaw: 0 });
+    return tankRoot.position.y;
+  };
+  for (const height of [0, top, 60]) {
+    assert.equal(deploy(height, 0), 0, `앞 회차 높이 ${height}m`);
+    assert.equal(deploy(height, 1), top, `앞 회차 높이 ${height}m, 강 위`);
+  }
+});
+
+test('도시 복구는 맞거나 밀렸지만 끊기지 않은 다리도 처음 체력으로 되돌린다', () => {
+  battle();
+  const { spans, tile, piers } = bridge('1'), before = spans.map(b => b.maxHp), column = piers[0].columns[0];
+  field.tiles.set(tile.id, tile);
+  push(column, .5);
+  spans.forEach(b => Object.assign(b, { hp: b.maxHp * .2, damageStage: 2 }));
+  field.restoreDecks();
+  assert.deepEqual(spans.map(b => b.hp), before);
+  assert.deepEqual(spans.map(b => b.damageStage), [0, 0, 0]);
+  assert.equal(column.pushed, 0);
+  assert.deepEqual(states(spans), ['intact', 'intact', 'intact']);
 });
 
 /** 남북으로 놓인 40m 승강장. `deck` 이 있으면 그 높이의 고가 선로 위에 선다. */

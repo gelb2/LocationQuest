@@ -370,6 +370,12 @@ function pickPodMissileTarget(turretPos, turretFwd) {
   return best;
 }
 
+/** 지금 포드를 쏘면 따라갈 적. 자동 발사는 이 적이 있을 때만 쏜다. */
+export function podTarget() {
+  turretYaw.updateWorldMatrix(true, false);
+  return pickPodMissileTarget(_tmpTurretPos.setFromMatrixPosition(turretYaw.matrixWorld), _tmpTurretFwd.set(0, 0, 1).transformDirection(turretYaw.matrixWorld).normalize());
+}
+
 export function fireTurretMissilePod() {
   if (podFireLock > 0 || podMissileGauge < 1.0) return false;
   podMissileGauge = Math.max(0, podMissileGauge - 1.0);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as THREE from 'three';
-import { lastProgram, programsReady, standIns } from './world-real/program-ready.js';
+import { lastProgram, programsReady, standIns, withOwnShadow } from './world-real/program-ready.js';
 import { stopShapes } from './world-real/bus-stops.js';
 
 test('같은 재질로 먼저 엮은 셰이더까지 모두 끝나야 그린다', async () => {
@@ -40,4 +40,17 @@ test('모형을 만들기 전의 정류장은 실제 모형과 같은 배열로 
     assert.equal(shapes.of(mesh), undefined, '모형이 있으면 그 모형을 쓴다');
   }
   shapes.dispose();
+});
+
+test('로딩에서 그림자를 그릴 때마다 물체에 맞는 셰이더를 고르고, 끝나면 원래대로 둔다', () => {
+  const mesh = new THREE.Mesh(), depth = new THREE.MeshDepthMaterial(), seen = [], own = (...given) => { seen.push(given[5]); };
+  mesh.onBeforeShadow = own;
+  const cast = () => mesh.onBeforeShadow(null, mesh, null, null, mesh.geometry, depth, null);
+  withOwnShadow(mesh, cast);
+  assert.equal(depth.version, 1);
+  cast();
+  assert.equal(depth.version, 1, '전투에서는 다시 고르지 않는다');
+  assert.deepEqual(seen, [depth, depth]);
+  assert.throws(() => withOwnShadow(mesh, () => { throw new Error('그리기 실패'); }));
+  assert.equal(mesh.onBeforeShadow, own);
 });
