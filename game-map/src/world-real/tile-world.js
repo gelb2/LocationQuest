@@ -1360,10 +1360,15 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       const [x, z] = tile.offset;
       const work = tile.details[kind](at.x - x, at.z - z);
       const advance = () => {
-        if (closed || tile.state === 'gone') return true;
-        const { value, done } = work.next();
-        if (value) made.push(value);
-        return done;
+        // 만들 것이 없는 묶음은 한 차례에 이어서 지나간다.
+        const until = performance.now() + 2;
+        while (!closed && tile.state !== 'gone') {
+          const { value, done } = work.next();
+          if (value) made.push(value);
+          if (done) return true;
+          if (value || performance.now() > until) return false;
+        }
+        return true;
       };
       while (!await schedule(advance)) signal?.throwIfAborted();
       progress?.();
