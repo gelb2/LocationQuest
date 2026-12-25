@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { floorJoins, groundUnder, land, lineFloors, tileFloors } from './mapped/way-floors.js';
 import { walkingNetwork } from './mapped/walking-route.js';
-import { leadOff } from '../tools/lead-off.mjs';
+import { leadOff, partFloors } from '../tools/lead-off.mjs';
 
 // 동서로 놓인 상판(x -100~100, 높이 30). 서쪽 끝은 땅이 상판 높이까지 올라오고, 동쪽 끝 밖의 땅은 17이라 바닥이 끊긴다.
 const ground = x => x < -80 ? 30 : x < -50 ? 30 - (x + 80) * 13 / 30 : 17;
@@ -113,4 +113,17 @@ test('막다른 상판 끝은 바닥을 밟고 갈 수 있을 때만 가까운 �
   };
   assert.ok(made(1.2).includes('130,120'));
   assert.ok(!made(6).includes('130,120'));
+});
+
+test('전차가 오르지 못하는 턱에서는 같은 찻길도 끊고, 상판과 그 밑의 길목을 나눈다', () => {
+  // x 0에서 땅이 step 만큼 솟는 찻길.
+  const over = step => { const at = x => [soil(x < 0 ? 5 : 5 + step)], net = walkingNetwork({ roads: [road([-60, 0], [-30, 0], [30, 0], [60, 0])], bridges: [], levels: at }); return [partFloors(net, at, 2).length, reach(net, [-60, 0]).includes('60,0')]; };
+  assert.deepEqual(over(1.5), [0, true]);
+  assert.deepEqual(over(3), [1, false]);
+  // 상판(높이 12)의 길과 그 밑(높이 5)의 길이 한 길목에서 만난다. 나눈 뒤에는 서로 닿지 않는다.
+  const both = () => [{ y: 12, floor: 12 }, soil(5)];
+  const net = { nodes: [[-40, 0], [0, 0], [40, 0], [0, -40]], edges: [new Map([[1, 40]]), new Map([[0, 40], [2, 40], [3, 40]]), new Map([[1, 40]]), new Map([[1, 40]])], floors: [[12], [12, land], [12], [land]] };
+  partFloors(net, both, 2);
+  assert.equal(net.nodes.length, 5);
+  assert.deepEqual(reach(net, [-40, 0]).sort(), ['-40,0', '0,0', '40,0']);
 });

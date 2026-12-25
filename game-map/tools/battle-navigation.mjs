@@ -58,7 +58,7 @@ for (const city of ['gwangju', 'seoul']) {
   /** 조각의 상판과 고가. 이웃 조각의 좌표로 옮겨 쓴다. 상판은 경계를 429m까지 넘고, 길도 경계 밖의 이웃 상판과 땅까지 적혀 있다. */
   const tops = new Map(), topsOf = (id, dx, dz) => {
     if (!index.tiles[id]) return { bridges: [], strips: [] };
-    if (!tops.has(id)) { const { mobility, viaducts } = sceneOf(id); tops.set(id, { bridges: mobility.bridges.map(({ id, ring, holes, deckY }) => ({ id, ring, holes, deckY })), strips: (viaducts?.strips ?? []).map(({ p, foot }) => ({ p, foot })) }); }
+    if (!tops.has(id)) { const { mobility, viaducts } = sceneOf(id); tops.set(id, { bridges: mobility.bridges.map(({ id, ring, holes, deckY }) => ({ id, ring, holes, deckY })), strips: (viaducts?.strips ?? []).filter(({ rail }) => !rail).map(({ p, foot }) => ({ p, foot })) }); }
     const { bridges, strips } = tops.get(id), move = ring => ring.map(([x, z]) => [x + dx, z + dz]);
     return {
       bridges: bridges.map(deck => ({ ...deck, ring: move(deck.ring), holes: (deck.holes ?? []).map(move) })),
@@ -85,13 +85,13 @@ for (const city of ['gwangju', 'seoul']) {
       road.centerlines?.some(line => line.some(([x, z]) => Math.hypot(x + ox - sinchonX, z + oz - sinchonZ) < 760));
     const stripsUrl = new URL(`../src/world-real/viaducts/${id}.json`, root);
     const made = city === 'seoul' && existsSync(stripsUrl) ? read(stripsUrl) : null;
-    const scene = sceneOf(id), overhead = [-1, 0, 1].flatMap(u => [-1, 0, 1].map(v => u || v ? topsOf(`${col + u}_${row + v}`, u * size, v * size) : { bridges: scene.mobility.bridges, strips: scene.viaducts?.strips ?? [] }));
+    const scene = sceneOf(id), overhead = [-1, 0, 1].flatMap(u => [-1, 0, 1].map(v => u || v ? topsOf(`${col + u}_${row + v}`, u * size, v * size) : { bridges: scene.mobility.bridges, strips: (scene.viaducts?.strips ?? []).filter(({ rail }) => !rail) }));
     const soilAt = (x, z) => { const u = Math.floor(x / size + .5), v = Math.floor(z / size + .5); return soilOf(`${col + u}_${row + v}`)(x - u * size, z - v * size); };
     const around = { mobility: { bridges: overhead.flatMap(it => it.bridges) }, viaducts: { strips: overhead.flatMap(it => it.strips) } };
     const levels = tileFloors(around, soilAt), floorsAt = tileFloors(around, soilAt, 0), heightOf = (x, z, floor) => floor ?? levels(x, z).at(-1).y;
     const hidden = new Set(made?.hide.map(id => 'osm/way/' + id));
     const decks = bridges.filter(b => keep(b) && !b.stones && !hidden.has(b.sourceId) && !/(철교|철도|육교)/.test(b.name ?? ''));
-    const high = (scene.viaducts?.strips ?? []).filter(s => !s.foot).map(strip => sections(strip));
+    const high = (scene.viaducts?.strips ?? []).filter(s => !s.foot && !s.rail).map(strip => sections(strip));
     const raised = high.flatMap(rows => rows.slice(1).map((b, i) => {
       const a = rows[i];
       return { ring: [a.l, b.l, b.r, a.r, a.l], holes: [] };

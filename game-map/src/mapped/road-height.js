@@ -1,5 +1,5 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
-import { containsPoint } from '../mapped/polygon-coverage.js';
+import { containsPoint } from './polygon-coverage.js';
 
 // A car does not fit between the road and a deck closer than this: there the deck is the road.
 const clear = 3;

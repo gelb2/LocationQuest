@@ -95,7 +95,7 @@ import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
 import { assembleGreenhouses } from './greenhouses.js';
-import { roadHeight } from './road-height.js';
+import { roadHeight } from '../mapped/road-height.js';
 import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';

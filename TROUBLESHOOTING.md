@@ -810,7 +810,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 다리 밑 길을 달리는 차와 미션 안내선이 다리 상판 높이로 솟았다가 내려온다(v1.0.60까지).
 - **원인:** 길의 점마다 그 위에 있는 첫 상판의 높이를 썼다. 다리를 건너는 길과 밑으로 지나는 길을 가르지 않았다.
-- **고친 것:** 길 전체를 보고 높이가 가장 덜 튀는 면을 고른다. 밑을 지나면 땅에, 건너면 상판에 놓인다([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [길 높이](game-map/src/world-real/road-height.js)).
+- **고친 것:** 길 전체를 보고 높이가 가장 덜 튀는 면을 고른다. 밑을 지나면 땅에, 건너면 상판에 놓인다([`e1172455e`](https://github.com/gelb2/LocationQuest/commit/e1172455e), [길 높이](game-map/src/mapped/road-height.js)).
 - **전후(서울의 차 길 672개 계산):** 2.5m 넘게 튀는 곳 65곳(최대 17.1m) → 31곳(최대 7.9m). 남은 곳은 가파른 땅과 상판 끝의 단차다.
 - **다시 확인:** `node --test game-map/src/drives.test.js`.
 

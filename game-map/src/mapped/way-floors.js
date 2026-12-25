@@ -1,7 +1,7 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 // 길의 점이 어느 바닥에 있는지를 묻는 한 곳이다. 바닥은 땅이거나 상판이고, 상판이면 그 높이를 적는다.
 // `levels(x, z)` 는 그 자리의 바닥 `{ y, floor }` 를 상판부터 적고 땅을 맨 뒤에 둔다. 상판과 땅이 3m보다 가까우면 상판만 있다(road-height.js와 같다).
-import { wayHeights } from '../world-real/road-height.js';
+import { wayHeights } from './road-height.js';
 import { boxIndex, boxOf } from './area-index.js';
 import { edgeDistance } from './bridge-grade.js';
 import { containsPoint } from './polygon-coverage.js';
