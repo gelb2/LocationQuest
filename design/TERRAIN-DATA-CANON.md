@@ -300,7 +300,7 @@ OpenStreetMap 글자가 비오톱 글자보다 앞선다. 비오톱 코드의 �
 - **수면.** 서울시 등고선(OA-22241)이 OpenStreetMap 물길을 가로지르는 점의 높이를 이은 선이 수면이다. 조각의 값은 지도가 섞은 수면이 이 선에 가장 가깝도록 정한다. 선과의 차이는 홍제천이 최대 0.88m, 청계천이 최대 1.13m다.
 - **땅.** 지을 때의 계산을 옛 수면과 새 수면으로 한 번씩 돌려 그 차이만 더한다. 물에서 60m 안에는 국토지리정보원 표고점(F0020000)을 함께 넣는다. 등고선으로 만든 땅보다 3m 넘게 높은 표고점은 상판이나 둑 위 도로를 잰 것이라 뺀다. 고친 조각의 가장자리는 이웃 조각의 높이에 맞춘다.
 - **땅에 선 것.** 건물, 길, 시설의 바닥은 그 자리 땅이 바뀐 만큼 옮긴다.
-- **다시 만들기.** 조각을 새로 지은 뒤 [stream_levels.py](../game-map/tools/geography/stream_levels.py)를 돌리고, 이어서 [다리 정리 도구](../game-map/tools/geography/bridge-decks.mjs)와 [고가 교각](../game-map/tools/geography/pier-spots.mjs)을 돌린다. 건물 바닥이 바뀌므로 [광고판 자리](../game-map/tools/ads/ground-sites.mjs)의 높이도 다시 잡는다. [시험](../game-map/src/stream-levels.test.js)
+- **다시 만들기.** 조각을 새로 지은 뒤 [stream_levels.py](../game-map/tools/geography/stream_levels.py)를 돌린다. 고가와 다리의 높이도 땅에서 나오므로 이어서 [고가도로와 다리](../game-map/tools/geography/viaducts.py) `--all`, [다리 정리 도구](../game-map/tools/geography/bridge-decks.mjs), [고가 교각](../game-map/tools/geography/pier-spots.mjs), [빠진 포장](../game-map/tools/geography/road_paving.py), [도로망](../game-map/tools/battle-navigation.mjs)을 차례로 돌린다. 건물 바닥이 바뀌므로 [광고판 자리](../game-map/tools/ads/ground-sites.mjs)의 높이도 다시 잡는다. [시험](../game-map/src/stream-levels.test.js)
 
 ## 도시
 
