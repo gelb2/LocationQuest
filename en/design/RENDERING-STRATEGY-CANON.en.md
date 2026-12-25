@@ -165,7 +165,7 @@ While a frame is drawn, the battle group's children become a flat list of the vi
 **Check this table for the same idea before building a new optimization.** Several changes cut draw calls or triangles without shortening the frame. Judge a change by frame time on the target device, alternating before and after. The [troubleshooting log](../../TROUBLESHOOTING.md) lists measurement mistakes.
 
 - **The Galaxy S25 FE is limited by the CPU.** Its frame rate does not follow the picture scale at 1x, 1.5x, or 2x. Look for work done every frame that can be removed.
-- **The iPhone Air is limited by geometry and pixels in the main pass together.** When hot, keeping every draw call but removing the triangles takes it from 29–35 to 60 frames per second. Drawing only the main pass gives 33 and 40; leaving out only the main pass gives 60.
+- **The iPhone Air is limited by geometry and pixels in the main pass together.** When hot, keeping every draw call but removing the triangles takes it from 29–35 to 60 frames per second. Drawing only the main pass gives 33 and 40; leaving out only the main pass gives 60. Removing triangles also removes the pixels they would have painted, so this result does not separate geometry from pixels. On a Mac, leaving everything out also saves 6.61 of 7.43 ms of GPU time. Leaving out the 70,000 to 80,000 triangles of the roofs, the shop trims or the building parts one at a time saves nothing on a Mac ([values from a Mac](#gpu-time-with-one-kind-removed-on-a-mac)). There are no iPhone values with one kind left out at a time.
 
 ### Galaxy S25 FE
 
@@ -219,6 +219,22 @@ Hiding everything saved about 3 ms in both runs. The log is the only single elem
 | All shadows | 0.07 ms (-0.48–0.65) | 0.50 ms |
 | Control, nothing left out | 0.11 ms (-0.28–0.37) | -0.20 ms |
 
+Two of the kinds were split further in the same scene over 169 rounds. The full frame takes 7.50 ms of GPU, and the control with nothing left out gave 0.33 ms (-0.03–0.58).
+
+| Left out | GPU time saved | Draw calls | Triangles |
+| --- | --- | --- | --- |
+| All building batches | 2.02 ms (1.90–2.15) | 42 | 285,000 |
+| Ground | 1.86 ms (1.65–1.93) | 4 | 26,000 |
+| Walls | 0.27 ms (0.13–0.41) | 5 | 16,000 |
+| Unnamed objects other than ground and sky | 0.26 ms (0.08–0.39) | 62 | 36,000 |
+| Sky | 0.17 ms (0.05–0.27) | 1 | 1,000 |
+| Building parts | 0.15 ms (-0.06–0.37) | 4 | 80,000 |
+| Factory walls | -0.01 ms (-0.25–0.14) | 4 | 28,000 |
+| Roof skyline and tiles | -0.12 ms (-0.23–0.03) | 11 | 74,000 |
+| Shop trims | -0.34 ms (-0.51–-0.26) | 6 | 71,000 |
+
+- Almost all the time of the unnamed map objects is the ground.
+- Leaving out one kind of building part paints what stood behind it instead. The single values do not add up to the value of the whole batch.
 - Drawing unit shadows from simpler models (`perf/unit-shadows-1224`) is not adopted. Removing those shadows entirely does not save 1 ms.
 - Drawing objects in shader order is not adopted either. GPU time rose by 1.84 ms (1.19–2.57).
 
