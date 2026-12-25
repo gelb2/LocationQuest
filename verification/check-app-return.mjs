@@ -47,6 +47,8 @@ function watch() {
   Object.defineProperty(document, 'visibilityState', { get: () => hidden ? 'hidden' : 'visible' });
   window.hide = on => { hidden = on; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
   window.sound = { states: () => [...contexts].map(context => context.state), stop: () => Promise.all([...contexts].map(context => context.suspend())) };
+  // 이 페이지의 표시. 다시 열면 바뀐다. WebKit 의 performance.timeOrigin 은 같은 페이지에서도 1ms 씩 달라진다.
+  window.born = crypto.randomUUID();
   window.veils = 0;
   // 기기 저장소에 쓴 때. 다시 열 자리만 따로 센다.
   window.writes = [];
@@ -71,7 +73,7 @@ function watch() {
 const state = () => page.evaluate(() => {
   const { field, tankRoot, renderer } = window.__battle, ruins = field.ruinsLeft();
   return { foes: field.foesLeft(), waves: field.waves.checkpoint(field.clock), ruins: Object.entries(ruins.tiles).flatMap(([tile, ids]) => ids.map(id => tile + '|' + id)).sort(),
-    standing: [...field.tiles.values()].flatMap(tile => (tile.houses ?? []).filter(b => b.state !== 'intact').map(b => b.key + ':' + b.state + ':' + Boolean(b.rubbleMesh))).sort(), clock: field.clock, wave: field.waves.number, seed: field.seed, at: [tankRoot.position.x, tankRoot.position.z], geometries: renderer.info.memory.geometries, sound: window.sound.states(), veils: window.veils, origin: performance.timeOrigin };
+    standing: [...field.tiles.values()].flatMap(tile => (tile.houses ?? []).filter(b => b.state !== 'intact').map(b => b.key + ':' + b.state + ':' + Boolean(b.rubbleMesh))).sort(), clock: field.clock, wave: field.waves.number, seed: field.seed, at: [tankRoot.position.x, tankRoot.position.z], geometries: renderer.info.memory.geometries, sound: window.sound.states(), veils: window.veils, origin: window.born };
 });
 /** `at` 둘레 150m에서 무너졌다고 적힌 건물과, 그 가운데 잔해가 한 조각이라도 빠진 건물. 궤도로 밀어낸 조각(false)은 빠진 것이 아니다. */
 const rubbleNear = at => page.evaluate(([x, z]) => {
