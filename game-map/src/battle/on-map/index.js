@@ -78,7 +78,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
   if (tiles.battle || tiles.flyover && tiles.battleReady) models()?.catch(() => {});
   return {
     /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. */
-    hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(module => module.hooks) : undefined,
+    hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(({ hooks }) => hooks.recall(tiles.recovery?.start?.ruins)) : undefined,
     /** 전투로 바로 열 때 전차를 내려놓을 자리. 지도는 그 둘레의 조각부터 받는다. */
     first: frame => battleSpots(tiles, frame).first(),
     join(map) {
