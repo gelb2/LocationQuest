@@ -37,9 +37,9 @@ test('저장소 문구 972개를 나눠도 글자와 차례가 그대로고, 장
 test('문장 끝, 쉼표나 줄바꿈, 낱말 사이의 차례로 끊고 숫자 뒤의 점에서는 끊지 않는다', () => {
   const lay = (text, room = 10) => tickerPages(text, wrap(text, room));
   assert.deepEqual(lay('첫 문장이다. 둘째 문장이다. 셋째 문장이고, 쉼표가 있다. 넷째 문장이다.'), ['첫 문장이다. 둘째 문장이다. 셋째 문장이고, 쉼표가 있다.', '넷째 문장이다.']);
-  assert.deepEqual(lay('가나다라 마바사아 자차카타, 파하가나 다라마바 사아자차 카타파하 가나다라'), ['가나다라 마바사아 자차카타,', '파하가나 다라마바 사아자차 카타파하 가나다라']);
-  assert.deepEqual(lay('가나다라 마바사아\n자차카타 파하가나 다라마바 사아자차 카타파하 가나다라'), ['가나다라 마바사아', '자차카타 파하가나 다라마바 사아자차 카타파하 가나다라']);
-  assert.deepEqual(lay('Wir sind am 3. Dezember da und bleiben dort', 11), ['Wir sind am 3. Dezember da und', 'bleiben dort']);
+  assert.deepEqual(lay('가나다라 마바사아 자차카타, 파하가나 다라마바 사아자차 카타파하 가나다라 마바사아'), ['가나다라 마바사아 자차카타,', '파하가나 다라마바 사아자차 카타파하 가나다라 마바사아']);
+  assert.deepEqual(lay('가나다라 마바사아\n자차카타 파하가나 다라마바 사아자차 카타파하 가나다라 마바사아'), ['가나다라 마바사아', '자차카타 파하가나 다라마바 사아자차 카타파하 가나다라 마바사아']);
+  assert.deepEqual(lay('Wir sind am 3. Dezember da und bleiben dort', 11), ['Wir sind am 3. Dezember da und bleiben', 'dort']);
   assert.deepEqual(lay('가'.repeat(95)), ['가'.repeat(40), '가'.repeat(40), '가'.repeat(15)]);
 });
 
