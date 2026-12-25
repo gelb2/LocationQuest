@@ -86,6 +86,14 @@ export function mapOpening({ host, files, places, onBoot, page }) {
         return;
       }
       if (now.renderer !== candidate) return;
+      if (globalThis.__rebuild) { // 재 보는 판
+        candidate.suspend(true);
+        const point = candidate.mode?.recoveryStart?.at ?? candidate.looking?.(), there = point && centerOf(origin, point);
+        const again = () => { now.mode = null; choose('3d', false, there).catch(error => console.error(error)); };
+        if (!document.hidden) again();
+        else document.addEventListener('visibilitychange', again, { once: true });
+        return;
+      }
       watch.leave();
       candidate.suspend(true);
       // GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다.
