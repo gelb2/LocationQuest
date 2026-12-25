@@ -1,0 +1,129 @@
+// 정본: [공용 지도와 두 모드](../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
+// 전투를 여닫는 장면들. 장면마다 조립이 다른 모듈을 부른 차례와, 끝난 뒤 물체의 상태를 돌려준다.
+import { handed, plain, say, take } from './watch.mjs';
+
+const { fight, openedBattle, operation } = await import('./open-battle.mjs');
+
+// 게임의 모듈은 첫 전투가 화면판을 정한 뒤에야 읽을 수 있다.
+let hooks, field, late, stage, opened;
+const modules = () => opened ??= (async () => {
+  (await openedBattle()).destroy();
+  [{ hooks }, { field }, { late }, { scene: stage }] = await Promise.all(['game-map/src/battle/hooks.js', 'game-mode/src/field/hook.js', 'game-mode/src/late.js', 'game-map/src/battle/scene.js'].map(path => import('../../' + path)));
+  // 효과음 파일은 받지 않는다.
+  const { audio } = await import('../../game-mode/src/audio/index.js');
+  audio.lib.prepareEffects = async told => { told?.({ done: 1, total: 1 }); };
+})();
+
+// 시간은 부를 때마다 1ms 씩 흐른다. 다시 받기를 기다리는 시간은 곧바로 지나간다.
+let now = 0;
+performance.now = () => ++now;
+const wait = globalThis.setTimeout;
+globalThis.setTimeout = (run, ms, ...args) => wait(run, 0, ...args);
+const random = Math.random;
+
+/** 되풀이되는 줄은 한 줄로 줄이고 수를 적는다. */
+function short(lines) {
+  const kept = [];
+  for (let at = 0; at < lines.length;) {
+    let best = 0, times = 1;
+    for (let size = 1; size <= 6 && !best; size++) {
+      let count = 1;
+      while (lines.slice(at, at + size).every((line, i) => line === lines[at + count * size + i])) count++;
+      if (count > 1) { best = size; times = count; }
+    }
+    if (!best) { kept.push(lines[at++]); continue; }
+    kept.push(...lines.slice(at, at + best), `  × ${times}${best > 1 ? ` (${best}줄)` : ''}`);
+    at += best * times;
+  }
+  return kept;
+}
+function standing(battle) {
+  say('# 카메라 ' + plain(battle.camera.position) + ' 비율 ' + plain(battle.camera.aspect));
+  say('# 시점 ' + ['camYaw', 'tgtYaw', 'camPitch', 'tgtPitch', 'camDist', 'tgtDist', 'camShake', 'enemyFireEnabled'].map(key => key + ' ' + plain(late[key])).join(', '));
+  for (const child of stage.children) say(`# 장면 ${child.type} ${child.name} ${child.visible ? '보임' : '숨음'} ${child.children.length}`);
+  say('# 전투 자리 ' + Object.keys(hooks).filter(key => typeof hooks[key] === 'function').join(' '));
+  say('# 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));
+  say(`# 상태 멈춤 ${battle.held} 다시 그림 ${plain(battle.redraw)} 자리 ${battle.point.map(n => plain(n))}`);
+}
+const failed = error => { say('오류 ' + (error?.message ?? error)); for (const each of error?.errors ?? []) say('  ' + each.message); };
+const call = (name, ...args) => { const told = [...handed].find(([key]) => key.endsWith(name))?.[1]; if (!told) throw new Error('건넨 함수가 없다: ' + name); say('! ' + name); return told(...args); };
+
+async function scene(run, options) {
+  await modules();
+  handed.clear(); take();
+  const battle = await openedBattle(options);
+  await run(battle);
+  battle.destroy();
+  say('# 닫은 뒤 전투 자리 ' + Object.keys(hooks).filter(key => typeof hooks[key] === 'function').join(' '));
+  say('# 닫은 뒤 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));
+  return short(take());
+}
+
+/** 만드는 도중 `nth` 번째로 신호를 볼 때 끊는다. */
+async function cut(nth) {
+  await modules();
+  handed.clear(); take();
+  const stop = new AbortController(), { signal } = stop;
+  let asked = 0;
+  signal.throwIfAborted = () => { if (++asked === nth) { say('== 신호가 끊김'); stop.abort(new Error('투입 취소')); } if (signal.aborted) throw signal.reason; };
+  try { (await openedBattle({ signal, flight: false })).destroy(); }
+  catch (error) { failed(error); }
+  const lines = take(), at = lines.indexOf('== 신호가 끊김');
+  return at < 0 ? ['끊기기 전에 다 열렸다'] : short(lines.slice(Math.max(0, at - 3)));
+}
+
+export const scenes = {
+  '열고 투입하고 나갔다가 다시 투입한다': () => scene(async battle => {
+    standing(battle);
+    battle.opened(false); standing(battle);
+    fight(battle, 3); standing(battle);
+    battle.dispose(); standing(battle);
+    fight(battle, 2); battle.dispose();
+  }),
+  '손잡이를 모두 부른다': () => scene(async battle => {
+    await battle.prepareEntry((name, counts) => say('받은 수 ' + name + ' ' + plain(counts))).catch(failed);
+    await battle.prepareMiniMap({ id: '1_1' });
+    await battle.prepareGpu();
+    battle.opened(); battle.step(16); battle.picture();
+    battle.light({ sky: { gradient: ['#123', '#456', '#789'] }, sun: { turn: 1, intensity: 3, position: [3, 4, 0] } });
+    battle.resize(400, 800); battle.mix(true, 2); battle.mix(false, 1);
+    battle.notice('알림'); battle.advertise({ settle() {}, step() {}, restore() {}, eye: {} }); battle.previewLights(true);
+    say('이어 할 자리 ' + plain(battle.recoveryStart)); say('자리 ' + Object.keys(battle.position));
+    const leaving = battle.abortSortie(); standing(battle);
+    battle.dispose(); say('결산 ' + plain(await leaving));
+  }),
+  '이어서 투입한다': async () => {
+    await modules();
+    const before = await openedBattle();
+    before.opened(false); fight(before, 4);
+    const start = JSON.parse(JSON.stringify(before.recoveryStart));
+    before.dispose(); before.destroy();
+    return scene(async battle => {
+      battle.opened(false);
+      battle.deploy({ ...operation, fresh: false }); battle.activate(); battle.step(16); standing(battle);
+      battle.dispose(); fight(battle, 1);
+    }, { flight: false, start });
+  },
+  '건넨 함수를 부른다': () => scene(async battle => {
+    battle.opened(false); fight(battle, 1);
+    say('멈춤 메뉴'); call('mountCommand#3', true); standing(battle); battle.step(40); call('mountCommand#3', false); call('mountCommand#2');
+    say('작전 보고'); call('mountDebrief#0.halt', true); call('mountDebrief#0.halt', true); battle.step(60); call('mountDebrief#0.halt', false); call('mountDebrief#0.resortie', operation, false); say(plain(hooks.standby()));
+    say('무장고'); call('mountCommand#6'); battle.step(80); standing(battle); battle.picture(); call('mountArmory#0.draw'); call('mountArmory#0.cover'); call('mountArmory#0.apply'); battle.armory.shut?.(); battle.step(100);
+    say('그 밖'); call('openBreach#0.strike', 'rodsFromGod'); call('install#1.run', { x: 40, z: 60 }); call('late.cameraPresetChanged', 1); call('late.restoreLoadout'); call('field.shade'); battle.step(400); battle.step(420);
+    for (const name of ['mountIdle#0.open', 'openArgos#0.covered', 'openArgos#0.random', 'tankSpot#0.aim']) say(typeof call(name));
+    standing(battle);
+  }),
+  '걸음에서 오류가 난다': () => scene(async battle => {
+    battle.opened(false); fight(battle, 1);
+    const { step } = field.boards; field.boards.step = () => { throw new Error('간판 고장'); };
+    try { battle.step(40); } catch (error) { failed(error); }
+    say(`적힌 오류 ${field.stats.errors.length}`); field.boards.step = step; standing(battle);
+  }),
+  '검수 주소로 연다': () => scene(async battle => {
+    battle.opened(false); fight(battle, 2); standing(battle);
+    const { __battle: probe } = window; say('검수 창구 ' + Object.keys(probe).sort());
+    probe.rate = 3; probe.eye = [[1, 2, 3], [4, 5, 6]]; battle.step(60); standing(battle);
+    probe.hold(true); battle.step(80); standing(battle); probe.hold(false);
+  }, { search: '&debug&parts=1&spawnTrace=1' }),
+  ...Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`여는 도중 ${i + 1}번째 확인에서 그만둔다`, () => cut(i + 1)])),
+};

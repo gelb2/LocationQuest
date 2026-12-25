@@ -38,7 +38,7 @@ function Sound() {
 }
 export function openPage(search) {
   let some;
-  const ids = {}, make = tag => any({ tagName: tag, width: 64, height: 64, children: [], dataset: {}, getContext() { return brush(this); }, addEventListener() {}, removeEventListener() {}, querySelectorAll: selector => some(selector), querySelector: () => make('i'), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  const ids = {}, make = tag => any({ tagName: tag, width: 64, height: 64, children: [], append(...made) { this.children.push(...made); }, dataset: {}, getContext() { return brush(this); }, addEventListener() {}, removeEventListener() {}, querySelectorAll: selector => some(selector), querySelector: () => make('i'), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
   some = selector => Array.from({ length: selector === '#battle-main b' ? 3 : 4 }, () => make('i'));
   const page = any({ body: make('body'), documentElement: make('html'), createElement: make, getElementById: id => ids[id] ??= make('div'), querySelectorAll: some, querySelector: () => make('div'), addEventListener() {}, removeEventListener() {}, hidden: false });
   const kept = new Map(), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, String(value)); }, removeItem: key => { kept.delete(key); } };

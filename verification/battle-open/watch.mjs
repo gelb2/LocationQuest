@@ -42,7 +42,7 @@ function give(value, name, deep = 0) {
   if (real !== value || stands.has(value)) return real;
   if (typeof value === 'function') {
     if (names.has(value) || /^class\b/.test(Function.prototype.toString.call(value))) return value;
-    if (covers.has(value)) return covers.get(value);
+    if (covers.has(value)) { handed.set(name, covers.get(value)); return covers.get(value); }
     const told = function (...args) { say('↩ ' + name + '(' + args.map(one => plain(one)).join(', ') + ')'); return give(value.apply(this, args.map((one, i) => cover(one, `${name}#${i}`))), name + '=>'); };
     covers.set(value, told);
     handed.set(name, told);
