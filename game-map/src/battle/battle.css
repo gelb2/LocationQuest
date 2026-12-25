@@ -250,6 +250,8 @@ body[data-battle][data-device=phone] .stage > #timeline[data-battle][data-open] 
   body[data-battle][data-device=phone][data-clock-open] #battle-ticker { display: none; }
   body[data-battle][data-device=phone][data-clock-open] #argos-talk { max-width: 360px; }
 }
+/* 가장 긴 독일어 무전은 줄 사이를 좁혀 펼친 시계와 표적 단추 위에서 끝난다. */
+body[data-battle][data-device=phone] #battle-ticker:lang(de) { line-height: 1.2; }
 /* 플레이어는 보이는 원판 바로 오른쪽까지 온다. 편 동안 스틱의 손가락 자리도 거기서 끝난다. */
 body[data-battle][data-device=phone][data-panels~=music] #stick-zone { width: calc(var(--battle-stick) + 16px); }
 body[data-battle][data-device=phone]:is([data-panels~=music], [data-clock-open]) #battle-hud .field-status,
@@ -563,11 +565,11 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
 #battle-breach b { font-weight: inherit; word-break: keep-all; }
 #battle-breach small { font-size: 11px; font-variant-numeric: tabular-nums; }
 body[data-battle]:not([data-device=phone], [data-input=touch])[data-panels~=music] .breach-keys { display: none; }
-/* 터치 화면은 도구 오른쪽에 타격 네 칸을 한 줄로 둔다. 펼치면 무전도 마지막 칸을 비킨다. */
+/* 터치 화면은 도구 오른쪽에 타격 네 칸을 한 줄로 둔다. 펼치면 무전도 마지막 칸을 비킨다. 시계를 펴면 타격 단추가 숨으므로 비키지 않는다. */
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hud {
   --breach-key: 60px; --breach-gutter: 4px; --breach-label: 80px;
 }
-body[data-battle][data-device=phone] #battle-hud[data-tools] #battle-ticker {
+body[data-battle][data-device=phone]:not([data-clock-open]) #battle-hud[data-tools] #battle-ticker {
   --open-width: calc(var(--breach-label) + 6px + 4 * var(--breach-key) + 3 * var(--breach-gutter));
   left: max(50% - 240px, var(--battle-left) + max(var(--battle-log-width), var(--open-width)) + 12px);
 }
