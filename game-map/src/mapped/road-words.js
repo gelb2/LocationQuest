@@ -33,7 +33,14 @@ function roadway({ mobility, street }) {
 
 /** 자리 `at`에서 차도 끝까지 재어 `word.fit`(간격)과 `word.shift`(옆으로 옮길 거리)를 정한다. 읽을 폭이 없으면 false다. */
 function fits(word, at, on) {
-  const { fx, fz, count } = word, far = count * word.step / 2 + 1;
+  const { fx, fz, count } = word, whole = count * word.step / 2 + .1, far = whole + .9;
+  // 원래 크기로 들어가는 자리가 대부분이다. 성긴 간격으로 먼저 보고, 걸리는 곳이 있을 때만 차도 끝까지 잰다.
+  let clear = true;
+  for (let row = -1; row < 2 && clear; row++) for (let i = 0; i < 9 && clear; i++) {
+    const f = at + row * long / 2, s = (i / 4 - 1) * whole;
+    clear = on(word.x + fx * f - fz * s, word.z + fz * f + fx * s);
+  }
+  if (clear) { word.fit = word.step; word.shift = 0; return true; }
   let low = -far, high = far;
   for (let row = -1; row < 2; row++) {
     const cx = word.x + fx * (at + row * long / 2), cz = word.z + fz * (at + row * long / 2);
@@ -86,13 +93,15 @@ export function roadWords(data) {
     }
     if (twice) continue;
     const slim = Math.min(narrow, word.step) * count / 2 - 1;
-    for (let i = 0; i <= reach * 4 && !word.put; i++) {
+    // 앞뒤 글자 사이가 좁으면 길이를 줄여 다시 찾는다.
+    for (let i = 0, squeeze = 1; !word.put; i++) {
+      if (i > reach * 4) { if (squeeze < .7) break; squeeze -= .2; i = 0; }
       const at = (i % 2 ? -1 : 1) * Math.ceil(i / 2) / 2;
       if (at < least || at > most) continue;
       const cx = x + fx * at, cz = z + fz * at;
       // 옆으로 1m까지 옮겨도 겹치는 자리는 차도 폭을 재지 않는다.
-      if (slim > 0 && blocked(cx, cz, word, long / 2, slim, others) || !fits(word, at, on)) continue;
-      const along = long * Math.max(.7, word.fit / word.step) / 2, half = word.fit * count / 2, px = cx - fz * word.shift, pz = cz + fx * word.shift;
+      if (slim > 0 && blocked(cx, cz, word, long * squeeze / 2, slim, others) || !fits(word, at, on)) continue;
+      const along = long * Math.min(squeeze, Math.max(.7, word.fit / word.step)) / 2, half = word.fit * count / 2, px = cx - fz * word.shift, pz = cz + fx * word.shift;
       if (blocked(px, pz, word, along + gap, half + beside, others)) continue;
       const corner = (f, s) => [px + fx * f * along - fz * s * half, pz + fz * f * along + fx * s * half];
       word.put = { x: px, z: pz, along: along * 2, step: word.fit, ring: [corner(-1, -1), corner(-1, 1), corner(1, 1), corner(1, -1)] };
