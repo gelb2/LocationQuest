@@ -19,7 +19,7 @@ import { backGap, lift, liftOf, roofFeet } from '../../src/ads/ground-parts.js';
 import { packSites } from '../../src/ads/sites.js';
 import { rooftopLists, tiledOver } from '../../src/world-real/building-details.js';
 import { isTower } from '../../src/mapped/spatial.js';
-import { overRoad as overRoadIn } from '../../src/battle/over-road.js';
+import { overRoad as overRoadIn } from '../../src/mapped/over-road.js';
 import { clothSites } from './big-cloths.mjs';
 import { boxed, carriageways, drawnBuildings, footOf, hits, standsAlone } from './stand-clear.mjs';
 import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, topView, wallView } from './real-shapes.mjs';
@@ -138,7 +138,7 @@ for (const pass of ['자료', '규칙']) {
     const around = (x, z, facing) => [[x, z, facing], ...Array.from({ length: rule.standShift * 16 }, (_, k) => { const far = 1 + Math.floor(k / 16), a = facing + (k % 2 ? 1 : -1) * Math.ceil(k % 16 / 2) * Math.PI / 8; return [x + Math.sin(a) * far, z + Math.cos(a) * far, facing]; })];
     // 길 중심선 위에 걸친 건물 면(역·지하상가 외곽처럼 차도를 덮는 면)은 시야를 가리지 않는 것으로 본다.
     const overRoad = new Set(data.mobility.roads.filter(road => major.has(road.role)).flatMap(road => (road.centerlines ?? []).flat()).map(([x, z]) => buildingAt(x, z)?.id).filter(Boolean));
-    for (const id of overRoadIn(data)) overRoad.add(id); // 전투에서 세우지 않는 길 위 건물
+    for (const id of overRoadIn(data)) overRoad.add(id); // 땅속 상가와 길 위에 뜬 시설
     // 보는 자리에서 판까지 sightStep m마다 짚어, 판 아랫변보다 높은 다른 건물이 가로막지 않는가.
     const sightClear = ([ax, az], [bx, bz], below, own) => {
       const length = Math.hypot(bx - ax, bz - az);

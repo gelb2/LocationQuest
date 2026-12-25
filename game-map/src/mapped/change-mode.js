@@ -1,6 +1,6 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 import { firstScreen } from '../boot.js';
-import { modeHistory } from './mode-history.js';
+import { modeHistory, recordMode } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
 import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
 
@@ -13,6 +13,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
   const looking = () => map.coords(map.renderer?.looking?.());
+  const record = (next, to, operation) => recordMode(next, location.pathname + to, { home: firstScreen(location.pathname, new URLSearchParams(location.search)), operation });
 
   /** 여는 중인 지도를 기다린다. 지도를 열지 못했거나 그 사이 다른 것을 골랐으면 `false` 다. */
   async function mapOpened() {
@@ -24,7 +25,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated })) return false;
     // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
     if (!next) field.drop();
-    if (!fromHistory || !apart) history.pushState(operation ? { argosOperation: operation } : null, '', location.pathname + address(next, center, true));
+    if (!fromHistory && !visits.moved) record(next, address(next, center, true), operation);
     reloadInFront();
     return true;
   }
@@ -42,7 +43,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     page.rename();
     host.dataset.mode = '3d';
     page.controls('3d');
-    if (!fromHistory && !visits.pending) history.pushState(operation ? { argosOperation: { ...operation, fresh: false } } : null, '', location.pathname + nextAddress);
+    if (!fromHistory && !visits.moved) record(next, nextAddress, operation && { ...operation, fresh: false });
   }
   async function change(next, ...how) {
     if (!fade || next === battle) return;
@@ -79,7 +80,8 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
         if (!map.renderer?.tiled) throw new Error('3D 지도를 열지 못했습니다.');
       }
       const { mode } = map.renderer, at = center && map.frame().point(center[1], center[0]);
-      if (next) await field.raise(mode, { at, progress, operation, address: () => location.pathname + address(true, center) });
+      if (next) await field.raise(mode, { at, progress, operation,
+        record() { if (!fromHistory && !visits.moved) record(true, address(true, center), operation); } });
       else await mode.stageExplore(progress);
       const nextAddress = address(next, center);
       shade?.close();
@@ -216,7 +218,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (view === host.dataset.mode && !visits.pending) return;
       const to = new URLSearchParams(address(false, looking()));
       to.set('view', view);
-      history.pushState(null, '', location.pathname + '?' + to);
+      record(false, '?' + to);
       return visits.visit(to);
     },
     /** 다른 동네를 골랐다. 지도가 열리기를 기다리던 전환은 그만둔다. */

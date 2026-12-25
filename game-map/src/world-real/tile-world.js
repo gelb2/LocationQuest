@@ -31,6 +31,7 @@ import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
+import { groundsUnderCovers, roadCoverSteps } from './road-covers.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from './buildings.js';
@@ -41,7 +42,6 @@ import { smallParts } from './small-attributes.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, partsModel, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
-import { tileGrounds } from './tile-grounds.js';
 import { assembleRoadPaint, roadEdges } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { parkingSteps } from './parked-cars.js';
@@ -89,7 +89,7 @@ import { sheetUploader } from './sheet-upload.js';
 import { stopPrints, tactilePrints } from './stop-prints.js';
 import { fixtureSteps } from './street-fixtures.js';
 import { streetObjectSteps } from './street-objects.js';
-import { railBedSteps, railSteps } from './street-rails.js';
+import { railBedSteps, railPlanSteps, railSteps } from './street-rails.js';
 import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
@@ -99,7 +99,7 @@ import { finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';
 import { trafficSteps } from './traffic.js';
-import { makeWalkers } from './walkers.js';
+import { tileCrowd } from './tile-crowd.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
@@ -238,6 +238,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   scene.add(props.group);
   lifetime.defer(props.dispose);
+  const crowd = tileCrowd({ scene, lifetime, battle, streets: seoulCity });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
   // 종료 때 남은 조각의 계절 알림과 원경 나무·물결 그림도 조각 소유자가 정리한다.
@@ -505,6 +506,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.state = 'gone';
     props.remove(tile);
     roofs.remove(tile);
+    crowd.remove(tile);
     tile.controller.abort();
     for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
@@ -572,8 +574,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       yield* buildingSettingsSteps(data, tile.entries);
       if (Object.keys(tile.entries).length) markRidges(data);
     }
-    if (battle && seoulCity) { const away = new Set(battle.overRoad(data)); tile.unbuilt = [...away]; data.structures.buildings = data.structures.buildings.filter(({ id }) => !away.has(id)); }
-    const { plain, terminal, roadAt, terrainAt, uncut, approach } = tileGrounds(data);
+    const { plain, terminal, roadAt, terrainAt, uncut, approach, recorded } = groundsUnderCovers(tile, data, seoulCity);
     // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
     const level = tile.riverLevel = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
@@ -653,8 +654,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
-      landmarksHere = seoul.seoulPlans(data, terrainAt);
-      const owned = new Set(seoul.standsIn(landmarksHere, data.structures.buildings));
+      landmarksHere = seoul.seoulPlans(recorded(), terrainAt);
+      const owned = new Set(seoul.standsIn(landmarksHere, recorded().structures.buildings));
       for (const id of owned) { replaced.add(id); partIds.delete(id); }
       // Its own model wins over a class model the settings name for the same building.
       tile.partModels = tile.partModels.filter(({ item }) => !owned.has(item.id));
@@ -731,6 +732,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
           yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
         }
+        if (data.structures.covers?.length) yield* roadCoverSteps(group, data.structures.covers, mats, terrainAt, new Set([...seoul?.standsIn(landmarksHere, data.structures.covers) ?? [], ...battle?.fallen.get(tile.id) ?? []]));
         let noted = 0;
         for (const item of data.structures.buildings) {
           if (++noted % 256 === 0) yield;
@@ -762,7 +764,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         }
       },
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
-      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half }); },
+      function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half, plan: tile.railPlan }); },
       function* (group) { tile.sites = yield* siteSteps(group, data, { ground: terrainAt, land: earth, detail: mats.detail }); },
       function* (group) {
         if (oldTown) {
@@ -866,6 +868,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const planting = makeTrees(group, renderer, rows, kit);
         tile.lifetime.push(planting.dispose);
         tile.leafAt = crownIndex(rows);
+        tile.trunks = rows.map(({ x, z }) => ({ x, z }));
         tile.planting = planting;
         battle?.planted(tile);
         tile.tick.push((seconds, camera, tank, time) => planting.update(camera, seconds, tank, time));
@@ -895,10 +898,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         if (gonjiam) gonjiam.assembleGonjiam(group, rocks, fronts.filter(({ kind }) => kind === '역'), terrainAt, near);
         assemblePocketParks(group, pockets, terrainAt, near);
         yield;
-        const before = new Set(group.children);
-        if (seoul) seoul.assembleSeoul(group, landmarksHere, terrainAt, near);
-        if (battle) for (const each of group.children) if (!before.has(each)) battle.landmark(each);
-        yield;
+        yield* crowd.placeSteps(tile, group, () => seoul?.assembleSeoul(group, landmarksHere, terrainAt, near));
         assembleCrossings(group, data, near);
         yield;
         assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
@@ -939,8 +939,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         tile.light.push(() => shines.light(profile));
         tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
         yield;
-        const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.cutOff?.(tile, x, z) ? [1e6, 0, 0] : battle.avoid?.(tile, x, z)));
-        tile.tick.push((seconds, camera) => walkers(seconds, camera));
+        yield* crowd.addSteps(tile, data, roadAt, { pavilion, terrain: terrainAt, blocked: taken });
         yield;
         const cover = yield* groundCoverSteps(data, terrainAt, [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])], battle ? .8 : 0);
         group.add(cover.mesh);
@@ -1003,13 +1002,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       ].map((run, index) => ({ klass: 2, label: 'piece ' + index, run }));
     }
     yield;
+    tile.railPlan = yield* railPlanSteps(data, terrainAt);
+    yield;
     tile.wet = areaIndex(data.surface.water);
     tile.buildingAt = areaIndex(data.structures.buildings);
     // The original GIS polygon reaches into the open plaza. Use the modelled roof for clearance.
-    if (pavilion) {
-      const [x, z] = pavilion.point, original = tile.buildingAt(x, z);
-      if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
-    }
+    const [x, z] = pavilion?.point ?? [], original = pavilion && tile.buildingAt(x, z);
+    if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     yield;
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
@@ -1345,7 +1344,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const readyToFly = tile => tile.flightWarmed === true;
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
 
-  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, detail: mats.detail, kept: Boolean(battle), street(group) {
+  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, mirror, street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(group);
     cover?.add(group, false);
@@ -1808,6 +1807,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
       roofs.update(camera, battleView?.tank ?? gaze.eye());
+      crowd.update(reduced ? 0 : seconds, camera);
       const rooftops = camera.isPerspectiveCamera && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);

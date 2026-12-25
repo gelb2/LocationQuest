@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { applyBuildingSettings, markRidges, partsHash } from '../../src/mapped/building-settings.js';
 import { tileLayers, tileScene } from '../../src/mapped/load-tiles.js';
 import { recordedWorks } from '../../src/mapped/record-cover.js';
-import { overRoad } from '../../src/battle/over-road.js';
+import { overRoad } from '../../src/mapped/over-road.js';
 import { assembleBuildingDetails } from '../../src/world-real/building-details.js';
 import { assembleBuildings } from '../../src/world-real/buildings.js';
 import { facadePropSteps, streetIndex } from '../../src/world-real/facade-props.js';

@@ -7,7 +7,10 @@ function piece(shape, x, y, z, color) {
   const rgb = new Color(color), count = shape.attributes.position.count;
   const values = new Float32BufferAttribute(new Float32Array(count * 3), 3);
   for (let i = 0; i < count; i++) values.setXYZ(i, rgb.r, rgb.g, rgb.b);
-  return shape.translate(x, y, z).setAttribute('color', values);
+  shape.translate(x, y, z).computeBoundingBox();
+  const { min, max } = shape.boundingBox, spread = ends => new Float32BufferAttribute(Float32Array.from({ length: count * 3 }, (_, i) => ends[i % 3]), 3);
+  return shape.setAttribute('color', values)
+    .setAttribute('thinCore', spread(min.clone().add(max).multiplyScalar(.5).toArray())).setAttribute('thinReach', spread(max.clone().sub(min).multiplyScalar(.5).toArray()));
 }
 
 const block = (w, h, d, x, y, z, color) => piece(new BoxGeometry(w, h, d), x, y, z, color);
