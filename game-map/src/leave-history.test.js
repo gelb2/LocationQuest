@@ -37,7 +37,7 @@ function tab(t, start, { apart = false, dim = false } = {}) {
     let opened = none, shut = none;
     const boot = home ? { onScreen: true, loading: false, leave() { this.onScreen = false; }, returning() { this.onScreen = true; this.loading = true; }, async ready() { this.loading = false; }, descending: none, failed: none } : undefined;
     const mode = { battleReady: true, tankPoint: [3, 4], setBattle: none, beginBattle: none, stageExplore: async () => {}, stageBattle: async () => { one.raised++; await one.preparing; }, mix: none, abortSortie: none, resortie: async () => { one.sorties++; } };
-    const map = { loading: null, mode: '3d', renderer: { tiled: true, mode, looking: () => [1, 2], snapshot: none, enterFlight: async () => {} }, coords: () => [37.5, 127], frame: () => ({ point: () => [0, 0] }), commit: none, rollback: none, setAside: none,
+    const map = { loading: null, mode: '3d', views: () => [map], renderer: { tiled: true, mode, looking: () => [1, 2], snapshot: none, enterFlight: async () => {} }, coords: () => [37.5, 127], frame: () => ({ point: () => [0, 0] }), commit: none, rollback: none, setAside: none,
       async choose(view) { this.mode = view; }, finished: () => new Promise(done => { opened = () => { map.loading = null; done(true); }; }) };
     const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, release: none, index: async () => ({}), placeOf: () => [37.6, 127.1], choose: async ({ cancelled }) => cancelled() ? undefined : operation };
     const field = battleStage({ store: storage, apart, cover: none });
