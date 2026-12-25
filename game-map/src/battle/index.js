@@ -292,7 +292,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
+  const presence = battlePresence({ field, batches, shadows, renderer, lamps: [tankRoot, enemyLights] }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
   const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
@@ -462,8 +462,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
     position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
-    previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
-    unseen: presence.unseen,
+    ...presence.previews,
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
       return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };

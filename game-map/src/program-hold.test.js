@@ -178,11 +178,13 @@ test('탐색을 준비할 때 늘 숨어 있는 전투의 물체는 건너뛴다
 test('나오는 준비를 하는 동안만 전투의 물체와 빛을 모두 숨긴다', () => {
   const lights = new THREE.Group(), foes = new THREE.Group(), dust = new THREE.Mesh();
   dust.visible = false;
-  const { unseen } = battlePresence({}, [lights, foes], [dust]);
+  const { unseen, previewLights } = battlePresence({ lamps: [lights] }, [lights, foes], [dust]).previews;
   assert.equal(unseen(() => [lights, foes, dust].some(({ visible }) => visible)), false);
   assert.deepEqual([lights, foes, dust].map(({ visible }) => visible), [true, true, false]);
   assert.throws(() => unseen(() => { throw new Error('끊김'); }));
   assert.equal(foes.visible, true, '준비가 끊겨도 되돌린다');
+  previewLights(false);
+  assert.deepEqual([lights.visible, foes.visible], [false, true]);
 });
 
 test('탐색 주소의 로딩은 먼 풍경을 받기 시작한 뒤에 전투의 셰이더를 엮는다', async t => {
