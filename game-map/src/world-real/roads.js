@@ -199,7 +199,7 @@ export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
       paintLine(batches[colour], points, ground, width, dash, off);
     }
   }
-  for (const deck of mobility.bridges) for (const stretch of (ownership.id = deck.id, deckLanes(deck))) markStretch({ white, yellow }, stretch, () => deck.deckY);
+  for (const deck of mobility.bridges) for (const stretch of (ownership.id = deck.id, deckLanes(deck))) if (!stretch.elsewhere) markStretch({ white, yellow }, stretch, () => deck.deckY);
   ownership.id = undefined;
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);

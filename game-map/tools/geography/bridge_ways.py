@@ -6,7 +6,7 @@
 
   uv run game-map/tools/geography/bridge_ways.py <OSM 파일> <격자 서쪽> <격자 북쪽>
 
-줄마다 {"id", "over": 다리인지, "layer": 층, "lanes": 차로 수(기록이 없으면 0), "oneway", "path"}. 좌표는 격자 북서쪽 모서리에서 잰 동·남 미터다."""
+줄마다 {"id", "over": 다리인지, "layer": 층, "lanes": 차로 수(기록이 없으면 0), "link": 연결로인지, "oneway", "path"}. 좌표는 격자 북서쪽 모서리에서 잰 동·남 미터다."""
 import json
 import sys
 
@@ -34,7 +34,7 @@ def main():
             continue
         xs, ys = to.transform([p[0] for p in points], [p[1] for p in points])
         tags, over = way.tags, way.tags.get("bridge", "no") != "no"
-        print(json.dumps({"id": way.id, "over": over, "layer": number(tags.get("layer")) or int(over), "lanes": number(tags.get("lanes")),
+        print(json.dumps({"id": way.id, "over": over, "layer": number(tags.get("layer")) or int(over), "lanes": number(tags.get("lanes")), "link": tags["highway"].endswith("_link"),
                           "oneway": tags.get("oneway") in ("yes", "-1") or tags["highway"].endswith("_link") and tags.get("oneway") != "no", "back": tags.get("oneway") == "-1",
                           "path": [[round(x - west, 2), round(north - y, 2)] for x, y in zip(xs, ys)]}))
 

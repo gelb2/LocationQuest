@@ -9,7 +9,16 @@ const inset = .6, aligned = Math.cos(Math.PI / 9), dm = value => Math.round(valu
 /** 상판에 그릴 차선 줄기. 도로망에서 만든 것이 있으면 그것을, 없으면 상판 폭으로 어림한 것을 쓴다. */
 export const deckLanes = deck => deck.laneLines ??= deckMarks(deck.middles);
 
-const unpack = ([width, oneway, ...at]) => ({ widthM: width / 10, oneway: oneway === 1, stops: [0, 0], path: Array.from({ length: at.length / 2 }, (_, i) => [at[i * 2] / 10, at[i * 2 + 1] / 10]) });
+// 갈래 2와 3은 이웃 조각이 그리는 줄기다. 자리만 알고 그리지 않는다.
+const unpack = ([width, kind, ...at]) => ({ widthM: width / 10, oneway: kind % 2 === 1, ...kind > 1 && { elsewhere: true }, stops: [0, 0], path: Array.from({ length: at.length / 2 }, (_, i) => [at[i * 2] / 10, at[i * 2 + 1] / 10]) });
+
+/** 두 방향이 함께 지나는 상판에서 두 방향의 경계. 상판의 폭 [low, high]를 차로 수로 나눈다. 가는 방향이 오른쪽(high)이다.
+ * 도로망의 선은 상판과 몇 m 어긋나 있어 선의 위치로 정하지 않는다. 차로 수가 없는 본선은 곁의 본선과 같다고 보고, 연결로는 한 차로로 센다. */
+export function parting(low, high, ours, theirs) {
+  const main = Math.max(0, ...[...ours, ...theirs].filter(({ link }) => !link).map(({ lanes }) => lanes)) || 3, count = list => list.reduce((sum, { lanes, link }) => sum + (lanes || (link ? 1 : main)), 0);
+  const a = count(ours), b = count(theirs);
+  return a && b ? low + (high - low) * b / (a + b) : (low + high) / 2;
+}
 
 /** 꺾은선에서 점에 가장 가까운 자리: 거리, 그 자리, 구간의 방향. */
 function nearest(path, x, z, best = { away: Infinity }) {
@@ -22,11 +31,16 @@ function nearest(path, x, z, best = { away: Infinity }) {
   return best;
 }
 
-/** 상판에 설 시설의 자리와 방향. 기록이 상판 테두리 밖이거나 난간에 걸리면 난간 안쪽으로 옮기고, 팔은 차도를 본다. */
+/** 차선 안에 선 시설인지. 두 방향의 가운데 1m는 분리대 자리다. */
+const inLanes = (deck, x, z) => deckLanes(deck).some(({ path, widthM, oneway }) => { const { away } = nearest(path, x, z); return away < widthM / 2 - .3 && (oneway || away > 1); });
+
+/** 상판에 설 시설의 자리와 방향. 기록이 상판 테두리 밖이거나 난간에 걸리거나 차선 안이면 난간 안쪽으로 옮긴다. 차선 안이고 난간이 8m보다 먼데 5m 안에 중앙선이 있으면 중앙선으로 옮긴다. 팔은 차도를 본다. */
 export function standOn(deck, item) {
   let [x, z] = item.point;
-  const edge = [deck.ring, ...deck.holes ?? []].reduce((best, ring) => nearest(ring, x, z, best), undefined), within = containsPoint(deck, [x, z]);
-  if (!within || edge.away < inset) {
+  const edge = [deck.ring, ...deck.holes ?? []].reduce((best, ring) => nearest(ring, x, z, best), undefined), within = containsPoint(deck, [x, z]), amid = within && edge.away >= inset && inLanes(deck, x, z);
+  const middle = amid && edge.away >= 8 ? deckLanes(deck).reduce((best, { path, oneway }) => oneway ? best : nearest(path, x, z, best), { away: Infinity }) : undefined;
+  if (middle?.away < 5) ({ x, z } = middle);
+  else if (!within || edge.away < inset || amid) {
     const side = [1, -1].find(sign => containsPoint(deck, [edge.x - edge.dz * sign * inset, edge.z + edge.dx * sign * inset]));
     if (side) { x = edge.x - edge.dz * side * inset; z = edge.z + edge.dx * side * inset; }
   }

@@ -4,7 +4,7 @@
 //
 // 읽는 자료: 서울 지도 조각, 고가도로 목록, bridges.json(bridge-decks.mjs를 돌린 다음에), OpenStreetMap 도로망(bridge_ways.py).
 // 쓰는 곳: game-map/src/world-real/deck-roads.json. 조각마다
-//   marks: 상판 번호 → [[폭, 갈래, x, z, …], …]. 갈래는 0 양방향, 1 한 방향(점의 순서가 차가 가는 방향)
+//   marks: 상판 번호 → [[폭, 갈래, x, z, …], …]. 갈래는 0 양방향, 1 한 방향(점의 순서가 차가 가는 방향), 2와 3은 이웃 조각이 그리는 0과 1
 //   over:  땅에 그려진 길 가운데 상판이 싣는 길의 번호
 //   stands: 상판 번호 → [x, z, …] 상판에 설 시설의 기록된 자리
 //   raised: [x, z, 옮긴 x, 옮긴 z, 높이, 차도 쪽 x·100, z·100, 고가 폭, …] 고가에 설 시설
@@ -16,6 +16,7 @@ import { gunzipSync } from 'node:zlib';
 import { areaIndex, boxOf } from '../../src/mapped/area-index.js';
 import { edgeDistance, withBridges } from '../../src/mapped/bridge-grade.js';
 import { deckMarks } from '../../src/mapped/deck-marks.js';
+import { parting } from '../../src/mapped/deck-roads.js';
 import { tileLayers, tileScene } from '../../src/mapped/load-tiles.js';
 import { containsPoint } from '../../src/mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../../src/mapped/road-roles.js';
@@ -168,14 +169,14 @@ function stretches(deck) {
       let [low, high] = across(deck, p, d);
       if (!(high - low <= deck.wide * 1.7 + 6)) return undefined;
       low += foot; high -= foot;
-      const met = waysNear(p, 40).filter(({ way, side, d: e }) => carried.has(way) && Math.abs(d[0] * e[0] + d[1] * e[1]) > .8).map(({ way, side, d: e }) => { const same = d[0] * e[0] + d[1] * e[1] > 0; return { way, same, at: same ? -side : side }; }).filter(({ at }) => at > low - 1 && at < high + 1);
+      // 앞뒤로 이어진 길의 끝은 빼고 나란히 지나는 길만 본다.
+      const met = waysNear(p, 40).filter(({ way, side, away, d: e }) => carried.has(way) && away - Math.abs(side) < .5 && Math.abs(d[0] * e[0] + d[1] * e[1]) > .8).map(({ way, side, d: e }) => { const same = d[0] * e[0] + d[1] * e[1] > 0; return { way, same, at: same ? -side : side }; }).filter(({ at }) => at > low - 1 && at < high + 1);
       const two = met.some(({ way, same }) => !way.oneway || !same);
       let split;
-      if (two) {
-        const ours = met.filter(({ way, same }) => way.oneway && same).map(({ at }) => at), theirs = met.filter(({ way, same }) => way.oneway && !same).map(({ at }) => at);
-        const middle = ours.length && theirs.length ? (Math.min(...ours) + Math.max(...theirs)) / 2 : (low + high) / 2;
-        // 가운데에서 2m 넘게 치우친 중앙선이면 두 방향을 따로 긋는다.
-        if (ours.length && theirs.length && Math.abs(middle - (low + high) / 2) > 2 && middle > low + 2.8 && middle < high - 2.8) split = middle;
+      if (two && met.every(({ way }) => way.oneway)) {
+        const middle = parting(low, high, met.filter(({ same }) => same).map(({ way }) => way), met.filter(({ same }) => !same).map(({ way }) => way));
+        // 가운데에서 1m 넘게 치우친 중앙선이면 두 방향을 따로 긋는다.
+        if (Math.abs(middle - (low + high) / 2) > 1 && middle > low + 2.8 && middle < high - 2.8) split = middle;
       }
       return { p, d, low: split ?? low, high, two: two && split === undefined };
     });
@@ -202,7 +203,8 @@ function stretches(deck) {
     for (const row of rows) {
       const center = row && [row.p[0] - row.d[1] * (row.low + row.high) / 2, row.p[1] + row.d[0] * (row.low + row.high) / 2];
       if (!row || row.high - row.low < 2.8 || covered(center, found)) { flush(); continue; }
-      if (run.length) { const a = run.at(-1), wide = a.high - a.low; if (a.two !== row.two || Math.abs(wide - row.high + row.low) > Math.max(.9, wide * .16) || Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2) flush(); }
+      // 폭이 조금씩 바뀌는 상판도 한 줄기 안에서는 가장 좁은 곳과 가장 넓은 곳이 가깝게 끊는다. 줄기는 한 폭으로 그려 좁은 곳에서 난간을 넘는다.
+      if (run.length) { const a = run.at(-1), wide = row.high - row.low, widths = run.map(({ low, high }) => high - low), most = Math.max(wide, ...widths), least = Math.min(wide, ...widths); if (a.two !== row.two || most - least > Math.max(.9, least * .16) || Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2) flush(); }
       run.push(row);
     }
     flush();
@@ -216,19 +218,54 @@ function simplify(points, most) {
   points.forEach((p, i) => { const away = Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / length; if (i && i < points.length - 1 && away > far) [far, at] = [away, i]; });
   return far <= most ? [a, b] : [...simplify(points.slice(0, at + 1), most).slice(0, -1), ...simplify(points.slice(at), most)];
 }
+/** 차선이 난간에서 0.3m 안까지 닿거나 넘는 길이. */
+const spill = (deck, list) => list.reduce((sum, { widthM, path }) => {
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1], path[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(length / 4), d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
+    for (let k = 0; k < n; k++) { const [low, high] = across(deck, [a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n], d); if (Math.min(-low, high) < widthM / 2 + .3) sum += length / n; }
+  }
+  return sum;
+}, 0);
 /** 줄기가 칠하는 넓이(m²). 0.8m 격자로 세지 않고 줄기의 길이와 폭으로 어림한다. */
 const painted = list => list.reduce((sum, { widthM, path }) => sum + widthM * long(path), 0);
 
 const out = {}, own = id => out[id] ??= {}, report = [];
 // 연결로가 여럿 붙은 상판은 폭이 들쭉날쭉해 잔 토막이 난다. 칠하는 넓이가 4분의 1도 늘지 않으면 기존 줄기를 쓴다.
 for (const deck of decks) {
-  const old = deckMarks(deck.deck.middles), made = stretches(deck), before = painted(old), after = painted(made), use = after > before * 1.1 + 10 && !(made.length > old.length * 3 && after < before * 1.25);
-  deck.lines = use ? made : old.map(({ widthM, path }) => ({ widthM, path: path.map(([x, z]) => [x + city.get(deck.tile).ox, z + city.get(deck.tile).oz]) }));
-  if (use) (own(deck.tile).marks ??= {})[deck.key] = made.map(({ widthM, oneway, path }) => [dm(widthM), +oneway, ...path.flatMap(([x, z]) => [dm(x - city.get(deck.tile).ox), dm(z - city.get(deck.tile).oz)])]);
+  const { ox, oz } = city.get(deck.tile), old = deckMarks(deck.deck.middles).map(({ widthM, path }) => ({ widthM, path: path.map(([x, z]) => [x + ox, z + oz]) })), made = stretches(deck), before = painted(old), after = painted(made), over = [old, made].map(list => spill(deck, list));
+  // 기존 줄기가 난간을 넘으면 넓이가 조금 줄어도 새 줄기를 쓴다.
+  const use = after > before * 1.1 + 10 && !(made.length > old.length * 3 && after < before * 1.25) || over[0] > over[1] + 10 && after > before * .75;
+  deck.lines = use ? made : old;
+  deck.made = use;
   // 겹쳐 적힌 상판에는 차선을 다시 긋지 않는다.
   if (deck.lines.length) for (const twin of deck.twins) (own(deck.tile).marks ??= {})[twin] = [];
-  report.push({ key: deck.key, tile: deck.tile, name: deck.name, wide: deck.wide, area: Math.round(Math.abs(deck.ring.reduce((sum, p, i, all) => { const q = all[(i + 1) % all.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2), ways: deck.ways.map(({ way, long }) => `${way.id}/${way.over ? way.layer : '땅'}/${Math.round(long)}`), before: Math.round(before), after: Math.round(after), use });
+  report.push({ key: deck.key, tile: deck.tile, name: deck.name, wide: deck.wide, area: Math.round(Math.abs(deck.ring.reduce((sum, p, i, all) => { const q = all[(i + 1) % all.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2), ways: deck.ways.map(({ way, long }) => `${way.id}/${way.over ? way.layer : '땅'}/${Math.round(long)}`), before: Math.round(before), after: Math.round(after), spill: over.map(Math.round), use });
 }
+// 조각 경계에 걸친 상판은 두 조각에 다 적혀 있다. 이웃 조각도 같은 자리에 긋는 차선은 그 자리가 속한 조각만 그린다.
+const lineAt = new Map();
+for (const deck of decks) for (const line of deck.lines) for (let i = 1; i < line.path.length; i++) { const [a, b] = [line.path[i - 1], line.path[i]]; put(lineAt, [Math.min(a[0], b[0]) - 3, Math.min(a[1], b[1]) - 3, Math.max(a[0], b[0]) + 3, Math.max(a[1], b[1]) + 3], { tile: deck.tile, y: deck.y, line: [a, b] }); }
+const besideLine = (p, { line: [a, b] }) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
+let shared = 0;
+for (const deck of decks) {
+  const { ox, oz } = city.get(deck.tile), home = ([x, z]) => Math.abs(x - ox) <= half && Math.abs(z - oz) <= half, rows = [];
+  for (const { widthM, oneway, path } of deck.lines) {
+    let run, last;
+    for (let i = 1; i < path.length; i++) {
+      const [a, b] = [path[i - 1], path[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), cuts = new Set([0, 1]);
+      for (const axis of [0, 1]) for (const edge of [-half, half]) { const t = ((axis ? oz : ox) + edge - a[axis]) / (b[axis] - a[axis]); if (t > 0 && t < 1) cuts.add(t); }
+      for (let k = 1, n = Math.ceil(length / 8); k < n; k++) cuts.add(k / n);
+      const stops = [...cuts].sort((p, q) => p - q), point = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      for (let k = 1; k < stops.length; k++) {
+        const p = point((stops[k - 1] + stops[k]) / 2), away = !home(p) && near(lineAt, p).some(item => item.tile !== deck.tile && Math.abs(item.y - deck.y) < 1 && besideLine(p, item) < 2.5);
+        if (away) shared += length * (stops[k] - stops[k - 1]);
+        if (!run || away !== last) { run = [point(stops[k - 1])]; rows.push({ widthM, oneway, away, path: run }); last = away; }
+        run.push(point(stops[k]));
+      }
+    }
+  }
+  if (deck.made || rows.some(({ away }) => away)) (own(deck.tile).marks ??= {})[deck.key] = rows.map(({ widthM, oneway, away, path }) => [dm(widthM), +Boolean(oneway) + 2 * away, ...simplify(path, .02).flatMap(([x, z]) => [dm(x - ox), dm(z - oz)])]);
+}
+console.log('이웃 조각이 그리는 차선', Math.round(shared) + 'm');
 // 상판이 싣는 다리 길이 땅에도 그려진 조각을 적는다.
 for (const [id, tile] of city) { const found = new Set(); for (const deck of decks) for (const { way } of deck.ways) if (way.over && tile.roads.has(way.id)) found.add(way.id); if (found.size) own(id).over = [...found].sort((a, b) => a - b); }
 

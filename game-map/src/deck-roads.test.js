@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { withBridges } from './mapped/bridge-grade.js';
-import { deckLanes, standOn, withDeckRoads } from './mapped/deck-roads.js';
+import { deckLanes, parting, standOn, withDeckRoads } from './mapped/deck-roads.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { withTunnels } from './mapped/tunnel-mouths.js';
@@ -49,6 +49,27 @@ test('적힌 시설만 상판 높이로 올라가고, 난간 밖의 등은 안�
   assert.equal(signals[1].y, 12);
 });
 
+test('차선 안에 선 등은 가까운 난간으로, 난간이 멀면 중앙선으로 간다', () => {
+  const wide = { id: 'bridges/2:0', ring: box(-100, -15, 100, 15), holes: [], deckY: 12, laneLines: [{ widthM: 25, oneway: false, path: [[-100, 0], [100, 0]] }] }, stand = z => standOn(wide, { point: [10, z] }).point;
+  assert.deepEqual(stand(9).map(value => Math.round(value * 10) / 10), [10, 14.4]);
+  assert.deepEqual(stand(-3).map(value => Math.round(value * 10) / 10), [10, 0]);
+  assert.deepEqual(stand(.4), [10, .4]);
+  assert.deepEqual(stand(13), [10, 13]);
+});
+
+test('두 방향의 경계는 차로 수로 나누고, 도로망의 선 위치는 보지 않는다', () => {
+  const main = lanes => ({ lanes, link: false }), link = { lanes: 0, link: true };
+  assert.equal(parting(-12, 12, [main(4)], [main(4)]), 0);
+  assert.equal(parting(-12, 12, [main(0)], [main(0)]), 0);
+  assert.equal(parting(-12, 12, [main(4)], [main(2)]), -4);
+  assert.equal(parting(-14, 14, [main(3)], [main(0), link]), 2);
+});
+
+test('이웃 조각이 그리는 차선은 자리만 알고 그리지 않는다', () => {
+  const [made] = withDeckRoads(scene([]), { marks: { 'bridges/1:0': [[74, 1, -1000, 0, 0, 0], [74, 3, 0, 0, 1000, 0]] } }).mobility.bridges;
+  assert.deepEqual(deckLanes(made).map(({ oneway, elsewhere }) => [oneway, elsewhere]), [[true, undefined], [true, true]]);
+});
+
 test('상판 가운데의 등은 자리를 옮기지 않는다', () => {
   const item = standOn({ ...deck(), laneLines: [{ widthM: 7, path: [[-100, 5], [100, 5]] }] }, { point: [10, 0], toRoad: [1, 0] });
   assert.deepEqual([item.point, item.toRoad.map(value => Math.round(value * 1e6) / 1e6), item.y], [[10, 0], [0, 1], 12]);
@@ -76,14 +97,24 @@ test('가양대교의 등은 상판에 서고, 밑을 지나는 강변북로와 
   for (const { name, y } of [...named('강_'), ...named('올_')]) assert.notEqual(y, main.deckY, name);
 });
 
+/** 조각 경계에서 나뉜 줄기를 다시 이은 줄. */
+const joined = lanes => lanes.reduce((paths, { path }) => { const last = paths.at(-1)?.at(-1); if (last && Math.hypot(last[0] - path[0][0], last[1] - path[0][1]) < .2) paths.at(-1).push(...path.slice(1)); else paths.push([...path]); return paths; }, []);
+
 test('성수대교, 양화대교, 원효대교, 강동대교의 상판에 차선이 있고, 밑의 강변북로 차선은 그대로다', () => {
   for (const [id, name, least] of [['-8_2', '성수대교', 700], ['-20_1', '양화대교', 600], ['-16_3', '원효대교', 900], ['4_-2', '강동대교', 500]]) {
     const { mobility: { bridges } } = tile(id), lanes = bridges.filter(deck => deck.name === name).flatMap(deckLanes);
     assert.ok(long(lanes.map(({ path }) => path)) > least, name);
   }
   // 폭이 바뀌거나 연결로가 붙는 자리에서 차선이 끊기지 않는다.
-  for (const [id, deck, least] of [['-8_2', 'bridges/287:0', 800], ['-5_4', 'bridges/135:0', 480], ['-15_5', 'bridges/528:0', 900]]) assert.ok(Math.max(...deckLanes(tile(id).mobility.bridges.find(item => item.id === deck)).map(({ path }) => long([path]))) > least, deck);
+  for (const [id, deck, least] of [['-8_2', 'bridges/287:0', 800], ['-5_4', 'bridges/135:0', 480], ['-15_5', 'bridges/528:0', 900]]) assert.ok(Math.max(...joined(deckLanes(tile(id).mobility.bridges.find(item => item.id === deck))).map(path => long([path]))) > least, deck);
   const under = data => long(data.mobility.roads.filter(({ name }) => name === '강변북로').flatMap(({ markings = [] }) => markings.filter(({ type, points }) => type !== 'text' && points.every(([x]) => Math.abs(x) < 480)).map(({ points }) => points)));
   const [before, after] = [under(tile('-8_2', false)), under(tile('-8_2'))];
   assert.ok(after > before * .8, `${before}m 가운데 ${after}m`);
+});
+
+test('양화대교와 가양대교의 중앙선은 상판 가운데에 있다', () => {
+  for (const [id, deck] of [['-20_1', 'bridges/543:0'], ['-24_-2', 'bridges/516:0']]) {
+    const lanes = deckLanes(tile(id).mobility.bridges.find(item => item.id === deck)), two = lanes.filter(({ oneway }) => !oneway);
+    assert.ok(long(two.map(({ path }) => path)) > long(lanes.map(({ path }) => path)) * .8, deck);
+  }
 });
