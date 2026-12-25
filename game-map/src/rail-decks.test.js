@@ -7,6 +7,7 @@ import { sceneOf } from '../tools/battle-starts.mjs';
 import { isLasting } from './battle/strip-shape.js';
 import { areaIndex } from './mapped/area-index.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
+import { sleepers } from './mapped/rail-lines.js';
 import { roadIsFootpath } from './mapped/road-roles.js';
 import { railDeckAt, sections } from './mapped/viaducts.js';
 import { drain } from './world-real/steps.js';
@@ -97,4 +98,15 @@ test('당산역의 상판은 표고점이 없어도 전차가 지나갈 높이�
   // 강 위의 상판은 다른 한강 다리처럼 부서지지 않는다.
   const river = files.flatMap(({ strips: list }) => list).filter(isLasting);
   assert.ok(river.length >= 2, String(river.length));
+});
+
+test('선로는 한 걸음에 조금씩 세우고, 걸음 수가 달라도 같은 자리에 놓는다', () => {
+  // 침목을 한 번에 셈하면 이 조각에서 레일을 88,997번 찾느라 한 걸음이 125ms였다.
+  const data = sceneOf('-21_-3'), { terrainAt } = tileGrounds(data), plan = railPlan(data, terrainAt);
+  let asked = 0, most = 0, steps = 0;
+  const rails = { ...plan.rails, near: (x, z) => { asked++; return plan.rails.near(x, z); } }, work = railBedSteps(new Group(), data, { ground: terrainAt, detail: null, plan: { ...plan, rails } });
+  let tally;
+  for (;;) { asked = 0; const { done, value } = work.next(); most = Math.max(most, asked); steps++; if (done) { tally = value; break; } }
+  assert.ok(steps > 1000 && most < 4000, `${steps}걸음, 한 걸음에 레일 찾기 ${most}번`);
+  assert.deepEqual(tally.sleepers, sleepers(plan.rails));
 });
