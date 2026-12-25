@@ -203,6 +203,25 @@ The same day, from 23:46 to 23:50, each element was hidden on its own for ten ro
 
 Hiding everything saved about 3 ms in both runs. The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
 
+### GPU time with one kind removed, on a Mac
+
+2026-12-25, develop `63a303fd1`, headless Chrome on a Mac. One moment 60 seconds into the Euljiro battle was drawn again and again at 1434×564, alternating the full frame with a frame that leaves one kind out, 111 rounds. The full frame takes 5.60 ms of CPU and 7.43 ms of GPU. Brackets hold the 95% interval.
+
+| Left out | GPU time saved | CPU time saved |
+| --- | --- | --- |
+| Everything | 6.61 ms (6.29–7.06) | 3.10 ms |
+| Building batches split per tile (walls, parts, roofs, shops) | 2.48 ms (2.20–2.96) | 0.30 ms |
+| Unnamed map objects, ground included | 1.74 ms (1.30–2.24) | 0.30 ms |
+| Battle batches (rounds, debris, flames) | 1.02 ms (0.72–1.32) | 0.30 ms |
+| Unit bodies | 0.88 ms (0.58–1.20) | 0.30 ms |
+| Street objects | 0.38 ms (-0.02–0.55) | 0.40 ms |
+| Unit shadows | 0.19 ms (-0.41–0.43) | 0.20 ms |
+| All shadows | 0.07 ms (-0.48–0.65) | 0.50 ms |
+| Control, nothing left out | 0.11 ms (-0.28–0.37) | -0.20 ms |
+
+- Drawing unit shadows from simpler models (`perf/unit-shadows-1224`) is not adopted. Removing those shadows entirely does not save 1 ms.
+- Drawing objects in shader order is not adopted either. GPU time rose by 1.84 ms (1.19–2.57).
+
 ### iPhone Air
 
 | Change | Frame time | Picture | Decision |
