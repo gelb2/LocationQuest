@@ -110,10 +110,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   relabel(dialog);
   find('[data-close]').before(languageList('operation-language', signal, battleStorage()));
   const draft = routeDraft({ argos, initial, presets }), visited = id => !draft.fresh && Boolean(progress.visits[id]);
-  const answers = routeAnswers({ roads, first, defaults, draft, signal, answered: draw, lost() { again(); panel.draw(); },
+  // 자동 출발은 을지로3가로 간다. 세는 동안에는 그 자리만 짓고, 화면을 건드려 멈추면 고른 자리를 짓는다.
+  let counting = true;
+  const answers = routeAnswers({ roads, first, defaults, draft, signal, counting: () => counting, answered: draw, lost() { again(); panel.draw(); },
     // 고른 자리를 다 지을 때까지 출발 단추를 끄고, 지은 만큼 단추 아래 줄을 채운다.
     built(onlyPart) {
-      panel.fill(answers.landing.part);
+      panel.fill(answers.elsewhere ? 0 : answers.landing.part);
       if (onlyPart) return;
       if (answers.landing.failed) again();
       panel.draw();
@@ -127,7 +129,11 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     over: [find('.operation-zoom'), find('.operation-log')], drawn: (place, onMap, size) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap, size) });
   const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); }, grown: view.coverChanged });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
-  const countdown = departureCountdown({ write: panel.write, stopped: panel.showSelection, signal,
+  const countdown = departureCountdown({ write: panel.write, signal,
+    stopped() {
+      if (counting) { counting = false; answers.again(); panel.draw(); }
+      panel.showSelection();
+    },
     expire: () => deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true) });
   const measure = new ResizeObserver(view.resize);
   addEventListener('lq:language', () => { pins.name(); if (answers.plans) draw(); }, { signal });
@@ -181,6 +187,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       performance.mark('작전 화면 첫 그림');
     },
     open(onPreview, onArmory) {
+      counting = true;
       answers.follow(onPreview);
       openArmory = onArmory;
       find('.operation-tabs').hidden = !onArmory;
