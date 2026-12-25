@@ -32,7 +32,11 @@ export function nextSpawnSlot(pack, availability) {
   }
 }
 
-export function waveQueue(plan = number => waveLevel(number).groups, resume = 1) {
+/** 적어 둔 진행(`checkpoint`). 덜 적혔거나 옛 저장이면 비어 있다. */
+const readLeft = left => left && Number.isSafeInteger(left.number) && left.number >= 0 && (left.group === undefined || [0, 1].includes(left.group)) && (left.waiting === undefined || Array.isArray(left.waiting)) ? left : undefined;
+
+/** `resume` 웨이브의 첫 무리부터 연다. `left` 가 있으면 보내다 만 무리에서 잇는다. */
+export function waveQueue(plan = number => waveLevel(number).groups, resume = 1, left) {
   let number = Math.max(0, resume - 1), group = 0, groups, upcoming, pending, began, firstAt, started, attempted, finishedAt = -Infinity;
   let upcomingNumber, more = false;
   const stats = { planned: 0, spawned: 0, pending: 0, excluded: { candidate: 0, tile: 0, outside: 0 } };
@@ -40,8 +44,26 @@ export function waveQueue(plan = number => waveLevel(number).groups, resume = 1)
     if (wanted !== upcomingNumber || !upcoming) { upcomingNumber = wanted; upcoming = plan(wanted); }
     return upcoming;
   }
+  const again = readLeft(left);
+  if (again) {
+    ({ number } = again);
+    if (again.group !== undefined) {
+      started = Boolean(again.started);
+      groups = plan(started ? number : number + 1);
+      ({ group } = again);
+      firstAt = -(Number.isFinite(again.since) ? again.since : 0);
+      const { length } = groups[group], waiting = again.waiting?.filter(i => Number.isSafeInteger(i) && i >= 0 && i < length);
+      if (waiting?.length) {
+        pending = waiting.map(i => ({ i, searched: 0, since: undefined }));
+        stats.planned = stats.pending = pending.length;
+        began = 0; attempted = false;
+      }
+    }
+  }
   return {
     stats,
+    /** 화면을 다시 열 때 이어 갈 진행. 무리를 보내는 중이 아니면 웨이브 번호만 남는다. */
+    checkpoint: now => ({ number, ...(groups && { group, started: Boolean(started), ...(group === 1 && { since: Math.round(now - firstAt) }), ...(pending?.length && { waiting: pending.map(({ i }) => i) }) }) }),
     get number() { return number; },
     get level() { return waveLevel(number || 1); },
     get group() { return group; },

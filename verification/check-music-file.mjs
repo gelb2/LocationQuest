@@ -2,6 +2,7 @@
 // 우리 서버에 둔 곡을 실제 플레이어로 틀어, 조각과 반복의 이음매, 단추의 동작, 받는 파일, 곡의 최고점과 효과음 장치의 출력을 잰다.
 // 소리는 스피커로 내지 않는다: 출력 앞에서 표본을 읽고 크기를 0으로 낮춘다. 유튜브 액자는 빈 쪽으로 대신해 밖으로 나가는 요청이 없다.
 // 사용: npm run check:music. 하나만 볼 때는 뒤에 chromium, webkit, webkit-m4a 가운데 하나를 적는다.
+/* global audio, hide, loudness, mountMusicPlayer, musicAudioContext, offline, record, rendering, setMute, setVolume, tracks */
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';

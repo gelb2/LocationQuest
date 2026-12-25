@@ -2,8 +2,15 @@
 // 먼 땅·먼 건물·능선의 재질. 높이는 셰이더가 높이 그림에서 읽고, 값(uniforms)은 far-ground.js 가 만든 하나를 셋이 함께 쓴다.
 import * as THREE from 'three';
 import { hanMask } from './far-han.js';
+import { waterAerial, waterSky, waterWaves } from './water-shader.js';
 
 const sink = 1.5;
+/** 그림에 칠한 물색. 도구의 WATER 와 같다. */
+export const paintedWater = '#0a3245';
+/** 선형 색에서 (파랑 − 빨강) ÷ 세 색의 합이 앞 값이면 땅, 뒤 값이면 물이다. 휴대폰 그림은 한 화소가 37.5m 라 물가의 색이 섞인다. */
+const wetBlue = [.08, .30];
+/** 선형 색의 화소가 물인 정도(0~1). 셰이더의 farWet 과 같은 식이다. */
+export const wetness = ({ r, g, b }) => THREE.MathUtils.smoothstep((b - r) / (r + g + b + 1e-4), ...wetBlue);
 /** Past `squeezeFrom` metres a ridge vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane. */
 export const squeezeFrom = 6000;
 
@@ -29,13 +36,14 @@ const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-/** 먼 땅의 재질. 지어진 조각의 자리는 비운다. */
-export function groundPaint(map, uniforms, han) {
+/** 먼 땅의 재질. 지어진 조각의 자리는 비운다. `water` 는 그림의 물이 가까운 물과 함께 바뀌도록 받는 빛이다. */
+export function groundPaint(map, uniforms, han, water) {
   const material = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
   material.customProgramCacheKey = () => han ? 'far-ground-han' : 'far-ground';
   material.userData.uniforms = uniforms;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms);
+    Object.assign(shader.uniforms, uniforms, { farWater: water.color, farSun: water.sun, farSunColor: water.sunColor,
+      farSkyTop: water.skyTop, farSkyLow: water.skyLow, farDusk: water.waterDusk, farSoftDusk: water.softDusk });
     shader.vertexShader = `
       ${heightAt}
       uniform vec2 farCorner;
@@ -78,8 +86,14 @@ export function groundPaint(map, uniforms, han) {
       uniform bool farFlight;
       uniform float farLift;
       uniform sampler2D farDetail;
+      uniform vec3 farWater, farSun, farSunColor, farSkyTop, farSkyLow;
+      uniform float farDusk;
+      uniform bool farSoftDusk;
       varying vec2 farWorld;
       varying float farRegion;
+      ${waterSky}
+      ${waterWaves}
+      ${waterAerial}
     ` + shader.fragmentShader.replace('void main() {', `void main() {
       // A built tile draws its own ground as far as the tiles are drawn; the far ground fills the rest, and the tiles not built yet.
       float farAway = distance(farWorld, farAim);
@@ -87,6 +101,9 @@ export function groundPaint(map, uniforms, han) {
       // A skirt is exactly on the shared line. Its geometry already follows the tile mask.
       if (farRegion < -.5 ? farAway >= farInner : farAway < farInner && farBuilt(farWorld)) discard;
       ${han ? 'if (hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
+      float farWet = farFlight ? 0. : smoothstep(${wetBlue[0]}, ${wetBlue[1]}, (diffuseColor.b - diffuseColor.r) / (diffuseColor.r + diffuseColor.g + diffuseColor.b + 1e-4));
+      // What is left of a mixed pixel is its land, without the dark paint of the water.
+      if (farWet > 0.) diffuseColor.rgb = max(diffuseColor.rgb - farWet * vec3(${new THREE.Color(paintedWater).toArray().map(v => v.toFixed(5)).join(', ')}), 0.) / max(1. - farWet, .15);
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
       ${han ? `float green = smoothstep(.015, .11, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
@@ -94,7 +111,13 @@ export function groundPaint(map, uniforms, han) {
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
       if (farFlight) diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;')
+      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      // Water is not lit as ground. It takes the colour the tiles' water has at this hour.
+      if (farWet > 0.) {
+        vec3 farView = isOrthographic ? vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) : (vec4(vViewPosition, 0.) * viewMatrix).xyz;
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialSurface(farWorld, normalize(farView), farWater, farSun, farSunColor, farSkyTop, farSkyLow, farDusk, 0., 1., farSoftDusk, vec2(0.)), farWet);
+      }`);
   };
   return material;
 }

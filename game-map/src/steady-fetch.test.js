@@ -103,6 +103,8 @@ test('응답이 멈춘 조각 셋이 요청 한도를 놓아 다른 조각을 �
 
 test('지도 조각과 건물 설정은 멈춘 전송을 끊는 요청으로 받는다', () => {
   const world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
-  assert.match(world, /loadBuildingSettings\(\{ base, signal, fetcher: mapFetch,/);
-  assert.match(world, /loadTile\(base, \{ tiles: \{ \[id\]: entry \} \}, id, \{ \.\.\.options, fetcher: mapFetch,/);
+  // 저장소에 없는 파일은 저장소가 이 요청으로 받는다.
+  assert.match(readFileSync(new URL('./mapped/map-shelf.js', import.meta.url), 'utf8'), /export function mapShelf\(\{[^}]*fetcher = mapFetch,/);
+  assert.match(world, /loadBuildingSettings\(\{ base, signal, fetcher: shelf\.fetch,/);
+  assert.match(world, /loadTile\(base, \{ tiles: \{ \[id\]: entry \} \}, id, \{ \.\.\.options, fetcher: shelf\.fetch,/);
 });

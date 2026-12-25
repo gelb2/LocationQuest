@@ -129,6 +129,39 @@ test('저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최
   assert.ok(lengths[0] < lengths[1] && lengths[1] < lengths[2]);
 });
 
+test('강가 자료를 고쳐도 긴 길 열한 구간의 거리는 그대로다', () => {
+  const zipped = readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url));
+  const raw = decodeRoads(gunzipSync(zipped)), net = cityGraph(raw), [west, north] = raw.grid;
+  const { plans } = argosPlans({ point(lon, lat) {
+    const [x, y] = epsg5186(lon, lat);
+    return [x - west, north - y];
+  } });
+  const stops = plans[2].stops, metres = stops.slice(1).map((stop, i) => {
+    const path = cityRoute(net, stops[i].at, stop.at);
+    return Math.round(path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : 0, 0));
+  });
+  const known = [6097, 2247, 9343, 12387, 9477, 7258, 8039, 3602, 12400, 12311, 7568];
+  assert.equal(metres.length, known.length);
+  metres.forEach((m, i) => assert.ok(Math.abs(m - known[i]) <= 10, `${stops[i].id} → ${stops[i + 1].id} ${known[i]}m → ${m}m`));
+});
+
+test('기본 길은 서강대교 북쪽 끝에서 강변북로 고가를 뚫지 않는다', () => {
+  const raw = decodeRoads(gunzipSync(readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url)))), net = cityGraph(raw), [west, north] = raw.grid;
+  const { plans } = argosPlans({ point(lon, lat) {
+    const [x, y] = epsg5186(lon, lat);
+    return [x - west, north - y];
+  } });
+  // 전차가 고가를 뚫던 자리. 상판을 제 높이로 올리면 이 시험을 지운다.
+  const [x, z] = [-16504, 1765];
+  for (const { id, stops } of plans.slice(0, 2)) stops.slice(1).forEach((stop, i) => {
+    const path = cityRoute(net, stops[i].at, stop.at);
+    path.slice(1).forEach((b, k) => {
+      const a = path[k], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v || 1)));
+      assert.ok(Math.hypot(x - a[0] - u * t, z - a[1] - v * t) > 40, `${id} ${stops[i].id} → ${stop.id}`);
+    });
+  });
+});
+
 test('지나가는 곳은 도로에서 반경에 처음 닿는 곳까지 잇는다', () => {
   assert.deepEqual(routeToRadius([[0, 0], [100, 0], [200, 0]], [0, 0], [94, 0], 30), [[0, 0], [65, 0]]);
   assert.deepEqual(routeToRadius([[0, 0], [100, 0]], [30, 0], [40, 0], 30), [[30, 0]]);

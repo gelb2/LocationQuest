@@ -12,7 +12,10 @@ function recorder() {
     for (const light of lights) light.shadow.updateMatrices(light);
     shadowMap.needsUpdate = false;
   } };
-  return { shadowMap, capabilities: {}, extensions: { has: () => false }, initRenderTarget() {}, copyTextureToTexture() {}, getRenderTarget: () => null, setRenderTarget() {} };
+  // 깊이만 붙인 프레임버퍼를 만들고 옮기는 부름은 받기만 한다.
+  const gl = { FRAMEBUFFER_COMPLETE: 1, createFramebuffer: () => ({}), deleteFramebuffer() {}, framebufferTexture2D() {}, drawBuffers() {}, readBuffer() {}, checkFramebufferStatus: () => 1, blitFramebuffer() {} };
+  return { shadowMap, capabilities: {}, extensions: { has: () => false }, getContext: () => gl, state: { bindFramebuffer() {} }, properties: { get: () => ({}) }, initTexture() {},
+    setRenderTargetFramebuffer() {}, initRenderTarget() {}, copyTextureToTexture() {}, getRenderTarget: () => null, setRenderTarget() {} };
 }
 
 test('넓은 그림자를 나눠 그리는 동안 전차 그림자를 얹는 카메라는 쓰고 있는 그림자 맵과 맞는다', () => {

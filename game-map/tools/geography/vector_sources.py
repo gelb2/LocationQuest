@@ -2,6 +2,7 @@
 from gzip import open as gzip_open
 from collections import Counter
 from zipfile import ZipFile
+import sys
 import xml.etree.ElementTree as ET
 
 from pyproj import CRS
@@ -41,12 +42,17 @@ def official_records(path, source, frame, key_field):
         yield identity, geometry, properties
 
 
+WIDE_SHORE = 400  # 버린 물 관계의 물가가 조각에 이만큼(m) 들면 넓은 물이다
+
+
 def osm_tags(element):
     return {tag.attrib["k"]: tag.attrib["v"] for tag in element.findall("tag")}
 
 
 class OsmRegion:
-    def __init__(self, path, frame):
+    """OSM 추출 파일 하나. `patched`는 빠져도 되는 넓은 물 관계의 번호와, 그 물을 뒤에 고치는 도구의 이름이다."""
+    def __init__(self, path, frame, patched=None):
+        self.path, self.patched, self.dropped = path, patched or {}, []
         with gzip_open(path, "rb") as stream:
             root = ET.parse(stream).getroot()
         self.frame = frame
@@ -61,7 +67,7 @@ class OsmRegion:
         return LineString([self.nodes[node] for node in nodes])
 
     def area_relation(self, relation):
-        lines = {"outer": [], "inner": []}
+        lines, missing = {"outer": [], "inner": []}, 0
         for member in relation.findall("member"):
             role = member.get("role") or "outer"
             if member.get("type") != "way" or role not in lines:
@@ -69,8 +75,12 @@ class OsmRegion:
             way = self.ways.get(member.get("ref"))
             line = self.line(way) if way is not None else None
             if line is None:
-                return None
-            lines[role].append(line)
+                missing += 1
+            else:
+                lines[role].append(line)
+        if missing:
+            self.drop(relation, missing, [*lines["outer"], *lines["inner"]])
+            return None
         try:
             shells = unary_union(list(polygonize(lines["outer"])))
             holes = unary_union(list(polygonize(lines["inner"])))
@@ -80,7 +90,19 @@ class OsmRegion:
             try:
                 return unary_union([make_valid(part) for part in polygonize(lines["outer"])]).difference(unary_union([make_valid(part) for part in polygonize(lines["inner"])]))
             except GEOSException:
+                self.drop(relation, 0, [])
                 return None
+
+    def drop(self, relation, missing, held):
+        """면을 이룰 수 없는 관계를 버렸다고 알린다. 넓은 물을 버리면 다른 자료의 윤곽이 물이 되어 둔치와 섬을 덮으므로 만들기를 멈춘다."""
+        identity, tags = relation.get("id"), osm_tags(relation)
+        shore = sum(self.frame.to_local(line, "EPSG:4326").intersection(self.frame.extent).length for line in held)
+        kind = tags.get("natural") or tags.get("landuse") or tags.get("leisure") or ("building" if "building" in tags else "water")
+        self.dropped.append((identity, tags.get("name"), kind, missing))
+        said = f"{self.path}: 버린 관계 {identity} {tags.get('name', '이름 없음')} ({kind}), 빠진 선 {missing}개, 조각에 든 선 {shore:.0f}m"
+        if (tags.get("natural") == "water" or "water" in tags) and shore >= WIDE_SHORE and identity not in self.patched:
+            raise ValueError(said + ". 넓은 물이라 멈춘다. 관계의 선을 모두 담거나, 뒤에 고치는 도구를 geodata/cities.json의 patchedWater에 적는다")
+        print(said, file=sys.stderr)
 
     def features(self):
         members = set()

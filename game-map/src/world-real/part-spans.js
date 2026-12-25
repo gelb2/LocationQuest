@@ -266,8 +266,8 @@ function* packedSteps(meshes, borrow) {
     for (const attribute of [...Object.values(source.attributes), source.index]) if (attribute?.array) { mapBuffers.recycle(attribute.array); attribute.array = null; }
     source.dispose();
   }
-  const [{ material, castShadow, receiveShadow, layers }] = meshes, mesh = new THREE.Mesh(packed, material);
-  Object.assign(mesh, { castShadow, receiveShadow });
+  const [{ material, castShadow, receiveShadow, renderOrder, layers }] = meshes, mesh = new THREE.Mesh(packed, material);
+  Object.assign(mesh, { castShadow, receiveShadow, renderOrder });
   mesh.layers.mask = layers.mask;
   return mesh;
 }
@@ -308,10 +308,10 @@ export const familyOf = name => families.find(([head]) => name.startsWith(head))
 export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
   const lots = new Map();
   group.traverse(mesh => {
-    const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
+    const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, renderOrder, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
     if (!family || mesh.isInstancedMesh || mesh.isBatchedMesh || Array.isArray(material) || material.transparent || geometry.userData.spans || geometry.userData.pooled || !onPage(geometry.attributes.position)
       || x || z || rotation.x || rotation.y || rotation.z || scale.x !== 1 || scale.y !== 1 || scale.z !== 1 || geometry.drawRange.start || geometry.drawRange.count !== Infinity) return;
-    const key = [family, material.uuid, castShadow, receiveShadow, layers.mask, parent.uuid, Boolean(geometry.index), Object.keys(geometry.attributes).sort()].join('|');
+    const key = [family, material.uuid, castShadow, receiveShadow, renderOrder, layers.mask, parent.uuid, Boolean(geometry.index), Object.keys(geometry.attributes).sort()].join('|');
     if (!lots.has(key)) lots.set(key, []);
     lots.get(key).push(mesh);
   });

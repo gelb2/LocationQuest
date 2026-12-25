@@ -1,5 +1,6 @@
 // 서울 건물 제작기 · 검사(설계 7.4 T1~T5, T7의 지오메트리 쪽). 지오메트리만 읽으므로 Node에서도 돈다.
 //   T1 부위 · T2 마감 수 · T3 무늬의 밀도 · T4 늘어남 · T5 이음매 · T7 민무늬 벽(설비 개수 쪽). T6은 render.mjs --t6, T8은 견본 시트.
+/* global process */
 import { KINDS, REPEAT, SIZE } from './texture-synth.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

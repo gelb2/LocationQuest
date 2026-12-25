@@ -61,7 +61,7 @@ async function plan(during) {
   const mode = { battleReady: true, clearOperationPreview: () => calls.push('미리보기 지움'),
     openArmory: (at, cover, signal) => new Promise(done => signal.addEventListener('abort', () => { calls.push('무장고 닫힘'); setTimeout(() => { calls.push('무장고 정리'); done(); }, 5); })) };
   const renderer = { tiled: true, mode, looking: () => undefined };
-  const map = { renderer, choose: async view => calls.push(view + '로 연 주소'), signal: life.signal, coords: point => point, setAside: () => { calls.push('2D로'); return '2D 지도'; } };
+  const map = { renderer, choose: async view => calls.push(view + '로 연 주소'), signal: life.signal, views: () => [{ renderer }], coords: point => point, setAside: () => { calls.push('2D로'); return '2D 지도'; } };
   const screen = operationPlan({ city: {}, base: '', files: { index: async () => ({}) }, guard: { run: work => work() } });
   // 투입은 고른 작전의 자리를 묻는 데서 시작한다. 거기서 멈춰 차례만 본다.
   const spy = Object.create(screen, { placeOf: { value: () => { calls.push('투입'); throw new Error('여기까지'); } } });
@@ -97,8 +97,8 @@ test('투입하지 않으면 뒤에서 만든 3D 지도를 치우고 2D 지도�
   const scene = name => ({ name, lite: name === '3D', manifest: { originWgs84: [127, 37], bounds: [-100, -100, 100, 100] }, places: { landmarks: [] } });
   const map = mapOpening({ host, onBoot: none, places: { upcoming: Promise.resolve({}), configuration: new URLSearchParams(), inCity: () => false },
     files: { load: async () => ({ tiles: {}, regions: { jongno: [200000, 550000] }, grid: { west: 199520, north: 550480, size: 960 } }), places: async () => scene('3D'), scene: async () => scene('2D'), ring: async () => undefined, dropScene: none, dropRing: none },
-    page: { settled: undefined, leaving: none, refuses2d: () => false, wantsTiles: () => true, needsTiles: () => undefined, starting: none, forget: none, restored: none, goal: none, region: () => 'jongno', modules: async () => ({}), sun: none, prepare: none, placed: none, shown: none, opened: none, ended: none,
-      returned: () => calls.push('남긴 지도로'), failed: (next, failure, error) => { throw error; },
+    page: { settled: undefined, leaving: none, refuses2d: () => false, wantsTiles: () => true, needsTiles: () => undefined, starting: none, forget: none, restored: none, coming: none, goal: none, region: () => 'jongno', modules: async () => ({}), sun: none, prepare: none, placed: none, shown: none, opened: none, ended: none,
+      whole: async () => {}, uncover: none, returned: () => calls.push('남긴 지도로'), failed: (next, failure, error) => { throw error; },
       make: async (module, mount, { next }) => { made.push(next); return { name: next, tiled: next === '3d', mode: next === '3d' ? { battleReady: true } : undefined, view: none, light: none, destroy: () => calls.push('버림 ' + next), suspend: on => calls.push(next + ' 쉼 ' + on), restore: none }; } } });
   await map.choose('2d');
   const [flat] = host.list;
@@ -149,10 +149,12 @@ test('잔해가 선 조각은 전투하는 동안만 붙들어, 첫 화면이 �
   const field = new Proxy({ keepRuins: tile => tile.ruined }, { get: (own, key) => own[key] ?? (() => {}) }), hooks = {};
   const near = [0, 1, 2].map(i => ({ id: 't' + i, offset: [i * 480, 0], state: 'built', group: { visible: false }, ruined: i === 2 }));
   const spare = () => flightSpare(near, { x: 0, z: 0 }, 't0', undefined, tile => tile.id === 't1' || hooks.keepTile?.(tile))?.id;
-  field.boards = { settle() {} };
+  let queued = 1;
+  Object.assign(field, { boards: { settle() {} }, queue: { clear() { queued = 0; } } });
   runBattle('enter', { field, hooks });
   assert.equal(spare(), undefined, '전투하는 동안에는 잔해를 붙든다');
   runBattle('dispose', { field, hooks });
   assert.equal(spare(), 't2', '전투를 떠나면 그 칸을 내준다');
+  assert.equal(queued, 0, '예약한 발사를 비운다');
   assert.doesNotMatch(read('./battle/field.js'), /hooks\.keepTile/);
 });

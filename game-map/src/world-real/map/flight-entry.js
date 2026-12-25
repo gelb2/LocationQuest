@@ -1,11 +1,12 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { prepareFlightDisplay } from '../flight-display.js';
 import { checkedPreparation, exploreLanding, makeFlyover } from '../flyover.js';
-import { whileLoading } from '../../shared/while-loading.js';
+import { waitWithShelf } from '../../mapped/shelf-wait.js';
 import { firstPicture } from './first-picture.js';
 
 /** 첫 화면의 비행을 다 준비해 띄우고, 탐색으로 내려앉고, 다시 올라간다. */
 export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode }) {
+  const untilReady = waitWithShelf(tiles?.shelf);
   let loading;
   /** 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다. */
   async function drawLanding(focus) {
@@ -29,7 +30,8 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
     const phase = (name, counts) => { progress(); onPhase?.(name, counts); };
     const rider = mode()?.entry(plan);
     phase(rider?.phase ?? 'map');
-    const focus = flight.lock(flight.focus()), points = [focus, rider?.spot()].filter(Boolean);
+    const focus = flight.lock(flight.focus()), four = (world.landingSpot?.ids ?? []).map(id => { const [x, z] = world.frame.middle(id); return { x, z }; });
+    const points = [focus, ...four, rider?.spot()].filter(Boolean);
     try {
       world.reserveFlightView(points);
       await rider?.load(progress);
@@ -44,7 +46,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
           progress();
         }
       };
-      await Promise.all([assets, geometry(), world.launchReady()]);
+      await Promise.all([assets, geometry(), world.launchReady(), world.receiveFlight({ progress })]);
       phase('scene');
       world.approach(focus);
       world.fly(flight.now.camera, flight.now.target, 0);
@@ -65,7 +67,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
   return {
     prepare(onPhase, plan) {
       if (!flight.now || gate.closed) throw new Error('서울 비행을 준비할 수 없습니다.');
-      return loading ??= checkedPreparation(renderer, () => whileLoading(progress => load(progress, onPhase, plan), signal));
+      return loading ??= checkedPreparation(renderer, () => untilReady(progress => load(progress, onPhase, plan), signal));
     },
     async leave() {
       if (!flight.now) return;

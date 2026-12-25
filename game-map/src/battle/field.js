@@ -45,7 +45,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
   let worker;
   const openRoads = () => { worker?.terminate(); return worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }); };
   lifetime.defer(() => worker.terminate());
-  wireRoads(world, openRoads(), start?.wave, openRoads);
+  wireRoads(world, openRoads(), start, openRoads);
 
   hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
   hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.closeStreets(tile); field.tiles.delete(tile.id); field.closeRoads(); };
@@ -108,8 +108,9 @@ export function wireField(renderer, world, start, cars, lifetime) {
   field.tankSpeed = () => fordPace(ford);
   field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
   field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
+  /** `spot.y` 는 전투를 이을 때 적어 둔 전차의 높이다. 겹쳐 지나는 다리와 길 가운데 있던 쪽을 고른다. */
   field.placeTank = (spot = start) => {
-    tankRoot.position.set(spot.at[0], field.height(...spot.at), spot.at[1]);
+    tankRoot.position.set(spot.at[0], field.height(...spot.at, spot.y), spot.at[1]);
     tankRoot.rotation.y = spot.yaw;
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
     before.copy(tankRoot.position);

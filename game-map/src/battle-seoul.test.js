@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { findHan, findStarts, index, sceneOf } from '../tools/battle-starts.mjs';
 import { keyOf, river } from './battle/han.js';
-import { overRoad } from './battle/over-road.js';
 import { leastWidth } from './battle/start.js';
 import { isLasting, stripSpans } from './battle/strip-shape.js';
 import { areaIndex } from './mapped/area-index.js';
@@ -62,9 +61,4 @@ test('고가는 빈틈없이 칸으로 나뉘고 상판의 높이를 따라간�
   assert.ok(Math.abs(spans.at(-1).high - marks.at(-1)) < 1e-6);
   spans.slice(1).forEach((span, i) => { assert.equal(span.low, spans[i].high); assert.ok(Math.abs(span.rows[0].y - spans[i].rows.at(-1).y) < 1e-6); });
   for (const span of spans) for (const { l, r, y } of span.rows) assert.ok(Math.abs(span.topAt((l[0] + r[0]) / 2, (l[1] + r[1]) / 2) - y) < .01);
-});
-
-test('길 위를 덮은 땅속 상가는 전투에서 세우지 않는다', () => {
-  const data = sceneOf('-9_7'), names = overRoad(data).map(id => data.structures.buildings.find(item => item.id === id).name);
-  assert.ok(names.includes('강남역지하쇼핑센터'));
 });

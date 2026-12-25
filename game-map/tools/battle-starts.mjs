@@ -1,22 +1,23 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
 // 서울의 구역마다 전투를 시작할 자리를 조각 자료에서 골라 src/battle/starts.json 에 적는다. 한강을 건너는 다리의 번호도 같이 적는다.
 //   node game-map/tools/battle-starts.mjs
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { bestSpot, startSpots } from '../src/battle/start.js';
-import { hanDecks, sameBridge } from '../src/battle/han.js';
+import { hanDecks, keyOf, sameBridge } from '../src/battle/han.js';
 import { tileLayers, tileScene } from '../src/mapped/load-tiles.js';
 import { tileFrame } from '../src/mapped/tile-index.js';
-import { withViaducts } from '../src/mapped/viaducts.js';
+import { withRailDecks, withViaducts } from '../src/mapped/viaducts.js';
 
-const root = new URL('../public/cities/seoul/', import.meta.url), strips = new URL('../src/world-real/viaducts/', import.meta.url);
+const root = new URL('../public/cities/seoul/', import.meta.url), baked = (kind, id) => { const url = new URL(`../src/world-real/${kind}/${id}.json`, import.meta.url); return existsSync(url) ? JSON.parse(readFileSync(url)) : undefined; };
 const read = path => { const url = new URL(path, root); return JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(path + '.gz', root)))); };
+const hanUrl = new URL('../src/battle/han.json', import.meta.url);
 export const index = read('tiles/index.json');
 const regions = JSON.parse(readFileSync(new URL('../geodata/cities/seoul/regions.json', import.meta.url)));
 /** 조각 하나의 자료. 고가가 된 길은 지면에서 빠진다. */
 export function sceneOf(id) {
-  const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`)]))), made = new URL(id + '.json', strips);
-  return existsSync(made) ? withViaducts(data, JSON.parse(readFileSync(made))) : data;
+  const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`)])));
+  return withViaducts(data, withRailDecks(baked('viaducts', id), baked('rail-decks', id)));
 }
 
 /** 구역의 가운데에서 가까운 조각부터 본다. 넓은 길이 없으면 더 멀리 본다. */
@@ -33,9 +34,15 @@ export function findStarts() {
 }
 /** 한강 물에 걸친 다리와 고가의 번호, 그리고 그 이웃 조각에서 이름이 같은 접속교의 번호. */
 export function findHan() {
-  const found = new Map(Object.keys(index.tiles).map(id => [id, hanDecks(sceneOf(id))]).filter(([, list]) => list.length)), all = [...found.values()].flat(), names = new Set(all.map(({ name }) => name).filter(name => name?.length > 2 && name.endsWith('교')));
+  // 둔치를 물 면에서 뺀 뒤로 둔치 위의 상판은 강과 겹치지 않는다. 한 다리가 둔치에서만 끊어지지 않게, 이미 적힌 상판은 조각에 남아 있는 한 그대로 둔다.
+  const listed = new Set(JSON.parse(readFileSync(hanUrl))), kept = [];
+  const found = new Map(Object.keys(index.tiles).map(id => {
+    const data = sceneOf(id);
+    kept.push(...[...data.viaducts?.strips ?? [], ...data.mobility.bridges].map(keyOf).filter(key => listed.has(key)));
+    return [id, hanDecks(data)];
+  }).filter(([, list]) => list.length)), all = [...found.values()].flat(), names = new Set(all.map(({ name }) => name).filter(name => name?.length > 2 && name.endsWith('교')));
   const beside = new Set([...found.keys()].flatMap(id => { const [col, row] = id.split('_').map(Number); return [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => `${col + a}_${row + b}`)); }).filter(id => index.tiles[id]));
-  return [...new Set([...all.map(({ id }) => id), ...[...beside].flatMap(id => sameBridge(sceneOf(id), names))])].sort();
+  return [...new Set([...all.map(({ id }) => id), ...[...beside].flatMap(id => sameBridge(sceneOf(id), names)), ...kept])].sort();
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
@@ -44,6 +51,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const presets = JSON.parse(readFileSync(startsUrl)), han = findHan();
   const starts = { ...findStarts(), ...Object.fromEntries(['songjeong', 'taejeon', 'chowol', 'gonjiam'].map(id => [id, presets[id]])) };
   writeFileSync(startsUrl, '{\n' + Object.entries(starts).map(([id, spot]) => `  ${line(id)}: ${line(spot)}`).join(',\n') + '\n}\n');
-  writeFileSync(new URL('../src/battle/han.json', import.meta.url), line(han) + '\n');
-  console.log(starts, han.length, readdirSync(strips).length);
+  writeFileSync(hanUrl, line(han) + '\n');
+  console.log(starts, han.length);
 }

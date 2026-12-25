@@ -12,7 +12,7 @@ export const assembleParking = (...args) => drain(parkingSteps(...args));
 
 /** `kerbs` 는 길가에 세운 차를 놓을 자료다. 조각을 구획으로 나눠 지을 때는 한 번만 준다: 구획마다 놓으면 같은 차가 겹친다. */
 export function* parkingSteps(group, data, ground, paint, taken, kerbs = data) {
-  const lines = new GeometryBatch(), cars = [];
+  const lines = new GeometryBatch({ paint }), cars = [];
   for (const { point: [x, z], axis: [ax, az], seed, car } of parkingBays(data, 5)) {
     yield;
     for (const edge of [-1.3, 1.3]) {
@@ -23,6 +23,7 @@ export function* parkingSteps(group, data, ground, paint, taken, kerbs = data) {
       const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
       lines.triangle(a, c, b);
       lines.triangle(a, d, c);
+      lines.edges([-1, 1, 1, -1, -1, 1], ax, az, .12);
     }
     if (car && !taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI), seed]);
   }

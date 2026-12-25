@@ -4,6 +4,7 @@
 Usage: [LQ_CITY=seoul] build_far_ground.py <WorldCover window GeoTIFF> <Copernicus GLO-30 GeoTIFF>... [--buildings <buildings.ndjson.gz>] --output <folder>
 The city (geodata/cities.json) gives the tiles read, the folder written (its far/) and the span (far.spanM).
 Several Copernicus tiles may be given (Seoul lies across E126 and E127); each fills the part it covers.
+--dry-only repaints, in the published picture, only the pixels painted as water where the tiles now have land. Everything else is kept; it needs no Copernicus tile.
 --buildings adds a box for every building of the raw file outside the built tiles, so the city past them stands up from above.
 Heights come from the tiles' own grids where a tile exists and from Copernicus elsewhere, every 75 m.
 The picture is 2048 x 2048 (18.75 m a pixel): ESA WorldCover classes, then the tiles' water, lawns, road surfaces,
@@ -25,7 +26,7 @@ import rasterio
 from rasterio.features import rasterize
 from rasterio.transform import Affine
 from scipy.ndimage import gaussian_filter, map_coordinates
-from shapely.geometry import Polygon
+from shapely.geometry import Polygon, box
 
 import ndjson
 from city import CITY, PUBLIC
@@ -153,10 +154,14 @@ def extra_boxes(path, index, west, north):
         yield box_of(outline, {"heightM": tall})
 
 
-def build(cover_path, dem_paths, output, buildings=None):
+def build(cover_path, dem_paths, output, buildings=None, dry_only=False):
     index = json.loads((PUBLIC / "tiles/index.json").read_text())
     west, north = frame(index)
     # Heights: Copernicus first, then each tile's grid where it lies.
+    if dry_only:
+        manifest = output / "ground.json"
+        meta = json.loads(manifest.read_text())
+        west, north = meta["west"], meta["north"]
     nodes = west + PITCH * (np.arange(HEIGHTS) + .5), north - PITCH * (np.arange(HEIGHTS) + .5)
     east_grid, north_grid = np.meshgrid(*nodes)
     lon, lat = backward(east_grid, north_grid)
@@ -202,6 +207,7 @@ def build(cover_path, dem_paths, output, buildings=None):
     # Crowns in clumps and every surface a little uneven, from a fixed seed so the picture builds the same each time.
     noise = np.random.default_rng(5186).standard_normal((DRAWN, DRAWN)).astype(np.float32)
     clumps = gaussian_filter(noise, 1.2) * 2.4 + gaussian_filter(noise, 6) * 5
+    under_water = (np.abs(colour - linear(CLASSES[80])).max(axis=2) < 1e-6) if dry_only else None
     colour *= np.clip(1 + np.where(trees, .30, .10) * clumps, .55, 1.5)[..., None]
     drawn = Affine(step, 0, west, 0, -step, north)
     shapes = {name: [] for name in ("water", "park", "road", "lot", "roof", "pitched")}
@@ -221,15 +227,25 @@ def build(cover_path, dem_paths, output, buildings=None):
             px, pz = item["point"]
             if abs(px) > SIZE / 2 or abs(pz) > SIZE / 2:
                 continue
-            shapes["pitched" if item.get("roof") == "pitched" else "roof"].append(polygon(item))
-            tall.append((polygon(item), min(60, item.get("heightM", 6))))
-            boxes.append(box_of(polygon(item), item))
+            outline = polygon(item)
+            if outline.area == 0:
+                continue
+            shapes["pitched" if item.get("roof") == "pitched" else "roof"].append(outline)
+            tall.append((outline, min(60, item.get("heightM", 6))))
+            boxes.append(box_of(outline, item))
     if buildings:
         boxes += list(extra_boxes(buildings, index, west, north))
     for name, hex_color in (("park", PARK), ("water", WATER), ("lot", LOT), ("road", ROAD)):
         mask = rasterize(((shape, 1) for shape in shapes[name] if shape.is_valid and not shape.is_empty), (DRAWN, DRAWN), transform=drawn, dtype=np.uint8).astype(bool)
         if name == "park":
             mask &= ~trees
+            park = mask
+        if name == "water":
+            wet = mask
+            if dry_only:
+                # The tiles know the shore better than the 10 m cover: cover water outside their water is a grassy bank.
+                own = rasterize(((box(WEST + SIZE * c, NORTH - SIZE * (r + 1), WEST + SIZE * (c + 1), NORTH - SIZE * r), 1) for c, r in (tuple(map(int, identity.split("_"))) for identity in index["tiles"])), (DRAWN, DRAWN), transform=drawn, dtype=np.uint8).astype(bool)
+                colour[own & ~wet & ~park & under_water] = linear(CLASSES[30])
         colour[mask] = linear(hex_color)
     # Ground around tall buildings is darker, whatever side the sun is on.
     height = rasterize(((shape, value) for shape, value in tall if shape.is_valid), (DRAWN, DRAWN), transform=drawn, dtype=np.float32)
@@ -240,11 +256,16 @@ def build(cover_path, dem_paths, output, buildings=None):
         colour[mask] = linear(hex_color) * (.92 + .16 * np.clip(height[mask] / 40, 0, 1))[..., None]
     picture = colour.reshape(PICTURE, 2, PICTURE, 2, 3).mean((1, 3))
     picture = (srgb(picture) * 255 + .5).astype(np.uint8)
+    if dry_only:
+        with rasterio.open(output / meta["picture"]["file"]) as published:
+            before = published.read().transpose(1, 2, 0)
+        reduced = lambda mask: mask.reshape(PICTURE, 2, PICTURE, 2).mean((1, 3))
+        blue = np.abs(before.astype(int) - [int(WATER[k:k + 2], 16) for k in (1, 3, 5)]).sum(2) < 90
+        dry = blue & (reduced(own) == 1) & (reduced(wet) < .5)
+        picture = np.where(dry[..., None], picture, before)
+        print("repainted", int(dry.sum()))
 
     output.mkdir(parents=True, exist_ok=True)
-    height_bytes = np.round(heights * 10).astype("<u2").tobytes()
-    height_name = f"heights-{sha256(height_bytes).hexdigest()[:12]}.bin"
-    (output / height_name).write_bytes(height_bytes)
     temporary = output / "ground.webp"
     with rasterio.open(temporary, "w", driver="WEBP", width=PICTURE, height=PICTURE, count=3, dtype="uint8", QUALITY=82) as out:
         out.write(picture.transpose(2, 0, 1))
@@ -253,7 +274,19 @@ def build(cover_path, dem_paths, output, buildings=None):
     for extra in output.glob("ground.webp.aux.xml"):
         extra.unlink()
     picture_name = f"ground-{sha256(data).hexdigest()[:12]}.webp"
+    if dry_only:
+        old = output / meta["picture"]["file"]
+        (output / picture_name).write_bytes(data)
+        meta["picture"]["file"] = picture_name
+        manifest.write_text(json.dumps(meta, ensure_ascii=False, indent=1) + "\n")
+        if old.name != picture_name:
+            old.unlink()
+        print(json.dumps(meta["picture"], ensure_ascii=False))
+        return
     (output / picture_name).write_bytes(data)
+    height_bytes = np.round(heights * 10).astype("<u2").tobytes()
+    height_name = f"heights-{sha256(height_bytes).hexdigest()[:12]}.bin"
+    (output / height_name).write_bytes(height_bytes)
     box_bytes = pack_boxes(boxes, west, north)
     box_name = f"boxes-{sha256(box_bytes).hexdigest()[:12]}.bin"
     (output / box_name).write_bytes(box_bytes)
@@ -270,12 +303,13 @@ if __name__ == "__main__":
     parser.add_argument("cover", nargs="?")
     parser.add_argument("dem", nargs="*")
     parser.add_argument("--boxes-only", action="store_true")
+    parser.add_argument("--dry-only", action="store_true", help="repaint only the land the published picture shows as water")
     parser.add_argument("--buildings", type=Path)
     parser.add_argument("--output", type=Path, default=PUBLIC / "far")
     arguments = parser.parse_args()
     if arguments.boxes_only:
         refresh_boxes(arguments.output)
-    elif arguments.cover and arguments.dem:
-        build(arguments.cover, arguments.dem, arguments.output, arguments.buildings)
+    elif arguments.cover and (arguments.dem or arguments.dry_only):
+        build(arguments.cover, arguments.dem, arguments.output, arguments.buildings, arguments.dry_only)
     else:
         parser.error("cover and DEM files are required unless --boxes-only is used")

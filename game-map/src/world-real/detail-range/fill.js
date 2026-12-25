@@ -19,7 +19,8 @@ export function crowdFiller({ queue, sightline, carRadius }) {
       const away = Math.hypot(matrices[i * 16 + 12] - eye.x, matrices[i * 16 + 14] - eye.z);
       const dither = fighting && lods, blend = dither ? lods[i].fade : 0;
       if (dither ? (near ? blend <= 0 : blend >= 1 || away >= limit)
-        : all ? away >= reach
+        // 1km 넘게 보이는 명소는 위에서 본 지도의 어디에나 선다.
+        : all ? to <= 1000 && away >= reach
           : away < from || away >= (to > 1000 ? to : Math.min(to, reach))
           || (!fighting && sightline.on && posts.has(mesh.name) && sightline.blocks(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh.name === 'Car paint' ? carRadius : 0))) continue;
       if (coverage) coverage.array[count] = dither ? (near ? 1 + blend : -1 - blend) : 0;

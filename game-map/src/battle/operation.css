@@ -19,7 +19,8 @@
 }
 .operation-language { flex: none; width: 112px; }
 .operation-language .pick-now { min-height: 36px; padding: 0 9px; }
-.operation-language .pick-rows { right: 0; left: auto; }
+/* 네 언어는 낮은 휴대폰에서도 밀지 않고 다 보인다. */
+.operation-language .pick-rows { right: 0; left: auto; max-height: calc(100cqh - 84px); }
 .argos-operation button:focus-visible { outline: 2px solid #ffc187; outline-offset: 2px; }
 .argos-operation button[aria-pressed=true] { color: #ffd5a4; border-color: #faa65b; }
 .argos-operation button:disabled { opacity: .5; cursor: default; }
@@ -73,7 +74,9 @@
   overflow-wrap: anywhere; text-shadow: 1px 1px 2px #080d0a; pointer-events: none;
   background: linear-gradient(90deg, #101916e0, transparent);
 }
-.argos-operation [data-go] { background: #ffa75f; border-color: #ffa75f; color: #1a1510; min-width: 66px; min-height: 38px; font-weight: 750; }
+.argos-operation [data-go] { position: relative; background: #ffa75f; border-color: #ffa75f; color: #1a1510; min-width: 66px; min-height: 38px; font-weight: 750; }
+/* 고른 출발지를 짓는 동안 ARGOS 투입 단추와 같은 줄을 채운다. */
+.argos-operation [data-go]::after { content: ''; position: absolute; left: 9px; right: 9px; bottom: 4px; height: 1px; background: #fac84d; transform-origin: left; transform: scaleX(var(--ready, 0)); }
 @media (min-width: 970px) and (min-height: 600px) and (pointer: fine) {
   .argos-operation { height: calc(100cqh - 12px); font-size: 15px; }
   .argos-operation header { min-height: 44px; }
