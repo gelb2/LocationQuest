@@ -150,7 +150,9 @@ void main() {
   grain = vec2(along - old * 2.4, position.x * wide);
   vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
   ray = vec3(dot(toSun.xy, vec2(side.y, -side.x)), dot(toSun.xy, side), toSun.z);
-  thick = smoothstep(0., .09, position.y) * smoothstep(5., 18., -view.z) * step(.001, head);
+  // 줄기를 끝에서 똑바로 보면 옆으로 편 띠가 부챗살처럼 겹친다. 그 마디는 옅게 한다.
+  float aside = length(cross(d, normalize(view.xyz)));
+  thick = smoothstep(0., .09, position.y) * smoothstep(8., 26., -view.z) * step(.001, head) * smoothstep(.05, .45, aside);
   gl_Position = projectionMatrix * view;
 }`;
 const smokeFragment = `
@@ -161,22 +163,25 @@ varying vec3 ray;
 varying float old, wide, thick, seed, rest;
 float lumps(vec2 p) { return texture2D(noise, p / 47. + seed).r * .68 + texture2D(noise, p / 23. - seed).g * .32; }
 void main() {
-  float worn = max(0., old) / ${linger.toFixed(1)}, here = lumps(grain);
+  float worn = max(0., old) / ${linger.toFixed(1)}, slow = worn * worn;
   if (worn >= 1.) discard;
+  // 식을수록 결을 더 크게 휘어 덩어리가 실오라기로 풀린다.
+  vec2 curl = texture2D(noise, grain / 61. - seed).rg - .5, p = grain + vec2(curl.y, -curl.x) * (2. + 9. * worn);
+  float here = lumps(p);
   // 결의 높낮이가 가장자리를 밀고 당겨 뭉게뭉게한 윤곽을 만든다.
   // 다 지난 줄기의 끝도 같은 결로 둥글게 닫는다.
   float loose = 1. - exp(-1.6 * old), cap = max(0., 1. - rest / max(.1, wide * 1.5)) * smoothstep(0., .2, old);
   float edge = length(vec2(at.y, cap)) + (.5 - here) * (.25 + .95 * loose);
   float body = 1. - smoothstep(.3 - .3 * loose, .95, edge);
   // 얇은 가장자리부터 사라지고 두꺼운 가운데가 가장 늦게 풀린다.
-  float full = body * (.45 + .9 * here), torn = smoothstep(worn * .72, worn * .72 + .5, full + .12);
-  float a = body * torn * thick * (1. - worn * worn) * mix(.94, .78, loose);
+  float full = body * (.45 + .9 * here), torn = smoothstep(worn * .45, worn * .45 + .6 + .9 * worn, full + .12);
+  float a = body * torn * thick * (1. - slow) * mix(.94, .78, loose);
   if (a < .006) discard;
   // 원통의 둥근 면에 결의 기울기를 더해 빛을 받는다.
-  float rise = 1. + 1.6 * loose;
-  vec3 n = normalize(vec3((here - lumps(grain + vec2(1.1, 0.))) * 5. * rise, at.y * .9 + (here - lumps(grain + vec2(0., 1.1))) * 5. * rise, sqrt(max(.08, 1. - at.y * at.y))));
-  float lit = smoothstep(-.6, 1., dot(n, ray));
-  vec3 color = vec3(.82, .83, .85) * mix(vec3(.3, .34, .42), vec3(1.3, 1.22, 1.08), lit) * mix(.72, 1.08, smoothstep(.2, .75, here)) * day;
+  float rise = 1. + 1.6 * loose * (1. - worn);
+  vec3 n = normalize(vec3((here - lumps(p + vec2(1.6, 0.))) * 2.1 * rise, at.y * .9 + (here - lumps(p + vec2(0., 1.6))) * 2.1 * rise, sqrt(max(.08, 1. - at.y * at.y))));
+  float lit = smoothstep(-.9, 1.1, dot(n, ray));
+  vec3 color = vec3(.82, .83, .85) * mix(vec3(.3, .34, .42), vec3(1.3, 1.22, 1.08), lit) * mix(.72, 1.08, smoothstep(.2, .75, here)) * day * (.55 + .45 * day);
   // 막 나온 연기는 배기 불빛을 받는다.
   color += vec3(1.7, .62, .16) * exp(-max(0., old) * 8.) * (.35 + .65 * here);
   gl_FragColor = vec4(color * a, a);
