@@ -15,11 +15,14 @@ import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
 import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
 import { layer } from './scene.js';
+import { updateShown } from './shown.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
 import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
+
+function whenShown(force) { if (this.visible) updateShown.call(this, force); }
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
@@ -237,6 +240,9 @@ export function stockUnits(renderer, models, prepare) {
         copy.prepareWreck(sources);
         copy.renew();
         stock.defer(stationUnit(copy.made, enemyGroup));
+        // 세워 둔 사본은 보일 때만 맞춘다. 보이는 사본도 숨긴 다른 단계의 모형은 건너뛴다.
+        copy.made.root.updateMatrixWorld = whenShown;
+        if (copy.made.shadowMesh) copy.made.shadowMesh.updateMatrixWorld = whenShown;
         measure(spec, 'renew', at);
       });
       if (stopped) return;

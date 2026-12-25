@@ -209,6 +209,8 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
       mesh.name = name; mesh.userData.part = material.uuid;
       mesh.receiveShadow = material === fused.material || list[0].receiveShadow;
       mesh.renderOrder = list[0].renderOrder;
+      // 정점이 이미 앵커의 좌표라 제자리에서 움직이지 않는다. 앵커의 행렬만 물려받는다.
+      mesh.matrixAutoUpdate = false;
       anchor.add(mesh);
       made.push(mesh);
       return mesh;
@@ -229,6 +231,7 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
       const shade = new T.Mesh(geometryOf(anchor, cast, { full: false, lifetime: fused.lifetime }), shadowOnly);
       shade.userData.shadowOnly = true; shade.userData.part = 'shadow';
       shade.layers.set(castLayer);
+      shade.matrixAutoUpdate = false;
       anchor.add(shade);
     }
     for (const mesh of [...own, ...[...others.values()].flat()]) mesh.removeFromParent();

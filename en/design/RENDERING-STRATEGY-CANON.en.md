@@ -149,6 +149,17 @@ Reading fewer textures on walls does not help. Skipping the finish hidden behind
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
 
+## Hidden pool
+
+The battle scene holds about 11,500 objects, and more than 10,000 of them are units, wreckage and rounds hidden in pools. World matrices are updated without descending into hidden objects. If a parent moved while an object was hidden, everything below it is updated when it appears again. [Code](../../game-map/src/battle/shown.js) · [Test](../../game-map/src/battle-shown.test.js)
+
+Code that reads the `matrixWorld` of a hidden object calls `updateWorldMatrix(true, false)` first. The same applies to the hidden detail levels inside a visible unit.
+
+- **Merged meshes.** A mesh merged from unit parts stores its vertices in the anchor's coordinates and never moves by itself. It does not compute its own matrix (`matrixAutoUpdate = false`) and takes the anchor's.
+- **Parents of wall pieces.** A broken wall piece reads the world matrix of the floor that carries it. The matrices of the floor, building, battle group and scene are computed once per walk of the scene (`locate`). When every piece climbed to the top by itself, this made up about 2,450 of the 3,425 matrix computations in one Euljiro battle frame (2026-12-25, 60–64 s). Outside a walk the current position is always computed. [Test](../../game-map/src/battle-world-matrix.test.js)
+
+While a frame is drawn, the battle group's children become a flat list of the visible meshes, lights and points. The list is built once just before drawing, and the `visible` flags and parents of battle objects do not change during drawing.
+
 ## Phone speed changes already tried
 
 **Check this table for the same idea before building a new optimization.** Several changes cut draw calls or triangles without shortening the frame. Judge a change by frame time on the target device, alternating before and after. The [troubleshooting log](../../TROUBLESHOOTING.md) lists measurement mistakes.
