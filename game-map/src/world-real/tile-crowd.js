@@ -8,7 +8,7 @@ export function tileCrowd({ scene, lifetime, battle, streets }) {
   scene.add(markMoving(crowd.mesh));
   lifetime.defer(crowd.dispose);
   return {
-    mesh: crowd.mesh, remove: crowd.remove, update: crowd.update,
+    mesh: crowd.mesh, remove: crowd.remove, update: crowd.update, upload: crowd.upload,
     /** `place`가 놓은 거리 모형을 전투에 알리고, 사람이 비켜 갈 자리로 적는다. */
     *placeSteps(tile, group, place) {
       const before = new Set(group.children), rings = [];

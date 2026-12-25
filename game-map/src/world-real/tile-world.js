@@ -1811,6 +1811,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else props.update(camera);
       roofs.update(camera, battleView?.tank ?? gaze.eye());
       crowd.update(reduced ? 0 : seconds, camera);
+      crowd.upload(renderer, scene, camera);
       const rooftops = camera.isPerspectiveCamera && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
