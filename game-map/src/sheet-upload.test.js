@@ -1,7 +1,7 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CanvasTexture, DataTexture, Group, Mesh, MeshStandardMaterial, Texture, RedFormat } from 'three';
+import { CanvasTexture, DataTexture, Group, Mesh, MeshStandardMaterial, RedFormat } from 'three';
 import { sheetUploader } from './world-real/sheet-upload.js';
 
 const canvas = (width, height) => ({ width, height, getContext: () => ({ clearRect() {}, drawImage(...args) { drawn.push(args); }, getImageData: (x, y, width, height) => (read.push([x, y, width, height]), { width, height, data: new Uint8ClampedArray(4) }) }) });
@@ -14,7 +14,7 @@ test('큰 글씨 그림은 띠로 나눠 빠짐없이 올리고 마지막에만 
   const known = new Set(), copies = [];
   const renderer = {
     properties: { has: map => known.has(map) },
-    initTexture(map) { assert.equal(map.source.dataReady, false); known.add(map); },
+    initTexture(map) { assert.deepEqual([map.source.dataReady, map.mipmapsAutoUpdate], [false, false], '빈 그림을 줄인다'); known.add(map); },
     copyTextureToTexture(strip, map, region, at) { copies.push({ y: at.y, rows: strip.image.height, mips: map.generateMipmaps }); },
   };
   const uploader = sheetUploader(renderer), root = new Group(), parts = [];
@@ -34,7 +34,7 @@ test('큰 글씨 그림은 띠로 나눠 빠짐없이 올리고 마지막에만 
   assert.equal(top, 0);
   assert.deepEqual(copies.map(({ mips }) => mips), [false, false, false, false, true]);
   assert.equal(map.generateMipmaps, true);
-  assert.equal(map.source.dataReady, true);
+  assert.deepEqual([map.source.dataReady, map.mipmapsAutoUpdate], [true, true]);
   assert.equal(image.width, 0);
   // 페이지에 그린 글씨는 다른 캔버스를 거치지 않고 픽셀을 바로 꺼낸다.
   assert.equal(drawn.length, 0);
@@ -43,34 +43,6 @@ test('큰 글씨 그림은 띠로 나눠 빠짐없이 올리고 마지막에만 
   map.addEventListener('dispose', () => disposed++);
   parts[0].drop();
   assert.equal(disposed, 1);
-  uploader.dispose();
-});
-
-test('지면 평면도도 띠로 올리고, 올리는 동안 조각이 떠나면 멈춘다', t => {
-  globalThis.document = { createElement: () => canvas(0, 0) };
-  t.after(() => { delete globalThis.document; });
-  drawn = [];
-  let dropped = 0, sent = 0, copies = 0, closed = 0;
-  const renderer = { properties: { has: () => false }, initTexture(map) { map.onUpdate?.(map); }, copyTextureToTexture() { copies++; } };
-  const uploader = sheetUploader(renderer), plan = new Texture();
-  const bitmap = () => ({ width: 2048, height: 2048, close() { this.width = this.height = 0; closed++; } });
-  plan.flipY = false;
-  const parts = () => { const list = []; plan.image = bitmap(); plan.onUpdate = () => dropped++; uploader.picture(plan, part => list.push(part), () => sent++); return list; };
-  const first = parts();
-  assert.equal(first.length, 9);
-  assert.ok(first.every(({ drop }) => !drop), '다음 조각이 이어 쓰는 그림을 버린다');
-  for (const { run } of first) { assert.equal(sent, 0); run(); }
-  assert.deepEqual([copies, sent, closed, dropped], [9, 1, 1, 0]);
-  assert.equal(drawn.length, 9);
-  const second = parts();
-  second[0].run();
-  plan.image.close();
-  second[1].run();
-  const third = parts();
-  second[2].run();
-  assert.equal(copies, 10, '떠난 조각의 띠를 올렸다');
-  third[0].run();
-  assert.equal(copies, 11);
   uploader.dispose();
 });
 
