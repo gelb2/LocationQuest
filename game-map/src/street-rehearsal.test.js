@@ -121,9 +121,9 @@ test('출발지 둘레에서 막이 걷힌 뒤에 붙는 거리 물체도 로딩
   ownership.id = 'the tile being built';
   t.after(() => { globalThis.document = before; ownership.on = false; ownership.id = own; });
   const paint = name => new THREE.MeshStandardMaterial({ name, map: new THREE.Texture() });
-  const mats = { detail: new THREE.Texture(), ...Object.fromEntries(['laneWhite', 'laneYellow', 'gardenWall', 'bridge', 'roof', 'roofTile'].map(name => [name, paint(name)])), facades: Array.from({ length: 12 }, (_, index) => paint('facade ' + index)) };
+  const mats = { finishes: undefined, detail: new THREE.Texture(), ...Object.fromEntries(['laneWhite', 'laneYellow', 'gardenWall', 'bridge', 'roof', 'roofTile'].map(name => [name, paint(name)])), facades: Array.from({ length: 12 }, (_, index) => paint('facade ' + index)) };
   let gone = 0;
-  for (const material of [mats.detail, ...Object.values(mats).flat()]) for (const each of [material, material.map]) each?.addEventListener('dispose', () => gone++);
+  for (const material of [mats.detail, ...Object.values(mats).flat().filter(Boolean)]) for (const each of [material, material.map]) each?.addEventListener('dispose', () => gone++);
   const { group, dispose } = rehearseBlock(mats, { kept: true, packed: true }), drawn = [];
   group.traverse(object => { if (object.isMesh || object.isPoints) drawn.push(object); });
   const names = new Set(drawn.flatMap(({ name, material }) => [name, material.name]));
