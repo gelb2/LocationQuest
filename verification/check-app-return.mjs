@@ -36,6 +36,11 @@ function watch() {
   window.hide = on => { hidden = on; document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); };
   window.sound = { states: () => [...contexts].map(context => context.state), stop: () => Promise.all([...contexts].map(context => context.suspend())) };
   window.veils = 0;
+  // 기기 저장소에 쓴 때. 다시 열 자리만 따로 센다.
+  window.writes = [];
+  const { setItem } = Storage.prototype, { replaceState } = history;
+  Storage.prototype.setItem = function (key, value) { window.writes.push({ at: performance.now(), key: String(key), bytes: String(value).length }); return setItem.call(this, key, value); };
+  history.replaceState = function (...args) { window.writes.push({ at: performance.now(), key: 'history' }); return replaceState.apply(this, args); };
   const seen = () => {
     if ([...document.querySelectorAll('[data-loading]:not([hidden]) .boot-loading')].some(node => node.checkVisibility({ visibilityProperty: true }))) window.veils++;
     requestAnimationFrame(seen);
@@ -105,7 +110,7 @@ try {
   page.on('pageerror', error => report.errors.push(String(error)));
   page.on('request', request => { const { protocol, pathname } = new URL(request.url()); if (protocol.startsWith('http') && !pathname.startsWith('/api/')) asked.push(pathname); });
   const opened = Date.now();
-  await page.goto(origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1', { waitUntil: 'domcontentloaded' });
+  await page.goto(origin + '/?debug&seed=2&city=seoul&view=3d&battle=1', { waitUntil: 'domcontentloaded' });
   await running();
   report.opened = { ms: Date.now() - opened, asked: asked.length };
   console.log('처음 열기', JSON.stringify(report.opened));
@@ -118,6 +123,15 @@ try {
   report.toppled = await topple();
   await page.waitForFunction(keys => keys.every(key => Object.entries(window.__battle.field.ruinsLeft().tiles).some(([tile, ids]) => ids.some(id => tile + '|' + id === key))), report.toppled, { timeout: 20000 });
   await page.waitForTimeout(8000);
+  // 앞에 떠 있는 전투 20초 동안 쓴 횟수. 자리는 15초마다 적는다.
+  report.writing = await page.evaluate(async () => {
+    const from = window.writes.length, frame = window.__battle.renderer.info.render.frame;
+    await new Promise(done => setTimeout(done, 20000));
+    const keys = {};
+    for (const { key } of window.writes.slice(from)) keys[key] = (keys[key] ?? 0) + 1;
+    return { seconds: 20, frames: window.__battle.renderer.info.render.frame - frame, keys };
+  });
+  console.log('전투 20초의 저장', JSON.stringify(report.writing));
   report.saving = await saving();
   console.log('저장', JSON.stringify(report.saving), '무너뜨린 건물', report.toppled.length);
   const hidden = await step('숨었다 돌아옴', async () => {
@@ -152,10 +166,16 @@ try {
     // 앱을 내린 뒤 멈춘 화면의 적이 그대로 선다.
     const list = foes => foes.map(foe => foe.id + ' ' + Math.round(foe.hp)).sort();
     assert.deepEqual(list(row.first), list(row.held.foes), row.name + ': 싸우던 적이 다르다');
+    // 자리는 종류와 체력이 같은 것끼리 가장 가까운 것과 잰다. 전투기는 새로 들어온다.
+    row.off = row.held.foes.filter(foe => foe.at).map(foe => Math.min(...row.first.filter(each => each.at && each.id === foe.id && Math.round(each.hp) === Math.round(foe.hp)).map(({ at }) => Math.hypot(at[0] - foe.at[0], at[2] - foe.at[2]))));
+    console.log(row.name, '적', row.held.foes.length, '자리 차이(m)', JSON.stringify(row.off.map(off => +off.toFixed(1))), '무너진 건물', row.held.ruins.length);
+    assert.ok(row.off.every(off => off < 3), row.name + ': 적의 자리가 다르다');
     for (const key of row.held.ruins) assert.ok(row.after.ruins.includes(key), row.name + ': 무너진 건물이 다시 섰다 ' + key);
     for (const key of report.toppled) assert.ok(row.after.standing.includes(key + ':ruined:true'), row.name + ': 잔해가 없다 ' + key);
     assert.equal(row.after.seed, row.held.seed, row.name + ': 다른 전투를 열었다');
   }
+  assert.ok((report.writing.keys['lq:argos-return'] ?? 0) <= 2, '전투 중 자리를 15초보다 자주 적는다');
+  assert.ok(Object.values(report.writing.keys).reduce((sum, count) => sum + count, 0) < report.writing.frames / 10, '전투 중 저장소에 너무 자주 쓴다');
   assert.deepEqual(report.errors, []);
   report.passed = true;
 } catch (error) {
