@@ -17,6 +17,7 @@ function quad(batch, ground, [x, z], [ax, az], along, across) {
   if (Math.max(...heights) - Math.min(...heights) > 1.2) return;
   batch.triangle(a, c, b);
   batch.triangle(a, d, c);
+  batch.edges([-1, 1, 1, -1, -1, 1], ax, az, along);
 }
 
 function zebra(batch, ground, { center, axis, lengthM, widthM }) {
@@ -85,7 +86,7 @@ function fences(group, rows, ground, material, taken) {
 export const assembleStreetObjects = (...args) => drain(streetObjectSteps(...args));
 
 export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
-  const { street } = data, white = new GeometryBatch(), yellow = new GeometryBatch();
+  const { street } = data, white = new GeometryBatch({ paint: mats.laneWhite }), yellow = new GeometryBatch({ paint: mats.laneYellow });
   for (const crossing of street.crosswalks) zebra(white, ground, crossing);
     yield;
   for (const hump of street.humps) {

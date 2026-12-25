@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import * as THREE from 'three';
+import { assembleBridges } from './bridges.js';
 import { makeDetailRange } from './detail-range.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
@@ -36,4 +37,15 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
   makeDetailRange(group, { kept: kept && (() => {}), packed });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.map?.dispose(); material?.dispose(); }); } };
+}
+
+const span = { id: 'rehearsal bridge', ring: [[0, 0], [24, 0], [24, 10], [0, 10], [0, 0]], holes: [], widthM: 10, deckY: 4, crossesWater: true, source: 'bridges' };
+const stream = { ring: [[6, -20], [18, -20], [18, 30], [6, 30], [6, -20]], holes: [] };
+
+/** 강을 건너는 다리 하나. 난간, 상판, 난간 밑의 접촉 음영은 다리가 있는 조각이 설 때 처음 쓰인다. 출발지에 다리가 없으면 전투 중에 셰이더를 엮는다. 쓰는 때와 지우는 때는 `rehearseStreet` 와 같다. */
+export function rehearseBridge(mats) {
+  const group = new THREE.Group(), shared = new Set(Object.values(mats));
+  assembleBridges(group, [span], [stream], mats);
+  group.visible = false;
+  return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && !shared.has(material)) material.dispose(); }); } };
 }

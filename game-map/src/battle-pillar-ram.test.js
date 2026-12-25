@@ -38,6 +38,7 @@ const { navigationPilot } = await import('./battle/navigation-pilot.js');
 const { steeringPolicy } = await import('../../game-mode/src/tank/steering.js');
 fixture.deregister();
 const { recoveryStart } = await import('./battle/recovery-start.js');
+const { tankSpot } = await import('./battle/tank-spot.js');
 const { supportSteps } = await import('./world-real/bridge-supports.js');
 const { viaductSteps } = await import('./world-real/viaducts.js');
 const { ownership } = await import('./world-real/geometry.js');
@@ -284,12 +285,13 @@ test('고가 밑의 길에서 투입하면 앞 회차에 높은 곳에 있었어
   battle();
   viaduct([1000, 0]);
   const x = 1048, z = 0, top = field.deckAt(x, z, 1e5).topAt(x, z);
-  const source = readFileSync(new URL('./battle/index.js', import.meta.url), 'utf8').match(/\n {2}function position\(spot, pose\) \{\n {4}if \(spot\) \{([^]*?)field\.placeTank\(spot\);/)[1];
-  field.placeTank = spot => { tankRoot.position.y = field.height(...spot.at, spot.y); };
+  const here = Object.assign(Object.create(field), { placeTank(spot) { tankRoot.position.y = field.height(...spot.at, spot.y); }, redeployRoads() {}, navigation: { replan() {} } });
+  const view = { steeringPolicy: { reset() {} }, tgtLook: new Vector3(), camTarget: new Vector3() };
+  const place = tankSpot({ field: here, late: view, tank: tankRoot, aim() {} });
   const deploy = (height, wet) => {
     tankRoot.position.y = height;
     field.water = () => wet;
-    new Function('spot', 'field', 'tankRoot', source + 'field.placeTank(spot);')({ at: [x, z], yaw: 0 }, field, tankRoot);
+    place({ at: [x, z], yaw: 0 });
     return tankRoot.position.y;
   };
   for (const height of [0, top, 60]) {

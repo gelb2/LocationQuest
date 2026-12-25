@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { stopShapes } from './bus-stops.js';
 import { withSolid } from './cover-split.js';
 import { lastProgram, programsReady, standIns } from './program-ready.js';
-import { rehearseStreet } from './street-rehearsal.js';
+import { rehearseBridge, rehearseStreet } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { warmTurns } from './warm-turns.js';
 
@@ -14,8 +14,8 @@ function shaderKind(mesh) {
 }
 
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `street(shapes)` 는 거리 소품의 대역을 장면에 넣는 일이다. */
-export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, detail, kept, street }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `street(group)` 는 거리 소품과 다리의 대역을 장면에 넣는 일이다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, kept, street }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -127,13 +127,14 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, det
     warm,
     /** 전투 시점으로 그린다. 앞서 그대로 그린 물체는 건너뛴다. */
     battle: (roots, camera, output, schedule, stopped, onBatch) => warm(roots, camera, output, schedule, stopped, { drawn: battleDrawn, onBatch }),
-    /** 전투에 나오는 거리 소품의 대역을 한 번 만들어 둔다. */
+    /** 전투에 나오는 거리 소품과 다리의 대역을 한 번 만들어 둔다. */
     rehearse() {
       if (shapes) return;
       shapes = standIns(stopShapes);
-      const made = rehearseStreet(detail, stopShapes, { kept, packed: true });
-      lifetime.defer(made.dispose);
-      street(made.group);
+      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats)]) {
+        lifetime.defer(dispose);
+        street(group);
+      }
     },
   };
 }
