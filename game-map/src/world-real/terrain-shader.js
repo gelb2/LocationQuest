@@ -62,7 +62,9 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec2 local = vMapUv * ${groundTextureSpan.toFixed(1)}, meters = local + tileShift;
         vec2 controlUv = (local - terrainArea.xy) / terrainArea.zw, farUv = (local - farArea.xy) / farArea.zw;
         ${reliefShader}
-        if (any(lessThan(farUv,vec2(0.))) || any(greaterThan(farUv,vec2(1.)))) discard;
+        // 변에 걸친 화소는 가운데가 삼각형 밖이라 좌표가 한 화소까지 넘친다. 여기서 버리면 조각 사이로 배경이 비쳐 흰 줄이 선다.
+        vec2 spill = fwidth(farUv);
+        if (any(lessThan(farUv, -spill)) || any(greaterThan(farUv, 1. + spill))) discard;
         // The fine plan near the region fades into the coarse one over its last few metres.
         vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
         float fine = smoothstep(0., 12., min(inside.x, inside.y));

@@ -61,11 +61,14 @@ function sheet(u0, v0, u1, v1, u2, v2) {
   sheets[0][0] = u0; sheets[0][1] = v0; sheets[1][0] = u1; sheets[1][1] = v1; sheets[2][0] = u2; sheets[2][1] = v2;
   return sheets;
 }
-/** 벽 한 칸의 꼭짓점 여섯에 같은 네 바이트를 적는다. */
-function spread(growing, values) {
+/** 벽 한 칸의 꼭짓점 여섯에 같은 네 바이트를 적는다. `last` 를 주면 네 번째 바이트만 그 값으로 바꾼다. */
+function spread(growing, values, last = values[3]) {
   let next = growing.take(24);
   const { array } = growing;
-  for (let corner = 0; corner < 6; corner++) for (let i = 0; i < 4; i++) array[next++] = values[i];
+  for (let corner = 0; corner < 6; corner++) {
+    for (let i = 0; i < 3; i++) array[next++] = values[i];
+    array[next++] = last;
+  }
 }
 
 // 넓은 바닥은 삼각형을 수만 번 나눈다. 좌표를 숫자로 넘겨 나눌 때마다 배열을 만들지 않는다.
@@ -114,7 +117,8 @@ function wallRing(batch, item, ring, lower, upper, storey) {
       rims[next++] = tone;
     }
     if (!storey.skin) continue;
-    spread(batch.skins, storey.skin); spread(batch.tints, storey.tint); spread(batch.trims, storey.trim);
+    // 네 번째 바이트의 첫 비트는 아파트 표시, 나머지 일곱 비트는 벽 번호다. 셰이더가 벽마다 다른 창에 불을 켜고 커튼을 친다.
+    spread(batch.skins, storey.skin, storey.skin[3] + 2 * (((storey.seed ?? 0) + i * 53) & 127)); spread(batch.tints, storey.tint); spread(batch.trims, storey.trim);
   }
 }
 

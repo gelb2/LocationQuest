@@ -280,5 +280,80 @@
   ],
   "mullions": 3,
   "transoms": 2
+ },
+ {
+  "id": "pair-wide",
+  "layer": 12,
+  "label": "넓은 네 짝 창",
+  "geometry": {
+   "style": "punched",
+   "width": 2.0,
+   "height": 1.45,
+   "sill": 0.95,
+   "bay": 2.4,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 2,
+   "y": 8,
+   "width": 21,
+   "height": 19
+  },
+  "trim": [
+   1.4,
+   1.6
+  ],
+  "mullions": 3,
+  "transoms": 0
+ },
+ {
+  "id": "pair-step",
+  "layer": 13,
+  "label": "위아래 두 단 쌍창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.35,
+   "height": 1.95,
+   "sill": 0.6,
+   "bay": 2.4,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 5.5,
+   "y": 5,
+   "width": 14,
+   "height": 26
+  },
+  "trim": [
+   1.4,
+   1.6
+  ],
+  "mullions": 1,
+  "transoms": 1
+ },
+ {
+  "id": "pair-low",
+  "layer": 14,
+  "label": "낮은 쌍창",
+  "geometry": {
+   "style": "punched",
+   "width": 1.6,
+   "height": 1.15,
+   "sill": 1.15,
+   "bay": 2.4,
+   "reveal": 0.2
+  },
+  "rect": {
+   "x": 4,
+   "y": 10,
+   "width": 17,
+   "height": 15
+  },
+  "trim": [
+   1.4,
+   1.6
+  ],
+  "mullions": 1,
+  "transoms": 0
  }
 ]

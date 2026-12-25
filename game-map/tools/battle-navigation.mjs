@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { areaIndex } from '../src/mapped/area-index.js';
 import { epsg5186, tileOf } from '../src/mapped/tile-index.js';
-import { sections } from '../src/mapped/viaducts.js';
+import { groundRoads, sections } from '../src/mapped/viaducts.js';
 import { walkingNetwork } from '../src/mapped/walking-route.js';
 import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
@@ -58,7 +58,7 @@ for (const city of ['gwangju', 'seoul']) {
     const add = rows => rows.map(({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]);
     const lines = decks.map(deck => ({ deck, line: deck.endpoints ?? deckLine(deck) })).filter(({ line }) => line.length > 1);
     // 한강 둔치에서 되살린 길(han_banks.py의 ~bank)은 그리기만 한다. 넣으면 물가에서 끊긴 길 끝을 잇던 자리가 사라져 강남→이태원이 454m 돈다.
-    const streets = [...roads.filter(r => (keep(r) || intoSinchon(r)) && !hidden.has(r.sourceId) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
+    const streets = [...groundRoads(roads, made).filter(r => (keep(r) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
     const net = walkingNetwork({ roads: streets, bridges: decks });
     const at = net.nodes.map(([x, z]) => point(Math.round(x + ox), Math.round(z + oz)));
     const edgeEnds = new Set(), labels = new Map();
