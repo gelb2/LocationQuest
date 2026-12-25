@@ -85,7 +85,7 @@ async function waitForBroadcastEnd(page, touch = false) {
 
 export function checkJournal(saved) {
   const first = washington;
-  assert.equal(saved?.version, 1, '열람 기록 저장 누락');
+  assert.equal(saved?.version, 2, '열람 기록 저장 누락');
   assert.ok(saved.news.includes(first.channel + '\n' + first.text), '워싱턴 방송 저장 누락');
   assert.ok(saved.log.some(line => line.includes('경로 선택')), '작전 로그 저장 누락');
 }

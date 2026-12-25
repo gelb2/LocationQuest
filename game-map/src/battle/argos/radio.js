@@ -121,6 +121,20 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (words.log) log.read(aside(() => [ticker.words(item)?.log ?? words.log], { urgent: true }));
     return true;
   }
+  /** 기록 화면의 갈래. 시각과 진행률에 나오는 방송은 뉴스, 전투와 타격에 딸린 것은 전투 무전, 장소·물·단계의 방송은 작전 로그다. */
+  const shelfOf = item => item.genre === 'news' || item.atSec !== undefined || item.atProgress !== undefined ? 'news' : item.trigger !== undefined ? 'radio' : 'log';
+  /** 떠 있는 방송을 바꾼 언어로 잇는다. 찍은 만큼의 자리와 닫히는 시각은 그대로다. */
+  function retell() {
+    const item = activeRadio, words = item && (item.words ? read(item.words) : ticker.words(item));
+    if (!item) return;
+    if (!words) { drop(); return; }
+    if (words.text === item.text) return;
+    item.channel = words.channel; item.text = words.text; item.corrupted = words.glitch; item.interrupt = words.interrupt;
+    item.letter = item.typing / Math.max(1, words.text.length);
+    item.shown = -1;
+    silenced = false;
+    view.radioOpen(words.channel, words.text);
+  }
   function stepRadio() {
     if (interrupt && now() >= interrupt.at) { log.read(aside(interrupt.lines, { urgent: true })); interrupt = undefined; }
     // 뉴스와 단계 해설은 떠 있는 전투 무전을 닫고 들어가고, 급한 무전은 일반 전투 무전만 닫는다.
@@ -135,7 +149,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       if (replies.answer(item) || saveBroadcast || item.slot) persist();
       if (item.interrupt) interrupt = { at: now() + (item.interruptMs ?? 0), lines: () => ticker.words(item)?.interrupt ?? item.interrupt };
       activeRadio = undefined;
-      view.record?.(item.genre === 'news' ? 'news' : 'radio', item.channel + '\n' + item.text);
+      view.record?.(shelfOf(item), item.channel + '\n' + item.text);
       view.radioClose();
       return;
     }
@@ -162,7 +176,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (chars !== item.shown && (item.shown < 0 || chars === item.text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(item.text.slice(0, chars), '', item.text.slice(chars)); }
   }
   return {
-    queue: queueRadio, tie: tieRadio, step: stepRadio,
+    queue: queueRadio, tie: tieRadio, step: stepRadio, retell,
     /** 기록에 묶을 방송의 차례. 방송이 없으면 없다. */
     cue: item => item && cue(item),
     /** 이미 넘긴 조건의 방송은 들은 것으로 둔다. */

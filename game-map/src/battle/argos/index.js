@@ -22,7 +22,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
   try { storage ??= window.localStorage; } catch {}
   const reset = query.get('argos') === 'reset' && !window.history.state?.mapRecovery;
   const history = journal(storage, reset);
-  view.record = (kind, text) => { if (history.append(kind, text) === 'news') { argos.unread.filed('news'); archive.unlock(); } };
+  view.record = (kind, text, was) => { if (history.append(kind, text, was) === 'news') { argos.unread.filed('news'); archive.unlock(); } };
   function checkpoint() {
     argos.persist();
     history.flush();
@@ -36,7 +36,7 @@ export function openArgos({ covered = () => false, field, library, frame, city, 
     euljiroReady: () => emit('euljiro-ready', {}),
     routePrinted: token => emit('route-printed', { token }),
   });
-  addEventListener('lq:language', argos.prime, { signal });
+  addEventListener('lq:language', () => { argos.prime(); view.retell(); argos.retell(); }, { signal });
   const archive = mountArchive(argos, history, signal, on => { field.readingArchive = on; if (on) checkpoint(); });
   const display = document.getElementById('battle-display');
   const clearImpact = () => display.removeAttribute('data-impact');

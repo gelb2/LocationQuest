@@ -53,13 +53,14 @@ export function argosHud(onRadio) {
   const notice = byId('battle-unread');
   const inside = node('div'), spare = Array.from({ length: 18 }, () => node('div'));
   const combatRows = [];
-  let row, aired = '', filled = false;
+  let row, typing, aired = '', filled = false;
   log.append(inside);
   const bubble = talkBubble();
   return {
     talkOpen: bubble.open, talkText: bubble.text, talkClose: bubble.close, talkSignal: bubble.signal, follow: bubble.follow, dispose: bubble.dispose,
     logOpen() { inside.classList.remove('fading'); },
-    logLine(combat) {
+    /** `write` 는 이 줄을 지금 언어로 적는다. */
+    logLine(combat, write) {
       if (!filled) log.toggleAttribute('data-filled', filled = true);
       row = combat && combatRows.length === 3 ? combatRows.shift() : spare.pop() ?? inside.firstChild;
       const previous = combatRows.indexOf(row);
@@ -67,9 +68,15 @@ export function argosHud(onRadio) {
       if (combat) combatRows.push(row);
       row.toggleAttribute('data-combat', Boolean(combat));
       inside.append(row);
+      row.retell = write;
+      typing = row;
     },
     logText(text) { row.textContent = text; },
-    logClose() { inside.classList.add('fading'); },
+    logClose() { typing = undefined; inside.classList.add('fading'); },
+    /** 찍어 둔 줄을 바꾼 언어로 다시 적는다. 찍는 중인 줄은 로그가 이어 찍는다. */
+    retell() {
+      for (const each of inside.children) if (each !== typing) each.textContent = each.retell?.() ?? each.textContent;
+    },
     radioOpen(text, whole = '') { channel.textContent = bindWords(text); said.textContent = aired = ''; rest.textContent = bindWords(whole); ticker.hidden = false; onRadio(true); },
     /** `text` 까지 보인다. `after` 는 아직 치지 않은 글이다. */
     radioText(text, effect, after = '') {
@@ -153,7 +160,7 @@ export function mountArchive(argos, history, signal, autoDrive) {
     const items = rows.map(text => {
       const block = node('div');
       const [first, ...rest] = text.split('\n');
-      if (kind !== 'log' || first.startsWith('[')) block.append(node('strong', first), rest.join('\n'));
+      if (!first.startsWith('>')) block.append(node('strong', first), rest.join('\n'));
       else block.textContent = text;
       return block;
     });
