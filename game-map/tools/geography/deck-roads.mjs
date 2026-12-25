@@ -115,11 +115,11 @@ const over = p => near(structures, p).filter(item => inBox(p, item.box) && conta
 
 // 길을 3m마다 짚어 싣는 상판을 고른다. 겹친 상판이 여럿이면 다리 길의 층 순서와 상판의 높이 순서를 맞춘다.
 for (const way of ways) {
-  const tally = new Map();
+  const tally = new Map(), walk = [];
   for (let i = 1; i < way.path.length; i++) {
     const [a, b] = [way.path[i - 1], way.path[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(length / step), d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
     for (let k = 0; k < n; k++) {
-      const p = [a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n], under = over(p);
+      const p = [a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n], under = over(p), order = walk.push({ p, d, length: length / n, under }) - 1;
       if (!under.length) continue;
       const fit = under.filter(item => item.strip || along(item, p, d));
       let chosen;
@@ -133,8 +133,13 @@ for (const way of ways) {
         const ground = heightAt(p);
         chosen = !(ground > -Infinity) ? undefined : fit.filter(item => !item.strip && item.y - ground < 2.5);
       }
-      for (const item of chosen ?? []) if (!item.strip) { if (!tally.has(item)) tally.set(item, []); tally.get(item).push({ p, d, length: length / n }); }
+      for (const item of chosen ?? []) if (!item.strip) { if (!tally.has(item)) tally.set(item, []); tally.get(item).push({ p, d, length: length / n, order }); }
     }
+  }
+  // 같은 길이 60m 안에서 다시 같은 상판에 놓이면 그 사이도 그 상판의 길이다. 곁에 붙는 연결로의 층 번호가 달라 빠진 자리다.
+  for (const [deck, found] of tally) for (let i = found.length - 1; i > 0; i--) {
+    const between = walk.slice(found[i - 1].order + 1, found[i].order);
+    if (between.length && between.length * step < 60 && between.every(({ under }) => under.includes(deck))) found.splice(i, 0, ...between.map(({ p, d, length }, k) => ({ p, d, length, order: found[i - 1].order + 1 + k })));
   }
   for (const [deck, found] of tally) if (found.length >= 2) deck.ways.push({ way, found, long: found.reduce((sum, { length }) => sum + length, 0) });
 }
@@ -145,7 +150,8 @@ for (const deck of decks) if (deck.ways.some(({ way }) => way.over)) deck.ways =
 function stretches(deck) {
   if (deck.wide < 6) return [];
   const foot = deck.wide < 8 ? .5 : Math.min(2.8, deck.wide * .16), made = [];
-  const covered = p => made.some(({ widthM, path }) => { for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t) < widthM / 2) return true; } return false; });
+  // 같은 길의 앞 토막은 보지 않는다. 폭이 바뀌어 토막이 나도 차선은 이어진다.
+  const covered = (p, chain) => made.some(({ widthM, path, from }) => { if (from === chain) return false; for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t) < widthM / 2) return true; } return false; });
   const carried = new Set(deck.ways.map(({ way }) => way));
   // 끝과 끝이 이어지는 길은 한 줄로 잇는다.
   const chains = deck.ways.toSorted((a, b) => b.long - a.long).map(({ way, found }) => ({ way, found }));
@@ -173,6 +179,15 @@ function stretches(deck) {
       }
       return { p, d, low: split ?? low, high, two: two && split === undefined };
     });
+    // 연결로가 붙어 상판이 넓게 재어진 구간은 앞뒤의 폭을 이어 쓴다.
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i] || !rows[i - 1]) continue;
+      let to = i;
+      while (to < rows.length && !rows[to]) to++;
+      const [a, b] = [rows[i - 1], rows[to]], gap = b && Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]);
+      if (b && gap < 70 && gap < step * 1.6 * (to - i + 1) && a.two === b.two && Math.abs(a.low - b.low) < 3 && Math.abs(a.high - b.high) < 3) for (let k = i; k < to; k++) { const t = (k - i + 1) / (to - i + 1); rows[k] = { ...found[k], low: a.low + (b.low - a.low) * t, high: a.high + (b.high - a.high) * t, two: a.two }; }
+      i = to;
+    }
     let run = [];
     const flush = () => {
       if (run.length > 2) {
@@ -180,13 +195,13 @@ function stretches(deck) {
         let smooth = points;
         for (let turn = 0; turn < 3; turn++) smooth = smooth.map((p, i) => i && i < smooth.length - 1 ? [0, 1].map(axis => (smooth[i - 1][axis] + p[axis] + smooth[i + 1][axis]) / 3) : p);
         const path = simplify(smooth, .12);
-        if (width >= 2.8 && long(path) >= 7) made.push({ widthM: width, oneway: !run[0].two, path });
+        if (width >= 2.8 && long(path) >= 7) made.push({ widthM: width, oneway: !run[0].two, path, from: found });
       }
       run = [];
     };
     for (const row of rows) {
       const center = row && [row.p[0] - row.d[1] * (row.low + row.high) / 2, row.p[1] + row.d[0] * (row.low + row.high) / 2];
-      if (!row || row.high - row.low < 2.8 || covered(center)) { flush(); continue; }
+      if (!row || row.high - row.low < 2.8 || covered(center, found)) { flush(); continue; }
       if (run.length) { const a = run.at(-1), wide = a.high - a.low; if (a.two !== row.two || Math.abs(wide - row.high + row.low) > Math.max(.9, wide * .16) || Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2) flush(); }
       run.push(row);
     }
@@ -205,8 +220,9 @@ function simplify(points, most) {
 const painted = list => list.reduce((sum, { widthM, path }) => sum + widthM * long(path), 0);
 
 const out = {}, own = id => out[id] ??= {}, report = [];
+// 연결로가 여럿 붙은 상판은 폭이 들쭉날쭉해 잔 토막이 난다. 칠하는 넓이가 4분의 1도 늘지 않으면 기존 줄기를 쓴다.
 for (const deck of decks) {
-  const old = deckMarks(deck.deck.middles), made = stretches(deck), before = painted(old), after = painted(made), use = after > before * 1.1 + 10;
+  const old = deckMarks(deck.deck.middles), made = stretches(deck), before = painted(old), after = painted(made), use = after > before * 1.1 + 10 && !(made.length > old.length * 3 && after < before * 1.25);
   deck.lines = use ? made : old.map(({ widthM, path }) => ({ widthM, path: path.map(([x, z]) => [x + city.get(deck.tile).ox, z + city.get(deck.tile).oz]) }));
   if (use) (own(deck.tile).marks ??= {})[deck.key] = made.map(({ widthM, oneway, path }) => [dm(widthM), +oneway, ...path.flatMap(([x, z]) => [dm(x - city.get(deck.tile).ox), dm(z - city.get(deck.tile).oz)])]);
   // 겹쳐 적힌 상판에는 차선을 다시 긋지 않는다.

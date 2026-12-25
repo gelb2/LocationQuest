@@ -81,6 +81,8 @@ test('성수대교, 양화대교, 원효대교, 강동대교의 상판에 차선
     const { mobility: { bridges } } = tile(id), lanes = bridges.filter(deck => deck.name === name).flatMap(deckLanes);
     assert.ok(long(lanes.map(({ path }) => path)) > least, name);
   }
+  // 폭이 바뀌거나 연결로가 붙는 자리에서 차선이 끊기지 않는다.
+  for (const [id, deck, least] of [['-8_2', 'bridges/287:0', 800], ['-5_4', 'bridges/135:0', 480], ['-15_5', 'bridges/528:0', 900]]) assert.ok(Math.max(...deckLanes(tile(id).mobility.bridges.find(item => item.id === deck)).map(({ path }) => long([path]))) > least, deck);
   const under = data => long(data.mobility.roads.filter(({ name }) => name === '강변북로').flatMap(({ markings = [] }) => markings.filter(({ type, points }) => type !== 'text' && points.every(([x]) => Math.abs(x) < 480)).map(({ points }) => points)));
   const [before, after] = [under(tile('-8_2', false)), under(tile('-8_2'))];
   assert.ok(after > before * .8, `${before}m 가운데 ${after}m`);
