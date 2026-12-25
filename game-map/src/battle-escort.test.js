@@ -433,6 +433,38 @@ test('우리 전차가 비탈을 타고 고가로 오르면 밑에 있던 기체
   assert.equal(gathered(units), 4, told(units));
 });
 
+test('끊긴 고가에서 옮겨 온 기체는 1m 밑에 겹친 상판으로 가라앉지 않고 우리 전차가 선 상판에 선다', t => {
+  const { escort, deploy } = battle(t);
+  late.enemyFireEnabled = false;
+  for (let z = -60; z < 400; z += 20) { deck(0, z, z + 20, 12); deck(0, z, z + 20, 13); }
+  deck(-90, -10, 30, 12);
+  park(0, 13, 0);
+  deploy();
+  const [unit] = escort.units;
+  for (const each of escort.units) if (each !== unit) escort.struck(each, 'enemyShell'), each.root.position.set(0, 13, -20);
+  put([unit], [[-90, 12, 10]]);
+  const look = () => { const p = tankRoot.position; camera.position.set(p.x, 53, p.z - 50); camera.lookAt(p); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
+  let moved = false, least = Infinity;
+  run(60, () => {
+    if (tankRoot.position.z < 330) tankRoot.position.z += 9 * dt;
+    look();
+    if (Math.abs(unit.root.position.x) < 20) { moved = true; least = Math.min(least, unit.root.position.y); }
+  });
+  assert.ok(moved, told([unit]));
+  assert.ok(least > 12.9, '옮긴 뒤 가장 낮은 높이 ' + least);
+});
+test('화면을 다시 열 때 서는 기체는 전에 밟던 상판의 높이를 잊는다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const [unit] = escort.units;
+  deck(unit.root.position.x, unit.root.position.z - 20, unit.root.position.z + 20, 12);
+  unit.root.position.y = 12;
+  run(.1);
+  assert.equal(unit.deckY, 12);
+  escort.clear();
+  deploy();
+  assert.ok(Number.isNaN(escort.units[0].deckY), String(escort.units[0].deckY));
+});
 test('2m 간격으로 겹친 고가의 위층에서도 한 층씩 내려와 모인다', t => {
   const { escort, deploy } = battle(t), { units } = escort;
   late.enemyFireEnabled = false;

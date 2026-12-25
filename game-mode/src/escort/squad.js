@@ -106,7 +106,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     unit.way = 'wait'; unit.road = null; unit.chasing = unit.wade = unit.ashore = false; restFord(unit.ford);
     unit.fall = unit.hullRock = unit.rollAng = unit.rollVel = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
     unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
-    unit.shapeOf = null; unit.reach = 16; unit.gait = 1;
+    unit.shapeOf = null; unit.reach = 16; unit.gait = 1; unit.deckY = NaN; unit.apart = unit.drop = unit.cut = false;
     unit.thinkAt = clock + index * .125; unit.pickAt = clock + index * .11;
     unit.markAt = clock; unit.markX = position.x; unit.markZ = position.z;
     for (let g = 0; g < unit.guns.length; g++) { unit.guns[g].target = unit.guns[g].skip = null; unit.guns[g].idle = 0; }
