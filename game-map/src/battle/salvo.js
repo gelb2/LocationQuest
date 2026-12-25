@@ -2,21 +2,21 @@
 import { Vector3 } from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { salvoGeometry } from './salvo-model.js';
-import { finish, interval, salvoArt, streaks, travel } from './salvo-art.js';
+import { cleared, finish, interval, salvoArt, salvoStrips, streaks, travel } from './salvo-art.js';
 
-// 한 번 충전한 게이지로 네 번까지 겹쳐 쓴다. 불꽃 꼬리가 사라질 때까지 칸을 잡는다.
-const slots = 4, tail = .28;
+// 한 번 충전한 게이지로 네 번까지 겹쳐 쓴다. 연기가 다 흩어질 때까지 칸을 잡는다.
+const slots = 4;
 const groundUnit = e => e?.alive && (e.kind === 'heavy' || e.kind === 'light') && !e.isJet && !e.escort;
 
 export function makeSalvo({ field, enemies, tank, launch, burst, impact, damage, paint, light }) {
-  const model = salvoGeometry();
+  const model = salvoGeometry(), shapes = salvoStrips();
   function prepare() {
     const ends = [];
     for (let i = 0; i < streaks; i++) ends.push(new Vector3());
-    return { art: salvoArt(model, paint, light), ends, ids: new Array(streaks), next: 0, count: 0 };
+    return { art: salvoArt(model, shapes, paint, light), ends, ids: new Array(streaks), next: 0, count: 0 };
   }
   const pool = new ReusePool(slots, prepare, retire);
-  const meshes = pool.items.flatMap(({ art }) => [art.mesh, art.body]);
+  const meshes = pool.items.flatMap(({ art }) => art.meshes);
   const chosen = new Array(streaks);
   let closed = false;
 
@@ -77,7 +77,7 @@ export function makeSalvo({ field, enemies, tank, launch, burst, impact, damage,
     }
   }
   // 칸을 돌려쓰기 전에 이미 받은 발동을 마저 처리한다. 작전 종료 때는 남은 피해도 취소한다.
-  function retire(item) { advance(item, finish); item.art.mesh.visible = item.art.body.visible = false; }
+  function retire(item) { advance(item, finish); item.art.show(false); }
   function update(dt) {
     if (!pool.active || !(dt > 0)) return;
     for (let i = pool.first; i !== -1;) {
@@ -85,8 +85,8 @@ export function makeSalvo({ field, enemies, tank, launch, burst, impact, damage,
       i = pool.next[i];
       const age = item.art.age.value += dt;
       advance(item, age);
-      if (age >= finish + tail) {
-        item.art.mesh.visible = item.art.body.visible = false;
+      if (age >= cleared) {
+        item.art.show(false);
         pool.release(item);
       }
     }
@@ -99,7 +99,7 @@ export function makeSalvo({ field, enemies, tank, launch, burst, impact, damage,
     if (closed) return;
     closed = true;
     clear();
-    model.dispose();
+    for (const shape of [model, shapes.flame, shapes.plume]) shape.dispose();
     paint.dispose();
     for (const mesh of meshes) {
       mesh.removeFromParent();

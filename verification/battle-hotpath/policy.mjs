@@ -26,7 +26,7 @@ const assembly = {
   'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/index': 'controls', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/salvo': 'makeSalvo/prepare',
-  'battle/salvo-art': 'salvoArt',
+  'battle/salvo-art': 'salvoArt salvoArt/shared strip',
   'battle/salvo-model': 'salvoGeometry',
   'battle/salvo-paint': 'salvoPaint',
   'battle/ruin-view': 'ruinView',
