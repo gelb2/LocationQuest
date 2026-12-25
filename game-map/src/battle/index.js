@@ -107,7 +107,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stockPieces();
   const prepared = await assets;
   signal?.throwIfAborted();
-  const { dust, flames, rods, ford, rodRules, rodStrike } = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime });
+  const { dust, flames, flak, rods, ford, rodRules, rodStrike } = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime });
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
@@ -293,7 +293,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, sprites.mesh]);
+  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
   const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
@@ -349,7 +349,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.updateRuins(dt);
       field.boards.step(dt, camera);
       rods.step(dt);
-      dust.update(field.clock); flames.update(field.clock);
+      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
       breach.step();
@@ -396,7 +396,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     }
     layer(samples);
     for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
-    sprites.mesh.visible = flames.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
+    sprites.mesh.visible = flames.mesh.visible = flak.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
     rods.warm(true);
     escort?.draw.rehearse(at);
     const mark = dust.cracks[0].clone();
@@ -447,7 +447,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       samples.removeFromParent();
       for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
       escort?.draw.opened();
-      dust.update(field.clock); flames.update(field.clock); rods.warm(false);
+      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock); rods.warm(false);
       opened = true;
       if (active) this.activate();
       else this.dispose();
