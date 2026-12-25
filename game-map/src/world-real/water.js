@@ -28,7 +28,7 @@ export function* mappedWaterSteps(data, options) {
   const levels = wideLevels(data);
   for (const item of wide) { levels(item); yield; }
   const parts = [
-    han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, level: x => options.hanLevel(x) - waterY })),
+    han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, beside: data.edge?.river, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
     river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
@@ -96,9 +96,9 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, seoul = false, deepRiver = false }) {
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, seoul = false, deepRiver = false, beside }) {
   // A piece of the Han with no waterway near it flows west, as the river does through the city.
-  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined);
+  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined, beside);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',

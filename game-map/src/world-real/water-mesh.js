@@ -77,7 +77,9 @@ function distanceToSegment(x,z,a,b) {
 
 /** Direction of the current: the mapped waterways point downstream, and the nearer one counts for more. */
 export function currentAt(flows, fallback = [0, 0]) {
-  // A waterway 250 m away weighs less than a thousandth of one beside the point, so only the nearer ones are read.
+  // A waterway 250 m away weighs less than a thousandth of one beside the point, so only the nearer ones are read, and there they fade to nothing.
+  // Where they have nearly faded the `fallback` takes over by degrees: a sudden turn would show as a line across the water.
+  const faint = 1e-5;
   const near = boxIndex(flows.flatMap(line => line.slice(1).map((b, index) => {
     const a = line[index];
     return [Math.min(a[0], b[0]) - 250, Math.min(a[1], b[1]) - 250, Math.max(a[0], b[0]) + 250, Math.max(a[1], b[1]) + 250, { a, b }];
@@ -87,24 +89,28 @@ export function currentAt(flows, fallback = [0, 0]) {
     for (const [, , , , { a, b }] of near(x, z)) {
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (!length) continue;
-      const weight = Math.min(length, 60) / (distanceToSegment(x, z, a, b) ** 3 + 40) / length;
+      const weight = Math.min(length, 60) * Math.max(0, 1 / (distanceToSegment(x, z, a, b) ** 3 + 40) - 1 / (250 ** 3 + 40)) / length;
       east += (b[0] - a[0]) * weight;
       south += (b[1] - a[1]) * weight;
     }
     if (!east && !south) return fallback;
-    const total = Math.hypot(east, south);
+    const short = Math.max(0, faint - Math.hypot(east, south));
+    east += fallback[0] * short;
+    south += fallback[1] * short;
+    const total = Math.hypot(east, south) || 1;
     return [east / total, south / total];
   };
 }
 
 export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
 
-/** The surface of `polygons` divided to `pitch`, one face of the outline a step. */
-export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback) {
+/** The surface of `polygons` divided to `pitch`, one face of the outline a step. `beside` holds the banks and waterways of the
+ * tiles around, within reach of this one, so both sides of a tile's edge reckon the same distance to the bank and the same current. */
+export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback,beside) {
   const sheet = spares.pop() ?? new Sheet();
   sheet.reset();
-  const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []), fallback);
-  const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
+  const flowAt = currentAt([...polygons.flatMap(polygon => polygon.flows ?? []), ...(beside?.flows ?? [])], fallback);
+  const edges = boxIndex([...shoreline(polygons, bounds), ...(beside?.banks ?? []).flatMap(line => line.slice(1).map((b, index) => ({ a: line[index], b })))].map(({ a, b }) =>
     [Math.min(a[0], b[0]) - farthest, Math.min(a[1], b[1]) - farthest, Math.max(a[0], b[0]) + farthest, Math.max(a[1], b[1]) + farthest, a, b]));
   const shoreDistance = (x, z) => {
     let nearest = farthest;

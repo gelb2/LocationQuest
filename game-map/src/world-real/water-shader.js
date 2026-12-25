@@ -164,18 +164,21 @@ export function waterFragment(reflection) {
         // Two overlapping pieces of the shoreline foam advect without stretching.
         float turn = timeAt * .10, first = fract(turn), second = fract(turn + .5), blend = abs(first * 2. - 1.);
         vec2 carried = run * (7. + 12. * broken), one = position - carried * first, two = position + 61. - carried * second;
-        vec3 wave = wavelets(position - run * timeAt * .055, timeAt);
+        vec3 wave = wavelets(position, timeAt);
         // Near the bank the water is calmer.
         float calm = mix(.55, 1., smoothstep(.2, 6., shore)) * (1. + 2.2 * broken);
         vec2 slope = wave.xy * calm;
         float rough = wave.z * calm * calm;
         vec3 normal = normalize(vec3(slope.x, 1., slope.y));
 
-        // Streaks of faster and slower water, drawn out along the current.
-        float streak = 0.;
-        for (int i = -3; i <= 3; i++) streak += texture2D(materialLayers, (position - run * (float(i) * 8. + timeAt * 1.1)) / 71.).r;
+        // Streaks of faster and slower water, drawn out along the current. Carried on without end, they would stretch wherever the current turns,
+        // so like the foam two of them run 11 m each and take turns. Blending keeps their strength.
+        vec2 paired = vec2(0.);
+        for (int i = -1; i <= 1; i++) paired += vec2(texture2D(materialLayers, (position - run * (float(i) * 16. + first * 11.)) / 71.).r,
+          texture2D(materialLayers, (position + 61. - run * (float(i) * 16. + second * 11.)) / 71.).r);
+        float streak = .5 + (mix(paired.x, paired.y, blend) / 3. - .5) * inversesqrt(blend * blend + (1. - blend) * (1. - blend));
         // A lake's slow water has faint streaks; drawn as strongly as a river's they band the whole lake seen from above.
-        streak = mix(.5, smoothstep(.36, .66, streak / 7.), flowing);
+        streak = mix(.5, smoothstep(.36, .66, streak), flowing);
 
         vec3 bounce = reflect(-view, normal);
         float facing = max(0., dot(view, normal));

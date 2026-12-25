@@ -2,12 +2,13 @@
 # /// script
 # dependencies = ["numpy", "shapely==2.2.0", "pyproj==3.8.0", "pyshp==3.1.11", "osmium==4.4.0"]
 # ///
-"""한강 물 면에서 둔치와 섬을 빼고, 물 때문에 잘려 나간 길과 녹지를 되살린다. 정본: design/TERRAIN-DATA-CANON.md#한강-물가
+"""한강과 하천의 물 면에서 둔치와 섬을 빼고, 물 때문에 잘려 나간 길과 녹지를 되살린다. 정본: design/TERRAIN-DATA-CANON.md#한강-물가
 
-  uv run game-map/tools/geography/han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> [--only -17_4,-16_4] [--list 목록.json] [--dry]
+  uv run game-map/tools/geography/han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> [--only -17_4,-16_4] [--list 목록.json] [--dry] [--streams]
 
 서울시 하천 윤곽(streams/water/434)은 강둑 안쪽 전체라 한강공원과 섬까지 물이다. OSM의 물 면 밖이고 위성 칸도 절반 넘게 물이 아닌 덩어리를 뺀다. 새 물가는 OSM의 선이다.
-원래 있던 항목은 바꾸지 않는다. 물 면만 고치고, 드러난 땅에 드는 길·자전거길·노면·녹지를 새 항목으로 더한다. --only는 그 조각만 쓰고, --dry는 세기만 한다."""
+원래 있던 항목은 바꾸지 않는다. 물 면만 고치고, 드러난 땅에 드는 길·자전거길·노면·녹지를 새 항목으로 더한다. --only는 그 조각만 쓰고, --dry는 세기만 한다.
+--streams는 한강 대신 안양천·탄천 같은 나머지 하천과, 드러난 땅에 닿아 남은 수치지도 하천 자투리를 고친다. OSM에 물 면이 없는 구간은 물길이 끊기지 않게 윤곽을 그대로 둔다."""
 import argparse
 from collections import Counter
 import gzip
@@ -22,7 +23,7 @@ import numpy as np
 import osmium
 from pyproj import Transformer
 import shapefile
-from shapely import contains_xy, make_valid, prepare, transform, wkb
+from shapely import STRtree, contains_xy, make_valid, prepare, transform, wkb
 from shapely.geometry import LineString, MultiLineString, Polygon, box, shape as shaped
 from shapely.ops import unary_union
 
@@ -37,6 +38,10 @@ TILES = CITY / "tiles"
 RIVER = "streams/water/434"
 THIN = 3  # 6m보다 좁은 띠는 두 자료의 물가 선이 어긋난 것으로 본다
 LEAST = 500  # 이보다 작은 덩어리는 물로 둔다(㎡)
+STREAMS = ("streams/water/", "streams/ngii-river-area/", "streams/ngii-water-area/")
+BRANCH = 40  # 물 면에서 이보다 멀리 떨어진 물길 선은 물 면이 없는 지류로 본다(m)
+SECTION = 120  # 그런 지류에서 윤곽을 그대로 두는 반폭(m)
+GAP = 12  # 물 면이 그보다 짧게 비는 곳에서 물길을 잇는 반폭(m)
 POND = 100  # 강에서 떨어진 물이 OSM의 못이려면 이만큼은 되어야 한다(㎡)
 JOIN = .3  # 새 길이 옛 길과 겹치는 폭(m). 이음매에 틈이 나지 않는다
 WET = "7"  # 위성 피복(ESA WorldCover 2021)의 물
@@ -92,20 +97,20 @@ def wet_cells(tiles, identity):
 
 
 def osm_shapes(pbf, near):
-    """강 둘레의 물 면, 녹지 면, 길의 선(EPSG:5186)."""
+    """강 둘레의 물 면, 녹지 면, 길의 선, 물길의 선(EPSG:5186)."""
     to, make = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True), osmium.geom.WKBFactory()
     west, south, east, north = Transformer.from_crs("EPSG:5186", "EPSG:4326", always_xy=True).transform_bounds(*near.bounds)
     project = lambda geometry: transform(geometry, lambda points: np.column_stack(to.transform(points[:, 0], points[:, 1])))
-    water, green, ways, broken = [], [], [], []
+    water, green, ways, courses, broken = [], [], [], [], []
     keys = osmium.filter.KeyFilter("natural", "waterway", "landuse", "leisure", "highway")
     for item in osmium.FileProcessor(str(pbf)).with_locations().with_areas(keys).with_filter(keys):
         tags = {tag.k: tag.v for tag in item.tags}
-        if item.is_way() and "highway" in tags:
+        if item.is_way() and ("highway" in tags or tags.get("waterway") in ("river", "stream", "canal")):
             points = [(node.location.lon, node.location.lat) for node in item.nodes if node.location.valid()]
             if len(points) > 1 and any(west <= x <= east and south <= y <= north for x, y in points):
                 line = project(LineString(points))
                 if line.intersects(near):
-                    ways.append((item.id, line, tags, item.version))
+                    (ways if "highway" in tags else courses).append((item.id, line, tags, item.version))
         elif item.is_area():
             wet = tags.get("natural") == "water" or tags.get("waterway") == "riverbank"
             if not wet and not any(tags.get(key) == value for key, value in GREEN_TYPES):
@@ -119,7 +124,7 @@ def osm_shapes(pbf, near):
                 (water if wet else green).append((f"osm/{'way' if item.from_way() else 'relation'}/{item.orig_id()}", geometry, tags, item.version))
     if broken:
         print("닫히지 않아 읽지 못한 면:", broken)
-    return water, green, ways
+    return water, green, ways, [line for _, line, tags, _ in courses if tags.get("tunnel", "no") in ("no", "false")]
 
 
 def polygons(geometry, least=0):
@@ -140,12 +145,32 @@ def banks(river, water, cells):
     return out, kept
 
 
-def split_river(river, land, water):
-    """땅을 뺀 강과, 강에서 떨어져 남은 못. 못이 아닌 부스러기는 땅에 넣는다."""
+def bare_sections(river, water, courses, shore):
+    """OSM에 물길 선만 있고 물 면이 없는 개울의 윤곽. 여기서 윤곽을 빼면 물길이 끊긴다.
+    물 면에서 40m 넘게 떨어진 선은 지류라 윤곽을 그대로 두고, 그보다 짧게 비는 곳은 선 둘레만 잇는다. 한강 둔치(shore)에 붙고 선도 없는 덩어리는 물길이 아니다."""
+    faces, lines = polygons(water), [part for line in courses for part in parts(line, "LineString")]
+    seas, ways, banks = STRtree(faces), STRtree(lines), STRtree(polygons(shore))
+    kept = []
+    for part in polygons(river):
+        wet = unary_union([faces[at].intersection(part) for at in seas.query(part)])
+        runs = [run for at in ways.query(part) for run in parts(lines[at].intersection(part), "LineString") if run.length > 10]
+        if wet.area < POND:
+            if runs or not len(banks.query(part, predicate="dwithin", distance=1)):
+                kept.append(part)
+            continue
+        dry = [run for whole in runs for run in parts(whole.difference(wet.buffer(2)), "LineString") if run.length > 10]
+        far = [run for line in dry for run in parts(line.difference(wet.buffer(BRANCH)), "LineString")]
+        band = unary_union([line.buffer(GAP, cap_style="flat") for line in dry] + [line.buffer(SECTION, cap_style="flat") for line in far])
+        kept += polygons(band.intersection(part))
+    return unary_union(kept)
+
+
+def split_river(river, land, water, many=False):
+    """땅을 뺀 강과, 강에서 떨어져 남은 못. 못이 아닌 부스러기는 땅에 넣는다. 하천이 여럿이면(many) OSM의 물이 드는 조각은 모두 물길이다."""
     pieces = sorted(polygons(river.difference(land)), key=lambda part: -part.area)
     main, ponds, crumbs = [pieces[0]], [], []
     for part in pieces[1:]:
-        if part.area > 50000 or part.distance(land) > .01:
+        if part.area > 50000 or part.distance(land) > .01 or many and part.intersection(water).area >= POND:
             main.append(part)  # 땅에 갇히지 않은 면은 강이다
         elif part.intersection(water).area < POND:
             crumbs.append(part)
@@ -173,10 +198,11 @@ writeFileSync(root + 'index.json', JSON.stringify(index));"""
 class Tile:
     """드러난 땅에 더할 항목을 조각의 좌표로 만든다."""
 
-    def __init__(self, tiles, identity, land, wet):
+    def __init__(self, tiles, identity, land, wet, taken=None):
         self.middle, self.box = tiles.middle(identity), tiles.box(identity)
         self.land = land.buffer(JOIN).intersection(self.box).difference(wet)
         prepare(self.land)
+        self.taken = Counter() if taken is None else taken
 
     def local(self, geometry):
         x, y = self.middle
@@ -187,7 +213,10 @@ class Tile:
         if shown.is_empty:
             return
         half = self.box.bounds[2] - self.middle[0]
-        for number, part in enumerate(p for p in polygon_parts(self.local(shown), box(-half, -half, half, half), tolerance) if p.area >= least):
+        pieces = [p for p in polygon_parts(self.local(shown), box(-half, -half, half, half), tolerance) if p.area >= least]
+        first = self.taken[identity]
+        self.taken[identity] += len(pieces)
+        for number, part in enumerate(pieces, first):
             point = part.representative_point()
             yield {"id": f"{identity}~bank:{number}", **{key: value for key, value in fields.items() if key != "role"},
                    "ring": coordinates(part.exterior.coords), "holes": [coordinates(hole.coords) for hole in part.interiors],
@@ -196,12 +225,15 @@ class Tile:
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("pbf"), ask.add_argument("ngii"), ask.add_argument("--only"), ask.add_argument("--list"), ask.add_argument("--dry", action="store_true")
+    ask.add_argument("pbf"), ask.add_argument("ngii"), ask.add_argument("--only"), ask.add_argument("--list"), ask.add_argument("--dry", action="store_true"), ask.add_argument("--streams", action="store_true")
     ask = ask.parse_args()
-    tiles, surfaces, rivers, cells = Tiles(), {}, {}, []
+    chosen = (lambda row: (row.get("sourceId") or row["id"]).startswith(STREAMS) and row.get("sourceId") != RIVER) if ask.streams else (lambda row: row.get("sourceId") == RIVER)
+    tiles, surfaces, rivers, cells, shore = Tiles(), {}, {}, [], []
     for identity in tiles.index["tiles"]:
         surface = tiles.read(identity, "surface")
-        rows = [(row, outline(row, tiles.middle(identity))) for row in surface["data"]["water"] if row.get("sourceId") == RIVER]
+        rows = [(row, outline(row, tiles.middle(identity))) for row in surface["data"]["water"] if chosen(row)]
+        if ask.streams:
+            shore += [outline(row, tiles.middle(identity)) for name in ("water", "green") for row in surface["data"][name] if row.get("sourceId") == RIVER or "~bank:" in row["id"]]
         if rows:
             surfaces[identity], rivers[identity] = surface, rows
             found = wet_cells(tiles, identity)
@@ -211,10 +243,13 @@ def main():
     # 조각마다 0.01m로 반올림한 변의 틈을 메운다.
     river = river.buffer(.02, join_style="mitre").buffer(-.02, join_style="mitre")
     near = unary_union([tiles.box(identity) for identity in rivers])
-    water_rows, green, ways = osm_shapes(ask.pbf, near)
+    water_rows, green, ways, courses = osm_shapes(ask.pbf, near)
     water = unary_union([geometry for _, geometry, _, _ in water_rows])
-    found, kept = banks(river, water, cells)
-    wet, ponds, land = split_river(river, unary_union([part for part, _ in found]), water)
+    bare = bare_sections(river, water, courses, unary_union(shore)) if ask.streams else Polygon()
+    found, kept = banks(river, unary_union([water, bare]), cells)
+    wet, ponds, land = split_river(river, unary_union([part for part, _ in found]), water, ask.streams)
+    if ask.streams:
+        print(f"OSM에 물 면이 없어 그대로 둔 윤곽 {bare.area / 1e4:.1f}ha")
     print(f"윤곽 {river.area / 1e4:.1f}ha, 드러낸 땅 {len(found)}덩어리 {land.area / 1e4:.1f}ha, 강에서 떨어진 못 {len(ponds)}곳 {sum(p.area for p in ponds) / 1e4:.1f}ha, 위성이 물로 보아 둔 덩어리 {len(kept)}곳 {sum(p.area for p, _ in kept) / 1e4:.1f}ha")
     if ask.list:
         back = Transformer.from_crs(5186, 4326, always_xy=True)
@@ -230,29 +265,29 @@ def main():
     for identity, rows in rivers.items():
         if ask.only and identity not in ask.only.split(",") or not land.intersects(tiles.box(identity)) or land.intersection(tiles.box(identity)).area < 1:
             continue
-        tile, surface = Tile(tiles, identity, land, wet), surfaces[identity]
-        mobility, street = tiles.read(identity, "mobility"), tiles.read(identity, "street")
+        surface, mobility, street = surfaces[identity], tiles.read(identity, "mobility"), tiles.read(identity, "street")
+        tile = Tile(tiles, identity, land, wet, restored([surface, mobility, street]))
         # 물 면
-        fresh = []
+        fresh = {}
         for row, geometry in rows:
             shown = geometry.intersection(wet)
             if geometry.area - shown.area < 1:
-                fresh.append(row)
                 continue
+            made = fresh[id(row)] = []
             for part in sorted(polygons(shown, 20), key=lambda part: -part.area):
-                part, extra = tile.local(part), {} if any("weirs" in each for each in fresh) else {key: row[key] for key in ("flows", "weirs") if key in row}
+                part, extra = tile.local(part), {} if made else {key: row[key] for key in ("flows", "weirs") if key in row}
                 point = part.representative_point()
-                fresh.append({**{key: value for key, value in row.items() if key not in ("flows", "weirs")}, "ring": coordinates(part.exterior.coords), "holes": [coordinates(hole.coords) for hole in part.interiors],
-                              "point": [round(point.x, 2), round(point.y, 2)], **extra})
-        fresh = [{**row, "id": f"{RIVER}:0~{number}"} for number, row in enumerate(fresh)] if len(fresh) > 1 else [{**row, "id": f"{RIVER}:0"} for row in fresh]
-        list_ = surface["data"]["water"]
-        at = next(number for number, row in enumerate(list_) if row.get("sourceId") == RIVER)
-        others = [row for row in list_ if row.get("sourceId") != RIVER]
+                made.append({**{key: value for key, value in row.items() if key not in ("flows", "weirs")}, "ring": coordinates(part.exterior.coords), "holes": [coordinates(hole.coords) for hole in part.interiors],
+                             "point": [round(point.x, 2), round(point.y, 2)], **extra})
+            for number, item in enumerate(made if len(made) > 1 else ()):
+                item["id"] = f"{row['id']}~{number}"
+        list_ = [item for row in surface["data"]["water"] for item in fresh.get(id(row), [row])]
         for number, pond in enumerate(ponds):
-            for item in Tile(tiles, identity, pond, Polygon()).items(f"streams/osm-pond-{number}", pond, .1, 20, source="streams", sourceId=f"streams/osm-pond-{number}", name=None, role="stream"):
-                others.append(item)
+            name = f"streams/osm-{'bank-' if ask.streams else ''}pond-{number}"
+            for item in Tile(tiles, identity, pond, Polygon()).items(name, pond, .1, 20, source="streams", sourceId=name, name=None, role="stream"):
+                list_.append(item)
                 total["못"] += 1
-        surface["data"]["water"] = others[:at] + fresh + others[at:]
+        surface["data"]["water"] = list_
         # 녹지
         inner = tile.land
         for sid, geometry, tags, version in green:
@@ -314,6 +349,18 @@ def main():
     (TILES / "index.json").write_bytes(encoded(index).rstrip(b"\n"))
     for path in old:
         path.unlink()
+
+
+def restored(documents):
+    """앞서 되살린 항목의 수. 새 항목의 번호가 겹치지 않게 그 다음부터 붙인다."""
+    count = Counter()
+    for document in documents:
+        for rows in document["data"].values():
+            for row in rows if isinstance(rows, list) else ():
+                name, mark, number = str(row.get("id", "") if isinstance(row, dict) else "").partition("~bank:")
+                if mark:
+                    count[name] = max(count[name], int(number) + 1)
+    return count
 
 
 def joined(line, known):

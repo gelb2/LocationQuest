@@ -203,7 +203,8 @@ flowchart LR
 - **전차의 길.** 되살린 길은 id에 `~bank:`가 붙는다. 지도에는 그리고 [전차 도로망](BATTLE-CANON.md#목적지와-경유지)에는 넣지 않는다. 넣으면 한남대교 북단의 연결이 바뀌어 긴 길의 강남→이태원이 454m 늘어난다. [시험](../game-map/src/battle-argos-navigation.test.js)
 - **버린 관계.** 조각을 만드는 도구는 선이 빠져 버린 관계의 이름과 빠진 선 수를 출력한다. 물가가 한 조각에서 400m 이상인 물 관계를 버리게 되면 만들기를 멈춘다. 다른 도구가 고친 관계는 [도시 목록](../game-map/geodata/cities.json)의 `patchedWater`에 관계 번호와 도구 이름을 적는다.
 - **잘린 상판.** 조각은 변 밖 160m까지만 상판을 담는다. 원효대교는 그 밖으로 28m가 더 나가 남쪽 끝이 비어 있었다. [도구](../game-map/tools/geography/whole_decks.py)로 공식 윤곽 끝까지 늘렸다. 번호와 높이 5.15m는 그대로다.
-- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다.
+- **조각 경계의 물.** 물색은 물가까지의 거리로, 물결의 결은 가까운 물길 선의 방향으로 정한다. 경계 양쪽이 같은 값을 내도록 [도구](../game-map/tools/geography/river_edges.py)가 옆 조각의 한강 물가(40m 안)와 물길 선(250m 안)을 조각의 `edge` 층에 적는다. 한강이 있는 95조각에 압축 29KB다.
+- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`와 `river_edges.py`를 차례로 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다.
 
 ### 고가도로와 다리
 
