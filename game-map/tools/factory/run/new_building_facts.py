@@ -1,23 +1,39 @@
 """새 건물(new-buildings.json)을 대조표 사본에 넣는다. 외벽 설정(shape/index.mjs)이 이 사본을 읽어 새 건물의 벽, 입구, 간판을 정한다.
 
-  python run/new_building_facts.py <대조표 폴더> <결과 폴더> [new-buildings.json]
+  python run/new_building_facts.py <대조표 폴더> <결과 폴더> [new-buildings.json] [--standing <고친 도시의 tiles 폴더>] [--also <둘째 대조표 폴더>]
+
+--standing을 주면 그 지도에 선 건물만 남긴다. 대조표에 없는 건물의 줄은 --also에서 채운다. 대조표는 지금 지도를 구운 것을 준다: 다시 만든 대조표에는 헐린 집이 되살아나고 새로 선 탑이 빠져 있을 수 있다.
 
 새 건물이 있는 조각만 고쳐 쓰고 나머지 조각은 그대로 잇는다(하드 링크). 뺀 옛 도형의 1층 상가는 같은 지번에 있던 것이라 새 건물로 옮긴다."""
+import argparse
 import collections
 import copy
 import gzip
 import json
 import os
-import sys
 from pathlib import Path
 
 EMPTY = {"id": {}, "outline": {"use": "n"}, "floors": {}, "height": {}, "roof": {}, "use": {}, "structure": {}, "approved": {}, "name": {}, "address": None, "entrance": None, "lift": None, "shops": None,
          "colours": {"wall": None, "wallMaterial": None, "roof": None}, "empty": [], "notes": [], "find": {"items": [], "look": None}, "x": {}}
 
 
+def standing_keys(tiles, tile):
+    digest = json.loads((tiles / "index.json").read_text())["tiles"][tile]["layers"]["structures"][0][:12]
+    file = tiles / tile / f"structures-{digest}.json"
+    text = file.read_text() if file.exists() else gzip.open(f"{file}.gz", "rt", encoding="utf-8").read()
+    return {item["sourceId"] for item in json.loads(text)["data"]["buildings"]}
+
+
 def main():
-    source, out = Path(sys.argv[1]), Path(sys.argv[2])
-    listed = json.loads(Path(sys.argv[3] if len(sys.argv) > 3 else Path(__file__).parent / "new-buildings.json").read_text())["buildings"]
+    ask = argparse.ArgumentParser()
+    ask.add_argument("source", type=Path)
+    ask.add_argument("out", type=Path)
+    ask.add_argument("listed", nargs="?", type=Path, default=Path(__file__).parent / "new-buildings.json")
+    ask.add_argument("--standing", type=Path)
+    ask.add_argument("--also", type=Path)
+    given = ask.parse_args()
+    source, out = given.source, given.out
+    listed = json.loads(given.listed.read_text())["buildings"]
     overlapped = json.loads((Path(__file__).parent / "overlapped.json").read_text())
     own = lambda number: number.rsplit(":", 1)[0]
     takes = collections.defaultdict(list)
@@ -31,11 +47,17 @@ def main():
         target = out / path.name
         target.unlink(missing_ok=True)
         tile = path.name.split(".")[0]
-        if tile not in by_tile and tile not in takes and tile not in overlapped["tiles"]:
+        if not given.standing and tile not in by_tile and tile not in takes and tile not in overlapped["tiles"]:
             os.link(path, target)
             continue
         body = json.loads(gzip.open(path).read())
         known = body["buildings"]
+        stands = standing_keys(given.standing, tile) if given.standing else None
+        if given.also:
+            more = json.loads(gzip.open(given.also / path.name).read())["buildings"]
+            for key in (stands or set()) | {one["key"] for one in by_tile[tile]}:
+                if key not in known and key in more:
+                    known[key] = more[key]
         # 뺀 도형의 1층 상가와 준공 연도는 그 자리에 남는 건물로 옮긴다.
         for row in overlapped["tiles"].get(tile, []):
             old, stay = known.get(own(row["id"])), known.get(own(row.get("by") or ""))
@@ -76,6 +98,8 @@ def main():
                 e, n = 210240 + (c + .5) * 960, 551040 - (r + .5) * 960
                 entry["id"]["center"] = [round(e + sum(p[0] for p in xs) / len(xs), 1), round(n - sum(p[1] for p in xs) / len(xs), 1)]
             known[one["key"]] = entry
+        if stands is not None:
+            body["buildings"] = {key: entry for key, entry in known.items() if key in stands}
         target.write_bytes(gzip.compress(json.dumps(body, ensure_ascii=False, separators=(",", ":")).encode(), 6))
     print(json.dumps({"tiles": len(by_tile), "buildings": len(listed)}))
 
