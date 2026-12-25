@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { fordBlend, fordDepth, fordDepthAt, fordPhase, fordSpeed, fordSupport, mayFord, disturbedLife, dampLife } from './battle/ford.js';
+import { createFord, dampLife, disturbedLife, fordBlend, fordDepth, fordDepthAt, fordHold, fordLean, fordPhase, fordSpeed, fordSupport, fordTilt, mayFord, trackSeats } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, overRing } from './battle/navigation-graph.js';
 import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, sunkRing, supportedHeight } from './battle/bridge-route.js';
@@ -250,6 +250,37 @@ test('물가의 마른 궤도가 차체를 받치고 흙탕물과 자국이 정�
   assert.equal(disturbedLife(0), 3);
   assert.equal(disturbedLife(4.2), 4.55);
   assert.equal(dampLife, 20);
+});
+
+test('한쪽 궤도만 물가에 걸리면 물 쪽으로 기울어 떠 있지 않는다', () => {
+  // 청계천 세운교: 수면 20m, 둔치는 수면보다 0.3m 높다. `edge` 보다 큰 쪽이 둔치다.
+  const over = edge => ({ deckAt: () => undefined, waterDepth: x => x > edge ? -1 : 1.6, height: x => x > edge ? 20.3 : 18.4 });
+  const ford = { ...createFord(), phase: 1, wet: true, surface: 20 }, p = { x: 0, y: 16.5, z: 0 };
+  const sit = field => { const lean = { ...fordLean(field, ford, trackSeats, p, 0) }; return [lean, fordHold(field, ford, trackSeats, p, 0, lean.pitch, lean.roll) - ford.surface]; };
+  const [side, high] = sit(over(3));
+  assert.ok(side.roll > .05 && side.roll < .12, `둔치가 낮으면 조금만 기운다: ${side.roll}`);
+  assert.equal(side.pitch, 0);
+  assert.ok(high < -.2, `차체 가운데가 수면 아래에 있다: ${high}`);
+  const wall = { deckAt: () => undefined, waterDepth: x => x > 3 ? -1 : 1.6, height: x => x > 3 ? 22.8 : 18.4 }, [steep, above] = sit(wall);
+  assert.ok(steep.roll > .25 && steep.roll <= fordTilt, `둑이 높으면 더 기운다: ${steep.roll}`);
+  assert.ok(above - Math.sin(steep.roll) * 5.05 < -.4, '물에 뜬 쪽 궤도는 수면에 잠긴다');
+  const [both, straddle] = sit({ deckAt: () => undefined, waterDepth: x => Math.abs(x) > 4 ? -1 : 1.6, height: () => 20.3 });
+  assert.equal(both.roll, 0);
+  assert.ok(straddle > 0, '양쪽 물가에 걸치면 평평하게 얹힌다');
+  assert.deepEqual(sit(over(20))[0], { pitch: 0, roll: 0 }, '물가에 닿지 않으면 기울지 않는다');
+  assert.deepEqual({ ...fordLean(over(3), createFord(), trackSeats, p, 0) }, { pitch: 0, roll: 0 }, '물에 들지 않았으면 기울지 않는다');
+});
+
+test('모의 주행이 떼어 쓰는 stance.js 의 높이 계산은 건네받은 이름만으로 지도 전투에서 돈다', () => {
+  // verification/drive/world.mjs 가 같은 두 줄 사이를 잘라 돌린다.
+  const source = readFileSync(new URL('../../game-mode/src/tank/stance.js', import.meta.url), 'utf8');
+  const part = source.slice(source.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), source.indexOf('// Subtle grade resistance on steep uphill'));
+  const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 }, userData: {} }, had = 'late' in globalThis;
+  if (!had) globalThis.late = {};
+  const field = { ready: true, ford: { phase: 1, wet: true }, height: () => 0, fordHeight: y => y, fordLean: () => ({ pitch: 0, roll: .3 }), tankFalls: () => false, deckAt: () => undefined, supportedHeight: (deck, x, z, seat) => seat };
+  try { new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', part)(field, tankRoot, () => 0, 1 / 60); } finally { if (!had) delete globalThis.late; }
+  assert.ok(Math.abs(tankRoot.userData.leanDeg - 17.19) < .01);
+  assert.ok(tankRoot.userData.surfRoll > 0);
 });
 
 test('같은 자리에서 두 번 막히면 지나온 길을 가까운 점부터 되돌아간다', () => {
