@@ -249,6 +249,7 @@ Super admins see totals for the last 7, 30 or 90 days at `/admin/visits`. The da
 - `POST /api/visits` accepts only same-origin requests of up to 512 bytes. It counts up to 600 signals per network in 15 minutes and 30,000 in total per day, and drops the rest. It uses neither sign-in nor PostgreSQL.
 - The map does not wait for the answer and keeps running if a signal is blocked or fails. Nothing is written to browser storage during battle.
 - Records are deleted after 90 days. In production they are kept in the [worker's second object](INFRASTRUCTURE-MIGRATION-CANON.en.md#cloudflare-worker). An app running on Vercel does not count.
+- After a release, run `node verification/check-live-visits.mjs https://address`. A window opens and the super admin signs in by hand. The script opens the first screen once and enters explore mode, then checks three things: that today's visits, unique browsers and mode entries went up; that the totals, DAU, WAU and MAU on the 7, 30 and 90 day screens match the daily values; and that the signals, the screens and the public course files hold none of the values the site does not store. It never queries the database. It adds one visit to the statistics. [Rules](../verification/live-visits-report.mjs) · [Test](../verification/web-instruments/live-visits.test.mjs)
 
 ## Map course settings
 
