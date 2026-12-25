@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import v8 from 'node:v8';
 import vm from 'node:vm';
 import * as THREE from 'three';
+import { battleWarmth } from './battle/on-map/warm.js';
 import { programHold } from './world-real/program-ready.js';
+import { flightDrawables } from './world-real/tile-warm.js';
 
 v8.setFlagsFromString('--expose_gc');
 const collect = vm.runInNewContext('gc');
@@ -93,4 +95,43 @@ test('직접 쓴 셰이더는 같은 원문을 쓰는 재질이 하나라도 남
   };
   assert.equal(run(false), 1, 'three.js가 원문의 번호를 갖고 있게 바뀌었으면 물의 대역은 없어도 된다');
   assert.equal(run(true), 0);
+});
+
+test('전투의 점광원이 켜진 장면과 꺼진 장면은 셰이더가 다르고, 둘 다 엮어 붙들면 오갈 때 새로 엮지 않는다', () => {
+  const { renderer, scene, camera, open } = city(), held = programHold(renderer), muzzle = new THREE.PointLight();
+  scene.add(muzzle);
+  open();
+  const battle = renderer.info.programs.length;
+  muzzle.visible = false;
+  renderer.render(scene, camera);
+  assert.equal(renderer.info.programs.length, battle * 2, '점광원 수가 셰이더의 열쇠에서 빠졌으면 탐색을 따로 준비하지 않아도 된다');
+  held.hold(camera, scene);
+  const loaded = renderer.info.programs.length;
+  for (const lit of [true, false, true, false]) {
+    muzzle.visible = lit;
+    renderer.render(scene, camera);
+    open();
+    assert.equal(renderer.info.programs.length, loaded);
+  }
+});
+
+test('탐색의 셰이더는 로딩에서 전투의 빛을 끈 채로 한 번만 준비하고, 켜져 있던 빛은 되돌린다', async () => {
+  const seen = [], battle = { lit: true, previewLights(on) { this.lit = on; } }, session = { now: battle };
+  const { explore } = battleWarmth({ renderer: {}, world: { async warmExplore() { seen.push(battle.lit); } }, tiles: {}, session });
+  const work = explore(battle, {}, {}, () => {});
+  assert.equal(battle.lit, true, '준비하는 동안 전투의 빛이 꺼져 있다');
+  await work;
+  await explore(battle, {}, {}, () => {});
+  assert.deepEqual(seen, [false]);
+});
+
+test('탐색을 준비할 때 늘 숨어 있는 전투의 물체는 건너뛴다', () => {
+  const scene = new THREE.Scene(), tank = new THREE.Group(), wall = new THREE.Mesh(), rubble = new THREE.Mesh();
+  tank.userData.battleOnly = true;
+  tank.add(new THREE.Mesh());
+  rubble.visible = false;
+  scene.add(tank, wall, rubble);
+  const camera = new THREE.PerspectiveCamera();
+  assert.deepEqual(flightDrawables([scene], camera, false, undefined, true), [wall, rubble]);
+  assert.equal(flightDrawables([scene], camera).length, 3);
 });

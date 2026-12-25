@@ -25,6 +25,7 @@ export function battleRider({ world, tiles, prepare, session, spots, warmth, war
         prepared.previewLights(true);
         try { await world.warmBattleScene(prepared.camera, warm.output, prepare, false, progress); }
         finally { prepared.previewLights(false); }
+        await warmth.explore(prepared, prepared.camera, warm.output, prepare, progress);
       },
       drawn() { if (session.prepared) world.film.prepareBattle(); },
     };

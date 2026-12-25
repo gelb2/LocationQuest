@@ -102,9 +102,9 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       lights.pop();
     }
   }
-  async function warm(roots, source, output, schedule, stopped, { onlyVisible = false, layer, drawn, once, onBatch } = {}) {
+  async function warm(roots, source, output, schedule, stopped, { onlyVisible = false, layer, drawn, once, onBatch, explore } = {}) {
     const set = stage(source), { camera } = set;
-    const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
+    const meshes = flightDrawables(roots, camera, onlyVisible, layer, explore).filter(mesh => {
       const last = drawn?.get(mesh);
       return !(last && last[0] === mesh.geometry && last[1] === mesh.material);
     });
@@ -132,6 +132,11 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       await warm(roots, camera, output, schedule, stopped, { drawn: battleDrawn, onBatch });
       if (!stopped()) held.hold(camera, scene);
     },
+    /** 탐색으로 그린다. 전차와 적의 점광원이 없는 장면은 빛을 받는 재질마다 셰이더가 하나씩 더 있다. */
+    async explore(roots, camera, output, schedule, stopped, { once, onBatch } = {}) {
+      await warm(roots, camera, output, schedule, stopped, { once, onBatch, explore: true });
+      if (!stopped()) held.hold(camera, scene);
+    },
     /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로의 대역을 한 번 만들어 둔다. */
     rehearse() {
       if (shapes) return;
@@ -157,13 +162,19 @@ export function compileTileScene(renderer, scene, camera) {
   return renderer.compileAsync(subject, camera, scene);
 }
 
-export function flightDrawables(roots, camera, onlyVisible, layer) {
+/** `explore` 를 켜면 탐색에서 늘 숨어 있는 전투의 물체를 건너뛴다. */
+export function flightDrawables(roots, camera, onlyVisible, layer, explore) {
   const meshes = [];
   const collect = object => {
     // 포탑의 빛 번짐은 전차에 붙은 Sprite다. 컴파일만 하면 첫 실전 그림에서 GPU를 기다린다.
     if ((object.isMesh || object.isLine || object.isPoints || object.isSprite) && camera.layers.test(object.layers) &&
         (layer === undefined || object.layers.isEnabled(layer))) meshes.push(object);
   };
-  for (const root of roots) root[onlyVisible ? 'traverseVisible' : 'traverse'](collect);
+  const visit = object => {
+    if (object.userData.battleOnly) return;
+    collect(object);
+    for (const child of object.children) visit(child);
+  };
+  for (const root of roots) if (explore) visit(root); else root[onlyVisible ? 'traverseVisible' : 'traverse'](collect);
   return meshes;
 }

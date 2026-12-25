@@ -5,12 +5,24 @@ import { whileLoading } from '../../shared/while-loading.js';
 
 /** 전투를 만들고 첫 그림까지 보이지 않는 곳에서 준비한다. `step` 은 일이 끝날 때마다 `news` 로 알리는 차례표다. */
 export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, step, news, reduced, session, flight, warm, veil }) {
-  let loading, starting = Boolean(tiles.battle), priming = false;
+  let loading, starting = Boolean(tiles.battle), priming = false, explored = false;
   const uploads = waiting => waitForUploads(renderer.getContext(), signal, undefined, waiting);
   /** 준비한 전투의 조명을 켠 채로 부르고, 부른 뒤 바로 끈다. */
   function lit(work) {
     session.prepared.previewLights(true);
     try { return work(); } finally { session.prepared.previewLights(false); }
+  }
+  /** 탐색으로 나온 그림의 셰이더도 로딩에서 한 번 엮는다. 전투로 바로 연 사람은 탐색을 연 적이 없어, 나오는 단추를 누른 뒤에 엮었다. */
+  async function explore(battle, camera, output, turns, progress) {
+    if (explored) return;
+    const shown = battle === session.now;
+    let work;
+    // 조명은 부르는 순간에 모은다. 전투의 빛을 끈 채로 부르고 바로 되돌린다.
+    battle.previewLights(false);
+    try { work = world.warmExplore(camera, output, turns, undefined, progress); }
+    finally { if (shown) battle.previewLights(true); }
+    await work;
+    explored = true;
   }
   async function hidden(made, output) {
     if (!flight.now) return firstPicture(renderer, world, made.camera, output);
@@ -59,7 +71,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     return news.hear(loading, ear);
   }
   return {
-    load, lit, uploads,
+    load, lit, uploads, explore,
     /** 로딩 막 뒤에서 준비하는 동안. 한 장에 더 일한다. */
     get starting() { return starting; },
     set starting(on) { starting = on; },
@@ -83,8 +95,10 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         signal?.throwIfAborted();
         world.update(0, first.camera, reduced, first.target, false, first.view);
         const output = world.film.warmTarget();
-        try { await world.warmBattleScene(first.camera, output, prepare, false, progress); }
-        finally { output.dispose(); }
+        try {
+          await world.warmBattleScene(first.camera, output, prepare, false, progress);
+          await explore(first, first.camera, output, prepare, progress);
+        } finally { output.dispose(); }
         await firstPicture(renderer, world, first.camera);
         await uploads(progress);
       }, signal));
@@ -104,6 +118,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         try {
           // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
           await lit(() => world.warmBattleScene(prepared.camera, output, prepare, false, next));
+          await explore(prepared, prepared.camera, output, prepare, next);
           world.film.prepareBattle();
           await uploads(next);
           // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.

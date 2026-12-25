@@ -1577,11 +1577,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     prepareBattleDetails: (tank, schedule, progress) => prepareDetails('prepareBattle', tank, schedule, progress),
     prepareExploreDetails: (eye, schedule) => prepareDetails('prepareExplore', eye, schedule),
-    /** 탐색으로 돌아간 첫 그림의 재질을 준비한다. `made`를 주면 그 소품만 준비한다. */
-    warmExplore(camera, output, schedule, made) {
+    /** 탐색 그림의 재질을 준비한다. 로딩에서 한 번, 전투에서 나올 때 한 번 부른다. `made`를 주면 그 소품만 준비한다. */
+    warmExplore(camera, output, schedule, made, onBatch) {
       const roots = made ?? scene.children.filter(object => object !== world);
-      if (!made) for (const tile of tiles.values()) if (tile.state === 'built') roots.push(tile.group);
-      const warm = warmth.warm(roots, camera, output, schedule, () => closed, { once: !made });
+      if (!made) for (const tile of tiles.values()) if (readyToFly(tile) || !openingFlight && tile.state === 'built') roots.push(tile.group);
+      const warm = warmth.explore(roots, camera, output, schedule, () => closed, { once: !made, onBatch });
       return made ? warm : warm.then(weaving.release);
     },
     warmBattleScene(camera, output, schedule, unitsOnly, onBatch) {
