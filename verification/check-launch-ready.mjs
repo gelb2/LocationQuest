@@ -1,7 +1,7 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|자동 출발|바로 열기] [첫 화면|탐색|첫 화면에서 탐색|2D 주소]
+// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|자동 출발|바로 열기|무너진 채 다시 열기] [첫 화면|탐색|첫 화면에서 탐색|2D 주소]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
-// `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다.
+// `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다. `무너진 채 다시 열기`는 건물 셋이 무너진 저장을 남기고 전투 주소를 다시 연다(launch-ruins.mjs).
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 3D 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 // `첫 화면에서 탐색` 은 첫 화면의 서울 탐색으로 들어간 뒤, `2D 주소` 는 2D 주소로 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 다 짓기 전에 출발하면 로딩 막이 뜨므로 막은 세지 않고 전투가 서는지 본다.
 import assert from 'node:assert/strict';
@@ -10,11 +10,12 @@ import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { battleReadyAt, brokenShader } from './launch-health.mjs';
+import { reopenInRuins } from './launch-ruins.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape, route = '중간 길', from = '첫 화면'] = process.argv.slice(2);
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
-assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '자동 출발', '바로 열기'].includes(route) && ['첫 화면', '탐색', '첫 화면에서 탐색', '2D 주소'].includes(from));
+assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '자동 출발', '바로 열기', '무너진 채 다시 열기'].includes(route) && ['첫 화면', '탐색', '첫 화면에서 탐색', '2D 주소'].includes(from));
 const direct = from === '탐색', home = from.startsWith('첫 화면'), automatic = route === '자동 출발';
 const report = { engine, shape, route, from, errors: [], fetched: [], passed: false };
 await mkdir(out, { recursive: true });
@@ -65,8 +66,13 @@ try {
     if (protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
   });
   const plans = () => page.evaluate(() => performance.getEntriesByName('전투 평면도 준비 완료').map(({ startTime, detail }) => ({ at: Math.round(startTime), tiles: detail.tiles })));
-  if (route === '바로 열기') {
-    await page.goto(origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1', { waitUntil: 'domcontentloaded' });
+  const battleUrl = origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1';
+  if (route === '무너진 채 다시 열기') {
+    await reopenInRuins(page, report, battleUrl);
+    await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
+    report.passed = true;
+  } else if (route === '바로 열기') {
+    await page.goto(battleUrl, { waitUntil: 'domcontentloaded' });
     // 전투의 첫 장면이 움직이기 시작한 때를 화면 시계로 적는다.
     report.started = await page.waitForFunction(() => window.__battle?.field.clock > 0 && Math.round(performance.now()), null, { timeout: 120000, polling: 'raf' }).then(handle => handle.jsonValue());
     report.plans = await plans();
