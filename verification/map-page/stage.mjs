@@ -62,7 +62,7 @@ const gl = new Proxy({ polls: 0 }, { get(target, key) {
   return typeof key === 'string' && /^[A-Z_\d]+$/.test(key) ? key : () => null;
 } });
 class Renderer {
-  constructor({ canvas, ...rest }) { say('렌더러', rest); this.domElement = canvas; }
+  constructor({ canvas, context, ...rest }) { say('렌더러', rest); this.domElement = canvas; }
   shadowMap = { needsUpdate: false }; debug = {}; info = { render: {}, memory: {}, update() {} }; size = new THREE.Vector2(300, 150); target = null;
   getContext() { return gl; } getRenderTarget() { return this.target; } setRenderTarget(target) { this.target = target; say('그릴 곳', target); }
   getSize(out) { return out.copy(this.size); } setSize(x, y, style) { this.size.set(x, y); say('크기', x, y, style); } setPixelRatio(ratio) { say('화소', ratio); }
