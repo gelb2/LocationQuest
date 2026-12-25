@@ -21,6 +21,7 @@ export const staticKeeping = [
   ['/game-map/tiles/:list', askFirst],
   ['/game-mode/*', askFirst],
   ['/game-mode/assets/*', forGood],
+  ['/icon*', askFirst],
 ]
 
 const matcher = rule => new RegExp('^' + rule.replace(/[.]/gu, '\\.').replace(/:\w+/gu, '[^/]+').replace(/\*/gu, '.*') + '$', 'u')

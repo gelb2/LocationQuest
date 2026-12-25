@@ -18,7 +18,7 @@ This folder contains place files for 17 courses and the commands that use public
 | [build_walks.py](../../../db/places/build_walks.py) | Bus stop selection, walking order, distances, and time limits |
 | [build_notes.py](../../../db/places/build_notes.py) | Course card values, a list of place images, and place stories (generated files in `src/entities/quest/`) |
 | [build_boards.mjs](../../../db/places/build_boards.mjs) | City, course, and photo spot map images (`public/maps/`) |
-| [build_city.py](../../../db/places/build_city.py) · [build_streets.py](../../../db/places/build_streets.py) · [build_share.mjs](../../../db/places/build_share.mjs) | City map layout and neighborhood locations, the street map on the reporting screen, share images (one for the site and one per course), and icons |
+| [build_city.py](../../../db/places/build_city.py) · [build_streets.py](../../../db/places/build_streets.py) · [build_share.mjs](../../../db/places/build_share.mjs) | City map layout and neighborhood locations, the street map on the reporting screen, and share images (one for the site and one per course) |
 | [get_standard.py](../../../db/places/get_standard.py) | Downloads Gwangju rows from standard datasets on the Public Data Portal |
 
 ## Source data

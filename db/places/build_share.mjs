@@ -1,4 +1,4 @@
-// Link previews (the site's and one per course) and home screen icons, cut from the course maps. Run from the repository root: node db/places/build_share.mjs
+// Link previews (the site's and one per course), cut from the course maps. Run from the repository root: node db/places/build_share.mjs
 import { mkdirSync, readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { courseBoards } from '../../src/entities/quest/course-boards.ts'
@@ -17,10 +17,6 @@ await (await cut(24, 24, 240, 126, 5)).composite([{ input: svg(1200, 630, `${mar
 <rect y="450" width="1200" height="180" fill="#172c31"/><rect y="450" width="18" height="180" fill="#fac84d"/>
 <text x="60" y="532" font-family="Apple SD Gothic Neo" font-weight="800" font-size="62" fill="#f6f9f6">LocationQuest</text>
 <text x="60" y="594" font-family="Apple SD Gothic Neo" font-weight="600" font-size="38" fill="#fac84d">실제 장소를 찾아가 사진을 찍으세요</text>`) }]).jpeg({ quality: 72, mozjpeg: true }).toFile('public/share.jpg')
-for (const [file, size] of [['public/icon-192.png', 192], ['public/icon-512.png', 512], ['src/app/apple-icon.png', 180]]) {
-  const icon = await (await cut(180, 60, 64, 64, 8)).composite([{ input: svg(512, 512, mark(256, 256, 150)) }]).png().toBuffer()
-  await sharp(icon).resize(size).png({ palette: true, colours: 48 }).toFile(file)
-}
 
 /** Words on lines no wider than seven and a half Hangul at the title size; a space is a third of one. */
 function lines(text) {
