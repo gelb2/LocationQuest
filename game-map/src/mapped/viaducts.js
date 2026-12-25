@@ -26,7 +26,7 @@ export function undersides(made) {
 export function withRailDecks(made, rail) {
   if (!rail) return made;
   const { hide = [], strips = [], piers = [], footbridges = [] } = made ?? {};
-  return { v: 1, tile: rail.tile, ...made, hide, footbridges, drop: rail.drop, tracks: rail.tracks, platforms: rail.platforms, strips: [...strips, ...rail.strips], piers: [...piers, ...rail.piers] };
+  return { v: 1, tile: rail.tile, ...made, hide, footbridges, drop: rail.drop, tracks: rail.tracks, platforms: rail.platforms, strips: [...strips, ...rail.strips], piers: [...piers, ...rail.piers], railPiers: rail.piers.length };
 }
 
 /** 고가 선로의 상판 윗면. 상판 밖 `margin` 미터까지는 그 상판의 높이로 본다. 없으면 undefined다. */

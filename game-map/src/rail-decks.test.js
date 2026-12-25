@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { Group, MeshBasicMaterial } from 'three';
 import { sceneOf } from '../tools/battle-starts.mjs';
+import { isLasting } from './battle/strip-shape.js';
 import { areaIndex } from './mapped/area-index.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { roadIsFootpath } from './mapped/road-roles.js';
 import { railDeckAt, sections } from './mapped/viaducts.js';
-import { railPlan } from './world-real/street-rails.js';
+import { drain } from './world-real/steps.js';
+import { railBedSteps, railPlan, railSteps } from './world-real/street-rails.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
+import { viaductSteps } from './world-real/viaducts.js';
 
 const folder = new URL('./world-real/rail-decks/', import.meta.url), files = existsSync(folder) ? readdirSync(folder).map(name => JSON.parse(readFileSync(new URL(name, folder)))) : [];
 
@@ -70,4 +74,27 @@ test('고가 선로의 교각은 차도에 서지 않는다', () => {
   }
   assert.ok(total > 800);
   assert.ok(inside <= 10, String(inside));
+});
+
+test('고가 선로의 그림은 조각마다 늘어나는 삼각형이 1만 개를 넘지 않는다', () => {
+  const plain = new MeshBasicMaterial(), mats = { bridge: plain, deck: plain, laneWhite: plain, laneYellow: plain, darkMetal: plain };
+  const cost = data => {
+    const { terrainAt } = tileGrounds(data), group = new Group();
+    drain(railSteps(group, drain(railBedSteps(group, data, { ground: terrainAt, detail: null }))));
+    drain(viaductSteps(group, data, terrainAt, mats));
+    // 고가 선로가 있는 조각은 64m 칸으로 나눠 시야 밖을 보내지 않는다.
+    for (const name of ['Rail bed', 'Viaduct concrete']) assert.ok(group.children.find(mesh => mesh.name === name).geometry.userData.spans.count > 1);
+    return group.children.reduce((sum, { geometry, count = 1, isLine }) => sum + (isLine ? 0 : (geometry.index?.count ?? geometry.attributes.position.count) / 3 * count), 0);
+  };
+  // 침목과 난간을 하나하나 세웠을 때 -19_-11은 50,190개, 건대입구(-5_2)는 51,705개였다. 고가 선로가 없을 때는 374개와 18,946개다.
+  assert.ok(cost(sceneOf('-19_-11')) < 10374);
+  assert.ok(cost(sceneOf('-5_2')) < 30000);
+});
+
+test('당산역의 상판은 표고점이 없어도 전차가 지나갈 높이에 있고 당산철교로 이어진다', () => {
+  const { strips } = files.find(({ tile }) => tile === '-20_2'), high = strips.flatMap(sections).map(({ y }) => y);
+  assert.ok(Math.min(...high) > 27, String(Math.min(...high)));
+  // 강 위의 상판은 다른 한강 다리처럼 부서지지 않는다.
+  const river = files.flatMap(({ strips: list }) => list).filter(isLasting);
+  assert.ok(river.length >= 2, String(river.length));
 });

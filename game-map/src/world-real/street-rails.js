@@ -7,17 +7,18 @@ import { recordsOf } from '../mapped/street-records-of.js';
 import { areaIndex, boxOf } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { roadUnder, slabsOf } from '../mapped/platforms.js';
-import { railDeckAt } from '../mapped/viaducts.js';
+import { railDeckAt, sections } from '../mapped/viaducts.js';
 import { Parts, partsMaterial } from './parts.js';
 import { GeometryBatch, ownership } from './geometry.js';
 import { bytes, colorBytes, halves } from './small-attributes.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
+import { cellSpans } from './part-spans.js';
 
 const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1, eaveHigh = 3.9, roofThick = .28;
 // 상판의 난간 안에 들도록 고가 위의 자갈은 땅 위보다 이만큼 좁다. 승강장 밑으로 이만큼 비면 차가 지나간다(m).
 const narrower = 1.4, passable = 4.5;
-export const trackNames = { bed: 'Rail bed', rails: 'Rails', sleepers: 'Sleepers', works: 'Rail works', wires: 'Rail wires' };
+export const trackNames = { bed: 'Rail bed', rails: 'Rails', sleepers: 'Sleepers', works: 'Rail works', fittings: 'Rail fittings', wires: 'Rail wires' };
 
 /**
  * Where the rails cross the wide river (잠실철교, whose record gives a deck for its north end only) they lie on a bridge of their own,
@@ -159,7 +160,8 @@ function bedMaterial(detail) {
         float sleeper = mix(smoothstep(.14, .10, abs(fract(trackAt.y / .6) - .5) * .6), .40, smoothstep(.10, .34, px)) * step(abs(trackAt.x - 2.), 1.25);
         gravel = mix(gravel, vec3(.115, .108, .098) * (.8 + .4 * grain.r), sleeper * .85);
         float off = abs(abs(trackAt.x - 2.) - .75), rail = clamp((.035 + px * .5 - off) / max(px, .004), 0., 1.) * min(1., .07 / max(px, .004) + .18);
-        gravel = mix(gravel, vec3(.085, .048, .032), rail);
+        // 고가 위에는 레일을 세우지 않는다. 바퀴에 닳은 밝은 윗면까지 무늬로 보인다. 땅 위에서는 세운 레일이 이 자리를 덮는다.
+        gravel = mix(gravel, mix(vec3(.085, .048, .032), vec3(.5), smoothstep(.03, .02, off) * smoothstep(.05, .015, px)), rail);
       }
       diffuseColor.rgb = gravel;`);
   };
@@ -185,7 +187,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   // 상판이나 차도 위, 큰 강을 건너 내려오는 구간에서 높이 뜬 선로는 둑이 아니라 다리다. 밑의 길을 막지 않는다.
   const streetAt = areaIndex(data.street.roadSurfaces ?? []);
   const spans = (x, z, fx, fz) => level(x, z) - ground(fx, fz) > 4 && Boolean(river?.y(x, z) || carrier(x, z) || streetAt(fx, fz));
-  const touched = new Set();
+  const touched = new Set(), parapeted = data.viaducts?.strips?.some(strip => strip.rail);
   for (const { x, z } of rails.pieces) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   let position = [], track = [], index = [];
   const points = new Map();
@@ -200,6 +202,19 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     return points.get(key);
   };
   let done = 0;
+  let before;
+  // 고가 위의 자갈은 상판을 따라 난간 사이를 덮는 납작한 면이다. 4m마다 끊어 전투에서 떨어진 칸의 것만 지운다.
+  for (const strip of data.viaducts?.strips ?? []) if (strip.rail) for (const [at, b] of sections(strip).entries()) {
+    const a = at ? before : undefined;
+    before = b;
+    if (!a) continue;
+    const count = Math.max(1, Math.ceil(Math.hypot(b.l[0] - a.l[0], b.l[1] - a.l[1]) / 4)), mix = (p, q, t) => p + (q - p) * t;
+    for (let i = 0; i < count; i++) {
+      const base = position.length / 3;
+      for (const t of [i / count, (i + 1) / count]) for (const [p, q] of [[a.l, b.l], [a.r, b.r]]) { position.push(mix(p[0], q[0], t), mix(a.y, b.y, t) + lift, mix(p[1], q[1], t)); track.push(-1, 0); }
+      face(base, base + 1, base + 3); face(base, base + 3, base + 2);
+    }
+  }
   for (const key of touched) {
     if (++done % 900 === 0) yield;
     const col = Math.floor(key / side), row = key - col * side;
@@ -215,6 +230,8 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
       }
     });
     // 다리 위 선로와 땅 위 옆 선로의 자갈은 한 장으로 잇지 않는다.
+    // 고가 위는 위의 납작한 면이 덮는다. 땅으로 이어지는 끝의 칸만 남긴다.
+    if (parapeted && around.every(([c, r]) => value(c, r) >= shoulder || raised(c * pitch - half, r * pitch - half) !== undefined)) continue;
     const levels = ring.map(at => position[at * 3 + 1]);
     if (Math.max(...levels) - Math.min(...levels) > 4) continue;
     for (let at = 2; at < ring.length; at++) face(ring[0], ring[at], ring[at - 1]);
@@ -254,7 +271,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     }
     start = joined ? { tie: next } : undefined;
   });
-  const parted = data.viaducts?.strips?.some(strip => strip.rail) ? apart(position, track, index, raised) : undefined;
+  const parted = parapeted ? apart(position, track, index, raised) : undefined;
   if (parted) ({ position, track, index } = parted);
   const geometry = new THREE.BufferGeometry();
   if (parted?.high && ownership.on) geometry.userData.track = parted.high;
@@ -265,6 +282,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   geometry.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from({ length: position.length / 3 * 4 }, (_, at) => at % 4 === 1 ? 127 : 0), 4, true));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
+  if (parapeted) geometry.userData.spans = cellSpans(geometry);
   const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
   mesh.name = trackNames.bed;
   mesh.receiveShadow = true;
@@ -317,10 +335,12 @@ function strut(parts, from, to, radius, hex, finish) {
 
 /** Platforms, their roofs, and the posts and beams that hold the wires: one mesh. */
 function* railWorks(group, data, tally, { ground, detail, plan }) {
-  const { rails, sleepers: ties } = tally, { level, raised, platforms, roofs } = plan, parts = new Parts(), owners = [];
+  const { rails, sleepers: ties } = tally, { level, raised, platforms, roofs } = plan, works = { parts: new Parts(), owners: [] }, near = { parts: new Parts(), owners: [] };
+  // 고가역의 기둥, 바닥 선, 전주는 가까이서만 그리고 그림자를 드리우지 않는다(`near`). 나머지는 `works` 에 담는다.
+  let parts = works.parts;
   /** 이제부터 넣는 부품의 주인. 전투에서 무너진 것만 지운다. */
-  const own = id => owners.push([id, parts.position.length / 3]);
-  const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), concrete = { rough: .9 }, steel = { rough: .5, metal: .4 };
+  const own = (id, { parts: into, owners } = works) => { parts = into; owners.push([id, into.position.length / 3]); };
+  const recorded = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !recorded.has(item.id))), concrete = { rough: .9 }, steel = { rough: .5, metal: .4 };
   const flat = (faces, height, hex, finish, down) => {
     const out = [];
     for (const [a, b, c] of faces) {
@@ -345,6 +365,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       own(slab.id);
       flat(slab.faces, floor, '#b9b5aa', concrete);
       wall([...slab.sides, ...slab.cuts], slab.point, low, floor, '#98948a', concrete);
+      if (high) own(slab.id, near);
       // On the sides along the track: the white edge and, 90 cm in, the yellow blocks for feet that cannot see.
       for (const [a, b] of slab.sides) {
         const length = Math.hypot(b[0] - a[0], b[1] - a[1]), dir = [(b[0] - a[0]) / length, (b[1] - a[1]) / length], { away, dir: way } = railAt(rails, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
@@ -358,7 +379,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     }
     yield;
   }
-  for (const { row, box, long, size, slabs, floor } of roofs) {
+  for (const { row, box, long, size, slabs, floor, high } of roofs) {
     const item = { ring: row.ring, holes: row.holes ?? [] }, eave = (x, z) => floor(x, z) + eaveHigh, top = (x, z) => eave(x, z) + roofThick;
     const bays = Math.max(1, Math.round(size[0] / 8)), across = [-long[1], long[0]], sides = size[1] > 7 ? [-size[1] * .22, size[1] * .22] : [0], posts = [];
     for (let bay = 0; bay <= bays; bay++) for (const off of sides) {
@@ -372,9 +393,11 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       flat(slab.faces, eave, '#cfd3d2', { rough: .7 }, true);
       wall([...slab.sides, ...slab.cuts], slab.point, eave, top, '#5f6f78', steel);
       if (slab.bare) continue;
+      if (high) own(slab.id, near);
       for (const [x, z] of posts) {
         if (!containsPoint({ ring: slab.ring, holes: [] }, [x, z])) continue;
         const onto = platforms.find(platform => containsPoint({ ring: platform.row.ring, holes: platform.row.holes ?? [] }, [x, z])), y = eave(x, z);
+        if (high) { strut(parts, [x, onto ? onto.floor(x, z) : level(x, z) - .3, z], [x, y, z], .13, '#8c979b', steel); continue; }
         parts.bar([x, onto ? onto.floor(x, z) : level(x, z) - .3, z], [x, y, z], .13, '#8c979b', { sides: 8, ...steel });
         for (const way of [-1, 1]) strut(parts, [x, y - .9, z], [x + across[0] * way * 1.2, y, z + across[1] * way * 1.2], .05, '#8c979b', steel);
       }
@@ -394,13 +417,19 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       const high = raised(tie.x, tie.z) !== undefined;
       if (feet.some(foot => built(...foot) && !high || platforms.some(platform => containsPoint({ ring: platform.row.ring, holes: [] }, foot))) || built(tie.x, tie.z) && !high) continue;
       const base = level(tie.x, tie.z), beam = base + 7.1;
-      if (high) own(`mast/${stands.length}`);
+      if (high) own(`mast/${stands.length}`, near);
       stands.push({ id: high ? `mast/${stands.length}` : undefined, x: tie.x, z: tie.z, dir: tie.dir, reach: Math.max(...reach) });
-      for (const foot of feet) parts.bar([foot[0], high ? base - lift : Math.min(ground(...foot), base) - .3, foot[1]], [foot[0], beam + .7, foot[1]], .15, '#8b9498', { sides: 8, ...steel });
+      if (high) {
+        // 고가 위의 전주는 곧은 막대 셋이다.
+        for (const foot of feet) strut(parts, [foot[0], base - lift, foot[1]], [foot[0], beam + .7, foot[1]], .15, '#8b9498', steel);
+        strut(parts, [feet[0][0], beam + .3, feet[0][1]], [feet[1][0], beam + .3, feet[1][1]], .14, '#8b9498', steel);
+        own(undefined);
+        continue;
+      }
+      for (const foot of feet) parts.bar([foot[0], Math.min(ground(...foot), base) - .3, foot[1]], [foot[0], beam + .7, foot[1]], .15, '#8b9498', { sides: 8, ...steel });
       const wide = Math.hypot(feet[1][0] - feet[0][0], feet[1][1] - feet[0][1]), bays = Math.max(3, Math.round(wide / 1.4)), on = (t, y) => [feet[0][0] + (feet[1][0] - feet[0][0]) * t, beam + y, feet[0][1] + (feet[1][1] - feet[0][1]) * t];
       for (const y of [0, .55]) strut(parts, on(0, y), on(1, y), .05, '#8b9498', steel);
       for (let bay = 0; bay < bays; bay++) strut(parts, on(bay / bays, bay % 2 ? .55 : 0), on((bay + 1) / bays, bay % 2 ? 0 : .55), .03, '#8b9498', steel);
-      if (high) own(undefined);
     }
     yield;
   }
@@ -415,20 +444,24 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       from = at;
     }
   }
-  if (parts.index.length) {
-    const geometry = parts.build(), { normal, color, finish } = geometry.attributes;
+  let material;
+  for (const [name, { parts: made, owners }] of [[trackNames.works, works], [trackNames.fittings, near]]) {
+    if (!made.index.length) continue;
+    const geometry = made.build(), { normal, color, finish } = geometry.attributes;
     // Directions and colours in four bytes a corner and the finish in halves: 32 bytes for 48, and no difference to be seen.
     geometry.setAttribute('normal', bytes(normal.array));
     geometry.setAttribute('color', colorBytes(color.array));
     geometry.setAttribute('finish', halves(finish.array, 3));
     // 주인이 있는 구간만 남긴다. 탐색만 하는 지도는 구간을 적지 않아 좌표를 GPU에 올린 뒤 놓는다.
     if (ownership.on) geometry.userData.owners = owners.map(([id, start], at) => [id, start, (owners[at + 1]?.[1] ?? normal.count) - start]).filter(([id, , count]) => id !== undefined && count);
-    const mesh = new THREE.Mesh(geometry, partsMaterial(trackNames.works, detail, [0, -1000, 0]));
-    mesh.name = trackNames.works;
-    mesh.castShadow = mesh.receiveShadow = true;
+    if (near.parts.index.length && name === trackNames.works) geometry.userData.spans = cellSpans(geometry);
+    const mesh = new THREE.Mesh(geometry, material ??= partsMaterial(trackNames.works, detail, [0, -1000, 0]));
+    mesh.name = name;
+    mesh.castShadow = name === trackNames.works;
+    mesh.receiveShadow = true;
     group.add(mesh);
   }
-  Object.assign(tally, { platforms: platforms.length, roofs: roofs.length, stands: stands.length, masts: stands.filter(({ id }) => id), wires, raised: data.viaducts?.strips?.some(strip => strip.rail) });
+  Object.assign(tally, { platforms: platforms.length, roofs: roofs.length, stands: stands.length, masts: stands.filter(({ id }) => id), wires, raised: data.viaducts?.strips?.some(strip => strip.rail) && raised });
 }
 
 /** One bar for every copy: a metre long along x, a metre high, a metre wide. Its two ends and its underside are left out: the next rail, the ballast and the 11 cm of a sleeper's height hide them. Six triangles. */
@@ -451,12 +484,14 @@ function railModel() {
 
 /** The rails and the sleepers around a close camera, and the wires: one mesh each. `tally` is what `railBedSteps` returned. */
 export function* railSteps(group, tally) {
-  const { rails, sleepers: ties, bed: level, wires, raised } = tally;
+  const { rails, bed: level, wires, raised } = tally, ground = raised ? ({ x, z }) => raised(x, z) === undefined : undefined;
   if (!rails?.pieces.length || !level) return;
+  // 고가 위의 레일과 침목은 자갈의 무늬로 보인다. 땅 위에서만 세운다.
+  const ties = ground ? tally.sleepers.filter(ground) : tally.sleepers, pieces = ground ? rails.pieces.filter(ground) : rails.pieces;
   const place = new THREE.Matrix4(), put = (mesh, at, [dx, dz], [x, y, z], long, high, wide, rise = 0) => mesh.setMatrixAt(at, place.set(dx * long, 0, -dz * wide, x, rise * long, high, 0, y, dz * long, 0, dx * wide, z, 0, 0, 0, 1));
   // Pieces that run on in one line and one slope, within 2 cm, are one bar of up to 15 m.
   const bars = [];
-  for (const [at, { id, a, b, dir }] of rails.pieces.entries()) {
+  for (const [at, { id, a, b, dir }] of pieces.entries()) {
     if (at % 1500 === 1499) yield;
     const next = level(...b), last = bars.at(-1);
     if (last?.id === id && last.b[0] === a[0] && last.b[1] === a[1] && Math.hypot(b[0] - last.a[0], b[1] - last.a[1]) < 15.2) {
@@ -466,16 +501,18 @@ export function* railSteps(group, tally) {
     }
     bars.push({ id, a, b, dir, low: level(...a), next, joints: [] });
   }
-  const rail = new THREE.InstancedMesh(railModel(), new THREE.MeshStandardMaterial({ name: 'Rail steel', color: '#ffffff', roughness: .5, metalness: .35, vertexColors: true }), bars.length);
-  for (const [at, { a, b, low, next }] of bars.entries()) {
-    if (at % 1500 === 1499) yield;
-    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    put(rail, at, [(b[0] - a[0]) / length, (b[1] - a[1]) / length], [(a[0] + b[0]) / 2, (low + next) / 2 + sleeperHigh - .01, (a[1] + b[1]) / 2], length + .02, railHigh - sleeperHigh, .07, (next - low) / length);
+  if (bars.length) {
+    const rail = new THREE.InstancedMesh(railModel(), new THREE.MeshStandardMaterial({ name: 'Rail steel', color: '#ffffff', roughness: .5, metalness: .35, vertexColors: true }), bars.length);
+    for (const [at, { a, b, low, next }] of bars.entries()) {
+      if (at % 1500 === 1499) yield;
+      const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      put(rail, at, [(b[0] - a[0]) / length, (b[1] - a[1]) / length], [(a[0] + b[0]) / 2, (low + next) / 2 + sleeperHigh - .01, (a[1] + b[1]) / 2], length + .02, railHigh - sleeperHigh, .07, (next - low) / length);
+    }
+    rail.name = trackNames.rails;
+    rail.castShadow = rail.receiveShadow = true;
+    group.add(rail);
+    yield;
   }
-  rail.name = trackNames.rails;
-  rail.castShadow = rail.receiveShadow = true;
-  group.add(rail);
-  yield;
   if (ties.length) {
     // Eight sleepers 60 cm apart in a row are one copy of a model of eight, which takes an eighth of the memory. The few beside a switch stand alone.
     const material = new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#5f5b54', roughness: .92 }), rows = [], single = [], together = 8, wide = .25;

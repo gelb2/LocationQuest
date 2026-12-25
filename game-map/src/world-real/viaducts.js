@@ -1,7 +1,9 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
+import { BufferAttribute } from 'three';
 import { areaIndex } from '../mapped/area-index.js';
 import { deckDepth, sections } from '../mapped/viaducts.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
+import { cellSpans } from './part-spans.js';
 
 const barrier = 1.05, slab = .35, paint = .05, walled = 3.2;
 
@@ -23,16 +25,20 @@ function quad(batch, a, b, c, d, uv = [[0, 0], [1, 0], [1, 1], [0, 1]], up = fal
 /** The outline of one side of a deck from the top of its barrier down to the soffit, as [metres in from the edge, metres over the deck]. */
 function outline(kind, wide, edge) {
   const deep = -deckDepth[kind];
+  // 고가 선로는 난간을 따로 그리고, 옆면은 한 번만 꺾는다.
+  if (kind === 'rail') return [[0, 0], [0, -slab], [Math.min(.25 * wide, 2.9), -deckDepth.viaduct]];
   const girder = kind === 'viaduct' ? [[0, -slab], [Math.min(.17 * wide, 1.9), -.62], [Math.min(.25 * wide, 2.9), deep]] : [[0, deep]];
   return edge ? [[0, 0], ...girder] : [[.42, 0], [.24, barrier], [0, barrier], ...girder];
 }
 
-function deckSides(concrete, strip, rows, s) {
+function deckSides(concrete, strip, rows, s, parapets) {
+  const kind = strip.rail ? 'rail' : strip.kind;
   for (const side of [1, -1]) {
     const edgeOf = row => side > 0 ? row.left : row.right;
     for (let index = 1; index < rows.length; index++) {
       const [a, b] = [rows[index - 1], rows[index]], edge = edgeOf(a) && edgeOf(b) ? 1 : 0;
-      const bare = strip.foot || edge, from = outline(strip.kind, widthOf(a), bare), to = outline(strip.kind, widthOf(b), bare);
+      const bare = strip.foot || strip.rail || edge, from = outline(kind, widthOf(a), bare), to = outline(kind, widthOf(b), bare);
+      if (strip.rail && !edge) quad(parapets, spot(a, side, .1, 0), spot(b, side, .1, 0), spot(b, side, .1, barrier), spot(a, side, .1, barrier), [[s[index - 1] / 5, 0], [s[index] / 5, 0], [s[index] / 5, .2], [s[index - 1] / 5, .2]]);
       let down = 0;
       for (let part = 1; part < from.length; part++) {
         const step = Math.hypot(from[part][0] - from[part - 1][0], from[part][1] - from[part - 1][1]), [u, v] = [s[index - 1] / 5, s[index] / 5];
@@ -51,7 +57,7 @@ function deckSides(concrete, strip, rows, s) {
     }
   }
   for (let index = 1; index < rows.length; index++) {
-    const [a, b] = [rows[index - 1], rows[index]], [p, q] = [a, b].map(row => outline(strip.kind, widthOf(row), 1).at(-1));
+    const [a, b] = [rows[index - 1], rows[index]], [p, q] = [a, b].map(row => outline(kind, widthOf(row), 1).at(-1));
     quad(concrete, spot(a, 1, ...p), spot(b, 1, ...q), spot(b, -1, ...q), spot(a, -1, ...p), [[0, s[index - 1] / 5], [0, s[index] / 5], [widthOf(b) / 5, s[index] / 5], [widthOf(a) / 5, s[index - 1] / 5]]);
   }
 }
@@ -116,11 +122,17 @@ function handrails(metal, rows, s) {
 }
 
 /** A hammerhead pier: an eight-sided column on a low plinth that spreads into a cap under the girders. A deck wider than 24 m stands on two columns. `gate` (cm) sets two columns that far to each side of the row, clear of the road under the deck. */
-function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0, gate = 0], ground, waterY, wet) {
+function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0, gate = 0], ground, waterY, wet, plain) {
   const x = px / 100, z = pz / 100, y = top / 100, w = wide / 100, angle = turn * Math.PI / 180, across = [Math.cos(angle), Math.sin(angle)], along = [-across[1], across[0]];
   const off = shift / 100, soil = ground(x, z), low = wet(x, z) ? Math.min(soil, waterY) - 3 : soil - .6, tall = y - Math.min(soil, wet(x, z) ? waterY : soil);
   const at = (u, v, h) => [x + across[0] * u + along[0] * v, h, z + across[1] * u + along[1] * v];
   const prism = (u, half, deep, from, to) => {
+    // 고가 선로의 기둥은 네모다. 윗면은 머리보에 가린다.
+    if (plain) {
+      const ring = [[half, -deep], [half, deep], [-half, deep], [-half, -deep]];
+      ring.forEach(([a, b], index) => { const [c, d] = ring[(index + 1) % 4], long = Math.hypot(c - a, d - b) / 5; quad(concrete, at(u + a, b, from), at(u + c, d, from), at(u + c, d, to), at(u + a, b, to), [[0, from / 5], [long, from / 5], [long, to / 5], [0, to / 5]]); });
+      return;
+    }
     const cut = Math.min(half, deep) * .42, ring = [[half, -deep + cut], [half, deep - cut], [half - cut, deep], [-half + cut, deep], [-half, deep - cut], [-half, -deep + cut], [-half + cut, -deep], [half - cut, -deep]];
     let run = 0;
     ring.forEach(([a, b], index) => {
@@ -134,7 +146,7 @@ function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0, gate = 
   const reach = Math.max(half + .3, w * .5 - Math.min(2.2, w * .17)), stance = gate ? gate / 100 : w * .24, feet = two ? [-stance, stance] : [0];
   for (const u of feet) {
     prism(u, half, deep, low, y - cap * .5);
-    if (!wet(x, z)) prism(u, half + .35, deep + .35, low, soil + .35);
+    if (!plain && !wet(x, z)) prism(u, half + .35, deep + .35, low, soil + .35);
   }
   // The cap: level on top, its underside rising from the column to the tips.
   // 기둥이 옆으로 비켜선 교각은 머리보가 상판 가운데에 남고 평평한 밑면이 기둥까지 닿는다.
@@ -157,7 +169,7 @@ function pier(concrete, [px, pz, top, turn, wide, shift = 0, single = 0, gate = 
 export function* viaductSteps(group, data, ground, mats) {
   const made = data.viaducts;
   if (!made) return;
-  const asphalt = new GeometryBatch(), concrete = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch(), metal = new GeometryBatch(), inWater = areaIndex(data.surface.water), wet = (x, z) => Boolean(inWater(x, z));
+  const asphalt = new GeometryBatch(), concrete = new GeometryBatch(), white = new GeometryBatch(), yellow = new GeometryBatch(), metal = new GeometryBatch(), parapets = new GeometryBatch(), inWater = areaIndex(data.surface.water), wet = (x, z) => Boolean(inWater(x, z));
   for (const [index, strip] of made.strips.entries()) {
     if (index % 4 === 3) yield;
     ownership.id = 'strip/' + strip.id;
@@ -167,23 +179,30 @@ export function* viaductSteps(group, data, ground, mats) {
       s.push(s[at - 1] + Math.hypot(b.l[0] + b.r[0] - a.l[0] - a.r[0], b.l[1] + b.r[1] - a.l[1] - a.r[1]) / 2);
       quad(strip.foot || strip.rail ? concrete : asphalt, [a.l[0], a.y, a.l[1]], [b.l[0], b.y, b.l[1]], [b.r[0], b.y, b.r[1]], [a.r[0], a.y, a.r[1]], [a.l, b.l, b.r, a.r].map(([x, z]) => [x / 10, z / 10]), true);
     }
-    deckSides(concrete, strip, rows, s);
+    deckSides(concrete, strip, rows, s, parapets);
     if (strip.kind === 'viaduct') rampWalls(concrete, rows, s, ground, wet);
     if (strip.foot) handrails(metal, rows, s);
     else if (!strip.rail) lanePaint({ white, yellow }, strip, rows, s);
   }
-  const piers = [];
+  const piers = [], own = made.piers.length - (made.railPiers ?? 0);
   for (const [index, row] of made.piers.entries()) {
     if (index % 24 === 23) yield;
     ownership.id = 'pier/' + index;
-    piers.push({ ...pier(concrete, row, ground, data.elevation.waterY, wet), id: ownership.id });
+    piers.push({ ...pier(concrete, row, ground, data.elevation.waterY, wet, index >= own), id: ownership.id });
   }
   ownership.id = undefined;
   if (piers.length) group.userData.piers = piers;
   yield;
-  const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; };
+  const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; return mesh; };
   add(asphalt, mats.deck, 'Viaduct decks', { cast: true });
-  add(concrete, mats.bridge, 'Viaduct concrete', { cast: true });
+  const built = add(concrete, mats.bridge, 'Viaduct concrete', { cast: true });
+  // 고가 선로는 조각을 가로질러 길게 뻗는다. 64m 칸으로 나눠 시야 밖을 보내지 않는다.
+  if (built && made.railPiers !== undefined) {
+    const { geometry } = built, { count } = geometry.attributes.position;
+    geometry.setIndex(new BufferAttribute(Uint32Array.from({ length: count }, (_, at) => at), 1));
+    geometry.userData.spans = cellSpans(geometry);
+  }
+  add(parapets, mats.bridge, 'Rail parapets');
   add(white, mats.laneWhite, 'Viaduct lanes');
   add(yellow, mats.laneYellow, 'Viaduct middle lines');
   // Handrails cannot be made out from far away: the name puts them in the small parts drawn around a close camera.

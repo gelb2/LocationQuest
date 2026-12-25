@@ -7,8 +7,8 @@
 읽는 자료: OpenStreetMap 철도의 bridge=yes(선과 역 구간), 국토지리정보원 교량 면 A0070000의 철도 다리 BRK003(선),
 역 구역 A0191221·A0201222(승강장과 지붕의 폭, 지붕만 있는 역의 승강장), 표고점 F0020000·국가기본도(상판의 높이), 지도 조각의 지면·물·건물·이미 선 다리.
   폭: 나란한 선로의 가운데에서 3.6m → 역에서는 승강장과 지붕의 폭까지
-  높이: 상판 위 표고점 → 같은 고가의 앞뒤 표고점을 이은 값 → 붙어 있는 고가 → layer 기준값
-한강 다리에 놓인 선로는 뺀다. 그 자리는 street-rails.js가 다리에 맞춰 그린다. 지도에 있던 철도 상판은 땅 높이에 깔려 있어 새 상판으로 바꾼다.
+  높이: 상판 위 표고점 → 같은 고가의 앞뒤 표고점을 이은 값 → 붙어 있는 고가 → OSM layer마다의 기준값(viaducts.ABOVE)
+한강 다리에 놓인 선로는 뺀다. 그 자리는 street-rails.js가 다리에 맞춰 그린다. 지도에 상판이 없는 철교는 강 위까지 잇는다. 지도에 있던 철도 상판은 땅 높이에 깔려 있어 새 상판으로 바꾼다.
 쓰는 곳: game-map/src/world-real/rail-decks/<조각>.json, 장부 <캐시>/seoul/factory/run/viaducts/rails.json"""
 import collections
 import json
@@ -153,7 +153,11 @@ def make(tiles, city, ways, stations, faces, spots):
         # 지도의 철도 다리 면은 둑의 땅 높이에 깔려 있다. 한강 다리만 그대로 쓴다.
         (kept if over_han[d["key"]] else flat).append((g, d))
     kept = v.Shapes(kept)
-    held = unary_union([han, *(g.buffer(.5) for g in kept.geoms)])
+    # 지도에 상판이 없는 철교(당산철교, 마곡대교)는 이 도구가 강 위까지 잇는다. 옆에 긴 다리가 있는 잠실철교는 street-rails.js가 그린다.
+    long = v.Shapes([(g, None) for g, d in decks if d.get("crossesWater") and g.length > 520] + [(g, None) for g in kept.geoms])
+    bare = [p for l in raised for p in parts_of(l.intersection(han)) if p.length > 100 and not any(g.distance(p.interpolate(.5, normalized=True)) < 40 for g, _ in long.near(p.buffer(40)))]
+    open_water = han.difference(unary_union([p.buffer(25) for p in bare])) if bare else han
+    held = unary_union([open_water, *(g.buffer(.5) for g in kept.geoms)])
     lost = {"표고점 없는 짧은 다리": 0.}
     context = (tiles, stations, v.Shapes(spots), kept, v.Shapes(decks), han, lost, streets)
     built, *_ = lay(raised, tracks, held, context, [])
@@ -203,6 +207,7 @@ def lay(raised, tracks, held, context, ramps):
     """고가 선로를 상판으로 묶고 높이를 정한다."""
     tiles, stations, spots, kept, decks, han, lost, streets = context
     whole = unary_union(raised + ramps)
+    layers = v.Shapes([(l, int(w["layer"])) for l, w in tracks if w["bridge"] and str(w["layer"] or "").lstrip("-").isdigit()])
     lines = chains(parts_of(whole.difference(held)))
     beside, up = v.Shapes([(l, None) for l in lines]), v.Shapes([(p, None) for p in parts_of(whole)])
     plain = v.Shapes([(p, None) for l, _ in tracks for p in parts_of(l.difference(unary_union([u.buffer(.3) for u, _ in up.near(l)])))])
@@ -221,6 +226,7 @@ def lay(raised, tracks, held, context, ramps):
             if part.length < (SHORTEST if part.length > line.length - 1 else 25):
                 continue
             made = widen(part, beside, high)
+            made.layer = layer_of(made, layers)
             made.body = unary_union([q.buffer(.3) for q in made.quads() if q.area > .01])
             built.append(made)
     levels(built, tiles, spots, kept, decks, han, plain, streets)
@@ -231,6 +237,17 @@ def lay(raised, tracks, held, context, ramps):
         else:
             keep.append(line)
     return keep, high, beside
+
+
+def layer_of(line, layers):
+    """상판에 놓인 OSM 선로의 층(1~3). 적히지 않았으면 1이다."""
+    found = collections.Counter()
+    for i in range(0, line.n, 4):
+        p = Point(*line.p[i])
+        for g, layer in layers.near(p.buffer(6)):
+            if g.distance(p) < 6:
+                found[min(3, max(1, layer))] += 1
+    return found.most_common(1)[0][0] if found else 1
 
 
 def ramps_of(built, tracks, raised):
@@ -292,6 +309,9 @@ def levels(built, tiles, spots, carried, decks, river, plain, streets):
     """상판 윗면의 높이. 표고점을 지나고, 끝은 이어진 상판이나 땅에 맞춘다."""
     for line in built:
         line.ground = np.array([tiles.ground(*p) if tiles.ground(*p) is not None else np.nan for p in line.p])
+        # 강 위에서는 양쪽 둑의 높이를 잇는다.
+        if not river.is_empty and river.intersects(line.line):
+            line.ground[[river.contains(Point(*p)) for p in line.p]] = np.nan
         ok = np.isfinite(line.ground)
         line.ground = np.interp(line.along, line.along[ok], line.ground[ok]) if ok.any() else np.zeros(line.n)
         # 건물과 상판이 그늘에 둔 얕은 웅덩이는 40m로 고른다.
@@ -334,14 +354,19 @@ def levels(built, tiles, spots, carried, decks, river, plain, streets):
         anchors.sort()
         if anchors:
             clear = np.interp(line.along, [s for s, _ in anchors], [z - float(np.interp(s, line.along, line.low)) for s, z in anchors])
+            # 지도의 한강 철교 상판은 둑 높이에 깔려 있기도 하다. 그 높이를 그대로 끌고 가면 땅에 붙으므로 층의 기준값까지 경사 한도 안에서 올린다.
+            if not pins:
+                clear = np.where(clear < v.ABOVE[1], v.ABOVE[line.layer], clear)
             line.height_from = "표고점" if pins else "이어진 상판"
             h = np.interp(line.along, [s for s, _ in anchors], [z for _, z in anchors])
             # 마지막 표고점 밖은 땅에서 뜬 높이를 지킨다.
             out = (line.along < anchors[0][0]) | (line.along > anchors[-1][0])
             h[out] = (line.low + clear)[out]
+            if not pins:
+                h = np.maximum(h, base(line, river) + clear) if len(anchors) == 1 else h
         else:
             line.height_from = ""
-            h = line.low + v.ABOVE[1]
+            h = base(line, river) + v.ABOVE[line.layer]
         line.h = h
     neighbours(built)
     done = v.Shapes([(l.line, l) for l in built])
@@ -367,6 +392,18 @@ def levels(built, tiles, spots, carried, decks, river, plain, streets):
             away = GRADE * np.abs(line.along - at)
             h = np.clip(h, z - away, z + away)
         line.h = np.maximum(h, envelope(line.ground + .2, line.along))
+
+
+def base(line, river):
+    """높이를 재는 땅. 강을 건너는 상판은 둔치로 내려가지 않게 양쪽 둑의 꼭대기를 잇는다."""
+    if river.is_empty or not river.intersects(line.line):
+        return line.low
+    top = []
+    for x, y in zip(line.along, line.low):
+        while len(top) > 1 and (top[-1][1] - top[-2][1]) * (x - top[-2][0]) <= (y - top[-2][1]) * (top[-1][0] - top[-2][0]):
+            top.pop()
+        top.append((x, y))
+    return np.interp(line.along, [x for x, _ in top], [y for _, y in top])
 
 
 def neighbours(built):

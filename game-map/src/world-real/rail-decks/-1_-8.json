@@ -1,1 +1,1 @@
-{"v":1,"tile":"-1_-8","drop":[],"strips":[{"id":"rail/63/56","name":null,"kind":"viaduct","rail":1,"lanes":0,"oneway":1,"from":620.3,"ends":[0,0],"p":[[9452,-47387,8454,-47913,6876,0],[8919,-46374,7921,-46899,6836,0]]}],"piers":[],"tracks":[],"platforms":[]}
+{"v":1,"tile":"-1_-8","drop":[],"strips":[{"id":"rail/61/56","name":null,"kind":"viaduct","rail":1,"lanes":0,"oneway":1,"from":620.3,"ends":[0,0],"p":[[9452,-47387,8454,-47913,6876,0],[8919,-46374,7921,-46899,6836,0]]}],"piers":[],"tracks":[],"platforms":[]}

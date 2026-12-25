@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../game-mode/README.md#지도-전투)
 // 서울의 구역마다 전투를 시작할 자리를 조각 자료에서 골라 src/battle/starts.json 에 적는다. 한강을 건너는 다리의 번호도 같이 적는다.
 //   node game-map/tools/battle-starts.mjs
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { bestSpot, startSpots } from '../src/battle/start.js';
 import { hanDecks, sameBridge } from '../src/battle/han.js';
@@ -45,5 +45,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const starts = { ...findStarts(), ...Object.fromEntries(['songjeong', 'taejeon', 'chowol', 'gonjiam'].map(id => [id, presets[id]])) };
   writeFileSync(startsUrl, '{\n' + Object.entries(starts).map(([id, spot]) => `  ${line(id)}: ${line(spot)}`).join(',\n') + '\n}\n');
   writeFileSync(new URL('../src/battle/han.json', import.meta.url), line(han) + '\n');
-  console.log(starts, han.length, readdirSync(strips).length);
+  console.log(starts, han.length);
 }
