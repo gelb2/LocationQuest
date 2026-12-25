@@ -4,7 +4,8 @@ import { march } from './rules.js';
 
 const trailSize = 256, trailGap = 2.5;
 // 발자국 한 칸(2.5m)에 이만큼 낮아지면 비탈이 아니라 떨어진 자리다. 내려설 자리는 여덟 칸(20m) 앞부터 본다.
-const fell = .9, soon = 8;
+// 5m 안의 발자국은 지난 것으로 넘기므로 네 칸 뒤까지 되돌아본다. 그러지 않으면 상판 끝에 다가선 기체가 떨어진 자리를 잊고 멈춘다.
+const fell = .9, soon = 8, passed = 4;
 
 export function marchTrail(field, tank, { wet, clear }) {
   const trailX = new Float64Array(trailSize), trailY = new Float64Array(trailSize), trailZ = new Float64Array(trailSize), run = new Float64Array(trailSize);
@@ -75,7 +76,7 @@ export function marchTrail(field, tank, { wet, clear }) {
     unit.left = rest(unit.step);
     // 우리 전차가 상판에서 떨어진 자리가 가까우면 같은 자리로 내려선다.
     unit.drop = false;
-    for (let i = unit.step; !unit.drop && i < Math.min(laid, unit.step + soon); i++) unit.drop = i > Math.max(0, laid - trailSize) && trailY[(i - 1) % trailSize] - trailY[i % trailSize] > fell && trailY[i % trailSize] < p.y;
+    for (let i = Math.max(unit.step - passed, laid - trailSize + 1, 1); !unit.drop && i < Math.min(laid, unit.step + soon); i++) unit.drop = trailY[(i - 1) % trailSize] - trailY[i % trailSize] > fell && trailY[i % trailSize] < p.y - march.step;
     aim.x = trailX[unit.step % trailSize]; aim.z = trailZ[unit.step % trailSize];
     return true;
   }
