@@ -96,6 +96,37 @@ test('땅에서 보는 탐색은 그리는 끝 안의 상자를 빠뜨리지 않
   }
 });
 
+test('한 프레임에 멀리 옮겨져도 그 프레임 안에 새 자리의 상자를 다 보낸다', t => {
+  // 100m마다 하나씩 15km × 15km. 새 자리에서 처음 만든 먼 땅과 보낸 상자가 같아야 한다.
+  const span = 200 * 75, side = 150, n = side * side, bytes = new Uint8Array(n * 9);
+  const put = (from, i, metres) => { const v = Math.round(metres / span * 65535); bytes[from + i * 2] = v & 255; bytes[from + i * 2 + 1] = v >> 8; };
+  for (let i = 0; i < n; i++) { put(0, i, 50 + i % side * 100); put(n * 2, i, 50 + Math.floor(i / side) * 100); bytes[n * 4 + i] = bytes[n * 5 + i] = 12; bytes[n * 7 + i] = 20; }
+  const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 200, pitch: 75 }, boxes: {} };
+  const pose = (kind, x, z) => {
+    const camera = new PerspectiveCamera(47, 2, 1, 24000);
+    camera.position.set(x - 70, kind === 'sky' ? 300 : 18, z); camera.lookAt(x, 0, z); camera.updateMatrixWorld();
+    if (kind === 'sky') camera.userData.mapAerial = true;
+    return [camera, { x, z }, { inner: kind === 'sky' ? 1560 : 760, outer: kind === 'sky' ? 1e9 : 800, cells: 0, corner: [x - 2400, z - 2400], size: 960, shown: true, battle: kind === 'battle' }];
+  };
+  const from = [4000, 4000], jumps = { '100m': [4101, 4000], '옆 동네': [4900, 4600], '먼 동네': [11000, 9000] };
+  for (const phone of [true, false]) for (const [before, after] of [['ground', 'ground'], ['sky', 'ground'], ['battle', 'ground'], ['battle', 'sky'], ['sky', 'sky']]) for (const [name, to] of Object.entries(jumps)) {
+    const make = () => makeFarGround(meta, new Float32Array(40000), {}, readBoxes(bytes, n), [0, 0], { phone, han: { uniforms: {} } });
+    const moved = make(), fresh = make(), geometry = far => far.mesh.getObjectByName('Far buildings').geometry;
+    const sent = far => { const { instanceCount, attributes: { farBox } } = geometry(far); return Array.from({ length: instanceCount }, (_, i) => farBox.array[i * 4] + ',' + farBox.array[i * 4 + 1]).sort(); };
+    moved.update(...pose(before, ...from));
+    // 휴대폰 전투가 상자를 나눠 고르는 중에 떠난다.
+    if (before === 'battle') moved.update(...pose(before, from[0] + 120, from[1]));
+    const version = geometry(moved).attributes.farBox.version;
+    moved.update(...pose(after, ...to));
+    fresh.update(...pose(after, ...to));
+    const where = `${phone ? '휴대폰' : '데스크톱'} ${before}→${after} ${name}`;
+    assert.ok(sent(fresh).length > 100, where);
+    assert.deepEqual(sent(moved), sent(fresh), where);
+    assert.ok(geometry(moved).attributes.farBox.version > version, where + ': 같은 프레임에 GPU로 올린다');
+    moved.dispose(); fresh.dispose();
+  }
+});
+
 test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 위에서 보는 시점이다', () => {
   const map = readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8');
   const back = map.slice(map.indexOf('function returnView()'), map.indexOf('return { eye, target };'));
