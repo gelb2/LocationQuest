@@ -60,7 +60,7 @@ export async function translate(texts, wanted, memory, { most = Infinity, tell =
   await Promise.all(Array.from({ length: together }, async () => {
     for (let list; (list = queue.shift());) {
       try {
-        const { said, used: spent, cost } = await askApp(JSON.stringify(list), orders(wanted));
+        const { said, used: spent = {}, cost = 0 } = await askApp(JSON.stringify(list), orders(wanted));
         used.calls++; used.dollars += cost;
         used.input += (spent.input_tokens ?? 0) + (spent.cache_creation_input_tokens ?? 0) + (spent.cache_read_input_tokens ?? 0); used.output += spent.output_tokens ?? 0;
         if (said.length !== list.length) throw new Error(`${list.length}개를 물었는데 ${said.length}개가 옴`);
