@@ -13,8 +13,9 @@ export const under = (x, z, more = .3) => {
 };
 
 export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
-  /** (x, z) 둘레 `reach` 안의 나무·가로등·전신주·신호등·표지판을 바깥쪽으로 쓰러뜨린다. */
-  function knock(x, z, reach, vehicles = false, wanted = (a, b) => Math.hypot(a - x, b - z) < reach, mine = true) {
+  /** (x, z) 둘레 `reach` 안의 나무·가로등·전신주·신호등·표지판을 바깥쪽으로 쓰러뜨린다. 밑동이 높이 `y`에서 `below`m 아래와 3m 위 사이인 시설만 닿는다. 상판 위와 밑의 것을 가른다. */
+  function knock(x, z, reach, vehicles = false, wanted = (a, b) => Math.hypot(a - x, b - z) < reach, mine = true, y = undefined, below = 9) {
+    const level = base => y === undefined || base < y + 3 && base > y - below;
     for (const tile of field.tiles.values()) {
       const { half } = frame;
       if (!tile.details || Math.abs(tile.offset[0] - x) >= half + reach || Math.abs(tile.offset[1] - z) >= half + reach) continue;
@@ -25,8 +26,8 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
         field.add('나무');
       });
       fixtures.begin();
-      const touches = (a, b, mesh, matrices, i) => (fixtures.stands(mesh) || vehicles && mesh.name === 'Car paint')
-        ? hit(a, b) : vehicles && mesh.name === 'Coach' && [-4.4, -1.5, 1.5, 4.4].some(t => hit(a + matrices[i + 8] * t, b + matrices[i + 10] * t));
+      const touches = (a, b, mesh, matrices, i) => level(matrices[i + 13]) && ((fixtures.stands(mesh) || vehicles && mesh.name === 'Car paint')
+        ? hit(a, b) : vehicles && mesh.name === 'Coach' && [-4.4, -1.5, 1.5, 4.4].some(t => hit(a + matrices[i + 8] * t, b + matrices[i + 10] * t)));
       cuts.take(tile.details, 'take', touches, [x - ox, z - oz, reach + 6], (mesh, at, color) => {
         memory.remember(tile, { x: at[12], z: at[14] });
         if (mesh.userData.range?.[0] >= 100) return;
@@ -43,7 +44,7 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
       }
       fixtures.commit();
       cuts.cutWires(tile, hit);
-      cuts.flatten(tile, x - ox, z - oz, reach, hit);
+      cuts.flatten(tile, x - ox, z - oz, reach, hit, y);
     }
   }
   // 호위전차의 발밑(폭 4.8m, 길이 8m).
@@ -57,14 +58,14 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
     const unit = field.tick % 2 ? undefined : field.squad.units[field.tick / 2 % 4];
     if (!unit?.live || Math.abs(unit.speed) < .3) return;
     treading = unit;
-    knock(unit.root.position.x, unit.root.position.z, 5, true, underSquad, false);
+    knock(unit.root.position.x, unit.root.position.z, 5, true, underSquad, false, unit.root.position.y, 3);
   }
   return {
     knock,
     tread() {
       if (field.squad) treadSquad();
       const speed = Math.abs(late.steeringPolicy.vL) + Math.abs(late.steeringPolicy.vR);
-      if (speed > .3 && field.tick % 3 === 0) knock(tankRoot.position.x, tankRoot.position.z, 10, true, (a, b) => under(a, b));
+      if (speed > .3 && field.tick % 3 === 0) knock(tankRoot.position.x, tankRoot.position.z, 10, true, (a, b) => under(a, b), true, tankRoot.position.y, 3);
     },
   };
 }

@@ -96,7 +96,9 @@ export function withViaducts(data, made) {
   data.street.lamps = data.street.lamps.filter(fits(8));
   data.street.signals = data.street.signals.filter(fits(8));
   data.vegetation.trees = data.vegetation.trees.filter(fits(9));
-  data.street.footbridges = [...data.street.footbridges ?? [], ...made.footbridges];
+  // `noFoot`은 거리 층에 있지만 원자료로 확인되지 않아 세우지 않는 육교의 번호다(tools/geography/invented-bridges.json).
+  const invented = new Set(made.noFoot);
+  data.street.footbridges = [...(data.street.footbridges ?? []).filter(item => !invented.has(item.id)), ...made.footbridges];
   if (rail.length) lowerStations(data.structures.buildings, rail);
   return data;
 }

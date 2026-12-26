@@ -67,7 +67,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     partsModel: ({ hash }) => ({ parts: shape('푼 부품').geometry, triangles: 9, hash }), smallParts() {}, facadeLibrary: () => ({ material: name(new THREE.MeshBasicMaterial(), '벽 재질') }), useFinishes() {},
     makeBuildingUse: () => ({ model() {}, drawn() {}, fallback() {}, fallbackAll() {}, list: () => [{ id: '쓴 건물' }] }),
     // 숲의 나무는 빈 땅, 정상 마당, 터널 위, 기록한 터, 마을 마당, 탑 둘레, 고가 아래에 하나씩 선다.
-    drawTilePlan: async () => { await until('평면도'); if (broken) throw new Error('평면도 없음'); return kept.plan = { woods: [[8, 9], [-120, -120], [500, 0], [60, 60], [110, 105], [-135, 95], [61, 9]].map(([x, z]) => ({ x, z })), shapes: worker ? shells() : undefined }; },
+    drawTilePlan: async () => { await until('평면도'); if (broken) throw new Error('평면도 없음'); return kept.plan = { woods: [[8, 9], [-120, -120], [500, 0], [60, 60], [110, 105], [-135, 95], [61, 9]].map(([x, z]) => ({ x, z })), shapes: worker ? shells() : undefined, roadWords: [{ id: '길바닥 글자' }] }; },
     meshFromShell: ({ key }, material) => Object.assign(shape('껍데기 ' + key), { material }), groundIn: () => shape('작업자 땅'), fieldMesh: () => shape('풀밭'), terrainSteps: function* () { yield; return shape('땅'); },
     pilotisCars: (group) => { group.add(shape('필로티 차')); return () => {}; }, pilotisSteps: makes('필로티', () => () => {}), pilotisItems: list => list.slice(0, 2),
     partsMaterial: label => { const made = new THREE.MeshBasicMaterial({ name: label }); made.userData.dusk = { value: 0 }; return made; },
@@ -81,7 +81,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     streetMaterials: () => kept.signs = ({ prints: Object.assign(shape('인쇄').material, { name: '인쇄' }), solid: Object.assign(shape('단색').material, { name: '단색' }) }), letGo() {},
     assembleCivicFronts: puts('정문'), assembleGrounds: puts('절터'), assemblePocketParks: puts('쌈지'), assembleCrossings: puts('다리 이름판'), assembleFootbridges: puts('육교'),
     stopSubjects: () => [{ id: '정류장 주인공' }], civicSubjects: () => [{ id: '정문 주인공' }], groundsSubjects: () => [{ id: '터 주인공' }], pocketSubjects: () => [{ id: '쌈지 주인공' }], crossingSubjects: () => [{ id: '다리 주인공' }],
-    roadTexts: puts('도로 글자'), trafficSteps: function* (group, data, travel, rides) { group.add(shape('차')); yield; rides?.meet({ id: '차들' }); return { light() {}, update() {}, keepClear() {} }; },
+    roadTexts: makes('도로 글자'), trafficSteps: function* (group, data, travel, rides) { group.add(shape('차')); yield; rides?.meet({ id: '차들' }); return { light() {}, update() {}, keepClear() {} }; },
     makeObjectReflections: () => ({ mesh: shape('비침'), light() {}, tick() {} }), makeWalkers: group => { group.add(shape('사람')); return () => {}; }, groundCoverSteps: function* () { yield; return { mesh: shape('풀'), update() {} }; }, pocketFloors: () => [{ id: '쌈지 바닥' }],
     roofSkylineSteps: function* () { yield; return bare ? undefined : shape('옥상 상자'); }, roadEdges: () => group => { group.add(shape('경계석')); }, roofLists: () => ({ 실외기: [1, 2, 3] }), streetIndex: () => ({ id: '길 목록' }),
     groundFloorSteps: makes('1층', () => () => {}), facadePropSteps: function* () { yield; return { 간판: [1] }; }, streetObjectSteps: makes('거리 물건', lit()),

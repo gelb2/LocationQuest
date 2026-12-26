@@ -357,64 +357,65 @@
 · makeDetailRange#1.addSteps(Group(: recordSteps))
 · keepNamsanPlanWorker()
 장 64
-· roadTexts(Group(), <자료>, <groundsUnderCovers#1.roadAt>, <roadWordSheet#1>)
+· roadTexts(Group(), <drawTilePlan#1.roadWords>, <groundsUnderCovers#1.roadAt>, <roadWordSheet#1>)
+장 65
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
 · keepNamsanPlanWorker()
-장 65
+장 66
 · markMoving(Group())
 · trafficSteps(<markMoving#1>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
-장 66
+장 67
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
 · makeDetailRange#1.addSteps(<markMoving#1>)
 · keepNamsanPlanWorker()
-장 67
+장 68
 · markMoving(Group())
 · makeObjectReflections(<자료>, 1, 모음{'무너진집' '길위'})
-장 68
-· makeWalkers(<markMoving#2>, <자료>, <groundsUnderCovers#1.roadAt>, ƒ0{ƒ}, <groundsUnderCovers#1.terrainAt>, ƒ2{전투.cutOff+전투.avoid:[0, 0, 0] | 전투.cutOff:[1000000, 0, 0] | 전투.cutOff+전투.avoid:[0, 0, 0]})
 장 69
+· makeWalkers(<markMoving#2>, <자료>, <groundsUnderCovers#1.roadAt>, ƒ0{ƒ}, <groundsUnderCovers#1.terrainAt>, ƒ2{전투.cutOff+전투.avoid:[0, 0, 0] | 전투.cutOff:[1000000, 0, 0] | 전투.cutOff+전투.avoid:[0, 0, 0]})
+장 70
 · pocketFloors(<pocketPlans#1>)
 · groundCoverSteps(<자료>, <groundsUnderCovers#1.terrainAt>, [<pocketFloors#1.0>], 0.8)
-장 70
+장 71
 · makeDetailRange#1.addSteps(<markMoving#2>)
 · keepNamsanPlanWorker()
-장 71
+장 72
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCovers#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, 모음{'무너진집' '길위'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
-장 72
+장 73
 · makeRoofProps#1.add(<조각 built 할 일 5 빛 4 때마다 6 시야 3 떠날 때 3 주인공 5>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
 · keepNamsanPlanWorker()
-장 73
-· groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCovers#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.terrainAt>, 모음{'무너진집' '길위'}, <facedBy#1>, <signPool#1>)
 장 74
+· groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCovers#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.terrainAt>, 모음{'무너진집' '길위'}, <facedBy#1>, <signPool#1>)
+장 75
 · makeDetailRange#1.addSteps(Group(: 1층))
 · keepNamsanPlanWorker()
-장 75
+장 76
 · streetIndex(<자료>)
 · facadePropSteps([], 모음{'무너진집' '길위'}, <facedBy#1>, {ground: <groundsUnderCovers#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
-장 76
+장 77
 · makeFacadeProps#1.add(<조각 built 할 일 3 빛 4 때마다 6 시야 3 떠날 때 3 주인공 5>, [4160, 4160], <facadePropSteps#1>)
 · makeDetailRange#1.addSteps(Group())
 · keepNamsanPlanWorker()
-장 77
-· streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
 장 78
+· streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
+장 79
 · streetObjectSteps#1.light(0)
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
 · keepNamsanPlanWorker()
-장 79
-· parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCovers#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
 장 80
+· parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCovers#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
+장 81
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
 · keepNamsanPlanWorker()
-장 81
+장 82
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
 · makeDetailRange#1.addSteps(Group(: 경계석))
 · keepNamsanPlanWorker()
-장 121
+장 122
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
 · groundFloorSteps#1(1)

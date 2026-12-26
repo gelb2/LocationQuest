@@ -89,7 +89,7 @@ const stands = {
   slotTextures: () => { const n = made.slots++; made.pictures += 3; const all = { texture: texture('mask' + n), paved: texture('paved' + n), plan: texture('plan' + n), n }; return all; },
   releasePlanBuffers: ({ n }) => say('평면도 버퍼 놓기', n),
   planPictures: ({ texture: a, paved, plan }) => [a, paved, plan],
-  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: undefined }; },
+  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: undefined, roadWords: [] }; },
   groundOf: () => {
     made.grounds++;
     const ground = { terrain: Object.assign(material(), { userData: { extraTextures: [] } }), wetBank: material() };
