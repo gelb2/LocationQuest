@@ -61,6 +61,10 @@ LANE, SHOULDER = 3.5, 1.5  # 차로 폭과 한쪽 길어깨·방호벽(m)
 INVENTED = {"footbridge": [], "road": [], "approach": [], **json.loads((HERE / "invented-bridges.json").read_text())}
 
 
+# 지도에 없던 육교 가운데 자료로 중심선·폭·통행 높이가 확인된 것(verification/bridge-truth/footbridges.py). 좌표는 EPSG:5186.
+RECORDED = json.loads((HERE / "recorded-footbridges.json").read_text())
+
+
 def read_json(path):
     # A layer with nothing in it (a tile of mountain without a building) is too small to pack and stays a plain file.
     path = path if path.is_file() or path.suffix != ".gz" else path.with_suffix("")
@@ -1199,6 +1203,16 @@ def write(tiles, built, columns, overpasses, whole):
         found = sorted(row["id"] for row in tiles.layer(t, "street").get("footbridges") or [] if row["id"] in gone)
         if found:
             files[t]["noFoot"] = found
+    for row in RECORDED:
+        line = LineString(row["path"])
+        middle = line.interpolate(.5, normalized=True)
+        t = tiles.at(middle.x, middle.y)
+        if t in tiles.where:
+            mx, my = tiles.middle(t)
+            levels = [tiles.ground(*line.interpolate(k / 20, normalized=True).coords[0]) for k in range(21)]
+            # 자료의 높이는 상판 밑의 틈이다. 상판 두께를 더해 윗면을 잡는다.
+            files[t]["footbridges"].append({"id": row["id"], "path": [[round(x - mx, 2), round(my - y, 2)] for x, y in line.coords],
+                                            "deckY": round(max(g for g in levels if g is not None) + row["clearanceM"] + DEPTH["bridge"], 2), "wideM": row["widthM"]})
     for line, middle, top, o, wide, _ in columns:
         t = tiles.at(*middle)
         if t in tiles.where:

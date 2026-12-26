@@ -101,3 +101,16 @@ test('what a viaduct carries leaves the ground, with the lamps and trees it woul
   assert.equal(data.vegetation.trees.length, 1);
   assert.equal(data.street.footbridges.length, 1);
 });
+
+test('a footbridge the source data does not confirm is not built, and a recorded one is', () => {
+  const list = name => JSON.parse(readFileSync(new URL(`../tools/geography/${name}.json`, import.meta.url)));
+  const invented = list('invented-bridges'), recorded = list('recorded-footbridges');
+  const hidden = files.flatMap(made => made.noFoot ?? []), strips = new Set(files.flatMap(made => made.strips.map(strip => String(strip.id))));
+  assert.deepEqual(hidden.toSorted(), invented.footbridge.toSorted());
+  for (const id of invented.road) assert.ok(!strips.has(id), id);
+  const built = files.flatMap(made => made.footbridges.filter(item => item.wideM));
+  assert.deepEqual(built.map(item => item.id).toSorted(), recorded.map(item => item.id));
+  const data = withViaducts({ mobility: { roads: [], bridges: [] }, street: { lamps: [], signals: [], footbridges: [{ id: 'street_objects/footbridge/1' }, { id: 'street_objects/footbridge/2' }] }, vegetation: { trees: [] } },
+    { hide: [], strips: [], footbridges: [], noFoot: ['street_objects/footbridge/1'] });
+  assert.deepEqual(data.street.footbridges.map(item => item.id), ['street_objects/footbridge/2']);
+});

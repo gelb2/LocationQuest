@@ -33,11 +33,11 @@ function rails(parts, a, b, first = true) {
   parts.bar(top(a), top(b), .045, rail, steel);
 }
 
-function deck(parts, path, spans, deckY, ground) {
+function deck(parts, path, spans, deckY, ground, width) {
   const edges = path.map(([x, z], index) => {
     const before = spans[Math.max(index - 1, 0)], after = spans[Math.min(index, spans.length - 1)];
     // Bisect the corner so adjacent spans share a cross-section. Limit the miter at a sharp turn.
-    const scale = deckWidth / 2 / Math.max(.5, 1 + before.ux * after.ux + before.uz * after.uz);
+    const scale = width / 2 / Math.max(.5, 1 + before.ux * after.ux + before.uz * after.uz);
     const dx = (-before.uz - after.uz) * scale, dz = (before.ux + after.ux) * scale;
     return [[x + dx, deckY, z + dz], [x - dx, deckY, z - dz]];
   });
@@ -96,11 +96,12 @@ function stairs(parts, end, inside, deckY, ground) {
 export function assembleFootbridges(group, rows, ground, detail) {
   if (!rows?.length) return;
   const parts = new Parts();
-  for (const { path, deckY } of rows) {
+  // `wideM`은 자료의 폭을 적은 육교에만 있다.
+  for (const { path, deckY, wideM = deckWidth } of rows) {
     const points = path.filter(([x, z], index) => !index || x !== path[index - 1][0] || z !== path[index - 1][1]);
     if (points.length < 2) continue;
     const spans = points.slice(1).map((point, index) => spanning(points[index], point));
-    deck(parts, points, spans, deckY, ground);
+    deck(parts, points, spans, deckY, ground, wideM);
     stairs(parts, points[0], points[1], deckY, ground);
     stairs(parts, points.at(-1), points.at(-2), deckY, ground);
   }
