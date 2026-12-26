@@ -76,8 +76,8 @@ test('the GBC site replaces the four old KEPCO buildings and every shed left ins
   assert.ok(site);
   assert.ok(expected.every(id => buildings.some(item => item.id === id)));
   for (const id of expected) assert.ok(site.removed.includes(id), id);
-  // 2026 records still hold fifteen outlines inside the construction site (OSM w503541776).
-  assert.equal(site.removed.length, 15);
+  // 2026 records still hold thirteen outlines inside the construction site (OSM w503541776).
+  assert.equal(site.removed.length, 13);
   const replaced = new Set(standsIn(plans, buildings));
   for (const id of expected) assert.ok(replaced.has(id), id);
 });
