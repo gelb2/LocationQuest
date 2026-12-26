@@ -1,5 +1,5 @@
 // 검사 대본을 타우리 앱, 창 없는 WebKit, 창 없는 Chrome 가운데 하나에서 한 번 돌리고 결과를 적는다.
-// node scripts/play.mjs <app|webkit|chrome> <대본 이름> <결과 폴더> [--cheat] [--full] [--keep] [--size=1600x900] [--seconds=285]
+// node scripts/play.mjs <app|webkit|chrome> <대본 이름> <결과 폴더> [--cheat] [--full] [--keep] [--size=1600x900] [--seconds=285] [--app=앱 경로] [--chrome=크롬 경로]
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -25,11 +25,14 @@ async function measure(full, label) {
   try { const taken = await sample(pid, { full, mine }); if (label) marks[label] = taken; samples.push(taken); } catch (error) { events.push({ event: 'unmeasured', message: String(error).slice(0, 200) }); }
 }
 let queue = Promise.resolve();
+/** 셰이더를 기계어로 옮기는 운영체제 도우미가 지금까지 쓴 CPU 시간(초). */
+const compilers = async () => spawnSync('ps', ['-axo', 'time=,comm='], { encoding: 'utf8' }).stdout.split('\n').filter(line => /MTLCompilerService/.test(line)).reduce((sum, line) => sum + line.trim().split(/\s+/)[0].split(':').reduce((all, part) => all * 60 + Number(part), 0), 0);
 function heard(line) {
   let event; try { event = JSON.parse(line); } catch { return; }
   events.push({ ...event, seconds: +((Date.now() - began) / 1000).toFixed(2) });
   if (event.event === 'started') pid = event.pid;
   if (!['open'].includes(event.event)) console.log(engine, ((Date.now() - began) / 1000).toFixed(1), JSON.stringify(event).slice(0, 260));
+  if (event.event === 'ready' || event.event === 'speed') compilers().then(seconds => events.push({ event: 'compiler', at: event.event, seconds }));
   if (/^(minute-start|minute-end|battle|aged)$/.test(event.event)) queue = queue.then(() => measure(true, event.event));
   if (event.event === 'done') finished();
 }
@@ -38,10 +41,11 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.once(signal, () =
 
 const save = join(out, 'script.js'); writeFileSync(save, text);
 if (engine === 'app') {
-  const app = join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
+  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   rmSync(log, { force: true }); writeFileSync(log, '');
-  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size, LQ_APP_OUT: out, ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
+  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: options.includes('--full') ? size : `${width}x${height + 32}`, // 맥의 창 크기에는 제목 줄 32가 든다
+     LQ_APP_OUT: out, ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
   // open 으로 켜야 WebKit 도우미의 주인이 이 앱으로 적힌다.
   const open = spawn('open', ['-n', '-W', '--stdout', log, '--stderr', join(out, 'stderr.txt'), ...Object.entries(env).flatMap(([key, text]) => ['--env', key + '=' + text]), app], { stdio: 'inherit' });
   let ended = false; const gone = new Promise(ready => open.once('exit', () => { ended = true; ready(); }));
@@ -74,7 +78,7 @@ if (engine === 'app') {
   await new Promise(ready => server.listen(0, '127.0.0.1', ready));
   const { webkit } = await import('playwright-core'), ps = () => new Set(spawnSync('ps', ['-axo', 'pid='], { encoding: 'utf8' }).stdout.trim().split('\n').map(Number)), before = ps();
   const place = webkit.executablePath().replace(/\/[^/]+$/, '/');
-  const browser = engine === 'webkit' ? await webkit.launch({ headless: true }) : await launchGameChrome({ audible: false, report: {}, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = engine === 'webkit' ? await webkit.launch({ headless: true }) : value('chrome') ? await (await import('playwright-core')).chromium.launch({ executablePath: value('chrome'), headless: true, args: ['--use-angle=metal', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] }) : await launchGameChrome({ audible: false, report: {}, args: ['--autoplay-policy=no-user-gesture-required'] });
   pid = process.pid; // 브라우저는 이 과정의 자식이다. 아래에서 이 과정 자신은 뺀다.
   mine = row => engine === 'webkit' && !before.has(row.pid) && row.name.startsWith(place);
   close = async () => { await browser.close(); server.close(); };

@@ -40,7 +40,8 @@
     const draw = GL[name];
     GL[name] = function (...args) { probe.draws++; return draw.apply(this, args); };
   }
-  const { linkProgram } = GL;
+  const { linkProgram } = GL, { mark } = performance, linked = {};
+  performance.mark = (name, ...rest) => { linked[name] ??= probe.links; return mark.call(performance, name, ...rest); };
   GL.linkProgram = function (program) { probe.links++; return linkProgram.call(this, program); };
 
   // 한 장마다 [간격, 일한 시간, 그리기 수, 새로 엮은 셰이더 수, 구간]
@@ -104,7 +105,7 @@
     asked.count++; asked.most = Math.max(asked.most, asked.open);
     try { const response = await get(...args); asked.bytes += Number(response.headers.get('content-length')) || 0; return response; } finally { const now = performance.now(); asked.waited += now - from; if (!--asked.open) asked.busy += now - asked.since; }
   };
-  probe.loading = () => ({ now: Math.round(performance.now()), files: { count: asked.count, mb: Math.round(asked.bytes / 1e6), most: asked.most, meanMs: +(asked.waited / asked.count).toFixed(1), busyMs: Math.round(asked.busy) }, marks: Object.fromEntries(performance.getEntriesByType('mark').map(({ name, startTime }) => [name, Math.round(startTime)])) });
+  probe.loading = () => ({ links: probe.links, linked, now: Math.round(performance.now()), files: { count: asked.count, mb: Math.round(asked.bytes / 1e6), most: asked.most, meanMs: +(asked.waited / asked.count).toFixed(1), busyMs: Math.round(asked.busy) }, marks: Object.fromEntries(performance.getEntriesByType('mark').map(({ name, startTime }) => [name, Math.round(startTime)])) });
   /** 첫 화면에서 투입을 눌러 전투가 보일 때까지. 단계마다 시각을 알린다. */
   probe.enter = async () => {
     const button = await probe.until('투입 단추', () => document.querySelector('#boot:not([hidden]):not([data-loading]) [data-entry=battle]'), 120);
