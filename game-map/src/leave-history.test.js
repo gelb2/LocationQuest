@@ -141,6 +141,16 @@ test('메뉴만 띄운 첫 화면에서 둘러보기를 준비하지 못하면 �
   assert.equal(one.boot.onScreen, false);
 });
 
+test('메뉴만 띄운 동안 지도가 끊겨 새로 만들었으면 세워 둔 지도로 보지 않고 새 지도의 비행에서 내려온다', async t => {
+  const one = tab(t, first);
+  one.modes.accept('battle'); await settle();
+  await one.leave('home'); await settle();
+  one.map.renderer = { ...one.map.renderer, flyingOver: true, mode: { ...one.map.renderer.mode, stageExplore: () => assert.fail('옛 지도의 길') }, leaveFlight: async () => { one.calls.push('하강'); } };
+  one.calls.length = 0;
+  one.modes.accept('explore'); await settle();
+  assert.deepEqual([one.calls, one.boot.onScreen, one.modes.switching], [['하강'], false, false]);
+});
+
 test('지도 주소로 연 페이지도 메인화면으로 나가면 새로 열지 않고 메뉴를 띄우며, 거기서 다시 투입되고 뒤로 가면 투입 전의 탐색이다', async t => {
   const start = explore.replace('/?', '/game-map/index.html?');
   const one = tab(t, start);
