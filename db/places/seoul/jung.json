@@ -10,45 +10,45 @@
  "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 중구 구역 장소(두 원천 대조). 현장 확인 전",
  "places": [
   {
-   "name": "드라마센터",
+   "name": "남산드라마센터",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/85",
-   "latitude": 37.55913,
-   "longitude": 126.988389,
+   "record": "OA-16021/3010000-CDFE1230001962000002",
+   "latitude": 37.558963,
+   "longitude": 126.98835,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "명보아트홀",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/708",
-   "latitude": 37.564706,
-   "longitude": 126.993214,
+   "record": "OA-21052/001919",
+   "latitude": 37.564704,
+   "longitude": 126.993228,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울관광재단 서울 문화관광",
+    "url": "https://data.seoul.go.kr/dataList/OA-21052/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "삼일로창고극장",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/318",
-   "latitude": 37.563469,
-   "longitude": 126.987971,
+   "record": "OA-16021/3010000-CDFE1230002018000001",
+   "latitude": 37.563458,
+   "longitude": 126.988009,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
@@ -83,28 +83,28 @@
    "name": "남산골한옥마을",
    "kind": "명소",
    "entrance": "앞에서 전체가 보이게",
-   "record": "OA-15487/73",
-   "latitude": 37.559305,
-   "longitude": 126.99444,
+   "record": "OA-21050/000276",
+   "latitude": 37.559284,
+   "longitude": 126.994477,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울관광재단 서울 관광명소",
+    "url": "https://data.seoul.go.kr/dataList/OA-21050/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "한국의집 민속극장",
    "kind": "명소",
    "entrance": "앞에서 전체가 보이게",
-   "record": "OA-15487/681",
-   "latitude": 37.560298,
-   "longitude": 126.994754,
+   "record": "OA-16021/3010000-CDFE1230001986000001",
+   "latitude": 37.560139,
+   "longitude": 126.994605,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

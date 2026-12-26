@@ -54,7 +54,7 @@ The Seoul Open Data Plaza terms reviewed in the [December 7 assessment](SEOUL-DI
 | [OA-15017](https://data.seoul.go.kr/dataList/OA-15017/S/1/datasetView.do) | Seoul road sign installations | `OA-15017/서울특별시 도로표지 설치현황(20250417).csv` | File modified 2025-04-17 | 2,295,328 | `05d58f4f581b` | No restrictions on permitted use |
 | [OA-15067](https://data.seoul.go.kr/dataList/OA-15067/S/1/datasetView.do) | Seoul bus stop locations | `OA-15067/컬럼정의_서울시 버스정류소 위치정보.xlsx` | File modified 2024-04-23 | 9,207 | `04d179b155b7` | No restrictions on permitted use |
 | [OA-15067](https://data.seoul.go.kr/dataList/OA-15067/S/1/datasetView.do) | Seoul bus stop locations | `OA-15067/서울시버스정류소위치정보(20261102).xlsx` | File modified 2026-11-24 | 741,535 | `0de717f98670` | No restrictions on permitted use |
-| [OA-15487](https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do) | Seoul cultural venues | `OA-15487/서울시 문화공간 정보.csv` | Full table export · Data updated 2026-12-12 | 1,554,138 | `6a7d1d24a257` | Korea Open Government License Type 1 |
+| [OA-15487](https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do) | Seoul cultural venues | `OA-15487/서울시 문화공간 정보.csv` | Full table export · Data updated 2026-12-12 | 1,554,138 | `6a7d1d24a257` | Korea Open Government License Type 1 (Type 4 when checked on 2026-12-26). [Removed from the places](#replacing-the-cultural-venue-dataset-2026-12-26) |
 | [OA-15529](https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do) | Seoul neighborhood planning facilities (park spatial data) | `OA-15529/UPIS_SHP_ZON216.zip` | File modified 2023-11-13 | 963,192 | `6530ac26df19` | No restrictions on permitted use |
 | [OA-15546](https://data.seoul.go.kr/dataList/OA-15546/S/1/datasetView.do) | Seoul traffic signal data | `OA-15546/교통안전시설물 테이블 정의서(부착대).pdf` | File modified 2022-11-15 | 99,985 | `d4b0e2db709d` | No restrictions on permitted use |
 | [OA-15546](https://data.seoul.go.kr/dataList/OA-15546/S/1/datasetView.do) | Seoul traffic signal data | `OA-15546/신호등(부착대).csv` | File modified 2023-06-23 | 13,284,355 | `b41a21af6a4d` | No restrictions on permitted use |
@@ -717,6 +717,29 @@ We searched again for the 13 districts without district office security light po
 | [Seoul Guro-gu Smart Security Light Installations, On/Off Timing Deviations, and Events 15155293](https://www.data.go.kr/data/15155293/fileData.do) ZIP, installation addresses (parcel numbers) only | `national/15155293.bin` | 2025-11-28 | 905,974 | No restrictions on permitted use |
 
 The Dobong-gu security light points fall within the region bounding boxes as follows: Bukhansan Ui 4,838, Suyu · Ssangmun 2,810, Nowon · Changdong 1,459, Nowon-gu -5_-15 1,364, and Mia Sageori · Wolgye 240.
+
+## Replacing the Cultural Venue Dataset (2026-12-26)
+
+The terms of OA-15487, Seoul cultural venues, changed to Korea Open Government License Type 4 (Type 1 on December 12). Type 4 bars commercial use, so we removed the dataset from the Seoul places. Of the 9,013 places in `db/places/seoul/`, 429 came from it. We matched them again using other public datasets and OpenStreetMap, replaced 342, and removed 87 that no other public dataset lists. There are now 8,926 places.
+
+| Dataset | Data | File | Edition | Bytes | SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| [OA-15272](https://data.seoul.go.kr/dataList/OA-15272/F/1/datasetView.do) | Seoul museums and art galleries | `OA-15272/서울특별시_박물관미술관정보_20260827.xlsx` | 2026-08-27 | 40,634 | `eba9a2f9c9a5` |
+| [OA-15446](https://data.seoul.go.kr/dataList/OA-15446/S/1/datasetView.do) | Seoul Future Heritage | `OA-15446/서울시 서울미래유산 정보.csv` | 2026-12-26 | 1,167,932 | `35aa782cce9c` |
+| [OA-15480](https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do) | Seoul public libraries | `OA-15480/서울시 공공도서관 현황정보.csv` | 2026-12-26 | 54,670 | `3d772300835f` |
+| [OA-15481](https://data.seoul.go.kr/dataList/OA-15481/S/1/datasetView.do) | Seoul small libraries | `OA-15481/서울시 작은도서관 현황정보.csv` | 2026-12-26 | 260,708 | `b8dd6210a4d5` |
+| [OA-16021](https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do) | Seoul performance venue licenses | `OA-16021/서울시 공연장 인허가 정보.csv` | 2026-12-26 | 572,354 | `c69f872a4ce4` |
+| [OA-21050](https://data.seoul.go.kr/dataList/OA-21050/S/1/datasetView.do) | Seoul attractions | `OA-21050/서울시 관광 명소.csv` | 2026-12-26 | 1,345,960 | `d601c97abc02` |
+| [OA-21051](https://data.seoul.go.kr/dataList/OA-21051/S/1/datasetView.do) | Seoul nature attractions | `OA-21051/서울시 관광 자연.csv` | 2026-12-26 | 301,484 | `0cb2f43005ca` |
+| [OA-21052](https://data.seoul.go.kr/dataList/OA-21052/S/1/datasetView.do) | Seoul cultural attractions | `OA-21052/서울시 관광 문화.csv` | 2026-12-26 | 735,047 | `20d7a1bdda66` |
+| [OA-22843](https://data.seoul.go.kr/dataList/OA-22843/S/1/datasetView.do) | Seoul cultural heritage status | `OA-22843/서울시 문화재 관리 현황.csv` | 2026-12-26 | 3,655,309 | `a2c5f9ba19e8` |
+
+All nine datasets have no restrictions on permitted use. The 342 replacements come from performance venue licenses (113), public libraries (73), the standard museum and gallery dataset (49), Seoul attractions (47), museums and art galleries (16), cultural attractions (13), cultural heritage status (11), night-view spots (6), small libraries (5), the standard tourist attraction dataset (5), and Seoul Future Heritage (4).
+
+- **Matching rules.** Datasets with coordinates follow the landmark rules above. The attraction, nature, culture, and museum lists have no coordinates. We accept an OpenStreetMap feature only when its name matches and it lies in the district given in the address, and we use its OpenStreetMap position. Each district numbers its own venue licenses, so the numbers repeat. We put the district code in front.
+- **Names.** When a new name differs only in spacing, we keep the spelling in use. When datasets add different words, we use the shortest name that contains the map name or is contained in it. 54 names changed (for example, 국립정동극장 → 정동극장).
+- **Positions.** Nine places moved more than 100m. No other public dataset points to the Sujeongjeon or Nakseonjae buildings, so those entries became Gyeongbokgung and Changdeokgung.
+- **The 87 removed places.** 24 performance venues, 21 galleries, 17 libraries, 10 cultural centers, 10 museums, 4 sights, and 1 heritage site. Examples: Mapo Art Center, Gangdong Arts Center, the National Assembly Library, Samcheonggak, and galleries in Insa-dong.
 
 ## Rows to Add to the Terrain Data Canonical Spec
 

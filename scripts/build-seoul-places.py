@@ -4,9 +4,11 @@ participants make personal courses (PAUSE-TODO-PLAN H). The zones are the map's 
 (game-map/geodata/cities/seoul/regions.json), and src/features/manage-sources/seoul/zone_candidates.py says which places each has.
 Zones overlap: a place goes to the first zone that has it. Run it with a Python that has pyproj and shapely.
 정본: [서울 장소](../SOURCE-PIPELINE-CANON.md#서울-원천)
-Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul
+Usage: python3 scripts/build-seoul-places.py <seoul cache folder> db/places/seoul [<earlier places folder>]
+With an earlier places folder (zone_places.py's output), only the landmarks whose OpenStreetMap object stood there are taken, and one
+whose public record is still listed keeps it.
 """
-import csv, io, json, math, sys
+import csv, io, json, math, re, sys
 from pathlib import Path
 
 BASE, OUT = Path(sys.argv[1]), Path(sys.argv[2])
@@ -22,7 +24,15 @@ SOURCES = {
     'std-15012890': ('공공데이터포털 전국도시공원정보표준데이터', 'https://www.data.go.kr/data/15012890/standard.do', '이용허락범위 제한 없음'),
     'OA-394': ('서울특별시 주요 공원현황', 'https://data.seoul.go.kr/dataList/OA-394/S/1/datasetView.do', '이용허락범위 제한 없음'),
     'OA-15529': ('서울특별시 생활권계획 시설(공원) 공간정보', 'https://data.seoul.go.kr/dataList/OA-15529/S/1/datasetView.do', '이용허락범위 제한 없음'),
-    'OA-15487': ('서울특별시 문화공간 정보', 'https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do', '공공누리 제1유형'),
+    'OA-15480': ('서울특별시 공공도서관 현황정보', 'https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-15481': ('서울특별시 작은도서관 현황정보', 'https://data.seoul.go.kr/dataList/OA-15481/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-16021': ('서울특별시 공연장 인허가 정보', 'https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-21050': ('서울관광재단 서울 관광명소', 'https://data.seoul.go.kr/dataList/OA-21050/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-21051': ('서울관광재단 서울 자연관광', 'https://data.seoul.go.kr/dataList/OA-21051/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-21052': ('서울관광재단 서울 문화관광', 'https://data.seoul.go.kr/dataList/OA-21052/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-15272': ('서울특별시 박물관미술관 정보', 'https://data.seoul.go.kr/dataList/OA-15272/F/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-22843': ('서울특별시 문화재 관리 현황', 'https://data.seoul.go.kr/dataList/OA-22843/S/1/datasetView.do', '이용허락범위 제한 없음'),
+    'OA-15446': ('서울특별시 서울미래유산 정보', 'https://data.seoul.go.kr/dataList/OA-15446/S/1/datasetView.do', '이용허락범위 제한 없음'),
     'OA-22579': ('서울특별시 야경명소 정보', 'https://data.seoul.go.kr/dataList/OA-22579/S/1/datasetView.do', '공공누리 제1유형'),
     'std-15017323': ('공공데이터포털 전국박물관미술관정보표준데이터', 'https://www.data.go.kr/data/15017323/standard.do', '이용허락범위 제한 없음'),
     'std-15021141': ('공공데이터포털 전국관광지정보표준데이터', 'https://www.data.go.kr/data/15021141/standard.do', '이용허락범위 제한 없음'),
@@ -48,9 +58,35 @@ def ars_numbers():
 
 
 TITLES = {region['id']: region.get('title', region['id']) for region in REGIONS} | {'samseong': '삼성·코엑스'}
+EARLIER = {feature['properties']['sources'][-1]['id']: {'at': feature['geometry']['coordinates'], **feature['properties']['sources'][0]} for path in (Path(sys.argv[3]).glob('*-places.geojson') if len(sys.argv) > 3 else ())
+           for feature in json.loads(path.read_text())['features'] if feature['properties']['kind'] == 'landmark'}
+plain = lambda name: re.sub(r'\(.*?\)|[\s·.,-]', '', name)
+
+
+def told(sources, osm):
+    """The public record a landmark goes by: the earlier one, else the first that names it as the map does, else the first. With its name."""
+    public = [source for source in sources if source['source'] != 'osm']
+    earlier = EARLIER.get(osm['id'])
+    for source in public:
+        if earlier and (source['source'], source['id']) == (earlier['source'], earlier['id']):
+            return source, source['name']
+    same = next((source for source in public if plain(source['name']) == plain(osm['name'])), None)
+    # The map's models and pictures go by the name it had: a name that is the same but for its spaces stays as it was written.
+    if earlier:
+        away = lambda source: metres(source['at'], earlier['at'])
+        said = [source for source in public if plain(source['name']) == plain(earlier['name']) and away(source) < 200]
+        if said or plain(osm['name']) == plain(earlier['name']):
+            return min(said or public, key=away), ' '.join(earlier['name'].split())
+    if same and '(' not in same['name']:
+        return same, same['name']
+    # One names a hall, a season or an owner more than the other: the shortest whole name is the place's.
+    names = [re.sub(r'\s*\(.*?\)\s*', ' ', name).strip() for name in [osm['name'], *(source['name'] for source in public)]]
+    whole = [name for name in names if len(plain(name)) > 2 and plain(name) not in ('숲속도서관',)]
+    name = min((name for name in whole if plain(name) in plain(names[0]) or plain(names[0]) in plain(name)), key=lambda name: len(plain(name)), default=names[0])
+    return same or public[0], name
+
+
 signs, kept, seen = ars_numbers(), set(), []
-# Public records that point at the wrong spot, as (longitude, latitude): 경복궁 수정전 had 광화문's; this is the middle of OpenStreetMap way 170199467.
-MOVED = {'OA-15487/549': (126.975951, 37.578972)}
 from collections import Counter
 for zone in ZONES:
     features = CANDIDATES[zone]
@@ -71,8 +107,14 @@ for zone in ZONES:
         else:
             kind = LANDMARKS.get(osm.get('tag'), '명소')
             entrance = '앞에서 건물이 보이게' if kind in BUILDINGS else '앞에서 성문 전체가 보이게' if kind == '성문' else '앞에서 전체가 보이게'
-            name, record = props['name'], public['source'] + '/' + public['id']
-        point = MOVED.get(record, point)
+            if EARLIER and osm['id'] not in EARLIER:
+                continue
+            public, name = told(props['sources'], osm)
+            point = public.get('at', point)
+            # One that was left out as a park's double stays out.
+            if any(other[0] == EARLIER.get(osm['id'], props)['name'] and metres(other[1], point) < 300 for other in seen):
+                continue
+            record = public['source'] + '/' + public['id']
         provider, url, scope = SOURCES[public['source']]
         # One record a place across every zone, and two public files naming the same park or hall within 200 m are one place.
         if (provider, record) in kept or (kind != '버스정류장' and any(other[0] == name and metres(other[1], point) < 200 for other in seen)):

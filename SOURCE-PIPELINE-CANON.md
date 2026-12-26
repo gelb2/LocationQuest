@@ -57,7 +57,7 @@ flowchart LR
 
 ### 서울 원천
 
-서울 원천은 같은 보관 폴더의 `seoul/` 아래에 둔다. 지형(`dem/`), OpenStreetMap 한국 추출본과 서울 자른 판(`osm/`), 행정동 경계(`admin/`), 공공데이터포털 전국 파일(`public-data/`), 공공데이터포털의 하천·도로·구청 파일(`national/<번호>.bin`), 표준데이터 서울 행(`standard/`), 서울 열린데이터광장 파일(`seoul-open/<데이터셋 번호>/`), 브이월드 건물(`vworld/`), 남산 장소 후보(`places/`)다. [서울 원천 받기](src/features/manage-sources/seoul/)의 명령이 로그인 없이 받고 바이트와 SHA-256을 출력한다. 파일별 판·해시·이용 조건은 [서울 원천 수집 기록](records/SEOUL-SOURCES-20261212.md)에 있다.
+서울 원천은 같은 보관 폴더의 `seoul/` 아래에 둔다. 지형(`dem/`), OpenStreetMap 한국 추출본과 서울 자른 판(`osm/`), 행정동 경계(`admin/`), 공공데이터포털 전국 파일(`public-data/`), 공공데이터포털의 하천·도로·구청 파일(`national/<번호>.bin`), 표준데이터 서울 행(`standard/`), 서울 열린데이터광장 파일(`seoul-open/<데이터셋 번호>/`), 브이월드 건물(`vworld/`), 남산 장소 후보(`places/`)다. [서울 원천 받기](src/features/manage-sources/seoul/)의 명령이 로그인 없이 받고 바이트와 SHA-256을 출력한다. 파일별 판·해시·이용 조건은 [서울 원천 수집 기록](records/SEOUL-SOURCES-20261212.md)에 있다. 이용 조건은 바뀐다. 새 판을 받을 때 `get_seoul_open.py list <번호>`로 다시 보고, 상업 이용이 막힌 자료는 장소에서 빼고 다른 자료로 맞춘다. 문화공간 정보(OA-15487)가 이렇게 [빠졌다](records/SEOUL-SOURCES-20261212.md#문화공간-자료-교체-2026-12-26).
 
 - 이용 조건이 "이용허락범위 제한 없음", 공공누리 제1유형, ODbL, CC BY인 파일만 빌드에 쓴다. 공공누리 제2·3·4유형(상업 이용 금지 또는 변경 금지)은 `seoul/restricted/`에 두고 빌드가 읽지 않는다. 국토지리정보원 연속수치지형도(`seoul/ngii/`, 공공누리 제1유형)는 2026-12-19 사용자 지시로 [서울 건물 자동 제작기](game-map/tools/factory/README.md)가 읽는다. [받은 과정](records/SEOUL-SOURCES-20261212.md#국토지리정보원-연속수치지형도-받음-빌드-제외)
 - 서울 정류장의 국토교통부 전국 파일과 서울시 버스정류소 위치정보는 같은 정류소 번호끼리 거리 중앙값이 0.01m라 한 원천이다. 서울 정류장의 두 번째 자료는 둘 중 하나가 될 수 없고, OpenStreetMap 정류장(8m 안, 또는 25m 안·같은 이름)을 쓴다.

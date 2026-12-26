@@ -10,20 +10,6 @@
  "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 서대문구 구역 장소(두 원천 대조). 현장 확인 전",
  "places": [
   {
-   "name": "서대문문화체육회관",
-   "kind": "공연장",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/761",
-   "latitude": 37.58076,
-   "longitude": 126.931557,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
    "name": "거꾸로 소공원",
    "kind": "공원",
    "entrance": "앞에서 공원 안쪽이 보이게",
@@ -153,28 +139,28 @@
    "name": "서울특별시교육청 서대문도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/59",
-   "latitude": 37.583319,
+   "record": "OA-15480/12",
+   "latitude": 37.58332,
    "longitude": 126.940858,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "서대문자연사박물관",
    "kind": "박물관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/133",
+   "record": "std-15017323/서대문자연사박물관(11월~2월)",
    "latitude": 37.576752,
-   "longitude": 126.937858,
+   "longitude": 126.937836,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "공공데이터포털 전국박물관미술관정보표준데이터",
+    "url": "https://www.data.go.kr/data/15017323/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
