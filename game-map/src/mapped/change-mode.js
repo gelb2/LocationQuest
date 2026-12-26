@@ -1,6 +1,7 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 import { firstScreen } from '../boot.js';
 import { say } from '../shared/copy/index.js';
+import { readCenter } from './mode-address.js';
 import { modeHistory, recordMode } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
 import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
@@ -19,6 +20,12 @@ function mixModes(mode, next, seconds) {
 /** 전투의 칸을 첫 화면의 주소로 바꿔 끼운다. 남기면 뒤로 갈 때 전투가 다시 시작된다. */
 function takeHomePlace() {
   history.replaceState(null, '', firstScreen(location.pathname, new URLSearchParams()) ? location.pathname : '/game-map/home.html');
+}
+
+/** 뒤로 가기로 온 탐색은 비행이 고른 모서리가 아니라 주소의 `at` 에 내려앉는다. */
+function keptPlace(map) {
+  const at = readCenter(new URLSearchParams(location.search).get('at'));
+  return at && map.frame().point(at[1], at[0]);
 }
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
@@ -162,11 +169,11 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     switching = true; going = false;
     boot.descending(true);
     try {
-      if (map.renderer?.flyingOver) await map.renderer.leaveFlight();
+      if (map.renderer?.flyingOver) await map.renderer.leaveFlight(fromHistory ? keptPlace(map) : undefined);
       else await map.choose('3d');
       const to = address(false, looking());
       if (!fromHistory && !visits.pending) history.pushState(null, '', location.pathname + to);
-      boot.leave();
+      boot.leave(); if (fromHistory) map.stand?.(); // 주소의 자리는 비행이 둘레를 미리 짓지 않았다
     } catch (error) {
       boot.descending(false);
       map.renderer?.resumeFlight?.();

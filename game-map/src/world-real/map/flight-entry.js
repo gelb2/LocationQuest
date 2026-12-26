@@ -1,4 +1,5 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
+import { Vector3 } from 'three';
 import { prepareFlightDisplay } from '../flight-display.js';
 import { checkedPreparation, exploreLanding, makeFlyover } from '../flyover.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
@@ -69,9 +70,10 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       if (!flight.now || gate.closed) throw new Error('서울 비행을 준비할 수 없습니다.');
       return loading ??= checkedPreparation(renderer, () => untilReady(progress => load(progress, onPhase, plan), signal));
     },
-    async leave() {
+    /** `point`(장면의 [x, z])를 주면 그 자리에, 없으면 비행이 고른 모서리에 내려앉는다. */
+    async leave(point) {
       if (!flight.now) return;
-      const { camera, target } = flight.now, focus = flight.lock(flight.focus());
+      const { camera, target } = flight.now, focus = flight.lock(point ? new Vector3(point[0], 0, point[1]) : flight.focus());
       await mode()?.settled();
       await warm.place(focus, camera);
       await warm.uploads();

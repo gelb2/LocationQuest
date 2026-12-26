@@ -115,6 +115,25 @@ test('메인화면으로 나가면 전투 주소가 남지 않고, 뒤로 가도
   assert.deepEqual([one.modes.battle, one.boot.onScreen, one.raised, one.line.length], [true, false, 2, 2]);
 });
 
+test('첫 화면으로 나간 뒤 뒤로 가서 탐색에 오면 비행이 그 주소의 자리에 내려앉는다', async t => {
+  const one = tab(t, first), landed = [];
+  const watch = () => {
+    one.map.frame = () => ({ point: (lng, lat) => [lng, lat] });
+    const leave = one.map.renderer.leaveFlight;
+    one.map.renderer.leaveFlight = async point => { landed.push(point); await leave(); };
+  };
+  watch();
+  one.map.renderer.flyingOver = true;
+  one.modes.accept('explore'); await settle();
+  const kept = one.at;
+  await one.press();
+  await one.leave('home'); await settle();
+  await one.go(-1);
+  assert.deepEqual([one.at, one.boot.onScreen, one.modes.battle], [kept, false, false]);
+  // `서울 탐색` 단추는 비행 모서리에 내려앉고, 뒤로 가기는 주소의 `at`(위도, 경도)에 내려앉는다.
+  assert.deepEqual(landed, [undefined, [127, 37.5]]);
+});
+
 test('지도 주소로 연 페이지에서 메인화면으로 나가면 첫 화면의 주소를 새로 열고, 뒤로 가면 투입 전의 탐색이다', async t => {
   const start = explore.replace('/?', '/game-map/index.html?');
   const one = tab(t, start);
