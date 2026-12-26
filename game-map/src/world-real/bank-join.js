@@ -90,6 +90,7 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     endAt.set(b.join(','), sections.at(-1));
   }
   // Between two waters more than `weir` apart in level the ground shows as a bank: a low crest over the higher one and a slope into the lower.
+  const slopeStart = new Map(), slopeEnd = new Map();
   if (data.manifest.tile) for (const { a, b, high, low } of yield* waterFallSteps(data, riverLevel, hanLevel)) {
     if (Math.max(high[0] - low[0], high[1] - low[1]) <= weir) continue;
     yield;
@@ -105,11 +106,21 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
       triangle(p.crest, n.crest, p.toe, .65, .65, 1);
       triangle(p.toe, n.crest, n.toe, 1, .65, 1);
     }
+    slopeStart.set(a.join(','), { ...rows[0], under: [a[0], rows[0].toe[1], a[1]], nx, nz });
+    slopeEnd.set(b.join(','), { ...rows.at(-1), under: [b[0], rows.at(-1).toe[1], b[1]], along: [dx / length, dz / length] });
   }
+  // Where the crest turns outward a wedge fills the slope; where the slope stops its side is closed.
+  for (const [node, { crest, toe, under, along }] of slopeEnd) {
+    const next = slopeStart.get(node);
+    if (!next) triangle(toe, crest, under, 1, .65, 1);
+    else if (along[0] * next.nx + along[1] * next.nz > 0) triangle(toe, crest, next.toe, 1, .65, 1);
+  }
+  for (const [node, { crest, toe, under }] of slopeStart) if (!slopeEnd.has(node)) triangle(under, crest, toe, 1, .65, 1);
   for (const [node, end] of endAt) {
     const start = startAt.get(node);
     if (!start) continue;
-    triangle(end.wet, start.wet, end.edge, 1, 1, .65);
+    // Two shores whose waters lie at different levels meet at the slope between them, not across the drop.
+    if (Math.abs(end.wet[1] - start.wet[1]) <= weir) triangle(end.wet, start.wet, end.edge, 1, 1, .65);
     triangle(end.edge, start.land, end.land, .65, 0, 0);
   }
   yield;

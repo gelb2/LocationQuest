@@ -55,6 +55,26 @@ test('1m 넘는 단에는 낮은 물로 내려가는 둑이 서고, 그보다 �
   assert.equal(banks(meeting(8.4)).filter(inside).length, 0);
 });
 
+test('둑이 바깥으로 꺾이는 모서리와 둑이 끝나는 자리에 틈이 없다', () => {
+  // 높은 물의 변이 x = 0 에서 비스듬히 꺾인다. 꺾인 점은 (0, 0), 양 끝은 조각 안의 땅과 만난다.
+  const bend = [[0, -40], [0, 0], [-30, 30]], west = [[-60, 40], [-60, -40]];
+  const faces = banks(meeting(4.4, [
+    { id: 'high:0', role: 'surface', level: 9, ring: [...bend, ...west, bend[0]], holes: [] },
+    { id: 'low:0', role: 'surface', level: 4.4, ring: [...bend.toReversed(), [60, -40], [60, 30], bend[2]], holes: [] },
+  ]));
+  const triangles = Array.from({ length: faces.length / 3 }, (_, i) => faces.slice(i * 3, i * 3 + 3));
+  const over = (x, z) => triangles.some(([a, b, c]) => {
+    const side = ([px, , pz], [qx, , qz]) => (qx - px) * (z - pz) - (qz - pz) * (x - px), turns = [side(a, b), side(b, c), side(c, a)];
+    return turns.every(turn => turn > 1e-9) || turns.every(turn => turn < -1e-9);
+  });
+  for (let degrees = 2; degrees < 45; degrees += 4) { const angle = degrees * Math.PI / 180; assert.ok(over(3 * Math.cos(angle), 3 * Math.sin(angle)), `모서리에서 ${degrees}도 쪽이 뚫려 있다`); }
+  // 둑이 끝나는 자리의 옆면은 둑마루에서 밑까지 곧게 막힌다.
+  assert.ok(triangles.some(face => face.every(([x, , z]) => x > -1e-6 && Math.abs(z + 40) < 1e-6) && Math.max(...face.map(([, y]) => y)) > 9 && Math.min(...face.map(([, y]) => y)) < 4.4));
+  // 물가의 젖은 면이 두 수면의 높이를 가로질러 이어지지 않는다.
+  const wet = face => face.filter(([x, y, z]) => Math.abs(y - (4.4 - .19)) < 1e-6 || Math.abs(y - (9 - .19)) < 1e-6).map(([, y]) => y);
+  assert.ok(triangles.every(face => { const levels = wet(face); return levels.length < 2 || Math.max(...levels) - Math.min(...levels) < 1; }));
+});
+
 test('조각의 변을 따라 7m 안을 지나는 물가에도 둑이 선다', () => {
   const shore = east => banks(meeting(9, [{ id: 'side:0', role: 'surface', level: 9, ring: box(300, -40, east, 40), holes: [] }])).filter(([x, , z]) => x > east && Math.abs(z) < 30);
   assert.ok(shore(478.6).length > 0);
