@@ -95,7 +95,7 @@ async function home() {
   });
   assert.ok(report.loader.full && report.loader.choicesHidden, JSON.stringify(report.loader));
   assert.ok(report.loader.ms > 0 && report.loader.ms < 1000, JSON.stringify(report.loader));
-  assert.equal(await page.locator('#boot nav[inert]').count(), 2);
+  assert.equal(await page.locator('#boot nav[inert]').count(), 1);
   assert.equal(await page.locator('[data-entry]:visible').count(), 0);
   const entryPoints = await page.locator('#boot [data-entry]').evaluateAll(items => items.map(item => {
     const { left, top, width, height } = item.getBoundingClientRect();
