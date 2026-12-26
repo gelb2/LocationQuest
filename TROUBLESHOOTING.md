@@ -1093,8 +1093,22 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 광주시 퇴촌의 넓은 물에 가는 흰 선이 곧게 지나가고, 삼성동 개천의 둑 끝에 하늘색 틈이 있다.
 - **원인:** 같은 물이 조각마다 다른 종류로 분류돼 조각 변에서 수면이 달랐다. 퇴촌은 23.75m와 24.5m, 삼성동은 최대 1.5m 차이였고 그 틈으로 뒤가 비쳤다.
-- **고친 것:** 이어지는 강도 조각 변에서 아래로 면을 내리고([`3f1d8fec8`](https://github.com/gelb2/LocationQuest/commit/3f1d8fec8)), 조각 변에서 끝나는 둑의 단면을 막는다([`aa285a46b`](https://github.com/gelb2/LocationQuest/commit/aa285a46b)). 두 조각의 수면 차이는 남아 있다.
-- **다시 확인:** `node --test game-map/src/water-surface.test.js game-map/src/water-falls.test.js`
+- **고친 것:** 이어지는 강도 조각 변에서 아래로 면을 내리고([`3f1d8fec8`](https://github.com/gelb2/LocationQuest/commit/3f1d8fec8)), 조각 변에서 끝나는 둑의 단면을 막는다([`aa285a46b`](https://github.com/gelb2/LocationQuest/commit/aa285a46b)). 두 조각의 수면은 조각 변의 수면표로 맞춘다([`3522bf7f1`](https://github.com/gelb2/LocationQuest/commit/3522bf7f1)).
+- **다시 확인:** `node --test game-map/src/water-surface.test.js game-map/src/water-falls.test.js game-map/src/water-seams.test.js`. 조각을 다시 만들었으면 `node game-map/tools/geography/water-seams.mjs --check`
+
+### 높은 곳에서 본 한강에 조각 경계를 따라 흰 점선이 비친다
+
+- **증상:** 한강 37.5390,126.9200을 높이 900m에서 내려다보면 조각이 바뀌는 선을 따라 흰 점이 줄지어 보인다.
+- **원인:** 이웃한 두 조각이 같은 변을 서로 다른 점에서 나눠 실금이 남는다. 변에서 내린 물 커튼은 곧게 서 있어 위에서 보면 폭이 없다.
+- **고친 것:** 커튼의 밑을 이웃 조각 쪽으로 1m 내보낸다([`bfaeacd16`](https://github.com/gelb2/LocationQuest/commit/bfaeacd16)).
+- **다시 확인:** `node --test game-map/src/mapped.test.js game-map/src/water-falls.test.js`
+
+### 중랑천과 탄천의 물이 둔치와 땅 위에 높이 떠 있다
+
+- **증상:** 중랑천은 조각 -4_-3에서 땅보다 24.5m, -5_-4에서 4.6m 높고, 탄천은 여섯 조각에서 바닥보다 3.7~5.8m 높다.
+- **원인:** 중랑천은 두 가지가 겹쳤다. 조각의 수면 높이는 이웃 조각과 섞어 잇는데, 산 위 저수지(99.41m)와 선동호(47.76m)의 높이도 섞였다. 조각 변의 높이는 강이 지나지 않는 모서리까지 이은 선으로 정했다. 탄천은 물 면이 제방 안쪽 전체여서, 물가 땅에서 재는 수면이 둑마루를 따랐다.
+- **고친 것:** 둘레에 강이 없는 조각의 높이는 강에 섞지 않는다([`3748091bd`](https://github.com/gelb2/LocationQuest/commit/3748091bd)). 탄천은 물 면에서 둔치 106.8ha를 뺀다([`4110191e4`](https://github.com/gelb2/LocationQuest/commit/4110191e4)).
+- **다시 확인:** `node --test game-map/src/river-field.test.js game-map/src/tancheon-water.test.js`
 
 ### 월드컵대교에 주탑과 차선이 없고 큰 다리의 난간이 끊긴다
 

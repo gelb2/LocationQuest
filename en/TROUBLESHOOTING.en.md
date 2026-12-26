@@ -1090,8 +1090,22 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 - **Symptom:** A thin straight white line crosses the wide water at Toechon in Gwangju, and a sky-blue gap shows at the end of the bank of the stream in Samseong-dong.
 - **Cause:** The same water was classed differently in each tile, so its level differed at the border: 23.75 m and 24.5 m at Toechon, up to 1.5 m in Samseong-dong. What lies behind showed through the gap.
-- **Fix:** A river that continues past the border also drops a face down at the border ([`3f1d8fec8`](https://github.com/gelb2/LocationQuest/commit/3f1d8fec8)), and a bank that ends at a border has its cross-section closed ([`aa285a46b`](https://github.com/gelb2/LocationQuest/commit/aa285a46b)). The difference in level between the two tiles remains.
-- **How to check:** `node --test game-map/src/water-surface.test.js game-map/src/water-falls.test.js`
+- **Fix:** A river that continues past the border also drops a face down at the border ([`3f1d8fec8`](https://github.com/gelb2/LocationQuest/commit/3f1d8fec8)), and a bank that ends at a border has its cross-section closed ([`aa285a46b`](https://github.com/gelb2/LocationQuest/commit/aa285a46b)). The levels of the two tiles are matched by the table of shared levels ([`3522bf7f1`](https://github.com/gelb2/LocationQuest/commit/3522bf7f1)).
+- **How to check:** `node --test game-map/src/water-surface.test.js game-map/src/water-falls.test.js game-map/src/water-seams.test.js`. After rebuilding tiles, run `node game-map/tools/geography/water-seams.mjs --check`
+
+### From high above, white dots run along the tile borders on the Han River
+
+- **Symptom:** Looking down on the Han River at 37.5390,126.9200 from 900 m, white dots line up where the tile changes.
+- **Cause:** Two neighbouring tiles divide the same side at different points, which leaves hairline cracks. The water curtain that hangs from the side stood straight, so it has no width from above.
+- **Fix:** The foot of the curtain stands 1 m out, toward the neighbouring tile ([`bfaeacd16`](https://github.com/gelb2/LocationQuest/commit/bfaeacd16)).
+- **How to check:** `node --test game-map/src/mapped.test.js game-map/src/water-falls.test.js`
+
+### The water of Jungnangcheon and Tancheon floats above the floodplain and the ground
+
+- **Symptom:** Jungnangcheon stands 24.5 m above the ground in tile -4_-3 and 4.6 m in -5_-4, and Tancheon stands 3.7 to 5.8 m above its bed in six tiles.
+- **Cause:** Two faults met on Jungnangcheon. The level of a tile is blended with its neighbours, and the levels of a hilltop reservoir (99.41 m) and Seondongho pond (47.76 m) were blended in as well. The height along a tile side came from a line that ran to corners the river never reaches. On Tancheon the water area covered everything between the levees, so the level, which is measured on the ground at the water's edge, followed the levee tops.
+- **Fix:** The level of a tile with no river around it is not blended into rivers ([`3748091bd`](https://github.com/gelb2/LocationQuest/commit/3748091bd)). The floodplain of Tancheon, 106.8 ha, is taken out of the water area ([`4110191e4`](https://github.com/gelb2/LocationQuest/commit/4110191e4)).
+- **How to check:** `node --test game-map/src/river-field.test.js game-map/src/tancheon-water.test.js`
 
 ### World Cup Bridge has no pylon or lanes, and railings on large bridges are broken
 
