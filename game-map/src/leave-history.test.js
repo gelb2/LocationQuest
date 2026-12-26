@@ -18,7 +18,7 @@ function tab(t, start, { apart = false, dim = false } = {}) {
   const line = [{ url: start, state: null }];
   let now = 0;
   const clone = state => JSON.parse(JSON.stringify(state ?? null));
-  const one = { line, reloads: 0, raised: 0, sorties: 0, calls: [], get at() { return line[now].url; }, get state() { return line[now].state; } };
+  const one = { line, told: [], reloads: 0, raised: 0, sorties: 0, calls: [], get at() { return line[now].url; }, get state() { return line[now].state; } };
   put('location', { get pathname() { return line[now].url.split('?')[0]; }, get search() { return line[now].url.slice(line[now].url.indexOf('?')); }, get href() { return 'http://game.test' + line[now].url; },
     reload() { one.reloads++; }, replace() { one.reloads++; } });
   put('history', { get state() { return line[now].state; },
@@ -29,7 +29,7 @@ function tab(t, start, { apart = false, dim = false } = {}) {
   put('sessionStorage', storage);
   const style = { getPropertyValue: () => '', setProperty: none }, button = { setAttribute: none, removeAttribute: none, style };
   put('document', { hidden: false, querySelector: () => button, getElementById: () => ({ querySelector: none }) });
-  put('dispatchEvent', none);
+  put('dispatchEvent', event => { one.told.push(event.type); return true; });
 
   /** 지금 주소로 페이지를 새로 연다. */
   one.open = () => {
@@ -113,6 +113,22 @@ test('메인화면으로 나가면 전투 주소가 남지 않고, 뒤로 가도
   assert.deepEqual([one.at, one.boot.onScreen, one.calls], [first, true, []], '로딩 막을 다시 덮지 않는다');
   one.modes.accept('battle'); await settle();
   assert.deepEqual([one.modes.battle, one.boot.onScreen, one.raised, one.line.length], [true, false, 2, 2]);
+});
+
+test('메인화면으로 나가면 듣던 음악을 멈추라고 바로 알리고, 자유모드로 나가면 알리지 않는다', async t => {
+  const home = one => one.told.filter(type => type === 'lq:home').length;
+  for (const start of [first, explore]) {
+    const one = tab(t, start);
+    if (start === first) await one.modes.deploy(true); else await one.press();
+    await settle();
+    assert.ok(one.modes.battle);
+    one.leave('explore'); await settle();
+    assert.equal(home(one), 0, '자유모드에서는 듣던 곡이 이어진다');
+    await one.press();
+    one.leave('home');
+    assert.ok(home(one) > 0, '누른 그 순간에 알린다');
+    await settle();
+  }
 });
 
 test('지도 주소로 연 페이지에서 메인화면으로 나가면 첫 화면의 주소를 새로 열고, 뒤로 가면 투입 전의 탐색이다', async t => {

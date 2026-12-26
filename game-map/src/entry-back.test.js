@@ -15,6 +15,7 @@ const later = () => new Promise(done => setImmediate(done));
 const none = () => {};
 globalThis.document = { hidden: false, querySelector: () => null };
 globalThis.location = { pathname: '/game-map/index.html', search: '' };
+globalThis.dispatchEvent = () => true;
 /** 작전 화면(operation.js)만 대역으로 바꾼다. 여닫는 차례는 작전 화면을 부르는 plan.js 의 것이다. */
 let openScreen;
 globalThis.entryBackOpen = options => openScreen(options);

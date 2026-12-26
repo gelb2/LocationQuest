@@ -64,6 +64,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   addEventListener('lq:language', () => { shelf.rename(); order.name(); nameList(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
+  // 첫 화면으로 나가면 멈춘다. 그 화면에는 끌 단추가 없다. 페이지를 새로 열 때도 멈춘 채로 남는다.
+  addEventListener('lq:home', () => { if (player.busy || player.left) player.stop(); });
 
   player.mixed(); shelf.mark(); timeline.show(timeline.position); face.say('idle'); order.draw();
   if (space) space.append(dock);
