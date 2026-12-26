@@ -505,6 +505,13 @@
       "when": 1798248184000,
       "tag": "072_operator_first_password_owner_only",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1798298518237,
+      "tag": "073_seoul_places_without_culture_list",
+      "breakpoints": true
     }
   ]
 }
