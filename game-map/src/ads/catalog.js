@@ -1,12 +1,12 @@
 // 정본: [광고주와 자리 나누기](../../../SKY-ADS-CANON.md#광고주와-자리-나누기)
 // 광고주 넷과 자리마다 누구의 광고를 거는지 정하는 규칙. 외부 광고망은 부르지 않는다. THREE 없는 계산이다.
 
-/** 광고주. 차례가 그림 배열의 층 번호고, `id`가 그림 폴더와 파일의 이름이다. */
+/** 광고주. 차례가 그림 배열의 층 번호고, `id`가 그림 폴더와 파일의 이름이다. `name`과 `url`은 그림과 함께 받은 ad.json의 값이다. */
 export const advertisers = Object.freeze([
-  { id: 'sass', name: 'S∆SS Studio' },
-  { id: 'dusk', name: '더스크소티' },
-  { id: 'shura', name: '폐법당' },
-  { id: 'argos', name: '아르고스' },
+  { id: 'sass', name: 'S∆SS Studio', url: 'https://sass.studio' },
+  { id: 'dusk', name: 'Dusk Sortie', url: 'https://sassstudio.itch.io/dusksortie' },
+  { id: 'shura', name: '폐법당(廢法堂) · Shura Shrine', url: 'https://shurahall.com/' },
+  { id: 'argos', name: 'ARGOS', url: 'https://locationquest.rainmaker8492.workers.dev' },
 ].map(Object.freeze));
 
 /** 비행선 옆면 판(m). */
