@@ -119,7 +119,7 @@ class Ctx:
         """photo-annotations.json 가운데 이 명소의 사진(면을 설계 이름으로 바꿔 돌려준다)."""
         out = []
         for p in self.ann:
-            if p["kind"] in ("not_building", "render"):
+            if p["kind"] in ("not_building", "render") or p.get("missing"):
                 continue
             for s in p["subjects"]:
                 if s["building"].startswith("("):

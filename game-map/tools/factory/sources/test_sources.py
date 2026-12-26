@@ -290,7 +290,7 @@ class RealRegistry(unittest.TestCase):
             if want is not None:
                 self.assertEqual(count.get(gid), want, gid)
         self.assertEqual(set(count), set(groups.EXPECTED))
-        self.assertEqual(sum(count.values()), 65_411)
+        self.assertEqual(sum(count.values()), 65_312)
         for g in self.reg["groups"]:
             if g["use"]:
                 self.assertEqual(len(g["sha256"]), count[g["id"]], g["id"])

@@ -1,5 +1,5 @@
 {
- "note": "사진을 직접 열어 어느 건물의 어느 면인지 적은 목록(2026-12-19). faces: front 정면, left 좌측, right 우측, back 뒤, roof 지붕, entrance 입구, detail:<부위> 특징 부위, wide 원경에 보임, interior 내부.",
+ "note": "사진을 직접 열어 어느 건물의 어느 면인지 적은 목록(2026-12-19). faces: front 정면, left 좌측, right 우측, back 뒤, roof 지붕, entrance 입구, detail:<부위> 특징 부위, wide 원경에 보임, interior 내부. missing: 사진 파일이 없어진 날. 무엇이 찍혔는지는 남기고 근거 사진으로 쓰지 않는다.",
  "photos": [
   {
    "file": ".git/team/jongno-photo/da-0.jpg",
@@ -2079,6 +2079,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/03.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2116,6 +2117,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/04.jpg",
+   "missing": "2026-12-26",
    "kind": "skyline",
    "subjects": [
     {
@@ -2136,6 +2138,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/05.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2172,6 +2175,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/16.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2193,6 +2197,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/18.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2218,6 +2223,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/c2.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2240,6 +2246,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/c3.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2289,6 +2296,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/d2.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2314,6 +2322,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/d6.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2339,6 +2348,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/h0.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2375,6 +2385,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/h1.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2400,6 +2411,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/h6.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2425,6 +2437,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/h7.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2449,6 +2462,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/l01.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2474,6 +2488,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/m0.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2498,6 +2513,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/m1.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2523,6 +2539,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/v101.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {
@@ -2548,6 +2565,7 @@
   },
   {
    "file": ".git/team/namsan-region/refs/v97.jpg",
+   "missing": "2026-12-26",
    "kind": "exterior",
    "subjects": [
     {

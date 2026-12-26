@@ -186,12 +186,12 @@ ABSENT = [
 EXPECTED = {
     "vworld-parcels": 7, "vworld-parcels-archive": 1, "vworld-traffic": 1, "vworld-master": 26,
     "vworld-address": 4, "vworld-planning": 32, "vworld-basic-map": 41, "vworld-1000": 27,
-    "vworld-reference": 3, "school-walls": 1, "team-captures": 1679,
+    "vworld-reference": 3, "school-walls": 1, "team-captures": 1583,
     "vworld": 4, "register-title": 1, "register-basic": 1, "ngii-building": 1, "ngii-sums": 1, "ngii-wall": 4, "ngii-road": 13, "ngii-rail": 5, "ngii-water": 13,
     "ngii-facility": 16, "ngii-land": 6, "ngii-name": 6, "osm": 3, "shops": 1, "entrances": 4, "stops": 3, "lamps": 19, "street-things": 5, "trees": 6, "humps": 5,
     "slopes": 3, "road-marks": 9, "signals": 6, "crossings": 7, "road-face": 4, "bridges": 6, "parking": 1, "paths": 7, "parks": 5, "water": 5, "contour": 2, "dem": 3,
-    "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": 62715, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 8, "culture-spaces": 2, "landmark-evidence": 40, "place-candidates": 123, "photos": 3, "team-photos": 215, "notes": 1, "forest": 13,
-    "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 8, "map-lists": 8, "closeups": 8,
+    "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": 62715, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 8, "culture-spaces": 2, "landmark-evidence": 40, "place-candidates": 123, "photos": 3, "team-photos": 213, "notes": 1, "forest": 13,
+    "floor-reference": 24, "user": 1, "stopped-work": 22, "landmark-canon": 8, "map-lists": 9, "closeups": 8,
     "gwangju-root": 4, "gwangju-public": 184, "gwangju-vworld": 16,
 }
 

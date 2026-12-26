@@ -17,7 +17,7 @@
 | `linking.mjs` | 명소와 건물의 이름·용도·층수·거리를 견준다 | |
 | `instances.mjs` | 규칙을 지난 건물에만 명소 모형을 세운다. 안 맞는 연결이 남으면 종료 코드 1 | `models/<구역>/`, `models/links-<구역>.json` |
 | `photo_inventory.py` | 가진 사진을 모두 찾아 해시·크기를 적는다 | `photos-index.json` |
-| `photo-annotations.json` | 사진을 직접 열어 건물·면·같은 건물 근거(간판·주소·길 모양·옆 건물 가운데 둘)를 적은 것(저장소에 커밋) | |
+| `photo-annotations.json` | 사진을 직접 열어 건물·면·같은 건물 근거(간판·주소·길 모양·옆 건물 가운데 둘)를 적은 것(저장소에 커밋). `missing`은 사진 파일이 없어진 날이고, 그 사진은 근거로 쓰지 않는다 | |
 | `refs.py run --zone <구역>` | 1~7단계를 면마다 차례로 찾고 장부에 적는다 | `searches.jsonl`, `references.json`, `photos/<명소>/` |
 | `review.py apply` | 열어 본 판정(reviews.json: 면·같은 건물 근거·거절 사유)을 장부에 적는다 | `references.json` |
 | `migrate_ids.py` | 명단을 다시 만들어 번호가 바뀐 뒤 장부·사진 폴더·판정의 옛 번호를 새 번호로 옮긴다 | |
