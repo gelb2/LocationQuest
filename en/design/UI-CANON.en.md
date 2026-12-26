@@ -124,6 +124,8 @@ These are the screens participants see while the game is paused, following the u
 
 Use the same colors and flat buttons for the game map's buttons, titles, panels and initial selection dialog. Keep the map artwork and markers as they are ([Map layout](../../game-map/src/chrome.css)). While the game is paused, the map's top bar shows the same links as the site: `경기도 광주시` (Gwangju-si, Gyeonggi-do), `서울시` (Seoul) and `내 코스` (My Courses). The panel's course button appears only when the map was opened from the participant's own personal course. When the game is active, `지도` (Map) in the top bar opens the map of the current city.
 
+Pressing `ARGOS 투입` (Deploy ARGOS) and `출발` (Depart) while the exploration map is still opening puts the loading cover up and starts the chosen battle once the map is open. It builds the starting point without waiting for the surrounding tiles that only exploration shows. If the battle cannot be set up and exploration stays, those tiles are finished behind the cover.
+
 Going back from a battle to the home screen puts the loading cover up at the press and ends the battle behind it. A paused battle and one showing its debrief panel behave the same way. Exploration and the white fade do not appear in between.
 
 Turning on `내 위치` (My location) shows the player's position and the walking route. Pressing it again stops location updates and removes both. If location permission is off, the button turns off and a message asks the player to allow location in the browser settings. If no signal arrives, the map says so once and keeps looking. If the signal is lost after the position is shown, the last position stays. The messages are in four languages. [My location](../../game-map/src/mapped/my-location.js)

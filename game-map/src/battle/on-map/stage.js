@@ -43,12 +43,13 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
     focus.y = ground(x, z);
     return focus;
   }
+  /** `cover` 는 덮어 둔 로딩 막이다. 덮은 동안에는 지도를 그리지 않고 조각과 셰이더를 준비한다. */
   async function to(center, progress, operation, cover) {
     const start = operation ? spots.planned(operation) : spots.site(center);
     const pose = flight.now ? undefined : cameras.state;
     let focus;
     // 나아가는 일이 30초 동안 없으면 멈춘 것으로 보고 끝낸다. 부른 쪽이 막을 걷고 다시 열 단추를 낸다.
-    await haltable(async (beat, until) => {
+    await warmth.behind(cover, () => haltable(async (beat, until) => {
       let reached;
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
       await starts.take(start, heard);
@@ -56,16 +57,16 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       if (flight.now) focus = await landingReady(start, cover, beat);
       else {
         if (!session.prepared) models()?.catch(() => {});
-        await world.prepareBattle(start.at, at => { heard(at); progress(at); }, until);
+        await world.prepareBattle(start.at, at => { heard(at); progress(at); }, until, warmth.covered);
       }
       until.throwIfAborted();
       progress(.66);
-      if (!session.prepared) await warmth.behindCover(start, cover, beat);
+      if (!session.prepared) await warmth.load(start, cover, beat);
       until.throwIfAborted();
       session.prepared.position(start, pose);
       if (operation) session.prepared.deploy(operation);
-      if (!focus) await warmth.staged(beat, until, false);
-    });
+      if (!focus) await warmth.staged(beat, until);
+    }));
     if (focus) await descend(start, focus);
     progress(1);
   }
@@ -80,7 +81,7 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
       try {
         await haltable(async (progress, until) => {
           let reached;
-          await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, true);
+          await world.prepareBattle(start.at, at => { if (at !== reached) { reached = at; progress(); } }, until, warmth.covered);
           performance.mark('전투 출발지 조각 준비');
           // 전투를 만드는 일은 대부분 소리와 모형을 기다린다. 그동안 첫 시야의 조각을 짓는다.
           const early = new AbortController(), stop = () => early.abort();

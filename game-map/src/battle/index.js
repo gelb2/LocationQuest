@@ -259,7 +259,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
     halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
     resortie: (operation, failed) => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation, failed } })),
-    leave: (to, panel) => window.dispatchEvent(new CustomEvent('lq:argos-leave', { detail: { to, ...panel } })),
+    soon: to => window.dispatchEvent(new CustomEvent('lq:argos-leaving', { detail: { to } })), leave: (to, panel) => window.dispatchEvent(new CustomEvent('lq:argos-leave', { detail: { to, ...panel } })),
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;

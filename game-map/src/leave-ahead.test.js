@@ -1,0 +1,76 @@
+// 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Vector3 } from 'three';
+import { returnToExplore } from './battle/on-map/leave.js';
+import { mapFrames } from './world-real/map/frames.js';
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+/** 멈춘 전투. `turns` 에 쌓인 일은 `run()` 할 때 하나씩 돈다. */
+function battle({ broken = 0 } = {}) {
+  const log = [], turns = [], camera = { position: new Vector3(0, 40, 60), aspect: 2 };
+  const session = { now: { point: [0, 0], camera, target: new Vector3(), previewLights() {} } };
+  const world = {
+    film: { warmTarget: () => ({ dispose: () => log.push('놓음') }), render: () => log.push('그림') }, scene: {},
+    async prepareExploreDetails(eye, step) { await step(() => log.push('소품')); if (broken-- > 0) throw new Error('소품을 만들지 못했습니다.'); return []; },
+    async warmExplore(eye, output, step) { await step(() => log.push('셰이더')); },
+  };
+  const prepare = work => new Promise((done, fail) => turns.push(() => { try { done(work()); } catch (error) { fail(error); } }));
+  const back = returnToExplore({ world, prepare, ground: () => 0, places: { space: { topAt: () => 0 } }, explored: () => true }, session, async () => { log.push('보냄'); });
+  return { back, log, session, async run(count = 1) { for (let i = 0; i < count; i++) { turns.shift()?.(); await settle(); } } };
+}
+
+test('결산 판이 떠 있는 동안 준비를 마치면 나가기를 누른 뒤에는 기다리지 않는다', async () => {
+  const { back, log, run } = battle(), steps = [];
+  back.begin(); back.begin();
+  assert.deepEqual([back.readying, back.leaving], [true, false]);
+  await run(4);
+  assert.deepEqual(log, ['소품', '셰이더', '그림', '보냄', '놓음']);
+  await back.stage(part => steps.push(part));
+  assert.deepEqual([steps, log.length, back.readying, back.leaving], [[.66, 1], 5, false, false]);
+});
+
+test('준비하는 도중에 누르면 처음부터 다시 하지 않고 이어받는다', async () => {
+  const { back, log, run } = battle(), steps = [];
+  back.begin();
+  await run(1);
+  const leaving = back.stage(part => steps.push(part));
+  assert.equal(back.leaving, true);
+  await run(3);
+  await leaving;
+  assert.deepEqual([steps, log], [[.66, 1], ['소품', '셰이더', '그림', '보냄', '놓음']]);
+});
+
+test('판을 닫고 이어 싸우면 하던 준비를 멈추고, 다시 나갈 때는 그 자리에서 새로 한다', async () => {
+  const { back, log, run } = battle();
+  back.begin();
+  await run(1);
+  back.drop();
+  assert.equal(back.readying, false);
+  await run(3);
+  assert.deepEqual(log, ['소품', '놓음'], '닫은 뒤에는 더 만들지 않는다');
+  const leaving = back.stage(() => {});
+  await run(4);
+  await leaving;
+  assert.deepEqual(log.slice(2), ['소품', '셰이더', '그림', '보냄', '놓음']);
+});
+
+test('미리 하던 준비가 실패했으면 누를 때 처음부터 한다', async () => {
+  const { back, log, run } = battle({ broken: 1 });
+  back.begin();
+  await run(1);
+  assert.equal(back.readying, false);
+  const leaving = back.stage(() => {});
+  await run(4);
+  await leaving;
+  assert.equal(log.filter(each => each === '그림').length, 1);
+});
+
+test('나가기를 누른 뒤에는 멈춘 전투를 다시 그리지 않는다', () => {
+  const drawn = [], mode = { now: { step() {}, camera: {} }, leaving: false };
+  const frames = mapFrames({ world: { grow: () => true, nextFlightTile() {} }, tiles: {}, cameras: { flying: false }, flight: { now: undefined }, warm: { busy: false }, gate: { mark() {} }, reduced: false, marks: {},
+    light: {}, picture: { draw: now => drawn.push(now) }, mode: () => mode });
+  frames.frame(16); mode.leaving = true; frames.frame(32); frames.frame(48); mode.leaving = false; frames.frame(64);
+  assert.deepEqual(drawn, [16, 64]);
+});

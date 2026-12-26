@@ -31,10 +31,10 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
     until.throwIfAborted();
     const { prepared } = session;
     if (!flight.now) {
-      await world.prepareBattle(start.at, progress, until);
+      await world.prepareBattle(start.at, progress, until, warmth.covered);
       until.throwIfAborted();
       prepared.position(start, cameras.state);
-      await warmth.staged(step, until, false);
+      await warmth.staged(step, until);
       return;
     }
     await landed(until, ids, progress);

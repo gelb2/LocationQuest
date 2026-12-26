@@ -8,7 +8,8 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   const target = new Vector3(), eye = new PerspectiveCamera(53, 1, .8, 9500), back = { eye, target };
   eye.userData.mapAerial = true;
   const { topAt } = places.space;
-  let leaving = false;
+  // `early` 는 결산 판이 떠 전투가 멈춘 동안 미리 하는 준비, `tell` 은 나가기를 누른 단추에 진행을 보이는 함수다.
+  let leaving = false, early, tell;
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
     const { point, camera, target: aim } = session.now;
@@ -26,28 +27,53 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     eye.position.set(target.x + reach * x, target.y + above, target.z + reach * z);
     return back;
   }
+  /** 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. `until` 로 그만두면 하던 몫에서 멈춘다. */
+  async function make(until) {
+    const battle = session.now, output = (view(), world.film.warmTarget());
+    for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
+    eye.lookAt(target);
+    eye.updateMatrixWorld();
+    const step = work => prepare(() => { until.throwIfAborted(); return work(); });
+    const withoutBattle = work => {
+      battle.previewLights(false);
+      try { return work(); }
+      finally { battle.previewLights(true); }
+    };
+    try {
+      const made = await world.prepareExploreDetails(eye.position, step);
+      await withoutBattle(() => world.warmExplore(eye, output, step, explored() ? made : undefined));
+      tell?.(.66);
+      await step(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+      await uploads();
+    } finally { output.dispose(); }
+  }
+  function begin() {
+    if (early || !session.now) return;
+    const halt = new AbortController(), own = early = { halt, done: false, work: make(halt.signal).then(() => { own.done = true; }) };
+    // 누르기 전에 실패했으면 누를 때 처음부터 다시 준비한다.
+    own.work.catch(() => { if (early === own) early = undefined; });
+  }
   return {
     view,
+    /** 나가기를 누르고 준비가 끝나기를 기다리는 중. */
     get leaving() { return leaving; },
-    /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
+    /** 나갈 준비를 하는 중. 누르기 전에 미리 하는 것도 든다. */
+    get readying() { return Boolean(early); },
+    /** 나가기의 결산 판이 떴다. 전투가 멈춰 시점이 그대로이므로 누르기 전에 준비한다. */
+    begin,
+    /** 판을 닫고 전투를 이어 간다. 시점이 달라지므로 하던 준비를 버린다. */
+    drop() {
+      early?.halt.abort(new DOMException('전투를 이어 감', 'AbortError'));
+      early = undefined;
+    },
+    /** 나가기를 눌렀다. 미리 하던 준비가 있으면 이어받는다. */
     async stage(progress) {
-      const battle = session.now, output = (view(), world.film.warmTarget());
-      for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
-      eye.lookAt(target);
-      eye.updateMatrixWorld();
-      const withoutBattle = work => {
-        battle.previewLights(false);
-        try { return work(); }
-        finally { battle.previewLights(true); }
-      };
+      begin();
+      const { work, done } = early;
+      tell = progress;
+      if (done) progress(.66);
       leaving = true;
-      try {
-        const made = await world.prepareExploreDetails(eye.position, prepare);
-        await withoutBattle(() => world.warmExplore(eye, output, prepare, explored() ? made : undefined));
-        progress(.66);
-        await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
-        await uploads();
-      } finally { leaving = false; output.dispose(); }
+      try { await work; } finally { leaving = false; early = tell = undefined; }
       progress(1);
     },
   };

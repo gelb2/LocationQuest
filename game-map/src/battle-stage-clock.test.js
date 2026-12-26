@@ -10,7 +10,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 function mode(stand, log = []) {
   const prepared = { position: () => log.push('자리'), deploy: () => log.push('작전'), view: {} };
   const stage = battleStage({ world: { prepareBattle: stand }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
+    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: (cover, work) => work(), covered: () => false, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
   return { stage, log };
 }
 
@@ -47,4 +47,26 @@ test('같은 값만 되풀이해 알리면 나아간 것으로 치지 않고, �
   await turn();
   for (let i = 0; i < 4; i++) { tell(.3); t.mock.timers.tick(10000); }
   await missed;
+});
+
+test('막을 덮고 투입하면 지도를 그리지 않고 로딩의 몫으로 짓고, 막이 없거나 비행 중이면 그대로 둔다', async () => {
+  const { battleWarmth } = await import('./battle/on-map/warm.js');
+  for (const [cover, now, expected] of [[{}, undefined, true], [undefined, undefined, false], [{}, {}, false]]) {
+    const veils = [], flight = { now };
+    const warmth = battleWarmth({ tiles: {}, session: {}, flight, veil: on => veils.push(on) }), seen = [];
+    await warmth.behind(cover, async () => { seen.push(warmth.starting, warmth.covered()); });
+    assert.deepEqual([seen, veils, warmth.starting], [[expected, expected], expected ? [true, false] : [], false]);
+    await assert.rejects(warmth.behind(cover, async () => { throw new Error('멈춤'); }), /멈춤/);
+    assert.equal(warmth.starting, false, '실패해도 로딩의 몫을 되돌린다');
+  }
+});
+
+test('투입은 미리 짓던 출발지를 이어받을 때부터 막 뒤의 몫으로 짓는다', async () => {
+  const log = [], over = {};
+  const stage = battleStage({ world: { prepareBattle: async (at, progress, until, covered) => { log.push(['조각', covered()]); } }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
+    session: { prepared: { position() {}, deploy() {}, view: {} } }, spots: { planned: () => ({ at: [1, 2] }) }, starts: { async take() { log.push(['이어받음', covering]); } },
+    warmth: { async behind(cover, work) { covering = cover === over; try { return await work(); } finally { covering = false; } }, covered: () => covering, async staged() { log.push(['첫 그림', covering]); } } });
+  let covering = false;
+  await stage.to(undefined, () => {}, {}, over);
+  assert.deepEqual(log, [['이어받음', true], ['조각', true], ['첫 그림', true]]);
 });
