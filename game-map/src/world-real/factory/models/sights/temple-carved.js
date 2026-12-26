@@ -57,10 +57,11 @@ export function threeJewels({ quad, tri }, m, f, y, r, color = '#e3c33f', w = .0
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, x = Math.sin(a) * r * .4, q = y + Math.cos(a) * r * .4; for (let i = 0; i < 10; i++) { const [s, e] = [i, i + 1].map(j => j * 2 * Math.PI / 10); tri(color, flat, m.on(f, x, q, w), at(e, r * .22, x, q), at(s, r * .22, x, q)); } }
 }
 
-/** 마루 끝의 용머리: 벌린 입, 이마, 뒤로 뻗은 뿔과 갈기. f의 바깥쪽을 본다. */
-export function dragon({ quad, tri }, m, f, y, s, hue = '#3a4043') {
-  const p = (u, h, w) => m.on(f, u * s, y + h * s, w * s), t = .16, side = (pts, k) => { for (let i = 2; i < pts.length; i++) tri(hue, paint, p(k * t, ...pts[0]), p(k * t, ...pts[i - 1]), p(k * t, ...pts[i])); };
-  const head = [[0, -.5], [0, .1], [.22, .42], [.3, .2], [.42, .46], [.62, .3], [.74, 0], [.6, -.45]]; for (const k of [-1, 1]) side(head, k);
-  for (let i = 1; i <= head.length; i++) { const [a, b] = [head[i - 1], head[i % head.length]]; quad(p(-t, ...a), p(t, ...a), p(t, ...b), p(-t, ...b), hue, paint); }
-  for (const [a, b] of [[[.66, 0], [1.15, -.28]], [[.58, -.2], [.98, -.55]], [[.4, -.4], [.72, -.8]], [[.2, -.45], [.4, -.86]]]) for (const k of [-.1, .1]) tri(hue, paint, p(k - .035, a[0], a[1] + .1), p(k + .035, a[0], a[1] - .1), p(k, b[0], b[1]));
+/** 마루 끝의 용머리: 뭉툭한 주둥이와 아래턱, 뒤로 부채처럼 두른 갈기, 짧고 굵은 뿔 둘. f의 바깥쪽을 본다. */
+export function dragon({ quad, tri }, m, f, y, s, hue = '#33393c') {
+  const p = (u, h, w) => m.on(f, u * s, y + h * s, w * s), slab = (line, u0, u1) => { for (const k of [u0, u1]) for (let i = 2; i < line.length; i++) tri(hue, paint, p(k, ...line[0]), p(k, ...line[i - 1]), p(k, ...line[i])); line.forEach((a, i) => { const b = line[(i + 1) % line.length]; quad(p(u0, ...a), p(u1, ...a), p(u1, ...b), p(u0, ...b), hue, paint); }); };
+  slab([[0, -.2], [0, .2], [.2, .34], [.52, .26], [.62, -.02], [.4, -.2]], -.21, .21); // 머리
+  slab([[.22, .26], [.24, .52], [.36, .54], [.44, .44], [.42, .22]], -.16, .16); slab([[0, .18], [0, .46], [.1, .48], [.16, .2]], -.14, .14); // 주둥이와 아래턱
+  slab([[0, -.12], [.3, -.1], [.62, -.14], [.7, -.3], [.58, -.36], [.56, -.5], [.4, -.48], [.3, -.6], [.16, -.52], [0, -.56]], -.13, .13); // 갈기
+  for (const k of [-.11, .11]) slab([[.56, .02], [.88, -.1], [.92, -.02], [.62, .16]], k - .04, k + .04); // 뿔
 }
