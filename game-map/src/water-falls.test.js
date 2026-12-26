@@ -117,6 +117,8 @@ test('골짜기를 건너는 개울 면은 가운데도 땅을 따라 내려간�
 
 test('조각 변에서 잘린 강은 이웃 조각의 수면이 낮아도 틈이 없게 커튼을 내린다', () => {
   const data = meeting(9, [{ id: 'river:0', role: 'surface', ring: box(-60, 440, 60, 480), holes: [] }]);
-  const edge = corners(data).filter(([, , z]) => Math.abs(z - 480) < .01);
-  assert.ok(edge.some(([, y]) => y > 4.9) && edge.some(([, y]) => y < 4), `${edge.map(([, y]) => y)}`);
+  const at = far => corners(data).filter(([, , z]) => Math.abs(z - far) < .01).map(([, y]) => y);
+  assert.ok(at(480).every(y => y > 4.9), `${at(480)}`);
+  // 발끝은 이웃 조각 쪽으로 1m 나간다. 곧게 내리면 위에서 볼 때 폭이 없어, 두 조각의 변 사이 실금으로 하늘이 비친다.
+  assert.ok(at(481).length > 0 && at(481).every(y => y < -2.9), `${at(481)}`);
 });

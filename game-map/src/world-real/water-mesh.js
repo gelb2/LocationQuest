@@ -5,7 +5,7 @@ import { boxIndex } from '../mapped/area-index.js';
 import { triangulate } from './geometry.js';
 
 // Past `farthest` from every bank the river of a tile is divided no finer than `open`.
-const farthest = 40, curtain = 8, open = 32, sunk = .3;
+const farthest = 40, curtain = 8, lean = 1, open = 32, sunk = .3;
 
 // 물 면의 꼭짓점과 모서리 표. 조각마다 다시 쓴다. 꼭짓점마다 배열과 글자 열쇠를 만들면 버린 메모리가 1초에 4MB씩 쌓인다.
 const spares = [], bits = new Float64Array(2), words = new Uint32Array(bits.buffer);
@@ -115,9 +115,10 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     for (const [, , , , a, b] of edges(x, z)) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
     return nearest;
   };
-  /** A sheet of the water hangs along a-b from the heights `top` to `foot`, seen from both sides. */
-  function hang(a, b, top, foot) {
-    const flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [p, q, r, s] = [[a, top[0]], [b, top[1]], [a, foot[0]], [b, foot[1]]];
+  /** A sheet of the water hangs along a-b from the heights `top` to `foot`, seen from both sides. The foot stands `out` from the line. */
+  function hang(a, b, top, foot, out = [0, 0]) {
+    const flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), under = point => [point[0] + out[0], point[1] + out[1]];
+    const [p, q, r, s] = [[a, top[0]], [b, top[1]], [under(a), foot[0]], [under(b), foot[1]]];
     for (const [point, y] of [p, r, q, q, r, s, p, q, r, q, s, r]) sheet.push(point[0], -point[1], y, farthest, flow[0], flow[1]);
   }
   /** 긴 변을 `pitch` 이하로 나눈 토막. 제 수면을 따라 굽는 물의 커튼이 면의 끝과 맞는다. 이어지는 강은 면이 곧아 나누지 않는다. */
@@ -194,12 +195,15 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
     // shows no gap under the water's edge.
     // 이어지는 강도 커튼을 내린다. 이웃 조각이 같은 물을 넓은 물로 낮게 놓으면 변에 틈이 남는다.
+    // 커튼의 밑은 조각 밖으로 `lean` 만큼 나간다. 두 조각이 같은 변을 다른 점에서 나누면 실금이 남는데, 곧게 내린 커튼은 위에서 보면 폭이 없어 가리지 못한다.
     if (bounds) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i];
-      if (!bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05)) continue;
+      const side = bounds.findIndex((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05);
+      if (side < 0) continue;
+      const out = [[-lean, 0], [0, -lean], [lean, 0], [0, lean]][side];
       for (const [p, q] of pieces(a, b)) {
         const [ya, yb] = [p, q].map(point => top(point[0], point[1]));
-        hang(p, q, [ya, yb], [ya - curtain, yb - curtain]);
+        hang(p, q, [ya, yb], [ya - curtain, yb - curtain], out);
       }
     }
   }

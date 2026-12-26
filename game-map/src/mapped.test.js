@@ -86,13 +86,14 @@ test('이웃 물 조각은 분할 수가 달라도 같은 높이로 맞물린다
   const right = waterGeometry([shape(10, 20)], 3, [10, 0, 20, 10], level, true);
   for (const geo of [left, right]) {
     const positions = geo.getAttribute('position').array;
+    // 조각 변에는 수면만 있다. 커튼의 발끝은 8m 아래에서 조각 밖으로 1m 나가, 두 조각이 변을 다르게 나눠 생기는 실금을 위에서도 가린다.
+    const foot = geo === left ? 11 : 9;
     let edge = 0, feet = 0;
-    for (let i = 0; i < positions.length; i += 3) if (positions[i] === 10) {
-      // 조각 변에는 수면과, 거기서 곧게 8m 내려가는 커튼의 발끝만 있다.
+    for (let i = 0; i < positions.length; i += 3) {
       const off = positions[i + 2] - (6 - positions[i + 1] * .4);
-      if (Math.abs(off + 8) < .00001) { feet++; continue; }
-      assert.ok(Math.abs(off) < .00001, String(off));
-      edge++;
+      // 남북 변의 커튼 발끝(z = -1, 11)은 이 변의 것이 아니다.
+      if (positions[i] === 10 && -positions[i + 1] >= 0 && -positions[i + 1] <= 10) { assert.ok(Math.abs(off) < .00001, String(off)); edge++; }
+      if (positions[i] === foot && Math.abs(off + 8) < .00001) feet++;
     }
     assert.ok(edge > 3 && feet > 3, `${edge} ${feet}`);
     geo.dispose();
