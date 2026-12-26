@@ -24,6 +24,8 @@ const roofSpan = 20;
 const bands = [13, 11, 9, 7, 4, 0], bandOf = Uint8Array.from({ length: steps }, (_, level) => bands.findIndex(low => level >= low));
 /** 삼각형이 이보다 적은 구간은 방향을 따지지 않는다. 홍대·강남에서 방향을 따지던 구간의 42%이고 덜어 내던 삼각형의 9~11%다. */
 const few = 60;
+/** 한 걸음에 다루는 꼭짓점 수. 달리는 동안 조각을 짓는 일이 한 장의 남은 시간을 넘기지 않게 끊는다. 칸과 방향을 나누는 일이 붙어 앞의 4만과 20만에서 줄였다. */
+const mergeStep = 2.5e4, sortStep = 1e5;
 /** 삼각형의 방향이 드는 칸. */
 function wayOf(position, a, b, c) {
   const ax = position[b] - position[a], ay = position[b + 1] - position[a + 1], az = position[b + 2] - position[a + 2];
@@ -297,7 +299,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
     }
     if (id !== undefined) { owners.push([id, first, vertex - first]); ownerBoxes.push(...box.min.toArray(), ...box.max.toArray()); homes.push(piece.big ? home : groups.length - 1); }
     done += count;
-    if (done > 4e4) { done = 0; yield; }
+    if (done > mergeStep) { done = 0; yield; }
   }
   const n = groups.length, spans = { count: n, start: new Uint32Array(n), first: new Uint32Array(n + 1), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6),
     ownerBoxes: Float32Array.from(ownerBoxes), homes: Uint16Array.from(homes) };
@@ -324,7 +326,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
     if (facing === 'open') turns.low[g] = groups[g].low;
     spans.boxes.set([...box.min.toArray(), ...box.max.toArray()], g * 6);
     done += to - from;
-    if (done > 2e5) { done = 0; yield; }
+    if (done > sortStep) { done = 0; yield; }
   }
   spans.first[n] = vertex;
   if (turns) spans.turns = turns;

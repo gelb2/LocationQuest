@@ -322,3 +322,12 @@ test('묶다가 떠나면 빌린 배열을 모두 풀로 돌려준다', () => {
     assert.ok(meshes[0].geometry.attributes.position.array.length);
   }
 });
+
+test('묶는 일은 꼭짓점 2만 5천 개, 늘어놓는 일은 10만 개마다 끊는다', () => {
+  // 달리는 동안 조각을 지을 때 한 걸음이 길면 그 장이 늦는다. 2026-12-26 아이패드 크기에서 16.7ms를 넘긴 장이 11 → 20이었다.
+  const boxes = Array.from({ length: 6000 }, (_, i) => house('h' + i, i % 40 * 20)), steps = packSteps(boxes);
+  let corners = 0, count = 1;
+  for (const { geometry } of boxes) corners += geometry.index?.count ?? geometry.attributes.position.count;
+  while (!steps.next().done) count++;
+  assert.ok(corners > 2e5 && count >= Math.floor(corners / 2.6e4) + Math.floor(corners / 1.1e5) + 2, `${corners} ${count}`);
+});
