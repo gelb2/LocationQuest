@@ -18,7 +18,7 @@ export function gaeunsaDaeungjeon(lib, options) {
     front: [2.42, 3.45, 3.6, 3.45, 2.42], side: [2.42, 3.04, 3.04, 2.42], base: { h: .3, sink, low: 1.3, out: [2.1, 2.1, 1.8, 2.1], color: '#c2bcb0', cap: '#cfcabf', stairs: [{ at: 0, u: 0, width: 4.7, deep: .42 }] },
     post: { tall: 3.5, r: .24, stone: .14, crown, verse: [.3, 3.1] }, tie: .92, bracket: { steps: 4, step: .42, rise: .16, between: [1, 2, 2], arm: [.28, .4], tongue: .08, motif: ['#8a5530', '#c0853a'] },
     roof: { kind: 'paljak', out: 3.55, rise: 4.05, drop: .05, ridge: 7.3, hip: .4, curl: .72, crestTall: .62, saddle: .82, rafter: .36, tile: '#5a5e63', crest: '#45494d', gable: { color: '#6a2c27' }, belly: true },
-    doors: [[door(2), door(4), door(4)], board([.3, 1.7], [1.85, 3.38]), board([.3, 1.7], [1.85, 3.38])],
+    doors: [[door(2), door(4), door(4), door(4), door(2)], board([.3, 1.7], [1.85, 3.38]), board([.3, 1.7], [1.85, 3.38])],
     sign: { text: '殿雄大', y: 5.15, w: 2.02, width: 2.86, height: .84, lean: .3, size: .74, pitch: .14, thick: .19, edge: .13, frame: '#8a3f34', board: '#191512', ink: '#e8b85a' }, color: gaeun,
   });
   if (fine) { const at = brush(m); for (const x of [-1.8, 1.8]) dragon(at, m, face(x, W + .3, 0, 1), 4.62, .85, '#b9a89a'); at.flush(); }

@@ -2,7 +2,7 @@
 // 진관사의 전각 여덟. 전각마다 정면 사진에서 카메라와 함께 칸 너비, 기둥과 처마와 용마루 높이를 재어 옮겼다.
 import { Mason, face } from '../mason.js';
 import { ball, spun, turned } from './round-parts.js';
-import { threeJewels } from './temple-carved.js';
+import { hoop, threeJewels } from './temple-carved.js';
 import { hall } from './temple-hall.js';
 
 const none = { eaves: null }, paint = { rough: .7, metal: 0 };
@@ -28,7 +28,7 @@ export function jinkwansaDaeungjeon(lib, options) {
   hall(m, {
     front: [2.43, 2.43, 2.43, 2.43, 2.43], side: [2.33, 2.33, 2.33], base: { h: .61, sink, low: 1.8, out: [1.5, 1.93, 1.5, 1.93], color: '#b8a48c', cap: '#b5b0a5', stairs: [{ at: 0, u: 0, width: 1.9, deep: .25 }] },
     post: { tall: 3.36, r: .19, stone: .3, crown: [[.26, '#2f9a83'], [.06, '#c9774a']], verse: [.4, 3.02] }, tie: .62, bracket: { steps: 3, step: .36, rise: .323, between: [1, 1, 1], arm: [.3, .42], tongue: .08, motif },
-    roof: { kind: 'paljak', out: 2.62, rise: 2.72, drop: .67, ridge: 5.95, hip: .41, curl: .78, crestTall: .55, saddle: .43, rafter: .36, tile: '#456b8c', crest: '#3d566c', gable: { color: '#7d322d', emblem: threeJewels, r: .5, at: .4 } },
+    roof: { kind: 'paljak', out: 2.62, rise: 2.72, drop: .67, ridge: 5.95, hip: .41, curl: .78, crestTall: .55, saddle: .43, rafter: .36, tile: '#456b8c', crest: '#3d566c', gable: { color: '#7d322d' } },
     doors: [doors(2, .38), [doors(2, .75), wall, wall], { type: 'panels', rows: [{ y: [.2, 1.5], hue: '#b98a72', frame: '#7d3b33' }, { y: [1.62, 3.2], hue: '#b98a72', frame: '#7d3b33' }] }, [wall, wall, doors(2, .75)]],
     sign: { text: '殿雄大', y: 4.89, w: 1.05, width: 1.86, height: .72, lean: .36, size: .46, pitch: .24, thick: .15, edge: .12, frame: '#7c3a2c', board: '#17181a', ink: '#e6ad2c' },
     color: { ...jinkwan, lowPanel: '#a8627b', lowTall: .17 },
@@ -45,7 +45,7 @@ export function jinkwansaMyeongbujeon(lib, options) {
   hall(m, {
     front: [2.76, 3.72, 2.76], side: [2.84, 2.84], base: { h: .72, sink: .8, low: 1.6, out: [1.8, 1.18, 1.3, 1.18], color: '#b5a48c', cap: '#c3bcae', stairs: [{ at: 0, u: 0, width: 3, deep: .27 }] },
     post: { tall: 3, r: .19, stone: .26, crown, verse: [.2, 2.5] }, tie: .55, bracket: { steps: 3, step: .33, rise: .343, between: [1, 2, 1], arm: [.28, .4], tongue: .075, motif },
-    roof: { kind: 'paljak', out: 2.65, rise: 1.75, drop: .6, ridge: 4.1, hip: .45, curl: .55, crestTall: .42, saddle: .33, rafter: .35, tile: '#2f7285', crest: '#38545c', gable: { color: '#6d2c2a', emblem: threeJewels, r: .42, at: .42 } },
+    roof: { kind: 'paljak', out: 2.65, rise: 1.75, drop: .6, ridge: 4.1, hip: .45, curl: .55, crestTall: .42, saddle: .33, rafter: .35, tile: '#2f7285', crest: '#38545c', gable: { color: '#6d2c2a', emblem: (at, mm, f, y, r) => hoop(at, mm, f, y, r, .09, '#3a4f9c', '#8f7a3e'), r: .42, at: .42 } },
     doors: [[doors(3), doors(4), doors(3)], brown, brown],
     sign: { text: '殿府冥', y: 4.54, w: .8, width: 1.3, height: .5, lean: .36, size: .34, pitch: .2, thick: .14, edge: .1, frame: '#8a4636', board: '#1b1816', ink: '#e2a833' },
     color: { ...jinkwan, surround: [[.07, '#c06a7a'], [.05, '#6b78b8']], lowPanel: '#a8627b', lowMotif: ['#d9b6c0', '#7d3b4f'], lowTall: .2, door: '#2f8f7c' },
@@ -139,7 +139,7 @@ export function jinkwansaJeokmukdang(lib, options) {
   hall(m, {
     front: [3.77, 3.7, 3.77], side: [3.3, 3.3], base: { h: .45, sink: .3, low: 1.5, tiers: 2, tread: .5, out: [.9, .7, .6, .7], color: '#8f9290', cap: '#a2a5a2' },
     post: { tall: 2.8, r: .19, stone: .2, crown: [[.12, '#e0a07c'], [.34, '#3a8a5f'], [.08, '#c9774a']] }, tie: .45, bracket: { steps: 1, step: .42, rise: .12, between: [0, 0], arm: [.4, .4], tongue: .08 },
-    roof: { kind: 'paljak', out: 1.95, rise: 2.35, drop: .5, ridge: 5.05, hip: .4, curl: .55, crestTall: .52, saddle: .4, rafter: .36, tile: '#63686c', gable: { color: '#7a2a28', emblem: (at, mm, f, y, r) => threeJewels(at, mm, f, y, r, '#e9e6dc'), r: .56, at: .36 } },
+    roof: { kind: 'paljak', out: 1.95, rise: 2.35, drop: .5, ridge: 5.05, hip: .4, curl: .55, crestTall: .52, saddle: .4, rafter: .36, tile: '#63686c', gable: { color: '#7a2a28', emblem: (at, mm, f, y, r) => threeJewels(at, mm, f, y, r, '#e9e6dc', .06, '#3f8a72'), r: .56, at: .36 } },
     doors: [[bay, bay, { type: 'panels', rows: [{ y: [.14, 2.06], hue: skin }, top] }], wall, wall],
     sign: { text: '堂默寂', y: 3.6, w: .5, width: 1.16, height: .36, lean: .2, size: .3, pitch: .22, thick: .15, edge: .06, frame: '#6d2422', board: '#1a1718', ink: '#e8e2c8' },
     color: { ...jinkwan, green: '#2f7a50', beam: '#3a8458', rafter: '#3f8a5a', rafterEnd: '#c98a68', soffit: '#2c5a40', eave: '#2a4a38', board: '#5e2220', post: '#6a201f' },

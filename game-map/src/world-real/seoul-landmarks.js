@@ -54,6 +54,9 @@ const localPoint = ({ anchor: [ox, oz] }) => (lon, lat) => {
   return [e - 210240 - ox, 551040 - n - oz];
 };
 
+/** 설정이 이름한 전용 모형을 받아 둔 건물인가. */
+const hasOwnModel = item => !!partsHash(item.settings) && !item.modelMissing;
+
 export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
   const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
@@ -99,7 +102,10 @@ export function seoulPlans(data, ground) {
     if (kind === stadiumKind) return stadiumPlan(plan, data.structures.buildings);
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
-      return temple && { ...temple, shells: bongeunsaShells(temple, data.structures.buildings) };
+      if (!temple) return temple;
+      const shells = bongeunsaShells(temple, data.structures.buildings);
+      // 설정이 전용 모형을 이름한 전각은 그 모형만 선다. 겹친 다른 기록은 계속 가린다.
+      return { ...temple, shells, modelled: shells.some(hasOwnModel) };
     }
     if (kind === civicKind && ['평화시장', '동대문종합시장', '광장시장'].includes(name)) return marketPlan(civicPlan(plan, data.structures.buildings), local, ground);
     if (kind === civicKind || kind === hongdaeGateKind) return civicPlan(plan, data.structures.buildings);
@@ -123,7 +129,7 @@ export function seoulPlans(data, ground) {
       if (own) {
         const frame = frameOf(own.ring), [ux, uz] = frame.u, end = side => ground(frame.x + ux * frame.long * side, frame.z + uz * frame.long * side);
         // 설정이 전용 모형을 이름한 건물은 그 모형이 선다. 여기서는 촬영 지점의 자리만 준다. 그 모형을 못 받았으면 여기 모형이 선다.
-        Object.assign(plan, { modelled: !!partsHash(own.settings) && !own.modelMissing, point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
+        Object.assign(plan, { modelled: hasOwnModel(own), point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
       }
     }
     if (summitKinds.includes(kind)) return summitPlan(plan, data, ground, cable.map(([lon, lat]) => local(lon, lat)));
@@ -137,7 +143,7 @@ export function standsIn(plans, buildings) {
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
   const under = ({ kind, name, point: [x, z], shells, removed, modelled }) => {
-    if (modelled) return [];
+    if (modelled) return (shells ?? []).filter(item => !hasOwnModel(item)).map(item => item.id);
     if (kind === samseongKind || kind === '케이블카' || jongnoKinds.includes(kind)) return removed ?? [];
     if (shells) return shells.map(item => item.id);
     if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
@@ -349,6 +355,7 @@ export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   const local = localPoint(manifest);
   for (const plan of plans) {
     const { kind } = plan, first = group.children.length;
+    if (plan.modelled) continue;
     if (kind === civicKind || kind === hongdaeGateKind) yield* gangnamBuildingSteps(group, [plan], ground, local, material);
     else if (kind === '디디피') assembleDdp(group, plan, ground, material);
     else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);

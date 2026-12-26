@@ -51,10 +51,16 @@ export function carved(m, { quad, box }, f, u0, u1, floor, head, kind, c) {
 }
 
 /** 조계종의 삼보륜: 금빛 고리 안의 점 셋. */
-export function threeJewels({ quad, tri }, m, f, y, r, color = '#e3c33f', w = .06) {
+export function threeJewels({ quad, tri }, m, f, y, r, color = '#e3c33f', w = .06, ring = color) {
   const n = 24, flat = { rough: .6, metal: .1 }, at = (a, q, x0 = 0, y0 = y) => m.on(f, x0 + Math.sin(a) * q, y0 + Math.cos(a) * q, w);
-  for (let i = 0; i < n; i++) { const [a, b] = [i, i + 1].map(k => k * 2 * Math.PI / n); quad(at(b, r * .82), at(a, r * .82), at(a, r), at(b, r), color, flat); }
+  for (let i = 0; i < n; i++) { const [a, b] = [i, i + 1].map(k => k * 2 * Math.PI / n); quad(at(b, r * .82), at(a, r * .82), at(a, r), at(b, r), ring, flat); }
   for (let k = 0; k < 3; k++) { const a = k * 2 * Math.PI / 3, x = Math.sin(a) * r * .4, q = y + Math.cos(a) * r * .4; for (let i = 0; i < 10; i++) { const [s, e] = [i, i + 1].map(j => j * 2 * Math.PI / 10); tri(color, flat, m.on(f, x, q, w), at(e, r * .22, x, q), at(s, r * .22, x, q)); } }
+}
+
+/** 둥근 고리. 안쪽 무늬가 사진에서 읽히지 않는 합각에 쓴다. fill을 주면 안을 그 색으로 메운다. */
+export function hoop({ quad, tri }, m, f, y, r, thick, color, fill, w = .06) {
+  const n = 24, flat = { rough: .6, metal: .1 }, at = (i, q) => m.on(f, Math.sin(i * 2 * Math.PI / n) * q, y + Math.cos(i * 2 * Math.PI / n) * q, w);
+  for (let i = 0; i < n; i++) { quad(at(i + 1, r - thick), at(i, r - thick), at(i, r), at(i + 1, r), color, flat); if (fill) tri(fill, flat, m.on(f, 0, y, w), at(i + 1, r - thick), at(i, r - thick)); }
 }
 
 /** 마루 끝의 용머리: 뭉툭한 주둥이와 아래턱, 뒤로 부채처럼 두른 갈기, 짧고 굵은 뿔 둘. f의 바깥쪽을 본다. */
