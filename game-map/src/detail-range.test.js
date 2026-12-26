@@ -5,6 +5,7 @@ import { makeDetailRange, squareSteps } from './world-real/detail-range.js';
 import { crowd } from './world-real/scenery.js';
 import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
+import { steps } from './world-real/part-spans.js';
 import { drain } from './world-real/steps.js';
 
 test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼는 첫 갱신에서 이어 쓴다', () => {
@@ -198,5 +199,33 @@ test('칸으로 나눈 메시는 원래 메시의 이름, 그림자, 그리는 �
     const world = new THREE.Group().add(mesh);
     makeDetailRange(world, { packed });
     assert.ok(world.children.every(({ renderOrder }) => renderOrder === 1));
+  }
+});
+
+test('터치 기기의 작은 칸은 데스크톱의 큰 칸이 켜질 때 함께 켜진다', () => {
+  // 동서로 640m 늘어선 간판. 칸을 재는 상자가 작으면 320m 바로 너머의 간판이 터치 기기에서만 먼저 꺼진다.
+  const signs = () => {
+    const at = [];
+    for (let x = -640; x < 640; x += 5) for (let z = -90; z < 90; z += 30) at.push(x, 3, z, x + 1, 3, z, x, 4, z);
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3)), new THREE.MeshStandardMaterial());
+    return Object.assign(mesh, { name: 'Shop signs' });
+  };
+  const shown = (packed, x, tank) => {
+    const world = new THREE.Group().add(signs()), range = makeDetailRange(world, { packed }), camera = new THREE.PerspectiveCamera();
+    camera.position.set(x, 40, 0);
+    range.update(camera, new THREE.Vector3(), tank ? camera.position.clone() : undefined, 0);
+    const found = new Set();
+    for (const { geometry, visible } of world.children) {
+      const { spans } = geometry.userData, { array } = geometry.index, take = (from, to) => { for (let i = from; i < to; i++) found.add(array[i]); };
+      if (!visible) continue;
+      if (!spans) take(0, array.length);
+      else for (let i = 0; i < spans.count; i++) if (!spans.asleep[i]) take(spans.start[i], spans.start[i] + spans.sizes[i * steps]);
+    }
+    return [...found].sort((a, b) => a - b);
+  };
+  for (const tank of [false, true]) for (const x of [-500, -37, 0, 61, 333]) {
+    const touch = shown(true, x, tank), desktop = shown(false, x, tank);
+    assert.ok(desktop.length > 0 && desktop.length < 640 / 5 * 2 * 6 * 3);
+    assert.deepEqual(touch, desktop, `눈 ${x} 전투 ${tank}`);
   }
 });

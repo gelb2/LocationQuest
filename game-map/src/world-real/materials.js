@@ -29,7 +29,9 @@ const material=options=>new THREE.MeshStandardMaterial(options);
 /** 길에 칠한 줄. 터치 기기는 표본이 하나라 한 화소보다 가는 줄을 한 화소 굵기로 지킨다. */
 const thinPaint = options => { const paint = material({ side: THREE.DoubleSide, ...painted, ...options }); return touch ? keepThin(paint, 'strips') : paint; };
 /** A painted roof: seams between the coats, worn patches down to the concrete and dark stains where rain stands. */
-function flatRoof(surface, detail) {
+export function flatRoof(surface, detail) {
+  // 한 면만 있는 재질은 그림자를 그릴 때 뒷면만 쓰인다. 위를 보는 지붕은 해 쪽에서 통째로 빠져, 그림자가 건물 깊이만큼 짧아진다.
+  surface.shadowSide = THREE.FrontSide;
   surface.userData.extraTextures = [detail];
   surface.defines = { USE_UV: '' };
   surface.onBeforeCompile = shader => {
