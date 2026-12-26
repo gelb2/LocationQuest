@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { measureEffects } from './sound.mjs';
 import { waitForFlight } from './argos-loop.mjs';
+import { leaveBattle } from '../leave-battle.mjs';
 
 // 2호선 당산역. 승강장이 차도 위를 지나간다(지도 조각 -20_2).
 const station = [126.90264, 37.53484], tile = '-20_2';
@@ -118,15 +119,6 @@ async function comeBack({ page, start, record, capture }) {
     await page.locator('.argos-operation[open] [data-go]:enabled').click();
     await page.waitForFunction(() => document.body.hasAttribute('data-battle') && window.__battle?.field.ready, null, { timeout: 90000 });
   };
-  // 나가기는 멈춤 화면에 있고, 서울은 결산 판에서 한 번 더 고른다. 화면이 바뀐 뒤 0.35초 안의 누름은 받지 않는다.
-  const leave = async () => {
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(400);
-    await page.locator('#battle-command [data-exit=explore]').click();
-    await page.waitForTimeout(400);
-    await page.locator('#battle-debrief[data-modal] .debrief-go').click();
-    await page.waitForFunction(() => !document.body.hasAttribute('data-battle') && !document.querySelector('[aria-busy=true]:is(#mode-switch, [data-exit], .debrief-go)'), null, { timeout: 60000 });
-  };
   const now = () => page.evaluate(() => ({ battle: document.body.hasAttribute('data-battle'), address: new URLSearchParams(location.search).has('battle'),
     clock: window.__battle?.field.clock, entries: history.length }));
   const fight = async seconds => {
@@ -141,7 +133,7 @@ async function comeBack({ page, start, record, capture }) {
   await page.evaluate(() => { window.firstBattle = window.__battle; });
   const first = await fight(8);
   record('첫 투입', first);
-  await leave();
+  await leaveBattle(page);
   const out = { ...await now(), queue: await page.evaluate(() => window.__battle.field.queue.length) };
   record('전투에서 나옴', out);
   await page.goBack({ waitUntil: 'commit' });
