@@ -84,7 +84,7 @@ export function makeObjectReflections(data, pixelRatio, replaced) {
   return {
     mesh,
     tick(time, camera) {
-      mesh.visible = camera.isPerspectiveCamera;
+      mesh.visible = camera.isPerspectiveCamera && !camera.userData.mapHigh;
       uniforms.time.value = time;
     },
     light(profile) {

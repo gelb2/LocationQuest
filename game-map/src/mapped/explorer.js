@@ -19,6 +19,7 @@ import { lostTilesNotice } from './lost-tiles.js';
 import { movingCover } from './moving-cover.js';
 import { mapOpening } from './opening/index.js';
 import { nextStep } from './next-step.js';
+import { buttonStep } from '../world-real/camera/explore-zoom.js';
 import { regionFor } from './regions.js';
 import { cityFor } from './city.js';
 import { showCredit } from './credits.js';
@@ -309,7 +310,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     flatSoon = false;
     modes.look(button.dataset.mode);
   });
-  for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(1.2), 'zoom-out': map => map.zoom(1 / 1.2), reset: map => map.reset(), 'close-view': map => map.detailView() }))
+  for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(buttonStep), 'zoom-out': map => map.zoom(1 / buttonStep), reset: map => map.reset(), 'close-view': map => map.detailView() }))
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });
 
   if (boot) {

@@ -1,5 +1,5 @@
 // 정본: [시각과 빛](../../../../design/LIGHTING-EFFECTS-CANON.md#네-가지-시각의-빛)
-import { balanceMapDusk, regionLight, sunLight } from '../../lighting.js';
+import { balanceMapDusk, mix, regionLight, sunLight } from '../../lighting.js';
 import { dayTimeOf } from '../../sun-path.js';
 import { lightShot, sunReach } from '../director.js';
 import { flightLight, landingLight } from '../flight-light.js';
@@ -12,6 +12,8 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
   let time = start;
   // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
   let flowing = false, movedAt = 0, sunny = 1, sunnyNext = 1, lookedAt = -Infinity, easedAt = 0;
+  // 골목에서 물러나 위에서 보는 모습으로 바뀌는 동안 떠나온 빛.
+  let street;
   /** 모드가 얹은 장면의 빛. 해는 서울 하늘의 자리에 둔다. */
   const above = () => typeof time === 'object' ? sunLight(time) : regionLight(time);
   const balanced = profile => { balanceMapDusk(profile); return profile; };
@@ -26,13 +28,18 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
   function profileOf(camera, target, moving) {
     const { flying, descent, session, places } = seen;
     if (flying) return descent ? landingLight(flightLight(time), descent.landed(), descent.part) : flightLight(time);
-    if (camera.userData.mapAerial) return sunLight(time, { above: true });
+    if (camera.userData.mapAerial) {
+      const high = sunLight(time, { above: true }), { mapShare: share } = camera.userData;
+      // 하늘을 비추는 그림은 다 바뀐 다음 한 번 그린다.
+      return street && share < 1 ? { ...mix(street, high, share), key: street.key } : high;
+    }
     if (session) return above();
     if (camera.isPerspectiveCamera) return lightShot(places.space, time, camera.position.toArray(), target.toArray(), places.close?.sun, moving ? easedReach : undefined);
     return typeof time === 'object' ? sunLight(time, { above: true }) : regionLight(time, { above: true });
   }
   function relight(moving = false) {
     const { flying, session, cameras, places, boards } = seen, { camera, target } = flying ?? session ?? cameras;
+    if (!moving) street = undefined;
     if (!moving && !flying && !session) world.keepClear(places.close && camera.isPerspectiveCamera ? camera.position : undefined, target);
     const profile = profileOf(camera, target, moving);
     if (!flying) balanceMapDusk(profile);
@@ -54,6 +61,13 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
     get time() { return time; },
     get flowing() { return flowing; },
     above, relight,
+    /** 골목에서 본 빛을 위에서 보는 빛으로 옮긴다. `share` 가 1 이면 다 옮겼다. */
+    rise(share) {
+      const { cameras: { camera, target }, places } = seen;
+      if (!share) street ??= lightShot(places.space, time, camera.position.toArray(), target.toArray(), places.close?.sun, () => sunny);
+      relight(share < 1);
+      gate.mark();
+    },
     /** 하늘에서 내려앉은 자리의 빛. 탐색은 위에서 보는 빛, 모드는 제 장면의 빛이다. */
     landed: { explore: () => balanced(sunLight(time, { above: true })), session: () => balanced(above()) },
     set(next) { time = next; relight(); gate.mark(); },

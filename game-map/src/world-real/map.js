@@ -14,6 +14,7 @@ import { closePlanWorker } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { letLostGo, sceneLifetime, shortPasses, solidContext, useFirstVertex } from '../webgl-resources.js';
+import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
@@ -77,7 +78,7 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
   const at = places.modelAt(spot) ?? spot?.point;
   const center = tiles.recovery ? tiles.at : at;
   const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
-  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)), !tiles.battle && !tiles.board);
+  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close || Math.hypot(...kept.offset) < detailReach : Boolean(spot)), !tiles.battle && !tiles.board);
   // The places' heights come from the tiles now that the ground under them has arrived.
   heights.set(data.places.landmarks);
   performance.mark('첫 조각 준비');
@@ -116,6 +117,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
       narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles), board: world.board, azimuth: view.has('azimuth') ? Number(view.get('azimuth')) : undefined,
       roofAt: places.space.topAt, shot: places.shot, changed() { gate.mark(); sample.reset(); },
+      rising(share) { light.rise(share); places.leave(cameras.target); },
     });
     lifetime.defer(cameras.dispose);
     const loadingQueue = preparationQueue(flightLoading), exploringQueue = preparationQueue(flightWork, undefined, undefined, .25), playingQueue = preparationQueue(flightWork);

@@ -161,7 +161,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
       lastUpdate = now;
       if (held) return;
       if (!current) {
-        if (now < waitUntil || !camera.isPerspectiveCamera || !pageActive()) return;
+        if (now < waitUntil || !camera.isPerspectiveCamera || camera.userData.mapHigh || !pageActive()) return;
         if (!launch(camera, now)) return;
       }
       const { flight } = current, before = flight.run;
@@ -169,7 +169,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, provider = '
       if (now - lastLook > lookMs) {
         lastLook = now;
         // 돌아가는 길에서는 지금 카메라 앞으로 다음 선을 다시 잡는다. 바로 앞을 지나는 동안에는 그대로 둔다.
-        const near = camera.isPerspectiveCamera;
+        const near = camera.isPerspectiveCamera && !camera.userData.mapHigh;
         if (near) lookFrom(camera);
         flight.goalY = Math.max(aimAgain(flight, near ? from : null, reachAt, floors[current.kind], trailing[current.kind]), heightAt(flight.range, false));
       }

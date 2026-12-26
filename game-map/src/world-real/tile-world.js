@@ -1473,22 +1473,22 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
         // and the far ground fills every place before the end where no tile stands. Touch devices build tiles only part of the way there.
         if (missing) farSeen = seconds;
-        const shown = farShown({ far, above, missing, battle: battleView, since: seconds - farSeen }), drawn = shown && above ? longest : end;
+        const shown = farShown({ far, above, missing, battle: battleView, since: seconds - farSeen }), drawn = shown && above ? longest : end, onGround = !above || camera.userData.mapShare !== undefined;
         reach.aim(target, drawn);
-        film.reach(camera.userData.mapAerial && far ? far.reach : end);
-        // On the ground the ridges past the end stand above the haze as they do in a photograph.
+        film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
+        // On the ground the ridges past the end stand above the haze as they do in a photograph. While the look from the ground turns into the look from above (mapShare) both are drawn.
         if (far === undefined) fetchFar();
         else if (farLoads.due) {
           if (far) farLoads.mend().then(whole => { if (whole && !closed) fetchFar(); });
           else fetchFar();
         }
-        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: Boolean(battleView) });
+        far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, battle: Boolean(battleView) });
         han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
           landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);
         }
-        film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
+        film.far(shown && above ? far.reach : 0, onGround && far ? far.ridgeReach : 0);
       }
       each(tile => {
         const local = tile.camera(camera), [ox, oz] = tile.offset;
@@ -1500,7 +1500,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (battleView) props.update(battleView.steady, battleView.tank, true);
       else props.update(camera);
       roofs.update(camera, battleView?.tank ?? gaze.eye());
-      const rooftops = camera.isPerspectiveCamera && roofs.centre;
+      const rooftops = camera.isPerspectiveCamera && roofs.centre?.x !== Infinity && roofs.centre;
       skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
       sky.follow(camera);
       film.settle(ground(target.x, target.z), seconds);
