@@ -50,7 +50,7 @@ Development began on December 2, 2026. A new mode and optimization are in progre
 
 The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D map seen at an angle from above Seoul City Hall. The camera drifts back and forth once every five minutes over Seoul Plaza, City Hall, Deoksugung Palace, and Sejong-daero in sunset light.
 
-<img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul at sunset" width="860">
+<img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul City Hall and Deoksugung Palace at sunset" width="860">
 
 - `서울 탐색`: moves the camera down toward the ground and opens the Seoul 3D map.
 - `ARGOS 투입`: opens the operation map over the home screen.

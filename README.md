@@ -50,7 +50,7 @@
 
 [첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 서울시청 앞을 비스듬히 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 5분에 한 번 천천히 오가며 서울광장과 시청, 덕수궁, 세종대로를 노을빛 속에 비춘다.
 
-<img src="records/screens-20261224/home.jpg" alt="노을빛 서울 상공 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
+<img src="records/screens-20261224/home.jpg" alt="노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
 
 - `서울 탐색`: 카메라가 땅 가까이 내려가며 서울 3D 지도를 연다.
 - `ARGOS 투입`: 첫 화면 위에 작전 지도를 연다.
