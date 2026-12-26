@@ -20,6 +20,10 @@ const ways = 12, turned = ways + 2, sloping = ways, below = ways + 1, compass = 
 const turnFrom = 60;
 /** 옥상 난간벽의 안쪽은 눈이 지붕보다 높으면 지붕 너머로 보인다. 건물의 폭을 이만큼으로 보고 그 띠가 1화소보다 얇을 때만 등진 벽을 뺀다(m). */
 const roofSpan = 20;
+/** 방향을 나눈 구간은 넓은 삼각형부터 여섯 층으로 담고, 층 안에서 방향별로 모은다. 층의 첫 단계다. 앞에서부터 자르면 어느 단계에서나 모든 방향이 남는다. */
+const bands = [13, 11, 9, 7, 4, 0], bandOf = Uint8Array.from({ length: steps }, (_, level) => bands.findIndex(low => level >= low));
+/** 삼각형이 이보다 적은 구간은 방향을 따지지 않는다. 홍대·강남에서 방향을 따지던 구간의 42%이고 덜어 내던 삼각형의 9~11%다. */
+const few = 60;
 /** 삼각형의 방향이 드는 칸. */
 function wayOf(position, a, b, c) {
   const ax = position[b] - position[a], ay = position[b + 1] - position[a + 1], az = position[b + 2] - position[a + 2];
@@ -297,27 +301,25 @@ function* packedSteps(meshes, wide, facing, borrow) {
   }
   const n = groups.length, spans = { count: n, start: new Uint32Array(n), first: new Uint32Array(n + 1), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6),
     ownerBoxes: Float32Array.from(ownerBoxes), homes: Uint16Array.from(homes) };
-  // 바라보는 쪽이 먼저고 그 안에서 넓은 것이 먼저다. 쪽을 나누지 않으면 칸은 하나다.
-  const sides = facing ? turned : 1, tally = new Uint32Array(sides * steps), next = new Uint32Array(sides * steps), turns = facing && { low: new Float32Array(n).fill(Infinity), start: new Uint32Array(n * sides), sizes: new Uint32Array(n * sides * steps) };
+  // 넓은 것이 먼저다. 방향을 나누면 층(`bands`)이 먼저고 그 안에서 방향 차례다.
+  const slots = facing ? bands.length * turned : steps, tally = new Uint32Array(slots), next = new Uint32Array(slots), turns = facing && { low: new Float32Array(n).fill(Infinity), start: new Uint32Array(n * slots), sizes: new Uint32Array(n * slots) };
   const lane = facing ? room('lane', Uint8Array, corners / 3) : undefined;
   for (const [g, { from, to, first, box }] of groups.entries()) {
     tally.fill(0);
     for (let t = from / 3; t < to / 3; t++) {
-      if (lane) lane[t] = wayOf(position, loose[t * 3] * 3, loose[t * 3 + 1] * 3, loose[t * 3 + 2] * 3);
-      tally[(lane ? lane[t] * steps : 0) + kept[t]]++;
+      if (lane) lane[t] = bandOf[kept[t]] * turned + wayOf(position, loose[t * 3] * 3, loose[t * 3 + 1] * 3, loose[t * 3 + 2] * 3);
+      tally[lane ? lane[t] : steps - 1 - kept[t]]++;
     }
-    for (let side = 0, begin = from; side < sides; side++) {
-      let sum = 0;
-      for (let level = steps - 1; level >= 0; level--) {
-        const at = side * steps + level;
-        next[at] = begin + sum; sum += tally[at] * 3;
-        spans.sizes[g * steps + level] += sum;
-        if (turns) turns.sizes[(g * sides + side) * steps + level] = sum;
-      }
-      if (turns) turns.start[g * sides + side] = begin;
-      begin += sum;
+    let begin = from;
+    for (let slot = 0; slot < slots; slot++) {
+      const count = tally[slot] * 3;
+      next[slot] = begin;
+      if (turns) { turns.start[g * slots + slot] = begin; turns.sizes[g * slots + slot] = count; }
+      begin += count;
+      if (!turns) spans.sizes[g * steps + steps - 1 - slot] = begin - from;
+      else if (slot % turned === turned - 1) { const band = (slot - turned + 1) / turned; for (let level = bands[band]; level < (bands[band - 1] ?? steps); level++) spans.sizes[g * steps + level] = begin - from; }
     }
-    for (let t = from / 3; t < to / 3; t++) { const slot = (lane ? lane[t] * steps : 0) + kept[t], at = next[slot]; next[slot] += 3; sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2]; }
+    for (let t = from / 3; t < to / 3; t++) { const slot = lane ? lane[t] : steps - 1 - kept[t], at = next[slot]; next[slot] += 3; sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2]; }
     spans.start[g] = from; spans.first[g] = first;
     if (facing === 'open') turns.low[g] = groups[g].low;
     spans.boxes.set([...box.min.toArray(), ...box.max.toArray()], g * 6);
@@ -460,14 +462,15 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     }
     if (spans.rough && spans.rough.far !== (pixels > 0 && camera.isPerspectiveCamera && spans.rough.error * scale < away)) continue;
     const level = spans.whole ? 0 : levelFor(pixels * away / scale);
-    if (spans.turns && camera.isPerspectiveCamera && away >= turnFrom && (ey - spans.turns.low[i]) * roofSpan * scale < away * away) {
-      const { turns } = spans;
+    const count = sizes[i * steps + level], { turns } = spans;
+    if (turns && count >= few * 3 && camera.isPerspectiveCamera && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
       // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
       for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
-      for (let w = 0; w < turned; w++) {
-        if (w < ways ? facingMost[w] < 0 && facingMost[(w + 1) % ways] < 0 : w === below && ey > boxes[b + 4]) continue;
-        const at = i * turned + w, some = turns.sizes[at * steps + level];
-        if (!some) continue;
+      let faced = 1 << sloping | (ey <= boxes[b + 4] ? 1 << below : 0);
+      for (let w = 0; w < ways; w++) if (facingMost[w] >= 0 || facingMost[(w + 1) % ways] >= 0) faced |= 1 << w;
+      for (let band = 0, at = i * bands.length * turned; band <= bandOf[level]; band++) for (let w = 0; w < turned; w++, at++) {
+        const some = turns.sizes[at];
+        if (!some || !(faced >> w & 1)) continue;
         if (end === turns.start[at]) counts[drawn - 1] += some;
         else { starts[drawn] = turns.start[at]; counts[drawn++] = some; }
         end = turns.start[at] + some;
@@ -475,7 +478,6 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       }
       continue;
     }
-    const count = sizes[i * steps + level];
     if (!count) continue;
     if (end === start[i]) counts[drawn - 1] += count;
     else { starts[drawn] = start[i]; counts[drawn++] = count; }
@@ -543,7 +545,7 @@ export function spanSender(renderer, within, region) {
         const spans = mesh.geometry?.userData.spans;
         if (!spans) { if (within && !far) shorten(mesh); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
-        const most = spans.count * (spans.turns ? turned : 1);
+        const most = spans.count * (spans.turns ? turned * bands.length : 1);
         if (most > counts.length) { starts = new Int32Array(most * 2); counts = new Int32Array(most * 2); }
         hang(mesh);
       });

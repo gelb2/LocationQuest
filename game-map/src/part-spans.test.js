@@ -169,24 +169,49 @@ test('주인 없이 조각을 가로지르는 메시는 칸으로 나누고 시�
   assert.equal(spans.total, 36);
 });
 
-test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥상이 내려다보이면 모두 보낸다', () => {
-  const wall = kind => {
-    const group = new THREE.Group(), box = new THREE.BoxGeometry(20, 10, 12).toNonIndexed().translate(30, 5, 30), mesh = new THREE.Mesh(box, material);
-    mesh.name = kind;
-    group.add(mesh);
-    drain(packGroupSteps(group, () => kind));
-    return group.children[0];
-  };
-  const starts = new Int32Array(64), counts = new Int32Array(64);
-  const sent = (mesh, z, y = 5) => { const camera = eye(30, z); camera.position.y = y; camera.updateMatrixWorld(); chooseSpans(mesh.geometry.userData.spans, mesh.matrixWorld, camera, 520, starts, counts, undefined, 0, undefined, 0); return spansOf(mesh).total / 3; };
-  const spansOf = mesh => mesh.geometry.userData.spans, facade = wall('facade 12'), closed = wall('tile');
-  assert.equal(sent(facade, 70), 12, '60m 안은 모두 보낸다');
-  assert.equal(sent(facade, 400), 10, '뒷벽 하나를 뺀다. 아랫면은 눈이 지붕보다 낮으면 남는다');
-  assert.equal(sent(facade, 150, 40), 12, '옥상 안쪽이 보이는 높이에서는 빼지 않는다');
-  assert.equal(sent(closed, 150, 40), 8, '닫힌 덩어리는 높이와 상관없이 뒷벽과 아랫면을 뺀다');
-  const { spans } = facade.geometry.userData, was = shapes(new THREE.BoxGeometry(20, 10, 12).toNonIndexed().translate(30, 5, 30).attributes.position.array, Array.from({ length: 36 }, (_, i) => i));
+/** 방향을 나눠 담은 20×10×12m 상자. 면마다 삼각형 32개, 모두 192개다. */
+function wallOf(kind, cut = 4) {
+  const group = new THREE.Group(), box = new THREE.BoxGeometry(20, 10, 12, cut, cut, cut).toNonIndexed().translate(30, 5, 30), mesh = new THREE.Mesh(box, material);
+  mesh.name = kind;
+  group.add(mesh);
+  drain(packGroupSteps(group, () => kind));
+  return group.children[0];
+}
+
+test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥상이 내려다보이거나 삼각형이 60개보다 적으면 모두 보낸다', () => {
+  const starts = new Int32Array(256), counts = new Int32Array(256), spansOf = mesh => mesh.geometry.userData.spans;
+  const sent = (mesh, z, y = 5) => { const camera = eye(30, z); camera.position.y = y; camera.updateMatrixWorld(); chooseSpans(spansOf(mesh), mesh.matrixWorld, camera, 520, starts, counts, undefined, 0, undefined, 0); return spansOf(mesh).total / 3; };
+  const facade = wallOf('facade 12'), closed = wallOf('tile'), small = wallOf('facade 12', 1);
+  assert.equal(sent(facade, 70), 192, '60m 안은 모두 보낸다');
+  assert.equal(sent(facade, 400), 160, '뒷벽 하나를 뺀다. 아랫면은 눈이 지붕보다 낮으면 남는다');
+  assert.equal(sent(facade, 150, 40), 192, '옥상 안쪽이 보이는 높이에서는 빼지 않는다');
+  assert.equal(sent(closed, 150, 40), 128, '닫힌 덩어리는 높이와 상관없이 뒷벽과 아랫면을 뺀다');
+  assert.equal(sent(small, 400), 12, '작은 구간은 통째로 보낸다');
+  const was = shapes(new THREE.BoxGeometry(20, 10, 12, 4, 4, 4).toNonIndexed().translate(30, 5, 30).attributes.position.array, Array.from({ length: 576 }, (_, i) => i));
   assert.deepEqual(shapes(facade.geometry.attributes.position.array, facade.geometry.index.array), was);
-  assert.equal(spans.sizes[0], 36, '파괴가 읽는 구간의 크기는 그대로다');
+  assert.equal(spansOf(facade).sizes[0], 576, '파괴가 읽는 구간의 크기는 그대로다');
+});
+
+test('방향을 나눠 담아도 가까운 건물과 그림자에서 지붕, 바닥, 벽이 빠지지 않는다', () => {
+  // 고치기 전에는 60m 안에서 가는 창틀을 뺄 때 뒤에 담긴 지붕과 바닥이 모두, 벽은 4분의 1이 함께 빠졌다.
+  const group = new THREE.Group();
+  for (let i = 0; i < 40; i++) for (const box of [new THREE.BoxGeometry(6, .01, .01).translate(i % 8 * 7, 10.5, Math.floor(i / 8) * 9), new THREE.BoxGeometry(6, 10, 6).translate(i % 8 * 7, 5, Math.floor(i / 8) * 9)]) { const mesh = new THREE.Mesh(box.toNonIndexed(), material); mesh.name = 'facade 12'; group.add(mesh); }
+  drain(packGroupSteps(group, () => 'facade 12'));
+  const [mesh] = group.children, { attributes: { position }, index, userData: { spans } } = mesh.geometry, starts = new Int32Array(4096), counts = new Int32Array(4096), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const wide = camera => {
+    const drawn = chooseSpans(spans, mesh.matrixWorld, camera, 1040, starts, counts, undefined, 0, undefined, 2), found = { up: 0, down: 0, side: 0, thin: 0 };
+    for (let i = 0; i < drawn; i++) for (let t = starts[i]; t < starts[i] + counts[i]; t += 3) {
+      a.fromBufferAttribute(position, index.array[t]); b.fromBufferAttribute(position, index.array[t + 1]); c.fromBufferAttribute(position, index.array[t + 2]);
+      if (Math.min(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) < .1) { found.thin++; continue; }
+      const y = b.sub(a).cross(c.sub(a)).normalize().y;
+      found[y > .9 ? 'up' : y < -.9 ? 'down' : 'side']++;
+    }
+    return found;
+  };
+  const near = eye(24, 80), sun = new THREE.OrthographicCamera(-150, 150, 150, -150, 1, 500);
+  near.position.y = 30; near.lookAt(24, 5, 20); near.updateMatrixWorld();
+  sun.position.set(24, 200, 60); sun.lookAt(24, 0, 20); sun.updateMatrixWorld();
+  for (const camera of [near, sun]) assert.deepEqual(wide(camera), { up: 80, down: 80, side: 320, thin: 0 });
 });
 
 test('먼 기와지붕은 가까운 지붕과 상자가 같고, 구간마다 둘 가운데 하나만 보낸다', t => {
