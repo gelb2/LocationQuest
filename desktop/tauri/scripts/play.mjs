@@ -1,5 +1,5 @@
 // 검사 대본을 타우리 앱, 창 없는 WebKit, 창 없는 Chrome 가운데 하나에서 한 번 돌리고 결과를 적는다.
-// node scripts/play.mjs <app|webkit|chrome> <대본 이름> <결과 폴더> [--cheat] [--size=1600x900] [--seconds=285]
+// node scripts/play.mjs <app|webkit|chrome> <대본 이름> <결과 폴더> [--cheat] [--full] [--keep] [--size=1600x900] [--seconds=285]
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -41,7 +41,7 @@ if (engine === 'app') {
   const app = join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   rmSync(log, { force: true }); writeFileSync(log, '');
-  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size, LQ_APP_OUT: out };
+  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size, LQ_APP_OUT: out, ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
   // open 으로 켜야 WebKit 도우미의 주인이 이 앱으로 적힌다.
   const open = spawn('open', ['-n', '-W', '--stdout', log, '--stderr', join(out, 'stderr.txt'), ...Object.entries(env).flatMap(([key, text]) => ['--env', key + '=' + text]), app], { stdio: 'inherit' });
   let ended = false; const gone = new Promise(ready => open.once('exit', () => { ended = true; ready(); }));

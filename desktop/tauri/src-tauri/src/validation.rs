@@ -1,5 +1,6 @@
 // 검증판에만 든다. 검사 대본을 넣고, 화면이 /__probe 로 보낸 줄을 표준 출력에 적는다.
-// LQ_APP_SCRIPT 검사 대본, LQ_APP_PATH 처음 열 주소, LQ_APP_SIZE 가로x세로, LQ_APP_OUT 그림 폴더, LQ_APP_KEEP=1 이면 저장을 남긴다.
+// LQ_APP_SCRIPT 검사 대본, LQ_APP_PATH 처음 열 주소, LQ_APP_SIZE 가로x세로, LQ_APP_OUT 그림 폴더, LQ_APP_KEEP=1 이면 저장을 남긴다,
+// LQ_APP_FULL=1 이면 전체 화면으로 연다.
 use std::io::Write;
 use std::path::PathBuf;
 use tauri::http::{Method, Request, Response, StatusCode};
@@ -20,6 +21,7 @@ pub fn window(app: &tauri::App, mut config: WindowConfig) -> WindowConfig {
     }) {
         (config.width, config.height) = (width, height);
     }
+    config.fullscreen = std::env::var("LQ_APP_FULL").as_deref() == Ok("1");
     config
 }
 
@@ -60,6 +62,7 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
             std::fs::write(path, request.body()).map_err(|error| error.to_string())
         }),
         ["", "snapshot", name] => snapshot(app, name),
+        ["", "frame"] => frame(app),
         ["", "hide"] => with_window(app, |window| window.minimize()),
         ["", "show"] => with_window(app, |window| {
             window.unminimize().and_then(|()| window.set_focus())
@@ -96,6 +99,34 @@ fn file(name: &str, end: &str) -> Result<PathBuf, String> {
     }
     let folder = std::env::var("LQ_APP_OUT").map_err(|error| error.to_string())?;
     Ok(PathBuf::from(folder).join(format!("{name}.{end}")))
+}
+
+/// 창과 웹 화면의 실제 크기.
+#[cfg(target_os = "macos")]
+fn frame(app: &AppHandle) -> Result<(), String> {
+    use objc2_web_kit::WKWebView;
+    with_window(app, |window| {
+        let (inner, outer) = (window.inner_size()?, window.outer_size()?);
+        window.with_webview(move |view| {
+            // Tauri가 메인 스레드에서 살아 있는 WKWebView를 건넨다.
+            let webview = unsafe { &*view.inner().cast::<WKWebView>() };
+            let (own, edge) = (webview.frame(), webview.safeAreaInsets());
+            let parent = unsafe { webview.superview() }.map(|view| view.frame());
+            say(&format!(
+                "{{\"event\":\"frame\",\"inner\":{:?},\"outer\":{:?},\"webview\":{:?},\"parent\":{:?},\"edge\":{:?}}}",
+                [inner.width, inner.height],
+                [outer.width, outer.height],
+                [own.origin.x, own.origin.y, own.size.width, own.size.height],
+                parent.map(|own| [own.origin.x, own.origin.y, own.size.width, own.size.height]).unwrap_or_default(),
+                [edge.top, edge.left, edge.bottom, edge.right]
+            ));
+        })
+    })
+}
+
+#[cfg(not(target_os = "macos"))]
+fn frame(_: &AppHandle) -> Result<(), String> {
+    Ok(())
 }
 
 /// 글자와 단추까지 든 창 전체의 그림.

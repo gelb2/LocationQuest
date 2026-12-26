@@ -11,12 +11,15 @@ import { fileURLToPath } from 'node:url';
 import { defaultsText } from '../../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../../src/shared/buildings/publish.mjs';
 import { outputs, tainted } from '../../../verification/cheat/cheat-free.mjs';
+import { versionOf } from './version.mjs';
 import { answers, chosen, differences, place, walk } from './files.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url)), own = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
 const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows'].includes(arg));
 if (unknown.length) throw new Error('모르는 인수 ' + unknown.join(' '));
+const source = versionOf(root), { version } = source;
+console.log(`판 ${version} 커밋 ${source.commit.slice(0, 9)}${source.changed ? ' (운영 판 뒤에 게임 파일이 바뀜)' : ''}`);
 const work = join(root, '.local-data/tauri'), web = join(work, cheat ? 'web-validation' : 'web'), target = join(work, 'target');
 
 function step(name, command, rest, options = {}) {
@@ -32,19 +35,18 @@ if (!args.includes('--built')) for (const name of cheat ? ['build:cheat'] : ['bu
 if (!cheat) npm('check:launch-files');
 
 console.log('▸ 앱에 넣을 파일');
-const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') });
+const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') }).set('source.json', JSON.stringify(source));
 place(files, texts, web);
 const marked = tainted(outputs(web));
 if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));
 if (cheat && !marked.length) throw new Error('치트 빌드가 아닙니다.');
-const commit = execFileSync('git', ['rev-parse', '--short=9', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-console.log(`  ${commit} 파일 ${files.size + texts.size}개`);
+console.log(`  파일 ${files.size + texts.size}개`);
 
 const cli = join(own, 'node_modules/@tauri-apps/cli/tauri.js'), tools = process.env.LQ_WINDOWS_TOOLS, cross = windows && process.platform !== 'win32';
 if (cross && !tools) throw new Error('LQ_WINDOWS_TOOLS 에 윈도 빌드 도구 폴더를 적어야 합니다.');
 const env = { ...process.env, CARGO_TARGET_DIR: target, ...cross && { RUSTUP_HOME: join(tools, 'rustup'), CARGO_HOME: join(tools, 'cargo'), XWIN_CACHE_DIR: join(tools, 'xwin'), NSIS_PATH: join(tools, 'tools/bin'),
   PATH: [join(tools, 'tools/bin'), join(tools, 'tools/llvm/23.1.7_1/bin'), process.env.PATH].join(':') } };
-step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
+step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', '--config', JSON.stringify({ version }), ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
   ...measure ? ['--config', JSON.stringify({ productName: 'LocationQuest Measure', bundle: { resources: { '../../../.local-data/tauri/web/': 'web/', '../../../.local-data/tauri/web-validation/': null } } })] : [],
   ...cross ? ['--runner', 'cargo-xwin', '--target', 'x86_64-pc-windows-msvc', '--no-sign', '--config', '{"bundle":{"useLocalToolsDir":true}}'] : [], '--', '--locked', '-j', '4'], { cwd: own, env });
 
@@ -60,6 +62,8 @@ if (windows) {
   if (wrong.length) throw new Error('앱의 웹 파일이 빌드와 다릅니다.\n' + wrong.slice(0, 20).join('\n'));
   if (!existsSync(program)) throw new Error('실행 파일이 없습니다.');
   if (!cheat && !measure && readFileSync(program).includes('/__probe')) throw new Error('정식 앱에 검사 코드가 있습니다.');
+  const written = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(app, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
+  if (written !== version) throw new Error(`앱의 판 번호 ${written} 가 웹의 ${version} 와 다릅니다.`);
   step('서명 확인', 'codesign', ['--verify', '--deep', '--strict', app]);
-  console.log(`앱 ${app}\n커밋 ${commit}, 웹 파일 ${count}개 ${mb(bytes)}가 빌드와 같음, 앱 전체 ${mb(size(app))}`);
+  console.log(`앱 ${app}\n판 ${version}, 커밋 ${source.commit.slice(0, 9)}, 웹 파일 ${count}개 ${mb(bytes)}가 빌드와 같음, 앱 전체 ${mb(size(app))}`);
 }
