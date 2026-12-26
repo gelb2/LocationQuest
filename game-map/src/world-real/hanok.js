@@ -667,7 +667,7 @@ export function* oldTownSteps(group, data, ground, mats, own, atGate) {
 }
 
 // The worker reads the original tile. Tell it which halls have their own model,
-// which buildings were removed over a road, and where to leave gaps for gates.
+// which buildings a parts model draws or a road removed, and where to leave gaps for gates.
 export function townRequest(data, ground, halls, village, unbuilt = []) {
   const own = new Set([...halls.map(item => item.id), ...unbuilt]);
   if (village) own.add(village.id);
