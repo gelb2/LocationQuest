@@ -32,6 +32,9 @@ export function periodText(start, end, tongue) {
   return `${d1}${dot}${m1 === m2 ? '' : ' ' + name(m1)} – ${last}`;
 }
 
+/** 화면에 적는 기간. 한 해 넘게 이어지는 상설 전시와 해설은 끝나는 날만 적는다. */
+export const whenText = (start, end, day, tongue) => start <= day && Date.parse(end) - Date.parse(start) > 366 * 86_400_000 ? fill(say.until[tongue], { DATE: dayText(end, tongue) }) : periodText(start, end, tongue);
+
 /** 시각. 여는 시간의 범위가 있으면 범위만 적는다. 그 옆의 낱개는 입장 마감이나 매표 시각이다. */
 export function hoursText(hours) {
   const all = hours?.split(/\s*,\s*/u) ?? [], spans = all.filter(one => one.includes('~'));
@@ -64,6 +67,11 @@ export const say = {
   indexAbout: { ko: '서울 25개 자치구에서 열리는 축제·전시·공연 {EVENTS}건과 가 볼 곳 {PLACES}곳을 모았습니다. 매일 새로 고칩니다.', en: '{EVENTS} festivals, exhibitions and shows and {PLACES} places across Seoul’s 25 districts, updated daily.', ja: 'ソウル25区の祭り・展示・公演{EVENTS}件と見どころ{PLACES}か所を区ごとに掲載。毎日更新。', de: '{EVENTS} Feste, Ausstellungen und Aufführungen und {PLACES} Orte in den 25 Bezirken Seouls, täglich aktualisiert.' },
   now: { ko: '지금 열림', en: 'On now', ja: '開催中', de: 'Läuft gerade' },
   soon: { ko: '곧 열림', en: 'Coming up', ja: '開催予定', de: 'Demnächst' },
+  off: { ko: '취소되거나 미뤄진 행사', en: 'Cancelled or postponed', ja: '中止・延期', de: 'Abgesagt oder verschoben' },
+  cancelled: { ko: '취소되었습니다.', en: 'Cancelled.', ja: '中止になりました。', de: 'Abgesagt.' },
+  postponed: { ko: '미뤄졌습니다. 새 날짜는 아직 발표되지 않았습니다.', en: 'Postponed. No new date has been announced.', ja: '延期になりました。新しい日程は未発表です。', de: 'Verschoben. Ein neuer Termin steht noch nicht fest.' },
+  moved: { ko: '날짜가 바뀌었습니다. 원래 {WHEN}', en: 'New dates. Previously {WHEN}', ja: '日程が変わりました。変更前 {WHEN}', de: 'Neuer Termin. Zuvor {WHEN}' },
+  until: { ko: '{DATE}까지', en: 'Until {DATE}', ja: '{DATE}まで', de: 'Bis {DATE}' },
   none: { ko: '지금 알려진 행사가 없습니다.', en: 'No events are listed right now.', ja: '現在掲載中のイベントはありません。', de: 'Derzeit sind keine Veranstaltungen eingetragen.' },
   festivals: { ko: '서울의 축제', en: 'Festivals across Seoul', ja: 'ソウルの祭り', de: 'Feste in Seoul' },
   districts: { ko: '자치구별로 보기', en: 'By district', ja: '区ごとに見る', de: 'Nach Bezirk' },
@@ -82,6 +90,7 @@ export const say = {
   names: { ko: '', en: 'Event and venue names were translated by machine; the Korean original is shown below each name.', ja: 'イベント名と会場名は機械翻訳です。韓国語の原題を併記しています。', de: 'Namen von Veranstaltungen und Orten sind maschinell übersetzt; der koreanische Originaltitel steht darunter.' },
   from: { ko: '자료', en: 'Sources', ja: '出典', de: 'Quellen' },
   seoulEvents: { ko: '서울특별시 문화행사 정보(공공누리 제1유형)', en: 'Seoul Metropolitan Government, cultural events (KOGL Type 1)', ja: 'ソウル特別市 文化行事情報（公共ヌリ第1類型）', de: 'Stadt Seoul, Kulturveranstaltungen (KOGL Typ 1)' },
+  seoulBookings: { ko: '서울특별시 공공서비스예약', en: 'Seoul Public Service Reservation', ja: 'ソウル特別市 公共サービス予約', de: 'Öffentliche Reservierungen der Stadt Seoul' },
   seoulPlaces: { ko: '서울관광재단 관광 정보', en: 'Seoul Tourism Organization', ja: 'ソウル観光財団', de: 'Seoul Tourism Organization' },
   districtSource: { ko: '{BY} 누리집', en: 'Website of the {NAME} cultural foundation or district office', ja: '{NAME}の文化財団・区役所の公式サイト', de: 'Website der Kulturstiftung oder des Bezirksamts von {NAME}' },
   kind: {

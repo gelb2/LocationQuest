@@ -253,7 +253,24 @@ flowchart LR
 
 ### Processing district news
 
-[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended or cancelled events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
+[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
+
+### The life of a news item
+
+[Collecting](../src/features/manage-sources/districts/collect.mjs) and [finding changed dates](../src/features/manage-sources/districts/changes.mjs) compare today with what was shown yesterday. [Test](../src/features/manage-sources/districts/changes.test.mjs)
+
+| What happened | What is done |
+| --- | --- |
+| Gone from the list | The post is read again. If it is still there, the event stays until it ends. If it was deleted or another post answers, the event is removed that day. If there is no answer, what was received earlier is used. |
+| Dates changed | The new dates replace the old ones, and the old ones are shown beside them for seven days. Events whose dates appear only in the post are read again every seven days. |
+| Cancelled or postponed | The event leaves `On now`, `Coming up` and the map, and stays under `Cancelled or postponed` until its original last day. A separate cancellation post is matched by name. A post of the same name that came later counts as the event being held again. |
+| Ended | Removed the next day. |
+
+This year's dates are never guessed from last year's.
+
+### Public service reservations
+
+From Seoul's cultural reservations (OA-2269), only what a visitor can book alone is taken. The name must mention a guided tour, a docent, a tour, a viewing, a performance or traditional crafts; the audience must be open to all or include adults; and booking must be open or about to open. Group, toddler, children's, education and recruitment entries, kids' cafes, care centres, library programmes and entries for Korean nationals only are left out. The same tour at the same place, posted anew each month, is joined into one.
 
 ### Events and places across Seoul
 
@@ -262,6 +279,7 @@ Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received wit
 | No. | Data | Terms | Values used |
 | --- | --- | --- | --- |
 | OA-15486 | Seoul cultural events | KOGL Type 1 | Name, dates, times, venue, coordinates, price, address |
+| OA-2269 | Seoul public service reservations, culture | No restriction | Name, dates, times, venue, coordinates, free or paid, booking address |
 | OA-21050 | Seoul sights (Korean, English, Japanese) | No restriction | Name, address, hours, closing days, directions |
 | OA-21051 | Seoul nature (Korean, English, Japanese) | No restriction | As above |
 | OA-21052 | Seoul culture (Korean, English, Japanese) | No restriction | As above |

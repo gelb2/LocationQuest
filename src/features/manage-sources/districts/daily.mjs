@@ -3,6 +3,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { collect } from './collect.mjs';
+import { follow } from './changes.mjs';
 import { gather } from './gather.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
 import { differs, upload } from './publish.mjs';
@@ -39,18 +40,18 @@ async function daily(folder, options) {
     try { const rows = await sheet(id, least); await write(id + '.json', rows); return rows; }
     catch (error) { problems.push(`${id}: ${error.message}`); return read(id + '.json', []); }
   };
-  const [{ asked }, rows, sight, nature, culture] = await Promise.all([collect(path('sources.json')),
-    open('OA-15486', 1000), open('OA-21050', 200), open('OA-21051', 100), open('OA-21052', 100)]);
+  const [{ asked }, rows, bookings, sight, nature, culture] = await Promise.all([collect(path('sources.json')),
+    open('OA-15486', 1000), open('OA-2269', 100), open('OA-21050', 200), open('OA-21051', 100), open('OA-21052', 100)]);
   const received = problems.some(problem => problem.startsWith('OA-15486')) ? last.received : day;
   if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다: ' + problems.join(', '));
-  const state = await read('sources.json', {}), { events, dropped } = gather(state, rows, day), places = placesOf({ sight, nature, culture });
-  const memory = await read('memory.json', {}), translated = await translateDay({ events, places, memory, most: options.most, tell: line => console.log(line) });
-  await write('memory.json', memory);
+  const state = await read('sources.json', {}), { events: found, off, dropped } = gather(state, rows, day, { bookings }), { events, past } = follow(found, await read('past.json', {}), day), places = placesOf({ sight, nature, culture });
+  const memory = await read('memory.json', {}), translated = await translateDay({ events: [...events, ...off], places, memory, most: options.most, tell: line => console.log(line) });
+  await write('memory.json', memory); await write('past.json', past);
   if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
-  const files = build({ events, places, memory, day, received, origin });
+  const files = build({ events, off, places, memory, day, received, origin });
   problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
   const sources = Object.fromEntries(Object.entries(state.sources).map(([id, { fresh, checked, failed, listed, rows: kept = {} }]) => [id, { fresh, checked, failed, listed, open: Object.values(kept).filter(row => row.start && row.end >= day).length }]));
-  const status = { ran: new Date().toISOString(), received, asked, events: events.length, places: places.length, dropped, translated, sources, problems,
+  const status = { ran: new Date().toISOString(), received, asked, events: events.length, moved: events.filter(event => event.before).length, off: off.length, places: places.length, dropped, translated, sources, problems,
     districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])) };
   files.set('/status.json', JSON.stringify(status));
   if (!options.dry) {

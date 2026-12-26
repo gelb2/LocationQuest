@@ -1,6 +1,6 @@
 // 정본: [서울 전체 행사와 장소](../../../../SOURCE-PIPELINE-CANON.md#서울-전체-행사와-장소)
 // 자치구 누리집에서 읽은 행사와 서울시 자료를 합쳐 하나로 만든다. 같은 행사는 한 번만 싣는다.
-import { venues, eventOf } from './seoul-open.mjs';
+import { bookingsOf, eventOf, venues } from './seoul-open.mjs';
 import config from './sources.json' with { type: 'json' };
 
 const bare = title => title.toLowerCase().replace(/20\d\d년?|제?\s*\d+\s*회|[^\p{L}\p{N}]/gu, '');
@@ -15,29 +15,34 @@ export function alike(one, other) {
 const same = (one, other) => one.district === other.district && one.start <= other.end && other.start <= one.end
   && alike(one.title, other.title) >= (one.start === other.start && one.end === other.end ? 0.5 : 0.75);
 
-/** `state`는 collect.mjs가 남긴 것, `rows`는 문화행사 정보의 모든 행이다. 끝난 행사는 싣지 않는다. */
-export function gather(state, rows, day) {
-  const where = venues(rows), dropped = {}, events = [];
+/** `state`는 collect.mjs가 남긴 것, `rows`는 문화행사 정보, `bookings`는 공공서비스예약의 모든 행이다. 끝난 행사는 싣지 않고, 취소되거나 미뤄진 행사는 `off`에 따로 둔다. */
+export function gather(state, rows, day, { bookings = [] } = {}) {
+  const where = venues(rows), dropped = {}, events = [], off = [];
   const drop = reason => { dropped[reason] = (dropped[reason] ?? 0) + 1; };
   for (const { id: district, sources } of config.districts) for (const source of sources) {
     for (const [id, row] of Object.entries(state.sources?.[source.id]?.rows ?? {})) {
       if (!row.start || row.end < day) continue;
       const { title, kind, start, end, place, fee, free, hours, address } = row;
-      events.push({ id: source.id + '-' + id, district, title, kind, start, end, place, at: place && where(district, place), fee, free, hours, address, by: source.by });
+      (row.off ? off : events).push({ ...(row.off && { off: row.off }), id: source.id + '-' + id, district, title, kind, start, end, place, at: place && where(district, place), fee, free, hours, address, by: source.by });
     }
   }
-  for (const row of rows) {
-    if (!row.end_date || row.end_date + 9 * 3_600_000 < Date.parse(day)) continue;
-    const event = eventOf(row);
+  const open = bookingsOf(bookings, day, drop);
+  for (const event of [...rows.filter(row => row.end_date && row.end_date + 9 * 3_600_000 >= Date.parse(day)).map(eventOf), ...open]) {
     if (event.reason) { drop(event.reason); continue; }
     if (event.end < day) continue;
-    const twin = events.find(other => same(event, other));
+    if (event.off) { off.push(event); continue; }
+    // 예약 묶음끼리는 코스가 다른 것이라 이름이 비슷해도 묶지 않는다.
+    const twin = events.find(other => !(event.rolling && other.rolling) && same(event, other));
     if (!twin) { events.push(event); continue; }
     // 서울시 자료에만 있는 좌표와 빈칸을 채운다. 자치구 누리집의 값은 덮지 않는다.
     for (const key of ['place', 'at', 'fee', 'free', 'hours']) twin[key] ??= event[key];
     drop('같은 행사');
   }
+  // 한쪽이 취소를 알리면 다른 쪽에 남은 같은 행사도 뺀다.
+  const alive = events.filter(event => !off.some(gone => same(gone, event)) || drop('취소되거나 미뤄짐'));
+  const called = off.filter((event, at) => off.findIndex(other => same(other, event)) === at);
   const order = config.districts.map(({ id }) => id);
-  events.sort((a, b) => order.indexOf(a.district) - order.indexOf(b.district) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
-  return { events: events.map(event => JSON.parse(JSON.stringify(event))), dropped };
+  for (const list of [alive, called]) list.sort((a, b) => order.indexOf(a.district) - order.indexOf(b.district) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
+  const clean = list => list.map(event => JSON.parse(JSON.stringify(event)));
+  return { events: clean(alive), off: clean(called), dropped };
 }

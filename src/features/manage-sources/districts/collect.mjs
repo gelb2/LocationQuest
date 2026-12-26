@@ -19,6 +19,23 @@ function body(html, title) {
   return from < 0 ? '' : text.slice(from, from + 6000);
 }
 
+const compact = text => text.replace(/[^\p{L}\p{N}]/gu, '');
+const holds = (text, title) => compact(text).includes(compact(title.replace(/\s*(?:…|\.\.\.).*$/u, '')).slice(0, 24));
+const daysFrom = (from, to) => Math.round((Date.parse(to) - Date.parse(from ?? '2000-01-01')) / 86_400_000);
+const word = title => /취소/u.test(title) ? 'cancelled' : 'postponed';
+
+/** 싣고 있는 행사의 글을 다시 읽는다. 글이 없어졌으면 null, 읽지 못했으면 앞서 받은 것에 까닭만 적는다. */
+async function again(old, page, day) {
+  const detail = await page(old.address);
+  if (/^HTTP 4(?:04|10)$|^다른 누리집/u.test(detail.failed ?? '')) return null;
+  if (detail.failed) return { ...old, note: detail.failed };
+  if (!holds(plain(detail.text), old.title)) return null;
+  const { note, ...row } = old, called = plain(detail.text).split('\n').find(line => line.length < 160 && calledOff(line) && holds(line, old.title));
+  if (called) return { ...row, read: day, off: word(called), offBy: 'title' };
+  const more = old.from === 'detail' ? factsOf(body(detail.text, old.title)) : {};
+  return { ...row, read: day, ...(more.start && { start: more.start, end: more.end }) };
+}
+
 const known = facts => Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined));
 
 /** 한 목록을 읽는다. `before`는 앞서 받은 결과라, 목록의 글이 그대로인 상세는 다시 받지 않는다. */
@@ -28,19 +45,24 @@ export async function readSource(source, page, before = {}, day = today()) {
   const answer = await page(source.list);
   if (answer.failed) return { ...before, failed: answer.failed, checked: day };
   const rows = (source.json ? listedJson : listed)(answer.text, source).filter(row => row.title);
-  if (!rows.length && source.empty) return { checked: day, fresh: day, rows: {}, dropped: {}, listed: 0, asked: 0 };
-  if (!rows.length) return { ...before, failed: '목록이 비었거나 모양이 바뀜', checked: day };
+  if (!rows.length && !source.empty) return { ...before, failed: '목록이 비었거나 모양이 바뀜', checked: day };
   const had = before.rows ?? {}, dropped = {}, kept = {};
-  const off = new Set(rows.filter(row => calledOff(row.title)).map(row => coreOf(row.title)));
+  // 목록은 새 글이 위다. 취소 글보다 위에 있는 같은 이름의 글은 다시 연다고 알리는 글이라 취소로 보지 않는다.
+  const notices = rows.map((row, at) => ({ at, core: coreOf(row.title), title: row.title })).filter(({ core, title }) => calledOff(title) && core.length >= 4);
   let asked = 0;
-  for (const row of rows) {
+  for (const [at, row] of rows.entries()) {
     let title = titleOf(row.title);
     const seen = digest(row.title + '\n' + row.text.replace(/\s\d[\d,]*(?=\s|$)/gu, ''));
-    if (had[row.id]?.seen === seen) { kept[row.id] = had[row.id]; continue; }
+    const old = had[row.id], own = calledOff(row.title), notice = own ? row : notices.find(one => one.at < at && one.core === coreOf(row.title));
+    if (notice) {
+      dropped['취소되거나 미뤄짐'] = (dropped['취소되거나 미뤄짐'] ?? 0) + 1;
+      kept[row.id] = old?.start ? { ...old, seen, off: word(notice.title), offBy: own ? 'title' : 'notice' } : { seen, title, address: row.address, from: 'list', reason: '취소되거나 미뤄짐' };
+      continue;
+    }
+    if (old?.seen === seen) { kept[row.id] = old; continue; }
     const kind = kindOf(title, source.kind);
     let facts = factsOf(row.text, source.bare), from = 'list', note;
-    if (off.has(coreOf(row.title))) facts = { reason: '취소되거나 미뤄짐' };
-    else if (!kind) facts = { reason: '방문객이 갈 행사가 아님' };
+    if (!kind) facts = { reason: '방문객이 갈 행사가 아님' };
     else if (source.detail !== false && (!facts.start || !facts.place)) {
       if (asked >= most) { dropped['다음 날 받음'] = (dropped['다음 날 받음'] ?? 0) + 1; continue; }
       asked++;
@@ -57,7 +79,20 @@ export async function readSource(source, page, before = {}, day = today()) {
     }
     if (source.prefix && facts.place) facts.place = `${source.prefix} ${facts.place}`;
     if (facts.reason) dropped[facts.reason] = (dropped[facts.reason] ?? 0) + 1;
-    kept[row.id] = { seen, title, kind, address: row.address, from, ...known(facts), ...(note && { note }) };
+    kept[row.id] = { seen, title, kind, address: row.address, from, ...known(facts), ...(from === 'detail' && { read: day }), ...(note && { note }) };
+    // 취소 글이 목록에서 밀려난 뒤에도 날짜가 그대로면 취소된 행사다.
+    if (old?.offBy === 'notice' && old.start === facts.start && old.end === facts.end) Object.assign(kept[row.id], { off: old.off, offBy: 'notice' });
+  }
+  // 목록에 없는 행사는 뒤쪽으로 밀렸거나 지워진 것이다. 글이 남아 있으면 끝나는 날까지 싣는다. 상세에서 날짜를 읽은 행사는 이레마다 다시 읽는다.
+  const here = address => { try { return new URL(address).origin === new URL(source.list).origin; } catch { return false; } };
+  for (const [id, old] of Object.entries(had)) {
+    if (!old.start || old.end < day) continue;
+    const pushed = !kept[id];
+    if (!pushed && !(kept[id] === old && !old.off && old.from === 'detail' && daysFrom(old.read, day) >= 7)) continue;
+    if (asked >= most) { kept[id] ??= old; continue; }
+    const now = here(old.address) ? (asked++, await again(old, page, day)) : null;
+    if (now) kept[id] = now;
+    else { delete kept[id]; dropped['원천에서 사라짐'] = (dropped['원천에서 사라짐'] ?? 0) + 1; }
   }
   return { checked: day, fresh: day, rows: kept, dropped, listed: rows.length, asked };
 }
