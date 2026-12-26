@@ -194,6 +194,8 @@ Use only values verified against source data as real-world values. Rendering val
 
 In Seoul a brook wall stands only along a stretch of bank with a recorded retaining wall (national digital map, national datasets or OpenStreetMap), embankment or revetment within 4 m and within 30 degrees of it, and beside a photographed bridge. A retaining or garden wall wholly inside a water area (judged per 4 m piece, more than 30 cm from the shore line) is not drawn. Walls astride the shore line and the barriers in the middle of a carriageway remain. The brook walls of Gwangju are unchanged. [Rule](../../game-map/src/mapped/water-walls.js) · [Test](../../game-map/src/water-walls.test.js)
 
+In Seoul the stones of a recorded embankment or revetment lie only within 6m of the water's edge. After the Anyangcheon floodplain was taken out of the water, stones along the levee lines on it showed as several white rows (4,798 of the 6,432 places on tile -22_4 are more than 6m from water). Gwangju is unchanged. [Rule](../../game-map/src/mapped/water-walls.js) · [Test](../../game-map/src/water-walls.test.js)
+
 Where no wall stands, a water surface lowered by the wall height of 2.1m showed earth cliffs of 2 to 3m along ditches between streets. A Seoul brook now lies 2.1m low where a retaining wall or embankment is recorded within 7m, or within 60m beside a photographed bridge; 0.7m low, the depth of a bank, where the record is more than 22m away; and in between it follows the distance. [Water level](../../game-map/src/mapped/water-level.js) · [Test](../../game-map/src/water-walls.test.js)
 
 ### Han River Banks

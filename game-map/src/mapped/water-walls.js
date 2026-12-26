@@ -26,6 +26,19 @@ export function recordedBank(fences) {
   };
 }
 
+// 제방·호안의 돌은 물가에서 이만큼 안에 놓인다. 더 먼 기록은 둔치 위의 둑 선이라 돌을 깔면 땅에 흰 줄이 선다.
+const stoneReach = 6;
+
+/** Whether a point lies in the water or within `stoneReach` of its shore. */
+export function atWater(water, bounds) {
+  let wet, shore;
+  return (x, z) => {
+    wet ??= areaIndex(water);
+    shore ??= boxIndex(shoreline(water, bounds).map(({ a, b }) => boxed(a, b, stoneReach)));
+    return Boolean(wet(x, z)) || shore(x, z).some(([, , , , a, b]) => distance(x, z, a, b) < stoneReach);
+  };
+}
+
 /** Whether the straight length from (ax, az) to (bx, bz) stands wholly inside the water, clear of its shore. */
 export function sunkIn(water, bounds) {
   let wet, shore;
