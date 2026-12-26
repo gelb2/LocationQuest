@@ -198,10 +198,9 @@ export function hall(m, spec) {
     if (roof.prop) { const { r = .12, stone = 0 } = roof.prop, k = Math.min(.8, (Math.min(...outs) - .45) / roof.out), at = [a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k]; if (stone) lathe(at, floor, floor + stone, r * 1.35, r * 1.1, c.stone ?? '#b9b5aa', fine ? 8 : 4); lathe(at, floor + stone, a[1] + (b[1] - a[1]) * k - .15, r, r * .85, c.post, fine ? 8 : 3); }
   }
 
-  // ── 현판: 사진에서 읽은 글자만 spec.sign.text에 적는다. down이면 위에서 아래로 쓴다.
-  const { sign } = spec;
-  if (sign) {
-    const [f] = walls[0], y = sign.y ?? head + tie * .4, w = sign.w ?? .5, sw = sign.width / 2, sh = sign.height / 2, lean = sign.lean ?? 0, on = (u, h, d) => m.on(f, u, y + h, w + d + h * lean), slate = (a, b, p, q, d, hue) => quad(on(a, p, d), on(b, p, d), on(b, q, d), on(a, q, d), hue, paint), e = sign.edge ?? .1;
+  // ── 현판: 사진에서 읽은 글자만 spec.sign.text에 적는다. down이면 위에서 아래로 쓴다. 현판이 여럿이면 signs에 자리(u)와 함께 적는다.
+  for (const sign of spec.signs ?? (spec.sign ? [spec.sign] : [])) {
+    const f = { ...walls[0][0], ox: walls[0][0].ox + (sign.u ?? 0) }, y = sign.y ?? head + tie * .4, w = sign.w ?? .5, sw = sign.width / 2, sh = sign.height / 2, lean = sign.lean ?? 0, on = (u, h, d) => m.on(f, u, y + h, w + d + h * lean), slate = (a, b, p, q, d, hue) => quad(on(a, p, d), on(b, p, d), on(b, q, d), on(a, q, d), hue, paint), e = sign.edge ?? .1;
     slate(-sw - e, sw + e, -sh - e, sh + e, 0, sign.frame ?? '#8a3a2c'); slate(-sw, sw, -sh, sh, .02, sign.board ?? '#17191b');
     if (fine) { for (const h of [-sh - e, sh + e]) quad(on(-sw - e, h, -.1), on(sw + e, h, -.1), on(sw + e, h, 0), on(-sw - e, h, 0), sign.frame ?? '#8a3a2c', paint); for (const u of [-sw - e, sw + e]) quad(on(u, -sh - e, -.1), on(u, -sh - e, 0), on(u, sh + e, 0), on(u, sh + e, -.1), sign.frame ?? '#8a3a2c', paint); }
     if (fine && sign.text) { const size = sign.size ?? sign.height * .72, pitch = sign.pitch ?? .14, n = [...sign.text].length, tilted = { parts: m.parts, place: q => m.place(q), on: (...q) => m.on(...q), leaf: (g, points, hue, finish) => m.leaf(g, points.map(([a, b, d]) => [a, b, d + (b - y) * lean]), hue, finish) }, look = { thick: sign.thick ?? .13, gap: pitch, finish: { rough: .5, metal: .1, glow: 0 }, strokes: plaque }, span = n * size * (1 + pitch) - size * pitch; if (sign.down) [...sign.text].forEach((char, i) => letters(tilted, f, char, -size / 2, y + span / 2 - size - i * size * (1 + pitch), w + .035, size, sign.ink ?? '#e8c25a', look)); else letters(tilted, f, sign.text, -span / 2, y - size / 2, w + .035, size, sign.ink ?? '#e8c25a', look); }

@@ -1,0 +1,50 @@
+{
+ "v": 1,
+ "name": "개운사 미타전",
+ "landmark": null,
+ "building": "gis_buildings/11290000206480",
+ "facing": 226.4,
+ "floors": 1,
+ "heightM": 6.7,
+ "table": [
+  {
+   "part": "평면",
+   "size": "정면 3칸 8.3m, 측면 4.3m",
+   "finish": "돌기단, 둥근 초석",
+   "basis": "공용 사진 4",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "겹처마 맞배 10.8×7.7m, 용마루 끝 5.8m",
+   "finish": "회색 기와, 붉은 풍판",
+   "basis": "공용 사진 4, 건물 윤곽",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현판",
+   "size": "1.24×.4m 弥陀殿",
+   "finish": "검은 판에 금색 글자",
+   "basis": "공용 사진 4",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "gaeunsa-mitajeon",
+   "at": [
+    424.08,
+    0.45,
+    -119.14
+   ],
+   "turn": -0.8098
+  }
+ ]
+}

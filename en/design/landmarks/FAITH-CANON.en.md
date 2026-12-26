@@ -267,3 +267,19 @@ Photos and reading: [Main hall, front](https://dh.aks.ac.kr/~heritage/wiki/index
 Faces without a photo: The rear of Geungnakbojeon (red boards), the sides and rear of Myeongbujeon (the encyclopedia text says the board walls are split into upper and lower painted panels, so only the panels were made), and the ridge height of Myeongbujeon (hidden by trees, so it follows the roof pitch of Geungnakbojeon). The lower part of two bays on the southeast side of Geungnakbojeon is hidden by shelves and stays as red boards. The verse boards are plain black. Daebang was not made this time and keeps the shared hanok model
 
 Photos and reading: [Geungnakbojeon, front](https://commons.wikimedia.org/wiki/File:Heungchunsa_Geukrakbojeon.jpg), [Geungnakbojeon, southeast side](https://commons.wikimedia.org/wiki/File:Heungchunsa_Geukrakbojeon2.jpg), [Geungnakbojeon, northwest side](https://commons.wikimedia.org/wiki/File:Heungchunsa_Geukrakbojeon3.jpg), [Myeongbujeon, front photo and description](https://encykorea.aks.ac.kr/Article/E0066061)
+
+## Gaeunsa
+
+[Gaeunsa](../../../game-map/src/world-real/factory/models/sights/gaeunsa.js) is a temple in Anam-dong. The main hall stands on a high stone terrace facing southeast, Mitajeon stands on the right side of the yard, and Sallyeonggak, Geumnyunjeon and Cheontaegak share one roof on the hill behind the main hall to the left. The camera and size of each building were solved together from one front photo, and roof width and depth follow the building outline on the map.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Main hall | Five bays (2.42, 3.45, 3.6, 3.45, 2.42m). Columns 3.5m, lintels .92m, four-step brackets with two sets between columns and one in the end bays, eaves reaching out 3.55m, eave corners at 6.4m, ridge ends at 11.4m | Dark grey tiles, red columns, flower lattice doors, lotus lower panels, dragon heads on the two middle columns | Commons photo 1 |
+| Terrace of the main hall | 3.5m from the yard to the floor. Stone steps 4.7m wide with rails and four stone posts, stone lions on the lower two, a pair of stone lanterns (2.96m) at both ends | Granite mixed with ochre stone | Commons photo 1 |
+| Mitajeon | Three bays (2.77, 2.76, 2.77m). Columns 2.6m, eaves at 2.9m, ridge ends at 5.8m. Four slatted door leaves in each bay | Grey tiles, blue-green doors, an ochre strip and green vine carving over the doors | Commons photo 4 |
+| Sallyeonggak, Geumnyunjeon and Cheontaegak | Three bays (2.58, 2.84, 2.58m). Columns 2.8m, eaves at 3.6m. Outer door leaves folded open in each bay | Grey tiles, green door frames with white paper, a blue strip over the doors | Commons photo 2 |
+| Name boards | 大雄殿, 弥陀殿, 山靈閣, 金輪殿 and 天台閣, all written from right to left | Gold letters on black, white letters on 山靈閣 and 天台閣 | The front photo of each building |
+
+Faces without a photo: The sides and rear of all three buildings (red board walls), the number of side bays of the main hall, and the ridge height of Sallyeonggak, Geumnyunjeon and Cheontaegak (the same pitch as Mitajeon). The verse boards are plain black. The two flag poles and the candle shrine in front of the terrace and the entrance gate were left out, and the living quarters keep the shared model
+
+Photos and reading: [Main hall, front](https://commons.wikimedia.org/wiki/File:Gaeunsa_Daeungjeon.jpg), [Sallyeonggak, Geumnyunjeon and Cheontaegak](https://commons.wikimedia.org/wiki/File:Gaeunsa_Geumryunjeon.jpg), [Mitajeon](https://commons.wikimedia.org/wiki/File:Gaeunsa.jpg)
