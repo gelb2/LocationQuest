@@ -131,9 +131,15 @@ test('계정에서 가져온 목록은 30일 동안 두고, 영상 번호 목록
   assert.deepEqual(youtubeItems(), []);
 });
 
-test('클라이언트 ID 가 없으면 연결 단추를 만들지 않고 정책도 열지 않는다', async () => {
+test('클라이언트 ID 가 없으면 연결 단추를 만들지 않는다', async t => {
+  const kept = account.clientId; account.clientId = ''; t.after(() => { account.clientId = kept; });
   const { youtubePanel } = await import('../../game-mode/src/ui/youtube-panel.js');
   assert.equal(account.clientId, '');
   assert.equal(youtubePanel({}), undefined);
-  assert.equal(JSON.parse(readFileSync(new URL('../../game-mode/src/ui/youtube-account.json', import.meta.url), 'utf8')).clientId, '');
+});
+
+test('적어 둔 것은 웹 클라이언트 ID 하나뿐이고 보안 비밀이나 키는 없다', () => {
+  const kept = JSON.parse(readFileSync(new URL('../../game-mode/src/ui/youtube-account.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(kept), ['clientId']);
+  assert.match(kept.clientId, /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/);
 });

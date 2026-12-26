@@ -5,7 +5,7 @@ import { account, connected, disconnect, likedVideos, myPlaylists, playlistVideo
 import { saveYouTube, youtubeItems } from './youtube-link.mjs';
 
 const permissions = 'https://myaccount.google.com/permissions';
-const links = [['YouTube 서비스 약관', 'https://www.youtube.com/t/terms'], ['Google 개인정보처리방침', 'https://policies.google.com/privacy'], ['LocationQuest 개인정보 처리방침', '/privacy'], ['Google 계정의 권한 관리', permissions]];
+const links = [['YouTube 서비스 약관', 'https://www.youtube.com/t/terms'], ['Google 개인정보처리방침', 'https://policies.google.com/privacy'], ['Google 계정의 권한 관리', permissions]];
 const told = { kept: '이 기기에 저장한 목록을 지웠습니다. Google 계정에 준 권한은 Google 계정의 권한 관리에서 거두세요', expired: '연결이 끝났습니다. 다시 연결해 주세요', quota: '오늘 YouTube 조회 한도를 다 썼습니다', failed: '연결하지 못했습니다', empty: '틀 수 있는 영상이 없습니다' };
 
 /** `play(저장할 항목)` 은 고른 목록을 곡 목록에 더해 튼다. `renew(항목)` 은 다시 읽은 값을 곡에 적고, `forget()` 은 계정에서 읽은 것을 뺀다. */
@@ -48,6 +48,7 @@ export function youtubePanel({ list, adding, battle, play, renew, forget, shown 
     if (!connected()) {
       // 낮은 목록에서도 단추가 먼저 보이게 둔다.
       parts.push(button(say('동의하고 Google 로그인'), 'music-account-on', () => { try { signIn(); } catch { notice = told.failed; draw(); } }));
+      parts.push(line('p', 'music-account-note', say('지금은 시험 중이라 등록한 Google 계정만 연결됩니다')));
       if (battle()) parts.push(line('p', 'music-account-note', say('로그인하러 가면 지금 전투 화면을 벗어납니다')));
       parts.push(line('p', 'music-account-note', say('내 재생목록의 이름과 영상 번호를 읽어 이 기기에만 저장합니다. 로그인하면 아래 약관과 처리방침에 동의합니다.')));
     } else if (!lists) {
