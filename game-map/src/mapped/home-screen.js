@@ -5,8 +5,8 @@ import { readyLine } from './ready-line.js';
 export function homeScreen({ map, fade, day, prepareEntry }) {
   // 메뉴만 띄운 동안 세워 둔 지도의 모드. 그 지도가 끊겨 새로 만들면 더는 세워 둔 지도가 아니다.
   let held;
-  /** 전투까지 준비해 세워 둔 3D 지도의 모드. 지도를 여는 중이거나 휴대폰의 2D 지도면 없다. */
-  const standing = () => fade && !map.loading ? map.views().map(({ renderer }) => renderer?.mode).find(mode => mode?.battleReady) : undefined;
+  /** 전투까지 준비해 세워 둔 3D 지도의 모드. 3D 지도를 여는 중이거나 휴대폰의 2D 지도면 없다. 데스크톱이 2D 지도를 여는 동안에는 뒤에 서 있다. */
+  const standing = () => fade && map.loading !== '3d' ? map.views().map(({ renderer }) => renderer?.mode).find(mode => mode?.battleReady) : undefined;
   /** 서 있는 3D 지도와 전투를 그대로 두고 메뉴만 띄운다. 로딩 막이 없고, 새로 받거나 짓거나 엮는 것도 없다. 세워 둔 지도가 없으면 `false` 다. */
   async function rest(boot, endBattle) {
     const mode = standing();
@@ -14,7 +14,7 @@ export function homeScreen({ map, fade, day, prepareEntry }) {
     mode.rest(true);
     boot.rest();
     held = mode;
-    // 데스크톱의 2D 지도 뒤에는 3D 지도가 서 있다.
+    // 2D 지도 뒤에 세워 둔 3D 지도를 꺼낸다. 여는 중이던 2D 지도는 거둔다.
     if (map.renderer?.mode !== mode) await map.choose('3d');
     endBattle();
     return true;

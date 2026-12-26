@@ -141,6 +141,18 @@ test('메뉴만 띄운 첫 화면에서 둘러보기를 준비하지 못하면 �
   assert.equal(one.boot.onScreen, false);
 });
 
+test('데스크톱이 2D 지도를 여는 중이거나 보고 있을 때도 뒤에 세워 둔 3D 지도를 꺼내 막 없이 첫 화면을 띄운다', async t => {
+  for (const loading of ['2d', null]) {
+    const one = tab(t, first), standing = one.map.renderer;
+    one.modes.accept('explore'); await settle();
+    Object.assign(one.map, { mode: '2d', loading, renderer: loading ? undefined : { mode: undefined }, views: () => [{ renderer: one.map.renderer }, { renderer: standing }],
+      async choose(view) { this.mode = view; this.loading = null; this.renderer = standing; one.calls.push(view); } });
+    one.calls.length = 0;
+    await one.go(-1);
+    assert.deepEqual([one.calls, one.boot.onScreen, one.boot.loading], [['멈춤', '메뉴', '3d'], true, false]);
+  }
+});
+
 test('메뉴만 띄운 동안 지도가 끊겨 새로 만들었으면 세워 둔 지도로 보지 않고 새 지도의 비행에서 내려온다', async t => {
   const one = tab(t, first);
   one.modes.accept('battle'); await settle();
