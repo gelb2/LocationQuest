@@ -282,7 +282,7 @@ Events and places taken from the posts and the city's data are kept in the same 
 | `events` | Name, kind, dates, times, venue and coordinates, price, district, organiser's address, state, first and last day seen |
 | `event_versions` | A version of the event added each time its content changes, with the posts it was based on |
 | `event_sources` | The posts an event came from and their list and detail versions. When several posts become one event, all are linked. Rows from the city's tables carry the table name and row number. |
-| `places` | Name, kind, coordinates, opening hours, closing days, directions, address, source, first and last day seen |
+| `places` | Name, kind, coordinates, opening hours, closing days, admission, directions, address, source, first and last day seen |
 | `place_versions` | A version of the place added each time its content changes |
 
 An event is listed (`open`), cancelled (`cancelled`), postponed (`postponed`), over (`ended`) or no longer in its source (`gone`). A row merged into another event is also `gone`. Versions cannot be changed or deleted.
@@ -293,8 +293,9 @@ The tourism data (OA-21050, 21051, 21052) has no coordinates. Positions are [loo
 
 - **Order.** If OpenStreetMap has the same name close to the parcel of the address, that position is used. Otherwise the parcel of the road address is used, then the parcel of the lot number. The building register links road addresses to parcels, and the cadastral map gives the parcel's position.
 - **Rejected positions.** On a parcel larger than 30,000 m², the name or the building's address must match as well. If the road address and the lot number point to places far apart, neither is used. A place without a position appears in lists but not on the map.
+- **Coordinates in the source.** Where a source such as the standard data gives coordinates, those are used. If the tourism data lists the same place, the position found by address is replaced with them.
 - **Accuracy.** On 2026-12-27, 853 of 873 places were found. Compared with the coordinates in the national standard data, the same method differs by a median of 6 m for 192 traditional markets and 16 m for 158 museums. Twelve sites on large grounds, such as facilities in universities and Olympic Park, differ by more than 300 m.
-- **Rebuilding.** After a new edition of the cadastral map or the building register, run `python address_book.py <game-map/.terrain-cache/seoul> <storage folder>/address-book.sqlite` with the [map tools' Python](../game-map/README.md). It takes about three minutes and the file is 103 MB. Without the address book, positions found earlier are kept.
+- **Rebuilding.** After a new edition of the cadastral map or the building register, run `python address_book.py <game-map/.terrain-cache/seoul> <the repository's .git>/locationquest/address-book.sqlite` with the [map tools' Python](../game-map/README.md). It takes about three minutes and the file is 103 MB. `schedule.sh install` copies a newer file to the storage folder. If neither place has one, it prints the reason and stops, leaving the previous schedule in place.
 
 ### Processing district news
 
@@ -351,9 +352,26 @@ Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received wit
 | OA-21051 | Seoul nature (Korean, English, Japanese) | No restriction | As above |
 | OA-21052 | Seoul culture (Korean, English, Japanese) | No restriction | As above |
 
+### Hours of museums, traditional markets and palaces
+
+Places missing from the tourism data, and fields it leaves empty, are filled from other public sources, received with the daily collection. [Standard data](../src/features/manage-sources/districts/standard.mjs) · [Palaces](../src/features/manage-sources/districts/royal.mjs) · [Wording](../src/features/manage-sources/districts/opening.mjs) · [Test](../src/features/manage-sources/districts/standard.test.mjs)
+
+| Source | Terms | Values used |
+| --- | --- | --- |
+| data.go.kr `15017323`, national standard data on museums and galleries | No restriction | Name, address, coordinates, hours, closing days, adult admission, website |
+| data.go.kr `15012894`, national standard data on traditional markets | No restriction | Name, address, coordinates. The source has no hours |
+| [Royal Palaces and Tombs Center, opening hours](https://royal.khs.go.kr/ROYAL/contents/R702000000.do) | Facts only | Hours of palaces and royal tombs by month, last entry, closing day |
+
+- **Receiving.** Standard data is requested the same way as by the download button on its page, and phone number columns are dropped on arrival. If there are fewer Seoul rows than the set minimum, or the palace page has changed its layout, the data received earlier is used.
+- **Rows left out.** Museums whose reference date is more than two years old, places that are closed for now, and seasonal rows such as `(11월~2월)` outside their months are not listed.
+- **The same place.** If a name is the same within a district, or nearly the same within 400 m, only the empty fields of the tourism entry are filled. Different markets with similar names, such as `평화시장` and `신평화시장`, stand side by side, so markets are matched only by an identical name.
+- **Palaces.** Twelve palaces and royal tombs show this month's hours and closing day in place of the tourism text. Jongmyo also names the days when visits are by guided tour.
+- **Wording.** Hours, closing days and admission are written from set phrases in four languages. A closing day that cannot be fully read appears only in Korean, on the Korean page and the map. Notices such as "hours may change" are removed from the tourism hours.
+- **Admission.** A price of 0 in the source covers both free museums and those whose price varies by exhibition. Only prices above 0 and places that say they are free are shown.
+
 ### Translating district news
 
-Event names and venues are translated into English, Japanese and German, and the hours, closing days and directions of places from English into German ([code](../src/features/manage-sources/districts/tongues.mjs)). An LLM is used for nothing else.
+Event names and venues are translated into English, Japanese and German, and the hours, closing days and directions of places from English into German, and the names of museums and markets that have no foreign name into all three ([code](../src/features/manage-sources/districts/tongues.mjs)). An LLM is used for nothing else.
 
 - The Claude app installed on the operating Mac is called without tools or settings. No API key is used. It uses the user's subscription, so a day has at most 200 new texts and five calls.
 - A translated text is remembered by the hash of its original and never asked again.

@@ -57,6 +57,9 @@ export function feeText({ fee, free }, tongue) {
   return !found.length ? say.paid[tongue] : low === high ? won(low) : `${won(low)} – ${won(high)}`;
 }
 
+/** 가 볼 곳의 어른 관람료. */
+export const admissionText = (fee, tongue) => fee === undefined ? '' : fee === 0 ? say.free[tongue] : fill(say.adult[tongue], { WON: tongue === 'ko' || tongue === 'ja' ? fee.toLocaleString('en-US') : won(fee) });
+
 export const say = {
   free: { ko: '무료', en: 'Free', ja: '無料', de: 'Eintritt frei' },
   paid: { ko: '유료', en: 'Paid entry', ja: '有料', de: 'Kostenpflichtig' },
@@ -83,6 +86,8 @@ export const say = {
   places: { ko: '가 볼 곳', en: 'Places to visit', ja: '見どころ', de: 'Sehenswertes' },
   hours: { ko: '여는 시간', en: 'Hours', ja: '営業時間', de: 'Öffnungszeiten' },
   closed: { ko: '쉬는 날', en: 'Closed', ja: '休み', de: 'Geschlossen' },
+  admission: { ko: '관람료', en: 'Admission', ja: '観覧料', de: 'Eintritt' },
+  adult: { ko: '어른 {WON}원', en: 'Adults {WON}', ja: '大人 {WON}ウォン', de: 'Erwachsene {WON}' },
   way: { ko: '가는 길', en: 'Getting there', ja: '行き方', de: 'Anfahrt' },
   street: { ko: '주소', en: 'Address', ja: '住所', de: 'Adresse' },
   map: { ko: '3D 지도에서 보기', en: 'See on the 3D map', ja: '3Dマップで見る', de: 'Auf der 3D-Karte' },
@@ -91,6 +96,8 @@ export const say = {
   received: { ko: '행사 자료를 마지막으로 받은 날', en: 'Event data last received', ja: 'イベント情報の最終取得日', de: 'Veranstaltungsdaten zuletzt abgerufen' },
   stale: { ko: '새 자료를 받지 못하고 있습니다. 가기 전에 주최 쪽 안내를 확인하세요.', en: 'New data has not arrived for several days. Check the organiser’s page before you go.', ja: '新しい情報を取得できていません。お出かけ前に主催者の案内をご確認ください。', de: 'Seit mehreren Tagen kamen keine neuen Daten. Bitte vor dem Besuch die Seite des Veranstalters prüfen.' },
   korea: { ko: '시각은 한국 시각입니다.', en: 'Times are Korea Standard Time (UTC+9).', ja: '時刻は韓国時間です。', de: 'Zeiten in koreanischer Zeit (UTC+9).' },
+  standard: { ko: '공공데이터포털 전국 박물관미술관·전통시장 표준데이터', en: 'Korean national standard data on museums and traditional markets (data.go.kr)', ja: '韓国公共データポータル 博物館・美術館、在来市場標準データ', de: 'Nationale Standarddaten zu Museen und traditionellen Märkten (data.go.kr)' },
+  royal: { ko: '국가유산청 궁능유적본부 관람시간', en: 'Royal Palaces and Tombs Center, opening hours', ja: '国家遺産庁 宮陵遺跡本部 観覧時間', de: 'Zentrum für Königspaläste und -gräber, Öffnungszeiten' },
   names: { ko: '', en: 'Names without an official translation were translated by machine; the Korean original is shown below each name.', ja: '公式の訳がない名称は機械翻訳です。韓国語の原題を併記しています。', de: 'Namen ohne offizielle Übersetzung sind maschinell übersetzt; der koreanische Originaltitel steht darunter.' },
   from: { ko: '자료', en: 'Sources', ja: '出典', de: 'Quellen' },
   seoulEvents: { ko: '서울특별시 문화행사 정보(공공누리 제1유형)', en: 'Seoul Metropolitan Government, cultural events (KOGL Type 1)', ja: 'ソウル特別市 文化行事情報（公共ヌリ第1類型）', de: 'Stadt Seoul, Kulturveranstaltungen (KOGL Typ 1)' },
@@ -104,6 +111,7 @@ export const say = {
   group: {
     sight: { ko: '명소', en: 'Sights', ja: '名所', de: 'Sehenswürdigkeiten' }, nature: { ko: '공원과 자연', en: 'Parks and nature', ja: '公園と自然', de: 'Parks und Natur' },
     culture: { ko: '문화와 체험', en: 'Culture and activities', ja: '文化と体験', de: 'Kultur und Erlebnisse' },
+    market: { ko: '전통시장', en: 'Traditional markets', ja: '在来市場', de: 'Traditionelle Märkte' },
     luggage: { ko: '짐 맡기는 곳', en: 'Luggage storage', ja: '荷物預かり', de: 'Gepäckaufbewahrung' },
   },
 };

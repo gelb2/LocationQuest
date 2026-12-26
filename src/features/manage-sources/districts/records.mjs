@@ -42,19 +42,25 @@ export function readEvents(store) {
 }
 
 const words = ['name', 'hours', 'closed', 'way', 'street', 'address'];
-/** `book`은 addresses.mjs의 주소록. 없거나 찾지 못하면 앞서 찾은 자리를 그대로 둔다. */
-export function savePlaces(store, places, day, book) {
+/** 좌표가 없는 장소의 자리를 찾는다. `book`은 addresses.mjs의 주소록. 없거나 찾지 못하면 앞서 찾은 자리를 그대로 둔다. */
+export const located = (store, places, book) => places.map(place => {
+  if (place.at) return place;
+  const { spot: _, ...rest } = place, found = book?.find(place.name.ko, place.street.ko, place.lot), old = found ? undefined : store.get('SELECT lat, lon, spot_by FROM places WHERE id = ?', place.id);
+  return found ? { ...rest, at: found.at, spot: found.by } : old?.lat ? { ...rest, at: [old.lat, old.lon], spot: old.spot_by } : rest;
+});
+/** 오늘 본 장소를 적는다. */
+export function savePlaces(store, places, day) {
   return store.atomic(() => {
     const count = { new: 0, changed: 0, same: 0 };
-    for (const { id, kind, district, lot, by, at, ...place } of places) {
-      const old = store.get('SELECT lat, lon, spot_by FROM places WHERE id = ?', id), spot = at ? { at, by: 'source' } : book?.find(place.name.ko, place.street.ko, lot) ?? (old?.lat ? { at: [old.lat, old.lon], by: old.spot_by } : undefined);
-      const content = { kind, district, lot, by, at: spot?.at, ...place };
-      count[save(store, 'place', id, content, { kind, district, ...Object.fromEntries(tongues.map(tongue => ['name_' + tongue, place.name[tongue]])), lat: spot?.at[0], lon: spot?.at[1], spot_by: spot?.by, ...Object.fromEntries(words.slice(1).map(word => [word === 'address' ? 'links' : word, json(place[word])])), lot, source: by, state: 'open' }, day)]++;
+    for (const { id, kind, district, lot, by, at, spot, fee, ...place } of places) {
+      const content = { kind, district, lot, by, at, fee, ...place };
+      count[save(store, 'place', id, content, { kind, district, ...Object.fromEntries(tongues.map(tongue => ['name_' + tongue, place.name[tongue]])), lat: at?.[0], lon: at?.[1], spot_by: spot, fee, ...Object.fromEntries(words.slice(1).map(word => [word === 'address' ? 'links' : word, json(place[word])])), lot, source: by, state: 'open' }, day)]++;
     }
     leave(store, 'places', places.map(({ id }) => id));
     return count;
   });
 }
+/** `fee`는 어른 관람료(원)이고 0은 무료다. 외국어 이름이 없는 곳은 화면이 번역 기억에서 찾는다. */
 export const readPlaces = store => store.all(`SELECT * FROM places WHERE state = 'open' ORDER BY rowid`).map(row => known({
   id: row.id, kind: row.kind, district: row.district, name: known(Object.fromEntries(tongues.map(tongue => [tongue, row['name_' + tongue]]))), at: row.lat === null ? undefined : [row.lat, row.lon],
-  hours: JSON.parse(row.hours), closed: JSON.parse(row.closed), way: JSON.parse(row.way), street: JSON.parse(row.street), address: JSON.parse(row.links), by: row.source }));
+  hours: JSON.parse(row.hours), closed: JSON.parse(row.closed), way: JSON.parse(row.way), fee: row.fee, street: JSON.parse(row.street), address: JSON.parse(row.links), by: row.source }));
