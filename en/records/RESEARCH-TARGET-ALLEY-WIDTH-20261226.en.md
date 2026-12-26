@@ -50,6 +50,23 @@ Line points off the road surface were moved to a same-direction surveyed centrel
 - **Painting the road surface alone breaks streets.** Stretches of 8 m or more with no surface: Euljiro 80 (5.6 km), Hongdae 86, Sillim 102, Seongsu 11, Bukchon 70. These keep a band.
 - **Moving points one by one splits lines.** Neighbouring points ended more than 8 m apart in 85 places, lines newly crossed 8 buildings, and 4 of 224 junctions split by over 1 m. The tool moves whole stretches and brings all three to 0.
 
+## Recount with the tool
+
+[lane_lines.py](../../game-map/tools/geography/lane_lines.py) ran on the five tiles and their neighbours (45 tiles). No tile file changed. The "before" line counts differ slightly from the trial because the two programs collect lines differently.
+
+| Tile | In road | Buildings under paint | Buildings crossed by a line | Line length | Moved stretches | 8 m breaks with surface paint only | 8 m gaps left with bands |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Euljiro `-11_0` | 12 → 0 | 12 → 0 | 30 → 11 | 12.3 km | 3.6 km | 53 | 0 |
+| Hongdae `-18_0` | 15 → 1 | 15 → 0 | 70 → 19 | 23.1 km | 8.3 km | 43 | 7 |
+| Sillim `-18_8` | 38 → 1 | 28 → 1 | 134 → 14 | 23.3 km | 9.5 km | 14 | 3 |
+| Seongsu `-6_1` | 9 → 0 | 4 → 0 | 11 → 3 | 13.8 km | 1.4 km | 5 | 1 |
+| Bukchon `-13_-3` | 7 → 0 | 7 → 0 | 52 → 11 | 11.1 km | 3.7 km | 61 | 0 |
+| Total | 81 → 2 | 66 → 1 | 297 → 58 | 83.6 km | 26.5 km | 176 | 11 |
+
+- All 11 gaps left in the five tiles are where a line runs through a building. There are 0 gaps of 8 m outside buildings.
+- Across the 45 tiles: 0 newly crossed buildings, 0 gaps over 8 m between moved points, 0 of 7,979 junctions split by over 1 m, 0 of 666 edge points mismatched. There are 2 gaps of 8 m outside buildings.
+- A second run changes 0 tiles. The compressed `mobility` layers of the 45 tiles grow from 3.6 MB to 4.2 MB.
+
 ## Order of work
 
 1. **New tool `game-map/tools/geography/lane_lines.py`** reads residential, living, service and unclassified roads from each tile's `mobility` layer.

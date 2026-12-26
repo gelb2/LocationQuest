@@ -1,8 +1,9 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
-import { bridgeRails, deckThickness, openRails, railTop } from '../mapped/bridge-details.js';
+import { besideDeck, bigDeck, deckRails, deckThickness, openRails, railTop } from '../mapped/bridge-details.js';
 import { addRailContacts } from './bridge-contacts.js';
+import { beam, hanBridge, medianStrip, onFootway, towerAndCables } from './han-bridges.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
 /** 다리의 긴 면을 자르는 길이(m). 그리는 끝을 넘은 꼭짓점이 하나라도 있으면 그 삼각형은 거의 통째로 사라진다(draw-reach.js). 한강 다리의 상판은 한 변이 1,222m다. */
@@ -22,8 +23,8 @@ export function shortened(line) {
   return out;
 }
 
-const railCell = 120;
-/** 긴 다리의 난간 살은 수천 개다. 120m 칸마다 묶음을 나눠 시야 밖의 칸은 그리지 않는다. */
+const railCell = 240;
+/** 긴 다리의 난간 살은 수천 개다. 240m 칸마다 묶음을 나눠 시야 밖의 칸은 그리지 않는다. */
 function boxesBetween(group, positions, material, name) {
   if (!positions.length)return;
   if (group.addCutBoxes) return group.addCutBoxes(positions, material);
@@ -61,10 +62,11 @@ function steppingStones({ endpoints: [[ax, az], [bx, bz]], widthM }, waterY) {
 }
 
 /** Raised footways along the rails of a road bridge. */
-function footway(batch, deck, { start, end, normal }, y) {
+function footway(batch, deck, { start, end, normal }, y, record) {
+  if (record && !onFootway(record, start, end)) return;
   const inside = [1, -1].find(sign => containsPoint(deck, [0, 1].map(axis => (start[axis] + end[axis]) / 2 + normal[axis] * sign * 2)));
   if (!inside || deck.widthM < 8) return;
-  const wide = Math.min(2.8, deck.widthM * .16);
+  const wide = record?.footway.wide ?? Math.min(2.8, deck.widthM * .16);
   const at = ([x, z], depth, lift) => [x + normal[0] * inside * depth, y + lift, z + normal[1] * inside * depth];
   const line = shortened([start, end]);
   for (let i = 1; i < line.length; i++) {
@@ -89,7 +91,11 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     const y = item.deckY, road = item.widthM >= (item.source === 'bridges' ? 8 : 6);
     sides.walls({ ...item, ring: shortened(item.ring), holes: item.holes.map(shortened) }, y - deckThickness, y);
     const at = ([x, z], height) => [x, y + height, z];
-    const railRuns = openRails(item, bridgeRails(item, water), lines);
+    const big = bigDeck(item), record = hanBridge(item.id), railRuns = openRails(item, deckRails(item, water, big ? besideDeck(item, bridges, lines) : undefined), lines);
+    if (record) {
+      towerAndCables(sides, record, y, waterY - 1.5);
+      medianStrip(footways, record, y);
+    }
     (road ? roads : paths).floor(item, () => y, longestFace, 16);
     if (road && item.crossesWater) {
       // 투명한 접지 그림자는 절단할 때 쓰지 않는다. 원래 재질·도형·메시의 난수 순서만 유지한다.
@@ -98,12 +104,14 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     }
     for (const run of railRuns) {
       const { start, end, posts } = run, line = shortened([start, end]);
-      if (road) footway(footways, item, run, y);
+      if (road) footway(footways, item, run, y, record);
       // A photographed bridge brings its own rails.
       if (own(item, run)) continue;
       for (let i = 1; i < line.length; i++) {
         const from = line[i - 1], to = line[i];
-        curbs.push([at(from, .045), at(to, .045), .38, .19]);
+        // 큰 다리의 연석은 옆면과 한 묶음에 넣어 드로우콜을 줄인다.
+        if (big) beam(sides, at(from, .045), at(to, .045), .38, .19);
+        else curbs.push([at(from, .045), at(to, .045), .38, .19]);
         rails.push([at(from, railTop - .055), at(to, railTop - .055), .18, .11]);
         rails.push([at(from, .56), at(to, .56), .12, .09]);
       }
@@ -114,7 +122,7 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
   const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; };
   add(roads, mats.deck, 'Bridge decks', { cast: true });
   add(paths, mats.bridge, 'Bridge paths', { cast: true });
-  add(footways, mats.kerb, 'Bridge footways');
+  add(footways, mats.footway, 'Bridge footways');
   add(sides, mats.bridge, 'Bridge sides', { cast: true });
   boxesBetween(group, curbs, mats.bridge, 'Bridge curbs');
   boxesBetween(group, stones, mats.bridge, 'Stepping stones');

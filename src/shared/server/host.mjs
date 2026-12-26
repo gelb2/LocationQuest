@@ -12,6 +12,7 @@ export const hosted = () => onCloudflare || Boolean(process.env.VERCEL);
  * The worker's bindings (wrangler.jsonc), as @opennextjs/cloudflare keeps them for the request being answered.
  * @returns {import('@cloudflare/workers-types').Cloudflare.Env & {
  *   ASSETS: import('@cloudflare/workers-types').Fetcher,
+ *   MAPS: import('@cloudflare/workers-types').R2Bucket,
  *   PHOTOS: import('@cloudflare/workers-types').R2Bucket,
  *   IMAGES: import('@cloudflare/workers-types').ImagesBinding,
  * }}

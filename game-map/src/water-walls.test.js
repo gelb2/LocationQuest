@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { sunkIn } from './mapped/water-walls.js';
+import { atWater, sunkIn } from './mapped/water-walls.js';
+import { waterLevel } from './mapped/water-level.js';
 import { bankJoinSteps } from './world-real/bank-join.js';
 import { drain } from './world-real/steps.js';
 import { assembleWalls } from './world-real/street-walls.js';
@@ -49,4 +50,25 @@ test('a wall wholly inside the water is not drawn, and one on the shore stays', 
   assert.equal(drawn([[-16, 19.9], [16, 19.9]]), 32, 'astride the shore line');
   assert.equal(drawn([[0, 8], [0, 40]]), 24, 'from the river to the land: the piece wholly in the water goes');
   assert.equal(drawn([[-16, 0], [16, 0]], [{ role: 'road', ring: box(-30, -5, 30, 5), holes: [] }]), 32, 'the barrier of a road over the water stays');
+});
+
+test('서울의 벽 기록이 없는 개울은 둑 깊이 0.7m, 벽 기록 옆은 2.1m 낮게 흐른다', () => {
+  const heights = Array(81 * 81).fill(10), depth = (fences, recordedWalls = true) => 10 - waterLevel({ manifest: { originWgs84: [127, 37.5], bounds: [-480, -480, 480, 480], recordedWalls }, mobility: { bridges: [], roads: [] }, street: { fences },
+    elevation: { waterY: 5, cols: 81, rows: 81, pitch: 12, origin: [-480, -480], heights }, surface: { water: [], riverZone: [] } })(0, 0);
+  const wall = [{ role: 'retaining_wall', path: [[3, -50], [3, 50]] }], far = [{ role: 'retaining_wall', path: [[40, -50], [40, 50]] }];
+  assert.ok(Math.abs(depth([]) - .7) < 1e-9, String(depth([])));
+  assert.ok(Math.abs(depth(far) - .7) < 1e-9);
+  assert.ok(Math.abs(depth(wall) - 2.1) < 1e-9);
+  assert.ok(Math.abs(depth([], false) - 2.1) < 1e-9, '광주시는 그대로다');
+});
+
+test('제방·호안의 돌은 물가 6m 안에만 놓이고 둔치 위의 둑 선에는 놓이지 않는다', () => {
+  const near = atWater([{ id: 'w', ring: [[-10, -50], [0, -50], [0, 50], [-10, 50], [-10, -50]], holes: [] }], [-480, -480, 480, 480]);
+  const stones = x => {
+    const group = new THREE.Group();
+    assembleWalls(group, [{ id: 'bank', role: 'revetment', path: [[x, -40], [x, 40]] }], () => 0, [], { garden: new THREE.MeshBasicMaterial(), concrete: new THREE.MeshBasicMaterial(), stonesAt: near });
+    return group.children.find(({ name }) => name === 'Bank stones')?.count ?? 0;
+  };
+  assert.ok(stones(2) > 50);
+  assert.equal(stones(20), 0);
 });

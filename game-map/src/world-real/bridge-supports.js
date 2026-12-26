@@ -1,12 +1,15 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
-import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
-import { areaIndex } from '../mapped/area-index.js';
+import { bigDeck, bridgeRails, deckSides, deckThickness } from '../mapped/bridge-details.js';
+import { along, measure } from '../mapped/bridge-axis.js';
+import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
+import { sections } from '../mapped/viaducts.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
+import { hanBridge } from './han-bridges.js';
 
 const wallStep = 1.2, pierSpacing = 8.5;
 
@@ -122,6 +125,52 @@ export function pierRows(deck, water, open, spans, crossed) {
   }).filter(columns => columns.length > 1);
 }
 
+const riverSpan = 55, served = 40;
+/** 큰 다리에서 `rows`가 닿지 않는 나머지의 기둥 줄. `pierRows`는 가장 긴 변 하나의 길이에만 줄을 세우므로, 둘레를 여러 점으로 적은 다리는 거의 전부가 기둥 없이 뜬다.
+ * 이어지는 옆선을 따라 55m마다 줄을 세우고, 40m 안에 상판으로 이어진 기둥이 있으면 건너뛴다. 교각 자리를 측량한 다리(`record`)는 그 자리를 먼저 쓰고 측량한 범위 안에는 더 세우지 않는다.
+ * `stands(점, 길이 방향)`은 기둥이 설 수 있는 자리인지이다. */
+export function* moreRows(deck, rows, stands, record) {
+  const made = [], inside = point => containsPoint(deck, point), mid = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  if (record) {
+    const at = along(record);
+    for (const s of record.piers.at) {
+      const cuts = [];
+      let run;
+      for (let off = -60; off <= 60; off += .5) { if (inside(at(s, off))) { if (!run) cuts.push(run = [off, off]); run[1] = off; } else run = undefined; }
+      for (const [left, right] of cuts) {
+        const wide = right - left - 3.2, count = Math.max(1, Math.round(wide / pierSpacing));
+        const row = Array.from({ length: count + 1 }, (_, i) => at(s, left + 1.6 + wide * i / count)).filter(point => stands(point, record.way));
+        if (row.length > 1) made.push(row);
+      }
+    }
+  }
+  const measured = record && measure(record), columns = [...rows, ...made].flat();
+  const near = point => columns.some(other => Math.hypot(other[0] - point[0], other[1] - point[1]) < served && [.2, .4, .6, .8].every(t => inside(mid(point, other, t))));
+  const surveyed = point => { if (!measured) return false; const [s] = measured(point), [from, to] = record.piers.range; return s > from - 20 && s < to + 20; };
+  for (const side of deckSides(deck).sort((a, b) => b.length - a.length)) {
+    const total = side.reduce((sum, { length }) => sum + length, 0), count = Math.max(1, Math.round(total / riverSpan));
+    for (let i = 0; i < count; i++) for (const shift of reachOfShift) {
+      yield;
+      let left = total * (i + .5) / count + shift, k = 0;
+      while (k < side.length - 1 && left > side[k].length) left -= side[k++].length;
+      const { a, way, length } = side[k], edge = mid(a, [a[0] + way[0], a[1] + way[1]], Math.max(0, Math.min(length, left)));
+      const normal = [-way[1], way[0]], sign = [1, -1].find(turn => inside([edge[0] + normal[0] * turn * 2, edge[1] + normal[1] * turn * 2]));
+      if (!sign) break;
+      const at = distance => [edge[0] + normal[0] * sign * distance, edge[1] + normal[1] * sign * distance], row = [];
+      if (near(at(1.6)) || surveyed(edge)) break;
+      let wide = 1.6;
+      while (inside(at(wide + 1.1)) && wide < 60) wide += .5;
+      const gaps = Math.max(1, Math.round((wide - 1.6) / pierSpacing));
+      if (wide >= 4) for (let n = 0; n <= gaps; n++) row.push(at(1.6 + (wide - 1.6) * n / gaps));
+      if (row.length < 2 || !row.every(point => stands(point, way))) continue;
+      made.push(row);
+      columns.push(...row);
+      break;
+    }
+  }
+  return made;
+}
+
 const under = 1.6, reachOfShift = [0, 3, -3, 6, -6, 9, -9];
 
 export const plainPiers = (...args) => drain(plainPierSteps(...args));
@@ -171,6 +220,12 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const lanes = data.ramps && areaIndex(data.mobility.roads.filter(road => !roadIsFootpath(road))), blocked = (x, z) => !waterAt(x, z) && Boolean(lanes(x, z) || pathAt(x, z));
   const crossed = data.ramps && crossedBy(data);
   const airUnder = deck => (x, z) => deck.deckY - deckThickness - (waterAt(x, z) ? data.elevation.waterY : ground(x, z));
+  /** 더 낮은 상판이나 고가가 그 자리를 덮는지. 기둥이 아래층 상판을 뚫지 않게 한다. */
+  const lower = data.ramps && boxIndex([...data.mobility.bridges.filter(item => item.ring?.length > 3 && !item.stones).map(item => [...boxOf(item, 1), { shape: item, y: item.deckY }]), ...(data.viaducts?.strips ?? []).flatMap(strip => {
+    const rows = sections(strip);
+    return rows.slice(1).map((b, i) => { const a = rows[i], shape = { ring: [a.l, b.l, b.r, a.r, a.l], holes: [] }; return [...boxOf(shape, 1), { shape, y: (a.y + b.y) / 2 }]; });
+  })]);
+  const below = (deck, x, z) => lower(x, z).some(([west, north, east, south, { shape, y }]) => x >= west && x <= east && z >= north && z <= south && y < deck.deckY - 1.2 && containsPoint(shape, [x, z]));
   const beside = (item, deck) => { const hits = deck.ring.filter(([x, z]) => containsPoint(item, [x, z]) || edgeDistance(item, x, z) < 4).length; return hits > deck.ring.length / 2; };
   const stand = (deck, rows) => {
     const top = deck.deckY - deckThickness;
@@ -185,7 +240,12 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
     else yield* appendAbutments(walls, deck, ground, street, open, ([x, z]) => !data.ramps || deck.deckY - ground(x, z) < 2.5);
-    const rows = deck.crossesWater ? pierRows(deck, water, onPath, site?.spans, crossed) : [];
+    const record = hanBridge(deck.id), rows = deck.crossesWater && !record ? pierRows(deck, water, onPath, site?.spans, crossed) : [];
+    // 한 줄도 없으면 아래의 22m 간격이 다리 전체에 선다.
+    if (data.ramps && !site?.spans && (rows.length || record) && bigDeck(deck)) {
+      const air = airUnder(deck);
+      rows.push(...yield* moreRows(deck, rows, (point, way) => air(...point) > under && !onPath(point) && !crossed(point, way) && !below(deck, ...point), record));
+    }
     if (rows.length || !data.ramps) stand(deck, rows);
     else stand(deck, yield* plainPierSteps(deck, airUnder(deck), blocked));
   }
@@ -200,10 +260,10 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const mesh = addBatch(group, walls, material, { cast: true });
   if (mesh) mesh.name = 'Bridge abutments';
   const helper = new THREE.Object3D();
-  /** 긴 다리의 기둥은 120m 칸마다 묶음을 나눠 시야 밖의 칸을 그리지 않는다. */
+  /** 긴 다리의 기둥은 240m 칸마다 묶음을 나눠 시야 밖의 칸을 그리지 않는다. */
   function instances(geometry, rows, place, spot, name) {
     const cells = new Map();
-    for (const row of rows) { const [x, z] = spot(row), key = Math.floor(x / 120) + ',' + Math.floor(z / 120); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(row); }
+    for (const row of rows) { const [x, z] = spot(row), key = Math.floor(x / 240) + ',' + Math.floor(z / 240); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(row); }
     for (const own of cells.values()) standRow(geometry, own, place, name);
   }
   function standRow(geometry, rows, place, name) {

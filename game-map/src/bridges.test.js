@@ -128,7 +128,7 @@ test('다리 상판을 뚫는 나무는 밑면 높이로 가린다', () => {
 
 test('한강을 건너는 1,222m 상판도 64m보다 긴 면이 없다. 그리는 끝을 넘은 꼭짓점 하나가 다리를 통째로 지우지 않는다', async () => {
   const { Group, Matrix4, MeshBasicMaterial, Vector3 } = await import('three'), { assembleBridges, longestFace } = await import('./world-real/bridges.js');
-  const material = () => new MeshBasicMaterial(), mats = { deck: material(), bridge: material(), kerb: material(), darkMetal: material() };
+  const material = () => new MeshBasicMaterial(), mats = { deck: material(), bridge: material(), footway: material(), darkMetal: material() };
   const slanted = [[-480, 610], [-440, 640], [510, -32], [470, -62], [-480, 610]], group = new Group();
   const item = deck('han', slanted, { source: 'bridges', widthM: 44, deckY: 15, crossesWater: true });
   assembleBridges(group, [item], [], mats);

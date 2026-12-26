@@ -164,7 +164,8 @@ export function waterFragment(reflection) {
         float streak = 0.;
         for (int i = -3; i <= 3; i++) streak += texture2D(materialLayers, (position - run * (float(i) * 8. + timeAt * 1.1)) / 71.).r;
         // A lake's slow water has faint streaks; drawn as strongly as a river's they band the whole lake seen from above.
-        streak = mix(.5, smoothstep(.36, .66, streak / 7.), flowing);
+        // The picture of the streaks repeats every 71 m: from high above they line up into bands across the river, so they fade with the height of the eye.
+        streak = mix(.5, smoothstep(.36, .66, streak / 7.), flowing * (1. - .8 * (isOrthographic ? smoothstep(.2, .7, perPixel) : smoothstep(180., 600., eye.y))));
 
         vec3 bounce = reflect(-view, normal);
         float facing = max(0., dot(view, normal));
