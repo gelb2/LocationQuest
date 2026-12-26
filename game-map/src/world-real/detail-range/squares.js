@@ -1,11 +1,11 @@
 // 정본: [거리별로 그리는 것](../../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
-// 합친 메시 하나를 칸으로 나눈다. 터치 기기는 64m, 데스크톱은 120m다.
+// 합친 메시 하나를 칸으로 나눈다. 터치 기기는 60m, 데스크톱은 120m다.
 import * as THREE from 'three';
 import { rankTriangles, steps } from '../part-spans.js';
 import { drain } from '../steps.js';
 
-/** 칸의 한 변(m). 칸마다 메시를 두는 기기는 그리기 명령이 늘지 않게 크게, 한 명령으로 보내는 기기는 화면 밖을 더 빼게 작게 나눈다. */
-const cell = 120, packedCell = 64;
+/** 칸의 한 변(m). 칸마다 메시를 두는 기기는 그리기 명령이 늘지 않게 크게, 한 명령으로 보내는 기기는 화면 밖을 더 빼게 작게 나눈다. 작은 칸은 큰 칸을 꼭 넷으로 가른 것이고, 가까운지는 두 기기 모두 큰 칸까지의 거리로 정한다. 작은 칸으로 재면 320m 너머의 간판과 진열창이 데스크톱보다 먼저 사라진다. */
+const cell = 120, packedCell = cell / 2;
 
 // 생성 함수 안의 반복은 최적화가 늦어 좌표마다 수를 새로 담는다. 꼭짓점을 도는 일은 따로 둔 함수에서 지역 변수로 한다.
 function boundsOf(at, indices, box) {
@@ -27,6 +27,10 @@ const spareKeys = [];
 /** 얇은 띠와 턱이 대부분인 메시. 멀어서 2화소가 안 되는 것은 터치 기기에서 보내지 않는다. 글자와 유리는 거리로만 거른다. */
 const ranked = new Set(['Building trims', 'Shop trims']);
 const chunk = 1500;
+
+const row = 4096;
+/** 작은 칸의 번호로 그것이 든 큰 칸의 번호를 찾는다. */
+const homeOf = key => { const south = ((key % row) + row * 1.5) % row - row / 2; return Math.floor((key - south) / row / 2) * row + Math.floor(south / 2); };
 
 /** 색의 네 번째 칸에 넓힐 쪽이 적힌 삼각형(난간 갓돌과 처마 테두리)은 모든 단계에 남긴다. 멀어지면 셰이더가 한 화소로 넓혀 그리는 것이라(thin-parts.js) 폭으로 거르면 지붕 테두리가 통째로 사라진다. */
 function keepLedges({ array }, from, to, kept) {
@@ -70,7 +74,9 @@ function packSquares(mesh, lots, count, kept) {
   const next = new Uint32Array(steps);
   let from = 0, awake = n;
   packed.boundingBox = new THREE.Box3();
-  const squares = lots.map(({ indices }, i) => {
+  /** 큰 칸마다 그 안에 든 작은 칸을 모두 감싼 상자. */
+  const wide = new Map();
+  const squares = lots.map(({ indices, key }, i) => {
     const box = new THREE.Box3();
     boundsOf(at, indices, box);
     packed.boundingBox.union(box);
@@ -84,8 +90,10 @@ function packSquares(mesh, lots, count, kept) {
     } else sorted.set(indices, from);
     box.min.toArray(spans.boxes, i * 6); box.max.toArray(spans.boxes, i * 6 + 3);
     from += indices.length;
+    const home = homeOf(key), around = wide.get(home) ?? new THREE.Box3();
+    wide.set(home, around.union(box));
     return {
-      geometry: { boundingBox: box },
+      geometry: { boundingBox: around },
       get visible() { return !spans.asleep[i]; },
       set visible(on) {
         if (on === !spans.asleep[i]) return;
@@ -117,10 +125,10 @@ export function* squareSteps(mesh, packed) {
     for (let i = 0; i < count; i += 3) {
       if (i % 24000 === 23997) yield;
       const a = corner(i) * 3, b = corner(i + 1) * 3, c = corner(i + 2) * 3;
-      const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / side) * 4096 + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / side);
+      const key = keys[i / 3] = Math.floor((at[a] + at[b] + at[c]) / 3 / side) * row + Math.floor((at[a + 2] + at[b + 2] + at[c + 2]) / 3 / side);
       const square = squares.get(key);
       if (square) square.size += 3;
-      else squares.set(key, { size: 3, filled: 0 });
+      else squares.set(key, { key, size: 3, filled: 0 });
     }
     for (const square of squares.values()) square.indices = new Uint32Array(square.size);
     for (let i = 0; i < count; i += 3) {
