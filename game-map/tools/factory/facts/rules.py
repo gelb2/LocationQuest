@@ -99,7 +99,7 @@ def height_reason(value, floors=None, use=""):
 
 
 def squashed(height, floors):
-    """Whether a height and a floor count cannot belong to one building: five floors or more, each less than 2 m. The building code asks for a
+    """Whether a height and a floor count cannot belong to one building: two floors or more, each less than 2 m. The building code asks for a
     ceiling of 2.1 m in a living room, and the slab comes on top."""
     return bool(height and floors) and floors >= SQUASHED_FLOORS and height / floors < SQUASHED_STOREY_M
 

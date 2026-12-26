@@ -214,7 +214,7 @@ const { gable } = await import('./mapped/roof-forms.js');
       assert.ok(peak > item.baseY + item.heightM);
     }
   }
-  assert.deepEqual([buildings, pitched, added], [5249, 751, 81]);
+  assert.deepEqual([buildings, pitched, added], [5241, 751, 81]);
 });
 
 test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경과 원경에서 같다', async () => {

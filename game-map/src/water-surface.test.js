@@ -102,9 +102,12 @@ test('조각 가장자리에 닿은 개울과 넓은 물은 모서리의 언덕�
       }
       assert.ok(edge > 3 && lowest < hill(0) - 8, String(lowest));
     }
-    // 도시 전체에서 이어지는 강은 지금처럼 두 모서리를 이은 선에 놓이고 커튼을 달지 않는다.
+    // 도시 전체에서 이어지는 강은 두 모서리를 이은 선에 놓인다. 선 밖의 꼭짓점은 조각 변의 커튼뿐이고 모두 선 밑이다.
     const { meshes: [river] } = open({ sourceId: 'osm/way/1' }), p = river.geometry.getAttribute('position');
-    for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getZ(i) + river.position.y - .07 - (4 - p.getY(i) * .01)) < .001);
+    for (let i = 0; i < p.count; i++) {
+      const off = p.getZ(i) + river.position.y - .07 - (4 - p.getY(i) * .01);
+      assert.ok(Math.abs(off) < .001 || p.getX(i) === -50 && off < -7, `${p.getX(i)} ${off}`);
+    }
   } finally { globalThis.document = document; }
 });
 

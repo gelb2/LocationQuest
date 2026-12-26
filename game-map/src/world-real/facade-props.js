@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { facadeGrid, storeys } from '../mapped/facade-grid.js';
 import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
-import { buriedGlass } from './factory/base-course.js';
+import { glassAbove, shutWindows } from './factory/base-course.js';
 import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { detailLayer } from './detail-range.js';
-import { isTrading, streetWalls } from './ground-floor.js';
+import { doorOf, frontsOf, isTrading, signSpots } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
 import counted from './facade-capacity.json' with { type: 'json' };
@@ -16,7 +16,7 @@ import { keepThin, orderThin } from './thin-parts.js';
 // What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
 // A band of glass across a whole storey gets a sill and a head over the wall's length and mullions on its painted frames.
-export const propKinds = { frame: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
+export const propKinds = { frame: 70, rim: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
 const casting = new Set(['hood', 'unit']);
 // 터치 기기는 빈 자리를 그리지 않고 찬 개수만 보낸다.
 // Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
@@ -74,6 +74,13 @@ export const shapes = {
     box(out, [-FRAME.outer, FRAME.outer], [FRAME.top, 1.02], [0, .11], .96);
     box(out, [-.95, .95], [-.05, .008], [0, .15], 1.04);
     box(out, [-.028, .028], [0, FRAME.top], [0, .028], .5, 'top bottom');
+  }),
+  // 돌 테두리가 없는 벽의 금속 틀: 유리 가장자리에 붙은 네 변과 가운데 문설주.
+  rim: () => geometryOf(out => {
+    for (const side of [-1, 1]) box(out, side < 0 ? [-FRAME.inner - .05, -FRAME.inner + .012] : [FRAME.inner - .012, FRAME.inner + .05], [0, FRAME.top], [0, .035], .95, 'top bottom');
+    box(out, [-FRAME.inner - .05, FRAME.inner + .05], [FRAME.top - .008, FRAME.top + .03], [0, .035], .95, 'left right');
+    box(out, [-FRAME.inner - .05, FRAME.inner + .05], [-.03, .012], [0, .05], 1, 'left right bottom');
+    box(out, [-.022, .022], [0, FRAME.top], [0, .025], .85, 'top bottom');
   }),
   // Bars over the glass, standing off the wall.
   guard: () => geometryOf(out => {
@@ -133,14 +140,19 @@ const guardColours = ['#e6e6e0', '#b8bcbc', '#3f5a4c', '#2b2d2e'].map(hex => new
 const railColours = ['#2b2d2e', '#e2e2dc', '#5b4a3c', '#43494c'].map(hex => new THREE.Color(hex));
 const pipeColours = ['#8d9192', '#c9bfa8', '#4f5253', '#d9d6cc'].map(hex => new THREE.Color(hex));
 const unitColours = ['#e3e4df', '#d6d7d1', '#ece8dc', '#c9cbc6'].map(hex => new THREE.Color(hex));
-const residential = /주택/, stone = new THREE.Color('#dedad0'), metal = new THREE.Color('#8c9396');
+const residential = /주택/;
 
 /** The streets a wall can look onto, for `facadePropSteps`. */
 export const streetIndex = data => areaIndex([...data.street.roadSurfaces, ...data.street.parkingLots, ...data.mobility.roads.filter(road => !road.recorded)]);
 
 // 건물 하나의 물건을 세는 동안 쓰는 자리. 생성 함수는 건물 사이에서만 쉬므로 조각 여럿이 번갈아 돌아도 섞이지 않는다.
-const shopWalls = new Set(), doors = new Map(), boards = new Set(), boardKey = (index, level) => index * 1000 + level;
+const noFronts = [], shopWalls = new Set(), doors = new Map(), boards = new Set(), boardKey = (index, level) => index * 1000 + level;
 const paintedRect = { x: 4, y: 6, width: 18, height: 22 }, tintScratch = new THREE.Color();
+/** 가게 간판의 네모(signSpots) 가운데 벽 `index` 의 `[left, right]` x `[low, high]` 에 걸리는 것이 있는지. */
+const onSign = (signs, index, left, right, low, high) => signs.some(sign => sign[0] === index && left < sign[2] && right > sign[1] && low < sign[4] && high > sign[3]);
+/** 실외기와 받침대가 놓인 자리에서 차지하는 반폭, 아래, 위(m). shapes.unit의 크기다. */
+const unitHalf = .4, unitDown = .34, unitUp = .56;
+const unitFits = (signs, index, wall, along, y) => along > .45 && along + .45 < wall.length && !onSign(signs, index, along - unitHalf, along + unitHalf, y - unitDown, y + unitUp);
 const level = (item, height, block, px) => item.baseY + (block + 3 * (1 - px / facadeGrid.size)) * height;
 
 /** 물건 목록을 모으는 자리. 조각마다 다시 만들지 않고, 다 모은 만큼만 새 배열로 낸다. */
@@ -168,7 +180,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
   // 생성 함수 안에서 돌면 최적화가 늦어 좌표마다 수를 새로 담는다. 건물 하나의 일은 보통 함수로 둔다.
   function building(item) {
     if (replaced.has(item.id) || item.heightM < 2.6 || item.roof === 'hanok') return;
-    const palette = paletteOf(item), ribbon = palette.pattern === 'glass';
+    const palette = paletteOf(item);
     const seed = hashId(item.id), { count, height } = storeys(item), roofY = item.baseY + item.heightM, year = item.year ?? 0, floors = item.floors || count;
     const trading = isTrading(item), house = residential.test(item.use ?? '') || ['house', 'apartments', 'residential'].includes(item.role);
     const tower = isTower(item) || palette.pattern === 'tower';
@@ -176,30 +188,36 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
     const facade = item.settings?.facade ? skinOf(item) : undefined;
     const skinned = facade ? { kind: kindById(facade.exterior.window), bay: bayOf(item, facade.exterior), apartment: facade.skin[3] === 1 } : undefined;
     if (skinned && !skinned.kind.rect) return;
+    // 띠창과 커튼월은 층마다 이어진 유리다. 창턱과 윗틀은 그 유리의 아래와 위에 붙는다(설정이 없는 건물의 그림은 27과 7).
+    const ribbon = palette.pattern === 'glass' || skinned?.kind.id === 'ribbon', [foot, head] = skinned ? [skinned.kind.rect.y + skinned.kind.rect.height, skinned.kind.rect.y] : [27, 7];
     const rect = skinned?.kind.rect ?? paintedRect, bay = skinned?.bay ?? 1, period = facadeGrid.width * bay;
     const older = !year || year < 2000, low = floors <= 5 && !tower;
     // Walls with a shop front or the pillars of a raised villa have no windows on the ground floor; nor does a door.
-    const fronts = streetWalls(item, street, built);
+    const fronts = frontsOf(item, street, built, faced);
     shopWalls.clear(); doors.clear(); boards.clear();
     if (trading) {
-      for (let i = 0; i < fronts.length && i < 3; i++) shopWalls.add(fronts[i].index);
+      // 필로티로 들어 올린 건물은 가게 정면이 없고, 벽의 첫 층이 건물의 2층이다.
+      if (!item.pilotis) for (let i = 0; i < fronts.length && i < 3; i++) shopWalls.add(fronts[i].index);
       // The sign of a shop upstairs hangs on the main front between the windows of its floor and of the floor below.
       for (const [level] of item.shops ?? []) if (fronts.length && level > 1 && level <= 5) boards.add(boardKey(fronts[0].index, level));
     } else if (fronts.length) {
-      const { wall, index } = fronts[0];
-      if (floors >= 4 && year >= 2002 && wall.length > 6) shopWalls.add(index);
-      else doors.set(index, Math.min(wall.length - 1.1, Math.max(1.1, wall.length * (.25 + seed % 50 / 100))));
+      const door = doorOf(item, fronts, seed, { ground, built, faced });
+      if (door?.raised) shopWalls.add(door.index);
+      else if (door) doors.set(door.index, door.middle);
     }
-    // Stone sills and lintels, paler than the wall so the windows read at a distance; a ribbon's frames are its own metal.
-    const frameTint = ribbon ? tintScratch.set(palette.frame).lerp(metal, .35) : tintScratch.set(palette.trim).lerp(stone, .6);
+    // 기단이 1층 창의 아래쪽을 가린 건물에서는 1층 창틀이 기단 윗면에서 시작한다.
+    const above = skinned ? glassAbove(item, skinned.kind.rect) : 0, closed = above === Infinity, onBase = (storey, y) => storey === 0 && above ? Math.max(y, item.baseY + above) : y;
+    // 돌 테두리는 외벽 목록의 trim 색, 금속 틀은 frame 색 그대로다. 벽돌과 회벽 계열이 아닌 벽에는 돌 테두리 없이 얇은 금속 틀을 단다(표현 규칙).
+    const ringed = !facade || /brick|stucco/.test(facade.exterior.finish), frameTint = tintScratch.set(ribbon || !ringed ? palette.frame : palette.trim);
+    const signs = signSpots(item, fronts, ground);
     for (let index = 1; index < item.ring.length; index++) {
       const wall = wallFrame(item.ring[index - 1], item.ring[index]);
       if (wall.length < 2.6 || faced(wall)) continue;
       // A wall whose outside is the building itself carries nothing.
       if (built(wall.x(wall.length / 2, .6), wall.z(wall.length / 2, .6)) === item) continue;
       const wallKey = hashMore(hashId(item.id), ':'), key = hashNumber(wallKey, index);
-      // 기단이 1층 창을 막은 벽이다(factory/base-course.js).
-      const closed = Boolean(skinned) && buriedGlass(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, ground);
+      // 땅에 잘리거나 묻혀 판으로 막은 1층 창이다(factory/base-course.js).
+      const shut = skinned ? shutWindows(item, item.ring[index - 1], item.ring[index], skinned.kind.rect, bay, skinned.apartment, ground) : noFronts;
       // 창마다의 값은 'id:벽:왼쪽:칸:층' 의 해시다. 글을 잇지 않고 앞부분의 해시에 이어 센다.
       const stem = hashMore(key, ':');
       if (low && wall.length > 6 && key % 3 !== 1) {
@@ -211,8 +229,8 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
         const wx = wall.x(wall.length / 2, .6), wz = wall.z(wall.length / 2, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity, floor = ground(wx, wz);
         for (let storey = 0; storey < count; storey++) {
           const turn = storey % 3, row = 2 - turn;
-          const bottom = level(item, height, storey - turn, row * 42 + 27), top = level(item, height, storey - turn, row * 42 + 7);
-          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shopWalls.has(index)))) continue;
+          const bottom = onBase(storey, level(item, height, storey - turn, row * 42 + foot)), top = level(item, height, storey - turn, row * 42 + head);
+          if (top > roofY - .25 || bottom < Math.max(floor + .2, cover) || (storey === 0 && (closed || shut.length || shopWalls.has(index)))) continue;
           put('band', wall, wall.length / 2, bottom, wall.length - .1, top - bottom, frameTint);
         }
       }
@@ -227,28 +245,47 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
           const centre = (from + to) / 2, whole = part > .999;
           // Nothing hangs where the wall meets a neighbour, up to the neighbour's roof.
           const wx = wall.x(centre, .6), wz = wall.z(centre, .6), next = built(wx, wz), cover = next ? next.baseY + next.heightM + 1 : -Infinity;
-          const floor = ground(wx, wz);
+          const floor = ground(wx, wz), pitch = 25 * metre * bay, paneOf = storey => hashNumber(hashMore(hashNumber(across, column), ':'), storey);
+          // 간판에 걸려 위로 옮긴 실외기가 있는 층. 그 아래 층의 것이 다시 그 자리에 가지 않는다.
+          let lifted = 0;
           for (let storey = 0; storey < count; storey++) {
             const turn = storey % 3, row = 2 - turn, block = storey - turn;
-            const bottom = level(item, height, block, row * 42 + rect.y + rect.height), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
+            const bottom = onBase(storey, level(item, height, block, row * 42 + rect.y + rect.height)), top = level(item, height, block, row * 42 + rect.y), tall = top - bottom;
             if (top > roofY - .25 || bottom < Math.max(floor + .2, cover)) continue;
-            if (storey === 0 && (closed || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
+            if (storey === 0 && (closed || shut.some(([a, b]) => a < centre && centre < b) || shopWalls.has(index) || (doors.has(index) && Math.abs(doors.get(index) - centre) < 1.9))) continue;
             if (ribbon) {
-              if (whole) put('fin', wall, centre, level(item, height, block, row * 42 + 27), 1, level(item, height, block, row * 42 + 7) - level(item, height, block, row * 42 + 27), frameTint);
+              const low = onBase(storey, level(item, height, block, row * 42 + foot));
+              if (whole) put('fin', wall, centre, low, 1, level(item, height, block, row * 42 + head) - low, frameTint);
               continue;
             }
-            const pane = hashNumber(hashMore(hashNumber(across, column), ':'), storey);
-            put('frame', wall, centre, bottom, part, tall, frameTint);
+            const pane = paneOf(storey);
+            put(ringed ? 'frame' : 'rim', wall, centre, bottom, part, tall, frameTint);
             // Guards on the low windows of older houses; brick walls already paint them on every other column.
             const painted = palette.pattern === 'brick' && column % 2 === 0;
             if (house && older && low && storey <= 1 && !painted && pane % 3) put('guard', wall, centre, bottom, part, tall, guardColours[pane % guardColours.length]);
-            else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
+            else if (house && !older && floors >= 3 && floors <= 6 && storey >= 1 && pane % 4 === 0 && !onSign(signs, index, centre - .92 * part, centre + .92 * part, bottom - .09, bottom + .62)) put('rail', wall, centre, bottom, part, 1, railColours[(seed >>> 3) % railColours.length]);
             // Blade signs of the shops upstairs stand out of both ends of the main front.
             const blade = trading && boards.size && index === fronts[0]?.index && (centre < 1.5 || centre > wall.length - 1.5);
-            if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(boardKey(index, storey + 1)) && pane % 20 < 7) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
+            if (older && low && storey >= (trading ? 1 : 0) && !blade && !boards.has(boardKey(index, storey + 1)) && pane % 20 < 7 && !onSign(signs, index, centre - .98 * part, centre + .98 * part, top - .22, top + .14)) put('hood', wall, centre, top + .14, part, 1, hoodColours[(seed + pane % 2) % hoodColours.length]);
             // Condensers under some windows, none on towers; a cut window needs room for the whole unit.
-            const shift = (pane % 5 - 2) * .12;
-            if (!tower && floors <= 10 && storey >= 1 && !boards.has(boardKey(index, storey)) && pane % 9 < (house ? 2 : 3) && centre + shift - .45 > 0 && centre + shift + .45 < wall.length) put('unit', wall, centre + shift, bottom - .66, 1, 1, unitColours[pane % unitColours.length]);
+            const share = house ? 2 : 3;
+            if (tower || floors > 10 || storey < 1 || pane % 9 >= share || boards.has(boardKey(index, storey))) continue;
+            const shift = (pane % 5 - 2) * .12, y = bottom - .66, colour = unitColours[pane % unitColours.length];
+            if (centre + shift <= .45 || centre + shift + .45 >= wall.length) continue;
+            if (unitFits(signs, index, wall, centre + shift, y)) { put('unit', wall, centre + shift, y, 1, 1, colour); continue; }
+            // 가게 간판에 걸리는 실외기는 옆 창과의 가운데를 넘지 않는 데까지 옆으로, 안 되면 비어 있는 위층 창 밑으로 옮긴다. 자리가 없으면 달지 않는다.
+            const room = Math.min(.7, pitch / 2 - .45);
+            let side = 0;
+            for (let step = .12; step <= room && !side; step += .12) side = unitFits(signs, index, wall, centre + step, y) ? step : unitFits(signs, index, wall, centre - step, y) ? -step : 0;
+            if (side) { put('unit', wall, centre + side, y, 1, 1, colour); continue; }
+            for (let up = Math.max(storey, lifted) + 1; up < count; up++) {
+              const over = level(item, height, up - up % 3, (2 - up % 3) * 42 + rect.y + rect.height) - .66;
+              if (level(item, height, up - up % 3, (2 - up % 3) * 42 + rect.y) > roofY - .25) break;
+              if (paneOf(up) % 9 < share || boards.has(boardKey(index, up)) || !unitFits(signs, index, wall, centre + shift, over)) continue;
+              put('unit', wall, centre + shift, over, 1, 1, colour);
+              lifted = up;
+              break;
+            }
           }
         }
       }
@@ -269,7 +306,7 @@ export function* facadePropSteps(buildings, replaced, faced, { ground, built, st
 export const facadeCapacity = counted.capacity;
 
 /** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
-export const gwangjuFacadeCapacity = { frame: 7304, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
+export const gwangjuFacadeCapacity = { frame: 7304, rim: 8, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
 
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */

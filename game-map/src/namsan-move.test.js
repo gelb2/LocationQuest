@@ -36,11 +36,14 @@ test('먼 동네의 조각에는 남산의 보정을 쓰지 않는다', () => {
   }
 });
 
-test('조각의 자리로 정한 표식만으로 남산 서쪽의 전용 모형 다섯이 더 선다', () => {
+test('조각의 자리로 정한 표식만으로 남산 서쪽의 전용 모형 넷이 더 선다', () => {
   const id = '-13_0', tile = tileScene(index, id, Object.fromEntries(tileLayers.map(name =>
     [name, JSON.parse(gunzipSync(readFileSync(new URL(id + '/' + name + '-' + index.tiles[id].layers[name][0].slice(0, 12) + '.json.gz', root))))])));
-  const ground = tileGrounds(tile).terrainAt, count = () => seoulPlans(tile, ground).filter(Boolean).length, before = count();
+  const ground = tileGrounds(tile).terrainAt, standing = () => seoulPlans(tile, ground).filter(Boolean).map(({ name }) => name), before = standing();
+  // 유적전시관은 명소 목록의 좌표로 서서 표식을 기다리지 않는다.
+  assert.ok(before.includes('한양도성 유적전시관'));
   tile.manifest.namsanTower = namsanTowerFrom(tile.manifest, index.grid, towerSite);
   prepareNamsanBuildings(tile);
-  assert.equal(count(), before + 5);
+  assert.deepEqual(standing().filter(name => !before.includes(name)).sort(), ['남산케이블카 하부 승차동', '안중근의사기념관', '초전섬유 퀼트박물관', '회현체육센터']);
+  assert.ok(before.every(name => standing().includes(name)));
 });

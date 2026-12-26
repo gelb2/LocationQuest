@@ -9,7 +9,7 @@
   },
   "height_ratio_check": 0.5,
   "tall_building_m": 90,
-  "squashed_floors": 5,
+  "squashed_floors": 2,
   "squashed_storey_m": 2.0,
   "apply_replaced": true,
   "apply_demolished": true

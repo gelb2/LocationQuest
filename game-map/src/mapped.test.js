@@ -86,12 +86,15 @@ test('이웃 물 조각은 분할 수가 달라도 같은 높이로 맞물린다
   const right = waterGeometry([shape(10, 20)], 3, [10, 0, 20, 10], level, true);
   for (const geo of [left, right]) {
     const positions = geo.getAttribute('position').array;
-    let edge = 0;
+    let edge = 0, feet = 0;
     for (let i = 0; i < positions.length; i += 3) if (positions[i] === 10) {
-      assert.ok(Math.abs(positions[i + 2] - (6 - positions[i + 1] * .4)) < .00001);
+      // 조각 변에는 수면과, 거기서 곧게 8m 내려가는 커튼의 발끝만 있다.
+      const off = positions[i + 2] - (6 - positions[i + 1] * .4);
+      if (Math.abs(off + 8) < .00001) { feet++; continue; }
+      assert.ok(Math.abs(off) < .00001, String(off));
       edge++;
     }
-    assert.ok(edge > 3);
+    assert.ok(edge > 3 && feet > 3, `${edge} ${feet}`);
     geo.dispose();
   }
 });

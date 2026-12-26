@@ -197,7 +197,7 @@ def build_tile(col, row, res, tile_rows=None):
         selected, rejected = [], []
         for candidate in parcel.get("candidates") or [parcel["outline"]]:
             footprint = Polygon(candidate["ring"])
-            proof = parcels.check(parcel["pnu"], footprint if footprint.is_valid else make_valid(footprint))
+            proof = parcels.check(parcel["pnu"], footprint if footprint.is_valid else make_valid(footprint), parcel["new"].get("outerLots", 0))
             if proof["ok"]:
                 selected.append({**candidate, "parcelMatch": proof})
             else:
@@ -256,7 +256,7 @@ def build_tile(col, row, res, tile_rows=None):
             if clash:
                 why.append({"ref": cand_outline["ref"], "reason": "overlaps_standing_building", "with": blocker})
             if not clash:
-                proof = parcels.check(q["pnu"], poly) if clipped else cand_outline["parcelMatch"]
+                proof = parcels.check(q["pnu"], poly, q["new"].get("outerLots", 0)) if clipped else cand_outline["parcelMatch"]
                 if not proof["ok"]:
                     why.append({"ref": cand_outline["ref"], **proof})
                     continue
