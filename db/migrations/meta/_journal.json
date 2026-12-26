@@ -491,6 +491,13 @@
       "when": 1798131565545,
       "tag": "070_map_course",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798248184000,
+      "tag": "072_operator_first_password_owner_only",
+      "breakpoints": true
     }
   ]
 }

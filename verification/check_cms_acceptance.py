@@ -61,12 +61,12 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     answer(call("POST", "/api/session/nickname", cookie, {"nickname": "인수player", "password": PASSWORD}), 201)
     player = {"cookie": cookie, "nickname": "인수player", "account": query("SELECT account_id FROM account_credentials WHERE nickname = '인수player'")}
 
-    # 1. The super administrator `admin`: its first sign-in at /admin/login set the password, the owner's command replaced it, and
+    # 1. The super administrator `admin`: the owner's command set its password, and
     # username and password alone open the operator site. The web login cannot run the owner's password command.
     boss = {**admin, "nickname": admin["username"]}
     assert query(f"SELECT has_function_privilege('{web_role}', 'set_operator_password(text,text,text)', 'EXECUTE')") == "f"
     assert call("GET", "/admin/accounts", boss["cookie"])[0] == 200
-    steps.append("최고관리자 admin(적용 명령의 백필·첫 로그인 비밀번호·비밀번호 명령)")
+    steps.append("최고관리자 admin(적용 명령의 백필·비밀번호 명령)")
 
     # 2. Operator accounts made in the CMS, each with its role and reason; each operator types the first password there and signs in with
     # it. Nobody else makes accounts or changes roles.
@@ -89,7 +89,7 @@ def check_cms_acceptance(request, query, fixture_id, web_role, inspect, photo, h
     # The next day's sign-in: a wrong password is refused and recorded; the right one opens the operator site at once.
     refused(call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": "wrong-password-9"}), 401)
     status, text, signed_in = call("POST", "/api/admin/session", "", {"username": place["nickname"], "password": place["password"]})
-    assert status == 200 and signed_in and json.loads(text) == {"first": False}, text
+    assert status == 200 and signed_in and json.loads(text) == {}, text
     assert call("GET", "/admin/sources", signed_in)[0] == 200
     place["cookie"] = signed_in
     steps.append("CMS에서 역할별 운영자 계정 만들기와 비밀번호 로그인, 다시 로그인")
