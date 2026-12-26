@@ -192,12 +192,12 @@ export function cameraOcclusion(ground, shells = new Set()) {
     /** 전투 중에 가리개가 될 재질을 로딩 때 미리 고친다. 처음 무너진 건물에서 셰이더를 다시 엮지 않는다. */
     prepare(materials) { for (const material of materials) patch(material); },
     release(tile) {
+      split?.release(tile);
       if (!tile.coverOwners) return;
       for (const owner of tile.coverOwners.values()) {
         if (opacity[owner]) { opacity[owner] = 0; stale = true; }
         levels[owner] = 0; active.delete(owner); homes.delete(owner); free.push(owner);
       }
-      split?.release(tile);
       tile.coverOwners.clear();
       list();
       send();

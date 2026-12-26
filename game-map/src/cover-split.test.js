@@ -111,6 +111,31 @@ test('묶음 메시는 걸친 구간만 여벌 메시로 보내고, 그린 뒤 �
   assert.ok(hung.every(piece => !piece.visible && piece.material !== material));
 });
 
+test('건물 번호를 받지 않은 조각도 떠나면 목록에서 빠지고, 장면에서 뗀 메시는 여벌로 그리지 않는다', () => {
+  const { cover, scene, camera, tank } = yard(), slope = {}, field = {}, split = cover.split(scene, { hang() {} });
+  const wide = (tile, material = new MeshStandardMaterial()) => {
+    const mesh = new Mesh(new BoxGeometry(2, 6, 2), material);
+    mesh.position.x = 5;
+    mesh.updateMatrixWorld();
+    mesh.geometry.userData.spans = { count: 1, boxes: new Float32Array([-1, -3, -1, 1, 3, 1]) };
+    scene.add(mesh);
+    cover.add(mesh, true, tile);
+    return mesh;
+  };
+  const left = wide(slope), stays = wide(field);
+  assert.equal(slope.coverOwners, undefined, '건물이 없는 조각이다');
+  const drawn = () => { let count = 0; scene.onBeforeRender(null, scene, camera); count = split.counts().pieces; scene.onAfterRender(null, scene, camera); return count; };
+  cover.frame(camera, tank, 1);
+  assert.equal(drawn(), 2);
+  left.removeFromParent();
+  assert.equal(drawn(), 1, '장면에서 떼어 버린 도형을 다시 올리지 않는다');
+  cover.release(slope);
+  assert.equal(split.counts().entries, 1, '떠난 조각의 메시를 붙들지 않는다');
+  stays.removeFromParent();
+  assert.equal(drawn(), 0);
+  cover.dispose();
+});
+
 test('시선 상자는 셰이더가 옅게 하는 5.48m 안의 점을 모두 덮는다', () => {
   const region = coverRegion(), eye = new Vector3(-20, 30, 12), aim = new Vector3(14, 1, -9), arm = aim.clone().sub(eye), p = new Vector3(), off = new Vector3();
   region.sight(eye, aim);
