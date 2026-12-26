@@ -261,6 +261,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 - 신호를 받는 `POST /api/visits`는 같은 출처의 512바이트 이하 요청만 받는다. 통신망마다 15분에 600건, 전체 하루 30,000건까지 센다. 넘은 신호는 버린다. 로그인과 PostgreSQL을 쓰지 않는다.
 - 지도는 답을 기다리지 않는다. 신호가 막히거나 실패해도 그대로 돈다. 전투 중에는 저장소에 쓰지 않는다.
 - 기록은 90일 뒤 지운다. 운영에서는 [워커의 둘째 객체](INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)에 저장한다. Vercel에서 띄운 앱은 세지 않는다.
+- 배포한 뒤 `node verification/check-live-visits.mjs https://주소`로 확인한다. 창이 열리면 최고관리자가 직접 로그인한다. 스크립트가 첫 화면을 한 번 열고 일반모드에 들어가 오늘의 방문·순 브라우저·모드 진입이 늘어나는지, 7일·30일·90일 화면의 합계와 DAU·WAU·MAU가 날짜별 값과 맞는지, 신호와 화면과 공개 코스 파일에 저장하지 않기로 한 값이 없는지 본다. DB는 조회하지 않는다. 방문 한 건이 통계에 더해진다. [판정](verification/live-visits-report.mjs) · [시험](verification/web-instruments/live-visits.test.mjs)
 
 ## 지도 코스 조절
 
