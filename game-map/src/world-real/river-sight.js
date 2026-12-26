@@ -5,9 +5,11 @@ const rooms = 24, patience = 12, jump = 20;
 const near = 40, middle = 140;
 /** 가장 가까운 강이 `away`m 떨어져 있을 때 거울을 몇 프레임에 한 번 그리는지. */
 export const mirrorPace = away => away < near ? 1 : away < middle ? 3 : 6;
+/** 하천의 거울은 가까워도 두 프레임에 한 번 그린다. */
+export const streamPace = away => Math.max(2, mirrorPace(away));
 
 /** `watch(mesh)`가 맡은 강 메시가 본 화면에 보였는지 센다. `seen(camera)`는 이번 프레임에 거울이 필요한지 답한다. */
-export function riverSight(gl) {
+export function riverSight(gl, pace = mirrorPace) {
   const queries = Array.from({ length: rooms }, () => ({ query: gl.createQuery(), busy: false }));
   let looking, open, frame = 0, last = 0, drawn = -Infinity, x = NaN, y = NaN, z = NaN;
   function before(renderer, scene, camera) {
@@ -44,10 +46,12 @@ export function riverSight(gl) {
       if (camera !== looking || !(Math.abs(at.x - x) + Math.abs(at.y - y) + Math.abs(at.z - z) < jump)) { last = frame; drawn = -Infinity; }
       looking = camera;
       x = at.x; y = at.y; z = at.z;
-      if (frame - last >= patience || frame - drawn < mirrorPace(away)) return false;
+      if (frame - last >= patience || frame - drawn < pace(away)) return false;
       drawn = frame;
       return true;
     },
+    /** 요 몇 프레임 안에 보인 화소가 있었는지. */
+    get shown() { return frame - last < patience; },
     /** 강이 시야각에 없던 동안은 답이 오지 않는다. 다시 들어온 첫 프레임부터 거울을 그린다. */
     away() { last = ++frame; drawn = -Infinity; },
     dispose() { for (const { query } of queries) gl.deleteQuery(query); },
