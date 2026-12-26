@@ -51,6 +51,12 @@ function splitBy(poly, a, b, c) {
   return [pos, neg].filter(s => s.length >= 3);
 }
 
+/** 지붕 밑으로 드러난 벽 한 칸: 발치 a-b, 꼭대기 b쪽 c, a쪽 d(없으면 세모). 외벽(geometry.js wallRing)처럼 바깥을 보게 감아야 등진 면을 뺄 때(part-spans.js) 빠지지 않는다. */
+function endWall(ends, a, b, c, d) {
+  ends.triangle(a, c, b);
+  if (d) ends.triangle(a, d, c);
+}
+
 /**
  * 모임지붕을 오목한 윤곽에도 그린다: 윤곽의 긴 변 틀(가로 2hl, 세로 2hw)에 맞춘 네 경사면(h = s x min(hw - |V|, hl - |U|))을 윤곽 삼각형 위에 얹는다.
  * 삼각형을 면이 바뀌는 선(V = 0, U +- V = +- (hl - hw))에서 잘라 조각마다 한 평면에 두므로 기운 면이 네 방향뿐이다.
@@ -77,8 +83,7 @@ function hipOver(item, y, f, rise, { tiles, ends }) {
       const t0 = cuts[j - 1], t1 = cuts[j], at = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], A = at(t0), B = at(t1), mid = UV(at((t0 + t1) / 2)), pl = plane(...mid), best = pl.indexOf(Math.min(...pl));
       const ha = plane(...UV(A))[best], hb = plane(...UV(B))[best];
       if (ha < .02 && hb < .02) continue;
-      ends.triangle([A[0], y, A[1]], [B[0], y, B[1]], [B[0], y + hb, B[1]]);
-      if (ha > .02) ends.triangle([A[0], y, A[1]], [B[0], y + hb, B[1]], [A[0], y + ha, A[1]]);
+      endWall(ends, [A[0], y, A[1]], [B[0], y, B[1]], [B[0], y + hb, B[1]], ha > .02 && [A[0], y + ha, A[1]]);
     }
   }
   void height;
@@ -127,8 +132,7 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
       for (let k = 1; k < stops.length; k++) {
         const a = stops[k - 1], b = stops[k], ha = h(a), hb = h(b);
         if (ha < .02 && hb < .02) continue;
-        ends.triangle([a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + hb, b[1]]);
-        if (ha > .02) ends.triangle([a[0], y, a[1]], [b[0], y + hb, b[1]], [a[0], y + ha, a[1]]);
+        endWall(ends, [a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + hb, b[1]], ha > .02 && [a[0], y + ha, a[1]]);
       }
     }
     return { shape };
@@ -142,8 +146,7 @@ export function drawRoof(shape, item, y, rise, { tiles, ends, flatBatch }) {
       const p = [x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n], q = [x0 + (x1 - x0) * (k + 1) / n, z0 + (z1 - z0) * (k + 1) / n], hp = h(p), hq = h(q);
       if (hp < .02 && hq < .02) continue;
       const A = [p[0], y, p[1]], B = [q[0], y, q[1]], C = [q[0], y + hq, q[1]], D = [p[0], y + hp, p[1]];
-      ends.triangle(A, B, C);
-      if (hp > .02) ends.triangle(A, C, D);
+      endWall(ends, A, B, C, hp > .02 && D);
     }
   }
   return { shape };
