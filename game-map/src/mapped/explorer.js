@@ -6,7 +6,7 @@ import { watchRelease } from './new-release.js';
 import { mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { oneMode, reopensFor2d } from './one-mode.js';
 import { reloadInFront } from './open-failure.js';
-import { coverLoading } from '../boot.js';
+import { coverLoading, spareBoot } from '../boot.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
@@ -94,7 +94,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
   const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
   const lostTiles = lostTilesNotice(element('overlay'), () => map.renderer?.refetchTiles?.());
-  const shelf = mapShelf(), plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan });
+  const shelf = mapShelf(), plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan }), spare = chrome && seoul && !boot ? spareBoot() : undefined;
   // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
   let together = {}, flatSoon = false, flatOpening;
   dress({ overlay: element('overlay'), panel: document.querySelector('.panel-foot'), stageNote, status, chrome, city });
@@ -185,7 +185,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside } }), { visits } = modes;
+    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
@@ -195,10 +195,10 @@ export function startMappedExplorer(configuration, boot, cover) {
   function coming({ next, first, tiled, index, signal }) {
     if (!first || !chrome || boot?.looking) return;
     // 탐색 주소로 연 지도는 로딩에서 전투까지 준비한다. 작전 지도 자료는 작업 스레드가 만들므로 지도와 함께 시작한다.
-    // 전투 주소도 같다. 전투에서 나와 다시 투입할 때 작전 자료를 새로 받거나 길을 새로 셈하지 않는다.
+    // 전투 주소도 같다. 전투에서 나와 다시 투입할 때 작전 자료를 새로 받거나 길을 새로 셈하지 않는다. `spare` 는 메인화면으로 나갈 때 쓸 메뉴다.
     together = { battle: tiled && !modes.battle,
       operation: tiled && seoul ? plan.ready(index, signal) : undefined,
-      files: tiled ? Promise.all([prefetch.battle(signal), prefetch.ambience()]) : undefined,
+      files: tiled ? Promise.all([prefetch.battle(signal), prefetch.ambience(), spare?.ready]) : undefined,
       // 작전 화면에서 고르는 출발지 12곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
       starts: seoul ? prefetch.starts(signal) : undefined,
       launch: apart && next === '2d' && !modes.battle ? prefetch.launch(signal, explore.titles.region.id, seoul) : undefined };

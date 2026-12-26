@@ -1,0 +1,61 @@
+// 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
+import { readyLine } from './ready-line.js';
+
+/** 탐색과 전투에서 첫 화면으로 돌아가고, 거기서 다시 탐색으로 간다. `prepareEntry` 는 서울 비행을 새로 준비하는 일이다. */
+export function homeScreen({ map, fade, day, prepareEntry }) {
+  let resting = false;
+  /** 전투까지 준비해 세워 둔 3D 지도의 모드. 지도를 여는 중이거나 휴대폰의 2D 지도면 없다. */
+  const standing = () => fade && !map.loading ? map.views().map(({ renderer }) => renderer?.mode).find(mode => mode?.battleReady) : undefined;
+  /** 서 있는 3D 지도와 전투를 그대로 두고 메뉴만 띄운다. 로딩 막이 없고, 새로 받거나 짓거나 엮는 것도 없다. 세워 둔 지도가 없으면 `false` 다. */
+  async function rest(boot, endBattle) {
+    const mode = standing();
+    if (!mode) return false;
+    mode.rest(true);
+    boot.rest();
+    resting = true;
+    // 데스크톱의 2D 지도 뒤에는 3D 지도가 서 있다.
+    if (map.renderer?.mode !== mode) await map.choose('3d');
+    endBattle();
+    return true;
+  }
+  /** 로딩 막을 덮고 3D 지도와 비행을 새로 준비한다. */
+  async function fly(boot, endBattle) {
+    boot.returning();
+    try {
+      endBattle();
+      if (!map.renderer || map.mode === '2d') await map.choose('3d');
+      if (!boot.loading || boot.error) return;
+      await map.renderer.enterFlight();
+      await prepareEntry(map.renderer, map.signal);
+      await boot.ready(map.renderer);
+    } catch (error) {
+      boot.failed();
+      console.error(error);
+    }
+  }
+  return {
+    /** 세워 둔 지도 위에 메뉴만 띄운 동안이다. */
+    get resting() { return resting; },
+    /** 메뉴만 띄울 수 있는지. */
+    get ready() { return Boolean(standing()); },
+    /** 메뉴에서 전투로 갔다. */
+    over() { resting = false; },
+    /** 배경 그림. 동작 줄이기를 켠 화면이 바뀌기 앞의 모습으로 쓴다. */
+    picture: () => document.getElementById('boot-poster').querySelector('img'),
+    /** 첫 화면을 띄운다. `endBattle()` 은 전투 중이면 그 전투를 끝낸다. */
+    async open(boot, endBattle) { if (!await rest(boot, endBattle)) await fly(boot, endBattle); },
+    /** 세워 둔 지도의 탐색으로 간다. 준비 없이 끝낸 전투에서 왔으면 탐색의 첫 그림을 준비한 뒤에 바꾼다. */
+    async lookAround(boot) {
+      const { mode } = map.renderer, link = document.querySelector('[data-entry=explore]'), progress = readyLine(link);
+      link.setAttribute('aria-busy', 'true');
+      try {
+        progress(.12);
+        await mode.stageExplore(progress);
+        await fade(this.picture, day.night, () => {}, () => { mode.rest(false); boot.leave(); resting = false; });
+      } finally {
+        progress(0);
+        link.removeAttribute('aria-busy');
+      }
+    },
+  };
+}

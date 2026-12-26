@@ -9,8 +9,8 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 #boot-poster, #boot-poster img, #boot::before { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #boot-poster { z-index:-2; visibility:hidden }
 #boot-poster img { object-fit:cover }
-/* 비행은 로딩 막 아래에서 이미 그렸다. 정지 화면에서만 사진을 합성한다. */
-#boot[data-still]:not([data-loading]) #boot-poster { visibility:visible }
+/* 비행은 로딩 막 아래에서 이미 그렸다. 정지 화면과, 나온 지도를 멈춰 두고 띄운 메뉴에서만 사진을 합성한다. */
+#boot:is([data-still],[data-rest]):not([data-loading]) #boot-poster { visibility:visible }
 #boot[data-loading] :is(h1,nav) { visibility:hidden; pointer-events:none }
 .boot-loading { display:none }
 #boot[data-loading] .boot-loading {

@@ -1,16 +1,13 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 import { firstScreen } from '../boot.js';
+import { homeScreen } from './home-screen.js';
+import { readyLine } from './ready-line.js';
 import { say } from '../shared/copy/index.js';
 import { modeHistory, recordMode } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
 import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
 
 const never = () => new Promise(() => {});
-/** 누른 단추 아래에 준비가 얼마나 됐는지 보인다. 값이 그대로면 스타일을 건드리지 않는다. */
-const readyLine = control => value => {
-  const ready = String(value);
-  if (control.style.getPropertyValue('--ready') !== ready) control.style.setProperty('--ready', ready);
-};
 /** 화면이 바뀌는 동안 탐색과 전투의 소리를 넘긴다. */
 function mixModes(mode, next, seconds) {
   mode.mix(next, seconds);
@@ -23,10 +20,15 @@ function takeHomePlace() {
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
- * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 스크립트 받기 / flatOpened: 2D 주소의 두 지도를 다 여는 때 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 스크립트 받기 / flatOpened: 2D 주소의 두 지도를 다 여는 때 / prepareEntry: 첫 화면의 준비 / home: 지도 주소로 연 페이지에 첫 화면의 메뉴를 숨긴 채 붙인다. 다른 도시면 없다 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
+  const home = homeScreen({ map, fade, day, prepareEntry: page.prepareEntry });
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
+  /** 그 주소가 첫 화면인지. 첫 화면으로 연 페이지에서는 구역만 적힌 주소도 첫 화면이다. */
+  const opened = Boolean(boot), homeward = to => firstScreen(location.pathname, to) || opened && !to.has('city') && !to.has('battle');
+  /** 첫 화면의 메뉴. 지도 주소로 연 페이지에는 세워 둔 지도가 있을 때만 붙인다. */
+  const menu = () => boot ??= home.ready ? page.home?.() : undefined;
   const looking = () => map.coords(map.renderer?.looking?.());
   const record = (next, to, operation) => recordMode(next, location.pathname + to, { home: firstScreen(location.pathname, new URLSearchParams(location.search)), operation });
 
@@ -36,9 +38,9 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     await page.flatOpened?.();
     return await map.finished() && turn === picked && !visits.pending;
   }
-  /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. */
+  /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. 메뉴만 띄운 첫 화면은 새 판이 나왔어도 세워 둔 지도와 전투로 잇는다. */
   function reopens(next, fromHistory, operation, center) {
-    if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated })) return false;
+    if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated: outdated && !home.resting })) return false;
     // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
     if (!next) field.drop();
     if (!fromHistory && !visits.moved) record(next, address(next, center, true), operation);
@@ -50,7 +52,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     map.commit();
     battle = next;
     if (!next) field.drop();
-    if (fromBoot) boot.leave();
+    if (fromBoot) { boot.leave(); home.over(); }
     page.fold();
     const { mode } = map.renderer;
     if (next) yield;
@@ -78,7 +80,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     switching = true; going = next;
     const control = fromBoot ? document.querySelector('[data-entry=battle]') : panel.control ?? button, source = map.renderer;
     control.setAttribute('aria-busy', 'true');
-    if (fromBoot) boot.descending(true);
+    if (fromBoot && !home.resting) boot.descending(true);
     performance.mark('모드 전환 누름');
     const progress = readyLine(control);
     try {
@@ -99,7 +101,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       const nextAddress = address(next, center);
       shade?.close();
       panel.over?.();
-      await fade(() => source?.snapshot() ?? (fromBoot ? document.getElementById('boot-poster').querySelector('img') : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
+      await fade(() => home.resting ? home.picture() : source?.snapshot() ?? (fromBoot ? home.picture() : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
         () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
     } catch (error) {
       if (next) field.broke();
@@ -160,9 +162,10 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     plan.release();
     if (next === 'battle') { await change(true, true, true); return; }
     switching = true; going = false;
-    boot.descending(true);
+    if (!home.resting) boot.descending(true);
     try {
-      if (map.renderer?.flyingOver) await map.renderer.leaveFlight();
+      if (home.resting) await home.lookAround(boot);
+      else if (map.renderer?.flyingOver) await map.renderer.leaveFlight();
       else await map.choose('3d');
       const to = address(false, looking());
       if (!fromHistory && !visits.pending) history.pushState(null, '', location.pathname + to);
@@ -182,26 +185,15 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     mixModes(map.renderer.mode, false, .3);
     for (const step of swap(false, { fromHistory: true })) void step;
   }
-  /** 첫 화면의 비행으로 돌아간다. 전투에서는 탐색을 거치지 않고 바로 로딩 막을 덮는다. */
+  /** 첫 화면으로 돌아간다. 전투에서는 탐색을 거치지 않고, 새 판이 나왔어도 페이지를 새로 열지 않는다. */
   async function returnToBoot() {
-    if (battle && map.loading && !await mapOpened() || visits.pending) return;
-    if (battle && reopens(false, true)) await never();
-    boot.returning();
-    try {
-      if (battle) endBattle();
-      if (!map.renderer || map.mode === '2d') await map.choose('3d');
-      if (!boot.loading || boot.error) return;
-      await map.renderer.enterFlight();
-      await page.prepareEntry(map.renderer, map.signal);
-      await boot.ready(map.renderer);
-    } catch (error) {
-      boot.failed();
-      console.error(error);
-    }
+    if (home.resting || battle && map.loading && !await mapOpened() || visits.pending) return;
+    await home.open(boot, () => { if (battle) endBattle(); });
   }
   /** 뒤로 가기와 앞으로 가기가 고른 주소의 화면으로 바꾼다. 전투에서 메인화면으로 나온 칸에서 뒤로 가면 이미 선 첫 화면이 이어진다. */
   async function restore(to) {
-    // 지도 주소로 연 페이지에는 첫 화면이 없다.
+    if (firstScreen(location.pathname, to)) menu();
+    // 다른 도시의 지도로 연 페이지에는 첫 화면이 없다.
     if (!boot && firstScreen(location.pathname, to)) {
       field.drop();
       battle = false;
@@ -210,7 +202,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     }
     page.leaving();
     const view = to.get('view'), fighting = to.has('battle');
-    if (boot && !to.has('city') && !fighting) {
+    if (boot && homeward(to)) {
       if (!battle && boot.onScreen && !boot.loading && map.renderer?.flyingOver) return;
       await (opening = returnToBoot());
     } else if (boot?.onScreen) {
@@ -259,7 +251,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (to !== 'home') return change(false, false, false, undefined, panel);
       panel.over?.();
       takeHomePlace();
-      if (!boot) cover();
+      if (!menu()) cover();
       return visits.visit(new URLSearchParams());
     },
     /** `failed()` 는 재출격하지 못했을 때 결산 판을 돌려주는 일이다. */
