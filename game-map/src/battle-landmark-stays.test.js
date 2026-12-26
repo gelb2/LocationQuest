@@ -23,8 +23,8 @@ const stubs = {
     export const concreteDebris = [], fallingTiers = [], fracturedChunks = [], refBuildings = new T.Group(), debris = { prepare() {} };
     export const buildInternalCore = (w, h, d, core) => core ?? new T.Group();
     export function collapseBuilding(b, dir, at) { globalThis.collapse(b, dir, at); }`,
-  './scene.js': 'export const camera = {}, batches = { rubblePool: () => ({ put() {}, erase() {}, clear() {}, dispose() {} }), reserve() {}, preparePages() {} };',
-  './cut.js': none(['bindPiece', 'cutCounts', 'cutEvictions', 'giveBack', 'mountPieces', 'releaseCuts', 'watchCuts', 'eachPiece'])
+  './scene.js': 'export const camera = {}, batches = { rubblePool: () => ({ put() {}, erase() {}, clear() {}, spare: () => 19200, dispose() {} }), reserve() {}, preparePages() {} };',
+  './cut.js': none(['bindPiece', 'cutCounts', 'cutEvictions', 'giveBack', 'mountPieces', 'releaseCuts', 'roomFor', 'watchCuts', 'eachPiece'])
     + 'export const clip = () => ({}), soup = () => ({}), cutSource = () => ({}), cutCollector = () => ({ children: [] });'
     + 'export const clipEach = from => { globalThis.cut.add(from.count); };',
   './torn.js': none(['brokenFloor', 'tornEdge', 'underside']),
@@ -380,6 +380,7 @@ test('무너지는 도중에 닫힌 조각은 기록이 붙들지 않고, 다시
     const again = { ...tile, state: 'built', owned: new Map(), houses: undefined };
     field.tiles.set(tile.id, again);
     field.openBuildings(again);
+    field.layRuins(0, 0);
     assert.equal(again.houses[0], house);
     assert.ok(house.tile === again && house.state === 'ruined' && house.rubbleMesh);
   }

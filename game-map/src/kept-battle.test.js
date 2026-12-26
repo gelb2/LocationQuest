@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { keepPlace } from './battle/on-page/keeper.js';
 import { dropBattle, keepBattle, returnBattle } from './battle/on-page/kept.js';
 import { reloadInFront } from './mapped/open-failure.js';
 
@@ -109,4 +110,56 @@ test('내려가 있는 동안 끊긴 지도는 앞에 나온 뒤 다시 연다',
   for (const f of [...heard]) f();
   waits[1]();
   assert.deepEqual(calls, ['reload', 'reload', battle]);
+});
+
+/** 무너진 건물이 있는 자리. 목록은 읽을 때만 만들므로 몇 번 읽었는지 센다. */
+function razed(name, tiles, near = {}) {
+  const read = { times: 0 };
+  return { read, checkpoint: { ...checkpoint, start: { ...checkpoint.start, ruinsName: name, ruinsNear: { tiles: near, models: [] }, get ruins() { read.times++; return { name, tiles, models: ['a|1'] }; } } } };
+}
+const reopened = left => { const next = page(battle, { disk: left.localStorage, tab: running(left.sessionStorage) }); assert.equal(returnBattle(next, true), true); return next.history.state.argosCheckpoint.start.ruins; };
+
+test('무너진 건물의 목록은 앱을 내리거나 떠날 때만 적는다. 15초마다 적는 자리는 목록을 읽지 않고 앞서 적은 것을 그대로 둔다', t => {
+  const left = page(battle), timers = [], heard = {}, given = {
+    window: Object.assign(left, { addEventListener: (name, act) => { heard[name] = act; } }), history: left.history, setInterval: (act, ms) => timers.push([ms, act]),
+    document: { hidden: false, addEventListener: (name, act) => { heard[name] = act; } },
+  };
+  for (const [name, value] of Object.entries(given)) { const own = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { configurable: true, writable: true, value }); t.after(() => own ? Object.defineProperty(globalThis, name, own) : delete globalThis[name]); }
+  let now = razed('첫', { a: ['1'] });
+  keepPlace(() => now.checkpoint);
+  const lists = () => JSON.parse(left.localStorage.getItem('lq:argos-ruins'))?.tiles;
+  given.document.hidden = true; heard.visibilitychange();
+  assert.deepEqual(lists(), { a: ['1'] });
+  given.document.hidden = false; now = razed('첫', { a: ['1', '2'] });
+  assert.equal(timers[0][0], 15000);
+  timers[0][1]();
+  assert.equal(now.read.times, 0, '15초마다 적을 때 목록을 만들었다');
+  assert.deepEqual(lists(), { a: ['1'] });
+  assert.equal(JSON.parse(left.localStorage.getItem('lq:argos-return')).checkpoint.start.ruins, undefined);
+  heard.pagehide({ persisted: true });
+  assert.deepEqual(lists(), { a: ['1', '2'] });
+});
+
+test('탭이 갑자기 죽어 목록이 옛것이면 그 목록으로 열고, 전차가 선 자리에서 무너진 건물을 더한다', () => {
+  const left = page(battle);
+  keepBattle(left, razed('첫', { a: ['1'], b: ['5'] }).checkpoint, operation);
+  keepBattle(left, razed('첫', { a: ['1', '2'], b: ['5'], c: ['9'] }, { a: ['1', '2'] }).checkpoint, operation, false, false);
+  assert.deepEqual(reopened(left), { name: '첫', tiles: { a: ['1', '2'], b: ['5'] }, models: ['a|1'] });
+});
+
+test('목록을 적은 뒤에 건물을 되돌렸으면 옛 목록을 쓰지 않고, 상한 목록은 없는 것으로 본다', () => {
+  const left = page(battle);
+  keepBattle(left, razed('첫', { a: ['1'] }).checkpoint, operation);
+  keepBattle(left, razed('다음', {}, { a: ['3'] }).checkpoint, operation, false, false);
+  assert.deepEqual(reopened(left), { name: '다음', tiles: { a: ['3'] }, models: [] });
+  for (const broken of ['{', '4', 'null', '{"name":"다음","tiles":7,"models":3}']) { left.localStorage.setItem('lq:argos-ruins', broken); keepBattle(left, razed('다음', {}, {}).checkpoint, operation, false, false); assert.deepEqual(reopened(left), { name: '다음', tiles: {}, models: [] }, broken); }
+  dropBattle(left);
+  assert.equal(left.localStorage.getItem('lq:argos-ruins'), null);
+});
+
+test('목록을 적을 자리가 모자라도 전투의 자리는 남는다', () => {
+  const left = page(battle), put = left.localStorage.setItem;
+  left.localStorage.setItem = (key, value) => { if (key === 'lq:argos-ruins') throw new Error('가득 참'); put(key, value); };
+  assert.equal(keepBattle(left, razed('첫', { a: ['1'] }).checkpoint, operation), true);
+  assert.deepEqual(reopened(left), { name: '첫', tiles: {}, models: [] });
 });

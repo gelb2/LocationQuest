@@ -16,6 +16,7 @@ import { clearModel, modelled, restoreModel } from './models.js';
 import { ruinBook } from './ruin-book.js';
 import { ruinCuts } from './ruin-cut.js';
 import { keep, modelOf, raise } from './ruin-landmarks.js';
+import { ruinLayer } from './ruin-lay.js';
 import { enroll, erase, isShell, putBack } from './ruin-merged.js';
 import { ruinPaint } from './ruin-paint.js';
 import { ruinQueue } from './ruin-queue.js';
@@ -31,6 +32,7 @@ export function wireRuins(renderer, world) {
   const { mats } = world, view = ruinView(tankRoot.position, world.inDrawReach), { protectedBuilding, protectedAt } = view;
   const walls = wallDamage(), paint = ruinPaint(mats.facades, world.cover);
   const rubble = ruinRubble(mats, paint), book = ruinBook(world.props, rubble);
+  const layer = ruinLayer(rubble, book.regrow);
   const cuts = ruinCuts(mats, paint, world.roofs, world.cover);
   const queue = ruinQueue(cuts, topple);
   const waiting = new Set();   // 체력이 깎여 떼어 낼 건물
@@ -51,7 +53,7 @@ export function wireRuins(renderer, world) {
 
   wireCrumble();
   Object.assign(field, {
-    separate: cuts.parted, rubble: rubble.build, setLean, turned, ruinView: view.aim, trims: () => paint.trims,
+    separate: cuts.parted, rubble: layer.fell, setLean, turned, ruinView: view.aim, trims: () => paint.trims,
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
     beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
@@ -67,6 +69,7 @@ export function wireRuins(renderer, world) {
       if (!cuts.busy()) cuts.tearNext();
       queue.advance();
       warm();
+      if (field.tick % 3 === 1) layer.tend(tankRoot.position.x, tankRoot.position.z);
       if (cuts.busy()) return;
       for (const b of waiting) {
         const ready = b.state === 'intact' && !b.group && b.tile.state !== 'gone';
@@ -90,6 +93,14 @@ export function wireRuins(renderer, world) {
     },
     finishRuins: cuts.finish,
     ruinsLeft: book.checkpoint,
+    /** 지금 무너진 건물 목록의 이름. 되돌리면 바뀐다. */
+    ruinsName: () => hooks.name,
+    /** 전차가 밟고 있는 둘레의 무너진 건물. 목록 전체가 옛것이어도 전차가 선 자리의 건물은 다시 서지 않게 한다. */
+    ruinsNear(x, z) {
+      const tiles = {}, models = [];
+      for (const b of field.near(x, z, 20, around)) if (!b.isDeck && hooks.fallen.get(b.tile.id)?.has(b.id)) { (tiles[b.tile.id] ??= []).push(b.id); if (b.special) models.push(b.key); }
+      return { tiles, models };
+    },
     keepRuins: view.keepTile,
     trim() {
       if (!view.aimed) view.aim(camera);
@@ -130,7 +141,7 @@ export function wireRuins(renderer, world) {
         if (standing) putBack(b.saved);
         Object.assign(b, { rubbleMesh: null, pushed: 0, fellAt: -99, cleared: null, push: null, craters: [], saved: null, bare: false, special: false, model: undefined, hp: b.maxHp, state: 'intact', damageStage: 0, leanAngle: 0, targetLean: 0, shake: 0, hitCooldown: 0, smokeAcc: 0 });
       }
-      book.clear(); cuts.forgetReturning();
+      book.clear(); layer.forget(); cuts.forgetReturning();
       field.clearCrumble();
       for (const id of again) world.again(id);
       field.shade();
@@ -154,7 +165,7 @@ export function wireRuins(renderer, world) {
       const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers);
       tile.houses = [...buildings, ...covers].map(item => {
         const old = book.find(tile, item.id) ?? book.recall(tile, item);
-        if (old) { old.tile = tile; place(old); book.regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
+        if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); if (old.state === 'ruined') layer.open(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
         if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }
         if (walls.open(b)) {
@@ -165,6 +176,7 @@ export function wireRuins(renderer, world) {
         return b;
       });
     },
+    layRuins: layer.lay, ruinsWaiting: layer.waiting,
     closeBuildings(tile) {
       queue.flush(tile);
       for (const b of tile.houses ?? []) {

@@ -503,6 +503,15 @@ export function releaseCuts(owner) {
     slot.bin.pool.release(slot);
   }
 }
+/** `count` 개를 담을 칸의 크기. 가장 큰 칸보다 크면 가장 큰 칸이다. `open` 이면 그런 빈 칸의 수를 돌려준다. */
+export function roomFor(kind, count, open = false) {
+  let largest = 0, spare = 0;
+  for (let b = 0; b < fixed.length; b++) if (fixed[b].kind === kind) largest = Math.max(largest, fixed[b].room);
+  const size = Math.min(count, largest);
+  if (!open) return size;
+  for (let b = 0; b < fixed.length; b++) { const { pool, room: held } = fixed[b]; if (fixed[b].kind === kind && held >= size) spare += pool.items.length - pool.active; }
+  return spare;
+}
 export const cutCounts = () => fixed?.map(({ kind, room, pool }) => ({ kind, room, ...pool.counts() })) ?? [];
 
 export function stockPieces() { fixed ??= fixedStock(); clipRoom(); battleWork(); }

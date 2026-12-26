@@ -127,7 +127,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const ordnance = prepareOrdnance();
   lifetime.defer(ordnance.dispose);
   for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 128);
-  field.reservePieces(charredMaterials, lifetime);
+  field.reservePieces(charredMaterials, lifetime); field.takeTiles();
   lifetime.defer(effects.prepareBattleEffects(sprites, apart));
   const shades = contactShades();
   ownEffects(lifetime, [shades.mesh]);
@@ -454,7 +454,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       batches.finishPreparation();
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
-      for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
+      batches.rewrite();
       escort?.draw.opened();
       dust.update(field.clock); flames.update(field.clock); flak.update(field.clock); salvo.warm(false); rods.warm(false);
       opened = true;
@@ -475,7 +475,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
-      return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };
+      return recoveryStart({ escort: escortLeft ?? squad?.checkpoint(), field, tank: tankRoot, argos, navigation, debrief });
     },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { argos.tell(() => say(text)); },

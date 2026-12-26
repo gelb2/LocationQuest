@@ -22,7 +22,7 @@ const stubs = new Map([
     export function collapseBuilding(b, dir, at) { globalThis.collapseHook?.(b, dir, at); }`],
   ['./scene.js', `export const camera = { projectionMatrix: null }; export const batches = { reserve() {}, preparePages() {}, rubblePool() {
     return { put(owner, geometry, material, transform, hue) { const p = transform.position, s = transform.scale, q = transform.rotation; globalThis.scrapPut?.(geometry.type, material.name, p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.y, s.z, hue); owner.points.push(p.x, p.y, p.z, Math.max(s.x, s.z), hue); owner.scraps.push(true); },
-      erase(owner, i) { owner.scraps[i] = false; }, clear(owner) { owner.scraps.length = owner.points.length = 0; }, dispose() {} }; } };`],
+      erase(owner, i) { owner.scraps[i] = false; }, clear(owner) { owner.scraps.length = owner.points.length = 0; }, spare: () => 19200, dispose() {} }; } };`],
 ]);
 
 registerHooks({
@@ -88,6 +88,7 @@ export async function battle(extra, walls = 16) {
     const tile = { id, offset: [0, 0], state: 'built', replaced: new Set(), terrainAt: () => 0, data: { structures: { buildings } } };
     field.tiles.set(id, tile);
     field.openBuildings(tile);
+    field.layRuins(0, 0);
     return tile;
   }
   /** 화면에 서 있는 삼각형 전체. 같은 입력이면 같은 값이어야 한다. 어느 칸에 몇 토막으로 나눠 담았는지는 보지 않는다. */

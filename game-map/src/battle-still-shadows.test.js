@@ -1,7 +1,7 @@
 // 정본: [그림자](../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import { makeBatches } from './battle/batch.js';
 import { bindPiece, mountPieces, piece, releaseCuts, restCuts, stockPieces } from './battle/cut.js';
 import { castLayer } from './shared/unit-layers.js';
@@ -51,6 +51,21 @@ test('맞은 벽의 떨림이 3cm 안으로 잦아들면 멈춘 것으로 보고
   assert.deepEqual(kinds().slice(0, 2), ['rest', 'stir']);
   releaseCuts(carrier.userData);
   for (const each of after) each();
+});
+
+// 다시 연 전투는 셰이더를 준비하기 전에 잔해를 놓는다(battle/index.js 의 rehearse, opened).
+test('셰이더를 준비하기 전에 놓은 잔해가 준비를 마친 뒤에도 그려진다', () => {
+  const batches = makeBatches({ draw() {} }), geometry = new BoxGeometry(), material = new MeshStandardMaterial();
+  batches.reserve(geometry, material, 4, true, false, 1024);
+  batches.preparePages(4);
+  const ground = batches.rubblePool(600), owner = { scraps: [], points: [] }, source = new Mesh(geometry, material);
+  for (let i = 0; i < 600; i++) { source.position.set(i + 1, 0, 0); ground.put(owner, geometry, material, source, []); }
+  batches.sync();
+  for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0)); }
+  batches.rewrite();
+  batches.sync();
+  const drawn = batches.meshes().filter(mesh => mesh.visible).flatMap(mesh => Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 12]));
+  assert.deepEqual(drawn.sort((a, b) => a - b), Array.from({ length: 600 }, (_, i) => i + 1));
 });
 
 test('멈춘 묶음은 바뀔 때만 사본에 다시 얹고, 빠진 것이 있을 때만 그림자를 새로 그린다', () => {

@@ -8,7 +8,7 @@ import { skinOf } from './world-real/factory/exterior.js';
 
 seedRandom();
 const site = await battle(undefined, 24);
-const { field } = site, { hueOf } = await import('./battle/ruin-paint.js');
+const { field } = site, { hueOf } = await import('./battle/ruin-paint.js'), { ruinRubble } = await import('./battle/ruin-rubble.js');
 /** 강남역의 상아색 스투코 공동주택(조각 -8_6)과 같은 값. 용도와 연도로 고르면 붉은 벽돌이 나온다. */
 const house = (id, x, settings) => ({
   id, baseY: 0, heightM: 18, floors: 6, year: 2002, use: '공동주택', source: 'gis_buildings', roof: 'flat', holes: [], point: [x, 0],
@@ -59,4 +59,12 @@ test('필로티 건물의 잔해에는 1층 벽을 세우지 않고 기둥과 �
   assert.equal(walls(ruined[2]).length, 0);
   assert.ok(pieces(2).length > 3);
   assert.ok(puts.filter(({ x }) => Math.abs(x - 120) < 20).length > pieces(2).length);
+});
+
+test('잔해 벽의 자리를 미리 잡는 셈이 실제로 세운 벽과 같고, 필로티는 0이다', () => {
+  const { wallSize } = ruinRubble(site.mats, {});
+  const drawn = b => walls(b).reduce((sum, { geometry }) => sum + geometry.drawRange.count, 0);
+  assert.deepEqual(ruined.map(wallSize), ruined.map(drawn));
+  assert.ok(wallSize(ruined[0]) > 0);
+  assert.equal(wallSize(ruined[2]), 0);
 });
