@@ -308,7 +308,7 @@ flowchart LR
 
 - **선.** 도로면 위에서 건물을 지나지 않는 점은 그대로 둔다. 벗어났거나 건물을 지나는 토막은 12m 안의 같은 방향 중심선으로 토막째 옮긴다. 새로 건물을 지나는 자리와 8m 넘게 벌어지는 자리는 고르지 않는다. 실측 길이 없으면 원래 선이다.
 - **갈림점과 조각 경계.** 갈림점은 한 번만 옮겨 함께 쓴다. 큰길·블록 골목·다리와 만나는 점은 움직이지 않는다. 조각 가장자리의 점은 가장자리를 따라서만 옮기고 두 조각이 같은 자료로 같은 자리를 고른다.
-- **칠.** 화면의 포장이 8m 넘게 받치지 않는 토막만 건물 윤곽을 뺀 띠로 `ring`에 남긴다. 띠가 없는 길에는 `recorded`를 붙인다. `widthM`은 바꾸지 않는다. 기록된 차선과 바닥 글자는 좌표를 옮기지 않고 새 차도 밖의 부분만 뺀다.
+- **칠.** 화면의 포장이 8m 넘게 받치지 않는 토막만 건물 윤곽을 뺀 띠로 `ring`에 남긴다. 같은 길의 띠 사이가 24m보다 짧고 그 사이의 포장이 띠 너비의 90%를 받치지 못하면 이어 칠한다. 굽은 자리와 갈림점의 틈은 1.5m까지 메운다. 길의 선이 지나지 않는 20㎡ 아래 자투리는 칠하지 않는다. 띠가 없는 길에는 `recorded`를 붙인다. `widthM`은 바꾸지 않는다. 기록된 차선과 바닥 글자는 좌표를 옮기지 않고 새 차도 밖의 부분만 뺀다.
 - **다시 만들기.** 조각 자료를 다시 만든 뒤 `lane_lines.py all`을 한 번 돌린다. 처리한 줄에는 `surveyedLine`이 적혀 두 번째 실행은 아무것도 바꾸지 않는다. 그다음 `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs`, `deck-roads.mjs`를 돌린다. 이어서 건물과 길에서 뽑아 쓰는 결과물을 다시 만든다: 관광코스의 걷는 길 `courses/build.mjs`와 `courses/links.mjs`, 남산 안내도 `namsan-park-maps.mjs`, 광고 자리 `ads/ground-sites.mjs`, 먼 상자 `build-seoul-boxes.mjs`, 벽 물건 자리 수 `facade-capacity.mjs`. `--dry`는 세기만 하고 `--out`은 바뀐 층만 따로 쓴다. 시험은 [test_lane_lines.py](../game-map/tools/geography/test_lane_lines.py)다.
 
 ## 어떤 자료를 우선하는가
