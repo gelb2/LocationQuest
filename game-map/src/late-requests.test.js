@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { allowedLate, journeys, lateRequests } from '../../verification/late-requests.mjs';
 
-test('막이 걷힌 뒤의 요청 가운데 지도 조각과 서버에 알리는 것만 봐준다', () => {
-  for (const path of ['/api/failures', '/game-map/cities/seoul/tiles/3_-2/roads-0a1b2c3d4e5f.bin.gz', '/game-map/cities/seoul/buildings/meshes/-3_4-0a1b2c3d4e5f.bin.gz']) assert.ok(allowedLate(path), path);
+test('막이 걷힌 뒤의 요청 가운데 지도 조각과 탭 아이콘, 서버에 알리는 것만 봐준다', () => {
+  for (const path of ['/api/failures', '/icon.svg', '/game-map/cities/seoul/tiles/3_-2/roads-0a1b2c3d4e5f.bin.gz', '/game-map/cities/seoul/buildings/meshes/-3_4-0a1b2c3d4e5f.bin.gz', ...['flight', 'wide', 'rest'].map(pack => `/game-map/cities/seoul/${pack}/-1_-10-ae5370a3930b.bin`)]) assert.ok(allowedLate(path), path);
   for (const path of ['/game-map/assets/music-player-ab.js', '/game-map/cities/seoul/data/mapo/manifest.json', '/game-map/cities/seoul/tiles/index.json', '/game-map/cities/seoul/navigation/roads.bin.gz', '/game-map/cities/seoul/starts/1_1-0a1b2c3d4e5f.bin']) assert.ok(!allowedLate(path), path);
 });
 

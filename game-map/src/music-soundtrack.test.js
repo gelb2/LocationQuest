@@ -56,6 +56,16 @@ test('곡마다 한 번만 받고, 그 뒤로는 기기에 둔 파일을 읽는�
   assert.equal(asked.length, 4);
 });
 
+test('주소로 바로 연 지도와 전투도 곡을 로딩 막 안에서 받는다', async () => {
+  const { soundtrack } = await import('../../game-mode/src/ui/soundtrack.js');
+  assert.equal(typeof soundtrack, 'function');
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.match(read('../../game-mode/src/ui/music-player.js'), /export \{ soundtrack \};/);
+  // 지도는 넷째 값이 끝난 뒤에 막을 걷는다. 첫 화면은 boot.audioReady 가 같은 곡을 기다린다.
+  assert.match(read('./main.js'), /startMappedExplorer\(configuration, boot, cover, playerCode && playerCode\.then\(\(\{ soundtrack \}\) => boot \? undefined : soundtrack\(\)\)/);
+  assert.match(read('./mapped/explorer.js'), /await Promise\.all\(\[together\.starts, together\.flat, music\]\)/);
+});
+
 test('저장소가 막힌 기기는 화면을 닫을 때까지 메모리에 두고, 못 받은 곡은 다음에 다시 받는다', async t => {
   const { asked, fails } = device(t, { broken: true });
   fails.add(FOLDER + songs[1].audio);

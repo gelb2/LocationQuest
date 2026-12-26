@@ -74,7 +74,7 @@ function dress({ overlay, panel, stageNote, status, chrome, city }) {
   if (city.id === 'seoul') fetch(import.meta.env.BASE_URL + city.path + 'credits.json').then(r => r.ok ? r.json() : [], () => []).then(list => Array.isArray(list) && addCredits(list.filter(x => typeof x === 'string'))).catch(() => {});
 }
 
-/** `music` 은 음악 플레이어의 코드를 다 받는 때다. */
+/** `music` 은 음악 플레이어의 코드와 정식 사운드트랙을 다 받는 때다. */
 export function startMappedExplorer(configuration, boot, cover, music) {
   const { board, city, recovery, over, fixed, region: first, inCity, battle: fighting } = readAddress(configuration);
   const base = import.meta.env.BASE_URL + city.path, shelf = mapShelf(), files = regionFiles(base, shelf), seoul = city.id === 'seoul';

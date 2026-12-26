@@ -143,7 +143,7 @@ try {
     await page.goto(origin + '/?city=seoul&region=jongno&view=2d&debug&seed=2', { waitUntil: 'domcontentloaded' });
     await opened('2d');
     await page.mouse.move(300, 160);
-    await page.locator('.modes [data-mode="3d"]').click();
+    await page.locator('.tools [data-mode="3d"]').click();
   }
   if (from !== '첫 화면' && !direct) {
     await opened('3d');

@@ -65,7 +65,8 @@ function open() {
     const music = withMusic && takeMapMusic(history.state);
     // 붙이는 일은 한가할 때 하더라도 코드는 막을 걷기 전에 다 받는다.
     const playerCode = withMusic && import('../../game-mode/src/ui/music-player.js');
-    startMappedExplorer(configuration, boot, cover, playerCode && playerCode.catch(() => {}));
+    // 정식 사운드트랙도 그때 함께 받는다. 첫 화면은 아래의 boot.audioReady 가 기다린다.
+    startMappedExplorer(configuration, boot, cover, playerCode && playerCode.then(({ soundtrack }) => boot ? undefined : soundtrack()).catch(() => {}));
     // 지도의 pagehide가 전투 자리를 적은 뒤에 남긴다.
     if (window.top === window) addEventListener('pagehide', () => leaveState());
     if (withMusic) {

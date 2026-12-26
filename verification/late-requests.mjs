@@ -1,9 +1,10 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 처음 나간 요청을 길과 단추마다 적는다.
 import assert from 'node:assert/strict';
+import { leaveBattle } from './leave-battle.mjs';
 
-/** 막이 걷힌 뒤에도 나가도 되는 요청: 달리거나 둘러보는 자리의 지도 조각과 서버에 알리는 요청. */
-export const allowedLate = path => path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes)\/-?\d+_-?\d+/.test(path);
+/** 막이 걷힌 뒤에도 나가도 되는 요청: 달리거나 둘러보는 자리의 지도 조각(낱개와 묶음), 서버에 알리는 요청, 주소가 바뀔 때 브라우저가 스스로 다시 묻는 탭 아이콘. 출발지 묶음(`starts/`)은 로딩에서 받아야 하므로 들지 않는다. */
+export const allowedLate = path => path === '/icon.svg' || path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes|flight|wide|rest)\/-?\d+_-?\d+/.test(path);
 
 /** `veils` 는 막이 덮이고 걷힌 때 [시각, 덮였는지]의 차례다. 그때 덮여 있었으면 참이다. */
 export const covered = (veils, at) => veils.findLast(([time]) => time <= at)?.[1] ?? true;
@@ -90,15 +91,16 @@ export async function takeJourney(page, origin, name) {
     async deploy(stage) { watch.stage(stage); await page.locator('#mode-switch').click(); await launch(); },
     async leave() {
       watch.stage('나오기');
-      await page.locator('#mode-switch').click();
-      await page.locator('#battle-debrief[open] footer button').last().click();
-      await page.waitForFunction(() => !document.body.hasAttribute('data-battle') && !document.querySelector('#mode-switch[aria-busy=true]'), null, { timeout: 60000 });
+      await leaveBattle(page);
       await rest();
     },
     // 터치 기기는 2D와 3D 사이에서 페이지를 새로 연다. 새 페이지의 로딩은 watchRequests가 가른다.
     async view(mode) {
       watch.stage(mode === '2d' ? '2D 단추' : '3D 단추');
-      await page.locator(`.modes [data-mode="${mode}"]`).click();
+      // 탐색의 단추는 손을 떼고 있으면 숨는다. 빈 곳을 한 번 만진 뒤 누른다.
+      const { width, height } = page.viewportSize();
+      await page.mouse.move(width / 2, height / 2, { steps: 3 });
+      await page.locator(`.tools [data-mode="${mode}"]`).click();
       await page.waitForFunction(on => window.lqOpen && document.getElementById('scene')?.dataset.mode === on, mode, { timeout: 90000 });
       await rest();
     },

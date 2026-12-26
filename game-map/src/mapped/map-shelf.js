@@ -127,7 +127,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
       try { return await work(progress); } finally { stop(); }
     },
     /** 묶음을 `packs` 의 차례로 넷씩 받는다. 받았거나 받는 묶음은 다시 받지 않는다.
-     * `known` 은 이 지도의 모든 묶음이다. 거기 없는 파일은 저장소에서 지운다. */
+     * `known` 은 이 지도의 모든 묶음이다. 거기 없는 파일은 저장소에서 지운다. 달리다 만나는 조각의 묶음 이름도 이때 함께 받는다. */
     async receive(base, packs, { known = packs, signal } = {}) {
       const fresh = packs.filter(pack => !works.has(pack.file)).map(pack => {
         const work = { pack };
@@ -138,7 +138,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
         for (const id of pack.tiles) coming.set(id, work.promise);
         return work;
       });
-      const all = packs.map(pack => works.get(pack.file).promise);
+      const all = [...packs.map(pack => works.get(pack.file).promise), fetcher.list?.(base)];
       if (fresh.length) tell();
       whole = await (surveyed ??= opened.then(() => survey(base, known)).catch(() => new Set()));
       const waiting = fresh.filter(({ pack }) => !whole.has(pack.file));

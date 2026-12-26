@@ -21,6 +21,7 @@ import { word } from './music-player/words.js';
 import './music-player.css';
 
 export { musicId, musicNext, musicPlace, musicTime } from './music-player/values.js';
+export { soundtrack };
 
 /** `home` 은 음악 단추를 둘 요소. 좁은 화면에서는 접힌 채로 시작한다. */
 export function mountMusicPlayer(home = document.body, { collapsed = false, bounded = false, recovery, recoverErrors = false } = {}) {
@@ -76,7 +77,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (document.hidden) player.await();
     else player.start();
   }
-  // 전투의 곡은 전투를 여는 동안 받는다. 첫 화면에서 열었으면 로딩 때 이미 받았다.
+  // 곡은 로딩에서 이미 받았다. 그때 받지 못한 곡만 전투를 여는 동안 다시 받는다.
   const moved = () => { player.enter(); if (inBattle()) soundtrack(); };
   if (inBattle()) moved();
   fold.follow(moved);

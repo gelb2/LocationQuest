@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { whileLoading } from './battle/loading.js';
-import { mapPacks, mapShelf } from './mapped/map-shelf.js';
+import { mapPacks, mapShelf, splitPack } from './mapped/map-shelf.js';
+import { tileBundles } from './mapped/tile-bundles.js';
 
 const base = 'https://lq.test/cities/seoul/';
 function pack(name, files, tiles) {
@@ -195,6 +196,22 @@ test('데스크톱은 넓은 둘레의 묶음까지 받고, 휴대폰은 받지 
   assert.deepEqual(mapPacks(index, true, true), { packs: ['f0', 's0', 'w0', 'f1', 's1', 'w1'], known });
   assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1']);
   assert.deepEqual(mapPacks(index, true, false), { packs: ['f0', 's0', 'f1', 's1'], known });
+});
+
+test('묶음을 받는 로딩에서 나머지 조각의 묶음 이름도 받아, 막이 걷힌 뒤 처음 만난 조각은 그 조각의 묶음만 받는다', async () => {
+  const asked = [], rest = pack('rest/9_9-999999999999.bin', [['tiles/9_9/roads-999999999999.bin.gz', 'far']], ['9_9']);
+  const answer = async url => {
+    const name = url.replace(base, '');
+    asked.push(name);
+    if (name === 'tiles/bundles.json') return Response.json({ v: 1, tiles: { '9_9': rest.file } });
+    return new Response(name === rest.file ? rest.body : one.body);
+  };
+  const shelf = mapShelf({ store: memory(), fetcher: tileBundles({ fetcher: answer, split: splitPack }) });
+  await shelf.receive(base, [one]);
+  assert.deepEqual(asked.toSorted(), [one.file, 'tiles/bundles.json']);
+  asked.length = 0;
+  assert.equal(await (await shelf.fetch(base + 'tiles/9_9/roads-999999999999.bin.gz')).text(), 'far');
+  assert.deepEqual(asked, [rest.file]);
 });
 
 test('모든 구역의 목록은 어느 주소로 열어도 먼저 지을 조각 바로 뒤에 받는다', () => {
