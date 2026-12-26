@@ -20,6 +20,8 @@ for (let x = -afar; x <= afar; x += wide) for (let z = -afar; z <= afar; z += wi
 patches.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
 // 강바닥 깊이는 자료에 없다. 화면과 낙하에 쓰는 표현값이다.
 const riverDepth = 1.6, brookDepth = .5;
+/** 진입로의 길 면은 상판을 이만큼까지 덮는다(m). 그 자리는 여전히 상판이다. */
+const thinCover = .5;
 // 이보다 넓은 개울(목현천 등)은 강처럼 건널 수 없는 물이다. 좁은 도랑은 넘어간다.
 const wideBrook = 5000;
 const areaOf = ring => Math.abs(ring.slice(1).reduce((sum, p, i) => sum + ring[i][0] * p[1] - p[0] * ring[i][1], 0)) / 2;
@@ -100,6 +102,8 @@ export function wireGround(world) {
     const grid = gridOf(tile), u = (x - tile.offset[0] + half) / pitch, v = (z - tile.offset[1] + half) / pitch, col = Math.min(count - 2, Math.max(0, Math.floor(u))), row = Math.min(count - 2, Math.max(0, Math.floor(v))), a = u - col, b = v - row;
     return (corner(tile, grid, col, row) * (1 - a) + corner(tile, grid, col + 1, row) * a) * (1 - b) + (corner(tile, grid, col, row + 1) * (1 - a) + corner(tile, grid, col + 1, row + 1) * a) * b;
   };
+  /** 도랑 벽처럼 선 땅인지. 격자 한 칸에 1.2m 넘게 오르내리면 길이 아니다. */
+  const steep = (x, z, h) => Math.abs(land(x + pitch, z) - h) > 1.2 || Math.abs(land(x - pitch, z) - h) > 1.2 || Math.abs(land(x, z + pitch) - h) > 1.2 || Math.abs(land(x, z - pitch) - h) > 1.2;
   let turn = 0, midX = Infinity, midZ = Infinity, facing = Infinity;
   /**
    * 전차 둘레의 화면에 드는 쪽에서 아직 재지 않은 가장 가까운 조각 하나의 땅 높이를 적어 둔다. 한가한 프레임에 부른다.
@@ -159,16 +163,26 @@ export function wireGround(world) {
       return grid.wet[row * count + col];
     },
     near,
-    /** (x, z) 위의 다리 칸. `y` 를 주면 그 높이에서 밟을 수 있는 것 가운데 가장 높은 칸이다: 다리 밑에 있는 물체는 그 다리를 밟지 않는다. */
+    /** (x, z) 위의 다리 칸. `y` 를 주면 그 높이에서 밟을 수 있는 것 가운데 가장 높은 칸이다: 다리 밑에 있는 물체는 그 다리를 밟지 않는다.
+     * 땅이 상판을 덮은 곳에서는 땅도 한 층이다. 발이 땅에 닿는 높이면 땅을 밟고, 터널 속 상판에 있으면 상판에 남는다.
+     * 땅이 벽처럼 솟은 자리에서는 층을 바꾸지 않는다: 상판 높이로 판 도랑의 벽을 타고 언덕에 오르지 않는다. */
     deckAt(x, z, y) {
-      let best, top = -Infinity;
+      let best, top = -Infinity, reach = y;
       for (const b of cellOf(x, z)) {
         if (!b.isDeck || b.state !== 'intact') continue;
         const [w, n, e, s] = b.box;
         if (x < w || x > e || z < n || z > s || !containsAt(b, x, z)) continue;
         // 서울의 고가는 길 위를 겹쳐 지나간다. 높이를 묻지 않으면 탱크가 있는 높이에서 본다.
         const high = b.topAt ? b.topAt(x, z) : b.deckY, from = y ?? (b.topAt ? tankRoot.position.y + 3 : undefined);
-        if (high > top && (from === undefined || from > high - underDeck)) { best = b; top = high; }
+        if (high > top && (from === undefined || from > high - underDeck)) { best = b; top = high; reach = from; }
+      }
+      if (best) {
+        const ground = best.bridge?.dug ? -Infinity : land(x, z);
+        if (ground > top && (reach === undefined || reach > ground - underDeck) && (reach === undefined || !steep(x, z, ground) || reach - .5 > (ground + top) / 2)) {
+          // 개울 위 상판을 덮은 흙은 물이 아니다. 높이만 땅을 따르고 상판 위로 친다.
+          if (ground > top + thinCover && !field.water(x, z)) best = undefined;
+          top = ground;
+        }
       }
       field.deckTop = top;
       return best;

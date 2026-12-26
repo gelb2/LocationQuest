@@ -137,8 +137,8 @@ export function createGunnery({ enemies, units }) {
       getEnemyAimPos(target, aim);
       const { yaw, flat, y } = bearing(turretYaw.parent, aim, turretYaw.position, turretYaw.position.y + gunPitch.position.y);
       const far = max(cannon.muzzle + 1, flat - gunPitch.position.z), fly = (far - cannon.muzzle) / cannon.speed;
-      const pitch = atan2(y + cannon.drop * fly * fly / 2, far) / rad, blocked = pitch < cannon.low || pitch > cannon.high;
-      want = clamp(pitch, cannon.low, cannon.high) * rad;
+      const pitch = atan2(y + cannon.drop * fly * fly / 2, far) / rad, give = unit.leanDeg || 0, blocked = pitch < cannon.low - give || pitch > cannon.high + give;
+      want = clamp(pitch, cannon.low - give, cannon.high + give) * rad;
       const off = turn(turretYaw, yaw, cannon.yaw, 6.5, dt);
       ready = !blocked && hypot(off, want + gunPitch.rotation.x) < cannon.true * rad;
       // 차체가 기울어 포가 닿지 않는 적은 놓고 다시 고른다.

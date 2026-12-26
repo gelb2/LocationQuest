@@ -8,14 +8,14 @@ import { limitRequests } from '@/shared/server/request-limit'
 
 export const runtime = 'nodejs'
 
-// The operator site's sign-in: { username, password }. Answers { first: true } when the password was set by this first sign-in.
+// The operator site's sign-in: { username, password }.
 export async function POST(request: Request) {
   try {
     requireWebOrigin(request)
     await limitRequests('password', request)
-    const signedIn = await operatorLogIn(await parseJsonBody(request, 2048))
+    await operatorLogIn(await parseJsonBody(request, 2048))
     after(cleanUpHourly)
-    return json(signedIn)
+    return json({})
   } catch (error) {
     return errorResponse(error)
   }

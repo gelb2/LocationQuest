@@ -16,6 +16,7 @@ from check_runtime_roles import WEB_ROLE, provision_runtime_roles  # noqa: E402
 KEY = "gis_buildings/11110000000001"
 KEY2 = "gis_buildings/11110000000002"
 KEY3 = "osm/way/777"
+NGII = ("ngii/B0010000000LTF5R1", "ngii/row965028")
 IDENT = "'{\"pnu\":\"1\"}'::jsonb"
 
 PUBLISH = """
@@ -115,7 +116,8 @@ def main():
         assert save(A, KEY, 0, '{"v":1,"extra":1}') == "invalid:"
         assert save(A, KEY, 0, '{"v":2}') == "invalid:"
         assert save(A, KEY, 0, '{"v":1,"signs":[' + '"' + "가" * 6000 + '"]}') == "invalid:"
-        assert save(A, "bad/key", 0) == "invalid:"
+        for refused in ("bad/key", "gis_buildings/123", "osm/node/1", "ngii/866", "ngii/B0010000000ltf5r1"):
+            assert save(A, refused, 0) == "invalid:", refused
         assert save(A, KEY, 0, origin="restore") == "invalid:"
         assert save(A, KEY, 0, origin="agent") == "invalid:"
         assert save(A, KEY, 0, ident="NULL") == "invalid:"
@@ -127,6 +129,14 @@ def main():
         assert query(f"SELECT origin || ':' || (settings->'facade'->>'tone') FROM building_settings WHERE building_key = '{KEY}' AND version = 3") == "restore:9"
         assert web(f"SELECT outcome FROM restore_building_settings({A}, '{KEY}', 99)") == "not_found"
         assert web(f"SELECT outcome FROM restore_building_settings({O}, '{KEY}', 1)") == "forbidden"
+        # 수치지도에만 있는 건물(071): 저장하고 되돌리고 명소에 잇는다
+        for key in NGII:
+            assert save(A, key, 0) == "saved:1", key
+            assert web(f"SELECT outcome || ':' || saved_version FROM restore_building_settings({A}, '{key}', 1)") == "saved:2", key
+        assert web(f"SELECT upsert_building_landmark({A}, 'ngii-only', 'seoul', 'jongno', '수치지도 건물', 'building', 'major', 37.57, 126.98, "
+                   f"ARRAY['{NGII[0]}'], {IDENT}, ARRAY['ngii'], 'waiting', NULL)") == "saved"
+        assert web(f"SELECT upsert_building_landmark({A}, 'ngii-road', 'seoul', 'jongno', '도로 도형', 'building', 'major', 37.57, 126.98, "
+                   f"ARRAY['ngii/866'], {IDENT}, ARRAY['ngii'], 'waiting', NULL)") == "invalid"
         # 동시에 같은 판에서 저장하면 하나만 남는다
         with __import__("concurrent.futures").futures.ThreadPoolExecutor(2) as pool:
             both = list(pool.map(lambda n: save(A, KEY2, 0, f'{{"v":1,"facade":{{"tone":{n}}}}}'), (4, 5)))

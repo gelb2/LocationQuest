@@ -51,7 +51,7 @@ let last;
 function battle(...strips) {
   if (last) field.closeDecks(last); // 앞 시험의 상판이 격자에 남지 않게 한다
   for (const key of Object.keys(field)) delete field[key];
-  Object.assign(field, { clock: 1, ready: true, ford: { phase: 0, wet: false }, fordHeight: land => land, tankSpeed: () => 1, supportedHeight, deckReach: (p, y, free) => deckReach(field, p, y, free), onFall() {}, tiles: new Map(), shade() {}, puff() {}, grain() {}, crack() {}, onCollapse() {}, closeRoads() {}, clearStreet() {}, beforeDamage() {} });
+  Object.assign(field, { clock: 1, ready: true, ford: { phase: 0, wet: false }, fordHeight: land => land, fordLean: () => ({ pitch: 0, roll: 0 }), tankSpeed: () => 1, supportedHeight, deckReach: (p, y, free) => deckReach(field, p, y, free), onFall() {}, tiles: new Map(), shade() {}, puff() {}, grain() {}, crack() {}, onCollapse() {}, closeRoads() {}, clearStreet() {}, beforeDamage() {} });
   wireGround({ frame: { size: 512, half: 256, at: () => '' }, ground: () => 0 });
   wireDecks(null, { mats });
   wireFalls(field, tankRoot, late);

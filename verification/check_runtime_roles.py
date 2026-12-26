@@ -63,6 +63,7 @@ def provision_runtime_roles(psql, env, *, quiet=False):
             "UPDATE places SET status = 'active'",
             "SELECT take_evidence_job()",
             "SELECT set_operator_password('admin','s1.AAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB','role check')",
+            "SELECT claim_operator_password('admin','s1.AAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB')",
             "SELECT password_hash FROM operator_accounts LIMIT 1",
             "SELECT password_hash FROM site_access_settings",
             "SELECT * FROM site_access_audit",

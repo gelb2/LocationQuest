@@ -1,6 +1,6 @@
 import { areaIndex } from '../mapped/area-index.js';
 import { aside } from '../mapped/aside.js';
-import { deckMarks } from '../mapped/deck-marks.js';
+import { deckLanes } from '../mapped/deck-roads.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { drain } from './steps.js';
@@ -70,8 +70,16 @@ export function paintPiece(batch, points, ground) {
 }
 
 /** Middle, lane and edge lines for one stretch between junctions, and the stop line before a crossing. */
-function markStretch({ white, yellow }, { path, widthM, stops }, ground) {
+function markStretch({ white, yellow }, { path, widthM, stops, oneway }, ground) {
   const half = widthM / 2;
+  if (oneway) {
+    // 한 방향 차도: 왼쪽 끝은 노란 선, 오른쪽 끝은 흰 선이다.
+    const lanes = Math.max(1, Math.floor((widthM - .4) / 3));
+    paintLine(yellow, aside(path, .32 - half), ground, .14);
+    for (let lane = 1; lane < lanes; lane++) paintLine(white, aside(path, (half - .32) * (2 * lane / lanes - 1)), ground, .13, [3, 8]);
+    paintLine(white, aside(path, half - .32), ground, .14);
+    return;
+  }
   if (widthM < 5.4) {
     for (const side of [-1, 1]) paintLine(white, aside(path, side * (half - .32)), ground, .12);
     return;
@@ -191,7 +199,7 @@ export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
       paintLine(batches[colour], points, ground, width, dash, off);
     }
   }
-  for (const { id, deckY, middles } of mobility.bridges) for (const stretch of (ownership.id = id, deckMarks(middles))) markStretch({ white, yellow }, stretch, () => deckY);
+  for (const deck of mobility.bridges) for (const stretch of (ownership.id = deck.id, deckLanes(deck))) if (!stretch.elsewhere) markStretch({ white, yellow }, stretch, () => deck.deckY);
   ownership.id = undefined;
   addBatch(group, white, mats.laneWhite);
   addBatch(group, yellow, mats.laneYellow);
@@ -200,8 +208,8 @@ export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
 
 /** Kerbs and the railings between the lanes, which cannot be made out past the reach of small parts.
  * Returns steps that make those whose middle lies in a square `[x0, z0, x1, z1]` (all of them without one); a side at ±Infinity is open. */
-export function roadEdges({ mobility, street }, ground) {
-  let carriageway, crossing, sidewalks, door;
+export function roadEdges({ mobility, street, surface }, ground) {
+  let carriageway, crossing, sidewalks, door, water;
   return function* (group, mats, box) {
     if (!sidewalks) {
       sidewalks = street.roadSurfaces.filter(shape => shape.role === 'sidewalk');
@@ -209,11 +217,14 @@ export function roadEdges({ mobility, street }, ground) {
       crossing = areaIndex(street.crosswalks);
       // 터널 입구까지 이은 길을 가로질러 경계석을 놓지 않는다(mapped/tunnel-mouths.js).
       door = areaIndex(street.roadSurfaces.filter(shape => shape.door));
+      water = areaIndex(surface?.water ?? []);
     }
     const inBox = box ? (x, z) => x >= box[0] && x < box[2] && z >= box[1] && z < box[3] : () => true;
+    // 다리 위 가드레일도 자료에는 높이 없이 온다. 물 위의 것은 물에 서게 되므로 만들지 않는다.
+    const dry = (x, z) => inBox(x, z) && !water(x, z);
     const metal = new GeometryBatch(), caps = new GeometryBatch(), stones = new GeometryBatch();
-    for (const road of mobility.roads) if (road.divider) medianRails(metal, caps, road.divider, ground, inBox);
-    for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground, inBox);
+    for (const road of mobility.roads) if (road.divider) medianRails(metal, caps, road.divider, ground, dry);
+    for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground, dry);
     yield;
     yield* kerbSteps(stones, sidewalks, carriageway, crossing, door, ground, box, inBox);
     const edge = addBatch(group, stones, mats.kerb);

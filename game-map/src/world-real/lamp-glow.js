@@ -27,13 +27,25 @@ export function makeLampGlow(group, lamps, ground, shelters = []) {
     model.updateMatrix();
     pools.setMatrixAt(index, model.matrix);
   };
-  lamps.forEach(({ point: [x, z], toRoad: [dx, dz], heightM = 7 }, index) => {
-    pool(index, x + dx * 2.2, z + dz * 2.2, heightM * 2.5);
-    heads.push(x + dx * 1.75, ground(x, z) + heightM * .975, z + dz * 1.75);
+  /** 상판에 선 등의 빛은 상판에 평평하게 놓고, 난간 밖의 허공으로 넘치지 않게 안쪽으로 당겨 줄인다. */
+  const deckPool = (index, x, y, z, reach) => {
+    model.position.set(x, y + .12, z);
+    model.rotation.set(0, 0, 0);
+    model.scale.set(reach, 1, reach);
+    model.updateMatrix();
+    pools.setMatrixAt(index, model.matrix);
+  };
+  lamps.forEach(({ point: [x, z], toRoad: [dx, dz], heightM = 7, y, across = 0 }, index) => {
+    const wide = Math.min(heightM * 1.25, across / 2);
+    if (y === undefined) pool(index, x + dx * 2.2, z + dz * 2.2, heightM * 2.5);
+    else deckPool(index, x + dx * (wide - .5), y, z + dz * (wide - .5), wide * 2);
+    heads.push(x + dx * 1.75, (y ?? ground(x, z)) + heightM * .975, z + dz * 1.75);
   });
   shelters.forEach(({ point: [x, z], toRoad: [dx, dz] }, index) => pool(lamps.length + index, x - dx, z - dz, 8));
   halos.geometry.setAttribute('position', new THREE.Float32BufferAttribute(heads, 3));
   halos.onBeforeRender = (renderer, scene, camera) => { halos.material.size = camera.isPerspectiveCamera ? 3.6 : 2.4; };
+  // 다리 칸이 끊기면 그 위의 빛무리를 지운다.
+  halos.geometry.userData.halos = lamps.some(({ y }) => y !== undefined);
   pools.name = 'Lamp pools';
   halos.name = 'Lamp halos';
   pools.visible = halos.visible = false;

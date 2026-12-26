@@ -3,10 +3,12 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isBuildingKey as buildingKey } from '../../../../src/shared/buildings/contract.mjs';
 import { inZone } from './zone-items.mjs';
 
+export { buildingKey };
+
 const defaults = fileURLToPath(new URL('../models/json/', import.meta.url));
-export const buildingKey = key => /^(gis_buildings\/\d{14}|osm\/(way|relation)\/\d+|ngii\/[A-Za-z0-9_-]+)$/u.test(key);
 export const modelIds = model => model.landmarks ?? [model.landmark];
 export function landmarkOwners(path, guided = defaults) {
   const byKey = new Map(), owners = new Map(), hash = createHash('sha256');

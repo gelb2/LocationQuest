@@ -33,6 +33,7 @@ import { mapMarks } from './map/marks.js';
 import { placeShots } from './map/places.js';
 import { measuredView } from './map/sample.js';
 import { exploreView } from './map/view.js';
+import { wholeView } from './map/whole-view.js';
 
 /** 그림을 올릴 캔버스와 렌더러. 지도를 닫을 때 마지막에 놓는다. */
 function openRenderer(stage, lifetime) {
@@ -76,9 +77,10 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
   const at = places.modelAt(spot) ?? spot?.point;
   const center = tiles.recovery ? tiles.at : at;
   const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
-  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)));
+  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)), !tiles.battle && !tiles.board);
   // The places' heights come from the tiles now that the ground under them has arrived.
   heights.set(data.places.landmarks);
+  performance.mark('첫 조각 준비');
 }
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens.
@@ -100,6 +102,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     flyover?.resize(Math.max(1, stage.clientWidth), Math.max(1, stage.clientHeight));
     const { world, ground, middle } = await openWorld({ renderer, data, tiles, flyover, seat, reflection, lifetime, signal, time });
     signal?.throwIfAborted();
+    performance.mark('지도 재질 준비');
     const minute = measured('flight-minute');
     const lit = flyover && minute !== null && /^\d+$/.test(minute) ? { ...time, minute: Number(minute) } : time;
 
@@ -125,7 +128,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
     const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
-    guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil: on => flight.wait(gate.veil(on)), modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
+    const veil = on => flight.wait(gate.veil(on));
+    guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil, modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
     if (tiles?.battle && guest) {
       await guest.open(start);
       cameras.release();
@@ -133,8 +137,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     cameras.reset();
     if (!world.board && tiles?.at) cameras.moveTo(tiles.at);
     resize();
+    // 먼 땅은 첫 그림이 부른다. 전투의 셰이더를 엮기 전에 장면에 있게 지도를 만들 때 받는다.
+    const beyond = !flyover && !guest?.now && world.receiveFar?.();
     // 비행하는 첫 화면도 로딩에서 광고까지 준비를 끝낸다. 빛을 먼저 맞춰야 광고 셰이더가 그릴 때와 같게 엮인다.
-    if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); }
+    if (boards.wanted) { light.relight(); await boards.open(field => guest?.advertise(field)); performance.mark('광고 준비'); }
     const opened = guest?.now;
     if (flyover) {
       cameras.release();
@@ -146,6 +152,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       // 화면을 그리는 시계(frame-loop.js)는 0초에서 시작한다. 준비할 때 페이지 시각을 넣으면 그 시각이 될 때까지 시선의 구멍과 앞길 받기가 멈춘다.
       world.update(0, opened.camera, reduced, opened.target, false, opened.view);
     }
+    await beyond;
     await firstPicture(renderer, world, flyover?.camera ?? opened?.camera ?? cameras.camera);
     if (opened) await guest.ready();
     signal?.throwIfAborted();
@@ -187,6 +194,10 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       /** 지도에 얹은 모드가 내준 함수. 얹지 않은 지도에는 없다. */
       mode: guest?.page,
       ...exploreView({ world, ground, cameras, places, marks, light, sample, gate, street: measured('street'), given: measured('eye')?.split(',').map(Number), still }),
+      /** 보이는 조각이 모두 선 뒤에 끝난다. 구역 하나만 연 지도에는 없다. */
+      whole: tiles && wholeView({ world, renderer, cameras, flight, warm, veil, schedule: loadingQueue, signal, mode: riding }),
+      /** 끝내 받지 못한 조각만 지금 다시 받는다. 나아가는 상태는 `tiles.lost` 로 알린다. */
+      refetchTiles: world.refetchTiles,
       snapshot() {
         const flying = flight.now;
         if (gate.suspended) return renderer.domElement;

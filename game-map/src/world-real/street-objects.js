@@ -44,7 +44,7 @@ function place(group, geometry, material, rows, ground, { height, cast = true } 
   const mesh = new THREE.InstancedMesh(geometry, material, rows.length), model = new THREE.Object3D();
   rows.forEach((row, index) => {
     const [x, z] = row.point;
-    model.position.set(x, ground(x, z), z);
+    model.position.set(x, row.y ?? ground(x, z), z);
     model.rotation.y = Math.atan2(row.toRoad[0], row.toRoad[1]);
     model.scale.set(1, height ? height(row) : 1, 1);
     model.updateMatrix();
@@ -105,7 +105,8 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   const metal = new THREE.MeshStandardMaterial({ name: 'Street posts', color: '#6f7a78', roughness: .5, metalness: .4, side: THREE.DoubleSide });
   const lamp = new THREE.MeshStandardMaterial({ name: 'Street lamps', color: '#e9e6d8', emissive: '#ffdf9a', emissiveIntensity: 0 });
   const inBuilding = areaIndex(data.structures.buildings);
-  const clear = rows => rows.filter(({ point: [x, z] }) => !inBuilding(x, z));
+  // 상판에 선 등은 상판 밑의 건물에 가리지 않는다.
+  const clear = rows => rows.filter(({ point: [x, z], y }) => y !== undefined || !inBuilding(x, z));
   yield;
   const lamps = clear(street.lamps), signals = clear(street.signals.filter(row => !row.role));
   place(group, lampPost(), metal, lamps, ground, { height: row => row.heightM ?? 7 });

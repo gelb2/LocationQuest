@@ -16,7 +16,7 @@ import { operationPins } from './operation/pins.js';
 import { defaultOrigin, encodeStop, presetsFromStart, readOperation } from './operation-plan.js';
 import { battleStorage } from '../shared/storage.js';
 import { openTickerCopy } from './copy/ticker.js';
-import { languageList, openLanguage, relabel, say } from '../shared/copy/index.js';
+import { languageList, openLanguage, placeName, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
 
@@ -110,23 +110,41 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   relabel(dialog);
   find('[data-close]').before(languageList('operation-language', signal, battleStorage()));
   const draft = routeDraft({ argos, initial, presets }), visited = id => !draft.fresh && Boolean(progress.visits[id]);
-  const answers = routeAnswers({ roads, first, defaults, draft, signal, answered: draw, lost() {
+  // 자동 출발은 을지로3가로 간다. 세는 동안에는 그 자리만 짓고, 화면을 건드려 멈추면 고른 자리를 짓는다.
+  let counting = true;
+  // 준비가 끝나기 전에 누른 `출발`. 준비가 끝나면 바로 떠나고, 고른 길이 바뀌면 잊는다.
+  let wanted = false;
+  const answers = routeAnswers({ roads, first, defaults, draft, signal, counting: () => counting, answered: draw, lost() { again(); panel.draw(); },
+    // 고른 자리를 다 지을 때까지 출발 단추를 끄고, 지은 만큼 단추 아래 줄을 채운다.
+    built(onlyPart) {
+      panel.fill(answers.elsewhere ? 0 : answers.landing.part);
+      if (onlyPart) return;
+      if (answers.landing.failed) again();
+      panel.draw();
+      if (wanted) leave();
+    } });
+  function again() {
+    wanted = false;
     countdown.stop();
     panel.write(say('경로를 찾지 못했습니다. 출발점을 다시 선택하세요.'));
-    panel.draw();
-  } });
+  }
   const view = operationMap({ canvas: find('canvas'), raster, places: mapPlaces(city, frame, [0, 0]), presets: argos.candidates, visited,
     route: () => ({ paths: answers.row()?.paths, from: answers.snapped ?? draft.origin.at }),
     over: [find('.operation-zoom'), find('.operation-log')], drawn: (place, onMap, size) => pins.draw(place, answers.snapped ?? draft.origin.at, onMap, size) });
-  const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { draft.select(id); draw(); }, grown: view.coverChanged });
+  const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { wanted = false; draft.select(id); draw(); }, grown: view.coverChanged });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
-  const countdown = departureCountdown({ write: panel.write, stopped: panel.showSelection, signal,
+  const countdown = departureCountdown({ write: panel.write, signal,
+    building: () => answers.landing.busy, waiting: () => panel.write('> ' + say('{NAME} 준비 중', { NAME: placeName(first.name) })),
+    stopped() {
+      if (counting) { counting = false; answers.again(); panel.draw(); }
+      panel.showSelection();
+    },
     expire: () => deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true) });
   const measure = new ResizeObserver(view.resize);
   addEventListener('lq:language', () => { pins.name(); if (answers.plans) draw(); }, { signal });
 
   function draw() { panel.draw(); view.paint(); }
-  function compute() { answers.ask(); draw(); }
+  function compute() { wanted = false; answers.ask(); draw(); }
   function pick(stop) { if (draft.pick(stop)) compute(); }
   function deploy(start, plan, at, route, auto = false) {
     const next = route.paths.flat().find(point => Math.hypot(point[0] - at[0], point[1] - at[1]) >= 1);
@@ -149,6 +167,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const armoryTab = find('[data-armory-tab]');
   armoryTab.onclick = async () => {
     if (armoryTab.disabled) return;
+    wanted = false;
     armoryTab.disabled = true;
     // 무장고는 전투의 전차를 보이므로 작전 지도는 그동안 비켜 둔다.
     dialog.dataset.armory = '';
@@ -158,7 +177,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   };
   find('[data-origin]').onclick = () => { draft.editOrigin(); draw(); };
   find('[data-clear]').onclick = () => { draft.clear(); compute(); };
-  find('[data-go]').onclick = () => { if (!find('[data-go]').disabled) deploy(draft.origin, answers.plans[draft.at], answers.snapped, answers.row()); };
+  function leave() {
+    if (find('[data-go]').disabled) return;
+    wanted = !answers.ready;
+    if (!wanted) deploy(draft.origin, answers.plans[draft.at], answers.snapped, answers.row());
+  }
+  find('[data-go]').onclick = leave;
   find('[data-resume]').onclick = () => { if (saved) { draft.resume(saved); compute(); } };
   find('[data-fresh]').onclick = () => { draft.restart(); compute(); };
   return {
@@ -174,6 +198,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       performance.mark('작전 화면 첫 그림');
     },
     open(onPreview, onArmory) {
+      counting = true;
+      wanted = false;
       answers.follow(onPreview);
       openArmory = onArmory;
       find('.operation-tabs').hidden = !onArmory;
@@ -187,6 +213,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       if (!answers.plans) compute();
       else {
         answers.again();
+        // 미리 그린 화면의 출발 단추는 켜져 있다. 자리를 다 지을 때까지 끈다.
+        panel.draw();
         if (changed) view.paint();
       }
       dialog.inert = false;

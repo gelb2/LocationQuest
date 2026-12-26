@@ -44,8 +44,8 @@ export default async function OperatorAccounts({ searchParams }: { searchParams:
       <RoleForm key={account.accountId} account={account} />
       <h3>비밀번호</h3>
       <p>{account.hasPassword ? '비밀번호를 정했습니다. 잊으면 DB 소유자가 비밀번호 명령으로 다시 정합니다.'
-        : account.movedFrom ? '비밀번호가 없어 로그인할 수 없습니다. 운영자 계정을 나눌 때 옮겨 온 계정이라 첫 로그인으로 비밀번호를 정하지 않습니다. 필요하면 DB 소유자가 비밀번호 명령으로 정합니다.'
-        : '비밀번호가 아직 없습니다. 이 아이디로 처음 로그인할 때 넣은 비밀번호가 이 계정의 비밀번호가 됩니다.'}</p>
+        : account.movedFrom ? '비밀번호가 없어 로그인할 수 없습니다. 운영자 계정을 나눌 때 옮겨 온 계정입니다. 필요하면 DB 소유자가 비밀번호 명령으로 정합니다.'
+        : '비밀번호가 아직 없어 로그인할 수 없습니다. DB 소유자가 비밀번호 명령으로 정합니다.'}</p>
       <h3>최근 권한 변경</h3>
       {account.audit.length ? <ol className="operator-history">{account.audit.map(event => <li key={event.version}>
         <span>{operatorRoleLabel[event.role] ?? event.role} {event.granted ? '부여' : '철회'}</span>

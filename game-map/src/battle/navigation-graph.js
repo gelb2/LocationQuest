@@ -103,6 +103,11 @@ export function overRing([ax, az], [bx, bz], ring) {
 
 /** 작은 강은 돌아가는 길이 이보다(m) 길면 물로 건넌다. */
 export const crossing = 1500;
+/** 상판 위에서 150° 넘게 되꺾는 자리를 지날 때 길이에 더하는 값(m). 전차가 상판에서 돌아 서는 자리를 이보다 덜 돌아가는 길이 있으면 피한다. */
+export const hairpin = 100;
+const back150 = Math.cos(150 * Math.PI / 180);
+const onDeck = kind => kind === 1 || kind === 3;
+const turnsBack = (p, q, r) => (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]) < back150 * gap(p, q) * gap(q, r);
 /** `bans` 는 피할 원 [x, z, 반지름], `breaks` 는 끊긴 다리 칸의 외곽 목록이다. */
 export function cityRoute(graph, from, to, bans = [], breaks = []) {
   const { nodes, edges, entry, components } = graph;
@@ -125,7 +130,7 @@ export function cityRoute(graph, from, to, bans = [], breaks = []) {
     if (byStart < byFinish) start = nearStart;
     else finish = nearFinish;
   }
-  const queue = heap(), distances = new Map(), back = new Map(), estimate = id => gap(nodes[id % nodes.length], finish.on);
+  const queue = heap(), distances = new Map(), back = new Map(), came = new Map(), estimate = id => gap(nodes[id % nodes.length], finish.on);
   const end = finish.edge, size = nodes.length;
   let length = start.edge === end ? gap(start.on, finish.on) : Infinity, last;
   for (const id of [start.edge.a, start.edge.b]) {
@@ -139,9 +144,10 @@ export function cityRoute(graph, from, to, bans = [], breaks = []) {
     for (const edge of edges[id]) {
       if (!usable(edge)) continue;
       const inWater = wet(edge), node = (edge.a === id ? edge.b : edge.a) + (inWater ? size : 0);
-      const walked = cost + edge.length + (inWater && state < size ? crossing : 0);
+      const before = back.get(state), turn = before !== undefined && onDeck(edge.kind) && onDeck(came.get(state)) && turnsBack(nodes[before % size], nodes[id], nodes[node % size]);
+      const walked = cost + edge.length + (inWater && state < size ? crossing : 0) + (turn ? hairpin : 0);
       if (walked >= (distances.get(node) ?? Infinity)) continue;
-      distances.set(node, walked); back.set(node, state); queue.push(node, walked + estimate(node));
+      distances.set(node, walked); back.set(node, state); came.set(node, edge.kind); queue.push(node, walked + estimate(node));
     }
   }
   if (!Number.isFinite(length)) return null;

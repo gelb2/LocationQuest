@@ -78,7 +78,9 @@ export function* reliefArrays({ heights, cols, rows, pitch, origin }, { building
   };
   // The lamps' light on the ground.
   const lit = new Float32Array(size[0] * size[1]), reach = Math.ceil(lampReach / cell);
-  for (const { point: [x, z] } of lamps) {
+  for (const { point: [x, z], y } of lamps) {
+    // 상판에 선 등은 밑의 땅과 물을 비추지 않는다.
+    if (y !== undefined) continue;
     const lc = Math.round((x - x0) / cell), lr = Math.round((z - z0) / cell);
     for (let r = Math.max(0, lr - reach); r <= Math.min(size[1] - 1, lr + reach); r++) for (let c = Math.max(0, lc - reach); c <= Math.min(size[0] - 1, lc + reach); c++) {
       const d2 = (x0 + c * cell - x) ** 2 + (z0 + r * cell - z) ** 2;

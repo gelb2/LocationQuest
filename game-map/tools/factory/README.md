@@ -57,6 +57,6 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 
 자료를 다시 대조해 고친 건물과 해체를 마친 정비구역은 [corrections.json](run/corrections.json)에 있다. "확인해 고친 값" 단계가 조각에 걸고 지도에 넣기가 설정에 건다([청량리 구역 건물](../../../design/landmarks/CHEONGNYANGNI-CANON.md)).
 
-명소 모형은 지도를 빌드할 때 [미리 세워](../bake-landmarks.mjs) `buildings/meshes/`에 둔다. 값은 브라우저가 세우는 것과 바이트까지 같다. 설정을 바꾼 초안은 지문이 달라 브라우저가 그 자리에서 세운다.
+명소 모형은 지도를 빌드할 때 [미리 세워](../bake-landmarks.mjs) `buildings/meshes/`에 둔다. 값은 브라우저가 세워 GPU에 올리는 것과 바이트까지 같고, 다르면 빌드가 멈춘다. 설정을 바꾼 초안은 지문이 달라 브라우저가 그 자리에서 세운다.
 
 일곱 단계 검사 실행(`run --modules real`)은 [runner.py](run/runner.py), 서버 기록은 `store`, 지도 연결 확인은 `mapuse`·`draw`에 있다.

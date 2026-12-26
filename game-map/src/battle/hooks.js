@@ -5,9 +5,31 @@ import { ownership } from '../world-real/geometry.js';
 
 ownership.on = true;
 
+// 게임의 난수 차례를 바꾸지 않도록 시각과 차례로 짓는다.
+let named = 0;
+const newName = () => Date.now().toString(36) + '-' + named++;
+
 export const hooks = {
   /** 조각 번호 → 무너진 건물의 번호. 조각을 떠났다 돌아와도 무너진 채로 짓는다. */
   fallen: new Map(),
+  /** 무너진 건물 목록의 이름. 목록은 앱을 내릴 때만 기기에 적으므로, 그 뒤에 되돌린 옛 목록인지 이 이름으로 가린다(on-page/kept.js). */
+  name: newName(),
+  /** 앞 화면에서 받은 무너진 건물의 열쇠 → 따로 만든 모형이 서 있던 자리인지. */
+  carried: new Map(),
+  /** 앞 화면에서 무너진 건물. 조각을 짓기 전에 넣으면 그 건물을 짓지 않고 잔해를 놓는다. 덜 적힌 것은 건너뛴다. */
+  recall(saved) {
+    if (typeof saved?.name === 'string') this.name = saved.name;
+    const text = list => Array.isArray(list) ? list.filter(id => typeof id === 'string') : [];
+    const models = new Set(text(saved?.models));
+    for (const [tile, list] of Object.entries(saved?.tiles ?? {})) {
+      const ids = text(list);
+      if (ids.length) this.fallen.set(tile, new Set(ids));
+      for (const id of ids) this.carried.set(tile + '|' + id, models.has(tile + '|' + id));
+    }
+    return this;
+  },
+  /** 되돌리기. 앞에서 받은 것을 잊고 목록의 이름을 바꾼다. */
+  forget() { this.carried.clear(); this.name = newName(); },
   /** 조각 번호 → 전투에서 잃은 차의 차례. 탐색에서도, 조각을 다시 지어도 달리지 않는다. */
   lostCars: new Map(),
   tiles: new Map(),

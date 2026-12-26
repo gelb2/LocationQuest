@@ -17,27 +17,31 @@ const errors: Record<string, string> = {
   OPERATOR_AUTH_REQUIRED: '운영 로그인을 다시 하세요.',
   AUTH_REQUIRED: '로그인을 다시 하세요.',
   NOT_FOUND: '건물을 찾지 못했습니다.',
+  INVALID_KEY: '편집기가 받지 않는 형식의 건물 번호입니다.',
   STORE_UNAVAILABLE: '파일 저장소에 연결하지 못했습니다.',
   TEMPORARY_ERROR: '서버가 잠시 응답하지 못했습니다.',
 }
 export const loadFailed = '불러오지 못했습니다.'
+const offline = '서버에 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 누르세요.'
 
 export class BuildingError extends Error {
   constructor(message: string, readonly code: string) { super(message) }
 }
 
-/** The answer of /api/admin/buildings. A missing route, a network error or an error answer throws with a sentence for the screen. */
+/** The answer of /api/admin/buildings. A missing route, a network error or an error answer throws with a sentence for the screen: a save that failed
+ * never says that something could not be loaded, and a reason without its own sentence shows its code. */
 export async function buildingRequest<T>(path: string, method = 'GET', value?: object): Promise<T> {
   const body = value && JSON.stringify(value)
+  const failed = (reason: string) => method === 'GET' ? loadFailed : `요청을 처리하지 못했습니다. 이유: ${reason}`
   let response: Response
   try {
     response = await fetch(path, { method, body, headers: body ? { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() } : undefined })
   } catch {
-    throw new BuildingError(loadFailed, 'NETWORK')
+    throw new BuildingError(method === 'GET' ? loadFailed : offline, 'NETWORK')
   }
-  if (!(response.headers.get('content-type') ?? '').includes('json')) throw new BuildingError(loadFailed, 'NO_ANSWER')
+  if (!(response.headers.get('content-type') ?? '').includes('json')) throw new BuildingError(failed(`서버 응답 ${response.status}`), 'NO_ANSWER')
   const result = await response.json()
-  if (!response.ok) throw new BuildingError(errors[result.code] ?? loadFailed, String(result.code ?? response.status))
+  if (!response.ok) throw new BuildingError(errors[result.code] ?? failed(String(result.code ?? response.status)), String(result.code ?? response.status))
   return result as T
 }
 

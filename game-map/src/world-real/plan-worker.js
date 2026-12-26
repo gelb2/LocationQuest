@@ -13,6 +13,7 @@ import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
 import { planLevels } from './plan-levels.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
+import { roadWords } from '../mapped/road-words.js';
 import { woodland } from '../mapped/woodland.js';
 import { applyBuildingSettings, markRidges, zipped } from '../mapped/building-settings.js';
 import { prepareNamsanBuildings } from './buildings.js';
@@ -88,7 +89,7 @@ onmessage = ({ data: { id, gzip, models, layer, scene, ring, tile, landmarks, wi
     plan.width = plan.height = 0;
     // The plan works the woodland out anyway. The page plants its trees from the same list.
     const buffers = [...new Set([pixels.buffer, built.buffer, ...(levels ? [levels.data.buffer] : []), ...(shapes ? shapeBuffers(shapes) : [])])];
-    postMessage({ id, pixels, built, plan: picture, levels, woods: woodland(data), shapes, buffers, pool: mapBuffers.counts() }, picture ? [...buffers, picture] : buffers);
+    postMessage({ id, pixels, built, plan: picture, levels, woods: woodland(data), roadWords: tile && roadWords(data), shapes, buffers, pool: mapBuffers.counts() }, picture ? [...buffers, picture] : buffers);
   } catch (error) {
     postMessage({ id, error: String(error?.message ?? error) });
   }

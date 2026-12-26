@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { isBuildingKey } from '../../src/shared/buildings/contract.mjs';
 
 // Seoul's tiles name a GIS building 'gis_buildings/<sigungu 5><number 8><part 1>' (2026). A model table that still asks for an older
 // short number finds nothing, and its model silently stays a plain block. Every GIS number a model asks for must be on a tile.
@@ -9,8 +10,9 @@ import { gunzipSync } from 'node:zlib';
 const pending = {
 };
 
-test('every GIS building number a Seoul model asks for is on a Seoul tile', () => {
-  const tiles = new URL('../public/cities/seoul/tiles/', import.meta.url), known = new Set();
+const known = new Set();
+test.before(() => {
+  const tiles = new URL('../public/cities/seoul/tiles/', import.meta.url);
   for (const name of readdirSync(tiles)) {
     if (!statSync(new URL(name, tiles)).isDirectory()) continue;
     const folder = new URL(name + '/', tiles);
@@ -19,6 +21,14 @@ test('every GIS building number a Seoul model asks for is on a Seoul tile', () =
     const bytes = readFileSync(new URL(file, folder));
     for (const { sourceId } of JSON.parse(file.endsWith('.gz') ? gunzipSync(bytes) : bytes).data.buildings) known.add(sourceId);
   }
+  assert.ok(known.size > 700000, `읽은 건물 ${known.size}채`);
+});
+
+test('every building on a Seoul tile has a number the building editor and its database accept', () => {
+  assert.deepEqual([...known].filter(key => !isBuildingKey(key)).slice(0, 10), []);
+});
+
+test('every GIS building number a Seoul model asks for is on a Seoul tile', () => {
   const models = new URL('./world-real/', import.meta.url), asked = new Map();
   for (const file of readdirSync(models, { recursive: true }).filter(item => item.endsWith('.js') && !item.endsWith('.test.js')))
     for (const [id] of readFileSync(new URL(file, models), 'utf8').matchAll(/gis_buildings\/\d{6,}/g)) asked.set(id, file);

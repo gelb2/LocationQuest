@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { airCheck, airLimits, airMinimum } from '../air-check.mjs';
 import { airBody } from '../../../src/enemies/factory/form.js';
+import { airSections, canopyFrames, canopySills } from '../../../src/enemies/factory/air-shapes.js';
+import { viewsOf } from '../../../src/enemies/factory/skin.js';
 import { raise } from '../../../src/enemies/factory/skeletons.js';
 
 const load = (base, id) => JSON.parse(readFileSync(new URL(base + id + '.json', import.meta.url)));
@@ -86,4 +88,51 @@ test('미국과 영국 AH-64E는 같은 외형과 도장을 쓴다', () => {
   assert.deepEqual(us.form, uk.form);
   assert.deepEqual(us.paint, uk.paint);
   assert.notEqual(us.country, uk.country);
+});
+
+// 외곽선 오차는 위·옆·아래 끝점만 본다. 그 사이가 납작하면 앞에서 별처럼 보인다. 채운 정도는 원이 .79, 마름모가 .5다.
+for (const id of ['jpn-f-2', 'gbr-typhoon', 'fra-rafale', 'ger-tornado-ids']) test(`${id}의 코 단면은 둥글다`, () => {
+  const parts = load(units, id).form.body.filter(b => b.is === 'sections' && !b.two && !/glass/i.test(b.mat ?? ''));
+  const tip = Math.max(...parts.flatMap(b => b.sections.map(s => s.z)));
+  const nose = parts.flatMap(({ soften, sections }) => sections.filter(s => tip - s.z > .2 && tip - s.z < 2.4).map(s => ({ soften, s })));
+  assert.ok(nose.length >= 2);
+  for (const { soften, s } of nose) {
+    const ring = airSections({ soften, axial: 1, sections: [s, { ...s, z: s.z + 1 }] }, 0)[0], [xs, ys] = [0, 1].map(k => ring.map(p => p[k]));
+    const area = Math.abs(ring.reduce((sum, [x, y], i) => { const [u, v] = ring[(i + 1) % ring.length]; return sum + x * v - u * y; }, 0)) / 2;
+    const filled = area / (Math.max(...xs) - Math.min(...xs)) / (Math.max(...ys) - Math.min(...ys));
+    assert.ok(filled > .7, `z ${s.z}: ${filled.toFixed(2)}`);
+  }
+});
+
+// 네모를 이루는 두 삼각형이 다른 판의 그림을 쓰면 무늬가 톱니로 끊긴다. 라팔의 어깨에서 224개가 그랬다.
+for (const id of ids) test(`${id}의 조종석 테는 좌우가 같다`, () => {
+  for (const roof of airBody(load(units, id).form).filter(b => b.frames)) {
+    const rows = airSections(roof, 0), [right, left] = canopySills(rows[rows.length >> 1]), width = roof.frameWidth ?? .021;
+    for (const row of rows) assert.ok(Math.hypot(row[right][0] + row[left][0], row[right][1] - row[left][1]) < .002, `테의 끝점 ${row[right]} ${row[left]}`);
+    // 앞뒤로 달리는 살 둘은 서로 거울이고, 유리를 넘는 살은 그 자체가 거울이다.
+    const reach = geos => [1, -1].map(side => {
+      const at = geos.flatMap(geo => { const p = geo.attributes.position.array; return Array.from({ length: p.length / 3 }, (_, i) => [p[i * 3] * side, p[i * 3 + 1]]); }).filter(([x]) => x > 0);
+      return [Math.max(...at.map(p => p[0])), Math.min(...at.map(p => p[1]))];
+    });
+    const frames = canopyFrames(roof, 0), arches = frames.slice(frames.length - roof.frames.length);
+    for (const geos of [frames.slice(0, 2), ...arches.map(geo => [geo])]) {
+      const [a, b] = reach(geos);
+      a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < width, `오른쪽 ${a} 왼쪽 ${b}`));
+    }
+  }
+});
+
+test('Su-57의 코는 유리 앞까지 한 색이다', () => {
+  const { form, paint } = load(units, 'rus-su-57'), glass = form.body.find(b => b.frames), { color, from, to } = paint.nose;
+  assert.ok(from < to && to <= Math.max(...glass.sections.map(s => s.z)));
+  assert.ok(paint.colors[color]);
+});
+
+for (const id of ids) test(`${id}의 몸통 무늬는 네모 안에서 끊기지 않는다`, () => {
+  const spec = load(units, id);
+  for (const tier of [0, 1, 2]) for (const part of raise(spec.kind, spec, tier).parts.filter(p => p.mat === 'paint' && p.strips)) {
+    const views = viewsOf(part), quads = part.strips * part.spans;
+    assert.ok(views.length >= quads * 2);
+    for (let i = 0; i < quads; i++) assert.equal(views[i * 2], views[i * 2 + 1]);
+  }
 });

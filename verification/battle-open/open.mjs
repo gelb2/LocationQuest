@@ -6,11 +6,11 @@ import * as THREE from 'three';
 
 const src = new URL('../../game-map/src/', import.meta.url), js = text => ({ shortCircuit: true, format: 'module', source: text });
 /** 무엇을 물어도 답하는 대역. 부르면 다시 대역을 준다. */
-const any = own => new Proxy(Object.assign(function () {}, own), {
+export const stands = new WeakSet(), any = own => { const made = new Proxy(Object.assign(function () {}, own), {
   get: (it, key) => key === Symbol.toPrimitive ? () => 0 : key === 'then' ? undefined : key === Symbol.iterator ? function* () {} : key === 'length' ? 0 : key in it && key !== 'name' ? it[key] : it[key] = any(),
   set: (it, key, value) => { const own = Object.getOwnPropertyDescriptor(it, key); if (!own || own.configurable) Object.defineProperty(it, key, { value, writable: true, configurable: true, enumerable: true }); else it[key] = value; return true; },
   apply: () => any(), construct: () => any(), has: () => true,
-});
+}); stands.add(made); return made; };
 const picture = (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h });
 const brush = canvas => new Proxy({ canvas, getImageData: (x, y, w, h) => picture(w, h), createImageData: picture, measureText: text => ({ width: text.length * 8 }) }, { get: (own, key) => own[key] ?? (() => any()), set: (own, key, value) => { own[key] = value; return true; } });
 
@@ -38,7 +38,7 @@ function Sound() {
 }
 export function openPage(search) {
   let some;
-  const ids = {}, make = tag => any({ tagName: tag, width: 64, height: 64, children: [], dataset: {}, getContext() { return brush(this); }, addEventListener() {}, removeEventListener() {}, querySelectorAll: selector => some(selector), querySelector: () => make('i'), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
+  const ids = {}, make = tag => any({ tagName: tag, width: 64, height: 64, children: [], append(...made) { this.children.push(...made); }, dataset: {}, getContext() { return brush(this); }, addEventListener() {}, removeEventListener() {}, querySelectorAll: selector => some(selector), querySelector: () => make('i'), getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
   some = selector => Array.from({ length: selector === '#battle-main b' ? 3 : 4 }, () => make('i'));
   const page = any({ body: make('body'), documentElement: make('html'), createElement: make, getElementById: id => ids[id] ??= make('div'), querySelectorAll: some, querySelector: () => make('div'), addEventListener() {}, removeEventListener() {}, hidden: false });
   const kept = new Map(), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, String(value)); }, removeItem: key => { kept.delete(key); } };
@@ -50,4 +50,4 @@ export function openPage(search) {
     MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} unobserve() {} disconnect() {} }, fetch: async () => { throw new TypeError('끊김'); } });
   return { page, make };
 }
-export { any, THREE };
+export { THREE };

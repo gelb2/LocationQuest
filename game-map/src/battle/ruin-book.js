@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 무너진 건물의 기록. 조각이 닫혀도 남아서, 다시 열리면 그 건물을 짓지 않고 같은 잔해를 놓는다.
 import { field } from '../../../game-mode/src/field/hook.js';
+import { record } from './building-record.js';
 import { hooks } from './hooks.js';
 import { erase, isShell } from './ruin-merged.js';
 
@@ -16,9 +17,32 @@ export function ruinBook(props, rubble) {
   return {
     strip,
     find: (tile, id) => book.get(tile.id + '|' + id),
+    /** 앞 화면에서 무너진 건물이면 무너진 채로 적는다. 다시 열린 조각과 같은 길로 잔해를 놓는다. */
+    recall(tile, item) {
+      const special = hooks.carried.get(tile.id + '|' + item.id);
+      if (special === undefined) return undefined;
+      const b = record(tile, item);
+      Object.assign(b, { state: 'ruined', hp: 0, bare: true, special });
+      book.set(b.key, b);
+      return b;
+    },
+    /** 화면을 다시 열 때 이어받는 값. */
+    checkpoint() {
+      const tiles = {}, models = [];
+      for (const [tile, ids] of hooks.fallen) if (ids.size) tiles[tile] = [...ids];
+      for (const b of book.values()) if (b.special) models.push(b.key);
+      // 아직 열지 않은 조각의 것은 앞에서 받은 대로 넘긴다.
+      for (const [key, special] of hooks.carried) if (special && !book.has(key)) models.push(key);
+      return { name: hooks.name, tiles, models };
+    },
     has: b => book.has(b.key),
     all: () => book.values(),
-    clear() { book.clear(); },
+    /** 되돌리기. 앞 화면에서 받았지만 아직 열지 않은 조각의 것도 잊는다. */
+    clear() {
+      book.clear();
+      for (const key of hooks.carried.keys()) { const cut = key.indexOf('|'); hooks.fallen.get(key.slice(0, cut))?.delete(key.slice(cut + 1)); }
+      hooks.forget();
+    },
     /** 무너지는 순간: 벽에 달린 것까지 지우고 기록에 남긴다. */
     write(b) {
       const { tile, item } = b;
@@ -43,9 +67,9 @@ export function ruinBook(props, rubble) {
       Object.assign(b, { rubbleMesh: null, craters: [], saved: null, model: null, tile: { id, offset, state: 'gone', replaced: new Set() } });
     },
     /** 다시 열린 조각에 잔해를 놓는다. */
-    regrow(b) {
+    regrow(b, walls) {
       if (b.rubbleMesh || b.state !== 'ruined' || b.tile.state === 'gone') return;
-      b.rubbleMesh = rubble.build(b);
+      b.rubbleMesh = rubble.build(b, walls);
       rubble.sweep(b);
       field.shade();
     },

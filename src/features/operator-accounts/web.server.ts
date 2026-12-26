@@ -51,9 +51,8 @@ function passwordInput(value: unknown) {
 
 /**
  * Username and password open the operator session (2026-12-06: no authenticator step). Tries are counted before the password is
- * compared (`countTry`, and ten in five minutes for one username in the database); a missing username compares against a decoy so it takes as long. An account made without a
- * password (`admin` before its first sign-in) takes the password typed here as its own, stored as a hash and recorded; an account moved
- * by 055 never does. Returns whether the password was set now.
+ * compared (`countTry`, and ten in five minutes for one username in the database); a missing username compares against a decoy so it takes as long. An account without a
+ * password (`admin` as the migration makes it) does not sign in until the database owner's command sets one.
  */
 export async function operatorLogIn(input: Record<string, unknown>) {
   const name = username(input.username)
@@ -68,14 +67,6 @@ export async function operatorLogIn(input: Record<string, unknown>) {
     noteLimited('operator_login')
     throw Object.assign(new HttpError(429, 'LOGIN_LIMITED'), { retryAfter: 300 })
   }
-  if (row && !row.password_hash && password.length >= 8) {
-    const hash = await hashPassword(password)
-    const { rows: [claimed] } = await db().query<{ account: string | null }>('SELECT claim_operator_password($1, $2) AS account', [name, hash])
-    if (claimed.account && await openOperatorSession(claimed.account, hash)) {
-      await rememberOperatorBrowser(name, known)
-      return { first: true }
-    }
-  }
   const matched = await passwordMatches(password, row?.password_hash ?? await decoyHash)
   if (!row?.password_hash || !matched) {
     if (row) await recordOperatorAuthFailure(row.account_id, 'password')
@@ -83,7 +74,6 @@ export async function operatorLogIn(input: Record<string, unknown>) {
   }
   if (!await openOperatorSession(row.account_id, row.password_hash)) throw new HttpError(401, 'LOGIN_FAILED')
   await rememberOperatorBrowser(name, known)
-  return { first: false }
 }
 
 async function refuse(accountId: string, kind: 'code' | 'limited'): Promise<never> {

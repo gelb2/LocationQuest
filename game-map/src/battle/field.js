@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
-import { createFord, fordHeight, fordHold, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
+import { createFord, fordHeight, fordHold, fordLean, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
 import { deckReach, supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
@@ -45,9 +45,10 @@ export function wireField(renderer, world, start, cars, lifetime) {
   let worker;
   const openRoads = () => { worker?.terminate(); return worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }); };
   lifetime.defer(() => worker.terminate());
-  wireRoads(world, openRoads(), start?.wave, openRoads);
+  wireRoads(world, openRoads(), start, openRoads);
 
-  hooks.opened = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
+  const open = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
+  hooks.opened = tile => { open(tile); field.layRuins(tankRoot.position.x, tankRoot.position.z); };
   hooks.closed = tile => { if (field.tiles.get(tile.id) !== tile) return; field.closeBuildings(tile); field.closeDecks(tile); field.closeDrivers(tile); field.closeStreets(tile); field.tiles.delete(tile.id); field.closeRoads(); };
   // 조각의 물체는 서면 움직이지 않는다(차·사람·물은 인스턴스와 셰이더로 움직인다). 행렬을 프레임마다 다시 셈하지 않는다.
   const settled = () => {};
@@ -70,8 +71,8 @@ export function wireField(renderer, world, start, cars, lifetime) {
     group.traverse(split);
     if (tile.traffic) field.joinDrivers(tile);
     if (!group.userData.moving) group.updateMatrixWorld = settled; field.joinRuins(tile, group); field.joinDecks(tile, group); field.joinStreets(tile, group); };
-  // 전투 코드가 준비되기 전에 선 조각을 잇는다.
-  for (const tile of hooks.takeTiles()) { hooks.opened(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); }
+  /** 전투 코드가 준비되기 전에 선 조각을 잇는다. 앞 화면에서 무너진 건물은 이때 잔해를 놓으므로 잔해 자리(`reservePieces`)를 잡은 뒤에 부른다. 전차는 아직 제자리에 없어 여는 자리에서 잰다. */
+  field.takeTiles = () => { for (const tile of hooks.takeTiles()) { open(tile); if (tile.planting) hooks.planted(tile); for (const group of tile.group.children) hooks.joined(tile, group); } field.layRuins(...start.at); };
 
   const eye = new THREE.Vector3(), aim = new THREE.Vector3();
   field.sees = e => {
@@ -108,6 +109,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
   };
   field.tankSpeed = () => fordPace(ford);
   field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
+  field.fordLean = (pitch, roll, dt) => fordLean(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll, dt);
   field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
   /** `spot.y` 는 전투를 이을 때 적어 둔 전차의 높이다. 겹쳐 지나는 다리와 길 가운데 있던 쪽을 고른다. */
   field.placeTank = (spot = start) => {

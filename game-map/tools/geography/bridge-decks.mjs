@@ -20,6 +20,7 @@ import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
+import { withLinks } from './deck-links.mjs';
 import { clearDecks, dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
 
 const steep = .07, shortest = 24, longest = 150, least = .3, step = 3, tuck = 1.6;
@@ -293,7 +294,7 @@ for (const [id, { own }] of city) {
   const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.banks.length && { banks: own.banks }, ...own.dips.length && { dips: own.dips } };
   if (Object.keys(row).length) out[id] = row;
 }
-const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(out) + '\n';
+const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(withLinks(out, index.grid)) + '\n';
 writeFileSync(path, text);
 console.log(`상판: 겹쳐 적힌 것 ${count.twice}, 고가 자리의 평판 ${count.flat}, 땅에 묻힌 것 ${count.buried}을 빼고 ${count.level}개의 높이를 맞췄다.`);
 console.log(`큰 다리 ${lift.report.length}개와 고가 ${lift.raised}개를 올리고, 간선도로 ${dips.length}곳을 낮췄다.`, JSON.stringify(lift.report));

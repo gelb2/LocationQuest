@@ -20,9 +20,9 @@ const stubs = new Map([
     export const debris = { prepare() {} };
     export function buildInternalCore(w, h, d, core = new T.Group()) { if (!core.children.length) for (let i = 0; i < 2; i++) core.add(new T.Mesh(new T.BoxGeometry(), exposedCoreMat)); return core; }
     export function collapseBuilding(b, dir, at) { globalThis.collapseHook?.(b, dir, at); }`],
-  ['./scene.js', `export const camera = { projectionMatrix: null }; export const batches = { reserve() {}, preparePages() {}, rubblePool() {
+  ['./scene.js', `export const camera = { projectionMatrix: null }; export const batches = { reserve(...asked) { globalThis.batchAsked?.('묶음', ...asked); }, preparePages(size) { globalThis.batchAsked?.('여분', size); }, rubblePool(size) { globalThis.batchAsked?.('자리', size);
     return { put(owner, geometry, material, transform, hue) { const p = transform.position, s = transform.scale, q = transform.rotation; globalThis.scrapPut?.(geometry.type, material.name, p.x, p.y, p.z, q.x, q.y, q.z, s.x, s.y, s.z, hue); owner.points.push(p.x, p.y, p.z, Math.max(s.x, s.z), hue); owner.scraps.push(true); },
-      erase(owner, i) { owner.scraps[i] = false; }, clear(owner) { owner.scraps.length = owner.points.length = 0; }, dispose() {} }; } };`],
+      erase(owner, i) { owner.scraps[i] = false; }, clear(owner) { owner.scraps.length = owner.points.length = 0; }, spare: () => 19200, dispose() {} }; } };`],
 ]);
 
 registerHooks({
@@ -50,8 +50,8 @@ export function realBuildings(tile) {
   return JSON.parse(readFileSync(new URL(name, dir))).data.buildings.map(item => ({ ...item, baseY: 0 }));
 }
 
-/** `extra` 는 지도가 전투에 주는 것(옥상 물건, 벽에 달린 것, 가림 번호)을 더하거나 바꾼다. */
-export async function battle(extra) {
+/** `extra` 는 지도가 전투에 주는 것(옥상 물건, 벽에 달린 것, 가림 번호)을 더하거나 바꾼다. `walls` 는 외벽 재질의 수다. */
+export async function battle(extra, walls = 16) {
   const { field } = await import(url(stubs.get(game + 'field/hook.js')));
   const scene = await import(url(stubs.get(game + 'world/buildings.js')));
   const { gap, wireGround } = await module('battle/ground.js');
@@ -60,7 +60,7 @@ export async function battle(extra) {
   const { wallCracks } = await module('battle/wall-damage.js');
 
   const materials = new Map(), material = name => { if (!materials.has(name)) { const m = new T.MeshStandardMaterial(); m.name = name; materials.set(name, m); } return materials.get(name); };
-  const facades = Array.from({ length: 16 }, (_, i) => material('facade' + i));
+  const facades = Array.from({ length: walls }, (_, i) => material('facade' + i));
   const mats = new Proxy({ facades }, { get: (target, key) => target[key] ?? (typeof key === 'string' ? material(key) : undefined) });
 
   const effects = createHash('sha256');
@@ -88,6 +88,7 @@ export async function battle(extra) {
     const tile = { id, offset: [0, 0], state: 'built', replaced: new Set(), terrainAt: () => 0, data: { structures: { buildings } } };
     field.tiles.set(id, tile);
     field.openBuildings(tile);
+    field.layRuins(0, 0);
     return tile;
   }
   /** 화면에 서 있는 삼각형 전체. 같은 입력이면 같은 값이어야 한다. 어느 칸에 몇 토막으로 나눠 담았는지는 보지 않는다. */
@@ -104,7 +105,9 @@ export async function battle(extra) {
       if (!shell.visible) continue;
       // 조각의 원점은 버퍼 값에 더해 세계 좌표로 본다. 토막마다 원점이 같아 값이 갈리지 않는다.
       const head = [geometry.userData.kind, mesh.material?.name, mesh.position.toArray(), ...shell.matrix.elements].join();
-      const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner');
+      // 마감 값(skin·tint·trim)은 설정이 있는 건물의 벽만 싣는다. 비어 있으면 견주지 않는다.
+      const bare = geometry.userData.kind === 'wall' && !geometry.attributes.tint.array[0], finish = new Set(['skin', 'tint', 'trim']);
+      const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner' && !(bare && finish.has(name)));
       let seed = 2166136261;
       for (const char of head) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
       for (let first = 0; first < count; first += 3) {

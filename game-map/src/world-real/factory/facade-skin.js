@@ -165,7 +165,7 @@ function skinMaterial(name, key, library, detail, map, glass) {
       vec3 target = groundStone ? groundWall[groundKind - 1] : pow(vTint.rgb / 255., vec3(2.2));
       // 흰 계열 벽은 햇빛 아래 하얗게 날아가 재질이 안 보인다: 밝기가 limit을 넘는 만큼 눌러 무늬를 남긴다.
       // 아파트는 흰 도장 벽에 어두운 창이 줄지어 보인다: 한계를 더 높게 둔다.
-      target *= min(1., ${wallLook.limit.toFixed(3)} * mix(1., 1.8, aptWall) / max(dot(target, vec3(.2126, .7152, .0722)), .001));
+      target *= min(1., ${wallLook.limit.toFixed(3)} * mix(1., ${wallLook.apartment.toFixed(1)}, aptWall) / max(dot(target, vec3(.2126, .7152, .0722)), .001));
       // 무늬는 두 겹으로 나눠 쓴다: 장마다 다른 넓은 색 차이는 줄이고(멀리서 얼룩처럼 읽힌다) 줄눈과 결은 키운다(가까운 벽이 뿌옇게 보이지 않는다).
       vec3 broad = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt) + vec2(.04, 0.), dFdy(finAt) + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));
       vec3 wallCol = clamp(target, vec3(0.), vec3(1.)) * pow(max(broad / mean, vec3(.05)), vec3(.35)) * pow(max(fc.rgb / max(broad, vec3(.02)), vec3(.05)), vec3(${wallLook.detail.toFixed(2)}));
@@ -238,7 +238,7 @@ function skinMaterial(name, key, library, detail, map, glass) {
       wallTexel.rgb *= mix(vec3(1.), mix(vec3(.95, .94, .93), vec3(1.03, 1.02, 1.0), smoothstep(.3, .7, stain.b)) * mix(1., .94 + .12 * grain, nearWall), wall);
       // 멀어질수록(화면 한 화소가 0.1 m를 넘으면) 창을 벽과의 평균색으로 풀어 흑백 바둑판 노이즈를 없앤다(밉맵 기울기의 미터 폭 기준).
       float calm = smoothstep(.34, 1.0, max(length(dFdx(wallAt)), length(dFdy(wallAt))));
-      vec3 averaged = mix(wallCol, vec3(.07, .11, .14), ${wallLook.window.toFixed(2)});
+      vec3 averaged = mix(wallCol, vec3(${wallLook.pane.map(value => value.toFixed(2).slice(1)).join(', ')}), ${wallLook.window.toFixed(2)});
       wallTexel.rgb = mix(wallTexel.rgb, averaged, calm * clamp(pane + paneEdge.y + aFrame + aGlass, 0., 1.));
       diffuseColor *= wallTexel;
     `)

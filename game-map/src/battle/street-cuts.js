@@ -33,7 +33,7 @@ export function streetCuts() {
   }
   /** 가드레일·중앙분리대·표지판의 삼각형 가운데 궤도에 닿은 것을 땅에 눌러 붙인다. */
   const grids = new WeakMap(), seen = new Set();
-  function flatten(tile, x, z, reach, hit, group = tile.group) {
+  function flatten(tile, x, z, reach, hit, y, group = tile.group) {
     seen.clear();
     group.traverse(mesh => {
       const { geometry } = mesh, at = geometry?.attributes.position;
@@ -51,8 +51,10 @@ export function streetCuts() {
         let left = 0;
         for (const i of list) {
           const px = at.array[i * 3], pz = at.array[i * 3 + 2];
-          if (!hit(px, pz)) { list[left++] = i; continue; }
-          for (let k = 0; k < 3; k++) { const a = (i + k) * 3, floor = tile.roadAt(at.array[a], at.array[a + 2]); at.array[a + 1] = floor + .03 + Math.min(.12, Math.max(0, at.array[a + 1] - floor) * .08); }
+          const land = tile.roadAt(px, pz), raised = y - land > 3, high = at.array[i * 3 + 1] - (raised ? y : land);
+          // 상판 위의 전차는 상판에 선 것만, 땅 위의 전차는 땅에 선 것만 누른다.
+          if (!hit(px, pz) || y !== undefined && (high < -1 || high > 8)) { list[left++] = i; continue; }
+          for (let k = 0; k < 3; k++) { const a = (i + k) * 3, floor = raised ? y : tile.roadAt(at.array[a], at.array[a + 2]); at.array[a + 1] = floor + .03 + Math.min(.12, Math.max(0, at.array[a + 1] - floor) * .08); }
           at.addUpdateRange(i * 3, 9);
         }
         if (left !== list.length) { list.length = left; at.needsUpdate = true; }

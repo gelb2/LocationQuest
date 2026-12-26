@@ -117,7 +117,8 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     const index = join(folder, 'tiles/index.json')
     if (!paths.includes(index) || !statSync(index).size || !paths.some(path => path.startsWith(join(folder, 'tiles') + sep) && hashed(path) && statSync(path).size))
       throw new Error(`${city} 지도에 조각 목록 또는 조각 파일이 없습니다.`)
-    return paths
+    // rest/ 묶음은 올리지 않는다. 앞 배포에서 연 페이지는 새 묶음이 없으면 낱개 파일을 받는다(game-map/src/mapped/tile-bundles.js).
+    return paths.filter(path => !path.startsWith(join(folder, 'rest') + sep))
   }).map(path => ({ path, key: relative(built, path).split(sep).join('/'), bytes: statSync(path).size }))
   const named = files.filter(file => hashed(file.key)), lists = files.filter(file => !hashed(file.key))
   const edition = editionOf(lists), dry = options['dry-run']

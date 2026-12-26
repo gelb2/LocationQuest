@@ -3,9 +3,14 @@ import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreline } from '../mapped/shoreline.js';
+import { waterFallSteps } from '../mapped/water-falls.js';
+import { recordedBank } from '../mapped/water-walls.js';
 import { embanked, isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
+
+// 조각은 제 변을 따라 0.5m 안에서 잘린다. 두 수면이 `weir` 보다 더 벌어지면 물 커튼 대신 둑이 보인다(m).
+const tileCut = .5, weir = 1;
 
 export function bankStations(a, b, ground, levelAt) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -25,27 +30,36 @@ export function bankStations(a, b, ground, levelAt) {
   });
 }
 
-/** The masonry that holds both sides of a brook between streets. Its height is a display estimate. */
-function brookWalls(group, data, ground, level, material) {
-  const batch = new GeometryBatch(), natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
+/** Calls `stand(wall, brook, foot, top)` for every length of the masonry that holds both sides of a brook between streets. Its height is a display estimate.
+ * With `recordedOnly` it stands only along a recorded retaining wall or embankment, and beside a photographed bridge. */
+export function brookWallRuns(data, ground, level, recordedOnly, stand) {
+  const recorded = recordedOnly && recordedBank(data.street.fences);
+  const natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
   for (const brook of [true, false]) for (const { a, b } of shoreline(data.surface.water.filter(water => isBrook(water) === brook), data.manifest.bounds)) {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / (brook ? 5 : 1.1)), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     if (length < .3 || (natural(...middle) || !brook) && !held(...middle)) continue;
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
     for (let piece = 0; piece < count; piece++) {
+      if (recorded && !held(...middle) && !recorded(at(piece / count), at((piece + 1) / count))) continue;
       const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0), foot = level(x, z), [bx, , bz] = wall.at(wall.length / 2, 0, brook ? 0 : 1), top = Math.max(ground(x, z), ground(bx, bz), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16;
       // A street beside a photographed bridge stands on a quay where it meets the river.
-      if (brook || top - foot > 2.4) relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1);
+      if (brook || top - foot > 2.4) stand(wall, brook, foot, top);
     }
   }
+}
+
+function brookWalls(group, data, ground, level, material, recordedOnly) {
+  const batch = new GeometryBatch();
+  brookWallRuns(data, ground, level, recordedOnly, (wall, brook, foot, top) => relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1));
   const mesh = addBatch(group, batch, material);
   if (mesh) mesh.name = 'Brook walls';
 }
 
 export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
 
-/** `hanLevel(x)` and `riverLevel(x, z)` are the heights a tile draws the Han and its other rivers at. */
-export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel, riverLevel) {
+/** `hanLevel(x)` and `riverLevel(x, z)` are the heights a tile draws the Han and its other rivers at.
+ * `recordedOnly` leaves out the brook walls no record stands behind (Seoul). */
+export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel, riverLevel, recordedOnly = false) {
   const batch = new GeometryBatch(), level = waterLevel(data, riverLevel, hanLevel), levels = wideLevels(data);
   // A shore of wide water takes that water's own level; the shore knows which water it belongs to.
   const owners = new Map(data.surface.water.map(item => [item.id, item])), levelOf = ({ id }) => {
@@ -60,7 +74,8 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     batch.triangle(a, b, c, [a, b, c].map(([x, , z]) => [x / groundTextureSpan, z / groundTextureSpan]));
     moisture.push(aWet, bWet, cWet);
   }
-  for (const edge of shoreline(data.surface.water, data.manifest.bounds)) {
+  // A tile is cut exactly along its sides, so a shore that only runs near one still gets its bank.
+  for (const edge of shoreline(data.surface.water, data.manifest.bounds, data.manifest.tile ? tileCut : undefined)) {
     yield;
     const { a, b } = edge, sections = bankStations(a, b, ground, levelOf(edge));
     if (!sections.length) continue;
@@ -74,14 +89,42 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     startAt.set(a.join(','), sections[0]);
     endAt.set(b.join(','), sections.at(-1));
   }
+  // Between two waters more than `weir` apart in level the ground shows as a bank: a low crest over the higher one and a slope into the lower.
+  const slopeStart = new Map(), slopeEnd = new Map();
+  if (data.manifest.tile) for (const { a, b, high, low } of yield* waterFallSteps(data, riverLevel, hanLevel)) {
+    if (Math.max(high[0] - low[0], high[1] - low[1]) <= weir) continue;
+    yield;
+    const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz), count = Math.ceil(length / 5.2), nx = dz / length, nz = -dx / length;
+    const rows = Array.from({ length: count + 1 }, (_, i) => {
+      const part = i / count, x = a[0] + dx * part, z = a[1] + dz * part, up = high[0] + (high[1] - high[0]) * part, down = low[0] + (low[1] - low[0]) * part, run = Math.min(6, Math.max(1.3, (up - down) * 1.2));
+      return { wet: [x - nx * .65, up - .19, z - nz * .65], crest: [x, up + .12, z], toe: [x + nx * run, Math.min(up, down) - .19, z + nz * run] };
+    });
+    for (let i = 1; i < rows.length; i++) {
+      const p = rows[i - 1], n = rows[i];
+      triangle(p.wet, n.wet, p.crest, 1, 1, .65);
+      triangle(p.crest, n.wet, n.crest, .65, 1, .65);
+      triangle(p.crest, n.crest, p.toe, .65, .65, 1);
+      triangle(p.toe, n.crest, n.toe, 1, .65, 1);
+    }
+    slopeStart.set(a.join(','), { ...rows[0], under: [a[0], rows[0].toe[1], a[1]], nx, nz });
+    slopeEnd.set(b.join(','), { ...rows.at(-1), under: [b[0], rows.at(-1).toe[1], b[1]], along: [dx / length, dz / length] });
+  }
+  // Where the crest turns outward a wedge fills the slope; where the slope stops its side is closed.
+  for (const [node, { crest, toe, under, along }] of slopeEnd) {
+    const next = slopeStart.get(node);
+    if (!next) triangle(toe, crest, under, 1, .65, 1);
+    else if (along[0] * next.nx + along[1] * next.nz > 0) triangle(toe, crest, next.toe, 1, .65, 1);
+  }
+  for (const [node, { crest, toe, under }] of slopeStart) if (!slopeEnd.has(node)) triangle(under, crest, toe, 1, .65, 1);
   for (const [node, end] of endAt) {
     const start = startAt.get(node);
     if (!start) continue;
-    triangle(end.wet, start.wet, end.edge, 1, 1, .65);
+    // Two shores whose waters lie at different levels meet at the slope between them, not across the drop.
+    if (Math.abs(end.wet[1] - start.wet[1]) <= weir) triangle(end.wet, start.wet, end.edge, 1, 1, .65);
     triangle(end.edge, start.land, end.land, .65, 0, 0);
   }
   yield;
-  brookWalls(group, data, ground, level, masonry);
+  brookWalls(group, data, ground, level, masonry, recordedOnly);
   yield;
   const mesh = addBatch(group, batch, material);
   if (mesh) {

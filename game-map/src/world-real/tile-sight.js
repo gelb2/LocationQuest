@@ -9,6 +9,8 @@ const stillFor = 400;
 const nearDetail = 330;
 const nowhere = [Infinity, 0, Infinity];
 
+const fromAbove = camera => !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
+
 /** `half` 는 조각 한 변의 절반, `fighting` 은 전투로 여는 지도인지다. */
 export function tileSight(half, fighting) {
   let eye = new THREE.Vector3(...nowhere);
@@ -24,6 +26,13 @@ export function tileSight(half, fighting) {
     eye: () => eye,
     standing: () => eye.x !== Infinity,
     fight(on) { inBattle = on; },
+    /** 이 카메라의 눈과 시야로 답한다. 막 뒤의 카메라는 움직이지 않으므로 `still` 이면 멈추기를 기다리지 않는다. 위에서 보는 카메라인지 돌려준다. */
+    look(camera, target, still = false) {
+      this.stand(camera.isPerspectiveCamera ? camera.position : camera.zoom > 2 ? target : undefined);
+      this.watch(camera);
+      if (still) movedAt = -Infinity;
+      return fromAbove(camera);
+    },
     fighting: () => inBattle,
     watch(camera) {
       camera.updateMatrixWorld();

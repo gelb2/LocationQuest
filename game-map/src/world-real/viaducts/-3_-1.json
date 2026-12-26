@@ -1,1 +1,1 @@
-{"v":1,"tile":"-3_-1","hide":[1433184801],"strips":[{"id":1433184801,"name":null,"kind":"bridge","lanes":2,"oneway":0,"from":0.0,"ends":[1,1],"p":[[-510,-5643,490,-5658,5912,0],[-532,-7003,468,-7019,5986,0]]}],"piers":[],"footbridges":[]}
+{"v":1,"tile":"-3_-1","hide":[1433184801],"strips":[{"id":1433184801,"name":null,"kind":"bridge","lanes":2,"oneway":0,"from":0.0,"ends":[1,1],"p":[[-510,-5643,490,-5658,5912,0],[-532,-7003,468,-7019,5986,0]]}],"piers":[],"footbridges":[],"noFoot":["street_objects/footbridge/6977"]}

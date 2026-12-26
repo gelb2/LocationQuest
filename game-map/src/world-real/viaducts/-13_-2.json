@@ -1,1 +1,1 @@
-{"v":1,"tile":"-13_-2","hide":[],"strips":[],"piers":[],"footbridges":[{"id":"osm/way/1222775671","path":[[-420.99,-236.14],[-422.49,-285.77]],"deckY":40.5}]}
+{"v":1,"tile":"-13_-2","hide":[],"strips":[],"piers":[],"footbridges":[{"id":"osm/way/1222775671","path":[[-420.99,-236.14],[-422.49,-285.77]],"deckY":40.5}],"noFoot":["street_objects/footbridge/154025","street_objects/footbridge/166609","street_objects/footbridge/228274","street_objects/footbridge/61575"]}

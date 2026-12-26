@@ -7,7 +7,7 @@ import { buildingLookup } from './world-real/tile-lookup.js';
 const ring = [[-5, -5], [5, -5], [5, 5], [-5, 5]];
 const house = (sourceId, point) => ({ sourceId, point, baseY: 3, heightM: 10, ring: ring.map(([x, z]) => [x + point[0], z + point[1]]), holes: [] });
 const tiles = new Map([
-  ['0_0', { id: '0_0', offset: [0, 0], data: { use: ['가의 설정'], structures: { buildings: [house('가', [10, 20])] } } }],
+  ['0_0', { id: '0_0', offset: [0, 0], drawnAs: () => ['가의 설정'], data: { structures: { buildings: [house('가', [10, 20])] } } }],
   ['1_0', { id: '1_0', offset: [100, 0], data: { structures: { buildings: [house('나', [-10, 0])] } } }],
   ['2_0', { id: '2_0', offset: [200, 0] }],
 ]);

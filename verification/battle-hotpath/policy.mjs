@@ -25,7 +25,7 @@ const assembly = {
   'battle/lifetime': 'ownEffects',
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
   'battle/roads/spots': 'spawnSpots',
-  'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/index': 'controls', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage',
+  'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage', 'battle/on-map/starts': 'battleStarts',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/salvo': 'makeSalvo/prepare',
   'battle/salvo-art': 'salvoArt salvoArt/shared strip',
@@ -120,7 +120,7 @@ const collections = {
   'battle/unit-warm': 'objects casters compiled', 'battle/units': 'compiled',
   'audio/index': 'this._demoTimers this._passes', 'audio/library': 'this._effects this._fading',
   'enemies/factory/prepared': 'group.users', 'enemies/factory/skin': 'once',
-  'input/mode': 'listeners', 'world/buildings': 'prepared',
+  'input/mode': 'listeners', arrivals: 'listeners', 'world/buildings': 'prepared',
 };
 const storage = {
   'battle/argos-run': 'argosRun argosRun/save',

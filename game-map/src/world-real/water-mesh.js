@@ -5,7 +5,7 @@ import { boxIndex } from '../mapped/area-index.js';
 import { triangulate } from './geometry.js';
 
 // Past `farthest` from every bank the river of a tile is divided no finer than `open`.
-const farthest = 40, curtain = 8, open = 32;
+const farthest = 40, curtain = 8, open = 32, sunk = .3;
 
 // 물 면의 꼭짓점과 모서리 표. 조각마다 다시 쓴다. 꼭짓점마다 배열과 글자 열쇠를 만들면 버린 메모리가 1초에 4MB씩 쌓인다.
 const spares = [], bits = new Float64Array(2), words = new Uint32Array(bits.buffer);
@@ -99,8 +99,11 @@ export function currentAt(flows, fallback = [0, 0]) {
 
 export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
 
-/** The surface of `polygons` divided to `pitch`, one face of the outline a step. */
-export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback) {
+/** The surface of `polygons` divided to `pitch`, one face of the outline a step.
+ * `level` 이 도시 전체에서 이어지는 강(`joined`)만 조각 가장자리의 높이를 두 모서리를 이은 선에 맞춘다.
+ * 개울과 제 물가 높이에 놓인 물은 모서리가 언덕일 때 그 선을 따라 하늘로 끌려 올라가므로 제 높이를 쓰고, 이웃과의 틈은 커튼으로 가린다.
+ * `falls` 는 더 낮은 물과 맞닿은 변(`waterFallSteps`)이고, 낮은 수면 밑까지 커튼을 내린다. */
+export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback,joined = seamless,falls = []) {
   const sheet = spares.pop() ?? new Sheet();
   sheet.reset();
   const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []), fallback);
@@ -111,10 +114,15 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     for (const [, , , , a, b] of edges(x, z)) nearest = Math.min(nearest, distanceToSegment(x,z,a,b));
     return nearest;
   };
+  /** A sheet of the water hangs along a-b from the heights `top` to `foot`, seen from both sides. */
+  function hang(a, b, top, foot) {
+    const flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [p, q, r, s] = [[a, top[0]], [b, top[1]], [a, foot[0]], [b, foot[1]]];
+    for (const [point, y] of [p, r, q, q, r, s, p, q, r, q, s, r]) sheet.push(point[0], -point[1], y, farthest, flow[0], flow[1]);
+  }
   for(const polygon of polygons){
     const {points,faces}=triangulate(polygon);
     const top = (x, z) => {
-      if (seamless) {
+      if (joined) {
         const [west, north, east, south] = bounds;
         if (x === west || x === east) return THREE.MathUtils.lerp(level(x, north, polygon), level(x, south, polygon), (z - north) / (south - north));
         if (z === north || z === south) return THREE.MathUtils.lerp(level(west, z, polygon), level(east, z, polygon), (x - west) / (east - west));
@@ -173,18 +181,15 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     }
     // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
     // shows no gap under the water's edge.
-    if (bounds && !seamless) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
+    if (bounds && !joined) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i];
       if (!bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05)) continue;
-      const [ya, yb] = [a, b].map(point => level(point[0], point[1], polygon)), flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-      const top = [[a, ya], [b, yb]], foot = [[a, ya - curtain], [b, yb - curtain]];
-      for (const [[p, py], [q, qy], [r, ry]] of [[top[0], foot[0], top[1]], [top[1], foot[0], foot[1]], [top[0], top[1], foot[0]], [top[1], foot[1], foot[0]]]) {
-        sheet.push(p[0], -p[1], py, farthest, flow[0], flow[1]);
-        sheet.push(q[0], -q[1], qy, farthest, flow[0], flow[1]);
-        sheet.push(r[0], -r[1], ry, farthest, flow[0], flow[1]);
-      }
+      const [ya, yb] = [a, b].map(point => level(point[0], point[1], polygon));
+      hang(a, b, [ya, yb], [ya - curtain, yb - curtain]);
     }
   }
+  // Where this water ends above a lower one, its edge is closed down to below that surface.
+  for (const { item, a, b, low } of falls) hang(a, b, [a, b].map(([x, z]) => level(x, z, item)), low.map(y => y - sunk));
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(sheet.positions.slice(0, sheet.count * 3),3));
   geo.setAttribute('bankDistance',new THREE.BufferAttribute(sheet.bank.slice(0, sheet.count),1));

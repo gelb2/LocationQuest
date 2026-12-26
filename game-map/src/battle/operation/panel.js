@@ -18,20 +18,29 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
     return { button, detail, list };
   });
   let tall = 0, said;
-  function write(...lines) {
+  /** 누르는 순간 떠나지 못하는 까닭. */
+  function waiting() {
+    const NAME = placeName(draft.origin.name);
+    if (answers.elsewhere) return ['> ' + say('화면을 누르면 {NAME} 준비를 시작합니다', { NAME })];
+    return answers.landing.busy ? ['> ' + say('{NAME} 준비 중', { NAME })] : [];
+  }
+  function write(...given) {
+    const lines = [...new Set([...given, ...waiting()])];
     if (said === lines.join('\n')) return;
     said = lines.join('\n');
     log.replaceChildren(...lines.map(line => { const row = document.createElement('div'); row.textContent = line; return row; }));
     if (log.offsetHeight !== tall) { tall = log.offsetHeight; grown(); }
   }
   function showSelection() {
-    if (answers.failed || !quiet()) return;
+    if (answers.failed || answers.landing.failed || !quiet()) return;
     const metres = answers.row()?.metres, { origin } = draft;
     write(...Number.isFinite(metres) ? operationLog({ origin, names: answers.plans[draft.at].stops.map(stop => stop.name), metres })
       : [argosLine('origin', { NAME: placeName(origin.name) })]);
   }
   return {
     write, showSelection,
+    /** 고른 자리를 지은 만큼 출발 단추 아래 줄을 채운다. */
+    fill(part) { go.style.setProperty('--ready', String(part)); },
     draw() {
       const { rows, plans, failed } = answers;
       clear.hidden = !draft.customMode;
@@ -47,7 +56,10 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
         detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
         list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
       }
-      go.disabled = !Number.isFinite(answers.row()?.metres);
+      const { landing } = answers;
+      // 짓는 동안에도 누를 수 있다. 누른 것을 기억했다가 다 지으면 떠난다.
+      go.disabled = landing.failed || !Number.isFinite(answers.row()?.metres);
+      go.setAttribute('aria-busy', String(landing.busy));
       showSelection();
     },
   };

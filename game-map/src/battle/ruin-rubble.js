@@ -4,9 +4,12 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { bldDmgMat, debrisGeo, exposedCoreMat, rebarGeo, rebarMat, rubbleMat, winMat } from '../../../game-mode/src/world/buildings.js';
 import { facadeGrid, facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
-import { buildingStyle, hashId } from '../mapped/spatial.js';
+import { hashId } from '../mapped/spatial.js';
+import { wallOf } from '../world-real/factory/exterior.js';
+import { isPilotis } from '../world-real/factory/pilotis.js';
 import { bindPiece, eachPiece, releaseCuts } from './cut.js';
 import { clearedKey } from './ground.js';
+import { siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { pieceGeo, pieceGeos } from './ruin-paint.js';
 import { batches } from './scene.js';
@@ -19,7 +22,7 @@ export function ruinRubble(mats, paint) {
   const bend = new Float64Array(6);
   const helper = new THREE.Object3D();
   let groundParts;
-  const wallNames = ['position', 'normal', 'uv', 'rim'], at = [0, 0, 0];
+  const wallNames = ['position', 'normal', 'uv', 'rim'], skinNames = ['skin', 'tint', 'trim'], at = [0, 0, 0];
   /** 잔해를 치우고 자리를 돌려준다. */
   function clear(b) {
     if (!b.rubbleMesh) return;
@@ -27,8 +30,16 @@ export function ruinRubble(mats, paint) {
     groundParts.clear(data);
     releaseCuts(data);
   }
-  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. */
-  function build(b) {
+  const spanOf = (ring, i) => Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]), baysOf = span => Math.max(1, Math.round(span / 2.4));
+  /** 남은 벽의 버텍스 수. 한 칸(2.4m)에 삼각형 넷이다. 1층이 뚫린 필로티에는 남는 벽이 없다. */
+  function wallSize({ item, ring }) {
+    if (isPilotis(item)) return 0;
+    let count = 0;
+    for (let i = 1; i < ring.length; i++) { const span = spanOf(ring, i); if (span >= 1.2) count += baysOf(span) * 12; }
+    return count;
+  }
+  /** 무너진 자리의 잔해: 그 건물의 벽이 한두 층 높이로 들쭉날쭉 남고, 윤곽 안에 벽 조각·슬래브·철근이 쌓인다. `walls` 가 거짓이면 벽을 세우지 않는다. */
+  function build(b, walls = true) {
     let state = hashId('ruin' + b.id) % 2147483646 + 1;
     const random = () => (state = state * 16807 % 2147483647) / 2147483647;
     skipId();
@@ -40,11 +51,15 @@ export function ruinRubble(mats, paint) {
     // 벽의 꼭짓점은 작업 자리에 바로 적는다.
     const work = battleWork(), mark = work.mark(), wall = work.open();
     for (const name of wallNames) wall[name] = work.buffers[name];
+    const { skin, style } = wallOf(item, mats.facades);
+    if (skin) for (const name of skinNames) wall[name] = work.buffers[name];
+    const open = isPilotis(item);
     let next = wall.first;
-    for (let i = 1; i < ring.length; i++) {
-      const [ax, az] = ring[i - 1], [bx, bz] = ring[i], span = Math.hypot(bx - ax, bz - az);
+    // 필로티는 1층에 벽이 없다. 기둥과 보, 떨어진 벽 조각만 남는다.
+    for (let i = open ? ring.length : 1; i < ring.length; i++) {
+      const [ax, az] = ring[i - 1], [bx, bz] = ring[i], span = spanOf(ring, i);
       if (span < 1.2) continue;
-      const dx = (bx - ax) / span, dz = (bz - az) / span, bays = Math.max(1, Math.round(span / 2.4)), width = span / bays;
+      const dx = (bx - ax) / span, dz = (bz - az) / span, bays = baysOf(span), width = span / bays;
       // 모서리는 높게, 가운데는 낮게 남는다.
       let height = floor * (.5 + random() * .9);
       for (let k = 0; k < bays; k++) {
@@ -63,6 +78,7 @@ export function ruinRubble(mats, paint) {
             normal[to] = dz; normal[to + 1] = 0; normal[to + 2] = -dx;
             uv[next * 2] = u / facadeGrid.width; uv[next * 2 + 1] = y / floor / facadeGrid.rows;
             rim[to] = span - u; rim[to + 1] = 3; rim[to + 2] = .5;
+            if (skin) for (const name of skinNames) for (let part = 0; part < 4; part++) work.buffers[name][next * 4 + part] = skin[name][part];
           }
         }
         height = top;
@@ -71,10 +87,10 @@ export function ruinRubble(mats, paint) {
     const corners = next - wall.first;
     work.seal(wall, corners);
     at[0] = b.x; at[1] = b.baseY; at[2] = b.z;
-    eachPiece(wall, mats.facades[buildingStyle(item)], at, walls => {
-      walls.position.set(at[0], at[1], at[2]);
-      bindPiece(walls, null, grp.userData);
-    });
+    if (walls) eachPiece(wall, mats.facades[style], at, mesh => {
+      mesh.position.set(at[0], at[1], at[2]);
+      bindPiece(mesh, null, grp.userData);
+    }, 'wall');
     work.rewind(mark);
     if (corners) skipId();
     const put = (geometry, mat, y, width, height, depth, tilt) => {
@@ -124,21 +140,24 @@ export function ruinRubble(mats, paint) {
       for (let i = 0; i < wall.geometry.drawRange.count; i += 6) { const k = i * 3; if (!cleared.has(clearedKey(at.array[k] + b.x, at.array[k + 2] + b.z))) continue; for (let c = 0; c < 6; c++) { at.array[k + c * 3] = at.array[k]; at.array[k + c * 3 + 1] = -1e4; at.array[k + c * 3 + 2] = at.array[k + 2]; } }
     }
   }
-  /** 로딩 때 파편의 자리를 잡는다. 가장 큰 잔해 128곳을 준비한다. 110개 중 외벽 37, 골조 19, 나머지 콘크리트와 철근 40개다. */
+  /**
+   * 로딩 때 파편의 자리를 잡는다. 가장 큰 잔해 128곳을 준비한다. 묶음마다 상한은 자리 전체다.
+   * 작은 집은 골조의 비율이 높아 128곳을 넘는 수가 서므로, 종류별 몫으로 나누면 한 묶음이 넘쳐 가까운 잔해의 조각을 덮는다.
+   */
   function reserve() {
-    const sites = 128;
-    groundParts = batches.rubblePool(sites * 150);
-    for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, 37 * sites);
+    const sites = 128, most = sites * siteMost;
+    groundParts = batches.rubblePool(most);
+    for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, most);
     for (const cast of [true, false]) {
-      batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? 55 * sites : 512);
-      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? 19 * sites : 256);
+      batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? most : 512);
+      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? most : 256);
       batches.reserve(debrisGeo, bldDmgMat, 256, cast);
       batches.reserve(debrisGeo, winMat, 64, cast);
-      batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? 40 * sites : 512);
+      batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? most : 512);
     }
     // 바닥 잔해 전체가 한 묶음에 몰려도 모자라지 않는 수에, 멈춘 다른 파편의 몫을 더했다.
     batches.preparePages(96);
     return groundParts;
   }
-  return { build, clear, sweep, reserve };
+  return { build, clear, sweep, reserve, wallSize };
 }

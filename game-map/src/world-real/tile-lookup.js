@@ -11,7 +11,7 @@ export function buildingLookup(tiles, half) {
     /** The tile that holds a building key, if it is open. */
     tileOf: key => holder(key)?.id,
     /** What each open tile drew its buildings with, for the editor's measure (window.__buildings). */
-    buildings: () => [...tiles.values()].flatMap(tile => tile.data?.use ?? []),
+    buildings: () => [...tiles.values()].flatMap(tile => tile.data && tile.drawnAs?.() || []),
     /** The key of the building that holds a scene point. */
     buildingAt(x, z) {
       const tile = [...tiles.values()].find(each => each.data && Math.abs(x - each.offset[0]) <= half && Math.abs(z - each.offset[1]) <= half);
