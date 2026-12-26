@@ -18,7 +18,8 @@ import tunnelRecords from '../src/world-real/tunnel-records.json' with { type: '
 import { containsPoint } from '../src/mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
-import { deckLine } from './deck-line.mjs';
+import { besideTower } from '../src/world-real/han-bridges.js';
+import { deckLine, twinForks } from './deck-line.mjs';
 import { leadOff, partFloors } from './lead-off.mjs';
 import { lowRails } from './low-rails.mjs';
 import { withoutLowLinks } from './low-links.mjs';
@@ -64,7 +65,7 @@ for (const city of ['gwangju', 'seoul']) {
   /** 조각의 상판과 고가. 이웃 조각의 좌표로 옮겨 쓴다. 상판은 경계를 429m까지 넘고, 길도 경계 밖의 이웃 상판과 땅까지 적혀 있다. */
   const tops = new Map(), topsOf = (id, dx, dz) => {
     if (!index.tiles[id]) return { bridges: [], strips: [] };
-    if (!tops.has(id)) { const { mobility, viaducts } = sceneOf(id); tops.set(id, { bridges: mobility.bridges.map(({ id, ring, holes, deckY }) => ({ id, ring, holes, deckY })), strips: (viaducts?.strips ?? []).filter(({ rail }) => !rail).map(({ p, foot }) => ({ p, foot })) }); }
+    if (!tops.has(id)) { const { mobility, viaducts } = sceneOf(id); tops.set(id, { bridges: mobility.bridges.map(({ id, ring, holes, deckY }) => ({ id, ring, holes, deckY })), strips: (viaducts?.strips ?? []).filter(({ rail }) => !rail).map(({ id, p, foot }) => ({ id, p, foot })) }); }
     const { bridges, strips } = tops.get(id), move = ring => ring.map(([x, z]) => [x + dx, z + dz]);
     return {
       bridges: bridges.map(deck => ({ ...deck, ring: move(deck.ring), holes: (deck.holes ?? []).map(move) })),
@@ -123,9 +124,13 @@ for (const city of ['gwangju', 'seoul']) {
     const add = rows => rows.map(({ l, r, y }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2, y]);
     // 상판의 끝점은 상판 가장자리에 있다. 정리한 상판의 높이를 함께 적어 밑의 땅으로 잡히지 않게 한다.
     const topOf = new Map(scene.mobility.bridges.map(({ id, deckY }) => [id, deckY])), onDeck = deck => line => line.filter((point, i) => i && i < line.length - 1 || containsPoint(deck, point) || edgeDistance(deck, ...point) < 2).map(([x, z]) => topOf.has(deck.id) ? [x, z, topOf.get(deck.id)] : [x, z]);
-    const lines = decks.map(deck => ({ deck, line: onDeck(deck)(deck.endpoints ?? deckLine(deck)) })).filter(({ line }) => line.length > 1);
+    // 이음 상판의 두 끝. 이웃 조각의 이음도 본다.
+    const linked = around.viaducts.strips.filter(({ id }) => String(id).startsWith('link/')).flatMap(strip => { const rows = sections(strip); return [rows[0], rows.at(-1)].map(({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]); });
+    const joins = deck => point => linked.some(end => Math.hypot(end[0] - point[0], end[1] - point[1]) < deck.widthM);
+    const lines = decks.map(deck => ({ deck, line: onDeck(deck)(deck.endpoints ?? besideTower(deck.id, deckLine(deck, joins(deck)))) })).filter(({ line }) => line.length > 1);
+    const forks = twinForks(lines, (scene.viaducts?.strips ?? []).filter(({ id }) => String(id).startsWith('link/')).map(strip => add(sections(strip))));
     // 한강 둔치에서 되살린 길(han_banks.py의 ~bank)은 그리기만 한다. 넣으면 물가에서 끊긴 길 끝을 잇던 자리가 사라져 강남→이태원이 454m 돈다.
-    const streets = [...groundRoads(roads, made).filter(r => (keep(r) || narrow.has(r.sourceId) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] }))];
+    const streets = [...groundRoads(roads, made).filter(r => (keep(r) || narrow.has(r.sourceId) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] })), ...lines.map(({ line }) => ({ centerlines: [line] })), ...forks.map(line => ({ centerlines: [line] }))];
     const net = walkingNetwork({ roads: streets, bridges: decks.map(deck => deck.endpoints ? { ...deck, endpoints: onDeck(deck)(deck.endpoints) } : deck), levels });
     for (const { line } of lines) for (const tip of [line[0], line.at(-1)]) leadOff(net, tip, levels, (x, z) => waterAt(x, z) || houseAt(x, z));
     partFloors(net, floorsAt, underDeck);

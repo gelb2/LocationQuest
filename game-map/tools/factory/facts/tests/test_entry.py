@@ -67,8 +67,20 @@ class Choose(unittest.TestCase):
         e = entry.build_entry(gather(props=props(floors=5, heightM=6.6), reg=register(floors=6, height=17.3)), TABLE)
         self.assertEqual((e["floors"]["use"], e["height"]["use"], e["height"]["from"]), (6, 17.3, "r"))
 
-    def test_low_storeys_of_two_metres_or_four_floors_are_left_alone(self):
-        for floors, height in ((10, 20.0), (4, 3.0)):
+    def test_a_low_school_loses_its_height_too(self):
+        # 신북초등학교: 브이월드 4층 2.5m
+        e = entry.build_entry(gather(props=props(floors=4, heightM=2.5)), TABLE)
+        self.assertEqual((e["floors"]["use"], e["height"]["from"]), (4, "F"))
+        self.assertGreater(e["height"]["use"], 10)
+
+    def test_a_one_floor_shed_with_two_floors_written_loses_the_floors(self):
+        # 성수동 창고: 브이월드와 대장 2층, 수치지도 1층, 3.7m
+        ngii = {"ngii": {"a": {"NMLY": 1, "UFID": "N1", "ANNO": "", "NAME": ""}}, "ngii_iou": .95}
+        e = entry.build_entry(gather(props=props(floors=2, heightM=3.7), reg=register(floors=2, height=3.7), **ngii), TABLE)
+        self.assertEqual((e["floors"]["use"], e["floors"]["from"], e["height"]["use"]), (1, "n", 3.7))
+
+    def test_storeys_of_two_metres_and_single_floors_are_left_alone(self):
+        for floors, height in ((10, 20.0), (2, 4.0), (1, 1.8)):
             e = entry.build_entry(gather(props=props(floors=floors, heightM=height)), TABLE)
             self.assertEqual((e["floors"]["use"], e["height"]["use"], e["height"]["from"]), (floors, height, "v"))
 

@@ -70,12 +70,12 @@ def choose(field, items, reason_fn):
 
 
 def settle_squashed(g, h, f, hs, fs, use):
-    """A pair of five floors or more with less than 2 m a floor cannot stand, so one of its two numbers is wrong. Returns (height, floors) with the
+    """A pair of two floors or more with less than 2 m a floor cannot stand, so one of its two numbers is wrong. Returns (height, floors) with the
     wrong one replaced by the next source that fits, or None for it when no source does (build_entry then computes it from the other).
     An annex that carries the main building's floors loses the floors. A building whose floors another source confirms loses the height."""
     count, area = f["v"], g["area"] or 0
     fits = lambda height, floors: rules.height_reason(height["v"], floors["v"], use) is None
-    near = lambda a, b: abs(a - b) <= max(1, .15 * b)
+    near = lambda a, b: abs(a - b) <= (max(1, .15 * b) if b >= 5 else 0)  # on a low building one floor is the whole question
     others = [c for c in fs if c is not f and c["l"] in "rno"]
     digital = next((c for c in others if c["l"] == "n"), None)
 
