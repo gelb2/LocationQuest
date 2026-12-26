@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { guOf, readSource } from './collect.mjs';
 import { translateDay } from './daily.mjs';
 import { factsOf, freeOf, periodOf } from './facts.mjs';
+import { detail, fakeSite, plainSource, post } from './fixture.test.mjs';
 import { gather } from './gather.mjs';
 import { listed, listedJson } from './page.mjs';
 import { build } from './pages.mjs';
+import { guOf } from './posts.mjs';
 import config from './sources.json' with { type: 'json' };
 
 const day = '2026-12-27', wide = id => config.citywide.find(source => source.id === id);
@@ -13,11 +14,12 @@ const card = (path, name, more = '') => `<div class="swiper-slide"><a href="${pa
 const dated = '<em class="date">2026.12.11 ~ 2027.01.31</em> <em>청계천</em>';
 
 test('배너가 아니라 날짜가 적힌 행사 칸에서 이름을 읽고 공식 외국어 이름을 잇는다', async () => {
-  const detail = '<h2>2026 서울빛초롱축제</h2>'.padStart(500) + '<p>행사 기간 2026.12.11 ~ 2027.01.31</p><p>장소 청계천</p><p>이용시간 매일 18:00~23:00</p><p>이용요금 무료</p><p>주소 04520 서울 중구 태평로1가 1</p>';
+  const page = '<h2>2026 서울빛초롱축제</h2>'.padStart(500) + '<p>행사 기간 2026.12.11 ~ 2027.01.31</p><p>장소 청계천</p><p>이용시간 매일 18:00~23:00</p><p>이용요금 무료</p><p>주소 04520 서울 중구 태평로1가 1</p>';
   const texts = { 'https://korean.visitseoul.net/calendar': card('/events/lantern/KOPab1', '2026 서울빛초롱축제', dated), 'https://english.visitseoul.net/calendar': card('/events/lantern/ENPab1', '') + '<strong>Guidebooks & Maps</strong>'.repeat(2) + card('/events/x/ENPzz9', 'Other', dated) + card('/events/lantern/ENPab1', '2026 Seoul Lantern Festival', dated),
-    'https://japanese.visitseoul.net/calendar': card('/events/lantern/JPPab1', '서울 축제', dated), 'https://korean.visitseoul.net/events/lantern/KOPab1': detail };
-  const { rows } = await readSource(wide('wide-visitseoul'), async address => ({ text: texts[address] }), {}, day);
-  const { title, district, start, end, place, hours, free, names, links } = rows.ab1;
+    'https://japanese.visitseoul.net/calendar': card('/events/lantern/JPPab1', '서울 축제', dated) + card('/events/other/JPPcc2', '冬の祭り', dated), 'https://korean.visitseoul.net/events/lantern/KOPab1': page };
+  const web = fakeSite([wide('wide-visitseoul')]);
+  Object.assign(web.pages, texts); assert.equal((await web.day(day)).run.status, 'succeeded');
+  const { title, district, start, end, place, hours, free, names, links } = web.rows(day).ab1;
   assert.deepEqual([title, district, start, end, place, hours, free], ['2026 서울빛초롱축제', 'jung', '2026-12-11', '2027-01-31', '청계천', '18:00~23:00', true]);
   assert.deepEqual([names, links], [{ en: '2026 Seoul Lantern Festival' }, { en: 'https://english.visitseoul.net/events/lantern/ENPab1' }]);
 });
@@ -32,9 +34,12 @@ test('박물관 자료의 자리와 요금을 자른 글 없이 읽는다', asyn
   const source = wide('wide-mmca'), row = { exhId: '7', exhTitle: '이방인', exhStDt: '2026-12-17', exhEdDt: '2027-05-09', exhPlaNm: '덕수궁', exhPlaDtl: '1전시실', exhAdm: '2,000원(덕수궁 입장료 1,000원 별도)' };
   const text = JSON.stringify({ exhibitionsList: [row, { ...row, exhId: '8', exhPlaNm: '과천' }] });
   assert.equal(listedJson(text, source)[0].address, 'https://www.mmca.go.kr/exhibitions/exhibitionsDetail.do?exhId=7');
-  const { rows } = await readSource(source, async () => ({ text }), {}, day);
+  const web = fakeSite([source]);
+  for (const list of [source.list, ...source.more]) web.pages[list] = text;
+  await web.day(day);
+  const rows = web.rows(day);
   assert.deepEqual([rows[7].district, rows[7].place, rows[7].fee, rows[7].free], ['jung', '국립현대미술관 덕수궁 1전시실', '2,000원(덕수궁 입장료 1,000원 별도)', false]);
-  assert.equal(rows[8].start, undefined);
+  assert.equal(rows[8], undefined);
 });
 
 test('여러 가지로 적은 기간과 요금을 읽는다', () => {
@@ -65,10 +70,10 @@ test('공식 이름과 그 언어의 화면을 싣고 출처를 적으며 독일
 });
 
 test('상세를 받지 못한 행사는 다음 날 다시 읽는다', async () => {
-  const source = { id: 'x', list: 'https://example.org/list', link: 'no=(\\d+)', kind: 'exhibition' }, list = '<ul><li><a href="v?no=1">겨울 전시 하나</a></li></ul>';
-  let up = false;
-  const page = async address => address === source.list ? { text: list } : up ? { text: '<p>겨울 전시 하나</p>'.padStart(500) + '<p>기간: 2026.12.20 ~ 2026.12.31</p>' } : { failed: 'HTTP 503' };
-  const first = await readSource(source, page, {}, day);
-  up = true;
-  assert.equal((await readSource(source, page, first, '2026-12-28')).rows[1].start, '2026-12-20');
+  const web = fakeSite([plainSource]);
+  web.list(post(1, '겨울 전시 하나')); web.pages['https://example.org/v?no=1'] = { failed: 'HTTP 503', outcome: 'http_error', status: 503, transient: true };
+  assert.equal((await web.day(day)).run.status, 'partial');
+  web.pages['https://example.org/v?no=1'] = detail('겨울 전시 하나', '2026.12.20 ~ 2026.12.31');
+  await web.day('2026-12-28');
+  assert.equal(web.rows('2026-12-28')[1].start, '2026-12-20');
 });

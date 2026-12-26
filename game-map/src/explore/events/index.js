@@ -1,5 +1,7 @@
 // 정본: [지도의 서울 행사](../../../../design/UI-CANON.md#지도의-서울-행사)
 import { language, say, written } from '../../shared/copy/index.js';
+import { boxOf } from '../../../../game-mode/src/landscape.js';
+import { clearSpot, placeBeside } from './beside.js';
 import { feeText, koreanDay, nearby, readEvents, spanText } from './list.js';
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
@@ -14,7 +16,7 @@ export function mountEvents({ after, host, map }) {
   const none = written(make('p', 'near-none'), at => { at.textContent = say('이 근처에서 열리는 행사가 없습니다.'); });
   const all = written(make('a', 'near-all'), at => { at.textContent = say('서울 25개 구 행사와 가 볼 곳'); at.href = `/${language()}/seoul`; });
   box.hidden = true; box.append(head, rows, none, all); after.after(box);
-  let events = [], chosen, asked = new URLSearchParams(location.search).get('event'), drawn = '';
+  let settling = new AbortController(), events = [], chosen, asked = new URLSearchParams(location.search).get('event'), drawn = '';
   const allowed = () => events.length > 0 && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
 
   function row({ event, at }) {
@@ -44,7 +46,15 @@ export function mountEvents({ after, host, map }) {
     if (!allowed()) return;
     const place = { id: 'event', title: event.title.ko, point: at, named: () => event.title[language()] };
     chosen = { event, at }; chosen.index = map.show(place);
-    draw();
+    draw(); settle();
+  }
+  /** 고른 표식이 목록 뒤에 서지 않게 한다. */
+  function settle() {
+    settling.abort(); settling = new AbortController();
+    const middle = ({ left, right, top, bottom }) => [(left + right) / 2, (top + bottom) / 2], panel = box.closest('aside'), frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    placeBeside({ view: map.view, restore: map.restore, drawn: frame, pause: () => new Promise(done => setTimeout(done, 600)), signal: settling.signal,
+      seen() { const pin = host.querySelector('.real-marker.chosen:not([hidden])'); return pin && middle(boxOf(pin)); },
+      wanted: () => clearSpot(boxOf(host), body.hasAttribute('data-places-open') && panel ? boxOf(panel) : undefined) });
   }
   function look() {
     const on = allowed();
@@ -54,7 +64,7 @@ export function mountEvents({ after, host, map }) {
     asked = undefined;
     if (event) open(event); else if (body.hasAttribute('data-places-open')) draw();
   }
-  function drop() { if (chosen) { chosen = undefined; if (allowed()) { map.back(); draw(); } } }
+  function drop() { settling.abort(); if (chosen) { chosen = undefined; if (allowed()) { map.back(); draw(); } } }
 
   const watch = new MutationObserver(look);
   watch.observe(body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-places-open'] });
@@ -64,6 +74,6 @@ export function mountEvents({ after, host, map }) {
     look, drop,
     pick(index) { return Boolean(chosen) && index === chosen.index; },
     /** 지도에 손대지 않고 고른 행사를 잊는다. */
-    leave() { chosen = undefined; },
+    leave() { settling.abort(); chosen = undefined; },
   };
 }

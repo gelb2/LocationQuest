@@ -1,82 +1,73 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { follow } from './changes.mjs';
-import { readSource } from './collect.mjs';
+import { detail, fakeSite, post } from './fixture.test.mjs';
 import { gather } from './gather.mjs';
 import { build } from './pages.mjs';
 import { searchFaults } from './search.mjs';
 import { bookingTitle, bookingsOf } from './seoul-open.mjs';
 
-const source = { id: 'x', list: 'https://example.org/list', link: 'no=(\\d+)', kind: 'exhibition' };
-const post = (no, title) => `<li><a href="v?no=${no}">${title}</a></li>`;
-const detail = (title, period) => ({ text: '<p>누리집 차림표</p>'.repeat(60) + `<p>${title}</p><p>기간: ${period}</p><p>장소: 1전시실</p>` });
-/** 목록과 상세를 손으로 바꿔 가며 하루씩 돌린다. */
-function site() {
-  const pages = {}, asked = [];
-  return { asked, set: (list, details = {}) => { pages[source.list] = { text: `<ul>${list.join('')}</ul>` }; for (const [no, page] of Object.entries(details)) pages['https://example.org/v?no=' + no] = page; },
-    read: (before, day, more) => { asked.length = 0; return readSource({ ...source, ...more }, async address => { asked.push(address); return pages[address] ?? { failed: 'HTTP 404' }; }, before, day); } };
-}
-const winter = '겨울 정원 사진 전시', spring = '봄날의 기록 전시';
+const winter = '겨울 정원 사진 전시', spring = '봄날의 기록 전시', view = no => 'https://example.org/v?no=' + no;
 
 test('목록 뒤쪽으로 밀린 행사는 글이 남아 있으면 끝나는 날까지 싣는다', async () => {
-  const web = site();
-  web.set([post(1, winter)], { 1: detail(winter, '2026.12.20 ~ 2027.01.10') });
-  const first = await web.read({}, '2026-12-26');
-  web.set([post(2, spring)], { 2: detail(spring, '2027.03.01 ~ 2027.03.31') });
-  const pushed = await web.read(first, '2026-12-27');
-  assert.equal(pushed.rows[1]?.end, '2027-01-10');
-  assert.equal(pushed.rows[2].start, '2027-03-01');
-  assert.equal((await web.read(pushed, '2027-01-11')).rows[1], undefined, '끝난 행사는 다시 읽지 않고 뺀다');
-  assert.equal(web.asked.some(address => address.endsWith('no=1')), false);
+  const web = fakeSite();
+  web.list(post(1, winter)); web.pages[view(1)] = detail(winter, '2026.12.20 ~ 2027.01.10');
+  await web.day('2026-12-26');
+  web.list(post(2, spring)); web.pages[view(2)] = detail(spring, '2027.03.01 ~ 2027.03.31');
+  for (const day of ['2026-12-27', '2026-12-28', '2026-12-29']) { await web.day(day); assert.equal(web.rows(day)[1]?.end, '2027-01-10', day); }
+  assert.equal(web.rows('2026-12-29')[2].start, '2027-03-01');
+  await web.day('2027-01-11');
+  assert.equal(web.rows('2027-01-11')[1], undefined, '끝난 행사는 뺀다');
+  assert.equal(web.asked.includes(view(1)), false, '끝나고 밀려난 글은 다시 읽지 않는다');
 });
 
-test('글이 지워졌거나 다른 글이 나오면 그날 뺀다', async () => {
-  for (const [gone, kept] of [[{ failed: 'HTTP 404' }, false], [{ text: '<p>없는 글입니다</p>' }, false], [{ failed: '응답 없음' }, true]]) {
-    const web = site();
-    web.set([post(1, winter)], { 1: detail(winter, '2026.12.20 ~ 2027.01.10') });
-    const first = await web.read({}, '2026-12-26');
-    web.set([post(2, spring)], { 1: gone, 2: detail(spring, '2027.03.01 ~ 2027.03.31') });
-    const next = await web.read(first, '2026-12-27');
-    assert.equal(Boolean(next.rows[1]), kept, JSON.stringify(gone));
-    if (!kept) assert.equal(next.dropped['원천에서 사라짐'], 1);
+test('글이 지워졌거나 다른 글이 나오면 그날 빼고, 읽지 못하면 남긴다', async () => {
+  for (const [gone, kept] of [[undefined, false], ['<p>없는 글입니다</p>', false], [{ failed: '응답 없음', outcome: 'read_timeout', transient: true }, true]]) {
+    const web = fakeSite();
+    web.list(post(1, winter)); web.pages[view(1)] = detail(winter, '2026.12.20 ~ 2027.01.10');
+    await web.day('2026-12-26');
+    web.list(post(2, spring)); web.pages[view(1)] = gone; web.pages[view(2)] = detail(spring, '2027.03.01 ~ 2027.03.31');
+    await web.day('2026-12-27');
+    assert.equal(Boolean(web.rows('2026-12-27')[1]), kept, JSON.stringify(gone));
   }
 });
 
 test('해가 바뀌어 목록이 비어도 아직 열리는 행사는 남는다', async () => {
-  const web = site();
-  web.set([post(1, winter)], { 1: detail(winter, '2026.12.20 ~ 2027.01.10') });
-  const first = await web.read({}, '2026-12-31');
-  web.set([]);
-  assert.equal((await web.read(first, '2027-01-01', { empty: true })).rows[1]?.end, '2027-01-10');
+  const web = fakeSite([{ id: 'x', by: '재단', list: 'https://example.org/list?year={year}', link: 'no=(\\d+)', kind: 'exhibition', empty: true }]);
+  web.pages['https://example.org/list?year=2026'] = `<ul>${post(1, winter)}</ul>`; web.pages[view(1)] = detail(winter, '2026.12.20 ~ 2027.01.10');
+  await web.day('2026-12-31');
+  web.pages['https://example.org/list?year=2027'] = '<p>등록된 글이 없습니다</p>';
+  assert.equal((await web.day('2027-01-01')).run.status, 'succeeded');
+  assert.equal(web.rows('2027-01-01')[1]?.end, '2027-01-10');
 });
 
-test('취소 글이 따로 올라오면 원래 글이 그대로여도 취소로 적고, 다시 연다는 글은 살린다', async () => {
-  const web = site();
-  web.set([post(1, winter)], { 1: detail(winter, '2027.01.05 ~ 2027.01.10') });
-  const first = await web.read({}, '2026-12-26');
-  web.set([post(2, winter + ' 취소 안내'), post(1, winter)]);
-  const called = await web.read(first, '2026-12-27');
-  assert.deepEqual([called.rows[1].off, called.rows[1].start], ['cancelled', '2027-01-05']);
-  web.set([post(1, winter)]);
-  assert.equal((await web.read(called, '2026-12-28')).rows[1].off, 'cancelled', '취소 글이 밀려나도 취소다');
-  web.set([post(3, winter), post(2, winter + ' 연기 안내'), post(1, winter)], { 3: detail(winter, '2027.02.05 ~ 2027.02.10') });
-  const again = await web.read(first, '2026-12-28');
-  assert.deepEqual([again.rows[1].off, again.rows[3].off, again.rows[3].start], ['postponed', undefined, '2027-02-05']);
-  web.set([post(1, `[취소] ${winter}`)]);
-  const marked = await web.read(first, '2026-12-28');
-  assert.equal(marked.rows[1].off, 'cancelled');
-  web.set([post(1, winter)]);
-  assert.equal((await web.read(marked, '2026-12-29')).rows[1].off, undefined, '제목에서 취소를 떼면 다시 싣는다');
+test('취소 글이 따로 올라오면 그날 바로 취소로 적고, 다시 연다는 글은 살린다', async () => {
+  const start = async () => { const web = fakeSite(); web.list(post(1, winter)); web.pages[view(1)] = detail(winter, '2027.01.05 ~ 2027.01.10'); await web.day('2026-12-26'); return web; };
+  const web = await start();
+  web.list(post(2, winter + ' 취소 안내'), post(1, winter)); await web.day('2026-12-27');
+  assert.deepEqual([web.rows('2026-12-27')[1].off, web.rows('2026-12-27')[1].start], ['cancelled', '2027-01-05']);
+  web.list(post(1, winter)); await web.day('2026-12-28');
+  assert.equal(web.rows('2026-12-28')[1].off, 'cancelled', '취소 글이 밀려나도 취소다');
+  const again = await start();
+  again.list(post(3, winter), post(2, winter + ' 연기 안내'), post(1, winter)); again.pages[view(3)] = detail(winter, '2027.02.05 ~ 2027.02.10'); await again.day('2026-12-28');
+  const rows = again.rows('2026-12-28');
+  assert.deepEqual([rows[1].off, rows[3].off, rows[3].start], ['postponed', undefined, '2027-02-05']);
+  const marked = await start();
+  marked.list(post(1, `[취소] ${winter}`)); await marked.day('2026-12-28');
+  assert.deepEqual([marked.rows('2026-12-28')[1].off, marked.rows('2026-12-28')[1].start], ['cancelled', '2027-01-05']);
+  marked.list(post(1, winter)); await marked.day('2026-12-29');
+  assert.equal(marked.rows('2026-12-29')[1].off, undefined, '제목에서 취소를 떼면 다시 싣는다');
+  const inside = await start();
+  inside.pages[view(1)] = detail(winter, '2027.01.05 ~ 2027.01.10', `<p>${winter} 취소되었습니다</p>`); await inside.day('2026-12-27');
+  assert.equal(inside.rows('2026-12-27')[1].off, 'cancelled', '본문에만 적은 취소');
 });
 
-test('상세에만 적힌 날짜가 바뀌면 이레 안에 읽는다', async () => {
-  const web = site();
-  web.set([post(1, winter)], { 1: detail(winter, '2027.01.05 ~ 2027.01.10') });
-  const first = await web.read({}, '2026-12-20');
-  web.set([post(1, winter)], { 1: detail(winter, '2027.01.12 ~ 2027.01.17') });
-  const soon = await web.read(first, '2026-12-22');
-  assert.deepEqual([soon.rows[1].start, web.asked.length], ['2027-01-05', 1], '날마다 다시 읽지는 않는다');
-  assert.equal((await web.read(soon, '2026-12-27')).rows[1].start, '2027-01-12');
+test('상세에만 적힌 날짜가 바뀌면 다음 날 읽는다', async () => {
+  const web = fakeSite();
+  web.list(post(1, winter)); web.pages[view(1)] = detail(winter, '2027.01.05 ~ 2027.01.10');
+  await web.day('2026-12-20');
+  web.pages[view(1)] = detail(winter, '2027.01.12 ~ 2027.01.17'); await web.day('2026-12-21');
+  assert.equal(web.rows('2026-12-21')[1].start, '2027-01-12');
 });
 
 test('바뀐 날짜는 이레 동안 앞의 날짜와 함께 보인다', () => {

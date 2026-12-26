@@ -8,6 +8,7 @@ export function DistrictStatus({ status }: { status: DistrictsStatus | undefined
     <h2>서울 자치구 소식</h2>
     {!status ? <p>아직 올린 소식이 없습니다.</p> : <>
       <p>{`마지막 실행 ${kst.format(new Date(status.ran))} · 행사 ${status.events}건 · 가 볼 곳 ${status.places}곳 · 새로 옮긴 글 ${status.translated.texts}개(남은 글 ${status.translated.left}개)`}</p>
+      {status.run && <p>{`수집 ${status.run.status === 'succeeded' ? '온전함' : `온전하지 않음(오류 ${status.run.errors}건)`} · 새 글 ${status.run.discovered}건 · 바뀐 글 ${status.run.changed}건 · 그대로인 글 ${status.run.unchanged}건 · 요청 ${status.asked}번`}</p>}
       <p><a href="/ko/seoul">공개 화면 보기</a></p>
       {status.problems.length > 0 && <ul className="operator-list">{status.problems.map(problem => <li key={problem}><strong>{problem}</strong></li>)}</ul>}
       <ul className="operator-list">{status.rows.map(row => <li key={row.id}>

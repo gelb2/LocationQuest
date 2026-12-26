@@ -5,7 +5,7 @@ import config from './sources.json'
 
 /** daily.mjs가 화면과 함께 올리는 하루치 기록. */
 interface DailyRecord {
-  ran: string, received: string, events: number, places: number, problems: string[], districts: Record<string, number>, citywide?: number
+  ran: string, received: string, asked: number, run?: { status: string, discovered: number, changed: number, unchanged: number, errors: number }, events: number, places: number, problems: string[], districts: Record<string, number>, citywide?: number
   translated: { calls: number, texts: number, left: number }
   sources: Record<string, { fresh?: string, failed?: string, listed?: number, open: number }>
 }

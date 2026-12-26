@@ -270,6 +270,7 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 | `/en/seoul` (`ko`·`ja`·`de`도 같다) | 25개 구와 서울의 축제. 포트폴리오로 보여 줄 첫 화면이다. `/seoul`은 브라우저 언어의 이 화면으로 보낸다. |
 | `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 취소되거나 미뤄진 행사, 가 볼 곳 |
 | `/seoul-events/map.json` | 지도가 읽는 네 언어 행사 목록 |
+| `/seoul-events/health.json` | 마지막 수집·화면·점검·백업이 온전한지. 깃허브 감시가 읽는다 |
 | `/seoul-events/sitemap.xml` | 위 화면 104장의 주소와 언어 짝 |
 
 - **미리 만든다.** 화면은 [맥에서 하루 한 번 만든 HTML](src/features/manage-sources/districts/pages.mjs)이고 R2 버킷 `locationquest-maps`의 `districts/`에 있다. [워커](cloudflare/districts.mjs)가 그대로 답하며 앱 서버와 DB를 깨우지 않는다. 한 장을 열면 워커 요청 1회와 R2 읽기 1회다.

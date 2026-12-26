@@ -270,6 +270,7 @@ Events and places to visit in Seoul's 25 districts are shown in Korean, English,
 | `/en/seoul` (also `ko`, `ja`, `de`) | The 25 districts and Seoul's festivals. This is the first page to show as a portfolio. `/seoul` leads to it in the browser's language. |
 | `/en/seoul/jongno` | One district: events on now, events coming up, cancelled or postponed events, places to visit |
 | `/seoul-events/map.json` | The event list in four languages that the map reads |
+| `/seoul-events/health.json` | Whether the last collection, pages, checks and backup are complete. The GitHub watch reads it |
 | `/seoul-events/sitemap.xml` | The addresses of the 104 pages above with their language pairs |
 
 - **Made in advance.** Pages are [HTML made once a day on the Mac](../src/features/manage-sources/districts/pages.mjs), kept under `districts/` in the R2 bucket `locationquest-maps`. The [worker](../cloudflare/districts.mjs) answers with them as they are, without waking the app server or the DB. Opening a page takes one worker request and one R2 read.

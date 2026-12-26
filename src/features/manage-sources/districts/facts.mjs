@@ -32,7 +32,9 @@ export function periodOf(said, now = new Date().getFullYear()) {
   const from = first.exec(text);
   if (!from) {
     const whole = withYear(text, now);
-    return whole ? periodOf(whole, now) : { reason: '날짜 없음' };
+    if (!whole) return { reason: '날짜 없음' };
+    const found = periodOf(whole, now);
+    return found.start ? { ...found, guessed: true } : found;
   }
   const start = dateOf(+from[1], +from[2], +from[3], from[4]);
   if (!start) return { reason: '달력에 없는 날짜' };
@@ -96,10 +98,11 @@ const kinds = [
   ['performance', /공연|음악회|콘서트|연주회|뮤지컬|연극|오페라|발레|국악|무용|리사이틀|합창|재즈|클래식|버스킹|독주회|판소리|마술|영화(?!산업)|(?<!화)상영|시네마|버라이어티/u],
   ['event', /행사|마켓|장터|플리마켓|체험|투어|해설|걷기|개장|눈놀이터|눈썰매|얼음썰매|스케이트|박람회|대회|팝업|산책/u],
 ];
-const notForVisitors = /모집|채용|입찰|공고|공모|선정(?!작)|심의|결과(?!보고\s*(?:展|전))|수강|강좌|강의|교육생|아카데미|설명회|대관\s*(?:신청|안내|접수)|간담회|주민자치|자치회관|보조금|지원사업\s*(?:안내|신청)|임명|합격|서포터즈|봉사|일자리|고시|안내문|취소|연기(?:\s*안내)?\s*$|행사\s*연기|신년인사회|사전예약\s*서비스|오페라글라스|순회일정|워크숍|워크샵|특강|상담|자문|평가|회의|소식지|온라인|교실|북큐레이션|자율학습|자녀교육|교육\s*프로그램|읽는\s*인간|가이드\s*\d+월호/u;
+const notForVisitors = /모집|체험단|오리엔테이션|채용|입찰|공고|공모|선정(?!작)|심의|결과(?!보고\s*(?:展|전))|수강|강좌|강의|교육생|아카데미|설명회|대관\s*(?:신청|안내|접수)|간담회|주민자치|자치회관|보조금|지원사업\s*(?:안내|신청)|임명|합격|서포터즈|봉사|일자리|고시|안내문|취소|연기(?:\s*안내)?\s*$|행사\s*연기|신년인사회|사전예약\s*서비스|오페라글라스|순회일정|워크숍|워크샵|특강|상담|자문|평가|회의|소식지|온라인|교실|북큐레이션|자율학습|자녀교육|교육\s*프로그램|읽는\s*인간|가이드\s*\d+월호/u;
 
 /** 제목으로 종류를 정한다. 방문객이 갈 수 있는 것이 아니면 null이다. */
 export function kindOf(title, hint) {
+  if (/^\s*[([【][^)\]】]*(?:모집|채용)[^)\]】]*[)\]】]/u.test(title)) return null;
   // 구립도서관의 강좌와 독서 모임은 동네 회원의 일이다. 전시와 공연은 그대로 둔다.
   if (/도서관[\])]/u.test(title) && !/전시|공연|음악회|콘서트/u.test(title)) return null;
   if (notForVisitors.test(title.replace(/^\s*[([【][^)\]】]*[)\]】]/u, ' '))) return null;

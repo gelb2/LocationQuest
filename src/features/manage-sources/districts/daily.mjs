@@ -1,20 +1,29 @@
 // 정본: [자치구 소식 받기](../../../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-// 하루 한 번: 받기 → 합치기 → 번역 → 화면 → 올리기. `node daily.mjs <보관 폴더> [--no-upload] [--local <저장소 폴더>]`
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { collect } from './collect.mjs';
+// 예약된 일 여섯: `node daily.mjs <collect|publish|recover|check|search|backup> <보관 폴더> [--manual] [--no-upload] [--local <저장소 폴더>] [--most <옮길 글>]`
+import { execFile } from 'node:child_process';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import { again, backup } from './backup.mjs';
+import { carry } from './carry.mjs';
 import { follow } from './changes.mjs';
+import { collect } from './collect.mjs';
 import { gather } from './gather.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
+import { rowsOf, sourcesOf } from './posts.mjs';
 import { differs, upload } from './publish.mjs';
+import { healthOf, koreanDay, lastDue } from './rules.mjs';
 import { searchFaults } from './search.mjs';
 import { placesOf, sheet } from './seoul-open.mjs';
+import { openStore } from './store.mjs';
 import { translate } from './tongues.mjs';
 
 export const origin = 'https://locationquest.rainmaker8492.workers.dev';
 /** 하루에 옮기는 글의 한도. 한 번에 40개씩 물으므로 하루 다섯 번까지 부른다. */
 export const mostTexts = 200;
-const koreanDay = now => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short' }).format(now);
+/** 예약 시각(한국 시각). schedule.sh와 같다. */
+export const times = { collect: { hour: 3 }, publish: { hour: 4, minute: 30 }, search: { hour: 0, weekday: 1 }, backup: { hour: 9, weekday: 0 } };
+const sheets = [['OA-15486', 1000, '서울시 문화행사 정보'], ['OA-2269', 100, '서울시 공공서비스예약'], ['OA-21050', 200, '서울시 관광명소'], ['OA-21051', 100, '서울시 자연 관광'], ['OA-21052', 100, '서울시 문화 관광']];
+const nap = ms => new Promise(done => setTimeout(done, ms)), minute = 60_000;
 
 /** 안내 글 가운데 옮길 것. 주소와 글자가 없는 칸은 빼고, 화면에 싣지 않을 긴 글도 뺀다. */
 export const placeTexts = places => places.flatMap(place => [place.hours.en, place.closed.en, place.way.en]).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
@@ -31,41 +40,131 @@ export async function translateDay({ events, places, memory, most = mostTexts, t
   return total;
 }
 
-async function daily(folder, options) {
+/** 예약된 일이 모두 온전한지. 보관을 시작하기 앞의 예정은 보지 않는다. */
+export function healthNow(store) {
+  const at = store.now(), born = store.note('born') ?? at;
+  const of = (name, last) => { const due = lastDue(at, times[name]); return due < born && !last ? { ok: true, code: 'healthy', message: '' } : healthOf(last, due); };
+  const run = store.lastRun('scheduled');
+  return { at: new Date(at).toISOString(), day: run?.day, collect: of('collect', run), publish: of('publish', store.job.last('publish')), search: of('search', store.job.last('search')), backup: of('backup', store.job.last('backup')) };
+}
+
+/** 보관 폴더 하나로 하는 일. */
+export async function open(folder, options = {}) {
   const path = name => join(folder, name), read = async (name, none) => JSON.parse(await readFile(path(name), 'utf8').catch(() => JSON.stringify(none)));
   const write = async (name, value) => { await writeFile(path(name + '.part'), JSON.stringify(value)); await rename(path(name + '.part'), path(name)); };
   await mkdir(folder, { recursive: true });
-  const day = koreanDay(new Date()), last = await read('status.json', {}), problems = [];
-  /** 서울시 자료 하나. 받지 못하면 앞서 받은 것을 쓴다. */
-  const open = async (id, least) => {
-    try { const rows = await sheet(id, least); await write(id + '.json', rows); return rows; }
-    catch (error) { problems.push(`${id}: ${error.message}`); return read(id + '.json', []); }
-  };
-  const [{ asked }, rows, bookings, sight, nature, culture] = await Promise.all([collect(path('sources.json')),
-    open('OA-15486', 1000), open('OA-2269', 100), open('OA-21050', 200), open('OA-21051', 100), open('OA-21052', 100)]);
-  const received = problems.some(problem => problem.startsWith('OA-15486')) ? last.received : day;
-  if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다: ' + problems.join(', '));
-  const state = await read('sources.json', {}), { events: found, off, dropped } = gather(state, rows, day, { bookings }), { events, past } = follow(found, await read('past.json', {}), day), places = placesOf({ sight, nature, culture });
-  const memory = await read('memory.json', {}), translated = await translateDay({ events: [...events, ...off], places, memory, most: options.most, tell: line => console.log(line) });
-  await write('memory.json', memory); await write('past.json', past);
-  if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
-  const files = build({ events, off, places, memory, day, received, origin });
-  problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
-  const sources = Object.fromEntries(Object.entries(state.sources).map(([id, { fresh, checked, failed, listed, rows: kept = {} }]) => [id, { fresh, checked, failed, listed, open: Object.values(kept).filter(row => row.start && row.end >= day).length }]));
-  const status = { ran: new Date().toISOString(), received, asked, events: events.length, moved: events.filter(event => event.before).length, off: off.length, places: places.length, dropped, translated, sources, problems,
-    districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
-  files.set('/status.json', JSON.stringify(status));
-  if (!options.dry) {
-    await upload(files, path('out'), options.local ? { where: ['--local', '--persist-to', options.local] } : {});
-    if (!options.local) problems.push(...(await differs(files, origin)).map(line => '올린 뒤 다름: ' + line));
+  const store = options.store ?? openStore(path('districts.sqlite')), tell = options.tell ?? (line => console.log(line)), sleep = options.sleep ?? nap, today = () => koreanDay(store.now());
+  if (!store.note('born')) {
+    const moved = carry(store, await read('sources.json', {}), sourcesOf(today()), today());
+    for (const name of ['memory', 'past']) { const old = await read(name + '.json', null); if (old && !store.note(name)) store.note(name, old); }
+    store.note('born', store.now());
+    if (moved) tell(`앞선 자료 ${moved}건을 첫 판본으로 옮겼다`);
   }
-  await write('status.json', status);
-  console.log(`행사 ${events.length} 장소 ${places.length} 새 번역 ${translated.texts}(남음 ${translated.left}) 파일 ${files.size}${problems.length ? '\n문제 ' + problems.join('\n문제 ') : ''}`);
-  if (problems.length) process.exitCode = 1;
+  const where = options.local ? { where: ['--local', '--persist-to', options.local] } : {};
+  const feeds = options.feeds ?? sheets.map(([id, least, name]) => ({ id, name, list: 'https://datafile.seoul.go.kr/bigfile/iot/sheet/json/download.do?infId=' + id, read: () => sheet(id, least), save: rows => write(id + '.json', rows) }));
+
+  /** 바깥의 감시가 볼 상태를 올린다. 올리지 못해도 하던 일은 간다. */
+  async function report() {
+    const health = healthNow(store);
+    await write('health.json', health);
+    if (!options.dry) await upload(new Map([['/seoul-events/health.json', JSON.stringify(health)]]), path('state'), where).catch(error => tell('상태를 올리지 못함: ' + error.message));
+    return health;
+  }
+  /** 도는 수집이 끝나기를 기다린다. 맥이 깨어나 밀린 일이 한꺼번에 시작하면 수집이 먼저 간다. */
+  async function settled() {
+    for (let waited = 0; ; waited += 15_000) {
+      const run = store.lastRun('scheduled'), here = run?.day === today();
+      if (here && !store.alive(run) || !here && waited >= 3 * minute || waited > 240 * minute) return run;
+      await sleep(15_000);
+    }
+  }
+  async function asJob(name, work) {
+    const id = store.job.begin(name, today());
+    if (!id) { tell(`${name}: 이미 돌고 있다`); return undefined; }
+    try { const problems = await work() ?? []; store.job.end(id, problems.length ? 'failed' : 'succeeded', problems.join(' / ').slice(0, 1000)); if (problems.length) tell('문제 ' + problems.join('\n문제 ')); return !problems.length; }
+    catch (error) { store.job.end(id, 'failed', error.message.slice(0, 1000)); tell(`${name} 실패: ${error.message}`); return false; }
+  }
+
+  async function gathered() {
+    const day = today(), trigger = options.manual ? 'manual' : 'scheduled', key = options.manual ? 'manual:' + new Date(store.now()).toISOString() : 'scheduled:' + day;
+    const going = collect(store, { key, day, trigger, sources: sourcesOf(day, options.only), feeds, visit: options.visit, sleep, tell });
+    if (!options.manual) await report();
+    const done = await going;
+    if (done.busy) tell('다른 수집이 돌고 있다'); else if (done.done) tell('오늘 수집은 이미 온전하다');
+    else { const { status, discovered, changed, unchanged, error_count: wrong, completed_sources: ok, expected_sources: all } = done.run, counts = Object.entries(done.asked).sort((a, b) => b[1] - a[1]); tell(`수집 ${status} · 원천 ${ok}/${all} · 새 글 ${discovered} 바뀐 글 ${changed} 그대로 ${unchanged} 오류 ${wrong} · 요청 ${counts.reduce((sum, [, count]) => sum + count, 0)} · 가장 많은 곳 ${counts[0]?.join(' ')}`); }
+    if (!options.manual) await report();
+    return done.run?.status === 'succeeded' || Boolean(done.done);
+  }
+
+  const publish = () => asJob('publish', async () => {
+    const day = today(), problems = [], sources = sourcesOf(day).filter(source => !source.naming);
+    const [rows, bookings, sight, nature, culture] = await Promise.all(sheets.map(([id]) => read(id + '.json', []))), received = store.note('feed:OA-15486')?.day;
+    if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
+    const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
+    const { events: found, off, dropped } = gather(state, rows, day, { bookings }), { events, past } = follow(found, store.note('past') ?? {}, day), places = placesOf({ sight, nature, culture });
+    const memory = store.note('memory') ?? {}, translated = await translateDay({ events: [...events, ...off], places, memory, most: options.most, askApp: options.askApp, tell });
+    store.note('memory', memory); store.note('past', past);
+    if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
+    const files = build({ events, off, places, memory, day, received, origin }), last = store.lastRun();
+    problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
+    const record = Object.fromEntries([...sources, ...feeds].map(({ id }) => {
+      const now = store.get('SELECT s.status, s.listed, s.message, r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? ORDER BY s.run_id DESC LIMIT 1', id), good = store.get(`SELECT r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? AND s.status = 'succeeded' ORDER BY s.run_id DESC LIMIT 1`, id);
+      return [id, { fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message ?? '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length }];
+    }));
+    const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
+    const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`);
+    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, places: places.length, dropped, translated, sources: record, problems: [...failed, ...problems],
+      districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
+    files.set('/status.json', JSON.stringify(status));
+    if (!options.dry) {
+      await upload(files, path('out'), where);
+      if (!options.local) problems.push(...(await differs(files, origin)).map(line => '올린 뒤 다름: ' + line));
+    }
+    await write('status.json', status);
+    tell(`행사 ${events.length} 장소 ${places.length} 새 번역 ${translated.texts}(남음 ${translated.left}) 파일 ${files.size}${failed.length ? '\n받지 못한 곳 ' + failed.join('\n받지 못한 곳 ') : ''}`);
+    return problems;
+  });
+
+  const jobs = {
+    collect: gathered,
+    async publish() { await settled(); const ok = await publish(); await report(); return ok !== false; },
+    /** 온전하지 않은 것만 이어서 한다. 온전하면 아무것도 하지 않는다. */
+    async recover() {
+      await settled(); await sleep(5000);
+      let health = healthNow(store), resumed = false;
+      if (!health.collect.ok) { tell('수집을 잇는다: ' + health.collect.message); await gathered(); resumed = true; health = healthNow(store); }
+      if (resumed || !health.publish.ok) await publish();
+      health = await report();
+      return health.collect.ok && health.publish.ok;
+    },
+    async check() {
+      await settled();
+      const health = await report(), names = { collect: '수집', publish: '화면', search: '검색 점검', backup: '백업' }, bad = Object.entries(names).filter(([name]) => !health[name].ok).map(([name, said]) => `${said}: ${health[name].message}`);
+      tell(bad.length ? bad.join('\n') : '모두 온전하다');
+      if (bad.length && !options.dry && process.platform === 'darwin') await new Promise(done => execFile('/usr/bin/osascript', ['-e', 'on run said', '-e', 'display notification (item 1 of said) with title "LocationQuest 자치구 소식"', '-e', 'end run', bad.join('\n').slice(0, 300)], done));
+      return !bad.length;
+    },
+    search: () => asJob('search', async () => {
+      const root = join(path('out'), 'districts'), names = await readdir(root, { recursive: true }), files = new Map();
+      for (const name of names) if (/\.(?:html|json|xml)$/u.test(name) && name !== 'status.json') files.set('/' + relative('.', name), await readFile(join(root, name), 'utf8'));
+      if (!files.size) throw new Error('올린 화면이 없습니다');
+      return [...searchFaults(files, origin), ...await differs(files, origin)].slice(0, 20);
+    }),
+    async backup() {
+      for (const wait of [...again, 0]) {
+        const ok = await asJob('backup', async () => { const { file, rows } = await backup(store, path('backups'), today()); tell(`백업 ${file} · ${rows}행 대조`); });
+        if (ok !== false || !wait) return ok !== false;
+        await sleep(wait);
+      }
+    },
+  };
+  return { store, jobs, health: () => healthNow(store), close: () => store.close() };
 }
 
 if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) {
-  const [folder, ...rest] = process.argv.slice(2), after = name => rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined;
-  if (!folder) throw new Error('보관 폴더를 적으세요');
-  await daily(folder, { dry: rest.includes('--no-upload'), local: after('--local'), most: after('--most') && Number(after('--most')) });
+  const [name, folder, ...rest] = process.argv.slice(2), after = flag => rest.includes(flag) ? rest[rest.indexOf(flag) + 1] : undefined;
+  if (!folder || !['collect', 'publish', 'recover', 'check', 'search', 'backup'].includes(name)) throw new Error('할 일(collect, publish, recover, check, search, backup)과 보관 폴더를 적으세요');
+  const desk = await open(folder, { manual: rest.includes('--manual'), dry: rest.includes('--no-upload'), local: after('--local'), most: after('--most') && Number(after('--most')) });
+  console.log(`${new Date().toISOString()} ${name}`);
+  try { if (!await desk.jobs[name]()) process.exitCode = 1; } finally { desk.close(); }
 }

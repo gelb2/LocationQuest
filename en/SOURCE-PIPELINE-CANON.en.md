@@ -236,7 +236,7 @@ Once a day, festivals, exhibitions, performances, events and places to visit in 
 
 ```mermaid
 flowchart LR
-  Gu["Sites of district offices and cultural foundations"] --> Read["Read lists and new posts only"]
+  Gu["Sites of district offices and cultural foundations"] --> Read["Read lists and posts · keep versions in SQLite"]
   City["Seoul Open Data Plaza"] --> Merge
   Read --> Merge["Merge · join the same event · drop ended events"]
   Merge --> Say["Translate new names and notes only"]
@@ -246,14 +246,36 @@ flowchart LR
 
 - **Sites read.** One line of the [settings](../src/features/manage-sources/districts/sources.json) per site gives the list address and the shape of post addresses. A site that is not read has its reason under `closed`.
 - **Courtesy.** Each site's robots.txt is read first, and an address it blocks is not fetched. A site gets one request at a time, more than 1.2 seconds apart, or the longer delay its robots.txt states. Sites that ask for a sign-in or a human check are not read. Requests carry nothing that identifies the user or the project.
-- **What is kept.** Only the name, dates, times, venue, price and original address. Most district posts are under KOGL Type 4, so their text and pictures are neither stored nor shown.
-- **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events.
-- **Schedule.** launchd on the operating Mac calls the [daily run](../src/features/manage-sources/districts/daily.mjs) at 05:40 every day. `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs it on waking.
-- **Watch.** A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads the date on the public address every day and fails when it is more than two days old. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+- **What is shown.** Only the name, dates, times, venue, price and original address appear on the pages. Most district posts are under KOGL Type 4, so their text and pictures are not copied. The pages received stay in a file on the operating Mac and are never published. Pictures and attachments are not downloaded.
+- **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events. When one district fails, the others go on.
+- **Schedule.** launchd on the operating Mac runs the six tasks below through [one command](../src/features/manage-sources/districts/daily.mjs). `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs them on waking, and tasks that start together wait for the collection to end.
+- **Watch.** The state is uploaded to `/seoul-events/health.json` whenever the collection or the pages finish. A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads that file at 07:00 and reports not run, not finished and failed separately. The mail arrives even when the Mac is off. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+
+| Time (Korea) | Task |
+| --- | --- |
+| Daily 03:00 | Collect and store |
+| Daily 04:30 | Translate, build the pages, upload |
+| Daily 06:00 | Recover. Continues what is left, only when the collection or the pages are incomplete. |
+| Daily 07:00 | Check and report |
+| Monday 00:00 | Search check. Compares the titles, addresses and structured data of the uploaded pages with the public address. |
+| Sunday 09:00 | Backup and restore check |
+
+### Collection and storage
+
+By user instruction of 2026-12-27, everything is received again every day and stored as versions. [Collection](../src/features/manage-sources/districts/collect.mjs) · [Rules](../src/features/manage-sources/districts/rules.mjs) · [Storage](../src/features/manage-sources/districts/store.mjs) · [Tests](../src/features/manage-sources/districts/collect.test.mjs)
+
+- **One run a day.** Each date has one key, and only one run is open at a time. A run that stopped midway receives only what is missing. A failure while building the pages does not undo a successful collection.
+- **Range.** Lists are read until a page has no new post, up to 20 pages. The details of every post seen are received again every day. Posts that do not concern visitors, such as recruitment, job and official notices, keep only their title, and their details are not received. Many of them contain names and phone numbers.
+- **One request.** No answer within 12 seconds or more than 3 MB is a failure. Redirects are followed twice at most, within the same site.
+- **Retries.** 408, 429, 5xx and timeouts are tried again after 30 seconds and 2 minutes, with up to 20% jitter. The third failure is left for a person. Answers of the wrong type, size or address are not requested again. Three connection timeouts in a row stop that site for the day.
+- **Judgement.** Posts are new, changed or unchanged. View counts and days remaining do not count as content, and the modified date stays when the content is the same. A post missing from two complete runs in a row of its source is gone. When a list drops to zero, or to less than half of ten or more, the source is recorded as failed and missing posts are not counted.
+- **Storage.** A SQLite file on this Mac holds sources, runs, tasks, attempts, pages, posts, versions and sightings. The result of one request is one transaction. Versions and pages are only added. Pages are compressed, and identical content is kept once. For the city's tables only the latest file is kept.
+- **Complete.** The run succeeded, has an end time, read every source and has no errors.
+- **Backup.** Every Sunday a copy is made and opened again, and the row counts and hashes of each table are compared. The latest four are kept. After a failure it is tried again 30 minutes and 2 hours later the same day. [Code](../src/features/manage-sources/districts/backup.mjs)
 
 ### Processing district news
 
-[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
+[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. A date without a year is used only when exactly one year fits its weekday and the post has been on the first page of its list. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
 
 ### The life of a news item
 
@@ -261,9 +283,9 @@ flowchart LR
 
 | What happened | What is done |
 | --- | --- |
-| Gone from the list | The post is read again. If it is still there, the event stays until it ends. If it was deleted or another post answers, the event is removed that day. If there is no answer, what was received earlier is used. |
-| Dates changed | The new dates replace the old ones, and the old ones are shown beside them for seven days. Events whose dates appear only in the post are read again every seven days. |
-| Cancelled or postponed | The event leaves `On now`, `Coming up` and the map, and stays under `Cancelled or postponed` until its original last day. A separate cancellation post is matched by name. A post of the same name that came later counts as the event being held again. |
+| Gone from the list | When the event has not ended, its post is read separately. If it is still there, the event stays until it ends. If it was deleted or another post answers, the event is removed that day. If there is no answer, what was received earlier is used. In lists whose posts have no address of their own, the event is removed after two absences in a row. |
+| Dates changed | The new dates replace the old ones, and the old ones are shown beside them for seven days. Dates that appear only in the post are also updated the next day. |
+| Cancelled or postponed | On the day it is announced, the event leaves `On now`, `Coming up` and the map, and stays under `Cancelled or postponed` until its original last day. A separate cancellation post is matched by name. A post of the same name that came later counts as the event being held again. |
 | Ended | Removed the next day. |
 
 This year's dates are never guessed from last year's.

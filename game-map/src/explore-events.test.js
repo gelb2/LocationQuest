@@ -1,6 +1,7 @@
 // 정본: [지도의 서울 행사](../../design/UI-CANON.md#지도의-서울-행사)
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { clearSpot, placeBeside } from './explore/events/beside.js';
 import { feeText, koreanDay, nearby, readEvents, spanText } from './explore/events/list.js';
 
 const point = (latitude, longitude) => [(longitude - 127) * 88000, (37.5 - latitude) * 111000];
@@ -36,4 +37,21 @@ test('목록을 받지 못하면 비운다', async () => {
   assert.deepEqual(await readEvents(async () => { throw new Error('끊김'); }), []);
   assert.deepEqual(await readEvents(async () => new Response('', { status: 404 })), []);
   assert.equal((await readEvents(async () => Response.json({ events: [event('있음', [37.5, 127]), { title: {} }] }))).length, 1);
+});
+
+test('고른 표식이 746×420 화면에서 목록 오른쪽 빈 곳에 선다', async () => {
+  const screen = { left: 0, right: 746, top: 0, bottom: 420 }, panel = { left: 8, right: 368, top: 8, bottom: 412, width: 360 }, metre = .85;
+  const offset = [540, 650, 600], flat = Math.hypot(540, 600), tilt = 650 / Math.hypot(...offset), pin = [100, 200];
+  let state = { close: false, target: [100, 11, 200], offset, zoom: 2.35 }, lift = 0;
+  // 직교 카메라가 땅의 한 점을 그리는 자리.
+  const seen = () => { const dx = pin[0] - state.target[0], dz = pin[1] - state.target[2]; return [373 + (dx * 600 - dz * 540) / flat * metre, 210 + (dx * 540 + dz * 600) / flat * tilt * metre - 8 - lift]; };
+  const settled = (more = {}) => placeBeside({ view: () => state, restore: next => { state = next; }, seen, wanted: () => clearSpot(screen, panel), drawn: async () => {}, pause: async () => { lift = 40; }, signal: new AbortController().signal, ...more });
+  await settled();
+  const [x, y] = seen();
+  assert.ok(Math.abs(x - 557) < 6 && Math.abs(y - 210) < 6, `${x}, ${y}`);
+  state = { ...state, target: [100, 11, 200] };
+  await settled({ drawn: async () => { state = { ...state, target: [130, 11, 200] }; } });
+  assert.deepEqual(state.target, [130, 11, 200], '사람이 옮긴 지도는 되돌리지 않는다');
+  assert.deepEqual(clearSpot(screen, { ...panel, right: 746, width: 738 }), [373, 210]);
+  assert.deepEqual(clearSpot(screen, undefined), [373, 210]);
 });

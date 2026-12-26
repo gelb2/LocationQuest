@@ -128,6 +128,8 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       write(() => said('{NAME} 자리를 표시합니다.', { NAME: place.named() }));
       return landmarks.length;
     },
+    view: () => map.view().renderer.view(),
+    restore: state => map.view().renderer.restore(state),
     back() { const { renderer, data } = map.view(); renderer.moveTo(data.places.landmarks, renderer.looking()); },
   } }) : undefined;
   return {
