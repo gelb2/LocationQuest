@@ -125,6 +125,14 @@ function localCameras([x, z]) {
   };
 }
 
+/** How long each kind of step takes, for measuring: all of it, the longest single step, which turn that was and in which tile. */
+function clockStep(timings, step, spent) {
+  const kept = timings[step.label] ??= [0, 0, 0, ''];
+  kept[0] += spent;
+  step.turn = (step.turn ?? 0) + 1;
+  if (spent > kept[1]) { kept[1] = spent; kept[2] = step.turn; kept[3] = step.tile.id; }
+}
+
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received, shelf = mapShelf(), lost }, { reflection, lifetime, signal, time, guest }) {
@@ -977,12 +985,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         const began = performance.now();
         ownership.id = undefined;
         ({ done, value } = current.steps.next());
-        // How long each kind of step takes, for measuring.
-        const spent = performance.now() - began;
-        const kept = timings[current.label] ??= [0, 0, 0, ''];
-        kept[0] += spent;
-        current.turn = (current.turn ?? 0) + 1;
-        if (spent > kept[1]) [kept[1], kept[2], kept[3]] = [spent, current.turn, current.tile.id];
+        clockStep(timings, current, performance.now() - began);
       } catch (error) {
         building = undefined;
         modelFailed(current.tile, error);
@@ -1553,7 +1556,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
       made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
-    /** Milliseconds spent on each kind of step, in all and the longest single step. */
     /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
     timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most, turn, tile]]) => [key, [Math.round(all), Math.round(most), turn, tile]])),
   };
