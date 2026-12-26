@@ -37,6 +37,14 @@
 
 현판 글자는 사진에서 읽은 차례 그대로 [획](../../game-map/src/world-real/factory/models/sights/plaque.js)으로 그린다. 오른쪽에서 왼쪽으로 쓴 현판은 그 차례를 지킨다. 읽지 못한 글자는 넣지 않고 판만 둔다.
 
+## 성당과 교회의 부재
+
+벽과 창, 문, 버팀벽, 처마 밑 벽돌 이빨, 경사 지붕, 십자가는 [성당 부재](../../game-map/src/world-real/factory/models/sights/church-parts.js)로 짓는다. 창은 벽을 뚫고 홍예, 안쪽 벽, 유리를 따로 놓는다. 십자가는 사진에서 자리를 확인한 곳에만 세운다.
+
+## 둥근 부재
+
+돔과 둥근 탑, 원뿔 지붕은 [회전체](../../game-map/src/world-real/factory/models/sights/round-parts.js)로 짓는다. 옆모습의 점은 사진에서 잰 높이와 반지름이다.
+
 ## 조계사 대웅전
 
 우정국로에서 들어가는 [일주문](../../game-map/src/world-real/factory/models/sights/jogyesa.js)은 동쪽을, 대웅전은 남쪽을 본다. 대웅전은 정면 일곱 칸, 측면 네 칸, 바깥 다섯 출목의 팔작지붕 전각이다.
@@ -55,3 +63,24 @@
 사진 없는 면: 대웅전의 서쪽과 뒷면(서쪽은 동쪽과 같은 차례로, 뒷면은 신문이 적은 바깥벽 불전도를 벽화판으로 두었다), 일주문의 뒷면
 
 사진과 읽을거리: [서울신문 2006-05-01](https://m.seoul.co.kr/news/plan/2006/05/01/20060501018001), [한국민족문화대백과사전](https://encykorea.aks.ac.kr/Article/E0076933), [남동쪽 사진](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%285%29_%2841087136622%29.jpg), [동쪽 사진](https://commons.wikimedia.org/wiki/File:Jogyesa_Temple_%281509839597%29.jpg), [정면 사진](https://commons.wikimedia.org/wiki/File:Asia_Trade_Mission_%2815257719664%29.jpg), [문 사진](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Jogyesa_Main_Hall_doors.jpg), [현판 사진](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Jogyesa_Main_Temple.jpg), [일주문 사진](https://commons.wikimedia.org/wiki/File:Jogye-sa_Temple.JPG), [일주문 정면 사진](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%282%29_%2841087164662%29.jpg)
+
+## 명동대성당
+
+[명동대성당](../../game-map/src/world-real/factory/models/sights/myeongdong.js)(1898)은 북서쪽에 종탑을 세운 라틴 십자 평면의 벽돌 성당이다. 붉은 벽돌로 벽을 쌓고 부벽, 창 둘레, 계단탑, 정면 현관은 회색 벽돌로 쌓았다. 지붕은 연초록 동판이다. 건물 설정이 이 모형을 이름하면 [서울 명소 코드](../../game-map/src/world-real/seoul-landmarks.js)의 옛 성당 모형은 서지 않고 촬영 지점의 자리만 준다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 평면 | 길이 68m, 익랑 폭 29m. 중랑과 측랑 여섯 칸(칸 너비 5.1m), 익랑 한 칸, 성단 한 칸, 다섯 면으로 접힌 앱스와 그 둘레의 낮은 회랑 | 붉은 벽돌 | 서울신문, 항공 사진 |
+| 종탑 | 벽 폭 7m, 처마 31.9m, 첨탑 끝 46.7m, 십자가 끝 50.3m. 모서리 부벽은 네 번 물러난다 | 붉은 벽돌 벽, 회색 벽돌 부벽 | 정면·옆면 사진에서 푼 카메라 |
+| 종탑의 층 | 아래에서부터 문, 두 짝 뾰족창(문턱 8.6m, 꼭대기 19m), 시계(22.9m), 미늘 단 종 층 창 두 짝(25.9~29.8m) | 회색 벽돌 둘레 | 정면 사진 |
+| 첨탑 둘레 | 네 모서리의 닫집, 네 면의 박공창, 첨탑 중턱의 작은 지붕창 넷 | 초록 동판 | 정면·옆면 사진 |
+| 중랑과 측랑 | 용마루 24.4m, 중랑 처마 20.1m, 측랑 지붕 10.9~14.45m, 측랑 지붕의 세모 지붕창 한쪽에 셋 | 연초록 동판 지붕 | 옆면 사진 |
+| 창 | 칸마다 두 짝 뾰족창과 위의 둥근 창. 익랑 끝은 세 짝 창과 여섯 잎 둥근 창(폭 4.3m, 7.6~16.4m) | 어두운 유리, 회색 벽돌 살 | 옆면 사진 |
+| 계단탑 | 종탑 양쪽의 팔각 탑 둘, 처마 22m, 고깔 끝 25.2m, 좁은 틈창 | 회색 벽돌, 초록 고깔 | 정면·남서쪽 사진 |
+| 정면 문 셋 | 가운데 뾰족 아치 현관(박공 8.1m와 돌 십자가), 양쪽 옆문(상인방 3.4m). 옆문 위로 네잎 뚫린 비스듬한 난간 | 화강석 박공, 붉은 갈색 문짝 | 정면·문·남서쪽 사진 |
+| 시계 | 지름 2.1m, 정면과 양옆 세 면 | 흰 테, 옅은 푸른 판 | 정면·옆면·남서쪽 사진 |
+| 십자가 | 첨탑 끝의 고리 달린 쇠 십자가 하나, 현관 박공과 익랑 박공의 작은 십자가, 계단탑과 닫집 꼭대기 | 쇠, 돌 | 정면·옆면 사진 |
+
+사진 없는 면: 앱스 둘레 회랑의 뒷면(창과 문을 두지 않고 벽과 부벽만 세웠다), 동쪽 옆면(서쪽 옆면과 같은 차례로 두었다)
+
+사진과 읽을거리: [서울신문 2006-04-03](https://m.seoul.co.kr/news/life/2006/04/03/20060403018001), [정면 사진](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_facade_2024-03-18.jpg), [남서쪽 사진](https://commons.wikimedia.org/wiki/File:Myeongdongchurch2025.jpg), [옆면 사진](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01.jpg), [정문 사진](https://commons.wikimedia.org/wiki/File:Main_Entrance_Door_to_Myeongdong_Cathedral.jpg), [벽돌 사진](https://commons.wikimedia.org/wiki/File:External_Detail_on_the_Myeongdong_Cathedral.jpg)

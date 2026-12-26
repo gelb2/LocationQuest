@@ -39,6 +39,14 @@ A hall is built [member by member](../../../game-map/src/world-real/factory/mode
 
 Board letters are drawn as [strokes](../../../game-map/src/world-real/factory/models/sights/plaque.js) in the order read from the photo. A board written right to left keeps that order. Letters that could not be read are left out and only the board stands.
 
+## Church members
+
+Walls, windows, doors, buttresses, brick corbels, pitched roofs and crosses come from the [church members](../../../game-map/src/world-real/factory/models/sights/church-parts.js). A window opens the wall and places the arch, reveal and glass separately. A cross stands only where a photo confirms it.
+
+## Round members
+
+Domes, round towers and cone roofs are [turned shapes](../../../game-map/src/world-real/factory/models/sights/round-parts.js). The profile points are heights and radii measured from photos.
+
 ## Jogyesa Daeungjeon
 
 The [One Pillar Gate](../../../game-map/src/world-real/factory/models/sights/jogyesa.js) on Ujeongguk-ro faces east and Daeungjeon faces south. Daeungjeon is seven bays wide and four deep, with five outer bracket steps and a hip-and-gable roof.
@@ -57,3 +65,24 @@ The [One Pillar Gate](../../../game-map/src/world-real/factory/models/sights/jog
 Faces without a photo: the west side and back of Daeungjeon (the west follows the east, and the back carries mural panels as the newspaper describes) and the back of the gate
 
 Photos and reading: [Seoul Shinmun 2006-05-01](https://m.seoul.co.kr/news/plan/2006/05/01/20060501018001), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0076933), [Southeast photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%285%29_%2841087136622%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Jogyesa_Temple_%281509839597%29.jpg), [Front photo](https://commons.wikimedia.org/wiki/File:Asia_Trade_Mission_%2815257719664%29.jpg), [Door photo](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Jogyesa_Main_Hall_doors.jpg), [Name board photo](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Jogyesa_Main_Temple.jpg), [Gate photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Temple.JPG), [Gate front photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%282%29_%2841087164662%29.jpg)
+
+## Myeongdong Cathedral
+
+[Myeongdong Cathedral](../../../game-map/src/world-real/factory/models/sights/myeongdong.js) (1898) is a brick church on a Latin cross plan with its bell tower at the northwest end. The walls are red brick. The buttresses, window surrounds, stair turrets and main porch are grey brick, and the roofs are pale green copper. When the building settings name this model, the older cathedral in the [Seoul landmark code](../../../game-map/src/world-real/seoul-landmarks.js) is not drawn and only gives the arrival view its position.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | 68m long, 29m across the transepts. Six bays of nave and aisles (5.1m each), one transept bay, one choir bay, a five-sided apse and a low ambulatory around it | Red brick | Seoul Shinmun, aerial photo |
+| Bell tower | 7m wide, eaves at 31.9m, spire tip at 46.7m, cross tip at 50.3m. The corner buttresses step back four times | Red brick walls, grey brick buttresses | Cameras solved from the front and side photos |
+| Tower stages | From the ground up: door, paired lancet window (8.6m to 19m), clock (22.9m), two louvered belfry openings (25.9 to 29.8m) | Grey brick surrounds | Front photo |
+| Around the spire | Four corner canopies, four gabled windows, four small lucarnes on the spire | Green copper | Front and side photos |
+| Nave and aisles | Ridge at 24.4m, nave eaves at 20.1m, aisle roofs from 10.9 to 14.45m, three triangular dormers on each aisle roof | Pale green copper | Side photo |
+| Windows | A paired lancet with a round light above in every bay. The transept ends have a three-light window with a six-petal round light (4.3m wide, 7.6 to 16.4m) | Dark glass, grey brick tracery | Side photo |
+| Stair turrets | Two octagonal turrets beside the tower, eaves at 22m, cone tips at 25.2m, slit windows | Grey brick, green cones | Front and southwest photos |
+| Three front doors | A pointed porch in the center (gable at 8.1m with a stone cross) and two side doors (lintels at 3.4m). Sloping quatrefoil parapets rise above the side doors | Granite gable, reddish brown leaves | Front, door and southwest photos |
+| Clock | 2.1m across on the front and both sides of the tower | White rim, pale blue dial | Front, side and southwest photos |
+| Crosses | One ringed iron cross on the spire, small crosses on the porch gable, transept gables, stair turrets and canopies | Iron, stone | Front and side photos |
+
+Faces without a photo: The back of the ambulatory (walls and buttresses only, with no windows or doors), and the east side (set out like the west side)
+
+Photos and reading: [Seoul Shinmun 2006-04-03](https://m.seoul.co.kr/news/life/2006/04/03/20060403018001), [Front photo](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_facade_2024-03-18.jpg), [Southwest photo](https://commons.wikimedia.org/wiki/File:Myeongdongchurch2025.jpg), [Side photo](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Main_Entrance_Door_to_Myeongdong_Cathedral.jpg), [Brick detail photo](https://commons.wikimedia.org/wiki/File:External_Detail_on_the_Myeongdong_Cathedral.jpg)
