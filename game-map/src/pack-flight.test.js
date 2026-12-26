@@ -37,12 +37,11 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
     assert.equal(body.length, bytes);
     await splitPack(new Response(body).body, { file: (name, data) => { found.set(name, Buffer.from(data).toString()); } });
   }
-  const frame = tileFrame(index, 'here'), { ordered, first } = flightTiles(makeFlyover(frame), frame), ids = ordered.map(([id]) => id), packed = new Set(all.flatMap(pack => pack.tiles));
+  const frame = tileFrame(index, 'here'), ids = flightTiles(makeFlyover(frame), frame), packed = new Set(all.flatMap(pack => pack.tiles));
   assert.equal(packed.size, all.length, '묶음끼리 겹쳐 담지 않는다');
   // 첫 시야의 조각이 맨 앞이다.
   const early = flight.packs.slice(0, flight.first).flatMap(pack => pack.tiles);
-  assert.ok(flight.first < flight.packs.length);
-  for (const id of ids.slice(0, first)) assert.ok(early.includes(id), id);
+  for (const id of ids) assert.ok(early.includes(id), id);
   // 기본 출발지가 앞이고, 12곳의 자리가 모두 들어 있다.
   const places = startTiles(index), desktop = startTiles(index, undefined, tileReach(false, { battle: true }).open), onPhone = new Set([...flight.packs, ...starts.packs].flatMap(pack => pack.tiles));
   assert.equal(places.length, 12);

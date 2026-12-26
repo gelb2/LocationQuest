@@ -133,7 +133,7 @@ test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 �
   assert.match(read('./battle/on-map/index.js'), /cameras\.adopt\(eye, target, true\);/);
 });
 
-test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 명소를 보내고, 비행은 더 멀리 보낸다', t => {
+test('하늘에서 보는 탐색과 첫 화면은 안개가 다 덮는 곳까지만 상자와 명소를 보낸다', t => {
   const film = readFileSync(new URL('./world-real/film.js', import.meta.url), 'utf8'), world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
   assert.match(film, /smoothstep\(farEnd \* \.75, farEnd, fromAim\)/);
   assert.match(world, /film\.far\(shown && above \? far\.reach : 0,/);
@@ -147,12 +147,12 @@ test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 
   const camera = new PerspectiveCamera(53, 2, 1, 24000), z = span / 2, boxes = far.mesh.getObjectByName('Far buildings').geometry;
   camera.position.set(1500, 200, z); camera.lookAt(2000, 0, z); camera.updateMatrixWorld();
   const sent = flight => {
-    Object.assign(camera.userData, { mapAerial: !flight, seoulFlight: flight });
+    Object.assign(camera.userData, { mapAerial: true, seoulFlight: flight });
     far.update(camera, { x: 2000, z }, { inner: 1560, cells: 0, corner: [-400, z - 2400], size: 960, shown: true });
     return Array.from({ length: boxes.instanceCount }, (_, i) => Math.round((boxes.attributes.farBox.array[i * 4] - 2000) / 100) * 100);
   };
   assert.deepEqual(sent(false), [3500, 3800], '3,800m는 다시 고르기 전에 240m를 다가가면 옅게 보인다');
-  assert.deepEqual(sent(true), places);
+  assert.deepEqual(sent(true), sent(false));
 });
 
 /** 75m 격자 200칸의 평평한 땅. 상자는 가운데 조각에 하나, 동쪽 옆 조각에 하나다. */

@@ -6,7 +6,7 @@ import { operationClock } from '../game-map/src/battle/operation-plan.js';
 import { drawLimit } from '../game-map/src/world-real/draw-ratio.js';
 import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
-import { flightPeriod } from '../game-map/src/world-real/flyover.js';
+import { openingScene } from '../game-map/src/world-real/flyover.js';
 import { MAX_EFFECT_SOURCES } from '../game-mode/src/audio/polyphony.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -22,8 +22,8 @@ const ui = read('../design/UI-CANON.md');
 const rendering = read('../design/RENDERING-STRATEGY-CANON.md');
 const [day, hour, minute] = value(lighting, /기본값인 연중 (\d+)일째 (\d+):(\d+)/u, '지도 시작 시각').map(Number);
 assert.deepEqual({ day, minute: hour * 60 + minute }, flightClock, '지도 시작 시각');
-const [flight] = value(ui, /8자 경로를 약 (\d+)초/u, '첫 비행 주기').map(Number);
-assert.equal(flight, flightPeriod, '첫 비행 주기');
+const [sweep] = value(ui, /서울시청 앞을 비스듬히 내려다보며 (\d+)초에 한 번 오가며/u, '첫 화면이 오가는 시간').map(Number);
+assert.equal(sweep, openingScene.period, '첫 화면이 오가는 시간');
 
 const waves = value(battle, /^## 웨이브\n([\s\S]*?)(?=^## )/mu, '웨이브')[0];
 const [limit] = value(waves, /합쳐 (\d+)기가 넘으면/u, '동시 생존 수 상한').map(Number);
@@ -79,4 +79,4 @@ const othersPercent = source => Number(value(source, /압축기 뒤에서 (\d+)%
 const percent = othersPercent(battle);
 assert.equal(othersPercent(read('../game-mode/README.md')), percent, '게임 모드 안내의 효과음 크기');
 assert.equal(percent / 100, Number(value(read('../game-mode/src/audio/index.js'), /^const OTHERS = ([\d.]+);$/mu, '코드의 효과음 크기')[0]), '효과음 크기');
-console.log('시각·비행 주기·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기을 대조했습니다.');
+console.log('시각·첫 화면이 오가는 시간·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기을 대조했습니다.');

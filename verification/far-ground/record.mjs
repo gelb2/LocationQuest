@@ -30,19 +30,19 @@ const image = () => ({ width: 512, height: 512, close() {} });
 const cases = {
   '기본': {},
   '창문과 한강': { windows: new T.Texture(), han: han(), anisotropy: 8 },
-  '비행': { flight: true, han: han(), models: [['a', 0, 0, 300], ['b', 800, 500, 200]] },
+  '첫 화면': { han: han(), models: [['a', 0, 0, 300], ['b', 800, 500, 200]] },
 };
 
 export function scenes() {
   const out = [];
   for (const [name, options] of Object.entries(cases)) {
-    const { meta, boxes, heights } = city(name === '비행' ? 14000 : 2600), origin = [194500, 550500], picture = image();
+    const { meta, boxes, heights } = city(name === '첫 화면' ? 14000 : 2600), origin = [194500, 550500], picture = image();
     let closed = 0;
     picture.close = () => closed++;
     if (name === '기본') picture.mipmaps = [{ data: new Uint8Array(16), width: 4, height: 4 }];
     const ground = makeFarGround(meta, heights, picture, boxes, origin, { detail: new T.Texture(), ...options });
     const parts = ground.mesh.children, camera = new T.PerspectiveCamera(50, 1.8, 1, 9000);
-    out.push(`${name} 틀 | ${ground.flight} ${ground.reach} ${ground.ridgeReach} ${ground.mesh.visible} 압축 비움 ${picture.mipmaps === null} 열쇠 ${Object.keys(ground)}`);
+    out.push(`${name} 틀 | ${ground.reach} ${ground.ridgeReach} ${ground.mesh.visible} 압축 비움 ${picture.mipmaps === null} 열쇠 ${Object.keys(ground)}`);
     parts.forEach((mesh, i) => {
       const { material: m } = mesh, shader = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader, fragmentShader: T.ShaderLib.standard.fragmentShader };
       m.onBeforeCompile(shader);
@@ -69,10 +69,10 @@ export function scenes() {
     camera.userData.mapAerial = true;
     see('내려다보기', [0, 3000, 2500], [0, 0, 0], { outer: undefined });
     camera.userData.seoulFlight = true;
-    see('서울 비행', [-3000, 900, 2500], [0, 0, 0], { outer: undefined, ridges: 800 });
-    see('비행 조금 돌아보기', [-3000, 900, 2500], [0, 0, 0], { look: [0, 0, 700], outer: undefined, ridges: 800 });
-    see('비행 돌아보기', [-3000, 900, 2500], [-3000, 300, 6000], { outer: undefined, ridges: 800 });
-    see('비행 제자리', [-3000, 900, 2500], [-3000, 300, 6000], { outer: undefined, ridges: 800 });
+    see('첫 화면', [-3000, 900, 2500], [0, 0, 0], { outer: undefined, ridges: 800 });
+    see('첫 화면 조금 돌아보기', [-3000, 900, 2500], [0, 0, 0], { look: [0, 0, 700], outer: undefined, ridges: 800 });
+    see('첫 화면 돌아보기', [-3000, 900, 2500], [-3000, 300, 6000], { outer: undefined, ridges: 800 });
+    see('첫 화면 제자리', [-3000, 900, 2500], [-3000, 300, 6000], { outer: undefined, ridges: 800 });
     let gone = 0;
     for (const { geometry, material } of parts) for (const each of [geometry, material]) each.addEventListener('dispose', () => gone++);
     ground.dispose();
