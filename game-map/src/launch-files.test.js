@@ -70,10 +70,10 @@ test('작업 스레드의 파일은 스크립트로 열지 않고 받아만 둔�
 });
 
 test('출발지의 먼 땅 파일은 지도가 여는 것과 같다', async () => {
-  const meta = JSON.parse(readFileSync(new URL('../public/cities/seoul/far/ground.json', import.meta.url), 'utf8')), origin = [198000, 552000], aim = { x: 0, z: 0 };
-  const answer = async url => new Response(url.endsWith('ground.json') ? JSON.stringify(meta) : ''), files = await farFiles('/seoul/', origin, aim, { fetcher: answer });
+  const meta = JSON.parse(readFileSync(new URL('../public/cities/seoul/far/ground.json', import.meta.url), 'utf8')), origin = [198000, 552000];
+  const answer = async url => new Response(url.endsWith('ground.json') ? JSON.stringify(meta) : ''), files = await farFiles('/seoul/', { fetcher: answer });
   const asked = [], stop = new Error('여기까지');
-  await loadFarGround('/seoul/', origin, { aim, fetcher: async url => { asked.push(url); if (url.endsWith('ground.json')) return answer(url); throw stop; } }).catch(() => {});
+  await loadFarGround('/seoul/', origin, { fetcher: async url => { asked.push(url); if (url.endsWith('ground.json')) return answer(url); throw stop; } }).catch(() => {});
   for (const url of asked.filter(url => !url.endsWith('ground.json'))) assert.ok(files.includes(url), url);
   assert.ok(asked.length > 2);
 });

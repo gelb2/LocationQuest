@@ -1,9 +1,12 @@
 // 정본: [먼 땅](../../design/TERRAIN-DATA-CANON.md#먼-땅)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { unpackBoxes } from './world-real/far-box-file.js';
 import { readBoxes } from './world-real/far-ground.js';
 
 const root = new URL('../public/far/', import.meta.url), tiles = new URL('../public/tiles/', import.meta.url);
@@ -52,72 +55,57 @@ test('every building of a tile has a box of its size at its place', () => {
   }
 });
 
-test('Seoul district packs preserve every height and the visible buildings including their colours', async () => {
-  const { nearby, heightPlanes } = await import('../tools/pack-seoul-distance.mjs');
-  const { restoreHeights, insideGroup } = await import('./world-real/far-ground.js');
-  const read = path => readFileSync(new URL('../public/cities/seoul/' + path, import.meta.url));
-  const city = JSON.parse(read('far/ground.json'));
-  const heights = read('far/' + city.heights.file);
-  assert.deepEqual(Buffer.from(restoreHeights(heightPlanes(heights)).buffer), heights);
-  const bytes = read('far/' + city.boxes.file), full = readBoxes(new Uint8Array(bytes), city.boxes.count);
-  const { regions } = JSON.parse(read('tiles/index.json'));
-  const { west, north, span } = city.boxes, step = span / 65535;
-  for (const center of [regions.namsan, regions.jongno]) {
-    const radius = 3400, packed = nearby(bytes, city, center, radius);
-    const local = readBoxes(new Uint8Array(packed), packed.length / 9, true);
-    let j = 0;
-    for (let i = 0; i < full.count; i++) {
-      if (Math.hypot(west + step * full.x[i] - center[0], north - step * full.z[i] - center[1]) > radius) continue;
-      for (const key of ['x', 'z', 'width', 'depth', 'turn', 'height']) assert.equal(local[key][j], full[key][i]);
-      assert.equal(local.roof[j] >> 1, i % 5);
-      assert.equal(local.roof[j] & 1, full.roof[i]);
-      j++;
-    }
-    assert.equal(j, local.count);
-    assert.ok(insideGroup({ center, radius }, center, { x: 0, z: 500 }, 300));
-    assert.ok(!insideGroup({ center, radius }, center, { x: 0, z: 501 }, 300));
+const seoul = new URL('../public/cities/seoul/', import.meta.url), seoulFar = name => readFileSync(new URL('far/' + name, seoul));
+
+/** 빌드가 압축한 서울의 먼 땅. 받은 파일의 이름을 `asked` 에 적는다. */
+async function packedSeoul(run) {
+  const { packSeoulDistance } = await import('../tools/pack-seoul-distance.mjs');
+  const out = mkdtempSync(join(tmpdir(), 'lq-far-')), asked = [], picture = globalThis.createImageBitmap;
+  try {
+    cpSync(new URL('far', seoul), join(out, 'far'), { recursive: true });
+    mkdirSync(join(out, 'tiles'));
+    cpSync(new URL('tiles/index.json', seoul), join(out, 'tiles/index.json'));
+    await packSeoulDistance(out);
+    globalThis.createImageBitmap = async () => ({ width: 1, height: 1 });
+    const fetcher = async url => { asked.push(url.slice(1)); return new Response(readFileSync(join(out, url))); };
+    await run({ out, asked, fetcher });
+  } finally {
+    globalThis.createImageBitmap = picture;
+    rmSync(out, { recursive: true, force: true });
   }
+}
+
+test('서울의 먼 땅은 어디를 보고 열어도 서울 전체의 고도, 그림, 상자만 받고 2D 지도가 받아 두는 파일과 같다', async () => {
+  const { farFiles, loadFarGround } = await import('./world-real/far-ground.js');
+  const { regions } = JSON.parse(readFileSync(new URL('tiles/index.json', seoul)));
+  await packedSeoul(async ({ out, asked, fetcher }) => {
+    const lists = [];
+    for (const aim of [undefined, { x: 0, z: 0 }, { x: 9000, z: -7000 }]) {
+      asked.length = 0;
+      const far = await loadFarGround('/', regions.namsan, { aim, fetcher });
+      lists.push([...asked].sort());
+      far.dispose();
+    }
+    const { boxes, picture, heights } = JSON.parse(readFileSync(join(out, 'far/ground.json')));
+    for (const list of lists) assert.deepEqual(list, ['far/ground.json', `far/${boxes.file}.gz`, `far/${heights.packed}.gz`, `far/${picture.file}`].sort());
+    const files = await farFiles('/', { fetcher });
+    for (const name of lists[0].filter(name => name !== 'far/ground.json')) assert.ok(files.includes('/' + name), name);
+    // 구역마다 나눈 파일을 남기지 않는다.
+    assert.deepEqual(readdirSync(join(out, 'far')).filter(name => /^(nearby|block|district|namsan|tower)-/.test(name)), []);
+  });
 });
 
-test('서울 두 구역의 모든 촬영 지점에서 먼 건물 조각을 고르고 민씨 가옥 주변의 원본을 대조한다', async () => {
-  const { boxGrid } = await import('../tools/pack-seoul-distance.mjs');
-  const { districtAt, readDistrict } = await import('./world-real/far-ground.js');
-  const { epsg5186 } = await import('./mapped/tile-index.js');
-  const read = file => readFileSync(new URL('../public/cities/seoul/far/' + file, import.meta.url));
-  const city = JSON.parse(read('ground.json')), bytes = read(city.boxes.file), blocks = [];
-  const grid = boxGrid(bytes, city, (_, block) => blocks.push(block) - 1);
-  const origin = epsg5186(126.99444, 37.559305);
-  for (const area of ['namsan', 'jongno']) {
-    const { places } = JSON.parse(readFileSync(new URL('../../db/places/seoul/' + area + '.json', import.meta.url)));
-    for (const { name, longitude, latitude } of places) {
-      const [x, y] = epsg5186(longitude, latitude);
-      const group = districtAt(grid, origin, { x: x - origin[0], z: origin[1] - y });
-      assert.ok(group?.count > 0 && group.count < city.boxes.count, name);
-    }
-  }
-  assert.equal(districtAt(grid, origin, { x: 10000, z: 0 }), undefined);
-  const group = districtAt(grid, origin, { x: 0, z: 0 });
-  const merged = await readDistrict(group, async file => blocks[file]);
-  await assert.rejects(readDistrict(group, async file => blocks[file].subarray(1)), /크기/);
-  const { west, north, span } = city.boxes, unit = span / 65535;
-  function circle(boxes) {
-    const rows = [];
-    for (let i = 0; i < boxes.count; i++) {
-      const x = boxes.x[i], z = boxes.z[i];
-      if (Math.hypot(west + unit * x - origin[0], north - unit * z - origin[1]) > group.radius) continue;
-      const roof = boxes.local ? boxes.roof[i] : i % 5 * 2 + boxes.roof[i];
-      rows.push([x, z, boxes.width[i], boxes.depth[i], boxes.turn[i], boxes.height[i], roof].join(','));
-    }
-    return rows.sort();
-  }
-  assert.deepEqual(circle(readBoxes(merged, group.count, true)), circle(readBoxes(new Uint8Array(bytes), city.boxes.count)));
+test('압축한 고도는 원래 값으로 돌아온다', async () => {
+  const { heightPlanes } = await import('../tools/pack-seoul-distance.mjs'), { restoreHeights } = await import('./world-real/far-ground.js');
+  const heights = seoulFar(JSON.parse(seoulFar('ground.json')).heights.file);
+  assert.deepEqual(Buffer.from(restoreHeights(heightPlanes(heights)).buffer), heights);
 });
 
 test('잠실·신천·방이와 남산 남쪽 조각의 건물은 서울 전체 원거리 자료에도 들어 있다', () => {
   const base = new URL('../public/cities/seoul/', import.meta.url), read = file => readFileSync(new URL(file, base));
   const { grid, tiles } = JSON.parse(read('tiles/index.json'));
-  const { boxes: { file, count, west, north, span } } = JSON.parse(read('far/ground.json'));
-  const { x, z } = readBoxes(read('far/' + file), count), step = span / 65535, totals = new Map();
+  const { boxes } = JSON.parse(read('far/ground.json')), { file, count, west, north, span } = boxes;
+  const { x, z } = unpackBoxes(read('far/' + file), boxes), step = span / 65535, totals = new Map();
   const ids = ['-2_5', '-3_5', '-4_5', '0_5', '-12_2', '-12_3'];
   for (let i = 0; i < count; i++) {
     const col = Math.floor((west + step * x[i] - grid.west) / grid.size);
