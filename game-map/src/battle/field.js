@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
-import { createFord, fordHeight, fordHold, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
+import { createFord, fordHeight, fordHold, fordLean, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
 import { deckReach, supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
@@ -108,6 +108,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
   };
   field.tankSpeed = () => fordPace(ford);
   field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
+  field.fordLean = (pitch, roll, dt) => fordLean(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll, dt);
   field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
   /** `spot.y` 는 전투를 이을 때 적어 둔 전차의 높이다. 겹쳐 지나는 다리와 길 가운데 있던 쪽을 고른다. */
   field.placeTank = (spot = start) => {
