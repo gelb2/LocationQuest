@@ -18,7 +18,7 @@ export function battlePrefetch({ allowed, base, files, shelf, plan }) {
   /** 기본 출발지와 앞길의 조각, 거기서 전투가 쓰는 파일. 출발지 묶음에 든 파일은 저장소에서 꺼낸다. */
   async function around(index, region, ready, signal) {
     const { launchTiles, receiveTiles } = await import('../../world-real/launch-files.js');
-    const ids = launchTiles(index, region, ready), origin = index.regions[region], [x, z] = ready.defaults.snapped;
+    const ids = launchTiles(index, region, ready);
     const fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
     // 한쪽을 못 받아도 다른 쪽은 끝까지 받은 뒤에 막을 걷는다.
     const done = await untilReady(progress => Promise.allSettled([
@@ -26,7 +26,7 @@ export function battlePrefetch({ allowed, base, files, shelf, plan }) {
       (async () => {
         const [{ receiveSurroundings }, { loadBuildingSettings, publishedSettings }] = await Promise.all([import('../launch-surroundings.js'), import('../../mapped/building-settings.js')]);
         const settings = await loadBuildingSettings({ base, signal, fetcher, published: publishedSettings });
-        await receiveSurroundings(base, { origin, aim: { x: x + index.grid.west - origin[0], z: z + origin[1] - index.grid.north }, ids, settings, signal, progress, fetcher });
+        await receiveSurroundings(base, { ids, settings, signal, progress, fetcher });
       })(),
     ]), signal);
     const missed = done.find(({ status }) => status === 'rejected');
