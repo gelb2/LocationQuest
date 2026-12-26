@@ -64,22 +64,26 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
   }
   return {
     load, lit, uploads, covered,
-    /** 작전 화면이 지도를 덮고 있는 동안 지도를 그리지 않는다. 첫 화면의 비행은 뒤에서 이어진다. */
+    /** 작전 화면이 지도를 덮고 있는 동안 지도를 그리지 않는다. 첫 화면의 비행은 뒤에서 이어진다. 끄면 투입하느라 멈춘 지도도 다시 그린다. */
     hide(on) {
       panel = on && !flight.now;
       veil(panel, 'panel');
+      if (!on) veil(false, 'sortie');
     },
     /** 로딩 막 뒤에서 준비하는 동안. 한 장에 더 일한다. */
     get starting() { return starting; },
     set starting(on) { starting = on; },
     get priming() { return priming; },
-    /** 로딩 막이 덮은 동안 `work` 를 한다. 보이지 않는 지도는 그리지 않고 그 시간을 준비에 쓴다. 비행하는 첫 화면은 막을 스스로 다룬다. */
-    async behind(cover, work) {
-      if (!cover || flight.now) return work();
+    /** 투입을 준비하는 `work` 를 한다. 로딩 막이 덮었거나 멈춘 그림이 남은 지도는 그리지 않고 그 시간을 준비에 쓴다.
+     * 준비가 끝나도 그리지 않는다. 전투로 바뀌거나 투입을 그만둘 때 `hide(false)` 로 다시 그린다. 먼저 그리면 한 번도 그리지 않은 탐색을 그리느라 멈춘다. 비행하는 첫 화면은 막을 스스로 다룬다. */
+    async behind(work) {
+      if (flight.now) return work();
       const before = starting;
       starting = true;
-      veil(true);
-      try { return await work(); } finally { starting = before; veil(false); }
+      veil(true, 'sortie');
+      try { return await work(); }
+      catch (error) { veil(false, 'sortie'); throw error; }
+      finally { starting = before; }
     },
     /** 전투를 만드는 중이다. */
     get loading() { return Boolean(loading) && !session.prepared; },

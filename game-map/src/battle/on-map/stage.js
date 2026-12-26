@@ -43,13 +43,13 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
     focus.y = ground(x, z);
     return focus;
   }
-  /** `cover` 는 덮어 둔 로딩 막이다. 덮은 동안에는 지도를 그리지 않고 조각과 셰이더를 준비한다. */
+  /** `cover` 는 덮어 둔 로딩 막이다. 전투로 바뀔 때까지 지도를 그리지 않고 조각과 셰이더를 준비한다(warm.js behind). */
   async function to(center, progress, operation, cover) {
     const start = operation ? spots.planned(operation) : spots.site(center);
     const pose = flight.now ? undefined : cameras.state;
     let focus;
     // 나아가는 일이 30초 동안 없으면 멈춘 것으로 보고 끝낸다. 부른 쪽이 막을 걷고 다시 열 단추를 낸다.
-    await warmth.behind(cover, () => haltable(async (beat, until) => {
+    await warmth.behind(() => haltable(async (beat, until) => {
       let reached;
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
       await starts.take(start, heard);
@@ -71,10 +71,11 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
     progress(1);
   }
   return {
-    /** 주소로 바로 연 탐색 지도도 로딩에서 전투까지 준비한다. 뒤에 투입할 때 셰이더와 모형을 새로 만들지 않는다. */
-    async prepare() {
+    /** 주소로 바로 연 탐색 지도도 로딩에서 전투까지 준비한다. 뒤에 투입할 때 셰이더와 모형을 새로 만들지 않는다.
+     * `chosen()` 은 지도를 여는 중에 고른 작전이다. 있으면 그 출발지에서 전투를 만들고, 첫 그림과 둘레의 조각은 바로 이어지는 투입이 한 번만 준비한다. */
+    async prepare(chosen = () => undefined) {
       if (session.prepared || flight.now || !tiles.battleReady) return;
-      const start = spots.site();
+      const early = chosen(), start = early ? spots.planned(early) : spots.site();
       // 로딩 막 뒤에서는 지도를 그리지 않는다. 준비하느라 늦은 프레임을 느린 기기로 세어 화질을 내리지 않게 한다.
       veil(true);
       warmth.starting = true;
@@ -90,11 +91,13 @@ export function battleStage({ world, tiles, signal, prepare, ground, cameras, fl
           try { await warmth.load(start, { count: progress, until }, progress); } finally { stop(); }
           until.throwIfAborted();
           performance.mark('전투 장면 준비');
+          if (chosen()) return;
           await warmth.staged(progress, until);
           performance.mark('전투 첫 그림 준비');
         }, 90000);
       } finally {
-        world.releaseBattleView();
+        // 이어지는 투입이 쓸 조각은 붙들어 두고 지도도 그대로 가려 둔다. 투입하지 못하면 작전 화면을 닫을 때 놓는다(on-page/plan.js end).
+        if (chosen()) veil(true, 'sortie'); else world.releaseBattleView();
         warmth.starting = false;
         veil(false);
       }

@@ -35,6 +35,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       cameras.camera.layers.enable(unitLayer);
       gatherLights(renderer, world, cameras.camera);
     }
+    warmth.hide(false);
     gate.mark();
     light.relight();
   }
@@ -49,12 +50,12 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { session.now?.notice(text); },
-    /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. `cover` 는 덮어 둔 로딩 막이다. 막이 없어도 비어 있는 탐색 지도를 그리지 않는다. */
+    /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. `cover` 는 덮어 둔 로딩 막이다. */
     async resortie(operation, cover) {
       if (!session.now) return;
       back.drop();
       session.leave();
-      try { await staging.to(undefined, () => {}, operation, cover ?? {}); }
+      try { await staging.to(undefined, () => {}, operation, cover); }
       finally { setBattle(true); beginBattle(); }
     },
     hideMap: warmth.hide,

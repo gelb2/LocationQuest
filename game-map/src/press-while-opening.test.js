@@ -31,7 +31,7 @@ function page(t, { apart, battle = false, slow = false, dim = false, still = fal
       shown: (candidate, { next }) => calls.push(next + ' 보임'), returned: none, failed: (next, failure) => calls.push('실패 화면'), ended: () => modes.visits.resume(),
       // 지도 열기를 일부러 늦춘다. 문을 열어야 다음으로 간다.
       make: async (module, mount, { next }) => { await new Promise((open, fail) => gates.push({ next, open, fail })); return { name: next, tiled: next === '3d', whole: (told, signal) => new Promise((done, fail) => { waiting.push({ signal, done }); signal.addEventListener('abort', () => fail(signal.reason), { once: true }); if (!still) done(); }), view: none, light: none, looking: () => [0, 0], suspend: none, snapshot: none, destroy: none,
-        mode: next === '3d' ? { battleReady: true, setBattle: on => calls.push(on ? '전투' : '탐색'), beginBattle: none, stageExplore: async () => {}, mix: none } : undefined }; } } });
+        mode: next === '3d' ? { battleReady: true, hideMap: on => calls.push(on ? '지도를 가림' : '지도를 다시 그림'), setBattle: on => calls.push(on ? '전투' : '탐색'), beginBattle: none, stageExplore: async () => {}, mix: none } : undefined }; } } });
   let depart;
   const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, index: async () => ({}), placeOf: () => [37, 127], release: none,
     choose: async ({ cancelled }) => { calls.push('작전 창'); const chosen = await new Promise(done => { depart = done; }); return cancelled() ? undefined : chosen; } };
@@ -41,22 +41,23 @@ function page(t, { apart, battle = false, slow = false, dim = false, still = fal
   const field = { guard: {}, broken: false, broke() { this.broken = true; calls.push('전투 준비 실패'); }, over: none, drop: none, raise: async (mode, { operation }) => { raised.push(operation); if (slow) await new Promise((done, fail) => { raise = error => error ? fail(error) : done(); }); } };
   const button = { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } };
   modes = modeChanger({ battle, map, plan, field, fade: async (shot, night, mix, swap) => { for (const step of swap()) void step; if (dim) await new Promise(done => { fading = done; }); }, apart, day: {}, host, cover, button, address: () => '?', page: { leaving: none, prefetch: none, say: text => calls.push(text), stopped: (text, again) => { calls.push(text); retry = again; }, controls: none, aside: none, fold: none, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal) } });
-  return { calls, waiting, covers, map, modes, raised, host, raise: error => raise(error), fading: () => fading(), retry: () => retry(), depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
+  return { calls, waiting, covers, standing, map, modes, raised, host, raise: error => raise(error), fading: () => fading(), retry: () => retry(), depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
 }
 
 for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기', false]]) {
   test(`3D 지도를 여는 중에 투입하고 출발하면, 다 열린 뒤 고른 작전으로 전투가 시작된다 (${size})`, async t => {
-    const { calls, covers, map, modes, raised, depart, gate } = page(t, { apart });
+    const { calls, covers, standing, map, modes, raised, depart, gate } = page(t, { apart });
     map.choose('3d');
     const opening = await gate('3d');
     modes.press(true); await settle();
     depart(); await settle();
     assert.equal(map.loading, '3d');
     assert.equal(covers.now, 1, '기다리는 동안 로딩 막을 덮는다');
+    assert.equal(standing.chosen, operation, '여는 중인 지도가 고른 출발지에서 전투를 준비한다');
     assert.deepEqual(raised, []);
     opening.open(); await settle();
     assert.deepEqual(raised, [operation]);
-    assert.equal(modes.battle, true);
+    assert.deepEqual([modes.battle, standing.chosen], [true, undefined]);
     assert.equal(covers.now, 0);
     assert.equal(calls.filter(call => call === '전투').length, 1);
   });
@@ -89,6 +90,7 @@ for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기',
     opening.open(); await settle();
     raise(new Error('전투를 만들지 못했습니다.')); await settle();
     assert.deepEqual([covers.now, modes.battle, calls.includes('전투 화면을 열 수 없습니다.')], [0, false, true]);
+    assert.ok(calls.includes('지도를 다시 그림'), '전투로 바뀌지 못하면 멈춰 둔 지도를 다시 그린다');
     retry(); await settle();
     assert.deepEqual(calls.slice(-2), ['작전을 들고 감', '새로 엶']);
   });

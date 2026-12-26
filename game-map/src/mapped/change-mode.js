@@ -65,7 +65,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (switching) return visits.after(() => { change(next, ...how); });
     if (!map.loading) return turn(next, undefined, ...how);
     // 지도를 여는 중에 누른 투입은 전투를 다 세울 때까지 로딩 막을 덮는다. 먼저 걷으면 탐색으로 돌아간 것처럼 보인다.
-    const shade = next ? cover() : undefined; if (next) page.boarding?.();
+    const shade = next ? cover() : undefined; if (next) page.boarding?.(how[2]);
     try {
       if (!await mapOpened()) return;
       if (switching) visits.after(() => { change(next, ...how); });
@@ -102,7 +102,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       await fade(() => source?.snapshot() ?? (fromBoot ? document.getElementById('boot-poster').querySelector('img') : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
         () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
     } catch (error) {
-      if (next) field.broke();
+      if (next) { field.broke(); map.renderer?.mode?.hideMap?.(false); }
       const back = map.rollback();
       if (back) page.controls(back);
       if (fromBoot) { boot.descending(false); boot.failed(); }

@@ -80,11 +80,18 @@ async function plan(during) {
 test('작전 화면이 떠 있는 동안에만 뒤의 지도를 가리고, 무장고를 여는 동안에는 보인다', async () => {
   const hides = [];
   openScreen = async ({ preview, armory }) => { await preview([0, 0]); hides.push('지음'); armory([0, 0]); await later(); return undefined; };
-  const mode = { battleReady: true, hideMap: on => hides.push(on), async previewOperation() {}, openArmory: (at, cover, signal) => new Promise(done => signal.addEventListener('abort', done)) }, renderer = { mode };
+  const mode = { battleReady: true, hideMap: on => hides.push(on), async previewOperation() {}, clearOperationPreview: none, openArmory: (at, cover, signal) => new Promise(done => signal.addEventListener('abort', done)) }, renderer = { mode };
   const screen = operationPlan({ city: {}, base: '', files: { index: async () => ({}) }, guard: { run: work => work() } });
   screen.begin();
   await screen.choose({ center: none, cancelled: () => false, cover: none, map: { renderer: () => renderer, stage: () => mode, standing: none, tiled: none } });
   assert.deepEqual([hides.slice(0, 3), hides.at(-1)], [[true, '지음', false], false]);
+  hides.length = 0;
+  openScreen = async ({ preview }) => { await preview([0, 0]); return {}; };
+  screen.begin();
+  assert.ok(await screen.choose({ center: none, cancelled: () => false, cover: none, map: { renderer: () => renderer, stage: () => mode, standing: none, tiled: none } }));
+  assert.deepEqual(hides, [true], '작전을 고르고 닫으면 투입이 이어받을 때까지 가려 둔다');
+  screen.end([{ renderer }]);
+  assert.deepEqual(hides, [true, false]);
 });
 
 test('뒤로 가면 무장고를 닫고 정리한 뒤에 주소를 따른다', async () => {

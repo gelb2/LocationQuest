@@ -10,7 +10,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 function mode(stand, log = []) {
   const prepared = { position: () => log.push('자리'), deploy: () => log.push('작전'), view: {} };
   const stage = battleStage({ world: { prepareBattle: stand }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: (cover, work) => work(), covered() {}, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
+    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: work => work(), covered() {}, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
   return { stage, log };
 }
 
@@ -49,33 +49,53 @@ test('같은 값만 되풀이해 알리면 나아간 것으로 치지 않고, �
   await missed;
 });
 
-test('막을 덮고 투입하면 지도를 그리지 않고 로딩의 몫으로 짓고, 막이 없거나 비행 중이면 그대로 둔다', async () => {
+test('투입하면 전투로 바뀔 때까지 지도를 그리지 않고 로딩의 몫으로 짓는다. 준비하지 못하면 바로 다시 그리고, 비행 중이면 그대로 둔다', async () => {
   const { battleWarmth } = await import('./battle/on-map/warm.js');
-  for (const [cover, now, expected] of [[{}, undefined, 'veil'], [undefined, undefined, undefined], [{}, {}, undefined]]) {
-    const veils = [], flight = { now };
-    const warmth = battleWarmth({ tiles: {}, session: {}, flight, veil: on => veils.push(on) }), seen = [];
-    await warmth.behind(cover, async () => { seen.push(warmth.starting, warmth.covered()); });
-    assert.deepEqual([seen, veils, warmth.starting], [[Boolean(expected), expected], expected ? [true, false] : [], false]);
-    await assert.rejects(warmth.behind(cover, async () => { throw new Error('멈춤'); }), /멈춤/);
-    assert.equal(warmth.starting, false, '실패해도 로딩의 몫을 되돌린다');
+  for (const now of [undefined, {}]) {
+    const covers = new Set(), warmth = battleWarmth({ tiles: {}, session: {}, flight: { now }, veil: (on, by) => covers[on ? 'add' : 'delete'](by) }), seen = [];
+    await warmth.behind(async () => { seen.push(warmth.starting, warmth.covered(), covers.size); });
+    assert.deepEqual([seen, warmth.starting, covers.size], now ? [[false, undefined, 0], false, 0] : [[true, 'veil', 1], false, 1]);
+    warmth.hide(false);
+    assert.equal(covers.size, 0, '전투로 바뀌거나 투입을 그만두면 다시 그린다');
+    await assert.rejects(warmth.behind(async () => { throw new Error('멈춤'); }), /멈춤/);
+    assert.deepEqual([warmth.starting, covers.size], [false, 0], '실패하면 로딩의 몫과 지도를 되돌린다');
   }
 });
 
 test('작전 화면이 덮은 동안에는 지도를 그리지 않고 짓는 틈을 줄인다. 첫 화면의 비행은 뒤에서 이어진다', async () => {
   const { battleWarmth } = await import('./battle/on-map/warm.js');
   for (const [now, expected] of [[undefined, ['panel', undefined]], [{}, [undefined, undefined]]]) {
-    const veils = [], warmth = battleWarmth({ tiles: {}, session: {}, flight: { now }, veil: (...on) => veils.push(on) }), seen = [];
-    for (const on of [true, false]) { warmth.hide(on); seen.push(warmth.covered()); }
-    assert.deepEqual([seen, veils], [expected, [[!now, 'panel'], [false, 'panel']]]);
+    const covers = new Set(), warmth = battleWarmth({ tiles: {}, session: {}, flight: { now }, veil: (on, by) => covers[on ? 'add' : 'delete'](by) }), seen = [], sizes = [];
+    for (const on of [true, false]) { warmth.hide(on); seen.push(warmth.covered()); sizes.push(covers.size); }
+    assert.deepEqual([seen, sizes], [expected, [now ? 0 : 1, 0]]);
   }
 });
 
 test('투입은 미리 짓던 출발지를 이어받을 때부터 막 뒤의 몫으로 짓는다', async () => {
-  const log = [], over = {};
+  const log = [];
   const stage = battleStage({ world: { prepareBattle: async (at, progress, until, covered) => { log.push(['조각', covered()]); } }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
     session: { prepared: { position() {}, deploy() {}, view: {} } }, spots: { planned: () => ({ at: [1, 2] }) }, starts: { async take() { log.push(['이어받음', covering]); } },
-    warmth: { async behind(cover, work) { covering = cover === over; try { return await work(); } finally { covering = false; } }, covered: () => covering, async staged() { log.push(['첫 그림', covering]); } } });
+    warmth: { async behind(work) { covering = true; try { return await work(); } finally { covering = false; } }, covered: () => covering, async staged() { log.push(['첫 그림', covering]); } } });
   let covering = false;
-  await stage.to(undefined, () => {}, {}, over);
+  await stage.to(undefined, () => {}, {});
   assert.deepEqual(log, [['이어받음', true], ['조각', true], ['첫 그림', true]]);
+});
+
+test('지도를 여는 중에 고른 출발지가 있으면 처음부터 그 자리에서 전투를 만들고, 첫 그림은 투입에 맡긴다', async () => {
+  const site = { at: [0, 0] }, wish = { at: [1, 2] }, ends = [];
+  // 처음부터 고름, 전투를 만드는 동안 고름, 고르지 않음.
+  for (const [before, during, expected] of [
+    [true, true, [['조각', wish], ['전투', wish]]],
+    [false, true, [['조각', site], ['전투', site]]],
+    [false, false, [['조각', site], ['전투', site], '첫 그림', '놓음']],
+  ]) {
+    const log = [], operation = {};
+    let chosen = before ? operation : undefined;
+    const covers = new Set(), stage = battleStage({ world: { async prepareBattle(at) { log.push(['조각', at === wish.at ? wish : site]); }, async growBattle() {}, releaseBattleView: () => log.push('놓음') }, tiles: { battleReady: true }, cameras: {}, flight: {}, veil: (on, by = '막') => covers[on ? 'add' : 'delete'](by),
+      session: {}, spots: { site: () => site, planned: () => wish }, starts: {}, warmth: { covered() {}, async load(start) { log.push(['전투', start]); if (during) chosen = operation; }, async staged() { log.push('첫 그림'); } } });
+    await stage.prepare(() => chosen);
+    assert.deepEqual([...covers], during ? ['sortie'] : [], '이어서 투입하면 그 사이에도 탐색을 그리지 않는다');
+    ends.push([log, expected]);
+  }
+  for (const [log, expected] of ends) assert.deepEqual(log, expected);
 });

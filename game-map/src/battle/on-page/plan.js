@@ -59,7 +59,7 @@ export function operationPlan({ city, base, files, guard }) {
           hide(true);
           await map.stage()?.previewOperation(at, progress);
         },
-        armory: at => arming = arm(at) }).finally(() => { life.abort(); hide(false); });
+        armory: at => arming = arm(at) }).finally(() => life.abort());
       // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.
       await arming?.catch(() => {});
       return chosen;
@@ -70,6 +70,7 @@ export function operationPlan({ city, base, files, guard }) {
       return centerOf([127, 38], [x + grid.west - 200000, z + 600000 - grid.north]);
     },
     begin() { open = true; },
-    end(views) { for (const { renderer } of views) renderer?.mode?.clearOperationPreview(); open = false; },
+    /** 작전을 골랐으면 투입이 끝난 뒤, 고르지 않았으면 화면이 닫힌 뒤다. 가려 둔 지도를 다시 그린다. */
+    end(views) { for (const { renderer } of views) { renderer?.mode?.hideMap?.(false); renderer?.mode?.clearOperationPreview(); } open = false; },
   };
 }

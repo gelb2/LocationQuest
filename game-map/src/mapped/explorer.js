@@ -209,7 +209,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   async function prepareBattle(scene, signal, left) {
     await Promise.all([
       together.operation, together.files,
-      scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
+      scene.mode?.prepareBattle(() => standing.chosen).catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
     ]);
     if (left()) await never();
     await together.starts;

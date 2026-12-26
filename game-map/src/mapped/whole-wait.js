@@ -2,7 +2,7 @@
 /** 막을 걷기 전에 보이는 조각이 다 서기를 기다리는 차례. 지도를 여는 중에 투입하면 로딩 막이 전투까지 덮으므로, 탐색에서만 볼 조각은 기다리지 않는다.
  * away(이미 연 지도인지): 탐색이 보이지 않아 기다릴 것이 없다 / cover: 이미 연 지도에서 기다릴 때 덮고 남은 수를 받는 함수를 돌려준다 / uncover: 그 판을 걷는다 */
 export function wholeWait({ away, cover, uncover }) {
-  let now, hurried = false, skipped = false;
+  let now, hurried = false, skipped = false, chosen;
   /** 다 세우지 못해도 선 것까지로 지도를 연다. */
   async function wait(work, signal) {
     const mine = now = new AbortController(), stop = () => mine.abort(signal.reason);
@@ -24,9 +24,12 @@ export function wholeWait({ away, cover, uncover }) {
   }
   return {
     whole,
+    /** 여는 중에 고른 작전. 지도는 처음부터 그 출발지에서 전투를 준비한다. */
+    get chosen() { return chosen; },
     /** 여는 중에 투입했다. 기다리던 것을 그만두고 새로 기다리지도 않는다. */
-    hurry() {
+    hurry(operation) {
       hurried = true;
+      chosen = operation;
       if (!now) return;
       skipped = true;
       now.abort(new DOMException('투입으로 바꿈', 'AbortError'));
@@ -35,6 +38,7 @@ export function wholeWait({ away, cover, uncover }) {
     async calm(scene, signal) {
       const missed = skipped;
       hurried = skipped = false;
+      chosen = undefined;
       if (missed && scene) await whole(scene, signal);
     },
   };
