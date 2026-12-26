@@ -272,6 +272,7 @@ Game mode routes and waves are edited at `/admin/argos-course`, and the list of 
 
 Only `place_admin` can use `/admin/buildings` and the addresses under `/api/admin/buildings`. Database functions check the role again when saving, publishing, and rolling back. [Storage and API check](../verification/check_buildings.py)
 
+- The server, the screens, the commands, and the database check building numbers with the same expression. They accept the three kinds found on Seoul tiles: `gis_buildings/<14 digits>` from the integrated GIS building data, `osm/way/<number>` and `osm/relation/<number>` from OSM, and `ngii/<UFID>` from the digital topographic map (`ngii/row<row number>` for a shape with an empty UFID). [Number expression](../src/shared/buildings/contract.mjs) · [Database check](../db/migrations/071_building_keys.sql) · [Comparison with Seoul tiles](../game-map/src/gis-ids.test.js)
 - Publishing writes one file per tile to the photo store with only the settings of buildings that operators edited. Values saved by the building factory are left out.
 - `/api/map/buildings/seoul/edits`, which the map reads, returns the list of edited tiles without sign-in or a database query and is cached for 60 seconds. Tile files are named by the hash of their contents and cached for one year. They contain no operator names, save notes, or edit times.
 

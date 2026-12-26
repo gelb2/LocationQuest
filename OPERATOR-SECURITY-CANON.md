@@ -284,6 +284,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 `/admin/buildings`와 `/api/admin/buildings` 아래 주소는 `place_admin`만 쓴다. 저장·발행·되돌리기는 DB 함수가 역할을 다시 확인한다. [저장·API 검사](verification/check_buildings.py)
 
+- 서버, 화면, 명령과 DB는 건물 번호를 같은 식으로 검사한다. 서울 조각에 있는 세 종류를 받는다: GIS건물통합정보 `gis_buildings/<14자리>`, OSM `osm/way/<번호>`·`osm/relation/<번호>`, 수치지도 `ngii/<UFID>`(UFID가 빈 도형은 `ngii/row<행 번호>`). [번호 식](src/shared/buildings/contract.mjs) · [DB 검사](db/migrations/071_building_keys.sql) · [서울 조각 대조](game-map/src/gis-ids.test.js)
 - 발행은 조각마다 운영자가 고친 건물의 설정만 모은 파일을 사진 저장소에 쓴다. 제작기가 저장한 값은 넣지 않는다.
 - 지도가 읽는 `/api/map/buildings/seoul/edits`는 로그인과 DB 조회 없이 고친 조각의 목록을 주고 60초 동안 캐시한다. 내용의 해시로 이름을 붙인 조각 파일은 1년 동안 캐시한다. 운영자 이름, 저장 메모, 고친 시각은 담지 않는다.
 

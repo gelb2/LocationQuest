@@ -26,6 +26,7 @@ export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHin
   const [busy, setBusy] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [message, setMessage] = useState('')
+  const [failed, setFailed] = useState(false)
   const [conflict, setConflict] = useState(false)
   const [picking, setPicking] = useState(false)
   const [choose, setChoose] = useState(false)
@@ -55,7 +56,9 @@ export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHin
   async function act(run: () => Promise<string>) {
     setBusy(true)
     setMessage('')
+    setFailed(false)
     try { setMessage(await run()) } catch (error) {
+      setFailed(true)
       setMessage(buildingMessage(error))
       if (error instanceof BuildingError && error.code === 'BUILDING_CHANGED') setConflict(true)
     } finally { setBusy(false) }
@@ -122,7 +125,7 @@ export function BuildingEditor({ itemKey, tileHint }: { itemKey: string; tileHin
             <button type="button" onClick={() => setDraft(empty)} disabled={busy || !Object.keys(draft).length}>모두 자동으로</button>
           </div>
         </div>
-        {message && <p role="status" className={conflict ? 'admin-alert' : 'admin-notice'}>{message}</p>}
+        {message && <p role={failed ? 'alert' : 'status'} className={failed ? 'admin-alert' : 'admin-notice'}>{message}</p>}
         {conflict && <button type="button" onClick={load}>새 내용 불러오기</button>}
         <details className="bld-versions bld-disclose"><summary>이전 판본 {item.versions.length}개</summary>
           <ul className="operator-history">{item.versions.map(version => <li key={version.version}>
