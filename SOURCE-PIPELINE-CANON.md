@@ -255,6 +255,8 @@ flowchart LR
 
 ### 서울 전체 행사와 장소
 
+[미래한강본부 행사 목록](https://hangang.seoul.go.kr/www/eventMng/list.do?mid=538)에서 진행 중이거나 예정된 행사를 마지막 쪽까지 읽고 [눈썰매장](https://hangang.seoul.go.kr/www/contents/757.do?mid=506)과 [수영장·물놀이장](https://hangang.seoul.go.kr/www/contents/774.do?mid=505)의 운영 기간도 확인한다. [한강 수집기](src/features/manage-sources/districts/hangang.mjs)는 공공누리 제4유형인 소개 글과 그림을 옮기지 않고 행사명, 날짜, 시간, 장소, 서울시가 표시한 좌표, 요금과 원문 주소만 남긴다. 여러 공원에서 열리는 축제는 공원별로 싣고 대표 좌표를 다른 공원에 쓰지 않는다. 개별 프로그램은 뒤에 붙은 축제 이름을 떼고 비교한다.
+
 [서울 열린데이터광장](https://data.seoul.go.kr)의 표를 인증키 없이 받는다([코드](src/features/manage-sources/districts/seoul-open.mjs)). 행 수가 정한 수보다 적으면 앞서 받은 표를 쓴다.
 
 | 번호 | 자료 | 이용 조건 | 쓰는 값 |

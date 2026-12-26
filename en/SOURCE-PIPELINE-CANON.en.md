@@ -257,6 +257,8 @@ flowchart LR
 
 ### Events and places across Seoul
 
+The [Hangang collector](../src/features/manage-sources/districts/hangang.mjs) reads every page of [current and upcoming events](https://hangang.seoul.go.kr/www/eventMng/list.do?mid=538) and checks the dates for [sledding](https://hangang.seoul.go.kr/www/contents/757.do?mid=506) and [swimming and splash pools](https://hangang.seoul.go.kr/www/contents/774.do?mid=505). It keeps event names, dates, hours, venues, coordinates supplied by Seoul, fees and source links. Descriptions and images covered by KOGL Type 4 stay on the original site. Each park gets a separate listing for a festival held in several parks. A pin applies only to the venue it identifies. The collector removes the festival suffix before comparing individual programme names.
+
 Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received without an API key ([code](../src/features/manage-sources/districts/seoul-open.mjs)). When a table has fewer rows than the set minimum, the table received earlier is used.
 
 | No. | Data | Terms | Values used |
