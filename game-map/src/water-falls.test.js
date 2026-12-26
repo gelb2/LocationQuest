@@ -104,3 +104,13 @@ test('조각 변에서 끝나는 물가는 단면 밑을 벽으로 막아, 이�
   const seam = triangles.filter(triangle => triangle.every(([x]) => Math.abs(x - 480) < 1));
   for (const z of [-40, 40]) assert.ok(seam.some(triangle => triangle.every(point => Math.abs(point[2] - z) < 1) && triangle.some(point => point[1] < 9 - 3)), `z=${z} 의 단면이 열려 있다`);
 });
+
+test('골짜기를 건너는 개울 면은 가운데도 땅을 따라 내려간다', () => {
+  const data = meeting(9, [{ id: 'brook:0', role: 'stream', ring: box(-200, -4, 200, 4), holes: [] }]);
+  // x = 0 둘레 60m 는 10m 까지 내려간 골짜기, 그 밖은 60m.
+  const ground = x => Math.abs(x) < 60 ? 10 : 60;
+  data.elevation.heights = Array.from({ length: 81 * 81 }, (_, i) => ground(-480 + i % 81 * 12));
+  const points = corners(data).filter(([x]) => Math.abs(x) < 40);
+  assert.ok(points.length > 0);
+  assert.ok(points.every(([, y]) => y < 10), `${Math.max(...points.map(([, y]) => y))}m`);
+});

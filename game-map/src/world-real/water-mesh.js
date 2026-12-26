@@ -119,6 +119,11 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     const flow = flowAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [p, q, r, s] = [[a, top[0]], [b, top[1]], [a, foot[0]], [b, foot[1]]];
     for (const [point, y] of [p, r, q, q, r, s, p, q, r, q, s, r]) sheet.push(point[0], -point[1], y, farthest, flow[0], flow[1]);
   }
+  /** 긴 변을 `pitch` 이하로 나눈 토막. 제 수면을 따라 굽는 물의 커튼이 면의 끝과 맞는다. 이어지는 강은 면이 곧아 나누지 않는다. */
+  function pieces(a, b) {
+    const count = joined ? 1 : Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / pitch)), at = k => [a[0] + (b[0] - a[0]) * k / count, a[1] + (b[1] - a[1]) * k / count];
+    return Array.from({ length: count }, (_, k) => [at(k), at(k + 1)]);
+  }
   for(const polygon of polygons){
     const {points,faces}=triangulate(polygon);
     const top = (x, z) => {
@@ -134,7 +139,9 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
       const i = sheet.corner(x, z), { values } = sheet;
       if (sheet.fresh) {
         const flow = flowAt(x, z);
-        values[i * 4] = seamless ? height : level(x, z, polygon);
+        // 조각을 건너 이어지는 강(`joined`)만 모서리 높이를 잇는다. 개울과 넓은 물은 꼭짓점마다 제 수면을 잰다.
+        // 잇기만 하면 골짜기를 건너는 큰 삼각형이 땅 위로 53m까지 떴다.
+        values[i * 4] = joined ? height : level(x, z, polygon);
         values[i * 4 + 1] = shoreDistance(x, z);
         values[i * 4 + 2] = flow[0];
         values[i * 4 + 3] = flow[1];
@@ -184,12 +191,17 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     if (bounds && !joined) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i];
       if (!bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05)) continue;
-      const [ya, yb] = [a, b].map(point => level(point[0], point[1], polygon));
-      hang(a, b, [ya, yb], [ya - curtain, yb - curtain]);
+      for (const [p, q] of pieces(a, b)) {
+        const [ya, yb] = [p, q].map(point => level(point[0], point[1], polygon));
+        hang(p, q, [ya, yb], [ya - curtain, yb - curtain]);
+      }
     }
   }
   // Where this water ends above a lower one, its edge is closed down to below that surface.
-  for (const { item, a, b, low } of falls) hang(a, b, [a, b].map(([x, z]) => level(x, z, item)), low.map(y => y - sunk));
+  for (const { item, a, b, low } of falls) {
+    const parts = pieces(a, b);
+    parts.forEach(([p, q], k) => hang(p, q, [p, q].map(([x, z]) => level(x, z, item)), [k, k + 1].map(end => low[0] + (low[1] - low[0]) * end / parts.length - sunk)));
+  }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(sheet.positions.slice(0, sheet.count * 3),3));
   geo.setAttribute('bankDistance',new THREE.BufferAttribute(sheet.bank.slice(0, sheet.count),1));
