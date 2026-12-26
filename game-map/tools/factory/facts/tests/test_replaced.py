@@ -1,6 +1,10 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from facts import replaced
+from facts import replaced, rules
 
 
 def new(**kw):
@@ -37,6 +41,18 @@ class Classify(unittest.TestCase):
     def test_similar_size_is_ambiguous(self):
         verdict, reasons = replaced.classify(new(floors=4, footprint=100.0), [old(floors=3, area=115.0)], [new(floors=4, footprint=100.0)], {"stage": "ngii"})
         self.assertIn("similar_size", reasons)
+
+
+class Applied(unittest.TestCase):
+    def test_a_list_made_by_the_older_rule_is_refused(self):
+        row = {"confidence": "certain", "outline": {"ring": [[0, 0]]}, "tile": "0_0"}
+        with tempfile.TemporaryDirectory() as folder, patch.dict(rules.THRESHOLDS, {"apply_replaced": True}):
+            path = Path(folder) / "replaced.json"
+            path.write_text(json.dumps({"v": 1, "parcels": [row]}))
+            with self.assertRaises(SystemExit):
+                replaced.applied("0_0", path)
+            path.write_text(json.dumps({"v": replaced.VERSION, "parcels": [row]}))
+            self.assertEqual(replaced.applied("0_0", path), [row])
 
 
 class Violations(unittest.TestCase):

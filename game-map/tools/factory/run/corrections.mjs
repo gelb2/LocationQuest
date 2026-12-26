@@ -13,7 +13,12 @@ import { encodeCoordinates } from '../../pack-tile-coordinates.mjs';
 const here = new URL('.', import.meta.url).pathname, sha = body => createHash('sha256').update(body).digest('hex');
 /** 새 건물 목록(new-buildings.json)을 고친 값의 줄로 편다: 세울 건물 한 줄, 뺄 옛 도형 한 채에 한 줄. */
 export const newBuildings = (list = JSON.parse(readFileSync(join(here, 'new-buildings.json'))).buildings) => list.flatMap(({ key, tile, parts, gone = [], ...record }) => [{ key, tile, parts, record }, ...gone.map(old => ({ key: old, tile, gone: true }))]);
-export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()] }; };
+/** 뺄 도형: 겹친 건물(overlapped.json), 큰길 위에 적힌 건물(on-road.json)과 헐린 건물(demolished.json). 건물 번호가 아니라 도형 번호와 조각으로 적는다. */
+export const overlapped = (...lists) => {
+  const [first, ...rest] = lists.length ? lists : ['overlapped.json', 'on-road.json', 'demolished.json'].map(name => JSON.parse(readFileSync(join(here, name))));
+  return { drops: [first, ...rest].flatMap(list => Object.entries(list.tiles).flatMap(([tile, rows]) => rows.map(row => ({ ...row, tile })))), take: Object.entries(first.take).map(([id, { tile, ...record }]) => ({ id, tile, record })) };
+};
+export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()], overlaps: overlapped() }; };
 /** 조각의 땅 높이 격자에서 한 점의 높이를 읽는다. */
 export const heightAt = ({ origin, pitch, cols, rows, heights }, x, z) => {
   const col = (x - origin[0]) / pitch, row = (z - origin[1]) / pitch, c = Math.min(Math.max(Math.floor(col), 0), cols - 2), r = Math.min(Math.max(Math.floor(row), 0), rows - 2), a = Math.min(Math.max(col - c, 0), 1), b = Math.min(Math.max(row - r, 0), 1), at = r * cols + c;
@@ -44,13 +49,16 @@ export function clipTo(ring, half) {
 // 구역 안에서 뺄 것. 행정 경계나 도시계획처럼 땅에 서 있지 않은 기록은 남긴다.
 const stays = new Set(['admin_area', 'zoning', 'planned_road', 'sheet_area', 'safe_route', 'rail_line', 'place_name']);
 
-export function correctTiles(folder, ids, { buildings, demolished } = corrections()) {
+export function correctTiles(folder, ids, { buildings, demolished, overlaps = { drops: [], take: [] } } = corrections()) {
   const indexFile = join(folder, 'index.json'), index = JSON.parse(readFileSync(indexFile)), { west, north, size } = index.grid, half = size / 2, done = [], drop = new Set(), kept = [], cleared = {};
   const grounds = new Map(), groundOf = id => { if (!grounds.has(id)) grounds.set(id, open(join(folder, id, 'elevation-' + index.tiles[id].layers.elevation[0].slice(0, 12)) + '.json').data); return grounds.get(id); };
   for (const id of ids.filter(id => index.tiles[id])) {
     const [east, south] = id.split('_').map(Number), ox = west + (east + .5) * size, oy = north - (south + .5) * size, tile = index.tiles[id];
     const zones = (demolished ?? []).flatMap(zone => zone.blocks.map((block, number) => ({ zone, number, ring: block.map(([x, y]) => [x - ox, oy - y]) }))).filter(({ ring }) => ring.some(([x, z]) => Math.abs(x) < half + 60 && Math.abs(z) < half + 60) || within(ring, [0, 0]));
     const ours = buildings.filter(one => { const [x, z] = one.tile.split('_').map(Number); return Math.abs(x - east) < 2 && Math.abs(z - south) < 2; });
+    // 가장자리 층에는 이웃 조각의 건물이 적혀 있다. 두 조각에 든 건물은 남는 조각의 가장자리에서만 지운다.
+    const beside = ({ tile: home }) => { const [x, z] = home.split('_').map(Number); return Math.abs(x - east) < 2 && Math.abs(z - south) < 2; };
+    const covers = overlaps.drops.filter(beside), leave = { structures: new Set(covers.filter(one => one.tile === id).map(one => one.id)), edge: new Set(covers.filter(one => one.tile !== id && (!one.stay || one.stay === id)).map(one => one.id)) }, given = new Map(overlaps.take.filter(beside).map(one => [one.id, one.record]));
     const file = (layer, key) => join(folder, id, `${layer}-${key}`), change = (layer, edit) => {
       if (!tile.layers[layer]) return;
       const [digest, , packed] = tile.layers[layer], plain = file(layer, digest.slice(0, 12)) + '.json', zipped = existsSync(plain + '.gz'), body = JSON.parse(zipped ? gunzipSync(readFileSync(plain + '.gz')) : readFileSync(plain)), before = JSON.stringify(body);
@@ -64,7 +72,7 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
     };
     // 한 블록을 통째로 덮는 횡단보도 면(자료의 외곽선이 길 밖으로 이어진 것)은 횡단보도가 아니다.
     change('street', data => { if (data.crosswalks) data.crosswalks = data.crosswalks.filter(item => !(item.ring?.length > 3 && areaOf(item.ring) > 1000)); });
-    if (!zones.length && !ours.length) continue;
+    if (!zones.length && !ours.length && !covers.length && !given.size) continue;
     const standing = (item, zone) => zone.keep.includes(item.sourceId) || item.year > Number(zone.started.slice(0, 4));
     const razed = item => { for (const { zone, ring } of zones) if (covered(ring, item.ring) >= .5) { if (standing(item, zone)) { kept.push({ zone: zone.name, key: item.sourceId, year: item.year }); return false; } cleared[zone.name] = (cleared[zone.name] ?? new Set()).add(item.sourceId); drop.add(item.sourceId); return true; } return false; };
     // 새 건물은 제 조각의 structures에 세우고, 이웃 조각의 가장자리 32m 안에 들면 그 조각의 edge에도 적는다(build_tiles.py와 같은 거리).
@@ -75,13 +83,14 @@ export function correctTiles(folder, ids, { buildings, demolished } = correction
         .filter(item => home === id || item.ring.some(([a, b]) => Math.max(Math.abs(a), Math.abs(b)) <= half + 32)).map(item => [home === id ? 'structures' : 'edge', item]);
     });
     for (const layer of ['structures', 'edge']) change(layer, data => {
-      if (fresh.length) data.buildings = [...(data.buildings ?? []).filter(item => !keys.has(item.sourceId)), ...raised.filter(([where]) => where === layer).map(([, item]) => item)];
+      if (raised.some(([where]) => where === layer) || fresh.length && data.buildings) data.buildings = [...(data.buildings ?? []).filter(item => !keys.has(item.sourceId)), ...raised.filter(([where]) => where === layer).map(([, item]) => item)];
       for (const one of ours) {
         if (one.parts) continue;
-        if (one.gone) data.buildings = (data.buildings ?? []).filter(item => item.sourceId !== one.key);
-        else if ((layer === 'structures') === (one.tile === id)) for (const item of data.buildings) if (item.sourceId === one.key) patch(item, one.record);
+        if (one.gone) { if (data.buildings) data.buildings = data.buildings.filter(item => item.sourceId !== one.key); }
+        else if ((layer === 'structures') === (one.tile === id)) for (const item of data.buildings ?? []) if (item.sourceId === one.key) patch(item, one.record);
       }
-      data.buildings = (data.buildings ?? []).filter(item => !razed(item));
+      if (data.buildings) data.buildings = data.buildings.filter(item => !leave[layer].has(item.id) && !razed(item));
+      for (const item of data.buildings ?? []) if (given.has(item.id)) patch(item, given.get(item.id));
       if (data.trees && zones.length) data.trees = data.trees.filter(item => !zones.some(({ ring }) => within(ring, item.point)));
     });
     if (!zones.length) continue;

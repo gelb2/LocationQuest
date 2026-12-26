@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from '../decide.mjs';
+import { decideBuilding, fallbackFacade, groundCandidates, groundOrder, primaryFacade, readFacts } from '../decide.mjs';
 import { FAMILY_VARIANTS, facadeCandidates, neighbourVote } from '../facade.mjs';
-import { shapeCache, touchesRect } from '../tile.mjs';
+import { groundChoices, shapeCache, touchesRect } from '../tile.mjs';
 import { checkSettings, FACADE_PRESETS } from '../shared.mjs';
+import { hashId } from '../../../../src/mapped/spatial.js';
+import { groundPresets } from '../../../../src/world-real/factory/exterior.js';
 import { isPavilion, woodenZones } from '../heritage.mjs';
 import { roofColorOf } from '../roofcolor.mjs';
 
@@ -380,4 +382,39 @@ test('목조 2층은 한옥이 아니라 목조 건물이고, 근린생활시설
   assert.match(house.why.facade, /^5w\//);
   const one = decide(entry({ use: { use: '단독주택', seen: [] }, structure: { use: '일반목구조', text: '목조', seen: [] }, floors: { use: 1 }, roof: { use: 'gabled', material: 'tile', from: 'r' } }));
   assert.equal(one.settings.facade.preset, 'hanok-plaster'); // 1층은 그대로 한옥
+});
+
+const shop = (i, x, y, year = 1995) => {
+  const key = `gis_buildings/11140000${100000 + i * 37}`, use = i % 3 ? '제2종근린생활시설' : '공동주택';
+  const each = entry({ id: { pnu: String(i), areaM2: 80, center: [x, y] }, approved: { use: String(year) }, use: { use, seen: [] } }), c = readFacts(key, each);
+  return { key, entry: each, c, facade: primaryFacade(each, c, key) };
+};
+
+test('1층 마감은 지도가 읽는 다섯 가지에서만 고르고, 시기와 구조가 다르면 후보가 다르다', () => {
+  const known = new Set(['granite-rough', 'granite-white', 'stone-dark', 'metal-dark', 'tile-beige']);
+  assert.equal(groundPresets.length, known.size);
+  for (const cls of ['house', 'apartment', 'commerce', 'office', 'education', 'other', null]) for (const year of [0, 1975, 1995, 2005, 2015]) for (const shops of [true, false]) {
+    assert.ok(groundCandidates({ cls, year, shops }, 'brick').every((name) => known.has(name)));
+  }
+  const at = (year, structure) => groundCandidates({ cls: 'commerce', year, shops: true }, 'stucco', structure).join();
+  assert.equal(new Set([at(1980), at(2005), at(2015)]).size, 3);
+  assert.equal(at(0, '일반철골구조'), at(2015));
+  assert.equal(at(1980), at(0));
+});
+
+test('붙어 선 건물의 1층 마감은 번호가 뒤인 쪽이 다음 후보로 넘기고, 조각 경계의 양쪽에서 같은 마감이 나온다', () => {
+  // 경계 x = 0의 양쪽으로 12m마다 선 상가와 공동주택.
+  const street = Array.from({ length: 240 }, (_, i) => shop(i, (i % 24) * 12 - 138, Math.floor(i / 24) * 12, 1960 + i % 60));
+  const x = ({ entry: { id } }) => id.center[0], whole = groundChoices(street), west = groundChoices(street.filter((item) => x(item) < 60)), east = groundChoices(street.filter((item) => x(item) >= -60).reverse());
+  let same = 0, plain = 0, pairs = 0;
+  const first = (item) => groundOrder(item.c, item.c.cls === 'apartment' ? undefined : FACADE_PRESETS[item.facade.index].finish, (what) => hashId(`${item.key}:${what}`))[0];
+  for (const [i, item] of street.entries()) {
+    assert.equal((x(item) < 0 ? west : east).get(item.key), whole.get(item.key));
+    if (i % 24 === 23) continue;
+    const next = street[i + 1];
+    pairs += 1;
+    same += whole.get(item.key) === whole.get(next.key);
+    plain += first(item) === first(next);
+  }
+  assert.ok(same < plain * .75, `이웃과 같은 마감 ${same}/${pairs}, 규칙이 없으면 ${plain}`);
 });

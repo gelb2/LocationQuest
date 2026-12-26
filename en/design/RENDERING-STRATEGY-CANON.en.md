@@ -29,7 +29,7 @@ Phones and desktops use the same distances. Screen width affects only the layout
 | Within 58m of the camera | Grass blades on park lawns and in grassy areas identified by river zones or satellite land cover (shrubland, grassland, and herbaceous wetlands) | Reposition the grass as the camera moves. Place one clump per grid cell with 0.72m spacing within 24m of the camera and 1.25m spacing beyond that. Place fewer and smaller clumps farther from the camera. Each clump has 14 blades, and the base is 0.27 times as bright as the tips. Mix a dry-grass color into one in six clumps. Grass in river zones and land cover areas is unmown, so it is wider, taller, and darker than park grass. Do not plant grass on roads, bridges, parking lots, buildings, or water. |
 | Everywhere within the draw distance | Building walls and roofs, terrain, water surfaces, and road surfaces | Use one merged mesh per material. The ground material samples the plan to paint the roads. Use a plan sampled at 0.45m intervals within the region and its 150m buffer, and at 1.3m intervals beyond it. Blend across 12m at the boundary. Use a threshold when sampling the plan edges to prevent bleeding. |
 | Within 82m of the camera | Tree trunks, branches, and leaves | Render models of six tree species with one instanced mesh per species (two draw calls each, one for trunks and one for leaves). Allocate space for a tile's tree models when the camera first comes within 82m of a tree in that tile. Use the same positions as the distant tree images. |
-| Within 45·70·90·120·150m of the camera | Facade details (security bars at 45m, window frames and sills and ribbon-window jambs at 70m, planter rails at 90m, window awnings and ribbon-window sills and heads at 120m, and outdoor AC units and downspouts at 150m) | Place one at each painted window position. Shorten details to the visible width where a window is clipped by the end of a wall, and extend ribbon-window sills and heads to the full wall length on each floor. Store placements separately for each 240m square, using 28 bytes per placement (position, wall orientation angle, width and height scales, and color index). Use one instanced mesh per type across the entire map. Whenever the camera moves 5m or turns 8°, populate the meshes only with instances within range and in front of the camera (extend the view by 26° on each side and include everything within 12m). Reserve seats at map load for the densest place on that map and make none during battle (counted over Seoul's 762 tiles with their published settings on 2026-12-25: 13,498 window frames, 11,129 ribbon-window jambs and so on, about 2.9MB in all). After changing building tiles, their settings or the facade-detail code, run the [seat count](../../game-map/tools/facade-capacity.mjs) again and commit the [seat numbers](../../game-map/src/world-real/facade-capacity.json) with the change; a test fails otherwise. Only outdoor AC units and awnings cast shadows. Skip these details in overhead views. [Facade details](../../game-map/src/world-real/facade-props.js) · [Source values and visual approximations](TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) |
+| Within 45·70·90·120·150m of the camera | Facade details (security bars at 45m, stone window surrounds and sills, metal window frames and ribbon-window jambs at 70m, planter rails at 90m, window awnings and ribbon-window sills and heads at 120m, and outdoor AC units and downspouts at 150m) | Place one at each painted window position. Shorten details to the visible width where a window is clipped by the end of a wall, and extend ribbon-window sills and heads to the full wall length on each floor. Store placements separately for each 240m square, using 28 bytes per placement (position, wall orientation angle, width and height scales, and color index). Use one instanced mesh per type across the entire map. Whenever the camera moves 5m or turns 8°, populate the meshes only with instances within range and in front of the camera (extend the view by 26° on each side and include everything within 12m). Reserve seats at map load for the densest place on that map and make none during battle (counted over Seoul's 762 tiles with their published settings on 2026-12-25: 13,498 window frames, 11,129 ribbon-window jambs and so on, about 2.9MB in all). After changing building tiles, their settings or the facade-detail code, run the [seat count](../../game-map/tools/facade-capacity.mjs) again and commit the [seat numbers](../../game-map/src/world-real/facade-capacity.json) with the change; a test fails otherwise. Only outdoor AC units and awnings cast shadows. Skip these details in overhead views. [Facade details](../../game-map/src/world-real/facade-props.js) · [Source values and visual approximations](TERRAIN-DATA-CANON.en.md#source-values-and-rendering-values) |
 | Beyond the draw distance and in tiles not yet built | In overhead views, render fully built tiles out to 1,600m. Beyond that distance and where tiles are not yet built, render [distant terrain](TERRAIN-DATA-CANON.en.md#distant-terrain) within 3.6km of the focal point and building boxes within 2.6km. In ground-level views, distant terrain and building boxes fill every place within the draw distance where no built tile stands, including land outside the city, and only [distant ridgelines](#fog-and-draw-distance) render beyond it, out to 20km | Move a single 75m grid from point to point on the elevation grid as the focal point moves. Select the building boxes again when the focal point moves 240m in overhead views or 60m in ground-level exploration, or when the set of fully built tiles changes, and render them in one draw call. Pass one bit per tile to the shader for the 5×5 tiles centered on the focal point's tile to identify which tiles are fully built. [Fog and draw distance](#fog-and-draw-distance) |
 | Trees beyond that range | Trees | On initial load, place one upright image per tree using an atlas of six tree species captured from eight directions and three heights (1024×2304, 128 pixels per cell). Render all trees in a tile with one draw call. [Tree count and rendering cost](#tree-counts-and-rendering-cost) |
 | Full-map view | Hide details and show them again when zoom exceeds 2.2×. The region map keeps cars and streetlights visible. The tile map waits until zoom exceeds 2× before creating cars and streetlights. | [Connected map](#seamless-map) |
@@ -107,6 +107,7 @@ The 3D map streams terrain tiles across Gwangju in a single coordinate system, w
 Batches and spans are the same on phones, tablets and desktops. Only touch devices (`matchMedia('(pointer: coarse)')`) skip narrow triangles; desktops send every triangle in a span. Parapet copings and eave edges stay at every distance, because the shader widens them to one pixel. [Batches](../../game-map/src/world-real/part-spans.js) · [Test](../../game-map/src/part-spans.test.js)
 
 - **Buildings that share a material become one mesh per tile.** The fourteen window types share one material, with their pictures in one array texture. The stone finish of a ground floor and apartment balconies travel in the upper bits of the window-number byte, and the shader draws them. Walls are not split at the storey, so no triangles are added. Bright walls are eased down along a curve instead of being cut at one value, which keeps white and ivory walls apart. [Wall brightness values](../../game-map/src/world-real/factory/wall-look.json)
+- **The window count bounds the triangles of a building with its own model.** When more windows would be cut into the wall than with the type's default window, the glass sits on the wall from the fourth floor up. The frame of a cut window is one panel behind the glass, and windows whose frames touch share one panel per row. When the facade data's windows came into use on 2026-12-25, the triangles of the 5,066 buildings with their own models went from 24,593,846 to 19,860,800. Each tile was kept within a 20% increase. The one exception is tile `-9_-13`, (10,726 → 13,350, +24%). The windows of two apartment buildings there, Shindonga and Geukdong, rose with the data from 775 to 1,068 and from 582 to 729. Each pair window is already one frame, one glass and one middle bar, so nothing more can be removed. [Model types](../../game-map/src/world-real/factory/models/landmark.js)
 - **Each mesh is divided into spans.** A span is one 64m cell. A building of more than 4,000 triangles does not share cells with its neighbours and is split into cells 64m wide, deep and high. When it collapses, all of its cells are read. Ground, lane paint, river banks, railway beds and the contact shadows of bridge railings use 64m cells; building and shop trim, signs and curbs use 60m cells. The distance that switches them on and off is measured to the 120m cell that holds them. Stairs, retaining walls, brook walls, viaducts and footbridges that run across a tile are also split into 64m cells. The plain boxes that stand for distant rooftop fixtures are one mesh with an owner for each building, split into 64m cells. The distant river uses 480m cells, and the distant ridgelines, whose heights the shader sets, use 2.4km cells. Bridge railings and columns keep one instanced batch per 120m cell. Only spans in view are sent, in one `WEBGL_multi_draw` call.
 - **Unlit glass on a building with its own model gives no light at night.** A glow value below 0.17 at the vertex means a dark room and counts as 0. Unlit glass is written as 0.12 or 0.15, and lit windows start at 0.186. Lit windows shine at the value written. The windows come on with the street lamps at dusk, as on every other building. [Parts material](../../game-map/src/world-real/parts.js)
 - **Walls more than 60m away skip the faces turned away from the camera.** Triangles in a span are grouped by the direction they face (12 compass sectors, sloping faces, and faces that look down). A sector is skipped only when it faces away from the camera across the whole box of the span. This applies to outer walls, the columns and inner walls of pilotis, foundations, the timber and city walls of the old town, and the distant rooftop boxes. Outer walls keep every face when the camera is high enough to see more than 1 pixel of the inside of a parapet over the roof. Within 60m every face is sent, because a building that hides the tank fades and shows its inside. Shadows keep every face. Spans grouped by direction store their widest triangles first, in six layers, and group each layer by direction. Spans sent without the direction test are cut at a layer, so roofs, floors, and walls all stay. Spans with fewer than 60 triangles skip the direction test. Wall materials are double-sided, so a triangle wound the wrong way still shows up close. Every wall in these batches is therefore wound to face outward. A building whose outline is stored in reverse order is turned only while it is drawn (`facingOut`, `buildings.js`).
@@ -177,6 +178,134 @@ Code that reads the `matrixWorld` of a hidden object calls `updateWorldMatrix(tr
 - **Parents of wall pieces.** A broken wall piece reads the world matrix of the floor that carries it. The matrices of the floor, building, battle group and scene are computed once per walk of the scene (`locate`). When every piece climbed to the top by itself, this made up about 2,450 of the 3,425 matrix computations in one Euljiro battle frame (2026-12-25, 60–64 s). Outside a walk the current position is always computed. [Test](../../game-map/src/battle-world-matrix.test.js)
 
 While a frame is drawn, the battle group's children become a flat list of the visible meshes, lights and points. The list is built once just before drawing, and the `visible` flags and parents of battle objects do not change during drawing.
+
+## Phone speed changes already tried
+
+**Check this table for the same idea before building a new optimization.** Several changes cut draw calls or triangles without shortening the frame. Judge a change by frame time on the target device, alternating before and after. The [troubleshooting log](../../TROUBLESHOOTING.md) lists measurement mistakes.
+
+- **The Galaxy S25 FE is limited by the CPU.** Its frame rate does not follow the picture scale at 1x, 1.5x, or 2x. Look for work done every frame that can be removed.
+- **The iPhone Air is limited by geometry and pixels in the main pass together.** When hot, keeping every draw call but removing the triangles takes it from 29–35 to 60 frames per second. Drawing only the main pass gives 33 and 40; leaving out only the main pass gives 60. Removing triangles also removes the pixels they would have painted, so this result does not separate geometry from pixels. On a Mac, leaving everything out also saves 6.61 of 7.43 ms of GPU time. Leaving out the 70,000 to 80,000 triangles of the roofs, the shop trims or the building parts one at a time saves nothing on a Mac ([values from a Mac](#gpu-time-with-one-kind-removed-on-a-mac)).
+  - **Leaving out more kinds step by step.** Without small objects the iPhone reaches 32 and 29 frames per second, without walls as well 34 and 34, without ground, roofs and roads 41 and 44, without the tank, enemies and effects 49 and 55, and with nothing left in the main pass 60 (2026-12-24, v1.0.58, on the way from Euljiro to Sinchon, two rounds). The baseline swung between 20 and 40, so differences within 5 frames are not judged.
+  - **Triangles alone.** One material drew into a single point of the screen, which removes the pixels. Two million triangles took 25.2 ms and four million 38.0 ms, about 6.4 ms per million. The second round, run in reverse order, gave 16.6–17.1 ms throughout, locked to the display interval, so this is the value of one round. Five thousand separate draw calls stayed at 16.6–16.7 ms.
+  - **Calculated share.** The main pass of a battle has about 770,000 triangles: 548,000 that could be counted and 226,000 whose arrays had been released from memory. At the rate above they take about 5 ms. The rate comes from a plain material and leaves out the vertex work of the real ones. A frame took 28–33 ms, so the colour work of the ground and the buildings comes first.
+
+### Galaxy S25 FE
+
+| Change | Work removed | Frame time | Decision |
+| --- | --- | --- | --- |
+| Skip hidden battle objects ([`a2a32e5e0`](https://github.com/gelb2/LocationQuest/commit/a2a32e5e0)) | About 2,300 objects visited per frame | 24.41 → 23.43 ms, difference 0.99±0.53 ms | Kept |
+| Draw only felled trees in view ([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54)) | Felled-tree triangles 450,000 → 94,000 | Felled-tree share 4.6 → 2.5 ms | Kept |
+| Draw moving unit shadows in one call ([`293f76a10`](https://github.com/gelb2/LocationQuest/commit/293f76a10)) | Shadow draw calls 97.8 → 16 | 22.9 → 24.0 ms | Reverted ([`e3afb24ab`](https://github.com/gelb2/LocationQuest/commit/e3afb24ab)) |
+| Batch unit parts | Main-pass draw calls 369 → 327, counted on a Mac | Difference 0.10±0.69 ms (79 pairs) | Reverted ([`b55e360ee`](https://github.com/gelb2/LocationQuest/commit/b55e360ee)) |
+| Upload shared values in one buffer ([`36858b35a`](https://github.com/gelb2/LocationQuest/commit/36858b35a)) | Uniform uploads 1,802 → 731 | 22.3 → 22.0 ms | Kept, but not a speed gain |
+| Share materials between map tiles ([`dbc32d15f`](https://github.com/gelb2/LocationQuest/commit/dbc32d15f)) | Material switches 202 → 163 | CPU 28.4 → 27.9 ms | Kept, but not a speed gain |
+| Skip matrices of the hidden pool ([`cb3d58af2`](https://github.com/gelb2/LocationQuest/commit/cb3d58af2)) | More than 10,000 objects | 41 frames per second before and after | Kept, but not a speed gain |
+| Compare faded buildings by number instead of a texture ([`aa244e534`](https://github.com/gelb2/LocationQuest/commit/aa244e534)) | One texture read per vertex | Paused battle 25.8 → 17.0 ms; moving battle 45.8 and 40.6 → 44.4 and 41.2 frames per second | Kept, but not a speed gain |
+| Merge small map-tile draw calls | About 15 worth merging | A 0.5 ms share | Not built |
+| Cut back faces and distant-roof triangles (`perf/phone-triangles-1224`) | One distant tiled roof 190 → 38 in Euljiro; Hongdae walls 46,100 → 32,200 | 30.4 → 27.5 frames per second | Not merged; not measured on an iPhone |
+| Draw unit shadows with simpler models (`perf/unit-shadows-1224`) | Shadow triangles per ground unit 6,000–8,000 → 2,400–3,500 | Not measured | Not merged |
+
+Values measured by hiding all battle text and buttons, or by hiding the gun camera panel, are not used. The hiding rule in the surviving measuring tool also hid the game canvas, and it shrank the gun camera panel to zero, which removed its 3D picture. When measuring again, keep the layout and skip only the painting (`visibility: hidden`), and check that the game canvas is still composited while the text is hidden.
+
+On 2026-12-24, from 23:46 to 23:50, each element was hidden on its own on the Galaxy for ten rounds, twice (v1.0.59). Each round shuffled the order and measured 0.8 seconds apiece. The unchanged frame took 29.8 ms and 27.0 ms. Values are the difference from the unchanged frame with its standard error; negative is faster.
+
+| Hidden | First run (ms) | Second run (ms) |
+| --- | --- | --- |
+| Log | -1.1±0.6 | -1.4±1.1 |
+| Ticker | +1.1±0.8 | +1.1±1.0 |
+| Minimap | +0.2±1.5 | +0.5±1.1 |
+| Bottom status text | +0.6±1.2 | +0.2±0.8 |
+| Pause and archive buttons | +1.2±1.2 | -0.1±1.0 |
+| Breach buttons | +3.0±1.3 | +0.4±0.7 |
+| Touch controls | +0.1±1.2 | -0.8±0.6 |
+| Clock and music | +0.2±0.6 | +0.3±0.9 |
+| Mode buttons | +3.6±1.0 | +2.1±3.0 |
+
+The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
+
+### GPU time with one kind removed, on a Mac
+
+2026-12-25, develop `63a303fd1`, headless Chrome on a Mac. One moment 60 seconds into the Euljiro battle was drawn again and again at 1434×564, alternating the full frame with a frame that leaves one kind out, 111 rounds. The full frame takes 5.60 ms of CPU and 7.43 ms of GPU. Brackets hold the 95% interval.
+
+| Left out | GPU time saved | CPU time saved |
+| --- | --- | --- |
+| Everything | 6.61 ms (6.29–7.06) | 3.10 ms |
+| Building batches split per tile (walls, parts, roofs, shops) | 2.48 ms (2.20–2.96) | 0.30 ms |
+| Unnamed map objects, ground included | 1.74 ms (1.30–2.24) | 0.30 ms |
+| Battle batches (rounds, debris, flames) | 1.02 ms (0.72–1.32) | 0.30 ms |
+| Unit bodies | 0.88 ms (0.58–1.20) | 0.30 ms |
+| Street objects | 0.38 ms (-0.02–0.55) | 0.40 ms |
+| Unit shadows | 0.19 ms (-0.41–0.43) | 0.20 ms |
+| All shadows | 0.07 ms (-0.48–0.65) | 0.50 ms |
+| Control, nothing left out | 0.11 ms (-0.28–0.37) | -0.20 ms |
+
+Two of the kinds were split further in the same scene over 169 rounds. The full frame takes 7.50 ms of GPU, and the control with nothing left out gave 0.33 ms (-0.03–0.58).
+
+| Left out | GPU time saved | Draw calls | Triangles |
+| --- | --- | --- | --- |
+| All building batches | 2.02 ms (1.90–2.15) | 42 | 285,000 |
+| Ground | 1.86 ms (1.65–1.93) | 4 | 26,000 |
+| Walls | 0.27 ms (0.13–0.41) | 5 | 16,000 |
+| Unnamed objects other than ground and sky | 0.26 ms (0.08–0.39) | 62 | 36,000 |
+| Sky | 0.17 ms (0.05–0.27) | 1 | 1,000 |
+| Building parts | 0.15 ms (-0.06–0.37) | 4 | 80,000 |
+| Factory walls | -0.01 ms (-0.25–0.14) | 4 | 28,000 |
+| Roof skyline and tiles | -0.12 ms (-0.23–0.03) | 11 | 74,000 |
+| Shop trims | -0.34 ms (-0.51–-0.26) | 6 | 71,000 |
+
+- Almost all the time of the unnamed map objects is the ground.
+- Leaving out one kind of building part paints what stood behind it instead. The single values do not add up to the value of the whole batch.
+- Drawing unit shadows from simpler models (`perf/unit-shadows-1224`) is not adopted. Removing those shadows entirely does not save 1 ms.
+- Drawing objects in shader order is not adopted either. GPU time rose by 1.84 ms (1.19–2.57).
+- **Drawing the ground after the other opaque surfaces is not adopted either.** At batch 7 commit `e674a8a48`, alternating both orders on a frame frozen 12 seconds into battle saves 0.59 ms (0.53–0.65) of 5.66 ms of GPU time in Euljiro and 0.48 ms (0.41–0.54) of 6.87 ms in Yeouido. An earlier run at `63a303fd1`, 60 seconds into battle, saved 1.35 ms. The cause of the difference was not isolated.
+  - At equal depth, the surface drawn last is the one that shows. Changing the order therefore changes the color of pixels where a kerb and the ground overlap.
+  - None of the three methods kept the picture identical. Out of 0.8–0.97 million pixels, up to 49 differ when the ground loses at equal depth (`f1e34e0eb`: ground `renderOrder` 0.5 with `LessDepth`), up to 55 when only the ground moves back with its depth test unchanged, and up to 13 when the kerbs also move behind the ground (0.6 with `LessDepth`). The branch was deleted.
+
+#### Ground color blending
+
+2026-12-25, batch 7 commit `e674a8a48`, headless Chrome on a Mac. Two moments of the Euljiro battle were drawn again and again at 1434×564. The 3D scene takes 8.14 ms of GPU time at 60 seconds and 6.82 ms at 64 seconds. The frames alternated for 170 rounds at 60 seconds and 166 rounds at 64 seconds. Values are the GPU time saved in ms; brackets hold the 95% interval.
+
+| Left out | 60 seconds | 64 seconds |
+| --- | --- | --- |
+| The ground | 1.67 (1.05–1.94) | 1.43 (1.16–1.73) |
+| All color blending | 1.25 (1.00–1.62) | 1.11 (0.94–1.36) |
+| Painting grass | 0.36 (0.15–0.89) | 0.48 (0.27–0.72) |
+| The three stain pictures | 0.37 (0.03–0.70) | 0.31 (-0.02–0.60) |
+| The ground photo | 0.18 (-0.19–0.59) | 0.10 (-0.10–0.36) |
+| Road surface grain | 0.14 (-0.16–0.57) | 0.10 (-0.07–0.35) |
+| The blurred street plan | 0.09 (-0.15–0.56) | 0.08 (-0.19–0.26) |
+| The blurred street plan, only off the streets | 0.02 (-0.22–0.34) | -0.02 (-0.26–0.26) |
+| The terrain relief picture | -0.04 (-0.30–0.28) | -0.04 (-0.31–0.06) |
+| Control, nothing left out | -0.19 (-0.46–0.15) | -0.17 (-0.45–0.11) |
+
+- **Color blending is not reduced further.** A change that keeps the picture identical must save at least 0.3 ms at the lower end of the 95% interval. Reading the blurred street plan only where it is used saved 0.02 ms and -0.02 ms. The cost is spread over many pictures, and leaving out the grass or the stains changes the picture.
+- In another battle scene at `63a303fd1`, color blending took 1.88 ms and 1.84 ms. The build and the scene differ, so those values are not compared directly with the ones above.
+- Reducing the wall shader's work for stone ground floors, the band above them, and balconies is not adopted. On 2026-12-25, Gangnam at phone size was measured 199 times over two runs on `befb51428`. Turning all of that work off changed GPU time by -0.02 ms (-0.09 to 0.04). A version that calculated the band only for pixels near the joint changed it by 0.00 ms (-0.09 to 0.08).
+
+### iPhone Air
+
+| Change | Frame time | Picture | Decision |
+| --- | --- | --- | --- |
+| Turn off MSAA on phones and tablets | 25 → 22 ms | The screen shader smooths edges | Kept |
+| Also drop normal maps | 22 → 16.8 ms (with MSAA off) | Surface relief disappears | Rejected for quality |
+| Remove `discard` from every material | 32.6 → 29.2 ms | Buildings in front of the tank no longer clear | Used only for buildings outside the fading area ([`1fd5591c1`](https://github.com/gelb2/LocationQuest/commit/1fd5591c1)) |
+| Draw `discard` materials last ([`fd01737de`](https://github.com/gelb2/LocationQuest/commit/fd01737de)) | 30.1, 31.9, 33.2 → 30.5, 30.9, 41.1 ms | Same | Reverted ([`320fd900a`](https://github.com/gelb2/LocationQuest/commit/320fd900a)) |
+| Skip ground color that never reaches the screen ([`d528cf620`](https://github.com/gelb2/LocationQuest/commit/d528cf620)) | 43.1 → 41.2 ms, 2.3 ms within a round | 0.006–0.019% of pixels differ | Kept |
+| Skip wall finish behind glass and grime | Difference 0.0 ms | 74 of 2.2 million pixels differ | Not added |
+| Turn off the five point lights | 1.0 ms | Muzzle flashes no longer light their surroundings | Only lights that are off or out of range are skipped |
+| Shade distant pixels, walls, and ground with shorter formulas (`perf/far-paint-1224`) | Not measured | Fine patterns past 60 m become an average color | Not merged |
+
+Painting the whole main pass one flat color gave different answers depending on how long it was measured. Alternating briefly took 32.6 ms to 18.7 ms. After a 40-second rest and 80 seconds of continuous drawing, the last 50 seconds ran at about 23 frames per second, against 25–29 in two unchanged runs. Painting only pixels past 60 m gave 22–24. The baseline drifts, so differences within 5 frames per second are not judged. There is no evidence yet that cutting color work alone speeds up a hot iPhone.
+
+### Not tried yet
+
+Changes that alter the picture are marked. Read counts come from the code.
+
+1. **A twin ground material without its two `discard` commands.** The ground covers much of the screen and drops pixels outside its plan map and over water. Ground with no water inside its tile looks the same without them. [Ground shader](../../game-map/src/world-real/terrain-shader.js)
+2. **Combine the glow in a small picture first.** The final screen shader reads textures 31 times per pixel, and 16 of those are glow. Combining the four levels in a quarter-width, quarter-height picture leaves 4. Glow edges change slightly. [Screen shader](../../game-map/src/world-real/film.js)
+3. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color.
+4. **Measure the main-pass triangle cut on an iPhone.** `perf/phone-triangles-1224` exists but was measured only on the Galaxy. Distant roof shapes change.
+5. **Read the shadow map fewer times.** It is read 4 times now. One read leaves visible steps on shadow edges.
 
 ## Shadows
 

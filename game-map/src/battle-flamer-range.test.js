@@ -30,7 +30,7 @@ const common = [
 const combat = new Map([...common,
   ['../audio/index.js', data('export const audio = { playFlameBurst() {} }')],
   ['../tank/modules.js', data('export const weaponModules = []')],
-  ['../weapons/guns.js', data('export const matchesTargetMode = () => true, weaponTargetModes = {}, spawnProjectile = () => {}')],
+  ['../weapons/guns.js', data('export const matchesTargetMode = () => true, turretModes = {}, spawnProjectile = () => {}')],
   ['../world/buildings.js', data('export const debris = []')],
   ['../effects/spawn.js', spawn],
   ['./assets.js', assets],

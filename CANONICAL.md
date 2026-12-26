@@ -125,6 +125,7 @@ flowchart TD
 | 에이전트 | [lq-graphics](.claude/agents/lq-graphics.md) | LocationQuest의 실제 데이터로 2D·3D 게임 지도를 만들고 개선한다. 사용자가 LocationQuest 작업을 여러 에이전트로 나누라고 할 때 쓴다. |
 | 에이전트 | [lq-cms](.claude/agents/lq-cms.md) | LocationQuest의 운영 CMS, 최고관리자 계정, 외부 데이터 수집·매핑·파싱과 LLM 최소 개입 산출 파이프라인을 맡는다. 다른 프로젝트(Candidate 등) 조사와 문서화를 함께 한다. |
 | 에이전트 | [lq-game](.claude/agents/lq-game.md) | LocationQuest의 게임 모드를 맡는다. 사용자가 준 초중전차 시안의 원본 보존, 현재 Three.js 판으로 옮기기, 웹 배포, 탱크·폭발·이펙트·적 유닛·파괴. 사용자가 게임 모드 작업을 맡기라고 할 때 쓴다. |
+| 에이전트 | [lq-ads](.claude/agents/lq-ads.md) | LocationQuest 지도 광고판의 광고 송출·노출 집계·정산과 프로젝트 연동만 연구한다. 광고 엔진·플랫폼 조사, 중간 모듈(어댑터·퍼사드) 설계, 배포 제외 폴더의 기술 검증(PoC)을 맡는다. 사용자가 광고판 연구를 따로 맡기라고 할 때 쓴다. |
 | 병렬 작업 | [병렬 작업 지침](.agents/team/BRIEF.md) · [조정자 안내](.agents/team/COORDINATOR.md) | 작업 폴더·담당 파일·배포 순서, 배포 보류·코스 등록·운영 DB 변경, 배포 크기 상한 |
 
 스킬은 `.agents/skills/<이름>/SKILL.md`에 두고 `.claude/skills/<이름>`이 같은 폴더를 가리킨다. 지도 스킬은 코스·장소 자료 → 지도 자료 → 지도 화면 품질 순서로 이어진다. 쓰는 때 칸은 각 스킬·에이전트 머리말의 `description`을 그대로 옮긴다. 설명을 바꿀 때는 그 파일을 먼저 고치고 이 표를 맞춘다. [문서·코드 연결 검사](verification/check-doc-links.mjs)가 둘이 같은지 본다.

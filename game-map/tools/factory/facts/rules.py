@@ -39,7 +39,7 @@ SOURCE_LABEL = {
     "ngii": "국토지리정보원 연속수치지도 1/5000 건물 N3A_B0010000 (2024)",
     "osm": "OpenStreetMap 서울 seoul-261211.osm.pbf",
     "shops": "소상공인시장진흥공단 상가(상권)정보 15083033 (2026-09)",
-    "poi": "서울시 문화공간 OA-15487 · 야경명소 OA-22579 · 시설물 OA-21698 · 표준데이터 · 역사마스터 OA-21232",
+    "poi": "서울시 야경명소 OA-22579 · 시설물 OA-21698 · 표준데이터 · 역사마스터 OA-21232",
     "planning": "서울시 도시계획시설(공공·문화체육시설) OA-20961",
     "entrance": "서울시 보행자·차량 출입구 OA-21699 · OA-21700",
 }
@@ -99,7 +99,7 @@ def height_reason(value, floors=None, use=""):
 
 
 def squashed(height, floors):
-    """Whether a height and a floor count cannot belong to one building: five floors or more, each less than 2 m. The building code asks for a
+    """Whether a height and a floor count cannot belong to one building: two floors or more, each less than 2 m. The building code asks for a
     ceiling of 2.1 m in a living room, and the slab comes on top."""
     return bool(height and floors) and floors >= SQUASHED_FLOORS and height / floors < SQUASHED_STOREY_M
 

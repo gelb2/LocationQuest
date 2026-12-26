@@ -63,10 +63,10 @@ test('탭을 떼도 메뉴가 남고 방향을 누른 채 떼면 미완료 명�
   assert.equal(value(), '전부');
 });
 
-test('무기별 목록은 손을 떼도 방향 입력을 받다가 닫힌다', () => {
+test('포탑별 목록은 손을 떼도 방향 입력을 받다가 닫힌다', () => {
   const moves = [];
   const command = makeCommand(() => {}, direction => moves.push(direction));
-  command.add('right', { label: '사격', value: () => '무기별', choices: { down: { list: true } } });
+  command.add('right', { label: '사격', value: () => '포탑별', choices: { down: { list: true } } });
   command.open();
   command.direction('right');
   command.direction('down');

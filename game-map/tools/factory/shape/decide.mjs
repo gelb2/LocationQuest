@@ -92,24 +92,40 @@ export function fallbackFacade(c, family, seed) {
 }
 
 const GROUND_LISTS = {
-  commerce: ['stone-dark', 'metal-dark', 'granite-rough'],
-  education: ['tile-beige', 'granite-white'],
-  apartment: ['granite-white', 'granite-rough'],
-  office: ['granite-white', 'granite-rough'],
+  education: ['tile-beige', 'granite-white', 'granite-rough'],
+  apartment: ['granite-white', 'granite-rough', 'stone-dark'],
+  office: ['granite-white', 'granite-rough', 'stone-dark'],
 };
-const GROUND_ANY = ['granite-white', 'granite-rough', 'concrete-old', 'stone-dark', 'metal-dark'];
+const GROUND_ANY = ['granite-white', 'granite-rough', 'stone-dark', 'metal-dark', 'tile-beige'];
 
-/** 1층 마감: 벽 몸통과 다른 마감. 2층 이상일 때만. */
-export function groundFloor(c, body, hash) {
-  if (c.floors < 2 || c.hanok) return null;
-  const brickHome = (c.cls === 'house' || c.cls === 'apartment') && (body.finish === 'brick' || body.finish === 'long-brick');
-  let list = c.shops ? GROUND_LISTS.commerce : brickHome ? ['granite-rough', 'granite-white'] : GROUND_LISTS[c.cls] ?? GROUND_ANY;
-  if (list.length > 1 && (c.cls === 'apartment' || c.cls === 'office') && hash('ground') % 2) list = [...list].reverse();
-  for (const name of [...list, ...GROUND_ANY]) {
-    const p = FACADE_PRESETS.find((x) => x.name === name);
-    if (p && p.finish !== body.finish) return name;
+/**
+ * 1층 마감의 후보. 1층의 외장 재료는 건축물대장에 없어 용도·구조·준공 연도로 고르며, 시기별 후보는 표현값이다.
+ * 재료는 지도 셰이더가 읽는 다섯 가지(exterior.js groundPresets)뿐이다.
+ */
+export function groundCandidates({ cls, year, shops }, finish, structure = '') {
+  const brick = /brick/.test(finish ?? '');
+  if (shops) {
+    if (/철골|강파이프|판넬|패널/.test(structure) && !/철근/.test(structure) && !(year > 0 && year < 1990)) return ['metal-dark', 'stone-dark', 'granite-white'];
+    if (year >= 2010) return ['metal-dark', 'stone-dark', 'granite-white'];
+    if (year >= 2000) return ['granite-white', 'stone-dark', 'granite-rough', 'metal-dark'];
+    return brick ? ['granite-rough', 'tile-beige', 'granite-white'] : ['tile-beige', 'granite-rough', 'granite-white', 'stone-dark'];
   }
-  return null;
+  if ((cls === 'house' || cls === 'apartment') && brick) return ['granite-rough', 'granite-white', 'tile-beige'];
+  return GROUND_LISTS[cls] ?? GROUND_ANY;
+}
+
+const finishOf = (name) => FACADE_PRESETS.find((p) => p.name === name)?.finish;
+
+/** 벽 몸통과 같은 마감을 뺀 후보. 건물 번호로 정한 자리부터 시작한다. */
+export function groundOrder(c, finish, hash, structure = '') {
+  const list = groundCandidates(c, finish, structure).filter((name) => finishOf(name) !== finish), from = hash('ground') % list.length;
+  return [...list.slice(from), ...list.slice(0, from)];
+}
+
+/** 1층 마감: 벽 몸통과 다른 마감. 2층 이상일 때만. `chosen` 은 이웃과 견줘 고른 마감(tile.mjs groundChoices)이고, 벽 몸통과 같으면 다음 후보를 쓴다. */
+export function groundFloor(c, body, hash, structure = '', chosen = undefined) {
+  if (c.floors < 2 || c.hanok) return null;
+  return chosen && finishOf(chosen) !== body.finish ? chosen : groundOrder(c, body.finish, hash, structure)[0];
 }
 
 function wearAndDirt(body, c, nearRoad) {
@@ -211,7 +227,7 @@ export function decideBuilding(entry, env) {
     heightM: Number(clamp(0.45 + (hash('base') % 10) * 0.05 + (drop ?? 0), 0.2, 3).toFixed(2)),
     color: age === 'stone' ? '#8f897d' : '#979690',
   };
-  const ground = groundFloor(c, { finish: facade.osmFinish ?? body.finish }, hash);
+  const ground = groundFloor(c, { finish: facade.osmFinish ?? body.finish }, hash, structureText(entry), env.groundChoice);
   if (ground) { f.levels = [{ from: 1, to: 1, preset: ground }]; why.levels = ground; }
 
   // 입구

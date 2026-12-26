@@ -110,7 +110,8 @@ async function play(world) {
 
   scene('시안 무너짐과 추가 무기', 9, () => {
     late.enemyFireEnabled = true; setMainAutoAim(true);
-    pointer.applyLoadout({ turret_front: 'losat', turret_left: 'mlrs', turret_rear: 'autocannon30', hull_left: 'mortar120', hull_right: 'flak20' });
+    const loadout = { turret_front: 'losat', turret_left: 'mlrs', turret_rear: 'autocannon30', hull_left: 'mortar120', hull_right: 'flak20' };
+    pointer.applyLoadout(loadout); panel.applyTargetModes({}, loadout);
     late.podMissileGauge = 4;
     add('heavy', 40, 60); add('light', -44, 50); add('air', 30, 70); late.enemySeq++; game.spawnFighterJetSortie(0);
     for (const [i, how] of ['cake', 'scatter', 'topple', 'shatter'].entries()) { const b = destructibleBuildings[i]; collapseBuilding(b, new T.Vector3(1, 0, .4).normalize(), new T.Vector3(b.x, b.baseY + 4, b.z), how); }

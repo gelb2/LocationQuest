@@ -348,13 +348,16 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause { mi
   position: absolute; left: 50%; transform: translate(-50%, -50%);
   top: min(50%, calc(100% - var(--weapons-bottom) - var(--weapons-height) / 2));
   display: grid; grid-auto-rows: minmax(0, 1fr); gap: 4px;
-  width: min(224px, calc(100% - 24px)); height: var(--weapons-height);
+  width: max-content; min-width: min(224px, calc(100% - 24px)); max-width: calc(100% - 24px); height: var(--weapons-height);
   font-size: clamp(13px, 2.8cqmin, 15px);
 }
 #battle-command .command-weapons button {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  min-height: 0; padding: 0 12px;
+  min-height: 0; padding: 0 12px; white-space: nowrap;
 }
+.command-weapons .battle-icon { flex: none; }
+.command-weapons button > span { display: grid; text-align: left; line-height: 1.15; }
+.command-weapons small { opacity: .82; font-size: .78em; font-weight: 500; }
 
 body[data-battle] {
   --battle-pad-small: clamp(48px, 14.4cqmin, 84px);
@@ -439,8 +442,9 @@ body[data-battle][data-input=touch] #battle-command[data-paused] .command-title 
 body[data-battle][data-input=touch] .command-foot { gap: 4px; margin-top: calc(var(--command-y) + var(--command-half) + 5px); }
 body[data-battle][data-input=touch] .command-foot button { height: 44px; }
 body[data-battle][data-input=touch] .command-foot .command-armory { margin-left: 2px; }
-/* 휴대전화는 표적 단추의 왼쪽 끝에 맞춰 조종 원판과의 사이에 놓는다. 단추가 두 줄이라 상태 글은 멈춘 동안 감춘다. */
+/* 휴대전화는 표적 단추의 왼쪽 끝에 맞춰 조종 원판과의 사이에 놓는다. 단추가 두 줄이라 상태 글은 명령·멈춤 메뉴가 열린 동안 감춘다. */
 body[data-battle][data-device=phone] #battle-command { --command-below: 104px; }
+body[data-battle][data-device=phone][data-commanding] #battle-hud .field-status,
 body[data-battle][data-device=phone] #battle-hud[data-paused] .field-status { visibility: hidden; }
 @container (orientation: landscape) and (height >= 340px) {
   body[data-battle][data-device=phone] .command-foot { left: auto; right: calc(var(--battle-right) + 2.5 * var(--battle-pad-main) + 6px); align-items: flex-end; transform: none; }

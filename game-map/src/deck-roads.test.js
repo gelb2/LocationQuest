@@ -62,7 +62,10 @@ test('두 방향의 경계는 차로 수로 나누고, 도로망의 선 위치�
   assert.equal(parting(-12, 12, [main(4)], [main(4)]), 0);
   assert.equal(parting(-12, 12, [main(0)], [main(0)]), 0);
   assert.equal(parting(-12, 12, [main(4)], [main(2)]), -4);
-  assert.equal(parting(-14, 14, [main(3)], [main(0), link]), 2);
+  // 양쪽에 본선이 있으면 곁에 붙는 연결로는 중앙선을 옮기지 않는다. 연결로만 있는 쪽은 한 차로다.
+  assert.equal(parting(-14, 14, [main(3)], [main(0), link]), 0);
+  assert.equal(parting(-14, 14, [main(3), link], [main(3)]), 0);
+  assert.equal(parting(-14, 14, [main(3)], [link]), -7);
 });
 
 test('이웃 조각이 그리는 차선은 자리만 알고 그리지 않는다', () => {
@@ -117,4 +120,34 @@ test('양화대교와 가양대교의 중앙선은 상판 가운데에 있다', 
     const lanes = deckLanes(tile(id).mobility.bridges.find(item => item.id === deck)), two = lanes.filter(({ oneway }) => !oneway);
     assert.ok(long(two.map(({ path }) => path)) > long(lanes.map(({ path }) => path)) * .8, deck);
   }
+});
+
+test('한남대교의 노란 중앙선은 연결로가 붙는 자리에서도 옆으로 어긋나지 않는다', () => {
+  const rows = JSON.parse(readFileSync(new URL('world-real/deck-roads.json', import.meta.url))), size = 960;
+  // 상판을 따라가는 곧은 축(도시 격자 좌표). 연결로 둘이 붙는 370m 구간이다.
+  const from = [-9145, 3444], to = [-8938, 3755], long = Math.hypot(to[0] - from[0], to[1] - from[1]), d = [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
+  const yellow = Object.entries(rows).flatMap(([id, tile]) => {
+    const [east, south] = id.split('_').map(Number), ox = (east + .5) * size, oz = (south + .5) * size;
+    return (tile.marks?.['bridges/614:0'] ?? []).filter(([, kind]) => kind < 2).map(([width, kind, ...at]) => {
+      const path = Array.from({ length: at.length / 2 }, (_, i) => [ox + at[i * 2] / 10, oz + at[i * 2 + 1] / 10]);
+      // 한 방향 차도의 노란 선은 왼쪽 끝에 있다(world-real/roads.js).
+      const shift = kind === 1 ? .32 - width / 20 : 0;
+      return path.map(([x, z], i) => { const [ax, az] = path[Math.max(0, i - 1)], [bx, bz] = path[Math.min(path.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az) || 1; return [x - (bz - az) / l * shift, z + (bx - ax) / l * shift]; });
+    });
+  });
+  const offsets = [];
+  for (let along = 0; along <= long; along += 5) {
+    const c = [from[0] + d[0] * along, from[1] + d[1] * along], found = [];
+    for (const path of yellow) for (let i = 1; i < path.length; i++) {
+      const [a, b] = [path[i - 1], path[i]], u = (a[0] - c[0]) * d[0] + (a[1] - c[1]) * d[1], v = (b[0] - c[0]) * d[0] + (b[1] - c[1]) * d[1];
+      if (u > 0 === v > 0) continue;
+      const t = u / (u - v), s = -(a[0] + (b[0] - a[0]) * t - c[0]) * d[1] + (a[1] + (b[1] - a[1]) * t - c[1]) * d[0];
+      if (Math.abs(s) < 15) found.push(s);
+    }
+    if (!found.length) continue; // 줄기와 줄기 사이의 짧은 끊김
+    offsets.push((Math.min(...found) + Math.max(...found)) / 2);
+    assert.ok(Math.max(...found) - Math.min(...found) < 2.5, `${along}m: 두 줄이 ${(Math.max(...found) - Math.min(...found)).toFixed(1)}m 벌어졌다`);
+  }
+  assert.ok(offsets.length > long / 5 * .9, `중앙선을 잰 자리 ${offsets.length}곳`);
+  offsets.forEach((s, i) => assert.ok(!i || Math.abs(s - offsets[i - 1]) < 1.5, `${i * 5}m: 중앙선이 ${(s - offsets[i - 1]).toFixed(1)}m 옮겨 간다`));
 });

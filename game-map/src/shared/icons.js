@@ -59,7 +59,7 @@ export const ownIcon = name => `<svg class="line-icon" viewBox="0 0 24 24" aria-
 
 const options = {
   '목적지': 'goal', '사격': 'main', '조종': 'drive', '시점': 'view',
-  '전부': 'all', '양용': 'all', '지상': 'ground', '공중': 'air', '무기별': 'weapons',
+  '전부': 'all', '양용': 'all', '지상': 'ground', '공중': 'air', '포탑별': 'weapons',
   '자동': 'auto', '직접': 'manual', '도시 복구': 'rebuild', '열람 기록': 'records',
   '초고도': 'high', '전면': 'front', '포수': 'gunner',
   '짧은 길': 'route', '중간 길': 'route', '긴 길': 'route', '큰 지도': 'map',

@@ -19,7 +19,7 @@ export const ui = {
   '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
   '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '음악 플레이어': 'Music player', '소리': 'Sound',
-  '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '무기별': 'By weapon', '양용': 'Both',
+  '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '포탑별': 'By turret', '양용': 'Both',
   '조종': 'Control', '직접': 'Manual', '자동': 'Auto', '도시 복구': 'Rebuild city', 'FPS 표시': 'FPS display', '켬': 'On', '끔': 'Off', '도구': 'Tools', '열람 기록': 'Records', '새 문건 갱신 - 열람기록 확인 요망': 'New documents filed - check the Records', '시점': 'Camera', '초고도': 'High', '전면': 'Front', '포수': 'Gunner',
   '3연장 주포': 'Triple main gun', '미사일포드': 'Missile pod', '카쉬탄 CIWS': 'Kashtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Heavy machine gun', '유탄발사기': 'Grenade launcher', '화염방사기': 'Flamethrower',
   '도시 지도': 'City map', '경로': 'Route', '경유지 지우기': 'Clear stops', '출발': 'Go', '{N}곳': '{N} stops', '1곳': '1 stop', '서울 탐색': 'Explore Seoul', '새벽': 'Dawn', '아침': 'Morning', '낮': 'Midday', '오후': 'Afternoon', '저녁': 'Evening', '밤': 'Night', '1분/초': '1 min/s', '10분/초': '10 min/s', '1시간/초': '1 h/s', '4시간/초': '4 h/s', '시각': 'Time', '지도의 시각': 'Time on the map', '시간이 흐르는 속도': 'Speed of time', '시간 흐르게 하기': 'Run the clock', '해 뜨는 시각 {RISE} · 해 지는 시각 {SET}': 'Sunrise {RISE} · Sunset {SET}', '경유지': 'Waypoint', '출발점': 'Start', '지금 자리': 'Current position',

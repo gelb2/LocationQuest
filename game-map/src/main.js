@@ -2,6 +2,7 @@
 import { arrived, expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { openLanguage, say } from './shared/copy/index.js';
+import { openEvents } from './shared/seoul-events.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './battle/on-page/kept.js';
 import { oneMode } from './mapped/one-mode.js';
@@ -29,6 +30,8 @@ if (boot) {
   configuration.set('city', 'seoul');
   configuration.set('region', 'yongsan');
   configuration.set('view', '3d');
+  // 행사 파일은 지도와 나란히 받는다. 막이 걷힌 뒤에는 받지 않는다.
+  boot.events = openEvents(true);
 } else if (document.body.hasAttribute('data-boot')) {
   keepLoadingScreen();
   delete document.body.dataset.boot;

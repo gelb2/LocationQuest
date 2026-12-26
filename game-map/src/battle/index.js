@@ -207,7 +207,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 같은 부포를 더 끼우면 합치고 전투 층에 올린다. 무장고가 열려 있거나 로딩 중에만 불린다.
   late.moduleMade = mod => { if (!apart) fuseModule(mod); layer(mod); };
   lifetime.defer(() => { late.moduleMade = undefined; });
-  const equip = (loadout = armory.record.loadout) => { applyLoadout(loadout); panel.applyTargetModes(armory.record.roe); };
+  const equip = (loadout = armory.record.loadout) => { applyLoadout(loadout); panel.applyTargetModes(armory.record.roe, loadout); };
   equip();
   late.roeChanged = armory.setRoes;
   // 시험실을 닫을 때 저장한 장착을 다시 끼운다(game-mode/src/ui/lab.js).

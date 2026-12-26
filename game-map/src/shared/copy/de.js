@@ -19,7 +19,7 @@ export const ui = {
   '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
   '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '음악 플레이어': 'Musikplayer', '소리': 'Ton',
-  '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '무기별': 'Je Waffe', '양용': 'Beide',
+  '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '포탑별': 'Je Turm', '양용': 'Beide',
   '조종': 'Steuerung', '직접': 'Manuell', '자동': 'Automatik', '도시 복구': 'Stadt reparieren', 'FPS 표시': 'FPS', '켬': 'An', '끔': 'Aus', '도구': 'Werkzeuge', '열람 기록': 'Archiv', '새 문건 갱신 - 열람기록 확인 요망': 'Neue Dokumente eingegangen - Archiv prüfen', '시점': 'Kamera', '초고도': 'Hoch', '전면': 'Front', '포수': 'Richtschütze',
   '3연장 주포': 'Drillingsgeschütz', '미사일포드': 'Raketenbehälter', '카쉬탄 CIWS': 'Kaschtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Schweres MG', '유탄발사기': 'Granatwerfer', '화염방사기': 'Flammenwerfer',
   '도시 지도': 'Stadtkarte', '경로': 'Route', '경유지 지우기': 'Stopps löschen', '출발': 'Los', '{N}곳': '{N} Orte', '1곳': '1 Ort', '서울 탐색': 'Seoul erkunden', '새벽': 'Früh', '아침': 'Morgen', '낮': 'Mittag', '오후': 'Nachmittag', '저녁': 'Abend', '밤': 'Nacht', '1분/초': '1 Min/s', '10분/초': '10 Min/s', '1시간/초': '1 Std/s', '4시간/초': '4 Std/s', '시각': 'Uhrzeit', '지도의 시각': 'Uhrzeit auf der Karte', '시간이 흐르는 속도': 'Zeittempo', '시간 흐르게 하기': 'Zeit laufen lassen', '해 뜨는 시각 {RISE} · 해 지는 시각 {SET}': 'Sonnenaufgang {RISE} · Sonnenuntergang {SET}', '경유지': 'Wegpunkt', '출발점': 'Startpunkt', '지금 자리': 'Aktuelle Position',
