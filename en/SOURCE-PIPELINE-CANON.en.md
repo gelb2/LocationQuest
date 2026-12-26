@@ -369,6 +369,23 @@ Places missing from the tourism data, and fields it leaves empty, are filled fro
 - **Wording.** Hours, closing days and admission are written from set phrases in four languages. A closing day that cannot be fully read appears only in Korean, on the Korean page and the map. Notices such as "hours may change" are removed from the tourism hours.
 - **Admission.** A price of 0 in the source covers both free museums and those whose price varies by exhibition. Only prices above 0 and places that say they are free are shown.
 
+### Events from the Korea Heritage Service and the standard data
+
+These add events missing from the district and city data. They are received with the daily collection. [Heritage code](../src/features/manage-sources/districts/heritage.mjs) · [Standard data code](../src/features/manage-sources/districts/standard.mjs) · [Test](../src/features/manage-sources/districts/heritage.test.mjs)
+
+| Source | Terms | What is received |
+| --- | --- | --- |
+| [Korea Heritage Service event list](https://www.khs.go.kr/html/HtmlPage.do?pg=/publicinfo/pbinfo3_0202.jsp&mn=NS_04_04_03#eventApi) | Facts only | Seoul rows for this month and the next: heritage nights, and activities and tours at old houses and historic sites |
+| data.go.kr `15013104`, national standard data on festivals | No restriction | Seoul rows |
+| data.go.kr `15013106`, national standard data on performances and events | No restriction | Seoul rows |
+
+- **Not kept.** Contacts and descriptions in the heritage list and phone numbers in the standard data are not stored.
+- **Dates in the heritage list.** The source has one row per open day. The nearest day from today and the days that follow it without a gap become one event. Heritage nights are posted again when their dates change, so the latest row is used.
+- **Audience.** Only events open to anyone, the general public, adults or foreign visitors are listed. Events for schools or residents and guide training are left out.
+- **Rows without real open days.** In the standard data, a row that is not an exhibition but spans more than 45 days describes a season's programme and is left out. When a district gives the same time in nearly every row, that time is not used.
+- **When dates differ.** Many of these rows were filed up to a year ahead. If the district or city data has the same event within two months, its dates are used.
+- **An empty list.** The heritage list is empty in winter. That is not treated as a failure.
+
 ### Translating district news
 
 Event names and venues are translated into English, Japanese and German, and the hours, closing days and directions of places from English into German, and the names of museums and markets that have no foreign name into all three ([code](../src/features/manage-sources/districts/tongues.mjs)). An LLM is used for nothing else.
@@ -377,6 +394,7 @@ Event names and venues are translated into English, Japanese and German, and the
 - A translated text is remembered by the hash of its original and never asked again.
 - A language's text is discarded when it has a number the original lacks, misses a number of three or more digits, keeps Korean letters, or is too long. After three discards the original stays.
 - When the limit is reached or the sign-in has expired, the original is shown and the text is translated the next day. [Test](../src/features/manage-sources/districts/daily.test.mjs)
+- Names of traditional markets are written by sound, not by meaning, followed by `Market`, `市場` or `Markt` (`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). Any other form is discarded and asked again.
 - An English or Japanese name set by the organiser is used as it is.
 - Pages show the Korean original under a foreign name and say at the bottom that names without an official translation are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
 

@@ -16,7 +16,7 @@ const hostOf = address => new URL(address).host.replace(/^www\./u, '');
 const own = (source, address) => !(source.address && !source.address.includes('{id}')) && hostOf(address) === hostOf(source.list);
 
 /**
- * 실행 하나를 끝까지 돈다. `feeds`는 한 번에 통째로 받는 표({ id, name, list, read(page), save(rows) })다.
+ * 실행 하나를 끝까지 돈다. `feeds`는 한 번에 통째로 받는 표({ id, name, list, read(page), save(rows), empty })다. 철마다 비는 표는 `empty`다.
  * 돌고 있는 실행이 있으면 `busy`, 오늘 것이 이미 온전하면 `done`을 준다.
  */
 export async function collect(store, { key, day, trigger, sources, feeds = [], visit = reader, sleep = nap, tell = () => {}, stop = () => false }) {
@@ -73,7 +73,7 @@ export async function collect(store, { key, day, trigger, sources, feeds = [], v
   });
   async function fetchFeed(source, visitor) {
     try {
-      const rows = await source.read(visitor.page), why = anomaly({ before: store.note('feed:' + source.id)?.count ?? null, count: rows.length });
+      const rows = await source.read(visitor.page), why = anomaly({ before: source.empty ? null : store.note('feed:' + source.id)?.count ?? null, count: rows.length, empty: source.empty });
       if (why) return { outcome: 'parse_error', failed: why, transient: false };
       await source.save(rows);
       return { rows };

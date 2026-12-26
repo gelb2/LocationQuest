@@ -2,6 +2,7 @@
 // 공공데이터포털 전국 표준데이터를 화면의 내려받기 단추와 같은 요청으로 받아, 관광 자료에 없는 박물관과 전통시장을 더한다.
 import { createHash } from 'node:crypto';
 import { bare } from './addresses.mjs';
+import { kindOf, titleOf } from './facts.mjs';
 import { closedOf, hoursSaid } from './opening.mjs';
 import { spotOf } from './seoul-open.mjs';
 import config from './sources.json' with { type: 'json' };
@@ -66,6 +67,30 @@ export function hallsOf(rows, day) {
 }
 /** 전통시장(15012894). 여는 시각은 원본에 없다. */
 export const marketsOf = rows => rows.filter(row => row.시장명).map(row => placeOf(row, row.시장명, 'market', 'data.go.kr/15012894')).filter(Boolean);
+
+/** 서울의 기관이 다른 도시에서 여는 행사의 자리. 예음헌은 남원에 있다. */
+const elsewhere = /남원|진도|예음헌|^(?:부산|대구|대전|인천|울산|세종|제주|전주|경주|강릉)/u;
+const guOf = row => districts.get(/\s([가-힣]+구)(?=\s|$)/u.exec(row.소재지도로명주소 ?? row.소재지지번주소 ?? '')?.[1]);
+/** 거의 모든 행에 같은 시각을 적은 구. 빈칸을 채운 값이라 쓰지 않는다. */
+const filled = rows => new Set([...Map.groupBy(rows, guOf)].filter(([, list]) => list.length >= 5 && Math.max(...[...Map.groupBy(list, row => row.행사시작시각 + row.행사종료시각).values()].map(({ length }) => length)) / list.length >= 0.8).map(([district]) => district));
+/**
+ * 문화축제(15013104)와 공연행사(15013106)를 행사 모양으로 바꾼다.
+ * 전시가 아닌데 45일 넘게 적힌 행은 한 철의 사업을 통째로 적은 것이라 여는 날을 알 수 없어 싣지 않는다.
+ */
+export function showsOf(id, rows, day, drop = () => {}) {
+  const same = filled(rows), found = [], festival = id === '15013104', page = `https://www.data.go.kr/data/${id}/standard.do`;
+  for (const row of rows) {
+    const [start, end] = festival ? [row.축제시작일자, row.축제종료일자] : [row.행사시작일자, row.행사종료일자], title = titleOf((festival ? row.축제명 : row.행사명) ?? ''), place = (festival ? row.개최장소 : row.장소)?.replace(/\s+/gu, ' ').trim() || undefined, district = guOf(row);
+    if (!title || !district || !/^\d{4}-\d\d-\d\d$/u.test(start) || !(end >= start) || end < day) continue;
+    const read = kindOf(title, festival ? 'festival' : 'event'), kind = read && /특별전|기획전/u.test(title) ? 'exhibition' : read;
+    if (elsewhere.test(place ?? '')) { drop('표준데이터: 서울 밖'); continue; }
+    if (!kind) { drop('표준데이터: 방문객이 갈 행사가 아님'); continue; }
+    if (Date.parse(end) - Date.parse(start) > (kind === 'exhibition' ? 300 : 45) * 86_400_000) { drop('표준데이터: 여는 날을 모름'); continue; }
+    const [open, close] = [clock(row.행사시작시각), clock(row.행사종료시각)], external = createHash('sha256').update([district, title, start].join('/')).digest('hex').slice(0, 10);
+    found.push({ id: `std-${external}`, refs: [{ source: 'std-' + id, external }], district, title, kind, start, end, place, at: spotOf(row.위도, row.경도), free: /^무료/u.test(row.요금정보 ?? '') ? true : /^유료/u.test(row.요금정보 ?? '') ? false : undefined, hours: !same.has(district) && open && close && open < close ? `${open}~${close}` : undefined, address: homepage(row.홈페이지주소) ?? page, by: '전국 문화축제·공연행사 표준데이터', weak: true });
+  }
+  return found;
+}
 
 /** 관광 자료에 없는 곳만 더한다. 이미 있는 곳은 빈칸만 채운다. 표준데이터끼리 겹치면 기준일이 새 것을 쓴다. */
 export function withStandard(places, more) {

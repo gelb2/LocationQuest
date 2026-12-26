@@ -27,3 +27,8 @@ test('이미 옮긴 글은 다시 묻지 않고, 틀린 답은 남기지 않으�
   const down = await translate(['새 전시'], ['en', 'de'], memory, { askApp: async () => { throw new Error('꺼짐'); } });
   assert.deepEqual([down.failed, down.left], [1, 1]);
 });
+
+test('전통시장 이름은 소리대로 적고 시장이라는 말을 붙인 꼴만 받는다', () => {
+  assert.deepEqual([wrong('망원시장', 'Mangwon Market', 'en'), wrong('망원시장', '望遠市場', 'ja'), wrong('망원시장', 'Mangwon-Markt', 'de'), wrong('대림시장 감자국거리', 'Daerim Gamjaguk Street', 'en')], ['', '', '', '']);
+  assert.equal(wrong('목동깨비시장 (목3동시장)', 'Goblin Bazaar (Mok 3-dong)', 'en'), '시장 이름의 꼴이 다름');
+});
