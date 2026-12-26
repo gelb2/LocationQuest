@@ -105,3 +105,43 @@ Photos and reading: [Seoul Love magazine, Seoul Metropolitan Government](https:/
 Faces without a photo: The back of the ambulatory (walls and buttresses only, with no windows or doors), and the east side (set out like the west side)
 
 Photos and reading: [Seoul Shinmun 2006-04-03](https://m.seoul.co.kr/news/life/2006/04/03/20060403018001), [Front photo](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_facade_2024-03-18.jpg), [Southwest photo](https://commons.wikimedia.org/wiki/File:Myeongdongchurch2025.jpg), [Side photo](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Main_Entrance_Door_to_Myeongdong_Cathedral.jpg), [Brick detail photo](https://commons.wikimedia.org/wiki/File:External_Detail_on_the_Myeongdong_Cathedral.jpg)
+
+## Yoido Full Gospel Church
+
+The main hall of [Yoido Full Gospel Church](../../../game-map/src/world-real/factory/models/sights/yeouido-church.js) (1973) is a red brick church with a round worship hall inside a ring-shaped building. A shallow pale green dome covers the hall. A square front tower and a wide staircase face west-northwest. The dome carries no cross. One cross stands on the front tower and one hangs between two pillars in the forecourt.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | Worship hall 58.8m across. The outer radius of the ring building is 49.3m on the southwest, 48.8m on the north and 35.2m on the northeast. The hall wall is exposed on the southeast | Red brick | Building outline, aerial photo |
+| Heights | Ring building parapet 32.85m, dome edge 28.75m, dome top 32.3m, front tower 36.5m, cross tip 46.4m | White coping | Camera solved from the night photo, photos from across the river |
+| Dome roof | 52.4m across, radial seams, a round vent at the top | Pale green metal | Aerial photo |
+| Tall windows | Eight bays on the southwest and three on the north. Each is 6.5m wide from 7.8 to 26.8m, with a dark floor band at 14.2 to 15.8m and a small white square panel in the middle | Dark glass, brick piers | Night photo, photos from across the river |
+| Front tower | 19.3m wide and 14.8m deep. The 17.4×13.5m display recess is 2m deep. Doors at 7.4 to 11.7m | Red brick, light grey panel | Night photo, photos from across the river |
+| Slots beside the tower | Twelve white slabs stacked every 1.78m (8.0 to 28.8m) | White concrete | Night photo, photos from across the river |
+| Staircase | 18m wide, rising 7.4m, with two rails | Grey stone | Forecourt photo, aerial photo |
+| Tower lettering | 여의도 순복음 교회, 18.3m wide. The middle three letters are 2.4m tall and the others about 1.5m. The English line below them is left out because its spelling could not be read | White raised letters | Night photo |
+| Forecourt cross tower | 51.5m in front of the tower. 10.4m wide outside, bends at 33.8m, tips at 38.4m. Steel cross from 15.5 to 30.8m with its arms at 27.1m | White concrete, silver steel | Forecourt photo, photos from across the river |
+
+Faces without a photo: The southeast wall of the hall and the northeast wall of the ring (plain brick without windows), and the north side of the ground floor (hidden by trees, no windows)
+
+Photos and reading: [Front at night](https://commons.wikimedia.org/wiki/File:20161204_%EC%97%AC%EC%9D%98%EB%8F%84%EC%88%9C%EB%B3%B5%EC%9D%8C%EA%B5%90%ED%9A%8C.jpg), [Forecourt photo](https://commons.wikimedia.org/wiki/File:Yoido_Full_Gospel_Church_Outdoor_Cross.JPG), [Across the river, 2024](https://commons.wikimedia.org/wiki/File:Yeouido_view_20240528.jpg), [From Dangsan railway bridge](https://commons.wikimedia.org/wiki/File:%EB%8B%B9%EC%82%B0%EC%B2%A0%EA%B5%90%EC%97%90%EC%84%9C_%EC%B4%AC%EC%98%81%ED%95%9C_%EC%97%AC%EC%9D%98%EB%8F%84.jpg)
+
+## Seoul Anglican Cathedral
+
+[Seoul Anglican Cathedral](../../../game-map/src/world-real/factory/models/sights/anglican.js) is a Romanesque church designed by Arthur Dixon. Part of it was built in 1926 and the rest was finished in 1996. A square tower stands over the crossing of its cruciform plan. The walls are granite and the arches are filled with red brick. The main roofs have orange tiles, and the turrets and apses have black tiles.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | 63m long, 42m across the transepts. Nave and aisles of five bays, a semicircular baptistery on the west, a polygonal sanctuary on the east | Granite | Building outline, Seoul Shinmun |
+| Crossing tower | 8.2m wide. String course at 15.2m, eaves at 19.35m, apex at 23m, cross tip at 25.2m. Two paired bell arches and two lower windows on each side | Granite, brick arches, orange tiles | Cameras solved from the northwest and southwest photos |
+| Nave | Eaves at 10.6m, ridge at 13.95m. Seven upper windows with brick panels between them, corbels under the eaves | Granite, red brick | Northwest and southwest photos |
+| Aisles | Eaves at 4.9m. Five round arches filled with brick, each with a pair of windows | Granite, red brick | Southwest photo |
+| West front | Gable at 14.75m, a round window, three paired windows, two turrets (eaves at 13.25m), six brick arches around the baptistery | Granite, black tiles | Northwest and southwest photos |
+| Two gabled blocks on the west | Ridge at 10.5m. The south block has three windows, an arched door, a crucifix and its small wooden roof | Granite, black gutters | Southwest photo |
+| Transepts | Eaves at 9.1m, ridge at 12.25m. Two turrets (eaves at 11.25m) and a round window at each end, a gabled porch on the west side | Red brick upper wall, granite | Northwest and southwest photos |
+| East end | Nine arched windows on the three faces of the sanctuary, a gable with a stone cross, two turrets (eaves at 10.4m), semicircular side apses | Granite, black tiles | East photo |
+| Crosses | An iron cross on the crossing tower, a stone cross on the east gable, a crucifix over the south door | Iron, stone, wood | Three photos |
+
+Faces without a photo: The door of the northwest gabled block (windows only, no door) and the lower walls at the transept ends (hidden by trees, brick arches only)
+
+Photos and reading: [Seoul Shinmun 2006-04-17](https://m.seoul.co.kr/news/life/2006/04/17/20060417018001), [Northwest photo](https://commons.wikimedia.org/wiki/File:KSH_Jeongdong_%2884%29.JPG), [Southwest photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%283%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%281%29.jpg), [Transept photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%282%29.jpg)
