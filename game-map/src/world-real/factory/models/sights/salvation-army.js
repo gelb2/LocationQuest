@@ -66,7 +66,7 @@ export function salvationArmyHall(lib, options) {
     turned(m, c, fine ? [[.46, .82], [.49, .89], [.46, .97], [.4, 1], [.38, 1.05], [.365, 3], [.285, 7.22], [.325, 7.25], [.325, 7.33], [.285, 7.36], [.285, 7.62], [.31, 7.66], [.44, 7.93]] : [[.42, .82], [.38, 1.05], [.285, 7.4], [.44, 7.93]], n, stone, { eaves: null, smooth: true });
     if (fine) m.box(x - .47, x + .47, 7.93, 8.02, c[1] - .47, c[1] + .47, stone, 'fblru', none); m.box(x - .52, x + .52, fine ? 8.02 : 7.93, 8.22, c[1] - .52, c[1] + .52, stone, fine ? 'fblru' : 'fblr', none);
   }
-  m.box(-4.86, 4.86, 8.22, 9.36, wall, beam, stone, 'flr', none); m.poly([[-4.86, 8.22, wall], [4.86, 8.22, wall], [4.86, 8.22, beam], [-4.86, 8.22, beam]], white, [0, -1, 0]);
+  m.box(-4.86, 4.86, 8.22, 9.36, wall, beam, stone, 'flr', none); m.poly([[-4.86, 8.22, wall], [4.86, 8.22, wall], [4.86, 8.22, beam], [-4.86, 8.22, beam]], m.finish('stucco', '#fff8e4', .2, .3), [0, -1, 0]);
   if (fine) for (const [f, a, b] of [[P, -4.86, 4.86], ...S.map(s => [face(s * 4.86, (wall + beam) / 2, s, 0), -.9, .9])]) { for (const y of [8.64, 8.98]) bar(f, a, b, y - .008, y + .008, .008, joint); for (let i = 0; i < 2; i++) for (let u = a + (i ? .4 : .8); u < b - .2; u += .81) bar(f, u - .008, u + .008, 8.64 + i * .34, 8.98 + i * .34, .008, joint); }
   pediment(P, 4.86, 9.6, 12.3, -(beam - 2.2)); slab(P, -1.01, 1.01, 10.04, 11.02, -.05, .07, pale);
   if (fine) { write(P, '校學官士軍世救', 10.46, .235, .08, 1.9); write(P, '1928', 10.16, .2, .08, .56); m.bar(P, 0, 14.95, -.2, [.07, 4.6, .07], '#565a5a', { rough: .4, metal: .6 }); }
