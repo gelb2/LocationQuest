@@ -115,7 +115,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   });
   const shots = guns.prepareProjectiles();
   lifetime.defer(shots.dispose);
-  stockPieces();
+  stockPieces(renderer.getContext());
   const prepared = await assets;
   signal?.throwIfAborted();
   const { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike } = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position });

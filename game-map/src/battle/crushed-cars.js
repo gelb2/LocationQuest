@@ -9,11 +9,18 @@ import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { carMaterial, carModel } from '../world-real/car-model.js';
 import { paints } from '../world-real/parked-cars.js';
+import { dropVertices } from '../webgl-resources.js';
 import { partsMaterial } from '../world-real/parts.js';
 import { carKinds, coachTones, crushedCoach, unpackCar } from './arrival-cars.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { crumple, wayOf, ways } from './flat-car.js';
 
 const zero = [0, 0], burnt = [.028, .026, .025];
+/** 작업자가 넘긴 버퍼는 GPU 에 올린 뒤 버퍼 풀로 돌아온다. */
+function received(shape) {
+  for (const [, array] of shape) mapBuffers.adopt(array.buffer);
+  return unpackCar(shape);
+}
 
 /** `cars` 는 작업자가 미리 구긴 차체다. 없으면 여기서 구긴다. */
 export function crushedCars(shelf, mats, cars) {
@@ -29,13 +36,15 @@ export function crushedCars(shelf, mats, cars) {
     shelf.own(worn);
     for (const [n, kind] of carKinds.entries()) ways.forEach((way, i) => {
       const shape = cars?.[n]?.[i];
-      const geometry = shape ? unpackCar(shape) : crumple(shelf.model('moving ' + kind).geometry, way, { seed: n * 5 + i + 1 });
-      stock('flat ' + kind + ' ' + i, geometry, worn, 24, true);
+      const geometry = shape ? received(shape) : crumple(shelf.model('moving ' + kind).geometry, way, { seed: n * 5 + i + 1 });
+      stock('flat ' + kind + ' ' + i, dropVertices(geometry), worn, 24, true);
     });
     for (const [n, tone] of coachTones.entries()) {
-      const shapes = cars?.[carKinds.length + n]?.map(unpackCar) ?? crushedCoach(tone);
-      shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, shape, coachMaterial, 2, false));
+      const shapes = cars?.[carKinds.length + n]?.map(received) ?? crushedCoach(tone);
+      shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, dropVertices(shape), coachMaterial, 2, false));
     }
+    // 돌려주는 함수들이 이 함수의 변수를 함께 붙잡는다. 비우지 않으면 GPU 에 올린 뒤에도 차체 17.6MB가 남는다.
+    cars = undefined;
   }
   /** 차 한 대가 선 자리와 기울기. */
   const poseOf = car => matrix.compose(tip.set(car.x, car.y, car.z), turn.setFromEuler(lean.set(0, car.yaw, car.pitch, 'YZX')), scale).elements;
