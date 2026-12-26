@@ -17,3 +17,22 @@ export const bars = (across, down, hue, thick = .022) => ({ quad }, m, f, x0, x1
   for (let i = 1; i <= across; i++) { const u = x0 + (x1 - x0) * i / (across + 1); line(u - thick / 2, u + thick / 2, y0, y1); }
   for (let i = 1; i <= down; i++) { const y = y0 + (y1 - y0) * i / (down + 1); line(x0, x1, y - thick / 2, y + thick / 2); }
 };
+
+/** 벽 한 장을 채운 신장상의 어림: 투구 쓴 얼굴, 갑옷과 치마, 휘날리는 띠. hues = [옷, 갑옷, 살빛, 띠] */
+export const guardian = ([robe, armor, skin, sash]) => ({ quad }, m, f, x0, x1, y0, y1, w, seed) => {
+  const p = on(m, f, x0, x1, y0, y1, w), lean = (Math.abs(seed) % 3 - 1) * .06, slab = (a, b, c, d, y, h, hue, k) => quad(p(a, y, k), p(b, y, k), p(d, h, k), p(c, h, k), hue, paint);
+  slab(.3, .42, .36, .48, .04, .3, '#33312f', .004); slab(.56, .7, .52, .64, .04, .3, '#33312f', .004); slab(.24, .76, .36, .64, .16, .5, robe, .006); slab(.36, .64, .3 + lean, .7 + lean, .42, .74, armor, .008);
+  slab(.4 + lean, .6 + lean, .42 + lean, .58 + lean, .75, .88, skin, .01); slab(.38 + lean, .62 + lean, .46 + lean, .54 + lean, .87, .97, '#8a5a35', .012); slab(.44, .56, .46, .54, .1, .44, sash, .012);
+  for (const k of [-1, 1]) { const u = q => .5 + lean / 2 + k * q; for (const [a, b, c, d] of [[.2, .7, .36, .84], [.36, .84, .42, .6], [.42, .6, .3, .4], [.3, .4, .42, .16]]) quad(p(u(a), b, .01), p(u(a + .05), b, .01), p(u(c + .05), d, .01), p(u(c), d, .01), sash, paint); slab(u(.16) - .04, u(.16) + .04, u(.26) - .04, u(.26) + .04, .66, .52, robe, .01); }
+};
+
+/** 청록 문 아래 판의 연꽃: 잎 한 장과 분홍 꽃. */
+export const lotusLeaf = ({ quad }, m, f, x0, x1, y0, y1, w) => {
+  const p = on(m, f, x0, x1, y0, y1, w); quad(p(.45, .3), p(.7, .2), p(.86, .55), p(.55, .8), '#4f8f62', paint); quad(p(.16, .42), p(.32, .26), p(.5, .46), p(.32, .66), '#d99a94', paint); quad(p(.3, .1), p(.34, .1), p(.36, .3), p(.32, .3), '#4f8f62', paint);
+};
+
+/** 비스듬히 엇갈린 살 위에 꽃을 얹은 꽃살. */
+export const flowers = (bar, hues) => ({ quad }, m, f, x0, x1, y0, y1, w) => {
+  const gap = .2, W = x1 - x0, H = y1 - y0, t = .016; for (const k of [1, -1]) for (let s = gap / 2; s < W + H; s += gap) { const a = s < H ? [0, s] : [s - H, H], b = s < W ? [s, 0] : [W, s - W], p = ([x, y], d) => m.on(f, k > 0 ? x0 + x : x1 - x, y0 + y + d, w); quad(p(a, -t), p(b, -t), p(b, t), p(a, t), bar, paint); }
+  let n = 0; const g = .055; for (let y = gap, r = 0; y < H - .05; y += gap, r++) for (let x = r % 2 ? gap / 2 : gap; x < W - .04; x += gap) { const p = (a, b) => m.on(f, x0 + x + a, y0 + y + b, w + .012); quad(p(-g, 0), p(0, -g), p(g, 0), p(0, g), hues[n++ % hues.length], paint); }
+};

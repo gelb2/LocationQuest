@@ -7,7 +7,7 @@ import { bars, scripture } from './temple-paint.js';
 
 const none = { eaves: null };
 /** 화계사 단청: 녹이 앉은 듯한 뇌록에 살구색과 붉은색을 섞고, 문짝은 밝은 청록이다. */
-const hwagye = { post: '#6b2b27', board: '#6b2d29', green: '#4f7d62', beam: '#7d7156', red: '#80543f', arm: '#5f8f78', rafter: '#5f8a5c', rafterEnd: '#c9836a', eave: '#6e4a3a', soffit: '#4d6a4e', panel: '#5c6f55', door: '#26907c', lattice: '#3a9c89', paper: '#c6ccc1', transom: '#2f3179', transomBar: '#3d4390', white: '#c4bfa6', yellow: '#b8914d', inlay: '#5a4a8c' };
+const hwagye = { post: '#6b2b27', board: '#6b2d29', green: '#4f7d62', beam: '#7d7156', red: '#80543f', arm: '#5f8f78', rafter: '#5f8a5c', rafterEnd: '#c9836a', eave: '#6e4a3a', soffit: '#4d6a4e', panel: '#5c6f55', door: '#26907c', lattice: '#3a9c89', paper: '#c6ccc1', transom: '#2f3179', transomBar: '#3d4390', white: '#c4bfa6', yellow: '#b8914d', inlay: '#5a4a8c', purlin: '#6b7a58' };
 const lotus = [[.14, '#2f9a83'], [.05, '#c9774a']], wood = '#b56b43', teal = '#25a08a';
 const mural = { frame: '#3f55bd', mark: scripture(['#3f7a68', '#5b8f7c', '#4e7d5b', '#8a4f33', '#e0b98a', '#3a5fb0']), hue: '#7fa99d' };
 /** 노란 널벽 위에 파란 테의 벽화를 건 칸. */
@@ -29,7 +29,7 @@ export function hwagyesaDaeungjeon(lib, options) {
   hall(m, {
     front: [2.92, 2.88, 2.92], side: [1.94, 3.02, 1.94], base: { h: .3, sink, low: 3.2, out: [2.35, 3, 1.6, 3], color: '#b9b6ab', cap: '#c9c6bb', stairs: [{ at: 0, u: 0, width: 14.4, deep: .3 }] },
     post: { tall: 2.15, r: .19, stone: .14, crown: lotus, verse: [.14, 2], verseColor: '#dcdcd4' }, tie: .52, bracket: { steps: 3, step: .27, rise: .27, between: [2, 2], arm: [.24, .34], tongue: .07, motif: ['#a85a3c', '#d9a640'] },
-    roof: { kind: 'paljak', out: 1.78, rise: 2.72, drop: .12, ridge: 3.24, hip: .4, curl: .72, crestTall: .4, saddle: .2, slim: .85, rafter: .36, tile: '#7d8084', crest: '#4d5256', gable: { color: '#6b2a26' }, lap: .55 },
+    roof: { kind: 'paljak', out: 1.78, rise: 2.72, drop: .12, belly: true, ridge: 3.24, hip: .4, curl: .72, crestTall: .4, saddle: .2, slim: .85, rafter: .36, tile: '#7d8084', crest: '#4d5256', gable: { color: '#6b2a26' }, lap: .55 },
     doors: [front, [plain, plain, { type: 'grid', leaves: 2 }], plain, [side, side, side]],
     sign: { text: '殿雄大', y: 3.33, w: .8, width: 1.4, height: .48, lean: .25, size: .42, pitch: .12, thick: .16, edge: .07, frame: '#8a4a38', board: '#17171a', ink: '#eab42c' },
     color: hwagye,
@@ -45,7 +45,7 @@ export function hwagyesaMyeongbujeon(lib, options) {
   hall(m, {
     front: [2.47, 3.02, 2.47], side: [3.1, 3.1], base: { h: .3, low: 2.6, out: [1.2, .8, .6, .8], color: '#a9a69b', cap: '#c1beb2' },
     post: { tall: 2.7, r: .17, stone: .16, crown: [[.3, '#3a5a86'], [.05, '#a5563f']], verse: [.42, 2.12], verseColor: '#dcdcd4' }, tie: .3, bracket: { steps: 0, step: .3, rise: .2 },
-    roof: { kind: 'matbae', out: 1.32, over: .93, rise: 1.62, drop: .32, curl: .22, crestTall: .34, saddle: .2, slim: .8, rafter: .34, tile: '#85888b', crest: '#4d5256', gable: { color: '#6b2a26' } },
+    roof: { kind: 'matbae', out: 1.32, over: .93, rise: 1.62, drop: .32, belly: true, curl: .22, crestTall: .34, saddle: .2, slim: .8, rafter: .34, tile: '#85888b', crest: '#4d5256', gable: { color: '#6b2a26' } },
     doors: [{ type: 'grid', leaves: 4, over: .52 }, wall, plain, plain],
     sign: { text: '殿府冥', y: 2.98, w: .42, width: 1.02, height: .3, lean: .3, size: .27, pitch: .1, thick: .15, edge: .07, frame: '#5a2b26', board: '#1c1a1c', ink: '#dcdad0' },
     color: { ...hwagye, green: '#35607a', beam: '#4a5a5c', door: '#1f7f78', lattice: '#2f8f86', paper: '#5e8f8c', lowPanel: '#1f7f78', lowTall: .22, surround: [[.06, '#8a3a34']], board: '#7a2f2a' },

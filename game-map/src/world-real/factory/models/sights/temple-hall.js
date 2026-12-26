@@ -48,6 +48,8 @@ export function hall(m, spec) {
   // 지붕면: t는 처마 0에서 용마루 1, s는 가운데 0에서 추녀 ±1. 팔작은 t = hip에서 옆지붕이 끝나고 합각이 시작된다.
   const hipEnd = gabled ? 0 : roof.kind === 'paljak' ? roof.hip ?? .5 : 1, ridge = gabled ? long : roof.ridge ?? long - wide * hipEnd, top = eaveY + rise, sweep = roof.sweep ?? 3;
   const reach = t => hipEnd ? long + (ridge - long) * Math.min(1, t / hipEnd) : long, level = (s, t) => eaveY + rise * (.6 * t + .4 * t * t) + roof.curl * Math.abs(s) ** sweep * (gabled ? .35 + .65 * (1 - t) ** 2 : (1 - t) ** 2);
+  // belly면 처마 밑면이 기와면보다 완만하다. 외목도리 위에서 밑면이 도리에 닿도록 처마 끝에서 잰 거리만큼 더 내린다.
+  const hung = out - bracket.steps * bracket.step, slack = roof.belly ? Math.max(0, level(0, hung / wide) - .32 - under) / hung : 0, sag = d => slack * Math.min(d, out);
   const tile = m.finish('roof-tile', roof.tile ?? '#43494d', .25, .4);
 
   // ── 기단과 계단
@@ -80,6 +82,9 @@ export function hall(m, spec) {
     if (fine && post.verse && p[1] === W) { const [a, b] = post.verse, f = face(p[0], p[1], 0, 1); box(f, -.17, .17, floor + a, floor + b, r * .9, r + .04, post.verseColor ?? '#1b1d1f', 'flrtu', paint); }
   }
 
+  /** 칸마다 기둥 사이에 놓는 공포의 수. 옆면이 앞면과 다르면 bracket.sides에 적는다. */
+  const gaps = widths => widths === walls[1][2] || widths === walls[3][2] ? bracket.sides ?? bracket.between : bracket.between;
+
   // ── 벽과 창호, 창방과 평방, 기둥 곁의 머리초, 포벽
   walls.forEach(([f0, half, widths], n) => {
     const back = n === 0 ? spec.porch ?? 0 : 0, f = back ? { ...f0, ox: f0.ox - f0.nx * back, oz: f0.oz - f0.nz * back } : f0, marks = stops(widths), kinds = doors[n] ?? doors[2];
@@ -94,11 +99,11 @@ export function hall(m, spec) {
       const y0 = head + tie * .72, y1 = head + tie * .94, m0 = Math.max(2, Math.round(w / .8)); for (let j = 0; j < m0; j++) box(f0, marks[i] + w * (j + .16) / m0, marks[i] + w * (j + .84) / m0, y0, y1, .28, .29, j % 2 ? c.arm ?? c.blue : c.red, 'f', paint); });
     if (bracket.steps) box(f0, -half, half, plate, level(0, out / wide) - thick - .05, -.1, .02, c.panel, 'f', paint);
     // 공포 사이 포벽에 그린 봉긋한 무늬
-    if (bracket.motif && fine) widths.forEach((w, i) => { const n = (bracket.between?.[Math.min(i, widths.length - 1 - i)] ?? 0) + 1; for (let k = 0; k < n; k++) { const u = marks[i] + w * (k + .5) / n, e = Math.min(.42, w / n * .32), y = plate + .06, h = Math.min(.62, bracket.steps * bracket.rise * .75); for (const [q, hue, d] of [[1, bracket.motif[0], .03], [.72, bracket.motif[1], .04]]) { const p = [[-e, 0], [e, 0], [e * .8, h * .5], [e * .3, h * .7], [0, h], [-e * .3, h * .7], [-e * .8, h * .5]].map(([a, b]) => m.on(f0, u + a * q, y + b * q, d)); for (let j = 2; j < p.length; j++) tri(hue, paint, p[0], p[j - 1], p[j]); } } });
+    if (bracket.motif && fine) widths.forEach((w, i) => { const n = (gaps(widths)?.[Math.min(i, widths.length - 1 - i)] ?? 0) + 1; for (let k = 0; k < n; k++) { const u = marks[i] + w * (k + .5) / n, e = Math.min(.42, w / n * .32), y = plate + .06, h = Math.min(.62, bracket.steps * bracket.rise * .75); for (const [q, hue, d] of [[1, bracket.motif[0], .03], [.72, bracket.motif[1], .04]]) { const p = [[-e, 0], [e, 0], [e * .8, h * .5], [e * .34, h * .7], [0, h], [-e * .34, h * .7], [-e * .8, h * .5]].map(([a, b]) => m.on(f0, u + a * q, y + b * q, d)); for (let j = 2; j < p.length; j++) tri(hue, paint, p[0], p[j - 1], p[j]); } } });
   });
 
   /** 외목도리와 처마 밑 개판 사이의 틈을 추녀 쪽으로 높아지는 널로 막는다. */
-  const closeEave = (f, half, w) => { const along = Math.abs(f.nz) > .5, edge = along ? long : wide, n = fine ? 10 : 4, y = u => { const t = (out - w) / (along ? wide : gabled ? wide : (long - ridge) / hipEnd); return level(Math.max(-1, Math.min(1, u / Math.max(.1, edge - (out - w)))), t) - .17; }; if (gabled && !along) return; for (let i = 0; i < n; i++) { const [a, b] = [i, i + 1].map(k => -half + 2 * half * k / n); quad(m.on(f, a, under - .02, w), m.on(f, b, under - .02, w), m.on(f, b, Math.max(under, y(b)), w), m.on(f, a, Math.max(under, y(a)), w), c.soffit ?? c.board, paint); } };
+  const closeEave = (f, half, w) => { const along = Math.abs(f.nz) > .5, edge = along ? long : wide, n = fine ? 10 : 4, y = u => { const t = (out - w) / (along ? wide : gabled ? wide : (long - ridge) / hipEnd); return level(Math.max(-1, Math.min(1, u / Math.max(.1, edge - (out - w)))), t) - .17 - sag(out - w); }; if (gabled && !along) return; for (let i = 0; i < n; i++) { const [a, b] = [i, i + 1].map(k => -half + 2 * half * k / n); quad(m.on(f, a, under - .02, w), m.on(f, b, under - .02, w), m.on(f, b, Math.max(under, y(b)), w), m.on(f, a, Math.max(under, y(a)), w), c.soffit ?? c.board, paint); } };
 
   // ── 공포: 기둥 위와 기둥 사이에 놓고 귀에는 대각선으로 하나 더 놓는다.
   const { steps, step, rise: lift, tongue = .075 } = bracket;
@@ -117,9 +122,9 @@ export function hall(m, spec) {
     for (const [f, half, widths] of walls) {
       const marks = stops(widths); if (gabled && Math.abs(f.nx) > .5) continue; // 맞배는 앞뒤에만 공포를 놓는다.
       if (fine) for (let i = 1; i < steps; i++) { const y = plate + .3 + i * lift, a = (i - .5) * step, b = (i + .62) * step; quad(m.on(f, -half - a, y, a), m.on(f, half + a, y, a), m.on(f, half + b, y + lift * .3, b), m.on(f, -half - b, y + lift * .3, b), i % 2 ? c.soffit ?? '#2c4f45' : c.board, paint); }
-      if (fine) marks.forEach((u, i) => { if (i && i < marks.length - 1) set(f, u); if (i === widths.length) return; const n = bracket.between?.[Math.min(i, widths.length - 1 - i)] ?? Math.max(0, Math.round(widths[i] / bracket.gap) - 1); for (let k = 1; k <= n; k++) set(f, u + widths[i] * k / (n + 1)); });
+      if (fine) marks.forEach((u, i) => { if (i && i < marks.length - 1) set(f, u); if (i === widths.length) return; const n = gaps(widths)?.[Math.min(i, widths.length - 1 - i)] ?? Math.max(0, Math.round(widths[i] / bracket.gap) - 1); for (let k = 1; k <= n; k++) set(f, u + widths[i] * k / (n + 1)); });
       else { const y0 = plate + .2, mid = plate + steps * lift * .55; for (const [a, b, p, q, hue] of [[0, last * .5, y0, mid, c.green], [last * .5, last, mid, under, c.blue]]) quad(m.on(f, -half - a, p, a), m.on(f, half + a, p, a), m.on(f, half + b, q, b), m.on(f, -half - b, q, b), hue, paint); }
-      { const reachOut = gabled ? half + roof.over - .25 : half + last; box(f, -reachOut, reachOut, under - .3, under, last - .1, last + .12, c.red, fine ? 'fu' : 'f', paint); closeEave(f, reachOut, last); } // 외목도리
+      { const reachOut = gabled ? half + roof.over - .25 : half + last; box(f, -reachOut, reachOut, under - .3, under, last - .1, last + .12, c.purlin ?? c.red, fine ? 'fu' : 'f', paint); closeEave(f, reachOut, last); } // 외목도리
     }
     if (fine) for (const [x, z] of [[L, W], [L, -W], [-L, -W], [-L, W]]) { const [a, b] = [Math.sign(x), Math.sign(z)]; set(face(x, z, 0, b), 0); if (!gabled) { set(face(x, z, a * Math.SQRT1_2, b * Math.SQRT1_2), 0, Math.SQRT2); set(face(x, z, a, 0), 0); } }
   }
@@ -136,11 +141,11 @@ export function hall(m, spec) {
     if (!e.along && hipEnd < 1) for (let j = 0; j < cols; j++) { const s0 = spread(j), s1 = spread(j + 1), deep = -(roof.lap ?? .7) - .05, back = s => { const [x, y, z] = put(s, hipEnd); return [x + e.f.nx * deep, y + .12, z]; }; m.poly([put(s0, hipEnd), put(s1, hipEnd), back(s1), back(s0)], tile, up, { eaves: null }); }
     // 처마 밑의 개판과 처마 끝의 평고대
     const inner = e.w0 / e.perT;
-    for (let j = 0; j < cols; j++) { const s0 = spread(j), s1 = spread(j + 1); for (const [a, b, p, q] of fine ? [[0, inner / 2, -.2, -.22], [inner / 2, inner, -.22, -.2]] : [[0, inner, -.2, -.55]]) quad(put(s0, a, p), put(s1, a, p), put(s1, b, q), put(s0, b, q), c.eave); quad(put(s0, 0, -.2), put(s1, 0, -.2), put(s1, 0, .06), put(s0, 0, .06), roof.edge ?? '#4b4f50'); }
+    for (let j = 0; j < cols; j++) { const s0 = spread(j), s1 = spread(j + 1); for (const [a, b, p, q] of fine ? [[0, inner / 2, -.2, -.22], [inner / 2, inner, -.22, -.2]] : [[0, inner, -.2, -.55]]) { const [i, j] = [p - sag(a * e.perT), q - sag(b * e.perT)]; quad(put(s0, a, i), put(s1, a, i), put(s1, b, j), put(s0, b, j), c.eave); } quad(put(s0, 0, -.2), put(s1, 0, -.2), put(s1, 0, .06), put(s0, 0, .06), roof.edge ?? '#4b4f50'); }
     if (!fine) continue;
     const count = Math.round(2 * e.edge / (roof.rafter ?? .42)), split = roof.double === false ? 0 : .34, inside = e.span(inner) - .1;
     for (let i = 0; i <= count; i++) {
-      const u = -e.edge + .12 + (2 * e.edge - .24) * i / count, hold = Math.max(-inside, Math.min(inside, u)), line = (k, dy) => { const t = inner * k, x = u + (hold - u) * k; return [x, level(Math.max(-1, Math.min(1, x / e.span(t))), t) + dy, e.w0 - t * e.perT]; };
+      const u = -e.edge + .12 + (2 * e.edge - .24) * i / count, hold = Math.max(-inside, Math.min(inside, u)), line = (k, dy) => { const t = inner * k, x = u + (hold - u) * k; return [x, level(Math.max(-1, Math.min(1, x / e.span(t))), t) + dy - sag(t * e.perT), e.w0 - t * e.perT]; };
       // 서까래: 둥근 나무의 아래 두 면과 마구리
       const [a, b] = [line(split, -.24), line(1, -.24)], p = (q, v, y) => m.on(e.f, q[0] + v, q[1] + y, q[2]), n = .08, o = .055, h = .13;
       quad(p(a, -n, 0), p(b, -n, 0), p(b, 0, -n * 1.7), p(a, 0, -n * 1.7), c.rafter, paint); quad(p(a, 0, -n * 1.7), p(b, 0, -n * 1.7), p(b, n, 0), p(a, n, 0), c.rafter, paint);
@@ -193,13 +198,13 @@ export function hall(m, spec) {
     if (roof.prop) { const { r = .12, stone = 0 } = roof.prop, k = Math.min(.8, (Math.min(...outs) - .45) / roof.out), at = [a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k]; if (stone) lathe(at, floor, floor + stone, r * 1.35, r * 1.1, c.stone ?? '#b9b5aa', fine ? 8 : 4); lathe(at, floor + stone, a[1] + (b[1] - a[1]) * k - .15, r, r * .85, c.post, fine ? 8 : 3); }
   }
 
-  // ── 현판: 사진에서 읽은 글자만 spec.sign.text에 적는다.
+  // ── 현판: 사진에서 읽은 글자만 spec.sign.text에 적는다. down이면 위에서 아래로 쓴다.
   const { sign } = spec;
   if (sign) {
     const [f] = walls[0], y = sign.y ?? head + tie * .4, w = sign.w ?? .5, sw = sign.width / 2, sh = sign.height / 2, lean = sign.lean ?? 0, on = (u, h, d) => m.on(f, u, y + h, w + d + h * lean), slate = (a, b, p, q, d, hue) => quad(on(a, p, d), on(b, p, d), on(b, q, d), on(a, q, d), hue, paint), e = sign.edge ?? .1;
     slate(-sw - e, sw + e, -sh - e, sh + e, 0, sign.frame ?? '#8a3a2c'); slate(-sw, sw, -sh, sh, .02, sign.board ?? '#17191b');
     if (fine) { for (const h of [-sh - e, sh + e]) quad(on(-sw - e, h, -.1), on(sw + e, h, -.1), on(sw + e, h, 0), on(-sw - e, h, 0), sign.frame ?? '#8a3a2c', paint); for (const u of [-sw - e, sw + e]) quad(on(u, -sh - e, -.1), on(u, -sh - e, 0), on(u, sh + e, 0), on(u, sh + e, -.1), sign.frame ?? '#8a3a2c', paint); }
-    if (fine && sign.text) { const size = sign.size ?? sign.height * .72, pitch = sign.pitch ?? .14, n = [...sign.text].length, tilted = { parts: m.parts, place: q => m.place(q), on: (...q) => m.on(...q), leaf: (g, points, hue, finish) => m.leaf(g, points.map(([a, b, d]) => [a, b, d + (b - y) * lean]), hue, finish) }; letters(tilted, f, sign.text, -(n * size * (1 + pitch) - size * pitch) / 2, y - size / 2, w + .035, size, sign.ink ?? '#e8c25a', { thick: sign.thick ?? .13, gap: pitch, finish: { rough: .5, metal: .1, glow: 0 }, strokes: plaque }); }
+    if (fine && sign.text) { const size = sign.size ?? sign.height * .72, pitch = sign.pitch ?? .14, n = [...sign.text].length, tilted = { parts: m.parts, place: q => m.place(q), on: (...q) => m.on(...q), leaf: (g, points, hue, finish) => m.leaf(g, points.map(([a, b, d]) => [a, b, d + (b - y) * lean]), hue, finish) }, look = { thick: sign.thick ?? .13, gap: pitch, finish: { rough: .5, metal: .1, glow: 0 }, strokes: plaque }, span = n * size * (1 + pitch) - size * pitch; if (sign.down) [...sign.text].forEach((char, i) => letters(tilted, f, char, -size / 2, y + span / 2 - size - i * size * (1 + pitch), w + .035, size, sign.ink ?? '#e8c25a', look)); else letters(tilted, f, sign.text, -span / 2, y - size / 2, w + .035, size, sign.ink ?? '#e8c25a', look); }
   }
   at.flush();
   return { floor, head, plate, under, eave: eaveY, top, long, wide };
