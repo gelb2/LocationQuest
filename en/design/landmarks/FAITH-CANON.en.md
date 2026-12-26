@@ -66,6 +66,25 @@ Faces without a photo: the west side and back of Daeungjeon (the west follows th
 
 Photos and reading: [Seoul Shinmun 2006-05-01](https://m.seoul.co.kr/news/plan/2006/05/01/20060501018001), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0076933), [Southeast photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%285%29_%2841087136622%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Jogyesa_Temple_%281509839597%29.jpg), [Front photo](https://commons.wikimedia.org/wiki/File:Asia_Trade_Mission_%2815257719664%29.jpg), [Door photo](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Jogyesa_Main_Hall_doors.jpg), [Name board photo](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Jogyesa_Main_Temple.jpg), [Gate photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Temple.JPG), [Gate front photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%282%29_%2841087164662%29.jpg)
 
+## Seoul Central Mosque
+
+[Seoul Central Mosque](../../../game-map/src/world-real/factory/models/sights/seoul-mosque.js) (1976) is a white prayer hall with a broad staircase and terrace facing east-northeast. One white onion dome stands over the rear half of the roof, and an octagonal minaret stands on each side of the front. It has no cross and no bell tower. The dome and both minarets carry a crescent.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | Prayer hall 18.5m wide and 23m long. A 4.2m wide mihrab projects from the middle of the rear wall. Front terrace 22.8m wide with its floor at 4.15m | White walls, grey paving | Aerial photo, city photo |
+| Dome | One onion dome 8.6m across, on a 5.4m drum with sixteen arched windows, tip at 20.1m | White plaster | City and northwest photos |
+| Two minarets | On both sides of the front, 9.35m from the center line. Stone base to 15.4m, lower balcony 15.9 to 17.2m, upper balcony 26.3 to 27.6m, an eight-column pavilion, roof eaves at 29.7m, crescent tip at 32.4m | Grey stone, white shaft, black roof | Cameras solved from two photos |
+| Four small turrets | Two at the rear corners and two at the middle of the side walls, tips at 14.6m | White plaster | City and northwest photos |
+| Walls | Diamond lattice above (6.7 to 10.1m), a row of pointed arches below, parapet at 11.2m | White walls | City and northwest photos |
+| Front portal | 7.7m wide, top at 12.45m. Three square windows above, three white-edged pointed arches and four blue-grey columns below | Grey stone panels | City photo |
+| Lettering | الله أكبر stands in green raised letters at the top of the portal. It reads from right to left with its joined strokes unbroken, and appears mirrored from behind | Green raised letters | City photo |
+| Terrace and stairs | Railing at 5.0m, twenty steps, a blue band on the stair walls, a glass door on the east side of the ground floor | White walls, grey stone | City photo |
+
+Faces without a photo: The ground floor of the west side (round arches from the 1976 completion photo), the ground floor of the rear wall (no windows), and the arches under the rear lattice (hidden by a house in the northwest photo and set out like the side walls)
+
+Photos and reading: [Seoul Love magazine, Seoul Metropolitan Government](https://www.seoul.go.kr/story/architecture/2021/m_stroll_02.html), [Seoul Shinmun 2007-05-02](https://m.seoul.co.kr/news/2007/05/02/20070502026003), [Northwest photo](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Itaewon-Seoul_Central_Mosque-01.jpg), [1976 completion ceremony photo](https://commons.wikimedia.org/wiki/File:%ED%95%9C%EA%B5%AD_%EC%9D%B4%EC%8A%AC%EB%9E%8C%EA%B5%90_%EC%A4%91%EC%95%99%EC%84%B1%EC%9B%90_%EC%A4%80%EA%B3%B5%EC%8B%9D,_1976-05-21_%28Completion_Ceremony_of_Seoul_Central_Mosque%29_23.jpg)
+
 ## Myeongdong Cathedral
 
 [Myeongdong Cathedral](../../../game-map/src/world-real/factory/models/sights/myeongdong.js) (1898) is a brick church on a Latin cross plan with its bell tower at the northwest end. The walls are red brick. The buttresses, window surrounds, stair turrets and main porch are grey brick, and the roofs are pale green copper. When the building settings name this model, the older cathedral in the [Seoul landmark code](../../../game-map/src/world-real/seoul-landmarks.js) is not drawn and only gives the arrival view its position.

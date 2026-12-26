@@ -64,6 +64,25 @@
 
 사진과 읽을거리: [서울신문 2006-05-01](https://m.seoul.co.kr/news/plan/2006/05/01/20060501018001), [한국민족문화대백과사전](https://encykorea.aks.ac.kr/Article/E0076933), [남동쪽 사진](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%285%29_%2841087136622%29.jpg), [동쪽 사진](https://commons.wikimedia.org/wiki/File:Jogyesa_Temple_%281509839597%29.jpg), [정면 사진](https://commons.wikimedia.org/wiki/File:Asia_Trade_Mission_%2815257719664%29.jpg), [문 사진](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Jogyesa_Main_Hall_doors.jpg), [현판 사진](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Jogyesa_Main_Temple.jpg), [일주문 사진](https://commons.wikimedia.org/wiki/File:Jogye-sa_Temple.JPG), [일주문 정면 사진](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%282%29_%2841087164662%29.jpg)
 
+## 이슬람 서울중앙성원
+
+[이슬람 서울중앙성원](../../game-map/src/world-real/factory/models/sights/seoul-mosque.js)(1976)은 동북동쪽으로 넓은 계단과 테라스를 낸 흰 예배당이다. 지붕 뒤쪽 가운데에 흰 양파꼴 돔 하나가 있고 정면 양쪽에 팔각 첨탑이 하나씩 선다. 십자가와 종탑은 없다. 돔과 두 첨탑의 꼭대기에는 초승달을 단다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 평면 | 예배당 폭 18.5m, 길이 23m. 뒷벽 가운데로 폭 4.2m의 미흐랍이 나온다. 앞쪽 테라스 폭 22.8m, 바닥 4.15m | 흰 벽, 회색 바닥 | 항공 사진, 서울시 사진 |
+| 돔 | 지름 8.6m의 양파꼴 하나, 북 지름 5.4m에 아치 창 열여섯, 꼭대기 20.1m | 흰 벽 마감 | 서울시·북서쪽 사진 |
+| 큰 첨탑 둘 | 정면 양쪽, 가운데에서 9.35m. 돌 밑동 15.4m, 아래 발코니 15.9~17.2m, 위 발코니 26.3~27.6m, 기둥 여덟의 정자, 지붕 처마 29.7m, 초승달 끝 32.4m | 회색 돌, 흰 몸, 검은 지붕 | 두 사진에서 푼 카메라 |
+| 작은 첨탑 넷 | 뒤 모서리 둘과 옆벽 가운데 둘, 꼭대기 14.6m | 흰 벽 마감 | 서울시·북서쪽 사진 |
+| 벽 | 위는 마름모 살창(6.7~10.1m), 아래는 뾰족 아치 줄, 맨 위 난간벽 11.2m | 흰 벽 | 서울시·북서쪽 사진 |
+| 정면 문틀 | 폭 7.7m, 꼭대기 12.45m. 위에 네모 창 셋, 아래에 흰 테를 두른 뾰족 아치 셋과 청회색 기둥 넷 | 회색 돌판 | 서울시 사진 |
+| 글자 | 문틀 꼭대기 앞에 الله أكبر를 초록 입체 글자로 단다. 오른쪽에서 왼쪽으로 읽고 이어 쓴 획은 끊지 않는다. 뒤에서는 뒤집혀 보인다 | 초록 입체 글자 | 서울시 사진 |
+| 테라스와 계단 | 난간 5.0m, 계단 스무 단, 계단 옆벽의 파란 띠, 동쪽 1층 유리문 | 흰 벽, 회색 돌 | 서울시 사진 |
+
+사진 없는 면: 서쪽 옆면 아래층(1976년 준공 사진의 둥근 아치로 두었다), 뒷벽 1층(창을 두지 않았다), 뒷벽 살창 아래 아치 줄(북서쪽 사진에서 앞집에 가려 옆벽과 같게 두었다)
+
+사진과 읽을거리: [서울시 서울사랑](https://www.seoul.go.kr/story/architecture/2021/m_stroll_02.html), [서울신문 2007-05-02](https://m.seoul.co.kr/news/2007/05/02/20070502026003), [북서쪽 사진](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Itaewon-Seoul_Central_Mosque-01.jpg), [1976년 준공 사진](https://commons.wikimedia.org/wiki/File:%ED%95%9C%EA%B5%AD_%EC%9D%B4%EC%8A%AC%EB%9E%8C%EA%B5%90_%EC%A4%91%EC%95%99%EC%84%B1%EC%9B%90_%EC%A4%80%EA%B3%B5%EC%8B%9D,_1976-05-21_%28Completion_Ceremony_of_Seoul_Central_Mosque%29_23.jpg)
+
 ## 명동대성당
 
 [명동대성당](../../game-map/src/world-real/factory/models/sights/myeongdong.js)(1898)은 북서쪽에 종탑을 세운 라틴 십자 평면의 벽돌 성당이다. 붉은 벽돌로 벽을 쌓고 부벽, 창 둘레, 계단탑, 정면 현관은 회색 벽돌로 쌓았다. 지붕은 연초록 동판이다. 건물 설정이 이 모형을 이름하면 [서울 명소 코드](../../game-map/src/world-real/seoul-landmarks.js)의 옛 성당 모형은 서지 않고 촬영 지점의 자리만 준다.
