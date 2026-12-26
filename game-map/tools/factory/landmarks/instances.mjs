@@ -11,6 +11,7 @@ import { writeModels } from './write-models.mjs';
 import { readApproved } from '../looks/audit.mjs';
 import { zoneStructures, candidateTiles } from './zone-structures.mjs';
 import { inZone } from './zone-items.mjs';
+import { faithType, signless } from './faith.mjs';
 
 const o = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map(text => { const [key, ...rest] = text.trim().split(' '); return [key, rest.join(' ') || true]; })), here = new URL('.', import.meta.url).pathname;
 const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join(here, '../../../.terrain-cache'), 'seoul/factory'), 
@@ -20,13 +21,15 @@ const F = join(process.env.LQ_FACTORY_CACHE ?? process.env.FACTORY_CACHE ?? join
 /** 이름으로 먼저 정하고, 이름이 말하지 않으면 용도와 크기로 정한다. [종류, 이름 규칙, 그 종류가 들어설 수 있는 용도] */
 const byName = [
   ['office', /의원\s*회관|국회\s*의사당|(?:시|구|도)의회(?:청사|본관)?$/u],
-  ['station', /역$/u, /운수|공장|철도/u], ['parking', /주차/u], ['fire', /소방|119/u], ['police', /경찰|파출소|지구대|치안센터/u], ['hospital', /병원|의료원|의원|보건소|요양|조리원|한의/u], ['hanok', /가옥|한옥|사당|재실|영휘원|향교|서원|사찰|[^병]원각/u],
-  ['church', /교회|성당|예배/u], ['apartment', /^\d{2,4}동|^[A-Z가-하]동(?=$|[ (])|아파트|캐슬|자이|래미안|힐스|푸르지오|주상복합/u], ['hall', /테니스|온실|집하장|체육관|강당|실습장|공방|놀이터$/u], ['culture', /도서관|박물관|미술관|문화|극장|아트|예술|전시|갤러리|콘서트|기념관|시네마|공연/u], ['kids', /유치원|어린이|복지|경로|노인|청소년|유아|아동/u],
+  ['station', /역$/u, /운수|공장|철도/u], ['parking', /주차/u], ['fire', /소방|119(?=안전|구조|구급|지역)/u], ['police', /경찰|파출소|지구대|치안센터/u], ['hospital', /병원|의료원|의원|보건소|요양|조리원|한의/u], ['hanok', /가옥|한옥(?!박물관)|(^|[^의])사당$|재실|영휘원|향교(?!회)|서원|사찰|[^병]원각/u],
+  ['church', /교회|(?<!^금)성당|예배/u], ['apartment', /^\d{2,4}동|^[A-Z가-하]동(?=$|[ (])|아파트|캐슬|자이|래미안|힐스|푸르지오|주상복합/u], ['hall', /테니스|온실|집하장|체육관|강당|실습장|공방|놀이터$/u], ['culture', /도서관|박물관|미술관|문화|극장|아트|예술|전시|갤러리|콘서트|기념관|시네마|공연/u], ['kids', /유치원|어린이|복지|경로|노인|청소년|유아|아동/u],
   ['university', /대학|캠퍼스|학관|강의|연구|본관|법학|공학|과학관|학부|대학원/u], ['school', /학교|초교|[가-힣]{2}(초|중|고)$/u], ['civic', /주민센터|동사무소|구청|청사|세무서|우체국|법원|등기소|공단|센터$|공공/u], ['retail', /마트|백화점|아울렛|시장|쇼핑|코스트코|몰$/u], ['hall', /체육|실내|수영|스포츠|창고|차고/u],
 ];
-const byUse = [['school', /교육연구/u], ['hospital', /의료/u], ['kids', /노유자|수련/u], ['apartment', /공동주택/u], ['house', /단독주택/u], ['culture', /문화/u], ['retail', /판매/u], ['parking', /자동차/u], ['hall', /공장|창고|운동|위험물/u], ['station', /운수/u], ['church', /종교/u], ['office', /업무|방송|숙박/u], ['civic', /공공/u], ['shops', /근린|위락/u]];
+const byUse = [['school', /교육연구/u], ['hospital', /의료/u], ['kids', /노유자|수련/u], ['apartment', /공동주택/u], ['house', /단독주택/u], ['culture', /문화/u], ['retail', /판매/u], ['parking', /자동차/u], ['hall', /공장|창고|운동|위험물/u], ['station', /운수/u], ['office', /업무|방송|숙박/u], ['civic', /공공/u], ['shops', /근린|위락/u]];
 export function typeOf(name, facts) {
   const use = facts.use?.use ?? '', floors = facts.floors?.use ?? 1, area = facts.id?.areaM2 ?? 0;
+  // 종교와 전각을 먼저 가린다. 용도가 종교시설이라는 것만으로 십자가를 달지 않는다.
+  const faith = faithType(name, facts); if (faith) return faith;
   for (const [type, rule, only] of byName) if (rule.test(name) && !(only && !only.test(use))) return type === 'civic' && floors > 9 ? 'office' : type === 'university' && area < 120 ? 'shops' : type;
   if (/교육연구/u.test(use) && !/학교|학원|초교/u.test(name)) return area < 120 ? 'shops' : 'university';
   const type = byUse.find(([, rule]) => rule.test(use))?.[0] ?? (floors > 9 ? 'office' : floors > 2 || area > 300 ? 'shops' : 'house');
@@ -84,8 +87,8 @@ export function instances(zone, opts = {}) {
     const facing = Math.round((Math.atan2(front.nx, -front.nz) * 180 / Math.PI + 360) % 360), under = nameType(item.name) === 'station' && !['station', 'exit'].includes(type);
     // 거의 같은 변이 여덟 개 넘게 둘러선 낮은 큰 방은 둥근 강당이다.
     const long = edges.filter(e => e.length > 3), around = long.reduce((n, e) => n + e.length, 0), round = (building.floors ?? 1) <= 3 && long.length >= 8 && 4 * Math.PI * found.area / around ** 2 > .9 && long.every(e => e.length < around * .2) && !building.holes?.length;
-    const kind = round ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
-    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under ? '' : shown(item.name), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
+    const kind = round && !['hanok', 'temple'].includes(type) ? 'round' : type === 'apartment' && found.area > 2350 && (building.floors ?? 1) >= 24 || type === 'retail' && (building.floors ?? 1) >= 24 ? 'complex' : type;
+    made.set(found.key, { landmarks: [item.id], tile: found.tile, kind, by: { d: found.d, score: found.score, name: building.name, use: building.use, why: found.link.why, off: found.link.off }, type, under, building, name: item.name, model: { v: 1, name: item.name, landmark: item.id, building: found.key, ops: [{ op: 'module', id: 'landmark', at: [0, 0, 0], turn: 0, args: { type: kind, roof: looks[found.key]?.roof ?? roofs[found.key], name: under || signless(type, item.name, building.use) ? '' : shown(item.name), ...(signless(type, item.name, building.use) ? { hall: true } : {}), facing, skin: wallOf(looks, found.key, skinOf(found.shape, item.name)), look: lookOf(looks, found.key), ...(looks[found.key]?.floors ? { floors: looks[found.key].floors } : {}), ...(looks[found.key]?.extra ? { extra: looks[found.key].extra } : {}), seed: [...found.key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 99991, 7) } }] } });
   }
   return { made, lost, shared, links, total: list.length, all, list, index };
 }
