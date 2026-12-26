@@ -42,6 +42,6 @@ test('지도를 열 때와 구역을 옮길 때 모두 이 높이를 쓰고, 그
   assert.doesNotMatch(map + marks, /place\.baseY = ground/);
   assert.match(map, /heights\.set\(data\.places\.landmarks\)/);
   assert.match(marks, /setPins\(next\) \{ heights\?\.set\(next\);/);
-  assert.match(marks, /settle\(\) \{ heights\?\.settle\(raised\); \}/);
+  assert.match(marks, /settle\(\) \{ heights\?\.settle\(raised\); signs\?\.settle\(raised\); \}/);
   assert.match(source('map/picture.js'), /if \(!session && !flight\.now\) marks\.settle\(\);/);
 });
