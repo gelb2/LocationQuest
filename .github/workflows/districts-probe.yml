@@ -1,0 +1,18 @@
+# 자치구 누리집이 깃허브 실행기에서 열리는지 한 번 재는 작업. 잰 뒤 지운다.
+name: districts-probe
+on:
+  push:
+    branches: [feat/seoul-districts-1226]
+    paths: [.github/workflows/districts-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: src/features/manage-sources/districts }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd src/features/manage-sources/districts && time node collect.mjs /tmp/got.json
