@@ -30,7 +30,7 @@ npm run factory -- run --zone gangnam --fresh    # 조각을 원자료에서 다
 | 명소 사진 대조 | 저장한 사진과 실물 대조 기록이 이번 모형과 일치해야 한다. 기본 실행에서는 새 사진을 수집하지 않는다 | [audit.mjs](looks/audit.mjs), [proof.mjs](looks/proof.mjs) |
 | 명소 잇기와 모형 | 이름·용도·층수·거리가 맞는 건물에만 모형과 간판을 단다. 맞는 건물이나 모형이 없는 명소가 남으면 구역 반영을 중단한다 | [linking.mjs](landmarks/linking.mjs), [instances.mjs](landmarks/instances.mjs) |
 | 지도에 넣기 | [원본 대조](sources/publish_inputs.py) 뒤 지도 밖에서 모든 설정을 다시 조립한다. 성공한 구역만 [공개 목록에 반영](run/publication.mjs)한다 | [publish.mjs](run/publish.mjs), [standing.mjs](run/standing.mjs) |
-| 명소 묶음 잇기 | 구역을 다시 발행하지 않고 묶음 목록(`models/links/<묶음>.json`)의 건물만 바꾼다. 공용 모형은 종류와 간판을, 전용 모형은 `models/json`의 모형을 잇는다 | [link-models.mjs](run/link-models.mjs), [시험](run/link-models.test.mjs) |
+| 명소 묶음 잇기 | 구역을 다시 발행하지 않고 묶음 목록(`models/links/<묶음>.json`)의 건물만 바꾼다. 공용 모형은 종류와 간판을, 전용 모형은 `models/json`의 모형을 잇는다. 한 모형이 옆 건물까지 대신하면 목록의 `hide`에 적고 absorb.py로 합친 윤곽(`outline`)을 먼저 만든다 | [link-models.mjs](run/link-models.mjs), [absorb.py](run/absorb.py), [시험](run/link-models.test.mjs) |
 | 구역 목록과 동 이름 | 새 구역을 목록에 넣고 동 이름을 다시 적는다 | [names.py](run/names.py) |
 | 고가도로와 다리 | [viaducts.py](../geography/viaducts.py)([정본](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)) | |
 | 지도에 실린 것 확인 | 조각마다 설정 없는 건물이 0인지, 파일 해시가 목록과 같은지, 지도와 같은 함수로 세웠을 때 건물이 다 서는지 본다 | [line.py](run/line.py), [stand_check.mjs](run/stand_check.mjs) |
