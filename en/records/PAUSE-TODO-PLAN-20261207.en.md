@@ -84,6 +84,7 @@ These statements in the status report (on sass.studio, managed in the PriceRepor
 - Start the eight items listed as “Not Yet Built” in the estimate once the customer signs the contract. Keep the Android test build code and the search visibility code as the foundation for those items.
 
 - Research target Sansa (sansatemple.com): Donations use Kakao Pay. Review the UI design when instructed. [Research Target Record](RESEARCH-TARGET-SANSA-20261211.en.md)
+- Research target, a helicopter the player flies (Reddit feedback, 2026-12-26): Review Desert Strike and Cleared Hot when instructed. [Research Target Record](RESEARCH-TARGET-HELICOPTER-20261226.en.md)
 
 ### G. Remove photo records and photo verification
 

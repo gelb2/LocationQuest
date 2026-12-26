@@ -25,18 +25,57 @@ export function holdTarget({ orbit, overview, board, free, ground, lower, upper 
   };
 }
 
-/** 가까이 볼 때 눈이 지붕에 가리거나 땅에 묻히지 않게 한다. */
-export function clearEye({ orbit, close, ground, hidden }) {
+/** 가까이 볼 때 눈이 지붕에 가리거나 땅에 묻히지 않게 한다. 축소는 언제나 물러나고, 확대는 물러나지 않는다. */
+export function clearEye({ orbit, close, ground, hidden, inside }) {
+  const reach = new THREE.Vector3(), aim = new THREE.Vector3(NaN), stood = new THREE.Vector3(), turned = new THREE.Spherical();
+  const { position } = close, blocked = () => hidden(position, orbit.target);
+  let last = Infinity, open = false, settled = false, far;
+  const ways = {
+    /** 똑바로 들어 올린다. 내려다보는 기울기의 한계를 넘기면 다음 장에 되돌아와 다시 막힌다. */
+    lift() {
+      const { x, y, z } = orbit.target, top = Math.min(position.y + 26, y + Math.hypot(position.x - x, position.z - z) / Math.tan(orbit.minPolarAngle));
+      while (position.y + 1 <= top && blocked()) position.y += 1;
+    },
+    /** 같은 방향으로 물러나며 트인 자리를 찾는다. 목표가 건물 안이면 당길수록 벽 속이다. */
+    back() { for (let away = far; away <= orbit.maxDistance && blocked(); away += 1) position.copy(orbit.target).addScaledVector(reach, away / far); },
+    /** 거리는 두고 위에서 내려다보는 쪽으로 세운다. */
+    stand() {
+      turned.setFromVector3(reach);
+      while (turned.phi > orbit.minPolarAngle && blocked()) { turned.phi = Math.max(orbit.minPolarAngle, turned.phi - .03); position.setFromSpherical(turned).add(orbit.target); }
+    },
+    /** 세워도 높은 건물이 막으면 가장 가까운 트인 방향으로 돌아선다. */
+    turn() {
+      const { theta } = turned.setFromVector3(reach);
+      turned.phi = orbit.minPolarAngle;
+      for (let step = 1; step <= 62 && blocked(); step++) { turned.theta = theta + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * .1; position.setFromSpherical(turned).add(orbit.target); }
+    },
+    /** 같은 방향으로 다가가 막은 것의 앞에 선다. 가장 가까운 거리보다 안쪽이면 다음 장에 밀려나므로 거기까지만 간다. */
+    pull() { for (let part = 1; part > .25 && part * far >= orbit.minDistance && blocked(); part -= .05) position.copy(orbit.target).addScaledVector(reach, part); },
+    /** 어느 쪽도 트이지 않은 골목이다. 가린 채로 물러나되 건물 속은 피한다. */
+    over() {
+      for (let away = far; away <= orbit.maxDistance; away += 1) if (!inside(position.copy(orbit.target).addScaledVector(reach, away / far))) break;
+      settled = true;
+    },
+    /** 마지막으로 트여 있던 자리에 선다. */
+    stay() { position.copy(stood); },
+  };
+  /** 막혔을 때 해 볼 차례. */
+  function order() {
+    const within = inside(orbit.target), same = aim.distanceToSquared(orbit.target) < 1e-6;
+    if (same && far > last + 1e-6) return within ? ['lift', 'back', 'stand', 'turn', 'over'] : ['lift', 'stand', 'turn', 'back', 'over'];
+    // 확대할 때는 들어 올리지 않는다. 들어 올리면 멀어진다.
+    if (same && open && far < last - 1e-6) return within ? ['stay'] : ['stand', 'pull', 'stay'];
+    if (same && open) return ['lift', within ? 'stand' : 'pull', 'stay'];
+    if (same && settled && far > last - 1e-6 && !inside(position)) return ['over'];
+    return within ? ['lift', 'back', 'stand', 'turn'] : ['lift', 'pull'];
+  }
   return () => {
-    const { position } = close;
-    const reach = position.clone().sub(orbit.target);
-    for (let lift = 0; lift < 26 && hidden(position, orbit.target); lift += 1) position.y += 1;
-    if (hidden(position, orbit.target)) {
-      for (let part = 1; part > .25; part -= .05) {
-        position.copy(orbit.target).addScaledVector(reach, part);
-        if (!hidden(position, orbit.target)) break;
-      }
-    }
+    far = reach.copy(position).sub(orbit.target).length();
+    const tries = blocked() ? order() : [];
+    settled = false;
+    for (const way of tries) if (blocked()) ways[way]();
     position.y = Math.max(position.y, ground(position.x, position.z) + (position.distanceTo(orbit.target) < besideReach ? 1.5 : 3));
+    aim.copy(orbit.target); last = position.distanceTo(orbit.target); open = !blocked();
+    if (open) stood.copy(position);
   };
 }
