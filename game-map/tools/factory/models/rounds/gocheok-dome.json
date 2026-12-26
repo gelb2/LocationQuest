@@ -1,0 +1,26 @@
+[
+ {
+  "round": 2,
+  "part": "둘레",
+  "difference": "완공 모습은 매끈한 은색 외피다. 앞서 본 panoramio 사진은 공사 중이라 가새가 드러나 있었다",
+  "photo": "ko.wikipedia 고척스카이돔 문서의 외관 사진",
+  "before": "드러난 가새",
+  "after": "은색 외피"
+ },
+ {
+  "round": 2,
+  "part": "밑부분",
+  "difference": "흰 기둥, 안으로 들어간 유리, 붉은 띠",
+  "photo": "ko.wikipedia 고척스카이돔 문서의 외관 사진",
+  "before": "유리 벽 24m",
+  "after": "기둥과 유리 14m"
+ },
+ {
+  "round": 2,
+  "part": "간판",
+  "difference": "SKY DOME과 작은 GOCHEOK",
+  "photo": "ko.wikipedia 고척스카이돔 문서의 외관 사진",
+  "before": "없음",
+  "after": "북쪽 면"
+ }
+]

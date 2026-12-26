@@ -1,0 +1,51 @@
+{
+ "v": 1,
+ "name": "63빌딩",
+ "landmark": "yeouido-63-city",
+ "building": "gis_buildings/11560000073990",
+ "facing": 142.2,
+ "floors": 60,
+ "heightM": 249.6,
+ "table": [
+  {
+   "part": "탑",
+   "size": "58 x 26m, 249.6m, 위로 좁아짐",
+   "finish": "금빛 반사 유리",
+   "basis": "브이월드, 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "밑 두 층",
+   "size": "6m",
+   "finish": "화강석 기둥과 유리",
+   "basis": "사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "관 6m와 안테나",
+   "finish": "금색 패널",
+   "basis": "사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "building-63",
+   "at": [
+    324.94,
+    0,
+    21.16
+   ],
+   "turn": 0.6598
+  }
+ ],
+ "ground": "건물 바닥값에 놓는다"
+}

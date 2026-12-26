@@ -1,0 +1,51 @@
+{
+ "v": 1,
+ "name": "세빛섬",
+ "landmark": "sangdo-some-sevit",
+ "building": "ngii/B0010000000RDORUP",
+ "facing": 180.0,
+ "floors": 3,
+ "heightM": 17.8,
+ "table": [
+  {
+   "part": "가빛",
+   "size": "어긋난 세 단, 14m",
+   "finish": "청록 유리, 흰 세로 살",
+   "basis": "수치지도, 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "채빛",
+   "size": "10.7m, 격자 아치 지붕",
+   "finish": "청록 유리, 은색 격자",
+   "basis": "수치지도, 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "솔빛",
+   "size": "낮은 한 단, 7.4m",
+   "finish": "청록 유리",
+   "basis": "수치지도, 사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "some-sevit",
+   "at": [
+    400,
+    0,
+    -80
+   ],
+   "turn": 0
+  }
+ ],
+ "ground": "건물 바닥값에 놓는다"
+}

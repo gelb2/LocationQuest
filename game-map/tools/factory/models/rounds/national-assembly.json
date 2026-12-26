@@ -1,0 +1,34 @@
+[
+ {
+  "round": 2,
+  "part": "처마판",
+  "difference": "기둥이 얇고 넓은 처마판까지 곧게 선다. 처마 위에 창 달린 옥상층이 없다",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "옥상층 5m",
+  "after": "삭제"
+ },
+ {
+  "round": 2,
+  "part": "기단",
+  "difference": "기단이 낮다",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "6m",
+  "after": "3.5m"
+ },
+ {
+  "round": 2,
+  "part": "돔",
+  "difference": "작은 창이 둘러진 흰 북 위의 옅은 청록 돔, 꼭대기 장식 없음",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "지름 64m, 짙은 청록, 장식 있음",
+  "after": "지름 51m, 옅은 청록, 장식 없음"
+ },
+ {
+  "round": 2,
+  "part": "정면 가운데",
+  "difference": "높은 청동 살창과 낮은 현관, 글자 없음",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "문 셋과 「국회」",
+  "after": "살창과 현관"
+ }
+]

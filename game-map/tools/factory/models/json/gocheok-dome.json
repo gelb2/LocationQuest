@@ -1,0 +1,51 @@
+{
+ "v": 1,
+ "name": "고척스카이돔",
+ "landmark": "gasan-gocheok-sky-dome",
+ "building": "ngii/B0010000000SINDH3",
+ "facing": 170.3,
+ "floors": 4,
+ "heightM": 68.6,
+ "table": [
+  {
+   "part": "평면",
+   "size": "152 x 210m 물방울 모양",
+   "finish": "",
+   "basis": "수치지도",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "밑부분",
+   "size": "14m, 흰 기둥과 안으로 들어간 유리",
+   "finish": "흰 콘크리트, 어두운 유리, 붉은 띠",
+   "basis": "사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "외피",
+   "size": "14~68m, 배가 부른 한 덩어리, 북쪽 면에 SKY DOME",
+   "finish": "은색 금속, 위는 흰 막",
+   "basis": "사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "gocheok-dome",
+   "at": [
+    -375.11,
+    0,
+    -366.88
+   ],
+   "turn": 0.1692
+  }
+ ],
+ "ground": "건물 바닥값에 놓는다"
+}

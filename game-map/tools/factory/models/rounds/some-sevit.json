@@ -1,0 +1,26 @@
+[
+ {
+  "round": 2,
+  "part": "색과 창",
+  "difference": "청록 유리와 촘촘한 흰 세로 살",
+  "photo": "ko.wikipedia 세빛섬 문서 사진(Korea_Sevit_Island_15)",
+  "before": "청회색, 흰 돔 지붕",
+  "after": "청록, 평지붕"
+ },
+ {
+  "round": 2,
+  "part": "가빛",
+  "difference": "어긋난 여러 단",
+  "photo": "같음",
+  "before": "둥근 봉오리",
+  "after": "세 단"
+ },
+ {
+  "round": 2,
+  "part": "채빛",
+  "difference": "격자 아치가 덮는다",
+  "photo": "같음",
+  "before": "둥근 봉오리",
+  "after": "격자 아치"
+ }
+]

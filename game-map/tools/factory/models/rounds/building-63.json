@@ -1,0 +1,26 @@
+[
+ {
+  "round": 2,
+  "part": "외벽 색",
+  "difference": "밝은 금빛이다",
+  "photo": "공용 63 Building.jpg, Category:63 Building",
+  "before": "짙은 갈색",
+  "after": "밝은 금색"
+ },
+ {
+  "round": 1,
+  "part": "옥상 아래",
+  "difference": "어두운 띠에 주황 표지와 이름, 안테나 하나",
+  "photo": "같음",
+  "before": "안테나 둘, 띠 없음",
+  "after": "띠와 안테나 하나"
+ },
+ {
+  "round": 2,
+  "part": "먼 모형",
+  "difference": "칸 무늬가 얼룩으로 보임",
+  "photo": "-",
+  "before": "네 색",
+  "after": "한 색"
+ }
+]

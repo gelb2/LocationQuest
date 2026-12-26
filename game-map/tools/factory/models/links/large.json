@@ -1,0 +1,6 @@
+[
+ {"key":"gis_buildings/11560000261600","tile":"-19_3","landmark":"yeouido-national-assembly-of-korea","model":"national-assembly","name":"국회의사당","why":"한옥 모형으로 섰다. 돔과 기둥 24개의 전용 모형.","sources":["건물 윤곽 브이월드 11560000261600","https://ko.wikipedia.org/wiki/대한민국_국회의사당 (Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg)"],"hide":[],"settings":{"signs":[]}},
+ {"key":"gis_buildings/11560000073990","tile":"-17_4","landmark":"yeouido-63-city","model":"building-63","name":"63빌딩","why":"공용 사무실 모형으로 섰다.","sources":["건물 윤곽·높이 브이월드 11560000073990","공용 사진 File:63 Building.jpg, File:Seoul Building63.jpg"],"hide":["gis_buildings/11560000071720","gis_buildings/11560000071730"],"settings":{"signs":[]}},
+ {"key":"ngii/B0010000000SINDH3","tile":"-23_7","landmark":"gasan-gocheok-sky-dome","model":"gocheok-dome","name":"고척스카이돔","why":"공용 모형으로 섰다.","sources":["건물 윤곽 수치지도 B0010000000SINDH3","https://ko.wikipedia.org/wiki/고척_스카이돔 외관 사진"],"hide":["osm/way/842076947"],"settings":{"signs":[]}},
+ {"key":"ngii/B0010000000RDORUP","tile":"-12_5","landmark":"sangdo-some-sevit","model":"some-sevit","name":"세빛섬","why":"세 섬이 공용 상가·일반 건물로 섰다.","sources":["윤곽 수치지도 B0010000000RDOCFV, RDORUP, RDOCEU","https://ko.wikipedia.org/wiki/세빛섬 (Korea_Sevit_Island_15_(15540663165).jpg)"],"hide":["ngii/B0010000000RDOCFV","ngii/B0010000000RDOCEU"],"settings":{"signs":[]}}
+]
