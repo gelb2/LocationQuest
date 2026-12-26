@@ -22,7 +22,7 @@ const globals = {
 };
 
 /** 한 판. `act` 는 연 화면에 할 일을 차례대로 부르고, 부를 때마다 줄 하나가 남는다. */
-async function play(name, { saved, visits, center, armory = true, wide = false, size = [600, 400], blank = false, hidden = false, prepared = true, cancelled, fail }, act) {
+async function play(name, { saved, visits, center, armory = true, wide = false, size = [600, 400], blank = false, hidden = false, prepared = true, cancelled, fail, hold = false }, act) {
   const { argosPlans } = await import('../../game-map/src/battle/argos-plans.js');
   const { defaultOrigin, presetsFromStart } = await import('../../game-map/src/battle/operation-plan.js');
   const operation = await import('../../game-map/src/battle/operation.js');
@@ -45,7 +45,7 @@ async function play(name, { saved, visits, center, armory = true, wide = false, 
   };
   El.prototype.getContext = () => layer ??= canvasLayer(blank);
   Object.defineProperties(El.prototype, { clientWidth: { get: () => size[0], configurable: true }, clientHeight: { get: () => size[1], configurable: true } });
-  const waiting = [];
+  const waiting = [], building = [];
   const frame = { point(lon, lat) { const [east, y] = epsg5186(lon, lat); return [east - index.grid.west, index.grid.north - y]; } };
   const argos = argosPlans(frame), first = defaultOrigin(argos), plans = [...presetsFromStart(argos, first), { id: 'custom', stops: [argos.final] }];
   const legs = (from, list) => ({ snapped: [from[0] + 3, from[1] - 2], routes: list.map(stops => ({ metres: 1000 + stops.length * 777, paths: stops.map(([x, z]) => [[from[0] + 3, from[1] - 2], [from[0] + 40, from[1] + 10], [x, z]]) })) });
@@ -64,7 +64,7 @@ async function play(name, { saved, visits, center, armory = true, wide = false, 
     // 미리 그린 뒤 다른 탭에서 다녀온 곳이 생긴다.
     if (visits) store.set('lq-battle-argos', JSON.stringify({ visits: Object.fromEntries(visits.map(id => [id, 1])), count: visits.length }));
     let done, dialog;
-    const opened = operation.openOperation({ index, city, center, prepared: assets, cancelled, preview: at => wrote('미리 보기', at), armory: armory && (async at => { wrote('무장고', at); if (globals.broken) throw new Error('무장고 없음'); }) }).then(value => { done = true; wrote('결과', value); }, error => { done = true; wrote('오류', error.message); });
+    const opened = operation.openOperation({ index, city, center, prepared: assets, cancelled, preview: at => { wrote('미리 보기', at); return hold ? new Promise((resolve, reject) => building.push(ok => ok ? resolve() : reject(new Error('못 지음')))) : undefined; }, armory: armory && (async at => { wrote('무장고', at); if (globals.broken) throw new Error('무장고 없음'); }) }).then(value => { done = true; wrote('결과', value); }, error => { done = true; wrote('오류', error.message); });
     await settle(); line('엶');
     dialog = page.body.children[0];
     const find = sought => dialog.querySelector(sought), canvas = find && dialog?.querySelector('canvas');
@@ -72,6 +72,8 @@ async function play(name, { saved, visits, center, armory = true, wide = false, 
       signal, page, size, find, canvas, place: id => dialog.querySelectorAll('[data-place]').find(el => el.dataset.place === id), plan: id => dialog.querySelectorAll('[data-plan]').find(el => el.dataset.plan === id),
       async step(label, run) { await run?.(); await settle(); line(label); },
       answer(ok = true, at = 0) { waiting.splice(at, 1)[0](ok); },
+      /** 맨 처음 시작한 출발지를 다 지었거나(`ok`) 못 지었다. */
+      built(ok = true) { building.shift()(ok); },
       pass(ms) { now += ms; for (const run of [...timers.values()]) run(); },
       show(on) { page.hidden = !on; page.dispatchEvent(new Event('visibilitychange')); },
       tongue() { world.dispatchEvent(new Event('lq:language')); },
@@ -124,6 +126,13 @@ export async function sessions() {
       await t.step('이어서', () => t.find('[data-resume]').press()); await t.step('무장고', () => t.find('[data-armory-tab]').press()); await t.step('글쇠', () => t.dialog.dispatchEvent(new Event('keydown')));
       await t.step('끊긴 답', () => t.answer(false)); await t.step('출발 막힘', () => t.find('[data-go]').press()); await t.step('시계', () => t.pass(100));
     });
+    await play('짓는 동안 출발', { hold: true, center: [37.5, 126.95] }, async t => {
+      await t.step('답', () => t.answer()); await t.step('세는 동안 출발', () => { t.dialog.dispatchEvent(new Event('pointerdown')); t.find('[data-go]').press(); }); await t.step('앞자리 지음', () => t.built()); await t.step('제자리 지음', () => t.built());
+    });
+    await play('짓는 동안 마음 바꿈', { hold: true }, async t => {
+      await t.step('출발', () => { t.dialog.dispatchEvent(new Event('pointerdown')); t.find('[data-go]').press(); }); await t.step('다른 길', () => t.plan('long').press()); await t.step('지음', () => t.built()); await t.step('출발', () => t.find('[data-go]').press());
+    });
+    await play('짓다가 못 지음', { hold: true }, async t => { await t.step('출발', () => { t.dialog.dispatchEvent(new Event('pointerdown')); t.find('[data-go]').press(); }); await t.step('못 지음', () => t.built(false)); });
     await play('가려진 채', { hidden: true }, async t => { await t.step('가림', () => t.pass(60000)); await t.step('봄', () => { t.show(true); t.pass(1); }); await t.step('손댐', () => t.dialog.dispatchEvent(new Event('pointerdown'))); await t.step('지남', () => t.pass(20000)); });
     await play('답이 닫은 뒤', {}, async t => { await t.step('홍대', () => t.place('hongdae_daeheung').press()); await t.step('닫기', () => t.find('[data-close]').press()); await t.step('늦은 답', () => t.answer()); });
     await play('지금 자리에서 자동', { center: [37.5, 126.95] }, async t => { await t.step('답', () => t.answer()); await t.step('10초', () => t.pass(10000)); });
