@@ -161,7 +161,7 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 전차를 내려놓을 자리 | `battleSite`, `previewPoint` | `battle/on-map/spots.js` | `site`, `point` |
 | 유닛 모형 | `prepareBattleModels` | `battle/on-map/models.js` | `unitModels` |
 
-**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지 여섯 가지는 저마다 파일 하나가 맡는다.
+**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지는 아래 표의 파일이 맡는다.
 
 | 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
 | --- | --- | --- | --- |
@@ -172,8 +172,35 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 셰이더를 미리 그리기 | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `tileWarmth`의 `warm`·`battle`·`rehearse`, 나머지는 같은 이름 |
 | 편집기가 건물을 바꿔 그려 보기 | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
 | 건물을 이름과 자리로 찾기 | `buildingIn`, `buildings`, `tileOf`, `buildingAt`, `buildingPoint` | `world-real/tile-lookup.js` | `buildingLookup` |
+| 자료에 다리·길·건물 기록 맞추기 | `prepare`의 첫 부분 | `world-real/tile-records.js` | `tileRecordSteps` |
+| 부품 모형 받아 짓기 | `prepare`의 `wanted` 부분 | `world-real/tile-part-models.js` | `loadPartModels` |
+| 벽·지붕·기초와 공공건물 | `prepare`의 `far` 세 번째, `shellMesh` | `world-real/tile-buildings.js` | `tileBuildingSteps` |
+| 한옥·터미널·남산타워 같은 따로 만든 건물 | `prepare`의 `far` 여섯 번째 | `world-real/tile-own-models.js` | `tileOwnModelSteps` |
+| 물과 물가 | `prepare`의 `far` 아홉 번째 | `world-real/tile-water.js` | `tileWaterSteps` |
+| 나무 | `prepare`의 `far` 열 번째 | `world-real/tile-woods.js` | `tileWoodSteps` |
+| 정류장·공공시설·공원의 이름판과 물건 | `prepare`의 `near` 첫 번째 | `world-real/tile-signs.js` | `tileSignSteps` |
+| 차, 사람, 가까운 풀 | `prepare`의 `near` 끝의 둘 | `world-real/tile-lively.js` | `tileTrafficSteps`, `tileCrowdSteps` |
+| 외벽 장식·가게·거리 물건을 칸으로 나눠 짓기 | `pieceTasks` | `world-real/tile-pieces.js` | `tilePieces` |
 
 건물 편집기(`editor=1`)가 건물을 바꿔 그리는 동안 옛 조각은 그대로 서 있다. 새 조각은 화면 밖에서 다 짓고 다 올린 뒤 한 장에서 옛 조각과 바꾼다. 짓는 동안 온 바꾸기는 마지막 하나를 이어서 짓는다. 새 조각은 지도의 16칸(터치 기기 11칸)과 따로 둔 여벌 자리에 짓고, 세울 때 옛 조각의 자리와 맞바꾼다. 여벌 자리는 편집기에서 처음 바꿀 때 만들며 플레이 중에는 없다. 그리지 못하면 지도가 편집기에 빈 결과를 보내고, 관리자 화면은 "지도에 그리지 못했습니다"라고 알린다.
+
+#### 읽기 창구
+
+치트는 전투의 안쪽을 [`battle/probe.js`](game-map/src/battle/probe.js)로 읽는다. 전투는 이 파일을 부르지 않으므로 치트를 뺀 빌드에는 들어가지 않는다. 건물을 무너뜨리거나 적을 세우고 장면·렌더러를 세는 검사는 물체가 있어야 하므로 디버그 주소에서만 생기는 `window.__battle`을 쓴다.
+
+| 함수 | 돌려주는 것 |
+| --- | --- |
+| `catalog()` | 무기, 부포, 자리, 지정 타격, 알림의 이름 |
+| `state()` | 전투 시각, 웨이브 번호, 무너진 건물 수, 전차의 자리, 부포와 주포, 포드 게이지, 지정 타격, 호위전차, 살아 있는 적, 소리마다 재생한 수 |
+| `watch(이름, 함수)` | `shot`, `hit`, `damage`, `kill`, `collapse`, `tick`이 일어날 때마다 함수를 부른다. 돌려받은 함수를 부르면 그만 듣는다 |
+| `close()` | 게임의 함수를 처음대로 되돌린다 |
+
+- `state()`는 값을 베껴서 준다. 전투의 물체는 건네지 않으므로 받은 값을 고쳐도 전투는 그대로다.
+- `state()`는 부를 때마다 새 목록을 만든다. 프레임마다 볼 값은 `watch`로 듣는다.
+- 알림은 게임의 함수가 끝난 뒤에 간다. 알림 객체는 다음 알림이 다시 쓰므로 부른 동안에만 읽는다.
+- 피해와 격파에는 무기 이름이 없어 창구가 바로 앞의 명중에서 읽는다. 한 걸음이 끝나면 지운다.
+
+[검사](game-map/src/battle-probe.test.js)
 
 ## 파일 구조
 

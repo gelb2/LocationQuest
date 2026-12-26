@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { watched } from './trace.mjs';
 
 // 이름이 tile- 로 시작해도 그리기만 하는 파일은 대역을 쓴다.
 const drawing = /\/world-real\/tile-(grounds|models|shapes)\.js$/;
@@ -42,8 +43,8 @@ function exportsOf(path) {
 
 /** `replace[이름]` 이 있으면 그것을, 없으면 이름에 맞는 빈 대역을 준다. */
 export function standIn(replace) {
-  globalThis.standInFor = name => Object.hasOwn(replace, name) ? replace[name]
-    : name.endsWith('Steps') ? function* () { return anything(name); } : anything(name);
+  globalThis.standInFor = name => watched(name, Object.hasOwn(replace, name) ? replace[name]
+    : name.endsWith('Steps') ? function* () { return anything(name); } : anything(name));
   registerHooks({
     resolve(specifier, context, next) {
       const found = next(specifier, context);

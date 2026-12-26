@@ -161,25 +161,28 @@ export class Parts {
 }
 
 /** 마감의 네 번째 성분은 묶으면서 옮긴 높이 + 1이다(part-spans.js). 묶지 않은 모형은 비어 있어 1로 읽힌다. */
+/** 전용 모형의 불빛 값이 이보다 작은 유리는 꺼진 방이다. 꺼진 유리는 0.12와 0.15로, 켜진 창은 0.186부터 적혀 있다. 일반 건물의 꺼진 창처럼 빛을 내지 않는다. */
+export const unlitGlass = .17;
 /** The one material of all parts. Dust gathers near the ground and paint wears unevenly. `lamp` is a tube of light above the parts: half its length, its height and its depth. */
 export function partsMaterial(name, detail, lamp) {
   const material = new THREE.MeshStandardMaterial({ name, vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), dusk = { value: 0 };
   material.userData.dusk = dusk;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { partDetail: { value: detail }, partDusk: dusk });
+    shader.uniforms.partUnlit = { value: name === 'Building parts' ? unlitGlass : 0 };
     shader.uniforms.partLamp = { value: new THREE.Vector3(...lamp) };
     shader.vertexShader = 'attribute vec4 finish; varying vec3 partFinish, partAt; varying float partLit; uniform vec3 partLamp;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       partFinish = finish.xyz; partAt = position - vec3(0., finish.w - 1., 0.);
       vec3 toLamp = vec3(clamp(partAt.x, -partLamp.x, partLamp.x), partLamp.yz) - partAt;
       partLit = max(0., dot(normalize(toLamp), normal) * .85 + .15) / (.5 + dot(toLamp, toLamp));`);
-    shader.fragmentShader = 'varying vec3 partFinish, partAt; varying float partLit; uniform sampler2D partDetail; uniform float partDusk;\n' + shader.fragmentShader
+    shader.fragmentShader = 'varying vec3 partFinish, partAt; varying float partLit; uniform sampler2D partDetail; uniform float partDusk, partUnlit;\n' + shader.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         float partWorn = texture2D(partDetail, vec2(partAt.x + partAt.z * .6, partAt.y + partAt.z * .8) / 1.7).r;
         float partDust = smoothstep(.5, .0, partAt.y) * smoothstep(.25, .65, partWorn + .2) * step(abs(partFinish.z), .01);
         diffuseColor.rgb = mix(diffuseColor.rgb * (1. + (partWorn - .5) * .34 * smoothstep(.45, .9, partFinish.x)), vec3(.20, .18, .155), partDust * .5);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(partFinish.x + (partWorn - .5) * .12 + partDust * .3, .08, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = partFinish.y * (1. - partDust * .5);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vec3(max(0., partFinish.z)) + partLit * vec3(5.2, 4.4, 3.2)) * partDusk + max(0., -partFinish.z) * vec3(1., .70, .36) * partDusk;');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vec3(max(0., partFinish.z)) + partLit * vec3(5.2, 4.4, 3.2)) * partDusk + step(partUnlit, -partFinish.z) * max(0., -partFinish.z) * vec3(1., .70, .36) * partDusk;');
   };
   return material;
 }

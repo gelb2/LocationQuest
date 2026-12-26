@@ -1,0 +1,1332 @@
+## 전투로 여는 서울 조각을 작업자의 배열로 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 46
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+# 시점
+# 가까이
+# 위에서 1
+# 위에서 3
+# 멀리
+# 평면도에서 남은 것 []
+# 답 -Infinity -Infinity [] [] {} {subjects: [], offset: [0, 0]} [] undefined
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 탐색으로 여는 서울 조각을 작업자 없이 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 46
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+# 시점
+# 가까이
+# 위에서 1
+# 위에서 3
+# 멀리
+# 평면도에서 남은 것 []
+# 답 -Infinity -Infinity [] [] {} {subjects: [], offset: [0, 0]} [] undefined
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 전투 없이 여는 서울 조각을 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 46
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+# 시점
+# 가까이
+# 위에서 1
+# 위에서 3
+# 멀리
+# 평면도에서 남은 것 []
+# 답 -Infinity -Infinity [] [] {} {subjects: [], offset: [0, 0]} [] undefined
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· closePlanWorker()
+· loadBuildingSettings#1.release('6_6')
+## 다른 도시의 조각을 짓는다
+장 1
+요청 6_6
+· emptySettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, false)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 45
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+# 시점
+# 가까이
+# 위에서 1
+# 위에서 3
+# 멀리
+# 평면도에서 남은 것 []
+# 답 -Infinity -Infinity [] [] {} {subjects: [], offset: [0, 0]} [] undefined
+# 닫기
+· emptySettings#1.release('6_6')
+설정 놓기 6_6
+· sheetUploader#1.dispose()
+· closePlanWorker()
+· emptySettings#1.release('6_6')
+설정 놓기 6_6
+## 물도 특별한 건물도 없는 조각을 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, undefined, undefined)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, undefined)
+· loadBridges('6_6')
+· withBridges(<자료>, undefined)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, undefined)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+· groundSampler(<자료.elevation>)
+· hospitalPlan([<보통집>])
+· gaTowerPlan([<보통집>])
+· namsanTowerPlan(<자료>, <지도 목록.grid>)
+· partsHash(undefined)
+· recordedWorks(<자료>)
+· roadHeight(<자료>, <groundsUnderCovers#1.roadAt>)
+장 7
+· shotsIn(<자료.manifest>)
+· shotsIn(<자료.manifest>)
+· shotsIn(<자료.manifest>)
+· jongnoInTile(<자료.manifest>)
+· expecting(Promise)
+장 9
+· groundsUnderCovers#1.recorded()
+· groundsUnderCovers#1.recorded()
+장 11
+· drawTilePlan(<slotTextures#1>, <자료>, {}, [], 모음{'무너진집' '길위'}, true, <loadBuildingSettings#1.tileSettings#1>, true, ƒ, undefined)
+· reliefFromArrays(<자료.elevation>, <drawTilePlan#1.shapes.relief>)
+· useRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
+· sheetUploader#1.picture(<slotTextures#1.plan>, ƒ, ƒ)
+장 12
+그림 올리기 mask0
+그림 올리기 paved0
+그림 올리기 plan0
+· civicPlanSteps(<자료>, <groundsUnderCovers#1.roadAt>, true, ƒ0{ƒ}, [], undefined)
+· facedBy(<civicPlanSteps#1>)
+장 13
+· stopSiteSteps(<자료>, true)
+· inStop(<stopSiteSteps#1>)
+· inForecourt(<civicPlanSteps#1>)
+· besideBridge(<자료>)
+장 14
+· groundsPlans(<자료>, <groundsUnderCovers#1.terrainAt>, true, <civicPlanSteps#1>)
+· onGrounds(<groundsPlans#1>)
+· pocketPlans(<자료>)
+· inPocket(<pocketPlans#1>)
+장 15
+· undersides(undefined)
+· namsanFields(<자료.surface.green>)
+· roadEdges(<자료>, <groundsUnderCovers#1.roadAt>)
+장 16
+· railPlanSteps(<자료>, <groundsUnderCovers#1.terrainAt>)
+장 19
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
+· makeDetailRange#1.addSteps(Group())
+장 20
+· groundIn({textures: <slotTextures#1>, ground: <groundOf#1>, waterY: {value: -1}, shift: {value: (7 9)}, near: {texture: {value: <slotTextures#1.texture>}, area: {value: {…}}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, tile: <조각 building 할 일 24 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>}, <drawTilePlan#1.shapes.ground>, <drawTilePlan#1.shapes.groundSpans>)
+· makeDetailRange#1.addSteps(Group(: 작업자 땅))
+장 21
+· makeDetailRange#1.addSteps(Group())
+장 22
+· meshFromShell(<drawTilePlan#1.shapes.shells.0>, <tileMaterials#1.facades.0>)
+장 23
+· meshFromShell(<drawTilePlan#1.shapes.shells.1>, <tileMaterials#1.roof>)
+장 24
+· pilotisCars(Group(: 껍데기 facade 0 껍데기 roof 0), <drawTilePlan#1.shapes.cars>)
+장 25
+· roadCoverSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차), <groundsUnderCovers#1.recorded#1.structures.covers>, <tileMaterials#1>, <groundsUnderCovers#1.terrainAt>, 모음{'무너진집'})
+장 26
+· makeBuildingUse#1.drawn(<보통집>)
+· makeBuildingUse#1.list()
+· assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps), [<보통집>])
+· makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실))
+장 28
+· ownModels(<자료>, {terminal: undefined, hospital: undefined, gaTower: undefined})
+장 29
+· 전투.landmark(Group())
+· makeDetailRange#1.addSteps(Group())
+장 30
+· ownRail(<자료>)
+· drivingLines(<자료.mobility.roads>, undefined)
+· bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
+장 31
+· supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
+장 32
+· makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
+장 33
+· viaductSteps(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, <tileMaterials#1>)
+장 34
+· makeDetailRange#1.addSteps(Group(: 고가))
+장 35
+· makeDetailRange#1.addSteps(Group())
+장 36
+· railBedSteps(Group(), <자료>, {ground: <groundsUnderCovers#1.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
+장 37
+· makeDetailRange#1.addSteps(Group(: railBedSteps))
+장 38
+· siteSteps(Group(), <자료>, {ground: <groundsUnderCovers#1.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
+장 39
+· makeDetailRange#1.addSteps(Group(: siteSteps))
+장 40
+· treeRows(<자료.vegetation.trees>, [], <groundsUnderCovers#1.terrainAt>, <groundsUnderCovers#1.plain>)
+· shadeTrees(<자료>, <pocketPlans#1>)
+· treeRows([], <shadeTrees#1>, <groundsUnderCovers#1.terrainAt>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([], <undersides#1>, <deckUndersides#1>)
+· shadeRows([], <reliefFromArrays#1>)
+장 41
+· plantBeds(Group(), <자료>, <groundsUnderCovers#1.terrainAt>, [ƒ0{dropRelief:undefined}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [], <treeKit#1>)
+· crownIndex([])
+· 전투.planted(<조각 building 할 일 15 빛 1 때마다 1 시야 1 떠날 때 2 주인공 0>)
+· makeTrees#1.keepClear(5473.007, true)
+· makeDetailRange#1.addSteps(Group(: 화단 나무))
+장 42
+· roofSkylineSteps([<보통집>], 모음{'무너진집' '길위'})
+장 43
+· makeDetailRange#1.addSteps(Group())
+장 44
+· tactilePrints(<PrintSheet>)
+· stopPrints(<PrintSheet>, <stopSiteSteps#1>, ƒ0{bandOf:ƒ}, '서울특별시')
+· civicPrints(<PrintSheet>, <civicPlanSteps#1>)
+· groundsPrints(<PrintSheet>, <groundsPlans#1>, undefined)
+· crossingPrints(<PrintSheet>, <자료>)
+· pocketPrints(<PrintSheet>, <pocketPlans#1>)
+장 46
+· streetMaterials({map: <인쇄 그림>}, <tileMaterials#1.detail>)
+장 47
+· busStopSteps(Group(), <stopSiteSteps#1>, <groundsUnderCovers#1.roadAt>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
+장 49
+· assembleCivicFronts(Group(: busStopSteps), <civicPlanSteps#1>, <groundsUnderCovers#1.roadAt>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>, time: 'day'})
+장 51
+· assembleGrounds(Group(: busStopSteps 정문), <groundsPlans#1>, <groundsUnderCovers#1.terrainAt>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
+장 52
+· assemblePocketParks(Group(: busStopSteps 정문 절터), <pocketPlans#1>, <groundsUnderCovers#1.terrainAt>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
+장 54
+· assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
+장 55
+· assembleFootbridges(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCovers#1.terrainAt>, <tileMaterials#1.detail>)
+· stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCovers#1.roadAt>)
+· civicSubjects(<civicPlanSteps#1>)
+· groundsSubjects(<groundsPlans#1>)
+· pocketSubjects(<pocketPlans#1>)
+· crossingSubjects(<자료>)
+· inStop#1([31, 41])
+· inForecourt#1([31, 41])
+· besideBridge#1([31, 41])
+· inPocket#1({x: 31, z: 41})
+· makeDetailRange#1.addSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교))
+· keepNamsanPlanWorker()
+장 56
+· fixtureSteps(Group(), <자료>, <groundsUnderCovers#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
+장 57
+· makeDetailRange#1.addSteps(Group(: fixtureSteps))
+· keepNamsanPlanWorker()
+장 58
+· wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCovers#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
+장 59
+· makeDetailRange#1.addSteps(Group(: wallSteps))
+· keepNamsanPlanWorker()
+장 60
+· railSteps(Group(), undefined)
+장 61
+· makeDetailRange#1.addSteps(Group(: railSteps))
+· keepNamsanPlanWorker()
+장 62
+· recordSteps(Group(), <자료>, {ground: <groundsUnderCovers#1.terrainAt>, bare: <groundsUnderCovers#1.uncut>, travel: <roadHeight#1>, taken: ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false}, concrete: <tileMaterials#1.bridge>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>, half: 320})
+장 63
+· makeDetailRange#1.addSteps(Group(: recordSteps))
+· keepNamsanPlanWorker()
+장 64
+· roadTexts(Group(), <자료>, <groundsUnderCovers#1.roadAt>, <roadWordSheet#1>)
+· makeDetailRange#1.addSteps(Group(: 도로 글자))
+· keepNamsanPlanWorker()
+장 65
+· markMoving(Group())
+· trafficSteps(<markMoving#1>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
+장 66
+· trafficSteps#1.light(0)
+· trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
+· makeDetailRange#1.addSteps(<markMoving#1>)
+· keepNamsanPlanWorker()
+장 67
+· markMoving(Group())
+· makeObjectReflections(<자료>, 1, 모음{'무너진집' '길위'})
+장 68
+· makeWalkers(<markMoving#2>, <자료>, <groundsUnderCovers#1.roadAt>, ƒ0{ƒ}, <groundsUnderCovers#1.terrainAt>, ƒ2{전투.cutOff+전투.avoid:[0, 0, 0] | 전투.cutOff:[1000000, 0, 0] | 전투.cutOff+전투.avoid:[0, 0, 0]})
+장 69
+· pocketFloors(<pocketPlans#1>)
+· groundCoverSteps(<자료>, <groundsUnderCovers#1.terrainAt>, [<pocketFloors#1.0>], 0.8)
+장 70
+· makeDetailRange#1.addSteps(<markMoving#2>)
+· keepNamsanPlanWorker()
+장 71
+· roofLists()
+· buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCovers#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, 모음{'무너진집' '길위'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
+장 72
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 4 때마다 6 시야 3 떠날 때 3 주인공 5>, [4160, 4160], <roofLists#1>)
+· 옥상 목록 실외기 Float32Array 3
+· makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
+· keepNamsanPlanWorker()
+장 73
+· groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCovers#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.terrainAt>, 모음{'무너진집' '길위'}, <facedBy#1>, <signPool#1>)
+장 74
+· makeDetailRange#1.addSteps(Group(: 1층))
+· keepNamsanPlanWorker()
+장 75
+· streetIndex(<자료>)
+· facadePropSteps([], 모음{'무너진집' '길위'}, <facedBy#1>, {ground: <groundsUnderCovers#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
+장 76
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 4 때마다 6 시야 3 떠날 때 3 주인공 5>, [4160, 4160], <facadePropSteps#1>)
+· makeDetailRange#1.addSteps(Group())
+· keepNamsanPlanWorker()
+장 77
+· streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
+장 78
+· streetObjectSteps#1.light(0)
+· makeDetailRange#1.addSteps(Group(: 거리 물건))
+· keepNamsanPlanWorker()
+장 79
+· parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCovers#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCovers#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
+장 80
+· makeDetailRange#1.addSteps(Group(: parkingSteps))
+· keepNamsanPlanWorker()
+장 81
+· roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
+· makeDetailRange#1.addSteps(Group(: 경계석))
+· keepNamsanPlanWorker()
+장 121
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+· groundFloorSteps#1(1)
+· trafficSteps#1.light(1)
+· makeObjectReflections#1.light(<밤 빛>)
+· streetObjectSteps#1.light(1)
+# 시점
+# 간판 prints 1.5 0
+# 간판 solid 1 2
+· makeDetailRange#1.keepClear((-4155 6 -4153), (-288 0 -288))
+· makeTrees#1.keepClear(5467.3531, true)
+· trafficSteps#1.keepClear((-4155 6 -4153), (-288 0 -288))
+· makeDetailRange#1.keepClear(undefined, undefined)
+· makeTrees#1.keepClear(undefined, true)
+· trafficSteps#1.keepClear(undefined, undefined)
+# 가까이
+· pilotisCars#1(PerspectiveCamera(), false)
+· makeTrees#1.update(PerspectiveCamera(), 9, false, 9)
+· trafficSteps#1.update(9, PerspectiveCamera())
+· makeObjectReflections#1.tick(9, PerspectiveCamera())
+· makeWalkers#1(9, PerspectiveCamera())
+· groundCoverSteps#1.update(PerspectiveCamera())
+· makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), false, 9, undefined)
+· groundsUnderCovers#1.plain(-288, -288)
+# 형상 작업자 땅 보임 - 0 
+# 형상 껍데기 facade 0 보임 - 0 part facade
+# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 필로티 차 보임 - 0 
+# 형상 roadCoverSteps 보임 - 0 
+# 형상 온실 보임 - 0 
+# 형상 bridgeSteps 보임 - 0 
+# 형상 supportSteps 보임 - 0 
+# 형상 고가 보임 - 0 
+# 형상 railBedSteps 보임 - 0 
+# 형상 siteSteps 보임 - 0 
+# 형상 화단 보임 - 0 
+# 형상 나무 보임 - 0 
+# 형상 busStopSteps 보임 - 0 kept true
+# 형상 정문 보임 - 0 kept true
+# 형상 절터 보임 - 0 kept true
+# 형상 쌈지 보임 - 0 kept true
+# 형상 다리 이름판 보임 - 0 kept true
+# 형상 육교 보임 - 0 kept true
+# 형상 fixtureSteps 보임 - 0 
+# 형상 wallSteps 보임 - 0 
+# 형상 railSteps 보임 - 0 
+# 형상 recordSteps 보임 - 0 
+# 형상 도로 글자 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 차 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 비침 보임 - 0 
+# 형상 사람 보임 - 0 
+# 형상 풀 보임 - 0 
+# 형상 buildingDetailSteps 보임 - 0 
+# 형상 1층 보임 - 0 
+# 형상 거리 물건 보임 - 0 
+# 형상 parkingSteps 보임 - 0 
+# 형상 경계석 보임 - 0 
+# 위에서 1
+· pilotisCars#1(OrthographicCamera(), undefined)
+· makeTrees#1.update(OrthographicCamera(), 0, undefined, 10)
+· trafficSteps#1.update(0, OrthographicCamera())
+· makeObjectReflections#1.tick(0, OrthographicCamera())
+· makeWalkers#1(0, OrthographicCamera())
+· groundCoverSteps#1.update(OrthographicCamera())
+· makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 10, undefined)
+· groundsUnderCovers#1.plain(-288, -288)
+# 형상 작업자 땅 보임 - 0 
+# 형상 껍데기 facade 0 보임 - 0 part facade
+# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 필로티 차 보임 - 0 
+# 형상 roadCoverSteps 보임 - 0 
+# 형상 온실 보임 - 0 
+# 형상 bridgeSteps 보임 - 0 
+# 형상 supportSteps 보임 - 0 
+# 형상 고가 보임 - 0 
+# 형상 railBedSteps 보임 - 0 
+# 형상 siteSteps 보임 - 0 
+# 형상 화단 보임 - 0 
+# 형상 나무 보임 - 0 
+# 형상 busStopSteps 보임 - 0 kept true
+# 형상 정문 보임 - 0 kept true
+# 형상 절터 보임 - 0 kept true
+# 형상 쌈지 보임 - 0 kept true
+# 형상 다리 이름판 보임 - 0 kept true
+# 형상 육교 보임 - 0 kept true
+# 형상 fixtureSteps 보임 - 0 
+# 형상 wallSteps 보임 - 0 
+# 형상 railSteps 보임 - 0 
+# 형상 recordSteps 보임 - 0 
+# 형상 도로 글자 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 차 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 비침 보임 - 0 
+# 형상 사람 보임 - 0 
+# 형상 풀 보임 - 0 
+# 형상 buildingDetailSteps 보임 - 0 
+# 형상 1층 보임 - 0 
+# 형상 거리 물건 보임 - 0 
+# 형상 parkingSteps 보임 - 0 
+# 형상 경계석 보임 - 0 
+# 위에서 3
+· pilotisCars#1(OrthographicCamera(), undefined)
+· makeTrees#1.update(OrthographicCamera(), 0, undefined, 12)
+· trafficSteps#1.update(0, OrthographicCamera())
+· makeObjectReflections#1.tick(0, OrthographicCamera())
+· makeWalkers#1(0, OrthographicCamera())
+· groundCoverSteps#1.update(OrthographicCamera())
+· makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 12, undefined)
+· groundsUnderCovers#1.plain(-288, -288)
+# 형상 작업자 땅 보임 - 0 
+# 형상 껍데기 facade 0 보임 - 0 part facade
+# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 필로티 차 보임 - 0 
+# 형상 roadCoverSteps 보임 - 0 
+# 형상 온실 보임 - 0 
+# 형상 bridgeSteps 보임 - 0 
+# 형상 supportSteps 보임 - 0 
+# 형상 고가 보임 - 0 
+# 형상 railBedSteps 보임 - 0 
+# 형상 siteSteps 보임 - 0 
+# 형상 화단 보임 - 0 
+# 형상 나무 보임 - 0 
+# 형상 busStopSteps 보임 - 0 kept true
+# 형상 정문 보임 - 0 kept true
+# 형상 절터 보임 - 0 kept true
+# 형상 쌈지 보임 - 0 kept true
+# 형상 다리 이름판 보임 - 0 kept true
+# 형상 육교 보임 - 0 kept true
+# 형상 fixtureSteps 보임 - 0 
+# 형상 wallSteps 보임 - 0 
+# 형상 railSteps 보임 - 0 
+# 형상 recordSteps 보임 - 0 
+# 형상 도로 글자 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 차 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 비침 보임 - 0 
+# 형상 사람 보임 - 0 
+# 형상 풀 보임 - 0 
+# 형상 buildingDetailSteps 보임 - 0 
+# 형상 1층 보임 - 0 
+# 형상 거리 물건 보임 - 0 
+# 형상 parkingSteps 보임 - 0 
+# 형상 경계석 보임 - 0 
+# 멀리
+· pilotisCars#1(PerspectiveCamera(), undefined)
+· makeTrees#1.update(PerspectiveCamera(), 20, undefined, 20)
+· trafficSteps#1.update(20, PerspectiveCamera())
+· makeObjectReflections#1.tick(20, PerspectiveCamera())
+· makeWalkers#1(20, PerspectiveCamera())
+· makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), undefined, 20, undefined)
+· groundsUnderCovers#1.plain(-288, -288)
+# 형상 작업자 땅 보임 - 0 
+# 형상 껍데기 facade 0 보임 - 0 part facade
+# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 필로티 차 보임 - 0 
+# 형상 roadCoverSteps 보임 - 0 
+# 형상 온실 보임 - 0 
+# 형상 bridgeSteps 보임 - 0 
+# 형상 supportSteps 보임 - 0 
+# 형상 고가 보임 - 0 
+# 형상 railBedSteps 보임 - 0 
+# 형상 siteSteps 보임 - 0 
+# 형상 화단 보임 - 0 
+# 형상 나무 보임 - 0 
+# 형상 busStopSteps 보임 - 0 kept true
+# 형상 정문 보임 - 0 kept true
+# 형상 절터 보임 - 0 kept true
+# 형상 쌈지 보임 - 0 kept true
+# 형상 다리 이름판 보임 - 0 kept true
+# 형상 육교 보임 - 0 kept true
+# 형상 fixtureSteps 보임 - 0 
+# 형상 wallSteps 보임 - 0 
+# 형상 railSteps 보임 - 0 
+# 형상 recordSteps 보임 - 0 
+# 형상 도로 글자 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 차 보임 - 0 
+# 형상 Group 보임 - 0 moving true
+# 형상 비침 보임 - 0 
+# 형상 사람 보임 - 0 
+# 형상 풀 숨음 - 0 
+# 형상 buildingDetailSteps 보임 - 0 
+# 형상 1층 보임 - 0 
+# 형상 거리 물건 보임 - 0 
+# 형상 parkingSteps 보임 - 0 
+# 형상 경계석 보임 - 0 
+# 평면도에서 남은 것 ['groundSpans', 'cars']
+· crownIndex#1(-288, -288)
+# 답 8 -Infinity [[4163, 4164], [4410, 3910], [4163, 4164], [4190, 4200], [4191, 4201]] [[[4160, 4160], [4169, 4169]]] {} {subjects: [<stopSubjects#1.0>, <civicSubjects#1.0>, <groundsSubjects#1.0>, <pocketSubjects#1.0>, <crossingSubjects#1.0>], offset: [4160, 4160]} [<makeBuildingUse#1.list#1.0>] undefined
+# 조각 arriving 0
+# 조각 buildingAt 2
+# 조각 bytes undefined
+# 조각 clear 3
+# 조각 details <makeDetailRange#1>
+# 조각 entries <loadBuildingSettings#1.tileSettings#1>
+# 조각 ground 0
+# 조각 id '6_6'
+# 조각 leafAt 0
+# 조각 lifetime 3
+# 조각 light 5
+# 조각 loose 표{}
+# 조각 made {far 0: 36, far 2 facade: 36, far 2 roof: 36, far 2: 108, far 6: 72, far 7: 300000, far 3: 36, far 4: 36, far 9: 72, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 108, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
+# 조각 names <지도 목록.tiles.6_6>
+# 조각 offset [4160, 4160]
+# 조각 parked 0
+# 조각 partIds 모음{}
+# 조각 partModels []
+# 조각 pendingSurface undefined
+# 조각 pieces [{box: [-320, -320, -80, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
+# 조각 planUploaded true
+# 조각 planned true
+# 조각 planting <makeTrees#1>
+# 조각 posts [[3, 4], [250, -250], [3, 4], [30, 40], [31, 41]]
+# 조각 railPlan <railPlanSteps#1>
+# 조각 rails undefined
+# 조각 records undefined
+# 조각 replaced 모음{'무너진집' '길위'}
+# 조각 resumed []
+# 조각 riverLevel 2
+# 조각 roadAt 0
+# 조각 sites undefined
+# 조각 state 'built'
+# 조각 streamSurface true
+# 조각 streetViews {hospital: undefined}
+# 조각 streets <streetIndex#1>
+# 조각 subjects [<stopSubjects#1.0>, <civicSubjects#1.0>, <groundsSubjects#1.0>, <pocketSubjects#1.0>, <crossingSubjects#1.0>]
+# 조각 surfaceShown true
+# 조각 tasks []
+# 조각 terrainAt 0
+# 조각 tick 6
+# 조각 tops 표{}
+# 조각 traffic {id: '차들'}
+# 조각 travelAt 0
+# 조각 unbuilt ['길위']
+# 조각 use <makeBuildingUse#1>
+# 조각 walls [[[0, 0], [9, 9]]]
+# 조각 water 1
+# 조각 wet 0
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+· dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
+· makeTrees#1.dispose()
+놓기 6_6 고가
+## 평면도를 그리지 못한 조각을 다시 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, undefined, undefined)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, undefined)
+· loadBridges('6_6')
+· withBridges(<자료>, undefined)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, undefined)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+· groundSampler(<자료.elevation>)
+· hospitalPlan([<보통집>])
+· gaTowerPlan([<보통집>])
+· namsanTowerPlan(<자료>, <지도 목록.grid>)
+· partsHash(undefined)
+· recordedWorks(<자료>)
+· roadHeight(<자료>, <groundsUnderCovers#1.roadAt>)
+장 7
+· shotsIn(<자료.manifest>)
+· shotsIn(<자료.manifest>)
+· shotsIn(<자료.manifest>)
+· jongnoInTile(<자료.manifest>)
+· expecting(Promise)
+장 9
+· groundsUnderCovers#1.recorded()
+· groundsUnderCovers#1.recorded()
+장 11
+· drawTilePlan(<slotTextures#1>, <자료>, {}, [], 모음{'무너진집' '길위'}, true, <loadBuildingSettings#1.tileSettings#1>, true, ƒ, undefined)
+오류 평면도 없음
+· cameraOcclusion#1.release(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+가림 놓기 6_6
+· makeFacadeProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· makeRoofProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· loadBuildingSettings#1.release('6_6')
+요청 6_6
+요청 6_6
+요청 6_6
+· tileNames#1('6_6', ƒ1{loadTile:Promise})
+· loadTile('/', {tiles: {6_6: <지도 목록.tiles.6_6>}}, '6_6', {signal: AbortSignal, packedLayers: 표{}, fetcher: ƒ0{ƒ}, unpack: ƒ0{unpackInWorker:ƒ}})
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 12
+장 13
+장 14
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#3>, structures: <readJson#4>})
+장 15
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, undefined, undefined)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, undefined)
+· loadBridges('6_6')
+· withBridges(<자료>, undefined)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, undefined)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 16
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#2>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#2>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+· groundSampler(<자료.elevation>)
+· hospitalPlan([<보통집>])
+· gaTowerPlan([<보통집>])
+· namsanTowerPlan(<자료>, <지도 목록.grid>)
+· partsHash(undefined)
+· recordedWorks(<자료>)
+· roadHeight(<자료>, <groundsUnderCovers#2.roadAt>)
+장 17
+· shotsIn(<자료.manifest>)
+· shotsIn(<자료.manifest>)
+· shotsIn(<자료.manifest>)
+· jongnoInTile(<자료.manifest>)
+장 19
+· groundsUnderCovers#2.recorded()
+· groundsUnderCovers#2.recorded()
+장 21
+· drawTilePlan(<slotTextures#1>, <자료>, <loadTile#1.bytes>, [], 모음{'무너진집' '길위'}, true, <loadBuildingSettings#1.tileSettings#2>, true, ƒ, undefined)
+오류 평면도 없음
+· reliefOf(<자료.elevation>, {buildings: [<보통집>], lamps: <자료.street.lamps>})
+· useRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
+장 22
+· civicPlanSteps(<자료>, <groundsUnderCovers#2.roadAt>, true, ƒ0{ƒ}, [], undefined)
+· facedBy(<civicPlanSteps#1>)
+장 23
+· stopSiteSteps(<자료>, true)
+· inStop(<stopSiteSteps#1>)
+· inForecourt(<civicPlanSteps#1>)
+· besideBridge(<자료>)
+장 24
+· groundsPlans(<자료>, <groundsUnderCovers#2.terrainAt>, true, <civicPlanSteps#1>)
+· onGrounds(<groundsPlans#1>)
+· pocketPlans(<자료>)
+· inPocket(<pocketPlans#1>)
+장 25
+· undersides(undefined)
+· namsanFields(<자료.surface.green>)
+· roadEdges(<자료>, <groundsUnderCovers#2.roadAt>)
+장 26
+· railPlanSteps(<자료>, <groundsUnderCovers#2.terrainAt>)
+장 29
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
+· makeDetailRange#1.addSteps(Group())
+장 30
+· terrainSteps(<자료.elevation>, <groundOf#1.terrain>, <groundsUnderCovers#2.approach>, undefined, ƒ2{true | true | false}, {shift: <자료.manifest.anchor>, waterY: -1, skirt: ƒ0{tileSkirt:ƒ}})
+장 31
+· makeDetailRange#1.addSteps(Group(: 땅))
+장 32
+· assembleRoadPaint(Group(), <자료>, <groundsUnderCovers#2.roadAt>, <tileMaterials#1>)
+· makeDetailRange#1.addSteps(Group(: 차선))
+장 33
+· pilotisItems([<보통집>])
+· buildingSteps(Group(), <pilotisItems#1>, <tileMaterials#1>, 모음{'무너진집' '길위'}, <groundsUnderCovers#2.terrainAt>)
+장 34
+· pilotisSteps(Group(: buildingSteps), <pilotisItems#1>, <tileMaterials#1.roofTile>, {ground: <groundsUnderCovers#2.terrainAt>})
+장 35
+· foundationSteps(Group(: buildingSteps 필로티), [<보통집>], <groundsUnderCovers#2.terrainAt>, <tileMaterials#1.bridge>, 모음{'무너진집' '길위'})
+장 36
+· roadCoverSteps(Group(: buildingSteps 필로티 foundationSteps), <groundsUnderCovers#2.recorded#1.structures.covers>, <tileMaterials#1>, <groundsUnderCovers#2.terrainAt>, 모음{'무너진집'})
+장 37
+· makeBuildingUse#2.drawn(<보통집>)
+· makeBuildingUse#2.list()
+· assembleGreenhouses(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps), [<보통집>])
+· makeDetailRange#1.addSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps 온실))
+장 39
+· ownModels(<자료>, {terminal: undefined, hospital: undefined, gaTower: undefined})
+장 40
+· 전투.landmark(Group())
+· makeDetailRange#1.addSteps(Group())
+장 41
+· ownRail(<자료>)
+· drivingLines(<자료.mobility.roads>, undefined)
+· bridgeSteps(Group(), <자료.mobility.bridges>, <자료.surface.water>, <tileMaterials#1>, -1, false, <drivingLines#1>)
+장 42
+· supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCovers#2.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
+장 43
+· makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
+장 44
+· viaductSteps(Group(), <자료>, <groundsUnderCovers#2.terrainAt>, <tileMaterials#1>)
+장 45
+· makeDetailRange#1.addSteps(Group(: 고가))
+장 46
+· makeDetailRange#1.addSteps(Group())
+장 47
+· railBedSteps(Group(), <자료>, {ground: <groundsUnderCovers#2.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
+장 48
+· makeDetailRange#1.addSteps(Group(: railBedSteps))
+장 49
+· siteSteps(Group(), <자료>, {ground: <groundsUnderCovers#2.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
+장 50
+· makeDetailRange#1.addSteps(Group(: siteSteps))
+장 51
+· treeRows(<자료.vegetation.trees>, [], <groundsUnderCovers#2.terrainAt>, <groundsUnderCovers#2.plain>)
+· shadeTrees(<자료>, <pocketPlans#1>)
+· treeRows([], <shadeTrees#1>, <groundsUnderCovers#2.terrainAt>)
+· deckUndersides(<자료.mobility.bridges>)
+· clearDecks([], <undersides#1>, <deckUndersides#1>)
+· shadeRows([], <reliefOf#1>)
+장 52
+· plantBeds(Group(), <자료>, <groundsUnderCovers#2.terrainAt>, [ƒ0{dropRelief:undefined}])
+· makeTrees(Group(: 화단), ƒ0{ƒ}, [], <treeKit#1>)
+· crownIndex([])
+· 전투.planted(<조각 building 할 일 15 빛 1 때마다 1 시야 1 떠날 때 2 주인공 0>)
+· makeTrees#1.keepClear(5473.007, true)
+· makeDetailRange#1.addSteps(Group(: 화단 나무))
+장 53
+· roofSkylineSteps([<보통집>], 모음{'무너진집' '길위'})
+장 54
+· makeDetailRange#1.addSteps(Group())
+장 55
+· tactilePrints(<PrintSheet>)
+· stopPrints(<PrintSheet>, <stopSiteSteps#1>, ƒ0{bandOf:ƒ}, '서울특별시')
+· civicPrints(<PrintSheet>, <civicPlanSteps#1>)
+· groundsPrints(<PrintSheet>, <groundsPlans#1>, undefined)
+· crossingPrints(<PrintSheet>, <자료>)
+· pocketPrints(<PrintSheet>, <pocketPlans#1>)
+장 57
+· streetMaterials({map: <인쇄 그림>}, <tileMaterials#1.detail>)
+장 58
+· busStopSteps(Group(), <stopSiteSteps#1>, <groundsUnderCovers#2.roadAt>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
+장 60
+· assembleCivicFronts(Group(: busStopSteps), <civicPlanSteps#1>, <groundsUnderCovers#2.roadAt>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>, time: 'day'})
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+· dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
+· makeTrees#1.dispose()
+놓기 6_6 고가
+## 평면도가 늦게 오는 서울 조각을 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 60
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+# 시점
+# 가까이
+# 위에서 1
+# 위에서 3
+# 멀리
+# 평면도에서 남은 것 []
+# 답 -Infinity -Infinity [] [] {} {subjects: [], offset: [0, 0]} [] undefined
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 작업자 없이 평면도가 늦게 오는 서울 조각을 짓는다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 60
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 빛
+# 시점
+# 가까이
+# 위에서 1
+# 위에서 3
+# 멀리
+# 평면도에서 남은 것 []
+# 답 -Infinity -Infinity [] [] {} {subjects: [], offset: [0, 0]} [] undefined
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 모형을 푸는 동안 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+# 짓는 중: 열림 1 완성 0 칸 16 | 6_6
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 모형 묶음을 기다리다 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 12
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 조각만 닫고 다시 연다
+· cameraOcclusion#1.release(<조각 built 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+가림 놓기 6_6
+· makeFacadeProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· makeRoofProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· loadBuildingSettings#1.release('6_6')
+요청 6_6
+요청 6_6
+요청 6_6
+· tileNames#1('6_6', ƒ1{loadTile:Promise})
+· loadTile('/', {tiles: {6_6: <지도 목록.tiles.6_6>}}, '6_6', {signal: AbortSignal, packedLayers: 표{}, fetcher: ƒ0{ƒ}, unpack: ƒ0{unpackInWorker:ƒ}})
+요청 6_6
+# 모형 묶음: 떠난 뒤에 온다
+장 13
+· loadBuildingSettings#1.tileSettings('6_6')
+장 14
+장 15
+장 16
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#3>, structures: <readJson#4>})
+장 17
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#2>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#2>, <loadTunnelRecords#2>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#2>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#2>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#2>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 18
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#2>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#2>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 24
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 모형 하나를 기다리다 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 12
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 조각만 닫고 다시 연다
+· cameraOcclusion#1.release(<조각 built 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+가림 놓기 6_6
+· makeFacadeProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· makeRoofProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· loadBuildingSettings#1.release('6_6')
+요청 6_6
+요청 6_6
+요청 6_6
+· tileNames#1('6_6', ƒ1{loadTile:Promise})
+· loadTile('/', {tiles: {6_6: <지도 목록.tiles.6_6>}}, '6_6', {signal: AbortSignal, packedLayers: 표{}, fetcher: ƒ0{ƒ}, unpack: ƒ0{unpackInWorker:ƒ}})
+요청 6_6
+# 모형: 떠난 뒤에 온다
+장 13
+· loadBuildingSettings#1.tileSettings('6_6')
+장 14
+장 15
+장 16
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#3>, structures: <readJson#4>})
+장 17
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#2>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#2>, <loadTunnelRecords#2>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#2>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#2>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#2>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 18
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#2>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#2>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 24
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 평면도를 기다리다 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 46
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 조각만 닫고 다시 연다
+· cameraOcclusion#1.release(<조각 built 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+가림 놓기 6_6
+· makeFacadeProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· makeRoofProps#1.remove(<조각 gone 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>)
+· loadBuildingSettings#1.release('6_6')
+요청 6_6
+요청 6_6
+요청 6_6
+· tileNames#1('6_6', ƒ1{loadTile:Promise})
+· loadTile('/', {tiles: {6_6: <지도 목록.tiles.6_6>}}, '6_6', {signal: AbortSignal, packedLayers: 표{}, fetcher: ƒ0{ƒ}, unpack: ƒ0{unpackInWorker:ƒ}})
+요청 6_6
+# 평면도: 떠난 뒤에 온다
+장 47
+· loadBuildingSettings#1.tileSettings('6_6')
+장 48
+장 49
+장 50
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#3>, structures: <readJson#4>})
+장 51
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#2>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#2>, <loadTunnelRecords#2>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#2>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#2>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#2>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 52
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#2>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#2>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 58
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 모형 묶음을 받는 동안 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 7
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 먼 데서 보이는 것을 짓는 동안 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 40
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')
+## 가까운 것을 짓는 동안 떠난다
+장 1
+요청 6_6
+· loadBuildingSettings#1.tileSettings('6_6')
+장 2
+장 3
+장 4
+· tileScene(<한 조각 목록>, '6_6', {elevation: <readJson#1>, structures: <readJson#2>})
+장 5
+· makeBuildingUse('6_6')
+· loadViaducts('6_6')
+· withViaducts(<자료>, <loadViaducts#1>)
+· loadTunnelPaving('6_6')
+· loadTunnelRecords('6_6')
+· withTunnels(<자료>, <loadTunnelPaving#1>, <loadTunnelRecords#1>)
+· lanePavingOf('6_6')
+· withLanePaving(<자료>, <lanePavingOf#1>)
+· loadBridges('6_6')
+· withBridges(<자료>, <loadBridges#1>)
+· loadRoadPaving('6_6')
+· withRoadPaving(<자료>, <loadRoadPaving#1>)
+· namsanTowerFrom(<자료.manifest>, <지도 목록.grid>, [10000000, 10000000])
+장 6
+· prepareNamsanBuildings(<자료>)
+· withEdits(<loadBuildingSettings#1.tileSettings#1>, undefined)
+· buildingSettingsSteps(<자료>, <loadBuildingSettings#1.tileSettings#1>)
+· markRidges(<자료>)
+· groundsUnderCovers(<조각 reading 할 일 0 빛 0 때마다 0 시야 0 떠날 때 0 주인공 0>, <자료>, true)
+· groundSampler(<자료.elevation>)
+· bridgeSites(<자료>)
+오류 Cannot read properties of undefined (reading 'some')
+장 46
+# 다 지음: 열림 1 완성 1 칸 16 | 6_6
+# 닫기
+· loadBuildingSettings#1.release('6_6')
+· sheetUploader#1.dispose()
+· loadBuildingSettings#1.release('6_6')

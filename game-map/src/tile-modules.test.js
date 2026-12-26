@@ -59,7 +59,7 @@ test('지도는 묶음을 받은 뒤에 한옥을 빼고, 열린 뒤 이 도시�
 });
 
 test('강이 있다는 표시와 강 높이는 다른 칸에 둔다', async () => {
-  const source = await readFile(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  const source = (await Promise.all(['tile-world.js', 'tile-water.js'].map(name => readFile(new URL('./world-real/' + name, import.meta.url), 'utf8')))).join('\n');
   // river 는 거울에 비출 강이 있는 조각에만 선다. 높이 함수가 같은 칸에 들어가면 강 없는 조각도 거울을 찾다가 화면이 멈춘다.
   assert.deepEqual(source.match(/tile\.river = [^;]+/g), ['tile.river = true']);
   assert.match(source, /tile\.riverLevel = \(x, z\) =>/);

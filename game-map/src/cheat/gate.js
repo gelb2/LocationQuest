@@ -9,6 +9,7 @@ import { projectiles } from '../../../game-mode/src/effects/spawn.js';
 import { DEFAULT_LOADOUT, OWN_LIMIT, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { armory } from '../battle/armory-state.js';
 import { strikes } from '../battle/breach.js';
+import { openProbe } from '../battle/probe.js';
 import { openArms } from './gate/arms.js';
 import { kindNames, openFoes } from './gate/foes.js';
 import { openHiding } from './gate/hiding.js';
@@ -31,7 +32,9 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const kept = { owned: undefined };
   // 치트가 실제로 한 일의 수. 치트를 모두 끈 검사에서는 셋 다 0이어야 한다.
   const helped = { damage: 0, scrap: 0, gauge: 0 };
-  const watch = watchBattle(lifetime, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
+  const probe = openProbe();
+  lifetime.defer(probe.close);
+  const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
   const hiding = openHiding(lifetime), meter = openMeter({ renderer, lifetime, dimmed: hiding.dimmed });
 
