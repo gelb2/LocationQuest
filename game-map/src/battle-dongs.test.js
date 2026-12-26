@@ -81,6 +81,12 @@ test('큰 지도는 세로 화면에도 탱크와 목적지를 담고 경유 순
   assert.equal(mapItinerary('동교동', pins, () => '', 14230), '동교동 → 여의도동 → 신림동 14.2km');
 });
 
+test('첫 경유지에 서 있으면 그 이름을 갈 곳 줄에 한 번만 적는다', () => {
+  const stops = [{ at: [0, 0], id: 'euljiro', name: '을지로3가' }, { at: [900, -700], id: 'anam', name: '안암' }, { at: [0, 9000], id: 'sillim', name: '신림동' }];
+  assert.equal(mapItinerary('을지로3가', stops, () => '', 76200, true), '을지로3가 → 안암 → 신림동 76.2km');
+  assert.equal(mapItinerary('명동', stops, () => '', 76200, true), '명동 → 을지로3가 → 안암 → 신림동 76.2km');
+});
+
 test('하단 줄은 정류장 스캔 중에 현재 장소만 표시하고 같은 이름을 화살표로 잇지 않는다', t => {
   const original = globalThis.matchMedia;
   globalThis.matchMedia = () => ({ matches: true });
