@@ -9,7 +9,7 @@ import { registerHooks } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { Frustum } from 'three';
+import { Frustum, MeshStandardMaterial } from 'three';
 import { battle, seedRandom } from '../cut-alloc/fixture.mjs';
 import { tileFrame } from '../../game-map/src/mapped/tile-index.js';
 import { applyBuildingSettings } from '../../game-map/src/mapped/building-settings.js';
@@ -56,8 +56,15 @@ registerHooks({
 const { makeBatches } = await import('../../game-map/src/battle/batch.js');
 const drawn = [], batches = globalThis.drawRuins = makeBatches({ draw(m) { drawn.push(m); } });
 seedRandom();
-const site = await battle({ inDrawReach: () => true }, 12 + windows.length), { field } = site;
-site.mats.facades.fill(site.mats.facades[12], 12);
+// world-real/materials.js와 같이 12종과 공통 마감 한 종류를 준비 단계부터 쓴다.
+const styles = new Map();
+function style(key) {
+  if (!styles.has(key)) styles.set(key, Object.assign(new MeshStandardMaterial(), { name: key }));
+  return styles.get(key);
+}
+const facades = Array.from({ length: 12 + windows.length }, (_, i) => style('facade' + Math.min(12, i)));
+const mats = new Proxy({ facades }, { get: (src, key) => src[key] ?? (typeof key === 'string' ? style(key) : undefined) });
+const site = await battle({ mats, inDrawReach: () => true }, 13), { field } = site;
 const front = drawn.find(mesh => !mesh.isInstancedMesh && mesh.layers.isEnabled(unitLayer));
 assert.equal(Boolean(front), !before);
 batches.finishPreparation();
@@ -67,6 +74,30 @@ const area = new Frustum();
 for (const plane of area.planes) plane.setComponents(0, 1, 0, 50);
 const digest = () => createHash('sha256');
 const fall = b => { b.hp = 0; b.fellAt = -10; b.state = 'ruined'; b.rubbleMesh = field.rubble(b); };
+
+// 표시용 원본 배열만 센다. 그림자·인스턴스가 공유하는 행렬과 여러 뷰가 읽는 배열은 하나로 센다.
+let local;
+function buffers(row) {
+  const seen = new Map(), bytes = { shape: 0, index: 0, matrix: 0, radii: 0, local: 0 };
+  const add = (key, array) => {
+    if (!array || seen.has(array.buffer)) return;
+    seen.set(array.buffer, key);
+    bytes[key] += array.buffer.byteLength;
+  };
+  for (const mesh of drawn) {
+    for (const attr of Object.values(mesh.geometry.attributes)) add('shape', attr.array);
+    add(mesh.isInstancedMesh ? 'shape' : 'index', mesh.geometry.index?.array);
+    add('matrix', mesh.instanceMatrix?.array);
+    add('radii', mesh.radii);
+  }
+  // 첫 벽을 통해 읽은 궤도 판정 배열은 벽이 없는 곳으로 가도 같은 풀에 남는다.
+  if (local) add('local', { buffer: local });
+  if (front) for (const b of row) {
+    for (const cut of b.rubbleMesh.userData.cuts) add('local', cut.geometry.attributes.position.array);
+  }
+  return { seen, bytes };
+}
+const initial = buffers([]), capacity = [];
 
 function sample(b) {
   fall(b);
@@ -107,12 +138,23 @@ for (const place of [...Object.keys(points), '필로티']) test(place + ' 지도
   const results = row.map(sample), path = join(out, '건물-' + place);
   const data = JSON.stringify(results);
   writeFileSync(path + (before ? '-a' : '-b') + '.json', data);
-  if (before) return;
   const reference = readFileSync(path + '-a.json', 'utf8');
-  assert.deepEqual(results, JSON.parse(reference));
+  if (!before) assert.deepEqual(results, JSON.parse(reference));
+  const evicted = field.cutEvictions().rubble;
   for (const b of row) fall(b);
   batches.sync();
   const vertices = results.reduce((s, r) => s + r.walls, 0), ground = results.reduce((s, r) => s + r.ground, 0);
+  const remaining = row.filter(b => b.rubbleMesh.userData.cuts.length).length;
+  const { seen, bytes } = buffers(row);
+  for (const [buffer, key] of seen) {
+    if (key === 'local') { local ??= buffer; assert.equal(buffer, local); }
+    else assert.equal(initial.seen.get(buffer), key);
+  }
+  const lost = field.cutEvictions().rubble - evicted;
+  capacity.push([place, before ? 'a' : 'b', row.length, remaining, lost, ground, ...Object.values(bytes), Object.values(bytes).reduce((a, b) => a + b, 0)]);
+  if (before) { field.restoreBuildings(); batches.sync(); return; }
+  assert.equal(remaining, results.filter(r => r.walls > 0).length);
+  assert.equal(lost, 0);
   assert.equal(front.intersectsFrustum(area), vertices > 0);
   assert.equal(front.geometry.drawRange.count, vertices);
   assert.equal(field.groundParts.counts().active, ground);
@@ -124,5 +166,12 @@ for (const place of [...Object.keys(points), '필로티']) test(place + ' 지도
   batches.sync();
 });
 test.after(() => {
-  if (!before && lines.length === 5) writeFileSync(join(out, 'geometry.tsv'), lines.map(row => row.join('\t')).join('\n') + '\n');
+  const file = join(out, '건물-자리-a.json');
+  if (before) writeFileSync(file, JSON.stringify(capacity));
+  else if (lines.length === 5) {
+    const both = JSON.parse(readFileSync(file)).flatMap((r, i) => [r, capacity[i]]);
+    const header = ['동네', '판', '건물', '벽을 가진 집', '회수된 벽', '바닥 파편', '기하 속성 B', '벽 색인 B', '표시 행렬 B', '반지름 B', '궤도 좌표 B', '합계 B'];
+    writeFileSync(join(out, 'capacity.tsv'), [header, ...both].map(row => row.join('\t')).join('\n') + '\n');
+    writeFileSync(join(out, 'geometry.tsv'), lines.map(row => row.join('\t')).join('\n') + '\n');
+  }
 });
