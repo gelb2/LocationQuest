@@ -1,4 +1,5 @@
 import { cameraOcclusion } from './occlusion.js';
+import { skyAdsEnabled } from '../ads/enabled.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
@@ -147,7 +148,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const [frameEast, frameNorth] = index.regions[region];
   const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
-  const editor = new URLSearchParams(globalThis.location?.search).get('editor') === '1';
+  const query = new URLSearchParams(globalThis.location?.search), editor = query.get('editor') === '1', buses = !board && skyAdsEnabled(city, query);
   const requiredTiles = publishedBuildingTiles(city, index, editor);
   // 첫 화면 비행과 출발지의 조각은 묶음으로 받아 브라우저 저장소에 둔다. 조각을 여는 쪽은 이름으로 부르고, 있으면 저장소에서 꺼낸다.
   const flightPacks = openingFlight && index.flight?.packs, { packs, known } = mapPacks(index, true);
@@ -727,7 +728,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       function* (group) { if (!woods) yield plan; yield* roadTexts(group, painted, roadAt, words); },
       function* (group) {
-        const traffic = yield* tileTrafficSteps(group, tile, { battle, profile: () => profile, put: (each, far) => hiding.put(each, 'far', far),
+        const traffic = yield* tileTrafficSteps(group, tile, { battle, buses, profile: () => profile, put: (each, far) => hiding.put(each, 'far', far),
           away: () => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },

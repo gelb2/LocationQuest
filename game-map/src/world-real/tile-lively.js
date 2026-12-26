@@ -6,9 +6,9 @@ import { markMoving } from './static-cache.js';
 import { trafficSteps } from './traffic.js';
 import { makeWalkers } from './walkers.js';
 
-/** `away()` 는 보는 곳에서 조각까지의 거리(m)이고 `put(group, away)` 는 먼 차를 숨기고 보이는지 답한다. `battle` 이 있으면 부서진 차를 빼고 전투가 차를 몬다. */
-export function* tileTrafficSteps(group, tile, { battle, profile, away, put }) {
-  const traffic = yield* trafficSteps(markMoving(group), tile.data, tile.travelAt, battle && { meet: made => { tile.traffic = made; }, drive: seconds => battle.drive?.(tile, seconds), lost: index => battle.lostCars.get(tile.id)?.has(index) });
+/** `away()` 는 보는 곳에서 조각까지의 거리(m)이고 `put(group, away)` 는 먼 차를 숨기고 보이는지 답한다. `battle` 이 있으면 부서진 차를 빼고 전투가 차를 몬다. `buses` 는 시내버스를 함께 세운다. */
+export function* tileTrafficSteps(group, tile, { battle, buses, profile, away, put }) {
+  const traffic = yield* trafficSteps(markMoving(group), tile.data, tile.travelAt, battle && { meet: made => { tile.traffic = made; }, drive: seconds => battle.drive?.(tile, seconds), lost: index => battle.lostCars.get(tile.id)?.has(index) }, buses);
   traffic.light(profile().glow);
   tile.light.push(() => traffic.light(profile().glow));
   // Cars move only on the tiles within 700 m of where the camera looks, as a region drove only its own streets.

@@ -12,9 +12,9 @@ const shapes = {
   truck: { rows: [[.62, .50, 1.16, 1.84, .82, .74], [.70, .42, 1.18, 1.92, .85, .76], [1.5, .42, 1.16, 1.90, .85, .74], [2.06, .42, 1.06, 1.16, .84, .76], [2.30, .46, .86, .92, .80, .70]], wheels: [-1.5, 1.50], bed: true },
 };
 const ink = hex => new THREE.Color(hex).toArray();
-const tones = { paint: null, glass: ink('#0d1418'), plastic: ink('#1b1e20'), tyre: ink('#131415'), rim: ink('#8f9699'), head: ink('#eef1ea'), tail: ink('#a81d18'), plate: ink('#d9dcd6') };
+const tones = { paint: null, glass: ink('#0d1418'), plastic: ink('#1b1e20'), tyre: ink('#131415'), rim: ink('#8f9699'), head: ink('#eef1ea'), tail: ink('#a81d18'), plate: ink('#d9dcd6'), sign: ink('#d98a1e') };
 
-function solid(geometry, tone) {
+export function solid(geometry, tone) {
   const result = geometry.index ? geometry.toNonIndexed() : geometry, count = result.attributes.position.count;
   result.deleteAttribute('uv');
   result.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: count }, () => tones[tone] ?? [1, 1, 1]).flat(), 3));
@@ -22,10 +22,10 @@ function solid(geometry, tone) {
   return result;
 }
 
-const bar = (width, height, depth, x, y, z, tone) => solid(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), tone);
+export const bar = (width, height, depth, x, y, z, tone) => solid(new THREE.BoxGeometry(width, height, depth).translate(x, y, z), tone);
 
 /** A body stretched over its cross-sections, with windows between the belt line and the roof. */
-function shell(rows) {
+export function shell(rows) {
   const sections = rows.map(([x, sill, belt, top, wide, roof]) => [[wide * .92, sill], [wide, sill + .16], [wide * 1.01, (sill + belt) / 2 + .08], [wide * .965, belt], [roof, top - .045], [roof * .72, top], [0, top + .015]].map(([z, y]) => [x, y, z]));
   const faces = { paint: [], glass: [], plastic: [] };
   const quad = (list, a, b, c, d) => list.push(...a, ...c, ...b, ...a, ...d, ...c);

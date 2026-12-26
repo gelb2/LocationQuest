@@ -1,12 +1,18 @@
-// 정본: [광고 트럭](../../../SKY-ADS-CANON.md#광고-트럭)
-// 지도를 달리는 트럭(world-real/traffic.js) 가운데 일부에 LED 광고 상자를 얹는다. 차의 자리는 교통과 전투의 운전 계산이 정한 행렬을 그대로 읽는다.
-// 상자와 화면은 묶음 하나씩이고, 로딩 때 만든 자리를 다시 쓴다.
+// 정본: [광고 트럭](../../../SKY-ADS-CANON.md#광고-트럭) · [시내버스](../../../SKY-ADS-CANON.md#시내버스)
+// 지도를 달리는 차(world-real/traffic.js)에 붙는 광고. 트럭 일부에 LED 광고 상자를 얹고, 시내버스 옆면에 광고를 붙인다. 차의 자리는 교통과 전투의 운전 계산이 정한 행렬을 그대로 읽는다.
+// 상자가 묶음 하나, 트럭 화면과 버스 옆면이 함께 묶음 하나이고, 로딩 때 만든 자리를 다시 쓴다.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { truckName } from '../world-real/traffic.js';
+import { busSize } from '../world-real/bus-model.js';
+import { busName, truckName } from '../world-real/traffic.js';
+import { fitOf, nearestFormat, pictureOf } from './art.js';
+import { advertisers } from './catalog.js';
+import { formatNames, formats } from './sheet.js';
 
 /** 트럭 셋 가운데 하나, 카메라 둘레 `reach`m 안에서 `most`대까지. 상자는 짐칸(x −2.52~0.52, 바닥 1.1m) 위에 앉고 화면은 양옆 2.92×1.46m다. */
 export const adTruck = Object.freeze({ every: 3, reach: 300, most: 24, panel: [2.92, 1.46], middle: [-1, 1.9], wide: 1.68 });
+/** 시내버스는 모두 옆면 광고를 단다. 양옆 8×2m이고 앞바퀴 위의 앞문은 비워 둔다. */
+export const adBus = Object.freeze({ every: 1, reach: 500, most: 32, panel: [8, 2], middle: [-.35, 2.02], wide: busSize.wide * 2 + .06 });
 
 /** 상자 몸체: 화면 테두리를 겸하는 함체, 받침, 뒤의 발전기 문. 차 좌표(앞 +x)다. */
 export function truckBox() {
@@ -28,59 +34,87 @@ export function truckScreens() {
   return merged;
 }
 
-/** `material`: 광고 면 재질, `body`: 함체 재질, `layer`: 그림 번호, `lamp`: 빛 묶음. */
-export function adTrucks({ scene, material, body, layer, fit, lamp }) {
-  const { most, every, reach, panel: [w, h], middle: [mx, my], wide } = adTruck, group = new THREE.Group(), box = truckBox(), faces = truckScreens();
-  const fill = (geometry, name, values) => geometry.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from({ length: most * 4 }, (_, i) => values[i % 4]), 4));
-  fill(faces, 'aPanel', [layer, lamp, 1, 1]); fill(faces, 'aFit', fit);
-  for (const geometry of [box, faces]) geometry.setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(most), 1));
-  const make = (geometry, paint, name, cast) => {
-    const mesh = new THREE.InstancedMesh(geometry, paint, most);
+/** 같은 조각에서 이웃한 차끼리, 그리고 이웃한 조각의 첫 차끼리 다른 광고주를 단다. */
+export const riderOf = ([column, row] = [0, 0], order) => (order + column + row * 2) % advertisers.length;
+
+/** 트럭과 버스의 광고. `material`: 광고 면 재질, `body`: 함체 재질, `lamps`: 빛 묶음 번호 { truck, bus }. */
+export function movingAds({ scene, material, body, lamps }) {
+  const group = new THREE.Group(), box = truckBox(), faces = truckScreens(), room = adTruck.most + adBus.most;
+  const kinds = [{ ...adTruck, name: truckName, boxed: true, lamp: lamps.truck, led: 1 }, { ...adBus, name: busName, boxed: false, lamp: lamps.bus, led: 0 }].map(kind => {
+    const aspect = kind.panel[0] / kind.panel[1], format = nearestFormat(aspect), [fx, fy] = fitOf(aspect, formats[formatNames[format]]);
+    return { ...kind, format, fit: [fx, .5 - .5 * fx, fy, .5 - .5 * fy], fleets: [], count: 0 };
+  });
+  const column = name => { const attribute = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage); faces.setAttribute(name, attribute); return attribute; };
+  const paint = column('aPanel'), fit = column('aFit');
+  for (const [geometry, size] of [[box, adTruck.most], [faces, room]]) geometry.setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(size), 1));
+  const make = (geometry, look, name, cast, size) => {
+    const mesh = new THREE.InstancedMesh(geometry, look, size);
     mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = cast; mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
     return mesh;
   };
-  const boxes = make(box, body, 'Ad truck boxes', true), screens = make(faces, material, 'Ad truck screens', false), fleets = [];
-  group.name = 'Ad trucks';
+  const boxes = make(box, body, 'Ad truck boxes', true, adTruck.most), screens = make(faces, material, 'Ad moving screens', false, room), here = new Float32Array(16);
+  let changed = false;
+  group.name = 'Ad traffic';
   // 위에서 본 정지 그림에서도 차와 함께 움직인다.
   group.userData.moving = true;
   scene.add(group);
+  /** 자리 `slot` 의 그림이 바뀌었을 때만 적는다. */
+  function dress(slot, kind, picture) {
+    const at = slot * 4;
+    if (paint.array[at] === picture && paint.array[at + 1] === kind.lamp && paint.array[at + 3] === kind.led && fit.array[at] === kind.fit[0]) return;
+    paint.array[at] = picture; paint.array[at + 1] = kind.lamp; paint.array[at + 2] = 1; paint.array[at + 3] = kind.led;
+    fit.array.set(kind.fit, at);
+    changed = true;
+  }
+  /** 차 행렬 `here` 의 옆면에 광고 면을 놓는다. */
+  function hang(slot, { panel: [w, h], middle: [mx, my], wide }) {
+    const face = screens.instanceMatrix.array, b = slot * 16;
+    for (let k = 0; k < 3; k++) {
+      face[b + k] = here[k] * w; face[b + 4 + k] = here[4 + k] * h; face[b + 8 + k] = here[8 + k] * wide;
+      face[b + 12 + k] = here[12 + k] + here[k] * mx + here[4 + k] * my;
+    }
+    face[b + 3] = face[b + 7] = face[b + 11] = 0; face[b + 15] = 1;
+  }
   return {
     group,
-    get drawn() { return boxes.count; },
-    /** 들어선 조각의 트럭 묶음을 다시 찾는다. 장면 → 지도 → 조각 → 움직이는 묶음 → 차 순서로 네 단만 본다. */
+    get drawn() { return { trucks: kinds[0].count, buses: kinds[1].count }; },
+    /** 들어선 조각의 트럭과 버스 묶음을 다시 찾는다. 장면 → 지도 → 조각 → 움직이는 묶음 → 차 순서로 네 단만 본다. */
     look() {
-      fleets.length = 0;
+      for (const kind of kinds) kind.fleets.length = 0;
       for (const map of scene.children) for (const tile of map.children) for (const part of tile.children) {
-        if (part.userData.moving) for (const mesh of part.children) if (mesh.name === truckName) fleets.push(mesh);
+        if (part.userData.moving) for (const mesh of part.children) for (const kind of kinds) if (mesh.name === kind.name) kind.fleets.push(mesh);
       }
     },
-    /** 그리기 전: 가까운 광고 트럭의 자리를 옮겨 적는다. */
+    /** 그리기 전: 가까운 트럭과 버스의 자리를 옮겨 적는다. */
     update({ x, z }) {
-      const to = boxes.instanceMatrix.array, face = screens.instanceMatrix.array;
-      let count = 0;
-      for (let f = 0; f < fleets.length && count < most; f++) {
-        const mesh = fleets[f];
-        if (!mesh.parent?.visible || !mesh.parent.parent?.visible) continue;
-        // 화면에 들지 않은 트럭도 자리는 모두 적혀 있다(traffic.js). 묶음에는 화면에 드는 차만 있어 차례가 바뀐다.
-        const from = mesh.userData.places ?? mesh.instanceMatrix.array, total = from.length / 16, { elements: e } = mesh.matrixWorld;
-        for (let i = 0; i < total && count < most; i += every) {
-          const at = i * 16, px = from[at + 12] + e[12], pz = from[at + 14] + e[14];
-          // 부서졌거나 비켜 있는 차는 크기가 0이다.
-          if (Math.abs(px - x) > reach || Math.abs(pz - z) > reach || from[at] ** 2 + from[at + 2] ** 2 < .1) continue;
-          const b = count++ * 16;
-          for (let k = 0; k < 16; k++) to[b + k] = from[at + k];
-          to[b + 12] = px; to[b + 13] = from[at + 13] + e[13]; to[b + 14] = pz;
-          for (let k = 0; k < 3; k++) {
-            face[b + k] = to[b + k] * w; face[b + 4 + k] = to[b + 4 + k] * h; face[b + 8 + k] = to[b + 8 + k] * wide;
-            face[b + 12 + k] = to[b + 12 + k] + to[b + k] * mx + to[b + 4 + k] * my;
+      let total = 0;
+      changed = false;
+      for (let n = 0; n < kinds.length; n++) {
+        const kind = kinds[n], { fleets, every, reach, most, boxed } = kind;
+        kind.count = 0;
+        for (let f = 0; f < fleets.length && kind.count < most; f++) {
+          const mesh = fleets[f];
+          if (!mesh.parent?.visible || !mesh.parent.parent?.visible) continue;
+          // 화면에 들지 않은 차도 자리는 모두 적혀 있다(traffic.js). 묶음에는 화면에 드는 차만 있어 차례가 바뀐다.
+          const from = mesh.userData.places ?? mesh.instanceMatrix.array, all = from.length / 16, { elements: e } = mesh.matrixWorld;
+          for (let i = 0; i < all && kind.count < most; i += every) {
+            const at = i * 16, px = from[at + 12] + e[12], pz = from[at + 14] + e[14];
+            // 부서졌거나 비켜 있는 차는 크기가 0이다.
+            if (Math.abs(px - x) > reach || Math.abs(pz - z) > reach || from[at] ** 2 + from[at + 2] ** 2 < .1) continue;
+            for (let k = 0; k < 16; k++) here[k] = from[at + k];
+            here[12] = px; here[13] += e[13]; here[14] = pz;
+            if (boxed) boxes.instanceMatrix.array.set(here, kind.count * 16);
+            dress(total, kind, pictureOf(riderOf(mesh.userData.tile, i / every), kind.format));
+            hang(total, kind);
+            kind.count++; total++;
           }
-          face[b + 3] = face[b + 7] = face[b + 11] = 0; face[b + 15] = 1;
         }
       }
-      if (!count && !boxes.count) return;
-      for (const mesh of [boxes, screens]) { mesh.count = count; mesh.visible = count > 0; mesh.instanceMatrix.needsUpdate = true; }
+      if (kinds[0].count || boxes.count) { boxes.count = kinds[0].count; boxes.visible = boxes.count > 0; boxes.instanceMatrix.needsUpdate = true; }
+      if (total || screens.count) { screens.count = total; screens.visible = total > 0; screens.instanceMatrix.needsUpdate = true; }
+      if (changed) paint.needsUpdate = fit.needsUpdate = true;
     },
     dispose() { scene.remove(group); for (const mesh of [boxes, screens]) mesh.dispose(); box.dispose(); faces.dispose(); },
   };

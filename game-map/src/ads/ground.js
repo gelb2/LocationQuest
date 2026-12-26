@@ -4,22 +4,23 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { artSheets, fitOf, nearestArt } from './art.js';
+import { fitOf, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
 import { boardField, falling } from './boards.js';
-import { groundArt, groundSlot } from './catalog.js';
+import { advertisers, adTurns } from './catalog.js';
 import { clothGeometry, hanging } from './cloth.js';
 import { limits } from './exposure.js';
 import { boardPieces, canonical, ledPitch, pieceColor, screens } from './ground-parts.js';
 import { maxPanels } from './id-pass.js';
+import { formatNames, formats } from './sheet.js';
 import { isCloth, readTile } from './sites.js';
-import { adTruck, adTrucks } from './trucks.js';
+import { movingAds } from './trucks.js';
 import { weaveFor } from './weave.js';
 
 // 빛: 낮에도 전광판은 스스로 빛나고, 밤에는 더 밝다. 인쇄 광고판·광고탑은 밤에 조명을 받고, 쉘터 광고 상자는 뒤에서 비춘다.
-export const glow = { screen: [.55, 1.5], pole: [.55, 1.5], board: [0, .55], column: [0, .6], shelter: [.12, .9] };
-const lamps = ['screen', 'board', 'column', 'shelter'];
-/** 자리 종류마다 빛 묶음의 번호. */
-export const lampOf = kind => Math.max(0, lamps.indexOf(groundSlot[kind]));
+export const glow = { screen: [.55, 1.5], board: [0, .55], column: [0, .6], shelter: [.12, .9] };
+const lamps = Object.keys(glow), lit = { shelter: 'shelter', column: 'column', 'wall-cloth': 'column', balloon: 'column', 'pole-board': 'board', 'pole-board-face': 'board', 'roof-board': 'board', 'roof-floor': 'board', 'plaza-cloth': 'board' };
+/** 자리 종류마다 빛 묶음의 번호. 적지 않은 종류는 전광판이다. */
+export const lampOf = kind => lamps.indexOf(lit[kind] ?? 'screen');
 /** 같은 모양의 몸체를 함께 쓰는 종류. */
 export const bodyOf = kind => ({ 'roof-board': 'roof-screen', 'pole-board': 'pole-screen', 'pole-board-face': 'pole-screen-face' })[kind] ?? kind;
 /** 한 번에 담는 판의 수. 서울에서 가장 붐비는 자리의 판은 140면이다. */
@@ -38,15 +39,15 @@ export function farthestCounted([w, h], camera, screen = limits.screen) {
   return Math.sqrt(w * h / (tall * tall * camera.aspect * screen));
 }
 
-/** 광고 면의 재질. 그림 배열에서 판마다 한 장을 고르고 전광판의 픽셀 격자와 빛을 더한다. `cloth`: 꼭짓점을 휘고 일렁이는 천(cloth.js). 뒷면에서도 글자가 바로 읽힌다. */
+/** 광고 면의 재질. 그림 배열에서 판마다 한 칸을 고르고 전광판의 픽셀 격자와 빛을 더한다. `cloth`: 꼭짓점을 휘고 일렁이는 천(cloth.js). 뒷면에서도 글자가 바로 읽힌다. */
 export function panelMaterial(sheets, cloth = false) {
-  const uniforms = { adSheets: { value: sheets }, adGlow: { value: new THREE.Vector4(...lamps.map(name => glow[name][0])) }, adTime: { value: 0 } };
+  const uniforms = { ...pictureUniforms(sheets), adGlow: { value: new THREE.Vector4(...lamps.map(name => glow[name][0])) }, adTime: { value: 0 } };
   const material = new THREE.MeshStandardMaterial({ name: cloth ? 'Ground ad cloths' : 'Ground ad panels', emissive: '#ffffff', roughness: cloth ? .85 : .6, side: cloth ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
   Object.assign(material.userData, { glow: uniforms.adGlow.value, time: uniforms.adTime });
   material.customProgramCacheKey = () => cloth ? 'ground-ad-cloths' : 'ground-ad-panels';
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    // aPanel: 그림 층, 빛 묶음, 켜짐(떨어지는 판은 0), 전광판인가. aFit: 그림 좌표의 곱과 더하기.
+    // aPanel: 그림 번호, 빛 묶음, 켜짐(떨어지는 판은 0), 전광판인가. aFit: 그림 좌표의 곱과 더하기.
     shader.vertexShader = `attribute vec4 aPanel; attribute vec4 aFit; uniform vec4 adGlow; varying vec3 vArt; varying vec2 vLed; varying vec3 vLamp;
 ${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>
   vArt = vec3(uv.x * aFit.x + aFit.y, uv.y * aFit.z + aFit.w, aPanel.x);
@@ -54,10 +55,11 @@ ${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>
   vLamp = vec3(adGlow[int(aPanel.y + .5)] * aPanel.z, aPanel.z, aPanel.w);${cloth ? '\n  vTurn = aFit.x + 2. * aFit.y;' : ''}`);
     if (cloth) shader.vertexShader = `${hanging.declare}\nflat varying float vTurn;\n${shader.vertexShader}`.replace('#include <beginnormal_vertex>', hanging.normal).replace('#include <begin_vertex>', hanging.begin);
     // 전광판의 픽셀 격자: 8cm마다 어두운 틈. 틈이 화면 픽셀보다 좁아지면 고른 어둠으로 바꾼다.
-    shader.fragmentShader = `${cloth ? 'flat varying float vTurn; ' : ''}uniform sampler2DArray adSheets; varying vec3 vArt; varying vec2 vLed; varying vec3 vLamp;
+    shader.fragmentShader = `${cloth ? 'flat varying float vTurn; ' : ''}${readPicture}
+varying vec3 vArt; varying vec2 vLed; varying vec3 vLamp;
 ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fract(vLed), ledStep = fwidth(vLed);
   float ledGap = mix(.588 * (1. - step(.125, ledCell.x) * step(.125, ledCell.y)), .138, clamp(max(ledStep.x, ledStep.y) * 5. - .5, 0., 1.));
-  vec3 adArt = texture(adSheets, ${cloth ? 'vec3(gl_FrontFacing ? vArt.x : vTurn - vArt.x, vArt.yz)' : 'vArt'}).rgb * (1. - ledGap * vLamp.z);
+  vec3 adArt = adPicture(${cloth ? 'vec2(gl_FrontFacing ? vArt.x : vTurn - vArt.x, vArt.y)' : 'vArt.xy'}, vArt.z) * (1. - ledGap * vLamp.z);
   diffuseColor.rgb *= adArt * mix(.25, 1., vLamp.y);`)
       // 전광판 앞면은 빛을 고르게 흩는 검은 차광 갓이다. 매끈하면 기둥을 감싼 화면의 조각 하나만 햇빛에 하얗게 번쩍인다.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .9, vLamp.z);')
@@ -89,20 +91,19 @@ export function bodyGeometry(kind) {
 }
 
 /** 지도를 여는 동안 자리·그림·셰이더를 준비한다. `slice`: 일을 나눠 맡길 차례(비행 화면 뒤에서 준비할 때 프레임을 지킨다). */
-export async function prepareGroundAds({ renderer, scene, base, world, signal, id, log, slice = async work => work() }) {
+export async function prepareGroundAds({ renderer, scene, base, world, sheets, signal, id, log, slice = async work => work() }) {
   const response = await fetchAgain(base + 'ads/seoul-ground-sites.json', { signal });
   if (!response.ok) throw new Error('지상 광고판 자리를 받지 못했습니다');
-  const file = await response.json(), sites = [], tiles = Object.keys(file.tiles), arts = groundArt(base);
+  const file = await response.json(), sites = [], tiles = Object.keys(file.tiles);
   for (let i = 0; i < tiles.length; i += 40) await slice(() => { for (const tile of tiles.slice(i, i + 40)) readTile(file, tile, sites); });
-  // 여러 벽을 감싼 전광판 조각은 판 전체의 비율로 그림을 고른다.
+  // 여러 벽을 감싼 전광판 조각은 판 전체의 비율로 규격을 고른다.
   const wide = site => site.size[0] / (site.share ? site.share[1] - site.share[0] : 1) / site.size[1];
-  const field = boardField(sites, tile => world.frame.middle(tile), site => nearestArt(wide(site), arts), { later: true });
+  // 자리마다 규격은 판의 비율이, 광고주는 차례 규칙이 정한다. 부서진 판의 광고가 옮겨 오면 광고주만 바뀌고 규격은 새 판의 것이다.
+  const shapes = new Uint8Array(sites.length), turn = adTurns();
+  const field = boardField(sites, tile => world.frame.middle(tile), (site, i) => turn(site, shapes[i] = nearestFormat(wide(site))), { later: true });
   for (let i = 0; i < sites.length; i += 1500) await slice(() => field.lay(i, i + 1500));
   if (!sites.length) field.lay();
   const middles = field.tileIds.map(tile => world.frame.middle(tile));
-  const sheets = await artSheets(arts, Math.min(4, renderer.capabilities.getMaxAnisotropy()), slice);
-  await slice(() => renderer.initTexture(sheets));
-  sheets.image.data = null;
 
   const group = new THREE.Group(), material = panelMaterial(sheets), fabric = panelMaterial(sheets, true), bodyMaterial = new THREE.MeshStandardMaterial({ name: 'Ground ad bodies', vertexColors: true, roughness: .55, metalness: .35 });
   group.name = 'Ground ads';
@@ -134,9 +135,8 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     if (geometry) bodyList.push(bodies[kind] = instanced(geometry, bodyMaterial, 'Ground ad ' + kind, true));
   }
   scene.add(group);
-  const board = nearestArt(adTruck.panel[0] / adTruck.panel[1], arts), [boardX, boardY] = fitOf(adTruck.panel[0] / adTruck.panel[1], arts[board].aspect);
-  const trucks = adTrucks({ scene, material, body: bodyMaterial, layer: board, fit: [boardX, .5 - .5 * boardX, boardY, .5 - .5 * boardY], lamp: 0 });
-  for (const made of [group, trucks.group]) await weaveFor(renderer, world.film?.picture, made, scene);
+  const traffic = movingAds({ scene, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
+  for (const made of [group, traffic.group]) await weaveFor(renderer, world.film?.picture, made, scene);
 
   const shown = new Int32Array(most), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), ready = new Uint8Array(middles.length), standing = new Array(middles.length);
   const loose = new Float32Array(16), frustum = new THREE.Frustum(), view = new THREE.Matrix4(), toCamera = new THREE.Vector3(), sphere = new THREE.Sphere();
@@ -167,14 +167,14 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     floating = 0;
     count = field.around(x, z, ready, shown);
     for (let k = 0; k < count; k++) {
-      const i = shown[k], site = sites[i], { mesh, room, columns } = sheafOf(site.kind), body = bodies[bodyOf(site.kind)], art = arts[field.layer[i]];
+      const i = shown[k], site = sites[i], { mesh, room, columns } = sheafOf(site.kind), body = bodies[bodyOf(site.kind)], shape = shapes[i];
       if (mesh.count === room) { field.over++; continue; }
       const slot = slots[i] = mesh.count++, at = slot * 4;
       const owner = world.coverOwner?.(site.tile, site.building) ?? 0;
       columns.owner.array[slot] = owner;
       if (body) { body.geometry.attributes.coverOwner.array[body.count] = owner; bodySlots[i] = body.count++; }
-      const [fx, fy] = fitOf(wide(site), art.aspect), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
-      paint[at] = field.layer[i]; paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
+      const [fx, fy] = fitOf(wide(site), formats[formatNames[shape]]), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
+      paint[at] = pictureOf(field.layer[i], shape); paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
       fit[at] = (to - from) * fx; fit[at + 1] = (from - .5) * fx + .5; fit[at + 2] = fy; fit[at + 3] = .5 - .5 * fy;
       if (mesh === cloths.mesh) {
         for (let n = 0; n < 9; n++) beds[Math.floor(n / 3)].array[slot * 3 + n % 3] = site.bed ? site.bed[n] : 0;
@@ -247,7 +247,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
       const i = watched[k].board, result = results[k];
       if (!field.expose(i, now, result, active)) continue;
       const { id: site, kind, source, basis } = sites[i];
-      log.record({ token: field.token(i), slot: groundSlot[kind], at: Math.round(now), continuousMs: Math.round(field.held(i, now)), screen: +result.screenShare.toFixed(4), inside: +result.creativeShare.toFixed(3), angle: Math.round(result.angleDegrees), kind, site, source, basis });
+      log.record({ token: field.token(i), advertiser: advertisers[field.layer[i]].id, slot: formatNames[shapes[i]], at: Math.round(now), continuousMs: Math.round(field.held(i, now)), screen: +result.screenShare.toFixed(4), inside: +result.creativeShare.toFixed(3), angle: Math.round(result.angleDegrees), kind, site, source, basis });
     }
   }
   const failed = error => { measuring = false; console.error(error); };
@@ -256,7 +256,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     field, sites: sites.length, log: log.entries,
     get busy() { return measuring; },
     get shown() { return field.tileIds.filter((_, k) => ready[k]); },
-    get drawn() { return { panels: flats.mesh.count, cloths: cloths.mesh.count, trucks: trucks.drawn, over: field.over, bodies: Object.fromEntries(Object.entries(bodies).map(([kind, mesh]) => [kind, mesh.count])) }; },
+    get drawn() { return { panels: flats.mesh.count, cloths: cloths.mesh.count, ...traffic.drawn, over: field.over, bodies: Object.fromEntries(Object.entries(bodies).map(([kind, mesh]) => [kind, mesh.count])) }; },
     get watched() { const now = performance.now(); return watched.slice(0, watching).map(({ board: i }) => ({ site: sites[i].id, kind: sites[i].kind, token: field.token(i), best: field.held(i, now), done: field.counted(i) })); },
     /** 판 하나의 world 행렬·크기(시험 도구가 카메라를 판 앞에 세울 때 쓴다). */
     board(siteId) { const i = sites.findIndex(site => site.id === siteId); return i < 0 ? undefined : { matrix: [...field.pose.subarray(i * 16, i * 16 + 16)], size: sites[i].size, state: field.state[i] }; },
@@ -271,9 +271,9 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
       if (now - lastVisibility >= visibilityMs) {
         lastVisibility = now;
         if (look(x, z) || Math.hypot(x - atX, z - atZ) > moved) gather(x, z);
-        trucks.look();
+        traffic.look();
       }
-      trucks.update(camera.position);
+      traffic.update(camera.position);
       if (seen !== field.version) gather(x, z);
       if (floating && dt) {
         for (let k = 0; k < floating; k++) if (field.sway(afloat[k], seconds)) place(afloat[k], field.pose, afloat[k] * 16);
@@ -304,10 +304,10 @@ export async function prepareGroundAds({ renderer, scene, base, world, signal, i
     light(level) { for (const { userData } of [material, fabric]) userData.glow.fromArray(lamps.map(name => glow[name][0] + (glow[name][1] - glow[name][0]) * level)); },
     dispose() {
       scene.remove(group);
-      trucks.dispose();
+      traffic.dispose();
       for (const { mesh } of sheaves) { mesh.geometry.dispose(); mesh.dispose(); }
       for (const body of bodyList) { body.geometry.dispose(); body.dispose(); }
-      material.dispose(); fabric.dispose(); bodyMaterial.dispose(); sheets.dispose();
+      material.dispose(); fabric.dispose(); bodyMaterial.dispose();
     },
   };
 }

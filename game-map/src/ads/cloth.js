@@ -3,6 +3,7 @@
 // 1) 비행기가 끄는 현수막과 줄: 지나온 길을 따라 휘고, 뒤로 갈수록 커지는 물결이 앞에서 뒤로 흐른다.
 // 2) 건물 외벽·광장 바닥·애드벌룬의 천: 자리마다 적은 높이 아홉 개를 따라 휘고, 묶인 가장자리는 두고 가운데가 일렁인다.
 import * as THREE from 'three';
+import { pictureUniforms, readPicture } from './art.js';
 import { sagOf, tow } from './flight.js';
 
 /** 넘기는 길의 점 수. 꼬리에서 현수막 끝까지를 고르게 나눈다. */
@@ -22,25 +23,25 @@ vec3 towCloth(vec2 at) {
 }`;
 
 /**
- * 끄는 현수막과 줄. `map`: 그림. 돌려준 `group`을 장면에 넣고 매 프레임 `lay(flight, seconds)`를 부른다.
+ * 끄는 현수막과 줄. `sheets`: 광고 그림 배열. `number.value`에 적은 번호의 그림을 건다. 돌려준 `group`을 장면에 넣고 매 프레임 `lay(flight, seconds)`를 부른다.
  * `size`: 현수막 가로·세로(m). 앞뒤 어느 쪽에서 보아도 글자가 바로 읽힌다.
  */
-export function towedBanner({ map, size: [length, height], emissive = .25 }) {
+export function towedBanner({ sheets, size: [length, height], emissive = .25 }) {
   // towShape: 줄 길이, 현수막 가로, 세로, 처지는 기울기. towAir: 시각(초), 비행 속도(m/s), 길 점 사이 거리(m).
-  const uniforms = { towPath: { value: new Float32Array(pathPoints * 3) }, towShape: { value: new THREE.Vector4(tow.line, length, height, 0) }, towAir: { value: new THREE.Vector3(0, 0, (tow.line + length + 2) / (pathPoints - 1)) } };
+  const uniforms = { towPath: { value: new Float32Array(pathPoints * 3) }, towShape: { value: new THREE.Vector4(tow.line, length, height, 0) }, towAir: { value: new THREE.Vector3(0, 0, (tow.line + length + 2) / (pathPoints - 1)) }, adNumber: { value: 0 }, ...pictureUniforms(sheets) };
   const cloth = new THREE.PlaneGeometry(1, 1, across, down).translate(.5, 0, 0), rope = new THREE.BufferGeometry();
-  const paint = new THREE.MeshStandardMaterial({ name: 'Sky ad banner', map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: emissive, roughness: .7, side: THREE.DoubleSide });
+  const paint = new THREE.MeshStandardMaterial({ name: 'Sky ad banner', emissive: '#ffffff', emissiveIntensity: emissive, roughness: .7, side: THREE.DoubleSide });
   paint.customProgramCacheKey = () => 'sky-ad-banner';
   paint.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = towing + '\n' + shader.vertexShader
+    shader.vertexShader = towing + '\nvarying vec2 vTow;\n' + shader.vertexShader
       .replace('#include <beginnormal_vertex>', `vec3 towHere = towCloth(position.xy);
   vec3 objectNormal = normalize(cross(towCloth(position.xy + vec2(.01, 0.)) - towHere, towCloth(position.xy + vec2(0., .1)) - towHere));`)
-      .replace('#include <begin_vertex>', 'vec3 transformed = towHere;');
+      .replace('#include <begin_vertex>', 'vec3 transformed = towHere;\n  vTow = uv;');
     // 뒷면에서는 그림의 좌우를 바꿔 읽는다.
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <map_fragment>', 'vec4 towArt = texture2D(map, vec2(gl_FrontFacing ? vMapUv.x : 1. - vMapUv.x, vMapUv.y));\n  diffuseColor *= towArt;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= towArt.rgb;');
+    shader.fragmentShader = `${readPicture}\nuniform float adNumber; varying vec2 vTow;\n${shader.fragmentShader}`
+      .replace('#include <map_fragment>', 'vec3 towArt = adPicture(vec2(gl_FrontFacing ? vTow.x : 1. - vTow.x, vTow.y), adNumber);\n  diffuseColor.rgb *= towArt;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= towArt;');
   };
   // 줄: 꼬리에서 현수막 앞대까지 여덟 도막, 앞대의 위아래로 갈라지는 두 도막, 앞대 하나. 꼭짓점은 (꼬리에서 거리, 현수막 가운데에서 높이의 몫).
   const spots = [], bridle = tow.line - 6;
@@ -58,7 +59,7 @@ export function towedBanner({ map, size: [length, height], emissive = .25 }) {
   for (const object of [banner, line]) { object.frustumCulled = false; object.matrixAutoUpdate = false; group.add(object); }
   group.visible = false;
   return {
-    group, uniforms,
+    group, uniforms, number: uniforms.adNumber,
     /** 지나온 길의 점을 적는다. `tail`: 기체 가운데에서 꼬리까지(m). */
     lay(flight, tail, seconds) {
       const { value } = uniforms.towPath, step = uniforms.towAir.value.z;
