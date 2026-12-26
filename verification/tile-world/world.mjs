@@ -112,11 +112,11 @@ const stands = {
   tileGrounds: () => { const flat = () => 0; return { plain: flat, roadAt: flat, terrainAt: flat, uncut: flat, approach: {} }; },
   roadHeight: () => () => 0, wideLevels: () => () => 0, hanWaterY: () => 0, lowestWater: () => 0, prepareNamsanBuildings() {},
   hospitalPlan() {}, gaTowerPlan() {}, namsanTowerPlan() {}, recordedWorks: () => [], shotsIn: () => [], namsanFields: () => [], namsanBoard() {},
-  modelledIds: () => [], pilotisItems: list => list, undersides: () => () => undefined, shoreDetails: () => [], ownRail: () => false, inStop: () => () => false, inForecourt: () => () => false,
+  modelledIds: () => [], pilotisItems: list => list, undersides: () => () => undefined, shoreDetailSteps: function* () { return []; }, ownRail: () => false, inStop: () => () => false, inForecourt: () => () => false,
   besideBridge: () => () => false, onGrounds: () => () => false, inPocket: () => () => false, groundsPlans: () => [], pocketPlans: () => [], civicPlanSteps: function* () { return []; }, stopSiteSteps: function* () { return []; },
   roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineNear: { value: new THREE.Vector3() },
   mappedWaterSteps: function* () { return { meshes: [new THREE.Mesh(new THREE.BoxGeometry(), Object.assign(material(), { uniforms: { detailNormals: { value: texture('물결') } } }))], light() {}, tick() {}, dispose() {} }; },
-  makeShoreHighlights: () => ({ mesh: new THREE.Group(), light() {}, tick() {} }), assembleShoreDetails() {},
+  shoreHighlightSteps: function* () { return { mesh: new THREE.Group(), light() {}, tick() {} }; }, assembleShoreDetails() {},
   // 물가의 땅은 자리의 재질을 그대로 쓴다.
   bankJoinSteps: function* (group, _, terrainAt, wetBank) { group.add(new THREE.Mesh(new THREE.BoxGeometry(), wetBank)); },
   terrainSteps: function* () { now += 2; const mesh = solid('땅', 22e5); yield; return mesh; },

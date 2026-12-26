@@ -1,11 +1,11 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
 // 조각의 물과 젖은 물가, 물가의 물건과 빛.
 import * as THREE from 'three';
-import { shoreDetails } from '../mapped/shore-details.js';
+import { shoreDetailSteps } from '../mapped/shore-details.js';
 import { hanRiver } from '../mapped/water-level.js';
 import { bankJoinSteps } from './bank-join.js';
 import { assembleShoreDetails } from './shore-detail.js';
-import { makeShoreHighlights } from './shore.js';
+import { shoreHighlightSteps } from './shore.js';
 import { markMoving } from './static-cache.js';
 import { waterCells } from './water-cells.js';
 import { mappedWaterSteps } from './water.js';
@@ -37,8 +37,11 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, riverSeen, s
   yield* planDrawn();
   yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level, seoul);
   yield;
-  assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => dry(x, z)), terrainAt);
-  const shore = makeShoreHighlights(data, tile.water, level);
+  const details = yield* shoreDetailSteps(data);
+  yield;
+  assembleShoreDetails(group, details.filter(({ x, z }) => dry(x, z)), terrainAt);
+  yield;
+  const shore = yield* shoreHighlightSteps(data, tile.water, level);
   group.add(markMoving(shore.mesh));
   tile.light.push(() => shore.light(profile().glow));
   tile.tick.push(seconds => shore.tick(seconds));

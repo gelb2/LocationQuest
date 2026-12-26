@@ -34,7 +34,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     namsanTowerFrom: () => ({ x: 1, z: 2 }), namsanTowerPlan: () => ({ item: { id: '탑', ring: [[-150, 80], [-120, 80], [-120, 110], [-150, 110]], holes: [] }, relay: { id: '중계소' } }), recordedWorks: () => ['기록집'],
     shotsIn: ({ shots }) => shots, namsanExhibit: ({ kind }) => kind === '성당',
     civicPlanSteps: function* () { yield; return [{ kind: '역', id: '역 정문' }, { kind: '학교', id: '학교 정문' }]; }, stopSiteSteps: function* () { yield; return [{ id: '정류장', point: [11, 12] }]; },
-    groundsPlans: () => [{ id: '절터' }, { id: '동네 공원', localPark: true }], pocketPlans: () => [{ id: '쌈지' }], namsanFields: () => [{ id: '풀밭' }], undersides: () => x => ({ 61: 5, 8: 500 })[x], shoreDetails: () => [{ x: 1, z: 1 }, { x: 900, z: 1 }],
+    groundsPlans: () => [{ id: '절터' }, { id: '동네 공원', localPark: true }], pocketPlans: () => [{ id: '쌈지' }], namsanFields: () => [{ id: '풀밭' }], undersides: () => x => ({ 61: 5, 8: 500 })[x], shoreDetailSteps: function* () { return [{ x: 1, z: 1 }, { x: 900, z: 1 }]; },
     treeRows: (trees, woods) => [...trees, ...woods].map(({ x, z }) => ({ x, z, y: 1, height: 10, spread: 4 })), shadeTrees: () => [{ x: 5, z: 6 }], viaductSteps: makes('고가'), loadViaducts: () => ({ id: '고가 자료' }), loadTunnelPaving: () => ({ id: '터널 포장' }), loadTunnelRecords: () => ({ id: '터널 기록' }),
     loadBridges: () => ({ id: '다리 자료' }), loadRoadPaving: () => ({ id: '도로 포장' }), lanePavingOf: () => ({ id: '차로 포장' }),
   };
@@ -75,7 +75,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     namsanTowerSteps: function* (group) { const mesh = shape('탑'); group.add(mesh); yield; return { material: mesh.material }; }, namsanTowerSubject: () => ({ id: '탑 주인공' }),
     mappedWaterSteps: function* () { yield; const still = shape('강'), mirrored = shape('비치는 강'); mirrored.userData.readsMirror = true; for (const mesh of [still, mirrored]) mesh.material.uniforms = { detailNormals: { value: ripples } }; return { meshes: [still, mirrored], light() {}, tick() {}, dispose() {} }; },
     waterCells: () => [[1, 2, 3, 4]], sharedMirror: () => ({ dispose() {}, take() {} }), riverSight: () => ({ watch() {}, away() {}, seen: () => false, dispose() {} }),
-    assembleShoreDetails: puts('물가'), makeShoreHighlights: () => ({ mesh: shape('물빛'), light() {}, tick() {} }),
+    assembleShoreDetails: puts('물가'), shoreHighlightSteps: function* () { return { mesh: shape('물빛'), light() {}, tick() {} }; },
     makeTrees: group => { group.add(shape('나무')); return { dispose() {}, update() {}, keepClear() {} }; }, crownIndex: () => () => 8, plantBeds: puts('화단'), shadeRows() {},
     PrintSheet: class { *materialSteps() { yield; return { map: name(new THREE.Texture(), '인쇄 그림') }; } }, tactilePrints: () => ({ id: '점자' }), stopPrints: () => ({ id: '정류장 그림' }), civicPrints: () => ({ id: '정문 간판' }), groundsPrints: () => ({ id: '터 간판' }), crossingPrints: () => ({ id: '다리 이름' }), pocketPrints: () => ({ id: '쌈지 간판' }),
     streetMaterials: () => kept.signs = ({ prints: Object.assign(shape('인쇄').material, { name: '인쇄' }), solid: Object.assign(shape('단색').material, { name: '단색' }) }), letGo() {},

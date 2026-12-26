@@ -1,26 +1,33 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 import { shoreline } from '../mapped/shoreline.js';
 import { hanRiver, isWide, waterLevel, wideLevels } from '../mapped/water-level.js';
 
 const byDay=new THREE.Color('#c2d5ad'),byLamps=new THREE.Color('#ada88b');
 
-/** `hanLevel(x)` and `riverLevel(x, z)` are the heights of the Han and of the other rivers on this tile, the same as their surfaces use. */
-export function makeShoreHighlights(data, hanLevel, riverLevel) {
+export const makeShoreHighlights = (...args) => drain(shoreHighlightSteps(...args));
+
+/** `hanLevel(x)` and `riverLevel(x, z)` are the heights of the Han and of the other rivers on this tile, the same as their surfaces use.
+ * 물가의 줄이 천 개를 넘는 조각이 있어 마흔 줄마다 쉰다. */
+export function* shoreHighlightSteps(data, hanLevel, riverLevel) {
   const positions=[], uv=[], brook=waterLevel(data, riverLevel, hanLevel), levels=wideLevels(data), owners=new Map(data.surface.water.map(item=>[item.id,item]));
-  let along=0;
+  let along=0,row=0;
   for (const { a, b, id } of shoreline(data.surface.water, data.manifest.bounds)) {
+    if(++row%40===0)yield;
     const owner=owners.get(id.slice(0,id.lastIndexOf(':',id.lastIndexOf(':')-1)));
     const level=hanLevel&&owner?.sourceId===hanRiver?hanLevel:owner&&(isWide(owner)||owner.level!==undefined)?levels(owner):brook;
     const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.45)continue;
     const n=[-dz/length,dx/length];
-    const start=(distance,shift)=>[a[0]+dx*distance+n[0]*shift,level(a[0]+dx*distance,a[1]+dz*distance)+.12,a[1]+dz*distance+n[1]*shift];
+    const heights=[level(a[0],a[1])+.12,level(a[0]+dx,a[1]+dz)+.12];
+    const start=(distance,shift)=>[a[0]+dx*distance+n[0]*shift,heights[distance],a[1]+dz*distance+n[1]*shift];
     const inner=1.4,outer=.12;
     const corners=[start(0,outer),start(1,outer),start(0,inner),start(1,inner)];
     const marks=[[along,0],[along+length,0],[along,1],[along+length,1]];
     for(const index of [0,2,1,1,2,3]){positions.push(...corners[index]);uv.push(...marks[index]);}
     along+=length;
   }
+  yield;
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));

@@ -4,7 +4,8 @@ import test from 'node:test';
 import { fileFetch } from './file-fetch.js';
 import { currentAt, waterGeometry } from './world-real/water-mesh.js';
 import { waterFragment } from './world-real/water-shader.js';
-import { makeShoreHighlights } from './world-real/shore.js';
+import { shoreDetailSteps, shoreDetails } from './mapped/shore-details.js';
+import { makeShoreHighlights, shoreHighlightSteps } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
 import { makeMappedWater } from './world-real/water.js';
 import { loadMappedScene } from './mapped/load-scene.js';
@@ -64,6 +65,21 @@ test('한강 물가 반짝임은 수면과 같은 높이에 선다', () => {
   const p = mesh.geometry.getAttribute('position').array;
   assert.ok(p.length > 0);
   for (let i = 0; i < p.length; i += 3) assert.ok(Math.abs(p[i + 1] - (7.12 + p[i] * .001)) < .2);
+});
+
+// 중랑천 조각은 물가의 줄이 천이백 개라 한 걸음에 지으면 화면이 42ms 멈췄다.
+test('물가의 빛과 물건은 줄이 많으면 여러 걸음에 나눠 짓고 한 번에 지은 것과 같다', () => {
+  const ring = Array.from({ length: 401 }, (_, i) => { const turn = i % 400 / 400 * Math.PI * 2; return [Math.cos(turn) * 400, Math.sin(turn) * 400]; });
+  const data = { manifest: { originWgs84: [127, 37.5], bounds: [-500, -500, 500, 500] }, elevation: { waterY: 2 }, mobility: { bridges: [], roads: [], bikePaths: [] }, street: { fences: [] }, structures: { buildings: [] },
+    surface: { water: [{ id: hanRiver, sourceId: hanRiver, role: 'stream', ring, holes: [] }] } };
+  const level = x => 7 + x * .001;
+  const walk = steps => { for (let count = 0; ; count++) { const { value, done } = steps.next(); if (done) return [value, count]; } };
+  const [light, rests] = walk(shoreHighlightSteps(data, level)), [things, stops] = walk(shoreDetailSteps(data));
+  assert.ok(rests >= 10, String(rests));
+  assert.ok(stops >= 4, String(stops));
+  assert.deepEqual(light.mesh.geometry.attributes.position.array, makeShoreHighlights(data, level).mesh.geometry.attributes.position.array);
+  assert.ok(things.length > 50);
+  assert.deepEqual(things, shoreDetails(data));
 });
 
 test('수면 셰이더의 smoothstep 은 작은 경계를 앞에 둔다', () => {
