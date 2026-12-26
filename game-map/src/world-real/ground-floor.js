@@ -50,13 +50,17 @@ function* bladeMaterial(names, borrow) {
   return material ?? signPaint({ name: 'Blade signs', map, roughness: .6 });
 }
 
+// 줄무늬 한 폭의 여섯 점: 벽 쪽 위, 앞 처마, 드리운 자락의 왼쪽과 오른쪽. `triangle` 은 값만 읽으므로 폭마다 다시 적는다.
+const stripeCorners = Array.from({ length: 6 }, () => [0, 0, 0]);
 /** Cloth in the two colours of a sign board. */
 function awning(trims, wall, from, to, height, seed) {
-  const cloth = boards[seed % boards.length].map(ink => trims.in(ink)), count = Math.max(2, Math.round((to - from) / .42));
+  const cloth = boards[seed % boards.length].map(ink => trims.in(ink)), count = Math.max(2, Math.round((to - from) / .42)), [a, b, c, d, e, f] = stripeCorners;
+  a[1] = b[1] = height; c[1] = d[1] = height - .42; e[1] = f[1] = height - .62;
   for (let stripe = 0; stripe < count; stripe++) {
-    const [left, right] = [stripe, stripe + 1].map(step => from + (to - from) * step / count);
-    const [a, b, c, d, e, f] = [wall.at(left, height, .26), wall.at(right, height, .26), wall.at(left, height - .42, 1.12), wall.at(right, height - .42, 1.12), wall.at(left, height - .62, 1.12), wall.at(right, height - .62, 1.12)];
-    for (const triangle of [[a, c, b], [b, c, d], [c, e, d], [d, e, f]]) cloth[stripe % 2].triangle(...triangle);
+    const left = from + (to - from) * stripe / count, right = from + (to - from) * (stripe + 1) / count, part = cloth[stripe % 2];
+    a[0] = wall.x(left, .26); a[2] = wall.z(left, .26); b[0] = wall.x(right, .26); b[2] = wall.z(right, .26);
+    c[0] = e[0] = wall.x(left, 1.12); c[2] = e[2] = wall.z(left, 1.12); d[0] = f[0] = wall.x(right, 1.12); d[2] = f[2] = wall.z(right, 1.12);
+    part.triangle(a, c, b); part.triangle(b, c, d); part.triangle(c, e, d); part.triangle(d, e, f);
   }
 }
 

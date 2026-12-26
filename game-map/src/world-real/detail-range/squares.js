@@ -1,6 +1,7 @@
 // 정본: [거리별로 그리는 것](../../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 // 합친 메시 하나를 칸으로 나눈다. 터치 기기는 60m, 데스크톱은 120m다.
 import * as THREE from 'three';
+import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { rankTriangles, steps } from '../span-ranks.js';
 import { drain } from '../steps.js';
 
@@ -69,7 +70,7 @@ function inherit(parts, { name, castShadow, receiveShadow, renderOrder, layers, 
 
 /** 조각 지도: 칸들을 메시 하나의 구간으로 둔다. 칸마다 켜고 끄는 자리를 `squares` 로 준다. */
 function packSquares(mesh, lots, count, kept) {
-  const { geometry } = mesh, at = geometry.attributes.position.array, sorted = new Uint32Array(count), packed = new THREE.BufferGeometry(), n = lots.length;
+  const { geometry } = mesh, at = geometry.attributes.position.array, sorted = mapBuffers.array(Uint32Array, count), packed = new THREE.BufferGeometry(), n = lots.length;
   const spans = { count: n, start: new Uint32Array(n), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6), asleep: new Uint8Array(n), whole: !kept };
   const next = new Uint32Array(steps);
   let from = 0, awake = n;
@@ -119,7 +120,7 @@ export function* squareSteps(mesh, packed) {
   // Each triangle's square is found first and counted, so every square's corners go straight into an array of its own size.
   // 세모마다의 칸 번호는 나누는 동안만 쓴다. 외부 메모리를 새로 잡으면 수거가 앞당겨져서 돌려 쓴다. 여러 조각이 번갈아 쉬므로 빌려 가는 동안은 따로 잡는다.
   const side = packed ? packedCell : cell;
-  let keys = spareKeys.pop();
+  let keys = spareKeys.pop(), loose;
   if (!keys || keys.length < count / 3) keys = new Int32Array(Math.ceil(count / 3));
   try {
     for (let i = 0; i < count; i += 3) {
@@ -130,20 +131,26 @@ export function* squareSteps(mesh, packed) {
       if (square) square.size += 3;
       else squares.set(key, { key, size: 3, filled: 0 });
     }
-    for (const square of squares.values()) square.indices = new Uint32Array(square.size);
+    // 구간으로 두는 지도는 칸마다의 목록을 곧 한 배열에 옮겨 담는다. 풀에서 빌린 한 장을 나눠 쓰고 돌려준다.
+    if (packed) {
+      let from = 0;
+      loose = mapBuffers.array(Uint32Array, count);
+      for (const square of squares.values()) square.indices = loose.subarray(from, from += square.size);
+    } else for (const square of squares.values()) square.indices = new Uint32Array(square.size);
     for (let i = 0; i < count; i += 3) {
       if (i % 48000 === 47997) yield;
       const square = squares.get(keys[i / 3]), { indices } = square;
       indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
     }
+    if (packed) {
+      let kept;
+      if (!index && ranked.has(mesh.name)) yield* rankSteps(geometry.attributes, count, kept = new Uint8Array(count / 3));
+      return inherit([packSquares(mesh, [...squares.values()], count, kept)], mesh);
+    }
   } finally {
     // 나누다 조각이 떠나도 돌려준다.
     spareKeys.push(keys);
-  }
-  if (packed) {
-    let kept;
-    if (!index && ranked.has(mesh.name)) yield* rankSteps(geometry.attributes, count, kept = new Uint8Array(count / 3));
-    return inherit([packSquares(mesh, [...squares.values()], count, kept)], mesh);
+    mapBuffers.recycle(loose);
   }
   const parts = [];
   for (const { indices } of squares.values()) {

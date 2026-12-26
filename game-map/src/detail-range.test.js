@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { makeDetailRange, squareSteps } from './world-real/detail-range.js';
+import { mapBuffers } from './mapped/buffer-pool.js';
 import { crowd } from './world-real/scenery.js';
 import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
@@ -228,4 +229,26 @@ test('터치 기기의 작은 칸은 데스크톱의 큰 칸이 켜질 때 함�
     assert.ok(desktop.length > 0 && desktop.length < 640 / 5 * 2 * 6 * 3);
     assert.deepEqual(touch, desktop, `눈 ${x} 전투 ${tank}`);
   }
+});
+
+test('칸을 나눌 때 쓰는 목록과 색인은 풀에서 빌리고 돌려준다. 다음 조각은 새 배열을 만들지 않는다', () => {
+  const sheet = () => {
+    const at = new Float32Array(6000 * 9);
+    for (let i = 0; i < 6000; i++) { const x = (i * 37) % 700, z = (i * 53) % 700; at.set([x, 0, z, x + 1, 0, z, x, 1, z], i * 9); }
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3)), new THREE.MeshBasicMaterial());
+    return Object.assign(mesh, { name: 'Building trims' });
+  };
+  mapBuffers.clear();
+  const cut = () => drain(squareSteps(sheet(), true))[0].geometry.index.array, first = cut(), kept = first.slice();
+  // GPU에 올린 뒤 하는 일이다.
+  mapBuffers.recycle(first);
+  assert.equal(first.length, 0, '색인도 풀에서 빌린 것이라 돌려받을 때 끊긴다');
+  const { made } = mapBuffers.counts();
+  assert.deepEqual(cut(), kept);
+  assert.equal(mapBuffers.counts().made, made);
+  // 나누다 조각이 떠나도 빌린 목록이 남지 않는다.
+  const { held } = mapBuffers.counts(), steps = squareSteps(sheet(), true);
+  steps.next();
+  steps.return();
+  assert.equal(mapBuffers.counts().held, held);
 });
