@@ -208,6 +208,10 @@ flowchart LR
 - **버린 관계.** 조각을 만드는 도구는 선이 빠져 버린 관계의 이름과 빠진 선 수를 출력한다. 물가가 한 조각에서 400m 이상인 물 관계를 버리게 되면 만들기를 멈춘다. 다른 도구가 고친 관계는 [도시 목록](../game-map/geodata/cities.json)의 `patchedWater`에 관계 번호와 도구 이름을 적는다.
 - **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다. 다리 목록부터 도로망까지는 `viaducts.py --all`, `bridge-decks.mjs <서울을 담은 .osm.pbf>`, `pier-spots.mjs`, `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs` 순서로 돌린다. 2026-12-25에는 `seoul-261211.osm.pbf`로 만들었다. 한강 땅이 바뀐 조각과 그 이웃의 고가 파일 40개가 달라졌고, 세 작전 길을 전차로 달려 1.5m 넘게 떨어지는 곳과 막히는 곳이 없음을 확인했다.
 
+### 안양천 물가
+
+안양천 물 면(`streams/water/366`, [15165046](https://www.data.go.kr/data/15165046/fileData.do))도 제방 안쪽 전체라 둔치와 야구장 건물(`ngii/B0010000000RCT3FQ`, `RCWV7D`, `RCWV8E`)이 물에 있었다. 저수로는 OpenStreetMap 물 면(relation 4482990)과 수치지도 실폭 물(`N3A_E0032111`)이 가른다. 2026-12-26에 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> --river streams/water/366`으로 윤곽 234.0ha에서 땅 31덩어리 126.2ha를 드러냈다. 위성 피복의 절반 넘게 물인 덩어리 1곳(0.1ha)은 물로 둔다. 물가의 폭 기준, 되살리는 항목, 전차 도로망에서 빼는 규칙은 [한강 물가](#한강-물가)와 같고, 되살린 id는 `~bank:366-`이다. 강에서 떨어진 물은 못으로 나누지 않는다. 안양천 조각을 새로 만들었으면 이 명령을 다시 돌린다.
+
 ### 고가도로와 다리
 
 [만드는 도구](../game-map/tools/geography/viaducts.py)가 서울 조각의 고가도로와 다리를 [조각별 파일](../game-map/src/world-real/viaducts/)로 쓰고, 서울 지도는 첫 화면을 준비할 때 [고가도로와 다리 자료](../game-map/src/world-real/viaduct-files.js)를 한 번에 읽는다. 조각을 열 때 해당 조각의 [상판과 교각](../game-map/src/world-real/viaducts.js)을 세운다. 조각의 층 파일과 해시는 바뀌지 않는다. 새 구역은 `viaducts.py --zone <구역>`이고 [자동 제작기](../game-map/tools/factory/README.md)의 4단계에서 같은 명령이 돈다. 지도에 있는 조각을 모두 다시 만들 때는 `viaducts.py --all`이다.
