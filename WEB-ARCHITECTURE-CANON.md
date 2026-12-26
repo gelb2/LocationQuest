@@ -268,14 +268,14 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 | 주소 | 화면 |
 | --- | --- |
 | `/en/seoul` (`ko`·`ja`·`de`도 같다) | 25개 구와 서울의 축제. 포트폴리오로 보여 줄 첫 화면이다. `/seoul`은 브라우저 언어의 이 화면으로 보낸다. |
-| `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 취소되거나 미뤄진 행사, [가까운 구의 행사와 해마다 열리는 축제](SOURCE-PIPELINE-CANON.md#가까운-구와-해마다-열리는-축제), 가 볼 곳 |
+| `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 취소되거나 미뤄진 행사, [가까운 구의 행사와 해마다 열리는 축제](SOURCE-PIPELINE-CANON.md#가까운-구와-해마다-열리는-축제), 가 볼 곳과 [여는 시간](SOURCE-PIPELINE-CANON.md#박물관과-전통시장-궁의-여는-시간) |
 | `/seoul-events/map.json` | 지도가 읽는 네 언어 행사와 가 볼 곳. 자리를 아는 것만 싣는다 |
 | `/seoul-events/health.json` | 마지막 수집·화면·점검·백업이 온전한지. 깃허브 감시가 읽는다 |
 | `/seoul-events/sitemap.xml` | 위 화면 104장의 주소와 언어 짝 |
 
 - **미리 만든다.** 화면은 [맥에서 하루 한 번 만든 HTML](src/features/manage-sources/districts/pages.mjs)이고 R2 버킷 `locationquest-maps`의 `districts/`에 있다. [워커](cloudflare/districts.mjs)가 그대로 답하며 앱 서버와 DB를 깨우지 않는다. 한 장을 열면 워커 요청 1회와 R2 읽기 1회다.
 - **스크립트 없이 읽힌다.** 글과 링크가 모두 HTML에 있다. 스크립트는 한국 날짜로 끝난 행사를 숨기고 시작한 행사를 `지금 열림`으로 옮기며, 고른 언어를 지도에 이어 준다.
-- **검색.** 화면마다 제목, 설명, 정규 주소, 네 언어와 `x-default`(영어)의 짝이 있다. 구 화면의 구조화 데이터는 여는 자리를 아는 행사의 `Event`(기간, 자리, 읽은 요금, 취소·연기·날짜 바뀜)와 가 볼 곳의 `TouristAttraction`(짐 맡기는 곳은 `Place`)이다. 첫 화면에는 25개 구의 주소가 있다. 설명 글은 0건을 적지 않는다. [검색 정보 검사](src/features/manage-sources/districts/search.mjs)가 104장과 사이트맵을 화면의 글과 대조한다. 하루 작업은 올리기 전에 이 검사를 하고, 틀린 곳을 운영 화면의 문제 목록에 적는다. 만든 폴더는 `node src/features/manage-sources/districts/search.mjs <폴더>`로 본다.
+- **검색.** 화면마다 제목, 설명, 정규 주소, 네 언어와 `x-default`(영어)의 짝이 있다. 구 화면의 구조화 데이터는 여는 자리를 아는 행사의 `Event`(기간, 자리, 읽은 요금, 취소·연기·날짜 바뀜)와 가 볼 곳의 `TouristAttraction`(좌표, 무료인지. 짐 맡기는 곳은 `Place`)이다. 첫 화면에는 25개 구의 주소가 있다. 설명 글은 0건을 적지 않는다. [검색 정보 검사](src/features/manage-sources/districts/search.mjs)가 104장과 사이트맵을 화면의 글과 대조한다. 하루 작업은 올리기 전에 이 검사를 하고, 틀린 곳을 운영 화면의 문제 목록에 적는다. 만든 폴더는 `node src/features/manage-sources/districts/search.mjs <폴더>`로 본다.
 - **기간.** 한 해 넘게 이어지는 상설 전시와 해설은 끝나는 날만 적는다.
 - **받은 날.** 화면 아래에 행사 자료를 마지막으로 받은 날을 늘 보인다. 사흘이 넘으면 가기 전에 주최 쪽 안내를 확인하라는 줄을 더한다.
 - **모양.** [서비스 화면](design/UI-CANON.md#서비스-화면)의 색과 규칙을 쓴다. 카드 상자와 그림을 넣지 않는다.

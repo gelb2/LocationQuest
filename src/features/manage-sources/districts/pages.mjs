@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { nearTo } from './nearby.mjs';
 import { keyOf } from './tongues.mjs';
-import { aboutText, amounts, dayText, districtIds, districtName, feeText, fill, hoursText, periodText, say, tongueNames, tongues, whenText } from './words.mjs';
+import { aboutText, admissionText, amounts, dayText, districtIds, districtName, feeText, fill, hoursText, periodText, say, tongueNames, tongues, whenText } from './words.mjs';
 
 export const eventTongues = ['en', 'ja', 'de'], placeTongues = ['de'];
 const escape = text => String(text).replace(/[&<>"']/gu, sign => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[sign]);
@@ -55,7 +55,7 @@ const pathOf = (tongue, district) => `/${tongue}/seoul${district ? '/' + distric
 
 function shell({ origin, tongue, district, title, about, received, body, structured, also = [] }) {
   const links = tongues.map(each => `<link rel="alternate" hreflang="${each}" href="${origin}${pathOf(each, district)}">`).join('');
-  return `<!doctype html><html lang="${tongue}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(about)}"><link rel="canonical" href="${origin}${pathOf(tongue, district)}">${links}<link rel="alternate" hreflang="x-default" href="${origin}${pathOf('en', district)}"><meta property="og:type" content="website"><meta property="og:site_name" content="LocationQuest"><meta property="og:locale" content="${locales[tongue]}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(about)}"><meta property="og:url" content="${origin}${pathOf(tongue, district)}"><meta property="og:image" content="${origin}/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0e1416"><link rel="icon" href="/icon.svg"><style>${style}</style><script type="application/ld+json">${data(structured)}</script></head><body><div class="wrap"><header class="top"><a href="/">LocationQuest</a><nav class="tongues" aria-label="Language">${tongues.map(each => `<a href="${pathOf(each, district)}" hreflang="${each}" lang="${each}" data-tongue="${each}"${each === tongue ? ' aria-current="page"' : ''}>${tongueNames[each]}</a>`).join('')}</nav></header>${body}<footer><p data-received="${received}">${say.received[tongue]}: <time datetime="${received}">${dayText(received, tongue)}</time></p><p class="note" hidden>${say.stale[tongue]}</p><p>${say.korea[tongue]}</p>${say.names[tongue] && `<p>${say.names[tongue]}</p>`}<p>${say.from[tongue]}: ${say.seoulEvents[tongue]} · ${say.seoulBookings[tongue]} · ${say.seoulPlaces[tongue]}${district ? ' · ' + fill(say.districtSource[tongue], { NAME: districtName(district, tongue), BY: districtName(district, tongue) }) : ''}${also.map(name => ' · ' + escape(name)).join('')}</p></footer></div><script>${script}</script></body></html>`;
+  return `<!doctype html><html lang="${tongue}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(about)}"><link rel="canonical" href="${origin}${pathOf(tongue, district)}">${links}<link rel="alternate" hreflang="x-default" href="${origin}${pathOf('en', district)}"><meta property="og:type" content="website"><meta property="og:site_name" content="LocationQuest"><meta property="og:locale" content="${locales[tongue]}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(about)}"><meta property="og:url" content="${origin}${pathOf(tongue, district)}"><meta property="og:image" content="${origin}/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0e1416"><link rel="icon" href="/icon.svg"><style>${style}</style><script type="application/ld+json">${data(structured)}</script></head><body><div class="wrap"><header class="top"><a href="/">LocationQuest</a><nav class="tongues" aria-label="Language">${tongues.map(each => `<a href="${pathOf(each, district)}" hreflang="${each}" lang="${each}" data-tongue="${each}"${each === tongue ? ' aria-current="page"' : ''}>${tongueNames[each]}</a>`).join('')}</nav></header>${body}<footer><p data-received="${received}">${say.received[tongue]}: <time datetime="${received}">${dayText(received, tongue)}</time></p><p class="note" hidden>${say.stale[tongue]}</p><p>${say.korea[tongue]}</p>${say.names[tongue] && `<p>${say.names[tongue]}</p>`}<p>${say.from[tongue]}: ${say.seoulEvents[tongue]} · ${say.seoulBookings[tongue]} · ${say.seoulPlaces[tongue]} · ${say.standard[tongue]} · ${say.royal[tongue]}${district ? ' · ' + fill(say.districtSource[tongue], { NAME: districtName(district, tongue), BY: districtName(district, tongue) }) : ''}${also.map(name => ' · ' + escape(name)).join('')}</p></footer></div><script>${script}</script></body></html>`;
 }
 
 /** 고른 언어의 글과 한국어 원문. 옮긴 글이 없으면 원문만 보인다. */
@@ -67,13 +67,17 @@ const linkIn = (event, tongue) => event.links?.[tongue] ?? (tongue === 'ko' ? un
 const widely = (list, tongue) => [...new Set(list.filter(({ wide }) => wide).map(({ by }) => by[tongue]))];
 /** 관광 자료의 칸. 독일어는 영어에서 옮긴 것이고, 없으면 싣지 않는다. */
 export function fieldOf(field, tongue, memory) {
-  if (tongue !== 'de') return field[tongue];
+  if (tongue !== 'de' || field.de) return field[tongue];
   return field.en && (memory[keyOf(field.en, placeTongues)]?.de ?? (/[A-Za-z]{3}/u.test(field.en) ? undefined : field.en));
 }
 
+/** 장소의 이름. 원천에 외국어 이름이 없으면 옮긴 것을, 아직 옮기지 못했으면 한국어를 쓴다. */
+const nameIn = (place, tongue, memory) => place.name[tongue] ?? place.name.en ?? worded(place.name.ko, tongue, memory);
+const siteOf = (place, tongue) => place.address[tongue] ?? place.address.en;
+
 const mapLink = (district, event) => {
   const query = new URLSearchParams({ city: 'seoul', view: '3d', region: regions[district] ?? district });
-  if (event) { query.set('at', event.at.join()); query.set('event', event.id); }
+  if (event) { query.set('at', event.at.join()); if (event.id) query.set('event', event.id); }
   return '/?' + query;
 };
 
@@ -90,12 +94,12 @@ function yearlyRow(event, tongue, memory) {
 }
 
 function placeRow(place, tongue, memory) {
-  const name = place.name[tongue] ?? place.name.en, link = place.address[tongue] ?? place.address.en;
-  const rows = [['hours', 'hours'], ['closed', 'closed'], ['way', 'way'], ['street', 'street']].map(([key, word]) => {
-    const said = key === 'street' && tongue === 'de' ? place.street.en : fieldOf(place[key], tongue, memory);
-    return said && said.length < 400 ? `<dt>${say[word][tongue]}</dt><dd>${escape(said)}</dd>` : '';
-  }).join('');
-  return `<li class="place" id="${escape(place.id)}"><div class="name"><a href="${escape(link)}" rel="noopener">${escape(name)}</a>${name === place.name.ko ? '' : `<span class="first" lang="ko">${escape(place.name.ko)}</span>`}</div>${rows && `<dl>${rows}</dl>`}</li>`;
+  const name = nameIn(place, tongue, memory), link = siteOf(place, tongue);
+  const row = (word, said, lang) => said && said.length < 400 ? `<dt>${say[word][tongue]}</dt><dd${lang ? ` lang="${lang}"` : ''}>${escape(said)}</dd>` : '';
+  // 번역이 없는 길 주소는 택시 기사에게 보일 수 있게 한국어로 둔다.
+  const street = tongue === 'de' ? place.street.en : place.street[tongue];
+  const rows = row('hours', fieldOf(place.hours, tongue, memory)) + row('closed', fieldOf(place.closed, tongue, memory)) + row('admission', admissionText(place.fee, tongue)) + row('way', fieldOf(place.way, tongue, memory)) + (street ? row('street', street) : row('street', place.street.en ?? place.street.ko, place.street.en ? 'en' : 'ko'));
+  return `<li class="place" id="${escape(place.id)}"><div class="name">${link ? `<a href="${escape(link)}" rel="noopener">${escape(name)}</a>` : escape(name)}${name === place.name.ko ? '' : `<span class="first" lang="ko">${escape(place.name.ko)}</span>`}</div>${rows && `<dl>${rows}</dl>`}${place.at ? `<p class="what"><a href="${escape(mapLink(place.district, { at: place.at }))}">${say.map[tongue]}</a></p>` : ''}</li>`;
 }
 
 const postal = (district, tongue) => ({ '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: say.city[tongue], addressLocality: districtName(district, tongue) });
@@ -115,9 +119,9 @@ function eventData(event, tongue, memory, origin) {
     ...(event.free !== undefined && { isAccessibleForFree: event.free }) };
 }
 
-function placeData(place, tongue, origin) {
-  const street = place.street[tongue] ?? place.street.en, name = place.name[tongue] ?? place.name.en;
-  return { '@type': place.kind === 'luggage' ? 'Place' : 'TouristAttraction', '@id': `${origin}/#place-${place.id}`, name, ...(name !== place.name.ko && { alternateName: place.name.ko }), url: place.address[tongue] ?? place.address.en,
+function placeData(place, tongue, memory, origin) {
+  const street = place.street[tongue] ?? place.street.en ?? place.street.ko, name = nameIn(place, tongue, memory), link = siteOf(place, tongue);
+  return { '@type': place.kind === 'luggage' ? 'Place' : 'TouristAttraction', '@id': `${origin}/#place-${place.id}`, name, ...(name !== place.name.ko && { alternateName: place.name.ko }), ...(link && { url: link }), ...(place.at && { geo: { '@type': 'GeoCoordinates', latitude: place.at[0], longitude: place.at[1] } }), ...(place.fee !== undefined && { isAccessibleForFree: place.fee === 0 }),
     address: { ...postal(place.district, tongue), ...(street && { streetAddress: street }) } };
 }
 
@@ -132,9 +136,9 @@ export function build({ events, off = [], yearly = [], centres = {}, places, mem
       const near = nearTo(id, live, centres), again = by(yearly, id), spots = by(places, id), NAME = districtName(id, tongue);
       const title = fill(say.title[tongue], { NAME }), about = aboutText(tongue, NAME, { now: now.length, soon: soon.length, places: spots.length });
       const list = (name, rows) => `<h2 id="${name}-events"${rows.length ? '' : ' hidden'}>${say[name][tongue]} <span>${rows.length}</span></h2><ul id="${name}">${rows.map(event => eventRow(event, tongue, memory, day)).join('')}</ul>`;
-      const groups = ['sight', 'nature', 'culture', 'luggage'].map(kind => [kind, spots.filter(place => place.kind === kind).sort((a, b) => (a.name[tongue] ?? a.name.en).localeCompare(b.name[tongue] ?? b.name.en, tongue))]).filter(([, rows]) => rows.length);
+      const groups = ['sight', 'nature', 'culture', 'market', 'luggage'].map(kind => [kind, spots.filter(place => place.kind === kind).sort((a, b) => nameIn(a, tongue, memory).localeCompare(nameIn(b, tongue, memory), tongue))]).filter(([, rows]) => rows.length);
       const body = `<main><h1>${NAME}</h1><p class="lead">${escape(about)}</p><p><a class="go" href="${escape(mapLink(id))}">${fill(say.mapDistrict[tongue], { NAME })}</a></p><p class="jump">${[['now', now.length], ['soon', soon.length], ['places', spots.length]].filter(([, count]) => count).map(([name, count]) => `<a href="#${name === 'places' ? name : name + '-events'}">${say[name][tongue]}</a>`).join('')}</p>${mine.length ? list('now', now) + list('soon', soon) : `<h2>${say.events[tongue]}</h2><p class="lead">${say.none[tongue]}</p>`}${gone.length ? list('off', gone) : ''}${near.length ? `<h2 id="near-events">${say.near[tongue]} <span>${near.length}</span></h2><ul id="near">${near.map(event => eventRow(event, tongue, memory, day, true, true)).join('')}</ul>` : ''}${again.length ? `<h2 id="yearly-events">${say.yearly[tongue]} <span>${again.length}</span></h2><p class="lead">${say.nextTime[tongue]}</p><ul id="yearly">${again.map(event => yearlyRow(event, tongue, memory)).join('')}</ul>` : ''}${spots.length ? `<h2 id="places">${say.places[tongue]} <span>${spots.length}</span></h2>${groups.map(([kind, rows]) => `<h3>${say.group[kind][tongue]}</h3><ul>${rows.map(place => placeRow(place, tongue, memory)).join('')}</ul>`).join('')}` : ''}<h2><a href="${pathOf(tongue)}">${say.all[tongue]}</a></h2></main>`;
-      const structured = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description: about, inLanguage: tongue, url: origin + pathOf(tongue, id), dateModified: received }, ...[...mine, ...gone].filter(event => event.place).map(event => eventData(event, tongue, memory, origin)), ...spots.map(place => placeData(place, tongue, origin))] };
+      const structured = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description: about, inLanguage: tongue, url: origin + pathOf(tongue, id), dateModified: received }, ...[...mine, ...gone].filter(event => event.place).map(event => eventData(event, tongue, memory, origin)), ...spots.map(place => placeData(place, tongue, memory, origin))] };
       files.set(pathOf(tongue, id) + '.html', shell({ origin, tongue, district: id, title, about, received, body, structured, also: widely([...mine, ...gone, ...near], tongue) }));
     }
     const counts = { EVENTS: live.length, PLACES: places.length }, about = fill(say.indexAbout[tongue], counts);
@@ -151,7 +155,7 @@ export function build({ events, off = [], yearly = [], centres = {}, places, mem
     const said = four(tongue => [fieldOf(field, tongue, memory), field.en, field.ko].find(text => text && text.length < 400));
     return Object.values(said).every(Boolean) ? said : undefined;
   };
-  files.set('/seoul-events/map.json', JSON.stringify({ received, places: places.filter(place => place.at).map(place => ({ id: place.id, kind: place.kind, name: four(tongue => place.name[tongue] ?? place.name.en), at: place.at, hours: guide(place.hours), closed: guide(place.closed), link: four(tongue => place.address[tongue] ?? place.address.en) })),
+  files.set('/seoul-events/map.json', JSON.stringify({ received, places: places.filter(place => place.at).map(place => ({ id: place.id, kind: place.kind, name: four(tongue => nameIn(place, tongue, memory)), at: place.at, hours: guide(place.hours), closed: guide(place.closed), link: siteOf(place, 'en') && four(tongue => siteOf(place, tongue)) })),
     events: live.filter(event => event.at).map(event => ({ id: event.id, kind: event.kind, title: four(tongue => titleIn(event, tongue, memory)), place: event.place && four(tongue => worded(event.place, tongue, memory)), start: event.start, end: event.end, hours: hoursText(event.hours) || undefined, fee: event.free === undefined ? undefined : event.free ? [] : amounts(event.fee).length ? [Math.min(...amounts(event.fee)), Math.max(...amounts(event.fee))] : null, at: event.at, link: event.address })) }));
   const address = [undefined, ...districtIds].flatMap(id => tongues.map(tongue => `<url><loc>${origin}${pathOf(tongue, id)}</loc><lastmod>${received}</lastmod>${[...tongues.map(each => [each, each]), ['x-default', 'en']].map(([name, each]) => `<xhtml:link rel="alternate" hreflang="${name}" href="${origin}${pathOf(each, id)}"/>`).join('')}</url>`));
   files.set('/seoul-events/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${address.join('')}</urlset>\n`);

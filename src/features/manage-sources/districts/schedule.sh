@@ -14,6 +14,12 @@ typeset -A at=(
   search '{"Weekday":1,"Hour":0,"Minute":0}'
   backup '{"Weekday":0,"Hour":9,"Minute":0}'
 )
+# 장소의 자리를 찾는 주소록. 저장소에 넣기에는 커서(103MB) 이 맥의 깃 폴더에 두고, 설치할 때마다 새 것이면 옮긴다.
+book() {
+  local kept=$(git -C $here rev-parse --path-format=absolute --git-common-dir)/locationquest/address-book.sqlite used=$home/data/address-book.sqlite
+  if [[ -s $kept ]]; then [[ -s $used && ! $kept -nt $used ]] || { mkdir -p $home/data; cp $kept $used.part; mv $used.part $used; }
+  elif [[ ! -s $used ]]; then print -u2 "주소록이 없어 설치를 멈춘다: $kept\naddress_book.py로 만들어 그 자리에 둔 뒤 다시 부른다. 앞의 예약은 그대로 있다."; exit 1; fi
+}
 copy() {
   mkdir -p $home/code $home/data
   rm -f $home/code/*.(mjs|json)(N)
@@ -23,7 +29,7 @@ copy() {
 drop() { for label in $base $base.${^${(k)at}}; do launchctl bootout $me/$label 2>/dev/null || true; rm -f $agents/$label.plist; done }
 case ${1:-} in
   install)
-    drop; copy; mkdir -p $agents
+    book; drop; copy; mkdir -p $agents
     node=$(whence -p node); claude=$(whence -p claude)
     # zsh의 path 는 PATH 자체라 다른 이름을 쓴다.
     search=${node:h}:${claude:h}:/usr/bin:/bin:/usr/sbin:/sbin

@@ -42,7 +42,7 @@ function dataFaults(text, { address, tongue, title, about, district }) {
   if (!same(events.map(idOf).sort(), rows.filter(row => row.venue).map(row => row.id).sort())) faults.push(`Event ${events.length}건이 화면의 자리 있는 행사 ${rows.filter(row => row.venue).length}건과 다름`);
   if (!same(places.map(idOf).sort(), [...spots].sort())) faults.push(`Place ${places.length}곳이 화면의 가 볼 곳 ${spots.length}곳과 다름`);
   for (const item of events) faults.push(...eventFaults(item, rows.find(row => row.id === idOf(item))));
-  for (const item of places) faults.push(...placeFaults(item, 'Place ' + item['@id']), ...(isLink(item.url) && item.address?.streetAddress ? [] : [`Place ${item['@id']} 누리집이나 도로 주소 없음`]));
+  for (const item of places) faults.push(...placeFaults(item, 'Place ' + item['@id']), ...((item.url === undefined || isLink(item.url)) && item.address?.streetAddress ? [] : [`Place ${item['@id']} 누리집 주소가 틀리거나 도로 주소 없음`]));
   return faults;
 }
 
