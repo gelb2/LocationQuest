@@ -64608,7 +64608,7 @@
   {
    "id": "landmark-lists",
    "root": "cache",
-   "match": "^seoul/(seoul-open/(OA-15487|OA-22579|OA-20961|OA-21137|OA-21138|OA-21232)/|standard/std-(15013109|15017323|15021141)\\.json$)",
+   "match": "^seoul/(seoul-open/(OA-22579|OA-20961|OA-21137|OA-21138|OA-21232)/|standard/std-(15013109|15017323|15021141)\\.json$)",
    "use": true,
    "uses": [
     {
@@ -64616,7 +64616,6 @@
      "layer": "명소",
      "reader": "landmarks",
      "fields": [
-      "문화시설명",
       "장소명",
       "DGM_NM",
       "도서관명",
@@ -64646,7 +64645,6 @@
    "edition": "2026",
    "credit": "서울 열린데이터광장 · 공공데이터포털",
    "sha256": {
-    "seoul/seoul-open/OA-15487/서울시 문화공간 정보.csv": "6a7d1d24a257a9d9b2f001b16fec4a6f3a3ce388b07f43444c45547028bbf6da",
     "seoul/seoul-open/OA-20961/534_UQ155_도시계획시설(공공문화체육시설)_202609.zip": "c5d4e0667656f4e42f6e077227d2647ca50305d75913702187e09474f431e164",
     "seoul/seoul-open/OA-21137/544_CUL211_문화재지정구역_202609.zip": "3c8a777bf06939736b87410536923b3b0401a16afdce4fa750d2472e4ca03651",
     "seoul/seoul-open/OA-21138/545_CUL210_문화재지정구역(선형)_202609.zip": "27a343bf9824a0ee338d6a79c482dba43465a68a500dc40ff20b7b3d6d055e72",
@@ -64872,7 +64870,7 @@
   {
    "id": "photos",
    "root": "cache",
-   "match": "^seoul/photos/",
+   "match": "^seoul/photos/(?!OA-15487-)",
    "use": true,
    "uses": [
     {
@@ -64890,7 +64888,6 @@
    "credit": "서울 열린데이터광장 · 비짓서울",
    "sha256": {
     "seoul/photos/FID00000786.jpg": "b7b580cf17af982fd6e2529377b632f279c95bdaa66b6a3343737c257cc5e774",
-    "seoul/photos/OA-15487-1061.jpg": "391ad0960d10c81ea00e74829bae0def1a00f4a574dead367c669c9a521e0d98",
     "seoul/photos/sosul-location.mp4": "f22b863439b23f2efb374f5e09db2fb69d024d9218df64246f07031453a4d34a",
     "seoul/photos/visitseoul-3588-4.jpg": "9594bffa90abe8f07c0b523cc35d55c5c52b900163c6abff965713d7e856cb4e"
    }
@@ -67160,6 +67157,15 @@
    "reason": "이용 조건",
    "edition": "2025-09 (CC BY-NC 4.0)",
    "credit": "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)"
+  },
+  {
+   "id": "culture-spaces",
+   "root": "cache",
+   "match": "^seoul/(seoul-open/OA-15487/|photos/OA-15487-)",
+   "use": false,
+   "reason": "이용 조건",
+   "edition": "2026-12-12 (공공누리 제4유형)",
+   "credit": "서울시 문화공간 정보 · 서울 열린데이터광장"
   }
  ],
  "absent": [

@@ -761,7 +761,7 @@ def protected_reasons(shape, p, areas, pois, places):
         reasons.append("heritage_zone")
     near = shape.buffer(3)
     for q in pois:
-        if q["src"].split()[0] in ("문화공간", "야경명소", "표준데이터", "역사마스터") and near.contains(Point(q["x"], q["y"])):
+        if q["src"].split()[0] in ("야경명소", "표준데이터", "역사마스터") and near.contains(Point(q["x"], q["y"])):
             reasons.append(f"listed_place: {q['name']}")
     for q in places:
         if ("tourism" in q["t"] or "historic" in q["t"]) and near.contains(Point(q["x"], q["y"])):
@@ -987,7 +987,7 @@ def finish_entry(g, res):
     extra["pois"] = [{"source": q["src"], "id": q["id"], "name": q["name"], "kind": q["kind"]} for q in g["pois"]]
     extra["planning"] = g["planning"]
     extra["osmParts"] = [{"id": q["id"], "height": q["t"].get("height"), "levels": q["t"].get("building:levels"), "roofShape": q["t"].get("roof:shape")} for q in g["parts"][:30]]
-    evidence = [f"{q['src']}: {q['name']}" for q in g["pois"] if q["src"].split()[0] in ("문화공간", "야경명소", "표준데이터", "역사마스터")]
+    evidence = [f"{q['src']}: {q['name']}" for q in g["pois"] if q["src"].split()[0] in ("야경명소", "표준데이터", "역사마스터")]
     for o in (g.get("osm_same"), g.get("osm_container")):
         if o and (any(k in o["t"] for k in ("tourism", "historic", "wikidata", "wikipedia")) or o["t"].get("building") in
                   ("cathedral", "temple", "mosque", "stadium", "train_station", "castle", "tower")):

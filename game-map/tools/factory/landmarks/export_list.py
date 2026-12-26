@@ -65,7 +65,7 @@ GENERIC_FAC = re.compile(r"^([A-Za-z]|\d{1,4}|[A-Za-z]\d?)동?$|^\d+동\b|^(본�
 def group_of(e, it):
     """명소·주요 건물과 섞이면 안 되는 이름 없는 시설을 가른다: 공원 시설, 번호뿐인 동, 공공 자료에서만 나온 이름 없는 시설. 명단에서 빼지 않고 group을 '시설'로 적고 순위를 4로 둔다."""
     srcs = {r["source"] for r in e["reasons"]}
-    strong = srcs & {"canon", "places", "legacy", "closeups", "db", "heritage", "official", "night-sights", "culture", "places-landmark"} or e["ids"].get("wikidata")
+    strong = srcs & {"canon", "places", "legacy", "closeups", "db", "heritage", "official", "night-sights", "places-landmark"} or e["ids"].get("wikidata")
     if strong:
         return None
     if it["kind"] == "park" or srcs <= FACILITY_ONLY or GENERIC_FAC.match(e["name"]):

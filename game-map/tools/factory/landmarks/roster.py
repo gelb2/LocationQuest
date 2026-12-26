@@ -3,15 +3,14 @@
 
 원천(모두 읽기만):
   places     seoul/places/*-landmarks.json   40구역 랜드마크 238곳(서울관광 방문지·장소 후보·높은 건물·교량, OSM·GIS·대장 근거 포함)
-  db         db/places/seoul/*.json          게임에 등록된 장소(문화공간·공원·성곽)
+  db         db/places/seoul/*.json          게임에 등록된 장소(문화시설·공원·성곽)
   legacy     game-map/geodata/cities/seoul/landmarks.json 과 landmarks/<구역>.json  지도가 이미 모형으로 세우는 명소
   canon      design/ 정본 6편(canon_scan.py)  이름·OSM·GIS 번호·근거 사진
   heritage   국가유산청 열린 API(heritage.py)  서울 국가유산(좌표가 있는 유형 문화유산)
-  culture    서울시 문화공간 OA-15487        박물관·미술관·공연장·도서관·문화원
   tall       GIS건물통합정보                 구역별 높이 상위 12동(이름 없어도)
   osm        OSM 이름 있는 건물·명소 도형     (osm_scan.py)
 병합: OSM 번호·GIS 번호가 같거나, 정규화한 이름이 같고 250m 안이거나(한쪽이 다른 쪽을 품으면 120m 안) 같은 대상으로 본다.
-등급: 1 = 정본·랜드마크·등록 장소·국가 지정 유산, 2 = 높이 상위·문화공간·OSM 명소 태그·시도 지정 유산, 3 = OSM 이름 있는 그 밖의 건물.
+등급: 1 = 정본·랜드마크·등록 장소·국가 지정 유산, 2 = 높이 상위·OSM 명소 태그·시도 지정 유산, 3 = OSM 이름 있는 그 밖의 건물.
 산출: seoul/factory/landmarks/roster.json(등급 1·2 전체)과 roster-tier3.jsonl(등급 3). 항목마다 왜 들었는지(reasons)를 남긴다.
 사용: roster.py"""
 import csv
@@ -130,8 +129,6 @@ def load_db():
             if p["kind"] == "버스정류장":
                 continue
             ids = {"db": p["record"]}
-            if p["record"].startswith("OA-15487/"):
-                ids["oa15487"] = p["record"].split("/")[1]
             out.append(Cand(p["name"], [p["longitude"], p["latitude"]], "db", f"게임 등록 장소({p['kind']}, {p['record']})", 1, ids=ids,
                             kind=kind_of(p["name"], "공원" if p["kind"] == "공원" else None), ref=f"db/places/seoul/{f.name}", dbKind=p["kind"]))
     return out
@@ -240,19 +237,6 @@ def load_requested():
     for o in json.loads((Path(__file__).parent / "requested.json").read_text()):
         out.append(Cand(o["name"], None, "requested", f"요청: {o['requestedBy']} · {o['why']}", 2, zone=o["zone"], aliases=o.get("aliases", []), kind=o.get("kind") and kind_of(o["name"]),
                         ref="requested.json"))
-    return out
-
-
-def load_culture():
-    b = (SEOUL / "seoul-open/OA-15487/서울시 문화공간 정보.csv").read_bytes()
-    out = []
-    for r in csv.DictReader(io.StringIO(b.decode("cp949"))):
-        try:
-            lat, lon = float(r["위도"]), float(r["경도"])
-        except ValueError:
-            continue
-        out.append(Cand(r["문화시설명"], [lon, lat], "culture", f"서울시 문화공간 OA-15487 {r['번호']} ({r['주제분류']})", 2, ids={"oa15487": r["번호"]}, kind=kind_of(r["문화시설명"]),
-                        official={"homepage": r["홈페이지"] or None, "image": r["대표이미지"] or None, "address": r["주소"], "opened": r["개관일자"] or None}, ref="OA-15487", cultureKind=r["주제분류"]))
     return out
 
 
@@ -401,7 +385,7 @@ def merge(cands):
 def key_of(c, zone):
     base = sorted(c.osm)[0].replace("/", "") if c.osm else (sorted(c.gis)[0] if c.gis else None)
     if not base:
-        base = c.ids.get("heritage") or (("oa" + c.ids["oa15487"]) if c.ids.get("oa15487") else hashlib.sha1(norm(c.names[0]).encode()).hexdigest()[:8])
+        base = c.ids.get("heritage") or hashlib.sha1(norm(c.names[0]).encode()).hexdigest()[:8]
     return f"{zone}-{base}"
 
 
@@ -438,9 +422,9 @@ def main():
     heritage, skipped = load_heritage()
     from extra_sources import Extra
     extra = Extra(Cand, kind_of, zone_of)
-    legacy_c, closeups_c, geo_c, culture_c = load_legacy(), load_closeups(), load_places_geojson(), load_culture()
+    legacy_c, closeups_c, geo_c = load_legacy(), load_closeups(), load_places_geojson()
     extra_c = extra.run()
-    core = load_official_links() + load_requested() + load_canon() + load_places() + legacy_c + closeups_c + geo_c + load_db() + heritage + culture_c + load_tall(gis_rows) + extra_c
+    core = load_official_links() + load_requested() + load_canon() + load_places() + legacy_c + closeups_c + geo_c + load_db() + heritage + load_tall(gis_rows) + extra_c
     stats = {"sourceCands": Counter(c.reasons[0]["source"] for c in core)}
     # 위치가 없는 후보(정본 표·OSM 없는 랜드마크)는 번호나 이름으로 위치를 얻는다.
     osm_by_name = defaultdict(list)
@@ -515,7 +499,7 @@ def main():
             area = c.extra.get("areaM2") or 0
             hits = g.near(c.lonlat, c.names[0], radius=min(150.0, max(25.0, (area ** .5) / 2)), big=area >= 1500)
             if not hits and (c.extra.get("official") or {}).get("address"):
-                # 문화공간 점이 건물 밖이거나 큰 복합 건물 안(예: 상봉 이노시티 지하 2층)이면 반경을 120m로 넓혀 가장 큰 건물을 잇는다
+                # 주소가 있는 시설의 점이 건물 밖이거나 큰 복합 건물 안(예: 상봉 이노시티 지하 2층)이면 반경을 120m로 넓혀 가장 큰 건물을 잇는다
                 hits = g.near(c.lonlat, c.names[0], radius=120.0, big=True, limit=2)
             c.gisLinked = True
             for h in hits:
@@ -576,7 +560,7 @@ def main():
              "lonlat": c.lonlat, "kind": c.kind or kind_of(c.names[0]), "tier": c.tier,
              "ids": {"osm": sorted(c.osm), "gis": sorted(c.gis), **c.ids}, "facts": f,
              "gisBuildings": [{k: v for k, v in x.items()} for x in c.gisFacts[:4]], "reasons": c.reasons, "canonRefs": c.refs}
-        for k in ("official", "heritageType", "district", "register", "registerShape", "osmTags", "legacyKind", "dbKind", "cultureKind", "unnamed", "areaM2", "closeupId", "closeupFront", "closeupPhotos", "heritageDetail", "officialSource", "ngiiMatch"):
+        for k in ("official", "heritageType", "district", "register", "registerShape", "osmTags", "legacyKind", "dbKind", "unnamed", "areaM2", "closeupId", "closeupFront", "closeupPhotos", "heritageDetail", "officialSource", "ngiiMatch"):
             if k in c.extra:
                 e[k] = c.extra[k]
         e["gisLinked"] = "위치로 이음" if getattr(c, "gisLinked", False) else ("원천에서 받음" if c.gis else "없음")
@@ -595,8 +579,7 @@ def main():
                "bySource": {k: v for k, v in stats["sourceCands"].items()}, "afterCoreMerge": stats["afterCoreMerge"], "ngiiRelinked": stats.get("ngiiRelinked")}
     from reads import track_generic
     base = lambda lst: Counter(Path(c.reasons[0].get("ref", "")).name for c in lst)
-    cu_in = [c for c in culture_c if zone_of(c.lonlat)]
-    reads_summary = track_generic(extra.tr, out1 + out3, base(legacy_c), base(closeups_c), {"rows": len(culture_c), "inZone": len(cu_in), "adopted": len(cu_in)}, base(geo_c))
+    reads_summary = track_generic(extra.tr, out1 + out3, base(legacy_c), base(closeups_c), base(geo_c))
     man = {}
     for f in sorted((SEOUL / "places").glob("*-manifest.json")):
         zname = f.name[:-len("-manifest.json")]

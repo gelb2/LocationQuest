@@ -220,7 +220,7 @@
   },
   "landmark-lists": {
    "files": {
-    "never": 7,
+    "never": 6,
     "places": 2
    },
    "plan": "명단, 시설 종류, 문화재 구역, 역 이름을 명소 단계에 쓴다."
@@ -240,7 +240,7 @@
   },
   "photos": {
    "files": {
-    "never": 4
+    "never": 3
    },
    "plan": "명소 자료로 쓴다."
   },
@@ -1961,7 +1961,7 @@
    "readers": []
   },
   "cache:seoul/photos/OA-15487-1061.jpg": {
-   "group": "photos",
+   "group": "culture-spaces",
    "status": "never",
    "readers": []
   },
@@ -2853,7 +2853,7 @@
    "readers": []
   },
   "cache:seoul/seoul-open/OA-15487/서울시 문화공간 정보.csv": {
-   "group": "landmark-lists",
+   "group": "culture-spaces",
    "status": "never",
    "readers": []
   },

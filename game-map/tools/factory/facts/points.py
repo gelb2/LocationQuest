@@ -1,5 +1,5 @@
 """Seoul's own point and area files that name or open a building: 보행자·차량 출입구 (OA-21699, OA-21700), 시설물 (OA-21698),
-문화공간 (OA-15487), 야경명소 (OA-22579), 역사마스터 (OA-21232), 표준데이터 도서관·박물관미술관·관광지, 도시계획시설 공공·문화체육
+야경명소 (OA-22579), 역사마스터 (OA-21232), 표준데이터 도서관·박물관미술관·관광지, 도시계획시설 공공·문화체육
 (OA-20961) and 문화재지정구역 (OA-21137)."""
 import csv
 import json
@@ -8,7 +8,7 @@ import numpy as np
 from pyproj import Transformer
 
 from . import shards, shp
-from .paths import CULTURE, ENTRANCE_CAR, ENTRANCE_WALK, FACILITY, HERITAGE, HERITAGE_LINE, NIGHT, PLANNING, STANDARD, STATIONS
+from .paths import ENTRANCE_CAR, ENTRANCE_WALK, FACILITY, HERITAGE, HERITAGE_LINE, NIGHT, PLANNING, STANDARD, STATIONS
 from .vworld import polygons
 
 TO_GRID = Transformer.from_crs("EPSG:4326", "EPSG:5186", always_xy=True)
@@ -28,8 +28,6 @@ def csv_rows(path):
 
 def pois():
     found = []
-    for row in csv_rows(CULTURE):
-        found.append(("문화공간 OA-15487", row["번호"], row["문화시설명"], row["주제분류"], row["주소"], row["위도"], row["경도"]))
     for row in csv_rows(NIGHT):
         found.append(("야경명소 OA-22579", row["번호"], row["장소명"], row["분류"], row["주소"], row["위도"], row["경도"]))
     for row in csv_rows(STATIONS):

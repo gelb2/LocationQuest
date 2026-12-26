@@ -2727,27 +2727,6 @@
    "source": null
   },
   {
-   "file": "game-map/.terrain-cache/seoul/photos/OA-15487-1061.jpg",
-   "kind": "interior",
-   "subjects": [
-    {
-     "building": "소슬금 갤러리",
-     "faces": [
-      "entrance",
-      "detail:유리문 로고"
-     ],
-     "note": "유리문 안쪽 전시 공간(외관 아님)",
-     "sameBuilding": {
-      "cues": [],
-      "seen": null,
-      "ok": false
-     }
-    }
-   ],
-   "credit": "서울시 문화공간 정보",
-   "source": null
-  },
-  {
    "file": "game-map/.terrain-cache/seoul/photos/visitseoul-3588-4.jpg",
    "kind": "exterior",
    "subjects": [

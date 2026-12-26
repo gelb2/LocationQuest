@@ -3,8 +3,8 @@
 
 1 사용자 자료   seoul/user/<명소>/ 폴더, 팀 보관 사진(photo-annotations.json: 직접 열어 면을 적은 것), 정본·근접 목록에 적힌 사진 주소(공용 파일은 되받는다)
 2 대장·GIS     건물 외곽 크기·높이·층수(면의 치수). 사진이 아니므로 searches에만 'found'로 적고 사진 면은 계속 찾는다
-3 공식 자료     국가유산청 목록·사진 API(SearchKindOpenapiDt/SearchImageOpenapi), 서울시 문화공간 대표이미지 주소(robots가 막으므로 주소만),
-               OSM·위키데이터·문화공간의 공식 누리집 첫 화면 og:image(robots.txt가 허용할 때만)
+3 공식 자료     국가유산청 목록·사진 API(SearchKindOpenapiDt/SearchImageOpenapi), 서울시 공원 안내도 주소(주소만),
+               OSM·위키데이터·열린 자료의 공식 누리집 첫 화면 og:image(robots.txt가 허용할 때만)
 4 설계사무소·건축 매체  찾기 에이전트 단계. 검색 결과 쪽 사이트는 긁지 않으므로 검색어만 적고 'blocked'
 5 공개 사진     위키데이터(한국어 → 영어 → 옛 이름 → 별칭, 좌표 400m 안) → 공용 분류 → 공용 좌표 검색(150m 이상 건물 크기) → 공용 글 검색
 6 거리·항공 사진 찾기 에이전트 단계(토큰이 필요한 서비스). 'blocked'
@@ -202,9 +202,9 @@ def step3(ctx, it, e, rnd, dims):
             n += 1
     off = e.get("official") or {}
     if off.get("image"):
-        q.append("서울시 문화공간 대표이미지 주소")
-        led.add_reference(it["id"], 3, [], rnd, url=off["image"], file=None, title="서울시 문화공간 대표이미지", credit="서울시 문화공간 정보 OA-15487", query=q[-1],
-                          state="pending", unused_reason="culture.seoul.go.kr이 robots.txt로 막아 주소만 적는다")
+        q.append("서울시 공원 안내도 주소")
+        led.add_reference(it["id"], 3, [], rnd, url=off["image"], file=None, title="서울시 공원 안내도", credit="서울시 주요 공원현황 OA-394", query=q[-1],
+                          state="pending", unused_reason="그림을 받지 않고 주소만 적는다")
         n += 1
     site = off.get("homepage") or (e.get("osmTags") or {}).get("website")
     if site and site.startswith("http") and urlparse(site).netloc not in BLOCKED_HOSTS:

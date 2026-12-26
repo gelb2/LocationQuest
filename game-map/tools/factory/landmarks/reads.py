@@ -1,8 +1,8 @@
 # 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
-"""등록부의 landmarks 묶음 가운데 extra_sources가 열지 않는 파일(근거표, 장소 후보 지도 점, 사진, 정본, 지도 목록, 근접 목록, 멈춘 작업, 문화공간)을
+"""등록부의 landmarks 묶음 가운데 extra_sources가 열지 않는 파일(근거표, 장소 후보 지도 점, 사진, 정본, 지도 목록, 근접 목록, 멈춘 작업)을
 열어 읽기 기록을 남긴다. 구역 안 행과 채택 수는 명단에서 센다.
 
-채택: 근거표 행은 모두 명단 후보가 된다. 장소 후보 지도 점은 공원·랜드마크 종류만 후보가 된다. 지도 목록·근접 목록·문화공간·정본 표는 roster.py의 읽기 함수가 후보로 바꾼 수다.
+채택: 근거표 행은 모두 명단 후보가 된다. 장소 후보 지도 점은 공원·랜드마크 종류만 후보가 된다. 지도 목록·근접 목록·정본 표는 roster.py의 읽기 함수가 후보로 바꾼 수다.
 사진은 photo-annotations.json이 건물에 이은 사진이 채택이고, 게임 화면 캡처는 건물 사진이 아니므로 구역 안 0이다.
 사용: roster.py가 부른다(reads.track_generic(tracker, entries))."""
 import os
@@ -55,8 +55,8 @@ def rows_of(path):
     return lines(p)
 
 
-def track_generic(tr, entries, legacy, closeups, culture, places_geojson_used):
-    """entries: roster 항목(dict 목록). legacy·closeups·culture: roster 읽기 함수가 낸 후보 수(ref 이름 → 수). places_geojson_used: 파일 이름 → 채택한 지도 점 수."""
+def track_generic(tr, entries, legacy, closeups, places_geojson_used):
+    """entries: roster 항목(dict 목록). legacy·closeups: roster 읽기 함수가 낸 후보 수(ref 이름 → 수). places_geojson_used: 파일 이름 → 채택한 지도 점 수."""
     reg_inv = Path(os.path.expanduser("~/Git/ProjectGameDev-Hub/LocationQuest/game-map/tools/factory/sources/inventory.json"))
     inv = json.loads(reg_inv.read_text())["files"]
     ann = json.loads((Path(__file__).parent / "photo-annotations.json").read_text())["photos"]
@@ -72,7 +72,7 @@ def track_generic(tr, entries, legacy, closeups, culture, places_geojson_used):
     summary = {}
     for key, v in inv.items():
         g = v["group"]
-        if g not in groups and not key.endswith("OA-15487/서울시 문화공간 정보.csv"):
+        if g not in groups:
             continue
         if g == "place-candidates" and not key.endswith("-places.geojson"):
             continue  # manifest·single-source는 extra_sources가 읽는다
@@ -103,9 +103,6 @@ def track_generic(tr, entries, legacy, closeups, culture, places_geojson_used):
             inz = adopt = 0
         elif g == "stopped-work":
             inz = adopt = 0
-        elif name == "서울시 문화공간 정보.csv":
-            inz, adopt, field = culture["inZone"], culture["adopted"], "문화시설명"
-            n = culture["rows"]
         with tr.read(key, "명소") as r:
             r.row(n)
             r.in_zone(inz)

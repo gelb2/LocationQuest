@@ -125,11 +125,11 @@ g("cadastral-mapo", r"^public-data/15162460\.bin$", [u("layers", 2, "지면", "P
 g("aerial-vworld", r"^(vworld-tiles/|vworld-18/[0-9]+/[0-9]+\.jpeg$)", [u("facts", 2, "건물", "지붕 색", "지붕 질감")], "브이월드 항공영상 · 국토교통부", "타일 최종 수정 2026-04-12", root="download",
   note="레벨 19는 aerial_tiles.py, 레벨 18은 rooftone.py가 받는다")
 # ---- landmarks
-g("landmark-lists", S + r"(seoul-open/(OA-15487|OA-22579|OA-20961|OA-21137|OA-21138|OA-21232)/|standard/std-(15013109|15017323|15021141)\.json$)",
-  [u("landmarks", 4, "명소", "문화시설명", "장소명", "DGM_NM", "도서관명", "시설명", "관광지명"), u("facts", 2, "건물", "DGM_NM")], OPEN + " · " + PORTAL, "2026")
+g("landmark-lists", S + r"(seoul-open/(OA-22579|OA-20961|OA-21137|OA-21138|OA-21232)/|standard/std-(15013109|15017323|15021141)\.json$)",
+  [u("landmarks", 4, "명소", "장소명", "DGM_NM", "도서관명", "시설명", "관광지명"), u("facts", 2, "건물", "DGM_NM")], OPEN + " · " + PORTAL, "2026")
 g("landmark-evidence", S + r"places/[^/]+-landmarks\.json$", [u("landmarks", 4, "명소")], "zone_landmarks.py 산출", "2026-12")
 g("place-candidates", S + r"places/[^/]+-(places\.geojson|manifest\.json|single-source\.json)$", [u("run", 1, "명소"), u("landmarks", 4, "명소")], "zone_places.py 산출", "2026-12")
-g("photos", S + r"photos/", [u("landmarks", 4, "명소")], "서울 열린데이터광장 · 비짓서울", "2026")
+g("photos", S + r"photos/(?!OA-15487-)", [u("landmarks", 4, "명소")], "서울 열린데이터광장 · 비짓서울", "2026")
 g("notes", S + r"restricted/", [u("sources", 0, "도로")], "서울 원천 수집 안내", "2026-12-12")
 # ---- team and local folders
 g("team-photos", r"^(jongno-photo/|graphics-sources/(?!forest-type/))", [u("landmarks", 4, "명소")], "종로·동대문·삼성 보관 사진과 이전 캡처", root="team")
@@ -156,6 +156,8 @@ for _id, _m in (("gwangju-root", r"^(bridges|paths|river|trees)\.zip$"), ("gwang
 # ---- downloaded, not read by any step: the terms do not fit a paid service
 GROUPS.append({"id": "gba", "root": "download", "match": r"^gba/", "use": False, "reason": "이용 조건", "edition": "2025-09 (CC BY-NC 4.0)",
                "credit": "GlobalBuildingAtlas LoD1 · TUM · Source Cooperative(tge-labs)"})
+GROUPS.append({"id": "culture-spaces", "root": "cache", "match": S + r"(seoul-open/OA-15487/|photos/OA-15487-)", "use": False, "reason": "이용 조건", "edition": "2026-12-12 (공공누리 제4유형)",
+               "credit": "서울시 문화공간 정보 · 서울 열린데이터광장"})
 
 # Sources found for the height fallback that need a login (EDITOR-PLAN.md): the name and the address to fetch them from; nothing is downloaded and no account is made.
 LOGIN_REQUIRED = [
@@ -188,7 +190,7 @@ EXPECTED = {
     "vworld": 4, "register-title": 1, "register-basic": 1, "ngii-building": 1, "ngii-sums": 1, "ngii-wall": 4, "ngii-road": 13, "ngii-rail": 5, "ngii-water": 13,
     "ngii-facility": 16, "ngii-land": 6, "ngii-name": 6, "osm": 3, "shops": 1, "entrances": 4, "stops": 3, "lamps": 19, "street-things": 5, "trees": 6, "humps": 5,
     "slopes": 3, "road-marks": 9, "signals": 6, "crossings": 7, "road-face": 4, "bridges": 6, "parking": 1, "paths": 7, "parks": 5, "water": 5, "contour": 2, "dem": 3,
-    "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": 62715, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 9, "landmark-evidence": 40, "place-candidates": 123, "photos": 4, "team-photos": 215, "notes": 1, "forest": 13,
+    "closed-register": 2, "cadastral-mapo": 1, "redevelopment": 5, "aerial-vworld": 62715, "solar-2018": 1, "permits": 4, "apartments": 2, "gba": 1, "admin-dong": 1, "landmark-lists": 8, "culture-spaces": 2, "landmark-evidence": 40, "place-candidates": 123, "photos": 3, "team-photos": 215, "notes": 1, "forest": 13,
     "floor-reference": 24, "user": 1, "stopped-work": 24, "landmark-canon": 8, "map-lists": 8, "closeups": 8,
     "gwangju-root": 4, "gwangju-public": 184, "gwangju-vworld": 16,
 }

@@ -11,7 +11,7 @@ FILES = {
     "vworld-parcels": [paths.PARCELS / f"{paths.PARCELS.name}.{ext}" for ext in ("shp", "shx", "dbf", "prj")],
     "register-title": [paths.REGISTER_MAIN], "register-basic": [paths.REGISTER_OVERVIEW], "ngii-building": [paths.NGII_BUILDING],
     "osm": [paths.OSM], "shops": [paths.SHOPS], "entrances": [paths.ENTRANCE_WALK, paths.ENTRANCE_CAR],
-    "public-facility": [paths.FACILITY, paths.CULTURE, paths.NIGHT, paths.STATIONS, paths.PLANNING, paths.HERITAGE,
+    "public-facility": [paths.FACILITY, paths.NIGHT, paths.STATIONS, paths.PLANNING, paths.HERITAGE,
                         *sorted(paths.STANDARD.glob("std-15013109.json")), *sorted(paths.STANDARD.glob("std-15017323.json")),
                         *sorted(paths.STANDARD.glob("std-15021141.json"))],
 }
