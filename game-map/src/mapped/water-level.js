@@ -388,8 +388,8 @@ export function wideLevels(data) {
       return merged.map(([from, to]) => {
         let least = Infinity;
         for (let at = from; at <= to + 1e-6; at += Math.max(.5, Math.min(6, (to - from) / 2))) least = Math.min(least, axis ? ground(at, edge) : ground(edge, at));
-        // 이웃 조각과 함께 쓰는 수면이 있으면 그 높이다.
-        const lines = seam[side]?.filter(line => line[0] <= to && line.at(-2) >= from) ?? [];
+        // 이웃 조각과 함께 쓰는 수면이 있으면 그 높이다. 한강의 수면은 `han` 이 정한다.
+        const lines = item.sourceId !== hanRiver && seam[side]?.filter(line => line[0] <= to && line.at(-2) >= from) || [];
         return [from, to, at => {
           let near = Infinity, y = least - below;
           for (const line of lines) {
