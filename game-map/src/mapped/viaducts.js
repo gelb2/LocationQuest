@@ -26,12 +26,12 @@ export function undersides(made) {
 export function withRailDecks(made, rail) {
   if (!rail) return made;
   const { hide = [], strips = [], piers = [], footbridges = [] } = made ?? {};
-  return { v: 1, tile: rail.tile, ...made, hide, footbridges, drop: rail.drop, tracks: rail.tracks, platforms: rail.platforms, strips: [...strips, ...rail.strips], piers: [...piers, ...rail.piers], railPiers: rail.piers.length };
+  return { v: 1, tile: rail.tile, ...made, hide, footbridges, drop: rail.drop, tracks: rail.tracks, platforms: rail.platforms, strips: [...strips, ...rail.strips], beyond: rail.beyond, piers: [...piers, ...rail.piers], railPiers: rail.piers.length };
 }
 
-/** 고가 선로의 상판 윗면. 상판 밖 `margin` 미터까지는 그 상판의 높이로 본다. 없으면 undefined다. */
+/** 고가 선로의 상판 윗면. 상판 밖 `margin` 미터까지는 그 상판의 높이로 본다. 없으면 undefined다. `beyond` 는 이웃 조각이 그리는 가장자리의 상판이다. */
 export function railDeckAt(made, margin = 1.5) {
-  const parts = (made?.strips ?? []).filter(strip => strip.rail).flatMap(strip => {
+  const parts = [...made?.strips ?? [], ...made?.beyond ?? []].filter(strip => strip.rail).flatMap(strip => {
     const rows = sections(strip);
     return rows.slice(1).map((b, index) => {
       const a = rows[index], mid = ({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2], [ax, az] = mid(a), [bx, bz] = mid(b), xs = [a.l[0], a.r[0], b.l[0], b.r[0]], zs = [a.l[1], a.r[1], b.l[1], b.r[1]];
@@ -39,17 +39,23 @@ export function railDeckAt(made, margin = 1.5) {
       return [Math.min(...xs) - margin, Math.min(...zs) - margin, Math.max(...xs) + margin, Math.max(...zs) + margin, { ax, az, dx: bx - ax, dz: bz - az, long: (bx - ax) ** 2 + (bz - az) ** 2, y: a.y, rise: b.y - a.y, from: half(a), more: half(b) - half(a) }];
     });
   });
-  if (!parts.length) return () => undefined;
+  const none = () => undefined;
+  if (!parts.length) return Object.assign(none, { along: none, any: false });
   const near = boxIndex(parts);
-  return (x, z) => {
+  let under;
+  const at = (x, z) => {
     let found, least = margin;
+    under = undefined;
     for (const [w, n, e, s, p] of near(x, z)) {
       if (x < w || x > e || z < n || z > s) continue;
       const t = p.long ? Math.max(0, Math.min(1, ((x - p.ax) * p.dx + (z - p.az) * p.dz) / p.long)) : 0, out = Math.hypot(x - p.ax - p.dx * t, z - p.az - p.dz * t) - p.from - p.more * t;
-      if (out < least) { least = Math.max(out, 0); found = p.y + p.rise * t; if (out <= 0) break; }
+      if (out < least) { least = Math.max(out, 0); found = p.y + p.rise * t; under = p; if (out <= 0) break; }
     }
     return found;
   };
+  /** 그 자리의 상판이 뻗은 방향. 없으면 undefined다. */
+  const along = (x, z) => { at(x, z); const long = under && Math.sqrt(under.long); return long ? [under.dx / long, under.dz / long] : undefined; };
+  return Object.assign(at, { along, any: true });
 }
 
 /** 고가 선로 밑의 역사는 상판 밑면까지만 선다. 건물 자료의 높이는 승강장 지붕까지 잰 값이다. */

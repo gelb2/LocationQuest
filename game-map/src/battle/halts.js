@@ -15,7 +15,7 @@ import { rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mo
 const wireHigh = 9;
 
 export function wireHalts(redraw) {
-  const fallen = new Map(), marks = wallDamage(), zero = new THREE.Vector3(), whole = new THREE.Group(), away = [0, 0, 0];
+  const fallen = new Map(), crossed = new Set(), marks = wallDamage(), zero = new THREE.Vector3(), whole = new THREE.Group(), away = [0, 0, 0];
   /** 합친 메쉬에서 주인이 `id` 인 구간을 지운다. */
   function erase(tile, id) {
     for (const { at, start, count } of tile.owned?.get(id) ?? []) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
@@ -43,9 +43,11 @@ export function wireHalts(redraw) {
     b.hold = holdOf(b.w * b.d, h);
     return b;
   }
+  /** 칸 `b` 가 조각 `tile` 의 선로(가운데에서 500m)에 닿는지. */
+  const meets = ({ box: [w, n, e, s] }, { offset: [ox, oz] }) => w < ox + 500 && e > ox - 500 && n < oz + 500 && s > oz - 500;
   /** 끊긴 칸 위의 선로, 침목, 자갈, 전선, 전주를 지운다. */
-  function clear(b, group = b.bridge.tile.group) {
-    const { tile } = b.bridge, [ox, oz] = tile.offset, low = b.baseY - 1, high = b.baseY + b.h + wireHigh, on = (x, y, z) => y > low && y < high && gap(b, x + ox, z + oz) < .3;
+  function clear(b, tile = b.bridge.tile, group = tile.group) {
+    const [ox, oz] = tile.offset, low = b.baseY - 1, high = b.baseY + b.h + wireHigh, on = (x, y, z) => y > low && y < high && gap(b, x + ox, z + oz) < .3;
     tile.details?.take((x, z, mesh, matrices, at) => (mesh.name === trackNames.rails || mesh.name === trackNames.sleepers) && on(x, matrices[at + 13], z), [b.x - ox, b.z - oz, Math.max(b.w, b.d) + 8]);
     group.traverse(({ geometry }) => {
       const part = geometry?.userData.track, at = geometry?.attributes.position, array = part && at.array;
@@ -64,21 +66,31 @@ export function wireHalts(redraw) {
     });
     for (const { id, x, z } of tile.rails?.masts ?? []) if (gap(b, x + ox, z + oz) < .3) erase(tile, id);
   }
+  /** 조각 가장자리의 선로는 옆 조각이 그린다. 끊긴 칸에 닿는 옆 조각에서도 지운다. */
+  function beside(b) {
+    for (const tile of field.tiles.values()) if (tile !== b.bridge.tile && tile.group && meets(b, tile)) { crossed.add(tile.id); clear(b, tile); }
+  }
+  const torn = tile => (tile.decks ?? []).flatMap(({ strip, split, spans }) => split && strip?.rail ? spans.filter(({ state }) => state !== 'intact') : []);
   return {
-    clear,
     /** 칸이 끊긴다: 그 위의 선로를 지우고 승강장과 지붕을 떨어뜨린다. */
     under(b) {
       clear(b);
+      beside(b);
       for (const halt of b.bridge.tile.halts ?? []) if (halt.state === 'intact' && halt.baseY > b.baseY - 1 && halt.baseY < b.baseY + b.h + wireHigh && gap(b, halt.x, halt.z) < .3) halt.fall();
     },
     open(tile) {
       tile.halts = (tile.railPlan?.halts ?? []).map(halt => record(tile, halt));
       for (const b of tile.halts) { place(b); if (b.state !== 'intact') erase(tile, b.id); else marks.open(b); }
     },
-    join(tile) { for (const id of fallen.get(tile.id) ?? []) erase(tile, id); },
+    /** 다시 지은 조각에서 무너진 토막과, 이 조각과 옆 조각의 끊긴 칸 위 선로를 지운다. */
+    join(tile, group) {
+      for (const id of fallen.get(tile.id) ?? []) erase(tile, id);
+      for (const b of torn(tile)) { clear(b, tile, group); beside(b); }
+      for (const other of field.tiles.values()) if (other !== tile) for (const b of torn(other)) if (meets(b, tile)) { crossed.add(tile.id); clear(b, tile, group); }
+    },
     /** 닫힌 조각의 토막은 버리되, 맞거나 밀린 값은 건물처럼 다음에 열 때까지 남긴다. */
     leave(tile) { for (const b of tile.halts ?? []) { unplace(b); marks.leave(b); } tile.halts = undefined; },
     /** 무너진 역이 있는 조각을 다시 짓게 한다. */
-    restore(again) { for (const id of fallen.keys()) again.add(id); for (const tile of field.tiles.values()) for (const b of tile.halts ?? []) Object.assign(b, { hp: b.maxHp, state: 'intact', damageStage: 0, pushed: 0, push: null, shake: 0 }); fallen.clear(); marks.clear(); },
+    restore(again) { for (const id of [...fallen.keys(), ...crossed]) again.add(id); crossed.clear(); for (const tile of field.tiles.values()) for (const b of tile.halts ?? []) Object.assign(b, { hp: b.maxHp, state: 'intact', damageStage: 0, pushed: 0, push: null, shake: 0 }); fallen.clear(); marks.clear(); },
   };
 }
