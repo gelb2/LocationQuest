@@ -27,3 +27,188 @@ The [type rules](../../../game-map/tools/factory/landmarks/instances.mjs) choose
 All 4,935 shared models in service were compared against these rules. The 92 to change are in the [correction list](../../../game-map/tools/factory/models/links/faith.json) with building number, current type, new type, reason and source: 61 religious buildings, temples and shrines, and 31 other buildings whose name or use had been misread. The [test](../../../game-map/src/factory-faith.test.js) applies this list to the models in service and looks for any building standing in the wrong faith.
 
 Seven palace halls (Geunjeongjeon and Geunjeongmun at Gyeongbokgung; Injeongjeon, Yeongyeongdang and Buyongjeong at Changdeokgung; Myeongjeongmun at Changgyeonggung; Heunghwamun at Gyeonghuigung) are not in the list, because the shared hall would cover the corridor courtyards with one roof. Dedicated palace models handle them.
+
+## Temple hall members
+
+A hall is built [member by member](../../../game-map/src/world-real/factory/models/sights/temple-hall.js): platform and steps, plinths and columns, tie beams, brackets, outer purlin, rafters and flying rafters, tiled roof and ridges, gable, doors, name board. Bay widths, column height, bracket steps, roof shape (hip-and-gable, gable, hip), the start of the gable, corner lift, doors and colours are given per hall. Carved door leaves, mural panels, gable emblems and ridge dragons come from the [carved members](../../../game-map/src/world-real/factory/models/sights/temple-carved.js), stone haetae from the [stone beasts](../../../game-map/src/world-real/factory/models/sights/stone-beast.js).
+
+- Lattice bars, carvings and rafter ends exist only in the near model. The far model keeps wall and door colours and the eave and ridge heights with fewer faces.
+- Murals and carvings carry over colour and mass only. A picture that cannot be read in a photo is not invented.
+
+## Name boards and letters
+
+Board letters are drawn as [strokes](../../../game-map/src/world-real/factory/models/sights/plaque.js) in the order read from the photo. A board written right to left keeps that order. Letters that could not be read are left out and only the board stands.
+
+## Church members
+
+Walls, windows, doors, buttresses, brick corbels, pitched roofs and crosses come from the [church members](../../../game-map/src/world-real/factory/models/sights/church-parts.js). A window opens the wall and places the arch, reveal and glass separately. A cross stands only where a photo confirms it.
+
+## Round members
+
+Domes, round towers and cone roofs are [turned shapes](../../../game-map/src/world-real/factory/models/sights/round-parts.js). The profile points are heights and radii measured from photos. Smooth domes share normals between neighboring faces so that no facets show.
+
+## Jogyesa Daeungjeon
+
+The [One Pillar Gate](../../../game-map/src/world-real/factory/models/sights/jogyesa.js) on Ujeongguk-ro faces east and Daeungjeon faces south. Daeungjeon is seven bays wide and four deep, with five outer bracket steps and a hip-and-gable roof.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Platform | 36 x 24.6m, 1.6m high, steps on all four sides. The front center is closed, with a narrow stair on each side | Granite | Front and east photos, Seoul Shinmun |
+| Front bays | 3.97, 3.97, 4.87, 4.87, 4.87, 3.97, 3.97m | Pairs of carved doors (plum, pine and cranes, peony, bamboo), three carved panels above each | Front photo, door photo |
+| Side bays | Four of 4.32m: door, flower-panel door, then two bays of flower windows over murals | Green leaves, mural panels | East photo |
+| Columns | 6.4m high on square 1.2m stone plinths, a verse board on each front column | Dark red paint | Front and east photos |
+| Roof | Eaves 40.4 x 27.3m, corner tips at 12.2m, ridge ends at 19.6m | Grey tile, dragon heads on the ridge ends | Aerial photo, cameras solved from two photos |
+| Gable | Red vertical boards with a gold ring and three dots 2.8m across (Three Jewels wheel) |  | East and southeast photos |
+| Name board | 大雄殿 written right to left, leaning forward | Black board, gold letters, patterned red frame | Name board photo |
+| One Pillar Gate | Three bays, 15.8m, gable roof 19.4 x 11.4m, board 大韓佛敎總本山曹溪寺 | Red columns on tall stone plinths | Two gate photos, aerial photo |
+
+Faces without a photo: the west side and back of Daeungjeon (the west follows the east, and the back carries mural panels as the newspaper describes) and the back of the gate
+
+Photos and reading: [Seoul Shinmun 2006-05-01](https://m.seoul.co.kr/news/plan/2006/05/01/20060501018001), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0076933), [Southeast photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%285%29_%2841087136622%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Jogyesa_Temple_%281509839597%29.jpg), [Front photo](https://commons.wikimedia.org/wiki/File:Asia_Trade_Mission_%2815257719664%29.jpg), [Door photo](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Jogyesa_Main_Hall_doors.jpg), [Name board photo](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Jogyesa_Main_Temple.jpg), [Gate photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Temple.JPG), [Gate front photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%282%29_%2841087164662%29.jpg)
+
+## Seoul Central Mosque
+
+[Seoul Central Mosque](../../../game-map/src/world-real/factory/models/sights/seoul-mosque.js) (1976) is a white prayer hall with a broad staircase and terrace facing east-northeast. One white onion dome stands over the rear half of the roof, and an octagonal minaret stands on each side of the front. It has no cross and no bell tower. The dome and both minarets carry a crescent.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | Prayer hall 18.5m wide and 23m long. A 4.2m wide mihrab projects from the middle of the rear wall. Front terrace 22.8m wide with its floor at 4.15m | White walls, grey paving | Aerial photo, city photo |
+| Dome | One onion dome 8.6m across, on a 5.4m drum with sixteen arched windows, tip at 20.1m | White plaster | City and northwest photos |
+| Two minarets | On both sides of the front, 9.35m from the center line. Stone base to 15.4m, lower balcony 15.9 to 17.2m, upper balcony 26.3 to 27.6m, an eight-column pavilion, roof eaves at 29.7m, crescent tip at 32.4m | Rock-faced stone, white shaft, black roof | Cameras solved from two photos |
+| Four small turrets | Two at the rear corners and two at the middle of the side walls, tips at 14.6m | White plaster | City and northwest photos |
+| Walls | Diamond lattice above (6.7 to 10.1m), a row of pointed arches below, parapet at 11.2m | White walls | City and northwest photos |
+| Front portal | 7.7m wide, top at 12.45m. Three square windows above, three white-edged pointed arches and four blue-grey columns below | Grey stone panels | City photo |
+| Lettering | الله أكبر stands in green raised letters at the top of the portal, 5.8m wide with strokes 1.8m tall. It reads from right to left with its joined strokes unbroken. The tail of the ra and the dot of the ba hang in front of the portal. It appears mirrored from behind | Green raised letters | City photo |
+| Terrace and stairs | Railing at 5.0m, twenty steps, a blue band on the stair walls, a glass door on the east side of the ground floor | White walls, grey stone | City photo |
+
+Faces without a photo: The ground floor of the west side (round arches from the 1976 completion photo), the ground floor of the rear wall (no windows), and the arches under the rear lattice (hidden by a house in the northwest photo and set out like the side walls)
+
+Photos and reading: [Seoul Love magazine, Seoul Metropolitan Government](https://www.seoul.go.kr/story/architecture/2021/m_stroll_02.html), [Seoul Shinmun 2007-05-02](https://m.seoul.co.kr/news/2007/05/02/20070502026003), [Northwest photo](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Itaewon-Seoul_Central_Mosque-01.jpg), [1976 completion ceremony photo](https://commons.wikimedia.org/wiki/File:%ED%95%9C%EA%B5%AD_%EC%9D%B4%EC%8A%AC%EB%9E%8C%EA%B5%90_%EC%A4%91%EC%95%99%EC%84%B1%EC%9B%90_%EC%A4%80%EA%B3%B5%EC%8B%9D,_1976-05-21_%28Completion_Ceremony_of_Seoul_Central_Mosque%29_23.jpg)
+
+## Myeongdong Cathedral
+
+[Myeongdong Cathedral](../../../game-map/src/world-real/factory/models/sights/myeongdong.js) (1898) is a brick church on a Latin cross plan with its bell tower at the northwest end. The walls are red brick. The buttresses, window surrounds, stair turrets and main porch are grey brick, and the roofs are pale green copper. When the building settings name this model, the older cathedral in the [Seoul landmark code](../../../game-map/src/world-real/seoul-landmarks.js) is not drawn and only gives the arrival view its position.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | 68m long, 29m across the transepts. Six bays of nave and aisles (5.1m each), one transept bay, one choir bay, a five-sided apse and a low ambulatory around it | Red brick | Seoul Shinmun, aerial photo |
+| Bell tower | 7m wide, eaves at 31.9m, spire tip at 46.7m, cross tip at 50.3m. The corner buttresses step back four times | Red brick walls, grey brick buttresses | Cameras solved from the front and side photos |
+| Tower stages | From the ground up: door, paired lancet window (8.6m to 19m), clock (22.9m), two louvered belfry openings (25.9 to 29.8m) | Grey brick surrounds | Front photo |
+| Around the spire | Four corner canopies, four gabled windows, four small lucarnes on the spire | Green copper | Front and side photos |
+| Nave and aisles | Ridge at 24.4m, nave eaves at 20.1m, aisle roofs from 10.9 to 14.45m, three triangular dormers on each aisle roof | Pale green copper | Side photo |
+| Windows | A paired lancet with a round light above in every bay. The transept ends have a three-light window with a six-petal round light (4.3m wide, 7.6 to 16.4m) | Dark glass, grey brick tracery | Side photo |
+| Stair turrets | Two octagonal turrets beside the tower, eaves at 22m, cone tips at 25.2m, slit windows | Grey brick, green cones | Front and southwest photos |
+| Three front doors | A pointed porch in the center (gable at 8.1m with a stone cross) and two side doors (lintels at 3.4m). Sloping quatrefoil parapets rise above the side doors | Granite gable, reddish brown leaves | Front, door and southwest photos |
+| Clock | 2.1m across on the front and both sides of the tower | White rim, pale blue dial | Front, side and southwest photos |
+| Crosses | One ringed iron cross on the spire, small crosses on the porch gable, transept gables, stair turrets and canopies | Iron, stone | Front and side photos |
+
+Faces without a photo: The back of the ambulatory (walls and buttresses only, with no windows or doors), and the east side (set out like the west side)
+
+Photos and reading: [Seoul Shinmun 2006-04-03](https://m.seoul.co.kr/news/life/2006/04/03/20060403018001), [Front photo](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_facade_2024-03-18.jpg), [Southwest photo](https://commons.wikimedia.org/wiki/File:Myeongdongchurch2025.jpg), [Side photo](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Main_Entrance_Door_to_Myeongdong_Cathedral.jpg), [Brick detail photo](https://commons.wikimedia.org/wiki/File:External_Detail_on_the_Myeongdong_Cathedral.jpg)
+
+## Yoido Full Gospel Church
+
+The main hall of [Yoido Full Gospel Church](../../../game-map/src/world-real/factory/models/sights/yeouido-church.js) (1973) is a red brick church with a round worship hall inside a ring-shaped building. A shallow pale green dome covers the hall. A square front tower and a wide staircase face west-northwest. The dome carries no cross. One cross stands on the front tower and one hangs between two pillars in the forecourt.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | Worship hall 58.8m across. The outer radius of the ring building is 49.3m on the southwest, 48.8m on the north and 35.2m on the northeast. The hall wall is exposed on the southeast | Red brick | Building outline, aerial photo |
+| Heights | Ring building parapet 32.85m, dome edge 28.75m, dome top 32.3m, front tower 36.5m, cross tip 46.4m | White coping | Camera solved from the night photo, photos from across the river |
+| Dome roof | 52.4m across, radial seams, a round vent at the top | Pale green metal | Aerial photo |
+| Tall windows | Eight bays on the southwest and three on the north. Each is 6.5m wide from 7.8 to 26.8m, with a dark floor band at 14.2 to 15.8m and a small white square panel in the middle | Dark glass, brick piers | Night photo, photos from across the river |
+| Front tower | 19.3m wide and 14.8m deep. The 17.4×13.5m display recess is 2m deep. Doors at 7.4 to 11.7m | Red brick, light grey panel | Night photo, photos from across the river |
+| Slots beside the tower | Twelve white slabs stacked every 1.78m (8.0 to 28.8m) | White concrete | Night photo, photos from across the river |
+| Staircase | 18m wide, rising 7.4m, with two rails | Grey stone | Forecourt photo, aerial photo |
+| Tower lettering | 여의도 순복음 교회, 18.3m wide. The middle three letters are 2.4m tall and the others about 1.5m. The English line below them is left out because its spelling could not be read | White raised letters | Night photo |
+| Forecourt cross tower | 51.5m in front of the tower. 10.4m wide outside, bends at 32.9m, tips at 37.3m. Steel cross from 15.1 to 30m with its arms at 26.4m | White concrete, silver steel | Forecourt photo, photos from across the river |
+
+Faces without a photo: The southeast wall of the hall and the northeast wall of the ring (plain brick without windows), and the north side of the ground floor (hidden by trees, no windows)
+
+Photos and reading: [Front at night](https://commons.wikimedia.org/wiki/File:20161204_%EC%97%AC%EC%9D%98%EB%8F%84%EC%88%9C%EB%B3%B5%EC%9D%8C%EA%B5%90%ED%9A%8C.jpg), [Forecourt photo](https://commons.wikimedia.org/wiki/File:Yoido_Full_Gospel_Church_Outdoor_Cross.JPG), [Across the river, 2024](https://commons.wikimedia.org/wiki/File:Yeouido_view_20240528.jpg), [From Dangsan railway bridge](https://commons.wikimedia.org/wiki/File:%EB%8B%B9%EC%82%B0%EC%B2%A0%EA%B5%90%EC%97%90%EC%84%9C_%EC%B4%AC%EC%98%81%ED%95%9C_%EC%97%AC%EC%9D%98%EB%8F%84.jpg)
+
+## Seoul Anglican Cathedral
+
+[Seoul Anglican Cathedral](../../../game-map/src/world-real/factory/models/sights/anglican.js) is a Romanesque church designed by Arthur Dixon. Part of it was built in 1926 and the rest was finished in 1996. A square tower stands over the crossing of its cruciform plan. The walls are granite and the arches are filled with red brick. The main roofs have orange tiles, and the turrets and apses have black tiles.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | 63m long, 42m across the transepts. Nave and aisles of five bays, a semicircular baptistery on the west, a polygonal sanctuary on the east | Granite | Building outline, Seoul Shinmun |
+| Crossing tower | 8.2m wide. String course at 15.2m, eaves at 19.35m, apex at 23m, cross tip at 25.2m. Two paired bell arches and two lower windows on each side | Granite, brick arches, orange tiles | Cameras solved from the northwest and southwest photos |
+| Nave | Eaves at 10.6m, ridge at 13.95m. Seven upper windows with brick panels between them, corbels under the eaves | Granite, red brick | Northwest and southwest photos |
+| Aisles | Eaves at 4.9m. Five round arches filled with brick, each with a pair of windows | Granite, red brick | Southwest photo |
+| West front | Gable at 14.75m, a round window, three paired windows, two turrets (eaves at 13.25m), six brick arches around the baptistery | Granite, black tiles | Northwest and southwest photos |
+| Two gabled blocks on the west | Ridge at 10.5m. The south block has three windows, an arched door, a crucifix and its small wooden roof | Granite, black gutters | Southwest photo |
+| Transepts | Eaves at 9.1m, ridge at 12.25m. Two turrets (eaves at 11.25m) and a round window at each end, a gabled porch on the west side | Red brick upper wall, granite | Northwest and southwest photos |
+| East end | Nine arched windows on the three faces of the sanctuary, a gable with a stone cross, two turrets (eaves at 10.4m), semicircular side apses | Granite, black tiles | East photo |
+| Crosses | An iron cross on the crossing tower, a stone cross on the east gable, a crucifix over the south door | Iron, stone, wood | Three photos |
+
+Faces without a photo: The door of the northwest gabled block (windows only, no door) and the lower walls at the transept ends (hidden by trees, brick arches only)
+
+Photos and reading: [Seoul Shinmun 2006-04-17](https://m.seoul.co.kr/news/life/2006/04/17/20060417018001), [Northwest photo](https://commons.wikimedia.org/wiki/File:KSH_Jeongdong_%2884%29.JPG), [Southwest photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%283%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%281%29.jpg), [Transept photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%282%29.jpg)
+
+## St. Nicholas Orthodox Cathedral
+
+[St. Nicholas Orthodox Cathedral](../../../game-map/src/world-real/factory/models/sights/orthodox.js) is a Byzantine church designed by Cho Chang-han and built in 1968. A green copper dome stands over the center of its cruciform plan, and segmental tiled vaults cover the four arms. A porch of three arches stands in front of the east facade, with a free-standing belfry to its left. The ends of the crosses open into three lobes.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | Arms 19.4m and 22.4m long, 11.3m and 10.3m wide. An apse of 3.2m radius on the west | White walls | Building outline, aerial photo |
+| Dome | Hemisphere of 5.48m radius from 12.75m to 18.3m, cross tip at 20.2m | Green copper | Camera solved from the northeast photo |
+| Drum | 5.1m radius, 10.7 to 12.7m, sixteen pairs of windows | White wall, dark frames | Northeast photo, dome interior photo |
+| Arm roofs | Segmental vaults with eaves at 7.9m and crown at 10.45m. Gable parapets at 10.78m | Red-brown tiles, grey coping | Northeast photo |
+| Gables | A segmental niche 8.7m wide, a round window 1.9m across with a thick ring, a cross in front of the crown | White walls | Northeast photo |
+| Side bays | Arched niches 1.6m wide and 7.2m high, lined with brick. A white slab inside each has a round-headed window (5.0 to 5.9m) over a square one (2.05 to 3.8m) | Red brick, white walls | Northeast photo, interior photo |
+| Porch | One large arch of 1.5m half width and two small ones, crown at 6.24m. Three vaults run back to the facade | White walls, grey roof | Northeast photo, aerial photo |
+| Main door | Double wooden doors under a semicircular mosaic. St. Nicholas is shown half length with a halo on a gold ground. The small lettering in the mosaic is left out | Wood, gold mosaic | Main door photo |
+| Belfry | 3m wide, arches on four sides with crowns at 7.8m, a small red dome at 9.3m, five bells | White walls, red tiles | Seoul Shinmun, northeast photo |
+
+Faces without a photo: The south gable and its side door (same as the north), the west apse (no windows), the leaves of the side doors (wooden doors and a semicircular window from the interior photo), and the top of the belfry (hidden by a tree, no cross)
+
+Photos and reading: [Seoul Shinmun 2007-05-30](https://m.seoul.co.kr/news/2007/05/30/20070530023003), [Northeast photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Front.jpg), [Dome interior photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Dome.jpg), [Interior photo](https://commons.wikimedia.org/wiki/File:St._Nicholas_Cathedral_%28Seoul%29_7.jpg)
+
+## Cheondogyo Central Temple
+
+[Cheondogyo Central Temple](../../../game-map/src/world-real/factory/models/sights/cheondogyo.js) was begun in 1919 and opened in 1921. It has granite foundations and red brick walls. A two-storey front block with a tower in the middle faces the yard, and a wide hall without inner columns runs behind it. It has no cross and no bell.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Tower shaft | 6.62m wide. The four sides project in a cross shape: corner shoulders at 17.25m, then the wall steps at 18.1m, 18.8m and 19.6m. Eight stone balls stand on the 19.6m shoulders | Red brick, white coping stones | Front, southeast and west photos |
+| Large arched windows | One on each side. Outer radius 1.8m, sill at 13.2m, crown at 17m. Two rings and a row of small circles in the tracery | White stone surround, white tracery | Front, southeast and west photos |
+| Tower front | Below the large window: a checkered band, twin windows (10.56 to 12.24m), four white bands and a large square window (5.95 to 8.52m). The brick on both sides steps in four times | Red brick, white stone | Front photo |
+| Belfry stage | 5.04m wide, top at 22.95m. Three arched windows and three brick panels between white bands on each side | Red brick, white stone | Front, southeast and west photos |
+| Dome and finial | A square dome at 25.5m, a drum, a ring, a small dome, a ribbed neck, a leaf-shaped head (31.5m) and a lightning rod (32.9m) | Dark brown copper, weathered bronze | Southeast and west photos |
+| Pylons beside the door | Round heads at 12.3m, 1.47m wide. Thirteen overlapping discs are carved on a stone panel. Below are 5.9m granite piers, two-step plinths and iron lanterns | Red brick, white stone, granite, iron | Front and southeast photos |
+| Door | Four receding round arches, outer half width 1.95m, crown at 4.45m. Four raised square stones above, three stone steps in front | Granite, dark wooden doors | Front and southeast photos |
+| Name board | A vertical wooden board to the left of the door that reads 天道敎中央大敎堂 | Wood, dark lettering | Southeast photo |
+| Front block | Eaves at 10.5m, gable crown at 12.6m. Each wing has two arched windows above (5.88 to 8.31m) and two square windows below (2.05 to 3.76m). Each side has two arched windows above and one below. A band of small arches under the eaves, two chimneys at each end | Red brick, white stone | All four photos |
+| Base course | 1.92m high, with two thick rounded mouldings | Granite | Southeast and east photos |
+| Hall | 18m wide with seven piers 3.6m apart, a tall arched window in each bay (2.15 to 5.68m), a pierced parapet from 8.2 to 8.9m, ridge at 11.1m and a round ventilator 2.8m across | Red brick, white stone, grey metal roof | East and west photos, aerial photo |
+| Side door | An east door with stone steps between the front block and the first pier | Wood, granite | East photo |
+
+Faces without a photo: The rear wall of the hall and the stage block (no windows), the windows on the west side of the hall (same as the east), the large window on the back of the tower (same as the other three), and the glazing bars of the hall windows (hidden by trees, same as the front block)
+
+Photos and reading: [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0055823), [Front photo](https://commons.wikimedia.org/wiki/File:%EA%B0%80%EC%9D%84_%EC%98%B7_%EC%9E%85%EC%9D%80_%EC%B2%9C%EB%8F%84%EA%B5%90_%EC%A4%91%EC%95%99%EB%8C%80%EA%B5%90%EB%8B%B9.jpg), [Southeast photo](https://commons.wikimedia.org/wiki/File:Cheondogyo_Jungang_Daegyodang.jpg), [East photo](https://commons.wikimedia.org/wiki/File:%EC%B2%9C%EB%8F%84%EA%B5%90_%EC%A4%91%EC%95%99%EB%8C%80%EA%B5%90%EB%8B%B9.jpg), [West photo](https://commons.wikimedia.org/wiki/File:Insa-dong_%EC%9D%B8%EC%82%AC%EB%8F%99_October_1_2020_17.jpg)
+
+## Salvation Army Central Hall
+
+[Salvation Army Central Hall](../../../game-map/src/world-real/factory/models/sights/salvation-army.js) is a two-storey red brick building that opened in 1928 as an officer training college. A porch with four stone columns stands in front of the middle block, and long wings on both sides give the plan the shape of the character 山. It has housed the Jeongdong 1928 Art Center since 2019. This building has no cross.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Porch columns | Four, 7.7m tall, .73m across at the bottom and .57m at the top, with square plinths, a ring and square caps | Grey granite | Front, porch and southwest photos |
+| Beam | A plain stone course from 8.22 to 8.64m with two courses of dressed stone above it, up to 9.32m | Grey granite | Front, porch and southwest photos |
+| Porch gable | 10.4m wide, crown at 12.6m, dark eaves in two steps, with a roof running back to the main block | Red brick, dark brown eaves, grey metal roof | All four photos |
+| Gable stone | 2.02 by .98m. It reads 救世軍士官學校 from right to left, with 1928 below | White granite, dark lettering | Porch photo |
+| Door | 1.76m wide, up to 3.5m. Two fanlights over two glass doors, a stone surround and a hanging lantern | Stone, dark brown frame | 2020 front photo |
+| Sign | A wood-coloured board of 2.58 by .56m over the door with two lines, Jeongdong1928 / Art Center | Wood-coloured board, dark lettering | 2020 front photo, door photo |
+| Windows of the middle block | Five above (4.95 to 7.3m) and four below (1.24 to 3.43m). Paired sash windows with eight panes in each half. Stone sills, and stone lintels on the lower floor | Dark brown frames, white granite | Both front photos, porch photo |
+| White band | Under the eaves from 8.3 to 8.8m, with both ends turning down to 7.63m. From 7.66 to 8.24m inside the porch | White paint | Both front photos |
+| Roof of the middle block | Eaves at 9.12m, ridge at 15.42m. The end walls rise above the roof and carry coping stones | Grey metal roof, grey coping | Both front photos, southwest photo |
+| Wings | 9.2m wide. Three windows above (4.9 to 7.25m), two below (1.1 to 3.41m) and a door in the middle. A round window with cross bars in the gable | Red brick, white band, dark brown eaves | Southwest photo |
+| Wing doors | A small gable on two brackets, crown at 4.6m. A fanlight over a four-panel door | White granite, dark brown door | Southwest photo |
+| Platform and steps | The platform is .48m high, with four steps and sloping stones on both sides | Grey granite | Both front photos |
+| Flagpole | Behind the porch gable, up to 17.3m | Grey steel | All four photos |
+
+Faces without a photo: The outer side walls and rear walls of the wings, the rear wall of the middle block, and the low block behind it (no windows). The height of the low block comes from its number of floors in the building register
+
+Photos and reading: [Seoul city article on Jeongdong 1928 Art Center](https://mediahub.seoul.go.kr/archives/1303658), [Southwest photo and door photo](https://mediahub.seoul.go.kr/archives/1502102), [Front photo](https://commons.wikimedia.org/wiki/File:Salvation_Army_Korea_Territory.jpg), [Porch photo](https://commons.wikimedia.org/wiki/File:KSH_Jeongdong_%2876%29.JPG)

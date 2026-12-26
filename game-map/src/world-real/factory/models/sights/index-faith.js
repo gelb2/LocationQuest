@@ -1,0 +1,12 @@
+// 정본: [종교 건물 외관](../../../../../../design/landmarks/FAITH-CANON.md)
+// 종교 건물 전용 모형의 이름 목록.
+import { anglicanCathedral } from './anglican.js';
+import { cheondogyoTemple } from './cheondogyo.js';
+import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
+import { myeongdongCathedral } from './myeongdong.js';
+import { orthodoxNicholas } from './orthodox.js';
+import { salvationArmyHall } from './salvation-army.js';
+import { seoulCentralMosque } from './seoul-mosque.js';
+import { yeouidoFullGospel } from './yeouido-church.js';
+
+export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-iljumun': jogyesaIljumun, 'myeongdong-cathedral': myeongdongCathedral, 'seoul-central-mosque': seoulCentralMosque, 'yeouido-full-gospel-church': yeouidoFullGospel, 'anglican-seoul-cathedral': anglicanCathedral, 'st-nicholas-orthodox-cathedral': orthodoxNicholas, 'cheondogyo-central-temple': cheondogyoTemple, 'salvation-army-central-hall': salvationArmyHall };

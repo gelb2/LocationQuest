@@ -24,11 +24,12 @@ test('절과 사당은 기와지붕 모형으로 서고, 사로 끝나는 회사
 });
 
 test('나가 있는 공용 모형과 고칠 목록을 합치면 종교가 뒤바뀐 곳이 없다', () => {
-  const fixed = new Map(links.filter(row => row.type).map(row => [row.key, row])), wrong = [];
+  const fixed = new Map(links.map(row => [row.key, row])), wrong = [];
   for (const file of readdirSync(folder)) {
     const model = JSON.parse(gunzipSync(readFileSync(new URL(file, folder)))), [op] = model.ops;
     if (op.id !== 'landmark') continue;
-    const row = fixed.get(model.building), { type } = (row ? retype(model, row) : model).ops[0].args, why = wrongFaith(type, model.name, {});
+    const row = fixed.get(model.building); if (row?.model) continue; // 전용 모형이 대신 선다.
+    const { type } = (row ? retype(model, row) : model).ops[0].args, why = wrongFaith(type, model.name, {});
     // 이름이 다른 건물에 붙은 곳은 손으로 정하고 간판을 뗀다.
     if (why && !(row && type !== 'church' && row.args?.name === '')) wrong.push(`${model.name}(${type}): ${why}`);
   }

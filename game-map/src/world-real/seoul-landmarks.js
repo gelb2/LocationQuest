@@ -5,6 +5,7 @@ import { drain } from './steps.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { epsg5186 } from '../mapped/tile-index.js';
+import { partsHash } from '../mapped/building-settings.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { Parts } from './parts.js';
@@ -121,7 +122,8 @@ export function seoulPlans(data, ground) {
       const own = data.structures.buildings.filter(item => item.ring).map(item => [Math.hypot(item.point[0] - x, item.point[1] - z), item]).sort((a, b) => a[0] - b[0])[0]?.[1];
       if (own) {
         const frame = frameOf(own.ring), [ux, uz] = frame.u, end = side => ground(frame.x + ux * frame.long * side, frame.z + uz * frame.long * side);
-        Object.assign(plan, { point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
+        // 설정이 전용 모형을 이름한 건물은 그 모형이 선다. 여기서는 촬영 지점의 자리만 준다. 그 모형을 못 받았으면 여기 모형이 선다.
+        Object.assign(plan, { modelled: !!partsHash(own.settings) && !own.modelMissing, point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
       }
     }
     if (summitKinds.includes(kind)) return summitPlan(plan, data, ground, cable.map(([lon, lat]) => local(lon, lat)));
@@ -134,7 +136,8 @@ export function standsIn(plans, buildings) {
   const inside = (ring, x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
-  const under = ({ kind, name, point: [x, z], shells, removed }) => {
+  const under = ({ kind, name, point: [x, z], shells, removed, modelled }) => {
+    if (modelled) return [];
     if (kind === samseongKind || kind === '케이블카' || jongnoKinds.includes(kind)) return removed ?? [];
     if (shells) return shells.map(item => item.id);
     if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
@@ -369,7 +372,7 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
   assembleDongdaemunPlaza(group, plans, ground, solid);
   for (const plan of plans) {
     const board = seoulBoards?.get(plan);
-    if (plan.shells && !board) continue;
+    if (plan.modelled || plan.shells && !board) continue;
     const [x, z] = plan.point, range = plan.kind === '케이블카' || plan.kind === samseongKind && plan.thing === 'GBC' ? [0, 3000] : [0, 900];
     // A model with an axis turns its local front (+z) along it.
     const matrix = [plan.axis ? new THREE.Matrix4().makeRotationY(Math.atan2(plan.axis[0], plan.axis[1])).setPosition(x, plan.floor, z) : new THREE.Matrix4().makeTranslation(x, plan.floor, z)];
