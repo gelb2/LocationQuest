@@ -68,8 +68,12 @@ def boundary(pnu):
     return union_all(parts) if parts else None, rows
 
 
-def check(pnu, outline):
-    """새 건물 외곽의 내부점이 같은 필지 안에 있어야 지번과 외곽을 연결한다."""
+LOT_COVER = 0.3  # 외필지가 있는 대장: 윤곽이 대표 필지를 이만큼 덮으면 합쳐 지은 그 건물로 본다
+
+
+def check(pnu, outline, outer_lots=0):
+    """새 건물 외곽의 내부점이 같은 필지 안에 있어야 지번과 외곽을 연결한다.
+    여러 필지를 합쳐 지은 건물(대장의 외필지)은 내부점이 옆 필지에 있어도 대표 필지를 넓게 덮으면 연결한다."""
     parcel, rows = boundary(pnu)
     evidence = {"rows": list(rows), "pnu": pnu}
     if parcel is None or parcel.is_empty:
@@ -78,5 +82,6 @@ def check(pnu, outline):
         return {**evidence, "ok": False, "reason": "empty_polygon"}
     area = parcel.intersection(outline).area
     ok = area > 0 and parcel.covers(outline.representative_point())
-    return {**evidence, "ok": ok, "reason": "on_parcel" if ok else "outside_parcel",
+    joined = not ok and outer_lots > 0 and area >= LOT_COVER * parcel.area
+    return {**evidence, "ok": ok or joined, "reason": "on_parcel" if ok else "on_joined_lots" if joined else "outside_parcel",
             "share": round(area / outline.area, 6), "distanceM": round(parcel.distance(outline), 2)}
