@@ -21,14 +21,17 @@ test('긴 다리의 난간 기둥 그림자는 기둥 스물네 개마다 쉬고
 });
 
 test('쉬는 사이에 다른 조각을 지어도 긴 다리의 상판과 인도, 난간 그림자는 모두 그 다리의 것이다', () => {
-  const material = new THREE.MeshBasicMaterial(), group = new THREE.Group(), before = ownership.on, owned = {};
-  ownership.on = true;
-  try {
-    const bridge = { ...deck, id: '긴 다리', source: 'bridges', widthM: 20, crossesWater: true };
-    for (const _ of bridgeSteps(group, [bridge], [], { deck: material, bridge: material, kerb: material, darkMetal: material })) ownership.id = undefined;
-  } finally { ownership.on = before; ownership.id = undefined; }
-  for (const { name, geometry: { userData: { owners }, attributes: { position } } } of group.children) if (owners) owned[name] = [new Set(owners.map(([id]) => id)), owners.reduce((sum, [, , count]) => sum + count, 0) - position.count];
-  assert.deepEqual(owned, Object.fromEntries(['Rail contacts', 'Bridge decks', 'Bridge footways', 'Bridge sides'].map(name => [name, [new Set(['긴 다리']), 0]])));
+  // 둘레를 여러 점으로 적은 상판은 큰 다리(`bigDeck`)라 옆 상판과 난간 줄을 셈하는 사이에도 쉰다.
+  for (const ring of [deck.ring, [[-450, -10], [0, -10], [450, -10], [450, 10], [0, 10], [-450, 10], [-450, -10]]]) {
+    const material = new THREE.MeshBasicMaterial(), group = new THREE.Group(), before = ownership.on, owned = {};
+    ownership.on = true;
+    try {
+      const bridge = { ...deck, ring, id: '긴 다리', source: 'bridges', widthM: 20, crossesWater: true };
+      for (const _ of bridgeSteps(group, [bridge], [], { deck: material, bridge: material, kerb: material, darkMetal: material })) ownership.id = undefined;
+    } finally { ownership.on = before; ownership.id = undefined; }
+    for (const { name, geometry: { userData: { owners }, attributes: { position } } } of group.children) if (owners) owned[name] = [new Set(owners.map(([id]) => id)), owners.reduce((sum, [, , count]) => sum + count, 0) - position.count];
+    assert.deepEqual(owned, Object.fromEntries(['Rail contacts', 'Bridge decks', 'Bridge footways', 'Bridge sides'].map(name => [name, [new Set(['긴 다리']), 0]])));
+  }
 });
 
 test('한 변이 긴 물가의 둑도 그 안에서 쉰다', () => {
