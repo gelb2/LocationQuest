@@ -180,9 +180,9 @@ export function hall(m, spec) {
   if (ridge > .05) for (const x of [-1, 1]) { const f = face(x * (ridge - .1), 0, x, 0), y = top + saddle - .04, hue = '#3d4245'; box(f, -.2 * slim, .2 * slim, y, y + big + .28 * slim, -.3 * slim, .16 * slim, hue, 'fblrt'); if (roof.head && fine) dragon(at, m, face(x * (ridge - .35), 0, x, 0), y + big + .1, roof.head); }
 
   // ── 합각 또는 박공: 안쪽으로 물린 벽, 박공판, 목기연 밑면, 맞배의 풍판
-  const wallAt = gabled ? L : ridge - (roof.lap ?? .7), from = gabled ? Math.max(0, 1 - W / wide) : hipEnd, slices = fine ? 6 : 2, pane = m.finish(roof.gable?.kind ?? 'wood', roof.gable?.color ?? '#6d3a2a', .2, .3), depth = t => wide * (1 - t);
+  const wallAt = gabled ? L : ridge - (roof.lap ?? .7), from = gabled ? Math.max(0, 1 - W / wide) : hipEnd, slices = fine ? 6 : 2, paneOf = x => m.finish(roof.gable?.kind ?? 'wood', (x < 0 && roof.gable?.left) || (roof.gable?.color ?? '#6d3a2a'), .2, .3), depth = t => wide * (1 - t);
   if (hipEnd < 1) for (const x of [-1, 1]) {
-    const f = face(x * wallAt, 0, x, 0), g = face(x * (gabled ? long - .12 : ridge - .06), 0, x, 0), y = t => level(gabled ? wallAt / long : 1, t) - .12;
+    const pane = paneOf(x), f = face(x * wallAt, 0, x, 0), g = face(x * (gabled ? long - .12 : ridge - .06), 0, x, 0), y = t => level(gabled ? wallAt / long : 1, t) - .12;
     for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(k => from + (1 - from) * k / slices); if (!i && !gabled) m.sheet(f, [[-depth(a), y(a) - .9, 0], [depth(a), y(a) - .9, 0], [depth(a), y(a), 0], [-depth(a), y(a), 0]], pane, [0, 0, 1]); m.sheet(f, b === 1 ? [[-depth(a), y(a), 0], [depth(a), y(a), 0], [0, y(1), 0]] : [[-depth(a), y(a), 0], [depth(a), y(a), 0], [depth(b), y(b), 0], [-depth(b), y(b), 0]], pane, [0, 0, 1]); }
     if (roof.gable?.emblem && fine) roof.gable.emblem(at, m, f, y(from) + (top - y(from)) * (roof.gable.at ?? .42), roof.gable.r ?? 1);
     const start = gabled ? 0 : hipEnd;
@@ -210,7 +210,7 @@ export function hall(m, spec) {
 }
 
 /** 기둥 사이 한 칸: 문, 창, 벽. kind = { type, leaves, sill, over } 또는 이름. */
-function bay(m, { quad, box }, f, u0, u1, floor, head, kind, c) {
+export function bay(m, { quad, box }, f, u0, u1, floor, head, kind, c) {
   const { type, leaves = 4, sill = 0, over = 0, fill } = typeof kind === 'string' ? { type: kind } : kind, { fine } = m, w = -.08, wood = c.door ?? '#7a4a30', paper = c.paper ?? '#d9cfb6', y0 = floor + .12, plaster = () => m.finish('stucco', fill ?? c.wall ?? '#e6dcc6', .2, .3);
   box(f, u0, u1, floor - .02, y0, -.16, .1, c.board, fine ? 'ft' : 'f', paint);
   if (type === 'open') return;
