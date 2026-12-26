@@ -11,31 +11,40 @@ import { groundTextureSpan, groundTint } from './ground-surface.js';
 
 // 조각은 제 변을 따라 0.5m 안에서 잘린다. 두 수면이 `weir` 보다 더 벌어지면 물 커튼 대신 둑이 보인다(m).
 const tileCut = .5, weir = 1;
+// 쉬지 않고 재는 물가의 자리, 벽이 설 물가, 칠할 점의 수.
+const stationsAtOnce = 24, shoresAtOnce = 32, tintsAtOnce = 200;
 
-export function bankStations(a, b, ground, levelAt) {
+export const bankStations = (...args) => drain(bankStationSteps(...args));
+
+function* bankStationSteps(a, b, ground, levelAt) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const length = Math.hypot(dx, dz);
   if (length < .09) return [];
   const count = Math.ceil(length / 2.6);
   const nx = dz / length, nz = -dx / length;
-  return Array.from({ length: count + 1 }, (_, i) => {
+  const stations = [];
+  for (let i = 0; i <= count; i++) {
+    if (i && i % stationsAtOnce === 0) yield;
     const x = a[0] + dx * (i / count), z = a[1] + dz * (i / count);
     const level = levelAt(x, z);
     const [landX, landZ] = [x + nx * 2.6, z + nz * 2.6];
-    return {
+    stations.push({
       wet: [x - nx * .65, level - .19, z - nz * .65],
       edge: [x, Math.max(level - .04, ground(x, z) + .035), z],
       land: [landX, Math.max(level - .035, ground(landX, landZ) + .048), landZ],
-    };
-  });
+    });
+  }
+  return stations;
 }
 
 /** Calls `stand(wall, brook, foot, top)` for every length of the masonry that holds both sides of a brook between streets. Its height is a display estimate.
  * With `recordedOnly` it stands only along a recorded retaining wall or embankment, and beside a photographed bridge. */
-export function brookWallRuns(data, ground, level, recordedOnly, stand) {
+function* brookWallRuns(data, ground, level, recordedOnly, stand) {
   const recorded = recordedOnly && recordedBank(data.street.fences);
   const natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
+  let shores = 0;
   for (const brook of [true, false]) for (const { a, b } of shoreline(data.surface.water.filter(water => isBrook(water) === brook), data.manifest.bounds)) {
+    if (++shores % shoresAtOnce === 0) yield;
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / (brook ? 5 : 1.1)), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     if (length < .3 || (natural(...middle) || !brook) && !held(...middle)) continue;
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
@@ -48,11 +57,25 @@ export function brookWallRuns(data, ground, level, recordedOnly, stand) {
   }
 }
 
-function brookWalls(group, data, ground, level, material, recordedOnly) {
+function* brookWalls(group, data, ground, level, material, recordedOnly) {
   const batch = new GeometryBatch();
-  brookWallRuns(data, ground, level, recordedOnly, (wall, brook, foot, top) => relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1));
+  yield* brookWallRuns(data, ground, level, recordedOnly, (wall, brook, foot, top) => relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1));
   const mesh = addBatch(group, batch, material);
   if (mesh) mesh.name = 'Brook walls';
+}
+
+/** 꼭짓점마다 그 자리의 땅 색. 삼각형 여럿이 함께 쓰는 점은 한 번만 잰다. 다리가 있는 조각에서는 땅 높이를 읽는 값이 비싸다. */
+function* wetTints(vertices, corners, ground) {
+  const colors = new Float32Array(vertices.length), first = new Map(), tint = new Color();
+  for (let i = 0; i < colors.length; i += 3) {
+    const corner = corners[i / 3], seen = first.get(corner);
+    if (seen !== undefined) { colors.copyWithin(i, seen, seen + 3); continue; }
+    first.set(corner, i);
+    const x = vertices[i], z = vertices[i + 2];
+    groundTint(tint, x, ground(x, z), z).toArray(colors, i);
+    if (first.size % tintsAtOnce === 0) yield;
+  }
+  return colors;
 }
 
 export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
@@ -67,17 +90,18 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     if (hanLevel && item?.sourceId === hanRiver) return hanLevel;
     return item && (isWide(item) || item.level !== undefined) ? levels(item) : level;
   };
-  const moisture = [];
+  const moisture = [], corners = [];
   const endAt = new Map();
   const startAt = new Map();
   function triangle(a, b, c, aWet, bWet, cWet) {
     batch.triangle(a, b, c, [a, b, c].map(([x, , z]) => [x / groundTextureSpan, z / groundTextureSpan]));
     moisture.push(aWet, bWet, cWet);
+    corners.push(a, b, c);
   }
   // A tile is cut exactly along its sides, so a shore that only runs near one still gets its bank.
   for (const edge of shoreline(data.surface.water, data.manifest.bounds, data.manifest.tile ? tileCut : undefined)) {
     yield;
-    const { a, b } = edge, sections = bankStations(a, b, ground, levelOf(edge));
+    const { a, b } = edge, sections = yield* bankStationSteps(a, b, ground, levelOf(edge));
     if (!sections.length) continue;
     for (let i = 1; i < sections.length; i++) {
       const previous = sections[i - 1], next = sections[i];
@@ -124,16 +148,11 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     triangle(end.edge, start.land, end.land, .65, 0, 0);
   }
   yield;
-  brookWalls(group, data, ground, level, masonry, recordedOnly);
+  yield* brookWalls(group, data, ground, level, masonry, recordedOnly);
   yield;
+  const colors = yield* wetTints(batch.vertices, corners, ground);
   const mesh = addBatch(group, batch, material);
   if (mesh) {
-    const tint = new Color();
-    const vertices = batch.vertices, colors = new Float32Array(vertices.length);
-    for (let i = 0; i < colors.length; i += 3) {
-      const x = vertices[i], z = vertices[i + 2];
-      groundTint(tint, x, ground(x, z), z).toArray(colors, i);
-    }
     mesh.geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     mesh.geometry.setAttribute('bankMoisture', new Float32BufferAttribute(moisture, 1));
     mesh.name = 'Wet banks';

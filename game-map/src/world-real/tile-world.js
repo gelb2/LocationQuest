@@ -125,6 +125,13 @@ function localCameras([x, z]) {
   };
 }
 
+/** `clockStep` 이 모은 기록을 읽는다. `again` 이면 읽은 뒤 지워, 로딩이 끝난 뒤의 걸음만 따로 잰다. */
+function readSteps(timings, again) {
+  const seen = Object.fromEntries(Object.entries(timings).map(([key, [all, most, turn, tile]]) => [key, [Math.round(all), Math.round(most), turn, tile]]));
+  if (again) for (const key of Object.keys(timings)) delete timings[key];
+  return seen;
+}
+
 /** How long each kind of step takes, for measuring: all of it, the longest single step, which turn that was and in which tile. */
 function clockStep(timings, step, spent) {
   const kept = timings[step.label] ??= [0, 0, 0, ''];
@@ -1540,11 +1547,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
       made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
     /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
-    // `again` 이면 읽은 뒤 지운다. 로딩이 끝난 뒤의 걸음만 따로 잴 때 쓴다.
-    timings: again => {
-      const seen = Object.fromEntries(Object.entries(timings).map(([key, [all, most, turn, tile]]) => [key, [Math.round(all), Math.round(most), turn, tile]]));
-      if (again) for (const key of Object.keys(timings)) delete timings[key];
-      return seen;
-    },
+    timings: again => readSteps(timings, again),
   };
 }

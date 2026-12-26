@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 import { GeometryBatch, addBatch, triangulate } from './geometry.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
 // 난간 기둥 하나마다 부채꼴 열여섯 개를 상판의 모든 삼각형과 맞춰 자른다. 자른 점은 아래 자리를 번갈아 쓰고 새 배열을 만들지 않는다.
 // 점 하나는 x, z, 진하기 세 값이다. 삼각형 셋으로 자르면 많아야 여섯 점이다.
 const spare = [new Float64Array(24), new Float64Array(24)];
+/** 그림자 하나의 가운데에서 끝까지보다 조금 긴 길이(m)와, 쉬지 않고 그리는 기둥 수. */
+const reach = .5, postsAtOnce = 64;
 const corners = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
 
 function side(ax, az, bx, bz, x, z) {
@@ -58,6 +61,9 @@ function deckEdgeFade(x, z, outline) {
   return fade * fade * (3 - 2 * fade);
 }
 
+/** 삼각형에서 `reach` 안에 있는 네모 `[서, 북, 동, 남]`. */
+const boxAround = triangle => [0, 1].map(axis => Math.min(...triangle.map(point => point[axis])) - reach).concat([0, 1].map(axis => Math.max(...triangle.map(point => point[axis])) + reach));
+
 /** 자른 점 하나를 꼭짓점 자리에 옮긴다. */
 function corner(place, points, at, height) {
   const spot = corners[place];
@@ -65,18 +71,26 @@ function corner(place, points, at, height) {
   return spot;
 }
 
-export function addRailContacts(group, outline, railRuns) {
+export const addRailContacts = (...args) => drain(railContactSteps(...args));
+
+/** 난간 기둥마다 발밑의 접지 그림자. 한강 다리는 기둥이 수백 개라 `postsAtOnce` 개마다 쉰다. */
+export function* railContactSteps(group, outline, railRuns) {
   const { points, faces } = triangulate(outline);
-  const deckTriangles = faces.map(face => face.map(index => [points[index].x, points[index].y]));
+  const deckTriangles = faces.map(face => face.map(index => [points[index].x, points[index].y])), boxes = deckTriangles.map(boxAround), under = [];
   const contacts = new GeometryBatch();
   const colors = [];
   const height = outline.deckY + .012;
+  let drawn = 0;
   for (const { normal, posts } of railRuns) {
     for (const [x, z] of posts) {
+      if (++drawn % postsAtOnce === 0) yield;
       const direction = containsPoint(outline, [x + normal[0] * .32, z + normal[1] * .32]) ? 1 : -1;
       const nx = normal[0] * direction;
       const nz = normal[1] * direction;
       const center = [x + nx * .32, z + nz * .32, 1];
+      // 그림자가 닿는 상판의 삼각형만 자른다.
+      under.length = 0;
+      for (let i = 0; i < boxes.length; i++) if (boxes[i][0] < center[0] && boxes[i][1] < center[1] && boxes[i][2] > center[0] && boxes[i][3] > center[1]) under.push(deckTriangles[i]);
       const rim = Array.from({ length: 16 }, (_, index) => {
         const angle = index * Math.PI / 8;
         const across = Math.cos(angle) * .38;
@@ -85,7 +99,7 @@ export function addRailContacts(group, outline, railRuns) {
       });
       for (let i = 0; i < rim.length; i++) {
         const next = rim[(i + 1) % rim.length];
-        for (const triangle of deckTriangles) {
+        for (const triangle of under) {
           const wedge = spare[0];
           for (let axis = 0; axis < 3; axis++) { wedge[axis] = center[axis]; wedge[3 + axis] = rim[i][axis]; wedge[6 + axis] = next[axis]; }
           clipToTriangle(3, triangle);

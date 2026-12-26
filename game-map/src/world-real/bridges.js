@@ -2,7 +2,7 @@ import { drain } from './steps.js';
 import * as THREE from 'three';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { bridgeRails, deckThickness, openRails, railTop } from '../mapped/bridge-details.js';
-import { addRailContacts } from './bridge-contacts.js';
+import { railContactSteps } from './bridge-contacts.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
 /** 다리의 긴 면을 자르는 길이(m). 그리는 끝을 넘은 꼭짓점이 하나라도 있으면 그 삼각형은 거의 통째로 사라진다(draw-reach.js). 한강 다리의 상판은 한 변이 1,222m다. */
@@ -93,7 +93,7 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     (road ? roads : paths).floor(item, () => y, longestFace, 16);
     if (road && item.crossesWater) {
       // 투명한 접지 그림자는 절단할 때 쓰지 않는다. 원래 재질·도형·메시의 난수 순서만 유지한다.
-      if (!group.addCutBatch) addRailContacts(group, item, railRuns);
+      if (!group.addCutBatch) yield* railContactSteps(group, item, railRuns);
       else if (railRuns.length) for (let i = 0; i < 12; i++) Math.random();
     }
     for (const run of railRuns) {
