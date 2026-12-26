@@ -31,6 +31,7 @@ import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, streetIndex } from './facade-props.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { groundsUnderCovers, roadCoverSteps } from './road-covers.js';
+import { sunkIn } from '../mapped/water-walls.js';
 import { groundIn, meshFromShell } from './shell-geometry.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from './buildings.js';
@@ -855,7 +856,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield;
         // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.
         if (!woods) yield plan;
-        yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level);
+        yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level, seoulCity);
         yield;
         assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z])), terrainAt);
         const shore = makeShoreHighlights(data, tile.water, level);
@@ -933,7 +934,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       group => fixtureSteps(group, data, roadAt, taken),
       // Every wall of the tile in one mesh, and the stairs, slopes and tunnels of its records in another.
       // A long line belongs to the tile that holds its middle and may run on over the next one, whose ground it then stands on.
-      group => wallSteps(group, data.street.fences, (x, z) => inside(x, z) ? roadAt(x, z) : roadAcross(x + tile.offset[0], z + tile.offset[1]), data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: city?.id === 'seoul' }, taken),
+      group => wallSteps(group, data.street.fences, (x, z) => inside(x, z) ? roadAt(x, z) : roadAcross(x + tile.offset[0], z + tile.offset[1]), data.street.roadSurfaces, { garden: mats.gardenWall, concrete: mats.bridge, sloped: city?.id === 'seoul', sunk: sunkIn(data.surface.water, data.manifest.bounds) }, taken),
       group => railSteps(group, tile.rails),
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       group => roadTexts(group, data, roadAt, words),

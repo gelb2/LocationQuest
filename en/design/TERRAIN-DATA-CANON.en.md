@@ -190,6 +190,10 @@ Use only values verified against source data as real-world values. Rendering val
 | Distant terrain | Elevation grids for terrain tiles, with Copernicus GLO-30 beyond the tiles. ESA WorldCover 2021 land cover classes. Water, lawns, road surfaces, parking lots, and building footprints and heights from the tiles | Colors by land cover class and feature, patches of forest texture, shadows around tall buildings, and brightness of ground that receives shadows (0.62×). The smallest rectangular box that encloses each building footprint, plus wall and roof colors |
 | Lighting | Use the sun’s elevation, calculated from the current time in Gwangju, to select morning, midday, sunset, or night | Light color, sky, and fog for each time of day |
 
+### River Walls
+
+In Seoul a brook wall stands only along a stretch of bank with a recorded retaining wall (national digital map, national datasets or OpenStreetMap), embankment or revetment within 4 m and within 30 degrees of it, and beside a photographed bridge. A retaining or garden wall wholly inside a water area (judged per 4 m piece, more than 30 cm from the shore line) is not drawn. Walls astride the shore line and the barriers in the middle of a carriageway remain. The brook walls of Gwangju are unchanged. [Rule](../../game-map/src/mapped/water-walls.js) · [Test](../../game-map/src/water-walls.test.js)
+
 ### Han River Banks
 
 The Han River water surface is Seoul's stream outline (`streams/water/434`) minus the areas OpenStreetMap records as land. Seoul's outline covers everything between the levees, so water covered the Hangang parks, Bamseom, Nodeulseom, and Seonyudo. The OpenStreetMap Han River relations (152336, 3769500), which correct this during the tile build, were missing ways in the downloaded extract and were dropped whole. On 2026-12-25 the [tool](../../game-map/tools/geography/han_banks.py) corrected 79 tiles and exposed 74 areas of land, 348.1ha in total. The Han River went from 3,804.8ha to 3,456.8ha.

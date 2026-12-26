@@ -3,6 +3,7 @@ import { Color, Float32BufferAttribute } from 'three';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { shoreline } from '../mapped/shoreline.js';
+import { recordedBank } from '../mapped/water-walls.js';
 import { embanked, isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
@@ -25,27 +26,36 @@ export function bankStations(a, b, ground, levelAt) {
   });
 }
 
-/** The masonry that holds both sides of a brook between streets. Its height is a display estimate. */
-function brookWalls(group, data, ground, level, material) {
-  const batch = new GeometryBatch(), natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
+/** Calls `stand(wall, brook, foot, top)` for every length of the masonry that holds both sides of a brook between streets. Its height is a display estimate.
+ * With `recordedOnly` it stands only along a recorded retaining wall or embankment, and beside a photographed bridge. */
+export function brookWallRuns(data, ground, level, recordedOnly, stand) {
+  const recorded = recordedOnly && recordedBank(data.street.fences);
+  const natural = areaIndex(data.surface.riverZone ?? []), held = embanked(data);
   for (const brook of [true, false]) for (const { a, b } of shoreline(data.surface.water.filter(water => isBrook(water) === brook), data.manifest.bounds)) {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.ceil(length / (brook ? 5 : 1.1)), middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     if (length < .3 || (natural(...middle) || !brook) && !held(...middle)) continue;
     const at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
     for (let piece = 0; piece < count; piece++) {
+      if (recorded && !held(...middle) && !recorded(at(piece / count), at((piece + 1) / count))) continue;
       const wall = wallFrame(at(piece / count), at((piece + 1) / count)), [x, , z] = wall.at(wall.length / 2, 0), foot = level(x, z), [bx, , bz] = wall.at(wall.length / 2, 0, brook ? 0 : 1), top = Math.max(ground(x, z), ground(bx, bz), ground(...at(piece / count)), ground(...at((piece + 1) / count))) + .16;
       // A street beside a photographed bridge stands on a quay where it meets the river.
-      if (brook || top - foot > 2.4) relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1);
+      if (brook || top - foot > 2.4) stand(wall, brook, foot, top);
     }
   }
+}
+
+function brookWalls(group, data, ground, level, material, recordedOnly) {
+  const batch = new GeometryBatch();
+  brookWallRuns(data, ground, level, recordedOnly, (wall, brook, foot, top) => relief(batch, wall, brook ? -.2 : 0, wall.length + (brook ? .2 : 0), foot - .9, top, -.55, -.1));
   const mesh = addBatch(group, batch, material);
   if (mesh) mesh.name = 'Brook walls';
 }
 
 export const assembleBankJoin = (...args) => drain(bankJoinSteps(...args));
 
-/** `hanLevel(x)` and `riverLevel(x, z)` are the heights a tile draws the Han and its other rivers at. */
-export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel, riverLevel) {
+/** `hanLevel(x)` and `riverLevel(x, z)` are the heights a tile draws the Han and its other rivers at.
+ * `recordedOnly` leaves out the brook walls no record stands behind (Seoul). */
+export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel, riverLevel, recordedOnly = false) {
   const batch = new GeometryBatch(), level = waterLevel(data, riverLevel, hanLevel), levels = wideLevels(data);
   // A shore of wide water takes that water's own level; the shore knows which water it belongs to.
   const owners = new Map(data.surface.water.map(item => [item.id, item])), levelOf = ({ id }) => {
@@ -81,7 +91,7 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     triangle(end.edge, start.land, end.land, .65, 0, 0);
   }
   yield;
-  brookWalls(group, data, ground, level, masonry);
+  brookWalls(group, data, ground, level, masonry, recordedOnly);
   yield;
   const mesh = addBatch(group, batch, material);
   if (mesh) {
