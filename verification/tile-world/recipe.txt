@@ -341,7 +341,8 @@
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
 · keepNamsanPlanWorker()
 장 58
-· wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCovers#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
+· sunkIn(<자료.surface.water>, undefined)
+· wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCovers#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
 장 59
 · makeDetailRange#1.addSteps(Group(: wallSteps))
 · keepNamsanPlanWorker()

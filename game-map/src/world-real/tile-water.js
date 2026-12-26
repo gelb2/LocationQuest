@@ -35,7 +35,7 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, riverSeen, s
   yield;
   // The wet bank reads the slot's plan like the ground, so this group too joins after the plan's pictures have gone up.
   yield* planDrawn();
-  yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level);
+  yield* bankJoinSteps(group, data, terrainAt, slot.ground.wetBank, mats.gardenWall, tile.water, level, seoul);
   yield;
   assembleShoreDetails(group, shoreDetails(data).filter(({ x, z }) => dry(x, z)), terrainAt);
   const shore = makeShoreHighlights(data, tile.water, level);
