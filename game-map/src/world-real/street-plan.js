@@ -31,7 +31,8 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   const { street, mobility } = data;
   const height = Math.round(width * (bounds[3] - bounds[1]) / (bounds[2] - bounds[0]));
   const canvas = makeCanvas(width, height);
-  const ctx = canvas.getContext('2d', { alpha: false });
+  // 다 그린 뒤 픽셀을 꺼내므로 페이지 메모리에 그린다.
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   inMetres(ctx, bounds);
   // Neighbouring records share an edge. Adding their cover leaves no seam between them.
   ctx.globalCompositeOperation = 'lighter';
@@ -68,7 +69,7 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
     ctx.globalCompositeOperation = 'lighter';
   }
   // The mean of four shifted copies. It widens each edge to two and a half texels, so edges stay straight when enlarged.
-  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false });
+  const soft = makeCanvas(width, height), mix = soft.getContext('2d', { alpha: false, willReadFrequently: true });
   for (const [index, [x, z]] of [[-.75, -.75], [.75, -.75], [-.75, .75], [.75, .75]].entries()) {
     mix.globalAlpha = 1 / (index + 1);
     mix.drawImage(canvas, x, z);
@@ -77,19 +78,44 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
   return soft;
 }
 
-/** Each plot takes the colour of the building nearest to it. */
+const plotReaches = [15, 11.5, 8.5, 6, 4, 2.4, 1.2], [r1, r2, r3, r4, r5, r6, r7] = plotReaches.map(reach => reach * reach);
+let plots;
+/** 화소마다 그 땅의 주인인 건물의 밝기를 적는다. 담에서 가장 좁은 폭에 든 건물이 주인이고, 같은 폭에 여럿이면 목록의 뒤에 있는 건물이다.
+ * 폭마다 외곽선을 겹쳐 그으면 조각 하나에 붓질이 14,392번까지 간다. 배열에서 한 번에 셈한다. */
 export function paintPlots(ctx, buildings) {
-  ctx.lineJoin = 'round';
-  for (const reach of [15, 11.5, 8.5, 6, 4, 2.4, 1.2]) {
-    ctx.lineWidth = reach * 2;
-    for (const { id, ring } of buildings) {
-      const level = 20 + hashId('plot' + id) % 190;
-      ctx.strokeStyle = `rgb(${level},${level},${level})`;
-      ctx.beginPath();
-      ring.forEach(([x, z], index) => index ? ctx.lineTo(x, z) : ctx.moveTo(x, z));
-      ctx.stroke();
+  const { width, height } = ctx.canvas, { a, d, e, f } = ctx.getTransform(), size = width * height;
+  let kept = plots;
+  if (kept?.image.width !== width || kept.image.height !== height) {
+    const image = ctx.createImageData(width, height);
+    kept = { image, levels: new Uint32Array(image.data.buffer), bands: new Uint8Array(size) };
+    // 조각의 평면도 크기까지만 남겨 다음 조각에 다시 쓴다.
+    if (size <= 2 ** 20) plots = kept;
+  }
+  const { image, levels, bands } = kept, far = plotReaches[0];
+  levels.fill(0xff000000);
+  bands.fill(0);
+  for (const { id, ring } of buildings) {
+    const level = (0xff000000 | (20 + hashId('plot' + id) % 190) * 0x10101) >>> 0;
+    for (let i = 1; i < ring.length; i++) {
+      const ax = ring[i - 1][0], az = ring[i - 1][1], bx = ring[i][0], bz = ring[i][1];
+      const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz, over = length ? 1 / length : 0;
+      const left = Math.max(0, Math.ceil((Math.min(ax, bx) - far) * a + e - .5)), right = Math.min(width - 1, Math.floor((Math.max(ax, bx) + far) * a + e - .5));
+      const top = Math.max(0, Math.ceil((Math.min(az, bz) - far) * d + f - .5)), bottom = Math.min(height - 1, Math.floor((Math.max(az, bz) + far) * d + f - .5));
+      for (let row = top; row <= bottom; row++) {
+        const z = (row + .5 - f) / d - az;
+        for (let column = left, at = row * width + left; column <= right; column++, at++) {
+          const x = (column + .5 - e) / a - ax;
+          let along = (x * dx + z * dz) * over;
+          along = along < 0 ? 0 : along > 1 ? 1 : along;
+          const px = x - along * dx, pz = z - along * dz, away = px * px + pz * pz;
+          if (away > r1) continue;
+          const band = away > r4 ? away > r2 ? 1 : away > r3 ? 2 : 3 : away > r6 ? away > r5 ? 4 : 5 : away > r7 ? 6 : 7;
+          if (band >= bands[at]) { bands[at] = band; levels[at] = level; }
+        }
+      }
     }
   }
+  ctx.putImageData(image, 0, 0);
 }
 
 /** Streets narrow enough to be a lane between houses. */

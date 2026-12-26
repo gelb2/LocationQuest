@@ -17,11 +17,8 @@ export function commandKeys({ command, hud, sound, archive, hold, dragging, sign
     if (!repeat) captured.delete(code);
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (document.getElementById('battle-navigation')?.open || document.getElementById('map-sound')?.open) return;
-    // 고르기를 기다리는 결산 판은 멈춤 메뉴를 열지 않고 Esc 로도 닫히지 않는다.
-    if (document.getElementById('battle-debrief')?.hasAttribute('data-modal')) {
-      if (code === 'Escape') event.preventDefault();
-      return;
-    }
+    // 멈춤 화면 위에 뜬 결산 판은 제 단추와 Esc 를 스스로 받는다.
+    if (document.getElementById('battle-debrief')?.hasAttribute('data-modal')) return;
     if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return;
     if (code === 'KeyH' && !command.stage && !nativeTab() && !event.target.closest?.('input,textarea,select,[contenteditable]')) {
       event.preventDefault();
@@ -40,7 +37,7 @@ export function commandKeys({ command, hud, sound, archive, hold, dragging, sign
       return;
     }
     if (code === 'Tab') {
-      if (!command.stage && (nativeTab() || event.shiftKey || event.target.id === 'mode-switch')) return;
+      if (!command.stage && (nativeTab() || event.shiftKey)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!repeat && !dragging()) {

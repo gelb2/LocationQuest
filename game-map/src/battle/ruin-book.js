@@ -1,7 +1,6 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 무너진 건물의 기록. 조각이 닫혀도 남아서, 다시 열리면 그 건물을 짓지 않고 같은 잔해를 놓는다.
 import { field } from '../../../game-mode/src/field/hook.js';
-import { veilSkyline } from '../world-real/building-details.js';
 import { hooks } from './hooks.js';
 import { erase, isShell } from './ruin-merged.js';
 
@@ -26,7 +25,6 @@ export function ruinBook(props, rubble) {
       erase(tile, item.id, mesh => !isShell(mesh), b.saved);
       if (!b.bare) strip(b);
       if (b.special) tile.planting?.fell((px, pz) => field.gap(b, px + tile.offset[0], pz + tile.offset[1]) < .2); // 옥상 정원의 나무
-      veilSkyline(tile.skyline, item.id, true);
       tile.replaced.add(item.id);
       tile.special = undefined;
       if (!hooks.fallen.has(tile.id)) hooks.fallen.set(tile.id, new Set());
@@ -36,7 +34,6 @@ export function ruinBook(props, rubble) {
     },
     /** 되돌린 건물을 지도가 다시 짓게 한다. 무너지며 적은 것만 뺀다. 모형이 선 자리의 표시를 지우면 다음에 맞을 때 보통 건물이 선다. */
     erase(b) {
-      veilSkyline(b.tile.skyline, b.id, false);
       if (hooks.fallen.get(b.tile.id)?.delete(b.item.id)) b.tile.replaced.delete(b.item.id);
       b.tile.special = undefined;
     },

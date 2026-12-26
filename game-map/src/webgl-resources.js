@@ -37,6 +37,11 @@ export function letLostGo(canvas, lost) {
   return canvas;
 }
 
+/** 화면을 다 채우는 불투명한 캔버스의 연결. three.js는 alpha: false로 불러도 투명한 캔버스를 연다.
+ * 투명하면 브라우저가 매 장 페이지 바탕을 깔고 그 위에 캔버스를 화면 크기만큼 섞는다. 열지 못하면 null이고 three.js가 스스로 연다. */
+export const solidContext = (canvas, powerPreference) =>
+  canvas.getContext('webgl2', { alpha: false, depth: false, stencil: false, antialias: false, powerPreference });
+
 export function sceneLifetime() {
   const disposers = [];
   let closed = false;
@@ -121,6 +126,8 @@ function dropPicture(texture) {
   if (image.data) {
     mapBuffers.recycle(image.data);
     image.data = null;
+    // 줄인 그림도 같은 배열을 나눠 본다.
+    if (texture.mipmaps?.length) texture.mipmaps = [];
   }
   // A compressed texture's bytes are in its mipmaps.
   else if (texture.isCompressedTexture && texture.mipmaps?.length) texture.mipmaps = [];
@@ -169,7 +176,7 @@ export function keepOnGpuOnly(root, arrays) {
       geometry.boundingSphere ?? geometry.computeBoundingSphere();
       for (const attribute of [...Object.values(geometry.attributes), geometry.index]) {
         // 전투를 켠 지도는 건물·다리마다 구간을 남긴 메쉬의 좌표를 들고 있다가, 무너진 것의 좌표만 고쳐 보낸다.
-        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
+        if (geometry.userData.whole || (geometry.userData.owners || geometry.userData.kept || geometry.userData.track) && attribute === geometry.attributes.position) { arrays?.keep(geometry, attribute); continue; }
         if (attribute && !attribute.isInstancedBufferAttribute && !attribute.isInterleavedBufferAttribute && attribute.onUploadCallback !== dropArray) attribute.onUpload(dropArray);
       }
     }

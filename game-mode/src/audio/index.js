@@ -4,6 +4,7 @@
 import { HeavyTankAudio } from './synth.js';
 import { SoundLibrary } from './library.js';
 import { mix, mixChanges, setMute, setVolume, soundLevel } from './mix.js';
+import { deviceChanges, reviveAudio, watchAudioClock } from './context.js';
 
 // 다른 무기의 소리는 원본 압축기를 거치며 두 배 넘게 커진다. 귀에 잘 들리는 250Hz 위에서 주포가 가장 크게 들리도록 압축기 뒤에서 낮춘다. 음악이 나와도 같다.
 const OTHERS = 0.18;
@@ -11,6 +12,8 @@ const OTHERS = 0.18;
 const MAIN_GUN = .87, SMALL_BLAST = .5;
 // 호위전차의 포성과 착탄음은 우리 주포에 이 값을 곱한 크기다. 압축기를 거치던 때와 250Hz 위에서 같은 크기로 들린다.
 const ESCORT_GUN = .29, ESCORT_BLAST = .43;
+// 호위전차 네 대의 포성은 우리 주포의 열두 자리를 따르지 않고 동시에 세 개까지 난다.
+const ESCORT_GUN_VOICES = 3;
 // 잔해로 여는 부포의 발사음과 공중폭발음. 압축기를 거치면 파일의 크기를 올려도 커지지 않아, 호위전차의 포성처럼 이 값만 곱해 주포와 같은 길로 낸다(2026-12-25 사용자 신고: 새 무기의 소리가 안 나거나 매우 작다). 250Hz 위에서 원래 부포만 하고 주포보다 3dB 이상 작은 값이다(npm run check:blast).
 const ADDED = { LosatShot: .74, Mortar120Shot: .7, MlrsShot: .57, AirburstMlrs: .8, Autocannon30Shot: .53, Flak20Shot: .56, FlakBurst: .52 };
 // 자리를 넘기는 총소리는 호위전차의 것이다. 우리 총과 따로 세고, 자리가 모자라면 우리 총보다 먼저 줄인다.
@@ -116,10 +119,7 @@ class GameAudio extends HeavyTankAudio {
       this._cancelTimers();
       this._stopEffects();
       this.ctx?.suspend?.();
-    } else if (this.ctx) {
-      this.ctx.resume?.();
-      if (this.ctx.state !== 'running') listenForUnlock();
-    }
+    } else this.ctx?.resume?.()?.catch?.(() => { /* 다음 사용자 동작에서 다시 한다. */ });
   }
 
   fadeMode(on, seconds) {
@@ -161,17 +161,38 @@ class GameAudio extends HeavyTankAudio {
       this.musicBus = this.ctx.createGain();
       this.musicBus.connect(this.ctx.destination);
       // 통화 등으로 화면이 보이는 동안에도 오디오 시계가 멈출 수 있다.
-      this.ctx.addEventListener?.('statechange', () => {
-        if (this._hidden || this.ctx.state === 'running') return;
+      const ctx = this.ctx;
+      ctx.addEventListener?.('statechange', () => {
+        if (this.ctx !== ctx || this._hidden || ctx.state === 'running') return;
         this._cancelTimers();
         this._stopEffects();
-        if (this.ctx.state !== 'closed') listenForUnlock();
       });
       this._applyMix();
       // 소리 파일은 첫 클릭을 기다리지 않고 로딩 중에 푼다. 늦으면 첫 몇 초 동안 원본 합성음이 대신 난다.
       this.lib.decodeAll();
       if (this._hidden) this.ctx.suspend?.();
     }
+  }
+  /** 장치를 새로 만든 뒤 부른다. 풀어 둔 소리와 음량 설정, 켜 둔 곡을 새 장치에 그대로 잇는다. */
+  moveDevice() {
+    if (!this.ctx) return;
+    const synthSong = this.bgmOn, fileSong = Boolean(this.fileBgm || this._bgmPending);
+    this._cancelTimers();
+    if (synthSong) super.toggleLoFiBGM();
+    this.fileBgm?.stop(0);
+    this.fileBgm = this._bgmPending = null;
+    this._stopEffects();
+    this.lib.dropSources();
+    this.ctx = this.musicBus = this.bgmGain = null;
+    this.init();
+    // 새 출력은 서서히 옮기지 않고 끊기기 전의 값에서 시작한다.
+    const on = this.modeGain === 0 ? 0 : 1, now = this.ctx.currentTime;
+    for (const [{ gain }, level] of [[this.master, 0.94 * soundLevel('sfx')], [this.outlet, on * OTHERS], [this.mainGunOutlet, on * this._mainGunLevel]]) {
+      gain.cancelScheduledValues(0);
+      gain.setValueAtTime(level, now);
+    }
+    if (synthSong) super.toggleLoFiBGM();
+    if (fileSong) this.toggleLoFiBGM('new');
   }
   _applyMix() {
     if (!this.ctx) return;
@@ -189,22 +210,23 @@ class GameAudio extends HeavyTankAudio {
   /** 듣는 카메라. 위치와 좌우를 소리 파일의 거리·방향 계산에 쓴다. */
   attach(camera) { this.lib.listener = camera; }
 
-  /** 첫 터치·키·클릭에서 부른다(iOS 는 사용자 동작 안에서만 소리를 켠다). */
+  /** 터치·키·클릭마다 부른다(iOS 는 사용자 동작 안에서만 소리를 켠다). 멈춘 장치도 여기서 되살린다. */
   unlock() {
     if (!this.musicBus) this.init();
-    if (!this._hidden && (this.ctx?.state === 'suspended' || this.ctx?.state === 'interrupted')) this.ctx.resume();
+    if (!this._hidden) reviveAudio(this.ctx);
     this.lib.decodeAll();
   }
 
   _file(name, opts) {
     if (!this.ctx && this._effectsActive) this.init();
+    watchAudioClock();
     // 장치가 멈춘 동안에는 해독한 파일도 대체 합성음도 예약하지 않는다.
     return !this._canPlay || (!this._forceSynth && this.lib.play(name, opts));
   }
 
   playCannonBlast(i = 0, at) { if (!this._file('CannonBlast', { at, bus: this.mainGun })) super.playCannonBlast(i); }
   /** 호위전차의 포성과 착탄음. 우리 전차 주포처럼 파일의 소리에 크기만 곱하고 동시 재생 수를 따로 센다. */
-  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon', gain: ESCORT_GUN, bus: this.mainGun }); }
+  playEscortCannon(at) { this._file('CannonBlast', { at, as: 'EscortCannon', voices: ESCORT_GUN_VOICES, gain: ESCORT_GUN, bus: this.mainGun }); }
   playEscortImpact(at) { this._file('ImpactExplosion_strong', { at, as: 'EscortImpact', gain: ESCORT_BLAST, bus: this.mainGun }); }
   playShellWhoosh(delaySec = 0.08, at) { if (!this._file('ShellWhoosh', { at, delay: delaySec })) super.playShellWhoosh(delaySec); }
   playImpactExplosion(intensity = 1.0, at) {
@@ -334,6 +356,7 @@ class GameAudio extends HeavyTankAudio {
     this._stopSynthDrive();
   }
   updateDriveAudio(vL, vR, isPivot) {
+    watchAudioClock();
     if (!this._canPlay) return;
     if (this._driveRequested && !this.fileDrive && !this.driveNodes) this.ensureDriveAudio();
     const drive = this.fileDrive;
@@ -454,16 +477,9 @@ export const audio = new GameAudio();
 mixChanges.addEventListener('change', () => audio._applyMix());
 audio.lib.loadManifest();
 
-// 소리 켜기: 첫 사용자 동작에서 오디오 컨텍스트를 만들고 풀어 둔다. 탭이 숨었다 돌아오면(iOS 포함) 다시 켠다.
-const unlockEvents = ['pointerdown', 'touchend', 'keydown', 'click'];
-const unlockOnce = () => {
-  audio.unlock();
-  if (audio.ctx && audio.ctx.state === 'running') for (const type of unlockEvents) window.removeEventListener(type, unlockOnce, true);
-};
-function listenForUnlock() {
-  for (const type of unlockEvents) window.addEventListener(type, unlockOnce, true);
-}
-listenForUnlock();
+// 소리 켜기: 첫 사용자 동작에서 오디오 컨텍스트를 만들고 풀어 둔다. 그 뒤의 동작은 멈춘 장치를 되살린다.
+deviceChanges.addEventListener('replaced', () => audio.moveDevice());
+for (const type of ['pointerdown', 'touchend', 'keydown', 'click']) window.addEventListener(type, () => audio.unlock(), true);
 document.addEventListener('visibilitychange', () => audio.visibility(document.hidden));
 window.addEventListener('pagehide', () => audio.visibility(true));
 window.addEventListener('pageshow', () => audio.visibility(document.hidden));

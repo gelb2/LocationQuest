@@ -17,6 +17,7 @@ import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
 import { assembleJamsil, jamsilKind, jamsilPlan } from './jamsil-landmarks.js';
+import { assembleStadium, stadiumKind, stadiumPlan } from './stadiums.js';
 import { assembleLotte, lotteKind, lottePlan } from './lotte-tower.js';
 import { namsanBuildings } from './namsan-buildings.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
@@ -29,7 +30,7 @@ import { jongnoBuildingSteps, drawJongnoFixture, jongnoBuildingKind, jongnoFigur
 // Landmarks of Seoul's regions that have a model of their own: where they stand comes from geodata/cities/seoul/landmarks.json
 // (OpenStreetMap and published coordinates). See TERRAIN-DATA-CANON for sources and display sizes.
 const summitKinds = ['팔각정', '봉수대', '케이블카'];
-export const kinds = [...summitKinds, '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', civicKind, '묘소', '디디피', hongdaeGateKind, hongdaeFixtureKind, bongeunsaKind, samseongKind, lotteKind, jamsilKind];
+export const kinds = [...summitKinds, '동상', '성당', '조형물', '구역사', '비석', '시장문', '거리입구', civicKind, '묘소', '디디피', hongdaeGateKind, hongdaeFixtureKind, bongeunsaKind, samseongKind, lotteKind, jamsilKind, stadiumKind];
 const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], bronze = '#5c4a32', dull = { rough: .9 };
 // 남산 케이블카, OpenStreetMap way 61855801 (aerialway=cable_car): its lower and upper stations.
 const cable = [[126.9840462, 37.5565905], [126.9872924, 37.5523732]];
@@ -94,6 +95,7 @@ export function seoulPlans(data, ground) {
     const plan = { kind, name, thing, point: [x, z], floor: ground(x, z) };
     if (kind === lotteKind) return lottePlan(plan, data.structures.buildings, data.manifest);
     if (kind === jamsilKind) return jamsilPlan(plan, data.structures.buildings, local, ground, data.mobility.bridges.find(item => item.name === thing)?.deckY);
+    if (kind === stadiumKind) return stadiumPlan(plan, data.structures.buildings);
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
       return temple && { ...temple, shells: bongeunsaShells(temple, data.structures.buildings) };
@@ -146,7 +148,7 @@ export function standsIn(plans, buildings) {
   });
 }
 /** 동상·기념비는 건물이 아니고, 삼성거리의 공사장 자리 기록은 지금 선 건물이 없다. */
-const buildingModels = new Set(['성당', '구역사', '팔각정', '봉수대', '케이블카', bongeunsaKind, jamsilKind]);
+const buildingModels = new Set(['성당', '구역사', '팔각정', '봉수대', '케이블카', bongeunsaKind, jamsilKind, stadiumKind]);
 /** 모형에 마당·케이블이 함께 있어 건물 윤곽 안의 것만 무너뜨리는 명소. */
 const widerModels = new Set(['팔각정', '케이블카']);
 
@@ -349,6 +351,7 @@ export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
     else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
     else if (kind === lotteKind) assembleLotte(group, plan, ground, material);
     else if (kind === jamsilKind) assembleJamsil(group, plan, material);
+    else if (kind === stadiumKind) assembleStadium(group, plan, material);
     else continue;
     // 인스턴스로 선 전각·경기장도 선 자리의 기록과 처음 놓은 자리를 적는다.
     if (plan.stands) for (const mesh of group.children.slice(first)) if (mesh.isInstancedMesh) {

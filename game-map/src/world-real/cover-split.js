@@ -106,9 +106,11 @@ export function coverSplit(region, looking, sender) {
     const { center: { x, y, z }, radius: r } = ball.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
     return region.touches(x - r, y - r, z - r, x + r, y + r, z + r);
   }
+  /** 장면에서 뗀 메시의 도형은 이미 버렸을 때가 있다. 다시 그리면 비운 배열을 올리다 화면이 멈춘다. */
   function seen(mesh) {
-    for (let at = mesh; at; at = at.parent) if (!at.visible) return false;
-    return true;
+    let at = mesh;
+    for (; at.visible && at.parent; at = at.parent);
+    return at.visible && at.isScene === true;
   }
   /** 빈 도형에 건물 재질을 남기면 장면 전체를 엮을 때 법선이 없는 셰이더를 만들다 멈춘다. */
   function restore() {

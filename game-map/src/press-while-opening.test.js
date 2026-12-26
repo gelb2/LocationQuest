@@ -28,7 +28,7 @@ function page(t, { apart, battle = false, slow = false, dim = false } = {}) {
       shown: (candidate, { next }) => calls.push(next + ' 보임'), returned: none, failed: (next, failure) => calls.push('실패 화면'), ended: () => modes.visits.resume(),
       // 지도 열기를 일부러 늦춘다. 문을 열어야 다음으로 간다.
       make: async (module, mount, { next }) => { await new Promise((open, fail) => gates.push({ next, open, fail })); return { name: next, tiled: next === '3d', view: none, light: none, looking: () => [0, 0], suspend: none, snapshot: none, destroy: none,
-        mode: next === '3d' ? { battleReady: true, setBattle: on => calls.push(on ? '전투' : '탐색'), beginBattle: none, stageExplore: async () => {}, mix: none, abortSortie: none } : undefined }; } } });
+        mode: next === '3d' ? { battleReady: true, setBattle: on => calls.push(on ? '전투' : '탐색'), beginBattle: none, stageExplore: async () => {}, mix: none } : undefined }; } } });
   let depart;
   const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, index: async () => ({}), placeOf: () => [37, 127], release: none,
     choose: async ({ cancelled }) => { calls.push('작전 창'); const chosen = await new Promise(done => { depart = done; }); return cancelled() ? undefined : chosen; } };
@@ -37,7 +37,7 @@ function page(t, { apart, battle = false, slow = false, dim = false } = {}) {
   const raised = []; let raise, fading, retry;
   const field = { guard: {}, broken: false, broke() { this.broken = true; calls.push('전투 준비 실패'); }, over: none, drop: none, raise: async (mode, { operation }) => { raised.push(operation); if (slow) await new Promise((done, fail) => { raise = error => error ? fail(error) : done(); }); } };
   const button = { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } };
-  modes = modeChanger({ battle, map, plan, field, fade: async (shot, night, mix, swap) => { for (const step of swap()) void step; if (dim) await new Promise(done => { fading = done; }); }, apart, day: {}, host, cover, button, address: () => '?', page: { leaving: none, prefetch: none, say: text => calls.push(text), stopped: (text, again) => { calls.push(text); retry = again; }, controls: none, aside: none, fold: none, rename: none } });
+  modes = modeChanger({ battle, map, plan, field, fade: async (shot, night, mix, swap) => { for (const step of swap()) void step; if (dim) await new Promise(done => { fading = done; }); }, apart, day: {}, host, cover, button, address: () => '?', page: { leaving: none, prefetch: none, say: text => calls.push(text), stopped: (text, again) => { calls.push(text); retry = again; }, controls: none, aside: none, fold: none } });
   return { calls, covers, map, modes, raised, host, raise: error => raise(error), fading: () => fading(), retry: () => retry(), depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
 }
 
@@ -144,7 +144,7 @@ for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기',
     map.choose('3d');
     (await gate('3d')).open(); await settle();
     host.dataset.mode = '3d';
-    modes.press(true); await settle();
+    modes.leave('explore'); await settle();
     assert.deepEqual([modes.switching, modes.battle], [true, false]);
     for (const press of presses) press === '투입' ? modes.press(true) : modes.visits.visit(new URLSearchParams('city=seoul&view=3d'));
     await settle();
@@ -179,11 +179,11 @@ test('2D 지도를 여는 중에 뒤로 가서 전투 주소를 고르면, 다 �
   assert.deepEqual([raised.length, modes.battle, map.mode], [1, true, '3d']);
 });
 
-test('전투 주소를 여는 중에 누른 도시 탐색도 다 열린 뒤 따른다', async t => {
+test('전투 주소를 여는 중에 고른 나가기도 다 열린 뒤 따른다', async t => {
   const { map, modes, gate } = page(t, { apart: false, battle: true });
   map.choose('3d');
   const opening = await gate('3d');
-  modes.press(true); await settle();
+  modes.leave('explore'); await settle();
   opening.open(); await settle();
   assert.equal(modes.battle, false);
 });

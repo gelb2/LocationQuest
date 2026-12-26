@@ -1,5 +1,6 @@
 // 정본: [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길)
 // node verification/check-entry-effects.mjs <로컬 Cloudflare 주소> <기록 폴더>
+/* global __battle, top */
 import { strict as assert } from 'node:assert';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

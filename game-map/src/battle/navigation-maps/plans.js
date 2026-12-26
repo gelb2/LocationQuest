@@ -16,10 +16,10 @@ export function planChoices(plans, before, pick) {
   }
   return {
     press(chosen) { for (const { plan, select } of planButtons) select.setAttribute('aria-pressed', String(chosen === plan.id)); },
-    measure(nav, remaining, isOpen) {
+    measure(nav, departing, isOpen) {
       const wanted = ++planRequest;
       for (const { plan, stats } of planButtons) {
-        const pending = remaining(plan.stops, plan.id);
+        const pending = departing(plan.stops);
         stats.textContent = stopCount(pending.length);
         nav.preview(pending, (_, length) => {
           if (wanted !== planRequest || !isOpen()) return;

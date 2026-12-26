@@ -23,7 +23,9 @@ const { battleStorage } = await import('./shared/storage.js');
 const { createFord, fordDepth, fordHeight, fordHold, fordPace, fordSpeed, trackSeats } = await import('./battle/ford.js');
 const { hanRiver } = await import('./mapped/water-level.js');
 const { packNetwork } = await import('./battle/road-net.js');
-const { roadSpawns } = await import('./battle/road-spawn.js');
+const { roadDeck, roadSpawns } = await import('./battle/road-spawn.js');
+const { linksUnder } = await import('./battle/deck-under.js');
+const { deckReach, supportedHeight } = await import('./battle/bridge-route.js');
 done();
 const { field, late, tankRoot, enemies, projectiles, steeringPolicy, camera } = game;
 const dt = 1 / 60, seats = ['agl', 'kashtan', 'cram', 'hmg'];
@@ -64,7 +66,7 @@ function battle(t, { drop = true, seed = 7, river } = {}) {
   field.queue.clear();
   Object.assign(field, { ready: true, id: 'map', seed: 7, seeded: false, clock: 1, tick: 1, tiles: new Map([[0, tile]]), separate: [], records: battleStorage({ getItem: () => null, setItem() { field.writes++; }, removeItem() { field.writes++; } }), writes: 0, ford: createFord(),
     blame: undefined, spoofing: undefined, shooter: undefined, squad: undefined, obstacle: undefined, networks: undefined, roadsTurn: 0, targetLock: { suppressed: () => false, select: () => null, reset() {} }, navigation: { stops: [], paths: [], step() {} },
-    driven: () => true, travelYaw: () => 0, tankSpeed: () => fordPace(field.ford), helm: () => ({ throttle: 0, steer: 0 }), limitTank: quiet, placeCamera: quiet, kick: () => ({ side: 0, up: 0 }), fordHeight: (land, dt) => fordHeight(field, field.ford, tankRoot.position, land, dt), fordSupport: (pitch, roll) => fordHold(field, field.ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll), tankFalls: () => false, supportedHeight: (d, x, z, s) => s,
+    driven: () => true, travelYaw: () => 0, tankSpeed: () => fordPace(field.ford), helm: () => ({ throttle: 0, steer: 0 }), deckReach: (p, deckY, free) => deckReach(field, p, deckY, free), limitTank: quiet, placeCamera: quiet, kick: () => ({ side: 0, up: 0 }), fordHeight: (land, dt) => fordHeight(field, field.ford, tankRoot.position, land, dt), fordSupport: (pitch, roll) => fordHold(field, field.ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll), tankFalls: () => false, supportedHeight,
     shade: quiet, puff: quiet, grain: quiet, crack: quiet, shock: quiet, blast: quiet, spit: quiet, muzzle: quiet, strike: quiet, knock: quiet, fireShake: quiet, rockUnit, part: quiet, setLean: quiet, turned: b => [b.x, b.z], gunShot: () => { field.filmed++; }, filmed: 0, beforeDamage: quiet, beforeCollapse(b) { b.state = 'ruined'; field.onCollapse(b); return true; }, outward: () => undefined, wreckDust: quiet, floorDust: quiet, ram: quiet });
   tankRoot.position.set(0, 0, 0); tankRoot.rotation.set(0, 0, 0); tankRoot.userData = {};
   steeringPolicy.reset(); late.steeringPolicy = steeringPolicy;
@@ -431,6 +433,38 @@ test('우리 전차가 비탈을 타고 고가로 오르면 밑에 있던 기체
   assert.equal(gathered(units), 4, told(units));
 });
 
+test('끊긴 고가에서 옮겨 온 기체는 1m 밑에 겹친 상판으로 가라앉지 않고 우리 전차가 선 상판에 선다', t => {
+  const { escort, deploy } = battle(t);
+  late.enemyFireEnabled = false;
+  for (let z = -60; z < 400; z += 20) { deck(0, z, z + 20, 12); deck(0, z, z + 20, 13); }
+  deck(-90, -10, 30, 12);
+  park(0, 13, 0);
+  deploy();
+  const [unit] = escort.units;
+  for (const each of escort.units) if (each !== unit) escort.struck(each, 'enemyShell'), each.root.position.set(0, 13, -20);
+  put([unit], [[-90, 12, 10]]);
+  const look = () => { const p = tankRoot.position; camera.position.set(p.x, 53, p.z - 50); camera.lookAt(p); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); };
+  let moved = false, least = Infinity;
+  run(60, () => {
+    if (tankRoot.position.z < 330) tankRoot.position.z += 9 * dt;
+    look();
+    if (Math.abs(unit.root.position.x) < 20) { moved = true; least = Math.min(least, unit.root.position.y); }
+  });
+  assert.ok(moved, told([unit]));
+  assert.ok(least > 12.9, '옮긴 뒤 가장 낮은 높이 ' + least);
+});
+test('화면을 다시 열 때 서는 기체는 전에 밟던 상판의 높이를 잊는다', t => {
+  const { escort, deploy } = battle(t);
+  deploy();
+  const [unit] = escort.units;
+  deck(unit.root.position.x, unit.root.position.z - 20, unit.root.position.z + 20, 12);
+  unit.root.position.y = 12;
+  run(.1);
+  assert.equal(unit.deckY, 12);
+  escort.clear();
+  deploy();
+  assert.ok(Number.isNaN(escort.units[0].deckY), String(escort.units[0].deckY));
+});
 test('2m 간격으로 겹친 고가의 위층에서도 한 층씩 내려와 모인다', t => {
   const { escort, deploy } = battle(t), { units } = escort;
   late.enemyFireEnabled = false;
@@ -966,4 +1000,19 @@ for (const kind of ['heavy', 'light', 'air']) test(`쏠 차례가 아닌 ${kind}
   turn = true;
   run(12);
   assert.ok(shots.some(s => s.enemy), '차례가 오면 쏜다');
+});
+
+// 정본: [웨이브](../../design/BATTLE-CANON.md#웨이브). 한강 다리 위에서도 적이 나온다.
+test('다리 위의 등장 자리는 게임이 세운 상판의 높이와 맞아 버려지지 않는다', t => {
+  battle(t);
+  const deck = { ring: [[-90, 94], [90, 94], [90, 106], [-90, 106], [-90, 94]], deckY: 14, widthM: 12, holes: [] }, nodes = [[-90, 100], [90, 100], [0, 60], [0, 140]], links = [0, 1, 180, 2, 3, 80];
+  const span = span => Object.assign(span, { isDeck: true, deckY: deck.deckY, depth: 1, baseY: deck.deckY - 1 });
+  span(building(0, 100, 180, 12, 1));
+  const above = new Float64Array(2).fill(NaN);
+  // 물은 상판 밑의 가운데만 흐른다. 상판 밑을 지나는 길의 자리는 땅이다.
+  linksUnder(nodes, links, [deck], (x, z) => Math.abs(x) > 20 && Math.abs(x) < 80, above);
+  const { spots } = roadSpawns(nodes, links, above), heights = [], ground = [];
+  for (let s = 0; s < spots.length; s += 5) if (Number.isNaN(spots[s + 2])) ground.push(spots[s]); else heights.push(roadDeck(field, spots[s], spots[s + 1], spots[s + 2]));
+  assert.ok(heights.length > 10 && heights.every(y => y === 14), heights.join());
+  assert.ok(ground.length > 4, '다리 밑의 길은 땅에 남는다');
 });

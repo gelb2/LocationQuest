@@ -7,12 +7,12 @@ body[data-battle] {
 .battle-icon, .pad-ring { display: block; flex: none; fill: none; stroke: currentColor; stroke-linejoin: round; pointer-events: none; }
 .battle-icon { width: 27px; height: 27px; stroke-width: 1.6; stroke-linecap: round; }
 /* 데스크톱의 단추는 글자와 단축키로 보인다. */
-body:not([data-device=phone], [data-input=touch]) :is(#battle-hud, #mode-switch) .battle-icon { display: none; }
+body:not([data-device=phone], [data-input=touch]) #battle-hud .battle-icon { display: none; }
 
 /* 네모 칸 */
 body[data-battle] :is(.command-cell, .command-sound, .command-foot button, .command-weapons button),
 body[data-battle] #battle-breach button, body[data-battle] .stage > .music-key,
-body[data-battle]:is([data-device=phone], [data-input=touch]) :is(#battle-pause, #mode-switch) {
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause {
   border: 1px solid var(--key-edge); border-radius: var(--key-round); background: var(--key-plate); color: var(--key-ink);
   text-shadow: none; transition: none; pointer-events: auto; touch-action: manipulation; cursor: pointer;
 }
@@ -21,7 +21,7 @@ body[data-battle] #battle-hud .command-sound { color: var(--key-ink); }
 @media (hover: hover) {
   body[data-battle] :is(.command-cell, .command-sound, .command-foot button, .command-weapons button, .stage > .music-key):hover, body[data-battle] #battle-breach button:not(.active, .target-ready):hover { border-color: var(--key-ink); }
 }
-body[data-battle] :is(#battle-hud button, .stage > .music-key, #mode-switch):focus-visible { outline: 2px solid var(--key-on); outline-offset: 2px; }
+body[data-battle] :is(#battle-hud button, .stage > .music-key):focus-visible { outline: 2px solid var(--key-on); outline-offset: 2px; }
 /* 켬: 고른 칸, 재생 중인 음악, 멈춤 중 */
 body[data-battle] #battle-hud :is(.command-cell, .command-weapons button, .command-foot button):is(.active, [aria-pressed=true]),
 body[data-battle] .stage > .music-key[data-playing=true],
@@ -46,15 +46,13 @@ body[data-battle] #battle-breach button[aria-pressed=true] { background: var(--k
 body[data-battle] #battle-hud :is(.command-cell, .command-sound, .command-foot button, .command-weapons button):active,
 body[data-battle] #battle-breach button:not([aria-disabled=true]):active,
 body[data-battle] .stage > .music-key:active,
-body[data-battle]:is([data-device=phone], [data-input=touch]) :is(#battle-pause, #mode-switch):active,
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause:active,
 body[data-battle] #fire-pad .tbtn:is(.down, :active) { border-color: var(--key-hot); background: var(--key-hot); color: var(--key-down-ink); }
 
 /* 손가락 화면: 글자 자리에 그림이 선다. */
 body[data-battle]:is([data-device=phone], [data-input=touch]) {
-  :is(#battle-pause, #battle-breach .breach-tool) > b, #mode-switch > span, .command-cell svg:not(.battle-icon),
+  :is(#battle-pause, #battle-breach .breach-tool) > b, .command-cell svg:not(.battle-icon),
   #battle-pause:not([data-stopped]) .halt-go, #battle-pause[data-stopped] .halt-stop { display: none; }
-  #mode-switch .battle-icon { display: block; margin: auto; }
-  #mode-switch { width: 52px; padding: 0; }
   .command-sound:not([hidden]) { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   .command-armory:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
   .command-weapons .battle-icon + span { margin-right: auto; }
@@ -106,7 +104,7 @@ body[data-battle] #timeline { --t-ink: var(--key-ink); --t-face: var(--key-plate
 @container (width >= 600px) and (height >= 600px) {
   body[data-battle][data-input=touch] {
     #battle-command { --command-x: calc(clamp(105px, 15cqw, 250px) + 12px); }
-    :is(#battle-pause, .music-key, #mode-switch, .command-cell, .command-armory, .command-weapons, #battle-breach) .battle-icon { width: 28px; height: 28px; stroke-width: 1.6; }
+    :is(#battle-pause, .music-key, .command-cell, .command-armory, .command-weapons, #battle-breach) .battle-icon { width: 28px; height: 28px; stroke-width: 1.6; }
     .command-sound .battle-icon { width: 24px; height: 24px; }
     .breach-keys button:not([hidden]) { grid-auto-flow: column; align-items: center; gap: 6px; }
     #battle-breach small { font-size: 12px; line-height: 12px; }

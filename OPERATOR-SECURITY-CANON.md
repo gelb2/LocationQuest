@@ -276,6 +276,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 - 저장할 때마다 판본, 담당자, 시각을 남기고 지우지 않는다. 화면을 연 뒤 다른 사람이 먼저 저장했으면 `409 COURSE_CHANGED`로 거절한다. 화면은 최근 20개 판본을 보이고, 불러와 저장하면 새 판본이 된다.
 - 판본과 사진 저장소의 `map-course/argos.json`, `map-course/tours.json`을 함께 바꾼다. 파일을 바꾸지 못하면 판본도 남기지 않는다.
+- 게임모드 코스 화면은 출발지나 길을 고칠 때마다 세 길의 거리를 보인다. 게임의 작전 지도가 그 출발지에서 재는 거리와 같다. 짧은 길이 중간 길보다 길거나 중간 길이 긴 길보다 길면 그 길 칸과 저장 단추 옆에서 알리고 저장은 막지 않는다. [거리 계산](src/shared/argos-course/lengths.mjs) · [구간 거리표 만들기](game-map/tools/battle-argos-legs.mjs)
 - 게임이 읽는 `/api/map/argos-course`와 `/api/map/tours`는 로그인과 DB 조회 없이 그 파일을 주고 60초 동안 캐시한다. 담당자와 시각은 담지 않는다. 장소의 순서를 바꾼 관광코스에는 그 순서로 걷는 길을 함께 싣는다. [길 붙이기](src/shared/seoul-tours/route.mjs)
 - 게임은 로딩에서 한 번 받는다. 3초 안에 받지 못하거나 값이 틀리면 코드의 값을 쓴다. 투입한 뒤에는 받지 않는다. 저장한 뒤 새로 생긴 항목은 코드의 값으로 채우고 없어진 항목은 버린다. [게임모드 값](src/shared/argos-course/contract.mjs) · [관광코스 값](src/shared/seoul-tours/contract.mjs)
 

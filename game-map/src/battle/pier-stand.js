@@ -35,11 +35,11 @@ function inRoad(tile, record, x, z) {
 }
 
 export function standingPiers() {
-  const posts = groundGrid(), held = [], felled = new Map(), zero = new Vector3(), pierMatrix = new Matrix4();
+  const posts = groundGrid(), held = [], felled = new Map(), worn = new Map(), zero = new Vector3(), pierMatrix = new Matrix4();
   /** 기둥 머리가 받치는 칸들. 칸 경계에 선 기둥은 양쪽 두 칸을 받친다. 겹쳐 지나가는 다른 층의 상판은 뺀다. */
   function heldBy(pier) {
     held.length = 0;
-    for (const c of pier.columns) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
+    for (const c of pier.heads) for (const b of field.cellOf(c.x, c.z)) if (b.isDeck && !held.includes(b) && gap(b, c.x, c.z) < c.r && Math.abs(soffit(b, c.x, c.z) - c.top) < underDeck) held.push(b);
     return held;
   }
   /** 처음 닿을 때 땅의 높이를 재고 버티는 시간을 정한다. 기준은 건물과 같은 부피: 받치는 칸의 바닥 면적 × 상판 높이. 한강 다리의 기둥은 밀리지 않는다. */
@@ -74,6 +74,10 @@ export function standingPiers() {
         posts.place(c);
         return c;
       });
+      // 차도를 넘어 선 두 기둥은 상판 밖에 있어 상판 가운데에서 받치는 칸을 찾는다.
+      pier.heads = record.under ? [{ x: record.under[0] + ox, z: record.under[1] + oz, r: record.r, top: record.top }] : pier.columns;
+      worn.get(key)?.forEach((pushed, i) => { if (pier.columns[i]) pier.columns[i].pushed = pushed; });
+      worn.delete(key);
       piers.push(pier);
     }
     for (const pier of piers) if (felled.has(pier.key)) erase(pier, group);
@@ -113,10 +117,14 @@ export function standingPiers() {
     join, stands, near: posts.near,
     /** 조각을 떠날 때 그 조각의 기둥을 치운다. */
     leave(tile) {
-      for (const pier of tile.piers ?? []) pier.columns.forEach(posts.unplace);
+      for (const pier of tile.piers ?? []) {
+        pier.columns.forEach(posts.unplace);
+        // 밀다 만 기둥은 건물처럼 버틴 시간이 준 채로 있다.
+        if (!felled.has(pier.key) && pier.columns.some(c => c.pushed)) worn.set(pier.key, pier.columns.map(c => c.pushed));
+      }
       tile.piers = tile.roadsAt = tile.wetAt = undefined;
     },
-    /** 무너진 기둥을 잊고, 기둥이 무너졌던 조각의 번호를 돌려준다. */
-    forget() { const tiles = [...felled.values()]; felled.clear(); return tiles; },
+    /** 무너진 기둥과 밀다 만 시간을 잊고, 기둥이 무너졌던 조각의 번호를 돌려준다. */
+    forget() { const tiles = [...felled.values()]; felled.clear(); worn.clear(); return tiles; },
   };
 }

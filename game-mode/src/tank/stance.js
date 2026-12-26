@@ -11,11 +11,13 @@ export function seatTank(dt) {
   const sinH = Math.sin(tankRoot.rotation.y), cosH = Math.cos(tankRoot.rotation.y);
   const tx = tankRoot.position.x, tz = tankRoot.position.z;
   // 지도: 해발 높이에 0.62를 곱하지 않도록 탱크 밑 지면을 0으로 놓고 계산한다.
-  const seat = field.ready ? field.height(tx, tz, tankRoot.position.y) : 0;
-  const deck = field.ready && field.deckAt(tx, tz, tankRoot.position.y);
+  const reach = field.ready ? field.deckReach(tankRoot.position, tankRoot.userData.deckY) : tankRoot.position.y;
+  const seat = field.ready ? field.height(tx, tz, reach) : 0;
+  const deck = field.ready && field.deckAt(tx, tz, reach);
+  tankRoot.userData.deckY = deck && !tankRoot.userData.fall ? seat : NaN;
   function samplePodH(lx, lz) {
     const x = tx + lx * cosH + lz * sinH, z = tz - lx * sinH + lz * cosH;
-    const surface = sampleSurfaceHeight(x, z, tankRoot.position.y);
+    const surface = sampleSurfaceHeight(x, z, reach);
     return (deck ? field.supportedHeight(deck, x, z, surface, seat) : surface) - seat;
   }
   const hFL = samplePodH( 2.75,  4.45);

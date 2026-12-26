@@ -1,11 +1,13 @@
 // 정본: [느린 기기](../../../../design/RENDERING-STRATEGY-CANON.md#느린-기기) · [이어진 지도](../../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import { roadDeadline } from '../tile-stream.js';
+import { refreshTime } from './refresh.js';
 
-// Building the surroundings takes what the picture leaves of a 60 Hz frame (16.7 ms), short of a margin for the browser's own work.
+// Building the surroundings takes what the picture leaves of a frame, short of a margin for the browser's own work.
+// The numbers are for a 60 Hz screen (16.7 ms); on a faster one they shrink with its frame (refresh.js), so building never holds it at 60.
 // A late frame widens the margin; a run of frames on time narrows it, so each device finds what it can spare.
 // At least 9 ms of every frame is left to the browser: its garbage collector keeps up with what building throws away.
 const growMargin = { start: 9, least: 9, most: 12, late: 20, wider: 1.5, narrower: .5, run: 60 };
-// A frame whose own work took longer than this many milliseconds has no room for the light of a running clock.
+// A frame whose own work took longer than this many milliseconds has no room for the light of a running clock or to warm a tile.
 const roomy = 9;
 
 /** 남는 시간에 지도의 둘레와 조각을 짓는다. */
@@ -14,12 +16,12 @@ function spareTime({ world, mode, gate }) {
   return {
     get growing() { return growing; },
     more() { growing = true; },
-    step(began, gap) {
-      if (gap > growMargin.late) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
+    step(began, gap, pace) {
+      if (gap > growMargin.late * pace) [margin, onTime] = [Math.min(growMargin.most, margin + growMargin.wider), 0];
       else if (++onTime >= growMargin.run) [margin, onTime] = [Math.max(growMargin.least, margin - growMargin.narrower), 0];
       // Under sustained load, keep the next road moving forward one short step at a time.
-      const session = mode()?.now, now = performance.now(), until = began + 16.7 - margin, spare = now < until;
-      const maxWait = session ? 3 : growMargin.run / 2;
+      const session = mode()?.now, now = performance.now(), until = began + (16.7 - margin) * pace, spare = now < until;
+      const maxWait = (session ? 3 : growMargin.run / 2) / pace;
       waited = spare ? 0 : waited + 1;
       const deadline = roadDeadline(now, until, waited, session && world.roadPending);
       growing = world.grow(deadline, waited >= maxWait);
@@ -31,7 +33,7 @@ function spareTime({ world, mode, gate }) {
 
 /** 화면 갱신마다 한 번 돈다. 비행, 모드가 얹은 장면, 탐색 가운데 하나를 나아가게 하고 그린다. */
 export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, picture, marks, mode, reduced }) {
-  const spare = spareTime({ world, mode, gate });
+  const spare = spareTime({ world, mode, gate }), refresh = refreshTime();
   let turn = 0, resting = 0, worked = 0, casting = false, previous, warmWait = 0;
   return {
     /** 둘레의 자료가 더 왔다. */
@@ -40,13 +42,17 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
     redraw() { picture.draw(picture.last || 0, marks, casting); },
     frame(now) {
       if (gate.suspended || flight.submitting) return;
+      if (mode()?.over || flight.now) picture.settle();
       if (mode()?.over) return mode().over.frame(now);
       if (flight.now) return flight.frame(now);
       const session = mode()?.now;
       session?.trace?.frame(now);
       const began = performance.now(), gap = previous === undefined ? 0 : now - previous;
       previous = now;
+      if (gap) refresh.seen(gap);
+      const pace = refresh.time / (1000 / 60);
       // The light of a running clock and a square of its shadow map take turns. After a frame that was late or left little to spare both wait, seven frames at most.
+      // Taking turns on late frames too made more of them late (2026-12-25, frames over 62 ms: 4 and 4 before, 10 and 14 after).
       const full = (gap > growMargin.late || worked > roomy) && ++resting < 8;
       if (!full) { resting = 0; turn++; }
       if (light.flowing && !full && turn % 2) light.flow();
@@ -56,9 +62,9 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       if (!gate.veiled && (gate.stale || !reduced || session?.redraw)) picture.draw(now, marks, casting);
       worked = performance.now() - began;
-      if ((spare.growing || tiles) && !cameras.flying && !warm.busy) spare.step(began, gap);
+      if ((spare.growing || tiles) && !cameras.flying && !warm.busy) spare.step(began, gap, pace);
       // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.
-      if (tiles?.flyover && !warm.busy && (performance.now() - began < roomy || ++warmWait >= (mode()?.now ? 4 : growMargin.run / 2))) {
+      if (tiles?.flyover && !warm.busy && (performance.now() - began < roomy * pace || ++warmWait >= (mode()?.now ? 4 : growMargin.run / 2))) {
         warmWait = 0;
         const camera = mode()?.now?.camera ?? cameras.camera;
         (warm.tile(world.nextFlightTile(), camera) ?? warm.part(camera))?.catch(console.error);

@@ -12,6 +12,7 @@ import { deckFall } from './deck-fall.js';
 import { deckPicture } from './deck-picture.js';
 import { spanOf, spansOf } from './deck-spans.js';
 import { gap, place, unplace } from './ground.js';
+import { wireHalts } from './halts.js';
 import { pierRam } from './pier-ram.js';
 import { standingPiers } from './pier-stand.js';
 import { stripSpans } from './strip-shape.js';
@@ -20,13 +21,21 @@ import { wireStrips } from './strips.js';
 export function wireDecks(renderer, world) {
   const zero = new Vector3(), kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
   const shut = new Map(); // 고가 열쇠 → 끊긴 칸의 번호
-  const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers();
+  const worn = new Map(); // 칸 열쇠 → 맞기만 한 칸의 체력. 건물처럼 조각을 떠났다 돌아와도 약한 채로 있다
+  const wornKey = b => b.bridge.tile.id + '|' + (b.bridge.deck ?? b.bridge.strip).id + '|' + b.part;
+  function keepWear(b) {
+    if (b.state !== 'intact' || !(b.hp < b.maxHp)) return;
+    const { hp, maxHp, measured, under, damageStage, leanAngle, targetLean } = b;
+    worn.set(wornKey(b), { hp, maxHp, measured, under, damageStage, leanAngle, targetLean });
+  }
+  function wear(b) { const key = wornKey(b), mark = worn.get(key); if (mark && b.state === 'intact') Object.assign(b, mark); worn.delete(key); }
+  const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts(() => field.shade());
   pierRam(piers);
 
   /** 고가 하나의 칸들. 끊긴 적이 있으면 끊긴 채로 세운다. */
   function stripOf(tile, strip) {
     const bridge = { strip, tile, split: false }, { spans, rows, marks } = stripSpans(strip, tile.offset), broken = shut.get(tile.id + '|' + strip.id);
-    Object.assign(bridge, { rows, marks, spans: spans.map((own, i) => spanOf(bridge, strip, i + 1, { name: strip.name ?? (strip.kind === 'viaduct' ? '고가도로' : '이름 없는 다리'), yaw: -Math.atan2(own.dir[1], own.dir[0]), ...own }, breakSpan)) });
+    Object.assign(bridge, { rows, marks, spans: spans.map((own, i) => spanOf(bridge, strip, i + 1, { name: strip.name ?? (strip.rail ? '고가 선로' : strip.kind === 'viaduct' ? '고가도로' : '이름 없는 다리'), yaw: -Math.atan2(own.dir[1], own.dir[0]), ...own }, breakSpan)) });
     for (const b of broken ? bridge.spans.filter(({ part }) => broken.has(part)) : []) { b.state = 'ruined'; strips.halve(b); for (const half of b.halves) fall.lay(b, half); }
     if (broken) { bridge.split = true; strips.rest(bridge); }
     return bridge;
@@ -59,7 +68,7 @@ export function wireDecks(renderer, world) {
     late.camShake = Math.min(.65, late.camShake + .36);
     spawnFloorDust(b.x, b.deckY, b.z, Math.max(b.w, b.d) * .5, 16);
     spawnBuildingDebris(b.x, b.deckY - 1, b.z, b.w, 1.5, b.d, 24, zero);
-    picture.clearOver(b);
+    if (strip?.rail) halts.under(b); else picture.clearOver(b);
     const inside = (x, z) => gap(b, x, z) < .3;
     fall.start(b);
     field.onCollapse(b);
@@ -88,18 +97,22 @@ export function wireDecks(renderer, world) {
       const old = kept.get(tile.id + '|' + deck.id);
       if (old) { old.tile = tile; reopen(old); }
       const bridge = old ?? spansOf(tile, deck, sites, breakSpan);
+      if (!old) bridge.spans.forEach(wear);
       bridge.twins = twins.get(deck) ?? [];
       return bridge;
     });
-    for (const strip of tile.data.viaducts?.strips ?? []) tile.decks.push(stripOf(tile, strip));
+    for (const strip of tile.data.viaducts?.strips ?? []) { const bridge = stripOf(tile, strip); bridge.spans.forEach(wear); tile.decks.push(bridge); }
     for (const { spans } of tile.decks) spans.forEach(place);
+    halts.open(tile);
   };
   /** 다시 지은 조각에 끊긴 다리가 있으면 그 다리의 그림을 지운다. */
-  field.joinDecks = (tile, group) => { piers.join(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { picture.hide(bridge, group); if (!bridge.deck) continue; for (const b of bridge.spans) if (b.state !== 'intact') picture.clearOver(b, group); } };
+  field.joinDecks = (tile, group) => { piers.join(tile, group); halts.join(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { picture.hide(bridge, group); if (!bridge.deck) continue; for (const b of bridge.spans) if (b.state !== 'intact') picture.clearOver(b, group); } };
   field.closeDecks = tile => {
+    halts.leave(tile);
     piers.leave(tile);
     for (const bridge of tile.decks ?? []) {
       bridge.spans.forEach(unplace);
+      if (!bridge.deck || !bridge.split) bridge.spans.forEach(keepWear); // 끊긴 다리는 칸을 통째로 갖고 있다(kept)
       if (bridge.deck) { if (bridge.tile === tile) { bridge.tile = { id: tile.id, offset: tile.offset }; for (const b of bridge.spans) b.away = true; } continue; } // 닫힌 조각의 자료를 붙들지 않는다
       strips.discard(bridge.rest);
       for (const b of bridge.spans) fall.drop(b);
@@ -117,10 +130,17 @@ export function wireDecks(renderer, world) {
       bridge.split = false;
       again.add(bridge.tile.id);
     }
+    // 맞거나 밀렸지만 끊기지 않은 다리도 건물처럼 처음 체력으로 돌린다.
+    for (const tile of field.tiles.values()) {
+      for (const { spans } of tile.decks ?? []) for (const b of spans) if (b.state === 'intact') Object.assign(b, { hp: b.maxHp, damageStage: 0, shake: 0, leanAngle: 0, targetLean: 0 });
+      for (const pier of tile.piers ?? []) for (const column of pier.columns) column.pushed = 0;
+    }
     for (const key of shut.keys()) again.add(key.split('|')[0]);
     for (const id of piers.forget()) again.add(id);
+    halts.restore(again);
     shut.clear();
     kept.clear();
+    worn.clear();
     return again;
   };
 }

@@ -12,6 +12,7 @@ const assembly = {
   'battle/dust': 'billows chunkShape crackPicture makeDust ringBuffer',
   'battle/escort-draw': 'escortDraw escortDraw/local escortDraw/melt escortDraw/put join pose settled strip strip/prune',
   'battle/field': 'wireField',
+  'battle/flak': 'makeFlak',
   'battle/flames': 'makeFlames noiseMap',
   'battle/flat-car': 'crumple',
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
@@ -19,6 +20,7 @@ const assembly = {
   'battle/ground': 'wireGround',
   'battle/gun-camera': 'openGunCamera', 'battle/gun-camera/panel': 'panel', 'battle/gun-camera/renderer-state': 'rendererState', 'battle/gun-camera/set': 'gunSet', 'battle/gun-camera/subjects': 'gunSubjects', 'battle/gun-camera/warm': 'warmGunCamera',
   'battle/gun-signal': 'gunSignal labelTexture screenMaterial',
+  'battle/halts': 'wireHalts',
   'battle/index': 'createBattle createBattle/rehearse',
   'battle/lifetime': 'ownEffects',
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
@@ -107,7 +109,7 @@ const collections = {
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command/keys': 'captured', 'battle/command/choices': 'command',
   'battle/contacts': 'edges', 'battle/decks': 'again shut.get(key)', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',
   'battle/driving': 'done', 'battle/escort-draw': 'center', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
-  'battle/ground-grid': 'found', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
+  'battle/ground-grid': 'found', 'battle/halts': 'fallen.get(tile.id) again crossed', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
   'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',
   'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
   'battle/ruin-book': 'hooks.fallen.get(tile.id) tile.replaced', 'battle/ruin-cut': 'cover swapped',
@@ -168,6 +170,8 @@ export function classify(row) {
   if (op === 'context') return file === 'audio/context' && ['gameAudioContext', 'musicAudioContext'].includes(path) ? '단일 장치' : '위반';
   if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
+    // 되살리지 못한 효과음 장치를 새로 만들며 앞 장치를 닫는다. 장치는 하나만 남는다.
+    if (file === 'audio/context' && path === 'replace' && target.replaceAll('?', '') === 'old') return '단일 장치';
     if (/^(?:image|.*\.image|.*\.large|archive|command|navigation|closing|lifetime|roads|assets\.roads|large|dialog|stock)$/.test(target.replaceAll('?', ''))) return '화면·파일 종료';
     // 전투와 무장고의 준비를 마치고 걷는 로딩 막이다.
     if (/^battle\/on-(?:map|page)\//.test(file) && ['cover', 'waiting'].includes(target)) return '화면·파일 종료';

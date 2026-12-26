@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
+import { levelsOf, planLevels } from './plan-levels.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
@@ -18,6 +19,13 @@ let worker, asked = 0, idle, failures = 0;
 function streetPicture(plan) {
   plan.flipY = false;
   if (touch) Object.assign(plan, { format: THREE.RGBFormat, internalFormat: 'RGB565' });
+  return plan;
+}
+/** 조각의 길 평면도는 줄인 그림까지 배열로 받는다. 2바이트 텍셀도 작업자가 이미 묶어 보낸다. */
+function levelPicture(plan) {
+  Object.assign(plan, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, unpackAlignment: 4 });
+  // three 는 묶은 형식의 이름을 WebGL 상수 이름 그대로 받는다.
+  if (touch) Object.assign(plan, { format: THREE.RGBFormat, internalFormat: 'RGB565', type: 'UNSIGNED_SHORT_5_6_5' });
   return plan;
 }
 const waiting = new Map();
@@ -178,7 +186,7 @@ export function slotTextures(width, streets, anisotropy) {
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     return texture;
   };
-  const plan = streetPicture(new THREE.Texture());
+  const plan = levelPicture(new THREE.DataTexture());
   plan.anisotropy = anisotropy;
   return { texture: mask(), paved: mask(), plan, width, streets };
 }
@@ -192,7 +200,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
-    const { pixels, built, plan, woods, shapes, buffers } = result;
+    const { pixels, built, levels, woods, shapes, buffers } = result;
     workerPool = result.pool ?? workerPool;
     if (buffers) {
       releasePlanBuffers(slot);
@@ -201,7 +209,8 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     }
     slot.texture.image = { data: pixels, width, height: width };
     slot.paved.image = { data: built, width, height: width };
-    slot.plan.image = plan;
+    slot.plan.image = { data: levels.data, width: levels.width, height: levels.width };
+    slot.plan.mipmaps = levelsOf(levels);
     for (const each of [slot.texture, slot.paved, slot.plan]) {
       dropOnUpload(each);
       each.needsUpdate = true;
@@ -210,7 +219,8 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   };
   const here = () => {
     const painted = { ...paintedTile(data), places: { landmarks } };
-    return { ...drawPlan(painted, width, streets, bounds), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
+    const { pixels, built, plan } = drawPlan(painted, width, streets, bounds);
+    return { pixels, built, levels: planLevels(plan, touch), woods: woodland(painted), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
   };
   const fallback = () => current() ? done(here()) : undefined;
   if (!thread) return Promise.resolve().then(fallback);
@@ -218,6 +228,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan });
     const spare = mapBuffers.spare();
-    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
+    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }).then(done, fallback);
 }

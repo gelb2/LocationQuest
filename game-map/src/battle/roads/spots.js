@@ -14,8 +14,21 @@ const groundKind = kind => kind === 'heavy' || kind === 'light';
 export function spawnSpots(nets, ways) {
   const view = new THREE.Frustum(), matrix = new THREE.Matrix4(), ball = new THREE.Sphere(), sight = new THREE.Vector3();
   const nearbySpots = { heavy: [], light: [] };
+  const ranks = [], ranked = []; // 이번에 본 후보의 순위와 자리. 배열은 다시 쓴다.
   const probe = { x: 0, y: 0, z: 0, roadY: undefined, rotY: 0 };
   function updateView() { view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+  let aheadX = 0, aheadZ = 1, spread = 1;
+  /** 12m 조각이 화면의 좌우 폭 안에 드는지. 조각의 반지름과 적의 크기만큼 여유를 둔다. */
+  function seen(x, z) {
+    const dx = x - camera.position.x, dz = z - camera.position.z;
+    return Math.abs(dx * aheadZ - dz * aheadX) - (dx * aheadX + dz * aheadZ) * spread < 14 * Math.hypot(1, spread);
+  }
+  /** 자리를 찾지 않는 프레임에, 다음 시야선이 지날 땅을 미리 재 둔다. 시야선은 화면 안의 자리에만 잰다. */
+  function readyLand() {
+    const { elements } = camera.matrixWorldInverse, long = Math.hypot(elements[2], elements[10]) || 1;
+    aheadX = -elements[2] / long; aheadZ = -elements[10] / long; spread = 1 / camera.projectionMatrix.elements[0];
+    field.readyLand?.(tankRoot.position, Math.atan2(aheadX, aheadZ), seen);
+  }
   function outside(x, y, z, radius, hidden = false) {
     ball.center.set(x, y, z); ball.radius = radius;
     if (!view.intersectsSphere(ball)) return true;
@@ -39,7 +52,7 @@ export function spawnSpots(nets, ways) {
       if (deckY === undefined) return 'candidate';
       spot.y = deckY;
     }
-    if (field.cellOf(x, z).some(b => !b.isDeck && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
+    if (field.cellOf(x, z).some(b => !b.isDeck && !b.over && b.state === 'intact' && spot.y < b.baseY + b.h && field.gap(b, x, z) < 4) || occupied(x, z, 16)) return 'candidate';
     if (!outside(x, spot.y + 2, z, 5, true)) return 'outside';
   }
   function reserved(pack, slot, x, z, gap, sameKind) {
@@ -54,26 +67,33 @@ export function spawnSpots(nets, ways) {
     const tree = pack.trees[kind] ??= ways.treeOf(kind, true)?.found;
     if (!tree) return 'candidate';
     const spawns = nets.of(kind)?.spawns, spots = spawns?.spots, nearby = pack.nearby[kind] ??= nearbyRoadSpawns(spawns, x, z, entry.far, nearbySpots[kind]);
-    let best = Infinity, found, failure = 'candidate';
+    let many = 0;
     for (const spot of nearby) {
-      const s = spot * 5, px = spots[s], pz = spots[s + 1], along = spots[s + 4];
+      const s = spot * 5, px = spots[s], pz = spots[s + 1];
       if (tree.cost[spots[s + 3]] > entry.route) continue;
       const away = Math.hypot(px - x, pz - z);
       if (away < entry.near || away > entry.far) continue;
       const bearing = Math.atan2(px - x, pz - z), behind = auto && Math.abs(wrap(bearing - heading)) > front;
-      const rank = (behind ? 10 : 0) + Math.abs(wrap(bearing - angle)) + (away - entry.near) * .004;
-      if (rank >= best || reserved(pack, slot, px, pz, 16, false)) continue;
+      ranks[many] = (behind ? 10 : 0) + Math.abs(wrap(bearing - angle)) + (away - entry.near) * .004;
+      ranked[many++] = s;
+    }
+    // 시야선을 재는 데 시간이 든다. 순위가 앞선 자리부터 보고 처음 통과한 자리에서 멈춘다.
+    let found, failure = 'candidate';
+    for (let left = many; left && !found; left--) {
+      let first = 0;
+      for (let k = 1; k < many; k++) if (ranks[k] < ranks[first]) first = k;
+      const s = ranked[first], px = spots[s], pz = spots[s + 1], along = spots[s + 4];
+      ranks[first] = Infinity;
+      if (reserved(pack, slot, px, pz, 16, false)) continue;
       probe.x = px; probe.z = pz; probe.roadY = Number.isNaN(spots[s + 2]) ? undefined : spots[s + 2];
       const reason = soil(probe);
       if (reason) {
         if (reason === 'outside' || reason === 'tile' && failure === 'candidate') failure = reason;
         continue;
       }
-      best = rank;
       const aim = Math.atan2(x - px, z - pz);
       probe.rotY = Math.abs(wrap(aim - along)) < Math.PI / 2 ? along : wrap(along + Math.PI);
-      found ??= {};
-      Object.assign(found, probe);
+      found = { ...probe };
     }
     slot.spot = found;
     return found ? undefined : failure;
@@ -110,5 +130,5 @@ export function spawnSpots(nets, ways) {
     const away = Math.hypot(spot.x - x, spot.z - z);
     return away < entry.near || away > entry.far ? 'candidate' : soil(spot);
   }
-  return { updateView, outside, ground: groundSpot, air: airSpot, recheck };
+  return { updateView, readyLand, outside, ground: groundSpot, air: airSpot, recheck };
 }

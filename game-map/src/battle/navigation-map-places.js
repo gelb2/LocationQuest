@@ -71,8 +71,9 @@ export function fitMap(bounds, grid, width, height, tank, goal, stops = []) {
   return [fit, scale, x, z];
 }
 
+/** 지금 있는 곳에서 갈 곳까지 한 줄로 잇는다. 첫 경유지에 서 있으면 그 이름은 한 번만 적는다. */
 export function mapItinerary(here, pins, name, total, chronological = false) {
   const places = (chronological ? pins : visitOrder(pins)).map(stop => stop.id ? stop.name : name(...stop.at) || stop.name).filter(Boolean);
-  if (here) places.unshift(here);
+  if (here && placeName(here) !== placeName(places[0] ?? '')) places.unshift(here);
   return places.map(placeName).join(' → ') + (Number.isFinite(total) ? ' ' + (total / 1000).toFixed(1) + 'km' : '');
 }

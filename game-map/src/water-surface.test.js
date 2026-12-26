@@ -89,3 +89,19 @@ test('물 조각 하나가 떠나도 함께 쓰는 물결 그림은 남는다', 
     assert.equal(picture.image.width, 128);
   } finally { globalThis.document = document; }
 });
+
+test('서울의 한강 밖 하천은 온 폭이 한강 한가운데의 물색이고, 한강과 광주시 강은 그대로다', async () => {
+  const { document } = globalThis;
+  const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  try {
+    const data = await loadMappedScene(new URL('../public/data/gyeongan/', import.meta.url).href, { fetcher: fileFetch });
+    const channels = (scene, more) => { const water = makeMappedWater(scene, { reflection: false, bedColor: null, materialLayers: null, ...more }); const found = water.meshes.map(mesh => [mesh.material.uniforms.deepRiver.value, mesh.material.uniforms.channel.value]); water.dispose(); return found; };
+    assert.ok(channels(data).every(([, channel]) => channel === 0));
+    const han = { ...data, surface: { ...data.surface, water: data.surface.water.map((item, index) => index ? item : { ...item, sourceId: hanRiver }) } };
+    const seoul = channels(han, { seoul: true, hanLevel: () => data.elevation.waterY });
+    assert.ok(seoul.some(([deep]) => deep === 1) && seoul.some(([deep]) => deep === 0));
+    for (const [deep, channel] of seoul) assert.equal(channel, deep ? 0 : 1);
+  } finally { globalThis.document = document; }
+  for (const source of [waterFragment(true), waterFragment(false)]) assert.equal(source.match(/max\(channel, /g).length, 2);
+});

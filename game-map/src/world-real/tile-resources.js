@@ -6,8 +6,8 @@ function texturesOf(material) {
   ].filter(value => value?.isTexture && !value.isRenderTargetTexture);
 }
 
-/** 공용 재질은 조각을 바꿔도 남긴다. 변주마다 같은 재질을 쓰는 나무와 건물도 포함한다. */
-export function tileResources(resources, kit, library) {
+/** 공용 재질은 조각을 바꿔도 남긴다. 변주마다 같은 재질을 쓰는 나무와 건물도 포함한다. `now` 는 나눠 비우는 걸음의 시간(ms)을 재는 시계다. */
+export function tileResources(resources, kit, library, now = () => performance.now()) {
   const materials = new Set(), sharedTextures = new WeakSet();
   function own(material) {
     if (materials.has(material)) return;
@@ -72,11 +72,11 @@ export function tileResources(resources, kit, library) {
     },
     advance() {
       if (!job) return;
-      const until = performance.now() + 1.25;
+      const until = now() + 1.25;
       try {
         for (let n = 0; n < 64; n++) {
           if (job.steps.next().done) { job = undefined; break; }
-          if (performance.now() >= until) break;
+          if (now() >= until) break;
         }
       } catch (error) { job = undefined; throw error; }
     },

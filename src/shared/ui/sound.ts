@@ -45,7 +45,8 @@ export function wake() {
     if (session) session.type = 'ambient'
     context = new AudioContext({ latencyHint: 'interactive' })
   }
-  if (context.state === 'suspended') void context.resume()
+  // iOS leaves the audio 'interrupted' after a call or a change of earphones.
+  if (context.state !== 'running' && context.state !== 'closed') void context.resume()
   if (synth) return
   synth = import('./sound-synth').then(module => ready = module)
   // A first touch without a connection loads nothing. The next touch asks again.

@@ -22,6 +22,7 @@ export function marchSeat({ field, tank, units, ground: { free, afloat }, newest
       if (!field.unseen(spot, 8) || !free(x, z, y, 2.6)) return false;
       p.copy(spot); unit.root.rotation.y = Math.atan2(t.x - x, t.z - z);
       unit.speed = unit.lostFor = unit.thinkAt = unit.forceUntil = 0; unit.way = 'wait'; unit.road = null; restFord(unit.ford);
+      unit.fall = 0; unit.deckY = NaN; // 떠나온 상판의 높이로 새 자리의 상판을 고르지 않는다
       return true;
     });
   }

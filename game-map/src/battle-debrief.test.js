@@ -10,7 +10,7 @@ const stubs = new Map(Object.entries({
   '/tank/hull.js': 'export const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 } };',
   '/enemies/assets.js': 'export const enemies = [];',
   '/tank/modules.js': 'export const weaponModules = [];',
-  '/weapons/guns.js': 'export function fireTurretMissilePod() {}',
+  '/weapons/guns.js': 'export function fireTurretMissilePod() {} export const podTarget = () => null;',
   '/field/hook.js': 'export const field = {};',
   '/navigation-pilot.js': 'export const navigationPilot = () => ({});',
 }).map(([end, source]) => [end, url(source)]));
@@ -26,6 +26,8 @@ const { tankRoot } = await import(stubs.get('/tank/hull.js'));
 fixture.deregister();
 const { clockText, loopTally, topKind, verdict } = await import('./battle/debrief.js');
 const { mountDebrief } = await import('./battle/debrief-panel.js');
+const { tapGuard } = await import('./battle/command-input.js');
+const { exits } = await import('./battle/exits.js');
 const { say, speak } = await import('./shared/copy/index.js');
 const { argosCopy } = await import('./battle/copy/argos.js');
 
@@ -77,14 +79,16 @@ function battle() {
   };
 }
 const button = (dialog, say) => dialog.all().find(node => node.dataset.say === say);
-function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }], armory, resortie } = {}) {
-  const parent = new Element(), halts = [], sorties = [];
+/** `at` 은 누름을 가르는 시계다. 판이 뜬 뒤 0.35초 안의 누름은 앞 화면을 두 번 누른 것이다. */
+function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }], armory, resortie, at } = {}) {
+  const parent = new Element(), halts = [], sorties = [], leaves = [];
   let closeArmory;
   const navigation = { plans, activePlan: 'long', returning, nextSortie: () => ({ plan: 'short' }) };
   const debrief = mountDebrief({ parent, field, navigation, halt: on => halts.push(on),
-    armory: armory ?? (() => new Promise(done => { closeArmory = done; })), resortie: resortie ?? (operation => sorties.push(operation)) });
+    armory: armory ?? (() => new Promise(done => { closeArmory = done; })), resortie: resortie ?? (operation => sorties.push(operation)),
+    leave: (to, given) => leaves.push([to, given]), taps: at ? tapGuard(at) : { press() {}, changed() {}, accepts: () => true } });
   const [dialog] = parent.children;
-  return { debrief, dialog, navigation, halts, sorties, closeArmory: () => closeArmory(), parent };
+  return { debrief, dialog, navigation, halts, sorties, leaves, closeArmory: () => closeArmory(), parent };
 }
 const lap = () => page.dispatchEvent(Object.assign(new Event('lq:argos-loop'), { detail: { count: 1 } }));
 const tick = () => new Promise(done => setImmediate(done));
@@ -141,7 +145,7 @@ test('격파·붕괴·주행과 결산은 저장소를 한 번도 열지 않는�
   game.drive(400, 60); game.kill(200, 'heavy'); game.kill(200, 'air', true); game.collapse(100);
   debrief.checkpoint();
   lap();
-  debrief.abort();
+  debrief.abort('home');
   assert.ok(dialog.open);
   debrief.dispose();
   assert.deepEqual(writes, []);
@@ -180,37 +184,83 @@ test('신림동 도착의 판은 전투를 멈추지 않고, 다음 회차가 �
   debrief.dispose();
 });
 
-test('중단의 판은 고를 때까지 전투를 멈추고, 닫기는 나가고 재출격은 남는다', async () => {
-  battle();
-  const { debrief, dialog, halts, sorties, closeArmory, parent } = panel({ returning: true });
-  assert.equal(debrief.abort(), undefined, '전투를 켜기 전에는 판이 없다');
+const press = (dialog, name) => button(dialog, name).dispatchEvent(new Event('click'));
+const shown = dialog => dialog.all().filter(node => node.type === 'button' && !node.hidden).map(node => node.dataset.say);
+
+test('멈춤 화면의 나가기는 결산에 무슨 일이 생기는지 한 줄과 닫기·고른 단추만 두고, 닫기는 전투와 세던 값을 그대로 둔다', () => {
+  const game = battle(), { debrief, dialog, halts, leaves, parent } = panel({ returning: true });
+  debrief.abort('explore');
+  assert.ok(!dialog.open, '전투를 켜기 전에는 판이 없다');
   debrief.start({ fresh: true });
-  const leave = debrief.abort();
-  assert.ok(dialog.open && dialog.hasAttribute('data-modal'));
-  assert.deepEqual(halts, [true]);
-  assert.ok(dialog.words().includes('작전 중단'));
-  assert.ok(dialog.words().includes('0:00 · 0.0km'), '복귀 중에는 코스 이름이 없다');
-  assert.ok(dialog.words().includes(argosCopy().debrief.aborted));
-  button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
-  closeArmory(); await tick();
-  page.dispatchEvent(new Event('lq:argos-departed'));
-  assert.ok(dialog.open, '무장고를 닫거나 출발해도 남는다');
-  assert.equal(halts.at(-1), true);
-  button(dialog, '닫기').dispatchEvent(new Event('click'));
-  assert.equal(await leave, true);
-  const stay = debrief.abort();
-  button(dialog, '재출격').dispatchEvent(new Event('click'));
-  await tick();
-  assert.equal(sorties.length, 1);
-  debrief.start({ fresh: true });
-  assert.equal(await stay, false, '다음 회차가 열리면 전투에 남는다');
-  const gone = debrief.abort();
-  debrief.stop();
-  assert.equal(await gone, false, '화면이 먼저 닫히면 나가기를 다시 부르지 않는다');
-  assert.equal(halts.at(-1), false);
+  game.kill(2, 'heavy');
+  for (const [exit, { name, tells }] of Object.entries(exits)) {
+    debrief.abort(exit);
+    assert.ok(dialog.open && dialog.hasAttribute('data-modal') && parent.hasAttribute('data-debrief'), exit);
+    assert.equal(halts.at(-1), true);
+    assert.deepEqual(shown(dialog), ['닫기', name]);
+    const words = dialog.words();
+    for (const text of ['작전 중단', '0:00 · 0.0km', '2', argosCopy().debrief.aborted + ' ' + argosCopy().debrief.top.mbt, tells]) assert.ok(words.includes(text), exit + ': ' + text);
+    page.dispatchEvent(new Event('lq:argos-departed'));
+    assert.ok(dialog.open, '떠 있는 동안 회차가 출발해도 남는다');
+    if (exit === 'home') dialog.dispatchEvent(new Event('cancel', { cancelable: true })); else press(dialog, '닫기');
+    assert.ok(!dialog.open && !dialog.hasAttribute('data-modal') && !parent.hasAttribute('data-debrief'));
+    assert.equal(halts.at(-1), false);
+    assert.equal(debrief.checkpoint().killsByKind.mbt, 2, '닫으면 세던 회차를 이어 센다');
+  }
+  assert.deepEqual(leaves, []);
+  // 도착의 판은 앞서 고른 나가기를 잊고 세 단추로 돌아온다.
+  lap();
+  assert.deepEqual(shown(dialog), ['무장고 이동', '재출격', '닫기']);
+  assert.ok(!Object.values(exits).some(({ tells }) => dialog.words().includes(tells)));
   debrief.dispose();
   assert.equal(parent.children.length, 0);
 });
+
+test('고른 단추를 누르면 준비하는 동안 판이 남고, 화면이 바뀌기 앞서 닫히며, 열지 못하면 안내와 함께 돌아온다', () => {
+  battle();
+  const { debrief, dialog, halts, leaves } = panel(), missed = '탐색 지도를 열지 못했습니다. 다시 누르세요.';
+  debrief.start({ fresh: true });
+  debrief.abort('explore');
+  const go = button(dialog, '자유모드로 둘러보기');
+  press(dialog, '자유모드로 둘러보기'); press(dialog, '자유모드로 둘러보기'); press(dialog, '닫기');
+  dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+  assert.deepEqual([leaves.length, leaves[0][0], leaves[0][1].control], [1, 'explore', go], '한 번만 나간다');
+  assert.ok(dialog.open && go.hasAttribute('aria-busy') && halts.at(-1) === true, '여는 동안 판과 멈춤이 남는다');
+  leaves[0][1].failed(missed);
+  assert.ok(dialog.open && !go.hasAttribute('aria-busy') && dialog.words().includes(missed));
+  press(dialog, '자유모드로 둘러보기');
+  leaves[1][1].over();
+  assert.ok(!dialog.open);
+  // 판이 닫힌 뒤에 실패하면 다시 띄운다.
+  leaves[1][1].failed(missed);
+  assert.ok(dialog.open && dialog.words().includes(missed) && halts.at(-1) === true);
+  press(dialog, '닫기');
+  debrief.abort('home');
+  assert.ok(!dialog.words().includes(missed), '새 결산에는 안내가 남지 않는다');
+  press(dialog, '메인화면으로 나가기');
+  assert.equal(leaves[2][0], 'home');
+  debrief.stop();
+  assert.ok(!dialog.open && halts.at(-1) === false);
+  leaves[2][1].failed(missed);
+  assert.ok(!dialog.open, '전투가 끝났으면 판을 띄우지 않는다');
+  debrief.dispose();
+});
+
+test('판이 뜨자마자 들어온 두 번째 누름은 흘려보낸다', () => {
+  battle();
+  let now = 1000;
+  const { debrief, dialog, leaves } = panel({ at: () => now });
+  debrief.start({ fresh: true });
+  debrief.abort('home');
+  now += 200; press(dialog, '메인화면으로 나가기');
+  assert.deepEqual(leaves, []);
+  now += 200; press(dialog, '메인화면으로 나가기');
+  assert.equal(leaves.length, 1);
+  debrief.dispose();
+});
+
+/** 멈춤 화면이 부른 판의 재출격 단추. 도착의 판에 있는 같은 이름의 단추는 감춰져 있다. */
+const sortie = dialog => dialog.all().findLast(node => node.dataset.say === '재출격');
 
 test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 붙들어 둔다', async () => {
   battle();
@@ -221,19 +271,21 @@ test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 
   assert.equal(debrief.waiting, true);
   page.dispatchEvent(new Event('lq:argos-departed'));
   assert.equal(debrief.waiting, false, '다음 회차가 달리기 시작하면 놓는다');
-  debrief.abort();
+  for (const exit of ['explore', 'home']) { debrief.abort(exit); assert.equal(debrief.waiting, false, '나갈 때는 다음 출발지를 짓지 않는다'); }
+  debrief.abort('resortie');
+  assert.equal(debrief.waiting, true);
   button(dialog, '닫기').dispatchEvent(new Event('click'));
   assert.equal(debrief.waiting, false);
-  debrief.abort();
-  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  debrief.abort('resortie');
+  sortie(dialog).dispatchEvent(new Event('click'));
   assert.equal(debrief.waiting, true, '길을 찾는 동안에도 붙든다');
   await tick();
   assert.equal(debrief.waiting, true);
   debrief.start({ fresh: true });
   assert.equal(debrief.waiting, false);
   navigation.nextSortie = () => undefined;
-  debrief.abort();
-  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  debrief.abort('resortie');
+  sortie(dialog).dispatchEvent(new Event('click'));
   await tick();
   assert.ok(debrief.waiting && dialog.open, '다음 작전이 없으면 판으로 돌아온다');
   button(dialog, '닫기').dispatchEvent(new Event('click'));
@@ -241,11 +293,13 @@ test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 
   debrief.dispose();
 });
 
-test('서울이 아니면 중단의 판 없이 나간다', () => {
+test('회차가 없는 도시는 판 없이 바로 나가고, 진행은 누른 단추에 보인다', () => {
   battle();
-  const { debrief } = panel({ plans: null });
+  const { debrief, dialog, leaves } = panel({ plans: null }), control = {};
   debrief.start({ fresh: true });
-  assert.equal(debrief.abort(), undefined);
+  debrief.abort('explore', control);
+  assert.ok(!dialog.open);
+  assert.deepEqual(leaves, [['explore', { control }]]);
   debrief.dispose();
 });
 
@@ -314,27 +368,28 @@ test('다음 회차를 열지 못하면 같은 판이 안내와 함께 다시 �
   }
 });
 
-test('중단의 판에서 재출격이 실패하면 다시 멈추고, 닫기는 처음처럼 나간다', async () => {
+test('멈춤 화면에서 부른 재출격이 실패하면 다시 멈추고, 닫으면 전투가 이어진다', async () => {
   battle();
   let failed;
   const { debrief, dialog, halts, parent } = panel({ resortie: (operation, fail) => { failed = fail; } });
   debrief.start({ fresh: true });
-  const leave = debrief.abort();
-  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  debrief.abort('resortie');
+  sortie(dialog).dispatchEvent(new Event('click'));
+  assert.ok(dialog.open && dialog.hasAttribute('data-busy'), '길을 찾는 동안 판이 남는다');
   await tick();
-  assert.equal(halts.at(-1), false);
+  assert.ok(!dialog.open && halts.at(-1) === false);
   // 지도는 전투를 내려놓고 다시 켠 뒤에 실패를 알린다.
   debrief.stop();
   debrief.start();
   failed();
   assert.ok(dialog.open && dialog.hasAttribute('data-modal') && parent.hasAttribute('data-debrief'));
+  assert.ok(dialog.words().includes('다음 회차를 열지 못했습니다. 다시 누르세요.'));
   assert.equal(halts.at(-1), true);
   button(dialog, '닫기').dispatchEvent(new Event('click'));
-  assert.equal(await leave, true);
-  assert.equal(halts.at(-1), false);
+  assert.ok(!dialog.open && halts.at(-1) === false);
   // 새 회차가 이미 달리면 늦게 온 실패로 판을 띄우지 않는다.
-  debrief.abort();
-  button(dialog, '재출격').dispatchEvent(new Event('click'));
+  debrief.abort('resortie');
+  sortie(dialog).dispatchEvent(new Event('click'));
   await tick();
   debrief.stop();
   debrief.start({ fresh: true });
@@ -344,7 +399,7 @@ test('중단의 판에서 재출격이 실패하면 다시 멈추고, 닫기는 
   debrief.dispose();
 });
 
-test('무장고를 열지 못하면 멈춘 전투를 잇고, 중단의 판은 멈춘 채 남는다', async t => {
+test('무장고를 열지 못하면 멈춘 전투를 잇는다', async t => {
   t.mock.method(console, 'error', () => {});
   for (const armory of [() => Promise.reject(new Error('끊김')), () => { throw new Error('끊김'); }]) {
     battle();
@@ -354,10 +409,6 @@ test('무장고를 열지 못하면 멈춘 전투를 잇고, 중단의 판은 �
     button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
     await tick();
     assert.deepEqual(halts, [true, false]);
-    debrief.abort();
-    button(dialog, '무장고 이동').dispatchEvent(new Event('click'));
-    await tick();
-    assert.equal(halts.at(-1), true);
     debrief.dispose();
   }
 });

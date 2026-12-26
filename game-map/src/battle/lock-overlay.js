@@ -7,13 +7,14 @@ import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landsca
 
 const colors = { TRACK: '#ffa633', LOCKED: '#33ff33', 'OUT OF RANGE': '#8c8c8c' };
 
-export function openLockOverlay(field, late, camera) {
+/** `talkBox()` 는 떠 있는 말풍선의 화면 자리이고, 없으면 null 이다. */
+export function openLockOverlay(field, late, camera, talkBox = () => null) {
   const project = projectSubject(), mark = {};
   const targetButton = document.querySelector('[data-touch=target]');
   const body = document.body;
   const windows = document.querySelectorAll('#battle-map, #battle-cam, #battle-log, #battle-ticker, #battle-hints');
-  const feeds = [];
-  let selectable, aimed, held, wide, tall;
+  const feeds = [], talk = { left: 0, right: 0, top: 0, bottom: 0, feed: false };
+  let selectable, aimed, held, wide, tall, fixed = 0;
   function sizeFeeds() {
     wide = screenWidth(); tall = screenHeight();
     const scale = lockScale(wide, tall);
@@ -25,6 +26,7 @@ export function openLockOverlay(field, late, camera) {
         feed: element.id === 'battle-map' || element.id === 'battle-cam',
       });
     }
+    fixed = feeds.length;
   }
   const observer = new ResizeObserver(sizeFeeds);
   for (const element of windows) observer.observe(element);
@@ -57,6 +59,13 @@ export function openLockOverlay(field, late, camera) {
       }
       if (!target || outside) return;
       const scale = lockScale(wide, tall), width = wide / scale, height = tall / scale;
+      // 말풍선은 전차를 따라 움직이므로 그릴 때마다 자리를 받는다.
+      const bubble = talkBox();
+      feeds.length = fixed;
+      if (bubble) {
+        talk.left = bubble.left / scale; talk.right = bubble.right / scale; talk.top = bubble.top / scale; talk.bottom = bubble.bottom / scale;
+        feeds.push(talk);
+      }
       const subject = project(target, camera, width, height);
       const showSwitch = canSwitch && body.dataset.device === 'desktop' && body.dataset.input !== 'touch';
       lockMark(mark, subject, width, height, field.clock - acquired, label, name, feeds, showSwitch);

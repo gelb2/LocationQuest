@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Matrix4, OrthographicCamera, Vector3 } from 'three';
+import * as THREE from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { drawGable } from './world-real/residential-roofs.js';
 import { gable, lowHome } from './mapped/roof-forms.js';
 import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
-import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 
-import { hashId } from './mapped/spatial.js';
+import { containsPoint } from './mapped/polygon-coverage.js';
+import { districtPalette, hashId } from './mapped/spatial.js';
+import { assembleBuildings } from './world-real/buildings.js';
+import { ROOF_SHAPES } from './world-real/factory/roof-shapes.js';
 import { roofSkylineSteps } from './world-real/building-details.js';
 import { drain } from './world-real/steps.js';
 
@@ -43,12 +46,12 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
   try {
     for (const x of [0, 100, 400]) {
       const lists = roofLists();
-      placeRoof(lists, { ...house, roof: 'flat' }, wallFrame(...house.ring), 1);
+      placeRoof(lists, { ...house, roof: 'flat', floors: 4, year: 1992 }, 1);
       props.add(x, [x, 0], lists);
     }
     props.update(camera, centre);
     assert.equal(props.group.children.length, 7);
-    assert.deepEqual(props.counts(), { parapet: 8, stair: 2, condenser: 4, cistern: 2, unit: 0, fan: 0, tower: 0 });
+    assert.deepEqual(props.counts(), { parapet: 8, stair: 2, condenser: 6, cistern: 2, unit: 0, fan: 0, tower: 0 });
     props.remove(0);
     props.update(camera, centre);
     assert.equal(props.counts().parapet, 4);
@@ -60,22 +63,46 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
 test('wide roofs share the positions of stair enclosures and tanks on a rotated home', () => {
   const rotate = ([x, z]) => [.8*x - .6*z, .6*x + .8*z];
   const flat = Array.from({ length: 100 }, (_, i) => ({
-    ...house, id: house.id + i, roof: 'flat', point: rotate(house.point), ring: house.ring.map(rotate),
-  })).find(item => !gable(item) && hashId(item.id) % 5 && (hashId(item.id) >>> 4) % 3 === 0);
+    ...house, id: house.id + i, roof: 'flat', floors: 4, year: 1992, point: rotate(house.point.map(v => v * 1.25)), ring: house.ring.map(p => rotate(p.map(v => v * 1.25))),
+  })).find(item => !gable(item));
   const lists = roofLists();
-  placeRoof(lists, flat, wallFrame(...flat.ring), hashId(flat.id));
-  const mesh = drain(roofSkylineSteps([flat, house, { ...flat, roof: 'hanok' },
-    { ...flat, id: 'excluded' }, { ...flat, holes: [flat.ring.map(([x,z]) => [(x+flat.point[0])/2, (z+flat.point[1])/2])] }], new Set(['excluded'])));
-  assert.equal(mesh.count, 2);
-  const matrix = new Matrix4();
-  for (const [i, list] of [lists.stair, lists.cistern].entries()) {
-    mesh.getMatrixAt(i, matrix);
-    const [x, y, z] = list;
-    assert.ok(Math.abs(matrix.elements[12] - x) < .001 && Math.abs(matrix.elements[14] - z) < .001);
-    assert.ok(Math.abs(matrix.elements[13] - matrix.elements[5]/2 - y) < .001);
-    assert.ok(Math.abs(matrix.elements[2]/matrix.elements[0] - .75) < .001);
+  placeRoof(lists, flat, hashId(flat.id));
+  const court = { ...flat, id: flat.id + 'court', holes: [flat.ring.map(([x,z]) => [(x+flat.point[0])/2, (z+flat.point[1])/2])] };
+  const mesh = drain(roofSkylineSteps([flat, house, { ...flat, roof: 'hanok' }, { ...flat, id: 'excluded' }], new Set(['excluded'])));
+  // 상자 하나는 다섯 면이다.
+  assert.equal(mesh.geometry.index.count / 30, 2);
+  const { position, seat } = mesh.geometry.attributes, points = Array.from({ length: position.count }, (_, i) => ({ u: position.getX(i), y: position.getY(i), w: position.getZ(i), seat: [seat.getX(i), seat.getY(i)] }));
+  // 물탱크는 계단실 위에 선다: 계단실은 바닥 꼭짓점, 물탱크는 윗면 꼭짓점으로 가린다.
+  for (const [[x, y, z, angle], deep, face] of [[lists.stair, 2.7, Math.min], [lists.cistern, 1.76, Math.max]]) {
+    const own = points.filter(point => Math.hypot(point.seat[0] - x, point.seat[1] - z) < .002), level = face(...own.map(point => point.y));
+    if (face === Math.min) assert.ok(Math.abs(level - y) < .001);
+    else assert.ok(own.some(point => Math.abs(point.y - y) < .001));
+    // 상자는 인스턴스와 같은 방향을 본다: 깊이를 재는 축이 인스턴스의 방향이다.
+    const across = own.filter(point => Math.abs(point.y - level) < .001).map(({ u, w }) => (u - x) * Math.cos(angle) + (w - z) * Math.sin(angle));
+    assert.ok(Math.abs(Math.max(...across) - Math.min(...across) - deep) < .001);
   }
-  mesh.dispose();
+  const around = roofLists();
+  placeRoof(around, court, hashId(court.id));
+  for (const kind of ['stair', 'cistern', 'condenser', 'fan']) for (let at = 0; at < around[kind].length; at += 7) assert.ok(containsPoint(court, [around[kind][at], around[kind][at + 2]]), kind);
   mesh.geometry.dispose();
   mesh.material.dispose();
+});
+
+test('벽과 지붕 밑으로 드러난 끝벽은 윤곽이 어느 쪽으로 적혀 있어도 모두 바깥을 본다', () => {
+  const square = [[0, 0], [14, 0], [14, 9], [0, 9], [0, 0]], inside = (x, z) => x > 0 && x < 14 && z > 0 && z < 9, mats = { roof: new THREE.Material(), roofTile: new THREE.Material(), facades: districtPalette.map(() => new THREE.Material()) };
+  for (const shape of ROOF_SHAPES) for (const ring of [square, [...square].reverse()]) {
+    const group = new THREE.Group(), item = { id: 'a', ring, holes: [], baseY: 0, heightM: 6, floors: 2, point: [7, 4.5], settings: { roof: { shape } } }, seen = { 바깥: 0, 안: 0 };
+    assembleBuildings(group, [item], mats);
+    group.traverse(mesh => {
+      const p = mesh.geometry?.attributes.position.array;
+      for (let at = 0; at < (p?.length ?? 0); at += 9) {
+        const [u, w] = [3, 6].map(k => [0, 1, 2].map(i => p[at + k + i] - p[at + i])), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], size = Math.hypot(...n);
+        if (!size || Math.abs(n[1]) > .002 * size) continue;
+        const [x, z] = [0, 2].map(i => (p[at + i] + p[at + 3 + i] + p[at + 6 + i]) / 3);
+        seen[inside(x + n[0] / size * .1, z + n[2] / size * .1) ? '안' : '바깥']++;
+      }
+    });
+    assert.equal(seen.안, 0, `${shape} ${ring === square ? '바로' : '거꾸로'} 적힌 윤곽에 안쪽을 보는 벽 ${seen.안}개`);
+    assert.ok(seen.바깥 >= 8 + (['gable', 'shed', 'vault', 'sawtooth'].includes(shape) ? 2 : 0), `${shape}: ${seen.바깥}`);
+  }
 });

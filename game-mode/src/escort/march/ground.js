@@ -13,7 +13,7 @@ export function marchGround(field, tank) {
     field.near(x, z, 4, around);
     for (let i = 0; i < around.length; i++) {
       const b = around[i];
-      if (!b.isDeck && b.state === 'intact' && y < b.baseY + b.h && field.gap(b, x, z) < room) return false;
+      if (!b.isDeck && !b.over && b.state === 'intact' && y < b.baseY + b.h && field.gap(b, x, z) < room) return false;
     }
     return true;
   }

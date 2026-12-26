@@ -52,7 +52,7 @@ class Element extends EventTarget {
   removeEventListener(type, run, options) { this.heard--; super.removeEventListener(type, run, options); }
   getRootNode() { return this; } setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return true; }
   getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight, right: this.clientWidth, bottom: this.clientHeight }; }
-  setAttribute() {} append(one) { this.children.push(one); } remove() { say('캔버스 치움'); } querySelector() { return null; }
+  setAttribute() {} append(one) { this.children.push(one); } remove() { say('캔버스 치움'); } getContext() { return gl; } querySelector() { return null; }
 }
 export const lost = { on: false };
 const gl = new Proxy({ polls: 0 }, { get(target, key) {
@@ -132,7 +132,7 @@ export function openPage() {
     addEventListener: window.addEventListener.bind(window), removeEventListener: window.removeEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window),
     requestAnimationFrame: run => { clock.frames.set(++clock.id, run); return clock.id; }, cancelAnimationFrame: id => { clock.frames.delete(id); },
     setTimeout: (run, ms = 0) => { clock.timers.set(++clock.id, { at: clock.now + ms, run }); return clock.id; }, clearTimeout: id => { clock.timers.delete(id); },
-    ResizeObserver: class { constructor(run) { this.run = run; } observe() { page.observers.push(this.run); } disconnect() { page.observers.splice(page.observers.indexOf(this.run), 1); } },
+    ResizeObserver: class { constructor(run) { this.run = run; } observe() { page.observers.push(this.run); } unobserve() {} disconnect() { page.observers.splice(page.observers.indexOf(this.run), 1); } },
     location: { get search() { return page.search; } }, window: globalThis,
     CustomEvent: class extends Event { constructor(type, init) { super(type); this.detail = init?.detail; } },
   };

@@ -101,7 +101,7 @@ export function edgeMarkers() {
 }
 
 /** 화살촉이 비켜 가는 자리. 누르는 단추와 읽는 글이다. */
-export const arrowKeepOut = '#battle-meter, #battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach, #battle-strikes, #mode-switch, #battle-pause, .music-key';
+export const arrowKeepOut = '#battle-meter, #battle-map, #battle-cam, #fire-pad, #stick-base, #battle-ammo, #battle-hints, #battle-display .field-status, #battle-log, #battle-ticker, #battle-breach, #battle-strikes, #battle-pause, .music-key';
 const texts = new Set(['battle-log', 'battle-ticker', 'battle-hints']);
 /** 한 칸의 둘레를 `zones` 의 `at` 부터 네 값으로 적고 다음 자리를 돌려준다. */
 export function arrowZone(zones, at, id, box) {

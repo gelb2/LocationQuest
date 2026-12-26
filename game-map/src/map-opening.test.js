@@ -17,7 +17,7 @@ import { rise, stepFor, steps } from './pixel-real/projection.js';
 import { namsanBoard, boardSides } from './world-real/namsan-board.js';
 import { mappedCamera } from './world-real/camera.js';
 import { nearShot } from './world-real/director.js';
-import { roadHeight } from './world-real/road-height.js';
+import { roadHeight } from './mapped/road-height.js';
 import { makeRouteLine } from './world-real/route-line.js';
 import { namsanTowerMeshes, namsanTowerPlan, namsanTowerSubject } from './world-real/street-buildings/namsan-tower.js';
 import { tileGrounds } from './world-real/tile-grounds.js';

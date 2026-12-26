@@ -37,19 +37,6 @@ export function withFinal(stops, final) {
 export const sameStop = (a, b) => a.id || b.id ? a.id === b.id : a.at[0] === b.at[0] && a.at[1] === b.at[1];
 export const sameStops = (a, b) => a.length === b.length && a.every((stop, i) => sameStop(stop, b[i]));
 
-export function continueRoute(order, visited, { x, z }, yaw) {
-  const remaining = order.filter(stop => stop.final || !visited(stop));
-  const east = Math.sin(yaw), south = Math.cos(yaw);
-  let first = remaining.length - 1, nearest = Infinity;
-  for (let i = 0; i < remaining.length - 1; i++) {
-    const { at: [a, b] } = remaining[i], dx = a - x, dz = b - z;
-    if (dx * east + dz * south < 0) continue;
-    const distance = dx * dx + dz * dz;
-    if (distance < nearest) { first = i; nearest = distance; }
-  }
-  return remaining.slice(first);
-}
-
 export function editStops(stops, from, to, at) {
   if (!stops[from] || stops[from].final) return stops;
   const order = stops.slice(), [stop] = order.splice(from, 1);

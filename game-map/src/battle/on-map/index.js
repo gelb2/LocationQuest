@@ -31,7 +31,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       const { eye, target } = back.view();
       session.leave();
       world.releaseLaunch();
-      cameras.adopt(eye, target);
+      cameras.adopt(eye, target, true);
       cameras.camera.layers.enable(unitLayer);
       gatherLights(renderer, world, cameras.camera);
     }
@@ -47,7 +47,6 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     setBattle, beginBattle,
     prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
-    abortSortie() { return session.now?.abortSortie(); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { session.now?.notice(text); },
     /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
@@ -92,6 +91,8 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
         get now() { return session.now; },
         get over() { return armory.over; },
         get starting() { return warmth.starting; },
+        /** 탐색으로 나가는 준비를 하는 중. */
+        get leaving() { return back.leaving; },
         get priming() { return warmth.priming; },
         get loading() { return warmth.loading; },
         settled: warmth.settled,

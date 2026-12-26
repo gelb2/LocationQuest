@@ -10,7 +10,7 @@ export function makeShoreHighlights(data, hanLevel, riverLevel) {
   let along=0;
   for (const { a, b, id } of shoreline(data.surface.water, data.manifest.bounds)) {
     const owner=owners.get(id.slice(0,id.lastIndexOf(':',id.lastIndexOf(':')-1)));
-    const level=hanLevel&&owner?.sourceId===hanRiver?hanLevel:owner&&isWide(owner)?levels(owner):brook;
+    const level=hanLevel&&owner?.sourceId===hanRiver?hanLevel:owner&&(isWide(owner)||owner.level!==undefined)?levels(owner):brook;
     const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
     if(length<.45)continue;
     const n=[-dz/length,dx/length];

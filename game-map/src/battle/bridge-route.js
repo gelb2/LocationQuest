@@ -17,10 +17,19 @@ export function sampleLeg(path) {
   return points;
 }
 
-// 다리 가장자리에 걸친 한 접점이 물 밑이나 아래 차로의 높이를 읽어도
-// 나머지 접점이 받치는 상판을 기준으로 기울기를 잰다.
+/** 달리는 상판이 한 걸음 사이에 달라지는 높이. 비탈 12%에서 앞 궤도까지의 4.45m가 0.53m다. */
+const sameDeck = .6;
+/** 차체 밑의 상판을 고를 때 물을 높이. 높이 `deckY` 의 상판을 달리고 있으면 그 상판이 이어지는 동안 더 높은 상판을 보지 않는다.
+ * 2m 안의 가장 높은 상판을 고르면 옆을 겹쳐 지나는 고가로 올라탔다가 고가가 갈라지는 곳에서 떨어진다. 상판이 끊기면 `free` 에서 다시 고른다. */
+export function deckReach(field, p, deckY, free = p.y) {
+  const low = deckY + sameDeck - underDeck;
+  return Math.abs(p.y - deckY) < 1.2 && field.deckAt(p.x, p.z, low) && field.deckTop > deckY - sameDeck ? low : free;
+}
+
+// 다리와 고가의 가장자리에 걸친 한 접점이 물 밑이나 아래 차로의 높이를 읽어도 전차 가운데가 선 상판 `span` 을 기준으로 높이와 기울기를 잰다.
+// 가운데가 상판을 벗어나거나 상판이 무너지면 `span` 이 없어 읽은 높이 그대로다.
 export function supportedHeight(span, x, z, sample, seat) {
-  if (!span?.lasting || sample >= seat - 1.2) return sample;
+  if (!span || sample >= seat - 1.2) return sample;
   return span.topAt ? span.topAt(x, z) : span.deckY;
 }
 
@@ -96,12 +105,55 @@ function overRiver(path, cursor, field) {
   return false;
 }
 
+/** 점에서 외곽선까지의 거리. */
+function insideBy(ring, x, z) {
+  let least = Infinity;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, az] = ring[i - 1], dx = ring[i][0] - ax, dz = ring[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    least = Math.min(least, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  }
+  return least;
+}
+const foot = [0, 0];
+/** (x, z) 를 덮는 고가 가운데 `test(높이, 가운데 선까지의 거리, 고가의 방향)` 을 지나는 것이 있는지. 있으면 `foot` 에 가운데 선 위의 자리를 적는다. */
+function underViaduct(field, x, z, test) {
+  for (const span of field.cellOf(x, z)) {
+    if (!span.isDeck || !span.rows || span.bridge?.strip?.rail || span.state !== 'intact') continue;
+    for (let i = 1; i < span.rows.length; i++) {
+      const a = span.rows[i - 1], b = span.rows[i], ax = (a.l[0] + a.r[0]) / 2, az = (a.l[1] + a.r[1]) / 2;
+      const vx = (b.l[0] + b.r[0]) / 2 - ax, vz = (b.l[1] + b.r[1]) / 2 - az, size = Math.hypot(vx, vz), t = ((x - ax) * vx + (z - az) * vz) / (size * size);
+      if (!(size > .1 && t >= -.01 && t <= 1.01)) continue;
+      const off = Math.abs((x - ax) * vz - (z - az) * vx) / size;
+      if (off <= Math.hypot(a.l[0] - a.r[0], a.l[1] - a.r[1]) / 2 && test(a.y + (b.y - a.y) * t, off, vx / size, vz / size)) { foot[0] = ax + vx * t; foot[1] = az + vz * t; return true; }
+    }
+  }
+  return false;
+}
 export function bridgePoint(path, cursor, vehicle, field) {
   if (cursor + 1 >= path.length) return;
   const [x, z] = path[cursor], [u, v] = path[cursor + 1];
   const length = Math.hypot(u - x, v - z);
   if (length < .5 || !(field.hanAt(vehicle.x, vehicle.z) || overRiver(path, cursor, field))) return;
   const dx = (u - x) / length, dz = (v - z) / length;
+  // 길이 고가의 가운데 선을 따라가는지. 성수대교 북쪽의 이음은 굽은 언주로 고가의 가운데에서 3.3m까지 벗어난다.
+  const follows = () => underViaduct(field, x, z, (y, off, ux, uz) => off < 4 && Math.abs(dx * ux + dz * uz) > .99 && Math.abs(y - vehicle.y) <= 2 + Math.hypot(x - vehicle.x, z - vehicle.z) * .09);
+  // 큰 다리의 상판 안에 든 점은 그 상판에 둔다. 가장자리에서 5m 안이면 상판의 가운데 쪽으로 옮긴다.
+  // 옆에 붙은 연결로로 옮기면 상판과 연결로 사이의 틈 앞에서 선다.
+  for (const span of field.cellOf(x, z)) {
+    if (!span.isDeck || !span.lasting || span.rows || span.state !== 'intact' || Math.abs(span.deckY - vehicle.y) > 2 + Math.hypot(x - vehicle.x, z - vehicle.z) * .09 || !containsAt(span, x, z)) continue;
+    const inside = insideBy(span.ring, x, z);
+    if (inside >= 5) return;
+    // 길이 다리 위에 겹친 고가의 가운데 선을 따라가면 그 고가의 길이다. 다리로 옮기면 고가 옆으로 벗어나 떨어진다.
+    if (follows()) break;
+    const p = acrossDeck(span, x, z, dx, dz);
+    if (!p) continue;
+    // 상판의 가운데나 그 옆 6m(전차 몸통)를 고가가 덮고 있으면 고가로 올라타거나 부딪친다. 가장자리에서 5.5m 안쪽까지만 옮긴다.
+    const covered = [0, -6, 6].some(side => underViaduct(field, p[0] + dz * side, p[1] - dx * side, y => y > span.deckY - 1 && y < span.deckY + 10));
+    const shift = Math.hypot(p[0] - x, p[1] - z), part = Math.min(1, (covered ? 5.5 - inside : 18) / (shift || 1));
+    return [x + (p[0] - x) * part, z + (p[1] - z) * part];
+  }
+  // 고가를 따라가는 점은 지금 밟은 다리로 당기지 않는다. 당기면 고가가 위로 갈라져 길을 잃는다.
+  if (follows()) return [foot[0], foot[1]];
   const on = field.deckAt?.(vehicle.x, vehicle.z, vehicle.y);
   const inspected = new Set();
   let best, score = Infinity;
@@ -116,7 +168,7 @@ export function bridgePoint(path, cursor, vehicle, field) {
   }
   for (const side of [0, -14, 14]) {
     for (const span of field.cellOf(x + dz * side, z - dx * side)) {
-      if (!span.isDeck || !span.lasting || span.state !== 'intact' || inspected.has(span)) continue;
+      if (!span.isDeck || !span.lasting || span.bridge?.strip?.rail || span.state !== 'intact' || inspected.has(span)) continue; // 고가 선로는 전차의 길이 아니다
       inspected.add(span);
       if (!span.rows) {
         const p = acrossDeck(span, x, z, dx, dz);

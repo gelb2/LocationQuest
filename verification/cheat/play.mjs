@@ -83,7 +83,8 @@ try {
       if (row.id === 'argos' || row.id === 'gwangju')
         await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
-      page.on('pageerror', e => error(e.stack ?? e));
+      // 크기 관찰자의 알림은 남은 알림을 다음 장에 넘긴다는 뜻이고, 화면은 멈추지 않는다. WebKit은 이 알림을 stack이 빈 예외로 준다.
+      page.on('pageerror', e => { if (!/^ResizeObserver loop/.test(e.message)) error(e.name + ': ' + e.message + '\n' + (e.stack ?? '')); });
       page.on('crash', () => error('브라우저 중단'));
       page.on('response', r => {
         const url = new URL(r.url());

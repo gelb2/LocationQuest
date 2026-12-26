@@ -30,7 +30,7 @@ function battle(t) {
   });
   const given = {
     window: Object.assign(page, { history: {} }), addEventListener: page.addEventListener.bind(page), removeEventListener() {},
-    matchMedia: () => ({ matches: false }), ResizeObserver: class { observe() {} disconnect() {} },
+    matchMedia: () => ({ matches: false }), ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
     document: Object.assign(new EventTarget(), { createElement: node, createElementNS: node, createTextNode: node, getElementById: node, querySelectorAll: () => [] }),
   };
   for (const [key, value] of Object.entries(given)) {
