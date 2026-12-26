@@ -51,7 +51,7 @@ try {
     : await launchGameChrome({ audible, report });
   for (const [i, { run }] of cases.entries()) {
     const row = results[i], began = Date.now();
-    const { width, height } = row.conditions;
+    const { width, height, touch = width < 700 } = row.conditions;
     row.status = 'running';
     save();
     console.log(engine, row.id, row.title);
@@ -70,7 +70,7 @@ try {
       save();
     };
     try {
-      context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 700,
+      context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: Boolean(row.conditions.touch),
         locale: 'ko-KR', deviceScaleFactor: 1, serviceWorkers: 'block' });
       // No private profile, user cookies, production API or credentials.
       await context.route('**/*', route => {
@@ -80,7 +80,7 @@ try {
         return route.abort();
       });
       page = await context.newPage();
-      if (row.id === 'argos' || row.id === 'gwangju')
+      if (['argos', 'gwangju', 'return'].includes(row.id))
         await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
       // 크기 관찰자의 알림은 남은 알림을 다음 장에 넘긴다는 뜻이고, 화면은 멈추지 않는다. WebKit은 이 알림을 stack이 빈 예외로 준다.

@@ -29,7 +29,7 @@ EFFECTS = sum(len(row['files']) for row in json.loads((ROOT / 'game-mode/public/
               if row['name'] != 'LoFiBGM')
 HOMES = {'home-' + engine: engine for engine in BROWSERS}
 HOME_SHOTS = ('로딩', '진행', '메뉴', '작전', '탐색', '재진입')
-CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'journal', 'journal-touch', 'loop', 'lab')
+CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'rails', 'return', 'deploy', 'journal', 'journal-touch', 'loop', 'lab')
 ALL_CASES = (*CASES[:-1], 'loop-middle', 'loop-long', 'lab')
 FIRST, HONGDAE, PARK, FINAL = 'euljiro_3ga', 'hongdae_daeheung', 'han_river_park', 'sillim_dong'
 ROUTES = {
@@ -41,7 +41,8 @@ ROUTES = {
 }
 LAP_STEPS = ['첫 출발', '신림동 클리어', '을지로 재출발', '다음 회차 300m 주행']
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
-         'shared': ['map', 'battle'], 'streets': ['night'], 'journal': ['live', 'radio', 'log', 'book'],
+         'shared': ['map', 'battle'], 'streets': ['night'], 'rails': ['under', 'above'], 'return': ['back', 'again'],
+         'deploy': ['explore', 'battle'], 'journal': ['live', 'radio', 'log', 'book'],
          'journal-touch': ['portrait-live', 'landscape-live', 'portrait', 'landscape'], 'lab': ['units'],
          **{name: ['clear', 'return', 'next'] for name in ROUTES}}
 TILES = ('-19_5', '-19_6', '-20_6', '-20_7', '-19_7', '-18_6', '-18_5', '-18_4', '-19_4', '-20_5',
@@ -232,6 +233,39 @@ def phone_journal(row):
                 item['step'] + ' 기록 단추 크기 또는 겹침')
 
 
+def rails_evidence(seen):
+    """고가역 밑 38m, 선로 위 15m, 무전의 두 음(field-scenes.mjs)."""
+    steps = ('고가역 밑으로 지나가기', '고가 선로 위로 달리기', '무전의 시작음과 끝음')
+    if not all(step in seen for step in steps):
+        return False
+    under, above, radio = (seen[step] for step in steps)
+    return (under['metres'] > 38 and under['under'] > 0 and under['high'] < 1.5 and not under['pushed']
+            and above['metres'] > 15 and above['low'] > 3 and radio['open'] > 0 and radio['close'] > 0)
+
+
+def return_evidence(seen):
+    steps = ('첫 투입', '전투에서 나옴', '뒤로 가기', '다시 투입', '다시 투입한 전투의 효과음')
+    if not all(step in seen for step in steps):
+        return False
+    first, out, back, again, sound = (seen[step] for step in steps)
+    return (not any(view[key] for view in (out, back) for key in ('battle', 'address')) and back['clock'] == out['clock']
+            and again['same'] and again['clock'] > first['clock'] and again['shots'] > first['shots']
+            and abs(again['lift']) < 1.5 and not out['queue'] and again['errors'] == []
+            and sound['nonSilent'] >= 3 and sound['peak'] > .001)
+
+
+def deploy_evidence(seen):
+    """터치 화면의 탐색에서 투입할 때 로딩 막도, 새로 여는 페이지도, 셰이더 오류도 없어야 한다."""
+    if not all(step in seen for step in ('탐색이 열림', '탐색에서 투입')):
+        return False
+    opened, deployed = seen['탐색이 열림'], seen['탐색에서 투입']
+    return (opened['touch'] is True and opened['shaders'] == deployed['shaders'] == deployed['curtains'] == []
+            and deployed['reloaded'] is False and deployed['clock'] > 1)
+
+
+FIELD_EVIDENCE = {'rails': rails_evidence, 'return': return_evidence, 'deploy': deploy_evidence}
+
+
 def browser_evidence(out, engine, all_routes=False, audible=False):
     report = json.loads((out / (engine + '.json')).read_text())
     require(report['engine'] == engine, '브라우저 불일치')
@@ -251,6 +285,8 @@ def browser_evidence(out, engine, all_routes=False, audible=False):
             lap_evidence(row)
         if name == 'journal-touch':
             phone_journal(row)
+        if name in FIELD_EVIDENCE:
+            require(FIELD_EVIDENCE[name]({item['step']: item['actual'] for item in row['evidence']}), name + ' 장면 근거 부족')
         require([s['label'] for s in row['captures']] == SHOTS[name], name + ' 장면 누락·반복')
         for shot in row['captures']:
             path = out / shot['file']
