@@ -210,9 +210,15 @@ The Anyangcheon water surface (`streams/water/366`, [15165046](https://www.data.
 
 ### Touching Water Areas
 
-The stream areas (15165046), the digital map's river-boundary, water-width and pond areas, and OpenStreetMap water record the same water 0.4–3m apart. The map draws a bank along the edge of every water area, so strips of earth and walls stood in the middle of the water. The [tool](../../game-map/tools/geography/join_water.py) fills gaps narrower than 3.4m, moves an area with more than 40% of its edge against a larger water into that water, and gives touching areas the same vertices. Gaps holding a road, road surface or building stay. Islands, floodplains, weir lines, and the 5m brooks made from centrelines are unchanged. Gwangju tiles are not touched.
+The stream areas (15165046), the digital map's river-boundary, water-width and pond areas, and OpenStreetMap water record the same water 0.4–3m apart. The map draws a bank along the edge of every water area, so strips of earth and walls stood in the middle of the water. The [tool](../../game-map/tools/geography/join_water.py) fills gaps narrower than 3.4m, moves an area with more than 40% of its edge against a larger water with the same level rule (`role`) into that water (lakes in the level table are not moved), and gives touching areas the same vertices. Gaps holding a road, road surface or building stay. Islands, floodplains, weir lines, and the 5m brooks made from centrelines are unchanged. Gwangju tiles are not touched.
 
-`join_water.py [--only=tile,…] [--dry] [--list tiles.json]`. Run it again after rebuilding Seoul's water areas or running `han_banks.py`.
+`join_water.py [--only=tile,…] [--dry] [--list tiles.json]`. Run it again after rebuilding Seoul water areas or running `han_banks.py`, then run `lake-levels.mjs`. A second pass over the whole city changes 279㎡ of hairline gaps yet rewrites 529 tiles, so pass only the changed tiles with `--only`.
+
+### Water Under Bridges
+
+Noryang Bridge (`bridges/528:0`) is a viaduct running above the water along the south side of the Han River. Seoul's stream outline left the area under it empty, so bare ground showed instead of water. The [tool](../../game-map/tools/geography/water_under_decks.py) adds to the Han River area each patch that is water in the OpenStreetMap Han River relation (152336), is missing from the tile's water, and lies more than half under the deck. Run `water_under_decks.py <.osm.pbf containing Seoul> [--dry]`, after `han_banks.py` when Han River tiles have been rebuilt.
+
+At Dorimcheon the OpenStreetMap water area also covers the walkways and cycleways on the floodplain, so the ground under them was counted as missing water. The digital map has neither a water-width area (`N3A_E0032111`) nor a stream area (`N3A_E0010001`) there, only surveyed pavements, so no water is added.
 
 ### Viaducts and Bridges
 

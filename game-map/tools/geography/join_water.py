@@ -2,14 +2,14 @@
 # /// script
 # dependencies = ["numpy", "shapely==2.2.0"]
 # ///
-"""같은 물을 나눠 담은 면을 잇는다. 정본: design/TERRAIN-DATA-CANON.md#자료값과-표현값
+"""같은 물을 나눠 담은 면을 잇는다. 정본: design/TERRAIN-DATA-CANON.md#맞닿은-물-면
 
   uv run game-map/tools/geography/join_water.py [--only=-21_0,-20_-1] [--dry] [--list 조각.json]
 
 서울 조각은 하천 면(15165046), 수치지도의 하천경계·실폭 물·못, OSM의 물을 서로 0.4~3m 띄워 담았다. 지도는 물 면의 가장자리마다 물가를 그리므로 강 한가운데에 흙 띠와 벽이 선다.
-길, 건물이 없는 3.4m보다 좁은 틈을 물로 메우고, 둘레의 40%가 더 큰 물에 붙은 조각을 그 물에 넣는다. 남는 물끼리는 같은 꼭짓점을 쓰게 해 그 사이에 물가가 생기지 않는다.
+길, 건물이 없는 3.4m보다 좁은 틈을 물로 메우고, 둘레의 40%가 수면 높이를 셈하는 방식이 같은 더 큰 물에 붙은 면을 그 물에 넣는다. 남는 물끼리는 같은 꼭짓점을 쓰게 해 그 사이에 물가가 생기지 않는다.
 섬과 둔치는 바꾸지 않는다. 땅을 되살리는 일은 han_banks.py가 하고, 이 도구는 그 뒤에 돌린다.
-중심선에서 만든 5m 개울(streams/ngii-river-line)은 그대로 둔다. 여러 번 돌려도 결과가 같고, 물 면이 바뀐 뒤 다시 돌린다."""
+중심선에서 만든 5m 개울(streams/ngii-river-line)은 그대로 둔다. 물 면을 새로 만든 조각에 한 번 돌린다. 다시 돌리면 실금 8,574곳 279㎡가 더 바뀌어 조각 529개가 새 파일이 되므로, 바뀐 조각만 `--only`로 준다."""
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -41,6 +41,8 @@ LEAST = 1  # ㎡
 GRID = .001  # m
 INDEX = json.loads((TILES / "index.json").read_text())
 SIZE = INDEX["grid"]["size"]
+# 수면 높이를 표에 적은 호수(lake-levels.mjs)는 다른 물에 넣지 않는다. 넣으면 그 id의 높이를 잃는다.
+LAKES = json.loads((HERE.parents[1] / "src" / "mapped" / "lake-levels.json").read_text())
 
 
 def encoded(document):
@@ -124,7 +126,8 @@ def join(identity):
     for name, pick in (("mobility", paved), ("street", surfaced), ("structures", built)) if not fresh.is_empty else ():
         kept += [geometry for _, geometry, _ in around(identity, name, pick) if len(narrow.query(geometry, predicate="intersects"))]
     gaps = faces(only(fresh.difference(only(union_all(kept, grid_size=GRID)), grid_size=GRID)).intersection(own, grid_size=GRID), .01)
-    # 한강은 늘 가장 큰 물로 둔다.
+    # 한강은 늘 가장 큰 물로 둔다. 수면 높이를 셈하는 방식(role)이 다른 물은 합치지 않고 꼭짓점만 맞춘다. 합치면 작은 쪽이 둘레 땅 위로 뜨거나 땅 밑에 묻힌다.
+    still = LAKES.get(identity, {})
     pieces = [[row, only(shape(row).intersection(own, grid_size=GRID))] for row in rows]
     pieces = [piece for piece in pieces if not piece[1].is_empty]
     pieces.sort(key=lambda piece: (piece[0].get("sourceId") != HAN, -piece[1].area))
@@ -132,9 +135,9 @@ def join(identity):
     into = {}
     for index in range(len(pieces) - 1, 0, -1):
         shore = pieces[index][1].boundary.difference(border)
-        if shore.length < .5 or pieces[index][0].get("sourceId") == HAN:
+        if shore.length < .5 or pieces[index][0].get("sourceId") == HAN or pieces[index][0]["id"] in still:
             continue
-        touching = [(shore.intersection(pieces[other][1].buffer(2 * REACH, quad_segs=2)).length, -other) for other in range(index) if pieces[other][1].distance(pieces[index][1]) < 2 * REACH]
+        touching = [(shore.intersection(pieces[other][1].buffer(2 * REACH, quad_segs=2)).length, -other) for other in range(index) if pieces[other][0].get("role") == pieces[index][0].get("role") and pieces[other][1].distance(pieces[index][1]) < 2 * REACH]
         if touching and sum(length for length, _ in touching) >= shore.length * SHARE:
             into[index] = -max(touching)[1]
     if not gaps and not into:
