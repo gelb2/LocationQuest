@@ -156,6 +156,24 @@ export function* railPlanSteps(data, ground) {
 }
 export const railPlan = (data, ground) => drain(railPlanSteps(data, ground));
 
+/**
+ * 전주 한 틀의 두 발. 나란한 선로를 모두 건너 바깥 선로에서 2.5m(상판 위 2.15m) 떨어져 선다.
+ * 상판 위에서는 상판에 얹힌 선로만 센다. 상판이 좁으면 1.7m까지 다가서고, 그래도 상판 밖이면 상판 끝에서 받침대를 내어 세운다.
+ */
+export function mastFeet(tie, across, rails, raised) {
+  const at = (far, way) => [tie.x + across[0] * far * way, tie.z + across[1] * far * way], on = (far, way) => !raised || raised(...at(far, way)) !== undefined, arms = [];
+  const reach = [-1, 1].map(way => { let last = 0; for (let far = 1; far < last + 6.5 && far < 34; far += .5) if (railAt(rails, ...at(far, way)).away < .3 && on(far, way)) last = far; return last; });
+  const feet = [[-1, reach[0]], [1, reach[1]]].map(([way, last]) => {
+    let far = last + (raised ? 2.15 : 2.5);
+    if (on(far, way)) return at(far, way);
+    let edge = far;
+    while (edge > last && !on(edge, way)) edge -= .05;
+    if (edge >= last + 1.7) far = edge; else arms.push([at(edge, way), at(far, way)]);
+    return at(far, way);
+  });
+  return { reach, feet, arms };
+}
+
 /** 고가 위의 세모는 꼭짓점을 나누지 않고 뒤에 모은다. 전투에서 끊긴 칸 위의 것만 지울 수 있다. */
 function apart(position, track, index, raised) {
   const at = [], from = [], fresh = new Map(), high = [], out = [];
@@ -216,7 +234,8 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   const streetAt = areaIndex(data.street.roadSurfaces ?? []);
   const spans = (x, z, fx, fz) => level(x, z) - ground(fx, fz) > 4 && Boolean(river?.y(x, z) || carrier(x, z) || streetAt(fx, fz));
   const touched = new Set(), parapeted = raised.any;
-  for (const { x, z } of rails.pieces) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
+  // 상판 위의 선로는 위의 납작한 면이 자갈이다. 땅의 자갈은 땅에 놓인 선로 둘레에만 깐다.
+  for (const { x, z, under } of rails.pieces) if (!parapeted || under || raised(x, z) === undefined) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   let position = [], track = [], index = [];
   const points = new Map();
   const measured = (col, row) => { const key = col * side + row; if (!away.has(key)) { const x = col * pitch - half, z = row * pitch - half; away.set(key, railAt(rails, x, z).away + (raised(x, z) === undefined ? 0 : narrower)); } return away.get(key); };
@@ -448,8 +467,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     for (let at = 8; at < line.length; at += 5) {
       const tie = line[at], across = [-tie.dir[1], tie.dir[0]];
       if (stands.some(stand => Math.hypot(stand.x - tie.x, stand.z - tie.z) < Math.max(42, stand.reach + 22) && Math.abs((tie.x - stand.x) * stand.dir[0] + (tie.z - stand.z) * stand.dir[1]) < 42)) continue;
-      const reach = [-1, 1].map(way => { let last = 0; for (let far = 1; far < last + 6.5 && far < 34; far += .5) if (railAt(rails, tie.x + across[0] * far * way, tie.z + across[1] * far * way).away < .3) last = far; return last; });
-      const high = !tie.under && raised(tie.x, tie.z) !== undefined, spare = high ? 2.15 : 2.5, feet = [[-1, reach[0] + spare], [1, reach[1] + spare]].map(([way, far]) => [tie.x + across[0] * far * way, tie.z + across[1] * far * way]);
+      const high = !tie.under && raised(tie.x, tie.z) !== undefined, { reach, feet, arms } = mastFeet(tie, across, rails, high && raised);
       if (feet.some(foot => built(...foot) && !high || platforms.some(platform => containsPoint({ ring: platform.row.ring, holes: [] }, foot))) || built(tie.x, tie.z) && !high) continue;
       const base = level(tie.x, tie.z, tie.under), beam = base + 7.1;
       if (high) own(`mast/${stands.length}`, near);
@@ -457,6 +475,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       if (high) {
         // 고가 위의 전주는 곧은 막대 셋이다.
         for (const foot of feet) strut(parts, [foot[0], base - lift, foot[1]], [foot[0], beam + .7, foot[1]], .15, '#8b9498', steel);
+        for (const [from, to] of arms) strut(parts, [from[0], base - lift - .1, from[1]], [to[0], base - lift - .1, to[1]], .2, '#8b9498', steel);
         strut(parts, [feet[0][0], beam + .3, feet[0][1]], [feet[1][0], beam + .3, feet[1][1]], .14, '#8b9498', steel);
         own(undefined);
         continue;
