@@ -6,6 +6,7 @@ import { collect } from './collect.mjs';
 import { gather } from './gather.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
 import { differs, upload } from './publish.mjs';
+import { searchFaults } from './search.mjs';
 import { placesOf, sheet } from './seoul-open.mjs';
 import { translate } from './tongues.mjs';
 
@@ -47,6 +48,7 @@ async function daily(folder, options) {
   await write('memory.json', memory);
   if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
   const files = build({ events, places, memory, day, received, origin });
+  problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
   const sources = Object.fromEntries(Object.entries(state.sources).map(([id, { fresh, checked, failed, listed, rows: kept = {} }]) => [id, { fresh, checked, failed, listed, open: Object.values(kept).filter(row => row.start && row.end >= day).length }]));
   const status = { ran: new Date().toISOString(), received, asked, events: events.length, places: places.length, dropped, translated, sources, problems,
     districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])) };

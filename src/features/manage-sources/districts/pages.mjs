@@ -2,11 +2,12 @@
 // 자치구 25곳과 첫 화면을 네 언어 HTML로 만든다. 스크립트가 없어도 모든 글과 링크가 보인다.
 import { createHash } from 'node:crypto';
 import { keyOf } from './tongues.mjs';
-import { amounts, dayText, districtIds, districtName, feeText, fill, hoursText, periodText, say, tongueNames, tongues } from './words.mjs';
+import { aboutText, amounts, dayText, districtIds, districtName, feeText, fill, hoursText, periodText, say, tongueNames, tongues } from './words.mjs';
 
 export const eventTongues = ['en', 'ja', 'de'], placeTongues = ['de'];
 const escape = text => String(text).replace(/[&<>"']/gu, sign => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[sign]);
 const data = value => JSON.stringify(value).replace(/</gu, '\\u003c');
+const locales = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP', de: 'de_DE' };
 const regions = { jongno: 'jongno-gu', dongdaemun: 'dongdaemun-gu', gangnam: 'gangnam-gu' };
 
 const style = `
@@ -53,7 +54,7 @@ const pathOf = (tongue, district) => `/${tongue}/seoul${district ? '/' + distric
 
 function shell({ origin, tongue, district, title, about, received, body, structured }) {
   const links = tongues.map(each => `<link rel="alternate" hreflang="${each}" href="${origin}${pathOf(each, district)}">`).join('');
-  return `<!doctype html><html lang="${tongue}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(about)}"><link rel="canonical" href="${origin}${pathOf(tongue, district)}">${links}<link rel="alternate" hreflang="x-default" href="${origin}${pathOf('en', district)}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(about)}"><meta property="og:url" content="${origin}${pathOf(tongue, district)}"><meta property="og:image" content="${origin}/share.jpg"><meta name="theme-color" content="#0e1416"><link rel="icon" href="/icon.svg"><style>${style}</style><script type="application/ld+json">${data(structured)}</script></head><body><div class="wrap"><header class="top"><a href="/">LocationQuest</a><nav class="tongues" aria-label="Language">${tongues.map(each => `<a href="${pathOf(each, district)}" hreflang="${each}" lang="${each}" data-tongue="${each}"${each === tongue ? ' aria-current="page"' : ''}>${tongueNames[each]}</a>`).join('')}</nav></header>${body}<footer><p data-received="${received}">${say.received[tongue]}: <time datetime="${received}">${dayText(received, tongue)}</time></p><p class="note" hidden>${say.stale[tongue]}</p><p>${say.korea[tongue]}</p>${say.names[tongue] && `<p>${say.names[tongue]}</p>`}<p>${say.from[tongue]}: ${say.seoulEvents[tongue]} · ${say.seoulPlaces[tongue]}${district ? ' · ' + fill(say.districtSource[tongue], { NAME: districtName(district, tongue), BY: districtName(district, tongue) }) : ''}</p></footer></div><script>${script}</script></body></html>`;
+  return `<!doctype html><html lang="${tongue}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(about)}"><link rel="canonical" href="${origin}${pathOf(tongue, district)}">${links}<link rel="alternate" hreflang="x-default" href="${origin}${pathOf('en', district)}"><meta property="og:type" content="website"><meta property="og:site_name" content="LocationQuest"><meta property="og:locale" content="${locales[tongue]}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(about)}"><meta property="og:url" content="${origin}${pathOf(tongue, district)}"><meta property="og:image" content="${origin}/share.jpg"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0e1416"><link rel="icon" href="/icon.svg"><style>${style}</style><script type="application/ld+json">${data(structured)}</script></head><body><div class="wrap"><header class="top"><a href="/">LocationQuest</a><nav class="tongues" aria-label="Language">${tongues.map(each => `<a href="${pathOf(each, district)}" hreflang="${each}" lang="${each}" data-tongue="${each}"${each === tongue ? ' aria-current="page"' : ''}>${tongueNames[each]}</a>`).join('')}</nav></header>${body}<footer><p data-received="${received}">${say.received[tongue]}: <time datetime="${received}">${dayText(received, tongue)}</time></p><p class="note" hidden>${say.stale[tongue]}</p><p>${say.korea[tongue]}</p>${say.names[tongue] && `<p>${say.names[tongue]}</p>`}<p>${say.from[tongue]}: ${say.seoulEvents[tongue]} · ${say.seoulPlaces[tongue]}${district ? ' · ' + fill(say.districtSource[tongue], { NAME: districtName(district, tongue), BY: districtName(district, tongue) }) : ''}</p></footer></div><script>${script}</script></body></html>`;
 }
 
 /** 고른 언어의 글과 한국어 원문. 옮긴 글이 없으면 원문만 보인다. */
@@ -85,11 +86,27 @@ function placeRow(place, tongue, memory) {
   return `<li class="place" id="${escape(place.id)}"><div class="name"><a href="${escape(link)}" rel="noopener">${escape(name)}</a>${tongue === 'ko' ? '' : `<span class="first" lang="ko">${escape(place.name.ko)}</span>`}</div>${rows && `<dl>${rows}</dl>`}</li>`;
 }
 
+const postal = (district, tongue) => ({ '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: say.city[tongue], addressLocality: districtName(district, tongue) });
+
+/** 요금을 읽은 행사만 값을 적는다. 읽지 못한 요금은 화면에만 있다. */
+function offerOf(event) {
+  if (event.free === true) return { offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW', url: event.address } };
+  const found = event.free === false ? amounts(event.fee) : [], [low, high] = [Math.min(...found), Math.max(...found)];
+  if (!found.length) return {};
+  return { offers: low === high ? { '@type': 'Offer', price: low, priceCurrency: 'KRW', url: event.address } : { '@type': 'AggregateOffer', lowPrice: low, highPrice: high, priceCurrency: 'KRW', url: event.address } };
+}
+
 function eventData(event, tongue, memory, origin) {
   const place = worded(event.place, tongue, memory);
-  return { '@type': 'Event', '@id': `${origin}/#event-${event.id}`, name: worded(event.title, tongue, memory), startDate: event.start, endDate: event.end, eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', url: event.address,
-    location: { '@type': 'Place', name: place, address: { '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: 'Seoul', addressLocality: districtName(event.district, 'en') }, ...(event.at && { geo: { '@type': 'GeoCoordinates', latitude: event.at[0], longitude: event.at[1] } }) },
+  return { '@type': 'Event', '@id': `${origin}/#event-${event.id}`, name: worded(event.title, tongue, memory), startDate: event.start, endDate: event.end, ...(!/온라인|zoom/iu.test(event.place) && { eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode' }), url: event.address, ...offerOf(event),
+    location: { '@type': 'Place', name: place, address: postal(event.district, tongue), ...(event.at && { geo: { '@type': 'GeoCoordinates', latitude: event.at[0], longitude: event.at[1] } }) },
     ...(event.free !== undefined && { isAccessibleForFree: event.free }) };
+}
+
+function placeData(place, tongue, origin) {
+  const street = place.street[tongue] ?? place.street.en, name = place.name[tongue] ?? place.name.en;
+  return { '@type': place.kind === 'luggage' ? 'Place' : 'TouristAttraction', '@id': `${origin}/#place-${place.id}`, name, ...(tongue !== 'ko' && { alternateName: place.name.ko }), url: place.address[tongue] ?? place.address.en,
+    address: { ...postal(place.district, tongue), ...(street && { streetAddress: street }) } };
 }
 
 const order = { festival: 0, exhibition: 1, performance: 2, event: 3 };
@@ -100,12 +117,12 @@ export function build({ events, places, memory, day, received, origin }) {
   for (const tongue of tongues) {
     for (const id of districtIds) {
       const mine = by(live, id).sort((a, b) => order[a.kind] - order[b.kind] || a.end.localeCompare(b.end)), now = mine.filter(event => event.start <= day), soon = mine.filter(event => event.start > day).sort((a, b) => a.start.localeCompare(b.start));
-      const spots = by(places, id), NAME = districtName(id, tongue), counts = { NAME, NOW: now.length, SOON: soon.length, PLACES: spots.length };
-      const title = fill(say.title[tongue], counts), about = fill(say.about[tongue], counts);
+      const spots = by(places, id), NAME = districtName(id, tongue);
+      const title = fill(say.title[tongue], { NAME }), about = aboutText(tongue, NAME, { now: now.length, soon: soon.length, places: spots.length });
       const list = (name, rows) => `<h2 id="${name}-events"${rows.length ? '' : ' hidden'}>${say[name][tongue]} <span>${rows.length}</span></h2><ul id="${name}">${rows.map(event => eventRow(event, tongue, memory)).join('')}</ul>`;
       const groups = ['sight', 'nature', 'culture', 'luggage'].map(kind => [kind, spots.filter(place => place.kind === kind).sort((a, b) => (a.name[tongue] ?? a.name.en).localeCompare(b.name[tongue] ?? b.name.en, tongue))]).filter(([, rows]) => rows.length);
       const body = `<main><h1>${NAME}</h1><p class="lead">${escape(about)}</p><p><a class="go" href="${escape(mapLink(id))}">${fill(say.mapDistrict[tongue], { NAME })}</a></p><p class="jump">${[['now', now.length], ['soon', soon.length], ['places', spots.length]].filter(([, count]) => count).map(([name, count]) => `<a href="#${name === 'places' ? name : name + '-events'}">${say[name][tongue]}</a>`).join('')}</p>${mine.length ? list('now', now) + list('soon', soon) : `<h2>${say.events[tongue]}</h2><p class="lead">${say.none[tongue]}</p>`}${spots.length ? `<h2 id="places">${say.places[tongue]} <span>${spots.length}</span></h2>${groups.map(([kind, rows]) => `<h3>${say.group[kind][tongue]}</h3><ul>${rows.map(place => placeRow(place, tongue, memory)).join('')}</ul>`).join('')}` : ''}<h2><a href="${pathOf(tongue)}">${say.all[tongue]}</a></h2></main>`;
-      const structured = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description: about, inLanguage: tongue, url: origin + pathOf(tongue, id), dateModified: received }, ...mine.filter(event => event.place).map(event => eventData(event, tongue, memory, origin))] };
+      const structured = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description: about, inLanguage: tongue, url: origin + pathOf(tongue, id), dateModified: received }, ...mine.filter(event => event.place).map(event => eventData(event, tongue, memory, origin)), ...spots.map(place => placeData(place, tongue, origin))] };
       files.set(pathOf(tongue, id) + '.html', shell({ origin, tongue, district: id, title, about, received, body, structured }));
     }
     const counts = { EVENTS: live.length, PLACES: places.length }, about = fill(say.indexAbout[tongue], counts);
@@ -118,7 +135,7 @@ export function build({ events, places, memory, day, received, origin }) {
   // 지도는 좌표가 있는 행사만 찍는다. 네 언어를 한 파일에 담아 언어를 바꿀 때 다시 받지 않는다.
   const four = text => text && Object.fromEntries(tongues.map(tongue => [tongue, worded(text, tongue, memory)]));
   files.set('/seoul-events/map.json', JSON.stringify({ received, events: live.filter(event => event.at).map(event => ({ id: event.id, title: four(event.title), place: four(event.place), start: event.start, end: event.end, hours: hoursText(event.hours) || undefined, fee: event.free === undefined ? undefined : event.free ? [] : amounts(event.fee).length ? [Math.min(...amounts(event.fee)), Math.max(...amounts(event.fee))] : null, at: event.at, link: event.address })) }));
-  const address = [undefined, ...districtIds].flatMap(id => tongues.map(tongue => `<url><loc>${origin}${pathOf(tongue, id)}</loc>${tongues.map(each => `<xhtml:link rel="alternate" hreflang="${each}" href="${origin}${pathOf(each, id)}"/>`).join('')}</url>`));
+  const address = [undefined, ...districtIds].flatMap(id => tongues.map(tongue => `<url><loc>${origin}${pathOf(tongue, id)}</loc><lastmod>${received}</lastmod>${[...tongues.map(each => [each, each]), ['x-default', 'en']].map(([name, each]) => `<xhtml:link rel="alternate" hreflang="${name}" href="${origin}${pathOf(each, id)}"/>`).join('')}</url>`));
   files.set('/seoul-events/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${address.join('')}</urlset>\n`);
   return files;
 }
