@@ -5,8 +5,8 @@ import { registerHooks } from 'node:module';
 import ts from 'typescript';
 import { stands } from './open.mjs';
 
-/** 조립 파일. `createBattle` 을 나누면 새 파일을 여기에 더한다. */
-const assembly = /\/game-map\/src\/battle\/index\.js$/;
+/** 조립 파일. `createBattle` 을 나누면 새 파일을 여기에 더한다. 조립 파일끼리 부르는 일은 적지 않으므로 나누기 전후의 기록이 같아야 한다. */
+const assembly = /\/game-map\/src\/battle\/(index|rehearsal)\.js$/;
 const lines = [], names = new WeakMap(), covers = new WeakMap(), reals = new WeakMap();
 /** 조립이 다른 모듈에 건넨 함수. 이름 → 함수. */
 export const handed = new Map();
@@ -110,7 +110,7 @@ globalThis.battleOrder = { cover };
 registerHooks({
   resolve(id, context, next) {
     const found = next(id, context);
-    return assembly.test(context.parentURL ?? '') && /\/game-(?:mode|map)\/src\/.*\.js$/.test(found.url) && !found.url.endsWith("/battle/three.js") ? { ...found, url: found.url + '?told', shortCircuit: true } : found;
+    return assembly.test(context.parentURL ?? '') && /\/game-(?:mode|map)\/src\/.*\.js$/.test(found.url) && !assembly.test(found.url) && !found.url.endsWith("/battle/three.js") ? { ...found, url: found.url + '?told', shortCircuit: true } : found;
   },
   load(url, context, next) {
     if (!url.endsWith('?told')) return next(url, context);

@@ -5,7 +5,7 @@
 처음 5분 | 69a6e73bdebe 난수 1050 장 11 들음 4 바퀴 2 기억 0 답 7 talkOpen12 record26 talkText75 radioClose11 저장30 unlock3 을지로 준비2 logOpen5 logLine5 logText47 logClose5 길 찍음2 radioOpen11 radioText128 다시 켬1 talkClose2
 처음 6분 | 367af1628750 난수 1225 장 11 들음 8 바퀴 2 기억 0 답 8 radioText176 talkText159 저장24 record27 radioClose9 talkClose5 talkOpen13 logOpen8 logLine8 logText49 logClose8 radioOpen9 talkSignal18
 처음 7분 | 79b1c644db27 난수 1427 장 11 들음 11 바퀴 2 기억 0 답 11 record24 radioClose11 radioOpen11 radioText183 talkClose8 talkOpen11 talkText126 저장34 logOpen6 logLine6 logText51 logClose6
-처음 8분 | 706b90073fb5 난수 1473 장 11 들음 12 바퀴 2 기억 1 답 11 radioText184 talkText73 record28 radioClose15 radioOpen15 logOpen6 logLine6 logText60 logClose6 저장31 talkClose2 talkSignal18 talkOpen9
+처음 8분 | 01ced24a969a 난수 1473 장 11 들음 12 바퀴 2 기억 1 답 11 radioText184 talkText73 record28 radioClose15 radioOpen15 logOpen6 logLine6 logText60 logClose6 저장31 talkClose2 talkSignal18 talkOpen9
 처음 재출격 | 3aa5cc031226 난수 1476 장 11 들음 5 바퀴 2 기억 1 답 11 talkClose1 저장1
 처음 9분 | e97b127b345f 난수 1615 장 11 들음 6 바퀴 3 기억 1 답 14 logOpen7 logLine7 logText56 logClose7 record26 저장44 radioClose11 talkOpen12 talkText136 radioOpen11 radioText144 talkClose6 talkSignal9 다시 켬1
 처음 10분 | 37802a4e3012 난수 2111 장 11 들음 9 바퀴 3 기억 1 답 16 radioText186 저장27 logOpen6 logLine6 logText60 talkOpen8 record21 talkText233 logClose6 radioClose9 talkClose6 radioOpen9
@@ -15,7 +15,7 @@
 처음 13분 | 68409a28c3df 난수 2404 장 11 들음 14 바퀴 3 기억 1 답 19 talkOpen9 record19 talkText19 talkClose2 radioOpen5 radioText99 radioClose5 저장19 talkSignal9 logOpen7 logLine7 logText55 logClose7
 처음 14분 | babc0beb51c9 난수 2483 장 11 들음 14 바퀴 3 기억 1 답 19 radioOpen6 radioText133 저장18 talkOpen6 record14 talkText36 logOpen5 logLine5 logText47 radioClose5 logClose5 talkClose3 talkSignal18
 처음 15분 | dfefb1037e8e 난수 2761 장 11 들음 17 바퀴 3 기억 1 답 20 저장30 record25 radioClose10 radioOpen10 radioText169 logOpen6 logLine6 logText42 logClose6 talkOpen11 talkText132 talkClose5 talkSignal9
-처음 16분 | fdccbbea6b62 난수 2867 장 11 들음 9 바퀴 4 기억 1 답 20 radioText141 talkOpen12 record30 talkText44 radioClose10 저장34 을지로 준비2 logOpen9 logLine9 logText98 logClose9 길 찍음2 radioOpen9 talkClose2 talkSignal9 다시 켬1
+처음 16분 | 637578c87a27 난수 2867 장 11 들음 9 바퀴 4 기억 1 답 20 radioText141 talkOpen12 record30 talkText44 radioClose10 저장34 을지로 준비2 logOpen9 logLine9 logText98 logClose9 길 찍음2 radioOpen9 talkClose2 talkSignal9 다시 켬1
 처음 새 작전 | c37752d5c24b 난수 2868 장 11 들음 1 바퀴 4 기억 1 답 20 talkClose1 저장1
 처음 17분 | 7705312a0c23 난수 3099 장 11 들음 5 바퀴 4 기억 1 답 22 radioOpen12 radioText240 logOpen9 logLine9 logText82 logClose9 record34 저장44 radioClose12 talkOpen15 talkText133 talkClose4 talkSignal18
 처음 18분 | b217dddf72c0 난수 3327 장 11 들음 8 바퀴 4 기억 1 답 25 radioOpen10 radioText177 저장45 record25 radioClose10 talkClose10 talkOpen12 talkText134 logOpen8 logLine8 logText68 logClose8
@@ -38,8 +38,8 @@
 격전 11분 | f9ba328788c4 난수 2255 장 11 들음 11 바퀴 2 기억 0 답 15 talkClose6 모아 저장80 talkOpen8 record33 talkText268 radioClose8 logOpen20 logLine20 logText143 logClose20 radioOpen7 radioText192
 격전 12분 | 4f861dde2d14 난수 2333 장 11 들음 15 바퀴 2 기억 0 답 15 radioOpen12 radioText263 radioClose11 모아 저장92 logOpen16 logLine16 logText145 logClose16 record38 talkOpen14 talkText38 talkClose2 talkSignal18
 격전 이어하기 | 6f3f645c41b3 난수 2333 장 11 들음 15 바퀴 2 기억 0 답 15 모아 저장2
-격전 13분 | 602060a5e0c7 난수 2381 장 11 들음 17 바퀴 2 기억 0 답 15 talkOpen10 record32 talkText22 talkClose2 radioOpen9 radioText195 모아 저장77 radioClose8 logOpen17 logLine17 logText122 logClose17 talkSignal18
-격전 14분 | 0d060cceb68d 난수 2518 장 11 들음 14 바퀴 2 기억 0 답 15 talkOpen14 record47 talkText61 모아 저장118 logOpen22 logLine22 logText195 logClose22 radioClose12 radioOpen11 radioText146 talkClose1 talkSignal9 을지로 준비1 길 찍음1
+격전 13분 | 923a5b62f8ee 난수 2381 장 11 들음 17 바퀴 2 기억 0 답 15 talkOpen10 record32 talkText22 talkClose2 radioOpen9 radioText195 모아 저장77 radioClose8 logOpen17 logLine17 logText122 logClose17 talkSignal18
+격전 14분 | 30d6dd504ee6 난수 2518 장 11 들음 14 바퀴 2 기억 0 답 15 talkOpen14 record47 talkText61 모아 저장118 logOpen22 logLine22 logText195 logClose22 radioClose12 radioOpen11 radioText146 talkClose1 talkSignal9 을지로 준비1 길 찍음1
 격전 15분 | bcdfaa9c23e6 난수 2747 장 11 들음 7 바퀴 3 기억 0 답 16 logOpen23 logLine23 logText191 모아 저장110 radioOpen12 radioText175 logClose23 record41 radioClose11 talkClose3 talkOpen8 talkText172 talkSignal9 다시 켬1
 격전 16분 | 79789be50ea8 난수 3035 장 11 들음 11 바퀴 3 기억 0 답 19 모아 저장90 talkClose6 talkOpen7 talkText158 record36 radioClose13 radioOpen13 radioText223 logOpen21 logLine21 logText160 logClose20
 격전 새 작전 | f46c70b83b7a 난수 3036 장 11 들음 1 바퀴 3 기억 0 답 19 talkClose1 radioClose1 모아 저장1
@@ -71,8 +71,8 @@
 한산 새 작전 | e0df2c94da00 난수 3268 장 11 들음 1 바퀴 6 기억 1 답 28 talkClose1 radioClose1 저장1
 한산 17분 | 2c6f9a2b461d 난수 3679 장 11 들음 6 바퀴 6 기억 1 답 31 radioOpen6 radioText189 logOpen3 logLine3 logText23 logClose3 record19 저장23 radioClose6 talkOpen13 talkText219 talkClose7 talkSignal9 을지로 준비1 길 찍음1
 한산 18분 | f60a5cec91ac 난수 3975 장 11 들음 2 바퀴 7 기억 1 답 33 저장23 radioOpen5 radioText137 record10 radioClose4 talkClose5 talkOpen8 talkText151 다시 켬1 logOpen1 logLine1 logText13 logClose1 talkSignal9
-한산 19분 | 19da49e75eff 난수 4163 장 11 들음 7 바퀴 7 기억 1 답 34 저장20 record17 radioClose7 talkOpen13 talkText103 radioOpen6 radioText141 talkClose5 talkSignal9
-한산 20분 | 7fe0e6eec5ac 난수 4401 장 11 들음 10 바퀴 7 기억 1 답 37 talkOpen11 record13 talkText117 talkClose9 radioOpen5 radioText129 저장18 radioClose5 을지로 준비1 logOpen1 logLine1 logText13 logClose1 길 찍음1
+한산 19분 | c5f00f7736da 난수 4163 장 11 들음 7 바퀴 7 기억 1 답 34 저장20 record17 radioClose7 talkOpen13 talkText103 radioOpen6 radioText141 talkClose5 talkSignal9
+한산 20분 | 9bffea43c427 난수 4401 장 11 들음 10 바퀴 7 기억 1 답 37 talkOpen11 record13 talkText117 talkClose9 radioOpen5 radioText129 저장18 radioClose5 을지로 준비1 logOpen1 logLine1 logText13 logClose1 길 찍음1
 한산 끝 | e3b0c44298fc 난수 4401 장 11 들음 10 바퀴 7 기억 1 답 37 
 한산 저장 | true 177af7292692
 한산 지운 뒤 | false
@@ -89,11 +89,11 @@
 옛 기록 9분 | d0209a76185c 난수 2382 장 11 들음 9 바퀴 4 기억 2 답 18 radioOpen10 radioText219 logOpen11 logLine11 logText90 logClose11 record28 talkOpen9 talkText236 저장65 talkClose4 radioClose9 talkSignal9
 옛 기록 10분 | 221c26c1df22 난수 2581 장 11 들음 12 바퀴 4 기억 2 답 21 radioText213 record29 radioClose9 radioOpen9 talkClose6 talkOpen10 talkText138 저장62 logOpen12 logLine12 logText102 logClose12 을지로 준비1 길 찍음1 talkSignal9
 옛 기록 11분 | ee4ef5cd8ea6 난수 2800 장 11 들음 8 바퀴 5 기억 2 답 22 저장29 record24 radioClose9 radioOpen8 radioText144 talkOpen11 talkText111 logOpen6 logLine6 logText51 logClose6 talkClose3 talkSignal9 다시 켬1
-옛 기록 12분 | af854aeba150 난수 2990 장 11 들음 11 바퀴 5 기억 2 답 23 logOpen12 logLine12 logText111 logClose12 record25 radioOpen9 radioText249 저장48 talkOpen7 talkText96 radioClose8 talkClose5 talkSignal9
+옛 기록 12분 | b8a16826ed28 난수 2990 장 11 들음 11 바퀴 5 기억 2 답 23 logOpen12 logLine12 logText111 logClose12 record25 radioOpen9 radioText249 저장48 talkOpen7 talkText96 radioClose8 talkClose5 talkSignal9
 옛 기록 이어하기 | e1aeaccb1f2d 난수 2992 장 11 들음 11 바퀴 5 기억 2 답 23 저장2
 옛 기록 13분 | f4648dc6a30c 난수 3158 장 11 들음 14 바퀴 5 기억 2 답 25 radioOpen13 radioText216 talkOpen11 record31 talkText94 talkClose6 저장39 radioClose13 logOpen10 logLine10 logText67 logClose10 talkSignal9
 옛 기록 14분 | 593f7b65b8bf 난수 3399 장 11 들음 17 바퀴 5 기억 2 답 27 talkText138 logOpen11 logLine11 logText80 logClose11 record28 radioOpen11 radioText245 radioClose10 저장50 talkClose4 talkOpen11 talkSignal18
-옛 기록 15분 | 1f3cd708f319 난수 3501 장 11 들음 17 바퀴 5 기억 2 답 27 저장63 talkOpen14 record34 talkText46 logOpen14 logLine14 logText135 logClose13 radioClose9 radioOpen9 radioText168 을지로 준비1 길 찍음1 talkClose3 talkSignal18
+옛 기록 15분 | 07f3a016038e 난수 3501 장 11 들음 17 바퀴 5 기억 2 답 27 저장63 talkOpen14 record34 talkText46 logOpen14 logLine14 logText135 logClose13 radioClose9 radioOpen9 radioText168 을지로 준비1 길 찍음1 talkClose3 talkSignal18
 옛 기록 16분 | d6d6622cecad 난수 3620 장 11 들음 12 바퀴 6 기억 3 답 29 logText109 talkOpen11 record30 logClose12 talkText57 저장53 radioClose10 radioOpen10 radioText246 talkClose5 다시 켬1 을지로 준비1 talkSignal9 logOpen11 logLine11 길 찍음1
 옛 기록 새 작전 | dcd008bd06a9 난수 3621 장 11 들음 1 바퀴 6 기억 3 답 29 talkClose1 radioClose1 저장1
 옛 기록 17분 | a57de8f64544 난수 3841 장 11 들음 5 바퀴 6 기억 3 답 31 radioOpen10 radioText240 logOpen12 logLine12 logText95 logClose12 record27 저장36 radioClose10 talkOpen8 talkText123 talkClose3 talkSignal9
@@ -120,7 +120,7 @@
 깨진 기록 저장 | true f43ea9f6888a
 깨진 기록 지운 뒤 | false
 행군 1분 | ae6996170122 난수 227 장 1 들음 4 바퀴 0 기억 2 답 2 저장57 talkOpen11 record20 talkText104 talkClose5 radioOpen8 radioText239 radioClose8 logOpen4 logLine4 logText43 logClose4 talkSignal18
-행군 2분 | cee6516e3101 난수 322 장 1 들음 7 바퀴 0 기억 3 답 3 저장49 radioOpen6 radioText209 talkClose6 talkOpen10 talkText72 logOpen6 logLine6 logText51 logClose6 record16 radioClose5 talkSignal9
+행군 2분 | a5e474815fff 난수 322 장 1 들음 7 바퀴 0 기억 3 답 3 저장49 radioOpen6 radioText209 talkClose6 talkOpen10 talkText72 logOpen6 logLine6 logText51 logClose6 record16 radioClose5 talkSignal9
 행군 3분 | cdd3b5a477bd 난수 482 장 1 들음 10 바퀴 0 기억 5 답 4 radioText119 logOpen5 logLine5 logText29 저장43 logClose5 record19 talkOpen12 talkText98 radioClose6 talkClose4 radioOpen6 talkSignal18
 행군 4분 | b636b2c1d3ab 난수 574 장 1 들음 13 바퀴 0 기억 6 답 5 record15 radioClose8 radioOpen7 radioText132 저장37 talkClose5 talkOpen9 talkText69 logOpen1 logLine1 logText4 logClose1 talkSignal9
 행군 5분 | 741ad2a9ca45 난수 684 장 1 들음 15 바퀴 0 기억 8 답 5 저장40 talkOpen11 record12 talkText58 radioOpen3 radioText133 logOpen1 logLine1 logText4 logClose1 radioClose2 talkClose2 talkSignal18
@@ -136,11 +136,11 @@
 행군 15분 | a1882ecbcae7 난수 2450 장 4 들음 23 바퀴 0 기억 18 답 13 radioText79 저장36 talkOpen13 record18 talkText89 radioClose5 logOpen1 logLine1 logText13 logClose1 radioOpen4 talkClose1 talkSignal9
 행군 16분 | 6697f10c6571 난수 2561 장 4 들음 23 바퀴 0 기억 20 답 13 저장43 logOpen3 logLine3 logText21 logClose3 record10 talkOpen9 talkText54 talkClose3 talkSignal18
 행군 재출격 | 7161dbbfe48c 난수 2562 장 4 들음 1 바퀴 0 기억 20 답 13 talkClose1 저장1
-행군 17분 | c7f9330e82d9 난수 2817 장 4 들음 5 바퀴 0 기억 21 답 16 radioOpen4 radioText146 logOpen3 logLine3 logText13 logClose3 record14 저장41 radioClose4 talkOpen9 talkText188 talkClose5 talkSignal9
-행군 18분 | 06f5442a6cfc 난수 3081 장 4 들음 8 바퀴 0 기억 21 답 17 저장48 radioOpen5 radioText138 talkClose4 talkOpen9 talkText145 record13 radioClose5 logOpen2 logLine2 logText26 logClose2
+행군 17분 | e60dc5efd604 난수 2817 장 4 들음 5 바퀴 0 기억 21 답 16 radioOpen4 radioText146 logOpen3 logLine3 logText13 logClose3 record14 저장41 radioClose4 talkOpen9 talkText188 talkClose5 talkSignal9
+행군 18분 | ad243ba7cc34 난수 3081 장 4 들음 8 바퀴 0 기억 21 답 17 저장48 radioOpen5 radioText138 talkClose4 talkOpen9 talkText145 record13 radioClose5 logOpen2 logLine2 logText26 logClose2
 행군 19분 | aa6832e2ea08 난수 3302 장 4 들음 11 바퀴 0 기억 23 답 18 radioOpen4 radioText129 저장47 talkClose6 talkSignal18 talkOpen14 talkText120 record16 radioClose4 logOpen2 logLine2 logText17 logClose2
 행군 20분 | c25da1435abd 난수 3378 장 4 들음 13 바퀴 0 기억 24 답 18 저장46 talkClose4 talkOpen7 record13 talkText35 radioOpen7 radioText168 logOpen2 logLine2 logText26 logClose2 talkSignal9 radioClose6
-행군 21분 | 4af2b2b5bf25 난수 3586 장 8 들음 1 바퀴 1 기억 25 답 19 저장55 record13 radioClose4 talkClose3 talkOpen9 talkText116 logOpen2 logLine2 logText17 logClose2 radioOpen4 radioText123 talkSignal9 unlock4 다시 켬1 을지로 준비1
+행군 21분 | 74237c601231 난수 3586 장 8 들음 1 바퀴 1 기억 25 답 19 저장55 record13 radioClose4 talkClose3 talkOpen9 talkText116 logOpen2 logLine2 logText17 logClose2 radioOpen4 radioText123 talkSignal9 unlock4 다시 켬1 을지로 준비1
 행군 22분 | f4df84c12f4d 난수 3762 장 8 들음 6 바퀴 1 기억 25 답 21 저장47 record19 radioClose6 logOpen3 logLine3 logText38 talkClose6 radioOpen5 talkSignal9 radioText158 logClose3 길 찍음1 talkOpen13 talkText119
 행군 23분 | 4e3f7d55beb1 난수 3965 장 8 들음 10 바퀴 1 기억 25 답 22 저장43 radioOpen7 radioText146 talkClose7 talkOpen13 talkText101 logOpen2 logLine2 logText17 logClose2 record19 radioClose7 talkSignal9
 행군 24분 | 4bb46f20d92d 난수 4105 장 8 들음 12 바퀴 1 기억 25 답 23 저장46 talkOpen12 record20 talkText53 talkClose3 radioOpen6 radioText156 radioClose6 talkSignal9 logOpen3 logLine3 logText30 logClose3
@@ -159,8 +159,8 @@
 행군 35분 | 2076d98c366a 난수 5697 장 9 들음 8 바퀴 1 기억 38 답 32 radioText109 talkSignal12 talkOpen13 talkText69 저장55 record16 radioClose4 logOpen3 logLine3 logText39 logClose3 radioOpen3 talkClose3
 행군 36분 | 4a9c264102fc 난수 5774 장 9 들음 10 바퀴 1 기억 38 답 32 저장46 logOpen4 logLine4 logText42 logClose4 record17 radioOpen7 radioText167 talkOpen8 talkText37 talkClose4 radioClose7 talkSignal9
 행군 37분 | a159847eb735 난수 5949 장 9 들음 13 바퀴 1 기억 39 답 33 radioOpen5 radioText137 저장48 talkOpen13 record17 talkText91 radioClose5 talkClose6 logOpen2 logLine2 logText26 logClose2 talkSignal9
-행군 38분 | 902fcc15fd6b 난수 6021 장 9 들음 15 바퀴 1 기억 0 답 34 저장54 talkOpen11 record20 talkText50 radioOpen8 radioText176 radioClose7 talkClose3 talkSignal9 logOpen4 logLine4 logText43 logClose4
-행군 39분 | 5130d9ee85d7 난수 6148 장 9 들음 17 바퀴 1 기억 0 답 35 저장44 record17 radioClose5 talkClose3 talkOpen12 talkText82 radioOpen5 radioText139 logOpen2 logLine2 logText17 logClose2 talkSignal9
+행군 38분 | eed94c6b1e72 난수 6021 장 9 들음 15 바퀴 1 기억 0 답 34 저장54 talkOpen11 record20 talkText50 radioOpen8 radioText176 radioClose7 talkClose3 talkSignal9 logOpen4 logLine4 logText43 logClose4
+행군 39분 | 04a74a18d5f1 난수 6148 장 9 들음 17 바퀴 1 기억 0 답 35 저장44 record17 radioClose5 talkClose3 talkOpen12 talkText82 radioOpen5 radioText139 logOpen2 logLine2 logText17 logClose2 talkSignal9
 행군 40분 | 7b30ad855231 난수 6312 장 9 들음 20 바퀴 1 기억 2 답 36 저장49 talkOpen10 record18 talkText94 logOpen2 logLine2 logText26 logClose2 radioClose9 radioOpen8 radioText86 talkClose5 talkSignal18
 행군 끝 | e3b0c44298fc 난수 6312 장 9 들음 20 바퀴 1 기억 2 답 36 
 행군 저장 | false 2cfdeb31c942
@@ -168,11 +168,11 @@
 건너뛰기 1분 | d4d1fd2ac42c 난수 139 장 1 들음 2 바퀴 0 기억 0 답 1 저장13 talkOpen3 record9 talkText63 talkClose2 radioOpen6 radioText115 radioClose6 logOpen1 logLine1 logText7
 건너뛰기 2분 | 1ad0c49a315c 난수 255 장 1 들음 4 바퀴 0 기억 0 답 2 logText36 logClose4 record18 radioOpen10 radioText209 radioClose9 저장26 logOpen3 logLine3 talkClose4 talkSignal9 talkOpen7 talkText47
 건너뛰기 3분 | b37e7e871dfa 난수 443 장 2 들음 7 바퀴 0 기억 0 답 4 저장16 record13 radioClose5 talkOpen10 talkText115 talkClose6 radioOpen5 talkSignal18 radioText174 logOpen1 logLine1 logText4 logClose1 unlock1
-건너뛰기 4분 | 42afb17b5eb3 난수 672 장 5 들음 10 바퀴 0 기억 0 답 4 radioText135 talkOpen12 record19 talkText98 저장17 radioClose8 talkClose3 unlock3 radioOpen8 talkSignal9 logOpen1 logLine1 logText4 logClose1
-건너뛰기 5분 | 26f7c039903d 난수 832 장 5 들음 13 바퀴 0 기억 0 답 4 talkOpen12 record22 talkText73 저장25 radioClose6 logOpen5 logLine5 logText56 radioOpen5 radioText136 logClose5 talkClose2 talkSignal9
+건너뛰기 4분 | 1cfc9ac9f066 난수 672 장 5 들음 10 바퀴 0 기억 0 답 4 radioText135 talkOpen12 record19 talkText98 저장17 radioClose8 talkClose3 unlock3 radioOpen8 talkSignal9 logOpen1 logLine1 logText4 logClose1
+건너뛰기 5분 | 1e99f866d1e7 난수 832 장 5 들음 13 바퀴 0 기억 0 답 4 talkOpen12 record22 talkText73 저장25 radioClose6 logOpen5 logLine5 logText56 radioOpen5 radioText136 logClose5 talkClose2 talkSignal9
 건너뛰기 6분 | ccac69bdcf8f 난수 983 장 5 들음 15 바퀴 0 기억 0 답 4 talkClose5 talkOpen12 record17 talkText81 저장20 radioOpen6 radioText144 radioClose6 logOpen2 logLine2 logText17 logClose2 talkSignal18
 건너뛰기 7분 | 0ceb3ab253c9 난수 1235 장 5 들음 18 바퀴 0 기억 0 답 5 talkOpen8 record16 talkText131 radioOpen6 radioText174 talkClose3 저장24 logOpen4 logLine4 logText34 radioClose6 talkSignal9 logClose4
-건너뛰기 8분 | 51ead59a1172 난수 1420 장 5 들음 19 바퀴 0 기억 0 답 6 talkOpen11 record21 talkText89 radioOpen8 radioText154 talkClose4 radioClose8 talkSignal9 저장24 logOpen4 logLine4 logText43 logClose4
+건너뛰기 8분 | e4a795a3e2d4 난수 1420 장 5 들음 19 바퀴 0 기억 0 답 6 talkOpen11 record21 talkText89 radioOpen8 radioText154 talkClose4 radioClose8 talkSignal9 저장24 logOpen4 logLine4 logText43 logClose4
 건너뛰기 재출격 | d8b0f19337b2 난수 1422 장 5 들음 4 바퀴 0 기억 0 답 6 talkClose1 저장1
 건너뛰기 9분 | f46128dbe0a1 난수 1808 장 5 들음 8 바퀴 0 기억 0 답 9 radioOpen10 radioText194 logOpen7 logLine7 logText63 logClose7 record23 저장20 talkOpen9 talkText243 radioClose10 talkClose8
 건너뛰기 10분 | bfc10e5832e7 난수 1897 장 5 들음 11 바퀴 0 기억 0 답 10 radioOpen4 radioText100 저장12 talkClose6 talkOpen11 talkText77 record13 radioClose4 talkSignal9 logOpen2 logLine2 logText16 logClose2
@@ -182,11 +182,11 @@
 건너뛰기 13분 | 5b25ad08e00b 난수 2238 장 5 들음 15 바퀴 0 기억 0 답 11 radioOpen3 radioText77 talkOpen6 record10 talkText38 talkClose3 저장12 radioClose3 logOpen2 logLine2 logText17 logClose2 talkSignal9
 건너뛰기 14분 | 984e5d0c4c50 난수 2461 장 5 들음 16 바퀴 0 기억 0 답 11 talkOpen10 record14 talkText96 talkClose3 저장14 radioOpen5 talkSignal18 radioText120 radioClose4 logOpen2 logLine2 logText17 logClose2
 건너뛰기 15분 | 28e6c0781285 난수 2689 장 6 들음 14 바퀴 0 기억 0 답 11 talkOpen12 record20 talkText100 저장28 radioClose5 unlock1 을지로 준비1 logOpen4 logLine4 logText43 logClose4 길 찍음1 radioOpen5 radioText83 talkClose2 talkSignal11
-건너뛰기 16분 | f8deacae472d 난수 2762 장 7 들음 15 바퀴 0 기억 0 답 11 radioText140 talkSignal16 talkOpen11 talkText39 logOpen6 logLine6 logText51 record21 logClose5 저장28 radioClose7 radioOpen6 talkClose2 unlock1
+건너뛰기 16분 | 6581f2b3e930 난수 2762 장 7 들음 15 바퀴 0 기억 0 답 11 radioText140 talkSignal16 talkOpen11 talkText39 logOpen6 logLine6 logText51 record21 logClose5 저장28 radioClose7 radioOpen6 talkClose2 unlock1
 건너뛰기 새 작전 | e0430ab8c494 난수 2762 장 7 들음 0 바퀴 0 기억 0 답 11 talkClose1 저장1
 건너뛰기 17분 | 2f093cc1fe60 난수 3033 장 7 들음 3 바퀴 0 기억 0 답 13 logOpen5 logLine5 logText49 logClose5 record17 radioOpen7 radioText146 저장29 radioClose7 talkOpen6 talkText154 talkClose5 을지로 준비1 길 찍음1
-건너뛰기 18분 | 75c42c0eac9e 난수 3192 장 7 들음 5 바퀴 0 기억 0 답 14 저장18 talkClose5 talkOpen11 talkText93 logOpen4 logLine4 logText42 radioOpen3 talkSignal9 radioText109 logClose4 record14 radioClose2
-건너뛰기 19분 | 85d1b5c6f2ea 난수 3348 장 7 들음 8 바퀴 0 기억 0 답 15 talkClose5 talkOpen9 talkText91 저장30 record17 radioClose10 radioOpen9 radioText101 logOpen2 logLine2 logText26 logClose2 talkSignal9
+건너뛰기 18분 | c20e480aee7b 난수 3192 장 7 들음 5 바퀴 0 기억 0 답 14 저장18 talkClose5 talkOpen11 talkText93 logOpen4 logLine4 logText42 radioOpen3 talkSignal9 radioText109 logClose4 record14 radioClose2
+건너뛰기 19분 | 382f5b08c659 난수 3348 장 7 들음 8 바퀴 0 기억 0 답 15 talkClose5 talkOpen9 talkText91 저장30 record17 radioClose10 radioOpen9 radioText101 logOpen2 logLine2 logText26 logClose2 talkSignal9
 건너뛰기 20분 | 40149e7ddcb6 난수 3729 장 7 들음 9 바퀴 0 기억 0 답 15 저장20 talkOpen10 record18 talkText135 radioOpen5 radioText82 radioClose5 logOpen4 logLine4 logText43 logClose4 talkClose4 을지로 준비1 길 찍음1
 건너뛰기 끝 | e3b0c44298fc 난수 3729 장 7 들음 9 바퀴 0 기억 0 답 15 
 건너뛰기 저장 | false d516b1a549a6

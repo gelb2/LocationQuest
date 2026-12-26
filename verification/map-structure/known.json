@@ -4,6 +4,6 @@
   "cycles": [],
   "functions": {
     "game-map/src/world-real/tile-world.js # buildTileWorld": 1408,
-    "game-map/src/battle/index.js # createBattle": 486
+    "game-map/src/battle/index.js # createBattle": 449
   }
 }

@@ -1098,10 +1098,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     film.reach(camera.userData.mapAerial && far ? far.reach : end);
     far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: fighting });
     han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds);
-    if (landmarksFar) {
-      landmarksFar.group.visible = shown;
-      landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);
-    }
+    landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
     film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
   }
   /** 조각 안의 움직이는 것과 거리에 따라 바뀌는 세부, 소품, 옥상을 이 눈에 맞춘다. */
