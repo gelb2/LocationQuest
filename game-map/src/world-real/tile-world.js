@@ -11,7 +11,8 @@ import { tileFrame } from '../mapped/tile-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { shotsIn } from '../mapped/shots.js';
 import { loadTile, tileLayers, tileNames, tileScene } from '../mapped/load-tiles.js';
-import { beforeMapRetry, readJson } from '../mapped/load-scene.js';
+import { layerSteps } from '../mapped/layer-pieces.js';
+import { beforeMapRetry } from '../mapped/load-scene.js';
 import { supportSteps } from './bridge-supports.js';
 import { bridgeSteps } from './bridges.js';
 import { drivingLines } from '../mapped/bridge-details.js';
@@ -27,7 +28,7 @@ import { sunkIn } from '../mapped/water-walls.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { facadeLibrary, useFinishes } from './factory/index.js';
 import { makeBuildingUse } from './building-use.js';
-import { groundsUnderCovers } from './road-covers.js';
+import { groundsUnderCoverSteps } from './road-covers.js';
 import { assembleRoadPaint } from './roads.js';
 import { roadTexts } from './road-text.js';
 import { terrainSteps } from './terrain-mesh.js';
@@ -45,7 +46,7 @@ import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
 import { receiveTiles } from './launch-files.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
-import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, slotTextures, unpackInWorker } from './plan-textures.js';
+import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, sendSettingsSteps, slotTextures, unpackInWorker } from './plan-textures.js';
 import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { gpuArrays, onPage } from '../gpu-arrays.js';
@@ -66,8 +67,8 @@ import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { standingTiles } from './warm-turns.js';
 import { civicPlanSteps, facedBy, inForecourt } from './civic.js';
 import { besideBridge, ownRail } from './crossings.js';
-import { groundsPlans, onGrounds } from './grounds.js';
-import { inPocket, pocketFloors, pocketPlans } from './pocket-parks.js';
+import { groundsPlanSteps, onGrounds } from './grounds.js';
+import { inPocket, pocketFloors, pocketPlanSteps } from './pocket-parks.js';
 import { preparePlanters } from './scenery.js';
 import { rehearsePrints } from './print-sheet.js';
 import { touch } from './picture-size.js';
@@ -88,7 +89,7 @@ import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useReli
 import { sharedMirror } from './water.js';
 import { waterMirror } from './water-mirror.js';
 import { ownership } from './geometry.js';
-import { lowestWater, hanWaterY } from '../mapped/water-level.js';
+import { lowestWaterSteps, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
@@ -476,9 +477,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       tile.bytes = bytes;
       if (seoulCity) tile.entries = entries;
       tile.state = 'reading';
-      // Reading a layer is one step; the largest takes a few milliseconds on a slow phone.
       const layers = {};
-      tile.tasks.push(...tileLayers.map(name => ({ klass: 0, label: 'read ' + name, run() { layers[name] = readJson(bytes[name]); } })), { klass: 0, label: 'prepare', *run() { tile.data = tileScene(index, id, layers); yield; yield* prepare(tile); } });
+      tile.tasks.push(...tileLayers.map(name => ({ klass: 0, label: 'read ' + name, *run() { layers[name] = yield* layerSteps(bytes[name]); } })), { klass: 0, label: 'prepare', *run() { tile.data = tileScene(index, id, layers); yield; yield* prepare(tile); } });
       growing = true;
     }, error => { if (slot.tile === tile && !controller.signal.aborted) console.error(error); });
   }
@@ -577,11 +577,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const { data, slot } = tile;
     tile.use = makeBuildingUse(tile.id);
     if (seoulCity) yield* tileRecordSteps(tile, { files: bridgeFiles, grid: index.grid, draft: () => drafts.of(tile.id) });
-    const { plain, terminal, roadAt, terrainAt, uncut, approach, recorded } = groundsUnderCovers(tile, data, seoulCity);
+    const { plain, terminal, roadAt, terrainAt, uncut, approach, recorded } = yield* groundsUnderCoverSteps(tile, data, seoulCity);
     // The ground inside the water mask gives way above this. A brook, or a lake or river of the stream records, follows its own banks, which may lie below the tile's river level.
     const level = tile.riverLevel = (x, z) => frame.level(x + tile.offset[0], z + tile.offset[1]) ?? data.elevation.waterY;
     tile.water = x => hanWaterY(frame.easting(tile.offset[0] + x));
-    slot.waterY.value = lowestWater(data, level, tile.water);
+    slot.waterY.value = yield* lowestWaterSteps(data, level, tile.water);
     slot.shift.value.set(...data.manifest.anchor);
     let relief;
     const hospital = hospitalPlan(data.structures.buildings);
@@ -628,7 +628,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     // A landmark's model takes the place of the building recorded on its spot, before the worker draws the walls.
     if (seoul) {
-      landmarksHere = seoul.seoulPlans(recorded(), terrainAt);
+      landmarksHere = seoul.seoulPlans(recorded(), terrainAt); yield;
       const owned = new Set(seoul.standsIn(landmarksHere, recorded().structures.buildings));
       for (const id of owned) { replaced.add(id); partIds.delete(id); }
       // Its own model wins over a class model the settings name for the same building.
@@ -649,7 +649,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), tile.entries, Boolean(battle), () => slot.tile === tile, town)
+    const sentSettings = yield* sendSettingsSteps(tile.entries), plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, Boolean(battle), () => slot.tile === tile, town)
       .then(found => {
         if (!found || slot.tile !== tile) return;
         plans.drawn(tile);
@@ -668,7 +668,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     const stops = yield* stopSiteSteps(data, seoulCity), atStop = inStop(stops), atDoor = inForecourt(fronts), atBridge = besideBridge(data);
     yield;
-    const grounds = groundsPlans(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = pocketPlans(data), inParks = inPocket(pockets);
+    const grounds = yield* groundsPlanSteps(data, terrainAt, seoulCity, fronts), overGrown = onGrounds(grounds), pockets = yield* pocketPlanSteps(data), inParks = inPocket(pockets);
     yield;
     const taken = point => atStop(point) || atDoor(point) || atBridge(point) || inParks({ x: point[0], z: point[1] }) || (gonjiam ? gonjiam.aroundRock(rocks)({ x: point[0], z: point[1] }) : false);
     const shops = [];
@@ -824,6 +824,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     return { tile, group, klass: task.klass, label: task.label, steps: beginPart(tile, group, (function* () {
       const steps = task.run(group);
       if (typeof steps?.next === 'function') yield* steps;
+      yield;
       if (tile.details) yield* tile.details.addSteps(group);
       yield* packGroupSteps(group);
       yield* boundSteps(group);

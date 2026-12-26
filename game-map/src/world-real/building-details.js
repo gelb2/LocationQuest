@@ -245,7 +245,7 @@ function* skylineBoxSteps(units, homes) {
       v++;
     }
   } };
-  for (let i = 0; i < units.length; i += 600) { build(i, Math.min(units.length, i + 600)); yield; }
+  for (let i = 0; i < units.length; i += 200) { build(i, Math.min(units.length, i + 200)); yield; }
   plain.dispose();
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -265,7 +265,7 @@ export function* roofSkylineSteps(buildings, replaced) {
   const keep = (...unit) => { units.push(unit); homes.push(id); };
   let id;
   for (let i = 0; i < buildings.length; i++) {
-    if (i && i % 100 === 0) yield;
+    if (i && i % 40 === 0) yield;
     const item = buildings[i];
     if (replaced.has(item.id) || item.roof === 'hanok' || (item.settings?.roof?.shape && item.settings.roof.shape !== 'flat') || gable(item) || tiledRoof(item)) continue;
     if (!longestWall(item)) continue;

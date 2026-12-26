@@ -1,6 +1,7 @@
 // 정본: [묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#묶음과-단계)
 // 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸)마다 화면에서 큰 것부터 늘어놓아,
 // 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 2화소가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
+import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
@@ -21,9 +22,9 @@ const bands = [13, 11, 9, 7, 4, 0], bandOf = Uint8Array.from({ length: steps }, 
 /** 삼각형이 이보다 적은 구간은 방향을 따지지 않는다. 홍대·강남에서 방향을 따지던 구간의 42%이고 덜어 내던 삼각형의 9~11%다. */
 const few = 60;
 /** 한 걸음에 다루는 꼭짓점 수. 달리는 동안 조각을 짓는 일이 한 장의 남은 시간을 넘기지 않게 끊는다. 칸과 방향을 나누는 일이 붙어 앞의 4만과 20만에서 줄였다. */
-const mergeStep = 2.5e4, sortStep = 1e5;
+const mergeStep = 5e3, sortStep = 5e4;
 /** 혼자서 한 걸음을 넘기는 덩어리는 안에서도 이만큼마다 쉰다. 주인이 없는 메시(계단과 옹벽, 옥상 상자)는 통째로 한 덩어리다. */
-const bulk = 1.2e4;
+const bulk = 4500;
 /** 삼각형의 방향이 드는 칸. */
 function wayOf(position, a, b, c) {
   const ax = position[b] - position[a], ay = position[b + 1] - position[a + 1], az = position[b + 2] - position[a + 2];
@@ -288,20 +289,24 @@ function* packedSteps(meshes, wide, facing, borrow) {
 }
 
 /** 땅의 색인을 `cell` m 칸(보통 64m)으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. 높이를 셰이더가 정하는 땅은 `heights` 로 가장 낮은 곳과 높은 곳을 준다. */
-export function cellSpans({ index, attributes: { position: { array: at } } }, size = cell, heights) {
+export const cellSpans = (...args) => drain(cellSpanSteps(...args));
+
+export function* cellSpanSteps({ index, attributes: { position: { array: at } } }, size = cell, heights) {
   const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3);
-  for (let i = 0; i < count; i += 3) {
+  const sortOut = (i, end) => { for (; i < end; i += 3) {
     const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / size) * 4096 + Math.floor(at[a + 2] / size);
     let lot = lots.get(key);
     if (!lot) lots.set(key, lot = { size: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] });
     lot.size += 3;
     for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = at[array[i + k] * 3 + axis]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
-  }
+  } };
+  for (let i = 0; i < count; i += mergeStep * 3) { sortOut(i, Math.min(count, i + mergeStep * 3)); yield; }
   const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true }, sorted = new array.constructor(count);
   let from = 0, n = 0;
   if (heights) for (const { box } of lots.values()) [box[1], box[4]] = heights;
   for (const lot of lots.values()) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
-  for (let i = 0; i < count; i += 3) { const lot = lots.get(keys[i / 3]); for (let k = 0; k < 3; k++) sorted[lot.next++] = array[i + k]; }
+  const lay = (i, end) => { for (; i < end; i += 3) { const lot = lots.get(keys[i / 3]); for (let k = 0; k < 3; k++) sorted[lot.next++] = array[i + k]; } };
+  for (let i = 0; i < count; i += sortStep * 3) { lay(i, Math.min(count, i + sortStep * 3)); yield; }
   index.array = sorted;
   return spans;
 }
@@ -341,14 +346,14 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
   });
   for (const geometry of grounds) {
     if (!geometry.index) geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: geometry.attributes.position.count }, (_, i) => i), 1));
-    geometry.userData.spans = cellSpans(geometry);
+    geometry.userData.spans = yield* cellSpanSteps(geometry);
     yield;
   }
   for (const meshes of lots.values()) {
     const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)) });
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
-    if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = cellSpans(mesh.geometry);
+    if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = yield* cellSpanSteps(mesh.geometry);
     // 주인이 없는 지붕은 삼각형마다 칸이 정해져 두 지붕의 칸이 어긋난다. 이때는 늘 가까운 지붕을 보낸다.
     if (rough.has(mesh.name)) { const { far, error } = rough.get(mesh.name); mesh.geometry.userData.spans.rough = { far, error: mesh.geometry.userData.owners ? error : Infinity }; }
     if (house !== undefined) mesh.userData.houses = true;

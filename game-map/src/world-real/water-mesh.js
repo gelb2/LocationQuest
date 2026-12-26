@@ -77,14 +77,17 @@ function distanceToSegment(x,z,a,b) {
 
 /** Direction of the current: the mapped waterways point downstream, and the nearer one counts for more. */
 export function currentAt(flows, fallback = [0, 0]) {
+  // 24m 칸으로 나누면 물길 한 토막이 칸 수백 개에 든다. 네 칸씩 묶어 담고 읽을 때 칸을 가린다.
   // A waterway 250 m away weighs less than a thousandth of one beside the point, so only the nearer ones are read.
   const near = boxIndex(flows.flatMap(line => line.slice(1).map((b, index) => {
     const a = line[index];
-    return [Math.min(a[0], b[0]) - 250, Math.min(a[1], b[1]) - 250, Math.max(a[0], b[0]) + 250, Math.max(a[1], b[1]) + 250, { a, b }];
-  })));
+    return [Math.min(a[0], b[0]) - 250, Math.min(a[1], b[1]) - 250, Math.max(a[0], b[0]) + 250, Math.max(a[1], b[1]) + 250].map(value => Math.floor(value / 24)).concat({ a, b });
+  })), 4);
   return (x, z) => {
+    const col = Math.floor(x / 24), row = Math.floor(z / 24);
     let east = 0, south = 0;
-    for (const [, , , , { a, b }] of near(x, z)) {
+    for (const [c0, r0, c1, r1, { a, b }] of near(col, row)) {
+      if (col < c0 || col > c1 || row < r0 || row > r1) continue;
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (!length) continue;
       const weight = Math.min(length, 60) / (distanceToSegment(x, z, a, b) ** 3 + 40) / length;
@@ -104,9 +107,11 @@ export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
  * 개울과 제 물가 높이에 놓인 물은 모서리가 언덕일 때 그 선을 따라 하늘로 끌려 올라가므로 제 높이를 쓰고, 이웃과의 틈은 커튼으로 가린다.
  * `falls` 는 더 낮은 물과 맞닿은 변(`waterFallSteps`)이고, 낮은 수면 밑까지 커튼을 내린다. */
 export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback,joined = seamless,falls = []) {
-  const sheet = spares.pop() ?? new Sheet();
+  const sheet = spares.pop() ?? new Sheet(), stack = new Float64Array(160);
+  let pending = 0;
   sheet.reset();
   const flowAt = currentAt(polygons.flatMap(polygon => polygon.flows ?? []), fallback);
+  yield;
   const edges = boxIndex(shoreline(polygons, bounds).map(({ a, b }) =>
     [Math.min(a[0], b[0]) - farthest, Math.min(a[1], b[1]) - farthest, Math.max(a[0], b[0]) + farthest, Math.max(a[1], b[1]) + farthest, a, b]));
   const shoreDistance = (x, z) => {
@@ -154,7 +159,19 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
       if (seamless && length <= open && far(ax, az, ah) && far(bx, bz, bh) && far((ax + bx) / 2, (az + bz) / 2, (ah + bh) / 2)) return 0;
       return length;
     }
-    function subdivide(ax, az, ah, bx, bz, bh, cx, cz, ch, depth) {
+    /** 쌓아 둔 삼각형을 `most` 개까지 나눈다. 나눈 둘 가운데 뒤의 것을 먼저 쌓아 되부르던 차례 그대로 내려간다. 강 한가운데의 큰 면 하나가 16ms라 면 안에서도 쉰다. */
+    function subdivide(most) {
+      for (; pending && most; most--) {
+        const at = --pending * 10;
+        divide(stack[at], stack[at + 1], stack[at + 2], stack[at + 3], stack[at + 4], stack[at + 5], stack[at + 6], stack[at + 7], stack[at + 8], stack[at + 9]);
+      }
+      return pending;
+    }
+    function push(ax, az, ah, bx, bz, bh, cx, cz, ch, depth) {
+      const at = pending++ * 10;
+      stack[at] = ax; stack[at + 1] = az; stack[at + 2] = ah; stack[at + 3] = bx; stack[at + 4] = bz; stack[at + 5] = bh; stack[at + 6] = cx; stack[at + 7] = cz; stack[at + 8] = ch; stack[at + 9] = depth;
+    }
+    function divide(ax, az, ah, bx, bz, bh, cx, cz, ch, depth) {
       const ab = halve(ax, az, ah, bx, bz, bh), bc = halve(bx, bz, bh, cx, cz, ch), ca = halve(cx, cz, ch, ax, az, ah);
       const longest = bc > ab ? ca > bc ? 2 : 1 : ca > ab ? 2 : 0;
       if ((ab || bc || ca) && depth < 13) {
@@ -171,13 +188,14 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     /** 변 p-q 의 가운데에서 둘로 나눈다. */
     function split(px, pz, ph, qx, qz, qh, rx, rz, rh, depth) {
       const x = (px + qx) / 2, z = (pz + qz) / 2, h = (ph + qh) / 2;
-      subdivide(px, pz, ph, x, z, h, rx, rz, rh, depth);
-      subdivide(x, z, h, qx, qz, qh, rx, rz, rh, depth);
+      push(x, z, h, qx, qz, qh, rx, rz, rh, depth);
+      push(px, pz, ph, x, z, h, rx, rz, rh, depth);
     }
     for (const [i, j, k] of faces) {
       yield;
       const a = points[i], b = points[j], c = points[k];
-      subdivide(a.x, a.y, top(a.x, a.y), b.x, b.y, top(b.x, b.y), c.x, c.y, top(c.x, c.y), 0);
+      push(a.x, a.y, top(a.x, a.y), b.x, b.y, top(b.x, b.y), c.x, c.y, top(c.x, c.y), 0);
+      while (subdivide(250)) yield;
     }
     // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
     // shows no gap under the water's edge.

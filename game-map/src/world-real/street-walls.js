@@ -113,7 +113,8 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
     for (let index = 1; index < path.length; index++) {
       const [a, b] = [path[index - 1], path[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (length < .3) continue;
-      if (++made % 100 === 0) yield;
+      // 비탈의 벽은 1.5m마다 땅의 높이를 세 번 묻는다. 진입로가 겹친 곳은 한 번 묻는 데 1µs가 넘는다.
+      if ((made += sloped ? 1 + Math.ceil(length / step) : 1) > 90) { made = 0; yield; }
       if (role === 'revetment') {
         for (let at = .5; at < length; at += 1.25) {
           const seed = hashId(id + index + ':' + at), side = (seed % 100 / 100 - .5) * 1.7;
@@ -136,11 +137,13 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
   if (lengths.length) {
     yield;
     const mesh = new THREE.InstancedMesh(wallModel(), wallMaterial(garden, concrete), lengths.length), place = new THREE.Matrix4();
-    lengths.forEach(([[x, z], [toX, toZ], length, foot, top, plain, rise], index) => {
+    const stand = (index, end) => { for (; index < end; index++) {
+      const [[x, z], [toX, toZ], length, foot, top, plain, rise] = lengths[index];
       const away = Math.hypot(toX - x, toZ - z), dx = (toX - x) / away, dz = (toZ - z) / away, high = top - foot;
       mesh.setMatrixAt(index, place.set(dx * length, 0, -dz, x, rise, high, 0, foot, dz * length, 0, dx, z, 0, 0, 0, 1));
       mesh.setColorAt(index, plain ? garden.color : concrete.color);
-    });
+    } };
+    for (let from = 0; from < lengths.length; from += 1500) { stand(from, Math.min(lengths.length, from + 1500)); yield; }
     mesh.name = 'Street walls';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
@@ -148,7 +151,7 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
   if (!rocks.length) return;
   const stone = new THREE.DodecahedronGeometry(.62, 0), mesh = new THREE.InstancedMesh(stone, new THREE.MeshStandardMaterial({ name: 'Bank stones', roughness: .92 }), rocks.length);
   const model = new THREE.Object3D(), tint = new THREE.Color();
-  rocks.forEach(([x, y, z, seed], index) => {
+  const lay = ([x, y, z, seed], index) => {
     const size = .62 + (seed >>> 8) % 60 / 100;
     model.position.set(x, y + .05, z);
     model.rotation.set(seed % 7, seed % 11, seed % 5);
@@ -156,7 +159,8 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
     model.updateMatrix();
     mesh.setMatrixAt(index, model.matrix);
     mesh.setColorAt(index, tint.set(['#8d8b84', '#a19d92', '#77776f', '#918775'][seed % 4]));
-  });
+  };
+  for (const [index, rock] of rocks.entries()) { lay(rock, index); if (index % 1000 === 999) yield; }
   mesh.name = 'Bank stones';
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);

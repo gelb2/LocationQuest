@@ -8,6 +8,7 @@ import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.
 import { makeWeather } from './weather.js';
 import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
+import { drain } from './steps.js';
 
 // Each tree's own shade over its kind's colour: light and slightly varied, so the kind's colour shows.
 const tints = ['#ffffff', '#f2f2ea', '#e6eadf', '#f7f3e7', '#dfe0d6'];
@@ -321,7 +322,11 @@ const fadeInAt = `treeFadeIn = treeTankLOD ? 0. : smoothstep(${reach - band}., $
 const fadeOut = 'if (treeFadeIn > 0. && treeFadeIn > handDither()) discard;';
 
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant (the kind) and tint. */
-export function makeTrees(group, renderer, rowsOfTrees, kit) {
+export const makeTrees = (...args) => drain(plantSteps(...args));
+
+const plantStep = 700;
+/** `makeTrees` 를 나무 `plantStep` 그루마다 쉬며 한다. 남산 조각에는 나무가 오천 그루다. */
+export function* plantSteps(group, renderer, rowsOfTrees, kit) {
   const own = !kit;
   kit ??= treeKit(renderer);
   const { models, target } = kit;
@@ -338,7 +343,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
   // 나무가 없는 조각도 색 배열을 갖는다. 없으면 셰이더가 달라져 그런 조각이 처음 설 때 새로 엮는다.
   if (!rowsOfTrees.length) far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(), 3);
-  const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2();
+  const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2(), foot = new THREE.Vector2(), season = seasonUniform.value;
   const lit = [];
   const crown = row => {
     tint.set(row.tint);
@@ -349,7 +354,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
     }
     return tint;
   };
-  rowsOfTrees.forEach((row, index) => {
+  const plant = (index, end) => { for (; index < end; index++) {
+    const row = rowsOfTrees[index];
     model.position.set(row.x, row.y, row.z);
     model.rotation.y = row.turn;
     model.scale.set(row.spread, row.height, row.spread);
@@ -357,8 +363,12 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
     far.setMatrixAt(index, model.matrix);
     if (row.sky !== undefined) lit.push(index);
     far.setColorAt(index, crown(row));
-    bounds.expandByPoint(new THREE.Vector2(row.x, row.z));
-  });
+    bounds.expandByPoint(foot.set(row.x, row.z));
+  } };
+  for (let from = 0; from < rowsOfTrees.length; from += plantStep) { yield; plant(from, Math.min(rowsOfTrees.length, from + plantStep)); }
+  yield;
+  // 심는 사이에 철이 바뀌었으면 하늘빛을 받는 나무만 다시 칠한다.
+  if (seasonUniform.value !== season) for (const index of lit) far.setColorAt(index, crown(rowsOfTrees[index]));
   const stopLight = lit.length && onSeason(() => {
     for (const index of lit) far.setColorAt(index, crown(rowsOfTrees[index]));
     far.instanceColor.needsUpdate = true;
@@ -565,12 +575,18 @@ export function treeRows(streetTrees, woods, ground, namsanGround) {
 }
 
 /** Top of the crown over a point. */
-export function crownIndex(rows) {
+export const crownIndex = rows => drain(crownSteps(rows));
+
+export function* crownSteps(rows) {
   const cell = 3, tops = new Map(), key = (x, z) => Math.round(x / cell) * 8192 + Math.round(z / cell);
-  for (const { x, y, z, height } of rows) for (const dx of [-cell, 0, cell]) for (const dz of [-cell, 0, cell]) {
-    if (dx && dz) continue;
-    const at = key(x + dx, z + dz);
-    tops.set(at, Math.max(tops.get(at) ?? -Infinity, y + height));
-  }
+  const cover = (index, end) => { for (; index < end; index++) {
+    const { x, y, z, height } = rows[index];
+    for (const dx of [-cell, 0, cell]) for (const dz of [-cell, 0, cell]) {
+      if (dx && dz) continue;
+      const at = key(x + dx, z + dz);
+      tops.set(at, Math.max(tops.get(at) ?? -Infinity, y + height));
+    }
+  } };
+  for (let from = 0; from < rows.length; from += plantStep * 2) { cover(from, Math.min(rows.length, from + plantStep * 2)); yield; }
   return (x, z) => tops.get(key(x, z)) ?? -Infinity;
 }

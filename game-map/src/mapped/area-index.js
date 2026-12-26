@@ -3,17 +3,17 @@ import { containsAt } from './polygon-coverage.js';
 const cell = 24;
 
 /** Sorts boxes [west, north, east, south, item] into squares, so a point is compared with its neighbours only. */
-export function boxIndex(boxes) {
+export function boxIndex(boxes, side = cell) {
   const cells = new Map(), none = [];
   for (const box of boxes) {
-    const [west, north, east, south] = box.slice(0, 4).map(value => Math.floor(value / cell));
+    const [west, north, east, south] = box.slice(0, 4).map(value => Math.floor(value / side));
     for (let row = north; row <= south; row++) for (let col = west; col <= east; col++) {
       const key = col * 4096 + row;
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(box);
     }
   }
-  return (x, z) => cells.get(Math.floor(x / cell) * 4096 + Math.floor(z / cell)) ?? none;
+  return (x, z) => cells.get(Math.floor(x / side) * 4096 + Math.floor(z / side)) ?? none;
 }
 
 export function boxOf({ ring }, reach = 0) {

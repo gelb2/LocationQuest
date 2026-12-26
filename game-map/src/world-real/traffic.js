@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { driveRoutes } from '../mapped/drives.js';
+import { driveRouteSteps } from '../mapped/drives.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { imageTexture } from '../surfaces.js';
 import { carMaterial, carModel } from './car-model.js';
@@ -18,16 +18,15 @@ const beside = 16;
 /** `battle` 은 전투가 있는 지도가 준다(battle/drivers.js). `meet` 는 차를 세울 때 한 번 알리고, `lost` 는 전투에서 잃은 차인지 답한다.
  * `drive` 는 전투가 화면에 있는 동안에만 답한다. 그때는 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다. */
 export function* trafficSteps(group, data, height, battle) {
-  const inWater = wading(data);
-  const routes = driveRoutes(data).flatMap(points => {
+  const inWater = wading(data), routes = [];
+  for (const points of yield* driveRouteSteps(data)) {
     const marks = [0];
     for (let index = 1; index < points.length; index++) marks.push(marks[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
     const heights = wayHeights(points, height.levels);
     // 차 한 대보다 길게 다리 밑의 물 위를 지나는 길에는 차를 세우지 않는다.
-    if (inWater(points, heights) > 5) return [];
-    return [{ points: points.map(([x, z], index) => new THREE.Vector3(x, heights[index] + .03, z)), marks, length: marks.at(-1) }];
-  });
-  yield;
+    if (!(inWater(points, heights) > 5)) routes.push({ points: points.map(([x, z], index) => new THREE.Vector3(x, heights[index] + .03, z)), marks, length: marks.at(-1) });
+    yield;
+  }
   const cars = routes.flatMap((route, lane) => {
     const count = Math.floor(route.length / gap);
     return Array.from({ length: count }, (_, index) => ({

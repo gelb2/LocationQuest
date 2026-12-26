@@ -1,5 +1,6 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
 // 조각에서 움직이는 것: 달리는 차, 반짝이는 빛, 걷는 사람, 가까운 풀.
+import { objectReflectionSteps } from '../mapped/object-reflections.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { markMoving } from './static-cache.js';
@@ -21,7 +22,8 @@ export function* tileTrafficSteps(group, tile, { battle, profile, away, put }) {
 export function* tileCrowdSteps(group, tile, { battle, profile, pixelRatio, replaced, pavilion, lawns, half }) {
   const { data, terrainAt, roadAt } = tile;
   markMoving(group);
-  const shines = makeObjectReflections(data, pixelRatio(), replaced);
+  const points = yield* objectReflectionSteps(data, replaced);
+  const shines = makeObjectReflections(data, pixelRatio(), replaced, points);
   group.add(shines.mesh);
   tile.light.push(() => shines.light(profile()));
   tile.tick.push((seconds, camera) => shines.tick(seconds, camera));

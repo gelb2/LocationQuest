@@ -14,7 +14,7 @@ const lists = {
 function tileOf(id, bare) {
   const buildings = bare ? [box('보통집', 4, 4)] : lists.buildings();
   for (const each of buildings) name(each, each.id);
-  return name({ id, manifest: { anchor: [7, 9], shots: bare ? [] : [{ kind: '역' }, { kind: '성당' }] }, elevation: { waterY: -1 }, surface: { water: bare ? [] : lists.water(), green: [{ role: 'park' }] },
+  return name({ id, manifest: { anchor: [7, 9], bounds: [-320, -320, 320, 320], shots: bare ? [] : [{ kind: '역' }, { kind: '성당' }] }, elevation: { waterY: -1 }, surface: { water: bare ? [] : lists.water(), green: [{ role: 'park' }] },
   structures: { buildings }, vegetation: { trees: [{ x: 1, z: 2 }] },
   mobility: { bridges: [{ id: '다리' }], roads: [{ id: '차도', role: 'primary' }, { id: '보도', role: 'footway' }], bikePaths: [{ id: '자전거길' }] },
   street: { lamps: [{ point: [3, 4], id: '등' }, { point: [250, -250], id: '먼 등' }], signals: [{ point: [3, 4] }, { point: [30, 40], role: 'utility_pole' }, { point: [31, 41], role: 'signal' }], fences: [{ role: 'city_wall', path: [[0, 0], [9, 9]], point: [4, 4] }, { role: 'fence', path: [[1, 1], [2, 2]], point: [-200, -200] }],
@@ -31,16 +31,17 @@ const ground = y => () => y;
 function kitchen({ worker, bare, broken, until = () => {} }, kept) {
   const buildings = {
     hospitalPlan: plan('병원', { upperRoof: 21, view: { eye: [1, 1, 1], target: [2, 2, 2] } }), gaTowerPlan: plan('가동', { roof: 31 }),
+    bridgeSites: () => [],
     namsanTowerFrom: () => ({ x: 1, z: 2 }), namsanTowerPlan: () => ({ item: { id: '탑', ring: [[-150, 80], [-120, 80], [-120, 110], [-150, 110]], holes: [] }, relay: { id: '중계소' } }), recordedWorks: () => ['기록집'],
     shotsIn: ({ shots }) => shots, namsanExhibit: ({ kind }) => kind === '성당',
     civicPlanSteps: function* () { yield; return [{ kind: '역', id: '역 정문' }, { kind: '학교', id: '학교 정문' }]; }, stopSiteSteps: function* () { yield; return [{ id: '정류장', point: [11, 12] }]; },
-    groundsPlans: () => [{ id: '절터' }, { id: '동네 공원', localPark: true }], pocketPlans: () => [{ id: '쌈지' }], namsanFields: () => [{ id: '풀밭' }], undersides: () => x => ({ 61: 5, 8: 500 })[x], shoreDetailSteps: function* () { return [{ x: 1, z: 1 }, { x: 900, z: 1 }]; },
+    groundsPlanSteps: function* () { yield; return [{ id: '절터' }, { id: '동네 공원', localPark: true }]; }, pocketPlanSteps: function* () { yield; return [{ id: '쌈지' }]; }, namsanFields: () => [{ id: '풀밭' }], undersides: () => x => ({ 61: 5, 8: 500 })[x], shoreDetailSteps: function* () { return [{ x: 1, z: 1 }, { x: 900, z: 1 }]; },
     treeRows: (trees, woods) => [...trees, ...woods].map(({ x, z }) => ({ x, z, y: 1, height: 10, spread: 4 })), shadeTrees: () => [{ x: 5, z: 6 }], viaductSteps: makes('고가'), loadViaducts: () => ({ id: '고가 자료' }), loadTunnelPaving: () => ({ id: '터널 포장' }), loadTunnelRecords: () => ({ id: '터널 기록' }),
     loadBridges: () => ({ id: '다리 자료' }), loadRoadPaving: () => ({ id: '도로 포장' }), lanePavingOf: () => ({ id: '차로 포장' }),
   };
   const town = {
     hanokPlans: () => [{ id: '한옥' }, { id: '행랑' }, {}], villagePlan: () => ({ yard: { ring: [[100, 100], [120, 100], [120, 120], [100, 120]], holes: [] }, subject: { id: '마을' } }), townRequest: () => ({ id: '한옥 요청' }), hanokPrints: () => ({ id: '한옥 간판' }),
-    drawVillage: group => { const mesh = shape('마을'); group.add(mesh); return mesh.material; }, timberMaterial: () => new THREE.MeshBasicMaterial({ name: '목재' }), townSteps: makes('한옥 동네'), assembleHanok: puts('한옥 소품'), hanokSubjects: () => [{ id: '한옥 주인공' }],
+    drawVillageSteps: function* (group) { const mesh = shape('마을'); group.add(mesh); yield; return mesh.material; }, timberMaterial: () => new THREE.MeshBasicMaterial({ name: '목재' }), townSteps: makes('한옥 동네'), assembleHanok: puts('한옥 소품'), hanokSubjects: () => [{ id: '한옥 주인공' }],
     rockPlans: () => [{ id: '바위' }], aroundRock: () => () => false, assembleGonjiam: puts('곤지암'), gonjiamPrints: () => ({ id: '곤지암 간판' }), gonjiamSubjects: () => [{ id: '바위 주인공' }],
     seoulPlans: () => [{ id: '팔각', kind: '팔각정', point: [-128, -128], floor: 40 }], standsIn: () => ['명소', '정자'], civicLandmarks: () => [{ id: '시청', shells: [{ id: '명소', baseY: 2, heightM: 40 }] }], onSummitPlaza: () => false,
     seoulBuildingSteps: makes('명소 건물'), seoulPrints: () => ({ id: '명소 간판' }), assembleSeoul: puts('명소 소품'), seoulSubjects: () => [{ id: '명소 주인공' }], pavedFloors: () => [{ id: '명소 바닥' }],
@@ -53,13 +54,13 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     ...steps, ...bare ? {} : buildings, ...town,
     tileMaterials: async () => Object.assign(mats(), { detail, riverbed: new THREE.Color() }), tileScene: (_, id) => tileOf(id, bare),
     // 땅과 길의 높이를 정하고 길 위의 시설을 건물 목록에서 뗀다.
-    groundsUnderCovers: (tile, data, seoul) => {
+    groundsUnderCoverSteps: function* (tile, data, seoul) {
       const { structures } = data;
       if (seoul) { tile.unbuilt = ['길위']; structures.buildings = structures.buildings.filter(({ id }) => id !== '길위'); structures.covers = [{ id: '덮개' }, { id: '무너진집' }]; }
       return { ...{ plain: ground(1), roadAt: ground(2), terrainAt: ground(3), uncut: ground(4), approach: { cut: x => x > 400 }, terminal: bare ? undefined : plan('터미널', { floor: 1, eave: 6 })() }, recorded: () => seoul ? { ...data, structures: { ...structures, buildings: [...structures.buildings, ...structures.covers] } } : data };
     },
     railPlanSteps: function* () { yield; return { id: '선로 계획' }; },
-    roadHeight: () => Object.assign(() => 5, { levels: () => [5] }), hanWaterY: x => x / 100, lowestWater: () => -2,
+    roadHeight: () => Object.assign(() => 5, { levels: () => [5] }), hanWaterY: x => x / 100, lowestWaterSteps: function* () { yield; return -2; },
     partsHash: settings => settings?.parts, signOf: (hash, { year }) => hash + year,
     loadBuildingSettings: async () => ({ has: true, release() {}, tileSettings: async () => (bare ? {} : { 보통집: {} }), meshes: async () => { await until('모형 묶음'); return [{}]; }, model: async hash => { await until('모형'); if (hash === '다') throw new Error('모형 없음'); return { hash }; } }),
     withEdits: entries => entries,
@@ -67,6 +68,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     partsModel: ({ hash }) => ({ parts: shape('푼 부품').geometry, triangles: 9, hash }), smallParts() {}, facadeLibrary: () => ({ material: name(new THREE.MeshBasicMaterial(), '벽 재질') }), useFinishes() {},
     makeBuildingUse: () => ({ model() {}, drawn() {}, fallback() {}, fallbackAll() {}, list: () => [{ id: '쓴 건물' }] }),
     // 숲의 나무는 빈 땅, 정상 마당, 터널 위, 기록한 터, 마을 마당, 탑 둘레, 고가 아래에 하나씩 선다.
+    sendSettingsSteps: function* (entries) { return entries; },
     drawTilePlan: async () => { await until('평면도'); if (broken) throw new Error('평면도 없음'); return kept.plan = { woods: [[8, 9], [-120, -120], [500, 0], [60, 60], [110, 105], [-135, 95], [61, 9]].map(([x, z]) => ({ x, z })), shapes: worker ? shells() : undefined, roadWords: [{ id: '길바닥 글자' }] }; },
     meshFromShell: ({ key }, material) => Object.assign(shape('껍데기 ' + key), { material }), groundIn: () => shape('작업자 땅'), fieldMesh: () => shape('풀밭'), terrainSteps: function* () { yield; return shape('땅'); },
     pilotisCars: (group) => { group.add(shape('필로티 차')); return () => {}; }, pilotisSteps: makes('필로티', () => () => {}), pilotisItems: list => list.slice(0, 2),
@@ -76,10 +78,10 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     mappedWaterSteps: function* () { yield; const still = shape('강'), mirrored = shape('비치는 강'); mirrored.userData.readsMirror = true; for (const mesh of [still, mirrored]) mesh.material.uniforms = { detailNormals: { value: ripples } }; return { meshes: [still, mirrored], light() {}, tick() {}, dispose() {} }; },
     waterCells: () => [[1, 2, 3, 4]], sharedMirror: () => ({ dispose() {}, take() {} }), riverSight: () => ({ watch() {}, away() {}, seen: () => false, dispose() {} }),
     assembleShoreDetails: puts('물가'), shoreHighlightSteps: function* () { return { mesh: shape('물빛'), light() {}, tick() {} }; },
-    makeTrees: group => { group.add(shape('나무')); return { dispose() {}, update() {}, keepClear() {} }; }, crownIndex: () => () => 8, plantBeds: puts('화단'), shadeRows() {},
+    plantSteps: function* (group) { group.add(shape('나무')); yield; return { dispose() {}, update() {}, keepClear() {} }; }, crownSteps: function* () { yield; return () => 8; }, plantBeds: puts('화단'), shadeRows() {},
     PrintSheet: class { *materialSteps() { yield; return { map: name(new THREE.Texture(), '인쇄 그림') }; } }, tactilePrints: () => ({ id: '점자' }), stopPrints: () => ({ id: '정류장 그림' }), civicPrints: () => ({ id: '정문 간판' }), groundsPrints: () => ({ id: '터 간판' }), crossingPrints: () => ({ id: '다리 이름' }), pocketPrints: () => ({ id: '쌈지 간판' }),
     streetMaterials: () => kept.signs = ({ prints: Object.assign(shape('인쇄').material, { name: '인쇄' }), solid: Object.assign(shape('단색').material, { name: '단색' }) }), letGo() {},
-    assembleCivicFronts: puts('정문'), assembleGrounds: puts('절터'), assemblePocketParks: puts('쌈지'), assembleCrossings: puts('다리 이름판'), assembleFootbridges: puts('육교'),
+    assembleCivicFronts: puts('정문'), assembleGrounds: puts('절터'), assemblePocketParks: puts('쌈지'), assembleCrossings: puts('다리 이름판'), footbridgeSteps: makes('육교'),
     stopSubjects: () => [{ id: '정류장 주인공' }], civicSubjects: () => [{ id: '정문 주인공' }], groundsSubjects: () => [{ id: '터 주인공' }], pocketSubjects: () => [{ id: '쌈지 주인공' }], crossingSubjects: () => [{ id: '다리 주인공' }],
     roadTexts: makes('도로 글자'), trafficSteps: function* (group, data, travel, rides) { group.add(shape('차')); yield; rides?.meet({ id: '차들' }); return { light() {}, update() {}, keepClear() {} }; },
     makeObjectReflections: () => ({ mesh: shape('비침'), light() {}, tick() {} }), makeWalkers: group => { group.add(shape('사람')); return () => {}; }, groundCoverSteps: function* () { yield; return { mesh: shape('풀'), update() {} }; }, pocketFloors: () => [{ id: '쌈지 바닥' }],
@@ -164,14 +166,14 @@ export const recipes = {
   '전투 없이 여는 서울 조각을 짓는다': module => build(module, { corner: true, apart: true, worker: true }),
   '다른 도시의 조각을 짓는다': module => build(module, { corner: true, city: elsewhere }),
   '물도 특별한 건물도 없는 조각을 짓는다': module => build(module, { corner: true, bare: true, worker: true }),
-  '평면도를 그리지 못한 조각을 다시 짓는다': module => build(module, { corner: true, bare: true, broken: true, leaveAt: 60 }),
+  '평면도를 그리지 못한 조각을 다시 짓는다': module => build(module, { corner: true, bare: true, broken: true, leaveAt: 78 }),
   '평면도가 늦게 오는 서울 조각을 짓는다': module => build(module, { battle: true, worker: true, hold: '평면도', answerAt: 60, corner: true }),
   '작업자 없이 평면도가 늦게 오는 서울 조각을 짓는다': module => build(module, { hold: '평면도', answerAt: 60, corner: true }),
-  '모형을 푸는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 4 }),
-  '모형 묶음을 기다리다 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 12, hold: '모형 묶음' }),
-  '모형 하나를 기다리다 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 12, hold: '모형' }),
-  '평면도를 기다리다 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 60, hold: '평면도' }),
-  '모형 묶음을 받는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 7 }),
-  '먼 데서 보이는 것을 짓는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 40 }),
-  '가까운 것을 짓는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 80, corner: true }),
+  '모형을 푸는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 6 }),
+  '모형 묶음을 기다리다 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 18, hold: '모형 묶음' }),
+  '모형 하나를 기다리다 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 18, hold: '모형' }),
+  '평면도를 기다리다 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 78, hold: '평면도' }),
+  '모형 묶음을 받는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 12 }),
+  '먼 데서 보이는 것을 짓는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 56 }),
+  '가까운 것을 짓는 동안 떠난다': module => build(module, { battle: true, worker: true, leaveAt: 106, corner: true }),
 };

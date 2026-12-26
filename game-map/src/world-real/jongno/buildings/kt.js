@@ -4,12 +4,13 @@ import { envelope, faces, flat, frontOf, glass, grid, metal, offset, panel, ston
 const beige = '#cdbfa6', trim = '#e0d4be', frame = '#626967';
 
 // Batch the thin window frames and reveals as open faces. Only the visible sides need triangles.
-function ribbons(parts, ring, base, roof, levels) {
+// 층을 넷씩 계산하고 쉰다.
+function* ribbonSteps(parts, ring, base, roof, levels) {
   const pitch = (roof - base) / levels;
   const panes = [], frames = [], corners = [], sills = [], heads = [], joints = [];
   const edges = faces(ring);
   let bottom = base;
-  for (let i = 0; i < levels; i++) {
+  const storey = i => {
     const low = base + i * pitch + 1.07, high = low + 1.5;
     envelope(parts, { ring }, flat(bottom), flat(low), beige, null, stone);
     bottom = high;
@@ -40,7 +41,8 @@ function ribbons(parts, ring, base, roof, levels) {
       }
       strip(joints, 0, length, high + .93, high + .96, .012);
     }
-  }
+  };
+  for (let i = 0; i < levels; i++) { storey(i); if (i % 4 === 3) yield; }
   envelope(parts, { ring }, flat(bottom), flat(roof), beige, '#807e75', stone);
   parts.flat(panes, '#2c3438', glass);
   parts.flat(frames, frame, metal);
@@ -104,13 +106,14 @@ function rooftop(parts, ring, roof, cap) {
 }
 
 // Heights and outlines follow the building records. Lobby setbacks, joints and plant sizes are visual estimates.
-export function drawKt(parts, { rings, floor, top, ground, spec }) {
-  rings.forEach((ring, i) => {
+export function* drawKt(parts, { rings, floor, top, ground, spec }) {
+  for (const [i, ring] of rings.entries()) {
     const west = i === 0, floors = west ? 1 : 3;
     const cap = west ? floor + spec.west : top, roof = cap - (west ? 4.5 : 3.1);
     const base = floor + (west ? 7.4 : 15.6);
     lobby(parts, ring, floor, base, floors, spec.facing);
-    ribbons(parts, ring, base, roof, (west ? 15 : spec.storeys) - floors);
+    yield* ribbonSteps(parts, ring, base, roof, (west ? 15 : spec.storeys) - floors);
     rooftop(parts, ring, roof, cap);
-  });
+    yield;
+  }
 }

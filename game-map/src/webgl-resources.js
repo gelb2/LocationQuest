@@ -1,4 +1,5 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+import { Box3, Sphere, Vector3 } from 'three';
 import { mapBuffers } from './mapped/buffer-pool.js';
 import { onPage } from './gpu-arrays.js';
 
@@ -155,11 +156,41 @@ export function* boundSteps(root) {
   root.traverse(({ geometry, isBatchedMesh }) => { if (geometry && !isBatchedMesh && !geometry.userData.pooled && geometry.attributes.position?.array) geometries.add(geometry); });
   let done = 0;
   for (const geometry of geometries) {
+    if (geometry.attributes.position.count > boundStep) yield* wideBoundSteps(geometry);
     geometry.boundingBox ?? geometry.computeBoundingBox();
     geometry.boundingSphere ?? geometry.computeBoundingSphere();
     done += geometry.attributes.position.count;
-    if (done >= 4e4) { done = 0; yield; }
+    if (done >= boundStep) { done = 0; yield; }
   }
+}
+
+const boundStep = 3e4;
+/** three 의 computeBoundingBox, computeBoundingSphere 와 같은 셈을 정점 `boundStep` 개씩 나눠 한다. 공사장 담처럼 메시 하나가 14만 정점이면 한 번에 13ms가 걸린다. */
+function* wideBoundSteps(geometry) {
+  const { position } = geometry.attributes, { array, count } = position, low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  if (position.isInterleavedBufferAttribute || position.normalized || position.itemSize !== 3 || geometry.morphAttributes.position) return;
+  if (geometry.boundingBox && geometry.boundingSphere) return;
+  for (let from = 0; from < count; from += boundStep) { reachOf(array, from * 3, Math.min(count, from + boundStep) * 3, low, high); yield; }
+  const box = new Box3(new Vector3(...low), new Vector3(...high)), center = box.getCenter(new Vector3());
+  geometry.boundingBox ??= box;
+  if (geometry.boundingSphere) return;
+  let most = 0;
+  for (let from = 0; from < count; from += boundStep) { most = farthest(array, from * 3, Math.min(count, from + boundStep) * 3, center, most); yield; }
+  geometry.boundingSphere = new Sphere(center, Math.sqrt(most));
+}
+function reachOf(array, from, to, low, high) {
+  for (let at = from; at < to; at += 3) for (let axis = 0; axis < 3; axis++) {
+    const value = array[at + axis];
+    if (value < low[axis]) low[axis] = value;
+    if (value > high[axis]) high[axis] = value;
+  }
+}
+function farthest(array, from, to, { x, y, z }, most) {
+  for (let at = from; at < to; at += 3) {
+    const dx = x - array[at], dy = y - array[at + 1], dz = z - array[at + 2], away = dx * dx + dy * dy + dz * dz;
+    if (away > most) most = away;
+  }
+  return most;
 }
 
 /** Once the GPU holds the bytes of a part that never changes, the page drops its own copy.

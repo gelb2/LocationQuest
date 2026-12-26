@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { gangnamTowers } from './gangnam/towers.js';
 import { triangulate } from './geometry.js';
-import { Parts } from './parts.js';
+import { Parts, PartsDraft } from './parts.js';
 import { drain } from './steps.js';
 import { hongdaeBuildings } from './hongdae/buildings.js';
 import { drawAdventure, drawArena, drawBaekje } from './jamsil-landmarks.js';
@@ -439,11 +439,13 @@ export function* gangnamBuildingSteps(group, plans, ground, local, material) {
   const drawTools = { envelope, faces, foundation, frontOf, panel };
   for (const { name, shells } of plans) {
     const spec = buildings[name];
-    if (spec.steps) yield* spec.steps(parts, shells, ground);
-    else spec.draw(parts, shells, ground, local, spec, drawTools);
+    const draft = new PartsDraft(parts), steps = spec.steps ? spec.steps(draft, shells, ground) : spec.draw(draft, shells, ground, local, spec, drawTools);
+    if (steps?.next) yield* steps;
+    yield;
+    yield* draft.steps();
     yield;
   }
-  const mesh = new THREE.Mesh(parts.build(), material);
+  const mesh = new THREE.Mesh(yield* parts.buildSteps(), material);
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 }

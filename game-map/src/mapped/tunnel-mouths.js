@@ -1,10 +1,12 @@
 // 정본: [계단·사면·터널 입구](../../../design/GRAPHICS-RENDERING-CANON.md#계단사면터널-입구공사장)
 import inner from '../world-real/tunnel-inner.json' with { type: 'json' };
 import joined from '../world-real/tunnel-joined.json' with { type: 'json' };
+import { boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
 import { coversRoad, recordsOf } from './street-records-of.js';
 import { roadIsFootpath } from './road-roles.js';
 import { sections } from './viaducts.js';
+import { drain } from '../world-real/steps.js';
 
 export const along = path => path.slice(1).reduce((sum, [x, z], index) => sum + Math.hypot(x - path[index][0], z - path[index][1]), 0);
 export const closed = ring => ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1] ? ring : [...ring, ring[0]];
@@ -27,16 +29,42 @@ export function evenly(path, count) {
 
 /** The two long sides of a strip's outline, from one end to the other. Its ends are the pair of sides between which the strip is nowhere wide: the widest of twelve lines across it is the shortest. */
 export function tubeSides(outline) {
-  const ring = closed(outline).slice(0, -1), count = ring.length, side = index => Math.hypot(ring[(index + 1) % count][0] - ring[index][0], ring[(index + 1) % count][1] - ring[index][1]);
-  const run = (from, to) => { const path = []; for (let index = from; ; index = (index + 1) % count) { path.push(ring[index]); if (index === to) return path; } };
+  const ring = closed(outline).slice(0, -1), count = ring.length, sides = Float64Array.from(ring, (a, index) => { const b = ring[(index + 1) % count]; return Math.hypot(b[0] - a[0], b[1] - a[1]); });
+  // 한 끝 변 `i` 에서 양쪽으로 걸어간 거리. 걸음 `k` 까지의 합이라 두 벽의 길이와 고른 점의 자리를 다시 더하지 않고 읽는다.
+  const ahead = new Float64Array(count), behind = new Float64Array(count), p = [0, 0], q = [0, 0];
   let best;
-  for (let i = 0; i < count; i++) for (let j = i + 1; j < count; j++) {
-    const left = run((i + 1) % count, j), right = run((j + 1) % count, i).toReversed();
-    if (left.length < 2 || right.length < 2) continue;
-    const [a, b] = [evenly(left, 12), evenly(right, 12)], score = Math.max(...a.map((point, at) => Math.hypot(point[0] - b[at][0], point[1] - b[at][1]))) + (side(i) + side(j)) * .05;
-    if (!best || score < best.score) best = { score, left, right };
+  for (let i = 0; i < count; i++) {
+    for (let k = 1; k < count; k++) { ahead[k] = ahead[k - 1] + sides[(i + k) % count]; behind[k] = behind[k - 1] + sides[(i - k + count) % count]; }
+    // 왼쪽 벽은 i+1 부터 앞으로 j 까지, 오른쪽 벽은 i 부터 뒤로 j+1 까지다.
+    for (let j = i + 1; j < count; j++) {
+      const left = j - i - 1, right = count - (j - i) - 1;
+      if (left < 1 || right < 1) continue;
+      const ends = (sides[i] + sides[j]) * .05;
+      let most = Math.max(sides[i], sides[j]);
+      // 가운데 점부터 보면 넓게 벌어진 짝을 먼저 버린다.
+      for (let step = 0; step < 11 && (!best || most + ends < best.score); step++) {
+        const part = 6 + (step % 2 ? (step + 1) / 2 : -step / 2);
+        partWay(ring, sides, ahead, i + 1, 1, left, part, p);
+        partWay(ring, sides, behind, i, -1, right, part, q);
+        most = Math.max(most, Math.hypot(p[0] - q[0], p[1] - q[1]));
+      }
+      if (!best || most + ends < best.score) best = { score: most + ends, i, j };
+    }
   }
-  return best;
+  if (!best) return undefined;
+  const run = (from, to) => { const path = []; for (let index = from; ; index = (index + 1) % count) { path.push(ring[index]); if (index === to) return path; } };
+  return { score: best.score, left: run((best.i + 1) % count, best.j), right: run((best.j + 1) % count, best.i).toReversed() };
+}
+
+/** `evenly(벽, 12)[part]` 를 배열 없이 `out` 에 적는다. 벽은 `from` 번째 점부터 `way` 쪽으로 변 `long` 개이고, `walked[k]` 는 변 k 개를 지난 거리다. */
+function partWay(ring, sides, walked, from, way, long, part, out) {
+  const count = ring.length, want = walked[long] * part / 12;
+  let low = 1, high = long;
+  while (low < high) { const middle = (low + high) >> 1; if (walked[middle] >= want) high = middle; else low = middle + 1; }
+  const at = (from + way * (low - 1) + count) % count, a = ring[at], b = ring[(at + way + count) % count], length = sides[way > 0 ? at : (at - 1 + count) % count];
+  const t = length ? Math.min(1, (want - walked[low - 1]) / length) : 0;
+  out[0] = a[0] + (b[0] - a[0]) * t;
+  out[1] = a[1] + (b[1] - a[1]) * t;
 }
 
 /** 입구에서 안으로 이만큼은 내벽을 짓고 그 자리의 땅을 길 높이로 판다. */
@@ -61,8 +89,34 @@ function squared(left, right, atEnd) {
   const found = fit(a, b, middle(a.map((p, index) => Math.hypot(p[0] - b[index][0], p[1] - b[index][1]))));
   if (found || !atEnd) return found;
   // 긴 굴은 휘거나 좁아져 같은 차례의 점이 어긋난다. 맞은편 벽의 가장 가까운 점까지를 폭으로, 그 끝 30m에서 먼저 재고 다음에 굴 전체에서 잰다.
-  const near = a.map(p => Math.min(...b.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]))));
-  return fit(a, b, middle(near.slice(0, 16))) ?? fit(a, b, middle(near));
+  const near = nearestIn(b);
+  return fit(a, b, middle(a.slice(0, 16).map(near))) ?? fit(a, b, middle(a.map(near)));
+}
+
+/** `path` 의 가장 가까운 점까지의 거리. 이어진 점 열여섯 개의 상자가 이미 찾은 점보다 뚜렷이 멀면 그 안은 재지 않는다. */
+function nearestIn(path) {
+  const lots = [];
+  for (let from = 0; from < path.length; from += 16) { const lot = path.slice(from, from + 16); lots.push({ lot, box: boxOf({ ring: lot }) }); }
+  // 벽을 따라 차례로 묻는다. 앞 점과 가장 가까웠던 묶음부터 재면 나머지는 상자만 보고 지난다.
+  let first = lots[0];
+  return ([x, z]) => {
+    let least = Infinity, bound = Infinity, best = first;
+    const look = lot => {
+      for (let i = 0; i < lot.lot.length; i++) {
+        const dx = x - lot.lot[i][0], dz = z - lot.lot[i][1];
+        if (dx * dx + dz * dz > bound) continue;
+        const here = Math.hypot(dx, dz);
+        if (here < least) { least = here; best = lot; bound = least * least * (1 + 1e-9); }
+      }
+    };
+    look(first);
+    for (let i = 0; i < lots.length; i++) {
+      const { box } = lots[i], outX = Math.max(box[0] - x, 0, x - box[2]), outZ = Math.max(box[1] - z, 0, z - box[3]);
+      if (lots[i] !== first && outX * outX + outZ * outZ <= bound) look(lots[i]);
+    }
+    first = best;
+    return least;
+  };
 }
 
 /** 폭이 `usual`인 두 벽에서 입구 자리를 찾는다. */
@@ -96,8 +150,8 @@ function tubes(left, right) {
 /** 그 점에 차가 다니는 길이나 다리 상판이 있는지 묻는 함수. 보도와 산책로는 세지 않는다. */
 function carriageways(data) {
   const shapes = [...(data.street?.roadSurfaces ?? []).filter(item => item.role !== 'sidewalk'), ...(data.mobility?.roads ?? []).filter(item => !roadIsFootpath(item)), ...data.mobility?.bridges ?? []].filter(item => item.ring);
-  for (const strip of data.viaducts?.strips ?? []) for (const [index, b] of sections(strip).entries()) if (index) { const a = sections(strip)[index - 1]; shapes.push({ ring: [a.l, b.l, b.r, a.r, a.l], holes: [] }); }
-  const boxed = shapes.map(({ ring, holes = [] }) => ({ ring, holes, west: Math.min(...ring.map(([x]) => x)), east: Math.max(...ring.map(([x]) => x)), north: Math.min(...ring.map(([, z]) => z)), south: Math.max(...ring.map(([, z]) => z)) }));
+  for (const strip of data.viaducts?.strips ?? []) for (const [index, b, a] of sections(strip).map((b, index, all) => [index, b, all[index - 1]])) if (index) { shapes.push({ ring: [a.l, b.l, b.r, a.r, a.l], holes: [] }); }
+  const boxed = shapes.map(({ ring, holes = [] }) => { const [west, north, east, south] = boxOf({ ring }); return { ring, holes, west, east, north, south }; });
   return (x, z) => boxed.some(item => x >= item.west && x <= item.east && z >= item.north && z <= item.south && containsPoint(item, [x, z]));
 }
 
@@ -142,15 +196,21 @@ function pastRoads(data, left, right) {
 const midway = (id, { left, right }) => (inner[id] ?? []).some(([x, z]) => Math.hypot((left[0][0] + right[0][0]) / 2 - x, (left[0][1] + right[0][1]) / 2 - z) < 3);
 
 /** 산 터널의 입구: 조각 경계에서 잘리지 않은 끝마다 하나. `left`와 `right`는 입구에서 안으로 들어가는 두 벽이다. */
-export function tunnelMouths(data, half = 480) {
+export const tunnelMouths = (...args) => drain(tunnelMouthSteps(...args));
+
+/** 긴 굴 하나의 입구를 찾는 데 몇 ms가 든다. 굴마다 쉰다. */
+export function* tunnelMouthSteps(data, half = 480) {
   if (known.has(data)) return known.get(data);
   const cut = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) > half - .5, found = [];
   let reached;
   for (const row of recordsOf(data)) {
     if (row.role !== 'tunnel_area' || coversRoad(row)) continue;
+    if (found.length) yield;
     const sides = tubeSides(row.ring), clear = ([left, right]) => Math.max(Math.abs(left[0][0] + right[0][0]), Math.abs(left[0][1] + right[0][1])) / 2 < half - 10;
     const ends = !sides ? [] : [[sides.left, sides.right], [sides.left.toReversed(), sides.right.toReversed()]].filter(([left, right]) => !cut(left[0]) || !cut(right[0]));
-    found.push({ row, sides, ends: ends.map(end => squared(...end, clear(end))).filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(end => row.listed ? pastRoads(data, ...end) : end).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })).filter(end => !midway(row.id, end)) });
+    const square = [];
+    for (const end of ends) { if (square.length) yield; square.push(squared(...end, clear(end))); }
+    found.push({ row, sides, ends: square.filter(Boolean).filter(end => (reached ??= roadOutside(data, half))(end)).flatMap(end => tubes(...facing(...end))).map(end => row.listed ? pastRoads(data, ...end) : end).map(([left, right]) => ({ left, right, deep: Math.min(mouthDeep, along(left) * .95 / ends.length) })).filter(end => !midway(row.id, end)) });
   }
   known.set(data, found);
   return found;
@@ -166,7 +226,7 @@ export function tunnelCut(data, ground, road = ground) {
   for (const { ends } of tunnelMouths(data)) for (const end of ends) {
     // 앞벽도 이 높이에 선다. 땅을 판 뒤에 다시 재면 겹친 옆 입구의 바닥이 섞인다.
     const { left, right, deep } = end, [a, b] = [left[0], right[0]], floor = (end.road = mouthFloor(road, a, b)) - .15;
-    const [inner, outer] = [left, right].map(path => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= deep + 2.2));
+    const [inner, outer] = [left, right].map(path => { const long = along(path); return evenly(path, Math.max(2, Math.ceil(long / 2))).filter((_, index, all) => index * long / (all.length - 1) <= deep + 2.2); });
     const rows = Math.min(inner.length, outer.length);
     if (rows < 2) continue;
     const wide = (p, q) => { const w = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = [(q[0] - p[0]) / w * besideCut, (q[1] - p[1]) / w * besideCut]; return [[p[0] - u[0], p[1] - u[1]], [q[0] + u[0], q[1] + u[1]]]; };
@@ -243,15 +303,21 @@ function within(a, b, box) {
  * 산 터널이 지나는 조각을 고친다. 묻힌 구간의 포장을 빼고(`paving`: 포장 id마다 남는 외곽), 입구를 가로막는 담·옹벽·난간을 그 자리에서 자른다.
  * 페이지와 작업 스레드가 고가도로를 넣은 다음 함께 부른다. `added`는 시설 기록 층이 없는 조각의 터널 목록이다.
  */
-export function withTunnels(data, paving, added) {
+export const withTunnels = (...args) => drain(tunnelRecordSteps(...args));
+
+export function* tunnelRecordSteps(data, paving, added) {
   withTunnelRecords(data, added);
-  const doors = tunnelMouths(data).flatMap(({ ends }) => ends).map(({ left, right, deep }) => {
+  yield;
+  const mouths = yield* tunnelMouthSteps(data);
+  yield;
+  const doors = mouths.flatMap(({ ends }) => ends).map(({ left, right, deep }) => {
     const [a, b] = [left[0], right[0]], [p, q] = [left, right].map(path => evenly(path, 8)[1]), inward = [(p[0] + q[0] - a[0] - b[0]) / 2, (p[1] + q[1] - a[1] - b[1]) / 2], long = Math.hypot(...inward) || 1;
     const at = (t, far) => [a[0] + (b[0] - a[0]) * t + inward[0] / long * far, a[1] + (b[1] - a[1]) * t + inward[1] / long * far];
-    return { at, deep, axis: inward.map(v => v / long), box: [at(.04, -8), at(.96, -8), at(.96, deep), at(.04, deep)] };
-  });
+    const box = [at(.04, -8), at(.96, -8), at(.96, deep), at(.04, deep)];
+    return { at, deep, axis: inward.map(v => v / long), box, around: boxOf({ ring: box }) };
+  }), beside = ({ path }) => { const [west, north, east, south] = boxOf({ ring: path }); return doors.some(({ around: box }) => west <= box[2] && east >= box[0] && north <= box[3] && south >= box[1]); };
   if (doors.length) data.street.fences = data.street.fences.flatMap(row => {
-    if (!row.path || !/_wall$|^median$|^fence$/u.test(row.role) || row.role === 'city_wall') return [row];
+    if (!row.path || !/_wall$|^median$|^fence$/u.test(row.role) || row.role === 'city_wall' || !beside(row)) return [row];
     const parts = [[]];
     let cut = false;
     for (let index = 1; index < row.path.length; index++) {

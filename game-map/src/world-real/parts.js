@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drain } from './steps.js';
 
 // A box whose edges are cut. Each corner has one vertex for each of its three faces, so light rolls over the edges.
 const corners = Array.from({ length: 24 }, (_, index) => ({ sign: [1, 2, 4].map(bit => index / 3 & bit ? 1 : -1), axis: index % 3 }));
@@ -24,25 +25,61 @@ const toneOf = hex => {
   return tones.get(hex);
 };
 
+/** 이어 붙이는 칸 하나의 길이. 셋씩 넣으므로 3의 배수다. */
+const streamed = 49152;
 // Large static facades only append triples and triangle indices. Write the
 // final GPU precision directly instead of growing several arrays of doubles.
+// 큰 배열로 옮겨 가며 늘리면 공사장 담 한 조각에서 옮기는 일만 18ms라, 같은 크기의 칸을 이어 붙이고 끝에 한 번 옮긴다.
 class Stream {
   length = 0;
-  constructor(Type) { this.data = new Type(16384); }
+  full = [];
+  used = 0;
+  constructor(Type) { this.data = new Type(streamed); }
   push(x, y, z) {
-    const count = y === undefined ? 1 : 3;
-    if (this.length + count > this.data.length) {
-      const more = new this.data.constructor(this.data.length * 2);
-      more.set(this.data);
-      this.data = more;
-    }
-    this.data[this.length++] = x;
-    if (count === 3) {
-      this.data[this.length++] = y;
-      this.data[this.length++] = z;
-    }
+    if (this.used === streamed) { this.full.push(this.data); this.data = new this.data.constructor(streamed); this.used = 0; }
+    this.data[this.used++] = x;
+    this.length++;
+    if (y === undefined) return;
+    this.data[this.used++] = y;
+    this.data[this.used++] = z;
+    this.length += 2;
   }
-  take() { return this.data.subarray(0, this.length); }
+  take() {
+    const whole = new this.data.constructor(this.length);
+    this.full.forEach((data, index) => whole.set(data, index * streamed));
+    whole.set(this.data.subarray(0, this.used), this.full.length * streamed);
+    return whole;
+  }
+}
+
+const barFrom = new THREE.Vector3(), barAlong = new THREE.Vector3(), barPlace = new THREE.Matrix4(), bars = new Map();
+/** 굵기가 고른 막대는 길이만 다르므로 (굵기, 변 수)마다 원기둥 하나를 두고 양 끝의 높이만 고쳐 쓴다. 난간 하나에 원기둥을 새로 빚으면 막대를 옮겨 적는 시간의 다섯 배가 든다.
+ * 돌려준 원기둥은 다음 막대에서 다시 쓰므로 곧바로 옮겨 적는다. */
+function straightBar(radius, length, sides) {
+  const key = radius + '/' + sides;
+  let made = bars.get(key);
+  if (!made) {
+    const { attributes, index } = new THREE.CylinderGeometry(radius, radius, 2, sides).translate(0, 1, 0), at = attributes.position.array;
+    bars.set(key, made = { attributes, index, tops: Uint32Array.from(at.keys()).filter(i => i % 3 === 1 && at[i] > 1), feet: Uint32Array.from(at.keys()).filter(i => i % 3 === 1 && at[i] <= 1) });
+  }
+  const { attributes: { position: { array } }, tops, feet } = made, half = Math.fround(length / 2);
+  for (let i = 0; i < tops.length; i++) array[tops[i]] = half + length / 2;
+  for (let i = 0; i < feet.length; i++) array[feet[i]] = length / 2 - half;
+  return made;
+}
+
+const corner = new THREE.Vector3(), edge = new THREE.Vector3(), other = new THREE.Vector3();
+/** 삼각형마다 따로 적은 꼭짓점의 방향. BufferGeometry.computeVertexNormals 와 같은 셈이다. */
+function flatNormals(positions) {
+  const normals = new Float32Array(positions.length), at = i => Math.fround(positions[i]);
+  for (let i = 0; i + 8 < positions.length; i += 9) {
+    corner.set(at(i + 3), at(i + 4), at(i + 5));
+    edge.set(at(i + 6), at(i + 7), at(i + 8)).sub(corner);
+    edge.cross(other.set(at(i), at(i + 1), at(i + 2)).sub(corner));
+    const x = Math.fround(edge.x), y = Math.fround(edge.y), z = Math.fround(edge.z), share = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    for (let k = i; k < i + 9; k += 3) { normals[k] = x * share; normals[k + 1] = y * share; normals[k + 2] = z * share; }
+  }
+  return normals;
 }
 
 /** Many small solid parts in one geometry. Each part has its colour, its roughness, how metallic it is and how it shines at night. */
@@ -57,15 +94,29 @@ export class Parts {
     const parts = new Parts();
     for (const name of ['position', 'normal', 'color', 'finish']) parts[name] = new Stream(Float32Array);
     parts.index = new Stream(Uint32Array);
-    parts.bars = new Map();
     return parts;
   }
 
   /** `move` is a matrix or a place [x, y, z]. */
   add(geometry, move, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
-    const start = this.position.length / 3, { r, g, b } = toneOf(hex), at = geometry.attributes.position.array, facing = geometry.attributes.normal.array, shade = geometry.attributes.color?.array;
-    const matrix = move?.isMatrix4 ? move : place.makeTranslation(...move ?? [0, 0, 0]), m = matrix.elements, n = turned.getNormalMatrix(matrix).elements;
-    for (let i = 0; i < at.length; i += 3) {
+    // 적어 두고 나중에 짓는 부품은 모양을 만드는 함수로 준다.
+    if (typeof geometry === 'function') geometry = geometry();
+    const start = this.position.length / 3, matrix = move?.isMatrix4 ? move : place.makeTranslation(...move ?? [0, 0, 0]), { length } = geometry.attributes.position.array;
+    this.lay(geometry, 0, length, matrix.elements, turned.getNormalMatrix(matrix).elements, toneOf(hex), rough, metal, glow);
+    this.join(geometry, 0, geometry.index?.array.length ?? length / 3, start, matrix.determinant() < 0 !== Boolean(flip));
+    return this;
+  }
+
+  /** `add` 를 꼭짓점 오천 개마다 쉬며 한다. */
+  *addSteps(geometry, matrix, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
+    const start = this.position.length / 3, { length } = geometry.attributes.position.array, count = geometry.index?.array.length ?? length / 3, turn = turned.getNormalMatrix(matrix).elements.slice(), mirrored = matrix.determinant() < 0 !== Boolean(flip);
+    for (let from = 0; from < length; from += 15000) { this.lay(geometry, from, Math.min(length, from + 15000), matrix.elements, turn, toneOf(hex), rough, metal, glow); yield; }
+    for (let from = 0; from < count; from += 30000) { this.join(geometry, from, Math.min(count, from + 30000), start, mirrored); yield; }
+  }
+
+  lay({ attributes }, from, end, m, n, { r, g, b }, rough, metal, glow) {
+    const at = attributes.position.array, facing = attributes.normal.array, shade = attributes.color?.array;
+    for (let i = from; i < end; i += 3) {
       const x = at[i], y = at[i + 1], z = at[i + 2], u = facing[i], v = facing[i + 1], w = facing[i + 2];
       const nx = n[0] * u + n[3] * v + n[6] * w, ny = n[1] * u + n[4] * v + n[7] * w, nz = n[2] * u + n[5] * v + n[8] * w, size = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
       this.position.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
@@ -74,9 +125,11 @@ export class Parts {
       if (shade) this.color.push(r * shade[i], g * shade[i + 1], b * shade[i + 2]); else this.color.push(r, g, b);
       this.finish.push(rough, metal, glow);
     }
-    const index = geometry.index?.array, count = index?.length ?? at.length / 3, mirrored = matrix.determinant() < 0 !== Boolean(flip), corner = i => start + (index ? index[i] : i);
-    for (let i = 0; i < count; i += 3) this.index.push(corner(i), corner(i + (mirrored ? 2 : 1)), corner(i + (mirrored ? 1 : 2)));
-    return this;
+  }
+
+  join(geometry, from, end, start, mirrored) {
+    const index = geometry.index?.array, corner = i => start + (index ? index[i] : i);
+    for (let i = from; i < end; i += 3) this.index.push(corner(i), corner(i + (mirrored ? 2 : 1)), corner(i + (mirrored ? 1 : 2)));
   }
 
   /** 이미 빚은 부품을 옮겨 붙인다. */
@@ -112,16 +165,9 @@ export class Parts {
 
   /** A round bar between two points. */
   bar(from, to, radius, hex, { sides = 8, end = radius, ...finish } = {}) {
-    const a = new THREE.Vector3(...from), along = new THREE.Vector3(...to).sub(a), length = along.length();
-    const matrix = new THREE.Matrix4().makeRotationFromQuaternion(turn.setFromUnitVectors(up, along.divideScalar(length))).setPosition(a);
-    // Hundreds of railings on one facade use the exact same cylinder.
-    const key = this.bars && [end, radius, length, sides].join('/');
-    let cylinder = this.bars?.get(key);
-    if (!cylinder) {
-      cylinder = new THREE.CylinderGeometry(end, radius, length, sides).translate(0, length / 2, 0);
-      if (this.bars?.size < 64) this.bars.set(key, cylinder);
-    }
-    return this.add(cylinder, matrix, hex, finish);
+    const a = barFrom.set(...from), along = barAlong.set(...to).sub(a), length = along.length();
+    const matrix = barPlace.makeRotationFromQuaternion(turn.setFromUnitVectors(up, along.divideScalar(length))).setPosition(a);
+    return this.add(end === radius && length > 0 ? straightBar(radius, length, sides) : new THREE.CylinderGeometry(end, radius, length, sides).translate(0, length / 2, 0), matrix, hex, finish);
   }
 
   ball([width, height, depth], middle, hex, finish) {
@@ -130,10 +176,7 @@ export class Parts {
 
   /** Loose triangles, each with its own flat light. */
   flat(positions, hex, finish) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.computeVertexNormals();
-    return this.add(geometry, undefined, hex, finish);
+    return this.add({ attributes: { position: { array: Float32Array.from(positions) }, normal: { array: flatNormals(positions) } } }, undefined, hex, finish);
   }
 
   /** A smooth skin over a grid of points. */
@@ -148,16 +191,102 @@ export class Parts {
     return this.add(geometry, undefined, hex, finish);
   }
 
-  build() {
-    const geometry = new THREE.BufferGeometry();
+  /** 더한 부품을 다시 읽거나 고치는 일. `PartsDraft` 에 적을 때는 앞의 부품을 다 지은 뒤에 한다. 쉬는 함수를 돌려줘도 된다. */
+  later(work) {
+    const steps = work(this);
+    if (steps?.next) drain(steps);
+    return this;
+  }
+
+  build() { return drain(this.buildSteps()); }
+
+  /** 큰 배열은 하나를 옮길 때마다 쉰다. */
+  *buildSteps() {
+    const geometry = new THREE.BufferGeometry(), wide = this.position.length > 6e4;
     if (this.index instanceof Stream) {
-      for (const name of ['position', 'normal', 'color', 'finish']) geometry.setAttribute(name, new THREE.BufferAttribute(this[name].take(), 3));
+      for (const name of ['position', 'normal', 'color', 'finish']) {
+        geometry.setAttribute(name, new THREE.BufferAttribute(this[name].take(), 3));
+        if (wide) yield;
+      }
       const index = this.index.take();
       return geometry.setIndex(new THREE.BufferAttribute(this.position.length / 3 > 65535 ? index : new Uint16Array(index), 1));
     }
-    for (const name of ['position', 'normal', 'color', 'finish']) geometry.setAttribute(name, new THREE.Float32BufferAttribute(this[name], 3));
+    for (const name of ['position', 'normal', 'color', 'finish']) {
+      geometry.setAttribute(name, new THREE.Float32BufferAttribute(this[name], 3));
+      if (wide) yield;
+    }
     return geometry.setIndex(this.index);
   }
+}
+
+/** 지금까지 더한 꼭짓점의 수를 나중에 돌려주는 함수. 적어 두는 중이면 앞의 부품을 다 지은 때의 수다. */
+export function laidSoFar(parts) {
+  let count;
+  parts.later(made => { count = made.position.length / 3; });
+  return () => count;
+}
+
+/** `from()` 번째 꼭짓점부터 더한 부품을 땅 `floor` 에 가까울수록 어둡게 한다. 아래 `reach` m 에 앉은 먼지와 길의 그늘이다. */
+export const soot = (parts, from, floor, reach, bottom, bend = .55) => parts.later(function* (made) {
+  for (let at = from(), count = made.position.length / 3; at < count; at += 5000) { darken(made, at, Math.min(count, at + 5000), floor, reach, bottom, bend); yield; }
+});
+function darken({ position, color }, at, end, floor, reach, bottom, bend) {
+  for (; at < end; at++) {
+    const shade = bottom + (1 - bottom) * Math.min(1, Math.max(0, (position[at * 3 + 1] - floor) / reach)) ** bend;
+    for (let k = 0; k < 3; k++) color[at * 3 + k] *= shade;
+  }
+}
+
+const draftStep = 9e3;
+/** 명소를 그리는 함수가 더하는 부품을 적어 두었다가 `steps()` 로 꼭짓점 삼천 개씩 `parts` 에 짓는다. 외벽 하나에 부품이 수천 개인 명소는 한 번에 지으면 한 장을 넘긴다.
+ * 부품의 차례는 그대로라 도형이 바이트까지 같다. 그리는 도중에 배열을 읽으면 그때까지 적은 것을 바로 짓는다. */
+export class PartsDraft {
+  calls = [];
+  constructor(parts) { this.parts = parts; }
+  put(name, args) { this.calls.push(name, args); return this; }
+  add(geometry, move, ...rest) { return this.put('add', [geometry, move?.isMatrix4 ? move.clone() : move, ...rest]); }
+  copy(...args) { return this.put('copy', args); }
+  box(...args) { return this.put('box', args); }
+  bar(...args) { return this.put('bar', args); }
+  ball(...args) { return this.put('ball', args); }
+  flat(...args) { return this.put('flat', args); }
+  skin(...args) { return this.put('skin', args); }
+  later(work) { return this.put('later', [work]); }
+  get settled() { drain(this.steps()); return this.parts; }
+  /** 적은 것을 나눠 짓고 도형까지 만든다. */
+  *buildSteps() { yield* this.steps(); return yield* this.parts.buildSteps(); }
+  get position() { return this.settled.position; }
+  get normal() { return this.settled.normal; }
+  get color() { return this.settled.color; }
+  get finish() { return this.settled.finish; }
+  get index() { return this.settled.index; }
+
+  /** 부른 때까지 적은 것만 짓는 일을 돌려준다. */
+  steps() {
+    const { calls, parts } = this;
+    this.calls = [];
+    return laySteps(parts, calls);
+  }
+}
+
+function* laySteps(parts, calls) {
+  let from = parts.position.length;
+  for (let at = 0; at < calls.length; at += 2) {
+    const steps = calls[at] === 'later' ? calls[at + 1][0](parts) : parts[calls[at]](...calls[at + 1]);
+    if (steps?.next) yield* steps;
+    if (parts.position.length - from > draftStep) { from = parts.position.length; yield; }
+  }
+}
+
+/** 따로 지은 부분을 옮겨 붙인다. 부품마다의 마감은 그대로 둔다. */
+export function joinSection(parts, section, matrix) {
+  const pieces = section.steps();
+  parts.later(function* (made) {
+    yield* pieces;
+    const geometry = yield* section.parts.buildSteps(), finish = geometry.attributes.finish.array;
+    yield* made.addSteps(geometry, matrix, '#ffffff');
+    for (let i = 0, start = made.finish.length - finish.length; i < finish.length; i++) made.finish[start + i] = finish[i];
+  });
 }
 
 /** 마감의 네 번째 성분은 묶으면서 옮긴 높이 + 1이다(part-spans.js). 묶지 않은 모형은 비어 있어 1로 읽힌다. */

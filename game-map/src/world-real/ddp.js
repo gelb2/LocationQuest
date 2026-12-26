@@ -1,5 +1,6 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { normalSteps } from './geometry.js';
 
 const outlineId = 'osm/relation/10647068';
 const { lerp, smoothstep } = THREE.MathUtils;
@@ -72,11 +73,13 @@ const silver = new THREE.Color('#aab1b8'), seam = new THREE.Color('#6c737a'), co
 const roofPanel = new THREE.Color('#7f868d'), glass = new THREE.Color('#2f3c45'), turf = new THREE.Color('#658448');
 const panelWidth = 1.6, seamHalf = .035;
 
-export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, ground, material) {
+/** 껍질을 한 줄씩 짓고 쉰다. */
+export function* ddpSteps(group, { point: [ox, oz], floor, shells: [main] }, ground, material) {
   const ring = main.ring.slice(0, -1).map(([x, z]) => new THREE.Vector2(x - ox, z - oz));
   if (THREE.ShapeUtils.isClockWise(ring)) ring.reverse();
   const offsets = insets(ring), cap = ring.map((point, i) => point.clone().add(offsets[i]));
   const { faces, perimeter } = capOf(cap);
+  yield;
   const position = [], color = [], finish = [], index = [];
   // The building register (서울시 건축물대장 표제부, 을지로7가 143, 을지로 281) records 29 m over four storeys above ground;
   // OpenStreetMap's relation says 20 m.
@@ -97,6 +100,7 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
   // Each column of the skin: a point on the outline, its point on the roof's edge, the panel it belongs to and whether it is a seam.
   const columns = [];
   let run = 0;
+  yield;
   for (let i = 0; i < perimeter.length; i++) {
     const here = perimeter[i], next = perimeter[(i + 1) % perimeter.length];
     const from = ring[here.a].clone().lerp(ring[here.b], here.t), to = ring[next.a].clone().lerp(ring[next.b], next.t);
@@ -142,13 +146,15 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
       [lerp(inset, nextInset, halfJoint / (nextRise - rise)), rise + halfJoint],
     ];
   });
+  yield;
   const bottom = cap.map(({ x, y: z }) => add(x, lower(x, z), z, 0, { foot: opening(x, z) }));
   const top = cap.map(({ x, y: z }) => add(x, upper(x, z), z, courses.length - 1, { grass: lawn(x, z) }));
   for (let i = 0; i < faces.length; i += 3) {
     const [a, b, c] = faces.slice(i, i + 3);
     index.push(bottom[a], bottom[b], bottom[c], top[a], top[c], top[b]);
   }
-  const rows = courses.map(([inset, rise, shade = 1], row) => columns.map(({ out, edge, id, panel, seam: joint }) => {
+  yield;
+  const rows = [], course = ([inset, rise, shade = 1], row) => columns.map(({ out, edge, id, panel, seam: joint }) => {
     const foot = opening(edge.x, edge.y);
     if (id !== undefined && !row) return bottom[id];
     if (id !== undefined && row === courses.length - 1) return top[id];
@@ -156,19 +162,23 @@ export function assembleDdp(group, { point: [ox, oz], floor, shells: [main] }, g
     if (row === courses.length - 1) return add(edge.x, upper(edge.x, edge.y), edge.y, row, { grass: lawn(edge.x, edge.y), panel });
     const { x, y: z } = out.clone().lerp(edge, inset);
     return add(x, lerp(lower(x, z), upper(x, z), rise), z, row, { shade, joint, panel, foot });
-  }));
-  for (let row = 1; row < rows.length; row++) {
+  });
+  for (const [row, each] of courses.entries()) { rows.push(course(each, row)); yield; }
+  const join = row => {
     for (let i = 0; i < columns.length; i++) {
       const next = (i + 1) % columns.length;
       const a = rows[row - 1][i], b = rows[row - 1][next], c = rows[row][next], d = rows[row][i];
       index.push(a, c, b, a, d, c);
     }
-  }
+  };
+  for (let row = 1; row < rows.length; row++) { join(row); if (row % 6 === 0) yield; }
+  yield;
   const geometry = new THREE.BufferGeometry();
   for (const [name, values] of Object.entries({ position, color, finish })) {
     geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 3));
+    yield;
   }
-  geometry.setIndex(index).computeVertexNormals();
+  yield* normalSteps(geometry.setIndex(index));
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = '동대문디자인플라자';
   mesh.position.set(ox, floor, oz);

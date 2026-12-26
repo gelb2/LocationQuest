@@ -4,6 +4,7 @@ export { onSummitPlaza } from './namsan-summit.js';
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
+import { boxOf } from '../mapped/area-index.js';
 import { epsg5186 } from '../mapped/tile-index.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
@@ -11,14 +12,14 @@ import { Parts } from './parts.js';
 import { assembleBongeunsa, bongeunsaKind, bongeunsaPlan, bongeunsaShells, jinyeomun, jinyeomunPlaque, mireuk } from './bongeunsa.js';
 import { hanokFrame, hanokRoof } from './hanok.js';
 import { assembleDongdaemunPlaza, ddpPaved } from './dongdaemun-plaza.js';
-import { assembleDdp, ddpPlan } from './ddp.js';
+import { ddpPlan, ddpSteps } from './ddp.js';
 import { gangnamBuildingSteps, civicKind, civicPlan, dosanGrave, dosanStatue } from './gangnam-landmarks.js';
 import { dosanPlaza } from './gangnam/dosan.js';
 import { drawHongdaeFixture, hongdaeFixtureKind, hongdaeFixturePlan, hongdaeFraming, hongdaeGateKind } from './hongdae-landmarks.js';
 import { drawSamseongFixture, samseongKind, samseongPlan } from './samseong-landmarks.js';
 import { assembleJamsil, jamsilKind, jamsilPlan } from './jamsil-landmarks.js';
 import { assembleStadium, stadiumKind, stadiumPlan } from './stadiums.js';
-import { assembleLotte, lotteKind, lottePlan } from './lotte-tower.js';
+import { lotteKind, lottePlan, lotteSteps } from './lotte-tower.js';
 import { namsanBuildings } from './namsan-buildings.js';
 import { summitPlan, summitSubject, drawSummit } from './namsan-summit.js';
 import { crowd } from './scenery.js';
@@ -134,11 +135,13 @@ export function standsIn(plans, buildings) {
   const inside = (ring, x, z) => { let hit = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) hit = !hit; } return hit; };
   // A ring's nearest edge: an outline drawn over an underground hall (세종이야기 under 세종대왕상) ends a step from the statue.
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
+  // 윤곽의 상자에서 3m 넘게 떨어진 건물은 변을 하나하나 재지 않는다. 광화문은 건물 천 채에 명소 열여섯이다.
+  const beside = (ring, x, z) => { const box = boxOf({ ring }, 3); return x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3]; };
   const under = ({ kind, name, point: [x, z], shells, removed }) => {
     if (kind === samseongKind || kind === '케이블카' || jongnoKinds.includes(kind)) return removed ?? [];
     if (shells) return shells.map(item => item.id);
     if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
-    return buildings.filter(item => item.ring && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id);
+    return buildings.filter(item => item.ring && beside(item.ring, x, z) && (inside(item.ring, x, z) || edge(item.ring, x, z) < 3)).map(item => item.id);
   };
   return plans.flatMap(plan => {
     const ids = under(plan);
@@ -347,9 +350,9 @@ export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   for (const plan of plans) {
     const { kind } = plan, first = group.children.length;
     if (kind === civicKind || kind === hongdaeGateKind) yield* gangnamBuildingSteps(group, [plan], ground, local, material);
-    else if (kind === '디디피') assembleDdp(group, plan, ground, material);
+    else if (kind === '디디피') yield* ddpSteps(group, plan, ground, material);
     else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
-    else if (kind === lotteKind) assembleLotte(group, plan, ground, material);
+    else if (kind === lotteKind) yield* lotteSteps(group, plan, ground, material);
     else if (kind === jamsilKind) assembleJamsil(group, plan, material);
     else if (kind === stadiumKind) assembleStadium(group, plan, material);
     else continue;

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Parts } from './parts.js';
 import { crowd } from './scenery.js';
+import { drain } from './steps.js';
 
 export const lotteKind = '잠실롯데';
 const towerHeight = 555, towerFloors = 123, crownBase = 510;
@@ -213,14 +214,19 @@ function mallArch(parts, outline, middle, base, height) {
   place(small, -length * .06, height * .62);
 }
 
-export function assembleLotte(group, plan, ground, material) {
+export const assembleLotte = (...args) => drain(lotteSteps(...args));
+
+export function* lotteSteps(group, plan, ground, material) {
   const [x, z] = plan.point;
   if (plan.isTower) {
     const parts = new Parts();
     const rings = Array.from({ length: glassSteps + 1 }, (_, i) => brushRing(i * crownBase / glassSteps));
     towerBody(parts, rings);
+    yield;
     addBuilding(group, parts.build(), material, plan.name, x, plan.floor, z);
+    yield;
     addBuilding(group, towerFacade(rings, true), material, '롯데월드타워 창', x, plan.floor, z, false);
+    yield;
     const matrices = [new THREE.Matrix4().makeTranslation(x, plan.floor, z)];
     crowd(group, () => towerFacade(rings, false), material, matrices, { range: [0, facadeReach], cast: false });
   } else {
@@ -230,6 +236,7 @@ export function assembleLotte(group, plan, ground, material) {
       const body = new Parts();
       mallWing(body, wing, shift, ground, plan.floor);
       addBuilding(group, body.build(), material, wing.name, 0, plan.floor, 0);
+      yield;
     }
     if (plan.round) {
       const { ring, heightM, baseY } = plan.round, body = new Parts();

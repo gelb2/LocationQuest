@@ -57,6 +57,7 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
   // A wall crossing a tile boundary belongs to the tile that owns its building centre.
   const buildings = dense ? [...data.structures.buildings, ...(data.edge?.buildings ?? [])] : data.structures.buildings;
   const built = areaIndex(buildings), street = areaIndex(data.street.roadSurfaces);
+  yield;
   // These missions use a custom building shell. Attach the entrance to that shell, never to a neighbour.
   const entrances = {
     대학로예술극장: '공연장', 아르코예술극장: '공연장', 소월아트홀: '공연장', 삼일로창고극장: '공연장',
@@ -68,7 +69,7 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
   // Reserve the walls of dedicated models before placing neighbouring venues.
   const shots = shotsIn(data.manifest);
   if (dense) shots.sort((a, b) => Number(b.kind === '서울공공건물') - Number(a.kind === '서울공공건물'));
-  const choose = ({ point: origin, kind, name }) => {
+  const chooseSteps = function* ({ point: origin, kind, name }) {
     const [x, z] = origin;
     // These missions frame dedicated models. A generic front would put the plaza name on a neighbouring office.
     if (village?.subject.name === name || models.some(model => model.exhibit && model.name === name)) return [];
@@ -91,12 +92,12 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
     const { looks = [], ...base } = kinds[kind], look = { ...base, ...looks[Number(name.match(/\d/)?.[0] ?? 0) % looks.length] };
     if (theatre) Object.assign(look, theatreLook(name));
     const minWidth = yard ? 26 : dense && style === 'recess' ? 4.8 : small ? 5 : 6.5;
-    const walls = nearby.flatMap(item => item.ring.slice(1).map((end, index) => {
+    const wallsOf = item => item.ring.slice(1).map((end, index) => {
       const start = item.ring[index], wall = wallFrame(start, end);
       if (!dense || wall.length <= minWidth) return { item, index, wall };
       const [px, , pz] = wall.at(wall.length / 2, 0, .3);
       return { item, index, wall: built(px, pz)?.id === item.id ? wallFrame(end, start) : wall };
-    }))
+    })
       .filter(({ wall }) => wall.length > minWidth)
       .flatMap(found => {
         // A front takes the piece of a long wall next to the spot.
@@ -137,6 +138,9 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
         }
         return { ...found, width, middle, away: distance + blocked * 5 + (yard ? (open ? 40 : 0) - 16 : open ? 0 : 12) - own };
       });
+    const walls = [];
+    yield;
+    for (const [index, item] of nearby.entries()) { walls.push(...wallsOf(item)); if (index % 8 === 7) yield; }
     // Two places on one wall would print their names over each other: a wall stretch already taken goes to the next place's second choice.
     const free = ({ item, index, wall, width, middle }) => !taken.some(other =>
       (dense ? other.item.id === item.id && other.index === index : other.item === item && other.wall.length === wall.length) && Math.abs(other.middle - middle) < (other.width + width) / 2 + 1);
@@ -152,11 +156,8 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
   // Earlier choices reserve their walls. Pause between places without reordering them.
   const fronts = [];
   for (const shot of shots) {
-    const found = choose(shot);
-    if (found.length) {
-      fronts.push(...found);
-      yield;
-    }
+    fronts.push(...yield* chooseSteps(shot));
+    yield;
   }
   return fronts;
 }

@@ -1,6 +1,6 @@
 // 정본: [남산 구역 이름 있는 건물](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산-구역-이름-있는-건물)
 import * as THREE from 'three';
-import { Parts } from './parts.js';
+import { Parts, PartsDraft, joinSection } from './parts.js';
 import { bakeVerticalAO, chiseled, lofted, seeded, turnedProfile } from './mesh-utils.js';
 import { hanokRoof } from './hanok.js';
 import { drain } from './steps.js';
@@ -16,7 +16,7 @@ function theatre(source, facing, build, [text, at, size, background, ink, vertic
     draw(...args) { drain(this.steps(...args)); },
     /** 채가 여럿인 건물은 채마다 쉬어 가며 만든다. */
     *steps(parts, shells, ground) {
-      const p = new Parts(), { point: [cx, cz], baseY } = shells[0];
+      const p = sketch(), { point: [cx, cz], baseY } = shells[0];
       const rings = shells.map(item => item.ring.slice(0, -1).map(([a, b]) =>
         [(a - cx) * axis[1] - (b - cz) * axis[0], (a - cx) * axis[0] + (b - cz) * axis[1]]));
       const low = Math.min(-.6, ...shells.flatMap(item => item.ring.map(([a, b]) => ground(a, b) - baseY - .35)));
@@ -73,21 +73,20 @@ const pane = i => i % 3 ? '#35494b' : '#50666a';
 
 // A bevelled footprint with a darker soffit. Coordinates in the plan are east/right and forward.
 function mass(p, ring, bottom, top, color, finish = cement, shade = 1) {
-  const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: top - bottom - .12, bevelSize: .06, bevelThickness: .06, bevelSegments: 1,
-  }).rotateX(-Math.PI / 2);
-  p.add(bakeVerticalAO(geometry, .42, shade), [0, bottom + .06, 0], color, finish);
+  p.add(() => {
+    const shape = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth: top - bottom - .12, bevelSize: .06, bevelThickness: .06, bevelSegments: 1,
+    }).rotateX(-Math.PI / 2);
+    return bakeVerticalAO(geometry, .42, shade);
+  }, [0, bottom + .06, 0], color, finish);
 }
 
+/** 부분마다 부품을 적어 두었다가 `join` 한 차례대로 짓는다. */
+const sketch = () => new PartsDraft(new Parts());
 const square = r => [[-r, -r], [r, -r], [r, r], [-r, r]];
 function join(p, section, rotation, x = 0, y = 0, z = 0) {
-  const geometry = section.build();
-  p.add(geometry, new THREE.Matrix4().makeRotationY(rotation).setPosition(x, y, z), '#ffffff');
-  // Parts.add supplies a single finish. Keep each piece's original surface in the tile batch.
-  const finish = geometry.attributes.finish.array;
-  const start = p.finish.length - finish.length;
-  for (let i = 0; i < finish.length; i++) p.finish[start + i] = finish[i];
+  joinSection(p, section, new THREE.Matrix4().makeRotationY(rotation).setPosition(x, y, z));
 }
 
 // Strokes on a ten-unit grid, also used for the small wooden tablet by the door.
@@ -177,7 +176,7 @@ function entrance(p, low) {
   for (const x of [7.8, 8.5, 9.75, 11, 12.25, 13.5, 14.2]) p.box([.085, 4.2, .12], [x, 2.3, 24.25], silver, metal);
   for (const y of [.26, 2.66, 3.52, 4.35]) p.box([6.5, .1, .14], [11, y, 24.26], silver, metal);
   for (const x of [9.64, 9.86, 12.14, 12.36]) p.box([.045, .64, .1], [x, 1.4, 24.36], silver, metal);
-  p.add(chiseled(.92, 4.6, .92, 29, { rough: .12 }), [15.2, 2.3, 23.2], '#bdb6a8', stone);
+  p.add(() => chiseled(.92, 4.6, .92, 29, { rough: .12 }), [15.2, 2.3, 23.2], '#bdb6a8', stone);
   p.box([.46, 1.86, .12], [15.2, 2.32, 23.69], '#d69e55', stone);
   sign(p, true);
   p.box([12, .68, 6.4], [11, 4.64, 24], silver, metal);
@@ -186,17 +185,17 @@ function entrance(p, low) {
   mass(p, [[5, 21], [17, 21], [17, 27.34], [5, 27.34]], low, 0, '#938e86', stone);
   for (let step = 0; step < 14; step++) {
     const y = -.18 * step, z = 27.54 + .4 * step;
-    p.add(chiseled(12, .24, .44, step + 9, { rough: .12 }), [11, y - .1, z], '#bdb6a8', stone);
+    p.add(() => chiseled(12, .24, .44, step + 9, { rough: .12 }), [11, y - .1, z], '#bdb6a8', stone);
     if (y > low + .14) p.box([11.94, y - low - .12, .41], [11, (y + low - .12) / 2, z], '#938e86', stone);
   }
-  for (let i = 0; i < 6; i++) p.add(chiseled(2, .38, 5, i + 1, { rough: .18 }), [6 + i * 2, .01, 24.9], '#bdb6a8', stone);
+  for (let i = 0; i < 6; i++) p.add(() => chiseled(2, .38, 5, i + 1, { rough: .18 }), [6 + i * 2, .01, 24.9], '#bdb6a8', stone);
 }
 
 function library(parts, [item], ground, local, spec, { faces, frontOf }) {
   const edge = frontOf(faces(item.ring), spec.facing);
   const angle = Math.atan2(edge.nx, edge.nz), r = edge.length / 2;
   const x = edge.a[0] - (edge.nx + edge.nz) * r, z = edge.a[1] + (edge.nx - edge.nz) * r;
-  const p = new Parts(), ring = item.ring.slice(0, -1).map(([u, v]) =>
+  const p = sketch(), ring = item.ring.slice(0, -1).map(([u, v]) =>
     [(u - x) * edge.nz - (v - z) * edge.nx, (u - x) * edge.nx + (v - z) * edge.nz]);
   const low = Math.min(-.3, ...item.ring.map(([u, v]) => ground(u, v) - item.baseY - .3));
   mass(p, ring, low, .02, '#938e86', stone);
@@ -218,7 +217,7 @@ function library(parts, [item], ground, local, spec, { faces, frontOf }) {
   mass(p, square(23), 22.4, 24, concrete);
   p.box([45, .12, 45], [0, 23.94, 0], '#878984', cement);
   for (let side = 0; side < 4; side++) {
-    const section = new Parts();
+    const section = sketch();
     gallery(section, side);
     join(p, section, -side * Math.PI / 2);
   }
@@ -263,7 +262,7 @@ function steps(p, x, z, w, top, count, rise, tread) {
   }
   for (const i of range(count)) {
     const y = top - rise * i;
-    p.add(chiseled(w, rise + .08, tread + .04, 10 + i, { rough: .09 }),
+    p.add(() => chiseled(w, rise + .08, tread + .04, 10 + i, { rough: .09 }),
       [x, y - rise / 2, z + tread * (i + .5)], i % 2 ? '#bcb5a9' : '#c8bfb1', stone);
   }
 }
@@ -307,7 +306,7 @@ function haeoreum(p, [ring], low) {
   block(p, -1, -7, 38, 34, 27, 35, ash);
   glazing(p, -1, 56.2, 62, 4.8, 27, 26, 5, bronze, true);
   for (const side of [-1, 1]) {
-    const wing = new Parts();
+    const wing = sketch();
     glazing(wing, 0, 0, 84, 4.8, 27, 36, 5, bronze, true);
     join(p, wing, side * Math.PI / 2, side * 31.2 - 1, 0, 14);
   }
@@ -354,7 +353,7 @@ function myeongdong(p, [ring], low) {
   }
   // Repeated tall arches and a separate arcade above the string course.
   for (const side of [0, 1]) {
-    const wall = new Parts(), w = side ? 30 : 24;
+    const wall = sketch(), w = side ? 30 : 24;
     glazing(wall, 0, .12, w, .3, 4, w / 1.5, 1, bronze);
     wall.box([w, .4, 2.3], [0, 4, 1], bronze, metal);
     for (const [bottom, top, n] of [[5.6, 14, w / 3 - 2], [16.5, 18.8, w / 2]]) {
@@ -376,7 +375,7 @@ function myeongdong(p, [ring], low) {
   p.add(turnedProfile([[7.1, .3], [7.1, 3.7], [9, 3.85], [9, 4.2], [7.5, 4.45], [7.5, 21.6],
     [7.9, 21.9], [7.9, 22.4], [7.5, 22.55], [7, 23.5], [5, 24.5], [2, 25.1], [0, 25.2]], 48), center, '#bea581', stone);
   for (const i of range(5)) {
-    const bay = new Parts();
+    const bay = sketch();
     glazing(bay, 0, 7.18, 2, .4, 3.7, 2, 1, bronze);
     for (const j of range(4)) {
       const y = 6.8 + j * 3.15;
@@ -394,14 +393,14 @@ function* gugak(p, rings, low) {
   const wood = '#69412d', paper = '#ddd0b8';
   for (const ring of rings) mass(p, ring, low, .6, ash, stone);
   function* hall(x, z, w, d, h, turn = 0, gate = false) {
-    const section = new Parts();
+    const section = sketch();
     const bays = gate ? 9 : Math.round(w / 3.6);
     if (!gate) block(section, 0, 0, w, d, .6, h, paper);
     for (const side of [-1, 1]) {
       for (let i = 0; i <= bays; i++) {
         const u = (i / bays - .5) * w;
         section.box([.31, h - .6, .34], [u, h/2+.3, side*d/2], wood, cement);
-        section.add(chiseled(.52, .48, .52, i + 8, { rough: .13 }), [u, .74, side*d/2], ash, stone);
+        section.add(() => chiseled(.52, .48, .52, i + 8, { rough: .13 }), [u, .74, side*d/2], ash, stone);
         section.box([.53, .35, 1.2], [u, h - .22, side*d/2], wood, cement);
         if (i === bays || gate) continue;
         const center = u + w / bays / 2;
@@ -447,14 +446,14 @@ function* gugak(p, rings, low) {
     const roll = [0, .18, .42, .68, .94].map(t => [x + (10.5-x) * t * .3, 4.74+1.45*t*(.6+.4*t)+(h-4.73)*(1-t)**2, 10.92-5.42*t]);
     p.skin([-.08, 0, .08].map(dx => roll.map(([u,y,z]) => [u+dx, y+(dx ? 0 : .07), z])).reverse(), '#737579', stone);
   }
-  const upper = new Parts();
+  const upper = sketch();
   yield;
   hanokRoof(upper, 3.1, 3.2, 5.25, true, { rise: 1.25, gable: true });
   yield;
   join(p, upper, 0, 10.5, 0, 8.5);
   // A split landing leads down into the recessed hall on the courtyard side.
   block(p, 11, -6, 9, 4, low, 2.4, ash);
-  const descent = new Parts();
+  const descent = sketch();
   steps(descent, 0, 0, 6, 2.4, 14, .17, .37);
   join(p, descent, Math.PI, 11, 0, -8);
   glazing(p, 11, -13.85, 6, .16, 3.5, 4, 1, wood);
@@ -475,7 +474,7 @@ function chungmu(p, [ring], low) {
   for (const j of range(8)) p.box([5.1, .18, .19], [-8.5, 2.6 + j * 4, 30.44], bronze, { ...metal, turn: [0, 0, j%2 ? .74 : -.74] });
   glazing(p, 5, 30.18, 23, .6, 31, 12, 6);
   glazing(p, 37, -14.3, 36, 5, 21, 16, 3);
-  const flank = new Parts();
+  const flank = sketch();
   glazing(flank, 0, 0, 43, .7, 21, 24, 5);
   join(p, flank, Math.PI / 2, 19, 0, 6);
   for (const y of [31, 6]) {
@@ -505,7 +504,7 @@ function jeongdong(p, [ring, street], low) {
   mass(p, ring.slice(5, 15), 10.2, 10.55, ash);
   mass(p, ring.slice(8, 14), 10.55, 13.63, '#998477');
   // Keep the opening through the street wall clear.
-  const west = new Parts();
+  const west = sketch();
   glazing(west, 0, 0, 9.5, 4.6, 10, 6, 2, bronze);
   join(p, west, -.51, -6.5, 0, 1.1);
   for (const x of [1, 13]) {
@@ -523,7 +522,7 @@ function jeongdong(p, [ring, street], low) {
   for (const i of range(6)) p.box([4.2, .16, .48], [7, .36 + .145*i, 13.6 - .46*i], limestone, stone);
   const post = turnedProfile([[.41, 0], [.41, .45], [.28, .6], [.28, 3.45], [.42, 3.62], [.53, 3.72], [.53, 3.94]], 16);
   for (const x of [4.77, 9.23]) p.add(post, [x, .3, 15.55], limestone, stone);
-  p.add(chiseled(7.2, .96, 1.22, 34, { rough: .06 }), [7, 4.54, 15.5], limestone, stone);
+  p.add(() => chiseled(7.2, .96, 1.22, 34, { rough: .06 }), [7, 4.54, 15.5], limestone, stone);
   steps(p, 7, 15.7, 5, .3, 3, .15, .42);
 }
 
@@ -546,7 +545,7 @@ function drama(p, [ring], low) {
   for (const [i, [x, z]] of arc.entries()) {
     if (i === arc.length - 1) break;
     const [a,b] = arc[i+1], t = Math.atan2(z-b, a-x);
-    const bay = new Parts();
+    const bay = sketch();
     // d2 and d6 show the curved lobby behind the dark projecting canopy.
     const pane = (bottom, top, color, glow) => bay.skin([bottom, top].map(y =>
       [[-.47, y, .17], [.47, y, .17]]), color, { rough: .42, metal: .06, glow });
@@ -615,7 +614,7 @@ function lowerStation(p, [ring], low) {
   // Short rows of windows follow the side walls of the registered footprint.
   for (const i of [9, 12, 13, 14, 16, 18]) {
     const [x, z] = ring[i], [a, b] = ring[i + 1], span = Math.hypot(a - x, b - z);
-    const windows = new Parts();
+    const windows = sketch();
     glazing(windows, 0, .13, span - .9, 3.4, 11.86, Math.round(span / 2), 3, dark);
     join(p, windows, Math.atan2(b - z, x - a), (x + a) / 2, 0, (z + b) / 2);
   }
@@ -699,14 +698,14 @@ function quiltMuseum(p, [ring], low) {
     p.box([.75,.82,.12], [10.62,y+1.365,18.98], '#473837', metal);
     glazing(p, 10.62, 19.06, .56, y + 1.05, y + 1.68, 1, 1, '#585452');
     p.box([.78,.09,.22], [10.62,y+1,19.08], trim, stone);
-    const side = new Parts();
+    const side = sketch();
     glazing(side, 0, 0, 4.45, y, y + 2.38, 4, 2);
     join(p, side, Math.PI / 2 + .037, 12.42, 0, 16.37);
   }
   const start = corner(ring, 3.062, 17.857), end = corner(ring, -2.061, 16.286);
   for (let i = start; i < end; i++) {
     const a = ring[i], b = ring[i+1];
-    const wall = new Parts();
+    const wall = sketch();
     const dx = a[0] - b[0], dz = a[1] - b[1];
     glazing(wall, 0, .1, Math.hypot(dx, dz), 7.46, 9.48, 1, 1, '#4b4a41');
     join(p, wall, -Math.atan2(dz, dx), (a[0]+b[0])/2, 0, (a[1]+b[1])/2);
@@ -796,7 +795,7 @@ function* koreaHouse(p, [ring], low) {
   const wood = '#633826', dark = '#39261e', paper = '#eadac0';
   mass(p, ring, low, -.38, '#94897a', stone);
   function* hall(x, z, width, depth, eave, turn = 0, entrance = false) {
-    const row = new Parts(), half = depth / 2, bays = Math.round(width / 3.45), pitch = width / bays;
+    const row = sketch(), half = depth / 2, bays = Math.round(width / 3.45), pitch = width / bays;
     block(row, 0, 0, width + .7, depth + 1, low, -.28, '#b2a592', stone);
     block(row, 0, 0, width, depth - 1.4, -.28, eave, paper);
     for (const side of [-1, 1]) {
@@ -836,7 +835,7 @@ function* koreaHouse(p, [ring], low) {
   yield* hall(-6.9, -2.1, 23, 4.1, 3.16);
   // Tiled portico across the theatre's short end.
   yield;
-  const porch = new Parts();
+  const porch = sketch();
   hanokRoof(porch, 10.11, 3.36, 3.42, false, { rise: 1.47, gable: true, figures: false, rafters: [wood, paper] });
   join(p, porch, 0, -9.7, 0, 29.74);
   yield;
@@ -865,7 +864,7 @@ function* koreaHouse(p, [ring], low) {
   yield;
   // Recessed glass on the ground floor and timber screens above.
   block(p,29.3,21.9,11.9,32.2,low,17.4,'#68544a');
-  const screen = new Parts();
+  const screen = sketch();
   glazing(screen,0,0,30.8,.14,3.75,12,1,dark);
   for (let i = 0; i < 51; i++) screen.box([32,.135,.41],[0,4.02+i*.26,.17], '#956b52');
   for (const x of [-15.9,-8,0,8,15.9]) screen.box([.13,13.4,.4],[x,10.63,.23],dark);
@@ -874,7 +873,7 @@ function* koreaHouse(p, [ring], low) {
 
 // 후암교회 · NGII B0010000000R7HFCI. Local origin is the south corner of the east front.
 function huam(parts, [hall, wing, entry], ground, local, spec) {
-  const p = new Parts(), y = hall.baseY, x = hall.point[0] + 24.51, z = hall.point[1] + 2.44;
+  const p = sketch(), y = hall.baseY, x = hall.point[0] + 24.51, z = hall.point[1] + 2.44;
   const low = Math.min(-.5, ...[hall, wing, entry].flatMap(b => b.ring.map(([u, v]) => ground(u, v) - y - .4)));
   const zinc = '#c5cccb', dark = '#303740', blue = '#56878c', trim = '#a8babb';
   const box = (w, h, d, a, b, c, color, finish = metal) => p.box([w, h, d], [a, b, c], color, finish);

@@ -6,8 +6,10 @@ import { dropOnUpload } from '../webgl-resources.js';
 import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { roadWords } from '../mapped/road-words.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
+import { keepCuts } from '../mapped/layer-pieces.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { tileShapes } from './tile-shapes.js';
+import { settingsParts } from './settings-parts.js';
 import { modelRows } from './factory/baked.js';
 import { inflate } from '../mapped/load-scene.js';
 import { zipped } from '../mapped/building-settings.js';
@@ -153,9 +155,9 @@ export async function modelsInWorker(gzip) {
 export function unpackInWorker(layer) {
   // 압축본은 칸이 다시 쓰므로 복사해 보내고, 푼 배열은 양도받는다.
   const done = ask({ layer });
-  return !done ? unpackLayer(layer) : done.then(({ bytes }) => {
+  return !done ? unpackLayer(layer) : done.then(({ bytes, cuts }) => {
     mapBuffers.adopt(bytes.buffer);
-    return bytes;
+    return keepCuts(bytes, cuts);
   }, () => unpackLayer(layer));
 }
 
@@ -192,8 +194,17 @@ export function slotTextures(width, streets, anisotropy) {
   return { texture: mask(), paved: mask(), plan, width, streets };
 }
 
+/** 조각의 건물 설정을 나누어 작업자에 먼저 보내고, 평면도 요청에 실을 번호를 돌려준다. */
+export function* sendSettingsSteps(entries) {
+  const thread = entries && planWorker();
+  if (!thread) return entries;
+  const id = ++asked;
+  yield* settingsParts(entries, settings => thread.postMessage({ id, settings }));
+  return id;
+}
+
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
- * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
+ * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or the number they were sent under. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
   // 전투가 있는 지도의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.

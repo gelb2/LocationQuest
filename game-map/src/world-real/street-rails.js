@@ -11,10 +11,10 @@ import { railDeckAt, sections } from '../mapped/viaducts.js';
 import { settleUnder } from './rail-under.js';
 import { Parts, partsMaterial } from './parts.js';
 import { GeometryBatch, ownership } from './geometry.js';
-import { bytes, colorBytes, halves } from './small-attributes.js';
+import { bytes, colorBytes, halfSteps } from './small-attributes.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
-import { cellSpans } from './part-spans.js';
+import { cellSpanSteps } from './part-spans.js';
 import { drain } from './steps.js';
 
 const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1, eaveHigh = 3.9, roofThick = .28;
@@ -78,7 +78,7 @@ function bedLevel(carrier, ground, river, raised) {
 }
 
 /** 승강장과 지붕의 토막. 고가 위의 것은 상판에 얹고, 땅 위의 것은 차도를 덮는 토막을 뺀다. */
-function stationSlabs(data, records, rails, { ground, level, raised }) {
+function* stationSlabs(data, records, rails, { ground, level, raised }) {
   const made = (data.viaducts?.platforms ?? []).map((row, at) => ({ ...row, id: `platform/${at}`, role: 'station_area', attrs: { NAME: row.name } }));
   const areas = [...records.filter(row => row.role === 'station_area' && row.ring?.length > 3), ...made], isRoof = row => /A0201222/.test(row.id), under = row => ({ ring: row.ring, holes: row.holes ?? [] }), onRoad = roadUnder(data.mobility.roads);
   // Where the map records a roof alone and no rail runs beneath it, what it covers is the platform of the same outline.
@@ -114,23 +114,29 @@ function stationSlabs(data, records, rails, { ground, level, raised }) {
     const floor = high ? (x, z) => (raised(x, z) === undefined ? nearest(x, z) : level(x, z)) + railHigh + platformHigh : () => mean;
     return { row, box, long, size, slabs, high: high || lifted, floor };
   };
-  const platforms = rows.map(cut);
+  yield;
+  const platforms = [];
+  for (const row of rows) { platforms.push(cut(row)); yield; }
   const halts = new Map(), block = (id, slab, base, top) => {
     const known = halts.get(id), [x, z] = slab.point;
     if (known) { known.top = Math.max(known.top, top); return; }
     halts.set(id, { id, ring: slab.ring, holes: [], x, z, base, top, over: base - ground(x, z) > passable - .5 });
   };
   const stands = (slab, y) => { slab.gone = y - Math.max(...[slab.point, ...slab.ring].map(at => ground(...at))) <= passable && onRoad(slab); return !slab.gone; };
+  let looked = 0;
   for (const [index, { slabs, floor, high }] of platforms.entries()) for (const slab of slabs) {
     const y = floor(...slab.point);
     slab.id = `halt/${index}/${slab.at}`;
     if (stands(slab, y)) block(slab.id, slab, high ? y - platformHigh - railHigh - lift : Math.min(ground(...slab.point), y - platformHigh), y);
+    if (++looked % 12 === 0) yield;
   }
-  const roofs = areas.filter(isRoof).map((row, index) => {
+  const roofSteps = function* (row, index) {
     const made = cut(row), below = platforms.find(platform => platform.row === row || containsPoint(under(platform.row), row.point)) ?? platforms.find(platform => row.ring.some(point => containsPoint(under(platform.row), point)));
     // 지붕은 덮는 승강장의 높이를 따른다. 승강장이 없으면 고가 위에서는 상판을, 땅에서는 그 자리의 선로를 따른다.
     const mean = level(...row.point) + railHigh + platformHigh, floor = below ? below.floor : made.high ? made.floor : () => mean;
+    yield;
     for (const slab of made.slabs) {
+      if (++looked % 6 === 0) yield;
       const y = floor(...slab.point) + eaveHigh, [x, z] = slab.point, holder = below?.slabs.find(each => !each.gone && containsPoint({ ring: each.ring, holes: [] }, [x, z]));
       slab.id = holder?.id ?? `roof/${index}/${slab.at}`;
       // 밑으로 차가 지나는 지붕은 남긴다. 승강장이 비킨 자리에서는 지붕의 기둥도 서지 않는다.
@@ -138,7 +144,8 @@ function stationSlabs(data, records, rails, { ground, level, raised }) {
       if (holder) block(slab.id, slab, 0, y + roofThick); else halts.set(slab.id, { id: slab.id, ring: slab.ring, holes: [], x, z, base: y, top: y + roofThick, over: true });
     }
     return { ...made, floor };
-  });
+  }, roofs = [];
+  for (const [index, row] of areas.filter(isRoof).entries()) roofs.push(yield* roofSteps(row, index));
   return { platforms, roofs, halts: [...halts.values()], recorded: recorded.length };
 }
 
@@ -152,7 +159,7 @@ export function* railPlanSteps(data, ground) {
   if (raised.any) yield* settleUnder(rails, raised, level);
   if (!rails.pieces.length) return { records, rails, river, carrier, raised, level, platforms: [], roofs: [], halts: [] };
   yield;
-  return { records, rails, river, carrier, raised, level, ...stationSlabs(data, records, rails, { ground, level, raised }) };
+  return { records, rails, river, carrier, raised, level, ...yield* stationSlabs(data, records, rails, { ground, level, raised }) };
 }
 export const railPlan = (data, ground) => drain(railPlanSteps(data, ground));
 
@@ -175,16 +182,18 @@ export function mastFeet(tie, across, rails, raised) {
 }
 
 /** 고가 위의 세모는 꼭짓점을 나누지 않고 뒤에 모은다. 전투에서 끊긴 칸 위의 것만 지울 수 있다. */
-function apart(position, track, index, raised) {
+function* apartSteps(position, track, index, raised) {
   const at = [], from = [], fresh = new Map(), high = [], out = [];
   const copy = i => { at.push(position[i * 3], position[i * 3 + 1], position[i * 3 + 2]); from.push(track[i * 2], track[i * 2 + 1]); return at.length / 3 - 1; };
-  for (let i = 0; i < index.length; i += 3) {
-    const [a, b, c] = [index[i], index[i + 1], index[i + 2]], middle = axis => (position[a * 3 + axis] + position[b * 3 + axis] + position[c * 3 + axis]) / 3;
+  const sort = i => {
+    const a = index[i], b = index[i + 1], c = index[i + 2], middle = axis => (position[a * 3 + axis] + position[b * 3 + axis] + position[c * 3 + axis]) / 3;
     if (middle(1) > raised(middle(0), middle(2)) - 1.5) high.push(a, b, c);
     else for (const corner of [a, b, c]) { if (!fresh.has(corner)) fresh.set(corner, copy(corner)); out.push(fresh.get(corner)); }
-  }
-  const start = at.length / 3;
-  for (const corner of high) out.push(copy(corner));
+  };
+  const sortFrom = first => { for (let i = first; i < Math.min(index.length, first + 2400); i += 3) sort(i); };
+  for (let i = 0; i < index.length; i += 2400) { sortFrom(i); yield; }
+  const start = at.length / 3, copyFrom = first => { for (let i = first; i < Math.min(high.length, first + 9000); i++) out.push(copy(high[i])); };
+  for (let i = 0; i < high.length; i += 9000) { copyFrom(i); yield; }
   return { position: at, track: from, index: out, high: high.length ? { start, count: high.length, size: 3 } : undefined };
 }
 
@@ -235,7 +244,9 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   const spans = (x, z, fx, fz) => level(x, z) - ground(fx, fz) > 4 && Boolean(river?.y(x, z) || carrier(x, z) || streetAt(fx, fz));
   const touched = new Set(), parapeted = raised.any;
   // 상판 위의 선로는 위의 납작한 면이 자갈이다. 땅의 자갈은 땅에 놓인 선로 둘레에만 깐다.
-  for (const { x, z, under } of rails.pieces) if (!parapeted || under || raised(x, z) === undefined) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
+  const touch = ({ x, z, under }) => { if (!parapeted || under || raised(x, z) === undefined) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz); };
+  yield;
+  for (const [at, piece] of rails.pieces.entries()) { touch(piece); if (at % 400 === 399) yield; }
   let position = [], track = [], index = [];
   const points = new Map();
   const measured = (col, row) => { const key = col * side + row; if (!away.has(key)) { const x = col * pitch - half, z = row * pitch - half; away.set(key, railAt(rails, x, z).away + (raised(x, z) === undefined ? 0 : narrower)); } return away.get(key); };
@@ -253,6 +264,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   let before;
   // 고가 위의 자갈은 상판을 따라 난간 사이를 덮는 납작한 면이다. 4m마다 끊어 전투에서 떨어진 칸의 것만 지운다.
   for (const strip of data.viaducts?.strips ?? []) if (strip.rail) for (const [at, b] of sections(strip).entries()) {
+    if (at % 40 === 0) yield;
     const a = at ? before : undefined;
     before = b;
     if (!a) continue;
@@ -321,20 +333,22 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
     start = joined ? { tie: next } : undefined;
   }
   yield;
-  const parted = parapeted ? apart(position, track, index, raised) : undefined;
+  const parted = parapeted ? yield* apartSteps(position, track, index, raised) : undefined;
   if (parted) ({ position, track, index } = parted);
   yield;
   const geometry = new THREE.BufferGeometry();
   if (parted?.high && ownership.on) geometry.userData.track = parted.high;
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute('track', halves(track, 2));
+  yield;
+  geometry.setAttribute('track', yield* halfSteps(track, 2));
+  yield;
   geometry.setIndex(index);
   // Ballast is level from side to side, and its low shoulder takes the light of the rest.
   geometry.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from({ length: position.length / 3 * 4 }, (_, at) => at % 4 === 1 ? 127 : 0), 4, true));
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   yield;
-  if (parapeted) geometry.userData.spans = cellSpans(geometry);
+  if (parapeted) geometry.userData.spans = yield* cellSpanSteps(geometry);
   const mesh = new THREE.Mesh(geometry, bedMaterial(detail));
   mesh.name = trackNames.bed;
   mesh.receiveShadow = true;
@@ -506,12 +520,16 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     if (!made.index.length) continue;
     const geometry = made.build(), { normal, color, finish } = geometry.attributes;
     // Directions and colours in four bytes a corner and the finish in halves: 32 bytes for 48, and no difference to be seen.
+    yield;
     geometry.setAttribute('normal', bytes(normal.array));
+    yield;
     geometry.setAttribute('color', colorBytes(color.array));
-    geometry.setAttribute('finish', halves(finish.array, 3));
+    yield;
+    geometry.setAttribute('finish', yield* halfSteps(finish.array, 3));
+    yield;
     // 주인이 있는 구간만 남긴다. 탐색만 하는 지도는 구간을 적지 않아 좌표를 GPU에 올린 뒤 놓는다.
     if (ownership.on) geometry.userData.owners = owners.map(([id, start], at) => [id, start, (owners[at + 1]?.[1] ?? normal.count) - start]).filter(([id, , count]) => id !== undefined && count);
-    if (near.parts.index.length && name === trackNames.works) geometry.userData.spans = cellSpans(geometry);
+    if (near.parts.index.length && name === trackNames.works) geometry.userData.spans = yield* cellSpanSteps(geometry);
     const mesh = new THREE.Mesh(geometry, material ??= partsMaterial(trackNames.works, detail, [0, -1000, 0]));
     mesh.name = name;
     mesh.castShadow = name === trackNames.works;
@@ -549,7 +567,7 @@ export function* railSteps(group, tally) {
   // Pieces that run on in one line and one slope, within 2 cm, are one bar of up to 15 m.
   const bars = [];
   for (const [at, { id, a, b, dir, under }] of pieces.entries()) {
-    if (at % 60 === 59) yield;
+    if (at % 30 === 29) yield;
     const next = level(...b, under), last = bars.at(-1);
     if (last?.id === id && last.b[0] === a[0] && last.b[1] === a[1] && Math.hypot(b[0] - last.a[0], b[1] - last.a[1]) < 15.2) {
       const long = Math.hypot(b[0] - last.a[0], b[1] - last.a[1]), off = p => Math.abs((p.b[0] - last.a[0]) * (b[1] - last.a[1]) - (p.b[1] - last.a[1]) * (b[0] - last.a[0])) / long;
@@ -575,7 +593,7 @@ export function* railSteps(group, tally) {
     const material = new THREE.MeshStandardMaterial({ name: 'Concrete sleepers', color: '#5f5b54', roughness: .92 }), rows = [], single = [], together = 8, wide = .25;
     const follows = (a, b) => b && b.id === a.id && Math.abs((b.x - a.x) * a.dir[0] + (b.z - a.z) * a.dir[1] - .6) < .03 && Math.abs((b.x - a.x) * a.dir[1] - (b.z - a.z) * a.dir[0]) < .03;
     for (let at = 0, rest = 0; at < ties.length;) {
-      if (at >= rest) { yield; rest = at + 60; }
+      if (at >= rest) { yield; rest = at + 32; }
       let end = at;
       const a = ties[at];
       while (end - at < together - 1 && follows(ties[end], ties[end + 1])) end++;

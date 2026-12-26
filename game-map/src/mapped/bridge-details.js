@@ -83,10 +83,20 @@ const beyond = (from, end) => {
   return [end[0] + (end[0] - from[0]) / long * far, end[1] + (end[1] - from[1]) / long * far];
 };
 
+/** 길마다 끝에서 더 뻗은 데까지 두른 상자. 뻗는 길이는 20m를 넘지 않는다. */
+const spans = new WeakMap(), longest = 20.1;
+
 /** 다리로 이어지는 차도가 지나는 자리를 비운 난간. 다리 끝을 가로막은 난간과, 상판 위에서 끝나는 길이 지나는 난간만 연다.
  * 상판을 가로질러 나가는 길은 다리 밑을 지나므로 옆 난간을 그대로 둔다. */
-export function openRails(bridge, runs, lines) {
-  if (!lines.length || !runs.length) return runs;
+export function openRails(bridge, runs, all) {
+  if (!all.length || !runs.length) return runs;
+  // 난간을 여는 길은 난간과 만나는 길뿐이다. 다리의 난간을 두른 상자에서 벗어난 길은 재지 않는다.
+  const [west, north, east, south] = boxOf({ ring: runs.flatMap(({ start, end }) => [start, end]) }), lines = all.filter(item => {
+    if (item.rows) return true;
+    if (!spans.has(item)) spans.set(item, boxOf({ ring: item.line }, longest));
+    const box = spans.get(item);
+    return box[0] <= east && box[2] >= west && box[1] <= south && box[3] >= north;
+  });
   const size = ({ start, end }) => Math.hypot(end[0] - start[0], end[1] - start[1]);
   const main = runs.reduce((a, b) => size(b) > size(a) ? b : a), long = size(main), axis = [(main.end[0] - main.start[0]) / long, (main.end[1] - main.start[1]) / long];
   return runs.flatMap(run => {
@@ -123,6 +133,13 @@ export function openRails(bridge, runs, lines) {
   });
 }
 
+const boxesOf = new WeakMap();
+/** 외곽을 두른 상자. 물 수백 곳을 다리마다 다시 재지 않는다. */
+function boxOnce(body) {
+  if (!boxesOf.has(body.ring)) boxesOf.set(body.ring, boxOf(body));
+  return boxesOf.get(body.ring);
+}
+
 export function bridgeRails(bridge, water = []) {
   const edges = bridge.ring.slice(1).map((b, index) => {
     const a = bridge.ring[index];
@@ -130,8 +147,9 @@ export function bridgeRails(bridge, water = []) {
   });
   const longest = Math.max(...edges.map(edge => edge.length));
   const eligible = edges.filter(edge => edge.length >= Math.max(2.5, longest * .18));
-  const crossing = eligible.filter(({ a, b }) => [.17, .36, .5, .64, .83].some(fraction =>
-    water.some(body => containsPoint(body, pointAt(a, b, fraction))),
+  const [west, north, east, south] = boxOf(bridge, .01), below = water.filter(body => { const box = boxOnce(body); return box[0] <= east && box[2] >= west && box[1] <= south && box[3] >= north; });
+  const crossing = !below.length ? [] : eligible.filter(({ a, b }) => [.17, .36, .5, .64, .83].some(fraction =>
+    below.some(body => containsPoint(body, pointAt(a, b, fraction))),
   ));
   const threshold = Math.max(3.5, Math.min(bridge.widthM * 1.16, longest * .7));
   const railEdges = crossing.length ? crossing : eligible.filter(({ length }) => length >= threshold);

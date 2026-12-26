@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { frameOf } from '../mapped/frame.js';
 import { GeometryBatch } from './geometry.js';
+import { laidSoFar } from './parts.js';
 import { drawParnasTower, groundShade, punchedWall } from './samseong-towers.js';
 import { coexEastSquare, plazaPeople, plazaTree, templeCourt } from './samseong-plazas.js';
 
@@ -85,7 +86,7 @@ function curtainWall(parts, item, low, high, spec, { envelope, faces, panel }, b
 }
 
 export function drawParnas(parts, [item], ground, local, spec, tools) {
-  const { envelope, foundation } = tools, y = item.baseY, start = parts.position.length / 3;
+  const { envelope, foundation } = tools, y = item.baseY, start = laidSoFar(parts);
   const podium = y + 22;
   envelope(parts, item, foundation(item, ground), flat(podium), '#9c9483', '#777c7a');
   // The GIS outline groups both towers and the podium. The two named OSM outlines separate the towers above it.

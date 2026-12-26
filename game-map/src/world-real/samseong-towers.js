@@ -2,6 +2,7 @@
 // The tall buildings of the World Trade Center block, drawn from their recorded outlines (GIS and OpenStreetMap) and the photographs
 // listed in the part tables. Heights come from the building register; the divisions of each face are expression values.
 import { frameOf } from '../mapped/frame.js';
+import { laidSoFar, soot } from './parts.js';
 
 const glassFinish = { rough: .1, metal: .62, glow: .22 };
 const darkGlass = { rough: .08, metal: .7, glow: .12 };
@@ -10,12 +11,7 @@ const stone = { rough: .82 };
 const flat = y => () => y;
 
 /** Darkens the parts added since `from` towards the ground: dust and the shade of the street on the lowest metres (vertical ambient occlusion). */
-export function groundShade(parts, from, floor, reach = 14, bottom = .62) {
-  for (let i = from; i < parts.position.length / 3; i++) {
-    const t = Math.min(1, Math.max(0, (parts.position[i * 3 + 1] - floor) / reach)), ao = bottom + (1 - bottom) * t ** .55;
-    for (let c = 0; c < 3; c++) parts.color[i * 3 + c] *= ao;
-  }
-}
+export const groundShade = (parts, from, floor, reach = 14, bottom = .62) => soot(parts, from, floor, reach, bottom);
 
 /** A frame on the long axis of an outline: a point `a` metres along, `b` across, and the turn of a box lying along it. */
 function axes(ring) {
@@ -62,7 +58,7 @@ export function glassSkin(parts, ring, low, high, { glass, line, mullion, storey
  * sloping cap, and the top band of the east end carries the name.
  */
 export function drawTradeTower(parts, [item], ground, local, spec, tools) {
-  const start = parts.position.length / 3, y0 = item.baseY, top = y0 + item.heightM, f = axes(item.ring);
+  const start = laidSoFar(parts), y0 = item.baseY, top = y0 + item.heightM, f = axes(item.ring);
   const { stages, slot, crown } = spec, pylon = { ...spec.pylon, width: f.wide * spec.pylon.share };
   const core = f.long - pylon.depth;
   // The glass core runs the full height between the end pylons.
@@ -112,7 +108,7 @@ export function drawTradeTower(parts, [item], ground, local, spec, tools) {
  * runs down one face from the roof to about the middle of the height; the name stands in letters below the roof on two faces.
  */
 export function drawParnasTower(parts, ring, low, high, spec, tools) {
-  const start = parts.position.length / 3, f = axes(ring);
+  const start = laidSoFar(parts), f = axes(ring);
   tools.envelope(parts, { ring }, flat(low), flat(high), spec.glass, spec.roof);
   glassSkin(parts, ring, low, high, { ...spec, bay: 1.5, faces: tools.faces });
   // The wedge: on the long face towards Yeongdong-daero, near its south corner (photograph 28).
@@ -134,7 +130,7 @@ export function drawParnasTower(parts, ring, low, high, spec, tools) {
  * the top storeys step in under a glazed crown.
  */
 export function drawAsemTower(parts, [item], ground, local, spec, tools) {
-  const start = parts.position.length / 3, y0 = item.baseY, top = y0 + item.heightM, shaft = top - spec.crown;
+  const start = laidSoFar(parts), y0 = item.baseY, top = y0 + item.heightM, shaft = top - spec.crown;
   tools.envelope(parts, item, tools.foundation(item, ground), flat(shaft), spec.glass, spec.roof);
   glassSkin(parts, item.ring, y0 + 7, shaft, { ...spec, faces: tools.faces });
   const { x, z } = frameOf(item.ring), inset = ratio => item.ring.map(([px, pz]) => [x + (px - x) * ratio, z + (pz - z) * ratio]);
@@ -170,7 +166,7 @@ export { stone as towerStone, aluminium as towerMetal };
 /** A glass tower on its recorded outline: dark lobby storey, curtain wall, a crown band that carries the name at night. */
 export function drawGlassBlock(parts, shells, ground, local, spec, tools) {
   for (const item of shells) {
-    const start = parts.position.length / 3, y0 = item.baseY, top = y0 + item.heightM, lobby = spec.lobby ?? 6;
+    const start = laidSoFar(parts), y0 = item.baseY, top = y0 + item.heightM, lobby = spec.lobby ?? 6;
     tools.envelope(parts, item, tools.foundation(item, ground), flat(top), spec.glass, spec.roof);
     glassSkin(parts, item.ring, y0 + lobby, top - (spec.crown ?? 0), { ...spec, faces: tools.faces });
     tools.faces(item.ring).forEach(edge => {
@@ -208,7 +204,7 @@ function bowed(ring, { facing, sagitta }, faces, frontOf) {
 export function drawPunchedBlock(parts, shells, ground, local, spec, tools) {
   for (const original of shells) {
     const item = spec.bow ? { ...original, ring: bowed(original.ring, spec.bow, tools.faces, tools.frontOf) } : original;
-    const start = parts.position.length / 3, y0 = item.baseY, top = y0 + item.heightM, lobby = spec.lobby ?? 7;
+    const start = laidSoFar(parts), y0 = item.baseY, top = y0 + item.heightM, lobby = spec.lobby ?? 7;
     tools.envelope(parts, item, tools.foundation(item, ground), flat(top), spec.wall, spec.roof);
     punchedWall(parts, item.ring, y0 + lobby, top - (spec.crown ?? 0), { ...spec, faces: tools.faces });
     tools.faces(item.ring).forEach(edge => {

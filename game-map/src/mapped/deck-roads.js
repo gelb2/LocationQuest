@@ -1,5 +1,6 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
 // 상판에 그릴 차선과 상판에 설 가로등·표지판을 상판 높이로 옮긴다. 어느 길이 상판 위의 길인지는 도로망의 층 정보로 미리 가려 적었다(tools/geography/deck-roads.mjs).
+import { drain } from '../world-real/steps.js';
 import { areaIndex, boxIndex, boxOf } from './area-index.js';
 import { deckMarks } from './deck-marks.js';
 import { containsPoint } from './polygon-coverage.js';
@@ -23,7 +24,11 @@ export function parting(low, high, ours, theirs) {
 /** 꺾은선에서 점에 가장 가까운 자리: 거리, 그 자리, 구간의 방향. */
 function nearest(path, x, z, best = { away: Infinity }) {
   for (let i = 1; i < path.length; i++) {
-    const [ax, az] = path[i - 1], dx = path[i][0] - ax, dz = path[i][1] - az, length = Math.hypot(dx, dz);
+    const ax = path[i - 1][0], az = path[i - 1][1], bx = path[i][0], bz = path[i][1];
+    // 구간의 상자가 이미 찾은 자리보다 멀면 거리를 재지 않는다.
+    const outX = Math.max(Math.min(ax, bx) - x, 0, x - Math.max(ax, bx)), outZ = Math.max(Math.min(az, bz) - z, 0, z - Math.max(az, bz));
+    if (outX * outX + outZ * outZ > best.away * best.away * (1 + 1e-9)) continue;
+    const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
     if (!length) continue;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length ** 2)), px = ax + dx * t, pz = az + dz * t, away = Math.hypot(x - px, z - pz);
     if (away < best.away) best = { away, x: px, z: pz, dx: dx / length, dz: dz / length };
@@ -51,7 +56,7 @@ export function standOn(deck, item) {
 }
 
 /** 상판이 싣는 차선을 땅에서 걷는다. 상판 밑을 나란히 지나는 땅 위 길의 차선은 남긴다. */
-function liftPaint(roads, decks, carried) {
+function* liftPaintSteps(roads, decks, carried) {
   const over = areaIndex(decks), boxes = decks.map(deck => boxOf(deck));
   // 상판 밑을 지나는 구간만 본다.
   const ground = boxIndex(roads.filter(road => !carried.has(road)).flatMap(({ centerlines = [], widthM = 6 }) => centerlines.flatMap(line => line.slice(1).map((b, i) => { const a = line[i], half = widthM / 2 + 1.5; return [Math.min(a[0], b[0]) - half, Math.min(a[1], b[1]) - half, Math.max(a[0], b[0]) + half, Math.max(a[1], b[1]) + half, [a, b], half]; }))).filter(([w, n, e, s]) => boxes.some(box => w <= box[2] && e >= box[0] && n <= box[3] && s >= box[1])));
@@ -81,13 +86,25 @@ function liftPaint(roads, decks, carried) {
   };
   /** 줄의 상자가 상판의 상자와 겹치는지. */
   const touched = points => { const [w, n, e, s] = boxOf({ ring: points }); return boxes.some(box => w <= box[2] && e >= box[0] && n <= box[3] && s >= box[1]); };
+  yield;
+  let looked = 0;
+  const liftMark = mark => {
+    if (!touched(mark.points)) return [mark];
+    looked += 8;
+    if (mark.type === 'fill' || mark.type === 'text') { const [a, b] = [mark.points[0], mark.points[mark.type === 'fill' ? mark.points.length >> 1 : 1]]; return b && lifted(a, b) ? [] : [mark]; }
+    const pieces = kept(mark.points);
+    return pieces[0] === mark.points ? [mark] : pieces.map(points => ({ ...mark, points }));
+  };
   for (const road of roads) {
-    if (road.markings?.length) road.markings = road.markings.flatMap(mark => {
-      if (!touched(mark.points)) return [mark];
-      if (mark.type === 'fill' || mark.type === 'text') { const [a, b] = [mark.points[0], mark.points[mark.type === 'fill' ? mark.points.length >> 1 : 1]]; return b && lifted(a, b) ? [] : [mark]; }
-      const pieces = kept(mark.points);
-      return pieces[0] === mark.points ? [mark] : pieces.map(points => ({ ...mark, points }));
-    });
+    if (road.markings?.length) {
+      const left = [];
+      for (const mark of road.markings) {
+        left.push(...liftMark(mark));
+        // 긴 다리의 길 하나에는 상판에 걸친 줄이 수백 개다.
+        if (++looked > 200) { looked = 0; yield; }
+      }
+      road.markings = left;
+    }
     if (road.middles?.length) road.middles = road.middles.flatMap(middle => {
       const pieces = touched(middle.path) ? kept(middle.path) : [middle.path];
       return pieces[0] === middle.path ? [middle] : pieces.map(path => ({ ...middle, path, stops: [path[0] === middle.path[0] ? middle.stops[0] : 0, path.at(-1) === middle.path.at(-1) ? middle.stops[1] : 0] }));
@@ -96,11 +113,14 @@ function liftPaint(roads, decks, carried) {
 }
 
 /** 조각의 다리를 정리한 다음에 부른다(withBridges). */
-export function withDeckRoads(data, { marks = {}, over = [], stands = {}, raised = [], gone = [] } = {}) {
+export const withDeckRoads = (...args) => drain(deckRoadSteps(...args));
+
+export function* deckRoadSteps(data, { marks = {}, over = [], stands = {}, raised = [], gone = [] } = {}) {
   for (const deck of data.mobility.bridges.concat(data.edge?.bridges ?? [])) if (marks[deck.id]) deck.laneLines = marks[deck.id].map(unpack);
   const decks = data.mobility.bridges.concat(data.edge?.bridges ?? []).filter(deck => deck.ring?.length > 3 && deckLanes(deck).length);
   const ids = new Set(over.map(id => 'osm/way/' + id)), carried = new Set(data.mobility.roads.filter(road => ids.has(road.sourceId ?? String(road.id).replace(/:\d+$/, ''))));
-  if (decks.length) liftPaint(data.mobility.roads, decks, carried);
+  yield;
+  if (decks.length) yield* liftPaintSteps(data.mobility.roads, decks, carried);
   const spots = new Map(), byId = new Map(data.mobility.bridges.concat(data.edge?.bridges ?? []).map(deck => [deck.id, deck])), lost = new Set();
   for (const [id, at] of Object.entries(stands)) for (let i = 0; i < at.length; i += 2) spots.set(at[i] + ',' + at[i + 1], byId.get(id));
   for (let i = 0; i < gone.length; i += 2) lost.add(gone[i] + ',' + gone[i + 1]);

@@ -20,7 +20,7 @@ export const craneSite = 900;
 export const underWork = row => /공사|착공|신축|construct|build/i.test(row.attrs?.state ?? '');
 
 /** A steel fence of folded sheets 3 m high with posts behind it, and a wide gate on the side of the street. */
-function fenceIn(parts, ring, ground, street, seed) {
+function* fenceSteps(parts, ring, ground, street, seed) {
   const tone = hoarding[seed % hoarding.length], sides = [];
   for (let index = 1; index < ring.length; index++) {
     const [a, b] = [ring[index - 1], ring[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -31,6 +31,7 @@ function fenceIn(parts, ring, ground, street, seed) {
     if ([0, 1].some(k => Math.abs(a[k]) > 479.9 && Math.abs(a[k] - b[k]) < .1)) continue;
     sides.push({ a, b, length, atStreet });
   }
+  let stood = 0;
   const gateSide = sides.filter(side => side.length > 7).sort((p, q) => q.atStreet - p.atStreet || q.length - p.length)[0];
   for (const side of sides) {
     const { a, b, length } = side, dir = [(b[0] - a[0]) / length, (b[1] - a[1]) / length], across = [-dir[1], dir[0]];
@@ -41,6 +42,7 @@ function fenceIn(parts, ring, ground, street, seed) {
     }
     const at = (far, y, out = 0) => [a[0] + dir[0] * far + across[0] * out, y, a[1] + dir[1] * far + across[1] * out];
     for (const [from, to] of bays) {
+      if (++stood % 16 === 0) yield;
       const foot = [from, to].map(far => { const [x, , z] = at(far, 0); return ground(x, z) - .05; }), head = Math.max(...foot) + 3, folds = Math.max(2, Math.round((to - from) / .3));
       const positions = [];
       for (let fold = 0; fold < folds; fold++) {
@@ -181,7 +183,7 @@ function debrisMaterial() {
 export function* siteSteps(group, data, { ground, land, detail }) {
   const rows = (recordsOf(data)).filter(row => row.role === 'site' && row.ring?.length > 3), tally = { records: (recordsOf(data)).filter(row => row.role === 'site').length, drawn: 0, cranes: 0 };
   if (!rows.length) return tally;
-  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]), soil = new PaintedBatch(), debris = new PaintedBatch(), parts = new Parts();
+  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]), soil = new PaintedBatch(), debris = new PaintedBatch(), parts = Parts.streamed();
   for (const row of rows) {
     const seed = hashId(row.id), area = areaOf(row.ring), box = boxAround(row.ring), work = underWork(row), item = { ring: row.ring, holes: row.holes ?? [] };
     if (!box) continue;
@@ -195,7 +197,7 @@ export function* siteSteps(group, data, { ground, land, detail }) {
     yield;
     if (!work) weeds(soil, over, row.ring, area, seed);
     else {
-      fenceIn(parts, row.ring, ground, street, seed);
+      yield* fenceSteps(parts, row.ring, ground, street, seed);
       yield;
       const [u, v] = box.axes[0] && box.size[0] >= box.size[1] ? box.axes : [...box.axes].reverse(), [long, wide] = [Math.max(...box.size), Math.min(...box.size)];
       const inside = (x, z, room) => [[0, 0], [room, 0], [-room, 0], [0, room], [0, -room]].every(([dx, dz]) => containsPoint(item, [x + dx, z + dz])), used = [];
@@ -229,11 +231,13 @@ export function* siteSteps(group, data, { ground, land, detail }) {
     yield;
   }
   const earth = addBatch(group, soil, land, { cast: true });
+  yield;
   if (earth) earth.name = 'Site earth';
   const cover = addBatch(group, debris, debrisMaterial(), { cast: true });
   if (cover) cover.name = 'Site debris';
+  yield;
   if (parts.index.length) {
-    const mesh = new THREE.Mesh(parts.build(), partsMaterial('Site works', detail, [0, -1000, 0]));
+    const mesh = new THREE.Mesh(yield* parts.buildSteps(), partsMaterial('Site works', detail, [0, -1000, 0]));
     mesh.name = 'Site works';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
