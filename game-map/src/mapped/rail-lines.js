@@ -36,7 +36,9 @@ export function* railPieceSteps(records = []) {
     }
     for (const piece of own) { pieces.push(piece); const at = key(piece.x, piece.z); if (cells.has(at)) cells.get(at).push(piece); else cells.set(at, [piece]); }
   }
-  return { pieces, near, repeated };
+  /** 고른 토막을 그림에서 뺀다. */
+  const drop = gone => { for (const [at, list] of cells) cells.set(at, list.filter(piece => !gone.has(piece))); pieces.splice(0, pieces.length, ...pieces.filter(piece => !gone.has(piece))); };
+  return { pieces, near, repeated, drop };
 }
 export const railPieces = records => drain(railPieceSteps(records));
 
@@ -72,7 +74,7 @@ export function* sleeperSteps(rails, pitch = .6) {
       if (!free(cx, cz)) continue;
       const spot = key(cx, cz);
       if (taken.has(spot)) taken.get(spot).push([cx, cz]); else taken.set(spot, [[cx, cz]]);
-      out.push({ x: cx, z: cz, dir, gauge: Math.abs(mate), electric: piece.electric, id: piece.id });
+      out.push({ x: cx, z: cz, dir, gauge: Math.abs(mate), electric: piece.electric, id: piece.id, under: piece.under });
     }
     left = at - length;
   }

@@ -134,3 +134,37 @@ test('선로는 한 걸음에 조금씩 세우고, 걸음 수가 달라도 같�
   assert.ok(steps > 1000 && most < 4000, `${steps}걸음, 한 걸음에 레일 찾기 ${most}번`);
   assert.deepEqual(tally.sleepers, sleepers(plan.rails));
 });
+
+test('선로는 상판의 높이를 이어 따르고, 상판이 실제로 끝나는 자리에서만 땅과 만난다', () => {
+  // 조각 가장자리 20m의 상판은 이웃 조각의 목록에만 있어, 고치기 전에는 선로가 11.8m 아래 땅과 물로 떨어졌다. 상판 폭 밖으로 벗어난 선로와 고가 밑을 가로지르는 선로도 상판과 땅을 오르내렸다.
+  // 고치기 전에는 53조각의 454곳이었다. 남은 자리는 상판이 끝나는 곳이고, 한 조각에서 한 선로에 두 곳을 넘지 않는다.
+  let rails = 0, breaks = 0;
+  for (const { tile } of files) {
+    const data = sceneOf(tile), plan = railPlan(data, tileGrounds(data).terrainAt), many = new Map();
+    let last;
+    for (const piece of plan.rails.pieces) {
+      const { x, z, id, under } = piece, y = plan.level(x, z, under), up = !under && plan.raised(x, z) !== undefined;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 480) { last = undefined; continue; }
+      if (last?.id === id && last.up !== up && Math.hypot(x - last.x, z - last.z) < 6 && Math.abs(y - last.y) > 1.5) many.set(id, (many.get(id) ?? 0) + 1);
+      last = { x, z, id, y, up };
+    }
+    for (const count of many.values()) { rails++; breaks += count; assert.ok(count <= 2, `${tile} ${count}`); }
+  }
+  assert.ok(rails <= 40 && breaks <= 45, `${rails} ${breaks}`);
+});
+
+test('조각 가장자리의 상판은 이웃 조각과 높이가 같다', () => {
+  const known = new Map(files.map(file => [file.tile, railDeckAt({ strips: file.strips, beyond: file.beyond })]));
+  let met = 0;
+  for (const file of files) for (const strip of file.beyond ?? []) {
+    const [tx, tz] = file.tile.split('_').map(Number);
+    for (const { l, r, y } of sections(strip)) {
+      const x = (l[0] + r[0]) / 2, z = (l[1] + r[1]) / 2;
+      if (Math.max(Math.abs(x), Math.abs(z)) > 480) continue;
+      const own = known.get(file.tile)(x, z);
+      assert.ok(Math.abs(own - y) < .35, `${file.tile} ${x} ${z} ${own} ${y}`);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const next = known.get(`${tx + dx}_${tz + dz}`)?.(x - dx * 960, z - dz * 960); if (next !== undefined) { met++; assert.ok(Math.abs(next - own) < .35, `${file.tile} ${next} ${own}`); } }
+    }
+  }
+  assert.ok(met > 40, `${met}`);
+});

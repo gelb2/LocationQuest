@@ -106,7 +106,7 @@ export function wireDecks(renderer, world) {
     halts.open(tile);
   };
   /** 다시 지은 조각에 끊긴 다리가 있으면 그 다리의 그림을 지운다. */
-  field.joinDecks = (tile, group) => { piers.join(tile, group); halts.join(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { picture.hide(bridge, group); if (!bridge.deck) { if (bridge.strip.rail) for (const b of bridge.spans) if (b.state !== 'intact') halts.clear(b, group); continue; } for (const b of bridge.spans) if (b.state !== 'intact') picture.clearOver(b, group); } };
+  field.joinDecks = (tile, group) => { piers.join(tile, group); halts.join(tile, group); for (const bridge of tile.decks ?? []) if (bridge.split) { picture.hide(bridge, group); if (!bridge.deck) continue; for (const b of bridge.spans) if (b.state !== 'intact') picture.clearOver(b, group); } };
   field.closeDecks = tile => {
     halts.leave(tile);
     piers.leave(tile);

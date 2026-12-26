@@ -3,6 +3,7 @@
 
   rail_decks.py    지도에 있는 모든 조각의 고가 선로를 다시 만들고 장부를 적는다
   이어서 node game-map/tools/geography/pier-spots.mjs --rail 로 교각을 차도 밖으로 옮긴다
+  rail_decks.py --edges   이미 있는 파일에서 조각 가장자리의 이웃 상판만 다시 적는다
 
 읽는 자료: OpenStreetMap 철도의 bridge=yes(선과 역 구간), 국토지리정보원 교량 면 A0070000의 철도 다리 BRK003(선),
 역 구역 A0191221·A0201222(승강장과 지붕의 폭, 지붕만 있는 역의 승강장), 표고점 F0020000·국가기본도(상판의 높이), 지도 조각의 지면·물·건물·이미 선 다리.
@@ -32,6 +33,7 @@ OVER_ROAD = 4.7   # 차도를 건너는 상판의 밑면과 길 사이(m). 도�
 CLEAR = 4.0       # 땅에서 이만큼 뜬 표고점만 상판에서 잰 점으로 본다(m)
 PLAIN = 200       # 표고점도 역도 없는 다리는 이보다 길 때만 세운다(m). 짧은 것은 둑 사이의 굴다리다
 HAN = "streams/water/434"
+MARGIN = 2400     # 조각의 가장자리에서 이만큼 밖에 있는 이웃의 상판까지 높이를 안다(cm). 단면 사이는 길어야 24m다
 
 
 def parts_of(geom):
@@ -444,6 +446,26 @@ def graded(h, along):
     return (envelope(h, along) - envelope(-h, along)) / 2
 
 
+def edges(files, size):
+    """상판의 토막은 가운데가 든 조각 하나에만 적힌다. 옆 조각의 선로가 그 위에서도 상판의 높이를 알게 가장자리의 토막을 `beyond`에 적는다. 그리지는 않는다."""
+    half, beyond = size * 50, collections.defaultdict(list)
+    for t in sorted(files):
+        x, y = map(int, t.split("_"))
+        for strip in files[t]["strips"]:
+            for dx, dy in ((i, j) for i in (-1, 0, 1) for j in (-1, 0, 1) if i or j):
+                run, near = None, f"{x + dx}_{y + dy}"
+                rows = [[a - dx * half * 2, b - dy * half * 2, c - dx * half * 2, d - dy * half * 2, h, 0] for a, b, c, d, h, _ in strip["p"]]
+                for a, b in zip(rows, rows[1:]):
+                    if any(min(a[k], a[k + 2], b[k], b[k + 2]) > half + MARGIN or max(a[k], a[k + 2], b[k], b[k + 2]) < -half - MARGIN for k in (0, 1)):
+                        run = None
+                        continue
+                    if run is None:
+                        run = {"rail": 1, "p": [a]}
+                        beyond[near].append(run)
+                    run["p"].append(b)
+    return beyond
+
+
 def write(tiles, built, columns, tracks, platforms, hides):
     """조각마다 상판, 교각, 수치지도에 없는 선로, 새 상판으로 바꾼 납작한 상판의 번호를 적는다."""
     files = collections.defaultdict(lambda: {"v": 1, "tile": None, "drop": [], "strips": [], "piers": [], "tracks": [], "platforms": []})
@@ -485,6 +507,14 @@ def write(tiles, built, columns, tracks, platforms, hides):
             files[t]["platforms"].append({"name": name, "point": [round(middle.x - mx, 2), round(my - middle.y, 2)], "ring": ring(geom.exterior), "holes": [ring(r) for r in geom.interiors]})
     for t, keys in hides.items():
         files[t]["drop"] = sorted(keys)
+    save(files, tiles.grid["size"], set(tiles.where))
+    return files
+
+
+def save(files, size, known):
+    for t, runs in edges(files, size).items():
+        if t in known:
+            files.setdefault(t, {"v": 1, "tile": None, "drop": [], "strips": [], "piers": [], "tracks": [], "platforms": []})["beyond"] = runs
     OUT.mkdir(parents=True, exist_ok=True)
     for path in OUT.glob("*.json"):
         if path.stem not in files:
@@ -492,10 +522,14 @@ def write(tiles, built, columns, tracks, platforms, hides):
     for t, data in files.items():
         data["tile"] = t
         (OUT / f"{t}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
-    return files
 
 
 def main():
+    if sys.argv[1:] == ["--edges"]:
+        files, tiles = {p.stem: json.loads(p.read_text()) for p in OUT.glob("*.json")}, v.Tiles()
+        alone = {t for t, data in files.items() if data.pop("beyond", None) and not any(data[key] for key in ("strips", "piers", "tracks", "platforms", "drop"))}
+        files = {t: data for t, data in files.items() if t not in alone}
+        return save(files, tiles.grid["size"], set(tiles.where))
     if len(sys.argv) > 1:
         raise SystemExit(__doc__)
     tiles, *rest = load()

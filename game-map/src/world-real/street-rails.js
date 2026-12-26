@@ -8,6 +8,7 @@ import { areaIndex, boxOf } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';
 import { roadUnder, slabsOf } from '../mapped/platforms.js';
 import { railDeckAt, sections } from '../mapped/viaducts.js';
+import { settleUnder } from './rail-under.js';
 import { Parts, partsMaterial } from './parts.js';
 import { GeometryBatch, ownership } from './geometry.js';
 import { bytes, colorBytes, halves } from './small-attributes.js';
@@ -62,8 +63,9 @@ function railDecks(data, rails) {
 
 /** The level the ballast lies at: the ground evened out over 16 m, never under it. On a viaduct or a bridge that carries the rails it is the deck. */
 function bedLevel(carrier, ground, river, raised) {
-  return (x, z) => {
-    const viaduct = raised(x, z);
+  // `under` 는 고가 밑을 지나는 선로다(rail-under.js).
+  return (x, z, under) => {
+    const viaduct = under ? undefined : raised(x, z);
     if (viaduct !== undefined) return viaduct + lift;
     const deck = carrier(x, z), here = ground(x, z);
     if (deck) return Math.max(deck.deckY, here) + lift;
@@ -147,6 +149,7 @@ export function* railPlanSteps(data, ground) {
   const raised = railDeckAt(data.viaducts), river = rails.pieces.length ? riverCrossing(data, rails) : undefined;
   yield;
   const carrier = railDecks(data, rails), level = bedLevel(carrier, ground, river, raised);
+  if (raised.any) yield* settleUnder(rails, raised, level);
   if (!rails.pieces.length) return { records, rails, river, carrier, raised, level, platforms: [], roofs: [], halts: [] };
   yield;
   return { records, rails, river, carrier, raised, level, ...stationSlabs(data, records, rails, { ground, level, raised }) };
@@ -159,7 +162,7 @@ function apart(position, track, index, raised) {
   const copy = i => { at.push(position[i * 3], position[i * 3 + 1], position[i * 3 + 2]); from.push(track[i * 2], track[i * 2 + 1]); return at.length / 3 - 1; };
   for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [index[i], index[i + 1], index[i + 2]], middle = axis => (position[a * 3 + axis] + position[b * 3 + axis] + position[c * 3 + axis]) / 3;
-    if (raised(middle(0), middle(2)) !== undefined) high.push(a, b, c);
+    if (middle(1) > raised(middle(0), middle(2)) - 1.5) high.push(a, b, c);
     else for (const corner of [a, b, c]) { if (!fresh.has(corner)) fresh.set(corner, copy(corner)); out.push(fresh.get(corner)); }
   }
   const start = at.length / 3;
@@ -212,7 +215,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
   // 상판이나 차도 위, 큰 강을 건너 내려오는 구간에서 높이 뜬 선로는 둑이 아니라 다리다. 밑의 길을 막지 않는다.
   const streetAt = areaIndex(data.street.roadSurfaces ?? []);
   const spans = (x, z, fx, fz) => level(x, z) - ground(fx, fz) > 4 && Boolean(river?.y(x, z) || carrier(x, z) || streetAt(fx, fz));
-  const touched = new Set(), parapeted = data.viaducts?.strips?.some(strip => strip.rail);
+  const touched = new Set(), parapeted = raised.any;
   for (const { x, z } of rails.pieces) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) touched.add((Math.floor((x + half) / pitch) + dx) * side + Math.floor((z + half) / pitch) + dz);
   let position = [], track = [], index = [];
   const points = new Map();
@@ -291,7 +294,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
       const base = position.length / 3;
       for (const [end, far] of [[first, 0], [last, Math.round(length / .6) * .6]]) for (const out of [-1.4, 1.4]) {
         const x = end.x - end.dir[1] * out, z = end.z + end.dir[0] * out;
-        position.push(x, level(x, z) + .02, z);
+        position.push(x, level(x, z, end.under) + .02, z);
         track.push(2 + out * 1.5 / end.gauge, far);
       }
       face(base, base + 1, base + 3); face(base, base + 3, base + 2);
@@ -446,10 +449,9 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       const tie = line[at], across = [-tie.dir[1], tie.dir[0]];
       if (stands.some(stand => Math.hypot(stand.x - tie.x, stand.z - tie.z) < Math.max(42, stand.reach + 22) && Math.abs((tie.x - stand.x) * stand.dir[0] + (tie.z - stand.z) * stand.dir[1]) < 42)) continue;
       const reach = [-1, 1].map(way => { let last = 0; for (let far = 1; far < last + 6.5 && far < 34; far += .5) if (railAt(rails, tie.x + across[0] * far * way, tie.z + across[1] * far * way).away < .3) last = far; return last; });
-      const spare = raised(tie.x, tie.z) === undefined ? 2.5 : 2.15, feet = [[-1, reach[0] + spare], [1, reach[1] + spare]].map(([way, far]) => [tie.x + across[0] * far * way, tie.z + across[1] * far * way]);
-      const high = raised(tie.x, tie.z) !== undefined;
+      const high = !tie.under && raised(tie.x, tie.z) !== undefined, spare = high ? 2.15 : 2.5, feet = [[-1, reach[0] + spare], [1, reach[1] + spare]].map(([way, far]) => [tie.x + across[0] * far * way, tie.z + across[1] * far * way]);
       if (feet.some(foot => built(...foot) && !high || platforms.some(platform => containsPoint({ ring: platform.row.ring, holes: [] }, foot))) || built(tie.x, tie.z) && !high) continue;
-      const base = level(tie.x, tie.z), beam = base + 7.1;
+      const base = level(tie.x, tie.z, tie.under), beam = base + 7.1;
       if (high) own(`mast/${stands.length}`, near);
       stands.push({ id: high ? `mast/${stands.length}` : undefined, x: tie.x, z: tie.z, dir: tie.dir, reach: Math.max(...reach) });
       if (high) {
@@ -474,7 +476,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
       if (++hung % 300 === 0) yield;
       const broken = at === line.length || Math.hypot(line[at].x - line[at - 1].x, line[at].z - line[at - 1].z) > 3;
       if (!broken && at - from < 12) continue;
-      const [a, b] = [line[from], line[broken ? at - 1 : at]], [low, next] = [level(a.x, a.z), level(b.x, b.z)];
+      const [a, b] = [line[from], line[broken ? at - 1 : at]], [low, next] = [level(a.x, a.z, a.under), level(b.x, b.z, b.under)];
       if (a !== b) for (const y of [5.4, 6.5]) wires.push(a.x, low + y, a.z, b.x, next + y, b.z);
       from = at;
     }
@@ -497,7 +499,7 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  Object.assign(tally, { platforms: platforms.length, roofs: roofs.length, stands: stands.length, masts: stands.filter(({ id }) => id), wires, raised: data.viaducts?.strips?.some(strip => strip.rail) && raised });
+  Object.assign(tally, { platforms: platforms.length, roofs: roofs.length, stands: stands.length, masts: stands.filter(({ id }) => id), wires, raised: raised.any && raised });
 }
 
 /** One bar for every copy: a metre long along x, a metre high, a metre wide. Its two ends and its underside are left out: the next rail, the ballast and the 11 cm of a sleeper's height hide them. Six triangles. */
@@ -520,22 +522,22 @@ function railModel() {
 
 /** The rails and the sleepers around a close camera, and the wires: one mesh each. `tally` is what `railBedSteps` returned. */
 export function* railSteps(group, tally) {
-  const { rails, bed: level, wires, raised } = tally, ground = raised ? ({ x, z }) => raised(x, z) === undefined : undefined;
+  const { rails, bed: level, wires, raised } = tally, ground = raised ? ({ x, z, under }) => under || raised(x, z) === undefined : undefined;
   if (!rails?.pieces.length || !level) return;
   // 고가 위의 레일과 침목은 자갈의 무늬로 보인다. 땅 위에서만 세운다.
   const ties = ground ? tally.sleepers.filter(ground) : tally.sleepers, pieces = ground ? rails.pieces.filter(ground) : rails.pieces;
   const place = new THREE.Matrix4(), put = (mesh, at, [dx, dz], [x, y, z], long, high, wide, rise = 0) => mesh.setMatrixAt(at, place.set(dx * long, 0, -dz * wide, x, rise * long, high, 0, y, dz * long, 0, dx * wide, z, 0, 0, 0, 1));
   // Pieces that run on in one line and one slope, within 2 cm, are one bar of up to 15 m.
   const bars = [];
-  for (const [at, { id, a, b, dir }] of pieces.entries()) {
+  for (const [at, { id, a, b, dir, under }] of pieces.entries()) {
     if (at % 60 === 59) yield;
-    const next = level(...b), last = bars.at(-1);
+    const next = level(...b, under), last = bars.at(-1);
     if (last?.id === id && last.b[0] === a[0] && last.b[1] === a[1] && Math.hypot(b[0] - last.a[0], b[1] - last.a[1]) < 15.2) {
       const long = Math.hypot(b[0] - last.a[0], b[1] - last.a[1]), off = p => Math.abs((p.b[0] - last.a[0]) * (b[1] - last.a[1]) - (p.b[1] - last.a[1]) * (b[0] - last.a[0])) / long;
       const joints = [...last.joints, { b: last.b, level: last.next }];
       if (joints.every(p => off(p) < .02 && Math.abs(last.low + (next - last.low) * Math.hypot(p.b[0] - last.a[0], p.b[1] - last.a[1]) / long - p.level) < .02)) { Object.assign(last, { b, next, joints }); continue; }
     }
-    bars.push({ id, a, b, dir, low: level(...a), next, joints: [] });
+    bars.push({ id, a, b, dir, low: level(...a, under), next, joints: [] });
   }
   if (bars.length) {
     const rail = new THREE.InstancedMesh(railModel(), new THREE.MeshStandardMaterial({ name: 'Rail steel', color: '#ffffff', roughness: .5, metalness: .35, vertexColors: true }), bars.length);
@@ -558,11 +560,11 @@ export function* railSteps(group, tally) {
       let end = at;
       const a = ties[at];
       while (end - at < together - 1 && follows(ties[end], ties[end + 1])) end++;
-      const b = ties[end], long = Math.hypot(b.x - a.x, b.z - a.z), low = level(a.x, a.z), next = level(b.x, b.z);
+      const b = ties[end], long = Math.hypot(b.x - a.x, b.z - a.z), low = level(a.x, a.z, a.under), next = level(b.x, b.z, b.under);
       // A bend or a hump of more than 2 cm keeps them apart.
       const even = end - at === together - 1 && ties.slice(at + 1, end).every((tie, index) => {
         const part = (index + 1) / (together - 1);
-        return Math.hypot(a.x + (b.x - a.x) * part - tie.x, a.z + (b.z - a.z) * part - tie.z) < .03 && Math.abs(low + (next - low) * part - level(tie.x, tie.z)) < .02;
+        return Math.hypot(a.x + (b.x - a.x) * part - tie.x, a.z + (b.z - a.z) * part - tie.z) < .03 && Math.abs(low + (next - low) * part - level(tie.x, tie.z, tie.under)) < .02;
       });
       if (even) { rows.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: (low + next) / 2, dir: [(b.x - a.x) / long, (b.z - a.z) / long], climb: (next - low) / long }); at = end + 1; }
       else { single.push({ x: a.x, z: a.z, y: low, dir: a.dir, climb: 0 }); at++; }
