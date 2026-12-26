@@ -52,24 +52,24 @@ test('탐색이 받기를 그만둔 조각이 남아 있어도 투입할 때 처
   const { staging, tiles, open, closed } = town(4), at = { x: size / 2, z: size / 2 };
   open('0_0');
   Object.assign(tiles.get('0_0'), { state: 'failed', left: 0, retryDelay: 8000, retryAt: Infinity });
-  const tile = await staging.view({}, at, async work => work(), () => {}, at, soon(), () => true);
+  const tile = await staging.view({}, at, async work => work(), () => {}, at, soon(), () => 'veil');
   assert.deepEqual(closed, ['0_0']);
   assert.equal(tile.state, 'built');
 });
 
-test('짓는 도중에 로딩 막을 덮으면 그때부터 쉬지 않고 짓는다', async t => {
+test('작전 화면이 지도를 덮으면 틈을 줄이고, 짓는 도중에 로딩 막을 덮으면 그때부터 쉬지 않고 짓는다', async t => {
   const { staging } = town(4, 1e9), waits = [], until = new AbortController();
-  let covered = false;
-  t.mock.method(globalThis, 'setTimeout', (work, ms) => { waits.push(ms); if (waits.length === 6) until.abort(); else if (waits.length === 3) covered = true; setImmediate(work); });
+  let covered;
+  t.mock.method(globalThis, 'setTimeout', (work, ms) => { waits.push(ms); if (waits.length === 6) until.abort(); else if (waits.length === 2) covered = 'panel'; else if (waits.length === 4) covered = 'veil'; setImmediate(work); });
   await assert.rejects(staging.stand([size * 5.5, size * 5.5], () => {}, until.signal, () => covered));
-  assert.deepEqual(waits, [45, 45, 45, 1, 1, 1]);
+  assert.deepEqual(waits, [45, 45, 8, 8, 1, 1]);
 });
 
 test('막이 덮인 동안에는 둘레의 조각도 화면 갱신을 기다리지 않고 짓는다', async () => {
   const { staging } = town(4, 6), at = { x: size / 2, z: size / 2 }, before = globalThis.requestAnimationFrame;
   let frames = 0, turns = 0;
   globalThis.requestAnimationFrame = work => { frames++; setImmediate(work); };
-  try { await staging.view({}, at, async work => { turns++; return work(); }, () => {}, at, soon(), () => turns > 3); }
+  try { await staging.view({}, at, async work => { turns++; return work(); }, () => {}, at, soon(), () => turns > 3 ? 'veil' : undefined); }
   finally { globalThis.requestAnimationFrame = before; }
   assert.deepEqual([turns, frames], [6, 3], '막을 덮은 뒤에는 화면 갱신을 기다리지 않는다');
 });

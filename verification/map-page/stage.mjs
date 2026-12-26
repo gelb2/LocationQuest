@@ -82,7 +82,7 @@ const stubs = {
   measure: make(`export const measureRendering = (stage, renderer, name) => { kit.say('측정', name); return kit.spy('측정'); };`),
   scene: make(`export const buildScene = ${pass('buildScene')};`),
   tiles: make(`export const buildTileWorld = ${pass('buildTileWorld')};`),
-  plan: make(`export const closePlanWorker = () => kit.say('평면도 일꾼 닫음');`),
+  plan: make(`export const closePlanWorker = () => kit.say('평면도 일꾼 닫음'); export const planHelper = () => { let on = false; return next => { if (next !== on) kit.say('평면도를 둘이 그림', on = next); }; };`),
   ring: make(`export const withRing = (data, ring) => ({ ring });`),
   editor: make(`export const startEditorBridge = ${pass('editor')};`),
   allowed: make(`export const skyAdsEnabled = () => kit.ads;`),

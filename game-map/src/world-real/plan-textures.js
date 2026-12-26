@@ -15,6 +15,8 @@ import { touch } from './picture-size.js';
 
 // `failures` 는 답을 한 번도 받지 못하고 이어서 죽은 작업자의 수다.
 let worker, asked = 0, idle, failures = 0;
+// 지도가 가려진 동안에만 함께 일하는 둘째 작업자. 죽으면 이 페이지에서는 다시 만들지 않는다(null).
+let helper, helping = 0;
 
 /** 길 평면도는 색 세 칸만 읽는다. 터치 기기는 텍셀 2바이트(RGB565)로 올린다: 크기는 그대로이고 한 칸 값의 차이는 255 가운데 4 이하다. */
 function streetPicture(plan) {
@@ -71,27 +73,63 @@ export function keepNamsanPlanWorker() {
   if (worker && !waiting.size && !worker.keepsScene) settled(true);
 }
 
+/** 작업자를 하나 만든다. 죽으면 맡았던 일을 돌려주고 `died` 를 부른다. */
+function startWorker(died) {
+  const thread = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() });
+  thread.onmessage = ({ data }) => {
+    failures = 0;
+    const job = waiting.get(data.id);
+    if (!job) { discard(data); return; }
+    waiting.delete(data.id);
+    settled(job.namsan);
+    if (thread === helper) restHelper();
+    if (data.error) job.reject(new Error(data.error));
+    else job.resolve(data);
+  };
+  thread.onerror = event => {
+    event.preventDefault();
+    for (const [id, job] of waiting) if (job.by === thread) { waiting.delete(id); job.reject(new Error('지면 평면도를 그리지 못했습니다.')); }
+    thread.terminate();
+    died();
+  };
+  return thread;
+}
 function planWorker() {
   if (worker !== undefined) return worker;
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
-    worker = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() });
-    worker.onmessage = ({ data }) => {
-      failures = 0;
-      const job = waiting.get(data.id);
-      if (!job) { discard(data); return; }
-      waiting.delete(data.id);
-      settled(job.namsan);
-      if (data.error) job.reject(new Error(data.error));
-      else job.resolve(data);
-    };
-    worker.onerror = event => { event.preventDefault(); for (const job of waiting.values()) job.reject(new Error('지면 평면도를 그리지 못했습니다.')); waiting.clear(); worker.terminate();
-      // 다음 일에서 새로 만든다. 두 번 이어서 죽으면 이 기기에서는 작업자를 쓰지 않는다.
-      worker = ++failures < 2 ? undefined : null; };
+    // 죽으면 다음 일에서 새로 만든다. 두 번 이어서 죽으면 이 기기에서는 작업자를 쓰지 않는다.
+    worker = startWorker(() => { worker = ++failures < 2 ? undefined : null; });
   } catch {
     worker = null;
   }
   return worker;
+}
+
+/** 조각을 맡길 작업자. 지도가 가려진 동안에는 조각을 덜 맡은 쪽이다. 첫 작업자가 놀고 있으면 둘째를 만들지 않는다. */
+function tileWorker() {
+  const first = planWorker();
+  if (!first || !helping || helper === null) return first;
+  const given = thread => { let count = 0; for (const { by, tile } of waiting.values()) if (tile && by === thread) count++; return count; }, busy = given(first);
+  if (!busy) return first;
+  try { helper ??= startWorker(() => { helper = null; }); } catch { helper = null; }
+  return helper && given(helper) < busy ? helper : first;
+}
+function restHelper() {
+  if (!helper || helping) return;
+  for (const { by } of waiting.values()) if (by === helper) return;
+  helper.terminate();
+  helper = undefined;
+}
+/** 지도가 가려져 기다리는 동안(`true`) 조각의 평면도를 두 작업자가 나눠 그리게 한다. 끝나면(`false`) 둘째를 닫아 메모리를 돌려준다. */
+export function planHelper() {
+  let on = false;
+  return wanted => {
+    if (wanted === on) return;
+    on = wanted;
+    helping += on ? 1 : -1;
+    if (!on) restHelper();
+  };
 }
 
 /** Lets the worker go once no plan is left to draw. */
@@ -99,7 +137,8 @@ export function closePlanWorker() {
   if (liveMaps.size) return;
   clearTimeout(idle);
   if (worker) worker.terminate();
-  worker = undefined;
+  helper?.terminate();
+  worker = helper = undefined;
   waiting.clear();
 }
 
@@ -108,7 +147,7 @@ function drawn(data, width, streets, bounds, bytes) {
   if (!thread) return Promise.resolve().then(() => drawPlan(data, width, streets, bounds));
   const id = ++asked;
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, { resolve, reject, by: thread });
     // The scene's bytes go once; a later plan of the same scene sends only its surroundings.
     if (bytes.scene) thread.keepsScene = true;
     const buffers = [bytes.scene, bytes.ring].flatMap(part => part ? Object.values(part.layers).map(layer => layer.buffer) : []);
@@ -119,11 +158,11 @@ function drawn(data, width, streets, bounds, bytes) {
 
 /** 작업자에 일을 하나 보낸다. 작업자가 없으면 undefined 다. */
 function ask(message) {
-  const thread = planWorker();
+  const thread = tileWorker();
   if (!thread) return;
   const id = ++asked;
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject });
+    waiting.set(id, { resolve, reject, by: thread });
     thread.postMessage({ id, ...message });
   });
 }
@@ -195,7 +234,7 @@ export function slotTextures(width, streets, anisotropy) {
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
-  const { width, streets } = slot, bounds = data.manifest.bounds, thread = planWorker();
+  const { width, streets } = slot, bounds = data.manifest.bounds, thread = tileWorker();
   // 전투가 있는 지도의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
   const packed = Boolean(owned);
   const done = result => {
@@ -227,7 +266,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   if (!thread) return Promise.resolve().then(fallback);
   const id = ++asked;
   return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject, namsan });
+    waiting.set(id, { resolve, reject, namsan, by: thread, tile: true });
     const spare = mapBuffers.spare();
     thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }).then(done, fallback);

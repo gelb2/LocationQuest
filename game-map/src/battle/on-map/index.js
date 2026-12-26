@@ -13,7 +13,7 @@ import { battleStarts } from './starts.js';
 import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
-function controls({ renderer, world, gate, places, flight, cameras, boards, light, modeChanged }, { session, starts, staging, armory, back }) {
+function controls({ renderer, world, gate, places, flight, cameras, boards, light, modeChanged }, { session, starts, staging, armory, back, warmth }) {
   function setBattle(on) {
     modeChanged(on);
     boards.changeMode();
@@ -57,6 +57,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       try { await staging.to(undefined, () => {}, operation, cover ?? {}); }
       finally { setBattle(true); beginBattle(); }
     },
+    hideMap: warmth.hide,
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
     /** 이 작전의 출발지를 다 지어 두어 막 없이 투입할 수 있는지. */
@@ -106,7 +107,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
           if (tiles.operation) session.prepared.deploy(tiles.operation);
         },
         ready: () => warmth.open(session.now),
-        page: controls({ ...map, renderer }, { session, starts, staging, armory, back }),
+        page: controls({ ...map, renderer }, { session, starts, staging, armory, back, warmth }),
       };
     },
   };

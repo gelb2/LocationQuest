@@ -37,7 +37,9 @@ export function operationPlan({ city, base, files, guard }) {
       if (cancelled()) return undefined;
       // 투입 화면이 닫히면 그 위에 연 무장고도 닫고, 하던 준비가 끝난 뒤에 다음 화면으로 간다.
       const life = new AbortController();
-      let arming;
+      let arming, behind;
+      // 작전 화면이 지도를 덮는 동안에는 지도를 그리지 않고 고른 출발지를 짓는다.
+      const hide = on => { (behind ??= map.stage())?.hideMap?.(on); };
       const arm = async at => {
         await map.standing();
         if (life.signal.aborted) return;
@@ -46,15 +48,18 @@ export function operationPlan({ city, base, files, guard }) {
         if (!mode || life.signal.aborted) return;
         // 2D 지도로 열었다가 3D로 넘어온 지도에는 준비한 전투가 없다. 로딩 막 뒤에서 만든다.
         const waiting = mode.battleReady ? undefined : cover();
-        try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); }
+        hide(false);
+        try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); hide(!life.signal.aborted); }
       };
       const chosen = await openOperation({ index, city, base, prepared, cancelled, center: center(),
         async preview(at, progress) {
           await map.standing();
           // 데스크톱의 2D 지도는 세워 둔 3D 지도에서 준비한다. 터치 기기의 2D 지도는 투입할 때 페이지를 새로 연다.
-          if (open) await map.stage()?.previewOperation(at, progress);
+          if (!open || life.signal.aborted) return;
+          hide(true);
+          await map.stage()?.previewOperation(at, progress);
         },
-        armory: at => arming = arm(at) }).finally(() => life.abort());
+        armory: at => arming = arm(at) }).finally(() => { life.abort(); hide(false); });
       // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.
       await arming?.catch(() => {});
       return chosen;

@@ -4,6 +4,8 @@ import { landingFocus } from '../landing-spots.js';
 
 /** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. */
 export const flightWork = 4, flightLoading = 10;
+/** 로딩 막이 덮은 동안 한 장에 짓는 시간(ms). 남는 시간은 셰이더 준비와 화면 갱신이 쓴다. 할 일이 없으면 부름이 바로 끝나므로, 잇달아 `idle` 번 바로 끝나면 그 장은 쉰다. */
+const covered = { work: 20, quick: .5, idle: 4 };
 /** 내려앉을 자리를 몇 초 앞의 비행으로 정하는지. */
 const landingLead = 4;
 
@@ -58,6 +60,16 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     nextLook = now + 500;
   }
   const waiting = id => { const tile = world.flightReady(id); return tile && !tile.flightWarmed; };
+  /** 로딩 막 뒤에서 짓는다. 지도는 한 번 부를 때 큰 버퍼 하나까지만 올리고 가까운 소품 하나에서 멈추므로, 시간이 남으면 다시 부른다. */
+  function buildCovered() {
+    const until = performance.now() + covered.work;
+    for (let quick = 0, at = performance.now(); at < until && quick < covered.idle;) {
+      world.prepareFlight(Math.min(until, at + flightLoading));
+      const now = performance.now();
+      quick = now - at < covered.quick ? quick + 1 : 0;
+      at = now;
+    }
+  }
 
   return {
     /** 지금 나는 비행({ camera, target }). 내려앉은 뒤에는 없다. */
@@ -145,7 +157,11 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
         draw(now);
       }
       if (!locked && !aimed && now >= nextLook) look(now);
-      if (!warm.settling && !warm.busy && !mode()?.priming) world.prepareFlight(Math.min(began + 13, performance.now() + (time === undefined ? flightLoading : flightWork)));
+      if (!warm.settling && !mode()?.priming) {
+        // 막이 덮은 동안에는 끊길 화면이 없으므로 조각 하나의 셰이더를 엮는 사이에도 다른 조각을 짓는다.
+        if (time === undefined) buildCovered();
+        else if (!warm.busy) world.prepareFlight(Math.min(began + 13, performance.now() + flightWork));
+      }
       if (locked || warm.busy || mode()?.loading) return;
       const { camera } = flyover;
       (warm.tile(aimed ? aimedTiles.find(waiting) : nearbyTile, camera) ?? (aimed ? undefined : warm.tile(world.nextFlightTile(), camera)))?.catch(console.error);

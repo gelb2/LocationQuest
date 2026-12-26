@@ -5,7 +5,7 @@ import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 전투를 만들고 첫 그림까지 보이지 않는 곳에서 준비한다. `step` 은 일이 끝날 때마다 `news` 로 알리는 차례표다. */
 export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, step, news, reduced, session, flight, warm, veil }) {
-  let loading, starting = Boolean(tiles.battle), priming = false;
+  let loading, starting = Boolean(tiles.battle), priming = false, panel = false;
   const untilReady = waitWithShelf(tiles.shelf), uploads = waiting => waitForUploads(renderer.getContext(), signal, undefined, waiting);
   /** 준비한 전투의 조명을 켠 채로 부르고, 부른 뒤 바로 끈다. */
   function lit(work) {
@@ -27,8 +27,8 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
       }
     } finally { priming = false; }
   }
-  /** 로딩 막이 덮은 동안인지. 조각을 짓는 쪽이 한 몫마다 묻는다. */
-  const covered = () => starting;
+  /** 지금 지도를 덮은 것. 조각을 짓는 쪽이 한 몫마다 물어 짓는 빠르기를 정한다(world-real/tile-staging.js). */
+  const covered = () => starting ? 'veil' : panel ? 'panel' : undefined;
   async function build(start, cover) {
     // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
     const veiled = Boolean(cover), before = starting;
@@ -64,6 +64,11 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
   }
   return {
     load, lit, uploads, covered,
+    /** 작전 화면이 지도를 덮고 있는 동안 지도를 그리지 않는다. 첫 화면의 비행은 뒤에서 이어진다. */
+    hide(on) {
+      panel = on && !flight.now;
+      veil(panel, 'panel');
+    },
     /** 로딩 막 뒤에서 준비하는 동안. 한 장에 더 일한다. */
     get starting() { return starting; },
     set starting(on) { starting = on; },

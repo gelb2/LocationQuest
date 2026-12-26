@@ -2,11 +2,12 @@
 import { prepareFlightDisplay } from '../flight-display.js';
 import { checkedPreparation, exploreLanding, makeFlyover } from '../flyover.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
+import { planHelper } from '../plan-textures.js';
 import { firstPicture } from './first-picture.js';
 
 /** 첫 화면의 비행을 다 준비해 띄우고, 탐색으로 내려앉고, 다시 올라간다. */
 export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode }) {
-  const untilReady = waitWithShelf(tiles?.shelf);
+  const untilReady = waitWithShelf(tiles?.shelf), help = planHelper();
   let loading;
   /** 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다. */
   async function drawLanding(focus) {
@@ -67,7 +68,9 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
   return {
     prepare(onPhase, plan) {
       if (!flight.now || gate.closed) throw new Error('서울 비행을 준비할 수 없습니다.');
-      return loading ??= checkedPreparation(renderer, () => untilReady(progress => load(progress, onPhase, plan), signal));
+      if (loading) return loading;
+      help(true);
+      return loading = checkedPreparation(renderer, () => untilReady(progress => load(progress, onPhase, plan), signal)).finally(() => help(false));
     },
     async leave() {
       if (!flight.now) return;
