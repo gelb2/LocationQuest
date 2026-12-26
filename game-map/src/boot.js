@@ -84,6 +84,7 @@ export function mountBoot() {
   const boot = {
     looking: true,
     audioReady: undefined,
+    events: undefined,
     get loading() { return screen.hasAttribute('data-loading'); },
     get onScreen() { return !screen.hidden; },
     /** 탐색 지도 위에 로딩 막으로 덮여 있다. 이때 열지 못한 지도는 첫 화면이 아니라 탐색의 실패 화면으로 알린다. */
@@ -116,7 +117,7 @@ export function mountBoot() {
     async ready(scene) {
       const image = screen.querySelector('img');
       // 그림이나 음악 하나를 받지 못해도 지도와 전투는 연다.
-      await expecting(Promise.all([image.decode().catch(() => {}), Promise.resolve(boot.audioReady).catch(console.error), document.fonts?.ready]));
+      await expecting(Promise.all([image.decode().catch(() => {}), Promise.resolve(boot.audioReady).catch(console.error), boot.events?.settle(), document.fonts?.ready]));
       if (screen.hidden || !boot.looking || boot.error) return;
       if (!scene.flyingOver || !scene.mode?.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
       if (!complete.has('models') || !complete.has('effects')) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');

@@ -117,23 +117,26 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     ready: () => !map.busy() && Boolean(map.view().renderer?.tiled),
     point: (latitude, longitude) => map.frame().point(longitude, latitude),
     looking: () => map.view().renderer.looking(),
-    /** 구역의 장소는 두고 고른 행사를 맨 뒤에 더한다. 그 차례가 표식의 번호다. */
+    /** 고른 행사나 가 볼 곳으로 간다. 구역의 장소는 그대로 둔다. */
     show(place) {
       courses?.end();
-      const { renderer, data } = map.view(), { landmarks } = data.places;
-      stops.unpick(); guide.forget();
-      renderer.moveTo([...landmarks, place], place.point);
+      const { renderer } = map.view();
+      stops.unpick(); guide.forget(); renderer.route();
       place.baseY = renderer.height(...place.point);
       renderer.focus(place); map.stand();
       write(() => said('{NAME} 자리를 표시합니다.', { NAME: place.named() }));
-      return landmarks.length;
     },
-    back() { const { renderer, data } = map.view(); renderer.moveTo(data.places.landmarks, renderer.looking()); },
+    signs: () => map.view().renderer.signs,
+    stops: () => map.view().data.places.landmarks,
+    touring: () => Boolean(courses?.open),
+    reveal: () => chrome.open(true),
+    view: () => map.view().renderer.view(),
+    restore: state => map.view().renderer.restore(state),
   } }) : undefined;
   return {
     titles, stops, guide, select, say,
     /** 지도의 표식을 눌렀다. 코스를 보는 동안에는 코스가 받는다. */
-    press(index, ...rest) { if (!courses?.pick(index) && !events?.pick(index)) select(index, ...rest); },
+    press(index, ...rest) { if (!courses?.pick(index)) select(index, ...rest); },
     /** 지도나 모드를 바꾸기 앞서 부른다. */
     leave() { courses?.end(); events?.leave(); },
     /** 지도나 모드를 바꾸는 일이 끝난 뒤에 부른다. */
@@ -141,6 +144,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     /** 조각 지도의 제목이 카메라를 따라가게 한다. */
     follow(rendered, signal) {
       watchArea({ areas: map.areas(), frame: map.frame, looking: rendered.looking, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });
+      events?.follow(signal);
     },
   };
 }

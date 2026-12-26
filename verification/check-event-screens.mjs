@@ -1,5 +1,5 @@
 // 정본: [지도의 서울 행사](../design/UI-CANON.md#지도의-서울-행사) · [자치구 화면](../WEB-ARCHITECTURE-CANON.md#자치구-화면)
-// 만들어 둔 지도(public/game-map)에서 가까운 행사를 고르고 내리고, 자치구 화면을 네 언어로 휴대폰과 데스크톱 폭에서 연다. 장면마다 사진을 남긴다.
+// 만들어 둔 지도(public/game-map)에서 행사와 가 볼 곳의 마크를 세고 누르고, 목록에서 고르고 내리고, 자치구 화면을 네 언어로 휴대폰과 데스크톱 폭에서 연다. 장면마다 사진을 남긴다.
 // node verification/check-event-screens.mjs --made=<daily.mjs가 만든 out/districts 폴더> [--size=746x420] [--only=map|pages] [--out=사진 폴더]
 import assert from 'node:assert/strict';
 import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
@@ -14,7 +14,7 @@ const made = resolve(option('made', '')), size = option('size', '1280x800'), onl
 const [width, height] = size.split('x').map(Number), phone = height < 500;
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.woff2': 'font/woff2' };
 mkdirSync(out, { recursive: true });
-const { events } = JSON.parse(readFileSync(join(made, 'seoul-events/map.json'), 'utf8'));
+const { events, places = [] } = JSON.parse(readFileSync(join(made, 'seoul-events/map.json'), 'utf8'));
 
 const server = createServer((request, response) => {
   const path = normalize(decodeURIComponent(request.url.split('?')[0]));
@@ -62,7 +62,8 @@ async function map() {
   const until = (what, run, arg) => page.waitForFunction(run, arg, { timeout: 90_000 }).catch(() => { throw new Error('기다리다 끝남: ' + what); });
   let shots = 0;
   const scene = async name => { await page.screenshot({ path: join(out, `map-${size}-${++shots}-${name}.png`) }); console.log(name, ((Date.now() - start) / 1000).toFixed(0) + '초', JSON.stringify(await now())); };
-  const now = () => page.evaluate(() => ({ rows: document.querySelectorAll('.near-events .stop').length, on: document.querySelector('.near-events .stop[aria-pressed=true] span:last-child')?.firstChild.textContent, link: document.querySelector('.near-link')?.href, marks: document.querySelectorAll('.real-marker:not(.self)').length, status: document.querySelector('#walk-status').textContent }));
+  const now = () => page.evaluate(() => ({ rows: document.querySelectorAll('.near-events .stop').length, on: document.querySelector('.near-events .stop[aria-pressed=true] span:last-child')?.firstChild.textContent, link: document.querySelector('.near-link')?.href, pins: document.querySelectorAll('.real-marker:not(.self)').length,
+    signs: document.querySelectorAll('.sign').length, shown: document.querySelectorAll('.sign:not([hidden])').length, named: document.querySelectorAll('.sign[data-named]:not([hidden])').length, chosen: document.querySelector('.sign.on:not([hidden]) span')?.textContent, places: document.querySelectorAll('.sign.place:not([hidden])').length, status: document.querySelector('#walk-status').textContent }));
   // 자치구 화면의 '3D 지도에서 보기'로 들어온 것처럼 연다.
   const wanted = events.find(event => /광화문/u.test(event.title.ko)) ?? events[0];
   await page.goto(`${origin}/game-map/index.html?city=seoul&view=3d&region=jongno-gu&light=day&at=${wanted.at.join()}&event=${wanted.id}`);
@@ -78,13 +79,38 @@ async function map() {
   await page.click('.near-events .stop[aria-pressed=false]'); await page.waitForTimeout(2500);
   await scene('다른 행사');
   const second = await now();
-  expect('표식은 하나만 바뀐다', second.marks, first.marks);
+  expect('고른 마크의 이름', [first.chosen, second.chosen], [first.on, second.on]);
+  expect('구역의 장소 표식은 그대로다', second.pins, first.pins);
   expect('다른 행사를 골랐다', second.on !== first.on && Boolean(second.on), true);
   expect('행사를 고른 뒤 새로 받은 목록', asked.filter(path => path.startsWith('/seoul-events')), []);
   await page.click('#stops .stop:not([hidden])'); await page.waitForTimeout(2000);
   await scene('구역의 장소');
   const third = await now();
-  expect('다른 장소를 고르면 행사 표식이 내려간다', [third.on, third.marks], [undefined, first.marks - 1]);
+  expect('다른 장소를 고르면 고른 행사가 지워진다', [third.on, third.chosen, third.pins], [undefined, undefined, first.pins]);
+  // 목록을 닫고 화면에 보이는 마크를 눌러 본다. 행사 하나와 가 볼 곳 하나다.
+  for (const tone of places.length ? ['event', 'place'] : ['event']) {
+    if (await page.evaluate(() => document.body.hasAttribute('data-places-open'))) { await page.click('.place-close'); await page.waitForTimeout(700); }
+    await scene(`${tone} 마크를 누르기 앞`);
+    const overlaps = await page.evaluate(() => {
+      const boxes = [...document.querySelectorAll('.sign:not([hidden]) svg')].map(pin => pin.getBoundingClientRect());
+      return boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 6 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 6)).length;
+    });
+    expect('겹친 마크', overlaps, 0);
+    const spot = await page.evaluate(([tone, width, height]) => {
+      const pins = [...document.querySelectorAll(`.sign.${tone}:not([hidden]):not(.on)`)].map(mark => ({ name: mark.querySelector('span').textContent, box: mark.querySelector('svg').getBoundingClientRect() }));
+      const found = pins.map(({ name, box }) => ({ name, x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 })).filter(({ x, y }) => document.elementFromPoint(x, y)?.tagName === 'CANVAS' && ![...document.querySelectorAll('.real-marker:not([hidden])')].some(pin => { const box = pin.getBoundingClientRect(); return x > box.left && x < box.right && y > box.top && y < box.bottom; }));
+      return found.sort((a, b) => Math.hypot(a.x - width / 2, a.y - height / 2) - Math.hypot(b.x - width / 2, b.y - height / 2))[0];
+    }, [tone, width, height]);
+    if (!spot) { wrong.push(`누를 ${tone} 마크가 화면에 없다`); continue; }
+    if (phone) await page.touchscreen.tap(spot.x, spot.y); else await page.mouse.click(spot.x, spot.y);
+    await page.waitForTimeout(3500);
+    await scene(`${tone} 마크를 누른 뒤`);
+    const after = await now();
+    expect(`${tone} 마크를 누르면 그것이 골라지고 목록이 열린다`, [after.on, after.chosen, await page.evaluate(() => document.body.hasAttribute('data-places-open'))], [spot.name, spot.name, true]);
+    const seen = await page.evaluate(() => { const row = document.querySelector('.near-events .stop[aria-pressed=true]').getBoundingClientRect(), panel = document.querySelector('.near-events').closest('aside').getBoundingClientRect(), pin = document.querySelector('.sign.on svg').getBoundingClientRect(); return { row: row.top >= panel.top - 1 && row.top < panel.bottom, covered: pin.right > panel.left && pin.left < panel.right && pin.bottom > panel.top && pin.top < panel.bottom }; });
+    expect(`${tone} 줄이 목록에 보이고 마크가 목록에 가리지 않는다`, seen, { row: true, covered: false });
+  }
+  expect('마크를 누르는 동안 새로 받은 목록', asked.filter(path => path.startsWith('/seoul-events')), []);
   await context.close();
 }
 
