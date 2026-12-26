@@ -1,7 +1,7 @@
 // 정본: [전투 효과음과 불길](../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 게임의 소리 코드를 화면과 스피커 없이 60프레임 간격으로 돌려 세 가지를 잰다.
 // 1. 무기마다 5초를 쏘아 낸 발수, 난 소리 수, 도중에 잘린 소리 수. 2. 처음 끼운 다섯 문과 잔해로 여는 다섯 문을 주포와 함께 쏠 때의 같은 수.
-// 3. 주포, 다섯 문, 호위전차 넷, 적 열셋, 폭발과 붕괴가 겹칠 때 합친 출력이 장치의 한계를 넘는 시간과 밀려난 소리.
+// 3. 주포, 다섯 문, 호위전차 넷, 적 열셋, 폭발과 붕괴가 겹칠 때 합친 출력이 장치의 한계를 넘는 시간, 도중에 끊긴 수, 밀려난 소리. 데스크톱은 변주 순번 32벌로 잰다.
 // 사용: npm run check:slots  ·  다른 사본과 견주기: npm run check:slots -- <저장소 사본의 절대 경로>  ·  표만 내기: 끝에 --table
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -99,7 +99,7 @@ await new Promise(done => server.listen(0, '127.0.0.1', done));
 const browser = await chromium.launch({ args: ['--mute-audio'] });
 
 /** 화면 안에서 `events`를 튼다. 시각은 소리 장치의 시계를 따르고, 타이머도 그 시계로 돈다. */
-async function replay({ events, seconds, seed }) {
+async function replay({ events, seconds, seed, salt }) {
   const FROM = 1, TAIL = 6, RATE = 48000, Offline = OfflineAudioContext, { resume, startRendering } = Offline.prototype;
   const real = setTimeout.bind(window), clock = performance.now.bind(performance);
   let state = seed + 1, context;
@@ -113,8 +113,10 @@ async function replay({ events, seconds, seed }) {
   const { audio } = await import('/game-mode/src/audio/index.js');
   await audio.lib.loadManifest(); audio.init(); await audio.lib.prepareEffects(); audio._applyMix();
   const { lib, polyphony } = audio;
+  // 변주 순번 `salt`가 있으면 소리마다 시작 변주를 따로 섞는다.
+  const first = name => { let hash = 2166136261 ^ salt * 2654435761; for (const letter of name) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619); return Math.imul(hash ^ hash >>> 15, 2246822519) >>> 0; };
   // 변주는 받은 차례대로 쌓인다. 길이로 세워 잴 때마다 같은 파일이 같은 차례에 나게 한다.
-  for (const [name, list] of lib.buffers) { list.sort((a, b) => a.length - b.length || a.getChannelData(0)[4800] - b.getChannelData(0)[4800]); lib._turn?.set(name, seed % list.length); }
+  for (const [name, list] of lib.buffers) { list.sort((a, b) => a.length - b.length || a.getChannelData(0)[4800] - b.getChannelData(0)[4800]); lib._turn?.set(name, (salt ? first(name) : seed) % list.length); }
   const now = () => context.currentTime * 1000, timers = new Map();
   let id = 1e6;
   performance.now = now;
@@ -136,6 +138,10 @@ async function replay({ events, seconds, seed }) {
     started.call(polyphony, slot, sound, source, synth);
     most = Math.max(most, polyphony.slots.filter(slot => slot.source).length);
   };
+  // 자리 관리자를 거치지 않고 울린 재생원. 같은 소리를 겹쳐 울리면 작은 소리는 넘는 시간으로 드러나지 않는다.
+  let begun = 0;
+  const { start } = AudioBufferSourceNode.prototype;
+  AudioBufferSourceNode.prototype.start = function (...rest) { begun++; return start.apply(this, rest); };
   const cut = (source, hard) => {
     const voice = voices.get(source), played = context.currentTime - voice?.at;
     if (!voice || voice.loop || played >= voice.length - .005) return;
@@ -175,15 +181,15 @@ async function replay({ events, seconds, seed }) {
   for (const voice of voices.values()) { count(heard, voice.name); if (voice.cut !== undefined) (cuts[voice.name] ??= []).push(+voice.cut.toFixed(2)); }
   let bytes = 0;
   for (const list of lib.buffers.values()) for (const buffer of list) bytes += buffer.length * buffer.numberOfChannels * 4;
-  return { wanted, refused, heard, cuts, pushed, over: over / RATE * 1000, peak, cells, most, spent: spent / (seconds * 60), worst, megabytes: bytes / 1e6, slots: polyphony.slots.length, groups: Object.fromEntries(Object.entries(polyphony.groups).map(([name, { peak, limit }]) => [name, peak + '/' + limit])) };
+  return { strayed: { count: begun - voices.size }, wanted, refused, heard, cuts, pushed, over: over / RATE * 1000, peak, cells, most, spent: spent / (seconds * 60), worst, megabytes: bytes / 1e6, slots: polyphony.slots.length, groups: Object.fromEntries(Object.entries(polyphony.groups).map(([name, { peak, limit }]) => [name, peak + '/' + limit])) };
 }
-async function measure(events, seconds, { touch, form = 'ogg' } = {}, seed = 1) {
+async function measure(events, seconds, { touch, form = 'ogg' } = {}, seed = 1, salt = 0) {
   const view = await browser.newContext(touch ? { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } : {});
   try {
     const page = await view.newPage();
     if (form === 'm4a') await page.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    return await page.evaluate(replay, { events, seconds, seed });
+    return await page.evaluate(replay, { events, seconds, seed, salt });
   } finally { await view.close(); }
 }
 const devices = { '데스크톱 ogg': {}, '터치 기기 ogg': { touch: true }, '터치 기기 m4a': { touch: true, form: 'm4a' } };
@@ -198,8 +204,16 @@ function silence(cells) {
 const line = (result, name) => /Fire$/.test(name)
   ? `${name} 시작·반복·꼬리 ${['_start', '_loop', '_end'].map(part => result.heard[name + part] ?? 0).join('·')}`
   : `${name} ${result.heard[name] ?? 0}/${result.wanted[name] ?? 0}${result.cuts[name] ? ` 잘림 ${result.cuts[name].length}(${Math.min(...result.cuts[name])}초부터)` : ''}`;
-/** 출력이 장치의 한계를 넘는 시간(ms)의 상한. 주포의 울림을 끝까지 내는 지금 자리 수로 같은 전투 네 번에서 잰 평균이다(2026-12-25). 늘리기 전에는 1314, 1263, 953, 924였다. */
-const most = { '데스크톱 ogg': { '처음 끼운 다섯 문': 1410, '잔해로 여는 다섯 문': 1365 }, '터치 기기 ogg': { '처음 끼운 다섯 문': 995, '잔해로 여는 다섯 문': 990 } };
+/** 데스크톱은 변주가 여럿이라 어느 변주가 겹치느냐에 따라 넘는 시간이 달라진다. 순번 하나로는 판이 아니라 그 순번의 운을 재므로 순번 32벌로 잰다.
+ *  상한은 7e8b62251을 같은 순번으로 잰 값(1435.4, 1396.2)에 10ms를 더한 값이다. 기준 판은 바꾸지 않는다. 직전 판을 기준으로 삼으면 고칠 때마다 10ms씩 늘 수 있다.
+ *  2026-12-25까지의 상한은 순번 하나로 잰 1410과 1365였다. 7e8b62251도 처음 다섯 문에서 순번 16벌 중 12벌이 1410을 넘었다. 터치 기기는 소리마다 변주가 하나라 순번에 따라 달라지지 않는다. */
+const salts = Array.from({ length: 32 }, (_, index) => 101 + index);
+const most = { '데스크톱 ogg': { '처음 끼운 다섯 문': 1445.4, '잔해로 여는 다섯 문': 1406.2 }, '터치 기기 ogg': { '처음 끼운 다섯 문': 995, '잔해로 여는 다섯 문': 990 } };
+/** 데스크톱에서 7e8b62251이 같은 32벌에서 도중에 끊은 수. 어느 하나라도 1% 넘게 늘면 떨어진다. */
+const cutsBefore = {
+  '처음 끼운 다섯 문': { CannonBlast: 0, ImpactExplosion_strong: 4608, ImpactExplosion_weak: 4110, BuildingCollapse_low: 0, BuildingCollapse_tall: 42 },
+  '잔해로 여는 다섯 문': { CannonBlast: 0, ImpactExplosion_strong: 4608, ImpactExplosion_weak: 960, BuildingCollapse_low: 0, BuildingCollapse_tall: 17 },
+};
 const wrong = [], expect = (ok, text) => { if (!ok) wrong.push(text); };
 
 try {
@@ -219,15 +233,23 @@ try {
   }
   for (const [device, kind] of Object.entries(devices).slice(0, 2)) for (const [name, list] of [['처음 끼운 다섯 문', five], ['잔해로 여는 다섯 문', later]]) {
     console.log(`\n## 가장 시끄러운 전투 ${BATTLE}초 · ${device} · 주포와 ${name}`);
-    const runs = await Promise.all([1, 2, 3, 4].map(seed => measure(battle(['주포(세 발 일제사격)', ...list], seed), BATTLE, kind, seed)));
+    const rounds = kind.touch ? [0] : salts, jobs = rounds.flatMap(salt => [1, 2, 3, 4].map(seed => [seed, salt])), runs = [];
+    while (jobs.length) runs.push(...await Promise.all(jobs.splice(0, 6).map(([seed, salt]) => measure(battle(['주포(세 발 일제사격)', ...list], seed), BATTLE, kind, seed, salt))));
+    const each = rounds.map((_, round) => runs.slice(round * 4, round * 4 + 4).reduce((sum, run) => sum + run.over, 0) / 4);
     const mean = key => runs.reduce((sum, run) => sum + run[key], 0) / runs.length, sum = key => { const all = {}; for (const run of runs) for (const [name, value] of Object.entries(run[key])) all[name] = (all[name] ?? 0) + value; return all; };
     const heard = sum('heard'), wanted = sum('wanted'), pushed = sum('pushed'), refused = sum('refused');
-    console.log(`한계를 넘은 시간 ${runs.map(run => run.over.toFixed(1)).join(' · ')}ms, 평균 ${mean('over').toFixed(1)}ms · 최고점 ${runs.map(run => run.peak.toFixed(2)).join(' · ')}`);
+    console.log(`한계를 넘은 시간 평균 ${mean('over').toFixed(1)}ms(자리를 세지 않은 소리 ${sum('strayed').count}번, 변주 순번 ${rounds.length}벌, ${Math.min(...each).toFixed(1)}~${Math.max(...each).toFixed(1)}ms) · 최고점 ${Math.max(...runs.map(run => run.peak)).toFixed(2)}`);
     console.log(`동시에 난 소리 최대 ${Math.max(...runs.map(run => run.most))}/${runs[0].slots} · 갈래 ${JSON.stringify(runs[0].groups)} · 한 걸음의 스크립트 ${mean('spent').toFixed(3)}ms, 가장 긴 걸음 ${mean('worst').toFixed(2)}ms · 풀어 둔 소리 ${runs[0].megabytes.toFixed(1)}MB`);
     console.log('난 소리/부른 소리: ' + Object.keys(wanted).map(name => `${name} ${heard[name] ?? 0}/${wanted[name]}`).join(' · '));
     console.log('자리가 없어 빠짐: ' + Object.entries(refused).filter(([name]) => name.endsWith('자리')).map(([name, value]) => `${name.split(' ')[0]} ${value}`).join(' · '));
     console.log('밀려난 소리: ' + Object.entries(pushed).sort((a, b) => b[1] - a[1]).map(([name, value]) => `${name} ${value}`).join(' · '));
-    expect(mean('over') <= most[device][name], `${device} ${name}: 한계를 넘은 시간 ${mean('over').toFixed(0)}ms가 상한 ${most[device][name]}ms를 넘는다`);
+    expect(mean('over') <= most[device][name], `${device} ${name}: 한계를 넘은 시간 ${mean('over').toFixed(1)}ms가 상한 ${most[device][name]}ms를 넘는다`);
+    expect(!sum('strayed').count, `${device} ${name}: 자리를 세지 않고 울린 소리가 ${sum('strayed').count}번 있다`);
+    if (!kind.touch) {
+      const cut = sound => runs.reduce((sum, run) => sum + (run.cuts[sound]?.length ?? 0), 0);
+      console.log('도중에 끊긴 수(기준 판): ' + Object.entries(cutsBefore[name]).map(([sound, before]) => `${sound} ${cut(sound)}(${before})`).join(' · '));
+      for (const [sound, before] of Object.entries(cutsBefore[name])) expect(cut(sound) <= before * 1.01, `${device} ${name}: ${sound}이 도중에 끊긴 수가 ${before}에서 ${cut(sound)}로 1% 넘게 는다`);
+    }
     for (const own of OWN) expect(own.startsWith('Flame') || !refused[own + ' 자리'], `${device} ${name}: ${own}이 자리가 없어 ${refused[own + ' 자리']}번 빠진다`);
     for (const [pair, value] of Object.entries(pushed)) { const [by, , gone] = pair.split(' '); expect(!OWN.includes(gone) || OWN.includes(by), `${device} ${name}: ${gone}이 ${by}에 ${value}번 밀려난다`); }
   }
