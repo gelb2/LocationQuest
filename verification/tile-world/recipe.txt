@@ -254,8 +254,6 @@
 장 25
 · roadCoverSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차), <groundsUnderCovers#1.recorded#1.structures.covers>, <tileMaterials#1>, <groundsUnderCovers#1.terrainAt>, 모음{'무너진집'})
 장 26
-· makeBuildingUse#1.drawn(<보통집>)
-· makeBuildingUse#1.list()
 · assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps), [<보통집>])
 · makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실))
 장 28
@@ -608,12 +606,15 @@
 # 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 ['groundSpans', 'cars']
 · crownIndex#1(-288, -288)
+· makeBuildingUse#1.drawn(<보통집>)
+· makeBuildingUse#1.list()
 # 답 8 -Infinity [[4163, 4164], [4410, 3910], [4163, 4164], [4190, 4200], [4191, 4201]] [[[4160, 4160], [4169, 4169]]] {} {subjects: [<stopSubjects#1.0>, <civicSubjects#1.0>, <groundsSubjects#1.0>, <pocketSubjects#1.0>, <crossingSubjects#1.0>], offset: [4160, 4160]} [<makeBuildingUse#1.list#1.0>] undefined
 # 조각 arriving 0
 # 조각 buildingAt 2
 # 조각 bytes undefined
 # 조각 clear 3
 # 조각 details <makeDetailRange#1>
+# 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
 # 조각 id '6_6'
@@ -808,8 +809,6 @@
 장 36
 · roadCoverSteps(Group(: buildingSteps 필로티 foundationSteps), <groundsUnderCovers#2.recorded#1.structures.covers>, <tileMaterials#1>, <groundsUnderCovers#2.terrainAt>, 모음{'무너진집'})
 장 37
-· makeBuildingUse#2.drawn(<보통집>)
-· makeBuildingUse#2.list()
 · assembleGreenhouses(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps), [<보통집>])
 · makeDetailRange#1.addSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps 온실))
 장 39
