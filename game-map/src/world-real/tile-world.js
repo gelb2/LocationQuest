@@ -86,7 +86,7 @@ import { riverSky } from './sky.js';
 import { treeKit } from './vegetation.js';
 import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useRelief } from './relief.js';
 import { sharedMirror } from './water.js';
-import { riverSight } from './river-sight.js';
+import { waterMirror } from './water-mirror.js';
 import { ownership } from './geometry.js';
 import { lowestWater, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
@@ -344,11 +344,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(film.dispose);
   lifetime.defer(() => blank.dispose());
   // The river mirrors what stands around it, as in a region. One mirror serves every tile.
-  const mirror = reflection ? sharedMirror(640) : undefined, mirrorSight = new THREE.Frustum(), mirrorMatrix = new THREE.Matrix4();
+  const mirror = reflection ? sharedMirror(640) : undefined;
   if (mirror) lifetime.defer(() => mirror.dispose());
   // 답을 읽는 자리는 지도마다 한 벌이다.
-  const riverSeen = mirror && riverSight(renderer.getContext());
-  if (riverSeen) lifetime.defer(() => riverSeen.dispose());
+  const waters = mirror && waterMirror(renderer.getContext(), { mirror, tiles: () => tiles.values(), reach: half + longest, riverLevel: (x, z) => city?.id === 'seoul' ? hanWaterY(frame.easting(x)) : frame.level(x, z) });
+  if (waters) lifetime.defer(() => waters.dispose());
   // The ground past the built tiles, in place of the tiles still to come, and the ridges past the end on the ground; fetched with the first picture.
   let far, han, landmarksFar, lettered = false, closed = false;
   const dropLoad = id => dropEarly(firstLoads, id, { settings, recycle: packed => mapBuffers.recycle(packed) });
@@ -699,7 +699,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         yield* supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(roadIsFootpath)], mats);
       },
       group => viaductSteps(group, data, terrainAt, mats),
-      group => tileWaterSteps(group, tile, { level, mats, mirror, riverSeen, seoul: seoulCity, profile: () => profile, planDrawn,
+      group => tileWaterSteps(group, tile, { level, mats, mirror, watch: mesh => waters.watch(mesh), seoul: seoulCity, profile: () => profile, planDrawn,
         // 모든 조각이 함께 쓰는 물결 그림은 지도를 닫을 때 놓는다.
         keepRipples(ripples) { if (!sharedTextures.has(ripples)) { sharedTextures.add(ripples); resources.useTextures([ripples]); } },
         dry: (x, z) => inside(x, z) && terrainAt(x, z) - plain(x, z) < .3 && !atBridge([x, z]) }),
@@ -1511,24 +1511,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** Draws the river's mirror before the picture when some of a river near where the camera looks is in the camera's view.
      * On the terminal's ground view the river is behind the camera: the mirror took a quarter of the draws and 30% of the triangles. */
     beforePicture(camera) {
-      if (!mirror || camera.userData.seoulFlight) return;
-      const { x, z } = cameraTarget;
-      camera.updateMatrixWorld();
-      mirrorSight.setFromProjectionMatrix(mirrorMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      let seen = false, nearest = Infinity;
-      for (const tile of tiles.values()) {
-        if (!tile.group.visible || !tile.river || Math.hypot(tile.offset[0] - x, tile.offset[1] - z) >= half + longest) continue;
-        for (const box of tile.waterBoxes) {
-          if (!mirrorSight.intersectsBox(box)) continue;
-          seen = true;
-          nearest = Math.min(nearest, box.distanceToPoint(camera.position));
-        }
-      }
-      if (!seen) { riverSeen.away(); return; }
-      if (!riverSeen.seen(camera, gaze.fighting() ? nearest : 0)) return;
-      const level = city?.id === 'seoul' ? hanWaterY(frame.easting(x)) : frame.level(x, z);
-      if (level === undefined) return;
-      mirror.draw(renderer, scene, camera, x, level + .07, z);
+      if (mirror && !camera.userData.seoulFlight) waters.draw(renderer, scene, camera, cameraTarget, gaze.fighting());
     },
     addRing() {},
     ...finds,
