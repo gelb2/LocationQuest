@@ -60,6 +60,13 @@ test('한강을 건너는 큰 다리는 난간이 둘레의 7할 넘게 서고, 
   assert.ok(count >= 12, String(count));
 });
 
+test('이어지는 모서리에서 난간과 보도가 끊기지 않는다', () => {
+  const runs = deckRails(deck, data.surface.water, () => false), ends = runs.flatMap(({ start, end }) => [start, end]).filter(point => Math.abs(place(point)[0]) < 200);
+  assert.ok(ends.length > 8);
+  // 모서리마다 앞 줄의 끝과 다음 줄의 처음이 같은 점이다.
+  for (const [x, z] of ends) assert.equal(ends.filter(([u, v]) => Math.hypot(u - x, v - z) < .01).length, 2, place([x, z]).join());
+});
+
 test('월드컵대교의 주탑은 상판 위 77.4m까지 남쪽으로 기울어 서고 케이블 22개가 가운데에 닿는다', () => {
   const sides = group.children.filter(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh);
   assert.equal(sides.length, 1, '옆면, 연석, 주탑, 케이블은 한 묶음이다');

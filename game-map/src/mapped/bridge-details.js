@@ -200,7 +200,9 @@ export function deckRails(bridge, water, joined = () => false) {
     side.forEach(({ a, b, length, way: [ux, uz] }, index) => {
       const from = travelled;
       travelled += length;
-      if (chosen.some(edge => edge.a === a && edge.b === b)) return;
+      const known = chosen.findIndex(edge => edge.a === a && edge.b === b);
+      // 줄이 이어지는 모서리에서는 난간과 보도를 끊지 않는다.
+      if (known >= 0) return void Object.assign(runs[known], index && { start: a }, index < side.length - 1 && { end: b });
       const normal = [uz, -ux], middle = pointAt(a, b, .5), out = [1, -1].find(sign => !containsPoint(bridge, [middle[0] + normal[0] * sign * .5, middle[1] + normal[1] * sign * .5])) ?? 1;
       const at = distance => [a[0] + ux * distance, a[1] + uz * distance], parts = Math.ceil(length / 4);
       const free = i => i < parts && [.05, .5, .95].every(t => { const [x, z] = at((i + t) * length / parts); return !joined(x + normal[0] * out * .8, z + normal[1] * out * .8); });
