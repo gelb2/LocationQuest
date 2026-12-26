@@ -100,7 +100,8 @@ export function currentAt(flows, fallback = [0, 0]) {
 export const waterGeometry = (...args) => drain(waterGeometrySteps(...args));
 
 /** The surface of `polygons` divided to `pitch`, one face of the outline a step.
- * `level` 이 도시 전체에서 이어지는 강(`joined`)만 조각 가장자리의 높이를 두 모서리를 이은 선에 맞춘다.
+ * `level` 이 도시 전체에서 이어지는 강(`joined`)만 조각 가장자리의 높이를 변을 `joined` 토막으로 나눈 점들을 이은 선에 맞춘다.
+ * 섞은 수면(`tileFrame.level`)은 변의 가운데에서 꺾이므로 두 토막이다. 양 끝만 이으면 강이 지나지 않는 모서리의 높이가 섞여 강이 땅 위로 뜬다.
  * 개울과 제 물가 높이에 놓인 물은 모서리가 언덕일 때 그 선을 따라 하늘로 끌려 올라가므로 제 높이를 쓰고, 이웃과의 틈은 커튼으로 가린다.
  * `falls` 는 더 낮은 물과 맞닿은 변(`waterFallSteps`)이고, 낮은 수면 밑까지 커튼을 내린다. */
 export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamless = false,fallback,joined = seamless,falls = []) {
@@ -129,8 +130,12 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     const top = (x, z) => {
       if (joined) {
         const [west, north, east, south] = bounds;
-        if (x === west || x === east) return THREE.MathUtils.lerp(level(x, north, polygon), level(x, south, polygon), (z - north) / (south - north));
-        if (z === north || z === south) return THREE.MathUtils.lerp(level(west, z, polygon), level(east, z, polygon), (x - west) / (east - west));
+        const along = (from, to, at, read) => {
+          const step = (to - from) / joined, start = from + step * Math.min(joined - 1, Math.floor((at - from) / step));
+          return THREE.MathUtils.lerp(read(start), read(start + step), (at - start) / step);
+        };
+        if (x === west || x === east) return along(north, south, z, v => level(x, v, polygon));
+        if (z === north || z === south) return along(west, east, x, v => level(v, z, polygon));
       }
       return level(x, z, polygon);
     };
