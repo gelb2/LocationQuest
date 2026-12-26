@@ -21,7 +21,7 @@ python -m unittest discover -s facts/tests -t .
 
 - `F/facts/<조각>.json.gz` 1.3 형식. 같은 입력이면 같은 바이트다(gzip 시각 0, 건물키 순). 건물 항목의 `x`에 형식 밖의 값을 둔다: `kind`, 윤곽 `ring`·`holes`(조각 좌표 미터), `register`, `groundShops`, `pois`, `planning`, `osmParts`, `landmark`(명소 근거).
 - `inputs.json` 읽은 원자료의 이름과 해시, `storey-heights.json` 층높이표, `summary.json`, `to_find.ndjson.gz` 모든 정본에 없는 항목(명소는 색 항목까지), `ids.tsv.gz` 건물키와 조각, `coverage-missing.txt`.
-- 건물키: `gis_buildings/<14자리>`는 지도 조각의 `sourceId`와 같다(시군구 5자리 + A0 8자리 + 같은 번호가 앞에 나온 횟수). 브이월드에 없고 OSM에만 있는 건물은 `osm/way/<번호>`·`osm/relation/<번호>`, 수치지도에만 있는 건물은 `ngii/<UFID>`(넓이 50㎡ 이상이고 브이월드 도형이 30% 미만으로 덮은 것).
+- 건물키: `gis_buildings/<14자리>`는 지도 조각의 `sourceId`와 같다(시군구 5자리 + A0 8자리 + 같은 번호가 앞에 나온 횟수). 브이월드에 없고 OSM에만 있는 건물은 `osm/way/<번호>`·`osm/relation/<번호>`, 수치지도에만 있는 건물은 `ngii/<UFID>`, UFID가 비었으면 `ngii/row<행 번호>`(넓이 50㎡ 이상이고 브이월드 도형이 30% 미만으로 덮은 것).
 - 조각 소속은 브이월드 도형 상자의 가운데가 든 조각이다.
 
 ## 자료와 글자

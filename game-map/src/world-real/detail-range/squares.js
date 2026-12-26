@@ -67,7 +67,7 @@ function inherit(parts, { name, castShadow, receiveShadow, renderOrder, layers, 
   return parts;
 }
 
-/** 휴대폰과 태블릿: 칸들을 메시 하나의 구간으로 둔다. 칸마다 켜고 끄는 자리를 `squares` 로 준다. */
+/** 조각 지도: 칸들을 메시 하나의 구간으로 둔다. 칸마다 켜고 끄는 자리를 `squares` 로 준다. */
 function packSquares(mesh, lots, count, kept) {
   const { geometry } = mesh, at = geometry.attributes.position.array, sorted = new Uint32Array(count), packed = new THREE.BufferGeometry(), n = lots.length;
   const spans = { count: n, start: new Uint32Array(n), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6), asleep: new Uint8Array(n), whole: !kept };

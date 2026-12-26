@@ -1,7 +1,9 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
+import { expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { tellFailure } from './mapped/open-failure.js';
 import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
+import { battleTongue } from './shared/copy/tongue.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 
 /** 언어를 바꾸면 다시 적는 글. */
@@ -17,6 +19,29 @@ const phases = {
   scene: '첫 장면을 그리는 중',
   gpu: '그래픽 준비를 마치는 중',
 };
+
+/** 통신이 멈추면 번역 파일도 받지 못하므로 로딩 막이 네 언어를 들고 있는다. */
+const stalled = {
+  ko: ['통신이 멈췄습니다. 인터넷 연결을 확인하고 다시 시도하세요.', '다시 시도'],
+  en: ['The connection has stalled. Check your internet connection and try again.', 'Try again'],
+  ja: ['通信が止まりました。インターネット接続を確認して、もう一度お試しください。', '再試行'],
+  de: ['Die Verbindung steht still. Prüfe deine Internetverbindung und versuche es erneut.', 'Erneut versuchen'],
+};
+
+/** 로딩 막을 덮은 동안 통신이 멈추면 안내와 다시 시도 단추를 보인다. 받던 것은 그대로 두고, 다시 오면 거둔다. 첫 화면, 탐색, 전투의 막 모두 고른 언어로 적는다. 돌려준 함수를 부르면 그만 살핀다. */
+function watchLine(screen) {
+  const word = screen.querySelector('.boot-stalled'), retry = screen.querySelector('.boot-retry');
+  function show(on) {
+    const tongue = battleTongue();
+    const [notice, again] = stalled[tongue];
+    word.textContent = on ? notice : '';
+    word.lang = retry.lang = tongue;
+    retry.textContent = again;
+    retry.hidden = !on;
+  }
+  const stop = watchQuiet(show);
+  return () => { stop(); show(false); };
+}
 
 export function mountBoot() {
   const template = document.getElementById('boot-template');
@@ -36,7 +61,10 @@ export function mountBoot() {
   ]));
   const complete = new Set();
   retry.addEventListener('click', () => location.reload());
+  let unwatch;
   const gate = on => {
+    unwatch?.();
+    unwatch = on ? watchLine(screen) : undefined;
     screen.toggleAttribute('data-loading', on);
     menu.inert = on;
   };
@@ -48,7 +76,7 @@ export function mountBoot() {
     else complete.delete(key);
     meter.max = count.total;
     meter.value = count.done;
-    value.textContent = count.done + ' / ' + count.total;
+    value.textContent = count.done + ' / ' + count.total + (key === 'tiles' ? 'MB' : '');
     counts.hidden = false;
   };
   performance.mark('첫 화면 준비 시작');
@@ -88,7 +116,7 @@ export function mountBoot() {
     async ready(scene) {
       const image = screen.querySelector('img');
       // 그림이나 음악 하나를 받지 못해도 지도와 전투는 연다.
-      await Promise.all([image.decode().catch(() => {}), Promise.resolve(boot.audioReady).catch(console.error), document.fonts?.ready]);
+      await expecting(Promise.all([image.decode().catch(() => {}), Promise.resolve(boot.audioReady).catch(console.error), document.fonts?.ready]));
       if (screen.hidden || !boot.looking || boot.error) return;
       if (!scene.flyingOver || !scene.mode?.battleReady) throw new Error('첫 화면의 지도와 전투 장면이 준비되지 않았습니다.');
       if (!complete.has('models') || !complete.has('effects')) throw new Error('모형과 효과음 준비가 끝나지 않았습니다.');
@@ -112,6 +140,7 @@ export function mountBoot() {
     failed({ title, action, reload } = {}) {
       if (boot.error) return;
       gate(true);
+      unwatch();
       boot.looking = false;
       boot.error = true;
       screen.dataset.error = '';
@@ -163,12 +192,15 @@ export function coverLoading(battle, over) {
   worded(screen.querySelector('.boot-phase'), phases[battle ? 'battle' : 'map']);
   relabel(screen);
   screen.setAttribute('data-loading', '');
+  screen.querySelector('.boot-retry').addEventListener('click', () => location.reload());
+  const unwatch = watchLine(screen);
   let open = true;
   if (!over) document.body.dataset.boot = '';
   document.body.append(screen);
   return { close() {
     if (!open) return;
     open = false;
+    unwatch();
     screen.remove();
     if (!over) delete document.body.dataset.boot;
   } };

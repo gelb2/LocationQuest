@@ -50,3 +50,5 @@ self.onmessage = ({ data: { spec, sizes, compress } }) => {
     self.postMessage({ id: spec.id, error: String(error) });
   }
 };
+// 스크립트를 다 받아 읽었다. 페이지는 이 소식을 듣고 나머지 작업자를 연다.
+self.postMessage({ ready: true });

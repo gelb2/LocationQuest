@@ -35,6 +35,7 @@
 | `cheat/gate.js` | 372줄, 가장 긴 함수 343줄 | 켜고 끄기 81줄과 지켜보기·무장·적·타격·시작 조건·재기·나눠 보기 일곱 파일 |
 | `cheat/sweep.js` | 가장 긴 함수 266줄 | 무거운 까닭을 나눠 재는 일을 `breakdown.js`로 뗐다 |
 | `battle/index.js`의 효과 | `createBattle` 518줄 | 먼지·불꽃·신의 지팡이·도섭 물결을 `smoke.js`로 뗐다. `createBattle`은 아직 250줄을 넘는다 |
+| `battle/armory.js` | 334줄, 가장 긴 함수 308줄 | 조립 94줄과 무기 판·시점·전차 관절 세 파일. 쓰는 차례는 [다섯 장면의 기록](../verification/armory/golden.txt)이 지킨다 |
 | `tile-world.js`의 시야·숨김·엮기·고운 평면도·셰이더 준비·편집기 미리보기 | `buildTileWorld` 1,972줄 | `tile-sight.js`, `tile-shown.js`, `tile-weave.js`, `tile-fine.js`, `tile-warm.js`, `tile-drafts.js`. 묶음을 숨기고 보이는 일은 `tile-shown.js`만 한다. `buildTileWorld`는 아직 250줄을 넘는다 |
 | `world-real/buildings.js`, `mapped/woodland.js` | 서로 부르는 파일 묶음 두 곳 | 지붕 판정과 나무 종류를 지도 자료 층으로 옮겨 없앴다 |
 
@@ -66,7 +67,7 @@
 | `tile-set.js` | `tiles`, `openedScene` | 조각을 열고 닫는다. 닫을 때 부를 일을 정해진 차례로 부른다 | 받기, 칸 |
 | `tile-queue.js` | `building`, `growing`, `lastStep`, `timings` | 만들 단계를 고르고 프레임의 남은 시간만큼 돌린다 | 시야, 조각 목록 |
 | `tile-uploads.js` | `arriving`, `uploaded`, `warming`, `settled` | 만든 묶음을 프레임마다 3MB까지 GPU에 올리고 장면에 붙인다 | 조각 목록 |
-| `tile-recipe.js`와 단계별 파일 | 조각마다 새로 만드는 값 | 조각 하나를 땅·건물·다리·물·나무·거리로 만든다. 지금의 `prepare` 475줄 | 재질, 조각 자료 |
+| `tile-recipe.js`와 단계별 파일 | 조각마다 새로 만드는 값 | 조각 하나를 땅·건물·다리·물·나무·거리로 만든다. 475줄이던 `prepare`를 12월 25일에 단계별 파일 아홉으로 나눠 202줄이 남았다. 파일은 [지도 코드의 자리](../WEB-ARCHITECTURE-CANON.md#지도-코드의-자리) 표에 있다 | 재질, 조각 자료 |
 | `tile-far.js` | `far`, `han`, `landmarksFar`, `hanLoading`, `landmarkLoading`, `farLoading`, `expanding`, `startsClose`, `farSeen`, `cellView` | 조각 너머의 땅·한강·명소. 다 지은 칸은 먼 모습에서 뺀다 | 조각 목록 |
 | `tile-wanted.js` | `last`, `velocity`, `lastTime`, `here`, `route`, `opened`, `preparing`, `landingTile`, `battleTiles`, `launchTiles` | 지금 필요한 조각을 차례대로 정하고 필요 없는 조각을 닫는다 | 조각 목록, 전투의 앞길 |
 | `tile-flight.js` | `flightPlan`, `flightNext`, `flightLap`, `flightView`, `flightFocus`, `flightLanding`, `flightCellsDirty`, `arrivedFromFlight`, `entryTiles`, `fromFlight` | 첫 화면의 비행과 내려앉기 | 필요한 조각, 만들기, 올리기, 먼 모습 |
@@ -110,6 +111,14 @@
 | 닫을 때 형상을 놓지 않음 | 288 |
 | 전투가 붙든 조각을 무시 | 302 |
 
+`prepare`는 [조각 하나를 짓는 시험](../game-map/src/tile-recipe.test.js)이 지킨다. 제작기 131가지를 부르는 차례와 건넨 값, 건넨 함수를 세 자리로 불러 본 답, 한 장에 한 걸음씩 멈추는 자리, 빛과 시점을 바꿨을 때 부르는 것, 조각에 남긴 값을 적는다. 장면은 열다섯 가지다: 전투·탐색·다른 도시, 작업자의 배열이 있을 때와 없을 때, 평면도가 늦거나 실패할 때, 기다리는 동안 조각을 닫을 때.
+
+`prepare`를 한 줄씩 빼거나 조건을 뒤집어 353번 고장 내 341번을 잡았다. 못 잡은 열두 번은 세 갈래다.
+
+- 다른 시험이 지키는 두 줄: 평면도를 그렸다고 알리는 줄과 편집기에 알리는 줄. [조각을 여닫는 시험](../game-map/src/tile-world-order.test.js)이 잡는다.
+- 빼도 결과가 같은 네 줄: 이미 멈춘 단계에서 조각이 닫혔는지 다시 보는 세 줄과 심은 숲의 목록을 비우는 줄.
+- 장면에 없는 여섯 줄: 모형 묶음을 받지 못했을 때 일반 건물로 그리는 세 줄, 건물 256채마다 쉬는 줄, 모형을 8ms 넘게 풀면 쉬는 줄, 남산 정상에 내릴 때 먼저 짓는 줄. 옮길 때 이 여섯 줄은 글자까지 맞댄다.
+
 ## 원본과 맞댄 결과
 
 나누지 않은 코드(커밋 `ec1b98007`)와 나눈 코드를 같은 기록기로 돌려 줄마다 맞댔다(2026-12-25).
@@ -117,6 +126,7 @@
 | 기록 | 줄 | 다른 줄 |
 | --- | ---: | ---: |
 | 조각 지도 `tile-world` | 3,768 | 0 |
+| 조각 하나를 짓는 `tile-world/recipe.txt` | 7,079 | 0 |
 | 지도 화면 `map-page` | 1,108 | 1 |
 | 전투의 도로 `battle-roads` | 733 | 0 |
 | 전투의 한 걸음 `battle-frame` | 580 | 0 |

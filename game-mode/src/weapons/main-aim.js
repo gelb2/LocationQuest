@@ -24,7 +24,9 @@ function mainAimPitch(point) {
   const pitch = disc >= 0 ? Math.atan((v2 - Math.sqrt(disc)) / (g * dist)) : Math.atan2(dy, dist);
   return THREE.MathUtils.radToDeg(pitch);
 }
-const pitchLimited = pitch => pitch < mainPitchMin || pitch > mainPitchMax;
+// 물가에 걸쳐 차체가 기울면 그만큼 더 숙이고 들어, 평평할 때와 같은 표적을 겨눈다.
+const leanDeg = () => field.ready ? tankRoot.userData.leanDeg || 0 : 0;
+const pitchLimited = pitch => pitch < mainPitchMin - leanDeg() || pitch > mainPitchMax + leanDeg();
 /** 이번 걸음의 조준. 조준 고리가 읽는다. `mode` 는 겨누는 방법, 두 각은 포탑과 포신이 더 돌아야 할 각이다. */
 const aim = { mode: 'stowed', yawErr: 0, pitchErr: 0 };
 
@@ -90,7 +92,7 @@ function layGun(mode, panel) {
 
     const pitch = mainAimPitch(localAim);
     if (field.ready) field.mainPitchBlocked = mode === 'fcs-auto' && pitchLimited(pitch);
-    late.targetPitchDeg = THREE.MathUtils.clamp(pitch, mainPitchMin, mainPitchMax);
+    late.targetPitchDeg = THREE.MathUtils.clamp(pitch, mainPitchMin - leanDeg(), mainPitchMax + leanDeg());
 
     if (panel) {
       dial(slYawEl, lblYawEl, late.targetYawDeg);

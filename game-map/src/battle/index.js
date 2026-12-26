@@ -127,7 +127,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const ordnance = prepareOrdnance();
   lifetime.defer(ordnance.dispose);
   for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 128);
-  field.reservePieces(charredMaterials, lifetime);
+  field.reservePieces(charredMaterials, lifetime); field.takeTiles();
   lifetime.defer(effects.prepareBattleEffects(sprites, apart));
   const shades = contactShades();
   ownEffects(lifetime, [shades.mesh]);
@@ -386,13 +386,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   step(0);
 
-  // 로딩 화면에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU 에 올려 둔다.
-  const samples = new THREE.Group(), facade = world.mats.facades[0];
+  // 로딩 화면에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU 에 올려 둔다. 벽 칸은 팔레트 재질과 마감 배열 재질로 번갈아 그린다.
+  const samples = new THREE.Group(), { facades } = world.mats;
   scene.draw(samples);
   lifetime.defer(() => samples.removeFromParent());
   function rehearse() {
     const front = new THREE.Vector3(), at = camera.getWorldDirection(front).multiplyScalar(40).add(camera.position);
-    for (const geometry of spare()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facade : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
+    for (const [i, geometry] of spare().entries()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facades.at(i % 2 ? -1 : 0) : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
     if (world.partsWall) {
       const geometry = new THREE.BufferGeometry();
       for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['slot', 4]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
@@ -454,7 +454,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       batches.finishPreparation();
       for (const root of [...samples.children]) root.removeFromParent();
       samples.removeFromParent();
-      for (const mesh of batches.meshes()) { mesh.visible = false; mesh.count = 0; }
+      batches.rewrite();
       escort?.draw.opened();
       dust.update(field.clock); flames.update(field.clock); flak.update(field.clock); salvo.warm(false); rods.warm(false);
       opened = true;
@@ -475,7 +475,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
     get point() { return [tankRoot.position.x, tankRoot.position.z]; },
     get recoveryStart() {
-      return { escort: escortLeft ?? squad?.checkpoint(), ...recoveryStart({ field, tank: tankRoot, argos, navigation, debrief }) };
+      return recoveryStart({ escort: escortLeft ?? squad?.checkpoint(), field, tank: tankRoot, argos, navigation, debrief });
     },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { argos.tell(() => say(text)); },
@@ -502,9 +502,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       breach.start(operation?.fresh);
       breachHud.show(true);
       navigation.start(operation, recovery);
+      if (recovery) field.foesBack(start.foes);
       argos.checkpoint();
-      recovery = undefined;
-      operation = undefined;
+      recovery = operation = undefined;
       contacts.show(true);
       idle.start();
       meter.start();

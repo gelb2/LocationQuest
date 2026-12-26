@@ -45,3 +45,24 @@ test('말풍선은 달라진 줄과 표시만 고친다', async () => {
   // 진행 표시 하나, 나이 하나, 커서 하나, 두 줄의 글과 말풍선 자신.
   assert.ok(writes <= 9, String(writes));
 });
+
+test('크기를 재는 동안에는 새 요소를 지켜보지 않고 다음 장에 시작한다', async () => {
+  const late = { '.breach-gauge': element(), '.music-player': element(), '#timeline': element() }, seen = [];
+  let measuring = false, report;
+  for (const each of Object.values(late)) each.hasAttribute = () => false;
+  const hud = element(), body = element();
+  hud.firstElementChild = hud.lastElementChild = element(); body.hasAttribute = () => false;
+  Object.assign(globalThis, {
+    document: { createElement: element, createElementNS: element, createTextNode: words, getElementById: () => hud, querySelector: name => late[name] ?? null, querySelectorAll: () => [], body },
+    ResizeObserver: class { constructor(run) { report = run; } observe(target) { assert.equal(measuring, false, '재는 동안 지켜보기 시작'); seen.push(target); } disconnect() {} },
+    matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {}, getComputedStyle: () => ({ lineHeight: '16' }), innerWidth: 1280, innerHeight: 720,
+  });
+  const { talkBubble } = await import('./battle/argos/talk-bubble.js');
+  const bubble = talkBubble();
+  measuring = true; report(); measuring = false;
+  for (const each of Object.values(late)) assert.ok(!seen.includes(each));
+  bubble.follow();
+  for (const each of Object.values(late)) assert.equal(seen.filter(one => one === each).length, 1);
+  bubble.follow();
+  for (const each of Object.values(late)) assert.equal(seen.filter(one => one === each).length, 1, '두 번 지켜보지 않는다');
+});

@@ -7,7 +7,7 @@ import { sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { makeTrees } from './world-real/vegetation.js';
 import { twin } from './battle/merge.js';
-import { modelDelivery, modelQueue, whileLoading } from './battle/loading.js';
+import { modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
 import { checkedPreparation, landingTiles, preparationQueue, waitForUploads } from './world-real/flyover.js';
 import { makeFilm } from './world-real/film.js';
 
@@ -57,6 +57,26 @@ test('재질이 넘겨받은 그림은 작업자를 종료해도 계속 쓴다',
   stop.abort();
   assert.equal(claimed.art.color, source.art.color);
   assert.deepEqual(closed, []);
+});
+
+test('작업자 셋은 첫 작업자가 스크립트를 다 읽은 뒤에 나머지를 열어 한 번만 받는다', async () => {
+  const opened = [], open = () => { opened.push(new EventTarget()); return opened.at(-1); };
+  const lanes = workerLanes(3, open);
+  await new Promise(setImmediate);
+  assert.equal(opened.length, 1);
+  assert.equal(lanes[0], opened[0], '첫 작업자는 기다리지 않고 일을 받는다');
+  opened[0].dispatchEvent(new Event('message'));
+  opened[0].dispatchEvent(new Event('message'));
+  assert.deepEqual(await Promise.all(lanes), opened);
+  assert.equal(opened.length, 3);
+});
+
+test('첫 작업자가 스크립트를 받지 못하면 기다리던 자리도 같은 까닭으로 실패한다', async () => {
+  const first = new EventTarget(), lanes = workerLanes(3, () => first);
+  first.dispatchEvent(Object.assign(new Event('error'), { message: '스크립트 없음' }));
+  await assert.rejects(lanes[1], /스크립트 없음/);
+  await assert.rejects(lanes[2], /스크립트 없음/);
+  assert.equal(workerLanes(1, () => first).length, 1);
 });
 
 test('무거운 첫 기종을 기다리지 않고 끝난 작업자에게 다음 기종을 맡긴다', async () => {

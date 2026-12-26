@@ -28,9 +28,9 @@ export function* mappedWaterSteps(data, options) {
   const levels = wideLevels(data);
   for (const item of wide) { levels(item); yield; }
   const parts = [
-    han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, level: x => options.hanLevel(x) - waterY })),
+    han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, joined: options.tiled, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
-    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
+    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, joined: options.tiled, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
     brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
@@ -96,9 +96,9 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, seoul = false, deepRiver = false }) {
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, joined = false, seoul = false, deepRiver = false }) {
   // A piece of the Han with no waterway near it flows west, as the river does through the city.
-  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined);
+  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined, joined);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',

@@ -21,6 +21,12 @@ function exclusion(polygons) {
 }
 
 export function shoreDetails(data) {
+  const steps = shoreDetailSteps(data);
+  for (;;) { const { done, value } = steps.next(); if (done) return value; }
+}
+
+/** 물가 자리를 예순네 곳 볼 때마다 쉬며 물건을 놓을 자리를 고른다. */
+export function* shoreDetailSteps(data) {
   const [west, north, east, south] = data.manifest.bounds;
   const occupied = exclusion([
     ...data.surface.water, ...data.mobility.roads, ...data.mobility.bikePaths,
@@ -28,11 +34,14 @@ export function shoreDetails(data) {
   ]);
   const details = [];
   const cells = new Set();
+  let looked = 0;
+  yield;
   for (const { a: [ax, az], b: [bx, bz], id } of shoreline(data.surface.water, data.manifest.bounds)) {
     const dx = bx - ax, dz = bz - az, length = Math.hypot(dx, dz);
     for (let step = 2; step < length; step += 5) {
       const seed = hashId(id + ':' + step);
       if (seed % 7 > 3) continue;
+      if (++looked % 64 === 0) yield;
       const along = (step + (seed % 23) / 11 - 1) / length;
       const clearance = 1.1 + ((seed >>> 11) % 41) * .08;
       const x = ax + along * dx + dz / length * clearance;

@@ -20,7 +20,7 @@ const { wireEnemyTargets } = await import('./battle/enemy-target.js');
 const { wireTally } = await import('./battle/tally.js');
 const { guns, rockUnit, wireRecoil } = await import('./battle/recoil.js');
 const { battleStorage } = await import('./shared/storage.js');
-const { createFord, fordDepth, fordHeight, fordHold, fordPace, fordSpeed, trackSeats } = await import('./battle/ford.js');
+const { createFord, fordDepth, fordHeight, fordHold, fordLean, fordPace, fordSpeed, trackSeats } = await import('./battle/ford.js');
 const { hanRiver } = await import('./mapped/water-level.js');
 const { packNetwork } = await import('./battle/road-net.js');
 const { roadDeck, roadSpawns } = await import('./battle/road-spawn.js');
@@ -66,7 +66,7 @@ function battle(t, { drop = true, seed = 7, river } = {}) {
   field.queue.clear();
   Object.assign(field, { ready: true, id: 'map', seed: 7, seeded: false, clock: 1, tick: 1, tiles: new Map([[0, tile]]), separate: [], records: battleStorage({ getItem: () => null, setItem() { field.writes++; }, removeItem() { field.writes++; } }), writes: 0, ford: createFord(),
     blame: undefined, spoofing: undefined, shooter: undefined, squad: undefined, obstacle: undefined, networks: undefined, roadsTurn: 0, targetLock: { suppressed: () => false, select: () => null, reset() {} }, navigation: { stops: [], paths: [], step() {} },
-    driven: () => true, travelYaw: () => 0, tankSpeed: () => fordPace(field.ford), helm: () => ({ throttle: 0, steer: 0 }), deckReach: (p, deckY, free) => deckReach(field, p, deckY, free), limitTank: quiet, placeCamera: quiet, kick: () => ({ side: 0, up: 0 }), fordHeight: (land, dt) => fordHeight(field, field.ford, tankRoot.position, land, dt), fordSupport: (pitch, roll) => fordHold(field, field.ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll), tankFalls: () => false, supportedHeight,
+    driven: () => true, travelYaw: () => 0, tankSpeed: () => fordPace(field.ford), helm: () => ({ throttle: 0, steer: 0 }), deckReach: (p, deckY, free) => deckReach(field, p, deckY, free), limitTank: quiet, placeCamera: quiet, kick: () => ({ side: 0, up: 0 }), fordLean: (pitch, roll, dt) => fordLean(field, field.ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll, dt), fordHeight: (land, dt) => fordHeight(field, field.ford, tankRoot.position, land, dt), fordSupport: (pitch, roll) => fordHold(field, field.ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll), tankFalls: () => false, supportedHeight,
     shade: quiet, puff: quiet, grain: quiet, crack: quiet, shock: quiet, blast: quiet, spit: quiet, muzzle: quiet, strike: quiet, knock: quiet, fireShake: quiet, rockUnit, part: quiet, setLean: quiet, turned: b => [b.x, b.z], gunShot: () => { field.filmed++; }, filmed: 0, beforeDamage: quiet, beforeCollapse(b) { b.state = 'ruined'; field.onCollapse(b); return true; }, outward: () => undefined, wreckDust: quiet, floorDust: quiet, ram: quiet });
   tankRoot.position.set(0, 0, 0); tankRoot.rotation.set(0, 0, 0); tankRoot.userData = {};
   steeringPolicy.reset(); late.steeringPolicy = steeringPolicy;
@@ -135,6 +135,23 @@ function run(seconds, each) {
 const alone = (field, i) => { for (const unit of field.squad.units) if (unit.index !== i && unit.live) unit.root.position.set(400 + unit.index * 12, 0, 400); };
 const pinned = unit => { unit.way = 'wait'; unit.thinkAt = Infinity; };
 const disarm = unit => { unit.pickAt = Infinity; for (const gun of unit.guns) gun.target = null; };
+
+test('물가에서 차체가 기울어도 우리 주포는 평평할 때와 같은 표적을 겨누고 쏜다', t => {
+  const fires = (roll, side) => {
+    battle(t);
+    const foe = enemy('heavy', 70 * side, 0);
+    Object.assign(field, { fordLean: () => ({ pitch: 0, roll }), targetLock: { suppressed: () => false, reset() {}, select() { field.mainInRange = true; return foe; } } });
+    late.mainAutoAim = true;
+    run(9, () => { foe.hp = foe.maxHp; });
+    const good = [field.mainPitchBlocked, field.mainAligned];
+    late.mainAutoAim = false; released?.();
+    return good;
+  };
+  for (const side of [1, -1]) {
+    assert.deepEqual(fires(0, side), [false, true], '평평할 때');
+    for (const roll of [.08, .3]) assert.deepEqual(fires(roll, side), [false, true], `${roll} 기울고 표적이 ${side > 0 ? '들린' : '내려간'} 쪽에 있을 때`);
+  }
+});
 
 test('적 전차 포탄 30발에 부서지고, 로켓은 20, 기관포탄은 2를 깎는다', t => {
   const { escort, deploy } = battle(t);

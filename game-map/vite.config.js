@@ -4,6 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { bakeLandmarks } from './tools/bake-landmarks.mjs';
+import { packFlight } from './tools/pack-flight.mjs';
+import { packRest } from './tools/pack-rest.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
 
@@ -79,6 +81,8 @@ const packedLayers = () => {
       if (existsSync(join(seoul, 'tiles/index.json'))) {
         packTileCoordinates(seoul);
         await bakeLandmarks(seoul);
+        await packFlight(seoul);
+        packRest(seoul);
       }
     },
   };
@@ -98,10 +102,12 @@ const battleModules = () => {
   } };
 };
 
+/** 전투로 여는 페이지의 스크립트: 3D 지도, 전투, 작전 지도와 작업 스레드. tile-worker 는 2D 지도만 쓴다. */
 const battlePrefetch = () => ({
   name: 'battle-prefetch',
+  enforce: 'post',
   generateBundle(_options, bundle) {
-    const starts = Object.values(bundle).filter(item => /\/battle\/(index|operation)\.js$/.test(item.facadeModuleId ?? ''));
+    const starts = Object.values(bundle).filter(item => /\/(battle\/(index|operation|on-map\/index)|world-real\/map)\.js$/.test(item.facadeModuleId ?? ''));
     if (!starts.length) return;
     const files = new Set();
     function visit(name) {
@@ -111,6 +117,7 @@ const battlePrefetch = () => ({
       for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
     }
     for (const start of starts) visit(start.fileName);
+    for (const name of Object.keys(bundle)) if (/-worker-[^/]+\.js$/.test(name) && !name.includes('/tile-worker-')) files.add(name);
     this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
   },
 });

@@ -157,6 +157,11 @@ def run(unit, output, before_path=None):
             xs = [x for polygon in plan['views']['side']['outlines'] for x, _ in polygon]
             k = min(1110, 1120 / (max(xs) - min(xs)))
             panels['side'].update(w=1296, k=k, tx=648 - (min(xs) + max(xs)) * k / 2)
+        elif spec['kind'] == 'heli':
+            for name, panel in panels.items():
+                xs = [x for polygon in plan['views'][name]['outlines'] for x, _ in polygon]
+                k = min(760, 820 / (max(xs) - min(xs)))
+                panel.update(k=k, tx=432 - (min(xs) + max(xs)) * k / 2)
         for name, part in parts.items():
             view = PARTS[name][1]
             canopy = name.startswith('canopy-')
@@ -248,6 +253,9 @@ def run(unit, output, before_path=None):
         passed = bool(rows) and not errors and all(scores.get(v, 0) >= .97 for v in target) and len(observed) >= (1 if survey else 3)
         check = '판정'
         front_review = {}
+        if spec['kind'] == 'heli' and not survey:
+            passed = (len(canopy_rows) == 3 and all(r['error'] <= .01 for r in canopy_rows)
+                      and all(1 - scores[v] <= .10 for v in VIEWS))
         if spec['kind'] == 'jet':
             passed = (not plan.get('provisionalReference') and len(canopy_rows) == 6
                       and all(r['error'] <= .01 for r in canopy_rows))

@@ -47,7 +47,11 @@ function wallMaterial(garden, concrete) {
 let joints = new Float64Array(128);
 const probe = [0, 0];
 const point = (a, b, part) => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
-function openPiece(a, b, piece, count, taken) {
+function openPiece(a, b, piece, count, taken, sunk) {
+  if (sunk) {
+    const from = piece / count, to = (piece + 1) / count, dx = b[0] - a[0], dz = b[1] - a[1];
+    if (sunk(a[0] + dx * from, a[1] + dz * from, a[0] + dx * to, a[1] + dz * to)) return false;
+  }
   const part = (piece + .5) / count;
   probe[0] = a[0] + (b[0] - a[0]) * part; probe[1] = a[1] + (b[1] - a[1]) * part;
   return !taken(probe);
@@ -59,7 +63,7 @@ function straight(first, to) {
   }
   return true;
 }
-function slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground, taken) {
+function slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground, taken, sunk) {
   // Foot and top at every joint of the line, each from the ground under it, so a length goes on where the last one stopped.
   // Lengths over ground that runs on within 3 cm are one, so no joint stands where nobody could see it.
   const line = wallFrame(a, b);
@@ -72,9 +76,9 @@ function slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground
     joints[joint * 2 + 1] = barrier ? least + .82 : role === 'garden_wall' ? least + 1.75 : Math.max(left, middle, right) + Math.min(1.1, heightM ?? .8);
   }
   for (let first = 0; first < count;) {
-    if (!openPiece(a, b, first, count, taken)) { first++; continue; }
+    if (!openPiece(a, b, first, count, taken, sunk)) { first++; continue; }
     let last = first + 1;
-    while (last < count && (last + 1 - first) * length / count < 30 && openPiece(a, b, last, count, taken) && straight(first, last + 1)) last++;
+    while (last < count && (last + 1 - first) * length / count < 30 && openPiece(a, b, last, count, taken, sunk) && straight(first, last + 1)) last++;
     let high = -Infinity;
     for (let joint = first; joint <= last; joint++) high = Math.max(high, joints[joint * 2 + 1] - joints[joint * 2]);
     const from = joints[first * 2 + 1], to = joints[last * 2 + 1];
@@ -82,12 +86,11 @@ function slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground
     first = last;
   }
 }
-function levelPieces(lengths, a, b, count, role, heightM, barrier, ground, taken) {
+function levelPieces(lengths, a, b, count, role, heightM, barrier, ground, taken, sunk) {
   for (let piece = 0; piece < count; piece++) {
+    if (!openPiece(a, b, piece, count, taken, sunk)) continue;
     const from = point(a, b, piece / count), wall = wallFrame(from, point(a, b, (piece + 1) / count));
     const middle = wall.length / 2, x = wall.x(middle, 0), z = wall.z(middle, 0);
-    probe[0] = x; probe[1] = z;
-    if (taken(probe)) continue;
     // A retaining wall stands against the higher side of the ground it holds.
     const left = ground(wall.x(middle, -1.6), wall.z(middle, -1.6)), right = ground(wall.x(middle, 1.6), wall.z(middle, 1.6));
     const low = Math.min(left, right, ground(x, z)), top = barrier ? low + .82 : role === 'garden_wall' ? low + 1.75 : Math.max(left, right) + Math.min(1.1, heightM ?? .8);
@@ -99,8 +102,9 @@ export const assembleWalls = (...args) => drain(wallSteps(...args));
 
 /** Garden and retaining walls, and the stones along the low bank, where the city records their lines. `roadSurfaces` are the tile's streets.
  * With `sloped` the foot and the top of each length run with the ground, as the walls of Seoul's hillside lanes do; without it each length stands level and the wall steps.
+ * A garden or retaining wall wholly inside the water of `sunk` (mapped/water-walls.js) is not drawn.
  * Every wall of the call is one mesh, so a tile that calls it once pays one draw call (two with its shadow) however many walls it has. */
-export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete, sloped = false }, taken) {
+export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete, sloped = false, sunk }, taken) {
   const carriageway = areaIndex(roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
   yield;
   const lengths = [], rocks = [];
@@ -123,8 +127,10 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
       // Any line recorded in the middle of a street, a median or a fence too, is the barrier between its lanes.
       const barrier = carriageway((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), count = Math.ceil(length / step);
       if (!barrier && role !== 'garden_wall' && role !== 'retaining_wall') continue;
-      if (sloped) slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground, taken);
-      else levelPieces(lengths, a, b, count, role, heightM, barrier, ground, taken);
+      // The barrier of a carriageway stands on its road, on a bridge too; only the walls of the land are tested against the water.
+      const drowned = barrier ? undefined : sunk;
+      if (sloped) slopedRuns(lengths, a, b, length, count, role, heightM, barrier, ground, taken, drowned);
+      else levelPieces(lengths, a, b, count, role, heightM, barrier, ground, taken, drowned);
     }
   }
   if (lengths.length) {

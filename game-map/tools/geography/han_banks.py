@@ -2,11 +2,12 @@
 # /// script
 # dependencies = ["numpy", "shapely==2.2.0", "pyproj==3.8.0", "pyshp==3.1.11", "osmium==4.4.0"]
 # ///
-"""한강 물 면에서 둔치와 섬을 빼고, 물 때문에 잘려 나간 길과 녹지를 되살린다. 정본: design/TERRAIN-DATA-CANON.md#한강-물가
+"""강둑 안쪽 전체를 담은 하천 윤곽에서 둔치와 섬을 빼고, 물 때문에 잘려 나간 길과 녹지를 되살린다. 정본: design/TERRAIN-DATA-CANON.md#한강-물가, #안양천-물가
 
-  uv run game-map/tools/geography/han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> [--only -17_4,-16_4] [--list 목록.json] [--dry]
+  uv run game-map/tools/geography/han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> [--river streams/water/366] [--only -17_4,-16_4] [--list 목록.json] [--dry]
 
 서울시 하천 윤곽(streams/water/434)은 강둑 안쪽 전체라 한강공원과 섬까지 물이다. OSM의 물 면 밖이고 위성 칸도 절반 넘게 물이 아닌 덩어리를 뺀다. 새 물가는 OSM의 선이다.
+`--river`를 주면 그 하천 면(15165046)을 같은 방식으로 고친다. 한강이 아닌 하천은 수치지도 실폭 물(N3A_E0032111)도 물로 읽고, 강에서 떨어진 물은 못으로 나누지 않고 그 하천 면에 둔다. 안양천은 streams/water/366이다.
 원래 있던 항목은 바꾸지 않는다. 물 면만 고치고, 드러난 땅에 드는 길·자전거길·노면·녹지를 새 항목으로 더한다. --only는 그 조각만 쓰고, --dry는 세기만 한다."""
 import argparse
 from collections import Counter
@@ -173,7 +174,8 @@ writeFileSync(root + 'index.json', JSON.stringify(index));"""
 class Tile:
     """드러난 땅에 더할 항목을 조각의 좌표로 만든다."""
 
-    def __init__(self, tiles, identity, land, wet):
+    def __init__(self, tiles, identity, land, wet, mark=""):
+        self.mark = mark  # 한강이 아닌 하천의 항목은 id가 한강의 것과 겹치지 않게 적는다
         self.middle, self.box = tiles.middle(identity), tiles.box(identity)
         self.land = land.buffer(JOIN).intersection(self.box).difference(wet)
         prepare(self.land)
@@ -189,19 +191,21 @@ class Tile:
         half = self.box.bounds[2] - self.middle[0]
         for number, part in enumerate(p for p in polygon_parts(self.local(shown), box(-half, -half, half, half), tolerance) if p.area >= least):
             point = part.representative_point()
-            yield {"id": f"{identity}~bank:{number}", **{key: value for key, value in fields.items() if key != "role"},
+            yield {"id": f"{identity}~bank:{self.mark}{number}", **{key: value for key, value in fields.items() if key != "role"},
                    "ring": coordinates(part.exterior.coords), "holes": [coordinates(hole.coords) for hole in part.interiors],
                    "point": [round(point.x, 2), round(point.y, 2)], "role": fields["role"]}
 
 
 def main():
     ask = argparse.ArgumentParser()
-    ask.add_argument("pbf"), ask.add_argument("ngii"), ask.add_argument("--only"), ask.add_argument("--list"), ask.add_argument("--dry", action="store_true")
+    ask.add_argument("pbf"), ask.add_argument("ngii"), ask.add_argument("--only"), ask.add_argument("--river", default=RIVER), ask.add_argument("--list"), ask.add_argument("--dry", action="store_true")
     ask = ask.parse_args()
+    target, han = ask.river, ask.river == RIVER
+    mark = "" if han else target.rsplit("/", 1)[-1] + "-"
     tiles, surfaces, rivers, cells = Tiles(), {}, {}, []
     for identity in tiles.index["tiles"]:
         surface = tiles.read(identity, "surface")
-        rows = [(row, outline(row, tiles.middle(identity))) for row in surface["data"]["water"] if row.get("sourceId") == RIVER]
+        rows = [(row, outline(row, tiles.middle(identity))) for row in surface["data"]["water"] if row.get("sourceId") == target]
         if rows:
             surfaces[identity], rivers[identity] = surface, rows
             found = wet_cells(tiles, identity)
@@ -213,8 +217,12 @@ def main():
     near = unary_union([tiles.box(identity) for identity in rivers])
     water_rows, green, ways = osm_shapes(ask.pbf, near)
     water = unary_union([geometry for _, geometry, _, _ in water_rows])
+    if not han:
+        water = unary_union([water, *[geometry for _, geometry in shapefile_rows(ask.ngii, "N3A_E0032111", near)]])
     found, kept = banks(river, water, cells)
     wet, ponds, land = split_river(river, unary_union([part for part, _ in found]), water)
+    if not han:
+        wet, ponds = unary_union([wet, *ponds]), []
     print(f"윤곽 {river.area / 1e4:.1f}ha, 드러낸 땅 {len(found)}덩어리 {land.area / 1e4:.1f}ha, 강에서 떨어진 못 {len(ponds)}곳 {sum(p.area for p in ponds) / 1e4:.1f}ha, 위성이 물로 보아 둔 덩어리 {len(kept)}곳 {sum(p.area for p, _ in kept) / 1e4:.1f}ha")
     if ask.list:
         back = Transformer.from_crs(5186, 4326, always_xy=True)
@@ -230,7 +238,7 @@ def main():
     for identity, rows in rivers.items():
         if ask.only and identity not in ask.only.split(",") or not land.intersects(tiles.box(identity)) or land.intersection(tiles.box(identity)).area < 1:
             continue
-        tile, surface = Tile(tiles, identity, land, wet), surfaces[identity]
+        tile, surface = Tile(tiles, identity, land, wet, mark), surfaces[identity]
         mobility, street = tiles.read(identity, "mobility"), tiles.read(identity, "street")
         # 물 면
         fresh = []
@@ -244,12 +252,12 @@ def main():
                 point = part.representative_point()
                 fresh.append({**{key: value for key, value in row.items() if key not in ("flows", "weirs")}, "ring": coordinates(part.exterior.coords), "holes": [coordinates(hole.coords) for hole in part.interiors],
                               "point": [round(point.x, 2), round(point.y, 2)], **extra})
-        fresh = [{**row, "id": f"{RIVER}:0~{number}"} for number, row in enumerate(fresh)] if len(fresh) > 1 else [{**row, "id": f"{RIVER}:0"} for row in fresh]
+        fresh = [{**row, "id": f"{target}:0~{number}"} for number, row in enumerate(fresh)] if len(fresh) > 1 else [{**row, "id": f"{target}:0"} for row in fresh]
         list_ = surface["data"]["water"]
-        at = next(number for number, row in enumerate(list_) if row.get("sourceId") == RIVER)
-        others = [row for row in list_ if row.get("sourceId") != RIVER]
+        at = next(number for number, row in enumerate(list_) if row.get("sourceId") == target)
+        others = [row for row in list_ if row.get("sourceId") != target]
         for number, pond in enumerate(ponds):
-            for item in Tile(tiles, identity, pond, Polygon()).items(f"streams/osm-pond-{number}", pond, .1, 20, source="streams", sourceId=f"streams/osm-pond-{number}", name=None, role="stream"):
+            for item in Tile(tiles, identity, pond, Polygon(), mark).items(f"streams/osm-pond-{number}", pond, .1, 20, source="streams", sourceId=f"streams/osm-pond-{number}", name=None, role="stream"):
                 others.append(item)
                 total["못"] += 1
         surface["data"]["water"] = others[:at] + fresh + others[at:]

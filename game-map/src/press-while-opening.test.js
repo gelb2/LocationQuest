@@ -10,8 +10,9 @@ const settle = async () => { for (let i = 0; i < 8; i++) await later(); };
 const operation = { origin: { at: [0, 0] }, seed: 7 };
 
 /** `apart` 는 한 번에 한 모드만 들고 있는 휴대폰 크기, 아니면 데스크톱 크기다. `battle` 은 전투 주소로 연 페이지다. */
-function page(t, { apart, battle = false, slow = false, dim = false } = {}) {
-  const calls = [], gates = [], old = { document: globalThis.document, location: globalThis.location, history: globalThis.history, addEventListener: globalThis.addEventListener };
+function page(t, { apart, battle = false, slow = false, dim = false, still = false } = {}) {
+  // `still` 이면 조각이 설 때까지 덮은 막을 `waiting` 의 `done()` 까지 걷지 않는다.
+  const calls = [], gates = [], waiting = [], old = { document: globalThis.document, location: globalThis.location, history: globalThis.history, addEventListener: globalThis.addEventListener };
   const box = () => { const names = new Set(), one = new EventTarget(); return Object.assign(one, { classList: { add: name => names.add(name), remove: name => names.delete(name), contains: name => names.has(name) }, remove() { host.list = host.list.filter(item => item !== one); } }); };
   const host = { list: [], dataset: {}, get firstElementChild() { return this.list[0]; }, append(one) { this.list.push(one); }, replaceChildren(...all) { this.list = all; }, querySelector() { return this.list.find(one => one.classList.contains('mode-staged')); } };
   globalThis.document = { hidden: false, createElement: box, querySelector: () => null };
@@ -24,7 +25,7 @@ function page(t, { apart, battle = false, slow = false, dim = false } = {}) {
   let modes;
   const map = mapOpening({ host, onBoot: none, places: { upcoming: Promise.resolve({}), configuration: new URLSearchParams(), inCity: () => false },
     files: { load: async () => ({ tiles: {}, regions: { jongno: [200000, 550000] }, grid: { west: 199520, north: 550480, size: 960 } }), places: async () => scene('3D'), scene: async () => scene('2D'), ring: async () => undefined, dropScene: none, dropRing: none },
-    page: { settled: undefined, leaving: none, refuses2d: () => false, wantsTiles: () => true, needsTiles: () => undefined, starting: next => calls.push(next + ' 여는 중'), forget: none, restored: none, goal: none, region: () => 'jongno', modules: async () => ({}), prepare: none, placed: none, sun: none, whole: async () => {}, uncover: none, opened: none, handOver: none,
+    page: { settled: undefined, leaving: none, refuses2d: () => false, wantsTiles: () => true, needsTiles: () => undefined, starting: next => calls.push(next + ' 여는 중'), forget: none, restored: none, coming: none, whole: (scene, signal) => new Promise(done => { waiting.push({ scene, signal, done }); if (!still) done(); }), uncover: none, goal: none, region: () => 'jongno', modules: async () => ({}), prepare: none, placed: none, sun: none, opened: none, handOver: none,
       shown: (candidate, { next }) => calls.push(next + ' 보임'), returned: none, failed: (next, failure) => calls.push('실패 화면'), ended: () => modes.visits.resume(),
       // 지도 열기를 일부러 늦춘다. 문을 열어야 다음으로 간다.
       make: async (module, mount, { next }) => { await new Promise((open, fail) => gates.push({ next, open, fail })); return { name: next, tiled: next === '3d', view: none, light: none, looking: () => [0, 0], suspend: none, snapshot: none, destroy: none,
@@ -38,7 +39,7 @@ function page(t, { apart, battle = false, slow = false, dim = false } = {}) {
   const field = { guard: {}, broken: false, broke() { this.broken = true; calls.push('전투 준비 실패'); }, over: none, drop: none, raise: async (mode, { operation }) => { raised.push(operation); if (slow) await new Promise((done, fail) => { raise = error => error ? fail(error) : done(); }); } };
   const button = { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } };
   modes = modeChanger({ battle, map, plan, field, fade: async (shot, night, mix, swap) => { for (const step of swap()) void step; if (dim) await new Promise(done => { fading = done; }); }, apart, day: {}, host, cover, button, address: () => '?', page: { leaving: none, prefetch: none, say: text => calls.push(text), stopped: (text, again) => { calls.push(text); retry = again; }, controls: none, aside: none, fold: none } });
-  return { calls, covers, map, modes, raised, host, raise: error => raise(error), fading: () => fading(), retry: () => retry(), depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
+  return { calls, waiting, covers, map, modes, raised, host, raise: error => raise(error), fading: () => fading(), retry: () => retry(), depart: () => depart(operation), async gate(next) { await settle(); return gates.findLast(gate => gate.next === next); } };
 }
 
 for (const [size, apart] of [['휴대폰 크기', true], ['데스크톱 크기', false]]) {
@@ -199,4 +200,63 @@ test('여는 중인 지도를 다시 고르면 새로 열지 않고 그 지도�
   opening.open(); await again;
   assert.equal(map.renderer.name, '3d');
   assert.equal(calls.filter(call => call === '3d 여는 중').length, 1);
+});
+
+test('구를 옮기면 그 자리의 조각이 설 때까지 덮고, 그 사이 다른 구나 2D를 고르면 앞의 기다림을 그만둔다', async t => {
+  const { map, waiting, gate } = page(t, { still: true }), moved = [];
+  map.choose('3d');
+  (await gate('3d')).open(); await settle();
+  waiting.pop().done(); await settle();
+  assert.equal(map.loading, null);
+  map.renderer.moveTo = (places, at) => moved.push(at);
+  const there = { places: { landmarks: [] } };
+  map.moveTo(there, [10, 20]); await settle();
+  assert.equal(map.loading, '3d');
+  map.moveTo(there, [30, 40]); await settle();
+  assert.deepEqual([moved, waiting.map(({ signal }) => signal.aborted)], [[[10, 20], [30, 40]], [true, false]]);
+  waiting[0].done(); await settle();
+  assert.equal(map.loading, '3d', '그만둔 앞의 기다림이 뒤의 막을 걷지 않는다');
+  waiting[1].done(); await settle();
+  assert.equal(map.loading, null);
+  map.moveTo(there, [50, 60]); await settle();
+  map.choose('2d'); await settle();
+  assert.equal(waiting[2].signal.aborted, true);
+  waiting[2].done();
+  (await gate('2d')).open(); await settle();
+  assert.deepEqual([map.mode, map.loading], ['2d', null]);
+});
+
+test('구를 옮기는 중에 투입하면 그 자리의 조각이 선 뒤에 전투로 간다', async t => {
+  const { map, modes, waiting, raised, depart, gate } = page(t, { still: true });
+  map.choose('3d');
+  (await gate('3d')).open(); await settle();
+  waiting.pop().done(); await settle();
+  map.renderer.moveTo = none;
+  map.moveTo({ places: { landmarks: [] } }, [10, 20]);
+  modes.press(true); await settle();
+  depart(); await settle();
+  assert.deepEqual(raised, []);
+  waiting.pop().done(); await settle();
+  assert.equal(raised.length, 1);
+});
+
+test('2D에서 돌아와 조각을 기다리는 사이 다른 구를 고르면 두 기다림이 새 구에서 함께 끝난다', async () => {
+  const { standTurn } = await import('./mapped/opening/stand-turn.js'), life = new AbortController(), waits = [], ended = [];
+  let loading = null;
+  const turn = standTurn({ at: () => ({ renderer: {}, controller: life }), loading: () => loading, load: mode => { loading = mode; }, ended: () => ended.push(turn.moving),
+    whole: (_, signal) => new Promise(done => waits.push({ signal, done })) });
+  const back = turn.wait(), move = turn.move();
+  assert.deepEqual([waits.map(({ signal }) => signal.aborted), turn.moving], [[true, false], false]);
+  waits[0].done(); await settle();
+  assert.equal(loading, '3d');
+  waits[1].done();
+  assert.equal(await back, true); await move;
+  assert.deepEqual([loading, ended], [null, [false]]);
+  // 다 열린 지도에서 옮기는 동안은 코스가 다음 장소를 받는다. 지도를 새로 열면 기다리던 쪽은 모두 그만둔다.
+  const first = turn.move(), second = turn.move();
+  assert.equal(turn.moving, true);
+  turn.stop();
+  waits[2].done(); waits[3].done();
+  await Promise.all([first, second]);
+  assert.deepEqual([turn.moving, ended.length], [false, 1]);
 });

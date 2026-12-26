@@ -1,8 +1,8 @@
 import { applyNamsanHeights } from './namsan-heights.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { drain } from './steps.js';
-import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
-import { paletteOf, skinOf } from './factory/exterior.js';
+import { districtPalette, hashId } from '../mapped/spatial.js';
+import { paletteOf, wallOf } from './factory/exterior.js';
 import { kindById } from './factory/window-geometry.js';
 import { drawRoof, riseOf } from './factory/roof-shapes.js';
 import { finishes } from './factory/exterior.js';
@@ -16,7 +16,8 @@ import { Color } from 'three';
 const _tmpRoof = new Color();
 const concreteAverage = new Color('#8b826e');
 const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
-const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
+const tileTones = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'];
+const tileColors = tileTones.map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
 import { baseTop, buriedGlass, groundGlass } from './factory/base-course.js';
 import { beamDepth } from './factory/pilotis.js';
@@ -77,6 +78,17 @@ export function facingOut(item) {
   return ring === item.ring && holes.every((hole, i) => hole === item.holes[i]) ? item : { ...item, ring, holes };
 }
 
+/** 지붕 기와의 번호. */
+const tileOf = (item, home, tone) => home ? tone % 4 < 2 ? 5 : 3 + tone % 2 : hashId(item.id) % 3;
+
+/** `buildingSteps` 가 이 건물의 지붕에 칠하는 색. 먼 건물 상자가 같은 색을 쓴다. */
+export function roofTone(item) {
+  const home = lowHome(item), tone = hashId('roof' + item.id), shape = item.settings?.roof?.shape, bare = home && !item.settings?.facade;
+  if (shape && shape !== 'flat') return item.settings.roof.color ?? '#8b8e88';
+  if (!shape && ((!item.vworldTop || item.roof === 'pitched') && gable(item) || tiledRoof(item))) return tileTones[tileOf(item, home, tone)];
+  return bare ? flatColors[tone % 4] : paletteOf(item).roof;
+}
+
 export const assembleBuildings = (...args) => drain(buildingSteps(...args));
 
 /** The walls and roofs of `buildings`, one building a step. With `ground`, a wall whose windows a slope would cut is closed by the base course. */
@@ -89,7 +101,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     ownership.id = item.id;
     if (replaced?.has(item.id)) continue;
     // 설정이 있는 건물은 마감 배열 재질(12번부터), 없으면 지금 팔레트 12종이다.
-    const skin = facades.length > districtPalette.length ? skinOf(item) : undefined, palette = skin ? paletteOf(item) : districtPalette[buildingStyle(item)], style = skin ? districtPalette.length + skin.window : buildingStyle(item);
+    const { skin, style } = wallOf(item, facades), palette = skin ? paletteOf(item) : districtPalette[style];
     const home = lowHome(item), tone = hashId('roof' + item.id);
     // Match the model top to A16. Keep the roof type of each corrected footprint.
     const ridge = roofTile && (!item.vworldTop || item.roof === 'pitched') && gable(item);
@@ -97,7 +109,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     const rise = item.vworldTop ? Math.min(ridge?.rise ?? tiled?.[0]?.rise ?? 0, item.heightM * .14) : 0;
     const shell = rise ? { ...item, heightM: item.heightM - rise } : item, plan = facingOut(item);
     const roofY = shell.baseY + shell.heightM;
-    const tile = home ? tileColors[tone % 4 < 2 ? 5 : 3 + tone % 2] : tileColors[hashId(item.id) % 3];
+    const tile = tileColors[tileOf(item, home, tone)];
     const settingsRoof = item.settings?.roof?.shape;
     if (settingsRoof && roofTile) {
       // 설정이 정한 지붕 열 종류(설계 1.6): flat이면 지금 평지붕, 나머지는 factory/roof-shapes.js가 그린다.

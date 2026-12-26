@@ -27,7 +27,7 @@ User instruction (2026-12-07): "Sign up - nickname / password / re-enter passwor
 | Attempt limit | The server allows 10 checks per nickname in 5 minutes. It counts each attempt before comparing credentials. Operator account limits are in [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account). |
 | Request limits | The [Request Limits](#request-limits) table below lists the limits. Requests that exceed a limit receive `429 TOO_MANY_REQUESTS`. The server stores only network addresses hashed with a server key. Retention cleanup deletes expired entries after a photo submission, mission acceptance, operator sign-in, or AI app connection, at most once per hour. IPv6 requests are counted by the first 64 bits. [Limits](../src/shared/server/request-limit.ts) · [Limits for the Same Network](INFRASTRUCTURE-MIGRATION-CANON.en.md#limits-for-a-shared-network) |
 | Delete account | Deletes the nickname, login data, photos, and distance records, and removes the account from the rankings. The server rejects deletion if the account has operator privileges. [Stored Data](PRIVACY-CANON.en.md#stored-data) |
-| Super admins and operators | Super admins and operators use separate operator accounts with usernames such as `admin`. They sign in with a username and password at `/admin/login` on the admin site. If an account has no password, the password entered on the first login becomes that account's password. Participant accounts cannot receive operator roles. [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account) |
+| Super admins and operators | Super admins and operators use separate operator accounts with usernames such as `admin`. They sign in with a username and password at `/admin/login` on the admin site. An account without a password cannot sign in; its first password is set only by the DB owner's password command. Participant accounts cannot receive operator roles. [Super Admin Accounts](OPERATOR-SECURITY-CANON.en.md#super-admin-account) |
 
 Before paying out cash prizes, define the payout terms for cases where one person receives prizes through multiple anonymous accounts.
 
@@ -125,7 +125,82 @@ There is one map, and exploration mode and game mode each add their own parts on
 - **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.
 - **Remaining dependencies.** No dependency crosses a mode. `npm run check:fsd` blocks new ones.
 
-While the building editor (`editor=1`) redraws a building, the old tile stays standing. The new tile is built and uploaded in full off screen, then replaces the old one in a single frame. Of the changes that arrive during a build, only the last is built next. The new tile is built on a spare slot kept apart from the map's 16 slots (11 on touch devices) and trades slots with the old tile when it goes up. The spare slot is created on the first change in the editor and does not exist during play. If a tile cannot be drawn, the map sends the editor an empty result and the admin screen says the building could not be drawn. Looking up a building by name or place lives in `world-real/tile-lookup.js`.
+#### Where the Map Code Lives
+
+The map screen and the connected map are split into one file per task. Use the tables below to find the file to change. `Old name` is the function name from when everything was in `map.js` and `tile-world.js` (commit `ec1b98007`). When merging a branch that changed those two files, move each change to the file in the same row.
+
+**Map screen.** [`world-real/map.js`](../game-map/src/world-real/map.js) keeps only the assembly, `prepare`, `snapshot`, and `listBuildings`.
+
+| Task | Old name | File now | Name now |
+| --- | --- | --- | --- |
+| Whether to draw the next picture or rest | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil` (delaying the flight clock is `wait` in `flight.js`) |
+| One pass per screen refresh | `frame`, building in spare time | `world-real/map/frames.js` | `frame`, `spareTime` |
+| One picture on the ground, screen size | `draw`, `resize`, `applySize` | `world-real/map/picture.js` | `draw`, `resize` |
+| Time of day and light | `named`, `easedReach`, `flow`, `relight`, `balanced`, `light` | `world-real/map/light.js` | `named`, `easedReach`, `flow`, `relight`, `set`, `move` |
+| One picture of the flight and descent, landing place | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
+| Preparing tiles during the flight | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
+| Preparing the opening flight, landing, and taking off again | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare` (its body is `load`), `leave`, `enter` |
+| First picture | `firstFrame`, `gatherLights` | `world-real/map/first-picture.js` | `firstPicture`, `gatherLights` |
+| Chosen place and its close view | `shifted`, `shot`, `modelAt`, `posts`, `walls`, `showAll` | `world-real/map/places.js` | `shot`, `leave` (formerly `showAll`) |
+| Pins, markers, and the walking route | `raised`, pin creation | `world-real/map/marks.js` | `raised`, `setPins`, `rest` |
+| Moving the camera to places and neighbourhoods | `focus`, `reset`, `moveTo`, `restore`, `route`, `detailView` | `world-real/map/view.js` | Same names |
+| Billboards | `openAds` | `world-real/map/billboards.js` | `open` |
+| Building editor, measuring tools | `pick`, `draft`, `look`, `measured`, `labelSample` | `world-real/map/editor.js`, `bench.js`, `sample.js` | `buildingEditor`, `measuringHooks`, `measuredView` |
+
+**Battle on the map.** The battle code that used to be in the map screen is in `battle/on-map/`.
+
+| Task | Old name | File now | Name now |
+| --- | --- | --- | --- |
+| Turning battle on and off, new sorties, start preview | `setBattle`, `beginBattle`, `resortie`, `startPreview`, `mix`, `abortSortie` | `battle/on-map/index.js` | `setBattle`, `beginBattle`, `resortie`, `previewOperation`, `mix`, `abortSortie` |
+| The battle that was made and the one now on | `battle`, `prepared`, `makeBattle` | `battle/on-map/session.js` | `now`, `prepared`, `make` |
+| Preparing up to the moment of deployment | `prepareBattle`, `stageBattle` | `battle/on-map/stage.js` | `prepare`, `to` |
+| Making the battle and drawing its first picture in advance | `warmBattle`, `warmBehindCover`, `warmStaged` | `battle/on-map/warm.js` | `load` (its body is `build`), `behindCover`, `staged` |
+| Battle loaded together with the opening screen | the battle part of `prepareFlightEntry` | `battle/on-map/entry.js` | `battleRider` |
+| Returning from battle to exploration | `returnView`, `stageExplore` | `battle/on-map/leave.js` | `view`, `stage` |
+| Armory | `openArmory` | `battle/on-map/armory.js` | `open` |
+| Where the tank is set down | `battleSite`, `previewPoint` | `battle/on-map/spots.js` | `site`, `point` |
+| Unit models | `prepareBattleModels` | `battle/on-map/models.js` | `unitModels` |
+
+**Connected map.** [`world-real/tile-world.js`](../game-map/src/world-real/tile-world.js) still opens and closes tiles (`open`, `close`, `stream`), fetches them (`loadEarly`, `requestTile`), builds them (`prepare`, `nextTask`, `grow`), attaches them (`arrive`, `join`), and flies (`fly`, `warmFlight`, `reserveFlightView`). The files in the table do the rest.
+
+| Task | Old name | File now | Name now |
+| --- | --- | --- | --- |
+| Position and view of the eye | `inView`, `closeEnough`, `pieceNear`, `watch` | `world-real/tile-sight.js` | `tileSight` |
+| Hiding and showing groups | `shownParts` | `world-real/tile-shown.js` | `shownParts` |
+| Compiling shaders while running | `weaveQueue` | `world-real/tile-weave.js` | `weaveQueue` |
+| Fine ground plans | the bodies of `coarse`, `refine`, `refineNext`, `prepareBattlePlans` | `world-real/tile-fine.js` | `finePlans` |
+| Drawing once to prepare shaders | `rehearse`, `shaderKind`, `warmMeshes`, `compileTileScene`, `flightDrawables` | `world-real/tile-warm.js` | `warm`, `battle`, `rehearse` of `tileWarmth`; the others keep their names |
+| Trying out a building in the editor | `redraw`, `dropGhost`, `onDrawn` | `world-real/tile-drafts.js` | `tileDrafts` |
+| Finding a building by name or position | `buildingIn`, `buildings`, `tileOf`, `buildingAt`, `buildingPoint` | `world-real/tile-lookup.js` | `buildingLookup` |
+| Fitting bridge, road, and building records to the data | the first part of `prepare` | `world-real/tile-records.js` | `tileRecordSteps` |
+| Fetching and building parts models | the `wanted` part of `prepare` | `world-real/tile-part-models.js` | `loadPartModels` |
+| Walls, roofs, foundations, and civic buildings | third of `far` in `prepare`, `shellMesh` | `world-real/tile-buildings.js` | `tileBuildingSteps` |
+| Buildings with their own models, such as hanok, terminals, and Namsan Tower | sixth of `far` in `prepare` | `world-real/tile-own-models.js` | `tileOwnModelSteps` |
+| Water and its banks | ninth of `far` in `prepare` | `world-real/tile-water.js` | `tileWaterSteps` |
+| Trees | tenth of `far` in `prepare` | `world-real/tile-woods.js` | `tileWoodSteps` |
+| Signs and objects of bus stops, public buildings, and parks | first of `near` in `prepare` | `world-real/tile-signs.js` | `tileSignSteps` |
+| Cars, people, and nearby grass | last two of `near` in `prepare` | `world-real/tile-lively.js` | `tileTrafficSteps`, `tileCrowdSteps` |
+| Building trims, shops, and street objects, built square by square | `pieceTasks` | `world-real/tile-pieces.js` | `tilePieces` |
+
+While the building editor (`editor=1`) redraws a building, the old tile stays in place. The new tile is built and uploaded off screen, then replaces the old one within a single frame. If more changes arrive during the build, only the last one is built next. The new tile is built in a spare slot, separate from the map's 16 slots (11 on touch devices), and trades slots with the old tile when it goes up. The spare slot is made at the first change in the editor and does not exist during play. If the tile cannot be drawn, the map sends the editor an empty result and the admin page says "지도에 그리지 못했습니다" (could not draw it on the map).
+
+#### Battle Probe
+
+Cheats read the inside of the battle through [`battle/probe.js`](../game-map/src/battle/probe.js). The battle does not call this file, so a build without cheats does not contain it. Checks that knock down buildings, place enemies, or count the scene and renderer need the objects themselves. They use `window.__battle`, which exists only on debug addresses.
+
+| Function | Returns |
+| --- | --- |
+| `catalog()` | Names of weapons, secondary weapons, mounts, designated strikes, and events |
+| `state()` | Battle clock, wave number, count of collapsed buildings, tank position, secondary and main guns, pod gauge, designated strikes, escort tanks, living enemies, and how often each sound has played |
+| `watch(name, function)` | Calls the function on every `shot`, `hit`, `damage`, `kill`, `collapse`, or `tick`. Call the returned function to stop listening |
+| `close()` | Puts the game's functions back as they were |
+
+- `state()` returns copies. It never hands over battle objects, so changing the result does not change the battle.
+- `state()` makes new lists on every call. Use `watch` for values needed every frame.
+- An event is sent after the game's function has finished. The next event reuses the event object, so read it only during the call.
+- Damage and kills do not carry a weapon name. The probe takes it from the hit just before and clears it at the end of the step.
+
+[Test](../game-map/src/battle-probe.test.js)
 
 ## File Structure
 

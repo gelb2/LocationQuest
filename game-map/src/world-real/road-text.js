@@ -5,14 +5,12 @@ import { paper } from './picture-size.js';
 import { paintLift } from './roads.js';
 
 // Words painted in the lanes (Seoul's 노면 문자, A054): a word is one line across its lane, read left to right by the drivers coming up
-// to it, each letter drawn 2.6 m long along the road for the low angle they see it at. Stacked records (일요일 / 10:00~ / 22:00) put
-// the first line farthest from the drivers, as the city's records lie.
-const along = 2.6;
+// to it, each letter drawn up to 2.6 m long along the road for the low angle they see it at. Stacked records (일요일 / 10:00~ / 22:00)
+// put the first line farthest from the drivers, as the city's records lie. Where each word goes is worked out in mapped/road-words.js.
 
 /** The tile's painted words: one mesh of a quad per letter, on the cells it borrows from the map's one sheet of letters. */
-export function* roadTexts(group, { mobility }, ground, words) {
-  const marks = mobility.roads.flatMap(road => (road.markings ?? []).filter(mark => mark.type === 'text' && mark.text && mark.points?.length === 2));
-  if (!marks.length) return;
+export function* roadTexts(group, marks, ground, words) {
+  if (!marks?.length) return;
   yield;
   const letters = new Set(marks.flatMap(mark => [...mark.text]));
   const canvas = document.createElement('canvas');
@@ -29,12 +27,8 @@ export function* roadTexts(group, { mobility }, ground, words) {
   });
   canvas.width = canvas.height = 0;
   const positions = [], uvs = [], index = [];
-  for (const { text, points: [[ax, az], [bx, bz]] } of marks) {
-    const length = Math.hypot(bx - ax, bz - az), count = [...text].length;
-    if (length < .5) continue;
-    // The record's line runs the way the drivers go; its middle is the word's middle. A lane is about 3.2 m wide.
-    const fx = (bx - ax) / length, fz = (bz - az) / length, rx = -fz, rz = fx, step = Math.min(1.05, 3 / count), wide = step * .86;
-    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+  for (const { text, x: mx, z: mz, fx, fz, step, along } of marks) {
+    const count = [...text].length, rx = -fz, rz = fx, wide = step * .86;
     [...text].forEach((letter, at) => {
       if (!borrowed.uv.has(letter)) return;
       const [u0, v0, u1, v1] = borrowed.uv.get(letter), off = (at - (count - 1) / 2) * step, cx = mx + rx * off, cz = mz + rz * off;

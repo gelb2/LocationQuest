@@ -26,6 +26,7 @@ export function operationPlan({ city, base, files, guard }) {
     async ready(index, signal) {
       const made = await readyOperation(async life => (await import('../operation.js')).prepareOperation({ index, base, signal: life }), signal);
       prepared ??= made;
+      return made;
     },
     release() { prepared?.releasePanel?.(); },
     /** 화면을 닫으면 undefined 다. `map` 은 뒤에 보이는 지도, `center()` 는 처음 가운데에 둘 위도와 경도, `cancelled()` 는 뒤로 가기로 떠나는 중인지다. */
@@ -48,9 +49,10 @@ export function operationPlan({ city, base, files, guard }) {
         try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); }
       };
       const chosen = await openOperation({ index, city, base, prepared, cancelled, center: center(),
-        async preview(at) {
+        async preview(at, progress) {
           await map.standing();
-          if (open) map.renderer()?.mode?.previewOperation(at);
+          // 데스크톱의 2D 지도는 세워 둔 3D 지도에서 준비한다. 터치 기기의 2D 지도는 투입할 때 페이지를 새로 연다.
+          if (open) await map.stage()?.previewOperation(at, progress);
         },
         armory: at => arming = arm(at) }).finally(() => life.abort());
       // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.
@@ -63,6 +65,6 @@ export function operationPlan({ city, base, files, guard }) {
       return centerOf([127, 38], [x + grid.west - 200000, z + 600000 - grid.north]);
     },
     begin() { open = true; },
-    end(renderer) { renderer?.mode?.clearOperationPreview(); open = false; },
+    end(views) { for (const { renderer } of views) renderer?.mode?.clearOperationPreview(); open = false; },
   };
 }

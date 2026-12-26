@@ -24,7 +24,7 @@ export class Yard {
       const made = geo.clone(), m = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(...rot)), new T.Vector3(...scale ?? [1, 1, 1]));
       made.applyMatrix4(m);
       if (m.determinant() < 0) flip(made);
-      this.parts.push({ geo: made, mat, frame, thin, wheel, zone: zone ?? frame, cast, plate, smooth: geo.userData.smooth, is, loose });
+      this.parts.push({ geo: made, mat, frame, thin, wheel, zone: zone ?? frame, cast, plate, smooth: geo.userData.smooth, strips: geo.userData.strips, spans: geo.userData.spans, is, loose });
     }
     return this;
   }

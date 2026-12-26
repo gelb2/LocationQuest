@@ -135,6 +135,12 @@ export function skinOf(item) {
   return { window, skin: [layer, window + 16 * groundOf(item, ex) + 128 * (item.settings.trims?.balcony === true && apartment), bay, apartment], tint: [...hexBytes(ex.wall), byte(ex.wear)], trim: [...hexBytes(ex.frame), byte(ex.dirt)], exterior: ex };
 }
 
+/** 이 건물의 외벽을 그리는 재질의 번호와 마감 값. 마감 배열이 있는 지도에서 설정이 있으면 창 종류 자리(12번부터), 나머지는 팔레트 12종이다. 서 있는 벽과 잔해 벽이 함께 쓴다. */
+export function wallOf(item, facades) {
+  const skin = facades.length > districtPalette.length ? skinOf(item) : undefined;
+  return { skin, style: skin ? districtPalette.length + skin.window : buildingStyle(item) };
+}
+
 /** 외벽과 지붕 색을 지금 팔레트의 모양(facade, roof, trim, pattern, frame)으로: 처마·갓돌·창 부속이 같은 색을 읽게 한다. */
 export function paletteOf(item) {
   if (!item.settings?.facade) return districtPalette[buildingStyle(item)];

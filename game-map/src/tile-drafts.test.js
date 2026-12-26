@@ -12,7 +12,7 @@ function open({ builds = 9 } = {}) {
   stands().slot = slots[0];
   const drafts = tileDrafts({
     tiles, slots, newSlot: () => ({ name: '여벌', tile: null }), held: key => key === '집' ? stands() : undefined,
-    build(id, slot) { if (made >= builds) return false; const tile = { id, name: '새 조각 ' + ++made, state: 'fetching', backstage: [], slot, entries: drafts.of(id), use: { list: () => [{ key: '집', name: tile.name }] } }; did.push('짓기 ' + tile.name); slot.tile = tile; return tile; },
+    build(id, slot) { if (made >= builds) return false; const tile = { id, name: '새 조각 ' + ++made, state: 'fetching', backstage: [], slot, entries: drafts.of(id), drawnAs: () => [{ key: '집', name: tile.name }] }; did.push('짓기 ' + tile.name); slot.tile = tile; return tile; },
     ready: tile => tile.state === 'whole',
     close(tile) { did.push('걷음 ' + tile.name); drafts.left(tile); tile.slot.tile = null; if (stands() === tile) tiles.delete(tile.id); },
     shown(tile) { did.push('보임 ' + tile.name); },

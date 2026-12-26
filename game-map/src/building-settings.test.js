@@ -6,6 +6,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { applyBuildingSettings, buildingSettingsSteps, dedupeRing, partsHash, emptySettings, entranceIndex, hasCanopy, nameSigns, loadBuildingSettings, outlineRing, pointLike, publishedSettings, roofKind, withEdits } from './mapped/building-settings.js';
 import { makeBuildingUse } from './world-real/building-use.js';
 import { storeys } from './mapped/facade-grid.js';
+import { isBuildingKey } from '../../src/shared/buildings/contract.mjs';
 
 const house = () => ({ sourceId: 'gis_buildings/11140000000001', id: 'gis_buildings/11140000000001:0', point: [10, 20], ring: [[0, 0], [20, 0], [20, 40], [0, 40], [0, 0]], holes: [], floors: 3, heightM: 9, roof: 'pitched' });
 
@@ -212,7 +213,7 @@ test('지도 자료 옆에 싣는 설정 파일이 있으면 형식 1.6의 범�
     const file = JSON.parse(gunzipSync(readFileSync(new URL(`tiles/${id}-${hash}.json.gz`, folder))));
     assert.equal(file.tile, id);
     for (const [key, settings] of Object.entries(file.buildings)) {
-      assert.match(key, /^(gis_buildings\/\d{14}|osm\/(way|relation)\/\d+|ngii\/\w+)$/);
+      assert.ok(isBuildingKey(key), key);
       const { facts = {} } = settings;
       assert.ok(facts.floors === undefined || (facts.floors >= 1 && facts.floors <= 130));
       assert.ok(facts.heightM === undefined || (facts.heightM >= 2.2 && facts.heightM <= 560), key + ' ' + facts.heightM);

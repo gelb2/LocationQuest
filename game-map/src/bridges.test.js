@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as THREE from 'three';
 import { clearDecks, deckThickness, deckUndersides, drivingLines, openRails } from './mapped/bridge-details.js';
 import { bridgeGrade, withBridges } from './mapped/bridge-grade.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
-import { plainPiers } from './world-real/bridge-supports.js';
+import { plainPiers, supportSteps } from './world-real/bridge-supports.js';
 
 const box = (west, north, east, south) => [[west, north], [east, north], [east, south], [west, south], [west, north]];
 const deck = (sourceId, ring, more) => ({ id: `d-${sourceId}`, sourceId, role: 'official_deck_outline', ring, holes: [], widthM: 10, deckY: 20, ...more });
@@ -67,6 +68,20 @@ test('교각은 상판 안에 서고 차도와 보행로를 비킨다. 낮거나
   assert.deepEqual(plainPiers(deck('b', box(0, -2, 20, 2), { widthM: 4 }), () => 8, () => false), []);
   const slim = plainPiers(deck('c', box(0, -2, 80, 2), { widthM: 4 }), () => 8, () => false);
   assert.ok(slim.length && slim.every(row => row.length === 1 && row.slim));
+});
+
+test('옹벽은 길 옆에만 서고, 길이 없는 상판 밑에는 세로 판이 남지 않는다. 긴 상판은 여러 걸음에 나눠 짓는다', () => {
+  const build = roadSurfaces => {
+    const group = new THREE.Group(), own = { role: 'official_deck_outline', crossesWater: false, deckY: 6, endpoints: undefined };
+    const data = { manifest: { id: 'x', bounds: [0, -20, 300, 20], originWgs84: [127, 37.5] }, elevation: { waterY: 0 }, surface: { water: [] }, street: { roadSurfaces }, mobility: { roads: [], bikePaths: [], bridges: [deck('a', box(0, -6, 300, 6), { widthM: 12, ...own })] } };
+    let steps = 0;
+    for (const _ of supportSteps(group, data, () => 0, [], { bridge: new THREE.MeshBasicMaterial() })) steps++;
+    return { steps, panels: (group.getObjectByName('Bridge abutments')?.geometry.attributes.position.count ?? 0) / 6 };
+  };
+  const none = build([]), beside = build([{ ring: box(100, -20, 110, 0), holes: [] }]);
+  assert.equal(none.panels, 0);
+  assert.ok(beside.panels > 2 && beside.panels < 20, String(beside.panels));
+  assert.ok(none.steps > 8, String(none.steps));
 });
 
 test('다리로 이어지는 차도 앞의 난간만 열고, 밑을 지나는 길 위의 난간은 둔다', () => {

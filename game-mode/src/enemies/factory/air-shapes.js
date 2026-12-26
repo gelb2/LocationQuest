@@ -79,6 +79,12 @@ export function airfoil({ plan, thick, dihedral = 0, tip = .28, droop = 0, contr
   return { geometry, lines };
 }
 
+/** 유리의 양쪽 밑변에서 테가 끝나는 두 점: [오른쪽, 왼쪽]. 둘레의 비율로 따로 고르면 한쪽이 유리 중간에 걸리므로, 왼쪽 점의 거울 자리를 오른쪽으로 쓴다. */
+export function canopySills(row) {
+  const left = Math.round(.66 * row.length), [x, y] = row[left], miss = p => Math.hypot(p[0] + x, p[1] - y);
+  return [row.reduce((best, p, i) => miss(p) < miss(row[best]) ? i : best, 0), left];
+}
+
 export function canopyFrames(roof, tier) {
   if (tier || !roof.frames) return [];
   const rows=airSections(roof, 0), step=roof.axial ?? 2, n=rows[0].length;
@@ -86,12 +92,20 @@ export function canopyFrames(roof, tier) {
     const p=row[i], middle=row.reduce((sum,v)=>sum+v[1],0)/n;
     return [p[0]*1.019,middle+(p[1]-middle)*1.029+.004,p[2]];
   };
-  const window = [.34,.66].map(u=>Math.round(u*n));
+  const window = canopySills(rows[rows.length>>1]);
   const frame = window.map(i=>cable(rows.map(row=>outside(row,i)),roof.frameWidth??.021,6,2));
+  // 앞뒤로 달리는 살의 열린 끝을 막는다.
+  if (roof.frameFollow) for (const i of window) for (const [end,next] of [[0,1],[rows.length-1,rows.length-2]]) {
+    const p=outside(rows[end],i), q=outside(rows[next],i), far=Math.hypot(...p.map((v,k)=>v-q[k]));
+    frame.push(rod(p,p.map((v,k)=>v+(v-q[k])/far*.012),(roof.frameWidth??.021)*1.02,6));
+  }
   for (const i of roof.frames) {
     const row=rows[i*step];
     const rim=[...row.slice(window[1]),...row.slice(0,window[0]+1)];
-    frame.push(cable(rim.map(p=>outside(row,row.indexOf(p))),roof.frameWidth??.021,6,2));
+    let arch=rim.map(p=>outside(row,row.indexOf(p)));
+    // 긴 변은 가운데를 한 번 더 짚어 굽은 살이 유리에서 뜨지 않게 한다.
+    if (roof.frameFollow) arch=arch.flatMap((p,j)=>j&&Math.hypot(p[0]-arch[j-1][0],p[1]-arch[j-1][1])>roof.frameFollow?[between(arch[j-1],p,.5),p]:[p]);
+    frame.push(cable(arch,roof.frameWidth??.021,6,2));
   }
   return frame;
 }

@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFi
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { packWorkerMap } from '../scripts/pack-deploy.mjs'
-import { staticKeeping, stuckFiles } from './keep.mjs'
+import { besideWorker, staticKeeping, stuckFiles } from './keep.mjs'
 
 const root = new URL('..', import.meta.url).pathname, at = (...path) => join(root, ...path)
 const env = { ...process.env, LQ_HOST: 'cloudflare' }
@@ -16,11 +16,24 @@ const run = (command, args, options) => execFileSync(command, args, { cwd: root,
 const store = JSON.parse(readFileSync(at('map-store.json'), 'utf8')), storedCities = store.enabled ? store.cities : []
 run('npm', ['run', '-s', 'build:map'])
 run('npm', ['run', '-s', 'build:game-mode'])
+// 첫 로딩이 부르는 파일이 하나라도 없으면 여기서 멈춘다.
+run('npm', ['run', '-s', 'check:launch-files'])
 run('npx', ['opennextjs-cloudflare', 'build'])
 
 const assets = at('.open-next/assets')
-// The store's cities are read from the bucket. Vite built both forms of the local map.
-for (const city of storedCities) rmSync(join(assets, 'game-map/cities', city), { recursive: true, force: true })
+// The store's cities answer as files of the build, without the worker, except the single tile and building files: those go out inside one
+// bundle a tile (keep.mjs). The bucket has the single files too, for a page opened before this deployment.
+for (const city of storedCities) {
+  const folder = join(assets, 'game-map/cities', city)
+  // A tile left out of the bundles would be read from the bucket through the worker.
+  const { tiles } = JSON.parse(readFileSync(join(folder, 'tiles/index.json'), 'utf8')), bundles = JSON.parse(readFileSync(join(folder, 'tiles/bundles.json'), 'utf8')).tiles
+  const missing = Object.keys(tiles).filter(id => !bundles[id] || !statSync(join(folder, bundles[id]), { throwIfNoEntry: false }))
+  if (missing.length) throw new Error(`${city} 조각 ${missing.length}개의 묶음이 없습니다: ${missing.slice(0, 5).join(', ')}`)
+  for (const file of readdirSync(folder, { recursive: true, withFileTypes: true })) {
+    const path = join(file.parentPath, file.name)
+    if (file.isFile() && !besideWorker(path.slice(folder.length + 1))) rmSync(path)
+  }
+}
 const { files, plain, packed } = packWorkerMap(root)
 console.log(`광주 지도 자료 ${files}개 ${(plain / 1e6).toFixed(1)}MB를 ${(packed / 1e6).toFixed(1)}MB로 줄여 올린다`)
 

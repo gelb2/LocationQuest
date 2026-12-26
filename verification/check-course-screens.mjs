@@ -36,7 +36,8 @@ try {
   const page = await context.newPage(), asked = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', line => { if (line.type() === 'error' && !/Failed to load resource/u.test(line.text())) errors.push(line.text().slice(0, 300)); });
-  page.on('request', request => asked.push(new URL(request.url()).pathname));
+  // blob: 과 data: 주소는 네트워크로 나가지 않는다. WebKit 은 이것도 요청으로 알린다.
+  page.on('request', request => { const address = new URL(request.url()); if (!['blob:', 'data:'].includes(address.protocol)) asked.push(address.pathname); });
   // 1초마다 도는 타이머를 센다. 코스를 여는 동안 생긴 것은 코스가 끝나면 없어야 한다.
   await page.addInitScript(() => {
     const beats = window.__beats = new Map(), start = window.setInterval, stop = window.clearInterval;

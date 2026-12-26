@@ -88,7 +88,8 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   titles.show();
   /** 관광코스가 지도에 시키는 일. */
   const courses = chrome && city.id === 'seoul' ? mountCourses({ stage, host, closePlaces: () => chrome.open(false), map: {
-    ready: () => !map.busy() && Boolean(map.view().renderer?.tiled),
+    // 코스가 옮긴 자리의 조각을 기다리는 동안에도 다음 장소를 받는다.
+    ready: () => (!map.busy() || map.moving()) && Boolean(map.view().renderer?.tiled),
     point: (latitude, longitude) => map.frame().point(longitude, latitude),
     /** 구역의 장소를 내리고 코스의 장소를 세운다. 내 위치는 남긴다. */
     show(places, middle) {
@@ -97,7 +98,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       renderer.moveTo([...places, ...data.places.landmarks.filter(place => place.live)], middle);
     },
     route: line => map.view().renderer.route(line),
-    focus: place => map.view().renderer.focus(place),
+    focus(place) { map.view().renderer.focus(place); map.stand(); },
     height: (x, z) => map.view().renderer.height(x, z),
     /** 구역의 장소를 되돌린다. 카메라는 보던 자리에 둔다. */
     back() {

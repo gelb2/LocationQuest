@@ -126,14 +126,24 @@ const server = createServer((request, response) => {
 await new Promise(resolve => server.on('listening', resolve));
 const address = `http://127.0.0.1:${server.address().port}/game-map/index.html?view=3d&light=day&spot=${spot}&name=${encodeURIComponent(name)}`;
 
-// Keeps the map's frame callback so a frame can be drawn on demand, and the WebGL context to wait for the GPU.
+// While held, keeps every frame callback of the page in a queue. __frame runs one turn of it, as the browser would: the map is not the
+// only one that asks (the music player and the HUD do too), and until 2026-12-26 only the last asker was kept, so the map was not drawn.
 function instrument(delay) {
-  const ask = window.requestAnimationFrame.bind(window);
+  const ask = window.requestAnimationFrame.bind(window), drop = window.cancelAnimationFrame.bind(window);
+  let waiting = new Map(), ticket = 0;
   window.__ask = ask;
   window.requestAnimationFrame = callback => {
     const slowed = delay ? now => { const began = performance.now(); while (performance.now() - began < delay); callback(now); } : callback;
-    window.__frame = slowed;
-    return window.__hold ? 1 : ask(slowed);
+    if (!window.__hold) return ask(slowed);
+    waiting.set(--ticket, slowed);
+    return ticket;
+  };
+  window.cancelAnimationFrame = id => { if (!waiting.delete(id)) drop(id); };
+  window.__frame = now => {
+    const turn = waiting;
+    waiting = new Map();
+    for (const callback of turn.values()) callback(now);
+    return turn.size;
   };
   const context = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (kind, options) {
@@ -162,11 +172,20 @@ function measure({ kind, length, count, step, nudge }) {
   });
   // The loop is parked: its next request is kept and not scheduled. Frames are drawn here, each one waiting for the GPU,
   // and timed four at a time because WebKit's clock counts whole milliseconds.
-  const gl = window.__gl, pixel = new Uint8Array(4), times = [];
+  const gl = canvas.getContext('webgl2') ?? window.__gl, pixel = new Uint8Array(4), times = [];
+  // Counted only here, on the warming frames, so neither the intervals nor the timed frames carry the cost. It proves that the map is drawn.
+  const many = gl.getExtension('WEBGL_multi_draw'), counted = [];
+  let draws = 0;
+  const watch = (owner, kind) => { const own = owner[kind]; counted.push([owner, kind]); owner[kind] = (...args) => { draws++; return own.apply(owner, args); }; };
+  for (const kind of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) watch(gl, kind);
+  if (many) for (const kind of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) watch(many, kind);
   let now = performance.now();
   // Thirty frames of the same moment back to back first. Between frames that each wait for the GPU it idles, and macOS lowers its clock:
   // on 2026-12-06, with nothing else drawing, WebKit's ground frame took 14.3 ms without them and 6.3 ms with them, whatever the build.
-  for (let warm = 0; warm < 30; warm++) window.__frame(now);
+  for (let warm = 0; warm < 30; warm++) { move(); window.__frame(now); }
+  for (const [owner, kind] of counted) delete owner[kind];
+  draws = Math.round(draws / 30);
+  if (draws < 20) throw new Error(`붙잡은 장이 지도를 그리지 않았다: 한 장의 드로우콜 ${draws}번`);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
   for (let index = 0; index < count; index += 4) {
@@ -179,7 +198,7 @@ function measure({ kind, length, count, step, nudge }) {
     }
     times.push((performance.now() - began) / 4);
   }
-  return { frames: times, ...size() };
+  return { frames: times, draws, ...size() };
 }
 
 const at = (values, share) => {

@@ -140,7 +140,7 @@ fifteenmania의 커밋 87개(2026-12-17 15:23 ~ 12-19)를 하나씩 읽었다. �
 | 1 | 카메라 | 위에서 보는 화면은 처음 연 구역 크기에 묶여 0.75배까지만 멀어진다. 남산은 16:10 화면에서 가로 2,353m가 끝이다(종로 2,533m, 삼성 1,631m). 땅에서 보는 카메라는 목표에서 440m까지 | [`LQ:world-real/camera.js:33-36`](../game-map/src/world-real/camera.js#L33-L36) |
 | 2 | 자세한 타일 | 목표에서 820m 안만 만들고 16타일까지 둔다. 그리는 끝은 800~1,600m | [`LQ:world-real/tile-world.js:76-78`](../game-map/src/world-real/tile-world.js#L76-L78), [`82`](../game-map/src/world-real/tile-world.js#L82), [`937-941`](../game-map/src/world-real/tile-world.js#L937-L941) |
 | 3 | 먼 땅 | 목표를 따라다니는 7.2km 사각형(가장자리까지 3.6km). 자료 자체는 38.4km 사각형 전체 | [`LQ:world-real/far-ground.js:8`](../game-map/src/world-real/far-ground.js#L8) |
-| 4 | 먼 건물 상자 | 333,625동을 모두 받지만 목표에서 2,600m 안만 그린다. 남산 41,257동, 동대문 56,029동 | [`LQ:world-real/far-ground.js:10`](../game-map/src/world-real/far-ground.js#L10), [`217-244`](../game-map/src/world-real/far-ground.js#L217-L244) |
+| 4 | 먼 건물 상자 | 333,625동을 모두 받지만 목표에서 2,600m 안만 그린다. 남산 41,257동, 동대문 56,029동 | [`LQ:world-real/far-ground.js:10`](../game-map/src/world-real/far-ground.js#L10), [`far-boxes.js:42`](../game-map/src/world-real/far-boxes.js#L42) |
 | 5 | 땅에서 볼 때 | 먼 땅과 상자는 가까운 타일이 덜 만들어졌을 때만 나온다. 그 밖에는 20km까지 산줄기 고리만 그리고 건물은 없다 | [`LQ:world-real/tile-world.js:1077-1096`](../game-map/src/world-real/tile-world.js#L1077-L1096) |
 
 먼 건물 상자 자료(`boxes-*.bin`, 9바이트씩 3.0MB)는 동서 17.3km × 남북 15.5km에 걸친 18개 구 일부다. `boxReach`만 늘리면 남산에서 10km 안이 330,316동, 트라이앵글 약 330만 개가 된다. 한 동이 10트라이앵글이고 단계가 없기 때문이다. 게다가 240m 움직일 때마다 CPU가 건물마다 12개 실수(48바이트)를 다시 써 약 16MB를 올린다. LQM처럼 큰 건물만 고정 버퍼에 두고 나머지는 땅 그림에 칠한 다음 카메라 상한을 풀어야 한다.

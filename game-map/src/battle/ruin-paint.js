@@ -3,7 +3,7 @@
 import { Color } from 'three';
 import { bldDmgMat, exposedCoreMat, rubbleMat } from '../../../game-mode/src/world/buildings.js';
 import { facadeGrid } from '../mapped/facade-grid.js';
-import { buildingStyle, districtPalette } from '../mapped/spatial.js';
+import { paletteOf, styleOf } from '../world-real/factory/exterior.js';
 import { litTwin } from './merge.js';
 import { batches } from './scene.js';
 import * as THREE from './three.js';
@@ -18,11 +18,11 @@ export const pieceGeos = [1, 2, 3].map(bays => {
 });
 export const pieceGeo = width => pieceGeos[Math.min(2, Math.max(0, Math.round(width / 2.4) - 1))];
 
-const hues = new Map(districtPalette.map(({ facade }) => [facade, new Color(facade).toArray().map((value, i) => value * .45 + [.2, .187, .168][i] * .55)]));
-/** 잔조각에 칠할 벽 색(선형). */
+const wall = new Color(), dust = [.2, .187, .168];
+/** 잔조각에 칠할 벽 색(선형). 서 있는 벽의 색에 콘크리트 색을 섞는다. */
 export function hueOf(item) {
-  const paint = districtPalette[buildingStyle(item)].facade;
-  return hues.get(paint);
+  wall.set(paletteOf(item).facade);
+  return [wall.r, wall.g, wall.b].map((value, i) => value * .45 + dust[i] * .55);
 }
 
 const rubbleColors = new Map([rubbleMat, exposedCoreMat, bldDmgMat].map(mat => [mat, mat.color.clone()]));
@@ -38,8 +38,8 @@ export function ruinPaint(facades, cover) {
   cover?.prepare([trims, rubbleMat, exposedCoreMat, bldDmgMat, ...shards.values()]);
   return {
     trims, shards: [...shards.values()],
-    /** 그 건물의 외벽과 같은 값을 가진 파편 재질. */
-    shardOf: item => shards.get(facades[buildingStyle(item)]),
+    /** 파편 재질. 인스턴스로 그려 마감 값을 싣지 않으므로, 팔레트 12종 가운데 그 건물의 벽 색과 무늬에 가장 가까운 것을 쓴다. */
+    shardOf: item => shards.get(facades[styleOf(item)]),
     /** 이 지도의 외벽을 비추는 재질과 그 묶음은 전투와 함께 놓는다. */
     release() { for (const mat of [...shards.values(), trims]) { batches.releaseMaterial(mat); mat.dispose(); } },
   };

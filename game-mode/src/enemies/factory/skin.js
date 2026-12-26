@@ -7,15 +7,36 @@ const views = {
 };
 const viewOf = (x, y, z) => { const a = abs(x), b = abs(y) * 1.02, c = abs(z); return b >= a && b >= c ? 'top' : a >= c ? x > 0 ? 'right' : 'left' : z > 0 ? 'front' : 'rear'; };
 export const painted = part => part.mat === 'paint';
+/** 삼각형마다 어느 판에서 본 그림을 입힐지 정한다. 단면을 이은 몸통은 앞뒤로 이어진 띠마다 한 판을 쓴다.
+ *  삼각형마다 고르면 45도로 기운 면에서 네모의 두 삼각형이 다른 판을 골라 무늬가 톱니로 끊긴다. */
+export function viewsOf({ geo, zone, strips = 0, spans = 0, spots = [] }) {
+  const p = geo.attributes.position.array, n = geo.attributes.normal.array, count = n.length / 9, add = (sum, t) => { for (let i = 0; i < 9; i++) sum[i % 3] += n[t * 9 + i]; return sum; };
+  const names = Array.from({ length: count }, (_, t) => viewOf(...add([0, 0, 0], t)));
+  // 국적 표식은 한 판에만 그린다. 표식에 걸친 네모는 띠와 상관없이 그 판을 써야 표식이 잘리지 않는다.
+  const marked = (t, quad) => spots.find(({ zone: on, view, at, size }) => on === zone && [['u', size + .2], ['v', size * .6 + .2]].every(([axis, reach]) => {
+    const seen = views[view][axis], middle = seen(at), all = [0, 3, 6, 9, 12, 15].map(i => seen([p[t * 9 + i], p[t * 9 + i + 1], p[t * 9 + i + 2]]) - middle);
+    return min(...all) < reach && max(...all) > -reach;
+  }) && views[view].deep(quad) * 2 >= hypot(...quad))?.view;
+  for (let i = 0; i < strips; i++) {
+    const whole = [0, 0, 0]; for (let r = 0; r < spans; r++) for (const k of [0, 1]) add(whole, (r * strips + i) * 2 + k);
+    const strip = viewOf(...whole);
+    for (let r = 0; r < spans; r++) {
+      const t = (r * strips + i) * 2, quad = add(add([0, 0, 0], t), t + 1), own = viewOf(...quad);
+      // 띠의 판에서 비스듬해도 무늬가 두 배까지만 늘어나면 띠를 따른다.
+      names[t] = names[t + 1] = marked(t, quad) ?? (views[strip].deep(quad) * 2 >= hypot(...quad) ? strip : own);
+    }
+  }
+  return names;
+}
 
 /** 부품마다 삼각형을 다섯 판 가운데 하나에 놓는다. */
 function spread(parts) {
   const zones = {};
   for (const part of parts) {
     if (!painted(part)) continue;
-    const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array, count = p.length / 9, seen = part.views = new Array(count), w = part.wheel;
+    const p = part.geo.attributes.position.array, names = viewsOf(part), count = p.length / 9, seen = part.views = new Array(count), w = part.wheel;
     for (let t = 0; t < count; t++) {
-      const o = t * 9, name = w ? 'right' : viewOf(n[o] + n[o + 3] + n[o + 6], n[o + 1] + n[o + 4] + n[o + 7], n[o + 2] + n[o + 5] + n[o + 8]), key = part.zone + '/' + name;
+      const o = t * 9, name = w ? 'right' : names[t], key = part.zone + '/' + name;
       const zone = zones[key] ??= { key, zone: part.zone, view: name, lo: [1e9, 1e9], hi: [-1e9, -1e9], parts: new Map() };
       seen[t] = zone;
       for (let k = 0; k < 3; k++) { const q = [p[o + k * 3], p[o + k * 3 + 1] - (w ? w.y : 0), p[o + k * 3 + 2] - (w ? w.z : 0)], u = views[name].u(q), v = views[name].v(q); zone.lo[0] = min(zone.lo[0], u); zone.lo[1] = min(zone.lo[1], v); zone.hi[0] = max(zone.hi[0], u); zone.hi[1] = max(zone.hi[1], v); }
@@ -48,9 +69,9 @@ export function layout(parts, size) {
   return { zones, k, size };
 }
 export function coordinates(part, sheet) {
-  const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array, uv = new Float32Array(p.length / 3 * 2), w = part.wheel;
+  const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array, uv = new Float32Array(p.length / 3 * 2), w = part.wheel, names = painted(part) && sheet && !part.views ? viewsOf(part) : null;
   for (let t = 0; t < p.length / 9; t++) {
-    const o = t * 9, zone = painted(part) && sheet ? (part.views ? part.views[t] : nearest(part, sheet, viewOf(n[o] + n[o + 3] + n[o + 6], n[o + 1] + n[o + 4] + n[o + 7], n[o + 2] + n[o + 5] + n[o + 8]))) : null, name = zone?.view ?? viewOf(n[o], n[o + 1], n[o + 2]), view = views[name];
+    const o = t * 9, zone = painted(part) && sheet ? (part.views ? part.views[t] : nearest(part, sheet, names[t])) : null, name = zone?.view ?? viewOf(n[o], n[o + 1], n[o + 2]), view = views[name];
     for (let i = 0; i < 3; i++) {
       const q = [p[o + i * 3], p[o + i * 3 + 1] - (w && zone ? w.y : 0), p[o + i * 3 + 2] - (w && zone ? w.z : 0)], u = view.u(q), v = view.v(q), at = (t * 3 + i) * 2;
       if (zone) { uv[at] = (zone.at[0] + (min(zone.hi[0], max(zone.lo[0], u)) - zone.lo[0]) * sheet.k) / sheet.size; uv[at + 1] = 1 - (zone.at[1] + (zone.hi[1] - min(zone.hi[1], max(zone.lo[1], v))) * sheet.k) / sheet.size; }
@@ -73,7 +94,8 @@ function noise3(seed) {
 const hex = c => [c >> 16 & 255, c >> 8 & 255, c & 255], css = (c, a = 1) => `rgba(${c.map(round).join()},${a})`;
 const paper = (size, make) => { const c = make(size); c.width = c.height = size; return c; };
 
-/** `paint` = { colors: [바탕, …], share: […], scale, kind: solid|blotch|stripe|pixel, dust, wear, seed, marks }. 캔버스 세 장을 준다. */
+/** `paint` = { colors: [바탕, …], share: […], scale, kind: solid|blotch|stripe|pixel, dust, wear, seed, marks, nose: { color, from, to } }. 캔버스 세 장을 준다.
+ *  `nose`는 기수를 한 색으로 둔다. 앞뒤 자리(m)가 `to`보다 앞이면 colors[color]만 칠하고, `from`까지 무늬가 칸마다 늘어난다. */
 export function paintSkin(sheet, parts, paint, marks = [], make = () => document.createElement('canvas'), detail = sheet.size) {
   const { zones, k, size } = sheet, C = paper(size, make), D = paper(size, make), G = paper(size, make), E = paper(size, make), c = C.getContext('2d', { willReadFrequently: true }), d = D.getContext('2d', { willReadFrequently: true }), g = G.getContext('2d', { willReadFrequently: true }), m = E.getContext('2d', { willReadFrequently: true });
   const roll = random(paint.seed ?? 7), tone0 = paint.tone ?? 1, colors = paint.colors.map(v => typeof v === 'string' ? hex(parseInt(v.slice(1), 16)) : hex(v)), base = colors[0], n3 = noise3((paint.seed ?? 7) * 31 + 5), dust = paint.dustColor ? hex(parseInt(paint.dustColor.slice(1), 16)) : [150, 132, 104];
@@ -89,8 +111,9 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
       let q = z.view === 'top' ? [u, e.top, v] : z.view === 'right' ? [e.half, v, -u] : z.view === 'left' ? [-e.half, v, u] : [z.view === 'front' ? u : -u, v, z.view === 'front' ? 3 : -3];
       if (paint.kind === 'pixel') { const g0 = paint.pixel ?? .12; q = q.map(t => floor(t / g0) * g0); }
       const tone = n3(q[0] * .9 + shift, q[1] * .9, q[2] * .9) * .6 + n3(q[0] * 3.1, q[1] * 3.1 + shift, q[2] * 3.1) * .4, mottle = n3(q[0] * 14 + 9, q[1] * 14, q[2] * 14);
+      const tip = paint.nose && 'top left right'.includes(z.view) ? max(0, min(1, (q[2] - paint.nose.from) / (paint.nose.to - paint.nose.from))) : 0;
       let col = base, stretch = paint.kind === 'stripe' ? [1.7, 2.4, .55] : [1, 1, .72];
-      for (let i = 1; i < colors.length; i++) { const f = n3(q[0] * s * stretch[0] + i * 17.1 + shift, q[1] * s * stretch[1] + i * 5.7, q[2] * s * stretch[2] + i * 11.3) * .78 + n3(q[0] * s * 2.6 + i * 3, q[1] * s * 2.6 + shift, q[2] * s * 2.6) * .22; const edge = paint.cut?.[i] ?? .56;
+      for (let i = 1; i < colors.length; i++) { const f = n3(q[0] * s * stretch[0] + i * 17.1 + shift, q[1] * s * stretch[1] + i * 5.7, q[2] * s * stretch[2] + i * 11.3) * .78 + n3(q[0] * s * 2.6 + i * 3, q[1] * s * 2.6 + shift, q[2] * s * 2.6) * .22 + (tip && (i === paint.nose.color ? tip : i > paint.nose.color ? -tip : 0)); const edge = paint.cut?.[i] ?? .56;
         if (paint.softCut) {
           const weight = max(0, min(1, .5 + (f - edge) / paint.softCut));
           col = col.map((v, k) => v + (colors[i][k] - v) * weight);

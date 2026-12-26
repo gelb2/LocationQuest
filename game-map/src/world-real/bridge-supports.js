@@ -11,8 +11,9 @@ import { GeometryBatch, addBatch, ownership } from './geometry.js';
 const wallStep = 1.2, pierSpacing = 8.5;
 
 /** A wall under each land end of a road bridge, set back from the edge, with a return at both sides. It holds the bank the street stands on.
- * `meets`: 길이 상판과 같은 높이로 만나는 자리인지. 밑으로 지나는 길에는 벽을 세우지 않는다. */
-function appendAbutments(batch, deck, ground, street, open, meets) {
+ * `meets`: 길이 상판과 같은 높이로 만나는 자리인지. 밑으로 지나는 길에는 벽을 세우지 않는다.
+ * 큰 다리는 둘레가 2km를 넘어 쉰 점마다 쉰다. */
+function* appendAbutments(batch, deck, ground, street, open, meets) {
   const top = deck.deckY - deckThickness + .04, depth = 3.9;
   const panel = (p, q) => {
     const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
@@ -21,6 +22,7 @@ function appendAbutments(batch, deck, ground, street, open, meets) {
     batch.triangle(a, b, c, [uv[0], uv[1], uv[2]]);
     batch.triangle(b, d, c, [uv[1], uv[3], uv[2]]);
   };
+  let looked = 0;
   for (let index = 1; index < deck.ring.length; index++) {
     const [ax, az] = deck.ring[index - 1], [bx, bz] = deck.ring[index];
     const length = Math.hypot(bx - ax, bz - az), count = Math.ceil(length / wallStep);
@@ -28,10 +30,13 @@ function appendAbutments(batch, deck, ground, street, open, meets) {
     const normal = [(bz - az) / length, (ax - bx) / length], middle = [(ax + bx) / 2, (az + bz) / 2];
     const inside = containsPoint(deck, [0, 1].map(axis => middle[axis] + normal[axis] * .5)) ? 1 : -1;
     const move = (point, reach) => [0, 1].map(axis => point[axis] + normal[axis] * inside * reach);
-    let standing = false;
+    const fits = point => { const back = move(point, -.8); return Boolean(street(...back)) && meets(back) && !open(move(point, depth)); };
+    let standing = false, here = fits([ax, az]);
     for (let step = 0; step <= count; step++) {
+      if (++looked % 50 === 0) yield;
       const [p, q] = [step / count, (step + 1) / count].map(t => [ax + (bx - ax) * t, az + (bz - az) * t]);
-      const holds = step < count && street(...move(p, -.8)) && street(...move(q, -.8)) && meets(move(p, -.8)) && meets(move(q, -.8)) && !open(move(p, depth)) && !open(move(q, depth));
+      const next = step < count && fits(q), holds = here && next;
+      here = next;
       if (holds) panel(move(p, depth), move(q, depth));
       if (holds !== standing) panel(p, move(p, depth));
       standing = holds;
@@ -119,9 +124,12 @@ export function pierRows(deck, water, open, spans, crossed) {
 
 const under = 1.6, reachOfShift = [0, 3, -3, 6, -6, 9, -9];
 
+export const plainPiers = (...args) => drain(plainPierSteps(...args));
+
 /** Piers for a long deck the rule above leaves in the air: a row about every 22 m along its longest direction, moved up to 9 m off a lane or a path.
- * `air` is the height of the open space below the deck at a point. A deck under 6 m wide stands on one column at a time. */
-export function plainPiers(deck, air, blocked) {
+ * `air` is the height of the open space below the deck at a point. A deck under 6 m wide stands on one column at a time.
+ * 진입로가 한 면으로 묶인 큰 다리(동작대교)는 폭이 390m라 줄 하나를 옮겨 볼 때마다 쉰다. */
+export function* plainPierSteps(deck, air, blocked) {
   let from, to, long = 0;
   for (const a of deck.ring) for (const b of deck.ring) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > long) [from, to, long] = [a, b, d]; }
   if (long < 30) return [];
@@ -133,14 +141,15 @@ export function plainPiers(deck, air, blocked) {
   const length = Math.hypot(to[0] - from[0], to[1] - from[1]), along = [(to[0] - from[0]) / length, (to[1] - from[1]) / length], across = [-along[1], along[0]];
   const span = deck.ring.map(([x, z]) => (x - from[0]) * along[0] + (z - from[1]) * along[1]), start = Math.min(...span), run = Math.max(...span) - start, count = Math.round(run / 22), rows = [];
   const side = deck.ring.map(([x, z]) => (x - from[0]) * across[0] + (z - from[1]) * across[1]), [low, high] = [Math.min(...side), Math.max(...side)];
-  const at = (u, v) => [from[0] + along[0] * u + across[0] * v, from[1] + along[1] * u + across[1] * v];
+  const at = (u, v) => [from[0] + along[0] * u + across[0] * v, from[1] + along[1] * u + across[1] * v], places = [];
+  for (let v = low; v <= high; v += .5) places.push(v);
   for (let index = 1; index < count; index++) for (const shift of reachOfShift) {
-    const u = start + run * index / count + shift, on = [];
-    for (let v = low; v <= high; v += .5) if (containsPoint(deck, at(u, v))) on.push(v);
-    if (!on.length) continue;
-    const [left, right] = [on[0], on.at(-1)], wide = right - left, gaps = wide < 6 ? 0 : Math.max(1, Math.round((wide - 3) / pierSpacing));
-    const places = gaps ? Array.from({ length: gaps + 1 }, (_, i) => left + 1.5 + (wide - 3) * i / gaps) : [(left + right) / 2];
-    const row = places.map(v => at(u, v)).filter(point => containsPoint(deck, point) && air(...point) > under);
+    yield;
+    const u = start + run * index / count + shift, on = v => containsPoint(deck, at(u, v)), left = places.find(on);
+    if (left === undefined) continue;
+    const right = places.findLast(on), wide = right - left, gaps = wide < 6 ? 0 : Math.max(1, Math.round((wide - 3) / pierSpacing));
+    const stands = gaps ? Array.from({ length: gaps + 1 }, (_, i) => left + 1.5 + (wide - 3) * i / gaps) : [(left + right) / 2];
+    const row = stands.map(v => at(u, v)).filter(point => containsPoint(deck, point) && air(...point) > under);
     if (!row.length || row.some(point => blocked(...point))) continue;
     rows.push(Object.assign(row, { slim: deck.widthM < 4.5 }));
     break;
@@ -175,17 +184,17 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     yield;
     const site = sites.find(item => item.deck === deck), open = point => onPath(point) || inWater(point);
     if (site) appendEnds(walls, site, ground, onPath, inWater);
-    else appendAbutments(walls, deck, ground, street, open, ([x, z]) => !data.ramps || deck.deckY - ground(x, z) < 2.5);
+    else yield* appendAbutments(walls, deck, ground, street, open, ([x, z]) => !data.ramps || deck.deckY - ground(x, z) < 2.5);
     const rows = deck.crossesWater ? pierRows(deck, water, onPath, site?.spans, crossed) : [];
     if (rows.length || !data.ramps) stand(deck, rows);
-    else stand(deck, plainPiers(deck, airUnder(deck), blocked));
+    else stand(deck, yield* plainPierSteps(deck, airUnder(deck), blocked));
   }
   // A long footbridge of the map stands on columns too, unless it is the walk of a road bridge.
   const main = data.ramps ? data.mobility.bridges.filter(item => item.role === 'official_deck_outline') : [];
   for (const deck of data.ramps ? data.mobility.bridges : []) {
     if (deck.role === 'official_deck_outline' || deck.stones || long(deck) || main.some(item => beside(item, deck))) continue;
     yield;
-    stand(deck, plainPiers(deck, airUnder(deck), blocked));
+    stand(deck, yield* plainPierSteps(deck, airUnder(deck), blocked));
   }
   yield;
   const mesh = addBatch(group, walls, material, { cast: true });

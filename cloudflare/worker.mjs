@@ -1,6 +1,6 @@
 // 정본: [클라우드플레어 워커](../INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
-// The worker's entrance. Files of the build answer before this code runs (wrangler.jsonc `assets`). Here: another city's map files
-// from the R2 bucket, the map entrances, and everything else handed to the one AppServer, which runs the Next.js app.
+// The worker's entrance. Files of the build answer before this code runs (wrangler.jsonc `assets`). Here: map files the build
+// does not carry, asked for by a page of an earlier deployment, from the R2 bucket; the map entrances, and everything else handed to the one AppServer, which runs the Next.js app.
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'

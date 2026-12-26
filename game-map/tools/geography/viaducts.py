@@ -57,6 +57,12 @@ RAIL = {"rail", "subway", "light_rail"}
 LEVEL = "찻길을 넘는데 이어진 길이 짧아 경사 6% 안에서 3m를 뜨지 못한다: 지면 높이의 상판만 놓고 방호벽을 세우지 않는다"
 LANES = {"motorway": 3, "trunk": 3, "primary": 3, "secondary": 2}  # 한 방향 차로 수가 자료에 없을 때
 LANE, SHOULDER = 3.5, 1.5  # 차로 폭과 한쪽 길어깨·방호벽(m)
+# 원자료와 맞대 있지 않다고 판정한 것(verification/bridge-truth). footbridge 도보 링크의 육교, road 도로면 다리, approach 옹벽 진입로를 놓던 길 번호.
+INVENTED = {"footbridge": [], "road": [], "approach": [], **json.loads((HERE / "invented-bridges.json").read_text())}
+
+
+# 지도에 없던 육교 가운데 자료로 중심선·폭·통행 높이가 확인된 것(verification/bridge-truth/footbridges.py). 좌표는 EPSG:5186.
+RECORDED = json.loads((HERE / "recorded-footbridges.json").read_text())
 
 
 def read_json(path):
@@ -924,7 +930,7 @@ def make(tiles, wanted):
         heights = Heights(group, pairs, tiles, water, official, roads_at)
         return heights, heights.solve(*heights.known(spots, registers, names))
 
-    ramped = set()
+    ramped, flattened = set(), []  # flattened: 놓지 않는 진입로. 뒤 단계가 그 자리를 새 다리로 채우지 않게 자리만 남긴다.
     joining = collections.defaultdict(list)
     for w in ways:
         if w["kind"] in DRIVE:
@@ -941,9 +947,18 @@ def make(tiles, wanted):
                 for ramp in more:
                     roads_at[ramp.way["nodes"][-1]].add("road")
                 longer, high = solve(group + more)
-                if (high - longer.ground).max() >= LOWEST:
-                    group, heights, h = group + more, longer, high
+                adopted = (high - longer.ground).max() >= LOWEST
+                if adopted:
                     ramped |= {int(ramp.way["id"].removeprefix("ramp/")) for ramp in more}
+                # 빌린 진입로가 모두 옹벽도 표고점도 없고 상판의 높이가 layer 기준값뿐이면, 들어 올린 근거가 없는 묶음이다. 땅 높이로 둔다.
+                # 진입로나 상판에 하나라도 자료가 있으면 묶음을 그대로 둔다.
+                if adopted and all(int(r.way["id"].removeprefix("ramp/")) in INVENTED["approach"] for r in more) and all(l.height_from == "layer 기준값" for l in group):
+                    for ramp, row in zip(more, longer.at[len(group):]):
+                        ramp.h = high[row]
+                    flattened += more
+                    adopted = False
+                if adopted:
+                    group, heights, h = group + more, longer, high
                 else:
                     heights, h = solve(group)
             clear = h - heights.ground
@@ -977,7 +992,7 @@ def make(tiles, wanted):
             columns += [(line, *row) for row in found]
 
     # 2. 국토지리정보원 면만 있는 다리: 물을 건너면 면의 긴 축을 따라 세운다.
-    stood = Shapes([(q, l) for l in built for q in l.quads() if q.is_valid])
+    stood = Shapes([(q, l) for l in [*built, *flattened] for q in l.quads() if q.is_valid])
     rails = Shapes([(LineString(w["p"]).buffer(6), w) for w in ways if w["kind"] in RAIL])
     foot_ways = Shapes([(LineString(w["p"]).buffer(2.5), w) for w in ways if w["bridge"] and w["kind"] in FOOT])
     in_tiles = {i.get("sourceId") for _, i in drawn_rows}
@@ -1055,6 +1070,9 @@ def make(tiles, wanted):
             banks = [p for p in axis if not water.holds(*(np.array(p) + (np.array(p) - np.array(part.centroid.coords[0])) * 6 / max(math.dist(p, part.centroid.coords[0]), 1)))]
             if len(banks) < 2 or wide > 60 or part.area / part.minimum_rotated_rectangle.area < .6 or math.dist(*axis) < 5:
                 continue  # 강을 따라 물가에 걸친 도로면은 건너는 다리가 아니다
+            if f"road/{row}-{k}" in INVENTED["road"]:
+                note("수치지도 도로면", part, f"{row}-{k}", None, math.dist(*axis), "다리 아님", "교량 자료 어느 것에도 없는 자리다")
+                continue
             way = {"id": f"road/{row}-{k}", "kind": "residential", "nodes": ["a", "b"], "p": axis, "name": None, "layer": None, "lanes": None, "oneway": None, "width": str(round(wide, 2)), "state": ("세움", None)}
             line = Line(way)
             line.key, line.type, line.width_from, line.lost = 0, "bridge", "수치지도 도로면", 0
@@ -1064,7 +1082,7 @@ def make(tiles, wanted):
             note("수치지도 도로면", line.line, f"{row}-{k}", None, line.length, "세움")
 
     # 3. OSM 보행 다리: 물을 건너면 세우고, 찻길 위면 육교로 세운다.
-    stood = Shapes([(q, l) for l in built for q in l.quads() if q.is_valid])
+    stood = Shapes([(q, l) for l in [*built, *flattened] for q in l.quads() if q.is_valid])
     for w in ways:
         if not w["bridge"] or w["kind"] not in FOOT or w.get("state"):
             continue
@@ -1179,6 +1197,22 @@ def write(tiles, built, columns, overpasses, whole):
                                             for g in getattr(left, "geoms", [left]) if g.geom_type == "Polygon" and g.area > 2]
         if not files[t]["trim"]:
             del files[t]["trim"]
+    # 도보 링크의 육교는 조각의 거리 층에 있다. 층과 해시는 두고, 있지 않은 것의 번호를 조각별 파일에 적는다.
+    gone = set(INVENTED["footbridge"])
+    for t in sorted(tiles.where) if gone else ():
+        found = sorted(row["id"] for row in tiles.layer(t, "street").get("footbridges") or [] if row["id"] in gone)
+        if found:
+            files[t]["noFoot"] = found
+    for row in RECORDED:
+        line = LineString(row["path"])
+        middle = line.interpolate(.5, normalized=True)
+        t = tiles.at(middle.x, middle.y)
+        if t in tiles.where:
+            mx, my = tiles.middle(t)
+            levels = [tiles.ground(*line.interpolate(k / 20, normalized=True).coords[0]) for k in range(21)]
+            # 자료의 높이는 상판 밑의 틈이다. 상판 두께를 더해 윗면을 잡는다.
+            files[t]["footbridges"].append({"id": row["id"], "path": [[round(x - mx, 2), round(my - y, 2)] for x, y in line.coords],
+                                            "deckY": round(max(g for g in levels if g is not None) + row["clearanceM"] + DEPTH["bridge"], 2), "wideM": row["widthM"]})
     for line, middle, top, o, wide, _ in columns:
         t = tiles.at(*middle)
         if t in tiles.where:
