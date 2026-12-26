@@ -22,7 +22,7 @@ a{color:inherit;text-underline-offset:.22em;text-decoration-color:var(--soft)}a:
 .top>a{font-weight:700;text-decoration:none}
 .tongues{display:flex;flex-wrap:wrap;gap:0 1.1rem;font-size:.9rem;color:var(--soft)}.tongues a{padding-block:.5rem;text-decoration:none}.tongues [aria-current]{color:var(--ink);border-bottom:2px solid var(--mark)}
 h1{font-size:clamp(2.1rem,7vw,4.2rem);line-height:1.02;letter-spacing:-.03em;font-weight:750;margin:3.2rem 0 1rem;text-wrap:balance}
-.lead{max-width:44rem;color:var(--soft);margin:0 0 1.6rem;font-size:1.05rem}
+.lead{max-width:44rem;color:var(--soft);margin:0 0 1.6rem;font-size:1.05rem;text-wrap:pretty}
 .jump{display:flex;flex-wrap:wrap;gap:.3rem 1.4rem;margin:1.4rem 0 0}.jump b{color:var(--mark);font-variant-numeric:tabular-nums}
 .go{display:inline-block;background:var(--mark);color:var(--ground);font-weight:700;padding:.78rem 1.2rem;border-radius:2px;text-decoration:none}.go:hover{color:var(--ground);background:#ffdb7d}
 h2{font-size:1.5rem;letter-spacing:-.015em;margin:3.4rem 0 .4rem;display:flex;gap:.6rem;align-items:baseline}h2 span{color:var(--mark);font-variant-numeric:tabular-nums}
@@ -83,7 +83,7 @@ function placeRow(place, tongue, memory) {
     const said = key === 'street' && tongue === 'de' ? place.street.en : fieldOf(place[key], tongue, memory);
     return said && said.length < 400 ? `<dt>${say[word][tongue]}</dt><dd>${escape(said)}</dd>` : '';
   }).join('');
-  return `<li class="place" id="${escape(place.id)}"><div class="name"><a href="${escape(link)}" rel="noopener">${escape(name)}</a>${tongue === 'ko' ? '' : `<span class="first" lang="ko">${escape(place.name.ko)}</span>`}</div>${rows && `<dl>${rows}</dl>`}</li>`;
+  return `<li class="place" id="${escape(place.id)}"><div class="name"><a href="${escape(link)}" rel="noopener">${escape(name)}</a>${name === place.name.ko ? '' : `<span class="first" lang="ko">${escape(place.name.ko)}</span>`}</div>${rows && `<dl>${rows}</dl>`}</li>`;
 }
 
 const postal = (district, tongue) => ({ '@type': 'PostalAddress', addressCountry: 'KR', addressRegion: say.city[tongue], addressLocality: districtName(district, tongue) });
@@ -105,7 +105,7 @@ function eventData(event, tongue, memory, origin) {
 
 function placeData(place, tongue, origin) {
   const street = place.street[tongue] ?? place.street.en, name = place.name[tongue] ?? place.name.en;
-  return { '@type': place.kind === 'luggage' ? 'Place' : 'TouristAttraction', '@id': `${origin}/#place-${place.id}`, name, ...(tongue !== 'ko' && { alternateName: place.name.ko }), url: place.address[tongue] ?? place.address.en,
+  return { '@type': place.kind === 'luggage' ? 'Place' : 'TouristAttraction', '@id': `${origin}/#place-${place.id}`, name, ...(name !== place.name.ko && { alternateName: place.name.ko }), url: place.address[tongue] ?? place.address.en,
     address: { ...postal(place.district, tongue), ...(street && { streetAddress: street }) } };
 }
 
