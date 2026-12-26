@@ -135,6 +135,8 @@ test('상판 도중에 끝나는 길은 향하던 쪽 22m 앞에서 가운데 �
   assert.ok(root[1] === 15 && root[0] > 140 && root[0] < 152 && cut.includes(root), `${root}`);
   // 선의 점이 4m 안에 있으면 그 점을 쓴다.
   assert.deepEqual(join([[[10, 12], [80, 14]]])[0], [[[100, 15, 9], [80, 14, 9]]]);
+  // 끝점이 두 번 적힌 길도 방향을 안다.
+  assert.deepEqual(join([[...ramp, [130, 8]]])[0], [[root, tip]]);
   // 다른 길과 이어진 끝, 상판 밑의 끝, 상판 밖의 끝, 상판의 끝에서 44m 안의 끝은 그대로 둔다.
   assert.deepEqual(join([ramp, [[130, 8], [200, 8]], [[200, 8], [200, -40]]])[0], []);
   assert.deepEqual(join([ramp], () => 1)[0], []);

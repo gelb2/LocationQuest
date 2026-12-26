@@ -103,11 +103,14 @@ export function sideForks(lines, ends) {
   return made;
 }
 
-/** 선 `lines`의 끝 가운데 다른 선의 점과 만나지 않는 것. `heightAt(선, 끝의 차례)`가 끝점의 높이를 낸다. */
+/** 선 `lines`의 끝 가운데 다른 선의 점과 만나지 않는 것. `heightAt(선, 끝의 차례)`가 끝점의 높이를 낸다. 끝에 같은 점이 겹쳐 적힌 선이 있어, 방향은 1m 넘게 떨어진 첫 점에서 잰다. */
 export function looseEnds(lines, heightAt) {
   const key = ([x, z]) => x.toFixed(1) + ',' + z.toFixed(1), times = new Map(), made = [];
   for (const line of lines) for (const k of new Set(line.map(key))) times.set(k, (times.get(k) ?? 0) + 1);
-  for (const line of lines) for (const at of [0, line.length - 1]) if (line.length > 1 && times.get(key(line[at])) === 1) made.push([[line[at][0], line[at][1], heightAt(line, at)], line[at ? at - 1 : 1]]);
+  for (const line of lines) for (const at of [0, line.length - 1]) {
+    const [x, z] = line[at], next = (at ? line.toReversed() : line).find(point => Math.hypot(point[0] - x, point[1] - z) > 1);
+    if (next && times.get(key(line[at])) === 1) made.push([[x, z, heightAt(line, at)], next]);
+  }
   return made;
 }
 
