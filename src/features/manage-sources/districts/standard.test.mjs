@@ -39,9 +39,10 @@ test('박물관은 오래된 행과 휴관 중인 곳, 철이 아닌 행을 빼�
 test('관광 자료에 이미 있는 곳은 빈칸과 자리만 채우고, 이름이 비슷한 이웃 시장은 따로 둔다', () => {
   const [first, ...rest] = withStandard([tour({ hours: { en: '9 to 6' }, at: [37.5713, 126.9751], spot: 'road' })], hallsOf([hall()], '2026-12-27'));
   assert.deepEqual([rest.length, first.id, first.hours.en, first.closed.en.slice(0, 7), first.fee, first.at, first.spot], [0, 'sight-1', '9 to 6', 'Mondays', 3000, [37.571, 126.975], 'source']);
-  const markets = marketsOf([market('평화시장'), market('신평화시장')]);
+  const markets = marketsOf([market('평화시장'), market('신평화시장(건물형)')]);
   assert.equal(withStandard([], markets).length, 2);
   assert.deepEqual([markets[0].kind, markets[0].hours], ['market', {}]);
+  assert.equal(markets[1].name.ko, '신평화시장');
   const near = (one, other) => samePlace({ district: 'jung', at: [37.56, 127], name: { ko: one } }, { district: 'jung', at: [37.561, 127], name: { ko: other } });
   assert.deepEqual([near('서대문자연사박물관', '서대문 자연사박물관 별관'), near('국립중앙박물관', '국립한글박물관'), near('북촌박물관', '북촌동양문화박물관')], [true, false, false]);
 });

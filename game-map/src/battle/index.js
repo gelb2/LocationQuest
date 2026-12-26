@@ -31,7 +31,6 @@ import { openFrameMeter } from '../../../game-mode/src/ui/frame-meter.js';
 import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
-import { unitWarm, warmTankShadows } from './unit-warm.js';
 import { battleStorage } from '../shared/storage.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
@@ -89,10 +88,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js'), { toggleLab } = await import('../../../game-mode/src/ui/lab.js');
-  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { spare, stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }] = await Promise.all([
+  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }, { battleRehearsal }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
-    import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js')]);
+    import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js'),
+    import('./rehearsal.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   signal?.throwIfAborted();
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
@@ -118,7 +118,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stockPieces();
   const prepared = await assets;
   signal?.throwIfAborted();
-  const { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike } = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position });
+  const smoke = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position }), { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike } = smoke;
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
@@ -286,10 +286,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   signal?.throwIfAborted();
   const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
-  let mainWarm, gunWarm, shadowWarm;
-  lifetime.defer(() => mainWarm?.dispose());
-  lifetime.defer(() => gunWarm?.dispose());
-  lifetime.defer(() => shadowWarm?.dispose());
+  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   const clock = frameClock();
@@ -386,37 +383,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   step(0);
 
-  // 로딩 화면에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU 에 올려 둔다. 벽 칸은 팔레트 재질과 마감 배열 재질로 번갈아 그린다.
-  const samples = new THREE.Group(), { facades } = world.mats;
-  scene.draw(samples);
-  lifetime.defer(() => samples.removeFromParent());
-  function rehearse() {
-    const front = new THREE.Vector3(), at = camera.getWorldDirection(front).multiplyScalar(40).add(camera.position);
-    for (const [i, geometry] of spare().entries()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facades.at(i % 2 ? -1 : 0) : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
-    if (world.partsWall) {
-      const geometry = new THREE.BufferGeometry();
-      for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['slot', 4]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
-      geometry.setAttribute('coverOwner', new THREE.BufferAttribute(new Uint16Array(3), 1));
-      const mesh = new THREE.Mesh(geometry, world.partsWall);
-      mesh.position.copy(at); mesh.castShadow = mesh.receiveShadow = true;
-      samples.add(mesh);
-      lifetime.defer(() => geometry.dispose());
-    }
-    layer(samples);
-    for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
-    sprites.mesh.visible = flames.mesh.visible = flak.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
-    salvo.warm(true);
-    rods.warm(true);
-    escort?.draw.rehearse(at);
-    const mark = dust.cracks[0].clone();
-    samples.add(mark); mark.position.copy(at);
-  }
+  rehearsal.stand();
   // 직접 진입과 그래픽 재연결도 같은 효과음 변주를 모두 받은 뒤 연다.
   // 비행 진입은 준비 화면에서 모형과 효과음의 완료 수를 함께 표시한다.
   await Promise.all([packed, units.assembled, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
   signal?.throwIfAborted();
   aimCamera();
-  rehearse();
+  rehearsal.fill();
   await gunCamera.warm(prepare);
 
   let operation;
@@ -431,14 +404,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     get held() { return held || paused || debriefHeld; },
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
-      mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
-      gunWarm = gunCamera.unitWarm();
-      shadowWarm = shadows.warm(world.film.picture);
-      await Promise.all([
-        units.initial(mainWarm, gunWarm, shadowWarm),
-        warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
-        ford.warm(field.weave),
-      ]);
+      await rehearsal.weave();
     },
     prepareMiniMap(tile) { return field.prepareMiniMap?.(tile, prepare); },
     async prepareEntry(onPhase) {
@@ -452,11 +418,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     opened(active = true) {
       field.rehearseCut(tankRoot.position.x, tankRoot.position.z);
       batches.finishPreparation();
-      for (const root of [...samples.children]) root.removeFromParent();
-      samples.removeFromParent();
-      batches.rewrite();
-      escort?.draw.opened();
-      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock); salvo.warm(false); rods.warm(false);
+      rehearsal.clear();
       opened = true;
       if (active) this.activate();
       else this.dispose();

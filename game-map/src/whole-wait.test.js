@@ -34,6 +34,20 @@ test('투입이 실패해 탐색에 남으면 건너뛴 조각을 마저 세우�
   }
 });
 
+test('조각이 다 서도 옮긴 구역의 자료를 다 받을 때까지 판을 걷지 않고, 그 사이에 투입하면 기다리지 않는다', async () => {
+  const log = [], { signal } = new AbortController(), map = { whole: async () => { log.push('조각'); } };
+  let arrive;
+  const standing = wholeWait({ away: () => false, cover: () => log.push('덮음'), also: () => new Promise(done => { arrive = done; }), uncover: () => log.push('걷음') });
+  const moving = standing.whole(map, signal, { back: true });
+  await new Promise(setImmediate);
+  assert.deepEqual(log, ['덮음', '조각']);
+  arrive(); await moving;
+  assert.deepEqual(log, ['덮음', '조각', '걷음']);
+  standing.hurry();
+  await standing.whole(map, signal, { back: true });
+  assert.deepEqual(log, ['덮음', '조각', '걷음', '걷음']);
+});
+
 test('이미 연 지도에서 자리를 옮길 때만 판을 덮고 걷는다', async () => {
   const log = [], standing = turns(undefined, log), { signal } = new AbortController();
   await standing.whole({ whole: async () => {} }, signal);

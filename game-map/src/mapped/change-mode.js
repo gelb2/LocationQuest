@@ -13,6 +13,8 @@ function mixModes(mode, next, seconds) {
   mode.mix(next, seconds);
   dispatchEvent(new CustomEvent('lq:mode-sound', { detail: { next, seconds } }));
 }
+/** 첫 화면으로 나간다고 알린다. 첫 화면에는 재생기가 보이지 않으므로 듣던 곡도 여기서 멈춘다(ui/music-player.js). */
+const leaveMusic = () => { dispatchEvent(new Event('lq:home')); };
 /** 전투의 칸을 첫 화면의 주소로 바꿔 끼운다. 남기면 뒤로 갈 때 전투가 다시 시작된다. */
 function takeHomePlace() {
   history.replaceState(null, '', firstScreen(location.pathname, new URLSearchParams()) ? location.pathname : '/game-map/home.html');
@@ -195,6 +197,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (firstScreen(location.pathname, to)) menu();
     // 다른 도시의 지도로 연 페이지에는 첫 화면이 없다.
     if (!boot && firstScreen(location.pathname, to)) {
+      leaveMusic();
       field.drop();
       battle = false;
       reloadInFront();
@@ -204,6 +207,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     const view = to.get('view'), fighting = to.has('battle');
     if (boot && homeward(to)) {
       if (!battle && boot.onScreen && !boot.loading && map.renderer?.flyingOver) return;
+      leaveMusic();
       await (opening = returnToBoot());
     } else if (boot?.onScreen) {
       await opening;
@@ -249,6 +253,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (switching) return visits.after(() => { this.leave(to, panel); });
       if (!battle) return panel.failed?.();
       if (to !== 'home') return change(false, false, false, undefined, panel);
+      leaveMusic();
       panel.over?.();
       takeHomePlace();
       if (!menu()) cover();

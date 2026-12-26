@@ -205,7 +205,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       snapshot() {
         const flying = flight.now;
         if (gate.suspended) return renderer.domElement;
-        if (flying) world.film.render(world.scene, flying.camera, flight.landing ? performance.now() * .001 : 0, flying.target);
+        if (flying) world.film.render(world.scene, flying.camera, performance.now() * .001, flying.target);
         else frames.redraw();
         return renderer.domElement;
       },

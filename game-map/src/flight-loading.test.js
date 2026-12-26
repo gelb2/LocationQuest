@@ -12,7 +12,7 @@ function flying(t, { parts, cost }) {
   const world = {
     frame: { middle: () => [0, 0], at: () => 'a', size: 750, easting: x => x, northing: z => z }, landingSpot: { x: 0, z: 0 }, aimLanding() {}, nextLandingTile: () => 'a', nextFlightTile() {}, approach: () => 'a', flightReady() {},
     prepareFlight(until) { calls++; assert.ok(until > clock); if (parts-- > 0) clock += cost; },
-    film: { render() {} }, fly() {}, streamFlight() {},
+    film: { render() {} }, fly() {}, beforePicture() {}, streamFlight() {},
   };
   const first = { camera: { position: new Vector3() }, target: new Vector3(), at() {} };
   const flight = mapFlight({ first, tiles: { index: { tiles: { a: {} } } }, world, renderer: {}, ground: () => 0, gate: { veiled: false, stale: false, drawn() {}, mark() {} }, light: {}, mode: () => mode }, warm);

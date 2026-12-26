@@ -102,12 +102,12 @@ const battleModules = () => {
   } };
 };
 
-/** 전투로 여는 페이지의 스크립트: 3D 지도, 전투, 작전 지도와 작업 스레드. tile-worker 는 2D 지도만 쓴다. */
+/** 로딩에서 모두 받는 스크립트: 3D 지도, 2D 지도, 전투, 작전 지도와 작업 스레드. */
 const battlePrefetch = () => ({
   name: 'battle-prefetch',
   enforce: 'post',
   generateBundle(_options, bundle) {
-    const starts = Object.values(bundle).filter(item => /\/(battle\/(index|operation|on-map\/index)|world-real\/map)\.js$/.test(item.facadeModuleId ?? ''));
+    const starts = Object.values(bundle).filter(item => /\/(battle\/(index|operation|on-map\/index)|(world|pixel)-real\/map)\.js$/.test(item.facadeModuleId ?? ''));
     if (!starts.length) return;
     const files = new Set();
     function visit(name) {
@@ -117,7 +117,7 @@ const battlePrefetch = () => ({
       for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
     }
     for (const start of starts) visit(start.fileName);
-    for (const name of Object.keys(bundle)) if (/-worker-[^/]+\.js$/.test(name) && !name.includes('/tile-worker-')) files.add(name);
+    for (const name of Object.keys(bundle)) if (/-worker-[^/]+\.js$/.test(name)) files.add(name);
     this.emitFile({ type: 'asset', fileName: 'battle-prefetch.json', source: JSON.stringify([...files]) });
   },
 });

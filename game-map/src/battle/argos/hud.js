@@ -116,7 +116,8 @@ export function argosHud(onRadio) {
       row.retell = write;
       typing = row;
     },
-    logText(text) { row.textContent = text; },
+    // 한 글자마다 부른다. 줄의 글자 노드를 새로 만들지 않고 글만 바꾼다.
+    logText(text) { if (row.firstChild) row.firstChild.data = text; else row.textContent = text; },
     logClose() { typing = undefined; inside.classList.add('fading'); },
     /** 찍어 둔 줄을 바꾼 언어로 다시 적는다. 찍는 중인 줄은 로그가 이어 찍는다. */
     retell() {
