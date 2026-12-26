@@ -9,7 +9,7 @@ const cz = -3.25, floor = .6, eave = 7.9, base = -2, S = [-1, 1], half = 5.65, a
 
 export function orthodoxNicholas(lib, options) {
   const m = new Mason(lib, options), { fine } = m, n = fine ? 14 : 5, k = fine ? 5 : 2;
-  const white = m.finish('stucco', '#e9e7e0', .3, .4), trim = m.finish('stucco', '#f1efe8', .2, .25), brick = m.finish('brick', '#8f4a35', .3, .35), tile = m.finish('roof-tile', '#6a4339', .3, .4), flash = m.finish('concrete', '#8b8d8b', .3, .4), copper = m.finish('metal-cassette', '#8cb8a1', .3, .35), grey = m.finish('concrete', '#969e9b', .35, .5), step = m.finish('stone', '#9c7b66', .35, .5), red = m.finish('roof-tile', '#93493a', .3, .35);
+  const white = m.finish('stucco', '#fbfaf6', .3, .4), trim = m.finish('stucco', '#ffffff', .2, .25), brick = m.finish('brick', '#8f4a35', .3, .35), tile = m.finish('roof-tile', '#6a4339', .3, .4), flash = m.finish('concrete', '#8b8d8b', .3, .4), copper = m.finish('metal-cassette', '#8cb8a1', .3, .35), grey = m.finish('concrete', '#969e9b', .35, .5), step = m.finish('stone', '#9c7b66', .35, .5), red = m.finish('roof-tile', '#93493a', .3, .35);
   const glass = { rough: .22, metal: .3, glow: .1 }, matte = { rough: .9, metal: 0 }, dark = '#2b3236', leaf = (f, path, w, color = dark, finish = glass) => m.leaf(f, path.map(([u, y]) => [u, y, w]), color, finish), sheet = (f, path, w, finish, eaves = 9) => m.sheet(f, path.map(([u, y]) => [u, y, w]), finish, [0, 0, 1], { eaves });
   const rect = (a, b, y0, y1) => [[a, y0], [b, y0], [b, y1], [a, y1]], loop = p => [...p, p[0]];
   /** 반폭 h, 시작 높이 y0, 올림 rise의 활꼴. 왼쪽에서 오른쪽으로. */
@@ -20,8 +20,8 @@ export function orthodoxNicholas(lib, options) {
   /** 벽돌을 깐 아치 벽감 안에 흰 판을 세우고 위에 반원 창, 아래에 네모 창을 둔 칸. */
   const bay = (f, u) => {
     const slab = opening(u, .43, floor, 5.78, .43, fine ? 4 : 2), up = opening(u, .25, 5, 5.65, .25, 3), low = rect(u - .25, u + .25, 2.05, 3.8);
-    if (!fine) { leaf(f, opening(u, .8, floor, 6.4, .8, 2), .03, '#7d4030', matte); leaf(f, slab, .05, '#e4e2da', matte); leaf(f, up, .07); leaf(f, low, .07); return; }
-    const back = -.5, w = back + .22; sheet(f, opening(u, .8, floor, 6.4, .8, k).toReversed(), back, brick, 7.2);
+    if (!fine) { leaf(f, opening(u, .8, floor, 6.4, .8, 2), .03, '#7d4030', matte); leaf(f, slab, .05, '#f6f5f0', matte); leaf(f, up, .07); leaf(f, low, .07); return; }
+    const back = -.5, w = back + .22; sheet(f, opening(u, .8, floor, 6.4, .8, k).toReversed(), back, brick, 7.2); m.slab(f, u - .8, u + .8, floor, floor + .03, back, .012, brick, 'ft', { eaves: null });
     m.edge(f, slab, w, back, trim, false, false); m.band(f, opening(u, .27, floor, 5.62, .27, 4), w, slab, w, trim, { eaves: null }); sheet(f, opening(u, .27, floor, 5.62, .27, 4).toReversed(), w - .06, white, 6.2); leaf(f, up, w - .04); leaf(f, low, w - .04); m.slab(f, u - .27, u + .27, 3.8, 3.88, w - .06, w + .02, trim, 'fu', { eaves: null });
   };
   /** 옆벽: a~b 사이에 칸 자리 list를 둔다. */
