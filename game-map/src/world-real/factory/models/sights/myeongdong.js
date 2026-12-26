@@ -13,7 +13,7 @@ const S = [-1, 1], pane = '#4e5a62', shine = { rough: .22, metal: .3, glow: .1 }
 export function myeongdongCathedral(lib, options) {
   const m = new Mason(lib, options), { fine } = m, n = fine ? 5 : 2;
   m.slide = axis;
-  const brick = m.finish('brick', '#a66b59', .25, .3), grey = m.finish('brick', '#8f8c85', .3, .35), dim = m.finish('brick', '#6f6d68', .3, .35), granite = m.finish('stone', '#b8b1a4', .35, .5), copper = m.finish('metal-roof', '#aab795', .25, .3), spire = m.finish('metal-roof', '#8fae97', .3, .35);
+  const brick = m.finish('brick', '#a27a68', .25, .3), grey = m.finish('long-brick', '#979388', .3, .35), dim = m.finish('long-brick', '#6f6d68', .3, .35), granite = m.finish('stone', '#b8b1a4', .35, .5), copper = m.finish('metal-roof', '#bcc4ab', .25, .3), spire = m.finish('metal-roof', '#8fae97', .3, .35);
   const part = churchParts(m, { body: brick, trim: grey }), { wall, corbel, plane } = part;
   const dark = (f, path, w, color = pane, finish = shine) => m.leaf(f, path.map(([u, y]) => [u, y, w]), color, finish);
 

@@ -165,3 +165,26 @@ Photos and reading: [Seoul Shinmun 2006-04-17](https://m.seoul.co.kr/news/life/2
 Faces without a photo: The south gable and its side door (same as the north), the west apse (no windows), the leaves of the side doors (wooden doors and a semicircular window from the interior photo), and the top of the belfry (hidden by a tree, no cross)
 
 Photos and reading: [Seoul Shinmun 2007-05-30](https://m.seoul.co.kr/news/2007/05/30/20070530023003), [Northeast photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Front.jpg), [Dome interior photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Dome.jpg), [Interior photo](https://commons.wikimedia.org/wiki/File:St._Nicholas_Cathedral_%28Seoul%29_7.jpg)
+
+## Cheondogyo Central Temple
+
+[Cheondogyo Central Temple](../../../game-map/src/world-real/factory/models/sights/cheondogyo.js) was begun in 1919 and opened in 1921. It has granite foundations and red brick walls. A two-storey front block with a tower in the middle faces the yard, and a wide hall without inner columns runs behind it. It has no cross and no bell.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Tower shaft | 6.62m wide. The four sides project in a cross shape: corner shoulders at 17.25m, then the wall steps at 18.1m, 18.8m and 19.6m. Eight stone balls stand on the 19.6m shoulders | Red brick, white coping stones | Front, southeast and west photos |
+| Large arched windows | One on each side. Outer radius 1.8m, sill at 13.2m, crown at 17m. Two rings and a row of small circles in the tracery | White stone surround, white tracery | Front, southeast and west photos |
+| Tower front | Below the large window: a checkered band, twin windows (10.56 to 12.24m), four white bands and a large square window (5.95 to 8.52m). The brick on both sides steps in four times | Red brick, white stone | Front photo |
+| Belfry stage | 5.04m wide, top at 22.95m. Three arched windows and three brick panels between white bands on each side | Red brick, white stone | Front, southeast and west photos |
+| Dome and finial | A square dome at 25.5m, a drum, a ring, a small dome, a ribbed neck, a leaf-shaped head (31.5m) and a lightning rod (32.9m) | Dark brown copper, weathered bronze | Southeast and west photos |
+| Pylons beside the door | Round heads at 12.3m, 1.47m wide. Thirteen overlapping discs are carved on a stone panel. Below are 5.9m granite piers, two-step plinths and iron lanterns | Red brick, white stone, granite, iron | Front and southeast photos |
+| Door | Four receding round arches, outer half width 1.95m, crown at 4.45m. Four raised square stones above, three stone steps in front | Granite, dark wooden doors | Front and southeast photos |
+| Name board | A vertical wooden board to the left of the door that reads 天道敎中央大敎堂 | Wood, dark lettering | Southeast photo |
+| Front block | Eaves at 10.5m, gable crown at 12.6m. Each wing has two arched windows above (5.88 to 8.31m) and two square windows below (2.05 to 3.76m). Each side has two arched windows above and one below. A band of small arches under the eaves, two chimneys at each end | Red brick, white stone | All four photos |
+| Base course | 1.92m high, with two thick rounded mouldings | Granite | Southeast and east photos |
+| Hall | 18m wide with seven piers 3.6m apart, a tall arched window in each bay (2.15 to 5.68m), a pierced parapet from 8.2 to 8.9m, ridge at 11.1m and a round ventilator 2.8m across | Red brick, white stone, grey metal roof | East and west photos, aerial photo |
+| Side door | An east door with stone steps between the front block and the first pier | Wood, granite | East photo |
+
+Faces without a photo: The rear wall of the hall and the stage block (no windows), the windows on the west side of the hall (same as the east), the large window on the back of the tower (same as the other three), and the glazing bars of the hall windows (hidden by trees, same as the front block)
+
+Photos and reading: [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0055823), [Front photo](https://commons.wikimedia.org/wiki/File:%EA%B0%80%EC%9D%84_%EC%98%B7_%EC%9E%85%EC%9D%80_%EC%B2%9C%EB%8F%84%EA%B5%90_%EC%A4%91%EC%95%99%EB%8C%80%EA%B5%90%EB%8B%B9.jpg), [Southeast photo](https://commons.wikimedia.org/wiki/File:Cheondogyo_Jungang_Daegyodang.jpg), [East photo](https://commons.wikimedia.org/wiki/File:%EC%B2%9C%EB%8F%84%EA%B5%90_%EC%A4%91%EC%95%99%EB%8C%80%EA%B5%90%EB%8B%B9.jpg), [West photo](https://commons.wikimedia.org/wiki/File:Insa-dong_%EC%9D%B8%EC%82%AC%EB%8F%99_October_1_2020_17.jpg)
