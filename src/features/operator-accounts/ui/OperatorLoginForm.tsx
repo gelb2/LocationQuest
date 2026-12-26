@@ -12,8 +12,8 @@ const errors: Record<string, string> = {
 }
 
 /**
- * The operator site's sign-in: username and password, then the screen asked for. The first sign-in of an account without a password sets
- * it and opens the dashboard, which says so. A whole new page, so the place screens get their own camera and location.
+ * The operator site's sign-in: username and password, then the screen asked for. A whole new page, so the place screens get their own
+ * camera and location.
  */
 export function OperatorLoginForm({ next }: { next: string }) {
   const [busy, setBusy] = useState(false)
@@ -24,7 +24,7 @@ export function OperatorLoginForm({ next }: { next: string }) {
     try {
       const response = await fetch('/api/admin/session', { method: 'POST', signal: within(20), headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: data.get('username'), password: data.get('password') }) })
-      if (response.ok) return location.assign((await response.json()).first ? '/admin?password=set' : next)
+      if (response.ok) return location.assign(next)
       setMessage(errors[(await answerOf(response)).code ?? ''] ?? (response.status >= 500 ? serverError : '로그인하지 못했습니다. 다시 시도하세요.'))
     } catch (error) {
       setMessage(requestProblem(error))

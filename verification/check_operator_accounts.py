@@ -1,5 +1,5 @@
 """Operator accounts apart from participant accounts (PRD LQ-07, OPERATOR-SECURITY-CANON.md#최고관리자-계정): the migration that moves
-roles off participant accounts and backfills `admin`, the first sign-in that sets `admin`'s password, the owner's hidden password command,
+roles off participant accounts and backfills `admin`, `admin` refused at sign-in until the owner's hidden password command sets its password,
 the sign-in at /admin/login with username and password only (2026-12-06), signing out, the limits and refusals, accounts made in the CMS,
 and that an operator account never shows up as a participant. Passwords are random for each run and never printed."""
 import base64
@@ -147,9 +147,12 @@ def check_operator_migration():
         # After the later files: the old participant account reads `참가자 <nickname>` beside the operator account that took its roles.
         for path in files[files.index(target) + 1:]:
             query(path.read_text())
+            if path.name.endswith("_operator_password_sign_in.sql"):  # A web role as production has it before 072.
+                query("CREATE ROLE lq_old_web NOLOGIN; GRANT EXECUTE ON FUNCTION claim_operator_password(text,text) TO lq_old_web")
+        assert query("SELECT has_function_privilege('lq_old_web', 'claim_operator_password(text,text)', 'EXECUTE')") == "f"
         assert query("SELECT account_name(md5('old boss')::uuid), account_name(account_id) FROM operator_accounts WHERE username = 'oldboss'") == \
             "참가자 OldBoss|oldboss"
-        # The first sign-in's password: only an account made without one and not moved by 055, once, recorded with the account as actor.
+        # claim_operator_password stays for the owner alone: only an account made without a password and not moved by 055, once.
         other = "s1." + "c" * 22 + "." + "d" * 43
         assert query(f"SELECT claim_operator_password('{place_name}', '{other}') IS NULL") == "t"  # Moved by 055, without a password
         assert query(f"SELECT claim_operator_password('oldboss', '{other}') IS NULL") == "t"  # Has a password
@@ -163,8 +166,8 @@ def check_operator_migration():
     print("운영자 계정 분리 마이그레이션: 참가자 계정 2개의 역할 3개를 새 운영자 계정으로 옮기고(아이디 oldboss·op-…, 비밀번호 해시는 형식이 맞는 것만, "
           "인증 앱은 옮기지 않음) 적용 명령의 ensure_admin_operator()가 admin을 비밀번호 없이 최고관리자로 넣었으며(두 번째는 exists), 옮기기 블록과 admin 함수를 다시 실행해도 계정·역할·기록이 그대로였습니다. "
           "역할 가진 참가자의 닉네임이 다른 참가자의 op- 이름과 같으면 055가 멈추고, 정본의 충돌 확인이 그 계정을 찾으며, 그 계정의 역할을 지우면 055가 들어갔습니다. "
-          "뒤 마이그레이션을 적용하면 기록의 예전 참가자 계정 이름이 `참가자 OldBoss`, 옮긴 운영자 계정이 `oldboss`였고, 첫 로그인 비밀번호는 "
-          "비밀번호 없는 admin에만 한 번 저장되고(옮긴 계정·비밀번호 있는 계정·형식 다른 해시 거절) 기록에 본인·첫 로그인으로 남았습니다.")
+          "뒤 마이그레이션을 적용하면 기록의 예전 참가자 계정 이름이 `참가자 OldBoss`, 옮긴 운영자 계정이 `oldboss`였고, 웹 역할의 첫 비밀번호 함수 실행 권한이 없어졌으며, 그 함수는 "
+          "소유자가 불러도 비밀번호 없는 admin에만 한 번 저장했습니다(옮긴 계정·비밀번호 있는 계정·형식 다른 해시 거절).")
 
 
 def check_password_command(query, node, owner_env, username="admin"):
@@ -212,40 +215,36 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     assert query(f"""SELECT has_password, enrolled, (SELECT string_agg(role, ',') FROM account_roles WHERE account_id = '{admin}'),
                             (SELECT reason FROM operator_role_audit WHERE account_id = '{admin}' AND actor_id IS NULL ORDER BY audit_id LIMIT 1)
                      FROM operator_accounts WHERE account_id = '{admin}'""") == "f|f|super_admin|최고관리자 admin 백필"
-    # The first sign-in sets admin's password: a password shorter than 8 sets nothing and is recorded; the next one becomes the password.
+    # Without a password `admin` signs in with nothing: any password is 401, no session, no password stored. The failure is recorded.
     failures = lambda kind: int(query(f"SELECT count(*) FROM operator_auth_failures WHERE account_id = '{admin}' AND kind = '{kind}'"))
-    assert code_of(call("POST", "/api/admin/session", value={"username": "admin", "password": "short-7"})) == "LOGIN_FAILED"
-    assert failures("password") == 1 and query(f"SELECT has_password FROM operator_accounts WHERE account_id = '{admin}'") == "f"
-    first = secrets.token_urlsafe(18)
-    assert call("POST", "/api/admin/session", value={"username": "admin", "password": first}, origin="https://outside.invalid")[0] == 403
-    status, text, cookie, headers = call("POST", "/api/admin/session", value={"username": "ADMIN ", "password": first})
-    assert status == 200 and cookie and json.loads(text) == {"first": True}, (status, text)
+    for tried in ("short-7", secrets.token_urlsafe(18)):
+        status, text, cookie, _ = call("POST", "/api/admin/session", value={"username": "admin", "password": tried})
+        assert status == 401 and code_of((status, text)) == "LOGIN_FAILED" and not cookie, (status, text)
+    assert failures("password") == 2 and query(f"SELECT has_password FROM operator_accounts WHERE account_id = '{admin}'") == "f"
+    assert query(f"SELECT count(*) FROM operator_sessions WHERE account_id = '{admin}'") == "0"
+    # The owner's command sets the password; then username and password open the operator site.
+    password = check_password_command(query, node, owner_env)
+    assert call("POST", "/api/admin/session", value={"username": "admin", "password": password}, origin="https://outside.invalid")[0] == 403
+    status, text, cookie, headers = call("POST", "/api/admin/session", value={"username": "ADMIN ", "password": password})
+    assert status == 200 and cookie, (status, text)
     session, mark = sorted(headers["set-cookie"].split("\n"), key=lambda line: line.startswith("__Host-lq-admin-browser="))
     assert all(part in session for part in ("Secure", "HttpOnly", "SameSite=lax", "Path=/")), "session cookie"
     assert all(part in mark for part in ("Secure", "HttpOnly", "SameSite=strict", "Path=/", "Max-Age=15552000")), "browser mark"
-    assert query(f"""SELECT has_password, position('{first}' IN row_to_json(o)::text) = 0,
-                            (SELECT actor_id || ' ' || action || ' ' || reason FROM operator_account_audit WHERE account_id = o.account_id ORDER BY audit_id DESC LIMIT 1)
-                     FROM operator_accounts o WHERE account_id = '{admin}'""") == f"t|t|{admin} password 첫 로그인"
     raw = cookie.split("=", 1)[1]
     assert query(f"SELECT count(*) FROM operator_sessions WHERE account_id = '{admin}'") == "1"
     assert raw not in query("SELECT string_agg(row_to_json(s)::text, ' ') FROM operator_sessions s")
     # Username and password alone open the operator site: no authenticator step.
-    home = call("GET", "/admin?password=set", cookie)[1]
-    assert "비밀번호를 정했습니다." in home and "대시보드" in home and 'href="/admin/accounts"' in home and "LocationQuest 운영" in home
+    home = call("GET", "/admin", cookie)[1]
+    assert "대시보드" in home and 'href="/admin/accounts"' in home and "LocationQuest 운영" in home
     assert all(word not in home for word in ("내 기록", 'href="/ranking"', "game-map/index.html")), "participant header on the operator site"
     assert ">admin</p>" in home and "최고관리자" in home and "로그아웃" in home
     assert call("GET", "/admin/accounts", cookie)[0] == 200 and call("GET", "/api/admin/audit", cookie)[0] == 200
     status, _, _, headers = call("GET", "/admin/login?next=%2Fadmin%2Faccounts", cookie)
     assert status == 307 and headers["location"].endswith("/admin/accounts"), (status, headers.get("location"))
-    # Signed out, the same password opens it again; another password does not, and nothing sets a password a second time.
+    # Signed out, the same password opens it again; another password does not.
     assert call("POST", "/api/admin/session/end", cookie)[0] == 303
-    status, text, again, _ = call("POST", "/api/admin/session", value={"username": "admin", "password": first})
-    assert status == 200 and again and json.loads(text) == {"first": False}, text
-    assert code_of(call("POST", "/api/admin/session", value={"username": "admin", "password": first + "-other"})) == "LOGIN_FAILED"
-    assert query(f"SELECT count(*) FROM operator_account_audit WHERE account_id = '{admin}' AND reason = '첫 로그인'") == "1"
-    password = check_password_command(query, node, owner_env)
-    assert call("GET", "/admin", again)[0] == 307  # The owner's command closed the sign-ins
     cookie = sign_in(call, "admin", password)
+    assert code_of(call("POST", "/api/admin/session", value={"username": "admin", "password": password + "-other"})) == "LOGIN_FAILED"
     secret = new_secret()
 
     # The operator account is not a participant: no game session, no ranking row, no program.
@@ -331,12 +330,12 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     cookie = sign_in(call, "admin", password)
     assert call("GET", "/admin/audit?kind=account", cookie)[0] == 200
     listed = call("GET", "/admin/audit?kind=account", cookie)[1]
-    assert "limit-check" in listed and "계정 만듦" in listed and "비밀번호 정함" in listed and "첫 로그인" in listed, listed[:400]
+    assert "limit-check" in listed and "계정 만듦" in listed and "비밀번호 정함" in listed, listed[:400]
     # A participant's sign-in opens no operator page.
     status, _, _, headers = call("GET", "/admin", "__Host-lq-session=" + "A" * 43)
     assert status == 307 and headers["location"].endswith("/admin/login")
-    print("운영자 계정: admin 백필 확인, 비밀번호 없는 admin의 첫 로그인이 무작위 비밀번호를 해시로 저장하고 바로 대시보드(참가자 머리말 없음, `비밀번호를 정했습니다.`)를 열며 "
-          "기록에 본인·첫 로그인으로 남음, 짧은 비밀번호 거절과 실패 기록, 로그아웃 뒤 같은 비밀번호 재로그인·다른 비밀번호 거절, "
+    print("운영자 계정: admin 백필 확인, 비밀번호 없는 admin은 아무 비밀번호나 401이고 세션·저장된 비밀번호 없음과 실패 기록, "
+          "비밀번호 명령으로 정한 뒤 로그인해 대시보드(참가자 머리말 없음), 로그아웃 뒤 같은 비밀번호 재로그인·다른 비밀번호 거절, "
           "비밀번호 명령의 인수·짧은 비밀번호·확인 불일치·없는 아이디 거절과 해시만 저장·출력에 비밀번호 없음·로그인 종료, 운영자 계정의 참가자 API·순위·참가 등록 거절, "
           "CMS 계정 만들기와 같은 아이디·잘못된 아이디·확인 불일치 거절, 처음 보는 브라우저의 틀린 비밀번호 4번 뒤 맞는 비밀번호 429와 로그인한 적이 있는 브라우저의 로그인, 고친 표시와 다른 아이디의 표시 거절, 시간당 20번, 비밀번호 명령의 교체와 로그인 종료, "
           "로그아웃과 다시 로그인을 확인했습니다.")

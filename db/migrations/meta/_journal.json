@@ -498,6 +498,13 @@
       "when": 1798170509234,
       "tag": "071_building_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1798248184000,
+      "tag": "072_operator_first_password_owner_only",
+      "breakpoints": true
     }
   ]
 }
