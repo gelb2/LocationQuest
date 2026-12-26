@@ -204,7 +204,11 @@ function stretches(deck) {
       const center = row && [row.p[0] - row.d[1] * (row.low + row.high) / 2, row.p[1] + row.d[0] * (row.low + row.high) / 2];
       if (!row || row.high - row.low < 2.8 || covered(center, found)) { flush(); continue; }
       // 폭이 조금씩 바뀌는 상판도 한 줄기 안에서는 가장 좁은 곳과 가장 넓은 곳이 가깝게 끊는다. 줄기는 한 폭으로 그려 좁은 곳에서 난간을 넘는다.
-      if (run.length) { const a = run.at(-1), wide = row.high - row.low, widths = run.map(({ low, high }) => high - low), most = Math.max(wide, ...widths), least = Math.min(wide, ...widths); if (a.two !== row.two || most - least > Math.max(.9, least * .16) || Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2) flush(); }
+      // 폭만 달라 끊은 줄기는 앞 줄기의 끝에서 다시 시작한다. 다음 점에서 시작하면 짚는 간격(3m)만큼 차선이 빈다.
+      if (run.length) {
+        const a = run.at(-1), wide = row.high - row.low, widths = run.map(({ low, high }) => high - low), most = Math.max(wide, ...widths), least = Math.min(wide, ...widths), apart = a.two !== row.two || Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2;
+        if (apart || most - least > Math.max(.9, least * .16)) { const kept = run.length > 2 && !apart; flush(); if (kept) run.push({ ...a, low: (a.low + a.high - wide) / 2, high: (a.low + a.high + wide) / 2 }); }
+      }
       run.push(row);
     }
     flush();

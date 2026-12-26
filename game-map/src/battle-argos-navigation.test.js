@@ -128,8 +128,8 @@ test('긴 길 열한 구간의 거리는 정해 둔 값과 같다', () => {
     const path = cityRoute(net, stops[i].at, stop.at);
     return Math.round(path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : 0, 0));
   });
-  // 마곡→한강공원은 안양천 물 면에서 둔치를 뺀 2026-12-26에 막혀 있던 길(OSM way 204058486 둘레)이 열려 12,311m에서 12,219m가 됐다.
-  const known = [6097, 2247, 7907, 7234, 7710, 7258, 8039, 3602, 12400, 12219, 7568];
+  // 마곡→한강공원은 안양천 물 면에서 둔치를 뺀 2026-12-26에 막혀 있던 길(OSM way 204058486 둘레)이 열려 12,311m에서 12,219m가 됐다. 그 길은 상판에서 157° 되꺾어 전차가 5.4초 서므로, 되꺾기에 100m를 더한 뒤로 92m 더 도는 길로 간다.
+  const known = [6097, 2247, 7907, 7234, 7710, 7258, 8039, 3602, 12400, 12311, 7568];
   assert.equal(metres.length, known.length);
   metres.forEach((m, i) => assert.ok(Math.abs(m - known[i]) <= 10, `${stops[i].id} → ${stops[i + 1].id} ${known[i]}m → ${m}m`));
 });
