@@ -316,6 +316,16 @@ def bare(lines, cover):
     return [item for i, item in enumerate(found) if total[root(i)] >= GAP]
 
 
+def longer(line, by=1):
+    """양 끝을 곧게 by미터 늘인 선."""
+    points = list(line.coords)
+
+    def beyond(near, end):
+        step = by / max(math.dist(near, end), 1e-9)
+        return end[0] + (end[0] - near[0]) * step, end[1] + (end[1] - near[1]) * step
+    return LineString([beyond(points[1], points[0]), *points, beyond(points[-2], points[-1])])
+
+
 def uncovered(line, *covers):
     """면(Sheets)이나 면 목록이 1m 안에서 받치지 않는 부분."""
     for cover in covers:
@@ -380,7 +390,8 @@ def relay(tile, roads, ground, fixed=lambda p: False):
         a, b = sorted((line.project(Point(run.coords[0])), line.project(Point(run.coords[-1]))))
         if b - a < run.length - .5:  # 닫힌 선은 처음과 끝이 같은 점이다
             a, b = 0, line.length
-        piece = substring(line, max(0, a - 1), min(line.length, b + 1))
+        # 고리에서 빈 구간이 시작점에 닿거나 넘으면 두 거리 사이는 그 반대쪽이다. 그때는 빈 구간을 그대로 쓴다.
+        piece = longer(run) if b - a > run.length + .5 else substring(line, max(0, a - 1), min(line.length, b + 1))
         bands[owner[i]].append(piece.buffer(widths[i] / 2, cap_style="flat", quad_segs=2))
     houses = STRtree(ground.houses)
 

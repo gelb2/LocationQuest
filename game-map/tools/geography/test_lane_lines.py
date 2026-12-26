@@ -86,6 +86,14 @@ class Relay(unittest.TestCase):
         self.assertEqual(result["count"]["건물 밖에서 칠 없는 8m 구간"], 0)
         self.assertEqual({row["widthM"] for row in rows}, {6})
 
+    def test_a_loop_is_painted_where_it_is_bare(self):
+        # 고리의 시작점은 포장 밖에 있고, 먼 쪽만 도로면 위에 있다.
+        loop = [(0, 0), (30, 0), (30, 100), (0, 100), (0, 0)]
+        made = ground([], face=[box(-5, 20, 35, 105)])
+        rows, result = lane_lines.relay("0_0", [road("osm/way/1:0", loop)], made)
+        self.assertEqual(result["count"]["건물 밖에서 칠 없는 8m 구간"], 0)
+        self.assertLess(sum(lane_lines.poly(row).area for row in rows), 6 * 90)
+
     def test_a_road_on_the_surface_gets_no_band_and_loses_only_paint_outside_it(self):
         made = ground([], face=[box(-10, -3, 60, 3)])
         marks = [{"type": "solid", "points": [[0, 1], [50, 1]]}, {"type": "solid", "points": [[0, 20], [50, 20]]}]
