@@ -18,7 +18,7 @@ export function carved(m, { quad, box }, f, u0, u1, floor, head, kind, c) {
   const { over, door, low } = kind;
   if (over) {
     const [a, b] = over.y.map(Y), n = over.n ?? 3, half = span * (over.width ?? .84) / 2, cell = half * 2 / n; box(f, mid - half - .1, mid + half + .1, a - .1, b + .1, w, w + .07, c.frame, fine ? 'flrtu' : 'f', paint);
-    for (let i = 0; i < n; i++) { const x0 = mid - half + i * cell + .05, x1 = x0 + cell - .1, q = Math.min(.16, cell * .16), rand = seeded(7 + i + Math.round(mid * 10)); box(f, x0, x1, a, b, w + .07, w + .075, over.fill ?? c.blue, 'f', paint); if (!fine) continue; box(f, x0 + q, x1 - q, a + q, b - q, w + .08, w + .085, '#1d2329', 'f', paint);
+    for (let i = 0; i < n; i++) { const x0 = mid - half + i * cell + .05, x1 = x0 + cell - .1, q = Math.min(.16, cell * .16), rand = seeded(7 + i + Math.round(mid * 10)); box(f, x0, x1, a, b, w + .07, w + .075, over.fill ?? c.blue, 'f', paint); if (!fine || kind.bare) continue; box(f, x0 + q, x1 - q, a + q, b - q, w + .08, w + .085, '#1d2329', 'f', paint);
       for (let k = 0; k < 7; k++) { const x = x0 + q + (x1 - x0 - 2 * q) * (.18 + .64 * rand()), y = a + q + (b - a - 2 * q) * (.2 + .6 * rand()), g = (.05 + .05 * rand()) * (b - a), hue = ['#cf5a45', '#3f9f86', '#e0b04c', '#e9d9c0', '#5f86c9'][k % 5]; quad(p(x - g * 1.5, y, w + .1), p(x, y - g, w + .1), p(x + g * 1.5, y, w + .1), p(x, y + g, w + .1), hue, paint); } }
     if (over.vents && fine) for (let i = 0; i < over.vents; i++) { const u = mid + (i - (over.vents - 1) / 2) * span * .16, y = a - .42; box(f, u - span * .06, u + span * .06, y - .11, y + .11, w, w + .03, '#5fa9c4', 'f', paint); }
   }
@@ -45,10 +45,15 @@ export function carved(m, { quad, box }, f, u0, u1, floor, head, kind, c) {
   }
   if (low) {
     const [a, b] = low.y.map(Y), n = low.n ?? 3, half = span * (low.width ?? .92) / 2, cell = half * 2 / n;
-    for (let i = 0; i < n; i++) { const x0 = mid - half + i * cell + .05, x1 = x0 + cell - .1, rand = seeded(17 + i + Math.round(Math.abs(mid) * 31)); box(f, x0, x1, a, b, w, w + .04, c.muralFrame ?? '#c2624c', fine ? 'flrt' : 'f', paint); box(f, x0 + .05, x1 - .05, a + .05, b - .05, w + .04, w + .045, low.fill ?? '#dccdb8', 'f', paint); if (!fine) continue;
+    for (let i = 0; i < n; i++) { const x0 = mid - half + i * cell + .05, x1 = x0 + cell - .1, rand = seeded(17 + i + Math.round(Math.abs(mid) * 31)); box(f, x0, x1, a, b, w, w + .04, c.muralFrame ?? '#c2624c', fine ? 'flrt' : 'f', paint); box(f, x0 + .05, x1 - .05, a + .05, b - .05, w + .04, w + .045, low.fill ?? '#dccdb8', 'f', paint); if (!fine || kind.bare) continue;
       for (let k = 0; k < 5; k++) { const x = x0 + (x1 - x0) * (.25 + .5 * rand()), y = a + (b - a) * (.15 + .17 * k), g = (x1 - x0) * (.13 + .1 * rand()), h = (b - a) * .09; quad(p(x - g, y - h, w + .05), p(x + g, y - h, w + .05), p(x + g * .6, y + h, w + .05), p(x - g * .6, y + h, w + .05), ['#b9a48f', '#8fa695', '#c98f78', '#a9b2ae', '#cdb277'][k], paint); } }
   }
 }
+
+/** 사진이 없는 면의 칸: 틀과 널과 문살(mark.lattice)은 두고 그림만 뺀다. */
+export const bare = kind => ({ ...kind, plant: undefined, bare: true, rows: kind.rows?.map(({ mark, ...row }) => mark?.lattice ? { ...row, mark } : row) });
+/** 합각의 상징을 사진에서 읽은 쪽에만 그린다. side는 오른쪽 1, 왼쪽 -1 */
+export const onlyOn = (side, draw) => (at, m, f, ...rest) => { if (f.nx * side > 0) draw(at, m, f, ...rest); };
 
 /** 조계종의 삼보륜: 금빛 고리 안의 점 셋. */
 export function threeJewels({ quad, tri }, m, f, y, r, color = '#e3c33f', w = .06, ring = color) {

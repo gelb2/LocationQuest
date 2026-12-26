@@ -30,7 +30,7 @@ export function hwagyesaDaeungjeon(lib, options) {
     front: [2.92, 2.88, 2.92], side: [1.94, 3.02, 1.94], base: { h: .3, sink, low: 3.2, out: [2.35, 3, 1.6, 3], color: '#b9b6ab', cap: '#c9c6bb', stairs: [{ at: 0, u: 0, width: 14.4, deep: .3 }] },
     post: { tall: 2.15, r: .19, stone: .14, crown: lotus, verse: [.14, 2], verseColor: '#dcdcd4' }, tie: .52, bracket: { steps: 3, step: .27, rise: .27, between: [2, 2], arm: [.24, .34], tongue: .07, motif: ['#a85a3c', '#d9a640'] },
     roof: { kind: 'paljak', out: 1.78, rise: 2.72, drop: .12, belly: true, ridge: 3.24, hip: .4, curl: .72, crestTall: .4, saddle: .2, slim: .85, rafter: .36, tile: '#7d8084', crest: '#4d5256', gable: { color: '#6b2a26' }, lap: .55 },
-    doors: [front, [plain, plain, { type: 'grid', leaves: 2 }], plain, [side, side, side]],
+    doors: [front, [{ type: 'grid', leaves: 2 }, plain, plain], plain, [side, side, side]],
     sign: { text: '殿雄大', y: 3.33, w: .8, width: 1.4, height: .48, lean: .25, size: .42, pitch: .12, thick: .16, edge: .07, frame: '#8a4a38', board: '#17171a', ink: '#eab42c' },
     color: hwagye,
   });

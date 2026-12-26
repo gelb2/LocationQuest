@@ -2,13 +2,14 @@
 // 봉은사의 대웅전, 법왕루, 선불당, 지장전, 영각, 미륵전, 판전, 종루, 연회다원. 전각마다 사진의 카메라와 치수를 함께 풀어 옮겼다. 높이 0은 기둥 받침돌 윗면이다.
 import { Mason, face } from '../mason.js';
 import { ball, turned } from './round-parts.js';
+import { bare, onlyOn } from './temple-carved.js';
 import { brush, hall, lattice, room } from './temple-hall.js';
 import { bars, flowers, guardian, lotusLeaf, scripture } from './temple-paint.js';
 
 const none = { eaves: null }, paint = { rough: .7, metal: 0 }, X = { x: [.04, .96] };
 const bong = { post: '#74302a', board: '#3c2a26', green: '#31695d', beam: '#3a766c', red: '#86483a', arm: '#33627a', rafter: '#386c58', rafterEnd: '#c08a66', eave: '#273f37', soffit: '#24423a', panel: '#2b5a50', white: '#c9c3a4', yellow: '#b98f4c', inlay: '#6a403c', purlin: '#2f5f54' };
 const tiles = { tile: '#6b6e6d', crest: '#727575', edge: '#55595a' }, crown = [[.42, '#2f8576'], [.24, '#345f8c'], [.1, '#c39a50']];
-const slant = hue => (at, m, f, x0, x1, y0, y1, w) => lattice(at, m, f, x0, x1, y0, y1, w, 'cross', hue, {}), grid = hue => (at, m, f, x0, x1, y0, y1, w) => lattice(at, m, f, x0, x1, y0, y1, w, 'grid', hue, {});
+const ribs = (kind, hue) => Object.assign((at, m, f, x0, x1, y0, y1, w) => lattice(at, m, f, x0, x1, y0, y1, w, kind, hue, {}), { lattice: true }), slant = hue => ribs('cross', hue), grid = hue => ribs('grid', hue);
 /** 고리 안의 卍. 위 팔은 왼쪽, 오른쪽 팔은 위로 꺾인다. */
 function manja({ box, quad }, m, f, y, r, { ring, sign, field }) {
   const s = r * .62, t = r * .17, put = (a, b, c, d) => box(f, a, b, y + c, y + d, .05, .05, sign, 'f', paint), n = 20, on = (i, k, w) => m.on(f, Math.sin(i * 2 * Math.PI / n) * r * k, y + Math.cos(i * 2 * Math.PI / n) * r * k, w);
@@ -45,7 +46,7 @@ export function bongeunsaDaeungjeon(lib, options) {
   hall(m, {
     front: [3.4, 3.5, 4.6, 3.5, 3.4], side: [3.3, 3.3, 3.3, 3.3], base: { h: 0 }, post: { tall: 3.81, r: .26, stone: .1, crown: [[.62, '#2f8576'], [.4, '#345f8c'], [.14, '#c39a50']], verse: [.3, 3.5] }, tie: 1, bracket: { steps: 3, step: .45, rise: .36, between: [2, 2, 3], sides: [2, 2], arm: [.28, .38], tongue: .08, motif: ['#a4553f', '#3f8f7c'] },
     roof: { ...tiles, kind: 'paljak', out: 3.55, rise: 4.6, drop: .2, ridge: 8.1, hip: .46, curl: 1.36, crestTall: .72, saddle: .8, rafter: .38, lap: .45, belly: true, gable: { color: '#6a2f28', barge: '#6f7a86', emblem: (at, m, f, y) => { if (f.nx > 0) manja(at, m, f, y, 1, { ring: '#c8ab3a', sign: '#c8ab3a' }); }, at: .4 } },
-    doors: [[outer, inner, middle, inner, outer], [gate, gate, story, story], story, [story, story, gate, gate]],
+    doors: [[outer, inner, middle, inner, outer], [gate, gate, story, story], [story, bare(story)], [bare(story), bare(story), bare(gate), bare(gate)]],
     sign: { text: '殿雄大', y: 5.32, w: 1.5, width: 2.7, height: .82, lean: .34, size: .62, pitch: .28, thick: .17, edge: .1, frame: '#5c3428', board: '#17181a', ink: '#c9a24a' }, color: bong,
   });
   const stone = m.finish('stone-large', '#c3beb2', .25, .4), cap = m.finish('stone', '#cbc7bc', .2, .3), low = -3.4, up = -.95, yard = -2.1, front = 8.95, land = 11.3, side = 11.2, back = -8.4;
@@ -74,7 +75,7 @@ export function bongeunsaBeobwang(lib, options) {
   hall(m, {
     front: Array(7).fill(bay), side: Array(4).fill(deep), base: { h: 0 }, post: { tall: 3.3, r: .26, stone: .06, crown: [[.5, '#2f8576'], [.2, '#345f8c'], [.1, '#c39a50']] }, tie: .6, bracket: { steps: 1, step: .5, rise: .3, between: [1, 1, 1, 1], arm: [.5, .5], tongue: .1, motif: ['#a4553f', '#8a8a4a'] },
     roof: { ...tiles, tile: '#585c60', crest: '#64686c', kind: 'matbae', out: 2.87, over: 2.65, rise: 4.75, drop: .1, curl: .42, crestTall: .62, saddle: .5, rafter: .42, belly: true, gable: { kind: 'stucco', color: '#c9a552', barge: '#3f8a7a', open: true } },
-    doors: [[front, front, open, open, open, front, front].map(lean), lean(side), [rear, rear, rear, rear, rear, entry, rear].map(lean), lean(side)],
+    doors: [[front, front, open, open, open, front, front].map(lean), lean(bare(side)), [rear, rear, rear, rear, rear, entry, rear].map(lean), lean(side)],
     signs: [{ text: '樓王法', y: 4.42, w: .72, width: 2.7, height: .74, lean: .1, size: .64, pitch: .3, thick: .2, edge: .02, frame: '#2b4a42', board: '#2b4a42', ink: '#dfe0d6' }, { at: 2, text: '場道大', y: 4.38, w: .78, width: 2.3, height: .84, lean: .3, size: .62, pitch: .16, thick: .2, edge: .05, frame: '#c9c5b4', board: '#dcd8cb', ink: '#2c3560' }], color: { ...bong, rafterEnd: '#c9583c', door: green },
   });
   // 합각의 보와 도리: 층층이 놓인 청록 보 사이로 노란 벽이 보인다.
@@ -98,7 +99,7 @@ export function bongeunsaSeonbul(lib, options) {
   const color = { ...bong, post, board: '#8a2f26', green: '#2f7f68', beam: '#8a3a2e', panel: '#2f8a70', rafterEnd: '#d9d6c4', purlin: '#8a3a2e', arm: '#3a5f7a' };
   hall(m, {
     front: [1.86, ...Array(6).fill(2.73), 1.86], side: [3.5, 2.66, 3.5], base: { h: 0 }, post: { tall: 2.5, r: .2, stone: .02, crown: [[.16, '#3a6aa0'], [.05, '#d9d3bc'], [.12, '#2f8a70']] }, tie: .4, bracket: { steps: 1, step: .4, rise: .12, between: [0, 0, 0, 0], sides: [0, 0], arm: [.46, .46], tongue: .1 },
-    roof: { ...tiles, tile: '#64696a', kind: 'paljak', out: 2.11, rise: 3.05, drop: .5, ridge: 10.69, hip: .32, curl: .5, crestTall: .5, saddle: .42, rafter: .36, lap: .35, slim: .85, belly: true, gable: { kind: 'stucco', color: '#efece3', at: .4, emblem: (at, m, f, y) => discs(at, m, f, y, .3, .92, '#a3a097') } },
+    roof: { ...tiles, tile: '#64696a', kind: 'paljak', out: 2.11, rise: 3.05, drop: .5, ridge: 10.69, hip: .32, curl: .5, crestTall: .5, saddle: .42, rafter: .36, lap: .35, slim: .85, belly: true, gable: { kind: 'stucco', color: '#efece3', at: .4, emblem: onlyOn(-1, (at, m, f, y) => discs(at, m, f, y, .3, .92, '#a3a097')) } },
     doors: [0, 0, 0, 0], sign: { at: 3, text: '堂佛選', y: 2.92, w: .55, width: 1.34, height: .46, lean: .3, size: .34, pitch: .24, thick: .17, edge: .07, frame: '#b98a5a', board: '#e3dfd2', ink: '#3a4f9a' }, color,
   });
   // 쪽마루와 안쪽 벽: 검은 기둥, 흰 벽 사이의 두 짝 띠살문
@@ -115,7 +116,7 @@ export function bongeunsaSeonbul(lib, options) {
   for (const s of [-1, 1]) for (const c of [-7, 7]) { const zf = 5.25, r = 2.05, y0 = 4.1, y1 = 5.55, own = (u, y, d) => [c + u, y, s * d], f = face(c, s * (zf - .42), 0, s);
     for (const k of [-1, 1]) { const pts = [own(k * r, y0, zf), own(0, y1, zf), own(0, y1, 1.9), own(k * r, y0, 4.3)]; m.poly(pts, tile, [k, 1.2, 0], none); quad(own(k * r, y0 - .06, zf), own(0, y1 - .06, zf), m.on(f, k * s * 0, y1 - .1, 0), m.on(f, k * s * r, y0 - .1, 0), '#2f7a64', paint); quad(own(k * r, y0 - .24, zf - .02), own(k * r, y0, zf - .02), own(0, y1, zf - .02), own(0, y1 - .28, zf - .02), color.board, paint); }
     m.sheet(f, [[-r, y0 - .1, 0], [r, y0 - .1, 0], [0, y1 - .1, 0]], m.finish('wood', '#7c2a22', .2, .3), [0, 0, 1]); box(face(c, s * 3.6, 0, s), -.1, .1, y1 - .05, y1 + .2, -1.7, 1.68, '#5c6060', fine ? 'fltr' : 'lr');
-    if (fine) { tri('#c9d0e2', paint, m.on(f, -1.35, y0 + .02, .03), m.on(f, 1.35, y0 + .02, .03), m.on(f, 0, y1 - .42, .03)); manja(at, m, f, y0 + .42, .38, { ring: '#5fae8c', sign: '#a8503c', field: '#ece8dc' }); } }
+    if (fine && (c < 0 || s > 0)) tri('#c9d0e2', paint, m.on(f, -1.35, y0 + .02, .03), m.on(f, 1.35, y0 + .02, .03), m.on(f, 0, y1 - .42, .03)); if (fine && c < 0) manja(at, m, f, y0 + .42, .38, { ring: '#5fae8c', sign: '#a8503c', field: '#ece8dc' }); }
   at.flush(); return m.build('봉은사 선불당');
 }
 
@@ -126,11 +127,11 @@ export function bongeunsaJijang(lib, options) {
   const saint = scripture(['#c98a4a', '#d9a05a', '#c9a06a', '#d9743a', '#e9d0a8', '#e0c890']), lotus = scripture(['#3f7a4a', '#5a9a5a', '#4f8a4a', '#e9e4d8', '#e9d0a8', '#d9a0a8']), low = { ...X, y: [.14, 1.1], hue: '#c9b3ac', frame: '#6a2f28' };
   const west = [{ type: 'panels', rows: [low, { ...X, y: [1.3, 3.16], hue: '#c98a4a', frame: '#4a7a5a', mark: saint }] }, { type: 'panels', rows: [low, { ...X, y: [1.3, 3.16], hue: '#6aa85a', frame: '#4a7a5a', mark: lotus }] }, { type: 'panels', rows: [{ x: [.04, .2], y: [.9, 2.2], hue: '#c9c3a8', frame: '#6a2f28' }, { x: [.26, .96], y: [.14, 2.2], n: 2, hue: '#4f8a78', frame: teal, mark: grid('#3a7464') }, { x: [.04, .96], y: [2.36, 3.16], hue: '#c9b26a', frame: '#4a7a5a', mark: lotusLeaf }] }];
   if (!fine) for (const w of west) w.rows = w.rows.slice(-2);
-  const plain = { type: 'panels', rows: [low, { ...X, y: [1.3, 3.16], hue: '#c9a86a', frame: '#4a7a5a' }] };
+  const plain = { type: 'panels', rows: [low, { ...X, y: [1.3, 3.16], hue: '#c9a86a', frame: '#4a7a5a' }] }, east = [bare(west[2]), plain, plain];
   hall(m, {
     front: [2.95, 2.9, 4.6, 2.9, 2.95], side: [3.2, 3.2, 3.2], base: { h: 0, out: 2.35 }, post: { tall: 3.3, r: .2, stone: .06, crown: [[.4, '#3f9a88'], [.14, '#3a6a9a'], [.08, '#c9a050']], verse: [.4, 3.1] }, tie: .8, bracket: { steps: 3, step: .4, rise: .28, between: [1, 1, 2], sides: [1, 1], arm: [.28, .38], tongue: .08, motif: ['#a8452f', '#3f8f7c'] },
-    roof: { ...tiles, tile: '#5b6063', crest: '#686d70', kind: 'paljak', out: 3.65, rise: 3.55, drop: .3, ridge: 7.9, hip: .44, curl: .95, crestTall: .55, saddle: .45, rafter: .38, lap: .4, belly: true, prop: { r: .13, stone: .12 }, gable: { color: '#8a332a', barge: '#4f9a90', at: .4, emblem: (at, m, f, y) => { const n = 18, p = (i, k) => m.on(f, Math.sin(i * 2 * Math.PI / n) * k, y + .12 + Math.cos(i * 2 * Math.PI / n) * k, .05); for (let i = 0; i < n; i++) at.quad(p(i + 1, .98), p(i, .98), p(i, .82), p(i + 1, .82), '#b9c3d6', paint); discs(at, m, f, y + .08, .3, .72, '#d8a63a'); } } },
-    doors: [[door(3), door(3), door(5), door(3), door(3)], west.toReversed(), plain, west],
+    roof: { ...tiles, tile: '#5b6063', crest: '#686d70', kind: 'paljak', out: 3.65, rise: 3.55, drop: .3, ridge: 7.9, hip: .44, curl: .95, crestTall: .55, saddle: .45, rafter: .38, lap: .4, belly: true, prop: { r: .13, stone: .12 }, gable: { color: '#8a332a', barge: '#4f9a90', at: .4, emblem: onlyOn(-1, (at, m, f, y) => { const n = 18, p = (i, k) => m.on(f, Math.sin(i * 2 * Math.PI / n) * k, y + .12 + Math.cos(i * 2 * Math.PI / n) * k, .05); for (let i = 0; i < n; i++) at.quad(p(i + 1, .98), p(i, .98), p(i, .82), p(i + 1, .82), '#b9c3d6', paint); discs(at, m, f, y + .08, .3, .72, '#d8a63a'); }) } },
+    doors: [[door(3), door(3), door(5), door(3), door(3)], east, plain, west],
     sign: { text: '殿藏地', y: 4.62, w: 1.45, width: 2.3, height: .72, lean: .34, size: .54, pitch: .3, thick: .17, edge: .1, frame: '#4a2f28', board: '#2a2323', ink: '#d9a83a' }, color: { ...bong, green: '#33786a', post: '#8c2f28', rafterEnd: '#c96a52', red: '#a5442f' },
   });
   const stone = m.finish('stone-large', '#d9d5c8', .2, .35), cap = m.finish('stone', '#dedacf', .2, .3), low0 = -2.9, yard = -1.2, x = 10.55, z = 7.2;
@@ -147,7 +148,7 @@ export function bongeunsaYeonggak(lib, options) {
   hall(m, {
     front: [2.75, 3.06, 2.75], side: [2.85, 2.85], base: { h: 0 }, post: { tall: 2.16, r: .17, stone: .08, crown: [[.22, '#3a6aa0'], [.08, '#d9c79a'], [.12, '#2f8a7a']], verse: [.12, 2.05], verseColor: '#1f2a4a' }, tie: .48, bracket: { steps: 1, step: .4, rise: .16, between: [1, 1, 1], arm: [.4, .4], tongue: .09, motif: ['#a85a3c', '#4a9c84'] },
     roof: { ...tiles, tile: '#5f6467', kind: 'matbae', out: 2.05, over: 1.2, rise: 2.1, drop: .3, curl: .3, crestTall: .42, saddle: .3, rafter: .34, belly: true, gable: { color: '#9c3a30', barge: '#4a5f9a', skirt: { hang: .75, spread: .7, color: '#9c3a30' } } },
-    doors: [door, side, side, side], sign: { text: '閣影', y: 2.86, w: .72, width: 1.15, height: .56, lean: .34, size: .4, pitch: .28, thick: .17, edge: .08, frame: '#8a3a2c', board: '#1d1b1c', ink: '#d9a83a' }, color: { ...bong, post: '#a03a30', board: '#a8392e', green: '#3f8a70', beam: '#4a8f7a', arm: '#3a7a8a', red: '#b04f3a', rafterEnd: '#c9654f' },
+    doors: [door, side, bare(side), bare(side)], sign: { text: '閣影', y: 2.86, w: .72, width: 1.15, height: .56, lean: .34, size: .4, pitch: .28, thick: .17, edge: .08, frame: '#8a3a2c', board: '#1d1b1c', ink: '#d9a83a' }, color: { ...bong, post: '#a03a30', board: '#a8392e', green: '#3f8a70', beam: '#4a8f7a', arm: '#3a7a8a', red: '#b04f3a', rafterEnd: '#c9654f' },
   });
   const stone = m.finish('stone', '#c3bcab', .3, .45); m.block([-5.1, 5.1, -3.7, 3.85], -2, [-5.1, 5.1, -3.7, 3.85], 0, stone, fine ? 'fblrt' : 'fblrt', none); steps(m, face(0, 3.85, 0, 1), -1.3, 1.3, -.75, 0, 4, .32, stone, -2);
   return m.build('봉은사 영각');
@@ -237,7 +238,7 @@ export function bongeunsaYeonhoe(lib, options) {
   const m = new Mason(lib, options), { fine } = m, at = brush(m), { box } = at, foot = -2.85, low = -4.4, Zf = 3.77, Zm = 1.46, back = -4.11, a1 = 8.6, a2 = 5.17, red = '#8f2f28', green = '#3f9a78';
   const color = { ...bong, post: '#7c2f28', board: red, green: '#3a7f66', beam: '#3f8a6c', arm: '#3a7a8a', rafterEnd: '#d9c27a', red: '#9a4a38', panel: '#3a7a5a', purlin: '#8a3a2e' }, roof = { ...tiles, tile: '#5a5f62', crest: '#666b6e', kind: 'paljak', rafter: .36, belly: true, lap: .4 }, gable = { color: '#94352b', barge: '#44598c', at: .34, emblem: (at, m, f, y) => discs(at, m, f, y, .22, .46, '#d8b04a') };
   const glass = n => ({ type: 'panels', rows: [{ ...X, y: [.3, 1.86], n, hue: '#86a4ae', frame: green }, { ...X, y: [1.94, 2.28], hue: '#4a7a56', frame: '#35604a', mark: lotusLeaf }, { ...X, y: [.02, .24], hue: red }] }), pane = glass(3), post = { tall: 2.34, r: .17, stone: .02, crown: [[.3, '#3a8a7a'], [.1, '#c9a050']] };
-  hall(room(m, [0, 0, (Zm + back) / 2]), { front: [3.43, 3.47, 3.4, 3.47, 3.43], side: [2.76, 2.81], base: { h: 0 }, post: { ...post, verse: [.3, 2.2] }, tie: .42, bracket: { steps: 2, step: .4, rise: .16, between: [1, 1, 1], sides: [1], arm: [.28, .36], tongue: .08 }, roof: { ...roof, out: 2.7, rise: 2.45, drop: .02, ridge: 9.4, hip: .45, curl: .8, crestTall: .42, saddle: .85, gable }, doors: [[0, pane, pane, pane, 0], [0, 0], pane, [0, 0]], color });
+  hall(room(m, [0, 0, (Zm + back) / 2]), { front: [3.43, 3.47, 3.4, 3.47, 3.43], side: [2.76, 2.81], base: { h: 0 }, post: { ...post, verse: [.3, 2.2] }, tie: .42, bracket: { steps: 2, step: .4, rise: .16, between: [1, 1, 1], sides: [1], arm: [.28, .36], tongue: .08 }, roof: { ...roof, out: 2.7, rise: 2.45, drop: .02, ridge: 9.4, hip: .45, curl: .8, crestTall: .42, saddle: .85, gable: { ...gable, emblem: onlyOn(-1, gable.emblem) } }, doors: [[0, pane, pane, pane, 0], [0, 0], bare(pane), [0, 0]], color });
   // 날개: 앞쪽 반만 남겨 몸채 지붕에 잇는다.
   for (const s of [-1, 1]) hall(room(m, [s * (a1 + a2) / 2, 0, (Zf + back) / 2], s * Math.PI / 2, s < 0 ? [-1.3, 20] : [-20, 1.3]), { front: s < 0 ? [2.81, 2.39, 2.68] : [2.68, 2.39, 2.81], side: [3.43], base: { h: 0 }, post, tie: .42, bracket: { steps: 2, step: .4, rise: .16, between: [1, 1, 1], sides: [2], arm: [.28, .36], tongue: .08, motif: ['#a85a3c', '#4a9c84'] }, roof: { ...roof, out: 3.3, rise: 3.05, drop: .16, ridge: 4.7, hip: .446, curl: 1.15, crestTall: .42, saddle: .12, gable }, doors: [0, 0, 0, 0], color });
   // 날개 안쪽 벽, 붉은 난간과 바닥

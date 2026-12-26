@@ -4,7 +4,7 @@ import { Mason, face } from '../mason.js';
 import { letters } from '../letters.js';
 import { plaque } from './plaque.js';
 import { ball, turned } from './round-parts.js';
-import { hoop } from './temple-carved.js';
+import { bare, hoop, onlyOn } from './temple-carved.js';
 import { bay, brush, hall } from './temple-hall.js';
 import { bars, flowers, lotusLeaf, scripture } from './temple-paint.js';
 
@@ -29,8 +29,8 @@ export function doseonsaDaeungjeon(lib, options) {
   const side = { type: 'panels', rows: [{ x: [.04, .5], y: [.1, 1.74], hue: '#211a18' }, { x: [.5, .96], y: [.1, 1.74], hue: '#cfd2ca', frame: '#1f7a58' }, { y: [1.86, 2.9], hue: '#b3bd8c', mark: mural, frame: '#5c2622' }] };
   hall(m, {
     front: [2.48, 2.56, 5.12, 2.56, 2.48], side: [2.93, 3.54, 2.93], base: { h: .28, low: 3.4, out: [.9, .8, .8, .8], color: '#b7b4ab', cap: '#c6c3ba' }, post: { tall: 3.03, r: .22, stone: .12, crown: [[.5, '#3fa38c'], [.1, '#c9774a']], verse: [.2, 2.9] }, tie: .68, bracket: { steps: 3, step: .4, rise: .18, between: [2, 2, 4], sides: [2, 3], arm: [.26, .36], tongue: .08, motif: ['#a85a3c', '#4a9c84'] },
-    roof: { kind: 'paljak', out: 3.4, rise: 4.1, drop: .47, ridge: 7.6, hip: .36, curl: 1.25, crestTall: .55, saddle: .35, rafter: .36, tile: teal, crest: deep, edge: '#2f6f80', gable: { color: '#7a2c24', emblem: (at, m, f, y) => hoop(at, m, f, y + .1, .8, .22, '#d8a63c') }, belly: true },
-    doors: [[door(2, 1), door(2, 1), door(4, 2), door(2, 1), door(2, 1)], [side, story], { type: 'panels', rows: [{ y: [.14, 1.5], hue: '#8a4a34' }, { y: [1.7, 2.9], hue: '#a9804a' }] }, [side, story]],
+    roof: { kind: 'paljak', out: 3.4, rise: 4.1, drop: .47, ridge: 7.6, hip: .36, curl: 1.25, crestTall: .55, saddle: .35, rafter: .36, tile: teal, crest: deep, edge: '#2f6f80', gable: { color: '#7a2c24', emblem: onlyOn(1, (at, m, f, y) => hoop(at, m, f, y + .1, .8, .22, '#d8a63c')) }, belly: true },
+    doors: [[door(2, 1), door(2, 1), door(4, 2), door(2, 1), door(2, 1)], [side, story], { type: 'panels', rows: [{ y: [.14, 1.5], hue: '#8a4a34' }, { y: [1.7, 2.9], hue: '#a9804a' }] }, [bare(story), bare(story), side]],
     sign: { text: '殿雄大', y: 4.38, w: 1.5, width: 2.96, height: .62, lean: .42, size: .5, pitch: .34, thick: .18, edge: .09, frame: '#8a3a30', board: '#1b1b1d', ink: '#e6c24a' }, color: doseon,
   });
   const stone = m.finish('stone', '#d9d8d2', .2, .3), rough = m.finish('stone', '#aeb0a6', .5, .7), n = fine ? 8 : 4, front = 6.65, back = -8.6, X = 9.25, step = -1.57, yard = -2.83, low = -3.6;
