@@ -18,7 +18,7 @@ import tunnelRecords from '../src/world-real/tunnel-records.json' with { type: '
 import { containsPoint } from '../src/mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../src/mapped/road-roles.js';
 import { encodeRoads } from '../src/battle/navigation-data.js';
-import { deckLine, looseEnds, sideForks, twinForks } from './deck-line.mjs';
+import { deckLine, looseEnds, mergeOnDeck, sideForks, twinForks } from './deck-line.mjs';
 import { leadOff, partFloors } from './lead-off.mjs';
 import { lowRails } from './low-rails.mjs';
 import { withoutLowLinks } from './low-links.mjs';
@@ -127,14 +127,17 @@ for (const city of ['gwangju', 'seoul']) {
     const linked = around.viaducts.strips.filter(({ id }) => String(id).startsWith('link/')).flatMap(strip => { const rows = sections(strip); return [rows[0], rows.at(-1)].map(({ l, r }) => [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2]); });
     const joins = deck => point => linked.some(end => Math.hypot(end[0] - point[0], end[1] - point[1]) < deck.widthM);
     const lines = decks.map(deck => ({ deck, line: onDeck(deck)(deck.endpoints ?? deckLine(deck, joins(deck))) })).filter(({ line }) => line.length > 1);
+    const forks = twinForks(lines, (scene.viaducts?.strips ?? []).filter(({ id }) => String(id).startsWith('link/')).map(strip => add(sections(strip))));
     // 한강 둔치에서 되살린 길(han_banks.py의 ~bank)은 그리기만 한다. 넣으면 물가에서 끊긴 길 끝을 잇던 자리가 사라져 강남→이태원이 454m 돈다.
     const streets = [...groundRoads(roads, made).filter(r => (keep(r) || narrow.has(r.sourceId) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] }))];
     // 땅의 길로 적힌 차도도 상판 위에서 끝난다. 그 끝이 상판 위인지 밑인지는 선이 지나온 바닥으로 정한다.
     const topAtEnd = (line, at) => line[at][2] ?? (deckAt(line[at][0], line[at][1]) ? lineFloors(line, levels).floors[at] : undefined) ?? NaN;
-    const forks = [...twinForks(lines, (scene.viaducts?.strips ?? []).filter(({ id }) => String(id).startsWith('link/')).map(strip => add(sections(strip)))), ...sideForks(lines, looseEnds(streets.flatMap(({ centerlines }) => centerlines ?? []), topAtEnd))];
+    const merges = sideForks(lines, looseEnds(streets.flatMap(({ centerlines }) => centerlines ?? []), topAtEnd));
     streets.push(...lines.map(({ line }) => ({ centerlines: [line] })), ...forks.map(line => ({ centerlines: [line] })));
     const net = walkingNetwork({ roads: streets, bridges: decks.map(deck => deck.endpoints ? { ...deck, endpoints: onDeck(deck)(deck.endpoints) } : deck), levels });
     for (const { line } of lines) for (const tip of [line[0], line.at(-1)]) leadOff(net, tip, levels, (x, z) => waterAt(x, z) || houseAt(x, z));
+    // 합류하는 길을 처음부터 넣으면 길 잇기가 틈을 덜 메워 양화대교 남쪽 끝이 끊긴다. 다 이은 뒤에 더한다.
+    mergeOnDeck(net, merges);
     partFloors(net, floorsAt, underDeck);
     const at = net.nodes.map(([x, z], i) => point(Math.round(x + ox), Math.round(z + oz), net.floors[i][0]));
     at.forEach((a, i) => heights.set(a, [...heights.get(a) ?? [], ...net.floors[i].map(floor => heightOf(...net.nodes[i], floor))]));

@@ -91,14 +91,14 @@ export function twinForks(lines, joins) {
 }
 
 /**
- * 상판의 도중에 옆에서 합류하는 길. 그 끝은 가운데 선에서 몇 m 떨어져 있어 그대로 두면 상판의 먼 끝까지 가야 가운데 선을 만난다.
- * 길이 향하는 쪽 22m 앞에서 가운데 선과 만나게 한다. 상판의 끝에서 만나는 것은 `twinForks`와 길 잇기가 맡는다. `ends`는 다른 길과 이어지지 않은 끝 [끝점 [x, z, y], 그 앞의 점] 목록이다.
+ * 상판의 도중에 옆에서 합류하는 길. 그 끝은 가운데 선에서 몇 m 떨어져 있고, 길 잇기는 한 상판에서 끝나는 길끼리만 곧게 잇는다. 그대로 두면 전차가 상판의 먼 끝까지 가서 가운데 선을 만나 되돌아온다.
+ * 길이 향하는 쪽 22m 앞에서 가운데 선과 만나는 이음 [가운데 선의 점, 길 끝]을 만든다. 상판의 끝에서 만나는 것은 `twinForks`와 길 잇기가 맡는다. `ends`는 다른 길과 이어지지 않은 끝 [끝점 [x, z, y], 그 앞의 점] 목록이다.
  */
 export function sideForks(lines, ends) {
   const made = [];
   for (const { deck, line } of lines) for (const [tip, next] of ends) {
     if (!(Math.abs(tip[2] - (line[0][2] ?? NaN)) < 1) || [line[0], line.at(-1)].some(end => Math.hypot(tip[0] - end[0], tip[1] - end[1]) < 2 * stride) || !containsPoint(deck, tip)) continue;
-    made.push([forkAt(line, ahead(tip, next)), tip]);
+    made.push([forkAt(line, ahead(tip, next), fine), tip]);
   }
   return made;
 }
@@ -117,14 +117,27 @@ function ahead(tip, next) {
   return [0, 1].map(k => tip[k] + (tip[k] - next[k]) / length * stride);
 }
 
-/** 가운데 선에서 `goal`에 가장 가까운 점. 선의 점이 아니면 선에 넣는다. */
-function forkAt(line, goal) {
+/** 가운데 선에서 `goal`에 가장 가까운 점. 선의 점이 `snap`보다 가까우면 그 점을 쓰고, 아니면 선에 넣는다. */
+function forkAt(line, goal, snap = 0) {
   let best;
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1], line[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((goal[0] - a[0]) * dx + (goal[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
     const at = [a[0] + dx * t, a[1] + dz * t, a[2]], gap = Math.hypot(at[0] - goal[0], at[1] - goal[1]);
     if (!best || gap < best.gap) best = { at, gap, i, t };
   }
-  if (best.t > 0 && best.t < 1) line.splice(best.i, 0, best.at);
-  return best.t === 0 ? line[best.i - 1] : line[best.i];
+  const own = [line[best.i - 1], line[best.i]].find((point, k) => best.t === k || Math.hypot(point[0] - best.at[0], point[1] - best.at[1]) < snap);
+  if (own) return own;
+  line.splice(best.i, 0, best.at);
+  return best.at;
+}
+
+/** `sideForks`가 만든 이음 [가운데 선의 점, 길 끝]을 다 이은 도로망에 더한다. 이미 있는 이음은 그대로 둔다. */
+export function mergeOnDeck({ nodes, edges, floors }, merges) {
+  const at = ([x, z, y]) => nodes.findIndex((node, i) => Math.hypot(node[0] - x, node[1] - z) < .1 && floors[i].some(floor => Math.abs(floor - y) < 1));
+  for (const [root, tip] of merges) {
+    const a = at(root), b = at(tip);
+    if (a < 0 || b < 0 || a === b) continue;
+    const far = Math.hypot(root[0] - tip[0], root[1] - tip[1]);
+    edges[a].set(b, far); edges[b].set(a, far);
+  }
 }
