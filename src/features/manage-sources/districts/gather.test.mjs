@@ -8,7 +8,7 @@ const ms = day => Date.parse(day + 'T00:00:00+09:00');
 const row = more => ({ guname: '마포구', title: '2027 신년음악회', strtdate: ms('2027-01-21'), end_date: ms('2027-01-21'), place: '마포아트센터 아트홀맥', lat: '37.5499~2', lot: '126.9456', codename: '클래식', is_free: '유료', use_fee: 'R석 35,000원', pro_time: '19:30', org_link: 'https://example.org/1', hmpg_addr: 'https://culture.seoul.go.kr/view.do?cultcode=9&menuNo=1', ...more });
 
 test('문화행사 정보의 한 행을 우리 칸으로 옮긴다', () => {
-  assert.deepEqual(eventOf(row()), { id: 'seoul-9', district: 'mapo', title: '2027 신년음악회', kind: 'performance', start: '2027-01-21', end: '2027-01-21', place: '마포아트센터 아트홀맥', at: [37.5499, 126.9456], fee: 'R석 35,000원', free: false, hours: '19:30', address: 'https://example.org/1', by: '서울특별시 문화행사 정보' });
+  assert.deepEqual(eventOf(row()), { id: 'seoul-9', refs: [{ source: 'OA-15486', external: '9' }], district: 'mapo', title: '2027 신년음악회', kind: 'performance', start: '2027-01-21', end: '2027-01-21', place: '마포아트센터 아트홀맥', at: [37.5499, 126.9456], fee: 'R석 35,000원', free: false, hours: '19:30', address: 'https://example.org/1', by: '서울특별시 문화행사 정보' });
   assert.equal(eventOf(row({ end_date: ms('2087-01-21') })).reason, '기간이 세 해보다 김');
   assert.equal(eventOf(row({ guname: '과천시' })).reason, '서울 자치구가 아님');
   assert.equal(spotOf('35.1', '129.0'), undefined);
@@ -29,7 +29,7 @@ test('두 곳에 실린 행사는 한 번만 싣고 빈칸만 채운다', () => 
 test('세 언어가 모두 있는 장소만 남긴다', () => {
   const place = (lang_code_id, code, post_sj, new_address) => ({ lang_code_id, post_sj, new_address, post_url: `https://x.visitseoul.net/nature/a/${code}001?utm=1` });
   const all = [place('ko', 'KOP', '남산', '04340 서울 용산구 남산공원길 105'), place('en', 'ENP', 'Namsan', ''), place('ja', 'JPP', '南山', '')];
-  assert.deepEqual(placesOf({ nature: all }).map(({ id, district, name }) => [id, district, name]), [['nature-001', 'yongsan', { ko: '남산', en: 'Namsan', ja: '南山' }]]);
+  assert.deepEqual(placesOf({ nature: all }).map(({ id, district, name }) => [id, district, name]), [['nature-001', 'yongsan', { ko: '남산', en: 'Namsan', ja: '南山', de: 'Namsan' }]]);
   assert.equal(placesOf({ nature: all.slice(0, 2) }).length, 0);
 });
 

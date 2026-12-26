@@ -273,6 +273,29 @@ By user instruction of 2026-12-27, everything is received again every day and st
 - **Complete.** The run succeeded, has an end time, read every source and has no errors.
 - **Backup.** Every Sunday a copy is made and opened again, and the row counts and hashes of each table are compared. The latest four are kept. After a failure it is tried again 30 minutes and 2 hours later the same day. [Code](../src/features/manage-sources/districts/backup.mjs)
 
+### Event and place tables
+
+Events and places taken from the posts and the city's data are kept in the same SQLite file (user instruction, 2026-12-27). The 104 pages and the map file are made from these tables. [Code](../src/features/manage-sources/districts/records.mjs) · [Tests](../src/features/manage-sources/districts/records.test.mjs)
+
+| Table | Holds |
+| --- | --- |
+| `events` | Name, kind, dates, times, venue and coordinates, price, district, organiser's address, state, first and last day seen |
+| `event_versions` | A version of the event added each time its content changes, with the posts it was based on |
+| `event_sources` | The posts an event came from and their list and detail versions. When several posts become one event, all are linked. Rows from the city's tables carry the table name and row number. |
+| `places` | Name, kind, coordinates, opening hours, closing days, directions, address, source, first and last day seen |
+| `place_versions` | A version of the place added each time its content changes |
+
+An event is listed (`open`), cancelled (`cancelled`), postponed (`postponed`), over (`ended`) or no longer in its source (`gone`). A row merged into another event is also `gone`. Versions cannot be changed or deleted.
+
+### Positions of places
+
+The tourism data (OA-21050, 21051, 21052) has no coordinates. Positions are [looked up by name and address](../src/features/manage-sources/districts/addresses.mjs) in an [address book](../src/features/manage-sources/districts/address_book.py) made from the map's own sources. No outside service is asked.
+
+- **Order.** If OpenStreetMap has the same name close to the parcel of the address, that position is used. Otherwise the parcel of the road address is used, then the parcel of the lot number. The building register links road addresses to parcels, and the cadastral map gives the parcel's position.
+- **Rejected positions.** On a parcel larger than 30,000 m², the name or the building's address must match as well. If the road address and the lot number point to places far apart, neither is used. A place without a position appears in lists but not on the map.
+- **Accuracy.** On 2026-12-27, 853 of 873 places were found. Compared with the coordinates in the national standard data, the same method differs by a median of 6 m for 192 traditional markets and 16 m for 158 museums. Twelve sites on large grounds, such as facilities in universities and Olympic Park, differ by more than 300 m.
+- **Rebuilding.** After a new edition of the cadastral map or the building register, run `python address_book.py <game-map/.terrain-cache/seoul> <storage folder>/address-book.sqlite` with the [map tools' Python](../game-map/README.md). It takes about three minutes and the file is 103 MB. Without the address book, positions found earlier are kept.
+
 ### Processing district news
 
 [Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. A date without a year is used only when exactly one year fits its weekday and the post has been on the first page of its list. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.

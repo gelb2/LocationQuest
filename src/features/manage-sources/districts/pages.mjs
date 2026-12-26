@@ -90,7 +90,7 @@ function yearlyRow(event, tongue, memory) {
 }
 
 function placeRow(place, tongue, memory) {
-  const name = tongue === 'de' ? place.name.en : place.name[tongue], link = place.address[tongue] ?? place.address.en;
+  const name = place.name[tongue] ?? place.name.en, link = place.address[tongue] ?? place.address.en;
   const rows = [['hours', 'hours'], ['closed', 'closed'], ['way', 'way'], ['street', 'street']].map(([key, word]) => {
     const said = key === 'street' && tongue === 'de' ? place.street.en : fieldOf(place[key], tongue, memory);
     return said && said.length < 400 ? `<dt>${say[word][tongue]}</dt><dd>${escape(said)}</dd>` : '';
@@ -146,7 +146,13 @@ export function build({ events, off = [], yearly = [], centres = {}, places, mem
   }
   // 지도는 좌표가 있는 행사만 찍는다. 네 언어를 한 파일에 담아 언어를 바꿀 때 다시 받지 않는다.
   const four = said => Object.fromEntries(tongues.map(tongue => [tongue, said(tongue)]));
-  files.set('/seoul-events/map.json', JSON.stringify({ received, events: live.filter(event => event.at).map(event => ({ id: event.id, title: four(tongue => titleIn(event, tongue, memory)), place: event.place && four(tongue => worded(event.place, tongue, memory)), start: event.start, end: event.end, hours: hoursText(event.hours) || undefined, fee: event.free === undefined ? undefined : event.free ? [] : amounts(event.fee).length ? [Math.min(...amounts(event.fee)), Math.max(...amounts(event.fee))] : null, at: event.at, link: event.address })) }));
+  // 안내 글은 그 언어가 없으면 영어를, 영어도 없으면 한국어를 넣는다. 화면에 싣지 않는 긴 글은 지도에도 넣지 않는다.
+  const guide = field => {
+    const said = four(tongue => [fieldOf(field, tongue, memory), field.en, field.ko].find(text => text && text.length < 400));
+    return Object.values(said).every(Boolean) ? said : undefined;
+  };
+  files.set('/seoul-events/map.json', JSON.stringify({ received, places: places.filter(place => place.at).map(place => ({ id: place.id, kind: place.kind, name: four(tongue => place.name[tongue] ?? place.name.en), at: place.at, hours: guide(place.hours), closed: guide(place.closed), link: four(tongue => place.address[tongue] ?? place.address.en) })),
+    events: live.filter(event => event.at).map(event => ({ id: event.id, kind: event.kind, title: four(tongue => titleIn(event, tongue, memory)), place: event.place && four(tongue => worded(event.place, tongue, memory)), start: event.start, end: event.end, hours: hoursText(event.hours) || undefined, fee: event.free === undefined ? undefined : event.free ? [] : amounts(event.fee).length ? [Math.min(...amounts(event.fee)), Math.max(...amounts(event.fee))] : null, at: event.at, link: event.address })) }));
   const address = [undefined, ...districtIds].flatMap(id => tongues.map(tongue => `<url><loc>${origin}${pathOf(tongue, id)}</loc><lastmod>${received}</lastmod>${[...tongues.map(each => [each, each]), ['x-default', 'en']].map(([name, each]) => `<xhtml:link rel="alternate" hreflang="${name}" href="${origin}${pathOf(each, id)}"/>`).join('')}</url>`));
   files.set('/seoul-events/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${address.join('')}</urlset>\n`);
   return files;

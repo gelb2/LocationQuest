@@ -25,12 +25,14 @@ export function gather(state, rows, day, { bookings = [], extra = [] } = {}) {
   for (const { id: district, sources } of config.districts) for (const source of sources) {
     for (const [id, row] of Object.entries(state.sources?.[source.id]?.rows ?? {})) {
       if (!row.start || row.end < day) continue;
-      const { title, kind, start, end, place, fee, free, hours, address } = row;
-      (row.off ? off : events).push({ ...(row.off && { off: row.off }), id: source.id + '-' + id, district, title, kind, start, end, place, at: place && where(district, place), fee, free, hours, address, by: source.by });
+      const { title, kind, start, end, place, fee, free, hours, address, ref } = row;
+      (row.off ? off : events).push({ ...(row.off && { off: row.off }), id: source.id + '-' + id, district, title, kind, start, end, place, at: place && where(district, place), fee, free, hours, address, by: source.by, refs: ref && [ref] });
     }
   }
   const wide = config.citywide.flatMap(source => Object.entries(state.sources?.[source.id]?.rows ?? {}).filter(([, row]) => row.start && row.end >= day)
-    .map(([id, { title, kind, start, end, place, fee, free, hours, address, district, names, links, off }]) => ({ id: source.id + '-' + id, district, title, kind, start, end, place, at: place && where(district, place), fee, free, hours, address, names, links, by: source.by, wide: true, ...(off && { off }) })));
+    .map(([id, { title, kind, start, end, place, fee, free, hours, address, district, names, links, off, ref }]) => ({ id: source.id + '-' + id, district, title, kind, start, end, place, at: place && where(district, place), fee, free, hours, address, names, links, by: source.by, wide: true, refs: ref && [ref], ...(off && { off }) })));
+  // 여러 글이 한 행사가 되면 그 글을 모두 남긴다.
+  const join = (one, other) => { if (other.refs) one.refs = [...one.refs ?? [], ...other.refs]; };
   const open = [...wide, ...bookingsOf(bookings, day, drop), ...extra];
   for (const event of [...rows.filter(row => row.end_date && row.end_date + 9 * 3_600_000 >= Date.parse(day)).map(eventOf), ...open]) {
     if (event.reason) { drop(event.reason); continue; }
@@ -41,11 +43,17 @@ export function gather(state, rows, day, { bookings = [], extra = [] } = {}) {
     if (!twin) { events.push(event); continue; }
     // 서울시 자료에만 있는 좌표와 빈칸을 채운다. 자치구 누리집의 값은 덮지 않는다.
     for (const key of blanks) twin[key] ??= event[key];
+    join(twin, event);
     drop('같은 행사');
   }
   // 한쪽이 취소를 알리면 다른 쪽에 남은 같은 행사도 뺀다.
-  const alive = events.filter(event => !off.some(gone => same(gone, event)) || drop('취소되거나 미뤄짐'));
-  const called = off.filter((event, at) => off.findIndex(other => same(other, event)) === at);
+  const called = [];
+  for (const event of off) { const twin = called.find(other => same(other, event)); if (twin) join(twin, event); else called.push(event); }
+  const alive = events.filter(event => {
+    const gone = called.find(other => same(other, event)) ?? off.find(other => same(other, event));
+    if (gone) { join(gone, event); drop('취소되거나 미뤄짐'); }
+    return !gone;
+  });
   const order = config.districts.map(({ id }) => id);
   for (const list of [alive, called]) list.sort((a, b) => order.indexOf(a.district) - order.indexOf(b.district) || a.start.localeCompare(b.start) || a.id.localeCompare(b.id));
   const clean = list => list.map(event => JSON.parse(JSON.stringify(event)));

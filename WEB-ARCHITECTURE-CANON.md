@@ -269,7 +269,7 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 | --- | --- |
 | `/en/seoul` (`ko`·`ja`·`de`도 같다) | 25개 구와 서울의 축제. 포트폴리오로 보여 줄 첫 화면이다. `/seoul`은 브라우저 언어의 이 화면으로 보낸다. |
 | `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 취소되거나 미뤄진 행사, [가까운 구의 행사와 해마다 열리는 축제](SOURCE-PIPELINE-CANON.md#가까운-구와-해마다-열리는-축제), 가 볼 곳 |
-| `/seoul-events/map.json` | 지도가 읽는 네 언어 행사 목록 |
+| `/seoul-events/map.json` | 지도가 읽는 네 언어 행사와 가 볼 곳. 자리를 아는 것만 싣는다 |
 | `/seoul-events/health.json` | 마지막 수집·화면·점검·백업이 온전한지. 깃허브 감시가 읽는다 |
 | `/seoul-events/sitemap.xml` | 위 화면 104장의 주소와 언어 짝 |
 

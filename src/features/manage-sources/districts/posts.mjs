@@ -117,6 +117,6 @@ export function rowsOf(store, source, day) {
     const row = factOf(source, item);
     if (!row.start || row.end < day) return [];
     const said = names.map(([tongue, list]) => [tongue, list.get(item.external_id)]).filter(([, one]) => one);
-    return [[item.external_id, { ...row, ...(item.off && { off: item.off }), ...(said.length && { names: Object.fromEntries(said.map(([tongue, one]) => [tongue, one.title])), links: Object.fromEntries(said.map(([tongue, one]) => [tongue, one.url])) }) }]];
+    return [[item.external_id, { ...row, ref: known({ source: source.id, external: item.external_id, item: item.id, version: item.version_id, detail: item.detail_id ?? undefined }), ...(item.off && { off: item.off }), ...(said.length && { names: Object.fromEntries(said.map(([tongue, one]) => [tongue, one.title])), links: Object.fromEntries(said.map(([tongue, one]) => [tongue, one.url])) }) }]];
   }));
 }

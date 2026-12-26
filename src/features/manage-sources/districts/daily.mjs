@@ -3,6 +3,7 @@
 import { execFile } from 'node:child_process';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
+import { openBook } from './addresses.mjs';
 import { again, backup } from './backup.mjs';
 import { carry } from './carry.mjs';
 import { follow } from './changes.mjs';
@@ -12,6 +13,7 @@ import { centresOf } from './nearby.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
 import { rowsOf, sourcesOf } from './posts.mjs';
 import { differs, upload } from './publish.mjs';
+import { readEvents, readPlaces, saveEvents, savePlaces } from './records.mjs';
 import { healthOf, koreanDay, lastDue } from './rules.mjs';
 import { searchFaults } from './search.mjs';
 import { eventOf, placesOf, sheet } from './seoul-open.mjs';
@@ -103,7 +105,10 @@ export async function open(folder, options = {}) {
     const [rows, bookings, sight, nature, culture] = await Promise.all(sheets.map(([id]) => read(id + '.json', []))), received = store.note('feed:OA-15486')?.day;
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
-    const { events: found, off, dropped } = gather(state, rows, day, { bookings }), { events, past } = follow(found, store.note('past') ?? {}, day), places = placesOf({ sight, nature, culture });
+    const { events: found, off: called, dropped } = gather(state, rows, day, { bookings }), { events: followed, past } = follow(found, store.note('past') ?? {}, day), book = openBook(path('address-book.sqlite'));
+    const kept = { events: saveEvents(store, followed, called, day), places: savePlaces(store, placesOf({ sight, nature, culture }), day, book) };
+    book?.close();
+    const { events, off } = readEvents(store), places = readPlaces(store);
     const yearly = yearlyOf(rows, day, [...events, ...off]), centres = centresOf(rows.map(eventOf).filter(event => !event.reason));
     const memory = store.note('memory') ?? {}, translated = await translateDay({ events: [...events, ...off, ...yearly], places, memory, most: options.most, askApp: options.askApp, tell });
     store.note('memory', memory); store.note('past', past);
@@ -116,7 +121,7 @@ export async function open(folder, options = {}) {
     }));
     const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
     const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`);
-    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, dropped, translated, sources: record, problems: [...failed, ...problems],
+    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped, translated, sources: record, problems: [...failed, ...problems],
       districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
     files.set('/status.json', JSON.stringify(status));
     if (!options.dry) {

@@ -15,7 +15,7 @@ export const again = [30 * 60_000, 120 * 60_000];
 export function fingerprint(db) {
   return Object.fromEntries(tables.map(table => {
     const hash = createHash('sha256'); let count = 0;
-    for (const row of db.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).iterate()) {
+    for (const row of db.prepare(`SELECT * FROM ${table} ORDER BY 1, 2, 3`).iterate()) {
       count++;
       for (const value of Object.values(row)) hash.update(value instanceof Uint8Array ? value : String(value)).update('\0');
     }

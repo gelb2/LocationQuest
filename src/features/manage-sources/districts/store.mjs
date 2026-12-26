@@ -134,7 +134,7 @@ export function openStore(file, { now = Date.now, random = Math.random } = {}) {
   }
 
   /** 없어진 것으로 굳지 않은 글과 그 판본. `earlier`는 앞선 목록 판본들이다. */
-  const itemsOf = source => all(`SELECT i.*, v.data AS list, d.data AS detail, EXISTS (SELECT 1 FROM occurrences o WHERE o.item_id = i.id AND o.position < 1000) AS front FROM items i JOIN versions v ON v.item_id = i.id AND v.content_hash = i.content_hash LEFT JOIN detail_versions d ON d.id = i.detail_id WHERE i.source_id = ? AND i.status <> 'source_missing' ORDER BY i.position IS NULL, i.position, i.id`, source)
+  const itemsOf = source => all(`SELECT i.*, v.id AS version_id, v.data AS list, d.data AS detail, EXISTS (SELECT 1 FROM occurrences o WHERE o.item_id = i.id AND o.position < 1000) AS front FROM items i JOIN versions v ON v.item_id = i.id AND v.content_hash = i.content_hash LEFT JOIN detail_versions d ON d.id = i.detail_id WHERE i.source_id = ? AND i.status <> 'source_missing' ORDER BY i.position IS NULL, i.position, i.id`, source)
     .map(({ list, detail, ...item }) => ({ ...item, list: JSON.parse(list), detail: detail && JSON.parse(detail), earlier: () => all('SELECT data FROM versions WHERE item_id = ? ORDER BY number DESC', item.id).map(({ data }) => JSON.parse(data)) }));
   const unseen = (runId, source) => itemsOf(source).filter(item => item.last_run !== runId);
   /** 직전에 끝까지 읽은 실행에서 본 글의 수. 달이나 해마다 새로 시작하는 목록은 `since`부터만 견준다. */
