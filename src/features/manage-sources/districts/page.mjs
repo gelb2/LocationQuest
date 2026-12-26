@@ -13,6 +13,8 @@ export function decode(bytes) {
   return broken(loose) <= broken(old) ? loose : old;
 }
 
+const inside = name => new RegExp(`<(${name})\\b[^>]*>([\\s\\S]*?)</\\1\\s*>|<([a-z]+)\\b[^>]*class\\s*=\\s*["'](?:[^"']*\\s)?${name}(?:\\s[^"']*)?["'][^>]*>([\\s\\S]*?)</\\3\\s*>`, 'giu');
+
 /** 화면에 보이지 않는 부분을 지운다. */
 export const visible = html => html.replace(/<!--[\s\S]*?-->|<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/giu, ' ');
 
@@ -27,9 +29,10 @@ const oneLine = html => plain(html).replaceAll('\n', ' ');
 /**
  * 목록에서 상세 주소와 그 둘레의 글을 뽑는다.
  * 링크가 덩어리의 끝에 있는 목록은 `block`에 덩어리의 class를 적는다.
+ * `title`은 제목이 든 태그나 class, `skip`은 지울 소개 글, `has`는 행사 칸에만 있는 글이다. 같은 행사로 가는 배너를 목록으로 읽지 않는다.
  * `link`는 상세 주소(또는 누르는 함수)의 모양이고 첫 괄호가 원본 번호다. `address`는 번호로 상세 주소를 만드는 틀이며, 없으면 링크 주소를 그대로 쓴다.
  */
-export function listed(html, { address, link, list, block }) {
+export function listed(html, { address, link, list, block, title, skip, has }) {
   const page = visible(html), shape = new RegExp(link, 'u'), found = new Map();
   const spots = [];
   for (const tag of page.matchAll(/<(?:a|button|li|div|tr|td)\b[^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/giu)) {
@@ -39,18 +42,19 @@ export function listed(html, { address, link, list, block }) {
   for (const [index, spot] of spots.entries()) {
     if (found.has(spot.id)) continue;
     const next = spots.slice(index + 1).find(other => other.id !== spot.id);
-    const row = block ? within(page, spot.at, block) : around(page, spot.at), text = row ?? page.slice(spot.at, Math.min(next?.at ?? Infinity, spot.at + 4000));
+    const row = block ? within(page, spot.at, block) : around(page, spot.at), whole = row ?? page.slice(spot.at, Math.min(next?.at ?? Infinity, spot.at + 4000)), text = skip ? whole.replace(inside(skip), ' ') : whole;
+    if (has && !text.includes(has)) continue;
     const own = spots.filter(other => other.id === spot.id)
       .map(other => label(page, other)).filter(said => said && !buttons.test(said)).sort((a, b) => b.length - a.length);
     const href = unescape(/href\s*=\s*["']([^"']*)/iu.exec(spot.tag)?.[1] ?? '');
     const path = address ? address.replaceAll('{id}', spot.id) : href;
-    found.set(spot.id, { id: spot.id, address: new URL(path, list).href, title: (headline(text) || own[0]) ?? '', text: oneLine(text).slice(0, 1200) });
+    found.set(spot.id, { id: spot.id, address: new URL(path, list).href, title: (title ? unescape(oneLine([...text.matchAll(inside(title))].map(hit => hit[2] ?? hit[4])[0] ?? '')) : headline(text) || own[0]) ?? '', text: oneLine(text).slice(0, 1200) });
   }
   return [...found.values()];
 }
 
 /** 목록을 화면의 자료(JSON)로 싣는 누리집. `json`은 배열 이름과 칸 이름이다. */
-export function listedJson(html, { list, json }) {
+export function listedJson(html, { list, json, address: shape }) {
   const at = html.indexOf(`"${json.list}":[`);
   if (at < 0) return [];
   let depth = 0, quoted = false, end = at + json.list.length + 3;
@@ -61,9 +65,10 @@ export function listedJson(html, { list, json }) {
     if (end === start && sign !== '[') return [];
   }
   return JSON.parse(html.slice(at + json.list.length + 3, end + 1)).map(row => {
-    const address = new URL(row[json.address], list).href;
-    return { id: /(\d+)\D*$/u.exec(address)?.[1] ?? address, address, title: oneLine(String(row[json.title] ?? '')),
-      text: `기간: ${row[json.period] ?? ''} 장소: ${row[json.place] ?? ''} 장르: ${row[json.genre] ?? ''}` };
+    const cell = (name, between) => [name].flat().filter(Boolean).map(each => String(row[each] ?? '')).filter(Boolean).join(between), id = cell(json.id);
+    const address = new URL(shape ? shape.replaceAll('{id}', id) : row[json.address], list).href;
+    return { id: id || (/(\d+)\D*$/u.exec(address)?.[1] ?? address), address, title: oneLine(String(row[json.title] ?? '')),
+      text: `기간: ${cell(json.period, ' ~ ')} 장소: ${cell(json.place, ' ')} 장르: ${cell(json.genre)}`, ...(json.fee && { fee: cell(json.fee) }) };
   });
 }
 

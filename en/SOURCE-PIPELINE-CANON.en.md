@@ -236,7 +236,7 @@ Once a day, festivals, exhibitions, performances, events and places to visit in 
 
 ```mermaid
 flowchart LR
-  Gu["Sites of district offices and cultural foundations"] --> Read["Read lists and new posts only"]
+  Gu["Sites of district offices and cultural foundations"] --> Read["Read lists and posts · keep versions in SQLite"]
   City["Seoul Open Data Plaza"] --> Merge
   Read --> Merge["Merge · join the same event · drop ended events"]
   Merge --> Say["Translate new names and notes only"]
@@ -246,14 +246,98 @@ flowchart LR
 
 - **Sites read.** One line of the [settings](../src/features/manage-sources/districts/sources.json) per site gives the list address and the shape of post addresses. A site that is not read has its reason under `closed`.
 - **Courtesy.** Each site's robots.txt is read first, and an address it blocks is not fetched. A site gets one request at a time, more than 1.2 seconds apart, or the longer delay its robots.txt states. Sites that ask for a sign-in or a human check are not read. Requests carry nothing that identifies the user or the project.
-- **What is kept.** Only the name, dates, times, venue, price and original address. Most district posts are under KOGL Type 4, so their text and pictures are neither stored nor shown.
-- **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events.
-- **Schedule.** launchd on the operating Mac calls the [daily run](../src/features/manage-sources/districts/daily.mjs) at 05:40 every day. `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs it on waking.
-- **Watch.** A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads the date on the public address every day and fails when it is more than two days old. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+- **What is shown.** Only the name, dates, times, venue, price and original address appear on the pages. Most district posts are under KOGL Type 4, so their text and pictures are not copied. The pages received stay in a file on the operating Mac and are never published. Pictures and attachments are not downloaded.
+- **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events. When one district fails, the others go on.
+- **Schedule.** launchd on the operating Mac runs the six tasks below through [one command](../src/features/manage-sources/districts/daily.mjs). `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs them on waking, and tasks that start together wait for the collection to end.
+- **Watch.** The state is uploaded to `/seoul-events/health.json` whenever the collection or the pages finish. A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads that file at 07:00 and reports not run, not finished and failed separately. The mail arrives even when the Mac is off. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+
+| Time (Korea) | Task |
+| --- | --- |
+| Daily 03:00 | Collect and store |
+| Daily 04:30 | Translate, build the pages, upload |
+| Daily 06:00 | Recover. Continues what is left, only when the collection or the pages are incomplete. |
+| Daily 07:00 | Check and report |
+| Monday 00:00 | Search check. Compares the titles, addresses and structured data of the uploaded pages with the public address. |
+| Sunday 09:00 | Backup and restore check |
+
+### Collection and storage
+
+By user instruction of 2026-12-27, everything is received again every day and stored as versions. [Collection](../src/features/manage-sources/districts/collect.mjs) · [Rules](../src/features/manage-sources/districts/rules.mjs) · [Storage](../src/features/manage-sources/districts/store.mjs) · [Tests](../src/features/manage-sources/districts/collect.test.mjs)
+
+- **One run a day.** Each date has one key, and only one run is open at a time. A run that stopped midway receives only what is missing. A failure while building the pages does not undo a successful collection.
+- **Range.** Lists are read until a page has no new post, up to 20 pages. The details of every post seen are received again every day. Posts that do not concern visitors, such as recruitment, job and official notices, keep only their title, and their details are not received. Many of them contain names and phone numbers.
+- **One request.** No answer within 12 seconds or more than 3 MB is a failure. Redirects are followed twice at most, within the same site.
+- **Retries.** 408, 429, 5xx and timeouts are tried again after 30 seconds and 2 minutes, with up to 20% jitter. The third failure is left for a person. Answers of the wrong type, size or address are not requested again. Three connection timeouts in a row stop that site for the day.
+- **Judgement.** Posts are new, changed or unchanged. View counts and days remaining do not count as content, and the modified date stays when the content is the same. A post missing from two complete runs in a row of its source is gone. When a list drops to zero, or to less than half of ten or more, the source is recorded as failed and missing posts are not counted.
+- **Storage.** A SQLite file on this Mac holds sources, runs, tasks, attempts, pages, posts, versions and sightings. The result of one request is one transaction. Versions and pages are only added. Pages are compressed, and identical content is kept once. For the city's tables only the latest file is kept.
+- **Complete.** The run succeeded, has an end time, read every source and has no errors.
+- **Backup.** Every Sunday a copy is made and opened again, and the row counts and hashes of each table are compared. The latest four are kept. After a failure it is tried again 30 minutes and 2 hours later the same day. [Code](../src/features/manage-sources/districts/backup.mjs)
+
+### Event and place tables
+
+Events and places taken from the posts and the city's data are kept in the same SQLite file (user instruction, 2026-12-27). The 104 pages and the map file are made from these tables. [Code](../src/features/manage-sources/districts/records.mjs) · [Tests](../src/features/manage-sources/districts/records.test.mjs)
+
+| Table | Holds |
+| --- | --- |
+| `events` | Name, kind, dates, times, venue and coordinates, price, district, organiser's address, state, first and last day seen |
+| `event_versions` | A version of the event added each time its content changes, with the posts it was based on |
+| `event_sources` | The posts an event came from and their list and detail versions. When several posts become one event, all are linked. Rows from the city's tables carry the table name and row number. |
+| `places` | Name, kind, coordinates, opening hours, closing days, directions, address, source, first and last day seen |
+| `place_versions` | A version of the place added each time its content changes |
+
+An event is listed (`open`), cancelled (`cancelled`), postponed (`postponed`), over (`ended`) or no longer in its source (`gone`). A row merged into another event is also `gone`. Versions cannot be changed or deleted.
+
+### Positions of places
+
+The tourism data (OA-21050, 21051, 21052) has no coordinates. Positions are [looked up by name and address](../src/features/manage-sources/districts/addresses.mjs) in an [address book](../src/features/manage-sources/districts/address_book.py) made from the map's own sources. No outside service is asked.
+
+- **Order.** If OpenStreetMap has the same name close to the parcel of the address, that position is used. Otherwise the parcel of the road address is used, then the parcel of the lot number. The building register links road addresses to parcels, and the cadastral map gives the parcel's position.
+- **Rejected positions.** On a parcel larger than 30,000 m², the name or the building's address must match as well. If the road address and the lot number point to places far apart, neither is used. A place without a position appears in lists but not on the map.
+- **Accuracy.** On 2026-12-27, 853 of 873 places were found. Compared with the coordinates in the national standard data, the same method differs by a median of 6 m for 192 traditional markets and 16 m for 158 museums. Twelve sites on large grounds, such as facilities in universities and Olympic Park, differ by more than 300 m.
+- **Rebuilding.** After a new edition of the cadastral map or the building register, run `python address_book.py <game-map/.terrain-cache/seoul> <storage folder>/address-book.sqlite` with the [map tools' Python](../game-map/README.md). It takes about three minutes and the file is 103 MB. Without the address book, positions found earlier are kept.
 
 ### Processing district news
 
-[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended or cancelled events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
+[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. A date without a year is used only when exactly one year fits its weekday and the post has been on the first page of its list. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
+
+### The life of a news item
+
+[Collecting](../src/features/manage-sources/districts/collect.mjs) and [finding changed dates](../src/features/manage-sources/districts/changes.mjs) compare today with what was shown yesterday. [Test](../src/features/manage-sources/districts/changes.test.mjs)
+
+| What happened | What is done |
+| --- | --- |
+| Gone from the list | When the event has not ended, its post is read separately. If it is still there, the event stays until it ends. If it was deleted or another post answers, the event is removed that day. If there is no answer, what was received earlier is used. In lists whose posts have no address of their own, the event is removed after two absences in a row. |
+| Dates changed | The new dates replace the old ones, and the old ones are shown beside them for seven days. Dates that appear only in the post are also updated the next day. |
+| Cancelled or postponed | On the day it is announced, the event leaves `On now`, `Coming up` and the map, and stays under `Cancelled or postponed` until its original last day. A separate cancellation post is matched by name. A post of the same name that came later counts as the event being held again. |
+| Ended | Removed the next day. |
+
+This year's dates are never guessed from last year's.
+
+### Public service reservations
+
+From Seoul's cultural reservations (OA-2269), only what a visitor can book alone is taken. The name must mention a guided tour, a docent, a tour, a viewing, a performance or traditional crafts; the audience must be open to all or include adults; and booking must be open or about to open. Group, toddler, children's, education and recruitment entries, kids' cafes, care centres, library programmes and entries for Korean nationals only are left out. The same tour at the same place, posted anew each month, is joined into one.
+
+### Sources covering several districts
+
+They are listed under `citywide` in the [settings](../src/features/manage-sources/districts/sources.json). [Tests](../src/features/manage-sources/districts/citywide.test.mjs)
+
+| Source | Events listed | What decides the district |
+| --- | --- | --- |
+| Visit Seoul | Festivals, exhibitions and shows chosen by the Seoul Tourism Organization | Address in the article |
+| National Museum of Korea | Current exhibitions | Yongsan-gu |
+| National Folk Museum of Korea | Special exhibitions | Jongno-gu |
+| National Museum of Modern and Contemporary Art | Current and upcoming exhibitions | Seoul branch is Jongno-gu, Deoksugung branch is Jung-gu. Gwacheon and Cheongju are left out. |
+| Ministry of Culture, local festivals | Current and upcoming festivals in Seoul | Host area |
+| Royal Palaces and Tombs Center | Events at palaces, Jongmyo and royal tombs | Name of the palace or tomb |
+
+Only the name, dates, times, venue, price and original address are listed. Descriptions and pictures are not copied. Hours that differ by weekday stay empty when the weekday cannot be read. When the English or Japanese edition of Visit Seoul has the same event number, its name and address are used, and German is translated from the English name. Sources give different districts for a large festival, so events with the same name and dates are one event even when the district differs.
+
+### Nearby districts and annual festivals
+
+Two more lists keep the pages of districts with few events from being empty. Neither is counted among the district's events or put on the map or in the structured data. [Tests](../src/features/manage-sources/districts/nearby.test.mjs)
+
+- **Events in nearby districts.** Only districts with fewer than eight events have this list. It takes events in other districts within 7 km of the middle of the district, [nearest first and up to six](../src/features/manage-sources/districts/nearby.mjs), with at most three per district and two per venue. The middle of a district is the median position of the venues where its events were held.
+- **Annual festivals.** Festivals listed in the city's event data [under the same name in two or more years](../src/features/manage-sources/districts/yearly.mjs) and held within the last year. Only the last dates and the venue are given, with a line asking visitors to check the next dates with the organiser. A festival whose new dates are out appears only in the event list.
 
 ### Events and places across Seoul
 
@@ -262,6 +346,7 @@ Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received wit
 | No. | Data | Terms | Values used |
 | --- | --- | --- | --- |
 | OA-15486 | Seoul cultural events | KOGL Type 1 | Name, dates, times, venue, coordinates, price, address |
+| OA-2269 | Seoul public service reservations, culture | No restriction | Name, dates, times, venue, coordinates, free or paid, booking address |
 | OA-21050 | Seoul sights (Korean, English, Japanese) | No restriction | Name, address, hours, closing days, directions |
 | OA-21051 | Seoul nature (Korean, English, Japanese) | No restriction | As above |
 | OA-21052 | Seoul culture (Korean, English, Japanese) | No restriction | As above |
@@ -274,7 +359,8 @@ Event names and venues are translated into English, Japanese and German, and the
 - A translated text is remembered by the hash of its original and never asked again.
 - A language's text is discarded when it has a number the original lacks, misses a number of three or more digits, keeps Korean letters, or is too long. After three discards the original stays.
 - When the limit is reached or the sign-in has expired, the original is shown and the text is translated the next day. [Test](../src/features/manage-sources/districts/daily.test.mjs)
-- Pages show the Korean original under a translated name and say at the bottom that names are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
+- An English or Japanese name set by the organiser is used as it is.
+- Pages show the Korean original under a foreign name and say at the bottom that names without an official translation are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
 
 ## LLM
 

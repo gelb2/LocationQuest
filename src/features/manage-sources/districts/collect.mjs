@@ -1,87 +1,110 @@
-// 정본: [자치구 소식 받기](../../../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-// 서울 25개 구의 문화재단과 구청 목록을 받아 사실만 남긴다: node collect.mjs <보관 파일> [구 …]
-import { createHash } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
-import { calledOff, coreOf, factsOf, kindOf, titleOf } from './facts.mjs';
+// 정본: [수집과 적재](../../../../SOURCE-PIPELINE-CANON.md#수집과-적재)
+// 목록을 20쪽까지 읽고 본 글의 상세를 날마다 다시 받아 SQLite에 적는다. 누리집마다 한 번에 하나씩 받고, 한 곳이 막혀도 나머지는 간다.
 import { reader } from './fetch.mjs';
-import { listed, listedJson, plain, wholeTitle } from './page.mjs';
-import config from './sources.json' with { type: 'json' };
+import { factOf, marksOf, readDetail, readList, wantsDetail } from './posts.mjs';
+import { anomaly, failureOf, mostPages, mostSilent } from './rules.mjs';
 
-const most = 12, together = 8;
-const digest = text => createHash('sha256').update(text).digest('hex').slice(0, 16);
-export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short' }).format(new Date());
+const nap = ms => new Promise(done => setTimeout(done, ms));
+/** 한 작업을 빌리는 시간(초). 서울시 표처럼 큰 파일은 길게 빌린다. */
+const leases = { list: 90, detail: 90, feed: 900 };
+const siteOf = address => new URL(address).origin;
+const pageOf = (source, number) => { const address = new URL(source.list); if (number > 1) address.searchParams.set(source.pages, number); return address.href; };
+const nameOf = by => typeof by === 'object' ? by.ko : by;
 
-/** 상세 글에서 본문만 남긴다. 제목이 처음 나온 뒤부터가 본문이다. */
-function body(html, title) {
-  const text = plain(html).replaceAll('\n', ' '), key = title.replace(/\s*(?:…|\.\.\.).*$/u, '').slice(0, 24);
-  const at = key ? text.lastIndexOf(key, text.length * 0.8) : -1, first = key ? text.indexOf(key, 400) : -1;
-  const from = first >= 0 ? first : at;
-  return from < 0 ? '' : text.slice(from, from + 6000);
-}
+const hostOf = address => new URL(address).host.replace(/^www\./u, '');
+/** 이 글만의 주소가 있고 같은 누리집에 있을 때만 상세를 읽는다. 앞의 www는 있어도 없어도 같은 곳이다. */
+const own = (source, address) => !(source.address && !source.address.includes('{id}')) && hostOf(address) === hostOf(source.list);
 
-const known = facts => Object.fromEntries(Object.entries(facts).filter(([, value]) => value !== undefined));
+/**
+ * 실행 하나를 끝까지 돈다. `feeds`는 한 번에 통째로 받는 표({ id, name, list, read(page), save(rows) })다.
+ * 돌고 있는 실행이 있으면 `busy`, 오늘 것이 이미 온전하면 `done`을 준다.
+ */
+export async function collect(store, { key, day, trigger, sources, feeds = [], visit = reader, sleep = nap, tell = () => {}, stop = () => false }) {
+  const first = source => ({ id: source.id, name: nameOf(source.by), list: source.list, site: siteOf(source.list), url: source.list, kind: 'list' });
+  const opened = store.openRun({ key, day, trigger, sources: [...sources.map(first), ...feeds.map(feed => ({ ...first({ ...feed, by: feed.name }), kind: 'feed' }))] });
+  if (!opened.run) return opened;
+  const { run, owner } = opened, byId = new Map([...sources, ...feeds].map(source => [source.id, source])), readers = new Map(), silent = new Map(), asked = {};
+  if (!opened.resumed) store.atomic(() => { for (const source of sources) for (const [index, url] of (source.more ?? []).entries()) store.enqueue(run.id, { source: source.id, site: siteOf(url), url, kind: 'list', payload: { number: index + 2 } }); });
+  let lost = false;
+  const beat = setInterval(() => { lost ||= !store.beat(run.id, owner); }, 15_000);
+  const visitorOf = site => readers.get(site) ?? readers.set(site, visit(site)).get(site);
 
-/** 한 목록을 읽는다. `before`는 앞서 받은 결과라, 목록의 글이 그대로인 상세는 다시 받지 않는다. */
-export async function readSource(source, page, before = {}, day = today()) {
-  const [year, month] = day.split('-');
-  source = { ...source, list: source.list.replaceAll('{year}', year).replaceAll('{month}', month) };
-  const answer = await page(source.list);
-  if (answer.failed) return { ...before, failed: answer.failed, checked: day };
-  const rows = (source.json ? listedJson : listed)(answer.text, source).filter(row => row.title);
-  if (!rows.length && source.empty) return { checked: day, fresh: day, rows: {}, dropped: {}, listed: 0, asked: 0 };
-  if (!rows.length) return { ...before, failed: '목록이 비었거나 모양이 바뀜', checked: day };
-  const had = before.rows ?? {}, dropped = {}, kept = {};
-  const off = new Set(rows.filter(row => calledOff(row.title)).map(row => coreOf(row.title)));
-  let asked = 0;
-  for (const row of rows) {
-    let title = titleOf(row.title);
-    const seen = digest(row.title + '\n' + row.text.replace(/\s\d[\d,]*(?=\s|$)/gu, ''));
-    if (had[row.id]?.seen === seen) { kept[row.id] = had[row.id]; continue; }
-    const kind = kindOf(title, source.kind);
-    let facts = factsOf(row.text, source.bare), from = 'list', note;
-    if (off.has(coreOf(row.title))) facts = { reason: '취소되거나 미뤄짐' };
-    else if (!kind) facts = { reason: '방문객이 갈 행사가 아님' };
-    else if (source.detail !== false && (!facts.start || !facts.place)) {
-      if (asked >= most) { dropped['다음 날 받음'] = (dropped['다음 날 받음'] ?? 0) + 1; continue; }
-      asked++;
-      const detail = await page(row.address);
-      if (detail.failed) note = detail.failed;
-      else {
-        const more = factsOf(body(detail.text, row.title));
-        // 목록의 기간은 등록일이 아니라 이름표가 붙은 값이라 상세보다 앞선다.
-        facts = facts.start ? { ...more, ...known(facts) } : { ...known(facts), ...more };
-        if (facts.start) delete facts.reason;
-        title = titleOf(wholeTitle(detail.text, row.title));
-        from = 'detail';
-      }
+  /** 원천의 작업이 모두 끝났으면 밀려난 글을 확인하고 닫는다. */
+  function advance(id) {
+    const source = byId.get(id);
+    if (!source || store.pending(run.id, id)) return;
+    const broken = store.get(`SELECT 1 AS yes FROM tasks WHERE run_id = ? AND source_id = ? AND kind <> 'detail' AND status = 'needs_operator'`, run.id, id);
+    if (source.read) { store.settle(run.id, id, { listed: store.note('feed:' + id)?.count ?? 0 }); return; }
+    const count = store.countSeen(run.id, id), failed = broken ? undefined : anomaly({ before: store.baseline(run.id, id, source.since), count, empty: source.empty });
+    if (!broken && !failed && !source.naming && !visitorOf(siteOf(source.list)).single) {
+      const pushed = store.unseen(run.id, id).filter(item => !item.gone && own(source, item.url) && (row => row.start && row.end >= day)(factOf(source, item)));
+      if (store.atomic(() => pushed.reduce((sum, item) => sum + store.enqueue(run.id, { source: id, site: siteOf(source.list), url: item.url, kind: 'detail', key: String(item.id), payload: { pushed: true } }), 0))) return;
     }
-    if (source.prefix && facts.place) facts.place = `${source.prefix} ${facts.place}`;
-    if (facts.reason) dropped[facts.reason] = (dropped[facts.reason] ?? 0) + 1;
-    kept[row.id] = { seen, title, kind, address: row.address, from, ...known(facts), ...(note && { note }) };
+    const status = store.settle(run.id, id, { failed: failed ?? undefined, marks: source.naming ? [] : marksOf(source, store.itemsOf(id)) });
+    tell(`${id.padEnd(20)} ${status} 글 ${count}${failed ? ' · ' + failed : ''}`);
   }
-  return { checked: day, fresh: day, rows: kept, dropped, listed: rows.length, asked };
-}
 
-export async function collect(file, only = []) {
-  const old = JSON.parse(await readFile(file, 'utf8').catch(() => '{}')), sources = { ...old.sources }, readers = new Map();
-  const jobs = Map.groupBy(config.districts.filter(({ id }) => !only.length || only.includes(id)).flatMap(gu => gu.sources), source => new URL(source.list).origin);
-  const queue = [...jobs];
-  await Promise.all(Array.from({ length: together }, async () => {
-    for (let next; (next = queue.shift());) {
-      const [origin, list] = next, visit = readers.get(origin) ?? reader(origin);
-      readers.set(origin, visit);
-      for (const source of list) {
-        sources[source.id] = await readSource(source, visit.page, sources[source.id]);
-        const { failed, listed: count = 0, asked = 0, rows = {} } = sources[source.id];
-        console.log(source.id.padEnd(20), failed ?? `목록 ${count} · 상세 ${asked} · 날짜 확인 ${Object.values(rows).filter(row => row.start).length}`);
+  function keepList(task, source, answer) {
+    const rows = readList(source, answer.text), number = task.payload?.number ?? 1;
+    if (!rows.length && number === 1 && !source.empty && !source.more) return { outcome: 'parse_error', message: '목록이 비었거나 모양이 바뀜' };
+    const found = store.saveRows(task, { url: task.url, ...answer }, rows, { start: (number - 1) * 1000 });
+    for (const { itemId, title, address } of found) if (wantsDetail(source, title) && own(source, address)) store.enqueue(run.id, { source: source.id, site: task.site, url: address, kind: 'detail', key: String(itemId) });
+    // 새 글이 하나도 없으면 마지막 쪽을 지난 것이다.
+    if (source.pages && number < mostPages && found.some(({ again }) => !again) && !visitorOf(task.site).single) store.enqueue(run.id, { source: source.id, site: task.site, url: pageOf(source, number + 1), kind: 'list', payload: { number: number + 1 } });
+    return {};
+  }
+  function keepDetail(task, source, answer) {
+    const item = store.itemsOf(source.id).find(({ id }) => String(id) === task.item_key);
+    if (!item) return {};
+    if (answer.failed) { store.saveGone(task); return { outcome: 'gone' }; }
+    const read = readDetail(source, item, answer.text);
+    if (read) { store.saveDetail(task, { url: task.url, ...answer }, read.data, read.print); return {}; }
+    // 목록에서 밀려난 글의 주소에 다른 화면이 나오면 지워진 글이다. 목록에 있는 글이면 누리집의 고장으로 보고 앞서 읽은 것을 쓴다.
+    if (task.payload?.pushed) { store.saveGone(task); return { outcome: 'gone' }; }
+    if (item.detail?.start) return { outcome: 'parse_error', message: '글에서 제목을 찾지 못함' };
+    store.saveDetail(task, { url: task.url, ...answer }, { title: item.list.title });
+    return {};
+  }
+  /** 받은 결과를 한 트랜잭션으로 적는다. */
+  const keep = (task, source, answer) => store.atomic(() => {
+    const removed = task.kind === 'detail' && (answer.status === 404 || answer.status === 410 || answer.moved);
+    if (answer.failed && !removed) { store.finish(task, { outcome: answer.outcome, status: answer.status, code: answer.code, message: answer.failed, transient: answer.transient }); return; }
+    store.finish(task, { status: answer.status, ...(source.read ? store.note('feed:' + source.id, { count: answer.rows.length, day }) : (task.kind === 'list' ? keepList : keepDetail)(task, source, answer)) });
+  });
+  async function fetchFeed(source, visitor) {
+    try {
+      const rows = await source.read(visitor.page), why = anomaly({ before: store.note('feed:' + source.id)?.count ?? null, count: rows.length });
+      if (why) return { outcome: 'parse_error', failed: why, transient: false };
+      await source.save(rows);
+      return { rows };
+    } catch (error) { return failureOf(error); }
+  }
+
+  async function work(site) {
+    const visitor = visitorOf(site);
+    while (!lost && !stop()) {
+      const { task, next } = store.lease(run.id, site, kind => leases[kind]);
+      if (!task) { if (!next) return; await sleep(Math.min(60_000, Math.max(200, Date.parse(next) - store.now()))); continue; }
+      const source = byId.get(task.source_id);
+      const answer = !source ? { outcome: 'policy_error', failed: '설정에서 뺀 원천', transient: false } : source.read ? await fetchFeed(source, visitor) : await visitor.page(task.url);
+      if (lost) return;
+      asked[site] = visitor.count ?? 0;
+      try { keep(task, source, answer); } catch (error) {
+        if (!store.beat(run.id, owner)) return;
+        store.atomic(() => store.finish(task, { outcome: 'parse_error', message: String(error.message).slice(0, 300) }));
       }
+      silent.set(site, answer.outcome === 'connect_timeout' ? (silent.get(site) ?? 0) + 1 : 0);
+      const halted = silent.get(site) >= mostSilent ? store.atomic(() => store.halt(run.id, site, `연결 시간 초과가 ${mostSilent}번 이어져 멈춤`)) : [];
+      for (const id of new Set([task.source_id, ...halted])) advance(id);
     }
-  }));
-  const text = JSON.stringify({ sources: Object.fromEntries(Object.entries(sources).sort()) }, null, 1);
-  await writeFile(file + '.part', text); await rename(file + '.part', file);
-  const asked = [...readers.values()].reduce((sum, visit) => sum + visit.count, 0);
-  console.log('요청', asked);
-  return { sources, asked };
+  }
+  try {
+    // 앞서 멈춘 실행에서 작업은 끝났지만 닫지 못한 원천을 먼저 닫는다.
+    for (const { source_id: id } of store.all(`SELECT source_id FROM run_sources WHERE run_id = ? AND status = 'running'`, run.id)) advance(id);
+    for (let sites; !lost && !stop() && (sites = store.all(`SELECT DISTINCT site FROM tasks WHERE run_id = ? AND status IN ('queued', 'leased', 'waiting_retry')`, run.id)).length;) await Promise.all(sites.map(({ site }) => work(site)));
+  } finally { clearInterval(beat); }
+  if (lost) throw new Error('다른 실행이 이어받음');
+  const closed = store.closeRun(run.id, owner);
+  store.note('asked', asked);
+  return { run: closed, resumed: opened.resumed, asked };
 }
-
-if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) await collect(process.argv[2], process.argv.slice(3));

@@ -1,28 +1,28 @@
 {
-  "note": "구마다 한 줄이다. list는 목록 주소({year}·{month}는 받는 날의 해와 달), link는 상세 주소의 모양(첫 괄호가 원본 번호), address는 번호로 만드는 상세 주소, json은 목록을 화면 자료로 싣는 곳의 칸 이름, kind는 제목으로 종류를 모를 때 쓰는 값, detail이 false면 목록만 읽고, empty가 true면 목록이 비어 있어도 고장으로 보지 않는다. closed는 읽지 않는 곳과 까닭이다.",
+  "note": "구마다 한 줄이다. list는 목록 주소({year}·{month}는 받는 날의 해와 달), link는 상세 주소의 모양(첫 괄호가 원본 번호), address는 번호로 만드는 상세 주소, json은 목록을 화면 자료로 싣는 곳의 칸 이름, kind는 제목으로 종류를 모를 때 쓰는 값, detail이 false면 목록만 읽고, empty가 true면 목록이 비어 있어도 고장으로 보지 않는다. closed는 읽지 않는 곳과 까닭이다. citywide는 여러 구의 행사를 한꺼번에 싣는 곳이다. gu는 구 하나, 자리 이름마다의 구, 또는 address(주소에서 읽음)다. pages는 쪽 번호를 적는 주소 칸(20쪽까지), more는 따로 적은 이어지는 목록, title과 skip은 제목이 든 곳과 지울 소개 글의 태그나 class, has는 행사 칸에만 있는 글, names는 번호가 같은 외국어 목록이다.",
   "districts": [
     { "id": "jongno", "ko": "종로구", "sources": [
-      {"id": "jongno-fac", "by": "종로문화재단", "list": "https://www.jfac.or.kr/site/main/program/perf_all_list", "link": "pgIdx=(\\d+)", "kind": "event"}], "closed": {"종로구청": "사람 확인을 요구하고 robots.txt가 막음"} },
+      {"id": "jongno-fac", "by": "종로문화재단", "list": "https://www.jfac.or.kr/site/main/program/perf_all_list", "pages": "cp", "link": "pgIdx=(\\d+)", "kind": "event"}], "closed": {"종로구청": "사람 확인을 요구하고 robots.txt가 막음"} },
     { "id": "jung", "ko": "중구", "sources": [
       {"id": "jung-fac", "by": "중구문화재단", "list": "https://www.caci.or.kr/product/performance", "kind": "performance", "json": {"list": "Performances", "title": "Title", "period": "PlayPeriod", "place": "VenueName", "genre": "GenreName", "address": "LinkUrl"}, "prefix": "충무아트센터", "detail": false},
-      {"id": "jung-gu", "by": "중구청", "list": "https://www.junggu.seoul.kr/content.do?cmsid=14231", "link": "content\\.do\\?cmsid=14231&(?:amp;)?mode=view[^\"']*?cid=(\\d+)"}] },
+      {"id": "jung-gu", "by": "중구청", "list": "https://www.junggu.seoul.kr/content.do?cmsid=14231", "pages": "page", "link": "content\\.do\\?cmsid=14231&(?:amp;)?mode=view[^\"']*?cid=(\\d+)"}] },
     { "id": "yongsan", "ko": "용산구", "sources": [], "closed": {"용산구청": "robots.txt가 막음", "용산문화재단": "robots.txt가 막음"} },
     { "id": "seongdong", "ko": "성동구", "sources": [
       {"id": "seongdong-fac", "by": "성동문화재단", "list": "https://www.sdfac.or.kr/kor/sdfac/performance/plan_list.do", "link": "fnView\\('(\\d+)'\\)", "address": "/kor/sdfac/performance/plan_view.do?p_idx={id}", "kind": "event"}], "closed": {"성동구청": "robots.txt가 막음"} },
     { "id": "gwangjin", "ko": "광진구", "sources": [
       {"id": "gwangjin-fac", "by": "광진문화재단", "list": "https://www.naruart.or.kr/exhibition/__program_list.php?sch_tab=date&sch_year={year}&sch_month={month}&sch_page=1", "link": "program_view\\.php\\?[^\"']*idx=(\\d+)", "kind": "performance", "detail": false, "address": "/exhibition/program_view.php?idx={id}"},
-      {"id": "gwangjin-gu", "by": "광진구청", "list": "https://www.gwangjin.go.kr/portal/bbs/B0000001/list.do?menuNo=200190", "link": "B0000001/view\\.do\\?nttId=(\\d+)"}] },
+      {"id": "gwangjin-gu", "by": "광진구청", "list": "https://www.gwangjin.go.kr/portal/bbs/B0000001/list.do?menuNo=200190", "pages": "pageIndex", "link": "B0000001/view\\.do\\?nttId=(\\d+)"}] },
     { "id": "dongdaemun", "ko": "동대문구", "sources": [
-      {"id": "dongdaemun-gu", "by": "동대문구청", "list": "https://www.ddm.go.kr/www/selectBbsNttList.do?bbsNo=243&key=206", "link": "selectBbsNttView\\.do\\?[^\"']*nttNo=(\\d+)"},
+      {"id": "dongdaemun-gu", "by": "동대문구청", "list": "https://www.ddm.go.kr/www/selectBbsNttList.do?bbsNo=243&key=206", "pages": "pageIndex", "link": "selectBbsNttView\\.do\\?[^\"']*nttNo=(\\d+)"},
       {"id": "dongdaemun-fac", "by": "동대문문화재단", "list": "https://ddmac.or.kr/sub09/sub01.php", "link": "reg_view\\('(\\d+)'", "address": "/sub09/sub01.php?type=view&uid={id}", "kind": "performance", "detail": false}] },
     { "id": "jungnang", "ko": "중랑구", "sources": [], "closed": {"중랑구청": "robots.txt가 막음", "중랑문화재단": "robots.txt가 막음"} },
     { "id": "seongbuk", "ko": "성북구", "sources": [
-      {"id": "seongbuk-gu", "by": "성북구청", "list": "https://www.sb.go.kr/tour/selectBbsNttList.do?bbsNo=69&key=70", "link": "selectBbsNttView\\.do\\?key=70[^\"']*nttNo=(\\d+)"},
-      {"id": "seongbuk-news", "by": "성북구청", "list": "https://www.sb.go.kr/www/selectBbsNttList.do?bbsNo=41&key=6350", "link": "selectBbsNttView\\.do\\?key=6350[^\"']*nttNo=(\\d+)"}], "closed": {"성북문화재단": "robots.txt가 막음"} },
+      {"id": "seongbuk-gu", "by": "성북구청", "list": "https://www.sb.go.kr/tour/selectBbsNttList.do?bbsNo=69&key=70", "pages": "pageIndex", "link": "selectBbsNttView\\.do\\?key=70[^\"']*nttNo=(\\d+)"},
+      {"id": "seongbuk-news", "by": "성북구청", "list": "https://www.sb.go.kr/www/selectBbsNttList.do?bbsNo=41&key=6350", "pages": "pageIndex", "link": "selectBbsNttView\\.do\\?key=6350[^\"']*nttNo=(\\d+)"}], "closed": {"성북문화재단": "robots.txt가 막음"} },
     { "id": "gangbuk", "ko": "강북구", "sources": [
-      {"id": "gangbuk-fac", "by": "강북문화재단", "list": "https://www.gbcf.or.kr/load.asp?subPage=110", "link": "subPage=110\\.View[^\"']*idx=(\\d+)", "address": "/load.asp?subPage=110.View&idx={id}", "kind": "event"}], "closed": {"강북구청": "사람 확인을 요구함"} },
+      {"id": "gangbuk-fac", "by": "강북문화재단", "list": "https://www.gbcf.or.kr/load.asp?subPage=110", "pages": "page", "link": "subPage=110\\.View[^\"']*idx=(\\d+)", "address": "/load.asp?subPage=110.View&idx={id}", "kind": "event"}], "closed": {"강북구청": "사람 확인을 요구함"} },
     { "id": "dobong", "ko": "도봉구", "sources": [
-      {"id": "dobong-fac", "by": "도봉문화재단", "list": "https://www.dbfac.or.kr/front/supportManageReq/supportManageListPage.do", "link": "supportManageViewPage\\('(\\d+)'", "address": "/front/supportManageReq/supportManageListPage.do", "kind": "event", "detail": false}], "closed": {"도봉구청": "robots.txt가 게시판을 막음"} },
+      {"id": "dobong-fac", "by": "도봉문화재단", "list": "https://www.dbfac.or.kr/front/supportManageReq/supportManageListPage.do", "pages": "miv_pageNo", "link": "supportManageViewPage\\('(\\d+)'", "address": "/front/supportManageReq/supportManageListPage.do", "kind": "event", "detail": false}], "closed": {"도봉구청": "robots.txt가 게시판을 막음"} },
     { "id": "nowon", "ko": "노원구", "sources": [
       {"id": "nowon-perf", "by": "노원문화재단", "list": "https://www.nowonarts.kr/channels/performance/programs", "link": "channels/performance/programs/(\\d+)", "kind": "performance"},
       {"id": "nowon-exhi", "by": "노원문화재단", "list": "https://www.nowonarts.kr/channels/exhibition/programs", "link": "channels/exhibition/programs/(\\d+)", "kind": "exhibition"},
@@ -30,35 +30,43 @@
     { "id": "eunpyeong", "ko": "은평구", "sources": [
       {"id": "eunpyeong-fac", "by": "은평문화재단", "list": "https://www.efac.or.kr/page02/sub01.php", "link": "reg_view\\('(\\d+)'", "kind": "event", "address": "/page02/sub01.php?type=view&uid={id}", "detail": false}], "closed": {"은평구청": "robots.txt가 막음"} },
     { "id": "seodaemun", "ko": "서대문구", "sources": [
-      {"id": "seodaemun-gu", "by": "서대문구청", "list": "https://www.sdm.go.kr/news/news/notice.do", "link": "goView\\('(\\d+)'\\)", "address": "/news/news/notice.do?mode=view&sdmBoardSeq={id}"}] },
+      {"id": "seodaemun-gu", "by": "서대문구청", "list": "https://www.sdm.go.kr/news/news/notice.do", "pages": "cp", "link": "goView\\('(\\d+)'\\)", "address": "/news/news/notice.do?mode=view&sdmBoardSeq={id}"}] },
     { "id": "mapo", "ko": "마포구", "sources": [
       {"id": "mapo-fac", "by": "마포문화재단", "list": "https://www.mfac.or.kr/performance/whole_list.jsp", "link": "seq=\"(\\d+)\" class=\"btnDetail", "address": "/performance/whole_list.jsp", "kind": "performance", "detail": false, "block": "pf_list_box"}], "closed": {"마포구청": "robots.txt가 막음"} },
     { "id": "yangcheon", "ko": "양천구", "sources": [], "closed": {"양천구청": "robots.txt가 막음", "양천문화재단": "robots.txt가 막음"} },
     { "id": "gangseo", "ko": "강서구", "sources": [], "closed": {"강서구청": "robots.txt가 막음"} },
     { "id": "guro", "ko": "구로구", "sources": [
-      {"id": "guro-perf", "by": "구로문화재단", "list": "https://www.guroartsvalley.or.kr/user/performance/performanceList.do", "link": "performanceView\\.do\\?performanceSeq=(\\d+)", "kind": "performance"},
-      {"id": "guro-exhi", "by": "구로문화재단", "list": "https://www.guroartsvalley.or.kr/user/display/displayList.do", "link": "displayView\\.do\\?displaySeq=(\\d+)", "kind": "exhibition"},
-      {"id": "guro-gu", "by": "구로구청", "list": "https://www.guro.go.kr/www/selectBbsNttList.do?bbsNo=668&key=1796", "link": "selectBbsNttView\\.do\\?bbsNo=668[^\"']*nttNo=(\\d+)"}] },
+      {"id": "guro-perf", "by": "구로문화재단", "list": "https://www.guroartsvalley.or.kr/user/performance/performanceList.do", "pages": "page", "link": "performanceView\\.do\\?performanceSeq=(\\d+)", "kind": "performance"},
+      {"id": "guro-exhi", "by": "구로문화재단", "list": "https://www.guroartsvalley.or.kr/user/display/displayList.do", "pages": "page", "link": "displayView\\.do\\?displaySeq=(\\d+)", "kind": "exhibition"},
+      {"id": "guro-gu", "by": "구로구청", "list": "https://www.guro.go.kr/www/selectBbsNttList.do?bbsNo=668&key=1796", "pages": "pageIndex", "link": "selectBbsNttView\\.do\\?bbsNo=668[^\"']*nttNo=(\\d+)"}] },
     { "id": "geumcheon", "ko": "금천구", "sources": [
-      {"id": "geumcheon-fac", "by": "금천문화재단", "list": "https://gcfac.or.kr/performance/currentList?gcfac_menu_cd=U0007", "bare": true, "link": "viewMoveFn\\('performance','(\\d+)'\\)", "address": "/performance/currentList?gcfac_menu_cd=U0007", "kind": "performance", "detail": false},
-      {"id": "geumcheon-gu", "by": "금천구청", "list": "https://www.geumcheon.go.kr/portal/selectBbsNttList.do?bbsNo=4&key=293", "link": "selectBbsNttView\\.do\\?key=293[^\"']*nttNo=(\\d+)"}] },
+      {"id": "geumcheon-fac", "by": "금천문화재단", "list": "https://gcfac.or.kr/performance/currentList?gcfac_menu_cd=U0007", "pages": "currRow", "bare": true, "link": "viewMoveFn\\('performance','(\\d+)'\\)", "address": "/performance/currentList?gcfac_menu_cd=U0007", "kind": "performance", "detail": false},
+      {"id": "geumcheon-gu", "by": "금천구청", "list": "https://www.geumcheon.go.kr/portal/selectBbsNttList.do?bbsNo=4&key=293", "pages": "pageIndex", "link": "selectBbsNttView\\.do\\?key=293[^\"']*nttNo=(\\d+)"}] },
     { "id": "yeongdeungpo", "ko": "영등포구", "sources": [
-      {"id": "yeongdeungpo-perf", "by": "영등포문화재단", "list": "https://www.ydpcf.or.kr/artexhibit/artexhibit.do", "link": "/artexhibit/view\\.do\\?id=(\\d+)", "address": "/artexhibit/view.do?id={id}", "kind": "performance"},
-      {"id": "yeongdeungpo-exhi", "by": "영등포문화재단", "list": "https://www.ydpcf.or.kr/artexhibit/artexhibit.do?sub_cat=exhibit", "link": "/artexhibit/view\\.do\\?id=(\\d+)", "address": "/artexhibit/view.do?id={id}", "kind": "exhibition", "empty": true}], "closed": {"영등포구청": "robots.txt가 막음"} },
+      {"id": "yeongdeungpo-perf", "by": "영등포문화재단", "list": "https://www.ydpcf.or.kr/artexhibit/artexhibit.do", "pages": "p", "link": "/artexhibit/view\\.do\\?id=(\\d+)", "address": "/artexhibit/view.do?id={id}", "kind": "performance"},
+      {"id": "yeongdeungpo-exhi", "by": "영등포문화재단", "list": "https://www.ydpcf.or.kr/artexhibit/artexhibit.do?sub_cat=exhibit", "pages": "p", "link": "/artexhibit/view\\.do\\?id=(\\d+)", "address": "/artexhibit/view.do?id={id}", "kind": "exhibition", "empty": true}], "closed": {"영등포구청": "robots.txt가 막음"} },
     { "id": "dongjak", "ko": "동작구", "sources": [], "closed": {"동작구청": "robots.txt가 막음", "동작문화재단": "robots.txt가 게시판을 막음"} },
     { "id": "gwanak", "ko": "관악구", "sources": [
-      {"id": "gwanak-perf", "by": "관악문화재단", "list": "https://gfac.or.kr/site/main/performance/performance/list", "link": "/performance/PERFORMANCE/view/(\\d+)", "kind": "performance"},
-      {"id": "gwanak-exhi", "by": "관악문화재단", "list": "https://gfac.or.kr/site/main/performance/exhibition/list", "link": "/performance/EXHIBITION/view/(\\d+)", "kind": "exhibition"}] },
+      {"id": "gwanak-perf", "by": "관악문화재단", "list": "https://gfac.or.kr/site/main/performance/performance/list", "pages": "cp", "link": "/performance/PERFORMANCE/view/(\\d+)", "kind": "performance"},
+      {"id": "gwanak-exhi", "by": "관악문화재단", "list": "https://gfac.or.kr/site/main/performance/exhibition/list", "pages": "cp", "link": "/performance/EXHIBITION/view/(\\d+)", "kind": "exhibition"}] },
     { "id": "seocho", "ko": "서초구", "sources": [
-      {"id": "seocho-fac", "by": "서초문화재단", "list": "https://www.seochocf.or.kr/site/main/seocho/show/list", "link": "view\\?show_idx=(\\d+)", "address": "/site/main/seocho/show/view?show_idx={id}", "kind": "performance"},
-      {"id": "seocho-gu", "by": "서초구청", "list": "https://www.seocho.go.kr/site/seocho/ex/bbs/List.do?cbIdx=59", "link": "View\\.do\\?cbIdx=59&(?:amp;)?bcIdx=(\\d+)"}] },
+      {"id": "seocho-fac", "by": "서초문화재단", "list": "https://www.seochocf.or.kr/site/main/seocho/show/list", "pages": "cp", "link": "view\\?show_idx=(\\d+)", "address": "/site/main/seocho/show/view?show_idx={id}", "kind": "performance"},
+      {"id": "seocho-gu", "by": "서초구청", "list": "https://www.seocho.go.kr/site/seocho/ex/bbs/List.do?cbIdx=59", "pages": "pageIndex", "link": "View\\.do\\?cbIdx=59&(?:amp;)?bcIdx=(\\d+)"}] },
     { "id": "gangnam", "ko": "강남구", "sources": [
-      {"id": "gangnam-perf", "by": "강남문화재단", "list": "https://www.gangnam.go.kr/office/gfac/board/gfac_perform05/list.do?mid=gfac_perform0101", "link": "gfac_perform05/(\\d+)/view\\.do", "kind": "performance"},
-      {"id": "gangnam-exhi", "by": "강남문화재단", "list": "https://www.gangnam.go.kr/office/gfac/board/gfac_guide/list.do?mid=gfac_perform02", "link": "gfac_guide/(\\d+)/view\\.do", "kind": "exhibition"},
-      {"id": "gangnam-gu", "by": "강남구청", "list": "https://www.gangnam.go.kr/board/B_000045/list.do?mid=ID05_040103", "link": "/board/B_000045/(\\d+)/view\\.do"}] },
+      {"id": "gangnam-perf", "by": "강남문화재단", "list": "https://www.gangnam.go.kr/office/gfac/board/gfac_perform05/list.do?mid=gfac_perform0101", "pages": "pgno", "link": "gfac_perform05/(\\d+)/view\\.do", "kind": "performance"},
+      {"id": "gangnam-exhi", "by": "강남문화재단", "list": "https://www.gangnam.go.kr/office/gfac/board/gfac_guide/list.do?mid=gfac_perform02", "pages": "pgno", "link": "gfac_guide/(\\d+)/view\\.do", "kind": "exhibition"},
+      {"id": "gangnam-gu", "by": "강남구청", "list": "https://www.gangnam.go.kr/board/B_000045/list.do?mid=ID05_040103", "pages": "pgno", "link": "/board/B_000045/(\\d+)/view\\.do"}] },
     { "id": "songpa", "ko": "송파구", "sources": [
       {"id": "songpa-gu", "by": "송파구청", "list": "https://www.songpa.go.kr/culture/culturePosterMain.do?key=3797&resrceClssCd=CT0155", "link": "resrceCd=(CT0155-\\d+)", "kind": "festival", "detail": false}] },
     { "id": "gangdong", "ko": "강동구", "sources": [
-      {"id": "gangdong-gu", "by": "강동구청", "list": "https://www.gangdong.go.kr/web/newportal/bbs/b_068/list?baCategory1=U0072", "link": "/bbs/b_068/(\\d+)\\?"}], "closed": {"강동문화재단": "robots.txt가 막음"} }
+      {"id": "gangdong-gu", "by": "강동구청", "list": "https://www.gangdong.go.kr/web/newportal/bbs/b_068/list?baCategory1=U0072", "pages": "cp", "link": "/bbs/b_068/(\\d+)\\?"}], "closed": {"강동문화재단": "robots.txt가 막음"} }
+  ],
+  "citywide": [
+    {"id": "wide-visitseoul", "by": {"ko": "서울관광재단 비짓서울", "en": "Visit Seoul", "ja": "Visit Seoul", "de": "Visit Seoul"}, "list": "https://korean.visitseoul.net/calendar", "link": "/(?:exhibition|events)/[^\"']*/KOP(\\w+)", "title": "strong", "skip": "p", "bare": true, "has": "class=\"date\"", "kind": "event", "gu": "address", "names": {"en": ["https://english.visitseoul.net/calendar", "/(?:exhibition|events)/[^\"']*/ENP(\\w+)"], "ja": ["https://japanese.visitseoul.net/calendar", "/(?:exhibition|events)/[^\"']*/JPP(\\w+)"]}},
+    {"id": "wide-museum", "by": {"ko": "국립중앙박물관", "en": "National Museum of Korea", "ja": "国立中央博物館", "de": "Koreanisches Nationalmuseum"}, "list": "https://www.museum.go.kr/site/main/exhiSpecialTheme/list/current", "pages": "cp", "link": "exhiSpThemId=(\\d+)", "block": "img-box", "title": "strong", "kind": "exhibition", "gu": "yongsan", "prefix": "국립중앙박물관", "detail": false},
+    {"id": "wide-folk", "by": {"ko": "국립민속박물관", "en": "National Folk Museum of Korea", "ja": "国立民俗博物館", "de": "Nationales Volkskundemuseum"}, "list": "https://www.nfm.go.kr/user/planexhibition/home/20/selectPlanExhibitionNList.do", "link": "planExhibitionIdx=(\\d+)", "kind": "exhibition", "gu": "jongno", "detail": false},
+    {"id": "wide-mmca", "by": {"ko": "국립현대미술관", "en": "National Museum of Modern and Contemporary Art", "ja": "国立現代美術館", "de": "Nationalmuseum für moderne und zeitgenössische Kunst"}, "list": "https://www.mmca.go.kr/exhibitions/AjaxExhibitionList.do?exhFlag=1", "more": ["https://www.mmca.go.kr/exhibitions/AjaxExhibitionList.do?exhFlag=1&pageIndex=2", "https://www.mmca.go.kr/exhibitions/AjaxExhibitionList.do?exhFlag=2"], "address": "/exhibitions/exhibitionsDetail.do?exhId={id}", "json": {"list": "exhibitionsList", "id": "exhId", "title": "exhTitle", "period": ["exhStDt", "exhEdDt"], "place": ["exhPlaNm", "exhPlaDtl"], "fee": "exhAdm"}, "kind": "exhibition", "gu": {"덕수궁": "jung", "서울": "jongno"}, "prefix": "국립현대미술관", "detail": false},
+    {"id": "wide-mcst", "by": {"ko": "문화체육관광부 지역축제", "en": "Ministry of Culture, Sports and Tourism", "ja": "文化体育観光部", "de": "Ministerium für Kultur, Sport und Tourismus"}, "list": "https://www.mcst.go.kr/site/s_culture/festival/festivalList.jsp?pSido=01", "pages": "pCurrentPage", "link": "festivalView\\.jsp\\?pSeq=(\\d+)", "title": "sub-tit", "skip": "sub-text", "kind": "festival", "gu": "address"},
+    {"id": "wide-palace", "by": {"ko": "궁능유적본부", "en": "Royal Palaces and Tombs Center", "ja": "宮陵遺跡本部", "de": "Verwaltung der Königspaläste und Königsgräber"}, "list": "https://royal.khs.go.kr/ROYAL/contents/R201000000.do", "link": "fn_goView\\('(\\d+)'\\)", "address": "/ROYAL/contents/R201000000.do?schM=view&id={id}", "title": "tit_wrap", "kind": "event", "empty": true, "detail": false, "gu": {"경복궁": "jongno", "창덕궁": "jongno", "창경궁": "jongno", "종묘": "jongno", "사직단": "jongno", "덕수궁": "jung", "숭례문": "jung", "선릉": "gangnam", "헌릉": "seocho", "의릉": "seongbuk", "정릉": "seongbuk", "태릉": "nowon", "영휘원": "dongdaemun", "연산군묘": "dobong"}}
   ]
 }
