@@ -80,6 +80,7 @@ export function waterFragment(reflection) {
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver,channel;
+      uniform vec3 mirrorFit; // the height the mirror lies at, how much of it shows, and whether water off that height loses it
       uniform bool softDusk, aerial;
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
@@ -130,7 +131,7 @@ export function waterFragment(reflection) {
         vec3 eye = cameraPosition - point;
         vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
         if (aerial) {
-          float depth = mix(.12, 1., max(channel, smoothstep(1., 13., shore)));
+          float depth = mix(.12, 1., mix(smoothstep(1., 13., shore), 1., channel));
           vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
           gl_FragColor = vec4(aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, true, relief), 1.);
           #include <tonemapping_fragment>
@@ -178,15 +179,17 @@ export function waterFragment(reflection) {
           float smear = clamp(sqrt(rough) * .12, 0., .04);
           vec3 mirrored = (texture2D(tDiffuse, clamp(uv, .002, .998)).rgb * 2. + texture2D(tDiffuse, clamp(uv + vec2(0., smear), .002, .998)).rgb
             + texture2D(tDiffuse, clamp(uv - vec2(0., smear * .6), .002, .998)).rgb) * .25;
-          seen = vec4(pow(max(mirrored, 0.), vec3(1.25)), (isOrthographic ? .55 : .86) * (1. - .7 * smoothstep(.12, .42, length(slope))));
+          seen = vec4(pow(max(mirrored, 0.), vec3(1.25)), (isOrthographic ? .55 : .86) * (1. - .7 * smoothstep(.12, .42, length(slope)))
+            * mirrorFit.y * (1. - mirrorFit.z * smoothstep(.8, 3., abs(point.y - mirrorFit.x))));
           sky = mix(sky, mirrored, seen.a);
         `:''}
         sky = ${reflection ? 'pow(max(sky, 0.), vec3(1.25))' : 'waterSky(bounce.y, skyTop, skyLow)'};
 
         // Gravel shows through at the bank, then green water, then the dark of the channel.
         vec4 basin = texture2D(materialLayers, position / 77.);
-        // 서울의 하천은 좁아서 온 폭이 얕은 물(갈색 자갈과 녹색)로 나왔다. 한강 한가운데와 같은 물색으로 그린다.
-        float depth = max(channel, smoothstep(.0, 11., shore + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., shore) * .38);
+        // 서울의 하천은 좁아서 온 폭이 얕은 물(갈색 자갈과 녹색)로 나왔다. 바닥은 한강 한가운데처럼 감추고, 물가와 가운데의 깊이 차이는 푸른색의 밝기로 그린다.
+        float bankward = smoothstep(.0, 11., shore + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., shore) * .38;
+        float depth = mix(bankward, 1., channel);
         vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
         // Over a sandbar the water is thinner: the bed and the green of the shallows show.
         float column = depth - .66 * relief.x;
@@ -196,8 +199,8 @@ export function waterFragment(reflection) {
         float sunlight = getShadowMask();
         bed *= .62 + .70 * sunlight * (1. + .55 * (1. - smoothstep(.0, .10, abs(net.x + net.y * .4))) * (1. - smoothstep(.05, .5, perPixel)));
         // Shallow water over the gravel is clearer and greener; the channel is deep teal.
-        vec3 shallow = color * vec3(1.9,1.32,.80), deep = color * vec3(.62,.50,.46);
-        vec3 body = mix(shallow, deep, smoothstep(.25, 1., column)) * mix(.62, 1.42, streak) * (1. - .3 * relief.y);
+        vec3 shallow = color * mix(vec3(1.9,1.32,.80), vec3(.74,1.02,1.34), channel), deep = color * mix(vec3(.62,.50,.46), vec3(.44,.50,.64), channel);
+        vec3 body = mix(shallow, deep, mix(smoothstep(.25, 1., column), smoothstep(.05, .75, bankward), channel)) * mix(.62, 1.42, streak) * (1. - .3 * relief.y);
         vec3 water = mix(bed, body, 1. - exp(-column * 3.6)) * mix(.62, 1., sunlight);
         water = mix(water, sky, clamp(fresnel, 0., .94));
         // The evening colours the water and what it mirrors. Sun, flashes and foam are added on top.

@@ -48,6 +48,8 @@ export function riverSight(gl) {
       drawn = frame;
       return true;
     },
+    /** 요 몇 프레임 안에 보인 화소가 있었는지. */
+    get shown() { return frame - last < patience; },
     /** 강이 시야각에 없던 동안은 답이 오지 않는다. 다시 들어온 첫 프레임부터 거울을 그린다. */
     away() { last = ++frame; drawn = -Infinity; },
     dispose() { for (const { query } of queries) gl.deleteQuery(query); },
