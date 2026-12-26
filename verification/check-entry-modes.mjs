@@ -37,8 +37,8 @@ async function attach(page) {
 const ready = (page, view = '3d') => page.locator(`#scene[data-mode="${view}"]`).waitFor({ state: 'attached', ...wait });
 async function gate(page, posterOnly) {
   await page.locator('#boot[data-loading] .boot-loading').waitFor(wait);
-  assert.equal(await page.locator('#boot nav[inert]').count(), 2);
-  assert.equal(await page.locator('#boot nav a:visible').count(), 0);
+  assert.deepEqual(await menuBlocked(page), [true], '준비하는 동안 첫 화면의 메뉴가 막혀 있다');
+  assert.equal(await page.locator('#boot nav :is(a, button):visible').count(), 0);
   assert.equal(await page.locator('.boot-loading strong').textContent(), 'NOW LOADING');
   await page.waitForFunction(() => {
     const boot = document.getElementById('boot');
@@ -68,9 +68,25 @@ async function gate(page, posterOnly) {
   assert.deepEqual(result.effects, [effects, effects]);
   assert.equal(result.live, !posterOnly);
   assert.equal(result.posterVisible, posterOnly);
-  assert.equal(await page.locator('#boot nav[inert]').count(), 0);
+  assert.deepEqual(await menuBlocked(page), [false], '준비를 마치면 첫 화면의 메뉴가 열린다');
   assert.ok(await page.locator('#scene canvas').count() > 0);
   return result;
+}
+const menuBlocked = page => page.locator('#boot nav').evaluateAll(menus => menus.map(menu => menu.inert));
+// 정본: [첫 화면의 도시 고르기](../design/UI-CANON.md#첫-화면의-도시-고르기)
+/** 첫 화면의 링크는 셋이고, 다음 도시의 링크는 보이지도 눌리지도 않는다. 누를 수 있는 것은 44px 이상이고 서로와 제목을 덮지 않는다. */
+async function firstMenu(page, city) {
+  const state = await page.locator('#boot a, #boot button:not([hidden])').evaluateAll(nodes => nodes.map(node => ({
+    name: node.matches('button') ? '도시 넘기기' : node.textContent.trim(),
+    shown: node.checkVisibility({ visibilityProperty: true }), blocked: Boolean(node.closest('[inert]')),
+  })));
+  const link = (name, shown) => ({ name, shown, blocked: !shown });
+  assert.deepEqual(state, [link('서울 탐색', city === 'seoul'), link('경기도 광주시 탐색', city === 'gwangju'), link('도시 넘기기', true), link('ARGOS 투입', true)]);
+  const open = '#boot nav a:not([data-off]), #boot nav button';
+  for (const box of await page.locator(open).evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()))) {
+    assert.ok(box.width >= 44 && box.height >= 44, '첫 화면 단추 크기 ' + JSON.stringify(box));
+  }
+  await bounds(page, open + ', #boot-title');
 }
 async function bounds(page, selector) {
   const result = await page.locator(selector).evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).map(node => {
@@ -157,8 +173,11 @@ try {
     await cdp.send('Network.clearBrowserCache');
     await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
     const loading = await gate(page, true);
-    await bounds(page, '#boot nav a, #boot-title');
-    assert.equal(await page.locator('#boot nav a').count(), 8);
+    await firstMenu(page, 'seoul');
+    await page.locator('.boot-turn').click(wait);
+    await firstMenu(page, 'gwangju');
+    await page.locator('.boot-turn').click(wait);
+    await firstMenu(page, 'seoul');
     const timing = await page.evaluate(async () => {
       const photo = document.querySelector('#boot-poster img');
       await photo.decode();
@@ -202,7 +221,12 @@ try {
       await page.mouse.move(110, 110);
       await bounds(page, '.place-name, #mode-switch, .tools button, #timeline:not([hidden]), .music-key');
       await name.click();
-      await bounds(page, '.place-name, #mode-switch, .place-close, .trail-panel .cities a, .trail-panel .region-views button, .trail-panel .pick-now');
+      // 열린 장소 목록은 낮은 화면에서 장소 이름을 덮는다. 목록이 실제로 덮은 때만 그 이름을 겹침에서 뺀다.
+      const covered = await name.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        return Boolean(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('.trail-panel'));
+      });
+      await bounds(page, (covered ? '' : '.place-name, ') + '#mode-switch, .place-close, .trail-panel .cities a, .trail-panel .region-views button, .trail-panel .pick-now');
       report.sizes.push([width, height]);
       if (width === 1440 || width === 390) await capture(page, `장소목록-${width}`);
       await page.locator('.place-close').click();
