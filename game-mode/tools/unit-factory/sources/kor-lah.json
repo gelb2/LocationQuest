@@ -91,21 +91,18 @@
       "sha256": "3d277c22d316c33af6a078083b6b63af3fc9bb10cb0d864167bde0c69c20004e"
     }
   ],
-  "sideSurvey": {
-    "photo": {
-      "title": "File:KAI LAH side view at Dubai Airshow 2023.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File%3AKAI_LAH_side_view_at_Dubai_Airshow_2023.jpg",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "author": "Mztourist",
-      "sha256": "65a77f753d987a94da1d251a4e44c7c70c99ec4911c477cfa45e12e384cfee14"
-    },
-    "notes": "도면에서 착륙면과 축척을 잡고 회전하는 로터를 외곽에서 뺐다.",
-    "drawing": {
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
       "page": "https://www.koreaaero.com/VIRTUAL_EX/PDF/RotaryWing/10_Rotary_Wing_Armed_Version_LAH.pdf#page=3",
       "author": "한국항공우주산업",
-      "licence": "제작사 공개 자료. 별도 재배포 조건 표기 없음.",
-      "sha256": "b33525e4fc7c72acadab07b61844d141326527178d41bf47626934628ca6877a"
+      "licence": "제작사 공개 자료. 별도 재배포 조건 표기 없음. 좌표를 측정하고 원본 그림은 싣지 않았다.",
+      "sha256": "b33525e4fc7c72acadab07b61844d141326527178d41bf47626934628ca6877a",
+      "notes": "회전하는 로터와 축머리, 떼었다 붙이는 무장과 파일런, 기관포 총열을 도면과 모형 양쪽에서 뺐다. 옆은 가로세로 같은 축척, 위는 옆의 전장에 맞췄다. 앞은 원근이 있어 폭을 위 그림의 몸통·날개 폭에, 높이를 옆 그림의 높이에 맞췄고 바퀴와 수평 꼬리날개는 옆·위 그림의 자리를 썼다. 뒤 로터 구멍은 날개를 빼고 고리만 쟀다."
     }
-  }
+  ]
 }

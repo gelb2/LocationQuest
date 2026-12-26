@@ -70,7 +70,16 @@ function sensor({ size: [x,y,z], lenses }, put) {
   put(tube(x*.68,x*.63,y*.24,24,'y'),'steel',[0,y*.86,0]);
 }
 
-function intake({ width: w, height: h, depth: d, skew = .24, low = .76 }, put) {
+function intake({ width: w, height: h, depth: d, skew = .24, low = .76, outline }, put) {
+  if (outline) {
+    // 나셀 맨 앞 단면의 둘레를 그대로 따르는 입술과 덕트.
+    const lip = (z, k) => outline.map(([x,y])=>[x*k,y*k,z]);
+    put(loft([lip(-.06,1.03),lip(0,1.02),lip(.009,.97),lip(-.052,.93)],{caps:[false,false],crease:.36}),'paint');
+    put(loft([lip(-.052,.93),lip(-d*.42,.84),lip(-d*.6,.78)],{caps:[false,false],crease:.45}),'ductWall');
+    put(loft([lip(-d*.6,.79),lip(-d*.56,.79)]),'bore');
+    for (let i=-2;i<=2;i++) put(box(w*.05,h*.42,.07,.012),'gun',[i*w*.1,0,-d*.5],[.44,0,0]);
+    return;
+  }
   const ring = (z, k) => [[-w*.5,h*.5],[w*.5,h*.5],[w*(.5-skew),-h*.5],[-w*.5*low,-h*.5]]
     .map(([x,y])=>[x*k,y*k,z]);
   const lip = [ring(-.06,1.105),ring(0,1.05),ring(.009,.98),ring(-.052,.93)];

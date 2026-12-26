@@ -14,8 +14,10 @@ const makers = {
   stack: b => loft(b.levels.map(({ y, plan }) => closed(plan, y, !b.half)), { crease: b.crease ?? .3 }),
   /** 옆에서 본 외곽선 [z, y] 를 너비만큼 민다. */
   side: b => side(b.line, b.width, { bevel: b.bevel ?? .015 }),
-  sections: (b, tier) => loft(airSections(b, tier),
-    { crease: b.crease ?? .4, caps: b.caps }),
+  sections: (b, tier) => {
+    const rings = airSections(b, tier);
+    return Object.assign(loft(rings, { crease: b.crease ?? .4, caps: b.caps }), { userData: { strips: rings[0].length, spans: rings.length - 1 } });
+  },
   foil: b => foil(b),
   box: b => box(...b.size, b.bevel ?? .015),
   tube: b => tube(b.r, b.r1 ?? b.r, b.long, b.seg ?? 18, b.axis ?? 'z'),
@@ -170,8 +172,8 @@ function formedAir(yard, { form, size, kind }) {
   for (const b of form.details ?? []) add(b);
   airFittings(yard, form.fittings ?? [], skin);
   cockpits(yard, form.cockpits ?? [], (geo, mat, at, rot) => yard.add(geo, mat, { frame: 'body', at, rot, to: 1, thin: true, cast: false }));
-  for (const part of yard.parts) part.skinEdges = false;
   yard.spots = form.marks ?? [];
+  for (const part of yard.parts) { part.skinEdges = false; if (part.strips) part.spots = yard.spots; }
   yard.ports = form.ports ?? {};
   for (const v of form.varies ?? []) yard.vary(v.name, v.on ?? 'body', v.lo, v.hi);
   return yard;

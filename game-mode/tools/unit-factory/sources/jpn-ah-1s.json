@@ -90,22 +90,19 @@
       "sha256": "96789bf085017aa7e7d294581e19e6e8ac981593deed3cff000f3e97df407c5a"
     }
   ],
-  "sideSurvey": {
-    "photo": {
-      "title": "File:JGSDF AH-1S(73465) left side view at Camp Akeno October 2, 2016.jpg",
-      "page": "https://commons.wikimedia.org/wiki/File%3AJGSDF_AH-1S%2873465%29_left_side_view_at_Camp_Akeno_October_2%2C_2016.jpg",
-      "licence": "CC BY-SA 4.0",
-      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "author": "Hunini",
-      "sha256": "5e8369be917fbda08e7d6116c64a1e2d4f770ce791f6080b9925b44f7aace155"
-    },
-    "notes": "도면에서 착륙면과 축척을 잡고 회전하는 로터를 외곽에서 뺐다.",
-    "drawing": {
+  "orthographic": [
+    {
+      "views": [
+        "top",
+        "side",
+        "front"
+      ],
       "page": "https://commons.wikimedia.org/wiki/File:Bell_AH-1S_Cobra_orthographical_image.svg",
       "author": "FOX 52",
       "licence": "CC BY-SA 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-      "sha256": "f833c715d415a5b8937d96d25ecd890dd0004834bc33455e6d16001159b2816c"
+      "sha256": "f833c715d415a5b8937d96d25ecd890dd0004834bc33455e6d16001159b2816c",
+      "notes": "회전하는 로터와 축머리, 떼었다 붙이는 무장과 파일런, 기관포 총열을 도면과 모형 양쪽에서 뺐다. 옆은 가로세로 같은 축척, 위는 옆의 전장에 맞췄다. 앞은 좌우 축척이 몸통·착륙 장치·날개에서 달라 위 그림의 폭에 맞췄고, 앞 그림에 없는 수평 꼬리날개는 옆·위 그림의 자리를 썼다."
     }
-  }
+  ]
 }
