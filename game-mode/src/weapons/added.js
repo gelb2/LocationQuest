@@ -5,7 +5,7 @@ import { late } from '../late.js';
 import { after, field } from '../field/hook.js';
 import { audio } from '../audio/index.js';
 import { brassCasingMat, spawnShellCasing, spawnSprite, steelCasingMat } from '../effects/spawn.js';
-import { spawnProjectile, weaponTargetModes } from './guns.js';
+import { spawnProjectile, turretModes } from './guns.js';
 import { LOB, WEAPON_CATALOG } from './catalog.js';
 import { lobSeconds } from './added-shots.js';
 
@@ -92,7 +92,7 @@ export function fireAdded(mod, id, origin, fwd, right, up, aimDir, dist, target)
   velocity.subVectors(goal, muzzle).normalize();
   if (id === 'losat') {
     flash.copy(velocity);
-    spawnProjectile({ pos: muzzle, vel: velocity.multiplyScalar(weapon.muzzleSpeed), kind: 'losat', targetMode: weaponTargetModes.losat });
+    spawnProjectile({ pos: muzzle, vel: velocity.multiplyScalar(weapon.muzzleSpeed), kind: 'losat', targetMode: turretModes[data.slot?.id] });
     spit(muzzle, fwd, 1.8, 0xfff1a8);
     eject.copy(muzzle).addScaledVector(fwd, -2.3);
     smoke(eject, fwd, 5, -11, 3, 0xc9ccd0);

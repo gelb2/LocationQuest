@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { WEAPON_CATALOG } from '../../game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, TURRET_IDS, roeOf } from '../../game-mode/src/weapons/catalog.js';
 
 const data = source => 'data:text/javascript,' + encodeURIComponent(source);
 const node = 'new Proxy(function () {}, { get: (_, key) => key === Symbol.iterator ? undefined : () => {} })';
@@ -14,7 +14,7 @@ const names = {
   '../tank/modules.js': 'export const weaponModules = []', '../world/buildings.js': 'export const refBuildings = null, resetBuildings = null',
   '../world/city.js': 'export const origMaterials = new Map()',
   '../input/pointer.js': 'export const lblPitchEl = {}, slPitchEl = {}, setAimMode = null',
-  '../weapons/guns.js': `export const fireTurretMissilePod = null, matchesTargetMode = () => true, weaponTargetModes = ${JSON.stringify(Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id, defaultRoe }) => [id, defaultRoe])))}`,
+  '../weapons/guns.js': `export const fireTurretMissilePod = null, matchesTargetMode = (mode, e) => mode === 'both' || (mode === 'air') === (e.kind === 'air'), turretModes = ${JSON.stringify(Object.fromEntries(TURRET_IDS.map(id => [id, roeOf({}, DEFAULT_LOADOUT, id)])))}`,
   '../enemies/assets.js': 'export const fcsLinesGroup = null', '../enemies/meshes.js': 'export const spawnCrushLineup = null',
   '../enemies/jets.js': 'export const spawnFighterJetSortie = null', '../enemies/combat.js': 'export const clearAllEnemies = null, spawnEnemyWave = null',
   '../tank/steering.js': 'export const steeringPolicy = null', '../landscape.js': 'export const screenHeight = () => 1, screenWidth = () => 1',
@@ -34,31 +34,43 @@ const { late } = await import(urls['../late.js']), { weaponModules } = await imp
 delete globalThis.localStorage; delete globalThis.window;
 
 const legacy = 'lq.weaponTargetModes';
-const mount = (...ids) => weaponModules.splice(0, Infinity, ...ids.map(id => ({ userData: { id, slot: {} } })), { userData: { id: 'losat', slot: null } });
+const all = { turret_front: null, turret_left: null, turret_rear: null, hull_left: null, hull_right: null };
+const mount = loadout => weaponModules.splice(0, Infinity, ...Object.entries(loadout).map(([slot, id]) => ({ userData: { id, slot: { id: slot }, target: null } })), { userData: { id: 'losat', slot: null } });
 
-test('사격 값은 주포·포드와 장착한 부포만 센다', () => {
-  mount('hmg', 'cram');
-  panel.applyTargetModes({ main: 'air', pod: 'air', hmg: 'air', cram: 'air', losat: 'ground', agl: 'ground' });
+test('사격 값은 주포·포드와 무기를 끼운 자리만 센다', () => {
+  const loadout = { ...all, turret_front: 'hmg', turret_rear: 'cram' };
+  mount({ turret_front: 'hmg', turret_rear: 'cram' });
+  panel.applyTargetModes({ main: 'air', pod: 'air', turret_front: 'air', turret_rear: 'air', hull_left: 'ground' }, loadout);
   assert.equal(panel.targetMode(), 'air');
-  assert.deepEqual(panel.countedWeapons(), ['main', 'pod', 'hmg', 'cram'].sort((a, b) => Object.keys(WEAPON_CATALOG).indexOf(a) - Object.keys(WEAPON_CATALOG).indexOf(b)));
-  mount('hmg', 'cram', 'agl');
+  assert.deepEqual(TURRET_IDS.filter(panel.turretWeapon), ['main', 'pod', 'turret_front', 'turret_rear']);
+  mount({ turret_front: 'hmg', turret_rear: 'cram', hull_left: 'agl' });
   assert.equal(panel.targetMode(), 'mixed');
 });
 
-test('전투에서 고른 규칙은 바꾼 무기만 무장고에 넘기고 옛 자리에 적지 않는다', t => {
+test('같은 부포를 두 자리에 끼우고 한 자리의 규칙을 바꾸면 그 자리만 바뀌고 그 자리의 표적만 놓는다', () => {
+  mount({ turret_front: 'hmg', turret_left: 'hmg' });
+  panel.applyTargetModes({}, { ...all, turret_front: 'hmg', turret_left: 'hmg' });
+  const jet = { kind: 'air' };
+  for (const { userData } of weaponModules) userData.target = jet;
+  panel.cycleTargetMode('turret_front');
+  assert.deepEqual([panel.turretModes.turret_front, panel.turretModes.turret_left], ['ground', 'both']);
+  assert.deepEqual(weaponModules.map(({ userData }) => userData.target), [null, jet, jet]);
+});
+
+test('전투에서 고른 규칙은 바꾼 포탑만 무장고에 넘기고 옛 자리에 적지 않는다', t => {
   const given = [];
   globalThis.localStorage = { getItem: () => null, setItem: (key, value) => values.set(key, value) };
   t.after(() => { delete globalThis.localStorage; late.roeChanged = undefined; });
   values.clear();
   late.roeChanged = modes => given.push(modes);
-  panel.applyTargetModes({ hmg: 'both' });
-  panel.cycleTargetMode('hmg');
-  assert.deepEqual(given, [{ hmg: 'ground' }]);
+  panel.applyTargetModes({ turret_front: 'both' }, all);
+  panel.cycleTargetMode('turret_front');
+  assert.deepEqual(given, [{ turret_front: 'ground' }]);
   panel.setTargetMode('air');
-  assert.deepEqual(Object.keys(given[1]).sort(), Object.keys(WEAPON_CATALOG).sort());
+  assert.deepEqual(Object.keys(given[1]), TURRET_IDS);
   assert.equal(values.has(legacy), false);
   // 무장고가 없는 시험실은 제 자리에 적는다.
   late.roeChanged = undefined;
-  panel.cycleTargetMode('hmg');
-  assert.equal(JSON.parse(values.get(legacy)).hmg, 'both');
+  panel.cycleTargetMode('turret_front');
+  assert.equal(JSON.parse(values.get(legacy)).turret_front, 'both');
 });

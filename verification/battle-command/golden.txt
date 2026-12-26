@@ -1,4 +1,4 @@
-키 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+키 · 붙임 | 단계 0 | 125 20a05cb8807c div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 키 · 탭 누름 | 단계 1 | 29 f050762e4c1e small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도" / button 초점 / 가로챔
 키 · 되풀이 | 단계 1 | 2 dd64dd3f91bc 가로챔
 키 · 탭 뗌 | 단계 1 | 0 e3b0c44298fc 
@@ -27,7 +27,7 @@
 키 · 치움 | 단계 0 | 8 6da6012ce3c2 div hidden = true / 시킴 멈춤 false
 키 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 키 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-비켜 두는 키 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+비켜 두는 키 · 붙임 | 단계 0 | 125 20a05cb8807c div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 비켜 두는 키 · 음악 목록 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · Shift 탭 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · Ctrl 탭 | 단계 0 | 0 e3b0c44298fc 
@@ -45,7 +45,7 @@
 비켜 두는 키 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 비켜 두는 키 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-실험실 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+실험실 · 붙임 | 단계 0 | 125 20a05cb8807c div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 실험실 · 탭 | 단계 0 | 0 e3b0c44298fc 
 실험실 · Esc | 단계 0 | 0 e3b0c44298fc 
 실험실 · 멈춤 단추 | 단계 2 | 55 5a1e0def8512 b 글 "직접" / small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점
@@ -53,7 +53,7 @@
 실험실 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 실험실 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 실험실 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-멈춤 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+멈춤 · 붙임 | 단계 0 | 125 20a05cb8807c div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 멈춤 · Esc | 단계 2 | 57 9bd0e97a2680 small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점 / 가로챔
 멈춤 · 나가기 셋 | 단계 2 | 3 3622fc9b2761 시킴 나가기 explore explore / 시킴 나가기 resortie resortie / 시킴 나가기 home home
 멈춤 · 소리 | 단계 2 | 1 c26ca36a1f54 소리 설정
@@ -73,7 +73,7 @@
 멈춤 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 멈춤 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 멈춤 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-칸 · 붙임 | 단계 0 | 136 b728bec054a1 span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+칸 · 붙임 | 단계 0 | 119 bb9a289eaff4 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 칸 · 엶 | 단계 1 | 26 819d35b76ea8 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
 칸 · 회차가 없는 도시의 나가기 | 단계 1 | 2 12fe819bfec5 시킴 나가기 explore explore / 시킴 나가기 home home
 칸 · 목적지 | 단계 2 | 15 49904ddc8117 b 글 "홍대·대흥" / small 글 "" / b 글 "강남 테헤란로" / small 글 "" / b 글 "신림동" / small 글 ""
@@ -81,23 +81,23 @@
 칸 · 앞 화면에서 짚고 늦게 뗌 | 단계 2 | 0 e3b0c44298fc 
 칸 · 홍대 | 단계 3 | 6 79c7d63c3d72 시킴 목적지 [{id:p1,name:홍대·대흥}] / span hidden = true / 시킴 저장 lq.battleHint.command 1 / 나중에 250
 칸 · 0.25초 | 단계 0 | 6 c9ad42928703 div hidden = true / 시킴 멈춤 false
-칸 · 사격 | 단계 2 | 37 a46f7207672e b 글 "지상" / small 글 "" / b 글 "무기별" / small 글 "" / b 글 "공중" / small 글 ""
+칸 · 사격 | 단계 2 | 37 411002e03157 b 글 "지상" / small 글 "" / b 글 "포탑별" / small 글 "" / b 글 "공중" / small 글 ""
 칸 · 지상 | 단계 3 | 4 c7b69031c02e 시킴 사격 ground / 나중에 250
 칸 · 떠남 | 단계 0 | 7 f8cec2b58218 나중에 할 일 지움 / div hidden = true / 시킴 멈춤 false
-칸 · 무기별 | 단계 4 | 78 8b0bd4ab7a8d b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부"
+칸 · 포탑별 | 단계 4 | 71 afe1630c7d1a b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부"
 칸 · 오른쪽 | 단계 4 | 4 5b1d359956a8 시킴 무기 main ground / b 글 "지상"
 칸 · 왼쪽 둘 | 단계 4 | 8 fe5826824777 시킴 무기 main both / b 글 "전부" / 시킴 무기 main air / b 글 "공중"
-칸 · 아래 | 단계 4 | 7 37ce81f075ff 시킴 무기 hmg ground / b 글 "지상"
-칸 · 위 둘 | 단계 4 | 10 a8f0f3f9b740 시킴 무기 mortar120 ground / b 글 "지상"
-칸 · 무기 누름 | 단계 4 | 7 ea351e1f435e 시킴 무기 hmg air / b 글 "공중"
+칸 · 아래 | 단계 4 | 7 97871b0f7706 시킴 무기 turret_front ground / b 글 "지상"
+칸 · 위 둘 | 단계 4 | 10 36bac468f7ff 시킴 무기 hull_right ground / b 글 "지상"
+칸 · 무기 누름 | 단계 4 | 7 19369eaef5fb 시킴 무기 turret_front air / b 글 "공중"
 칸 · 메뉴 안 누름 | 단계 4 | 0 e3b0c44298fc 
 칸 · 소리 판 누름 | 단계 4 | 1 61503ff4e2d1 
-칸 · 다른 무장 | 단계 4 | 59 d155295ca6cd button hidden = true / button hidden = false / button hidden = true / button hidden = true / button hidden = true / button hidden = true
+칸 · 다른 무장 | 단계 4 | 61 eddb0f8a2e45 span 글 "미사일포드" / button hidden = true / button hidden = false / span 글 "중기관총" / button hidden = true / button hidden = true
 칸 · 말 바꿈 | 단계 4 | 3 d14cf3cbff76 
 칸 · 치움 | 단계 0 | 10 8f5705bebcc7 div hidden = true / div.command-weapons hidden = true / 시킴 멈춤 false
 칸 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 칸 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-손가락 · 붙임 | 단계 0 | 142 1a7e7ea8563c span 글 "화염방사기" / span 글 "LOSAT 대전차 미사일" / span 글 "6연장 로켓" / span 글 "30mm 쌍열 기관포" / span 글 "120mm 박격포" / span 글 "20mm 4연장 대공포"
+손가락 · 붙임 | 단계 0 | 125 20a05cb8807c div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 손가락 · 짚음 | 단계 1 | 27 5e31fb2ffb90 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
 손가락 · 둘째 손가락 | 단계 1 | 0 e3b0c44298fc 
 손가락 · 탭과 함께 | 단계 1 | 2 dd64dd3f91bc 가로챔
@@ -105,7 +105,7 @@
 손가락 · 오른쪽으로 밂 | 단계 3 | 4 1ad606057ee5 시킴 길 middle / span hidden = true / 시킴 저장 lq.battleHint.command 1 / 나중에 250
 손가락 · 뗌 | 단계 3 | 0 e3b0c44298fc 
 손가락 · 0.25초 | 단계 0 | 6 c9ad42928703 div hidden = true / 시킴 멈춤 false
-손가락 · 밀어서 무기별 | 단계 4 | 79 48e8c65113c2 b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부"
+손가락 · 밀어서 포탑별 | 단계 4 | 72 daf1dfd7009f b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부" / b 글 "전부"
 손가락 · 더 밂 | 단계 0 | 8 1d0f901e3979 div hidden = true / div.command-weapons hidden = true / 시킴 멈춤 false
 손가락 · 누르고 뗌 | 단계 1 | 23 e180a1fb9527 b 글 "사격" / small 글 "전부" / b 글 "조종" / small 글 "자동" / b 글 "시점" / small 글 "초고도"
 손가락 · 다시 눌러 닫음 | 단계 0 | 10 149e85df1f1d div hidden = true / button hidden = true / span.command-title hidden = false / 시킴 멈춤 false

@@ -45,6 +45,9 @@ First read the task instructions, the [PRD](PRD.en.md), the relevant subordinate
 
 ## Ban on local leftovers (2026-12-04 user directive)
 
+- Uncommitted changes or leftover worktrees found after a merge into develop or main are marked for elimination and subject to a full code audit (2026-12-26 user directive).
+- Run `bash .agents/team/tools/leftovers.sh` right after every merge into develop and every release to main, and clean up until it prints `남은 것 없음`. While anything is left, the [release command](../.agents/team/unhold.sh) stops before main.
+- When a leftover is found, compare the commits of that worktree and branch with the remote, check all the code changed there against develop, then clean it up and report it.
 - If a project still has local-only commits, branches, or worktrees after the develop merge, main merge, and production release are complete, audit all of its code, documentation, and branches.
 - Remove worktrees whose changes have been merged.
 - Never leave commits, branches, or worktrees only on the local machine.

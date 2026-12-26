@@ -14,7 +14,7 @@ const stubs = new Map([
   ['../world/terrain.js', 'export const sampleTerrainHeight = () => 0'],
   ['../tank/hull.js', 'export const tankRoot = {}'],
   ['../tank/modules.js', 'export const weaponModules = []'],
-  ['../weapons/guns.js', 'export const fireSalvo = null, matchesTargetMode = null, weaponTargetModes = {}, spawnProjectile = null'],
+  ['../weapons/guns.js', 'export const fireSalvo = null, matchesTargetMode = null, turretModes = {}, spawnProjectile = null'],
   ['../enemies/assets.js', assets], ['./assets.js', assets],
   ['./meshes.js', 'export const addEnemyInstance = null'],
   ['./jets.js', 'export const freeFallBombs = [], clearOrdnance = () => {}, spawnFighterJetSortie = null'],

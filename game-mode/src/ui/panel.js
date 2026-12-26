@@ -9,7 +9,8 @@ import { weaponModules } from '../tank/modules.js';
 import { refBuildings, resetBuildings } from '../world/buildings.js';
 import { origMaterials } from '../world/city.js';
 import { lblPitchEl, setAimMode, slPitchEl } from '../input/pointer.js';
-import { fireTurretMissilePod, matchesTargetMode, weaponTargetModes } from '../weapons/guns.js';
+import { fireTurretMissilePod, matchesTargetMode, turretModes } from '../weapons/guns.js';
+import { DEFAULT_LOADOUT, ROE_MODES, TURRET_IDS, WEAPON_CATALOG, roeOf } from '../weapons/catalog.js';
 import { fcsLinesGroup } from '../enemies/assets.js';
 import { spawnCrushLineup } from '../enemies/meshes.js';
 import { spawnFighterJetSortie } from '../enemies/jets.js';
@@ -73,7 +74,6 @@ btnEnemyFireEl.onclick = () => setEnemyFire(!late.enemyFireEnabled);
 document.getElementById('btn-clear-enemies').onclick = () => clearAllEnemies();
 document.getElementById('btn-reset-bld').onclick = () => resetBuildings();
 
-const ROE_CYCLE = ['both', 'ground', 'air'];
 export const ROE_META = {
   both:   { label: '양용', color: '#6df2ae', border: 'rgba(109,242,174,0.42)', bg: 'rgba(109,242,174,0.10)' },
   ground: { label: '지상', color: '#ffb74d', border: 'rgba(255,183,77,0.48)',  bg: 'rgba(255,183,77,0.12)' },
@@ -82,7 +82,7 @@ export const ROE_META = {
 function refreshRoeButtons() {
   keysOf('roe').forEach(btn => {
     const key = btn.dataset.roe;
-    const mode = weaponTargetModes[key] || 'both';
+    const mode = turretModes[key];
     const meta = ROE_META[mode];
     const tag = btn.querySelector('.roe-tag');
     if (tag) { tag.textContent = meta.label; tag.style.color = meta.color; }
@@ -90,49 +90,53 @@ function refreshRoeButtons() {
     btn.style.background = meta.bg;
   });
 }
-const targetKeys = Object.keys(weaponTargetModes);
 const targetStorage = 'lq.weaponTargetModes';
-export { weaponTargetModes };
-/** 지금 쏘는 무기: 주포, 미사일 포드, 장착한 부포. */
-export const countedWeapons = () => targetKeys.filter(key => key === 'main' || key === 'pod' || weaponModules.some(({ userData }) => userData.id === key && userData.slot));
+export { turretModes };
+/** 그 포탑의 무기. 부포 자리가 비어 있으면 없다. */
+export const turretWeapon = id => WEAPON_CATALOG[id] ? id : weaponModules.find(({ userData }) => userData.slot?.id === id)?.userData.id;
+/** 지금 쏘는 포탑이 모두 같은 규칙이면 그 규칙, 섞였으면 `mixed`. */
 export const targetMode = () => {
-  const mode = weaponTargetModes.main;
-  return countedWeapons().every(key => weaponTargetModes[key] === mode) ? mode : 'mixed';
+  const mode = turretModes.main;
+  return TURRET_IDS.every(id => turretModes[id] === mode || !turretWeapon(id)) ? mode : 'mixed';
 };
 
-function setTarget(key, mode) {
-  weaponTargetModes[key] = mode;
-  if (key === 'main') {
+function setTarget(id, mode) {
+  turretModes[id] = mode;
+  if (id === 'main') {
     if (late.mainTarget && !matchesTargetMode(mode, late.mainTarget)) late.mainTarget = null;
   } else {
     for (const mod of weaponModules) {
-      if (mod.userData.id === key && mod.userData.target && !matchesTargetMode(mode, mod.userData.target)) mod.userData.target = null;
+      if (mod.userData.slot?.id === id && mod.userData.target && !matchesTargetMode(mode, mod.userData.target)) mod.userData.target = null;
     }
   }
 }
-/** 저장해 둔 교전 규칙을 다시 저장하지 않고 옮긴다. */
-export function applyTargetModes(modes) {
-  for (const key of targetKeys) if (ROE_CYCLE.includes(modes[key])) setTarget(key, modes[key]);
+/** 저장해 둔 교전 규칙을 다시 저장하지 않고 옮긴다. 고른 적 없는 자리는 `loadout` 으로 끼운 무기의 첫 값이다. */
+export function applyTargetModes(roe, loadout) {
+  for (const id of TURRET_IDS) setTarget(id, roeOf(roe, loadout, id));
   refreshRoeButtons();
 }
 export function setTargetMode(mode) {
-  for (const key of targetKeys) setTarget(key, mode);
-  saveTargetModes(targetKeys);
+  for (const id of TURRET_IDS) setTarget(id, mode);
+  saveTargetModes(TURRET_IDS);
 }
-export function cycleTargetMode(key, step = 1) {
-  const current = ROE_CYCLE.indexOf(weaponTargetModes[key]);
-  setTarget(key, ROE_CYCLE[(current + step + ROE_CYCLE.length) % ROE_CYCLE.length]);
-  saveTargetModes([key]);
+export function cycleTargetMode(id, step = 1) {
+  const current = ROE_MODES.indexOf(turretModes[id]);
+  setTarget(id, ROE_MODES[(current + step + ROE_MODES.length) % ROE_MODES.length]);
+  saveTargetModes([id]);
 }
-/** 지도 전투는 바꾼 무기만 무장고에 넘긴다. 무장고가 없는 시험실만 제 자리에 적는다. */
-function saveTargetModes(keys) {
-  if (late.roeChanged) late.roeChanged(Object.fromEntries(keys.map(key => [key, weaponTargetModes[key]])));
-  else try { localStorage.setItem(targetStorage, JSON.stringify(weaponTargetModes)); } catch { /* 이번 전투에서만 고른다 */ }
+/** 지도 전투는 바꾼 포탑만 무장고에 넘긴다. 무장고가 없는 시험실만 제 자리에 적는다. */
+function saveTargetModes(ids) {
+  if (late.roeChanged) late.roeChanged(Object.fromEntries(ids.map(id => [id, turretModes[id]])));
+  else try { localStorage.setItem(targetStorage, JSON.stringify(turretModes)); } catch { /* 이번 전투에서만 고른다 */ }
   refreshRoeButtons();
 }
 try {
   const saved = JSON.parse(localStorage.getItem(targetStorage));
-  for (const key of targetKeys) if (ROE_CYCLE.includes(saved?.[key])) setTarget(key, saved[key]);
+  // 규칙을 무기마다 고르던 때의 값은 그 무기를 처음 끼운 자리로 읽는다.
+  for (const id of TURRET_IDS) {
+    const mode = saved?.[id] ?? saved?.[DEFAULT_LOADOUT[id]];
+    if (ROE_MODES.includes(mode)) setTarget(id, mode);
+  }
 } catch { /* 기본 사격 값을 쓴다 */ }
 keysOf('roe').forEach(btn => {
   btn.onclick = () => cycleTargetMode(btn.dataset.roe);

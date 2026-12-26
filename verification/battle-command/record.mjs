@@ -40,11 +40,11 @@ async function play(name, { plans = true, armory = true, lab = false }, act) {
   const navigation = { presets: places, set: said('목적지'), plans: plans ? routes : undefined, activePlan: 'middle', follow: plan => { navigation.activePlan = plan.id; wrote('시킴 길', plan.id); }, open: said('큰 지도') };
   const field = { records: { setItem: said('저장') }, navigation: { stops: places }, driveLocked: () => drive, lockDrive: on => { drive = on; wrote('시킴 조종', on); } };
   const marks = Object.fromEntries(['main', 'pod'].map(key => [key, 'both'])), order = ['both', 'ground', 'air'];
-  const { WEAPON_CATALOG } = await import('../../game-mode/src/weapons/catalog.js'), ids = Object.values(WEAPON_CATALOG).map(w => w.id);
+  const { SECONDARY_IDS, TURRET_IDS: ids } = await import('../../game-mode/src/weapons/catalog.js');
   for (const id of ids) marks[id] ??= 'both';
   let fitted = ids.filter((_, i) => i % 2 === 0);
   const ROE_META = { both: { label: '전부', color: '#fff' }, ground: { label: '지상', color: '#fa0' }, air: { label: '공중', color: '#0af' } };
-  const panel = { setTargetMode: value => { mode = value; wrote('시킴 사격', value); }, targetMode: () => mode, weaponTargetModes: marks, countedWeapons: () => fitted, ROE_META,
+  const panel = { setTargetMode: value => { mode = value; wrote('시킴 사격', value); }, targetMode: () => mode, turretModes: marks, turretWeapon: id => fitted.includes(id) ? ['main', 'pod'].includes(id) ? id : SECONDARY_IDS[ids.indexOf(id) % 3] : undefined, ROE_META,
     cycleTargetMode: (id, step) => { marks[id] = order[(order.indexOf(marks[id]) + step + 3) % 3]; wrote('시킴 무기', id, marks[id]); } };
   try {
     const reset = mountCommand(field, panel, said('도시 복구'), said('멈춤'), navigation, said('열람 기록'), armory ? said('무장고') : undefined, (exit, button) => wrote('시킴 나가기', exit, button.dataset.exit));
@@ -115,12 +115,12 @@ export async function sessions() {
   });
   await play('칸', { plans: false }, t => {
     t.step('엶', () => t.command.open()); t.step('회차가 없는 도시의 나가기', () => { t.wait(1000); for (const button of t.find('.command-exits').children) button.dispatchEvent(new Event('click')); }); t.step('목적지', () => t.cell('up')); t.step('두 번 누름', () => t.cell('right', 100)); t.step('앞 화면에서 짚고 늦게 뗌', () => t.cell('right', 200, 900)); t.step('홍대', () => t.cell('right')); t.step('0.25초', () => t.wait(250)); t.step('사격', () => { t.command.openAt('right'); }); t.step('지상', () => t.cell('right')); t.step('떠남', () => t.page.dispatchEvent(new Event('blur')));
-    t.step('무기별', () => { t.command.openAt('right'); t.cell('down'); }); t.step('오른쪽', () => t.command.direction('right')); t.step('왼쪽 둘', () => { t.command.direction('left'); t.command.direction('left'); }); t.step('아래', () => { t.command.direction('down'); t.command.direction('right'); }); t.step('위 둘', () => { t.command.direction('up'); t.command.direction('up'); t.command.direction('right'); }); t.step('무기 누름', () => t.weapon(2)); t.step('메뉴 안 누름', () => t.send(t.find('.command-weapons'), 'pointerdown', { button: 0 })); t.step('소리 판 누름', () => { const sheet = new El('div'); sheet.id = 'map-sound'; t.send(sheet, 'pointerdown', { button: 0 }); });
+    t.step('포탑별', () => { t.command.openAt('right'); t.cell('down'); }); t.step('오른쪽', () => t.command.direction('right')); t.step('왼쪽 둘', () => { t.command.direction('left'); t.command.direction('left'); }); t.step('아래', () => { t.command.direction('down'); t.command.direction('right'); }); t.step('위 둘', () => { t.command.direction('up'); t.command.direction('up'); t.command.direction('right'); }); t.step('무기 누름', () => t.weapon(2)); t.step('메뉴 안 누름', () => t.send(t.find('.command-weapons'), 'pointerdown', { button: 0 })); t.step('소리 판 누름', () => { const sheet = new El('div'); sheet.id = 'map-sound'; t.send(sheet, 'pointerdown', { button: 0 }); });
     t.step('다른 무장', () => { t.command.close(); t.fit([1, 3]); t.command.openAt('right'); t.cell('down'); }); t.step('말 바꿈', () => t.page.dispatchEvent(new Event('lq:language')));
   });
   await play('손가락', { armory: false }, t => {
     t.step('짚음', () => t.finger('down')); t.step('둘째 손가락', () => t.finger('down', 0, 0, { pointerId: 8 })); t.step('탭과 함께', () => t.down('Tab')); t.step('위로 밂', () => t.finger('move', 0, -60)); t.step('오른쪽으로 밂', () => t.finger('move', 70, -60)); t.step('뗌', () => t.finger('up', 70, -60)); t.step('0.25초', () => t.wait(250));
-    t.step('밀어서 무기별', () => { t.finger('down'); t.finger('move', 60, 0); t.finger('move', 60, 60); }); t.step('더 밂', () => { t.finger('move', 0, 60); t.finger('up'); t.command.close(); });
+    t.step('밀어서 포탑별', () => { t.finger('down'); t.finger('move', 60, 0); t.finger('move', 60, 60); }); t.step('더 밂', () => { t.finger('move', 0, 60); t.finger('up'); t.command.close(); });
     t.step('누르고 뗌', () => { t.finger('down'); t.finger('up'); }); t.step('다시 눌러 닫음', () => { t.finger('down'); t.finger('up'); }); t.step('밀다 끊김', () => { t.finger('down'); t.finger('move', 0, 60); t.finger('cancel'); }); t.step('한 번 밀고 뗌', () => { t.finger('down'); t.finger('move', -60, 0); t.finger('up'); });
     t.step('다른 단추', () => t.finger('down', 0, 0, { button: 2 })); t.step('쥔 채 떠남', () => { t.finger('down'); t.page.dispatchEvent(new Event('blur')); }); t.step('쥔 채 되돌림', () => { t.finger('down'); t.reset(); }); t.step('멈춤에서 떠남', () => { t.down('Escape'); t.page.dispatchEvent(new Event('blur')); }); t.step('쥔 채 치움', () => { t.command.close(); t.finger('down'); });
   });
