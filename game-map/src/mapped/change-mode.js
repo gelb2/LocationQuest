@@ -20,7 +20,7 @@ function takeHomePlace() {
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
- * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 스크립트 받기 / flatOpened: 2D 주소의 두 지도를 다 여는 때 / prepareEntry: 첫 화면의 준비 / home: 지도 주소로 연 페이지에 첫 화면의 메뉴를 숨긴 채 붙인다. 다른 도시면 없다 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 스크립트 받기 / flatOpened: 2D 주소의 두 지도를 다 여는 때 / prepareEntry: 첫 화면의 준비 / home: 지도 주소로 연 페이지에 첫 화면의 메뉴를 숨긴 채 붙인다. 다른 도시면 없다 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 / boarding·boarded: 여는 중에 고른 투입의 처음과 끝. 그동안 탐색에서 볼 조각을 기다리지 않는다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const home = homeScreen({ map, fade, day, prepareEntry: page.prepareEntry });
@@ -67,12 +67,12 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (switching) return visits.after(() => { change(next, ...how); });
     if (!map.loading) return turn(next, undefined, ...how);
     // 지도를 여는 중에 누른 투입은 전투를 다 세울 때까지 로딩 막을 덮는다. 먼저 걷으면 탐색으로 돌아간 것처럼 보인다.
-    const shade = next ? cover() : undefined;
+    const shade = next ? cover() : undefined; if (next) page.boarding?.(how[2]);
     try {
       if (!await mapOpened()) return;
       if (switching) visits.after(() => { change(next, ...how); });
       else if (next !== battle) await turn(next, shade, ...how);
-    } finally { shade?.close(); }
+    } finally { if (next) await page.boarded?.(); shade?.close(); }
   }
   /** `panel` 은 전투의 멈춤 화면에서 고른 나가기다. control: 진행을 보일 단추 / over(): 화면이 바뀌기 앞서 결산 판을 닫는다 / failed(글): 나가지 못해 판을 돌려준다 */
   async function turn(next, shade, fromHistory = false, fromBoot = false, operation, panel = {}) {
@@ -104,7 +104,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       await fade(() => home.resting ? home.picture() : source?.snapshot() ?? (fromBoot ? home.picture() : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
         () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
     } catch (error) {
-      if (next) field.broke();
+      if (next) { field.broke(); map.renderer?.mode?.hideMap?.(false); }
       const back = map.rollback();
       if (back) page.controls(back);
       if (fromBoot) { boot.descending(false); boot.failed(); }
@@ -260,7 +260,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       switching = true;
       const over = cover();
       let missed = false;
-      try { await map.renderer.mode.resortie(operation); } catch (error) { console.error(error); missed = true; } finally { over?.close(); switching = false; visits.resume(); }
+      try { await map.renderer.mode.resortie(operation, over); } catch (error) { console.error(error); missed = true; } finally { over?.close(); switching = false; visits.resume(); }
       // 전투가 다시 켜진 뒤에 결산 판을 돌려준다.
       if (missed) failed();
     },

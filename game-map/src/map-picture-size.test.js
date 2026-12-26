@@ -19,7 +19,7 @@ function open({ flying = false } = {}) {
   const frames = mapFrames({ world, cameras, flight, warm: {}, gate, light: {}, picture, marks, mode: () => undefined, reduced: false });
   picture.resize();
   said.length = 0;
-  return { said, stage, picture, frame: frames.frame };
+  return { said, stage, picture, gate, frame: frames.frame };
 }
 
 for (const [name, options, drawn] of [['탐색', {}, '그림'], ['비행', { flying: true }, '비행 그림']]) test(`${name}에서 화면의 크기가 바뀌면 그리기 직전에 캔버스의 크기를 바꾼다`, () => {
@@ -33,4 +33,15 @@ for (const [name, options, drawn] of [['탐색', {}, '그림'], ['비행', { fly
   assert.deepEqual(said, [drawn, '크기', drawn]);
   frame(48);
   assert.deepEqual(said, [drawn, '크기', drawn, drawn]);
+});
+
+test('작전 화면이 걷혀도 로딩 막이 남아 있으면 지도를 그리지 않는다', () => {
+  const { said, gate, frame } = open();
+  gate.veil(true, 'panel'); gate.veil(true);
+  assert.equal(gate.veil(false, 'panel'), 0);
+  frame(16);
+  assert.deepEqual([said, gate.veiled], [[], true]);
+  gate.veil(false);
+  frame(32);
+  assert.deepEqual([said, gate.veiled], [['그림'], false]);
 });

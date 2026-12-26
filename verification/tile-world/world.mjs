@@ -97,7 +97,7 @@ const stands = {
     return ground;
   },
   earthMaterial: material, letterShaders: () => { const group = new THREE.Group(); group.userData.dispose = () => {}; return group; },
-  retainTilePlanWorker: () => () => say('작업자 닫기'), closePlanWorker: () => say('작업자 닫기'),
+  planWorkers: () => 2, retainTilePlanWorker: () => () => say('작업자 닫기'), closePlanWorker: () => say('작업자 닫기'),
   treeKit: () => ({ pictures: {}, twigs: {}, barks: [], leaves: [], dispose() {} }),
   riverSky: () => ({ mesh: new THREE.Group(), follow() {} }),
   limitReach: () => ({ add() {}, aim() {}, intersects: () => true }),
