@@ -1,4 +1,5 @@
-import { boxIndex, boxOf } from './area-index.js';
+import { areaIndex, boxIndex, boxOf } from './area-index.js';
+import { deckLanes } from './deck-roads.js';
 import { containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
 import { sections } from './viaducts.js';
@@ -123,7 +124,8 @@ export function openRails(bridge, runs, lines) {
   });
 }
 
-export function bridgeRails(bridge, water = []) {
+/** 난간을 세울 변. 가장 긴 변의 18%보다 짧은 변은 버리고, 물 위에 걸친 변이 있으면 그 변만 쓴다. */
+function railEdges(bridge, water) {
   const edges = bridge.ring.slice(1).map((b, index) => {
     const a = bridge.ring[index];
     return { a, b, length: Math.hypot(b[0] - a[0], b[1] - a[1]) };
@@ -134,11 +136,83 @@ export function bridgeRails(bridge, water = []) {
     water.some(body => containsPoint(body, pointAt(a, b, fraction))),
   ));
   const threshold = Math.max(3.5, Math.min(bridge.widthM * 1.16, longest * .7));
-  const railEdges = crossing.length ? crossing : eligible.filter(({ length }) => length >= threshold);
-  return railEdges.map(({ a, b, length }) => {
-    const inset = Math.min(.25 / length, .09);
-    const posts = Array.from({ length: Math.max(1, Math.ceil(length / 4.5)) }, (_, index) =>
-      pointAt(a, b, (2 + index * 4.5) / (length + 4)));
-    return { start: pointAt(a, b, inset), end: pointAt(a, b, 1 - inset), posts, normal: [(b[1]-a[1])/length, (a[0]-b[0])/length] };
-  });
+  return crossing.length ? crossing : eligible.filter(({ length }) => length >= threshold);
+}
+const postStep = 4.5;
+const railRun = ({ a, b, length }) => {
+  const inset = Math.min(.25 / length, .09);
+  const posts = Array.from({ length: Math.max(1, Math.ceil(length / postStep)) }, (_, index) =>
+    pointAt(a, b, (2 + index * postStep) / (length + 4)));
+  return { start: pointAt(a, b, inset), end: pointAt(a, b, 1 - inset), posts, normal: [(b[1]-a[1])/length, (a[0]-b[0])/length] };
+};
+
+export const bridgeRails = (bridge, water = []) => railEdges(bridge, water).map(railRun);
+
+const straight = Math.cos(Math.PI / 6);
+/** 물을 건너는 큰 찻길 다리. 둘레를 여러 점으로 적어 한 변이 다리의 한 토막뿐이다. */
+export function bigDeck(deck) {
+  if (!deck.crossesWater || !(deck.widthM >= 8) || !(deck.ring?.length > 5)) return false;
+  const [west, north, east, south] = boxOf(deck);
+  return Math.hypot(east - west, south - north) > 260;
+}
+
+/** 둘레와 구멍의 변을 30도 안에서 이어지는 줄로 묶는다. 다리 끝을 가로막는 변처럼 상판 폭의 1.5배보다 짧은 줄은 뺀다. */
+export function deckSides({ ring, holes = [] }) {
+  const rows = [ring, ...holes].map(points => points.slice(1).map((b, i) => {
+    const a = points[i], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    return { a, b, length, way: [(b[0] - a[0]) / length, (b[1] - a[1]) / length] };
+  }).filter(({ length }) => length > .01));
+  const long = edges => edges.reduce((sum, { length }) => sum + length, 0), area = points => Math.abs(points.slice(1).reduce((sum, [x, z], i) => sum + points[i][0] * z - x * points[i][1], 0)) / 2;
+  const wide = 2 * (area(ring) - holes.reduce((sum, hole) => sum + area(hole), 0)) / rows.reduce((sum, edges) => sum + long(edges), 0);
+  return rows.flatMap(edges => {
+    const turns = i => { const a = edges.at(i - 1).way, b = edges[i].way; return a[0] * b[0] + a[1] * b[1] < straight; };
+    const first = Math.max(0, edges.findIndex((_, i) => turns(i))), sides = [];
+    for (let k = 0; k < edges.length; k++) {
+      const i = (first + k) % edges.length;
+      if (!k || turns(i)) sides.push([]);
+      sides.at(-1).push(edges[i]);
+    }
+    return sides;
+  }).filter(side => long(side) > wide * 1.5);
+}
+
+/** 상판 바깥의 점에 같은 높이(1m 안)의 다른 상판이나 고가, 차선이 이어지는지 묻는 함수. `lines`는 `drivingLines`의 목록이다. */
+export function besideDeck(deck, bridges, lines) {
+  const level = y => Math.abs(y - deck.deckY) <= 1, near = bridges.filter(other => other.ring?.length > 3 && level(other.deckY));
+  const strips = lines.flatMap(({ rows = [] }) => rows.slice(1).flatMap((b, i) => { const a = rows[i]; return level(a.y) || level(b.y) ? [{ ring: [a.l, b.l, b.r, a.r, a.l], holes: [] }] : []; }));
+  // 옆 상판으로 갈라져 나가는 차선의 가운데 토막. 폭 전체로 보면 상판이 좁아지는 자리에서 난간이 빠진다.
+  const lanes = near.flatMap(other => deckLanes(other).flatMap(({ path, widthM }) => path.slice(1).map((b, i) => {
+    const a = path[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (b[1] - a[1]) / long * widthM * .35, z = (a[0] - b[0]) / long * widthM * .35;
+    return { ring: [[a[0] + x, a[1] + z], [b[0] + x, b[1] + z], [b[0] - x, b[1] - z], [a[0] - x, a[1] - z], [a[0] + x, a[1] + z]], holes: [] };
+  })));
+  const on = areaIndex([...near.filter(other => other !== deck), ...strips, ...lanes]);
+  return (x, z) => Boolean(on(x, z));
+}
+
+/** 그릴 난간. `bridgeRails`는 가장 긴 변의 18%보다 짧은 변을 버리므로 둘레를 여러 점으로 적은 큰 다리는 한두 토막에만 난간이 남는다. 큰 다리는 이어지는 변을 한 줄로 보고 줄마다 세운다.
+ * `joined(x, z)`는 상판 바깥의 그 자리에 같은 높이의 상판이나 고가가 이어지는지이다. 이어지는 자리에는 세우지 않는다.
+ * 땅의 높이와 전투의 칸은 `bridgeRails`를 그대로 쓴다. */
+export function deckRails(bridge, water, joined = () => false) {
+  const chosen = railEdges(bridge, water), runs = chosen.map(railRun);
+  if (!bigDeck(bridge)) return runs;
+  for (const side of deckSides(bridge)) {
+    let travelled = 0;
+    side.forEach(({ a, b, length, way: [ux, uz] }, index) => {
+      const from = travelled;
+      travelled += length;
+      if (chosen.some(edge => edge.a === a && edge.b === b)) return;
+      const normal = [uz, -ux], middle = pointAt(a, b, .5), out = [1, -1].find(sign => !containsPoint(bridge, [middle[0] + normal[0] * sign * .5, middle[1] + normal[1] * sign * .5])) ?? 1;
+      const at = distance => [a[0] + ux * distance, a[1] + uz * distance], parts = Math.ceil(length / 4);
+      const free = i => i < parts && [.05, .5, .95].every(t => { const [x, z] = at((i + t) * length / parts); return !joined(x + normal[0] * out * .8, z + normal[1] * out * .8); });
+      for (let i = 0; i < parts; i++) {
+        if (!free(i)) continue;
+        const low = i * length / parts, posts = [];
+        while (free(i + 1)) i++;
+        const high = (i + 1) * length / parts;
+        for (let post = Math.ceil((from + low) / postStep) * postStep - from; post <= high; post += postStep) posts.push(at(post));
+        runs.push({ start: at(low), end: at(high), posts, normal });
+      }
+    });
+  }
+  return runs;
 }
