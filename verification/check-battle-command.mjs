@@ -8,7 +8,7 @@ import rafale from '../game-mode/src/enemies/units/fra-rafale.json' with { type:
 
 const cell = (page, direction) => page.locator(`#battle-command button[data-direction=${direction}]`);
 const hidden = page => page.locator('#battle-command').waitFor({ state: 'hidden' });
-const modes = page => page.evaluate(() => ({ ...window.__battle.game.weaponTargetModes }));
+const modes = page => page.evaluate(() => ({ ...window.__battle.game.turretModes }));
 
 async function key(page, code) {
   await page.keyboard.down(code);
@@ -127,6 +127,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await checkCommand(page, process.argv[2]);
-    console.log('탭 유지, 화면 칸, 무기별 선택과 지상·공중 주포 발사를 확인했습니다.');
+    console.log('탭 유지, 화면 칸, 포탑별 선택과 지상·공중 주포 발사를 확인했습니다.');
   } finally { await browser.close(); }
 }

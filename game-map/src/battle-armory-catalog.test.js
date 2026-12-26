@@ -52,5 +52,6 @@ test('신규 5종의 값이 원문의 관계를 지킨다', () => {
   assert.ok(w.mlrs.blastRadiusM > w.main.blastRadiusM && w.mlrs.damage < w.pod.damage);
   assert.ok(w.autocannon30.fireIntervalS > w.hmg.fireIntervalS && w.autocannon30.damage > w.hmg.damage && w.autocannon30.blastRadiusM > 0);
   assert.ok(w.flak20.damage < w.autocannon30.damage && w.flak20.rpm > w.hmg.rpm);
+  assert.deepEqual([w.kashtan.maxRangeM, w.flak20.maxRangeM], [205, 236]); // 카쉬탄보다 15% 길다
   assert.deepEqual(added.map(id => w[id].defaultRoe), ['ground', 'ground', 'both', 'ground', 'both']);
 });
