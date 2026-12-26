@@ -116,8 +116,24 @@ body[data-explore]:not([data-battle]) .stage .music-player:not([hidden]) { top:a
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
 img.mode-previous { object-fit:cover }
-/* 장소 목록 아래의 가까운 행사 */
+/* 장소 목록 아래의 가까운 행사와 가 볼 곳. 고르기 전에는 긴 글을 두 줄까지만 보인다. */
 .near-events h3 { margin:0; padding:20px 20px 10px; border-top:1px solid var(--c-line); font-size:1rem; font-weight:600; color:var(--c-ink) }
-.near-events :is(.near-none,.near-all,.near-link) { display:block; margin:0; padding:12px 20px; min-height:44px; box-sizing:border-box; color:var(--c-dim); font-size:.875rem }
+.near-events :is(.near-none,.near-all,.near-link,.near-dated) { display:block; margin:0; padding:12px 20px; min-height:44px; box-sizing:border-box; color:var(--c-dim); font-size:.875rem }
 .near-events a { color:#fac84d; text-underline-offset:.2em }
+.near-events .stop:not([aria-pressed=true]) small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
 .near-events .near-link { padding-left:48px; background:#161f22 }
+/* 지도 위의 행사와 가 볼 곳 마크. 핀의 폭과 높이, 이름의 자리는 world-real/signs.js 와 같다. */
+.sign { position:absolute; left:0; top:0; color:#172c31; --pin:#fac84d }
+.sign.place { --pin:#f3ecd9 }
+.sign svg { position:absolute; left:-15px; top:-38px; width:30px; height:38px }
+.sign path { fill:var(--pin); stroke:#172c31; stroke-width:1.5; stroke-linejoin:round }
+.sign path + path { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round }
+.sign b { position:absolute; left:4px; top:-45px; min-width:18px; padding:0 4px; box-sizing:border-box; border-radius:9px; background:#172c31; color:#f3ecd9; font:700 .6875rem/18px system-ui,sans-serif; text-align:center }
+.sign b:empty { display:none }
+.sign span { position:absolute; left:19px; top:-34px; max-width:176px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 .75rem/20px system-ui,sans-serif; color:#f6f9f6; text-shadow:0 0 3px #0b1311,0 0 3px #0b1311,0 0 5px #0b1311; visibility:hidden }
+.sign[data-named] span { visibility:visible }
+.sign.on { z-index:1; color:#fac84d }
+.sign.place.on { color:#f3ecd9 }
+.sign.on path { fill:#172c31; stroke:currentColor }
+.sign.on path + path { fill:none }
+.sign.on span { padding:0 7px; background:#172c31; text-shadow:none }
