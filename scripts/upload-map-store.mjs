@@ -60,6 +60,8 @@ const refused = message => /\b4\d\d\b|unauthori[sz]ed|forbidden|not found|access
 // 나란히 도는 Wrangler 하나가 로그인 정보를 새로 고치는 순간 다른 하나가 빈 값을 읽으면 두 가지 문구 중 하나가 나온다.
 const loginUnavailable = message => /not logged in/iu.test(message) && /no credentials were found/iu.test(message) && /non-interactive/iu.test(message)
   || /\[ERROR\]\s*No API token found/iu.test(message)
+// 로그인이 새로 고쳐지기 바로 앞의 값을 든 요청 하나가 401을 받는다(2026-12-27: 4,747개 가운데 하나로 배포가 멈췄다).
+const loginStale = message => /\[ERROR\]\s*Failed to fetch \S+ - 401: Unauthorized/iu.test(message)
 /** A server error or a lost connection is tried again; a refusal (4xx) is not. */
 export const retryable = message => /\b5\d\d\b|bad gateway|service unavailable|gateway timeout|internal server error|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|fetch failed|network/iu.test(message)
   && !refused(message)
@@ -75,8 +77,8 @@ async function put(key, path) {
     if (!failure) return undefined
     // The timestamp of a Wrangler log can include a 4xx or 5xx number.
     error = stripVTControlCharacters(failure).split(/\r?\n/u).filter(line => !/logs were written to/iu.test(line)).join('\n').trim() || 'Wrangler 실패'
-    if (refused(error)) break
-    if (loginUnavailable(error)) {
+    if (refused(error) && !loginStale(error)) break
+    if (loginUnavailable(error) || loginStale(error)) {
       if (retriedLogin) break
       retriedLogin = true
     } else if (/not logged in/iu.test(error) || !retryable(error)) break

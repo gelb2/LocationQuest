@@ -1843,6 +1843,7 @@ Measurement errors that overturned conclusions.
 - **Symptom:** A long storage server error on one file forces a restart.
 - **Cause:** All four quick retries fell inside one outage. Sending all existence checks at once also draws 429.
 - **Fix:** Files whose four attempts were all server errors are uploaded again after everything else (6a3771665). Existence checks run 12 at a time (230edf978).
+- **Again on 2026-12-27:** One of 4,747 new files got a 401 and stopped the release, while the other 4,746 went up with the same login. The rule against retrying 4xx applied. A 401 from the storage address now counts as a request sent while the login was being refreshed and is tried once more. Two 401s in a row still fail.
 - **Wrong at first:** Files with mixed 502 and 403 were deferred too; it was narrowed so permission errors fail at once.
 - **Check again:** `node --test verification/check-map-store-upload.test.mjs`.
 
