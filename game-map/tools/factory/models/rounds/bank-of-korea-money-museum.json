@@ -1,0 +1,18 @@
+[
+ {
+  "round": 1,
+  "part": "지붕",
+  "difference": "뒤쪽 모임지붕 사이가 뚫려 벽 안쪽이 보임",
+  "photo": "브이월드 항공 사진",
+  "before": "모임지붕 넷",
+  "after": "윤곽 전체 평지붕 11.45m를 더함"
+ },
+ {
+  "round": 2,
+  "part": "전체",
+  "difference": "정면·측면·위·뒤 네 구도 확인, 고친 값 없음",
+  "photo": "위키미디어 공용 Bank of Korea 20070103.jpg",
+  "before": "-",
+  "after": "-"
+ }
+]
