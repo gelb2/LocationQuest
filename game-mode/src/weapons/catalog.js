@@ -34,8 +34,13 @@ function flameSpeed(rangeM) {
 
 /** 주포 일제사격: 세 문이 `gapS` 간격으로 쏘고 반동이 1초에 `recoilPerSecond` 만큼 돌아와야 다시 쏜다. 포신은 `recoilM` 만큼 물러난다. */
 export const MAIN_SALVO = { shots: 3, gapS: .22, recoilPerSecond: 2.1, recoilM: 1.45 };
-/** 미사일 포드: 네 발을 채우고 1초에 `rechargePerSecond` 발씩 다시 찬다. */
-export const POD = { gauge: 4, rechargePerSecond: .36, jetRangeM: 225 };
+/**
+ * 미사일 포드: 네 발(N)을 채우고 1초에 `rechargePerSecond`(r) 발씩 다시 찬다.
+ * 스스로 쏠 때는 가득 찬 뒤 `burstGapS`(τ) 간격으로 다 쓸 때까지 쏘고, 다시 가득 찰 때까지 쏘지 않는다.
+ * k번째 발 뒤의 게이지는 N − k + r·τ·(k − 1)이다. N·r·τ < 1이면 네 발로 다 쓴다.
+ * 첫 발부터 다시 가득 찰 때까지는 N ÷ r = 11.1초로, τ와 관계없다. 연사가 충전을 늦추지 않는다.
+ */
+export const POD = { gauge: 4, rechargePerSecond: .36, burstGapS: .5, jetRangeM: 225 };
 /** 카쉬탄의 유도탄: 지상·헬기와 전투기에 쏘는 간격(초). */
 export const KASHTAN_MISSILE = { speed: 86, intervalS: 2.4, jetIntervalS: 1.15 };
 

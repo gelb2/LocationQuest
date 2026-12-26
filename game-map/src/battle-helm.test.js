@@ -8,6 +8,7 @@ import { loadGame } from './battle-game.fixture.mjs';
 const { game, mode, done } = await loadGame('?battle&seed=7&debug');
 const { fireTurretMissilePod, prepareProjectiles, turretModes } = await mode('weapons/guns.js');
 const { prepareBattleEffects, projectiles } = await mode('effects/spawn.js');
+const { POD } = await mode('weapons/catalog.js');
 const { makePilot } = await import('./battle/tally.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
 done();
@@ -26,16 +27,46 @@ function battle(t, { sees = () => true } = {}) {
   late.podMissileGauge = 4; late.podFireLock = 0; late.mainTarget = null;
   t.after(() => { Object.assign(field, kept, { ready: false }); Object.assign(turretModes, before); projectiles.length = late.enemies.length = 0; late.mainTarget = null; });
   const enemy = (kind, x, z) => { const root = new T.Object3D(); root.position.set(x, 0, z); const e = { id: late.enemies.length + 1, kind, alive: true, aimY: 1.5, root }; late.enemies.push(e); return e; };
-  const run = seconds => { for (let i = 0; i < seconds * 30; i++) { field.clock += 1 / 30; late.podFireLock = 0; field.helm(1 / 30, 0, 0, false); } };
+  const run = seconds => { for (let i = 0; i < seconds * 30; i++) { field.clock += 1 / 30; late.podFireLock = 0; late.podMissileGauge = Math.min(POD.gauge, late.podMissileGauge + POD.rechargePerSecond / 30); field.helm(1 / 30, 0, 0, false); } };
   return { enemy, run, steps, fired: () => projectiles.filter(shot => shot.kind === 'podMissile') };
 }
 
-test('포드는 쏠 수 있는 적이 있으면 2.8초마다 스스로 쏜다', t => {
+test('포드는 가득 찬 네 발을 이어 쏘고, 다 쓰면 가득 찰 때까지 기다렸다가 다시 네 발을 쏜다', t => {
   const { enemy, run, fired } = battle(t);
   late.mainTarget = enemy('heavy', 0, 60);
-  run(8);
-  assert.equal(fired().length, 3);
+  const shots = [];
+  let last = 0;
+  for (let i = 0; i < 40 * 30; i++) {
+    run(1 / 30);
+    if (fired().length > last) { last = fired().length; shots.push([field.clock, late.podMissileGauge]); }
+  }
   assert.ok(fired().every(shot => shot.homingTarget === late.mainTarget));
+  // 40초에 11.1초짜리 차례가 네 번. 충전만큼 쏘므로 평균은 1초에 0.36발이다.
+  assert.equal(shots.length, 16);
+  for (let round = 0; round < 4; round++) {
+    const four = shots.slice(round * 4, round * 4 + 4);
+    assert.deepEqual(four.map(([, gauge]) => Math.floor(gauge)), [3, 2, 1, 0]);
+    assert.ok(four[0][1] > 2.99, '첫 발은 게이지가 가득 찬 뒤에 나간다');
+    assert.ok(four[3][0] - four[0][0] < 1.8, '네 발이 1.8초 안에 나간다');
+    if (round) assert.ok(Math.abs(four[0][0] - shots[round * 4 - 4][0] - POD.gauge / POD.rechargePerSecond) < .3, '차례마다 11.1초');
+  }
+});
+
+test('연사 간격은 네 발로 게이지를 다 쓸 만큼 짧다', () => {
+  assert.ok(POD.gauge * POD.rechargePerSecond * POD.burstGapS < 1);
+});
+
+test('이어 쏘다 적을 놓치면 남은 발로 다음 적에게 이어 쏜다', t => {
+  let seen = true;
+  const { enemy, run, fired } = battle(t, { sees: () => seen });
+  late.mainTarget = enemy('heavy', 0, 60);
+  run(.8);
+  assert.equal(fired().length, 2);
+  seen = false;
+  run(1);
+  seen = true;
+  run(.3);
+  assert.equal(fired().length, 3);
 });
 
 for (const [name, prepare] of [
