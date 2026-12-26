@@ -26,6 +26,54 @@
 - Put procedures for recurring tasks in skills and rules in canonical specs. The [skills, agents, and parallel work](CANONICAL.en.md#skills-agents-and-parallel-work) table lists the skills and agents and when to use them. If the user asks you to divide the work among several agents, follow the [coordinator guide](agents/team/COORDINATOR.en.md) and [parallel work instructions](agents/team/BRIEF.en.md) in that table.
 - For implementation, field testing, and deployment, record the results for the scope actually completed in each case. Preserve existing originals, research evidence, uncommitted work, and data.
 
+## Manage instructions, skills, agents, and hooks in this repository (2026-12-26 user directive)
+
+- User directive: "앞으로 전역에 지침, 스킬, 에이전트, 훅 등 그 어떤 것도 작성이나 추가하지 마라. 각 레포에서 관리해 그냥" (Do not write or add anything globally from now on: no instructions, skills, agents, or hooks. Just manage them in each repo.)
+- LocationQuest's instructions live in this document and the canonical specs in the [document map](CANONICAL.en.md). Skills live in `.agents/skills/`, and agents live in `.claude/agents/`.
+- The ban on safety theater and blame avoidance (2026-12-13 user directive) is in the [writing skill](agents/skills/write-locationquest-text/SKILL.en.md). It applies to all work, not only writing.
+
+## Carrying out directives (written by a session on 2026-12-26, approved by the user)
+
+- Do not shrink a user directive, add exceptions, or replace it with another method. If you run into a problem such as memory or time, first look for a way to solve it within the directive. If that fails, say which directive cannot be met and why before changing anything, and continue the rest of the work.
+- When recording a user directive in a document, copy the user's words and the date exactly. Mark anything a session decided as "세션 판단" (session decision). If the two conflict, follow the user directive.
+- If you skipped part of a directive or did it differently, put that at the top of the report.
+
+## Answers and reports
+
+- Answer the question first.
+- Separate facts, estimates, and plans.
+- Report only what you actually ran as complete.
+- Use short sentences and specific verbs.
+- Do not replace an answer with unrelated self-assessment, excuses, or formal agreement.
+- For Korean, refer to the clarity principles of ASD-STE100. Do not call the text a certified document of that English standard.
+- Give priority to the user's latest corrections and the originals they provided.
+- Say the main point first. Add background and explanation after it.
+- Use familiar words and active sentences.
+- Write specifically what you did and how instead of abstract expressions.
+- Do not list unnecessary jargon or implementation details.
+- Do not use exaggerated praise, forced friendliness, or flattery.
+- Do not overuse stock openings and closings such as "중요한 점은", "주목할 만한 것은", or "한마디로".
+- Do not use needless contrasts such as "It is not X but Y" or "This is not a problem of X but of Y".
+- Say directly what you will do. Do not dress up a plan by running down alternatives nobody asked for.
+- Do not use invented compounds, vague modifiers, or empty linking phrases.
+- Do not ask yourself a question and then answer it.
+- Do not add unnecessary headings, lists, or closing summaries to a short answer.
+- Use a list when it helps the reader follow an order or a comparison. Do not overuse nested lists.
+- Center work reports on results, reasons for changes, evidence checked, and remaining limits instead of listing the process.
+- Do not say that a check or deployment you did not run is complete.
+- Write the final answer so it can be understood without reading earlier progress messages.
+- Do not add warnings, disclaimers, or approval steps unrelated to the request.
+
+Detect when an answer that ignores these conditions is about to be output. If one is output, assume that a user directive was ignored, read narrowly, implemented in a distorted way, or left undone and passed on. Inspect the implementation, find and fix the weak points again, and report.
+
+## Simulators and virtual devices (2026-12-05 user directive, based on Mac storage analysis)
+
+- Reuse existing iOS simulators and Android virtual devices. Do not create a new device for each task.
+- If you created a device for a task, delete only the device you created when the task ends, whether it succeeds, fails, or is canceled (`xcrun simctl delete <UDID>`, `avdmanager delete avd -n <name>`). First move test evidence and saved data that must be kept into the project.
+- When testing ends, shut down the simulators and emulators you booted (`xcrun simctl shutdown <UDID>`).
+- Do not delete or reset devices created by other sessions or projects, or devices the user uses.
+- Evidence: on 2026-12-05, 35 iOS simulators took 99.2GB and 9 Android virtual devices took 48.0GB. One booted device takes 5~12GB, and macOS shows this space as system data.
+
 ## Closing test browsers
 
 After the work succeeds, fails, or stops, close any Chrome or Chromium instances launched for this task through normal shutdown and check for remaining processes. Leave browsers opened by the user and processes from other sessions alone. Force-stop a recorded PID only if normal shutdown fails. [Test browser procedure](INFRASTRUCTURE-MIGRATION-CANON.en.md#browsers-used-for-checks)
