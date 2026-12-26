@@ -274,7 +274,7 @@ export function clipEach(from, planes, work, draw, start = 0, end = from.count) 
   work.rewind(mark);
 }
 
-function blank(kind, room) {
+export function blank(kind, room) {
   const geometry = new T.BufferGeometry();
   for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, name === 'color' ? new T.Float16BufferAttribute(room * size, size) : new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
   geometry.attributes.color?.array.fill(T.DataUtils.toHalfFloat(1));
