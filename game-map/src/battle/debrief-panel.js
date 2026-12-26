@@ -95,7 +95,8 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   }
   /** 적어 둔 결산을 판에 올린다. */
   function raise() {
-    waiting = !chosen || chosen === 'resortie';
+    // 메인화면으로 나가도 다음 투입은 같은 출발지에서 한다.
+    waiting = chosen !== 'explore';
     paint();
     relabel(dialog);
     // 뒤의 화면은 이 표지를 보고 비킨다.
@@ -181,7 +182,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   addEventListener('lq:language', () => { paint(); relabel(dialog); }, { signal });
 
   return {
-    /** 다음 회차로 갈 판이 떠 있거나 재출격을 여는 중이다. 지도가 다음 출발지를 미리 짓는다. */
+    /** 다음 회차나 메인화면으로 갈 판이 떠 있거나 재출격을 여는 중이다. 지도가 다음 출발지를 미리 짓는다. */
     get waiting() { return waiting; },
     /** 전투를 켤 때. `saved` 가 있으면 이어 세고, `fresh` 면 새 작전이라 0부터 센다. */
     start({ saved, fresh } = {}) {
