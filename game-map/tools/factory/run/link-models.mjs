@@ -3,6 +3,7 @@
 //   type  : 나가 있는 공용 모형의 종류와 간판을 바꾼다(landmarks/faith.mjs retype).
 //   model : 전용 모형(models/json/<이름>.json)으로 바꾼다. settings가 있으면 그 설정을 덮어쓴다.
 //   hide  : 그 모형이 함께 대신하는 옆 건물들. 옆 건물은 지도에서 빠지고, 대표 건물의 윤곽은 absorb.py가 적은 outline(합친 윤곽)이 된다.
+//   yard  : hide 가운데 건물이 아닌 마당. 지도에서만 빼고 합친 윤곽에는 넣지 않는다.
 // node game-map/tools/factory/run/link-models.mjs [묶음,묶음] [--dry]
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
