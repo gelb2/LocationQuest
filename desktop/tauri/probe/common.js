@@ -76,13 +76,13 @@
   /** 다음에 그린 그림. 그린 바로 그 일 안에서 읽어야 화면이 비지 않는다. */
   probe.picture = async name => {
     const blob = await new Promise(done => { probe.drawn = () => { probe.drawn = undefined; window.__battle.renderer.domElement.toBlob(done, 'image/png'); }; });
-    await post(blob, '/__probe/picture/' + name);
+    await post(await blob.arrayBuffer(), '/__probe/picture/' + name); // WKWebView 는 앱 안 주소로 가는 Blob 본문을 비워 보낸다
   };
   /** 자바스크립트 셈 한 벌의 가장 빠른 시간(ms). 가속이 꺼지면 수십 배 는다. */
   probe.speed = () => {
     const data = new Float64Array(4096), turn = () => { let sum = 0; for (let k = 0; k < 400; k++) for (let i = 0; i < data.length; i++) { data[i] = data[i] * .5 + (i ^ k); sum += data[i]; } return sum; };
     let best = Infinity;
-    for (let i = 0; i < 12; i++) { const from = performance.now(); turn(); best = Math.min(best, performance.now() - from); }
+    for (let i = 0; i < 6; i++) { const from = performance.now(); for (let k = 0; k < 20; k++) turn(); best = Math.min(best, (performance.now() - from) / 20); } // WebKit 의 시계는 1ms 단위다
     return best;
   };
   probe.facts = () => {
@@ -95,10 +95,20 @@
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     return facts;
   };
+  /** 여는 동안의 표식과, 받은 파일의 수·크기·걸린 시간. */
+  const asked = { count: 0, bytes: 0, waited: 0, open: 0, most: 0, busy: 0, since: 0 }, { fetch: get } = window;
+  window.fetch = async (...args) => {
+    if (String(args[0]).includes('/__probe')) return get(...args);
+    const from = performance.now();
+    if (!asked.open++) asked.since = from;
+    asked.count++; asked.most = Math.max(asked.most, asked.open);
+    try { const response = await get(...args); asked.bytes += Number(response.headers.get('content-length')) || 0; return response; } finally { const now = performance.now(); asked.waited += now - from; if (!--asked.open) asked.busy += now - asked.since; }
+  };
+  probe.loading = () => ({ now: Math.round(performance.now()), files: { count: asked.count, mb: Math.round(asked.bytes / 1e6), most: asked.most, meanMs: +(asked.waited / asked.count).toFixed(1), busyMs: Math.round(asked.busy) }, marks: Object.fromEntries(performance.getEntriesByType('mark').map(({ name, startTime }) => [name, Math.round(startTime)])) });
   /** 첫 화면에서 투입을 눌러 전투가 보일 때까지. 단계마다 시각을 알린다. */
   probe.enter = async () => {
     const button = await probe.until('투입 단추', () => document.querySelector('#boot:not([hidden]):not([data-loading]) [data-entry=battle]'), 120);
-    await probe.tell('ready');
+    await probe.tell('ready', probe.loading());
     button.click();
     const go = await probe.until('출발 단추', () => document.querySelector('.argos-operation[open] [data-go]:enabled'), 60);
     await probe.tell('plan');
