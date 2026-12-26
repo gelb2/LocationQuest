@@ -19,3 +19,11 @@ The [hotel parts file](../../../game-map/src/world-real/factory/models/sights/pa
 | `sign` | The name on the outer wall | Centre, letter height, colour |
 
 `grid` does not cut a hole for each window. It stands piers between bays and bands between storeys and sets the glass behind them, so every window is recessed. Four sides of a 30 by 15 m, 12-storey block take 2,176 triangles. The far model draws one strip of glass per storey on the same walls in 56 triangles.
+
+## The Plaza
+
+Draft, not yet checked against photographs. The plan and roof come from source data. The storeys and bays of the walls, the colours and the heights of the blocks have not been matched to photographs.
+
+- Site: VWorld building 11140000107560, tile -13_-1, base 30 m. The front faces north to Seoul Plaza.
+- Plan: 96 m front, 15 m deep ([Seoul Economic Daily, 2016](https://www.sedaily.com/article/11451755)). The west end is a lower, angled block and a helipad stands on the east part of the roof (VWorld aerial photograph).
+- Wall: refitted in 2010 with panels whose corners sit at different depths and a special coating. It reads as bronze, gold or beige depending on the angle ([Etoday, 2010](https://www.etoday.co.kr/news/view/374027)).

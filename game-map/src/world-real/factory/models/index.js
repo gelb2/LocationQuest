@@ -8,7 +8,8 @@ import { seongbukLibrary } from './seongbuk-library.js';
 import { kyungheeMedical } from './kyunghee-medical.js';
 import { peaceHall } from './peace-hall.js';
 import { hamiltonHotel } from './hamilton-hotel.js';
+import { hotels } from './sights/index-hotel.js';
 
 import { landmark } from './landmark.js';
 
-export const models = { landmark, 'peace-hall': peaceHall, 'kyunghee-medical': kyungheeMedical, 'cheongnyangni-station': cheongnyangniStation, 'sky-l65-mall': skyL65Mall, 'sky-l65-tower': skyL65Tower, 'seongbuk-library': seongbukLibrary, 'jungnang-library': jungnangLibrary, 'hamilton-hotel': hamiltonHotel };
+export const models = { landmark, 'peace-hall': peaceHall, 'kyunghee-medical': kyungheeMedical, 'cheongnyangni-station': cheongnyangniStation, 'sky-l65-mall': skyL65Mall, 'sky-l65-tower': skyL65Tower, 'seongbuk-library': seongbukLibrary, 'jungnang-library': jungnangLibrary, 'hamilton-hotel': hamiltonHotel, ...hotels };
