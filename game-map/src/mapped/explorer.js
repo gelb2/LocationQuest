@@ -292,10 +292,10 @@ export function startMappedExplorer(configuration, boot, cover) {
       if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
       visits.visit(new URLSearchParams(location.search));
     });
-    // 켜 둔 사이 새 판이 나오면 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드를 바꿀 때 새로 연다.
+    // 켜 둔 사이 새 판이 나오면 비행 중인 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드를 바꿀 때 새로 연다.
     watchRelease(() => {
       modes.outdate();
-      if (boot?.looking && !boot.loading && !plan.open && !modes.switching) reloadInFront();
+      if (boot?.looking && map.renderer?.flyingOver && !boot.loading && !plan.open && !modes.switching) reloadInFront();
     });
   }
   keepPlace(() => {
