@@ -26,7 +26,7 @@ case ${1:-} in
     plutil -insert StandardOutPath -string $home/last.log $plist; plutil -insert StandardErrorPath -string $home/last.log $plist
     launchctl bootout $me/$label 2>/dev/null || true
     launchctl bootstrap $me $plist
-    print "날마다 05:40에 받는다. 기록: $home/last.log" ;;
+    print "매일 05:40에 받는다. 기록: $home/last.log" ;;
   remove) launchctl bootout $me/$label 2>/dev/null || true; rm -f $plist; print "예약을 뺐다. 받은 자료는 $home 에 남아 있다" ;;
   run) copy; shift; node $home/code/daily.mjs $home/data "$@" ;;
   status) launchctl print $me/$label 2>/dev/null | grep -E 'state|last exit|runs' || print "예약이 없다"; tail -n 5 $home/last.log 2>/dev/null || true ;;

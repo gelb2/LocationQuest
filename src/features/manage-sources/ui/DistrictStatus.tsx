@@ -2,7 +2,7 @@ import type { DistrictsStatus } from '../districts/status.server'
 
 const kst = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })
 
-/** 서울 25개 구의 행사를 구마다 언제 몇 건 받았는지. */
+/** 서울 25개 자치구의 행사를 자치구별로 언제 몇 건 받았는지. */
 export function DistrictStatus({ status }: { status: DistrictsStatus | undefined }) {
   return <section>
     <h2>서울 자치구 소식</h2>
