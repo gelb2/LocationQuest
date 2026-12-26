@@ -201,6 +201,8 @@ export function talkBubble() {
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
   const observer = new ResizeObserver(measured);
+  // 뒤늦게 찾은 요소는 다음 장부터 지켜본다. 관찰자 안에서 바로 지켜보면 첫 보고를 그 장에 넘기지 못해 브라우저가 오류 알림을 낸다.
+  const found = [];
   for (const element of Object.values(nodes)) if (element) observer.observe(element);
   for (const button of pad) observer.observe(button);
   observer.observe(root);
@@ -210,7 +212,7 @@ export function talkBubble() {
   addEventListener('lq:video-moved', measured);
   function measure() {
     // Breach 글자는 말풍선보다 늦게 붙을 수 있어 잴 때 찾는다.
-    if (!nodes.gauge && (nodes.gauge = document.querySelector('.breach-gauge'))) observer.observe(nodes.gauge);
+    if (!nodes.gauge && (nodes.gauge = document.querySelector('.breach-gauge'))) found.push(nodes.gauge);
     const sized = wide !== screenWidth() || tall !== screenHeight();
     if (sized) { blocks.ticker.left = blocks.ticker.right = blocks.ticker.bottom = 0; fresh = true; }
     for (const key in nodes) {
@@ -242,8 +244,8 @@ export function talkBubble() {
   // 플레이어와 시계는 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
   let player, bar, phone = false;
   function measurePanel() {
-    if (!player && (player = document.querySelector('.music-player'))) observer.observe(player);
-    if (!bar && (bar = document.querySelector('#timeline'))) observer.observe(bar);
+    if (!player && (player = document.querySelector('.music-player'))) found.push(player);
+    if (!bar && (bar = document.querySelector('#timeline'))) found.push(bar);
     const { device } = document.body.dataset;
     phone = device === 'phone';
     // 영상 칸은 태블릿과 데스크톱에서도 비킨다.
@@ -349,6 +351,7 @@ export function talkBubble() {
     },
     /** 카메라가 정해진 뒤 전차 꼭대기의 화면 자리로 옮긴다. */
     follow(camera, tank) {
+      while (found.length) observer.observe(found.pop());
       if (root.hidden && wifi.hidden) return;
       project(at, camera, tank.x, tank.y + 11.5, tank.z);
       place();
