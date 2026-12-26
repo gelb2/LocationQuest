@@ -6,19 +6,24 @@ import { arc } from '../gothic.js';
 import { ball, spun, turned } from './round-parts.js';
 
 const half = 9.25, z0 = -13, z1 = 10, floor = 4.15, par = 11.2, deck = 14.5, S = [-1, 1];
-// 읽는 차례는 오른쪽에서 왼쪽: 알리프, 람, 람, 하 / 함자를 얹은 알리프, 카프, 바, 라. 문틀 위 턱에서 잰 [가로, 높이]m.
+// 문틀 위의 الله أكبر. 읽는 차례는 오른쪽에서 왼쪽이다. 획마다 [가로, 문틀 꼭대기에서 잰 높이, 굵기 비율]이고, 자리는 동쪽 사진에서 쟀다. 줄마다 [획의 반 굵기, 점…].
 const allahuAkbar = [
-  [[2.8, 2.1], [2.7, .9], [2.62, .22]],
-  [[2.06, 2.02], [1.97, 1], [1.86, .42], [1.6, .3], [1.3, .36]], [[1.36, 1.92], [1.28, 1], [1.16, .42], [.86, .3], [.5, .32], [.14, .28], [-.02, .52], [.12, .98], [.34, 1.24], [.46, .86], [.36, .5], [.1, .34]],
-  [[-.38, 2.05], [-.48, 1], [-.56, .24]], [[-.2, 2.74], [-.46, 2.9], [-.72, 2.72], [-.6, 2.48], [-.3, 2.46], [-.8, 2.24]],
-  [[-.9, 2.1], [-1.5, 1.62], [-2.02, 1.2], [-1.66, .98], [-1.38, .72], [-1.36, .42], [-1.7, .3], [-2.2, .3], [-2.42, .4], [-2.5, .86]], [[-2, -.1], [-2.26, -.1]],
-  [[-2.74, .82], [-2.84, .42], [-3.06, .14], [-3.46, .02]],
+  // 알리프
+  [.13, [2.86, 2.04, .8], [2.8, 1.1], [2.74, .26, .7]],
+  // 람, 람, 하
+  [.13, [2.3, 2.02, .8], [2.28, 1.2], [2.22, .62], [2, .33], [1.76, .32], [1.6, .48]], [.13, [1.62, 2, .8], [1.62, 1.2], [1.58, .6], [1.4, .33], [1.18, .32], [1.02, .48], [.97, .9], [.92, 1.4, .7]], [.11, [.95, 1], [.7, .86], [.5, .62], [.46, .36], [.68, .3], [1.02, .44]],
+  // 함자를 얹은 알리프
+  [.13, [0, 2.08, .8], [0, 1.1], [.05, .26, .7]], [.065, [.2, 2.76, .8], [.04, 2.84], [-.15, 2.72], [-.12, 2.54], [.03, 2.48], [.27, 2.53, .8]], [.065, [.27, 2.53], [.02, 2.42], [-.18, 2.3, .6]],
+  // 카프와 바. 바의 점은 줄 아래에 하나 있다.
+  [.13, [-.22, 2.04, .8], [-.74, 1.74], [-1.14, 1.46], [-1.26, 1.24], [-1.02, 1.06], [-.66, .84], [-.52, .6], [-.66, .37], [-1, .31], [-1.3, .32], [-1.5, .44], [-1.6, .92, .6]], [.135, [-1.34, -.09], [-1.61, -.09]],
+  // 라. 바의 줄에서 이어지고 꼬리는 줄 아래로 내려간다.
+  [.12, [-1.5, .46], [-1.66, .33], [-1.88, .31], [-2.08, .4]], [.13, [-2.2, .82, .6], [-2.06, .5], [-2.06, .16], [-2.22, -.14], [-2.46, -.3, .8], [-2.76, -.3, .2]],
 ];
 
 export function seoulCentralMosque(lib, options) {
   const m = new Mason(lib, options), { fine } = m, n = fine ? 4 : 1;
   m.slide = .9;
-  const white = m.finish('stucco', '#e9e8e2', .2, .35), shell = m.finish('stucco', '#e4e7e0', .15, .3), grey = m.finish('stone-large', '#b2b0a9', .25, .35), base = m.finish('stone', '#a3a19b', .3, .4), slate = m.finish('stone', '#9aa6ae', .2, .3), paving = m.finish('stone', '#a9a8a2', .4, .5), flat = m.finish('concrete', '#a7acaa', .4, .5);
+  const white = m.finish('stucco', '#e9e8e2', .2, .35), shell = m.finish('stucco', '#e4e7e0', .15, .3), grey = m.finish('stone-large', '#b2b0a9', .25, .35), base = m.finish('stone-rough', '#a3a19b', .3, .4), slate = m.finish('stone', '#9aa6ae', .2, .3), paving = m.finish('stone', '#a9a8a2', .4, .5), flat = m.finish('concrete', '#a7acaa', .4, .5);
   const dark = '#262a2d', matte = { rough: .85, metal: 0 }, glass = { rough: .22, metal: .3, glow: .08 }, black = '#2a2b2d', brass = '#6b6552', metal = { rough: .4, metal: .7 };
   const pointed = (u, h, y0, spring, rise = h * 1.75, k = n) => [[u - h, y0], ...arc(u, h, spring, rise, k), [u + h, y0]], leaf = (f, path, w, color = dark, finish = matte) => m.leaf(f, path.map(([u, y]) => [u, y, w]), color, finish);
   const rect = (a, b, y0, y1) => [[a, y0], [b, y0], [b, y1], [a, y1]];
@@ -62,7 +67,7 @@ export function seoulCentralMosque(lib, options) {
   for (const s of S) { const a = s * sx, b = s * (sx + .3), top = [[floor + .88, 0], [low + .9, run]]; for (const [u, k] of [[a, -s], [b, s]]) m.sheet(terrace, [[u, -3, 0], [u, -3, run], [u, top[1][0], run], [u, top[0][0], 0]], white, [k, 0, 0]); m.sheet(terrace, [[a, top[1][0], run], [b, top[1][0], run], [b, top[0][0], 0], [a, top[0][0], 0]], white, [0, 1, 1]); m.sheet(terrace, [[a, -3, run], [b, -3, run], [b, top[1][0], run], [a, top[1][0], run]], white, [0, 0, 1]); if (fine) m.leaf(terrace, [[b + s * .02, top[1][0] - .16, run], [b + s * .02, top[1][0], run], [b + s * .02, top[0][0], 0], [b + s * .02, top[0][0] - .16, 0]], '#6da7cf', { rough: .5, metal: .1 }); }
 
   // ── 돔: 아치 창이 도는 북 위의 흰 양파꼴.
-  const dc = [0, -4.8], sides = fine ? 36 : 10, drum = 2.7; turned(m, dc, [[drum, par - .6], [drum, 13], [drum + .12, 13.05]], sides, white, { eaves: null }); const bulb = [...ball(15.65, 4.3, -50, 56, fine ? 12 : 3, .86), [1.5, 19], [.8, 19.3], [.36, 19.62], [.1, 20.1]]; turned(m, dc, bulb, sides, shell, { eaves: null });
+  const dc = [0, -4.8], sides = fine ? 36 : 10, drum = 2.7; turned(m, dc, [[drum, par - .6], [drum, 13], [drum + .12, 13.05]], sides, white, { eaves: null, smooth: true }); const bulb = [...ball(15.65, 4.3, -50, 56, fine ? 12 : 3, .86), [1.5, 19], [.8, 19.3], [.36, 19.62], [.1, 20.1]]; turned(m, dc, bulb, sides, shell, { eaves: null, smooth: true });
   if (fine) for (let i = 0; i < 16; i++) { const a = (i + .5) * Math.PI / 8, f = face(dc[0] + Math.cos(a) * drum, dc[1] + Math.sin(a) * drum, Math.cos(a), Math.sin(a)), h = .27; leaf(f, [[-h, 12], ...arc(0, h, 12.55, h, 3), [h, 12]], .035); }
   finial(dc, 20, 1.45);
 
@@ -74,10 +79,10 @@ export function seoulCentralMosque(lib, options) {
   /** 획마다 두께를 준 입체 글자. 꺾이는 자리는 안팎을 이어 끊기지 않게 한다. */
   function script(f, y0) {
     const green = '#2f9b3c', shine = { rough: .45, metal: .1, glow: .25 }, w0 = .03, w1 = .2, quad = p => m.leaf(f, p, green, shine);
-    for (const [index, points] of allahuAkbar.entries()) {
-      const t = index === 4 ? .1 : .145;
-      const line = fine && points.length > 2 ? points.flatMap((p, i) => { if (i === points.length - 1) return [p]; const a = points[Math.max(0, i - 1)], b = points[i + 1], c = points[Math.min(points.length - 1, i + 2)]; return [0, 1 / 3, 2 / 3].map(q => [0, 1].map(k => .5 * (2 * p[k] + (b[k] - a[k]) * q + (2 * a[k] - 5 * p[k] + 4 * b[k] - c[k]) * q * q + (3 * p[k] - a[k] - 3 * b[k] + c[k]) * q * q * q))); }) : points;
-      const side = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], u = i ? [p[0] - a[0], p[1] - a[1]] : [b[0] - p[0], b[1] - p[1]], v = i < line.length - 1 ? [b[0] - p[0], b[1] - p[1]] : u, L = Math.hypot(...u), M = Math.hypot(...v), q = [-u[1] / L - v[1] / M, u[0] / L + v[0] / M], K = Math.hypot(...q) || 1, long = Math.min(1.4, 2 / K); return [q[0] / K * t * long, q[1] / K * t * long]; });
+    for (const [bold, ...points] of allahuAkbar) {
+      const all = points.map(([u, y, k = 1]) => [u, y, k * bold]), last = all.length - 1;
+      const line = fine && last > 1 ? all.flatMap((p, i) => { if (i === last) return [p]; const a = all[Math.max(0, i - 1)], b = all[i + 1], c = all[Math.min(last, i + 2)]; return [0, 1 / 3, 2 / 3].map(q => [0, 1, 2].map(k => .5 * (2 * p[k] + (b[k] - a[k]) * q + (2 * a[k] - 5 * p[k] + 4 * b[k] - c[k]) * q * q + (3 * p[k] - a[k] - 3 * b[k] + c[k]) * q * q * q))); }) : all;
+      const side = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], v = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...v); return [-v[1] / L * p[2], v[0] / L * p[2]]; });
       for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1], line[i]], [p, q] = [side[i - 1], side[i]], A = [a[0] + p[0], y0 + a[1] + p[1]], B = [b[0] + q[0], y0 + b[1] + q[1]], C = [b[0] - q[0], y0 + b[1] - q[1]], D = [a[0] - p[0], y0 + a[1] - p[1]];
         quad([[...D, w1], [...C, w1], [...B, w1], [...A, w1]]); quad([[...A, w0], [...B, w0], [...C, w0], [...D, w0]]); if (fine) { quad([[...A, w1], [...B, w1], [...B, w0], [...A, w0]]); quad([[...D, w0], [...C, w0], [...C, w1], [...D, w1]]); if (i === 1) quad([[...D, w0], [...D, w1], [...A, w1], [...A, w0]]); if (i === line.length - 1) quad([[...C, w1], [...C, w0], [...B, w0], [...B, w1]]); }

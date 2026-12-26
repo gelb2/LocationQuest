@@ -45,7 +45,7 @@ Walls, windows, doors, buttresses, brick corbels, pitched roofs and crosses come
 
 ## Round members
 
-Domes, round towers and cone roofs are [turned shapes](../../../game-map/src/world-real/factory/models/sights/round-parts.js). The profile points are heights and radii measured from photos.
+Domes, round towers and cone roofs are [turned shapes](../../../game-map/src/world-real/factory/models/sights/round-parts.js). The profile points are heights and radii measured from photos. Smooth domes share normals between neighboring faces so that no facets show.
 
 ## Jogyesa Daeungjeon
 
@@ -74,11 +74,11 @@ Photos and reading: [Seoul Shinmun 2006-05-01](https://m.seoul.co.kr/news/plan/2
 | --- | --- | --- | --- |
 | Plan | Prayer hall 18.5m wide and 23m long. A 4.2m wide mihrab projects from the middle of the rear wall. Front terrace 22.8m wide with its floor at 4.15m | White walls, grey paving | Aerial photo, city photo |
 | Dome | One onion dome 8.6m across, on a 5.4m drum with sixteen arched windows, tip at 20.1m | White plaster | City and northwest photos |
-| Two minarets | On both sides of the front, 9.35m from the center line. Stone base to 15.4m, lower balcony 15.9 to 17.2m, upper balcony 26.3 to 27.6m, an eight-column pavilion, roof eaves at 29.7m, crescent tip at 32.4m | Grey stone, white shaft, black roof | Cameras solved from two photos |
+| Two minarets | On both sides of the front, 9.35m from the center line. Stone base to 15.4m, lower balcony 15.9 to 17.2m, upper balcony 26.3 to 27.6m, an eight-column pavilion, roof eaves at 29.7m, crescent tip at 32.4m | Rock-faced stone, white shaft, black roof | Cameras solved from two photos |
 | Four small turrets | Two at the rear corners and two at the middle of the side walls, tips at 14.6m | White plaster | City and northwest photos |
 | Walls | Diamond lattice above (6.7 to 10.1m), a row of pointed arches below, parapet at 11.2m | White walls | City and northwest photos |
 | Front portal | 7.7m wide, top at 12.45m. Three square windows above, three white-edged pointed arches and four blue-grey columns below | Grey stone panels | City photo |
-| Lettering | الله أكبر stands in green raised letters at the top of the portal. It reads from right to left with its joined strokes unbroken, and appears mirrored from behind | Green raised letters | City photo |
+| Lettering | الله أكبر stands in green raised letters at the top of the portal, 5.8m wide with strokes 1.8m tall. It reads from right to left with its joined strokes unbroken. The tail of the ra and the dot of the ba hang in front of the portal. It appears mirrored from behind | Green raised letters | City photo |
 | Terrace and stairs | Railing at 5.0m, twenty steps, a blue band on the stair walls, a glass door on the east side of the ground floor | White walls, grey stone | City photo |
 
 Faces without a photo: The ground floor of the west side (round arches from the 1976 completion photo), the ground floor of the rear wall (no windows), and the arches under the rear lattice (hidden by a house in the northwest photo and set out like the side walls)
