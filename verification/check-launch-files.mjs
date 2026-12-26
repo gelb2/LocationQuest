@@ -37,9 +37,9 @@ export async function missingFiles(folder, [side, packs]) {
   const { packs: files } = mapPacks(index), failed = [];
   for (const name of JSON.parse(readFileSync(join(folder, 'game-map/battle-prefetch.json')))) await fetch('/game-map/' + name);
   for (const pack of files) await fetch(base + (pack.file ?? pack));
-  const settings = await loadBuildingSettings({ base, ...options }), origin = Object.values(index.regions)[0];
+  const settings = await loadBuildingSettings({ base, ...options });
   await receiveTiles(base, index, first, options).catch(error => failed.push(error));
-  await receiveSurroundings(base, { origin, aim: { x: 0, z: 0 }, ids: first, settings, ...options }).catch(error => failed.push(error));
+  await receiveSurroundings(base, { ids: first, settings, ...options }).catch(error => failed.push(error));
   return { asked: asked.size, missing: [...missing], failed: failed.map(String) };
 }
 

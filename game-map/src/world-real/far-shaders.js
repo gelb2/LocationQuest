@@ -1,6 +1,8 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 // 먼 땅·먼 건물·능선의 재질. 높이는 셰이더가 높이 그림에서 읽고, 값(uniforms)은 far-ground.js 가 만든 하나를 셋이 함께 쓴다.
 import * as THREE from 'three';
+import { facadeGrid } from '../mapped/facade-grid.js';
+import wallLook from './factory/wall-look.json' with { type: 'json' };
 import { hanMask } from './far-han.js';
 import { waterAerial, waterSky, waterWaves } from './water-shader.js';
 
@@ -134,10 +136,13 @@ export function boxPaint(uniforms, windows) {
       uniform vec2 farAim;
       uniform float farInner, farOuter;
       attribute vec4 farBox;
-      attribute vec2 farSide;
-      attribute vec3 farWall, farRoof;
+      // 폭, 깊이와 색 번호(벽 × 16 + 지붕).
+      attribute vec3 farSide;
+      uniform vec4 farWalls[16];
+      uniform vec3 farRoofs[16];
+      uniform vec2 farShade;
       varying vec3 farTint;
-      ${windows ? 'varying vec2 farPane; varying float farWallFace;' : ''}
+      ${windows ? 'varying vec2 farPane; varying float farWallFace, farShare; varying vec3 farBand;' : ''}
     ` + shader.vertexShader.replace('void main() {', `void main() {
       // The box stays in the instance list while a tile takes its place.
       float away = distance(farBox.xy, farAim);
@@ -148,11 +153,15 @@ export function boxPaint(uniforms, windows) {
       // The rectangle's width runs at farBox.z from east towards north; the scene's z runs south.
       vec3 farAlong = vec3(cos(farBox.z), 0., -sin(farBox.z)), farAcross = vec3(sin(farBox.z), 0., cos(farBox.z));
       vec3 objectNormal = normal.x * farAlong + normal.y * vec3(0., 1., 0.) + normal.z * farAcross;
-      // Walls without their windows read lighter than the tiles' facades, so they are toned down.
-      farTint = normal.y > .5 ? farRoof * .85 : farWall * (.60 + .12 * fract(farBox.x * .137 + farBox.y * .071));
+      int farTone = int(farSide.z + .5);
+      farTint = normal.y > .5 ? farRoofs[farTone & 15] : farWalls[farTone >> 4].rgb * (farShade.x + farShade.y * fract(farBox.x * .137 + farBox.y * .071));
       ${windows ? `farWallFace = 1. - normal.y;
       farPane = vec2((normal.x > .5 || normal.x < -.5 ? position.z * farSide.y : position.x * farSide.x) / 12.
-        + fract(farBox.x), position.y * farBox.w / 9.6 + fract(farBox.y));` : ''}
+        + mod(farBox.x, 37.), position.y * farBox.w / 9.6 + mod(farBox.y, 37.));
+      farShare = farWalls[farTone >> 4].w;
+      // 벽색은 창까지 섞은 평균이다. 창 사이의 벽은 평균보다 이만큼 밝다.
+      float farDark = min(.5, ${wallLook.window.toFixed(2)} * farShare);
+      farBand = (farTint - vec3(${wallLook.pane.join(', ')})) * farDark / (1. - farDark);` : ''}
     `).replace('#include <begin_vertex>', `
       float foot = farGround(farBox.xy) - 2.;
       vec3 transformed = vec3(farBox.x, foot, farBox.y) + position.x * farSide.x * farAlong + position.z * farSide.y * farAcross
@@ -160,12 +169,25 @@ export function boxPaint(uniforms, windows) {
     `);
     shader.fragmentShader = 'varying vec3 farTint;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= farTint;');
     if (windows) shader.fragmentShader = `
+      varying vec3 farBand;
       varying vec2 farPane;
-      varying float farWallFace;
+      varying float farWallFace, farShare;
       uniform float farGlow;
-      uniform sampler2D farWindows;
-    ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
-      if (farWallFace > .5 && farGlow > 0.) totalEmissiveRadiance += texture2D(farWindows, farPane).rgb * farGlow;
+    ` + shader.fragmentShader.replace('diffuseColor.rgb *= farTint;', `
+      // 상세 벽의 창 칸: 가로 12m에 다섯, 세로 9.6m에 세 층. 한 칸이 화면 두 화소보다 작아지면 평균만 남긴다.
+      vec2 farCell = vec2(farPane.x * ${(facadeGrid.size / 25).toFixed(2)}, -farPane.y * ${(facadeGrid.size / 42).toFixed(4)}), farFine = fwidth(farCell), farAt = fract(farCell);
+      float farBlur = smoothstep(.22, .5, max(farFine.x, farFine.y));
+      float farOn = smoothstep(.143 - farFine.y, .143 + farFine.y, farAt.y) * (1. - smoothstep(.667 - farFine.y, .667 + farFine.y, farAt.y));
+      diffuseColor.rgb *= max(vec3(0.), farTint + farWallFace * farBand * (1. - farOn / .524) * (1. - farBlur));
+    `).replace('#include <emissivemap_fragment>', `
+      if (farWallFace > .5 && farGlow > 0.) {
+        // facade-skin.js 의 밤: 보통 창은 48%, 유리벽은 40%가 켜지고 방마다 밝기가 다르다.
+        float farGlass = step(.8, farShare), farRoom = fract(sin(dot(floor(farCell), vec2(41.3, 289.1))) * 24634.63), farWide = min(1., farShare / .524);
+        float farLit = farGlass > .5 ? step(.60, farRoom) * (.44 + .21 * fract(farRoom * 41.)) : step(.52, farRoom) * .86 * (.35 + .75 * fract(farRoom * 29.));
+        float farNear = farLit * mix(farOn, 1., farGlass) * mix(smoothstep(0., farFine.x + .01, farWide * .5 - abs(farAt.x - .5)), 1., farGlass);
+        float farMean = farShare * mix(.30, .22, farGlass);
+        totalEmissiveRadiance += farGlow * mix(vec3(1., .633, .219), vec3(.62, .50, .25), farGlass) * mix(farNear, farMean, farBlur);
+      }
     `);
   };
   return boxMaterial;
