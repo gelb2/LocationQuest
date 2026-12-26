@@ -143,3 +143,23 @@
 사진 없는 면: 북쪽 서편 박공집의 문(창만 두고 문은 두지 않았다), 익랑 끝 벽의 아래층(나무에 가려 벽돌 아치만 두었다)
 
 사진과 읽을거리: [서울신문 2006-04-17](https://m.seoul.co.kr/news/life/2006/04/17/20060417018001), [북서쪽 사진](https://commons.wikimedia.org/wiki/File:KSH_Jeongdong_%2884%29.JPG), [남서쪽 사진](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%283%29.jpg), [동쪽 사진](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%281%29.jpg), [익랑 사진](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%282%29.jpg)
+
+## 한국정교회 성 니콜라스 대성당
+
+[한국정교회 성 니콜라스 대성당](../../game-map/src/world-real/factory/models/sights/orthodox.js)은 조창한이 설계해 1968년에 지은 비잔틴 성당이다. 십자 평면의 가운데에 초록 동판 돔이 서고, 네 팔은 활꼴 기와지붕을 쓴다. 동쪽 정면 앞에 아치 셋의 현관이 있고 그 왼쪽에 종탑이 따로 선다. 십자가의 끝은 세 잎으로 벌어진다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 평면 | 가로 팔 19.4m, 세로 팔 22.4m, 팔 폭 11.3m와 10.3m. 서쪽에 반지름 3.2m의 제단 | 흰 벽 | 건물 윤곽, 항공 사진 |
+| 돔 | 반지름 5.48m의 반구, 밑 12.75m, 꼭대기 18.3m, 십자가 끝 20.2m | 초록 동판 | 북동쪽 사진에서 푼 카메라 |
+| 북 | 반지름 5.1m, 10.7~12.7m. 두 짝 창 열여섯 쌍 | 흰 벽, 어두운 창틀 | 북동쪽 사진, 돔 안쪽 사진 |
+| 팔의 지붕 | 처마 7.9m, 꼭대기 10.45m의 활꼴. 박공 난간벽 10.78m | 붉은 갈색 기와, 회색 덮개 | 북동쪽 사진 |
+| 박공벽 | 폭 8.7m의 활꼴 벽감, 지름 1.9m의 둥근 창과 두꺼운 테, 꼭대기 앞의 십자가 | 흰 벽 | 북동쪽 사진 |
+| 옆벽의 칸 | 폭 1.6m 높이 7.2m의 아치 벽감. 안에 벽돌을 깔고 흰 판을 세워 위에 반원 창(5.0~5.9m), 아래에 네모 창(2.05~3.8m)을 둔다 | 붉은 벽돌, 흰 벽 | 북동쪽 사진, 안쪽 사진 |
+| 현관 | 큰 아치 반폭 1.5m와 작은 아치 둘, 꼭대기 6.24m. 활꼴 지붕 셋이 정면까지 이어진다 | 흰 벽, 회색 지붕 | 북동쪽 사진, 항공 사진 |
+| 정문 | 두 짝 나무문과 반원 모자이크. 금빛 바탕에 후광을 두른 성 니콜라스 반신상을 둔다. 모자이크 안의 글자는 작아서 넣지 않았다 | 나무, 금빛 모자이크 | 정문 사진 |
+| 종탑 | 폭 3m, 네 면 아치 꼭대기 7.8m, 붉은 작은 돔 9.3m, 종 다섯 | 흰 벽, 붉은 기와 | 서울신문, 북동쪽 사진 |
+
+사진 없는 면: 남쪽 박공벽과 옆문(북쪽과 같게 두었다), 서쪽 제단(창을 두지 않았다), 옆문의 문짝(안쪽 사진의 나무문과 반원 창으로 두었다), 종탑 꼭대기(나무에 가려 십자가를 두지 않았다)
+
+사진과 읽을거리: [서울신문 2007-05-30](https://m.seoul.co.kr/news/2007/05/30/20070530023003), [북동쪽 사진](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral.jpg), [정문 사진](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Front.jpg), [돔 안쪽 사진](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Dome.jpg), [안쪽 사진](https://commons.wikimedia.org/wiki/File:St._Nicholas_Cathedral_%28Seoul%29_7.jpg)

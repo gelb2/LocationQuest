@@ -3,7 +3,8 @@
 import { anglicanCathedral } from './anglican.js';
 import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
 import { myeongdongCathedral } from './myeongdong.js';
+import { orthodoxNicholas } from './orthodox.js';
 import { seoulCentralMosque } from './seoul-mosque.js';
 import { yeouidoFullGospel } from './yeouido-church.js';
 
-export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-iljumun': jogyesaIljumun, 'myeongdong-cathedral': myeongdongCathedral, 'seoul-central-mosque': seoulCentralMosque, 'yeouido-full-gospel-church': yeouidoFullGospel, 'anglican-seoul-cathedral': anglicanCathedral };
+export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-iljumun': jogyesaIljumun, 'myeongdong-cathedral': myeongdongCathedral, 'seoul-central-mosque': seoulCentralMosque, 'yeouido-full-gospel-church': yeouidoFullGospel, 'anglican-seoul-cathedral': anglicanCathedral, 'st-nicholas-orthodox-cathedral': orthodoxNicholas };

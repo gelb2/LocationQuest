@@ -145,3 +145,23 @@ Photos and reading: [Front at night](https://commons.wikimedia.org/wiki/File:201
 Faces without a photo: The door of the northwest gabled block (windows only, no door) and the lower walls at the transept ends (hidden by trees, brick arches only)
 
 Photos and reading: [Seoul Shinmun 2006-04-17](https://m.seoul.co.kr/news/life/2006/04/17/20060417018001), [Northwest photo](https://commons.wikimedia.org/wiki/File:KSH_Jeongdong_%2884%29.JPG), [Southwest photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%283%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%281%29.jpg), [Transept photo](https://commons.wikimedia.org/wiki/File:Seoul_Anglican_Cathedral_in_2026_%282%29.jpg)
+
+## St. Nicholas Orthodox Cathedral
+
+[St. Nicholas Orthodox Cathedral](../../../game-map/src/world-real/factory/models/sights/orthodox.js) is a Byzantine church designed by Cho Chang-han and built in 1968. A green copper dome stands over the center of its cruciform plan, and segmental tiled vaults cover the four arms. A porch of three arches stands in front of the east facade, with a free-standing belfry to its left. The ends of the crosses open into three lobes.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Plan | Arms 19.4m and 22.4m long, 11.3m and 10.3m wide. An apse of 3.2m radius on the west | White walls | Building outline, aerial photo |
+| Dome | Hemisphere of 5.48m radius from 12.75m to 18.3m, cross tip at 20.2m | Green copper | Camera solved from the northeast photo |
+| Drum | 5.1m radius, 10.7 to 12.7m, sixteen pairs of windows | White wall, dark frames | Northeast photo, dome interior photo |
+| Arm roofs | Segmental vaults with eaves at 7.9m and crown at 10.45m. Gable parapets at 10.78m | Red-brown tiles, grey coping | Northeast photo |
+| Gables | A segmental niche 8.7m wide, a round window 1.9m across with a thick ring, a cross in front of the crown | White walls | Northeast photo |
+| Side bays | Arched niches 1.6m wide and 7.2m high, lined with brick. A white slab inside each has a round-headed window (5.0 to 5.9m) over a square one (2.05 to 3.8m) | Red brick, white walls | Northeast photo, interior photo |
+| Porch | One large arch of 1.5m half width and two small ones, crown at 6.24m. Three vaults run back to the facade | White walls, grey roof | Northeast photo, aerial photo |
+| Main door | Double wooden doors under a semicircular mosaic. St. Nicholas is shown half length with a halo on a gold ground. The small lettering in the mosaic is left out | Wood, gold mosaic | Main door photo |
+| Belfry | 3m wide, arches on four sides with crowns at 7.8m, a small red dome at 9.3m, five bells | White walls, red tiles | Seoul Shinmun, northeast photo |
+
+Faces without a photo: The south gable and its side door (same as the north), the west apse (no windows), the leaves of the side doors (wooden doors and a semicircular window from the interior photo), and the top of the belfry (hidden by a tree, no cross)
+
+Photos and reading: [Seoul Shinmun 2007-05-30](https://m.seoul.co.kr/news/2007/05/30/20070530023003), [Northeast photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral.jpg), [Main door photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Front.jpg), [Dome interior photo](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Dome.jpg), [Interior photo](https://commons.wikimedia.org/wiki/File:St._Nicholas_Cathedral_%28Seoul%29_7.jpg)
