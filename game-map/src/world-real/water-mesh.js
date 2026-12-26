@@ -188,11 +188,12 @@ export function* waterGeometrySteps(polygons,pitch,bounds,level = () => 0,seamle
     }
     // Where the tile's edge cuts the water, a curtain of it hangs down, so the far ground past an edge not built yet
     // shows no gap under the water's edge.
-    if (bounds && !joined) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
+    // 이어지는 강도 커튼을 내린다. 이웃 조각이 같은 물을 넓은 물로 낮게 놓으면 변에 틈이 남는다.
+    if (bounds) for (const ring of [polygon.ring, ...polygon.holes]) for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i];
       if (!bounds.some((edge, index) => Math.abs(a[index % 2] - edge) < .05 && Math.abs(b[index % 2] - edge) < .05)) continue;
       for (const [p, q] of pieces(a, b)) {
-        const [ya, yb] = [p, q].map(point => level(point[0], point[1], polygon));
+        const [ya, yb] = [p, q].map(point => top(point[0], point[1]));
         hang(p, q, [ya, yb], [ya - curtain, yb - curtain]);
       }
     }

@@ -114,3 +114,9 @@ test('골짜기를 건너는 개울 면은 가운데도 땅을 따라 내려간�
   assert.ok(points.length > 0);
   assert.ok(points.every(([, y]) => y < 10), `${Math.max(...points.map(([, y]) => y))}m`);
 });
+
+test('조각 변에서 잘린 강은 이웃 조각의 수면이 낮아도 틈이 없게 커튼을 내린다', () => {
+  const data = meeting(9, [{ id: 'river:0', role: 'surface', ring: box(-60, 440, 60, 480), holes: [] }]);
+  const edge = corners(data).filter(([, , z]) => Math.abs(z - 480) < .01);
+  assert.ok(edge.some(([, y]) => y > 4.9) && edge.some(([, y]) => y < 4), `${edge.map(([, y]) => y)}`);
+});
