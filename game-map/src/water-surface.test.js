@@ -82,6 +82,31 @@ test('물가의 빛과 물건은 줄이 많으면 여러 걸음에 나눠 짓고
   assert.deepEqual(things, shoreDetails(data));
 });
 
+// 삼성동 개천은 조각의 두 모서리가 언덕이라, 가장자리에 닿은 물이 그 높이를 따라 하늘로 끌려 올라가 구멍으로 보였다.
+test('조각 가장자리에 닿은 개울과 넓은 물은 모서리의 언덕을 따라 솟지 않고 이웃과의 틈을 가린다', () => {
+  const { document } = globalThis;
+  const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  try {
+    const hill = z => 5 + Math.max(0, Math.abs(z) - 30), cols = 17, ring = [[-50, -20], [-40, -20], [-40, 20], [-50, 20], [-50, -20]];
+    const elevation = { origin: [-80, -80], pitch: 10, cols, rows: cols, waterY: 3, heights: Array.from({ length: cols * cols }, (_, i) => hill(Math.floor(i / cols) * 10 - 80)) };
+    const open = item => makeMappedWater({ manifest: { originWgs84: [127, 37.5], bounds: [-50, -50, 50, 50] }, elevation, mobility: { bridges: [] }, street: { fences: [] }, surface: { riverZone: [], water: [{ holes: [], ring, ...item }] } },
+      { reflection: false, bedColor: null, materialLayers: null, tiled: true, riverLevel: (x, z) => 4 + z * .01 });
+    for (const wide of [false, true]) {
+      const { meshes: [mesh] } = open({ role: 'stream', sourceId: 'streams/water/1', wide }), p = mesh.geometry.getAttribute('position');
+      let lowest = Infinity, edge = 0;
+      for (let i = 0; i < p.count; i++) {
+        assert.ok(p.getZ(i) + mesh.position.y <= hill(p.getY(i)) + .1, `${wide} ${p.getY(i)} ${p.getZ(i)}`);
+        if (p.getX(i) === -50) { edge++; lowest = Math.min(lowest, p.getZ(i) + mesh.position.y); }
+      }
+      assert.ok(edge > 3 && lowest < hill(0) - 8, String(lowest));
+    }
+    // 도시 전체에서 이어지는 강은 지금처럼 두 모서리를 이은 선에 놓이고 커튼을 달지 않는다.
+    const { meshes: [river] } = open({ sourceId: 'osm/way/1' }), p = river.geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getZ(i) + river.position.y - .07 - (4 - p.getY(i) * .01)) < .001);
+  } finally { globalThis.document = document; }
+});
+
 test('수면 셰이더의 smoothstep 은 작은 경계를 앞에 둔다', () => {
   for (const source of [waterFragment(true), waterFragment(false)])
     for (const [, from, to] of source.matchAll(/smoothstep\((-?[\d.]+),\s*(-?[\d.]+),/g)) assert.ok(Number(from) < Number(to), `${from}, ${to}`);
