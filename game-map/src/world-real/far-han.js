@@ -10,6 +10,9 @@ import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.j
 import { markMoving } from './static-cache.js';
 import { lightWater } from './water.js';
 import { hanWaterY } from '../mapped/water-level.js';
+import { containsPoint } from '../mapped/polygon-coverage.js';
+import { tileOf } from '../mapped/tile-index.js';
+import { hanBridges, towerAndCables } from './han-bridges.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
 export const hanMask = `
@@ -93,6 +96,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     const shape = { ring: move(ring), holes: holes.map(move) };
     deck.floor(shape, () => y);
     side.walls(shape, y - .65, y);
+  }
+  // 주탑과 케이블은 가까운 조각과 같은 도형이다. 상판의 높이는 먼 상판의 기록을 쓴다.
+  for (const record of hanBridges) {
+    const [col, row] = tileOf(record.tile), found = bridges.find(([east, south, , [ring]]) => east === col && south === row && containsPoint({ ring, holes: [] }, record.from));
+    if (found) towerAndCables(side, record, found[2], hanWaterY(west + (col + .5) * size + record.from[0]) - 1.5, [ox + (col + .5) * size, oz + (row + .5) * size]);
   }
   const group = new THREE.Group();
   group.add(mesh, decks);

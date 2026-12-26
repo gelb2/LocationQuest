@@ -1,0 +1,19 @@
+# 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
+# 공개 주소의 자치구 소식이 이틀 넘게 그대로면 실패로 끝난다. GitHub가 저장소 주인에게 메일을 보낸다.
+name: 자치구 소식 감시
+on:
+  schedule:
+    - cron: '20 0 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 마지막으로 받은 날 보기
+        run: |
+          received=$(curl -fsS --retry 3 --max-time 30 https://locationquest.rainmaker8492.workers.dev/seoul-events/map.json | jq -er .received)
+          days=$(( ( $(TZ=Asia/Seoul date -d "$(TZ=Asia/Seoul date +%F)" +%s) - $(TZ=Asia/Seoul date -d "$received" +%s) ) / 86400 ))
+          echo "마지막으로 받은 날 $received ($days일 전)"
+          test "$days" -le 2

@@ -101,6 +101,25 @@ class Relay(unittest.TestCase):
         self.assertTrue(rows[0]["recorded"])
         self.assertEqual(rows[0]["markings"], marks[:1])
 
+    def test_a_short_break_between_two_bands_is_painted_over(self):
+        # 가운데 12m 는 길의 한쪽 1m 만 포장이 받친다. 선만 보면 포장 위라 띠가 두 토막이 된다.
+        made = ground([], face=[], paved=[box(44, 0, 56, 1)])
+        rows, _ = lane_lines.relay("0_0", [road("osm/way/1:0", [(0, 0), (100, 0)])], made)
+        self.assertEqual(len(rows), 1)
+        self.assertAlmostEqual(lane_lines.poly(rows[0]).area, 600, delta=15)
+
+    def test_a_break_the_surface_carries_stays_open(self):
+        for paved in ([box(44, -3, 56, 3)], [box(30, 0, 70, 1)]):  # 너비를 다 받치는 12m, 24m보다 긴 40m
+            rows, _ = lane_lines.relay("0_0", [road("osm/way/1:0", [(0, 0), (100, 0)])], ground([], face=[], paved=paved))
+            self.assertEqual(len(rows), 2)
+
+    def test_a_scrap_behind_a_house_is_not_painted(self):
+        # 길 한가운데 선 집 뒤로 폭 1m, 길이 10m 가 남는다. 길의 선은 그 자투리를 지나지 않는다.
+        made = ground([], houses=[box(40, -5, 42, 5), box(40, -5, 50, 2), box(48, -5, 50, 5)])
+        rows, _ = lane_lines.relay("0_0", [road("osm/way/1:0", [(0, 0), (100, 0)])], made)
+        self.assertEqual(len(rows), 2)
+        self.assertGreater(min(lane_lines.poly(row).area for row in rows), 200)
+
     def test_a_second_run_changes_nothing(self):
         made = ground([[(-20, 6), (120, 6)]])
         rows, _ = lane_lines.relay("0_0", [road("osm/way/1:0", [(0, 0), (100, 0)])], made)

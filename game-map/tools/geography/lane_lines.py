@@ -10,7 +10,7 @@
 읽는 자료: 조각의 mobility·street·structures 층과 이웃 여덟, 수치지형도 1:5,000의 도로면(A0010000)·도로중심선(A0020000).
 선: 도로면 위에서 건물을 지나지 않는 점은 그대로 둔다. 벗어났거나 건물을 지나는 토막은 12m 안의 같은 방향 중심선으로 토막째 옮긴다. 새로 건물을 지나거나 8m 넘게 벌어지는 길은 고르지 않는다.
 갈림점은 한 번만 옮겨 함께 쓴다. 조각 가장자리의 점은 가장자리를 따라서만 옮겨 이웃 조각과 같은 자리가 된다.
-칠: 화면의 포장이 8m 넘게 받치지 않는 토막만 건물을 뺀 띠로 남긴다. widthM은 바꾸지 않는다. 처리한 줄에는 surveyedLine을 적어 다시 옮기지 않는다.
+칠: 화면의 포장이 8m 넘게 받치지 않는 토막만 건물을 뺀 띠로 남긴다. 띠 사이가 24m보다 짧으면 이어 칠하고, 길의 선이 지나지 않는 20㎡ 아래 자투리는 뺀다. widthM은 바꾸지 않는다. 처리한 줄에는 surveyedLine을 적어 다시 옮기지 않는다.
 `--out`은 바뀐 mobility 층만 그 폴더에 쓴다. `--dry`는 세기만 한다. 둘 다 없으면 조각을 고쳐 쓴다."""
 import argparse
 import gzip
@@ -45,6 +45,9 @@ ALIGN = .82    # 같은 방향으로 보는 코사인
 STEP = 2       # 선을 재는 간격(m)
 JUMP = 8       # 옮긴 이웃한 점이 벌어질 수 있는 거리(m)
 GAP = 8        # 포장이 이보다 길게 비면 띠를 남긴다(m)
+JOIN = 24      # 띠와 띠 사이가 이보다 짧으면 이어 칠한다(m). 갈림목에서 칠이 토막 나지 않는다
+SCRAP = 20     # 길의 선이 지나지 않는 자투리는 이보다 넓어야 칠한다(㎡)
+SLIT = 1.5     # 굽은 자리와 갈림점에서 띠 사이에 벌어진 틈을 메우는 반지름(m)
 SIMPLE = .25   # 옮긴 선을 고르는 허용 오차(m)
 OFF = 10       # 도로면 밖에 그대로 두는 점의 값. 옮긴 점(1~2.2)과 비스듬히 옮겨 가는 점(5)보다 크다
 RAMP = 5
@@ -336,6 +339,34 @@ def uncovered(line, *covers):
     return line
 
 
+def between(lines, drawn, half, paved):
+    """띠와 띠 사이에 남은 짧은 구간. 화면의 포장이 띠 너비를 거의 다 받치는 자리는 뺀다."""
+    if not drawn:
+        return []
+    rest, ends = runs(union_all(lines).difference(union_all([d.buffer(.02) for d in drawn]))), STRtree(drawn)
+    group, found = list(range(len(rest))), defaultdict(list)
+
+    def root(i):
+        while group[i] != i:
+            i = group[i]
+        return i
+    for i, a in enumerate(rest):
+        for j in range(i):
+            if a.distance(rest[j]) < .03:
+                group[root(j)] = root(i)
+    for i, run in enumerate(rest):
+        found[root(i)].append(run)
+    out = []
+    for group in found.values():
+        whole = union_all(group)
+        if whole.length > JOIN or len(ends.query(whole, predicate="dwithin", distance=.05)) < 2:
+            continue
+        band = whole.buffer(half, cap_style="flat", quad_segs=2)
+        if band.difference(paved.around(band, 0)).area > .1 * band.area:
+            out += [longer(run) for run in group]
+    return out
+
+
 def ring_of(polygon):
     polygon = orient(polygon, sign=1.0)
     point = polygon.representative_point()
@@ -384,7 +415,7 @@ def relay(tile, roads, ground, fixed=lambda p: False):
     widths = [groups[name][0]["widthM"] for name in owner]
     half = ground.half
     tilebox = box(-half, -half, half, half)
-    bands = defaultdict(list)
+    drawn = defaultdict(list)
     for i, run in bare(after, ground.paved):
         line = LineString(after[i])
         a, b = sorted((line.project(Point(run.coords[0])), line.project(Point(run.coords[-1]))))
@@ -392,7 +423,14 @@ def relay(tile, roads, ground, fixed=lambda p: False):
             a, b = 0, line.length
         # 고리에서 빈 구간이 시작점에 닿거나 넘으면 두 거리 사이는 그 반대쪽이다. 그때는 빈 구간을 그대로 쓴다.
         piece = longer(run) if b - a > run.length + .5 else substring(line, max(0, a - 1), min(line.length, b + 1))
-        bands[owner[i]].append(piece.buffer(widths[i] / 2, cap_style="flat", quad_segs=2))
+        drawn[owner[i]].append(piece)
+    routes = {name: union_all([LineString(after[i]) for i, o in enumerate(owner) if o == name and len(after[i]) > 1]) for name in drawn}
+    bands = {}
+    for name, found in drawn.items():
+        half = groups[name][0]["widthM"] / 2
+        found = found + between(runs(routes[name]), found, half, ground.paved)
+        area = union_all([piece.buffer(half, cap_style="flat", quad_segs=2) for piece in found])
+        bands[name] = area.buffer(SLIT, join_style="mitre").buffer(-SLIT, join_style="mitre")
     houses = STRtree(ground.houses)
 
     def frame(name):
@@ -402,7 +440,8 @@ def relay(tile, roads, ground, fixed=lambda p: False):
     def less_houses(area):
         near = houses.query(area, predicate="intersects")
         return area.difference(union_all([ground.houses[k] for k in near])) if len(near) else area
-    painted = {name: [p for p in parts(less_houses(union_all(found)).intersection(frame(name)).simplify(SIMPLE), "Polygon") if p.area >= 2] for name, found in bands.items()}
+    # 집 사이로 떨어져 나간 작은 자투리에는 길의 선이 지나지 않는다. 칠하지 않는다.
+    painted = {name: [p for p in parts(less_houses(area).intersection(frame(name)).simplify(SIMPLE), "Polygon") if p.area >= SCRAP or p.area >= 2 and p.intersection(routes[name]).length >= 1] for name, area in bands.items()}
     carriageway = Sheets([*ground.paved.faces, *[p for found in painted.values() for p in found]])
     made = {}
     for name in names:
