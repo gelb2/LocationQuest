@@ -294,6 +294,15 @@ flowchart LR
 - **빼는 곳.** 이미 포장된 곳, 보도, 물, 산속의 터널, 건물, 길이 따라 올라간 상판의 밑이다. 철교처럼 상판이 길을 가로지르면(겹친 길이 40m 이하) 그 밑은 잇는다. 단지 안 길과 골목은 그대로 둔다.
 - **다시 만들기.** 조각 자료, 고가, 다리 목록, 터널 포장을 바꾼 뒤 [road_paving.py](../game-map/tools/geography/road_paving.py)를 돌린다. 결과는 `game-map/src/world-real/road-paving.json`이고 [road-paving.js](../game-map/src/mapped/road-paving.js)가 조각에 더한다. 지도 조각 원본은 바뀌지 않는다.
 
+### 이면도로의 선
+
+주택가 길·생활도로·진입로·미분류 길의 OpenStreetMap 선은 실제 길에서 몇 m씩 벗어나 있다. 그 선을 폭만큼 부풀린 띠가 집을 덮는다. [lane_lines.py](../game-map/tools/geography/lane_lines.py)가 수치지형도 1:5,000의 도로면(`A0010000`)과 도로중심선(`A0020000`)으로 조각의 `mobility` 층을 고친다.
+
+- **선.** 도로면 위에서 건물을 지나지 않는 점은 그대로 둔다. 벗어났거나 건물을 지나는 토막은 12m 안의 같은 방향 중심선으로 토막째 옮긴다. 새로 건물을 지나는 자리와 8m 넘게 벌어지는 자리는 고르지 않는다. 실측 길이 없으면 원래 선이다.
+- **갈림점과 조각 경계.** 갈림점은 한 번만 옮겨 함께 쓴다. 큰길·블록 골목·다리와 만나는 점은 움직이지 않는다. 조각 가장자리의 점은 가장자리를 따라서만 옮기고 두 조각이 같은 자료로 같은 자리를 고른다.
+- **칠.** 화면의 포장이 8m 넘게 받치지 않는 토막만 건물 윤곽을 뺀 띠로 `ring`에 남긴다. 띠가 없는 길에는 `recorded`를 붙인다. `widthM`은 바꾸지 않는다. 기록된 차선과 바닥 글자는 좌표를 옮기지 않고 새 차도 밖의 부분만 뺀다.
+- **다시 만들기.** 조각 자료를 다시 만든 뒤 `lane_lines.py all`을 한 번 돌린다. 처리한 줄에는 `surveyedLine`이 적혀 두 번째 실행은 아무것도 바꾸지 않는다. 그다음 `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs`, `deck-roads.mjs`를 돌린다. `--dry`는 세기만 하고 `--out`은 바뀐 층만 따로 쓴다. 시험은 [test_lane_lines.py](../game-map/tools/geography/test_lane_lines.py)다.
+
 ## 어떤 자료를 우선하는가
 
 | 지물 | 우선 출처와 확인 |
