@@ -1,0 +1,51 @@
+{
+ "v": 1,
+ "name": "서울시립미술관 서소문본관",
+ "landmark": "jongno-seoul-museum-of-art",
+ "building": "gis_buildings/11140000003405",
+ "facing": 360.0,
+ "floors": 3,
+ "heightM": 19,
+ "table": [
+  {
+   "part": "옛 정면",
+   "size": "63 x 13.5m, 처마 15.2m, 가운데 18.6m",
+   "finish": "갈색 타일, 아치창, 톱니 처마",
+   "basis": "공용 Seoul Museum of Art (2014).jpg",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관",
+   "size": "15 x 9.5m, 높이 8m, 세 아치",
+   "finish": "밝은 돌",
+   "basis": "같은 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "뒤쪽 전시동",
+   "size": "평지붕 17m",
+   "finish": "밝은 돌, 녹색 방수",
+   "basis": "브이월드 항공 사진, 벽은 사진 없음",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "seoul-museum-of-art",
+   "at": [
+    441.57,
+    0,
+    -128.09
+   ],
+   "turn": 3.1416
+  }
+ ],
+ "ground": "벽과 받침은 건물 바닥값 아래까지 내린다"
+}

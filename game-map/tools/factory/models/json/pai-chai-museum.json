@@ -1,0 +1,60 @@
+{
+ "v": 1,
+ "name": "배재학당역사박물관",
+ "landmark": "jongno-appenzeller-noble-memorial-museum",
+ "building": "gis_buildings/11140000016047",
+ "facing": 259.0,
+ "floors": 2,
+ "heightM": 14.7,
+ "table": [
+  {
+   "part": "몸체",
+   "size": "24.2 x 16.8m, 처마 10.5m",
+   "finish": "붉은 벽돌, 흰 창틀, 돌 띠",
+   "basis": "대장 윤곽, 공용 East hall of Pai Chai school.JPG",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "모임지붕 4.2m, 지붕창 셋, 굴뚝 둘",
+   "finish": "짙은 함석",
+   "basis": "같은 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관",
+   "size": "너비 6.6m, 돌계단, 둥근 기둥 넷, 흰 박공",
+   "finish": "돌, 흰 목재",
+   "basis": "같은 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옆면·뒷면",
+   "size": "정면과 같은 창",
+   "finish": "붉은 벽돌",
+   "basis": "사진 없음",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "pai-chai-museum",
+   "at": [
+    290.08,
+    0,
+    -98.41
+   ],
+   "turn": -1.3788
+  }
+ ],
+ "ground": "벽과 받침은 건물 바닥값 아래까지 내린다"
+}
