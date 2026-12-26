@@ -2,15 +2,30 @@
 // 그림을 그리기 전에 물의 거울을 그린다. 시야에 든 물이 없거나 모두 건물에 가렸으면 그리지 않는다.
 import * as THREE from 'three';
 import { mirrorChoice } from './mirror-choice.js';
-import { riverSight } from './river-sight.js';
+import { riverSight, streamPace } from './river-sight.js';
+
+/** 하천의 거울에는 둑과 둘레 건물이 비친다. 카메라에서 이보다 먼 조각(m)은 그리지 않는다. */
+const streamReach = 480, half = 480, later = () => {};
+const farFrom = ([x, z], eye) => Math.hypot(Math.max(0, Math.abs(x - eye.x) - half), Math.max(0, Math.abs(z - eye.z) - half)) > streamReach;
 
 /** `tiles()` 는 선 조각들, `reach` 는 그 가운데가 보는 지점에서 이만큼(m) 안인 조각만 본다. `riverLevel(x, z)` 는 강의 높이다. */
 export function waterMirror(gl, { mirror, tiles, reach, riverLevel }) {
-  const river = riverSight(gl), stream = riverSight(gl), choice = mirrorChoice(), view = new THREE.Frustum(), matrix = new THREE.Matrix4();
+  const river = riverSight(gl), stream = riverSight(gl, streamPace), choice = mirrorChoice(), view = new THREE.Frustum(), matrix = new THREE.Matrix4(), hidden = [];
   const look = (sight, away, camera, fighting) => {
     if (away === Infinity) { sight.away(); return false; }
     return sight.seen(camera, fighting ? away : 0);
   };
+  function drawNearby(renderer, scene, camera, x, y, z) {
+    const { shadowMap } = renderer, cast = shadowMap.render;
+    for (const { group, offset } of tiles()) if (group.visible && farFrom(offset, camera.position)) { group.visible = false; hidden.push(group); }
+    // 그림자는 이어서 그리는 본 그림에 맡긴다. 여기서 그리면 뺀 조각의 그림자가 함께 빠진다.
+    shadowMap.render = later;
+    try { mirror.draw(renderer, scene, camera, x, y, z, true); } finally {
+      shadowMap.render = cast;
+      for (const group of hidden) group.visible = true;
+      hidden.length = 0;
+    }
+  }
   return {
     /** 거울을 읽는 물 메시를 맡는다. */
     watch(mesh) { (mesh.userData.stream ? stream : river).watch(mesh); },
@@ -31,7 +46,8 @@ export function waterMirror(gl, { mirror, tiles, reach, riverLevel }) {
       if (!(choice.onStream ? streamDue : riverDue)) return;
       const level = choice.onStream ? choice.level : riverLevel(x, z);
       if (level === undefined) return;
-      mirror.draw(renderer, scene, camera, x, level + .07, z, choice.onStream);
+      if (choice.onStream) drawNearby(renderer, scene, camera, x, level + .07, z);
+      else mirror.draw(renderer, scene, camera, x, level + .07, z);
     },
     dispose() { river.dispose(); stream.dispose(); },
   };
