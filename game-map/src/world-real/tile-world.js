@@ -979,9 +979,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         ({ done, value } = current.steps.next());
         // How long each kind of step takes, for measuring.
         const spent = performance.now() - began;
-        timings[current.label] = timings[current.label] ?? [0, 0];
-        timings[current.label][0] += spent;
-        timings[current.label][1] = Math.max(timings[current.label][1], spent);
+        const kept = timings[current.label] ??= [0, 0, 0, ''];
+        kept[0] += spent;
+        current.turn = (current.turn ?? 0) + 1;
+        if (spent > kept[1]) [kept[1], kept[2], kept[3]] = [spent, current.turn, current.tile.id];
       } catch (error) {
         building = undefined;
         modelFailed(current.tile, error);
@@ -1553,6 +1554,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
       made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
     /** Milliseconds spent on each kind of step, in all and the longest single step. */
-    timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most]]) => [key, [Math.round(all), Math.round(most)]])),
+    /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
+    timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most, turn, tile]]) => [key, [Math.round(all), Math.round(most), turn, tile]])),
   };
 }
