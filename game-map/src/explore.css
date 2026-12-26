@@ -116,3 +116,8 @@ body[data-explore]:not([data-battle]) .stage .music-player:not([hidden]) { top:a
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
 img.mode-previous { object-fit:cover }
+/* 장소 목록 아래의 가까운 행사 */
+.near-events h3 { margin:0; padding:20px 20px 10px; border-top:1px solid var(--c-line); font-size:1rem; font-weight:600; color:var(--c-ink) }
+.near-events :is(.near-none,.near-all,.near-link) { display:block; margin:0; padding:12px 20px; min-height:44px; box-sizing:border-box; color:var(--c-dim); font-size:.875rem }
+.near-events a { color:#fac84d; text-underline-offset:.2em }
+.near-events .near-link { padding-left:48px; background:#161f22 }

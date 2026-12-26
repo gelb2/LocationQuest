@@ -20,14 +20,15 @@ Rules:
 - Use the established official name of a museum, theatre, work or artist when there is one. Romanise other Korean names with the Revised Romanization; in Japanese write them in katakana or their usual kanji.
 - Never leave Hangul in the output. Keep brackets around titles of works. Write a title, not a sentence, and no trailing full stop.`;
 
-// `12월`은 December나 12月이 되므로 달의 숫자는 견주지 않는다.
-const digits = text => (text.normalize('NFKC').replace(/\d{1,2}\s*(?:월|月)(?!\d)/gu, ' ').match(/\d+/gu) ?? []).sort().join();
+// `12월`은 December나 12月이 되고 `1층`은 Erdgeschoss, `3인`은 three가 된다. 원문에 없는 숫자가 생기거나 세 자리가 넘는 수가 빠지면 틀린 것이다.
+const digits = text => text.normalize('NFKC').replace(/\d{1,2}\s*(?:월|月)(?!\d)/gu, ' ').match(/\d+/gu) ?? [];
+const recount = (source, said) => { const from = digits(source), to = digits(said); return to.some(number => !from.includes(number)) || from.some(number => number.length > 2 && !to.includes(number)); };
 /** 옮긴 글이 쓸 만한지 규칙으로 본다. 걸리면 이유를 돌려준다. */
 export function wrong(source, said, tongue) {
   if (typeof said !== 'string' || !said.trim()) return '비었음';
   if (/[\uAC00-\uD7A3\u3131-\u318E]/u.test(said)) return '한글이 남음';
   if (tongue !== 'ja' && /[\u3040-\u30FF\u4E00-\u9FFF]/u.test(said) && !/[\u4E00-\u9FFF]/u.test(source)) return '다른 글자가 섞임';
-  if (digits(source) !== digits(said)) return '숫자가 다름';
+  if (recount(source, said)) return '숫자가 다름';
   if (said.length > 40 + source.length * 5) return '너무 김';
   return '';
 }
@@ -52,9 +53,11 @@ function ask(prompt, system) {
   });
 }
 
+/** 아직 물어볼 글인지. */
+const open = kept => !kept || kept.missed < 3;
 /** `memory`에 없는 글만 옮긴다. 한 묶음이 실패해도 나머지는 남긴다. */
 export async function translate(texts, wanted, memory, { most = Infinity, tell = () => {}, askApp = ask } = {}) {
-  const missing = [...new Set(texts)].filter(text => text && !memory[keyOf(text, wanted)]).slice(0, most), used = { calls: 0, texts: 0, input: 0, output: 0, dollars: 0, bad: {} };
+  const missing = [...new Set(texts)].filter(text => text && open(memory[keyOf(text, wanted)])).slice(0, most), used = { asked: missing.length, calls: 0, texts: 0, input: 0, output: 0, dollars: 0, bad: {} };
   const queue = [];
   for (let at = 0; at < missing.length; at += batch) queue.push(missing.slice(at, at + batch));
   await Promise.all(Array.from({ length: together }, async () => {
@@ -70,10 +73,13 @@ export async function translate(texts, wanted, memory, { most = Infinity, tell =
             const why = wrong(text, said[index][tongue], tongue);
             if (why) used.bad[why] = (used.bad[why] ?? 0) + 1; else kept[tongue] = said[index][tongue].trim();
           }
-          if (Object.keys(kept).length === wanted.length) { memory[keyOf(text, wanted)] = { text, ...kept }; used.texts++; }
+          const whole = Object.keys(kept).length === wanted.length, key = keyOf(text, wanted);
+          // 쓸 만한 언어는 남기고, 틀린 언어는 다음 날 다시 묻는다. 세 번 틀리면 원문으로 둔다.
+          memory[key] = { text, ...memory[key], ...kept, missed: whole ? undefined : (memory[key]?.missed ?? 0) + 1 };
+          if (whole) used.texts++;
         }
       } catch (error) { tell(error.message); used.failed = (used.failed ?? 0) + 1; }
     }
   }));
-  return { ...used, left: [...new Set(texts)].filter(text => text && !memory[keyOf(text, wanted)]).length };
+  return { ...used, left: [...new Set(texts)].filter(text => text && open(memory[keyOf(text, wanted)])).length };
 }

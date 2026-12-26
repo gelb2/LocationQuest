@@ -32,7 +32,8 @@ export function eventOf(row) {
   if (!title || !row.strtdate || !row.end_date) return { reason: '날짜 없음' };
   if (row.end_date < row.strtdate) return { reason: '끝나는 날이 앞섬' };
   if (row.end_date - row.strtdate > 3 * year) return { reason: '기간이 세 해보다 김' };
-  const kind = row.codename?.startsWith('축제') ? 'festival' : kinds[row.codename] ?? 'performance';
+  // 서울시 분류는 스케이트장도 축제로 묶는다.
+  const kind = row.codename?.startsWith('축제') ? (/스케이트장|눈썰매장|물놀이장/u.test(row.title) ? 'event' : 'festival') : kinds[row.codename] ?? 'performance';
   if (!kindOf(title, kind)) return { reason: '방문객이 갈 행사가 아님' };
   const said = factsOf(`시간: ${row.pro_time ?? ''}`), fee = row.use_fee?.replace(/\s+/gu, ' ').trim();
   return {

@@ -100,7 +100,7 @@ const notForVisitors = /모집|채용|입찰|공고|공모|선정(?!작)|심의|
 export function kindOf(title, hint) {
   // 구립도서관의 강좌와 독서 모임은 동네 회원의 일이다. 전시와 공연은 그대로 둔다.
   if (/도서관[\])]/u.test(title) && !/전시|공연|음악회|콘서트/u.test(title)) return null;
-  if (notForVisitors.test(title.replace(/[([【][^)\]】]*[)\]】]/gu, ' '))) return null;
+  if (notForVisitors.test(title.replace(/^\s*[([【][^)\]】]*[)\]】]/u, ' '))) return null;
   return kinds.find(([, shape]) => shape.test(title))?.[0] ?? hint ?? null;
 }
 

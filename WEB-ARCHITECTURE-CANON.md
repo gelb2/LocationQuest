@@ -259,7 +259,24 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 | 내 기록, 저장된 내 정보, 미션, 휴대폰 점검, 장소 제보 | noindex. 세션이 없으면 개인 정보가 없으므로 크롤러가 noindex를 읽게 robots.txt에서 막지 않는다. | 공통 |
 | 운영 화면, API, MCP | robots.txt에서 막고 운영 화면에 noindex·nofollow | 없음 |
 
-[`/sitemap.xml`](src/app/sitemap.ts)은 첫 화면, 누구나 참가하는 코스, 사업자 정보가 있으면 처리방침과 위치 약관을 싣는다. 주소와 [`/robots.txt`](src/app/robots.ts)의 사이트맵 줄은 `LOCATIONQUEST_WEB_ORIGIN`으로 만들고, 값이 없으면 사이트맵을 비운다. 코스 목록은 방문자 조회의 30분 캐시를 함께 쓴다. 코스 그림은 [공유 그림 생성](db/places/build_share.mjs)이 코스 지도 그림과 촬영 지점 위치에서 만든다. 구조화 데이터에는 화면에 보이는 사실만 넣는다. 장소 이름은 참가하기 전 화면에 없으므로 넣지 않는다. [검사](verification/check-search-meta.mjs)
+[`/sitemap.xml`](src/app/sitemap.ts)은 첫 화면, 멈추지 않은 게임에서 누구나 참가하는 코스, 사업자 정보가 있으면 처리방침과 위치 약관을 싣는다. 주소와 [`/robots.txt`](src/app/robots.ts)의 사이트맵 줄은 `LOCATIONQUEST_WEB_ORIGIN`으로 만들고, 값이 없으면 사이트맵을 비운다. robots.txt는 [자치구 화면](#자치구-화면)의 사이트맵도 함께 적는다. 게임을 멈춘 동안 코스 화면은 noindex라 사이트맵에 싣지 않는다. 코스 목록은 방문자 조회의 30분 캐시를 함께 쓴다. 코스 그림은 [공유 그림 생성](db/places/build_share.mjs)이 코스 지도 그림과 촬영 지점 위치에서 만든다. 구조화 데이터에는 화면에 보이는 사실만 넣는다. 장소 이름은 참가하기 전 화면에 없으므로 넣지 않는다. [검사](verification/check-search-meta.mjs)
+
+## 자치구 화면
+
+서울 25개 구의 행사와 가 볼 곳을 한국어·영어·일본어·독일어로 보인다. 외국인 관광객과 포트폴리오를 보는 사람이 첫 독자다(2026-12-26 사용자 지시). 자료는 [자치구 소식 받기](SOURCE-PIPELINE-CANON.md#자치구-소식-받기)가 만든다.
+
+| 주소 | 화면 |
+| --- | --- |
+| `/en/seoul` (`ko`·`ja`·`de`도 같다) | 25개 구와 서울의 축제. 포트폴리오로 보여 줄 첫 화면이다. `/seoul`은 브라우저 언어의 이 화면으로 보낸다. |
+| `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 가 볼 곳 |
+| `/seoul-events/map.json` | 지도가 읽는 네 언어 행사 목록 |
+| `/seoul-events/sitemap.xml` | 위 화면 104장의 주소와 언어 짝 |
+
+- **미리 만든다.** 화면은 [맥에서 하루 한 번 만든 HTML](src/features/manage-sources/districts/pages.mjs)이고 R2 버킷 `locationquest-maps`의 `districts/`에 있다. [워커](cloudflare/districts.mjs)가 그대로 답하며 앱 서버와 DB를 깨우지 않는다. 한 장을 열면 워커 요청 1회와 R2 읽기 1회다.
+- **스크립트 없이 읽힌다.** 글과 링크가 모두 HTML에 있다. 스크립트는 한국 날짜로 끝난 행사를 숨기고 시작한 행사를 `지금 열림`으로 옮기며, 고른 언어를 지도에 이어 준다.
+- **검색.** 화면마다 정규 주소, 네 언어와 `x-default`(영어)의 짝, `Event` 구조화 데이터가 있다.
+- **받은 날.** 화면 아래에 행사 자료를 마지막으로 받은 날을 늘 보인다. 사흘이 넘으면 가기 전에 주최 쪽 안내를 확인하라는 줄을 더한다.
+- **모양.** [서비스 화면](design/UI-CANON.md#서비스-화면)의 색과 규칙을 쓴다. 카드 상자와 그림을 넣지 않는다.
 
 ## 구현 검사
 

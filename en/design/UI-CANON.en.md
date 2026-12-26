@@ -99,6 +99,16 @@ Following the user's instruction of 2026-12-24, the Seoul exploration map has si
 
 [Course rules](../QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses) · [Screen code](../../game-map/src/explore/courses/view.js) · [Screen check](../../verification/check-course-screens.mjs)
 
+### Seoul events on the map
+
+Following the user's instruction of 2026-12-26, the place panel of Seoul's 3D exploration has `지금 이 근처 행사` (Events near here) under the place list. It lists up to twelve events within 3 km of where the map is looking, nearest first, with name, dates, times, price and venue in the chosen language. Events that begin within a month are included; ended events are not.
+
+- **Choosing.** Pressing a row moves the map there and sets a marker. `주최 쪽 안내` (Organiser's page) appears under the chosen row and opens the original address in a new window. Choosing another place or a sightseeing course takes the marker down.
+- **Address.** `See on the 3D map` on a [district page](../WEB-ARCHITECTURE-CANON.en.md#district-pages) carries `event=<event>`, and the map chooses that event once it is open.
+- **Receiving.** The list is received once, when the map opens. All four languages are in one file, so changing the language asks for nothing. When it cannot be received, this section stays hidden and the map opens as usual. It does not appear on the 2D map, in Gwangju or in combat.
+
+[Code](../../game-map/src/explore/events/index.js) · [Test](../../game-map/src/explore-events.test.js)
+
 ## Service screens
 
 These are the screens participants see while the game is paused, following the user's decision on 2026-12-12 ([Service direction in the PRD](../PRD.en.md#service-direction)). The game board, pixel-style keys and black panels described above remain only on the paused game's screens (`LOCATIONQUEST_FULL_GAME=on`). [Screen layout](../../src/shared/ui/ServiceFrame.tsx) · [Styles](../../src/app/service.css)

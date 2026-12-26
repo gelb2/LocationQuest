@@ -259,7 +259,24 @@ Only the home page and courses open to everyone are available to search engines.
 | My Records, Saved Personal Info, Missions, Phone Check, Place Reports | noindex. These pages contain no personal information without a session, so robots.txt lets crawlers read the noindex directive. | Default |
 | Admin pages, API, MCP | Blocked in robots.txt. Admin pages also use noindex and nofollow. | None |
 
-[`/sitemap.xml`](../src/app/sitemap.ts) lists the home page and courses open to everyone. If business operator information is available, it also lists the privacy policy and the terms for location services. `LOCATIONQUEST_WEB_ORIGIN` supplies the base URL for sitemap entries and the Sitemap line in [`/robots.txt`](../src/app/robots.ts). If the variable is unset, the sitemap is empty. The course list shares the 30-minute cache used by visitor lookups. The [share image generator](../db/places/build_share.mjs) creates course images from the course maps and photo locations. Structured data includes only facts visible on the page. It omits place names because the page does not show them before a player joins. [Verification script](../verification/check-search-meta.mjs)
+[`/sitemap.xml`](../src/app/sitemap.ts) lists the home page and, while the game is not paused, courses open to everyone. robots.txt also names the sitemap of the [district pages](#district-pages). While the game is paused, course pages are noindex and stay out of the sitemap. If business operator information is available, it also lists the privacy policy and the terms for location services. `LOCATIONQUEST_WEB_ORIGIN` supplies the base URL for sitemap entries and the Sitemap line in [`/robots.txt`](../src/app/robots.ts). If the variable is unset, the sitemap is empty. The course list shares the 30-minute cache used by visitor lookups. The [share image generator](../db/places/build_share.mjs) creates course images from the course maps and photo locations. Structured data includes only facts visible on the page. It omits place names because the page does not show them before a player joins. [Verification script](../verification/check-search-meta.mjs)
+
+## District pages
+
+Events and places to visit in Seoul's 25 districts are shown in Korean, English, Japanese and German. The first readers are visitors from abroad and people viewing the portfolio (user instruction, 2026-12-26). The data comes from [Collecting district news](SOURCE-PIPELINE-CANON.en.md#collecting-district-news).
+
+| Address | Page |
+| --- | --- |
+| `/en/seoul` (also `ko`, `ja`, `de`) | The 25 districts and Seoul's festivals. This is the first page to show as a portfolio. `/seoul` leads to it in the browser's language. |
+| `/en/seoul/jongno` | One district: events on now, events coming up, places to visit |
+| `/seoul-events/map.json` | The event list in four languages that the map reads |
+| `/seoul-events/sitemap.xml` | The addresses of the 104 pages above with their language pairs |
+
+- **Made in advance.** Pages are [HTML made once a day on the Mac](../src/features/manage-sources/districts/pages.mjs), kept under `districts/` in the R2 bucket `locationquest-maps`. The [worker](../cloudflare/districts.mjs) answers with them as they are, without waking the app server or the DB. Opening a page takes one worker request and one R2 read.
+- **Readable without scripts.** All text and links are in the HTML. The script hides events that have ended by the Korean date, moves events that have begun to `On now`, and carries the chosen language to the map.
+- **Search.** Every page has its canonical address, its pairs in four languages and `x-default` (English), and `Event` structured data.
+- **Date received.** The bottom of a page always shows the day event data was last received. After more than three days a line asks readers to check the organiser's page before going.
+- **Look.** Pages use the colours and rules of the [service screens](design/UI-CANON.en.md#service-screens). They have no card boxes or pictures.
 
 ## Implementation checks
 

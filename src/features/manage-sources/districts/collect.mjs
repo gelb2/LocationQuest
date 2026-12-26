@@ -62,7 +62,7 @@ export async function readSource(source, page, before = {}, day = today()) {
   return { checked: day, fresh: day, rows: kept, dropped, listed: rows.length, asked };
 }
 
-async function collect(file, only) {
+export async function collect(file, only = []) {
   const old = JSON.parse(await readFile(file, 'utf8').catch(() => '{}')), sources = { ...old.sources }, readers = new Map();
   const jobs = Map.groupBy(config.districts.filter(({ id }) => !only.length || only.includes(id)).flatMap(gu => gu.sources), source => new URL(source.list).origin);
   const queue = [...jobs];
@@ -79,7 +79,9 @@ async function collect(file, only) {
   }));
   const text = JSON.stringify({ sources: Object.fromEntries(Object.entries(sources).sort()) }, null, 1);
   await writeFile(file + '.part', text); await rename(file + '.part', file);
-  console.log('요청', [...readers.values()].reduce((sum, visit) => sum + visit.count, 0));
+  const asked = [...readers.values()].reduce((sum, visit) => sum + visit.count, 0);
+  console.log('요청', asked);
+  return { sources, asked };
 }
 
 if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) await collect(process.argv[2], process.argv.slice(3));
