@@ -28,8 +28,14 @@ const spareKeys = [];
 const ranked = new Set(['Building trims', 'Shop trims']);
 const chunk = 1500;
 
+/** 색의 네 번째 칸에 넓힐 쪽이 적힌 삼각형(난간 갓돌과 처마 테두리)은 모든 단계에 남긴다. 멀어지면 셰이더가 한 화소로 넓혀 그리는 것이라(thin-parts.js) 폭으로 거르면 지붕 테두리가 통째로 사라진다. */
+function keepLedges({ array }, from, to, kept) {
+  const full = array instanceof Uint8Array ? 254 : THREE.DataUtils.toHalfFloat(254 / 255);
+  for (let i = from; i < to; i += 3) if (array[i * 4 + 3] < full) kept[i / 3] = steps - 1;
+}
+
 /** 색인이 없는 장식의 삼각형마다 몇 단계까지 남는지 적는다. 앞 삼각형과 꼭짓점을 나누지 않는 자리에서 끊어 한 번에 1,500개쯤 본다. */
-function* rankSteps(at, count, kept) {
+function* rankSteps({ position: { array: at }, color }, count, kept) {
   const corners = Uint32Array.from({ length: Math.min(count, chunk * 6) }, (_, i) => i);
   /** 삼각형 `i` 가 바로 앞 둘과 꼭짓점을 나누는지. */
   const joins = i => {
@@ -40,11 +46,11 @@ function* rankSteps(at, count, kept) {
     let to = Math.min(count, from + chunk * 3);
     while (to < count && to - from < chunk * 6 && joins(to)) to += 3;
     rankTriangles(at.subarray(from * 3, to * 3), 0, to - from, corners, 0, to - from, kept.subarray(from / 3, to / 3));
+    if (color?.itemSize === 4) keepLedges(color, from, to, kept);
     from = to;
     yield;
   }
 }
-
 
 /** 나눈 메시에 원래 메시의 설정을 옮긴다. 그리는 순서가 빠지면 뒤와 섞는 가는 선이 먼저 그려지고, 돌려주는 함수가 빠지면 빌린 간판이 남는다. */
 function inherit(parts, { name, castShadow, receiveShadow, renderOrder, layers, userData: { release } }) {
@@ -128,7 +134,7 @@ export function* squareSteps(mesh, packed) {
   }
   if (packed) {
     let kept;
-    if (!index && ranked.has(mesh.name)) yield* rankSteps(at, count, kept = new Uint8Array(count / 3));
+    if (!index && ranked.has(mesh.name)) yield* rankSteps(geometry.attributes, count, kept = new Uint8Array(count / 3));
     return inherit([packSquares(mesh, [...squares.values()], count, kept)], mesh);
   }
   const parts = [];
