@@ -285,6 +285,7 @@ TAB이나 터치 화면의 명령 단추를 짚고 방향 입력 없이 떼면 �
 - `mask`, `will-change`, `backdrop-filter`를 쓰지 않는다. 로그와 말풍선의 옅어지는 가장자리는 배경 그러데이션으로 그린다.
 - 판을 여닫은 것은 `body`와 `#battle-hud`의 표지(`data-panels`, `data-clock-open`, `data-commanding`, `data-paused`, `data-archive`, `data-debrief`)로 알린다. 말풍선과 무전이 바뀔 때 화면 전체의 스타일을 다시 계산하게 하는 `:has()` 규칙을 두지 않는다.
 - 손가락 화면에서는 감춘 탄약 칸에 값을 적지 않는다.
+- 휴대폰 로그는 세로 다섯 줄, 가로 네 줄까지만 그린다. 그 위로 밀려난 줄은 `display: none`이다. 지난 기록은 열람 기록이 따로 보관한다.
 
 [지키는 시험](../game-map/src/game-surface.test.js)
 

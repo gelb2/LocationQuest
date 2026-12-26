@@ -320,6 +320,13 @@ const fadeVertex = 'uniform bool treeTankLOD;\n' + fadeIn;
 const fadeInAt = `treeFadeIn = treeTankLOD ? 0. : smoothstep(${reach - band}., ${reach}., distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, cameraPosition.xz));`;
 const fadeOut = 'if (treeFadeIn > 0. && treeFadeIn > handDither()) discard;';
 
+/** 앞에서부터 `n`개만 올린다. 부르는 쪽은 그 `n`개를 모두 다시 적은 뒤라, 아직 올리지 않은 앞선 구간은 지워도 된다. */
+function sendFront(attribute, n) {
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, n * attribute.itemSize);
+  attribute.needsUpdate = true;
+}
+
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant (the kind) and tint. */
 export function makeTrees(group, renderer, rowsOfTrees, kit) {
   const own = !kit;
@@ -425,6 +432,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         // The far picture and the modelled tree both copy this matrix. The rows stay in order.
         placing.fill(0, index * 16, index * 16 + 16);
         placing[index * 16 + 13] = -1e5;
+        far.instanceMatrix.addUpdateRange(index * 16, 16);
         changed = true;
         if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)).multiplyScalar(slopeLight(row.slope)));
         else felled.push({ ...row, color: crown(row).clone().multiplyScalar(slopeLight(row.slope)) });
@@ -493,6 +501,7 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
       }
       counts.fill(0);
       fading = false;
+      let handed = false;
       if (battle) states ??= rowsOfTrees.map(() => ({ near: false, fade: 0 }));
       camera.getWorldDirection(ahead);
       // A tree right before the eye would hide the place it looks at.
@@ -505,7 +514,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         const distance = Math.hypot(row.x - x, row.z - z), state = battle && states[index];
         const blend = battle ? stepLod(state, distance, reach, time) : 0;
         if (battle) {
-          distantDither.array[index] = -1 - blend;
+          const share = Math.fround(-1 - blend);
+          if (distantDither.array[index] !== share) { distantDither.array[index] = share; handed = true; }
           fading ||= blend !== Number(state.near);
           if (blend <= 0) return;
         } else if (distance >= reach + 8 || inSight(row)) return;
@@ -522,16 +532,19 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
         slope[slot + 1] = slopes.array[index * 2 + 1];
         counts[row.variant]++;
       });
-      if (battle) distantDither.needsUpdate = true;
+      if (handed) distantDither.needsUpdate = true;
       pools.forEach((pool, kind) => pool.forEach(mesh => {
-        mesh.geometry.attributes.lodDither.needsUpdate = true;
-        if (mesh.geometry.attributes.treeSlope) mesh.geometry.attributes.treeSlope.needsUpdate = true;
         const count = counts[kind], capacity = mesh.instanceMatrix.count;
         slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
         mesh.count = slots[kind];
         for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
         mesh.visible = mesh.count > 0;
-        mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+        if (!mesh.visible) return;
+        const { lodDither, treeSlope } = mesh.geometry.attributes;
+        sendFront(mesh.instanceMatrix, mesh.count);
+        sendFront(mesh.instanceColor, mesh.count);
+        sendFront(lodDither, mesh.count);
+        if (treeSlope) sendFront(treeSlope, mesh.count);
       }));
     },
   };

@@ -48,3 +48,13 @@ test('손가락 화면에서는 감춘 탄약 칸에 적지 않는다', () => {
   const hud = readFileSync(new URL('game-map/src/battle/hud.js', root), 'utf8');
   assert.match(hud, /if \(document\.body\.dataset\.input === 'touch'\) return pad\(barrels, late\.podMissileGauge\);/);
 });
+
+test('휴대폰 로그는 보이는 줄만 그린다', () => {
+  const page = plain(new URL('game-map/src/battle/battle.css', root).pathname);
+  // 줄 높이와 로그 높이로 센 줄 수가 숨기기 시작하는 줄과 같아야 한다.
+  const heights = [...page.matchAll(/--battle-log-height: (\d+)px;/g)].map(match => Number(match[1])).filter(height => height < 100);
+  const lines = [...page.matchAll(/\[data-device=phone\] #battle-log \{ line-height: (\d+)px; \}/g)].map(match => Number(match[1]));
+  const hidden = [...page.matchAll(/\[data-device=phone\] #battle-log > div > div:nth-last-child\(n\+(\d+)\) \{ display: none; \}/g)].map(match => Number(match[1]));
+  assert.deepEqual(heights, [85, 56]);
+  assert.deepEqual(hidden, heights.map((height, i) => height / lines[i] + 1));
+});
