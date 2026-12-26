@@ -200,11 +200,15 @@ export function hall(m, spec) {
   const wallAt = gabled ? L : ridge - (roof.lap ?? .7), from = gabled ? Math.max(0, 1 - W / wide) : hipEnd, slices = fine ? 6 : 2, paneOf = x => m.finish(roof.gable?.kind ?? 'wood', (x < 0 && roof.gable?.left) || (roof.gable?.color ?? '#6d3a2a'), .2, .3), depth = t => wide * (1 - t);
   if (hipEnd < 1) for (const x of [-1, 1]) {
     const pane = paneOf(x), f = face(x * wallAt, 0, x, 0), g = face(x * (gabled ? long - .12 : ridge - .06), 0, x, 0), y = t => level(gabled ? wallAt / long : 1, t) - .12;
-    for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(k => from + (1 - from) * k / slices); if (!i && (!gabled || roof.gable?.open)) m.sheet(f, [[-depth(a), y(a) - .9, 0], [depth(a), y(a) - .9, 0], [depth(a), y(a), 0], [-depth(a), y(a), 0]], pane, [0, 0, 1]); m.sheet(f, b === 1 ? [[-depth(a), y(a), 0], [depth(a), y(a), 0], [0, y(1), 0]] : [[-depth(a), y(a), 0], [depth(a), y(a), 0], [depth(b), y(b), 0], [-depth(b), y(b), 0]], pane, [0, 0, 1]); }
+    for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(k => from + (1 - from) * k / slices); if (!i && (!gabled || roof.gable?.open)) m.sheet(f, [[-depth(a), y(a) - .9, 0], [depth(a), y(a) - .9, 0], [depth(a), y(a), 0], [-depth(a), y(a), 0]], pane, [0, 0, 1]); m.sheet(f, i === slices - 1 ? [[-depth(a), y(a), 0], [depth(a), y(a), 0], [0, y(1), 0]] : [[-depth(a), y(a), 0], [depth(a), y(a), 0], [depth(b), y(b), 0], [-depth(b), y(b), 0]], pane, [0, 0, 1]); }
     if (roof.gable?.emblem && fine) roof.gable.emblem(at, m, f, y(from) + (top - y(from)) * (roof.gable.at ?? .42), roof.gable.r ?? 1);
     const start = gabled ? 0 : hipEnd;
-    for (const k of [-1, 1]) for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(j => start + (1 - start) * j / slices), p = (t, dy) => m.on(g, k * depth(t), level(1, t) + dy, 0); quad(p(a, -.55), p(b, -.55), p(b, -.05), p(a, -.05), c.board, paint); if (!gabled) quad(p(a, -.55), p(b, -.55), m.on(f, k * depth(b), level(1, b) - .4, 0), m.on(f, k * depth(a), level(1, a) - .4, 0), c.eave); else if (roof.gable?.open) quad(p(a, -.3), p(b, -.3), m.on(f, k * depth(b), y(b), 0), m.on(f, k * depth(a), y(a), 0), c.eave); }
-    if (gabled && fine && !roof.gable?.open) { const planks = Math.round(W * 2 / .45); for (let i = 0; i < planks; i++) { const u = -W + (i + .5) * 2 * W / planks; box(g, u - .19, u + .19, under - .5, level(1, 1 - Math.abs(u) / wide) - .3, -.05, 0, c.board, 'f', paint); } }
+    for (const k of [-1, 1]) for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(j => start + (1 - start) * j / slices), p = (t, dy) => m.on(g, k * depth(t), level(1, t) + dy, 0); quad(p(a, -.55), p(b, -.55), p(b, -.05), p(a, -.05), roof.gable?.barge ?? c.board, paint); if (!gabled) quad(p(a, -.55), p(b, -.55), m.on(f, k * depth(b), level(1, b) - .4, 0), m.on(f, k * depth(a), level(1, a) - .4, 0), c.eave); else if (roof.gable?.open) quad(p(a, -.3), p(b, -.3), m.on(f, k * depth(b), y(b), 0), m.on(f, k * depth(a), y(a), 0), c.eave); }
+    if (gabled && fine && !roof.gable?.open) {
+      // 풍판. gable.skirt = { hang 처마 밑으로 내려오는 길이, spread 옆으로 더 넓힌 길이, color }를 적으면 널 사이가 뜨지 않게 겹쳐 댄다.
+      const { skirt } = roof.gable ?? {}, w = W + (skirt?.spread ?? 0), planks = Math.round(w * 2 / (skirt ? .32 : .45)), half = skirt ? w / planks + .01 : .19;
+      for (let i = 0; i < planks; i++) { const u = -w + (i + .5) * 2 * w / planks; box(g, u - half, u + half, under - (skirt?.hang ?? .5), level(1, 1 - Math.abs(u) / wide) - .3, -.05, skirt && i % 2 ? .05 : 0, skirt?.color ?? c.board, skirt && i % 2 ? 'flr' : 'f', paint); }
+    }
   }
 
   // ── 추녀와 활주
@@ -215,9 +219,9 @@ export function hall(m, spec) {
     if (roof.prop) { const { r = .12, stone = 0 } = roof.prop, k = Math.min(.8, (Math.min(...outs) - .45) / roof.out), at = [a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k]; if (stone) lathe(at, floor, floor + stone, r * 1.35, r * 1.1, c.stone ?? '#b9b5aa', fine ? 8 : 4); lathe(at, floor + stone, a[1] + (b[1] - a[1]) * k - .15, r, r * .85, c.post, fine ? 8 : 3); }
   }
 
-  // ── 현판: 사진에서 읽은 글자만 spec.sign.text에 적는다. down이면 위에서 아래로 쓴다. 현판이 여럿이면 signs에 자리(u)와 함께 적는다.
+  // ── 현판: 사진에서 읽은 글자만 spec.sign.text에 적는다. down이면 위에서 아래로 쓴다. 현판이 여럿이면 signs에 자리(u)와 벽(at: 0 앞, 1 오른쪽, 2 뒤, 3 왼쪽)을 함께 적는다.
   for (const sign of spec.signs ?? (spec.sign ? [spec.sign] : [])) {
-    const f = { ...walls[0][0], ox: walls[0][0].ox + (sign.u ?? 0) }, y = sign.y ?? head + tie * .4, w = sign.w ?? .5, sw = sign.width / 2, sh = sign.height / 2, lean = sign.lean ?? 0, on = (u, h, d) => m.on(f, u, y + h, w + d + h * lean), slate = (a, b, p, q, d, hue) => quad(on(a, p, d), on(b, p, d), on(b, q, d), on(a, q, d), hue, paint), e = sign.edge ?? .1;
+    const g = walls[sign.at ?? 0][0], f = { ...g, ox: g.ox + (sign.u ?? 0) * g.nz, oz: g.oz - (sign.u ?? 0) * g.nx }, y = sign.y ?? head + tie * .4, w = sign.w ?? .5, sw = sign.width / 2, sh = sign.height / 2, lean = sign.lean ?? 0, on = (u, h, d) => m.on(f, u, y + h, w + d + h * lean), slate = (a, b, p, q, d, hue) => quad(on(a, p, d), on(b, p, d), on(b, q, d), on(a, q, d), hue, paint), e = sign.edge ?? .1;
     slate(-sw - e, sw + e, -sh - e, sh + e, 0, sign.frame ?? '#8a3a2c'); slate(-sw, sw, -sh, sh, .02, sign.board ?? '#17191b');
     if (fine) { for (const h of [-sh - e, sh + e]) quad(on(-sw - e, h, -.1), on(sw + e, h, -.1), on(sw + e, h, 0), on(-sw - e, h, 0), sign.frame ?? '#8a3a2c', paint); for (const u of [-sw - e, sw + e]) quad(on(u, -sh - e, -.1), on(u, -sh - e, 0), on(u, sh + e, 0), on(u, sh + e, -.1), sign.frame ?? '#8a3a2c', paint); }
     if (fine && sign.text) { const size = sign.size ?? sign.height * .72, pitch = sign.pitch ?? .14, n = [...sign.text].length, tilted = { parts: m.parts, place: q => m.place(q), on: (...q) => m.on(...q), leaf: (g, points, hue, finish) => m.leaf(g, points.map(([a, b, d]) => [a, b, d + (b - y) * lean]), hue, finish) }, look = { thick: sign.thick ?? .13, gap: pitch, finish: { rough: .5, metal: .1, glow: 0 }, strokes: plaque }, span = n * size * (1 + pitch) - size * pitch; if (sign.down) [...sign.text].forEach((char, i) => letters(tilted, f, char, -size / 2, y + span / 2 - size - i * size * (1 + pitch), w + .035, size, sign.ink ?? '#e8c25a', look)); else letters(tilted, f, sign.text, -span / 2, y - size / 2, w + .035, size, sign.ink ?? '#e8c25a', look); }
@@ -262,7 +266,7 @@ export function bay(m, { quad, box }, f, u0, u1, floor, head, kind, c) {
 }
 
 /** 살창 한 짝의 살. cross 빗살, flower 꽃살, grid 정자살, 그 밖은 띠살. */
-function lattice({ quad, box }, m, f, u0, u1, y0, y1, w, type, wood, c) {
+export function lattice({ quad, box }, m, f, u0, u1, y0, y1, w, type, wood, c) {
   const W = u1 - u0, H = y1 - y0, t = .022;
   if (type === 'cross' || type === 'flower') {
     const gap = type === 'flower' ? .3 : .24;

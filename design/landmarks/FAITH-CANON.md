@@ -316,3 +316,23 @@
 사진 없는 면: 극락전 뒤쪽과 왼쪽 바깥(하늘 사진의 지붕 모양만 따랐다), 지장전 뒤와 왼쪽, 설법전 뒤와 양 끝. 지장전 오른쪽의 바깥 계단, 현수막, 일주문의 주련 글은 넣지 않았다. 극락전 벽 앞의 석탑과 석등, 범종각은 지도에 윤곽이 없어 짓지 않았고 적묵당, 진영각, 길상선원, 청향당은 공용 모형을 그대로 둔다
 
 사진과 읽을거리: [극락전 앞마당, 지장전, 일주문 뒤쪽, 설법전](https://mediahub.seoul.go.kr/archives/2005035), [극락전 정면](https://mediahub.seoul.go.kr/archives/1504197), [일주문 정면](https://mediahub.seoul.go.kr/archives/1502139), [건물 이름과 지은 해, 지장전 오른쪽](https://www.gilsangsa.or.kr/content/page15), [극락전 2009년 모습](https://commons.wikimedia.org/wiki/File:길상사(吉祥寺,_Gilsangsa_Temple)_091122_13.jpg)
+
+## 봉은사
+
+[봉은사](../../game-map/src/world-real/factory/models/sights/bongeunsa-halls.js)는 삼성동 수도산 자락의 절이다. 대웅전, 법왕루, 선불당, 지장전, 영각, 미륵전, 판전, 종루, 연회다원을 전각마다 따로 재어 지었다. 연회다원은 예전에 종루로 쓰던 누각이고, 지금의 종루는 그 앞에 새로 세운 나무 정자다. 전용 모형이 이어진 전각은 [서울 명소 모형](../../game-map/src/world-real/seoul-landmarks.js)이 그리던 봉은사 전각을 대신한다. 진여문과 미륵대불은 [삼성·코엑스 구역](SAMSEONG-LANDMARKS-CANON.md)의 모형 그대로다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 대웅전 | 정면 다섯 칸(3.4·3.5·4.6·3.5·3.4m), 측면 네 칸(3.3m씩). 창방 밑 3.8m, 평방 위 4.8m, 처마 가운데 6.3m, 추녀 끝 7.7m, 용마루 가운데 12m. 짙은 갈색 빗살문과 유리문, 푸른 띠 문틀, 문 위 그림 세 칸. 동쪽 옆면은 앞 두 칸이 문, 뒤 두 칸이 세 단 벽화다 | 회색 기와, 청록 단청, 연보라 테두리의 벽화 | 위키미디어 공용 사진 셋 |
+| 대웅전 계단 | 마당에서 너비 전체의 일곱 단, 그 위 가운데 9.5m의 다섯 단. 가운데 계단은 비탈돌 둘로 셋으로 나뉘고 북 모양 소맷돌로 끝난다 | 밝은 회색 화강석 | 같은 사진 |
+| 법왕루 | 일곱 칸(4.2m씩), 네 짝 꽃살창과 교창, 창 아래 통풍판. 가운데 세 칸은 문짝을 젖혀 두었다. 아래층은 흰 돌기둥 사이 바깥 두 칸씩 회색 벽돌, 가운데 세 칸은 지나는 길. 옆면은 분홍 회벽 위에 그림 | 붉은 기둥, 녹색 문틀, 붉은 서까래 마구리, 회색 벽돌 | 위키미디어 공용 사진, 내 손안에 서울 사진(2025년) |
+| 선불당 | 기둥 2.5m, 쪽마루 .2m. 안쪽 벽은 검은 기둥과 흰 벽 사이의 두 짝 띠살문. 작은 합각은 너비 4.1m, 꼭대기 5.6m | 붉은 기둥, 흰 벽, 청록 단청 | 위키미디어 공용 사진 셋, 하늘 사진 |
+| 지장전 | 빗살문(세 짝, 가운데 칸 다섯 짝)과 꽃판, 옆면은 뒤 두 칸에 큰 그림, 앞 칸에 문. 활주는 기둥에서 1.9m 밖 | 청록 문, 붉은 활주 | 위키미디어 공용 사진 |
+| 영각과 판전 | 영각은 네 짝 정자살문, 판전은 세 짝과 네 짝 띠살문에 연꽃판. 풍판은 처마 밑으로 .75m와 .95m 내려온다. 판전 옆면은 붉은 두 짝 문과 노란 판 | 붉은 풍판, 청록 문 | 내 손안에 서울 사진(2023년), 위키미디어 공용 사진 |
+| 미륵전 | 앞줄 돌기둥 2.2m, 넓은 돌계단 7.4m와 연꽃 봉오리 기둥. 세 짝과 네 짝 정자살문, 흰 바탕에 푸른 무늬판 | 청록 문, 흰 돌 | 내 손안에 서울 사진(2023년) |
+| 종루 | 기둥 2.3m, 난간 1m. 왼쪽 가운데 칸으로 다섯 단을 오른다. 오른쪽 칸에 법고, 가운데에 범종과 당목 | 나무, 청동 | 내 손안에 서울 사진(2023년, 2025년) |
+| 연회다원 | 날개 한 칸 3.4m, 몸채 세 칸 10.3m. 아래층 돌기둥 2.5m, 난간 1m에 연꽃 구멍. 날개 용마루 끝 7.7m, 몸채 가운데 6.7m | 청록 단청, 붉은 난간, 유리창 | 위키미디어 공용 사진 둘 |
+
+사진 없는 면: 대웅전 서쪽(합각의 상징을 비웠다)과 뒷면의 동쪽 끝을 뺀 나머지, 법왕루 동쪽, 선불당 동쪽과 북쪽 벽, 지장전 뒤와 동쪽, 영각 뒤와 서쪽, 미륵전 뒤와 동쪽, 판전 뒤와 서쪽, 종루 뒤, 연회다원 뒤와 동쪽. 주련 글, 현수막, 연등, 석탑과 석등, 종루의 나무 경사로는 넣지 않았다. 연회다원 정면에 걸렸던 옛 鐘樓 현판이 지금도 있는지는 확인하지 못해 비워 두었다. 북극보전, 영산전, 심검당, 운하당은 바깥 모습을 잴 사진이 없어 지금 모형을 그대로 둔다
+
+사진과 읽을거리: [대웅전 정면](https://commons.wikimedia.org/wiki/File:Bongeunsa_1.jpg), [대웅전 동쪽](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Bongeunsa-01.jpg), [대웅전 동쪽 벽화](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Bongeunsa-14.jpg), [법왕루 남쪽](https://commons.wikimedia.org/wiki/File:Southern_Side_of_the_Beopwangru_at_Bongeunsa.jpg), [법왕루 마당 쪽 현판](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Beopwangru_at_Bongeunsa.jpg), [법왕루 서쪽 벽](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Bongeunsa-18.jpg), [선불당 서쪽](https://commons.wikimedia.org/wiki/File:20170930_홍정희_봉은사선불당_02.jpg), [선불당 남서쪽](https://commons.wikimedia.org/wiki/File:20160930_홍정희_봉은사선불당_03.jpg), [선불당 작은 합각](https://commons.wikimedia.org/wiki/File:Detail_on_the_Seonbuldang_at_Bongeunsa.jpg), [지장전](https://commons.wikimedia.org/wiki/File:The_Jijangjeon_at_Bongeunsa.jpg), [판전 남동쪽](https://commons.wikimedia.org/wiki/File:Bongeunsa_-_Seoul,_Korea.jpg), [판전 해설](https://encykorea.aks.ac.kr/Article/E0023988), [연회다원 정면](https://commons.wikimedia.org/wiki/File:Bongeun_Temple,_Seoul.jpg), [연회다원 남서쪽](https://commons.wikimedia.org/wiki/File:Bongeun_Temple,_Seoul.2.jpg), [종루](https://commons.wikimedia.org/wiki/File:Bongeunsa_Seoul_9.jpg), [영각, 미륵전, 판전, 종루(2023년)](https://mediahub.seoul.go.kr/archives/2007324), [법왕루 마당 쪽, 종루, 연회다원(2025년)](https://mediahub.seoul.go.kr/archives/2015919)
