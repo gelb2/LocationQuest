@@ -27,3 +27,33 @@ The [type rules](../../../game-map/tools/factory/landmarks/instances.mjs) choose
 All 4,935 shared models in service were compared against these rules. The 92 to change are in the [correction list](../../../game-map/tools/factory/models/links/faith.json) with building number, current type, new type, reason and source: 61 religious buildings, temples and shrines, and 31 other buildings whose name or use had been misread. The [test](../../../game-map/src/factory-faith.test.js) applies this list to the models in service and looks for any building standing in the wrong faith.
 
 Seven palace halls (Geunjeongjeon and Geunjeongmun at Gyeongbokgung; Injeongjeon, Yeongyeongdang and Buyongjeong at Changdeokgung; Myeongjeongmun at Changgyeonggung; Heunghwamun at Gyeonghuigung) are not in the list, because the shared hall would cover the corridor courtyards with one roof. Dedicated palace models handle them.
+
+## Temple hall members
+
+A hall is built [member by member](../../../game-map/src/world-real/factory/models/sights/temple-hall.js): platform and steps, plinths and columns, tie beams, brackets, outer purlin, rafters and flying rafters, tiled roof and ridges, gable, doors, name board. Bay widths, column height, bracket steps, roof shape (hip-and-gable, gable, hip), the start of the gable, corner lift, doors and colours are given per hall. Carved door leaves, mural panels, gable emblems and ridge dragons come from the [carved members](../../../game-map/src/world-real/factory/models/sights/temple-carved.js), stone haetae from the [stone beasts](../../../game-map/src/world-real/factory/models/sights/stone-beast.js).
+
+- Lattice bars, carvings and rafter ends exist only in the near model. The far model keeps wall and door colours and the eave and ridge heights with fewer faces.
+- Murals and carvings carry over colour and mass only. A picture that cannot be read in a photo is not invented.
+
+## Name boards and letters
+
+Board letters are drawn as [strokes](../../../game-map/src/world-real/factory/models/sights/plaque.js) in the order read from the photo. A board written right to left keeps that order. Letters that could not be read are left out and only the board stands.
+
+## Jogyesa Daeungjeon
+
+The [One Pillar Gate](../../../game-map/src/world-real/factory/models/sights/jogyesa.js) on Ujeongguk-ro faces east and Daeungjeon faces south. Daeungjeon is seven bays wide and four deep, with five outer bracket steps and a hip-and-gable roof.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Platform | 36 x 24.6m, 1.6m high, steps on all four sides. The front center is closed, with a narrow stair on each side | Granite | Front and east photos, Seoul Shinmun |
+| Front bays | 3.97, 3.97, 4.87, 4.87, 4.87, 3.97, 3.97m | Pairs of carved doors (plum, pine and cranes, peony, bamboo), three carved panels above each | Front photo, door photo |
+| Side bays | Four of 4.32m: door, flower-panel door, then two bays of flower windows over murals | Green leaves, mural panels | East photo |
+| Columns | 6.4m high on square 1.2m stone plinths, a verse board on each front column | Dark red paint | Front and east photos |
+| Roof | Eaves 40.4 x 27.3m, corner tips at 12.2m, ridge ends at 19.6m | Grey tile, dragon heads on the ridge ends | Aerial photo, cameras solved from two photos |
+| Gable | Red vertical boards with a gold ring and three dots 2.8m across (Three Jewels wheel) |  | East and southeast photos |
+| Name board | 大雄殿 written right to left, leaning forward | Black board, gold letters, patterned red frame | Name board photo |
+| One Pillar Gate | Three bays, 15.8m, gable roof 19.4 x 11.4m, board 大韓佛敎總本山曹溪寺 | Red columns on tall stone plinths | Two gate photos, aerial photo |
+
+Faces without a photo: the west side and back of Daeungjeon (the west follows the east, and the back carries mural panels as the newspaper describes) and the back of the gate
+
+Photos and reading: [Seoul Shinmun 2006-05-01](https://m.seoul.co.kr/news/plan/2006/05/01/20060501018001), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0076933), [Southeast photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%285%29_%2841087136622%29.jpg), [East photo](https://commons.wikimedia.org/wiki/File:Jogyesa_Temple_%281509839597%29.jpg), [Front photo](https://commons.wikimedia.org/wiki/File:Asia_Trade_Mission_%2815257719664%29.jpg), [Door photo](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Jogyesa_Main_Hall_doors.jpg), [Name board photo](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Jogyesa_Main_Temple.jpg), [Gate photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Temple.JPG), [Gate front photo](https://commons.wikimedia.org/wiki/File:Jogye-sa_Buddhist_temple,_Seoul_%282%29_%2841087164662%29.jpg)
