@@ -14,7 +14,8 @@ const built = 2000
 test('배포하는 정적 파일은 15,000개 안이다', () => {
   const cities = JSON.parse(readFileSync(join(root, 'map-store.json'), 'utf8')).cities
   const map = filesOf(join(root, 'game-map/public'))
-  const other = map.filter(path => !path.startsWith('cities/')).length + filesOf(join(root, 'public')).length + filesOf(join(root, 'game-mode/public')).length
+  // public 의 game-map 과 game-mode 는 빌드가 만든 것이다. 원본으로 이미 센다.
+  const other = map.filter(path => !path.startsWith('cities/')).length + filesOf(join(root, 'public')).filter(path => !/^game-(?:map|mode)\//u.test(path)).length + filesOf(join(root, 'game-mode/public')).length
   let store = 0
   for (const city of cities) {
     const folder = join(root, 'game-map/public/cities', city), tiles = Object.keys(JSON.parse(readFileSync(join(folder, 'tiles/index.json'), 'utf8')).tiles)
