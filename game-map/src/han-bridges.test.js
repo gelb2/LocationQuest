@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { index, sceneOf } from '../tools/battle-starts.mjs';
+import { deckLine } from '../tools/deck-line.mjs';
+import { deckLines } from './battle/deck-line.js';
+import { areaIndex } from './mapped/area-index.js';
 import { along, measure } from './mapped/bridge-axis.js';
 import { besideDeck, bigDeck, bridgeRails, deckRails, drivingLines, openRails } from './mapped/bridge-details.js';
 import { withBridges } from './mapped/bridge-grade.js';
@@ -12,7 +15,7 @@ import { containsPoint } from './mapped/polygon-coverage.js';
 import { tileOf } from './mapped/tile-index.js';
 import { supportSteps } from './world-real/bridge-supports.js';
 import { assembleBridges, longestFace } from './world-real/bridges.js';
-import { hanBridge } from './world-real/han-bridges.js';
+import { besideTower, carriageway, hanBridge } from './world-real/han-bridges.js';
 
 const read = name => JSON.parse(readFileSync(new URL(name, import.meta.url)));
 const settled = read('./world-real/bridges.json'), roads = read('./world-real/deck-roads.json'), han = new Set(read('./battle/han.json'));
@@ -132,6 +135,29 @@ test('월드컵대교의 교각은 측량한 자리에 서고, 주경간 225m에
   for (const { at } of piers) for (const point of at) assert.ok(containsPoint(deck, point));
   const outside = [-600, ...stations.filter(s => s > 332 || s < -334), 950];
   for (let i = 1; i < outside.length; i++) if (!(outside[i - 1] < 0 && outside[i] > 0)) assert.ok(outside[i] - outside[i - 1] < 90, `${outside[i - 1]} ~ ${outside[i]}`);
+});
+
+test('전차와 적은 월드컵대교의 주탑과 케이블을 피해 한쪽 차도로 지난다', () => {
+  // 주탑과 케이블은 가운데 선에서 1.7m 안에 있고 전차의 폭은 9m다.
+  const clear = line => {
+    let least = Infinity;
+    for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
+      const point = [0, 1].map(axis => line[i - 1][axis] + (line[i][axis] - line[i - 1][axis]) * k / 40), [s, off] = place(point);
+      if (s < -110 || s > 210) continue;
+      assert.ok(containsPoint(deck, point), point.join());
+      least = Math.min(least, Math.abs(off));
+    }
+    return least;
+  };
+  const middle = deckLine(deck), line = besideTower(key, middle);
+  assert.ok(clear(middle) < .1, '상판의 가운데 선은 주탑을 뚫는다');
+  assert.ok(clear(line) > 7, String(clear(line)));
+  assert.deepEqual(besideTower(key, middle.toReversed()), line.toReversed());
+  assert.deepEqual([line[0], line.at(-1)], [middle[0], middle.at(-1)], '두 끝은 그대로 이어진다');
+  assert.equal(besideTower('bridges/1:0', middle), middle);
+  const wet = areaIndex(data.surface.water), decks = areaIndex(data.mobility.bridges), blocked = (x, z) => wet(x, z) && !decks(x, z);
+  const [chase] = deckLines([{ ...deck, lane: carriageway(key) }], [], blocked);
+  assert.ok(clear(chase.centerlines[0]) > 7, String(clear(chase.centerlines[0])));
 });
 
 test('월드컵대교 조각의 다리 그림은 고치기 전보다 많은 묶음을 쓰지 않는다', () => {

@@ -2,12 +2,34 @@
 // 측량한 한강 다리의 주탑, 케이블, 중앙분리대, 교각 자리. 자료는 han-bridges.json 이고 길이는 m 다.
 // `from`은 조각 안의 원점, `way`는 다리의 길이 방향이다. 자리는 원점에서 길이 방향으로 잰 값과 오른쪽으로 잰 값으로 적는다.
 import records from './han-bridges.json' with { type: 'json' };
-import { along, measure } from '../mapped/bridge-axis.js';
+import { along, lineValue, measure } from '../mapped/bridge-axis.js';
 
 const longest = 60;
 
 export const hanBridge = id => records[id];
 export const hanBridges = Object.values(records);
+
+const stride = 24;
+
+/**
+ * 주탑이 가운데에 선 다리에서 전차와 적이 지나는 선. 상판의 가운데 선은 주탑과 케이블을 뚫으므로, 중앙분리대가 있는 구간은 한쪽 차도의 가운데로 간다.
+ * 조각 가운데를 원점으로 적은 점들이고, 목록에 없는 다리는 빈 값이다. 처음 24m는 상판 가운데에서 차도로 건너오는 자리로 비워 둔다.
+ */
+export function carriageway(id) {
+  const record = records[id];
+  if (!record) return undefined;
+  const at = along(record), from = record.median[0][0] + stride, to = record.median.at(-1)[0], count = Math.ceil((to - from) / stride);
+  return Array.from({ length: count + 1 }, (_, i) => { const s = from + (to - from) * i / count; return at(s, lineValue(record.roads.ahead.find(({ line }) => s <= line.at(-1)[0]).line, s)); });
+}
+
+/** 상판의 가운데 선에서 주탑 둘레의 구간을 차도의 선으로 바꾼다. */
+export function besideTower(id, line) {
+  const way = carriageway(id);
+  if (!way) return line;
+  const place = measure(records[id]), first = records[id].median[0][0], last = records[id].median.at(-1)[0], turned = place(line[0])[0] > place(line.at(-1))[0];
+  const rows = turned ? line.toReversed() : line, made = [...rows.filter(point => place(point)[0] < first), ...way, ...rows.filter(point => place(point)[0] > last)];
+  return turned ? made.reverse() : made;
+}
 
 /** 난간 한 토막의 안쪽에 보도를 두는지. 본선의 바깥 난간에만 있고, 상행과 하행이 갈라진 틈과 연결로에는 없다. */
 export function onFootway(record, start, end) {
