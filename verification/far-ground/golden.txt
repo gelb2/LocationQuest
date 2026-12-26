@@ -1,7 +1,7 @@
 기본 틀 | false 3600 8709.084096406785 false 압축 비움 true 열쇠 mesh,flight,reach,ridgeReach,update,light,dispose
 기본 그림 0 | Far ground 보임 true 층 2 거르기 false 도형 e2c1956d5704 열쇠 far-ground 재질 e9c75c8ebd38 셰이더 ac07efd3bb85 f76d2b99d8fd 값 91c80d49b8cb 나눔 false
 기본 그림 1 | Far buildings 보임 true 층 2 거르기 false 도형 4ec4a47db7be 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 ac1e013e88e2 2039e491a839 값 00df3e6ec5f2 나눔 true
-기본 그림 2 | Far ridges 보임 false 층 2 거르기 false 도형 2033b58ec215 열쇠 far-ridge 재질 e9c75c8ebd38 셰이더 aebf24db78d7 245bf313969f 값 00df3e6ec5f2 나눔 true
+기본 그림 2 | Far ridges 보임 false 층 2 거르기 false 도형 2033b58ec215 열쇠 far-ridge 재질 e9c75c8ebd38 셰이더 ed38dddccca7 245bf313969f 값 00df3e6ec5f2 나눔 true
 기본 그림 3 | Far ground edge 보임 false 층 2 거르기 false 도형 7382b888eecf 열쇠 far-ground 재질 e9c75c8ebd38 셰이더 ac07efd3bb85 f76d2b99d8fd 값 91c80d49b8cb 나눔 false
 기본 불빛 | 보임 01100 자리 [[0,0,0],[0,0,0],[0,0,0],[0,0,0]] 값 44724d3ad5ea 상자 0/4096 4ec4a47db7be 가장자리 7382b888eecf
 기본 숨김 | 보임 00000 자리 [[0,0,0],[0,0,0],[0,0,0],[0,0,0]] 값 44724d3ad5ea 상자 0/4096 4ec4a47db7be 가장자리 7382b888eecf
@@ -24,7 +24,7 @@
 창문과 한강 틀 | false 3600 8709.084096406785 false 압축 비움 false 열쇠 mesh,flight,reach,ridgeReach,update,light,dispose
 창문과 한강 그림 0 | Far ground 보임 true 층 2 거르기 false 도형 e2c1956d5704 열쇠 far-ground-han 재질 7d7e393e6ed8 셰이더 ac07efd3bb85 7c0111078bc1 값 c0846a60cb29 나눔 false
 창문과 한강 그림 1 | Far buildings 보임 true 층 2 거르기 false 도형 4ec4a47db7be 열쇠 far-boxes-windows 재질 5b5e3c97eeb9 셰이더 f565b0cf0558 48f9514fc1f4 값 c054198a52c7 나눔 true
-창문과 한강 그림 2 | Far ridges 보임 false 층 2 거르기 false 도형 2033b58ec215 열쇠 far-ridge-han 재질 7d7e393e6ed8 셰이더 aebf24db78d7 a08bffc268de 값 c054198a52c7 나눔 true
+창문과 한강 그림 2 | Far ridges 보임 false 층 2 거르기 false 도형 2033b58ec215 열쇠 far-ridge-han 재질 7d7e393e6ed8 셰이더 ed38dddccca7 a08bffc268de 값 c054198a52c7 나눔 true
 창문과 한강 그림 3 | Far ground edge 보임 false 층 2 거르기 false 도형 7382b888eecf 열쇠 far-ground-han 재질 7d7e393e6ed8 셰이더 ac07efd3bb85 7c0111078bc1 값 c0846a60cb29 나눔 false
 창문과 한강 불빛 | 보임 01100 자리 [[0,0,0],[0,0,0],[0,0,0],[0,0,0]] 값 5a2056617a83 상자 0/4096 4ec4a47db7be 가장자리 7382b888eecf
 창문과 한강 숨김 | 보임 00000 자리 [[0,0,0],[0,0,0],[0,0,0],[0,0,0]] 값 5a2056617a83 상자 0/4096 4ec4a47db7be 가장자리 7382b888eecf
@@ -47,7 +47,7 @@
 비행 틀 | true 3600 8709.084096406785 false 압축 비움 false 열쇠 mesh,flight,reach,ridgeReach,update,light,dispose
 비행 그림 0 | Far ground 보임 true 층 2 거르기 false 도형 e2c1956d5704 열쇠 far-ground-han 재질 271088445c57 셰이더 ac07efd3bb85 7c0111078bc1 값 c0846a60cb29 나눔 false
 비행 그림 1 | Far buildings 보임 true 층 2 거르기 false 도형 4ec4a47db7be 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 ac1e013e88e2 2039e491a839 값 c054198a52c7 나눔 true
-비행 그림 2 | Far ridges 보임 false 층 2 거르기 false 도형 2033b58ec215 열쇠 far-ridge-han 재질 271088445c57 셰이더 aebf24db78d7 a08bffc268de 값 c054198a52c7 나눔 true
+비행 그림 2 | Far ridges 보임 false 층 2 거르기 false 도형 2033b58ec215 열쇠 far-ridge-han 재질 271088445c57 셰이더 ed38dddccca7 a08bffc268de 값 c054198a52c7 나눔 true
 비행 그림 3 | Far ground edge 보임 false 층 2 거르기 false 도형 7382b888eecf 열쇠 far-ground-han 재질 271088445c57 셰이더 ac07efd3bb85 7c0111078bc1 값 c0846a60cb29 나눔 false
 비행 그림 4 | Flight terrain 보임 true 층 2 거르기 false 도형 4e6185422af1 열쇠 far-ground-han 재질 271088445c57 셰이더 ac07efd3bb85 7c0111078bc1 값 c0846a60cb29 나눔 false
 비행 불빛 | 보임 011001 자리 [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]] 값 5a2056617a83 상자 0/4096 4ec4a47db7be 가장자리 7382b888eecf
