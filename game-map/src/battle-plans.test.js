@@ -8,14 +8,14 @@ const read = name => readFile(new URL(`./${name}.js`, import.meta.url), 'utf8');
 const piece = (source, from, to) => { const start = source.indexOf(from); assert.ok(start >= 0, from); return source.slice(start, source.indexOf(to, start)); };
 
 /** 조각 여덟 장(960m)이 있는 지도에서 진짜 평면도 칸(tile-fine.js)을 돌린다. */
-function plans() {
+function plans(answer = async () => ({})) {
   const ids = [-1, 0, 1, 2].flatMap(a => [0, 1].map(b => `${a}_${b}`)), drawn = [], plan = () => ({ texture: {}, paved: {}, plan: {}, planTexel: {} });
   const tiles = new Map(ids.map(id => [id, { id, planned: true, state: 'built', arriving: false, controller: new AbortController(), slot: { near: plan(), textures: plan() } }]));
   const away = (id, x, z) => { const [a, b] = id.split('_').map(n => n * 960); return Math.hypot(Math.max(0, Math.abs(x - a) - 480), Math.max(0, Math.abs(z - b) - 480)); };
   const fines = finePlans({
     anisotropy: 1, size: 960, texels: 1024, inView: () => false, letGo() {}, stopped: () => false, signal: undefined,
     near: (x, z, reach) => ids.map(id => ({ id, away: away(id, x, z) })).filter(each => each.away <= reach).sort((a, b) => a.away - b.away).map(({ id }) => tiles.get(id)),
-    draw: async tile => { drawn.push(tile.id); return {}; }, send: (tile, textures, use) => use(),
+    draw: tile => { drawn.push(tile.id); return answer(tile); }, send: (tile, textures, use) => use(),
   });
   return {
     prepareBattlePlans: (camera, target, schedule, progress, from) => fines.prepare(camera, target, schedule, () => {}, progress, from), drawn, tiles,
@@ -48,6 +48,22 @@ test('조각 가운데에서는 한 장만 올리고, 다른 출발지를 고르
   assert.deepEqual(fine(), ['0_0']);
   await prepareBattlePlans(at(1920, 0), undefined, schedule);
   assert.deepEqual([fine(), drawn], [['2_0'], ['0_0', '2_0']]);
+});
+
+test('고운 평면도는 두 장까지 겹쳐 준비하고, 실패하면 맡은 장을 마친 뒤에 알린다', async () => {
+  const wait = () => new Promise(setImmediate), tank = { x: 420, z: 420 };
+  for (const broken of [false, true]) {
+    const answers = [], { prepareBattlePlans, drawn } = plans(tile => new Promise((resolve, reject) => answers.push(broken && tile.id === '0_0' ? () => reject(new Error('그리지 못함')) : () => resolve({}))));
+    let ended;
+    const done = prepareBattlePlans(at(9000, 0), undefined, schedule, undefined, tank).then(() => { ended = '끝'; }, error => { ended = error.message; });
+    await wait();
+    assert.equal(drawn.length, 2, '첫 장을 그리는 동안 둘째 장도 맡긴다');
+    answers[0](); await wait();
+    assert.deepEqual([drawn.length, ended], [broken ? 2 : 3, undefined]);
+    for (let i = 1; i < answers.length; i++) { answers[i](); await wait(); }
+    await done;
+    assert.deepEqual([drawn.length, ended], broken ? [2, '그리지 못함'] : [4, '끝']);
+  }
 });
 
 test('평면도를 그리지 못하면 준비가 끝난 것으로 넘기지 않는다', async () => {
