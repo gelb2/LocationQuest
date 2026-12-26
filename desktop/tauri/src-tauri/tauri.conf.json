@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "LocationQuest",
+  "version": "0.1.0",
+  "identifier": "com.gelb2.locationquest",
+  "build": { "frontendDist": "../shell" },
+  "app": {
+    "windows": [
+      { "label": "main", "title": "LocationQuest", "url": "game-map/home.html", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 540, "create": false }
+    ],
+    "security": { "capabilities": [] }
+  },
+  "bundle": {
+    "active": true,
+    "category": "Game",
+    "icon": ["icons/32x32.png", "icons/icon.icns", "icons/icon.ico"],
+    "resources": { "../../../.local-data/tauri/web/": "web/" },
+    "macOS": { "minimumSystemVersion": "14.0", "signingIdentity": "-" },
+    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } }
+  }
+}

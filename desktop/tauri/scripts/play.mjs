@@ -1,0 +1,107 @@
+// 검사 대본을 타우리 앱, 창 없는 WebKit, 창 없는 Chrome 가운데 하나에서 한 번 돌리고 결과를 적는다.
+// node scripts/play.mjs <app|webkit|chrome> <대본 이름> <결과 폴더> [--cheat] [--size=1600x900] [--seconds=285]
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
+import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
+import { sample } from './watch.mjs';
+
+const [engine, script, folder, ...options] = process.argv.slice(2), value = name => options.find(each => each.startsWith('--' + name + '='))?.split('=')[1];
+if (!['app', 'webkit', 'chrome'].includes(engine) || !/^[a-z]+$/.test(script ?? '') || !folder) throw new Error('play.mjs <app|webkit|chrome> <대본> <폴더>');
+const root = fileURLToPath(new URL('../../../', import.meta.url)), work = join(root, '.local-data/tauri'), cheat = options.includes('--cheat');
+const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(Number), limit = Math.min(290, Number(value('seconds') ?? 285)) * 1000;
+const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
+const text = ['common', script].map(name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8')).join('\n');
+const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' : script === 'explore' ? 'game-map/home.html?measure=1' : 'game-map/home.html?debug&seed=2';
+
+const events = [], samples = [], marks = {}, began = Date.now();
+let pid, mine, timer, busy = false, finished, close = async () => {};
+const done = new Promise(ready => { finished = ready; });
+async function measure(full, label) {
+  if (!pid) return;
+  try { const taken = await sample(pid, { full, mine }); if (label) marks[label] = taken; samples.push(taken); } catch (error) { events.push({ event: 'unmeasured', message: String(error).slice(0, 200) }); }
+}
+let queue = Promise.resolve();
+function heard(line) {
+  let event; try { event = JSON.parse(line); } catch { return; }
+  events.push({ ...event, seconds: +((Date.now() - began) / 1000).toFixed(2) });
+  if (event.event === 'started') pid = event.pid;
+  if (!['open'].includes(event.event)) console.log(engine, ((Date.now() - began) / 1000).toFixed(1), JSON.stringify(event).slice(0, 260));
+  if (/^(minute-start|minute-end|battle|aged)$/.test(event.event)) queue = queue.then(() => measure(true, event.event));
+  if (event.event === 'done') finished();
+}
+const stopped = setTimeout(() => { events.push({ event: 'failed', message: '제한 시간' }); finished(); }, limit);
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.once(signal, () => { events.push({ event: 'failed', message: signal }); finished(); });
+
+const save = join(out, 'script.js'); writeFileSync(save, text);
+if (engine === 'app') {
+  const app = join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
+  if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
+  rmSync(log, { force: true }); writeFileSync(log, '');
+  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size, LQ_APP_OUT: out };
+  // open 으로 켜야 WebKit 도우미의 주인이 이 앱으로 적힌다.
+  const open = spawn('open', ['-n', '-W', '--stdout', log, '--stderr', join(out, 'stderr.txt'), ...Object.entries(env).flatMap(([key, text]) => ['--env', key + '=' + text]), app], { stdio: 'inherit' });
+  let ended = false; const gone = new Promise(ready => open.once('exit', () => { ended = true; ready(); }));
+  void gone.then(() => { if (!events.some(({ event }) => event === 'done')) { events.push({ event: 'failed', message: '앱이 먼저 꺼졌다' }); finished(); } });
+  let read = 0;
+  const follow = setInterval(() => { const lines = readFileSync(log, 'utf8').split('\n').slice(0, -1); for (; read < lines.length; read++) heard(lines[read]); }, 100);
+  close = async () => { clearInterval(follow); if (!ended && pid) process.kill(pid, 'SIGTERM'); await Promise.race([gone, new Promise(ready => setTimeout(ready, 5000))]); };
+} else {
+  const web = join(work, cheat ? 'web-validation' : 'web');
+  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
+  let page;
+  const server = createServer(async (request, response) => {
+    const { pathname } = new URL(request.url, 'http://a'), parts = []; for await (const part of request) parts.push(part);
+    const body = Buffer.concat(parts), end = (status, head = {}, bytes) => response.writeHead(status, head).end(bytes);
+    try {
+      if (pathname === '/__probe') { heard(body.toString()); return end(204); }
+      if (pathname.startsWith('/__probe/picture/')) { writeFileSync(join(out, pathname.split('/').at(-1).replace(/[^\w-]/g, '') + '.png'), body); return end(204); }
+      if (pathname.startsWith('/__probe/snapshot/')) { writeFileSync(join(out, pathname.split('/').at(-1).replace(/[^\w-]/g, '') + '-window.jpg'), engine === 'webkit' ? await nativeFrame(page) : await page.screenshot({ type: 'jpeg', quality: 90 })); return end(204); }
+      if (request.method === 'POST') return end(204);
+      const name = answers[pathname] ?? (pathname.startsWith('/api/me/') ? 'api/visitor.json' : decodeURIComponent(pathname).slice(1)), file = resolve(web, name);
+      if (!file.startsWith(web + '/') || !existsSync(file)) { heard(JSON.stringify({ event: 'missing', status: 404, path: pathname })); return end(404); }
+      const bytes = readFileSync(file), head = { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };
+      const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '');
+      if (!range) return end(200, head, bytes);
+      const from = +range[1], to = Math.min(range[2] ? +range[2] : Infinity, bytes.length - 1);
+      return end(206, { ...head, 'Content-Range': `bytes ${from}-${to}/${bytes.length}` }, bytes.subarray(from, to + 1));
+    } catch (error) { events.push({ event: 'unserved', path: pathname, message: String(error).slice(0, 200) }); end(500); }
+  });
+  await new Promise(ready => server.listen(0, '127.0.0.1', ready));
+  const { webkit } = await import('playwright-core'), ps = () => new Set(spawnSync('ps', ['-axo', 'pid='], { encoding: 'utf8' }).stdout.trim().split('\n').map(Number)), before = ps();
+  const place = webkit.executablePath().replace(/\/[^/]+$/, '/');
+  const browser = engine === 'webkit' ? await webkit.launch({ headless: true }) : await launchGameChrome({ audible: false, report: {}, args: ['--autoplay-policy=no-user-gesture-required'] });
+  pid = process.pid; // 브라우저는 이 과정의 자식이다. 아래에서 이 과정 자신은 뺀다.
+  mine = row => engine === 'webkit' && !before.has(row.pid) && row.name.startsWith(place);
+  close = async () => { await browser.close(); server.close(); };
+  page = await (await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'ko-KR', serviceWorkers: 'block' })).newPage();
+  page.on('crash', () => { events.push({ event: 'failed', message: '탭이 죽음' }); finished(); });
+  await page.addInitScript({ content: text });
+  heard(JSON.stringify({ event: 'started', pid }));
+  await page.goto(`http://127.0.0.1:${server.address().port}/${first}`, { waitUntil: 'commit' });
+}
+timer = setInterval(async () => { if (busy) return; busy = true; await measure(false); busy = false; }, 2000);
+await done;
+clearInterval(timer); clearTimeout(stopped); await queue; await close();
+
+const mb = bytes => bytes == null ? null : Math.round(bytes / 1048576), own = ({ rows }) => rows.filter(row => !(engine !== 'app' && (row.pid === process.pid || /\/(node|ps|python3|ioreg|sysctl)$|^\(|Python$/.test(row.name))));
+const memory = taken => { const sum = {}; for (const row of own(taken)) sum[row.role] = (sum[row.role] ?? 0) + (row.footprintBytes ?? 0); return { ...Object.fromEntries(Object.entries(sum).map(([role, bytes]) => [role, mb(bytes)])), all: mb(Object.values(sum).reduce((a, b) => a + b, 0)) }; };
+const when = name => events.find(({ event }) => event === name)?.seconds, start = when('started');
+const result = { engine, script, size, started: start, opened: { ready: when('ready'), plan: when('plan'), battle: when('battle') }, marks: Object.fromEntries(Object.entries(marks).map(([name, taken]) => [name, memory(taken)])) };
+const battleAt = events.find(({ event }) => event === 'battle')?.at ?? Infinity, series = samples.map(taken => ({ s: +((taken.at - began) / 1000).toFixed(1), before: taken.at <= battleAt, ...memory(taken) }));
+const most = rows => rows.reduce((top, row) => row.all > (top?.all ?? 0) ? row : top, undefined);
+result.loadingPeak = most(series.filter(row => row.before)); result.peak = most(series); result.last = series.at(-1);
+if (marks['minute-start'] && marks['minute-end']) {
+  const from = marks['minute-start'], to = marks['minute-end'], wide = (to.at - from.at) / 1000, use = {};
+  for (const row of own(to)) { const old = own(from).find(({ pid }) => pid === row.pid); const of = use[row.role] ??= { cpu: 0, gpu: 0 }; of.cpu += row.cpuSeconds - (old?.cpuSeconds ?? 0); of.gpu += (row.gpuSeconds ?? 0) - (old?.gpuSeconds ?? 0); }
+  result.minute = { seconds: +wide.toFixed(1), cpuPercent: Object.fromEntries(Object.entries(use).map(([role, { cpu }]) => [role, +(cpu / wide * 100).toFixed(1)])), gpuPercent: Object.fromEntries(Object.entries(use).map(([role, { gpu }]) => [role, +(gpu / wide * 100).toFixed(1)])) };
+}
+const failed = events.filter(({ event }) => event === 'failed'), missing = [...new Set(events.filter(({ event }) => event === 'missing').map(({ path }) => path))], ended = events.find(({ event }) => event === 'done');
+Object.assign(result, { missing, errors: ended?.errors ?? [], lost: ended?.lost, failed: failed.map(({ message }) => message), events, series });
+writeFileSync(join(out, (value('name') ?? 'result') + '.json'), JSON.stringify(result, null, 1));
+const { events: _e, series: _s, ...short } = result; console.log(JSON.stringify(short, null, 1));
+process.exit(failed.length || !ended ? 1 : 0);

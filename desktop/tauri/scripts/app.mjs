@@ -1,0 +1,65 @@
+// 명령 하나로 웹 빌드 → 앱에 넣기 → 앱 만들기 → 검사를 잇는다.
+// node scripts/app.mjs [cheat|measure] [--built] [--windows]
+//   cheat     무기를 모두 열 수 있는 치트 검증판. 이름과 저장이 정식 앱과 다르다.
+//   measure   정식 웹 파일에 검사 대본만 받는 측정판.
+//   --built   웹 빌드를 다시 하지 않고 있는 것을 쓴다.
+//   --windows 윈도 설치 파일. 이 맥에서는 LQ_WINDOWS_TOOLS 가 가리키는 폴더의 cargo-xwin 과 LLVM 을 쓴다.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defaultsText } from '../../../scripts/argos-copy-defaults.mjs';
+import { editsOf } from '../../../src/shared/buildings/publish.mjs';
+import { outputs, tainted } from '../../../verification/cheat/cheat-free.mjs';
+import { answers, chosen, differences, place, walk } from './files.mjs';
+
+const root = fileURLToPath(new URL('../../../', import.meta.url)), own = fileURLToPath(new URL('../', import.meta.url));
+const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
+const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows'].includes(arg));
+if (unknown.length) throw new Error('모르는 인수 ' + unknown.join(' '));
+const work = join(root, '.local-data/tauri'), web = join(work, cheat ? 'web-validation' : 'web'), target = join(work, 'target');
+
+function step(name, command, rest, options = {}) {
+  console.log('▸ ' + name);
+  const began = Date.now(), { status, error } = spawnSync(command, rest, { cwd: root, stdio: 'inherit', ...options });
+  if (error) throw error;
+  if (status) { console.error(name + ' 실패'); process.exit(status); }
+  console.log(`  ${((Date.now() - began) / 1000).toFixed(1)}초`);
+}
+const npm = name => step(name, 'npm', ['run', '-s', name], { shell: process.platform === 'win32' });
+
+if (!args.includes('--built')) for (const name of cheat ? ['build:cheat'] : ['build:map', 'build:game-mode']) npm(name);
+if (!cheat) npm('check:launch-files');
+
+console.log('▸ 앱에 넣을 파일');
+const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') });
+place(files, texts, web);
+const marked = tainted(outputs(web));
+if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));
+if (cheat && !marked.length) throw new Error('치트 빌드가 아닙니다.');
+const commit = execFileSync('git', ['rev-parse', '--short=9', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+console.log(`  ${commit} 파일 ${files.size + texts.size}개`);
+
+const cli = join(own, 'node_modules/@tauri-apps/cli/tauri.js'), tools = process.env.LQ_WINDOWS_TOOLS, cross = windows && process.platform !== 'win32';
+if (cross && !tools) throw new Error('LQ_WINDOWS_TOOLS 에 윈도 빌드 도구 폴더를 적어야 합니다.');
+const env = { ...process.env, CARGO_TARGET_DIR: target, ...cross && { RUSTUP_HOME: join(tools, 'rustup'), CARGO_HOME: join(tools, 'cargo'), XWIN_CACHE_DIR: join(tools, 'xwin'), NSIS_PATH: join(tools, 'tools/bin'),
+  PATH: [join(tools, 'tools/bin'), join(tools, 'tools/llvm/23.1.7_1/bin'), process.env.PATH].join(':') } };
+step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
+  ...measure ? ['--config', JSON.stringify({ productName: 'LocationQuest Measure', bundle: { resources: { '../../../.local-data/tauri/web/': 'web/', '../../../.local-data/tauri/web-validation/': null } } })] : [],
+  ...cross ? ['--runner', 'cargo-xwin', '--target', 'x86_64-pc-windows-msvc', '--no-sign', '--config', '{"bundle":{"useLocalToolsDir":true}}'] : [], '--', '--locked', '-j', '4'], { cwd: own, env });
+
+const name = cheat ? 'LocationQuest Validation' : measure ? 'LocationQuest Measure' : 'LocationQuest';
+const size = path => walk(path).reduce((sum, [, file]) => sum + statSync(file).size, 0), mb = bytes => (bytes / 1e6).toFixed(1) + 'MB';
+if (windows) {
+  const folder = join(target, cross ? 'x86_64-pc-windows-msvc' : '', 'release/bundle/nsis'), made = readdirSync(folder).filter(file => file.startsWith(name + '_') && file.endsWith('.exe'));
+  for (const file of made) console.log('설치 파일', join(folder, file), mb(statSync(join(folder, file)).size));
+  if (!made.length) throw new Error('설치 파일이 없습니다.');
+} else {
+  const app = join(target, 'release/bundle/macos', name + '.app'), program = join(app, 'Contents/MacOS/locationquest-desktop');
+  const { wrong, count, bytes } = differences(files, texts, join(app, 'Contents/Resources/web'));
+  if (wrong.length) throw new Error('앱의 웹 파일이 빌드와 다릅니다.\n' + wrong.slice(0, 20).join('\n'));
+  if (!existsSync(program)) throw new Error('실행 파일이 없습니다.');
+  if (!cheat && !measure && readFileSync(program).includes('/__probe')) throw new Error('정식 앱에 검사 코드가 있습니다.');
+  step('서명 확인', 'codesign', ['--verify', '--deep', '--strict', app]);
+  console.log(`앱 ${app}\n커밋 ${commit}, 웹 파일 ${count}개 ${mb(bytes)}가 빌드와 같음, 앱 전체 ${mb(size(app))}`);
+}

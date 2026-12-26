@@ -1,0 +1,5 @@
+{
+  "productName": "LocationQuest Validation",
+  "identifier": "com.gelb2.locationquest.validation",
+  "bundle": { "resources": { "../../../.local-data/tauri/web/": null, "../../../.local-data/tauri/web-validation/": "web/" } }
+}

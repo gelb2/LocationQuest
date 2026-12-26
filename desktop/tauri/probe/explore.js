@@ -1,0 +1,43 @@
+// 첫 화면에서 탐색으로 들어가 동네 단추로 다섯 곳을 옮긴다. verification/check-explore-move.mjs 의 조건과 같다.
+__probe.run(async probe => {
+  const { tell, until, wait } = probe, places = [['places', '홍대'], ['places', '남산'], ['places', '잠실'], ['places', '강남역·신논현'], ['districts', '노원구']], bad = [];
+  (await until('탐색 단추', () => document.querySelector('#boot:not([data-loading]) [data-entry=explore]'), 90)).click();
+  await until('탐색 화면', () => !document.body.hasAttribute('data-boot') && window.__view && window.__scene, 60);
+  await tell('explore');
+  await wait(2000);
+  const look = () => {
+    const view = window.__view(), [x, , z] = view.target;
+    let hidden = 0, boxes = 0;
+    window.__scene.traverse(object => {
+      const { held } = object.userData;
+      if (held?.size && !(held.size === 1 && held.has('far'))) hidden++;
+      if (object.name !== 'Far buildings' || !object.visible) return;
+      const at = object.geometry.attributes.farBox.array;
+      for (let i = 0; i < object.geometry.instanceCount; i++) if (Math.hypot(at[i * 4] - x, at[i * 4 + 1] - z) < 700) boxes++;
+    });
+    return { name: document.querySelector('.place-name').textContent, target: [Math.round(x), Math.round(z)], tiles: view.tiles, built: view.built, hidden, boxes };
+  };
+  const shown = target => Boolean(target?.getClientRects().length);
+  let last = look().target;
+  for (const [i, [view, title]] of places.entries()) {
+    for (let tap = 0; tap < 4 && !shown(document.querySelector('.region-views')); tap++) { document.querySelector('.place-name').click(); await wait(500); }
+    document.querySelector(`.region-views [data-view=${view}]`).click();
+    const find = () => [...document.querySelectorAll('.region-list [role=option]')].find(row => row.textContent.includes(title));
+    await wait(300);
+    if (!shown(find())) { document.querySelector('.region-list .pick-now')?.click(); await wait(300); }
+    (await until(title + ' 줄', find, 10)).click();
+    const from = Date.now(), close = document.querySelector('.place-close');
+    if (shown(close)) close.click();
+    let seen, ready;
+    do {
+      await wait(500);
+      seen = look();
+      ready = Math.hypot(seen.target[0] - last[0], seen.target[1] - last[1]) > 700 && seen.name === title && seen.built > 0 && seen.built === seen.tiles && !seen.hidden && !seen.boxes;
+    } while (!ready && Date.now() - from < 20000);
+    last = seen.target;
+    await tell('place', { title, ready, seconds: +((Date.now() - from) / 1000).toFixed(1), ...seen });
+    await probe.ask('snapshot/explore-' + i);
+    if (!ready) bad.push(title);
+  }
+  if (bad.length) throw new Error('다 서지 않은 동네 ' + bad.join(', '));
+});
