@@ -730,8 +730,6 @@ def approaches(group, joining, used):
             if not found:
                 continue
             _, points, nodes, w = max(found, key=lambda f: f[0])
-            if w["id"] in INVENTED["approach"]:  # 옹벽도 표고점도 없는 진입로는 땅의 길로 둔다. 곧은 다른 길로 옮겨 놓지 않는다.
-                continue
             p, ids, long = [points[0]], [nodes[0]], 0.
             for q, n in zip(points[1:], nodes[1:]):
                 step = math.dist(p[-1], q)
@@ -928,7 +926,7 @@ def make(tiles, wanted):
         heights = Heights(group, pairs, tiles, water, official, roads_at)
         return heights, heights.solve(*heights.known(spots, registers, names))
 
-    ramped = set()
+    ramped, flattened = set(), []  # flattened: 놓지 않는 진입로. 뒤 단계가 그 자리를 새 다리로 채우지 않게 자리만 남긴다.
     joining = collections.defaultdict(list)
     for w in ways:
         if w["kind"] in DRIVE:
@@ -945,9 +943,18 @@ def make(tiles, wanted):
                 for ramp in more:
                     roads_at[ramp.way["nodes"][-1]].add("road")
                 longer, high = solve(group + more)
-                if (high - longer.ground).max() >= LOWEST:
-                    group, heights, h = group + more, longer, high
+                adopted = (high - longer.ground).max() >= LOWEST
+                if adopted:
                     ramped |= {int(ramp.way["id"].removeprefix("ramp/")) for ramp in more}
+                # 빌린 진입로가 모두 옹벽도 표고점도 없고 상판의 높이가 layer 기준값뿐이면, 들어 올린 근거가 없는 묶음이다. 땅 높이로 둔다.
+                # 진입로나 상판에 하나라도 자료가 있으면 묶음을 그대로 둔다.
+                if adopted and all(int(r.way["id"].removeprefix("ramp/")) in INVENTED["approach"] for r in more) and all(l.height_from == "layer 기준값" for l in group):
+                    for ramp, row in zip(more, longer.at[len(group):]):
+                        ramp.h = high[row]
+                    flattened += more
+                    adopted = False
+                if adopted:
+                    group, heights, h = group + more, longer, high
                 else:
                     heights, h = solve(group)
             clear = h - heights.ground
@@ -981,7 +988,7 @@ def make(tiles, wanted):
             columns += [(line, *row) for row in found]
 
     # 2. 국토지리정보원 면만 있는 다리: 물을 건너면 면의 긴 축을 따라 세운다.
-    stood = Shapes([(q, l) for l in built for q in l.quads() if q.is_valid])
+    stood = Shapes([(q, l) for l in [*built, *flattened] for q in l.quads() if q.is_valid])
     rails = Shapes([(LineString(w["p"]).buffer(6), w) for w in ways if w["kind"] in RAIL])
     foot_ways = Shapes([(LineString(w["p"]).buffer(2.5), w) for w in ways if w["bridge"] and w["kind"] in FOOT])
     in_tiles = {i.get("sourceId") for _, i in drawn_rows}
@@ -1071,7 +1078,7 @@ def make(tiles, wanted):
             note("수치지도 도로면", line.line, f"{row}-{k}", None, line.length, "세움")
 
     # 3. OSM 보행 다리: 물을 건너면 세우고, 찻길 위면 육교로 세운다.
-    stood = Shapes([(q, l) for l in built for q in l.quads() if q.is_valid])
+    stood = Shapes([(q, l) for l in [*built, *flattened] for q in l.quads() if q.is_valid])
     for w in ways:
         if not w["bridge"] or w["kind"] not in FOOT or w.get("state"):
             continue
