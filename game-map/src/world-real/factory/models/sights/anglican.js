@@ -125,7 +125,16 @@ export function anglicanCathedral(lib, options) {
 
   /** 남쪽 문 위의 십자고상: 나무 십자가와 흰 그리스도상, 작은 나무 지붕. */
   function crucifix(f) {
-    const wood = '#3b2a20', skin = '#d9d4c8', b = (u, y, w, h, t, c, d = .1) => m.bar(f, u, y, w, [h, t, d], c, matte), u = .1;
-    b(u, 5.1, .16, .14, 2.3, wood); b(u, 5.55, .16, 1.15, .14, wood); b(u, 5.1, .26, .16, .85, skin, .12); b(u, 5.68, .27, .16, .2, skin, .14); for (const s of S) { m.sheet(f, [[u, 6.55, .75], [u, 6.55, 0], [u + s * .95, 6.05, 0], [u + s * .95, 6.05, .75]], slate, [s, 1, 0]); m.leaf(f, [[u, 6.55, .75], [u + s * .95, 6.05, .75], [u + s * .95, 5.95, .75], [u, 6.4, .75]], wood, matte); b(u + s * .3, 5.52, .26, .5, .09, skin, .08); }
+    const wood = '#3b2a20', skin = '#d9d4c8', b = (u, y, w, h, t, c, d = .1) => m.bar(f, u, y, w, [h, t, d], c, matte), u = -.08;
+b(u, 4.88, .12, .15, 1.86, wood); b(u, 5.28, .12, 1.05, .15, wood);
+    // 흰 그리스도상: 머리, 몸통, 두 다리, 위로 벌린 두 팔.
+    b(u, 5.28, .24, .13, .15, skin, .12); b(u, 5.04, .23, .19, .3, skin, .1); b(u, 4.7, .23, .13, .42, skin, .1);
+    for (const s of S) m.leaf(f, [[u + s * .07, 5.16, .25], [u + s * .4, 5.31, .22], [u + s * .4, 5.36, .22], [u + s * .07, 5.24, .25]], skin, matte);
+    // 십자고상 바로 위의 작은 맞배지붕: 양쪽 경사의 윗면과 밑면, 앞 마구리, 처마 끝.
+    const [top, eave, t, out, half] = [6.2, 5.66, .16, .55, .9], dark = m.finish('wood', '#33291f', .2, .3), sheet = (pts, finish, n) => m.sheet(f, pts, finish, n, { eaves: null });
+    for (const s of S) {
+      const q = (y, w) => [u, y, w], e = (y, w) => [u + s * half, y, w];
+      sheet([q(top, out), q(top, 0), e(eave, 0), e(eave, out)], slate, [s * .6, 1, 0]); sheet([q(top - t, out), q(top - t, 0), e(eave - t, 0), e(eave - t, out)], dark, [-s * .6, -1, 0]); sheet([q(top, out), e(eave, out), e(eave - t, out), q(top - t, out)], dark, [0, 0, 1]); sheet([e(eave, 0), e(eave, out), e(eave - t, out), e(eave - t, 0)], dark, [s, 0, 0]);
+    }
   }
 }

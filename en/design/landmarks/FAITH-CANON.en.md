@@ -120,7 +120,7 @@ The main hall of [Yoido Full Gospel Church](../../../game-map/src/world-real/fac
 | Slots beside the tower | Twelve white slabs stacked every 1.78m (8.0 to 28.8m) | White concrete | Night photo, photos from across the river |
 | Staircase | 18m wide, rising 7.4m, with two rails | Grey stone | Forecourt photo, aerial photo |
 | Tower lettering | 여의도 순복음 교회, 18.3m wide. The middle three letters are 2.4m tall and the others about 1.5m. The English line below them is left out because its spelling could not be read | White raised letters | Night photo |
-| Forecourt cross tower | 51.5m in front of the tower. 10.4m wide outside, bends at 33.8m, tips at 38.4m. Steel cross from 15.5 to 30.8m with its arms at 27.1m | White concrete, silver steel | Forecourt photo, photos from across the river |
+| Forecourt cross tower | 51.5m in front of the tower. 10.4m wide outside, bends at 32.9m, tips at 37.3m. Steel cross from 15.1 to 30m with its arms at 26.4m | White concrete, silver steel | Forecourt photo, photos from across the river |
 
 Faces without a photo: The southeast wall of the hall and the northeast wall of the ring (plain brick without windows), and the north side of the ground floor (hidden by trees, no windows)
 

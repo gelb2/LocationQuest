@@ -81,17 +81,17 @@ export function yeouidoFullGospel(lib, options) {
 
   /** 앞마당의 십자가 탑: 위에서 안으로 꺾여 모이는 흰 기둥 둘과 그 사이에 걸린 철골 십자가. */
   function crossTower(f) {
-    const o = 5.2, t = .95, d = 1.7, sh = 33.8, apex = 38.4, gap = .7;
+    const o = 5.2, t = .95, d = 1.7, sh = 32.9, apex = 37.3, gap = .7;
     for (const s of S) {
       const path = [[s * o, -1], [s * o, sh], [s * gap, apex], [s * gap, apex - 1.9], [s * (o - t), sh - .55], [s * (o - t), -1]];
       for (const e of S) for (const list of [[0, 1, 4, 5], [1, 2, 3, 4]]) m.sheet(f, list.map(i => [...path[i], e * d]), white, [0, 0, e], { eaves: apex });
       for (const [a, b, n] of [[0, 1, [s, 0, 0]], [1, 2, [s, 1.2, 0]], [2, 3, [-s, 0, 0]], [3, 4, [-s, -1.2, 0]], [4, 5, [-s, 0, 0]]]) m.sheet(f, [[...path[a], -d], [...path[a], d], [...path[b], d], [...path[b], -d]], white, n, { eaves: null });
     }
-    const steel = '#c3c8cb', lean = { rough: .5, metal: .4 }; if (!fine) { leaf(f, rect(-.4, .4, 15.5, 30.8), 0, steel, lean); leaf(f, rect(t - o, o - t, 26.5, 27.7), 0, steel, lean); return; }
+    const steel = '#c3c8cb', lean = { rough: .5, metal: .4 }; if (!fine) { leaf(f, rect(-.4, .4, 15.1, 30), 0, steel, lean); leaf(f, rect(t - o, o - t, 25.8, 27), 0, steel, lean); leaf(f, rect(-gap, gap, apex - 1.4, apex - .5), 0, steel, lean); return; }
     for (const y of [apex - .5, apex - 1.3]) m.bar(f, 0, y, 0, [gap * 2, .1, .1], steel, lean);
     const truss = (from, to, half, across) => { const n = Math.round((to - from) / (half * 2)), at = (v, q, w) => across ? [v, q, w] : [q, v, w], strip = (a, b, r = .035) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, p = [-(b[1] - a[1]) / L * r, (b[0] - a[0]) / L * r]; m.leaf(f, [[a[0] - p[0], a[1] - p[1], a[2]], [b[0] - p[0], b[1] - p[1], b[2]], [b[0] + p[0], b[1] + p[1], b[2]], [a[0] + p[0], a[1] + p[1], a[2]]], steel, lean); };
-      for (const w of S) for (const q of S) m.bar(f, ...(across ? [(from + to) / 2, 27.1 + q * half] : [q * half, (from + to) / 2]), w * half, across ? [to - from, .1, .1] : [.1, to - from, .1], steel, lean);
-      for (let i = 0; i < n; i++) for (const w of S) { const a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n, base = across ? 27.1 : 0; strip(at(a, base - half, w * half), at(b, base + half, w * half)); strip(at(a, base + half, w * half), at(b, base - half, w * half)); strip(at(b, base - half, w * half), at(b, base + half, w * half)); } };
-    truss(15.5, 30.8, .5, false); for (const s of S) truss(s > 0 ? .5 : t - o, s > 0 ? o - t : -.5, .55, true);
+      for (const w of S) for (const q of S) m.bar(f, ...(across ? [(from + to) / 2, 26.4 + q * half] : [q * half, (from + to) / 2]), w * half, across ? [to - from, .1, .1] : [.1, to - from, .1], steel, lean);
+      for (let i = 0; i < n; i++) for (const w of S) { const a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n, base = across ? 26.4 : 0; strip(at(a, base - half, w * half), at(b, base + half, w * half)); strip(at(a, base + half, w * half), at(b, base - half, w * half)); strip(at(b, base - half, w * half), at(b, base + half, w * half)); } };
+    truss(15.1, 30, .5, false); for (const s of S) truss(s > 0 ? .5 : t - o, s > 0 ? o - t : -.5, .55, true);
   }
 }
