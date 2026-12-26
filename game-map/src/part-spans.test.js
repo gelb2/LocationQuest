@@ -235,6 +235,10 @@ test('먼 기와지붕은 가까운 지붕과 상자가 같고, 구간마다 둘
   assert.ok(sent(a, 0) > 0);
   assert.equal(sent(a, 2), 0, '멀면 먼 지붕만 보낸다');
   assert.ok(sent(b, 2) > 0);
+  const sun = new THREE.OrthographicCamera(-400, 400, 400, -400, 1, 900), cast = spans => { chooseSpans(spans, near.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, 2); return spans.total; };
+  sun.position.set(150, 400, 200); sun.lookAt(150, 0, 0); sun.updateMatrixWorld();
+  assert.ok(cast(a) > 0, '그림자 지도에는 터치 기기에서도 가까운 지붕을 보낸다');
+  assert.equal(cast(b), 0);
 });
 
 test('셰이더가 높이를 정하는 먼 땅은 적어 준 높이로 거르고, 당겨 그리는 산줄기는 보는 끝보다 멀어도 보낸다', () => {

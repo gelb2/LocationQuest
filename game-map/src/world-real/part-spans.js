@@ -462,7 +462,8 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    if (spans.rough && spans.rough.far !== (pixels > 0 && camera.isPerspectiveCamera && spans.rough.error * scale < away)) continue;
+    // 그림자 카메라(직교)에는 `isPerspectiveCamera` 가 없다. 참·거짓으로 바꾸지 않고 견주면 두 지붕이 모두 빠진다.
+    if (spans.rough && spans.rough.far !== Boolean(pixels > 0 && camera.isPerspectiveCamera && spans.rough.error * scale < away)) continue;
     const level = spans.whole ? 0 : levelFor(pixels * away / scale);
     const count = sizes[i * steps + level], { turns } = spans;
     if (turns && count >= few * 3 && camera.isPerspectiveCamera && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
