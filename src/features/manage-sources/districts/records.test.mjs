@@ -8,7 +8,7 @@ import { openBook, partsOf } from './addresses.mjs';
 import { detail, fakeSite, post } from './fixture.test.mjs';
 import { gather } from './gather.mjs';
 import { build } from './pages.mjs';
-import { readEvents, readPlaces, saveEvents, savePlaces } from './records.mjs';
+import { located, readEvents, readPlaces, saveEvents, savePlaces } from './records.mjs';
 import { openStore } from './store.mjs';
 
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -79,10 +79,10 @@ test('장소의 자리를 주소록에서 찾고, 넓은 땅은 이름까지 맞
   assert.equal(openBook(join(folder, 'none.sqlite')), undefined);
 
   const store = openStore(':memory:'), here = place({ name: { ko: '경복궁', en: 'Palace', ja: '宮', de: 'Palace' } });
-  savePlaces(store, [here], '2026-12-26', book); book.close();
-  assert.deepEqual(savePlaces(store, [here], '2026-12-27', undefined), { new: 0, changed: 0, same: 1 });
+  savePlaces(store, located(store, [here], book), '2026-12-26'); book.close();
+  assert.deepEqual(savePlaces(store, located(store, [here]), '2026-12-27'), { new: 0, changed: 0, same: 1 });
   assert.deepEqual(readPlaces(store)[0].at, [37.5798, 126.9769]);
-  savePlaces(store, [], '2026-12-28', undefined);
+  savePlaces(store, [], '2026-12-28');
   assert.deepEqual([readPlaces(store).length, store.get('SELECT state, last_day FROM places').state, store.get('SELECT COUNT(*) AS n FROM place_versions').n], [0, 'gone', 1]);
   await rm(folder, { recursive: true });
 });

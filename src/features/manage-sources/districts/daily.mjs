@@ -13,10 +13,12 @@ import { centresOf } from './nearby.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
 import { rowsOf, sourcesOf } from './posts.mjs';
 import { differs, upload } from './publish.mjs';
-import { readEvents, readPlaces, saveEvents, savePlaces } from './records.mjs';
+import { located, readEvents, readPlaces, saveEvents, savePlaces } from './records.mjs';
+import { address as royalPage, readRoyal, withRoyal } from './royal.mjs';
 import { healthOf, koreanDay, lastDue } from './rules.mjs';
 import { searchFaults } from './search.mjs';
 import { eventOf, placesOf, sheet } from './seoul-open.mjs';
+import { hallsOf, marketsOf, standard, withStandard } from './standard.mjs';
 import { openStore } from './store.mjs';
 import { translate } from './tongues.mjs';
 import { yearlyOf } from './yearly.mjs';
@@ -27,16 +29,18 @@ export const mostTexts = 200;
 /** 예약 시각(한국 시각). schedule.sh와 같다. */
 export const times = { collect: { hour: 3 }, publish: { hour: 4, minute: 30 }, search: { hour: 0, weekday: 1 }, backup: { hour: 9, weekday: 0 } };
 const sheets = [['OA-15486', 1000, '서울시 문화행사 정보'], ['OA-2269', 100, '서울시 공공서비스예약'], ['OA-21050', 200, '서울시 관광명소'], ['OA-21051', 100, '서울시 자연 관광'], ['OA-21052', 100, '서울시 문화 관광']];
+/** 공공데이터포털 전국 표준데이터. 서울 행이 적힌 수보다 적으면 받지 않은 것으로 본다. */
+const standards = [['15017323', 120, '전국 박물관미술관 정보 표준데이터'], ['15012894', 140, '전국 전통시장 표준데이터']];
 const nap = ms => new Promise(done => setTimeout(done, ms)), minute = 60_000;
 
 /** 안내 글 가운데 옮길 것. 주소와 글자가 없는 칸은 빼고, 화면에 싣지 않을 긴 글도 뺀다. */
-export const placeTexts = places => places.flatMap(place => [place.hours.en, place.closed.en, place.way.en]).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
+export const placeTexts = places => places.flatMap(place => [place.hours, place.closed, place.way].map(field => field.de ? undefined : field.en)).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
 
-/** 하루치 번역. 공식 영어·일본어 이름이 있는 행사는 독일어만 옮긴다. 행사가 먼저고 한도가 남으면 안내 글을 옮긴다. 한도에 닿거나 부르지 못하면 기억에 넣지 않아, 화면은 원문을 보이고 다음 날 다시 옮긴다. */
+/** 하루치 번역. 공식 영어·일본어 이름이 있는 행사는 독일어만 옮긴다. 행사, 외국어 이름이 없는 장소, 안내 글 차례로 한도까지 옮긴다. 한도에 닿거나 부르지 못하면 기억에 넣지 않아, 화면은 원문을 보이고 다음 날 다시 옮긴다. */
 export async function translateDay({ events, places, memory, most = mostTexts, tell, askApp }) {
   const total = { calls: 0, texts: 0, input: 0, output: 0, asked: 0, failed: 0, left: 0, bad: {} };
   const official = events.filter(event => event.names?.en), named = event => event.names?.en && event.names.ja;
-  for (const [texts, wanted] of [[events.flatMap(event => [!named(event) && event.title, event.place]).filter(Boolean), eventTongues], [[...official.map(event => event.names.en), ...placeTexts(places)], placeTongues]]) {
+  for (const [texts, wanted] of [[[...events.flatMap(event => [!named(event) && event.title, event.place]), ...places.map(({ name }) => !name.en && name.ko)].filter(Boolean), eventTongues], [[...official.map(event => event.names.en), ...placeTexts(places)], placeTongues]]) {
     const done = await translate(texts, wanted, memory, { most: most - total.asked, tell, askApp });
     for (const key of ['calls', 'texts', 'input', 'output', 'asked', 'failed', 'left']) total[key] += done[key] ?? 0;
     for (const [why, count] of Object.entries(done.bad)) total.bad[why] = (total.bad[why] ?? 0) + count;
@@ -65,7 +69,9 @@ export async function open(folder, options = {}) {
     if (moved) tell(`앞선 자료 ${moved}건을 첫 판본으로 옮겼다`);
   }
   const where = options.local ? { where: ['--local', '--persist-to', options.local] } : {};
-  const feeds = options.feeds ?? sheets.map(([id, least, name]) => ({ id, name, list: 'https://datafile.seoul.go.kr/bigfile/iot/sheet/json/download.do?infId=' + id, read: () => sheet(id, least), save: rows => write(id + '.json', rows) }));
+  const feeds = options.feeds ?? sheets.map(([id, least, name]) => ({ id, name, list: 'https://datafile.seoul.go.kr/bigfile/iot/sheet/json/download.do?infId=' + id, read: () => sheet(id, least), save: rows => write(id + '.json', rows) })).concat(
+    standards.map(([id, least, name]) => ({ id: 'std-' + id, name, list: `https://www.data.go.kr/data/${id}/standard.do`, read: () => standard(id, least), save: rows => write(`std-${id}.json`, rows) })),
+    { id: 'royal', name: '궁능유적본부 관람시간', list: royalPage, async read(page) { const { text, failed } = await page(royalPage); if (failed) throw new Error(failed); return readRoyal(text); }, save: rows => write('royal.json', rows) });
 
   /** 바깥의 감시가 볼 상태를 올린다. 올리지 못해도 하던 일은 간다. */
   async function report() {
@@ -106,7 +112,10 @@ export async function open(folder, options = {}) {
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
     const { events: found, off: called, dropped } = gather(state, rows, day, { bookings }), { events: followed, past } = follow(found, store.note('past') ?? {}, day), book = openBook(path('address-book.sqlite'));
-    const kept = { events: saveEvents(store, followed, called, day), places: savePlaces(store, placesOf({ sight, nature, culture }), day, book) };
+    const [halls, markets, royal] = await Promise.all(['std-15017323', 'std-15012894', 'royal'].map(id => read(id + '.json', [])));
+    // 관광 자료의 자리를 먼저 찾아야 표준데이터의 같은 곳을 알아본다. 원본 좌표가 없는 시장은 그 뒤에 찾는다.
+    const spots = located(store, withStandard(located(store, withRoyal(placesOf({ sight, nature, culture }), royal, day), book), [...hallsOf(halls, day), ...marketsOf(markets)]), book);
+    const kept = { events: saveEvents(store, followed, called, day), places: savePlaces(store, spots, day) };
     book?.close();
     const { events, off } = readEvents(store), places = readPlaces(store);
     const yearly = yearlyOf(rows, day, [...events, ...off]), centres = centresOf(rows.map(eventOf).filter(event => !event.reason));

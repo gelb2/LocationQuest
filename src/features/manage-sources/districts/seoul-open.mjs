@@ -1,6 +1,7 @@
 // 정본: [서울 전체 행사와 장소](../../../../SOURCE-PIPELINE-CANON.md#서울-전체-행사와-장소)
 // 서울 열린데이터광장의 표를 화면의 'JSON 내려받기' 단추와 같은 요청으로 받아 우리 칸으로 옮긴다. CSV는 CP949라 일본어가 깨진다.
 import { calledOff, factsOf, kindOf, titleOf } from './facts.mjs';
+import { onlyHours } from './opening.mjs';
 import config from './sources.json' with { type: 'json' };
 
 const agent = 'Mozilla/5.0 (compatible; seoul-events-reader/1.0)', year = 86_400_000 * 366;
@@ -117,7 +118,7 @@ export function placesOf(sheets) {
     if (!id || !tongue) continue;
     const place = places.get(kind + id) ?? { id: `${kind}-${id}`, kind, by: sources[kind], name: {}, hours: {}, closed: {}, way: {}, address: {}, street: {}, lot: undefined };
     const put = (key, value) => { const said = value?.replace(/\s+/gu, ' ').replace(/^[\s*]+/u, '').trim(); if (said) place[key][tongue] = said; };
-    put('name', row.post_sj); put('hours', row.cmmn_use_time); put('closed', row.cmmn_rstde); put('way', row.subway_info);
+    put('name', row.post_sj); put('hours', onlyHours(row.cmmn_use_time?.replace(/\s+/gu, ' '))); put('closed', row.cmmn_rstde); put('way', row.subway_info);
     put('street', (row.new_address || row.address || '').replace(/^\s*\d{3}-?\d{2,3}\s+/u, '')); put('address', row.post_url.replace(/\?.*$/su, ''));
     if (tongue === 'ko') place.lot = row.address?.replace(/\s+/gu, ' ').trim() || undefined;
     places.set(kind + id, place);
