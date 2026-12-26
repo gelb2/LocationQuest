@@ -6,6 +6,7 @@ import { jinkwansaChilseonggak, jinkwansaDaeungjeon, jinkwansaDokseongjeon, jink
 import { hwagyesaDaeungjeon, hwagyesaMyeongbujeon } from './hwagyesa.js';
 import { heungcheonsaGeukrakbojeon, heungcheonsaMyeongbujeon } from './heungcheonsa.js';
 import { gaeunsaDaeungjeon, gaeunsaMitajeon, gaeunsaSamseonggak } from './gaeunsa.js';
+import { doseonsaCheongdam, doseonsaDaeungjeon, doseonsaHoguk } from './doseonsa.js';
 import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
 import { myeongdongCathedral } from './myeongdong.js';
 import { orthodoxNicholas } from './orthodox.js';
@@ -18,4 +19,5 @@ export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-i
   'hwagyesa-daeungjeon': hwagyesaDaeungjeon, 'hwagyesa-myeongbujeon': hwagyesaMyeongbujeon,
   'heungcheonsa-geukrakbojeon': heungcheonsaGeukrakbojeon, 'heungcheonsa-myeongbujeon': heungcheonsaMyeongbujeon,
   'gaeunsa-daeungjeon': gaeunsaDaeungjeon, 'gaeunsa-mitajeon': gaeunsaMitajeon, 'gaeunsa-samseonggak': gaeunsaSamseonggak,
+  'doseonsa-daeungjeon': doseonsaDaeungjeon, 'doseonsa-hoguk': doseonsaHoguk, 'doseonsa-cheongdam': doseonsaCheongdam,
 };
