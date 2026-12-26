@@ -226,12 +226,12 @@ function nearSkyline(shader) {
 }
 
 /** 상자 `units` 를 삼각형으로 짓는다. 지붕에 닿은 밑면은 뺀다. 전투에서는 건물마다 주인을 적어, 무너지면 다른 장식과 함께 그 건물의 상자만 지워진다. */
-function skylineBoxes(units, homes) {
+function* skylineBoxSteps(units, homes) {
   const plain = new THREE.BoxGeometry(), { position: at, normal: turned } = plain.attributes, under = 3, order = [];
   for (let i = 0; i < plain.index.count; i++) if (Math.floor(i / 6) !== under) order.push(plain.index.getX(i));
   const corners = order.length, count = units.length * corners, owners = [], color = new THREE.Color();
   const position = new Float32Array(count * 3), normal = new Int8Array(count * 4), paint = new Uint8Array(count * 4), seat = new Float32Array(count * 2);
-  for (let i = 0, v = 0; i < units.length; i++) {
+  const build = (i, end) => { for (let v = i * corners; i < end; i++) {
     const [x, y, z, angle, w, h, d, tint] = units[i], c = Math.cos(angle), s = Math.sin(angle);
     color.copy(tint);
     if (owners.at(-1)?.[0] === homes[i]) owners.at(-1)[2] += corners;
@@ -244,7 +244,8 @@ function skylineBoxes(units, homes) {
       seat[v * 2] = x; seat[v * 2 + 1] = z;
       v++;
     }
-  }
+  } };
+  for (let i = 0; i < units.length; i += 600) { build(i, Math.min(units.length, i + 600)); yield; }
   plain.dispose();
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -287,7 +288,7 @@ export function* roofSkylineSteps(buildings, replaced) {
   yield;
   const material = new THREE.MeshStandardMaterial({ roughness: .86, vertexColors: true });
   patchMaterial(material, 'skyline-near', nearSkyline);
-  const mesh = yield* packSteps([new THREE.Mesh(skylineBoxes(units, homes), material)], { wide: true, facing: 'closed' });
+  const mesh = yield* packSteps([new THREE.Mesh(yield* skylineBoxSteps(units, homes), material)], { wide: true, facing: 'closed' });
   mesh.name = 'Roof skyline';
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.layers.set(detailLayer);

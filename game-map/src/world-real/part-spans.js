@@ -5,15 +5,11 @@ import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
+import { levelFor, rankSteps, rankTriangles, room, steps, widthOf } from './span-ranks.js';
+
+export { levelFor, steps, widthOf } from './span-ranks.js';
 
 const cell = 64, alone = 4000;
-/** 단계마다 빼는 폭(m)과 단계 수. 0단계는 모두 그린다. */
-export const steps = 16;
-const least = .008, ratio = 1.45;
-export const widthOf = level => level ? least * ratio ** level : 0;
-/** 화면에서 `width` m 보다 좁은 것을 빼는 단계. */
-export const levelFor = width => width <= least ? 0 : Math.min(steps - 1, Math.floor(Math.log(width / least) / Math.log(ratio)));
-
 // 벽은 바라보는 쪽으로도 나눈다. 수직인 면은 방위 열둘, 그 밖의 기운 면과 바닥, 아래를 보는 면이 하나씩이다.
 const ways = 12, turned = ways + 2, sloping = ways, below = ways + 1, compass = Float64Array.from({ length: ways * 2 }, (_, i) => (i % 2 ? Math.sin : Math.cos)((i >> 1) / ways * Math.PI * 2));
 /** 이보다 가까운 구간은 등진 면도 보낸다(m). 탱크를 가리는 가까운 건물은 옅어져 안쪽이 보인다. */
@@ -26,6 +22,8 @@ const bands = [13, 11, 9, 7, 4, 0], bandOf = Uint8Array.from({ length: steps }, 
 const few = 60;
 /** 한 걸음에 다루는 꼭짓점 수. 달리는 동안 조각을 짓는 일이 한 장의 남은 시간을 넘기지 않게 끊는다. 칸과 방향을 나누는 일이 붙어 앞의 4만과 20만에서 줄였다. */
 const mergeStep = 2.5e4, sortStep = 1e5;
+/** 혼자서 한 걸음을 넘기는 덩어리는 안에서도 이만큼마다 쉰다. 주인이 없는 메시(계단과 옹벽, 옥상 상자)는 통째로 한 덩어리다. */
+const bulk = 1.2e4;
 /** 삼각형의 방향이 드는 칸. */
 function wayOf(position, a, b, c) {
   const ax = position[b] - position[a], ay = position[b + 1] - position[a + 1], az = position[b + 2] - position[a + 2];
@@ -39,102 +37,6 @@ function wayOf(position, a, b, c) {
 /** 먼 기와지붕의 이름과, 가까운 지붕과 다른 만큼(m). 지붕 곡면과 추녀 끝을 성글게 나눈 데서 생긴다. 그 차이가 화면에서 1화소보다 작은 구간은 먼 지붕을 보낸다. 가까운 지붕과 먼 지붕은 상자가 같아 한 구간에서 하나만 나온다. */
 export const farRoofs = 'Far tiled roofs', farRoofError = .22;
 const rough = new Map([['Tiled roofs', { error: farRoofError, far: false }], [farRoofs, { error: farRoofError, far: true }]]);
-
-// 묶는 동안만 쓰는 자리. 조각마다 새로 잡지 않는다.
-const scratch = {};
-function room(name, Type, length) {
-  if (!scratch[name] || scratch[name].length < length) scratch[name] = new Type(Math.ceil(length * 1.25));
-  return scratch[name];
-}
-let bits, bitsOf;
-const asBits = array => { if (bitsOf !== array) { bitsOf = array; bits = new Int32Array(array.buffer, array.byteOffset, array.length); } return bits; };
-
-/** 자리가 같은 꼭짓점의 대표 번호를 `same` 에 적는다. */
-function meet(position, first, count, same) {
-  const whole = asBits(position);
-  let size = 1024;
-  while (size < count * 2) size *= 2;
-  const table = room('table', Int32Array, size).fill(-1, 0, size), mask = size - 1;
-  for (let v = first; v < first + count; v++) {
-    const a = whole[v * 3], b = whole[v * 3 + 1], c = whole[v * 3 + 2];
-    let at = Math.imul(Math.imul(Math.imul(a, 0x9e3779b1) ^ b, 0x85ebca6b) ^ c, 0xc2b2ae35);
-    at = (at ^ at >>> 15) & mask;
-    for (;;) {
-      const other = table[at];
-      if (other < 0) { table[at] = v; same[v - first] = v - first; break; }
-      if (whole[other * 3] === a && whole[other * 3 + 1] === b && whole[other * 3 + 2] === c) { same[v - first] = other - first; break; }
-      at = at + 1 & mask;
-    }
-  }
-}
-
-function rootOf(parent, i) {
-  while (parent[i] !== i) i = parent[i] = parent[parent[i]];
-  return i;
-}
-
-/** 삼각형마다 몇 단계까지 남는지 `kept` 에 적는다. 붙어 있는 덩어리의 폭과, 그 안에서 방향이 같은 면의 폭 가운데 작은 쪽으로 정한다.
- * 좁은 면이 넓이의 절반을 넘는 덩어리(원기둥, 공, 기와지붕)는 면을 빼면 구멍이 나므로 덩어리의 폭만 본다. */
-export function rankTriangles(position, first, count, corners, from, total, kept) {
-  const parent = room('parent', Int32Array, count);
-  meet(position, first, count, parent);
-  for (let i = from; i < from + total; i += 3) {
-    const a = rootOf(parent, corners[i] - first), b = rootOf(parent, corners[i + 1] - first), c = rootOf(parent, corners[i + 2] - first), low = Math.min(a, b, c);
-    parent[a] = parent[b] = parent[c] = low;
-  }
-  // 덩어리마다 가장 먼 두 점을 잇는 축과, 그 축에서 가장 먼 점까지의 거리.
-  const near = room('near', Int32Array, count).fill(-1, 0, count), far = room('far', Int32Array, count), reach = room('reach', Float64Array, count).fill(-1, 0, count);
-  const apart = (u, v) => { const p = (first + u) * 3, q = (first + v) * 3, x = position[p] - position[q], y = position[p + 1] - position[q + 1], z = position[p + 2] - position[q + 2]; return x * x + y * y + z * z; };
-  for (let v = 0; v < count; v++) {
-    const root = parent[v] = rootOf(parent, v);
-    if (near[root] < 0) near[root] = v;
-    const d = apart(near[root], v);
-    if (d > reach[root]) { reach[root] = d; far[root] = v; }
-  }
-  for (let v = 0; v < count; v++) if (parent[v] === v) { near[v] = far[v]; reach[v] = -1; }
-  for (let v = 0; v < count; v++) { const root = parent[v], d = apart(near[root], v); if (d > reach[root]) { reach[root] = d; far[root] = v; } }
-  const wide = room('wide', Float64Array, count).fill(0, 0, count);
-  for (let v = 0; v < count; v++) {
-    const root = parent[v], length = reach[root];
-    if (length <= 0) continue;
-    const p = (first + near[root]) * 3, q = (first + far[root]) * 3, r = (first + v) * 3;
-    const ax = position[q] - position[p], ay = position[q + 1] - position[p + 1], az = position[q + 2] - position[p + 2];
-    const bx = position[r] - position[p], by = position[r + 1] - position[p + 1], bz = position[r + 2] - position[p + 2];
-    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, d = (x * x + y * y + z * z) / length;
-    if (d > wide[root]) wide[root] = d;
-  }
-  // 방향이 같은 삼각형을 한 면으로 모은다.
-  const triangles = total / 3, faceOf = room('faceOf', Int32Array, triangles), faces = new Map();
-  const area = room('area', Float64Array, triangles), start = room('start', Int32Array, triangles), long = room('long', Float64Array, triangles), owner = room('owner', Int32Array, triangles);
-  const narrow = room('narrow', Float64Array, count).fill(0, 0, count), all = room('all', Float64Array, count).fill(0, 0, count);
-  let found = 0;
-  for (let t = 0; t < triangles; t++) {
-    const u = corners[from + t * 3], v = corners[from + t * 3 + 1], w = corners[from + t * 3 + 2], p = u * 3, q = v * 3, r = w * 3;
-    const ax = position[q] - position[p], ay = position[q + 1] - position[p + 1], az = position[q + 2] - position[p + 2];
-    const bx = position[r] - position[p], by = position[r + 1] - position[p + 1], bz = position[r + 2] - position[p + 2];
-    const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, size = Math.sqrt(x * x + y * y + z * z), root = parent[u - first];
-    if (!size) { faceOf[t] = -1; continue; }
-    const key = root * 4913 + (Math.round(x / size * 8) + 8) * 289 + (Math.round(y / size * 8) + 8) * 17 + Math.round(z / size * 8) + 8;
-    let face = faces.get(key);
-    if (face === undefined) { faces.set(key, face = found++); area[face] = 0; start[face] = u - first; long[face] = 0; owner[face] = root; }
-    faceOf[t] = face;
-    area[face] += size / 2;
-    long[face] = Math.max(long[face], apart(start[face], u - first), apart(start[face], v - first), apart(start[face], w - first));
-  }
-  const width = root => Math.sqrt(wide[root]) * 1.42;
-  for (let face = 0; face < found; face++) {
-    const root = owner[face];
-    long[face] = area[face] / Math.sqrt(long[face] || 1);
-    all[root] += area[face];
-    if (long[face] < width(root) / 2) narrow[root] += area[face];
-  }
-  for (let t = 0; t < triangles; t++) {
-    const face = faceOf[t];
-    if (face < 0) { kept[t] = 0; continue; }
-    const root = owner[face], s = width(root);
-    kept[t] = levelFor(narrow[root] > all[root] / 2 ? s : Math.min(s, long[face]));
-  }
-}
 
 /** 그리지 않는 여백까지 0으로 두는 네 번째 성분: 방향은 자리 맞춤, 마감은 놓인 높이 + 1, 색은 1. */
 const forms = {
@@ -150,7 +52,7 @@ function formOf(name, sources) {
     for (const { attributes } of sources) {
       const { color } = attributes;
       if (isHalf(color)) return bright;
-      if (color.array instanceof Float32Array && color.array.some(value => value > 1)) return bright;
+      if (color.array instanceof Float32Array) for (let i = 0; i < color.array.length; i++) if (color.array[i] > 1) return bright;
     }
   }
   const [{ attributes: { [name]: { array, itemSize, normalized } } }] = sources;
@@ -171,6 +73,8 @@ function carry(form, source, out, v, to, lift) {
   } else for (let c = 0; c < size; c++) out[write + c] = array[read + c];
 }
 
+function carryAll(form, source, out, from, to, first, lift) { for (let v = from; v < to; v++) carry(form, source, out, v, first + v, lift); }
+
 /** 꼭짓점 둘의 값이 모두 같은지. 이미 옮겨 적은 값끼리 견준다. */
 function alike(outs, u, v) {
   for (const { out, form: { size } } of outs) for (let c = 0; c < size; c++) if (out[u * size + c] !== out[v * size + c]) return false;
@@ -186,9 +90,9 @@ const fit = (array, length) => {
 };
 
 /** 한 덩어리로 들어온 삼각형을 64m 칸 차례로 다시 늘어놓는다. 단계는 덩어리 전체를 보고 정한 것을 그대로 옮긴다. 칸마다 { from, to, box } 를 돌려준다. */
-function scatter(position, corners, kept, from, count) {
+function* scatterSteps(position, corners, kept, from, count) {
   const keys = room('keys', Int32Array, count / 3), spare = room('spare', Uint32Array, count), rank = room('rank', Uint8Array, count / 3), lots = new Map();
-  for (let t = 0; t < count / 3; t++) {
+  const sortOut = (t, end) => { for (; t < end; t++) {
     const a = corners[from + t * 3] * 3, b = corners[from + t * 3 + 1] * 3, c = corners[from + t * 3 + 2] * 3;
     const key = keys[t] = (Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell)) * 16 + Math.floor((position[a + 1] + position[b + 1] + position[c + 1]) / 3 / cell);
     let lot = lots.get(key);
@@ -201,21 +105,23 @@ function scatter(position, corners, kept, from, count) {
       if (y < min.y) min.y = y; if (y > max.y) max.y = y;
       if (z < min.z) min.z = z; if (z > max.z) max.z = z;
     }
-  }
+  } };
+  for (let t = 0; t < count / 3; t += bulk) { sortOut(t, Math.min(count / 3, t + bulk)); yield; }
   spare.set(corners.subarray(from, from + count));
   rank.set(kept.subarray(from / 3, (from + count) / 3));
   let at = from;
   for (const lot of lots.values()) { lot.from = lot.next = at; at += lot.size; lot.to = at; }
-  for (let t = 0; t < count / 3; t++) {
+  const putBack = (t, end) => { for (; t < end; t++) {
     const lot = lots.get(keys[t]), to = lot.next;
     kept[to / 3] = rank[t];
     corners[to] = spare[t * 3]; corners[to + 1] = spare[t * 3 + 1]; corners[to + 2] = spare[t * 3 + 2];
     lot.next += 3;
-  }
+  } };
+  for (let t = 0; t < count / 3; t += bulk * 2) { putBack(t, Math.min(count / 3, t + bulk * 2)); yield; }
   return lots.values();
 }
 
-/** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 4만 개마다 쉰다.
+/** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 2만 5천 개마다 쉬고, 혼자서 1만 2천 개를 넘는 덩어리는 그 안에서도 쉰다.
  * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다.
  * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다. */
 export function* packSteps(meshes, { wide = false, facing = false } = {}) {
@@ -226,6 +132,36 @@ export function* packSteps(meshes, { wide = false, facing = false } = {}) {
   } finally {
     // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
     if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
+  }
+}
+
+// 쉬는 함수 안의 반복은 최적화가 늦다. 꼭짓점을 도는 일은 따로 둔 함수에서 한다.
+function boxOf({ geometry: { attributes: { position: { array } }, index }, from, count, y: lift, box: { min, max } }) {
+  const order = index?.array;
+  let west = Infinity, low = Infinity, north = Infinity, east = -Infinity, high = -Infinity, south = -Infinity;
+  for (let i = from; i < from + count; i++) {
+    const v = (order ? order[i] : i) * 3, x = array[v], y = array[v + 1] + lift, z = array[v + 2];
+    if (x < west) west = x; if (x > east) east = x;
+    if (y < low) low = y; if (y > high) high = y;
+    if (z < north) north = z; if (z > south) south = z;
+  }
+  min.set(west, low, north);
+  max.set(east, high, south);
+}
+
+/** 구간 하나의 삼각형이 드는 칸(방향과 층, 방향이 없으면 단계)을 센다. */
+function tallySlots(position, loose, kept, lane, tally, from, to) {
+  for (let t = from; t < to; t++) {
+    if (lane) lane[t] = bandOf[kept[t]] * turned + wayOf(position, loose[t * 3] * 3, loose[t * 3 + 1] * 3, loose[t * 3 + 2] * 3);
+    tally[lane ? lane[t] : steps - 1 - kept[t]]++;
+  }
+}
+/** 센 칸 차례로 삼각형을 늘어놓는다. */
+function fillSlots(loose, sorted, kept, lane, next, from, to) {
+  for (let t = from; t < to; t++) {
+    const slot = lane ? lane[t] : steps - 1 - kept[t], at = next[slot];
+    next[slot] += 3;
+    sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2];
   }
 }
 
@@ -242,16 +178,13 @@ function* packedSteps(meshes, wide, facing, borrow) {
     for (const [id, from, count] of userData.owners ?? []) { add(undefined, at, from - at); add(id, from, count); at = from + count; }
     add(userData.owners ? undefined : mesh.userData.house, at, total - at);
   }
+  let done = 0;
   for (const piece of pieces) {
-    const { array } = piece.geometry.attributes.position, index = piece.geometry.index?.array, { min, max } = piece.box;
-    for (let i = piece.from; i < piece.from + piece.count; i++) {
-      const v = (index ? index[i] : i) * 3, x = array[v], y = array[v + 1] + piece.y, z = array[v + 2];
-      if (x < min.x) min.x = x; if (x > max.x) max.x = x;
-      if (y < min.y) min.y = y; if (y > max.y) max.y = y;
-      if (z < min.z) min.z = z; if (z > max.z) max.z = z;
-    }
+    boxOf(piece);
+    const { min, max } = piece.box;
     piece.key = Math.floor((min.x + max.x) / 2 / cell) * 4096 + Math.floor((min.z + max.z) / 2 / cell);
     piece.big = piece.count / 3 >= alone;
+    if ((done += piece.count) > sortStep) { done = 0; yield; }
   }
   yield;
   pieces.sort((a, b) => a.key - b.key || a.big - b.big);
@@ -262,18 +195,22 @@ function* packedSteps(meshes, wide, facing, borrow) {
   const position = outs.find(({ name }) => name === 'position').out;
   const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
   const groups = [], owners = [], ownerBoxes = [], homes = [];
-  let vertex = 0, corner = 0, done = 0;
+  let vertex = 0, corner = 0;
+  done = 0;
   for (const piece of pieces) {
     const { geometry, y: lift, from, count, id, box } = piece, { attributes } = geometry, index = geometry.index?.array, first = vertex;
     if (index) {
       const size = attributes.position.count;
-      for (const { name, form, out } of outs) for (let v = 0; v < size; v++) carry(form, attributes[name], out, v, first + v, lift);
+      for (const { name, form, out } of outs) for (let at = 0; at < size; at += mergeStep) {
+        carryAll(form, attributes[name], out, at, Math.min(size, at + mergeStep), first, lift);
+        if (size > bulk) yield;
+      }
       if (lift) for (let v = first; v < first + size; v++) position[v * 3 + 1] += lift;
       for (let i = 0; i < count; i++) loose[corner + i] = first + index[from + i];
       vertex += size;
     } else {
       // 삼각형마다 따로 적은 꼭짓점 가운데 모든 값이 같은 것을 하나로 합친다. 네모 하나가 여섯에서 넷이 된다.
-      for (let t = 0; t < count; t++) {
+      const merge = (t, end) => { for (; t < end; t++) {
         const to = vertex;
         for (const { name, form, out } of outs) carry(form, attributes[name], out, from + t, to, lift);
         if (lift) position[to * 3 + 1] += lift;
@@ -281,13 +218,15 @@ function* packedSteps(meshes, wide, facing, borrow) {
         for (let back = Math.max(first, to - 4); back < to; back++) if (alike(outs, back, to)) { twin = back; break; }
         if (twin < 0) { twin = to; vertex++; }
         loose[corner + t] = twin;
-      }
+      } };
+      for (let t = 0; t < count; t += bulk) { merge(t, Math.min(count, t + bulk)); if (count > bulk) yield; }
     }
     if (lifts) lifts.fill(lift, first, vertex);
-    rankTriangles(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3));
+    if (count > bulk) yield* rankSteps(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3), bulk);
+    else rankTriangles(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3));
     const home = groups.length;
     if (piece.big || wide && id === undefined) {
-      for (const lot of scatter(position, loose, kept, corner, count)) groups.push({ ...lot, big: true, first, low: box.max.y });
+      for (const lot of yield* scatterSteps(position, loose, kept, corner, count)) groups.push({ ...lot, big: true, first, low: box.max.y });
       corner += count;
     } else {
       let group = groups.at(-1);
@@ -308,10 +247,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
   const lane = facing ? room('lane', Uint8Array, corners / 3) : undefined;
   for (const [g, { from, to, first, box }] of groups.entries()) {
     tally.fill(0);
-    for (let t = from / 3; t < to / 3; t++) {
-      if (lane) lane[t] = bandOf[kept[t]] * turned + wayOf(position, loose[t * 3] * 3, loose[t * 3 + 1] * 3, loose[t * 3 + 2] * 3);
-      tally[lane ? lane[t] : steps - 1 - kept[t]]++;
-    }
+    tallySlots(position, loose, kept, lane, tally, from / 3, to / 3);
     let begin = from;
     for (let slot = 0; slot < slots; slot++) {
       const count = tally[slot] * 3;
@@ -321,7 +257,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
       if (!turns) spans.sizes[g * steps + steps - 1 - slot] = begin - from;
       else if (slot % turned === turned - 1) { const band = (slot - turned + 1) / turned; for (let level = bands[band]; level < (bands[band - 1] ?? steps); level++) spans.sizes[g * steps + level] = begin - from; }
     }
-    for (let t = from / 3; t < to / 3; t++) { const slot = lane ? lane[t] : steps - 1 - kept[t], at = next[slot]; next[slot] += 3; sorted[at] = loose[t * 3]; sorted[at + 1] = loose[t * 3 + 1]; sorted[at + 2] = loose[t * 3 + 2]; }
+    fillSlots(loose, sorted, kept, lane, next, from / 3, to / 3);
     spans.start[g] = from; spans.first[g] = first;
     if (facing === 'open') turns.low[g] = groups[g].low;
     spans.boxes.set([...box.min.toArray(), ...box.max.toArray()], g * 6);

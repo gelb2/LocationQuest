@@ -395,11 +395,14 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const rows = (recordsOf(data)).filter(row => wanted.has(row.role)), by = role => rows.filter(row => row.role === role);
   const tally = Object.fromEntries([...wanted].map(role => [role, { records: by(role).length, drawn: 0, yielded: [], carried: 0 }]));
   if (!rows.length) return tally;
-  const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id))), street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]);
+  const works = recordedWorks(data), built = areaIndex(data.structures.buildings.filter(item => !works.has(item.id)));
+  yield;
+  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]);
+  yield;
   const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], crownGlass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#7da19c').multiplyScalar(4));
   let done = 0;
   for (const row of by('stairs')) {
-    if (++done % 12 === 0) yield;
+    if (++done % 3 === 0) yield;
     if (taken(row.point)) { tally.stairs.yielded.push(row.id); continue; }
     const bent = bentPlan(row, ground), plan = bent ?? stairPlan(row, ground, built);
     if (plan && (bent ? drawBent : drawStair)(painted, plan, ground)) tally.stairs.drawn++;

@@ -1,7 +1,7 @@
 import { areaIndex, boxOf } from './area-index.js';
 import { bridgeRails } from './bridge-details.js';
 import { withDeckRoads } from './deck-roads.js';
-import { containsPoint } from './polygon-coverage.js';
+import { containsAt, containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
 
 const reach = 24, sunk = .04, tuck = 1.6, shoulder = 7;
@@ -10,20 +10,22 @@ const smooth = value => {
   return t * t * (3 - 2 * t);
 };
 
-function ringDistance(ring, x, z, nearest) {
+// 가장 가까운 변까지의 거리 제곱과 그 두 성분. 변마다 거리를 구하지 않고 제곱끼리 견준 뒤 마지막에 한 번 구한다.
+let least, leastX, leastZ;
+function nearRing(ring, x, z) {
   for (let index = 1; index < ring.length; index++) {
-    const from = ring[index - 1], ax = from[0], az = from[1], dx = ring[index][0] - ax, dz = ring[index][1] - az, length = dx * dx + dz * dz;
-    const part = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0;
-    nearest = Math.min(nearest, Math.hypot(x - ax - part * dx, z - az - part * dz));
+    const from = ring[index - 1], to = ring[index], ax = from[0], az = from[1], dx = to[0] - ax, dz = to[1] - az, length = dx * dx + dz * dz;
+    const part = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0, offX = x - ax - part * dx, offZ = z - az - part * dz, away = offX * offX + offZ * offZ;
+    if (away < least) { least = away; leastX = offX; leastZ = offZ; }
   }
-  return nearest;
 }
 
 // 전투 중 매 프레임 수백 번 부른다. 부를 때마다 외곽선 목록을 만들지 않는다.
 export function edgeDistance(shape, x, z) {
-  let nearest = ringDistance(shape.ring, x, z, Infinity);
-  for (let i = 0; i < shape.holes.length; i++) nearest = ringDistance(shape.holes[i], x, z, nearest);
-  return nearest;
+  least = leastX = leastZ = Infinity;
+  nearRing(shape.ring, x, z);
+  for (let i = 0; i < shape.holes.length; i++) nearRing(shape.holes[i], x, z);
+  return Math.hypot(leastX, leastZ);
 }
 
 /** 상판의 자료 번호. 국토지리정보원 교량 면은 `id`에만 있다. */
@@ -102,21 +104,29 @@ export function bridgeGrade(data) {
     const under = areaIndex([...mobility.bikePaths, ...mobility.roads.filter(roadIsFootpath)].filter(path => path.ring.some(point => containsPoint(deck, point))));
     return { deck, ends, under, box: boxOf(deck, reach) };
   });
-  const onStreet = areaIndex(street.roadSurfaces), around = [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]];
+  const onStreet = areaIndex(street.roadSurfaces), around = [0, 0, 2.4, 0, -2.4, 0, 0, 2.4, 0, -2.4];
+  /** 점과 둘레 네 점 가운데 차도에 든 몫. */
+  const streetShare = (x, z, wide) => {
+    let on = 0;
+    for (let i = 0; i < around.length; i += 2) if (onStreet(x + around[i] * wide, z + around[i + 1] * wide)) on++;
+    return on / 5;
+  };
+  const atEnd = (ends, x, z) => { for (let i = 0; i < ends.length; i++) if (edgeDistance(ends[i], x, z) < tuck) return true; return false; };
   const rampsAt = rampsNear(ramps), dipsAt = rampsNear(dips), banksAt = rampsNear(banks);
   return {
     boxes: [...decks, ...ramps, ...banks, ...dips].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
-      for (const { deck, ends, under: below, box: [west, north, east, south] } of decks) {
-        if (x < west || x > east || z < north || z > south) continue;
+      for (let i = 0; i < decks.length; i++) {
+        const { deck, ends, under: below, box } = decks[i];
+        if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) continue;
         const distance = edgeDistance(deck, x, z);
         if (distance > reach) continue;
         // Under the deck the bank is kept for a short way, so no gap opens at its end.
-        const under = containsPoint(deck, [x, z]);
-        if (under && (distance > tuck || !ends.some(end => edgeDistance(end, x, z) < tuck))) continue;
+        const under = containsAt(deck, x, z);
+        if (under && (distance > tuck || !atEnd(ends, x, z))) continue;
         if (below(x, z) && !onStreet(x, z)) continue;
-        const share = around.filter(([dx, dz]) => onStreet(x + dx * (under ? 1.5 : 1), z + dz * (under ? 1.5 : 1))).length / around.length;
+        const share = streetShare(x, z, under ? 1.5 : 1);
         if (!share) continue;
         const weight = under ? 1 : smooth(share * 1.7) * (1 - smooth((distance - 1.5) / (reach - 1.5)));
         // 서울은 도로망에서 이어지는 길만 진입로로 올린다. 상판보다 훨씬 낮은 길은 다리 밑을 지난다.
