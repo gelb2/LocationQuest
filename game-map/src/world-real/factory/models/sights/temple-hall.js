@@ -9,10 +9,27 @@ import { carved, dragon } from './temple-carved.js';
 const matt = { rough: .86, metal: 0 }, paint = { rough: .7, metal: 0 };
 export const dancheong = { green: '#3c7a66', red: '#96402f', blue: '#30608a', yellow: '#cf9f45', white: '#e4dcc4', post: '#7c3526', board: '#6a2f22', rafter: '#4f7d62', rafterEnd: '#d8c58d', eave: '#55301f', panel: '#c9a765' };
 
+const fan = points => points.slice(2).flatMap((p, i) => [points[0], points[i + 1], p]);
+const wideEnough = (a, b, c) => { const u = [0, 1, 2].map(i => b[i] - a[i]), v = [0, 1, 2].map(i => c[i] - a[i]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) > 1e-5; };
+/** 볼록 다각형에서 x가 lo와 hi 사이인 부분. 남는 것이 없으면 빈 배열이다. */
+function within(points, lo, hi) {
+  for (const [edge, k] of [[lo, 1], [hi, -1]]) {
+    const out = []; points.forEach((p, i) => { const q = points[(i + 1) % points.length], a = (p[0] - edge) * k, b = (q[0] - edge) * k; if (a >= 0) out.push(p); if (a * b < 0) { const t = a / (a - b); out.push([edge, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]); } }); points = out;
+  }
+  const kept = points.filter((p, i) => { const q = points[(i + 1) % points.length]; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > 1e-3; });
+  return kept.length > 2 && kept.slice(2).every((p, i) => wideEnough(kept[0], kept[i + 1], p)) ? kept : [];
+}
+/** 한 모형 안에서 자리와 방향을 옮겨 짓는 채. span = [왼쪽, 오른쪽]을 주면 그 x 사이만 남긴다(지붕이 벽에서 끊기는 채). */
+export function room(m, at, turn = 0, span) {
+  const own = Object.create(m), [c, s] = [Math.cos(turn), Math.sin(turn)]; Object.assign(own, { at: m.place(at), cos: m.cos * c - m.sin * s, sin: m.sin * c + m.cos * s, slide: 0 });
+  if (span) { own.keep = points => within(points, ...span); own.poly = (points, ...rest) => { const kept = own.keep(points); if (kept.length) m.poly.call(own, kept, ...rest); }; }
+  return own;
+}
+
 /** 색마다 면을 모아 두었다가 한 번에 부품으로 넘긴다. 점은 모형 좌표다. */
 export function brush(m) {
   const held = new Map();
-  const tri = (color, finish, ...points) => { const key = color + (finish.rough ?? '') + (finish.metal ?? '') + (finish.glow ?? ''); if (!held.has(key)) held.set(key, { color, finish, at: [] }); const { at } = held.get(key); for (const p of points) at.push(...m.place(p)); };
+  const tri = (color, finish, ...given) => { const points = m.keep ? fan(m.keep(given)) : given; if (!points.length) return; const key = color + (finish.rough ?? '') + (finish.metal ?? '') + (finish.glow ?? ''); if (!held.has(key)) held.set(key, { color, finish, at: [] }); const { at } = held.get(key); for (const p of points) at.push(...m.place(p)); };
   const quad = (a, b, c, d, color, finish = matt) => { tri(color, finish, a, b, c); tri(color, finish, a, c, d); };
   /** 벽면 좌표의 상자. sides는 그릴 면: f 앞, b 뒤, l 왼쪽, r 오른쪽, t 위, u 아래. */
   const box = (f, u0, u1, y0, y1, w0, w1, color, sides = 'flrtu', finish = matt) => {
@@ -127,7 +144,7 @@ export function hall(m, spec) {
       { const reachOut = gabled ? half + roof.over - .25 : half + last; box(f, -reachOut, reachOut, under - .3, under, last - .1, last + .12, c.purlin ?? c.red, fine ? 'fu' : 'f', paint); closeEave(f, reachOut, last); } // 외목도리
     }
     if (fine) for (const [x, z] of [[L, W], [L, -W], [-L, -W], [-L, W]]) { const [a, b] = [Math.sign(x), Math.sign(z)]; set(face(x, z, 0, b), 0); if (!gabled) { set(face(x, z, a * Math.SQRT1_2, b * Math.SQRT1_2), 0, Math.SQRT2); set(face(x, z, a, 0), 0); } }
-  }
+  } else if (roof.belly) for (const [f, half] of walls) closeEave(f, half, .02);
 
   // ── 지붕: 네 면의 기와, 처마 밑, 서까래와 부연, 수막새
   const planes = walls.map(([f], n) => n % 2 === 0 ? { f, along: true, edge: long, perT: wide, span: reach, end: 1, w0: out } : { f, along: false, edge: wide, perT: gabled ? 0 : (long - ridge) / hipEnd, span: t => wide * (1 - t), end: hipEnd, w0: long - L });
@@ -183,11 +200,11 @@ export function hall(m, spec) {
   const wallAt = gabled ? L : ridge - (roof.lap ?? .7), from = gabled ? Math.max(0, 1 - W / wide) : hipEnd, slices = fine ? 6 : 2, paneOf = x => m.finish(roof.gable?.kind ?? 'wood', (x < 0 && roof.gable?.left) || (roof.gable?.color ?? '#6d3a2a'), .2, .3), depth = t => wide * (1 - t);
   if (hipEnd < 1) for (const x of [-1, 1]) {
     const pane = paneOf(x), f = face(x * wallAt, 0, x, 0), g = face(x * (gabled ? long - .12 : ridge - .06), 0, x, 0), y = t => level(gabled ? wallAt / long : 1, t) - .12;
-    for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(k => from + (1 - from) * k / slices); if (!i && !gabled) m.sheet(f, [[-depth(a), y(a) - .9, 0], [depth(a), y(a) - .9, 0], [depth(a), y(a), 0], [-depth(a), y(a), 0]], pane, [0, 0, 1]); m.sheet(f, b === 1 ? [[-depth(a), y(a), 0], [depth(a), y(a), 0], [0, y(1), 0]] : [[-depth(a), y(a), 0], [depth(a), y(a), 0], [depth(b), y(b), 0], [-depth(b), y(b), 0]], pane, [0, 0, 1]); }
+    for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(k => from + (1 - from) * k / slices); if (!i && (!gabled || roof.gable?.open)) m.sheet(f, [[-depth(a), y(a) - .9, 0], [depth(a), y(a) - .9, 0], [depth(a), y(a), 0], [-depth(a), y(a), 0]], pane, [0, 0, 1]); m.sheet(f, b === 1 ? [[-depth(a), y(a), 0], [depth(a), y(a), 0], [0, y(1), 0]] : [[-depth(a), y(a), 0], [depth(a), y(a), 0], [depth(b), y(b), 0], [-depth(b), y(b), 0]], pane, [0, 0, 1]); }
     if (roof.gable?.emblem && fine) roof.gable.emblem(at, m, f, y(from) + (top - y(from)) * (roof.gable.at ?? .42), roof.gable.r ?? 1);
     const start = gabled ? 0 : hipEnd;
-    for (const k of [-1, 1]) for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(j => start + (1 - start) * j / slices), p = (t, dy) => m.on(g, k * depth(t), level(1, t) + dy, 0); quad(p(a, -.55), p(b, -.55), p(b, -.05), p(a, -.05), c.board, paint); if (!gabled) quad(p(a, -.55), p(b, -.55), m.on(f, k * depth(b), level(1, b) - .4, 0), m.on(f, k * depth(a), level(1, a) - .4, 0), c.eave); }
-    if (gabled && fine) { const planks = Math.round(W * 2 / .45); for (let i = 0; i < planks; i++) { const u = -W + (i + .5) * 2 * W / planks; box(g, u - .19, u + .19, under - .5, level(1, 1 - Math.abs(u) / wide) - .3, -.05, 0, c.board, 'f', paint); } }
+    for (const k of [-1, 1]) for (let i = 0; i < slices; i++) { const [a, b] = [i, i + 1].map(j => start + (1 - start) * j / slices), p = (t, dy) => m.on(g, k * depth(t), level(1, t) + dy, 0); quad(p(a, -.55), p(b, -.55), p(b, -.05), p(a, -.05), c.board, paint); if (!gabled) quad(p(a, -.55), p(b, -.55), m.on(f, k * depth(b), level(1, b) - .4, 0), m.on(f, k * depth(a), level(1, a) - .4, 0), c.eave); else if (roof.gable?.open) quad(p(a, -.3), p(b, -.3), m.on(f, k * depth(b), y(b), 0), m.on(f, k * depth(a), y(a), 0), c.eave); }
+    if (gabled && fine && !roof.gable?.open) { const planks = Math.round(W * 2 / .45); for (let i = 0; i < planks; i++) { const u = -W + (i + .5) * 2 * W / planks; box(g, u - .19, u + .19, under - .5, level(1, 1 - Math.abs(u) / wide) - .3, -.05, 0, c.board, 'f', paint); } }
   }
 
   // ── 추녀와 활주
