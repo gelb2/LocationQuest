@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { waterGeometrySteps } from './water-mesh.js';
+import { waterFallSteps } from '../mapped/water-falls.js';
 import { drain } from './steps.js';
 import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
@@ -27,12 +28,14 @@ export function* mappedWaterSteps(data, options) {
   // A lake or river of the stream records lies at the level of its own shore. Each one's level is worked out a step at a time.
   const levels = wideLevels(data);
   for (const item of wide) { levels(item); yield; }
+  // On a tile two waters that meet may lie at different levels; the higher one is closed down to the lower.
+  const falls = options.tiled ? (yield* waterFallSteps(data, options.riverLevel, options.hanLevel)).map(fall => ({ ...fall, low: fall.low.map(y => y - waterY) })) : [];
   const parts = [
-    han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, joined: options.tiled, level: x => options.hanLevel(x) - waterY })),
+    han.length && (yield* waterSurface(data, han, { ...options, falls, normalTexture, deepRiver: true, joined: options.tiled, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
-    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, joined: options.tiled, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
-    wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
-    brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
+    river.length && (yield* waterSurface(data, river, { ...options, falls, normalTexture, joined: options.tiled, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
+    wide.length && (yield* waterSurface(data, wide, { ...options, falls, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
+    brooks.length && (yield* waterSurface(data, brooks, { ...options, falls, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
   // The mirror is drawn before the picture, not in the middle of drawing it. Drawn inside, three.js keeps a second set of lights,
   // and every material looks its shader up again at each draw of both pictures.
@@ -96,9 +99,9 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, joined = false, seoul = false, deepRiver = false }) {
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, still = false, tiled = false, joined = false, seoul = false, deepRiver = false, falls = [] }) {
   // A piece of the Han with no waterway near it flows west, as the river does through the city.
-  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined, joined);
+  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined, joined, falls.filter(({ item }) => polygons.includes(item)));
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',

@@ -68,3 +68,14 @@ test('잔해 벽의 자리를 미리 잡는 셈이 실제로 세운 벽과 같�
   assert.ok(wallSize(ruined[0]) > 0);
   assert.equal(wallSize(ruined[2]), 0);
 });
+
+test('작은 집이 많이 무너져 골조가 한 묶음에 몰려도 넘치지 않게, 잔해 묶음마다 자리 전체를 상한으로 잡는다', () => {
+  const asked = [];
+  globalThis.batchAsked = (...row) => asked.push(row);
+  ruinRubble(site.mats, { shards: [site.mats.facades[0]] }).reserve();
+  delete globalThis.batchAsked;
+  const [[, places]] = asked.filter(([kind]) => kind === '자리'), [[, pages]] = asked.filter(([kind]) => kind === '여분');
+  const rubble = asked.filter(([kind, , , , cast, , still]) => kind === '묶음' && cast && still);
+  assert.deepEqual(rubble.map(row => row[6]), Array(6).fill(places));
+  assert.ok(pages * 256 >= places);
+});

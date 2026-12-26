@@ -218,6 +218,9 @@ flowchart LR
 
 `join_water.py [--only=조각,…] [--dry] [--list 조각.json]`. 서울 물 면을 새로 만들었거나 `han_banks.py`를 돌린 뒤에 다시 돌리고, 이어서 `lake-levels.mjs`를 돌린다. 다시 돌리면 실금 279㎡ 때문에 조각 529개가 새 파일이 되므로 물 면이 바뀐 조각만 `--only`로 준다.
 
+- **수면이 다른 두 물.** 서울에는 맞닿은 두 물의 수면이 0.1m 넘게 다른 변이 1,472개, 30.7km 있다(1m 넘는 것 7.2km). 물가 선은 두 물이 함께 쓰는 변을 지우므로 [지도](../game-map/src/mapped/water-falls.js)가 이 변을 따로 찾아 높은 물의 끝을 낮은 수면 0.3m 밑까지 물 면으로 막는다. 단이 1m를 넘으면 [젖은 물가](../game-map/src/world-real/bank-join.js)의 둑을 함께 세운다. 광주시 조각에는 이런 변이 하나 있고 단이 1m보다 낮다.
+- **조각 변의 물가.** 조각은 제 변을 따라 정확히 잘린다. 물의 변이 조각 변 0.5m 안에 있을 때만 잘린 자리로 보고, 나머지는 물가로 그린다. 조각 이전의 구역은 원자료의 경위도를 따라 비스듬히 잘려 7m를 그대로 쓴다. 7m를 조각에도 쓰던 때는 서울 35.1km, 광주시 9.9km의 물가에 둑이 없었다. [시험](../game-map/src/water-falls.test.js)
+
 ### 다리 밑의 물
 
 노량대교(`bridges/528:0`)는 한강 남쪽 물 위를 따라가는 고가도로인데, 서울시 하천 윤곽이 그 밑을 비워 두어 물 대신 맨땅이 보였다. [도구](../game-map/tools/geography/water_under_decks.py)가 OpenStreetMap 한강 관계(152336)의 물이면서 조각의 물 면에 없고 그 절반 넘게 상판 밑인 덩어리를 한강 면에 더한다. `water_under_decks.py <서울을 담은 .osm.pbf> [--dry]`로 돌리고, 한강 조각을 새로 만들었으면 `han_banks.py` 다음에 돌린다.
@@ -364,7 +367,8 @@ OpenStreetMap 글자가 비오톱 글자보다 앞선다. 비오톱 코드의 �
 - **수면.** 서울시 등고선(OA-22241)이 OpenStreetMap 물길을 가로지르는 점의 높이를 이은 선이 수면이다. 조각의 값은 지도가 섞은 수면이 이 선에 가장 가깝도록 정한다. 선과의 차이는 홍제천이 최대 0.88m, 청계천이 최대 1.13m다.
 - **땅.** 지을 때의 계산을 옛 수면과 새 수면으로 한 번씩 돌려 그 차이만 더한다. 물에서 60m 안에는 국토지리정보원 표고점(F0020000)을 함께 넣는다. 등고선으로 만든 땅보다 3m 넘게 높은 표고점은 상판이나 둑 위 도로를 잰 것이라 뺀다. 고친 조각의 가장자리는 이웃 조각의 높이에 맞춘다.
 - **땅에 선 것.** 건물, 길, 시설의 바닥은 그 자리 땅이 바뀐 만큼 옮긴다.
-- **다시 만들기.** 조각을 새로 지은 뒤 [stream_levels.py](../game-map/tools/geography/stream_levels.py)를 돌리고, 이어서 [다리 정리 도구](../game-map/tools/geography/bridge-decks.mjs)와 [고가 교각](../game-map/tools/geography/pier-spots.mjs)을 돌린다. 건물 바닥이 바뀌므로 [광고판 자리](../game-map/tools/ads/ground-sites.mjs)의 높이도 다시 잡는다. [시험](../game-map/src/stream-levels.test.js)
+- **다리 상판.** 상판은 양 끝에서 잇는 길의 높이에 놓는다. 상판 둘레는 대부분 물 위라 둘레 땅을 따라가면 강바닥과 함께 내려가고, 성산교는 북쪽 길보다 3.6m 낮아졌다. [stream_decks.py](../game-map/tools/geography/stream_decks.py)가 상판을 지나는 길의 두 끝 4~12m 밖 땅을 읽어 두 끝의 가운데 높이에 놓고, 높은 쪽 길보다 1.5m 넘게 낮추지 않는다. 2026-12-26에 상판 33개를 고쳤다.
+- **다시 만들기.** 조각을 새로 지은 뒤 [stream_levels.py](../game-map/tools/geography/stream_levels.py)와 [stream_decks.py](../game-map/tools/geography/stream_decks.py)를 차례로 돌리고, 이어서 [다리 정리 도구](../game-map/tools/geography/bridge-decks.mjs)와 [고가 교각](../game-map/tools/geography/pier-spots.mjs)을 돌린다. 건물 바닥이 바뀌므로 [광고판 자리](../game-map/tools/ads/ground-sites.mjs)의 높이도 다시 잡는다. [시험](../game-map/src/stream-levels.test.js)
 
 ## 도시
 

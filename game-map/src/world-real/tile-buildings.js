@@ -51,7 +51,8 @@ function drawnAs(tile, modelled, replaced) {
 function* partModelSteps(group, tile, { mats, breaks, profile }) {
   if (!tile.partModels.length) return;
   const paint = partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
-  tile.light.push(() => { paint.userData.dusk.value = indoors(profile()); });
+  // 일반 건물의 창과 같은 값이다. indoors() 는 해가 덜 드는 낮에도 0.55를 주므로 쓰지 않는다.
+  tile.light.push(() => { paint.userData.dusk.value = profile().glow; });
   for (const { item, made } of tile.partModels) {
     const put = (geometry, material, name) => {
       const mesh = new THREE.Mesh(geometry, material);

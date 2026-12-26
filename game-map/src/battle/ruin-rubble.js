@@ -140,17 +140,20 @@ export function ruinRubble(mats, paint) {
       for (let i = 0; i < wall.geometry.drawRange.count; i += 6) { const k = i * 3; if (!cleared.has(clearedKey(at.array[k] + b.x, at.array[k + 2] + b.z))) continue; for (let c = 0; c < 6; c++) { at.array[k + c * 3] = at.array[k]; at.array[k + c * 3 + 1] = -1e4; at.array[k + c * 3 + 2] = at.array[k + 2]; } }
     }
   }
-  /** 로딩 때 파편의 자리를 잡는다. 가장 큰 잔해 128곳을 준비한다. 110개 중 외벽 37, 골조 19, 나머지 콘크리트와 철근 40개다. */
+  /**
+   * 로딩 때 파편의 자리를 잡는다. 가장 큰 잔해 128곳을 준비한다. 묶음마다 상한은 자리 전체다.
+   * 작은 집은 골조의 비율이 높아 128곳을 넘는 수가 서므로, 종류별 몫으로 나누면 한 묶음이 넘쳐 가까운 잔해의 조각을 덮는다.
+   */
   function reserve() {
-    const sites = 128;
-    groundParts = batches.rubblePool(sites * siteMost);
-    for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, 37 * sites);
+    const sites = 128, most = sites * siteMost;
+    groundParts = batches.rubblePool(most);
+    for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, most);
     for (const cast of [true, false]) {
-      batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? 55 * sites : 512);
-      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? 19 * sites : 256);
+      batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? most : 512);
+      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? most : 256);
       batches.reserve(debrisGeo, bldDmgMat, 256, cast);
       batches.reserve(debrisGeo, winMat, 64, cast);
-      batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? 40 * sites : 512);
+      batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? most : 512);
     }
     // 바닥 잔해 전체가 한 묶음에 몰려도 모자라지 않는 수에, 멈춘 다른 파편의 몫을 더했다.
     batches.preparePages(96);
