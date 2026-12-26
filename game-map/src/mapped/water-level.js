@@ -4,6 +4,7 @@ import { recordedRoles } from './water-walls.js';
 import { groundSampler } from './spatial.js';
 import lakes from './lake-levels.json' with { type: 'json' };
 import mouths from './water-mouths.json' with { type: 'json' };
+import seams from './water-seams.json' with { type: 'json' };
 
 const wall = 2.1, bank = .7, opening = 3, reach = [[10, 0], [7, 7], [0, 10], [-7, 7], [-10, 0], [-7, -7], [0, -10], [7, -7]];
 // As tools/geography/brooks.py: water wider than this lies level. A sliver smaller than `sliver` at a tile's corner follows its brook.
@@ -16,6 +17,22 @@ const mouth = 60;
 const walled = 7, open = 22;
 
 export const hanRiver = 'streams/water/434';
+
+/** 조각의 네 변(서, 북, 동, 남)에서 이웃 조각의 물과 함께 쓰는 수면. 선 하나는 `[자리, 높이, 자리, 높이, …]` 다.
+ * 조각은 저마다 제 땅만 보고 수면을 정하므로, 두 조각을 함께 열어 정한 높이(tools/geography/water-seams.mjs)를 서울의 조각이 읽는다. */
+function seamsOf({ seams: given, manifest: { id, recordedWalls } }) {
+  if (given || !recordedWalls || !id) return given ?? [];
+  const [east, south] = id.split('_').map(Number);
+  return [seams[`${east - 1}_${south}`]?.e, seams[`${east}_${south - 1}`]?.s, seams[id]?.e, seams[id]?.s];
+}
+
+/** 변 위의 자리 `at` 에서 선의 높이. 선 밖은 가까운 끝의 높이다. */
+function along(line, at) {
+  let i = 2;
+  while (i < line.length - 2 && line[i] < at) i += 2;
+  const [a, ya, b, yb] = line.length > 2 ? line.slice(i - 2, i + 2) : [line[0], line[1], line[0], line[1]];
+  return b > a ? ya + (yb - ya) * Math.max(0, Math.min(1, (at - a) / (b - a))) : ya;
+}
 
 // 조각의 한강 기록은 잠실 수중보 양쪽의 수면을 각각 4m와 9m로 둔다.
 export function hanWaterY(east) {
@@ -34,6 +51,19 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
   const levelOf = item => item.mouth ? wideLevels(data)(item) : item.level !== undefined ? () => item.level : item.sourceId === hanRiver ? han : river;
   const mouths = boxIndex(rivers.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - mouth, Math.min(a[1], b[1]) - mouth, Math.max(a[0], b[0]) + mouth, Math.max(a[1], b[1]) + mouth, a, b, item])));
   const walling = data.manifest.recordedWalls ? wallShare(data, sites) : () => 1;
+  const { bounds } = data.manifest, seam = seamsOf(data);
+  /** 60m 안에 있는 변마다, 가장 가까운 자리와 그 자리의 함께 쓰는 수면. */
+  function shared(x, z) {
+    const points = [];
+    seam.forEach((lines, side) => {
+      const axis = side % 2, edge = bounds?.[side], at = axis ? x : z;
+      if (lines && Math.abs((axis ? z : x) - edge) < mouth) for (const line of lines) {
+        const near = Math.max(line[0], Math.min(line.at(-2), at));
+        if (Math.abs(near - at) < mouth) points.push(axis ? [near, edge, along(line, near)] : [edge, near, along(line, near)]);
+      }
+    });
+    return points;
+  }
   const brook = (x, z) => {
     const low = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz)));
     let level = low - (zone(x, z) ? bank : bank + (wall - bank) * walling(x, z));
@@ -46,7 +76,17 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
       const distance = distanceToSegment(x, z, a, b);
       if (distance < away) [away, met] = [distance, item];
     }
-    return met ? level + Math.max(0, Math.min(levelOf(met)(x, z), low - below) - level) * (1 - away / mouth) : level;
+    if (met) level += Math.max(0, Math.min(levelOf(met)(x, z), low - below) - level) * (1 - away / mouth);
+    // 조각 변에서는 이웃 조각의 물과 같은 높이가 되고, 차이에 따라 22~60m 안쪽에서 제 높이로 돌아온다.
+    let turn = 0, weight = 0;
+    for (const [px, pz, y] of shared(x, z)) {
+      const gap = Math.hypot(px - x, pz - z), near = 1 - gap / Math.max(open, Math.min(mouth, Math.abs(y - level) * 20));
+      if (near <= 0) continue;
+      const w = near / (gap * gap + 1e-6);
+      turn += (y - level) * near * w;
+      weight += w;
+    }
+    return weight ? Math.min(level + turn / weight, low - below) : level;
   };
   const openWater = (x, z) => { const item = inRiver(x, z); return item ? levelOf(item)(x, z) : brook(x, z); };
   const wide = surface.water.filter(isWide);
@@ -275,10 +315,11 @@ const settled = new WeakMap();
 /** The level of each wide water: the low ground of its own shore, carried across it. Each shore point takes the lowest shore ground
  * within 300 m, and the water between them the average of these weighted by the inverse square of the distance, so a lake lies flat
  * and a river runs down with its banks without standing above them. Without shore it lies on the middle of its ground.
- * Within 120 m of the tile's edge it turns to the lowest ground where it crosses the edge, which the tile beyond reads alike. */
+ * Within 120 m of the tile's edge it turns to the lowest ground where it crosses the edge, which the tile beyond reads alike.
+ * 서울에서 이웃 조각의 물과 수면이 어긋나는 변은 두 조각을 함께 보고 정한 높이를 쓴다(`seamsOf`). */
 export function wideLevels(data) {
   if (settled.has(data)) return settled.get(data);
-  const ground = groundSampler(data.elevation), bounds = data.manifest.bounds, made = new Map(), blend = 120;
+  const ground = groundSampler(data.elevation), bounds = data.manifest.bounds, made = new Map(), blend = 120, seam = seamsOf(data);
   const levels = item => {
     if (made.has(item)) return made.get(item);
     const met = item.mouth && data.surface.water.find(other => other.id === item.mouth.meets);
@@ -346,19 +387,28 @@ export function wideLevels(data) {
       for (const run of runs) merged.length && run[0] - merged.at(-1)[1] < .5 ? merged.at(-1)[1] = Math.max(merged.at(-1)[1], run[1]) : merged.push([...run]);
       return merged.map(([from, to]) => {
         let least = Infinity;
-        for (let along = from; along <= to + 1e-6; along += Math.max(.5, Math.min(6, (to - from) / 2))) least = Math.min(least, axis ? ground(along, edge) : ground(edge, along));
-        return [from, to, least - below];
+        for (let at = from; at <= to + 1e-6; at += Math.max(.5, Math.min(6, (to - from) / 2))) least = Math.min(least, axis ? ground(at, edge) : ground(edge, at));
+        // 이웃 조각과 함께 쓰는 수면이 있으면 그 높이다.
+        const lines = seam[side]?.filter(line => line[0] <= to && line.at(-2) >= from) ?? [];
+        return [from, to, at => {
+          let near = Infinity, y = least - below;
+          for (const line of lines) {
+            const gap = Math.max(0, line[0] - at, at - line.at(-2));
+            if (gap < near) [near, y] = [gap, along(line, at)];
+          }
+          return y;
+        }];
       });
     });
     const level = (x, z) => {
       let side = -1, away = blend;
       bounds.forEach((edge, index) => { const d = Math.abs((index % 2 ? z : x) - edge); if (d < away && crossings[index].length) [side, away] = [index, d]; });
       if (side < 0) return base(x, z);
-      const along = side % 2 ? x : z, run = crossings[side].reduce((best, each) => {
-        const gap = Math.max(0, each[0] - along, along - each[1]);
+      const at = side % 2 ? x : z, run = crossings[side].reduce((best, each) => {
+        const gap = Math.max(0, each[0] - at, at - each[1]);
         return gap < best[1] ? [each, gap] : best;
       }, [null, Infinity])[0], t = 1 - away / blend, smooth = t * t * (3 - 2 * t);
-      return base(x, z) + (run[2] - base(x, z)) * smooth;
+      return base(x, z) + (run[2](Math.max(run[0], Math.min(run[1], at))) - base(x, z)) * smooth;
     };
     made.set(item, level);
     return level;

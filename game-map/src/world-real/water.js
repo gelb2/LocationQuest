@@ -36,7 +36,7 @@ export function* mappedWaterSteps(data, options) {
   // 서울의 하천은 제 수면에 놓인 거울을 읽는다. 광주시의 개울은 하늘만 비춘다.
   const brooklike = { reflection: false, mirror: options.seoul ? options.mirror : undefined, stream: true };
   const parts = [
-    han.length && (yield* waterSurface(data, han, { ...options, falls, normalTexture, deepRiver: true, joined: options.tiled, level: x => options.hanLevel(x) - waterY })),
+    han.length && (yield* waterSurface(data, han, { ...options, falls, normalTexture, deepRiver: true, joined: options.tiled && 8, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
     river.length && (yield* waterSurface(data, river, { ...options, falls, normalTexture, joined: options.tiled && 2, level: options.riverLevel && ((x, z, item) => (item?.mouth ? levels(item)(x, z) : item?.level ?? options.riverLevel(x, z)) - waterY) })),
     wide.length && (yield* waterSurface(data, wide, { ...options, falls, normalTexture, ...brooklike, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
