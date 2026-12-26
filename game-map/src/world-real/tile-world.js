@@ -1540,6 +1540,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
       made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
     /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
-    timings: () => Object.fromEntries(Object.entries(timings).map(([key, [all, most, turn, tile]]) => [key, [Math.round(all), Math.round(most), turn, tile]])),
+    // `again` 이면 읽은 뒤 지운다. 로딩이 끝난 뒤의 걸음만 따로 잴 때 쓴다.
+    timings: again => {
+      const seen = Object.fromEntries(Object.entries(timings).map(([key, [all, most, turn, tile]]) => [key, [Math.round(all), Math.round(most), turn, tile]]));
+      if (again) for (const key of Object.keys(timings)) delete timings[key];
+      return seen;
+    },
   };
 }

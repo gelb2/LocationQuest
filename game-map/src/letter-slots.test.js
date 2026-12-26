@@ -65,6 +65,20 @@ test('when every cell is taken or free in turn, the oldest free one is painted o
   assert.equal(words.take(['b'], paint).uv.size, 1);
 });
 
+test('새 글자 네 개마다 쉬고, 쉬는 동안 떠나면 빌린 칸을 돌려준다', () => {
+  const sent = [], renderer = { initTexture() {}, copyTextureToTexture: () => sent.push(1) };
+  const words = roadWordSheet(renderer), paint = () => new Uint8ClampedArray(glyphCell * glyphCell * 4), many = Array.from({ length: 256 }, (_, i) => 'a' + i);
+  let turns = 0;
+  for (const work = words.takeSteps(many.slice(0, 10), paint); !work.next().done;) assert.equal(sent.length, ++turns * 4);
+  assert.deepEqual([turns, sent.length], [2, 10]);
+  // 열 글자를 빌려 간 채 다른 조각이 두 번 쉬고 떠난다. 246칸이 모두 돌아와야 다음 조각이 다 빌린다.
+  const left = words.takeSteps(many.slice(10), paint);
+  left.next(); left.next();
+  left.return();
+  assert.equal(words.take(many.slice(10), paint).uv.size, 246);
+  assert.equal(words.take(['b'], paint).uv.size, 0);
+});
+
 test('a leaving tile gives its borrowed places back once', () => {
   let released = 0;
   const { release } = tileResources({ useMaterials() {}, useTextures() {} }, { pictures: {}, twigs: {}, barks: [], leaves: [] });
