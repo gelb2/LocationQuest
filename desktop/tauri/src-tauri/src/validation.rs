@@ -129,40 +129,39 @@ fn frame(_: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// 글자와 단추까지 든 창 전체의 그림.
-#[cfg(target_os = "macos")]
+/// 글자와 단추까지 든 창 전체를 `<이름>-window.tiff` 로 남긴다. 그림이 다 적힌 뒤에 답해서, 대본이 다음 장면으로 먼저 넘어가지 않는다.
 fn snapshot(app: &AppHandle, name: &str) -> Result<(), String> {
-    use block2::RcBlock;
-    use objc2_app_kit::NSImage;
-    use objc2_web_kit::WKWebView;
-    let output = file(&format!("{name}-window"), "tiff")?;
-    let (send, receive) = std::sync::mpsc::channel();
+    let path = file(&format!("{name}-window"), "tiff")?;
+    let (page, taken) = std::sync::mpsc::sync_channel(1);
     with_window(app, |window| {
-        window.with_webview(move |view| {
-            let callback = RcBlock::new(move |image: *mut NSImage, _| {
-                // WebKit은 이 호출 중에 그림을 보유한다.
-                let result = unsafe { image.as_ref() }
-                    .and_then(NSImage::TIFFRepresentation)
-                    .ok_or_else(|| "화면을 읽지 못했습니다.".to_string())
-                    .and_then(|data| {
-                        std::fs::write(&output, data.to_vec()).map_err(|error| error.to_string())
-                    });
-                let _ = send.send(result);
-            });
-            // Tauri가 메인 스레드에서 살아 있는 WKWebView를 건넨다.
-            let webview = unsafe { &*view.inner().cast::<WKWebView>() };
-            unsafe { webview.takeSnapshotWithConfiguration_completionHandler(None, &callback) };
-        })
+        window.with_webview(move |view| photograph(&view, page))
     })?;
-    receive
-        .recv_timeout(std::time::Duration::from_secs(20))
-        .map_err(|error| error.to_string())?
+    let bytes: Vec<u8> = taken
+        .recv_timeout(std::time::Duration::from_secs(15))
+        .map_err(|_| format!("{name}: 15초 안에 그림이 오지 않았습니다."))?;
+    if bytes.is_empty() {
+        return Err(format!("{name}: 빈 그림입니다."));
+    }
+    std::fs::write(path, bytes).map_err(|error| error.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
-fn snapshot(_: &AppHandle, _: &str) -> Result<(), String> {
-    Err("맥에서만 찍습니다.".into())
+#[cfg(target_os = "macos")]
+fn photograph(view: &tauri::webview::PlatformWebview, page: std::sync::mpsc::SyncSender<Vec<u8>>) {
+    type Picture = *mut objc2_app_kit::NSImage;
+    // SAFETY: with_webview 는 메인 스레드에서 부르고, 부르는 동안 웹 화면이 살아 있다.
+    let web: &objc2_web_kit::WKWebView = unsafe { &*view.inner().cast() };
+    let done = block2::RcBlock::new(move |picture: Picture, _| {
+        // SAFETY: 실패하면 null 이 오고, 아니면 이 블록이 끝날 때까지 살아 있다.
+        let data = unsafe { picture.as_ref() }.and_then(|picture| picture.TIFFRepresentation());
+        let _ = page.try_send(data.map_or_else(Vec::new, |data| data.to_vec()));
+    });
+    // SAFETY: 설정을 비우면 지금 보이는 영역을 찍는다.
+    unsafe { web.takeSnapshotWithConfiguration_completionHandler(None, &done) }
 }
+
+/// 맥 밖에서는 찍지 않는다. 보내는 쪽이 닫혀 snapshot 이 오류로 답한다.
+#[cfg(not(target_os = "macos"))]
+fn photograph(_: &tauri::webview::PlatformWebview, _: std::sync::mpsc::SyncSender<Vec<u8>>) {}
 
 pub fn watch(request: &Request<Vec<u8>>, response: &Response<Vec<u8>>) {
     if response.status().as_u16() >= 400 {
