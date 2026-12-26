@@ -96,3 +96,11 @@ test('높이 없이 오는 중앙 가드레일은 물 위에 서지 않는다', 
     assert.ok(west > 0 && east > 0);
   }
 });
+
+test('조각 변에서 끝나는 물가는 단면 밑을 벽으로 막아, 이웃 조각의 수면이 달라도 하늘이 비치지 않는다', () => {
+  // 물이 동쪽 조각 변(x = 480)까지 가는 조각.
+  const data = meeting(9, [{ id: 'high:0', role: 'surface', level: 9, ring: box(420, -40, 480, 40), holes: [] }]);
+  const points = banks(data), triangles = Array.from({ length: points.length / 3 }, (_, i) => points.slice(i * 3, i * 3 + 3));
+  const seam = triangles.filter(triangle => triangle.every(([x]) => Math.abs(x - 480) < 1));
+  for (const z of [-40, 40]) assert.ok(seam.some(triangle => triangle.every(point => Math.abs(point[2] - z) < 1) && triangle.some(point => point[1] < 9 - 3)), `z=${z} 의 단면이 열려 있다`);
+});
