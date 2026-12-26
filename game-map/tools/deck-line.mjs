@@ -85,17 +85,46 @@ export function twinForks(lines, joins) {
   for (const { deck, line } of lines) for (const end of [line[0], line.at(-1)]) {
     const here = tips.filter(([tip]) => Math.abs(tip[2] - (end[2] ?? NaN)) < 1 && containsPoint(deck, tip) && Math.hypot(tip[0] - end[0], tip[1] - end[1]) < deck.widthM);
     if (here.length < 2) continue;
-    for (const [tip, next] of here) {
-      const length = Math.hypot(tip[0] - next[0], tip[1] - next[1]), goal = [0, 1].map(k => tip[k] + (tip[k] - next[k]) / length * stride);
-      let best;
-      for (let i = 1; i < line.length; i++) {
-        const [a, b] = [line[i - 1], line[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((goal[0] - a[0]) * dx + (goal[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
-        const at = [a[0] + dx * t, a[1] + dz * t, end[2]], gap = Math.hypot(at[0] - goal[0], at[1] - goal[1]);
-        if (!best || gap < best.gap) best = { at, gap, i, t };
-      }
-      if (best.t > 0 && best.t < 1) line.splice(best.i, 0, best.at);
-      made.push([best.t === 0 ? line[best.i - 1] : line[best.i], tip]);
-    }
+    for (const [tip, next] of here) made.push([forkAt(line, ahead(tip, next)), tip]);
   }
   return made;
+}
+
+/**
+ * 상판의 도중에 옆에서 합류하는 길. 그 끝은 가운데 선에서 몇 m 떨어져 있어 그대로 두면 상판의 먼 끝까지 가야 가운데 선을 만난다.
+ * 길이 향하는 쪽 22m 앞에서 가운데 선과 만나게 한다. 상판의 끝에서 만나는 것은 `twinForks`와 길 잇기가 맡는다. `ends`는 다른 길과 이어지지 않은 끝 [끝점 [x, z, y], 그 앞의 점] 목록이다.
+ */
+export function sideForks(lines, ends) {
+  const made = [];
+  for (const { deck, line } of lines) for (const [tip, next] of ends) {
+    if (!(Math.abs(tip[2] - (line[0][2] ?? NaN)) < 1) || [line[0], line.at(-1)].some(end => Math.hypot(tip[0] - end[0], tip[1] - end[1]) < 2 * stride) || !containsPoint(deck, tip)) continue;
+    made.push([forkAt(line, ahead(tip, next)), tip]);
+  }
+  return made;
+}
+
+/** 선 `lines`의 끝 가운데 다른 선의 점과 만나지 않는 것. `heightAt(선, 끝의 차례)`가 끝점의 높이를 낸다. */
+export function looseEnds(lines, heightAt) {
+  const key = ([x, z]) => x.toFixed(1) + ',' + z.toFixed(1), times = new Map(), made = [];
+  for (const line of lines) for (const k of new Set(line.map(key))) times.set(k, (times.get(k) ?? 0) + 1);
+  for (const line of lines) for (const at of [0, line.length - 1]) if (line.length > 1 && times.get(key(line[at])) === 1) made.push([[line[at][0], line[at][1], heightAt(line, at)], line[at ? at - 1 : 1]]);
+  return made;
+}
+
+/** 길이 `tip`에서 끝날 때, 향하던 쪽으로 22m 더 간 자리. */
+function ahead(tip, next) {
+  const length = Math.hypot(tip[0] - next[0], tip[1] - next[1]);
+  return [0, 1].map(k => tip[k] + (tip[k] - next[k]) / length * stride);
+}
+
+/** 가운데 선에서 `goal`에 가장 가까운 점. 선의 점이 아니면 선에 넣는다. */
+function forkAt(line, goal) {
+  let best;
+  for (let i = 1; i < line.length; i++) {
+    const [a, b] = [line[i - 1], line[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((goal[0] - a[0]) * dx + (goal[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+    const at = [a[0] + dx * t, a[1] + dz * t, a[2]], gap = Math.hypot(at[0] - goal[0], at[1] - goal[1]);
+    if (!best || gap < best.gap) best = { at, gap, i, t };
+  }
+  if (best.t > 0 && best.t < 1) line.splice(best.i, 0, best.at);
+  return best.t === 0 ? line[best.i - 1] : line[best.i];
 }
