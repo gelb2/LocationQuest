@@ -233,3 +233,19 @@
 사진 없는 면: 여덟 채 모두 뒷면(옆면과 같은 벽을 이었다), 명부전의 동쪽 옆면, 홍제루의 옆면과 뒷면, 독성전과 칠성각의 오른쪽 면. 주련의 글은 다 읽지 못해 검은 판만 두었고 칠성각의 현판도 확인하지 못했다. 대웅전과 명부전의 기단은 지도 땅의 기울기에 맞추어 앞쪽을 .6~.8m 더 내렸다. 나가원은 가까이에서 찍은 사진이 없어 공용 한옥 모형을 그대로 둔다
 
 사진과 읽을거리: [대웅전 정면](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_024.jpg), [대웅전과 적묵당](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_029.jpg), [겨울의 대웅전](https://commons.wikimedia.org/wiki/File:Jinkwansa_20230126_050.jpg), [명부전 정면](https://commons.wikimedia.org/wiki/File:Jinkwansa_20230126_062.jpg), [명부전 현판](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_025.jpg), [나한전 정면](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_036.jpg), [나한전 옆면](https://commons.wikimedia.org/wiki/File:Jinkwansa_20230126_064.jpg), [홍제루](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_035.jpg), [동정각 정면](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_030.jpg), [동정각 모서리](https://commons.wikimedia.org/wiki/File:Jinkwansa_20220725_033.jpg), [독성전과 칠성각](https://commons.wikimedia.org/wiki/File:Jinkwansa_20230126_070.jpg), [적묵당 옆면](https://commons.wikimedia.org/wiki/File:Jinkwansa_20230126_076.jpg), [주간경향 기사](https://weekly.khan.co.kr/article/202202111755501)
+
+## 화계사
+
+[화계사](../../game-map/src/world-real/factory/models/sights/hwagyesa.js)는 북한산 동쪽 기슭의 절이다. 맨 윗단에 대웅전이 동남동쪽을 보고 서고, 그 오른쪽에 명부전이 남남서쪽을 보고 선다. 대웅전은 정면 사진 두 장과 남동쪽 사진 한 장의 카메라를 한꺼번에 풀어 치수를 쟀고, 명부전은 남동쪽 사진의 카메라를 그대로 써서 쟀다. 1990년대 사진과 새로 칠한 뒤의 사진이 다른 곳은 새 사진을 따랐다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 대웅전 | 정면 3칸(2.92·2.88·2.92m), 측면 3칸(1.94·3.02·1.94m). 기둥 2.15m, 공포 3출목(칸마다 사이에 둘), 처마 내밀기 1.78m, 추녀 끝 4.9m, 용마루 끝 7.9m | 회색 기와, 붉은 기둥, 바깥 청록 문짝을 젖힌 안쪽의 나무 유리문, 보라와 주황 문틀 띠 | 위키 사진, 백과사전 사진 둘 |
+| 대웅전 옆벽 | 아래 노란 널벽 .9m, 위에 파란 테의 부처 이야기 벽화 .82m | 노란 널, 파란 테 | 공용 사진 4, 백과사전 사진 |
+| 대웅전 앞 | 너비 14.4m 돌계단, 기단 위 석등 한 쌍, 계단 아래 왼쪽 석등 하나 | 흰 화강석 | 백과사전 사진 둘 |
+| 명부전 | 정면 3칸(2.47·3.02·2.47m), 측면 2칸(3.1m씩). 기둥 2.7m, 처마 3.3m, 용마루 끝 6m. 문 위에 남색 교창 | 회색 기와, 짙은 청록 문, 노란 널벽과 벽화, 붉은 풍판 | 백과사전 사진 |
+| 현판 | 大雄殿, 冥府殿. 모두 오른쪽에서 왼쪽으로 쓴다 | 대웅전은 검은 판에 금색, 명부전은 짙은 판에 흰색 | 위키 사진, 백과사전 사진 |
+
+사진 없는 면: 대웅전 뒷면(백과사전 글에 널벽이라고 적혀 있어 노란 널벽으로 두었다)과 북쪽 옆면의 뒤 두 칸, 명부전의 서쪽 옆면과 뒷면. 주련은 흰 판만 달고 글은 옮기지 않았다. 대웅전 앞마당은 지도 땅이 사진보다 낮아 계단을 두세 단 더 이었다. 보화루, 범종각, 대적광전은 지도에 건물 윤곽이 없어 짓지 않았고 요사채는 공용 한옥 모형을 그대로 둔다
+
+사진과 읽을거리: [대웅전 정면](https://dh.aks.ac.kr/~heritage/wiki/index.php/화계사_대웅전), [대웅전 1990년대 사진 둘](https://encykorea.aks.ac.kr/Article/E0064548), [대웅전 옆벽의 벽화](https://commons.wikimedia.org/wiki/File:Hwa_Gye_Sa_4.jpg), [대웅전 앞마당](https://commons.wikimedia.org/wiki/File:Hwa_Gye_Sa_3.jpg)
