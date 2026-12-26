@@ -94,7 +94,7 @@ export const hyangomun = building('hyangomun', { y: .5, rim: [0, .9, .9], steps:
 
 /** 자경전: ㄴ자로 꺾인 몸채와 앞으로 나온 청연루, 동쪽의 협경당. */
 export function jagyeongjeon(lib, place) {
-  const m = new Mason(lib, place), y = 1, body = { y, beasts: 0, pitch: .5, dragon: .7 }, roof = { rise: 5, gable: .58, curl: .55, sweep: .3, eagle: 0, crest: .6, crestWide: .38 };
+  const m = new Mason(lib, place), y = 1, body = { y, beasts: 0, pitch: .62, dragon: .7 }, roof = { rise: 5, gable: .58, curl: .55, sweep: .3, eagle: 0, crest: .6, crestWide: .38 };
   terrace(m, [-20.6, 9.6, -7, 5.4], -1, y); terrace(m, [-22, -10.6, -20.6, -5], -1, y); terrace(m, [9, 26.6, -4.4, 4.6], -1, y - .15); for (const u of [-6, .5]) stairs(m, south(5.5, u), -1.2, 1.2, y, 0, { curb: .25 });
   hall(nested(m, -5.4, 0, -.4), { ...body, levels: [ik([2.7, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.9, 2.7], [2.1, 3.6, 3.4], { h: 3.5, fill: ['dddoooddd', 'dsdddsddd', 's', 's'], eave: 1.6 })], roof });
   hall(nested(m, -16.3, 0, -8.2, -Math.PI / 2), { ...body, levels: [ik([3.2, 3.2, 3.2, 3.2, 3.2], [3.6, 3.6], { h: 3.5, fill: ['dsdsd', 'dsdds', 'sd', 'sd'], eave: 1.6 })], roof: { ...roof, rise: 4.8 } });
@@ -125,7 +125,7 @@ export function hyangwonjeong(lib, place) {
 export function dongsipjagak(lib, place) {
   const m = new Mason(lib, place), top = 4.6, stone = m.finish('stone-large', '#c0b9aa', .35, .5);
   m.block([-4.7, 4.7, -4.7, 4.7], -.6, [-4.4, 4.4, -4.4, 4.4], top, stone, 'fblrt'); if (m.fine) m.box(-4.6, 4.6, top - .32, top, -4.6, 4.6, m.finish('stone', '#c9c3b5', .25, .35), 'fblrtu');
-  const brick = m.finish('brick', '#7d6f63', .4, .4), cap = m.finish('stucco', '#6c7072', .4, .5); for (const f of [south(4.35), north(-4.35), east(4.35), west(-4.35)]) { const w = 4.35; m.slab(f, -w, w, top, top + 1.05, -.42, 0, brick, 'fb'); m.slab(f, -w - .08, w + .08, top + 1.05, top + 1.25, -.5, .08, cap, 'fbtu'); if (m.fine) for (let u = -w + 1.1; u < w - .6; u += 2.15) m.leaf(f, [[u, top + .45, .02], [u + .3, top + .45, .02], [u + .3, top + .78, .02], [u, top + .78, .02]], '#2c2723'); }
+  const brick = m.finish('long-brick', '#7d6f63', .4, .4), cap = m.finish('stucco', '#6c7072', .4, .5); for (const f of [south(4.35), north(-4.35), east(4.35), west(-4.35)]) { const w = 4.35; m.slab(f, -w, w, top, top + 1.05, -.42, 0, brick, 'fb'); m.slab(f, -w - .08, w + .08, top + 1.05, top + 1.25, -.5, .08, cap, 'fbtu'); if (m.fine) for (let u = -w + 1.1; u < w - .6; u += 2.15) m.leaf(f, [[u, top + .45, .02], [u + .3, top + .45, .02], [u + .3, top + .78, .02], [u, top + .78, .02]], '#2c2723'); }
   hall(m, { y: top + .15, beasts: 5, pitch: .4, levels: [ik([1.5, 2.4, 1.5], [1.5, 2.4, 1.5], { h: 2.5, r: .17, fill: ['ooo', 'ooo', 'ooo', 'ooo'], leaves: 2, transom: 0, eave: 1.25, bracket: { height: .5, out: .35 } })], roof: { rise: 3, gable: 1, hip: .98, curl: .5, sweep: .28, eagle: 0, crest: .5, crestWide: .34 } });
   if (m.fine) for (const [f, s] of [[south(1.2), 1], [north(-1.2), 1], [east(1.2), 1], [west(-1.2), 1]]) m.leaf(f, [[-1.2 * s, top + .15, 0], [1.2, top + .15, 0], [1.2, top + 2.6, 0], [-1.2, top + 2.6, 0]], '#5f8873');
   const knob = [[0, .42], [.3, .5], [.5, .24], [.85, .42], [1.15, .14], [1.5, .05]], peak = top + .15 + 2.5 + .22 + .5 + 3; knob.slice(1).forEach(([y, r], i) => post(m, [0, 0], peak + knob[i][0] - .2, peak + y - .2, knob[i][1], PAINT.ridge, { top: r, sides: m.fine ? 8 : 4 }));
@@ -144,7 +144,7 @@ export function gateTower(lib, place, { name, half, deep, tall, arch, rise, bays
   for (let i = 0; i < hole.length - 1; i++) { const [p, q] = [hole[i], hole[i + 1]]; m.poly([[p[0], p[1], deep], [q[0], q[1], deep], [q[0], q[1], -deep], [p[0], p[1], -deep]], dark, [-(p[0] + q[0]) || .01, -(p[1] + q[1]) / 2 + spring - .5, 0]); }
   if (m.fine) for (const [a, b] of [[-arch, -.04], [.04, arch]]) m.leaf(south(0), [[a, 0, 0], [b, 0, 0], [b, rise, 0], [a, rise, 0]], '#7e3428');
   m.poly([[-half, tall, -deep], [half, tall, -deep], [half, tall, deep], [-half, tall, deep]], dark, [0, 1, 0]);
-  const brick = m.finish('brick', parapet, .4, .4), cap = m.finish('stucco', '#6c7072', .4, .5); for (const f of [south(deep - .02), north(-deep + .02)]) { m.slab(f, -half, half, tall, tall + 1, -.4, 0, brick, 'fb'); m.slab(f, -half, half, tall + 1, tall + 1.2, -.48, .08, cap, 'fbtu'); }
+  const brick = m.finish('long-brick', parapet, .4, .4), cap = m.finish('stucco', '#6c7072', .4, .5); for (const f of [south(deep - .02), north(-deep + .02)]) { m.slab(f, -half, half, tall, tall + 1, -.4, 0, brick, 'fb'); m.slab(f, -half, half, tall + 1, tall + 1.2, -.48, .08, cap, 'fbtu'); }
   hall(m, { y: tall + .15, beasts, pitch: .44, levels: [ik(bays[0], bays[1], { h, r: .2, fill, eave: 1.5, transom: 0, leaves: 2, bracket: { height: .5, out: .38 } })], roof: { rise: 3.6, gable: 1, hip: .95, curl: .6, sweep: .35, eagle: 1, crest: .6, crestWide: .36, ...roof } });
   if (text) plaque(m, south(bays[1].reduce((a, b) => a + b) / 2), 0, tall + .15 + h - .05, .5, plate?.[0] ?? 2, plate?.[1] ?? .75, text);
   return m.build(name);
@@ -152,7 +152,7 @@ export function gateTower(lib, place, { name, half, deep, tall, arch, rise, bays
 
 /** 집옥재: 벽돌 옆벽과 맞배지붕의 이층 서재. 왼쪽(서) 팔우정, 오른쪽(동) 협길당으로 유리문 복도가 이어진다. */
 export function jibokjae(lib, place) {
-  const m = new Mason(lib, place), y = 1.5, brick = m.finish('brick', '#8a7a6a', .35, .35), X = 7.3, Z = 5.1;
+  const m = new Mason(lib, place), y = 1.5, brick = m.finish('long-brick', '#8a7a6a', .35, .35), X = 7.3, Z = 5.1;
   terrace(m, [-9.2, 10.9, -6.2, 10.2], -1, y - .25); terrace(m, [-8.4, 8.4, -5.8, 6.2], y - .3, y); stairs(m, south(10.3, .9), -3.3, 3.3, y - .25, 0, { path: 2 }); balustrade(m, [[-2.9, 9.9], [-8.9, 9.9], [-8.9, 6.4]], y - .25, { pitch: 2.2 }); balustrade(m, [[4.7, 9.9], [10.6, 9.9], [10.6, 6.4]], y - .25, { pitch: 2.2 });
   hall(m, { y, pitch: .46, dragon: .8, levels: [{ bays: [[2.7, 2.9, 3.4, 2.9, 2.7], [2.2, 2.9, 2.9, 2.2]], h: 4.5, r: .24, fill: ['f', 's', 's', 's'], leaves: 4, transom: 1, eave: 1.5, bracket: { height: .95, out: .8, tiers: 2, between: [[1, 1, 2], [0, 0]] } }], roof: { rise: 4.7, gable: 0, over: 1.4, curl: .15, sweep: .1, eagle: 1.3, crest: .8, board: 'brick', down: .2 } });
   for (const s of [1, -1]) { const f = face(s * X, 0, s, 0); m.slab(f, -Z - .3, Z + .3, y - .1, y + 5.7, 0, .42, brick, 'flrt'); if (m.fine) for (const u of [-2.3, 2.3]) for (const [r, w, hex] of [[1, .45, '#cfc7b4'], [.8, .47, '#5f8873']]) m.leaf(f, range(16, i => [u + Math.cos(i * Math.PI / 8) * r, y + 3.4 + Math.sin(i * Math.PI / 8) * r, w]), hex); }

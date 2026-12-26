@@ -131,7 +131,7 @@ function tiles(m, R, finish, d1 = 1) {
 /** 합각벽과 박공. 맞배지붕(gable 0)은 풍판이 된다. */
 function gables(m, R, paint, { board = 'wood', set = .3, down = 0 } = {}) {
   if (R.sides || R.gable >= 1) return;
-  const x0 = R.gable ? R.free - R.over : board === 'brick' ? R.X + .72 : R.free, y = d => R.y + R.climb(d), n = m.fine ? 5 : 2, fin = board === 'brick' ? m.finish('brick', '#8a6f5e', .3, .3) : undefined;
+  const x0 = R.gable ? R.free - R.over : board === 'brick' ? R.X + .72 : R.free, y = d => R.y + R.climb(d), n = m.fine ? 5 : 2, fin = board === 'brick' ? m.finish('long-brick', '#8a6f5e', .3, .3) : undefined;
   for (const s of [1, -1]) {
     const x = s * (x0 - (R.gable ? 0 : set)), base = R.gable ? y(R.gable) - .1 : R.y - down;
     for (let i = 0; i < n; i++) for (const q of [1, -1]) {
@@ -139,7 +139,7 @@ function gables(m, R, paint, { board = 'wood', set = .3, down = 0 } = {}) {
       if (fin) m.poly(p, fin, [s, 0, 0]); else flat(m, p, paint.board);
       // 박공널: 지붕 끝 바로 안쪽에 물매를 따라 붙는 널.
       const w = s * (R.free - .06), h = .5, z0 = q * R.deep(a), z1 = q * R.deep(b); flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [w, y(b) - .04, z1], [w, y(a) - .04, z0]], paint.post);
-      if (m.fine) flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [x, y(b) - h * .8, z1], [x, y(a) - h * .8, z0]], paint.soffit);
+      if (m.fine || !R.gable) flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [x, y(b) - h * .8, z1], [x, y(a) - h * .8, z0]], paint.soffit);
     }
     if (m.fine && !fin) for (let z = -R.deep(R.gable) * .85; z < R.deep(R.gable) * .86; z += .62) { const d = 1 - Math.abs(z) / R.run; if (y(d) - .5 > base) flat(m, [[x + s * .04, base, z - .05], [x + s * .04, base, z + .05], [x + s * .04, y(d) - .5, z + .05], [x + s * .04, y(d) - .5, z - .05]], paint.post); }
   }

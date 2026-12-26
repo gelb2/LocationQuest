@@ -84,7 +84,7 @@ export function yeonghwadang(lib, place) {
 /** 부용정: 十자 평면의 정자. 앞쪽 두 기둥은 연못 안의 돌기둥 위에 선다. */
 export function buyongjeong(lib, place) {
   const m = new Mason(lib, place), y = .9, ik = { kind: 'ik', height: .4, out: .3, tiers: 2 }, body = { y, pitch: .36, dragon: .5, beasts: 0, white: true }, level = { h: 2.4, r: .13, plate: 0, lintelH: .26, leaves: 2, sill: .3, eave: 1.05, bracket: ik };
-  terrace(m, [-4.2, 4.2, -1.8, 2.6], -.8, .35, { cap: .15 });
+  terrace(m, [-4.3, 4.3, -1.6, 4.4], -.8, .35, { cap: .15 });
   hall(nested(m, 0, 0, 0), { ...body, levels: [{ ...level, bays: [[2.5, 2.7, 2.5], [2.7]], fill: ['dod', 'dod', 'd', 'd'] }], roof: { rise: 2.2, gable: .55, curl: .4, sweep: .2, eagle: .5, crest: .38, crestWide: .26 } });
   hall(nested(m, 0, 0, -.1, Math.PI / 2), { ...body, levels: [{ ...level, bays: [[2.5, 2.7, 2.3], [2.7]], fill: ['dod', 'dod', 'd', 'd'] }], roof: { rise: 2.2, gable: .55, curl: .4, sweep: .2, eagle: .5, crest: .38, crestWide: .26 } });
   for (const [f, u0, u1] of [[south(1.36), -4.2, -1.5], [south(1.36), 1.5, 4.2], [north(-1.36), -4.2, -1.5], [north(-1.36), 1.5, 4.2], [south(3.9), -1.6, 1.6], [north(-3.7), -1.6, 1.6], [east(3.86), -1.6, 1.6], [west(-3.86), -1.6, 1.6]]) railing(m, f, u0, u1, y, .35, { post: '#7e3428', panel: '#4f7a66', beam: '#3f7a68' }, { h: .5, pitch: .6 });
