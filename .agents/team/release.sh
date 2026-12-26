@@ -85,3 +85,5 @@ echo "$ORIGIN healthy"
 # A failed tag leaves the deployment as it is and says so.
 git fetch -q --tags origin; LAST=$(git tag -l 'v1.0.*' | sed 's/^v1\.0\.//' | grep -E '^[0-9]+$' | sort -n | tail -1); TAG=v1.0.$(( ${LAST:-0} + 1 ))
 git tag -a "$TAG" -m "$1" origin/main && git push -q origin "refs/tags/$TAG" && echo "tag $TAG" || echo "TAG FAILED: $TAG is not on GitHub"
+# What this release left on this Mac, to be cleaned up now (AGENTS.md).
+bash "$HERE/tools/leftovers.sh"; exit 0

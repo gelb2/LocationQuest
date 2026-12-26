@@ -10,4 +10,6 @@ start_run coordinator
 cd "$ROOT" && [ "$(git branch --show-current)" = develop ] && git fetch -q && fast_forward refs/heads/develop origin/develop || exit 1
 LATEST=$(latest_migration origin/develop)
 [ -z "$VERSION" ] || [ "$LATEST" = "$VERSION" ] || { echo "develop needs migration $LATEST; production is at $VERSION. Still held."; exit 1; }
+# A develop merge leaves nothing behind before production moves: no merged worktree or branch, no commit that is only on this Mac.
+bash "$HERE/tools/leftovers.sh" || { echo "DEPLOY STOPPED: clean up what the develop merge left (above), then run this again. main and production are unchanged."; exit 1; }
 bash "$HERE/release.sh" "$TITLE" $VERSION
