@@ -208,6 +208,12 @@ The Han River water surface is Seoul's stream outline (`streams/water/434`) minu
 
 The Anyangcheon water surface (`streams/water/366`, [15165046](https://www.data.go.kr/data/15165046/fileData.do)) also covers everything between the levees, so the floodplain and the ballfield buildings (`ngii/B0010000000RCT3FQ`, `RCWV7D`, `RCWV8E`) stood in water. The low-water channel is set by the OpenStreetMap water area (relation 4482990) and the digital map's water-width area (`N3A_E0032111`). On 2026-12-26, `han_banks.py <.osm.pbf containing Seoul> <digital map folder> --river streams/water/366` exposed 31 areas of land, 126.2ha, within the 234.0ha outline. One area (0.1ha) that satellite land cover classes as more than half water stays water. The shoreline widths, the restored features, and their exclusion from the tank road network follow [Han River Banks](#han-river-banks); restored ids carry `~bank:366-`. Water cut off from the river is not split into ponds. Run the command again after rebuilding Anyangcheon tiles.
 
+### Touching Water Areas
+
+The stream areas (15165046), the digital map's river-boundary, water-width and pond areas, and OpenStreetMap water record the same water 0.4–3m apart. The map draws a bank along the edge of every water area, so strips of earth and walls stood in the middle of the water. The [tool](../../game-map/tools/geography/join_water.py) fills gaps narrower than 3.4m, moves an area with more than 40% of its edge against a larger water into that water, and gives touching areas the same vertices. Gaps holding a road, road surface or building stay. Islands, floodplains, weir lines, and the 5m brooks made from centrelines are unchanged. Gwangju tiles are not touched.
+
+`join_water.py [--only=tile,…] [--dry] [--list tiles.json]`. Run it again after rebuilding Seoul's water areas or running `han_banks.py`.
+
 ### Viaducts and Bridges
 
 The [build tool](../../game-map/tools/geography/viaducts.py) writes the viaducts and bridges of Seoul's tiles to [per-tile files](../../game-map/src/world-real/viaducts/). When the map opens a tile, it loads that tile's file and builds the [decks and piers](../../game-map/src/world-real/viaducts.js). The tile's layer files and hashes stay the same. For a new zone, run `viaducts.py --zone <구역>`. Step 4 of the [automatic building factory](../../game-map/tools/factory/README.md) runs the same command. To rebuild every tile on the map, run `viaducts.py --all`.

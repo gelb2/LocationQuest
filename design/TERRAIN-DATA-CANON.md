@@ -212,6 +212,12 @@ flowchart LR
 
 안양천 물 면(`streams/water/366`, [15165046](https://www.data.go.kr/data/15165046/fileData.do))도 제방 안쪽 전체라 둔치와 야구장 건물(`ngii/B0010000000RCT3FQ`, `RCWV7D`, `RCWV8E`)이 물에 있었다. 저수로는 OpenStreetMap 물 면(relation 4482990)과 수치지도 실폭 물(`N3A_E0032111`)이 가른다. 2026-12-26에 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> --river streams/water/366`으로 윤곽 234.0ha에서 땅 31덩어리 126.2ha를 드러냈다. 위성 피복의 절반 넘게 물인 덩어리 1곳(0.1ha)은 물로 둔다. 물가의 폭 기준, 되살리는 항목, 전차 도로망에서 빼는 규칙은 [한강 물가](#한강-물가)와 같고, 되살린 id는 `~bank:366-`이다. 강에서 떨어진 물은 못으로 나누지 않는다. 안양천 조각을 새로 만들었으면 이 명령을 다시 돌린다.
 
+### 맞닿은 물 면
+
+하천 면(15165046), 수치지도의 하천경계·실폭 물·못, OpenStreetMap 물은 같은 물을 0.4~3m 띄워 담고, 지도는 물 면의 가장자리마다 물가를 그려 물 한가운데에 흙 띠와 벽이 섰다. [도구](../game-map/tools/geography/join_water.py)가 3.4m보다 좁은 틈을 메우고, 둘레의 40% 넘게 더 큰 물에 붙은 면을 그 물에 넣고, 맞닿은 면이 같은 꼭짓점을 쓰게 한다. 길, 노면, 건물이 놓인 틈은 메우지 않는다. 섬, 둔치, 수중보 선, 중심선에서 만든 5m 개울은 바꾸지 않는다. 광주시 조각은 고치지 않는다.
+
+`join_water.py [--only=조각,…] [--dry] [--list 조각.json]`. 서울 물 면을 새로 만들었거나 `han_banks.py`를 돌린 뒤에 다시 돌린다.
+
 ### 고가도로와 다리
 
 [만드는 도구](../game-map/tools/geography/viaducts.py)가 서울 조각의 고가도로와 다리를 [조각별 파일](../game-map/src/world-real/viaducts/)로 쓰고, 서울 지도는 첫 화면을 준비할 때 [고가도로와 다리 자료](../game-map/src/world-real/viaduct-files.js)를 한 번에 읽는다. 조각을 열 때 해당 조각의 [상판과 교각](../game-map/src/world-real/viaducts.js)을 세운다. 조각의 층 파일과 해시는 바뀌지 않는다. 새 구역은 `viaducts.py --zone <구역>`이고 [자동 제작기](../game-map/tools/factory/README.md)의 4단계에서 같은 명령이 돈다. 지도에 있는 조각을 모두 다시 만들 때는 `viaducts.py --all`이다.
