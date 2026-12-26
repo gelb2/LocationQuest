@@ -206,7 +206,23 @@ flowchart LR
 - **되살린 것.** 드러난 땅에 실측 노면 252개, 녹지 168개, 찻길 15.7km, 보행로와 자전거길 56.8km를 새 항목으로 더했다. 원래 있던 항목과 땅 높이, 한강 수면 높이, 다리 상판은 그대로다.
 - **전차의 길.** 되살린 길은 id에 `~bank:`가 붙는다. 지도에는 그리고 [전차 도로망](BATTLE-CANON.md#목적지와-경유지)에는 넣지 않는다. 넣으면 한남대교 북단의 연결이 바뀌어 긴 길의 강남→이태원이 454m 늘어난다. [시험](../game-map/src/battle-argos-navigation.test.js)
 - **버린 관계.** 조각을 만드는 도구는 선이 빠져 버린 관계의 이름과 빠진 선 수를 출력한다. 물가가 한 조각에서 400m 이상인 물 관계를 버리게 되면 만들기를 멈춘다. 다른 도구가 고친 관계는 [도시 목록](../game-map/geodata/cities.json)의 `patchedWater`에 관계 번호와 도구 이름을 적는다.
-- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다. 다리 목록부터 도로망까지는 `viaducts.py --all`, `bridge-decks.mjs <서울을 담은 .osm.pbf>`, `pier-spots.mjs`, `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs` 순서로 돌린다. 2026-12-25에는 `seoul-261211.osm.pbf`로 만들었다. 한강 땅이 바뀐 조각과 그 이웃의 고가 파일 40개가 달라졌고, 세 작전 길을 전차로 달려 1.5m 넘게 떨어지는 곳과 막히는 곳이 없음을 확인했다.
+- **다시 만들기.** 한강 조각을 새로 만들었으면 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더>`를 돌린다. 이어서 [먼 한강](../game-map/tools/build-han-distance.mjs)과 [먼 땅 그림](../game-map/tools/geography/build_far_ground.py)(`--dry-only`), 다리 목록, 빠진 포장, 도로망을 차례로 다시 만든다. 다리 목록부터 도로망까지는 `viaducts.py --all`, `bridge-decks.mjs <서울을 담은 .osm.pbf>`, `pier-spots.mjs`, `road_paving.py`, `battle-navigation.mjs`, `battle-starts.mjs`, `battle-argos-legs.mjs` 순서로 돌리고, 끝에 `deck-roads.mjs`를 돌린 다음 `build-seoul-boxes.mjs --check`로 먼 건물 상자를 확인한다. 2026-12-25에는 `seoul-261211.osm.pbf`로 만들었다. 한강 땅이 바뀐 조각과 그 이웃의 고가 파일 40개가 달라졌고, 세 작전 길을 전차로 달려 1.5m 넘게 떨어지는 곳과 막히는 곳이 없음을 확인했다.
+
+### 안양천 물가
+
+안양천 물 면(`streams/water/366`, [15165046](https://www.data.go.kr/data/15165046/fileData.do))도 제방 안쪽 전체라 둔치와 야구장 건물(`ngii/B0010000000RCT3FQ`, `RCWV7D`, `RCWV8E`)이 물에 있었다. 저수로는 OpenStreetMap 물 면(relation 4482990)과 수치지도 실폭 물(`N3A_E0032111`)이 가른다. 2026-12-26에 `han_banks.py <서울을 담은 .osm.pbf> <수치지도 폴더> --river streams/water/366`으로 윤곽 234.0ha에서 땅 31덩어리 126.2ha를 드러냈다. 위성 피복의 절반 넘게 물인 덩어리 1곳(0.1ha)은 물로 둔다. 물가의 폭 기준, 되살리는 항목, 전차 도로망에서 빼는 규칙은 [한강 물가](#한강-물가)와 같고, 되살린 id는 `~bank:366-`이다. 강에서 떨어진 물은 못으로 나누지 않는다. 안양천 조각을 새로 만들었으면 이 명령을 다시 돌린다.
+
+### 맞닿은 물 면
+
+하천 면(15165046), 수치지도의 하천경계·실폭 물·못, OpenStreetMap 물은 같은 물을 0.4~3m 띄워 담고, 지도는 물 면의 가장자리마다 물가를 그려 물 한가운데에 흙 띠와 벽이 섰다. [도구](../game-map/tools/geography/join_water.py)가 3.4m보다 좁은 틈을 메우고, 둘레의 40% 넘게 수면 높이를 셈하는 방식(`role`)이 같은 더 큰 물에 붙은 면을 그 물에 넣고(수면 표의 호수는 넣지 않는다), 맞닿은 면이 같은 꼭짓점을 쓰게 한다. 길, 노면, 건물이 놓인 틈은 메우지 않는다. 섬, 둔치, 수중보 선, 중심선에서 만든 5m 개울은 바꾸지 않는다. 광주시 조각은 고치지 않는다.
+
+`join_water.py [--only=조각,…] [--dry] [--list 조각.json]`. 서울 물 면을 새로 만들었거나 `han_banks.py`를 돌린 뒤에 다시 돌리고, 이어서 `lake-levels.mjs`를 돌린다. 다시 돌리면 실금 279㎡ 때문에 조각 529개가 새 파일이 되므로 물 면이 바뀐 조각만 `--only`로 준다.
+
+### 다리 밑의 물
+
+노량대교(`bridges/528:0`)는 한강 남쪽 물 위를 따라가는 고가도로인데, 서울시 하천 윤곽이 그 밑을 비워 두어 물 대신 맨땅이 보였다. [도구](../game-map/tools/geography/water_under_decks.py)가 OpenStreetMap 한강 관계(152336)의 물이면서 조각의 물 면에 없고 그 절반 넘게 상판 밑인 덩어리를 한강 면에 더한다. `water_under_decks.py <서울을 담은 .osm.pbf> [--dry]`로 돌리고, 한강 조각을 새로 만들었으면 `han_banks.py` 다음에 돌린다.
+
+도림천은 OpenStreetMap 물 면이 둔치의 보행로와 자전거길까지 덮어 그 밑이 빈 물로 세어졌다. 수치지도에는 그 자리에 실폭 물(`N3A_E0032111`)과 하천 면(`N3A_E0010001`)이 없고 실측 보도가 있어 물을 더하지 않는다.
 
 ### 고가도로와 다리
 
