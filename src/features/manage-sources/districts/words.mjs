@@ -92,6 +92,7 @@ export const say = {
   group: {
     sight: { ko: '명소', en: 'Sights', ja: '名所', de: 'Sehenswürdigkeiten' }, nature: { ko: '공원과 자연', en: 'Parks and nature', ja: '公園と自然', de: 'Parks und Natur' },
     culture: { ko: '문화와 체험', en: 'Culture and activities', ja: '文化と体験', de: 'Kultur und Erlebnisse' },
+    luggage: { ko: '짐 맡기는 곳', en: 'Luggage storage', ja: '荷物預かり', de: 'Gepäckaufbewahrung' },
   },
 };
 export const fill = (text, values) => text.replace(/\{([A-Z]+)\}/gu, (all, key) => values[key] ?? all);

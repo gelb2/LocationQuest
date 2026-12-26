@@ -78,7 +78,7 @@ export function placesOf(sheets) {
     const id = /visitseoul\.net\/[a-z-]+\/.*\/(?:KO|EN|JP)[PN](\w+)(?:\?|$)/u.exec(row.post_url ?? '')?.[1], tongue = tongues[row.lang_code_id];
     if (!id || !tongue) continue;
     const place = places.get(kind + id) ?? { id: `${kind}-${id}`, kind, name: {}, hours: {}, closed: {}, way: {}, address: {}, street: {} };
-    const put = (key, value) => { const said = value?.replace(/\s+/gu, ' ').trim(); if (said) place[key][tongue] = said; };
+    const put = (key, value) => { const said = value?.replace(/\s+/gu, ' ').replace(/^[\s*]+/u, '').trim(); if (said) place[key][tongue] = said; };
     put('name', row.post_sj); put('hours', row.cmmn_use_time); put('closed', row.cmmn_rstde); put('way', row.subway_info);
     put('street', (row.new_address || row.address || '').replace(/^\s*\d{3}-?\d{2,3}\s+/u, '')); put('address', row.post_url.replace(/\?.*$/su, ''));
     places.set(kind + id, place);
@@ -86,7 +86,7 @@ export function placesOf(sheets) {
   const found = [];
   for (const place of places.values()) {
     const district = districts.get(/(?:^|\s)(\S+구)(?=\s|$)/u.exec(place.street.ko ?? '')?.[1]);
-    if (district && place.name.ko && place.name.en && place.name.ja) found.push({ ...place, district });
+    if (district && place.name.ko && place.name.en && place.name.ja) found.push({ ...place, kind: /보관[소함]|스토리지|러기지/u.test(place.name.ko) ? 'luggage' : place.kind, district });
   }
   return found;
 }

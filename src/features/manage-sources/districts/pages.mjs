@@ -13,7 +13,7 @@ const style = `
 :root{color-scheme:dark;--ground:#0e1416;--ink:#eef2ee;--soft:#9aaba6;--line:#26343a;--mark:#fac84d}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Noto Sans JP","Hiragino Sans",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
-:lang(ja) body,[lang=ja]{font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}[lang=ko]{font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+:lang(ja){word-break:normal}:lang(ja) body,[lang=ja]{font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}[lang=ko]{font-family:"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
 a{color:inherit;text-underline-offset:.22em;text-decoration-color:var(--soft)}a:hover{color:var(--mark)}
 :focus-visible{outline:2px solid var(--mark);outline-offset:3px}
 .wrap{max-width:68rem;margin:0 auto;padding:0 1.25rem}
@@ -27,7 +27,7 @@ h1{font-size:clamp(2.1rem,7vw,4.2rem);line-height:1.02;letter-spacing:-.03em;fon
 h2{font-size:1.5rem;letter-spacing:-.015em;margin:3.4rem 0 .4rem;display:flex;gap:.6rem;align-items:baseline}h2 span{color:var(--mark);font-variant-numeric:tabular-nums}
 h3{font-size:1rem;color:var(--soft);font-weight:600;margin:2rem 0 0}
 ul{list-style:none;margin:0;padding:0}
-.event{display:grid;grid-template-columns:13rem 1fr;gap:.2rem 1.6rem;padding:1.1rem 0;border-top:1px solid var(--line)}
+.event{display:grid;grid-template-columns:16rem 1fr;gap:.2rem 1.6rem;padding:1.1rem 0;border-top:1px solid var(--line)}
 .when{font-variant-numeric:tabular-nums}.when small{display:block;color:var(--soft);font-size:.86rem}
 .name{font-weight:650;font-size:1.08rem;line-height:1.4}.name a{text-decoration-thickness:1px}
 .first{display:block;color:var(--soft);font-size:.86rem;font-weight:400}
@@ -103,7 +103,7 @@ export function build({ events, places, memory, day, received, origin }) {
       const spots = by(places, id), NAME = districtName(id, tongue), counts = { NAME, NOW: now.length, SOON: soon.length, PLACES: spots.length };
       const title = fill(say.title[tongue], counts), about = fill(say.about[tongue], counts);
       const list = (name, rows) => `<h2 id="${name}-events"${rows.length ? '' : ' hidden'}>${say[name][tongue]} <span>${rows.length}</span></h2><ul id="${name}">${rows.map(event => eventRow(event, tongue, memory)).join('')}</ul>`;
-      const groups = ['sight', 'nature', 'culture'].map(kind => [kind, spots.filter(place => place.kind === kind).sort((a, b) => (a.name[tongue] ?? a.name.en).localeCompare(b.name[tongue] ?? b.name.en, tongue))]).filter(([, rows]) => rows.length);
+      const groups = ['sight', 'nature', 'culture', 'luggage'].map(kind => [kind, spots.filter(place => place.kind === kind).sort((a, b) => (a.name[tongue] ?? a.name.en).localeCompare(b.name[tongue] ?? b.name.en, tongue))]).filter(([, rows]) => rows.length);
       const body = `<main><h1>${NAME}</h1><p class="lead">${escape(about)}</p><p><a class="go" href="${escape(mapLink(id))}">${fill(say.mapDistrict[tongue], { NAME })}</a></p><p class="jump">${[['now', now.length], ['soon', soon.length], ['places', spots.length]].filter(([, count]) => count).map(([name, count]) => `<a href="#${name === 'places' ? name : name + '-events'}">${say[name][tongue]}</a>`).join('')}</p>${mine.length ? list('now', now) + list('soon', soon) : `<h2>${say.events[tongue]}</h2><p class="lead">${say.none[tongue]}</p>`}${spots.length ? `<h2 id="places">${say.places[tongue]} <span>${spots.length}</span></h2>${groups.map(([kind, rows]) => `<h3>${say.group[kind][tongue]}</h3><ul>${rows.map(place => placeRow(place, tongue, memory)).join('')}</ul>`).join('')}` : ''}<h2><a href="${pathOf(tongue)}">${say.all[tongue]}</a></h2></main>`;
       const structured = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description: about, inLanguage: tongue, url: origin + pathOf(tongue, id), dateModified: received }, ...mine.filter(event => event.place).map(event => eventData(event, tongue, memory, origin))] };
       files.set(pathOf(tongue, id) + '.html', shell({ origin, tongue, district: id, title, about, received, body, structured }));
