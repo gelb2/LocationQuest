@@ -43,10 +43,22 @@ function watchLine(screen) {
   return () => { stop(); show(false); };
 }
 
-export function mountBoot() {
+/** 지도 주소로 연 페이지가 메인화면으로 나갈 때 쓸 메뉴. 배경 그림은 첫 로딩에서 받아 두고(`ready`), 메뉴는 나갈 때 숨긴 채 붙인다(`mount`). */
+export function spareBoot() {
+  const source = document.getElementById('boot-template')?.content.querySelector('#boot-poster');
+  if (!source) return undefined;
+  const poster = document.importNode(source, true);
+  return { ready: poster.querySelector('img').decode().catch(() => {}), mount: () => mountBoot(poster) };
+}
+
+export function mountBoot(poster) {
   const template = document.getElementById('boot-template');
   const screen = document.getElementById('boot') ?? template?.content.firstElementChild.cloneNode(true);
   if (!screen) return;
+  if (poster) {
+    screen.querySelector('#boot-poster').replaceWith(poster);
+    screen.hidden = true;
+  }
   // 본뜬 첫 화면은 `relabel` 이 들어가지 않는 template 에서 나오므로 붙일 때 적는다.
   if (!screen.isConnected) { template.after(screen); relabel(screen); }
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -129,6 +141,19 @@ export function mountBoot() {
       gate(false);
       performance.mark('첫 화면 준비 완료');
     },
+    /** 서 있는 지도 위에 메뉴만 띄운다. 로딩 막을 덮지 않고, 배경은 첫 로딩에서 받은 그림이다. */
+    rest() {
+      // 숨긴 동안 브라우저가 풀어 둔 그림을 버렸으면 메뉴와 같은 장에 다시 푼다.
+      screen.querySelector('img').decoding = 'sync';
+      delete screen.dataset.live;
+      screen.dataset.rest = '';
+      screen.hidden = false;
+      document.body.dataset.boot = '';
+      boot.looking = true;
+      counts.hidden = true;
+      gate(false);
+      performance.mark('첫 화면 메뉴');
+    },
     returning() {
       screen.hidden = false;
       delete screen.dataset.live;
@@ -157,6 +182,7 @@ export function mountBoot() {
       boot.looking = false;
       boot.choice = undefined;
       screen.hidden = true;
+      delete screen.dataset.rest;
       delete document.body.dataset.boot;
     },
   };
@@ -167,8 +193,11 @@ export function mountBoot() {
     boot.choice = link.dataset.entry;
     boot.choose?.(boot.choice);
   });
-  document.body.dataset.boot = '';
-  document.title = say('LocationQuest · 서울 탐색과 ARGOS');
+  if (poster) boot.looking = false;
+  else {
+    document.body.dataset.boot = '';
+    document.title = say('LocationQuest · 서울 탐색과 ARGOS');
+  }
   return boot;
 }
 
