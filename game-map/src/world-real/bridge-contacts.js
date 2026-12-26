@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GeometryBatch, addBatch, triangulate } from './geometry.js';
+import { boxOf } from '../mapped/area-index.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
 // 난간 기둥 하나마다 부채꼴 열여섯 개를 상판의 모든 삼각형과 맞춰 자른다. 자른 점은 아래 자리를 번갈아 쓰고 새 배열을 만들지 않는다.
@@ -68,8 +69,10 @@ function corner(place, points, at, height) {
 export function addRailContacts(group, outline, railRuns) {
   const { points, faces } = triangulate(outline);
   const deckTriangles = faces.map(face => face.map(index => [points[index].x, points[index].y]));
-  const contacts = new GeometryBatch();
-  const colors = [];
+  // 기둥 둘레 1m에 걸친 삼각형만 자른다. 큰 다리는 기둥이 천 개를 넘고 상판이 삼각형 백여 개다.
+  const boxes = deckTriangles.map(ring => boxOf({ ring }, 1));
+  const contacts = new GeometryBatch({ textured: false });
+  const shades = [];
   const height = outline.deckY + .012;
   for (const { normal, posts } of railRuns) {
     for (const [x, z] of posts) {
@@ -83,9 +86,10 @@ export function addRailContacts(group, outline, railRuns) {
         const along = Math.sin(angle) * .44;
         return [center[0] + nx * across - nz * along, center[1] + nz * across + nx * along, 0];
       });
+      const near = deckTriangles.filter((_, i) => { const [west, north, east, south] = boxes[i]; return x >= west && x <= east && z >= north && z <= south; });
       for (let i = 0; i < rim.length; i++) {
         const next = rim[(i + 1) % rim.length];
-        for (const triangle of deckTriangles) {
+        for (const triangle of near) {
           const wedge = spare[0];
           for (let axis = 0; axis < 3; axis++) { wedge[axis] = center[axis]; wedge[3 + axis] = rim[i][axis]; wedge[6 + axis] = next[axis]; }
           clipToTriangle(3, triangle);
@@ -98,14 +102,14 @@ export function addRailContacts(group, outline, railRuns) {
             contacts.triangle(corner(0, clipped, 0, height), corner(1, clipped, second, height), corner(2, clipped, third, height));
             for (let n = 0; n < 3; n++) {
               const at = n === 0 ? 0 : n === 1 ? second : third;
-              colors.push(1, 1, 1, clipped[at + 2] * deckEdgeFade(clipped[at], clipped[at + 1], outline));
+              shades.push(255, 255, 255, Math.round(clipped[at + 2] * deckEdgeFade(clipped[at], clipped[at + 1], outline) * 255));
             }
           }
         }
       }
     }
   }
-  if (!colors.length) return;
+  if (!shades.length) return;
   const material = new THREE.MeshBasicMaterial({
     color: 0x28231e,
     vertexColors: true,
@@ -115,5 +119,6 @@ export function addRailContacts(group, outline, railRuns) {
   });
   const mesh = addBatch(group, contacts, material, { receive: false });
   mesh.name = 'Rail contacts';
-  mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  // 색은 꼭짓점마다 네 바이트다. 그림을 쓰지 않는 재질이라 그림 좌표도 두지 않는다. 서울 다리의 접지 그림자가 절반(88MB → 44MB)이 된다.
+  mesh.geometry.setAttribute('color', new THREE.Uint8BufferAttribute(shades, 4, true));
 }

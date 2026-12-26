@@ -11,6 +11,8 @@ import { groundTextureSpan, groundTint } from './ground-surface.js';
 
 // 조각은 제 변을 따라 0.5m 안에서 잘린다. 두 수면이 `weir` 보다 더 벌어지면 물 커튼 대신 둑이 보인다(m).
 const tileCut = .5, weir = 1;
+// 조각 변에서 끝나는 물가의 단면을 막는 벽이 물가 밑으로 내려가는 깊이(m).
+const seamDrop = 3;
 
 export function bankStations(a, b, ground, levelAt) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -74,6 +76,12 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
     batch.triangle(a, b, c, [a, b, c].map(([x, , z]) => [x / groundTextureSpan, z / groundTextureSpan]));
     moisture.push(aWet, bWet, cWet);
   }
+  const onSide = point => data.manifest.bounds.some((edge, index) => Math.abs(point[index % 2] - edge) < tileCut);
+  function closeSeam({ wet, edge, land }) {
+    const under = [wet[0], wet[1] - seamDrop, wet[2]];
+    // 어느 조각에서 보아도 막히게 앞뒤 두 면을 둔다.
+    for (const [p, q] of [[wet, edge], [edge, land]]) { triangle(under, p, q, 1, .65, .65); triangle(under, q, p, 1, .65, .65); }
+  }
   // A tile is cut exactly along its sides, so a shore that only runs near one still gets its bank.
   for (const edge of shoreline(data.surface.water, data.manifest.bounds, data.manifest.tile ? tileCut : undefined)) {
     yield;
@@ -86,6 +94,8 @@ export function* bankJoinSteps(group, data, ground, material, masonry, hanLevel,
       triangle(previous.edge, next.edge, previous.land, .65, .65, 0);
       triangle(previous.land, next.edge, next.land, 0, .65, 0);
     }
+    // 이웃 조각은 같은 물을 다른 수면으로 그릴 수 있다. 조각 변에서 끝나는 단면 밑을 막지 않으면 두 둑 사이로 하늘이 보인다.
+    if (data.manifest.tile) for (const [point, section] of [[a, sections[0]], [b, sections.at(-1)]]) if (onSide(point)) closeSeam(section);
     startAt.set(a.join(','), sections[0]);
     endAt.set(b.join(','), sections.at(-1));
   }

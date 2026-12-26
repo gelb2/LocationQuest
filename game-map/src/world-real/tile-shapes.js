@@ -85,8 +85,8 @@ function shapesOf(data, replaced, town, packed) {
   const raised = pilotisItems(data.structures.buildings);
   drain(buildingSteps(group, raised, { roof: { key: 'roof' }, facades: key('facade', districtPalette.length + windows.length), roofTile: { key: 'tile' } }, skip, terrainAt));
   ownership.id = undefined;
-  drain(pilotisSteps(group, raised, { key: 'tile' }));
-  drain(foundationSteps(group, data.structures.buildings, terrainAt, { key: 'foundation' }, skip));
+  drain(pilotisSteps(group, raised, { key: 'tile' }, { ground: terrainAt }));
+  drain(foundationSteps(group, raised, terrainAt, { key: 'foundation' }, skip));
   ownership.id = undefined;
   // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name, userData: { thin: packed } }])));

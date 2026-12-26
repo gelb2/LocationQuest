@@ -230,9 +230,55 @@ In `/admin/quests/compose`, the editor selects a region, a time budget (15–240
 5. Set the estimated duration and difficulty using the rules in the [Course Policy](QUEST-COURSE-CANON.en.md#course-policy). Calculate each mission's time limit using the same formula as in [Course Drafts](#course-drafts).
 6. The preview also returns a SHA-256 hash of the selected places, versions, and entrances. When creating a draft, the server recomposes the course with the same settings. If the hash differs, it returns `409 COMPOSITION_CHANGED` without saving. The saved draft has the source `rule`, just like a draft created from source candidates.
 
+## Collecting district news
+
+Once a day, festivals, exhibitions, performances, events and places to visit in Seoul's 25 districts are collected and made into [pages in four languages](WEB-ARCHITECTURE-CANON.en.md#district-pages) and [the map's event list](design/UI-CANON.en.md#seoul-events-on-the-map) (user instruction, 2026-12-26; [PRD](PRD.en.md#service-direction)). This runs apart from the place-candidate and course pipeline above. It does not use the production DB.
+
+```mermaid
+flowchart LR
+  Gu["Sites of district offices and cultural foundations"] --> Read["Read lists and new posts only"]
+  City["Seoul Open Data Plaza"] --> Merge
+  Read --> Merge["Merge · join the same event · drop ended events"]
+  Merge --> Say["Translate new names and notes only"]
+  Say --> Page["104 pages · map list · sitemap"]
+  Page --> Store["Upload to R2, fetch again and compare"]
+```
+
+- **Sites read.** One line of the [settings](../src/features/manage-sources/districts/sources.json) per site gives the list address and the shape of post addresses. A site that is not read has its reason under `closed`.
+- **Courtesy.** Each site's robots.txt is read first, and an address it blocks is not fetched. A site gets one request at a time, more than 1.2 seconds apart, or the longer delay its robots.txt states. Sites that ask for a sign-in or a human check are not read. Requests carry nothing that identifies the user or the project.
+- **What is kept.** Only the name, dates, times, venue, price and original address. Most district posts are under KOGL Type 4, so their text and pictures are neither stored nor shown.
+- **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events.
+- **Schedule.** launchd on the operating Mac calls the [daily run](../src/features/manage-sources/districts/daily.mjs) at 05:40 every day. `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs it on waking.
+- **Watch.** A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads the date on the public address every day and fails when it is more than two days old. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+
+### Processing district news
+
+[Rules](../src/features/manage-sources/districts/facts.mjs) read dates and venues from labelled values such as `기간` (period), `장소` (venue) and `요금` (price). A posting date is never used as an event date. Posts whose dates cannot be read, ended or cancelled events, residents' classes, recruitment, job notices, online events, and rows lasting more than three years are left out. When names and dates match within a district, they are [joined into one event](../src/features/manage-sources/districts/gather.mjs) and the organiser's post comes first. Coordinates come only from the city's data, or from past events at a venue of the same name whose positions lie within 150 m. An event without coordinates is listed but not marked on the map.
+
+### Events and places across Seoul
+
+Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received without an API key ([code](../src/features/manage-sources/districts/seoul-open.mjs)). When a table has fewer rows than the set minimum, the table received earlier is used.
+
+| No. | Data | Terms | Values used |
+| --- | --- | --- | --- |
+| OA-15486 | Seoul cultural events | KOGL Type 1 | Name, dates, times, venue, coordinates, price, address |
+| OA-21050 | Seoul sights (Korean, English, Japanese) | No restriction | Name, address, hours, closing days, directions |
+| OA-21051 | Seoul nature (Korean, English, Japanese) | No restriction | As above |
+| OA-21052 | Seoul culture (Korean, English, Japanese) | No restriction | As above |
+
+### Translating district news
+
+Event names and venues are translated into English, Japanese and German, and the hours, closing days and directions of places from English into German ([code](../src/features/manage-sources/districts/tongues.mjs)). An LLM is used for nothing else.
+
+- The Claude app installed on the operating Mac is called without tools or settings. No API key is used. It uses the user's subscription, so a day has at most 200 new texts and five calls.
+- A translated text is remembered by the hash of its original and never asked again.
+- A language's text is discarded when it has a number the original lacks, misses a number of three or more digits, keeps Korean letters, or is too long. After three discards the original stays.
+- When the limit is reached or the sign-in has expired, the original is shown and the text is translated the next day. [Test](../src/features/manage-sources/districts/daily.test.mjs)
+- Pages show the Korean original under a translated name and say at the bottom that names are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
+
 ## LLM
 
-This pipeline uses no LLM. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. Follow [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
+The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. Follow [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
 
 - The input is an immutable bundle containing only the source version IDs and the candidates' original rows. Store the bundle hash, model, prompt version, and raw output.
 - Attach a source version ID and an excerpt of the original value to each output sentence. The server checks that the excerpt appears verbatim in the original row and that all numbers and high-risk wording appear there. It discards the output if any check fails.

@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group, MeshBasicMaterial } from 'three';
+import { outward } from './mapped/building-settings.js';
+import { containsPoint } from './mapped/polygon-coverage.js';
 import { districtPalette } from './mapped/spatial.js';
 import { buildingSteps } from './world-real/buildings.js';
 import { windows } from './world-real/factory/exterior.js';
+import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 import { pilotisItems, pilotisSteps } from './world-real/factory/pilotis.js';
 import { drain } from './world-real/steps.js';
 import { sharedFaces } from '../../verification/pilotis-joint.mjs';
 
+const near = ([ax, az], [bx, bz], x, z) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(ax + dx * t - x, az + dz * t - z); };
 const settings = { facade: { preset: 'brick-red', base: { finish: 'stone-rough', heightM: 3, color: '#979690' } }, roof: { shape: 'flat' }, entrance: { type: 'pilotis' } };
 const rings = {
   네모: [[0, 0], [0, 10], [14, 10], [14, 0], [0, 0]],
@@ -21,6 +25,7 @@ const rings = {
 
 for (const [name, ring] of Object.entries(rings)) test(`${name} 필로티의 기둥과 보는 들어 올린 벽과 같은 면에 겹치지 않는다`, () => {
   const item = { id: 'gis_buildings/1', source: 'gis_buildings', sourceId: 'gis_buildings/1', use: '다세대주택', year: 2010, heightM: 16.25, floors: 6, baseY: 20, ring, holes: [], point: [5, 5], settings };
+  item.ring = outward(item).ring;
   const raised = pilotisItems([item]), group = new Group(), paint = () => new MeshBasicMaterial(), facades = Array.from({ length: districtPalette.length + windows.length }, paint), roof = paint(), stone = paint();
   drain(buildingSteps(group, raised, { facades, roof, roofTile: roof }));
   const walls = group.children.filter(mesh => facades.includes(mesh.material)), under = new Group();
@@ -28,4 +33,23 @@ for (const [name, ring] of Object.entries(rings)) test(`${name} 필로티의 기
   drain(pilotisSteps(under, raised, stone));
   assert.ok(walls.length && under.children.length);
   assert.deepEqual(sharedFaces(walls, under.children), []);
+});
+
+for (const [name, ring] of Object.entries(rings)) test(`${name} 필로티는 비탈에서 땅을 딛고 윤곽 안에 선다`, () => {
+  const item = outward({ id: 'gis_buildings/1', source: 'gis_buildings', sourceId: 'gis_buildings/1', use: '다세대주택', year: 2010, heightM: 16.25, floors: 6, baseY: 20, ring, holes: [], point: [5, 5], settings });
+  const middle = ring.slice(1).reduce((sum, [x]) => sum + x, 0) / (ring.length - 1), land = x => 20 + (x - middle) * .06, under = new Group();
+  under.cars = [];
+  drain(pilotisSteps(under, pilotisItems([item]), new MeshBasicMaterial(), { ground: land }));
+  let feet = 0;
+  for (const { geometry: { attributes: { position: p }, index } } of under.children) for (let i = 0, count = index?.count ?? p.count; i < count; i += 3) {
+    const face = [0, 1, 2].map(k => { const at = index ? index.getX(i + k) : i + k; return [p.getX(at), p.getY(at), p.getZ(at)]; }), low = Math.min(...face.map(q => q[1])), high = Math.max(...face.map(q => q[1]));
+    if (high > 22.55) continue;
+    for (const [x, y, z] of face) {
+      assert.ok(containsPoint({ ring: item.ring, holes: [] }, [x, z]) || item.ring.some((b, k) => k && wallFrame(item.ring[k - 1], b).length > 0 && near(item.ring[k - 1], b, x, z) < .1), `${x} ${z}`);
+      // 기둥과 벽은 천장 밑에서 땅까지 한 번에 내려온다. 차양처럼 매달린 것은 높이가 0.4 m보다 낮다.
+      if (high - low > .4 && y < low + .01) { feet++; assert.ok(y <= land(x) + .01, `${y} ${land(x)}`); }
+    }
+  }
+  assert.ok(feet > 20);
+  for (const [x, y] of under.cars) assert.ok(Math.abs(y - land(x)) < .12);
 });

@@ -1,9 +1,10 @@
 // 조각 하나(와 60m 안의 이웃 조각)를 읽어 건물마다 설정을 정한다.
 // 건물의 설정은 그 건물이 속한 조각(윤곽 상자의 가운데가 든 조각)에서 한 번 정하고, 이웃 조각에 걸친 건물에는 같은 설정을 복사한다.
 import { join } from 'node:path';
-import { complexNames } from './classify.mjs';
-import { decideBuilding, fallbackFacade, primaryFacade, readFacts } from './decide.mjs';
+import { complexNames, structureText } from './classify.mjs';
+import { decideBuilding, fallbackFacade, groundOrder, primaryFacade, readFacts } from './decide.mjs';
 import { FAMILY_OF_FINISH, neighbourVote } from './facade.mjs';
+import { hashId } from '../../../src/mapped/spatial.js';
 import { FACADE_PRESETS } from './shared.mjs';
 import { pointInRing } from './geometry.mjs';
 import { loadGround } from './ground.mjs';
@@ -16,6 +17,7 @@ import { OUT, factsFile, hasFacts, parseTile, tileBounds, tileId } from './paths
 const BAND_M = 60;
 const NEAR_COUNT = 8;
 const CELL = 60;
+const GROUND_NEAR_M = 18;
 
 class Union {
   constructor() { this.parent = new Map(); }
@@ -90,6 +92,39 @@ export function shapeCache() {
   };
 }
 
+/**
+ * 건물마다 고른 1층 마감(건물 번호 → 이름). 가운데가 18m 안에 있는 이웃과 마감이 같으면 번호가 뒤인 쪽이 이웃이 가장 적게 쓴 후보로 넘긴다.
+ * 세 번 되풀이하므로 54m 안의 건물만 결과에 닿는다. 이웃 조각을 60m까지 읽어 경계의 양쪽에서 같은 값이 나온다.
+ * 이웃에서 옮긴 외벽(14번)과 단지마다 고르는 공동주택의 외벽은 읽어 들인 범위에 따라 다를 수 있어 벽 마감을 모르는 것으로 둔다.
+ */
+export function groundChoices(pool) {
+  const cells = new Map(), cellOf = ([x, y]) => [Math.floor(x / GROUND_NEAR_M), Math.floor(y / GROUND_NEAR_M)], rows = [];
+  for (const item of pool) {
+    const center = item.entry.id?.center;
+    if (!center || item.c.floors < 2) continue;
+    const finish = item.facade && item.c.cls !== 'apartment' ? item.facade.osmFinish ?? FACADE_PRESETS[item.facade.index].finish : undefined;
+    const order = groundOrder(item.c, finish, (what) => hashId(`${item.key}:${what}`), structureText(item.entry)), row = { key: item.key, center, order, name: order[0], near: [] }, k = cellOf(center).join();
+    rows.push(row);
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(row);
+  }
+  for (const row of rows) {
+    const [a, b] = cellOf(row.center);
+    for (let dx = -1; dx <= 1; dx += 1) for (let dy = -1; dy <= 1; dy += 1) for (const other of cells.get(`${a + dx},${b + dy}`) ?? []) {
+      if (other !== row && Math.hypot(other.center[0] - row.center[0], other.center[1] - row.center[1]) <= GROUND_NEAR_M) row.near.push(other);
+    }
+  }
+  for (let round = 0; round < 3; round += 1) {
+    const next = rows.map(({ key, name, order, near }) => {
+      if (!near.some((other) => other.name === name && other.key < key)) return name;
+      const used = (each) => near.reduce((n, other) => n + (other.name === each), 0);
+      return order.reduce((best, each) => (used(each) < used(best) ? each : best));
+    });
+    rows.forEach((row, i) => { row.name = next[i]; });
+  }
+  return new Map(rows.map(({ key, name }) => [key, name]));
+}
+
 /** 조각에 속한 건물의 설정(이웃 복사본은 넣지 않는다). */
 export function decideTile(tile, env) {
   const cached = env.cache?.get(tile);
@@ -126,6 +161,8 @@ export function decideTile(tile, env) {
     item.seed = seedOf(item);
     item.facade = primaryFacade(item.entry, item.c, item.seed);
   }
+
+  const grounds = groundChoices(pool);
 
   // 14번: 정해진 건물만 칸 색인에 넣는다.
   const cells = new Map();
@@ -165,7 +202,7 @@ export function decideTile(tile, env) {
   const entries = new Map(), stats = [], edge = [];
   for (const item of pool) {
     if (!item.own) continue;
-    const out = decideBuilding(item.entry, { key: item.key, landmarkKeys: env.landmarkKeys, ground, mapRings: mapRings?.get(item.key) ?? null, roofColor: roofColorOf(roofs, item.entry, item.key), facade: item.facade, pavilion: isPavilion(item.key, item.entry, pavilions, heritage.tags) });
+    const out = decideBuilding(item.entry, { key: item.key, groundChoice: grounds.get(item.key), landmarkKeys: env.landmarkKeys, ground, mapRings: mapRings?.get(item.key) ?? null, roofColor: roofColorOf(roofs, item.entry, item.key), facade: item.facade, pavilion: isPavilion(item.key, item.entry, pavilions, heritage.tags) });
     entries.set(item.key, { settings: out.settings, why: out.why });
     stats.push({ key: item.key, preset: out.settings.facade.preset, ok: out.check.ok, errors: out.check.errors, cls: out.cls, floors: out.floors, rule: item.facade.rule, awning: out.why.awning, sign: out.why.sign, flags: out.why.flags, find: out.why.find });
     const parts = absoluteParts(tile, item.c.parts);
