@@ -7,22 +7,22 @@ use tauri::http::{Method, Request, Response, StatusCode};
 use tauri::utils::config::{WebviewUrl, WindowConfig};
 use tauri::{AppHandle, Manager, WebviewWindow};
 
-pub fn window(app: &tauri::App, mut config: WindowConfig) -> WindowConfig {
-    assert_eq!(
-        app.config().identifier,
-        "com.gelb2.locationquest.validation"
-    );
-    if let Ok(path) = std::env::var("LQ_APP_PATH") {
-        config.url = WebviewUrl::App(path.into());
+/// 환경 변수로 받은 주소와 크기를 창 설정에 넣는다. 정식 앱의 저장 자리를 건드리지 않게 검증판 이름일 때만 연다.
+pub fn prepare(app: &tauri::App, settings: &mut WindowConfig) {
+    let name = &app.config().identifier;
+    assert!(name.ends_with(".validation"), "검증판이 아닙니다: {name}");
+    let given = |key: &str| std::env::var(key).ok();
+    if let Some(path) = given("LQ_APP_PATH") {
+        settings.url = WebviewUrl::App(path.into());
     }
-    if let Some((width, height)) = std::env::var("LQ_APP_SIZE").ok().and_then(|size| {
-        let (width, height) = size.split_once('x')?;
-        Some((width.parse().ok()?, height.parse().ok()?))
-    }) {
-        (config.width, config.height) = (width, height);
+    if let Some(size) = given("LQ_APP_SIZE") {
+        let mut sides = size
+            .split('x')
+            .map(|side| side.parse().expect("LQ_APP_SIZE"));
+        settings.width = sides.next().unwrap_or(settings.width);
+        settings.height = sides.next().unwrap_or(settings.height);
     }
-    config.fullscreen = std::env::var("LQ_APP_FULL").as_deref() == Ok("1");
-    config
+    settings.fullscreen = given("LQ_APP_FULL").is_some_and(|full| full == "1");
 }
 
 pub fn started() {

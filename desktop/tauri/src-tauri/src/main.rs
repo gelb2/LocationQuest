@@ -1,7 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::sync::Arc;
-use tauri::{webview::NewWindowResponse, Manager};
+use tauri::webview::{NewWindowResponse, WebviewWindowBuilder};
+use tauri::Manager;
 
 #[cfg(feature = "validation")]
 mod validation;
@@ -31,24 +32,29 @@ fn main() {
         })
         .setup(|app| {
             app.manage(Arc::new(app.path().resource_dir()?.join("web")));
-            let config = app.config().app.windows[0].clone();
-            #[cfg(feature = "validation")]
-            let config = validation::window(app, config);
-            #[cfg(feature = "validation")]
-            validation::started();
-            let window = tauri::WebviewWindowBuilder::from_config(app, &config)?
-                .on_navigation(|url| {
-                    web::allowed(url.scheme(), url.host_str(), url.path(), url.query())
-                })
-                .on_new_window(|_, _| NewWindowResponse::Deny);
-            #[cfg(feature = "validation")]
-            let window = window
-                .initialization_script(validation::script())
-                .incognito(validation::fresh());
-            let window = window.build()?;
-            window.set_focus()?;
+            open(app)?;
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("LocationQuest 창을 열지 못했습니다.");
+}
+
+/// 설정에 적힌 창 하나를 연다. 서울 지도 밖의 주소와 새 창은 열지 않는다.
+fn open(app: &tauri::App) -> tauri::Result<()> {
+    let mut settings = app.config().app.windows[0].to_owned();
+    #[cfg(feature = "validation")]
+    validation::prepare(app, &mut settings);
+    settings.focus = true;
+    #[allow(unused_mut)]
+    let mut game = WebviewWindowBuilder::from_config(app, &settings)?
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_navigation(web::allowed);
+    #[cfg(feature = "validation")]
+    {
+        game = game
+            .incognito(validation::fresh())
+            .initialization_script(validation::script());
+        validation::started();
+    }
+    game.build()?.set_focus()
 }

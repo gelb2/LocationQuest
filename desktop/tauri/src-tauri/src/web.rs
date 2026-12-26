@@ -4,6 +4,7 @@ use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use tauri::http::{header, Method, Request, Response, StatusCode};
+use tauri::Url;
 
 /// 웹의 지도 화면이 쓰는 정책(next.config.mjs의 mapPolicy)에서 바깥 주소를 뺀 것.
 const POLICY: &str = "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; \
@@ -152,17 +153,19 @@ fn read(file: &Path, wanted: Option<&str>) -> std::io::Result<(Vec<u8>, Part)> {
     Ok((bytes, Some((from, to, size))))
 }
 
+/// 앱 안 주소의 앞부분. 앞은 맥, 뒤는 윈도다.
+const HOMES: [&str; 2] = ["tauri://localhost/", "http://tauri.localhost/"];
+
 /// 앱 창이 열어도 되는 주소. 광주 지도와 순위·기록 화면은 앱에 없다.
-pub fn allowed(scheme: &str, host: Option<&str>, path: &str, query: Option<&str>) -> bool {
-    let own = matches!(
-        (scheme, host),
-        ("tauri", Some("localhost")) | ("http", Some("tauri.localhost"))
-    );
-    own && matches!(path, "/" | "/game-map/home.html" | "/game-map/index.html")
-        && !query
-            .unwrap_or("")
-            .split('&')
-            .any(|pair| pair == "city=gwangju")
+pub fn allowed(url: &Url) -> bool {
+    HOMES.iter().any(|home| url.as_str().starts_with(home))
+        && matches!(
+            url.path(),
+            "/" | "/game-map/home.html" | "/game-map/index.html"
+        )
+        && !url
+            .query_pairs()
+            .any(|(key, value)| key == "city" && value == "gwangju")
 }
 
 #[cfg(test)]
@@ -248,21 +251,23 @@ mod tests {
 
     #[test]
     fn opens_only_the_seoul_pages() {
-        let map = "/game-map/index.html";
-        assert!(allowed(
-            "tauri",
-            Some("localhost"),
-            map,
-            Some("city=seoul&view=3d")
-        ));
-        assert!(allowed("http", Some("tauri.localhost"), "/", None));
-        assert!(!allowed(
-            "tauri",
-            Some("localhost"),
-            map,
-            Some("city=gwangju&view=3d")
-        ));
-        assert!(!allowed("tauri", Some("localhost"), "/ranking", None));
-        assert!(!allowed("https", Some("example.com"), "/", None));
+        for (address, opens) in [
+            ("tauri://localhost/", true),
+            ("http://tauri.localhost/", true),
+            ("tauri://localhost/game-map/home.html?debug&seed=2", true),
+            (
+                "tauri://localhost/game-map/index.html?city=seoul&view=3d",
+                true,
+            ),
+            (
+                "tauri://localhost/game-map/index.html?city=gwangju&view=3d",
+                false,
+            ),
+            ("tauri://localhost/ranking", false),
+            ("http://tauri.localhost.example.com/", false),
+            ("https://example.com/game-map/home.html", false),
+        ] {
+            assert_eq!(allowed(&address.parse().unwrap()), opens, "{address}");
+        }
     }
 }
