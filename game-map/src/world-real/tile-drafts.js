@@ -66,7 +66,7 @@ export function tileDrafts({ tiles, slots, newSlot, held, build, ready, close, s
           const asked = answering.get(id), next = waiting.get(id);
           leave(id);
           swap(tile);
-          listener?.(asked.key, asked.seq, tile.use.list().find(row => row.key === asked.key) ?? null);
+          listener?.(asked.key, asked.seq, tile.drawnAs().find(row => row.key === asked.key) ?? null);
           if (next) start(id, next);
         }
       }

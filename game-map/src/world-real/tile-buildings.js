@@ -1,5 +1,5 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
-// 조각의 건물 겉면: 벽·지붕·기초, 부품 모형, 온실, 서울의 공공건물. 어느 건물을 무엇으로 그렸는지도 적는다.
+// 조각의 건물 겉면: 벽·지붕·기초, 부품 모형, 온실, 서울의 공공건물. 어느 건물을 무엇으로 그렸는지도 답한다.
 import * as THREE from 'three';
 import { indoors } from '../lighting.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
@@ -36,6 +36,18 @@ function* wallSteps(group, tile, { shapes, mats, replaced }) {
   }
 }
 
+/** 어느 건물을 무엇으로 그렸는지. 편집기와 검사가 물을 때 적는다. 건물마다 설정의 요약값을 만들어, 지을 때 적으면 조각 하나에 4~6ms가 든다. */
+function drawnAs(tile, modelled, replaced) {
+  return () => {
+    for (const item of tile.data?.structures.buildings ?? []) {
+      if (modelled.has(item.id)) continue;
+      if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
+      else tile.use.drawn(item);
+    }
+    return tile.use.list();
+  };
+}
+
 function* partModelSteps(group, tile, { mats, breaks, profile }) {
   if (!tile.partModels.length) return;
   const paint = partsMaterial('Building parts', mats.detail, [0, -1000, 0]);
@@ -65,15 +77,8 @@ export function* tileBuildingSteps(group, tile, { shapes, mats, replaced, modell
   const { data, terrainAt } = tile, { buildings } = data.structures;
   yield* wallSteps(group, tile, { shapes, mats, replaced });
   if (data.structures.covers?.length) yield* roadCoverSteps(group, data.structures.covers, mats, terrainAt, new Set(stands()));
-  let noted = 0;
-  for (const item of buildings) {
-    if (++noted % 256 === 0) yield;
-    if (modelled.has(item.id)) continue;
-    if (replaced.has(item.id)) tile.use.model(item.sourceId ?? item.id, 'code:' + (item.name ?? item.sourceId));
-    else tile.use.drawn(item);
-  }
+  tile.drawnAs = drawnAs(tile, modelled, replaced);
   yield* partModelSteps(group, tile, { mats, breaks: Boolean(landmark), profile });
-  data.use = tile.use.list();
   assembleGreenhouses(group, buildings);
   if (!civic.length) return;
   const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
