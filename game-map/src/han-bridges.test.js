@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { sceneOf } from '../tools/battle-starts.mjs';
+import { index, sceneOf } from '../tools/battle-starts.mjs';
 import { along, measure } from './mapped/bridge-axis.js';
 import { besideDeck, bigDeck, bridgeRails, deckRails, drivingLines, openRails } from './mapped/bridge-details.js';
 import { withBridges } from './mapped/bridge-grade.js';
 import { deckLanes } from './mapped/deck-roads.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
+import { tileOf } from './mapped/tile-index.js';
 import { supportSteps } from './world-real/bridge-supports.js';
 import { assembleBridges, longestFace } from './world-real/bridges.js';
 import { hanBridge } from './world-real/han-bridges.js';
@@ -77,7 +78,7 @@ test('월드컵대교의 주탑은 상판 위 77.4m까지 남쪽으로 기울어
   assert.ok(Math.abs(lean - 78) < 1, String(lean));
   const anchors = [...Array.from({ length: 11 }, (_, i) => 64 + 14 * i), ...Array.from({ length: 11 }, (_, i) => -44 - 5.5 * i)];
   for (const s of anchors) assert.ok(low.some(at => Math.abs(at - s) < .5), `케이블 ${s}`);
-  for (let i = 0; i < array.length; i += 9) for (const [p, q] of [[0, 3], [3, 6], [6, 0]]) assert.ok(Math.hypot(array[i + p] - array[i + q], array[i + p + 2] - array[i + q + 2]) <= longestFace + .01);
+  for (let i = 0; i < array.length; i += 9) for (const [p, q] of [[0, 3], [3, 6], [6, 0]]) assert.ok(Math.max(Math.hypot(array[i + p] - array[i + q], array[i + p + 2] - array[i + q + 2]), Math.abs(array[i + p + 1] - array[i + q + 1])) <= longestFace + .01);
 });
 
 test('주탑과 케이블의 면은 바깥을 본다', async () => {
@@ -127,4 +128,17 @@ test('월드컵대교 조각의 다리 그림은 고치기 전보다 많은 묶�
   assembleBridges(whole, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, undefined, drivingLines(data.mobility.roads, data.viaducts?.strips));
   for (const _ of supportSteps(whole, data, () => 6, [], mats));
   assert.ok(whole.children.length <= 41, String(whole.children.length));
+});
+
+test('먼 한강의 월드컵대교에도 같은 자리에 같은 주탑이 선다', async t => {
+  const { loadFarHan } = await import('./world-real/far-han.js'), { size, west, north } = index.grid;
+  t.mock.method(globalThis, 'fetch', async url => new Response(readFileSync(new URL(`../public/cities/seoul/${url}`, import.meta.url))));
+  globalThis.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
+  t.after(() => { delete globalThis.createImageBitmap; });
+  // 원점을 조각의 한가운데에 두면 먼 한강의 좌표가 조각 안의 좌표와 같다.
+  const [col, row] = tileOf(record.tile), far = await loadFarHan('', [west + (col + .5) * size, north - (row + .5) * size], index.grid, mats, '');
+  const top = mesh => { const { array } = mesh.geometry.attributes.position, list = []; for (let i = 0; i < array.length; i += 3) list.push([array[i], array[i + 1], array[i + 2]]); return list.sort((a, b) => b[1] - a[1]).slice(0, 4).map(point => point.map(value => Math.round(value * 100) / 100).join()).sort(); };
+  const meshes = []; far.group.traverse(mesh => { if (mesh.isMesh && mesh.geometry.attributes.position) meshes.push(mesh); });
+  const near = group.children.find(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh);
+  assert.ok(meshes.some(mesh => top(mesh).join(' ') === top(near).join(' ')), top(near).join(' '));
 });

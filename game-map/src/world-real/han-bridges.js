@@ -31,13 +31,15 @@ export function beam(batch, a, b, width, height) {
 export function towerAndCables(batch, { tower, cables, ...axis }, deckY, foot, origin = [0, 0]) {
   const at = along(axis, origin), [low, high] = tower.rows;
   const ring = ([, back, front, wide], y) => [[back, -1], [front, -1], [front, 1], [back, 1]].map(([s, side]) => { const [x, z] = at(s, tower.off + side * wide / 2); return [x, y, z]; });
-  const rings = [ring(low, foot), ring(low, deckY + low[0]), ring(high, deckY + high[0])];
+  // 꼭짓점 하나가 그리는 끝을 넘어도 한 면만 사라지게, 상판 위를 `longest`보다 짧은 마디로 나눈다.
+  const joints = Math.ceil((high[0] - low[0]) / longest), rings = [ring(low, foot)];
+  for (let i = 0; i <= joints; i++) { const row = low.map((value, k) => value + (high[k] - value) * i / joints); rings.push(ring(row, deckY + row[0])); }
   for (let i = 1; i < rings.length; i++) for (let k = 0; k < 4; k++) {
     const [a, b, c, d] = [rings[i - 1][k], rings[i - 1][(k + 1) % 4], rings[i][(k + 1) % 4], rings[i][k]], wide = Math.hypot(b[0] - a[0], b[2] - a[2]) / 5;
     batch.triangle(a, c, b, [[0, a[1] / 5], [wide, c[1] / 5], [wide, b[1] / 5]]);
     batch.triangle(a, d, c, [[0, a[1] / 5], [0, d[1] / 5], [wide, c[1] / 5]]);
   }
-  const [p, q, r, s] = rings[2];
+  const [p, q, r, s] = rings.at(-1);
   batch.triangle(p, r, q);
   batch.triangle(p, s, r);
   // 케이블은 주탑의 앞뒤 면에서 상판의 가운데로 내려온다. 바깥에 닿는 것일수록 높은 데서 시작한다.
