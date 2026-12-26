@@ -188,3 +188,27 @@ Photos and reading: [Seoul Shinmun 2007-05-30](https://m.seoul.co.kr/news/2007/0
 Faces without a photo: The rear wall of the hall and the stage block (no windows), the windows on the west side of the hall (same as the east), the large window on the back of the tower (same as the other three), and the glazing bars of the hall windows (hidden by trees, same as the front block)
 
 Photos and reading: [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0055823), [Front photo](https://commons.wikimedia.org/wiki/File:%EA%B0%80%EC%9D%84_%EC%98%B7_%EC%9E%85%EC%9D%80_%EC%B2%9C%EB%8F%84%EA%B5%90_%EC%A4%91%EC%95%99%EB%8C%80%EA%B5%90%EB%8B%B9.jpg), [Southeast photo](https://commons.wikimedia.org/wiki/File:Cheondogyo_Jungang_Daegyodang.jpg), [East photo](https://commons.wikimedia.org/wiki/File:%EC%B2%9C%EB%8F%84%EA%B5%90_%EC%A4%91%EC%95%99%EB%8C%80%EA%B5%90%EB%8B%B9.jpg), [West photo](https://commons.wikimedia.org/wiki/File:Insa-dong_%EC%9D%B8%EC%82%AC%EB%8F%99_October_1_2020_17.jpg)
+
+## Salvation Army Central Hall
+
+[Salvation Army Central Hall](../../../game-map/src/world-real/factory/models/sights/salvation-army.js) is a two-storey red brick building that opened in 1928 as an officer training college. A porch with four stone columns stands in front of the middle block, and long wings on both sides give the plan the shape of the character 山. It has housed the Jeongdong 1928 Art Center since 2019. This building has no cross.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Porch columns | Four, 7.7m tall, .73m across at the bottom and .57m at the top, with square plinths, a ring and square caps | Grey granite | Front, porch and southwest photos |
+| Beam | A plain stone course from 8.22 to 8.64m with two courses of dressed stone above it, up to 9.32m | Grey granite | Front, porch and southwest photos |
+| Porch gable | 10.4m wide, crown at 12.6m, dark eaves in two steps, with a roof running back to the main block | Red brick, dark brown eaves, grey metal roof | All four photos |
+| Gable stone | 2.02 by .98m. It reads 救世軍士官學校 from right to left, with 1928 below | White granite, dark lettering | Porch photo |
+| Door | 1.76m wide, up to 3.5m. Two fanlights over two glass doors, a stone surround and a hanging lantern | Stone, dark brown frame | 2020 front photo |
+| Sign | A wood-coloured board of 2.58 by .56m over the door with two lines, Jeongdong1928 / Art Center | Wood-coloured board, dark lettering | 2020 front photo, door photo |
+| Windows of the middle block | Five above (4.95 to 7.3m) and four below (1.24 to 3.43m). Paired sash windows with eight panes in each half. Stone sills, and stone lintels on the lower floor | Dark brown frames, white granite | Both front photos, porch photo |
+| White band | Under the eaves from 8.3 to 8.8m, with both ends turning down to 7.63m. From 7.66 to 8.24m inside the porch | White paint | Both front photos |
+| Roof of the middle block | Eaves at 9.12m, ridge at 15.42m. The end walls rise above the roof and carry coping stones | Grey metal roof, grey coping | Both front photos, southwest photo |
+| Wings | 9.2m wide. Three windows above (4.9 to 7.25m), two below (1.1 to 3.41m) and a door in the middle. A round window with cross bars in the gable | Red brick, white band, dark brown eaves | Southwest photo |
+| Wing doors | A small gable on two brackets, crown at 4.6m. A fanlight over a four-panel door | White granite, dark brown door | Southwest photo |
+| Platform and steps | The platform is .48m high, with four steps and sloping stones on both sides | Grey granite | Both front photos |
+| Flagpole | Behind the porch gable, up to 17.3m | Grey steel | All four photos |
+
+Faces without a photo: The outer side walls and rear walls of the wings, the rear wall of the middle block, and the low block behind it (no windows). The height of the low block comes from its number of floors in the building register
+
+Photos and reading: [Seoul city article on Jeongdong 1928 Art Center](https://mediahub.seoul.go.kr/archives/1303658), [Southwest photo and door photo](https://mediahub.seoul.go.kr/archives/1502102), [Front photo](https://commons.wikimedia.org/wiki/File:Salvation_Army_Korea_Territory.jpg), [Porch photo](https://commons.wikimedia.org/wiki/File:KSH_Jeongdong_%2876%29.JPG)
