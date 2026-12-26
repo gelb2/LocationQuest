@@ -57,6 +57,7 @@ const states = {
   '시계': ['ticker', 'log', 'time', 'bubble'],
   '재생기 뒤 시계': ['ticker', 'log', 'player', 'time'],
   '명령': ['log', 'player', 'command'],
+  '포탑별 목록': ['log', 'turrets'],
   '멈춤': ['ticker', 'log', 'player', 'pause'],
   // 기록 화면은 전투를 덮고 연다. 누르는 자리와 본문 높이를 잰다.
   '기록': ['records'],

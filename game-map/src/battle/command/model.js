@@ -1,5 +1,5 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
-// 명령 메뉴의 단계: 0 닫힘, 1 네 갈래, 2 고르기, 3 고른 뒤, 4 무기별. 화면은 모른다.
+// 명령 메뉴의 단계: 0 닫힘, 1 네 갈래, 2 고르기, 3 고른 뒤, 4 포탑별. 화면은 모른다.
 export const directions = ['up', 'right', 'down', 'left'];
 export const weaponStage = 4;
 

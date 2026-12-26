@@ -46,7 +46,7 @@ function surface(t) {
   let locked = false;
   const plans = ['short', 'middle', 'long'].map(id => ({ id, label: id }));
   const reset = mountCommand({ driveLocked: () => locked, lockDrive(on) { locked = on; }, navigation: { stops: [] } }, {
-    targetMode: () => 'mixed', weaponTargetModes: new Proxy({}, { get: () => 'both' }), countedWeapons: () => ['main', 'pod', 'hmg'],
+    targetMode: () => 'mixed', turretModes: new Proxy({}, { get: () => 'both' }), turretWeapon: id => ({ main: 'main', pod: 'pod', turret_front: 'hmg', hull_left: 'hmg' })[id],
     setTargetMode(mode) { for (const key in modes) modes[key] = mode; }, cycleTargetMode: key => cycled.push(key),
     ROE_META: { both: { label: '양용' } },
   }, () => {}, () => {}, { plans, activePlan: 'middle', follow: plan => routes.push(plan.id) }, () => {});
@@ -90,7 +90,7 @@ test('사격 칸을 빠르게 두 번 눌러도 모든 무기의 값이 바뀌�
   assert.ok(Object.values(modes).every(mode => mode === 'ground'));
 });
 
-test('조종과 목적지와 무기별을 두 번 눌러도 다음 화면의 값이 저장되지 않는다', t => {
+test('조종과 목적지와 포탑별을 두 번 눌러도 다음 화면의 값이 저장되지 않는다', t => {
   const { open, tap, cells, list, cycled, routes, locked } = surface(t);
   open(); tap(cells.down, 0); tap(cells.down, 150);
   assert.equal(locked(), false);
@@ -105,10 +105,13 @@ test('조종과 목적지와 무기별을 두 번 눌러도 다음 화면의 값
   assert.deepEqual(cycled, ['main', 'main', 'main']);
 });
 
-test('무기별 목록은 주포·포드와 장착한 부포만 보인다', t => {
-  const { open, tap, cells, list } = surface(t);
+test('포탑별 목록은 주포·포드와 부포를 끼운 자리만 보이고, 같은 부포도 자리마다 제 줄로 바꾼다', t => {
+  const { open, tap, cells, list, cycled } = surface(t);
   open(); tap(cells.right, 0); tap(cells.down, 500);
-  assert.equal(list.children.filter(row => !row.hidden).length, 3);
+  const rows = list.children.filter(row => !row.hidden);
+  assert.equal(rows.length, 4);
+  tap(rows[2], 400); tap(rows[3], 400);
+  assert.deepEqual(cycled, ['turret_front', 'hull_left']);
 });
 
 test('키보드로 빠르게 누른 두 방향은 그대로 듣는다', t => {

@@ -1,6 +1,6 @@
 // 정본: [무장고 저장](../../../design/BATTLE-CANON.md#무장고)
 // 잔해·보유·장착·교전 규칙을 레코드 하나로 메모리에 둔다. 잔해는 메모리만 바꾸고, 사용자가 고른 값은 사본에 바로 적는다. 저장소는 flush() 한 곳에서만 연다.
-import { DEFAULT_LOADOUT, OWN_LIMIT, ROE_MODES, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, OWN_LIMIT, ROE_MODES, SECONDARY_IDS, SLOT_IDS, TURRET_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { createArmoryStorage } from './armory-storage.js';
 
 /** 바뀐 값을 늦어도 이 시간 뒤에 한 번에 적는다. */
@@ -14,8 +14,6 @@ const count = value => Number.isInteger(value) && value >= 0 ? value : 0;
 export function normalizeArmory(stored, legacyRoe) {
   const source = object(stored), owned = { ...object(source.owned) }, loadout = { ...object(source.loadout) };
   for (const [id, weapon] of Object.entries(WEAPON_CATALOG)) owned[id] = Math.max(weapon.defaultOwned, count(owned[id]));
-  const roe = { ...object(source.roe ?? legacyRoe) };
-  for (const [id, weapon] of Object.entries(WEAPON_CATALOG)) if (!ROE_MODES.includes(roe[id])) roe[id] = weapon.defaultRoe;
   // 적힌 자리를 먼저 채우고, 적힌 적 없는 자리에는 남은 처음 무기를 끼운다.
   const used = {};
   const take = id => SECONDARY_IDS.includes(id) && (used[id] ?? 0) < owned[id] && (used[id] = (used[id] ?? 0) + 1) > 0;
@@ -26,7 +24,18 @@ export function normalizeArmory(stored, legacyRoe) {
     if (typeof id !== 'string' || SECONDARY_IDS.includes(id) && !take(id)) loadout[slot] = null;
   }
   for (const slot of SLOT_IDS) if (loadout[slot] === undefined) loadout[slot] = take(DEFAULT_LOADOUT[slot]) ? DEFAULT_LOADOUT[slot] : null;
-  return { ...source, version: Math.max(1, count(source.version)), revision: count(source.revision), scrap: count(source.scrap), owned, loadout, roe };
+  return { ...source, version: Math.max(1, count(source.version)), revision: count(source.revision), scrap: count(source.scrap), owned, loadout, roe: turretRoe(source.roe ?? legacyRoe, loadout) };
+}
+
+/** 포탑마다 고른 교전 규칙. 규칙을 무기마다 고르던 때의 값은 그 무기를 끼운 자리로 옮긴다. 그때는 고르지 않은 무기에도 첫 값을 적었으므로, 첫 값과 같으면 고르지 않은 것으로 본다. */
+function turretRoe(stored, loadout) {
+  const roe = { ...object(stored) };
+  for (const slot of SLOT_IDS) {
+    const id = loadout[slot];
+    if (!ROE_MODES.includes(roe[slot]) && ROE_MODES.includes(roe[id]) && roe[id] !== WEAPON_CATALOG[id]?.defaultRoe) roe[slot] = roe[id];
+  }
+  for (const id of SECONDARY_IDS) delete roe[id];
+  return roe;
 }
 
 export function createArmoryState({ storage = createArmoryStorage(), delay = FLUSH_DEBOUNCE_MS, legacy = readLegacyRoe } = {}) {
@@ -129,12 +138,13 @@ export function createArmoryState({ storage = createArmoryStorage(), delay = FLU
       record.loadout[slot] = null;
       return true;
     }),
+    /** 포탑 하나의 교전 규칙. 부포는 무기가 아니라 자리의 이름으로 부른다. */
     setRoe: (id, mode) => api.setRoes({ [id]: mode }),
-    /** 바꾼 무기만 받아 한 번에 적는다. */
+    /** 바꾼 포탑만 받아 한 번에 적는다. */
     setRoes: modes => pick(() => {
       let changed = false;
       for (const [id, mode] of Object.entries(modes)) {
-        if (!Object.hasOwn(WEAPON_CATALOG, id) || !ROE_MODES.includes(mode) || record.roe[id] === mode) continue;
+        if (!TURRET_IDS.includes(id) || !ROE_MODES.includes(mode) || record.roe[id] === mode) continue;
         record.roe[id] = mode;
         changed = true;
       }
