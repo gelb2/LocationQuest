@@ -89,5 +89,6 @@ test('2D 지도의 주소도 로딩 안에서 투입을 준비하고, 데이터 
   const opening = read('./mapped/opening/index.js'), at = text => { assert.ok(opening.includes(text), text); return opening.indexOf(text); };
   assert.ok(at('page.coming({') < at('await page.make('), '전투 스크립트는 지도를 짓는 동안 받는다');
   assert.ok(at('await work;') < at('page.shown('), '받기를 기다린 뒤 로딩 막을 걷는다');
-  assert.match(source, /Promise\.all\(\[together\.operation, together\.files, together\.launch, together\.starts\]\)/, '전투 주소도 작전 자료를 기다린 뒤에 연다');
+  assert.match(source, /Promise\.all\(\[together\.operation, together\.files, together\.launch, together\.starts, together\.flat, music\]\)/, '전투 주소도 작전 자료를 기다린 뒤에 연다');
+  assert.match(source, /Promise\.all\(\[together\.starts, together\.flat, music\]\)/, '2D 자료와 음악 플레이어도 막을 걷기 전에 받는다');
 });

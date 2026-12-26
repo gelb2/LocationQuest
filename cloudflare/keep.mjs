@@ -26,6 +26,7 @@ export const staticKeeping = [
   ['/game-map/cities/:city/starts/*', forGood],
   ['/game-map/cities/:city/wide/*', forGood],
   ['/game-map/cities/:city/rest/*', forGood],
+  ['/game-map/cities/:city/lists/*', forGood],
   ['/game-mode/*', askFirst],
   ['/game-mode/assets/*', forGood],
   ['/game-mode/audio/ost/*', forGood],

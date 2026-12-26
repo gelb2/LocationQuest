@@ -240,7 +240,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | --- | --- | --- |
 | 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
 | 정적 파일·광주 지도·게임·소리 | Vercel CDN | 워커의 정적 파일. 머리글은 빌드가 [응답 헤더](next.config.mjs)와 프록시의 값으로 `_headers`에 적는다 |
-| 서울 지도 | 프록시가 r2.dev로 rewrite | 정적 파일이다. 조각·건물의 낱개 파일은 싣지 않고 조각마다 묶음 하나로 싣는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`)과 나머지 조각의 묶음(`rest/`), 먼 땅·길·구역 자료와 목록이다. [싣는 파일](cloudflare/keep.mjs) · [나머지 묶음](game-map/tools/pack-rest.mjs) 지도는 파일 이름으로 부르고, 브라우저가 `tiles/bundles.json`에서 그 조각의 묶음 이름을 찾아 받아 꺼낸다. [조각 묶음](game-map/src/mapped/tile-bundles.js) 정적 파일에 없는 이름만 워커가 R2 바인딩 `MAPS`로 읽는다. 앞 배포에서 연 페이지가 부르는 옛 낱개 파일과 옛 `flight/`·`starts/`·`wide/` 묶음이 여기서 나간다. `rest/`는 R2에 올리지 않으며, 옛 묶음이 없으면 지도가 낱개 파일을 받는다. 공개 개발 주소를 쓰지 않는다 |
+| 서울 지도 | 프록시가 r2.dev로 rewrite | 정적 파일이다. 조각·건물의 낱개 파일은 싣지 않고 조각마다 묶음 하나로 싣는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`), 모든 구역의 목록·고도·장소를 이은 묶음(`lists/`), 나머지 조각의 묶음(`rest/`), 먼 땅·길·구역 자료와 목록이다. [싣는 파일](cloudflare/keep.mjs) · [나머지 묶음](game-map/tools/pack-rest.mjs) 지도는 파일 이름으로 부르고, 브라우저가 `tiles/bundles.json`에서 그 조각의 묶음 이름을 찾아 받아 꺼낸다. [조각 묶음](game-map/src/mapped/tile-bundles.js) 정적 파일에 없는 이름만 워커가 R2 바인딩 `MAPS`로 읽는다. 앞 배포에서 연 페이지가 부르는 옛 낱개 파일과 옛 `flight/`·`starts/`·`wide/` 묶음이 여기서 나간다. `rest/`는 R2에 올리지 않으며, 옛 묶음이 없으면 지도가 낱개 파일을 받는다. 공개 개발 주소를 쓰지 않는다 |
 | 사진 저장 | Vercel Blob 비공개 | R2 바인딩 `PHOTOS`(버킷 `locationquest-evidence`). 버킷에 공개 주소를 열지 않는다. 이름은 Blob과 같은 `evidence/…`다 |
 | 사진 확인·미리보기 | sharp | Images 바인딩 `IMAGES`([사진 처리](src/shared/server/photo.mjs)). 무료 한도는 한 달 변환 5,000건이고 넘으면 과금 없이 오류(9422)로 답하며, 그 사진은 검사 대기로 남는다. 사진 한 장이 변환 2건을 쓴다 |
 | 방문자 화면과 조회 저장 | Vercel 캐시 | `AppServer`의 저장 공간([화면 저장](cloudflare/cache.mjs)). 30분이 지나면 그 요청에서 다시 만든다 |

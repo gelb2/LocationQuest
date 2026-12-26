@@ -197,6 +197,13 @@ test('데스크톱은 넓은 둘레의 묶음까지 받고, 휴대폰은 받지 
   assert.deepEqual(mapPacks(index, true, false), { packs: ['f0', 's0', 'f1', 's1'], known });
 });
 
+test('모든 구역의 목록은 어느 주소로 열어도 먼저 지을 조각 바로 뒤에 받는다', () => {
+  const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, lists: { first: 0, packs: ['l0'] } };
+  assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 's0', 'l0', 'f1', 's1']);
+  assert.deepEqual(mapPacks(index, false, false).packs, ['s0', 'l0', 's1']);
+  assert.ok(mapPacks(index, false, false).known.includes('l0'), '저장분을 옛 판으로 지우지 않는다');
+});
+
 test('느린 통신에서 뒤쪽 묶음의 조각을 기다리는 준비는 묶음이 오는 동안 끊기지 않고, 묶음도 멈추면 끊긴다', async () => {
   const page = Object.assign(new EventTarget(), { hidden: false }), pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   // 앞선 네 묶음이 자리를 다 차지해 `two` 는 차례를 기다린다.

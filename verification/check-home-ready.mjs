@@ -236,7 +236,8 @@ try {
   assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
   await capture('탐색');
   const count = path => report.requests.filter(([url]) => url.endsWith(path)).length;
-  assert.equal(count('battle-prefetch.json'), 0);
+  // 2D 지도까지 든 스크립트 목록도 메뉴를 열기 전에 한 번 받는다. 메뉴 뒤의 요청은 아래에서 본다.
+  assert.equal(count('battle-prefetch.json'), 1);
   if (!faults) assert.equal(count('navigation/roads.bin.gz'), 1);
   report.after = report.requests.filter(([, n]) => n > 0).map(([path]) => path);
   // JS가 메뉴를 보여 준 시각과 Playwright가 이를 읽은 시각 사이의 요청도 센다.

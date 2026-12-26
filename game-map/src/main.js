@@ -63,7 +63,9 @@ function open() {
     // 첫 장면을 그리면 mapRecovery가 사라지므로 음악도 먼저 읽는다.
     const withMusic = window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name));
     const music = withMusic && takeMapMusic(history.state);
-    startMappedExplorer(configuration, boot, cover);
+    // 붙이는 일은 한가할 때 하더라도 코드는 막을 걷기 전에 다 받는다.
+    const playerCode = withMusic && import('../../game-mode/src/ui/music-player.js');
+    startMappedExplorer(configuration, boot, cover, playerCode && playerCode.catch(() => {}));
     // 지도의 pagehide가 전투 자리를 적은 뒤에 남긴다.
     if (window.top === window) addEventListener('pagehide', () => leaveState());
     if (withMusic) {
@@ -75,7 +77,7 @@ function open() {
       }, true);
       addEventListener('pagehide', () => saveMapMusic(history.state, leaving ?? snapshot()));
       const mount = async () => {
-        const { mountMusicPlayer } = await import('../../game-mode/src/ui/music-player.js');
+        const { mountMusicPlayer } = await playerCode;
         player = mountMusicPlayer(document.querySelector('.stage'), {
           collapsed: true, bounded: true, recovery: music, recoverErrors: true
         });

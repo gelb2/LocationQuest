@@ -192,11 +192,11 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
 }
 
 /** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다.
- * `desktop` 은 전투의 둘레가 넓어 출발지마다 조각을 더 짓는 기기다. `known` 에는 이 기기가 받지 않는 묶음도 들어간다. */
-export function mapPacks({ flight: flying, starts, wide }, flight, desktop = !touch) {
-  const groups = [flight && flying, starts, desktop && wide].filter(Boolean);
+ * `lists` 는 동네를 옮길 때 쓰는 모든 구역의 목록이고 앞에 올 것들 바로 뒤에 받는다. `desktop` 은 전투의 둘레가 넓어 출발지마다 조각을 더 짓는 기기다. `known` 에는 이 기기가 받지 않는 묶음도 들어간다. */
+export function mapPacks({ flight: flying, starts, wide, lists }, flight, desktop = !touch) {
+  const groups = [lists, flight && flying, starts, desktop && wide].filter(Boolean);
   return {
     packs: [...groups.flatMap(({ first, packs }) => packs.slice(0, first)), ...groups.flatMap(({ first, packs }) => packs.slice(first))],
-    known: [flying, starts, wide].flatMap(group => group?.packs ?? []),
+    known: [flying, starts, wide, lists].flatMap(group => group?.packs ?? []),
   };
 }

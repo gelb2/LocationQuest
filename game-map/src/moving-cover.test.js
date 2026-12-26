@@ -31,6 +31,11 @@ test('옮기는 판이 있는 동안에만 지도와 단추를 잠그고, 진행
   assert.equal(bar.value, 1);
   overlay.hidden = true;
   assert.deepEqual(locked(), [false, false]);
+  // 조각은 다 서 있어도 옮긴 구역의 자료를 받는 중이면 바로 덮고 잠근다.
+  const held = moving(show, Promise.resolve());
+  assert.deepEqual([shows, bar.value, locked()], [2, 0, [true, true]]);
+  held(-1);
+  assert.equal(bar.value, 1);
   // 지도를 새로 열거나 열지 못한 판에는 막대가 없다.
   overlay.hidden = false; bar.parentNode = null;
   assert.deepEqual(locked(), [false, false]);

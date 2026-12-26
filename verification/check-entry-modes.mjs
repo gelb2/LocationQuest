@@ -241,7 +241,8 @@ try {
     await page.locator('#zoom-in').focus();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.tools')).opacity === '1');
     await page.locator('#zoom-in').blur();
-    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(resource => resource.name.endsWith('/battle-prefetch.json'))), false);
+    // 스크립트 목록은 메뉴를 열기 전의 로딩에서만 받는다.
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name, startTime }) => name.endsWith('/battle-prefetch.json') && startTime > performance.getEntriesByName('서울 진입 준비 완료')[0].startTime)), false);
     await timing(page, true);
     assert.ok(await page.evaluate(() => window.testCanvas === document.querySelector('#scene canvas')));
     await page.keyboard.press('Escape');

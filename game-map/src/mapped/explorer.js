@@ -74,9 +74,10 @@ function dress({ overlay, panel, stageNote, status, chrome, city }) {
   if (city.id === 'seoul') fetch(import.meta.env.BASE_URL + city.path + 'credits.json').then(r => r.ok ? r.json() : [], () => []).then(list => Array.isArray(list) && addCredits(list.filter(x => typeof x === 'string'))).catch(() => {});
 }
 
-export function startMappedExplorer(configuration, boot, cover) {
+/** `music` 은 음악 플레이어의 코드를 다 받는 때다. */
+export function startMappedExplorer(configuration, boot, cover, music) {
   const { board, city, recovery, over, fixed, region: first, inCity, battle: fighting } = readAddress(configuration);
-  const base = import.meta.env.BASE_URL + city.path, files = regionFiles(base), seoul = city.id === 'seoul';
+  const base = import.meta.env.BASE_URL + city.path, shelf = mapShelf(), files = regionFiles(base, shelf), seoul = city.id === 'seoul';
   const host = element('scene'), stage = document.querySelector('.stage'), trail = element('place-panel'), controls = document.querySelector('.tools');
   const status = element('walk-status'), stageNote = document.querySelector('.stage-note'), detail = element('close-view'), switcher = element('mode-switch');
   const buttons = [...document.querySelectorAll('.modes button')], still = configuration.get('still') === '1';
@@ -94,7 +95,7 @@ export function startMappedExplorer(configuration, boot, cover) {
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
   const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
   const lostTiles = lostTilesNotice(element('overlay'), () => map.renderer?.refetchTiles?.());
-  const shelf = mapShelf(), plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan });
+  const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan });
   // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
   let together = {}, flatSoon = false, flatOpening;
   dress({ overlay: element('overlay'), panel: document.querySelector('.panel-foot'), stageNote, status, chrome, city });
@@ -142,7 +143,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       candidate.light(day.sun(next));
       if (boot?.looking) return prepareEntry(candidate, signal);
       if (first && next === '3d' && !modes.battle) return prepareBattle(candidate, signal, left);
-      return first && Promise.all([together.operation, together.files, together.launch, together.starts]);
+      return first && Promise.all([together.operation, together.files, together.launch, together.starts, together.flat, music]);
     },
     placed(candidate, { places: { landmarks } }) {
       if (candidate.mode?.battleReady) field.guard.ready();
@@ -188,8 +189,7 @@ export function startMappedExplorer(configuration, boot, cover) {
     page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
-    await plan.prepare(scene, { index: map.index, signal, phase: boot.phase });
-    prefetch.done();
+    await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase }), prefetch.battle(signal), files.keep(explore.titles.region.id, signal)]);
   }
   /** 첫 지도를 만드는 동안 함께 받을 것을 시작한다. 첫 화면은 비행의 준비에서 모두 받는다. */
   function coming({ next, first, tiled, index, signal }) {
@@ -201,6 +201,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       files: tiled ? Promise.all([prefetch.battle(signal), prefetch.ambience()]) : undefined,
       // 작전 화면에서 고르는 출발지 12곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
       starts: seoul ? prefetch.starts(signal) : undefined,
+      flat: next === '3d' ? Promise.resolve(settled).then(() => files.keep(explore.titles.region.id, signal)) : undefined, // 2D 단추와 걷는 길이 쓸 지금 구역의 자료
       launch: apart && next === '2d' && !modes.battle ? prefetch.launch(signal, explore.titles.region.id, seoul) : undefined };
   }
   // 전투를 준비하지 못해도 탐색 지도는 연다.
@@ -210,7 +211,7 @@ export function startMappedExplorer(configuration, boot, cover) {
       scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
     ]);
     if (left()) await never();
-    await together.starts;
+    await Promise.all([together.starts, together.flat, music]);
   }
   /** 2D 지도의 주소도 투입까지 첫 로딩에서 준비한다. 3D 지도와 전투를 만들어 세워 두고 2D 지도를 연다. 터치 기기는 둘을 함께 들지 않는다. */
   async function openFlat() {
@@ -263,10 +264,10 @@ export function startMappedExplorer(configuration, boot, cover) {
     if (!keep) host.dataset.mode = next;
     rename();
   }
-  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮고, 그동안 지도와 단추를 잠근다. */
+  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮고, 그동안 지도와 단추를 잠근다. 옮긴 구역의 2D 자료도 이 막 안에서 받는다. */
   async function whole(scene, signal, { back, left }) {
     if (modes.battle || boot?.looking || back && boot?.onScreen) return;
-    try { await scene.whole?.(back && moving(() => overlay.show('3D 지도 여는 중')), signal); }
+    try { await Promise.all([scene.whole?.(back && moving(() => overlay.show('3D 지도 여는 중'), files.keeping), signal), files.keeping]); }
     catch (error) { if (!signal.aborted) console.error(error); }
     if (left?.()) await never();
     if (back && !signal.aborted) overlay.hide();

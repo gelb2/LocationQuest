@@ -22,9 +22,9 @@ test('휴대폰이 받아 두는 마감 묶음의 이름은 지도가 부르는 
   assert.deepEqual(asked, ['/facades/finishes.json', ...files]);
 });
 
-test('3D 지도를 여는 스크립트는 모두 미리 받는 목록에 든다', async () => {
+test('3D와 2D 지도를 여는 스크립트는 모두 미리 받는 목록에 든다', async () => {
   const page = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8').match(/const mapModules = [\s\S]*?\n};/)[0];
-  const opened = [...page.matchAll(/import\('\.\.\/([^']+)'\)/g)].map(([, path]) => path).filter(path => !path.startsWith('pixel-real/'));
+  const opened = [...page.matchAll(/import\('\.\.\/([^']+)'\)/g)].map(([, path]) => path);
   assert.ok(opened.length > 1);
   const bundle = Object.fromEntries([...opened, 'battle/operation.js', 'battle/index.js'].map(path => [path + '-ab', { type: 'chunk', facadeModuleId: '/repo/game-map/src/' + path, fileName: path + '-ab', imports: [], dynamicImports: [] }]));
   const { default: vite } = await import('../vite.config.js');

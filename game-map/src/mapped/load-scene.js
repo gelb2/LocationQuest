@@ -126,9 +126,36 @@ export async function loadMappedScene(base, { fetcher = fetchAgain, signal, hash
   return scene;
 }
 
+const ringOf = base => base.replace(/\/data\/([a-z-]+)\/$/, '/rings/$1/');
+
+/** 2D 지도와 걷는 길이 읽을 구역의 파일을 압축된 채 받아 든다. 풀지 않는다. 든 파일로 답하는 `fetch` 를 준다. 들지 않은 파일은 서버에서 받는다. */
+export async function holdScene(base, { fetcher = fetchAgain, signal } = {}) {
+  const held = new Map(), ringBase = ringOf(base);
+  async function hold(url, options) {
+    const response = await fetcher(url, options);
+    // 압축본이 없는 층은 없다는 답까지 들어야 나중에 다시 묻지 않는다.
+    if (!response.ok && response.status !== 404) return response;
+    const body = response.ok ? await response.blob() : null;
+    held.set(url, { body, status: response.status });
+    return new Response(body, { status: response.status });
+  }
+  async function layers(from, manifest) {
+    await Promise.all(Object.values(manifest.layers).map(async ({ file, bytes }) => { mapBuffers.recycle(await fetchPacked(from + file, hold, signal, bytes)); }));
+  }
+  await Promise.all([
+    fetchChecked(base + 'manifest.json', hold, signal, 80_000).then(bytes => layers(base, validateManifest(readJson(bytes)))),
+    // 둘레가 없는 구역도 2D로 열린다.
+    fetchChecked(ringBase + 'manifest.json', hold, signal, 20_000).then(bytes => layers(ringBase, readJson(bytes))).catch(error => { if (signal?.aborted) throw error; }),
+  ]);
+  return async (url, options) => {
+    const found = held.get(url);
+    return found ? new Response(found.body, { status: found.status }) : fetcher(url, options);
+  };
+}
+
 /** The features past a region's fixtures, fetched after the region opens. Checked the same way as the region. */
 export async function loadMappedRing(base, scene, { fetcher = fetchAgain, signal, hash = sha256 } = {}) {
-  const ringBase = base.replace(/\/data\/([a-z-]+)\/$/, '/rings/$1/');
+  const ringBase = ringOf(base);
   const manifest = readJson(await fetchChecked(ringBase + 'manifest.json', fetcher, signal, 20_000));
   if (manifest.schemaVersion !== 1 || manifest.id !== scene.manifest.id || manifest.scene !== scene.manifest.revision) throw new Error('다른 구역의 둘레입니다.');
   const layers = await Promise.all(Object.entries(manifest.layers).map(async ([name, file]) => {
