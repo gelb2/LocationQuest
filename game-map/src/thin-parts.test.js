@@ -8,6 +8,8 @@ import { makeRoofProps } from './world-real/roof-props.js';
 import { paintLine, paintPiece } from './world-real/roads.js';
 import { buildingDetailSteps } from './world-real/building-details.js';
 import { drain } from './world-real/steps.js';
+import { squareSteps } from './world-real/detail-range/squares.js';
+import { steps } from './world-real/part-spans.js';
 import { assembleStreetObjects } from './world-real/street-objects.js';
 
 const paint = { userData: { thin: true } };
@@ -110,6 +112,21 @@ test('기운 지붕의 처마 테두리는 갓돌보다 굵은 치수로 넓힌�
     assert.ok(Math.min(Math.abs(cx + .14), Math.abs(cx - 20.14), Math.abs(cz + .14), Math.abs(cz - 30.14)) < .02, `${i}`);
   }
   assert.ok(marked >= 4 * 6 * 4, `표시 ${marked}`);
+});
+
+test('넓혀 그리는 갓돌과 처마 테두리는 가장 먼 단계에도 모두 남고, 표시가 없는 좁은 띠는 빠진다', () => {
+  for (const item of [square, { ...square, settings: { roof: { shape: 'gable' } } }]) {
+    const whole = trimsOf(true, item), { color } = whole.geometry.attributes, marked = v => color.getW(v) * 255 < 253.5;
+    let ledges = 0;
+    for (let v = 0; v < color.count; v += 3) if (marked(v)) ledges++;
+    const [{ geometry }] = drain(squareSteps(whole, true)), { spans } = geometry.userData;
+    let sent = 0, last = 0;
+    for (let i = 0; i < spans.count; i++) for (let at = spans.start[i], end = at + spans.sizes[i * steps + steps - 1]; at < end; at += 3) { last++; if (marked(geometry.index.array[at])) sent++; }
+    assert.ok(ledges > 20);
+    assert.equal(sent, ledges);
+    // 기운 지붕의 장식은 처마 테두리뿐이다.
+    if (item === square) assert.ok(last < color.count / 3, '좁은 띠까지 모두 남았다');
+  }
 });
 
 test('데스크톱의 건물 장식은 넓히지 않고 네 번째 색 바이트도 그대로다', () => {
