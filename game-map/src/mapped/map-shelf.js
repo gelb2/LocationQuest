@@ -2,6 +2,7 @@
 import { touch } from '../world-real/picture-size.js';
 import { expecting } from '../../../game-mode/src/arrivals.js';
 import { mapFetch } from './steady-fetch.js';
+import { tileBundles } from './tile-bundles.js';
 
 const shelfName = 'lq-map', megabyte = 1e6;
 /** 한 번에 받는 묶음의 수. 앞 차례의 조각이 뒤 차례와 회선을 나눠 쓰는 만큼 늦어지므로 다 한꺼번에 부르지 않는다. */
@@ -35,9 +36,12 @@ export async function splitPack(body, { file, progress }) {
   } finally { reader.cancel().catch(() => {}); }
 }
 
+/** 저장소에 없는 조각 파일은 조각의 묶음에서 꺼낸다(tile-bundles.js). */
+const served = tileBundles({ fetcher: mapFetch, split: splitPack });
+
 /** 첫 화면 비행과 출발지 12곳의 조각 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
  * 저장소를 쓸 수 없거나 자리가 모자라면 이 페이지가 쓰는 동안만 브라우저의 Blob으로 둔다. */
-export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+export function mapShelf({ store = globalThis.caches, fetcher = served, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   const held = new Map(), coming = new Map(), asked = new Map(), count = { done: 0, total: 0 };
   const watchers = new Set(), works = new Map();
   let shelf, surveyed, whole;
@@ -170,10 +174,15 @@ export function mapShelf({ store = globalThis.caches, fetcher = mapFetch, wait =
         }
         options?.signal?.throwIfAborted();
       }
-      return held.has(path) && await take(path) || fetcher(url, options);
+      const kept = held.has(path) && await take(path);
+      if (kept) return kept;
+      // 압축본이 더 큰 작은 층은 묶음에 원본만 있다. 서버에 묻지 않고 없다고 답하면 부른 쪽이 원본 이름으로 다시 부른다.
+      if (path.endsWith('.gz') && held.has(path.slice(0, -3))) return new Response(null, { status: 404 });
+      return fetcher(url, options);
     },
     /** 꺼낸 파일이 목록의 해시와 다르거나 풀리지 않은 조각. 저장분을 버리고 서버에서 새로 받게 한다. */
     async forget(id) {
+      fetcher.forget?.(id);
       for (const path of [...held.keys()]) if (path.includes(`/${id}/`) || path.includes(`/${id}-`)) {
         held.delete(path);
         await shelf?.delete(path).catch(() => {});

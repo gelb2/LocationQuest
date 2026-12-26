@@ -21,10 +21,14 @@ run('npm', ['run', '-s', 'check:launch-files'])
 run('npx', ['opennextjs-cloudflare', 'build'])
 
 const assets = at('.open-next/assets')
-// The store's cities are read from the bucket, except what every first visit asks for (keep.mjs): those answer as files of the build,
-// without the worker. The bucket has them too, for a page opened before this deployment. Vite built both forms of the local map.
+// The store's cities answer as files of the build, without the worker, except the single tile and building files: those go out inside one
+// bundle a tile (keep.mjs). The bucket has the single files too, for a page opened before this deployment.
 for (const city of storedCities) {
   const folder = join(assets, 'game-map/cities', city)
+  // A tile left out of the bundles would be read from the bucket through the worker.
+  const { tiles } = JSON.parse(readFileSync(join(folder, 'tiles/index.json'), 'utf8')), bundles = JSON.parse(readFileSync(join(folder, 'tiles/bundles.json'), 'utf8')).tiles
+  const missing = Object.keys(tiles).filter(id => !bundles[id] || !statSync(join(folder, bundles[id]), { throwIfNoEntry: false }))
+  if (missing.length) throw new Error(`${city} 조각 ${missing.length}개의 묶음이 없습니다: ${missing.slice(0, 5).join(', ')}`)
   for (const file of readdirSync(folder, { recursive: true, withFileTypes: true })) {
     const path = join(file.parentPath, file.name)
     if (file.isFile() && !besideWorker(path.slice(folder.length + 1))) rmSync(path)

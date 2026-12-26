@@ -8,8 +8,8 @@ export const askFirst = 'public, no-cache'
 const stamped = /[-/][0-9a-f]{12}\.[a-z0-9.]+$/u
 export const mapFileKeeping = path => stamped.test(path) ? forGood : askFirst
 
-/** R2에 둔 도시의 파일 가운데 워커의 정적 파일로도 싣는 것: 첫 로딩의 묶음과 이름이 그대로인 목록. 정적 파일 요청은 워커 요청으로 세지 않는다. */
-export const besideWorker = path => /^(?:flight|starts|wide)\//u.test(path) || !stamped.test(path)
+/** R2에도 두는 도시의 파일 가운데 워커의 정적 파일로 싣는 것. 조각과 건물의 낱개 파일만 빼고 모두 싣는다. 뺀 파일은 조각마다 묶음(flight/, starts/, wide/, rest/)에 들어 있다. 정적 파일 요청은 워커 요청으로 세지 않는다. */
+export const besideWorker = path => !/^(?:tiles\/-?\d+_-?\d+\/|buildings\/(?:tiles|meshes|models)\/)/u.test(path)
 
 /** 워커를 거치지 않는 정적 파일의 규칙. 뒤의 것이 앞의 것을 바꾼다. */
 export const staticKeeping = [
@@ -25,6 +25,7 @@ export const staticKeeping = [
   ['/game-map/cities/:city/flight/*', forGood],
   ['/game-map/cities/:city/starts/*', forGood],
   ['/game-map/cities/:city/wide/*', forGood],
+  ['/game-map/cities/:city/rest/*', forGood],
   ['/game-mode/*', askFirst],
   ['/game-mode/assets/*', forGood],
   ['/game-mode/audio/ost/*', forGood],

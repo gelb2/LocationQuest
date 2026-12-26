@@ -240,7 +240,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | --- | --- | --- |
 | 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
 | 정적 파일·광주 지도·게임·소리 | Vercel CDN | 워커의 정적 파일. 머리글은 빌드가 [응답 헤더](next.config.mjs)와 프록시의 값으로 `_headers`에 적는다 |
-| 서울 지도 | 프록시가 r2.dev로 rewrite | R2 바인딩 `MAPS`로 읽는다. 공개 개발 주소를 쓰지 않는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`)과 이름이 그대로인 목록·길 자료는 정적 파일로도 싣고, 정적 파일이 먼저 답한다. [싣는 파일](cloudflare/keep.mjs) R2에도 같은 파일을 두어, 배포 전에 연 페이지가 부르는 옛 묶음은 R2에서 보낸다 |
+| 서울 지도 | 프록시가 r2.dev로 rewrite | 정적 파일이다. 조각·건물의 낱개 파일은 싣지 않고 조각마다 묶음 하나로 싣는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`)과 나머지 조각의 묶음(`rest/`), 먼 땅·길·구역 자료와 목록이다. [싣는 파일](cloudflare/keep.mjs) · [나머지 묶음](game-map/tools/pack-rest.mjs) 지도는 파일 이름으로 부르고, 브라우저가 `tiles/bundles.json`에서 그 조각의 묶음 이름을 찾아 받아 꺼낸다. [조각 묶음](game-map/src/mapped/tile-bundles.js) 정적 파일에 없는 이름만 워커가 R2 바인딩 `MAPS`로 읽는다. 앞 배포에서 연 페이지가 부르는 옛 낱개 파일과 옛 `flight/`·`starts/`·`wide/` 묶음이 여기서 나간다. `rest/`는 R2에 올리지 않으며, 옛 묶음이 없으면 지도가 낱개 파일을 받는다. 공개 개발 주소를 쓰지 않는다 |
 | 사진 저장 | Vercel Blob 비공개 | R2 바인딩 `PHOTOS`(버킷 `locationquest-evidence`). 버킷에 공개 주소를 열지 않는다. 이름은 Blob과 같은 `evidence/…`다 |
 | 사진 확인·미리보기 | sharp | Images 바인딩 `IMAGES`([사진 처리](src/shared/server/photo.mjs)). 무료 한도는 한 달 변환 5,000건이고 넘으면 과금 없이 오류(9422)로 답하며, 그 사진은 검사 대기로 남는다. 사진 한 장이 변환 2건을 쓴다 |
 | 방문자 화면과 조회 저장 | Vercel 캐시 | `AppServer`의 저장 공간([화면 저장](cloudflare/cache.mjs)). 30분이 지나면 그 요청에서 다시 만든다 |
@@ -249,9 +249,9 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | 접속 주소 | `x-forwarded-for` | 진입점이 `cf-connecting-ip` 값으로 `x-forwarded-for`를 다시 쓴다. 요청이 적어 온 값은 버린다 |
 
 - **CPU 한도.** 무료 워커는 요청마다 CPU 10ms이고, Durable Object는 요청마다 30초다. 화면 렌더와 비밀번호 확인이 10ms를 넘어서 앱 전체를 `AppServer`에 둔다. [워커 한도](https://developers.cloudflare.com/workers/platform/limits/) · [Durable Object 한도](https://developers.cloudflare.com/durable-objects/platform/limits/)
-- **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. R2에서 읽는 서울 지도 파일은 파일마다 워커 요청 한 건이다. 이름이 그대로인 서울 목록을 바뀌었는지 묻는 요청(304)도 정적 파일이라 세지 않는다. [정적 파일 요금](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+- **하루 한도.** 워커 요청 100,000건, Durable Object 요청 100,000건과 13,000GB-초. 정적 파일 요청은 세지 않는다. 서울 지도와 그 목록을 바뀌었는지 묻는 요청(304)은 정적 파일이라 세지 않는다. 앞 배포에서 연 페이지가 옛 이름을 부를 때만 R2에서 읽고, 파일마다 워커 요청 한 건이다. 화면 HTML과 API 요청은 워커 요청이다. [정적 파일 요금](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
 - **방문 통계.** `AppServer`와 같은 클래스의 둘째 객체 `visits`가 SQLite에 [방문](OPERATOR-SECURITY-CANON.md#방문-통계)을 센다. 신호는 워커 진입점에서 바로 이 객체로 가고 앱 객체를 깨우지 않는다. 방문 한 번에 워커 요청, Durable Object 요청, 행 쓰기를 많아야 세 건씩 쓴다. 하루 방문 100·1,000·10,000에서 최대 300·3,000·30,000건이다. 90일이 지난 행을 지우는 것도 쓰기로 세며 하루 순 브라우저 수만큼이다. 무료 행 쓰기는 하루 100,000건이다. 하루 30,000건을 쓰면 그날은 더 세지 않는다. [요금과 무료 한도](https://developers.cloudflare.com/durable-objects/platform/pricing/)
-- **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다.
+- **크기.** 워커는 압축 전 64MiB까지다(2026-12-20 공식 문서). 정적 파일은 20,000개, 파일마다 25MiB까지이고 빌드가 넘으면 멈춘다. 저장소의 원본으로 센 [시험](cloudflare/static-count.test.mjs)은 15,000개를 넘으면 실패한다. 2026-12-26 어림은 9,800개(서울 1,073개)다. 빌드한 도시 폴더에서 모든 조각의 묶음이 낱개 파일과 바이트까지 같은지는 `node verification/check-tile-bundles.mjs public/game-map/cities/seoul`로 본다.
 - **DB 연결.** `AppServer`가 하나라서 연결 네 개를 요청끼리 나눠 쓴다. Hyperdrive는 쓰지 않는다.
 - **닫아 둔 것.** 로컬 시험 로그인과 약관 초안은 워커에서 항상 닫힌다. `/_next/image`는 404다.
 - **비밀값.** `DATABASE_URL`, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`, `LOCATIONQUEST_OFFER_KEY`, `LOCATIONQUEST_OPERATOR_KEY`, `LOCATIONQUEST_MCP`를 `wrangler secret`으로 둔다. 2026-12-20 두 키는 새로 만들었다. 읽을 수 없으므로 옮기지 않고 다시 만든다. 운영 주소는 [워커 설정](wrangler.jsonc)의 `vars`, 지도 판본 `LQ_MAP_EDITION`은 릴리스가 넣는다.

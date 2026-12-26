@@ -5,6 +5,7 @@ import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
 import { packSeoulDistance } from './tools/pack-seoul-distance.mjs';
 import { bakeLandmarks } from './tools/bake-landmarks.mjs';
 import { packFlight } from './tools/pack-flight.mjs';
+import { packRest } from './tools/pack-rest.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
 
@@ -81,6 +82,7 @@ const packedLayers = () => {
         packTileCoordinates(seoul);
         await bakeLandmarks(seoul);
         await packFlight(seoul);
+        packRest(seoul);
       }
     },
   };

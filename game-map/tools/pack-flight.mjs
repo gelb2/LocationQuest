@@ -77,7 +77,7 @@ export async function packFlight(root) {
 }
 
 /** 조각마다 그 파일들을 묶음 하나로 잇는다. 조각 하나가 바뀐 배포에서는 그 묶음의 이름만 바뀐다. */
-function pack(root, folder, ids, filesOf) {
+export function pack(root, folder, ids, filesOf) {
   const out = join(root, folder);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
