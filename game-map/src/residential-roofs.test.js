@@ -1,12 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { OrthographicCamera, Vector3 } from 'three';
 import { drawGable } from './world-real/residential-roofs.js';
 import { gable, lowHome } from './mapped/roof-forms.js';
 import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
 
 import { containsPoint } from './mapped/polygon-coverage.js';
-import { hashId } from './mapped/spatial.js';
+import { districtPalette, hashId } from './mapped/spatial.js';
+import { assembleBuildings } from './world-real/buildings.js';
+import { ROOF_SHAPES } from './world-real/factory/roof-shapes.js';
 import { roofSkylineSteps } from './world-real/building-details.js';
 import { drain } from './world-real/steps.js';
 
@@ -83,4 +86,23 @@ test('wide roofs share the positions of stair enclosures and tanks on a rotated 
   for (const kind of ['stair', 'cistern', 'condenser', 'fan']) for (let at = 0; at < around[kind].length; at += 7) assert.ok(containsPoint(court, [around[kind][at], around[kind][at + 2]]), kind);
   mesh.geometry.dispose();
   mesh.material.dispose();
+});
+
+test('벽과 지붕 밑으로 드러난 끝벽은 윤곽이 어느 쪽으로 적혀 있어도 모두 바깥을 본다', () => {
+  const square = [[0, 0], [14, 0], [14, 9], [0, 9], [0, 0]], inside = (x, z) => x > 0 && x < 14 && z > 0 && z < 9, mats = { roof: new THREE.Material(), roofTile: new THREE.Material(), facades: districtPalette.map(() => new THREE.Material()) };
+  for (const shape of ROOF_SHAPES) for (const ring of [square, [...square].reverse()]) {
+    const group = new THREE.Group(), item = { id: 'a', ring, holes: [], baseY: 0, heightM: 6, floors: 2, point: [7, 4.5], settings: { roof: { shape } } }, seen = { 바깥: 0, 안: 0 };
+    assembleBuildings(group, [item], mats);
+    group.traverse(mesh => {
+      const p = mesh.geometry?.attributes.position.array;
+      for (let at = 0; at < (p?.length ?? 0); at += 9) {
+        const [u, w] = [3, 6].map(k => [0, 1, 2].map(i => p[at + k + i] - p[at + i])), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], size = Math.hypot(...n);
+        if (!size || Math.abs(n[1]) > .002 * size) continue;
+        const [x, z] = [0, 2].map(i => (p[at + i] + p[at + 3 + i] + p[at + 6 + i]) / 3);
+        seen[inside(x + n[0] / size * .1, z + n[2] / size * .1) ? '안' : '바깥']++;
+      }
+    });
+    assert.equal(seen.안, 0, `${shape} ${ring === square ? '바로' : '거꾸로'} 적힌 윤곽에 안쪽을 보는 벽 ${seen.안}개`);
+    assert.ok(seen.바깥 >= 8 + (['gable', 'shed', 'vault', 'sawtooth'].includes(shape) ? 2 : 0), `${shape}: ${seen.바깥}`);
+  }
 });
