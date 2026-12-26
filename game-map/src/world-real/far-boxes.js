@@ -58,12 +58,17 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
     }
   }
   // The city is bucketed once. The flight reads only the districts along the view, with room to move between picks.
-  const bucket = 480, across = Math.ceil(boxSpan / bucket), buckets = Array.from({ length: across * across }, () => []);
+  // 상자의 번호는 칸의 차례로 한 배열에 잇고 칸이 시작하는 곳만 적는다. 칸마다 배열을 두면 도시 전체가 배로 자리를 쓴다.
+  const bucket = 480, across = Math.ceil(boxSpan / bucket), starts = new Uint32Array(across * across + 1), cellOf = new Int32Array(boxes.count).fill(-1);
   for (let i = 0; i < boxes.count; i++) {
     const x = boxes.x[i] * step, z = boxes.z[i] * step;
     if (models?.some(([, mx, mz, radius]) => (x + boxX - mx) ** 2 + (z + boxZ - mz) ** 2 < radius * radius)) continue;
-    buckets[Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket))].push(i);
+    cellOf[i] = Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket));
+    starts[cellOf[i] + 1]++;
   }
+  for (let cell = 1; cell < starts.length; cell++) starts[cell] += starts[cell - 1];
+  const sorted = new Uint32Array(starts.at(-1)), next = starts.slice();
+  for (let i = 0; i < boxes.count; i++) if (cellOf[i] >= 0) sorted[next[cellOf[i]]++] = i;
   const found = [];
   // 하늘에서 보는 탐색은 격자의 끝에서 안개가 다 덮는다. 다시 고르기 전에 움직이는 거리와 건물의 반을 더한 곳까지만 고른다.
   const veiled = veil + boxStep + 100;
@@ -81,8 +86,8 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
     const c0 = bounds(eye.x - boxX - reach), c1 = bounds(eye.x - boxX + reach);
     const r0 = bounds(eye.z - boxZ - reach), r1 = bounds(eye.z - boxZ + reach);
     for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) {
-      const list = buckets[row * across + col];
-      if (!list.length) continue;
+      const first = starts[row * across + col], last = starts[row * across + col + 1];
+      if (first === last) continue;
       const x0 = boxX + col * bucket, z0 = boxZ + row * bucket;
       let stride = 1, keepTall = 0;
       if (aerial) {
@@ -95,7 +100,8 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
         stride = distance < 1600 ? 1 : distance < 3200 ? 2 : distance < 5500 ? 5 : distance < 8500 ? 12 : 24;
         keepTall = distance < 4400 ? 48 : distance < 8500 ? 90 : 150;
       }
-      for (const i of list) {
+      for (let n = first; n < last; n++) {
+        const i = sorted[n];
         if (i % stride !== 0 && boxes.height[i] < keepTall) continue;
         const x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
         const near = (x - target.x) ** 2 + (z - target.z) ** 2;
@@ -145,15 +151,15 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
   function advance() {
     let left = boxesSeen;
     while (left > 0 && job.row <= job.r1) {
-      const list = buckets[job.row * across + job.col];
-      for (; left > 0 && job.item < list.length; left--) {
-        const i = list[job.item++], x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
+      const first = starts[job.row * across + job.col], many = starts[job.row * across + job.col + 1] - first;
+      for (; left > 0 && job.item < many; left--) {
+        const i = sorted[first + job.item++], x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
         if ((x - job.x) ** 2 + (z - job.z) ** 2 >= job.limit) continue;
         const column = Math.floor((x - job.west) / job.size), line = Math.floor((z - job.north) / job.size);
         if (column >= 0 && column < 5 && line >= 0 && line < 5 && job.cells >> (line * 5 + column) & 1) continue;
         found.push(i);
       }
-      if (job.item < list.length) return;
+      if (job.item < many) return;
       job.item = 0;
       if (++job.col > job.c1) { job.col = job.c0; job.row++; }
     }
