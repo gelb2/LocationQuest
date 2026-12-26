@@ -66,9 +66,10 @@ if (store.enabled) for (const city of store.cities) {
   const url = new URL(path, origin)
   const plain = await fetch(url, { method: 'HEAD' })
   assert.equal(plain.status, 200, path)
+  // 색인이 정적 파일로 나가면 클라우드플레어는 ETag만 준다. 지도 저장소가 내주면 고친 시각도 함께 준다.
   const etag = plain.headers.get('etag'), modified = plain.headers.get('last-modified')
-  assert.ok(etag && modified, `${path} 판별 값 누락`)
-  for (const [name, value] of [['If-None-Match', etag], ['If-Modified-Since', modified]]) {
+  assert.ok(etag, `${path} 판별 값 누락`)
+  for (const [name, value] of [['If-None-Match', etag], ['If-Modified-Since', modified]].filter(([, value]) => value)) {
     for (const method of ['GET', 'HEAD']) {
       const result = await fetch(url, { method, headers: { [name]: value } })
       try {

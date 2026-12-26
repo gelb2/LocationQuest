@@ -8,6 +8,7 @@ import { shoreDetailSteps, shoreDetails } from './mapped/shore-details.js';
 import { makeShoreHighlights, shoreHighlightSteps } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
 import { makeMappedWater } from './world-real/water.js';
+import { streamCells } from './world-real/water-cells.js';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { keepOnGpuOnly } from './webgl-resources.js';
 import { Group } from 'three';
@@ -131,7 +132,7 @@ test('물 조각 하나가 떠나도 함께 쓰는 물결 그림은 남는다', 
   } finally { globalThis.document = document; }
 });
 
-test('서울의 한강 밖 하천은 온 폭이 한강 한가운데의 물색이고, 한강과 광주시 강은 그대로다', async () => {
+test('서울의 한강 밖 하천은 한강 한가운데의 물색 쪽으로 당기되 깊이 차이를 남기고, 한강과 광주시 강은 그대로다', async () => {
   const { document } = globalThis;
   const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
   globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
@@ -142,7 +143,39 @@ test('서울의 한강 밖 하천은 온 폭이 한강 한가운데의 물색이
     const han = { ...data, surface: { ...data.surface, water: data.surface.water.map((item, index) => index ? item : { ...item, sourceId: hanRiver }) } };
     const seoul = channels(han, { seoul: true, hanLevel: () => data.elevation.waterY });
     assert.ok(seoul.some(([deep]) => deep === 1) && seoul.some(([deep]) => deep === 0));
-    for (const [deep, channel] of seoul) assert.equal(channel, deep ? 0 : 1);
+    for (const [deep, channel] of seoul) assert.ok(deep ? channel === 0 : channel > .5 && channel < 1, String(channel));
   } finally { globalThis.document = document; }
-  for (const source of [waterFragment(true), waterFragment(false)]) assert.equal(source.match(/max\(channel, /g).length, 2);
+  for (const source of [waterFragment(true), waterFragment(false)]) assert.equal(source.match(/, 1\., channel\)/g).length, 2);
+});
+
+test('서울의 하천은 제 높이에 놓인 거울을 읽고, 광주시의 개울은 하늘만 비춘다', () => {
+  const { document } = globalThis;
+  const context = { createImageData: (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => context }) };
+  try {
+    // 땅이 동쪽으로 100m에 1m씩 높아지는 골짜기.
+    const cols = 21, elevation = { origin: [-500, -500], pitch: 50, cols, rows: cols, waterY: 3, heights: Array.from({ length: cols * cols }, (_, i) => 20 + (i % cols) * .5) };
+    const brook = { id: 'b', role: 'stream', sourceId: 'streams/water/1', holes: [], ring: [[-300, 0], [300, 0], [300, 12], [-300, 12], [-300, 0]] };
+    const river = { id: 'r', role: 'river', sourceId: 'osm/way/1', holes: [], ring: [[-300, 100], [300, 100], [300, 300], [-300, 300], [-300, 100]] };
+    const data = { manifest: { originWgs84: [127, 37.5], bounds: [-480, -480, 480, 480] }, elevation, mobility: { bridges: [] }, street: { fences: [] }, surface: { riverZone: [], water: [brook, river] } };
+    const mirror = { texture: {}, matrixFor() {}, fit: (stream, target) => target.set(stream ? 7 : 9, 1, 0) };
+    const open = seoul => makeMappedWater(data, { reflection: false, mirror, bedColor: null, materialLayers: null, tiled: true, seoul, riverLevel: () => 4 });
+    const reading = water => water.meshes.filter(mesh => mesh.userData.readsMirror).map(mesh => mesh.userData.stream);
+    assert.deepEqual(reading(open(false)), [false]);
+    const seoul = open(true);
+    assert.deepEqual(reading(seoul), [false, true]);
+    // 하천도 강과 같은 셰이더 원문을 쓴다. 다르면 로딩 뒤에 새로 엮인다.
+    assert.equal(seoul.meshes[0].material.fragmentShader, seoul.meshes[1].material.fragmentShader);
+    seoul.meshes[1].onBeforeRender();
+    assert.deepEqual(seoul.meshes[1].material.uniforms.mirrorFit.value.toArray(), [7, 1, 0]);
+    const cells = streamCells(seoul.meshes[1], [1000, 2000]);
+    assert.ok(Math.abs(cells.reduce((sum, { area }) => sum + area, 0) - 600 * 12) < 5);
+    for (const { corners: [[x0, low, z0], [x1, high]], level } of cells) {
+      assert.ok(level > low && level < high && high - low < 4.5, `${low} ${level} ${high}`);
+      // 물은 그 자리 땅에서 벽 높이만큼 아래다.
+      const ground = 25 + ((x0 + x1) / 2 - 1000) * .01;
+      assert.ok(Math.abs(level - (ground - 2.1)) < .9, `${level} ${ground}`);
+      assert.equal(z0, 2000);
+    }
+  } finally { globalThis.document = document; }
 });
