@@ -5,12 +5,12 @@
  "north": 568800,
  "span": 38400,
  "heights": {
-  "file": "heights-8ad08fba0cfe.bin",
+  "file": "heights-bc55996baa49.bin",
   "size": 512,
   "pitch": 75
  },
  "picture": {
-  "file": "ground-840e6946b05c.webp",
+  "file": "ground-3f4c761108b1.webp",
   "size": 2048
  },
  "boxes": {
