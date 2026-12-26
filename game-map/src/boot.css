@@ -35,6 +35,12 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 #boot[data-error] .boot-loading { cursor:default }
 #boot[data-error] .boot-sweep { animation:none }
 #boot[data-error] .boot-compass { display:none }
+.boot-stalled { margin:8px 0 0; font-size:.95rem; line-height:1.5; word-break:keep-all }
+.boot-stalled:empty { display:none }
+/* 첫 스크립트가 오지 않으면 안내할 코드도 없다. 20초 뒤에 이 줄이 스스로 나타난다. */
+#boot .boot-late { visibility:hidden; white-space:normal; word-break:keep-all; text-decoration:underline; animation:boot-late 0s 20s forwards }
+body[data-entry-ready] #boot .boot-late { display:none }
+@keyframes boot-late { to { visibility:visible } }
 .boot-retry:not([hidden]) { margin-top:8px; padding:10px 26px; min-height:44px; color:#17222a; background:#ffba62; border:0; font-weight:650; border-radius:4px; cursor:pointer }
 .boot-retry[hidden] { display:none }
 .frame-stalled { background:#10212b; color:#f7f8f4; border:1px solid #aac2cf66; text-align:center; padding:24px }

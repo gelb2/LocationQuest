@@ -8,6 +8,19 @@ ownership.on = true;
 export const hooks = {
   /** 조각 번호 → 무너진 건물의 번호. 조각을 떠났다 돌아와도 무너진 채로 짓는다. */
   fallen: new Map(),
+  /** 앞 화면에서 받은 무너진 건물의 열쇠 → 따로 만든 모형이 서 있던 자리인지. */
+  carried: new Map(),
+  /** 앞 화면에서 무너진 건물. 조각을 짓기 전에 넣으면 그 건물을 짓지 않고 잔해를 놓는다. 덜 적힌 것은 건너뛴다. */
+  recall(saved) {
+    const text = list => Array.isArray(list) ? list.filter(id => typeof id === 'string') : [];
+    const models = new Set(text(saved?.models));
+    for (const [tile, list] of Object.entries(saved?.tiles ?? {})) {
+      const ids = text(list);
+      if (ids.length) this.fallen.set(tile, new Set(ids));
+      for (const id of ids) this.carried.set(tile + '|' + id, models.has(tile + '|' + id));
+    }
+    return this;
+  },
   /** 조각 번호 → 전투에서 잃은 차의 차례. 탐색에서도, 조각을 다시 지어도 달리지 않는다. */
   lostCars: new Map(),
   tiles: new Map(),

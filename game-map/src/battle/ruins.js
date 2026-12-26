@@ -89,6 +89,7 @@ export function wireRuins(renderer, world) {
       return true;
     },
     finishRuins: cuts.finish,
+    ruinsLeft: book.checkpoint,
     keepRuins: view.keepTile,
     trim() {
       if (!view.aimed) view.aim(camera);
@@ -152,7 +153,7 @@ export function wireRuins(renderer, world) {
       // 길 위에 뜬 시설(mapped/over-road.js)은 포탄만 막는다. 밑으로 전차와 적이 지나간다.
       const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers);
       tile.houses = [...buildings, ...covers].map(item => {
-        const old = book.find(tile, item.id);
+        const old = book.find(tile, item.id) ?? book.recall(tile, item);
         if (old) { old.tile = tile; place(old); book.regrow(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
         const b = record(tile, item);
         if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }

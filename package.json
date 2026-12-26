@@ -25,7 +25,7 @@
     "db:new": "node scripts/new-migration.mjs",
     "admin:password": "node scripts/set-operator-password.mjs",
     "dev": "npm run build:map && npm run build:game-mode && next dev --hostname 127.0.0.1",
-    "build": "npm run check:map && npm run build:map && npm run build:game-mode && npm run check:cheat-free && next build",
+    "build": "npm run check:map && npm run build:map && npm run build:game-mode && npm run check:launch-files && npm run check:cheat-free && next build",
     "start": "next start --hostname 127.0.0.1",
     "workflow:test": "node --test verification/check-native-postgres.test.mjs && python3 verification/test-git-workflow.py",
     "check:hotpaths": "node verification/check-battle-hotpaths.mjs && node --test verification/battle-hotpath/*.test.mjs",
@@ -59,6 +59,7 @@
     "build:cheat": "node verification/cheat/build.mjs",
     "check:arsenal": "node verification/cheat/arsenal.mjs",
     "cheat": "node verification/cheat/serve.mjs",
+    "check:launch-files": "node verification/check-launch-files.mjs public",
     "check:cheat-free": "node verification/cheat/cheat-free.mjs public",
     "build:game-mode": "vite build game-mode --base /game-mode/ --outDir ../public/game-mode --emptyOutDir"
   },

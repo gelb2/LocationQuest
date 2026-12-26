@@ -58,7 +58,8 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
       if (light.flowing && !full && turn % 2) light.flow();
       casting = !full && turn % 2 === 0;
       if (session) session.step(now);
-      else cameras.update(now);
+      // 막 뒤에서 도착하는 움직임을 다 써 버리지 않게 한다.
+      else if (!gate.veiled) cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
       if (!gate.veiled && (gate.stale || !reduced || session?.redraw)) picture.draw(now, marks, casting);
       worked = performance.now() - began;

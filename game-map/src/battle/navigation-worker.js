@@ -1,10 +1,13 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { onArrival } from '../../../game-mode/src/arrivals.js';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { cityGraph, roadOrigin, routeLegs } from './navigation-graph.js';
 
 import { readRoads } from './navigation-data.js';
 
-let graph, raw;
+let graph, raw, told = 0;
+// 작업 스레드에서 받는 도로망도 페이지의 로딩 화면이 오고 있는 줄 알게 한다.
+onArrival(() => { if (Date.now() - told > 1000) { told = Date.now(); self.postMessage({ arrived: true }); } });
 function raster({ nodes, links, water }, ratio) {
   let x = Infinity, z = Infinity, east = -Infinity, south = -Infinity;
   for (let i = 0; i < nodes.length; i += 2) {

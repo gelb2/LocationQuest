@@ -3,9 +3,10 @@
 import { isOwn, own } from './own.js';
 import { spellName } from './names.js';
 import { pickList } from '../../pick-list.js';
+import { battleTongue, key, tongues } from './tongue.js';
 
-export const tongues = { ko: '한국어', en: 'English', ja: '日本語', de: 'Deutsch' };
-const key = 'lq-language';
+export { browserTongue, tongues } from './tongue.js';
+
 // 전투 문구와 탐색 문구를 따로 두고, 받은 뒤에 하나로 합친다.
 const joined = async (battle, explore) => {
   const [base, more] = await Promise.all([battle, explore]);
@@ -86,18 +87,10 @@ export async function speak(next, records) {
   dispatchEvent(new Event('lq:language'));
 }
 
-/** 앞서 고른 언어, 없으면 브라우저 언어로 연다. 네 언어가 아니면 영어다. */
-export function browserTongue(saved, languages) {
-  if (Object.hasOwn(tongues, saved ?? '')) return saved;
-  for (const name of languages) { const short = name.slice(0, 2).toLowerCase(); if (Object.hasOwn(tongues, short)) return short; }
-  return 'en';
-}
 let opening;
 /** 로딩에서 고른 언어로 연다. 단추를 누른 뒤 받는 것이 없도록 나머지 언어의 문구도 여기서 받는다. */
 export function openLanguage() {
-  let saved;
-  try { saved = localStorage.getItem(key); } catch { /* 브라우저 언어로 연다 */ }
-  return opening ??= Promise.all([speak(browserTongue(saved, navigator.languages ?? [navigator.language ?? 'ko'])), packs.all()])
+  return opening ??= Promise.all([speak(battleTongue()), packs.all()])
     .catch(() => { opening = undefined; });
 }
 

@@ -25,7 +25,7 @@ function closure(files, seen = new Set()) {
 
 /** 조각 하나의 모형을 세워 바이트로. 세우지 못한 모형은 빼고, 지도가 그 자리에서 다시 세운다. */
 async function bakeTile(root, id, settingsHash) {
-  const [{ partsModel }, { packModels, signOf }, { tileLayers, tileScene }, { applyBuildingSettings, partsHash }] = await Promise.all(
+  const [{ partsModel }, { packModels, readsBack, signOf }, { tileLayers, tileScene }, { applyBuildingSettings, partsHash }] = await Promise.all(
     ['world-real/factory/index.js', 'world-real/factory/baked.js', 'mapped/load-tiles.js', 'mapped/building-settings.js'].map(name => import(join(source, name))));
   const index = JSON.parse(readFileSync(join(root, 'tiles/index.json'))), layer = name => {
     const base = join(root, 'tiles', id, `${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`);
@@ -40,7 +40,10 @@ async function bakeTile(root, id, settingsHash) {
     const context = { outlines: [item.ring], holes: item.holes, year: item.year, use: item.use, heightM: item.heightM, floors: item.floors };
     try { rows.push({ key: item.id, sign: signOf(hash, context), made: partsModel(unpack(join(root, 'buildings/models', hash + '.json.gz')), context) }); } catch (error) { console.error(`${id} ${item.id}: ${error.message}`); }
   }
-  return rows.length ? packModels(rows) : null;
+  if (!rows.length) return null;
+  const bytes = packModels(rows);
+  if (!readsBack(bytes, rows)) throw new Error(`${id}: 묶음을 풀면 세운 모형과 다르다`);
+  return bytes;
 }
 
 if (!isMainThread) {

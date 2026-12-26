@@ -27,6 +27,8 @@ const stubs = {
   'battle/operation.js': pass('courseReady', 'prepareOperation', 'prepareOperationScreen', 'openOperation'), 'sound/ambience-synth.js': pass('prepareAmbience'),
   'mapped/timeline.js': pass('mountTimeline'), 'mapped/region-list.js': pass('regionList'), 'mapped/load-tiles.js': pass('loadTileIndex', 'loadTileAreas'),
   'mapped/load-scene.js': pass('loadMappedScene', 'loadMappedRing', 'loadRegionPlaces', 'withRing'), 'shared/idle.js': pass('mountIdle'), 'explore/courses/index.js': pass('mountCourses'), 'shared/sound-settings.js': pass('openSoundSettings'),
+  'world-real/launch-files.js': pass('launchTiles', 'receiveTiles', 'receiveModules'), 'battle/launch-surroundings.js': pass('receiveSurroundings'), 'mapped/map-shelf.js': pass('mapShelf', 'mapPacks'),
+  'mapped/building-settings.js': make(`export const publishedSettings = undefined, loadBuildingSettings = async () => ({});`),
   'world-real/picture-size.js': make(`export let touch = false; kit.setTouch = on => { touch = on; };`),
 };
 for (const url of Object.values(stubs)) await import(url);
@@ -40,7 +42,7 @@ registerHooks({
   },
   load(url, context, next) {
     if (!mine.test(url)) return next(url, context);
-    return { shortCircuit: true, format: 'module', source: readFileSync(new URL(url), 'utf8').replaceAll('import.meta.env.BASE_URL', '"/game-map/"'.padEnd(24)) };
+    return { shortCircuit: true, format: 'module', source: readFileSync(new URL(url), 'utf8').replaceAll('import.meta.env.BASE_URL', '"/game-map/"'.padEnd(24)).replaceAll('import.meta.env.DEV', 'false'.padEnd(19)) };
   },
 });
 
