@@ -207,7 +207,7 @@ export const argos = {
       own('> URTEIL: nicht der jetzige Aufenthaltsort. Wendepunkt im Verhalten vermerkt, passiert.'),
     ],
     hoegi_kyunghee_univ: [
-      '[DURCHFAHRT OHNE HALT: HOEGI // KYUNG-HEE-UNIV.]',
+      '[DURCHFAHRT OHNE HALT: HOEGI // K■UNG-HEE-UNIV.]',
       '> EINBRUCH: Sprachdatei aus altem Handy-Backup [ALTES VORSTELLUNGSGESPRÄCH] -> Abschrift fertig',
       { talk: 'TONABSCHRIFT // ALTES VORSTELLUNGSGESPRÄCH', lines: [
         ['Interviewer', 'Also… Entwickler in Vollzeit? iOS? Bei Ihrem Lebenslauf, warum bleiben Sie nicht einfach im Vertrieb?'],

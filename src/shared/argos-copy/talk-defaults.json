@@ -1107,10 +1107,10 @@
    {
     "kind": "line",
     "text": {
-     "ko": "[무정차 통과: 회기 // 경희대]",
-     "en": "[PASS_THROUGH: HOEGI_SECTOR // KYUNGHEE_UNIV]",
-     "ja": "[無停車通過: 回基 // 慶熙大]",
-     "de": "[DURCHFAHRT OHNE HALT: HOEGI // KYUNG-HEE-UNIV.]"
+     "ko": "[무정차 통과: 회기 // 경■대]",
+     "en": "[PASS_THROUGH: HOEGI_SECTOR // K■UNGHEE_UNIV]",
+     "ja": "[無停車通過: 回基 // 慶■大]",
+     "de": "[DURCHFAHRT OHNE HALT: HOEGI // K■UNG-HEE-UNIV.]"
     }
    },
    {

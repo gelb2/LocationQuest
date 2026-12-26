@@ -207,7 +207,7 @@ export const argos = {
       own('> VERDICT  : not the current location. Turning point of behavior indexed, passing.'),
     ],
     hoegi_kyunghee_univ: [
-      '[PASS_THROUGH: HOEGI_SECTOR // KYUNGHEE_UNIV]',
+      '[PASS_THROUGH: HOEGI_SECTOR // K■UNGHEE_UNIV]',
       '> BREACH: voice file from an old phone backup [INTERVIEW_OLD.m4a] -> speech-to-text complete',
       { talk: 'AUDIO_TRANSCRIPT // INTERVIEW_OLD', lines: [
         ['Interviewer', "So… a full-time developer? iOS? Looking at your career, why don't you just stay in sales?"],
