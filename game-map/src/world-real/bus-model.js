@@ -21,7 +21,7 @@ export function busModel(simple) {
   if (simple) return mergeGeometries([...parts, bar(10.4, .3, 2.3, 0, .2, 0, 'tyre')]);
   for (const side of [-1, 1]) {
     for (const x of [-4.6, -3.1, 3.55, 4.45]) parts.push(bar(.1, 1.5, .03, x, 2.1, side * 1.215, 'plastic'));
-    parts.push(bar(.06, .24, .4, 5.77, .82, side * .88, 'head'), bar(.06, .42, .2, -5.79, 1.12, side * .98, 'tail'));
+    parts.push(bar(.08, .24, .4, 5.8, .82, side * .86, 'head'), bar(.06, .42, .2, -5.79, 1.12, side * .98, 'tail'));
     parts.push(bar(.1, .46, .2, 5.72, 2.42, side * 1.42, 'plastic'), bar(.5, .05, .05, 5.5, 2.72, side * 1.34, 'plastic'));
     for (const x of [-axle, axle]) {
       const turned = geometry => geometry.rotateY(side > 0 ? 0 : Math.PI).translate(x, radius, side * (wide + .02));
@@ -30,7 +30,7 @@ export function busModel(simple) {
     }
   }
   // 오른쪽 앞문과 가운데 문, 앞유리 위의 행선지판. 노선 번호는 넣지 않는다.
-  for (const [x, long] of [[4.86, .92], [.1, 1.3]]) parts.push(bar(long, 2.2, .02, x, 1.5, 1.262, 'glass'), bar(.05, 2.2, .03, x, 1.5, 1.268, 'plastic'));
+  for (const [x, long] of [[4.86, .92], [.1, 1.3]]) parts.push(bar(long, 2.2, .02, x, 1.5, 1.262, 'glass'), bar(.05, 2.2, .02, x, 1.5, 1.266, 'plastic'));
   parts.push(bar(.05, .3, 1.7, 5.7, 2.84, 0, 'plastic'), bar(.02, .17, 1.3, 5.735, 2.84, 0, 'sign'), bar(.06, .34, 2.1, 5.78, .5, 0, 'plastic'), bar(.03, .16, .52, 5.82, .56, 0, 'plate'), bar(.03, .16, .52, -5.82, .7, 0, 'plate'));
   return mergeGeometries(parts);
 }

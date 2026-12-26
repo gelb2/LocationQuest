@@ -418,7 +418,7 @@ There are three classes: desktop, tablet, and phone. [One file](../../game-map/s
 | Leaves of one branch | 128 | 192 | 256 |
 | One distant tree (144 cells) | 80 | 104 | 128 |
 | One dust or smoke frame (8 frames), wall cracks | 128 | 192 | 256 |
-| One ground billboard | 384×192 | 576×288 | 768×384 |
+| Seven ad images of one advertiser | 576×704 | 864×1056 | 1152×1408 |
 
 - Tank and wreckage pictures are drawn at the original size and then [reduced](../../game-map/src/pictures/fitted.js), so rivets and seams stay in place on every class.
 - For ground, concrete, and grass photos and the distant ground, the [build](../../game-map/tools/pack-pictures.mjs) makes one file per class, and a device downloads only its own. Photos are packed as [ETC](../../game-map/src/pictures/etc.js); desktops keep the original file. The distant ground is 0.42MB on phones, 0.80MB on tablets, and 1.09MB on desktops.

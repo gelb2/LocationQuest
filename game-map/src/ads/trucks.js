@@ -12,7 +12,7 @@ import { formatNames, formats } from './sheet.js';
 /** 트럭 셋 가운데 하나, 카메라 둘레 `reach`m 안에서 `most`대까지. 상자는 짐칸(x −2.52~0.52, 바닥 1.1m) 위에 앉고 화면은 양옆 2.92×1.46m다. */
 export const adTruck = Object.freeze({ every: 3, reach: 300, most: 24, panel: [2.92, 1.46], middle: [-1, 1.9], wide: 1.68 });
 /** 시내버스는 모두 옆면 광고를 단다. 양옆 8×2m이고 앞바퀴 위의 앞문은 비워 둔다. */
-export const adBus = Object.freeze({ every: 1, reach: 500, most: 32, panel: [8, 2], middle: [-.35, 2.02], wide: busSize.wide * 2 + .06 });
+export const adBus = Object.freeze({ every: 1, reach: 500, most: 32, panel: [8, 2], middle: [-.35, 2.02], wide: busSize.wide * 2 + .08 });
 
 /** 상자 몸체: 화면 테두리를 겸하는 함체, 받침, 뒤의 발전기 문. 차 좌표(앞 +x)다. */
 export function truckBox() {
