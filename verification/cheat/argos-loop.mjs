@@ -33,7 +33,8 @@ function observe() {
   const trail = window.lapTrail = { events: [], stops: [], replans: [], frames: 0, longestMs: 0, fault: null };
   const fail = reason => { trail.fault ??= { reason, clock: window.__battle?.field.clock }; };
   addEventListener('webglcontextlost', () => fail('WebGL 연결 끊김'), true);
-  addEventListener('error', e => fail(e.message || '스크립트 오류'));
+  // 크기 관찰자가 남은 알림을 다음 장에 넘긴다는 브라우저의 알림이다. 그림도 셈도 멈추지 않는다.
+  addEventListener('error', e => { if (!/^ResizeObserver loop/.test(e.message)) fail(e.message || '스크립트 오류'); });
   addEventListener('unhandledrejection', e => fail(String(e.reason).slice(0, 400)));
   for (const name of ['reboot', 'loop', 'euljiro-ready', 'route-selected', 'route-printed']) {
     addEventListener('lq:argos-' + name, ({ detail }) => trail.events.push({

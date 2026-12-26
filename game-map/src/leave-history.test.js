@@ -1,0 +1,264 @@
+// 정본: [화면 배치](../../design/UI-CANON.md#화면-배치)
+// 전투에 들어가고 나올 때 방문 기록이 어떻게 남는지, 브라우저의 기록 줄을 흉내 내 진짜 모드 바꾸기와 이어서 본다.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { battleStage } from './battle/on-page/stage.js';
+import { modeChanger } from './mapped/change-mode.js';
+import { mapModeAddress } from './mapped/mode-address.js';
+
+const none = () => {}, settle = async () => { for (let i = 0; i < 12; i++) await new Promise(done => setTimeout(done, 1)); };
+const operation = { plan: 'short', origin: { at: [0, 0] }, fresh: true };
+const first = '/?seed=2', explore = '/?seed=2&city=seoul&view=3d&region=jongno';
+
+/** `start` 주소로 연 탭 하나. `apart` 는 한 번에 한 모드만 들고 있는 휴대폰, `dim` 은 화면이 바뀐 뒤의 막을 `fading()` 까지 걷지 않는 것이다. */
+function tab(t, start, { apart = false, dim = false } = {}) {
+  const names = ['document', 'location', 'history', 'window', 'dispatchEvent', 'sessionStorage'], old = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+  t.after(() => names.forEach((name, i) => { delete globalThis[name]; if (old[i]) Object.defineProperty(globalThis, name, old[i]); }));
+  const put = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  const line = [{ url: start, state: null }];
+  let now = 0;
+  const clone = state => JSON.parse(JSON.stringify(state ?? null));
+  const one = { line, reloads: 0, raised: 0, sorties: 0, calls: [], get at() { return line[now].url; }, get state() { return line[now].state; } };
+  put('location', { get pathname() { return line[now].url.split('?')[0]; }, get search() { return line[now].url.slice(line[now].url.indexOf('?')); }, get href() { return 'http://game.test' + line[now].url; },
+    reload() { one.reloads++; }, replace() { one.reloads++; } });
+  put('history', { get state() { return line[now].state; },
+    pushState(state, _, url) { line.splice(++now, Infinity, { state: clone(state), url }); },
+    replaceState(state, _, url = line[now].url) { line[now] = { state: clone(state), url }; } });
+  const store = new Map(), storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) };
+  put('window', { location: globalThis.location, localStorage: storage, sessionStorage: storage, addEventListener: none, removeEventListener: none });
+  put('sessionStorage', storage);
+  const style = { getPropertyValue: () => '', setProperty: none }, button = { setAttribute: none, removeAttribute: none, style };
+  put('document', { hidden: false, querySelector: () => button, getElementById: () => ({ querySelector: none }) });
+  put('dispatchEvent', none);
+
+  /** 지금 주소로 페이지를 새로 연다. */
+  one.open = () => {
+    const query = new URLSearchParams(globalThis.location.search), home = globalThis.location.pathname === '/' && !query.has('city');
+    let opened = none, shut = none;
+    const boot = home ? { onScreen: true, loading: false, leave() { this.onScreen = false; }, returning() { one.calls.push('로딩 막'); this.onScreen = true; this.loading = true; }, async ready() { this.loading = false; }, descending: none, failed: none } : undefined;
+    const mode = { battleReady: true, tankPoint: [3, 4], setBattle: on => { one.calls.push(on ? '전투 켬' : '전투 끔'); if (on) map.renderer.flyingOver = false; }, beginBattle: none, stageExplore: async () => { one.calls.push('탐색 그림'); if (one.broken) throw new Error('탐색을 그리지 못했습니다.'); }, stageBattle: async () => { one.raised++; await one.preparing; }, mix: none, resortie: async () => { one.sorties++; } };
+    const map = { loading: null, mode: '3d', renderer: { tiled: true, mode, looking: () => [1, 2], snapshot: none, enterFlight: async () => { one.calls.push('비행'); map.renderer.flyingOver = true; await one.rising; }, leaveFlight: async () => { map.renderer.flyingOver = false; } }, coords: () => [37.5, 127], frame: () => ({ point: () => [0, 0] }), commit: none, rollback: none, setAside: none, views() { return [{ renderer: this.renderer }]; },
+      async choose(view) { this.mode = view; }, finished: () => new Promise(done => { opened = () => { map.loading = null; done(true); }; }) };
+    const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, release: none, index: async () => ({}), placeOf: () => [37.6, 127.1], choose: async ({ cancelled }) => cancelled() ? undefined : operation };
+    const field = battleStage({ store: storage, apart, cover: none });
+    const fade = async (shot, night, mix, swap) => { one.calls.push('흰 막'); for (const step of swap()) void step; if (dim) await new Promise(done => { shut = done; }); };
+    const modes = modeChanger({ battle: query.has('battle'), boot, map, plan, field, fade, apart, day: {}, host: { dataset: { mode: '3d' } }, button, cover: () => { one.calls.push('덮음'); return { close: none }; },
+      address: (next, center) => mapModeAddress(globalThis.location.search, 'seoul', 'jongno', next, center),
+      page: { leaving: none, fold: none, controls: none, prefetch: none, prepareEntry: async () => {}, say: none, stopped: none, aside: none } });
+    Object.assign(one, { modes, map, boot, field, opened: () => opened(), fading: () => shut() });
+  };
+  one.go = async by => { now += by; one.modes.visits.visit(new URLSearchParams(globalThis.location.search)); await settle(); };
+  /** 탐색에서는 투입 단추, 전투에서는 멈춤 화면의 나가기다. */
+  one.press = async () => { if (one.modes.battle) one.leave('explore'); else one.modes.press(true); await settle(); };
+  one.leave = to => one.modes.leave(to, { over: () => one.calls.push('판 닫음'), failed: text => one.calls.push(text ?? '못 나감') });
+  one.fight = () => new URLSearchParams(globalThis.location.search).has('battle');
+  one.battles = () => line.filter(({ url }) => url.includes('battle=1')).length;
+  one.open();
+  return one;
+}
+
+test('첫 화면에서 투입했다가 단추로 나오면 뒤로 한 번에 첫 화면으로 간다', async t => {
+  const one = tab(t, first);
+  one.modes.accept('battle'); await settle();
+  assert.deepEqual([one.modes.battle, one.line.length, one.boot.onScreen], [true, 2, false]);
+  assert.deepEqual(one.state.argosOperation, { ...operation, fresh: false });
+  await one.press();
+  assert.deepEqual([one.modes.battle, one.fight(), one.line.length, one.battles()], [false, false, 2, 0]);
+  await one.go(-1);
+  assert.deepEqual([one.at, one.boot.onScreen, one.modes.battle, one.raised], [first, true, false, 1]);
+});
+
+test('탐색에서 투입했다가 단추로 나오면 뒤로 한 번에 투입 전의 탐색으로 간다', async t => {
+  const one = tab(t, explore);
+  await one.press();
+  assert.equal(one.modes.battle, true);
+  await one.press();
+  assert.deepEqual([one.modes.battle, one.line.length, one.battles()], [false, 2, 0]);
+  await one.go(-1);
+  assert.deepEqual([one.at, one.modes.battle, one.raised], [explore, false, 1]);
+});
+
+test('전투 중에 뒤로 가면 전투에서 나가고, 앞으로 가면 고른 작전으로 돌아온다', async t => {
+  for (const start of [first, explore]) {
+    const one = tab(t, start);
+    if (one.boot) one.modes.accept('battle'); else one.modes.press(true);
+    await settle();
+    await one.go(-1);
+    assert.deepEqual([one.at, one.modes.battle, one.raised, one.line.length], [start, false, 1, 2]);
+    await one.go(1);
+    assert.deepEqual([one.modes.battle, one.raised, one.line.length], [true, 2, 2]);
+  }
+});
+
+test('전투에서 첫 화면으로 뒤로 가거나 메인화면으로 나가면 누른 그 자리에서 로딩 막을 덮고 전투를 끝낸다. 탐색은 그리지 않는다', async t => {
+  for (const home of [false, true]) {
+    const one = tab(t, first);
+    one.modes.accept('battle'); await settle();
+    one.calls.length = 0;
+    const gone = home ? one.leave('home') : one.go(-1), steps = [...(home ? ['판 닫음'] : []), '로딩 막', '전투 끔', '비행'];
+    await null;
+    assert.deepEqual(one.calls, steps, '한 장도 그리기 전에 끝난다');
+    await gone; await settle();
+    assert.deepEqual([one.calls.length, one.boot.onScreen, one.boot.loading, one.modes.battle, one.modes.switching, one.fight()], [steps.length, true, false, false, false, false]);
+  }
+});
+
+test('메인화면으로 나가면 전투 주소가 남지 않고, 뒤로 가도 첫 화면이 그대로 있으며, 다시 투입된다', async t => {
+  const one = tab(t, first);
+  one.modes.accept('battle'); await settle();
+  await one.leave('home'); await settle();
+  assert.deepEqual([one.at, one.line.length, one.battles()], ['/', 2, 0]);
+  one.calls.length = 0;
+  await one.go(-1);
+  assert.deepEqual([one.at, one.boot.onScreen, one.calls], [first, true, []], '로딩 막을 다시 덮지 않는다');
+  one.modes.accept('battle'); await settle();
+  assert.deepEqual([one.modes.battle, one.boot.onScreen, one.raised, one.line.length], [true, false, 2, 2]);
+});
+
+test('지도 주소로 연 페이지에서 메인화면으로 나가면 첫 화면의 주소를 새로 열고, 뒤로 가면 투입 전의 탐색이다', async t => {
+  const start = explore.replace('/?', '/game-map/index.html?');
+  const one = tab(t, start);
+  await one.press();
+  one.calls.length = 0;
+  await one.leave('home'); await settle();
+  assert.deepEqual([one.at, one.reloads, one.line.length, one.battles(), one.modes.battle], ['/game-map/home.html', 1, 2, 0, false]);
+  assert.deepEqual(one.calls, ['판 닫음', '덮음'], '새로 여는 동안 로딩 막으로 덮는다');
+  assert.equal(one.line[0].url, start);
+});
+
+test('탐색을 그리지 못하면 전투에 남고 결산 판에 알린다', async t => {
+  t.mock.method(console, 'error', none);
+  const one = tab(t, explore);
+  await one.press();
+  one.broken = true; one.calls.length = 0;
+  await one.press();
+  assert.deepEqual([one.calls, one.modes.battle, one.modes.switching], [['탐색 그림', '탐색 지도를 열지 못했습니다. 다시 누르세요.'], true, false]);
+  one.broken = false;
+  await one.press();
+  assert.equal(one.modes.battle, false);
+  one.calls.length = 0;
+  await one.leave('explore');
+  assert.deepEqual(one.calls, ['못 나감'], '이미 나온 뒤의 누름은 판을 돌려놓는다');
+});
+
+test('첫 화면으로 돌아가는 중에 앞으로 가면 첫 화면을 다 연 뒤에 그 전투로 간다', async t => {
+  const one = tab(t, first);
+  let risen;
+  one.modes.accept('battle'); await settle();
+  one.rising = new Promise(done => { risen = done; });
+  await one.go(-1); await one.go(1);
+  assert.deepEqual([one.modes.battle, one.boot.loading], [false, true]);
+  risen(); await settle();
+  assert.deepEqual([one.modes.battle, one.boot.onScreen, one.raised, one.line.length], [true, false, 2, 2]);
+});
+
+test('전투 주소로 바로 연 페이지에서 단추로 나오면 전투 주소가 남지 않는다', async t => {
+  const one = tab(t, explore + '&battle=1');
+  await one.press();
+  assert.deepEqual([one.modes.battle, one.line.length, one.battles(), one.fight()], [false, 1, 0, false]);
+});
+
+test('들어가고 나오기를 되풀이하거나 재출격해도 기록이 쌓이지 않고, 뒤로 가면 탐색이나 첫 화면이 나온다', async t => {
+  for (const start of [first, explore, explore + '&battle=1']) {
+    const one = tab(t, start);
+    if (one.boot) { one.modes.accept('battle'); await settle(); await one.press(); }
+    if (one.modes.battle) await one.press();
+    const lengths = [];
+    for (let i = 0; i < 4; i++) {
+      await one.press();
+      assert.equal(one.modes.battle, true);
+      await one.modes.resortie({ ...operation, plan: 'long' }, none);
+      await one.press();
+      assert.deepEqual([one.modes.battle, one.battles()], [false, 0]);
+      lengths.push(one.line.length);
+    }
+    assert.equal(one.sorties, 4);
+    assert.equal(lengths[3], lengths[0], `${start}: ${lengths}`);
+    assert.ok(lengths[3] <= 3);
+    const raised = one.raised;
+    while (one.line[0].url !== one.at) await one.go(-1);
+    assert.deepEqual([one.modes.battle, one.raised, Boolean(one.boot?.onScreen)], [false, raised, start === first]);
+  }
+});
+
+test('다시 투입한 전투에서 뒤로 가도 앞서 나온 탐색으로 간다', async t => {
+  const one = tab(t, first);
+  one.modes.accept('battle'); await settle();
+  await one.press(); await one.press();
+  assert.equal(one.modes.battle, true);
+  await one.go(-1);
+  assert.deepEqual([one.modes.battle, one.fight(), one.boot.onScreen], [false, false, false]);
+});
+
+test('3D 지도가 열리는 중에 투입했다가 나와도 전투 주소가 남지 않는다', async t => {
+  const one = tab(t, explore);
+  one.map.loading = '3d';
+  await one.press();
+  assert.equal(one.modes.battle, false);
+  one.opened(); await settle();
+  assert.deepEqual([one.modes.battle, one.line.length], [true, 2]);
+  await one.press();
+  assert.deepEqual([one.modes.battle, one.line.length, one.battles()], [false, 2, 0]);
+});
+
+test('나가는 중에 투입이나 지도 단추를 눌러도 앞 전투의 주소가 남지 않는다', async t => {
+  for (const [when, act] of [['바뀐 뒤', '투입'], ['바뀌기 전', '투입'], ['바뀐 뒤', '2D'], ['바뀌기 전', '2D'], ['바뀌기 전', '뒤로']]) {
+    const one = tab(t, explore, { dim: true });
+    one.modes.press(true); await settle(); one.fading(); await settle();
+    let ready;
+    if (when === '바뀌기 전') one.map.renderer.mode.stageExplore = () => new Promise(done => { ready = done; });
+    await one.press();
+    assert.equal(one.modes.switching, true);
+    if (act === '투입') one.modes.press(true); else if (act === '2D') one.modes.look('2d'); else one.go(-1);
+    await settle(); ready?.(); await settle(); one.fading(); await settle(); one.fading(); await settle();
+    // 화면이 바뀌기 전의 모드 단추는 아직 나가기 단추라 나가던 전환을 마친다.
+    const label = [when, act], again = act === '투입' && when === '바뀐 뒤';
+    assert.deepEqual([label, one.modes.battle, one.modes.switching, one.fight()], [label, again, false, again]);
+    if (again) { await one.press(); one.fading(); await settle(); }
+    if (act === '뒤로') assert.equal(one.at, explore); else assert.deepEqual([label, one.battles()], [label, 0]);
+    assert.ok(one.line.length <= 3, `${label}: ${one.line.length}`);
+  }
+});
+
+test('휴대폰이 페이지를 새로 열며 들어가고 나와도 같은 기록이 남는다', async t => {
+  const one = tab(t, explore, { apart: true });
+  for (let i = 0; i < 3; i++) {
+    one.map.renderer.tiled = false;
+    await one.press();
+    assert.deepEqual([one.fight(), one.reloads], [true, 2 * i + 1]);
+    assert.equal(one.state.argosOperation.fresh, true, '새로 연 페이지가 처음부터 시작한다');
+    one.open();
+    one.modes.outdate();
+    await one.press();
+    assert.deepEqual([one.fight(), one.reloads, one.line.length, one.battles()], [false, 2 * i + 2, 2, 0]);
+    one.open();
+  }
+  await one.go(-1);
+  assert.deepEqual([one.at, one.modes.battle], [explore, false]);
+});
+
+test('새 판이 나온 뒤 전투에서 뒤로 가면 기록을 더하지 않고 그 주소로 새로 연다', async t => {
+  const one = tab(t, first);
+  one.modes.accept('battle'); await settle();
+  one.modes.outdate();
+  await one.go(-1);
+  assert.deepEqual([one.at, one.line.length, one.reloads], [first, 2, 1]);
+});
+
+test('전투를 준비하다 그래픽 연결이 끊겨 새로 열어도 기록은 한 칸만 는다', async t => {
+  const one = tab(t, explore, { apart: true });
+  one.map.renderer.mode.battleReady = false;
+  one.preparing = new Promise(none);
+  await one.press();
+  one.field.handOver({}, { switching: true, fighting: false });
+  assert.deepEqual([one.fight(), one.line.length, one.state.argosOperation.plan], [true, 2, 'short']);
+  one.preparing = undefined;
+  one.open();
+  assert.equal(one.modes.battle, true);
+  await one.press();
+  // 준비하다 닫힌 탭의 휴대폰은 나갈 때도 페이지를 새로 연다.
+  one.open();
+  assert.deepEqual([one.modes.battle, one.line.length, one.battles()], [false, 2, 0]);
+  await one.go(-1);
+  assert.equal(one.at, explore);
+});

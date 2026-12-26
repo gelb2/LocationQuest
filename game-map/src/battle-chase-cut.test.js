@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as THREE from 'three';
+import { deckReach } from './battle/bridge-route.js';
 import { packNetwork } from './battle/road-net.js';
 import { roadSpawns } from './battle/road-spawn.js';
 
@@ -26,7 +27,7 @@ const { createMarch } = await import('../../game-mode/src/escort/move.js');
 // 전차는 (0, 0) 에서 (400, 0) 까지 곧장 가고, 가운데 180~220m 가 끊긴다. 도로는 z = 120 으로 돌아간다.
 const nodes = [[0, 0], [180, 0], [220, 0], [400, 0], [0, 120], [400, 120]], around = [0, 1, 180, 2, 3, 180, 0, 4, 120, 4, 5, 400, 5, 3, 120], whole = [1, 2, 40, ...around];
 // 가장 오래 버티는 건물(battle/hold.js). 호위전차는 이만큼 밀면 무너뜨리고 지나간다.
-const wall = { state: 'intact', baseY: 0, h: 10, hold: 9 }, within = (x, z) => x > 190 && x < 210 && Math.abs(z) < 15;
+const wall = { state: 'intact', baseY: 0, h: 10, hold: 9, box: [190, -15, 210, 15] }, within = (x, z) => x > 190 && x < 210 && Math.abs(z) < 15;
 const cases = {
   '다리가 끊기면': { before: whole, broke() { field.water = (x, z) => x > 190 && x < 210 && Math.abs(z) < 60 ? 1 : 0; field.deckAt = () => undefined; } },
   '뚫고 지난 건물이 다시 서면': { before: around, broke() { field.cellOf = (x, z) => within(x, z) ? [wall] : []; field.near = (x, z, r, out = []) => { out.length = 0; if (Math.abs(x - 200) < 10 + r && Math.abs(z) < 15 + r) out.push(wall); return out; }; } },
@@ -39,7 +40,7 @@ function drive({ before, broke }) {
   late.steeringPolicy = { maxFwd: 8.4 };
   const pack = links => packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
   let net = pack(before);
-  const flat = { deckAt: () => undefined, water: () => 0, cellOf: () => [], near: (x, z, r, out = []) => { out.length = 0; return out; } };
+  const flat = { deckAt: () => undefined, deckReach: (p, deckY, free) => deckReach(field, p, deckY, free), water: () => 0, cellOf: () => [], near: (x, z, r, out = []) => { out.length = 0; return out; } };
   for (const name in field) delete field[name];
   Object.assign(field, flat, {
     seed: 2, clock: 0, tick: 0, stats: { lost: 0, stuck: 0, retired: 0, noSpawn: 0 }, tour: { fight: true }, ford: { phase: 0, ahead: 0 },

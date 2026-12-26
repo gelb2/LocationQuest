@@ -114,5 +114,6 @@ export function addRailContacts(group, outline, railRuns) {
     depthWrite: false,
   });
   const mesh = addBatch(group, contacts, material, { receive: false });
+  mesh.name = 'Rail contacts';
   mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
 }

@@ -1,19 +1,34 @@
 // 정본: [탐색과 전투 전환](../../../design/UI-CANON.md#화면-배치)
 import { firstScreen } from '../boot.js';
 import { say } from '../shared/copy/index.js';
-import { modeHistory } from './mode-history.js';
+import { modeHistory, recordMode } from './mode-history.js';
 import { reopensFor } from './one-mode.js';
 import { reloadInFront, shouldReload, tellFailure } from './open-failure.js';
 
 const never = () => new Promise(() => {});
+/** 누른 단추 아래에 준비가 얼마나 됐는지 보인다. 값이 그대로면 스타일을 건드리지 않는다. */
+const readyLine = control => value => {
+  const ready = String(value);
+  if (control.style.getPropertyValue('--ready') !== ready) control.style.setProperty('--ready', ready);
+};
+/** 화면이 바뀌는 동안 탐색과 전투의 소리를 넘긴다. */
+function mixModes(mode, next, seconds) {
+  mode.mix(next, seconds);
+  dispatchEvent(new CustomEvent('lq:mode-sound', { detail: { next, seconds } }));
+}
+/** 전투의 칸을 첫 화면의 주소로 바꿔 끼운다. 남기면 뒤로 갈 때 전투가 다시 시작된다. */
+function takeHomePlace() {
+  history.replaceState(null, '', firstScreen(location.pathname, new URLSearchParams()) ? location.pathname : '/game-map/home.html');
+}
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
- * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / rename: 모드 단추의 이름 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
+ * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 모듈 미리 받기 / prepareEntry: 첫 화면의 준비 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 */
 export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
   const looking = () => map.coords(map.renderer?.looking?.());
+  const record = (next, to, operation) => recordMode(next, location.pathname + to, { home: firstScreen(location.pathname, new URLSearchParams(location.search)), operation });
 
   /** 여는 중인 지도를 기다린다. 지도를 열지 못했거나 그 사이 다른 것을 골랐으면 `false` 다. */
   async function mapOpened() {
@@ -25,7 +40,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated })) return false;
     // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
     if (!next) field.drop();
-    if (!fromHistory || !apart) history.pushState(operation ? { argosOperation: operation } : null, '', location.pathname + address(next, center, true));
+    if (!fromHistory && !visits.moved) record(next, address(next, center, true), operation);
     reloadInFront();
     return true;
   }
@@ -40,10 +55,9 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     if (next) yield;
     mode.setBattle(next);
     if (next) { yield; mode.beginBattle(); }
-    page.rename();
     host.dataset.mode = '3d';
     page.controls('3d');
-    if (!fromHistory && !visits.pending) history.pushState(operation ? { argosOperation: { ...operation, fresh: false } } : null, '', location.pathname + nextAddress);
+    if (!fromHistory && !visits.moved) record(next, nextAddress, operation && { ...operation, fresh: false });
   }
   async function change(next, ...how) {
     if (!fade || next === battle) return;
@@ -57,17 +71,15 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       else if (next !== battle) await turn(next, shade, ...how);
     } finally { shade?.close(); }
   }
-  async function turn(next, shade, fromHistory = false, fromBoot = false, operation) {
+  /** `panel` 은 전투의 멈춤 화면에서 고른 나가기다. control: 진행을 보일 단추 / over(): 화면이 바뀌기 앞서 결산 판을 닫는다 / failed(글): 나가지 못해 판을 돌려준다 */
+  async function turn(next, shade, fromHistory = false, fromBoot = false, operation, panel = {}) {
     page.leaving();
     switching = true; going = next;
-    const control = fromBoot ? document.querySelector('[data-entry=battle]') : button, source = map.renderer;
+    const control = fromBoot ? document.querySelector('[data-entry=battle]') : panel.control ?? button, source = map.renderer;
     control.setAttribute('aria-busy', 'true');
     if (fromBoot) boot.descending(true);
     performance.mark('모드 전환 누름');
-    const progress = value => {
-      const ready = String(value);
-      if (control.style.getPropertyValue('--ready') !== ready) control.style.setProperty('--ready', ready);
-    };
+    const progress = readyLine(control);
     try {
       progress(.12);
       const saved = next && fromHistory && history.state?.argosOperation;
@@ -80,20 +92,21 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
         if (!map.renderer?.tiled) throw new Error('3D 지도를 열지 못했습니다.');
       }
       const { mode } = map.renderer, at = center && map.frame().point(center[1], center[0]);
-      if (next) await field.raise(mode, { at, progress, operation, address: () => location.pathname + address(true, center) });
+      if (next) await field.raise(mode, { at, progress, operation,
+        record() { if (!fromHistory && !visits.moved) record(true, address(true, center), operation); } });
       else await mode.stageExplore(progress);
       const nextAddress = address(next, center);
       shade?.close();
-      await fade(() => source?.snapshot() ?? (fromBoot ? document.getElementById('boot-poster').querySelector('img') : undefined), !fromBoot && day.night, seconds => {
-        mode.mix(next, seconds);
-        dispatchEvent(new CustomEvent('lq:mode-sound', { detail: { next, seconds } }));
-      }, () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
+      panel.over?.();
+      await fade(() => source?.snapshot() ?? (fromBoot ? document.getElementById('boot-poster').querySelector('img') : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
+        () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
     } catch (error) {
       if (next) field.broke();
       const back = map.rollback();
       if (back) page.controls(back);
       if (fromBoot) { boot.descending(false); boot.failed(); }
       // 전투가 이어지면 탐색의 상태 줄은 보이지 않는다.
+      else if (!next && battle && panel.failed) panel.failed('탐색 지도를 열지 못했습니다. 다시 누르세요.');
       else if (!next && battle) map.renderer?.mode?.notice(say('탐색 지도를 열지 못했습니다. 다시 누르세요.'));
       else if (next) page.stopped('전투 화면을 열 수 없습니다.', () => { change(true, false, false, operation); });
       else page.say('탐색 지도를 열지 못했습니다. 다시 누르세요.');
@@ -163,11 +176,18 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       visits.resume();
     }
   }
-  /** 첫 화면의 비행으로 돌아간다. */
+  /** 로딩 막이 덮은 전투를 끝낸다. 지도가 비행을 열며 그리기를 멈출 때까지 쉬지 않으므로 탐색은 한 장도 그리지 않는다. */
+  function endBattle() {
+    mixModes(map.renderer.mode, false, .3);
+    for (const step of swap(false, { fromHistory: true })) void step;
+  }
+  /** 첫 화면의 비행으로 돌아간다. 전투에서는 탐색을 거치지 않고 바로 로딩 막을 덮는다. */
   async function returnToBoot() {
-    if (battle || visits.pending) return;
+    if (battle && map.loading && !await mapOpened() || visits.pending) return;
+    if (battle && reopens(false, true)) await never();
     boot.returning();
     try {
+      if (battle) endBattle();
       if (!map.renderer || map.mode === '2d') await map.choose('3d');
       if (!boot.loading || boot.error) return;
       await map.renderer.enterFlight();
@@ -190,8 +210,9 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     page.leaving();
     const view = to.get('view'), fighting = to.has('battle');
     if (boot && !to.has('city') && !fighting) {
-      opening = battle ? change(false, true).then(returnToBoot) : returnToBoot();
-      await opening;
+      // 이미 첫 화면이다. 전투에서 메인화면으로 나온 칸에서 뒤로 가면 첫 화면이 이어진다.
+      if (!battle && boot.onScreen && !boot.loading && map.renderer?.flyingOver) return;
+      await (opening = returnToBoot());
     } else if (boot?.onScreen) {
       await opening;
       if (visits.pending || !boot.onScreen) return;
@@ -217,23 +238,29 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       if (view === host.dataset.mode && !visits.pending) return;
       const to = new URLSearchParams(address(false, looking()));
       to.set('view', view);
-      history.pushState(null, '', location.pathname + '?' + to);
+      record(false, '?' + to);
       return visits.visit(to);
     },
     /** 다른 동네를 골랐다. 지도가 열리기를 기다리던 전환은 그만둔다. */
     dismiss() { picked++; },
     /** 첫 화면 뒤에서 서울 비행을 연다. */
     begin() { opening = map.choose('3d'); },
-    /** 모드 단추. 작전을 그만두면 결산 판에서 고른 뒤에 나간다. 모드를 바꾸는 중이면 다 바꾼 뒤에 따르고, 이미 그 모드로 가는 중이면 그대로 간다. */
-    async press(planned) {
-      const to = !battle, later = () => visits.after(() => { if (battle !== to) this.press(planned); });
-      if (switching) return to === going ? visits.forget() : later();
-      if (to) return planned ? deploy() : change(true);
-      if (map.loading && !await mapOpened() || !battle) return;
-      if (switching) return later();
-      const leave = map.renderer?.mode?.abortSortie();
-      if (leave && !await leave) return;
-      if (battle) change(false);
+    /** 탐색의 투입 단추. 나가는 중이면 다 나간 뒤에 투입하고, 이미 투입하는 중이면 그대로 간다. */
+    press(planned) {
+      if (battle) return undefined;
+      if (switching) return going ? visits.forget() : visits.after(() => { this.press(planned); });
+      return planned ? deploy() : change(true);
+    },
+    /** 멈춤 화면의 나가기. `to` 가 `home` 이면 첫 화면으로, 아니면 탐색으로 나간다. 투입의 막이 다 걷히기 전에 골랐으면 걷힌 뒤에 나간다. `panel` 은 `turn` 에 적은 것과 같다. */
+    async leave(to, panel = {}) {
+      if (map.loading && !await mapOpened()) return panel.failed?.();
+      if (switching) return visits.after(() => { this.leave(to, panel); });
+      if (!battle) return panel.failed?.();
+      if (to !== 'home') return change(false, false, false, undefined, panel);
+      panel.over?.();
+      takeHomePlace();
+      if (!boot) cover();
+      return visits.visit(new URLSearchParams());
     },
     /** `failed()` 는 재출격하지 못했을 때 결산 판을 돌려주는 일이다. */
     async resortie(operation, failed) {

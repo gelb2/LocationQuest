@@ -24,6 +24,7 @@
 .debrief-breach li { display: grid; grid-template-columns: minmax(0, 1fr) 4.5em 6em; gap: 6px; font-weight: 500; }
 .debrief-breach b { text-align: right; font-variant-numeric: tabular-nums; }
 .debrief-verdict { margin: 6px 0 !important; font-weight: 500; }
+.debrief-note { margin: 0 0 8px !important; color: #ffc084; }
 #battle-debrief footer { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
 #battle-debrief button {
   min-width: 44px; min-height: 44px; padding: 4px 6px; border: 1px solid #e9f0eb52; border-radius: 10px;
@@ -31,6 +32,11 @@
 }
 #battle-debrief button:is(:hover, :focus-visible) { color: var(--battle-orange, #ffa75f); }
 #battle-debrief button:focus-visible { outline: 2px solid #ffc084; outline-offset: 1px; }
+/* 고른 것을 여는 동안 그 단추의 밑줄이 차고 `닫기` 는 쉰다. */
+#battle-debrief .debrief-go { position: relative; border-color: #ffc084; }
+#battle-debrief .debrief-go::after { content: ''; position: absolute; inset: auto 10px 3px; height: 2px; background: #ffc084; transform-origin: left; transform: scaleX(var(--ready, 0)); }
+#battle-debrief[data-busy] button { cursor: progress; }
+#battle-debrief[data-busy] button:not(.debrief-go) { opacity: .4; }
 
 /* 도착 판은 전투가 이어지므로 가운데의 전차를 덜 가리게 둔다. 태블릿은 상태 글 위, 데스크톱은 건카메라와 타격 단추의 왼쪽이다. */
 body[data-battle][data-device=tablet] #battle-debrief:not([data-modal]) { top: auto; bottom: calc(var(--battle-bottom) + 60px); }
@@ -72,7 +78,7 @@ body[data-battle][data-device=phone] #battle-hud[data-debrief] #battle-breach { 
 body[data-battle][data-device=phone] #battle-debrief:lang(de) { padding: 6px; font-size: 11px; line-height: 1.15; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) h2 { font-size: 13px; }
 body[data-battle][data-device=phone] #battle-debrief:lang(de) .debrief-score dt { font-size: 10px; }
-/* 좁은 휴대폰은 판이 탐색 단추 오른쪽에서 시작해 좁다. 줄이 늘어난 만큼 둘레와 전과 칸의 위아래 여백을 줄인다. */
+/* 좁은 휴대폰은 판이 좁다. 줄이 늘어난 만큼 둘레와 전과 칸의 위아래 여백을 줄인다. */
 @container (width < 880px) {
   body[data-battle][data-device=phone] #battle-debrief[id] { padding: 6px; }
   body[data-battle][data-device=phone] #battle-debrief .debrief-score[class] { margin: 2px 0; padding: 2px 0; }

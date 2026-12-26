@@ -23,7 +23,7 @@ KEEP = 60  # metres around the region whose features open with it. The rest come
 
 def compile_layers(spec, inputs, sources, frame, level=None):
     """The layers of a region, or of a tile when `level` gives the city's level of wide water."""
-    osm = list(OsmRegion(inputs["osm"], frame).features())
+    osm = list(OsmRegion(inputs["osm"], frame, spec.get("patchedWater")).features())
     official = official_layers(inputs, sources, frame) | city_records(inputs, frame)
     narrow, brooks = find_brooks(osm, inputs, official, frame) if "streams" in inputs else ((), ())
     river, water, surface = base_layers(osm, official, frame, narrow, brooks, check=level is None)

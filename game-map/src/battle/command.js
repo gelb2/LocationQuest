@@ -14,12 +14,15 @@ export { makeCommand };
 let activeCommand = makeCommand();
 export { activeCommand as command };
 
-export function mountCommand(field, panel, restore, pause, navigation, archive, armory) {
+/** `leave(나가기, 단추)` 는 멈춤 화면에서 전투를 끝내는 단추를 누른 것이다. */
+export function mountCommand(field, panel, restore, pause, navigation, archive, armory, leave) {
   const controller = new AbortController(), { signal } = controller, { records } = field;
   const hud = document.getElementById('battle-hud');
-  const page = commandPage({ records, armory, signal }), { menu, sound } = page;
   // 앞 화면과 다음 화면의 칸이 같은 자리에 있다. 칸을 눌러 화면이 바뀌면 두 번 누른 둘째 누름을 흘려보낸다.
   const taps = tapGuard();
+  const page = commandPage({ records, armory, leave: (exit, control) => { if (taps.accepts()) leave(exit, control); }, resorties: Boolean(navigation.plans), signal }), { menu, sound } = page;
+  // 결산 판을 닫은 자리에도 멈춤 화면의 칸이 있다.
+  document.getElementById('battle-debrief')?.addEventListener('close', taps.changed, { signal });
   menu.addEventListener('pointerdown', taps.press, { capture: true, signal });
   const tapped = run => value => {
     if (!taps.accepts()) return;
@@ -52,7 +55,9 @@ export function mountCommand(field, panel, restore, pause, navigation, archive, 
   }, { signal });
 
   const keys = commandKeys({ command, hud, sound, archive, hold, dragging: () => finger.dragging, signal });
+  // 멈춤 화면 위에 뜬 결산 판을 누르는 것은 바깥을 누른 것이 아니다.
   addEventListener('pointerdown', event => {
+    if (document.getElementById('battle-debrief')?.hasAttribute('data-modal')) return;
     if (command.stage && !hud.hasAttribute('data-archive') && !document.body.hasAttribute('data-armory') && !menu.contains(event.target) && !button.contains(event.target) && !halt.contains(event.target) && !event.target.closest?.('#map-sound')) command.close();
   }, { capture: true, signal });
   function reset() {

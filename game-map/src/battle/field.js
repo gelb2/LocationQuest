@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createFord, fordHeight, fordHold, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
-import { supportedHeight } from './bridge-route.js';
+import { deckReach, supportedHeight } from './bridge-route.js';
 import { hooks } from './hooks.js';
 import { ownTileHooks } from './lifetime.js';
 import { wireDecks } from './decks.js';
@@ -91,6 +91,7 @@ export function wireField(renderer, world, start, cars, lifetime) {
   const before = new THREE.Vector3();
   const ford = field.ford = createFord();
   field.supportedHeight = supportedHeight;
+  field.deckReach = (p, deckY, free) => deckReach(field, p, deckY, free);
   const under = (x, z, y, yaw = tankRoot.rotation.y) => waterUnder(field, feet, x, z, y, yaw);
   /** 차체를 `yaw` 로 돌려 곧장 갈 때 한강에 빠지지 않는 거리. */
   field.clearRun = (yaw, most) => {
@@ -108,8 +109,9 @@ export function wireField(renderer, world, start, cars, lifetime) {
   field.tankSpeed = () => fordPace(ford);
   field.fordHeight = (land, dt) => fordHeight(field, ford, tankRoot.position, land, dt);
   field.fordSupport = (pitch, roll) => fordHold(field, ford, trackSeats, tankRoot.position, tankRoot.rotation.y, pitch, roll);
+  /** `spot.y` 는 전투를 이을 때 적어 둔 전차의 높이다. 겹쳐 지나는 다리와 길 가운데 있던 쪽을 고른다. */
   field.placeTank = (spot = start) => {
-    tankRoot.position.set(spot.at[0], field.height(...spot.at), spot.at[1]);
+    tankRoot.position.set(spot.at[0], field.height(...spot.at, spot.y), spot.at[1]);
     tankRoot.rotation.y = spot.yaw;
     Object.assign(tankRoot.userData, { surfY: tankRoot.position.y, surfPitch: 0, surfRoll: 0, fall: 0 });
     before.copy(tankRoot.position);

@@ -27,7 +27,7 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
   let labels = [], bridges = [], current = 0, name = '', nameWidth = 0;
   let spoken = language(), rawLabels = [], rawBridges = [], rawName = '';
   const chosen = [], dots = [], symbols = [];
-  let own, hereX, hereY, pin = 0, mark, blocks = [];
+  let own, ownX, ownY, hereX, hereY, pin = 0, mark, blocks = [];
   let lastX, lastZ, lastScale, lastWidth, lastHeight, lastMark;
   const set = (value, kind) => value.map(item => {
     const [base, color] = styles[kind ?? (Object.hasOwn(styles, item.kind) ? item.kind : 'site')];
@@ -133,6 +133,7 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
     draw(x, z, scale, width, height, tankX, tankY, zoom = 2, size = 0, at = undefined, over = blocks) {
       if (spoken !== language()) translate();
       if (x !== lastX || z !== lastZ || scale !== lastScale || width !== lastWidth || height !== lastHeight || size !== pin || at !== lastMark || over !== blocks) { pin = size; lastMark = at; blocks = over; layout(x, z, scale, width, height, zoom, at); }
+      ownX = tankX; ownY = tankY;
       own = name && tankX >= 0 && tankX <= width && tankY >= 0 && tankY <= height;
       // 현재 동 이름은 전차 표식 바깥에 적는다.
       const beside = tankMarkSize / 2 + 4;
@@ -171,6 +172,8 @@ export function mapDongLabels(ctx, places = [], presets = [], visited, readable 
     },
     tank() { if (own) text(name, hereX, hereY, bold, '#fff'); },
     pin(value, x, y, width, final, id) {
+      // 전차가 선 곳의 이름은 전차 옆에 적혀 있다.
+      if (own && value === name && Math.hypot(x - ownX, y - ownY) < 48) return;
       ctx.font = bold;
       const edge = ctx.measureText(value).width / 2 + 4;
       text(value, Math.max(edge, Math.min(width - edge, x)), y, bold, pinColor(id, final, '#ffe0b9'));

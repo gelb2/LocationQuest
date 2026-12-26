@@ -1,5 +1,6 @@
 // 정본: [서비스 화면](../design/UI-CANON.md#서비스-화면)
 // node verification/check-home-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> [--faults] [--audible]
+/* global top */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -94,7 +95,7 @@ async function home() {
   });
   assert.ok(report.loader.full && report.loader.choicesHidden, JSON.stringify(report.loader));
   assert.ok(report.loader.ms > 0 && report.loader.ms < 1000, JSON.stringify(report.loader));
-  assert.equal(await page.locator('#boot nav[inert]').count(), 2);
+  assert.equal(await page.locator('#boot nav[inert]').count(), 1);
   assert.equal(await page.locator('[data-entry]:visible').count(), 0);
   const entryPoints = await page.locator('#boot [data-entry]').evaluateAll(items => items.map(item => {
     const { left, top, width, height } = item.getBoundingClientRect();
@@ -137,7 +138,8 @@ try {
   });
   page.on('pageerror', error => {
     if (injecting && String(error).includes('LQ-test-draw')) report.drawErrors = (report.drawErrors ?? 0) + 1;
-    else report.errors.push(String(error));
+    // 크기 관찰자의 알림은 남은 알림을 다음 장에 넘긴다는 뜻이고, 화면은 멈추지 않는다.
+    else if (!/^ResizeObserver loop/.test(error.message)) report.errors.push(String(error));
   });
   page.on('console', line => {
     const text = line.text().slice(0, 320);

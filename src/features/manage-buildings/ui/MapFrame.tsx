@@ -27,7 +27,7 @@ export const MapFrame = forwardRef<MapHandle, {
       else if (data.type === 'lq-buildings/picked' && data.key) onPicked(data.key, typeof data.tile === 'string' ? data.tile : undefined)
       else if (data.type === 'lq-buildings/drawn' && data.seq === seq.current) {
         const use = data.use
-        setDrawn(use ? `지도에 그렸습니다 · ${use.kind === 'model' ? '전용 모형' : use.kind === 'settings' ? '설정' : '자동'}${use.fallback ? ' · 일반 건물로 대신 그림' : ''}` : '지도에 그렸습니다')
+        setDrawn(use ? `지도에 그렸습니다 · ${use.kind === 'model' ? '전용 모형' : use.kind === 'settings' ? '설정' : '자동'}${use.fallback ? ' · 일반 건물로 대신 그림' : ''}` : '지도에 그리지 못했습니다')
       }
     }
     window.addEventListener('message', listen)

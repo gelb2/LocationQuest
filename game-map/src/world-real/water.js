@@ -30,7 +30,7 @@ export function* mappedWaterSteps(data, options) {
   const parts = [
     han.length && (yield* waterSurface(data, han, { ...options, normalTexture, deepRiver: true, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
-    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z) => options.riverLevel(x, z) - waterY) })),
+    river.length && (yield* waterSurface(data, river, { ...options, normalTexture, level: options.riverLevel && ((x, z, item) => (item?.level ?? options.riverLevel(x, z)) - waterY) })),
     wide.length && (yield* waterSurface(data, wide, { ...options, normalTexture, reflection: false, mirror: undefined, still: true, level: (x, z, item) => levels(item)(x, z) - waterY })),
     brooks.length && (yield* waterSurface(data, brooks, { ...options, normalTexture, reflection: false, mirror: undefined, level: (x, z) => level(x, z) - waterY })),
   ].filter(Boolean);
@@ -107,7 +107,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     uniforms:{
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
       color:{value:new THREE.Color('#3f6971')},tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},
-      waterDusk:{value:0},deepRiver:{value:deepRiver ? 1 : 0},softDusk:{value:false},aerial:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
+      waterDusk:{value:0},deepRiver:{value:deepRiver ? 1 : 0},channel:{value:seoul && !deepRiver ? 1 : 0},softDusk:{value:false},aerial:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
       // limitReach shares its own end of what is drawn with these.

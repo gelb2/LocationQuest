@@ -34,6 +34,7 @@ const hook = registerHooks({
   },
 });
 const { wireRoads } = await import('../../game-map/src/battle/roads.js').finally(() => hook.deregister());
+const { deckReach } = await import('../../game-map/src/battle/bridge-route.js');
 const { packNetwork } = await import('../../game-map/src/battle/road-net.js');
 const { roadSpawns } = await import('../../game-map/src/battle/road-spawn.js');
 const { createFord } = await import('../../game-map/src/battle/ford.js');
@@ -67,9 +68,13 @@ async function session(seed, each) {
   const houses = new Map(), traced = seed % 3 === 0, posted = [];
   const house = (i, j) => {
     const id = i + ',' + j;
-    if (!houses.has(id)) houses.set(id, { x: i * block + 30, z: j * block + 30, w: 36, d: 36, baseY: 0, h: Math.abs(i * 5 + j * 3) % 8 === 3 ? 60 + Math.abs(i * 31 + j * 17) % 140 : 8 + Math.abs(i * 13 + j * 7) % 40, state: 'intact', half: Math.abs(i * 7 + j) % 9 === 4 ? 27 : 18, isDeck: false, ring: [[-18, -18], [18, -18], [18, 18], [-18, 18]].map(([a, b]) => [i * block + 30 + a, j * block + 30 + b]) });
+    if (houses.has(id)) return houses.get(id);
+    const x = i * block + 30, z = j * block + 30, half = Math.abs(i * 7 + j) % 9 === 4 ? 27 : 18;
+    houses.set(id, { x, z, w: 36, d: 36, baseY: 0, h: Math.abs(i * 5 + j * 3) % 8 === 3 ? 60 + Math.abs(i * 31 + j * 17) % 140 : 8 + Math.abs(i * 13 + j * 7) % 40, state: 'intact', half, box: [x - half, z - half, x + half, z + half], isDeck: false, ring: [[-18, -18], [18, -18], [18, 18], [-18, 18]].map(([a, b]) => [i * block + 30 + a, j * block + 30 + b]) });
     return houses.get(id);
   };
+  // 물어본 건물만 만들므로, 건물마다 난수를 쓰는 장면은 늘 같은 건물을 같은 차례로 돈다. 그래야 덜 묻게 고쳐도 기록이 밀리지 않는다.
+  const town = () => { const all = []; for (let i = -12; i < 12; i++) for (let j = -12; j < 12; j++) all.push(house(i, j)); return all; };
   const around = (x, z, reach) => { const out = []; for (let i = Math.floor((x - reach - 48) / block); i <= Math.floor((x + reach - 12) / block); i++) for (let j = Math.floor((z - reach - 48) / block); j <= Math.floor((z + reach - 12) / block); j++) { const b = house(i, j); if (!river(b.z) && gap(b, x, z) <= reach) out.push(b); } return out; };
   const gap = (b, x, z) => Math.hypot(Math.max(0, Math.abs(x - b.x) - b.half), Math.max(0, Math.abs(z - b.z) - b.half));
   let heading = 0, driven = false, ready = true, bridge = true, deaf = false, reasons = () => undefined, jumpy = 0;
@@ -94,6 +99,7 @@ async function session(seed, each) {
     tiles: new Map([[0, tile(0, 0, 0)], [1, tile(1, 960, 0)], [2, tile(2, 5000, 0)], [3, { id: 3, offset: [0, 0] }]]),
     travelYaw: () => heading, driven: () => driven, ready2: (x, z) => ready || Math.hypot(x, z) < 130,
     deckAt(x, z, y = Infinity) { const found = Math.abs(z + 90) < 6 && x > -200 && x < 150 && y > 5 ? high : bridge && river(z) && Math.abs(x) < 8 && y > 1 ? deck : undefined; if (found) field.deckTop = found.deckY; return found; },
+    deckReach: (p, deckY, free) => deckReach(field, p, deckY, free),
     height: (x, z, y = Infinity) => field.deckAt(x, z, y)?.deckY ?? land(x, z), land, water: (x, z) => river(z) && Math.abs(x) < 300 ? 1 : 0, waterDepth: (x, z) => river(z) ? 4 : -1, waterY: () => 0,
     waterBody: (x, z) => river(z) ? 1 : 0, cellOf: (x, z) => around(x, z, 12), near: (x, z, reach) => around(x, z, reach), gap,
     march: (from, way, reach) => { for (let t = 0; t < reach; t += 3) if (field.cellOf(from.x + way.x * t, from.z + way.z * t).some(b => b.state === 'intact' && gap(b, from.x + way.x * t, from.z + way.z * t) === 0 && from.y + way.y * t < b.h)) return t; return Infinity; },
@@ -136,7 +142,7 @@ async function session(seed, each) {
   const acts = {
     달림: () => step(pick([20, 60]), 8), 섬: () => step(pick([20, 90])), 오래: () => step(240, pick([0, 6])), 돌림: () => { heading = roll() * 6 - 3; step(6, 5); }, 잡음: () => { for (const e of enemies) if (chance(.6)) { e.alive = false; if (chance(.4)) crushedWrecks.push({ root: e.root }); } step(10); },
     '모두 잡음': () => { for (const e of enemies) e.alive = false; step(130); }, 손조종: () => { driven = !driven; step(10); }, '길 닫음': () => { field.closeRoads(); step(20); },
-    '건물 섬': () => { for (const b of houses.values()) if (chance(.3)) b.state = pick(['intact', 'ruined', 'collapsing']); field.closeRoads(); step(20, 3); },
+    '건물 섬': () => { for (const b of town()) if (chance(.3)) b.state = pick(['intact', 'ruined', 'collapsing']); field.closeRoads(); step(20, 3); },
     '다리 끊김': () => { bridge = !bridge; broken.add(pick([10, 40, 90, 130]) + '-' + pick([11, 41, 91, 131])); field.closeRoads(); step(20); },
     '귀먹음': () => { deaf = true; field.closeRoads(); step(30); field.clock += 46; step(20); deaf = false; step(20); }, 재투입: () => { Object.assign(tankRoot.position, { x: pick([-900, 0, 300, 2000]), z: pick([0, -300, 180]) }); field.redeployRoads(); step(30); if (Math.abs(tankRoot.position.x) > 400) { tankRoot.position.x = tankRoot.position.z = 0; field.redeployRoads(); step(30); } },
     '처음부터': () => { field.restartWaves(); step(40); }, '웨이브 부름': () => { field.tour.fight = false; step(10); field.advanceWave(false); field.spawnWave(); for (let i = 0; i < 40; i++) { field.clock += 1 / 30; field.prepareSpawns(); field.advanceWave(false); } field.tour.fight = true; },
@@ -145,7 +151,7 @@ async function session(seed, each) {
     편대: () => { made.said.push('온 수 ' + field.callJets({ id: 'jetX', country: 'USA' }, pick([1, 3]), roll)); step(20); }, '편대 거둠': () => { for (const e of enemies) if (e.called) e.jetPhase = 'cooldown'; field.recallJets(); step(5); },
     '미끼': () => { for (const e of enemies) if (chance(.3)) e.prey = chance(.5) ? { root: enemies[0].root } : undefined; field.spoofing = () => chance(.5); step(30); }, '사격 멈춤': () => { late.enemyFireEnabled = !late.enemyFireEnabled; field.assignAttackers(); step(5); }, 센웨이브: () => { step(300, 2); },
     '높은 동네': () => { const old = new Map(); for (const e of enemies) if (chance(.5)) e.alive = false; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) { const b = house(i, j); old.set(b, b.h); b.h = 150 + Math.abs(i * 31 + j * 17) % 60; } step(200, 2); for (const [b, h] of old) b.h = h; },
-    '지붕 바뀜': () => { for (const e of enemies) e.alive = false; for (let i = 0; i < 90; i++) { if (i % 4 === 0) for (const b of houses.values()) b.h = chance(.1) ? pick([12, 60, 110]) : b.h; step(1); } },
+    '지붕 바뀜': () => { for (const e of enemies) e.alive = false; for (let i = 0; i < 90; i++) { if (i % 4 === 0) for (const b of town()) b.h = chance(.1) ? pick([12, 60, 110]) : b.h; step(1); } },
     '부르다 처음부터': () => { field.tour.fight = false; field.spawnWave(); field.restartWaves(); for (let i = 0; i < 20; i++) { field.clock += 1 / 30; field.prepareSpawns(); field.advanceWave(false); } field.tour.fight = true; },
     '편대 돌아감': () => { for (const e of enemies) if (e.isJet) { e.called = true; e.jetProgress = -50; e.prey = undefined; e.root.visible = true; } field.spoofing = () => false; field.assignAttackers(); for (const e of enemies) if (e.isJet) e.jetPhase = 'cooldown'; field.recallJets(); },
     '돌아보고 편대': () => { heading += Math.PI; look(); made.said.push('온 수 ' + field.callJets({ id: 'jetY', country: 'KOR' }, 2, roll)); },

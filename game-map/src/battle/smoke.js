@@ -8,6 +8,7 @@ import { makeSalvo } from './salvo.js';
 import { salvoPaint } from './salvo-paint.js';
 import { makeDust } from './dust.js';
 import { makeFlames, noiseMap } from './flames.js';
+import { makeFlak } from './flak.js';
 import { fordEffects } from './ford-effects.js';
 import { ownEffects } from './lifetime.js';
 import { makeRods, rods as rodRules, rodStrike } from './rods.js';
@@ -19,9 +20,10 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank }) {
   const noise = noiseMap();
   lifetime.defer(() => noise.dispose());
   const flames = makeFlames(dust.shared, noise);
-  ownEffects(lifetime, [flames.mesh]);
+  const flak = makeFlak(dust.shared);
+  ownEffects(lifetime, [flames.mesh, flak.mesh]);
   lifetime.defer(sprites.share(dust.shared, noise));
-  scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh);
+  scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh); scene.draw(flak.mesh);
   const salvo = makeSalvo({
     field, enemies, tank, damage: damageEnemy, impact: spawnImpactExplosion, paint: salvoPaint(), light: { ...dust.shared, noise: { value: noise } },
     launch: () => audio.playNamed('SalvoRush'), burst: () => audio.playNamed('SalvoBurst'),
@@ -35,5 +37,5 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank }) {
   lifetime.defer(() => ford.dispose());
   lifetime.defer(() => ford.mesh.removeFromParent());
   scene.draw(ford.mesh);
-  return { dust, flames, salvo, rods, ford, rodRules, rodStrike };
+  return { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike };
 }

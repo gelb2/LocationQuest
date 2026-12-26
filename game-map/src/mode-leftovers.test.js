@@ -37,7 +37,7 @@ function street(t) {
   tankRoot.position.x = tankRoot.position.z = 1e5;
   wireDrivers();
   const data = { manifest: { bounds: [-240, -240, 240, 240] }, street: { fences: [] },
-    mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
+    surface: { water: [] }, mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
   const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) });
   let made = steps.next();
   while (!made.done) made = steps.next();
@@ -82,6 +82,10 @@ test('투입하면 보이던 자리에서 이어 달리고, 나오면 다시 시
 
 test('전투에서 뭉갠 차는 탐색에서도 달리지 않는다', t => {
   const { traffic, shade, place, shown } = street(t);
+  // 화면에 드는 차만 앞에서부터 담으므로 묶음의 자리는 차 번호가 아니다. 선 차의 자리를 통째로 견준다.
+  const standing = at => { traffic.update(at); return Array.from({ length: shade.count }, (_, n) => shown(n) && place(n).join()).filter(Boolean); };
+  field.restDrivers(); // 앞 시험이 운전을 끼운 채 끝난다.
+  const before = [20, 21, 25].map(standing);
   traffic.update(20);
   const i = Array.from({ length: shade.count }, (_, i) => i).find(shown), [x, , z] = place(i);
   field.startDrivers(); traffic.update(20);
@@ -90,8 +94,8 @@ test('전투에서 뭉갠 차는 탐색에서도 달리지 않는다', t => {
   field.flattenCar = () => ({}); field.puff = () => {};
   field.updateDrivers(1 / 30);
   field.restDrivers();
-  for (const at of [20, 21, 25]) { traffic.update(at); assert.equal(shown(i), false); }
-  assert.ok(Array.from({ length: shade.count }, (_, n) => n).some(shown));
+  [20, 21, 25].forEach((at, k) => assert.deepEqual(standing(at), before[k].filter((_, n) => n !== i)));
+  assert.ok(shade.count > 0);
 });
 
 test('나눠 만든 정류장 이름판도 탐색의 밤에 원본과 함께 켜진다', () => {
@@ -140,7 +144,10 @@ test('탐색에서 낮춘 화질을 전투에서 되돌리고, 나오면 다시 
 });
 
 test('절반으로 줄인 그림자 지도를 원래 크기로 되돌린다', () => {
-  const renderer = { shadowMap: { render() {} }, getRenderTarget: () => null, extensions: { has: () => true }, capabilities: {} };
+  // 깊이만 붙인 프레임버퍼를 만드는 부름은 받기만 한다.
+  const gl = { FRAMEBUFFER_COMPLETE: 1, createFramebuffer: () => ({}), deleteFramebuffer() {}, framebufferTexture2D() {}, drawBuffers() {}, readBuffer() {}, checkFramebufferStatus: () => 1 };
+  const renderer = { shadowMap: { render() {} }, getRenderTarget: () => null, extensions: { has: () => true }, capabilities: {},
+    getContext: () => gl, state: { bindFramebuffer() {} }, properties: { get: () => ({}) }, initTexture() {}, setRenderTargetFramebuffer() {} };
   const lighting = mappedLighting(new T.Scene(), renderer, [-100, -100, 100, 100], () => 0), { shadow } = lighting.sun;
   lighting.lower(true);
   assert.deepEqual([shadow.map.width, shadow.mapSize.x], [1024, 1024]);

@@ -4,7 +4,7 @@ import { editStops, withFinal } from '../argos-plans.js';
 import { visitOrder } from '../navigation-stops.js';
 
 /** `changed()` 는 갈 곳이 바뀐 뒤, `answered()` 는 길찾기의 답이 온 뒤에 부른다. */
-export function routeDraft({ nav, argos, routes: { set, remaining, chosen: activePlan }, isOpen, changed, answered }) {
+export function routeDraft({ nav, argos, routes: { set, departing, chosen: activePlan }, isOpen, changed, answered }) {
   let stops = [], previewStops = [], paths = [], total, chosen, editing, request = 0;
   const order = () => argos ? stops : visitOrder(stops);
   const live = () => argos && !editing;
@@ -12,7 +12,7 @@ export function routeDraft({ nav, argos, routes: { set, remaining, chosen: activ
   function refresh() {
     const wanted = ++request;
     paths = []; total = undefined;
-    previewStops = argos && !live() ? remaining(order(), chosen) : order();
+    previewStops = argos && !live() ? departing(order()) : order();
     changed();
     if (!stops.length || live()) return;
     nav.preview(previewStops, (lines, length) => {
@@ -38,7 +38,7 @@ export function routeDraft({ nav, argos, routes: { set, remaining, chosen: activ
       stops = nav.stops; chosen = activePlan();
       return true;
     },
-    pick(plan) { stops = remaining(plan.stops, plan.id); chosen = plan.id; editing = true; },
+    pick(plan) { stops = departing(plan.stops); chosen = plan.id; editing = true; },
     clear() {
       edit(argos ? [argos.final] : []);
       if (!argos) set(stops);

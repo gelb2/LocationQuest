@@ -40,6 +40,7 @@ export function drawPlan(data, width, streets, bounds = data.manifest.bounds) {
     ctx.fillRect(0, 0, width, height);
     ctx.setTransform(width / area.z, 0, 0, height / area.w, -west * width / area.z, -north * height / area.w);
     paint();
+    // 브라우저는 붓질을 모아 두었다가 여기서 한꺼번에 그린다. 이 줄에서 걸리는 시간은 복사가 아니라 그리기다.
     const source = ctx.getImageData(0, 0, width, height).data;
     for (let i = 0; i < target.length; i += 4) target[i + channel] = source[i];
     mapBuffers.give(source.buffer);

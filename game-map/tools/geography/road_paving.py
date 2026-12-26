@@ -8,6 +8,7 @@
 
 읽는 자료: 서울 지도 조각의 포장, 자동차전용도로 면(TL_SPRD_MTRWY), 지면 도로의 가운데 선. bare-roads.mjs가 조각마다 낸다.
 채우는 곳: 자동차전용도로 면 안에서 차로가 지나는 자리, 그리고 가운데 선이 포장을 8m 넘게 벗어나고 그 구간의 절반 넘게 빈 도로.
+덮인 상판: 땅이 상판보다 높아 상판을 덮은 자리에는 상판의 길을 땅 위 차도로 잇는다. bridge-decks.mjs를 돌린 다음에 이 도구를 돌린다.
 빼는 곳: 이미 포장된 곳, 물, 산속, 건물, 길이 따라 올라간 상판의 밑. 상판이 길을 가로지르면 그 밑은 잇는다.
 쓰는 곳: game-map/src/world-real/road-paving.json."""
 import json
@@ -60,13 +61,20 @@ def polygons(shape):
 def fill(text):
     row = json.loads(text)
     lanes = [(l, LineString(l["line"]), l["width"] or 6) for l in row["lanes"] if len(l["line"]) > 1 and not l["tunnel"] and not l["bridge"] and l["role"].removesuffix("_link") in MARKED]
-    if not lanes:
+    dry = [s for s in faces(row["paved"] + row["off"]) if not s.is_empty]
+    taken = dry + [s for s in faces(row["water"]) if not s.is_empty]
+    found, tally, tile = [], defaultdict(float), box(*[-row["half"]] * 2, *[row["half"]] * 2)
+    for deck in row["buried"]:
+        # 2m 칸의 톱니를 펴고 상판의 외곽에 맞춘다. 상판보다 높은 땅은 물 외곽 안이라도 마른 땅이다.
+        over = meet(union_all([box(*r) for r in deck["rows"]]).buffer(3).buffer(-2), meet(faces([deck])[0], tile))
+        bare = [p for p in polygons(cut(over, union_all([s for s in dry if s.intersects(over)])).buffer(-THIN).buffer(THIN)) if p.area >= 4 * LEAST]
+        tally["덮인 상판"] += sum(p.area for p in bare)
+        found += bare
+    if not lanes and not found:
         return None
-    taken = [s for s in faces(row["paved"] + row["off"]) if not s.is_empty]
     decks = faces([{"ring": d, "holes": []} for d in row["decks"]])
-    tree, tile = STRtree(taken), box(*[-row["half"]] * 2, *[row["half"]] * 2)
+    tree = STRtree(taken)
     motorway = surface(union_all(faces(row["motorways"]), grid_size=GRID)) if row["motorways"] else None
-    found, tally = [], defaultdict(float)
     for lane, line, width in lanes:
         reach = meet(line.buffer(width / 2 + SIDE, cap_style="flat"), tile)
         if reach.is_empty:

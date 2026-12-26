@@ -1,5 +1,6 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
+import { copyDepth } from './depth-target.js';
 
 /** Turns the shadow camera to the ground of `view`. */
 export function fitShadow(shadow, { bias, normalBias, ...box }) {
@@ -9,10 +10,10 @@ export function fitShadow(shadow, { bias, normalBias, ...box }) {
 }
 
 /** Draws the sun's shadow map for a new place of the sun a square at a time, one square a frame, beside the map in use,
- * and puts it in place whole. Until then the map in use keeps the camera it was drawn with: the battle draws its units into it. `side` squares along each edge; `make` makes a shadow map of a size. */
+ * and puts it in place whole. Until then the map in use keeps the camera it was drawn with: the battle draws its units into it. `side` squares along each edge; `make` makes a shadow map of a size, ready to draw into. */
 export function shadowSteps(renderer, scene, sun, side, make) {
   const { shadowMap } = renderer, draw = shadowMap.render, { shadow } = sun;
-  const square = new THREE.DirectionalLight(), from = new THREE.Vector3(), corner = new THREE.Vector2();
+  const square = new THREE.DirectionalLight(), from = new THREE.Vector3();
   // What three.js asks of a light when it places a shadow camera.
   const place = { matrixWorld: new THREE.Matrix4(), target: { matrixWorld: new THREE.Matrix4() } };
   square.castShadow = true;
@@ -26,8 +27,6 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     whole = make(texels);
     square.shadow.mapSize.setScalar(texels / side);
     square.shadow.map = make(texels / side);
-    renderer.initRenderTarget(whole);
-    renderer.initRenderTarget(shadow.map);
   }
 
   function step(camera) {
@@ -40,10 +39,10 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     square.target.matrixWorld.copy(place.target.matrixWorld);
     shadowMap.needsUpdate = true;
     draw.call(shadowMap, [square], scene, camera);
-    renderer.copyTextureToTexture(square.shadow.map.depthTexture, whole.depthTexture, null, corner.set(x, y).multiplyScalar(texels / side));
+    copyDepth(renderer, square.shadow.map, whole, x * texels / side, y * texels / side);
     if (++at < steps) return;
     steps = 0;
-    renderer.copyTextureToTexture(whole.depthTexture, shadow.map.depthTexture);
+    copyDepth(renderer, whole, shadow.map);
     fitShadow(shadow, view);
     shadow.updateMatrices(place);
     // The battle keeps its own copy of the map under its units (battle/shadow.js).

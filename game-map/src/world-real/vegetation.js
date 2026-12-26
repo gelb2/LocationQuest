@@ -336,6 +336,8 @@ export function makeTrees(group, renderer, rowsOfTrees, kit) {
   far.geometry.setAttribute('treeSlope', slopes);
   slopeLit(far.material);
   far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
+  // 나무가 없는 조각도 색 배열을 갖는다. 없으면 셰이더가 달라져 그런 조각이 처음 설 때 새로 엮는다.
+  if (!rowsOfTrees.length) far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(), 3);
   const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2();
   const lit = [];
   const crown = row => {

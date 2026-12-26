@@ -5,6 +5,8 @@ import { makeDetailRange, squareSteps } from './world-real/detail-range.js';
 import { crowd } from './world-real/scenery.js';
 import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
+import { steps } from './world-real/part-spans.js';
+import { drain } from './world-real/steps.js';
 
 test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼는 첫 갱신에서 이어 쓴다', () => {
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial({ name: 'Bus stops' });
@@ -118,7 +120,7 @@ function gateStage() {
   crowd(group, () => new THREE.BoxGeometry(60, 21, 10), solid, at, { range: [170, 3000] });
   const details = makeDetailRange(group, { kept() {} }), [close, distant] = group.children, camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
   let time = 0;
-  return { close, distant, look(tank, turn = 0) {
+  return { close, distant, details, look(tank, turn = 0) {
     camera.position.copy(tank); camera.rotation.y = turn; camera.updateMatrixWorld(); camera.updateProjectionMatrix();
     for (let i = 0; i < 40; i++) details.update(camera, camera.position, tank, time += .1);
     const drawn = mesh => mesh.visible && Array.from({ length: mesh.count }, (_, i) => mesh.instanceMatrix.array[i * 16 + 12]).some(x => x < 1e6);
@@ -131,6 +133,16 @@ test('전투에서 두 벌로 세운 명소는 한 벌만 그리고, 320m 밖에
   assert.deepEqual(look(new THREE.Vector3(0, 5, 80)), [true, false]);
   assert.deepEqual(look(new THREE.Vector3(0, 5, 250)), [false, true]);
   assert.deepEqual(look(new THREE.Vector3(0, 5, 700)), [false, true]);
+});
+
+test('위에서 본 지도에서도 두 벌로 세운 명소의 먼 모형이 거리와 관계없이 선다', () => {
+  const { close, distant, details } = gateStage(), camera = new THREE.OrthographicCamera();
+  // 멀리 볼 때는 눈을 무한히 먼 곳에 두고, 2배 넘게 확대하면 보는 지점에 둔다.
+  for (const [zoom, x] of [[1, Infinity], [3, 700], [3, 0]]) {
+    camera.zoom = zoom;
+    details.update(camera, new THREE.Vector3(x, 0, 0));
+    assert.deepEqual([close.count, distant.count, distant.visible], [0, 1, true], `${zoom}배, ${x}m`);
+  }
 });
 
 test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보이면 그린다', () => {
@@ -169,4 +181,51 @@ test('칸으로 나누다 떠나도 돌려 쓰는 번호 배열을 다음 조각
     }
   } finally { globalThis.Int32Array = Native; }
   assert.ok(made <= 1, '떠난 조각의 배열을 다시 쓰지 않고 ' + made + '번 새로 잡았다');
+});
+
+test('칸으로 나눈 메시는 원래 메시의 이름, 그림자, 그리는 순서, 층, 돌려주는 함수를 물려받는다', () => {
+  for (const packed of [true, false]) {
+    const at = new Float32Array([0, 0, 0, 1, 0, 0, 0, 0, 1, 500, 0, 0, 501, 0, 0, 500, 0, 1]);
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3)), new THREE.MeshStandardMaterial());
+    let released = 0;
+    Object.assign(mesh, { name: 'Building trims', castShadow: true, receiveShadow: true, renderOrder: 1 });
+    mesh.layers.set(2);
+    mesh.userData.release = () => released++;
+    const parts = [...drain(squareSteps(mesh, packed))];
+    assert.equal(parts.length, packed ? 1 : 2);
+    for (const part of parts) assert.deepEqual([part.name, part.castShadow, part.receiveShadow, part.renderOrder, part.layers.mask], ['Building trims', true, true, 1, 4], `packed ${packed}`);
+    for (const { userData } of parts) userData.release?.();
+    assert.equal(released, 1);
+    const world = new THREE.Group().add(mesh);
+    makeDetailRange(world, { packed });
+    assert.ok(world.children.every(({ renderOrder }) => renderOrder === 1));
+  }
+});
+
+test('터치 기기의 작은 칸은 데스크톱의 큰 칸이 켜질 때 함께 켜진다', () => {
+  // 동서로 640m 늘어선 간판. 칸을 재는 상자가 작으면 320m 바로 너머의 간판이 터치 기기에서만 먼저 꺼진다.
+  const signs = () => {
+    const at = [];
+    for (let x = -640; x < 640; x += 5) for (let z = -90; z < 90; z += 30) at.push(x, 3, z, x + 1, 3, z, x, 4, z);
+    const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(at), 3)), new THREE.MeshStandardMaterial());
+    return Object.assign(mesh, { name: 'Shop signs' });
+  };
+  const shown = (packed, x, tank) => {
+    const world = new THREE.Group().add(signs()), range = makeDetailRange(world, { packed }), camera = new THREE.PerspectiveCamera();
+    camera.position.set(x, 40, 0);
+    range.update(camera, new THREE.Vector3(), tank ? camera.position.clone() : undefined, 0);
+    const found = new Set();
+    for (const { geometry, visible } of world.children) {
+      const { spans } = geometry.userData, { array } = geometry.index, take = (from, to) => { for (let i = from; i < to; i++) found.add(array[i]); };
+      if (!visible) continue;
+      if (!spans) take(0, array.length);
+      else for (let i = 0; i < spans.count; i++) if (!spans.asleep[i]) take(spans.start[i], spans.start[i] + spans.sizes[i * steps]);
+    }
+    return [...found].sort((a, b) => a - b);
+  };
+  for (const tank of [false, true]) for (const x of [-500, -37, 0, 61, 333]) {
+    const touch = shown(true, x, tank), desktop = shown(false, x, tank);
+    assert.ok(desktop.length > 0 && desktop.length < 640 / 5 * 2 * 6 * 3);
+    assert.deepEqual(touch, desktop, `눈 ${x} 전투 ${tank}`);
+  }
 });

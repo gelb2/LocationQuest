@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castLayer } from '../shared/unit-layers.js';
+import { locate } from './shown.js';
 import { battleWork, fieldNames, fields } from './work.js';
 
 // 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트, 색은 반정밀도 실수 넷이다.
@@ -338,7 +339,7 @@ function makeCutSlot(bin) {
     for (let at = slot.carrier; at; at = at.parent) if (!at.visible) { this.visible = false; return; }
     this.visible = true;
     if (slot.carrier) {
-      slot.carrier.updateWorldMatrix(true, false);
+      locate(slot.carrier);
       this.matrix.copy(slot.carrier.matrixWorld);
     } else this.matrix.identity();
     T.Group.prototype.updateMatrixWorld.call(this, true);

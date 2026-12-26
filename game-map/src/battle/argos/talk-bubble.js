@@ -101,11 +101,11 @@ export function asideWidth(screenWidth, screenHeight, blocks) {
 
 /** 휴대폰에서 전차 왼쪽에 세운다. (x, y)는 전차 꼭대기, scale 은 그 자리의 1m 크기(px)다. 앉을 자리가 없으면 false 다. */
 export function seatAside(out, x, y, scale, width, height, screenWidth, screenHeight, blocks) {
-  const { log, mode, stick } = blocks, edge = leftEdge(blocks), right = rightEdge(blocks, edge);
+  const { log, stick } = blocks, edge = leftEdge(blocks), right = rightEdge(blocks, edge);
   if (right - edge < width) return false;
   const left = Math.max(edge, Math.min(right, x - aside.reach * scale) - width), turret = y + aside.drop * scale;
-  // 음악·시각·탐색 단추 아래에 서고, 넘치면 그 단추 위까지 올라간다. 조종 원판도 비킬 수 있으면 비킨다.
-  const under = mode?.bottom && mode.left < left + width && mode.right < screenWidth / 2 ? mode.bottom + 4 : 0, roof = Math.max(margin, log.bottom + 4, under);
+  // 왼쪽 로그 아래에 선다. 조종 원판도 비킬 수 있으면 비킨다.
+  const roof = Math.max(margin, log.bottom + 4);
   let floor = screenHeight - margin;
   if (stick?.bottom && left < stick.right && stick.top - 4 - roof >= height) floor = stick.top - 4;
   let top = Math.max(roof, Math.min(turret - height / 2, floor - height));
@@ -193,10 +193,10 @@ export function talkBubble() {
   // 전차 옆에 세우는 폭. 0 이면 전차 위에 앉힌다. 열 때 정하고 닫힐 때까지 바꾸지 않는다. blocked 는 연 뒤에 옆자리가 막혔다는 표지다.
   let beside = 0, blocked = false, side = '';
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), mode: box(), stick: box(), gauge: box(), low: false };
+  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), stick: box(), gauge: box(), low: false };
   const pad = document.querySelectorAll('#fire-pad button');
-  const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach'), mode: document.getElementById('mode-switch'), stick: document.getElementById('stick-base') };
-  const live = box();
+  const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach'), stick: document.getElementById('stick-base') };
+  const live = box(), own = box();
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
@@ -273,6 +273,15 @@ export function talkBubble() {
     if (seat.side !== side) { side = seat.side; root.dataset.aside = side; }
     if (seat.left !== x || seat.top !== y) root.style.transform = `translate(${x = seat.left}px, ${y = seat.top}px)`;
     if (seat.tail !== tail) root.style.setProperty('--talk-tail', `${tail = seat.tail}px`);
+    own.left = x; own.right = x + width; own.top = y; own.bottom = y + height;
+  }
+  /** 새 말풍선이나 전파 아이콘이 뜰 때 한 번 정한다. 유튜브 영상 칸이 열려 있으면 칸을 비켜 앉는 규칙을 쓴다. */
+  function choose() {
+    beside = phone && !blocks.panel.video ? asideWidth(wide, tall, blocks) : 0;
+    blocked = narrow = blocks.low = false;
+    side = seat.side = beside ? 'left' : '';
+    if (side) root.dataset.aside = side; else root.removeAttribute('data-aside');
+    root.style.maxWidth = beside ? `${beside}px` : '';
   }
   /** 새 말풍선이나 전파 아이콘이 뜰 때 한 번 정한다. 유튜브 영상 칸이 열려 있으면 칸을 비켜 앉는 규칙을 쓴다. */
   function choose() {
@@ -328,6 +337,8 @@ export function talkBubble() {
       }
     },
     close() { root.hidden = true; },
+    /** 떠 있는 말풍선의 화면 자리. 표적 글자가 비킨다. */
+    box: () => root.hidden ? null : own,
     /** 전파 칸을 `level` 칸까지 채운다. 음수면 아이콘을 거둔다. */
     signal(level) {
       if (level >= 0 && root.hidden && wifi.hidden) choose();

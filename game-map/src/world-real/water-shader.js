@@ -79,7 +79,7 @@ export function waterFragment(reflection) {
       varying vec2 stream;
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
-      uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver;
+      uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver,channel;
       uniform bool softDusk, aerial;
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
@@ -130,7 +130,7 @@ export function waterFragment(reflection) {
         vec3 eye = cameraPosition - point;
         vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
         if (aerial) {
-          float depth = mix(.12, 1., smoothstep(1., 13., shore));
+          float depth = mix(.12, 1., max(channel, smoothstep(1., 13., shore)));
           vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
           gl_FragColor = vec4(aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, true, relief), 1.);
           #include <tonemapping_fragment>
@@ -185,7 +185,8 @@ export function waterFragment(reflection) {
 
         // Gravel shows through at the bank, then green water, then the dark of the channel.
         vec4 basin = texture2D(materialLayers, position / 77.);
-        float depth = smoothstep(.0, 11., shore + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., shore) * .38;
+        // 서울의 하천은 좁아서 온 폭이 얕은 물(갈색 자갈과 녹색)로 나왔다. 한강 한가운데와 같은 물색으로 그린다.
+        float depth = max(channel, smoothstep(.0, 11., shore + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., shore) * .38);
         vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
         // Over a sandbar the water is thinner: the bed and the green of the shallows show.
         float column = depth - .66 * relief.x;

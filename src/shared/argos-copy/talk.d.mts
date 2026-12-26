@@ -32,3 +32,5 @@ export const talkColumns: string[]
 export function talkCsv(rows: UploadRow[]): string
 export function talksFromCsv(text: string): UploadRow[]
 export function talkPages(blocks: Block[], lang: Lang, options?: { whole?: boolean; phone?: boolean; alone?: boolean }): Page[]
+export const tickerRows: number
+export function tickerPages(text: string, lineOf: (index: number) => number): string[]

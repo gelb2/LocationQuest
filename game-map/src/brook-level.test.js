@@ -18,8 +18,21 @@ for (const [name, path] of Object.entries(cities)) test(`${name}의 모든 조�
   };
   const high = [], covered = [], above = new Set();
   let points = 0;
+  const lakes = [], sunk = [], still = new Map();
   for (const id of Object.keys(index.tiles)) {
     const data = tileScene(index, id, Object.fromEntries(tileLayers.map(layer => [layer, read(id, layer)])));
+    // 표가 정한 호수: 이름이 같은 조각은 수면이 하나이고, 물가 땅이 30cm 넘게 잠기지 않고, 바닥이 물을 덮지 않는다.
+    const calm = data.surface.water.filter(water => water.level !== undefined);
+    if (calm.length) {
+      const [ox, oz] = frame.middle(id), level = waterLevel(data, (x, z) => frame.level(x + ox, z + oz), x => hanWaterY(frame.easting(x + ox))), low = lowestWater(data, () => 99, () => 99), ground = groundSampler(data.elevation);
+      for (const water of calm) {
+        if (water.name) still.set(water.name, [...still.get(water.name) ?? [], water.level]);
+        const [x, z] = water.point;
+        if (Math.abs(level(x, z) - water.level) > 1e-9 || low > water.level) lakes.push(`${id} ${water.id}`);
+        const shore = water.ring.map(p => ground(...p)), under = shore.filter(y => y < water.level - .3).length / shore.length;
+        if (under > .02) sunk.push(`${id} ${water.id} ${under.toFixed(2)}`);
+      }
+    }
     if (!data.surface.water.length) continue;
     const [ox, oz] = frame.middle(id), river = (x, z) => frame.level(x + ox, z + oz) ?? data.elevation.waterY, han = x => hanWaterY(frame.easting(x + ox));
     const level = waterLevel(data, river, han), ground = groundSampler(data.elevation), low = lowestWater(data, river, han);
@@ -39,6 +52,12 @@ for (const [name, path] of Object.entries(cities)) test(`${name}의 모든 조�
       // terrain-shader.js 는 물 자리의 땅을 이 높이보다 2cm 넘게 높을 때만 지운다.
       if (soil > y + .07 && soil - low <= .02) covered.push(`${id} ${x},${z}`);
     }
+  }
+  assert.deepEqual(lakes, []);
+  assert.deepEqual(sunk, []);
+  if (name === '서울') {
+    assert.equal(still.get('석촌호수')?.length, 2);
+    for (const [lake, levels] of still) assert.equal(new Set(levels).size, 1, lake + ' ' + levels);
   }
   assert.ok(points > 1000, String(points));
   assert.deepEqual(covered, []);

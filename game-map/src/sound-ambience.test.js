@@ -81,3 +81,18 @@ test('지도는 구역을 정하거나 옮길 때마다 배경음이 보는 자�
   const source = readFileSync(new URL('./explore/places/regions.js', import.meta.url), 'utf8');
   assert.match(source.match(/function show\(\) \{[\s\S]*?\n  \}/)[0], /host\.dataset\.region = region\.id/);
 });
+
+test('장치를 새로 만들면 배경음이 새 장치에서 이어진다', async t => {
+  let ms = 0;
+  t.mock.method(performance, 'now', () => ms);
+  const old = devices.at(-1), count = devices.length;
+  old.currentTime = 1;
+  old.state = 'interrupted';
+  old.resume = () => Promise.reject(new Error('InvalidStateError'));
+  press();
+  ms = 1100;
+  heard.length = 0;
+  press(); await settle();
+  assert.equal(devices.length, count + 1);
+  assert.deepEqual(heard, ['namhansanseong']);
+});

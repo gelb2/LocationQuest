@@ -1,12 +1,14 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
-// 명령 메뉴의 화면 요소: 제목, 소리·언어·무장고 단추, 네 방향의 칸.
+// 명령 메뉴의 화면 요소: 제목, 소리·언어·무장고 단추, 전투를 끝내는 단추 셋, 네 방향의 칸.
 import { chooseMeter, meterChanges, meterChosen } from '../../../../game-mode/src/ui/frame-meter.js';
 import { openSoundSettings } from '../../shared/sound-settings.js';
 import { languageKeys, say } from '../../shared/copy/index.js';
 import { icon } from '../../shared/icons.js';
+import { exits } from '../exits.js';
 import { directions } from './model.js';
 
-export function commandPage({ records, armory, signal }) {
+/** `leave(나가기, 단추)` 는 전투를 끝내는 단추를 누른 것이다. `resorties` 가 거짓이면 회차가 없는 도시라 재출격을 두지 않는다. */
+export function commandPage({ records, armory, leave, resorties, signal }) {
   const menu = document.createElement('div');
   menu.id = 'battle-command'; menu.hidden = true;
   const center = document.createElement('span');
@@ -37,7 +39,16 @@ export function commandPage({ records, armory, signal }) {
   fps.addEventListener('click', () => chooseMeter(!meterChosen()), { signal });
   meterChanges.addEventListener('change', markFps, { signal });
   markFps();
-  foot.append(tongue, bay);
+  const options = document.createElement('div'), leaves = document.createElement('div');
+  options.className = 'command-options'; leaves.className = 'command-exits';
+  for (const [exit, { name }] of Object.entries(exits)) {
+    if (exit === 'resortie' && !resorties) continue;
+    const button = document.createElement('button');
+    button.type = 'button'; button.dataset.exit = exit; button.append(named(name));
+    button.addEventListener('click', () => leave(exit, button), { signal });
+    leaves.append(button);
+  }
+  options.append(tongue, bay); foot.append(options, leaves);
   menu.append(center, sound, fps, foot);
   return { menu, center, sound, fps, bay, foot };
 }

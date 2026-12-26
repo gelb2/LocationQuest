@@ -1,7 +1,7 @@
 // 정본: [소리와 진동](../../../design/UI-CANON.md#소리와-진동)
 // Sound on the game map. It reads what the map shows from the page (open or not, time of day, region)
 // and leaves the map code alone. The first tap unlocks playback.
-import { gameAudioContext } from '../../../game-mode/src/audio/context.js';
+import { deviceChanges, gameAudioContext, reviveAudio, watchAudioClock } from '../../../game-mode/src/audio/context.js';
 import { exploreSound as soundOn, mixChanges, setExploreSound, soundLevel } from '../../../game-mode/src/audio/mix.js';
 import { ambience, prepareAmbience, tap } from './ambience-synth.js';
 import { say } from '../shared/copy/index.js';
@@ -30,15 +30,28 @@ function wake(event) {
   if (battle || !soundOn()) return;
   const boot = document.body.hasAttribute('data-boot');
   if (boot && (event?.type !== 'click' || !event.target.closest?.('[data-entry]'))) return;
-  if (!context) {
-    context = gameAudioContext();
-    if (!context) return;
-    // 하강 중에는 장치만 공유하고 지도 음향은 prepare에서 하강이 끝난 뒤 연결한다.
-    effects = context.createGain(); effects.gain.value = soundLevel('sfx'); effects.connect(context.destination);
-  }
-  if (context.state === 'suspended') context.resume();
+  if (!context && !open()) return;
+  reviveAudio(context);
   prepare();
 }
+
+function open() {
+  context = gameAudioContext();
+  if (!context) return false;
+  // 하강 중에는 장치만 공유하고 지도 음향은 prepare에서 하강이 끝난 뒤 연결한다.
+  effects = context.createGain(); effects.gain.value = soundLevel('sfx'); effects.connect(context.destination);
+  return true;
+}
+
+// 장치를 새로 만들면 배경음을 새 장치에 다시 잇는다.
+deviceChanges.addEventListener('replaced', () => {
+  if (!context) return;
+  playing?.scene.stop();
+  clearInterval(timer);
+  clearTimeout(connecting);
+  playing = connecting = outlet = undefined;
+  if (open()) prepare();
+});
 
 function prepare() {
   if (!context || battle || document.body.hasAttribute('data-boot') || !soundOn() || document.hidden) return;
@@ -73,7 +86,7 @@ function update() {
   const scene = ambience(context, outlet, now);
   playing = { id, scene };
   scene.schedule(context.currentTime + 3);
-  timer = setInterval(() => scene.schedule(context.currentTime + 3), 1000);
+  timer = setInterval(() => { watchAudioClock(); scene.schedule(context.currentTime + 3); }, 1000);
   told({ cue: 'ambience', time: now.time, region: now.region, played: true });
 }
 

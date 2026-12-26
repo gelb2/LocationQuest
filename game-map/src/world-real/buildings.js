@@ -3,11 +3,13 @@ import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js'
 import { drain } from './steps.js';
 import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
 import { paletteOf, skinOf } from './factory/exterior.js';
+import { kindById } from './factory/window-geometry.js';
 import { drawRoof, riseOf } from './factory/roof-shapes.js';
 import { finishes } from './factory/exterior.js';
 import { offset as insetRing } from './jongno/facade-kit.js';
 import { drawGable } from './residential-roofs.js';
 import { gable, lowHome, tiledRoof } from '../mapped/roof-forms.js';
+import { ringArea } from './roof-plan.js';
 import { Color } from 'three';
 
 // The colours of tiled roofs on the photographed concrete, as onConcrete in materials.js makes them.
@@ -16,6 +18,8 @@ const concreteAverage = new Color('#8b826e');
 const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
 const tileColors = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'].map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
+import { baseTop, buriedGlass, groundGlass } from './factory/base-course.js';
+import { beamDepth } from './factory/pilotis.js';
 
 import outlines from './namsan-outlines.json' with { type: 'json' };
 
@@ -66,10 +70,17 @@ export function markNamsanRoofs(data) {
   }
 }
 
+const turnedTo = (ring, sign) => ringArea(ring) * sign < 0 ? [...ring].reverse() : ring;
+/** 윤곽의 점이 거꾸로 적힌 건물(국토지리정보원·OSM)이 있다. 벽은 재질이 양면이라 보이지만 등진 면을 뺄 때(part-spans.js) 앞벽이 빠지므로, 그리는 동안만 윤곽을 바깥을 보게 돌린다. 변 번호로 적힌 설정은 원래 윤곽을 쓴다. */
+export function facingOut(item) {
+  const ring = turnedTo(item.ring, 1), holes = item.holes.map(hole => turnedTo(hole, -1));
+  return ring === item.ring && holes.every((hole, i) => hole === item.holes[i]) ? item : { ...item, ring, holes };
+}
+
 export const assembleBuildings = (...args) => drain(buildingSteps(...args));
 
-/** The walls and roofs of `buildings`, one building a step. */
-export function* buildingSteps(group, buildings, { roof, facades, roofTile }, replaced) {
+/** The walls and roofs of `buildings`, one building a step. With `ground`, a wall whose windows a slope would cut is closed by the base course. */
+export function* buildingSteps(group, buildings, { roof, facades, roofTile }, replaced, ground) {
   const roofBatch = new PaintedBatch();
   const wallBatches = facades.map(() => new GeometryBatch());
   const tileBatch = new PaintedBatch();
@@ -84,7 +95,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     const ridge = roofTile && (!item.vworldTop || item.roof === 'pitched') && gable(item);
     const tiled = roofTile && !ridge && tiledRoof(item);
     const rise = item.vworldTop ? Math.min(ridge?.rise ?? tiled?.[0]?.rise ?? 0, item.heightM * .14) : 0;
-    const shell = rise ? { ...item, heightM: item.heightM - rise } : item;
+    const shell = rise ? { ...item, heightM: item.heightM - rise } : item, plan = facingOut(item);
     const roofY = shell.baseY + shell.heightM;
     const tile = home ? tileColors[tone % 4 < 2 ? 5 : 3 + tone % 2] : tileColors[hashId(item.id) % 3];
     const settingsRoof = item.settings?.roof?.shape;
@@ -92,7 +103,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
       // 설정이 정한 지붕 열 종류(설계 1.6): flat이면 지금 평지붕, 나머지는 factory/roof-shapes.js가 그린다.
       const color = _tmpRoof.set(0xffffff).set(item.settings.roof.color ?? '#8b8e88');
       color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b);
-      drawRoof(settingsRoof, item, item.baseY + item.heightM, item.settings.roof.riseM ?? riseOf(settingsRoof, item), { tiles: tileBatch.in(color), ends: tileBatch.in(palette.facade), flatBatch: roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof) });
+      drawRoof(settingsRoof, plan, item.baseY + item.heightM, item.settings.roof.riseM ?? riseOf(settingsRoof, item), { tiles: tileBatch.in(color), ends: tileBatch.in(palette.facade), flatBatch: roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof) });
     } else if (ridge) {
       drawGable(shell, rise ? { ...ridge, rise } : ridge, tileBatch.in(tile), roofBatch.in(palette.facade));
     } else if (tiled) {
@@ -104,16 +115,21 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
         if (top !== end) batch.triangle(q, s, r);
       }
     } else roofBatch.in(home && !skin ? flatColors[tone % 4] : palette.roof).floor(item, () => roofY);
-    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다.
-    if (skin && item.settings.facade.base !== null) {
+    // 기단(설계 5.3): 설정이 있는 건물은 벽 아래 0.45~0.9 m를 다른 마감으로 4 cm 도드라지게 두른다. 필로티로 들어 올린 벽은 땅에 닿지 않아 두르지 않는다.
+    if (skin && !item.pilotis && item.settings.facade.base !== null) {
       const base = item.settings.facade.base ?? { finish: item.year && item.year < 1998 ? 'concrete' : 'stone-rough', heightM: .6, color: item.year && item.year < 1998 ? '#9d9c97' : '#8f897d' };
       const layer = finishes.find(f => f.id === base.finish)?.layer ?? 0, hex = [1, 3, 5].map(i => parseInt(base.color.slice(i, i + 2), 16));
-      const ring = insetRing(item.ring, -.04), swelled = { ...item, ring, holes: [] };
-      wallBatches[districtPalette.length].walls(swelled, item.baseY - facadeSkirt, item.baseY + (base.heightM ?? .6), { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] });
+      const rect = kindById(skin.exterior.window).rect, course = { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] };
+      const low = baseTop(base.heightM, shell, rect), ring = insetRing(plan.ring, -.04);
+      for (let i = 1; i < ring.length; i++) {
+        // 오르막 땅이 창을 자르는 벽은 기단이 1층 창을 다 막는다. 나머지 벽은 창턱까지만 두른다.
+        const wall = [ring[i - 1], ring[i]], top = buriedGlass(shell, ...wall, rect, ground) ? groundGlass(shell, rect)[1] + .1 : low;
+        wallBatches[districtPalette.length].walls({ ...item, ring: wall, holes: [] }, item.baseY - facadeSkirt, item.baseY + top, course);
+      }
     }
     // 평지붕 난간벽: 자료의 층 높이에 맞춰 낮추고(층 높이의 1/3 안), 벽과 같은 마감으로 올린다.
     const raised = skin && !settingsRoof?.match(/gable|hip|shed|vault|dome|mansard|sawtooth|pyramid|hanok/) && !ridge && !tiled ? Math.min(item.settings.roof?.parapetM ?? .9, Math.max(.45, item.heightM * .12), storeys(shell).height / 3) : 0;
-    wallBatches[style].walls(item, item.baseY - facadeSkirt, roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { skin: skin.skin, tint: skin.tint, trim: skin.trim } });
+    wallBatches[style].walls(plan, item.baseY - (item.pilotis ? beamDepth : facadeSkirt), roofY + raised, { base: item.baseY, height: storeys(shell).height, tone: hashId('tone' + item.id) % 100 / 100, ...skin && { seed: hashId('rooms' + item.id), skin: skin.skin, tint: skin.tint, trim: skin.trim } });
   }
   addBatch(group, roofBatch, roof, { cast: true });
   if (roofTile) addBatch(group, tileBatch, roofTile, { cast: true });
@@ -131,7 +147,7 @@ export function* foundationSteps(group, buildings, ground, material, replaced) {
     if (replaced?.has(item.id)) continue;
     const top = item.baseY - facadeSkirt + .02;
     const low = Math.min(...item.ring.map(([x, z]) => ground(x, z)));
-    if (low < top) batch.walls(item, low - .3, top);
+    if (low < top) batch.walls(facingOut(item), low - .3, top);
   }
   const mesh = addBatch(group, batch, material, { cast: true });
   if (mesh) mesh.name = 'Building foundations';
