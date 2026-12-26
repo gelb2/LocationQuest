@@ -35,7 +35,8 @@ export function mountEvents({ after, host, map }) {
       label.replaceChildren(nameOf(entry), ...lines.map(line => line.filter(Boolean).join(' · ')).filter(Boolean).map(line => Object.assign(document.createElement('small'), { textContent: line })));
     }));
     button.addEventListener('click', () => open(entry, at));
-    if (!on) return [button];
+    // 전통시장처럼 누리집이 없는 곳에는 안내 단추를 달지 않는다.
+    if (!on || !entry.link) return [button];
     const link = written(make('a', 'near-link'), label => { label.textContent = say(entry.start ? '주최 쪽 안내' : '장소 안내'); label.href = inTongue(entry.link); });
     link.target = '_blank'; link.rel = 'noopener nofollow';
     return [button, link];
