@@ -342,6 +342,8 @@ Two more lists keep the pages of districts with few events from being empty. Nei
 
 ### Events and places across Seoul
 
+The [Hangang collector](../src/features/manage-sources/districts/hangang.mjs) reads every page of [current and upcoming events](https://hangang.seoul.go.kr/www/eventMng/list.do?mid=538) and checks the dates for [sledding](https://hangang.seoul.go.kr/www/contents/757.do?mid=506) and [swimming and splash pools](https://hangang.seoul.go.kr/www/contents/774.do?mid=505). It keeps event names, dates, hours, venues, coordinates supplied by Seoul, fees and source links. Descriptions and images covered by KOGL Type 4 stay on the original site. Each park gets a separate listing for a festival held in several parks. A pin applies only to the venue it identifies. The notice gives no coordinates for the sledding hills, so they are placed at the Ttukseom and Yeouido swimming pools in OpenStreetMap. The data is received with the daily collection, and a detail page or facility that cannot be read is added to the problem list on the operator screen. The collector removes the festival suffix before comparing individual programme names.
+
 Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received without an API key ([code](../src/features/manage-sources/districts/seoul-open.mjs)). When a table has fewer rows than the set minimum, the table received earlier is used.
 
 | No. | Data | Terms | Values used |
@@ -394,7 +396,7 @@ Event names and venues are translated into English, Japanese and German, and the
 - A translated text is remembered by the hash of its original and never asked again.
 - A language's text is discarded when it has a number the original lacks, misses a number of three or more digits, keeps Korean letters, or is too long. After three discards the original stays.
 - When the limit is reached or the sign-in has expired, the original is shown and the text is translated the next day. [Test](../src/features/manage-sources/districts/daily.test.mjs)
-- Names of traditional markets are written by sound, not by meaning, followed by `Market`, `市場` or `Markt` (`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). Any other form is discarded and asked again.
+- Names of traditional markets are written by sound, not by meaning, followed by `Market`, `市場` or `Markt` (`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). Any other form is discarded and asked again, and so is an English or German name that does not begin with the [sound in Revised Romanization](../src/features/manage-sources/districts/roman.mjs).
 - An English or Japanese name set by the organiser is used as it is.
 - Pages show the Korean original under a foreign name and say at the bottom that names without an official translation are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
 

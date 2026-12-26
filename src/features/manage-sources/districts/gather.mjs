@@ -14,11 +14,12 @@ export function alike(one, other) {
 }
 // 큰 축제는 자료마다 다른 구를 적는다. 여러 구를 함께 싣는 곳의 글은 기간까지 같으면 구가 달라도 같은 행사다.
 const sameBig = (one, other) => (one.wide || other.wide) && one.start === other.start && one.end === other.end && alike(one.title, other.title) >= 0.75;
-const same = (one, other) => sameBig(one, other) || one.district === other.district && one.start <= other.end && other.start <= one.end
+// 한강 축제는 공원마다 따로 연다. 공원을 아는 행사끼리는 공원이 같을 때만 같은 행사다.
+const same = (one, other) => !one.park && !other.park && sameBig(one, other) || one.district === other.district && (!one.park || !other.park || one.park === other.park) && one.start <= other.end && other.start <= one.end
   && alike(one.title, other.title) >= (one.start === other.start && one.end === other.end ? 0.5 : 0.75);
 // 미리 적어 낸 목록(`weak`)은 뒤에 바뀐 날짜를 모른다. 두 달 안에 같은 행사가 다른 원천에 있으면 그쪽 날짜를 쓴다.
 const outdated = (one, other) => one.weak && !other.weak && one.district === other.district && Math.abs(Date.parse(one.start) - Date.parse(other.start)) < 62 * 86_400_000 && alike(one.title, other.title) >= 0.75;
-const blanks = ['place', 'at', 'fee', 'free', 'hours', 'names', 'links'];
+const blanks = ['place', 'at', 'fee', 'free', 'hours', 'names', 'links', 'park'];
 
 /** `state`는 collect.mjs가 남긴 것, `rows`는 문화행사 정보, `bookings`는 공공서비스예약의 모든 행, `extra`는 이미 행사 모양으로 바뀐 목록이다. 끝난 행사는 싣지 않고, 취소되거나 미뤄진 행사는 `off`에 따로 둔다. */
 export function gather(state, rows, day, { bookings = [], extra = [] } = {}) {

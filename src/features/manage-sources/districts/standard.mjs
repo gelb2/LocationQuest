@@ -65,8 +65,8 @@ export function hallsOf(rows, day) {
     return placeOf(row, row.시설명, 'culture', 'data.go.kr/15017323', { hours: open && close && open < close ? hoursSaid({ open, close, holiday: holiday !== `${open}–${close}` ? holiday : undefined }) : {}, closed, fee: fee > 0 ? fee : /^무료/u.test(more) ? 0 : undefined, address: link ? { ko: link, en: link } : {} });
   }).filter(Boolean);
 }
-/** 전통시장(15012894). 여는 시각은 원본에 없다. */
-export const marketsOf = rows => rows.filter(row => row.시장명).map(row => placeOf(row, row.시장명, 'market', 'data.go.kr/15012894')).filter(Boolean);
+/** 전통시장(15012894). 여는 시각은 원본에 없고, 이름 뒤의 `(개명)`과 `(건물형)`은 관리용 표시다. */
+export const marketsOf = rows => rows.filter(row => row.시장명).map(row => placeOf(row, row.시장명.replace(/\((?:개명|건물형)\)|㈜/gu, '').trim(), 'market', 'data.go.kr/15012894')).filter(Boolean);
 
 /** 서울의 기관이 다른 도시에서 여는 행사의 자리. 예음헌은 남원에 있다. */
 const elsewhere = /남원|진도|예음헌|^(?:부산|대구|대전|인천|울산|세종|제주|전주|경주|강릉)/u;

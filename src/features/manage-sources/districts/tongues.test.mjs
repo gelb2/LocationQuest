@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { roman } from './roman.mjs';
 import { test } from 'node:test';
 import { translate, wrong } from './tongues.mjs';
 
@@ -31,4 +32,9 @@ test('이미 옮긴 글은 다시 묻지 않고, 틀린 답은 남기지 않으�
 test('전통시장 이름은 소리대로 적고 시장이라는 말을 붙인 꼴만 받는다', () => {
   assert.deepEqual([wrong('망원시장', 'Mangwon Market', 'en'), wrong('망원시장', '望遠市場', 'ja'), wrong('망원시장', 'Mangwon-Markt', 'de'), wrong('대림시장 감자국거리', 'Daerim Gamjaguk Street', 'en')], ['', '', '', '']);
   assert.equal(wrong('목동깨비시장 (목3동시장)', 'Goblin Bazaar (Mok 3-dong)', 'en'), '시장 이름의 꼴이 다름');
+});
+
+test('시장 이름의 소리를 로마자 표기법과 대조한다', () => {
+  assert.deepEqual(['중곡', '신림', '청량리', '공릉', '독립문', '종로', '별내', '한아름', '돌곶이', '왕십리', '답십리', '압구정', '뚝도'].map(roman), ['junggok', 'sillim', 'cheongnyangni', 'gongneung', 'dongnimmun', 'jongno', 'byeollae', 'hanareum', 'dolgoji', 'wangsimni', 'dapsimni', 'apgujeong', 'ttukdo']);
+  assert.deepEqual([wrong('중곡제일시장', 'Jungok Jeil Market', 'en'), wrong('중곡제일시장', 'Junggok Jeil Market', 'en'), wrong('돌곶이시장', 'Dolgoji-Markt', 'de'), wrong('목2동시장', 'Mok 2-dong Market', 'en')], ['시장 이름의 소리가 다름', '', '', '']);
 });

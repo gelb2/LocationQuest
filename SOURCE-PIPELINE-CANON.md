@@ -340,6 +340,8 @@ flowchart LR
 
 ### 서울 전체 행사와 장소
 
+[미래한강본부 행사 목록](https://hangang.seoul.go.kr/www/eventMng/list.do?mid=538)에서 진행 중이거나 예정된 행사를 마지막 쪽까지 읽고 [눈썰매장](https://hangang.seoul.go.kr/www/contents/757.do?mid=506)과 [수영장·물놀이장](https://hangang.seoul.go.kr/www/contents/774.do?mid=505)의 운영 기간도 확인한다. [한강 수집기](src/features/manage-sources/districts/hangang.mjs)는 공공누리 제4유형인 소개 글과 그림을 옮기지 않고 행사명, 날짜, 시간, 장소, 서울시가 표시한 좌표, 요금과 원문 주소만 남긴다. 여러 공원에서 열리는 축제는 공원별로 싣고 대표 좌표를 다른 공원에 쓰지 않는다. 눈썰매장은 안내에 좌표가 없어 OpenStreetMap의 뚝섬·여의도 수영장 자리에 찍는다. 날마다 수집할 때 함께 받고, 상세나 시설 하나를 받지 못하면 그 까닭을 운영 화면의 문제 목록에 적는다. 개별 프로그램은 뒤에 붙은 축제 이름을 떼고 비교한다.
+
 [서울 열린데이터광장](https://data.seoul.go.kr)의 표를 인증키 없이 받는다([코드](src/features/manage-sources/districts/seoul-open.mjs)). 행 수가 정한 수보다 적으면 앞서 받은 표를 쓴다.
 
 | 번호 | 자료 | 이용 조건 | 쓰는 값 |
@@ -392,7 +394,7 @@ flowchart LR
 - 한 번 옮긴 글은 원문의 해시로 기억해 다시 묻지 않는다.
 - 원문에 없는 숫자가 생기거나 세 자리가 넘는 숫자가 빠지거나 한글이 남거나 너무 길면 그 언어의 글을 버린다. 세 번 버린 글은 원문으로 둔다.
 - 한도에 닿거나 로그인이 풀리면 원문을 보이고 다음 날 다시 옮긴다. [시험](src/features/manage-sources/districts/daily.test.mjs)
-- 전통시장 이름은 뜻으로 옮기지 않는다. 소리대로 적고 `Market`·`市場`·`Markt`를 붙인다(`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). 이 꼴이 아니면 버리고 다시 묻는다.
+- 전통시장 이름은 뜻으로 옮기지 않는다. 소리대로 적고 `Market`·`市場`·`Markt`를 붙인다(`Mangwon Market`, `望遠市場`, `Mangwon-Markt`). 이 꼴이 아니거나 영어·독일어 이름이 [로마자 표기법으로 적은 소리](src/features/manage-sources/districts/roman.mjs)로 시작하지 않으면 버리고 다시 묻는다.
 - 주최 쪽이 정한 영어·일본어 이름이 있으면 옮기지 않고 그대로 쓴다.
 - 화면은 외국어 이름 아래에 한국어 원문을 함께 적고, 공식 이름이 없는 것은 기계 번역임을 화면 아래에 적는다. 날짜·요금·좌표는 LLM에 보내지 않고 규칙으로 적는다.
 

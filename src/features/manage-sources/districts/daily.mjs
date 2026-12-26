@@ -9,6 +9,7 @@ import { carry } from './carry.mjs';
 import { follow } from './changes.mjs';
 import { collect } from './collect.mjs';
 import { gather } from './gather.mjs';
+import { list as riverPage, hangangOf, hangangRows } from './hangang.mjs';
 import { heritage, heritageOf, list as heritageList } from './heritage.mjs';
 import { centresOf } from './nearby.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
@@ -72,6 +73,7 @@ export async function open(folder, options = {}) {
   const where = options.local ? { where: ['--local', '--persist-to', options.local] } : {};
   const feeds = options.feeds ?? sheets.map(([id, least, name]) => ({ id, name, list: 'https://datafile.seoul.go.kr/bigfile/iot/sheet/json/download.do?infId=' + id, read: () => sheet(id, least), save: rows => write(id + '.json', rows) })).concat(
     standards.map(([id, least, name]) => ({ id: 'std-' + id, name, list: `https://www.data.go.kr/data/${id}/standard.do`, read: () => standard(id, least), save: rows => write(`std-${id}.json`, rows) })),
+    { id: 'hangang', name: '서울특별시 미래한강본부', list: riverPage, empty: true, count: ({ events }) => events.length, read: async page => hangangRows(page, await read('hangang.json', {}), today()), save: found => write('hangang.json', found) },
     { id: 'heritage', name: '국가유산청 행사 목록', list: heritageList, empty: true, read: () => heritage(today()), save: rows => write('heritage.json', rows) },
     { id: 'royal', name: '궁능유적본부 관람시간', list: royalPage, async read(page) { const { text, failed } = await page(royalPage); if (failed) throw new Error(failed); return readRoyal(text); }, save: rows => write('royal.json', rows) });
 
@@ -114,7 +116,7 @@ export async function open(folder, options = {}) {
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
     const [halls, markets, festivals, shows, palaces, royal] = await Promise.all([...standards.map(([id]) => 'std-' + id), 'heritage', 'royal'].map(id => read(id + '.json', []))), refused = {}, drop = reason => { refused[reason] = (refused[reason] ?? 0) + 1; };
-    const extra = [...heritageOf(palaces, day, drop), ...showsOf('15013104', festivals, day, drop), ...showsOf('15013106', shows, day, drop)];
+    const river = await read('hangang.json', {}), parks = hangangOf(river, day, drop), extra = [...parks, ...heritageOf(palaces, day, drop), ...showsOf('15013104', festivals, day, drop), ...showsOf('15013106', shows, day, drop)];
     const { events: found, off: called, dropped } = gather(state, rows, day, { bookings, extra }), { events: followed, past } = follow(found, store.note('past') ?? {}, day), book = openBook(path('address-book.sqlite'));
     // 관광 자료의 자리를 먼저 찾아야 표준데이터의 같은 곳을 알아본다. 원본 좌표가 없는 시장은 그 뒤에 찾는다.
     const spots = located(store, withStandard(located(store, withRoyal(placesOf({ sight, nature, culture }), royal, day), book), [...hallsOf(halls, day), ...marketsOf(markets)]), book);
@@ -131,8 +133,10 @@ export async function open(folder, options = {}) {
       const now = store.get('SELECT s.status, s.listed, s.message, r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? ORDER BY s.run_id DESC LIMIT 1', id), good = store.get(`SELECT r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? AND s.status = 'succeeded' ORDER BY s.run_id DESC LIMIT 1`, id);
       return [id, { fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message ?? '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length }];
     }));
+    // 여러 공원에서 여는 행사도 글 하나로 센다. 계절 시설은 따로 받는 안내라 목록의 수에 넣지 않는다.
+    if (record.hangang) record.hangang.open = new Set(parks.filter(event => !event.off && event.address.includes('/eventMng/')).map(({ address }) => address)).size;
     const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
-    const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`);
+    const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`).concat((river.problems ?? []).map(line => '한강 행사 ' + line));
     const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped: { ...dropped, ...refused }, translated, sources: record, problems: [...failed, ...problems],
       districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
     files.set('/status.json', JSON.stringify(status));
