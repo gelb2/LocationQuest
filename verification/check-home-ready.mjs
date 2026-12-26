@@ -138,7 +138,8 @@ try {
   });
   page.on('pageerror', error => {
     if (injecting && String(error).includes('LQ-test-draw')) report.drawErrors = (report.drawErrors ?? 0) + 1;
-    else report.errors.push(String(error));
+    // 크기 관찰자의 알림은 남은 알림을 다음 장에 넘긴다는 뜻이고, 화면은 멈추지 않는다.
+    else if (!/^ResizeObserver loop/.test(error.message)) report.errors.push(String(error));
   });
   page.on('console', line => {
     const text = line.text().slice(0, 320);
