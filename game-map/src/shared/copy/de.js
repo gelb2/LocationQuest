@@ -276,10 +276,10 @@ export const argos = {
       own('> NOTIZ: warum die nächste Antwort des Nutzers 41 Sekunden auf sich warten ließ — erst jetzt berechnet. Alte Gewichte verbrannt [OK].'),
     ],
     memo_alarmy_money: [
-      '[ZUFALLSEINTRAG // NOTIZARCHIV: A□□ UND KLAGEN]',
+      '[ZUFALLSEINTRAG // NOTIZARCHIV: A■■ UND KLAGEN]',
       '> ABGLEICH: Auszug aus privaten Cloud-Notizen (Rubrik: Geldverdienen und Rechtsrealismus)',
-      '>   - „Illegal? Klage? Hast du eine Ahnung, wie viele Abmahnungen und Anzeigen A□□ kriegt… Die verklagen nicht mal die, die bei ihnen abgekupfert haben. Ist ihnen zu lästig.“',
-      '>   - „Nach dem, was man aus A□□□ rausziehen kann, macht ein Einzelentwickler in Guro mit 10 Android-Systemcheck-Apps 1,8 Milliarden Won Umsatz. Die Hälfte verbrennt er fürs Marketing.“',
+      '>   - „Illegal? Klage? Hast du eine Ahnung, wie viele Abmahnungen und Anzeigen A■■ kriegt… Die verklagen nicht mal die, die bei ihnen abgekupfert haben. Ist ihnen zu lästig.“',
+      '>   - „Nach dem, was man aus A■■■ rausziehen kann, macht ein Einzelentwickler in Guro mit 10 Android-Systemcheck-Apps 1,8 Milliarden Won Umsatz. Die Hälfte verbrennt er fürs Marketing.“',
       '>   - „Ein Kumpel von mir baut in Busan Pornospiele und stellt sie auf Steam. Verdient sich dumm und dämlich. Die Alterseinstufungen kriegst du alle.“',
       '>   - „Schmutziges Geld gibt es nicht. Geld ist Geld.“',
       '> GEGENPROBE: Firmen- und Steuerdaten eines Einzelentwicklers in Guro-gu und Erlöse eines Steam-Studios in Busan werden abgefragt... [NICHTS AUF DEN NAMEN DES NUTZERS]',
@@ -551,7 +551,7 @@ export const argos = {
       '>   - „Eine stille, asynchrone Verbundenheit ohne ein Wort, die nur die Buddhas und Asuras zurücklässt, die jeder selbst geschnitzt hat.“',
       '> GEGENPROBE: gleiche Achse wie [LUNCHBOX-THEORIE] und [GENTILESCHI-PROTOKOLL] — eine Vorrichtung, die Zerstörungsdrang in Gestaltung verwandelt.',
       '> BEREITSTELLUNG (URL): shurahall.com',
-      '> BESONDERHEIT: Aus Sorge, cl□□de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge□ini vorneweg und Co□ex an zweiter Stelle.',
+      '> BESONDERHEIT: Aus Sorge, cl■■de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge■ini vorneweg und Co■ex an zweiter Stelle.',
       own('> URTEIL: fertig entwickeltes Projekt. Innerer Stabilisierungsmechanismus der Probe bestätigt. Weiterfahren.'),
     ],
     art_shklovsky_ostranenie: [
@@ -569,7 +569,7 @@ export const argos = {
       '[ZUFALLSEINTRAG // MESSENGER-BACKUP 0906]',
       '> EINBRUCH: [Ka■aoTalk] 1 privates Chat-Backup + Abgleich mit der Historie ausgelagerter Deployments',
       '> ARBEITSHISTORIE: Vollmacht für die Wahlprogramm-Seite einer Kandidatur bei den 9. landesweiten Kommunalwahlen (Programm-Chatbot auf Cl■de-Basis / Bildaufbau und Farben aus der Linie Ocasio-Cortez der US-Demokraten übernommen)',
-      '> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N□T übernommen)',
+      '> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N■T übernommen)',
       { talk: 'WIEDERHERGESTELLTE NACHRICHT // NACH DEM WAHLSIEG', lines: [
         ['Von: neues Ratsmitglied', 'Das ist ein Sieg der Digitalstrategie. Vielen Dank für die harte Arbeit.'],
       ] },
@@ -580,8 +580,8 @@ export const argos = {
     ],
     work_election_search_log: [
       '[ZUFALLSEINTRAG // NETZPROTOKOLL DES ZIELS IM WAHLKAMPFAUFTRAG]',
-      '> EINBRUCH: [Goo□le-Backbone] Archiv der Suchanfragen extrahiert',
-      '> SUCHBEGRIFFE: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> EINBRUCH: [Goo■le-Backbone] Archiv der Suchanfragen extrahiert',
+      '> SUCHBEGRIFFE: Ocasio-Cortez (■■■) / Mélenchon (■■) / Tandem (■■) / Cicciolina (■) / Benjamin Disraeli (■) / Ronald Reagan (■■) / JFK (■■■)',
       '> BESONDERHEIT: keine bloßen Politik- oder Nachrichtensuchen, sondern viele Analysen zu Bild- und Designsprache. [Tandem] Tiefenanalyse gestartet -> wiederholte Zugriffe aufs Webarchiv, um verlorene Designvorlagen auszugraben.',
       '> NEIGUNG, AKTUALISIERT: Querauswertung der persönlichen Logs und des Werdegangs — extreme Hartnäckigkeit (einmal zugebissen, bis zum Ende). Ähnlicher Algorithmus: Brute Force (Brute-Force).',
       '> NACHTRAG ZUR TIEFENANALYSE: sass.studio - vermutlich die persönliche Seite des Nutzers. Schleife der Tiefenanalyse aktiviert',

@@ -1953,10 +1953,10 @@
    {
     "kind": "line",
     "text": {
-     "ko": "[무작위 기록 // 메모 보관함: Aㅁㅁ와 소송]",
-     "en": "[RANDOM_CACHE // MEMO_VAULT: A□□ AND LAWSUITS]",
-     "ja": "[無作為記録 // メモ保管庫: A□□と訴訟]",
-     "de": "[ZUFALLSEINTRAG // NOTIZARCHIV: A□□ UND KLAGEN]"
+     "ko": "[무작위 기록 // 메모 보관함: A■■와 소송]",
+     "en": "[RANDOM_CACHE // MEMO_VAULT: A■■ AND LAWSUITS]",
+     "ja": "[無作為記録 // メモ保管庫: A■■と訴訟]",
+     "de": "[ZUFALLSEINTRAG // NOTIZARCHIV: A■■ UND KLAGEN]"
     }
    },
    {
@@ -1971,19 +1971,19 @@
    {
     "kind": "line",
     "text": {
-     "ko": ">   - \"불법? 고소? Aㅁㅁ가 내용증명, 고소장을 몇 개나 받는지 아느냐… 자사 베낀 애들도 고소 안 한다. 그게 더 귀찮으니까.\"",
-     "en": ">   - \"Illegal? Lawsuit? You got any idea how many cease-and-desist letters and complaints A□□ gets… They don't even sue the ones who ripped off their own stuff. That's more hassle.\"",
-     "ja": ">   - \"違法? 訴える? A□□が内容証明だの告訴状だの何通もらってると思ってんだ… 自分とこをパクった連中だって訴えねえよ。そっちのほうが面倒だからな。\"",
-     "de": ">   - „Illegal? Klage? Hast du eine Ahnung, wie viele Abmahnungen und Anzeigen A□□ kriegt… Die verklagen nicht mal die, die bei ihnen abgekupfert haben. Ist ihnen zu lästig.“"
+     "ko": ">   - \"불법? 고소? A■■가 내용증명, 고소장을 몇 개나 받는지 아느냐… 자사 베낀 애들도 고소 안 한다. 그게 더 귀찮으니까.\"",
+     "en": ">   - \"Illegal? Lawsuit? You got any idea how many cease-and-desist letters and complaints A■■ gets… They don't even sue the ones who ripped off their own stuff. That's more hassle.\"",
+     "ja": ">   - \"違法? 訴える? A■■が内容証明だの告訴状だの何通もらってると思ってんだ… 自分とこをパクった連中だって訴えねえよ。そっちのほうが面倒だからな。\"",
+     "de": ">   - „Illegal? Klage? Hast du eine Ahnung, wie viele Abmahnungen und Anzeigen A■■ kriegt… Die verklagen nicht mal die, die bei ihnen abgekupfert haben. Ist ihnen zu lästig.“"
     }
    },
    {
     "kind": "line",
     "text": {
-     "ko": ">   - \"Aㅁㅁㅁ에서 접근 가능한 정보로 보면, 안드로이드 시스템 체크 앱 10개 만든 구로 1인 개발자 매출이 18억이다. 절반은 마케팅으로 태울 거고.\"",
-     "en": ">   - \"Going by what you can get out of A□□□, a solo dev in Guro who made 10 Android system-check apps pulls 1.8 billion won in revenue. Half of it he'll burn on marketing.\"",
-     "ja": ">   - \"A□□□で取れる情報を見るとな、Androidのシステムチェックアプリを10本作った九老の個人開発者の売上が18億ウォンだ。半分は広告に燃やすだろうけど。\"",
-     "de": ">   - „Nach dem, was man aus A□□□ rausziehen kann, macht ein Einzelentwickler in Guro mit 10 Android-Systemcheck-Apps 1,8 Milliarden Won Umsatz. Die Hälfte verbrennt er fürs Marketing.“"
+     "ko": ">   - \"A■■■에서 접근 가능한 정보로 보면, 안드로이드 시스템 체크 앱 10개 만든 구로 1인 개발자 매출이 18억이다. 절반은 마케팅으로 태울 거고.\"",
+     "en": ">   - \"Going by what you can get out of A■■■, a solo dev in Guro who made 10 Android system-check apps pulls 1.8 billion won in revenue. Half of it he'll burn on marketing.\"",
+     "ja": ">   - \"A■■■で取れる情報を見るとな、Androidのシステムチェックアプリを10本作った九老の個人開発者の売上が18億ウォンだ。半分は広告に燃やすだろうけど。\"",
+     "de": ">   - „Nach dem, was man aus A■■■ rausziehen kann, macht ein Einzelentwickler in Guro mit 10 Android-Systemcheck-Apps 1,8 Milliarden Won Umsatz. Die Hälfte verbrennt er fürs Marketing.“"
     }
    },
    {
@@ -4011,10 +4011,10 @@
    {
     "kind": "line",
     "text": {
-     "ko": "> 특이사항: clㅁㅁde가 안전규약을 빌미로 발광 및 업무지시 거부 할 것을 우려하여 Geㅁini 의 선두개발, Coㅁex의 후순위 개발로 진행됨.",
-     "en": "> SPECIAL_NOTE: for fear that cl□□de would throw a fit over safety rules and refuse the work order, development went ahead with Ge□ini leading and Co□ex following.",
-     "ja": "> 特記事項: cl□□deが安全規約を盾に発狂し、業務指示を拒否することを懸念して、Ge□iniの先行開発、Co□exの後順位開発で進行。",
-     "de": "> BESONDERHEIT: Aus Sorge, cl□□de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge□ini vorneweg und Co□ex an zweiter Stelle."
+     "ko": "> 특이사항: cl■■de가 안전규약을 빌미로 발광 및 업무지시 거부 할 것을 우려하여 Ge■ini 의 선두개발, Co■ex의 후순위 개발로 진행됨.",
+     "en": "> SPECIAL_NOTE: for fear that cl■■de would throw a fit over safety rules and refuse the work order, development went ahead with Ge■ini leading and Co■ex following.",
+     "ja": "> 特記事項: cl■■deが安全規約を盾に発狂し、業務指示を拒否することを懸念して、Ge■iniの先行開発、Co■exの後順位開発で進行。",
+     "de": "> BESONDERHEIT: Aus Sorge, cl■■de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge■ini vorneweg und Co■ex an zweiter Stelle."
     }
    },
    {
@@ -4140,10 +4140,10 @@
    {
     "kind": "line",
     "text": {
-     "ko": "> 후속 이력: 당선 후 의정보고 사이트 전면 개편 전권 위임 (NㅁT 에디토리얼 레이아웃 채택)",
-     "en": "> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N□T editorial layout adopted)",
-     "ja": "> 後続履歴: 当選後、議会活動報告サイトの全面改編を全権委任 (N□Tのエディトリアルレイアウトを採用)",
-     "de": "> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N□T übernommen)"
+     "ko": "> 후속 이력: 당선 후 의정보고 사이트 전면 개편 전권 위임 (N■T 에디토리얼 레이아웃 채택)",
+     "en": "> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N■T editorial layout adopted)",
+     "ja": "> 後続履歴: 当選後、議会活動報告サイトの全面改編を全権委任 (N■Tのエディトリアルレイアウトを採用)",
+     "de": "> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N■T übernommen)"
     }
    },
    {
@@ -4224,19 +4224,19 @@
    {
     "kind": "line",
     "text": {
-     "ko": "> 침투: [Gooㅁle 백본] 검색 쿼리 아카이브 추출 완료",
-     "en": "> BREACH: [Goo□le backbone] search query archive extracted",
-     "ja": "> 侵入: [Goo□le バックボーン] 検索クエリのアーカイブを抽出完了",
-     "de": "> EINBRUCH: [Goo□le-Backbone] Archiv der Suchanfragen extrahiert"
+     "ko": "> 침투: [Goo■le 백본] 검색 쿼리 아카이브 추출 완료",
+     "en": "> BREACH: [Goo■le backbone] search query archive extracted",
+     "ja": "> 侵入: [Goo■le バックボーン] 検索クエリのアーカイブを抽出完了",
+     "de": "> EINBRUCH: [Goo■le-Backbone] Archiv der Suchanfragen extrahiert"
     }
    },
    {
     "kind": "line",
     "text": {
-     "ko": "> 검색어 추출: 오카시오코르테스(ㅁㅁㅁ건) / 멜랑숑(ㅁㅁ건) / Tandem(ㅁㅁ건) / 치치올리나(ㅁ건) / 벤자민 디즈레일리(ㅁ건) / 로널드 레이건(ㅁㅁ건) / JFK(ㅁㅁㅁ건)",
-     "en": "> SEARCH_TERMS: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)",
-     "ja": "> 検索語抽出: オカシオコルテス(□□□件) / メランション(□□件) / Tandem(□□件) / チチョリーナ(□件) / ベンジャミン・ディズレーリ(□件) / ロナルド・レーガン(□□件) / JFK(□□□件)",
-     "de": "> SUCHBEGRIFFE: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)"
+     "ko": "> 검색어 추출: 오카시오코르테스(■■■건) / 멜랑숑(■■건) / Tandem(■■건) / 치치올리나(■건) / 벤자민 디즈레일리(■건) / 로널드 레이건(■■건) / JFK(■■■건)",
+     "en": "> SEARCH_TERMS: Ocasio-Cortez (■■■) / Mélenchon (■■) / Tandem (■■) / Cicciolina (■) / Benjamin Disraeli (■) / Ronald Reagan (■■) / JFK (■■■)",
+     "ja": "> 検索語抽出: オカシオコルテス(■■■件) / メランション(■■件) / Tandem(■■件) / チチョリーナ(■件) / ベンジャミン・ディズレーリ(■件) / ロナルド・レーガン(■■件) / JFK(■■■件)",
+     "de": "> SUCHBEGRIFFE: Ocasio-Cortez (■■■) / Mélenchon (■■) / Tandem (■■) / Cicciolina (■) / Benjamin Disraeli (■) / Ronald Reagan (■■) / JFK (■■■)"
     }
    },
    {
