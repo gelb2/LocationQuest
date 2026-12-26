@@ -107,7 +107,7 @@ const collections = {
   'battle/argos-plans': 'ids', 'battle/argos/saved': 'chapters', 'battle/argos/chapters': 'state.chapters', 'battle/argos/unread': 'state.unreadChapters', 'battle/argos/radio': 'state.heard',
   'battle/argos/journey': 'state.empty state.scanned state.visited here waterSeen',
   'battle/batch': 'set.ground shared', 'battle/bridge-route': 'inspected', 'battle/command/keys': 'captured', 'battle/command/choices': 'command',
-  'battle/contacts': 'edges', 'battle/decks': 'again shut.get(key)', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',
+  'battle/contacts': 'edges', 'battle/decks': 'again broken', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',
   'battle/driving': 'done', 'battle/escort-draw': 'center', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
   'battle/ground-grid': 'found', 'battle/halts': 'fallen.get(tile.id) again crossed', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
   'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',

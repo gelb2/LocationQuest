@@ -1196,6 +1196,13 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 - **차도에 선 교각:** 고가 교각을 옆, 기둥 하나, 중앙 분리대로 옮기고 자리가 없으면 뺀다([`dbfe0084a`](https://github.com/gelb2/LocationQuest/commit/dbfe0084a), [교각 자리](game-map/tools/geography/pier-spots.mjs)). 2026-12-24 차도에 선 고가 교각 470개 → 242개, 작전 길 위 25개 → 12개. 자리를 찾지 못한 교각 139개가 남았다.
 - **다시 확인:** `node --test game-map/src/battle-pillar-ram.test.js`.
 
+### 육교를 전차가 뚫고 지나가고 포탄도 통과한다
+
+- 거리 층의 육교는 [그림](game-map/src/world-real/footbridges.js)만 있었다. [전투의 다리 목록](game-map/src/battle/decks.js)에 없어 충돌과 피격 검사에서 빠졌다.
+- 상판 밑면과 전차가 밟은 높이를 비교한다. 틈이 8.9m 이상이어도 기둥과 계단은 따로 검사한다. 서울로 7017을 부술 때는 맞은 칸의 난간과 기둥, 이웃 칸과 밑길을 함께 본다.
+- 서울 `-2_-4`의 보행 고가 `1422982342`는 같은 조각을 세 번 지난다. 원본 번호와 구간 시작 거리를 함께 확인한다. 한 구간을 잘라도 같은 번호의 다른 구간은 남아야 한다.
+- `node --test game-map/src/battle-pillar-ram.test.js`로 밀기와 복구를 검사한다. `node verification/battle-decks/footbridges.mjs .local-data/footbridges.json`로 두 도시의 번호와 높이를 확인한다.
+
 ### 터널 입구가 솟은 땅에 막혀 있다
 
 - **증상:** 터널 앞에 흙벽이 서 있거나 길이 옆벽에 걸린다.

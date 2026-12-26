@@ -108,7 +108,7 @@ export async function scenes() {
     hash.update(JSON.stringify(calls));
     const seen = {}, states = tiles.map(({ decks = [] }) => decks.map(({ spans }) => spans.map(b => b.state[0]).join('')).join('/')).join(' ');
     for (const [call] of calls) seen[call] = (seen[call] ?? 0) + 1;
-    out.push(`${name} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 칸 ${states} 디딤 ${field.slabs.length} 부름 ${Object.entries(seen).map(([k, n]) => k + n).join(' ')}`);
+    out.push(`${name} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 칸 ${states} 디딤 ${field.slabs.length} 부름 ${Object.entries(seen).map(([k, n]) => k + n).join(' ')}`.trimEnd());
   };
   const settle = (name, n = 90) => { for (let i = 1; i <= n; i++) { field.tick++; field.clock += step; field.updateDecks(step); if (i % 10 === 0) mark(`${name} ${i}`); } };
   /** 전차를 기둥 서쪽에 대고 동쪽으로 민다. */
