@@ -77,6 +77,25 @@ test('구역을 옮기면 시간대가 그대로여도 배경음이 그 구역�
   assert.deepEqual(heard, ['gyeongan', 'namhansanseong']);
 });
 
+test('탐색에서 첫 화면으로 돌아오면 배경음이 멈추고 다시 내려가면 이어진다', async t => {
+  let stopped = 0;
+  const told = () => { for (const each of watchers) if (each.target === body) each.run(); };
+  const create = window.AudioContext.prototype.createBufferSource;
+  t.after(() => { window.AudioContext.prototype.createBufferSource = create; delete body.attributes['data-boot']; });
+  window.AudioContext.prototype.createBufferSource = () => ({ ...create(), loop: true, stop() { stopped++; } });
+  change(scene, 'data-region', 'gyeongan');
+  // 소리를 만들며 예약한 끝은 세지 않는다.
+  heard.length = stopped = 0;
+  body.setAttribute('data-boot', ''); told();
+  assert.ok(stopped > 0, '지도를 닫지 않아도 멈춘다');
+  change(scene, 'data-region', 'songjeong');
+  assert.deepEqual(heard, [], '첫 화면에서는 새로 켜지 않는다');
+  delete body.attributes['data-boot'];
+  told(); await settle();
+  assert.deepEqual(heard, ['songjeong']);
+  change(scene, 'data-region', 'namhansanseong');
+});
+
 test('지도는 구역을 정하거나 옮길 때마다 배경음이 보는 자리에 이름을 적는다', () => {
   const source = readFileSync(new URL('./explore/places/regions.js', import.meta.url), 'utf8');
   assert.match(source.match(/function show\(\) \{[\s\S]*?\n  \}/)[0], /host\.dataset\.region = region\.id/);

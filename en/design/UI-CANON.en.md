@@ -171,7 +171,7 @@ Review 360px and 390px widths, wide screens, landscape orientation, outdoor read
 
 ## Sound and vibration
 
-2026-12-05. Sound is on by default. Players walk around the neighborhood, so they should hear its ambience from the start. Browsers block audio before a tap, so initialize audio and load the sound code on the first tap. A single speaker button at the end of the top bar toggles sound, and the browser on that device saves the setting in `lq-sound`. The game map uses the same setting. On iPhone Safari, open the audio session in `ambient` mode so it respects the silent switch and lets music from other apps keep playing. Android follows the media volume, and web apps cannot read silent mode. Stop sound when the user leaves the screen. Buttons on admin screens are silent.
+2026-12-05. Sound is on by default. Players walk around the neighborhood, so they should hear its ambience from the start. Browsers block audio before a tap, so initialize audio and load the sound code on the first tap. A single speaker button at the end of the top bar toggles sound, and the browser on that device saves the setting in `lq-sound`. The game map uses the same setting. Returning from exploration to the home screen stops the ambience. On iPhone Safari, open the audio session in `ambient` mode so it respects the silent switch and lets music from other apps keep playing. Android follows the media volume, and web apps cannot read silent mode. Stop sound when the user leaves the screen. Buttons on admin screens are silent.
 
 Vibration follows only the reduced motion setting, regardless of the sound setting. When reduced motion is on, stop vibration and map ambience and play only one sound on the success screen. iPhone Safari does not support vibration.
 
