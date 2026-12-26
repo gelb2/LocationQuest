@@ -61,7 +61,6 @@ export const say = {
   indexTitle: { ko: '서울 25개 자치구, 지금 열리는 행사와 가 볼 곳', en: 'Seoul by district: what’s on now and places to visit', ja: 'ソウル25区の開催中のイベントと見どころ', de: 'Seoul nach Bezirken: aktuelle Veranstaltungen und Sehenswertes' },
   indexHead: { ko: '서울 25개 자치구', en: 'Seoul, district by district', ja: 'ソウルを区ごとに', de: 'Seoul, Bezirk für Bezirk' },
   title: { ko: '{NAME} 행사와 가 볼 곳', en: '{NAME}, Seoul: events and places to visit', ja: 'ソウル {NAME}のイベントと見どころ', de: '{NAME}, Seoul: Veranstaltungen und Sehenswertes' },
-  about: { ko: '{NAME}에서 지금 열리는 축제·전시·공연 {NOW}건, 곧 열리는 행사 {SOON}건, 가 볼 곳 {PLACES}곳. 기간, 장소, 요금, 가는 길.', en: '{NOW} festivals, exhibitions and shows on now in {NAME}, {SOON} coming up and {PLACES} places to visit, with dates, venues, prices and directions.', ja: '{NAME}で開催中の祭り・展示・公演{NOW}件、開催予定{SOON}件、見どころ{PLACES}か所。期間、会場、料金、行き方。', de: '{NOW} laufende Feste, Ausstellungen und Aufführungen in {NAME}, {SOON} weitere in Kürze und {PLACES} Orte, mit Terminen, Preisen und Anfahrt.' },
   indexAbout: { ko: '서울 25개 자치구에서 열리는 축제·전시·공연 {EVENTS}건과 가 볼 곳 {PLACES}곳을 모았습니다. 매일 새로 고칩니다.', en: '{EVENTS} festivals, exhibitions and shows and {PLACES} places across Seoul’s 25 districts, updated daily.', ja: 'ソウル25区の祭り・展示・公演{EVENTS}件と見どころ{PLACES}か所を区ごとに掲載。毎日更新。', de: '{EVENTS} Feste, Ausstellungen und Aufführungen und {PLACES} Orte in den 25 Bezirken Seouls, täglich aktualisiert.' },
   now: { ko: '지금 열림', en: 'On now', ja: '開催中', de: 'Läuft gerade' },
   soon: { ko: '곧 열림', en: 'Coming up', ja: '開催予定', de: 'Demnächst' },
@@ -96,3 +95,22 @@ export const say = {
   },
 };
 export const fill = (text, values) => text.replace(/\{([A-Z]+)\}/gu, (all, key) => values[key] ?? all);
+
+/** 구 화면의 소개 글. 화면의 첫 줄이고 검색 결과의 설명이다. 없는 것은 적지 않고 하나일 때의 꼴을 따로 쓴다. */
+export function aboutText(tongue, NAME, { now, soon, places }) {
+  const one = (count, single, many) => count === 1 ? single : `${count} ${many}`;
+  if (tongue === 'ko') {
+    const list = [now && `지금 열리는 축제·전시·공연 ${now}건`, soon && `곧 열리는 행사 ${soon}건`, places && `가 볼 곳 ${places}곳`].filter(Boolean);
+    return list.length ? `${NAME}${now || soon ? '에서' : '의'} ${list.join(', ')}. 기간, 장소, 요금, 가는 길.` : `${NAME}의 축제·전시·공연과 가 볼 곳. 기간, 장소, 요금, 가는 길.`;
+  }
+  if (tongue === 'ja') {
+    const list = [now && `開催中の祭り・展示・公演${now}件`, soon && `開催予定のイベント${soon}件`, places && `見どころ${places}か所`].filter(Boolean);
+    return list.length ? `ソウル ${NAME}の${list.join('、')}。期間、会場、料金、行き方。` : `ソウル ${NAME}の祭り・展示・公演と見どころ。期間、会場、料金、行き方。`;
+  }
+  const english = tongue === 'en', list = english
+    ? [now && one(now, '1 event on now', 'festivals, exhibitions and shows on now'), soon && (now ? `${soon} coming up` : one(soon, '1 event coming up', 'events coming up')), places && one(places, '1 place to visit', 'places to visit')]
+    : [now && one(now, '1 laufende Veranstaltung', 'laufende Feste, Ausstellungen und Aufführungen'), soon && (now ? `${soon} weitere in Kürze` : one(soon, '1 kommende Veranstaltung', 'kommende Veranstaltungen')), places && one(places, '1 Ort zum Besuchen', 'Orte zum Besuchen')];
+  const [first = english ? 'Festivals, exhibitions, shows and places to visit' : 'Feste, Ausstellungen, Aufführungen und Sehenswertes', ...rest] = list.filter(Boolean);
+  const all = [`${first} in ${NAME}`, ...rest], last = all.length > 1 ? `${english ? ' and ' : ' und '}${all.pop()}` : '';
+  return all.join(', ') + last + (english ? ', with dates, venues, prices and directions.' : ', mit Terminen, Preisen und Anfahrt.');
+}
