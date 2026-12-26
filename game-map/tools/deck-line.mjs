@@ -75,3 +75,27 @@ export function deckLine({ ring, holes = [] }, joined = () => false) {
   }
   return line;
 }
+
+/**
+ * 상판의 한쪽 끝에 이음 상판이 둘 이상 나란히 붙으면 가운데 선은 한 이음에만 닿는다. 다른 이음으로 가는 전차는 두 이음 사이의 빈 틈을 건넌다.
+ * 그런 끝에서는 이음마다 상판 안쪽 22m의 가운데 선에서 갈라져 들어가는 선을 만들고, 갈라지는 점을 가운데 선에 넣는다. `joins`는 이음의 가운데 선 [[x, z, y], …]이다.
+ */
+export function twinForks(lines, joins) {
+  const tips = joins.flatMap(line => [[line[0], line[1]], [line.at(-1), line.at(-2)]]), made = [];
+  for (const { deck, line } of lines) for (const end of [line[0], line.at(-1)]) {
+    const here = tips.filter(([tip]) => Math.abs(tip[2] - (end[2] ?? NaN)) < 1 && containsPoint(deck, tip) && Math.hypot(tip[0] - end[0], tip[1] - end[1]) < deck.widthM);
+    if (here.length < 2) continue;
+    for (const [tip, next] of here) {
+      const length = Math.hypot(tip[0] - next[0], tip[1] - next[1]), goal = [0, 1].map(k => tip[k] + (tip[k] - next[k]) / length * stride);
+      let best;
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1], line[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((goal[0] - a[0]) * dx + (goal[1] - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+        const at = [a[0] + dx * t, a[1] + dz * t, end[2]], gap = Math.hypot(at[0] - goal[0], at[1] - goal[1]);
+        if (!best || gap < best.gap) best = { at, gap, i, t };
+      }
+      if (best.t > 0 && best.t < 1) line.splice(best.i, 0, best.at);
+      made.push([best.t === 0 ? line[best.i - 1] : line[best.i], tip]);
+    }
+  }
+  return made;
+}

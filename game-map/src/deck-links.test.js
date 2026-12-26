@@ -7,7 +7,7 @@ import places from './battle/argos-places.json' with { type: 'json' };
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { epsg5186 } from './mapped/tile-index.js';
-import { deckLine } from '../tools/deck-line.mjs';
+import { deckLine, twinForks } from '../tools/deck-line.mjs';
 import { linkStrips } from '../tools/geography/deck-links.mjs';
 import { areaIndex } from './mapped/area-index.js';
 import { withBridges } from './mapped/bridge-grade.js';
@@ -77,12 +77,18 @@ test('양화대교가 선유도를 지나는 자리는 두 방향을 모두 잇�
     return [x - roads.grid[0], roads.grid[1] - y, place.tier === 'CORE' ? 0 : place.radiusM];
   });
   const from = roadOrigin(net, hongdae.slice(0, 2)), [path] = routeLegs(net, from, [sillim]).paths;
-  // 선유도 진입로 쪽의 높이 14.6m 자리다(도시 격자 좌표).
-  const away = path.reduce((least, [x, z], i) => {
-    const [ax, az] = i ? path[i - 1] : from, dx = x - ax, dz = z - az, t = Math.max(0, Math.min(1, ((-18844 - ax) * dx + (1889 - az) * dz) / (dx * dx + dz * dz || 1)));
-    return Math.min(least, Math.hypot(-18844 - ax - dx * t, 1889 - az - dz * t));
-  }, Infinity);
-  assert.ok(away > 12, `진입로 자리에서 ${away.toFixed(1)}m`);
+  // 두 다리가 만나는 자리(도시 격자 좌표) 둘레 80m에서 길 밑에는 1m마다 상판이 있다. 진입로의 높이는 14.6m, 두 이음 사이의 빈 틈 밑은 땅이다.
+  let walked = 0;
+  path.forEach((to, i) => {
+    const start = i ? path[i - 1] : from, length = Math.hypot(to[0] - start[0], to[1] - start[1]);
+    for (let d = 0; d < length; d++) {
+      const [x, z] = [0, 1].map(k => start[k] + (to[k] - start[k]) * d / length);
+      if (Math.hypot(x + 18856, z - 1880) > 80) continue;
+      walked++;
+      assert.ok(levels([west + x, north - z]).some(level => level > 22), `상판이 없는 자리 ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+  });
+  assert.ok(walked > 150 && walked < 180, `80m 둘레를 ${walked}m에 지난다`);
 });
 
 test('이음 상판이 닿는 비스듬한 상판 끝에서는 가운데 길이 모서리로 꺾이지 않는다', () => {
@@ -92,4 +98,14 @@ test('이음 상판이 닿는 비스듬한 상판 끝에서는 가운데 길이 
   assert.ok(Math.abs(joined[0][1] - 15) < 8, `이음이 닿는 끝 ${joined[0]}`);
   assert.ok(Math.abs(alone[0][1] - 15) > 10, `이음이 없는 끝은 전과 같다 ${alone[0]}`);
   assert.deepEqual(joined.at(-1), alone.at(-1));
+});
+
+test('상판 끝에 이음 둘이 나란히 붙으면 이음마다 상판 안쪽에서 갈라져 들어간다', () => {
+  const deck = { ring: [[0, 0], [100, 0], [100, 30], [0, 30], [0, 0]], holes: [], widthM: 30 }, line = [[0, 15, 9], [50, 15, 9], [100, 15, 9]];
+  const twin = [[[96, 7, 9], [130, 7, 9]], [[130, 23, 9], [96, 23, 9]]];
+  const forks = twinForks([{ deck, line }], twin);
+  assert.deepEqual(forks.map(([, tip]) => tip), [[96, 7, 9], [96, 23, 9]]);
+  for (const [root] of forks) assert.ok(line.includes(root) && Math.abs(root[0] - 74) < .01 && root[1] === 15);
+  assert.deepEqual(twinForks([{ deck, line: [[0, 15, 9], [100, 15, 9]] }], twin.slice(1)), []);
+  assert.deepEqual(twinForks([{ deck, line: [[0, 15, 9], [100, 15, 9]] }], twin.map(row => row.map(([x, z]) => [x, z, 14]))), []);
 });
