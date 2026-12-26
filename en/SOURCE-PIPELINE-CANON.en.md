@@ -272,6 +272,21 @@ This year's dates are never guessed from last year's.
 
 From Seoul's cultural reservations (OA-2269), only what a visitor can book alone is taken. The name must mention a guided tour, a docent, a tour, a viewing, a performance or traditional crafts; the audience must be open to all or include adults; and booking must be open or about to open. Group, toddler, children's, education and recruitment entries, kids' cafes, care centres, library programmes and entries for Korean nationals only are left out. The same tour at the same place, posted anew each month, is joined into one.
 
+### Sources covering several districts
+
+They are listed under `citywide` in the [settings](../src/features/manage-sources/districts/sources.json). [Tests](../src/features/manage-sources/districts/citywide.test.mjs)
+
+| Source | Events listed | What decides the district |
+| --- | --- | --- |
+| Visit Seoul | Festivals, exhibitions and shows chosen by the Seoul Tourism Organization | Address in the article |
+| National Museum of Korea | Current exhibitions | Yongsan-gu |
+| National Folk Museum of Korea | Special exhibitions | Jongno-gu |
+| National Museum of Modern and Contemporary Art | Current and upcoming exhibitions | Seoul branch is Jongno-gu, Deoksugung branch is Jung-gu. Gwacheon and Cheongju are left out. |
+| Ministry of Culture, local festivals | Current and upcoming festivals in Seoul | Host area |
+| Royal Palaces and Tombs Center | Events at palaces, Jongmyo and royal tombs | Name of the palace or tomb |
+
+Only the name, dates, times, venue, price and original address are listed. Descriptions and pictures are not copied. Hours that differ by weekday stay empty when the weekday cannot be read. When the English or Japanese edition of Visit Seoul has the same event number, its name and address are used, and German is translated from the English name. Sources give different districts for a large festival, so events with the same name and dates are one event even when the district differs.
+
 ### Events and places across Seoul
 
 Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received without an API key ([code](../src/features/manage-sources/districts/seoul-open.mjs)). When a table has fewer rows than the set minimum, the table received earlier is used.
@@ -292,7 +307,8 @@ Event names and venues are translated into English, Japanese and German, and the
 - A translated text is remembered by the hash of its original and never asked again.
 - A language's text is discarded when it has a number the original lacks, misses a number of three or more digits, keeps Korean letters, or is too long. After three discards the original stays.
 - When the limit is reached or the sign-in has expired, the original is shown and the text is translated the next day. [Test](../src/features/manage-sources/districts/daily.test.mjs)
-- Pages show the Korean original under a translated name and say at the bottom that names are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
+- An English or Japanese name set by the organiser is used as it is.
+- Pages show the Korean original under a foreign name and say at the bottom that names without an official translation are machine translated. Dates, prices and coordinates are not sent to the LLM; rules write them.
 
 ## LLM
 

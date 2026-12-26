@@ -11,7 +11,7 @@ export function DistrictStatus({ status }: { status: DistrictsStatus | undefined
       <p><a href="/ko/seoul">공개 화면 보기</a></p>
       {status.problems.length > 0 && <ul className="operator-list">{status.problems.map(problem => <li key={problem}><strong>{problem}</strong></li>)}</ul>}
       <ul className="operator-list">{status.rows.map(row => <li key={row.id}>
-        <a href={'/ko/seoul/' + row.id}>{row.name}</a>
+        <a href={'/ko/seoul' + (row.id && '/' + row.id)}>{row.name}</a>
         <div>{`싣는 행사 ${row.events}건`}</div>
         {row.sources.map(source => <div key={source.id}>{`${source.by} · 목록 ${source.listed}건 · 열리는 행사 ${source.open}건 · 마지막으로 받은 날 ${source.fresh ?? '없음'}`}{source.failed && <> · <strong>{source.failed}</strong></>}</div>)}
         {row.closed.map(line => <div key={line}>{`읽지 않음 · ${line}`}</div>)}

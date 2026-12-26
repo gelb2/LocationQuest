@@ -87,7 +87,7 @@ export const say = {
   received: { ko: '행사 자료를 마지막으로 받은 날', en: 'Event data last received', ja: 'イベント情報の最終取得日', de: 'Veranstaltungsdaten zuletzt abgerufen' },
   stale: { ko: '새 자료를 받지 못하고 있습니다. 가기 전에 주최 쪽 안내를 확인하세요.', en: 'New data has not arrived for several days. Check the organiser’s page before you go.', ja: '新しい情報を取得できていません。お出かけ前に主催者の案内をご確認ください。', de: 'Seit mehreren Tagen kamen keine neuen Daten. Bitte vor dem Besuch die Seite des Veranstalters prüfen.' },
   korea: { ko: '시각은 한국 시각입니다.', en: 'Times are Korea Standard Time (UTC+9).', ja: '時刻は韓国時間です。', de: 'Zeiten in koreanischer Zeit (UTC+9).' },
-  names: { ko: '', en: 'Event and venue names were translated by machine; the Korean original is shown below each name.', ja: 'イベント名と会場名は機械翻訳です。韓国語の原題を併記しています。', de: 'Namen von Veranstaltungen und Orten sind maschinell übersetzt; der koreanische Originaltitel steht darunter.' },
+  names: { ko: '', en: 'Names without an official translation were translated by machine; the Korean original is shown below each name.', ja: '公式の訳がない名称は機械翻訳です。韓国語の原題を併記しています。', de: 'Namen ohne offizielle Übersetzung sind maschinell übersetzt; der koreanische Originaltitel steht darunter.' },
   from: { ko: '자료', en: 'Sources', ja: '出典', de: 'Quellen' },
   seoulEvents: { ko: '서울특별시 문화행사 정보(공공누리 제1유형)', en: 'Seoul Metropolitan Government, cultural events (KOGL Type 1)', ja: 'ソウル特別市 文化行事情報（公共ヌリ第1類型）', de: 'Stadt Seoul, Kulturveranstaltungen (KOGL Typ 1)' },
   seoulBookings: { ko: '서울특별시 공공서비스예약', en: 'Seoul Public Service Reservation', ja: 'ソウル特別市 公共サービス予約', de: 'Öffentliche Reservierungen der Stadt Seoul' },

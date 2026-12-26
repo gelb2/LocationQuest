@@ -19,10 +19,11 @@ const koreanDay = now => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seou
 /** 안내 글 가운데 옮길 것. 주소와 글자가 없는 칸은 빼고, 화면에 싣지 않을 긴 글도 뺀다. */
 export const placeTexts = places => places.flatMap(place => [place.hours.en, place.closed.en, place.way.en]).filter(text => text && text.length < 400 && /[A-Za-z]{3}/u.test(text));
 
-/** 하루치 번역. 행사가 먼저고 한도가 남으면 안내 글을 옮긴다. 한도에 닿거나 부르지 못하면 기억에 넣지 않아, 화면은 원문을 보이고 다음 날 다시 옮긴다. */
+/** 하루치 번역. 공식 영어·일본어 이름이 있는 행사는 독일어만 옮긴다. 행사가 먼저고 한도가 남으면 안내 글을 옮긴다. 한도에 닿거나 부르지 못하면 기억에 넣지 않아, 화면은 원문을 보이고 다음 날 다시 옮긴다. */
 export async function translateDay({ events, places, memory, most = mostTexts, tell, askApp }) {
   const total = { calls: 0, texts: 0, input: 0, output: 0, asked: 0, failed: 0, left: 0, bad: {} };
-  for (const [texts, wanted] of [[events.flatMap(event => [event.title, event.place]).filter(Boolean), eventTongues], [placeTexts(places), placeTongues]]) {
+  const official = events.filter(event => event.names?.en), named = event => event.names?.en && event.names.ja;
+  for (const [texts, wanted] of [[events.flatMap(event => [!named(event) && event.title, event.place]).filter(Boolean), eventTongues], [[...official.map(event => event.names.en), ...placeTexts(places)], placeTongues]]) {
     const done = await translate(texts, wanted, memory, { most: most - total.asked, tell, askApp });
     for (const key of ['calls', 'texts', 'input', 'output', 'asked', 'failed', 'left']) total[key] += done[key] ?? 0;
     for (const [why, count] of Object.entries(done.bad)) total.bad[why] = (total.bad[why] ?? 0) + count;
@@ -52,7 +53,7 @@ async function daily(folder, options) {
   problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
   const sources = Object.fromEntries(Object.entries(state.sources).map(([id, { fresh, checked, failed, listed, rows: kept = {} }]) => [id, { fresh, checked, failed, listed, open: Object.values(kept).filter(row => row.start && row.end >= day).length }]));
   const status = { ran: new Date().toISOString(), received, asked, events: events.length, moved: events.filter(event => event.before).length, off: off.length, places: places.length, dropped, translated, sources, problems,
-    districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])) };
+    districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
   files.set('/status.json', JSON.stringify(status));
   if (!options.dry) {
     await upload(files, path('out'), options.local ? { where: ['--local', '--persist-to', options.local] } : {});
