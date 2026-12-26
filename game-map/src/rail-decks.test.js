@@ -11,7 +11,7 @@ import { sleepers } from './mapped/rail-lines.js';
 import { roadIsFootpath } from './mapped/road-roles.js';
 import { railDeckAt, sections } from './mapped/viaducts.js';
 import { drain } from './world-real/steps.js';
-import { railBedSteps, railPlan, railSteps } from './world-real/street-rails.js';
+import { mastFeet, railBedSteps, railPlan, railSteps } from './world-real/street-rails.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 import { viaductSteps } from './world-real/viaducts.js';
 
@@ -167,4 +167,32 @@ test('조각 가장자리의 상판은 이웃 조각과 높이가 같다', () =>
     }
   }
   assert.ok(met > 40, `${met}`);
+});
+
+test('고가 위의 전주는 상판에 서거나 상판 끝에서 받침대로 이어진다', () => {
+  let feet = 0, held = 0;
+  for (const tile of ['-21_7', '-20_6', '-6_1', '-5_2']) {
+    const data = sceneOf(tile), { rails, raised } = railPlan(data, tileGrounds(data).terrainAt);
+    for (const [at, tie] of sleepers(rails).entries()) {
+      if (at % 60 || !tie.electric || tie.under || raised(tie.x, tie.z) === undefined) continue;
+      const made = mastFeet(tie, [-tie.dir[1], tie.dir[0]], rails, raised), out = made.feet.filter(foot => raised(...foot) === undefined);
+      feet += 2; held += out.length;
+      assert.equal(out.length, made.arms.length, `${tile} ${tie.x} ${tie.z}`);
+      for (const [from, to] of made.arms) assert.ok(Math.hypot(from[0] - to[0], from[1] - to[1]) < 2.3, `${tile} ${tie.x} ${tie.z}`);
+    }
+  }
+  assert.ok(feet > 200 && held < feet / 5, `${feet} ${held}`);
+});
+
+test('고가 밑의 물과 땅에는 상판 위 선로의 자갈을 깔지 않는다', () => {
+  for (const tile of ['-21_7', '-5_2']) {
+    const data = sceneOf(tile), { terrainAt } = tileGrounds(data), plan = railPlan(data, terrainAt), group = new Group();
+    assert.ok(plan.rails.pieces.every(piece => !piece.under && plan.raised(piece.x, piece.z) !== undefined), tile);
+    drain(railBedSteps(group, data, { ground: terrainAt, detail: { map: {}, normalMap: {} }, plan }));
+    const position = group.getObjectByName('Rail bed').geometry.getAttribute('position');
+    for (let at = 0; at < position.count; at++) {
+      const [x, y, z] = [position.getX(at), position.getY(at), position.getZ(at)], deck = plan.raised(x, z);
+      assert.ok(deck === undefined ? y - terrainAt(x, z) > 3 : Math.abs(y - deck) < 1, `${tile} ${x} ${y} ${z}`);
+    }
+  }
 });
