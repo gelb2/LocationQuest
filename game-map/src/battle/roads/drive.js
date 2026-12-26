@@ -8,7 +8,7 @@ import { late } from '../../../../game-mode/src/late.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { createApproach } from '../approach.js';
 import { createDetour } from '../detour.js';
-import { ahead, alley, beyond, overlapped, passing, sameEnd, touching, walled } from './blocked.js';
+import { ahead, alley, beyond, overlapped, passing, sameEnd, touching, walled, yields } from './blocked.js';
 import { fly } from './fly.js';
 import { front, ground, levelAt, wrap } from './level.js';
 import { seat } from './seat.js';
@@ -69,7 +69,7 @@ export function enemyDriving(route) {
     const p = e.root.position, tank = tankRoot.position;
     seat(e, dt);
     if (e.stationary || e.fall) { go(e, 0, 0); return 0; }
-    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock, aside: [], turn: 0, join: 0, askAt: -9, parked: false, through: undefined, near: false, closeAt: -9, spare: [], firing: false, trailing: undefined };
+    const nav = e.nav ??= { path: null, i: 0, at: -99, goal: [0, 0], wait: 0, pass: 0, from: [p.x, p.z], mark: field.clock, aside: [], turn: 0, join: 0, askAt: -9, parked: false, through: undefined, near: false, closeAt: -9, spare: [], firing: false, trailing: undefined, gave: 0 };
     // 멈춰 쏠 거리는 노리는 차까지로, 길과 추격은 우리 전차까지로 잰다.
     const prey = foeOf(e)?.root.position ?? tank, away = Math.hypot(prey.x - p.x, prey.z - p.z), hold = away <= (fast > 1 ? Math.min(45, e.standoff ?? 60) : e.standoff ?? 60) && seesFoe(e);
     const stop = () => { go(e, 0, 0); nav.mark = field.clock; nav.from[0] = p.x; nav.from[1] = p.z; return 0; };
@@ -166,6 +166,8 @@ export function enemyDriving(route) {
       return stop();
     };
     if (front) return queued();
+    // 옆길에서 온 적과 한 길로 합쳐지면 먼저 닿는 적을 6초까지 보낸다. 함께 들어가 붙어 서면 여럿이 우회로를 잡아 서로의 길을 막는다.
+    if (!yields(e)) nav.gave = 0; else if (nav.gave < 6) { nav.gave += dt; return stop(); }
     e.root.rotation.y += THREE.MathUtils.clamp(err, -rate, rate);
     const speed = own * fast * Math.max(.12, Math.cos(Math.min(1.45, Math.abs(err)))), step = speed * dt, nx = p.x + Math.sin(e.root.rotation.y) * step, nz = p.z + Math.cos(e.root.rotation.y) * step;
     if (front = touching(e, nx, nz)) return queued();
