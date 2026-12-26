@@ -386,13 +386,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   step(0);
 
-  // 로딩 화면에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU 에 올려 둔다.
-  const samples = new THREE.Group(), facade = world.mats.facades[0];
+  // 로딩 화면에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU 에 올려 둔다. 벽 칸은 팔레트 재질과 마감 배열 재질로 번갈아 그린다.
+  const samples = new THREE.Group(), { facades } = world.mats;
   scene.draw(samples);
   lifetime.defer(() => samples.removeFromParent());
   function rehearse() {
     const front = new THREE.Vector3(), at = camera.getWorldDirection(front).multiplyScalar(40).add(camera.position);
-    for (const geometry of spare()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facade : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
+    for (const [i, geometry] of spare().entries()) { geometry.setDrawRange(0, 3); geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 1); const mesh = new THREE.Mesh(geometry, geometry.userData.kind === 'wall' ? facades.at(i % 2 ? -1 : 0) : geometry.userData.kind === 'painted' ? field.trims() : world.mats.bridge); mesh.position.copy(at); mesh.castShadow = true; samples.add(mesh); }
     if (world.partsWall) {
       const geometry = new THREE.BufferGeometry();
       for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['slot', 4]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));

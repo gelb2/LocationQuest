@@ -9,11 +9,11 @@ import { battleWork, fieldNames, fields } from './work.js';
 // 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트, 색은 반정밀도 실수 넷이다.
 // 색의 성분 수가 원래 물건과 다르면 같은 재질에 셰이더가 한 벌 더 생겨 무너지는 순간에 만들어진다.
 const shapes = {
-  wall: { position: 3, normal: 4, uv: 2, rim: 3 },
+  wall: { position: 3, normal: 4, uv: 2, rim: 3, skin: 4, tint: 4, trim: 4 },
   painted: { position: 3, normal: 4, uv: 2, color: 4 },
   plain: { position: 3, normal: 4, uv: 2 },
 };
-const typed = name => name === 'normal' ? Int8Array : Float32Array;
+const typed = name => name === 'normal' ? Int8Array : name === 'skin' || name === 'tint' || name === 'trim' ? Uint8Array : Float32Array;
 
 /** 삼각형 목록의 속성마다 성분 수. 전용 모형의 속성(finish, skin 따위)은 그 모형의 것을 그대로 잇는다. */
 const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
@@ -538,10 +538,10 @@ function room(kind, left) {
   return other.bin.room;
 }
 
-/** 긴 난간·외벽은 고정 버퍼 한 칸보다 커도 삼각형 경계에서 이어 그린다. */
-export function eachPiece(part, material, at, draw) {
+/** 긴 난간·외벽은 고정 버퍼 한 칸보다 커도 삼각형 경계에서 이어 그린다. 잔해 벽은 마감 값을 실어도 `wall` 칸에 담는다. */
+export function eachPiece(part, material, at, draw, kind = partKind(part)) {
   if (!part.count) return;
-  const kind = partKind(part), base = part.first ?? 0;
+  const base = part.first ?? 0;
   for (let start = 0; start < part.count;) {
     const size = room(kind, part.count - start);
     if (!start && size === part.count) { draw(piece(part, material, at, true, kind)); return; }

@@ -148,6 +148,7 @@ The map renders one of four seasons: spring, summer, autumn, or winter. The URL 
 - **Tree colors.** Each species has two colors per season. Each tree's position determines where its color falls between the two. Cherry trees have pink blossoms in spring. In autumn, maples turn red, ginkgos yellow, oaks brown, and black locusts yellow-green. Pines stay dark green year-round. The colors are chosen for rendering.
 - **Winter.** Broadleaf trees use frosted twig textures in the same positions as their leaves, and distant tree images are recaptured with those twigs. Snow accumulates on pine needles, branches, crown tops, the ground, and the tops of flat and tiled roofs according to how upward-facing each surface is. Cleared roads retain almost no snow, while sidewalks retain a little.
 - **Grass.** Blend in bright new growth in spring, dry grass in autumn, and dormant yellow tones in winter.
+- **Falling snow and petals.** One set, shared by every group of trees, follows the eye. When the tile it is attached to leaves, it is detached, and a remaining tile takes it in the next frame. [Test](../../game-map/src/tree-resources.test.js)
 - **Season changes.** Recapture distant tree images only when switching into or out of winter. Redraw the shadow map once per change.
 
 ## Render Object and Scene Responsibilities

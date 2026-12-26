@@ -1,8 +1,8 @@
 import { applyNamsanHeights } from './namsan-heights.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { drain } from './steps.js';
-import { buildingStyle, districtPalette, hashId } from '../mapped/spatial.js';
-import { paletteOf, skinOf } from './factory/exterior.js';
+import { districtPalette, hashId } from '../mapped/spatial.js';
+import { paletteOf, wallOf } from './factory/exterior.js';
 import { kindById } from './factory/window-geometry.js';
 import { drawRoof, riseOf } from './factory/roof-shapes.js';
 import { finishes } from './factory/exterior.js';
@@ -101,7 +101,7 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
     ownership.id = item.id;
     if (replaced?.has(item.id)) continue;
     // 설정이 있는 건물은 마감 배열 재질(12번부터), 없으면 지금 팔레트 12종이다.
-    const skin = facades.length > districtPalette.length ? skinOf(item) : undefined, palette = skin ? paletteOf(item) : districtPalette[buildingStyle(item)], style = skin ? districtPalette.length + skin.window : buildingStyle(item);
+    const { skin, style } = wallOf(item, facades), palette = skin ? paletteOf(item) : districtPalette[style];
     const home = lowHome(item), tone = hashId('roof' + item.id);
     // Match the model top to A16. Keep the roof type of each corrected footprint.
     const ridge = roofTile && (!item.vworldTop || item.roof === 'pitched') && gable(item);

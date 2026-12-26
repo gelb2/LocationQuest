@@ -31,8 +31,8 @@ const stubs = {
   './work.js': 'export const battleWork = () => globalThis.work;',
   // 보통 건물을 새로 짓는 자리. 지은 건물의 번호를 남긴다.
   '../world-real/buildings.js': 'export function assembleBuildings(group, list) { for (const item of list) globalThis.walls.push(item.id); } export function assembleFoundations() {}',
-  '../world-real/building-details.js': 'export function assembleBuildingDetails() {} export const rooftopLists = () => null;',
-  '../world-real/factory/pilotis.js': 'export const pilotisItems = list => list; export function* pilotisSteps() {}',
+  '../world-real/building-details.js': 'export function assembleBuildingDetails() {} export const rooftopLists = () => null; export function veilSkyline() {}',
+  '../world-real/factory/pilotis.js': 'export const pilotisItems = list => list, isPilotis = () => false; export function* pilotisSteps() {}',
 };
 const fixture = registerHooks({
   resolve(id, context, next) {
