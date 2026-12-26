@@ -159,8 +159,8 @@
   "shade": {"W": 3.94, "wz": -1.7, "wr": 5.05},
   "ground": -2.3672,
   "marks": [
-    {"is": "emblem", "zone": "body", "view": "right", "at": [0.85, -0.04, 5.22], "size": 0.38},
-    {"is": "emblem", "zone": "body", "view": "left", "at": [-0.85, -0.04, 5.22], "size": 0.38},
+    {"is": "emblem", "zone": "body", "view": "right", "at": [0.85, -0.04, 6.0], "size": 0.38},
+    {"is": "emblem", "zone": "body", "view": "left", "at": [-0.85, -0.04, 6.0], "size": 0.38},
     {"is": "emblem", "zone": "body", "view": "top", "at": [4.8, -0.04, -2.2], "size": 0.73},
     {"is": "emblem", "zone": "body", "view": "top", "at": [-4.8, -0.04, -2.2], "size": 0.73}
   ],
