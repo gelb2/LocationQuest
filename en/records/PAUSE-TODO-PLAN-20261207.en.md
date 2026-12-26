@@ -85,6 +85,7 @@ These statements in the status report (on sass.studio, managed in the PriceRepor
 
 - Research target Sansa (sansatemple.com): Donations use Kakao Pay. Review the UI design when instructed. [Research Target Record](RESEARCH-TARGET-SANSA-20261211.en.md)
 - Research target, a helicopter the player flies (Reddit feedback, 2026-12-26): Review Desert Strike and Cleared Hot when instructed. [Research Target Record](RESEARCH-TARGET-HELICOPTER-20261226.en.md)
+- Alleys running through houses (2026-12-26): move lines to the 1:5,000 road surface and centrelines and remove the fixed-width band. Map data is unchanged so far. [Source data and fix plan](RESEARCH-TARGET-ALLEY-WIDTH-20261226.en.md)
 
 ### G. Remove photo records and photo verification
 

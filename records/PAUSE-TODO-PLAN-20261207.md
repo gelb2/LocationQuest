@@ -83,6 +83,7 @@
 
 - 리서치 대상 산사(sansatemple.com): 후원은 카카오페이, UI 디자인은 지시가 오면 본다. [리서치 대상 기록](RESEARCH-TARGET-SANSA-20261211.md)
 - 리서치 대상 직접 모는 헬기(2026-12-26 레딧 피드백): Desert Strike와 Cleared Hot을 지시가 오면 본다. [리서치 대상 기록](RESEARCH-TARGET-HELICOPTER-20261226.md)
+- 이면도로가 집을 지나가는 결함(2026-12-26): 수치지형도 1:5,000 도로면·중심선으로 선을 옮기고 고정 폭 띠를 걷는다. 지도 자료는 아직 바꾸지 않았다. [원인 자료와 고칠 계획](RESEARCH-TARGET-ALLEY-WIDTH-20261226.md)
 
 ### G. 사진 기록·사진 검증 걷어 내기
 
