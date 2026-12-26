@@ -274,16 +274,20 @@ for (const [id, name] of buildings) test(`${name}: 맞으면 자기 모형의 �
   assert.ok(tile.houses.every(b => b.state === 'intact' && b.hp === b.maxHp));
 });
 
-test('설정이 전용 모형을 이름한 성당은 옛 코드 모형을 함께 세우지 않는다', () => {
-  const tileData = readTile('-12_-1'), named = name => seoulPlans(tileData, groundSampler(tileData.elevation)).filter(plan => plan.name === name);
-  const own = tileData.structures.buildings.find(item => item.sourceId === 'gis_buildings/11140000094060'), before = standsIn(named('명동대성당'), tileData.structures.buildings);
-  assert.ok(before.includes(own.id));
-  own.settings = { ...own.settings, model: { id: 'parts:0123456789ab' } };
-  const plans = named('명동대성당'), group = new THREE.Group();
-  assert.equal(plans.length, 1, '촬영 지점의 자리는 남는다');
-  assert.deepEqual(standsIn(plans, tileData.structures.buildings), []);
-  assembleSeoul(group, plans, () => 0, { solid: new THREE.MeshStandardMaterial(), sheet: { quads: () => new THREE.PlaneGeometry() }, unlit: new THREE.MeshBasicMaterial() });
-  assert.equal(group.children.length, 0);
+test('성당은 전용 모형이 이어지면 그것만 서고, 이어지지 않았거나 못 받았으면 옛 모형이 선다', () => {
+  const tileData = readTile('-12_-1'), { buildings } = tileData.structures, own = buildings.find(item => item.sourceId === 'gis_buildings/11140000094060'), without = { ...own.settings, model: undefined };
+  const stood = () => {
+    const plans = seoulPlans(tileData, groundSampler(tileData.elevation)).filter(plan => plan.name === '명동대성당'), group = new THREE.Group();
+    assert.equal(plans.length, 1, '촬영 지점의 자리는 남는다');
+    assembleSeoul(group, plans, () => 0, { solid: new THREE.MeshStandardMaterial(), sheet: { quads: () => new THREE.PlaneGeometry() }, unlit: new THREE.MeshBasicMaterial() });
+    return [group.children.length, standsIn(plans, buildings).includes(own.id)];
+  };
+  own.settings = without;
+  assert.deepEqual(stood(), [1, true]);
+  own.settings = { ...without, model: { id: 'parts:0123456789ab' } };
+  assert.deepEqual(stood(), [0, false]);
+  own.modelMissing = true;
+  assert.deepEqual(stood(), [1, true]);
 });
 
 test('명소 모형의 도형이 아직 서지 않았으면 기다리고, 세운 뒤에 무너진다', () => {

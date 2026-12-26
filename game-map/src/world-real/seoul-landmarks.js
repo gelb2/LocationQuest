@@ -122,8 +122,8 @@ export function seoulPlans(data, ground) {
       const own = data.structures.buildings.filter(item => item.ring).map(item => [Math.hypot(item.point[0] - x, item.point[1] - z), item]).sort((a, b) => a[0] - b[0])[0]?.[1];
       if (own) {
         const frame = frameOf(own.ring), [ux, uz] = frame.u, end = side => ground(frame.x + ux * frame.long * side, frame.z + uz * frame.long * side);
-        // 설정이 전용 모형을 이름한 건물은 그 모형이 선다. 여기서는 촬영 지점의 자리만 준다.
-        Object.assign(plan, { modelled: !!partsHash(own.settings), point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
+        // 설정이 전용 모형을 이름한 건물은 그 모형이 선다. 여기서는 촬영 지점의 자리만 준다. 그 모형을 못 받았으면 여기 모형이 선다.
+        Object.assign(plan, { modelled: !!partsHash(own.settings) && !own.modelMissing, point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
       }
     }
     if (summitKinds.includes(kind)) return summitPlan(plan, data, ground, cable.map(([lon, lat]) => local(lon, lat)));
