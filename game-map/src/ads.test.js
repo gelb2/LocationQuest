@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { fitOf, nearestFormat, pictureOf, pictureUniforms, sheetFiles, trim } from './ads/art.js';
+import { fitOf, nearestFormat, pictureOf, pictureUniforms, sheetFiles } from './ads/art.js';
 import { boardField, falling, gone, reachOf, standing } from './ads/boards.js';
 import { adTurns, advertisers, airshipPanel, apart, bannerPanel } from './ads/catalog.js';
 import { skyAdsEnabled } from './ads/enabled.js';
@@ -33,7 +33,7 @@ test('하늘 광고는 서울에서 ads=1이거나 도시 설정이 켜졌을 �
 });
 
 test('광고 그림: 광고주 넷의 규격 일곱 장이 층 하나씩에 겹치지 않게 앉고, 기기 등급마다 파일이 하나다', () => {
-  assert.deepEqual(advertisers.map(({ id }) => id), ['sass-studio', 'dusk-sortie', 'shura-hall', 'argos']);
+  assert.deepEqual(advertisers.map(({ id }) => id), ['sass', 'dusk', 'shura', 'argos']);
   assert.deepEqual([airshipPanel, bannerPanel], [[39, 15], [39.6, 13.2]]);
   assert.deepEqual(Object.keys(cells).sort(), formatNames.toSorted());
   assert.equal(formatNames.length, 7);
@@ -273,10 +273,10 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   assert.equal(sky.flying, null);
   sky.dispose();
   assert.equal(scene.children.length, 0);
-  // 비행선 판(2.6:1)에는 3:1 그림의 글자 없는 가장자리를 잘라 넣고 남는 위아래는 가장자리 색이 채운다.
+  // 비행선 판(2.6:1)에는 3:1 그림을 자르지 않고 넣고 남는 위아래는 가장자리 색이 채운다.
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   airshipSkin(null).paint.onBeforeCompile(shader);
-  assert.ok(Math.abs(shader.uniforms.adFit.value.x - (1 - trim)) < 1e-9 && shader.uniforms.adFit.value.y < 1.02);
+  assert.ok(shader.uniforms.adFit.value.x === 1 && Math.abs(shader.uniforms.adFit.value.y - formats.banner / 2.6) < 1e-9);
   assert.match(shader.vertexShader, /vArt = \(uv - \.5\) \* adFit/u);
   for (const line of [/adPicture\(vArt, adNumber\)/u, /totalEmissiveRadiance \*= adArt/u]) assert.match(shader.fragmentShader, line);
 });
@@ -446,12 +446,10 @@ test('지상 광고판 그리기: 종류마다 몸체 묶음 하나, 가장 붐�
   const nearest = aspect => formatNames[nearestFormat(aspect)];
   for (const name of formatNames) assert.equal(nearest(formats[name]), name);
   assert.deepEqual([nearest(.6), nearest(2.6), nearest(77 / 21), nearest(.4)], ['shelter', 'banner', 'side', 'column']);
-  // 비율이 같으면 그대로다. 조금 다르면 글자가 없는 가장자리만 잘라 판을 채우고, 많이 다르면 비율을 지킨 채 남는 곳을 가장자리 색이 채운다.
-  assert.deepEqual(fitOf(2, 2), [1, 1]);
-  const [cutX, cutY] = fitOf(2.2, 2), [farX, farY] = fitOf(4, 2), [tallX, tallY] = fitOf(1, 2);
-  assert.ok(cutX === 1 && Math.abs(cutY - 2 / 2.2) < 1e-9);
-  assert.ok(Math.abs(farX / farY - 2) < 1e-9 && Math.abs(farY - (1 - trim)) < 1e-9);
-  assert.ok(Math.abs(tallY / tallX - 2) < 1e-9 && Math.abs(tallX - (1 - trim)) < 1e-9);
+  // 세로로 긴 판에는 세로 규격만 건다.
+  for (let aspect = .1; aspect < 1; aspect += .01) assert.ok(formats[nearest(aspect)] < 1, String(aspect));
+  // 그림은 자르지 않는다. 비율이 다르면 다 보이게 넣고 남는 곳을 가장자리 색이 채운다.
+  assert.deepEqual([fitOf(2, 2), fitOf(4, 2), fitOf(1, 2), fitOf(2.5, 2)], [[1, 1], [2, 1], [1, 2], [1.25, 1]]);
   for (const kind of Object.keys(canonical)) assert.ok(lampOf(kind) >= 0 && lampOf(kind) < 4);
 });
 

@@ -4,7 +4,7 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05](PRD.en.md#first-trial-scope) · [Aerial ad research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md) · [Ground billboard record](records/BILLBOARD-ADS-GROUND-20261213.en.md)
 
-Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Hall, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
+Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Shrine, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
 
 ## Aerial Ad Carriers
 
@@ -272,8 +272,8 @@ User instruction (2026-12-27): “Work out what each placement is, whether an LE
 
 - **Layers and cells.** Each advertiser is one layer of the texture array. A layer is divided into seven cells, one per format. Shelter images are read from the closest distance and get the largest cell. The shader reads only inside a cell, so neighboring images do not bleed in.
 - **Sharing.** Ground billboards, cloths, trucks, buses, the airship, and towed banners share one array. Changing an ad changes only its image number and creates no texture.
-- **Fitting a panel.** Each panel uses the format closest to its aspect ratio. When the ratios differ, up to 12% is trimmed along one direction to fill the panel, and any space left takes the color of the image's edge. Images keep text out of the outer 6%, so trimming 6% from each side leaves the text intact. The layout never places two copies of an image side by side.
-- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNG files from each advertiser's folder, checks their ratios and transparency, and bakes one single-layer WebP per device class. A device downloads only the four files for its class.
+- **Fitting a panel.** Each panel uses the format closest to its aspect ratio. Panels taller than they are wide use only portrait formats (`column`, `pole`, `shelter`). The whole image is centered on the panel with no cropping or color change. Where the ratios differ, the space left takes a blurred extension of the nearest edge color: 11.5% at the top and bottom of a wall banner, 7% on an airship side. The layout never places two copies of an image side by side.
+- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNG files from each advertiser's folder (`sass`, `dusk`, `shura`, `argos`), checks their ratios and transparency, and bakes one single-layer WebP per device class. Files of advertisers without images stay as they are. A device downloads only the four files for its class.
 
 | | Phone | Tablet | Desktop |
 | --- | --- | --- | --- |
@@ -293,7 +293,7 @@ The [assignment rule](../game-map/src/ads/catalog.js) goes through the placement
 - The airship and planes switch to the next advertiser on every pass in front of the camera. A plane that crosses twice carries the next advertiser on its way back.
 - Trucks and buses rotate through the four advertisers in batch order.
 
-| Format | Faces | sass.studio | DuskSortie | Shura Hall | Argos |
+| Format | Faces | sass.studio | DuskSortie | Shura Shrine | Argos |
 | --- | --- | --- | --- | --- | --- |
 | `shelter` | 19,689 | 4,922 | 4,920 | 4,917 | 4,930 |
 | `pole` | 3,366 | 845 | 843 | 840 | 838 |

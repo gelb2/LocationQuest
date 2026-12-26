@@ -20,21 +20,21 @@ export function nearestFormat(aspect) {
 /** 광고주와 규격을 그림 번호 하나로 적는다. */
 export const pictureOf = (advertiser, format) => advertiser + format * advertisers.length;
 
-/** 그림을 판에 채울 때 한 방향에서 잘라도 되는 몫. 그림은 가장자리 6% 안에 글자를 두지 않는다. */
-export const trim = .12;
-/** 판 전체의 가로세로비 `panel`에 그림 `art`를 넣을 때 uv에 곱할 값 [가로, 세로]. 글자가 없는 가장자리를 잘라 판을 채우고, 그래도 남는 곳은 그림 가장자리 색이 채운다. */
-export function fitOf(panel, art) {
-  const wider = Math.max(panel / art, art / panel), cut = Math.min(wider, 1 / (1 - trim));
-  return panel > art ? [wider / cut, 1 / cut] : [1 / cut, wider / cut];
-}
+/** 판 전체의 가로세로비 `panel`에 그림 `art`를 넣을 때 uv에 곱할 값 [가로, 세로]. 그림은 자르지 않고 가운데에 다 보이게 놓는다. */
+export const fitOf = (panel, art) => panel > art ? [panel / art, 1] : [1, art / panel];
 
-/** 셰이더에서 그림을 읽는 함수. `at`: 그림 안의 자리(0~1, 아래가 0), `number`: pictureOf의 번호. 이웃 칸의 색이 섞이지 않게 칸 안쪽만 읽고, 칸을 벗어난 자리는 가장자리 색이 된다. */
+/** 그림 밖의 남는 곳을 채울 색을 읽는 밉맵 단계: 층의 가로가 이만큼의 텍셀이 되는 단계다. 칸의 크기가 그 텍셀의 배수라 이웃 칸이 섞이지 않는다. */
+const blur = 36;
+/** 셰이더에서 그림을 읽는 함수. `at`: 그림 안의 자리(0~1, 아래가 0), `number`: pictureOf의 번호. 이웃 칸의 색이 섞이지 않게 칸 안쪽만 읽는다. 그림을 벗어난 자리는 가장 가까운 가장자리의 색을 흐리게 이어 채운다. */
 export const readPicture = `uniform sampler2DArray adSheets; uniform vec4 adCells[${formatNames.length}];
 vec3 adPicture(vec2 at, float number) {
   int picture = int(number + .5);
   vec4 cell = adCells[picture / ${advertisers.length}];
-  vec2 spot = at * cell.zw, edge = min(cell.zw * .5, fwidth(spot) * .5 + .5 / vec2(textureSize(adSheets, 0).xy));
-  return textureGrad(adSheets, vec3(cell.xy + clamp(spot, edge, cell.zw - edge), float(picture % ${advertisers.length})), dFdx(spot), dFdy(spot)).rgb;
+  vec2 size = vec2(textureSize(adSheets, 0).xy), spot = at * cell.zw, edge = min(cell.zw * .5, fwidth(spot) * .5 + .5 / size), over = abs(at - .5) - .5;
+  float layer = float(picture % ${advertisers.length}), outside = max(over.x, over.y), soft = size.x / ${blur}.;
+  vec3 art = textureGrad(adSheets, vec3(cell.xy + clamp(spot, edge, cell.zw - edge), layer), dFdx(spot), dFdy(spot)).rgb;
+  if (outside > 0.) art = mix(art, textureLod(adSheets, vec3(cell.xy + clamp(spot, soft * .5 / size, cell.zw - soft * .5 / size), layer), log2(soft)).rgb, smoothstep(0., .03, outside));
+  return art;
 }`;
 /** 위 함수가 읽는 값. 칸은 텍스처 좌표 [왼쪽, 아래, 가로, 세로]다. */
 export const pictureUniforms = sheets => ({
