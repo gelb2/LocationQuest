@@ -93,7 +93,9 @@ export function tileScene(index, id, layers) {
     if (layer.schemaVersion !== 1 || layer.layer !== name || layer.tile !== id) throw new Error('다른 조각의 레이어입니다.');
     data[name] = layer.data;
   }
-  return settleWideWater(withHalls(withParkPlots({ manifest: tileManifest(index, id), ...data, places: { landmarks: [] } })));
+  // 서울의 개울 옹벽은 기록이 있는 곳에만 선다(water-walls.js). 수면의 깊이도 이 표시로 정한다.
+  const manifest = { ...tileManifest(index, id), recordedWalls: 'namsan' in (index.regions ?? {}) };
+  return settleWideWater(withHalls(withParkPlots({ manifest, ...data, places: { landmarks: [] } })));
 }
 
 /** What a tile's scene says about itself. `anchor` is its middle in metres east and south of the grid's corner. */

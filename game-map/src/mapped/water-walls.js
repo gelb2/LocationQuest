@@ -3,7 +3,7 @@ import { areaIndex, boxIndex } from './area-index.js';
 import { shoreline } from './shoreline.js';
 
 // 옹벽(수치지도·국가 자료·OSM)과 제방·호안. street.fences 에 이 두 역할로 온다.
-const recordedRoles = new Set(['retaining_wall', 'revetment']);
+export const recordedRoles = new Set(['retaining_wall', 'revetment']);
 // 물길 선에 5m를 붙인 개울의 물가와 벽 기록은 이만큼 어긋나도 같은 물가다. 30도 넘게 틀어진 선은 가로지르는 다른 벽이다.
 const reach = 4, aligned = Math.cos(Math.PI / 6);
 // 물가 선에서 이만큼 안쪽부터 물 면 안이다. 담장 두께의 절반(17cm)보다 넓다.

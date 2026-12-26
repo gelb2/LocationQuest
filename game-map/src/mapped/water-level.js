@@ -1,5 +1,6 @@
 import { areaIndex, boxIndex } from './area-index.js';
 import { bridgeSites } from './bridge-sites.js';
+import { recordedRoles } from './water-walls.js';
 import { groundSampler } from './spatial.js';
 import lakes from './lake-levels.json' with { type: 'json' };
 import mouths from './water-mouths.json' with { type: 'json' };
@@ -11,6 +12,8 @@ const wideWidth = 18, sliver = 1000;
 const below = .2;
 // A brook rises to the river it meets over this last stretch.
 const mouth = 60;
+// 서울의 개울은 벽 기록이 `walled` 안에 있으면 벽 높이만큼, `open` 밖이면 둑 깊이만큼 낮고 그 사이는 거리에 따라 잇는다(m).
+const walled = 7, open = 22;
 
 export const hanRiver = 'streams/water/434';
 
@@ -30,9 +33,10 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
   const rivers = surface.water.filter(water => water.role !== 'stream' || water.sourceId === hanRiver), inRiver = areaIndex(rivers);
   const levelOf = item => item.mouth ? wideLevels(data)(item) : item.level !== undefined ? () => item.level : item.sourceId === hanRiver ? han : river;
   const mouths = boxIndex(rivers.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - mouth, Math.min(a[1], b[1]) - mouth, Math.max(a[0], b[0]) + mouth, Math.max(a[1], b[1]) + mouth, a, b, item])));
+  const walling = data.manifest.recordedWalls ? wallShare(data, sites) : () => 1;
   const brook = (x, z) => {
     const low = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz)));
-    let level = low - (zone(x, z) ? bank : wall);
+    let level = low - (zone(x, z) ? bank : bank + (wall - bank) * walling(x, z));
     for (const [px, pz, under] of sites) {
       const away = Math.hypot(px - x, pz - z);
       if (away < 90 && level > under) level += (under - level) * (1 - Math.max(0, away - 35) / 55);
@@ -51,6 +55,21 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
   return (x, z) => {
     const item = inside(x, z) ?? shores(x, z).find(([, , , , a, b]) => distanceToSegment(x, z, a, b) < 6)?.[6];
     return item ? levels(item)(x, z) : openWater(x, z);
+  };
+}
+
+/** How much of a wall's depth a brook takes at a point: 1 beside a recorded wall or a photographed bridge, 0 away from both. */
+function wallShare(data, sites) {
+  const near = boxIndex((data.street.fences ?? []).filter(row => recordedRoles.has(row.role)).flatMap(row => row.path.slice(1).map((b, index) => {
+    const a = row.path[index];
+    return [Math.min(a[0], b[0]) - open, Math.min(a[1], b[1]) - open, Math.max(a[0], b[0]) + open, Math.max(a[1], b[1]) + open, a, b];
+  })));
+  return (x, z) => {
+    let away = open;
+    for (const [, , , , a, b] of near(x, z)) away = Math.min(away, distanceToSegment(x, z, a, b));
+    // 촬영하는 다리 옆 60m 에는 벽이 선다(`embanked`).
+    for (const [px, pz] of sites) away = Math.min(away, walled + Math.max(0, Math.hypot(px - x, pz - z) - 60));
+    return Math.max(0, Math.min(1, (open - away) / (open - walled)));
   };
 }
 
