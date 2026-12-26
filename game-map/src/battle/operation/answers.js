@@ -28,6 +28,8 @@ export function routeAnswers({ roads, first, defaults, draft, signal, counting =
     landing,
     /** 지금 짓는 자리가 고른 출발점과 다르다. 자동 출발이 갈 자리를 짓는 동안이다. */
     get elsewhere() { return counting() && !draft.untouched(first); },
+    /** 고른 출발점을 다 지어 누르는 순간 떠날 수 있다. */
+    get ready() { return !landing.busy && !landing.failed && !this.elsewhere; },
     row: () => rows?.[draft.at],
     ask() {
       plans = draft.plans();

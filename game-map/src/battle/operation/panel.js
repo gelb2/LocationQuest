@@ -18,7 +18,7 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
     return { button, detail, list };
   });
   let tall = 0, said;
-  /** 출발 단추가 꺼져 있는 까닭. */
+  /** 누르는 순간 떠나지 못하는 까닭. */
   function waiting() {
     const NAME = placeName(draft.origin.name);
     if (answers.elsewhere) return ['> ' + say('화면을 누르면 {NAME} 준비를 시작합니다', { NAME })];
@@ -57,7 +57,8 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
         list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
       }
       const { landing } = answers;
-      go.disabled = landing.busy || landing.failed || answers.elsewhere || !Number.isFinite(answers.row()?.metres);
+      // 짓는 동안에도 누를 수 있다. 누른 것을 기억했다가 다 지으면 떠난다.
+      go.disabled = landing.failed || !Number.isFinite(answers.row()?.metres);
       go.setAttribute('aria-busy', String(landing.busy));
       showSelection();
     },
