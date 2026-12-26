@@ -214,7 +214,7 @@ test('Songjeong rail contact shadows cover each post and stay on the rendered de
   const resources = sceneResources(group);
   try {
     assembleBridges(group, [bridge], data.surface.water,
-      { deck: opaque, bridge: opaque, darkMetal: opaque, kerb: opaque });
+      { deck: opaque, bridge: opaque, darkMetal: opaque, footway: opaque });
     group.updateMatrixWorld(true);
     const patches = group.children.filter(child => child.isMesh && child.material.transparent);
     assert.equal(patches.length, 1);

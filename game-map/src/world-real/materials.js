@@ -25,6 +25,8 @@ export const onConcrete = (hex, strength = 1) => {
   return color.setRGB(...['r', 'g', 'b'].map(key => color[key] / THREE.MathUtils.lerp(1, concreteAverage[key], strength)));
 };
 const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 };
+// 상판은 화면의 깊이를 한 화소의 기울기만큼 앞으로 당긴다. 상판보다 0.17m 높은 보도와 중앙분리대도 같이 당기지 않으면 멀리서 상판에 덮인다.
+const deckPull = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 const material=options=>new THREE.MeshStandardMaterial(options);
 /** 길에 칠한 줄. 터치 기기는 표본이 하나라 한 화소보다 가는 줄을 한 화소 굵기로 지킨다. */
 const thinPaint = options => { const paint = material({ side: THREE.DoubleSide, ...painted, ...options }); return touch ? keepThin(paint, 'strips') : paint; };
@@ -124,6 +126,7 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
+    footway: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }),
     laneWhite: thinPaint({ color: laneColors.laneWhite, roughness: .85 }),
     laneYellow: thinPaint({ color: laneColors.laneYellow, roughness: .78 }),
     // 세 색의 차선을 한 번에 그리는 재질. 색은 꼭짓점에 있다. 터치 기기의 조각만 쓴다.
@@ -131,7 +134,7 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     // Bus lanes (Seoul's recorded lane paint).
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
     bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
-    deck: roadDeck(material({ ...concrete, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }), detail),
+    deck: roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail),
     gardenWall, fortress,
     hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),

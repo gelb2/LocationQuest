@@ -122,7 +122,7 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
   const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; };
   add(roads, mats.deck, 'Bridge decks', { cast: true });
   add(paths, mats.bridge, 'Bridge paths', { cast: true });
-  add(footways, mats.kerb, 'Bridge footways');
+  add(footways, mats.footway, 'Bridge footways');
   add(sides, mats.bridge, 'Bridge sides', { cast: true });
   boxesBetween(group, curbs, mats.bridge, 'Bridge curbs');
   boxesBetween(group, stones, mats.bridge, 'Stepping stones');

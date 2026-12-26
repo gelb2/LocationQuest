@@ -20,7 +20,7 @@ const open = id => withBridges(sceneOf(id), { ...settled[id], roads: roads[id] }
 const long = points => points.slice(1).reduce((sum, b, i) => sum + Math.hypot(b[0] - points[i][0], b[1] - points[i][1]), 0);
 const key = 'bridges/ngii-bridge_area/A0070000-14', record = hanBridge(key), data = open('-22_0'), deck = data.mobility.bridges.find(({ id }) => id === key);
 const spot = along(record), place = measure(record);
-const mats = Object.fromEntries(['deck', 'bridge', 'kerb', 'darkMetal'].map(name => [name, new THREE.MeshBasicMaterial()]));
+const mats = Object.fromEntries(['deck', 'bridge', 'footway', 'darkMetal'].map(name => [name, new THREE.MeshBasicMaterial()]));
 const group = new THREE.Group();
 assembleBridges(group, [deck], data.surface.water, mats, data.elevation.waterY, undefined, drivingLines(data.mobility.roads, data.viaducts?.strips));
 
@@ -101,6 +101,11 @@ test('주탑과 케이블의 면은 바깥을 본다', async () => {
   }
 });
 
+test('멀리서도 보도와 중앙분리대가 상판에 덮이지 않는다', () => {
+  const text = readFileSync(new URL('./world-real/materials.js', import.meta.url), 'utf8');
+  for (const name of ['deck', 'footway']) assert.match(text, new RegExp(`^    ${name}: .*\\.\\.\\.deckPull`, 'm'), `${name}: 깊이를 같은 만큼 당긴다`);
+});
+
 test('월드컵대교의 차선은 두 방향을 따로 세 차로씩 긋고, 중앙분리대를 비우고, 끊기지 않는다', () => {
   const lanes = deckLanes(deck), at = (s, sign) => lanes.filter(({ path }) => path.slice(1).some((b, i) => {
     const [[p, u], [q, v]] = [place(path[i]), place(b)], t = (s - p) / (q - p);
@@ -112,7 +117,7 @@ test('월드컵대교의 차선은 두 방향을 따로 세 차로씩 긋고, �
     // 한 방향 차도의 차로 수(roads.js).
     assert.equal(Math.floor((lane.widthM - .4) / 3), sign > 0 && s < -210 ? 2 : 3, `${s} ${sign}`);
   }
-  const kerb = group.children.find(mesh => mesh.material === mats.kerb).geometry.attributes.position.array, strip = [];
+  const kerb = group.children.find(mesh => mesh.material === mats.footway).geometry.attributes.position.array, strip = [];
   for (let i = 0; i < kerb.length; i += 3) { const [s, off] = place([kerb[i], kerb[i + 2]]); if (s > -100 && s < 400 && Math.abs(off) < 8) strip.push(off); }
   assert.ok(Math.abs(Math.min(...strip) + 2.3) < .1 && Math.abs(Math.max(...strip) - 2.3) < .1);
 });
