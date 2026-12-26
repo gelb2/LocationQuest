@@ -11,6 +11,8 @@ import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { flightTiles, makeFlyover } from './world-real/flyover.js';
 import { tileReach } from './world-real/tile-stream.js';
 
+/** 묶음에 담는 차례: 구역, 목록·고도·장소, 압축본. */
+const order = name => { const [, id, file] = name.split('/'); return id + ['manifest', 'elevation', 'places'].findIndex(kind => file.startsWith(kind)) + (file.endsWith('.gz') ? 0 : 1); };
 test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 모두 들어 있다', async t => {
   const root = mkdtempSync(join(tmpdir(), 'lq-flight-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -24,12 +26,22 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
     write(`tiles/${id}/edge-${'c'.repeat(12)}.json.gz`, 'edge gz ' + id); write(`tiles/${id}/edge-${'c'.repeat(12)}.json`, '{}\n');
     if (e % 2) { meshes[id] = 'd'.repeat(12); write(`buildings/meshes/${id}-${'d'.repeat(12)}.bin.gz`, 'mesh ' + id); }
   }
+  // 동네를 옮길 때는 구역의 목록·고도·장소만 읽는다. 작은 층은 압축본이 원본보다 크다.
+  for (const id of ['jongno', 'mapo']) {
+    write(`data/${id}/manifest.json`, JSON.stringify({ id, layers: { elevation: { file: 'elevation-a.json', bytes: 900 }, places: { file: 'places-b.json', bytes: 3 }, structures: { file: 'structures-c.json', bytes: 9000 } } }));
+    write(`data/${id}/elevation-a.json.gz`, '고도 ' + id); write(`data/${id}/places-b.json.gz`, '장소 압축 ' + id); write(`data/${id}/places-b.json`, '[]\n'); write(`data/${id}/structures-c.json.gz`, '건물 ' + id);
+  }
   const index = { schemaVersion: 1, grid: { size: 960, west: east - 20 * 960, north: north + 20 * 960 }, regions: { here: [east, north] }, tiles };
   write('tiles/index.json', JSON.stringify(index)); write('buildings/current.json', JSON.stringify({ tiles: {}, meshes }));
-  const { flight, starts, wide } = await packFlight(root), all = [...flight.packs, ...starts.packs, ...wide.packs], found = new Map(), list = JSON.parse(readFileSync(join(root, 'tiles/index.json')));
+  const { flight, starts, wide, lists } = await packFlight(root), all = [...flight.packs, ...starts.packs, ...wide.packs], found = new Map(), list = JSON.parse(readFileSync(join(root, 'tiles/index.json')));
   assert.deepEqual(list.flight, flight);
   assert.deepEqual(list.starts, starts);
   assert.deepEqual(list.wide, wide);
+  assert.deepEqual(list.lists, lists);
+  assert.equal(lists.packs.length, 1);
+  const regions = new Map();
+  await splitPack(new Response(readFileSync(join(root, lists.packs[0].file))).body, { file: (name, data) => { regions.set(name, Buffer.from(data).toString()); } });
+  assert.deepEqual([...regions], [...written].filter(([name]) => /^data\/.*(manifest|elevation|places)/.test(name)).sort(([a], [b]) => order(a) < order(b) ? -1 : 1), '구역마다 지도가 읽는 셋만 지금 내용 그대로 담는다');
   for (const { file, bytes, tiles: ids } of all) {
     assert.equal(ids.length, 1, '조각마다 묶음 하나');
     assert.match(file, new RegExp(`^(flight|starts|wide)/${ids[0]}-[0-9a-f]{12}\\.bin$`));
@@ -55,7 +67,7 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
   assert.deepEqual(starts.packs.slice(0, starts.first).flatMap(pack => pack.tiles), home);
   for (const id of ids) assert.ok(packed.has(id), id);
   for (const id of packed) for (const [name, data] of written) if (name.includes(`/${id}/`) || name.includes(`/${id}-`)) assert.equal(found.get(name), data, name);
-  assert.deepEqual(await packFlight(root), { flight, starts, wide });
+  assert.deepEqual(await packFlight(root), { flight, starts, wide, lists });
   // 조각 하나가 바뀌면 그 묶음의 이름만 바뀐다.
   const changed = ids[0];
   write(`tiles/${changed}/surface-${'b'.repeat(12)}.bin.gz`, '더 길어진 지면 '.repeat(9));
