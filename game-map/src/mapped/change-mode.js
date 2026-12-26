@@ -102,7 +102,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       shade?.close();
       panel.over?.();
       await fade(() => home.resting ? home.picture() : source?.snapshot() ?? (fromBoot ? home.picture() : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
-        () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot);
+        () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot, home.resting);
     } catch (error) {
       if (next) { field.broke(); map.renderer?.mode?.hideMap?.(false); }
       const back = map.rollback();
