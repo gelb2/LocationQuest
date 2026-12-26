@@ -355,6 +355,8 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause { mi
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 0; padding: 0 12px;
 }
+.command-weapons button > span { display: grid; text-align: left; line-height: 1.15; }
+.command-weapons small { opacity: .82; font-size: .78em; font-weight: 500; }
 
 body[data-battle] {
   --battle-pad-small: clamp(48px, 14.4cqmin, 84px);

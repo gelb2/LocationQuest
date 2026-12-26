@@ -47,6 +47,7 @@ const locked = item => entry({ defaultOwned: 0, ...item });
 const mainCycle = +((MAIN_SALVO.shots - 1) * MAIN_SALVO.gapS + 1 / MAIN_SALVO.recoilPerSecond).toFixed(3);
 const podInterval = +(1 / POD.rechargePerSecond).toFixed(3);
 
+const kashtanReach = 205;
 export const WEAPON_CATALOG = {
   main: entry({
     id: 'main', name: '3연장 주포', mountType: 'main', damage: HITS.main.damage, fireIntervalS: mainCycle, ...rates(HITS.main.damage, mainCycle, MAIN_SALVO.shots),
@@ -77,7 +78,7 @@ export const WEAPON_CATALOG = {
   kashtan: entry({
     id: 'kashtan', name: '카쉬탄 CIWS', damage: HITS.tracer.damage, fireIntervalS: .11,
     rpm: rates(HITS.tracer.damage, .11, 2).rpm, dps: +(2 * HITS.tracer.damage / .11 + HITS.missile.damage / KASHTAN_MISSILE.intervalS).toFixed(1),
-    blastRadiusM: HITS.missile.splashRadiusM, minRangeM: 10, maxRangeM: 205, muzzleSpeed: 142, slewDeg: 215, tags: ['gun', 'missile', 'airdefense'],
+    blastRadiusM: HITS.missile.splashRadiusM, minRangeM: 10, maxRangeM: kashtanReach, muzzleSpeed: 142, slewDeg: 215, tags: ['gun', 'missile', 'airdefense'],
     prefer: { air: 3.4, heavy: 1.4, light: 1.25 }, color: 0xc77dff,
   }),
   flamer: entry({
@@ -106,9 +107,10 @@ export const WEAPON_CATALOG = {
     blastRadiusM: HITS.mortar120.splashRadiusM, minRangeM: 22, maxRangeM: 130, muzzleSpeed: 46, slewDeg: 60, tags: ['mortar'],
     prefer: { light: 2.4, heavy: 2.2, air: 0.05 }, color: 0xb5651d,
   }),
+  // 최대 사거리는 카쉬탄보다 15% 길다(2026-12-26 사용자 지시).
   flak20: locked({
     id: 'flak20', note: '4연장 공중 탄막', name: '20mm 4연장 대공포', damage: HITS.flak20.damage, fireIntervalS: .075, ...rates(HITS.flak20.damage, .075),
-    blastRadiusM: HITS.flak20.splashRadiusM, minRangeM: 10, maxRangeM: 130, muzzleSpeed: 130, slewDeg: 190, tags: ['gun', 'airburst', 'airdefense'],
+    blastRadiusM: HITS.flak20.splashRadiusM, minRangeM: 10, maxRangeM: Math.round(kashtanReach * 1.15), muzzleSpeed: 130, slewDeg: 190, tags: ['gun', 'airburst', 'airdefense'],
     prefer: { air: 3.6, light: 1.0, heavy: 0.2 }, color: 0x9aa5b1,
   }),
 };
@@ -124,7 +126,16 @@ export const OWN_LIMIT = 5;
 
 /** 고정 무장을 뺀 부포. */
 export const SECONDARY_IDS = Object.keys(WEAPON_CATALOG).filter(id => WEAPON_CATALOG[id].mountType === 'hardpoint');
-export const SLOT_IDS = ['turret_front', 'turret_left', 'turret_rear', 'hull_left', 'hull_right'];
+/** 부포 자리와 이름. */
+export const SLOT_LABELS = { turret_front: '포탑 전방 중앙', turret_left: '포탑 좌측 상판', turret_rear: '포탑 후방 좌측', hull_left: '차체 좌측 스폰슨', hull_right: '차체 우측 스폰슨' };
+export const SLOT_IDS = Object.keys(SLOT_LABELS);
 /** 처음 끼운 자리. */
 export const DEFAULT_LOADOUT = { turret_front: 'hmg', turret_left: 'agl', turret_rear: 'cram', hull_left: 'flamer', hull_right: 'kashtan' };
 export const ROE_MODES = ['both', 'ground', 'air'];
+/** 교전 규칙을 따로 고르는 포탑: 주포, 미사일포드, 부포 자리마다 하나. */
+export const TURRET_IDS = ['main', 'pod', ...SLOT_IDS];
+/** 그 포탑이 따를 교전 규칙. 고른 적 없는 자리는 끼운 무기의 첫 값을 쓴다. */
+export function roeOf(roe, loadout, turret) {
+  if (ROE_MODES.includes(roe[turret])) return roe[turret];
+  return (WEAPON_CATALOG[turret] ?? WEAPON_CATALOG[loadout[turret]])?.defaultRoe ?? 'both';
+}

@@ -19,7 +19,8 @@ const THREE = await import('three');
 const { mountArmory } = await import(src + 'battle/armory.js');
 const { createArmoryState } = await import(src + 'battle/armory-state.js');
 const { speak } = await import(src + 'shared/copy/index.js');
-const spots = [...readFileSync(new URL('../../game-mode/src/tank/modules.js', import.meta.url), 'utf8').matchAll(/id: '(\w+)',\s*label: '([^']+)', parent: ?(\w+)[^}]*?pos: ?new THREE\.Vector3\(([^)]*)\)/g)];
+const { SLOT_LABELS } = await import('../../game-mode/src/weapons/catalog.js');
+const spots = [...readFileSync(new URL('../../game-mode/src/tank/modules.js', import.meta.url), 'utf8').matchAll(/id: '(\w+)',\s*label: SLOT_LABELS\.(\w+), parent: ?(\w+)[^}]*?pos: ?new THREE\.Vector3\(([^)]*)\)/g)];
 
 const n = value => typeof value === 'number' ? String(+value.toFixed(4)) : value, list = values => values.map(n).join(' ');
 
@@ -36,7 +37,8 @@ async function room(lines, { stored = {}, box = { left: 0, top: 60, width: 700, 
   const tank = part([12, 1, -30], scene), turret = part([0, 2, 0], tank), gun = part([0, .5, 2], turret), pod = part([1.5, .8, -.4], turret);
   tank.rotation.y = .6; turret.rotation.y = -.35; gun.rotation.x = -.05;
   const plain = { plain: true }, highlight = { highlight: true };
-  const hardpoints = spots.map(([, id, label, parent, pos]) => {
+  const hardpoints = spots.map(([, id, name, parent, pos]) => {
+    const label = SLOT_LABELS[name];
     const on = parent.startsWith('turret') ? turret : tank, at = pos.split(',').map(Number), ring = part(at, on);
     ring.visible = false; ring.material = plain;
     return { id, label, parent: on, pos: new THREE.Vector3(...at), ring };

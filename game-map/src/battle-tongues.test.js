@@ -58,7 +58,7 @@ test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
       if (hangul.test(text) && !Object.hasOwn(en.ui, text)) missing.push(file + ': ' + text);
     }
   }
-  for (const text of ['짧은 길', '중간 길', '긴 길', '직접 짜기', '경유지', '출발점', '지금 자리', '목적지', '사격', '조종', '시점', '전부', '지상', '공중', '양용', '무기별', '직접', '자동', '초고도', '전면', '포수', ...Object.values(exits).flatMap(({ name, tells }) => [name, tells]), '새벽', '아침', '낮', '오후', '저녁', '밤', '1분/초', '10분/초', '1시간/초', '4시간/초', ...rules.places.map(place => place.name)]) {
+  for (const text of ['짧은 길', '중간 길', '긴 길', '직접 짜기', '경유지', '출발점', '지금 자리', '목적지', '사격', '조종', '시점', '전부', '지상', '공중', '양용', '포탑별', '직접', '자동', '초고도', '전면', '포수', ...Object.values(exits).flatMap(({ name, tells }) => [name, tells]), '새벽', '아침', '낮', '오후', '저녁', '밤', '1분/초', '10분/초', '1시간/초', '4시간/초', ...rules.places.map(place => place.name)]) {
     if (!Object.hasOwn(en.ui, text)) missing.push(text);
   }
   assert.deepEqual(missing, []);

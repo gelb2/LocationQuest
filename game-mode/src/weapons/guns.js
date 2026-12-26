@@ -1,7 +1,7 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import * as THREE from '../compat/three.js';
 import { createProjectilePool, projectileCapacity } from './projectile-pool.js';
-import { MAIN_SALVO, POD, WEAPON_CATALOG } from './catalog.js';
+import { DEFAULT_LOADOUT, MAIN_SALVO, POD, TURRET_IDS, WEAPON_CATALOG, roeOf } from './catalog.js';
 import { ADDED_FLIGHT, ADDED_SHAPES } from './added-shots.js';
 export { projectileCapacity };
 import { late } from '../late.js';
@@ -33,8 +33,8 @@ const _tmpParticlePos7 = new THREE.Vector3(), _tmpParticleVel5 = new THREE.Vecto
 const _tmpOffset4 = new THREE.Vector3();
 
 
-// Per-weapon Rules of Engagement (ROE): 'ground' | 'air' | 'both'
-export const weaponTargetModes = Object.fromEntries(Object.values(WEAPON_CATALOG).map(w => [w.id, w.defaultRoe]));
+// 포탑마다의 교전 규칙: 'ground' | 'air' | 'both'. 같은 부포를 여러 자리에 끼워도 자리마다 따로다.
+export const turretModes = Object.fromEntries(TURRET_IDS.map(id => [id, roeOf({}, DEFAULT_LOADOUT, id)]));
 export function matchesTargetMode(mode, enemy) {
   if (!enemy) return false;
   if (mode === 'ground') return enemy.kind !== 'air';
@@ -351,7 +351,7 @@ function pickPodMissileTarget(turretPos, turretFwd) {
   for (let i = 0; i < late.enemies.length; i++) {
     const en = late.enemies[i];
     if (!en.alive || !en.root.visible) continue;
-    if (!matchesTargetMode(weaponTargetModes.pod, en)) continue;
+    if (!matchesTargetMode(turretModes.pod, en)) continue;
     if (field.ready && field.targetLock.suppressed(en)) continue;
     if (field.ready && !field.sees(en)) continue;
     const dx = en.root.position.x - turretPos.x;
@@ -408,7 +408,7 @@ export function fireTurretMissilePod() {
     vel: initDir.multiplyScalar(WEAPON_CATALOG.pod.muzzleSpeed),
     kind: 'podMissile',
     homingTarget: target,
-    targetMode: weaponTargetModes.pod
+    targetMode: turretModes.pod
   });
 
   // Front launch ignition + rear tube backblast smoke

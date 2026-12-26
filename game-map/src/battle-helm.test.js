@@ -6,7 +6,7 @@ import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
 const { game, mode, done } = await loadGame('?battle&seed=7&debug');
-const { fireTurretMissilePod, prepareProjectiles, weaponTargetModes } = await mode('weapons/guns.js');
+const { fireTurretMissilePod, prepareProjectiles, turretModes } = await mode('weapons/guns.js');
 const { prepareBattleEffects, projectiles } = await mode('effects/spawn.js');
 const { makePilot } = await import('./battle/tally.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
@@ -16,7 +16,7 @@ prepareBattleEffects();
 prepareProjectiles();
 
 function battle(t, { sees = () => true } = {}) {
-  const kept = { ...field }, before = { ...weaponTargetModes }, steps = [];
+  const kept = { ...field }, before = { ...turretModes }, steps = [];
   Object.assign(field, { ready: true, clock: 10, tick: 1, sees, obstacle: null, readingArchive: false, advanceWave() {}, assignAttackers() {}, targetLock: { suppressed: () => false }, onShot() {},
     records: { getItem: () => null, confirm() {} },
     navigation: { stops: [], paths: [], step: (...given) => steps.push(given), resume() {} } });
@@ -24,7 +24,7 @@ function battle(t, { sees = () => true } = {}) {
   field.pilot = () => ({ throttle: 1, steer: 0 });
   projectiles.length = late.enemies.length = 0;
   late.podMissileGauge = 4; late.podFireLock = 0; late.mainTarget = null;
-  t.after(() => { Object.assign(field, kept, { ready: false }); Object.assign(weaponTargetModes, before); projectiles.length = late.enemies.length = 0; late.mainTarget = null; });
+  t.after(() => { Object.assign(field, kept, { ready: false }); Object.assign(turretModes, before); projectiles.length = late.enemies.length = 0; late.mainTarget = null; });
   const enemy = (kind, x, z) => { const root = new T.Object3D(); root.position.set(x, 0, z); const e = { id: late.enemies.length + 1, kind, alive: true, aimY: 1.5, root }; late.enemies.push(e); return e; };
   const run = seconds => { for (let i = 0; i < seconds * 30; i++) { field.clock += 1 / 30; late.podFireLock = 0; field.helm(1 / 30, 0, 0, false); } };
   return { enemy, run, steps, fired: () => projectiles.filter(shot => shot.kind === 'podMissile') };
@@ -40,7 +40,7 @@ test('포드는 쏠 수 있는 적이 있으면 2.8초마다 스스로 쏜다', 
 
 for (const [name, prepare] of [
   ['건물에 가린 적뿐이면', t => battle(t, { sees: () => false })],
-  ['교전 규칙이 공중인데 땅의 적뿐이면', t => { const made = battle(t); weaponTargetModes.pod = 'air'; return made; }],
+  ['교전 규칙이 공중인데 땅의 적뿐이면', t => { const made = battle(t); turretModes.pod = 'air'; return made; }],
 ]) test(name + ' 스스로 쏘지 않고 탄을 아낀다', t => {
   const { enemy, run, fired } = prepare(t);
   late.mainTarget = enemy('heavy', 0, 60);
