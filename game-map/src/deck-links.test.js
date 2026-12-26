@@ -59,3 +59,7 @@ test('이음은 양 끝이 있던 상판의 높이에 닿고, 그 사이를 턱 
     }
   }
 });
+
+test('이음에는 난간을 세우지 않는다', () => {
+  for (const strip of Object.values(linkStrips(index.grid)).flat()) for (const row of sections(strip)) assert.deepEqual([row.left, row.right], [1, 1], strip.id);
+});

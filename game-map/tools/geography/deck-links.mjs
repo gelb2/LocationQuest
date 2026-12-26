@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 const listed = () => JSON.parse(readFileSync(new URL('deck-links.json', import.meta.url)));
 /** 이어지는 두 상판에 걸치도록 끝을 늘리는 길이(m)와, 그 자리를 상판 윗면보다 낮추는 값(m). */
 const LAP = 2, UNDER = .03;
+/** 양쪽 가장자리를 다른 상판과 만나는 자리로 적는다(mapped/viaducts.js sections). 이음은 노면 위에 걸치므로 난간을 세우면 다른 상판의 차로나 횡단보도를 가로막는다. */
+const OPEN = 1 << 2 | 1;
 
 /** 목록의 이음마다 고가와 같은 꼴의 상판 하나를 만들어, 가운데가 든 조각에 적는다. */
 export function linkStrips({ size, west, north }, list = listed()) {
@@ -24,7 +26,7 @@ export function linkStrips({ size, west, north }, list = listed()) {
     const p = rows.map(([[x, n], y], i) => {
       const [ax, an] = rows[Math.max(0, i - 1)][0], [bx, bn] = rows[Math.min(rows.length - 1, i + 1)][0], long = Math.hypot(bx - ax, bn - an) || 1;
       const ox = -(bn - an) / long * width / 2, on = (bx - ax) / long * width / 2;
-      return [cm(x + ox - cx), cm(cy - n - on), cm(x - ox - cx), cm(cy - n + on), cm(y), 0];
+      return [cm(x + ox - cx), cm(cy - n - on), cm(x - ox - cx), cm(cy - n + on), cm(y), OPEN];
     });
     (tiles[column + '_' + row] ??= []).push({ id: 'link/' + way, name, kind, lanes, oneway, from: 0, ends: [1, 1], p });
   }

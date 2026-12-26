@@ -21,6 +21,8 @@ const modules = () => opened ??= (async () => {
 // 시간은 부를 때마다 1ms 씩 흐른다. 다시 받기를 기다리는 시간은 곧바로 지나간다.
 let now = 0;
 performance.now = () => ++now;
+// 무너진 건물 목록의 이름은 시각으로 짓는다(game-map/src/battle/hooks.js). 돌릴 때마다 같게 세워 둔다.
+Date.now = () => 0;
 const wait = globalThis.setTimeout;
 globalThis.setTimeout = (run, ms, ...args) => wait(run, 0, ...args);
 const random = Math.random;

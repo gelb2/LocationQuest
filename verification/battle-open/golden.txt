@@ -99,6 +99,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -300,14 +301,14 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
 # 장면 Group  보임 1166
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff standby
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0)
 battle/smoke battleSmoke().flames.update(0)
@@ -398,7 +399,7 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Battle contact 숨음 0
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff standby
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -620,7 +621,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -700,7 +701,7 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Battle contact 숨음 0
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff standby
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -966,7 +967,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 손잡이를 모두 부른다
@@ -1070,6 +1071,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -1257,7 +1259,7 @@ battle/units stockUnits#2#0()
 battle/lifetime prepareBattleSession().opened()
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0.05)
 battle/smoke battleSmoke().flames.update(0.05)
@@ -1365,8 +1367,8 @@ battle/lifetime prepareBattleSession().advertise({settle:ƒ,step:ƒ,restore:ƒ,e
 ↩ battle/lifetime prepareBattleSession().advertise#0.settle()
 battle/lifetime prepareBattleSession().previewLights(true)
 원본/escort/squad createEscort().checkpoint()
-battle/recovery-start recoveryStart({field:원본/field/hook field,tank:Group,argos:battle/argos/index openArgos(),navigation:battle/navigation-hud mountNavigation(),debrief:battle/debrief-panel mountDebrief()})
-이어 할 자리 battle/lifetime prepareBattleSession().recoveryStart
+battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook field,tank:Group,argos:battle/argos/index openArgos(),navigation:battle/navigation-hud mountNavigation(),debrief:battle/debrief-panel mountDebrief()})
+이어 할 자리 battle/recovery-start recoveryStart()
 자리 
 # 카메라 (-13.0556,15.1773,-27.7251) 비율 0.5
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
@@ -1413,7 +1415,7 @@ battle/recovery-start recoveryStart({field:원본/field/hook field,tank:Group,ar
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -1562,7 +1564,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 이어서 투입한다
@@ -1651,7 +1653,7 @@ battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
 battle/cut stockPieces()
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0)})
-battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7,escort:[0,0,0,0],y:0,wave:0,waves:{number:0},foes:[],ruins:{tiles:{},models:[]},navigation:{deployment:{origin:…,yaw:0,plan:short,names:…,stops:…,metres:1200,fresh:true},plan:short,returning:false,completed:false,stops:[sillim_dong],scanned:[]},debrief:{distanceM:0,elapsedSec:0.05,killsByKind:{mbt:0,ifv:0,heli:0,jet:0,infantry:0},scrapEarned:0,buildingsDestroyed:0,breachUsed:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0},breachKills:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0}}}, undefined, battle/lifetime prepareBattleSession#0#0)
+battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7,escort:[0,0,0,0],y:0,wave:0,waves:{number:0},foes:[],ruinsName:0-3,ruinsNear:{tiles:{},models:[]},ruins:{name:0-3,tiles:{},models:[]},navigation:{deployment:{origin:…,yaw:0,plan:short,names:…,stops:…,metres:1200,fresh:true},plan:short,returning:false,completed:false,stops:[sillim_dong],scanned:[]},debrief:{distanceM:0,elapsedSec:0.05,killsByKind:{mbt:0,ifv:0,heli:0,jet:0,infantry:0},scrapEarned:0,buildingsDestroyed:0,breachUsed:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0},breachKills:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0}}}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
@@ -1666,6 +1668,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -1831,7 +1834,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0.1)
 battle/smoke battleSmoke().flames.update(0.1)
@@ -2009,7 +2012,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -2224,7 +2227,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 건넨 함수를 부른다
@@ -2328,6 +2331,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -2490,7 +2494,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0.1)
 battle/smoke battleSmoke().flames.update(0.1)
@@ -2681,7 +2685,7 @@ battle/armory-state armory.flush()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 true 다시 그림 false 자리 0,0
@@ -2850,7 +2854,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 true 자리 0,0
@@ -3141,7 +3145,7 @@ undefined
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 true 자리 0,0
@@ -3246,7 +3250,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 부포를 내려놓았다가 다시 단다
@@ -3350,6 +3354,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -3512,7 +3517,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0.21)
 battle/smoke battleSmoke().flames.update(0.21)
@@ -4020,7 +4025,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 씨앗으로 싸운다
@@ -4124,6 +4129,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -4286,7 +4292,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0.3133)
 battle/smoke battleSmoke().flames.update(0.3133)
@@ -4595,7 +4601,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -4700,7 +4706,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 걸음에서 오류가 난다
@@ -4804,6 +4810,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -4966,7 +4973,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/escort openEscort().draw.opened()
 battle/smoke battleSmoke().dust.update(0.3567)
 battle/smoke battleSmoke().flames.update(0.3567)
@@ -5188,7 +5195,7 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -5293,7 +5300,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 검수 주소로 연다
@@ -5396,6 +5403,7 @@ battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnan
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
   × 2
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
+원본/field/hook field.takeTiles()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, true)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -5546,11 +5554,11 @@ battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,t
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
 battle/armory mountArmory().redraw()
-battle/recovery-start recoveryStart({field:원본/field/hook field,tank:Group,argos:battle/argos/index openArgos(),navigation:battle/navigation-hud mountNavigation(),debrief:battle/debrief-panel mountDebrief()})
+battle/recovery-start recoveryStart({escort:undefined,field:원본/field/hook field,tank:Group,argos:battle/argos/index openArgos(),navigation:battle/navigation-hud mountNavigation(),debrief:battle/debrief-panel mountDebrief()})
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
-battle/scene batches.meshes()
+battle/scene batches.rewrite()
 battle/smoke battleSmoke().dust.update(0.38)
 battle/smoke battleSmoke().flames.update(0.38)
 battle/smoke battleSmoke().flak.update(0.38)
@@ -5824,7 +5832,7 @@ battle/breach-hud mountBreach().draw()
   × 1472
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -6019,7 +6027,7 @@ battle/breach-hud mountBreach().draw()
   × 1472
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -6129,7 +6137,7 @@ battle/argos/index openArgos().pause()
   × 1472
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group  보임 1
-# 전투 자리 recall takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 true 다시 그림 false 자리 0,0
@@ -6231,7 +6239,7 @@ battle/spawn-trace spawnTrace().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 여는 도중 1번째 확인에서 그만둔다
