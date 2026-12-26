@@ -130,7 +130,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
     const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
-    // 지도가 가려진 동안에는 평면도 작업자 둘이 조각을 나눠 그린다.
+    // 지도가 가려진 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다.
     const help = planHelper(), veil = (on, by) => { flight.wait(gate.veil(on, by)); help(gate.veiled); };
     lifetime.defer(() => help(false));
     guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil, modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });

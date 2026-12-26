@@ -15,8 +15,13 @@ import { touch } from './picture-size.js';
 
 // `failures` 는 답을 한 번도 받지 못하고 이어서 죽은 작업자의 수다.
 let worker, asked = 0, idle, failures = 0;
-// 지도가 가려진 동안에만 함께 일하는 둘째 작업자. 죽으면 이 페이지에서는 다시 만들지 않는다(null).
-let helper, helping = 0;
+// 지도가 가려진 동안에만 함께 일하는 작업자들. 하나라도 죽으면 이 페이지에서는 더 만들지 않는다(`alone`).
+const helpers = new Set();
+let helping = 0, alone = false;
+/** 함께 일할 작업자의 수. 휴대폰은 메모리가 좁아 하나, 데스크톱은 코어 넷마다 하나씩 둘까지다. */
+export const helpersFor = (touch, cores = 4) => touch ? 1 : Math.min(2, Math.max(1, Math.floor(cores / 4)));
+/** 지도가 가려진 동안 함께 그리는 작업자의 수. */
+export const planWorkers = () => 1 + helpersFor(touch, globalThis.navigator?.hardwareConcurrency);
 
 /** 길 평면도는 색 세 칸만 읽는다. 터치 기기는 텍셀 2바이트(RGB565)로 올린다: 크기는 그대로이고 한 칸 값의 차이는 255 가운데 4 이하다. */
 function streetPicture(plan) {
@@ -82,7 +87,7 @@ function startWorker(died) {
     if (!job) { discard(data); return; }
     waiting.delete(data.id);
     settled(job.namsan);
-    if (thread === helper) restHelper();
+    restHelpers();
     if (data.error) job.reject(new Error(data.error));
     else job.resolve(data);
   };
@@ -106,29 +111,33 @@ function planWorker() {
   return worker;
 }
 
-/** 조각을 맡길 작업자. 지도가 가려진 동안에는 조각을 덜 맡은 쪽이다. 첫 작업자가 놀고 있으면 둘째를 만들지 않는다. */
+/** 조각을 맡길 작업자. 지도가 가려진 동안에는 조각을 가장 덜 맡은 쪽이고, 모두 그리는 중이면 하나를 더 만든다. */
 function tileWorker() {
   const first = planWorker();
-  if (!first || !helping || helper === null) return first;
-  const given = thread => { let count = 0; for (const { by, tile } of waiting.values()) if (tile && by === thread) count++; return count; }, busy = given(first);
-  if (!busy) return first;
-  try { helper ??= startWorker(() => { helper = null; }); } catch { helper = null; }
-  return helper && given(helper) < busy ? helper : first;
+  if (!first || !helping) return first;
+  const given = thread => { let count = 0; for (const { by, tile } of waiting.values()) if (tile && by === thread) count++; return count; };
+  let best = first, least = given(first);
+  for (const each of helpers) { const count = given(each); if (count < least) { best = each; least = count; } }
+  if (!least || alone || helpers.size + 1 >= planWorkers()) return best;
+  try {
+    const made = startWorker(() => { helpers.delete(made); alone = true; });
+    helpers.add(made);
+    return made;
+  } catch { alone = true; return best; }
 }
-function restHelper() {
-  if (!helper || helping) return;
-  for (const { by } of waiting.values()) if (by === helper) return;
-  helper.terminate();
-  helper = undefined;
+function restHelpers() {
+  if (helping || !helpers.size) return;
+  const busy = new Set([...waiting.values()].map(({ by }) => by));
+  for (const each of helpers) if (!busy.has(each)) { each.terminate(); helpers.delete(each); }
 }
-/** 지도가 가려져 기다리는 동안(`true`) 조각의 평면도를 두 작업자가 나눠 그리게 한다. 끝나면(`false`) 둘째를 닫아 메모리를 돌려준다. */
+/** 지도가 가려져 기다리는 동안(`true`) 조각의 평면도를 여러 작업자가 나눠 그리게 한다. 끝나면(`false`) 첫 작업자만 남겨 메모리를 돌려준다. */
 export function planHelper() {
   let on = false;
   return wanted => {
     if (wanted === on) return;
     on = wanted;
     helping += on ? 1 : -1;
-    if (!on) restHelper();
+    if (!on) restHelpers();
   };
 }
 
@@ -137,8 +146,9 @@ export function closePlanWorker() {
   if (liveMaps.size) return;
   clearTimeout(idle);
   if (worker) worker.terminate();
-  helper?.terminate();
-  worker = helper = undefined;
+  for (const each of helpers) each.terminate();
+  helpers.clear();
+  worker = undefined;
   waiting.clear();
 }
 

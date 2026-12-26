@@ -50,7 +50,8 @@ test('조각 가운데에서는 한 장만 올리고, 다른 출발지를 고르
   assert.deepEqual([fine(), drawn], [['2_0'], ['0_0', '2_0']]);
 });
 
-test('고운 평면도는 두 장까지 겹쳐 준비하고, 실패하면 맡은 장을 마친 뒤에 알린다', async () => {
+test('고운 평면도는 작업자의 수만큼 겹쳐 준비하고, 실패하면 맡은 장을 마친 뒤에 알린다', async t => {
+  t.mock.getter(navigator, 'hardwareConcurrency', () => 4);
   const wait = () => new Promise(setImmediate), tank = { x: 420, z: 420 };
   for (const broken of [false, true]) {
     const answers = [], { prepareBattlePlans, drawn } = plans(tile => new Promise((resolve, reject) => answers.push(broken && tile.id === '0_0' ? () => reject(new Error('그리지 못함')) : () => resolve({}))));

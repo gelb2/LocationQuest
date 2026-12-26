@@ -1,11 +1,12 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { closePlanWorker, drawTilePlan, planHelper } from './world-real/plan-textures.js';
+import { closePlanWorker, drawTilePlan, helpersFor, planHelper } from './world-real/plan-textures.js';
 
-/** 맡긴 일을 쌓아 두고 `answer(작업자, 차례)` 할 때 답하는 작업자들. */
-function workers(t) {
+/** 맡긴 일을 쌓아 두고 `answer()` 할 때 답하는 작업자들. `cores` 는 기기의 코어 수다. */
+function workers(t, cores = 4) {
   const saved = [globalThis.Worker, globalThis.OffscreenCanvas], made = [];
+  t.mock.getter(navigator, 'hardwareConcurrency', () => cores);
   globalThis.OffscreenCanvas = class { getContext() { return {}; } };
   globalThis.Worker = class {
     constructor() { made.push(this); this.jobs = []; }
@@ -36,6 +37,18 @@ test('지도가 가려진 동안에는 두 작업자가 조각을 나눠 그리�
   made[1].answer(); made[1].answer();
   assert.ok(made[1].closed && !made[0].closed);
   made[0].answer(); made[0].answer();
+  await Promise.all(plans);
+});
+
+test('함께 일할 작업자는 휴대폰에서 하나, 코어가 여덟 개 이상인 데스크톱에서 둘까지다', async t => {
+  assert.deepEqual([helpersFor(true, 8), helpersFor(false, 2), helpersFor(false, 4), helpersFor(false, 8), helpersFor(false, 16), helpersFor(false)], [1, 1, 1, 2, 2, 1]);
+  const made = workers(t, 8), help = planHelper();
+  help(true);
+  const plans = Array.from({ length: 7 }, draw);
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [3, 2, 2]);
+  help(false);
+  for (const each of [made[1], made[2], made[0]]) while (each.jobs.length) each.answer();
+  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [false, true, true], '걷히면 첫 작업자만 남긴다');
   await Promise.all(plans);
 });
 

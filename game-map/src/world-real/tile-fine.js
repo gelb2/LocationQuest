@@ -1,5 +1,5 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { releasePlanBuffers, slotTextures } from './plan-textures.js';
+import { planWorkers, releasePlanBuffers, slotTextures } from './plan-textures.js';
 
 // The four tiles nearest a close camera get a plan twice as fine, as fine as a region's near its photo points.
 const slots = 4, mask = 1024, plan = 2048, reach = 200, cameraBack = 70, rest = 500, quiet = 1500;
@@ -71,7 +71,7 @@ export function finePlans({ anisotropy, size, texels, near, inView, draw, send, 
     },
     /** 전투 시작 때 시야 안팎 200m에 필요한 근거리 텍스처를 기존 슬롯에 먼저 올린다. 이미 올린 조각은 다시 받지 않는다. `arrive` 는 도착한 것을 조금 올린다.
      * 첫 화면의 로딩에서는 카메라가 아직 출발지에 없으므로 출발지 `from` 둘레를 카메라가 물러서는 만큼 넓혀 고른다.
-     * 두 장을 겹쳐 준비한다. 한 장을 올리는 동안 작업자가 다음 장을 그린다. 네 장을 한꺼번에 들고 있으면 휴대폰의 메모리가 오른다. */
+     * 작업자의 수만큼 겹쳐 준비한다. 한 장을 올리는 동안 다른 작업자가 다음 장을 그린다. */
     async prepare(camera, target, schedule, arrive, progress = () => {}, from) {
       preparing = true;
       try {
@@ -93,7 +93,7 @@ export function finePlans({ anisotropy, size, texels, near, inView, draw, send, 
           }
         };
         // 한쪽이 실패해도 다른 쪽이 맡은 장을 마칠 때까지 기다린 뒤에 알린다.
-        await Promise.all([lane(), lane()].map(each => each.catch(error => { failed ??= { error }; })));
+        await Promise.all(Array.from({ length: planWorkers() }, lane).map(each => each.catch(error => { failed ??= { error }; })));
         if (failed) throw failed.error;
         performance.mark('전투 평면도 준비 완료', { detail: { tiles: fines.filter(fine => fine.tile).map(fine => fine.tile.id) } });
       } finally { preparing = false; }
