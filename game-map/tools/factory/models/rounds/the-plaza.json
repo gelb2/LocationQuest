@@ -1,0 +1,26 @@
+{ "v": 1, "model": "the-plaza", "rounds": [
+  { "round": 1, "fixes": [
+    {"part": "객실 벽", "seen": "층이 19줄이고 판의 꼭짓점이 들쭉날쭉하다", "photo": "공용 사진 Seoul Plaza under renovation in April 2025.jpg", "from": "꼭짓점 깊이가 다른 판, 19층", "to": "네모뿔대 판, 16줄, 아래 여덟 줄 위에 1m 더 벌어진 층"},
+    {"part": "전체 높이", "seen": "객실 벽이 바닥에서 12m에 시작한다", "photo": "호텔 누리집 첫 화면(2026-12)", "from": "저층부 12m, 지붕 78m", "to": "저층부 20.5m, 간판 띠 위 82.3m"},
+    {"part": "서쪽 동", "seen": "낮은 동으로 읽은 것은 같은 높이로 꺾인 벽이다", "photo": "호텔 누리집 첫 화면(2026-12)", "from": "66m 낮은 동", "to": "한 칸을 사이에 두고 16도 꺾인 다섯 칸 벽"},
+    {"part": "저층부", "seen": "돌벽 상자다", "photo": "서울경제 2016-10-14", "from": "돌벽 12m", "to": "초록 띠 넷, 들어간 유리, 둥근 구멍 벽, 기둥 여섯"}
+  ] },
+  { "round": 2, "fixes": [
+    {"part": "평평한 판", "seen": "panel 마감이 세로 골로 보인다", "photo": "공용 사진 Seoul Plaza under renovation in April 2025.jpg", "from": "panel", "to": "stucco, metal-cassette"},
+    {"part": "끝 탑", "seen": "사진은 가로줄인데 세로줄이다", "photo": "공용 사진 Seoul Plaza under renovation in April 2025.jpg", "from": "metal-rib #4a3e40", "to": "louver #40383b"},
+    {"part": "금속 판 색", "seen": "사진(빨강:초록:파랑 1.03:1:0.93)보다 노랗다", "photo": "공용 사진 Seoul Plaza under renovation in April 2025.jpg", "from": "#b7a58b", "to": "#b3a896"},
+    {"part": "초록 띠", "seen": "올리브색이다", "photo": "공용 사진 Squares of Seoul in 2014 07.JPG", "from": "#1f5b45(색 범위에 걸림)", "to": "#2d5546"},
+    {"part": "서쪽 끝", "seen": "저층부와 끝 탑 사이가 뚫려 보인다", "photo": "호텔 누리집 첫 화면(2026-12)", "from": "x 83.6m에서 끝남", "to": "x 86.0m까지"}
+  ] },
+  { "round": 3, "fixes": [
+    {"part": "초록 띠", "seen": "낮 사진보다 선명하다", "photo": "서울경제 2016-10-14", "from": "#2d5546", "to": "#304d43"},
+    {"part": "간판 띠 아래", "seen": "동쪽 모서리에 틈으로 하늘이 보인다", "photo": "이투데이 2010-11", "from": "정면 세 면만 아랫면", "to": "다섯 면 모두 아랫면"},
+    {"part": "3층 정원", "seen": "네모 덩이가 흩어져 있다", "photo": "호텔 누리집 첫 화면(2026-12)", "from": "네모 화단 26개", "to": "난간을 따라 세 줄로 놓인 긴 화단"},
+    {"part": "먼 모형", "seen": "창이 층마다 한 줄로 이어진다", "photo": "공용 사진 Seoul Plaza under renovation in April 2025.jpg", "from": "층 띠, 596삼각형", "to": "칸마다 창, 1,406삼각형"}
+  ] },
+  { "round": 4, "fixes": [
+    {"part": "먼 모형 2층 벽", "seen": "가까운 모형의 평균 색(123,115,98)보다 붉고 어둡다(118,100,79)", "photo": "가까운 모형 정면 촬영", "from": "#85786a", "to": "#8c8982"},
+    {"part": "먼 모형 저층 유리", "seen": "가까운 모형보다 밝다(선형 비 0.57)", "photo": "가까운 모형 정면 촬영", "from": "#59626a, #4c555b, #30363a", "to": "#42494f, #383f44, #23282b"},
+    {"part": "간판 글자", "seen": "사진의 글자는 판보다 밝은 은회색(115,114,113 대 96,93,86)에 어두운 그늘이 붙는데 모형은 짙은 갈색 한 색이다", "photo": "공용 사진 Seoul Plaza under renovation in April 2025.jpg", "from": "#39332b", "to": "#bdbbb8 글자와 뒤의 #24211d 그늘"}
+  ] }
+] }
