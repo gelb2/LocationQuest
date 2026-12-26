@@ -268,7 +268,7 @@ Events and places to visit in Seoul's 25 districts are shown in Korean, English,
 | Address | Page |
 | --- | --- |
 | `/en/seoul` (also `ko`, `ja`, `de`) | The 25 districts and Seoul's festivals. This is the first page to show as a portfolio. `/seoul` leads to it in the browser's language. |
-| `/en/seoul/jongno` | One district: events on now, events coming up, cancelled or postponed events, places to visit |
+| `/en/seoul/jongno` | One district: events on now, events coming up, cancelled or postponed events, [events in nearby districts and annual festivals](SOURCE-PIPELINE-CANON.en.md#nearby-districts-and-annual-festivals), and places to visit |
 | `/seoul-events/map.json` | The event list in four languages that the map reads |
 | `/seoul-events/health.json` | Whether the last collection, pages, checks and backup are complete. The GitHub watch reads it |
 | `/seoul-events/sitemap.xml` | The addresses of the 104 pages above with their language pairs |

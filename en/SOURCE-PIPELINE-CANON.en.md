@@ -309,6 +309,13 @@ They are listed under `citywide` in the [settings](../src/features/manage-source
 
 Only the name, dates, times, venue, price and original address are listed. Descriptions and pictures are not copied. Hours that differ by weekday stay empty when the weekday cannot be read. When the English or Japanese edition of Visit Seoul has the same event number, its name and address are used, and German is translated from the English name. Sources give different districts for a large festival, so events with the same name and dates are one event even when the district differs.
 
+### Nearby districts and annual festivals
+
+Two more lists keep the pages of districts with few events from being empty. Neither is counted among the district's events or put on the map or in the structured data. [Tests](../src/features/manage-sources/districts/nearby.test.mjs)
+
+- **Events in nearby districts.** Only districts with fewer than eight events have this list. It takes events in other districts within 7 km of the middle of the district, [nearest first and up to six](../src/features/manage-sources/districts/nearby.mjs), with at most three per district and two per venue. The middle of a district is the median position of the venues where its events were held.
+- **Annual festivals.** Festivals listed in the city's event data [under the same name in two or more years](../src/features/manage-sources/districts/yearly.mjs) and held within the last year. Only the last dates and the venue are given, with a line asking visitors to check the next dates with the organiser. A festival whose new dates are out appears only in the event list.
+
 ### Events and places across Seoul
 
 Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received without an API key ([code](../src/features/manage-sources/districts/seoul-open.mjs)). When a table has fewer rows than the set minimum, the table received earlier is used.

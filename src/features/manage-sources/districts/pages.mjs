@@ -1,6 +1,7 @@
 // 정본: [자치구 화면](../../../../WEB-ARCHITECTURE-CANON.md#자치구-화면)
 // 자치구 25곳과 첫 화면을 네 언어 HTML로 만든다. 스크립트가 없어도 모든 글과 링크가 보인다.
 import { createHash } from 'node:crypto';
+import { nearTo } from './nearby.mjs';
 import { keyOf } from './tongues.mjs';
 import { aboutText, amounts, dayText, districtIds, districtName, feeText, fill, hoursText, periodText, say, tongueNames, tongues, whenText } from './words.mjs';
 
@@ -42,9 +43,9 @@ footer{margin-top:4rem;padding-block:1.6rem 3rem;border-top:1px solid var(--line
 @media print{:root{--ground:#fff;--ink:#000;--soft:#444;--line:#bbb;--mark:#000}.go,.tongues{display:none}}`;
 
 // 끝난 행사를 숨기고 시작한 행사를 위로 옮긴다. 날짜는 한국 날짜다. 고른 언어는 지도와 함께 쓴다.
-const script = `(()=>{const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',dateStyle:'short'}).format(new Date()),now=document.getElementById('now'),soon=document.getElementById('soon'),off=document.getElementById('off');
+const script = `(()=>{const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',dateStyle:'short'}).format(new Date()),now=document.getElementById('now'),soon=document.getElementById('soon'),off=document.getElementById('off'),near=document.getElementById('near');
 for(const row of document.querySelectorAll('[data-end]')){if(row.dataset.end<day)row.remove();else if(now&&row.parentNode===soon&&row.dataset.start<=day)now.append(row)}
-for(const list of [now,soon,off])if(list){const {length}=list.children,head=list.previousElementSibling;head.querySelector('span').textContent=length;head.hidden=!length}
+for(const list of [now,soon,off,near])if(list){const {length}=list.children,head=list.previousElementSibling;head.querySelector('span').textContent=length;head.hidden=!length}
 const seen=document.querySelector('[data-received]');if(seen&&(Date.parse(day)-Date.parse(seen.dataset.received))/864e5>3)seen.nextElementSibling.hidden=false;
 for(const link of document.querySelectorAll('[data-tongue]'))link.addEventListener('click',()=>{try{localStorage.setItem('lq-language',link.dataset.tongue)}catch{}})})()`;
 const hash = text => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
@@ -76,10 +77,16 @@ const mapLink = (district, event) => {
   return '/?' + query;
 };
 
-function eventRow(event, tongue, memory, day, from) {
+function eventRow(event, tongue, memory, day, from, near) {
   const title = titleIn(event, tongue, memory), place = worded(event.place, tongue, memory), fee = feeText(event, tongue), hours = hoursText(event.hours);
   const more = [say.kind[event.kind][tongue], fee && `<b>${escape(fee)}</b>`, from && `<a href="${pathOf(tongue, event.district)}">${districtName(event.district, tongue)}</a>`, event.at && !event.off && `<a href="${escape(mapLink(event.district, event))}">${say.map[tongue]}</a>`].filter(Boolean).join(' · ');
-  return `<li class="event" id="${escape(event.id)}" data-start="${event.start}" data-end="${event.end}"><div class="when"><time datetime="${event.start}">${whenText(event.start, event.end, day, tongue)}</time>${event.off ? `<small class="moved">${say[event.off][tongue]}</small>` : event.before ? `<small class="moved">${fill(say.moved[tongue], { WHEN: periodText(event.before.start, event.before.end, tongue) })}</small>` : ''}${hours && !event.off ? `<small>${escape(hours)}</small>` : ''}</div><div><div class="name"><a href="${escape(linkIn(event, tongue))}" rel="nofollow noopener">${escape(title)}</a>${title === event.title ? '' : `<span class="first" lang="ko">${escape(event.title)}</span>`}</div><p class="what">${more}</p>${place ? `<p class="what">${escape(place)}${place === event.place ? '' : ` <span lang="ko">${escape(event.place)}</span>`}</p>` : ''}</div></li>`;
+  return `<li class="event${near ? ' near' : ''}" id="${near ? 'near-' : ''}${escape(event.id)}" data-start="${event.start}" data-end="${event.end}"><div class="when"><time datetime="${event.start}">${whenText(event.start, event.end, day, tongue)}</time>${event.off ? `<small class="moved">${say[event.off][tongue]}</small>` : event.before ? `<small class="moved">${fill(say.moved[tongue], { WHEN: periodText(event.before.start, event.before.end, tongue) })}</small>` : ''}${hours && !event.off ? `<small>${escape(hours)}</small>` : ''}</div><div><div class="name"><a href="${escape(linkIn(event, tongue))}" rel="nofollow noopener">${escape(title)}</a>${title === event.title ? '' : `<span class="first" lang="ko">${escape(event.title)}</span>`}</div><p class="what">${more}</p>${place ? `<p class="what">${escape(place)}${place === event.place ? '' : ` <span lang="ko">${escape(event.place)}</span>`}</p>` : ''}</div></li>`;
+}
+
+/** 지난번 날짜만 아는 축제. 다음 날짜를 짐작하지 않는다. */
+function yearlyRow(event, tongue, memory) {
+  const title = worded(event.title, tongue, memory), place = worded(event.place, tongue, memory);
+  return `<li class="event yearly" id="${escape(event.id)}"><div class="when">${fill(say.lastTime[tongue], { WHEN: periodText(event.start, event.end, tongue) })}</div><div><div class="name"><a href="${escape(event.address)}" rel="nofollow noopener">${escape(title)}</a>${title === event.title ? '' : `<span class="first" lang="ko">${escape(event.title)}</span>`}</div>${place ? `<p class="what">${escape(place)}${place === event.place ? '' : ` <span lang="ko">${escape(event.place)}</span>`}</p>` : ''}</div></li>`;
 }
 
 function placeRow(place, tongue, memory) {
@@ -116,19 +123,19 @@ function placeData(place, tongue, origin) {
 
 const order = { festival: 0, exhibition: 1, performance: 2, event: 3 };
 /** 화면 104장과 사이트맵, 지도가 읽는 행사 목록을 만든다. 열쇠는 저장소에 둘 이름이다. */
-export function build({ events, off = [], places, memory, day, received, origin }) {
+export function build({ events, off = [], yearly = [], centres = {}, places, memory, day, received, origin }) {
   const files = new Map(), live = events.filter(event => event.end >= day);
   const by = (list, id) => list.filter(({ district }) => district === id);
   for (const tongue of tongues) {
     for (const id of districtIds) {
       const gone = by(off, id).filter(event => event.end >= day), mine = by(live, id).sort((a, b) => order[a.kind] - order[b.kind] || a.end.localeCompare(b.end)), now = mine.filter(event => event.start <= day), soon = mine.filter(event => event.start > day).sort((a, b) => a.start.localeCompare(b.start));
-      const spots = by(places, id), NAME = districtName(id, tongue);
+      const near = nearTo(id, live, centres), again = by(yearly, id), spots = by(places, id), NAME = districtName(id, tongue);
       const title = fill(say.title[tongue], { NAME }), about = aboutText(tongue, NAME, { now: now.length, soon: soon.length, places: spots.length });
       const list = (name, rows) => `<h2 id="${name}-events"${rows.length ? '' : ' hidden'}>${say[name][tongue]} <span>${rows.length}</span></h2><ul id="${name}">${rows.map(event => eventRow(event, tongue, memory, day)).join('')}</ul>`;
       const groups = ['sight', 'nature', 'culture', 'luggage'].map(kind => [kind, spots.filter(place => place.kind === kind).sort((a, b) => (a.name[tongue] ?? a.name.en).localeCompare(b.name[tongue] ?? b.name.en, tongue))]).filter(([, rows]) => rows.length);
-      const body = `<main><h1>${NAME}</h1><p class="lead">${escape(about)}</p><p><a class="go" href="${escape(mapLink(id))}">${fill(say.mapDistrict[tongue], { NAME })}</a></p><p class="jump">${[['now', now.length], ['soon', soon.length], ['places', spots.length]].filter(([, count]) => count).map(([name, count]) => `<a href="#${name === 'places' ? name : name + '-events'}">${say[name][tongue]}</a>`).join('')}</p>${mine.length ? list('now', now) + list('soon', soon) : `<h2>${say.events[tongue]}</h2><p class="lead">${say.none[tongue]}</p>`}${gone.length ? list('off', gone) : ''}${spots.length ? `<h2 id="places">${say.places[tongue]} <span>${spots.length}</span></h2>${groups.map(([kind, rows]) => `<h3>${say.group[kind][tongue]}</h3><ul>${rows.map(place => placeRow(place, tongue, memory)).join('')}</ul>`).join('')}` : ''}<h2><a href="${pathOf(tongue)}">${say.all[tongue]}</a></h2></main>`;
+      const body = `<main><h1>${NAME}</h1><p class="lead">${escape(about)}</p><p><a class="go" href="${escape(mapLink(id))}">${fill(say.mapDistrict[tongue], { NAME })}</a></p><p class="jump">${[['now', now.length], ['soon', soon.length], ['places', spots.length]].filter(([, count]) => count).map(([name, count]) => `<a href="#${name === 'places' ? name : name + '-events'}">${say[name][tongue]}</a>`).join('')}</p>${mine.length ? list('now', now) + list('soon', soon) : `<h2>${say.events[tongue]}</h2><p class="lead">${say.none[tongue]}</p>`}${gone.length ? list('off', gone) : ''}${near.length ? `<h2 id="near-events">${say.near[tongue]} <span>${near.length}</span></h2><ul id="near">${near.map(event => eventRow(event, tongue, memory, day, true, true)).join('')}</ul>` : ''}${again.length ? `<h2 id="yearly-events">${say.yearly[tongue]} <span>${again.length}</span></h2><p class="lead">${say.nextTime[tongue]}</p><ul id="yearly">${again.map(event => yearlyRow(event, tongue, memory)).join('')}</ul>` : ''}${spots.length ? `<h2 id="places">${say.places[tongue]} <span>${spots.length}</span></h2>${groups.map(([kind, rows]) => `<h3>${say.group[kind][tongue]}</h3><ul>${rows.map(place => placeRow(place, tongue, memory)).join('')}</ul>`).join('')}` : ''}<h2><a href="${pathOf(tongue)}">${say.all[tongue]}</a></h2></main>`;
       const structured = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: title, description: about, inLanguage: tongue, url: origin + pathOf(tongue, id), dateModified: received }, ...[...mine, ...gone].filter(event => event.place).map(event => eventData(event, tongue, memory, origin)), ...spots.map(place => placeData(place, tongue, origin))] };
-      files.set(pathOf(tongue, id) + '.html', shell({ origin, tongue, district: id, title, about, received, body, structured, also: widely([...mine, ...gone], tongue) }));
+      files.set(pathOf(tongue, id) + '.html', shell({ origin, tongue, district: id, title, about, received, body, structured, also: widely([...mine, ...gone, ...near], tongue) }));
     }
     const counts = { EVENTS: live.length, PLACES: places.length }, about = fill(say.indexAbout[tongue], counts);
     const rows = districtIds.map(id => ({ id, name: districtName(id, tongue), now: by(live, id).filter(event => event.start <= day).length, places: by(places, id).length })).sort((a, b) => a.name.localeCompare(b.name, tongue));

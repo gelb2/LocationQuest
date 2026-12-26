@@ -8,14 +8,16 @@ import { carry } from './carry.mjs';
 import { follow } from './changes.mjs';
 import { collect } from './collect.mjs';
 import { gather } from './gather.mjs';
+import { centresOf } from './nearby.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
 import { rowsOf, sourcesOf } from './posts.mjs';
 import { differs, upload } from './publish.mjs';
 import { healthOf, koreanDay, lastDue } from './rules.mjs';
 import { searchFaults } from './search.mjs';
-import { placesOf, sheet } from './seoul-open.mjs';
+import { eventOf, placesOf, sheet } from './seoul-open.mjs';
 import { openStore } from './store.mjs';
 import { translate } from './tongues.mjs';
+import { yearlyOf } from './yearly.mjs';
 
 export const origin = 'https://locationquest.rainmaker8492.workers.dev';
 /** 하루에 옮기는 글의 한도. 한 번에 40개씩 물으므로 하루 다섯 번까지 부른다. */
@@ -102,10 +104,11 @@ export async function open(folder, options = {}) {
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
     const { events: found, off, dropped } = gather(state, rows, day, { bookings }), { events, past } = follow(found, store.note('past') ?? {}, day), places = placesOf({ sight, nature, culture });
-    const memory = store.note('memory') ?? {}, translated = await translateDay({ events: [...events, ...off], places, memory, most: options.most, askApp: options.askApp, tell });
+    const yearly = yearlyOf(rows, day, [...events, ...off]), centres = centresOf(rows.map(eventOf).filter(event => !event.reason));
+    const memory = store.note('memory') ?? {}, translated = await translateDay({ events: [...events, ...off, ...yearly], places, memory, most: options.most, askApp: options.askApp, tell });
     store.note('memory', memory); store.note('past', past);
     if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
-    const files = build({ events, off, places, memory, day, received, origin }), last = store.lastRun();
+    const files = build({ events, off, yearly, centres, places, memory, day, received, origin }), last = store.lastRun();
     problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
     const record = Object.fromEntries([...sources, ...feeds].map(({ id }) => {
       const now = store.get('SELECT s.status, s.listed, s.message, r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? ORDER BY s.run_id DESC LIMIT 1', id), good = store.get(`SELECT r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? AND s.status = 'succeeded' ORDER BY s.run_id DESC LIMIT 1`, id);
@@ -113,7 +116,7 @@ export async function open(folder, options = {}) {
     }));
     const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
     const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`);
-    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, places: places.length, dropped, translated, sources: record, problems: [...failed, ...problems],
+    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, dropped, translated, sources: record, problems: [...failed, ...problems],
       districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
     files.set('/status.json', JSON.stringify(status));
     if (!options.dry) {
