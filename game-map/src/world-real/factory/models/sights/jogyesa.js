@@ -2,7 +2,7 @@
 // 조계사 대웅전(1938): 정면 7칸, 측면 4칸, 바깥 5출목 다포, 겹처마 팔작지붕. 돌기단 위에 남쪽을 보고 선다.
 import { Mason } from '../mason.js';
 import { haetae } from './stone-beast.js';
-import { threeJewels } from './temple-carved.js';
+import { bare, onlyOn, threeJewels } from './temple-carved.js';
 import { hall } from './temple-hall.js';
 
 const base = { h: 1.6, out: [4.5, 2.8, 2.8, 2.8] }, front = [3.97, 3.97, 4.87, 4.87, 4.87, 3.97, 3.97], side = [4.32, 4.33, 4.33, 4.32];
@@ -18,8 +18,8 @@ export function jogyesaDaeungjeon(lib, options) {
     base: { ...base, color: '#b3ab9b', stairs: [{ at: 0, u: -6.9, width: 1.5 }, { at: 0, u: 6.9, width: 1.5 }, { at: 1, u: -5.6, width: 4.6, deep: .44 }, { at: 2, u: 0, width: 3.4 }, { at: 3, u: 5.6, width: 4.6, deep: .44 }] },
     post: { tall: 6.4, r: .33, stone: 1.2, crown: [[.12, '#2f56a6'], [.42, '#4aa793'], [.12, '#e6e0d0'], [.14, '#3566b4']], verse: [1.35, 5.72] }, tie: .98,
     bracket: { steps: 5, step: .4, rise: .37, between: [2, 2, 3, 3], arm: [.34, .46], tongue: .11 },
-    roof: { kind: 'paljak', out: 5, rise: 6.9, ridge: 14.8, hip: .44, curl: 2.15, sweep: 3.2, crestTall: .8, head: 1.15, rafter: .45, gable: { color: '#9c3a35', emblem: threeJewels, r: 1.4, at: .42 } },
-    doors: [[leaf('plum'), leaf('pine'), leaf('peony', true), leaf('peony', true), leaf('peony', true), leaf('bamboo'), leaf('pine')], flank, { type: 'carved', over, low: { n: 3, y: [.5, 4.4] } }, flank.toReversed()],
+    roof: { kind: 'paljak', out: 5, rise: 6.9, ridge: 14.8, hip: .44, curl: 2.15, sweep: 3.2, crestTall: .8, head: 1.15, rafter: .45, gable: { color: '#9c3a35', emblem: onlyOn(1, threeJewels), r: 1.4, at: .42 } },
+    doors: [[leaf('plum'), leaf('pine'), leaf('peony', true), leaf('peony', true), leaf('peony', true), leaf('bamboo'), leaf('pine')], flank, bare({ type: 'carved', over, low: { n: 3, y: [.5, 4.4] } }), flank.map(bare).toReversed()],
     sign: { text: '殿雄大', y: 9.75, w: 2.25, width: 3.5, height: 1.25, lean: .42, size: .92, pitch: .3, thick: .17, edge: .17, frame: '#a8452f', board: '#1c1a17', ink: '#e4bf55' },
     color: { post: '#7f3232', wall: '#4f2829', board: '#4f2829', door: '#2f7d62', trim: '#d8bd4c', frame: '#2f6f60', blue: '#4a74b8', beam: '#3d7c69', green: '#3d7a62', arm: '#3b5f86', red: '#8f4637', rafter: '#37644e', rafterEnd: '#b06f45', eave: '#21392f', soffit: '#264539', panel: '#2b4d40' },
   });

@@ -38,7 +38,7 @@ export function orthodoxNicholas(lib, options) {
     const top = seg(h, eave + .1, rise), niche = [[-recess[0], base], ...seg(...recess), [recess[0], base]], w = -.5;
     m.plate(f, [[-h, base], ...fine ? [[-recess[0], base], ...seg(...recess), [recess[0], base]] : [], [h, base], ...top.toReversed()], [], 0, white, { eaves: 10.7 }); if (fine) { sheet(f, niche.toReversed(), w, white, 9.5); m.edge(f, niche, 0, w, white, false, true); }
     round(f, windowY, r, fine ? w : .02); vault(f, top, 0, -.45, flash); if (fine) { const low = seg(h, eave - .15, rise); m.band(face(f.ox - f.nx * .45, f.oz - f.nz * .45, -f.nx, -f.nz), low.map(([u, y]) => [-u, y]), 0, top.map(([u, y]) => [-u, y]), 0, white, { eaves: null }); }
-    cross(f, 0, 9.8, 2.3, .4, .12, '#5b5450');
+    if (f.nx >= 0) cross(f, 0, 9.8, 2.3, .4, .12, '#5b5450'); // 남쪽 박공은 사진이 없어 비워 둔다.
   };
 
   // ── 십자의 네 팔: 활꼴 기와지붕과 아치 칸이 늘어선 옆벽.

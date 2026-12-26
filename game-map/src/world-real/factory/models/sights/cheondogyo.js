@@ -96,6 +96,7 @@ export function cheondogyoTemple(lib, options) {
     m.band(f, path(1.8, 13.4), .05, path(1.52, 13.4), .05, cream, { eaves: null }); m.edge(f, path(1.8, 13.4), .05, 0, cream, false, false); m.edge(f, path(1.52, 13.4), .05, -.06, cream, false, true); m.band(f, path(1.52, 13.4), -.06, path(1.45, 13.4), -.06, lead, { eaves: null }); m.band(f, path(1.45), -.02, path(1.14), w + .02, cream, { eaves: null });
     for (const s of S) for (let i = 0; i < 4; i++) m.slab(f, ...[s * (1.2 + i * .15), s * (1.35 + i * .15)].sort((a, b) => a - b), 12.76 + i * .16, 13.42, -.45, .05, cream, 'flru', { eaves: null });
     m.slab(f, -1.22, 1.22, 13, 13.22, w, -.22, cream, 'fut', { eaves: null }); leaf(f, path(1.14), w); const y = 14.95, W = w + .04;
+    if (f.nz < 0) return; // 뒷면 창은 사진이 없어 창살 무늬를 비워 둔다.
     ring(f, 0, y, .72, .06, W, white, 18); ring(f, 0, y, .22, .05, W, white, 10); for (const [a, b, c, d] of [[-.72, -.2, y - .03, y + .03], [.2, .72, y - .03, y + .03], [-.03, .03, y + .2, y + 1.1], [-.03, .03, y0, y - .2], [-1.13, 1.13, y - .78, y - .71], [-.75, -.69, y0, y], [.69, .75, y0, y]]) bar(f, a, b, c, d, W - .01);
     for (const [u, v] of [[-.94, 13.5], [-.94, 14.0], [-.94, 14.55], [-.92, 15.08], [-.67, 15.54], [-.24, 15.82]]) for (const s of S) ring(f, s * u, v, .19, .045, W, white, 8);
   }
