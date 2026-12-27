@@ -138,7 +138,7 @@ const stands = {
   rehearseBlock: (_, { kept, packed }) => { say('거리 구획 대역', kept, packed); return { group: Object.assign(new THREE.Group(), { name: '거리 구획 대역' }), dispose: () => say('거리 구획 대역 놓기') }; },
   stopShapes: [['빈 모형', () => new THREE.BoxGeometry()]], busStopModels: [{ prepare: () => say('정류장 모형 준비') }],
   withSolid: (mesh, run) => mesh.userData.solid ? run() : undefined,
-  samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
+  samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, *ownSteps() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
   loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000 }; },

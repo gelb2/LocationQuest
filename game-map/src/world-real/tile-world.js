@@ -830,6 +830,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (tile.details) yield* tile.details.addSteps(group);
       yield* packGroupSteps(group);
       yield* boundSteps(group);
+      if (cover) yield* cover.ownSteps(group, tile);
     })()) };
   }
 
