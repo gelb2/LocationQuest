@@ -8,6 +8,7 @@ import { drawn, scene } from '../../battle/scene.js';
 import { battleKind, kindOfMap, mapKind, switchOf, union } from '../parts/kinds.js';
 import { openActs } from './acts.js';
 import { openFilmActs } from './film-acts.js';
+import { openShadowReads } from './shadow-reads.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:switches');
 /** 싸우는 동안 생기고 사라지는 종류. 지금 장면에 없어도 이 판에 없는 것이 아니다. */
@@ -76,6 +77,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
     function blank() { return { frames: 0, hide: {}, acts: {}, cheap: {}, seen: {} }; }
     const add = (table, name, n = 1) => { table[name] = (table[name] ?? 0) + n; }, count = (name, n) => add(tally.acts, name, n);
     const film = openFilmActs(renderer, acts, count), doing = openActs({ battle, renderer, navigation, shadows, acts, count });
+    const reads = openShadowReads({ renderer, acts, count, root: () => scene.parent });
     const plain = { begin: drawn.begin, picture: battle.picture, render: renderer.render, send: renderer.renderBufferDirect };
 
     // 전투의 물체: 게임이 한 장마다 새로 만드는 납작한 목록에서 뺀다. 본 그림, 거울, 유닛 그림자가 모두 이 목록을 읽고 다음 장에는 저절로 되돌아온다.
@@ -116,6 +118,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
           if (cheap.has(kind)) { add(tally.cheap, kind); material = plainOf(kind, material); }
           else if (doing.readsCover(material)) add(tally.seen, 'cover');
         }
+        reads.mark(material);
       }
       plain.send.call(renderer, camera, from, geometry, material, object, group);
     }
@@ -125,10 +128,12 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
         const pass = film.passOf(from.material);
         if (pass) add(tally.seen, pass);
         if (pass && film.handle(pass, from, camera, onScreen)) return;
+        if (pass === 'air' && reads.air(from, camera, onScreen)) return;
         if (from === ink.mesh && acts.has('hud')) return;
         return onScreen(from, camera, ...rest);
       }
       if (camera.userData.mirrored) { add(tally.seen, 'mirror'); if (acts.has('mirror')) { count('mirror'); return; } }
+      else if (!gunning) reads.before(from, camera);
       return draw(from, camera, ...rest);
     }
     function onScreen(...all) { const was = screen; screen = true; try { return plain.render.apply(renderer, all); } finally { screen = was; } }
@@ -147,6 +152,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
         hide.clear(); for (const kind of next.hide) hide.add(kind);
         cheap.clear(); for (const kind of next.cheap) cheap.add(kind);
         film.changed();
+        reads.changed();
         // 멈춘 잔해의 그림자는 사본에 한 번만 얹는다(battle/shadow.js). 빼거나 되돌린 뒤에는 처음부터 새로 그린다.
         if (units) renderer.shadowMap.needsUpdate = true;
       },
@@ -159,11 +165,11 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       /** 장면을 다시 훑는다. 전투가 자리를 잡은 뒤에 부른다. */
       look: () => sorting.look(),
       /** 이 판에 없는 스위치인가. 끌 종류가 장면에 하나도 없고 멈출 일도 없는 것이다. */
-      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(doing.has); },
+      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(name => reads.has(name) ?? doing.has(name)); },
       get strays() { return Object.fromEntries([...sorting.strays].sort((a, b) => b[1] - a[1]).slice(0, 40)); },
       close() {
         this.set([]);
-        film.close(); doing.close();
+        film.close(); doing.close(); reads.close();
         for (const object of away) renew(object);
         away.clear();
         drawn.begin = plain.begin; battle.picture = plain.picture;
