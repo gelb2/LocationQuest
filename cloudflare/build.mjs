@@ -15,7 +15,7 @@ const run = (command, args, options) => execFileSync(command, args, { cwd: root,
 
 const store = JSON.parse(readFileSync(at('map-store.json'), 'utf8')), storedCities = store.enabled ? store.cities : []
 // 그리기 조건을 어긴 코드가 있으면 아무것도 굽기 전에 멈춘다.
-run('npm', ['run', '-s', 'check:frustum'])
+run('npm', ['run', '-s', 'check:draw-rules'])
 run('npm', ['run', '-s', 'build:map'])
 run('npm', ['run', '-s', 'build:game-mode'])
 // 첫 로딩이 부르는 파일이 하나라도 없으면 여기서 멈춘다.

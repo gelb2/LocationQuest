@@ -51,6 +51,11 @@ test('7.5% 안에서 흔들려도 단계가 바뀌지 않는다', () => {
   assert.equal(stageOf(streetPiece, streetPiece.picture, 55 * (1 - hold) + .1), streetPiece.picture);
 });
 
+test('위에서 보는 끝은 일반모드의 나무에만 있다', () => {
+  for (const { tree, felledTree } of views.slice(0, 2)) for (const { end } of [tree, felledTree]) assert.deepEqual(end, { m: 560, above: 1120 });
+  for (const rules of views.slice(2)) for (const { kind, end } of Object.values(rules).filter(each => each.kind)) assert.equal(end.above, undefined, kind);
+});
+
 test('정책의 바뀌는 자리와 같다', () => {
   const phone = views[3], desk = views[2];
   assert.equal(stageOf(phone.wall, undefined, 41, iphone), 0);
