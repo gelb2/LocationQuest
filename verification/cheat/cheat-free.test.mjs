@@ -54,7 +54,8 @@ test('표식은 이름과 내용 양쪽에서 찾는다', () => {
 const leanModules = ['parts/lean.js', 'gate/lean-acts.js', 'gate/sky-last.js',
   'gate/finish-twin.js', 'gate/glow-mips.js',
   'gate/edges-flat.js',
-  'gate/shadow-dirty.js'];
+  'gate/shadow-dirty.js',
+  'gate/idle-lists.js'];
 
 // 산출물에 치트의 글이 하나도 없고 모듈 하나만 섞여 들어도 잡아야 한다. 기여도 분해의 모듈마다 부수 효과가 있는 줄로 표식을 두어 묶는 도구가 지우지 못한다.
 const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js', 'gate/fps.js'];

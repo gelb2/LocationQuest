@@ -3,11 +3,12 @@
 import { openEdgesFlat } from './edges-flat.js';
 import { openFinishTwin } from './finish-twin.js';
 import { openGlowMips } from './glow-mips.js';
+import { openIdleLists } from './idle-lists.js';
 import { openShadowDirty } from './shadow-dirty.js';
 import { openSkyLast } from './sky-last.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean-acts');
-const openers = { skyLast: openSkyLast, glowMips: openGlowMips, edgesFlat: openEdgesFlat, shadowDirty: openShadowDirty };
+const openers = { skyLast: openSkyLast, glowMips: openGlowMips, edgesFlat: openEdgesFlat, shadowDirty: openShadowDirty, idleLists: openIdleLists };
 
 /** `kit` 은 { renderer, battle, acts, count, root } 이다. `acts` 는 지금 켠 일의 묶음, `root()` 는 지도의 장면이다. */
 export function openLeanActs(kit) {
