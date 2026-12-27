@@ -398,14 +398,16 @@ export const stands = owner => owner?.house?.state === 'intact' && !owner.house.
 function rank(slot) {
   // 무너지기 전의 건물에 붙은 벽이나 끊기지 않은 다리 상판이 빠지면 구멍이 난다. 숨겨 둔 깨진 단면은 먼저 내준다.
   if (stands(slot.owner)) return slot.mesh.userData.torn && !slot.mesh.visible ? 0 : 5;
-  const { mesh, carrier } = slot;
-  for (let at = carrier; at; at = at.parent) if (!at.visible) return 0;
+  // 여러 프레임에 나눠 자르는 건물의 층은 다 자를 때까지 숨어 있다. 숨은 것으로 세면 새 조각을 걸 때마다 자기 아래층 벽을 거둔다.
+  const { mesh, carrier } = slot, cutting = slot.owner?.house?.cutting;
+  if (!cutting) for (let at = carrier; at; at = at.parent) if (!at.visible) return 0;
   if (inSight) {
     bounds.copy(mesh.geometry.boundingSphere);
     if (carrier) { carrier.updateWorldMatrix(true, false); bounds.applyMatrix4(carrier.matrixWorld); }
     else bounds.center.addVectors(bounds.center, mesh.position);
     if (!inSight(bounds)) return 1;
   }
+  if (cutting) return 5;
   if (!mesh.visible) return 2;
   // 운반하는 층이 없는 조각은 땅에 멈춘 잔해 벽이다.
   return carrier ? 4 : 3;
