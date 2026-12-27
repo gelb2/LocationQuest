@@ -17,10 +17,11 @@ const root = fileURLToPath(new URL('../../../', import.meta.url)), work = join(r
 if (engine === 'app' && existsSync(join(work, 'no-windows'))) { console.error('지금은 앱 창을 띄우지 않는다: .local-data/tauri/no-windows 가 지워진 뒤에 다시 한다.'); process.exit(75); }
 const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(Number), limit = Math.min(290, Number(value('seconds') ?? 285)) * 1000;
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
-const text = ['common', script].map(name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8')).join('\n');
+const code = name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8');
+const ground = script === 'explore' ? (await import('../../../verification/explore-page.mjs')).bareGround : null;
+const text = [code('common'), ground ? `__probe.bareGround = ${ground};` : '', code(script)].join('\n');
 const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' :
-  script === 'explore' ? 'game-map/home.html?measure=1' :
-    script === 'home' ? 'game-map/home.html?debug&seed=2&measure=1' : 'game-map/home.html?debug&seed=2';
+  script === 'explore' || script === 'home' && options.includes('--poses') ? 'game-map/home.html?debug&seed=2&measure=1' : 'game-map/home.html?debug&seed=2';
 
 const events = [], samples = [], marks = {}, began = Date.now();
 let pid, mine, timer, busy = false, finished, close = async () => {};

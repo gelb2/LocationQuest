@@ -24,24 +24,28 @@ __probe.run(async probe => {
   const first = map(), prepared = probe.loading(), before = probe.draws;
   if (!first || !board().hasAttribute('data-live')) throw new Error('첫 화면에 지도가 없습니다.');
   const ids = marks('서울 진입 준비 완료').at(-1)?.detail?.tiles, firstFiles = files.length;
-  if (!ids?.length || !window.__flightPose || !window.__view) throw new Error('첫 화면의 검사 정보가 없습니다.');
+  if (!ids?.length) throw new Error('첫 화면의 검사 정보가 없습니다.');
   await tell('home', { ...prepared, inside: [innerWidth, innerHeight], tiles: ids });
   await probe.ask('snapshot/city');
   await wait(3000);
   if (probe.draws === before) throw new Error('첫 화면이 멈췄습니다.');
-  // 한 번 오갈 동안 다섯 시점의 구도를 본다. 같은 지도의 본래 검사 함수로 카메라만 고정한다.
-  try {
-    for (const second of [0, 75, 150, 225, 300]) {
-      const prior = probe.draws;
-      __flightPose(second);
-      await until('시청 앞 ' + second + '초', () => probe.draws > prior, 8);
-      await wait(450);
-      const { tiles, built, made } = __view(), missing = ids.filter(id => made[id]?.state !== 'built');
-      await tell('pose', { second, tiles, built, missing, extraLinks: probe.links - prepared.links, extraFiles: files.length - firstFiles });
-      await probe.ask('snapshot/view-' + second);
-      if (missing.length) throw new Error('서지 않은 첫 화면 조각 ' + missing.join(', '));
-    }
-  } finally { __flightPose(null); }
+  // measure=1은 음악 재생기를 열지 않는다. 비행 구도와 실제 전투 복귀는 각기 다른 창에서 확인한다.
+  if (new URL(location.href).searchParams.get('measure') === '1') {
+    // 한 번 오갈 동안 다섯 시점의 구도를 본다. 같은 지도의 본래 검사 함수로 카메라만 고정한다.
+    try {
+      for (const second of [0, 75, 150, 225, 300]) {
+        const prior = probe.draws;
+        __flightPose(second);
+        await until('시청 앞 ' + second + '초', () => probe.draws > prior, 8);
+        await wait(450);
+        const { tiles, built, made } = __view(), missing = ids.filter(id => made[id]?.state !== 'built');
+        await tell('pose', { second, tiles, built, missing, extraLinks: probe.links - prepared.links, extraFiles: files.length - firstFiles });
+        await probe.ask('snapshot/view-' + second);
+        if (missing.length) throw new Error('서지 않은 첫 화면 조각 ' + missing.join(', '));
+      }
+    } finally { __flightPose(null); }
+    return;
+  }
   await probe.enter();
   const battle = __battle;
   await until('전투가 보임', () => battle.field.clock >= 4 && document.querySelector('#overlay').hidden, 45);

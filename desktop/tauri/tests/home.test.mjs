@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const text = readFileSync(new URL('../probe/home.js', import.meta.url), 'utf8');
-function trial(fault) {
+function trial(fault, camera = false) {
   const events = [], poses = [], shots = [], canvas = {}, player = { hidden: true, dataset: { playing: 'true' } };
   let combat = false, home, loading, rest = false;
   const probe = {
@@ -24,7 +24,7 @@ function trial(fault) {
   };
   const field = { ready: true, get clock() { return ++this.age; }, age: 4, stats: { errors: [] } };
   const page = {
-    __probe: probe, innerWidth: 1600, innerHeight: 900, fetch() {}, URL, location: { href: 'tauri://localhost/game-map/home.html' },
+    __probe: probe, innerWidth: 1600, innerHeight: 900, fetch() {}, URL, location: { href: 'tauri://localhost/game-map/home.html' + (camera ? '?measure=1' : '') },
     performance: { now: () => 0, getEntriesByName: () => [{ detail: { tiles: ['start'] } }] },
     MutationObserver: class {
       constructor(reset) { loading = reset; }
@@ -63,16 +63,23 @@ function trial(fault) {
   return { result, events, shots, poses };
 }
 
-test('첫 화면의 다섯 시점을 보고 돌아온 지도로 재투입한다', async () => {
-  const { result, events, shots, poses } = trial();
+test('비행 대본은 첫 화면의 다섯 시점만 확인한다', async () => {
+  const { result, shots, poses } = trial(null, true);
   await result;
   assert.deepEqual(poses, [0, 75, 150, 225, 300, null]);
-  assert.equal(shots.length, 10);
+  assert.equal(shots.length, 6);
+});
+
+test('음악 재생기와 함께 여는 대본은 돌아온 지도로 재투입한다', async () => {
+  const { result, events, shots, poses } = trial();
+  await result;
+  assert.deepEqual(poses, []);
+  assert.equal(shots.length, 5);
   assert.equal(events.at(-1).event, 'reentered');
   assert.equal(events.find(item => item.event === 'returned').after, 0);
 });
 
 test('덜 지은 조각, 지도 교체, 로딩, 추가 요청, 셰이더와 남은 소리를 각각 찾는다', async () => {
-  await assert.rejects(trial('tile').result, /조각/);
+  await assert.rejects(trial('tile', true).result, /조각/);
   for (const fault of ['map', 'loading', 'file', 'shader', 'effects', 'song']) await assert.rejects(trial(fault).result, /복귀할 때/);
 });

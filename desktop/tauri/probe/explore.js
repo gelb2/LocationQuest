@@ -5,7 +5,7 @@ __probe.run(async probe => {
     if (document.querySelector('#boot[data-error]')) throw new Error('첫 화면이 열리지 않았습니다.');
     return document.querySelector('#boot:not([data-loading]) [data-entry=explore]');
   }, 120)).click();
-  await until('탐색 화면', () => !document.body.hasAttribute('data-boot') && window.__view && window.__scene, 60);
+  await until('탐색 화면', () => !document.body.hasAttribute('data-boot') && window.__view && window.__scene && document.querySelector('#overlay')?.hidden, 60);
   await tell('explore');
   await wait(2000);
   const look = () => {
@@ -43,14 +43,24 @@ __probe.run(async probe => {
       close.click();
       closed++;
     }
-    let seen, ready;
+    const clear = () => document.querySelector('#overlay')?.hidden;
+    let seen, ready, bare = [];
     do {
       await wait(500);
       seen = look();
-      ready = Math.hypot(seen.target[0] - last[0], seen.target[1] - last[1]) > 700 && seen.name === title && seen.built > 0 && seen.built === seen.tiles && !seen.hidden && !seen.boxes;
+      // 조각을 다 지은 뒤에도 GPU에 올리는 동안 로딩 판이 남는다. 걷힌 장면에서만 지면을 판정한다.
+      ready = clear() && Math.hypot(seen.target[0] - last[0], seen.target[1] - last[1]) > 700 && seen.name === title && seen.built > 0 && seen.built === seen.tiles && !seen.hidden && !seen.boxes;
+      if (ready) {
+        bare = probe.bareGround();
+        ready = !bare.length;
+      }
     } while (!ready && Date.now() - from < 20000);
     last = seen.target;
-    await tell('place', { title, ready, seconds: +((Date.now() - from) / 1000).toFixed(1), ...seen });
+    const moveSeconds = (Date.now() - from) / 1000;
+    await wait(300);
+    const covered = !clear();
+    ready = ready && !covered && moveSeconds <= 20;
+    await tell('place', { title, ready, moveSeconds, covered, bare, ...seen });
     await probe.ask('snapshot/explore-' + i);
     if (!ready) bad.push(title);
   }

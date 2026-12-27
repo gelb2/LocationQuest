@@ -99,17 +99,22 @@ test('모두 돌리기가 끝나도 누락, 소리 미검사, 그리기 중단�
 test('탐색은 다섯 곳의 이름과 조각을 확인하고 가려진 목록 닫기 단추를 놓치지 않는다', async () => {
   const { globals, shots, events } = stage();
   const names = ['홍대', '남산', '잠실', '강남역·신논현', '노원구'];
-  let position = 0, cover = false;
+  let position = 0, cover = false, loading = 0, seen = 0;
+  globals.__probe.bareGround = () => {
+    assert.equal(loading, 0);
+    return ++seen % 2 ? [{ away: 650 }] : [];
+  };
   const visible = { getClientRects: () => [{}], click() {} };
   const panel = { scrollHeight: 320, getBoundingClientRect: () => ({ top: 0, bottom: 180 }) };
   const close = { ...visible, closest: () => panel, contains: item => item === close,
     getBoundingClientRect: () => ({ top: 10, bottom: 40, width: 20, height: 30, x: 9, y: 10 }) };
-  const rows = names.map((textContent, index) => ({ ...visible, textContent, scrollIntoView() {}, click() { position = index + 1; } }));
+  const rows = names.map((textContent, index) => ({ ...visible, textContent, scrollIntoView() {}, click() { position = index + 1; loading = 3; } }));
   globals.document = {
     body: { hasAttribute: () => false }, querySelectorAll: () => rows,
     elementFromPoint: () => cover ? panel : close,
     querySelector(key) {
       if (key === '#boot[data-error]') return null;
+      if (key === '#overlay') return { hidden: loading > 0 ? (--loading, false) : true };
       if (key === '.place-name') return { ...visible, textContent: names[position - 1] };
       return key === '.place-close' ? close : visible;
     },
@@ -120,6 +125,8 @@ test('탐색은 다섯 곳의 이름과 조각을 확인하고 가려진 목록 
   assert.deepEqual(events.filter(e => e.event === 'place' && e.info.ready).map(e => e.info.name), names);
   assert.equal(shots.length, 5);
   assert.equal(panel.scrollTop, panel.scrollHeight);
+  assert.equal(seen, 10);
+  assert.ok(events.filter(e => e.event === 'place').every(e => !e.info.covered && !e.info.bare.length));
   cover = true;
   await assert.rejects(run('explore', globals), /닫기 단추/);
 });
