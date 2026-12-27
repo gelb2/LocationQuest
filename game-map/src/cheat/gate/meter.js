@@ -1,7 +1,7 @@
 // 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
 import { field } from '../../../../game-mode/src/field/hook.js';
 
-const samples = 16384, gaps = new Float64Array(samples), calls = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples);
+const samples = 32768, gaps = new Float64Array(samples), calls = new Uint32Array(samples), triangles = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples);
 
 /** 프레임 간격과 그리기·호위전차 계산에 든 시간, 드로우콜, 메모리를 잰다. `dimmed()` 는 효과를 화면에서 뺐는지다. */
 export function openMeter({ renderer, lifetime, dimmed }) {
@@ -23,7 +23,7 @@ export function openMeter({ renderer, lifetime, dimmed }) {
   if (squad) squad.step = function (dt) { const from = performance.now(); try { return plainSquad.call(this, dt); } finally { squadSpent += performance.now() - from; } };
   lifetime.defer(() => { renderer.render = plainRender; if (squad) squad.step = plainSquad; });
   function sample(now) {
-    if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; calls[size++] = info.render.calls; }
+    if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; triangles[size] = info.render.triangles; calls[size++] = info.render.calls; }
     previous = now;
     drawn = squadSpent = 0;
     info.reset();
@@ -40,7 +40,7 @@ export function openMeter({ renderer, lifetime, dimmed }) {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = undefined;
     info.autoReset = true;
-    return { gaps, size, calls, works, draws, squads };
+    return { gaps, size, calls, triangles, works, draws, squads };
   }
   lifetime.defer(stopFrames);
   /** 지금 있는 셰이더 [번호, 재질 이름]. 로딩 뒤에 생긴 것을 이름으로 가린다. */
@@ -52,6 +52,10 @@ export function openMeter({ renderer, lifetime, dimmed }) {
 
   return {
     startFrames, stopFrames, programs, memory,
+    /** 화면을 숨긴 동안은 한 장으로 세지 않는다. */
+    skipFrame() { previous = undefined; },
+    /** 지금까지 잰 값. 배열은 계속 쓰므로 받은 쪽이 바로 읽는다. */
+    get taken() { return { gaps, size, calls, triangles, works, draws, squads }; },
     /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
     get frames() { return size; },
   };

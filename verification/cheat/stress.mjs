@@ -1,0 +1,47 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+// 극단시험을 맥의 창 없는 브라우저로 돌린다. 차례와 셈은 게임 안의 stress.js 가 하고, 여기서는 열고 결과를 적는다.
+// node verification/cheat/stress.mjs [--seconds=60] [--view=극단|탑뷰|기본] [--parts=smoke,words] [--each=25] [--phone] [--out=폴더] [--port=4640]
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { launchGameChrome } from './chrome.mjs';
+import { battlePath, serveCheat } from './serve.mjs';
+import { stressSheet } from './stress-sheet.mjs';
+
+const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
+const wanted = { seconds: Number(value('seconds')) || 60, view: value('view') ?? '극단', parts: value('parts')?.split(',') ?? [], each: Number(value('each')) || 25 };
+const out = resolve(value('out') ?? '.local-data/stress/chrome'), phone = args.includes('--phone');
+mkdirSync(out, { recursive: true });
+
+const { server, port } = await serveCheat({ port: Number(value('port')) || 0 });
+const asked = new Set(), missed = new Set(), outside = [];
+server.prependListener('request', ({ url }, answer) => { asked.add(url.split('?')[0]); answer.on('finish', () => { if (answer.statusCode >= 400) missed.add(answer.statusCode + ' ' + url); }); });
+let browser, page, told, code = 1;
+const stop = async status => { try { await browser?.close(); } finally { server.close(); process.exit(status); } };
+for (const [signal, status] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGALRM', 142]]) process.once(signal, () => { write('중단 ' + signal); void stop(status); });
+function write(problem) {
+  const whole = { engine: 'chrome', phone, problem, ...told, missed: [...missed], outside };
+  writeFileSync(join(out, 'result.json'), JSON.stringify(whole, null, 1));
+  writeFileSync(join(out, 'files.json'), JSON.stringify([...asked].sort()));
+  writeFileSync(join(out, 'result.md'), stressSheet(whole));
+  return whole;
+}
+try {
+  browser = await launchGameChrome({ audible: false, report: {} });
+  const context = await browser.newContext({ viewport: phone ? { width: 912, height: 420 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 3 : 1, hasTouch: phone, isMobile: phone, locale: 'ko-KR', serviceWorkers: 'block' });
+  page = await context.newPage();
+  page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 400)));
+  page.on('crash', () => { outside.push('탭이 죽음'); write('탭이 죽음'); void stop(1); });
+  await page.goto(`http://127.0.0.1:${port}${battlePath}&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
+  await page.evaluate(options => { void window.__lqCheat.runStress(options); }, wanted);
+  for (let shot = 0, last = Date.now(); ;) {
+    await new Promise(done => setTimeout(done, 1000));
+    told = await page.evaluate(() => window.__lqCheat.stress) ?? told;
+    if (told?.windows.length > shot && Date.now() - last > 9000) { last = Date.now(); write('진행 중'); if (shot++ < 6) await page.screenshot({ path: join(out, shot + '.jpg'), type: 'jpeg', quality: 80, timeout: 8000 }).catch(error => outside.push('사진 ' + error.message.slice(0, 100))); }
+    if (told?.complete) break;
+  }
+  const whole = write();
+  console.log(stressSheet(whole));
+  code = whole.passed && !missed.size && !outside.length ? 0 : 1;
+} catch (error) { console.error(error); outside.push(String(error.message).slice(0, 300)); write('검사 실패'); }
+await stop(code);

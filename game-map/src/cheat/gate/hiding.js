@@ -3,9 +3,9 @@ import { enemyGroup } from '../../../../game-mode/src/enemies/assets.js';
 import { scene } from '../../battle/scene.js';
 
 /** 화면의 한 부분을 빼고 되돌린다. */
-export function openHiding(lifetime) {
+export function openHiding(lifetime, renderer) {
   // 그리는 층을 비워 화면과 그림자에서만 뺀다. 움직임과 사격의 계산은 그대로다. 풀에 넣어 둔 유닛도 함께 숨긴다.
-  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle cracks', 'Rod cloud', 'Rod beam']);
+  const effectNames = new Set(['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle cracks', 'Rod cloud', 'Rod beam', 'Salvo smoke', 'Salvo flames']);
   const rootsOf = {
     escorts: () => scene.children.filter(child => child.name === 'Battle escorts'),
     enemies: () => [enemyGroup],
@@ -27,6 +27,15 @@ export function openHiding(lifetime) {
     dimmed = part === 'effects';
     return hideMore();
   }
-  lifetime.defer(() => hide());
-  return { hide, hideMore, dimmed: () => dimmed };
+  // 그림자 맵을 새로 그리는 일만 멈춘다. 앞에 그린 맵은 그대로 읽으므로 셰이더는 바뀌지 않는다.
+  let plainShadows;
+  function shadows(on) {
+    const { shadowMap } = renderer;
+    if (!on && !plainShadows) { plainShadows = shadowMap.render; shadowMap.render = () => {}; }
+    else if (on && plainShadows) { shadowMap.render = plainShadows; plainShadows = undefined; }
+  }
+  /** 전투 위에 얹은 글자와 단추. 자리는 그대로 두고 그리지 않는다. */
+  function words(on) { for (const id of ['battle-hud', 'touch-ui']) { const part = document.getElementById(id); if (part) part.style.visibility = on ? '' : 'hidden'; } }
+  lifetime.defer(() => { hide(); shadows(true); words(true); });
+  return { hide, hideMore, shadows, words, dimmed: () => dimmed };
 }

@@ -1,0 +1,53 @@
+// 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
+import { Frustum, Matrix4, Vector3 } from 'three';
+import { enemies } from '../../../../game-mode/src/enemies/assets.js';
+import { field } from '../../../../game-mode/src/field/hook.js';
+import { late } from '../../../../game-mode/src/late.js';
+import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
+import { damageBuilding } from '../../../../game-mode/src/world/buildings.js';
+import { camera, scene } from '../../battle/scene.js';
+
+const reach = 170, nearby = [], hit = new Vector3(), way = new Vector3();
+const frustum = new Frustum(), seen = new Matrix4();
+
+/** 다리와 육교를 맞히고, 스스로 달리게 하고, 살아 있는데 그리지 않는 유닛을 찾는다. */
+export function openGround() {
+  /** 그리는 메쉬의 수. 그리는 층을 비운 것과 셀 것이 없는 묶음은 뺀다. */
+  function drawnIn(root) {
+    let n = 0;
+    root.traverseVisible(object => { if ((object.isMesh || object.isSprite) && object.layers.mask && object.geometry && (object.count ?? 1) > 0) n++; });
+    return n;
+  }
+  function attached(object) { for (let at = object; at; at = at.parent) { if (at === scene) return true; if (!at.visible) return false; } return false; }
+  return {
+    /** 가까운 온전한 상판 한 칸에 게임의 피해 함수로 큰 한 발을 넣는다. 맞힌 칸의 이름을 돌려준다. */
+    breakDeck() {
+      const { x, z } = tankRoot.position;
+      let best, least = Infinity;
+      for (const b of field.near(x, z, reach, nearby)) {
+        if (!b.isDeck || b.lasting || b.state !== 'intact') continue;
+        const away = Math.hypot(b.x - x, b.z - z);
+        if (away < least) { least = away; best = b; }
+      }
+      if (!best) return;
+      hit.set(best.x, best.deckY, best.z); way.set(best.x - x, 0, best.z - z);
+      damageBuilding(best, 5000, hit, way);
+      return { name: best.name, kind: best.bridge.foot ? '육교' : '다리', away: Math.round(least), down: best.state !== 'intact' };
+    },
+    drive() { field.startAutomaticDrive(); },
+    /** 호위전차를 모두 거둔다. 다시 부르면 처음처럼 내려온다. */
+    dismiss() { field.squad?.clear(); field.escort?.stop(); },
+    get speed() { return Math.abs(late.steeringPolicy.linearVel); },
+    get spot() { return [tankRoot.position.x, tankRoot.position.z]; },
+    /** 화면 안에 살아 있는데 그리는 메쉬가 하나도 없는 유닛. `escorts` 는 살아 있는 호위전차의 수다. */
+    vanished() {
+      const lost = [];
+      frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const e of enemies) if (e.alive && frustum.containsPoint(e.root.position) && !(attached(e.root) && drawnIn(e.root))) lost.push({ id: e.id, kind: e.isJet ? 'jet' : e.kind, name: e.spec?.id, shown: e.root.visible, away: Math.round(camera.position.distanceTo(e.root.position)) });
+      const live = (field.squad?.units ?? []).filter(unit => unit.live), body = scene.children.find(child => child.name === 'Battle escorts')?.children.find(child => child.name === 'Escort body');
+      const drawn = body?.visible && body.layers.mask ? body.geometry.instanceCount : 0;
+      if (live.length && live.some(unit => frustum.containsPoint(unit.root.position)) && (drawn < live.length || live.some(unit => !unit.root.visible))) lost.push({ id: 'escort', kind: 'escort', live: live.length, drawn });
+      return lost;
+    },
+  };
+}

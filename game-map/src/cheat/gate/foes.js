@@ -68,6 +68,7 @@ export function openFoes(battle) {
 
   return {
     alive, spawn, clear, waves,
+    jets: () => enemies.some(e => e.alive && e.isJet),
     turned: () => enemies.some(e => e.alive && e.isJet && e.prey),
     centre() { let n = 0, x = 0, z = 0; for (const e of enemies) if (e.alive && !e.isJet && e.kind !== 'air') { n++; x += e.root.position.x; z += e.root.position.z; } return n ? { x: x / n, y: field.land(x / n, z / n), z: z / n } : undefined; },
     /** 전차 둘레 `far` m 안에서 살아 있는 지상 적의 수. */

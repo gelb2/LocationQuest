@@ -32,5 +32,18 @@ export function openStrikes(charging) {
     return { ...best, buildings: most };
   }
 
-  return { strike, block, spoofLeft: () => field.breach.left(order('iffSpoof')) };
+  /** 화면의 타격 단추를 누른다. 접혀 있으면 도구 단추로 먼저 편다. 지면을 고르는 타격은 `tap` 이 화면을 누른다. */
+  function push(name, tap) {
+    const i = order(name), { breach } = field, keys = document.getElementById('battle-strikes');
+    if (!keys || !breach.built(i)) return false;
+    if (keys.hidden) document.querySelector('#battle-breach .breach-tool').click();
+    if (!breach.ready(i)) return false;
+    const used = field.stats.breachUsed[name];
+    keys.querySelectorAll('button')[i].click();
+    for (let n = 0; tap && breach.aiming === i && n < 6; n++) tap(n);
+    if (breach.aiming === i) breach.cancel();
+    return field.stats.breachUsed[name] > used;
+  }
+
+  return { strike, push, block, spoofLeft: () => field.breach.left(order('iffSpoof')) };
 }
