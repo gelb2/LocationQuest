@@ -21,7 +21,8 @@ test('네 화면의 종류가 같고 칸의 차례가 맞는다', () => {
       assert.ok(label && unit && lod && impostor && end, kind);
       assert.equal(edges.length, gone, kind);
       assert.equal(picture, gone - 1, kind);
-      for (const edge of edges) assert.ok((edge.px ?? edge.m) > 0, kind);
+      // 0m는 처음부터 임포스터인 하늘뿐이다.
+      for (const edge of edges) assert.ok((edge.px ?? edge.m) > 0 || kind === 'sky' && edge.m === 0, kind);
     }
   }
 });
