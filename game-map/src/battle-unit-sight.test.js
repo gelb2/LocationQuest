@@ -139,13 +139,13 @@ test('건물에 가린 기체는 부품까지 목록에서 빼되 그림자는 �
   for (const { unit: { root } } of units) root.visible = root === each.unit.root || root === front.unit.root;
   each.unit.root.position.set(0, 0, 0); front.unit.root.position.set(0, 0, 150);
   // 100m 앞에 선 벽 하나.
-  const wall = new Float64Array([-90, 100, 90, 100, -5, 60]), look = () => { drawn.begin(); const list = [...scene.children]; crowd.shade(sun, false, shadows); drawn.end(); return list; };
+  const wall = new Float64Array([0, -90, 100, 90, 100, -5, 60]), look = () => { drawn.begin(); const list = [...scene.children]; crowd.shade(sun, false, shadows); drawn.end(); return list; };
   const owns = list => list.some(object => each.row.extras.includes(object));
   drawBuildingCover(camera, wall, 0);
   each.copy.see(700, 11, 40); each.copy.see(700, 13, 40);
   assert.ok(owns(look()));
   assert.equal(each.copy.hidden, false);
-  drawBuildingCover(camera, wall, 1);
+  drawBuildingCover(camera, wall, wall.length);
   assert.ok(!owns(look()));
   assert.deepEqual([each.copy.hidden, each.unit.root.unseen, each.unit.root.visible], [true, true, true]);
   assert.deepEqual([front.copy.hidden, front.unit.root.unseen], [false, false], '벽 앞의 기체는 남는다');
