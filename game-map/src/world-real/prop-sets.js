@@ -21,9 +21,10 @@ export function sendRange(attribute, length) {
 /** `begun` 은 바뀐 때의 번호마다 적어 둔 시각(초)이다. `list` 의 한 물건은 칸 `propStride` 개다(prop-cells.js). */
 export function propSets({ group, material, tints, covered, casters, capacity, begun }) {
   const sets = {}, sorts = [], fades = [];
-  let steady = false;
-  /** 묶음 하나의 메시와 자리. 자리가 모자라면 두 배로 다시 잡는다. */
+  let steady = false, grown = 0;
+  /** 묶음 하나의 메시와 자리. 자리가 모자라면 두 배로 다시 잡는다. 지도의 자리는 서울에서 가장 많은 수라 전투 중에는 다시 잡지 않는다(verification/street-boxes). */
   function made(set, room) {
+    if (set.mesh) grown++;
     const old = set.mesh, held = old && set.count, { geometry } = set, before = { ...geometry.attributes };
     const mesh = set.mesh = new THREE.InstancedMesh(geometry, material, room);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(room * 3), 3);
@@ -92,6 +93,8 @@ export function propSets({ group, material, tints, covered, casters, capacity, b
 
   return {
     sets,
+    /** 자리를 다시 잡은 횟수. */
+    get grown() { return grown; },
     open(kind, name, geometry) {
       const set = sets[kind] = { kind, name, geometry, count: 0, kept: 0, leave: [], low: [0, 0, 0], high: [0, 0, 0] };
       sorts.push(set);

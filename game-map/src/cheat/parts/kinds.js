@@ -32,7 +32,7 @@ const mapNames = [
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
-  ['signs', /^(?:Shop signs|Blade signs|Factory signs|Wall letters)/],
+  ['signs', /^(?:Shop signs|Street signs|Factory signs|Wall letters)/],
   ['cars', /^(?:Car paint|Coach|Walkers|Herons|Pilotis cars)/],
   ['words', /^Road words/],
   ['bridges', /^(?:Bridge |Stepping stones|Viaduct |Rail parapets|Rail bridge piers|Guard fences|Footbridges)/],

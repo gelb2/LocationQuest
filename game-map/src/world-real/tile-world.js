@@ -251,7 +251,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   cover?.prepare([roofs.material]);
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   // 먼 차, 가로등, 정류장, 담장은 조각을 가리지 않고 상자 묶음 하나에 그린다.
-  const boxes = streetBoxes(streetCards), moving = streetBoxes(movingCards, { moving: true });
+  const boxes = streetBoxes(streetCards, { room: 8192 }), moving = streetBoxes(movingCards, { moving: true, room: 2048 });
   scene.add(...[roofs, props, boxes, moving].map(({ group }) => group));
   lifetime.defer(() => { for (const each of [roofs, props, boxes, moving]) each.dispose(); });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -1157,7 +1157,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     stands: (x, z) => Boolean(tiles.get(frame.at(x, z))?.ground),
     tiled: true,
     frame,
-    mats, partsWall, props, roofs, boxes, lighting, shareTwin, inDrawReach: reach.intersects,
+    mats, partsWall, props, roofs, boxes, moving, lighting, shareTwin, inDrawReach: reach.intersects,
     /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
     again: rebuild,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },

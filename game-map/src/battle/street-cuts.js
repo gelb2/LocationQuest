@@ -56,6 +56,7 @@ export function streetCuts() {
           if (!hit(px, pz) || y !== undefined && (high < -1 || high > 8)) { list[left++] = i; continue; }
           for (let k = 0; k < 3; k++) { const a = (i + k) * 3, floor = raised ? y : tile.roadAt(at.array[a], at.array[a + 2]); at.array[a + 1] = floor + .03 + Math.min(.12, Math.max(0, at.array[a + 1] - floor) * .08); }
           at.addUpdateRange(i * 3, 9);
+          at.onBlank?.(i * 3, 9, true);
         }
         if (left !== list.length) { list.length = left; at.needsUpdate = true; }
       }

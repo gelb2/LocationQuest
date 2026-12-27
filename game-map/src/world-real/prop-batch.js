@@ -115,6 +115,7 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
 
   return {
     group, material,
+    grown: () => drawn.grown,
     /** 마지막으로 고른 눈의 자리. 그리지 않을 때는 x 가 무한대다. */
     eye: lens,
     /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. They are kept by cell, each with its own lists and box;

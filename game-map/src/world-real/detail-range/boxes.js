@@ -38,24 +38,61 @@ function boxMaterial(name) {
   return { material, light };
 }
 
+/** 조각이 한 번에 빌리는 상자의 수. */
+const page = 64;
+const fields = { matrix: [Float32Array, 16], color: [Float32Array, 3], dither: [Float32Array, 1], finish: [Uint32Array, 1], taper: [Uint32Array, 1] };
+/** 조각들이 고른 상자를 적어 두는 자리. 로딩에서 한 번에 잡고 조각마다 한 쪽(상자 64개)씩 빌려 쓴다. 전투 중에는 늘리지 않는다. */
+class Shelf {
+  /** 자리가 모자라 적지 못한 상자의 수. 시험이 0인지 본다(verification/street-boxes). */
+  missed = 0;
+  used = 0; most = 0;
+  constructor(pages) {
+    for (const [name, [Kind, width]] of Object.entries(fields)) {
+      const all = this[name] = new Kind(pages * page * width);
+      // 쪽마다의 창을 미리 만들어 두면 보낼 때 새로 만드는 것이 없다.
+      this[name + 'Of'] = Array.from({ length: pages }, (_, i) => all.subarray(i * page * width, (i + 1) * page * width));
+    }
+    this.next = Int16Array.from({ length: pages }, (_, i) => i + 1 < pages ? i + 1 : -1);
+    this.free = 0;
+  }
+  take() {
+    const at = this.free;
+    if (at < 0) return at;
+    this.free = this.next[at]; this.next[at] = -1;
+    this.used++; this.most = Math.max(this.most, this.used);
+    return at;
+  }
+  give(at) { while (at >= 0) { const { next } = this, after = next[at]; next[at] = this.free; this.free = at; this.used--; at = after; } }
+}
 /** 한 조각이 고른 상자들. 조각은 자기 것만 다시 적고, 합쳐 올리는 일은 묶음이 한다. */
 class Chosen {
-  count = 0; matrix = new Float32Array(16 * 64); color = new Float32Array(3 * 64); dither = new Float32Array(64); finish = new Uint32Array(64); taper = new Uint32Array(64);
+  count = 0; first = -1; last = -1;
   low = [Infinity, Infinity, Infinity]; high = [-Infinity, -Infinity, -Infinity];
-  constructor(told) { this.told = told; }
+  constructor(shelf, told) { this.shelf = shelf; this.told = told; }
   /** 처음부터 다시 적는다. */
   begin() {
     if (this.count) this.told();
-    this.count = 0; this.low.fill(Infinity); this.high.fill(-Infinity);
+    this.shelf.give(this.first);
+    this.count = 0; this.first = this.last = -1; this.low.fill(Infinity); this.high.fill(-Infinity);
   }
-  grow() {
-    for (const name of ['matrix', 'color', 'dither', 'finish', 'taper']) { const old = this[name], wide = this[name] = new old.constructor(old.length * 2); wide.set(old); }
+  /** 다음 상자를 적을 자리. 남은 자리가 없으면 -1 이다. */
+  seat() {
+    const { shelf } = this, within = this.count % page;
+    if (!within) {
+      const fresh = shelf.take();
+      if (fresh < 0) { shelf.missed++; return -1; }
+      if (this.last < 0) this.first = fresh; else shelf.next[this.last] = fresh;
+      this.last = fresh;
+    }
+    this.count++;
+    return this.last * page + within;
   }
   /** 행렬 `m` 의 `o` 번째부터 놓인 물건의 상자를 모두 적는다. `[east, south]` 는 그 행렬이 선 조각의 자리, `tint` 의 `t` 번째부터는 물건의 색이다. */
   put(boxes, m, o, [east, south], tint, t, dither) {
     for (const { size: [w, h, d], at: [ax, ay, az], tone, paint, finish, taper, basis: b } of boxes) {
-      if (this.count === this.dither.length) this.grow();
-      const slot = this.count++, { matrix, color, low, high } = this, p = slot * 16;
+      const slot = this.seat();
+      if (slot < 0) break;
+      const { low, high, shelf } = this, { matrix, color } = shelf, p = slot * 16;
       for (let k = 0; k < 3; k++) {
         const x = m[o + k], y = m[o + 4 + k], z = m[o + 8 + k], middle = m[o + 12 + k] + x * ax + y * ay + z * az + (k === 0 ? east : k === 2 ? south : 0);
         const u = (b ? x * b[0] + y * b[1] + z * b[2] : x) * w, v = (b ? x * b[4] + y * b[5] + z * b[6] : y) * h, s = (b ? x * b[8] + y * b[9] + z * b[10] : z) * d;
@@ -66,7 +103,7 @@ class Chosen {
         color[slot * 3 + k] = paint && tint ? tone[k] * tint[t + k] : tone[k];
       }
       matrix[p + 3] = matrix[p + 7] = matrix[p + 11] = 0; matrix[p + 15] = 1;
-      this.dither[slot] = dither; this.finish[slot] = finish; this.taper[slot] = taper;
+      shelf.dither[slot] = dither; shelf.finish[slot] = finish; shelf.taper[slot] = taper;
     }
     this.told();
   }
@@ -75,53 +112,47 @@ class Chosen {
 /** 상자를 그리지 않고 셰이더만 준비하는 장면(street-rehearsal.js)에 주는 빈 묶음. */
 export const unsent = { owner: () => undefined, drop() {} };
 
-/** `name` 은 'Impostor 종류 …' 꼴이다. 끝이 가장 먼 종류를 맨 앞에 적는다. `moving` 은 움직이는 것의 묶음이다. 강 거울에도 비치고, 위에서 본 정지 그림에는 넣지 않는다. */
+/** `name` 은 'Impostor 종류 …' 꼴이다. 끝이 가장 먼 종류를 맨 앞에 적는다. `moving` 은 움직이는 것의 묶음이다. 강 거울에도 비치고, 위에서 본 정지 그림에는 넣지 않는다.
+ * `room` 은 담을 수 있는 상자의 수다. 여기서 모두 잡고 그 뒤에는 만들지 않는다. 지도의 값은 실제 길에서 가장 많았던 수로 정한다(verification/street-boxes). */
 export function streetBoxes(name, { moving = false, room = 1024 } = {}) {
-  const { material, light } = boxMaterial(name), geometry = unitBox(), owners = new Set(), low = [0, 0, 0], high = [0, 0, 0], group = new THREE.Group();
+  const pages = Math.ceil(room / page), size = (pages + 1) * page, shelf = new Shelf(pages), { material, light } = boxMaterial(name), geometry = unitBox(), owners = new Set(), low = [0, 0, 0], high = [0, 0, 0], group = new THREE.Group();
   if (moving) markMoving(group);
   geometry.deleteAttribute('color');
-  let mesh, changed = false;
-  const told = () => { changed = true; };
-  function made(size) {
-    mesh?.removeFromParent(); mesh?.dispose();
-    mesh = new THREE.InstancedMesh(geometry, material, size);
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(size), 1));
-    for (const each of ['boxFinish', 'boxTaper']) geometry.setAttribute(each, new THREE.InstancedBufferAttribute(new Uint8Array(size * 4), 4, true));
-    Object.assign(mesh, { name, count: 0, visible: false, receiveShadow: true, boundingSphere: new THREE.Sphere() });
-    if (!moving) mesh.layers.set(detailLayer);
-    // 로딩에서는 담긴 것이 없어도 하나를 그려 셰이더를 준비한다(tile-warm.js).
-    mesh.userData.reserved = true;
-    group.add(orderThin(mesh));
-  }
-  made(room);
+  let changed = false;
+  const told = () => { changed = true; }, mesh = new THREE.InstancedMesh(geometry, material, size);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(size * 3), 3);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(size), 1));
+  for (const each of ['boxFinish', 'boxTaper']) geometry.setAttribute(each, new THREE.InstancedBufferAttribute(new Uint8Array(size * 4), 4, true));
+  Object.assign(mesh, { name, count: 0, visible: false, receiveShadow: true, boundingSphere: new THREE.Sphere() });
+  if (!moving) mesh.layers.set(detailLayer);
+  // 로딩에서는 담긴 것이 없어도 하나를 그려 셰이더를 준비한다(tile-warm.js).
+  mesh.userData.reserved = true;
+  group.add(orderThin(mesh));
+  const { lodDither, boxFinish, boxTaper } = geometry.attributes, finish = new Uint32Array(boxFinish.array.buffer), taper = new Uint32Array(boxTaper.array.buffer);
   return {
-    group, material, light,
-    get mesh() { return mesh; },
+    group, material, light, mesh, shelf,
     /** 새 조각의 자리. 조각이 닫히면 `drop` 에 돌려준다. */
-    owner() { const own = new Chosen(told); owners.add(own); return own; },
-    drop(own) { if (owners.delete(own) && own.count) changed = true; },
+    owner() { const own = new Chosen(shelf, told); owners.add(own); return own; },
+    drop(own) { if (owners.delete(own)) own.begin(); },
     /** 조각마다 고른 것을 이어 붙여 보낸다. 아무도 다시 고르지 않은 장에는 하는 일이 없다. */
     send() {
       if (!changed) return;
       changed = false;
       let total = 0;
-      for (const { count } of owners) total += count;
-      if (total > mesh.instanceMatrix.count) made(Math.max(total, mesh.instanceMatrix.count * 2));
-      const { lodDither, boxFinish, boxTaper } = geometry.attributes, finish = new Uint32Array(boxFinish.array.buffer), taper = new Uint32Array(boxTaper.array.buffer);
-      let at = 0;
       low.fill(Infinity); high.fill(-Infinity);
       for (const own of owners) {
-        const { count } = own;
-        if (!count) continue;
-        mesh.instanceMatrix.array.set(own.matrix.subarray(0, count * 16), at * 16);
-        mesh.instanceColor.array.set(own.color.subarray(0, count * 3), at * 3);
-        lodDither.array.set(own.dither.subarray(0, count), at);
-        finish.set(own.finish.subarray(0, count), at);
-        taper.set(own.taper.subarray(0, count), at);
-        for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], own.low[k]); high[k] = Math.max(high[k], own.high[k]); }
-        at += count;
+        let left = own.count;
+        // 쪽을 통째로 옮긴다. 덜 찬 쪽의 뒷자리는 다음 것이 덮어쓴다.
+        for (let at = own.first; left > 0; at = shelf.next[at], left -= page) {
+          mesh.instanceMatrix.array.set(shelf.matrixOf[at], total * 16);
+          mesh.instanceColor.array.set(shelf.colorOf[at], total * 3);
+          lodDither.array.set(shelf.ditherOf[at], total);
+          finish.set(shelf.finishOf[at], total);
+          taper.set(shelf.taperOf[at], total);
+          total += Math.min(left, page);
+        }
+        if (own.count) for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], own.low[k]); high[k] = Math.max(high[k], own.high[k]); }
       }
       mesh.count = total;
       mesh.visible = total > 0;
@@ -134,7 +165,8 @@ export function streetBoxes(name, { moving = false, room = 1024 } = {}) {
       sendRange(boxFinish, total * 4);
       sendRange(boxTaper, total * 4);
     },
-    bytes: () => [mesh.instanceMatrix, mesh.instanceColor, ...['lodDither', 'boxFinish', 'boxTaper'].map(each => geometry.attributes[each])].reduce((sum, { array }) => sum + array.byteLength, 0),
+    /** GPU에 올리는 바이트. 고르는 자리(`shelf`)는 같은 크기를 JS에 한 벌 더 둔다. */
+    bytes: () => [mesh.instanceMatrix, mesh.instanceColor, lodDither, boxFinish, boxTaper].reduce((sum, { array }) => sum + array.byteLength, 0),
     dispose() { group.removeFromParent(); mesh.dispose(); geometry.dispose(); material.dispose(); },
   };
 }

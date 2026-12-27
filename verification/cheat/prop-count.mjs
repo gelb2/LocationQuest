@@ -15,7 +15,7 @@ export const views = [['9m, 각 0.08', 9, .08], ['34m, 각 0.36', 34, .36], ['10
 /** 메시의 이름으로 종류를 가른다. 앞의 줄이 먼저다. */
 const table = [
   ['가로등과 신호등', /^(?:Street lamps|Signal light|Lamp pools)/], ['난간과 울타리', /^(?:Guard fences|Viaduct rails)/], ['전신주와 전선', /^(?:Utility poles|전선)/], ['소화전, 배전함, 지하철 입구, 벤치', /^Street boxes/], ['표지판', /^Street signs/],
-  ['정류장', /^(?:Bus stop|Shelter glass)/], ['담장과 옹벽', /^Street walls/], ['계단과 터널 등 시설 기록', /^(?:Street records|Tunnel|시설)/], ['연석', /^Road kerbs/], ['간판', /^(?:Shop signs|Blade signs|Wall letters)/],
+  ['정류장', /^(?:Bus stop|Shelter glass)/], ['담장과 옹벽', /^Street walls/], ['계단과 터널 등 시설 기록', /^(?:Street records|Tunnel|시설)/], ['연석', /^Road kerbs/], ['간판', /^(?:Shop signs|Wall letters)/],
   ['세운 차', /^Car paint/], ['달리는 차', /^Moving|^차/], ['다리', /^(?:Bridge|Rail contacts|Stepping|다리)/], ['고가', /^(?:Viaduct|Rail parapets|고가)/], ['육교', /^Footbridges/], ['철길', /^(?:Rail|Sleepers|철길)/],
   ['풀', /^Close grass/], ['물가의 돌', /^Bank stones/], ['반짝이는 빛(점)', /^사람과 풀/],
   ['옥상 물건', /^(?:Roof props|Impostor roof)/], ['벽 물건', /^Wall props/], ['가게 테두리와 유리, 건물 장식(건물 담당)', /^(?:Shop|Building)/], ['횡단보도와 주차선', /^Road marks|^mat lane|^거리 물건|^세운 차/],

@@ -162,8 +162,17 @@ function plates() {
   return board;
 }
 
+/** 표지판의 치수(m): 판의 높이, 판의 반너비, 판의 반높이, 기둥에서 판의 가운데까지, 기둥의 반폭. 도로 안내판과 작은 표지다. */
+const guideSize = { height: 5.4, size: 1.35, lift: .85, reach: 1.9, post: .13 }, plateSize = { height: 2.9, size: .34, lift: .34, reach: 0, post: .04 };
+/** 먼 표지판: 기둥과 바탕색 판. 번호는 그림의 칸(`face`)이고, 안내판에는 가로 팔이 있다. */
+const farSigns = ['#d5702b', '#5b4a8a', '#8b9292', '#6f93c0', '#4f7cb8', '#d5702b', '#1b6a43'].map((board, face) => {
+  const { height, size, lift, reach, post } = face === 6 ? guideSize : plateSize, steel = { rough: .5 };
+  return [box([post * 2, height + .3, post * 2], [0, (height + .1) / 2, 0], '#8b9292', steel), box([size * 2, lift * 2, .04], [reach, height, .06], board, steel),
+    ...face === 6 ? [box([2.6, .2, .06], [1.3, height, 0], '#8b9292', steel)] : []];
+});
+
 function signs(group, rows, ground) {
-  const batch = new GeometryBatch(), patch = [[7.4 / 8, .4], [7.6 / 8, .4], [7.6 / 8, .6]];
+  const batch = new GeometryBatch(), boards = [], patch = [[7.4 / 8, .4], [7.6 / 8, .4], [7.6 / 8, .6]];
   const quad = (spots, index) => {
     const [left, right] = [(index + .02) / 8, (index + .98) / 8], uv = index === 7 ? [patch[0], patch[1], patch[2], patch[0]] : [[left, 0], [right, 0], [right, 1], [left, 1]];
     batch.triangle(spots[0], spots[1], spots[2], [uv[0], uv[1], uv[2]]);
@@ -171,20 +180,22 @@ function signs(group, rows, ground) {
   };
   for (const { id, point: [x, z], toRoad: [dx, dz], role, code, y: deckY } of rows) {
     ownership.id = `sign ${x} ${z}`;
-    const guide = role === 'guide_sign', seed = hashId(id), y = deckY ?? ground(x, z), height = guide ? 5.4 : 2.9, size = guide ? 1.35 : .34;
+    const guide = role === 'guide_sign', seed = hashId(id), y = deckY ?? ground(x, z), { height, size, lift, reach, post } = guide ? guideSize : plateSize, first = batch.positions.length / 3;
     // Plates face the traffic, square to the way to the road.
-    const [ax, az] = [dx, dz], lift = guide ? .85 : .34, reach = guide ? 1.9 : 0;
+    const [ax, az] = [dx, dz];
     // A guide sign stands on a post as thick as a lamp's; a thin one left the board floating over the road from 40 m.
-    const post = guide ? .13 : .04, arm = guide ? .1 : .05;
+    const arm = .1;
     for (const [px, pz] of [[ax * post, az * post], [-az * post, ax * post]]) quad([[x - px, y - .1, z - pz], [x + px, y - .1, z + pz], [x + px, y + height + .2, z + pz], [x - px, y + height + .2, z - pz]], 7);
     if (guide) quad([[x, y + height - arm, z], [x + ax * 2.6, y + height - arm, z + az * 2.6], [x + ax * 2.6, y + height + arm, z + az * 2.6], [x, y + height + arm, z]], 7);
     const face = guide ? 6 : code === 'AET008' ? 0 : code === 'AET009' ? 1 : code === 'AET010' ? 3 + seed % 2 : 5, off = .06;
     const [cx, cz] = [x + ax * reach - az * off, z + az * reach + ax * off], cy = y + height;
     quad([[cx - ax * size, cy - lift, cz - az * size], [cx + ax * size, cy - lift, cz + az * size], [cx + ax * size, cy + lift, cz + az * size], [cx - ax * size, cy + lift, cz - az * size]], face);
+    boards.push(first, batch.positions.length / 3 - first, height + lift, face, ax, 0, az, 0, 0, 1, 0, 0, -az, 0, ax, 0, x, y, z, 1);
   }
   const mesh = batch.mesh(plates(), { receive: true });
   if (!mesh) return;
   mesh.name = 'Street signs';
+  mesh.geometry.userData.boards = { rows: Float32Array.from(boards), looks: farSigns };
   group.add(mesh);
 }
 

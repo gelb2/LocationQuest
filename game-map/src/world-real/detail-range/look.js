@@ -3,11 +3,13 @@
 import * as THREE from 'three';
 import { patchMaterial } from '../lod.js';
 
-/** 내는 빛의 번호. 0 은 빛나지 않는다. 등은 밤의 밝기를 따르고 신호등은 늘 같다. */
-export const glows = { lamp: 1, lampFar: 2, red: 3, green: 4, shelter: 5 };
-const lights = [['#000000', 0], ['#ffdf9a', 4], ['#ffdf9a', 2], ['#d8352c', .15], ['#25b35c', .9], ['#f4f1e4', 3.4]].map(([hex, power]) => new THREE.Color(hex).multiplyScalar(power));
+/** 밤에 가게 간판이 제 색으로 내는 빛의 몫. */
+export const signGlow = .55;
+/** 내는 빛의 번호. 0 은 빛나지 않는다. 등은 밤의 밝기를 따르고 신호등은 늘 같다. 간판(`sign`)은 바탕색으로 빛난다. */
+export const glows = { lamp: 1, lampFar: 2, red: 3, green: 4, shelter: 5, sign: 6 };
+const lights = [['#000000', 0], ['#ffdf9a', 4], ['#ffdf9a', 2], ['#d8352c', .15], ['#25b35c', .9], ['#f4f1e4', 3.4], ['#ffffff', signGlow]].map(([hex, power]) => new THREE.Color(hex).multiplyScalar(power));
 /** 가로등의 밝기를 따르는 번호와 실내의 불을 따르는 번호. */
-const street = new Set([glows.lamp, glows.lampFar]), indoor = new Set([glows.shelter]);
+const street = new Set([glows.lamp, glows.lampFar, glows.sign]), indoor = new Set([glows.shelter]);
 const byte = value => Math.round(Math.min(1, Math.max(0, value)) * 255);
 
 /** 꼭짓점이나 인스턴스에 적는 네 바이트. `env` 는 하늘이 비치는 세기다(자동차 도장 1.5). */
@@ -21,7 +23,10 @@ export function readFinish(material, key, { declare = '', shape = '' } = {}) {
     shader.vertexShader = `attribute vec4 boxFinish; ${declare} uniform vec3 boxLights[${lights.length}]; varying vec3 boxLook, boxGlow;\n` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       ${shape}
       boxLook = vec3(boxFinish.xy, boxFinish.z * 2.);
-      boxGlow = boxLights[int(boxFinish.w * 255. + .5)];`);
+      boxGlow = boxLights[int(boxFinish.w * 255. + .5)];
+#ifdef USE_INSTANCING_COLOR
+      if (boxFinish.w * 255. > ${glows.sign - .5}) boxGlow *= instanceColor;
+#endif`);
     // 하늘이 비치는 세기는 재질의 균일 값이라, 그것을 읽는 자리마다 적힌 값을 곱한다.
     shader.fragmentShader = 'varying vec3 boxLook, boxGlow;\n' + shader.fragmentShader
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('envMapIntensity', '(envMapIntensity * boxLook.z)'))

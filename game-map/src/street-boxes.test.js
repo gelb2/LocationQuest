@@ -23,7 +23,7 @@ const camera = () => new THREE.PerspectiveCamera(44, 2, 1, 5000);
 const aim = (eye, at, from) => { eye.position.set(...from); eye.lookAt(...at); eye.updateMatrixWorld(); return eye; };
 
 test('여러 조각이 고른 상자를 메시 하나에 이어 붙이고, 떠난 조각의 것은 뺀다', () => {
-  const cards = streetBoxes('Impostor lamp', { room: 2 }), place = new THREE.Matrix4().makeRotationY(1).setPosition(3, 0, 4), cube = [box([1, 2, 3], [0, 1, 0], '#808080'), box([1, 1, 1], [0, 3, 0], '#ffffff', { paint: true })];
+  const cards = streetBoxes('Impostor lamp', { room: 128 }), place = new THREE.Matrix4().makeRotationY(1).setPosition(3, 0, 4), cube = [box([1, 2, 3], [0, 1, 0], '#808080'), box([1, 1, 1], [0, 3, 0], '#ffffff', { paint: true })];
   const [one, two] = [cards.owner(), cards.owner()];
   one.begin(); one.put(cube, place.elements, 0, [100, 0], [1, 0, 0], 0, 0);
   two.begin(); two.put(cube, place.elements, 0, [0, 900], [0, 1, 0], 0, 1.5);
@@ -41,6 +41,24 @@ test('여러 조각이 고른 상자를 메시 하나에 이어 붙이고, 떠�
   assert.equal(cards.mesh.count, 2);
   cards.drop(two); cards.send();
   assert.equal(cards.mesh.visible, false, '그릴 것이 없으면 드로우콜도 없다');
+});
+
+test('자리는 처음에 한 번만 잡고 모자라면 적지 않는다. 떠난 조각의 자리는 다음 조각이 쓴다', () => {
+  const cards = streetBoxes('Impostor lamp', { room: 128 }), { mesh, shelf } = cards, { instanceMatrix } = mesh, held = shelf.matrix, one = Array.from({ length: 50 }, (_, i) => box([1, 1, 1], [0, i, 0], '#808080')), place = new THREE.Matrix4().elements;
+  const owners = [cards.owner(), cards.owner(), cards.owner()], fill = own => { own.begin(); for (let i = 0; i < 2; i++) own.put(one, place, 0, [0, 0], [1, 1, 1], 0, 0); };
+  fill(owners[0]); cards.send();
+  assert.deepEqual([mesh.count, shelf.used, shelf.missed], [100, 2, 0]);
+  fill(owners[1]); cards.send();
+  assert.equal(mesh.count, 100, '남은 쪽이 없으면 뒤에 온 조각이 비운다');
+  assert.equal(shelf.missed, 2);
+  // 여러 번 다시 골라도 쪽이 새지 않는다.
+  for (let i = 0; i < 40; i++) { for (const own of owners) own.begin(); fill(owners[i % 3]); cards.send(); assert.deepEqual([mesh.count, shelf.used], [100, 2]); }
+  // 쪽을 넘어가는 자리의 상자도 차례대로 이어진다.
+  const at = new THREE.Matrix4();
+  for (let i = 0; i < 100; i++) { mesh.getMatrixAt(i, at); assert.equal(at.elements[13], i % 50); }
+  for (const own of owners) cards.drop(own);
+  cards.send();
+  assert.deepEqual([mesh.visible, shelf.used, cards.group.children[0] === mesh, mesh.instanceMatrix === instanceMatrix, shelf.matrix === held], [false, 0, true, true, true]);
 });
 
 test('먼 차와 버스의 상자는 모형의 길이, 폭, 높이에서 6cm 안이고 삼각형은 열째 아래다', () => {
@@ -74,7 +92,7 @@ test('전신주는 84m까지 모형, 130m까지 LOD 상자, 224m까지 임포스
   const near = poles.geometry.attributes.lodDither.array[0], other = far.geometry.attributes.lodDither.array[0];
   assert.ok(near > 1 && near < 2 && Math.abs(near + other) < 1e-6, near + ' ' + other);
   stands(100);
-  drawBuildingCover(eye, Float64Array.from([-60, 60, 60, 60, -40, 60]), 1);
+  drawBuildingCover(eye, Float64Array.from([0, -60, 60, 60, 60, -40, 60]), 7);
   assert.deepEqual(stands(100), [0, 0]);
   drawBuildingCover(eye, new Float64Array(6), 0);
 });
@@ -103,7 +121,7 @@ test('달리는 차는 66화소까지 모형, 24화소까지 LOD 상자, 끝까�
   }
   assert.ok(modelled > 0 && boxed > 0, `${modelled} ${boxed}`);
   // 뒤를 보면 앞의 차가, 벽 뒤에서는 모든 차가 빠진다.
-  drawBuildingCover(eye, Float64Array.from([-280, -200, -280, 200, -40, 90]), 1);
+  drawBuildingCover(eye, Float64Array.from([0, -280, -200, -280, 200, -40, 90]), 7);
   traffic.update(clear, eye);
   assert.equal(bodies.reduce((sum, mesh) => sum + mesh.count, 0) + far.count, 0, '모두 가렸다');
   assert.equal(group.children[0].visible, false, '바닥 그늘도 함께 빠진다');
@@ -111,4 +129,20 @@ test('달리는 차는 66화소까지 모형, 24화소까지 LOD 상자, 끝까�
   aim(eye, [-300, 6, 900], [-300, 6, 600]);
   traffic.update(clear + .1, eye);
   assert.equal(far.visible, false);
+});
+
+test('도로 표지판의 먼 상자는 기둥과 판의 자리에 선다', t => {
+  canvas(t);
+  const group = new THREE.Group(), rows = ['guide_sign', 'traffic_sign'].map((role, i) => ({ id: 's' + i, point: [i * 9, 3], toRoad: [.6, .8], role, code: 'AET009' }));
+  assembleFixtures(group, { street: { signals: rows }, structures: { buildings: [] } }, () => 2, () => false);
+  const { geometry } = group.children.find(({ name }) => name === 'Street signs'), { rows: boards, looks } = geometry.userData.boards, own = new THREE.Box3(), at = new THREE.Vector3();
+  assert.equal(boards.length, 40);
+  for (let i = 0; i < 2; i++) {
+    const [from, count, long, look] = boards.subarray(i * 20), place = new THREE.Matrix4().fromArray(boards, i * 20 + 4), far = new THREE.Box3(), one = new THREE.Box3();
+    own.makeEmpty();
+    for (let v = from; v < from + count; v++) own.expandByPoint(at.fromBufferAttribute(geometry.attributes.position, v));
+    for (const { size, at: middle } of looks[look]) far.union(one.setFromCenterAndSize(new THREE.Vector3(...middle), new THREE.Vector3(...size)).applyMatrix4(place));
+    for (const end of ['min', 'max']) assert.ok(own[end].distanceTo(far[end]) < .2, `${i} ${end} ${own[end].toArray()} ${far[end].toArray()}`);
+    assert.ok(Math.abs(long - (own.max.y - 2)) < .15 && place.determinant() > 0);
+  }
 });
