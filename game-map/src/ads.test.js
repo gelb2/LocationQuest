@@ -420,6 +420,11 @@ test('지상 광고판 조각: 테두리·함체·기둥/브래킷/트러스·�
   assert.ok(Math.abs(bounds('pole').min.y - (-4.5 / 2 - lift['pole-screen'])) < 1e-6);
   const frame = bounds('frame');
   assert.ok(frame.min.x < -4 && frame.max.x > 4 && frame.min.y < -2.25 && frame.max.y > 2.25);
+  // 여러 벽을 감싼 전광판의 조각은 옆 테두리가 없다. 판 폭을 벗어나는 것이 없어 꺾인 모서리에서 옆 조각의 글자를 가리지 않는다.
+  const wrapped = new THREE.Box3();
+  for (const { geometry } of boardPieces('wall-screen', [12, 6.75], true)) wrapped.union(new THREE.Box3().setFromBufferAttribute(geometry.attributes.position));
+  assert.ok(Math.abs(wrapped.min.x + 6) < 1e-6 && Math.abs(wrapped.max.x - 6) < 1e-6 && wrapped.max.y > 3.375);
+  assert.equal(bodyGeometry('wall-screen').attributes.position.count - bodyGeometry('wall-screen', true).attributes.position.count, 72);
 });
 
 test('지상 광고판 그리기: 종류마다 몸체 묶음 하나, 가장 붐비는 자리의 삼각형, 그림은 비율을 지켜 넣는다', () => {
@@ -507,7 +512,8 @@ test('노출: 기준을 2초 연속 채운 판만 한 건, 놓치면 처음부�
 });
 
 test('지상 광고판 빛·판정 거리: 밤에 더 밝고, 정면 1.5%를 채우는 거리', () => {
-  for (const [name, [day, night]] of Object.entries(glow)) assert.ok(night > day, name);
+  // 밤에도 흰색은 1 아래다. 넘으면 번짐이 바탕을 덮어 글자가 묻힌다.
+  for (const [name, [day, night]] of Object.entries(glow)) assert.ok(night > day && night < 1, name);
   assert.deepEqual(['wall-screen', 'blade-screen', 'media-pole', 'pole-board', 'wall-cloth', 'shelter'].map(kind => Object.keys(glow)[lampOf(kind)]), ['screen', 'screen', 'screen', 'board', 'column', 'shelter']);
   const camera = new THREE.PerspectiveCamera(57, 390 / 574, .8, 9500);
   assert.ok(Math.abs(farthestCounted([12, 6.75], camera) - 82) < 2);

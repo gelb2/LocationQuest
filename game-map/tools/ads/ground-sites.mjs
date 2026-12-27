@@ -477,7 +477,8 @@ for (const pass of ['자료', '규칙']) {
     }
 
     // 3) 지도에 있는 광고판: 쉘터 광고 상자 앞뒤 면(bus-stops.js의 `both(1.97, .082, { at: [1.18, -1.58], size: [.98, 1.6] })`).
-    for (const stop of stopSites(data).filter(stop => stop.roofed)) {
+    // 서울 지도가 정류장을 세울 때와 같은 규칙(true)으로 구한다. 다르면 정류장 없는 자리에 광고 면만 뜬다.
+    for (const stop of stopSites(data, true).filter(stop => stop.roofed)) {
       const place = seat(stop, roadAt, { across: 1.2 });
       for (const [offset, turn] of [[2.056, Math.PI / 2], [1.884, -Math.PI / 2]]) {
         const matrix = place.clone().multiply(new THREE.Matrix4().makeTranslation(offset, 1.18, -1.58).multiply(new THREE.Matrix4().makeRotationY(turn))), e = matrix.elements;

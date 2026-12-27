@@ -17,7 +17,8 @@ import { movingAds } from './trucks.js';
 import { weaveFor } from './weave.js';
 
 // 빛: 낮에도 전광판은 스스로 빛나고, 밤에는 더 밝다. 인쇄 광고판·광고탑은 밤에 조명을 받고, 쉘터 광고 상자는 뒤에서 비춘다.
-export const glow = { screen: [.55, 1.5], board: [0, .55], column: [0, .6], shelter: [.12, .9] };
+// 밤에는 흰색이 1을 넘지 않게 한다. 넘으면 번짐이 바탕을 덮고 색이 바래 흰 글자가 밝은 바탕에 묻힌다.
+export const glow = { screen: [.55, .9], board: [0, .55], column: [0, .6], shelter: [.12, .75] };
 const lamps = Object.keys(glow), lit = { shelter: 'shelter', column: 'column', 'wall-cloth': 'column', balloon: 'column', 'pole-board': 'board', 'pole-board-face': 'board', 'roof-board': 'board', 'roof-floor': 'board', 'plaza-cloth': 'board' };
 /** 자리 종류마다 빛 묶음의 번호. 적지 않은 종류는 전광판이다. */
 export const lampOf = kind => lamps.indexOf(lit[kind] ?? 'screen');
@@ -54,11 +55,11 @@ ${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>
   vLed = uv * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) / ${ledPitch.toFixed(3)};
   vLamp = vec3(adGlow[int(aPanel.y + .5)] * aPanel.z, aPanel.z, aPanel.w);${cloth ? '\n  vTurn = aFit.x + 2. * aFit.y;' : ''}`);
     if (cloth) shader.vertexShader = `${hanging.declare}\nflat varying float vTurn;\n${shader.vertexShader}`.replace('#include <beginnormal_vertex>', hanging.normal).replace('#include <begin_vertex>', hanging.begin);
-    // 전광판의 픽셀 격자: 8cm마다 어두운 틈. 틈이 화면 픽셀보다 좁아지면 고른 어둠으로 바꾼다.
+    // 전광판의 픽셀 격자: 8cm마다 어두운 틈. 틈이 화면 픽셀 셋보다 좁아지면 고른 어둠으로 바꾸기 시작한다. 더 좁을 때까지 그리면 틈이 줄마다 끊겨 글자가 갈라져 보인다.
     shader.fragmentShader = `${cloth ? 'flat varying float vTurn; ' : ''}${readPicture}
 varying vec3 vArt; varying vec2 vLed; varying vec3 vLamp;
 ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fract(vLed), ledStep = fwidth(vLed);
-  float ledGap = mix(.588 * (1. - step(.125, ledCell.x) * step(.125, ledCell.y)), .138, clamp(max(ledStep.x, ledStep.y) * 5. - .5, 0., 1.));
+  float ledGap = mix(.588 * (1. - step(.125, ledCell.x) * step(.125, ledCell.y)), .138, clamp(max(ledStep.x, ledStep.y) * 10. - .4, 0., 1.));
   vec3 adArt = adPicture(${cloth ? 'vec2(gl_FrontFacing ? vArt.x : vTurn - vArt.x, vArt.y)' : 'vArt.xy'}, vArt.z) * (1. - ledGap * vLamp.z);
   diffuseColor.rgb *= adArt * mix(.25, 1., vLamp.y);`)
       // 전광판 앞면은 빛을 고르게 흩는 검은 차광 갓이다. 매끈하면 기둥을 감싼 화면의 조각 하나만 햇빛에 하얗게 번쩍인다.
@@ -72,10 +73,10 @@ ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fra
   return material;
 }
 
-/** 종류 하나의 몸체(광고 면 말고 전부)를 기준 크기로 깎아 한 도형으로 합친다. */
-export function bodyGeometry(kind) {
+/** 종류 하나의 몸체(광고 면 말고 전부)를 기준 크기로 깎아 한 도형으로 합친다. `folded`: 여러 벽을 감싼 전광판의 조각. */
+export function bodyGeometry(kind, folded = false) {
   const color = new THREE.Color(), parts = [];
-  for (const { piece, geometry } of boardPieces(kind, canonical[kind])) {
+  for (const { piece, geometry } of boardPieces(kind, canonical[kind], folded)) {
     if (piece === 'panel') { geometry.dispose(); continue; }
     const flat = geometry.index ? geometry.toNonIndexed() : geometry, count = flat.attributes.position.count, colors = new Float32Array(count * 3);
     if (flat !== geometry) geometry.dispose();
@@ -128,11 +129,11 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
   // 천마다 높이 아홉과 흔들리는 폭·차례·양옆이 풀려 있는가.
   const beds = [0, 1, 2].map(row => column(sheet, 'aBed' + row, 3, mostCloths)), swaying = column(sheet, 'aSway', 3, mostCloths);
   cloths.sent.push(...beds, swaying);
-  const sheafOf = kind => isCloth(kind) ? cloths : flats, bodies = {}, bodyList = [];
-  for (const kind of new Set(sites.map(site => bodyOf(site.kind)))) {
-    const geometry = await slice(() => bodyGeometry(kind));
+  const sheafOf = kind => isCloth(kind) ? cloths : flats, bodies = {}, bodyList = [], folds = 'folded ', bodyNames = sites.map(site => (site.share ? folds : '') + bodyOf(site.kind));
+  for (const name of new Set(bodyNames)) {
+    const geometry = await slice(() => bodyGeometry(name.replace(folds, ''), name.startsWith(folds)));
     if (geometry) column(geometry, 'coverOwner', 1, most, Uint16Array);
-    if (geometry) bodyList.push(bodies[kind] = instanced(geometry, bodyMaterial, 'Ground ad ' + kind, true));
+    if (geometry) bodyList.push(bodies[name] = instanced(geometry, bodyMaterial, 'Ground ad ' + name, true));
   }
   scene.add(group);
   const traffic = movingAds({ scene, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
@@ -152,7 +153,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     for (let k = 0; k < 4; k++) { array[at + k] = from[start + k] * sx; array[at + 4 + k] = from[start + 4 + k] * sy; array[at + 8 + k] = from[start + 8 + k]; array[at + 12 + k] = from[start + 12 + k]; }
   }
   function place(i, from, start) {
-    const [w, h] = sites[i].size, slot = slots[i], body = bodies[bodyOf(sites[i].kind)];
+    const [w, h] = sites[i].size, slot = slots[i], body = bodies[bodyNames[i]];
     if (slot < 0) return;
     write(sheafOf(sites[i].kind).mesh.instanceMatrix.array, slot, from, start, w, h);
     if (!body) return;
@@ -167,7 +168,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     floating = 0;
     count = field.around(x, z, ready, shown);
     for (let k = 0; k < count; k++) {
-      const i = shown[k], site = sites[i], { mesh, room, columns } = sheafOf(site.kind), body = bodies[bodyOf(site.kind)], shape = shapes[i];
+      const i = shown[k], site = sites[i], { mesh, room, columns } = sheafOf(site.kind), body = bodies[bodyNames[i]], shape = shapes[i];
       if (mesh.count === room) { field.over++; continue; }
       const slot = slots[i] = mesh.count++, at = slot * 4;
       const owner = world.coverOwner?.(site.tile, site.building) ?? 0;
@@ -285,7 +286,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
         if (slots[item.board] < 0) continue;
         field.fallPose(item, loose);
         place(item.board, loose, 0);
-        const body = bodies[bodyOf(sites[item.board].kind)];
+        const body = bodies[bodyNames[item.board]];
         if (body) body.instanceMatrix.needsUpdate = true;
         sheafOf(sites[item.board].kind).mesh.instanceMatrix.needsUpdate = true;
       }
