@@ -2,6 +2,7 @@ import { drain } from './steps.js';
 import * as THREE from 'three';
 import { groundSampler } from '../mapped/spatial.js';
 import { groundTextureSpan, groundTint } from './ground-surface.js';
+import { besideCuts, onRim, rimCells, rimPieces } from './terrain-rims.js';
 
 /** `keep` picks the 12 m cells to build, so a region and its surroundings can come one after the other. */
 export const terrainMesh = (...args) => drain(terrainSteps(...args));
@@ -25,25 +26,58 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
   const division = Math.round(grid.pitch / 1.5);
   const pitch = grid.pitch / division;
   const tint = new THREE.Color();
-  const bare = groundSampler(grid), across = (grid.cols - 1) * division + 1;
-  const heights = new Float64Array(across * ((grid.rows - 1) * division + 1)).fill(NaN);
+  const bare = groundSampler(grid), across = (grid.cols - 1) * division + 1, down = (grid.rows - 1) * division + 1;
+  const heights = new Float64Array(across * down).fill(NaN);
   const heightAt = (col, row) => {
     const at = col + row * across;
     if (Number.isNaN(heights[at])) heights[at] = ground(originX + col * pitch, originZ + row * pitch);
     return heights[at];
   };
+  const rims = approach?.rims ?? [], cut = rimCells(rims, ground, grid.origin, pitch, across, down), torn = new Set(), rimVertices = new Map();
+  for (const key of cut.keys()) torn.add(Math.floor(key % across / division) + ',' + Math.floor(Math.floor(key / across) / division));
 
   function vertex(col, row) {
     const key = col + row * across;
     if (vertexByGridPosition.has(key)) return vertexByGridPosition.get(key);
-    const x = originX + col * pitch, z = originZ + row * pitch;
-    const y = heightAt(col, row);
-    const index = vertices.length / 3;
+    const index = place(originX + col * pitch, heightAt(col, row), originZ + row * pitch);
     vertexByGridPosition.set(key, index);
+    return index;
+  }
+
+  function place(x, y, z) {
+    const index = vertices.length / 3;
     vertices.push(x, y, z);
     uv.push(x / groundTextureSpan, z / groundTextureSpan);
     groundTint(tint, x + sx, y - waterY, z + sz).toArray(colors, index * 3);
     return index;
+  }
+
+  /** 땅이 끊기는 선이 지나는 1.5m 칸. 선의 양쪽을 따로 만들어 위의 바닥은 선까지 제 높이로, 아래의 땅은 선까지 제 땅으로 간다. 그 사이의 면은 옹벽이 막는다. */
+  function tornCell(col, row, edges) {
+    const frame = [[col, row], [col, row + 1], [col + 1, row + 1], [col + 1, row]].map(([c, r]) => [originX + c * pitch, originZ + r * pitch, c, r]);
+    for (const piece of rimPieces(frame, edges)) {
+      const middle = [0, 1].map(axis => piece.reduce((sum, p) => sum + p[axis], 0) / piece.length), above = rims.some(rim => rim.holds(...middle));
+      const corners = piece.map(([x, z, c, r]) => c === undefined ? tornVertex(x, z, above, middle, frame, edges) : vertex(c, r));
+      for (let i = 1; i + 1 < corners.length; i++) indexes.push(corners[0], corners[i], corners[i + 1]);
+    }
+  }
+
+  function tornVertex(x, z, above, middle, frame, edges) {
+    const key = Math.round(x * 1000) + ',' + Math.round(z * 1000) + ',' + above;
+    if (rimVertices.has(key)) return rimVertices.get(key);
+    // 선을 칸 끝까지 늘여 생긴 점은 옆 칸에 없다. 옆 칸의 변 위에 놓아 틈을 막는다.
+    const ends = onRim(edges, x, z) ? undefined : besideCuts(frame, edges, x, z);
+    let y;
+    if (ends) {
+      const [p, q] = ends, [from, to] = ends.map(([u, w, c, r]) => c === undefined ? vertices[tornVertex(u, w, above, middle, frame, edges) * 3 + 1] : heightAt(c, r));
+      y = from + (to - from) * Math.hypot(x - p[0], z - p[1]) / Math.hypot(q[0] - p[0], q[1] - p[1]);
+    } else {
+      // 선 위의 점은 제 조각 쪽으로 1cm 들어간 자리의 높이를 쓴다.
+      const long = Math.hypot(middle[0] - x, middle[1] - z) || 1;
+      y = ground(x + (middle[0] - x) / long * .01, z + (middle[1] - z) / long * .01);
+    }
+    rimVertices.set(key, place(x, y, z));
+    return rimVertices.get(key);
   }
 
   /** 칸 안의 점이 모두 원래 땅에 있으면 큰 삼각형 둘과 모양이 같다. */
@@ -65,7 +99,7 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
       const intersects = ([left, top, right, bottom]) =>
         x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top;
       const step = patches.some(intersects) ? 1 : streetPatches.some(intersects) ? 2 : division;
-      steps[col + row * (grid.cols - 1)] = step < division && reshaped(col, row, step) ? step : division;
+      steps[col + row * (grid.cols - 1)] = torn.has(col + ',' + row) ? 1 : step < division && reshaped(col, row, step) ? step : division;
     }
   }
   const stepAt = (col, row) => col < 0 || row < 0 || col >= grid.cols - 1 || row >= grid.rows - 1 ? division : steps[col + row * (grid.cols - 1)] || division;
@@ -111,6 +145,7 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
       for (let v = 0; v < division; v += step) {
         for (let u = 0; u < division; u += step) {
           const xx = col * division + u, zz = row * division + v;
+          if (step === 1 && cut.has(xx + zz * across)) { tornCell(xx, zz, cut.get(xx + zz * across)); continue; }
           const nw = vertex(xx, zz), sw = vertex(xx, zz + step);
           const ne = vertex(xx + step, zz), se = vertex(xx + step, zz + step);
           indexes.push(nw, sw, ne, ne, sw, se);

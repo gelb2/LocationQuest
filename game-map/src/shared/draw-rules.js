@@ -55,15 +55,16 @@ function reaches(battle, touch) {
 
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
-/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `unit` 은 오클루전을 견주는 단위다. */
+/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m), `unit` 은 오클루전을 견주는 단위다. */
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
   const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: battle ? 250 : 280 }, unit: '64m 칸' };
   const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
   const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: { m: reach.draw }, unit: '구간' };
-  const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: { m: 560 }, unit: '64m 칸' };
+  const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: battle ? { m: 560 } : { m: 560, above: 1120 }, unit: '64m 칸' };
   const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 }, unit: '폭발 하나' };
+  const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '64m 칸' };
   const until = (metres, end, where) => ({ lod: { m: [metres] }, impostor: { m: metres }, end: { m: end }, unit: where });
   // 벽에 붙은 것은 이 거리에서 벽의 임포스터 그림에 구운 것으로 넘어간다.
   const onWall = metres => until(metres, metres, '건물 칸');
@@ -94,6 +95,7 @@ function kindsOf(battle, touch, reach) {
     roofPiece: { ...until(75, 150, '건물 칸'), label: '옥상 실외기, 물탱크, 난간' },
     roofFan: { ...until(40, 80, '건물 칸'), label: '옥상 환풍기' },
     sign: { label: '간판과 광고판', lod: { px: [19] }, impostor: { px: 19 }, end: { px: 6 }, unit: '건물 칸' },
+    airship: { ...unit, label: '하늘 광고의 비행선과 비행기', end: { m: 1750 } },
 
     parkedCar: { ...car, label: '세운 차' },
     crushedCar: { ...car, label: '부서진 차', unit: '한 대' },
@@ -109,8 +111,9 @@ function kindsOf(battle, touch, reach) {
     bridge: { ...bridge, label: '다리, 고가, 육교' },
     rail: { ...bridge, label: '철길' },
     deck: { ...bridge, label: '무너지는 다리 상판' },
-    ground: { label: '땅과 도로', lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '64m 칸' },
-    water: { label: '물', lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '64m 칸' },
+    ground: { ...ground, label: '땅과 도로' },
+    water: { ...ground, label: '물' },
+    mark: { ...ground, label: '길 안내선, 장소 빛, 조준 고리', unit: '하나' },
     tree: { ...tree, label: '나무' },
     felledTree: { ...tree, label: '쓰러진 나무' },
     grass: { label: '잔디', lod: { m: [28] }, impostor: { m: 40 }, end: { m: 40 }, unit: '64m 칸' },

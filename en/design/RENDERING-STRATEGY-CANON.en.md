@@ -67,7 +67,7 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 | Walls and roofs | 1 m below 19.5 px | 1 m below 13.7 px (60 m on iPhone) | 308 m per cell, distant boxes beyond |
 | Landmarks and dedicated models | 347 px | Below 158 px | 0.7 times the current limit |
 | Parked and moving cars | 50, 66 px | Below 24 px | 250 m |
-| Trees | | 42 m on phones, 57 m on desktop | 0.7 times the current limit |
+| Trees | | 42 m on phones, 57 m on desktop | 560 m. Seen from above in standard mode, 1,120 m from the point being viewed |
 | Explosions, smoke, fire | One read below 48 px | Below 16 px | Size and number unchanged |
 
 On 2026-12-28 one lap of an Euljiro battle (20 enemies, 104 to 113 wrecks, 40 destroyed buildings) was counted in Node. In the segment with the farthest camera, 0.30 million of the 2.29 million triangles sent per frame covered more than half a pixel. Wrecks took 1,024 draw calls and 1.39 million triangles, of which 32 thousand covered more than half a pixel. With a low camera (angle 0.08 to 0.36), 74% to 92% of the triangles in building cells at seven downtown sites were completely hidden by other buildings.
@@ -84,6 +84,11 @@ User instructions (2026-12-28), translated:
 
 - Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
 - Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
+- [The condition check](../../verification/check-draw-rules.mjs) is `npm run check:draw-rules`. It reads the syntax tree of all code reached by imports from the map and battle entry files, prints one line for each missing kind or place, and fails. Words such as `npm run check:draw-rules -- tree street-rails` show only the lines that contain them.
+- Each kind needs code that reads its LOD, impostor and limit from the table, an impostor mesh, and code that calls `coveredByBuildings`. A name in the table alone is an error. Write the kind literally, as in `rules.enemy`.
+- A mesh's name gives its [kind](../../verification/draw-rules/scene.mjs). Name every new mesh and add a line for it in the table and in that file. A mesh of unknown kind is an error. Impostor names start with `Impostor <kind>`.
+- Draw distances or pixel limits written outside the table, old values left behind, and bounds larger than the map are errors too.
+- Release builds (`npm run build`, Cloudflare, and Tauri for macOS, Windows and iOS) run this check first, and `vite build` runs it in [the plugin](../../verification/draw-rules/vite.mjs). The measuring cheat build only prints the list while any kind is still missing something.
 
 ### Frustum culling is never turned off
 
@@ -311,6 +316,24 @@ The GPU of an iPhone or iPad splits the screen into small tiles, finds the front
 - **Before adding a discard command to a new material, check whether it is used on wide faces.** Do not put it in materials that cover much of the screen, such as walls, roofs, and ground.
 
 On 2026-12-24, with the same scene alternated for five rounds on an iPhone Air, removing the discard command from every material took a frame from 32.6ms to 29.2ms. On a Galaxy it went from 31ms to 28ms. The 17.5ms written earlier that day was deleted because it came from a few frames that ran fast right after the shaders were recompiled. For before and after, compile both sets in advance, alternate them, and look at the difference within a round. In headless WebKit at phone size (1440×672), the build with split materials raised the triangles drawn without the discard command from 258,000 to 481,000 per frame. Pictures (720×332) of the same moment drawn both ways, eight times each in Euljiro and Hongdae, differed by 5 pixels at most. Those are places where two faces at the same depth changed order.
+
+## What buildings hide is not sent
+
+User instruction (2026-12-28), translated:
+
+> Hard-code it into a script so that missing occlusion culling is a compile error.
+
+- Something inside the picture but wholly behind buildings, so that not one of its pixels shows, is not sent to the GPU. Enemies, wrecks, escort tanks, props, cars, trees, signs, rooftop objects, bridges and viaducts, railways, broken walls, explosions and smoke, far buildings, building cells and ground cells all call [the same function](../../game-map/src/shared/building-cover.js), `coveredByBuildings`. No kind has a calculation of its own.
+- The function answers only for the main camera. For the water mirror, the shadows and the gun camera it always answers that nothing is hidden.
+- Only drawing is left out. Targeting, radar, health bars and battle calculations stay the same. `visible` is never turned off on a hidden unit.
+- **One small depth picture answers for everything.** The walls of up to 64 buildings that take up the most of the picture are drawn into a grid of 128×64 cells, which is then halved three times. A cell is written only where one wall covers all of it, with the farthest depth inside that cell. An object is compared by the nearest depth of its box. The CPU does this for the current frame with the current camera and reads nothing back from the GPU, so nothing appears late.
+- **Each wall stays inside the real building.** A convex building uses one face joining its two ends as seen from the eye. A concave building, or one with a courtyard, uses the two long walls that face the eye. Shrinking two front walls separately leaves a gap at the corner and hides less.
+- **What never hides anything.** Buildings that were hit, pushed, tilted or lost a floor, buildings that are fading, pilotis with an open ground floor, dedicated models and hanok, and buildings of a tile whose walls are not on screen yet. The state is read in the frame that uses it. Glass walls in this map are opaque, so they do count.
+- **Margins.** A wall loses 1.5 m at both ends and at the top. The compared box grows by 1.5 m plus the distance covered in 0.05 seconds, and by two cells on screen. When the walls cover less than 15% of the picture, that frame leaves nothing out.
+
+On 2026-12-28, Node compared 448 frames: seven inner-city places and Han River Park, seven views, eight directions. Against a picture with every depth drawn, nothing with even one visible pixel was called hidden. Of the wall triangles, 17% are left out in the 9 m view and 5% in the default view (34 m); 87% and 80% are really hidden. On a Mac, choosing and drawing the walls takes 0.06 ms per frame, and comparing one object takes 0.1 µs.
+
+[Depth picture](../../game-map/src/shared/building-cover.js) · [Choosing the walls](../../game-map/src/world-real/occlusion-houses.js) · [Tests](../../game-map/src/building-cover.test.js)
 
 ## Skip ground color work that never reaches the screen
 

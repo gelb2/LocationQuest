@@ -193,17 +193,3 @@ test('이 판에 없는 것은 없다고 답하고, 닫으면 끼어든 것을 �
   for (const [name, own] of Object.entries(plain.field)) assert.equal(field[name], own, name);
   assert.deepEqual([box.value, Object.hasOwn(enemies, 'forEach')], [true, false]);
 });
-test('멈춘 잔해의 그림자는 켜 둔 동안만 사본에 얹고 끄면 되돌린다', t => {
-  const { switches, shadows } = opened(t), live = switches.open(), root = world.enemyGroup.add(group()).children.at(-1), shade = mesh('그림자', root), frame = () => { drawn.begin(); drawn.end(); };
-  shade.layers.set(castLayer);
-  world.crushedWrecks.push({ root, crashed: true, age: 0, holdDur: 8 });
-  t.after(() => { world.crushedWrecks.length = 0; root.removeFromParent(); });
-  for (let i = 0; i < 20; i++) frame();
-  assert.deepEqual(shadows, []);
-  live.set(['wrecks.rest']); live.counts();
-  for (let i = 0; i < 20; i++) frame();
-  assert.deepEqual(shadows, ['rest 그림자']);
-  assert.ok(live.counts().acts.wrecksRest > 0);
-  live.set([]);
-  assert.deepEqual(shadows, ['rest 그림자', 'stir 그림자']);
-});

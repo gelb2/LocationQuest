@@ -6,7 +6,7 @@ import { camera } from '../../battle/scene.js';
 import { gunDetail } from '../../battle/unit-copy.js';
 import { aside } from '../../shared/draw-counts.js';
 import { drawRules } from '../../shared/draw-rules.js';
-import { lodSeconds, unitLevel } from '../../world-real/lod.js';
+import { lodSeconds, rules, unitStage } from '../../world-real/lod.js';
 import { openCards } from './cards.js';
 import { openEscortActs } from './escort-acts.js';
 import { farGround } from './far-ground.js';
@@ -68,7 +68,7 @@ export function openLodActs(kit) {
   function turn(copy, name) {
     const old = steered.get(copy), see = old?.see ?? copy.see, level = old?.level ?? levelOf(partsOf(copy));
     if (old) { copy.see = see; steered.delete(copy); }
-    jump(copy, see, unitLevel(level, turned(name, pixelsOf(copy)), awayOf(copy)));
+    jump(copy, see, unitStage(rules.enemy, level, turned(name, pixelsOf(copy)), awayOf(copy)));
     if (!name) return;
     steered.set(copy, { name, level, see });
     copy.see = function (pixels, time, away) { return see.call(this, turned(nameOf(copy), pixels), time, away); };
@@ -116,7 +116,7 @@ export function openLodActs(kit) {
         tally.levels[kind][level]++;
         if (fading) for (const { other } of state.parts) if (other.visible) doubled++;
         const pixels = name && pixelsOf(copy);
-        if (name && unitLevel(1, pixels) !== unitLevel(1, turned(name, pixels))) count(name);
+        if (name && unitStage(rules.enemy, 1, pixels) !== unitStage(rules.enemy, 1, turned(name, pixels))) count(name);
       }
       cards.draw(list);
     },

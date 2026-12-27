@@ -1,6 +1,6 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 import { Vector3 } from 'three';
-import { lodSeconds, patchMaterial, screenDither, unitLevel, unitRoom } from '../world-real/lod.js';
+import { lodSeconds, patchMaterial, rules, screenDither, unitStage, unitRoom } from '../world-real/lod.js';
 
 export const levelsOf = new WeakMap();
 const detailOf = new WeakMap();
@@ -38,7 +38,9 @@ export function copyOf(unit, layer) {
     return part;
   }), shoes = made.trackShoeMesh;
   const blend = { value: 0 }, paints = new Map(), lists = new Map();
-  const from = new Vector3();
+  const from = new Vector3(), lead = stepped.find(({ object }) => object.userData.charred)?.object ?? stepped[0]?.object;
+  /** 부서지면 재질이 [어두운 강철, 그을린 장갑]이 된다. */
+  const burnt = () => Array.isArray(lead?.material);
   let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true;
   function preparePaint(source, outgoing) {
     if (Array.isArray(source)) {
@@ -109,14 +111,17 @@ export function copyOf(unit, layer) {
     get level() { return level; },
     get prior() { return prior; },
     get blend() { return since === undefined ? -1 : blend.value; },
-    /** 단계를 바꾸는 동안 두 단계가 점을 나눠 그리는지. 바꾸는 도중에 부서지면 두 단계를 모두 그대로 그린다. */
-    splits: object => object.material === detailOf.get(object)?.incoming,
+    /** 이번 장에 모형도 그림판도 그리지 않는지. 화면 밖이거나 건물에 가렸다. 묶어 그리는 쪽이 적는다(unit-draw.js). */
+    hidden: false,
+    /** 단계를 바꾸는 동안 두 단계가 점을 나눠 그리는지. 바꾸는 도중에 부서지면 두 단계를 모두 그대로 그린다. 모형이 없는 단계로 가면 앞 단계만 점을 버리며 사라진다. */
+    splits(object) { const part = detailOf.get(object); return !part?.levels[level] || object.material === part.incoming; },
     /** 멈춘 잔해의 단계는 보는 자리가 경계까지 남은 거리만큼 움직이기 전에는 바뀌지 않는다. 그때까지 다시 보지 않아도 되는지 답한다. 재는 도구가 단계 고르기(`see`)를 바꿔 끼운 동안에는 매 장 다시 잰다. */
     waits: (eye, scale) => slack > 0 && self.see === plain && scale === measured && from.distanceToSquared(eye) < slack * slack,
     /** 보는 자리가 `away` 떨어져 있을 때 남은 거리를 적는다. `reach` 는 1m 떨어졌을 때의 화소다. */
     wait(eye, scale, reach, away) {
       from.copy(eye); measured = scale;
-      slack = since === undefined && self.see === plain ? unitRoom(level, reach, away, carded) : 0;
+      const rule = burnt() ? rules.wreck : rules.enemy;
+      slack = since === undefined && self.see === plain ? unitRoom(rule, level, reach, away, carded) : 0;
     },
     /** 다시 움직였다. 적어 둔 거리를 버린다. */
     stir() { slack = 0; },
@@ -159,7 +164,7 @@ export function copyOf(unit, layer) {
         settled = time;
       }
       if (time - settled < 1.25) return;
-      const next = unitLevel(level, pixels, away, carded), first = fresh;
+      const rule = burnt() ? rules.wreck : rules.enemy, next = unitStage(rule, level, pixels, away, carded), first = fresh;
       fresh = false;
       if (next === level) return;
       // 새로 나온 유닛은 아직 그린 적이 없어 섞을 앞 모형이 없다. 첫 장부터 제 단계로 그린다.

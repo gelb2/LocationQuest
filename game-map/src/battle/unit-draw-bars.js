@@ -5,7 +5,7 @@ import { MeshBasicMaterial } from './three.js';
 
 /** `own` 은 전투를 닫을 때 놓을 것을 받아 적는다. */
 export function healthBars(most, anchor, own) {
-  const mesh = new T.InstancedMesh(own(new T.PlaneGeometry(1, 1)), own(new MeshBasicMaterial({ side: T.DoubleSide })), most);
+  const box = new T.Box3(), mesh = new T.InstancedMesh(own(new T.PlaneGeometry(1, 1)), own(new MeshBasicMaterial({ side: T.DoubleSide })), most);
   mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3);
   for (const each of [mesh.instanceMatrix, mesh.instanceColor]) {
     each.setUsage(T.DynamicDrawUsage);
@@ -13,22 +13,31 @@ export function healthBars(most, anchor, own) {
     each.addUpdateRange(0, 0);
     each.clearUpdateRanges = () => {};
   }
+  const { min, max } = box;
+  mesh.boundingSphere = new T.Sphere();
   mesh.count = 0;
   own(mesh);
   function send(attribute) { attribute.updateRanges[0].count = mesh.count * attribute.itemSize; attribute.needsUpdate = true; }
   return {
     mesh,
-    put({ matrixWorld, geometry, material, visible }) {
+    begin() { mesh.count = 0; box.makeEmpty(); },
+    /** `ball` 은 막대가 드는 공 [x, y, z, 반지름]이다. */
+    put({ matrixWorld, geometry, material, visible }, ball) {
       if (!visible) return;
+      const x = ball[0], y = ball[1], z = ball[2], wide = ball[3];
       const m = matrixWorld.elements, { array } = mesh.instanceMatrix, at = mesh.count * 16, { width, height } = geometry.parameters, { r, g, b } = material.color, hue = mesh.instanceColor.array, to = mesh.count * 3;
       for (let i = 0; i < 4; i++) { array[at + i] = m[i] * width; array[at + 4 + i] = m[4 + i] * height; array[at + 8 + i] = m[8 + i]; }
       array[at + 12] = m[12] - anchor.x; array[at + 13] = m[13] - anchor.y; array[at + 14] = m[14] - anchor.z; array[at + 15] = 1;
       hue[to] = r; hue[to + 1] = g; hue[to + 2] = b;
       mesh.count++;
+      min.x = Math.min(min.x, x - wide); min.y = Math.min(min.y, y - wide); min.z = Math.min(min.z, z - wide);
+      max.x = Math.max(max.x, x + wide); max.y = Math.max(max.y, y + wide); max.z = Math.max(max.z, z + wide);
     },
     end() {
       mesh.visible = mesh.count > 0;
-      if (mesh.visible) { send(mesh.instanceMatrix); send(mesh.instanceColor); }
+      if (!mesh.visible) return;
+      box.getBoundingSphere(mesh.boundingSphere).center.sub(anchor);
+      send(mesh.instanceMatrix); send(mesh.instanceColor);
     },
   };
 }

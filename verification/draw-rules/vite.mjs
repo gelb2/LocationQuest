@@ -1,14 +1,15 @@
 // 정본: [새 그래픽을 넣는 조건](../../design/RENDERING-STRATEGY-CANON.md#새-그래픽을-넣는-조건)
 // 그리기 조건을 어긴 코드가 있으면 vite 가 굽기를 시작하기 전에 멈춘다. npm 대본을 거치지 않고 vite build 를 바로 불러도 같다.
 import { join } from 'node:path';
+import { missing, told as listed } from './check.mjs';
 import { findBans, repository, scan, sources, told } from './frustum-ban.mjs';
 import { cheatStops } from './stage.mjs';
 
 /** `cheat` 는 측정용 치트빌드다. 운영에 올리는 빌드는 이 값을 넘기지 못한다: 치트로 구운 산출물은 cheat-free.mjs 가 막는다. */
 export function drawRules({ cheat = false } = {}) {
   const seen = new Set(), late = [];
-  const stop = text => {
-    if (cheat && !cheatStops.frustum) { console.warn(text + '\n측정용 치트빌드라 목록만 찍고 이어 갑니다.'); return; }
+  const stop = (text, name = 'frustum') => {
+    if (cheat && !cheatStops[name]) { console.warn(text + '\n측정용 치트빌드라 목록만 찍고 이어 갑니다.'); return; }
     throw new Error(text);
   };
   return {
@@ -20,6 +21,8 @@ export function drawRules({ cheat = false } = {}) {
       for (const file of files) seen.add(join(repository, file));
       const found = scan(repository, files);
       if (found.length) stop(told(found));
+      const lacking = missing({ bans: [] });
+      if (lacking.length) stop('그리는 조건이 빠져 빌드를 멈춥니다. 고친 뒤 npm run check:draw-rules 로 다시 봅니다.\n' + listed(lacking), 'rules');
     },
     // 정해 둔 폴더 밖에서 끌어온 코드도 묶음에 들어가면 본다.
     transform(text, id) {
