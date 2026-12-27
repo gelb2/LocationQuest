@@ -1,4 +1,4 @@
-// 정본: [현장 시험의 화면 오류](../../../FIELD-CHECK-GUIDE.md#현장-시험)
+// 정본: [LocationQuest PRD LQ-06](../../../PRD.md#첫-시험-범위) · 안내: [현장 시험의 화면 오류](../../../FIELD-CHECK-GUIDE.md#현장-시험)
 import 'server-only'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { browserName } from '@/shared/browser-name'

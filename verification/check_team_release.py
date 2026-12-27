@@ -1,5 +1,5 @@
 """Run the team's release script in a disposable repository, with gh, vercel, wrangler and curl replaced by stand-ins that only record.
-정본: [조정자 안내](../.agents/team/COORDINATOR.md)"""
+안내: [조정자 안내](../.agents/team/COORDINATOR.md)"""
 import os
 from pathlib import Path
 import shutil

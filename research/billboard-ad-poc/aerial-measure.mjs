@@ -1,4 +1,4 @@
-// 정본: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#측정)
+// 기록: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#측정)
 // 로컬 지도 빌드의 서울 남산을 맥 브라우저(390×844, CPU 감속)로 열고 비행선·배너 비행기·옥상 전광판을 띄워
 // 프레임·드로우콜·메모리와 하늘 매체가 노출 기준을 채운 비율을 잰다. 실제 휴대폰은 쓰지 않는다.
 // 사용: LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/aerial-measure.mjs <결과 폴더> [CPU 감속 배율]

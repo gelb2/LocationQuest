@@ -1,4 +1,4 @@
-// 정본: [게임 모드 계획](../../records/GAME-MODE-PLAN-20261219.md) · 원본 [ht_03_3_3d.html](../../references/Gemini/ht_03_3_3d.html)
+// 기록: [게임 모드 계획](../../records/GAME-MODE-PLAN-20261219.md) · 원본 [ht_03_3_3d.html](../../references/Gemini/ht_03_3_3d.html)
 import * as THREE from './compat/three.js';
 import { late } from './late.js';
 import { update } from './frame.js';

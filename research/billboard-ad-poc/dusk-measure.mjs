@@ -1,4 +1,4 @@
-// 정본: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#dusksortie-객체-도입)
+// 기록: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#dusksortie-객체-도입)
 // 서울 남산 지도에 DuskSortie 비행선·수송기를 DuskSortie 비행 계산으로 선회시키고, 광고판·플래카드의 노출과 프레임·드로우콜을 잰다.
 // DuskSortie 저장소는 읽기만 한다(파일을 그대로 내려준다). 실제 휴대폰은 쓰지 않는다.
 // 사용: LQ_PORT=43950 LQ_MAP_PORT=43951 DUSK_ROOT=<DuskSortie 저장소> node research/billboard-ad-poc/dusk-measure.mjs <결과 폴더> [CPU 감속 배율]

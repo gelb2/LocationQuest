@@ -8,7 +8,7 @@ import { mcpConfig } from '@/features/quest-mcp/web.server'
 import { legalDraft, serviceProvider } from '@/shared/server/provider'
 import { webSignInConfig } from '@/shared/server/web-session/config'
 
-// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · [처리방침 초안](../../../PRIVACY-TERMS-DRAFT.md)
+// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · 안내: [처리방침 초안](../../../PRIVACY-TERMS-DRAFT.md)
 export async function generateMetadata(): Promise<Metadata> {
   await connection()
   return { title: '개인정보 처리방침', description: 'LocationQuest가 저장하는 정보와 보관 기간, 지우는 방법입니다.', ...!serviceProvider() && { robots: { index: false } } }

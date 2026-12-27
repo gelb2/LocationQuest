@@ -112,7 +112,7 @@ These boundaries come from the HeavyMach 1 code. Its game rules know nothing abo
 
 ### The Shared Map and the Two Modes
 
-There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode.
+There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode. The reasoning is in [Separating the shared map and the two modes](research/MAP-MODES-DESIGN-20261224.en.md).
 
 | Group | Work | Location | May call |
 | --- | --- | --- | --- |
