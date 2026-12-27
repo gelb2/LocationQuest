@@ -1,14 +1,14 @@
 // USB로 이은 안드로이드 휴대폰의 시험용 탭 하나에서 두 판을 번갈아 재거나, 한 판의 함수별 시간을 뽑거나, 남은 벽의 재질만 바꿔 견준다.
 // 재는 장면은 아이폰·아이패드와 같은 device-scene.js다. 앱을 다시 켜는 대신 페이지를 새로 연다.
-// node android-pair.mjs <기록 폴더> <이름> pair <운영판=주소> <새판=주소> [--order=abba] [--seconds=12]
-// node android-pair.mjs <기록 폴더> <이름> profile <이름=주소> [--scene='부순 뒤 탑뷰 주포 계속']
-// node android-pair.mjs <기록 폴더> <이름> palette <이름=주소>
+// node android/tools/scene-pair.mjs <기록 폴더> <이름> pair <운영판=주소> <새판=주소> [--order=abba] [--seconds=12]
+// node android/tools/scene-pair.mjs <기록 폴더> <이름> profile <이름=주소> [--scene='부순 뒤 탑뷰 주포 계속']
+// node android/tools/scene-pair.mjs <기록 폴더> <이름> palette <이름=주소>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { findPage, openTab, quietly, running, sleep, warm, warmth } from '../../android/tools/phone.mjs';
+import { findPage, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
 
 const args = process.argv.slice(2), option = (name, plain) => args.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? plain, [folder, label, what, ...sides] = args.filter(a => !a.startsWith('--')), pairs = sides.map(s => s.split('='));
-const seconds = Number(option('seconds', 12)), skin = Number(option('skin', 40)), scene = readFileSync(new URL('./device-scene.js', import.meta.url), 'utf8'), errors = [], origins = pairs.map(([, origin]) => origin); mkdirSync(folder, { recursive: true });
+const seconds = Number(option('seconds', 12)), skin = Number(option('skin', 40)), scene = readFileSync(new URL('../../verification/all-in-one/device-scene.js', import.meta.url), 'utf8'), errors = [], origins = pairs.map(([, origin]) => origin); mkdirSync(folder, { recursive: true });
 const tab = await openTab(origins, (method, params) => { if (method === 'Runtime.exceptionThrown') errors.push(String(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text).slice(0, 300)); });
 /** 시험용 탭을 빈 답에 세워 두고, 화면을 켠 채 식힌다. */
 async function rest() {

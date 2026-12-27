@@ -21,7 +21,7 @@ import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openFrameMeter, chooseMeter } from '@repo/game-mode/src/ui/frame-meter.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
-import { DEFAULT_LOADOUT, TURRET_IDS } from '@repo/game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, SLOT_LABELS, TURRET_IDS } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { placeName, say, speak } from '@repo/game-map/src/shared/copy/index.js';
@@ -141,7 +141,7 @@ window.targetWords = async show => {
 function armoryScreen() {
   const body = new Object3D(), part = () => { const made = new Object3D(); body.add(made); return made; };
   const record = normalizeArmory({ scrap: 128640 }), noop = () => {};
-  const hardpoints = [...modules.matchAll(/id: '(\w+)',\s*label: '([^']+)', parent:/g)].map(([, id, label]) => ({ id, label, parent: body, pos: new Vector3(), ring: part() }));
+  const hardpoints = [...modules.matchAll(/id: '(\w+)',\s*label: SLOT_LABELS\.(\w+), parent:/g)].map(([, id, key]) => ({ id, label: SLOT_LABELS[key], parent: body, pos: new Vector3(), ring: part() }));
   if (hardpoints.length !== 5) throw new Error('부포 자리를 읽지 못했습니다.');
   const halo = Object.assign(part(), { material: { opacity: 1 } });
   return mountArmory({ state: { record, refresh: noop, flush: noop, equip: () => false, unequip: () => false, buy: () => false, setRoe: () => false }, apply: noop,
