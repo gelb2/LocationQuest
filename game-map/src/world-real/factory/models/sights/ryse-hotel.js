@@ -113,8 +113,9 @@ function facade(m, f, rock) {
     }
     return;
   }
-  const accent = m.panel('#8699b6', .34, .36);
-  const base = m.panel('#697e98', .34, .36);
+  const accent = m.panel('#72798a', .34, .36);
+  const base = m.panel('#6e7283', .34, .36);
+  const sill = m.panel('#5d616b', .34, .36);
   // 아래층 큰 창 주변의 금속판을 대각선으로 가르고 안팎 깊이와 색을 달리한다.
   function bay(i, j, y, end, low, high, n) {
     const a = i * size, b = a + size, l = a + 1.054, r = b - 1.054, d = -.36;
@@ -122,9 +123,10 @@ function facade(m, f, rock) {
     const q = [[l, low, -.137], [r, low, 0], [r, high, 0], [l, high, -.137]];
     for (let k = 0; k < 4; k++) {
       const s = (k + 1) % 4;
-      const one = j > 2 ? rock : k === 0 ? accent : base;
+      const lower = j === 0 && k === 0;
+      const one = lower ? sill : j > 2 ? rock : k === 0 ? accent : base;
       m.sheet(f, [p[k], p[s], q[s]], one, [0, 0, 1]);
-      m.sheet(f, [p[k], q[s], q[k]], j === 0 && k !== 1 ? accent : rock, [0, 0, 1]);
+      m.sheet(f, [p[k], q[s], q[k]], lower ? sill : j === 0 && k !== 1 ? accent : rock, [0, 0, 1]);
       const back = t => [q[t][0], q[t][1], d];
       const out = [[0, 1, 0], [-1, 0, 0], [0, -1, 0], [1, 0, 0]][k];
       m.sheet(f, [q[k], q[s], back(s), back(k)], base, out);
@@ -247,7 +249,7 @@ function entrance(m, rock) {
 }
 
 export function ryseHotel(lib, place) {
-  const m = new PanelMason(lib, place), dark = m.panel('#798da6', .34, .36);
+  const m = new PanelMason(lib, place), dark = m.panel('#717b90', .34, .36);
   const [f, right, rear, left] = sides(main);
   entrance(m, dark);
   facade(m, f, dark);
