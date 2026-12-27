@@ -50,6 +50,28 @@ There is no allowance for growth. The 20% per tile accepted on 2026-12-25, when 
 
 [The draw budget check](../../verification/check-draw-budget.mjs) counts what is drawn. It looks at battles in Euljiro, Hannam-dong, Gangnam Station, the Han River at Yeouido, and Gwangju from 60m and from a top view at 185m, then at Euljiro after 40 buildings have been destroyed, and at the first screen. It compares the triangles and draw calls of one frame with the record of the version in production (`production.json` in `verification/draw-budget/`). If either grows, the check lists the kinds that grew and fails. `--save` writes the record the first time, and after that it only ever moves down. As of 2026-12-28 the repository has no such record yet, and the check fails for any place without one. A release merges into main only after this check passes.
 
+## Four conditions for every object
+
+This is an absolute rule (user directive, 2026-12-28). Every object placed in the world has all four: LOD, an impostor (a cheap picture or shape that stands in for a distant object), off-screen culling, and occlusion culling (not sending what buildings hide). If one is missing, the build stops with an error. `frustumCulled` is only ever the literal `true`. There is no exception list and no exception comment. The values are at least 30% tighter than those before 2026-12-28, as the user decided, and battle and free mode have separate values. Antigravity reviewed the policy twice. As of 04:50 on 2026-12-28 it is being implemented, and the build check goes into develop in one bundle with the fixes.
+
+- **The measure is picture pixels seen from the camera.** Thresholds use the pixels of the picture actually drawn, and distance is measured from the camera, not from the tank. In iPhone battle (1440×663, 44° field of view) 1 m covers 820/d pixels at d m; on the Mac (1920×1080) it covers 1337/d. The margin between entering and leaving a level is 7.5%, and a change takes a 0.25-second dither. Until 2026-12-28 the levels of units and props were chosen by distance from the tank, so a camera 185 m away sent the same detail as one at 34 m.
+- **Order.** Distance limit, off-screen, occlusion, LOD, then the impostor batch. The selection takes no more than 1.0 ms per frame on iPhone.
+- **An impostor does not add painted pixels.** Cards with discarded pixels are only for units and trees. Cars, benches, and rooftop objects become opaque boxes, street lamps and signals become thin posts, and buildings keep the same wall shape with a material that reads one window picture. Turning street lamps into cards raises the painted area at 185 m from 0.03% to 1.26% of the screen (Node count, 2026-12-28).
+- **Full-screen panels are not world objects.** They are drawn only by their own orthographic camera and never enter the world. The check decides this by structure, not by name.
+- **An infinite bounding radius is an error,** because it is the same as turning culling off.
+
+| Kind (battle) | LOD | Impostor | Limit |
+| --- | --- | --- | --- |
+| Enemies, wrecks, escort tanks | 541, 181 px | Below 79 px | 560 m |
+| Player tank | 158 px | Below 100 px | None |
+| Walls and roofs | 1 m below 19.5 px | 1 m below 13.7 px (60 m on iPhone) | 308 m per cell, distant boxes beyond |
+| Landmarks and dedicated models | 347 px | Below 158 px | 0.7 times the current limit |
+| Parked and moving cars | 50, 66 px | Below 24 px | 250 m |
+| Trees | | 42 m on phones, 57 m on desktop | 560 m. Seen from above in standard mode, 1,120 m from the point being viewed |
+| Explosions, smoke, fire | One read below 48 px | Below 16 px | Size and number unchanged |
+
+On 2026-12-28 one lap of an Euljiro battle (20 enemies, 104 to 113 wrecks, 40 destroyed buildings) was counted in Node. In the segment with the farthest camera, 0.30 million of the 2.29 million triangles sent per frame covered more than half a pixel. Wrecks took 1,024 draw calls and 1.39 million triangles, of which 32 thousand covered more than half a pixel. With a low camera (angle 0.08 to 0.36), 74% to 92% of the triangles in building cells at seven downtown sites were completely hidden by other buildings.
+
 ### Drawing conditions
 
 User instructions (2026-12-28), translated:
@@ -60,10 +82,13 @@ User instructions (2026-12-28), translated:
 
 > Hard-code a script so that a missing occlusion culling is a compile error.
 
-- Every kind of thing placed in the scene has all four: LOD, impostor, frustum culling and occlusion culling. There is no field or comment for exceptions.
 - Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
-- Pixels are those of the picture actually drawn, and distance is measured from the camera. `pixelScale` gives how many pixels one metre covers. The margin for changing back is 7.5%, and a change takes 0.25 seconds.
 - Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
+- [The condition check](../../verification/check-draw-rules.mjs) is `npm run check:draw-rules`. It reads the syntax tree of all code reached by imports from the map and battle entry files, prints one line for each missing kind or place, and fails. Words such as `npm run check:draw-rules -- tree street-rails` show only the lines that contain them.
+- Each kind needs code that reads its LOD, impostor and limit from the table, an impostor mesh, and code that calls `coveredByBuildings`. A name in the table alone is an error. Write the kind literally, as in `rules.enemy`.
+- A mesh's name gives its [kind](../../verification/draw-rules/scene.mjs). Name every new mesh and add a line for it in the table and in that file. A mesh of unknown kind is an error. Impostor names start with `Impostor <kind>`.
+- Draw distances or pixel limits written outside the table, old values left behind, and bounds larger than the map are errors too.
+- Release builds (`npm run build`, Cloudflare, and Tauri for macOS, Windows and iOS) run this check first, and `vite build` runs it in [the plugin](../../verification/draw-rules/vite.mjs). The measuring cheat build only prints the list while any kind is still missing something.
 
 ### Frustum culling is never turned off
 
@@ -105,7 +130,7 @@ This is an absolute rule (user instruction, 2026-12-27). The user supplied the [
 
 Items 1 to 8 came from the user. The session added 9 to 13: an iPhone Air draws 35 frames per second in the top view even without enemies or explosions, so leaving out the base would hide the largest cause. [parts.mjs](../../verification/frame-parts/parts.mjs) holds the authoritative file list. The values measured up to 2026-12-28 and the next fixes in order are in the [frame handover record](../../records/FRAME-HANDOVER-20261228.md).
 
-**Enforcement.** The commit hook looks for a `프레임 규칙:` line in the message of any commit that changes drawing code. `항목 <name>` passes only when it matches the first-ranked item and the commit changes only that item's files. Without a table it does not pass. A revert says `되돌림 <commit>`, and a change unrelated to speed says `속도 변경 아님(reason)`. Commits that skipped the hook are checked again on push. [rule.mjs](../../verification/frame-parts/rule.mjs) Install the hook with `node verification/frame-parts/install.mjs`. Once installed, every worktree and session of this repository uses it.
+**Enforcement.** The commit hook looks for a `프레임 규칙:` line in the message of any commit that changes drawing code. `항목 <name>` passes only when it matches the first-ranked item and the commit changes only that item's files. Without a table it does not pass. A bundle in which the user ordered several items at once says `지시 <name>, 항목 <name>`. The user's words and the items they cover are written in `orders` in [parts.mjs](../../verification/frame-parts/parts.mjs), and one commit still covers one item. The only one opened on 2026-12-28 is `draw-rules`, for the [four conditions](#four-conditions-for-every-object); it closes when the bundle enters develop. A revert says `되돌림 <commit>`, and a change unrelated to speed says `속도 변경 아님(reason)`. Commits that skipped the hook are checked again on push. [rule.mjs](../../verification/frame-parts/rule.mjs) Install the hook with `node verification/frame-parts/install.mjs`. Once installed, every worktree and session of this repository uses it.
 
 ### Received text
 

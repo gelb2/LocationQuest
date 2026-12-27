@@ -16,6 +16,11 @@ test('표의 1위 하나만 고친다', () => {
   assert.equal(judge({ message: said('항목 film'), files: [film, 'game-map/src/world-real/tile-world.js', 'design/BATTLE-CANON.md'], now }), '');
   assert.match(judge({ message: said('항목 shadow'), files: [shadow], now }), /차례가 아닙니다/);
   assert.match(judge({ message: said('항목 film'), files: [film, shadow], now }), /한 항목만/);
+  assert.equal(judge({ message: said('지시 draw-rules, 항목 shadow'), files: [shadow], now }), '');
+  assert.match(judge({ message: said('지시 draw-rules, 항목 film'), files: [film], now }), /지시에 든 항목이 아닙니다/);
+  assert.match(judge({ message: said('지시 draw-rules, 항목 shadow'), files: [shadow, film], now }), /한 항목만/);
+  assert.match(judge({ message: said('지시 draw-rules, 항목 shadow'), files: [shadow] }), /표가 없습니다/);
+  assert.match(judge({ message: said('지시 other, 항목 shadow'), files: [shadow], now }), /열린 지시가 없습니다/);
 });
 test('속도와 관계없는 고침, 되돌림, 문서, 글, 치트 코드는 지나간다', () => {
   assert.equal(judge({ message: said('속도 변경 아님(물의 색을 고침)'), files: ['game-map/src/world-real/water-shader.js'] }), '');

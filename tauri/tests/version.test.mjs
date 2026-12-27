@@ -45,7 +45,7 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 앱의 이름을 적으
   git('commit', '-qm', '시험 준비');
   const built = [], fake = (part, node, args, options) => {
     // 그리기 조건은 웹을 굽기 전에 본다.
-    if (args[0] === 'verification/check-frustum-ban.mjs') { built.push(['검사']); return; }
+    if (args[0] === 'verification/check-draw-rules.mjs') { built.push(['검사']); return; }
     const to = args[args.indexOf('--outDir') + 1];
     assert.ok(to.startsWith(join(root, '.local-data', 'tauri')));
     assert.equal(options.cwd, join(root, part));

@@ -21,12 +21,13 @@ test('네 화면의 종류가 같고 칸의 차례가 맞는다', () => {
       assert.ok(label && unit && lod && impostor && end, kind);
       assert.equal(edges.length, gone, kind);
       assert.equal(picture, gone - 1, kind);
+      for (const edge of edges) assert.ok((edge.px ?? edge.m) > 0, kind);
     }
   }
 });
 
 test('가까운 것에서 먼 것으로 갈수록 단계가 되돌아가지 않는다', () => {
-  for (const rules of views) for (const rule of Object.values(rules).filter(each => each.kind && each.kind !== 'sky')) for (const scale of [iphone, mac]) for (const size of [.5, 1.8, 4.5, 8, 18, 60]) {
+  for (const rules of views) for (const rule of Object.values(rules).filter(each => each.kind)) for (const scale of [iphone, mac]) for (const size of [.5, 1.8, 4.5, 8, 18, 60]) {
     let last = 0;
     for (let metres = 1; metres < 3000; metres *= 1.03) {
       const stage = stageOf(rule, undefined, metres, scale, size);
@@ -48,6 +49,11 @@ test('7.5% 안에서 흔들려도 단계가 바뀌지 않는다', () => {
   assert.equal(stageOf(streetPiece, 0, 55 * (1 + hold) - .1), 0);
   assert.equal(stageOf(streetPiece, 0, 55 * (1 + hold) + .1), streetPiece.picture);
   assert.equal(stageOf(streetPiece, streetPiece.picture, 55 * (1 - hold) + .1), streetPiece.picture);
+});
+
+test('위에서 보는 끝은 일반모드의 나무에만 있다', () => {
+  for (const { tree, felledTree } of views.slice(0, 2)) for (const { end } of [tree, felledTree]) assert.deepEqual(end, { m: 560, above: 1120 });
+  for (const rules of views.slice(2)) for (const { kind, end } of Object.values(rules).filter(each => each.kind)) assert.equal(end.above, undefined, kind);
 });
 
 test('정책의 바뀌는 자리와 같다', () => {
