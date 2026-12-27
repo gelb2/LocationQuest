@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules, hold } from '../shared/draw-rules.js';
+import { cellOrder } from './cell-order.js';
 import { screenDither } from './lod.js';
 
 const rules = drawRules();
@@ -10,13 +11,7 @@ const rules = drawRules();
 const near = rules.wire.lod.m[0], far = rules.wire.impostor.m, end = rules.wire.end.m;
 const passing = `smoothstep(${(far * (1 - hold)).toFixed(2)}, ${(far * (1 + hold)).toFixed(2)}, wireAway)`, leaving = `smoothstep(${(end * (1 - hold)).toFixed(2)}, ${end.toFixed(2)}, wireAway)`;
 
-/** 이웃한 64m 칸이 배열에서도 가깝게 놓이는 번호(모턴 순서). 보낼 구간이 짧아진다. */
-function cellKey([x, z]) {
-  const a = Math.floor(x / rules.reach.cell) + 512, b = Math.floor(z / rules.reach.cell) + 512;
-  let key = 0;
-  for (let bit = 0; bit < 10; bit++) key += ((a >> bit & 1) + (b >> bit & 1) * 2) * 4 ** bit;
-  return key;
-}
+const cellKey = ([x, z]) => cellOrder(Math.floor(x / rules.reach.cell), Math.floor(z / rules.reach.cell));
 
 const sight = new THREE.Frustum(), lens = new THREE.Matrix4(), box = new THREE.Box3();
 /** 이 카메라에 드는 칸의 첫 꼭짓점부터 마지막까지만 보내게 한다. `level` 은 0이 자세한 선, 1이 임포스터다. */

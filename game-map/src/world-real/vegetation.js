@@ -7,7 +7,7 @@ import { slopeLight, slopeLit } from './relief.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
 import { modelSteps, reach } from './tree-near.js';
-import { patchSteps, pictureSteps, plantStep, treeEnd } from './tree-patches.js';
+import { cellSteps, pictureSteps, plantStep, treeEnd } from './tree-patches.js';
 import { makeWeather } from './weather.js';
 import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
@@ -151,6 +151,16 @@ function farPictures(renderer, models, pictures, twigs, bare, picture, packed) {
   return picture;
 }
 
+/** 먼 나무 그림은 한 그루가 꼭짓점 넷이다(tree-patches.js). three.js 의 인스턴스 처리를 그대로 쓰도록 꼭짓점의 값에서 나무의 행렬과 네 귀의 자리, 수종을 만든다.
+ * 쓰러뜨린 나무(lodDither -3)는 땅속으로 보내 그림도 그림자도 남지 않는다. */
+const quadHead = `#define USE_INSTANCING
+      attribute vec4 treeShape; mat4 instanceMatrix; vec3 treeCorner; float treeKind;`;
+const quadStart = `
+  int treeCode = int(treeShape.w + .5);
+  float treeCos = cos(treeShape.z) * treeShape.x, treeSin = sin(treeShape.z) * treeShape.x;
+  treeKind = float(treeCode / 4);
+  treeCorner = vec3(float(treeCode & 1) - .5, .5 - float((treeCode >> 1) & 1), 0.);
+  instanceMatrix = mat4(vec4(treeCos, 0., -treeSin, 0.), vec4(0., treeShape.y, 0., 0.), vec4(treeSin, 0., treeCos, 0.), vec4(position.x, lodDither < -2.5 ? -1e5 : position.y, position.z, 1.));`;
 const facing = shadow => `
   // A tile's trees stand in its own metres; the picture faces the eye in the scene's.
   vec3 own = instanceMatrix[3].xyz, foot = (modelMatrix * vec4(own, 1.)).xyz;
@@ -159,13 +169,13 @@ const facing = shadow => `
   float rise = clamp(toEye.y, 0., .97), level = sqrt(1. - rise * rise);
   float upward = viewMatrix[1].y < 0. ? -1. : 1.;
   vec4 mvPosition = viewMatrix * vec4(foot + vec3(0., tall * .5, 0.), 1.);
-  mvPosition.xy += position.xy * vec2(2. * spread * ${frame.wide}, upward * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise));
+  mvPosition.xy += treeCorner.xy * vec2(2. * spread * ${frame.wide}, upward * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise));
   float row = rise < ${rows[1]} ? (rise - ${rows[0]}) / ${(rows[1] - rows[0]).toFixed(2)} : 1. + (rise - ${rows[1]}) / ${(rows[2] - rows[1]).toFixed(2)};
   row = clamp(row, 0., 1.999);
   // The side of the tree the eye sees, in the tree's own turn.
   float turned = atan(-instanceMatrix[0].z, instanceMatrix[0].x);
   float side = fract((atan(toEye.x, toEye.z) - turned) / 6.2831853) * ${columns}.;
-  treeUv = vec4(position.x + .5, position.y + .5, row, side);
+  treeUv = vec4(treeCorner.x + .5, treeCorner.y + .5, row, side);
   treeKindOut = treeKind;
   ${shadow ? '' : `float spot = placeHash(own.xz);
   treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
@@ -219,11 +229,13 @@ const farPixel = `
 
 function farMaterial(target, nearTrees, tankLOD, shadow, sharp, felled) {
   const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp && !touch, side: THREE.DoubleSide });
+  // 그루마다의 색은 꼭짓점의 색이다.
+  if (!shadow && !felled) material.vertexColors = true;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, treeEnd, ...palette });
-    shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec4 nearTrees; uniform bool treeTankLOD;
+    shader.vertexShader = `${felled ? 'attribute float treeKind;' : quadHead + (shadow ? ' attribute float lodDither;' : '')} varying vec4 treeUv; varying float treeKindOut; uniform vec4 nearTrees; uniform bool treeTankLOD;
       ${shadow ? '' : `uniform vec4 treeEnd; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} ${placeHash}`}
-      ` + shader.vertexShader.replace('#include <project_vertex>', felled ? lying : facing(shadow));
+      ` + (felled ? shader.vertexShader : shader.vertexShader.replace('void main() {', 'void main() {' + quadStart).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = treeCorner;')).replace('#include <project_vertex>', felled ? lying : facing(shadow));
     shader.fragmentShader = `varying vec4 treeUv; varying float treeKindOut; uniform sampler2D treePictures; ${handOver}
       ${shadow ? '' : `varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} uniform float season;`}
       ` + shader.fragmentShader.replace('#include <map_fragment>', shadow
@@ -375,7 +387,7 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
   const own = !kit;
   kit ??= treeKit(renderer);
   yield;
-  const planted = yield* patchSteps(rowsOfTrees), { trees, cells } = planted;
+  const planted = yield* cellSteps(rowsOfTrees), { trees, cells } = planted;
   const handOver = new THREE.Vector4(0, 0, 0, -1), eyeAt = new THREE.Vector3(), tint = new THREE.Color(), season = seasonUniform.value;
   const crown = row => {
     tint.set(row.tint);
@@ -389,9 +401,9 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
   const material = farMaterial(kit.target, handOver, treeMode, false, true), shade = farMaterial(kit.target, handOver, treeMode, true);
   instanceDither(material);
   slopeLit(material);
-  const far = yield* pictureSteps(group, planted, { material, shade, paint: crown });
   const lit = [];
   trees.forEach((row, index) => { if (row.sky !== undefined) lit.push(index); });
+  const far = yield* pictureSteps(group, planted, { material, shade, paint: crown, repaints: lit.length > 0 });
   // 심는 사이에 철이 바뀌었으면 하늘빛을 받는 나무만 다시 칠한다.
   if (seasonUniform.value !== season) far.repaint(lit);
   const near = yield* modelSteps(group, planted, far, { kit, crown, handOver });

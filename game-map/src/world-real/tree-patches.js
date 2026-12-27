@@ -1,81 +1,51 @@
 // 정본: [나무 수와 비용](../../../design/RENDERING-STRATEGY-CANON.md#나무-수와-비용)
-// 먼 나무 그림. 심은 나무를 64m 칸에 담고 이웃한 칸을 묶어 메시로 만든다. 묶음마다 끝, 화면 밖, 오클루전을 가린다.
+// 먼 나무 그림. 조각의 나무를 메시 하나에 64m 칸의 차례로 담는다. 그릴 때는 끝, 화면 밖, 오클루전을 칸마다 가리고 남은 칸의 구간만 한 명령으로 보낸다(part-spans.js).
 import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules } from '../shared/draw-rules.js';
+import { cellOrder } from './cell-order.js';
 import { touch } from './picture-size.js';
-import { slopeAttribute } from './relief.js';
+import { paintedColors as half } from './small-attributes.js';
+import { steps } from './span-ranks.js';
 
 const walk = drawRules({ touch }), fight = drawRules({ battle: true, touch });
 export const cellSize = walk.reach.cell;
-/** 묶음 하나가 이보다 많고 네 칸보다 넓으면 넷으로 가른다. 가른 몫이 `few` 그루보다 적으면 저희끼리 한 묶음이 된다. */
-const most = 400, few = 100, widest = 4;
-/** 그림판은 눈을 보고 서므로 나무 가운데에서 이만큼까지 닿는다(가로 배율과 높이 배율). */
-const wide = 1.14, tall = .53;
+/** 그림판은 눈을 보고 서므로 나무의 자리에서 이만큼까지 닿는다(가로 배율과 높이 배율). */
+const wide = 1.2, tall = 1.06;
+/** 쓰러뜨린 나무의 몫. 셰이더가 그림과 그림자를 땅속으로 보낸다. */
+const gone = -3;
 
 /** 이만큼씩 하고 쉰다. 남산 조각에는 나무가 오천 그루다. */
 export const plantStep = 700;
 
-const emptyCell = () => ({ x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity, rows: [], from: 0, count: 0, active: false });
-function* cellSteps(rows) {
-  const cells = new Map();
+/** 나무를 64m 칸에 담고 칸의 차례로 줄을 다시 세운다. `trees` 의 차례가 모든 배열의 차례이고, 칸은 `from` 부터 `count` 그루를 갖는다. */
+export function* cellSteps(rows) {
+  const found = new Map(), trees = [];
   let done = 0;
   for (const row of rows) {
     if (++done % (plantStep * 4) === 0) yield;
-    const cx = Math.floor(row.x / cellSize), cz = Math.floor(row.z / cellSize), key = cx * 65536 + cz;
-    let cell = cells.get(key);
-    if (!cell) cells.set(key, cell = Object.assign(emptyCell(), { cx, cz }));
+    const key = cellOrder(Math.floor(row.x / cellSize), Math.floor(row.z / cellSize));
+    let cell = found.get(key);
+    if (!cell) found.set(key, cell = { key, x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity, rows: [], from: 0, count: 0, active: false });
     cell.rows.push(row);
-    const side = row.spread * 1.2, { x, y, z, height } = row;
+    const side = row.spread * wide, { x, y, z, height } = row;
     cell.x0 = Math.min(cell.x0, x - side); cell.x1 = Math.max(cell.x1, x + side);
-    cell.y0 = Math.min(cell.y0, y); cell.y1 = Math.max(cell.y1, y + height * 1.06);
+    cell.y0 = Math.min(cell.y0, y); cell.y1 = Math.max(cell.y1, y + height * tall);
     cell.z0 = Math.min(cell.z0, z - side); cell.z1 = Math.max(cell.z1, z + side);
   }
-  return [...cells.values()];
-}
-
-/** 칸을 넷씩 갈라 내려가며 묶음을 정한다. `span` 은 이 네모의 한 변(칸 수)이다. */
-function split(cells, cx, cz, span, into) {
-  let total = 0;
-  for (const { rows } of cells) total += rows.length;
-  if (!total) return;
-  if (total <= most || span <= widest) { into.push(cells); return; }
-  const next = span / 2, quarters = [[], [], [], []], thin = [];
-  for (const cell of cells) quarters[(cell.cx - cx >= next ? 1 : 0) + (cell.cz - cz >= next ? 2 : 0)].push(cell);
-  quarters.forEach((quarter, at) => {
-    const count = quarter.reduce((sum, { rows }) => sum + rows.length, 0);
-    if (count < few) thin.push(...quarter); else split(quarter, cx + (at & 1) * next, cz + (at >> 1) * next, next, into);
-  });
-  if (thin.length) into.push(thin);
-}
-
-/** 나무의 줄을 묶음과 칸의 차례로 다시 세운다. `trees` 의 차례가 모든 배열의 차례다. 칸과 묶음은 `from` 부터 `count` 그루를 갖는다. */
-export function* patchSteps(rows) {
-  const cells = yield* cellSteps(rows), groups = [], trees = [], ordered = [];
-  if (cells.length) {
-    const cx = Math.min(...cells.map(cell => cell.cx)), cz = Math.min(...cells.map(cell => cell.cz));
-    const across = 1 + Math.max(...cells.map(cell => Math.max(cell.cx - cx, cell.cz - cz)));
-    split(cells, cx, cz, 2 ** Math.ceil(Math.log2(across)), groups);
+  const cells = [...found.values()].sort((a, b) => a.key - b.key);
+  for (const cell of cells) {
+    cell.from = trees.length;
+    cell.count = cell.rows.length;
+    for (const row of cell.rows) trees.push(row);
+    cell.rows = undefined;
   }
-  const patches = groups.map(group => {
-    const from = trees.length;
-    for (const cell of group) {
-      cell.from = trees.length;
-      cell.count = cell.rows.length;
-      for (const row of cell.rows) trees.push(row);
-      cell.rows = undefined;
-      ordered.push(cell);
-    }
-    return { from, count: trees.length - from, cells: group };
-  });
-  // 나무가 없는 조각도 재질을 다른 조각과 함께 엮도록 빈 메시 하나를 갖는다.
-  if (!patches.length) patches.push({ from: 0, count: 0, cells: [] });
-  return { trees, cells: ordered, patches };
+  return { trees, cells };
 }
 
 /** 나무 그림을 그리는 끝. (x, y, z)는 재는 가운데, w는 미터다. 땅에서는 카메라에서 재고, 위에서 볼 때는 화면 가운데의 땅에서 잰다. */
 export const treeEnd = { value: new THREE.Vector4(0, 0, 0, walk.tree.end.m) };
-const sight = new THREE.Frustum(), lens = new THREE.Matrix4(), box = new THREE.Box3(), ball = new THREE.Sphere();
+const sight = new THREE.Frustum(), lens = new THREE.Matrix4(), box = new THREE.Box3();
 /** 이 카메라의 끝과 시야를 정한다. 위에서 보는 모습으로 바뀌는 동안(`mapShare`)에는 두 끝 사이를 옮겨 간다. */
 export function aim(camera, battle) {
   const { elements: e } = camera.matrixWorld, { mapAerial, mapHeight, mapShare = 1 } = camera.userData, { value } = treeEnd;
@@ -88,99 +58,122 @@ export function aim(camera, battle) {
   }
   sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
 }
-/** 묶음에서 이 카메라에 드는 칸이 하나라도 보이는가. */
-function seen(patch, camera, place) {
-  const { center, radius } = patch.sphere, { value: end } = treeEnd, x = place[12], y = place[13], z = place[14];
-  if (Math.hypot(center.x + x - end.x, center.y + y - end.y, center.z + z - end.z) - radius >= end.w) return false;
-  for (const cell of patch.cells) {
-    box.min.set(cell.x0 + x, cell.y0 + y, cell.z0 + z);
-    box.max.set(cell.x1 + x, cell.y1 + y, cell.z1 + z);
-    if (sight.intersectsBox(box) && !coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z)) return true;
-  }
-  return false;
+/** 칸마다 보낼 구간. `pick(camera)` 은 이번 카메라에 쓰지 않을 칸을 `asleep` 에 적는다. 그림자와, 로딩에서 한 번 그려 보는 카메라에는 끝과 가림을 묻지 않는다. */
+function spansOf(cells, group, far) {
+  const count = cells.length, boxes = new Float32Array(count * 6), sizes = new Uint32Array(count * steps), start = new Uint32Array(count), asleep = new Uint8Array(count);
+  cells.forEach((cell, i) => {
+    boxes.set([cell.x0, cell.y0, cell.z0, cell.x1, cell.y1, cell.z1], i * 6);
+    start[i] = cell.from * 6;
+    sizes[i * steps] = cell.count * 6;
+  });
+  return { count, boxes, sizes, start, asleep, whole: true, beyond: true, pick(camera) {
+    asleep.fill(0);
+    if (!camera || camera.userData.flightPreparation) return;
+    aim(camera, far.battle);
+    const { elements: place } = group.matrixWorld, x = place[12], y = place[13], z = place[14], { value: end } = treeEnd;
+    for (let i = 0; i < count; i++) {
+      const cell = cells[i];
+      box.min.set(cell.x0 + x, cell.y0 + y, cell.z0 + z);
+      box.max.set(cell.x1 + x, cell.y1 + y, cell.z1 + z);
+      if (box.distanceToPoint(end) >= end.w || !sight.intersectsBox(box) || coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z)) asleep[i] = 1;
+    }
+  } };
 }
 
-/** 묶음마다 메시 하나. `paint(row)` 는 그 나무의 색이다. 자리와 색과 옅기는 모든 묶음이 배열 하나를 나눠 쓴다. */
-export function* pictureSteps(group, { trees, patches }, { material, shade, paint }) {
-  const placing = new Float32Array(trees.length * 16), tints = new Float32Array(trees.length * 3), fades = new Float32Array(trees.length).fill(-1);
-  const model = new THREE.Object3D(), owner = new Uint16Array(trees.length), low = new THREE.Vector3(), high = new THREE.Vector3(), spot = new THREE.Vector3();
-  let done = 0;
-  const color = index => paint(trees[index]).toArray(tints, index * 3);
-  for (const [at, patch] of patches.entries()) {
-    const { from, count } = patch, geometry = new THREE.PlaneGeometry(1, 1), part = (array, size) => new THREE.InstancedBufferAttribute(array.subarray(from * size, (from + count) * size), size);
-    const kinds = new Float32Array(count), slopes = slopeAttribute(count);
-    let reach = 0;
-    low.setScalar(Infinity); high.setScalar(-Infinity);
-    for (let index = from; index < from + count; index++) {
-      if (++done % plantStep === 0) yield;
-      const { x, y, z, spread, height, turn, variant, slope } = trees[index];
-      model.position.set(x, y, z);
-      model.rotation.y = turn;
-      model.scale.set(spread, height, spread);
-      model.updateMatrix();
-      model.matrix.toArray(placing, index * 16);
-      color(index);
-      owner[index] = at;
-      kinds[index - from] = variant;
-      if (slope) slopes.setXY(index - from, Math.max(-1, Math.min(1, slope[0])), Math.max(-1, Math.min(1, slope[1])));
-      low.min(spot.set(x, y + height / 2, z)); high.max(spot);
-      reach = Math.max(reach, spread * wide + height * tall);
+/** 고친 값만 올린다. 이어진 나무는 한 구간으로 잇고, 오래 그리지 않아 구간이 쌓인 조각은 통째로 올린다. */
+function send(attribute, at, count) {
+  const { updateRanges } = attribute, last = updateRanges.at(-1);
+  if (last && at >= last.start && at <= last.start + last.count + 64) last.count = Math.max(last.count, at + count - last.start);
+  else if (updateRanges.length >= 32) { attribute.clearUpdateRanges(); attribute.addUpdateRange(0, attribute.array.length); }
+  else attribute.addUpdateRange(at, count);
+  attribute.needsUpdate = true;
+}
+
+const { toHalfFloat } = THREE.DataUtils;
+/** 한 그루의 네 꼭짓점에 같은 값을 적는다. */
+function four(array, at, a, b, c, d) {
+  const size = d === undefined ? 3 : 4;
+  for (let to = at * 4 * size, end = to + 4 * size; to < end; to += size) { array[to] = a; array[to + 1] = b; array[to + 2] = c; if (size === 4) array[to + 3] = d; }
+}
+const corners = [0, 2, 1, 2, 3, 1];
+
+/** 나무마다 꼭짓점 넷인 도형. `treeShape` 는 폭, 높이, 돌린 각, 수종 × 4 + 귀의 번호이고 셰이더(vegetation.js)가 이 값으로 나무의 행렬을 만든다. */
+function* shapeSteps(trees, tilts, tone) {
+  const total = trees.length, index = new (total * 4 > 65535 ? Uint32Array : Uint16Array)(total * 6), one = toHalfFloat(1);
+  const positions = new Float32Array(total * 12), normals = new Int8Array(total * 16), shapes = new Uint16Array(total * 16), tones = new Uint16Array(total * 16), slopes = new Int16Array(total * 8);
+  const color = at => { const { r, g, b } = tone(trees[at]); four(tones, at, toHalfFloat(r), toHalfFloat(g), toHalfFloat(b), one); };
+  for (let at = 0; at < total; at++) {
+    if (at % plantStep === plantStep - 1) yield;
+    const { x, y, z, spread, height, turn, variant } = trees[at];
+    four(positions, at, x, y, z);
+    four(normals, at, 0, 0, 127, 0);
+    four(shapes, at, toHalfFloat(spread), toHalfFloat(height), toHalfFloat(turn), 0);
+    color(at);
+    for (let corner = 0; corner < 4; corner++) {
+      shapes[(at * 4 + corner) * 4 + 3] = toHalfFloat(variant * 4 + corner);
+      slopes[(at * 4 + corner) * 2] = tilts[at * 2]; slopes[(at * 4 + corner) * 2 + 1] = tilts[at * 2 + 1];
     }
-    geometry.setAttribute('lodDither', part(fades, 1));
-    geometry.setAttribute('treeSlope', slopes);
-    geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(kinds, 1));
-    const mesh = patch.mesh = new THREE.InstancedMesh(geometry, material, 0);
-    mesh.count = count;
-    mesh.instanceMatrix = part(placing, 16);
-    mesh.instanceColor = part(tints, 3);
-    mesh.customDepthMaterial = shade;
-    // 쓰러진 나무는 행렬을 땅속으로 보내므로 심은 자리에서 잰 경계를 계속 쓴다.
-    patch.sphere = new THREE.Sphere();
-    if (count) { patch.sphere.center.addVectors(low, high).multiplyScalar(.5); patch.sphere.radius = low.distanceTo(high) / 2 + reach; }
-    mesh.boundingSphere = patch.sphere;
-    mesh.frustumCulled = true;
-    mesh.castShadow = mesh.receiveShadow = true;
-    mesh.name = 'Distant trees';
-    let dropped = false;
-    // 그림자는 화면 밖의 나무도 드리우므로 묻지 않는다. 세 그리개는 그림자에서 이 함수를 부르지 않는다.
-    mesh.onBeforeRender = (renderer, scene, camera) => {
-      // 로딩에서 한 번 그려 보는 카메라에는 그대로 보낸다. 빠지면 GPU의 준비가 첫 전투 그림으로 밀린다.
-      if (camera.userData.flightPreparation) return;
-      aim(camera, far.battle);
-      if (seen(patch, camera, group.matrixWorld.elements)) return;
-      dropped = true;
-      mesh.count = 0;
-    };
-    mesh.onAfterRender = () => { if (dropped) { dropped = false; mesh.count = count; } };
-    group.add(mesh);
-    yield;
+    for (let i = 0; i < 6; i++) index[at * 6 + i] = at * 4 + corners[i];
   }
-  const attribute = (index, name) => patches[owner[index]].mesh.geometry.attributes[name];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 4, true));
+  geometry.setAttribute('color', half(tones));
+  geometry.setAttribute('treeShape', half(shapes));
+  geometry.setAttribute('treeSlope', new THREE.BufferAttribute(slopes, 2, true));
+  geometry.setAttribute('lodDither', new THREE.BufferAttribute(new Float32Array(total * 4).fill(-1), 1));
+  return { geometry: geometry.setIndex(new THREE.BufferAttribute(index, 1)), color };
+}
+
+/** 조각의 나무 그림. `paint(row)` 는 그 나무의 색이고, `repaints` 는 철마다 색을 다시 칠하는지다. */
+export function* pictureSteps(group, { trees, cells }, { material, shade, paint, repaints }) {
+  const total = trees.length, tilts = new Int16Array(total * 2);
+  trees.forEach(({ slope }, at) => { if (slope) for (const axis of [0, 1]) tilts[at * 2 + axis] = Math.round(Math.max(-1, Math.min(1, slope[axis])) * 32767); });
+  const { geometry, color } = yield* shapeSteps(trees, tilts, paint), { lodDither: share, color: tones } = geometry.attributes, { array: fades } = share;
+  // 이 값들은 심은 뒤에도 고치므로 GPU에 올린 뒤에도 페이지에 남긴다(webgl-resources.js keepOnGpuOnly).
+  for (const kept of repaints ? [share, tones] : [share]) kept.onUpload = () => kept;
+  const edge = geometry.boundingBox = new THREE.Box3();
+  for (const { x0, y0, z0, x1, y1, z1 } of cells) { edge.min.min(box.min.set(x0, y0, z0)); edge.max.max(box.max.set(x1, y1, z1)); }
+  geometry.boundingSphere = edge.getBoundingSphere(new THREE.Sphere());
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.customDepthMaterial = shade;
+  mesh.frustumCulled = true;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = 'Distant trees';
   const far = {
-    placing, trees, battle: false,
+    battle: false,
     /** 모형이 넘겨받은 몫. -1 이면 그림이 모두 보이고 -2 면 모두 접힌다. 바뀌었으면 참이다. */
-    fade(index, share) {
-      if (fades[index] === share) return false;
-      fades[index] = share;
-      attribute(index, 'lodDither').needsUpdate = true;
+    fade(at, value) {
+      if (fades[at * 4] === value) return false;
+      fades.fill(value, at * 4, at * 4 + 4);
+      send(share, at * 4, 4);
       return true;
     },
-    unfade() { fades.fill(-1); for (const { mesh } of patches) mesh.geometry.attributes.lodDither.needsUpdate = true; },
-    slope: (index, into, slot) => { const { array } = attribute(index, 'treeSlope'), { from } = patches[owner[index]]; into[slot * 2] = array[(index - from) * 2]; into[slot * 2 + 1] = array[(index - from) * 2 + 1]; },
-    repaint(list) { for (const index of list) { color(index); patches[owner[index]].mesh.instanceColor.needsUpdate = true; } },
-    /** 행렬을 땅속으로 보낸다. 가까운 모형도 이 행렬을 옮겨 쓴다. 줄의 차례는 그대로다. */
-    bury(index) {
-      placing.fill(0, index * 16, index * 16 + 16);
-      placing[index * 16 + 13] = -1e5;
-      const { mesh, from } = patches[owner[index]];
-      mesh.instanceMatrix.addUpdateRange((index - from) * 16, 16);
-      mesh.instanceMatrix.needsUpdate = true;
+    unfade() {
+      for (let at = 0; at < total; at++) fades.fill(trees[at].felled ? gone : -1, at * 4, at * 4 + 4);
+      share.clearUpdateRanges();
+      share.addUpdateRange(0, fades.length);
+      share.needsUpdate = true;
     },
+    /** 나무의 행렬을 `into` 의 `slot` 번째 자리에 적는다. 가까운 모형이 같은 자리에 선다. */
+    place(at, into, slot) {
+      const { x, y, z, spread, height, turn } = trees[at], to = slot * 16, cos = Math.cos(turn) * spread, sin = Math.sin(turn) * spread;
+      into.fill(0, to, to + 16);
+      into[to] = into[to + 10] = cos; into[to + 2] = -sin; into[to + 8] = sin; into[to + 5] = height;
+      into[to + 12] = x; into[to + 13] = y; into[to + 14] = z; into[to + 15] = 1;
+    },
+    slope(at, into, slot) { into[slot * 2] = tilts[at * 2]; into[slot * 2 + 1] = tilts[at * 2 + 1]; },
+    repaint(list) { for (const at of list) color(at); tones.needsUpdate = true; },
+    bury(at) { far.fade(at, gone); },
     dispose() {
-      for (const { mesh } of patches) { mesh.removeFromParent(); mesh.dispose(); mesh.geometry.dispose(); }
+      mesh.removeFromParent();
+      geometry.dispose();
       material.dispose();
       shade.dispose();
     },
   };
+  geometry.userData.spans = spansOf(cells, group, far);
+  group.add(mesh);
+  yield;
   return far;
 }
