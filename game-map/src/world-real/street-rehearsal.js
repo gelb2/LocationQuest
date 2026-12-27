@@ -72,10 +72,11 @@ const approaches = [[40, 100], [300, 360]].map(([from, to]) => ({ id: 'rehearsal
 const hill = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6);
 
 /** 공사장 하나, 헐린 터 하나, 산을 지나는 터널과 방음터널 하나씩. 맨흙, 잔해, 터널 입구의 돌과 유리는 이런 자리가 있는 조각이 설 때 처음 쓰인다. 맨흙(`land`)과 잔해의 재질은 모든 조각이 나눠 쓰므로 지우지 않는다. */
-export function rehearseSites({ land, concrete, detail }) {
+export function rehearseSites({ land, concrete, detail, kept, packed }) {
   const group = new THREE.Group(), data = (records, roadSurfaces = []) => ({ street: { records, roadSurfaces, fences: [] }, mobility: { roads: [] }, structures: { buildings: [] } }), ground = () => 0;
   drain(siteSteps(group, data([lot('works', 'construction'), lot('cleared', 'cleared')]), { ground, land, detail }));
   drain(recordSteps(group, data(tunnel, approaches), { ground: hill, concrete, land, detail }));
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material !== land && material.name !== 'Site debris') material.dispose(); }); } };
 }

@@ -246,11 +246,19 @@ test('a street bridge over a railway leaves the rails on the ground, and a railw
 
 test('a building site has its fence, gate, earth, stacks and, when large, a tower crane; an empty lot has bare earth and weeds', () => {
   const large = { id: 'x', role: 'site', attrs: { state: '공사장' }, ring: square(0, 0, 45, 30), point: [20, 15] }, small = { ...large, id: 'y', ring: square(100, 0, 16, 14), point: [108, 7] }, bare = { ...large, id: 'z', attrs: { state: '빈 땅' }, ring: square(200, 0, 25, 20), point: [210, 10] };
-  const draw = rows => { const group = new THREE.Group(), tally = drain(siteSteps(group, tile(rows), { ground: () => 12, land, detail: null })); return { group, tally, box: name => { const mesh = group.children.find(each => each.name === name); return mesh && new THREE.Box3().setFromObject(mesh); } }; };
+  const draw = rows => { const group = new THREE.Group(), tally = drain(siteSteps(group, tile(rows), { ground: () => 12, land, detail: null })); return { group, tally, box: name => { const meshes = group.children.filter(each => each.name === name); return meshes.length ? meshes.reduce((all, mesh) => all.union(new THREE.Box3().setFromObject(mesh)), new THREE.Box3()) : undefined; } }; };
   const all = draw([large, small, bare]);
   assert.ok(areaIs(large.ring) > craneSite);
   assert.deepEqual(all.tally, { records: 3, drawn: 3, cranes: 1 });
-  assert.equal(all.group.children.length, 2);
+  // 흙은 한 메시, 선 것은 64m 칸마다의 무리다. 멀리서는 큰 부품만 상자로 남는다.
+  assert.equal(all.group.children.filter(({ name }) => name === 'Site earth').length, 1);
+  const works = all.group.children.filter(({ name }) => name === 'Site works');
+  assert.equal(works.length, all.group.children.length - 1);
+  const boxes = works.reduce((sum, { userData: { far } }) => sum + far.impostor.length, 0), faces = works.reduce((sum, { geometry }) => sum + geometry.index.count / 3, 0);
+  assert.ok(boxes > 20 && boxes * 12 < faces * .3, boxes + ' / ' + faces);
+  for (const { geometry, userData: { middle, wide } } of works) {
+    assert.ok(new THREE.Vector3(...middle).distanceTo(geometry.boundingSphere.center) < .01 && wide >= geometry.boundingSphere.radius, '거리는 칸의 공에서 가장 가까운 곳까지로 잰다');
+  }
   assert.ok(draw([large]).box('Site works').max.y > 45);
   const low = draw([small]).box('Site works');
   assert.ok(low.max.y < 19 && low.max.y > 15 && low.min.x > 99 && low.max.x < 117, JSON.stringify(low));

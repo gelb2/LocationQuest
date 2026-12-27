@@ -8,7 +8,7 @@ import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { drain } from './steps.js';
-import { addPlanter, crowd, dress, seat } from './scenery.js';
+import { addPlanter, crowd, dress, modelled, seat } from './scenery.js';
 
 const steel = '#3a4044', wood = '#9a6a3c', pale = '#a87644', painted = { rough: .45, metal: .3 }, grain = { rough: .65, soft: .01 };
 const half = [5.2, 3.9], ring = Array.from({ length: 24 }, (_, step) => [Math.cos(step * Math.PI / 12), Math.sin(step * Math.PI / 12)]);
@@ -367,9 +367,9 @@ function park({ thing, seed, court: size }) {
 
 export function assemblePocketParks(group, plans, ground, { sheet, prints, solid, pockets }) {
   plans.forEach((plan, index) => {
-    const matrix = [seat(plan, ground, { across: plan.court ? 6 : 3, lift: .04 })], range = [0, 190], [x, z] = signSpot(plan);
-    crowd(group, () => park(plan).build(), solid, matrix, { range });
-    crowd(group, () => sheet.quads([{ at: [x, 1.28, z + .075], run: [1, 0], size: [1.42, .44], box: pockets.names[index] }, ...(plan.thing === '미세먼지 안내판' ? [1, -1].map(side => ({ at: [0, 2.68, .115 * side], run: [side, 0], size: [1.0, .42], box: pockets.dust })) : [])]), prints, matrix, { range, cast: false });
+    const matrix = [seat(plan, ground, { across: plan.court ? 6 : 3, lift: .04 })], name = 'Park piece', [x, z] = signSpot(plan);
+    crowd(group, () => modelled(park(plan)), solid, matrix, { name, derived: true });
+    crowd(group, () => sheet.quads([{ at: [x, 1.28, z + .075], run: [1, 0], size: [1.42, .44], box: pockets.names[index] }, ...(plan.thing === '미세먼지 안내판' ? [1, -1].map(side => ({ at: [0, 2.68, .115 * side], run: [side, 0], size: [1.0, .42], box: pockets.dust })) : [])]), prints, matrix, { name, cast: false });
   });
 }
 

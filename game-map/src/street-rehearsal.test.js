@@ -73,7 +73,7 @@ test('출발지에 공사장과 터널이 없어도 맨흙, 잔해, 터널 입�
   land.addEventListener('dispose', () => gone++);
   const concrete = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
   concrete.addEventListener('dispose', () => gone++);
-  const { group, dispose } = rehearseSites({ land, concrete, detail: new THREE.Texture() }), names = group.children.map(({ name }) => name);
+  const { group, dispose } = rehearseSites({ land, concrete, detail: new THREE.Texture() }), names = [...new Set(group.children.map(({ name }) => name))];
   assert.deepEqual(names.sort(), ['Site debris', 'Site earth', 'Site works', 'Street records', 'Tunnel earth', 'Tunnel panels', 'Tunnel steel']);
   assert.ok(group.children.every(({ name, castShadow, receiveShadow, geometry }) => (name === 'Tunnel panels' || castShadow && receiveShadow) && geometry.attributes.position.count > 0));
   assert.equal(group.visible, false);

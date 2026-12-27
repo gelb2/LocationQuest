@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { solidSteps } from './detail-range/solids.js';
 import { Parts } from './parts.js';
+import { drain } from './steps.js';
 
 const clothes = [['#c94f3a', '#2b3038'], ['#e3ded0', '#3c4a63'], ['#2f4a6b', '#26282c'], ['#d8a24a', '#37424a'], ['#4d7058', '#2a2c30'], ['#7a3f54', '#20242b'], ['#8fa3b5', '#4a4038'], ['#23262a', '#57616b']];
 export const dress = index => { const [coat, legs] = clothes[index % clothes.length]; return { coat, legs }; };
@@ -81,13 +83,20 @@ export const shaped = make => {
   return copy;
 };
 
-/** Copies of one thing. `make` builds it when the first of them comes into range. `far` 는 멀리서 대신 서는 상자들이다(detail-range/boxes.js). */
-export function crowd(group, make, material, matrices, { range, far, cast = true } = {}) {
+/** 쌓은 부품 `parts` 를 도형으로 만들고, 멀리서 대신 설 상자들을 함께 구한다. */
+export function modelled(parts, options) {
+  const solids = drain(solidSteps(parts, options)), geometry = parts.build();
+  return Object.assign(geometry, { userData: { ...geometry.userData, solids } });
+}
+
+/** Copies of one thing. `make` builds it when the first of them comes into range. `far` 는 멀리서 대신 서는 상자들이다(detail-range/boxes.js). `modelled` 로 만드는 것은 `derived` 로 부르고 상자는 모형을 만들 때 생긴다.
+ * `name` 은 조건표의 종류를 정한다. 비우면 재질의 이름이다. `wide` 는 긴 것이 놓인 자리에서 뻗은 길이(m)이고, 거리는 그만큼 가까운 것으로 잰다. */
+export function crowd(group, make, material, matrices, { range, far, derived, wide, name = material.name, cast = true } = {}) {
   if (!matrices.length) return;
   const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), material, matrices.length);
   matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
-  mesh.name = material.name;
-  Object.assign(mesh.userData, { make }, range && { range }, far && { far });
+  mesh.name = name;
+  Object.assign(mesh.userData, { make }, range && { range }, wide && { wide }, derived ? { far: { lod: [], impostor: [] } } : far && { far });
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   group.add(mesh);
