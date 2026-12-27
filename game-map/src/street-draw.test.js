@@ -223,7 +223,7 @@ test('a railway is drawn from its rails: ballast over the whole bed, sleepers be
   const group = new THREE.Group(), tally = drain(railBedSteps(group, data, { ground, detail: null }));
   assert.deepEqual(group.children.map(mesh => mesh.name), ['Rail bed', 'Rail works']);
   drain(railSteps(group, tally));
-  assert.equal(group.children.length, 6, 'a tile pays six draws for its railway');
+  assert.equal(group.children.length, 7, 'a tile pays seven draws for its railway, the far wires among them');
   assert.ok(tally.stands >= 7 && tally.stands <= 10, String(tally.stands));
   const bed = group.children[0], box = new THREE.Box3().setFromObject(bed);
   assert.ok(box.min.x < -3 && box.max.x > 13 && box.max.x < 16, JSON.stringify(box));

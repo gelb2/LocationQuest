@@ -227,6 +227,8 @@ test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경�
   assert.equal(treeRows([], woods, ground)[0].sky, undefined);
   assert.ok(rows[0].sky > 0);
   const group = new Group(), camera = new PerspectiveCamera(), season = seasonUniform.value;
+  // 모형은 카메라에서 나무 가운데까지의 거리로 고른다. 눈앞을 가리는 나무는 걷으므로 나무를 등지고 선다.
+  camera.position.set(21, rows[0].y + rows[0].height / 2, -20);
   const wood = new BoxGeometry(), leaves = new BoxGeometry(), material = new MeshBasicMaterial();
   const kit = { models: [{ wood, leaves }, { wood, leaves }], barks: [material, material],
     leaves: [material, material], weather: { points: new Group() } };
