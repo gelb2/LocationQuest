@@ -40,6 +40,8 @@ export const pictures = Object.freeze({
   player: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 112 }),
   building: Object.freeze({ width: 2048, height: 1024, most: 30 }),
   prop: Object.freeze({ most: 15 }),
+  /** 먼 능선. `rows` 와 `columns` 는 자세한 고리의 줄과 열, `sectors` 는 방위 칸, `width` 와 `height` 는 임포스터 자료의 칸이다. `redo` m 움직일 때마다 자료를 다시 구해 `blend` 초 동안 섞는다. */
+  ridge: Object.freeze({ rows: 20, columns: 384, sectors: 16, width: 1024, height: 2, redo: 100, blend: .5 }),
 });
 
 /** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓으며, `draw` 밖에 선 칸은 놓지 않고 그리지만 않는다. `openAbove` 는 일반모드에서 위에서 볼 때다.
@@ -55,7 +57,8 @@ function reaches(battle, touch) {
 
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
-/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m), `unit` 은 오클루전을 견주는 단위다. */
+/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `unit` 은 오클루전을 견주는 단위다.
+ * 능선의 `from` 은 자세한 고리가 시작하는 자리(m), `fall` 은 카메라가 이보다 많이 내려다보면 그리지 않는 내림각(도)이다. */
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
@@ -113,6 +116,7 @@ function kindsOf(battle, touch, reach) {
     deck: { ...bridge, label: '무너지는 다리 상판' },
     ground: { ...ground, label: '땅과 도로' },
     water: { ...ground, label: '물' },
+    ridge: { ...until(4000, 20_000, '방위 16칸'), label: '먼 능선', ...!battle && { end: { m: 20_000, above: 0 } }, from: battle ? 540 : 780, fall: battle ? 26 : 33 },
     mark: { ...ground, label: '길 안내선, 장소 빛, 조준 고리', unit: '하나' },
     tree: { ...tree, label: '나무' },
     felledTree: { ...tree, label: '쓰러진 나무' },
