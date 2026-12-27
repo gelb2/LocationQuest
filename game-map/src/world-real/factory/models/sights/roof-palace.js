@@ -202,7 +202,8 @@ export function gables(m, R, paint, { board = 'wood', set = .3, down = 0 } = {})
   const x0 = R.gable ? R.free - R.over : board === 'brick' ? R.X + .72 : R.free, y = d => R.y + R.climb(d), n = m.fine ? 5 : 2, fin = board === 'brick' ? m.finish('long-brick', '#8a6f5e', .3, .3) : undefined;
   for (const s of [1, -1]) {
     if (R.join?.sign === s || R.corners?.[s]) continue;
-    const x = s * (x0 - (R.gable ? 0 : set)), base = R.gable ? y(R.gable) - .1 : R.y - down;
+    // 합각 판벽을 널 두께만큼 물려 내림마루 안쪽 면과 떼어 놓는다. 원경에서는 마루를 한 줄로 잇는다.
+    const x = s * (x0 - (R.gable ? .024 : set)), base = R.gable ? y(R.gable) - .1 : R.y - down;
     for (let i = 0; i < n; i++) for (const q of [1, -1]) {
       const a = lerp(R.gable, 1, i / n), b = lerp(R.gable, 1, (i + 1) / n), p = [[x, base, q * R.deep(a)], [x, base, q * R.deep(b)], [x, y(b), q * R.deep(b)], [x, y(a), q * R.deep(a)]];
       if (fin) m.poly(p, fin, [s, 0, 0]); else flat(m, p, paint.gableBoard ?? paint.board);

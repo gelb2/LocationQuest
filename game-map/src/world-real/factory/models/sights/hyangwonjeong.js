@@ -261,7 +261,8 @@ function chwihyanggyo(m) {
     const deep = i % 5 ? .042 : .063;
     for (const s of [-1, 1]) {
       const x = s * .764, z0 = Math.max(-length, z - deep), z1 = Math.min(0, z + deep);
-      bridge.box(x - .059, x + .059, h - .018, h + (i % 5 ? .971 : 1.052), z0, z1, square);
+      // 기둥 폭 14cm. 바깥에서 가로대가 기둥보다 9mm 안쪽에 맞물린다.
+      bridge.box(x - .07, x + .07, h - .018, h + (i % 5 ? .971 : 1.052), z0, z1, square);
     }
   }
 }
