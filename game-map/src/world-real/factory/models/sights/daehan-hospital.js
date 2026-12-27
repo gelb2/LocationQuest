@@ -18,7 +18,7 @@ function lintel(m, f, hole, s) {
     wedges(m, f, hole, s);
   } else if (y0 > second) {
     m.slab(f, u0 - .3, u1 + .3, y1 + .158, y1 + .292, 0, .218, s.trim, 'flrtu');
-    m.slab(f, u0 - .247, u1 + .247, y1, y1 + .157, -.06, .142, s.curb, 'flrtu');
+    m.slab(f, u0 - .247, u1 + .247, y1 - .02, y1 + .157, -.06, .142, s.curb, 'flrtu');
     for (const u of [u0 - .122, u1 + .122]) {
       m.slab(f, u - .097, u + .097, y1 - .365, y1, 0, .103, s.trim, 'flru');
       m.slab(f, u - .109, u + .109, y1 - .114, y1, .076, .157, s.ochre, 'flru');
@@ -124,7 +124,7 @@ function longWalls(m, s) {
       holes = holesAt(rearCentres.map(x => length - x), [{ w: .869, y0: 6.58, y1: 8.722, bars: [1, 2] }]);
       northEntrance(m, f, length, holes, s);
       if (m.fine) {
-        for (const h of holes) if (!h.door) m.slab(f, h.u0 - .105, h.u1 + .105, h.y0 - .115, h.y0, -.18, .133, s.trim, 'flrt');
+        for (const h of holes) if (!h.door) m.slab(f, h.u0 - .105, h.u1 + .105, h.y0 - .115, h.y0 + .018, -.18, .133, s.trim, 'flrt');
         for (const x of [1.76, 8.65, 13.85, 19.27, 25.47, 30.82, 36.15, 43.76]) {
           m.bar(f, x, 5.69, .203, [.094, 10.11, .109], '#564239', metal);
         }

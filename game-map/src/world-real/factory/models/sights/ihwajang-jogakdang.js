@@ -26,7 +26,7 @@ function sign(m, f, wood) {
 export function ihwajangJogakdang(lib, place = {}) {
   const { m, stone, dark, wood, chalk, frame } = frameHouse(lib, place);
   const eave = 3.48;
-  walls(m, ring, -1.52, .859, dark);
+  walls(m, ring, -1.52, .615, dark);
   belt(m, ring, -1.526, .402, .138, dark);
   belt(m, ring, .4, .58, .114, stone);
   belt(m, ring, .55, .765, .067, wood);
@@ -61,8 +61,10 @@ export function ihwajangJogakdang(lib, place = {}) {
   }
   stairs(m, entrance, 4.017, 6.49, -.05, .904, -.012, stone, { n: 3, tread: .316, bottom: -1.52 });
   stairs(m, gate[0], .567, 2.061, -.29, .735, -.012, stone, { n: 4, tread: .265, bottom: -1.52 });
-  walls(m, ring, .608, eave, chalk, { skip: ({ i }) => i !== 4 });
-  walls(m, ring, 3.348, 3.687, wood);
+  walls(m, ring, .615, 3.37, chalk, { skip: ({ i }) => i !== 4 });
+  walls(m, ring, 3.37, 3.687, wood, { skip: ({ i }) => i === 3 });
+  // 짧은 창을 낸 쪽은 높은 문틀과 처마 막음판이 3.583m에서 만난다.
+  m.slab(side, 3.25, 6, 3.583, 3.687, 0, 0, wood, 'f');
   m.floor(ring, 3.665, wood);
   belt(m, ring, eave - .416, eave - .219, .151, wood);
   belt(m, ring, eave - .212, eave - .081, .225, wood);

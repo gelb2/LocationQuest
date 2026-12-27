@@ -41,7 +41,7 @@ function dormers(m, trim, toward) {
         const j = u + s * (w / 2 + .4);
         m.band(f, [[j, shoulder + .08], [u, crown + .08]], .39, [[j, shoulder + .17], [u, crown + .17]], .39, metalTrim);
       }
-      m.slab(f, a - .38, b + .38, shoulder - .15, shoulder, .2, .36, metalTrim, 'flrtu');
+      m.slab(f, a - .38, b + .38, shoulder - .15, shoulder + .024, .2, .36, metalTrim, 'flrtu');
       for (let k = 1; k <= 3; k++) {
         const r = (.5 * w + .11) * (1 - k * .23);
         m.slab(f, u - r, u + r, shoulder + .23 * k - .02, shoulder + .23 * k, .03, .07, trim, 'f');
@@ -225,7 +225,7 @@ function backAndGables(m, brick, trim, stone, band, sash) {
     for (let u = .18; u < D; u += .22) m.slab(f, u, u + .09, 9.19, 9.36, .068, .19, band, 'flru');
     for (const s of [-1, 1]) {
       const end = s < 0 ? -over : D;
-      m.slab(f, end, end + over, 9.29, eave, -.7, over, trim, 'flru');
+      m.slab(f, end, end + over, 9.29, eave, 0, over, trim, 'flru');
       const u = s < 0 ? -over : D + over;
       const slope = dy => [[u, eave + dy], [short, eave + rise + dy]];
       m.band(f, slope(0), over + .018, slope(-.24), over + .018, trim);

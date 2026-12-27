@@ -118,7 +118,7 @@ function courses(m, f, end, trim, granite, side) {
 }
 
 function corner(m, x, z, stone, trim) {
-  for (const [r, y0, y1, mat] of [[.81, 11.79, 11.91, stone], [.882, 11.91, 12.14, trim], [.71, 12.14, 13.29, stone],
+  for (const [r, y0, y1, mat] of [[.81, 11.82, 11.91, stone], [.882, 11.91, 12.14, trim], [.71, 12.14, 13.29, stone],
     [.781, 13.29, 13.46, trim], [.82, 13.46, 13.55, stone], [.73, 13.55, 13.73, trim], [.52, 13.73, 13.84, stone]]) {
     if (m.fine || y1 - y0 > .3) m.box(x - r, x + r, y0, y1, z - r, z + r, mat, 'fblrtu');
   }

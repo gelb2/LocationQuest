@@ -43,7 +43,7 @@ function outer(m, f, u0, u1, { brick, stone, dark }, high, locations) {
   if (!m.fine) return;
   for (const { u0, u1, y0, y1 } of holes) {
     m.slab(f, u0 - .11, u1 + .11, y1, y1 + .19, 0, .065, dark, 'flrtu');
-    m.slab(f, u0, u1, y0 - .08, y0, -.23, .06, stone, 'flrt');
+    m.slab(f, u0, u1, y0 - .08, y0 + .018, -.23, .06, stone, 'flrt');
   }
   for (const dy of [.24, .43, .62]) {
     cap(m, f, u0 + .5, high, 11.86 - dy, 12.91 - dy, dark, .09, .08);
@@ -296,7 +296,7 @@ export function seodaemunExhibitionHall(lib, place = {}) {
       if (m.fine) m.bar(f, u, 5.21, .33, [.118, 10.75, .122], '#463431', metal);
     }
     if (m.fine) for (const {u0, u1, y0, y1} of holes) {
-      m.slab(f, u0, u1, y0 - .081, y0, -.245, .065, s.stone, 'flrt');
+      m.slab(f, u0, u1, y0 - .081, y0 + .018, -.245, .065, s.stone, 'flrt');
       m.slab(f, u0 - .101, u1 + .101, y1, y1 + .21, 0, .053, s.dark, 'flru');
     }
     m.slab(f, 0, 18.06, 10.36, 10.76, 0, .29, s.dark, 'flrtu');

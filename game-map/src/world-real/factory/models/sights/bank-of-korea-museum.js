@@ -117,7 +117,7 @@ export function bankOfKoreaMuseum(lib, place = {}) {
       m.slab(f, u - .42, u + .42, 1.1, 11.6, 0, .22, trim, 'flr');
       if (m.fine) { m.slab(f, u - .58, u + .58, 10.9, 11.6, 0, .34, trim, 'flrtu'); plaque(m, f, u, 9.65, .22, granite, trim); }
     }
-    m.slab(f, a - .1, b + .1, 11.6, 12.72, 0, .4, trim, 'flrtu');
+    m.slab(f, a - .1, b + .1, 11.6, 12.72, 0, .4, trim, 'flru');
     pediment(m, f, a + .2, b - .2, 12.72, 2.9, bronze, { inner: shade, out: .45, thick: .24 });
     if (m.fine) {
       const path = (x, y, peak) => [[c - x, y], [c, peak], [c + x, y]];
@@ -152,7 +152,7 @@ export function bankOfKoreaMuseum(lib, place = {}) {
   if (m.fine) {
     for (const [u0, u1, z] of [[35, 45.4, -7], [53.2, 63.5, -7]]) balusters(m, south(z), u0, u1, 11.55, 1.25, trim);
     balusters(m, face(2.3, 0, -1, 0), -58, -43, 11.55, 1.1, trim, { pitch: .8 });
-    balusters(m, face(75, 0, 1, 0), 11, 38.5, 11.55, 1.1, trim, { pitch: .8 });
+    balusters(m, face(75, 0, 1, 0), 11, 38.5, 11.55, 1.1, trim, { pitch: .8, w1: .24 });
   } else balusters(m, south(-7), 35, 63.5, 11.55, 1.25, trim);
   // 중앙 돌출부의 아치. 둥근 지붕은 앞에서 뒤까지 같은 단면을 잇는다.
   const mid = south(-5.25);

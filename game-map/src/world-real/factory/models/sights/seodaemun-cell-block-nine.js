@@ -45,7 +45,7 @@ export function seodaemunCellBlockNine(lib, place = {}) {
   }
   belt(row, ring, 4.28, 4.38, .069, s.dark);
   belt(row, ring, 5.39, 5.61, .12, s.dark);
-  belt(row, ring, 5.61, 5.73, .15, s.cap, undefined, 5.56);
+  belt(row, ring, 5.61, 5.73, .15, s.cap, undefined, 5.56, e => e.i === 3);
   cover(row, ring, 5.56, '#767a78');
   return m.build('Seodaemun cell block 9');
 }
