@@ -25,6 +25,8 @@ export function makeWeather() {
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(seeds, 3));
+  // 점은 눈을 둘러싼 상자 안에만 있다. 위에서 볼 때는 그림 전체에 흩어지지만 카메라가 이 구의 가운데라 늘 함께 그린다.
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), box / 2 * Math.sqrt(3) + 1);
   const air = { eye: { value: new THREE.Vector3() }, seconds: { value: 0 }, fall: { value: 1 }, drift: { value: 1 }, near: { value: 0 }, sharp: { value: 1 }, wide: { value: 1 } };
   const material = new THREE.PointsMaterial({ size: 1, sizeAttenuation: true, alphaTest: .5, fog: false });
   material.onBeforeCompile = shader => {
@@ -45,7 +47,6 @@ export function makeWeather() {
       if (length(gl_PointCoord - .5) > .5) discard;`);
   };
   const points = new THREE.Points(geometry, material);
-  points.frustumCulled = false;
   points.name = 'Season air';
   markMoving(points);
   // The camera of this very drawing decides, whatever the last update said.
@@ -67,7 +68,7 @@ export function makeWeather() {
     points,
     /** The eye in the coordinates of the points' parent. */
     update(eye, seconds) {
-      air.eye.value.copy(eye);
+      geometry.boundingSphere.center.copy(air.eye.value.copy(eye));
       air.seconds.value = seconds;
       points.visible = Boolean(kinds[seasonUniform.value]);
     },
