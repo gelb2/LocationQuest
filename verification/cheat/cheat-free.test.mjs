@@ -51,7 +51,7 @@ test('표식은 이름과 내용 양쪽에서 찾는다', () => {
 });
 
 /** 화면은 그대로 두고 일만 줄이는 스위치의 모듈(gate/lean-acts.js 가 모은다). */
-const leanModules = ['parts/lean.js', 'gate/lean-acts.js', 'gate/sky-last.js',
+const leanModules = ['parts/lean.js', 'gate/lean-acts.js',
   'gate/finish-twin.js', 'gate/glow-mips.js',
   'gate/edges-flat.js',
   'gate/shadow-dirty.js',

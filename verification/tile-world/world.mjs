@@ -114,7 +114,7 @@ const stands = {
   earthMaterial: material, letterShaders: () => { const group = new THREE.Group(); group.userData.dispose = () => {}; return group; },
   planWorkers: () => 2, retainTilePlanWorker: () => () => say('작업자 닫기'), closePlanWorker: () => say('작업자 닫기'),
   treeKit: () => ({ pictures: {}, twigs: {}, barks: [], leaves: [], dispose() {} }),
-  riverSky: () => ({ mesh: new THREE.Group(), follow() {} }),
+  riverSky: () => ({ mesh: new THREE.Group(), follow() {}, dispose() {} }),
   limitReach: () => ({ add() {}, aim() {}, intersects: () => true }),
   makeRoofProps: () => ({ group: new THREE.Group(), material: material(), dispose() {}, update() {}, add: tile => { put(held.roofs, tile); say('옥상', tile.id); }, remove: tile => { take(held.roofs, tile); say('옥상 빼기', tile.id); } }),
   makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add: tile => { put(held.props, tile); say('소품', tile.id); }, remove: tile => { take(held.props, tile); say('소품 빼기', tile.id); }, counts: () => 0, bytes: () => 0 }),

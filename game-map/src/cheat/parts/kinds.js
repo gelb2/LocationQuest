@@ -28,7 +28,7 @@ const battleNames = [
 const mapNames = [
   ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|63 Building)/],
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props))/],
-  ['sky', /^River sky/], ['far', /^Far /],
+  ['sky', /^Impostor sky/], ['far', /^Far /],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],

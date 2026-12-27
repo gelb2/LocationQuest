@@ -14,7 +14,6 @@ import { openGlowActs } from './glow-acts.js';
 import { openLeanActs } from './lean-acts.js';
 import { openLodActs } from './lod-acts.js';
 import { openShadowReads } from './shadow-reads.js';
-import { isSky } from './sky-last.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:switches');
 /** 싸우는 동안 생기고 사라지는 종류. 지금 장면에 없어도 이 판에 없는 것이 아니다. */
@@ -46,7 +45,7 @@ function openSorting() {
     if (kind) return kind;
     const names = [object.name, [object.material].flat()[0]?.name];
     for (let at = object.parent; at; at = at.parent) { if (at === scene) { placed.set(object, 'battle'); return 'battle'; } names.push(at.name); }
-    kind = isSky(object) ? 'sky' : kindOfMap({ part: object.userData.part, names, pooled: object.geometry?.userData.pooled });
+    kind = kindOfMap({ part: object.userData.part, names, pooled: object.geometry?.userData.pooled });
     placed.set(object, kind);
     if (object.geometry) shapes.set(object.geometry, kind);
     if (kind === 'other') { const label = names.filter(Boolean).slice(0, 3).join(' < ') || object.type; strays.set(label, (strays.get(label) ?? 0) + 1); }

@@ -235,9 +235,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(kit.dispose);
   const world = new THREE.Group(), standing = standingTiles(world);
   scene.add(world);
-  const sky = riverSky();
+  const sky = riverSky(board ? undefined : renderer);
   scene.add(sky.mesh);
   sky.mesh.visible = !board;
+  lifetime.defer(sky.dispose);
   const reach = limitReach(scene);
   // 간판과 도로 글씨의 셰이더는 전투 로딩 때 만든다. 조각의 재질과 같은 처리를 같은 차례로 붙인다.
   const letters = letterShaders();

@@ -86,8 +86,9 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
 
   const shore = makeShoreHighlights(data);
   scene.add(shore.mesh);
-  const sky = riverSky();
+  const sky = riverSky(renderer);
   scene.add(sky.mesh);
+  lifetime.defer(sky.dispose);
   const reach = limitReach(scene);
   blocks.reflect(renderer, sky.mesh, lifetime);
   const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);

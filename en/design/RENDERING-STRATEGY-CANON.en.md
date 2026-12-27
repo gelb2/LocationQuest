@@ -320,6 +320,12 @@ The GPU of an iPhone or iPad splits the screen into small tiles, finds the front
 
 On 2026-12-24, with the same scene alternated for five rounds on an iPhone Air, removing the discard command from every material took a frame from 32.6ms to 29.2ms. On a Galaxy it went from 31ms to 28ms. The 17.5ms written earlier that day was deleted because it came from a few frames that ran fast right after the shaders were recompiled. For before and after, compile both sets in advance, alternate them, and look at the difference within a round. In headless WebKit at phone size (1440×672), the build with split materials raised the triangles drawn without the discard command from 258,000 to 481,000 per frame. Pictures (720×332) of the same moment drawn both ways, eight times each in Euljiro and Hongdae, differed by 5 pixels at most. Those are places where two faces at the same depth changed order.
 
+### Sky
+
+- **The sky is drawn after everything opaque.** Pixels covered by buildings and ground do not compute the sky. The sky sphere has a radius of 1,420m and is closer than the ridges, so its depth range is pressed to the single farthest value and it colors only pixels where nothing was drawn. Thin parts that blend with the color behind them, and transparent things, come after the sky. [Sky](../../game-map/src/world-real/sky.js) · [Test](../../game-map/src/river-sky.test.js)
+- **The thickness of the clouds is baked into one picture (1536×2048, 3MB) when the world opens.** The screen reads this picture twice. Before, each pixel computed five layers of noise twice. The colors of the sun and the sky are not in the picture, so it is not baked again when the hour changes. It is used at every camera distance.
+- **No layer of cloud noise is dropped.** With three layers instead of five, the cloud edges smear. In 1440×664 pictures of four directions, by day and in the evening (2026-12-28), 28 to 58% of the pixels changed, by 7 to 20/255 on average. With the baked picture, at least 99% of the pixels stay within 2/255.
+
 ## What buildings hide is not sent
 
 User instruction (2026-12-28), translated:

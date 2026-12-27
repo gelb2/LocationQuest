@@ -3,7 +3,6 @@
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean');
 
 export const leanListed = [
-  { id: 'sky.last', name: '하늘을 불투명한 것 뒤에 그리기, 화면 같음', acts: ['skyLast'], apart: ['sky'] },
   { id: 'glow.mips', name: '번짐의 줄인 그림을 셋만 직접 그리기, 홀수 크기에서 색 끝자리가 다름', acts: ['glowMips'], apart: ['act glowGone', 'act glowJoined', 'act bloom', 'act finish'] },
   { id: 'edges.flat', name: '가장자리 다듬기에서 평평한 화소는 네 번 덜 읽기(MSAA 없는 화면만), 색 끝자리가 다름', acts: ['edgesFlat'], apart: ['act glowGone', 'act glowJoined', 'act finish', 'act edges'] },
   { id: 'shadow.dirty', name: '유닛이 멈춘 장은 그림자를 다시 얹지 않기, 3cm 안의 떨림은 멈춘 것으로 봄', acts: ['shadowDirty'], apart: ['act shadow'] },
