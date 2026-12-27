@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -19,14 +19,14 @@ test('운영판보다 0.5ms 넘게 느려도 통과하는 조건을 받지 않�
 });
 test('휴대폰은 40장, 맥과 윈도는 60장이 방어선이다', () => {
   const rate = value => ({ metric: '가장 느린 구간의 초당 장수', unit: '장', op: '>=', value, against: 'absolute' });
-  for (const on of ['ios-device', 'android']) { assert.deepEqual(faults(no => judgeCheck(no, '', check(rate(40), { on }))), []); assert.match(faults(no => judgeCheck(no, '', check(rate(39), { on })))[0], /40장보다 헐거울/); }
+  for (const on of ['ios-device', 'ios-sim', 'android']) { assert.deepEqual(faults(no => judgeCheck(no, '', check(rate(40), { on }))), []); assert.match(faults(no => judgeCheck(no, '', check(rate(39), { on })))[0], /40장보다 헐거울/); }
   for (const on of ['web', 'tauri', 'ios-mac']) { assert.deepEqual(faults(no => judgeCheck(no, '', check(rate(60), { on }))), []); assert.match(faults(no => judgeCheck(no, '', check(rate(40), { on })))[0], /60장보다 헐거울/); }
   assert.deepEqual(Object.entries(floorChecks).map(([id, c]) => [id, c.pass.value]), [['floor/iphone', 40], ['floor/ipad', 40], ['floor/galaxy', 40], ['floor/desktop', 60]]);
   // 37장으로 잰 판을 통과라고 적으면 거절한다.
   const id = 'floor/iphone', runs = [36.8, 37, 37, 37.2], row = verdict => ({ check: id, verdict, value: 37, production: null, runs, productionRuns: [], evidence: ['one.json'], why: '방어선 밑으로 떨어짐' });
   const file = verdict => () => ({ exists: true, inside: true, fresh: true, json: { check: id, verdict, runs, productionRuns: [] } });
   assert.match(faults(no => judgeRow(no, '', row('pass'), floorChecks[id], file('pass')))[0], /값으로는 fail/);
-  assert.deepEqual(faults(no => judgeRow(no, '', row('fail'), floorChecks[id], file('fail'))), []);
+  assert.doesNotMatch(faults(no => judgeRow(no, '', row('fail'), floorChecks[id], file('fail'))).join(), /값으로는/);
 });
 test('프레임을 눈으로 판정하거나 브라우저 확인을 노드로 돌리지 않는다', () => {
   assert.match(faults(no => judgeCheck(no, '', check({ look: '충분히 부드럽게 보인다고 느껴진다' })))[0], /값으로만/);
@@ -65,5 +65,10 @@ test('결과를 못 읽거나 금지조건에 답하지 않은 판은 배포하�
     writeFileSync(join(folder, 'out/a.json'), JSON.stringify({ format: 'lq-test-result/1', commit: head, production: head, startedAt: '2026-12-27T10:00:00Z', endedAt: '2026-12-27T11:00:00Z', rows: [{ check: 'forbidden/no-secret', verdict: 'not-run', value: null, production: null, runs: [], productionRuns: [], evidence: [], why: '돌리지 않음' }], blame: [] }));
     const [some, told] = gate();
     assert.equal(some, 1); assert.match(told, /답이 빠진 확인 forbidden\/no-frame-loss/); assert.match(told, /안 잰 확인 forbidden\/no-secret|모두 \d+건/);
+    // 재지 않기로 한 갤럭시만 안 잼으로 두어도 배포를 막지 않는다.
+    const idle = check => ({ check, verdict: 'not-run', value: null, production: null, runs: [], productionRuns: [], evidence: [], why: '재지 않기로 함' }), sent = JSON.parse(readFileSync(join(folder, 'out/a.json')));
+    writeFileSync(join(folder, 'out/a.json'), JSON.stringify({ ...sent, rows: ['floor/galaxy', 'floor/iphone'].map(idle) }));
+    const { stdout } = spawnSync(process.execPath, [join(import.meta.dirname, 'gate.mjs'), 'ship', join(folder, 'out/a.json'), head], { encoding: 'utf8', env: { ...process.env, LQ_TEST_GATE: folder } });
+    assert.match(stdout, /^안 잼: floor\/galaxy/m); assert.doesNotMatch(stdout, /안 잰 확인 floor\/galaxy/); assert.match(stdout, /안 잰 확인 floor\/iphone/);
   } finally { rmSync(folder, { recursive: true }); }
 });

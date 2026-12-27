@@ -1,0 +1,45 @@
+// 정본: [시뮬레이터 값을 기기 값으로 바꾸는 법](../../design/RENDERING-STRATEGY-CANON.md#시뮬레이터-값을-기기-값으로-바꾸는-법)
+// 맥(M4 Pro)의 시뮬레이터에서 잰 한 장의 시간을 기기의 한 장으로 바꾼다. 파일을 읽지 않는 셈만 둔다.
+import { judge } from './budget.mjs';
+
+/** 배수의 기준이 되는 맥. 다른 맥에서 잰 값에는 이 배수를 쓰지 않는다. */
+export const bench = { chip: 'Apple M4 Pro', cores: 12, gpuCores: 16 };
+/** `cpu`, `gpu` 는 기기가 이 맥보다 몇 배 오래 걸리는가. `measured` 가 아니면 공개 점수로 셈한 추정이다. 근거는 정본의 표에 있다. */
+export const scales = {
+  iphone: { name: '아이폰 에어', cpu: 1.67, gpu: 3.2, measured: ['cpu'], picture: [1440, 663] },
+  ipad: { name: '아이패드 에어 13형(M2)', cpu: 1.67, gpu: 2, measured: [], picture: [1387, 1040] },
+};
+/** 셈이 실제보다 짧게 맞힌 가장 큰 비율. scale.test.mjs 가 아이폰 d8 의 여섯 구간에서 다시 셈해 이 값보다 크면 실패한다. */
+export const shortfall = .2;
+/**
+ * 기기의 한 장(ms). `main` 은 웹 메인 스레드의 계산, `webgl` 은 GPU 프로세스의 WebGL 처리 스레드, `gpu` 는 그래픽 칩이 쓴 시간이다.
+ * 열이 오른 아이폰에서는 셋이 거의 차례로 이어져, 가장 큰 것 하나가 아니라 합이 한 장의 시간과 맞는다. 메인이 WebGL 을 기다린 시간은 `webgl` 과 `gpu` 에 이미 들어 있다.
+ */
+export const onDevice = ({ cpu, gpu: chip }, { main, webgl, gpu }) => cpu * (main + webgl) + chip * gpu;
+/** 셈이 짧게 맞힌 만큼을 더한 한 장(ms). 판정에는 이 값만 쓴다. */
+export const judged = (scale, part) => onDevice(scale, part) / (1 - shortfall);
+const tenth = value => Math.round(value * 10) / 10, good = value => Number.isFinite(value) && value > 0;
+/** 한 회차의 구간들에서 가장 느린 구간의 초당 장수. */
+export const slowest = (scale, sections) => tenth(Math.min(...sections.map(part => 1000 / judged(scale, part))));
+
+/** 환산으로 낸 원자료(`raw.scaled`)를 다시 셈해 본다. 거절할 까닭을 `no(자리, 까닭)` 으로 말한다. */
+export function judgeScaled(no, at, { check, verdict }, raw) {
+  const { scaled } = raw, scale = scales[check.replace('floor/', '')];
+  if (!scale) { no(at, '환산으로 재지 않는 기기'); return; }
+  if (!scaled || !Array.isArray(scaled.rounds)) { no(at, '환산에 쓴 구간별 값이 없음'); return; }
+  if (scaled.bench?.chip !== bench.chip || scaled.bench?.gpuCores !== bench.gpuCores) no(at, `배수의 기준이 아닌 맥에서 잼(${scaled.bench?.chip}, 그래픽 코어 ${scaled.bench?.gpuCores})`);
+  if (scaled.renderer !== 'gpu') no(at, `그래픽 칩으로 그렸는지 확인되지 않음(${scaled.renderer})`);
+  if (JSON.stringify(scaled.picture) !== JSON.stringify(scale.picture)) no(at, `그림 크기 ${scaled.picture}이 기기의 ${scale.picture}과 다름`);
+  if (scaled.meter !== true) no(at, 'FPS 표시를 켜고 재지 않음');
+  for (const [i, sections] of scaled.rounds.entries()) {
+    if (!Array.isArray(sections) || sections.length !== 6 || sections.some(part => !good(part?.main) || !good(part?.webgl) || !good(part?.gpu))) { no(at, `${i + 1}번째 회차에 빠진 구간이 있음`); continue; }
+    if (Math.abs(slowest(scale, sections) - raw.runs?.[i]) > .11) no(at, `${i + 1}번째 회차의 초당 장수가 구간별 값에서 다시 셈한 ${slowest(scale, sections)}장과 다름`);
+  }
+  if (scaled.rounds.length !== raw.runs?.length) no(at, '회차의 수가 다름');
+  if (verdict !== 'pass') return;
+  const { over, missing } = judge({ total: 0, parts: raw.parts, river: raw.river === true });
+  if (raw.river === true && raw.parts?.water?.none) no(at, '한강 옆 회차인데 물이 장면에 없음');
+  if (Object.entries(raw.parts ?? {}).some(([name, part]) => part.none && name !== 'water')) no(at, '물이 아닌 항목을 장면에 없다고 적음');
+  if (missing.length) no(at, `항목을 재지 않았는데 통과로 적음: ${missing.join(', ')}`);
+  if (over.length) no(at, `예산을 넘긴 항목이 있는데 통과로 적음: ${over.map(({ name }) => name).join(', ')}`);
+}

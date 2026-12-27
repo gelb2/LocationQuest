@@ -1,11 +1,13 @@
 // 테스트 담당의 입력(lq-test-request/1)과 출력(lq-test-result/1)의 형식. 파일과 git을 읽지 않는 셈만 둔다.
-export const kinds = ['unit', 'picture', 'frame', 'memory', 'network', 'sound', 'cheat'], places = ['node', 'web', 'tauri', 'ios-mac', 'ios-device', 'android'];
+import { judgeScaled } from './scale.mjs';
+
+export const kinds = ['unit', 'picture', 'frame', 'memory', 'network', 'sound', 'cheat'], places = ['node', 'web', 'tauri', 'ios-mac', 'ios-device', 'ios-sim', 'android'];
 export const cameras = ['top', 'default', 'any'], units = ['ms', 'MB', '장', '개', 'm', '초', '%'];
 /** 프레임 절대 방어선(사용자 지시 2026-12-28). 휴대폰과 태블릿은 40, 맥과 윈도는 60이다. [정본](../../design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선) */
-export const floorOf = on => ['ios-device', 'android'].includes(on) ? 40 : 60;
-/** 판마다 반드시 재는 기기. 치트빌드에서 모든 시점, 단추, 무기를 쓰는 동안 가장 느린 구간의 값이다. */
-export const floorChecks = Object.fromEntries([['iphone', 'ios-device'], ['ipad', 'ios-device'], ['galaxy', 'android'], ['desktop', 'tauri']].map(([id, on]) =>
-  [`floor/${id}`, { kind: 'frame', on, pass: { metric: '치트빌드 극단시험에서 가장 느린 구간의 초당 장수', unit: '장', op: '>=', value: floorOf(on), against: 'absolute' } }]));
+export const floorOf = on => ['ios-device', 'ios-sim', 'android'].includes(on) ? 40 : 60;
+/** 판마다 답하는 기기. 아이폰과 아이패드는 시뮬레이터에서 재어 기기 값으로 바꾼다. 갤럭시는 "야 갤럭시 측정 하지 말라고"(사용자 지시)에 따라 재지 않고, 안 잼으로 적어도 배포를 막지 않는다. 치트빌드에서 모든 시점, 단추, 무기를 쓰는 동안 가장 느린 구간의 값이다. */
+export const floorChecks = Object.fromEntries([['iphone', 'ios-sim'], ['ipad', 'ios-sim'], ['galaxy', 'android'], ['desktop', 'tauri']].map(([id, on]) =>
+  [`floor/${id}`, { kind: 'frame', on, ...on === 'ios-sim' && { scaled: true }, ...id === 'galaxy' && { unmeasured: true }, pass: { metric: '치트빌드 극단시험에서 가장 느린 구간의 초당 장수', unit: '장', op: '>=', value: floorOf(on), against: 'absolute' } }]));
 export const compare = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '==': (a, b) => a === b };
 /** 대흥동의 글과 경로는 다른 곳에서 맡는다(사용자 지시 2026-12-27). 통과, 실패, 배포를 멈추는 조건 어디에도 넣지 않는다. */
 export const elsewhere = id => /daeheung/.test(id);
@@ -91,4 +93,5 @@ export function judgeRow(no, at, row, check, evidence) {
   if (production && !near(row.production, median(row.productionRuns))) no(at, '운영판 값이 여러 번 잰 값의 가운데가 아님');
   const right = compare[check.pass.op](production ? row.value - row.production : row.value, check.pass.value) ? 'pass' : 'fail';
   if (right !== row.verdict) no(at, `판정이 값과 다름(값으로는 ${right})`);
+  if (check.scaled) judgeScaled(no, at, row, raw);
 }

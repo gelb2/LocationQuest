@@ -1,0 +1,136 @@
+// 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
+// 시뮬레이터 회차 하나를 처음부터 끝까지 돌리고 합격인지 정한다. 합격이면 0, 아니면 1, 재지 못했으면 3 으로 끝난다.
+// node ios/scripts/round.mjs "sim:iPhone Air" --build=판 [--base=견줄 판] [--laps=4] [--items=1,2,… | --items=none] [--river] [--long]
+// --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆의 물 예산을 쓴다. --long 은 추적기 없이 10분을 더 달린다.
+import { createHash } from 'node:crypto';
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { switchOf, thirteen } from '../../game-map/src/cheat/parts/kinds.js';
+import { holdGpu } from '../../verification/cheat/gpu-lock.mjs';
+import { median } from '../../verification/test-gate/rules.mjs';
+import { bench, scales, shortfall } from '../../verification/test-gate/scale.mjs';
+import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../verification/test-gate/verdict.mjs';
+import { built } from './build.mjs';
+import { boot, install, launch, simulator, stop } from './device.mjs';
+import { direct, options, own, root, run, trial, web } from './local.mjs';
+import { chipOf, costsOf, covered, lapValue, mixing, ourChip, perFrame, plain, read, rendererOf, samplesOf, sectionsOf, timeOf, weighed } from './scaled.mjs';
+import { record } from './trace.mjs';
+
+/** 시뮬레이터의 이름과 그것으로 어림할 기기. */
+export const stands = { 'sim:iPhone Air': 'iphone', 'sim:iPad Air 13-inch (M4)': 'ipad' };
+/** 시작할 때 도는 셈의 상한(ms). 열이 오르지 않은 아이폰 에어가 141~145ms 였다. 가속이 꺼지면 수십 배가 된다. */
+export const slowLoop = 200;
+/** 재는 동안 돌면 안 되는 일. 굽기, 전체 시험, 다른 치트빌드, 다른 기록이다. */
+const heavy = /\bxcodebuild\b|\brustc\b|\bcargo (?:build|rustc|test)|vite(?:\.js)? build|node --test|npm (?:run )?test|xctrace record|SBCheat\.app|Breach Validation\.app|playwright|gradle/i;
+export const busyWith = (list, mine) => list.split('\n').map(line => /^\s*(\d+)\s+(.*)$/.exec(line)).filter(found => found && !mine.includes(Number(found[1])) && heavy.test(found[2])).map(([, pid, what]) => `${pid} ${what.slice(0, 80)}`);
+/** 켜진 시뮬레이터 가운데 이 회차의 것이 아닌 것의 이름. */
+export const othersOn = (devices, udid) => Object.values(devices).flat().filter(each => each.state === 'Booted' && each.udid !== udid).map(({ name }) => name);
+/** 미리 보기의 결과에서 재지 않을 까닭을 고른다. 비면 잰다. */
+export function reasons(id, { machine, loopMs, picture, meter, renderer }) {
+  const out = [], need = (ok, why) => { if (!ok) out.push(why); };
+  need(machine.chip === bench.chip && machine.gpuCores === bench.gpuCores, `배수의 기준이 아닌 맥 ${machine.chip}, 그래픽 코어 ${machine.gpuCores}`);
+  need(loopMs <= slowLoop, `스크립트가 제 속도가 아님(시작 계산 ${loopMs}ms, 상한 ${slowLoop}ms)`);
+  need(String(picture) === String(scales[id].picture), `그림 크기 ${picture}, 기기는 ${scales[id].picture}`);
+  need(meter === true, 'FPS 표시가 꺼짐');
+  need(renderer === 'gpu', renderer === 'software' ? 'WebGL 을 CPU 로 그림' : 'WebGL 을 맥 GPU 로 그리는지 확인되지 않음');
+  return out;
+}
+/** 도심에는 강이 없어 물을 꺼도 빠지는 것이 없다. 세 회차 모두 그럴 때만 0ms 로 치고 `none` 을 적는다. 다른 항목이 그러면 스위치가 듣지 않은 것과 구별되지 않으므로 안 잰 것으로 둔다. */
+export const dry = (reports, river) => !river && reports.every(({ rows }) => { const row = rows.find(({ id }) => id === 'water'); return row?.absent && row.hidden === 0; }) ? { water: { ms: 0, low: 0, cpu: 0, gpu: 0, none: true } } : {};
+class Refused extends Error {}
+const machine = () => ({ chip: run('sysctl', ['-n', 'machdep.cpu.brand_string']).trim(), cores: Number(run('sysctl', ['-n', 'hw.physicalcpu'])), gpuCores: Number(/"gpu-core-count" = (\d+)/.exec(run('ioreg', ['-rc', 'AGXAccelerator', '-d', '1']))?.[1]) });
+/** 열 분에 드는 바퀴의 수. 한 바퀴는 자리로 돌아가는 시간까지 16.4초쯤이다. */
+const longLaps = Math.ceil(600 / 16.4);
+const cpuOf = report => { const spans = plain(report).slice(1); return spans.reduce((sum, span) => sum + span.cpu, 0) / spans.length; };
+
+async function round(name, value) {
+  const id = stands[name], build = value('build'), base = value('base'), laps = Number(value('laps', 4)), wanted = value('items', thirteen.join(',')), river = Boolean(value('river')), udid = simulator(name), began = new Date(), stamp = began.toISOString().replace(/[:.]/g, '-');
+  const folder = join(own, 'rounds', `${stamp}-${id}-${build}`), notes = { format: 'lq-sim-round/1', command: ['node', relative(root, process.argv[1]), ...process.argv.slice(2)], device: id, build, base: base ?? null, began: began.toISOString(), tool: run('git', ['-C', root, 'rev-parse', 'HEAD']).trim(), source: {} };
+  mkdirSync(join(own, 'rounds'), { recursive: true }); mkdirSync(folder);
+  let mine = false, free = () => {}, code = 3, ended = false;
+  async function finish() {
+    if (ended) return; ended = true;
+    try { stop(name); } catch { /* 이미 꺼졌다. */ }
+    if (mine) try { run('xcrun', ['simctl', 'shutdown', udid]); } catch (error) { console.error('시뮬레이터를 끄지 못함', String(error.message).slice(0, 120)); }
+    free();
+    Object.assign(notes, { ended: new Date().toISOString(), exit: code, files: await hashes(folder) });
+    writeFileSync(join(folder, 'run.json'), JSON.stringify(notes, null, 1));
+    console.log(folder);
+  }
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { code = 130; notes.stopped = signal; finish().finally(() => process.exit(code)); });
+  const loops = [], hear = line => { const loop = /"loopMs":([\d.]+)/.exec(line); if (loop) loops.push(Number(loop[1])); };
+  const keep = (files, label) => { const to = join(folder, label + '.json'); if (!files.told) throw new Error('결과를 가져오지 못함 ' + label); copyFileSync(files.told, to); const report = JSON.parse(readFileSync(to)); if (!report.complete || report.problem || report.stopped) throw new Error(`끝내지 못한 회차 ${label}: ${report.problem ?? report.stopped ?? ''}`); return report; };
+  const bare = async (label, which, given) => keep(await launch(name, { name: label, build: which, scene: 'parts', ...given }, { wait: 1800, hear }), label);
+  /** 추적기를 붙여 돌린다. 재는 것은 모든 프로세스이고, 읽을 때 앱이 말한 번호로 고른다. 메모리만 웹 프로세스에 붙는다. */
+  async function traced(kind, label, which, given, seconds) {
+    const asked = { build: which, kind, of: kind === 'memory' ? 'web' : 'all', scene: 'parts', label, seconds, wait: 1800, folder }, done = await record(name, (key, usual) => asked[key] ?? usual, given);
+    if (!done) throw new Error('기록 실패 ' + label);
+    const out = { ...done, report: keep(done.files, label), time: timeOf(done.trace) };
+    if (kind === 'cpu') out.samples = await read(done.trace, 'time-profile', lines => samplesOf(lines, done.ids));
+    if (kind === 'gpu') { out.owners = await read(done.trace, 'metal-gpu-intervals', chipOf); out.chip = ourChip(out.owners, done.ids); }
+    return out;
+  }
+  const webOf = ({ samples }) => weighed(samples.webgl), chipTime = ({ chip }) => (from, to) => covered(chip.list, from, to);
+  const drawn = (cpu, gpu) => { const by = rendererOf(cpu.samples, gpu.chip); if (by !== 'gpu') throw new Refused('WebGL 을 맥 GPU 로 그렸는지 확인되지 않아 배수를 쓰지 않음: ' + by); };
+  /** 판 하나의 네 회차. 첫 바퀴는 판정에 넣지 않고 따로 적는다. */
+  async function four(which, mark) {
+    const given = { rounds: laps + 1 }, seconds = (laps + 1) * 18 + 10, none = await bare(mark + 'bare', which, given), cpu = await traced('cpu', mark + 'cpu', which, given, seconds), gpu = await traced('gpu', mark + 'gpu', which, given, seconds), memory = await traced('memory', mark + 'memory', which, given, seconds);
+    drawn(cpu, gpu);
+    if (![none, cpu.report, gpu.report].every(({ picture }) => String(picture) === String(scales[id].picture))) throw new Refused('회차 가운데 그림 크기가 달라짐');
+    const of = (each, took, n) => { const span = plain(each.report)[n]; return span ? perFrame(each.report, each.time, took, [span]) : { parts: {} }; };
+    const lap = n => sectionsOf(none, of(cpu, webOf(cpu), n), of(gpu, chipTime(gpu), n), n), rest = plain(none).slice(1);
+    return { sections: Array.from({ length: laps }, (_, i) => lap(i + 1)), first: lap(0), split: splitOf(rest.map(span => span.shares)), spread: spread(rest.flatMap(span => span.gaps)), work95: Math.max(...rest.map(span => spread(span.busies).p95)), mixing: lapValue(gpu.report, gpu.time, mixing(gpu.owners))(plain(gpu.report)[1]), meter: plain(none).every(({ done }) => done.meter), picture: none.picture, tracing: [['추적기 없음', none], ['Time Profiler', cpu.report], ['Metal System Trace', gpu.report], ['Allocations+Leaks', memory.report]].map(([called, report]) => ({ name: called, cpu: cpuOf(report) })) };
+  }
+  /** 한 장에 칩이 0.5ms 도 쓰지 않았으면 화면을 합치는 일만 칩이 하고 WebGL 은 CPU 가 그린 것으로 본다. */
+  const lit = each => each.chip && Object.values(perFrame(each.report, each.time, chipTime(each)).parts).every(ms => ms >= .5);
+  /** 항목을 하나씩 끄며 세 번 돌려 항목마다 메인, WebGL, GPU 의 몫을 푼다. */
+  async function items(which, mark) {
+    if (wanted === 'none') return {};
+    const ids = wanted.split(',').map(each => { const found = switchOf(each); if (!found) throw new Refused('없는 항목 ' + each); return found.id; }), given = { items: ids.join(','), mix: 0, extra: 0 }, seconds = Math.ceil(ids.length * 2 * 1.5 * 18 + 60);
+    const none = await bare(mark + 'items-bare', which, given), cpu = await traced('cpu', mark + 'items-cpu', which, given, seconds), gpu = await traced('gpu', mark + 'items-gpu', which, given, seconds);
+    drawn(cpu, gpu);
+    const known = ids.filter(each => [none, cpu.report, gpu.report].every(({ rows }) => !rows.find(row => row.id === each)?.absent)), main = costsOf(none.spans, known, span => span.cpu), gl = costsOf(cpu.report.spans, known, lapValue(cpu.report, cpu.time, webOf(cpu))), chip = costsOf(gpu.report.spans, known, lapValue(gpu.report, gpu.time, chipTime(gpu)));
+    return { ...dry([none, cpu.report, gpu.report], river), ...Object.fromEntries([...known, 'floor'].map(each => [each, partOf(id, { main: main[each], webgl: gl[each], gpu: chip[each] })]).filter(([, part]) => part)) };
+  }
+  try {
+    free = await holdGpu('LQ-sim-round');
+    const busy = busyWith(run('ps', ['-axo', 'pid=,command=']), [process.pid, process.ppid]), others = othersOn(JSON.parse(run('xcrun', ['simctl', 'list', 'devices', '-j'])).devices, udid);
+    if (busy.length) throw new Refused('다른 무거운 일이 돌고 있음: ' + busy.slice(0, 3).join(' / '));
+    if (others.length) throw new Refused('다른 시뮬레이터가 켜져 있음: ' + others.join(', '));
+    mine = boot(udid); install(name);
+    for (const which of [base, build].filter(Boolean)) { const from = join(web(trial), which, 'source.json'); notes.source[which] = existsSync(from) ? JSON.parse(readFileSync(from)) : null; }
+    const app = built('simulator', trial); notes.app = { executable: await sha(join(app, trial.target)) };
+    for (const which of [base, build].filter(Boolean)) { const code = join(web(trial), which, 'game-map/assets'), sum = createHash('sha256'); for (const each of readdirSync(code).filter(file => /\.(?:js|css)$/.test(file)).sort()) sum.update(each + ' ' + await sha(join(code, each)) + '\n'); notes.app[which] = sum.digest('hex'); }
+    // 미리 보기: 짧은 바퀴를 Metal 로 기록해 그림 크기, FPS 표시, 스크립트 속도, 그린 곳을 본다.
+    const look = await traced('gpu', 'look', build, { rounds: 1, escort: 0 }, 40); loops.push(...(readLoops(look.files) ?? []));
+    const why = reasons(id, { machine: notes.machine = machine(), loopMs: loops[0] ?? Infinity, picture: look.report.picture, meter: plain(look.report)[0]?.done.meter, renderer: rendererOf({ soft: 0, gpuProcess: 1 }, lit(look) ? look.chip : undefined) });
+    if (why.length) throw new Refused(why.join(' / '));
+    const whole = async (which, mark) => { const taken = await four(which, mark); return { taken, verdict: verdictOf(id, taken.sections, await items(which, mark), { river }) }; };
+    const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), lines = [sheetOf(id, verdict, now)];
+    if (!now.meter) verdict.pass = false;
+    if (before) lines.push('', '견준 판 ' + base, addedOf(id, before.verdict, verdict));
+    if (value('long')) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
+    writeFileSync(join(folder, `floor-${id}.json`), JSON.stringify({ check: 'floor/' + id, verdict: verdict.runs.length && median(verdict.runs) >= 40 ? 'pass' : 'fail', pass: verdict.pass, missing: verdict.missing, runs: verdict.runs, productionRuns: [], scaled: { bench: notes.machine, renderer: 'gpu', picture: now.picture, meter: now.meter, shortfall, rounds: now.sections }, parts: verdict.parts, river, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing }, null, 1));
+    writeFileSync(join(folder, 'sheet.md'), lines.join('\n') + '\n'); console.log(lines.join('\n'));
+    code = verdict.pass ? 0 : 1;
+  } catch (error) {
+    code = 3; notes.refused = error.message; console.error((error instanceof Refused ? '재지 않음: ' : '회차 실패: ') + error.message);
+  } finally { await finish(); }
+  return code;
+}
+/** 앱이 적은 줄에서 시작할 때 돈 셈의 ms 를 읽는다. */
+function readLoops(files) { try { return [...readFileSync(files.app, 'utf8').matchAll(/\\?"loopMs\\?":([\d.]+)/g)].map(([, ms]) => Number(ms)); } catch { return undefined; } }
+async function sha(path) { const hash = createHash('sha256'); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest('hex'); }
+async function hashes(folder) {
+  const out = [];
+  for (const each of readdirSync(folder, { recursive: true }).sort()) {
+    const path = join(folder, each); if (!statSync(path).isFile()) continue;
+    out.push({ path: each, bytes: statSync(path).size, sha256: await sha(path) });
+  }
+  return out;
+}
+if (direct(import.meta)) {
+  const { plain: [name], value } = options(process.argv.slice(2));
+  if (!stands[name] || !value('build')) { console.error(`쓰는 법: round.mjs "${Object.keys(stands).join('" | "')}" --build=판 [--base=견줄 판] [--laps=4]`); process.exit(2); }
+  process.exit(await round(name, value));
+}

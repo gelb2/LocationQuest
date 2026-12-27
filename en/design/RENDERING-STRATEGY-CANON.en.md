@@ -27,12 +27,45 @@ The user's instruction: the absolute floor on iPhone, iPad, and Galaxy is 40 fra
 
 - **Handling a failed build.** Discard the build and do not release it. Re-examine the changed source and find what slowed it down. Do not patch up the same approach and resubmit it; implement it a different way.
 - **Measure in the cheat build.** In one battle, measure while using the top view, the close view, camera turns, menu and button presses, weapon fire, and destruction (user instruction, 2026-12-28). Judge by the slowest section. A still camera or an overall average is not a pass. [Cheat build stress test](../../verification/cheat/stress.mjs)
-- **Read the values from Instruments recordings (user instruction, 2026-12-28).** In the Mac and iPhone apps, run a control pass without the tracer, a Metal System Trace, and a Time Profiler recording under the same conditions. The game runs in WebKit's GPU process and web process, not in the app process, so read those two. State the device, the build, what was being done, and the recording file with every frame rate. [Recording tool](../../ios/scripts/trace.mjs)
+- **Read the values from Instruments recordings (user instruction, 2026-12-28).** Measure iPhone and iPad in the simulator on a Mac and [convert to device values](#converting-simulator-values-to-device-values). Measure the Mac directly in the Mac app. Run a control pass without the tracer, Time Profiler, Metal System Trace, and Allocations with Leaks under the same conditions. The game runs in WebKit's web process and GPU process, not in the app process, so read those two. State the device, the build, what was being done, and the recording file with every frame rate. [Round tool](../../ios/scripts/round.mjs) · [Recording tool](../../ios/scripts/trace.mjs)
 - **A 40 reached by lowering quality is not a pass.** Discard a build that reduces resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
-- **Do not release an unmeasured build.** The [release gate](../../verification/test-gate/gate.mjs) stops a build when the iPhone, iPad, or Galaxy value is missing or below 40.
+- **Do not release an unmeasured build.** The [release gate](../../verification/test-gate/gate.mjs) stops a build when the converted iPhone or iPad value is missing or below 40. The Galaxy floor is also 40, but Galaxy is recorded as not measured, because the user told the team not to measure it (2026-12-27).
 - 40 is the discard line. The target stays 60 on every device, and the [order of frame rate work](#order-of-frame-rate-work) continues after a build passes 40.
 
 v1.0.72, measured on 2026-12-27, ran at 37.0 frames per second on an iPhone Air after 40 buildings were destroyed, which is below the floor.
+
+### Converting simulator values to device values
+
+Device frame time (ms) = CPU factor × (web main thread work + WebGL thread) + GPU factor × GPU time. A result above 20ms fails. Do not wait for values from a physical iPhone or iPad (user instruction, 2026-12-28).
+
+The user's instructions: HeavyMach 1 attached Instruments, reasoned from the approximate CPU and GPU performance of iPhone Air and iPad Air, and verified its builds and cheat builds in the simulator, so stop bringing up physical devices. Do not claim that per-model CPU and GPU limits cannot be calculated from the Xcode simulator and Instruments. CPU and GPU performance can be inferred from official product information.
+
+The reference is an M4 Pro Mac (8 performance cores, 4 efficiency cores, 16 GPU cores). Do not apply the factors to values measured on another Mac. The source of the numbers is [scale.mjs](../../verification/test-gate/scale.mjs).
+
+| Device | CPU factor | GPU factor | Picture size |
+| --- | --- | --- | --- |
+| iPhone Air | 1.67 (measured) | 3.2 (estimate) | 1440×663 |
+| iPad Air 13-inch (M2) | 1.67 (estimate) | 2.0 (estimate) | 1387×1040 |
+
+- **iPhone Air CPU.** On 2026-12-28 the same build ran the same lap in the Mac app and on a hot iPhone Air. The ratios of the six sections were 1.48 to 1.67. Use the largest.
+- **iPhone Air GPU.** 16 ÷ 5, from the GPU core count in [Apple's specifications](https://www.apple.com/iphone-air/specs/). Geekbench 6 Metal scores give about 2.3, so use the slower 3.2.
+- **iPad Air CPU.** Geekbench 6 single-core scores: [M4 Pro Mac mini](https://browser.geekbench.com/v6/cpu/baseline/8885732) 3,939 ÷ [iPad Air 13-inch M2](https://browser.geekbench.com/ios_devices/ipad-air-13-inch-m2) 2,359.
+- **iPad Air GPU.** The core count gives 16 ÷ 9 = 1.8 and Geekbench 6 Metal scores give about 89,000 ÷ 44,473 = 2.0. Use the slower value.
+
+The sum was chosen against values measured on the iPhone. On a hot iPhone Air the three stages run almost one after another. The table applies two formulas to the six sections of the build measured on 2026-12-28 (e6dabf67d, 39.90ms average per lap).
+
+| Section | Measured on iPhone, ms | Sum of the three, ms | Larger one plus waiting, ms |
+| --- | --- | --- | --- |
+| Zooming out | 35.0 | 37.0 | 22.1 |
+| Far | 44.6 | 41.6 | 24.9 |
+| Zooming in | 37.9 | 34.2 | 20.3 |
+| Near | 31.1 | 27.4 | 16.6 |
+| Turning | 41.5 | 33.4 | 20.8 |
+| Menu open | 44.0 | 37.6 | 23.5 |
+
+The sum was at most 19.5% shorter than the measurement. The pass line is 20ms: the 25ms of 40 frames per second minus 20% (session decision). The Mac GPU times in this check came from Chrome drawing a different battle at phone size (3.13 to 4.54ms), and the WebGL thread times came from the time per draw call in another iPhone run. No simulator run had been made by 2026-12-28. The first round runs a build with nearly the same game code, compares it with 39.90ms, and corrects the factors. On a cool iPhone the three stages overlap, so the formula gives a longer time than the real one.
+
+Discard a round when the simulator did not draw WebGL on the Mac GPU, when the picture size differs from the table, or when the FPS display was off. The gate [recalculates](../../verification/test-gate/scale.test.mjs) the frame rate from the section values.
 
 ## Conditions for new graphics
 
@@ -78,7 +111,7 @@ This is an absolute rule (user instruction, 2026-12-27). The user supplied the [
 
 1. **Measure.** In a scene with a fixed place, time, seed, camera, and picture size, switch the items below off one at a time and in mixed sets of one to three. Run one lap in order and one in reverse, and average them. Record mean and p95 frame time, CPU time, draw calls, and triangles for each row. Change no code while measuring.
 2. **Divide.** Model frame time as a base, plus milliseconds for each item that is on, plus drift from heat and time, and solve by least squares. Record milliseconds and a 95% confidence interval per item, and sort from largest to smallest. An item whose interval includes zero is not ranked. Leave out spans clipped at the display refresh.
-3. **Fix one.** `node verification/frame-parts/next.mjs <table.json>` picks the first-ranked item. Change only that item's files. Do not lower resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
+3. **Fix one.** `node verification/frame-parts/next.mjs <table.json>` picks the first-ranked item: the one that exceeds its [budget](../../verification/test-gate/budget.mjs) by the most. When items are within 0.3ms of each other, fix first the one that uses more of the side (CPU 8.7ms, GPU 11.3ms) whose frame total exceeds its limit by more (session decision). Change only that item's files. Do not lower resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
 4. **Measure again.** Repeat the same scene the same way and compare the pictures side by side. If it is faster and looks the same, record `next.mjs --kept`. Otherwise revert it and record `next.mjs --reverted`. Either command picks the next item.
 5. Repeat from step 1 until p95 in the judging scenes is within 16.7ms. Judge on an iPhone.
 
