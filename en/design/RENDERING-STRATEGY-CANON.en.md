@@ -844,16 +844,20 @@ In the same 25 tiles, rail tracks average 33,699 triangles and 0.30MB per tile. 
 
 ### Fortress gates
 
-Fortress gates and gate towers have three levels by distance from the camera: the detailed model within 60m, a model without the thin parts to 119m, and beyond that, to 2,100m, an impostor reduced to boxes and roof planes. When the level changes the two models draw opposite pixels for 0.25 seconds. The second level is built with the same sizes and colors but leaves out parts thinner than 2.9 pixels at 60m and the edges of thin plates, does not cut the edges of boxes, and lays each stone as one front face. Each building is skipped when it is outside the view or hidden by other buildings. The boards with writing stand to 119m. When a gate collapses in battle, the most detailed model already built is cut. Sungnyemun has its own model for cutting. [Levels](../../game-map/src/world-real/hanok.js) · [Second level](../../game-map/src/world-real/hanok-coarse.js) · [Test](../../game-map/src/hanok-levels.test.js)
+Fortress gates and gate towers have three levels by distance from the camera: the detailed model within 60m, a model without the thin parts to 119m, and beyond that, to 2,100m, an impostor. When the level changes the two models draw opposite pixels for 0.25 seconds. The second level is built with the same sizes and colors but leaves out parts thinner than 2.9 pixels at 60m and the edges of thin plates, does not cut the edges of boxes, and lays each stone as one front face. A thin part stays if it is long enough to cover more than 16 pixels at 60m (flag poles, iron bands on the doors, the side line of the parapet roof, the pavilion railing), or if it stands in a row that reads as a pattern (rafters, the white plaster dots at the eaves, the ridge figures). A rafter is laid as two flat faces: a strip facing down and a pale square at its end. The front face of each stone is drawn in by the width of the bevel, so that the bed behind shows as the joint, and the upper bevels that catch the sun are one strip for each course.
+
+The impostor is built by the same functions with only the thicknesses that count at 119m. The number of roofs, the height of the eaves, the arches, posts, doors and flags stand where they stand in the first two levels. Tile rolls are left out, and three rafters become one strip three times as wide. Of the stones only the lightest and the darkest are laid in their places; the bed takes the mean color of the rest, and the joint under each course is one strip. The parapet bricks are one band in the mixed color, and the loopholes stay. The name board is its frame, its ground and the places of the letters. A person is three boxes.
+
+Each building is skipped when it is outside the view or hidden by other buildings. The boards with writing stand to 119m. When a gate collapses in battle, the most detailed model already built is cut. Sungnyemun has its own model for cutting. [Levels](../../game-map/src/world-real/hanok.js) · [Second level](../../game-map/src/world-real/hanok-coarse.js) · [Test](../../game-map/src/hanok-levels.test.js)
 
 Triangles of one building, counted in Node on 2026-12-28. The version before drew the detailed model to 170m. Before and after, a gate is one draw call for the model and one for its boards.
 
-| Gate | Within 60m | 60~119m, phone | 60~119m, desktop | Beyond 119m |
+| Gate | Within 60m | 60~119m, phone | 60~119m, desktop | Beyond 119m, phone |
 | --- | ---: | ---: | ---: | ---: |
-| Gwanghwamun | 164,838 | 34,946 | 66,998 | 11,754 |
-| Heunginjimun | 178,991 | 43,051 | 57,879 | 8,825 |
-| Sungnyemun | 142,826 | 32,718 | 50,122 | 3,992 |
-| Bosingak | 47,212 | 10,752 | 20,956 | 3,904 |
+| Gwanghwamun | 164,838 | 49,722 | 54,202 | 9,494 |
+| Heunginjimun | 178,991 | 50,697 | 54,361 | 11,893 |
+| Sungnyemun | 142,826 | 40,420 | 44,196 | 7,900 |
+| Bosingak | 47,212 | 14,596 | 17,116 | 2,484 |
 
 ### Wires
 
