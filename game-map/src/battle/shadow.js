@@ -4,6 +4,9 @@ import { copyDepth, depthOnly } from '../world-real/depth-target.js';
 import { unitWarm } from './unit-warm.js';
 import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, stillManyLayer } from '../shared/unit-layers.js';
 
+/** 움직이는 그림자를 이번 장에 다시 얹을지 정하는 자리. `spare(해의 그림자, 전투의 장면, 꼭 얹어야 하는지)` 가 참이면 앞서 얹은 그림자를 그대로 쓴다. 비어 있으면 매 장 얹는다. */
+export const composing = { spare: undefined };
+
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
  * 그래서 탱크가 달려도 건물·나무의 그림자를 다시 그리지 않고, 지도의 모든 재질이 같은 그림자 맵 하나로 탱크 그림자를 받는다.
  * 무너져 멈춘 조각은 사본에 한 번만 얹는다. 멈췄던 것이 사라지거나 다시 움직이면 지도의 그림자부터 새로 그린다. */
@@ -74,6 +77,7 @@ export function unitShadows(renderer, sun, units) {
     if (sun.userData.recast) { redrawn = true; sun.userData.recast = false; }
     if (!redrawn && !stale) return;
     stale = false;
+    if (composing.spare?.(sun.shadow, units, redrawn || waiting.length > 0)) return;
     busy = true;
     try { compose(redrawn); } finally { busy = false; }
   };
