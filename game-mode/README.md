@@ -2,7 +2,7 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [지도 전투 정본](../design/BATTLE-CANON.md) · [게임 모드 계획](../records/GAME-MODE-PLAN-20261219.md)
 
-사용자가 Gemini와 만든 HT-03 3연장 초중전차 시안(원본 [`ht_03_3_3d.html`](../references/Gemini/ht_03_3_3d.html), three.js r128 한 파일)을 모듈로 나눠 프로젝트의 three 0.187 에서 돌린다. `npm run build:game-mode` 가 `public/game-mode/` 로 내보내고 `npm run build`와 Vercel 빌드가 함께 만든다. 운영 주소는 `/game-mode` 다. 원본 파일은 고치지 않는다.
+사용자가 Gemini와 만든 HT-03 3연장 초중전차 시안(원본 [`ht_03_3_3d.html`](../references/Gemini/ht_03_3_3d.html), three.js r128 한 파일)을 모듈로 나눠 프로젝트의 three 0.187 에서 돌린다. `npm run build:game-mode` 가 `public/game-mode/` 로 내보내고 `npm run build`와 운영 빌드(`npm run build:cloudflare`)가 함께 만든다. 운영 주소는 `/game-mode` 다. 원본 파일은 고치지 않는다.
 
 ```sh
 npm run build:game-mode
@@ -19,6 +19,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `src/weapons/` | 무기 목록(`catalog.js`: 피해·반경·사거리·탄속·발사 간격·선회·교전 규칙), 투사체, 주포 일제사격, 측면 미사일 포드 |
 | `src/effects/` | 연기·충격파·파편·탄피 생성과 갱신 |
 | `src/enemies/` | 적 재질·모양, 전투기·폭탄, 웨이브·피해·화력관제. `factory/`는 기종을 짓는 뼈대와 텍스처, `units/`는 기종 값 |
+| `src/escort/` | 호위전차와 강하 컨테이너의 모양, 자리, 사격, 이동 |
+| `src/textures/` | 장갑의 색·법선·거칠기 텍스처 |
 | `src/world/` | 지형, 건물·랜드마크와 4가지 붕괴, 배치 |
 | `src/audio/` | 원본 합성음(`synth.js`), 소리 파일 모음(`library.js`), 진입점(`index.js`) |
 | `src/input/` | 마우스(`pointer.js`), 키보드(`keyboard.js`), 입력 방식 판별(`mode.js`), 터치(`touch.js`) |
@@ -64,7 +66,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 } }
 ```
 
-이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, SalvoRush, SalvoBurst, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
+이름: CannonBlast, ShellWhoosh, ImpactExplosion_weak·_strong, AGLShot, FlameBurst, AutocannonShot, GatlingShot, MissileLaunch, HatchSound_open·_close, VehicleCrush_small·_large, BuildingChip, BuildingCollapse_low·_tall, EnemyCannon, EnemyMG, HmgShot, CasingDrop_small·_large, CasingPile, KashtanFire_start·_loop·_end, CramFire_start·_loop·_end, BulletWhiz, BulletHit_concrete·_metal·_ground, JetApproach_loop(반복), JetFlyby, JetAway, JetStrafe, BombWhistle, BreachLaunch, RodDescent, RodImpact, SalvoRush, SalvoBurst, WaterEnter, WaterWade, WaterExit, RadioSquelch_open·_close, Drive_slow·_fast·_pivot(반복), LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop, LoFiBGM(반복). `files` 의 파일은 `sounds.json` 이 있는 폴더를 기준으로 한다. 파일 항목이 `{ogg, m4a}` 이면 브라우저가 Ogg Opus 를 재생할 수 있을 때 ogg, 아니면 m4a 를 쓴다. 미디어룸이 만든 소리는 `public/audio/` 에 넣는다. 무장고 부포의 여덟 소리(LosatShot, MlrsShot, AirburstMlrs, Autocannon30Shot, Mortar120Shot, Flak20Shot, FlakBurst, EndcapDrop)는 미디어룸이 난수 잡음·필터·음량 변화로 합성한 것이며(simpleMediaRoom `projects/locationquest-weapons-v2`) 외부 녹음이 없고 게임에 복사·편집·배포할 수 있다. `gain` 은 250Hz 위 50ms 최댓값을 기존 주포·기관총에 맞춰 정했다.
 
 ### 연사 무기와 전폭기
 
@@ -234,7 +236,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 # 5. 맞춘 특징을 matched 에 옮기고 3번을 한 번 더 돌려 통과를 확인한 뒤 커밋한다
 ```
 
-기종별 텍스처는 한 번 그린다(`skin.js`). 부품을 앞·뒤·좌·우·위 다섯 판으로 펴고 바탕색 → 위장 무늬 → 판 이음과 볼트 → 모서리 벗겨짐 → 번호와 국가 표식 → 긁힘·때·기름·흙먼지를 차례로 쌓아 색, 법선, 거칠기·금속 세 장을 만든다. 표식은 손잡이나 상자가 지나지 않는 면을 찾아 놓는다. 시험실의 원본 크기는 2048, 손가락으로 쓰는 기기는 1024다. 지도 전투는 아래 표의 크기로 만든다.
+기종별 텍스처는 한 번 그린다(`skin.js`). 부품을 앞·뒤·좌·우·위 다섯 판으로 펴고 바탕색 → 위장 무늬 → 판 이음과 볼트 → 모서리 벗겨짐 → 번호와 국가 표식 → 긁힘·때·기름·흙먼지를 차례로 쌓아 색, 법선, 거칠기·금속 세 장을 만든다. 표식은 손잡이나 상자가 지나지 않는 면을 찾아 놓는다. 시험실의 원본 크기는 2048, 손가락으로 쓰는 기기는 1024다. 지도 전투의 크기는 [웨이브](../design/BATTLE-CANON.md#웨이브)의 표를 따른다.
 
 지도 전투의 모형 전환은 [거리 단계](../design/BATTLE-CANON.md#60프레임)를 따른다. 체력·피해·속도·사거리·맞는 반지름은 기종이 달라도 종류마다 같다. [기종 목록](src/enemies/units/index.js)의 `fleet`이 지도 전투에 나오는 기종을 정한다.
 
@@ -242,11 +244,11 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 ## 지도 전투
 
-[첫 화면](../design/UI-CANON.md#서비스-화면)에서는 서울 지도와 작전 지도, 기본 경로, [전투 모형과 효과음](../design/BATTLE-CANON.md#웨이브)을 준비한다. 휴대폰과 태블릿은 전투 모형과 효과음을 [처음 투입할 때](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) 준비한다. 로딩을 마치면 `서울 탐색`과 `ARGOS 투입`을 고를 수 있다. 데이터 절약이나 움직임 줄이기를 켜면 서울 상공의 정지 그림을 유지한다.
+모든 기기가 [첫 화면](../design/UI-CANON.md#서비스-화면)의 로딩에서 서울 지도와 작전 지도, 기본 경로, 전투 모형과 효과음을 [준비한다](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김). 로딩을 마치면 `서울 탐색`과 `ARGOS 투입`을 고를 수 있다. 데이터 절약이나 움직임 줄이기를 켜면 서울 상공의 정지 그림을 유지한다.
 
 효과음 파일은 로딩 중에 재생할 수 있게 변환한다. 첫 터치나 키 입력으로 오디오 장치를 켠다. `서울 탐색`을 고르면 하강을 마친 뒤 [지도 배경음](../design/UI-CANON.md#소리와-진동)을 재생한다.
 
-탐색 지도 주소를 직접 열면 지도가 한가할 때 전투 코드를 미리 받는다. 데이터 절약을 켠 경우에는 `ARGOS 투입`을 누른 뒤 받는다. 전투 주소 `/game-map/index.html?city=gwangju&view=3d&battle=1`을 직접 열면 광주에서 첫 무리부터 준비한다. `city=seoul`로 바꾸면 서울에서 시작한다.
+탐색 지도 주소를 직접 열어도 로딩에서 전투까지 준비한다. 데이터 절약을 켠 기기도 같다([메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)). 전투 주소 `/game-map/index.html?city=gwangju&view=3d&battle=1`을 직접 열면 광주에서 첫 무리부터 준비한다. `city=seoul`로 바꾸면 서울에서 시작한다.
 
 전투는 지도(`game-map/src/world-real`)의 장면, 960m 조각, 지형, 건물, 나무, 물, 다리, 도로, 해, 그림자, 하늘과 시간대를 그대로 쓴다. 이 폴더에서 탱크·무기·효과·적·소리·조작을 더한다. 도시 안에서는 조각을 넘나들며 달린다. 목적지까지 길을 잇지 못하면 가까운 도로로 먼저 이동하고 길을 다시 찾는다.
 
@@ -263,9 +265,9 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 ### 지도 전투 조작
 
-- **로그와 음악.** 왼쪽 위 로그는 데스크톱에서 화면 너비의 42%와 440px 중 작은 너비에 최대 18줄을 쓴다. 휴대전화에서는 화면 너비의 31%에 10px 글자로 가로 4줄, 세로 5줄까지 쓴다. 음악과 시각은 데스크톱에서 키 안내 바로 위, 태블릿 터치 화면에서 조종 원판 오른쪽에 둔다. 휴대전화와 태블릿의 자리와 여는 방식은 [카메라와 화면](../design/BATTLE-CANON.md#카메라와-화면)을 따른다.
+- **로그와 음악.** 왼쪽 위 로그는 데스크톱에서 화면 너비의 42%와 440px 중 작은 너비에 최대 18줄을 쓴다. 휴대전화에서는 화면 너비의 31%(높이 376px 미만은 24%)에 10px 글자로 4줄까지 쓴다. 음악과 시각은 데스크톱에서 키 안내 바로 위, 태블릿 터치 화면에서 조종 원판 오른쪽에 둔다. 휴대전화와 태블릿의 자리와 여는 방식은 [카메라와 화면](../design/BATTLE-CANON.md#카메라와-화면)을 따른다.
 
-- **모드 전환.** 오른쪽 위 단추로 탐색과 전투를 오간다. [화면 배치와 전환](../design/UI-CANON.md#화면-배치).
+- **모드 전환.** 탐색에서는 오른쪽 위 `ARGOS 투입`으로 전투에 들어가고, 전투에서는 [멈춤 화면](../design/BATTLE-CANON.md#멈춤과-음량)의 `자유모드로 둘러보기`로 나온다. [화면 배치와 전환](../design/UI-CANON.md#화면-배치).
 - **늘 쓰는 것.** WASD·방향키 또는 왼쪽 조종 원판으로 주행한다. Space는 주포, Q는 미사일, R은 표적 전환 신호를 보낸다. 터치에서는 오른쪽 단추를 쓴다. 두 손가락으로 확대·축소한다.
 - **명령.** Tab을 누르거나 터치 화면의 명령 단추를 짚으면 메뉴가 열린다. 손을 뗀 뒤 방향키·WASD 또는 화면의 칸으로 고른다. Tab, Esc 또는 메뉴 밖을 눌러 닫는다. Esc와 화면의 `멈춤` 단추는 [전투를 멈춘다](../design/BATTLE-CANON.md#멈춤과-음량). Tab을 누른 채 방향을 두 번 입력해도 된다. 터치에서는 명령 단추를 짚은 채 한 방향으로 48px 넘게 민 뒤 잠깐 멈추거나 방향을 바꿔 다시 민다. 한 번에 길게 밀면 첫 방향만 고른다. 칸을 눌러 화면이 바뀐 뒤 0.35초 안의 누름은 받지 않는다. 첫 방향은 목적지(↑), 조종(↓), 시점(←), 사격(→)이다. 조종에서 자동(↑), 직접(↓), 도시 복구(→)를 고른다. 도시 복구는 시험실과 같은 동작으로 건물, 다리, 거리 시설을 되돌린다. 메뉴가 닫혀 있을 때 Esc를 누르면 조종 메뉴가 열리고 선택하거나 닫을 때까지 전투를 멈춘다. 직접 조종은 선택을 저장한다. [명령 메뉴 정본](../design/BATTLE-CANON.md#명령-메뉴).
 - **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`·`구매`하고 그 자리의 교전 규칙을 지상·공중·양용으로 고른다. Esc나 ×로 닫는다. 6연장 로켓은 부포 가운데 가장 먼 260m까지 쏘고, 여섯 발을 쏜 뒤 0.25초 만에 다시 여섯 발을 쏜다(2026-12-27 사용자 지시). [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)
@@ -308,7 +310,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 ### 목적지와 경유지
 
-첫 화면이나 서울 탐색에서 ARGOS 투입을 누르면 작전 지도가 열린다. 장소나 지도 지점을 눌러 출발점을 바꾸고, 실제 도로 거리가 표시된 세 길 중 하나를 고르거나 직접 짠다. 탐색에서 열면 지금 자리를 먼저 고른다. 입력 없이 10초가 지나면 을지로3가에서 중간 길로 출발한다. 입력하면 초 읽기가 멈춘다. 다른 앱에 갔다 오면 10초를 새로 센다. 다음 투입에서는 이어서 또는 처음부터를 고를 수 있다. 스마트폰 가로와 세로에서도 같은 지도를 쓴다. 운영 화면에서 [만든 코스와 새 장소](../design/BATTLE-CANON.md#만든-코스와-새-장소)도 같은 지도에 나온다.
+첫 화면이나 서울 탐색에서 ARGOS 투입을 누르면 작전 지도가 열린다. 장소나 지도 지점을 눌러 출발점을 바꾸고, 실제 도로 거리가 표시된 세 길 중 하나를 고르거나 직접 짠다. 탐색에서 열면 지금 자리를 먼저 고른다. 입력 없이 10초가 지나면 을지로3가에서 중간 길로 출발한다. 입력하면 초 읽기가 멈춘다. 다른 앱에 갔다 오면 10초를 새로 센다. 다음 투입에서는 이어서 또는 처음부터를 고를 수 있다. 스마트폰은 세로로 들어도 같은 가로 화면을 돌려 그린다. 운영 화면에서 [만든 코스와 새 장소](../design/BATTLE-CANON.md#만든-코스와-새-장소)도 같은 지도에 나온다.
 
 작전 지도를 보는 동안 고른 출발점의 지도 조각을 준비한다. 전차·적 모형과 셰이더는 첫 화면에서 미리 준비한다. 출발을 확정하면 [오프닝](#오프닝)이 화면을 덮고, 오프닝이 끝나면 전차가 대기하는 곳에서 전투를 시작한다.
 
@@ -407,7 +409,6 @@ Chrome을 ANGLE Metal과 음소거로 연다. 실제 지도에서 같은 씨앗�
 | `decks.js` · `deck-spans.js` · `deck-picture.js` · `deck-fall.js` · `strips.js` · `strip-shape.js` | 다리와 고가의 칸 나누기, 절단과 낙하 |
 | `pier-stand.js` · `pier-ram.js` | 다리 기둥의 자리와 무너짐, 밀기와 비켜 가기 |
 | `start.js` · `han.js` | 서울의 시작 자리, 한강 다리 |
-| `pace.js` | 프레임 예산 |
 | `streets.js` · `street-*.js` · `felled-trees.js` · `fallen-fixtures.js` · `crushed-cars.js` | 나무·가로등·전신주·신호등·표지판·가드레일·차·사람 |
 | `contact-shades.js` | 접촉 그림자 |
 | `roads.js` · `roads-worker.js` | 차도 길 잇기, 적의 등장과 이동 |
