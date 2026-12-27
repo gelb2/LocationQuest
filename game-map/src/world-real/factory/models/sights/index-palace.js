@@ -3,6 +3,7 @@
 import { junghwajeon } from './junghwajeon.js';
 import { junghwamun } from './junghwamun.js';
 import { daehanmun } from './daehanmun.js';
+import { hamnyeongjeon } from './hamnyeongjeon.js';
 import { buyongjeong } from './buyongjeong.js';
 import { injeongEast, injeongjeon, injeongmun, injeongWest, yeonghwadang, yeongyeongdang } from './changdeokgung.js';
 import { myeongjeongjeon, myeongjeongmun, myeongjeongNorth, myeongjeongSouth } from './changgyeonggung.js';
@@ -28,4 +29,5 @@ export const palaces = {
   'ds-junghwajeon': junghwajeon,
   'ds-junghwamun': junghwamun,
   'ds-daehanmun': daehanmun,
+  'ds-hamnyeongjeon': hamnyeongjeon,
 };
