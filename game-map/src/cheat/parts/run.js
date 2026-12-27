@@ -180,6 +180,8 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
       // 잔해가 극단시험만큼 쌓일 때까지 세 바퀴를 재지 않고 달린다.
       report.warm = [];
       for (let i = 0; i < 3; i++) { const { done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`준비 ${i + 1}/3`, [], name, away)); report.warm.push({ done, faults, foes, wrecks }); tell(true); }
+      // 한 번도 제대로 돌지 못하면 남은 바퀴도 모두 버려진다. 긴 회차를 다 쓰지 않고 여기서 멈춘다.
+      if (report.warm.every(({ faults }) => faults.length)) throw new Error('준비 바퀴 셋이 모두 어긋났다: ' + report.warm.at(-1).faults.join(', '));
     }
     // 바퀴는 길어서 모두 켠 바퀴를 넷마다 끼우고, 항목이 많으면 섞는 묶음을 줄인다.
     const many = ids.length > 6, both = laps(ids, options.seed, { whole: options.whole, adding: options.adding, ...roams && { every: 4, ...many && { pairs: Math.ceil(ids.length / 2), triples: Math.ceil(ids.length / 3) } } });

@@ -53,7 +53,7 @@ export function openArms(equip, battle) {
   return {
     mounted, buy, watchGun, watchGuns,
     /** 지켜보는 문을 전투 한 걸음마다 본다. */
-    look() { if (watched) watched(); },
+    lookGuns() { if (watched) watched(); },
     /** 한 자리에 한 문만 끼우고 나머지는 내린다. 저장한 장착은 그대로다. */
     only(id, slot) { equip(id && WEAPON_CATALOG[id].mountType === 'hardpoint' ? { ...quiet, [slot]: id } : quiet); },
     mount(ids) { equip(loadoutOf(ids)); },

@@ -24,6 +24,7 @@ import { enemies, jobsOf } from './gate/jobs.js';
 import { openSwitches } from './gate/switches.js';
 import { openShares } from './parts/shares.js';
 import { watchBattle } from './gate/watching.js';
+import { mergeParts } from './parts/merge.js';
 import { openPour } from './parts/pour.js';
 
 export { kindNames, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes };
@@ -42,7 +43,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const helped = { damage: 0, scrap: 0, gauge: 0 };
   const probe = openProbe();
   lifetime.defer(probe.close);
-  const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); fps.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
+  const watch = watchBattle(lifetime, probe, () => { keep(); arms.lookGuns(); fps.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
   const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(navigation), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed, metered: () => document.body.hasAttribute('data-meter') });
   const fps = openFps({ info: renderer.info, meter, rest: watch.rest, lifetime });
@@ -76,7 +77,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     for (const slot of SLOT_IDS) { const id = record.loadout[slot]; if (id && (used[id] = (used[id] ?? 0) + 1) > record.owned[id]) record.loadout[slot] = null; }
   }
 
-  return Object.defineProperties({
+  return mergeParts({
     on, cheats, eye, fps, shares, canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
@@ -106,5 +107,5 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
       escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
-  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground, parts, openButtons(), openPour(lifetime)].map(Object.getOwnPropertyDescriptors)));
+  }, watch, arms, foes, strike, start, hiding, meter, ground, parts, openButtons(), openPour(lifetime));
 }
