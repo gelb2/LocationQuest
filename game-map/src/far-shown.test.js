@@ -168,6 +168,10 @@ test('해 질 무렵 높이 물러난 자유모드만 먼 산의 그늘을 밝�
     far.update(camera, { x: 0, z: 0 }, { inner: 800, cells: 0, corner: [0, 0], size: 960, shown: true });
     return shader.uniforms.farLift.value;
   };
+  // 셰이더에 선언하지 않은 이름을 쓰면 지도가 열리지 않는다.
+  for (const text of [shader.vertexShader, shader.fragmentShader]) for (const name of Object.keys(shader.uniforms)) {
+    if (new RegExp(`\\b${name}\\b`).test(text)) assert.match(text, new RegExp(`uniform [^;]*\\b${name}\\b`), name);
+  }
   assert.equal(lift(1, { mapAerial: true, mapHeight: 1000 }), .45);
   for (const [dusk, userData] of [[0, { mapAerial: true, mapHeight: 1000 }], [1, { mapAerial: true, mapHeight: 300 }], [1, { mapHeight: 1000 }], [1, {}]]) assert.equal(lift(dusk, userData), 0);
   assert.equal(lift(1, { mapAerial: true, seoulFlight: true }), 0, '첫 화면은 그대로다');

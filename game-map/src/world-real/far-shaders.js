@@ -90,7 +90,7 @@ export function groundPaint(map, uniforms, han, water) {
       ${builtAt}
       ${han ? hanMask : ''}
       uniform vec2 farAim;
-      uniform float farInner, farOuter;
+      uniform float farInner, farOuter, farLift;
       uniform sampler2D farDetail;
       uniform vec3 farWater, farSun, farSunColor, farSkyTop, farSkyLow;
       uniform float farDusk;
