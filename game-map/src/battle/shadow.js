@@ -5,8 +5,9 @@ import { patchLamp, shadowPatches } from './shadow-patch.js';
 import { unitWarm } from './unit-warm.js';
 import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, stillManyLayer } from '../shared/unit-layers.js';
 
-/** 움직이는 그림자를 이번 장에 다시 얹을지 정하는 자리. `spare(해의 그림자, 전투의 장면, 꼭 얹어야 하는지)` 가 참이면 앞서 얹은 그림자를 그대로 쓴다. 비어 있으면 매 장 얹는다. */
-export const composing = { spare: undefined };
+/** 움직이는 그림자를 이번 장에 다시 얹을지 정하는 자리. `spare(해의 그림자, 전투의 장면, 꼭 얹어야 하는지)` 가 참이면 앞서 얹은 그림자를 그대로 쓴다. 비어 있으면 매 장 얹는다.
+ * `patching` 은 부서진 자리의 네모만 다시 그리는 동안 참이다. 지도를 통째로 다시 그린 장과 가르는 쪽(cheat/gate/meter.js)이 읽는다. */
+export const composing = { spare: undefined, patching: false };
 
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
  * 그래서 탱크가 달려도 건물·나무의 그림자를 다시 그리지 않고, 지도의 모든 재질이 같은 그림자 맵 하나로 탱크 그림자를 받는다.
@@ -35,6 +36,7 @@ export function unitShadows(renderer, sun, units) {
   /** 사본의 네모 하나를 지우고, 거기에 걸친 서 있는 것과 멈춘 것을 다시 그린다. 타깃을 바꾸지 않아 한 번의 그리기 패스로 끝난다. */
   function redraw(rect, world, camera) {
     lamp.narrow(rect);
+    composing.patching = true;
     try {
       each.before?.(frame, false, lamp.camera);
       renderer.setRenderTarget(still);
@@ -46,7 +48,7 @@ export function unitShadows(renderer, sun, units) {
         frame.layers.set(stills[i]); scene.overrideMaterial = passes[i].material;
         renderer.render(scene, frame);
       }
-    } finally { lamp.widen(); }
+    } finally { lamp.widen(); composing.patching = false; }
   }
   function compose(redrawn, rect, world, from) {
     const { map, camera } = sun.shadow;
