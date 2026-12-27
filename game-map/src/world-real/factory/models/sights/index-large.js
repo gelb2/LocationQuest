@@ -7,6 +7,7 @@ import { someSevit } from './some-sevit.js';
 import { nationalMuseum } from './national-museum.js';
 import { warMemorial } from './war-memorial.js';
 import { sacOpera } from './sac-opera.js';
+import { sacMusic } from './sac-music.js';
 
 export const large = {
   'national-assembly': nationalAssembly,
@@ -16,4 +17,5 @@ export const large = {
   'national-museum': nationalMuseum,
   'war-memorial': warMemorial,
   'sac-opera': sacOpera,
+  'sac-music': sacMusic,
 };
