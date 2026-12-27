@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { box } from './detail-range/boxes.js';
 
 function reedGeometry() {
   const vertices = [];
@@ -20,16 +21,25 @@ function reedGeometry() {
   return geometry;
 }
 
+// 멀리서 갈대는 엇갈려 세운 얇은 상자 둘, 돌은 위가 좁은 상자 하나다.
+const blade = { paint: true, rough: .91 }, reedFar = { lod: [], impostor: [box([.62, .86, .05], [0, .43, 0], '#ffffff', { ...blade, taper: [.45, 1] }), box([.05, .86, .62], [0, .43, 0], '#ffffff', { ...blade, taper: [1, .45] })] };
+const stoneFar = { lod: [], impostor: [box([1.7, 1.6, 1.7], [0, 0, 0], '#ffffff', { paint: true, rough: .88, taper: [.62, .62] })] };
+
 export function assembleShoreDetails(group, details, ground) {
   const reeds = details.filter(item => item.reed);
   const stones = details.filter(item => !item.reed);
-  const material = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .91 });
+  const material = new THREE.MeshStandardMaterial({ name: 'Shore reeds', side: THREE.DoubleSide, roughness: .91 });
   const grass = new THREE.InstancedMesh(reedGeometry(), material, reeds.length);
   const stone = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0),
-    new THREE.MeshStandardMaterial({ roughness: .88 }), stones.length);
+    new THREE.MeshStandardMaterial({ name: 'Shore stones', roughness: .88 }), stones.length);
   const model = new THREE.Object3D();
   const tone = ['#6e7543', '#7f8745', '#8a8353', '#596b3f'];
   function instances(mesh, places, rock) {
+    if (!places.length) return;
+    mesh.name = mesh.material.name;
+    // 강 거울은 0번 층만 그린다. 물가의 것은 물에 비친다.
+    Object.assign(mesh.userData, { far: rock ? stoneFar : reedFar, mirrored: true });
+    group.add(mesh);
     places.forEach(({ x, z, seed }, index) => {
       const scale = .57 + ((seed >>> 12) % 91) * .018;
       model.position.set(x, ground(x, z) + (rock ? .14 : .05), z);
@@ -44,5 +54,4 @@ export function assembleShoreDetails(group, details, ground) {
   }
   instances(grass, reeds, false);
   instances(stone, stones, true);
-  group.add(grass, stone);
 }
