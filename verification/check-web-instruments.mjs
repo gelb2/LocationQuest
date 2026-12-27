@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import { webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { watchSurface } from './cheat/route-surface.mjs';
+import { fpsShown, dark, showFps } from './fps-meter.mjs';
 import { instrumentPage } from './web-instruments/preload.mjs';
 import { song } from './web-instruments/song.mjs';
 import { devTools, macMonitor } from './web-instruments/system.mjs';
@@ -86,7 +87,9 @@ export async function run(config) {
     if (config.engine === 'chrome' && config.full) cdp = await devTools(page);
     observer = await watch(page, config, store, monitor, cdp);
     await page.addInitScript(instrumentPage, { full: config.full, origin: config.origin, videoId: song.videoId });
+    await page.addInitScript(showFps);
     await enter(page, config, log);
+    if (!await page.evaluate(fpsShown)) throw Error(dark);
     if (config.music) {
       try { await play(page, log); }
       catch (error) { log('warning', { action: 'music-selection', error: error.name }); }

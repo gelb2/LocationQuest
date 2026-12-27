@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cool, findPage, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
 import { serveCheat } from '../../verification/cheat/serve.mjs';
+import { dark, fpsShown, showFps } from '../../verification/fps-meter.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1], number = (name, plain) => Number(value(name) ?? plain);
 const name = value('name') ?? 'pair', out = resolve('.local-data/stress'), order = [...(value('order') ?? 'abba')], seconds = number('seconds', 60), port = number('port', 4642);
@@ -52,12 +53,14 @@ function summed(rows) {
 }
 async function once(side, turn) {
   const { origin } = sides[side], { read, send } = tab;
-  await tab.before(`(${quietly})();(${counting})()`); await tab.clear(origin);
+  await tab.before(`(${showFps})();(${quietly})();(${counting})()`); await tab.clear(origin);
   const began = Date.now();
   await send('Page.navigate', { url: `${origin}/game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2` });
   let ready;
   while (!ready && Date.now() - began < 150000) { await sleep(1000); ready = await read("Boolean(window.__battle?.game && window.__battle.field.clock > 1 && document.querySelector('#overlay')?.hidden)").catch(() => false); }
   if (!ready) throw new Error('전투가 150초 안에 열리지 않았습니다');
+  const metered = async when => { if (!await read(`(${fpsShown})()`)) throw new Error(`${dark}: ${when}`); };
+  await metered('재기 전');
   const loaded = Math.round((Date.now() - began) / 1000), set = await read(`(${stage})(${JSON.stringify(scene)})`);
   findPage();
   await sleep(number('settle', 12) * 1000);
@@ -65,6 +68,7 @@ async function once(side, turn) {
   await read('void (window.__pair.rows = [])');
   for (let past = 0; past < seconds; past += 10) { const from = Date.now(); heat.push({ ...warmth(past), ...running() }); await sleep(Math.max(0, Math.min(10, seconds - past) * 1000 - (Date.now() - from))); }
   const { rows, herd } = await read('(() => { const { rows, herd } = window.__pair; window.__pair.rows = undefined; return { rows, herd }; })()');
+  await metered('재는 동안');
   heat.push(warmth(seconds));
   const cores = {}; for (const { cores: list = [] } of heat) for (const core of list) cores[core] = (cores[core] ?? 0) + 1;
   const mhz = heat.map(each => each.mhz).filter(Boolean), found = { turn, side, loaded, ...set, ...summed(rows), foes: tenth(herd.foes / herd.n), most: herd.most, wrecks: tenth(herd.wrecks / herd.n), cores, mhz: Math.round(mhz.reduce((all, each) => all + each, 0) / mhz.length), ran: tenth(heat.filter(each => each.ran).reduce((all, each) => all + each.ran, 0) / mhz.length), from: heat[0], to: heat.at(-1), heat, rows };
