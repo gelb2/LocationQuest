@@ -70,7 +70,7 @@ pub fn system() -> String {
 pub fn processes(page: Id) -> Vec<(&'static str, i64)> {
     let mut found = vec![("app", i64::from(std::process::id()))];
     // SAFETY: 그 이름이 있을 때만 부르고, 값은 pid_t(i32)다.
-    let mut look = |name, key: Sel| unsafe {
+    let mut look = |name: &'static str, key: Sel| unsafe {
         let page: &AnyObject = &*page;
         if page.class().responds_to(key) {
             let id: i32 = if name == "web" {
