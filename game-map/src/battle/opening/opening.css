@@ -6,6 +6,8 @@
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   position: fixed; inset: 0; z-index: 90; container-type: size; overflow: hidden;
   background: var(--bg); color: var(--fg); font-family: var(--sans); user-select: none; -webkit-user-select: none;
+  /* 원본의 줄 간격이다. 지도 페이지의 1.5를 물려받으면 표와 표지가 원본보다 높아진다. */
+  line-height: normal;
 }
 /* 일본어 한자는 일본 글꼴로 적는다. 위의 글꼴 차례로는 한국 글꼴이 먼저 잡힌다. */
 #argos-opening:lang(ja) { --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif; }
@@ -21,7 +23,7 @@
     display: none; opacity: 0; transform: scale(1.05);
     filter: contrast(1.08) saturate(0.84);
   }
-  .bg-frame:is(.active, .next) { display: block; }
+  .bg-frame:is(.active, .coming) { display: block; }
   .bg-frame.active { opacity: 1; }
 
   #fx-canvas {

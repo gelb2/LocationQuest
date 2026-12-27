@@ -14,7 +14,7 @@ export function openingParts(root, text, pictures, still) {
   const sam = $('samaritan'), samWord = $('sam-word'), samSub = $('sam-sub');
   const ticker = $('ticker-wrap'), tag = $('tk-tag'), station = $('tk-ch'), body = $('tk-body');
   const smpte = $('smpte'), markers = $('seoul-markers'), marks = [...markers.querySelectorAll('.marker')], endCard = $('end-card'), prog = $('prog');
-  let next = shots[0];
+  let coming = shots[0];
   const seen = (el, on) => el.classList.toggle('visible', on);
   marks.forEach((mark, i) => { mark.querySelector('.marker-label').textContent = text.markers[i]; });
   return {
@@ -22,10 +22,10 @@ export function openingParts(root, text, pictures, still) {
     progress(share) { prog.style.width = Math.min(100, share * 100).toFixed(2) + '%'; },
     /** 배경은 보이는 한 장과 다음 한 장만 화면에 올린다. 열 장을 모두 올려 두면 휴대폰에서 그래픽 메모리를 그만큼 쓴다. */
     backdrop(name, local = 0, z0 = 1.03, z1 = 1.13, shake = 0) {
-      if (name) next = shots[shots.indexOf(name) + 1];
+      if (name) coming = shots[shots.indexOf(name) + 1];
       for (const key of shots) {
         backdrops[key].classList.toggle('active', key === name);
-        backdrops[key].classList.toggle('next', key === next);
+        backdrops[key].classList.toggle('coming', key === coming);
       }
       if (!name || still) return;
       const z = z0 + (z1 - z0) * Math.min(1, Math.max(0, local));
