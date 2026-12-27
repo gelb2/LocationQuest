@@ -18,5 +18,6 @@ export function lodLines(spans, rows) {
   const told = test => spans.filter(span => span.counts?.lod && test(span)).map(({ counts }) => counts.lod);
   add('모두 켬', told(({ kind }) => kind === 'base'));
   for (const { id, no = id, name } of rows) if (steps.test(id)) add(`${no} ${name}`, told(({ kind, off }) => ['one', 'more'].includes(kind) && off[0] === id));
-  return lines.length > 1 ? ['', '적의 거리 단계(LOD). 단계가 바뀌면 0.25초 동안 두 벌을 그린다.', '', '| 항목 | 바뀐 적 · 잔해 | 두 벌로 그린 장 / 모든 장 | 겹쳐 그린 조각 평균 (최대) | 그 장의 드로우콜 평균 (최대) | 나머지 장의 드로우콜 | 적의 단계 자세함 / 중간 / 단순 | 잔해의 단계 자세함 / 중간 / 단순 | 그림 한 장으로 바꾼 적 · 잔해 · 호위전차 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...lines] : [];
+  const early = told(({ kind, off }) => ['one', 'more'].includes(kind) && off[0] === 'solid.first'), first = early.length ? ['', `건물의 깊이에 먼저 적은 트리스(\`solid.first\`)는 한 장 평균 ${cell(over(early, ({ twice, plain }) => twice.frames + plain.frames, each => each.first))}개다.`] : [];
+  return lines.length > 1 ? ['', '적의 거리 단계(LOD). 단계가 바뀌면 0.25초 동안 두 벌을 그린다.', '', '| 항목 | 바뀐 적 · 잔해 | 두 벌로 그린 장 / 모든 장 | 겹쳐 그린 조각 평균 (최대) | 그 장의 드로우콜 평균 (최대) | 나머지 장의 드로우콜 | 적의 단계 자세함 / 중간 / 단순 | 잔해의 단계 자세함 / 중간 / 단순 | 그림 한 장으로 바꾼 적 · 잔해 · 호위전차 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...lines, ...first] : first;
 }
