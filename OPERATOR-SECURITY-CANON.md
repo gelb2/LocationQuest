@@ -15,9 +15,9 @@
 | 참가자 | 본인이 받은 과제, 접수 사진과 보상을 확인한다. 장소를 제보한다. |
 | `quest_editor` | CMS에서 퀘스트 초안을 작성·조회·수정·폐기하고 미리 본다. 원천 자료에서 공개한 장소로 코스 초안을 만든다. |
 | `quest_publisher` | 검수한 미리보기를 게시하고 그 코스의 새 발급을 중지하거나 다시 연다. 초안 수정은 편집 역할이 필요하다. 회원 목록과 회원 상세를 본다. |
-| `place_admin` | 장소 제보를 검수하고 공개 장소를 등록·수정·중지한다. 원천 자료 파일을 올리고 장소 후보를 승인·제외한다. 현장 결과와 현장 오류를 본다. |
+| `place_admin` | 장소 제보를 검수하고 공개 장소를 등록·수정·중지한다. 원천 자료 파일을 올리고 장소 후보를 승인·제외한다. 현장 결과와 현장 오류를 본다. 건물 설정(`/admin/buildings`)을 고치고 발행한다. |
 | `quest_reviewer` | 접수 사진과 필요한 검사 근거를 보고 심사한다. 지난 판정을 찾아 사유와 함께 바꾼다. 회원 목록과 회원 상세를 보고 회원의 사진을 사진 심사 화면에서 연다. |
-| `super_admin` | 운영자 계정을 만들고 운영 권한을 부여·철회하며 그 변경 기록을 조회한다. 변경·접속 기록을 조회한다. 운영 점검 화면을 연다. 회원 이용을 정지하거나 푼다. 회원의 AI 사용 기록(`/admin/ai-usage`)을 본다. 방문 통계(`/admin/visits`)를 보고 게임모드 코스(`/admin/argos-course`)와 서울 관광코스(`/admin/tours`), 행사와 명소(`/admin/sights`)를 고친다. 장소·사진·퀘스트의 실무 권한은 해당 역할로 따로 부여한다. |
+| `super_admin` | 운영자 계정을 만들고 운영 권한을 부여·철회하며 그 변경 기록을 조회한다. 변경·접속 기록을 조회한다. 운영 점검 화면을 연다. 회원 이용을 정지하거나 푼다. 회원의 AI 사용 기록(`/admin/ai-usage`)을 본다. 방문 통계(`/admin/visits`)를 보고 게임모드 코스(`/admin/argos-course`)와 서울 관광코스(`/admin/tours`), 행사와 명소(`/admin/sights`), 아르고스 문구(`/admin/argos-copy`)를 고친다. 장소·사진·퀘스트의 실무 권한은 해당 역할로 따로 부여한다. |
 
 운영자마다 운영자 계정을 하나씩 만든다. 운영자 계정은 참가자(익명) 계정과 따로 있고, 참가자 계정은 운영 역할을 받지 않는다. 참가·심사·보상 이력의 내부 계정 ID는 보존한다.
 
@@ -47,7 +47,7 @@ Candidate는 관리자를 공개 사이트와 분리된 `/admin` 셸과 별도 `
 
 ### 옮겨 온 계정
 
-055가 참가자 계정에서 옮긴 운영자 계정은 닉네임이나 `op-<예전 계정 ID 앞 8자리>`를 아이디로 쓴다. 비밀번호가 옮겨 오지 않은 계정은 로그인할 수 없고 역할만 남는다. 운영 DB의 그런 계정은 [운영 인수인계서](OPERATIONS-HANDOVER.md#지금-상태)에 적는다. [코스 등록 명령](scripts/register-area-course.mjs)은 장소 관리자·퀘스트 게시자 역할을 함께 가진 운영자 계정 ID를 인수로 받는다([코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)). 로그인할 수 없는 옮긴 계정도 두 역할이 있으면 그 인수로 쓴다. 사람이 이 역할로 일하려면 최고관리자가 그 사람의 운영자 계정을 새로 만들어 역할을 준다. 등록 명령이 쓸 다른 계정을 정한 뒤에는 최고관리자가 `계정·권한`에서 옮긴 계정의 역할을 모두 철회한다. 계정과 기록은 지우지 않는다. 로그인이 필요하면 DB 소유자가 비밀번호 명령으로 그 아이디의 비밀번호를 정한다.
+055가 참가자 계정에서 옮긴 운영자 계정은 닉네임이나 `op-<예전 계정 ID 앞 8자리>`를 아이디로 쓴다. 비밀번호가 옮겨 오지 않은 계정은 로그인할 수 없고 역할만 남는다. 운영 DB의 그런 계정은 [인프라 정본](INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon)에 있다. [코스 등록 명령](scripts/register-area-course.mjs)은 장소 관리자·퀘스트 게시자 역할을 함께 가진 운영자 계정 ID를 인수로 받는다([코스 운영 등록](.agents/skills/register-locationquest-course/SKILL.md)). 로그인할 수 없는 옮긴 계정도 두 역할이 있으면 그 인수로 쓴다. 사람이 이 역할로 일하려면 최고관리자가 그 사람의 운영자 계정을 새로 만들어 역할을 준다. 등록 명령이 쓸 다른 계정을 정한 뒤에는 최고관리자가 `계정·권한`에서 옮긴 계정의 역할을 모두 철회한다. 계정과 기록은 지우지 않는다. 로그인이 필요하면 DB 소유자가 비밀번호 명령으로 그 아이디의 비밀번호를 정한다.
 
 ### 055 이전 백업을 복원할 때
 
@@ -119,7 +119,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 | --- | --- |
 | 웹 DB 연결 `DATABASE_URL` | 연결한 역할에 슈퍼유저·역할 관리·DB 생성·RLS 우회 권한, `public` 스키마의 소유 객체, 다른 역할 멤버십, `operator_role_audit` 추가·`operations_settings` 수정·`operator_accounts` 수정·`operator_sessions` 읽기 권한이 없다. [DB 연결과 운영 출시](#db-연결과-운영-출시) |
 | DB 판본 | `schema_migrations`의 최댓값이 빌드할 때 정한 판본 이상이다. |
-| 사진 저장소 | 비공개 Blob 또는 로컬 사진 폴더가 연결돼 있다. |
+| 사진 저장소 | 비공개 사진 저장소(워커는 R2 바인딩 `PHOTOS`)나 로컬 사진 폴더가 연결돼 있다. |
 | 사진 검사 DB 연결 `LOCATIONQUEST_EVIDENCE_DATABASE_URL` | 있고, 주소의 사용자 이름이 웹 연결의 역할과 다르다. |
 | 사진 검사 대기 | 검사를 2시간 넘게 기다린 사진이 없다. `/api/health`의 `photos`와 같은 기준이다. |
 | 게임 주소 `LOCATIONQUEST_WEB_ORIGIN` | `https://`로 시작하고 경로와 끝의 `/`가 없다. |
@@ -318,7 +318,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 ## 브라우저 BFF와 응답
 
-`/admin`은 참가자 사이트와 분리된 관리자 사이트이고 Candidate 관리자의 골격을 따른다(사용자 지시 2026-12-06 "cms 페이지 캔디데이트랑 똑같이 로그인페이지 콘텐츠 관리 페이지 다 따로 만들어놔"). [운영 사이트 뿌리](src/app/admin/layout.tsx)는 `noindex, nofollow, nocache`와 바탕만 둔다. 참가자 사이트의 머리말(지도·순위·내 기록)·연결 안내·화면 오류 보고·홈 화면 추가·바닥글은 [참가자 틀](src/shared/ui/PublicFrame.tsx)이 `/admin`에서 그리지 않는다. [로그인](src/app/admin/login/page.tsx)은 셸 밖의 독립 페이지다. 나머지 운영 화면은 `(dash)` 그룹에 있고, [그룹 레이아웃](src/app/admin/%28dash%29/layout.tsx)이 운영 로그인이 없으면 `/admin/login?next=<화면>`으로 보낸 뒤 [셸](src/app/admin/%28dash%29/AdminShell.tsx)을 그린다. 셸은 768px 이상에서 248px 옆 메뉴(사이트 이름, 메뉴, 접속 계정·역할·로그아웃)와 현재 위치 줄(`운영 > 화면 이름`, `게임 화면 보기`), 그보다 좁으면 메뉴 단추와 화면 이름의 얇은 머리줄과 `<dialog>` 서랍이다. [메뉴](src/app/admin/%28dash%29/SidebarNav.tsx)는 `업무`(대시보드, 사진 심사, 제보 심사, 현장 확인), `콘텐츠`(장소, 원천 자료·판본, 원천 차이, 코스·퀘스트 초안, 프로그램과 참가자, AI 연결), `운영`(회원 관리, AI 사용 기록, 현장 결과, 현장 오류, 보고서, 예약 작업, 변경·접속 기록, 계정·권한, 설정, 운영 점검)으로 묶고, 기능마다 따로 있는 화면 가운데 받은 역할의 항목만 보인다. 장소 화면으로 가는 메뉴는 문서를 새로 연다. 운영 API는 `/api/admin`에 둔다. 메뉴와 페이지는 현재 권한에 맞게 표시하고, 권한이 없는 화면은 404로 답한다. Route Handler, 서버 조회, 변경 트랜잭션에서 각각 필요한 역할과 대상 범위를 확인한다. Route Handler는 요청 본문을 읽기 전에 역할을 확인하므로 다른 역할의 운영자는 입력 검사 결과 대신 403을 받는다. 변경 요청은 정확한 Origin과 Host, 요청 형식·용량을 확인한다. 브라우저가 보내는 역할·관리자 ID나 URL의 리소스 ID는 권한 근거로 사용하지 않는다. UI에는 요청 충돌·검수 실패·성공과 다음 행동을 표시한다. 오류에는 내부 예외·쿼리·비밀을 포함하지 않는다.
+`/admin`은 참가자 사이트와 분리된 관리자 사이트이고 Candidate 관리자의 골격을 따른다(사용자 지시 2026-12-06 "cms 페이지 캔디데이트랑 똑같이 로그인페이지 콘텐츠 관리 페이지 다 따로 만들어놔"). [운영 사이트 뿌리](src/app/admin/layout.tsx)는 `noindex, nofollow, nocache`와 바탕만 둔다. 참가자 사이트의 머리말(지도·순위·내 기록)·연결 안내·화면 오류 보고·홈 화면 추가·바닥글은 [참가자 틀](src/shared/ui/PublicFrame.tsx)이 `/admin`에서 그리지 않는다. [로그인](src/app/admin/login/page.tsx)은 셸 밖의 독립 페이지다. 나머지 운영 화면은 `(dash)` 그룹에 있고, [그룹 레이아웃](src/app/admin/%28dash%29/layout.tsx)이 운영 로그인이 없으면 `/admin/login?next=<화면>`으로 보낸 뒤 [셸](src/app/admin/%28dash%29/AdminShell.tsx)을 그린다. 셸은 768px 이상에서 248px 옆 메뉴(사이트 이름, 메뉴, 접속 계정·역할·로그아웃)와 현재 위치 줄(`운영 > 화면 이름`, `게임 화면 보기`), 그보다 좁으면 메뉴 단추와 화면 이름의 얇은 머리줄과 `<dialog>` 서랍이다. [메뉴](src/app/admin/%28dash%29/SidebarNav.tsx)는 `업무`(대시보드, 사진 심사, 제보 심사, 현장 확인), `콘텐츠`(장소, 건물, 원천 자료·판본, 원천 차이, 코스·퀘스트 초안, 프로그램과 참가자, 서울 관광코스, 행사와 명소, 게임모드 코스, 아르고스 문구, AI 연결), `운영`(방문 통계, 회원 관리, AI 사용 기록, 현장 결과, 현장 오류, 보고서, 예약 작업, 변경·접속 기록, 계정·권한, 설정, 운영 점검)으로 묶고, 기능마다 따로 있는 화면 가운데 받은 역할의 항목만 보인다. 장소 화면으로 가는 메뉴는 문서를 새로 연다. 운영 API는 `/api/admin`에 둔다. 메뉴와 페이지는 현재 권한에 맞게 표시하고, 권한이 없는 화면은 404로 답한다. Route Handler, 서버 조회, 변경 트랜잭션에서 각각 필요한 역할과 대상 범위를 확인한다. Route Handler는 요청 본문을 읽기 전에 역할을 확인하므로 다른 역할의 운영자는 입력 검사 결과 대신 403을 받는다. 변경 요청은 정확한 Origin과 Host, 요청 형식·용량을 확인한다. 브라우저가 보내는 역할·관리자 ID나 URL의 리소스 ID는 권한 근거로 사용하지 않는다. UI에는 요청 충돌·검수 실패·성공과 다음 행동을 표시한다. 오류에는 내부 예외·쿼리·비밀을 포함하지 않는다.
 
 운영 HTML·API·사진 응답에 `private, no-store`를 적용한다. 작업 경로는 외부 프레임에서 열리지 않게 하고, 스크립트 정책을 운영 빌드에서 검증한다. OAuth 토큰과 DB 자격은 서버 안에 둔다. 운영 데이터나 사진을 받은 응답에 공유 캐시 또는 외부 분석 수집기를 연결하지 않는다. 앱 BFF는 명시된 DTO와 경로만 처리한다. 반복 실패·권한 변경 감사는 관리자·시각과 결과로 기록하고 세션값이나 원본 사진을 적지 않는다. [IETF 브라우저 OAuth BFF](https://www.rfc-editor.org/rfc/rfc10017.html#section-6.1) · [Next.js 데이터 보안](https://nextjs.org/docs/app/guides/data-security)
 
@@ -332,9 +332,10 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 | --- | --- |
 | 모든 응답 | `Strict-Transport-Security: max-age=63072000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`. HSTS는 Vercel의 `vercel.app` 주소에서 Vercel도 붙이지만 다른 도메인이나 호스팅으로 옮겨도 남도록 앱이 직접 보낸다. 하위 도메인은 고객 도메인의 다른 서비스에 영향을 주므로 넣지 않는다. |
 | 참가자 화면 | 위치 `self`, 카메라·마이크·결제 금지. 미션(`/quests/…`)과 휴대폰 점검(`/check`)만 카메라 `self`다. 앱 안에서 화면을 옮기면 처음 연 화면의 정책이 남으므로 두 화면으로 가는 이동은 화면을 새로 연다. [참가자 화면의 카메라·위치](#참가자-화면의-카메라위치) |
-| 운영 화면·운영 API | 카메라·마이크·위치 금지, `private, no-store`, Referrer `same-origin`. 장소 화면(`/admin/places`)만 위치를 허용하고 그곳으로 가는 링크는 화면을 새로 연다. |
+| 운영 화면·운영 API | 카메라·마이크·위치 금지, `private, no-store`, Referrer `same-origin`. 장소 화면(`/admin/places`)만 위치와 카메라를 허용하고 그곳으로 가는 링크는 화면을 새로 연다. |
 | API·`/mcp`·`/.well-known` | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'`. JSON 응답은 `private, no-store`다. 로그인 응답 `/api/session/callback`은 주소에 인가 코드가 있어 `Referrer-Policy: no-referrer`다. 참가자 AI의 인가 서버 발견 문서와 `/api/oauth/register·token·revoke`는 다른 사이트의 AI 호스트가 부르므로 `Access-Control-Allow-Origin: *`이고 쿠키를 읽지 않는다. [인가 서버](USER-LLM-CANON.md#인가-서버) |
-| 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 미리 만든 파일이라 nonce 없이 `script-src 'self'`, `worker-src 'self'`(2D 조각·3D 평면도 작업 스레드), `connect-src 'self'`, `img-src 'self' data:`(CSS 무늬·아이콘), `style-src 'self'`(소리 버튼 스타일도 `style.css`에 있다), `manifest-src 'self'`([앱 아이콘](design/UI-CANON.md#앱-아이콘)), `frame-ancestors 'self'`(휴대폰 점검이 프레임으로 연다), 나머지 `none`. 작업 스레드나 `data:`를 빼면 Chromium이 작업 스레드·`data:` 그림을 막았다. 같은 출처에서만 프레임으로 열린다. |
+| 게임 지도 `/game-map/` | 카메라 금지, 위치 `self`. 미리 만든 파일이라 nonce 없이 `script-src 'self'`, `worker-src 'self'`(2D 조각·3D 평면도 작업 스레드), `connect-src 'self'`, `img-src 'self' data:`(CSS 무늬·아이콘), `style-src 'self'`(소리 버튼 스타일도 `style.css`에 있다), `manifest-src 'self'`([앱 아이콘](design/UI-CANON.md#앱-아이콘)), `font-src 'self'`, `media-src blob:`(기기 음악 파일), `frame-src https://www.youtube.com`(음악 플레이어), `frame-ancestors 'self'`(휴대폰 점검이 프레임으로 연다), 나머지 `none`. 작업 스레드나 `data:`를 빼면 Chromium이 작업 스레드·`data:` 그림을 막았다. 같은 출처에서만 프레임으로 열린다. |
+| 게임 모드 `/game-mode/` | [응답 헤더](next.config.mjs)의 `gameModePolicy`를 따른다. |
 | 없는 주소 화면 | 미리 만든 화면이라 방문자 첫 화면과 같은 정책(`script-src 'self' 'unsafe-inline'`, nonce 없음)이다. [응답 정책](src/proxy.ts)이 요청마다 그리는 화면의 경로 목록 밖이면 이 정책을 붙인다. 이 정책을 받은 응답은 경로를 바꿔 보내도(`/index`, `/%72anking`, `/runs`, `/visitor` 등 16개) 없는 주소 화면 그대로여야 하고, 요청마다 그린 화면은 nonce를 받아야 한다. API·지도 아래의 없는 주소는 각자의 정책을 따른다. |
 
 ### 참가자 화면의 카메라·위치
@@ -372,7 +373,7 @@ DB 추적에는 SQL 문장과 처리량을 남길 수 있다. 사진 해시·파
 | 사진 검사기 | 기한이 지난 발급 일괄 처리, 검사 임대, 검사 결과 확정. 참가자·운영자 테이블 조회와 미션 발급·보상·역할 변경 함수 실행 금지. |
 | DB 소유자 | 스키마·실행 권한 변경, 운영자 비밀번호 명령(`set_operator_password`), 코스 등록 도구·백업·복원. Vercel이 관리하는 Neon 통합이 이 자격을 Vercel production 변수 `LQ_NEON_*`에 읽을 수 있는 설정으로 둔다(사용자 결정). 그래서 프로젝트의 환경 변수를 읽는 팀원과 production 함수의 환경에도 있다. 앱 코드는 읽지 않고, [서버 시작 훅](src/instrumentation.ts)이 요청을 받기 전에 프로세스 환경에서 지운다. 운영 명령은 조정자의 맥에서 `vercel env run`으로만 받고 주소를 출력하지 않는다. 브라우저 번들과 저장소에는 넣지 않는다. [보안 조건과 줄이는 방법](INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) |
 
-운영자 세션은 운영 출처(`LOCATIONQUEST_WEB_ORIGIN`)의 Host에서만 읽는다([운영자 확인](src/shared/server/auth.ts)). 쿠키 `__Host-lq-admin`은 그 Host에만 붙어 배포마다 붙는 주소와 미리보기로 가지 않는다. 미리보기에는 별도 DB를 두고, 표준 보호를 켠 뒤 배포 주소에서 운영 화면이 운영 로그인으로 가는지 확인한다. [배포 접근 설정](https://vercel.com/docs/deployment-protection)
+운영자 세션은 운영 출처(`LOCATIONQUEST_WEB_ORIGIN`)의 Host에서만 읽는다([운영자 확인](src/shared/server/auth.ts)). 쿠키 `__Host-lq-admin`은 그 Host에만 붙어 배포마다 붙는 주소와 미리보기로 가지 않는다. 미리보기에는 별도 DB를 둔다.
 
 | 실행 순서 | 공개 전 확인 |
 | --- | --- |
