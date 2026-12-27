@@ -277,7 +277,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
     const near = uniforms(), far = uniforms();
     const ground = groundOf(mats, near, far, waterY, shift, { tiled: true });
-    for (const land of [ground.terrain, ground.terrainSolid]) land.userData.extraTextures.push(...planPictures(textures));
+    for (const [name, land] of Object.entries(ground)) if (name !== 'wetBank') land.userData.extraTextures.push(...planPictures(textures));
     resources.useMaterials(Object.values(ground));
     for (const material of Object.values(ground)) reach.add(new THREE.Mesh(undefined, material));
     return { textures, ground, waterY, shift, near, tile: null };
@@ -684,7 +684,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) {
         yield* planDrawn();
         const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, data.surface.water.length ? slot.ground.terrain : slot.ground.terrainSolid, approach, undefined, inside, tileEdge(data));
-        group.add(...[terrain, slot.groundWetMesh].filter(Boolean));
+        group.add(terrain, ...slot.groundMeshes?.slice(1) ?? []);
         if (fields.length) group.add(fieldMesh(terrain.geometry, fields));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
         if (shapes) shapes.ground = undefined;
@@ -781,9 +781,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function emptySlot(slot) {
     slot.tile = null;
     planPictures(slot.textures).forEach(letGo);
-    for (const mesh of [slot.groundMesh, slot.groundWetMesh]) mesh?.removeFromParent();
-    slot.groundMesh?.geometry.dispose();
-    slot.groundMesh = slot.groundWetMesh = undefined;
+    for (const mesh of slot.groundMeshes ?? []) mesh.removeFromParent();
+    slot.groundMeshes?.[0].geometry.dispose();
+    slot.groundMeshes = undefined;
     releasePlanBuffers(slot.textures);
   }
 
@@ -1509,7 +1509,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** What the tiles hold now, for measuring. */
     count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
-      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
+      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMeshes?.[0].userData.bytes ?? 0 }])) }),
     /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
     timings: again => readSteps(timings, again),
   };

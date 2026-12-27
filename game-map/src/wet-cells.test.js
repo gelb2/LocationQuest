@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { containsAt } from './mapped/polygon-coverage.js';
+import { plainFrom } from './world-real/ground-surface.js';
 import { groundOf } from './world-real/materials.js';
 import { cellSpans, chooseSpans } from './world-real/part-spans.js';
 import { groundIn } from './world-real/shell-geometry.js';
@@ -74,19 +75,24 @@ test('물속에 통째로 든 칸은 물 칸이고, 구멍 속 칸과 물 없는
   assert.deepEqual([dry.hasWet, dry.wet.length, spans.hasWet], [false, dry.count, true]);
 });
 
-test('마른 칸과 물 칸을 따로 고르면 빠지거나 겹치는 삼각형이 없다', () => {
-  const { geometry, spans } = land(), { count } = spans, starts = new Int32Array(count), counts = new Int32Array(count), still = new THREE.Matrix4();
-  const eye = (x, z) => { const camera = new THREE.PerspectiveCamera(44, 1.8, 1, 2000); camera.position.set(x, 40, z); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); return camera; };
-  const sent = (camera, side) => { const out = []; for (let i = chooseSpans(spans, still, camera, 1080, starts, counts, undefined, 0, undefined, 0, side) - 1; i >= 0; i--) for (let k = 0; k < counts[i]; k += 3) out.push(starts[i] + k); assert.equal(out.length * 3, spans.total); return out.sort((a, b) => a - b); };
-  const cameras = [eye(0, 700), eye(-300, 200), eye(450, -450)], before = cameras.map(camera => sent(camera, 0));
-  assert.deepEqual(cameras.map(camera => sent(camera, 2)), before, '물 칸을 적지 않은 땅은 나누지 않는다');
+test('마른 칸과 물 칸, 가까운 칸과 먼 칸을 따로 고르면 빠지거나 겹치는 삼각형이 없다', () => {
+  const { geometry, spans } = land(), { count, boxes } = spans, starts = new Int32Array(count), counts = new Int32Array(count), still = new THREE.Matrix4();
+  const eye = (x, z, y = 40) => { const camera = new THREE.PerspectiveCamera(44, 1.8, 1, 2000); camera.position.set(x, y, z); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); return camera; };
+  const above = () => { const camera = new THREE.OrthographicCamera(-300, 300, 300, -300, 1, 900); camera.position.set(0, 400, .01); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); return camera; };
+  const sent = (camera, part) => { const out = []; for (let i = chooseSpans(spans, still, camera, 1080, starts, counts, undefined, 0, undefined, 0, part) - 1; i >= 0; i--) for (let k = 0; k < counts[i]; k += 3) out.push(starts[i] + k); assert.equal(out.length * 3, spans.total); return out.sort((a, b) => a - b); };
+  const cameras = [eye(0, 700), eye(-300, 200), eye(450, -450), eye(10, 40, 12), above()], before = cameras.map(camera => sent(camera));
+  /** 삼각형이 든 칸의 상자까지의 거리(m). */
+  const away = ({ position: { x, y, z } }, at) => { let i = 0; while (!(at >= spans.start[i] && at < spans.start[i] + spans.sizes[i * (spans.sizes.length / count)])) i++; const b = i * 6; return Math.hypot(Math.max(boxes[b] - x, 0, x - boxes[b + 3]), Math.max(boxes[b + 1] - y, 0, y - boxes[b + 4]), Math.max(boxes[b + 2] - z, 0, z - boxes[b + 5])); };
   markWetCells(spans, [river, brook]);
   for (const [i, camera] of cameras.entries()) {
-    const dry = sent(camera, 1), wet = sent(camera, 2);
-    assert.ok(dry.length && wet.length && before[i].length < geometry.index.count / 3 + 1);
-    assert.deepEqual([...dry, ...wet].sort((a, b) => a - b), before[i]);
-    assert.deepEqual(sent(camera, 0), before[i]);
+    const [[dry, dryFar], [wet, wetFar]] = [false, true].map(wet => [false, true].map(far => sent(camera, { wet, far })));
+    assert.deepEqual([...dry, ...dryFar, ...wet, ...wetFar].sort((a, b) => a - b), before[i]);
+    assert.ok(dry.length + dryFar.length && wet.length + wetFar.length);
+    assert.ok([...dryFar, ...wetFar].every(at => away(camera, at) >= plainFrom * .999) && [...dry, ...wet].every(at => camera.isOrthographicCamera || away(camera, at) < plainFrom * 1.001));
+    if (camera.isOrthographicCamera) assert.equal(dryFar.length + wetFar.length, 0, '위에서 곧게 내려다보는 지도는 모두 가까운 칸이다');
+    assert.deepEqual(sent(camera), before[i]);
   }
+  assert.ok([false, true].every(far => [false, true].some(wet => sent(cameras[3], { wet, far }).length)), '가까이 선 카메라에는 두 거리의 칸이 함께 보인다');
 });
 
 const picture = new THREE.Texture(), value = held => ({ value: held }), plan = () => ({ texture: value(picture), area: value(new THREE.Vector4()), paved: value(picture), plan: value(picture), planTexel: value(1) });
@@ -99,18 +105,24 @@ function compiled(material) {
 const discards = material => compiled(material).fragmentShader.split('\n').filter(line => /\bdiscard;/.test(line)).map(line => line.trim());
 const edge = 'if (any(lessThan(farUv, -spill)) || any(greaterThan(farUv, 1. + spill))) discard;', wetSpot = 'if (layer.r > .68 && terrainHeight > .02) discard;';
 
-test('조각의 마른 땅에는 버리는 명령이 없고, 물 칸은 물 자리만, 물가는 평면도 밖만 버린다', () => {
-  const near = plan(), far = plan(), waterY = value(3), shift = value(new THREE.Vector2(5, 6)), { terrain, terrainSolid, wetBank } = groundOf(shared, near, far, waterY, shift, { tiled: true });
-  assert.deepEqual([terrain, terrainSolid, wetBank].map(discards), [[wetSpot], [], [edge]]);
-  assert.equal(new Set([terrain, terrainSolid, wetBank].map(material => material.customProgramCacheKey())).size, 3);
-  assert.ok(terrain.id < terrainSolid.id && terrainSolid.id < wetBank.id, '깊이가 같은 면은 재질을 만든 차례로 겹친다');
+test('조각의 마른 땅에는 버리는 명령이 없고, 물 칸은 물 자리만, 물가는 평면도 밖만 버린다. 먼 칸도 같다', () => {
+  const near = plan(), far = plan(), waterY = value(3), shift = value(new THREE.Vector2(5, 6)), { terrain, terrainSolid, terrainPlain, terrainSolidPlain, wetBank } = groundOf(shared, near, far, waterY, shift, { tiled: true }), land = [terrain, terrainSolid, terrainPlain, terrainSolidPlain];
+  assert.deepEqual([...land, wetBank].map(discards), [[wetSpot], [], [wetSpot], [], [edge]]);
+  assert.equal(new Set([...land, wetBank].map(material => material.customProgramCacheKey())).size, 5);
+  assert.ok(land.every(({ id }) => id < wetBank.id), '깊이가 같은 면은 재질을 만든 차례로 겹친다');
   // 버리는 줄 말고는 셰이더도 값도 같다. 유니폼은 같은 상자라 한쪽만 고쳐도 함께 바뀐다.
   const [wet, dry] = [terrain, terrainSolid].map(compiled), plain = text => text.replaceAll(wetSpot, '');
   assert.deepEqual([plain(wet.fragmentShader), wet.vertexShader], [dry.fragmentShader, dry.vertexShader]);
   assert.deepEqual(Object.keys(wet.uniforms), Object.keys(dry.uniforms));
   for (const [name, held] of Object.entries(wet.uniforms)) if ([...Object.values(near), ...Object.values(far), waterY, shift, shared.wet].includes(held)) assert.equal(dry.uniforms[name], held, name);
   assert.ok([near.texture, near.area, far.texture, far.area, waterY, shift].every(held => Object.values(dry.uniforms).includes(held)));
-  for (const key of ['map', 'normalMap', 'side', 'roughness', 'metalness', 'vertexColors', 'envMapIntensity', 'transparent', 'depthWrite', 'polygonOffset']) assert.deepEqual(terrainSolid[key], terrain[key], key);
+  // 먼 칸의 재질은 거리의 몫이 1로 굳은 것뿐이다. 가까운 재질도 그 거리에서 몫이 1이라 칸의 경계에서 색이 같다.
+  const far1 = text => text.replace(/(const )?float plain = [^;]+;/, '');
+  for (const [close, distant] of [[terrain, terrainPlain], [terrainSolid, terrainSolidPlain]].map(pair => pair.map(compiled))) {
+    assert.ok(close.fragmentShader.includes(`smoothstep(${((.8 * plainFrom) ** 2).toFixed(1)}, ${(plainFrom ** 2).toFixed(1)}, dot(vViewPosition, vViewPosition))`) && distant.fragmentShader.includes('const float plain = 1.;'));
+    assert.deepEqual([far1(close.fragmentShader), close.vertexShader, Object.keys(close.uniforms)], [far1(distant.fragmentShader), distant.vertexShader, Object.keys(distant.uniforms)]);
+  }
+  for (const each of land) for (const key of ['map', 'normalMap', 'side', 'roughness', 'metalness', 'vertexColors', 'envMapIntensity', 'transparent', 'depthWrite', 'polygonOffset']) assert.deepEqual(each[key], terrain[key], key);
 });
 
 test('단일 구역의 땅은 재질이 둘이고 버리는 명령도 그대로다', () => {
@@ -120,20 +132,20 @@ test('단일 구역의 땅은 재질이 둘이고 버리는 명령도 그대로�
   assert.deepEqual(Object.values(made).map(material => material.customProgramCacheKey()), ['gyeongan-ground-surface', 'gyeongan-bank-surface']);
 });
 
-test('땅의 메시: 칸이 없으면 하나, 마른 조각도 하나, 물 칸이 있으면 같은 도형을 둘이 나눠 그린다', () => {
-  const terrain = new THREE.MeshBasicMaterial(), terrainSolid = new THREE.MeshBasicMaterial();
+test('땅의 메시: 칸이 없으면 하나, 마른 조각은 가까운 칸과 먼 칸의 둘, 물 칸이 있으면 같은 도형을 넷이 나눠 그린다', () => {
+  const ground = Object.fromEntries(['terrain', 'terrainSolid', 'terrainPlain', 'terrainSolidPlain'].map(name => [name, new THREE.MeshBasicMaterial({ name })]));
   const lay = water => {
-    const { geometry, spans } = land(), { array } = geometry.attributes.position, slot = { ground: { terrain, terrainSolid } }, blank = size => new Float32Array(array.length / 3 * size);
+    const { geometry, spans } = land(), { array } = geometry.attributes.position, slot = { ground }, blank = size => new Float32Array(array.length / 3 * size);
     const mesh = groundIn(slot, { position: array, normal: blank(3), uv: blank(2), color: blank(3), index: geometry.index.array }, water && markWetCells(spans, water));
-    assert.equal(mesh, slot.groundMesh);
-    return slot;
+    assert.equal(mesh, slot.groundMeshes[0]);
+    return slot.groundMeshes;
   };
-  const whole = lay(), dry = lay([]), both = lay([river]);
-  assert.deepEqual([whole.groundMesh.material, whole.groundWetMesh, whole.groundMesh.userData.wetSide], [terrain, undefined, undefined], '탐색 지도의 땅은 칸을 나누지 않는다');
-  assert.deepEqual([dry.groundMesh.material, dry.groundWetMesh, dry.groundMesh.userData.wetSide], [terrainSolid, undefined, undefined]);
-  const { groundMesh, groundWetMesh } = both;
-  assert.deepEqual([groundMesh.material, groundMesh.userData.wetSide, groundWetMesh.material, groundWetMesh.userData.wetSide], [terrainSolid, 1, terrain, 2]);
-  assert.equal(groundWetMesh.geometry, groundMesh.geometry, '정점과 색인을 복제하지 않는다');
-  assert.deepEqual([groundMesh.receiveShadow, groundWetMesh.receiveShadow, groundMesh.castShadow, groundWetMesh.castShadow], [true, true, false, false]);
-  assert.equal(groundWetMesh.userData.bytes, undefined, '크기는 한 번만 센다');
+  const told = meshes => meshes.map(({ material, userData: { groundPart: part } }) => [material.name, part?.wet, part?.far]), dry = [['terrainSolid', false, false], ['terrainSolidPlain', false, true]];
+  assert.deepEqual(told(lay()), [['terrain', undefined, undefined]], '탐색 지도의 땅은 칸을 나누지 않는다');
+  assert.deepEqual(told(lay([])), dry);
+  const both = lay([river]);
+  assert.deepEqual(told(both), [...dry, ['terrain', true, false], ['terrainPlain', true, true]]);
+  assert.ok(both.every(({ geometry }) => geometry === both[0].geometry), '정점과 색인을 복제하지 않는다');
+  assert.ok(both.every(({ receiveShadow, castShadow }) => receiveShadow && !castShadow));
+  assert.deepEqual(both.map(({ userData }) => userData.bytes > 0), [true, false, false, false], '크기는 한 번만 센다');
 });

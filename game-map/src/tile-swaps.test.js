@@ -13,5 +13,5 @@ for (const [device, slots] of [['desktop', 16], ['phone', 11]]) test(`${device}:
   assert.equal(first.pictures, before.pictures + 3);
   assert.deepEqual([drawn, errors], [33, []]);
   assert.deepEqual(twice, [], '가까이에서 바꿔도 같은 조각이 전투에 두 번 들어가지 않는다');
-  assert.equal(closed.lost, closed.grounds * 3, '지도를 닫을 때 자리마다 땅의 재질 둘과 물가 재질을 한 번씩 버린다');
+  assert.equal(closed.lost, closed.grounds * 5, '지도를 닫을 때 자리마다 땅의 재질 넷과 물가 재질을 한 번씩 버린다');
 });

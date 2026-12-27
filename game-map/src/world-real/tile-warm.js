@@ -8,12 +8,12 @@ import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehe
 import { unitLayer } from '../shared/unit-layers.js';
 import { warmTurns } from './warm-turns.js';
 
-/** 조각의 땅 재질 둘. 물 칸의 재질은 물이 있는 조각에서만, 마른 칸의 재질은 물에 다 덮이지 않은 조각에서만 쓰여 출발지에 한쪽이 없을 수 있다. 재질은 조각이 돌려 쓰므로 지우지 않는다. */
-export function rehearseGround({ terrain, terrainSolid }) {
+/** 조각의 땅 재질 넷. 물 칸의 재질은 물이 있는 조각에서만, 먼 칸의 재질은 카메라가 물러날 때만 쓰여 첫 화면에 없을 수 있다. 재질은 조각이 돌려 쓰므로 지우지 않는다. */
+export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSolidPlain }) {
   const group = new THREE.Group(), geometry = new THREE.BufferGeometry();
   for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
   geometry.setIndex([0, 1, 2]);
-  group.add(...[terrain, terrainSolid].map(material => Object.assign(new THREE.Mesh(geometry, material), { receiveShadow: true })));
+  group.add(...[terrain, terrainSolid, terrainPlain, terrainSolidPlain].map(material => Object.assign(new THREE.Mesh(geometry, material), { receiveShadow: true })));
   group.visible = false;
   return { group, dispose: () => geometry.dispose() };
 }

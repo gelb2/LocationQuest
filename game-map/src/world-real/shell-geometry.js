@@ -39,7 +39,7 @@ function dropArray() {
   this.array = null;
 }
 // emptySlot에서 지면 메시를 내리므로 다음 조각을 위해 더 큰 배열을 미리 복사할 필요가 없다.
-/** 조각의 땅. 칸이 나뉜 땅(`spans`)은 버리는 명령이 없는 재질로 그리고, 물 칸이 있으면 그 칸만 `slot.groundWetMesh` 가 같은 도형으로 그린다. */
+/** 조각의 땅. 칸이 나뉜 땅(`spans`)은 같은 도형을 가까운 칸과 먼 칸, 물 칸과 마른 칸으로 갈라 저마다의 재질로 그린다(`slot.groundMeshes`). 메시마다 맡은 칸은 `groundPart` 이고, 고른 칸이 없는 메시는 보내지 않는다. */
 export function groundIn(slot, arrays, spans) {
   const geometry = new THREE.BufferGeometry();
   for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
@@ -51,10 +51,15 @@ export function groundIn(slot, arrays, spans) {
   geometry.computeBoundingBox();
   geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
   geometry.userData.pooled = true;
-  const { terrain, terrainSolid } = slot.ground, mesh = slot.groundMesh = new THREE.Mesh(geometry, spans ? terrainSolid : terrain);
+  const { terrain, terrainSolid, terrainPlain, terrainSolidPlain } = slot.ground;
+  const parts = !spans ? [[terrain]] : [[terrainSolid, { wet: false, far: false }], [terrainSolidPlain, { wet: false, far: true }], ...spans.hasWet ? [[terrain, { wet: true, far: false }], [terrainPlain, { wet: true, far: true }]] : []];
+  slot.groundMeshes = parts.map(([material, part]) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = true;
+    if (part) mesh.userData.groundPart = part;
+    return mesh;
+  });
+  const [mesh] = slot.groundMeshes;
   mesh.userData.bytes = Object.values(arrays).reduce((total, array) => total + array.byteLength, 0);
-  mesh.receiveShadow = true;
-  const wet = slot.groundWetMesh = spans?.hasWet ? new THREE.Mesh(geometry, terrain) : undefined;
-  if (wet) { mesh.userData.wetSide = 1; wet.userData.wetSide = 2; wet.receiveShadow = true; }
   return mesh;
 }

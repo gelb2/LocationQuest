@@ -1,14 +1,18 @@
 import * as THREE from 'three';
 import { seasonUniform } from './season.js';
-import { groundTextureSpan } from './ground-surface.js';
+import { groundTextureSpan, plainFrom } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
 import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 
+/** 가까운 땅도 이 몫의 거리부터 화소마다 서서히 옮겨 가 `plainFrom` 에서는 먼 땅의 재질과 색이 같다. 그래서 칸마다 재질이 바뀌어도 금이 서지 않는다. */
+const plainNear = .8;
+
 /** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture.
- * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다. */
-export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() }, bounds = true, waterCut = true }) {
+ * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다.
+ * `plain` 은 모든 화소가 `plainFrom` 보다 먼 칸의 재질이다. 읽을 까닭이 없는 그림을 읽는 줄이 셰이더에서 빠진다. */
+export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() }, bounds = true, waterCut = true, plain = false }) {
   material.userData.extraTextures = [detail, ...Object.values(turf)];
-  const key = (bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface') + (bounds ? '' : '|inside') + (bank || waterCut ? '' : '|dry');
+  const key = (bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface') + (bounds ? '' : '|inside') + (bank || waterCut ? '' : '|dry') + (plain ? '|plain' : '');
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = shader => {
     useRelief(near);
@@ -78,14 +82,20 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         float paved = yard.r;
         ${!bank && waterCut ? 'if (layer.r > .68 && terrainHeight > .02) discard;' : ''}
 
+        // 1이면 먼 땅이다. 위에서 곧게 내려다보는 지도는 늘 가까운 땅이다.
+        ${plain ? 'const float plain = 1.;' : `float plain = isOrthographic ? 0. : smoothstep(${((plainNear * plainFrom) ** 2).toFixed(1)}, ${(plainFrom ** 2).toFixed(1)}, dot(vViewPosition, vViewPosition));`}
         vec4 coverage = texture2D(terrainDetail, meters / 134.);
         vec4 terrainPatch = texture2D(terrainDetail, mat2(.83,-.54,.54,.83) * meters / 35. + coverage.rg * .14);
-        vec4 fineGrain = texture2D(terrainDetail, meters / 9.1 + terrainPatch.rb * .13);
+        // 가까운 땅만 읽는 그림은 기울기를 갈라지기 전에 재고, 먼 땅은 그 그림의 평균을 쓴다.
+        vec2 grainAt = meters / 9.1 + terrainPatch.rb * .13, grainAcross = dFdx(grainAt), grainDown = dFdy(grainAt);
+        vec4 fineGrain = vec4(.486, .264, .499, .520);
+        if (plain < 1.) fineGrain = mix(textureGrad(terrainDetail, grainAt, grainAcross, grainDown), fineGrain, plain);
         float landDistance = isOrthographic ? length(across) * 310. : vViewPosition.z;
-        float perPixel = max(length(across), length(down)), close = 1. - smoothstep(.03, .22, perPixel);
+        float perPixel = max(length(across), length(down)), lines = 1. - smoothstep(.03, .22, perPixel), close = lines * (1. - plain);
         // Streets lie over the plots. Their edges come from the plan, half a texel wide.
         vec3 plan = planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 1.).rgb;
-        vec3 near = planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 4.5948).rgb;
+        vec3 near = plan;
+        if (plain < 1.) near = mix(planned(farPlan, streetPlan, farUv, controlUv, farStep, nearStep, fine, 4.5948).rgb, near, plain);
         float soft = clamp(perPixel / mix(farTexel, planTexel, fine) * .3, .03, .5);
         vec3 way = smoothstep(vec3(.5 - soft), vec3(.5 + soft), plan);
         float closeDetail = 1. - smoothstep(85.,350.,landDistance);
@@ -103,11 +113,11 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
 
         vec2 turfUv = meters / 2.5 + coverage.rb * .13;
         vec4 turfStep = vec4(dFdx(turfUv), dFdy(turfUv));
-        float bladeNear = 1. - smoothstep(.006, .05, perPixel);
+        float bladeNear = (1. - smoothstep(.006, .05, perPixel)) * (1. - plain);
         float mountain = smoothstep(.946, .971, layer.b);
         bool open = way.r < 1.;
         vec3 asphalt = vec3(0.), albedo = vec3(0.);
-        if (way.r > 0. || way.b > 0. || paved > 0. && yard.g > .86) asphalt = asphaltColor(terrainDetail, meters, across, down, yard.b, close);
+        if (way.r > 0. || way.b > 0. || paved > 0. && yard.g > .86) asphalt = asphaltColor(terrainDetail, meters, across, down, yard.b, close, lines);
         float contact = layer.a * (1.-layer.r);
         if (open) {
           vec3 groundPhoto = textureGrad(map, meters / ${groundTextureSpan.toFixed(1)}, across / ${groundTextureSpan.toFixed(1)}, down / ${groundTextureSpan.toFixed(1)}).rgb;
@@ -117,7 +127,12 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
           vec3 dampSilt = mix(vec3(.044,.040,.029),vec3(.161,.122,.064),coverage.r*.49+fineGrain.r*.51);
           albedo = mix(soil,gravel,stones * .67);
           if (green > 0.) {
-            vec3 grassColor = textureGrad(turfColor, turfUv, turfStep.xy, turfStep.zw).rgb;
+            vec3 grassColor = vec3(.1563, .1192, .0487);
+            float clumps = .469;
+            if (plain < 1.) {
+              grassColor = mix(textureGrad(turfColor, turfUv, turfStep.xy, turfStep.zw).rgb, grassColor, plain);
+              clumps = mix(smoothstep(.25, .75, textureGrad(terrainDetail, meters / 5.3, across / 5.3, down / 5.3).r), clumps, plain);
+            }
             float turfPatch = smoothstep(.28,.72,terrainPatch.b*.46+coverage.b*.54);
             // Mown lawns and pitches read a light yellow-green against the darker woods.
             vec3 grassTint = mix(vec3(.150,.285,.075),vec3(.300,.460,.130),turfPatch);
@@ -125,7 +140,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
             // Patches of straw and darker clumps a few metres across; close up, blades with shade between them, in tufts.
             float straw = smoothstep(.56, .86, terrainPatch.g * .50 + coverage.g * .25 + fineGrain.b * .40);
             grass = mix(grass, vec3(.31, .27, .13), straw * .42);
-            grass *= .80 + .34 * smoothstep(.25, .75, textureGrad(terrainDetail, meters / 5.3, across / 5.3, down / 5.3).r);
+            grass *= .80 + .34 * clumps;
             if (bladeNear > 0.) {
               const mat2 lean = mat2(.8,-.6,.6,.8), sway = mat2(.5,.87,-.87,.5);
               float tufts = textureGrad(terrainDetail, meters / 2.3, across / 2.3, down / 2.3).b;
@@ -213,13 +228,17 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `
       #include <roughnessmap_fragment>
       green *= 1. - street;
-      if (green > 0.) roughnessFactor = mix(roughnessFactor, textureGrad(turfRoughness, turfUv, turfStep.xy, turfStep.zw).r, green*.78);
+      float turfRough = .938;
+      if (green > 0. && plain < 1.) turfRough = mix(textureGrad(turfRoughness, turfUv, turfStep.xy, turfStep.zw).r, turfRough, plain);
+      if (green > 0.) roughnessFactor = mix(roughnessFactor, turfRough, green*.78);
       roughnessFactor = mix(roughnessFactor, .90 - .12*fineGrain.r, max(street, paved));
       roughnessFactor = mix(roughnessFactor, .51 + .21 * terrainPatch.r, wet * .78);
       roughnessFactor = mix(roughnessFactor, mix(.50, .20, pooled), damp);
     `);
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `
-      vec3 groundNormal = texture2D(normalMap, (vNormalMapUv - vMapUv) + meters / ${groundTextureSpan.toFixed(1)}).xyz * 2.-1.;
+      vec2 bumpAt = (vNormalMapUv - vMapUv) + meters / ${groundTextureSpan.toFixed(1)}, bumpAcross = dFdx(bumpAt), bumpDown = dFdy(bumpAt);
+      if (plain < 1.) {
+      vec3 groundNormal = textureGrad(normalMap, bumpAt, bumpAcross, bumpDown).xyz * 2.-1.;
       vec3 surfaceNormal = groundNormal;
       if (green > 0.) {
         vec3 greenNormal = textureGrad(turfNormal, turfUv, turfStep.xy, turfStep.zw).xyz * 2.-1.;
@@ -227,8 +246,9 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         if (bladeNear > 0.) greenNormal.xy = greenNormal.xy * (1. + 1.6 * bladeNear) + (textureGrad(turfNormal, meters / .9, across / .9, down / .9).xy * 2. - 1.) * 1.4 * bladeNear;
         surfaceNormal = mix(groundNormal,greenNormal,green);
       }
-      surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled);
+      surfaceNormal.xy *= normalScale * (1.-.27*wet) * (1. - .72*max(street, paved)) * (1. - .95 * pooled) * (1. - plain);
       normal = normalize(tbn * surfaceNormal);
+      }
     `).replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= reliefOpen;\n reflectedLight.directDiffuse *= .64 + .36 * reliefOpen;\n reflectedLight.indirectSpecular *= 1. - damp;\n float flare = max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);\n reflectedLight.directSpecular *= min(1., mix(.30, .95, pooled) / max(flare, .001));');
   };
 }

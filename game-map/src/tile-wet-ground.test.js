@@ -1,5 +1,5 @@
 // 정본: [가려진 면을 칠하지 않는다](../../design/RENDERING-STRATEGY-CANON.md#가려진-면을-칠하지-않는다)
-// 물 칸이 있는 조각의 땅은 메시 둘이 도형 하나를 나눠 쓴다. 조각이 떠나면 둘 다 떼고 도형은 한 번만 지운다.
+// 물 칸이 있는 조각의 땅은 메시 넷이(물 칸이 없으면 둘이) 도형 하나를 나눠 쓴다. 조각이 떠나면 모두 떼고 도형은 한 번만 지운다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { groundIn } from './world-real/shell-geometry.js';
@@ -7,13 +7,13 @@ import { at, openWorld } from '../../verification/tile-world/world.mjs';
 
 const module = new URL('./world-real/tile-world.js', import.meta.url).href;
 
-test('물 칸이 있는 조각이 떠나면 두 메시를 떼고 도형은 한 번 지운다', async () => {
+test('물 칸이 있는 조각이 떠나면 메시를 모두 떼고 도형은 한 번 지운다', async () => {
   const laid = [];
   const map = await openWorld(module, { battle: true, land: {
     shapes: id => ({ shells: [], cars: [], groundSpans: { count: 0, start: [], sizes: [], boxes: [], wet: new Uint8Array(0), hasWet: id !== '6_6' },
       ground: { position: new Float32Array(9), normal: new Float32Array(9), uv: new Float32Array(6), color: new Float32Array(9), index: new Uint16Array(3) } }),
     groundIn(slot, arrays, spans) {
-      const mesh = groundIn(slot, arrays, spans), one = { meshes: [mesh, slot.groundWetMesh].filter(Boolean), wet: spans.hasWet, gone: 0 };
+      const mesh = groundIn(slot, arrays, spans), one = { meshes: slot.groundMeshes, wet: spans.hasWet, gone: 0 };
       mesh.geometry.addEventListener('dispose', () => { one.gone++; one.left = one.meshes.every(each => !each.parent); });
       laid.push(one);
       return mesh;
@@ -24,8 +24,8 @@ test('물 칸이 있는 조각이 떠나면 두 메시를 떼고 도형은 한 �
   const first = [...laid];
   assert.ok(first.some(({ wet }) => wet) && first.some(({ wet }) => !wet));
   for (const { meshes, wet, gone } of first) {
-    assert.deepEqual([meshes.length, gone], [wet ? 2 : 1, 0]);
-    assert.ok(meshes[0].parent && meshes.every(({ parent }) => parent === meshes[0].parent), '두 메시가 같은 묶음에 붙는다');
+    assert.deepEqual([meshes.length, gone], [wet ? 4 : 2, 0]);
+    assert.ok(meshes[0].parent && meshes.every(({ parent }) => parent === meshes[0].parent), '메시가 모두 같은 묶음에 붙는다');
   }
   await drive(12, 200);
   const away = first.filter(({ gone }) => gone);

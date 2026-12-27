@@ -107,7 +107,7 @@ const stands = {
   drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: stands.land?.shapes(id), roadWords: [] }; },
   groundOf: () => {
     made.grounds++;
-    const land = () => Object.assign(material(), { userData: { extraTextures: [] } }), ground = { terrain: land(), terrainSolid: land(), wetBank: material() };
+    const land = () => Object.assign(material(), { userData: { extraTextures: [] } }), ground = { terrain: land(), terrainSolid: land(), terrainPlain: land(), terrainSolidPlain: land(), wetBank: material() };
     for (const each of Object.values(ground)) each.addEventListener('dispose', () => made.lost++);
     return ground;
   },

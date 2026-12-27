@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
+import { plainFrom } from './ground-surface.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
@@ -392,8 +393,8 @@ export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPers
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
- * `wetSide` 가 1 이면 땅의 마른 칸만, 2 면 물 칸만 담는다(wet-cells.js). */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, wetSide = 0) {
+ * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 `plainFrom` 보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, part) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -405,8 +406,13 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const sides = spans.squeezed ? 20 : 24;
   let drawn = 0, total = 0, end = -1;
   for (let i = 0; i < spans.count; i++) {
-    if (spans.asleep?.[i] || wetSide && spans.wet && Boolean(spans.wet[i]) !== (wetSide === 2)) continue;
+    if (spans.asleep?.[i]) continue;
     const b = i * 6;
+    if (part) {
+      if (Boolean(spans.wet?.[i]) !== part.wet) continue;
+      const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
+      if (Boolean(camera.isPerspectiveCamera && dx * dx + dy * dy + dz * dz >= plainFrom * plainFrom) !== part.far) continue;
+    }
     let out = false;
     for (let p = 0; p < sides && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
@@ -477,7 +483,7 @@ export function spanSender(renderer, within, region) {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다.
     if (!spans || drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, narrowest(camera), mesh.userData.wetSide);
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, narrowest(camera), mesh.userData.groundPart);
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };
