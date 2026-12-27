@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { enter, play, retryMusic, wait } from './web-instruments/route.mjs';
 import { monitorLimits, musicStep } from './web-instruments/assess.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder, engine = 'chrome', mode] = process.argv.slice(2);
 
@@ -100,6 +101,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
 async function checkRecovery(browser) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 790 } });
+  await page.addInitScript(skipOpening);
   const results = { engine, version: browser.version() };
   let block = false;
   await page.route('https://www.youtube.com/embed/**', route => route.fulfill({

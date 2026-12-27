@@ -29,6 +29,8 @@ const stubs = {
   'mapped/load-scene.js': pass('holdScene', 'loadMappedScene', 'loadMappedRing', 'loadRegionPlaces', 'withRing'), 'shared/idle.js': pass('mountIdle'), 'explore/courses/index.js': pass('mountCourses'), 'shared/sound-settings.js': pass('openSoundSettings'),
   'world-real/launch-files.js': pass('launchTiles', 'receiveTiles', 'receiveModules'), 'battle/launch-surroundings.js': pass('receiveSurroundings'), 'mapped/map-shelf.js': pass('mapShelf', 'mapPacks'),
   'mapped/building-settings.js': make(`export const publishedSettings = undefined, loadBuildingSettings = async () => ({});`),
+  // 오프닝은 파일 목록과 그리는 쪽만 대역이다. 받기와 막을 고르는 일은 진짜 코드다.
+  'battle/opening/assets.js': make(`export const music = '/game-map/assets/opening.mp3', pictures = [], voices = { 하나: '/game-map/assets/voice.mp3' };`), 'battle/opening/show.js': pass('openingShow'),
   'world-real/picture-size.js': make(`export let touch = false; kit.setTouch = on => { touch = on; };`),
 };
 for (const url of Object.values(stubs)) await import(url);

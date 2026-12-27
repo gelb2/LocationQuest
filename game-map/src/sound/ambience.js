@@ -26,6 +26,9 @@ addEventListener('lq:mode-sound', ({ detail: { next, seconds } }) => {
   else setTimeout(update, seconds * 1000);
 });
 
+// 투입하는 로딩 화면에는 그 화면의 소리만 낸다. 투입하지 못하면 탐색의 소리로 돌아온다.
+addEventListener('lq:opening', ({ detail }) => { outlet?.gain.setTargetAtTime(detail.on || battle ? 0 : 1, context.currentTime, .05); });
+
 function wake(event) {
   if (battle || !soundOn()) return;
   const boot = document.body.hasAttribute('data-boot');

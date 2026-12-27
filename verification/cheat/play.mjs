@@ -11,6 +11,7 @@ import { plan } from './scenarios.mjs';
 import { extraLoops } from './argos-loop.mjs';
 import { judgeMemory, routeMemory } from './route-memory.mjs';
 import { macMonitor } from '../web-instruments/system.mjs';
+import { skipOpening } from '../skip-opening.mjs';
 
 const [address, out, engine, ...selection] = process.argv.slice(2);
 const { origin, hostname, protocol, port } = new URL(address);
@@ -80,6 +81,7 @@ try {
         return route.abort();
       });
       page = await context.newPage();
+      await page.addInitScript(skipOpening);
       if (['argos', 'gwangju', 'return'].includes(row.id))
         await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);

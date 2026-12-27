@@ -6,6 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder, times = '3'] = process.argv.slice(2);
 const turns = Number(times), fixed = turns >= 5;
@@ -85,6 +86,7 @@ try {
   browser = await chromium.launch({ channel: 'chrome', headless: true,
     args: ['--use-angle=metal', '--enable-gpu', '--mute-audio', '--lq-reuse=' + process.pid] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  await page.addInitScript(skipOpening);
   page.on('pageerror', error => issues.push(error.message));
   page.on('console', message => {
     if (message.type() === 'error' || /GL_INVALID|context lost|WebGL: INVALID/i.test(message.text())) issues.push(message.text().slice(0, 240));

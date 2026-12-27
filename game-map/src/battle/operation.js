@@ -79,7 +79,7 @@ export function prepareOperationScreen(assets, city) {
   assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
 }
 
-export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory }) {
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory, launch }) {
   const own = !prepared || prepared.signal?.aborted;
   await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
@@ -92,7 +92,7 @@ export async function openOperation({ index, city, base, center, preview, prepar
     }
     assets.releasePanel?.();
     screen ??= makeOperation(assets, city, center);
-    return await screen.open(preview, armory);
+    return await screen.open(preview, armory, launch);
   } finally {
     try { screen?.dispose(); }
     finally { if (own) assets.roads.close(); }
@@ -103,7 +103,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
   let storage;
   try { storage = localStorage; } catch {}
-  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets), openArmory, result;
+  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets), openArmory, launching, result;
   const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
   const controller = new AbortController(), { signal } = controller;
   const dialog = operationPage(), find = selector => dialog.querySelector(selector);
@@ -151,6 +151,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     result = { fresh: draft.fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
       plan: plan.id, stops: plan.stops.map(encodeStop), names: plan.stops.map(stop => stop.name),
       metres: route.metres, yaw: next ? Math.atan2(next[0] - at[0], next[1] - at[1]) : Math.PI };
+    // 누른 그 자리에서 로딩 화면의 소리를 켠다. 뒤로 미루면 iOS가 소리를 막는다.
+    launching?.();
     dialog.close();
   }
   dialog.addEventListener('pointerdown', countdown.touched, true);
@@ -197,11 +199,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       view.checkPicture();
       performance.mark('작전 화면 첫 그림');
     },
-    open(onPreview, onArmory) {
+    open(onPreview, onArmory, onLaunch) {
       counting = true;
       wanted = false;
       answers.follow(onPreview);
       openArmory = onArmory;
+      launching = onLaunch;
       find('.operation-tabs').hidden = !onArmory;
       // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
       const recent = readNavigationProgress(storage, presets);

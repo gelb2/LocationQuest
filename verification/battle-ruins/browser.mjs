@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { skipOpening } from '../skip-opening.mjs';
 
 export const spots = {
   을지로: ['yongsan', '37.566344,126.990997'],
@@ -71,7 +72,7 @@ export async function ready(page, origin, place, season = 'summer', phone = fals
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     const running = () => page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout });
     const go = page.locator('.argos-operation[open] [data-go]:enabled');
-    await Promise.race([running(), go.waitFor({ timeout }).then(() => go.click()).catch(() => {})]);
+    await Promise.race([running(), go.waitFor({ timeout }).then(() => page.evaluate(skipOpening)).then(() => go.click()).catch(() => {})]);
     await running();
   }
   await page.evaluate(() => {

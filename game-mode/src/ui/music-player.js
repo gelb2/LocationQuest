@@ -67,6 +67,12 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
   // 첫 화면으로 나가면 멈춘다. 그 화면에는 끌 단추가 없다. 페이지를 새로 열 때도 멈춘 채로 남는다.
   addEventListener('lq:home', () => { if (player.busy || player.left) player.stop(); });
+  // 투입하는 로딩 화면에는 그 화면의 음악이 있다. 듣던 곡은 멈췄다가 전투가 열리면 이어서 튼다.
+  let paused = false;
+  addEventListener('lq:opening', ({ detail }) => {
+    if (detail.on) { paused = player.busy; if (paused) player.stop(); }
+    else if (paused) { paused = false; player.start(); }
+  });
 
   player.mixed(); shelf.mark(); timeline.show(timeline.position); face.say('idle'); order.draw();
   if (space) space.append(dock);

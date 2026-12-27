@@ -64,8 +64,6 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     hideMap: warmth.hide,
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
-    /** 이 작전의 출발지를 다 지어 두어 막 없이 투입할 수 있는지. */
-    startReady: operation => Boolean(operation) && starts.ready(operation),
     clearOperationPreview: starts.clear,
   };
 }
@@ -94,6 +92,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
         get now() { return session.now; },
         get over() { return armory.over; },
         get starting() { return warmth.starting; },
+        get calm() { return warmth.calm; },
         /** 탐색으로 나가기를 기다리는 중과, 결산 판 뒤에서 미리 준비하는 중. */
         get leaving() { return back.leaving; },
         get readying() { return back.readying; },

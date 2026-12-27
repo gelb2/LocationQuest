@@ -5,7 +5,7 @@ import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 전투를 만들고 첫 그림까지 보이지 않는 곳에서 준비한다. `step` 은 일이 끝날 때마다 `news` 로 알리는 차례표다. */
 export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, step, news, reduced, session, flight, warm, veil }) {
-  let loading, starting = Boolean(tiles.battle), priming = false, panel = false;
+  let loading, starting = Boolean(tiles.battle), priming = false, panel = false, calm = false;
   const untilReady = waitWithShelf(tiles.shelf), uploads = waiting => waitForUploads(renderer.getContext(), signal, undefined, waiting);
   /** 준비한 전투의 조명을 켠 채로 부르고, 부른 뒤 바로 끈다. */
   function lit(work) {
@@ -28,11 +28,11 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     } finally { priming = false; }
   }
   /** 지금 지도를 덮은 것. 조각을 짓는 쪽이 한 몫마다 물어 짓는 빠르기를 정한다(world-real/tile-staging.js). */
-  const covered = () => starting ? 'veil' : panel ? 'panel' : undefined;
+  const covered = () => starting ? 'veil' : calm || panel ? 'panel' : undefined;
   async function build(start, cover) {
     // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
     const veiled = Boolean(cover), before = starting;
-    if (veiled) starting = true;
+    if (veiled && !cover.calm) starting = true;
     try {
       const made = await session.make(start);
       performance.mark('전투 물체 준비');
@@ -74,25 +74,24 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     get starting() { return starting; },
     set starting(on) { starting = on; },
     get priming() { return priming; },
+    /** 움직이는 로딩 화면 뒤에서 준비한다. 화면이 끊기지 않게 짓는 사이에 쉰다. */
+    get calm() { return calm; },
     /** 투입을 준비하는 `work` 를 한다. 로딩 막이 덮었거나 멈춘 그림이 남은 지도는 그리지 않고 그 시간을 준비에 쓴다.
-     * 준비가 끝나도 그리지 않는다. 전투로 바뀌거나 투입을 그만둘 때 `hide(false)` 로 다시 그린다. 먼저 그리면 한 번도 그리지 않은 탐색을 그리느라 멈춘다. 비행하는 첫 화면은 막을 스스로 다룬다. */
-    async behind(work) {
-      if (flight.now) return work();
+     * 준비가 끝나도 그리지 않는다. 전투로 바뀌거나 투입을 그만둘 때 `hide(false)` 로 다시 그린다. 먼저 그리면 한 번도 그리지 않은 탐색을 그리느라 멈춘다. `easy` 는 움직이는 로딩 화면이 덮은 것이다. */
+    async behind(work, easy = false) {
       const before = starting;
-      starting = true;
+      calm = easy;
+      starting = !easy;
       veil(true, 'sortie');
       try { return await work(); }
       catch (error) { veil(false, 'sortie'); throw error; }
-      finally { starting = before; }
+      finally { starting = before; calm = false; }
     },
     /** 전투를 만드는 중이다. */
     get loading() { return Boolean(loading) && !session.prepared; },
     settled: async () => { await loading?.catch(() => {}); },
-    async behindCover(start, cover, ear) {
-      if (cover) veil(true);
-      try { await load(start, cover, ear); }
-      finally { veil(false); }
-    },
+    /** 비행이 끝난 지도를 준비한 전투의 자리에 세운다. */
+    stand() { world.update(0, session.prepared.camera, reduced, session.prepared.target, false, session.prepared.view); },
     /** 전투로 바로 연 지도의 첫 그림을 로딩에서 끝낸다. */
     async open(first) {
       await checkedPreparation(renderer, () => untilReady(async progress => {
