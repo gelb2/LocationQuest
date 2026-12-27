@@ -1,10 +1,11 @@
 // 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
 import { field } from '../../../../game-mode/src/field/hook.js';
+import { aside } from '../../shared/draw-counts.js';
 
 const samples = 32768, gaps = new Float64Array(samples), calls = new Uint32Array(samples), triangles = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples), busies = new Float64Array(samples);
 
-/** 프레임 간격과 그리기·호위전차 계산에 든 시간, 드로우콜, 메모리를 잰다. `dimmed()` 는 효과를 화면에서 뺐는지다. */
-export function openMeter({ renderer, battle, lifetime, dimmed }) {
+/** 프레임 간격과 그리기·호위전차 계산에 든 시간, 드로우콜, 메모리를 잰다. `dimmed()` 는 효과를 화면에서 뺐는지, `metered()` 는 게임의 FPS 표시가 켜져 있는지다. */
+export function openMeter({ renderer, battle, lifetime, dimmed, metered = () => false }) {
   let ticket, size = 0, previous;
   // 그리기 차례가 시작한 때부터 그 장의 스크립트가 모두 끝난 때까지. 화면 주기에 묶인 기기에서도 구간의 무게가 갈린다.
   const after = new MessageChannel();
@@ -34,10 +35,12 @@ export function openMeter({ renderer, battle, lifetime, dimmed }) {
   function sample(now) {
     // 숨은 동안의 장은 게임이 그리지 않으므로 세지 않는다.
     if (document.hidden) previous = undefined;
-    else if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; busies[size] = busy; triangles[size] = info.render.triangles; calls[size++] = info.render.calls; }
+    else if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; busies[size] = busy; triangles[size] = info.render.triangles + aside.triangles; calls[size++] = info.render.calls + aside.calls; }
     if (!document.hidden) previous = now;
     drawn = squadSpent = busy = 0;
+    // 게임의 FPS 표시도 한 장마다 같은 수를 지우고 센다(frame-meter.js). 표시는 전투의 한 걸음 안에서 지우고 읽으므로 걸음의 앞뒤 어디서 지워도 서로의 수가 남는다. 건카메라의 몫은 `aside` 에 있다.
     info.reset();
+    aside.calls = aside.triangles = 0;
     after.port2.postMessage(0);
     ticket = requestAnimationFrame(sample);
   }
@@ -50,7 +53,8 @@ export function openMeter({ renderer, battle, lifetime, dimmed }) {
   function stopFrames() {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = undefined;
-    info.autoReset = true;
+    // 표시가 켜져 있으면 그쪽이 한 장을 모으고 있다.
+    info.autoReset = !metered();
     return { gaps, size, calls, triangles, works, draws, squads, busies };
   }
   lifetime.defer(stopFrames);
@@ -69,6 +73,8 @@ export function openMeter({ renderer, battle, lifetime, dimmed }) {
     get taken() { return { gaps, size, calls, triangles, works, draws, squads, busies }; },
     /** 마지막 장에 건카메라가 적을 비췄는지. */
     get gunCamera() { return filmed; },
+    /** 지금 재고 있는지. */
+    get running() { return ticket !== undefined; },
     /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
     get frames() { return size; },
   };

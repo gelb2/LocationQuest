@@ -6,8 +6,8 @@ import { cutLap, events, lapFaults, lapSeconds, viewAt } from './route.js';
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:trip');
 const five = SECONDARY_IDS.slice(0, SLOT_IDS.length), broken = 2, settle = 1.2;
 
-/** `foes` 는 채울 적의 수, `note(글)` 은 화면의 한 줄이다. */
-export function openTrip(gate, { foes, note }) {
+/** `foes` 는 채울 적의 수다. */
+export function openTrip(gate, { foes }) {
   const home = gate.home(), goal = gate.goalFrom(home.at), aim = gate.block();
   let fed = 0, falling;
   /** 정한 수까지 채운다. 종류의 차례는 바퀴마다 처음부터다. */
@@ -30,7 +30,7 @@ export function openTrip(gate, { foes, note }) {
   }
   return {
     goal: goal.name, broken,
-    /** 한 바퀴. `label` 은 화면에 보일 바퀴의 번호와 끈 것이다. 잰 장은 떠난 뒤 1.2초부터 센다. */
+    /** 한 바퀴. `label(시점, 거리)` 는 FPS 표시 위의 줄을 고친다. 잰 장은 떠난 뒤 1.2초부터 센다. */
     async lap(label, { hud = false } = {}) {
       const done = { metres: 0, near: Infinity, far: 0, turned: 0, main: 0, guns: {}, skills: [], fell: 0, collapses: 0, targets: 0, menus: [], meter: true };
       gate.shutDoors();
@@ -50,7 +50,7 @@ export function openTrip(gate, { foes, note }) {
         marks.push([t, gate.frames]);
         gate.look(view.dist, view.pitch, yaw + view.turn);
         // 화면의 줄은 구간이 바뀔 때만 고친다.
-        if (view.name !== shown) { shown = view.name; note(`${label} · ${shown}`); }
+        if (view.name !== shown) { shown = view.name; label(shown, view.dist); }
         const [x, z] = gate.spot, step = Math.hypot(x - last[0], z - last[1]), eye = gate.shown;
         last = [x, z];
         if (step < 20) done.metres += step;
@@ -58,7 +58,7 @@ export function openTrip(gate, { foes, note }) {
         if (turned !== undefined) done.turned += Math.abs(eye.yaw - turned);
         turned = eye.yaw;
         while (i < events.length && events[i][0] <= t) act(events[i++][1], done);
-        if (now > next) { next = now + 250; feed(); falling?.again(); herd.n++; herd.foes += gate.alive(); herd.wrecks += gate.wrecks(); done.meter &&= gate.meterShown.on; }
+        if (now > next) { next = now + 250; feed(); falling?.again(); herd.n++; herd.foes += gate.alive(); herd.wrecks += gate.wrecks(); done.meter &&= gate.fps.told()['FPS 표시'] === '켬'; }
         return t >= lapSeconds;
       }, lapSeconds * 3 + 10);
       const taken = gate.stopFrames(), cut = cutLap(taken, marks);
@@ -66,6 +66,6 @@ export function openTrip(gate, { foes, note }) {
       const each = n => Math.round(n / Math.max(1, herd.n) * 10) / 10;
       return { taken, cut, done, faults: lapFaults(done, { hud, broken }), foes: each(herd.foes), wrecks: each(herd.wrecks) };
     },
-    close() { gate.shutDoors(); gate.watchGun(); gate.restore(); gate.freeGoal(); note(''); },
+    close() { gate.shutDoors(); gate.watchGun(); gate.restore(); gate.freeGoal(); },
   };
 }

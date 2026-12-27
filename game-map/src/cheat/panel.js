@@ -60,7 +60,7 @@ export function mountPanel({ gate, run, stop, turn, measure }) {
     ...parts.sections,
   );
   const key = button('치트', () => open(body.hidden), { className: 'cheat-open' });
-  const noted = make('output', { className: 'cheat-note' }), hud = make('div', { id: 'cheat-panel' }, key, body, noted);
+  const hud = make('div', { id: 'cheat-panel' }, key, body);
   // 판을 다루는 손가락과 키는 전투에 닿지 않는다.
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel', 'dblclick', 'contextmenu', 'keydown', 'keyup']) hud.addEventListener(type, event => event.stopPropagation(), { passive: true });
   hud.addEventListener('click', event => { event.stopPropagation(); if (event.detail) document.activeElement?.blur?.(); });
@@ -99,8 +99,6 @@ export function mountPanel({ gate, run, stop, turn, measure }) {
         : `${Math.min(report.rows.length + 1, expected.length)}/${expected.length} · ${report.running?.name ?? '준비'} 검사 중`);
     },
     showParts: parts.show,
-    /** 화면 아래의 한 줄. 재는 동안 지금 끈 것과 바퀴를 보인다. */
-    note(text) { noted.textContent = text; },
     /** 치트 단추와 판을 치우거나 되돌린다. */
     away(on) { hud.hidden = on; },
     idle() { parts.idle(); delete runKey.dataset.running; runKey.textContent = '모두 돌리기'; refresh(); },

@@ -1,5 +1,6 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
 // 항목을 하나씩, 둘씩, 셋씩 끄며 재고 회귀로 몫을 푼다. 재기만 하고 게임의 값은 바꾸지 않는다.
+import { unread } from '../gate/fps.js';
 import { analyse, capped, periodOf, solve, summed, wideOnes } from './fit.js';
 import { overlaps, switchOf, thirteen } from './kinds.js';
 import { laps, more } from './plan.js';
@@ -26,11 +27,11 @@ export function partFaults({ items, view, dist, pitch, each, pour }, pours) {
 }
 
 /** `told(report)` 는 10초마다 구간 사이에서 부른다. 재는 동안에는 글을 만들지 않는다. `device()` 는 앱이 넣어 준 열과 전원의 상태다. */
-export async function measureParts(gate, wanted, { told = () => {}, note = () => {}, device = () => undefined, pours, build = {} }) {
+export async function measureParts(gate, wanted, { told = () => {}, device = () => undefined, pours, build = {} }) {
   const options = { ...partDefaults, ...wanted }, faults = partFaults(options, pours), { canvas } = gate, began = performance.now(), clock = () => tenth((performance.now() - began) / 1000);
   const { dist, pitch, still = Boolean(options.still) } = { ...partViews[options.view], ...options.dist && { dist: options.dist, pitch: options.pitch ?? partViews[options.view]?.pitch } }, address = new URLSearchParams(location.search);
   const report = {
-    format: 'lq-frame-parts/1', complete: false, commit: build.commit ?? null, build: build.name ?? null, at: new Date().toISOString(),
+    ...unread, format: 'lq-frame-parts/1', complete: false, commit: build.commit ?? null, build: build.name ?? null, at: new Date().toISOString(),
     device: { name: build.device ?? null, agent: navigator.userAgent, window: [innerWidth, innerHeight], ratio: devicePixelRatio, cores: navigator.hardwareConcurrency, page: location.pathname + location.search },
     scene: { view: options.view, dist, pitch, still, ...options.view === moving && { legs, foes: 20 }, fell: 0, level: options.level, escort: options.escort, foes: options.foes, pour: options.pour, place: address.get('at'), clock: address.get('clock') },
     seed: { page: address.get('seed'), plan: options.seed }, picture: [canvas.width, canvas.height], options: { each: options.each, settle: options.settle, extra: options.extra },
@@ -42,6 +43,8 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
   let period = 1000 / 60, last = 0, halted = false, trip, went = 0, asked = 0;
   const items = options.items.map(switchOf).map(({ id, no, name }) => ({ id, no, name, hidden: 0 }));
 
+  /** FPS 표시 위의 한 줄. 구간이 바뀔 때만 고친다. */
+  const mark = (lap, off = [], view = options.view, away = dist) => gate.fps.label({ lap, view, dist: away, off: off.map(id => switchOf(id)).map(({ no, name }) => no + ' ' + name.replace(/ \([^)]*\)$/, '')) });
   /** 벽시계로 `length` 초를 보낸다. 시점을 붙들고, 정한 수보다 적은 적을 채운다. */
   function spend(length, done = () => false) {
     // 멈춘 전투에는 걸음이 오지 않으므로 벽시계로만 기다린다. 시점은 멈추기 전에 자리를 잡았다.
@@ -63,22 +66,14 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
     report.heat.first ??= now.heat; report.heat.last = now.heat; report.device.lowPower = now.lowPower; report.device.maxFps = now.maxFps;
     return now.heat;
   }
-  /** 화면의 FPS 표시와 우리가 센 값. 표시가 꺼져 있으면 재지 않는다. */
-  async function meterNow() {
-    gate.startFrames();
-    await spend(2);
-    const { gaps, size } = gate.stopFrames(), { on, text } = gate.meterShown;
-    if (!on) throw new Error('FPS 표시가 꺼져 있습니다');
-    return { on, text, ours: tenth(1000 * size / gaps.subarray(0, size).reduce((sum, n) => sum + n, 0)) };
-  }
   /** 끌 것을 정하고 한 바퀴를 달린다. 빠진 것이 있거나 셰이더를 새로 엮은 바퀴는 버리고 두 번까지 다시 달린다. */
   async function ride(plan) {
-    const names = plan.off.map(id => switchOf(id).name), hud = plan.off.some(id => switchOf(id).acts?.includes('hud'));
+    const hud = plan.off.some(id => switchOf(id).acts?.includes('hud'));
     for (let tries = 0; ; tries++) {
-      switches.set(plan.off);
+      switches.set(plan.off); went++;
       const programs = gate.programs().length, heat = heatNow(), at = clock();
       switches.counts();
-      const { taken, cut, done, faults, foes, wrecks } = await trip.lap(`바퀴 ${++went}/${asked} · ${names.length ? '끔: ' + names.join(' + ') : '모두 켬'}`, { hud }), counts = switches.counts(), made = gate.programs().length - programs;
+      const { taken, cut, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
       if (made > 0) faults.push('셰이더 ' + made + '개를 새로 엮음');
       if (faults.length) { (report.thrown ??= []).push({ at, off: plan.off, faults, done }); if (tries < 2) { asked++; continue; } }
       const { size } = taken, gapList = Array.from(taken.gaps.subarray(0, size), tenth), busyList = Array.from(taken.busies.subarray(0, size), tenth);
@@ -89,6 +84,7 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
   let lingering = false;
   async function measure(plan) {
     if (trip) return ride(plan);
+    mark(plan.lap, plan.off);
     // 이미 뜬 것이 사라지기를 기다리는 항목은, 끈 뒤에도 다시 켠 뒤에도 4초를 더 버린다.
     const slow = plan.off.some(id => switchOf(id).slow), wait = slow || lingering ? 4 : 0;
     lingering = slow;
@@ -123,7 +119,7 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
       item.hidden = cent(own.reduce((all, span) => all + missedOf(item.id, span.counts), 0) / own.length);
       if (item.hidden) delete item.state; else item.state = '끄지 못함';
     }
-    Object.assign(report, { period: tenth(period), ...analyse(report.spans, items, trip ? beside : []) });
+    Object.assign(report, { period: tenth(period), ...analyse(report.spans, items, trip ? beside : []) }, gate.fps.told());
     if (!trip) return;
     // 시점 구간마다 따로 푼다. 바퀴마다 같은 초의 값이라 시점과 사건의 차이가 들어 있지 않다.
     const ids = items.filter(item => !item.state).map(({ id }) => id), near = part => part && { ms: cent(part.value), low: cent(part.low), high: cent(part.high) };
@@ -144,6 +140,7 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
     report.plain = switches.counts();
     for (const item of items) {
       if (switches.missing(item.id)) { item.state = '이 판에는 없음'; continue; }
+      mark('준비', [item.id]);
       switches.set([item.id]);
       await spend(.3); switches.counts();
       // 가끔 나오는 이펙트는 나올 때까지 3초를 더 본다.
@@ -155,6 +152,8 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
     await spend(1);
   }
   try {
+    await gate.fps.ready();
+    mark('준비');
     switches.set([]);
     gate.unlock();
     gate.hold(true); gate.mainAuto(true);
@@ -166,7 +165,6 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
     if (options.fell) { const falling = gate.fell(options.fell); await spend(45, falling.again); report.scene.fell = falling.down; await spend(6); }
     report.scene.pour = gate.pour(options.pour);
     await spend(3);
-    report.meter = { start: await meterNow() };
     if (still) { gate.halt(true); halted = true; await spend(2); }
     report.now = '미리 켜고 끄기'; tell(true);
     await rehearse();
@@ -174,10 +172,10 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
     if (!ids.length) throw new Error('끌 수 있는 항목이 없습니다');
     if (roams) {
       gate.cheats({ arsenal: true }); gate.hold(false);
-      trip = openTrip(gate, { foes: crowd, note });
+      trip = openTrip(gate, { foes: crowd });
       // 잔해가 극단시험만큼 쌓일 때까지 세 바퀴를 재지 않고 달린다.
       report.warm = [];
-      for (let i = 0; i < 3; i++) { const { done, faults, foes, wrecks } = await trip.lap(`준비 ${i + 1}/3`); report.warm.push({ done, faults, foes, wrecks }); tell(true); }
+      for (let i = 0; i < 3; i++) { const { done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`준비 ${i + 1}/3`, [], name, away)); report.warm.push({ done, faults, foes, wrecks }); tell(true); }
     }
     // 바퀴는 길어서 모두 켠 바퀴를 넷마다 끼우고, 항목이 많으면 섞는 묶음을 줄인다.
     const many = ids.length > 6, both = laps(ids, options.seed, { whole: options.whole, adding: options.adding, ...roams && { every: 4, ...many && { pairs: Math.ceil(ids.length / 2), triples: Math.ceil(ids.length / 3) } } });
@@ -196,10 +194,11 @@ export async function measureParts(gate, wanted, { told = () => {}, note = () =>
   } catch (error) { report.stopped = String(error?.stack ?? error).slice(0, 600); } finally {
     gate.stopFrames();
     if (halted) gate.halt(false);
-    if (trip) { gate.switches.open().set([]); try { trip.close(); if (!report.stopped) { gate.look(dist, pitch); report.meter.end = await meterNow(); } } catch (error) { report.stopped ??= String(error); } }
+    if (trip) { gate.switches.open().set([]); try { trip.close(); } catch (error) { report.stopped ??= String(error); } }
     gate.switches.close(); gate.pour();
     gate.look(before.view.dist, before.view.pitch); gate.cheats(before.cheats); gate.hold(before.held);
     if (report.spans.length) solveNow();
+    Object.assign(report, gate.fps.done());
     delete report.now;
     report.errors = gate.errors.slice(failures);
     report.complete = true;

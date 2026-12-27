@@ -2,6 +2,7 @@
 // 극단시험. 호위전차, 스킬 넷, 부포 다섯 자리, 주포와 미사일, 6단계 웨이브, 주행, 파괴, 시점 변환, 메뉴와 단추를 한 전투에서 처음부터 끝까지 함께 돌리고, 가장 느린 구간을 방어선과 견준다.
 import { lastLevel, SECONDARY_IDS, SLOT_IDS } from './gate.js';
 import { nearer } from './gate/eye.js';
+import { unread } from './gate/fps.js';
 import { battleStats, endsOf, filledRows, judgeSections, openOverlap, openSpans, sliceStats, weighed } from './stress-judge.js';
 import { menuSections, openMenus } from './stress-menus.js';
 import { floorOf } from '../../../verification/test-gate/rules.mjs';
@@ -170,7 +171,7 @@ async function hideOnce(gate, seconds) {
 export async function stress(gate, { seconds = 60, view = '극단', parts = [], each = 25, partView = '탑뷰', hide = true, feed = true, told = () => {} } = {}) {
   const { canvas } = gate, began = Date.now(), requests = [], stock = new Set();
   const report = {
-    name: '극단시험', slowest: null, floor, complete: false, at: new Date().toISOString(), view, feed, asked: seconds, windows: [], parts: [],
+    ...unread, name: '극단시험', slowest: null, floor, complete: false, at: new Date().toISOString(), view, feed, asked: seconds, windows: [], parts: [],
     device: { agent: navigator.userAgent, window: [innerWidth, innerHeight], screen: [screen.width, screen.height], ratio: devicePixelRatio, canvas: [canvas.width, canvas.height], cores: navigator.hardwareConcurrency, page: location.pathname + location.search },
   };
   const deployed = gate.stats.escort.sent, before = { cheats: { ...gate.on }, held: gate.held }, failures = gate.errors.length, stopped = gate.stats.errors.length;
@@ -182,6 +183,8 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   // 단추를 누르는 동안에는 시점을 옮기지 않는다. 메뉴 밖을 짚으면 메뉴가 닫힌다.
   let moving = false, clock = 0, stamp;
   const menus = openMenus({ gate, acts, sections, run });
+  /** FPS 표시 위의 한 줄. 구간이 바뀔 때만 고친다. */
+  const mark = ({ name, dist }, lap, less) => gate.fps.label({ lap, view: name, dist, name: less });
   /** 게임의 걸음마다 돌린다. 시간은 벽시계로 재서 느린 기기에서도 같은 길이다. */
   function run(length, done = () => false) {
     const end = performance.now() + length * 1000;
@@ -198,10 +201,11 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   const taken = (from, to = gate.frames) => sliceStats(gate.taken, from, to), fought = (from, to = gate.frames) => battleStats(gate.taken, sections.spans, from, to);
   function rowsNow() {
     acts.counts.escortDeploy = gate.stats.escort.sent - deployed;
-    Object.assign(report, judgeSections(gate.taken, sections.spans, floor, asked), filledRows(acts.counts, undefined, acts), { overlap: acts.overlap.result, ...acts.found });
+    Object.assign(report, judgeSections(gate.taken, sections.spans, floor, asked), filledRows(acts.counts, undefined, acts), gate.fps.told(), { overlap: acts.overlap.result, ...acts.found });
   }
   try {
     gate.unlock();
+    await gate.fps.ready();
     gate.cheats({ arsenal: true, scrap: true, gauge: true, harmless: false });
     gate.hold(false); gate.drive();
     gate.mainAuto(true);
@@ -231,9 +235,10 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
     gate.stopFrames();
     gate.eye.letGo(); gate.hide(); gate.shadows(true); gate.words(true); gate.sound(true);
     report.requests = requests;
+    Object.assign(report, gate.fps.done());
     report.errors = [...gate.errors.slice(failures), ...gate.stats.errors.slice(stopped)];
     report.tookS = +((Date.now() - began) / 1000).toFixed(1);
-    report.passed = Boolean(report.sections?.length) && report.sections.every(each => each.verdict === '통과') && !report.stopped && !report.errors.length && !report.missing?.length && !requests.length && !report.made?.programs.length && !report.vanished?.length;
+    report.passed = Boolean(report.sections?.length) && report.sections.every(each => each.verdict === '통과') && !report.stopped && !report.problem && !report.errors.length && !report.missing?.length && !requests.length && !report.made?.programs.length && !report.vanished?.length;
     report.complete = true;
     gate.watchGun(); gate.cheats(before.cheats); gate.restore(); gate.hold(before.held);
     told(report);
@@ -243,7 +248,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   /** 시점을 차례로 돌고, 바퀴마다 첫 시점에서 단추를 모두 누른다. 구간마다 여러 바퀴의 장이 모일 때까지 돌린다. */
   async function laps(start) {
     const list = views[view] ?? wild, began = performance.now(), past = () => (performance.now() - began) / 1000;
-    let from = start, opened = 0;
+    let from = start, opened = 0, turns = 0;
     /** 10초가 지났으면 그동안의 값을 남긴다. 셈하고 넘기는 데 든 장은 세지 않는다. */
     function cut(now) {
       if (!now && past() - opened < 10) return;
@@ -262,6 +267,8 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
         if (report.hide.hidden && report.hide.back) acts.counts.hide = 1;
         from = gate.frames; opened = past();
       }
+      const lap = Math.floor(turns++ / list.length) + 1;
+      mark(list[i], lap);
       sections.begin(list[i].name, '시점');
       look.stay(list[i], list.length > 1);
       moving = true;
@@ -269,7 +276,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
       moving = false;
       sections.end(list[i].name); sections.end(gunSection);
       cut();
-      if (!i) { await menus(); cut(); }
+      if (!i) { mark({ ...list[i], name: '단추 누르기' }, lap); await menus(); cut(); }
     }
     report.lasted = +past().toFixed(1);
     cut(true);
@@ -279,8 +286,9 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   async function divide() {
     const order = parts.flatMap((id, i) => i % 2 ? [id] : ['base', id]);
     if (order.at(-1) !== 'base') order.push('base');
-    for (const id of order) {
+    for (const [i, id] of order.entries()) {
       const part = extra[id];
+      mark((views[partView] ?? wild)[0], `${i + 1}/${order.length}번째`, part?.name);
       part?.off(acts);
       await run(2);
       part?.again?.();

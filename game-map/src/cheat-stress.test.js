@@ -68,10 +68,10 @@ test('전투의 값은 멈춘 장을 빼고 세고, 멈추고 잇는 순간은 �
   assert.equal(battleStats(all, spans.spans, 52, 80).fps, null);
   assert.deepEqual(judgeSections(all, spans.spans, 40).edges.map(({ name, max }) => [name, max]), [['여는 순간', 60], ['여는 순간 뒤', 8], ['닫는 순간', 30]]);
 });
-test('표의 첫 줄은 가장 느린 구간이다', () => {
+test('FPS 표시 바로 다음 줄은 가장 느린 구간이다', () => {
   const lap = [['탑뷰', 24, 40], ['한 바퀴', 30, 40]], { data: all, spans } = measured([...lap, ...lap, ...lap]);
   const sheet = stressSheet({ ...judgeSections(all, spans.spans, 40), floor: 40, passed: false, ...filledRows({}) });
-  assert.match(sheet.split('\n')[0], /^가장 느린 구간: 한 바퀴 · 초당 33\.3장\(방어선 40\) · p95 30ms · 가장 긴 장 30ms · 3번에 120장 · 방어선 밑$/);
+  assert.match(sheet.split('\n')[2], /^가장 느린 구간: 한 바퀴 · 초당 33\.3장\(방어선 40\) · p95 30ms · 가장 긴 장 30ms · 3번에 120장 · 방어선 밑$/);
   assert.ok(sheet.indexOf('| 한 바퀴 |') < sheet.indexOf('| 탑뷰 |'), '느린 구간부터 적는다');
 });
 test('같은 순간에 겹친 수의 최대와 이름을 남긴다', () => {
