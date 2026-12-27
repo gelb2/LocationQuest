@@ -1,5 +1,6 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 import * as T from 'three';
+import { lookAtAll } from '../shared/warm-view.js';
 
 const skipShadows = () => {};
 
@@ -56,7 +57,7 @@ export function unitWarm(renderer, source, picture, sourceCamera) {
         try {
           if (compile && tells) compiling.push(renderer.compileAsync(scene, camera));
           else if (compile) renderer.compile(scene, camera);
-          else renderer.render(scene, camera);
+          else { lookAtAll(camera, objects); renderer.render(scene, camera); }
         }
         finally {
           scene.children.length = lights.length;
@@ -68,7 +69,7 @@ export function unitWarm(renderer, source, picture, sourceCamera) {
       renderer.setRenderTarget(target);
       for (const { object, geometry, material, start } of entries) {
         if (objects.has(object) || ranges.has(geometry) && ranges.get(geometry) !== start) flush();
-        const { geometry: shape, material: paint, visible, frustumCulled, count, children } = object;
+        const { geometry: shape, material: paint, visible, count, children, boundingSphere } = object;
         const { start: first, count: length } = geometry.drawRange;
         if (!ranges.has(geometry)) {
           ranges.set(geometry, start);
@@ -77,13 +78,15 @@ export function unitWarm(renderer, source, picture, sourceCamera) {
         }
         objects.add(object);
         object.geometry = geometry; object.material = material;
-        object.visible = true; object.frustumCulled = false; object.children = [];
+        object.visible = true; object.children = [];
         if (object.isInstancedMesh) object.count = 1;
         scene.children.push(object);
         undo.push(() => {
           object.geometry = shape; object.material = paint;
-          object.visible = visible; object.frustumCulled = frustumCulled; object.children = children;
+          object.visible = visible; object.children = children;
           if (object.isInstancedMesh) object.count = count;
+          // 하나만 그리며 잰 공이 남으면 플레이에서 나머지가 잘린다. 도형의 공은 첫 그림에서 다시 재지 않게 남긴다.
+          if (boundingSphere === null) object.boundingSphere = null;
         });
       }
       flush();
