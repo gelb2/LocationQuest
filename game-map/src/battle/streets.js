@@ -31,11 +31,10 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       shelf.counts(result);
       return result;
     },
-    closeStreets(tile) { field.farStreets?.forgetTile(tile); shelf.shut(tile.id, world.frame); },
+    closeStreets(tile) { shelf.shut(tile.id, world.frame); },
     openStreets(tile) { shelf.open(tile.id); },
     showTrees: trees.show, shadeTrees: trees.shade,
-    clearStreet: memory.clear,
-    joinStreets(tile, group) { memory.join(tile, group); field.farStreets?.join(tile, group); },
+    clearStreet: memory.clear, joinStreets: memory.join,
     updateStreets(dt) {
       cars.light();
       way.watch();

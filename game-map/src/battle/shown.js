@@ -47,7 +47,7 @@ export function locate(object) {
  * 무리는 담지 않고 그 아래의 메시·점·선·빛을 담는다. 그리는 물체의 자식은 그 물체와 함께 훑으므로 따로 담지 않는다. */
 export function flatWhileDrawing(root) {
   const kept = root.children, flat = [];
-  let count = 0, picture;
+  let count = 0, drawing = false;
   function take(children) {
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
@@ -56,24 +56,18 @@ export function flatWhileDrawing(root) {
       else take(child.children);
     }
   }
-  Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => picture ?? kept });
+  Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => drawing ? flat : kept });
   return {
-    project: undefined,
     /** 위치 행렬을 맞춘 뒤 목록을 만든다. 그리는 동안 three.js 가 행렬을 다시 맞추지 않는다. */
     begin() {
-      if (picture) return;
+      if (drawing) return;
       root.updateMatrixWorld();
       count = 0;
       if (root.visible) take(kept);
       flat.length = count;
-      picture = this.project ? this.project(flat) : flat;
+      drawing = true;
     },
-    end() {
-      if (picture && picture !== flat) this.project?.restore?.();
-      picture = undefined;
-    },
-    get drawing() { return Boolean(picture); },
-    /** 본 화면이 묶어 그려도 그림자 카메라는 모든 원본을 각자 판정한다. */
-    get originals() { return picture && picture !== flat ? flat : undefined; },
+    end() { drawing = false; },
+    get drawing() { return drawing; },
   };
 }

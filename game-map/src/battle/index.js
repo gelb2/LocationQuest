@@ -150,7 +150,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
-  const shadows = unitShadows(renderer, sun, scene, drawn);
+  const shadows = unitShadows(renderer, sun, scene);
   batches.shadeWith(shadows);
   field.shadeTrees?.(shadows);
   lifetime.defer(() => { batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
@@ -286,7 +286,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   signal?.throwIfAborted();
   const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
-  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime, distance: apart ? undefined : () => late.camDist });
+  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   const clock = frameClock();
