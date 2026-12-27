@@ -41,7 +41,7 @@ const assembly = {
   'battle/ruin-queue': 'ruinQueue',
   'battle/ruin-rubble': 'ruinRubble',
   'battle/ruins': 'wireRuins',
-  'battle/shadow': 'unitShadows',
+  'battle/shadow': 'unitShadows', 'battle/shadow-patch': 'shadowPatches patchLamp',
   'battle/sight-pool': 'sightPool/prepare',
   'battle/smoke': 'battleSmoke',
   'battle/sprites': 'makeSprites makeSprites/create',

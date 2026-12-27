@@ -50,6 +50,7 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     copyDepth(renderer, square.shadow.map, whole, x * texels / side, y * texels / side);
     if (++at < steps) return;
     steps = 0;
+    sun.userData.casting = false;
     copyDepth(renderer, whole, shadow.map);
     fitShadow(shadow, view);
     shadow.updateMatrices(place);
@@ -79,11 +80,13 @@ export function shadowSteps(renderer, scene, sun, side, make) {
       place.target.matrixWorld.makeTranslation(sun.target.position);
       at = 0;
       steps = side * side;
+      // 그리는 동안 부서진 것은 갈아 끼운 뒤에 다시 지운다(battle/shadow-patch.js).
+      sun.userData.casting = true;
     },
     /** Lets the next picture draw one square. */
     next() { turn = true; },
     /** The whole map is about to be drawn at once. */
-    stop() { steps = 0; },
+    stop() { steps = 0; sun.userData.casting = false; },
     dispose() {
       shadowMap.render = draw;
       whole?.dispose();
