@@ -88,7 +88,7 @@ User instructions (2026-12-28), translated:
 - Each kind needs code that reads its LOD, impostor and limit from the table, an impostor mesh, and code that calls `coveredByBuildings`. A name in the table alone is an error. Write the kind literally, as in `rules.enemy`.
 - A mesh's name gives its [kind](../../verification/draw-rules/scene.mjs). Name every new mesh and add a line for it in the table and in that file. A mesh of unknown kind is an error. Impostor names start with `Impostor <kind>`.
 - Draw distances or pixel limits written outside the table, old values left behind, and bounds larger than the map are errors too.
-- Release builds (`npm run build`, Cloudflare, and Tauri for macOS, Windows and iOS) run this check first, and `vite build` runs it in [the plugin](../../verification/draw-rules/vite.mjs). While the measuring cheat build only prints the list, the rule below applies.
+- Release builds (`npm run build`, Cloudflare, and Tauri for macOS, Windows and iOS) run this check first, and `vite build` runs it in [the plugin](../../verification/draw-rules/vite.mjs). The measuring cheat build only prints the list while any kind is still missing something.
 
 ### Frustum culling is never turned off
 

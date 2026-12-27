@@ -30,12 +30,17 @@ function wordsOf(code) {
   return { texts, calls, last };
 }
 
+/** 칸이 뜻하는 자리. LOD가 여럿이면 다른 칸과 같을 수 없다. */
+const edgeOf = (rule, slot) => { const value = rule?.[slot]; if (slot !== 'lod' || !value) return JSON.stringify(value) ?? slot; const { m, px, size } = value, list = m ?? px; return list?.length === 1 ? JSON.stringify({ ...m ? { m: m[0] } : { px: px[0] }, ...size && { size } }) : slot; };
+
 function kindLacks(kind, { kinds, views, words: { texts, calls, last }, uses: { reads, touched, covering }, sites }) {
   const { names, stands = [], with: shared, hides = [], fades, behind } = kinds[kind], lacks = [], lack = (slot, why) => lacks.push({ kind, label: views[0][kind]?.label, slot, why });
   if (!views[0][kind]) { lack('표', '조건표에 줄이 없습니다'); return lacks; }
   for (const [slot, name] of Object.entries(slotNames)) {
     if (views.some(rules => !rules[kind][slot])) lack(name, '표의 값이 비었습니다');
-    if (!reads.get(kind)[slot].size) lack(name, '값을 읽는 코드가 없습니다');
+    // 두 칸의 자리가 네 화면에서 모두 같으면(모형에서 바로 임포스터로 가는 종류) 어느 쪽을 읽어도 같은 값이다.
+    const same = Object.keys(slotNames).filter(other => views.every(rules => edgeOf(rules[kind], other) === edgeOf(rules[kind], slot)));
+    if (!same.some(other => reads.get(kind)[other].size)) lack(name, '값을 읽는 코드가 없습니다');
   }
   const stand = [`Impostor ${shared ?? kind}`, ...shared ? kinds[shared].stands ?? [] : stands];
   if (!texts.some(({ text }) => stand.some(start => text.startsWith(start)))) lack('임포스터', `'${stand[0]}'으로 시작하는 메시가 없습니다`);
@@ -51,7 +56,7 @@ export function missing({ root = repository, code = sceneCode(root), kinds = sce
   const found = [], names = Object.keys(kinds), { sites, strange } = sitesOf(code), uses = usesOf(code, names), words = wordsOf(code);
   for (const kind of Object.keys(views[0])) if (kind !== 'reach' && !kinds[kind]) found.push({ kind, label: views[0][kind].label, slot: '장면', why: 'verification/draw-rules/scene.mjs 에 메시의 이름이 없습니다' });
   for (const kind of names) found.push(...kindLacks(kind, { kinds, views, words, uses, sites }));
-  for (const at of uses.unknown) found.push({ slot: '종류', at, why: '종류를 글자로 적지 않아 어느 값을 읽는지 알 수 없습니다. rules.enemy 처럼 적습니다' });
+  for (const at of uses.unknown) found.push({ slot: '종류', at, why: '종류를 글자로 적지 않아 어느 값을 읽는지 알 수 없습니다. rules.wall 이나 { wall: rules.wall, roof: rules.roof }[kind] 처럼 적습니다' });
   for (const { at, what } of strange) found.push({ slot: '종류', at, why: `${what}: 어느 종류인지 알 수 없습니다. 이름을 붙이고 ${table} 과 verification/draw-rules/scene.mjs 에 줄을 만듭니다` });
   for (const { file, line, why } of straysOf(code)) found.push({ slot: '표 밖의 값', at: file + ':' + line, why });
   for (const { file, line, why } of bans) found.push({ slot: '화면 밖 컬링', at: file + ':' + line, why });
