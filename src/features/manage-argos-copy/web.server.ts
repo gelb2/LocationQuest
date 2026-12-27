@@ -7,13 +7,16 @@ import {
   type Content, type CopyItem, type Fallback, type Status, type UploadRow,
 } from '@/shared/argos-copy/contract.mjs'
 import defaults from '@/shared/argos-copy/defaults.mjs'
+import { knowPlaces } from '@/shared/argos-copy/own-places.mjs'
 import {
   applyTalk, fullTalk, newTalkId, publishedTalk, slotOf, storedTalk, talkCsv, talkRow, talksFromCsv, type TalkFallback, type TalkItem,
 } from '@/shared/argos-copy/talk.mjs'
 import talkDefaults from '@/shared/argos-copy/talk-defaults.mjs'
+import { courseFrom } from '@/shared/argos-course/own.mjs'
 import { HttpError } from '@/shared/http/response'
 import { hasRole, requireOperatorActor, requireWriteOrigin } from '@/shared/server/auth'
 import { evidenceStore } from '@/shared/server/evidence-store.mjs'
+import { courseContent } from '@/shared/server/map-course'
 import { db } from '@/shared/server/postgres'
 import type { BulkChange, CopyKind, CopyList, CopyVersion, ImportResult, Release, RowError } from './contract'
 
@@ -44,6 +47,13 @@ export function asKind(value: unknown): CopyKind {
 /** 다른 문구 안에 들어가는 이름은 끄거나 지우지 못한다. */
 function keepsName(item: CopyItem | TalkItem) {
   if ('slot' in item && slotOf(item.slot)?.fixed) throw new HttpError(400, 'COPY_FIXED')
+}
+
+/** 게임 코스 화면에서 더한 장소를 말풍선 자리와 티커 상황에 넣는다. 저장하고 올리는 글의 자리를 가리기 전에 부른다. */
+async function ownPlaces() {
+  const places = courseFrom((await courseContent('argos'))?.content).places.map(({ id, name, tier }) => ({ id, name, tier }))
+  knowPlaces(places)
+  return places
 }
 
 /** 화면과 API는 최고관리자만 쓴다. 쓰기는 같은 출처의 요청만 받는다. */
@@ -116,10 +126,10 @@ function listed(latest: Map<string, Latest>, kind: CopyKind, approved: Approved 
 }
 
 export async function listCopy<Kind extends CopyKind>(kind: Kind): Promise<CopyList<Kind>> {
-  const [latest, releases, approved, published] = await Promise.all([latestVersions(), recentReleases(20), approvedVersions(), store().read(storedAt)])
+  const [latest, releases, approved, published, places] = await Promise.all([latestVersions(), recentReleases(20), approvedVersions(), store().read(storedAt), ownPlaces()])
   const sent = published ? JSON.parse(published.toString('utf8')) as { items?: unknown[]; talks?: unknown[] } : {}
   const changed = canonical(approvedEntries(approved)) !== canonical({ items: sent.items ?? [], talks: sent.talks ?? [] })
-  return { items: listed(latest, kind, approved), release: releases[0] ?? null, releases, changed } as CopyList<Kind>
+  return { items: listed(latest, kind, approved), release: releases[0] ?? null, releases, changed, places } as CopyList<Kind>
 }
 
 type Save = { id: string; base: number; status: Status; content: Content }
@@ -162,7 +172,7 @@ export async function saveCopy(actor: string, input: Record<string, unknown>): P
     const [saved] = await saveRows(actor, 'operator', [{ id, base, status: 'approved', content: form.stored(form.full(fallback), fallback) }])
     return saved
   }
-  const stored = (await latestVersions()).get(id)
+  const [latest] = await Promise.all([latestVersions(), ownPlaces()]), stored = latest.get(id)
   if ((stored?.version ?? 0) !== base) throw new HttpError(409, 'COPY_CHANGED')
   if (input.remove === true) {
     if (!stored && !fallback) throw new HttpError(404, 'NOT_FOUND')
@@ -239,7 +249,7 @@ export async function importCopy(actor: string, bytes: Buffer, format: string, k
   }
   if (!rows.length) return { errors: [{ row: 0, id: '', messages: ['올릴 문구가 없다'] }] }
   if (rows.length > limits.rows) return { errors: [{ row: 0, id: '', messages: [`한 번에 ${limits.rows}개까지 올린다. 이 파일은 ${rows.length}개다`] }] }
-  const latest = await latestVersions()
+  const [latest] = await Promise.all([latestVersions(), ownPlaces()])
   const errors: RowError[] = [], saves: Save[] = [], seen = new Set<string>()
   let added = 0, unchanged = 0
   for (const [index, row] of rows.entries()) {

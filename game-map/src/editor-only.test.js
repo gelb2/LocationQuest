@@ -31,6 +31,16 @@ test('관광코스 편집 연결부는 editor=tours 에서만 켜지고, 길 찾
   assert.deepEqual(using(/tour-walks\.js/), ['game-map/src/world-real/map/tour-editor.js']);
 });
 
+// 게임 코스의 도로 지도가 생기기 전의 코드에는 부르는 줄이 없어 실패한다.
+test('게임 코스의 도로 지도는 관리 화면에 담긴 editor=argos 에서만 열고, 같은 출처의 바깥 화면하고만 주고받는다', () => {
+  assert.deepEqual(using(/\bopenCourseEditor\b/), ['game-map/src/battle/course-editor.js', 'game-map/src/main.js']);
+  const main = readFileSync(new URL('game-map/src/main.js', root), 'utf8'), editor = readFileSync(new URL('game-map/src/battle/course-editor.js', root), 'utf8');
+  assert.match(main, /configuration\.get\('editor'\) === 'argos' && window\.top !== window \? expecting\(import\('\.\/battle\/course-editor\.js'\)\)/);
+  assert.match(editor, /if \(origin !== home \|\| source !== outside\) return;/);
+  assert.equal(editor.match(/postMessage\(/g).length, 1);
+  assert.match(editor, /outside\.postMessage\(message, home\)/);
+});
+
 test('바꿔 그린 적이 없으면 장마다 불러도 조각을 짓거나 바꾸거나 버리지 않는다', () => {
   const never = name => () => assert.fail(name + ' 을 불렀다');
   const tiles = new Map(), drafts = tileDrafts({ tiles, slots: [], newSlot: never('newSlot'), held: never('held'), build: never('build'), ready: never('ready'), close: never('close'), shown: never('shown') });

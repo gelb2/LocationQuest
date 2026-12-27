@@ -97,6 +97,22 @@ def checks(request, query, web_query, origin, account, db_log):
             assert page["versions"][1][key] == content
     print("저장 201, 낡은 판본 409, 공개 주소가 저장한 값을 바로 줌, 로그인·DB 조회 없음, 304, 앞 판본으로 되돌리기.")
 
+    # 만든 코스와 새 장소. 이 칸을 모르던 서버는 버리고 저장해 공개 주소에서 사라진다.
+    halt = {"id": "own_place001", "name": MARKUP[:20].strip(), "words": {"en": "Test Station"}, "tier": "CORE", "coords": {"lat": 37.5547, "lng": 126.9707}, "radiusM": 300, "scanSec": 4, "roadM": 40}
+    line = {"id": "own_course01", "name": "시험 코스", "shown": True, "stops": ["euljiro_3ga", halt["id"], "hongdae_daeheung", "daeheung_dong", "sillim_dong"]}
+    grown = {**argos, "autoPlan": line["id"], "places": [halt], "courses": [line], "hidden": ["long"], "legs": {line["id"]: [3100, 5600, 2300, 11000]}}
+    for field, wrong in ((f"{line['id']}.stops", {"legs": {}}), (f"{line['id']}.stops", {"legs": {line["id"]: [3100, 10, 2300, 11000]}}), (f"{halt['id']}.coords", {"places": [{**halt, "roadM": 290}]}),
+                         (f"{line['id']}.name", {"courses": [{**line, "name": ""}]}), ("autoPlan", {"courses": [{**line, "shown": False}]})):
+        status, value = post(ARGOS, {"baseRevision": 2, "course": {**grown, **wrong}})
+        assert status == 400 and [error["field"] for error in value["errors"]] == [field], (field, value)
+    assert post(ARGOS, {"baseRevision": 2, "course": {**grown, "later": 1}}) == (201, {"revision": 3})
+    assert get("/api/map/argos-course", signed=False)[1] == {"v": 1, "revision": 3, "content": grown}
+    slots = get("/api/admin/argos-copy?kind=talk")[1]["places"]
+    assert slots == [{"id": halt["id"], "name": halt["name"], "tier": "CORE"}], slots
+    assert post(ARGOS, {"baseRevision": 3, "course": argos}) == (201, {"revision": 4})
+    assert get("/api/map/argos-course", signed=False)[1]["content"] == argos and get("/api/admin/argos-copy?kind=talk")[1]["places"] == []
+    print("게임모드 코스: 재지 않은 길·끊긴 길·찻길에서 먼 장소·빈 이름·숨긴 자동 투입 400, 만든 코스와 새 장소가 공개 주소와 문구 화면의 자리에 나옴, 앞 판본으로 되돌리면 빠짐.")
+
     places = json.loads((ROOT / "src/shared/seoul-tours/links.json").read_text())[0]["stops"][:2]
     made = {"id": "own-check01", "title": MARKUP, "intro": "", "words": {"en": {"title": "Test walk"}}, "shown": True, "from": "", "until": "", "by": "중구", "stops": places}
     straight = {**made, "stops": [*places, {"name": "시험 자리", "at": [37.5712, 126.9769], "path": [], "metres": 640}]}

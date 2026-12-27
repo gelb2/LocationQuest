@@ -38,6 +38,9 @@ import { normalizeArmory } from '@repo/game-map/src/battle/armory-state.js';
 import { argosPlans } from '@repo/game-map/src/battle/argos-plans.js';
 import { largeMap } from '@repo/game-map/src/battle/navigation-maps.js';
 import { mapPlaces } from '@repo/game-map/src/battle/navigation-map-places.js';
+import { course } from '@repo/game-map/src/battle/argos-course.js';
+import { knowPlaces } from '@repo/game-map/src/battle/own-places.js';
+import { courseFrom, defaults as courseDefaults } from '@repo/src/shared/argos-course/own.mjs';
 import { openOperation } from '@repo/game-map/src/battle/operation.js';
 import { defaultOrigin, saveOperation } from '@repo/game-map/src/battle/operation-plan.js';
 import { fits, limits } from '@repo/src/shared/argos-copy/contract.mjs';
@@ -444,6 +447,19 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async leave(exit) { run(); debrief.abort(exit); await frame(); },
     /** 고른 화면을 열지 못했을 때의 안내. */
     async missed() { await new Promise(done => setTimeout(done, 400)); $('.debrief-go').click(); leaving.failed('탐색 지도를 열지 못했습니다. 다시 누르세요.'); await frame(); },
+    /** 운영 화면에서 만든 코스 열 개와 새 장소 셋을 받은 게임. 이름은 화면이 받는 길이까지 채운다. */
+    async ownCourses() {
+      const words = { en: 'Night drive along the Han River bridges', ja: '漢江の橋をたどるソウル夜景の長いコース', de: 'Nachtfahrt entlang der Han-Brücken Seoul' };
+      const places = [[37.5133, 127.1001], [37.6542, 127.0568], [37.6176, 126.9227]].map(([lat, lng], i) => ({ id: 'own_place00' + i, name: `한강 다리 옆 새 장소 ${i + 1}`, words, tier: 'PASS_THROUGH', coords: { lat, lng }, radiusM: 300, roadM: 20 }));
+      const inner = courseDefaults.plans.long.slice(1, -1).filter(id => id !== 'daeheung_dong');
+      const courses = Array.from({ length: 10 }, (_, i) => ({ id: 'own_course0' + i, name: `한강을 따라 도는 야경 코스 ${i + 1}`, words, shown: true,
+        stops: ['euljiro_3ga', ...inner.slice(0, i + 1).filter(id => id !== 'hongdae_daeheung'), ...places.map(({ id }) => id), 'hongdae_daeheung', 'daeheung_dong', 'sillim_dong'] }));
+      Object.assign(course, courseFrom({ ...courseDefaults, places, courses }));
+      knowPlaces(course);
+      if (course.courses.length !== 10 || course.places.length !== 3) throw new Error('만든 코스를 읽지 못함');
+    },
+    /** 목록을 밀어야 보이는 마지막 만든 코스를 고른다. */
+    async lastCourse() { const button = [...document.querySelectorAll('.operation-plans [data-own]')].at(-1); button.dispatchEvent(new Event('pointerdown', { bubbles: true })); button.click(); await frame(); await frame(); },
     // 투입 전의 작전 지도. 저장한 길이 있으면 위 줄에 이어서·처음부터가 더 붙는다.
     async operation() {
       const { frame: at, argos, first, raster, lay, city } = seoulMap();
@@ -570,8 +586,10 @@ window.sheet = () => {
     for (const text of dialog.querySelectorAll('.operation-controls :is(b, span, small)')) if (shown(text) && splitWord(text.firstChild)) found.push('낱말 안에서 끊긴 길 글 ' + text.textContent.slice(0, 40));
   }
   // 길 목록을 밀기 전에, 목록 끝에 걸려 반쯤 잘린 글줄이 있는지 본다.
-  const plans = dialog.querySelector('.operation-plans');
-  if (plans) {
+  // 만든 코스가 있으면 목록을 밀어 보므로 끝에 걸린 줄이 있다. 그때는 고른 코스가 목록 안에 보이는지를 본다.
+  const plans = dialog.querySelector('.operation-plans'), many = plans?.querySelector('[data-own]'), picked = many && plans.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+  if (picked && (picked.top < plans.getBoundingClientRect().top - .5 || picked.top > plans.getBoundingClientRect().bottom - 20)) found.push('고른 코스가 목록 밖');
+  if (plans && !many) {
     const port = plans.getBoundingClientRect(), lines = new Set();
     for (const text of plans.querySelectorAll('b, span, small')) {
       const range = document.createRange(); range.selectNodeContents(text);

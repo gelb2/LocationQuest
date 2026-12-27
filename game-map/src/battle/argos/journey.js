@@ -23,6 +23,11 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
         log.read(aside(() => argosCopy().echoes[id], { urgent: true, bare: true, ready: sequence.ready, read: sequence.release }));
       } });
   }
+  /** 운영 화면에서 더한 장소. 말풍선과 티커 가운데 넣은 것만 내고, 둘 다 비었으면 아무것도 올리지 않는다. */
+  function blockOwn(id, node) {
+    const said = radio.tie(node.radio);
+    if (said || argosCopy().places[id]?.length) block(() => argosCopy().places[id] ?? [], node, undefined, said);
+  }
   function enterEuljiro(node, count) {
     here.add(euljiro);
     euljiroRound = count;
@@ -85,6 +90,9 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
       const count = Math.max(state.loops, state.pendingReturn, Number(state.awaitingEuljiro));
       if ((phase === 'enter' || !count) && (!here.has(id) || euljiroRound !== count)) enterEuljiro(node, count);
       else if (phase === 'enter' || state.scanned.has(id)) return;
+    } else if (node.own && !here.has(id)) {
+      here.add(id);
+      blockOwn(id, node);
     } else if (!here.has(id)) {
       here.add(id);
       if (node.sequence) blockWithEcho(id, node); else block(() => argosCopy().places[id], node);

@@ -12,7 +12,7 @@ export default async function ArgosCoursePage() {
   const page = await argosCoursePage()
   return <section className="sheet operator-sheet course-sheet">
     <h1>게임모드 코스</h1>
-    <p>ARGOS 투입의 출발지, 세 길, 웨이브입니다. 저장하면 그 뒤에 여는 게임부터 1분 안에 바뀝니다.</p>
+    <p>ARGOS 투입의 출발지, 코스, 새 장소, 웨이브입니다. 저장하면 그 뒤에 여는 게임부터 1분 안에 바뀝니다.</p>
     <ArgosCourseEditor key={page.revision} page={page} />
   </section>
 }

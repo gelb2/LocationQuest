@@ -8,10 +8,13 @@ const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '�
 
 export function addChoices(command, { field, navigation, setTargetMode, targetMode, restore, pause, paused, archive }) {
   const { presets, set, plans } = navigation;
+  const running = () => plans?.find(plan => plan.id === navigation.activePlan);
+  // 칸은 셋이다. 코스가 더 있으면 앞의 셋만 두고 나머지는 큰 지도에서 고른다.
+  const near = plans?.slice(0, 3);
   command.add('up', {
-    label: '목적지', value: () => plans ? plans.find(plan => plan.id === navigation.activePlan)?.label ?? '신림동' : field.navigation.stops.at(-1)?.name ?? '',
+    label: '목적지', get own() { return running()?.own; }, value: () => plans ? running()?.label ?? '신림동' : field.navigation.stops.at(-1)?.name ?? '',
     choices: plans ? {
-      ...Object.fromEntries(plans.map((plan, i) => [directions[i], choice(plan.label, plan.label, () => navigation.follow(plan))])),
+      ...Object.fromEntries(near.map((plan, i) => [directions[i], { ...choice(plan.label, plan.label, () => navigation.follow(plan)), own: plan.own }])),
       left: choice('큰 지도', '큰 지도', navigation.open),
     } : Object.fromEntries(directions.map((direction, i) => [direction, choice(presets[i].name, presets[i].name, () => set([presets[i]]))])),
   });

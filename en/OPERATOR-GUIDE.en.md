@@ -497,10 +497,14 @@ Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the sid
 Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin/argos-course`). [Allowed values](OPERATOR-SECURITY-CANON.en.md#map-course-settings)
 
 1. **Start.** Choose the starting point, the route taken without input and the waiting time.
-2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong. The distance next to each route name runs from the chosen starting point to Sillim-dong. If the order flips, such as the short route becoming longer than the middle one, that route shows a notice. It can still be saved.
-3. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
-4. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
-5. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
+2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong. The distance next to each route name runs from the chosen starting point to Sillim-dong. If the order flips, such as the short route becoming longer than the middle one, that route shows a notice. It can still be saved. Clear **게임에 공개** to hide a route from the game. **처음 길로 되돌리기** restores its original order.
+3. **Make a course.** Press **코스 만들기**. A course with Euljiro 3-ga, Hongdae, Daeheung-dong and Sillim-dong appears below the three routes. Enter a name and add places. Open **다른 언어** for names in other languages; empty ones are shown in Korean. **코스 지우기** moves a course to **지운 코스**, and **되살리기** brings it back until you save. To delete the course taken without input, change that setting first.
+4. **New places.** Press **장소 만들기** and enter a name. Type the latitude and longitude, or press **지도에서 고르기** and then a spot on the map. Choose the radius and how the tank visits it. The screen shows the distance to the nearest road for vehicles. The place then appears under **넣을 장소** in every course. The save button works once the map has measured every road. If two places do not connect, their names appear. Change or remove a place between them.
+5. **Delete a place.** **지우기** names the courses the place will leave. It is deleted only after **이 장소 지우기**.
+6. **Text for a new place.** After saving, open the Argos copy screens (`/admin/argos-copy`), press **새 문구**, choose the slot or situation of the place, write the text and publish it. A place without text shows no speech bubble and no ticker.
+7. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
+8. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
+9. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
 
 ## 24. Seoul tours
 

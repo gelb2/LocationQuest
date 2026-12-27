@@ -194,7 +194,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal), home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
-    await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase }), prefetch.battle(signal), files.keep(explore.titles.region.id, signal)]);
+    await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase }), prefetch.battle(signal), prefetch.courses(map.index, signal), files.keep(explore.titles.region.id, signal)]);
   }
   /** 첫 지도를 만드는 동안 함께 받을 것을 시작한다. 첫 화면은 비행의 준비에서 모두 받는다. */
   function coming({ next, first, tiled, index, signal }) {

@@ -336,6 +336,7 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause { mi
 .command-cell svg:not(.battle-icon) { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; }
 .command-cell small { opacity: .82; font-weight: 500; }
 .command-cell small:empty { display: none; }
+.command-cell[data-own] :is(b, small) { max-width: 9em; white-space: normal; overflow-wrap: anywhere; }
 .command-cell[data-direction=up] { margin-top: calc(-1 * var(--command-y)); }
 .command-cell[data-direction=down] { margin-top: var(--command-y); }
 .command-cell[data-direction=left] { margin-left: calc(-1 * var(--command-x)); }
@@ -511,6 +512,9 @@ body[data-battle][data-battle-idle] .music-space > .music-player[data-video] { o
 #battle-navigation .battle-route-plans button { min-width: 110px; text-align: left; padding: 5px 12px; }
 #battle-navigation .battle-route-plans button[aria-pressed=true] { border-color: var(--battle-orange); color: var(--battle-orange); }
 #battle-navigation .battle-route-plans small { display: block; color: #cad3cd; font-size: 11px; white-space: nowrap; }
+/* 만든 코스가 있어 단추가 셋을 넘으면 단추 칸 안에서만 밀어 본다. 지도, 경유지 글, 출발 단추의 자리는 그대로다. */
+#battle-navigation .battle-route-plans:has(button:nth-child(4)) { flex-wrap: wrap; max-height: 104px; overflow-y: auto; overscroll-behavior: contain; }
+#battle-navigation .battle-route-plans span { min-width: 0; overflow-wrap: anywhere; }
 @container (width < 560px) {
   #battle-navigation { width: calc(100cqw - 12px); height: calc(100cqh - 12px); }
   #battle-navigation .battle-route-plans button { flex: 1; min-width: 0; padding-inline: 8px; }
@@ -531,6 +535,7 @@ body[data-battle][data-battle-idle] .music-space > .music-player[data-video] { o
   #battle-navigation .battle-route-plans { display: grid; gap: 5px; }
   #battle-navigation .battle-route-plans button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 10px; }
   #battle-navigation .battle-route-plans small { font-size: 12px; }
+  #battle-navigation .battle-route-plans:has(button:nth-child(4)) { align-content: start; max-height: 142px; }
   #battle-navigation footer > button { padding-inline: 10px; }
   #battle-navigation footer > button:last-child { min-width: 92px; }
 }
@@ -538,6 +543,7 @@ body[data-battle][data-battle-idle] .music-space > .music-player[data-video] { o
 @container (orientation: landscape) and (height < 340px) {
   #battle-navigation .battle-route-plans { grid-template-columns: 1fr 1fr; }
   #battle-navigation .battle-route-plans button { display: block; }
+  #battle-navigation .battle-route-plans:has(button:nth-child(4)) { max-height: 93px; }
   #battle-navigation output { font-size: 12px; line-height: 1.3; }
 }
 @container (width < 600px) or (height < 600px) { body[data-battle] { --battle-feed:84px } }
