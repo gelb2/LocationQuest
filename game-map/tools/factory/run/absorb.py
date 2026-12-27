@@ -2,6 +2,7 @@
 
 전투의 충돌과 체력, 바닥 그림이 대표 건물의 윤곽을 쓴다. 윤곽은 건물 가운데 점에서 잰 동·남 cm이다(설정의 facts.outline).
 떨어진 채 CLOSE_M 안에 있는 건물은 사이를 메워 잇고, 더 떨어진 작은 건물은 대표 건물의 윤곽을 바꾸지 않고 지도에서만 뺀다.
+목록에 foot이 적힌 줄의 윤곽은 모형의 발자국이라 바꾸지 않는다.
 
 cd game-map && node tools/factory/run/absorb-rings.mjs faith | uv run --offline --no-project --with shapely python tools/factory/run/absorb.py
 """
@@ -42,7 +43,7 @@ def main():
         for line in path.read_text().split("\n"):
             text = line.strip().rstrip(",")
             row = json.loads(text) if text.startswith("{") else None
-            if row and (batch, row["key"]) in made:
+            if row and not row.get("foot") and (batch, row["key"]) in made:
                 row["outline"] = made[(batch, row["key"])]
                 line = " " + json.dumps(row, ensure_ascii=False, separators=(",", ":")) + ("," if line.rstrip().endswith(",") else "")
             lines.append(line)
