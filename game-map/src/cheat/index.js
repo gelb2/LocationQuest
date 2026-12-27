@@ -51,6 +51,7 @@ export function openCheat(game) {
   function runParts(wanted = {}) {
     running ??= measureParts(gate, wanted, {
       pours: Object.keys(pours), device: () => globalThis.lqDevice, build: { name: globalThis.lqRun?.build, commit: globalThis.lqRun?.commit, device: globalThis.lqRun?.device },
+      note: panel.note,
       told(next) {
         page.parts = next;
         panel.showParts(next);

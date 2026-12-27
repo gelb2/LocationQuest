@@ -48,25 +48,27 @@ export function summed(gaps, busies) {
 
 const usable = span => ['base', 'one', 'mix', 'more'].includes(span.kind) && span.frames > 0;
 /** 항목을 끈 구간의 식을 푼다: 값 = 모두 켠 값 − 끈 항목의 몫 + 함께 껐을 때 겹치는 몫 + 시간과 열에 따른 밀림. `pairs` 는 함께 넣을 두 항목의 짝이다. */
-export function solve(spans, ids, key, pairs = [], uncut = true) {
+export function solve(spans, ids, key, pairs = [], uncut = true, beside = []) {
   const rows = spans.filter(span => usable(span) && Number.isFinite(span[key]) && !(uncut && span.capped)), columns = 1 + ids.length + pairs.length + 1;
-  if (rows.length < columns + 3) return { used: rows.length };
+  // `beside` 는 끄지 않아도 구간마다 달라지는 수(적, 잔해)다. 평균에서 벗어난 만큼을 식에 넣는다.
+  const varied = beside.filter(name => rows.every(span => Number.isFinite(span[name])) && new Set(rows.map(span => span[name])).size > 1), middles = varied.map(name => mean(rows.map(span => span[name])));
+  if (rows.length < columns + varied.length + 3) return { used: rows.length };
   const middle = mean(rows.map(span => span.at)), heats = rows.map(span => span.heatLevel ?? 0), hot = new Set(heats).size > 1;
-  const table = rows.map((span, i) => [1, (span.at - middle) / 60, ...ids.map(id => span.off.includes(id) ? 1 : 0), ...pairs.map(([a, b]) => span.off.includes(a) && span.off.includes(b) ? 1 : 0), ...hot ? [heats[i] - heats[0]] : []]);
+  const table = rows.map((span, i) => [1, (span.at - middle) / 60, ...ids.map(id => span.off.includes(id) ? 1 : 0), ...pairs.map(([a, b]) => span.off.includes(a) && span.off.includes(b) ? 1 : 0), ...hot ? [heats[i] - heats[0]] : [], ...varied.map((name, k) => span[name] - middles[k])]);
   const found = leastSquares(table, rows.map(span => span[key]));
   if (found.residual === null) return { used: rows.length };
   const reach = t95(found.df), part = (k, sign = 1) => found.at[k] === null ? undefined : { value: sign * found.at[k], low: sign * found.at[k] - reach * found.wide[k], high: sign * found.at[k] + reach * found.wide[k], t: found.wide[k] ? sign * found.at[k] / found.wide[k] : Infinity };
-  return { used: rows.length, df: found.df, r2: found.r2, residual: found.residual, on: part(0), drift: part(1), parts: Object.fromEntries(ids.map((id, i) => [id, part(2 + i, -1)])), pairs: pairs.map((pair, i) => ({ pair, ...part(2 + ids.length + i) })), heat: hot ? part(columns) : undefined };
+  return { used: rows.length, df: found.df, r2: found.r2, residual: found.residual, on: part(0), drift: part(1), parts: Object.fromEntries(ids.map((id, i) => [id, part(2 + i, -1)])), pairs: pairs.map((pair, i) => ({ pair, ...part(2 + ids.length + i) })), heat: hot ? part(columns) : undefined, beside: Object.fromEntries(varied.map((name, k) => [name, part(columns + (hot ? 1 : 0) + k)])) };
 }
 /** 함께 켰을 때만 더 드는 짝을 하나씩 더한다. 두 번 넘게 함께 꺼 본 짝 가운데 0.5ms 넘고 t 가 4를 넘는 것만, 셋까지다. */
-export function findPairs(spans, ids, most = 3) {
+export function findPairs(spans, ids, most = 3, beside = []) {
   const chosen = [], rows = spans.filter(span => usable(span) && !span.capped), seen = (a, b) => rows.filter(span => span.off.includes(a) && span.off.includes(b)).length;
   while (chosen.length < most) {
     let best;
     for (let i = 0; i < ids.length; i++) for (let k = i + 1; k < ids.length; k++) {
       const pair = [ids[i], ids[k]];
       if (chosen.some(each => each.join() === pair.join()) || seen(...pair) < 2) continue;
-      const last = solve(spans, ids, 'mean', [...chosen, pair]).pairs?.at(-1);
+      const last = solve(spans, ids, 'mean', [...chosen, pair], true, beside).pairs?.at(-1);
       if (last?.value !== undefined && Math.abs(last.value) >= .5 && Math.abs(last.t) >= 4 && !(Math.abs(best?.t) >= Math.abs(last.t))) best = { pair, t: last.t };
     }
     if (!best) return chosen;
@@ -91,8 +93,8 @@ function single(spans, id, kind = 'one') {
 const part = ({ value, low, high } = {}, places = 2) => value === undefined ? null : { ms: round(value, places), low: round(low, places), high: round(high, places) };
 
 /** 잰 구간에서 보고의 표를 만든다. `items` 는 `{ id, no, name, hidden, state }` 이고 `state` 가 있으면 재지 않은 까닭이다. 그런 줄에는 `absent` 를 적어 순위를 읽는 쪽이 건너뛰게 한다. */
-export function analyse(spans, items) {
-  const asked = items.filter(item => !item.state).map(({ id }) => id), lit = spans.filter(span => span.kind === 'base'), pairs = findPairs(spans, asked), sol = Object.fromEntries(keys.map(key => [key, solve(spans, asked, key, pairs, key === 'mean' || key === 'p95')]));
+export function analyse(spans, items, beside = []) {
+  const asked = items.filter(item => !item.state).map(({ id }) => id), lit = spans.filter(span => span.kind === 'base'), pairs = findPairs(spans, asked, 3, beside), sol = Object.fromEntries(keys.map(key => [key, solve(spans, asked, key, pairs, key === 'mean' || key === 'p95', beside)]));
   const baseline = Object.fromEntries(keys.map(key => [key, round(mean(lit.map(span => span[key])), digits[key])])), whole = spans.filter(span => span.kind === 'all'), cut = lit.length > 0 && lit.every(span => span.capped);
   const rows = items.map(({ id, no = id, name, hidden = 0, state }) => {
     if (state) return { rank: null, id, no, name, state, absent: true, hidden, off: null, delta: null, laps: [], fit: null };
@@ -111,7 +113,7 @@ export function analyse(spans, items) {
   return {
     baseline, rows: [...ranked, ...rest],
     fit: {
-      r2: round(sol.mean.r2, 3), residual: round(sol.mean.residual), drift: part(sol.mean.drift), heat: part(sol.mean.heat), capped: spans.filter(span => span.capped).length, used: sol.mean.used, df: sol.mean.df ?? null,
+      r2: round(sol.mean.r2, 3), residual: round(sol.mean.residual), drift: part(sol.mean.drift), heat: part(sol.mean.heat), beside: Object.fromEntries(Object.entries(sol.mean.beside ?? {}).map(([name, each]) => [name, part(each, 3)])), capped: spans.filter(span => span.capped).length, used: sol.mean.used, df: sol.mean.df ?? null,
       pairs: (sol.mean.pairs ?? []).map(({ pair, ...each }) => ({ pair, ...part(each) })), also: Object.fromEntries(keys.slice(1).map(key => [key, { r2: round(sol[key].r2, 3), residual: round(sol[key].residual, digits[key]) }])),
     },
     // 모두 끈 값과, 하나씩 구한 몫을 더한 값을 견준다. 모두 끈 장이 화면 주기에 닿으면 실제 몫은 그보다 크다.

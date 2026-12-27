@@ -13,6 +13,8 @@ body[data-device=phone] #cheat-panel .cheat-open { top: calc(var(--battle-top) +
 /* 휴대폰의 곡 목록, 영상, 명령·멈춤 메뉴는 이 줄까지 올라온다. */
 body[data-device=phone]:is([data-panels~=list], [data-panels~=video], [data-commanding]) #cheat-panel .cheat-open { display: none; }
 .cheat-body { position: fixed; z-index: 46; top: var(--battle-top); left: 50%; transform: translateX(-50%); display: grid; gap: 10px; width: min(620px, calc(100cqw - 24px)); max-height: calc(100cqh - var(--battle-top) - var(--battle-bottom)); padding: 12px; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border: 1px solid #f5f3ed66; background: #171f1ef2; pointer-events: auto; box-sizing: border-box; }
+.cheat-note { position: fixed; z-index: 45; left: 50%; bottom: 4px; transform: translateX(-50%); max-width: calc(100cqw - 24px); padding: 3px 8px; background: #171f1ee0; color: #f5f3ed; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.cheat-note:empty { display: none; }
 .cheat-body[hidden] { display: none; }
 .cheat-body header { display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
 #cheat-panel .cheat-run { border-color: var(--battle-orange); background: var(--battle-orange); color: #171f1e; font-size: 15px; }
