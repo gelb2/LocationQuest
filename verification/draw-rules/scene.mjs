@@ -6,6 +6,7 @@ const map = 'game-map/src/world-real/', battle = 'game-map/src/battle/', game = 
 /** `names` 는 자세한 모형과 LOD, `stands` 는 임포스터의 이름이 시작하는 글자다. 'Impostor <종류>' 로 시작하는 이름은 적지 않아도 그 종류의 임포스터다.
  * `with` 는 임포스터를 따로 두지 않고 다른 종류의 임포스터 그림에 함께 굽는 종류다. `from` 은 그 종류의 메시를 만드는 파일이나 폴더다.
  * `hides` 는 그 종류를 건물에 견줘 거르는 파일이다. 종류의 값을 읽는 파일이 스스로 거르면 적지 않는다.
+ * `paint` 는 LOD가 도형이 아니라 한 재질 안에서 그림을 읽는 수를 줄이는 종류다(정책 3절).
  * 정책이 다르게 정한 둘은 따로 본다. 내 전차는 가린 건물을 옅게 하고(`fades`), 하늘은 불투명한 것 뒤에 그려 깊이로 가린다(`behind`). */
 export const kinds = {
   enemy: { names: ['Enemies ', 'Enemy ', 'Fused', 'Skin ', 'Navigation strobe', 'Battle shadow', 'Unit shadows'], from: [game + 'enemies/', battle + 'unit-copy.js', battle + 'merge.js', battle + 'sight-pool.js'] },
@@ -54,26 +55,27 @@ export const kinds = {
   bridge: { names: ['Bridge ', 'Viaduct ', 'Footbridges', 'Far bridge '], from: ['bridges.js', 'bridge-supports.js', 'viaducts.js', 'footbridges.js'].map(name => map + name) },
   rail: { names: ['Rail ', 'Rails'], from: [map + 'street-rails.js'] },
   deck: { names: ['Deck '] },
-  ground: {
-    names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground', 'Far ridges'],
+  ground: { paint: true,
+    names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground'],
     from: ['terrain-mesh.js', 'shell-geometry.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
   },
-  water: { names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
-  mark: { names: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
+  water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
+  ridge: { names: ['Far ridges'], from: [map + 'far-ridges.js'] },
+  mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
   tree: { names: ['Near tree'], stands: ['Distant trees'], from: [map + 'vegetation.js'] },
   felledTree: { names: ['Felled '], from: [battle + 'felled-trees.js'] },
   grass: { names: ['Close grass'], with: 'ground', from: [map + 'ground-cover.js'] },
   bird: { names: ['Herons'], from: [map + 'birds.js'] },
 
-  blast: {
+  blast: { paint: true,
     names: ['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle batch', 'Rubble shadows', 'Battle contact', 'Season air'],
     from: [...['batch.js', 'dust.js', 'flak.js', 'flames.js', 'sprites.js', 'contact-shades.js'].map(name => battle + name), map + 'weather.js', game + 'effects/', game + 'weapons/'],
   },
-  crack: { names: ['Battle crack'] },
-  rod: { names: ['Rod cloud', 'Rod beam'], from: [battle + 'rods.js'] },
-  salvo: { names: ['Salvo flames', 'Salvo smoke'], from: [battle + 'salvo-art.js'] },
-  splash: { names: ['Ford '], from: [battle + 'ford-effects.js', battle + 'ford-traces.js'] },
-  sky: { names: ['Sky'], from: [map + 'sky.js'], behind: map + 'sky.js' },
+  crack: { paint: true, names: ['Battle crack'] },
+  rod: { paint: true, names: ['Rod cloud', 'Rod beam'], from: [battle + 'rods.js'] },
+  salvo: { paint: true, names: ['Salvo flames', 'Salvo smoke'], from: [battle + 'salvo-art.js'] },
+  splash: { paint: true, names: ['Ford '], from: [battle + 'ford-effects.js', battle + 'ford-traces.js'] },
+  sky: { paint: true, names: ['Sky'], from: [map + 'sky.js'], behind: map + 'sky.js' },
 };
 
 /** 긴 글자부터 견준다. 'Bridge ' 보다 'Rail bridge' 처럼 자세한 줄이 먼저다. */
