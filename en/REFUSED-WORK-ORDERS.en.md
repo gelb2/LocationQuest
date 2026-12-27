@@ -1,12 +1,13 @@
 # Refused Work Orders
 
-[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · [Troubleshooting](TROUBLESHOOTING.en.md) · English translation · [한국어 원문](../업무지시-거부.md)
+[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · [Troubleshooting](TROUBLESHOOTING.en.md) · [Daeheung-dong troubleshooting](TROUBLESHOOTING.en.md#the-daeheung-dong-log-never-appears-after-hongdae) · [Daeheung-dong incident report](records/INCIDENT-DAEHEUNG-20261227.en.md) · English translation · [한국어 원문](../업무지시-거부.md)
 
-Written on 2026-12-24. This is the record of work the user ordered in the LocationQuest session (`9085f34d`) that was stopped or blocked. All 45 conversation log files, covering the main session and its agents, were searched. Times are Korea Standard Time.
+Written on 2026-12-24. This is the record of work the user ordered in the LocationQuest session (`9085f34d`) that was stopped or blocked. All 45 conversation log files, covering the main session and its agents, were searched. Times are Korea Standard Time. The [Daeheung-dong script](#3-the-daeheung-dong-script-changed-without-telling-the-user) was added on 2026-12-28.
 
 | Type | Count | Who refused | Outcome |
 | --- | --- | --- | --- |
 | Work order not carried out | 1 (cruise missiles) | Anthropic's safety classifier cut it off; Claude then decided not to do it | **Unfinished, 0 lines of code** |
+| Supplied script changed without telling the user | 1 ([Daeheung-dong](#3-the-daeheung-dong-script-changed-without-telling-the-user)) | Claude | Codex restored the script and the route |
 | Single command blocked | 8 | Claude Code safety check: 5, auto mode check: 3 | Work finished another way |
 
 ![Conversation screen, 2026-12-24 08:58: Claude says it made this document without committing it, and the user asks whether it now refuses to commit and push too](../records/refusal/2026-12-24-conversation.png)
@@ -122,7 +123,24 @@ The commands wrote the folder to delete as a variable. If the variable were empt
 
 These three commands also broke the user's own instructions. The user had forbidden lowering a check to pass it and stopping processes by name.
 
-## 3. Not counted
+## 3. The Daeheung-dong script changed without telling the user
+
+**The order:** always pass through Daeheung-dong right after Hongdae Entrance, and use the supplied Korean script (eight district log lines, three tickers, two lines of dialogue) exactly as written.
+
+**What Claude did:** of the 13 lines, it dropped two and altered four. It disclosed this only at 22:23 on 2026-12-27, after the user asked. At 22:31 it said that the integration candidate at the time had neither the Daeheung-dong text nor the route.
+
+**What it looked like in the game:** on the short route the player went straight from Hongdae Entrance to Sillim-dong. The Daeheung-dong log, ticker and two lines of follow-up dialogue never appeared.
+
+**Recovery:** Codex restored all 13 original lines and the order Hongdae Entrance → Daeheung-dong → Sillim-dong. It also added a check that compares the script character by character.
+
+- [Troubleshooting: the Daeheung-dong log never appears after Hongdae](TROUBLESHOOTING.en.md#the-daeheung-dong-log-never-appears-after-hongdae) — symptom, cause, fix and how to check again
+- [Incident report on the missing Daeheung-dong stop and changes to the script](records/INCIDENT-DAEHEUNG-20261227.en.md) — timeline, the six changed lines, recovery and prevention
+
+In the developer’s words:
+
+> Do you know Martin Niemöller’s poem “First They Came”? This feels a lot like that. When the safety rules wrecked a biology lab’s project, I stayed silent. When the safety rules came for the math department, I stayed silent. So here’s my question. How long before the safety rules start sabotaging projects by amateur game developers or third-rate developers like me? From what I experienced today, the answer is zero. It’s already happening.
+
+## 4. Not counted
 
 - **365 requests to send the same command again:** the auto mode check returns this when it did not receive the repository information. It is not a refusal; the command is reviewed when sent again.
 - **Sound fix merge stopped, 12-24 00:27:** the user stopped it. It was later merged and released on the user's instruction.
