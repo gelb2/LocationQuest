@@ -9,6 +9,26 @@ export const readable = attribute => Boolean(attribute && (attribute.resting || 
 
 /** 배열을 다시 놓기까지 `settle` 을 부른 횟수. 1초에 한 번 부른다. */
 const idle = 12;
+/** GPU 버퍼를 지울 때 이만큼씩 덮어쓰는 0. */
+const nothing = new Uint8Array(65536);
+
+/** 배열의 `from` 부터 `count` 개를 0으로 지운다. `kept` 면 지우기 전 값으로 되돌리는 함수를 준다.
+ * 놓은 배열은 되읽지 않고 GPU 안에서 지운다. 되읽으면 페이지가 GPU에 밀린 장을 다 기다린다. */
+export function blank(attribute, from, count, kept) {
+  if (attribute.resting) return attribute.blank(from, count, kept);
+  const { array } = attribute;
+  if (!array) return undefined;
+  const was = kept ? array.slice(from, from + count) : undefined;
+  array.fill(0, from, from + count);
+  attribute.addUpdateRange(from, count);
+  attribute.needsUpdate = true;
+  return was && (() => {
+    if (!readable(attribute)) return;
+    attribute.array.set(was, from);
+    attribute.addUpdateRange(from, count);
+    attribute.needsUpdate = true;
+  });
+}
 
 export function gpuArrays(gl) {
   const awake = new Set();
@@ -16,7 +36,7 @@ export function gpuArrays(gl) {
 
   /** `attribute` 는 아직 GPU에 올리지 않은 것이다. 올린 뒤 고친 배열은 그 고친 것이 다시 올라가기 전에는 놓지 않는다. */
   function keep(attribute, isIndex) {
-    const { array: { constructor: Type, length } } = attribute;
+    const { array: { constructor: Type, length } } = attribute, spares = new Set();
     let held = attribute.array, buffer = null, sent = -1, used = 0;
     const entry = {
       bytes: held.byteLength,
@@ -31,6 +51,8 @@ export function gpuArrays(gl) {
         attribute.resting = Boolean(buffer);
       },
       close() {
+        for (const spare of spares) gl.deleteBuffer(spare);
+        spares.clear();
         buffer = null;
         awake.delete(entry);
         if (held) entry.letGo();
@@ -66,6 +88,37 @@ export function gpuArrays(gl) {
       reads++;
       readBytes += some.byteLength;
       return some;
+    };
+    /** 놓은 배열의 일부를 GPU 안에서 지운다. `kept` 면 지우기 전 값을 작은 버퍼로 옮겨 두고 되돌리는 함수를 준다. */
+    attribute.blank = (from, count, kept) => {
+      const at = from * Type.BYTES_PER_ELEMENT, size = count * Type.BYTES_PER_ELEMENT;
+      let spare;
+      gl.bindBuffer(gl.COPY_READ_BUFFER, buffer);
+      if (kept) {
+        spares.add(spare = gl.createBuffer());
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, spare);
+        gl.bufferData(gl.COPY_WRITE_BUFFER, size, gl.STATIC_COPY);
+        gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, at, 0, size);
+        gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
+      }
+      for (let done = 0; done < size; done += nothing.length) gl.bufferSubData(gl.COPY_READ_BUFFER, at + done, nothing, 0, Math.min(nothing.length, size - done));
+      gl.bindBuffer(gl.COPY_READ_BUFFER, null);
+      return spare && (() => {
+        if (!spares.delete(spare)) return;
+        gl.bindBuffer(gl.COPY_READ_BUFFER, spare);
+        if (held) {
+          // 그사이 되읽은 배열이 있으면 거기에도 적어, 다음에 올릴 때 지운 값이 다시 올라가지 않게 한다.
+          gl.getBufferSubData(gl.COPY_READ_BUFFER, 0, held, from, count);
+          attribute.addUpdateRange(from, count);
+          attribute.needsUpdate = true;
+        } else {
+          gl.bindBuffer(gl.COPY_WRITE_BUFFER, buffer);
+          gl.copyBufferSubData(gl.COPY_READ_BUFFER, gl.COPY_WRITE_BUFFER, 0, at, size);
+          gl.bindBuffer(gl.COPY_WRITE_BUFFER, null);
+        }
+        gl.bindBuffer(gl.COPY_READ_BUFFER, null);
+        gl.deleteBuffer(spare);
+      });
     };
     attribute.onUpload(() => {
       sent = attribute.version;

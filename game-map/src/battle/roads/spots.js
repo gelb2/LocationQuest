@@ -47,6 +47,8 @@ export function spawnSpots(nets, ways) {
     if (roadY === undefined) {
       if (field.water(x, z) && !field.deckAt(x, z)) return 'candidate';
       spot.y = field.height(x, z, field.land(x, z) + 2);
+      // 높은 다리 밑의 물 위에 세우면 한 걸음도 못 간다. 주행과 같은 기준으로 발밑을 받치는 상판만 인정한다.
+      if (field.water(x, z) === 1 && !field.deckAt(x, z, spot.y + .5)) return 'candidate';
     } else {
       const deckY = roadDeck(field, x, z, roadY);
       if (deckY === undefined) return 'candidate';
