@@ -47,12 +47,12 @@ test('전차가 나무 사이를 달릴 때 그리는 나무만 올리고, 그�
   const { rows, group, trees } = plant(), gpu = graphics(), camera = new PerspectiveCamera(), tank = new Vector3();
   trees.update(camera, 0, tank, 0);
   draw(group, gpu);
-  const near = group.getObjectByName('Near trees');
+  const near = group.getObjectByName('Near trees'), { instanceMatrix } = near, room = instanceMatrix.count;
   assert.ok(near.count > 0 && near.count < rows.length / 4);
-  assert.equal(near.instanceMatrix.count, rows.length);
+  assert.ok(room < rows.length / 2, '조각의 모든 나무가 아니라 둘레에 드는 수만큼만 잡는다');
   let changed = 0;
   for (let frame = 1; frame <= 600; frame++) {
-    tank.x = frame * .5;
+    camera.position.x = tank.x = frame * .5;
     if (frame === 300) trees.fell(x => Math.abs(x - tank.x) < 4);
     const before = gpu.sent;
     trees.update(camera, frame / 30, tank, frame / 30);
@@ -63,19 +63,21 @@ test('전차가 나무 사이를 달릴 때 그리는 나무만 올리고, 그�
   }
   assert.ok(changed > 50);
   assert.ok(rows.some(row => row.felled));
+  assert.equal(near.instanceMatrix, instanceMatrix, '달리는 동안 버퍼를 새로 잡지 않는다');
 });
 
 test('가까운 나무가 그대로면 가까운 나무도 먼 나무의 몫도 다시 올리지 않는다', () => {
   const { group, trees } = plant(), camera = new PerspectiveCamera(), tank = new Vector3(600, 0, 0);
+  camera.position.copy(tank);
   trees.update(camera, 0, tank, 0);
   const near = group.getObjectByName('Near trees'), { lodDither } = group.getObjectByName('Distant trees').geometry.attributes;
   const { count } = near, { version } = lodDither, filled = near.instanceMatrix.version;
-  tank.z = 2.1;
+  camera.position.z = 2.1;
   trees.update(camera, 1, tank, 1);
   assert.equal(near.instanceMatrix.version, filled);
   assert.equal(near.count, count);
   assert.equal(lodDither.version, version);
-  tank.x += 6;
+  camera.position.x += 6;
   trees.update(camera, 1.1, tank, 1.1);
   trees.update(camera, 1.2, tank, 1.2);
   assert.ok(near.instanceMatrix.version > filled && lodDither.version > version, '나무가 거리의 끝을 넘으면 둘 다 올린다');

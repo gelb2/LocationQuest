@@ -11,7 +11,7 @@ test('distant tree and shadow programs emit valid decimal literals at the near t
   for (const material of [trees.material, trees.customDepthMaterial]) {
     const shader = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '#include <map_fragment>' };
     material.onBeforeCompile(shader);
-    assert.match(shader.vertexShader, /nearTrees.z - \d+\.\d+/);
+    assert.match(shader.vertexShader, /nearTrees.w - \d+\.\d+/);
     assert.doesNotMatch(shader.vertexShader, /\d+\.\d+\./);
     material.dispose();
   }

@@ -42,9 +42,11 @@ test('모형으로 바뀐 나무의 그림은 게임이 화소를 모두 버리�
 });
 test('절반 거리에서는 모형을 접고 그 자리의 그림을 모두 보인다', () => {
   const picture = treeHalf.vertex(compiled(far.material).vertexShader), models = [leaves, trunk].map(mesh => treeHalf.vertex(compiled(mesh.material).vertexShader));
-  assert.match(lastLines(picture), /cheatTank\.xz\) >= (?:30|41)\.0\) lodCover = -1\.;/);
-  for (const text of models) { assert.match(lastLines(text), /cheatTank\.xz\) >= (?:30|41)\.0\) gl_Position = /); assert.equal(text.split('uniform vec3 cheatTank;').length, 2); }
+  assert.match(lastLines(picture), /cheatTank\.xz\) >= (?:21\.0|28\.5)\) lodCover = -1\.;/);
+  for (const text of models) { assert.match(lastLines(text), /cheatTank\.xz\) >= (?:21\.0|28\.5)\) gl_Position = /); assert.equal(text.split('uniform vec3 cheatTank;').length, 2); }
   assert.match(lastLines(treeCard.vertex(compiled(far.material).vertexShader)), />= 0\.0\) lodCover = -1\.;/);
+  // 게임은 모형이 다 나타난 나무의 그림을 접는다. 모형을 보내지 않는 자리에서는 펴야 나무가 사라지지 않는다.
+  assert.match(main(treeCard.vertex(compiled(far.material).vertexShader)), /lodDither <= -2\. && distance\(.*cheatTank\.xz\) < 0\.0\) gl_Position/);
   // 접는 일과 함께 켜면 옅기를 고친 뒤에 접는다.
   const both = treeFold.vertex(picture);
   assert.ok(both.indexOf('lodCover = -1.;') < both.indexOf('lodCover <= -2.'));
