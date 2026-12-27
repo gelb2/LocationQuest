@@ -205,6 +205,14 @@ A material that follows another material's values is made with `mirrorOf` and re
 - When three.js adds a material value, the test names what is missing. Write the name out in `common`, `standard` or `basic`.
 - `renderer.compile` does not call the hooks that run before drawing. The map copies the values of every batch material before it compiles shaders.
 
+## three.js work per frame
+
+The map build rewrites a few passages of three.js so that each draw call repeats fewer lookups and uploads. The draws sent to the GPU, and the values each shader holds at every draw call, are the same as with the original three.js. [Code](../../game-map/tools/three-frame-cost.mjs) · [Test](../../game-map/src/three-frame-cost.test.js)
+
+- The record of a vertex buffer is kept on its attribute; the mark of the current picture and the last two vertex array objects are kept on the geometry.
+- Camera and light values are uploaded once per shader in a picture. Coming back to that shader in the same picture does not upload them again.
+- The build stops when a passage is not found in exactly one place. Update this file first when three.js is upgraded.
+
 ## Hidden pool
 
 The battle scene holds about 11,500 objects, and more than 10,000 of them are units, wreckage and rounds hidden in pools. World matrices are updated without descending into hidden objects. If a parent moved while an object was hidden, everything below it is updated when it appears again. [Code](../../game-map/src/battle/shown.js) · [Test](../../game-map/src/battle-shown.test.js)
