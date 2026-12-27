@@ -212,7 +212,7 @@ function roofGoods(batches, item, { area, housing, row }, seed, roofY) {
 }
 
 // The wide camera sees the silhouettes of lift and stair housings and water tanks.
-// One mesh of plain boxes per tile replaces the detailed props until the camera comes down. Its boxes stand in 64m squares (part-spans.js), so only those in view and the sides that face the camera are sent.
+// One mesh of plain boxes per tile replaces the detailed props until the camera comes down. Its boxes stand in 32m squares (part-spans.js), so only those in view and the sides that face the camera are sent.
 // 원근 카메라에서는 옥상 물건 묶음이 그리는 원 밖만 그린다.
 
 /** 옥상 물건 묶음의 가운데 x, z 와 반지름. 반지름 0은 모든 상자를 그린다. */

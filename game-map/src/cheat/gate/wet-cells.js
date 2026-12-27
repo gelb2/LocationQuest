@@ -1,5 +1,5 @@
 // 정본: [가려진 면을 칠하지 않는다](../../../../design/RENDERING-STRATEGY-CANON.md#가려진-면을-칠하지-않는다)
-// 땅의 64m 칸(world-real/part-spans.js `cellSpans`) 가운데 땅 셰이더가 물 자리를 버릴 수 있는 칸을 고른다.
+// 땅의 32m 칸(world-real/part-spans.js `cellSpans`) 가운데 땅 셰이더가 물 자리를 버릴 수 있는 칸을 고른다.
 import { boxOf } from '../../mapped/area-index.js';
 import { containsAt } from '../../mapped/polygon-coverage.js';
 

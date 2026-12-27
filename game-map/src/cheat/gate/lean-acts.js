@@ -1,6 +1,7 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
-// 화면은 그대로 두고 일만 줄이는 스위치를 모은다. 스위치 하나가 파일 하나이고, 저마다 `start()` 가 켜고 되돌리는 함수를 준다.
+// 화면은 그대로 두고 일만 바꾸는 스위치를 모은다. 스위치 하나가 파일 하나이고, 저마다 `start()` 가 켜고 되돌리는 함수를 준다.
 import { openCloudCore } from './cloud-core.js';
+import { openCoverOff } from './cover-off.js';
 import { openDeskSpan } from './desk-span.js';
 import { openDrawFirst } from './draw-first.js';
 import { openEdgesFlat } from './edges-flat.js';
@@ -13,7 +14,7 @@ import { openSkyLast } from './sky-last.js';
 import { openWallPow } from './wall-pow.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean-acts');
-const openers = { skyLast: openSkyLast, glowMips: openGlowMips, edgesFlat: openEdgesFlat, shadowDirty: openShadowDirty, idleLists: openIdleLists, deskSpan: openDeskSpan, drawFirst: openDrawFirst, wallPow: openWallPow, cloudCore: openCloudCore, groundDry: openGroundDry };
+const openers = { skyLast: openSkyLast, glowMips: openGlowMips, edgesFlat: openEdgesFlat, shadowDirty: openShadowDirty, idleLists: openIdleLists, deskSpan: openDeskSpan, drawFirst: openDrawFirst, wallPow: openWallPow, cloudCore: openCloudCore, groundDry: openGroundDry, coverOff: openCoverOff };
 
 /** `kit` 은 { renderer, battle, acts, count, root, tiles } 이다. `acts` 는 지금 켠 일의 묶음, `root()` 는 지도의 장면, `tiles()` 는 서 있는 조각이다. */
 export function openLeanActs(kit) {
