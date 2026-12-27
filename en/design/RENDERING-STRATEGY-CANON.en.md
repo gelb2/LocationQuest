@@ -82,9 +82,7 @@ User instructions (2026-12-28), translated:
 
 > Hard-code a script so that a missing occlusion culling is a compile error.
 
-- Every kind of thing placed in the scene has all four: LOD, impostor, frustum culling and occlusion culling. There is no field or comment for exceptions.
 - Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
-- Pixels are those of the picture actually drawn, and distance is measured from the camera. `pixelScale` gives how many pixels one metre covers. The margin for changing back is 7.5%, and a change takes 0.25 seconds.
 - Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
 
 ### Frustum culling is never turned off
