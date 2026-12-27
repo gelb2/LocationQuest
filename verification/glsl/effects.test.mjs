@@ -15,6 +15,7 @@ function worldOf(mesh, camera, program) {
 }
 /** 점을 지나는 여섯 면 모두에서 메시가 보인다고 답하면, 감싸는 네모가 그 점을 담는다. */
 const ways = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(way => new T.Vector3(...way));
+const every = { planes: ways.map(normal => ({ normal, constant: 1e9 })) };
 const holds = (mesh, point) => mesh.intersectsFrustum({ planes: ways.map(normal => ({ normal, constant: .02 - normal.dot(point) })) });
 
 test('폭발의 경계는 다 커지고 다 솟은 뒤의 꼭짓점까지 담는다', () => {
@@ -38,13 +39,46 @@ test('폭발의 경계는 다 커지고 다 솟은 뒤의 꼭짓점까지 담는
   }
 });
 
+test('신의 지팡이의 구름은 화면에 드는 덩이를 모두 보내고, 화면 밖과 흩어진 덩이는 보내지 않는다', () => {
+  const rods = made.rods(), frustum = new T.Frustum(), planes = new T.Matrix4();
+  let crossed = 0, spared = 0;
+  for (const way of [1, 2, 3]) {
+    seed(way * 91); rods.strike(12, -7);
+    for (let time = 0; time < 11.4; time += .37) {
+      rods.step(.37);
+      const [each] = rods.live;
+      if (!each?.mass.visible) continue;
+      const { mass } = each, program = programOf(mass.material);
+      for (const [from, aim] of [[[70, 20, -7], [30, 12, 60]], [[12, 9, 40], [45, 12, -20]], [[-60, 55, -80], [-20, 20, 0]], [[12, 260, 0], [60, 0, -7]]]) {
+        const camera = lens(T, from, aim, 50);
+        view.look(camera, 663); each.mass.material.uniforms.tall.value = 663;
+        frustum.setFromProjectionMatrix(planes.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        const within = places => places.filter(([x, y, w]) => w > camera.near && Math.abs(x) < 1 && Math.abs(y) < 1).length;
+        mass.intersectsFrustum(every);
+        const all = placesOf(mass, camera, { program }), sent = mass.intersectsFrustum(frustum) ? mass.geometry.instanceCount : 0, own = sent ? placesOf(mass, camera, { program }) : [];
+        assert.equal(within(own), within(all), `${time.toFixed(2)}초 ${from}: 화면에 드는 꼭짓점이 빠졌다`);
+        assert.equal(own.length, sent * 8, '흩어진 덩이를 보냈다');
+        // 보낸 덩이는 화면의 네 변 가운데 어느 것에서도 0.2m 넘게 벗어나지 않는다.
+        for (let i = 0; i < sent; i++) for (const [axis, side] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
+          const off = Math.max(...own.slice(i * 8, i * 8 + 8).map(place => (1 + side * place[axis]) * place[2] / camera.projectionMatrix.elements[axis * 5]));
+          assert.ok(off > -.2, `${time.toFixed(2)}초 ${from}: ${off}m 밖의 덩이를 보냈다`);
+        }
+        if (sent && sent < all.length / 8) { crossed++; spared += all.length / 8 - sent; }
+      }
+    }
+    rods.clear();
+  }
+  assert.ok(crossed > 40 && spared > 800, `${crossed} ${spared}`);
+  view.rest();
+});
+
 test('신의 지팡이, 순항 미사일, 물보라의 경계는 셈한 꼭짓점을 모두 담는다', () => {
   const rods = made.rods();
   for (const way of [1, 2]) {
     seed(way * 77); rods.strike(12, -7);
     for (let time = 0; time < 11.4; time += .19) {
       rods.step(.19);
-      for (const { mass, beam } of rods.live) for (const mesh of [mass, beam]) if (mesh.visible) for (const from of [[130, 60, -7], [12, 300, -7]]) for (const point of worldOf(mesh, lens(T, from, [12, 30, -7], 90), programOf(mesh.material))) assert.ok(holds(mesh, point), `${mesh.name} ${time.toFixed(2)}초 ${point.toArray()}`);
+      for (const { mass, beam } of rods.live) for (const mesh of [mass, beam]) if (mesh.visible) for (const from of [[130, 60, -7], [12, 300, -7]]) if (mesh.intersectsFrustum(every)) for (const point of worldOf(mesh, lens(T, from, [12, 30, -7], 90), programOf(mesh.material))) assert.ok(holds(mesh, point), `${mesh.name} ${time.toFixed(2)}초 ${point.toArray()}`);
     }
     rods.clear();
   }
@@ -52,7 +86,7 @@ test('신의 지팡이, 순항 미사일, 물보라의 경계는 셈한 꼭짓�
   for (let i = 0; i < 8; i++) { const end = new T.Vector3(50 - i * 4, 2, 6 - i * 3); art.place(i, -60 + i * 3, 4 + i, i * 2 - 8, end); art.burst(i, end); }
   art.show(true);
   // 줄기마다 고르므로 하나씩만 띄워 그 줄기의 네모가 자기 꼭짓점을 담는지 본다.
-  const { origin } = art.body.geometry.attributes, births = Array.from({ length: origin.count }, (_, i) => origin.getW(i)), every = { planes: ways.map(normal => ({ normal, constant: 1e9 })) };
+  const { origin } = art.body.geometry.attributes, births = Array.from({ length: origin.count }, (_, i) => origin.getW(i));
   for (const only of [0, 5, 7]) for (let age = .02; age < 5.2; age += .23) for (const mesh of art.meshes) {
     births.forEach((birth, i) => origin.setW(i, i === only || only > 4 && i === 8 + (only - 5) * 16 + 3 ? birth : 1e6));
     art.age.value = age;

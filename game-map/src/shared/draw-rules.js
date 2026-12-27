@@ -116,7 +116,8 @@ function kindsOf(battle, touch, reach) {
     ground: { ...ground, label: '땅과 도로' },
     water: { ...ground, label: '물', unit: '64m 칸' },
     ridge: { ...until(4000, 20_000, '방위 16칸'), label: '먼 능선', ...!battle && { end: { m: 20_000, above: 0 } }, from: battle ? 540 : 780, fall: battle ? 26 : 33 },
-    mark: { ...ground, label: '길 안내선, 장소 빛, 조준 고리', unit: '하나', ...block },
+    // 크기는 넓힌 뒤의 길 테두리 폭과 고리의 지름이다. 위에서 볼 때의 끝은 카메라 바로 아래 땅에서 잰다.
+    mark: { label: '길 안내선, 장소 빛, 조준 고리', lod: { px: [68] }, impostor: { px: 10 }, end: battle ? { m: reach.far } : { m: reach.far, above: 1600 }, unit: '하나', ...block },
     tree: { ...tree, label: '나무' },
     felledTree: { ...tree, label: '쓰러진 나무', ...fight },
     grass: { label: '잔디', lod: { m: [28] }, impostor: { m: 40 }, end: { m: 40 }, unit: '64m 칸' },

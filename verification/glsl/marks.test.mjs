@@ -42,14 +42,15 @@ test('걷는 길의 임포스터는 테두리와 가운데의 색이 두 띠를 
     assert.match(shader.vertexShader, /vAcross = across;/); assert.match(shader.fragmentShader, /diffuseColor = mix\(routeCore, routeRim/);
     assert.doesNotMatch(shader.fragmentShader, /#include <color_fragment>/);
     const { routeRim: { value: rim }, routeCore: { value: core } } = shader.uniforms, colorOf = ({ x, y, z }) => new T.Color(x, y, z);
-    const edge = over(back, dark, share), middle = over(edge, bright, share);
+    // 앞: 비치는 띠의 테두리가 가운데보다 6cm 낮아, 보이는 가운데에도 한 겹 덧칠된다.
+    const edge = over(back, dark, share), middle = share === 1 ? over(bright, dark, .34) : over(edge, bright, share);
     for (const [made, wanted] of [[over(back, colorOf(rim), rim.w), edge], [over(back, colorOf(core), core.w), middle]]) for (const part of ['r', 'g', 'b']) assert.ok(Math.abs(made[part] - wanted[part]) < 1e-6, `${share} ${part}`);
   }
   line.dispose();
 });
 
 test('조준 고리는 카메라가 갈 수 있는 모든 거리에서 보이고, 색이 바뀌면 임포스터도 바뀐다', async () => {
-  const { aimRing } = await import('../../game-mode/src/input/aim-ring.js'), paint = new T.MeshBasicMaterial({ transparent: true, opacity: .8 }), camera = new T.PerspectiveCamera(44, 2, .8, 2000), ring = aimRing('Aim target', .72, 1, 32, paint, camera), looks = new Set();
+  const { aimRing } = await import('../../game-mode/src/input/aim-ring.js'), paint = new T.MeshBasicMaterial({ transparent: true, opacity: .8 }), camera = new T.PerspectiveCamera(44, 2, .8, 2000), tall = { now: 663 }, ring = aimRing('Aim target', .72, 1, 32, paint, camera, () => tall.now), looks = new Set();
   const shown = metres => {
     camera.position.set(0, metres, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); ring.updateMatrixWorld();
     return ring.intersectsFrustum(new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)));
@@ -63,4 +64,7 @@ test('조준 고리는 카메라가 갈 수 있는 모든 거리에서 보이고
   assert.equal(shown(700), false, '표의 끝');
   assert.ok(shown(515) && shown(20));
   assert.equal(ring.material, paint);
+  // 작은 창에서는 고리가 10화소보다 작아져 네모 한 장으로 그린다.
+  tall.now = 240;
+  assert.ok(shown(450) && ring.material.name === 'Impostor mark aim');
 });
