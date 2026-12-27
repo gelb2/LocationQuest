@@ -18,7 +18,8 @@ export function ruinMounts(evict) {
     const box = reserveCover(new THREE.BoxGeometry());
     box.computeBoundingSphere();
     // 심은 벽과 함께 원 밖에서 먼 상자로 넘어간다(world-real/stand-ring.js).
-    for (const piece of core.children) { piece.geometry = box; piece.userData.ringed = true; }
+    // 바닥판은 기둥과 같은 단계를 쓴다.
+    for (const piece of core.children) { piece.geometry = box; piece.userData.ringed = true; piece.userData.lead = core.children[0]; }
     group.userData.unit = true;
     group.visible = false;
     group.add(pivot);

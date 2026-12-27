@@ -1,7 +1,7 @@
 // 정본: design/RENDERING-STRATEGY-CANON.md#벽과-지붕의-세-단계
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, MeshStandardMaterial, PerspectiveCamera, Scene, Frustum, Matrix4 } from 'three';
+import { BoxGeometry, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
 import { bindPiece, giveBack, mountPieces, piece, stockPieces } from './battle/cut.js';
 import { view } from './battle/effect-view.js';
 import { drawBuildingCover } from './shared/building-cover.js';
@@ -83,4 +83,23 @@ test('조각은 거리에 맞는 단계의 재질 하나로 나가고, 원에 �
   assert.deepEqual([sent(20), sent(50), sent(120)], [[0], [1], [2]]);
   camera.layers.enable(detailLayer); setRing(camera, 200, 560, 1);
   assert.deepEqual([sent(120), sent(200)], [[2], ['원']]);
+});
+
+test('무너지는 건물의 심은 기둥과 바닥판이 함께 단계를 바꾼다', t => {
+  const { camera } = stage(t), drawn = [], gl = { getExtension: () => null, drawElements() {}, drawArrays() {} };
+  const renderer = { getContext: () => gl, info: { update() {} }, properties: { get: ({ version }) => ({ __version: version }) }, getRenderTarget: () => ({ height: 663 }), getDrawingBufferSize: v => v, renderBufferDirect: (_, scene, shape, own) => drawn.push(own) };
+  const core = new Group(), box = new BoxGeometry(), paint = staged(new MeshStandardMaterial(), 'ruin', farColour());
+  box.computeBoundingSphere(); box.computeBoundingBox();
+  // 기둥의 공은 LOD 거리 안에, 바닥판의 공은 밖에 걸친다.
+  const shaft = new Mesh(box, paint), slab = new Mesh(box, paint);
+  shaft.scale.set(8, 30, 8); slab.scale.set(11, .3, 11); slab.userData.lead = shaft.userData.lead = shaft;
+  core.add(shaft, slab); core.position.z = -60; core.updateMatrixWorld(true);
+  spanSender(renderer).attach(core);
+  openStages(camera, 663, 200, { battle: true, touch: true });
+  const sent = mesh => { drawn.length = 0; mesh.onBeforeRender(renderer, undefined, camera); renderer.renderBufferDirect(camera, undefined, box, paint, mesh); mesh.onAfterRender(); return drawn.map(own => own.uuid); };
+  assert.deepEqual(sent(slab), sent(shaft));
+  slab.userData.lead = undefined;
+  // 앞 장에 없던 것은 섞지 않고 바로 제 단계로 선다.
+  for (const seconds of [201, 202]) openStages(camera, 663, seconds, { battle: true, touch: true });
+  assert.notDeepEqual(sent(slab), sent(shaft), '따로 재면 바닥판만 먼저 바뀐다');
 });

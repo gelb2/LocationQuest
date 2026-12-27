@@ -622,8 +622,10 @@ export function spanSender(renderer, within, region) {
       if (where) { edge = edgeOf(mesh.material, stageFrame()); alone = -1; return; }
       const found = stagesOf(mesh.material);
       if (!found) return;
-      const { elements: eye } = camera.matrixWorld;
-      standAlone(mesh, state, found, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius, camera);
+      // 한 채로 된 것은 이끄는 메시(`lead`)의 거리로 함께 바뀐다.
+      const { elements: eye } = camera.matrixWorld, { lead = mesh } = mesh.userData;
+      if (lead !== mesh) ball.copy(lead.geometry.boundingSphere).applyMatrix4(lead.matrixWorld);
+      standAlone(mesh, state, found, Math.hypot(ball.center.x - eye[12], ball.center.y - eye[13], ball.center.z - eye[14]) - ball.radius, camera);
     };
     mesh.onAfterRender = after;
   }
