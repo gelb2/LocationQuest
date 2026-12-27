@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { needFps, showFps } from './fps-meter.mjs';
 import { spawnWindows } from './spawn-windows.mjs';
 
 const [origin, folder, engine, city] = process.argv.slice(2);
@@ -28,8 +29,10 @@ try {
     if (u.origin === url.origin && r.status() >= 400 && /^\/(?:game-map|game-mode)\//.test(u.pathname)) issues.push(r.status() + ' ' + u.pathname);
   });
   await page.addInitScript(() => localStorage.setItem('lq-battle-drive-lock', '1'));
+  await page.addInitScript(showFps);
   await page.goto(url.href, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__battle?.field.clock > .1 && window.__battle.field.stats.waves >= 1, null, { timeout: 90000 });
+  await needFps(page, '재기 전');
   const start = await page.evaluate(() => {
     const { field, game, view, renderer, units } = window.__battle;
     const original = field.spawnTrace.spawn;
@@ -55,6 +58,7 @@ try {
   });
   console.log(engine, city, start);
   await page.waitForFunction(() => window.__battle.field.waves.number >= 7, null, { polling: 500, timeout: 200000 });
+  await needFps(page, '재는 동안');
   const result = await page.evaluate(() => {
     const b = window.__battle, { spawnTrace, spawned, waves, errors, seed } = b.field.report();
     return { spawned, waves, errors, seed, groups: window.spawnGroups, failures: b.field.stats.spawnFailures,

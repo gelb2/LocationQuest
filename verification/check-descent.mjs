@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { needFps, showFps } from './fps-meter.mjs';
 import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder, count = '10', which = 'all', size = '1920x1080'] = process.argv.slice(2);
@@ -180,6 +181,7 @@ async function run(scenario, number) {
   try {
     page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
     await page.addInitScript(skipOpening);
+    await page.addInitScript(showFps);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable');
     await cdp.send('Network.clearBrowserCache');
@@ -208,6 +210,7 @@ async function run(scenario, number) {
     phase = '도착한 화면 확인';
     data.entry = await page.evaluate(inspectEntry);
     if (scenario !== 'explore') {
+      await needFps(page, '도착한 전투');
       // 도착 뒤의 입력 없는 정상 진행도 확인한다. 정류장에서 스캔하는 동안은 움직이지 않는다.
       const motion = ({ clock, driven, readingArchive, locked, manual, storedLock, scanned, scannedAt }) =>
         ({ clock, driven, readingArchive, locked, manual, storedLock, scanned, scannedAt });

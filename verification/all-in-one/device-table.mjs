@@ -3,7 +3,11 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const [folder, device, label, old, fresh, out] = process.argv.slice(2), found = readdirSync(folder).map(f => new RegExp(`^${device}-${label}-(\\d+)-(${old}|${fresh})\\.json$`).exec(f)).filter(Boolean).sort((a, b) => a[1] - b[1]);
-const runs = found.map(([file, turn, build]) => ({ turn: +turn, build, told: JSON.parse(readFileSync(join(folder, file))), app: JSON.parse(readFileSync(join(folder, file.replace(/\.json$/, '-app.json')))) }));
+const every = found.map(([file, turn, build]) => ({ turn: +turn, build, told: JSON.parse(readFileSync(join(folder, file))), app: JSON.parse(readFileSync(join(folder, file.replace(/\.json$/, '-app.json')))) }));
+// 전투가 열리지 않았거나 FPS 표시가 꺼진 판은 표에 넣지 않고 까닭만 적는다.
+const runs = every.filter(r => !r.told.problem);
+console.log('FPS 표시: ' + every.map(r => `${r.turn} ${r.build} ${r.told['FPS 표시'] ?? '기록 없음'}`).join(' · '));
+for (const r of every.filter(r => r.told.problem)) console.log(`${r.turn} ${r.build} 재지 못함: ${r.told.problem}`);
 const mean = v => v.reduce((a, b) => a + b, 0) / v.length, wide = v => Math.max(...v) - Math.min(...v), f = v => v.toFixed(1), rows = [];
 for (const scene of [...new Set(runs.flatMap(r => r.told.phases.map(p => p.name)))]) {
   const of = build => runs.filter(r => r.build === build).flatMap(r => r.told.phases.filter(p => p.name === scene)), a = of(old), b = of(fresh); if (!a.length || !b.length) continue;

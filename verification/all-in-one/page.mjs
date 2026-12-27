@@ -1,6 +1,7 @@
 // 종합테스트가 함께 쓰는 것: 창 없는 Chrome을 열고, 장마다 GPU 시간·계산 시간·드로우콜·삼각형·새 셰이더를 적고, 정한 장면을 만든다.
 // 두 빌드에 같은 측정 코드를 넣으므로 도구가 더하는 시간은 양쪽에 같이 든다.
 import { createRequire } from 'node:module';
+import { needFps, showFps } from '../fps-meter.mjs';
 
 const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
 
@@ -61,7 +62,7 @@ export async function openPage({ size = [1180, 820, 2], touch = true, free = tru
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: size[2], ...(touch ? { hasTouch: true, isMobile: true } : {}), locale: 'ko-KR', serviceWorkers: 'block', storageState: storage });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', error => errors.push(String(error).slice(0, 220)));
-  if (gauge) await page.addInitScript(instrument);
+  if (gauge) { await page.addInitScript(showFps); await page.addInitScript(instrument); }
   return { browser, context, page, errors };
 }
 
@@ -106,14 +107,18 @@ export async function ruin(page, count, seconds = 45) {
 }
 export const ruined = page => page.evaluate(() => { const { field, tankRoot } = window.__battle, { x, z } = tankRoot.position; return field.near(x, z, 300).filter(b => b.state === 'ruined').length; });
 
-/** `seconds` 동안 그린 장을 모두 적는다. `gun`이면 단추를 누르고 있을 때처럼 0.76초마다 주포를 쏜다. */
+/** `seconds` 동안 그린 장을 모두 적는다. `gun`이면 단추를 누르고 있을 때처럼 0.76초마다 주포를 쏜다. 전투에서는 FPS 표시가 꺼져 있으면 재지 않는다. */
 export async function gauge(page, seconds, { gun = 0 } = {}) {
-  return await page.evaluate(async ([seconds, gun]) => {
+  const battle = await page.evaluate(() => Boolean(window.__battle?.game));
+  if (battle) await needFps(page, '재기 전');
+  const rows = await page.evaluate(async ([seconds, gun]) => {
     const L = window.__gauge; L.rows = [];
     const t = performance.now(), game = window.__battle?.game; let next = 0, shots = 0;
     while (performance.now() - t < seconds * 1000) { if (shots < gun && performance.now() - t >= next) { game.fireSalvo(); shots++; next += 760; } await new Promise(r => setTimeout(r, 20)); }
     const rows = await L.take(); return rows.map(r => [+(r[0] - t).toFixed(1), ...r.slice(1)]);
   }, [seconds, gun]);
+  if (battle) await needFps(page, '재는 동안');
+  return rows;
 }
 /** 적은 장들을 한 줄로 줄인다. */
 export function digest(rows) {

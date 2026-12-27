@@ -46,6 +46,7 @@ try {
     for (const [i, key] of [...option('order', 'abba')].entries()) {
       const [side, origin] = pairs[key === 'a' ? 0 : 1], device = [], before = errors.length; console.log(i + 1, side); await open(origin, { seconds, fell: 40 });
       const told = await finish(device), name = join(folder, `galaxy-${label}-${i + 1}-${side}`);
+      if (told?.problem) { code = 1; console.log(i + 1, side, '재지 못함:', told.problem); }
       writeFileSync(name + '.json', JSON.stringify(told)); writeFileSync(name + '-app.json', JSON.stringify({ device, missing: [], lines: errors.slice(before).map(e => '0 error ' + e) }));
     }
   } else if (what === 'profile') {
@@ -53,9 +54,9 @@ try {
     // 장면이 자리를 잡는 때를 부순 집의 수로 안다. 그 뒤 시점과 연기가 차는 9초를 기다렸다가 기록한다.
     for (const end = Date.now() + 200_000; Date.now() < end && !await tab.read('window.lqTold?.fell > 0').catch(() => false);) await sleep(500);
     await sleep(17000); await tab.send('Profiler.enable'); await tab.send('Profiler.setSamplingInterval', { interval: 500 }); await tab.send('Profiler.start'); await sleep(12000);
-    const { result } = await tab.send('Profiler.stop'); const told = await finish(device); writeFileSync(join(folder, `galaxy-${label}-${side}.cpuprofile`), JSON.stringify(result.profile)); console.log(side, JSON.stringify(told.phases));
+    const { result } = await tab.send('Profiler.stop'); const told = await finish(device); if (told?.problem) throw new Error(told.problem); writeFileSync(join(folder, `galaxy-${label}-${side}.cpuprofile`), JSON.stringify(result.profile)); console.log(side, JSON.stringify(told.phases));
   } else if (what === 'palette') {
-    const [[side, origin]] = pairs, rows = [], ask = (f, g) => tab.read(`(${f})(${JSON.stringify(g ?? null)})`); await open(origin, { seconds: 1, fell: 40, only: '부순 뒤 탑뷰' }, true); const told = await finish([]);
+    const [[side, origin]] = pairs, rows = [], ask = (f, g) => tab.read(`(${f})(${JSON.stringify(g ?? null)})`); await open(origin, { seconds: 1, fell: 40, only: '부순 뒤 탑뷰' }, true); const told = await finish([]); if (told?.problem) throw new Error(told.problem);
     const found = await ask(() => { const front = window.__battle.scene.getObjectByName('Ruin walls'); if (!front) return; const old = [...front.material], plain = old.find(m => !m.userData.skinned); window.__skin = on => { front.material = on ? old : old.map(m => m.userData.skinned ? plain : m); }; return { skinned: old.filter(m => m.userData.skinned).length, plain: Boolean(plain), gpu: Boolean(window.__beat.ext) }; });
     console.log('부순 집', told.fell, '벽 재질', JSON.stringify(found)); if (!found?.skinned || !found.plain) throw new Error('바꿀 벽 재질을 찾지 못했다');
     const eyes = JSON.parse(readFileSync(option('eyes'), 'utf8')).best, mean = v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined;
