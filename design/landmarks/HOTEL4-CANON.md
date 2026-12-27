@@ -97,3 +97,56 @@
 ### [아난티 앳 강남](../../game-map/tools/factory/models/json/ananti-gangnam.json)
 
 11층, 59.27m. 옛 4층 건물이 남은 자리에 2022년 사용승인된 11층 호텔이 있다. 표제부와 수치지도에 맞춰 논현로 쪽 폭 42.2m 본관과 안마당 건너편 동을 구분한다. 길 쪽 여섯 칸은 층별로 흰 세로 날의 길이와 이어지는 위치가 다르다. 설계자가 설명한 복층 높이는 5.5m다. 대장 높이 59.27m 안에서 사진에 맞춘 바깥 줄눈 간격은 약 5m다. 수영장 위에는 벽돌 아치 일곱 장이 선다. 수영장 날개는 복도로 이어진다. 안마당의 1층 동은 약 1m 떨어져 있어 별도 건물로 둔다. 논현로 건너에서 찍은 낮 사진의 천연석 기둥은 RGB 중앙값 227·230·236이다. 유리 난간 앞에 흰 알루미늄 날을 세웠다. 아래 두 띠는 낮에 흰색이고 밤에 불이 들어온다. 본관의 왼쪽 옆면 중 이웃집에 가린 곳, 뒷면 맨 끝과 최상층의 세부, 별동의 골목 쪽 출입구 사진 없음.
+
+## 지도에 연결하지 않은 초안
+
+아래 35곳의 파일은 작업을 멈출 때까지 그린 부분을 보관한다. 모형 목록과 지도 연결 목록에 넣지 않았다. 층수와 높이는 초안에 적용한 값이다. 여러 동이 한 번호에 있으면 높은 동을 적었다. 근거는 서울시 건축물대장 표제부 OA-22424와 수치지도, 브이월드 항공 사진이다. 표의 번호는 건축물대장 관리 번호 또는 수치지도 번호다.
+
+### 외벽을 그린 여덟 곳
+
+외벽 일부를 사진과 대조했다. 건물마다 사진이 없는 면을 마지막 열에 적었다.
+
+| 파일 | 지상 층수 | 높이(m) | 근거 번호 | 사진 없는 면 |
+|---|---|---|---|---|
+| [보코 서울 강남](../../game-map/src/world-real/factory/models/sights/voco-gangnam.js) | 15 | 74.995 | 10241100306483 | 정면 왼쪽과 두 측면의 위층, 뒷길 쪽 |
+| [호텔 인나인](../../game-map/src/world-real/factory/models/sights/hotel-in-nine.js) | 19 | 77.6 | 10241100278343 | 뒷면과 오른쪽 이웃에 가린 벽, 왼쪽 벽 아래쪽의 일부 |
+| [신라스테이 삼성](../../game-map/src/world-real/factory/models/sights/shilla-stay-samsung.js) | 19 | 74.6 | 10241100288663 | 동쪽 뒷벽, 남쪽 맨 아래 두 층 중 가려진 부분, 1층 통로 안쪽 |
+| [힐튼 가든 인 서울 강남](../../game-map/src/world-real/factory/models/sights/hilton-garden-gangnam.js) | 18 | 79.97 | 10231100290335 | 서쪽 뒤편, 오른쪽 이웃 건물에 막힌 벽과 왼쪽 통로 안벽의 일부 |
+| [신라스테이 서초](../../game-map/src/world-real/factory/models/sights/shilla-stay-seocho.js) | 25 | 94.95 | 10231100255714 | 이웃에 가린 오른쪽 저층부의 일부, 강남대로49길 쪽 뒤벽과 효령로77길 쪽 옆벽, 옥상 그늘 안쪽 |
+| [오라카이 청계산 호텔](../../game-map/src/world-real/factory/models/sights/orakai-cheonggyesan.js) | 5 | 24.27 | 10231100267176 | 청계산로 방향의 긴 뒤벽, 간판 반대편의 짧은 벽, 안뜰 안쪽 벽 |
+| [머큐어 앰배서더 서울 동대문](../../game-map/src/world-real/factory/models/sights/mercure-dongdaemun.js) | 20 | 70 | 10031100239326 | 뒷벽과 골목 안쪽 날개 중 동호로에서 보이지 않는 부분 |
+| [호텔 스카이파크 킹스타운 동대문](../../game-map/src/world-real/factory/models/sights/skypark-kingstown.js) | 23 | 99.6 | 1003110997 | 서쪽 북단, 북쪽 하단 및 동쪽 저층부 일부 |
+
+### 윤곽과 옥상을 먼저 그린 스물일곱 곳
+
+지면 위에서 찍은 외벽 사진과의 대조가 남았다. 창과 현관, 간판을 확인하기 전에는 지도에 쓰지 않는다.
+
+| 파일 | 지상 층수 | 높이(m) | 근거 번호 |
+|---|---|---|---|
+| [서울가든호텔](../../game-map/src/world-real/factory/models/sights/seoul-garden-hotel.js) | 15 | 60.45 | 101518983 |
+| [글래드 마포](../../game-map/src/world-real/factory/models/sights/glad-mapo.js) | 24 | 109.9 | 10151100246060 |
+| [스탠포드 호텔 서울](../../game-map/src/world-real/factory/models/sights/stanford-seoul.js) | 12 | 50.45 | 10151100201289 |
+| [글래드 여의도](../../game-map/src/world-real/factory/models/sights/glad-yeouido.js) | 12 | 41.4 | 10201100218838 |
+| [나인트리 프리미어 로카우스 호텔 서울 용산](../../game-map/src/world-real/factory/models/sights/rokaus-hotel.js) | 30 | 142.6 | 1000000000000002224405 |
+| [포포인츠 바이 쉐라톤 조선 서울역](../../game-map/src/world-real/factory/models/sights/four-points-seoul-station.js) | 30 | 119.97 | 10041100202565 |
+| [이비스 앰배서더 서울 인사동](../../game-map/src/world-real/factory/models/sights/ibis-insadong.js) | 10 | 32.87 | 10021100195968 |
+| [호텔 PJ](../../game-map/src/world-real/factory/models/sights/hotel-pj.js) | 10 | 51.55 | 1003114413 |
+| [프레이저 플레이스 남대문](../../game-map/src/world-real/factory/models/sights/fraser-namdaemun.js) | 16 | 57.08 | 100313296 |
+| [프레이저 플레이스 센트럴 서울](../../game-map/src/world-real/factory/models/sights/fraser-central.js) | 23 | 89.6 | 1003124676 |
+| [코트야드 메리어트 서울 남대문](../../game-map/src/world-real/factory/models/sights/courtyard-namdaemun.js) | 20 | 79.8 | 10031100222314 |
+| [보코 서울 명동](../../game-map/src/world-real/factory/models/sights/voco-myeongdong.js) | 19 | 70.85 | 100314242 |
+| [포포인츠 바이 쉐라톤 조선 서울 명동](../../game-map/src/world-real/factory/models/sights/four-points-myeongdong.js) | 26 | 99 | 10031100236906 |
+| [알로프트 서울 명동](../../game-map/src/world-real/factory/models/sights/aloft-myeongdong.js) | 20 | 87.8 | 10031100225176 |
+| [소테츠호텔즈 더 스프라지르 서울 명동](../../game-map/src/world-real/factory/models/sights/sotetsu-splaisir.js) | 17 | 54.82 | 10031100221394 |
+| [신라스테이 광화문](../../game-map/src/world-real/factory/models/sights/shilla-stay-gwanghwamun.js) | 18 | 66.9 | 10021100202897 |
+| [오라카이 대학로 호텔](../../game-map/src/world-real/factory/models/sights/orakai-daehakro.js) | 15 | 50 | 10021100215645 |
+| [오라카이 인사동 스위츠](../../game-map/src/world-real/factory/models/sights/orakai-insadong.js) | 24 | 90.55 | 1002120662 |
+| [아미드 호텔 서울](../../game-map/src/world-real/factory/models/sights/amid-hotel.js) | 14 | 50.7 | 1002113136 |
+| [코트야드 메리어트 서울 타임스퀘어](../../game-map/src/world-real/factory/models/sights/courtyard-times-square.js) | 20 | 94.75 | 10201100191143 |
+| [더 링크 서울](../../game-map/src/world-real/factory/models/sights/link-seoul.js) | 19 | 80.2 | 10181100190567 |
+| [라마다 서울 신도림](../../game-map/src/world-real/factory/models/sights/ramada-sindorim.js) | 14 | 70.1 | 10181100237373 |
+| [포포인츠 바이 쉐라톤 서울 구로](../../game-map/src/world-real/factory/models/sights/four-points-guro.js) | 15 | 58.85 | 10181100191176 |
+| [골든서울호텔](../../game-map/src/world-real/factory/models/sights/golden-seoul.js) | 15 | 56.65 | 1017125496 |
+| [머큐어 서울 마곡](../../game-map/src/world-real/factory/models/sights/mercure-magok.js) | 13 | 57.842 | 1000000000000004620371 |
+| [코트야드 메리어트 서울 보타닉파크](../../game-map/src/world-real/factory/models/sights/courtyard-botanic-park.js) | 12 | 48.5 | B0010000000R80JE8 |
+| [더 클래식 500 펜타즈](../../game-map/src/world-real/factory/models/sights/classic-500.js) | 50 | 181.2 | 10061100185549 |
