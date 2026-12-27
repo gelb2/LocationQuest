@@ -99,9 +99,9 @@ function porch(m, { granite, smooth, box }) {
   // 오른쪽 옆면의 1층도 모서리 기둥 뒤에서 열려 있다.
   const g = face(8.1, 0, 1, 0), far = -13.6; m.slab(g, far, -9.4, 0, head, 0, 0, granite, 'f', plain); m.sheet(g, [[-22.9, 0, 0], [far, 0, 0], [far, base, 0], [-22.9, base, 0]], granite, [0, 0, 1], plain); m.sheet(g, [[-22.9, base, -2.2], [far, base, -2.2], [far, base, 0], [-22.9, base, 0]], stair, [0, 1, 0]); m.sheet(g, [[-22.9, 3.9, 0], [far, 3.9, 0], [far, head, 0], [-22.9, head, 0]], granite, [0, 0, 1], plain);
   box(g, -20.6, far, base, 3.9, -2.2, -2.2, '#1d2429', 'f', pane); box(g, -20.6, far, 3.9, 3.9, -2.2, 0, '#2b2c2e', 'u', dull); m.sheet(g, [[far, base, -2.2], [far, base, 0], [far, 3.9, 0], [far, 3.9, -2.2]], granite, [-1, 0, 0], { shade: .8 });
-  m.sheet(f, [[-9.57, base, deep], [-9.57, base, -1.6], [-9.57, 3.9, -1.6], [-9.57, 3.9, deep]], granite, [1, 0, 0], { shade: .8 });
+  m.sheet(f, [[-9.57, base, deep], [-9.57, base, -1.65], [-9.57, 3.9, -1.65], [-9.57, 3.9, deep]], granite, [1, 0, 0], { shade: .8 });
   if (!fine) { m.sheet(f, [[-9.9, .64, -.4], [2.3, .64, -.4], [2.3, 0, 1.6], [-9.9, 0, 1.6]], stair, [0, 1, 1]); return; }
-  for (const u of [-8.2, -6.9, -5.6, -4.3, -3, .6, 1.9, 3.2, 4.5]) box(f, u - .04, u + .04, base, 3.1, deep, deep + .08, '#a9adaf', 'flr', metal); box(f, -9.57, 6.7, 3.06, 3.14, deep, deep + .09, '#a9adaf', 'fu', metal);
+  for (const u of [-8.2, -6.9, -5.6, -4.3, -3, .6, 1.9, 3.2, 4.5]) box(f, u - .04, u + .04, base, 3.1, deep, deep + .08, '#a9adaf', 'flr', metal); box(f, -9.57, 5.9, 3.06, 3.14, deep, deep + .09, '#a9adaf', 'fu', metal);
   // 계단: 왼쪽 끝과 오른쪽 끝이 한 단마다 조금씩 물러난다.
   for (let k = 0; k < 4; k++) { const y = base - .16 * k, w = -.4 + .5 * k; m.slab(f, -9.95 + .3 * k, 2.4 - .13 * k, y - .16, y, w - .5, w, stair, 'flrt', plain); }
 }
@@ -109,8 +109,8 @@ function porch(m, { granite, smooth, box }) {
 /** 문틀 위의 금빛 글자 두 줄. */
 function name(m) {
   const f = face(0, 24.55, 0, 1), tone = '#a98f56';
-  for (const [char, u] of [['여', -5.73], ['의', -4.93], ['도', -4.2], ['교', -1.53], ['회', -.8], ['세', -.04], ['계', .68], ['선', 1.45], ['교', 2.17], ['센', 2.86], ['터', 3.56]]) fitted(m, f, char, [u - .25, u + .25], [4.85, 5.17], .05, tone, .2, gold);
-  for (const [char, u] of [['순', -3.46], ['복', -2.79], ['음', -2.21]]) fitted(m, f, char, [u - .25, u + .25], [4.85, 5.38], .05, tone, .14, gold);
+  for (const [char, u] of [['여', -5.73], ['의', -4.93], ['도', -4.2], ['교', -1.53], ['회', -.8], ['세', -.04], ['계', .68], ['선', 1.45], ['교', 2.17], ['센', 2.86], ['터', 3.56]]) fitted(m, f, char, [u - .25, u + .25], [4.85, 5.17], .05, tone, .24, gold);
+  for (const [char, u] of [['순', -3.46], ['복', -2.79], ['음', -2.21]]) fitted(m, f, char, [u - .25, u + .25], [4.85, 5.38], .05, tone, .17, gold);
   for (const [text, a, b] of [['YOIDO', -5.98, -5.34], ['FULL', -5.03, -4.49], ['GOSPEL', -4.2, -3.33], ['CHURCH', -3.03, -2.17], ['ADMINISTRATION', -1.89, -.16], ['&', .16, .32], ['WORLD', .59, 1.32], ['MISSION', 1.61, 2.5], ['CENTER', 2.78, 3.65]]) fitted(m, f, text, [a, b], [4.64, 4.78], .05, tone, .17, gold);
 }
 
@@ -123,7 +123,9 @@ function yard(m, { smooth, quad, box, tri }) {
   for (const [x, y] of [[3.83, 10.85], [5.34, 11.75], [6.92, 10.8]]) { box(f, x - .45, x + .45, .76, 1.5, 26.2, 27.1, '#a08474', 'fblrt', dull); spun(m, [x, 26.95], [[.09, 1.5], [.05, y], [.09, y + .02], [.09, y + .16], [0, y + .2]], 8, '#c3c7ca', metal); }
   // 조형물: 옆구리가 뚫린 배 모양의 검푸른 몸체, 활처럼 파인 발 셋, 위에 흰 모자와 초승달
   const c = [-9.62, 27.1], N = 24, ring = [[.72, 1.24], [.78, 1.44], [.8, 1.6], [.82, 1.8], [.8, 2], [.77, 2.24], [.7, 2.5], [.62, 2.7], [.52, 2.9], [.34, 3.1], [.2, 3.18], [0, 3.2]], body = '#39414f', dark = '#14161a';
-  spun(m, c, ring, N, (i, k) => { const a = (i + .5) * 360 / N - 66, y = (ring[k - 1][1] + ring[k][1]) / 2 - 2.2; return (a / 27) ** 2 + (y / .52) ** 2 < 1 ? dark : body; }, metal);
+  spun(m, c, ring, N, body, metal);
+  const skin = y => { const k = ring.findIndex(q => q[1] >= y), [p, q] = [ring[k - 1], ring[k]]; return p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]) + .012; }, hole = (r, k) => { const t = k * Math.PI / 8, a = (66 - 27 * r * Math.cos(t)) * Math.PI / 180, y = 2.2 + .52 * r * Math.sin(t), d = skin(y); return [c[0] + Math.cos(a) * d, y, c[1] + Math.sin(a) * d]; };
+  for (let k = 0; k < 16; k++) { tri(dark, dull, hole(0, 0), hole(.55, k), hole(.55, k + 1)); quad(hole(.55, k), hole(1, k), hole(1, k + 1), hole(.55, k + 1), dark, dull); }
   const foot = i => { const a = i * 2 * Math.PI / N, up = .26 * Math.sqrt(Math.abs(Math.sin(1.5 * (a - .57 - Math.PI / 3)))); return [[c[0] + Math.cos(a) * .62, .98 + Math.max(0, up - .04), c[1] + Math.sin(a) * .62], [c[0] + Math.cos(a) * .72, 1.24, c[1] + Math.sin(a) * .72]]; };
   for (let i = 0; i < N; i++) { const [p, q] = foot(i), [t, v] = foot(i + 1); quad(t, p, q, v, body, metal); quad(p, t, v, q, dark, dull); }
   spun(m, [c[0] + .06, c[1] - .09], [[.22, 3.2], [.21, 3.28], [.15, 3.4], [0, 3.45]], 10, '#aab2c2', metal);
@@ -133,13 +135,13 @@ function yard(m, { smooth, quad, box, tri }) {
 /** 영산복지센터: 크림색 타일 벽에 세로 유리 열한 줄이 2층부터 10층까지 이어진다. */
 const WEST = 12.56, EAST = 37.1, ROAD = 16.07, REAR = 2.35, FACIA = 3.3, CROWN = 38.6, STEP = 3.37, JOINT = 4.51, HEAD = 35.2, CUT = .45;
 function welfare(m, { box, green, quad }) {
-  const { fine } = m, tile = m.finish('tile', '#d3cdbd', .15, .2), cement = m.finish('concrete', '#a9a69d', .3, .4), f = face(0, ROAD, 0, 1), left = WEST + CUT, right = EAST - CUT, dark = '#39424c', line = '#3b3834';
+  const { fine } = m, tile = m.finish('tile', '#e2ded3', .15, .2), cement = m.finish('concrete', '#a9a69d', .3, .4), f = face(0, ROAD, 0, 1), left = WEST + CUT, right = EAST - CUT, dark = '#39424c', line = '#3b3834';
   const columns = range(11, k => 15.7 + 1.82 * k), half = .62;
   if (fine) pierced(m, f, left, right, FACIA, CROWN, columns, [[4.56, HEAD]], half, tile, .14, (a, b, y0, y1, w) => { box(f, a, b, y0, y1, w, w, dark, 'f', pane); for (let k = 0; k < 9; k++) { const y = JOINT + STEP * k; box(f, a + .07, b - .07, y + .92, y + 1.28, w + .02, w + .02, '#8ba0aa', 'f', pane); box(f, a + .07, b - .07, y + 1.42, y + 2.88, w + .02, w + .02, '#a9bec7', 'f', pane); } });
   else { m.sheet(f, [[left, FACIA, 0], [right, FACIA, 0], [right, CROWN, 0], [left, CROWN, 0]], tile, [0, 0, 1], plain); for (const u of columns) box(f, u - half, u + half, 4.56, HEAD, .02, .02, '#6b7a85', 'f', pane); }
   // 깎인 모서리와 옆면, 뒷면. 옆면과 뒷면은 사진이 없어 벽만 둔다.
   const wall = (a, b, y0, n, y1 = CROWN) => m.poly([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], tile, n, plain);
-  wall([WEST, ROAD - CUT], [left, ROAD], 0, [-1, 0, 1]); wall([EAST, ROAD - CUT], [right, ROAD], FACIA, [1, 0, 1]); wall([WEST, 9.4], [WEST, ROAD - CUT], 0, [-1, 0, 0]); wall([EAST, REAR], [EAST, 13.4], 0, [1, 0, 0]); wall([EAST, 13.4], [EAST, ROAD - CUT], FACIA, [1, 0, 0]); wall([10.44, REAR], [EAST, REAR], 0, [0, 0, -1]);
+  wall([WEST, ROAD - CUT], [left, ROAD], 0, [-1, 0, 1]); wall([EAST, ROAD - CUT], [right, ROAD], FACIA, [1, 0, 1]); wall([WEST, 9.4], [WEST, ROAD - CUT], 0, [-1, 0, 0]); wall([EAST, REAR], [EAST, 13.4], 0, [1, 0, 0]); wall([EAST, 13.4], [EAST, ROAD - CUT], FACIA, [1, 0, 0]); wall([10.44, REAR], [WEST, REAR], 0, [0, 0, -1], CROWN - 1); wall([WEST, REAR], [EAST, REAR], 0, [0, 0, -1]);
   const cap = [[WEST, REAR], [WEST, ROAD - CUT], [left, ROAD], [right, ROAD], [EAST, ROAD - CUT], [EAST, REAR]]; m.floor(cap, CROWN - 1, green);
   if (fine) {
     for (const [g, a, b] of [[f, WEST, EAST], [face(WEST, 0, -1, 0), REAR, ROAD], [face(EAST, 0, 1, 0), -ROAD, -REAR], [face(0, REAR, 0, -1), -EAST, -WEST]]) { m.sheet(g, [[a, CROWN - 1, -.3 - CUT], [b, CROWN - 1, -.3 - CUT], [b, CROWN, -.3 - CUT], [a, CROWN, -.3 - CUT]], tile, [0, 0, -1], plain); }
@@ -156,12 +158,12 @@ function welfare(m, { box, green, quad }) {
   box(f, 16.45, 19.87, 2.62, 2.74, deep, deep + .07, '#b9bdbe', 'ftu', metal); for (const u of [16.6, 17.4, 18.2, 19, 19.7]) box(f, u - .04, u + .04, .32, 2.7, deep, deep + .07, '#b9bdbe', 'flr', metal);
   // 금빛 글자와 교회 표
   const tone = '#a88640';
-  for (const [char, u] of [['여', 21.49], ['의', 22.19], ['도', 22.89], ['교', 25.44], ['회', 26.19]]) fitted(m, f, char, [u - .26, u + .26], [3.68, 4.1], .07, tone, .18, gold);
-  for (const [char, u] of [['순', 23.6], ['복', 24.21], ['음', 24.79]]) fitted(m, f, char, [u - .25, u + .25], [3.68, 4.38], .07, tone, .14, gold);
-  for (const [char, u] of [['영', 26.9], ['산', 27.56], ['복', 28.18], ['지', 28.79], ['센', 29.41], ['터', 30.07]]) fitted(m, f, char, [u - .26, u + .26], [3.68, 4.16], .07, tone, .17, gold);
+  for (const [char, u] of [['여', 21.49], ['의', 22.19], ['도', 22.89], ['교', 25.44], ['회', 26.19]]) fitted(m, f, char, [u - .26, u + .26], [3.68, 4.1], .07, tone, .22, gold);
+  for (const [char, u] of [['순', 23.6], ['복', 24.21], ['음', 24.79]]) fitted(m, f, char, [u - .25, u + .25], [3.68, 4.38], .07, tone, .17, gold);
+  for (const [char, u] of [['영', 26.9], ['산', 27.56], ['복', 28.18], ['지', 28.79], ['센', 29.41], ['터', 30.07]]) fitted(m, f, char, [u - .26, u + .26], [3.68, 4.16], .07, tone, .2, gold);
   for (const [text, a, b] of [['YOIDO', 21.18, 22.1], ['FULL', 22.4, 23.1], ['GOSPEL', 23.4, 24.7], ['CHURCH', 25, 26.5], ['YOUNGSAN', 26.72, 28.08], ['WELFARE', 28.2, 29.28], ['CENTER', 29.4, 30.3]]) fitted(m, f, text, [a, b], [3.42, 3.59], .06, tone, .18, gold);
   const o = [20.7, 3.88], dot = (r, k, w) => { const t = k * Math.PI / 8; return m.on(f, o[0] + Math.cos(t) * .31 * r, o[1] + Math.sin(t) * .42 * r, w); }, oval = (r, w, color) => { const c = m.on(f, o[0], o[1], w); for (let k = 0; k < 16; k += 2) quad(c, dot(r, k, w), dot(r, k + 1, w), dot(r, k + 2, w), color, gold); };
-  oval(1, .07, tone); oval(.84, .075, '#d3cdbd'); box(f, o[0] - .05, o[0] + .05, o[1] - .36, o[1] + .36, .085, .085, tone, 'f', gold); box(f, o[0] - .27, o[0] + .27, o[1] - .07, o[1] + .04, .085, .085, tone, 'f', gold); for (const u of [-.15, .15]) box(f, o[0] + u - .025, o[0] + u + .025, o[1] - .3, o[1] + .3, .08, .08, tone, 'f', gold);
+  oval(1, .07, tone); oval(.84, .075, '#e2ded3'); box(f, o[0] - .05, o[0] + .05, o[1] - .36, o[1] + .36, .085, .085, tone, 'f', gold); box(f, o[0] - .27, o[0] + .27, o[1] - .07, o[1] + .04, .085, .085, tone, 'f', gold); for (const u of [-.15, .15]) box(f, o[0] + u - .025, o[0] + u + .025, o[1] - .3, o[1] + .3, .08, .08, tone, 'f', gold);
 }
 
 /** 비전센터: 붉은 벽돌 8층. 앞면의 창 가운데 열넷에 밝은 벽돌 테를 둘러 십자가 모양을 이룬다. */
@@ -170,16 +172,16 @@ const CROSS = [[2, 0], [3, 0], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2], [4, 2], [
 
 export function yeouidoVisionCenter(lib, options) {
   const m = new Mason(lib, options), { fine } = m, { quad, box, tri, flush } = brush(m);
-  const brick = m.finish('brick', '#9a5546', .25, .2), light = m.finish('brick', '#b8805f', .2, .2), inner = m.finish('brick', '#a9603c', .2, .2), granite = m.finish('stone', '#a08474', .2, .3), pale = m.finish('metal-rib', '#d3cbbb', .1, .2), stair = m.finish('stone', '#c4b6aa', .3, .35);
+  const brick = m.finish('brick', '#9f6455', .25, .2), light = m.finish('brick', '#c08d66', .2, .2), inner = m.finish('brick', '#a9603c', .2, .2), granite = m.finish('stone', '#a08474', .2, .3), pale = m.finish('metal-rib', '#d3cbbb', .1, .2), stair = m.finish('stone', '#c4b6aa', .3, .35);
   const f = face(0, FRONT, 0, 1), side = face(L, 0, -1, 0), half = .765, lane = [-9.07, -4.84, -.52, 3.56, 7.43];
   const window = g => (a, b, y0, y1, w) => {
-    box(g, a, b, y0, y1, w, w, fine ? '#3b2f2b' : '#7f959c', 'f', fine ? dull : pane); if (!fine) return;
-    box(g, a + .05, b - .05, y0 + .5, y1 - .05, w + .02, w + .02, '#8fa7ad', 'f', pane); for (const [p, q] of [[a + .05, (a + b) / 2 - .03], [(a + b) / 2 + .03, b - .05]]) box(g, p, q, y0 + .05, y0 + .43, w + .02, w + .02, '#7c9399', 'f', pane);
+    box(g, a, b, y0, y1, w, w, fine ? '#3b2f2b' : '#5d7680', 'f', fine ? dull : pane); if (!fine) return;
+    box(g, a + .05, b - .05, y0 + .5, y1 - .05, w + .02, w + .02, '#64808a', 'f', pane); for (const [p, q] of [[a + .05, (a + b) / 2 - .03], [(a + b) / 2 + .03, b - .05]]) box(g, p, q, y0 + .05, y0 + .43, w + .02, w + .02, '#4f6a72', 'f', pane);
   };
-  if (fine) { pierced(m, f, L, R, BRIM, EAVE, SEATS.toReversed(), LINES, half, brick, .2, window(f)); pierced(m, f, L, R, EAVE, EDGE, SEATS.map(u => u + .37).toReversed(), [[25.5, 31.1]], .4, brick, .2, (a, b, y0, y1, w) => { box(f, a, b, y0, y1, w, w, '#3b2f2b', 'f', dull); box(f, a + .05, b - .05, y0 + .05, y1 - .05, w + .02, w + .02, '#7c9399', 'f', pane); }); pierced(m, side, BACK, 11.5, BRIM, EAVE, lane, LINES, half, brick, .2, window(side)); }
+  if (fine) { pierced(m, f, L, R, BRIM, EAVE, SEATS.toReversed(), LINES, half, brick, .2, window(f)); pierced(m, f, L, R, EAVE, EDGE, SEATS.map(u => u + .37).toReversed(), [[25.5, 31.1]], .4, brick, .2, (a, b, y0, y1, w) => { box(f, a, b, y0, y1, w, w, '#3b2f2b', 'f', dull); box(f, a + .05, b - .05, y0 + .05, y1 - .05, w + .02, w + .02, '#56707a', 'f', pane); }); pierced(m, side, BACK, 11.5, BRIM, EAVE, lane, LINES, half, brick, .2, window(side)); }
   else {
     m.sheet(f, [[L, BRIM, 0], [R, BRIM, 0], [R, EDGE, 0], [L, EDGE, 0]], brick, [0, 0, 1], plain); m.sheet(side, [[BACK, BRIM, 0], [11.5, BRIM, 0], [11.5, EAVE, 0], [BACK, EAVE, 0]], brick, [0, 0, 1], plain);
-    for (const [g, list] of [[f, SEATS], [side, lane]]) for (const [y0, y1] of LINES) for (const u of list) window(g)(u - half, u + half, y0, y1, .03); for (const u of SEATS) box(f, u - .03, u + .77, 25.5, 31.1, .03, .03, '#6d8187', 'f', pane);
+    for (const [g, list] of [[f, SEATS], [side, lane]]) for (const [y0, y1] of LINES) for (const u of list) window(g)(u - half, u + half, y0, y1, .03); for (const u of SEATS) box(f, u - .03, u + .77, 25.5, 31.1, .03, .03, '#56707a', 'f', pane);
   }
   for (const [c, r] of CROSS) { const u = SEATS[c], [y0, y1] = LINES[r], a = half + .24; if (!fine) { m.slab(f, u - a, u + a, y0 - .22, y1 + .24, 0, .02, light, 'f', plain); continue; } for (const [p, q, s, t] of [[-a, -half, -.22, 1.86], [half, a, -.22, 1.86], [-half, half, 1.62, 1.86], [-half, half, -.22, 0]]) m.slab(f, u + p, u + q, y0 + s, y0 + t, 0, .1, light, 'flrtu', plain); }
   // 왼쪽 끝은 위로 갈수록 바깥으로 벌어지고, 옆길 쪽 위 두 층은 그만큼 내민다.
@@ -191,7 +193,7 @@ export function yeouidoVisionCenter(lib, options) {
 /** 비전센터 1층: 안으로 들어간 띠유리와 둥근 화강석 기둥. 오른쪽은 벽돌벽이 땅까지 내려온다. */
 function ground(m, { f, side, brick, inner, granite, stair, box }) {
   const { fine } = m, deep = 10.8 - FRONT, sash = '#27302e', glass = '#48645d', soffit = '#7d8285', cut = L + 1.5, base = .66, far = 10.8;
-  m.box(cut, R - 3.4, 0, base, BACK, 13.4, stair, 'ft', plain); m.sheet(side, [[-12.15, 0, 0], [-9.72, 0, 0], [-9.72, BRIM, 0], [-12.15, BRIM, 0]], brick, [0, 0, 1], plain); m.box(L, cut, 0, base, BACK, 13.4, stair, 'ftl', plain);
+  m.box(cut, R - 3.4, 0, base, BACK, 13.4, stair, 'ft', plain); m.sheet(side, [[-12.15, 0, 0], [-9.72, 0, 0], [-9.72, BRIM, 0], [-12.15, BRIM, 0]], brick, [0, 0, 1], plain); m.box(L, cut, 0, base, -9.72, 13.4, stair, 'ftl', plain);
   m.slab(f, 7.5, R, 0, BRIM, deep, 0, brick, 'fl', plain); box(f, L, 7.5, BRIM, BRIM, deep, 0, soffit, 'u', dull); box(side, -9.72, FRONT, BRIM, BRIM, -1.5, 0, soffit, 'u', dull);
   // 앞면: 왼쪽은 띠유리, 오른쪽 끝에 정문
   m.sheet(f, [[cut, base, deep], [5.2, base, deep], [5.2, 1.97, deep], [cut, 1.97, deep]], inner, [0, 0, 1], plain); box(f, cut, 5.2, 1.97, BRIM, deep, deep, glass, 'f', pane); box(f, 5.2, 7.5, base, BRIM, deep + .4, deep + .4, '#252d2c', 'f', pane); m.sheet(f, [[5.2, base, deep], [5.2, base, deep + .4], [5.2, BRIM, deep + .4], [5.2, BRIM, deep]], inner, [-1, 0, 0], plain);
