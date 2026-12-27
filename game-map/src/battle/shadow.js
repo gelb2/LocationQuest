@@ -52,6 +52,7 @@ export function unitShadows(renderer, sun, units) {
     frame.matrixWorld.copy(camera.matrixWorld);
     frame.matrixWorldInverse.copy(camera.matrixWorldInverse);
     renderer.autoClear = false;
+    each.before?.(frame, redrawn);
     if (redrawn || waiting.length) {
       renderer.setRenderTarget(still);
       put(redrawn ? stills : freshes);
@@ -81,7 +82,9 @@ export function unitShadows(renderer, sun, units) {
     busy = true;
     try { compose(redrawn); } finally { busy = false; }
   };
-  return {
+  const each = {
+    /** 그림자를 그리기 직전에 해의 카메라와, 서 있는 그림자부터 새로 그리는지를 받는다. */
+    before: undefined,
     warm(picture) {
       const pass = unitWarm(renderer, warmScene, sun.shadow.map ?? picture, warmCamera);
       return { ...pass, material: mesh => passes[mesh.isInstancedMesh ? 1 : 0].material };
@@ -93,6 +96,12 @@ export function unitShadows(renderer, sun, units) {
       mesh.layers.enable(stills[many]);
       if (mesh.layers.isEnabled(freshes[many])) return;
       mesh.layers.enable(freshes[many]);
+      waiting.push(mesh);
+    },
+    /** 이번에 새로 멈춘 줄만 담은 묶음(unit-draw.js)을 사본에 얹는다. */
+    lay(mesh) {
+      if (mesh.layers.isEnabled(freshLayer)) return;
+      mesh.layers.enable(freshLayer);
       waiting.push(mesh);
     },
     /** 멈췄던 물체가 사라지거나 다시 움직인다. `casts` 면 움직이는 그림자로 되돌린다. */
@@ -108,4 +117,5 @@ export function unitShadows(renderer, sun, units) {
     moved() { stale = true; },
     dispose() { shadowMap.render = draw; still.dispose(); for (const { material } of passes) material.dispose(); },
   };
+  return each;
 }
