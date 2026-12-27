@@ -8,6 +8,8 @@ We use public and openly available data to render 29 regions crossed by 30 cours
 
 ## Source Data
 
+Seoul's [source data register](../../game-map/tools/factory/sources/README.md) checks the stored files and their contents. A file whose name fits the naming rule still fails if its hash is not registered or differs. Registration, actual reading, values adopted for buildings and screen checks are each recorded separately. Opening and checking supporting data alone cannot be recorded as applying it to a building or road.
+
 Storage paths are relative to `game-map/.terrain-cache/` in the Mac mini checkout (`ProjectGameDev-Hub/LocationQuest`). The repository contains per-region extracts in [geodata/source](../../game-map/geodata/source/). The table shows the first 12 characters of each SHA-256 hash. The full hashes are in `files` in the [build record](../../game-map/geodata/builds.json) and in the region's [collection manifest](../../game-map/geodata/gonjiam.json).
 
 | Data | Provider · Download | Terms of use | Version | SHA-256 | Storage location | Login | Code that reads it |

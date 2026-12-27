@@ -50,6 +50,8 @@ The names match the limit names in the code.
 | `mcp_read` | 20 per minute | Account (network for AI chat when logged out) | AI app tool calls and AI chat tools |
 | `mcp_plan` | 60 per hour | Account (network for AI chat when logged out) | `check_plan`, `create_personal_course`, and `submit_photo`, previewing and saving operator drafts, and AI chat responses |
 | `mcp_client` | 300 per hour | Network | AI app registration |
+| `mcp_document` | 60 per hour | Network | Outbound requests the server makes to read an AI app's metadata document. Documents read within the last 10 minutes and registered apps are not counted |
+| `mcp_documents` | 1,000 per hour | Global | The same requests as above |
 | `mcp_token` | 3,000 per hour | AI app (network if no app is identified) | Issuing AI connection tokens |
 | `mcp_unauthorized` | 3,000 per hour | Network | MCP requests without a token |
 
