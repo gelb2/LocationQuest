@@ -8,7 +8,7 @@
 
 Plan dimensions come from VWorld building outlines and aerial views with 5 m ticks. Heights are model values based on records and photos. Surfaces marked `no photo` retain only the verified outline and finish. Photos stay outside version control.
 
-The 17 approved buildings are in `links/modern.json`. Keep work under revision or awaiting review in `links/modern-next.json`. Use separate models for detached buildings. When one model replaces several adjoining records, check that the combined footprint covers more than 90% of each hidden building. Small ancillary structures under 20 m² are exempt.
+The 18 approved buildings are in `links/modern.json`. Keep work under revision or awaiting review in `links/modern-next.json`. Use separate models for detached buildings. When one model replaces several adjoining records, check that the combined footprint covers more than 90% of each hidden building. Small ancillary structures under 20 m² are exempt.
 
 Join sills to reveals, cornices to roofs and plinths to walls at their edges. Recess the inner surface by the thickness of the finish and omit hidden faces. Run the [stacked face test](../../../game-map/src/factory-stacked.test.js) on both levels of detail and count changed pixels in views from identical cameras.
 
