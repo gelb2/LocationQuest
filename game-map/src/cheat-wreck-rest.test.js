@@ -30,7 +30,11 @@ function kill({ kind, spec }, x) {
 }
 function frame(rest) { stepWrecks(dt); dropDebris(dt); made.roll(900); drawn.begin(); const still = rest.step(); drawn.end(); return still; }
 
-test('멈춘 잔해의 그림자는 한 번만 얹고, 가라앉기 1초 전에 모두 되돌린다', () => {
+/** 튀어 오르는 포탑과 떨어지는 기체는 난수를 쓴다. 시험마다 같은 차례로 준다. */
+function seeded(t, seed) { t.mock.method(Math, 'random', () => (seed = seed * 48271 % 2147483647) / 2147483647); }
+
+test('멈춘 잔해의 그림자는 한 번만 얹고, 가라앉기 1초 전에 모두 되돌린다', t => {
+  seeded(t, 7919);
   const shadows = ledger(), rest = openWreckRest(shadows), wrecks = picked.map((each, i) => kill(each, i * 30)), told = {};
   const parts = wrecks.reduce((sum, { casts }) => sum + casts.length, 0);
   let still = 0, drawnEach = 0, frames = 0, most = 0;
@@ -60,7 +64,8 @@ test('멈춘 잔해의 그림자는 한 번만 얹고, 가라앉기 1초 전에 
   assert.ok(drawnEach < frames * parts * .65);
 });
 
-test('밀려나거나, 포탑을 거두거나, 스위치를 끄면 움직이는 그림자로 되돌린다', () => {
+test('밀려나거나, 포탑을 거두거나, 스위치를 끄면 움직이는 그림자로 되돌린다', t => {
+  seeded(t, 104729);
   const shadows = ledger(), rest = openWreckRest(shadows), { root, casts, turretGrp, wreck } = kill(picked[0], 0);
   for (let i = 0; i < 240; i++) frame(rest);
   assert.ok(casts.every(mesh => !moving(mesh)));
