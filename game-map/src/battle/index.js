@@ -313,6 +313,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     const at = trace && performance.now();
     const scale = pixelScale(camera, renderer.getDrawingBufferSize(picture).height);
     units.roll(scale);
+    units.player?.see(camera, scale, field.clock);
     trace?.cost('lod', at);
     showPad();
     shades.update(tracks);

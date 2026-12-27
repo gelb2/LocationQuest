@@ -20,7 +20,9 @@ import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/fact
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
 import { openUnitDraw, unitDraw } from './unit-draw.js';
-import { openUnitCards } from './unit-cards.js';
+import { cardRule, openUnitCards } from './unit-cards.js';
+import { openPlayerDraw, steps } from './player-draw.js';
+import { pictures } from '../shared/draw-rules.js';
 import { unitShape } from './unit-draw-shape.js';
 import { returnSources } from './unit-sources.js';
 import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
@@ -31,7 +33,7 @@ function whenShown(force) { if (this.visible && !this.still) updateShown.call(th
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
-let turning, tankPaint;
+let turning, tankPaint, tankSteps;
 const moduleShapes = new Map(); // 부포 id → 처음 합친 지오메트리
 /** 부포 한 문을 전차의 재질로 합친다. 같은 부포는 합친 지오메트리를 함께 쓴다. */
 function joinModule(module) {
@@ -40,7 +42,9 @@ function joinModule(module) {
   const shapes = moduleShapes.get(id);
   if (!shapes) moduleShapes.set(id, made.map(mesh => mesh.geometry));
   else made.forEach((mesh, i) => { mesh.geometry.dispose(); mesh.geometry = shapes[i]; });
+  for (const mesh of made) mesh.name = 'Player ' + mesh.name;
   module.userData.unit = true;
+  module.userData.steps = steps(made);
   return made;
 }
 const keepSurfaces = root => root.traverse(object => { if (object.isMesh && !object.userData.isHitProxy && !object.userData.shadowOnly) origMaterials.set(object, object.material); });
@@ -58,6 +62,8 @@ function fuseTankOnce() {
   const moves = new Set([chassisPivot, turretYaw, ejectionHatchPivot, rightMissilePod, radarRig, gunPitch, ...barrels.map(barrel => barrel.grp)]);
   const leave = new Set([trackShoeMesh, shtoraHalo, ...podTubeCells.map(cell => cell.nose), ...muzzleFlashes.map(flash => flash.mesh), ...hardpoints.map(point => point.ring), ...weaponModules]);
   const made = fuse(tankRoot, { moves, leave, wheels, fused });
+  for (const mesh of [...made, trackShoeMesh]) mesh.name = 'Player ' + (mesh.name || 'track shoes');
+  tankSteps = steps(made, { stays: podTubeCells.map(cell => cell.nose), first: [trackShoeMesh] });
   for (const module of weaponModules) made.push(...joinModule(module));
   tankRoot.userData.unit = true;
   // 바퀴는 셰이더가 돌리므로 원본이 바퀴마다 적는 각도를 받을 자리가 필요 없다.
@@ -155,6 +161,7 @@ export function stockUnits(renderer, models, prepare) {
   scene.draw(crowd.group);
   const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds, burning: crushedWrecks, land: (x, z, y) => field.height(x, z, y) });
   scene.draw(cards.group);
+  const player = tankSteps && openPlayerDraw({ tank: tankSteps, join: module => { fuseModule(module); layer(module); return module; }, lifetime: stock, group: cards.group, cell: pictures.player.cell * cardRule().cell / pictures.unit.cell, ford: () => field.ford });
   async function assemble({ kind, spec }) {
     const requested = trace && performance.now();
     const loading = models.model(spec);
@@ -276,6 +283,15 @@ export function stockUnits(renderer, models, prepare) {
     kinds.set(spec.id, { free, pool });
     field.unitPrepared?.(spec.id);
   }
+  /** 내 전차의 먼 모형과 단계를 바꾸는 재질을 올리고 그림판을 찍는다. */
+  async function readyPlayer() {
+    await submit({ id: 'player' }, 'playerDraw', mainWarm, player.entries());
+    await prepare(() => {
+      if (stopped) return;
+      const shots = player.shots();
+      cards.film(shots, ids => player.take(ids, shots));
+    });
+  }
   const initials = [...new Map(first[0].map(entry => [entry.spec.id, entry])).values()];
   const assembled = Promise.all(initials.map(assemble));
   assembled.catch(() => {});
@@ -294,6 +310,7 @@ export function stockUnits(renderer, models, prepare) {
       }
     }
   }
+  const placePlayer = into => player.arrange(into, camera);
   const takeUnit = late.takeUnit = (kind, spec = specOf(kind)) => {
     const at = trace && performance.now();
     const made = recycle.take(spec);
@@ -304,6 +321,7 @@ export function stockUnits(renderer, models, prepare) {
     assembled,
     async initial(main, gun, shadow) {
       mainWarm = main; gunWarm = gun; shadowWarm = shadow;
+      if (player) await readyPlayer();
       for (const unit of await assembled) if (unit && !stopped) await warm(unit);
     },
     next(onProgress) {
@@ -351,9 +369,10 @@ export function stockUnits(renderer, models, prepare) {
         if (root.still) copy.wait(position, scale, reach, away);
       }
     },
+    player,
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera); };
+      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, player && placePlayer); };
       shadows.before = (frame, redrawn) => crowd.shade(frame, redrawn, shadows);
       return () => { drawn.placed = shadows.before = undefined; };
     },
