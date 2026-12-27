@@ -13,7 +13,7 @@
 | --- | --- |
 | [host](host) | 아이폰에만 있는 러스트. 화면 설정(`screen`), 웹 화면이 꺼진 뒤 되살리기(`revive`), 시험판의 재는 기능(`validation`), 게임보다 먼저 도는 글(`start.js`) |
 | [native](native) | XcodeGen 설정, 시작 파일, 아이콘, Swift 꾸러미의 커밋(`Package.resolved`). Xcode 프로젝트는 구울 때 `.local-data/ios`에 생기고 커밋하지 않는다 |
-| [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, 서명이 드는 것은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`) |
+| [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, Xcode의 명령은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`) |
 | [tests](tests) | 대본과 러스트의 시험. `npm test`에 들어 있다 |
 
 재는 장면은 [pair-scene.js](../verification/cheat/pair-scene.js)와 [극단시험](../game-map/src/cheat/stress.js)을 가져다 쓴다.
@@ -36,7 +36,8 @@ cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 # 1. 시험판에 넣을 빌드 두 벌을 묶는다. --files 는 앞서 잰 판이 부른 파일 목록(android/tools/stress-phone.mjs 가 남긴 *-files.json)이다.
 node ios/scripts/pack.mjs --builds=y70=빌드폴더,h5=빌드폴더 --files=목록.json --around=1
 
-# 2. 굽는다. device 는 이어 둔 기기에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것이고 둘 다 서명한다. unsigned 는 서명 없이 기기용으로 구워지는지만 보는 것이다.
+# 2. 굽는다. device 는 등록된 기기에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것이고 둘 다 서명한다. unsigned 는 서명 없이 기기용으로 구워지는지만 보는 것이다.
+#    서명하는 굽기를 처음 할 때는 --register 를 붙여 이 맥이나 이어 둔 기기를 개발자 계정에 등록한다.
 node ios/scripts/build.mjs --for=simulator
 node ios/scripts/build.mjs --for=unsigned
 node ios/scripts/build.mjs --for=mac
@@ -68,6 +69,8 @@ node ios/scripts/device.mjs install "sim:iPad (A16)" --app
 node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 ```
 
+`--app --for=archive`는 서명한 보관용 묶음 `.local-data/ios/app/SeoulBreach.xcarchive`까지 만든다. 내보내기와 올리기는 하지 않는다.
+
 구운 앱마다 이름, 번들 ID, 판 번호, 아이폰·아이패드 겸용, 가로 두 방향, 최소 iOS 17.0을 견준다. 정식 앱에서는 웹 파일이 빌드와 같은지, 시험판의 코드와 치트가 없는지도 본다. 하나라도 다르면 실패한다.
 
 ## 기여도 분해
@@ -88,14 +91,14 @@ node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 
 ## 입력과 출력
 
-- 입력: 시험판은 웹 빌드 폴더(`game-map/`과 `game-mode/`가 든 것). 서명하는 굽기와 기기는 `.local-data/ios/local.json`의 `{ "team": 팀 값, "devices": { "iphone": 번호, "ipad": 번호 } }`. 두 값은 커밋하지 않는다.
-- 출력: 시험판은 `.local-data/ios/trial`, 정식 앱은 `.local-data/ios/app`에 넣을 파일(`assets/web`), 라이브러리(`rust`), 프로젝트와 구운 앱(`xcode`, `derived-*`)이 생긴다. 결과는 `.local-data/ios/runs`, 기록은 `.local-data/ios/traces`에 있다.
+- 입력: 시험판은 웹 빌드 폴더(`game-map/`과 `game-mode/`가 든 것). 서명하는 굽기(`device`, `mac`, `archive`)와 기기는 `.local-data/ios/local.json`의 `{ "team": 팀 값, "devices": { "iphone": 번호, "ipad": 번호 } }`. 두 값은 커밋하지 않는다.
+- 출력: 시험판은 `.local-data/ios/trial`, 정식 앱은 `.local-data/ios/app`에 넣을 파일(`assets/web`), 라이브러리(`rust`), 프로젝트, 구운 앱(`derived-*`), 굽기의 기록(`build-*.log`)이 생긴다. 결과는 `.local-data/ios/runs`, 기록은 `.local-data/ios/traces`에 있다.
 - 메모리: `mac`과 시뮬레이터에서만 `pair`의 표에 함께 적는다. 실기기는 `trace.mjs record iphone --kind=activity`로 본다.
 - Instruments가 웹 화면 프로세스에 붙지 못하면 `--of=all`로 모든 프로세스를 함께 기록한다. `hot`은 그 가운데 웹 화면과 앱의 프로세스만 적는다.
 
 ## 굽는 방식
 
-`build.mjs`는 `cargo rustc --crate-type staticlib`로 라이브러리를 굽고, [project.yml](native/project.yml)로 만든 프로젝트가 그것과 웹 파일을 앱 하나로 묶는다. 라이브러리나 웹 파일만 바뀌면 Xcode가 알아채지 못하므로 앞서 구운 앱을 지우고 처음부터 묶는다.
+`build.mjs`는 `cargo rustc --crate-type staticlib`로 라이브러리를 굽고, [project.yml](native/project.yml)로 만든 프로젝트가 그것과 웹 파일을 앱 하나로 묶는다. 라이브러리나 웹 파일만 바뀌면 Xcode가 알아채지 못하므로 앞서 구운 것을 지우고 처음부터 묶는다.
 
 타우리의 명령(`tauri ios init`, `tauri ios build`)은 쓰지 않는다. 타우리 CLI 2.12.4와 그 안의 cargo-mobile2 0.22.5의 원본을 읽고 정했다.
 
@@ -103,10 +106,6 @@ node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 | --- | --- |
 | Xcode 프로젝트를 러스트 꾸러미 폴더 안의 `gen/apple`에 만든다. 타우리 설정에서 이 자리를 바꾸는 값을 넘기지 않는다. Xcode 프로젝트를 `ios/`에만 두는 [폴더 규칙](../AGENTS.md#플랫폼-폴더)과 어긋난다 | cargo-mobile2 [config/mod.rs 20줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/config/mod.rs#L20), CLI [ios/mod.rs 211~234줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/mod.rs#L211-L234) |
 | `init`이 러스트 타깃과 xcodegen, libimobiledevice, cocoapods를 스스로 깐다. 이 앱은 뒤의 둘을 쓰지 않는다 | CLI [ios/project.rs 44~64줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/project.rs#L44-L64), cargo-mobile2 [deps/mod.rs 25~29줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/deps/mod.rs#L25-L29) |
-| `build`는 명령줄의 xcodebuild로 서명한다. `--no-sign`은 서명을 빼고, `--open`은 Xcode를 열어 사람에게 넘긴다 | CLI [ios/build.rs 435~466줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/build.rs#L435-L466), [356줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/build.rs#L356) |
-| HeavyMach에서 명령줄의 서명은 `errSecInternalComponent`로 실패했고 같은 프로젝트를 Xcode 앱으로 구우면 성공했다 | HeavyMach 저장소의 `docs/wireless-device-workflow.md` "빌드·설치", `docs/current-status.md` |
-
-짐작한 것이 하나 있다. `tauri ios build`를 이 맥에서 돌려 보지는 않았다. HeavyMach에서 막힌 것과 같은 도구로 서명하므로 같은 자리에서 막힌다고 보았다.
 
 타우리의 Swift 코드가 받을 꾸러미의 커밋은 굽는 동안만 `~/.cargo/registry/src`의 타우리 폴더에 놓는다. 다른 저장소의 타우리 앱도 쓰는 자리라 [borrow.mjs](scripts/borrow.mjs)가 끝나면 원래대로 돌려놓는다. 실패하거나 끊겨도 돌려놓고, 강제로 꺼졌으면 다음에 구울 때 먼저 돌려놓는다.
 
@@ -127,4 +126,19 @@ iOS는 메모리가 모자라면 웹 화면의 프로세스를 끈다. 타우리
 
 ## 서명
 
-명령줄의 서명은 키체인에서 막혀 `--for=device`와 `--for=mac`은 Xcode 앱으로 굽는다. 대본이 켠 Xcode는 끝나면 끄고, 켜져 있던 Xcode에서는 이 프로젝트만 닫는다. 두 꼴은 같은 자리에 구워지므로 맥에서 잰 뒤 기기에 깔 때는 `--for=device`로 다시 굽는다. 실행할 기기를 이어 두어야 그 기기가 개발자 계정에 등록된다. 무료 계정은 기기마다 개발용 앱을 세 개까지 깐다. 두 기기에 이미 있는 다른 앱은 지우거나 덮어쓰지 않는다.
+에이전트의 셸은 launchd의 Background 세션에서 도는 일이 있다. 이 세션에서는 로그인 키체인이 잠겨 있어 `codesign`이 `errSecInternalComponent`로 실패한다. 같은 `codesign`을 맥에 로그인한 화면의 세션(Aqua)에서 돌리면 성공한다. 2026-12-28에 이 맥의 인증서 셋으로 확인했다.
+
+그래서 서명하는 굽기는 [aqua.mjs](../tauri/scripts/aqua.mjs)가 `xcodebuild`를 화면의 세션에서 돌린다. 이미 그 세션이면 바로 돌리고, 아니면 한 번 도는 일로 launchd에 올렸다가 끝나거나 실패하거나 끊기면 내린다. 강제로 꺼져 남은 것은 다음에 돌릴 때 내린다. 올릴 때 쓰는 파일은 `.local-data/aqua`에만 있고 함께 지운다. 키체인의 암호와 설정, 로그인 항목은 건드리지 않는다. 맥의 화면에 로그인되어 있지 않으면 멈춘다. 환경 변수는 정한 것만 넘기고, 기록에서는 팀 번호와 인증서, 기기의 이름을 가린다.
+
+다른 명령도 같은 길로 돌릴 수 있다. 첫 줄은 `Aqua`가 나와야 한다.
+
+```sh
+node tauri/scripts/aqua.mjs launchctl managername
+node tauri/scripts/aqua.mjs codesign --force --sign 인증서 파일
+```
+
+Xcode의 Accounts에 개발자 계정이 로그인되어 있어야 한다. 서명에 드는 프로필은 `xcodebuild`가 받아 온다. 기기는 `--register`를 붙인 굽기에서만 등록한다. 한 해에 등록할 수 있는 기기는 종류마다 100대이고 [그해에는 자리를 되돌릴 수 없다](https://developer.apple.com/help/account/devices/devices-overview/). 맥도 `--for=mac`으로 구우려면 등록해야 한다. 무료 계정은 기기마다 개발용 앱을 세 개까지 깐다. 두 기기에 이미 있는 다른 앱은 지우거나 덮어쓰지 않는다.
+
+## 맥에서 켜기
+
+macOS는 기기용 앱을 바로 열지 않는다. App Store에서 받은 iPad 앱처럼 `Wrapper` 폴더에 앱을 넣고 `WrappedBundle` 링크를 단 묶음이어야 연다. [mac.mjs](scripts/mac.mjs)가 켤 때마다 그 묶음을 만들어 `open`으로 켜고, 끝나면 켠 앱의 프로세스만 끄고 묶음을 지운다. Xcode는 열지 않는다. 애플의 문서에 있는 방법은 아니다. [NativeScript](https://github.com/NativeScript/nativescript-cli/pull/6205)와 [Expo](https://github.com/expo/expo/pull/53219)가 같은 방법으로 켜는 것을 읽고 따랐다.

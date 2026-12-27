@@ -3,7 +3,7 @@
 import { file, former, id, title } from '../../scripts/app-name.mjs';
 
 const tauri = 'tauri/src-tauri/tauri.conf.json', trial = 'tauri/src-tauri/tauri.validation.conf.json', phone = 'tauri/src-tauri/tauri.ios.conf.json', desk = 'desktop/tauri/src/mod.rs';
-const gradle = 'android/app/build.gradle', xcode = 'ios/native/project.yml', swift = 'ios/project.yml';
+const gradle = 'android/app/build.gradle', xcode = 'ios/native/project.yml';
 const json = pick => text => pick(JSON.parse(text)), found = pattern => text => pattern.exec(text)?.[1];
 
 /** [파일, 무엇, 읽는 법, 있어야 할 값] */
@@ -21,8 +21,6 @@ export const places = [
   [xcode, '홈 화면 이름', found(/ CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
   [phone, '창 제목', json(conf => conf.app.windows[0].title), title],
   [phone, '번들 ID', json(conf => conf.identifier), undefined],
-  [swift, '번들 ID', found(/PRODUCT_BUNDLE_IDENTIFIER: (\S+)/), '${LQ_APP_ID}'],
-  [swift, '홈 화면 이름', found(/INFOPLIST_KEY_CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
   ['android/app/src/main/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), title],
   [gradle, '패키지 이름', found(/'locationQuestApplicationId'\)\s*\.orElse\('([^']*)'\)/), id],
   ['game-map/src/battle/opening/markup.js', '오프닝의 마지막 제목', found(/class="end-title">([^<]*)</), title.toUpperCase()],

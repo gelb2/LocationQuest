@@ -4,6 +4,7 @@
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { atEnd } from '../../tauri/scripts/aqua.mjs';
 import { own as shared, step, target } from '../../tauri/scripts/stage.mjs';
 import { borrow, placed } from './borrow.mjs';
 import { root, run } from './local.mjs';
@@ -26,9 +27,7 @@ export function library(edition, { simulator, validation, version }) {
   // 타우리의 Swift 코드는 꾸러미 하나(swift-rs)를 GitHub 에서 받는다. 받을 커밋을 타우리의 폴더에 적어 두고 굽는다.
   // 그 폴더는 다른 저장소의 타우리 앱도 쓰므로 끝나면, 실패하거나 끊겨도, 원래대로 돌려놓는다. 적는 글은 작업 사본이 함께 쓰는 .git 에 둔다.
   const folder = swiftFolder(), text = readFileSync(pins, 'utf8'), git = run('git', ['-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir']).trim();
-  const giveBack = borrow(folder, text, join(git, 'lq-swift-package.json'));
-  process.once('exit', giveBack);
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(130));
+  const giveBack = borrow(folder, text, join(git, 'lq-swift-package.json')), off = atEnd(giveBack);
   try {
     step('러스트 ' + triple, join(home, 'bin/cargo'), ['rustc', '--manifest-path', 'src-tauri/Cargo.toml', '--lib', '--release', '--locked', '-j', '4', '--target', triple, '--crate-type', 'staticlib',
       '--features', ['tauri/custom-protocol', ...validation ? ['validation'] : []].join(',')], {
@@ -39,7 +38,7 @@ export function library(edition, { simulator, validation, version }) {
     });
     const used = pinned(readFileSync(join(folder, placed), 'utf8'));
     if (used !== pinned(text)) throw new Error('못 박은 것과 다른 Swift 꾸러미가 쓰였습니다: ' + used);
-  } finally { giveBack(); }
+  } finally { off(); giveBack(); }
   mkdirSync(place, { recursive: true });
   copyFileSync(join(target, triple, 'release/libargos_lib.a'), join(place, 'libapp.a'), constants.COPYFILE_FICLONE);
 }

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { onMac, over } from '../scripts/local.mjs';
-import { receiver } from '../scripts/mac.mjs';
+import { receiver, wrap } from '../scripts/mac.mjs';
 import { watchMemory } from '../scripts/memory.mjs';
-import { script } from '../scripts/xcode.mjs';
 
 test('맥에서 도는 것과 기기를 가르고, 앱의 말이 끝났음을 안다', () => {
   assert.deepEqual(['mac', 'sim:iPad (A16)', 'iphone', 'ipad'].map(onMac), [true, true, false, false]);
@@ -28,7 +30,16 @@ test('앱이 보낸 말과 두 결과만 받고 다른 주소는 거절한다', 
   } finally { server.close(); server.closeAllConnections(); }
 });
 
-test('Xcode 에서 맥과 이어 둔 기기를 섞어 고르지 않는다', () => {
-  assert.match(script('mac', ''), /if n contains "My Mac" then/);
-  assert.match(script('device', ''), /if p is "iphoneos" and n does not contain "My Mac" and n does not contain "Any iOS" then/);
+test('맥에서 켤 앱은 iPad 앱이 깔리는 모양으로 감싸고, 다시 감싸면 앞의 것이 남지 않는다', { skip: process.platform !== 'darwin' }, t => {
+  const place = mkdtempSync(join(tmpdir(), 'lq-mac-')), app = join(place, 'SBCheat.app'), to = join(place, 'mac/SBCheat.app'), inside = join(to, 'Wrapper/SBCheat.app');
+  t.after(() => rmSync(place, { recursive: true, force: true }));
+  mkdirSync(join(app, 'assets'), { recursive: true });
+  writeFileSync(join(app, 'assets/old'), '앞'); symlinkSync('assets/old', join(app, 'link'));
+  wrap(app, to);
+  assert.equal(readlinkSync(join(to, 'WrappedBundle')), 'Wrapper/SBCheat.app');
+  assert.ok(lstatSync(inside).isDirectory());
+  assert.equal(readlinkSync(join(inside, 'link')), 'assets/old');
+  rmSync(join(app, 'assets/old')); writeFileSync(join(app, 'assets/new'), '뒤');
+  wrap(app, to);
+  assert.deepEqual(readdirSync(join(to, 'WrappedBundle/assets')), ['new']);
 });

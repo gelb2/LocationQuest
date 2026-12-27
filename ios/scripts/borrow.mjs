@@ -2,10 +2,10 @@
 // 놓기 전의 모습을 `note` 에 먼저 적는다. 강제로 꺼져 돌려놓지 못했으면 다음에 빌릴 때 그 글을 보고 돌려놓는다.
 import { existsSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { alive } from '../../tauri/scripts/aqua.mjs';
 
 /** 놓는 파일과, SwiftPM 이 꾸러미 폴더에 만들 수 있는 폴더. 이 이름만 만지고, 빌리기 전에 있던 폴더는 두고 본다. */
 export const placed = 'Package.resolved', made = ['.build', '.swiftpm'];
-const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
 /** 고친 시각까지 되돌린다. cargo 는 이 폴더의 시각이 새로우면 타우리를 처음부터 다시 굽는다. */
 const stamp = (path, ms) => utimesSync(path, ms / 1000, ms / 1000);
 
