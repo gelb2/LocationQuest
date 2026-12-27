@@ -36,7 +36,8 @@ function terrace(m, stone) {
     for (const a of [left, right - .085]) {
       crate(m, a, a + .085, ledge + .32, top - 1.55, -.325, -.205, '#475254');
     }
-    crate(m, left + .085, right - .085, top - 1.73, top - 1.55, -.81, -.175, '#414747');
+    // 금속 창틀 윗면은 석재 보 밑에 완전히 묻힌다.
+    crate(m, left + .085, right - .085, top - 1.73, top - 1.55, -.81, -.175, '#414747', undefined, null);
     crate(m, left + .085, right - .085, ledge + .71, ledge + .81, -.33, -.15, '#393c40');
     crate(m, left + .085, right - .085, ledge + .325, ledge + .403, -.272, -.245, '#aac0c3');
   }
