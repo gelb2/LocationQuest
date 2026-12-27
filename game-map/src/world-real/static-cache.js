@@ -53,7 +53,8 @@ const restoreShader = `
 
 // A perspective camera this high (m) over what it looks at sees no leaf move: its picture is kept as one from a parallel camera is.
 const stillFrom = 200;
-const still = camera => !camera.isPerspectiveCamera || camera.userData.mapHeight > stillFrom && camera.userData.mapShare === undefined;
+// 첫 화면의 카메라(seoulFlight)는 늘 미끄러지므로 둔 그림을 쓸 때가 없다. 바뀐 것이 있는지 장면을 훑지 않는다.
+const still = camera => !camera.isPerspectiveCamera || camera.userData.mapHeight > stillFrom && camera.userData.mapShare === undefined && !camera.userData.seoulFlight;
 const looking = new THREE.Vector3();
 /** Metres that a pixel in the middle of the picture covers. */
 function metresPerPixel(camera, { width, height }) {

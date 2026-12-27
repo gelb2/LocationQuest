@@ -50,7 +50,8 @@ export function overheadCamera() {
 }
 
 // 건물은 이 높이까지 서 있다고 본다(m). 화면 아래로 벗어난 땅에 선 건물도 지붕은 보인다.
-const standing = 160, across = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1], down = [-1, -.6, -.2, .2, .6, 1];
+export const standing = 160;
+const across = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1], down = [-1, -.6, -.2, .2, .6, 1];
 
 /** 구도 하나를 훑는 동안 화면에 드는 조각. `pose(part)` 는 카메라를 그때로 옮긴다. */
 export function sceneTiles({ camera }, frame, pose) {

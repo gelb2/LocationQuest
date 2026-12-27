@@ -17,6 +17,7 @@ export const blockers = '#stick-zone, #fire-pad button, #battle-breach button, .
 // 크기가 바뀌면 다시 비키는 것. 나타나고 사라지는 판이 여기 있다.
 const watched = '#battle-ticker, #stick-zone, #battle-hud, #battle-breach, #battle-map, #battle-meter, .music-player, #battle-command, #battle-debrief, .trail-panel';
 // 글이 차기 전의 티커와 왼쪽 로그는 낮다. 무전이 앉는 높이와 로그가 차는 높이(--battle-log-height)만큼 비워 둔다.
+// 태블릿의 아래 상태 글은 위로 자란다. 네 줄이 모두 뜬 높이(--battle-status-room)만큼 비운다.
 const tickerRoom = 112;
 
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
@@ -92,9 +93,10 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
       const box = shown && boxOf(element);
       if (hidden) element.hidden = true;
       if (!box) continue;
-      const height = ticker ? Math.max(box.height, tallest)
-        : element.id === 'battle-log' ? Math.max(box.height, parseFloat(globalThis.getComputedStyle?.(element).getPropertyValue('--battle-log-height')) || 0) : box.height;
-      if (box.width > 0 && height > 0) found.push({ left: box.left - base.left, top: box.top - base.top, right: box.right - base.left, bottom: box.top - base.top + height });
+      const room = name => Math.max(box.height, parseFloat(globalThis.getComputedStyle?.(element).getPropertyValue(name)) || 0);
+      const height = ticker ? Math.max(box.height, tallest) : element.id === 'battle-log' ? room('--battle-log-height') : box.height;
+      const above = element.matches?.('.field-status') ? room('--battle-status-room') - box.height : 0;
+      if (box.width > 0 && height > 0) found.push({ left: box.left - base.left, top: box.top - base.top - above, right: box.right - base.left, bottom: box.top - base.top + height });
     }
     return found;
   }

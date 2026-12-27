@@ -22,10 +22,16 @@ export function readRules(paths) {
       at = close;
     }
     const declarations = split(own, ';').map(each => each.match(/^([\w-]+)\s*:\s*([\s\S]+)$/)).filter(Boolean).map(([, name, value]) => [name, value.replace(/\s+/g, ' ').replace(/ ?!important$/, '')]);
-    if (parent && declarations.length) rules.push({ when, selector: parent, declarations });
+    if (parent && declarations.length) rules.push({ when, selector: parent, declarations, ways: split(parent, ',').map(way) });
   };
   for (const path of paths) walk(readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [], '');
   return rules;
+}
+
+/** 홑 선택자 하나와, 마지막 마디에 적힌 이름이나 class. 다른 요소의 규칙을 바로 거른다. */
+function way(text) {
+  const [, id, first] = split(text, ' ').at(-1).match(/^>?[\w-]*(?:#([\w-]+))?(?:\.([\w-]+))?/);
+  return { text, id, first };
 }
 
 /** 괄호 밖의 `mark` 에서 나눈다. */
@@ -85,6 +91,7 @@ const weightOf = selector => { const flat = selector.replace(/::?[\w-]+\(|\)|::\
 /** 요소가 선택자에 맞으면 무게를 준다. */
 function matches(element, selector, part) {
   const steps = split(selector.replace(/\s*>\s*/g, ' >'), ' ');
+  if (steps.some(step => step === '+' || step === '~')) return; // 요소에는 위아래만 있고 옆이 없다
   const from = (node, i, own) => {
     const direct = steps[i][0] === '>', weight = weigh(node, direct ? steps[i].slice(1) : steps[i], own);
     if (!weight) return;
@@ -109,7 +116,7 @@ function spread([name, value]) {
 /** `size` 는 화면의 [너비, 높이] 다. */
 export function styles(rules, [width, height]) {
   const holds = head => {
-    const asked = head.replace(/^@(container|media)\s*/, '').replace(/prefers-reduced-motion: ?reduce/g, 'false').replace(/hover: ?hover/g, 'true')
+    const asked = head.replace(/^@(container|media)\s*/, '').replace(/prefers-reduced-motion: ?reduce/g, 'false').replace(/prefers-reduced-motion: ?no-preference/g, 'true').replace(/hover: ?hover/g, 'true')
       .replace(/orientation: ?(\w+)/g, (_, way) => String(way === (width > height ? 'landscape' : 'portrait')))
       .replace(/(min|max)-(width|height): ?([\d.]+)px/g, (_, end, side, n) => `${side} ${end === 'min' ? '>=' : '<='} ${n}`)
       .replace(/([\d.]+)px (<=?) (width|height) (<=?) ([\d.]+)px/g, '$1 $2 $3 && $3 $4 $5').replace(/px/g, '').replace(/\band\b/g, '&&').replace(/\bor\b/g, '||');
@@ -124,8 +131,9 @@ export function styles(rules, [width, height]) {
     if (!kept.has(element)) kept.set(element, {});
     return kept.get(element)[key] ??= (() => {
       const won = {}, heavy = {};
-      for (const { selector, declarations } of live) for (const one of split(selector, ',')) {
-        const weight = matches(element, one, part);
+      for (const { ways, declarations } of live) for (const { text, id, first } of ways) {
+        if (id && id !== element.id || first && !element.classes.includes(first)) continue;
+        const weight = matches(element, text, part);
         if (!weight) continue;
         const total = weight[0] * 1e4 + weight[1] * 100 + weight[2];
         for (const [name, value] of declarations.flatMap(spread)) if (total >= (heavy[name] ?? 0)) { heavy[name] = total; won[name] = value; }

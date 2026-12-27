@@ -1,7 +1,8 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { closePlanWorker, drawTilePlan, helpersFor, planHelper } from './world-real/plan-textures.js';
+import { pictureGate } from './world-real/map/gate.js';
+import { closePlanWorker, drawTilePlan, helpersFor, planHelper, retainTilePlanWorker, sendSettingsSteps } from './world-real/plan-textures.js';
 
 /** 맡긴 일을 쌓아 두고 `answer()` 할 때 답하는 작업자들. `cores` 는 기기의 코어 수다. */
 function workers(t, cores = 4) {
@@ -10,7 +11,7 @@ function workers(t, cores = 4) {
   globalThis.OffscreenCanvas = class { getContext() { return {}; } };
   globalThis.Worker = class {
     constructor() { made.push(this); this.jobs = []; }
-    postMessage({ id }) { this.jobs.push(id); }
+    postMessage({ id, empty, settings }) { if (empty) this.emptied = (this.emptied ?? 0) + 1; else if (settings) (this.settings ??= new Set()).add(id); else this.jobs.push(id); }
     answer() { this.onmessage({ data: { id: this.jobs.shift(), levels: { data: new Uint8Array(4), width: 1 } } }); }
     terminate() { this.closed = true; }
   };
@@ -22,21 +23,67 @@ function workers(t, cores = 4) {
 }
 const draw = () => drawTilePlan({ width: 512, texture: {}, paved: {}, plan: {} }, { manifest: {} }, {}, [], []);
 
-test('지도가 가려진 동안에는 두 작업자가 조각을 나눠 그리고, 걷히면 둘째를 닫는다', async t => {
+const finish = made => { for (const each of made) while (each.jobs.length) each.answer(); };
+
+test('지도가 가려진 동안에는 두 작업자가 조각을 나눠 그리고, 걷히면 둘째를 비워 재웠다가 다시 쓴다', async t => {
   const made = workers(t), help = planHelper();
   help(true);
-  const plans = [draw()];
-  assert.equal(made.length, 1, '첫 작업자가 놀고 있으면 둘째를 만들지 않는다');
-  plans.push(draw(), draw(), draw());
+  const plans = [draw(), draw(), draw(), draw()];
   assert.deepEqual(made.map(({ jobs }) => jobs.length), [2, 2]);
   made[1].answer();
   plans.push(draw());
   assert.deepEqual(made.map(({ jobs }) => jobs.length), [2, 2], '덜 맡은 쪽이 다음 조각을 그린다');
   help(false);
-  assert.ok(!made[1].closed, '맡은 조각을 다 그릴 때까지 둔다');
-  made[1].answer(); made[1].answer();
-  assert.ok(made[1].closed && !made[0].closed);
-  made[0].answer(); made[0].answer();
+  assert.equal(made[1].emptied, undefined, '맡은 조각을 다 그릴 때까지 비우지 않는다');
+  finish([made[1], made[0]]);
+  assert.deepEqual(made.map(({ emptied, closed }) => [emptied, closed]), [[undefined, undefined], [1, undefined]], '한 번 비우고 없애지 않는다');
+  for (let again = 2; again < 4; again++) {
+    help(true);
+    plans.push(draw(), draw());
+    assert.deepEqual(made.map(({ jobs }) => jobs.length), [1, 1], '재운 작업자를 다시 쓴다');
+    help(false);
+    finish(made);
+    assert.equal(made[1].emptied, again);
+  }
+  assert.equal(made.length, 2, '스크립트를 다시 받지 않는다');
+  await Promise.all(plans);
+});
+
+test('전투가 있는 지도는 첫 조각에서 작업자를 모두 띄우고, 메뉴로 돌아왔다 다시 투입해도 새로 띄우지 않는다', async t => {
+  const made = workers(t, 8), leave = retainTilePlanWorker(), help = planHelper(), gate = pictureGate(), veil = (on, by) => { gate.veil(on, by); help(gate.awaited); };
+  t.after(() => { help(false); leave(); });
+  const plans = [draw()];
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [1, 0, 0]);
+  plans.push(draw());
+  veil(true, 'home');
+  plans.push(draw(), draw());
+  veil(true, 'panel');
+  plans.push(draw());
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [5, 0, 0], '돌아온 메뉴와 그 위의 작전 화면에서는 하나로 잇는다');
+  veil(false, 'panel');
+  veil(true, 'sortie');
+  plans.push(draw(), draw());
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [5, 1, 1], '투입하며 기다리는 동안에는 나눠 그린다');
+  veil(false, 'sortie');
+  finish(made);
+  assert.deepEqual(made.map(({ emptied, closed }) => [emptied, closed]), [[undefined, undefined], [1, undefined], [1, undefined]]);
+  assert.equal(made.length, 3);
+  await Promise.all(plans);
+});
+
+const send = () => { const steps = sendSettingsSteps({ hall: { height: 30 } }); let step; while (!(step = steps.next()).done); return step.value; };
+const drawWith = settings => drawTilePlan({ width: 512, texture: {}, paved: {}, plan: {} }, { manifest: {} }, {}, [], [], false, settings);
+
+test('건물 설정은 그 조각을 그릴 작업자에게 보낸다', async t => {
+  const made = workers(t), help = planHelper(), plans = [];
+  t.after(() => help(false));
+  help(true);
+  for (const each of [0, 1]) {
+    plans.push(drawWith(send()));
+    assert.deepEqual([made[each].settings.size, made[each].jobs.length], [1, 1]);
+    assert.ok(made[each].settings.has(made[each].jobs[0] - 1));
+  }
+  finish(made);
   await Promise.all(plans);
 });
 
@@ -47,8 +94,7 @@ test('함께 일할 작업자는 휴대폰에서 하나, 코어가 여덟 개 �
   const plans = Array.from({ length: 7 }, draw);
   assert.deepEqual(made.map(({ jobs }) => jobs.length), [3, 2, 2]);
   help(false);
-  for (const each of [made[1], made[2], made[0]]) while (each.jobs.length) each.answer();
-  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [false, true, true], '걷히면 첫 작업자만 남긴다');
+  finish(made);
   await Promise.all(plans);
 });
 
@@ -59,16 +105,21 @@ test('지도가 보이는 동안에는 작업자 하나가 차례로 그린다',
   await Promise.all(plans);
 });
 
-test('둘째 작업자가 죽으면 첫 작업자만으로 잇고 다시 만들지 않는다', async t => {
+test('둘째 작업자가 죽으면 첫 작업자만으로 잇고 다시 만들지 않는다. 그 작업자에 보낸 설정은 통째로 다시 싣는다', async t => {
   const made = workers(t), help = planHelper(), said = console.error;
   help(true);
   console.error = () => {};
   t.after(() => { console.error = said; help(false); });
-  const kept = draw(), lost = draw().catch(() => {});
+  const kept = draw(), sent = send(), lost = draw().catch(() => {});
+  assert.deepEqual(made.map(({ settings }) => settings?.size), [undefined, 1]);
   made[1].onerror({ preventDefault() {} });
   assert.ok(made[1].closed && !made[0].closed);
-  draw(); draw();
+  let whole;
+  const post = made[0].postMessage;
+  made[0].postMessage = function (message) { whole ??= message.tile?.settings; post.call(this, message); };
+  const moved = drawWith(sent), more = draw();
+  assert.deepEqual(whole, { hall: { height: 30 } });
   assert.deepEqual([made.length, made[0].jobs.length], [2, 3], '첫 작업자가 맡은 일은 그대로다');
-  for (let i = 0; i < 3; i++) made[0].answer();
-  await Promise.all([kept, lost]);
+  finish([made[0]]);
+  await Promise.all([kept, lost, moved, more]);
 });

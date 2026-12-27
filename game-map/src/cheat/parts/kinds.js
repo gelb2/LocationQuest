@@ -129,7 +129,7 @@ const listed = [
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },
   // 아래는 그리는 것은 그대로 두고 셰이더 글의 한 부분만 뺀다(gate/glow-acts.js, gate/cut-acts.js). `apart` 는 함께 켜면 안 되는 종류와 일이다.
   { id: '2.reads', name: '마지막 셰이더의 번짐 읽기 16번 빼기', acts: ['glowGone'], apart: ['act glowJoined', 'act bloom', 'act finish'] },
-  { id: '2.joined', name: '번짐 네 단계를 1/4 그림에서 합쳐 한 번만 읽기', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
+  { id: '2.joined', name: '번짐 네 단계를 1/4 그림에 모아 네 번만 읽기(줄이는 패스 셋, 더하는 패스 셋), 번짐이 조금 달라짐', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
   { id: '10.edge', name: '땅의 버리기 가운데 평면도 밖만 빼기', acts: ['cutEdge'], apart: ['act cutBoth', 'ground'] },
   { id: '10.bare', name: '땅의 버리기 둘 다 빼기(물 자리의 땅이 보임, 재는 용도)', acts: ['cutBoth'], apart: ['ground'] },
   { id: '10.bank', name: '젖은 물가의 버리기 빼기', acts: ['cutBank'], apart: ['ground'] },
