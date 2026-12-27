@@ -104,6 +104,20 @@ test('준비 실패는 뒤늦게 온 완료 알림으로 사라지지 않고 다
   assert.equal(retries, 1);
 });
 
+test('서 있는 지도 위에 메뉴를 띄우면 로딩 막 없이 바로 눌리고, 고르면 표지를 거둔다', async t => {
+  const f = fixture(t), { boot, menu, screen } = f;
+  f.fill();
+  await boot.ready(f.scene);
+  boot.leave();
+  assert.ok(screen.hidden && !boot.onScreen);
+  boot.rest();
+  assert.deepEqual([screen.hidden, boot.loading, menu.inert, boot.onScreen, boot.looking, screen.dataset.rest], [false, false, false, true, true, '']);
+  assert.ok(f.nodes['.boot-counts'].hidden);
+  assert.equal(f.click(), 1);
+  boot.leave();
+  assert.ok(screen.hidden && !('rest' in screen.dataset) && !boot.looking);
+});
+
 test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다음 시간대도 재사용한다', t => {
   let created = 0;
   globalThis.AudioBuffer = class {

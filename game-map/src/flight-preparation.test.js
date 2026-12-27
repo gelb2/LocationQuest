@@ -2,7 +2,8 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Scene, Texture } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture, Vector3 } from 'three';
+import { sunLight } from './lighting.js';
 import { sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { makeTrees } from './world-real/vegetation.js';
@@ -214,7 +215,7 @@ test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 �
   assert.ok(draws[0][0] && draws[0][0] !== film.picture);
   assert.equal(target, film.picture);
   const map = readFileSync(new URL('./world-real/map/first-picture.js', import.meta.url), 'utf8');
-  assert.match(map, /if \(!camera\.userData\.seoulFlight\) world\.film\.prepareMirror\(\);/);
+  assert.match(map, /^    world\.film\.prepareMirror\(\);/m);
 });
 
 test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크기가 바뀔 때만 다시 준비한다', () => {
@@ -227,13 +228,15 @@ test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크�
     setRenderTarget(next) { target = next; },
     render(mesh) {
       if (fail) throw new Error('그리기 실패');
-      draws.push([target, mesh.material.uniforms]);
+      if (!mesh.isScene) draws.push([target, mesh.material.uniforms]);
     },
   };
-  const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
+  const film = makeFilm(renderer, { sun: { shadow: { map: {} } } }), profile = sunLight({ day: 225, minute: 1150 }), scene = new Scene(), eye = new PerspectiveCamera(), aim = new Vector3(0, 0, -10);
+  film.light({ ...profile, air: { ...profile.air, wet: 1 } }, 0, 0);
+  // 젖은 길을 보는 그림 한 장: 안개, 젖은 길의 반사, 빛 번짐, 화면 차례로 그린다.
+  const shown = () => { draws.length = 0; film.render(scene, eye, 0, aim); return draws.splice(0); };
   film.resize(false);
-  film.prepareExplore();
-  const [air, mirror] = draws.splice(0).map(([buffer]) => buffer);
+  const [air, mirror] = shown().map(([buffer]) => buffer);
   assert.deepEqual([air.width, air.height], [720, 450]);
   target = film.picture;
   fail = true;
@@ -254,8 +257,7 @@ test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크�
     film.resize(battle);
     film.prepareBattle();
     assert.equal(draws.length, 0);
-    film.prepareExplore();
-    const [a, m, screen] = draws.splice(0);
+    const [a, m, , screen] = shown();
     assert.equal(a[0], battle ? combatAir : air);
     assert.equal(m[0], battle ? combatMirror : mirror);
     assert.equal(screen[1].air.value, a[0].texture);

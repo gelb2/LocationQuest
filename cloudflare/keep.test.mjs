@@ -18,7 +18,7 @@ test('이름이 그대로인 파일은 열 때마다 바뀌었는지 묻는다',
 })
 
 test('서울의 묶음과 목록은 워커를 거치지 않는 정적 파일이고, 낱개 조각과 건물 파일은 싣지 않는다', () => {
-  for (const path of ['flight/1_1-0a1b2c3d4e5f.bin', 'starts/-12_-1-0a1b2c3d4e5f.bin', 'wide/3_-2-0a1b2c3d4e5f.bin', 'tiles/index.json', 'buildings/current.json', 'data/jongno/manifest.json', 'navigation/roads.bin.gz', 'far/han.r11.gz', 'rest/1_1-0a1b2c3d4e5f.bin', 'tiles/bundles.json', 'tiles/areas.json', 'far/block-d3aa3aae1c20.bin', 'data/jongno/places-0a1b2c3d4e5f.json.gz'])
+  for (const path of ['flight/1_1-0a1b2c3d4e5f.bin', 'starts/-12_-1-0a1b2c3d4e5f.bin', 'wide/3_-2-0a1b2c3d4e5f.bin', 'tiles/index.json', 'buildings/current.json', 'data/jongno/manifest.json', 'navigation/roads.bin.gz', 'far/han.r11.gz', 'rest/1_1-0a1b2c3d4e5f.bin', 'lists/all-0a1b2c3d4e5f.bin', 'tiles/bundles.json', 'tiles/areas.json', 'far/block-d3aa3aae1c20.bin', 'data/jongno/places-0a1b2c3d4e5f.json.gz'])
     assert.ok(besideWorker(path), path)
   for (const path of ['tiles/-12_-1/roads-0a1b2c3d4e5f.bin.gz', 'buildings/meshes/1_1-0a1b2c3d4e5f.bin.gz', 'buildings/models/0a1b2c3d4e5f.json.gz', 'buildings/tiles/-1_2-0a1b2c3d4e5f.json.gz'])
     assert.ok(!besideWorker(path), path)
@@ -26,6 +26,7 @@ test('서울의 묶음과 목록은 워커를 거치지 않는 정적 파일이�
   assert.equal(staticFileKeeping('/game-map/cities/seoul/starts/-12_-1-0a1b2c3d4e5f.bin'), forGood)
   assert.equal(staticFileKeeping('/game-map/cities/seoul/wide/3_-2-0a1b2c3d4e5f.bin'), forGood)
   assert.equal(staticFileKeeping('/game-map/cities/seoul/rest/3_-2-0a1b2c3d4e5f.bin'), forGood)
+  assert.equal(staticFileKeeping('/game-map/cities/seoul/lists/all-0a1b2c3d4e5f.bin'), forGood)
   assert.equal(staticFileKeeping('/game-map/cities/seoul/tiles/index.json'), askFirst)
   assert.equal(staticFileKeeping('/game-map/cities/seoul/tiles/bundles.json'), askFirst)
   assert.equal(staticFileKeeping('/game-map/cities/seoul/data/jongno/manifest.json'), askFirst)

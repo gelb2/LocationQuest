@@ -146,3 +146,19 @@ test('앞에 있는 마크부터 자리를 받고, 겹친 것은 숨고, 경계�
   const outside = [sign(100, 100, { inside: false, open: true, named: true })]; settleSigns(outside, 746);
   assert.deepEqual(state(outside), ['']);
 });
+
+test('마크의 묶음 수가 마크의 딱지를 지우지 않아, 고른 뒤에도 이름과 수가 그려진다', async t => {
+  const names = ['document', 'ResizeObserver'], old = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+  t.after(() => names.forEach((name, i) => { delete globalThis[name]; if (old[i]) Object.defineProperty(globalThis, name, old[i]); }));
+  const element = () => ({ children: [], style: {}, offsetWidth: 40, textContent: '', path: undefined, append(...more) { this.children.push(...more); }, remove() {}, setAttribute() {}, toggleAttribute() {},
+    querySelector() { return this.path ??= element(); } });
+  Object.defineProperty(globalThis, 'document', { configurable: true, value: { createElement: element } });
+  Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: class { observe() {} disconnect() {} } });
+  const { makeSigns } = await import('./world-real/signs.js'), stage = element(), signs = makeSigns(stage, { ground: () => 0, stands: () => true }, () => {});
+  const items = [{ id: 'a', tone: 'event', icon: 'M0 0', count: 3, name: '셋', point: [0, 0], press() {} }, { id: 'b', tone: 'place', icon: 'M0 0', count: 1, name: '하나', point: [5, 5], press() {} }];
+  signs.set(items); signs.set(items);
+  const marks = stage.children[0].children;
+  assert.equal(marks.length, 2);
+  assert.deepEqual(marks.map(({ children: [badge, label] }) => [badge.textContent, label.textContent]), [[3, '셋'], ['', '하나']]);
+  signs.dispose();
+});

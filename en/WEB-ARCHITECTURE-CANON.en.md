@@ -133,13 +133,13 @@ The map screen and the connected map are split into one file per task. Use the t
 
 | Task | Old name | File now | Name now |
 | --- | --- | --- | --- |
-| Whether to draw the next picture or rest | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil` (delaying the flight clock is `wait` in `flight.js`) |
+| Whether to draw the next picture or rest | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil` (delaying the home screen clock is `wait` in `flight.js`) |
 | One pass per screen refresh | `frame`, building in spare time | `world-real/map/frames.js` | `frame`, `spareTime` |
 | One picture on the ground, screen size | `draw`, `resize`, `applySize` | `world-real/map/picture.js` | `draw`, `resize` |
 | Time of day and light | `named`, `easedReach`, `flow`, `relight`, `balanced`, `light` | `world-real/map/light.js` | `named`, `easedReach`, `flow`, `relight`, `set`, `move` |
-| One picture of the flight and descent, landing place | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
-| Preparing tiles during the flight | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
-| Preparing the opening flight, landing, and taking off again | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare` (its body is `load`), `leave`, `enter` |
+| One picture of the home screen and descent, landing place | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
+| Preparing the landing tiles while the home screen is up | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
+| Preparing the home screen, landing, and going back up | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare` (its body is `load`), `leave`, `enter` |
 | First picture | `firstFrame`, `gatherLights` | `world-real/map/first-picture.js` | `firstPicture`, `gatherLights` |
 | Chosen place and its close view | `shifted`, `shot`, `modelAt`, `posts`, `walls`, `showAll` | `world-real/map/places.js` | `shot`, `leave` (formerly `showAll`) |
 | Pins, markers, and the walking route | `raised`, pin creation | `world-real/map/marks.js` | `raised`, `setPins`, `rest` |

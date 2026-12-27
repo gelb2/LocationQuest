@@ -262,7 +262,7 @@ test('판이 뜨자마자 들어온 두 번째 누름은 흘려보낸다', () =>
 /** 멈춤 화면이 부른 판의 재출격 단추. 도착의 판에 있는 같은 이름의 단추는 감춰져 있다. */
 const sortie = dialog => dialog.all().findLast(node => node.dataset.say === '재출격');
 
-test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 붙들어 둔다', async () => {
+test('다시 투입할 판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 붙들어 둔다', async () => {
   battle();
   const { debrief, dialog, navigation } = panel();
   debrief.start({ fresh: true });
@@ -271,7 +271,10 @@ test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 
   assert.equal(debrief.waiting, true);
   page.dispatchEvent(new Event('lq:argos-departed'));
   assert.equal(debrief.waiting, false, '다음 회차가 달리기 시작하면 놓는다');
-  for (const exit of ['explore', 'home']) { debrief.abort(exit); assert.equal(debrief.waiting, false, '나갈 때는 다음 출발지를 짓지 않는다'); }
+  debrief.abort('home');
+  assert.equal(debrief.waiting, true, '메인화면에서 다시 투입할 출발지를 미리 짓는다');
+  debrief.abort('explore');
+  assert.equal(debrief.waiting, false, '탐색으로 나갈 때는 다음 출발지를 짓지 않는다');
   debrief.abort('resortie');
   assert.equal(debrief.waiting, true);
   button(dialog, '닫기').dispatchEvent(new Event('click'));

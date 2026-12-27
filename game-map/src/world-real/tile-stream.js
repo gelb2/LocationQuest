@@ -330,11 +330,9 @@ export function landTile(tile) {
   tile.group.visible = Boolean(tile.flightWarmed || tile.surfaceShown);
 }
 
-export function coversFar(tile, flight = false) {
+export function coversFar(tile) {
   if (!tile || !ownsSlot(tile)) return false;
-  const ready = tile.state === 'built' && tile.flightWarmed === true;
-  // The flight sets group visibility after computing its mask.
-  return flight ? ready : tile.group.visible && (ready || tile.surfaceShown === true);
+  return tile.group.visible && (tile.state === 'built' && tile.flightWarmed === true || tile.surfaceShown === true);
 }
 
 /** Three defers vertex and index buffers until a mesh reaches a camera.

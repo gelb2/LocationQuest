@@ -44,9 +44,9 @@ export function makeSigns(stage, world, changed) {
   sized.observe(stage);
 
   function build() {
-    const mark = document.createElement('div'), count = document.createElement('b'), label = document.createElement('span');
-    mark.innerHTML = '<svg viewBox="0 0 30 38"><path d="M15 37 8.9 27.7a14 14 0 1 1 12.2 0z"/><path transform="translate(5.4 5.1) scale(.8)"/></svg>'; mark.append(count, label); mark.hidden = true;
-    return { mark, path: mark.querySelector('path[transform]'), count, label, open: false, named: false };
+    const mark = document.createElement('div'), badge = document.createElement('b'), label = document.createElement('span');
+    mark.innerHTML = '<svg viewBox="0 0 30 38"><path d="M15 37 8.9 27.7a14 14 0 1 1 12.2 0z"/><path transform="translate(5.4 5.1) scale(.8)"/></svg>'; mark.append(badge, label); mark.hidden = true;
+    return { mark, path: mark.querySelector('path[transform]'), badge, label, open: false, named: false };
   }
   return {
     /** 앞에 있을수록 먼저 자리를 받는다. `{ id, tone, icon, count, name, point, on, press }` 의 목록이다. */
@@ -59,7 +59,7 @@ export function makeSigns(stage, world, changed) {
         Object.assign(sign, item);
         sign.mark.className = `sign ${item.tone}${item.on ? ' on' : ''}`;
         sign.path.setAttribute('d', item.icon);
-        sign.count.textContent = item.count > 1 ? item.count : '';
+        sign.badge.textContent = item.count > 1 ? item.count : '';
         if (sign.label.textContent !== item.name) { sign.label.textContent = item.name; sign.wide = 0; }
         return sign;
       });

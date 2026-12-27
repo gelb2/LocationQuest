@@ -9,7 +9,7 @@ import sharp from 'sharp'
 const side = 1024, source = 'design/app-icon'
 const [command, storeFolder] = process.argv.slice(2)
 
-/** 해 질 무렵의 서울(첫 화면 그림)과 그 앞 도로에 선 전차. 전차와 바탕을 두 층으로 나눠 준다. */
+/** 해 질 무렵의 서울(design/app-icon/city.webp)과 그 앞 도로에 선 전차. 전차와 바탕을 두 층으로 나눠 준다. */
 async function draw(size) {
   const { drawTank } = await import('./tank.mjs')
   const angle = 24 * Math.PI / 180, height = 8 * Math.PI / 180, far = 42, at = [0, 3.4, 2.6]
@@ -23,7 +23,7 @@ async function draw(size) {
   const small = 512, raw = { width: size, height: size, channels: 4 }
   /** 전차가 차지하는 화소들. */
   const spots = options => { const { hit } = drawTank({ size: small, ...view, ...options }); return Array.from(hit.keys()).filter(i => hit[i] >= 0).map(i => [(i % small + .5) / small, (Math.floor(i / small) + .5) / small]) }
-  const city = await sharp('game-map/public/entry/seoul.webp').extract({ left: 620, top: 20, width: 700, height: 700 }).resize(size, size, { kernel: 'lanczos3' }).png().toBuffer()
+  const city = await sharp(`${source}/city.webp`).extract({ left: 620, top: 20, width: 700, height: 700 }).resize(size, size, { kernel: 'lanczos3' }).png().toBuffer()
   async function layers(zoom, middle) {
     const { data, hit } = drawTank({ size: size * 2, ...view, zoom, middle }), floor = Buffer.from(data), tank = Buffer.from(data), double = { width: size * 2, height: size * 2, channels: 4 }
     for (let i = 0; i < hit.length; i++) (hit[i] < 0 ? tank : floor)[i * 4 + 3] = 0

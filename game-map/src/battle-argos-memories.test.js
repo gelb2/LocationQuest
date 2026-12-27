@@ -13,7 +13,9 @@ import { argos as de } from './shared/copy/de.js';
 import rules from './battle/argos/rules.json' with { type: 'json' };
 
 const packs = { ko, en, ja, de };
-const source = ['11', '22', '10', '3'].map(name => readFileSync(new URL(`./battle/argos/original/argos-memories-${name}.txt`, import.meta.url), 'utf8')).join('');
+const source = ['11', '22', '10', '3'].map(name => readFileSync(new URL(`./battle/argos/original/argos-memories-${name}.txt`, import.meta.url), 'utf8')).join('')
+  // 가린 글자는 모두 ■로 적는다(2026-12-27 사용자 지시). 원문 보관본은 받은 그대로 둔다.
+  .replace(/ㅁ(?![ㅣㅝ])/gu, '■');
 /** 원문 보관본을 읽는다. own 으로 감싼 줄은 따로 적는다. */
 const mine = new Set();
 const original = new Function('own', `return {\n${source}}`)(text => (mine.add(text), text));
@@ -40,7 +42,8 @@ test('네 언어는 줄 수, 혼잣말, 화자 차례, 수치가 같고 가림 �
       const lines = pack.memories[id], all = text(lines).replace(/(\d),(\d)(?!\d\d)/gu, '$1.$2');
       assert.deepEqual(shape(lines), shape(ko.memories[id]), `${lang} ${id}`);
       for (const figure of figures) if (text(ko.memories[id]).includes(figure)) assert.ok(all.includes(figure), `${lang} ${id} ${figure}`);
-      assert.equal((all.match(/■|ㅁ|□/gu) ?? []).length, (text(ko.memories[id]).match(/■|ㅁ/gu) ?? []).length, `${lang} ${id} 가림`);
+      assert.equal((all.match(/■/gu) ?? []).length, (text(ko.memories[id]).match(/■/gu) ?? []).length, `${lang} ${id} 가림`);
+      assert.doesNotMatch(all, /□|ㅁ(?![ㅣㅝ])/u, `${lang} ${id} 가림 글자는 ■ 하나`);
       assert.doesNotMatch(all, /클로드|Claude|クロード|제미나이|Gemini|ジェミナイ|카카오톡|KakaoTalk|カカオトーク|에르메스|Hermès|Hermes|エルメス/u, `${lang} ${id}`);
       if (lang !== 'ko') assert.doesNotMatch(all, /[가-힣ㄱ-ㅎ]/u, `${lang} ${id}`);
       // 원문이 함께 적은 한자(鬼碎, 孤獨, 蠱毒, 蠱, 廢法堂)는 영어·독일어에도 남긴다.

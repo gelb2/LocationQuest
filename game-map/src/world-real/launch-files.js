@@ -37,7 +37,7 @@ export async function receiveTiles(base, index, ids, { signal, progress, fetcher
   }));
 }
 
-/** 전투가 쓰는 스크립트를 모두 받는다. 하나라도 못 받으면 실패로 끝난다. */
+/** 지도와 전투가 쓰는 스크립트를 모두 받는다. 하나라도 못 받으면 실패로 끝난다. */
 export async function receiveModules(root, { signal, progress, fetcher = fetchAgain, page = document } = {}) {
   const answer = await fetcher(root + 'battle-prefetch.json', { signal });
   if (!answer.ok) throw new Error('전투 파일 목록을 받지 못했습니다.');

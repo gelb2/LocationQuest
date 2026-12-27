@@ -147,6 +147,7 @@ export function openDocument(html) {
   const document = new Node();
   document.isDocument = true; document.hidden = false; document.cookie = ''; document.append(...read(html));
   document.createElement = tag => new Element(tag);
+  document.importNode = (node, deep) => node.cloneNode(deep);
   document.documentElement = document.querySelector('html'); document.head = document.querySelector('head'); document.body = document.querySelector('body'); document.activeElement = document.body;
   Object.defineProperty(document, 'title', { get: () => document.querySelector('title').textContent, set: text => { document.querySelector('title').textContent = text; } });
   return document;

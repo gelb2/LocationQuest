@@ -8,13 +8,12 @@ import { firstPicture } from './first-picture.js';
 export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode }) {
   const untilReady = waitWithShelf(tiles?.shelf);
   let loading;
-  /** 지상에서만 쓰는 수면 반사와 그림자도 실제 착지 구도로 한 번 그린다. */
+  /** 내려앉은 자리의 구도로 한 번 그려 둔다. */
   async function drawLanding(focus) {
     const { camera, target } = flight.now, preview = camera.clone();
     focus.y = ground(focus.x, focus.z);
     const end = exploreLanding(preview, target, focus);
     delete preview.userData.seoulFlight;
-    preview.userData.mapAerial = true;
     preview.position.copy(end.position);
     preview.fov = end.fov;
     preview.lookAt(focus);
