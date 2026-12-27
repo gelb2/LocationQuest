@@ -77,6 +77,8 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     get view() { return { dist: late.tgtDist, pitch: late.tgtPitch }; },
     hold(value) { field.lockDrive(value); },
     get held() { return field.driveLocked(); },
+    /** 메뉴를 열었을 때처럼 전투의 걸음을 멈춘다. 그리기는 이어진다. */
+    halt(value) { globalThis.__battle.hold(value); },
     get clockNow() { return field.clock; },
     get stats() { return field.stats; },
     get escorts() { return field.squad?.units ?? []; },

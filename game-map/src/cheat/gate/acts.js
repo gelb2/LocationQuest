@@ -43,8 +43,22 @@ export function openActs({ battle, renderer, navigation, shadows, acts, count })
     effectSync: () => together([swap(batches, 'sync', () => () => count('effectSync')), swap(sprites, 'sync', () => nothing)]),
     hud,
     precision: precision.start,
+    // 아래 넷은 막힌 곳을 가리는 시험에만 쓴다. 화질이 달라지므로 고침으로 넣지 않는다.
+    msaa() { const film = globalThis.__battle?.world?.film; if (!film?.picture.samples) return; film.lower('samples'); return () => film.lower('samples', false); },
+    halfPicture: () => pictureAt(ratio => ratio / 2),
+    plainRatio: () => pictureAt(ratio => Math.min(1, ratio)),
+    /** 휴대폰에서 25만 트리스마다 그리기를 끊어 보내는 것(webgl-resources.js 의 shortPasses). 한 장에 부른 수를 센다. */
+    flush: () => swap(renderer.getContext(), 'flush', () => () => count('flush')),
     farPaint() { if (!farPaint?.to) return; const { to } = farPaint; farPaint.to = 0; return () => { farPaint.to = to; }; },
   };
+  /** 그림의 화소 수만 바꾼다. 창과 시점은 그대로다. */
+  function pictureAt(change) {
+    const film = globalThis.__battle?.world?.film, ratio = renderer.getPixelRatio(), next = change(ratio);
+    if (!film || next === ratio) return;
+    const turn = to => { renderer.setPixelRatio(to); film.resize(true); };
+    turn(next);
+    return () => turn(ratio);
+  }
   function styled(rows) {
     const plain = rows.map(([element, key]) => element.style[key]);
     for (const [element, key, value] of rows) element.style[key] = value;
@@ -75,6 +89,8 @@ export function openActs({ battle, renderer, navigation, shadows, acts, count })
     has: name => name !== 'farPaint' || Boolean(farPaint?.to),
     start(name) { const back = made[name]?.(); if (back) undo.set(name, back); },
     stop(name) { undo.get(name)?.(); undo.delete(name); },
+    /** 켜 둔 동안 한 장에 한 번씩 센다. 부르는 함수가 따로 없는 일이다. */
+    held() { for (const name of ['msaa', 'halfPicture', 'plainRatio']) if (undo.has(name)) count(name); },
     farOff: () => Boolean(farPaint) && farPaint.to === 0,
     /** 그리기 직전의 불빛을 끈다. 세기는 게임이 걸음마다 새로 적으므로 되돌릴 것이 없다. 등의 수는 그대로라 셰이더를 다시 엮지 않는다. */
     darken() { for (const light of lights) if (light.intensity > 0) { light.intensity = 0; count('lamps'); } },

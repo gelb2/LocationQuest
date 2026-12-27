@@ -90,6 +90,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       plain.begin.call(drawn);
       if (again) return;
       tally.frames++;
+      doing.held();
       if (acts.has('lamps')) doing.darken();
       if (!hide.size && !away.size) return;
       const list = scene.children;

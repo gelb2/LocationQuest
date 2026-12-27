@@ -109,6 +109,10 @@ const listed = [
   { id: 'aims', name: '조준선', hide: ['aims'] },
   { id: 'farPaint', name: '먼 화소 칠', acts: ['farPaint'] },
   { id: 'precision', name: '화소 셰이더의 기본 정밀도를 mediump로', acts: ['precision'] },
+  { id: 'msaa', name: '맥의 MSAA 4배를 끄고 화면 셰이더로 가장자리 다듬기(원인을 가리는 용도)', acts: ['msaa'] },
+  { id: 'half', name: '그림의 가로세로를 절반으로(원인을 가리는 용도)', acts: ['halfPicture'], apart: ['act plainRatio'] },
+  { id: 'ratio1', name: '화면 배율 1로 그리기(원인을 가리는 용도)', acts: ['plainRatio'] },
+  { id: 'flush', name: '25만 트리스마다 끊어 보내기를 멈추기', acts: ['flush'] },
   // 1번(그림자 지도를 그리는 패스)과 다르다. 화소 셰이더가 그 지도를 읽는 횟수만 바꾼다(gate/shadow-reads.js). 셋은 하나씩 잰다.
   { id: 'shadowRead.one', name: '그림자 읽기 4번을 1번으로 (화소 셰이더)', acts: ['shadowRead', 'shadowOne'] },
   { id: 'shadowRead.none', name: '그림자 읽기 모두 빼기, 안개 포함 (화소 셰이더)', acts: ['shadowRead', 'shadowNone'] },
