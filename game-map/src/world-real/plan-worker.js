@@ -2,6 +2,7 @@
 // Draws the ground plan off the page's thread. The scene's own bytes come in, the pixels and the street picture go back.
 import { withParkPlots } from '../mapped/namsan-parks.js';
 import { inflate, readJson, sceneFromBytes } from '../mapped/load-scene.js';
+import { layerCuts } from '../mapped/layer-pieces.js';
 import { paintedTile, unpackLayer } from '../mapped/load-tiles.js';
 import { withViaducts } from '../mapped/viaducts.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
@@ -19,13 +20,14 @@ import { applyBuildingSettings, markRidges, zipped } from '../mapped/building-se
 import { prepareNamsanBuildings } from './buildings.js';
 import { shapeBuffers, tileShapes } from './tile-shapes.js';
 import { modelRows } from './factory/baked.js';
+import { earlySettings } from './settings-parts.js';
 
 /** 받은 층을 풀어 페이지에 넘긴다. 페이지가 읽은 뒤 평면도 요청에 실어 보내므로 배열이 이 풀로 돌아온다. */
 async function unpack(id, layer) {
   try {
     const bytes = await unpackLayer(layer);
     if (bytes !== layer.packed) mapBuffers.give(layer.packed.buffer);
-    postMessage({ id, bytes }, [bytes.buffer]);
+    postMessage({ id, bytes, cuts: layerCuts(bytes) }, [bytes.buffer]);
   } catch (error) {
     postMessage({ id, error: String(error?.message ?? error) });
   }
@@ -44,10 +46,12 @@ async function unzip(id, gzip, models) {
   }
 }
 
+const early = earlySettings();
 let region;
-onmessage = ({ data: { id, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare } }) => {
+onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare } }) => {
   // 페이지에서 다 쓴 배열이 다음 조각의 요청과 함께 돌아온다.
   spare?.forEach(buffer => mapBuffers.give(buffer));
+  if (settings) { early.keep(id, settings); return; }
   if (gzip) { unzip(id, gzip, models); return; }
   if (layer) { unpack(id, layer); return; }
   try {
@@ -73,8 +77,9 @@ onmessage = ({ data: { id, gzip, models, layer, scene, ring, tile, landmarks, wi
       if (replaced) {
         // The survey corrections of a view that opens on the summit tower (the manifest carries its mark), then the settings.
         prepareNamsanBuildings(own);
-        applyBuildingSettings(own, tile.settings);
-        if (tile.settings && Object.keys(tile.settings).length) markRidges(own);
+        const entries = early.take(tile.settings);
+        applyBuildingSettings(own, entries);
+        if (entries && Object.keys(entries).length) markRidges(own);
         shapes = tileShapes(own, replaced, owned, tile.town, tile.packed);
       }
       data = paintedTile({ ...own, places: { landmarks } });

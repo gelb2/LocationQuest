@@ -1,4 +1,4 @@
-import { assembleVillage } from './namsangol.js';
+import { villageSteps } from './namsangol.js';
 export { villagePlan } from './namsangol.js';
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
@@ -677,8 +677,7 @@ export function townRequest(data, ground, halls, village, unbuilt = []) {
   return { own, gates };
 }
 
-export function drawVillage(group, plan, detail) {
-  return assembleVillage(group, plan, detail, roof);
-}
+export const drawVillageSteps = (group, plan, detail) => villageSteps(group, plan, detail, roof);
+export const drawVillage = (...args) => drain(drawVillageSteps(...args));
 
 export { roof as hanokRoof, frame as hanokFrame };

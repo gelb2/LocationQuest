@@ -71,7 +71,8 @@ function shellLevels(length, deep, flareLeft, flareRight) {
   return levels;
 }
 
-function civicHall(parts, ring, floor, top) {
+/** 유리와 살을 높이 한 줄씩 계산하며 쉰다. 한 번에 하면 25ms다. */
+function* civicHallSteps(parts, ring, floor, top) {
   const { length, deep, west, at } = hallFrame(ring);
   const [flareLeft, flareRight] = west ? [HALL.flareWest, HALL.flareEast] : [HALL.flareEast, HALL.flareWest];
   const counts = { f: Math.round(length / HALL.bay), s: Math.round(deep / HALL.bay), c: 4 };
@@ -87,12 +88,14 @@ function civicHall(parts, ring, floor, top) {
     const n = unit(cross(sub(P(Math.min(rows - 1, r + 1), c), P(Math.max(0, r - 1), c)), sub(P(r, c + 1), P(r, c - 1))));
     return n.reduce((s, v, i) => s + v * (P(r, c)[i] - centre[i]), 0) < 0 ? n.map(v => -v) : n;
   };
-  const N = grid.map((line, r) => line.map((_, c) => normal(r, c)));
+  const N = [];
+  yield;
+  for (let r = 0; r < rows; r++) { N.push(grid[r].map((_, c) => normal(r, c))); if (r % 8 === 7) yield; }
 
   // Glass: each pane its own shade of the sky it reflects. Low on the plaza front the panes fold into diamonds that bulge out.
   const position = [], normals = [], color = [];
   const put = (p, n, shade) => { position.push(...p); normals.push(...n); color.push(shade, shade, shade * 1.02); };
-  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
+  const glaze = r => { for (let c = 0; c < cols; c++) {
     const [a, b, d, e] = [[r - 1, c], [r - 1, c + 1], [r, c + 1], [r, c]], cell = grid[r][c];
     const pt = ([i, j]) => P(i, j), nm = ([i, j]) => N[i][(j + cols) % cols];
     const faceted = cell.side !== 'back' && cell.y < HALL.facets, roof = cell.y > HALL.lip + HALL.round;
@@ -110,13 +113,15 @@ function civicHall(parts, ring, floor, top) {
       const shade = roof ? 1.55 + .08 * hash(r, c) : cell.side === 'back' ? .9 : .9 + .08 * hash(r, c) + .12 * Math.min(1, cell.y / HALL.lip);
       for (const v of [a, b, d, a, d, e]) put(pt(v), nm(v), shade);
     }
-  }
+  } };
+  for (let r = 1; r < rows; r++) { glaze(r); if (r % 3 === 0) yield; }
   const skin = new THREE.BufferGeometry();
   skin.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   skin.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   skin.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
   // The panes are wound outwards per triangle above; the skin is drawn with the shared double-sided parts material.
   parts.add(skin, undefined, teal, glass);
+  yield;
 
   // Silver frame: a transom on every level and diagonals that alternate bay by bay, the triangle grid of the real facade.
   const rails = [];
@@ -127,18 +132,21 @@ function civicHall(parts, ring, floor, top) {
     rails.push(...p0.map((v, i) => v - side[i]), ...q0.map((v, i) => v - side[i]), ...q0.map((v, i) => v + side[i]),
       ...p0.map((v, i) => v - side[i]), ...q0.map((v, i) => v + side[i]), ...p0.map((v, i) => v + side[i]));
   };
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+  const transom = r => { for (let c = 0; c < cols; c++) {
     if ((grid[r][c].side === 'back' || grid[r][c].y > HALL.lip + HALL.round) && r % 2) continue;
     strip(P(r, c), P(r, c + 1), N[r][c], N[r][(c + 1) % cols], .05, .06);
-  }
-  for (let r = 1; r < rows; r++) for (let c = 0; c < cols; c++) {
+  } };
+  const diagonals = r => { for (let c = 0; c < cols; c++) {
     const back = grid[r][c].side === 'back' || grid[r][c].y > HALL.lip + HALL.round;
     if (back) { if (c % 2) continue; strip(P(r - 1, c), P(r, c), N[r - 1][c], N[r][c], .04, .05); continue; }
     const [from, to] = (r + c) % 2 ? [[r - 1, c], [r, c + 1]] : [[r - 1, c + 1], [r, c]];
     strip(P(...from), P(...to), N[from[0]][(from[1] + cols) % cols], N[to[0]][(to[1] + cols) % cols], .03, .07);
     if (c % 2 === 0) strip(P(r - 1, c), P(r, c), N[r - 1][c], N[r][c], .035, .065);
-  }
+  } };
+  for (let r = 0; r < rows; r++) { transom(r); if (r % 4 === 3) yield; }
+  for (let r = 1; r < rows; r++) { diagonals(r); if (r % 3 === 0) yield; }
   parts.flat(rails.splice(0), frameDark, metal);
+  yield;
 
   // The rolled lip carries a broad silver band; the crest is closed with a dark roof light.
   const lipRow = levels.findIndex(lv => lv.y >= HALL.lip);
@@ -268,7 +276,8 @@ function library(parts, ring, floor, height) {
   parts.add(turned([[.32, 28.6], [.26, 29.2], [.12, 29.6], [.04, height]], 12), [base[0], floor, base[2]], '#55625c', metal);
 }
 
-export function drawCityHall(parts, { rings, floor, top, spec }) {
-  civicHall(parts, rings[0], floor, top);
+export function* drawCityHall(parts, { rings, floor, top, spec }) {
+  yield* civicHallSteps(parts, rings[0], floor, top);
+  yield;
   library(parts, rings[1], floor, spec.library);
 }

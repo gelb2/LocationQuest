@@ -1,7 +1,7 @@
 // 정본: [거리별로 그리는 것](../../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 // 합친 메시 하나를 칸으로 나눈다. 터치 기기는 60m, 데스크톱은 120m다.
 import * as THREE from 'three';
-import { rankTriangles, steps } from '../part-spans.js';
+import { rankTriangles, steps } from '../span-ranks.js';
 import { drain } from '../steps.js';
 
 /** 칸의 한 변(m). 칸마다 메시를 두는 기기는 그리기 명령이 늘지 않게 크게, 한 명령으로 보내는 기기는 화면 밖을 더 빼게 작게 나눈다. 작은 칸은 큰 칸을 꼭 넷으로 가른 것이고, 가까운지는 두 기기 모두 큰 칸까지의 거리로 정한다. 작은 칸으로 재면 320m 너머의 간판과 진열창이 데스크톱보다 먼저 사라진다. */

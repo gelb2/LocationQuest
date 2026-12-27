@@ -51,8 +51,15 @@ function shell(rows) {
   });
 }
 
-/** `simple` leaves out wheels, lamps and mirrors. It stands in from 110 metres. */
+const made = new Map();
+/** `simple` leaves out wheels, lamps and mirrors. It stands in from 110 metres. 모양은 한 번만 만들고 부를 때마다 베껴 준다. 조각마다 다시 만들면 9ms가 든다. */
 export function carModel(kind, simple) {
+  const key = kind + Boolean(simple);
+  if (!made.has(key)) made.set(key, build(kind, simple));
+  return made.get(key).clone();
+}
+
+function build(kind, simple) {
   const { rows, wheels, bed } = shapes[kind], parts = shell(rows), tail = bed ? -2.52 : rows[0][0], nose = rows.at(-1)[0], wide = rows[1][4];
   if (bed) parts.push(bar(3.1, .36, 1.7, -.98, .91, 0, 'paint'));
   if (simple) return mergeGeometries([...parts, bar(nose - tail - .5, .22, wide * 1.7, (nose + tail) / 2, .24, 0, 'tyre')]);

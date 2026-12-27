@@ -1,6 +1,7 @@
 // 정본: [자료값과 표현값](../../../design/TERRAIN-DATA-CANON.md#자료값과-표현값)
 import * as THREE from 'three';
 import { Parts, partsMaterial } from './parts.js';
+import { drain } from './steps.js';
 
 const deckWidth = 3, deckDepth = .8, stairWidth = 2.4, tread = .3, landingDepth = 2.4;
 const concrete = '#adaaa0', beam = '#5c686a', rail = '#69777a', steel = { rough: .57, metal: .45 };
@@ -33,7 +34,7 @@ function rails(parts, a, b, first = true) {
   parts.bar(top(a), top(b), .045, rail, steel);
 }
 
-function deck(parts, path, spans, deckY, ground, width) {
+function* deckSteps(parts, path, spans, deckY, ground, width) {
   const edges = path.map(([x, z], index) => {
     const before = spans[Math.max(index - 1, 0)], after = spans[Math.min(index, spans.length - 1)];
     // Bisect the corner so adjacent spans share a cross-section. Limit the miter at a sharp turn.
@@ -45,6 +46,7 @@ function deck(parts, path, spans, deckY, ground, width) {
   const total = spans.reduce((sum, span) => sum + span.length, 0);
   let pier = (total % 10 || 10) / 2;
   for (const [index, { ux, uz, length }] of spans.entries()) {
+    if (index % 4 === 3) yield;
     const [a, b] = edges[index], [c, d] = edges[index + 1];
     quad(parts, a, c, d, b, concrete);
     quad(parts, bottom(b), bottom(d), bottom(c), bottom(a), concrete);
@@ -93,17 +95,23 @@ function stairs(parts, end, inside, deckY, ground) {
   if (landingY - .1 > base) parts.bar([x, base, z], [x, landingY - .1, z], .3, concrete, { sides: 12 });
 }
 
-export function assembleFootbridges(group, rows, ground, detail) {
+export const assembleFootbridges = (...args) => drain(footbridgeSteps(...args));
+
+/** 조각의 육교를 한 메시로 짓는다. 육교 하나의 상판과 계단 하나마다 쉰다. */
+export function* footbridgeSteps(group, rows, ground, detail) {
   if (!rows?.length) return;
-  const parts = new Parts();
+  const parts = Parts.streamed();
   // `wideM`은 자료의 폭을 적은 육교에만 있다.
   for (const { path, deckY, wideM = deckWidth } of rows) {
     const points = path.filter(([x, z], index) => !index || x !== path[index - 1][0] || z !== path[index - 1][1]);
     if (points.length < 2) continue;
     const spans = points.slice(1).map((point, index) => spanning(points[index], point));
-    deck(parts, points, spans, deckY, ground, wideM);
+    yield* deckSteps(parts, points, spans, deckY, ground, wideM);
+    yield;
     stairs(parts, points[0], points[1], deckY, ground);
+    yield;
     stairs(parts, points.at(-1), points.at(-2), deckY, ground);
+    yield;
   }
   if (!parts.index.length) return;
   const mesh = new THREE.Mesh(parts.build(), partsMaterial('Footbridges', detail, [0, 0, 0]));

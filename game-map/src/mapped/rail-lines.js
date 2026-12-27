@@ -19,7 +19,14 @@ export function railsOf(track, id) {
 /** The rails of a tile cut into pieces of at most 3 m: [ax, az, bx, bz, electric]. A piece that lies on one already taken (the same rail in two editions of the map) is left out. */
 export function* railPieceSteps(records = []) {
   const pieces = [], cells = new Map(), key = (x, z) => Math.floor(x / cell) * 8192 + Math.floor(z / cell);
-  const near = (x, z) => [-1, 0, 1].flatMap(dx => [-1, 0, 1].flatMap(dz => cells.get(key(x + dx * cell, z + dz * cell)) ?? []));
+  const near = (x, z) => {
+    const found = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const here = cells.get(key(x + dx * cell, z + dz * cell));
+      if (here) for (let i = 0; i < here.length; i++) found.push(here[i]);
+    }
+    return found;
+  };
   let repeated = 0, done = 0;
   for (const [id, row] of records.filter(isRail).entries()) {
     const electric = /RRD004/.test(row.attrs?.DIVI ?? ''), own = [];

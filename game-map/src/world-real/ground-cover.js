@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { containsAt } from '../mapped/polygon-coverage.js';
 import { recordsOf } from '../mapped/street-records-of.js';
-import { onBallast, railPieces } from '../mapped/rail-lines.js';
+import { onBallast, railPieceSteps } from '../mapped/rail-lines.js';
 import { drain } from './steps.js';
 
 // Tufts stand closer within `closeRadius` of the camera, where single blades can be made out.
@@ -77,7 +77,7 @@ export function* groundCoverSteps(data, ground, paved = [], few) {
   for (const shapes of [data.mobility.roads, data.mobility.bikePaths, data.mobility.bridges, data.structures.buildings, data.surface.water,
     data.street?.roadSurfaces ?? [], data.street?.parkingLots ?? [], paved]) for (const shape of shapes) if (paths.push(boxed(shape)) % 600 === 0) yield;
   yield;
-  const rails = railPieces(recordsOf(data)), track = rails.pieces.length ? onBallast(rails) : () => false;
+  const rails = yield* railPieceSteps(recordsOf(data)), track = rails.pieces.length ? onBallast(rails) : () => false;
   const grass = grassCover(data.elevation.cover);
   const inside = ({ shape, west, east, north, south }, x, z) =>
     x >= west && x <= east && z >= north && z <= south && containsAt(shape, x, z);
