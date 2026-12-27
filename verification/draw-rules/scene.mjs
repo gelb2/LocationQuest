@@ -19,14 +19,14 @@ export const kinds = {
   missile: { names: ['Salvo models'] },
   player: { names: ['Player '], from: [game + 'tank/'], fades: 'cameraOcclusion' },
 
-  wall: { names: ['Facade', 'part facade', 'part foundation', 'part hallTimber', 'Building foundations', 'Pilotis', 'Timber halls', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js'], hides: spans },
+  wall: { names: ['Facade', 'part facade', 'part foundation', 'part hallTimber', 'Building foundations', 'Pilotis', 'Timber halls', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js', map + 'buildings.js'], hides: spans },
   roof: { names: ['part roof', 'part tile', 'part hallRoof', 'Tiled roofs', 'Far tiled roofs'], stands: ['Far buildings'], hides: spans },
   ruin: { names: ['Ruin ', 'Battle trims'], with: 'wall', from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
   trim: { names: ['Building trims', 'Shop trims', 'Shop glass'], with: 'wall', hides: spans },
   landmark: {
     names: ['Building parts', 'Building part walls', 'Fortress wall', 'part fortress', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],
     stands: ['Far Lotte World Tower'],
-    from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/namsan-tower.js', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
+    from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
   },
   gate: { names: ['Hanok gate', 'Gate '], by: [map + 'hanok.js'], hides: [map + 'detail-range.js'] },
   parkPiece: { names: ['Park piece', 'Namsan flower beds', 'Site works', 'Site debris'], from: [map + 'namsan-gardens.js', map + 'street-sites.js'] },
@@ -59,7 +59,7 @@ export const kinds = {
   deck: { names: ['Deck '] },
   ground: { paint: true,
     names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground'],
-    from: ['terrain-mesh.js', 'shell-geometry.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
+    from: ['terrain-mesh.js', 'shell-geometry.js', 'roads.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
   },
   water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
   // 그리는 끝 너머의 남산 마루에 서는 타워의 윤곽은 산줄기의 한 부분이라 능선의 끝까지 선다. 끝 안에 들면 꺼지고 명소의 모형이 선다(far-landmarks.js).

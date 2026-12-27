@@ -39,10 +39,10 @@ function standsFor({ object, material }) {
   return Object.keys(kinds).filter(kind => names.some(name => name.startsWith('Impostor ') ? name.split(' ').includes(kind) : kinds[kind].stands?.some(start => name.startsWith(start))));
 }
 
-/** 메시의 이름과 만든 자리. 묶음에 든 것은 원래 물체의 것을 적는다. */
+/** 메시의 이름과 만든 자리. 이름이 없으면 그 자리를 부른 다른 파일의 자리까지 적는다. 묶음에 든 것은 원래 물체의 것을 적는다. */
 export function nameOf(object, born) {
-  const source = born?.source?.(object), mesh = source ?? object, place = born?.(mesh)?.[0];
-  return `'${mesh.name || [mesh.material].flat()[0]?.name || '이름 없음'}'${source ? ` (${object.name})` : ''}${place ? ' ' + place : ''}`;
+  const source = born?.source?.(object), mesh = source ?? object, name = mesh.name || [mesh.material].flat()[0]?.name, all = born?.(mesh) ?? [], file = at => at?.split(':')[0], place = [all[0], name ? undefined : all.find(at => file(at) !== file(all[0]))].filter(Boolean).join('<');
+  return `'${name || '이름 없음'}'${source ? ` (${object.name})` : ''}${place ? ' ' + place : ''}`;
 }
 
 /** 여러 메시로 된 유닛은 한 기의 긴 변과 거리로 단계를 고른다. 전투 무리 바로 아래의 조상이 같은 것을 한 기로 본다. */
