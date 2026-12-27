@@ -51,17 +51,23 @@ export function flatWhileDrawing(root) {
   function take(children) {
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
-      if (!child.visible) continue;
+      // `unseen` 은 그리는 끝이나 화면 밖에 있거나 건물에 가린 유닛이다. 부품까지 통째로 넘긴다(unit-draw.js).
+      if (!child.visible || child.unseen) continue;
+      // `grouped` 는 묶음이 대신 그리는 것이다. 통째로 묶은 잔해는 묶지 않은 것만 따로 적어 둔다(unit-draw.js).
+      if (child.grouped) { if (child.extras) take(child.extras); continue; }
       if (child.isMesh || child.isLight || child.isPoints || child.isLine || child.isSprite) flat[count++] = child;
       else take(child.children);
     }
   }
   Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => drawing ? flat : kept });
   return {
+    /** 위치 행렬을 맞춘 뒤, 목록을 만들기 전에 할 일. */
+    placed: undefined,
     /** 위치 행렬을 맞춘 뒤 목록을 만든다. 그리는 동안 three.js 가 행렬을 다시 맞추지 않는다. */
     begin() {
       if (drawing) return;
       root.updateMatrixWorld();
+      this.placed?.();
       count = 0;
       if (root.visible) take(kept);
       flat.length = count;

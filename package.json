@@ -33,7 +33,7 @@
     "check:frustum": "node verification/check-frustum-ban.mjs",
     "check:hotpaths": "node verification/check-battle-hotpaths.mjs && node --test verification/battle-hotpath/*.test.mjs",
     "pretest": "npm run check:hotpaths",
-    "test": "node --test verification/check-paused-api.test.mjs game-map/src/*.test.js verification/cheat/*.test.mjs verification/frame-parts/*.test.mjs verification/music-file/*.test.mjs verification/web-instruments/*.test.mjs verification/draw-budget/*.test.mjs verification/draw-rules/*.test.mjs ios/tests/*.test.mjs",
+    "test": "node --test verification/check-paused-api.test.mjs game-map/src/*.test.js verification/cheat/*.test.mjs verification/frame-parts/*.test.mjs verification/music-file/*.test.mjs verification/web-instruments/*.test.mjs verification/draw-budget/*.test.mjs verification/draw-rules/*.test.mjs verification/glsl/*.test.mjs verification/test-gate/*.test.mjs tauri/tests/mac-app.test.mjs ios/tests/*.test.mjs",
     "precheck:cheat": "npm run check:hotpaths",
     "precheck:spawn": "npm run check:hotpaths",
     "precheck:web": "npm run check:hotpaths",

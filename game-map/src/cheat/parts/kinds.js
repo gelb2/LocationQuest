@@ -30,7 +30,7 @@ const mapNames = [
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props))/],
   ['sky', /^River sky/], ['far', /^Far /],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
-  ['trees', /^(?:Distant trees|Near tree|Close grass|Namsan flower beds|Season air|Weather points)/],
+  ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Blade signs|Factory signs|Wall letters)/],
   ['cars', /^(?:Car paint|Coach|Walkers|Herons|Pilotis cars)/],
@@ -39,7 +39,7 @@ const mapNames = [
   ['rails', /^(?:Rail |Rails|Sleepers|Concrete sleepers)/],
   ['roads', /^(?:Road |Street records|Lamp pools)/],
   ['ground', /^(?:Wet banks|Bare earth|Site |Tunnel |Brook walls|Pooled ground)/],
-  ['props', /^(?:Street |Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
+  ['props', /^(?:Street |Impostor wire|Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
   ['walls', /^(?:Building (?:part walls|trims|foundations)|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
   ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];

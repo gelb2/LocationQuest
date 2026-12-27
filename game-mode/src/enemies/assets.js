@@ -140,11 +140,14 @@ const instanced = mat => twins.get(mat);
 const charredSets = new Map([wreckMatLight, wreckMatHeavy, wreckMatAir].map(m =>
   [m, [[wreckMatDark, m], [instanced(wreckMatDark), instanced(m)]]]));
 const charred = (hull, many) => charredSets.get(hull)[many ? 1 : 0];
+const hullOf = kind => kind === 'heavy' ? wreckMatHeavy : kind === 'air' ? wreckMatAir : wreckMatLight;
+/** 이 종류의 잔해가 쓰는 [어두운 강철, 그을린 장갑]. 지도가 같은 기종의 잔해를 한 번에 그릴 때 쓴다. */
+export const charredPair = kind => charred(hullOf(kind), false);
 /** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
 export const charsDark = m => Boolean(m.userData.dark);
 
 export function applyScorchedWreckMaterials(enemy) {
-  const hullMat = enemy.kind === 'heavy' ? wreckMatHeavy : (enemy.kind === 'air' ? wreckMatAir : wreckMatLight);
+  const hullMat = hullOf(enemy.kind);
   enemy.root.traverse(o => {
     if (o.userData && o.userData.isBlurDisk) { o.visible = false; return; }
     if (o.userData.shadowOnly) return;

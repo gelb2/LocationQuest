@@ -21,8 +21,8 @@ import { bridgeSteps } from './bridges.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides } from '../mapped/viaducts.js';
-import { gwangjuRoofCapacity, makeRoofProps } from './roof-props.js';
-import { roofSkylineSteps, skylineNear } from './building-details.js';
+import { gwangjuRoofCapacity, makeRoofProps, skylineClear } from './roof-props.js';
+import { roofSkylineSteps, skylineEye, skylineFrom } from './building-details.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, gwangjuFacadeCapacity, makeFacadeProps } from './facade-props.js';
 import { groundIn } from './shell-geometry.js';
@@ -119,12 +119,12 @@ const needed = tileReach(touch, { battle: true }).open, heading = 1.6, fetching 
 const maskTexels = 512, planTexels = 1024;
 const longest = 1600, shortest = 800;
 
-/** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own. */
+/** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own; `view` is that camera itself. */
 function localCameras([x, z]) {
   const made = new Map();
   return camera => {
     let local = made.get(camera);
-    if (!local) made.set(camera, local = Object.create(camera, { position: { value: new THREE.Vector3() } }));
+    if (!local) made.set(camera, local = Object.create(camera, { position: { value: new THREE.Vector3() }, view: { value: camera } }));
     local.position.set(camera.position.x - x, camera.position.y, camera.position.z - z);
     return local;
   };
@@ -746,7 +746,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           away: () => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
-      group => tileCrowdSteps(group, tile, { battle, profile: () => profile, pixelRatio: () => renderer.getPixelRatio(), replaced, pavilion, half,
+      group => tileCrowdSteps(group, tile, { battle, profile: () => profile, pixelRatio: () => renderer.getPixelRatio(), replaced, half,
         lawns: () => [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])] }),
     ];
     if (seoulCity) far.push(function* (group) {
@@ -1090,11 +1090,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const tick of tile.tick) tick(reduced ? 0 : seconds, local, tank, seconds);
       tile.details?.update(local, localTarget, tank, seconds, battleView?.steady);
     });
-    if (battleView) props.update(battleView.steady, battleView.tank, true);
+    if (battleView) props.update(battleView.steady, battleView.tank, true, camera);
     else props.update(camera);
-    roofs.update(camera, eye);
-    const rooftops = camera.isPerspectiveCamera && roofs.centre?.x !== Infinity && roofs.centre;
-    skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
+    roofs.update(battleView?.steady ?? camera, eye, Boolean(battleView), camera);
+    const rooftops = camera.isPerspectiveCamera && roofs.eye?.x !== Infinity && roofs.eye;
+    skylineFrom.value.fromArray(rooftops ? skylineClear(Boolean(battleView)) : [0, 0]).x && skylineEye.value.copy(rooftops);
   }
 
   /** 높은 데서 내려다본 한 장. 비행(`flying`)과 메뉴 뒤에 세워 둔 지도가 함께 쓴다. */

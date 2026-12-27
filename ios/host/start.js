@@ -18,9 +18,11 @@
   if (scene === 'parts') {
     // 준 것만 넘긴다. 나머지는 재는 쪽의 기본값(game-map/src/cheat/parts/run.js)을 쓴다.
     const list = name => run[name] === undefined ? undefined : run[name].split(',').filter(Boolean), some = name => run[name] === undefined ? undefined : number(name, 0), flag = name => run[name] === undefined ? undefined : number(name, 0) > 0;
-    const wanted = { items: list('items'), view: run.view, dist: some('dist'), pitch: some('pitch'), seed: some('shuffle'), each: some('each'), settle: some('settle'), extra: some('extra'), fell: some('fell'), level: some('level'), escort: flag('escort'), foes: some('foes'), pour: list('pour'), whole: flag('whole'), adding: flag('adding') };
+    const wanted = { items: list('items'), view: run.view, dist: some('dist'), pitch: some('pitch'), seed: some('shuffle'), each: some('each'), settle: some('settle'), extra: some('extra'), fell: some('fell'), level: some('level'), escort: flag('escort'), foes: some('foes'), pour: list('pour'), whole: flag('whole'), adding: flag('adding'), mix: flag('mix'), rounds: some('rounds') };
     window.lqParts = Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== undefined));
-    window.lqPartsTell = text => tell('report', text);
+    // 첫 바퀴를 떠나는 때를 알린다. 준비가 끝난 뒤부터 Instruments 로 기록하려고 쓴다(ios/scripts/trace.mjs).
+    let left = false;
+    window.lqPartsTell = text => { tell('report', text); if (!left && text.includes('"now":"모두 켬"')) { left = true; tell('구간', '바퀴'); } };
   }
   // 측정 대본(verification/cheat/pair-scene.js)은 이 글 바로 뒤에 들어온다.
   if (scene === 'pair') addEventListener('DOMContentLoaded', () => window.lqPair.run({ seconds: number('seconds', 60), settle: number('settle', 12), dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), fell: number('fell', 40), drive: number('drive', 0) > 0 }, told => tell('report', JSON.stringify(told)), name => tell('구간', name)));

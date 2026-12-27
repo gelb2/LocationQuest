@@ -41,8 +41,16 @@ test('빠진 줄, 빠진 바퀴, 빠진 칸이 있는 표는 쓰지 않는다', 
   const cut = table(); cut.rows.pop(); cut.rows[0].laps = [1]; delete cut.rows[1].fit; delete cut.rows[2].delta.p95;
   assert.equal(faults(cut).length, 4);
 });
-test('오차를 넘는 것 가운데 가장 큰 항목을 고르고, 되돌린 항목은 건너뛴다', () => {
-  const made = table({ walls: 6, water: 4 });
+test('예산을 가장 많이 넘은 항목을 고르고, 0.3ms 안에서 겨루면 합의 상한을 넘긴 쪽을 많이 쓰는 것을 고른다', () => {
+  // 예산은 벽 3.2ms, 후처리 1.9ms, 적과 잔해 2.8ms 다. 값은 벽이 크지만 넘은 ms 는 후처리가 크다.
+  assert.equal(choose(table({ walls: 4, film: 3.5 })).id, 'film');
+  const d8 = (cpu, gpu) => { const made = table({ walls: 6.1, enemies: 5.65, film: 3.24 }); Object.assign(made.baseline, { cpu, gpu }); made.rows.find(each => each.id === 'walls').delta.cpu = .33; made.rows.find(each => each.id === 'enemies').delta.cpu = 4.96; return choose(made).id; };
+  assert.equal(d8(5), 'walls'); assert.equal(d8(14.65), 'enemies'); assert.equal(d8(9, 18), 'walls');
+  const group = table({ 'gun-camera': 1.5, occlusion: 1.5, hud: 1.6, walls: 5 });
+  assert.equal(choose(group).id, 'hud', '한 줄로 묶인 셋은 합으로 견준다');
+});
+test('오차를 넘는 것 가운데 가장 많이 넘은 항목을 고르고, 되돌린 항목은 건너뛴다', () => {
+  const made = table({ walls: 6, water: 2.9 });
   assert.equal(choose(made).id, 'walls');
   assert.equal(choose(made, ['walls']).id, 'water');
   made.rows.find(each => each.id === 'walls').fit.low = -.1;

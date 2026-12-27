@@ -34,6 +34,7 @@ test('정차 중 화면을 복구하면 다음 출발에 필요한 기록을 열
   assert.equal(run.scanned(first.id), false);
 });
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
+import { detailReach } from './world-real/detail-range/names.js';
 import { landingArea } from './world-real/flyover.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type:'json' };
 
@@ -53,7 +54,7 @@ function cityRoads() {
   return network ??= cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
 }
 
-test('열세 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없이 예약한다', () => {
+test('열세 출발점을 도로에 맞춘 뒤 작은 부품이 보이는 거리의 지도를 빠짐없이 예약한다', () => {
   const frame = tileFrame(index, 'yongsan');
   assert.equal(fixture.candidates.length, 13);
   for (const origin of fixture.candidates) {
@@ -61,7 +62,7 @@ test('열세 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없�
     const { at: [x, z] } = operationStart({ origin: { at } }, index, 'yongsan');
     const expected = Object.keys(index.tiles).filter(id => {
       const [cx, cz] = frame.middle(id);
-      return Math.hypot(Math.max(0, Math.abs(cx - x) - 480), Math.max(0, Math.abs(cz - z) - 480)) <= 320;
+      return Math.hypot(Math.max(0, Math.abs(cx - x) - 480), Math.max(0, Math.abs(cz - z) - 480)) <= detailReach;
     });
     const ids = landingArea(frame, { x, z });
     assert.equal(ids[0], frame.at(x, z), origin.id);

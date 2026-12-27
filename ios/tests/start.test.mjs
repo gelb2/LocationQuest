@@ -26,6 +26,12 @@ test('기여도 분해는 준 조건만 숫자와 목록으로 바꿔 넘기고 
   assert.deepEqual(plain(told.at(-1)), ['report', '{"complete":true}']);
   assert.deepEqual(plain(opened({ scene: 'parts' }).window.lqParts), {}, '주지 않은 것은 재는 쪽의 기본값을 쓴다');
 });
+test('시뮬레이터 회차는 바퀴의 수를 넘기고, 첫 바퀴를 떠날 때 한 번만 알린다', () => {
+  const { window, told } = opened({ scene: 'parts', rounds: '5', mix: '0' });
+  assert.deepEqual(plain(window.lqParts), { mix: false, rounds: 5 });
+  for (const now of ['장면 준비', '모두 켬', '모두 켬']) window.lqPartsTell(JSON.stringify({ now }));
+  assert.deepEqual(plain(told).filter(([kind]) => kind === '구간'), [['구간', '바퀴']]);
+});
 test('다른 장면에서는 기여도 분해를 켜지 않는다', () => {
   for (const scene of ['pair', 'stress', 'open']) assert.equal(opened({ scene }).window.lqParts, undefined, scene);
   assert.ok(opened({ scene: 'stress' }).window.lqStress);
