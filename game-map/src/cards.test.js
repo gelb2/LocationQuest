@@ -8,7 +8,7 @@ import { openCards } from './cards/index.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './cards/page.js';
 import { cardPaint, stride } from './cards/paint.js';
 import { aimOf, axesOf, beside, pick, sourceOf, spans, viewsOf } from './cards/views.js';
-import { halfPicture, keepThin } from './pictures/astc-rgba.js';
+import { halfFacing, halfPicture, keepThin } from './pictures/astc-rgba.js';
 import { pictures } from './shared/draw-rules.js';
 
 const rule = pictures.unit, dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -49,6 +49,16 @@ test('한 화소보다 가는 줄은 줄인 단계에서도 끊기지 않는다'
   for (const [data, wide, tall] of [[keepThin(pixels, w, h), w, h], [keepThin(halfPicture(pixels, w, h), w / 2, h / 2), w / 2, h / 2]]) {
     for (let x = 4 * wide / w; x < 28 * wide / w; x++) assert.ok(Array.from({ length: tall }, (_, y) => data[(y * wide + x) * 4 + 3]).some(alpha => alpha >= 115), `${wide} ${x}`);
   }
+});
+
+test('줄인 단계에서도 다른 쪽을 보는 면의 법선은 섞지 않는다', () => {
+  const row = (x, y) => [Math.round((x + 1) * 127.5), Math.round((y + 1) * 127.5), 100, 200], up = row(0, .8), side = row(.9, -.2), near = row(.1, .75);
+  const half = (...four) => [...halfFacing(new Uint8Array(four.flat()), 2, 2, .8)], apart = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  assert.ok(apart(half(up, up, up, side), up) <= 1, '한 화소만 벽이면 지붕이다');
+  assert.ok(Math.min(apart(half(up, up, side, side), up), apart(half(up, up, side, side), side)) <= 1, '반반이면 둘 가운데 하나다');
+  const smooth = half(up, near, up, near);
+  assert.ok(smooth[0] > up[0] && smooth[0] < near[0], '비슷한 쪽을 보는 면은 섞는다');
+  assert.deepEqual(smooth.slice(2), [100, 200], '거칠기와 금속은 고르게 섞는다');
 });
 
 test('좌우가 같은 조각은 아홉 방향, 도는 날개는 네 방향만 담는다', () => {

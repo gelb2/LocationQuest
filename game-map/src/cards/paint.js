@@ -140,7 +140,9 @@ const look = `
 	if ( cardLook.w * ( 1.0 - cardHigh ) + cardHigh < 0.0 ) discard;
 	vec4 cardSeen = textureLod( cardColour, cardAt, cardAim.w );
 	if ( cardSeen.a < 0.45 || ( cardSaid.x > 0.0 ? screenDither() >= cardSaid.x : screenDither() < - cardSaid.x ) ) discard;
-	vec4 cardFace = textureLod( cardSurface, cardAt, cardAim.w );
+	// 이웃한 화소와 이어 읽으면 지붕과 벽 사이에 모형에 없는 비스듬한 면이 생긴다. 가장 가까운 화소의 값만 쓴다.
+	vec2 cardGrain = vec2( textureSize( cardSurface, int( cardAim.w + 0.5 ) ) );
+	vec4 cardFace = textureLod( cardSurface, ( floor( cardAt * cardGrain ) + 0.5 ) / cardGrain, floor( cardAim.w + 0.5 ) );
 	vec3 cardPaint = cardSeen.rgb * cardSeen.rgb;
 	float cardBurnt = cardSaid.y;
 	#ifdef CARD_RELIEF

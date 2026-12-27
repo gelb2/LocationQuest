@@ -3,10 +3,10 @@
 // 방향의 수와 칸의 화소는 `rule`(shared/draw-rules.js 의 `pictures`)에서 받는다.
 import * as T from 'three';
 import { packCards, packsCards } from '../pictures/pack.js';
-import { halfPicture, keepThin } from '../pictures/astc-rgba.js';
+import { halfFacing, halfPicture, keepThin } from '../pictures/astc-rgba.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './page.js';
 import { cardPaint, cardShape, leans, stages, stride } from './paint.js';
-import { openStudio } from './shoot.js';
+import { facing, openStudio } from './shoot.js';
 import { aimOf, beside, pick, sourceOf, spans, viewsOf } from './views.js';
 
 /** 줄이는 단계의 수. 80화소로 찍은 것이 20화소가 될 때까지다. */
@@ -55,7 +55,7 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
     if (options.thin) keepThin(pixels, w, h);
     if (packed) return packCards(pixels, w, h, options);
     const levels = [{ data: pixels, width: w, height: h }];
-    while (levels.length < count) { const { data, width: a, height: b } = levels.at(-1); const half = halfPicture(data, a, b); levels.push({ data: options.thin ? keepThin(half, a >> 1, b >> 1) : half, width: a >> 1, height: b >> 1 }); }
+    while (levels.length < count) { const { data, width: a, height: b } = levels.at(-1); const half = options.facing ? halfFacing(data, a, b, options.facing) : halfPicture(data, a, b); levels.push({ data: options.thin ? keepThin(half, a >> 1, b >> 1) : half, width: a >> 1, height: b >> 1 }); }
     return levels;
   }
 
@@ -93,7 +93,7 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
         const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
         return { same, sources, rects, tall, page: layPage(film, rects, tall, relief) };
       });
-      const [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3] }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
+      const [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3], facing }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
       if (!a || !b || relief && !c) return;
       return turn(() => {
         const at = !closed && free.take(tall);
