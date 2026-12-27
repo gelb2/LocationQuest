@@ -113,7 +113,7 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
   const batches = [...districts.values()].flatMap(({ roof, far, paint }) => [[roof, tile, 'Tiled roofs'], [far, tile, farRoofs], [paint, painted, 'Timber halls']]);
   for (const [batch, material, name] of [...batches, [caps, tile, 'Tiled roofs'], [farCaps, tile, farRoofs], [masonry, mats.fortress, 'Fortress wall']]) {
     yield;
-    const mesh = addBatch(group, batch, material, { cast: name !== farRoofs });
+    const mesh = addBatch(group, batch, material, { cast: true });
     if (mesh) mesh.name = name;
   }
 }

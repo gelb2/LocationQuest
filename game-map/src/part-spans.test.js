@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, narrowest, packGroupSteps, packSteps, spanPixels, spanSender, steps, widthOf } from './world-real/part-spans.js';
+import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, narrowest, packGroupSteps, packSteps, shadowPixels, spanPixels, spanSender, steps, widthOf } from './world-real/part-spans.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { drain } from './world-real/steps.js';
 import { oldTownSteps } from './world-real/old-town.js';
@@ -238,6 +238,51 @@ test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥�
   assert.equal(spansOf(facade).sizes[0], 576, '파괴가 읽는 구간의 크기는 그대로다');
 });
 
+test('해의 그림자는 GPU가 버리는 쪽만 빼서, 어느 쪽에서 비추어도 깊이가 그대로다', () => {
+  const starts = new Int32Array(4096), counts = new Int32Array(4096), ray = new THREE.Raycaster(), box = new THREE.Vector3(30, 5, 30);
+  // 윗면이 없는 난간벽이 지붕 위로 선 건물이다. 해를 보는 안쪽 벽까지 그림자에 든다.
+  const open = new THREE.Group(), rim = new THREE.BoxGeometry(20, 14, 12, 4, 4, 4).toNonIndexed().translate(30, 7, 30), sides = rim.attributes.position.array, kept = [];
+  for (let i = 0; i < sides.length; i += 9) if (new Set([sides[i + 1], sides[i + 4], sides[i + 7]]).size > 1) kept.push(...sides.subarray(i, i + 9));
+  const inner = []; for (let i = 0; i < kept.length; i += 9) inner.push(...kept.slice(i, i + 3), ...kept.slice(i + 6, i + 9), ...kept.slice(i + 3, i + 6));
+  const shell = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...kept, ...inner], 3)); shell.computeVertexNormals();
+  open.add(Object.assign(new THREE.Mesh(shell, material), { name: 'facade 12' }));
+  drain(packGroupSteps(open, () => 'facade 12'));
+  const cases = [['외벽', wallOf('facade 12'), THREE.FrontSide, true], ['옥상이 열린 외벽', open.children[0], THREE.FrontSide, true], ['기초', wallOf('foundation'), THREE.BackSide, true], ['닫힌 덩어리의 두 면', wallOf('tile'), THREE.DoubleSide, true], ['열린 외벽의 두 면', open.children[0], THREE.DoubleSide, false]];
+  for (const [name, mesh, lit, less] of cases) for (const [turn, height] of [[.3, 20], [1.4, 150], [2.9, 40], [4.4, 90]]) {
+    const sun = new THREE.OrthographicCamera(-130, 130, 130, -130, 1, 600), { attributes: { position }, index, userData: { spans } } = mesh.geometry;
+    sun.position.set(30 + Math.cos(turn) * 100, 5 + height, 30 + Math.sin(turn) * 100); sun.lookAt(box); sun.updateMatrixWorld();
+    const drawn = chooseSpans(spans, mesh.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, shadowPixels, undefined, undefined, lit), some = [];
+    for (let i = 0; i < drawn; i++) some.push(...index.array.subarray(starts[i], starts[i] + counts[i]));
+    assert.equal(some.length < index.count, less, `${name}: 뺀 것이 있는가`);
+    const shape = list => new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', position).setIndex(list), new THREE.MeshBasicMaterial({ side: lit })), [all, picked] = [shape([...index.array]), shape(some)];
+    for (let u = -.12; u < .12; u += .013) for (let v = -.1; v < .1; v += .011) {
+      ray.setFromCamera(new THREE.Vector2(u, v), sun);
+      const [far] = ray.intersectObject(all), [near] = ray.intersectObject(picked);
+      assert.ok(Math.abs((far?.distance ?? -1) - (near?.distance ?? -1)) < 1e-6, `${name}: 해 ${turn}, ${u.toFixed(3)} ${v.toFixed(3)}`);
+    }
+  }
+});
+
+test('그림자는 모든 기기에서 같은 텍셀 폭으로 좁은 면을 빼고, 그리는 면은 깊이 재질에서 읽는다', () => {
+  const sent = [], gl = { getExtension: () => ({ multiDrawElementsWEBGL: (mode, counts, a, type, starts, b, drawn) => sent.push(counts.slice(0, drawn).reduce((sum, n) => sum + n, 0) / 3) }), drawElements() {} };
+  const sender = spanSender({ getContext: () => gl, info: { update() {} }, getRenderTarget: () => ({ height: 2048 }) }), group = new THREE.Group(), wall = wallOf('facade 12');
+  group.add(wall); sender.attach(group);
+  const sun = new THREE.OrthographicCamera(-130, 130, 130, -130, 1, 600);
+  sun.position.set(130, 80, 60); sun.lookAt(30, 5, 30); sun.updateMatrixWorld();
+  const cast = depth => { wall.onBeforeShadow(null, wall, null, sun, wall.geometry, depth, null); gl.drawElements(4, 576, 5123, 0); wall.onAfterShadow(); return sent.at(-1); };
+  assert.equal(cast({ side: THREE.DoubleSide }), 192, '두 면을 그리는 외벽은 모두 보낸다');
+  assert.ok(cast({ side: THREE.FrontSide }) < 192);
+  assert.ok(cast({ side: THREE.BackSide }) < 192);
+  assert.ok(cast({ side: THREE.FrontSide }) + cast({ side: THREE.BackSide }) >= 192 + 32, '두 쪽을 합치면 모두 들고 윗면은 두 번 든다');
+  sender.close();
+  // 2,048텍셀에 260m면 한 텍셀이 12.7cm다. 5cm 살은 빠지고 벽은 남는다.
+  const { packed } = pack(), { spans } = packed.geometry.userData, starts = new Int32Array(256), counts = new Int32Array(256), above = eye(0, 0);
+  const thin = new THREE.OrthographicCamera(-130, 130, 130, -130, 1, 900); thin.position.set(0, 300, 1); thin.lookAt(0, 0, 0); thin.updateMatrixWorld();
+  const total = pixels => { chooseSpans(spans, packed.matrixWorld, thin, 2048, starts, counts, undefined, 0, undefined, pixels, undefined, undefined, THREE.DoubleSide); return spans.total; };
+  assert.ok(total(shadowPixels) > 0 && total(shadowPixels) < total(0));
+  assert.equal(narrowest(above, false), 0, '위에서 보는 데스크톱 지도의 직교 카메라는 그대로다');
+});
+
 test('위에서 내려다보는 터치 화면에서도 1km 밖 벽의 창이 남고, 거리에서 볼 때와 데스크톱의 규칙은 그대로다', () => {
   // 고치기 전에는 첫 화면의 태블릿과 휴대폰에서 창이 모두 빠져 건물이 흰 맨벽으로 보였다.
   const group = new THREE.Group(), pane = new THREE.BoxGeometry(.93, 1.95, .1), shapes = [new THREE.BoxGeometry(40, 60, 20).translate(0, 30, 0)];
@@ -298,17 +343,25 @@ test('먼 기와지붕은 가까운 지붕과 상자가 같고, 구간마다 둘
   assert.deepEqual(a.boxes, b.boxes);
   assert.deepEqual(near.geometry.userData.owners.map(([id]) => id), far.geometry.userData.owners.map(([id]) => id));
   assert.ok(b.sizes[0] * 3 < a.sizes[0]);
-  assert.equal(far.castShadow, false);
+  assert.deepEqual([near.castShadow, far.castShadow], [true, true]);
   assert.ok(named('Fortress wall').geometry.userData.spans.count > 1);
   const sent = (spans, pixels) => { const camera = eye(150, 330); chooseSpans(spans, near.matrixWorld, camera, 520, starts, counts, undefined, 0, undefined, pixels); return spans.total; };
   assert.equal(sent(b, 0), 0, '데스크톱은 늘 가까운 지붕을 보낸다');
   assert.ok(sent(a, 0) > 0);
   assert.equal(sent(a, 2), 0, '멀면 먼 지붕만 보낸다');
   assert.ok(sent(b, 2) > 0);
-  const sun = new THREE.OrthographicCamera(-400, 400, 400, -400, 1, 900), cast = spans => { chooseSpans(spans, near.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, 2); return spans.total; };
-  sun.position.set(150, 400, 200); sun.lookAt(150, 0, 0); sun.updateMatrixWorld();
-  assert.ok(cast(a) > 0, '그림자 지도에는 터치 기기에서도 가까운 지붕을 보낸다');
-  assert.equal(cast(b), 0);
+  const cast = (spans, half, lit) => {
+    const sun = new THREE.OrthographicCamera(-half, half, half, -half, 1, 900);
+    sun.position.set(150, 400, 200); sun.lookAt(150, 0, 0); sun.updateMatrixWorld();
+    chooseSpans(spans, near.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, 2, undefined, undefined, lit);
+    return spans.total;
+  };
+  assert.ok(cast(a, 400) > 0, '위에서 보는 직교 카메라에는 가까운 지붕을 보낸다');
+  assert.equal(cast(b, 400), 0);
+  assert.ok(cast(a, 190, THREE.DoubleSide) > 0, '한 텍셀이 22cm보다 작은 그림자에는 가까운 지붕을 보낸다');
+  assert.equal(cast(b, 190, THREE.DoubleSide), 0);
+  assert.equal(cast(a, 280, THREE.DoubleSide), 0, '반폭 280m부터는 먼 지붕이 그림자를 드리운다');
+  assert.ok(cast(b, 280, THREE.DoubleSide) > 0);
 });
 
 test('셰이더가 높이를 정하는 먼 땅은 적어 준 높이로 거르고, 당겨 그리는 산줄기는 보는 끝보다 멀어도 보낸다', () => {

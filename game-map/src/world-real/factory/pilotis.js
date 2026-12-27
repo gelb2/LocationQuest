@@ -150,7 +150,8 @@ export function pilotisCars(group, cars, reach = 140) {
     if (!own.length) continue;
     const mesh = new InstancedMesh(carModel(kind, false), carPaint, own.length);
     mesh.setColorAt(0, paints[0]);
-    mesh.name = 'Pilotis cars'; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false;
+    // 건물 밑이라 해가 거의 들지 않는다. 그림자를 드리우지 않는다.
+    mesh.name = 'Pilotis cars'; mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false;
     group.add(mesh);
     sets.push({ own, mesh });
   }
