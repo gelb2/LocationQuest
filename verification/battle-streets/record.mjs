@@ -110,6 +110,7 @@ export async function scenes() {
     function* values() {
       for (const mesh of own) {
         if (!mesh.visible) { yield 0; continue; }
+        mesh.onBeforeRender(null, null, null, mesh.geometry, mesh.material); // 묶음의 재질은 그리기 직전에 원본의 값을 옮겨 적는다
         yield [mesh.material.name, mesh.material.emissiveIntensity, ...mesh.position, ...mesh.quaternion, ...mesh.scale, mesh.userData.color, mesh.count];
         if (mesh.isInstancedMesh) yield [...mesh.instanceMatrix.array.subarray(0, mesh.count * 16), ...mesh.instanceColor?.array.subarray(0, mesh.count * 3) ?? []];
       }
