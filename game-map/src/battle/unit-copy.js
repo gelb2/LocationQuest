@@ -1,6 +1,6 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 import { Vector3 } from 'three';
-import { lodSeconds, patchMaterial, screenDither, unitLevel, unitSpans } from '../world-real/lod.js';
+import { lodSeconds, patchMaterial, screenDither, unitLevel, unitRoom } from '../world-real/lod.js';
 
 export const levelsOf = new WeakMap();
 const detailOf = new WeakMap();
@@ -39,7 +39,7 @@ export function copyOf(unit, layer) {
   }), shoes = made.trackShoeMesh;
   const blend = { value: 0 }, paints = new Map(), lists = new Map();
   const from = new Vector3();
-  let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0;
+  let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true;
   function preparePaint(source, outgoing) {
     if (Array.isArray(source)) {
       if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => preparePaint(material, out))));
@@ -98,6 +98,9 @@ export function copyOf(unit, layer) {
   }
   const self = {
     made, meshes,
+    /** 그림판이 준비된 사본은 가장 먼 단계(3)에서 모형을 끄고, 그림판이 대신 선다(unit-cards.js). */
+    get carded() { return carded; },
+    set carded(on) { carded = on; slack = 0; },
     /** 원형의 물체에 맞는 이 사본의 물체. */
     twinOf: like => twin.get(like),
     /** 단계를 바꾸는 동안 앞 단계를 그리는 물체. */
@@ -112,9 +115,8 @@ export function copyOf(unit, layer) {
     waits: (eye, scale) => slack > 0 && self.see === plain && scale === measured && from.distanceToSquared(eye) < slack * slack,
     /** 보는 자리가 `away` 떨어져 있을 때 남은 거리를 적는다. `reach` 는 1m 떨어졌을 때의 화소다. */
     wait(eye, scale, reach, away) {
-      const [low, high] = unitSpans[level];
       from.copy(eye); measured = scale;
-      slack = since === undefined && self.see === plain ? Math.min(away - reach / high, reach / low - away) : 0;
+      slack = since === undefined && self.see === plain ? unitRoom(level, reach, away, carded) : 0;
     },
     /** 다시 움직였다. 적어 둔 거리를 버린다. */
     stir() { slack = 0; },
@@ -148,7 +150,8 @@ export function copyOf(unit, layer) {
       }
       for (const { object } of clones) if (object.isInstancedMesh) object.dispose();
     },
-    see(pixels, time) {
+    /** `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m)다. */
+    see(pixels, time, away) {
       if (since !== undefined) {
         blend.value = Math.min(1, (time - since) / lodSeconds);
         if (blend.value < 1) return;
@@ -156,8 +159,11 @@ export function copyOf(unit, layer) {
         settled = time;
       }
       if (time - settled < 1.25) return;
-      const next = unitLevel(level, pixels);
+      const next = unitLevel(level, pixels, away, carded), first = fresh;
+      fresh = false;
       if (next === level) return;
+      // 새로 나온 유닛은 아직 그린 적이 없어 섞을 앞 모형이 없다. 첫 장부터 제 단계로 그린다.
+      if (first) { level = prior = next; finish(); return; }
       prior = level;
       level = next;
       since = time;
@@ -192,6 +198,7 @@ export function copyOf(unit, layer) {
       }
       for (const { object, levels } of stepped) object.geometry = levels[0];
       level = prior = 0;
+      fresh = true;
       blend.value = 0;
       settled = -Infinity;
       finish();

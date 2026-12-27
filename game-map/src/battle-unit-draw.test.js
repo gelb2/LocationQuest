@@ -8,7 +8,7 @@ import { castLayer, unitLayer } from './shared/unit-layers.js';
 import { lodSeconds, unitLevel } from './world-real/lod.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
-const { drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { marks, mostBones } = await import('./battle/unit-draw-shape.js');
+const { camera: view, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { marks, mostBones } = await import('./battle/unit-draw-shape.js');
 
 const { makeWatch } = await import('./cheat/gate/shadow-dirty.js');
 const { knockOut } = await mode('enemies/wrecks.js'), { stepWrecks } = await mode('effects/falling-wrecks.js'), { dropDebris } = await mode('effects/collapse.js'), { sprites } = await import('./battle/scene.js');
@@ -283,7 +283,7 @@ test('쉬는 잔해의 거리 단계는 매 장 다시 잴 때와 같다', () =>
   for (const { made: { root } } of others) root.visible = false;
   wreck(one);
   one.unit.root.position.set(0, 0, 0);
-  const { tankRoot } = game, scale = 900, twin = { level: 0, since: undefined, settled: -Infinity };
+  const eye = view.position, scale = 900, twin = { level: 0, since: undefined, settled: -Infinity };
   const { field } = game, clock = field.clock;
   let looks = 0, steps = 0;
   const { waits } = one.copy;
@@ -292,10 +292,10 @@ test('쉬는 잔해의 거리 단계는 매 장 다시 잴 때와 같다', () =>
   for (let i = 0; i < 6; i++) { made.roll(scale); begin(); }
   for (let i = 0; i < 2400; i++) {
     field.clock += 1 / 60;
-    tankRoot.position.set(8 + 260 * Math.abs(Math.sin(i / 190)), 0, 0);
+    eye.set(8 + 120 * Math.abs(Math.sin(i / 190)), 0, 0);
     made.roll(scale); begin();
     // 매 장 재는 옛 방식의 셈.
-    const pixels = scale * length / Math.max(1, tankRoot.position.length());
+    const pixels = scale * length / Math.max(1, eye.length());
     if (twin.since !== undefined && field.clock - twin.since >= lodSeconds) { twin.since = undefined; twin.settled = field.clock; }
     if (twin.since === undefined && field.clock - twin.settled >= 1.25) { const next = unitLevel(twin.level, pixels); if (next !== twin.level) { twin.level = next; twin.since = field.clock; steps++; } }
     assert.equal(one.copy.level, twin.level, `${i}번째 장`);
@@ -306,14 +306,13 @@ test('쉬는 잔해의 거리 단계는 매 장 다시 잴 때와 같다', () =>
   assert.ok(looks < 1200, `2400장에 ${looks}번 쟀다`);
   one.copy.waits = waits;
   field.clock = clock;
-  tankRoot.position.set(0, 0, 0);
   back([one, ...others.map(copy => ({ unit: copy.made }))]);
 });
 
 test('재는 도구가 단계 고르기를 바꿔 끼우면 쉬는 잔해도 바로 따르고, 되돌리면 게임의 단계로 돌아온다', () => {
-  const taken = takeAll(), { tankRoot, field } = game, clock = field.clock, scale = 900, second = () => { for (let i = 0; i < 90; i++) { field.clock += 1 / 60; made.roll(scale); begin(); } };
-  taken.forEach((each, i) => { wreck(each); each.unit.root.position.set(30 + i, 0, 0); });
-  tankRoot.position.set(0, 0, 0);
+  const taken = takeAll(), { field } = game, clock = field.clock, scale = 900, second = () => { for (let i = 0; i < 90; i++) { field.clock += 1 / 60; made.roll(scale); begin(); } };
+  taken.forEach((each, i) => { wreck(each); each.unit.root.position.set(12 + i, 0, 0); });
+  view.position.set(0, 0, 0);
   field.clock = 200;
   for (let i = 0; i < 4; i++) second();
   const plain = taken.map(({ copy }) => copy.level), drawnLevels = () => {
@@ -335,7 +334,7 @@ test('재는 도구가 단계 고르기를 바꿔 끼우면 쉬는 잔해도 바
     taken.forEach(({ copy }, i) => { copy.see = sees[i]; });
     second(); second(); second();
     assert.deepEqual(taken.map(({ copy }) => copy.level), taken.map(({ spec, unit }, i) => unitLevel(wanted[i], scale * (spec.size.length ?? 8) / unit.root.position.length())));
-    assert.ok(taken.every(({ copy }) => copy.waits(tankRoot.position, scale)));
+    assert.ok(taken.every(({ copy }) => copy.waits(view.position, scale)));
   }
   field.clock = clock;
   back(taken);

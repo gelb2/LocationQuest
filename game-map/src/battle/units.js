@@ -333,16 +333,16 @@ export function stockUnits(renderer, models, prepare, batch = false) {
     get longestStep() { return longestStep; },
     get bytes() { return bytes; },
     get ready() { return kinds.size; },
-    /** 거리 단계는 전차에서 잰다. 묶어 그리는 적도 여기서 정한 단계를 따르고, 쉬는 잔해는 전차가 경계에 닿을 만큼 움직일 때까지 다시 재지 않는다. */
+    /** 거리 단계는 카메라에서 본 크기로 고른다. `scale` 은 1m 앞의 1m 가 그림에서 차지하는 화소다. 묶어 그리는 적도 여기서 정한 단계를 따르고, 쉬는 잔해는 카메라가 경계에 닿을 만큼 움직일 때까지 다시 재지 않는다. */
     roll(scale) {
       recycle.prepareOne();
-      const { position } = tankRoot;
+      const { position } = camera;
       for (const copy of owner.values()) {
         const { root, spec } = copy.made;
         if (root.still && copy.waits(position, scale)) continue;
         copy.roll();
         const away = position.distanceTo(root.position), reach = scale * (spec.size.length ?? 8);
-        copy.see(reach / Math.max(1, away), field.clock);
+        copy.see(reach / Math.max(1, away), field.clock, away);
         if (root.still) copy.wait(position, scale, reach, away);
       }
     },

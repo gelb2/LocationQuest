@@ -17,7 +17,7 @@ function opened(t, units) {
 test('묶어 그리는 코드가 없는 판에서는 없는 스위치로 나오고, 켜도 아무 일도 하지 않는다', t => {
   const { acts, told, wrecks } = opened(t, {});
   assert.equal(wrecks.has('wrecksBatch'), false);
-  assert.equal(wrecks.has('unitEye'), undefined, '여기 일이 아니면 답하지 않는다');
+  assert.equal(wrecks.has('wreckHalf'), undefined, '여기 일이 아니면 답하지 않는다');
   acts.add('wrecksBatch'); wrecks.changed(); wrecks.step();
   assert.deepEqual(told, []);
   acts.add('wrecksRest'); wrecks.changed(); wrecks.step();
@@ -42,5 +42,5 @@ test('묶어 그리는 코드가 있으면 켜고 끄고, 닫으면 처음 값�
 test('묶어 그리기는 잔해나 그 그림자를 빼는 것, 그림 한 장으로 바꾸는 것과 함께 켜지 않는다', () => {
   assert.deepEqual(switchOf('wrecks.batch').acts, ['wrecksBatch']);
   for (const other of ['5.wrecks', '5.wreckShadow', 'wrecks.card']) assert.equal(clashes(['wrecks.batch', other]).length, 1, other);
-  for (const other of ['wrecks.rest', 'wrecks.lowest', 'wrecks.half', 'units.eye', 'enemies.card', 'shadow.dirty']) assert.equal(clashes(['wrecks.batch', other]).length, 0, other);
+  for (const other of ['wrecks.rest', 'wrecks.lowest', 'wrecks.half', 'enemies.card', 'shadow.dirty']) assert.equal(clashes(['wrecks.batch', other]).length, 0, other);
 });

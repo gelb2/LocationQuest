@@ -28,12 +28,12 @@ test('원자료를 다시 풀어 큰 차례로 적는다', () => {
 });
 test('거리 단계를 바꾸는 항목을 쟀으면 바뀐 수와 두 벌로 그린 장의 드로우콜을 적는다', () => {
   const lod = (n, calls) => ({ changed: { enemies: n, wrecks: n * 2 }, levels: { enemies: [1, 2, 3], wrecks: [4, 0, 6] }, twice: { frames: n, meshes: n ? 40 : null, most: n ? 50 : 0, calls: n ? calls : null, callsMost: n ? calls + 9 : 0 }, plain: { frames: 60 - n, calls: 300 } });
-  const report = given(), eye = 'units.eye';
-  for (const span of report.spans) { span.off = span.off.map(id => id === '4' ? eye : id); span.counts = { lod: lod(span.off.includes(eye) ? 6 : 0, 420) }; }
-  report.rows[3] = { ...report.rows[3], id: eye };
-  const text = partsSheet(report), alone = report.spans.filter(({ kind, off }) => kind === 'one' && off[0] === eye).length;
+  const report = given(), half = 'enemies.half';
+  for (const span of report.spans) { span.off = span.off.map(id => id === '4' ? half : id); span.counts = { lod: lod(span.off.includes(half) ? 6 : 0, 420) }; }
+  report.rows[3] = { ...report.rows[3], id: half };
+  const text = partsSheet(report), alone = report.spans.filter(({ kind, off }) => kind === 'one' && off[0] === half).length;
   assert.match(text, /\| 모두 켬 \| 0 · 0 \| 0 \/ \d+ \| — \(0\) \| — \(0\) \| 300 \| 1 \/ 2 \/ 3 \| 4 \/ 0 \/ 6 \|/);
-  assert.ok(text.includes(`| units.eye 항목4 | ${6 * alone} · ${12 * alone} | ${6 * alone} / ${60 * alone} | 40 (50) | 420 (429) | 300 |`), text);
+  assert.ok(text.includes(`| enemies.half 항목4 | ${6 * alone} · ${12 * alone} | ${6 * alone} / ${60 * alone} | 40 (50) | 420 (429) | 300 |`), text);
   assert.doesNotMatch(partsSheet(given()), /거리 단계/, '셈이 없는 옛 결과');
 });
 test('시작하지 못한 결과는 까닭을 적는다', () => {

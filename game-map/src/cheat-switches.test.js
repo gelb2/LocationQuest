@@ -166,19 +166,19 @@ test('원인을 가리는 스위치는 MSAA와 그림의 화소 수만 바꾸고
   assert.deepEqual([steps, ratio, live.counts().acts], [[], 1, {}]);
   live.set([]);
 });
-test('거리 단계를 카메라에서 재는 스위치는 닫으면 게임의 함수로 되돌아온다', t => {
+test('거리 단계를 바꾸는 스위치는 닫으면 게임의 함수로 되돌아온다', t => {
   const root = group(), fill = new THREE.Mesh(), body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   levelsOf.set(body, [body.geometry, new THREE.BoxGeometry(), new THREE.BoxGeometry()]);
   root.add(body, fill);
   const copy = copyOf({ spec: { id: 'one', size: { length: 9 } }, root, fill, fillMat: fill.material, body }, () => {}), { see } = copy, level = () => levelsOf.get(body).indexOf(copy.made.body.geometry);
-  copy.renew(); copy.made.root.position.set(20, 0, 0); world.enemyGroup.add(copy.made.root); world.camera.position.set(0, 185, 0);
-  const field = { clock: 0 }, roll = scale => copy.see(scale * 9 / world.tankRoot.position.distanceTo(copy.made.root.position), field.clock), units = { owner: new Map([[copy.made.root, copy]]), roll };
+  copy.renew(); copy.made.root.position.set(10, 0, 0); world.enemyGroup.add(copy.made.root); world.camera.position.set(0, 0, 0);
+  const field = { clock: 0 }, roll = scale => copy.see(scale * 9 / world.camera.position.distanceTo(copy.made.root.position), field.clock, world.camera.position.distanceTo(copy.made.root.position)), units = { owner: new Map([[copy.made.root, copy]]), roll };
   globalThis.__battle = { units, field };
   t.after(() => { delete globalThis.__battle; copy.made.root.removeFromParent(); });
   const { switches, battle } = opened(t), live = switches.open(), frame = () => { units.roll(1000); drawn.begin(); drawn.end(); battle.picture(); };
-  frame(); assert.equal(level(), 0); live.set(['units.eye']); live.counts(); frame(); assert.equal(level(), 2);
+  frame(); assert.equal(level(), 0); live.set(['enemies.lowest']); live.counts(); frame(); assert.equal(level(), 2);
   const { acts, lod } = live.counts();
-  assert.deepEqual([acts, lod.levels.enemies, lod.plain.frames, live.missing('units.eye')], [{ unitEye: 1 }, [0, 0, 1], 1, false]);
+  assert.deepEqual([acts, lod.levels.enemies, lod.plain.frames, live.missing('enemies.lowest')], [{ foeLowest: 1 }, [0, 0, 1], 1, false]);
   switches.close();
   assert.deepEqual([units.roll, copy.see, level()], [roll, see, 0]);
 });
