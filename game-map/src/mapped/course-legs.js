@@ -10,11 +10,25 @@ const margins = [300, 900, 1800];
 const stray = 20;
 /** 한 번에 칠하는 칸. 이보다 넓으면 기기의 메모리를 수백 MB 쓴다. */
 const most = 4_000_000;
+/** 곧은 부분에도 이만큼마다, 그리고 두 장소에서 이만큼 안에 점을 둔다. 서버는 지도 없이 점의 간격만 보고 길을 가린다(src/shared/seoul-tours/walk.mjs). */
+const gap = 100, touch = 8;
 // 투영을 되짚을 때 처음 놓는 자리. 서울 가운데 언저리다.
 const anchor = [127, 37.55];
 
 const between = ([ax, az], [bx, bz]) => Math.hypot(bx - ax, bz - az);
 const lengthOf = line => line.slice(1).reduce((sum, here, i) => sum + between(line[i], here), 0);
+
+/** 두 장소 사이의 점들. 두 장소의 자리는 빼고 준다. */
+export function dotted(whole) {
+  const end = whole.length - 2;
+  return whole.slice(1).flatMap((to, index) => {
+    const from = whole[index], length = between(from, to), parts = Math.ceil(length / gap), cuts = Array.from({ length: Math.max(0, parts - 1) }, (_, part) => (part + 1) * length / parts);
+    if (length > touch && index === 0) cuts.push(touch);
+    if (length > touch && index === end) cuts.push(length - touch);
+    const points = cuts.sort((a, b) => a - b).map(at => from.map((value, axis) => value + (to[axis] - value) * at / length));
+    return index === end ? points : [...points, to];
+  });
+}
 
 /** 칠하는 데 쓰는 것만 남긴다. 조각 하나의 나무와 높이까지 들고 있지 않는다. */
 export const walkScene = ({ surface: { water }, structures: { buildings }, street: { roadSurfaces, crosswalks, footbridges }, mobility: { roads } }) => ({
@@ -65,7 +79,7 @@ export function courseLegs(frame, sceneOf) {
         const inner = line.slice(near(line[0], ends[0]) ? 1 : 0, near(line.at(-1), ends[1]) ? -1 : undefined), whole = [ends[0], ...inner, ends[1]];
         const { off, road } = strayed(grid, whole);
         if (off > stray || road > stray) { reason = 'rough'; continue; }
-        return { path: inner.map(degrees), metres: Math.round(lengthOf(whole) / 10) * 10 };
+        return { path: dotted(whole).map(degrees), metres: Math.round(lengthOf(whole) / 10) * 10 };
       }
       return { reason };
     },

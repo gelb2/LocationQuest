@@ -1,14 +1,16 @@
-import { toursPage, saveTours } from '@/features/manage-seoul-tours/web.server'
+import { saveTours, toursPage, toursVersion } from '@/features/manage-seoul-tours/web.server'
 import { parseJsonBody } from '@/shared/http/json-body.server'
 import { errorResponse, json } from '@/shared/http/response'
 import { courseAdmin, courseBodyLimits } from '@/shared/server/map-course'
 
 export const runtime = 'nodejs'
 
+/** The saved list with the list of versions, or the content of one version with `?revision=`. */
 export async function GET(request: Request) {
   try {
     await courseAdmin(request, false)
-    return json(await toursPage())
+    const revision = new URL(request.url).searchParams.get('revision')
+    return json(revision === null ? await toursPage() : await toursVersion(revision))
   } catch (error) {
     return errorResponse(error)
   }
