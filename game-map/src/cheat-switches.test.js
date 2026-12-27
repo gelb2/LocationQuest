@@ -13,7 +13,7 @@ const group = () => new THREE.Group(), world = globalThis.switchWorld = {
   field: { puff: () => 'puff', flame: () => 'flame', muzzle: () => world.field.puff(0, 0, 0), refreshRoads: () => 'road', status: () => 'status' },
 };
 world.drawn = flatWhileDrawing(world.scene);
-const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene', 'camera'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
+const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene', 'camera'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
 const hook = registerHooks({
   resolve(id, context, next) {
     const end = context.parentURL?.includes('/cheat/gate/') && Object.keys(stubs).find(each => id.endsWith(each));
