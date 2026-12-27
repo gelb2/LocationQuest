@@ -40,6 +40,7 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       way.watch();
       tread();
       tipping.step(dt, trees, fixtures);
+      trees.tick(dt);
       trees.draw();
     },
     /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */

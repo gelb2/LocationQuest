@@ -77,7 +77,7 @@ export function* patchSteps(rows) {
 export const treeEnd = { value: new THREE.Vector4(0, 0, 0, walk.tree.end.m) };
 const sight = new THREE.Frustum(), lens = new THREE.Matrix4(), box = new THREE.Box3(), ball = new THREE.Sphere();
 /** 이 카메라의 끝과 시야를 정한다. 위에서 보는 모습으로 바뀌는 동안(`mapShare`)에는 두 끝 사이를 옮겨 간다. */
-function aim(camera, battle) {
+export function aim(camera, battle) {
   const { elements: e } = camera.matrixWorld, { mapAerial, mapHeight, mapShare = 1 } = camera.userData, { value } = treeEnd;
   const above = !battle && (!camera.isPerspectiveCamera || mapAerial === true) ? mapShare : 0;
   const near = battle ? fight.tree.end.m : walk.tree.end.m;

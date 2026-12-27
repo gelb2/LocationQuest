@@ -45,22 +45,28 @@ function sendFront(attribute, n) {
   attribute.needsUpdate = true;
 }
 
+/** `body` 가 모형 `geometry` 의 정점과 인덱스를 빌려 쓰게 한다. 놓을 때는 빌린 것을 먼저 떼어 GPU의 것이 남는다. */
+export function lend(body, geometry) {
+  const attributes = Object.entries(geometry.attributes);
+  body.setIndex(geometry.index);
+  for (const [name, attribute] of attributes) body.setAttribute(name, attribute);
+  body.userData.whole = true;
+  geometry.boundingBox ?? geometry.computeBoundingBox();
+  geometry.boundingSphere ?? geometry.computeBoundingSphere();
+  body.boundingBox = geometry.boundingBox;
+  body.boundingSphere = geometry.boundingSphere;
+  body.addEventListener('dispose', () => {
+    body.setIndex(null);
+    for (const [name] of attributes) body.deleteAttribute(name);
+  });
+}
+
 /** 수종 하나의 줄기와 잎. 다른 조각과 철마다 다시 그리는 나무 그림이 같은 정점과 인덱스를 쓴다. */
 function poolOf(group, { wood, leaves }, bark, leaf, capacity) {
   const sphere = new THREE.Sphere(), cells = [], pool = Object.assign([], { cells, sphere, held: 0 });
   for (const [geometry, material] of [[wood, bark], [leaves, leaf]]) {
-    const body = new THREE.BufferGeometry(), attributes = Object.entries(geometry.attributes);
-    body.setIndex(geometry.index);
-    for (const [name, attribute] of attributes) body.setAttribute(name, attribute);
-    body.userData.whole = true;
-    geometry.boundingBox ?? geometry.computeBoundingBox();
-    geometry.boundingSphere ?? geometry.computeBoundingSphere();
-    body.boundingBox = geometry.boundingBox;
-    body.boundingSphere = geometry.boundingSphere;
-    body.addEventListener('dispose', () => {
-      body.setIndex(null);
-      for (const [name] of attributes) body.deleteAttribute(name);
-    });
+    const body = new THREE.BufferGeometry();
+    lend(body, geometry);
     body.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
     if (geometry === leaves) { body.setAttribute('treeSlope', slopeAttribute(capacity)); slopeLit(material); }
     const mesh = new THREE.InstancedMesh(body, material, capacity);
