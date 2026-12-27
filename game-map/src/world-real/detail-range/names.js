@@ -6,7 +6,7 @@ export const detailHeight = 400;
 /** 자유모드의 눈이 300m보다 높아지면 0 에서 커져 700m에서 1 이 된다. 먼 땅과 먼 강물이 지은 조각과 한 화면에 크게 놓이는 만큼이다. */
 export const highAbove = (height = 0) => { const part = Math.min(1, Math.max(0, (height - 300) / 400)); return part * part * (3 - 2 * part); };
 export const detailLayer = 1;
-// What the water's mirror leaves out: surfaces that face only the sky (roofs, paint on the road, bridge decks), of which a camera below the water sees only the backs, and what cannot be made out in rippled water (mirror-leaves.js).
+// Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
 export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',

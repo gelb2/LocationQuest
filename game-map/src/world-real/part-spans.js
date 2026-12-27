@@ -5,7 +5,6 @@ import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
-import { mirrorPixels } from './mirror-leaves.js';
 import { touch } from './picture-size.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 
@@ -385,7 +384,7 @@ const planes = new Float64Array(24), facingMost = new Float64Array(ways), square
 export const spanPixels = 2;
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
  * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정한다. 1화소까지 보내야 첫 화면에서 1km 밖의 건물이 맨벽으로 보이지 않는다. */
-export const narrowest = (camera, handheld = touch) => camera.userData.mirrored ? mirrorPixels : !handheld ? 0 : camera.userData.mapAerial ? 1 : spanPixels;
+export const narrowest = (camera, handheld = touch) => !handheld ? 0 : camera.userData.mapAerial ? 1 : spanPixels;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
