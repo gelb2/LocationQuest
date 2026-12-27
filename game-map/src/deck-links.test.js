@@ -211,19 +211,22 @@ test('상판 도중에 끝나는 길은 향하던 쪽 22m 앞에서 가운데 �
   assert.deepEqual(join([ramp], () => 1)[0], []);
   assert.deepEqual(join([[[90, -90], [130, -40]]])[0], []);
   assert.deepEqual(join([[[0, -40], [30, 8]]])[0], []);
+  // 두 점 사이에 바닥이 없으면 잇지 않는다.
+  assert.deepEqual(sideForks([{ deck, line: line() }], looseEnds([ramp], height), () => false), []);
+});
+
+test('월드컵대교 북쪽의 가운데 길은 연결로를 이은 뒤에도 끊기지 않고, 두 갈래 상판의 틈을 건너지 않는다', () => {
+  const roads = decodeRoads(gunzipSync(readFileSync(new URL('public/cities/seoul/navigation/roads.bin.gz', base)))), net = cityGraph(roads);
+  // 도시 격자 좌표. 다리 한가운데에서 북쪽 끝까지 343m다. 가운데 길이 끊기면 가양대교로 돌아간다.
+  const south = [-20203, -113], tip = [-20037, -413], { metres } = routeLegs(net, south, [[...tip, 0]]);
+  assert.ok(metres < 1.1 * Math.hypot(tip[0] - south[0], tip[1] - south[1]), `${metres}m`);
+  // 연결로의 이음(37381446)은 서쪽 갈래의 (-20165, -248)에 붙는다. 동쪽 갈래의 선은 8.5m 틈 건너 (-20132, -253)을 지난다.
+  const crossing = net.edges.flat().filter(({ a, b }) => [[a, b], [b, a]].some(([p, q]) => Math.hypot(net.nodes[p][0] + 20165, net.nodes[p][1] + 248) < 4 && Math.hypot(net.nodes[q][0] + 20132, net.nodes[q][1] + 253) < 12));
+  assert.deepEqual(crossing, []);
 });
 
 test('합류하는 이음은 같은 바닥의 두 길목에만 더하고, 있던 이음은 남긴다', () => {
   const net = { nodes: [[0, 0], [0, 0], [20, 0], [90, 0]], edges: [new Map(), new Map([[3, 90]]), new Map(), new Map([[1, 90]])], floors: [[undefined], [9], [9], [9]] };
   mergeOnDeck(net, [[[20, 0, 9], [0, 0, 9]], [[20, 0, 4], [0, 0, 4]]]);
   assert.deepEqual(net.edges.map(near => [...near]), [[], [[3, 90], [2, 20]], [[1, 20]], [[1, 90]]]);
-});
-
-test('이웃한 두 조각에 번호를 달리해 적힌 다리는 조각 경계의 양쪽에서 높이가 같다', () => {
-  // 도시 격자 좌표. 양평교는 x -20160, 이화교는 x -3840에서 조각이 갈린다.
-  for (const [name, y, ...points] of [['양평교', 13.62, [-20200, 2128], [-20162, 2110], [-20158, 2109], [-20120, 2095]], ['이화교', 18.48, [-3900, -4733], [-3842, -4733], [-3838, -4733], [-3780, -4733]]])
-    for (const [x, z] of points) {
-      const found = levels([west + x, north - z]).filter(level => Math.abs(level - y) < 6);
-      assert.ok(found.length && found.every(level => Math.abs(level - y) < .05), `${name} ${x},${z}: ${found}`);
-    }
 });

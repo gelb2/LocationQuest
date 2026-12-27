@@ -6,7 +6,7 @@ import { areaIndex } from '../src/mapped/area-index.js';
 import { epsg5186, tileOf } from '../src/mapped/tile-index.js';
 import { groundRoads, sections, withViaducts } from '../src/mapped/viaducts.js';
 import { walkingNetwork } from '../src/mapped/walking-route.js';
-import { land, lineFloors, tileFloors } from '../src/mapped/way-floors.js';
+import { floorJoins, land, lineFloors, tileFloors } from '../src/mapped/way-floors.js';
 import { edgeDistance, withBridges } from '../src/mapped/bridge-grade.js';
 import { lanePavingOf, withLanePaving } from '../src/mapped/lane-paving.js';
 import { tileLayers, tileScene } from '../src/mapped/load-tiles.js';
@@ -133,7 +133,9 @@ for (const city of ['gwangju', 'seoul']) {
     const streets = [...groundRoads(roads, made).filter(r => (keep(r) || narrow.has(r.sourceId) || intoSinchon(r)) && !r.id.includes('~bank:')), ...high.map(rows => ({ centerlines: [add(rows)] }))];
     // 땅의 길로 적힌 차도도 상판 위에서 끝난다. 그 끝이 상판 위인지 밑인지는 선이 지나온 바닥으로 정한다.
     const topAtEnd = (line, at) => line[at][2] ?? (deckAt(line[at][0], line[at][1]) ? lineFloors(line, levels).floors[at] : undefined) ?? NaN;
-    const merges = sideForks(lines, looseEnds(streets.flatMap(({ centerlines }) => centerlines ?? []), topAtEnd));
+    // 두 점의 상판을 따라 곧게 갈 때 바닥이 4m 넘게 비면 잇지 않는다.
+    const standing = ([x, z, y]) => levels(x, z).filter(it => Math.abs(it.y - y) < 1).map(({ floor }) => floor), paved = (a, b) => floorJoins(levels, a, b, standing(a), standing(b));
+    const merges = sideForks(lines, looseEnds(streets.flatMap(({ centerlines }) => centerlines ?? []), topAtEnd), paved);
     streets.push(...lines.map(({ line }) => ({ centerlines: [line] })), ...forks.map(line => ({ centerlines: [line] })));
     const net = walkingNetwork({ roads: streets, bridges: decks.map(deck => deck.endpoints ? { ...deck, endpoints: onDeck(deck)(deck.endpoints) } : deck), levels });
     for (const { line } of lines) for (const tip of [line[0], line.at(-1)]) leadOff(net, tip, levels, (x, z) => waterAt(x, z) || houseAt(x, z));
