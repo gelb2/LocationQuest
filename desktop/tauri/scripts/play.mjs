@@ -18,7 +18,9 @@ if (engine === 'app' && existsSync(join(work, 'no-windows'))) { console.error('ì
 const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(Number), limit = Math.min(290, Number(value('seconds') ?? 285)) * 1000;
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
 const text = ['common', script].map(name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8')).join('\n');
-const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' : script === 'explore' ? 'game-map/home.html?measure=1' : 'game-map/home.html?debug&seed=2';
+const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' :
+  script === 'explore' ? 'game-map/home.html?measure=1' :
+    script === 'home' ? 'game-map/home.html?debug&seed=2&measure=1' : 'game-map/home.html?debug&seed=2';
 
 const events = [], samples = [], marks = {}, began = Date.now();
 let pid, mine, timer, busy = false, finished, close = async () => {};
@@ -107,7 +109,7 @@ if (engine === 'app') {
 const mb = bytes => bytes == null ? null : Math.round(bytes / 1048576), own = ({ rows }) => rows.filter(row => !(engine !== 'app' && (row.pid === process.pid || /\/(node|ps|python3|ioreg|sysctl)$|^\(|Python$/.test(row.name))));
 const memory = taken => { const sum = {}; for (const row of own(taken)) sum[row.role] = (sum[row.role] ?? 0) + (row.footprintBytes ?? 0); return { ...Object.fromEntries(Object.entries(sum).map(([role, bytes]) => [role, mb(bytes)])), all: mb(Object.values(sum).reduce((a, b) => a + b, 0)) }; };
 const when = name => events.find(({ event }) => event === name)?.seconds, start = when('started');
-const result = { engine, script, size, started: start, opened: { ready: when('ready'), plan: when('plan'), battle: when('battle') }, marks: Object.fromEntries(Object.entries(marks).map(([name, taken]) => [name, memory(taken)])) };
+const result = { engine, script, size, started: start, opened: { ready: when('home') ?? when('ready'), plan: when('plan'), battle: when('battle') }, marks: Object.fromEntries(Object.entries(marks).map(([name, taken]) => [name, memory(taken)])) };
 const battleAt = events.find(({ event }) => event === 'battle')?.at ?? Infinity, series = samples.map(taken => ({ s: +((taken.at - began) / 1000).toFixed(1), before: taken.at <= battleAt, ...memory(taken) }));
 const most = rows => rows.reduce((top, row) => row.all > (top?.all ?? 0) ? row : top, undefined);
 result.loadingPeak = most(series.filter(row => row.before)); result.peak = most(series); result.last = series.at(-1);

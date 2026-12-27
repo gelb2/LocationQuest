@@ -17,6 +17,7 @@ import { answers, chosen, differences, place, walk } from './files.mjs';
 const root = fileURLToPath(new URL('../../../', import.meta.url)), own = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
 const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows'].includes(arg));
+if (cheat && measure) throw new Error('치트판과 측정판은 따로 만듭니다.');
 if (unknown.length) throw new Error('모르는 인수 ' + unknown.join(' '));
 const source = versionOf(root), { version } = source;
 console.log(`판 ${version} 커밋 ${source.commit.slice(0, 9)}${source.changed ? ' (운영 판 뒤에 게임 파일이 바뀜)' : ''}`);
@@ -24,15 +25,19 @@ const work = join(root, '.local-data/tauri'), web = join(work, cheat ? 'web-vali
 
 function step(name, command, rest, options = {}) {
   console.log('▸ ' + name);
-  const began = Date.now(), { status, error } = spawnSync(command, rest, { cwd: root, stdio: 'inherit', ...options });
+  const began = Date.now(), { status, error, signal } = spawnSync(command, rest, { cwd: root, stdio: 'inherit', ...options });
   if (error) throw error;
+  if (signal || status === null) throw new Error(name + ' 중단 ' + (signal ?? ''));
   if (status) { console.error(name + ' 실패'); process.exit(status); }
   console.log(`  ${((Date.now() - began) / 1000).toFixed(1)}초`);
 }
 const npm = name => step(name, 'npm', ['run', '-s', name], { shell: process.platform === 'win32' });
 
 if (!args.includes('--built')) for (const name of cheat ? ['build:cheat'] : ['build:map', 'build:game-mode']) npm(name);
-if (!cheat) npm('check:launch-files');
+if (!cheat) {
+  npm('check:launch-files');
+  npm('check:cheat-free');
+}
 
 console.log('▸ 앱에 넣을 파일');
 const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') }).set('source.json', JSON.stringify(source));
@@ -40,7 +45,7 @@ place(files, texts, web);
 const marked = tainted(outputs(web));
 if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));
 if (cheat && !marked.length) throw new Error('치트 빌드가 아닙니다.');
-console.log(`  파일 ${files.size + texts.size}개`);
+console.log(`  파일 ${files.size + texts.size}개, 치트 표식 ${marked.length}개`);
 
 const cli = join(own, 'node_modules/@tauri-apps/cli/tauri.js'), tools = process.env.LQ_WINDOWS_TOOLS, cross = windows && process.platform !== 'win32';
 if (cross && !tools) throw new Error('LQ_WINDOWS_TOOLS 에 윈도 빌드 도구 폴더를 적어야 합니다.');
@@ -53,17 +58,20 @@ step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'n
 const name = cheat ? 'LocationQuest Validation' : measure ? 'LocationQuest Measure' : 'LocationQuest';
 const size = path => walk(path).reduce((sum, [, file]) => sum + statSync(file).size, 0), mb = bytes => (bytes / 1e6).toFixed(1) + 'MB';
 if (windows) {
-  const folder = join(target, cross ? 'x86_64-pc-windows-msvc' : '', 'release/bundle/nsis'), made = readdirSync(folder).filter(file => file.startsWith(name + '_') && file.endsWith('.exe'));
+  const folder = join(target, cross ? 'x86_64-pc-windows-msvc' : '', 'release/bundle/nsis'), made = readdirSync(folder).filter(file => file.startsWith(name + '_' + version + '_') && file.endsWith('.exe'));
   for (const file of made) console.log('설치 파일', join(folder, file), mb(statSync(join(folder, file)).size));
   if (!made.length) throw new Error('설치 파일이 없습니다.');
 } else {
   const app = join(target, 'release/bundle/macos', name + '.app'), program = join(app, 'Contents/MacOS/locationquest-desktop');
-  const { wrong, count, bytes } = differences(files, texts, join(app, 'Contents/Resources/web'));
+  const delivered = join(app, 'Contents/Resources/web');
+  const { wrong, count, bytes, digest } = differences(files, texts, delivered);
   if (wrong.length) throw new Error('앱의 웹 파일이 빌드와 다릅니다.\n' + wrong.slice(0, 20).join('\n'));
+  if (!cheat) step('앱 안 치트 검사', process.execPath, ['verification/cheat/cheat-free.mjs', delivered]);
   if (!existsSync(program)) throw new Error('실행 파일이 없습니다.');
   if (!cheat && !measure && readFileSync(program).includes('/__probe')) throw new Error('정식 앱에 검사 코드가 있습니다.');
   const written = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(app, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
   if (written !== version) throw new Error(`앱의 판 번호 ${written} 가 웹의 ${version} 와 다릅니다.`);
   step('서명 확인', 'codesign', ['--verify', '--deep', '--strict', app]);
+  console.log(`웹 파일 이름과 내용의 SHA-256 ${digest}`);
   console.log(`앱 ${app}\n판 ${version}, 커밋 ${source.commit.slice(0, 9)}, 웹 파일 ${count}개 ${mb(bytes)}가 빌드와 같음, 앱 전체 ${mb(size(app))}`);
 }

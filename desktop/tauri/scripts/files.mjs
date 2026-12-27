@@ -1,6 +1,6 @@
 // 앱에 넣을 웹 파일을 고르고, 옮기고, 앱에 든 것이 빌드와 같은지 견준다.
 import { createHash } from 'node:crypto';
-import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
 /** 서울 지도와 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
@@ -16,10 +16,11 @@ export function sources(root, cheat) {
 }
 
 export function walk(folder, name = '') {
-  if (!statSync(folder).isDirectory()) return [[name, folder]];
+  const type = lstatSync(folder);
+  if (type.isSymbolicLink()) throw new Error('링크는 넣지 않습니다: ' + folder);
+  if (!type.isDirectory()) return [[name, folder]];
   return readdirSync(folder, { withFileTypes: true }).filter(entry => entry.name !== '.DS_Store')
-    .flatMap(entry => entry.isSymbolicLink() ? (() => { throw new Error('링크는 넣지 않습니다: ' + join(folder, entry.name)); })()
-      : walk(join(folder, entry.name), name ? name + '/' + entry.name : entry.name));
+    .flatMap(entry => walk(join(folder, entry.name), name ? name + '/' + entry.name : entry.name));
 }
 
 export function chosen(root, cheat) {
@@ -32,6 +33,8 @@ export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 /** 서버가 답하던 것. verification/cheat/serve.mjs 의 최소 목록과 같다. */
 export const answers = ({ copy, edits }) => new Map([['api/argos-copy.json', copy], ['api/building-edits.json', JSON.stringify(edits)],
+  // 하루마다 바뀌는 서울 행사에는 오프라인 목록을 준다. 새 행사를 받으러 외부에 연결하지 않는다.
+  ['seoul-events/map.json', '{"events":[],"places":[]}'],
   ['api/unpublished.json', '{"v":1,"revision":0,"content":{}}'], ['api/visitor.json', '{"places":[]}']]);
 
 /** 같은 디스크 블록을 함께 쓰는 복제라 자리를 더 차지하지 않는다. */
@@ -43,21 +46,21 @@ export function place(files, texts, out) {
   for (const [name, text] of texts) writeFileSync(ready(join(out, ...name.split('/'))), text);
 }
 
-/** 앱에 든 파일과 웹 빌드의 차이. 비어 있어야 한다. */
+/** 파일마다 SHA-256을 견준다. 전체 해시에는 이름과 앱용으로 만든 서버 답도 넣는다. */
 export function differences(files, texts, out) {
-  const inside = new Map(walk(out)), wrong = [];
+  const inside = new Map(walk(out)), wrong = [], hashes = [];
   let bytes = 0;
-  for (const [name, path] of files) {
-    if (!inside.has(name)) { wrong.push('빠짐 ' + name); continue; }
-    const kept = readFileSync(inside.get(name));
+  function compare(name, expected) {
+    if (!inside.has(name)) { wrong.push('빠짐 ' + name); return; }
+    const kept = readFileSync(inside.get(name)), digest = sha(kept);
     bytes += kept.length;
-    if (sha(kept) !== sha(readFileSync(path))) wrong.push('다름 ' + name);
+    if (digest !== sha(expected)) wrong.push('다름 ' + name);
+    hashes.push([name, digest]);
     inside.delete(name);
   }
-  for (const [name, text] of texts) {
-    if (!inside.has(name)) wrong.push('빠짐 ' + name);
-    else if (readFileSync(inside.get(name), 'utf8') !== text) wrong.push('다름 ' + name);
-    inside.delete(name);
-  }
-  return { wrong: [...wrong, ...[...inside.keys()].map(name => '더 있음 ' + name.split(sep).join('/'))], count: files.size + texts.size, bytes };
+  for (const [name, path] of files) compare(name, readFileSync(path));
+  for (const [name, text] of texts) compare(name, text);
+  for (const name of inside.keys()) wrong.push('더 있음 ' + name.split(sep).join('/'));
+  const digest = wrong.length ? undefined : sha(JSON.stringify(hashes.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)));
+  return { wrong, count: files.size + texts.size, bytes, digest };
 }
