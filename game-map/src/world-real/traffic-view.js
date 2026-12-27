@@ -2,9 +2,10 @@
 // 달리는 차 한 대마다 그릴지와 단계를 고른다. 끝 거리, 화면, 건물의 가림, 화소로 잰 단계의 차례로 거른다.
 import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
-import { drawRules, fadeSeconds, hold, nearer, pixelScale } from '../shared/draw-rules.js';
+import { drawRules, hold, pixelScale } from '../shared/draw-rules.js';
 import { cellSight } from './cell-sight.js';
 import { touch } from './picture-size.js';
+import { shareOf, stepOf } from './step-of.js';
 import { pixelStep } from './thin-parts.js';
 
 /** 멈췄다가 다시 달리는 차도 있어 가림은 늘 전투에서 가장 빠른 차(m/초)로 견준다. */
@@ -43,10 +44,7 @@ export function trafficView(count, mirrorY) {
         const down = facing.y < -.01 ? (y - eye.y) / facing.y : 0;
         away = Math.hypot(x - eye.x - facing.x * down, z - eye.z - facing.z * down); metres = 1;
       } else away = metres = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
-      const { edges } = rule, before = now[index], half = long / 2;
-      // 긴 버스는 끝을 넘어서도 화소가 크다. 끝부터 본다.
-      let stage = rule.gone;
-      if (nearer(edges[stage - 1], before < 0 ? undefined : before < stage, away)) for (stage = 0; stage < rule.gone - 1 && !nearer(edges[stage], before < 0 ? undefined : before <= stage, metres, scale, long);) stage++;
+      const before = now[index], half = long / 2, stage = stepOf(rule, before < 0 ? undefined : before, metres, scale, long, away);
       if (stage === rule.gone && before < 0 || !inView(x, y + high / 2, z, half + out)) return forget(index);
       if (coveredByBuildings(view, x + east - half, y, z + south - half, x + east + half, y + high, z + south + half, fastest)) return forget(index);
       if (before < 0) { now[index] = was[index] = stage; since[index] = -Infinity; } else if (stage !== before) { was[index] = before; now[index] = stage; since[index] = seconds; }
@@ -54,6 +52,6 @@ export function trafficView(count, mirrorY) {
       return true;
     },
     /** 새 단계가 나타난 몫(0~1). */
-    fade: index => was[index] === now[index] ? 1 : Math.min(1, Math.max(0, seconds - since[index]) / fadeSeconds),
+    fade: index => was[index] === now[index] ? 1 : shareOf(since[index], seconds),
   };
 }

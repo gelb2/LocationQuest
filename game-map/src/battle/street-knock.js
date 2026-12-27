@@ -3,6 +3,7 @@
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { pressed } from '../world-real/detail-range/crowds.js';
 
 /** 궤도 네 개: 차체에서 본 자리 x, z 와 반폭, 반길이(m). */
 export const tracks = [[2.55, 4.15, 1.5, 4.1], [-2.55, 4.15, 1.5, 4.1], [5.05, -1.65, 1.6, 5.2], [-5.05, -1.65, 1.6, 5.2]];
@@ -14,6 +15,14 @@ export const under = (x, z, more = .3) => {
 
 /** 길가와 주차장, 필로티 밑에 세워 둔 차. */
 const parked = new Set(['Car paint', 'Pilotis cars']);
+
+/** 난간 한 칸은 밟으면 땅에 눌리고, 여러 칸을 이은 먼 상자는 사라진다. 이미 눌린 칸은 다시 보지 않는다. */
+function railPressed(hit, { userData: { panel } }, m, i) {
+  if (m[i + 5] < .5) return false;
+  const count = Math.max(2, Math.ceil(Math.hypot(m[i], m[i + 2]) / 1.2));
+  for (let step = 0; step <= count; step++) if (hit(m[i + 12] + m[i] * step / count, m[i + 14] + m[i + 2] * step / count)) return panel ? pressed : true;
+  return false;
+}
 
 export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
   /** (x, z) 둘레 `reach` 안의 나무·가로등·전신주·신호등·표지판을 바깥쪽으로 쓰러뜨린다. 밑동이 높이 `y`에서 `below`m 아래와 3m 위 사이인 시설만 닿는다. 상판 위와 밑의 것을 가른다. */
@@ -31,7 +40,10 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
       fixtures.begin();
       const touches = (a, b, mesh, matrices, i) => level(matrices[i + 13]) && ((fixtures.stands(mesh) || vehicles && parked.has(mesh.name))
         ? hit(a, b) : vehicles && mesh.name === 'Coach' && [-4.4, -1.5, 1.5, 4.4].some(t => hit(a + matrices[i + 8] * t, b + matrices[i + 10] * t)));
-      cuts.take(tile.details, 'take', touches, [x - ox, z - oz, reach + 6], (mesh, at, color) => {
+      const press = (a, b, mesh, matrices, i) => mesh.name === 'Guard fences' ? level(matrices[i + 13]) && railPressed(hit, mesh, matrices, i) : touches(a, b, mesh, matrices, i);
+      cuts.take(tile.details, 'take', press, [x - ox, z - oz, reach + 14], (mesh, at, color) => {
+        // 멀리서 이은 난간은 지우기만 한다.
+        if (mesh.name === 'Guard fences') return;
         memory.remember(tile, { x: at[12], z: at[14] });
         if (parked.has(mesh.name) || mesh.name === 'Coach') {
           const large = mesh.name === 'Coach';

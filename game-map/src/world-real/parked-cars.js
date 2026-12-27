@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { carFar, carMaterial, carModel } from './car-model.js';
 import { GeometryBatch, addBatch } from './geometry.js';
+import { bayPaint } from './road-marks.js';
 
 export const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#31496b', '#8d2f2a', '#b9bcbd'].map(value => new THREE.Color(value));
 
@@ -29,22 +30,16 @@ export const assembleParking = (...args) => drain(parkingSteps(...args));
 /** `kerbs` 는 길가에 세운 차를 놓을 자료다. 조각을 구획으로 나눠 지을 때는 한 번만 준다: 구획마다 놓으면 같은 차가 겹친다. */
 export function* parkingSteps(group, data, ground, paint, taken, kerbs = data) {
   const lines = new GeometryBatch({ paint }), cars = [];
-  for (const { point: [x, z], axis: [ax, az], seed, car } of parkingBays(data, 5)) {
+  for (const bay of parkingBays(data, 5)) {
+    const { point: [x, z], axis: [ax, az], seed, car } = bay;
     yield;
-    for (const edge of [-1.3, 1.3]) {
-      const corner = (du, dv) => {
-        const px = x + ax * (edge + du) - az * dv, pz = z + az * (edge + du) + ax * dv;
-        return [px, ground(px, pz) + .05, pz];
-      };
-      const [a, b, c, d] = [corner(-.06, -2.5), corner(.06, -2.5), corner(.06, 2.5), corner(-.06, 2.5)];
-      lines.triangle(a, c, b);
-      lines.triangle(a, d, c);
-      lines.edges([-1, 1, 1, -1, -1, 1], ax, az, .12);
-    }
+    // 조각의 칸 선은 차선과 한 메시다(roads.js).
+    if (!data.street.paintApart) bayPaint(lines, ground, bay);
     if (car && !taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 3 ? 0 : Math.PI), seed]);
   }
   yield;
-  addBatch(group, lines, paint);
+  const marks = addBatch(group, lines, paint);
+  if (marks) marks.name = 'Road marks';
   yield;
   for (const { point: [x, z], axis: [ax, az], seed } of kerbs ? kerbsideCars(kerbs, 3) : []) if (!taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 2 ? 0 : Math.PI), seed]);
   const material = carMaterial('Car paint');

@@ -6,7 +6,7 @@ import { lasting } from './crowds.js';
 import { build } from './models.js';
 import { detailReach as reach } from './names.js';
 
-const posts = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes', 'Car paint']);
+const posts = new Set(['Utility poles', 'Street lamps', 'Signal light', 'Street boxes', 'Car paint']);
 /** 위에서 본 지도에서 확대하기 전에는 한 화소보다 작은 것. */
 const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
 

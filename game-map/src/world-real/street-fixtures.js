@@ -231,4 +231,4 @@ export function* fixtureSteps(group, data, ground, taken) {
   yield;
   signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);
 }
-export { pole, hydrant, cabinet, subwayEntrance, bench };
+export { bench, benchFar, cabinet, cabinetFar, hydrant, hydrantFar, pole, poleFar, subwayEntrance, subwayFar };

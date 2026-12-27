@@ -697,7 +697,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // Road paint comes with the building walls from the worker.
       function* (group) {
         yield* planDrawn();
-        if (!shapes) assembleRoadPaint(group, data, roadAt, mats);
+        if (!shapes) assembleRoadPaint(group, data, roadAt, mats, terrainAt);
       },
       function* (group) {
         yield* planDrawn();
@@ -1157,7 +1157,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     stands: (x, z) => Boolean(tiles.get(frame.at(x, z))?.ground),
     tiled: true,
     frame,
-    mats, partsWall, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects,
+    mats, partsWall, props, roofs, boxes, lighting, shareTwin, inDrawReach: reach.intersects,
     /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
     again: rebuild,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },

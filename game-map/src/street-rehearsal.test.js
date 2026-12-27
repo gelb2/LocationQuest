@@ -144,11 +144,11 @@ test('출발지 둘레에서 막이 걷힌 뒤에 붙는 거리 물체도 로딩
   const { group, dispose } = rehearseBlock(mats, { kept: true, packed: true }), drawn = [];
   group.traverse(object => { if (object.isMesh || object.isPoints) drawn.push(object); });
   const names = new Set(drawn.flatMap(({ name, material }) => [name, material.name]));
-  for (const name of ['Street walls', 'Street posts', 'Street lamps', 'Guard fences', 'Lamp pools', 'Lamp halos', 'Close grass', 'Car paint', 'Building trims', 'Shop trims', 'Shop glass', 'Greenhouses', 'Seoul civic buildings']) assert.ok(names.has(name), name);
+  for (const name of ['Street walls', 'Street lamps', 'Lamp pools', 'Lamp halos', 'Close grass', 'Car paint', 'Building trims', 'Shop trims', 'Shop glass', 'Greenhouses', 'Seoul civic buildings']) assert.ok(names.has(name), name);
   assert.ok(drawn.some(({ material }) => mats.facades.includes(material)), '외벽 설정이 없는 건물의 벽');
-  // 가로등과 재질을 나눠 쓰는 울타리와 울타리만 있는 구획은 셰이더가 다르다.
-  const dither = ({ material }) => material.customProgramCacheKey().includes('instance-dither'), fences = drawn.filter(({ name }) => name === 'Guard fences');
-  assert.deepEqual(fences.map(dither).sort(), [false, true]);
+  // 가로등, 신호등, 울타리는 한 재질과 한 셰이더를 쓴다. 그 가운데 하나만 그려도 모두 엮인다.
+  const dither = ({ material }) => material.customProgramCacheKey().includes('instance-dither');
+  assert.equal(drawn.filter(({ name }) => ['Street lamps', 'Signal light', 'Guard fences'].includes(name)).length, 1);
   assert.ok(drawn.some(mesh => mesh.material.name === 'Seoul civic buildings' && !mesh.isInstancedMesh && dither(mesh)), '낱개로 선 명소');
   assert.ok(drawn.every(({ geometry }) => !geometry.userData.owners), '가림 번호를 남기지 않는다');
   assert.ok(drawn.every(({ name }) => !/signs/.test(name)), '간판은 따로 준비한다');

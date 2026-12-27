@@ -19,6 +19,7 @@ import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
 import { staged } from './stage-paint.js';
 import { farRoof, farTile } from './wall-far.js';
+import { fixturePaint } from './detail-range/look.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -142,6 +143,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     deck: roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail),
     gardenWall, fortress,
     hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
+    // 가로등, 신호등, 울타리. 색과 빛은 꼭짓점에 적혀 있다.
+    fixtures: fixturePaint('Street lamps'),
     darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
     roof, roofTile, roofs: [roof], roofTiles: [roofTile], facades,
   };

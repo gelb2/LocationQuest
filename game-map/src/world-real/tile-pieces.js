@@ -5,7 +5,7 @@ import { facadePropSteps, streetIndex } from './facade-props.js';
 import { pilotisItems } from './factory/pilotis.js';
 import { groundFloorSteps } from './ground-floor.js';
 import { parkingSteps } from './parked-cars.js';
-import { roadEdges } from './roads.js';
+import { roadEdges } from './road-edges.js';
 import { roofLists } from './roof-props.js';
 import { streetObjectSteps } from './street-objects.js';
 
@@ -23,7 +23,7 @@ export function tilePieces(tile, { half, size, mats, signs, stops, replaced, fac
     const inside = ({ point: [x, z] }) => x >= x0 && x < x1 && z >= z0 && z < z1, pick = list => list.filter(inside);
     const fronts = { ...data, structures: { ...data.structures, buildings: pick(data.structures.buildings) } };
     const raisedFronts = { ...fronts, structures: { ...fronts.structures, buildings: pilotisItems(fronts.structures.buildings) } };
-    const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), wallsApart: true, crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
+    const street = { ...data, street: { ...data.street, lamps: pick(data.street.lamps), signals: pick(data.street.signals), fences: pick(data.street.fences), wallsApart: true, paintApart: true, crosswalks: pick(data.street.crosswalks), humps: pick(data.street.humps), parkingLots: pick(data.street.parkingLots) } };
     return [
       function* (group) {
         const lists = roofLists();

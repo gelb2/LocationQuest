@@ -25,12 +25,12 @@ const post = (id, x) => ({ id: 'rehearsal ' + id, point: [x, 8], toRoad: [0, -1]
 const fence = { id: 'rehearsal fence', role: 'fence', point: [40, 8], path: [[40, 8], [46, 8]] };
 const wall = { id: 'rehearsal wall', role: 'garden_wall', heightM: 1.8, path: [[50, 30], [58, 30]] };
 
-/** 길 하나, 가게 한 채, 그 앞의 시설물. `lit` 이면 가로등과 신호등이 선다. */
-const street = (buildings, lit) => ({
+/** 길 하나, 가게 한 채, 그 앞의 시설물. */
+const street = buildings => ({
   manifest: { bounds: [-240, -240, 240, 240] }, elevation: {}, surface: { water: [], green: [] }, structures: { buildings }, mobility: { roads: [road], bridges: [], bikePaths: [] },
   street: { wallsApart: true, records: [], crosswalks: [], humps: [], roadSurfaces: [shape('road', box(-240, -6, 480, 14), { role: 'road_surface' })],
-    lamps: lit ? [post('lamp', 0)] : [], signals: lit ? [post('signal', 8)] : [], fences: [fence],
-    parkingLots: lit ? [shape('lot', box(60, 20, 30, 12), { center: [75, 26], axis: [1, 0], widthM: 12, lengthM: 30 })] : [] },
+    lamps: [post('lamp', 0)], signals: [post('signal', 8)], fences: [fence],
+    parkingLots: [shape('lot', box(60, 20, 30, 12), { center: [75, 26], axis: [1, 0], widthM: 12, lengthM: 30 })] },
 });
 const flat = Object.assign(() => 0, { levels: () => [0] }), nobody = () => false, none = new Set();
 /** 간판의 재질은 간판 묶음(letters.js)이 로딩에서 따로 준비한다. */
@@ -41,12 +41,10 @@ const blankSigns = { take: name => ({ material: new THREE.MeshBasicMaterial({ na
  * 조각이 쓰는 함수로 그대로 짓는다. `mats` 의 재질은 모든 조각이 함께 쓰므로 지우지 않는다. */
 export function rehearseBlock(mats, { kept, packed } = {}) {
   const group = new THREE.Group(), own = ownership.id;
-  const shop = street([house('shop', 0, { role: 'retail', settings: { facade: {} } })], true);
+  const shop = street([house('shop', 0, { role: 'retail', settings: { facade: {} } })]);
   assembleGroundFloors(group, shop, flat, none, nobody, blankSigns);
   assembleStreetObjects(group, shop, flat, mats, [], nobody);
-  // 울타리는 가로등과 재질을 나눠 쓴다. 울타리만 있는 구획에서는 가로등의 처리가 붙지 않아 셰이더가 다르다.
-  assembleStreetObjects(group, street([], false), flat, mats, [], nobody);
-  const plain = street([house('plain', 0), house('greenhouse', 30, { role: 'greenhouse' })], true);
+  const plain = street([house('plain', 0), house('greenhouse', 30, { role: 'greenhouse' })]);
   assembleBuildings(group, plain.structures.buildings.slice(0, 1), mats, none);
   assembleBuildingDetails(group, plain, none, nobody);
   // 먼 옥상 상자는 조각의 평지붕에 선다. 대역의 건물은 하나만으로 상자가 선다.

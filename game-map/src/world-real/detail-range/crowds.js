@@ -9,6 +9,8 @@ import { touch } from '../picture-size.js';
 import { boundsOf } from './boxes.js';
 import { detailReach as reach } from './names.js';
 
+/** `take` 에 이것을 답하면 그 물건을 빼지 않고 높이를 `flat` 배로 눌러 둔다. */
+export const pressed = Symbol('pressed'), flat = .08;
 /** 이보다 멀리(m) 서는 단계는 위에서 본 지도의 어디에나 세운다. 성문과 정문 같은 명소의 마지막 단계다. */
 export const lasting = 1000;
 /** 화면을 아직 그리지 않았을 때 쓰는 화소 배율. 1080 그림의 값이라 어느 기기보다 멀리 준비한다. */
@@ -19,7 +21,7 @@ export function streetRules(battle) {
   const rules = drawRules({ battle, touch });
   return { 'Shore reeds': rules.streetPiece, 'Shore stones': rules.streetPiece,
     'Car paint': rules.parkedCar, 'Pilotis cars': rules.parkedCar, 'Coach': rules.parkedCar, 'Bus stops': rules.busStop, 'Shelter glass': rules.busStop, 'Bus stop names': rules.busStop,
-    'Street posts': rules.lamp, 'Street lamps': rules.lamp, 'Signal light': rules.lamp, 'Utility poles': rules.lamp, 'Street walls': rules.fence, 'Street boxes': rules.streetPiece, 'Bank stones': rules.streetPiece, 'Stepping stones': rules.streetPiece, 'Sleepers': rules.sleeper };
+    'Street lamps': rules.lamp, 'Signal light': rules.lamp, 'Utility poles': rules.lamp, 'Street walls': rules.fence, 'Guard fences': rules.fence, 'Street boxes': rules.streetPiece, 'Bank stones': rules.streetPiece, 'Stepping stones': rules.streetPiece, 'Sleepers': rules.sleeper };
 }
 
 const box = new THREE.Box3(), place = new THREE.Matrix4(), cellSize = drawRules().reach.cell;
@@ -68,14 +70,15 @@ export function standingCrowds(offset = [0, 0]) {
   }
 
   function join(mesh) {
-    const matrices = mesh.instanceMatrix.array.slice(), total = mesh.count, { far, range } = mesh.userData, rule = range ? undefined : ruled[mesh.name], street = Boolean(rule);
+    const matrices = mesh.instanceMatrix.array.slice(), total = mesh.count, { far, range, only } = mesh.userData, rule = range ? undefined : ruled[mesh.name], street = Boolean(rule);
     const bounds = far && boundsOf(far.lod.concat(far.impostor)), size = far?.size ?? (bounds ? Math.max(...bounds.getSize(new THREE.Vector3()).toArray()) : spanOf(mesh.geometry));
     // 조건표의 종류는 모형 → 간단한 상자들 → 임포스터 상자들의 세 단계다. 상자를 적지 않은 부품은 모형의 단계에서 끝난다.
     let steps, ends;
     if (street) {
       // 화소로 잰 경계만 크기마다 다르다. 같은 자리에 선 같은 종류의 부품은 경계를 함께 쓴다.
       ends = (far ? [0, 1, 2] : [0]).map(step => specOf(rule.kind + step + (rule.lod.px || rule.impostor.px ? '/' + size : ''), { name: mesh.name, step, size }));
-      steps = far ? [undefined, far.lod, far.impostor] : [undefined];
+      // `only` 는 상자만 세우는 묶음이다. 가까운 모형은 다른 묶음이 세운다.
+      steps = far ? [only && [], far.lod, far.impostor] : [undefined];
     } else {
       const [from, end] = range ?? [0, reach], to = end > lasting ? end : Math.min(end, reach);
       ends = [specOf(String(to), { metres: to })];
@@ -163,13 +166,16 @@ export function standingCrowds(offset = [0, 0]) {
       }
       return fading;
     },
-    /** 한 점 둘레에 선 것을 빼고 그 목록을 준다. 하나라도 뺐으면 `changed` 를 부른다. */
+    /** 한 점 둘레에 선 것을 빼고 그 목록을 준다. `test` 가 `pressed` 를 답한 것은 빼지 않고 땅에 눌러 둔다. 하나라도 바꿨으면 `changed` 를 부른다. */
     take(test, [nx, nz, far], buffer, changed) {
       const taken = buffer ? undefined : [];
       let any = false;
-      for (const { mesh, matrices, colors, total } of crowds) for (let i = 0; i < total; i++) {
-        if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0 || !test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh, matrices, i * 16)) continue;
+      for (const crowd of crowds) for (let { mesh, matrices, colors, total } = crowd, i = 0; i < total; i++) {
+        if (Math.abs(matrices[i * 16 + 12] - nx) > far || Math.abs(matrices[i * 16 + 14] - nz) > far || matrices[i * 16 + 15] === 0) continue;
+        const answer = test(matrices[i * 16 + 12], matrices[i * 16 + 14], mesh, matrices, i * 16);
+        if (!answer) continue;
         any = true;
+        if (answer === pressed) { crowd.drawn = -1; for (let k = 4; k < 7; k++) matrices[i * 16 + k] *= flat; matrices[i * 16 + 13] += .03; continue; }
         if (buffer) {
           for (let j = 0; j < 16; j++) buffer.matrix[j] = matrices[i * 16 + j];
           if (colors) for (let j = 0; j < 3; j++) buffer.color[j] = colors[i * 3 + j];

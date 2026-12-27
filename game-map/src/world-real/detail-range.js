@@ -20,7 +20,7 @@ export { cutIntoSquares, squareSteps } from './detail-range/squares.js';
 /** 전투 카메라의 시야각(44도)에서 1m가 1m 앞에서 차지하는 몫. 위에서 본 지도는 같은 크기로 보이는 거리로 바꿔 단계를 고른다. */
 const lens = 1 / Math.tan(22 * Math.PI / 180);
 /** 상자 묶음의 이름. 여기 적은 종류가 먼 모습을 이 묶음에 적는다. 끝이 가장 먼 종류가 맨 앞이다. */
-export const streetCards = 'Impostor parkedCar busStop lamp fence streetPiece sleeper';
+export const streetCards = 'Impostor parkedCar crushedCar busStop lamp fallenLamp fence streetPiece sleeper';
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
 /** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다.

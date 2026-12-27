@@ -1,26 +1,23 @@
 // 정본: [그리는 조건](../../../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 먼 차, 가로등, 정류장, 담장, 거리 상자를 대신하는 불투명한 상자. 종류를 가리지 않고 지도 전체를 드로우콜 하나로 그린다.
 import * as THREE from 'three';
-import { instanceDither, patchMaterial } from '../lod.js';
+import { instanceDither } from '../lod.js';
 import { touch } from '../picture-size.js';
 import { unitBox } from '../prop-cells.js';
 import { sendRange } from '../prop-sets.js';
 import { markMoving } from '../static-cache.js';
 import { keepThin, orderThin } from '../thin-parts.js';
+import { finishOf, readFinish } from './look.js';
 import { detailLayer } from './names.js';
 
-/** 상자가 내는 빛의 번호. 0 은 빛나지 않는다. 등은 밤의 밝기를 따르고 신호등은 늘 같다. */
-export const glows = { lamp: 1, lampFar: 2, red: 3, green: 4, shelter: 5 };
-const lights = [['#000000', 0], ['#ffdf9a', 4], ['#ffdf9a', 2], ['#d8352c', .15], ['#25b35c', .9], ['#f4f1e4', 3.4]].map(([hex, power]) => new THREE.Color(hex).multiplyScalar(power));
-/** 가로등의 밝기를 따르는 번호와 실내의 불을 따르는 번호. */
-const street = new Set([glows.lamp, glows.lampFar]), indoor = new Set([glows.shelter]);
+export { glows } from './look.js';
 const byte = value => Math.round(Math.min(1, Math.max(0, value)) * 255);
 
 /** 상자 하나를 적는다. `size` 와 `at` 은 모형 좌표의 크기와 가운데(m), `paint` 는 물건마다의 색을 곱하는 것, `taper` 는 아랫면에 견준 윗면의 폭과 깊이,
  * `env` 는 하늘이 비치는 세기다(자동차 도장 1.5). */
-export function box(size, at, hex, { paint = false, taper = [1, 1], rough = .8, metal = 0, glow = 0, env = 1 } = {}) {
+export function box(size, at, hex, { paint = false, taper = [1, 1], ...finish } = {}) {
   const { r, g, b } = new THREE.Color(hex);
-  return Object.freeze({ size, at, tone: [r, g, b], paint, finish: new Uint32Array(new Uint8Array([byte(rough), byte(metal), byte(env / 2), glow]).buffer)[0], taper: new Uint32Array(new Uint8Array([byte(taper[0]), byte(taper[1]), 0, 0]).buffer)[0] });
+  return Object.freeze({ size, at, tone: [r, g, b], paint, finish: new Uint32Array(new Uint8Array(finishOf(finish)).buffer)[0], taper: new Uint32Array(new Uint8Array([byte(taper[0]), byte(taper[1]), 0, 0]).buffer)[0] });
 }
 /** 상자들을 모두 감싼 테두리와 가장 긴 변. */
 export function boundsOf(boxes) {
@@ -31,25 +28,9 @@ export function boundsOf(boxes) {
 
 function boxMaterial(name) {
   const material = new THREE.MeshStandardMaterial({ name });
-  const glow = { value: lights.map(() => new THREE.Color(0)) };
   if (touch) keepThin(material, 'boxes');
-  patchMaterial(material, 'street-boxes', shader => {
-    shader.uniforms.boxLights = glow;
-    shader.vertexShader = `attribute vec4 boxFinish, boxTaper; uniform vec3 boxLights[${lights.length}]; varying vec3 boxLook, boxGlow;\n` + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      transformed.xz *= mix(vec2(1.), boxTaper.xy, position.y + .5);
-      boxLook = vec3(boxFinish.xy, boxFinish.z * 2.);
-      boxGlow = boxLights[int(boxFinish.w * 255. + .5)];`);
-    // 하늘이 비치는 세기는 재질의 균일 값이라, 그것을 읽는 자리마다 상자의 값을 곱한다.
-    shader.fragmentShader = 'varying vec3 boxLook, boxGlow;\n' + shader.fragmentShader
-      .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('envMapIntensity', '(envMapIntensity * boxLook.z)'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = boxLook.x;')
-      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = boxLook.y;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += boxGlow;');
-  });
+  const { light } = readFinish(material, 'street-boxes', { declare: 'attribute vec4 boxTaper;', shape: 'transformed.xz *= mix(vec2(1.), boxTaper.xy, position.y + .5);' });
   instanceDither(material);
-  /** `level` 은 가로등이, `inside` 는 정류장의 등이 켜진 정도다. */
-  const light = (level, inside = level) => lights.forEach((full, i) => glow.value[i].copy(full).multiplyScalar(street.has(i) ? level : indoor.has(i) ? inside : 1));
-  light(0);
   return { material, light };
 }
 
