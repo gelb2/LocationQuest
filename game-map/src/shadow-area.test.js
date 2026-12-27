@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { OrthographicCamera, PerspectiveCamera } from 'three';
-import { shadowArea, shadowDepth } from './world-real/shadow-area.js';
+import { shadowArea, shadowDepth, thinInShadow } from './world-real/shadow-area.js';
 
 const bounds = [-560, -405, 560, 405];
 
@@ -31,4 +31,12 @@ test('one step of the 16-bit shadow depth stays under a tenth of the bias', () =
     assert.ok(step < offset / 10, `${reach} m: a step of ${step} m against a bias of ${offset} m`);
     assert.ok(normalBias > .02);
   }
+});
+
+test('가는 난간은 반폭 280m부터 그림자에서 빠지고, 나눠 그리는 조각과 셰이더 준비에서도 규칙이 같다', () => {
+  const rails = { count: 40 }, cast = (half, texels) => { const camera = new OrthographicCamera(-half, half, half, -half, 1, 2000); rails.onBeforeShadow({ getRenderTarget: () => ({ width: texels }) }, rails, undefined, camera); const { count } = rails; rails.onAfterShadow(); assert.equal(rails.count, 40); return count; };
+  thinInShadow(rails);
+  assert.deepEqual([130, 190, 280, 420, 960].map(half => cast(half, 2048)), [40, 40, 0, 0, 0]);
+  assert.deepEqual([130, 190, 280, 420, 960].map(half => cast(half / 2, 1024)), [40, 40, 0, 0, 0], '네 조각으로 나눠 그릴 때');
+  assert.equal(cast(5, 1), 40, '셰이더를 준비하는 카메라');
 });

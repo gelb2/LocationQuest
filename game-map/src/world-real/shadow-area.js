@@ -33,6 +33,18 @@ export function shadowArea(camera, [west, north, east, south], floor = 6) {
   };
 }
 
+/** 그림자 지도의 한 텍셀이 이만큼(m) 넓으면 18cm 난간은 줄무늬로도 남지 않는다. 2,048² 지도에서 반폭 280m 부터다. */
+const wide = 280, wideTexel = wide * 2 / 2048;
+/** 다리 난간처럼 가는 인스턴스 묶음을 그 범위의 해 그림자에서 뺀다. 나눠 그리는 지도의 한 조각은 카메라와 그림이 함께 절반이라 텍셀로 잰다. 셰이더를 준비하는 좁은 카메라에서는 그대로 그린다. */
+export function thinInShadow(mesh) {
+  let kept = 0;
+  mesh.onBeforeShadow = (renderer, object, camera, { left, right }) => {
+    kept = mesh.count;
+    if (right - left >= wide && right - left >= wideTexel * renderer.getRenderTarget().width) mesh.count = 0;
+  };
+  mesh.onAfterShadow = () => { mesh.count = kept; };
+}
+
 /** The depth a shadow camera spans for a half width, and the bias in that depth for a map `texels` wide. The map holds 16 bits:
  * one step of it stays under a tenth of the bias. */
 export function shadowDepth(reach, texels, sunDistance) {
