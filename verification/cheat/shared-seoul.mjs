@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { splitPack } from '../../game-map/src/mapped/map-shelf.js';
 import { tileLayers } from '../../game-map/src/mapped/load-tiles.js';
 import { checkedLayer } from '../../game-map/tools/factory/run/publication.mjs';
 
@@ -13,6 +14,30 @@ const web = 'public/game-map/cities/seoul';
 const tile = '-19_5'; // 신길동
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const bytes = path => readFileSync(new URL(path, root));
+
+// 빌드에서 추가한 네 목록만 허용한다. 조각 이름과 실제 파일의 크기·해시까지 확인한 뒤 원본과 대조한다.
+function checkPacks(index, published, directory) {
+  const seen = new Set();
+  for (const name of ['flight', 'starts', 'wide', 'lists']) {
+    if (Object.hasOwn(index, name) || !Object.hasOwn(published, name)) continue;
+    const { first, packs } = published[name];
+    assert.ok(Array.isArray(packs) && Number.isInteger(first) && first >= 0 && first <= packs.length, name);
+    const list = name === 'lists';
+    if (list) assert.ok(first === 0 && packs.length <= 1);
+    if (name === 'flight') assert.equal(first, packs.length);
+    index[name] = { first, packs: packs.map(({ file, tiles }) => {
+      const id = list ? 'all' : tiles[0];
+      assert.deepEqual(tiles, list ? [] : [id]);
+      if (!list) {
+        assert.ok(/^-?\d+_-?\d+$/.test(id) && Object.hasOwn(index.tiles, id) && !seen.has(id), id);
+        seen.add(id);
+      }
+      assert.match(file, new RegExp('^' + name + '/' + id + '-[a-f0-9]{12}\\.bin$'));
+      const data = readFileSync(join(directory, '..', file));
+      return { file: name + '/' + id + '-' + hash(data).slice(0, 12) + '.bin', bytes: data.length, tiles };
+    }) };
+  }
+}
 
 // packTileCoordinates may append a binary key. Verify those files against the original
 // digest, length and restored JSON even for tiles outside the two camera views.
@@ -29,32 +54,56 @@ export function verifyTileIndex(original, built, directory) {
       added.add(id + '/' + name);
     }
   }
+  checkPacks(index, published, directory);
   assert.ok(isDeepStrictEqual(index, published), '공용 지도 조각 목록 변경');
   return { index, added };
 }
 
-export function sharedSeoulSource() {
+// 같은 조각의 일곱 층과 건물 설정을 낱개 원본과 비교한다. 네트워크에서는 묶음 전체 해시를 다시 대조한다.
+export async function checkTileBody(body, expected) {
+  const entries = {};
+  await splitPack(new Response(body).body, { file(name, data) {
+    const path = prefix + name;
+    if (!Object.hasOwn(expected, path)) return;
+    assert.ok(!Object.hasOwn(entries, path), path + ' 중복');
+    entries[path] = hash(data);
+  } });
+  assert.deepEqual(entries, expected, '공용 조각 묶음의 파일 누락 또는 변경');
+}
+
+export async function sharedSeoulSource() {
   const published = readFileSync(join(web, 'tiles/index.json'));
   const { index, added } = verifyTileIndex(bytes('tiles/index.json'), published, join(web, 'tiles'));
+  for (const name of ['flight', 'starts', 'wide', 'lists']) assert.ok(index[name], name + ' 묶음 목록 누락');
   const { center: [lon, lat], layers } = index.tiles[tile];
   const current = JSON.parse(bytes('buildings/current.json'));
   const settings = current.tiles[tile];
   assert.ok(settings);
   const envelope = 'buildings/tiles/' + tile + '-' + settings + '.json.gz';
-  const expected = { [prefix + 'tiles/index.json']: hash(published), [prefix + envelope]: hash(bytes(envelope)) };
+  const layersOfTile = { [prefix + envelope]: hash(bytes(envelope)) };
   for (const name of tileLayers) {
     const [digest, , packed] = layers[name];
     const file = packed ? packed + '.bin.gz' : digest.slice(0, 12) + '.json.gz';
     const path = 'tiles/' + tile + '/' + name + '-' + file;
-    expected[prefix + path] = hash(added.has(tile + '/' + name) ? readFileSync(join(web, path)) : bytes(path));
+    layersOfTile[prefix + path] = hash(added.has(tile + '/' + name) ? readFileSync(join(web, path)) : bytes(path));
   }
   // bake-landmarks adds the prebuilt mesh table to the shared manifest during the web build.
   const manifest = readFileSync(join(web, 'buildings/current.json'));
   const { meshes, ...built } = JSON.parse(manifest);
   assert.deepEqual(built, current, '빌드가 공용 외벽 설정을 바꿨습니다.');
   assert.ok(meshes && Object.keys(meshes).length, '모형 명세 누락');
-  expected[prefix + 'buildings/current.json'] = hash(manifest);
-  assert.equal(Object.keys(expected).length, 10);
+  const list = readFileSync(join(web, 'tiles/bundles.json'));
+  const { v, tiles } = JSON.parse(list);
+  assert.equal(v, 1);
+  assert.deepEqual(Object.keys(tiles).sort(), Object.keys(index.tiles).sort());
+  const file = tiles[tile];
+  assert.match(file, new RegExp('^(flight|starts|wide|rest)/' + tile + '-[a-f0-9]{12}\\.bin$'));
+  const body = readFileSync(join(web, file)), digest = hash(body);
+  assert.ok(file.endsWith('-' + digest.slice(0, 12) + '.bin'), file);
+  assert.equal(Object.keys(layersOfTile).length, 8);
+  await checkTileBody(body, layersOfTile);
+  const expected = { [prefix + 'tiles/index.json']: hash(published), [prefix + 'buildings/current.json']: hash(manifest),
+    [prefix + 'tiles/bundles.json']: hash(list), [prefix + file]: digest };
   return { at: lat + ',' + lon, expected };
 }
 
@@ -134,7 +183,7 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
 }
 
 export async function sharedSeoul(ctx) {
-  const { at, expected } = sharedSeoulSource();
+  const { at, expected } = await sharedSeoulSource();
   const path = '/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&at=' + at + '&measure=1&debug&seed=1221&light=day';
   const map = await visit(ctx, path, expected, false);
   const battle = await visit(ctx, path, expected, true);
