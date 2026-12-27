@@ -109,9 +109,11 @@ export async function ready(page, origin, place, season = 'summer', phone = fals
 
 export async function choose(page, name, n, pilotis = false) {
   const old = read(name);
-  const picked = await page.evaluate(({ n, old, pilotis }) => {
+  // 두 판에서 모양이 다른 건물(전용 모형을 새로 붙인 것)은 고르지 않는다. 건물 번호의 목록을 SKIP 파일로 준다.
+  const skip = process.env.SKIP ? JSON.parse(readFileSync(process.env.SKIP, 'utf8')) : [];
+  const picked = await page.evaluate(({ n, old, pilotis, skip }) => {
     const { field, tankRoot } = window.__battle, { x, z } = tankRoot.position;
-    const inside = b => !b.isDeck && !b.isHalt && !b.lasting && !b.over && b.tile.state === 'built' && b.state === 'intact';
+    const inside = b => !b.isDeck && !b.isHalt && !b.lasting && !b.over && b.tile.state === 'built' && b.state === 'intact' && !skip.some(id => b.key.includes(id + ':'));
     const holds = b => !pilotis || b.item?.settings?.entrance?.type === 'pilotis' && b.item.floors >= 2 && b.item.heightM > 5.4;
     const near = field.near(x, z, pilotis ? 700 : 260).filter(b => inside(b) && holds(b));
     const nearest = (x, z) => (a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z) || a.key.localeCompare(b.key);
@@ -121,7 +123,7 @@ export async function choose(page, name, n, pilotis = false) {
     const found = old ? old.map(b => byKey.get(b.key)).filter(Boolean) : near.slice(0, n);
     window.__fell = found;
     return found.map(b => ({ key: b.key, x: b.x, y: b.baseY, z: b.z, h: b.h }));
-  }, { n, old, pilotis });
+  }, { n, old, pilotis, skip });
   assert.equal(picked.length, n, '무너뜨릴 건물 수');
   assert.equal(new Set(picked.map(b => b.key)).size, n);
   if (old) assert.deepEqual(picked, old, '건물 번호와 위치');
