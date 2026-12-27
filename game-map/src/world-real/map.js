@@ -19,6 +19,7 @@ import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { readBeforeCompile } from './material-mirror.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
+import { sceneCurtain } from './scene-tour.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
 import { billboards } from './map/billboards.js';
@@ -28,6 +29,7 @@ import { flightEntry } from './map/flight-entry.js';
 import { flightTileWarmer } from './map/flight-tiles.js';
 import { flightLoading, flightWork, mapFlight } from './map/flight.js';
 import { mapFrames } from './map/frames.js';
+import { mapHover } from './map/hover.js';
 import { pictureGate } from './map/gate.js';
 import { mapLight, named } from './map/light.js';
 import { mapPicture } from './map/picture.js';
@@ -129,16 +131,17 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 멈춘 그림을 다시 그리지 않으므로(map/frames.js) 로딩만큼 일한다.
     const prepare = work => (guest?.starting && gate.veiled ? coveredQueue : guest?.starting || guest?.calm || guest?.leaving || flight.waiting ? loadingQueue : guest?.now && !guest.readying ? playingQueue : exploringQueue)(work);
     const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
-    const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
+    const seen = { get flying() { return flight.now ?? hover.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
-    const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
-    const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: riding, boards, sample, places, reduced, still });
+    const curtain = tiles && sceneCurtain(stage, lifetime), flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding, curtain }, warm);
+    const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks.rest() }, cameras, curtain });
+    const picture = mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
     // 지도가 가려진 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다.
-    const help = planHelper(), veil = (on, by) => { flight.wait(gate.veil(on, by)); help(gate.veiled); };
+    const help = planHelper(), veil = (on, by) => { gate.veil(on, by); help(gate.veiled); };
     lifetime.defer(() => help(false));
-    guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil, modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
+    guest = seat?.join({ world, prepare, ground, gate, places, flight, hover, warm, cameras, boards, light, veil, modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
     if (tiles?.battle && guest) {
       await guest.open(start);
       cameras.release();
@@ -169,7 +172,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
     const marks = mapMarks({ stage, world, canvas: renderer.domElement, select, lifetime, heights, places, cameras, gate }, data.places.landmarks);
     lifetime.defer(gate.close);
-    const frames = mapFrames({ world, tiles, cameras, flight, warm, gate, light, picture, marks, mode: riding, reduced });
+    const frames = mapFrames({ world, tiles, cameras, flight, hover, warm, gate, light, picture, marks, mode: riding, reduced });
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
     ring?.then(found => {
       if (!found) closePlanWorker();

@@ -17,7 +17,18 @@ export function homeScreen({ map, fade, day, prepareEntry }) {
     // 2D 지도 뒤에 세워 둔 3D 지도를 꺼낸다. 여는 중이던 2D 지도는 거둔다.
     if (map.renderer?.mode !== mode) await map.choose('3d');
     endBattle();
+    soar(boot);
     return true;
+  }
+  /** 세워 둔 지도 위에 메뉴만 띄운 동안이다. */
+  const resting = () => held !== undefined && map.renderer?.mode === held;
+  /** 메뉴 뒤에서 세워 둔 지도를 천천히 훑는다. 전투로 갔으면 하는 일이 없다. 첫 그림이 나올 때까지는 배경 그림을 두고, 보일 수 없으면 그 그림으로 남는다. */
+  async function soar(boot) {
+    const mode = held;
+    if (!resting() || boot.still) return;
+    try {
+      if (await mode.soar() && held === mode && boot.onScreen) boot.live();
+    } catch (error) { console.error(error); }
   }
   /** 로딩 막을 덮고 3D 지도와 비행을 새로 준비한다. */
   async function fly(boot, endBattle) {
@@ -35,12 +46,14 @@ export function homeScreen({ map, fade, day, prepareEntry }) {
     }
   }
   return {
-    /** 세워 둔 지도 위에 메뉴만 띄운 동안이다. */
-    get resting() { return held !== undefined && map.renderer?.mode === held; },
+    get resting() { return resting(); },
     /** 메뉴만 띄울 수 있는지. */
     get ready() { return Boolean(standing()); },
     /** 메뉴에서 전투로 갔다. */
     over() { held = undefined; },
+    /** 메뉴 뒤의 그림을 준비하던 일을 그만두거나(`hush`), 투입하지 않고 돌아왔을 때 이어서 보인다(`soar`). */
+    hush() { held?.hush(); },
+    soar,
     /** 배경 그림. 동작 줄이기를 켠 화면이 바뀌기 앞의 모습으로 쓴다. */
     picture: () => document.getElementById('boot-poster').querySelector('img'),
     /** 첫 화면을 띄운다. `endBattle()` 은 전투 중이면 그 전투를 끝낸다. */

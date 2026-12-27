@@ -34,6 +34,7 @@ function world(tiled, sight) {
   let spot;
   return spy('지도', {
     // 비행 중에 내려앉을 자리. 네 조각이 늘 준비돼 있다.
+    openTiles: () => near(...(sight.battleAt ?? [0, 0]), 4), standsWhole: id => Boolean(index.tiles[id]),
     aimLanding: point => { const ids = near(point.x, point.z, 4), [x, z] = frame.middle(ids[0] ?? frame.at(point.x, point.z)); return spot = { x, z, ids }; }, get landingSpot() { return spot; }, nextLandingTile: () => spot?.ids.find(id => !tiles.get(id)?.flightWarmed),
     receiveFlight: () => wait(25), growBattle: async (at, until) => { await wait(30); say('첫 시야 조각 멈춤', until.aborted); }, releaseBattleView: () => {}, prepareBattlePlans: () => wait(10),
     frame, scene, film, ground, sun: '해', roadPending: false, board: sight.board ? { center: new THREE.Vector3(3, 5, 8), base: { w: 620 } } : undefined, posts: [[4, 5]], walls: [[[0, 0], [9, 9]]], tops: new Map([['b1', 22]]), streetViews: { corner: { eye: [9, 8, 7], target: [1, 2, 3] } },
@@ -148,6 +149,14 @@ async function session(kind, seed, each) {
     tell(name, result);
   }
   if (seed === 2 && ready) { const work = inBattle ? call('resortie', operationAt(3, 4)) : call('openArmory', [900, 800]); await run(3); halt.abort(new Error('그만둠')); tell('도중에 끊음', await until(work, 900)); }
+  // 전투를 마치고 첫 화면으로 돌아와 메뉴 뒤에서 지도를 다시 본다. 작전 화면을 열었다 닫고 다시 투입한다.
+  if (seed === 1 && ready && set.tiles?.flyover) {
+    if (!inBattle) { if (flying) await until(call('leaveFlight'), 1500); await until(call('stageBattle', undefined, () => {}), 1500); call('setBattle', true); call('beginBattle'); await run(5); }
+    call('rest', true); call('setBattle', false); const soared = call('soar'); await run(12); tell('돌아온 메뉴', await until(soared, 300));
+    await run(60, 16); tell('메뉴 뒤');
+    call('hush'); call('hideMap', true); await run(6); call('hideMap', false); await run(6); tell('작전 화면');
+    const said = await until(call('stageBattle', undefined, () => {}), 1500); call('setBattle', true); call('beginBattle'); await run(5); tell('메뉴에서 투입', said);
+  }
   try { map.destroy(); } catch (error) { say('닫기 오류', error); }
   await run(3); map = undefined; tell('닫음', `남은 그림 ${clock.frames.size} 때 ${clock.timers.size} 듣기 ${page.window.heard} ${kit.canvas.heard}`);
 }

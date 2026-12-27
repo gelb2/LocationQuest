@@ -10,7 +10,7 @@ function trial(fault, camera = false) {
   const probe = {
     run: work => work(probe), draws: 1, links: 0,
     loading: () => ({ links: probe.links }),
-    async wait() { probe.draws++; },
+    async wait() { if (fault !== 'still' || !rest) probe.draws++; },
     async until(name, condition) {
       for (let i = 0; i < 12; i++) {
         const found = condition();
@@ -63,11 +63,11 @@ function trial(fault, camera = false) {
   return { result, events, shots, poses };
 }
 
-test('비행 대본은 첫 화면의 다섯 시점만 확인한다', async () => {
+test('비행 대본은 첫 화면의 여섯 구도만 확인한다', async () => {
   const { result, shots, poses } = trial(null, true);
   await result;
-  assert.deepEqual(poses, [0, 75, 150, 225, 300, null]);
-  assert.equal(shots.length, 6);
+  assert.deepEqual(poses, [20, 60, 100, 140, 180, 220, null]);
+  assert.equal(shots.length, 7);
 });
 
 test('음악 재생기와 함께 여는 대본은 돌아온 지도로 재투입한다', async () => {
@@ -79,7 +79,7 @@ test('음악 재생기와 함께 여는 대본은 돌아온 지도로 재투입�
   assert.equal(events.find(item => item.event === 'returned').after, 0);
 });
 
-test('덜 지은 조각, 지도 교체, 로딩, 추가 요청, 셰이더와 남은 소리를 각각 찾는다', async () => {
+test('덜 지은 조각, 지도 교체, 로딩, 추가 요청, 셰이더, 멈춘 지도와 남은 소리를 각각 찾는다', async () => {
   await assert.rejects(trial('tile', true).result, /조각/);
-  for (const fault of ['map', 'loading', 'file', 'shader', 'effects', 'song']) await assert.rejects(trial(fault).result, /복귀할 때/);
+  for (const fault of ['map', 'loading', 'file', 'shader', 'still', 'effects', 'song']) await assert.rejects(trial(fault).result, /복귀할 때/);
 });

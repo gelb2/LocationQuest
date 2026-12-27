@@ -17,7 +17,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8'), none 
 /** 진짜 mapPicture 로 지도 한 장을 그린다. `session` 은 전투, `flying` 은 첫 화면의 비행이다. */
 function drawn(marks, { session, near = false } = {}) {
   const camera = { isPerspectiveCamera: near }, world = { film: { resize: none, render: none, picture: {} }, lower: none, update: none, beforePicture: none, wove: 0 };
-  mapPicture({ renderer: { getSize: none }, world, stage: { clientWidth: 0, clientHeight: 0 }, cameras: { camera, target: {}, resize: none }, flight: { resize: none }, gate: { mark: none, drawn: none },
+  mapPicture({ renderer: { getSize: none }, world, stage: { clientWidth: 0, clientHeight: 0 }, cameras: { camera, target: {}, resize: none }, flight: { resize: none }, hover: { resize: none }, gate: { mark: none, drawn: none },
     mode: () => session && { now: { camera, target: {}, drawn: { begin: none, end: none }, picture: none }, resize: none }, boards: { update: none, measure: none }, sample: { before: none, after: none }, places: { close: near }, reduced: true, still: false })
     .draw(1, { settle: none, pins: { draw: none, update: none }, ...marks }, false);
 }

@@ -15,8 +15,8 @@ function open({ flying = false } = {}) {
   const world = { film, scene: {}, update: () => false, beforePicture() {}, lower() {}, grow: () => false };
   const flight = { now: flying, resize() {}, frame: () => said.push('비행 그림') };
   const cameras = { camera: {}, target: {}, resize() {}, update() {} }, marks = { route: quiet, beacon: quiet, pins: quiet, settle() {} };
-  const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: () => undefined, boards: quiet, sample: quiet, places: {}, reduced: false, still: false });
-  const frames = mapFrames({ world, cameras, flight, warm: {}, gate, light: {}, picture, marks, mode: () => undefined, reduced: false });
+  const picture = mapPicture({ renderer, world, stage, cameras, flight, hover: { resize() {} }, gate, mode: () => undefined, boards: quiet, sample: quiet, places: {}, reduced: false, still: false });
+  const frames = mapFrames({ world, cameras, flight, hover: {}, warm: {}, gate, light: {}, picture, marks, mode: () => undefined, reduced: false });
   picture.resize();
   said.length = 0;
   return { said, stage, picture, gate, frame: frames.frame };

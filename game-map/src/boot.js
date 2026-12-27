@@ -99,6 +99,8 @@ export function mountBoot(poster) {
     events: undefined,
     get loading() { return screen.hasAttribute('data-loading'); },
     get onScreen() { return !screen.hidden; },
+    /** 움직이는 지도 대신 그림만 보인다. 데이터 절약이나 움직임 줄이기를 켰다. */
+    get still() { return Boolean(posterOnly); },
     /** 탐색 지도 위에 로딩 막으로 덮여 있다. 이때 열지 못한 지도는 첫 화면이 아니라 탐색의 실패 화면으로 알린다. */
     get lent() { return lent; },
     phase(key, count) {
@@ -141,7 +143,9 @@ export function mountBoot(poster) {
       gate(false);
       performance.mark('첫 화면 준비 완료');
     },
-    /** 서 있는 지도 위에 메뉴만 띄운다. 로딩 막을 덮지 않고, 배경은 첫 로딩에서 받은 그림이다. */
+    /** 메뉴 뒤에 세워 둔 지도가 다시 움직인다. 배경 그림을 걷는다. */
+    live() { if ('rest' in screen.dataset) screen.dataset.live = ''; },
+    /** 서 있는 지도 위에 메뉴만 띄운다. 로딩 막을 덮지 않고, 지도가 다시 움직일 때까지 배경은 첫 로딩에서 받은 그림이다. */
     rest() {
       // 숨긴 동안 브라우저가 풀어 둔 그림을 버렸으면 메뉴와 같은 장에 다시 푼다.
       screen.querySelector('img').decoding = 'sync';

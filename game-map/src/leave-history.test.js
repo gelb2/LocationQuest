@@ -18,7 +18,7 @@ function tab(t, start, { apart = false, dim = false, seoul = true } = {}) {
   const line = [{ url: start, state: null }];
   let now = 0;
   const clone = state => JSON.parse(JSON.stringify(state ?? null));
-  const one = { line, told: [], reloads: 0, raised: 0, sorties: 0, calls: [], get at() { return line[now].url; }, get state() { return line[now].state; } };
+  const one = { line, told: [], reloads: 0, raised: 0, sorties: 0, soars: 0, hushes: 0, live: 0, calls: [], get at() { return line[now].url; }, get state() { return line[now].state; } };
   put('location', { get pathname() { return line[now].url.split('?')[0]; }, get search() { return line[now].url.slice(line[now].url.indexOf('?')); }, get href() { return 'http://game.test' + line[now].url; },
     reload() { one.reloads++; }, replace() { one.reloads++; } });
   put('history', { get state() { return line[now].state; },
@@ -35,11 +35,11 @@ function tab(t, start, { apart = false, dim = false, seoul = true } = {}) {
   one.open = () => {
     const query = new URLSearchParams(globalThis.location.search), home = globalThis.location.pathname === '/' && !query.has('city');
     let opened = none, shut = none;
-    const screen = () => ({ onScreen: true, loading: false, leave() { this.onScreen = false; }, rest() { one.calls.push('메뉴'); this.onScreen = true; this.loading = false; }, returning() { one.calls.push('로딩 막'); this.onScreen = true; this.loading = true; }, async ready() { this.loading = false; }, descending: none, failed: none }), boot = home ? screen() : undefined;
-    const mode = { battleReady: true, tankPoint: [3, 4], setBattle: on => { one.calls.push(on ? '전투 켬' : '전투 끔'); if (on) map.renderer.flyingOver = false; }, beginBattle: none, rest: on => { one.calls.push(on ? '멈춤' : '다시 그림'); }, stageExplore: async () => { one.calls.push('탐색 그림'); if (one.broken) throw new Error('탐색을 그리지 못했습니다.'); }, stageBattle: async () => { one.raised++; await one.preparing; }, mix: none, resortie: async () => { one.sorties++; } };
+    const screen = () => ({ onScreen: true, loading: false, leave() { this.onScreen = false; }, rest() { one.calls.push('메뉴'); this.onScreen = true; this.loading = false; }, returning() { one.calls.push('로딩 막'); this.onScreen = true; this.loading = true; }, async ready() { this.loading = false; }, live() { one.live++; }, still: one.still, descending: none, failed: none }), boot = home ? screen() : undefined;
+    const mode = { battleReady: true, tankPoint: [3, 4], setBattle: on => { one.calls.push(on ? '전투 켬' : '전투 끔'); if (on) map.renderer.flyingOver = false; }, beginBattle: none, rest: on => { one.calls.push(on ? '멈춤' : '다시 그림'); }, soar: async () => { one.soars++; if (one.dark) throw new Error('지도를 그리지 못했습니다.'); return !one.empty; }, hush: () => { one.hushes++; }, stageExplore: async () => { one.calls.push('탐색 그림'); if (one.broken) throw new Error('탐색을 그리지 못했습니다.'); }, stageBattle: async () => { one.raised++; await one.preparing; }, mix: none, resortie: async () => { one.sorties++; } };
     const map = { loading: null, mode: '3d', renderer: { tiled: true, mode, looking: () => [1, 2], snapshot: none, enterFlight: async () => { one.calls.push('비행'); map.renderer.flyingOver = true; await one.rising; }, leaveFlight: async () => { map.renderer.flyingOver = false; } }, coords: () => [37.5, 127], frame: () => ({ point: () => [0, 0] }), commit: none, rollback: none, setAside: none, views() { return [{ renderer: this.renderer }]; },
       async choose(view) { this.mode = view; }, finished: () => new Promise(done => { opened = () => { map.loading = null; done(true); }; }) };
-    const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, release: none, index: async () => ({}), placeOf: () => [37.6, 127.1], choose: async ({ cancelled }) => cancelled() ? undefined : operation };
+    const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, release: none, index: async () => ({}), placeOf: () => [37.6, 127.1], choose: async ({ cancelled }) => cancelled() || one.unsure ? undefined : operation };
     const field = battleStage({ store: storage, apart, cover: none });
     const fade = async (shot, night, mix, swap, landing, ready) => { one.calls.push(ready ? '짧은 흰 막' : '흰 막'); for (const step of swap() ?? []) void step; if (dim) await new Promise(done => { shut = done; }); };
     const modes = modeChanger({ battle: query.has('battle'), boot, map, plan, field, fade, apart, day: {}, host: { dataset: { mode: '3d' } }, button, cover: () => { one.calls.push('덮음'); return { close: none }; },
@@ -131,6 +131,33 @@ test('메인화면으로 나가면 듣던 음악을 멈추라고 바로 알리�
     assert.ok(home(one) > 0, '누른 그 순간에 알린다');
     await settle();
   }
+});
+
+test('첫 화면으로 돌아오면 로딩 막 없이 세워 둔 지도를 다시 보이고, 첫 그림이 나온 뒤에 배경 그림을 걷는다', async t => {
+  t.mock.method(console, 'error', none);
+  for (const [put, live] of [[{}, 1], [{ empty: true }, 0], [{ dark: true }, 0], [{ still: true }, 0]]) {
+    const one = Object.assign(tab(t, first), put);
+    if (put.still) one.open();
+    one.modes.accept('battle'); await settle();
+    one.calls.length = 0;
+    await one.leave('home'); await settle();
+    assert.deepEqual([one.calls, one.boot.onScreen, one.boot.loading], [['판 닫음', '멈춤', '메뉴', '전투 끔'], true, false], '로딩 막도 비행의 준비도 없다');
+    assert.deepEqual([one.soars, one.live], [put.still ? 0 : 1, live], JSON.stringify(put));
+    one.modes.accept('battle'); await settle();
+    assert.equal(one.modes.battle, true, '그림으로 남아도 투입된다');
+  }
+});
+
+test('돌아온 첫 화면에서 작전 화면을 열면 준비를 그만두고, 투입하지 않고 닫으면 이어서 보인다', async t => {
+  const one = tab(t, first);
+  one.modes.accept('battle'); await settle();
+  await one.leave('home'); await settle();
+  Object.assign(one, { soars: 0, hushes: 0, live: 0, unsure: true });
+  one.modes.accept('battle'); await settle();
+  assert.deepEqual([one.modes.battle, one.boot.onScreen, one.hushes, one.soars, one.live], [false, true, 1, 1, 1]);
+  one.unsure = false;
+  one.modes.accept('battle'); await settle();
+  assert.deepEqual([one.modes.battle, one.hushes, one.soars], [true, 2, 1], '전투로 가면 다시 보이지 않는다');
 });
 
 test('메뉴만 띄운 첫 화면에서 둘러보기를 누르면 탐색의 첫 그림을 준비한 뒤 세워 둔 지도로 바꾸고, 뒤로 가면 다시 첫 화면이다', async t => {
