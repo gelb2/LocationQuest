@@ -40,7 +40,7 @@ export function operationMap({ canvas, raster, places, presets, visited, route, 
     }
     // 이름은 길 위에 적고, 점과 출발점 표식을 피한다.
     const names = desktop.matches ? desktopLabels ??= mapDongLabels(ctx, places, presets, visited, true) : labels;
-    names.draw(x, z, scale, width, height, -1, -1, Math.max(1.2, scale / fit), size, from, covered);
+    names.draw(x, z, scale, width, height, Math.max(1.2, scale / fit), size, from, covered);
     drawn(placeElement, onMap, size);
   }
   return {

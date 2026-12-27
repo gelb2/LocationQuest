@@ -2,10 +2,10 @@
 // 갈 곳을 고르는 큰 지도의 창. 조각들을 만들어 잇는다.
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { placeName, relabel, say } from '../../shared/copy/index.js';
-import { mapDongLabels } from '../navigation-map-labels.js';
 import { mapItinerary } from '../navigation-map-places.js';
 import { routeDraft } from './draft.js';
 import { mapGestures } from './gestures.js';
+import { mapNames } from './names.js';
 import { mapPainter } from './paint.js';
 import { mapPins } from './pins.js';
 import { planChoices } from './plans.js';
@@ -22,16 +22,16 @@ function sheet() {
 
 export function largeMap(nav, button, name, contains, routes, contacts, places, presets, argos, visited) {
   const dialog = sheet(), canvas = dialog.querySelector('canvas'), ctx = canvas.getContext('2d');
-  const [clear, go] = dialog.querySelectorAll('button'), distance = dialog.querySelector('output');
+  const [clear, go] = dialog.querySelectorAll('button'), distance = dialog.querySelector('output'), footer = dialog.querySelector('footer');
   const isOpen = () => dialog.open, view = mapView(canvas, nav, tankRoot.position);
   const plans = argos && planChoices(argos.plans, distance, plan => {
     draft.pick(plan);
     if (view.ready) centre();
     draft.refresh();
   });
-  const dongs = mapDongLabels(ctx, places, presets, visited), pins = mapPins({ ctx, view, dongs, name, visited, numbered: Boolean(argos) });
+  const names = mapNames(ctx, places, presets, visited), { words } = names, pins = mapPins({ ctx, view, words, name, visited, numbered: Boolean(argos) });
   const draft = routeDraft({ nav, argos, routes, isOpen, changed, answered() { showRoute(); paint(); } });
-  const picture = mapPainter({ ctx, view, dongs, contacts, draft, pins, name });
+  const picture = mapPainter({ ctx, view, names, contacts, draft, pins, name });
   let here, drawn = -Infinity;
   function paint(now = performance.now()) { drawn = now; picture(now, hand); }
   function centre() {
@@ -44,15 +44,15 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   }
   function changed() {
     const { stops } = draft;
-    if (argos) { dongs.selected(stops); plans.press(draft.chosen); }
+    if (argos) { names.selected(stops); plans.press(draft.chosen); }
     go.disabled = !stops.length;
     clear.disabled = stops.length <= (argos ? 1 : 0);
     showRoute(); paint();
   }
-  /** 찍은 곳에서 13px 안에 있는 추천 장소, 없으면 그 자리. */
+  /** 찍은 곳에서 13px, 손가락으로 누르는 낮은 화면에서는 22px 안에 있는 추천 장소, 없으면 그 자리. */
   function tap(a, b) {
     const { x, z, scale } = view, at = [x + a / scale, z + b / scale];
-    let preset, radius = 13;
+    let preset, radius = view.compact ? 22 : 13;
     for (const stop of presets) {
       const reach = Math.hypot(at[0] - stop.at[0], at[1] - stop.at[1]) * scale;
       if (reach < radius) { radius = reach; preset = stop; }
@@ -64,17 +64,18 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   /** 다른 핀 위에 놓으면 차례를 바꾸고, 직접 찍은 핀은 빈 땅으로 옮긴다. */
   function carry(from, a, b) {
     const { x, z, scale } = view, at = [x + a / scale, z + b / scale], { stops } = draft;
-    const target = pins.at(stops, a, b, from), move = !stops[from].id && contains(...at) ? at : undefined;
+    const target = pins.at(a, b, from), move = !stops[from].id && contains(...at) ? at : undefined;
     if (target >= 0 || move) draft.move(from, target, move);
     draft.refresh();
   }
   const hand = mapGestures(canvas, view, {
-    pinned: Boolean(argos), grab: (a, b) => pins.at(draft.stops, a, b), fixed: i => draft.stops[i].final,
+    pinned: Boolean(argos), grab: (a, b) => pins.at(a, b), fixed: i => draft.stops[i].final,
     held(i) { draft.drop(i); draft.refresh(); }, carry, tap, paint: () => paint(),
   });
   const measure = new ResizeObserver(() => {
     if (!dialog.open) return;
-    view.resize();
+    // 낮은 가로 화면에서는 단추 칸이 지도 옆에 선다(battle.css).
+    view.resize(footer.offsetTop < canvas.clientHeight / 2);
     if (view.ready) centre(); else paint();
   });
   measure.observe(canvas);
@@ -88,9 +89,9 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   clear.addEventListener('click', () => { draft.clear(); draft.refresh(); });
   go.addEventListener('click', () => { draft.send(); dialog.close(); });
   return {
-    dongs(value) { dongs.dongs(value); if (dialog.open) showRoute(); },
-    current(id, label) { here = label; dongs.current(id, label); if (dialog.open) showRoute(); },
-    roads(data) { view.roads(data.paths); dongs.bridges(data.bridges); },
+    dongs(value) { words.setDongs(value); if (dialog.open) showRoute(); },
+    current(id, label) { here = label; words.setCurrent(id, label); if (dialog.open) showRoute(); },
+    roads(data) { view.roads(data.paths); words.setBridges(data.bridges); },
     draw(now) {
       if (!dialog.open) return;
       if (draft.follow()) draft.refresh();
