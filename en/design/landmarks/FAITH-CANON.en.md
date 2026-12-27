@@ -438,3 +438,22 @@ The [memorial church of the Saenamteo Martyrs’ Shrine](../../../game-map/src/w
 Faces without a photo: The southwest rear side has only the continued bays and brick panels. The southwest and northwest gables have plain white walls with no emblem, and the southwest railing band has no crosses. Pictures and banners hung on the brick panels, the stone basin and planting in the yard, and the patterns on the ground floor glass doors were left out
 
 Photos and reading: [Encyclopedia of Korean Culture (east corner photo)](https://encykorea.aks.ac.kr/Article/E0027439), [Seoul city news (north corner photo)](https://mediahub.seoul.go.kr/archives/1504534), [From the southeast](https://commons.wikimedia.org/wiki/File:Korea_Saenamteo_20140422_23_(13985727523).jpg), [From the northeast forecourt](https://commons.wikimedia.org/wiki/File:Saenamteo_shrine_Seoul.jpeg), [English Wikipedia](https://en.wikipedia.org/wiki/Saenamteo)
+
+## Jeoldusan Martyrs’ Shrine, church and Korean Catholic Martyrs’ Museum
+
+[Jeoldusan Martyrs’ Shrine](../../../game-map/src/world-real/factory/models/sights/jeoldusan.js) was completed in 1967 for the centenary of the 1866 persecution, after a competition won by the architect Lee Hee-tae. A round brick church stands at the end of a rock above the Han River, and past a stone tower the museum continues one level lower, wrapped in colonnades. The places and heights of the three parts were fitted with cameras solved together from three photos of the east lawn, one from below the rock on the south and one from the river.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Museum columns | Five sets of slender square columns in pairs, 5m apart, running from the ground to the underside of the roof with a block under each deck | Light grey concrete | East photos |
+| Museum decks | Two levels. Two thin steel lines run between the wide parapet band and the floor slab, and slanted beams carry the corners | Concrete, dark steel | East photos |
+| Museum walls | Concrete bands cross the brick walls, with white framed windows in six places on the lower floor | Red brick, white frames | East lawn photo |
+| Deck around the church | A ring reaching 3.1m out from the church wall, with paired fins every 36 degrees | Concrete, dark steel lines | Photo from below the rock, river photo |
+| Low roof | A flat roof from the church toward the forecourt. A long window high on the west wall and white framed windows low on the east wall | Grey roof, brick | Aerial photo, west photo, east lawn photo |
+| Stone facing of the tower | Tall courses of 1.86m and low courses of .92m in turn | Grey stone, light joints | Photo from below the rock |
+| Cross | It stands in front of a groove in the narrow river side of the tower, 7.8m high with a 2.3m crossbar | Pale blue green | Photo from below the rock, river photo |
+| Rooftop | A low platform with skylights in the middle of the museum roof | Concrete, dark glass | Aerial photo, east photos |
+
+Faces without a photo: The church door and forecourt on the north-northeast, and the back of the museum. The church wall toward the forecourt is plain brick, with no door, relief or letters. The forecourt is a flat floor of the size seen in the aerial photo. Trees on the hill, the east approach, stone walls, statues and the memorial in the grounds were left out. One published photo from across the river does not show the tower, so it was not used for the tower
+
+Photos and reading: [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0035881), [Paper on the chapel and exhibition hall, Journal of Architectural History](https://koreascience.kr/article/JAKO200029734169413.do), [From below the rock on the south, The Korea Herald](https://www.koreaherald.com/article/3246631), [The museum from the east, The Seoul Guide](https://www.theseoulguide.com/jeoldusan-martyrs-shrine/), [From the east lawn](https://commons.wikimedia.org/wiki/File:Jeoldusan.jpg), [From the Han River side](https://commons.wikimedia.org/wiki/File:Jeoldusan_Martyrs'_Shrine_(절두산_순교성지)_-_panoramio.jpg), [From the west, Time Out Seoul](https://www.timeout.com/seoul/things-to-do/jeoldusan-martyrs-shrine)
