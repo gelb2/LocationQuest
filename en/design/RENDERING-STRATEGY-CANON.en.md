@@ -168,6 +168,32 @@ Reading fewer textures on walls does not help. Skipping the finish hidden behind
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
 
+**A smoke puff paints only the octagon its picture reaches.** 61% of each cloud picture's cell is empty. During loading, the reach of the picture is measured in eight directions for every cell and every mip level, and puffs that have fully faded are not drawn. The painted area is 40–49% of the cell with a near camera and 41–76% with the camera at its highest (185 m). [Code](../../game-map/src/battle/puff-rim.js) · [Test](../../game-map/src/battle-puff-rim.test.js)
+
+On an M4 Pro the smaller area did not shorten the frame. Measured on 2026-12-27 in windowless Chrome at phone size (912×420, scale 3) in the Euljiro battle, ten times each.
+
+| GPU time per frame (ms) | Before firing | 0–0.5 s after | 0.5–1 s | 1–2 s | Longest 0.1 s |
+| --- | --- | --- | --- | --- | --- |
+| Near camera, main guns, quads | 3.13 | 3.41 | 3.36 | 3.30 | 3.84 |
+| Near camera, main guns, octagons | 3.19 | 3.31 | 3.30 | 3.29 | 3.89 |
+| Near camera, Rods from God, quads | 3.42 | 3.52 | 3.18 | 3.44 | 4.19 |
+| Near camera, Rods from God, octagons | 3.46 | 3.61 | 3.27 | 3.63 | 4.51 |
+| 185 m, main guns, quads | 4.54 | 4.73 | 4.78 | 4.82 | 5.33 |
+| 185 m, main guns, octagons | 4.55 | 4.69 | 4.90 | 4.83 | 5.55 |
+| 185 m, Rods from God, quads | 4.80 | 5.07 | 4.91 | 5.37 | 6.48 |
+| 185 m, Rods from God, octagons | 4.85 | 5.35 | 5.23 | 5.43 | 6.48 |
+
+On the same screen, the average over the first 0.5 s after firing the main guns was 4.28 ms as is, 4.22 ms with all smoke and flames removed, and 4.08 ms with the muzzle lights off (near camera, five times each). The values before firing also ranged from 4.07 to 4.22 ms. To measure the cost of smoke on an iPhone or a Galaxy, add `nosmoke=1` to the battle address and compare with the battle drawn without smoke and flames.
+
+**Smoke is not drawn into a separate picture at half width and height.** On 2026-12-27 the two were alternated twice each on an M4 Pro in windowless Chrome at phone size (912×420, scale 3) in the Euljiro battle. The pictures matched, but GPU time per frame was longer for the whole two seconds after the main guns fired. The longest 0.1 s got shorter for a helicopter crash and a tank explosion, and longer for the main guns and the Rods from God that the user had reported.
+
+| GPU time per frame (ms) | Before firing | 0–0.5 s after | 0.5–1 s | 1–2 s | Longest 0.1 s |
+| --- | --- | --- | --- | --- | --- |
+| Main guns, straight into the main picture | 3.97 | 4.30 | 4.05 | 3.99 | 4.67 |
+| Main guns, half size | 4.00 | 4.66 | 4.40 | 4.27 | 4.90 |
+| Rods from God, straight into the main picture | 4.40 | 4.71 | 3.70 | 3.66 | 5.13 |
+| Rods from God, half size | 4.37 | 4.70 | 3.54 | 4.03 | 5.66 |
+
 ## Hidden pool
 
 The battle scene holds about 11,500 objects, and more than 10,000 of them are units, wreckage and rounds hidden in pools. World matrices are updated without descending into hidden objects. If a parent moved while an object was hidden, everything below it is updated when it appears again. [Code](../../game-map/src/battle/shown.js) · [Test](../../game-map/src/battle-shown.test.js)
@@ -222,6 +248,29 @@ On 2026-12-24, from 23:46 to 23:50, each element was hidden on its own on the Ga
 | Mode buttons | +3.6±1.0 | +2.1±3.0 |
 
 The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
+
+#### Savings per kind at the highest camera
+
+On 2026-12-27, a battle at the Yongsan start point was measured in Chrome on a Galaxy S25 FE with the v1.0.72 candidate and the camera at its highest, 185 m. Each round shuffled the order and stopped drawing one kind at a time for 1.7 seconds. Two sets of kinds ran six rounds each. The unchanged frame took 28.6 ms in the first set and 30.8 ms in the second. Values are the difference from the unchanged frame of the same round, with its standard error.
+
+| Removed | Frame time saved (ms) | CPU time saved (ms) |
+| --- | --- | --- |
+| All battle objects except smoke | 10.6±1.2 | 10.2±1.0 |
+| All street objects | 5.2±1.1 | 5.3±0.7 |
+| On-screen text and buttons | 2.7±1.0 | 1.7±0.7 |
+| All smoke, flames, and mushroom clouds | 1.5±1.0 | 1.1±0.7 |
+| Building walls | 1.4±1.0 | 1.3±0.7 |
+| Shadows | -0.7±0.9 | 0.0±0.6 |
+| Enemies and escort tanks | 5.8±1.5 | 3.5±0.7 |
+| Batch of rounds, fragments, and sparks | 5.0±1.9 | 3.6±0.5 |
+| Other battle objects | 4.1±0.3 | 4.3±0.1 |
+| Street lights, traffic signals, and bus stops | 3.0±1.6 | 2.6±0.8 |
+| Player tank | 2.3±1.9 | 0.8±0.8 |
+| Cars and roads | 1.7±1.1 | 1.8±0.6 |
+| Signs and shops | 1.1±0.6 | 2.0±0.3 |
+
+- **Draw calls are the limit.** Production v1.0.71 makes 442 draw calls per frame in 12.7 ms at a camera distance of 34 m, and 747 in 20.7 ms at 185 m. Raising the camera brings more objects into view, and draw calls rise with them.
+- **Smoke costs 1.5 ms.** On the Galaxy, reduce the draw calls of units and street objects before touching smoke. The iPhone is also limited by pixels, so its smoke cost is measured separately.
 
 ### GPU time with one kind removed, on a Mac
 

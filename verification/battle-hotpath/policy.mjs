@@ -14,6 +14,7 @@ const assembly = {
   'battle/field': 'wireField',
   'battle/flak': 'makeFlak',
   'battle/flames': 'makeFlames noiseMap',
+  'battle/puff-rim': 'halved rims rimShape rimValues',
   'battle/flat-car': 'crumple',
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
   'battle/ford-traces': 'traces',

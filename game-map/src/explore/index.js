@@ -114,7 +114,8 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   } }) : undefined;
   /** 서울 행사가 지도에 시키는 일. */
   const events = chrome && city.id === 'seoul' ? mountEvents({ after: box, host, map: {
-    ready: () => !map.busy() && Boolean(map.view().renderer?.tiled),
+    // 고른 자리의 조각을 기다리는 동안에도 목록을 둔다. 숨기면 목록이 짧아져 고른 줄에서 밀려난다.
+    ready: () => (!map.busy() || map.moving()) && Boolean(map.view().renderer?.tiled),
     point: (latitude, longitude) => map.frame().point(longitude, latitude),
     looking: () => map.view().renderer.looking(),
     /** 고른 행사나 가 볼 곳으로 간다. 구역의 장소는 그대로 둔다. */

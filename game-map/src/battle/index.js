@@ -118,7 +118,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stockPieces();
   const prepared = await assets;
   signal?.throwIfAborted();
-  const smoke = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position }), { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike } = smoke;
+  const smoke = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position, smokeless: query.get('nosmoke') === '1' }), { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike } = smoke;
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;

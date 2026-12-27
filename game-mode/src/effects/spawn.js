@@ -103,7 +103,7 @@ function prepareCasings(run, mat, isHeavy) {
     const mesh = new THREE.Mesh(casingGeo, mat);
     mesh.castShadow = isHeavy;
     register(run, mesh);
-    return { [owner]: run, mesh, isHeavy, vel: new THREE.Vector3(), angVel: new THREE.Vector3(), radius: 0, age: 0, life: 0, bounced: false };
+    return { [owner]: run, mesh, isHeavy, vel: new THREE.Vector3(), angVel: new THREE.Vector3(), radius: 0, age: 0, life: 0, bounced: false, rest: 0 };
   }, oldest => releaseCasingAt(shellCasings.indexOf(oldest)));
 }
 
@@ -216,6 +216,7 @@ export function releaseFireAt(index) {
 }
 
 export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null }) {
+  if (field.smokeless) return;
   const map = useCloud ? cloudTex : softTex, alpha = delay > 0 ? 0 : opacity;
   const p = session.particles.dequeue(), sp = p.sp;
   if (session.layer) {
@@ -257,7 +258,7 @@ export function spawnShellCasing({ pos, vel, radius, length, mat = brassCasingMa
   m.visible = true;
   c.vel.copy(vel);
   c.angVel.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 18);
-  c.radius = radius; c.age = 0; c.life = isHeavy ? 6.0 : 4.2; c.bounced = false;
+  c.radius = radius; c.age = 0; c.life = isHeavy ? 6.0 : 4.2; c.bounced = false; c.rest = 0;
   shellCasings.push(c);
 }
 

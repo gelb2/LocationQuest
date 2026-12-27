@@ -79,12 +79,12 @@ export function mountEvents({ after, host, map }) {
       wanted: () => clearSpot(boxOf(host), body.hasAttribute('data-places-open') && panel ? boxOf(panel) : undefined) });
   }
   function look() {
-    const on = allowed();
+    const on = allowed(), back = box.hidden;
     box.hidden = !on;
     if (!on) return;
     const event = asked && found.events.find(({ id }) => id === asked);
     asked = undefined;
-    if (event) open(event); else if (body.hasAttribute('data-places-open')) draw();
+    if (event) open(event); else if (body.hasAttribute('data-places-open')) { draw(); if (back) shown(); }
     stand();
   }
   /** 지도에 손대지 않고 고른 것을 잊는다. */
