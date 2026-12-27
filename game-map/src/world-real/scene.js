@@ -166,7 +166,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       water.tick(reduced ? 0 : seconds, camera.zoom);
       around.update(seconds, camera, reduced);
       if (!reduced) shore.tick(seconds);
-      life.update(reduced ? 0 : seconds, camera);
+      life.update(reduced ? 0 : seconds);
       shines.tick(reduced ? 0 : seconds, camera);
       planting.update(camera, reduced ? 0 : seconds);
       life.grass(camera);

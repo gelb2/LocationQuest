@@ -1,4 +1,6 @@
 import { cameraOcclusion } from './occlusion.js';
+import { coverChooser, coverHouseSteps } from './occlusion-houses.js';
+import { drawBuildingCover } from '../shared/building-cover.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
@@ -19,8 +21,8 @@ import { bridgeSteps } from './bridges.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { viaductSteps } from './viaducts.js';
 import { undersides } from '../mapped/viaducts.js';
-import { gwangjuRoofCapacity, makeRoofProps } from './roof-props.js';
-import { roofSkylineSteps, skylineNear } from './building-details.js';
+import { gwangjuRoofCapacity, makeRoofProps, skylineClear } from './roof-props.js';
+import { roofSkylineSteps, skylineEye, skylineFrom } from './building-details.js';
 import { letterShaders, roadWordSheet, signPool } from './letters.js';
 import { facadeCapacity, gwangjuFacadeCapacity, makeFacadeProps } from './facade-props.js';
 import { groundIn } from './shell-geometry.js';
@@ -117,12 +119,12 @@ const needed = tileReach(touch, { battle: true }).open, heading = 1.6, fetching 
 const maskTexels = 512, planTexels = 1024;
 const longest = 1600, shortest = 800;
 
-/** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own. */
+/** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own; `view` is that camera itself. */
 function localCameras([x, z]) {
   const made = new Map();
   return camera => {
     let local = made.get(camera);
-    if (!local) made.set(camera, local = Object.create(camera, { position: { value: new THREE.Vector3() } }));
+    if (!local) made.set(camera, local = Object.create(camera, { position: { value: new THREE.Vector3() }, view: { value: camera } }));
     local.position.set(camera.position.x - x, camera.position.y, camera.position.z - z);
     return local;
   };
@@ -134,6 +136,9 @@ function readSteps(timings, again) {
   if (again) for (const key of Object.keys(timings)) delete timings[key];
   return seen;
 }
+
+/** 가리개로 쓸 건물을 고른다. 깊이 그림이 하나뿐이므로 이것도 하나다. */
+const hiders = coverChooser();
 
 /** How long each kind of step takes, for measuring: all of it, the longest single step, which turn that was and in which tile. */
 function clockStep(timings, step, spent) {
@@ -697,7 +702,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       },
       function* (group) {
         yield* planDrawn();
-        yield* tileBuildingSteps(group, tile, { shapes, mats, replaced, modelled: partIds, civic: civicLandmarks, seoul, profile: () => profile, landmark, stands: () => [...seoul?.standsIn(landmarksHere, data.structures.covers) ?? [], ...battle?.fallen.get(tile.id) ?? []] });
+        yield* tileBuildingSteps(tile.housesGroup = group, tile, { shapes, mats, replaced, modelled: partIds, civic: civicLandmarks, seoul, profile: () => profile, landmark, stands: () => [...seoul?.standsIn(landmarksHere, data.structures.covers) ?? [], ...battle?.fallen.get(tile.id) ?? []] });
       },
       // These wait for nothing, so the near parts that read `tile.rails` always come after them.
       function* (group) { tile.rails = yield* railBedSteps(group, data, { ground: terrainAt, detail: mats.detail, half, plan: tile.railPlan }); },
@@ -741,7 +746,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           away: () => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
-      group => tileCrowdSteps(group, tile, { battle, profile: () => profile, pixelRatio: () => renderer.getPixelRatio(), replaced, pavilion, half,
+      group => tileCrowdSteps(group, tile, { battle, profile: () => profile, pixelRatio: () => renderer.getPixelRatio(), replaced, half,
         lawns: () => [...fields, ...(village ? [village.yard] : []), ...pocketFloors(pockets), ...(seoul?.pavedFloors?.(landmarksHere) ?? [])] }),
     ];
     if (seoulCity) far.push(function* (group) {
@@ -770,7 +775,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     yield;
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
-    tile.replaced = replaced;
+    tile.coverHouses = yield* coverHouseSteps(data.structures.buildings, tile.replaced = replaced, tile.offset);
     if (battle) { yield* battle.readySteps(tile); onStage(tile, () => battle.opened(tile)); }
     tile.state = 'building';
     world.add(tile.group);
@@ -787,7 +792,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     slot.groundMesh = undefined;
     releasePlanBuffers(slot.textures);
   }
-
   let lastStep = 0;
   const makingNear = () => [...everyTile()].some(tile => tile.state !== 'failed' && (tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile)));
   const prepareBattlePlans = (camera, target, schedule, progress, from) => fines.prepare(camera, target, schedule, arrive, progress, from);
@@ -1070,6 +1074,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 땅에서 본 모습이 위에서 본 모습으로 바뀌는 동안(mapShare)에는 먼 산줄기도 함께 그린다.
     const onGround = !above || camera.userData.mapShare !== undefined;
     reach.aim(target, drawn);
+    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), reach.holds, cover?.region));
     film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
     far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, battle: fighting });
     han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
@@ -1085,11 +1090,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const tick of tile.tick) tick(reduced ? 0 : seconds, local, tank, seconds);
       tile.details?.update(local, localTarget, tank, seconds, battleView?.steady);
     });
-    if (battleView) props.update(battleView.steady, battleView.tank, true);
+    if (battleView) props.update(battleView.steady, battleView.tank, true, camera);
     else props.update(camera);
-    roofs.update(camera, eye);
-    const rooftops = camera.isPerspectiveCamera && roofs.centre?.x !== Infinity && roofs.centre;
-    skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
+    roofs.update(battleView?.steady ?? camera, eye, Boolean(battleView), camera);
+    const rooftops = camera.isPerspectiveCamera && roofs.eye?.x !== Infinity && roofs.eye;
+    skylineFrom.value.fromArray(rooftops ? skylineClear(Boolean(battleView)) : [0, 0]).x && skylineEye.value.copy(rooftops);
   }
 
   /** 높은 데서 내려다본 한 장. 비행(`flying`)과 메뉴 뒤에 세워 둔 지도가 함께 쓴다. */

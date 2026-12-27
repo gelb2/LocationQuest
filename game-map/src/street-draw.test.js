@@ -80,9 +80,9 @@ test('walls keep their place in the parts that show only around a close camera',
   assembleWalls(group, [{ id: 'a', role: 'garden_wall', path: [[0, 0], [800, 0]] }], () => 0, [], mats, none);
   assert.ok(detailNames.has(group.children[0].name));
   const range = makeDetailRange(group), camera = new THREE.PerspectiveCamera(), [mesh] = group.children, all = mesh.count;
-  camera.position.set(0, 2, 0);
+  camera.position.set(0, 2, 0); camera.lookAt(10, 2, 0); camera.updateMatrixWorld();
   range.update(camera, new THREE.Vector3(10, 0, 0));
-  assert.ok(mesh.count > 60 && mesh.count <= 81 && mesh.count < all, String(mesh.count));
+  assert.ok(mesh.count > 40 && mesh.count <= 57 && mesh.count < all, String(mesh.count));
 });
 
 test('Gwangju: a tile of walls is one draw call under 0.5 MB', () => {

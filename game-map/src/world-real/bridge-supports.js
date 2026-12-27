@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bigDeck, bridgeRails, deckSides, deckThickness } from '../mapped/bridge-details.js';
 import { along, measure } from '../mapped/bridge-axis.js';
 import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
-import { edgeDistance } from '../mapped/bridge-grade.js';
+import { bakedArms, edgeDistance } from '../mapped/bridge-grade.js';
 import { bridgeSites } from '../mapped/bridge-sites.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
@@ -43,6 +43,31 @@ function* appendAbutments(batch, deck, ground, street, open, meets) {
       if (holds) panel(move(p, depth), move(q, depth));
       if (holds !== standing) panel(p, move(p, depth));
       standing = holds;
+    }
+  }
+}
+
+/** 외곽이 기록된 접속교(mapped/bridge-grade.js의 arms)의 옆과 끝을 막는 옹벽. 외곽의 선에 서서 길바닥 높이에서 땅속까지 내려간다. 바닥이 땅에 닿은 곳에는 없다. */
+export function appendArms(batch, arms, ground) {
+  for (const { ring, holds } of arms) for (let index = 1; index < ring.length; index++) {
+    const [ax, az] = ring[index - 1], [bx, bz] = ring[index], length = Math.hypot(bx - ax, bz - az);
+    if (length < .01) continue;
+    const nx = (bz - az) / length * .01, nz = (ax - bx) / length * .01, count = Math.ceil(length / wallStep), inward = holds((ax + bx) / 2 + nx, (az + bz) / 2 + nz) ? 1 : -1;
+    // 두 끝의 높이는 변을 따라 3cm 들어간 자리에서 읽는다. 뾰족한 모서리의 바로 안쪽은 이웃 변의 바깥이다.
+    const at = step => {
+      const t = step / count, own = Math.max(Math.min(.5, .03 / length), Math.min(1 - Math.min(.5, .03 / length), t)), x = ax + (bx - ax) * own, z = az + (bz - az) * own;
+      return [ax + (bx - ax) * t, az + (bz - az) * t, ground(x + nx * inward, z + nz * inward), ground(x - nx * inward, z - nz * inward), length * t];
+    };
+    let from = at(0);
+    for (let step = 1; step <= count; step++) {
+      const to = at(step), [p, q] = inward > 0 ? [from, to] : [to, from];
+      if (Math.max(from[2] - from[3], to[2] - to[3]) > .03) {
+        // 땅 메시가 꺾은 자리와 몇 mm 어긋나도 틈이 보이지 않게 위로 2cm, 땅속으로 60cm 더 간다.
+        const [a, b, c, d] = [[p[0], p[2] + .02, p[1]], [q[0], q[2] + .02, q[1]], [p[0], p[3] - .6, p[1]], [q[0], q[3] - .6, q[1]]], uv = [[p[4] / 5, a[1] / 5], [q[4] / 5, b[1] / 5], [p[4] / 5, c[1] / 5], [q[4] / 5, d[1] / 5]];
+        batch.triangle(a, c, b, [uv[0], uv[2], uv[1]]);
+        batch.triangle(b, c, d, [uv[1], uv[2], uv[3]]);
+      }
+      from = to;
     }
   }
 }
@@ -256,6 +281,7 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
     yield;
     stand(deck, yield* plainPierSteps(deck, airUnder(deck), blocked));
   }
+  if (data.arms?.length) appendArms(walls, bakedArms(data.arms), ground);
   yield;
   const mesh = addBatch(group, walls, material, { cast: true });
   if (mesh) mesh.name = 'Bridge abutments';
