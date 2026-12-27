@@ -89,7 +89,11 @@ for (const name of wanted) {
 if (value('out')) writeFileSync(value('out'), JSON.stringify(out));
 if (process.argv.includes('--save')) {
   const file = new URL('busiest.json', import.meta.url), known = existsSync(file) ? JSON.parse(readFileSync(file)) : {};
-  for (const [name, { boxes, moving, grown }] of Object.entries(out.places)) known[name] = { boxes: boxes.most, boxesKB: boxes.kb, moving: moving.most, movingKB: moving.kb, missed: (boxes.missed ?? 0) + (moving.missed ?? 0), remade: Boolean(boxes.remade || moving.remade), grown: (grown.roofs ?? 0) + (grown.props ?? 0) };
+  const rows = known[desktop ? 'desktop' : 'phone'] ??= {}, tenth = value => Math.round(value * 10) / 10;
+  for (const [name, { boxes, moving, grown, phases }] of Object.entries(out.places)) {
+    const top = key => Math.max(...Object.values(phases).map(phase => phase[key]));
+    rows[name] = { boxes: boxes.most, boxesKB: tenth(boxes.kb), moving: moving.most, movingKB: tenth(moving.kb), missed: (boxes.missed ?? 0) + (moving.missed ?? 0), remade: Boolean(boxes.remade || moving.remade), grown: (grown.roofs ?? 0) + (grown.props ?? 0), calls: top('mostCalls'), triangles: top('mostTriangles') };
+  }
   writeFileSync(file, JSON.stringify(known, null, 2) + '\n');
 }
 process.exit(0);

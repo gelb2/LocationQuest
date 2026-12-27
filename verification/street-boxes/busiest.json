@@ -1,0 +1,138 @@
+{
+  "phone": {
+    "을지로": {
+      "boxes": 811,
+      "boxesKB": 69.7,
+      "moving": 27,
+      "movingKB": 2.3,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 32,
+      "triangles": 39822
+    },
+    "강남": {
+      "boxes": 713,
+      "boxesKB": 61.3,
+      "moving": 0,
+      "movingKB": 0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 29,
+      "triangles": 25600
+    },
+    "한강변": {
+      "boxes": 189,
+      "boxesKB": 16.2,
+      "moving": 23,
+      "movingKB": 2.0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 14,
+      "triangles": 5931
+    },
+    "한강대교": {
+      "boxes": 922,
+      "boxesKB": 79.2,
+      "moving": 0,
+      "movingKB": 0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 18,
+      "triangles": 14098
+    },
+    "봉천": {
+      "boxes": 1392,
+      "boxesKB": 119.6,
+      "moving": 0,
+      "movingKB": 0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 30,
+      "triangles": 46271
+    },
+    "신림동": {
+      "boxes": 1545,
+      "boxesKB": 132.8,
+      "moving": 6,
+      "movingKB": 0.5,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 29,
+      "triangles": 28984
+    }
+  },
+  "desktop": {
+    "을지로": {
+      "boxes": 423,
+      "boxesKB": 36.4,
+      "moving": 38,
+      "movingKB": 3.3,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 30,
+      "triangles": 66888
+    },
+    "강남": {
+      "boxes": 516,
+      "boxesKB": 44.3,
+      "moving": 0,
+      "movingKB": 0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 29,
+      "triangles": 58198
+    },
+    "한강변": {
+      "boxes": 175,
+      "boxesKB": 15.0,
+      "moving": 19,
+      "movingKB": 1.6,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 11,
+      "triangles": 6168
+    },
+    "한강대교": {
+      "boxes": 853,
+      "boxesKB": 73.3,
+      "moving": 0,
+      "movingKB": 0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 18,
+      "triangles": 28050
+    },
+    "봉천": {
+      "boxes": 1301,
+      "boxesKB": 111.8,
+      "moving": 0,
+      "movingKB": 0,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 29,
+      "triangles": 121600
+    },
+    "신림동": {
+      "boxes": 1127,
+      "boxesKB": 96.9,
+      "moving": 9,
+      "movingKB": 0.8,
+      "missed": 0,
+      "remade": false,
+      "grown": 0,
+      "calls": 29,
+      "triangles": 47514
+    }
+  }
+}
