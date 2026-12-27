@@ -18,6 +18,19 @@ import { seodaemunCellBlocks } from './seodaemun-cell-blocks.js';
 import { seodaemunCellBlockNine } from './seodaemun-cell-block-nine.js';
 import { seodaemunWorkshop } from './seodaemun-workshop.js';
 import { seodaemunRearTower } from './seodaemun-rear-tower.js';
+import { seodaemunMainGate } from './seodaemun-main-gate.js';
+import { daehanHospitalAnnex } from './daehan-hospital-annex.js';
+import { industrialInstitute } from './industrial-institute.js';
+import { ihwajangLivingHall } from './ihwajang-living-hall.js';
+import { sewoonElectronicsMarket } from './sewoon-electronics-market.js';
+import { kepcoMyeongdong } from './kepco-myeongdong.js';
+import { wongaksaPagoda } from './wongaksa-pagoda.js';
+import { nakwonArcade } from './nakwon-arcade.js';
+import { seoulHistoryMuseum } from './seoul-history-museum.js';
+import { koreanHistoryMuseum } from './korean-history-museum.js';
+import { yoonDongJuLiteratureMuseum } from './yoon-dong-ju-literature-museum.js';
+import { whankiMuseumMain } from './whanki-museum-main.js';
+import { whankiAnnex } from './whanki-annex.js';
 
 export const modernSights = {
   'bank-of-korea-money-museum': bankOfKoreaMuseum,
@@ -38,4 +51,17 @@ export const modernSights = {
   'seodaemun-cell-block-nine': seodaemunCellBlockNine,
   'seodaemun-workshop': seodaemunWorkshop,
   'seodaemun-rear-tower': seodaemunRearTower,
+  'seodaemun-main-gate': seodaemunMainGate,
+  'daehan-hospital-annex': daehanHospitalAnnex,
+  'industrial-institute': industrialInstitute,
+  'ihwajang-living-hall': ihwajangLivingHall,
+  'sewoon-electronics-market': sewoonElectronicsMarket,
+  'kepco-myeongdong': kepcoMyeongdong,
+  'wongaksa-pagoda': wongaksaPagoda,
+  'nakwon-arcade': nakwonArcade,
+  'seoul-history-museum': seoulHistoryMuseum,
+  'korean-history-museum': koreanHistoryMuseum,
+  'yoon-dong-ju-literature-museum': yoonDongJuLiteratureMuseum,
+  'whanki-museum-main': whankiMuseumMain,
+  'whanki-annex': whankiAnnex,
 };

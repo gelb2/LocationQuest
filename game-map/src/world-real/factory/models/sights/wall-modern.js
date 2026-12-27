@@ -16,10 +16,13 @@ export function plinth(m, x, z, radius, s) {
 export function tower(m, x, z, radius, height, s, gate = false) {
   const ring = octagon(x, z, radius), inner = octagon(x, z, radius - (m.fine ? .16 : .042));
   const base = gate ? height - 2.35 : 6.08, top = gate ? height - 1.03 : 7.34;
-  const worn = m.finish('brick', gate ? '#a58a79' : '#a57761', .87, .61);
-  const pale = m.finish('brick', gate ? '#bead98' : '#c7a993', .83, .62);
+  const outside = m.finish('brick', gate ? '#d1dcd9' : '#a57761', .87, .61);
+  const inside = gate ? m.finish('brick', '#c48c75', .87, .61) : outside;
+  const pale = m.finish('brick', gate ? '#e4d2b9' : '#c7a993', .83, .62);
   const white = '#dfdbcd', iron = { rough: .55, metal: .17 };
   for (const { f, length, i, nx, nz } of edges(ring)) {
+    // 길 쪽에는 회백색 줄눈과 벽돌이 많고 마당 쪽에는 적갈색이 더 남아 있다.
+    const worn = nz < -.1 ? inside : outside;
     // 뒤쪽 망루에는 안마당을 바라보는 세 면에만 긴 창을 연다.
     const wide = !gate && (i === 0 || i === 6 || i === 7);
     const c = length / 2, half = wide ? c - .029 : gate ? .395 : .26;
@@ -30,7 +33,7 @@ export function tower(m, x, z, radius, height, s, gate = false) {
     // 8장을 모서리에서 이어 터치 기기에서도 흰 창틀 안이 뚫리지 않게 한다.
     const pane = j => [inner[i][0], j, inner[i][1]];
     const k = (i + 1) % 8, next = j => [inner[k][0], j, inner[k][1]];
-    sheet(m, [pane(base - .5), next(base - .5), next(top + .58), pane(top + .58)], '#46545a', { rough: .14, metal: .3, glow: -.05 }, [nx, 0, nz]);
+    sheet(m, [pane(base - .5), next(base - .5), next(top + .58), pane(top + .58)], gate ? '#8ca3af' : '#46545a', { rough: .14, metal: .3, glow: -.05 }, [nx, 0, nz]);
     if (!m.fine) continue;
     // 벽돌 몇 장씩 밝게 바랜 자리는 창 아래에만 둔다.
     for (let k = 0; k < (gate ? 41 : 33); k++) {
@@ -57,9 +60,9 @@ export function tower(m, x, z, radius, height, s, gate = false) {
     return;
   }
   m.floor(ring, height, s.cap);
-  belt(m, ring, height - .134, height + .01, .105, worn, undefined, height);
+  belt(m, ring, height - .134, height + .01, .105, outside, undefined, height);
   if (!m.fine) return;
-  belt(m, ring, height - .326, height - .198, .067, worn);
+  belt(m, ring, height - .326, height - .198, .067, inside);
   belt(m, ring, height - .196, height - .14, .05, s.dark);
 }
 
