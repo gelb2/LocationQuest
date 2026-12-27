@@ -342,7 +342,7 @@ export function* cellSpanSteps({ index, attributes: { position: { array: at } } 
     for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = (axis === 2 ? south : 1) * at[array[i + k] * 3 + axes[axis]]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
   } };
   for (let i = 0; i < count; i += mergeStep * 3) { sortOut(i, Math.min(count, i + mergeStep * 3)); yield; }
-  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true, ...laid && { laid } }, sorted = new array.constructor(count);
+  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true, ...laid && { laid, kind: 'water' } }, sorted = new array.constructor(count);
   let from = 0, n = 0;
   const order = [...lots].sort(([a], [b]) => a - b);
   if (heights) for (const { box } of lots.values()) [box[1], box[4]] = heights;
@@ -519,7 +519,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 const own = { from: undefined, lines: undefined };
 function ruleOf(kind) {
   const { rules } = stageEye();
-  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ground: rules.ground, ridge: rules.ridge }; }
+  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ground: rules.ground, water: rules.water, ridge: rules.ridge }; }
   return own.lines[kind];
 }
 
