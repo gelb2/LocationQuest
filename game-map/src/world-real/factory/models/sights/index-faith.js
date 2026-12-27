@@ -10,6 +10,7 @@ import { doseonsaCheongdam, doseonsaDaeungjeon, doseonsaHoguk } from './doseonsa
 import { gilsangsaGate, gilsangsaGeukrak, gilsangsaJijang, gilsangsaSeolbeop } from './gilsangsa.js';
 import { bongeunsaBeobwang, bongeunsaDaeungjeon, bongeunsaJijang, bongeunsaJongnu, bongeunsaMireuk, bongeunsaPanjeon, bongeunsaSeonbul, bongeunsaYeonggak, bongeunsaYeonhoe } from './bongeunsa-halls.js';
 import { yakhyeonCathedral } from './yakhyeon.js';
+import { saemunanChurch } from './saemunan.js';
 import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
 import { myeongdongCathedral } from './myeongdong.js';
 import { orthodoxNicholas } from './orthodox.js';
@@ -26,4 +27,5 @@ export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-i
   'gilsangsa-geukrak': gilsangsaGeukrak, 'gilsangsa-jijang': gilsangsaJijang, 'gilsangsa-gate': gilsangsaGate, 'gilsangsa-seolbeop': gilsangsaSeolbeop,
   'bongeunsa-daeungjeon': bongeunsaDaeungjeon, 'bongeunsa-beobwang': bongeunsaBeobwang, 'bongeunsa-seonbul': bongeunsaSeonbul, 'bongeunsa-jijang': bongeunsaJijang, 'bongeunsa-yeonggak': bongeunsaYeonggak, 'bongeunsa-mireuk': bongeunsaMireuk, 'bongeunsa-panjeon': bongeunsaPanjeon, 'bongeunsa-jongnu': bongeunsaJongnu, 'bongeunsa-yeonhoe': bongeunsaYeonhoe,
   'yakhyeon-cathedral': yakhyeonCathedral,
+  'saemunan-church': saemunanChurch,
 };

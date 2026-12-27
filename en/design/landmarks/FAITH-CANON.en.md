@@ -359,3 +359,23 @@ Photos and reading: [Daeungjeon, front](https://commons.wikimedia.org/wiki/File:
 Faces without a photo: The side walls of the porches towards the front (no windows) and the small window on the south side of the tower (hidden by a tree in the Commons photo, so it follows the scale model in the exhibition hall). The round blue ornament above the north porch door and the sign beside it are only partly visible and were left out. The white statue and stone bench at the rear are not part of the building and were left out
 
 Photos and reading: [South side, northwest rear, spire, scale model in the exhibition hall](https://mediahub.seoul.go.kr/archives/2016605), [Rear and southwest](https://mediahub.seoul.go.kr/archives/1244113), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0028064), [Bell tower photo 1](https://commons.wikimedia.org/wiki/File:%EC%95%BD%ED%98%84%EC%84%B1%EB%8B%B9_%EC%99%B8%EB%B6%80%EC%9D%98_%EB%AA%A8%EC%8A%B5.jpg), [Bell tower photo 2](https://commons.wikimedia.org/wiki/File:%EC%95%BD%ED%98%84%EC%84%B1%EB%8B%B9_%EC%99%B8%EB%B6%80.jpg), [Front door and rose window](https://commons.wikimedia.org/wiki/File:Archdiocese_of_Seoul_Jungnim-dong_Yakhyeon_Catholic_Church.JPG)
+
+## Saemunan Church
+
+[Saemunan Church](../../../game-map/src/world-real/factory/models/sights/saemunan.js) is a granite building finished in 2019. A single curved stone wall joins the cross tower in the west to the tall wall in the east, and its lower middle is raised as an arch that opens to the plaza. A 13-story education wing and a roof garden stand behind it. The plan and heights were read from the site plan, eight floor plans, four elevations and a section published by the architects, and checked with cameras solved from four street photos and one aerial photo. The map had no new building, only eleven older buildings that have been demolished, so the new outline takes the number of the old church and the other ten are hidden together.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Top of the tower | A viewing deck open at both ends (59 to 80.7m high, 7.1m wide). Its two inner walls bend inward by 1.35m at the middle. The front part of each side has seven bays of horizontal metal slats (12.6m) and the rear part a recessed wall (5m) | Granite, pale blue metal | Elevations, plans of floors 12 and 13, three street photos |
+| Lower tower | A window that turns the southeast corner (12.6 to 14.5m). Six rows of strip windows and small square windows on the west side | Dark blue glass | Elevations, southwest and front photos |
+| Small windows in the front wall | Thirty-nine, .25 to .6m wide, scattered between 19 and 41m | Bright glass | Each lit window read from the front night photo |
+| Inside the arch | A curved glass wall with three pairs of doors. A stone stair and bridge curve up from the plaza to the second floor | Dark glass, concrete parapets | Plans of floors 1 and 2, photo of the arch |
+| Roof balconies | Two tiers that step back behind the front wall. Railing tops at 38.7m and 43.1m | Beige panels, glass railings | Site plan, southeast photo |
+| East side of the wing | Glass with a dark band at each floor, horizontal and vertical frames .75m proud of the wall, and one bay of dense horizontal fins (33 to 47m). Three stone beams tie the south end to the front wall | Blue glass, grey metal | Elevation, northeast and southeast photos |
+| North side | A large window (7.3 by 25.4m) recessed by .9m with a long slot below it. The top of the lower wall to the west rises gently from 38.9 to 42m. A rear door in the middle | Granite, blue glass | Elevation, northeast photo |
+| West side | Seven tall narrow windows, a vertical strip of glass between the two blocks, and a glass wall that shelters the roof garden | Granite, blue glass | Elevation, southwest photo |
+| Roofs | A roof garden, and a 5m glass parapet around the top of the wing with equipment inside | Wooden deck, metal boxes | Plan of floor 8, section, aerial photos |
+
+Faces without a photo: The rear of the west side, the north door, the west face of the wing and the back of the tower (built from the drawings). The real ground rises more than 3m to the north, but the ground in the map is flat, so the north and west doors were lowered to it. The planters, paving and lamps of the plaza are not part of the building and were left out
+
+Photos and reading: [Drawings and photos](https://www.archdaily.com/923823/saemoonan-church-seoinn-design-group-plus-lee-eunseok), [SPACE magazine](https://vmspace.com/project/project_view.html?base_seq=OTI0), [Seoul Economic Daily on the building](https://www.sedaily.com/article/12568155)
