@@ -1,8 +1,9 @@
 // 정본: [앱 아이콘](../../design/UI-CANON.md#앱-아이콘)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import sharp from 'sharp';
+import { icnsPictures, icoPictures, ios, iosPicture, mac, tauri, windowPicture, windowsPicture } from '../../scripts/app-icon/sizes.mjs';
 
 const read = path => readFileSync(new URL('../../' + path, import.meta.url));
 const manifest = JSON.parse(read('public/manifest.webmanifest'));
@@ -50,4 +51,33 @@ test('잘리는 아이콘의 전차는 가운데 원(반지름 40%) 안에 있�
   const scale = lamps(masked) / lamps(full);
   assert.ok(scale > .5 && scale < 1, '배율 ' + scale);
   assert.ok(reach * scale <= info.width * .4, `가장 먼 화소 ${(reach * scale / info.width * 100).toFixed(1)}%`);
+});
+
+test('맥, 윈도, 아이폰, 아이패드 앱의 아이콘은 모두 원본 그림에서 나왔다', async () => {
+  const master = read('design/app-icon/master.png');
+  // 그림을 줄이는 라이브러리의 판이 달라도 지나가도록 화소의 평균 차이로 견준다. 다른 그림이면 수십이 나온다.
+  const same = async (name, made, wanted) => {
+    const [a, b] = await Promise.all([made, wanted].map(image => sharp(image).ensureAlpha().raw().toBuffer({ resolveWithObject: true })));
+    assert.deepEqual([a.info.width, a.info.height], [b.info.width, b.info.height], name);
+    const apart = a.data.reduce((sum, value, i) => sum + Math.abs(value - b.data[i]), 0) / a.data.length;
+    assert.ok(apart < 2, `${name} 은 원본에서 나온 그림이 아니다. 평균 차이 ${apart.toFixed(1)}. node scripts/app-icon/build.mjs apps 로 다시 만든다`);
+  };
+  const { images } = JSON.parse(read(ios + '/Contents.json')), names = [...new Set(images.map(({ filename }) => filename))];
+  assert.deepEqual(readdirSync(new URL('../../' + ios, import.meta.url)).sort(), [...names, 'Contents.json'].sort(), '쓰지 않는 그림이 있거나 빠졌다');
+  const has = (idiom, size, scale) => images.some(each => each.idiom === idiom && each.size === `${size}x${size}` && each.scale === scale + 'x');
+  for (const [size, scales] of [[20, [2, 3]], [29, [2, 3]], [40, [2, 3]], [60, [2, 3]]]) for (const scale of scales) assert.ok(has('iphone', size, scale), `아이폰 ${size}@${scale}`);
+  for (const size of [20, 29, 40, 76, 83.5]) assert.ok(has('ipad', size, 2), `아이패드 ${size}@2`);
+  assert.ok(has('ios-marketing', 1024, 1));
+  for (const { filename, size, scale } of images) assert.equal(filename, `AppIcon-${parseFloat(size) * parseInt(scale)}.png`);
+  for (const name of names) {
+    const file = read(ios + '/' + name), { width, hasAlpha } = await sharp(file).metadata();
+    assert.equal(hasAlpha, false, name + ' 에 투명 채널이 있다');
+    await same(name, file, await iosPicture(master, width));
+  }
+  const apple = icnsPictures(read(tauri + '/icon.icns')), windows = icoPictures(read(tauri + '/icon.ico'));
+  assert.deepEqual([...new Set(apple.map(({ size }) => size))].sort((a, b) => a - b), [32, 64, 128, 256, 512, 1024]);
+  for (const { size, data } of apple) await same('icon.icns ' + size, data, await mac(master, size));
+  assert.deepEqual(windows.map(({ size }) => size), [16, 24, 32, 48, 64, 128, 256]);
+  for (const { size, data } of windows) await same('icon.ico ' + size, data, await windowsPicture(master, size));
+  await same('32x32.png', read(tauri + '/32x32.png'), await windowPicture(master));
 });
