@@ -41,6 +41,7 @@ const dim = ['#303941', '#313940', '#374046', '#2d363a'];
 const center = 18.075;
 const bottom = 14.68, recessStart = 31.44, recessEnd = 45.91;
 const frontEdge = .39, deep = -1.425;
+const bands = ['#768fa4', '#8599ad', '#829ab1', '#728da3', '#879cad'];
 const lip = '#686967';
 
 function elevation(m, f, cuts, a, b, plane, columns, metal, returns = false) {
@@ -49,8 +50,8 @@ function elevation(m, f, cuts, a, b, plane, columns, metal, returns = false) {
     const y = cuts[j], h = cuts[j + 1], mid = y + (h - y) * .545;
     m.slab(f, a, b, y, mid, plane - .186, plane, metal, m.fine ? (y === recessEnd ? 'ft' : 'ftu') : 'f');
     glazed(m, f, a, b, mid, h, { rows: 1, cols: columns, frame: '#474946', line: .061, plane: plane - .183,
-      spandrel: 0, tones: returns ? dim : tones, seed: j * 73 + a, room: 3 });
-    block(m, f, a, b, mid - .19, mid - .132, plane, plane + .065, '#7e8e92', glow, 'fu');
+      spandrel: 0, tones: returns ? dim : bands, seed: j * 73 + a, room: 3 });
+    block(m, f, a, b, mid - .19, mid - .132, plane, plane + .065, '#707f84', glow, 'fu');
     if (!m.fine) continue;
     block(m, f, a, b, y, y + .102, plane, plane + .055, '#3b4140', steel, 'fu');
     for (let k = 1; k < columns; k++) {
@@ -93,7 +94,7 @@ function tower(m, metal, wall) {
     }
     const height = j ? y - .198 : y;
     block(m, east, -frontEdge, east.L, height - .199, height, 0, .174, '#585652', steel, 'ftu');
-    block(m, east, -frontEdge, east.L, height, height + .109, 0, .201, '#758187', { ...lamp, glow: -.92 }, 'ftu');
+    block(m, east, -frontEdge, east.L, height, height + .109, 0, .201, '#707f84', { ...lamp, glow: -.92 }, 'ftu');
   }
   for (const y of [53.645, 54.113]) {
     block(m, east, 5.016, 15.078, y, y + .054, 0, .127, '#494b45', steel, 'ftu');
@@ -228,7 +229,7 @@ function arrivals(m, stone, metal) {
 export function elienaHotel(lib, place) {
   const m = new Mason(lib, place), limestone = m.finish('stone-large', '#aaa59e', .35, .45);
   const stone = m.finish('stone-large', '#5c6269', .28, .19);
-  const metal = m.finish('metal-cassette', '#73919f');
+  const metal = m.finish('metal-cassette', '#70868e');
   const hall = [[2.7, -19.8], [33.45, -19.8], ...lower.slice(2)];
   plinth(m, hall, -2.1, 20, limestone, m.finish('concrete', '#525b5e'));
   plinth(m, parking, -3.6, 15.5, m.finish('concrete', '#b3b0a5'), limestone);
