@@ -3,6 +3,7 @@
 // FELL=0,20,40,100,128 node verification/battle-ruins/still-fell.mjs 1 을지로 a=http://127.0.0.1:포트
 import assert from 'node:assert/strict';
 import { runChrome, ready, choose, aim, fell, save } from './browser.mjs';
+import { surfaceAt, surfaces, validate } from './materials.mjs';
 import { timers, sample, viewpoints } from './timers.mjs';
 
 const [run, place, variant] = process.argv.slice(2), [side, origin] = variant.split('=');
@@ -54,6 +55,12 @@ async function submitted() {
 await runChrome(origin, name, true, async (page, version) => {
   store.browser = version;
   store.utc = new Date().toISOString();
+  const comparing = side === 'old' || side === 'now';
+  if (comparing) {
+    assert.deepEqual(steps, [40]);
+    assert.equal(surfaceAt(Number(run)), side);
+    await page.addInitScript(old => { window.__formerSurface = old; }, side === 'old');
+  }
   await timers(page);
   const initial = store.start = await ready(page, origin, place);
   const eyes = store.eyes = viewpoints(initial, head);
@@ -71,6 +78,11 @@ await runChrome(origin, name, true, async (page, version) => {
       L.watch = false;
       return L.allocated;
     });
+    if (comparing) {
+      store.surfaces = await page.evaluate(surfaces);
+      const counts = validate(store.surfaces, side);
+      console.log(name, '재질이 달라지는 집', counts, '모양·배치', store.surfaces.hash);
+    }
     store.groups.push(group);
     console.log(name, n, '무너진 건물', group.n, '남은 벽', group.walls, '파편', group.ground.active, '생성', group.allocations);
     for (const [k, eye] of eyes.entries()) {

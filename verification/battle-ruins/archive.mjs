@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { output, spots } from './browser.mjs';
+import { surfaceAt } from './materials.mjs';
 
 const pack = process.argv.includes('--pack');
 const sets = Object.entries(spots).map(([place, [region]]) => {
@@ -24,6 +25,13 @@ for (let i = 1; i <= 6; i++) {
   for (let k = 0; k < 6; k++) for (let j = 0; j < 9; j++) parts.push([prefix, k, j, '원본'].join('-'));
 }
 sets.push(['parts', parts]);
+const materials = [];
+for (let i = 1; i <= 12; i++) {
+  const prefix = ['을지로', i, surfaceAt(i)].join('-');
+  materials.push(prefix, prefix + '-chrome');
+  for (let k = 0; k < 6; k++) materials.push([prefix, 40, k, '원본'].join('-'));
+}
+sets.push(['materials', materials]);
 for (const [label, sources] of sets) {
   const file = join(import.meta.dirname, 'frames-' + label + '.json.gz');
   const source = key => join(output, key + '.json');
