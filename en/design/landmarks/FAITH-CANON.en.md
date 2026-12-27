@@ -457,3 +457,24 @@ Photos and reading: [Encyclopedia of Korean Culture (east corner photo)](https:/
 Faces without a photo: The church door and forecourt on the north-northeast, and the back of the museum. The church wall toward the forecourt is plain brick, with no door, relief or letters. The forecourt is a flat floor of the size seen in the aerial photo. Trees on the hill, the east approach, stone walls, statues and the memorial in the grounds were left out. One published photo from across the river does not show the tower, so it was not used for the tower
 
 Photos and reading: [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0035881), [Paper on the chapel and exhibition hall, Journal of Architectural History](https://koreascience.kr/article/JAKO200029734169413.do), [From below the rock on the south, The Korea Herald](https://www.koreaherald.com/article/3246631), [The museum from the east, The Seoul Guide](https://www.theseoulguide.com/jeoldusan-martyrs-shrine/), [From the east lawn](https://commons.wikimedia.org/wiki/File:Jeoldusan.jpg), [From the Han River side](https://commons.wikimedia.org/wiki/File:Jeoldusan_Martyrs'_Shrine_(절두산_순교성지)_-_panoramio.jpg), [From the west, Time Out Seoul](https://www.timeout.com/seoul/things-to-do/jeoldusan-martyrs-shrine)
+
+## Bethel Chapel, Chungdong First Methodist Church
+
+[Bethel Chapel](../../../game-map/src/world-real/factory/models/sights/chungdong.js) is a red brick church begun in 1895 and dedicated on 26 December 1897, now a national Historic Site. It was first built on a cross plan, and in 1926 aisles were added on both sides to make it rectangular, so the roof is steep in the middle and flattens toward the eaves. Cameras for five photos from the southeast yard, Jeongdong-gil and the south steps were solved together to place the tower, gables and windows.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Belfry | Four louvred openings in two rows on each side, pointed above and square below, with a dark rail between them and two brick ledges beneath | Red brick, grey louvres | Tower photo, southeast yard photo, Jeongdong-gil photo |
+| String course | At 9.7m it rises to a point in the middle of each side, with a small arched opening inside | Dark brick | Tower photo, Jeongdong-gil photo |
+| Corner pinnacles | The four piers end in small gables, each carrying a two-tiered pointed finial | White | Tower photo |
+| Round windows | One each on the southeast and street sides of the tower and one in the front gable, with hexagonal bars | White rim, dark glass | Southeast yard photo, Jeongdong-gil photo |
+| Pointed windows | White timber frames with three lights in two rows and small openings in the arch, a brick hood above and a stone sill below | White timber, dark glass | Two southeast photos, Jeongdong-gil photo |
+| Doors | Two on the tower, one on the street front and one on each side wall. Double doors under the same arched head as the windows | White timber | Southeast yard photo, Jeongdong-gil photo, northwest lane photo |
+| Gables | A stepped brick band across each gable and another following the slopes | Red brick, dark verge boards | Southeast photo, Jeongdong-gil photo, south steps photo |
+| Buttresses | They stand in pairs at the corners, with capstones sloping in two steps | Grey brick, buff stone | Two southeast photos, northwest lane photo, south steps photo |
+| Gutters | Gutters along the side eaves with pipes running down the walls | Black metal, cream soffit | Southeast photo, northwest lane photo |
+| Rear annex | A low gabled room against the back wall of the chancel | Red brick | South steps photo |
+
+Faces without a photo: The northwest wall of the chancel, the northwest half of the back wall, and the back wall of the northwest transept. They are plain brick with no windows or doors. The openings on the northwest side were placed from one photo taken at an angle from the corner of Jeongdong-gil; the three windows of the northwest transept were counted there and given the sizes of the southeast one. The far end of the rear annex is not visible, so it is symmetrical about its ridge. The iron bell frame and pines in the yard and the iron fence on the street were left out
+
+Photos and reading: [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0050096), [Wikipedia](https://en.wikipedia.org/wiki/Chungdong_First_Methodist_Church), [From the southeast yard](https://commons.wikimedia.org/wiki/File:정동교회_정문방향_사진.jpg), [From the southeast](https://commons.wikimedia.org/wiki/File:Chungdong_church.jpg), [The bell tower](https://commons.wikimedia.org/wiki/File:Jeongdong11.jpg), [The front from Jeongdong-gil](https://commons.wikimedia.org/wiki/File:2009년_흐린_겨울의_정동교회.jpg), [From the south steps](https://commons.wikimedia.org/wiki/File:20160907_정동교회.jpg), [From the lane on the northwest](https://commons.wikimedia.org/wiki/File:2008년_늦가을의_정동교회.jpg)
