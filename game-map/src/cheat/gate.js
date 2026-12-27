@@ -77,6 +77,8 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     flying: () => projectiles.length,
     unlock() { audio.unlock(); },
     audible: () => audio.ctx?.state ?? 'none',
+    /** 화면을 숨겼을 때와 같은 길로 소리를 멈추고 되살린다. */
+    sound(on) { audio.visibility(!on); },
     state: () => ({
       clock: +field.clock.toFixed(1), position: [tankRoot.position.x, tankRoot.position.z].map(Math.round), wave: field.waves.number, alive: foes.alive(),
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },

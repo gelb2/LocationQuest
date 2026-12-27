@@ -8,7 +8,7 @@ export function openMeter({ renderer, lifetime, dimmed }) {
   let ticket, size = 0, previous;
   // 그리기 차례가 시작한 때부터 그 장의 스크립트가 모두 끝난 때까지. 화면 주기에 묶인 기기에서도 구간의 무게가 갈린다.
   const after = new MessageChannel();
-  after.port1.onmessage = () => { if (ticket !== undefined && size && size <= samples) works[size - 1] = performance.now() - previous; };
+  after.port1.onmessage = () => { if (ticket !== undefined && previous !== undefined && size && size <= samples) works[size - 1] = performance.now() - previous; };
   lifetime.defer(() => after.port1.close());
   const { info } = renderer;
   // 화면 그리기와 호위전차 계산에 든 시간. 그리기 안에서 다시 부르는 그리기는 한 번만 센다.
@@ -23,8 +23,10 @@ export function openMeter({ renderer, lifetime, dimmed }) {
   if (squad) squad.step = function (dt) { const from = performance.now(); try { return plainSquad.call(this, dt); } finally { squadSpent += performance.now() - from; } };
   lifetime.defer(() => { renderer.render = plainRender; if (squad) squad.step = plainSquad; });
   function sample(now) {
-    if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; triangles[size] = info.render.triangles; calls[size++] = info.render.calls; }
-    previous = now;
+    // 숨은 동안의 장은 게임이 그리지 않으므로 세지 않는다.
+    if (document.hidden) previous = undefined;
+    else if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; triangles[size] = info.render.triangles; calls[size++] = info.render.calls; }
+    if (!document.hidden) previous = now;
     drawn = squadSpent = 0;
     info.reset();
     after.port2.postMessage(0);

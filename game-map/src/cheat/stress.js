@@ -21,15 +21,18 @@ const lessParts = gate => ({
   shadows: { name: '그림자 새로 그리기 없음', off: () => gate.shadows(false), on: () => gate.shadows(true) },
   guns: { name: '부포 없음', off: act => { act.skip.guns = true; act.mount(); }, on: act => { act.skip.guns = false; act.mount(); } },
   strikes: { name: '신의 지팡이·순항 미사일 없음', off: act => { act.skip.strikes = true; }, on: act => { act.skip.strikes = false; } },
-  enemies: { name: '적 그리기 뺌', off: () => gate.hide('enemies'), on: () => gate.hide(), again: gate.hideMore },
+  sound: { name: '소리 멈춤', off: () => gate.sound(false), on: () => gate.sound(true) },
+  wrecks: { name: '부서진 적의 잔해 그리기 뺌', off: () => gate.hide('wrecks'), on: () => gate.hide(), again: gate.hideMore },
+  enemies: { name: '적과 잔해 그리기 뺌', off: () => gate.hide('enemies'), on: () => gate.hide(), again: gate.hideMore },
 });
-export const partIds = ['smoke', 'words', 'escorts', 'shadows', 'guns', 'strikes', 'enemies'];
+export const partIds = ['smoke', 'words', 'escorts', 'shadows', 'guns', 'strikes', 'wrecks', 'enemies', 'sound'];
 
 /** 전투 걸음마다 할 일을 시키고 센다. */
 function openActs(gate, seen) {
+  const herd = { n: 0, foes: 0, wrecks: 0 };
   const counts = {}, next = {}, skip = {}, overlap = openOverlap(), lost = new Map(), decks = [];
   const add = (name, n = 1) => { counts[name] = (counts[name] ?? 0) + n; };
-  let set = 0, last = { shots: {}, ally: 0, collapses: 0 }, guns = {}, at = gate.spot, most = 0, foes = 0, looks = 0;
+  let set = 0, last = { shots: {}, ally: 0, collapses: 0 }, guns = {}, at = gate.spot, most = 0, foes = 0, looks = 0, fed = 0;
   const due = (name, now, every) => { if (now < (next[name] ?? 0)) return false; next[name] = now + every; return true; };
   /** 다섯 자리에 다음 다섯 종을 끼운다. 자리마다 다른 종이 오도록 한 칸씩 민다. */
   function mount() {
@@ -63,13 +66,14 @@ function openActs(gate, seen) {
   function crowd(now) {
     const alive = gate.alive();
     most = Math.max(most, alive);
-    if (due('feed', now, .5)) {
-      // 상한까지 채운다. 설 자리가 없으면 다음 차례로 넘긴다.
-      for (let i = 0; i < 8 && gate.alive() < full; i++) {
-        const near = gate.close(58) < 4;
-        if (!gate.spawn(near ? (i % 2 ? 'light' : 'heavy') : ['air', 'heavy', 'light'][i % 3], 1, near ? { near: 24, far: 54 } : { near: 30, far: 90 })) break;
+    if (due('feed', now, .25)) {
+      // 상한까지 채운다. 한 종류가 자리나 모형이 없으면 다음 종류로 넘긴다. 세 종류가 잇따라 막히면 다음 차례로 미룬다.
+      for (let blocked = 0; blocked < 3 && gate.alive() < full;) {
+        const near = gate.close(58) < 4, kind = ['heavy', 'light', 'air'][fed++ % 3];
+        if (gate.spawn(kind, 1, near && kind !== 'air' ? { near: 24, far: 54 } : { near: 30, far: 90 })) blocked = 0; else blocked++;
       }
-      foes += alive; looks++;
+      foes += gate.alive(); looks++;
+      herd.n++; herd.foes += gate.alive(); herd.wrecks += gate.wrecks();
     }
     if (alive >= 20) { if (due('wave', now, 1)) add('wave'); overlap.mark('적 스무 기', now); }
     if (gate.jets()) { if (due('jet', now, 1)) add('jet'); overlap.mark('전투기', now); }
@@ -90,6 +94,8 @@ function openActs(gate, seen) {
   }
   return {
     counts, skip, mount, overlap,
+    /** 앞서 부른 뒤로 선 적과 잔해의 평균 수. */
+    herd() { const { n, foes, wrecks } = herd; herd.n = herd.foes = herd.wrecks = 0; return n ? { foes: +(foes / n).toFixed(1), wrecks: +(wrecks / n).toFixed(1) } : {}; },
     step(now) {
       if (due('guns', now, 6)) mount();
       read(now); strike(now); crowd(now); ground(now);
@@ -175,6 +181,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
     for (const [id] of gate.programs()) stock.add(id);
     const held = gate.memory(), stats = gate.stats, gone = stats.escort.lost, fallen = stats.buildings;
     watcher.observe({ type: 'resource', buffered: false });
+    report.sound = gate.audible();
     phase = '극단'; look.use(view);
     gate.startFrames();
     const start = gate.frames;
@@ -187,8 +194,9 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
         stamp = performance.now();
         from = gate.frames;
       }
+      acts.herd();
       await run(Math.min(10, seconds - past));
-      report.windows.push({ from: past, ...taken(from), memory: gate.memory(), foes: gate.alive(), escorts: gate.escorts.filter(unit => unit.live).length });
+      report.windows.push({ from: past, ...taken(from), memory: gate.memory(), sound: gate.audible(), ...acts.herd(), escorts: gate.escorts.filter(unit => unit.live).length });
       from = gate.frames;
       rowsNow(); told(report);
     }
@@ -206,7 +214,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   } finally {
     watcher.disconnect();
     gate.stopFrames();
-    gate.eye.letGo(); gate.hide(); gate.shadows(true); gate.words(true);
+    gate.eye.letGo(); gate.hide(); gate.shadows(true); gate.words(true); gate.sound(true);
     report.requests = requests;
     report.errors = [...gate.errors.slice(failures), ...gate.stats.errors.slice(stopped)];
     report.tookS = +((Date.now() - began) / 1000).toFixed(1);
@@ -228,8 +236,9 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
       part?.again?.();
       // 카메라가 옮겨 가는 장을 빼려고 새 구간의 첫 장부터 센다.
       const from = gate.frames;
-      for (let left = each; left > 0; left -= 2) { await run(Math.min(2, left)); part?.again?.(); }
-      report.parts.push({ id, name: part?.name ?? '그대로', frame: taken(from), foes: gate.alive() });
+      acts.herd();
+      for (let left = each; left > 0; left -= .5) { await run(Math.min(.5, left)); part?.again?.(); }
+      report.parts.push({ id, name: part?.name ?? '그대로', frame: taken(from), ...acts.herd() });
       part?.on(acts);
       if (part?.ready) await run(15, part.ready);
       report.weighed = weighed(report.parts);
