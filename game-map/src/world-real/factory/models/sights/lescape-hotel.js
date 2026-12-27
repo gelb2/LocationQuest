@@ -1,50 +1,19 @@
 // 정본: [서울 4성급 호텔 모형](../../../../../../design/landmarks/HOTEL4-CANON.md#호텔별-근거)
-// 앞의 오각 모서리는 AK타워 업무동, 통로 건너 긴 벽은 호텔이다.
-import { Mason, front } from '../mason.js';
+// 퇴계로 67 B동. 통로 건너 A동과 같은 기준점에서 호텔의 자리만 그린다.
+import { Mason } from '../mason.js';
 import { crate, deck } from '../curtain.js';
 import { wordmark } from './parts-hotel4-type.js';
 import { block, glazed, grid, plain, shopfront, sides, steel, wall } from './parts-hotel.js';
-import { coolers, doors, drum, joints, pad, panels, plinth, rect, reveal, roof, soffit } from './parts-hotel4.js';
+import { coolers, doors, drum, pad, panels, plinth, reveal, roof, soffit } from './parts-hotel4.js';
+import { corner, parapet, returnSides, sill, skin, slots } from './parts-hotel4-lescape.js';
 
-const office = [[7.95, 0], [32.4, -10.75], [31.75, -25.2], [12.5, -25], [12.6, -21], [1.45, -15.35]];
 const hotel = [[.3, -36.6], [48.2, -36.6], [52.75, -70.95], [30.45, -70.7], [30.5, -63.05], [16.95, -63.05], [16.85, -60.2], [0, -60.2]];
-export const footprint = [office, hotel];
+export const footprint = [hotel];
 
-const offices = [[7.95, .3], [31.53, -9.9], [31.78, -25.16], [12.66, -25.02], [12.62, -20.64], [2, -14.55]];
 const lounge = [[.45, -40.2], [48.2, -40.45], [51.35, -66.9], [30.45, -66.75],
   [30.5, -63.05], [16.95, -63.05], [16.85, -60.2], [0, -60.2]];
 const rooms = [[.5, -42.05], [48.1, -43.3], [49.3, -51.55], [49.45, -65.2], [31, -65.2],
   [30.65, -62.2], [17.5, -62.1], [17.3, -60.45], [1, -60.45]];
-
-// 마지막 창틀은 외벽 안쪽으로 35cm 들어간다. 그 뒤에 8cm 두께의 난간 벽을 남긴다.
-const parapet = .35 + .08;
-
-function officeRoof(m, stone) {
-  const y = 99.9, gray = m.finish('metal-cassette', '#bfc3bf'), blue = '#415761';
-  roof(m, offices, y, 101.05, stone, m.finish('concrete', '#7a8571'), parapet);
-  const edges = sides(offices), face = edges[0], left = edges.at(-1);
-  m.slab(face, .35, face.L - .45, 101.05, 101.28, -2.5, 0, gray, 'flr');
-  const n = m.fine ? 24 : 1, w = (face.L - .8) / n;
-  for (let i = 0; i < n; i++) deck(m, face, .38 + w * i, .32 + w * (i + 1), 101.28, -2.5, 0, blue);
-  plinth(m, rect(13.2, 31.45, -24.6, -16.65), y, y + 3.8, stone, gray);
-  panels(m, 13.55, 30.95, -19.25, -17, y + 3.84, 15, 1, blue);
-  panels(m, 13.55, 20.35, -24.25, -19.33, y + 3.84, 6, 2, blue);
-  if (!m.fine) return;
-  coolers(m, 23.6, 30.3, -24.1, -19.95, y + 3.81, .82, 2);
-  for (const d of [2.4, 6.65, 10.9, 14.7]) {
-    for (const u of [.56, 4.8, 7.71]) {
-      const a = -2.1 - d;
-      m.slab(left, u, u + .14, y, y + 1.75, a, -d, gray);
-      m.sheet(left, [[u, y, a], [u + .14, y, a], [u + .14, y + 1.75, a], [u, y + 1.75, a]], gray, [0, 0, -1]);
-    }
-    deck(m, left, .35, 8.2, y + 1.75, -2.1 - d, -d, blue);
-    for (let i = 1; i < 8; i++) deck(m, left, .35 + i * .98, .395 + i * .98, y + 1.78, -2.1 - d, -d, '#abb4b6');
-  }
-  for (const d of [5.55, 13.98]) {
-    const p = m.on(left, 4.6, y, -d);
-    coolers(m, p[0] - 1.1, p[0] + 1.1, p[2] - 1, p[2] + 1, y, 1.58);
-  }
-}
 
 function hotelRoof(m, stone) {
   const y = 75.25;
@@ -280,74 +249,6 @@ function doorway(m, f, dark, marble) {
 }
 
 // 큰 유리 면 위에서만 일반 창이 한 번 더 이어진다. 사진의 호텔 오른쪽 끝은 좁은 수평 창이다.
-const tint = ['#61779c', '#536883', '#526a8e', '#647d9d'];
-const skin = { tones: tint, frame: '#4c5362', line: .063, seed: 35 };
-const sill = { ...skin, depth: .2, split: 2, w: 1.77, h: 1.72, sill: .72, ends: [.35, .35] };
-
-// 퇴계로 전면과 동쪽을 잇는 유리 모서리. 층마다 수평 돌 띠를 두 면에 이어 놓는다.
-function corner(m, f, g, start, end, low, high, rows, stone) {
-  // 두 벽의 법선을 더한 방향으로 안팎의 교점을 구한다.
-  const t = (f.tx * g.nx + f.tz * g.nz) / (1 + f.nx * g.nx + f.nz * g.nz);
-  const inset = -.55;
-  for (const [side, first] of [[f, true], [g, false]]) {
-    const left = depth => first ? start : -depth * t;
-    const right = depth => first ? f.L + depth * t : end;
-    glazed(m, side, left(inset), right(inset), low, high, {
-      ...skin, tones: ['#253957', '#31405a'], frame: '#202638', cols: first ? 3 : 4, rows, spandrel: .28, plane: inset,
-    });
-    reveal(m, side, left(0), right(0), low, high, inset, 0, stone, first ? 'l' : 'r');
-    const shelf = (y, dir, depth) => m.sheet(side, [
-      [left(inset), y, inset], [right(inset), y, inset], [right(depth), y, depth], [left(depth), y, depth],
-    ], stone, [0, dir, 0]);
-    shelf(high, -1, 0);
-    if (!m.fine) continue;
-    for (let j = 1; j < rows; j++) {
-      const y = low + (high - low) * j / rows, out = .045;
-      plain(m, side, left(out), right(out), y - .1, y + .08, stone, out);
-      shelf(y + .08, 1, out);
-      shelf(y - .1, -1, out);
-    }
-  }
-}
-
-function slots(m, f, a, b, low, top, cols, stone) {
-  const edge = Math.min(.51, (b - a) * .185);
-  plain(m, f, a, a + edge, low, top, stone);
-  plain(m, f, b - edge, b, low, top, stone);
-  grid(m, f, a + edge, b - edge, low, top, { ...skin, wall: stone, cols, rows: 1, storey: top - low,
-    sill: .32, h: top - low - .79, w: (b - a - edge * 2) / cols - .23, depth: .35, split: 1, tones: ['#252930'] });
-}
-
-function officeGlass(m, f, east, stone) {
-  const low = 13.2, high = 89.68, upper = 97.87;
-  const row = { ...sill, rows: 24, storey: (high - low) / 24, wall: stone };
-  grid(m, f, 0, 10.35, low, high, { ...row, cols: 3 });
-  grid(m, f, 15.45, 23.28, low, high, { ...row, cols: 2, ends: [.36, 0], seed: 9 });
-  glazed(m, f, 10.35, 15.45, low, 83.3, { ...skin, cols: 5, rows: 22, spandrel: .34, fin: .083 });
-  grid(m, f, 10.35, 15.45, 83.3, high, { ...row, cols: 2, rows: 2, ends: [.12, .12] });
-  grid(m, f, 0, 23.28, high, upper, { ...row, rows: 1, storey: upper - high,
-    cols: 7, h: 4.72, w: 1.75, sill: 1.21, bar: 1.15 });
-  slots(m, f, 0, 23.28, upper, 101.05, 4, stone);
-  corner(m, f, east, 23.28, 4.98, low, upper, 26, stone);
-  slots(m, f, 23.28, f.L, upper, 101.05, 1, stone);
-  slots(m, east, 0, 4.98, upper, 101.05, 1, stone);
-  grid(m, east, 4.98, east.L, low, high, { ...row, cols: 2, w: 1.95, ends: [3.11, .1], seed: 17 });
-  grid(m, east, 4.98, east.L, high, upper, { ...row, cols: 2, rows: 1, w: 1.95, ends: [3.11, .1],
-    h: 4.33, sill: 1.2, storey: upper - high });
-  plain(m, east, 4.98, east.L, upper, 101.05, stone);
-  for (const [a, b] of [[6.45, 7.35], [east.L - .9, east.L]]) {
-    m.slab(east, a, b, 101.05, 105.75, -1.26, .02, stone, 'flr');
-    plainBack(m, east, a, b, 101.05, 105.75, -1.26, stone);
-  }
-  m.slab(east, 6.45, east.L, 105.75, 106.68, -1.26, .02, stone, 'flrtu');
-  plainBack(m, east, 6.45, east.L, 105.75, 106.68, -1.26, stone);
-}
-
-function plainBack(m, f, a, b, low, top, z, stone) {
-  m.sheet(f, [[a, low, z], [b, low, z], [b, top, z], [a, top, z]], stone, [0, 0, -1]);
-}
-
-// 호텔의 동쪽 면. 모서리 유리 뒤쪽에는 좁은 세로창과 세 칸의 객실창이 있다.
 function guestGlass(m, f, angle, east, stone) {
   const lo = 24.75, a = 27.56, b = 67.08, c = 73.93, top = 76.45;
   const row = { ...sill, wall: stone, rows: 15, storey: (b - a) / 15, w: 1.94, h: 1.43, sill: .58 };
@@ -371,47 +272,6 @@ function guestGlass(m, f, angle, east, stone) {
   slots(m, east, 0, end, c, top, 2, stone);
   grid(m, east, end, east.L, lo, c, { ...row, cols: 1, rows: 18, w: 2.14, h: 1.86, depth: .48, ends: [.12, .45] });
   slots(m, east, end, east.L, c, top, 1, stone);
-}
-
-function returnSides(m, walls, low, top, stone, rows, inter) {
-  for (const f of walls) {
-    plain(m, f, 0, f.L, low, top, stone);
-    joints(m, f, low, top, rows, Math.round(f.L / inter), '#92938d', { line: .048 });
-  }
-}
-
-function tower(m, ring, low, top, stone, hotelSide) {
-  const [f, angle, east, ...others] = sides(ring);
-  soffit(m, ring, low + .034, stone);
-  if (hotelSide) {
-    guestGlass(m, f, angle, east, stone);
-    returnSides(m, others, low, top, stone, 19, 2.3);
-  } else {
-    officeGlass(m, f, angle, stone);
-    returnSides(m, [east, ...others], low, top, stone, 27, 1.62);
-  }
-}
-
-// 통로 건너쪽 업무동. 바깥의 돌기둥과 안으로 물린 유리 사이가 비어 있다.
-function officeLobby(m, stone, cap) {
-  const [f, g, ...rest] = sides(office);
-  returnSides(m, rest, -3.4, 13.2, stone, 4, 2.2);
-  const panes = { ...skin, rows: 2, cols: 9, plane: -1.25, spandrel: .58 };
-  plain(m, f, 0, f.L, -3.4, -.32, stone);
-  plain(m, f, 0, 1.7, -.32, 13.2, stone);
-  plain(m, f, 19.85, f.L, -.32, 13.2, stone);
-  plain(m, f, 1.7, 19.85, 4.25, 6.05, stone);
-  plain(m, f, 1.7, 19.85, 11.9, 13.2, stone);
-  reveal(m, f, 1.7, 19.85, 6.05, 11.9, -1.25, 0, stone);
-  glazed(m, f, 1.7, 19.85, 6.05, 11.9, panes);
-  reveal(m, f, 1.7, 19.85, -.32, 4.25, -2.05, 0, stone);
-  shopfront(m, f, 1.7, 19.85, -.32, 4.25, { plane: -2.05, bar: 3.24, bay: 1.65 });
-  doors(m, f, 9.44, -.3, -2.02, 3.81, 3.31, { handles: true, frame: '#534a41' });
-  plain(m, g, 0, g.L, -3.4, 13.2, stone);
-  for (const u of [1.85, 6.85, 12.3, 17.6]) {
-    block(m, f, u, u + .55, -.31, 4.25, -.58, .05, '#969897', steel, 'flrb');
-  }
-  m.floor(office, 13.2, cap);
 }
 
 // 4층 파란 글씨 아래에 노란 벽이 두 층을 감싼다. 7층은 유리 난간 뒤로 물러난다.
@@ -515,9 +375,7 @@ function southeast(m, f) {
 export function lescapeHotel(lib, place) {
   const m = new Mason(lib, place), stone = m.finish('stone-large', '#e0e0df', .24, .31);
   const cap = m.finish('concrete', '#85857d');
-  officeLobby(m, stone, cap);
-  tower(m, offices, 13.2, 101.05, stone, false);
-  const [f, east, ...backs] = sides(hotel);
+const [f, east, ...backs] = sides(hotel);
   returnSides(m, backs, -3.4, 19.85, stone, 6, 2.2);
   for (const [a, b] of [[0, 13.94], [22.06, 22.16]]) plain(m, f, a, b, -3.4, 6.07, stone);
   glazed(m, f, 0, 31.5, 6.07, 19.85, { cols: 19, rows: 5, frame: '#53606a', spandrel: .65 });
@@ -529,8 +387,10 @@ export function lescapeHotel(lib, place) {
   glazed(m, frontage, 0, frontage.L, 19.85, 24.75, { cols: 28, rows: 1, frame: '#53606a', spandrel: .65 });
   for (const side of returnWalls) plain(m, side, 0, side.L, 19.85, 24.75, stone);
   m.floor(lounge, 24.75, cap);
-  tower(m, rooms, 24.75, 76.45, stone, true);
-  officeRoof(m, stone);
+  const [south, angle, side, ...rear] = sides(rooms);
+  soffit(m, rooms, 24.784, stone);
+  guestGlass(m, south, angle, side, stone);
+  returnSides(m, rear, 24.75, 76.45, stone, 19, 2.3);
   hotelRoof(m, stone);
-  return m.build('레스케이프 호텔과 AK타워');
+  return m.build('레스케이프 호텔');
 }
