@@ -24,22 +24,24 @@ async function steady() {
 
 /** 제미니가 만든 오프닝 v9를 화면 전체를 덮는 칸 하나에 그린다. 투입을 준비하는 동안의 로딩 화면이다. */
 export function openingShow({ pictures, files }) {
-  const sound = openingSound(files), still = matchMedia('(prefers-reduced-motion: reduce)');
-  let root, screen, fx, began = 0, hidden, done = new Set(), over, finish, ready = false;
+  const sound = openingSound(files), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // `ready` 는 투입할 준비가 끝난 뒤, `leaving` 은 오프닝을 다 덮고 전투를 여는 동안이다.
+  let root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false;
   const once = (key, work) => { if (!done.has(key)) { done.add(key); work(); } };
-  const size = () => fx.resize(root.clientWidth, root.clientHeight);
+  const size = () => fx.resize(root.clientWidth, root.clientHeight, parseFloat(getComputedStyle(root).getPropertyValue('--safe-right')) || 0);
 
   function step(now) {
-    if (!root || hidden !== undefined) return;
+    if (!root || leaving || hidden !== undefined) return;
     // 준비가 더 걸리면 마지막 장면에 머문다.
     const t = Math.min(T_TOTAL, Math.max(0, now - began) / 1000);
     screen.progress(t / T_TOTAL);
     showAt(t, { screen, fx, sound, once });
     fx.draw(t);
     if (t >= T_TOTAL) finish();
-    if (!root.dataset.leaving) requestAnimationFrame(step);
+    requestAnimationFrame(step);
   }
   function watch() {
+    if (leaving) return;
     if (document.hidden) { hidden ??= performance.now(); sound.hold(); return; }
     if (hidden === undefined) return;
     began += performance.now() - hidden;
@@ -50,8 +52,19 @@ export function openingShow({ pictures, files }) {
   /** 준비가 끝난 뒤에는 화면을 누르거나 키를 눌러 바로 전투로 간다. 오프닝이 덮은 동안의 손짓은 뒤의 지도에 닿지 않는다. */
   function press(event) {
     event.stopPropagation();
-    if (event.type === 'keydown') { if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return; event.preventDefault(); }
+    if (event.type === 'keydown') {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || /^F\d/.test(event.key)) return;
+      event.preventDefault();
+    } else if (event.type !== 'pointerdown') return;
     if (ready) finish();
+  }
+  /** 검게 덮는다. */
+  function darken() {
+    if (dark) return dark.covered;
+    const black = root.appendChild(document.createElement('div'));
+    black.className = 'black';
+    dark = { black, covered: black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fade.out, easing: 'ease-in', fill: 'forwards' }).finished };
+    return dark.covered;
   }
   const handed = ['pointerdown', 'pointerup', 'click', 'wheel', 'touchstart', 'touchmove'];
   function listen(on) {
@@ -66,7 +79,8 @@ export function openingShow({ pictures, files }) {
     listen(false);
     sound.end();
     root.remove();
-    root = screen = fx = hidden = undefined;
+    root = screen = fx = dark = hidden = undefined;
+    leaving = false;
     done = new Set();
     dispatchEvent(new CustomEvent('lq:opening', { detail: { on: false } }));
   }
@@ -81,10 +95,11 @@ export function openingShow({ pictures, files }) {
       over = new Promise(resolve => { finish = resolve; });
       root = document.createElement('div');
       root.id = 'argos-opening';
+      root.lang = language();
       root.innerHTML = markup;
       document.body.append(root);
-      screen = openingParts(root, openingText(language()), pictures);
-      fx = openingEffects(root.querySelector('#fx-canvas'), still.matches);
+      screen = openingParts(root, openingText(language()), pictures, reduced.matches);
+      fx = openingEffects(root.querySelector('#fx-canvas'), reduced.matches);
       size();
       listen(true);
       sound.begin();
@@ -92,15 +107,13 @@ export function openingShow({ pictures, files }) {
       performance.mark('오프닝 시작');
       requestAnimationFrame(step);
     },
-    /** 오프닝이 끝나거나 화면을 누르면 검게 덮고, `commit` 으로 전투를 연 뒤 시작 지점에서 밝힌다. `sound` 는 화면이 바뀌는 동안 모드의 소리를 넘기는 일이다. */
+    /** 오프닝이 끝나거나 화면을 누르면 검게 덮고, `commit` 으로 전투를 연 뒤 시작 지점에서 밝힌다. `sounds` 는 화면이 바뀌는 동안 모드의 소리를 넘기는 일이다. */
     async leave(sounds, commit) {
       ready = true;
       performance.mark('오프닝 뒤 준비 끝');
       await over;
-      const black = root.appendChild(document.createElement('div'));
-      black.className = 'black';
-      await black.animate([{ opacity: 0 }, { opacity: 1 }], { duration: fade.out, easing: 'ease-in', fill: 'forwards' }).finished;
-      root.dataset.leaving = '';
+      await darken();
+      leaving = true;
       sound.end();
       root.querySelector('#stage').remove();
       sounds(fade.in / 1000);
@@ -109,8 +122,15 @@ export function openingShow({ pictures, files }) {
         while (steps?.next && !steps.next().done) await frame();
         await steady();
         performance.mark('오프닝에서 전투로');
-        await black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade.in, easing: 'ease-out', fill: 'forwards' }).finished;
+        await dark.black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade.in, easing: 'ease-out', fill: 'forwards' }).finished;
       } finally { drop(); }
+    },
+    /** 뒤로 가기를 눌렀다. 소리를 바로 끄고 검게 덮는다. 하던 준비가 끝나는 대로 `leave` 가 이어 간다. */
+    quit() {
+      if (!root || leaving) return;
+      sound.end();
+      finish();
+      darken();
     },
     /** 투입하지 못했다. 덮은 것을 바로 걷는다. */
     drop,

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { armoryOnMap } from './battle/on-map/armory.js';
+import { battleWarmth } from './battle/on-map/warm.js';
 import { firstScreen } from './boot.js';
 import { modeChanger } from './mapped/change-mode.js';
 import { mapOpening } from './mapped/opening/index.js';
@@ -54,8 +55,22 @@ test('무장고를 준비하다 투입 화면이 닫히면 무장고를 열지 �
   assert.deepEqual(calls, []);
 });
 
+test('전투를 만들기 전에 연 무장고는 막 뒤에서 전투를 만든다', async () => {
+  const log = [], session = {}, prepared = { view: {}, position: none, previewLights: none, armory: { open: async () => { log.push('열림'); }, shut: none } };
+  const armory = armoryOnMap({ session, gate: { mark: none }, flight: {}, spots: { point: none }, veil: on => log.push(on ? '가림' : '보임'),
+    warmth: { async load(start, cover) { log.push('만듦 ' + Boolean(cover)); session.prepared = prepared; } }, world: { prepareBattle: async () => {}, prepareBattleDetails: async () => {}, approach: none } });
+  await armory.open([0, 0], { close: () => log.push('막 걷음') });
+  assert.deepEqual(log, ['가림', '만듦 true', '보임', '막 걷음', '열림']);
+});
+
+test('전투를 준비하는 쪽이 부르는 함수는 모두 있다', () => {
+  const warmth = battleWarmth({ tiles: {}, session: {}, flight: {} });
+  for (const file of ['armory', 'entry', 'index', 'leave', 'stage', 'starts'])
+    for (const [, name] of read(`./battle/on-map/${file}.js`).matchAll(/\bwarmth\.(\w+)/g)) assert.ok(name in warmth, `${file}.js 의 warmth.${name}`);
+});
+
 /** 진짜 작전 화면과 모드 바꾸기를 이어 투입 화면을 한 번 여닫는다. `during` 은 화면이 떠 있는 동안 할 일이다. */
-async function plan(during) {
+async function plan(during, intro) {
   const calls = [], life = { signal: new AbortController().signal };
   let modes;
   openScreen = options => during(options, modes.visits);
@@ -69,7 +84,7 @@ async function plan(during) {
   const said = console.error; console.error = none;
   globalThis.fetch = async () => ({});
   try {
-    modes = modeChanger({ battle: false, map, plan: spy, field: { guard: {}, broke: none, over: none }, fade: none, day: {}, host: {}, cover: () => ({ close: none }), address: none,
+    modes = modeChanger({ battle: false, map, plan: spy, field: { guard: {}, broke: none, over: none }, fade: none, day: {}, host: {}, cover: () => ({ close: none }), address: none, intro,
       button: { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } },
       page: { leaving: none, prefetch: none, say: none, controls: none, aside: view => calls.push('화면은 ' + view) } });
     await modes.deploy();
@@ -103,6 +118,17 @@ test('뒤로 가면 무장고를 닫고 정리한 뒤에 주소를 따른다', a
 test('투입은 무장고를 정리한 뒤에 한다', async () => {
   const calls = await plan(async ({ armory }) => { armory([0, 0]); await later(); return { origin: { at: [0, 0] } }; });
   assert.deepEqual(calls.slice(0, 3), ['무장고 닫힘', '무장고 정리', '투입']);
+});
+
+test('출격하기를 누르면 오프닝이 덮고, 투입하지 못했거나 그 사이 뒤로 갔으면 걷는다', async () => {
+  const log = [], intro = { wake: () => log.push('깨움'), begin: () => log.push('시작'), drop: () => log.push('걷음') }, chosen = { origin: { at: [0, 0] } };
+  await plan(async ({ launch }) => { launch(); return chosen; }, intro);
+  assert.deepEqual(log.splice(0), ['깨움', '시작', '걷음'], '투입하지 못했다');
+  const calls = await plan(async ({ launch }, visits) => { launch(); visits.visit(new URLSearchParams('view=2d')); return chosen; }, intro);
+  assert.deepEqual(log.splice(0), ['깨움', '시작', '걷음'], '뒤로 갔다');
+  assert.ok(!calls.includes('투입') && calls.includes('2d로 연 주소'));
+  await plan(async () => undefined, intro);
+  assert.deepEqual(log, ['깨움', '걷음'], '고르지 않고 닫았다');
 });
 
 test('투입하지 않으면 뒤에서 만든 3D 지도를 치우고 2D 지도로 되돌린다. 다시 3D를 누르면 그 지도를 쓴다', async t => {

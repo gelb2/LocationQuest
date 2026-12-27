@@ -108,7 +108,6 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
       await fade(() => home.resting ? home.picture() : source?.snapshot() ?? (fromBoot ? home.picture() : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
         () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot, home.resting);
     } catch (error) {
-      intro?.drop();
       if (next) { field.broke(); map.renderer?.mode?.hideMap?.(false); }
       const back = map.rollback();
       if (back) page.controls(back);
@@ -149,10 +148,11 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
         reloadInFront();
         await never();
       }
-      intro?.drop(); page.say('작전 지도를 열 수 없습니다.');
+      page.say('작전 지도를 열 수 없습니다.');
       console.error(error);
     } finally {
       plan.end(map.views());
+      intro?.drop(); // 투입하지 못했거나 그 사이 뒤로 갔으면 남아 있다.
       const back = map.setAside();
       if (back) page.aside(back);
       visits.resume();

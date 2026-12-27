@@ -28,7 +28,7 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
   function land(now, began) {
     const { camera, target } = flyover, finished = descent?.step(now, began);
     if (descent) light.relight(true);
-    world.fly(camera, target, now / 1000, true, descent ? descent.destination : target);
+    world.fly(camera, target, now / 1000, true, descent ? undefined : target);
     // The shadow map is filled again at the handoff, after the descent.
     const shadows = renderer.shadowMap.needsUpdate;
     renderer.shadowMap.needsUpdate = false;
@@ -119,20 +119,20 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
       gate.mark();
     },
     end() { flyover = descentLight = undefined; landing = false; locked = undefined; },
-    /** `landed()`는 내려앉은 자리의 빛, `reach`는 이번 하강이 그 빛으로 바꿔 가는 몫이다. */
-    descend(end, to, duration, first, landed, reach = 1) {
+    /** 탐색으로 내려앉는다. `landed()`는 내려앉은 자리의 빛이고, 하강하는 동안 그 빛으로 바꿔 간다. */
+    descend(end, to, landed) {
       const { camera, target } = flyover;
       landing = true;
-      const interpolate = flightDescent(camera, target, end, to, duration), began = descentLight?.part ?? 0;
+      const interpolate = flightDescent(camera, target, end, to);
       let start, wallStart;
-      return new Promise(done => { descent = { destination: first ? undefined : to, step(now, wall) {
+      return new Promise(done => { descent = { step(now, wall) {
         if (start === undefined) {
           start = now;
           wallStart = wall;
-          if (first) performance.mark('서울 하강 시작');
+          performance.mark('서울 하강 시작');
         }
-        const elapsed = Math.min(now - start, wall - wallStart), way = Math.min(1, elapsed / (duration ?? descentMs));
-        descentLight = { landed, part: began + (reach - began) * way * way * (3 - 2 * way) };
+        const elapsed = Math.min(now - start, wall - wallStart), way = Math.min(1, elapsed / descentMs);
+        descentLight = { landed, part: way * way * (3 - 2 * way) };
         return interpolate(elapsed);
       }, done }; });
     },

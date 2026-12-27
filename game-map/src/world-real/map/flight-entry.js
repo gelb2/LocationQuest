@@ -78,7 +78,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       await warm.place(focus, camera);
       await warm.uploads();
       focus.y = ground(focus.x, focus.z);
-      await flight.descend(exploreLanding(camera, target, focus), focus, undefined, true, light.landed.explore);
+      await flight.descend(exploreLanding(camera, target, focus), focus, light.landed);
       performance.mark('서울 하강 완료');
       world.approach();
       world.releaseLaunch();

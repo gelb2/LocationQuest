@@ -91,10 +91,10 @@ export function exploreLanding(camera, target, focus) {
   return { position, fov: camera.aspect < 1 ? 57 : 47 };
 }
 
-export function flightDescent(camera, target, end, focus, duration = descentMs) {
+export function flightDescent(camera, target, end, focus) {
   const from = camera.position.clone(), look = target.clone(), fov = camera.fov;
   return elapsed => {
-    const part = Math.min(1, elapsed / duration), eased = part * part * (3 - 2 * part);
+    const part = Math.min(1, elapsed / descentMs), eased = part * part * (3 - 2 * part);
     camera.position.lerpVectors(from, end.position, eased);
     target.lerpVectors(look, focus, eased);
     camera.fov = fov + (end.fov - fov) * eased;

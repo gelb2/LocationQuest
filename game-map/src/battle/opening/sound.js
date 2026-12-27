@@ -56,9 +56,9 @@ export function openingSound(files) {
       outlet.connect(device.destination);
       for (const [name, bytes] of Object.entries(files.voices)) device.decodeAudioData(bytes.slice(0)).then(made => { if (on) buffers[name] = made; }, quiet);
     },
-    speak(name) { if (device && buffers[name]) start(buffers[name], 0); },
+    speak(name) { if (outlet && buffers[name]) start(buffers[name], 0); },
     beep(frequency = 1280, seconds = 0.055, volume = 0.11) {
-      if (!device || !level.voice) return;
+      if (!outlet || !level.voice) return;
       const tone = device.createOscillator(), fall = device.createGain(), now = device.currentTime;
       tone.type = 'sine';
       tone.frequency.value = frequency;
@@ -70,6 +70,7 @@ export function openingSound(files) {
     },
     /** 화면을 숨긴 동안 멈춘다. */
     hold() {
+      if (!on) return;
       element.pause();
       if (!playing) return;
       const from = playing.from + device.currentTime - playing.at;
@@ -77,6 +78,7 @@ export function openingSound(files) {
       playing = from < playing.buffer.duration ? { buffer: playing.buffer, from } : undefined;
     },
     resume() {
+      if (!on) return;
       reviveAudio(gain?.context);
       reviveAudio(device);
       element.play().catch(quiet);

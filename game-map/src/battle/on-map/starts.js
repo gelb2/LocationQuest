@@ -52,8 +52,6 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
       if (!session.prepared) warmth.load(start).catch(() => {});
       return queue.begin(start, ids, progress);
     },
-    /** 이 작전의 출발지를 다 지어 두어 바로 투입할 수 있는지. */
-    ready: operation => queue.done(spots.planned(operation)),
     /** 투입이 미리 짓던 일을 이어받는다. 기다리는 동안 나아간 몫을 `heard` 로 듣는다. */
     async take(start, heard) {
       ear = heard;

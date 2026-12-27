@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 
 /** 출격 전 작전 화면에서 여는 무장고. 그동안은 준비한 전투의 전차를 그린다. */
-export function armoryOnMap({ world, prepare, reduced, gate, flight, warm, session, spots, warmth }) {
+export function armoryOnMap({ world, prepare, reduced, gate, flight, warm, veil, session, spots, warmth }) {
   const spot = new Vector3();
   let view;
   const over = { frame(now) {
@@ -15,7 +15,11 @@ export function armoryOnMap({ world, prepare, reduced, gate, flight, warm, sessi
     const start = { at: [spot.x, spot.z], yaw: Math.PI };
     try {
       if (flight.now && !session.prepared) world.reserveLandingView(spot);
-      if (!session.prepared) await warmth.behindCover(start, cover);
+      if (!session.prepared) {
+        // 로딩 막이 덮은 동안에는 지도를 그리지 않는다.
+        if (cover) veil(true);
+        try { await warmth.load(start, cover); } finally { veil(false); }
+      }
       if (flight.now) await warm.landingView(spot, flight.now.camera);
       else await world.prepareBattle(start.at, () => {});
       session.prepared.position(start);

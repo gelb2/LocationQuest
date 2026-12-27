@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
-export function battleStage({ world, tiles, signal, prepare, ground, cameras, flight, warm, veil, hold, models, session, spots, warmth, starts }) {
+export function battleStage({ world, tiles, signal, prepare, cameras, flight, warm, veil, hold, models, session, spots, warmth, starts }) {
   const untilReady = waitWithShelf(tiles.shelf), place = new Vector3();
   /** 첫 화면의 비행을 가린 채 끝내고 전투 시점의 첫 그림을 준비한다. 도시를 가까이 당겨 보이는 연출은 없다(2026-12-27 결정). */
   async function arrive(beat, until) {
