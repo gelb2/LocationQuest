@@ -13,28 +13,28 @@
    "name": "양천문화회관",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/936",
-   "latitude": 37.516521,
-   "longitude": 126.86334,
+   "record": "OA-16021/3140000-CDFE1230002002000002",
+   "latitude": 37.516552,
+   "longitude": 126.863263,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
-   "name": "한국방송회관 코바코홀",
+   "name": "코바코홀",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/22",
-   "latitude": 37.526982,
-   "longitude": 126.871394,
+   "record": "OA-16021/3140000-CDFE1230002017000001",
+   "latitude": 37.526959,
+   "longitude": 126.871505,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
@@ -545,42 +545,14 @@
    "name": "양천중앙도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/377",
-   "latitude": 37.513652,
-   "longitude": 126.83363,
+   "record": "OA-15480/2714",
+   "latitude": 37.513725,
+   "longitude": 126.833817,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
-   "name": "서울문화예술교육센터 양천",
-   "kind": "문화센터",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/69",
-   "latitude": 37.52822,
-   "longitude": 126.832145,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
-   "name": "한생연생명과학박물관",
-   "kind": "박물관",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/323",
-   "latitude": 37.523925,
-   "longitude": 126.872015,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

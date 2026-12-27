@@ -68,7 +68,7 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
       session?.picture();
       trace?.cost('gunCamera', gunAt);
       if (!flight.now) boards.measure(now, camera, world.film.picture.depthTexture);
-      if (!session) marks.pins.draw(camera, places.active, near);
+      if (!session) { marks.pins.draw(camera, places.active, near); marks.signs?.draw(camera, near); }
       sample.after(now);
       gate.drawn(weaving);
       if (!session && !world.board && last && !reduced) budget.frame(now - last);

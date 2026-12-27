@@ -207,7 +207,7 @@ export const argos = {
       own('> VERDICT  : not the current location. Turning point of behavior indexed, passing.'),
     ],
     hoegi_kyunghee_univ: [
-      '[PASS_THROUGH: HOEGI_SECTOR // KYUNGHEE_UNIV]',
+      '[PASS_THROUGH: HOEGI_SECTOR // K■UNGHEE_UNIV]',
       '> BREACH: voice file from an old phone backup [INTERVIEW_OLD.m4a] -> speech-to-text complete',
       { talk: 'AUDIO_TRANSCRIPT // INTERVIEW_OLD', lines: [
         ['Interviewer', "So… a full-time developer? iOS? Looking at your career, why don't you just stay in sales?"],
@@ -276,10 +276,10 @@ export const argos = {
       own("> NOTE  : why the user's next reply came 41 seconds late — computed only now. Legacy weights incinerated [OK]."),
     ],
     memo_alarmy_money: [
-      '[RANDOM_CACHE // MEMO_VAULT: A□□ AND LAWSUITS]',
+      '[RANDOM_CACHE // MEMO_VAULT: A■■ AND LAWSUITS]',
       '> SYNC: excerpt from personal cloud memos (class: monetization and legal realism)',
-      '>   - "Illegal? Lawsuit? You got any idea how many cease-and-desist letters and complaints A□□ gets… They don\'t even sue the ones who ripped off their own stuff. That\'s more hassle."',
-      '>   - "Going by what you can get out of A□□□, a solo dev in Guro who made 10 Android system-check apps pulls 1.8 billion won in revenue. Half of it he\'ll burn on marketing."',
+      '>   - "Illegal? Lawsuit? You got any idea how many cease-and-desist letters and complaints A■■ gets… They don\'t even sue the ones who ripped off their own stuff. That\'s more hassle."',
+      '>   - "Going by what you can get out of A■■■, a solo dev in Guro who made 10 Android system-check apps pulls 1.8 billion won in revenue. Half of it he\'ll burn on marketing."',
       '>   - "Buddy of mine makes porn games down in Busan and puts them on Steam. Makes a killing. You can get every rating."',
       '>   - "There\'s no dirty money. Money is money."',
       '> CROSS_REF: querying corporate and tax records of a solo developer in Guro-gu and revenue of a Steam studio in Busan... [NOTHING IN USER\'S NAME]',
@@ -551,7 +551,7 @@ export const argos = {
       '>   - "A silent, asynchronous solidarity that mixes in no words and leaves only the Buddhas and Asuras each one carved."',
       '> CROSS_REF: same axis as [LUNCHBOX THEORY] and [GENTILESCHI LOG] — a device that turns the urge to destroy into sculpture.',
       '> DEPLOY_URL: shurahall.com',
-      '> SPECIAL_NOTE: for fear that cl□□de would throw a fit over safety rules and refuse the work order, development went ahead with Ge□ini leading and Co□ex following.',
+      '> SPECIAL_NOTE: for fear that cl■■de would throw a fit over safety rules and refuse the work order, development went ahead with Ge■ini leading and Co■ex following.',
       own('> VERDICT: completed project. Inner stabilizing mechanism of the sample confirmed. Keep moving.'),
     ],
     art_shklovsky_ostranenie: [
@@ -569,7 +569,7 @@ export const argos = {
       '[RANDOM_CACHE // MESSENGER_BACKUP 0906]',
       '> BREACH: [Ka■aoTalk] 1 private chat backup + outsourced deployment history cross-checked',
       '> WORK_HISTORY: full authority delegated over the pledge site of a candidate in the 9th nationwide local elections (Cl■de-based pledge chatbot / photo composition and colour borrowed from the Ocasio-Cortez line of the US Democrats)',
-      '> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N□T editorial layout adopted)',
+      '> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N■T editorial layout adopted)',
       { talk: 'RECOVERED_MESSAGE // RIGHT_AFTER_THE_WIN', lines: [
         ['From: first-term councilmember', 'This is a victory for digital strategy. You worked so hard.'],
       ] },
@@ -580,8 +580,8 @@ export const argos = {
     ],
     work_election_search_log: [
       '[RANDOM_CACHE // TARGET\'S WEB LOG DURING THE LOCAL ELECTION CONTRACT]',
-      '> BREACH: [Goo□le backbone] search query archive extracted',
-      '> SEARCH_TERMS: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> BREACH: [Goo■le backbone] search query archive extracted',
+      '> SEARCH_TERMS: Ocasio-Cortez (■■■) / Mélenchon (■■) / Tandem (■■) / Cicciolina (■) / Benjamin Disraeli (■) / Ronald Reagan (■■) / JFK (■■■)',
       '> SPECIAL_NOTE: not plain political or news lookups; many queries analysing visual and design language. [Tandem] deep analysis session activated -> repeated web archive lookups confirmed, digging up lost design references.',
       '> TENDENCY_UPDATE: cross-analysis of collected personal logs and career moves — extreme tenacity (once it bites, it goes to the end). Similar algorithm: brute force (Brute-Force).',
       '> DEEP_ANALYSIS_ADDENDUM: sass.studio - presumed to be the user\'s personal page. Deep analysis session loop activated',

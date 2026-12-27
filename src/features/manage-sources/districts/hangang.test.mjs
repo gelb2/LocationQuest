@@ -97,7 +97,7 @@ test('눈썰매장 두 곳은 변경된 개장일부터, 수영장은 각 시설
   assert.deepEqual(sleds.map(e => e.district).sort(), ['gwangjin', 'yeongdeungpo']);
   for (const e of sleds) {
     assert.deepEqual([e.start, e.end, e.fee, e.free, e.hours], ['2026-12-31', '2027-02-14', '모든 연령 6,000원', false, '09:00~17:00']);
-    assert.ok(!e.at);
+    assert.deepEqual(e.at, { gwangjin: [37.52962, 127.067365], yeongdeungpo: [37.53347, 126.920092] }[e.district]);
   }
   assert.equal(hangangOf(result, day).filter(e => e.title.includes('물놀이장')).length, 0);
   const water = hangangOf(result, '2026-08-30').find(e => e.title === '양화 물놀이장');
@@ -125,7 +125,8 @@ test('마켓을 광진구 네 언어 화면과 지도에 한 번씩 싣고 공�
   const hall = { ...place, id: 'culture-2', kind: 'culture', name: { ko: '자벌레', en: 'Jabeolle', ja: 'チャボルレ' },
     street: { ko: '서울 광진구 강변북로 2202', en: '2202 Gangbyeonbuk-ro, Gwangjin-gu, Seoul' }, address: { en: 'https://example.org/hall' } };
   const files = build({ events, places: [place, hall], memory: {}, day, received: day, origin });
-  const points = JSON.parse(files.get('/seoul-events/map.json')).events;
+  const pins = JSON.parse(files.get('/seoul-events/map.json')).events, points = pins.filter(({ id }) => !id.includes('-snow-'));
+  assert.equal(pins.length, 3);
   assert.equal(points.length, 1);
   assert.equal(points[0].id, 'hangang-495');
   assert.equal(points[0].link, extra[0].address);
@@ -196,4 +197,14 @@ test('시즌 공지에서 확정되지 않은 날짜나 요금을 미리 만들�
   assert.equal(events.length, 1);
   assert.equal(events[0].free, undefined);
   assert.equal(events[0].fee, undefined);
+});
+
+test('여러 공원의 축제는 공원마다 남고, 한 공원의 취소는 그 공원만 뺀다', () => {
+  const day = '2026-12-27', festival = { title: '한강행사', start: '2026-12-20', end: day, kind: 'festival', district: 'yeongdeungpo' }, wide = { ...festival, id: 'citywide', wide: true };
+  const [yeouido, yanghwa, ttukseom] = [['여의도'], ['양화'], ['뚝섬', 'gwangjin']].map(([park, district = 'yeongdeungpo']) => ({ ...festival, id: park, park, district }));
+  const seen = (...extra) => gather({}, [], day, { extra }).events, parks = list => list.map(event => event.park).sort();
+  const all = seen(wide, yeouido, yanghwa, ttukseom);
+  assert.deepEqual([parks(all), all.find(({ park }) => park === '여의도').id], [['뚝섬', '양화', '여의도'], 'citywide']);
+  assert.deepEqual(parks(seen(wide, yeouido, { ...yanghwa, off: 'cancelled' }, ttukseom)), ['뚝섬', '여의도']);
+  assert.equal(seen(wide, { ...festival, id: 'local', district: 'gwangjin' }).length, 1);
 });

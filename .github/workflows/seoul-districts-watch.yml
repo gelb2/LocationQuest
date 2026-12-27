@@ -1,9 +1,9 @@
 # 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-# 공개 주소의 자치구 소식이 이틀 넘게 그대로면 실패로 끝난다. GitHub가 저장소 주인에게 메일을 보낸다.
+# 07:00에 공개 주소의 상태를 보고, 오늘 수집이 돌지 않았거나 끝나지 않았거나 실패했으면 실패로 끝난다. 받는 맥이 꺼져 있어도 GitHub가 저장소 주인에게 메일을 보낸다.
 name: 자치구 소식 감시
 on:
   schedule:
-    - cron: '20 0 * * *'
+    - cron: '0 22 * * *'
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -11,9 +11,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 마지막으로 받은 날 보기
+      - name: 오늘 수집과 화면의 상태 보기
         run: |
-          received=$(curl -fsS --retry 3 --max-time 30 https://locationquest.rainmaker8492.workers.dev/seoul-events/map.json | jq -er .received)
-          days=$(( ( $(TZ=Asia/Seoul date -d "$(TZ=Asia/Seoul date +%F)" +%s) - $(TZ=Asia/Seoul date -d "$received" +%s) ) / 86400 ))
-          echo "마지막으로 받은 날 $received ($days일 전)"
-          test "$days" -le 2
+          curl -fsS --retry 3 --max-time 30 "https://locationquest.rainmaker8492.workers.dev/seoul-events/health.json?at=$(date +%s)" > health.json
+          today=$(TZ=Asia/Seoul date +%F) bad=0
+          day=$(jq -r '.day // "없음"' health.json)
+          if [ "$day" != "$today" ]; then echo "::error::안 돎: 마지막 수집은 $day"; exit 1; fi
+          for name in collect publish search backup; do
+            test "$(jq -r ".$name.ok" health.json)" = true && continue
+            case $(jq -r ".$name.code" health.json) in missing) said='안 돎';; incomplete) said='안 끝남';; *) said='실패';; esac
+            echo "::error::$name $said: $(jq -r ".$name.message" health.json)"; bad=1
+          done
+          exit $bad

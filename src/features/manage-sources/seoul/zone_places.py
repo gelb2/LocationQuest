@@ -7,14 +7,17 @@ Tower tile -12_0; gangnam: east -11..-7, south 4..8 around 강남역 -9_7 and �
 Sources (all under game-map/.terrain-cache/seoul):
   OSM        osm/seoul-261211.osm.pbf                      (ODbL 1.0)
   parks      standard/std-15012890.json, seoul-open/OA-394 (xlsx), seoul-open/OA-15529 (SHP, EPSG:5174)
-  landmarks  seoul-open/OA-15487 문화공간, OA-22579 야경명소, standard/std-15021141 관광지, std-15017323 박물관미술관
+  landmarks  seoul-open/OA-22579 야경명소, standard/std-15021141 관광지, std-15017323 박물관미술관, seoul-open/OA-15480 공공도서관,
+             OA-15481 작은도서관, OA-16021 공연장 인허가 (open ones; EPSG:5174), OA-22843 문화재 관리 현황 (부동산), OA-15446 서울미래유산;
+             without coordinates: OA-21050·21051·21052 서울관광재단, OA-15272 박물관미술관 정보 (xlsx). OA-15487 문화공간 is KOGL Type 4 (2026-12-26): not used
   stops      public-data/15067528.bin (국토교통부 전국), seoul-open/OA-15067 (서울시 BIS)
 Rules:
   park      public park and OSM park (leisure=park|garden|nature_reserve, or a name ending in 공원 on wood/grass/
             recreation ground/protected area): same name and the public point is inside the OSM polygon or within
             150 m of it; a similar name only within 10 m.
   landmark  public point and named OSM tourism/historic/tower/theatre/arts centre/place of worship/library:
-            same name within 150 m; a similar name only within 10 m.
+            same name within 150 m; a similar name only within 10 m. 서울관광재단 and OA-15272 list an address only: the names are equal and
+            the OSM object lies in the address's district (admin/HangJeongDong_ver20261001.geojson); its point is OSM's.
   stop      national row and OSM highway=bus_stop: within 8 m, or within 25 m with the same name; one national
             row per OSM stop (nearest pairs first).
             National vs Seoul BIS is measured by ARS number to show whether they are one source.
@@ -180,9 +183,6 @@ for _, rd in readers(next((BASE / 'seoul-open/OA-15529').glob('*.zip'))):
 
 # ---- public landmarks ----
 pub_marks = []
-for r in read_csv(next((BASE / 'seoul-open/OA-15487').glob('*.csv'))):
-    if in_zone(r.get('경도'), r.get('위도')):
-        pub_marks.append({'source': 'OA-15487', 'id': r['번호'], 'name': r['문화시설명'], 'lon': float(r['경도']), 'lat': float(r['위도']), 'note': r['주제분류']})
 for r in read_csv(next((BASE / 'seoul-open/OA-22579').glob('*.csv'))):
     if in_zone(r.get('경도'), r.get('위도')):
         pub_marks.append({'source': 'OA-22579', 'id': r['번호'], 'name': r['장소명'], 'lon': float(r['경도']), 'lat': float(r['위도']), 'note': r['분류']})
@@ -190,6 +190,57 @@ for num, key, kind in [('15021141', '관광지명', '관광지구분'), ('150173
     for r in json.loads((BASE / f'standard/std-{num}.json').read_text()):
         if in_zone(r.get('경도'), r.get('위도')):
             pub_marks.append({'source': f'std-{num}', 'id': r.get(key), 'name': r.get(key), 'lon': float(r['경도']), 'lat': float(r['위도']), 'note': r.get(kind)})
+
+for num in ('OA-15480', 'OA-15481'):
+    for r in read_csv(next((BASE / 'seoul-open' / num).glob('*.csv'))):
+        if in_zone(r.get('경도'), r.get('위도')):
+            pub_marks.append({'source': num, 'id': r['도서관 일련번호'], 'name': r['도서관명'], 'lon': float(r['경도']), 'lat': float(r['위도']), 'note': r['도서관 구분명']})
+for r in read_csv(next((BASE / 'seoul-open/OA-16021').glob('*.csv'))):
+    if r['영업상태명'] == '영업/정상' and r['좌표정보(X)'].strip():
+        lon, lat = FROM5174.transform(float(r['좌표정보(X)']), float(r['좌표정보(Y)']))
+        if in_zone(lon, lat):
+            # Each district numbers its own licences: 관리번호 alone repeats across districts.
+            pub_marks.append({'source': 'OA-16021', 'id': r['개방자치단체코드'] + '-' + r['관리번호'], 'name': r['사업장명'], 'lon': lon, 'lat': lat, 'note': r['문화체육업종명']})
+
+for r in read_csv(next((BASE / 'seoul-open/OA-22843').glob('*.csv'))):
+    if r['동산구분'] == '부동산' and r['지정여부'] == 'Y' and in_zone(r['gps 경도'], r['gps 위도']):
+        name = re.sub(r'^서울 ', '', r['문화재명'])
+        pub_marks.append({'source': 'OA-22843', 'id': r['문화재번호'], 'name': {'성북동 최순우 가옥': '최순우 옛집'}.get(name, name),
+                          'lon': float(r['gps 경도']), 'lat': float(r['gps 위도']), 'note': r['종목명칭']})
+for r in read_csv(next((BASE / 'seoul-open/OA-15446').glob('*.csv'))):
+    if r['공개여부'] == 'Y' and in_zone(r['x 좌표'], r['y 좌표']):
+        pub_marks.append({'source': 'OA-15446', 'id': r['미래유산 ID'], 'name': r['미래유산명'], 'lon': float(r['x 좌표']), 'lat': float(r['y 좌표']), 'note': r['분야']})
+
+# Names in the lists without coordinates that say the same place in other words, read one by one (2026-12-26): OSM name -> its name in the list.
+SAID = {'세종문화회관 대극장': '세종문화회관', '사직단 전사청': '사직단', '동대문역사관1398': '동대문역사관', '리움': '리움 미술관',
+        '아름다운청년 전태일기념관': '전태일기념관', '서서울미술관': '서울시립 서서울미술관', '송파나루공원 서울놀이마당': '서울놀이마당',
+        '경기여고내경운박물관': '경기여자고등학교 경운박물관', '갤러리현대 신관': '갤러리 현대', '학고재': '갤러리 학고재', '목인박물관 목석원': '목인박물관',
+        '국악박물관': '국립국악박물관', '서울대학교 미술관': '서울대학교 미술관 MoA', '서울아트센터 도암': '서울아트센터 도암갤러리'}
+districts = {}
+for row in json.loads((BASE / 'admin/HangJeongDong_ver20261001.geojson').read_text())['features']:
+    if row['properties']['sgg'].startswith('11'):
+        districts.setdefault(row['properties']['adm_nm'].split()[1], []).append(shape(row['geometry']).buffer(0))
+listed = {}
+for num in ('OA-21050', 'OA-21051', 'OA-21052'):
+    for r in read_csv(next((BASE / 'seoul-open' / num).glob('*.csv'))):
+        post = re.search(r'/KO[PN](\w+)', r['콘텐츠URL'] or '')
+        gu = re.search(r'(?:^|\s)(\S+구)(?=\s|$)', r['신주소'] or r['주소'] or '')
+        if post and gu and gu[1] in districts:
+            listed.setdefault((norm(r['상호명']), gu[1]), {'source': num, 'id': post[1], 'name': ' '.join(r['상호명'].split())})
+museums = iter(openpyxl.load_workbook(next((BASE / 'seoul-open/OA-15272').glob('*.xlsx')), read_only=True).worksheets[0].iter_rows(values_only=True))
+head = next(museums)
+for row in museums:
+    r = dict(zip(head, row))
+    gu = re.search(r'^서울\S*\s+(\S+구)(?=\s)', r['소재지도로명주소'] or '')
+    if gu and gu[1] in districts:
+        name = ' '.join(r['시설명'].split())
+        listed.setdefault((norm(name), gu[1]), {'source': 'OA-15272', 'id': name, 'name': name})
+visits = []
+for o in osm_marks:
+    name = norm(SAID.get(o['name'], o['name']))
+    for gu, parts in districts.items():
+        if (name, gu) in listed and any(part.contains(Point(o['lon'], o['lat'])) for part in parts):
+            visits.append(({**listed[name, gu], 'lon': o['lon'], 'lat': o['lat']}, o))
 
 # ---- stops ----
 nat = []
@@ -225,7 +276,7 @@ def feature(kind, main, other, dist, rule):
     x, y = tile_of(main['lon'], main['lat'])
     features.append({'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [round(main['lon'], 7), round(main['lat'], 7)]},
                      'properties': {'kind': kind, 'name': main['name'], 'tile': f'{x}_{y}', 'rule': rule,
-                                    'sources': [{'source': main['source'], 'id': main['id'], 'name': main['name']},
+                                    'sources': [{'source': main['source'], 'id': main['id'], 'name': main['name'], 'at': [round(main['lon'], 7), round(main['lat'], 7)]},
                                                 {'source': 'osm', 'id': other['id'], 'name': other['name'], 'tag': other.get('tag'),
                                                  'distance_m': round(dist, 1)}]}})
 
@@ -245,6 +296,9 @@ for kind, pubs, pool, limit in [('park', pub_parks, osm_parks, 150), ('landmark'
             feature(kind, p, best[1], best[0], f'이름 같음·{limit}m 안' if best[2] == 'name' else '이름 비슷함·10m 안')
         else:
             single.append({'kind': kind, **{k: p[k] for k in ('source', 'id', 'name', 'lon', 'lat')}})
+
+for p, o in visits:
+    feature('landmark', p, o, 0.0, '이름 같음·주소의 구 안')
 
 stop_rows, pairs = [], []
 for i, s_ in enumerate(nat):
@@ -283,7 +337,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 (OUT / f'{ZONE}-places.geojson').write_text(json.dumps({'type': 'FeatureCollection', 'features': features}, ensure_ascii=False, indent=0))
 (OUT / f'{ZONE}-single-source.json').write_text(json.dumps(single, ensure_ascii=False, indent=0))
 inputs = ['osm/seoul-261211.osm.pbf', 'standard/std-15012890.json', 'standard/std-15021141.json', 'standard/std-15017323.json',
-          'public-data/15067528.bin'] + [str(p.relative_to(BASE)) for d in ('OA-394', 'OA-15529', 'OA-15487', 'OA-22579', 'OA-15067')
+          'admin/HangJeongDong_ver20261001.geojson', 'public-data/15067528.bin'] + [str(p.relative_to(BASE)) for d in ('OA-394', 'OA-15529', 'OA-22579', 'OA-15480', 'OA-15481', 'OA-16021', 'OA-21050', 'OA-21051', 'OA-21052', 'OA-15272', 'OA-22843', 'OA-15446', 'OA-15067')
                                          for p in sorted((BASE / 'seoul-open' / d).iterdir()) if p.is_file()]
 count = lambda k: sum(1 for f in features if f['properties']['kind'] == k)
 manifest = {'zone': {'name': ZONE, 'grid': 'EPSG:5186 960m, origin E210240 N551040', 'tiles_east': [TILES_E[0], TILES_E[-1]], 'tiles_south': [TILES_S[0], TILES_S[-1]]},

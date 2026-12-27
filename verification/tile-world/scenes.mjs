@@ -2,7 +2,7 @@
 // 조각을 여닫는 장면. 장면마다 일어난 일을 차례대로 돌려준다.
 import * as THREE from 'three';
 import { unitLayer } from '../../game-map/src/shared/unit-layers.js';
-import { at, battle, flyRound, openWorld } from './world.mjs';
+import { at, battle, flyOver, openWorld } from './world.mjs';
 
 const between = (from, to, share) => from.clone().lerp(to, share);
 /** `count` 장을 그린다. 통신은 `every` 장마다 답한다. */
@@ -114,16 +114,16 @@ export const scenes = {
     return map.take().filter(line => /^(셈|장|#)/.test(line)).filter((line, i, all) => !line.startsWith('장') || all[i + 1] && !all[i + 1].startsWith('장'));
   },
 
-  async '첫 화면을 날다가 내려앉아 전투를 연다'(module) {
-    const flight = flyRound(), map = await openWorld(module, { flight, start: flight.target.clone() }), landing = at(8, 8);
+  async '첫 화면에서 내려앉아 전투를 연다'(module) {
+    const flight = flyOver(), map = await openWorld(module, { flight, start: flight.target.clone() }), landing = at(8, 8);
     map.prompt();
     await map.answerAll();
     await map.world.warmFlight(flight);
-    map.note('비행 준비');
+    map.note('첫 화면 준비');
     const reserved = map.world.reserveFlightView([landing], landing);
     map.say('붙든 자리', ...reserved);
     for (let i = 0; i < 60; i++) await map.fly(flight, i / 2);
-    map.note('30초 비행');
+    map.note('첫 화면 30초');
     for (let id; (id = map.world.nextFlightTile());) {
       await map.world.warmFlightTile(map.world.flightReady(id), flight.camera, null, work => map.turn(work));
       map.say('비행에 세움', id);

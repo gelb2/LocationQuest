@@ -9,6 +9,8 @@ const parks = {
   광나루: 'gangdong', 잠실: 'songpa', 뚝섬: 'gwangjin', 잠원: 'gangnam', 반포: 'seocho', 이촌: 'yongsan',
   여의도: 'yeongdeungpo', 양화: 'yeongdeungpo', 난지: 'mapo', 망원: 'mapo', 강서: 'gangseo',
 };
+/** 눈썰매장은 수영장 터에 연다. 안내 글에 좌표가 없어 OpenStreetMap의 수영장 자리를 쓴다. */
+const pools = { 뚝섬: [37.52962, 127.067365], 여의도: [37.53347, 126.920092] };
 const districtOf = place => config.districts.find(gu => place.includes(gu.ko))?.id;
 const namesOf = place => [...new Set(place.replace(/한강플플|자벌레/gu, '뚝섬').replace(/서울함\s*공원/gu, '망원')
   .replace(/(?:잠실|양화|반포|이촌|망원)\s*대교/gu, '').match(/광나루|잠실|뚝섬|잠원|반포|이촌|여의도|양화|난지|망원|강서/gu) ?? [])];
@@ -38,6 +40,8 @@ function card(html) {
   return known({ id, title, period: data.기간, time: data.시간, place: data.장소, at, off: change(title) ?? change(status ?? '') });
 }
 
+/** 진행 중이거나 앞으로 열릴 행사의 목록. */
+export const list = home + 'eventMng/list.do?mid=538&opt14=Y%2CB&pageNo=1';
 async function listings(page) {
   const seen = new Map();
   let total;
@@ -111,7 +115,7 @@ function season(html, snow) {
     const dates = period || data.이용기간;
     if (!dates || !/20\d\d\s*[.년/-]\s*\d/u.test(dates)) continue;
     const place = park && /수영장/u.test(open) ? park + '한강공원 수영장' : data.시설주소;
-    rows.push(known({ id, title, period: dates, place, time, district: districtOf(data.시설주소 ?? ''), fee: price ?? charge(data.이용요금) }));
+    rows.push(known({ id, title, period: dates, place, at: place === park + '한강공원 수영장' ? pools[park] : undefined, time, district: districtOf(data.시설주소 ?? ''), fee: price ?? charge(data.이용요금) }));
   }
   return rows;
 }
@@ -154,7 +158,7 @@ function eventOf(row, day, drop, guide) {
   const { hours } = factsOf('시간: ' + (row.time ?? ''));
   const fee = row.fee ?? row.detail?.fee, free = freeOf(fee);
   const id = 'hangang-' + (guide ? guide + '-' : '') + row.id, address = home + (guides[guide] ?? detailPath(row.id));
-  const data = known({ title, kind, start, end, hours, fee, free, address, by, off: row.off });
+  const data = known({ title, kind, start, end, hours, fee, free, address, by, off: row.off, refs: [{ source: 'hangang', external: (guide ? guide + '-' : '') + row.id }] });
   if (names.length <= 1) return [known({ ...data, id, district: district ?? parks[names[0]], place, at: row.at })];
   // 한쪽 공원의 대표 핀을 다른 공원에 복제하지 않는다.
   const first = namesOf(place)[0];

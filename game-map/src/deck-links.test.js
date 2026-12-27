@@ -7,7 +7,7 @@ import places from './battle/argos-places.json' with { type: 'json' };
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { epsg5186 } from './mapped/tile-index.js';
-import { deckLine, twinForks } from '../tools/deck-line.mjs';
+import { deckLine, looseEnds, mergeOnDeck, sideForks, twinForks } from '../tools/deck-line.mjs';
 import { linkStrips } from '../tools/geography/deck-links.mjs';
 import { areaIndex } from './mapped/area-index.js';
 import { withBridges } from './mapped/bridge-grade.js';
@@ -46,6 +46,17 @@ function levels([x, y], keep = () => true) {
   return [-1, 0, 1].flatMap(i => [-1, 0, 1].map(k => `${column + i}_${row + k}`)).filter(id => index.tiles[id]).flatMap(id => surfaces(id).filter(keep).flatMap(deck => areaIndex([deck])(x, y) ? [deck.at(x, y)] : []));
 }
 
+/** 도로망이 두 장소 사이에 내는 길. 도시 격자 좌표다. */
+function drive(...ids) {
+  const roads = decodeRoads(gunzipSync(readFileSync(new URL('public/cities/seoul/navigation/roads.bin.gz', base)))), net = cityGraph(roads);
+  const [start, end] = ids.map(id => {
+    const place = places.find(item => item.id === id), [x, y] = epsg5186(place.coords.lng, place.coords.lat);
+    return [x - roads.grid[0], roads.grid[1] - y, place.tier === 'CORE' ? 0 : place.radiusM];
+  });
+  const from = roadOrigin(net, start.slice(0, 2)), [path] = routeLegs(net, from, [end]).paths;
+  return { from, path };
+}
+
 test('조각별 목록의 이음은 지금 목록에서 만든 것과 같다', () => {
   const made = linkStrips(index.grid);
   assert.ok(links.length > 0);
@@ -71,12 +82,7 @@ test('이음에는 난간을 세우지 않는다', () => {
 
 test('양화대교가 선유도를 지나는 자리는 두 방향을 모두 잇고, 홍대에서 신림동 가는 길이 상판 옆 진입로로 나갔다 오지 않는다', () => {
   assert.deepEqual(links.filter(({ from, to }) => [from, to].sort().join() === 'bridges/180,bridges/543').map(({ way }) => way).sort(), [931397913, 931397914]);
-  const roads = decodeRoads(gunzipSync(readFileSync(new URL('public/cities/seoul/navigation/roads.bin.gz', base)))), net = cityGraph(roads);
-  const [hongdae, sillim] = ['hongdae_daeheung', 'sillim_dong'].map(id => {
-    const place = places.find(item => item.id === id), [x, y] = epsg5186(place.coords.lng, place.coords.lat);
-    return [x - roads.grid[0], roads.grid[1] - y, place.tier === 'CORE' ? 0 : place.radiusM];
-  });
-  const from = roadOrigin(net, hongdae.slice(0, 2)), [path] = routeLegs(net, from, [sillim]).paths;
+  const { from, path } = drive('hongdae_daeheung', 'sillim_dong');
   // 두 다리가 만나는 자리(도시 격자 좌표) 둘레 80m에서 길 밑에는 1m마다 상판이 있다. 진입로의 높이는 14.6m, 두 이음 사이의 빈 틈 밑은 땅이다.
   let walked = 0;
   path.forEach((to, i) => {
@@ -108,4 +114,38 @@ test('상판 끝에 이음 둘이 나란히 붙으면 이음마다 상판 안쪽
   for (const [root] of forks) assert.ok(line.includes(root) && Math.abs(root[0] - 74) < .01 && root[1] === 15);
   assert.deepEqual(twinForks([{ deck, line: [[0, 15, 9], [100, 15, 9]] }], twin.slice(1)), []);
   assert.deepEqual(twinForks([{ deck, line: [[0, 15, 9], [100, 15, 9]] }], twin.map(row => row.map(([x, z]) => [x, z, 14]))), []);
+});
+
+test('홍대와 신림동 사이의 길은 양화대교 북쪽 끝에서 되돌아가지 않는다', () => {
+  // 양화로의 두 방향은 상판 도중 (-18428, 1428)과 (-18439, 1418)에서 끝난다. 그 북동쪽 150m에서 남서쪽 420m까지를 곧은 거리와 견준다.
+  const north = [-18313, 1317], south = [-18725, 1732], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const ends of [['hongdae_daeheung', 'sillim_dong'], ['sillim_dong', 'hongdae_daeheung']]) {
+    const { path } = drive(...ends), [a, b] = [north, south].map(at => path.findIndex(point => gap(point, at) < 25)).sort((a, b) => a - b);
+    assert.ok(a >= 0, ends + ': 양화대교를 지나지 않는다');
+    const walked = path.slice(a, b + 1).reduce((sum, point, i, all) => i ? sum + gap(point, all[i - 1]) : 0, 0);
+    assert.ok(walked < 1.1 * gap(path[a], path[b]), `${ends}: 곧은 거리 ${gap(path[a], path[b]).toFixed(0)}m를 ${walked.toFixed(0)}m에 간다`);
+  }
+});
+
+test('상판 도중에 끝나는 길은 향하던 쪽 22m 앞에서 가운데 선과 만난다', () => {
+  const deck = { ring: [[0, 0], [300, 0], [300, 30], [0, 30], [0, 0]], holes: [], widthM: 30 }, line = () => [[0, 15, 9], [100, 15, 9], [200, 15, 9], [300, 15, 9]];
+  const ramp = [[90, -40], [130, 8]], height = () => 9, join = (rows, at = height) => { const own = line(); return [sideForks([{ deck, line: own }], looseEnds(rows, at)), own]; };
+  const [[[root, tip]], cut] = join([ramp]);
+  assert.deepEqual(tip, [130, 8, 9]);
+  assert.ok(root[1] === 15 && root[0] > 140 && root[0] < 152 && cut.includes(root), `${root}`);
+  // 선의 점이 4m 안에 있으면 그 점을 쓴다.
+  assert.deepEqual(join([[[10, 12], [80, 14]]])[0], [[[100, 15, 9], [80, 14, 9]]]);
+  // 끝점이 두 번 적힌 길도 방향을 안다.
+  assert.deepEqual(join([[...ramp, [130, 8]]])[0], [[root, tip]]);
+  // 다른 길과 이어진 끝, 상판 밑의 끝, 상판 밖의 끝, 상판의 끝에서 44m 안의 끝은 그대로 둔다.
+  assert.deepEqual(join([ramp, [[130, 8], [200, 8]], [[200, 8], [200, -40]]])[0], []);
+  assert.deepEqual(join([ramp], () => 1)[0], []);
+  assert.deepEqual(join([[[90, -90], [130, -40]]])[0], []);
+  assert.deepEqual(join([[[0, -40], [30, 8]]])[0], []);
+});
+
+test('합류하는 이음은 같은 바닥의 두 길목에만 더하고, 있던 이음은 남긴다', () => {
+  const net = { nodes: [[0, 0], [0, 0], [20, 0], [90, 0]], edges: [new Map(), new Map([[3, 90]]), new Map(), new Map([[1, 90]])], floors: [[undefined], [9], [9], [9]] };
+  mergeOnDeck(net, [[[20, 0, 9], [0, 0, 9]], [[20, 0, 4], [0, 0, 4]]]);
+  assert.deepEqual(net.edges.map(near => [...near]), [[], [[3, 90], [2, 20]], [[1, 20]], [[1, 90]]]);
 });

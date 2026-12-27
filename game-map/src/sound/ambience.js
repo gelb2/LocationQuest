@@ -136,7 +136,8 @@ document.addEventListener('visibilitychange', () => {
 calm.addEventListener('change', update);
 window.addEventListener('storage', () => { paint(); prepare(); update(); });
 const watch = new MutationObserver(update);
-new MutationObserver(prepare).observe(document.body, { attributes: true, attributeFilter: ['data-boot'] });
+// 첫 화면이 걷히면 소리를 잇고, 첫 화면으로 돌아오면 멈춘다. 지도는 닫지 않으므로 여기서 멈추지 않으면 메뉴에서도 이어진다.
+new MutationObserver(() => { prepare(); update(); }).observe(document.body, { attributes: true, attributeFilter: ['data-boot'] });
 // 바람의 표본은 처음 누르기 전에 만들어 둔다.
 addEventListener('load', () => setTimeout(prepareAmbience), { once: true });
 for (const [id, attributes] of [['scene', ['data-mode', 'data-region']], ['light', ['data-time']]]) {

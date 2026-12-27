@@ -7,7 +7,8 @@ import { boxOf } from '../../../game-mode/src/landscape.js';
 // A touch that began on a mark used to go to the mark, and the browser took it over, so the map stood still under the finger.
 const tapSlop = 8, tapTime = 600;
 
-export function makeMarkers(stage, landmarks, select, canvas = stage.querySelector('canvas')) {
+/** `signs` 는 같은 지도의 행사와 가 볼 곳 마크(signs.js)다. 장소의 표식이 없는 자리를 누르면 그쪽이 받는다. */
+export function makeMarkers(stage, landmarks, select, canvas = stage.querySelector('canvas'), signs) {
   const overlay=document.createElement('div');
   overlay.className='map-markers';
   overlay.setAttribute('aria-hidden','true');
@@ -41,6 +42,7 @@ export function makeMarkers(stage, landmarks, select, canvas = stage.querySelect
     if(!start||start.id!==event.pointerId||Math.hypot(event.clientX-start.x,event.clientY-start.y)>tapSlop||performance.now()-start.at>tapTime)return;
     const index=pick(event.clientX,event.clientY);
     if(index!==undefined)select(index);
+    else signs?.press(event.clientX,event.clientY);
   };
   const drop=()=>{down=undefined;};
   canvas?.addEventListener('pointerdown',press);

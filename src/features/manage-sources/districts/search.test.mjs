@@ -53,6 +53,9 @@ test('행사와 가 볼 곳의 구조화 데이터는 아는 것만 적는다', 
   assert.equal(first.name, 'Light "Festival"');
   assert.deepEqual([first.offers['@type'], first.offers.lowPrice, first.offers.highPrice, free.offers.price], ['AggregateOffer', 30000, 50000, 0]);
   assert.deepEqual([sight['@type'], sight.name, sight.alternateName, sight.address.streetAddress, sight.address.addressLocality], ['TouristAttraction', 'Palace', '궁', '1 Gil, Jongno-gu, Seoul', 'Jongno-gu']);
+  const same = build({ events: [], places: [{ ...place, name: { ko: 'GALLERY', en: 'GALLERY', ja: 'GALLERY' } }], memory: {}, day: '2026-12-26', received: '2026-12-26', origin });
+  assert.equal(dataOf(same, page)[1].alternateName, undefined);
+  assert.equal(same.get(page).split('>GALLERY<').length, 2);
   const [, online] = dataOf(files, '/en/seoul/mapo.html');
   assert.deepEqual([online.offers, online.eventAttendanceMode], [undefined, undefined]);
   // 여는 자리를 모르는 행사는 화면에만 있다.
