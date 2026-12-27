@@ -102,7 +102,7 @@ const battleModules = () => {
   } };
 };
 
-/** 로딩에서 모두 받는 스크립트: 3D 지도, 2D 지도, 전투, 작전 지도와 작업 스레드. */
+/** 로딩에서 모두 받는 스크립트와 스타일: 3D 지도, 2D 지도, 전투, 작전 지도와 작업 스레드. */
 const battlePrefetch = () => ({
   name: 'battle-prefetch',
   enforce: 'post',
@@ -114,6 +114,7 @@ const battlePrefetch = () => ({
       const chunk = bundle[name];
       if (files.has(name) || chunk?.type !== 'chunk') return;
       files.add(name);
+      for (const style of chunk.viteMetadata?.importedCss ?? []) files.add(style);
       for (const dependency of [...chunk.imports, ...chunk.dynamicImports]) visit(dependency);
     }
     for (const start of starts) visit(start.fileName);

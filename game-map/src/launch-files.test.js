@@ -63,10 +63,10 @@ test('미리 받기를 모르는 브라우저도 전투 스크립트를 받아 �
   assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/a.js']);
 });
 
-test('작업 스레드의 파일은 스크립트로 열지 않고 받아만 둔다', async () => {
-  const asked = [], fetcher = async url => { asked.push(url); return new Response(url.endsWith('.json') ? '["assets/plan-worker-ab.js"]' : 'a'); };
+test('작업 스레드의 파일과 스타일은 스크립트로 열지 않고 받아만 둔다', async () => {
+  const asked = [], fetcher = async url => { asked.push(url); return new Response(url.endsWith('.json') ? '["assets/plan-worker-ab.js", "assets/battle-ab.css"]' : 'a'); };
   await receiveModules('/', { fetcher, page: { createElement: () => ({ relList: { supports: () => true } }), head: { append: () => assert.fail('스크립트로 열었다') } } });
-  assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/plan-worker-ab.js']);
+  assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/plan-worker-ab.js', '/assets/battle-ab.css']);
 });
 
 test('출발지의 먼 땅 파일은 지도가 여는 것과 같다', async () => {
