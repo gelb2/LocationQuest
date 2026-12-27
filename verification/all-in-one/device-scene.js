@@ -2,6 +2,8 @@
 // 휴대폰과 태블릿에서 두 판을 견주는 장면. 아이폰·아이패드는 시험 앱의 pair.js 자리에(ios/), 안드로이드는 phone-frames.mjs가 게임보다 먼저 넣는다. import를 쓰지 않는다.
 // 적 없이 세운 전차로 기본 시점과 탑뷰를 재고, 40채를 부순 뒤 같은 시점과 주포를 계속 쏘아 연기가 찬 때를 재고, 마지막에 적과 웨이브를 푼다.
 (() => {
+  window.localStorage?.setItem('lq-battle-fps', '1');
+  const metered = () => document.querySelector('#battle-meter')?.hidden === false, dark = 'FPS 표시가 꺼져 있음';
   const pair = window.lqPair = {}, ask = window.requestAnimationFrame.bind(window), { prototype } = WebGL2RenderingContext, sleep = ms => new Promise(done => setTimeout(done, ms));
   let rows, row, seen, last, calls = 0, shaders = 0;
   for (const kind of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const plain = prototype[kind]; prototype[kind] = function (a, b, c, d, e, f) { calls++; return plain.call(this, a, b, c, d, e, f); }; }
@@ -32,6 +34,8 @@
   pair.run = async ({ seconds = 15, level = 6, fell: many = 40 }, tell, mark = () => {}, only = window.lqRun?.only) => {
     const told = { complete: false, seconds, phases: [] }, say = more => tell({ ...told, ...more });
     if (!await until(() => window.__battle?.game && window.__battle.field.clock > 1 && document.querySelector('#overlay')?.hidden, 150)) return tell({ ...told, complete: true, problem: '전투가 150초 안에 열리지 않았습니다' });
+    if (!await until(metered, 5)) return tell({ ...told, complete: true, 'FPS 표시': '꺼져 있음', problem: dark });
+    told['FPS 표시'] = '켬';
     told.loaded = tenth(performance.now() / 1000);
     const B = window.__battle, { field, late, renderer, game } = B, waves = field.advanceWave; let eye = [34, .36], gun = 0;
     watch(renderer); told.canvas = [renderer.domElement.width, renderer.domElement.height];
@@ -42,7 +46,7 @@
     async function measure(name) {
       const before = shaders; let foes = 0, n = 0; const count = setInterval(() => { n++; foes += game.enemies.filter(enemy => enemy.alive).length; }, 250);
       rows = []; row = undefined; await sleep(seconds * 1000); const got = rows; rows = undefined; clearInterval(count);
-      const phase = { name, ...pair.sum(got), foes: tenth(foes / Math.max(1, n)), wrecks: game.crushedWrecks?.length ?? 0, shaders: shaders - before }; told.phases.push(phase); mark(name); say();
+      const phase = { name, ...pair.sum(got), foes: tenth(foes / Math.max(1, n)), wrecks: game.crushedWrecks?.length ?? 0, shaders: shaders - before }; told.phases.push(phase); if (!metered()) Object.assign(told, { 'FPS 표시': '도는 동안 꺼짐', problem: '도는 동안 FPS 표시가 꺼져 불합격' }); mark(name); say();
     }
     const near = [34, .36], top = [185, .95], want = name => !only || only === name;
     mark('열림'); say(); await sleep(8000);
