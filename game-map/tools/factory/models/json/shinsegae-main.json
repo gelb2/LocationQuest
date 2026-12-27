@@ -1,0 +1,60 @@
+{
+ "v": 1,
+ "name": "신세계백화점 본점 본관",
+ "landmark": "jongno-shinsegae-department-store-main-store",
+ "building": "gis_buildings/11140000000450",
+ "facing": 357.0,
+ "floors": 6,
+ "heightM": 26.35,
+ "table": [
+  {
+   "part": "본체",
+   "size": "60 x 52m, 22.4m, 분수대 쪽 비스듬한 정면 38m",
+   "finish": "회백색 돌, 묶음 창, 처마 띠",
+   "basis": "대장 윤곽, 공용 Shinsegae Department Store in Seoul.jpg, Main Store at night 01.JPG",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "정면 가운데",
+   "size": "발코니 둘, 시계, 이름 간판",
+   "finish": "돌, 금빛 조명",
+   "basis": "같은 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "꼭대기 층",
+   "size": "물러앉은 3.9m, 옥상 설비",
+   "finish": "회백색 돌",
+   "basis": "사진, 브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "뒷면",
+   "size": "같은 창",
+   "finish": "회백색 돌",
+   "basis": "사진 없음",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "shinsegae-main",
+   "at": [
+    125.26,
+    0,
+    224.23
+   ],
+   "turn": -3.0892
+  }
+ ],
+ "ground": "벽과 받침은 건물 바닥값 아래까지 내린다"
+}
