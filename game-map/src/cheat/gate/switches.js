@@ -16,7 +16,7 @@ const colours = { walls: '#9a948a', ground: '#6f7468', water: '#3f6971' };
 
 /** 물체를 종류로 가른다. 이름은 한 번만 읽는다. */
 function openSorting() {
-  const known = new WeakMap(), unitRoots = new WeakMap(), shapes = new WeakMap(), wrecked = new Set(), present = new Set(), strays = new Map();
+  const known = new WeakMap(), placed = new WeakMap(), unitRoots = new WeakMap(), shapes = new WeakMap(), wrecked = new Set(), present = new Set(), strays = new Map();
   /** 전투 장면의 물체. 적의 모형은 살아 있는지에 따라 달라 그때마다 본다. */
   function ofBattle(object) {
     let kind = known.get(object);
@@ -35,12 +35,12 @@ function openSorting() {
   function ofMap(object) {
     // 가림을 나눠 그리는 조각은 원래 메시의 도형을 빌려 쓴다(cover-split.js).
     if (object.name === 'Cover piece') return shapes.get(object.geometry) ?? 'other';
-    let kind = known.get(object);
+    let kind = placed.get(object);
     if (kind) return kind;
     const names = [object.name, [object.material].flat()[0]?.name];
-    for (let at = object.parent; at; at = at.parent) { if (at === scene) { known.set(object, 'battle'); return 'battle'; } names.push(at.name); }
+    for (let at = object.parent; at; at = at.parent) { if (at === scene) { placed.set(object, 'battle'); return 'battle'; } names.push(at.name); }
     kind = kindOfMap({ part: object.userData.part, names, pooled: object.geometry?.userData.pooled });
-    known.set(object, kind);
+    placed.set(object, kind);
     if (object.geometry) shapes.set(object.geometry, kind);
     if (kind === 'other') { const label = names.filter(Boolean).slice(0, 3).join(' < ') || object.type; strays.set(label, (strays.get(label) ?? 0) + 1); }
     return kind;
