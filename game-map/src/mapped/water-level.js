@@ -119,6 +119,8 @@ export const embanked = data => (x, z) => bridgeSites(data).some(({ deck: { poin
 
 export const isWide = water => water.role === 'stream' && water.wide === true;
 export const isBrook = water => water.role === 'stream' && !water.wide;
+/** 수면 높이가 하나로 정해진 호수(lake-levels.json). `settleWideWater` 뒤에 읽는다. */
+export const isLake = water => water.level !== undefined && !water.mouth;
 
 function distanceToSegment(x, z, a, b) {
   const dx = b[0] - a[0], dz = b[1] - a[1], length = dx * dx + dz * dz;

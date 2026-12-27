@@ -206,14 +206,14 @@ test('서울의 하천은 제 높이에 놓인 거울을 읽고, 광주시의 �
 });
 
 // 수면을 옮기거나 물가를 좁히지 않고 얕은 곳과 깊은 곳을 한강의 거리로 환산한다.
-function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams/water/1', flow = true, first, outline, reflect = true, at = [0, 0], mats = {}, level = () => 20 } = {}) {
+function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams/water/1', flow = true, first, outline, reflect = true, at = [0, 0], mats = {}, level = () => 20, lakeY } = {}) {
   const context = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
   const { document } = globalThis;
   globalThis.document = { createElement: () => ({ getContext: () => context }) };
   try {
     const ring = outline ?? [[-480, 0], [480, 0], [480, width], [-480, width], [-480, 0]];
     const flows = Array.isArray(flow) ? flow : flow ? [[[-480, width / 2], [480, width / 2]]] : [];
-    const water = [{ id: 'a', sourceId, role, holes: [], wide: width >= 18, ring, flows: first ? [] : flows }];
+    const water = [{ id: 'a', sourceId, role, holes: [], wide: width >= 18, ring, flows: first ? [] : flows, ...lakeY !== undefined && { level: lakeY } }];
     if (first) water.unshift({ id: 'b', sourceId: first, role: 'stream', holes: [], flows,
       ring: [[-50, -70], [50, -70], [50, -61], [-50, -61], [-50, -70]] });
     const elevation = { origin: [-500, -500], pitch: 50, cols: 21, rows: 21, waterY: 20, heights: Array(441).fill(22) };
@@ -239,6 +239,17 @@ function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams
     return { mesh, u: mesh.material.uniforms, tile, watched, turns };
   } finally { globalThis.document = document; }
 }
+
+// 석촌호수는 서쪽 조각에 하천(`stream`), 동쪽 조각에 강(`surface`)으로 적혀 물결이 조각 변에서 곧은 선으로 갈라졌다.
+test('한 호수는 조각 자료의 종류와 관계없이 같은 높이의 같은 잔잔한 물이다', () => {
+  const lake = more => { const { mesh, u, tile } = channelTile(30, { lakeY: 20.5, sourceId: 'osm/way/lake', ...more }); return { flowing: u.flowing.value, fit: u.mirrorFit.value.z, top: mesh.position.y + mesh.geometry.attributes.position.array[2], levels: tile.streams.map(({ level }) => +level.toFixed(3)) }; };
+  const surface = lake({ role: 'surface' }), stream = lake({ role: 'stream' });
+  assert.deepEqual(stream, surface);
+  assert.equal(surface.flowing, .18);
+  assert.ok(surface.levels.length && surface.levels.every(level => Math.abs(level - 20.57) < .001), String(surface.levels));
+  // 하구처럼 기울어 내려가는 물과 흐르는 강은 호수로 세지 않는다.
+  assert.equal(channelTile(30, { role: 'surface', sourceId: 'osm/way/880952762' }).u.flowing.value, 1);
+});
 
 test('일반 강으로 기록된 서울 하천도 제 높이에서 반사하고 한강·광주시 강의 거울은 지킨다', () => {
   const local = channelTile(30, { role: 'surface', sourceId: 'osm/way/880952762' });
