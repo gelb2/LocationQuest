@@ -31,6 +31,7 @@ const assembly = {
   'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage', 'battle/on-map/starts': 'battleStarts',
   'battle/opening/show': 'openingShow/drop openingShow/leave openingShow/once',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
+  'battle/rod-lumps': 'pickLumps',
   'battle/salvo': 'makeSalvo/prepare',
   'battle/salvo-art': 'pickRows pickRows/fresh salvoArt salvoArt/shared strip',
   'battle/salvo-model': 'salvoGeometry',
