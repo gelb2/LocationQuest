@@ -2,7 +2,7 @@
 // 조각에서 움직이는 것: 달리는 차, 반짝이는 빛, 가까운 풀. 걷는 사람(walkers.js)은 부르지 않는다.
 import { objectReflectionSteps } from '../mapped/object-reflections.js';
 import { makeObjectReflections } from './object-reflections.js';
-import { groundCoverSteps } from './ground-cover.js';
+import { grassReach, groundCoverSteps } from './ground-cover.js';
 import { markMoving } from './static-cache.js';
 import { trafficSteps } from './traffic.js';
 
@@ -28,11 +28,11 @@ export function* tileCrowdSteps(group, tile, { battle, profile, pixelRatio, repl
   tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
   yield;
   const cover = yield* groundCoverSteps(data, terrainAt, lawns(), battle ? .8 : 0);
-  group.add(cover.mesh);
+  group.add(...cover.meshes);
   // Grass grows only around a close camera, so only the tiles it stands near look for lawns.
   tile.tick.push((seconds, camera) => {
-    const near = Math.max(Math.abs(camera.position.x), Math.abs(camera.position.z)) < half + 120;
-    if (near) cover.update(camera);
-    else cover.mesh.visible = false;
+    const near = Math.max(Math.abs(camera.position.x), Math.abs(camera.position.z)) < half + grassReach;
+    if (near) cover.update(camera.view, tile.offset);
+    else cover.hide();
   });
 }

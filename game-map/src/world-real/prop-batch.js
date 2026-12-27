@@ -1,9 +1,9 @@
 // 정본: [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) · [그리는 조건](../../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 벽과 옥상에 붙은 작은 물건. 64m 칸마다 나눠 두고, 카메라가 볼 수 있는 칸의 것만 골라 종류마다 한 버퍼에 채운다.
 import * as THREE from 'three';
-import { buildingCoverTurn, coveredByBuildings } from '../shared/building-cover.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
 import { fadeSeconds, hold } from '../shared/draw-rules.js';
-import { awayFrom, cellSight, moved, sightWatch } from './cell-sight.js';
+import { awayFrom, cellSight, coverWatch, moved, sightWatch } from './cell-sight.js';
 import { instanceDither } from './lod.js';
 import { touch } from './picture-size.js';
 import { byCell, formOf, propStride as stride, unitBox } from './prop-cells.js';
@@ -40,9 +40,8 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
   const reach = edges.map(each => Math.sqrt(Math.max(...each)));
 
   const watch = sightWatch(), { eye: lens, heading } = watch, sight = cellSight(), anchor = new THREE.Vector3(Infinity, 0, 0);
-  let changed = true, wasBattle = false, fills = 0, filled = -Infinity, clock = 0, coverTurn = -1;
-  /** 지난번에 고를 때 거리와 시야 안에 있던 칸들. */
-  const around = [];
+  let changed = true, wasBattle = false, fills = 0, clock = 0;
+  const behind = coverWatch((view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]));
 
   /** 칸마다 거리 끝, 화면 밖, 건물에 가린 것을 차례로 빼고 남은 칸의 물건마다 단계를 고른다. `tank` 는 전투에서 벽 물건의 뒤쪽을 뺄 가운데다. */
   function fill(camera, view, tank, battle, time) {
@@ -53,15 +52,13 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
     const next = clock % clocks + 1;
     let started = false;
     begun[next] = time;
-    around.length = 0;
+    behind.start(time);
     drawn.clear();
     for (const parts of owners.values()) for (const cell of parts) {
       const { hull, lists } = cell, away = awayFrom(lens, hull), known = cell.seen === last;
       if (away > farthest * farthest && !(known && cell.alive)) continue;
       const shown = sight.box(hull);
-      if (!shown) continue;
-      around.push(cell);
-      if (cell.hidden = coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5])) continue;
+      if (!shown || behind.hides(view, cell)) continue;
       const stages = cell.stages ??= new Uint16Array(kinds.reduce((sum, kind) => sum + lists[kind].length / stride, 0));
       if (!known) stages.fill(unknown);
       cell.seen = fills;
@@ -101,21 +98,6 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
     if (started) clock = next;
     drawn.finish(time, battle);
     group.visible = true;
-  }
-
-  /** 건물에 가렸던 칸이 드러났거나, 가려진 칸이 생긴 지 점묘 시간만큼 지났는가. */
-  function uncovered(view, time) {
-    const turn = buildingCoverTurn();
-    if (turn === coverTurn) return false;
-    let less = false;
-    for (const { hidden, hull } of around) {
-      const now = coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]);
-      if (hidden && !now) return true;
-      if (now && !hidden) less = true;
-    }
-    if (less) return time - filled >= fadeSeconds;
-    coverTurn = turn;
-    return false;
   }
 
   function mark(part, entries, on) {
@@ -188,13 +170,11 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
       if (!centre || !Number.isFinite(centre.x)) { group.visible = false; changed = true; fills++; watch.forget(); return; }
       const eye = camera.isPerspectiveCamera ? camera.position : centre, time = now();
       const same = battle === wasBattle && !changed && (covered || centre.distanceTo(anchor) < moved) && !watch.stale(camera, eye);
-      if (same && !uncovered(view, time)) { drawn.fade(time); return; }
+      if (same && !behind.stale(view, time)) { drawn.fade(time); return; }
       if (watch.take(camera, eye)) fills++;
       changed = false;
       anchor.copy(centre);
       wasBattle = battle;
-      filled = time;
-      coverTurn = buildingCoverTurn();
       fill(camera, view, battle ? centre : undefined, battle, time);
     },
     /** How many props are drawn now, for measuring. */

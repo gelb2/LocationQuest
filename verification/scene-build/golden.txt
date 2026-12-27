@@ -354,7 +354,7 @@
 모두 있는 구역 준비와 낮추기 5 | makeMappedWater().lower(undefined)
 모두 있는 구역 준비와 낮추기 6 | mappedLighting().lower(undefined)
 모두 있는 구역 준비와 낮추기 7 | makeFilm().lower(grain, undefined)
-모두 있는 구역 장면 1 | Group3(Mesh23'땅' Group4 Group5 Group6 Group10(Mesh24'makeGroundCover().mesh') Group12(Mesh25'둘레 땅') Group15(Mesh26'mappedWaterSteps()의 값.물' Mesh27'mappedWaterSteps()의 값.거울')) Mesh28'makeFacadeProps().group' Mesh29'makeMappedWater().물' Mesh30'makeMappedWater().거울' Mesh31'makeShoreHighlights().mesh' Mesh8'riverSky().mesh' Mesh32'makeObjectReflections().mesh'
+모두 있는 구역 장면 1 | Group3(Mesh23'땅' Group4 Group5 Group6 Group10(Mesh24'makeGroundCover().물' Mesh25'makeGroundCover().거울') Group12(Mesh26'둘레 땅') Group15(Mesh27'mappedWaterSteps()의 값.물' Mesh28'mappedWaterSteps()의 값.거울')) Mesh29'makeFacadeProps().group' Mesh30'makeMappedWater().물' Mesh31'makeMappedWater().거울' Mesh32'makeShoreHighlights().mesh' Mesh8'riverSky().mesh' Mesh33'makeObjectReflections().mesh'
 모두 있는 구역 치우기 1 | makeTrees().dispose()
 모두 있는 구역 치우기 2 | closePlanWorker()
 모두 있는 구역 치우기 3 | makeFilm().dispose()
@@ -670,7 +670,7 @@
 빈 구역 준비와 낮추기 5 | makeMappedWater().lower(undefined)
 빈 구역 준비와 낮추기 6 | mappedLighting().lower(undefined)
 빈 구역 준비와 낮추기 7 | makeFilm().lower(grain, undefined)
-빈 구역 장면 1 | Group3(Mesh20'땅' Group4 Group7(Mesh21'makeGroundCover().mesh') Group9(Mesh22'둘레 땅')) Mesh23'makeFacadeProps().group' Mesh24'makeMappedWater().물' Mesh25'makeMappedWater().거울' Mesh26'makeShoreHighlights().mesh' Mesh27'riverSky().mesh' Mesh28'makeObjectReflections().mesh'
+빈 구역 장면 1 | Group3(Mesh20'땅' Group4 Group7(Mesh21'makeGroundCover().물' Mesh22'makeGroundCover().거울') Group9(Mesh23'둘레 땅')) Mesh24'makeFacadeProps().group' Mesh25'makeMappedWater().물' Mesh26'makeMappedWater().거울' Mesh27'makeShoreHighlights().mesh' Mesh28'riverSky().mesh' Mesh29'makeObjectReflections().mesh'
 빈 구역 치우기 1 | makeTrees().dispose()
 빈 구역 치우기 2 | closePlanWorker()
 빈 구역 치우기 3 | makeFilm().dispose()

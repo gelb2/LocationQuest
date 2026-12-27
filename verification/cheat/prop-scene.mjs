@@ -48,7 +48,7 @@ export async function propsAround([latitude, longitude], { reach = 440, buses = 
     // 전용 모형으로 서는 건물에는 벽 물건과 가게를 짓지 않는다(tile-world.js 의 replaced).
     if (published[id]) applyBuildingSettings(data, zipped(new URL(`buildings/tiles/${id}-${published[id]}.json.gz`, site)).buildings);
     const replaced = new Set(data.structures.buildings.filter(item => partsHash(item.settings)).map(item => item.id));
-    const tile = { id, data, replaced, x, z, light: [], tick: [], state: 'building', groups: {}, roofs: [], props: [] }, { roadAt, terrainAt, uncut } = tileGrounds(data);
+    const tile = { id, data, replaced, x, z, offset: [x, z], light: [], tick: [], state: 'building', groups: {}, roofs: [], props: [] }, { roadAt, terrainAt, uncut } = tileGrounds(data);
     Object.assign(tile, { roadAt, terrainAt, travelAt: roadHeight(data, roadAt) });
     const { ground, groundSpans, shells } = tileShapes(data, [], false, undefined, true);
     tile.ground = { arrays: ground, spans: groundSpans }; tile.houses = shells.filter(({ key }) => /^(?:facade|roof|tile|foundation)\b/.test(key));

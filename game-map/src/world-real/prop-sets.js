@@ -11,7 +11,8 @@ export const coverStep = 128;
 /** 데스크톱 전투가 개수를 맞추는 단위. 이 두 배까지 줄어든 것은 그대로 둔다. */
 const step = 64, unscaled = [1, 1, 1], centred = [0, 0, 0];
 
-function send(attribute, length) {
+/** 앞의 `length` 칸만 그래픽 카드로 보낸다. */
+export function sendRange(attribute, length) {
   attribute.clearUpdateRanges();
   if (length) attribute.addUpdateRange(0, length);
   attribute.needsUpdate = true;
@@ -83,10 +84,10 @@ export function propSets({ group, material, tints, covered, casters, capacity, b
     }
     mesh.count = slots;
     mesh.visible = slots > 0;
-    send(mesh.instanceMatrix, slots * 16);
-    send(mesh.instanceColor, slots * 3);
-    send(geometry.attributes.lodDither, slots);
-    if (covered) send(geometry.attributes.coverOwner, slots);
+    sendRange(mesh.instanceMatrix, slots * 16);
+    sendRange(mesh.instanceColor, slots * 3);
+    sendRange(geometry.attributes.lodDither, slots);
+    if (covered) sendRange(geometry.attributes.coverOwner, slots);
   }
 
   return {
@@ -135,7 +136,7 @@ export function propSets({ group, material, tints, covered, casters, capacity, b
         if (part < 1) busy = true;
         array[fades[i + 1]] = part < 1 ? fades[i + 3] * (1 + Math.max(0, part)) : fades[i + 3] > 0 ? 0 : -2;
       }
-      if (busy) { for (const { mesh, geometry } of sorts) if (mesh.count) send(geometry.attributes.lodDither, mesh.count); return; }
+      if (busy) { for (const { mesh, geometry } of sorts) if (mesh.count) sendRange(geometry.attributes.lodDither, mesh.count); return; }
       fades.length = 0;
       for (const set of sorts) { set.count = set.kept; settle(set); }
     },

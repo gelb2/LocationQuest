@@ -1,6 +1,8 @@
 // 정본: [그리는 조건](../../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 칸과 물건이 카메라의 시야에 드는지 견준다. 매 장이 아니라 카메라가 조금 움직일 때마다 고르는 묶음이 함께 쓴다.
 import * as THREE from 'three';
+import { buildingCoverTurn } from '../shared/building-cover.js';
+import { fadeSeconds } from '../shared/draw-rules.js';
 
 /** 카메라가 이만큼(m, 라디안) 움직이면 다시 고른다. 고를 때 시야를 꼭 이만큼 넓혀 두므로 그 사이에 빠지는 것이 없다. */
 export const moved = 5, turned = .14;
@@ -52,6 +54,32 @@ export function cellSight() {
     ball(x, y, z, radius) {
       for (let p = 0; p < 24; p += 4) if (planes[p] * x + planes[p + 1] * y + planes[p + 2] * z + planes[p + 3] < -radius) return false;
       return true;
+    },
+  };
+}
+
+/** 고른 칸들의 가림이 그 뒤에 달라졌는지 본다. `covered(view, cell)` 은 칸이 건물에 가렸는지 답한다(shared/building-cover.js의 coveredByBuildings). */
+export function coverWatch(covered) {
+  const around = [];
+  let turn = -1, filled = -Infinity;
+  return {
+    /** 새로 고르기 시작한다. */
+    start(time) { around.length = 0; turn = buildingCoverTurn(); filled = time; },
+    /** 고르는 칸 하나가 가렸는지 답하고 적어 둔다. */
+    hides(view, cell) { around.push(cell); return cell.hidden = covered(view, cell); },
+    /** 가렸던 칸이 드러났거나, 가려진 칸이 생긴 지 점묘 시간만큼 지났는가. */
+    stale(view, time) {
+      const now = buildingCoverTurn();
+      if (now === turn) return false;
+      let less = false;
+      for (const cell of around) {
+        const hidden = covered(view, cell);
+        if (cell.hidden && !hidden) return true;
+        if (hidden && !cell.hidden) less = true;
+      }
+      if (less) return time - filled >= fadeSeconds;
+      turn = now;
+      return false;
     },
   };
 }

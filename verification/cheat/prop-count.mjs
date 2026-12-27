@@ -117,7 +117,7 @@ for (const [name, at] of places) {
       camera.layers.enableAll(); camera.position.set(Math.sin(yaw) * Math.cos(tilt) * distance, floor + 2 + Math.sin(tilt) * distance, Math.cos(yaw) * Math.cos(tilt) * distance); camera.lookAt(target); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
       time += 5;
       for (const tile of tiles) {
-        const local = Object.create(camera, { position: { value: camera.position.clone().sub({ x: tile.x, y: 0, z: tile.z }) } }), move = point => point.clone().sub({ x: tile.x, y: 0, z: tile.z });
+        const local = Object.create(camera, { position: { value: camera.position.clone().sub({ x: tile.x, y: 0, z: tile.z }) }, view: { value: camera } }), move = point => point.clone().sub({ x: tile.x, y: 0, z: tile.z });
         // 모형은 한 번에 하나씩 만들어지고 점묘는 0.25초 걸린다. 다 서고 나서 센다.
         for (let i = 0; i < 60; i++) tile.details.update(local, move(target), move(tank), time + i * .02, local);
         tile.traffic?.update(20, local);

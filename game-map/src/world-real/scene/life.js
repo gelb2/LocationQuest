@@ -16,7 +16,7 @@ export function sceneLife({ data, local, pockets, land: { roadAt, terrainAt } })
   }, group => {
     birds = makeBirds(group, data);
     cover = makeGroundCover(data, terrainAt, pocketFloors(pockets));
-    group.add(cover.mesh);
+    group.add(...cover.meshes);
   }];
   return {
     tasks,

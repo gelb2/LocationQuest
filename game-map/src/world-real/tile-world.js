@@ -117,12 +117,12 @@ const needed = tileReach(touch, { battle: true }).open, heading = 1.6, fetching 
 const maskTexels = 512, planTexels = 1024;
 const longest = 1600, shortest = 800;
 
-/** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own. */
+/** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own; `view` is that camera itself. */
 function localCameras([x, z]) {
   const made = new Map();
   return camera => {
     let local = made.get(camera);
-    if (!local) made.set(camera, local = Object.create(camera, { position: { value: new THREE.Vector3() } }));
+    if (!local) made.set(camera, local = Object.create(camera, { position: { value: new THREE.Vector3() }, view: { value: camera } }));
     local.position.set(camera.position.x - x, camera.position.y, camera.position.z - z);
     return local;
   };
