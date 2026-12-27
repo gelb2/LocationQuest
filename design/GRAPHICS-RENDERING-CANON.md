@@ -227,7 +227,7 @@ iOS Safari와 Android Chrome에서 첫 열기, 확대·회전, 복귀, 자원 �
 
 길을 보는 건물 벽에는 대장의 용도와 상가 업소 자료로 1층을 만든다. 업무·판매·의료처럼 장사하는 건물은 유리 진열창과 문, 차양, 간판을 놓고 집에는 현관과 계단을 놓는다. 2002년 이후에 지은 4층 이상 주택은 기둥 사이에 주차 공간을 둔다. 유리 안쪽은 시선에 맞춰 계산한 방이며 삼각형을 쓰지 않는다. [1층](../game-map/src/world-real/ground-floor.js) · [실내](../game-map/src/world-real/shop-interior.js)
 
-전봇대, 교통표지, 소화전, 배전함은 자료에 있는 자리에 세운다. 전선은 52m 안의 이웃 전봇대를 잇되 건물을 지나지 않는다. [시설](../game-map/src/world-real/street-fixtures.js) · [자동차](../game-map/src/world-real/car-model.js) · [사람](../game-map/src/world-real/walkers.js)
+전봇대, 교통표지, 소화전, 배전함은 자료에 있는 자리에 세운다. 전선은 52m 안의 이웃 전봇대를 잇되 건물을 지나지 않는다. [시설](../game-map/src/world-real/street-fixtures.js) · [자동차](../game-map/src/world-real/car-model.js)
 
 창문 줄은 건축물대장의 층수를 따르고 옥상에 실외기, 가스 배관, 화분과 태양광 판을 얹는다. [벽과 옥상](../game-map/src/world-real/building-details.js)
 

@@ -229,7 +229,7 @@ Roads leading to a bridge rise to deck height within 24m of the deck. Using cont
 
 Ground floors on street-facing walls use building registry use categories and business listings. Office, retail, and medical buildings get display windows, doors, awnings, and signs. Homes get entrances and steps. Residential buildings with 4 or more stories built after 2002 get parking spaces between the columns. The shader computes the rooms behind the glass based on the viewing direction without using triangles. [Ground floors](../../game-map/src/world-real/ground-floor.js) · [Interiors](../../game-map/src/world-real/shop-interior.js)
 
-Utility poles, traffic signs, fire hydrants, and electrical distribution cabinets use the locations in the data. Power lines connect neighboring poles within 52m and avoid passing through buildings. [Street fixtures](../../game-map/src/world-real/street-fixtures.js) · [Cars](../../game-map/src/world-real/car-model.js) · [Pedestrians](../../game-map/src/world-real/walkers.js)
+Utility poles, traffic signs, fire hydrants, and electrical distribution cabinets use the locations in the data. Power lines connect neighboring poles within 52m and avoid passing through buildings. [Street fixtures](../../game-map/src/world-real/street-fixtures.js) · [Cars](../../game-map/src/world-real/car-model.js)
 
 Window rows follow the floor count in the building registry. Rooftops get outdoor AC units, gas pipes, planters, and solar panels. [Walls and rooftops](../../game-map/src/world-real/building-details.js)
 

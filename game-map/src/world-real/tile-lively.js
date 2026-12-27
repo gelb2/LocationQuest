@@ -1,11 +1,10 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
-// 조각에서 움직이는 것: 달리는 차, 반짝이는 빛, 걷는 사람, 가까운 풀.
+// 조각에서 움직이는 것: 달리는 차, 반짝이는 빛, 가까운 풀. 걷는 사람(walkers.js)은 부르지 않는다.
 import { objectReflectionSteps } from '../mapped/object-reflections.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { groundCoverSteps } from './ground-cover.js';
 import { markMoving } from './static-cache.js';
 import { trafficSteps } from './traffic.js';
-import { makeWalkers } from './walkers.js';
 
 /** `away()` 는 보는 곳에서 조각까지의 거리(m)이고 `put(group, away)` 는 먼 차를 숨기고 보이는지 답한다. `battle` 이 있으면 부서진 차를 빼고 전투가 차를 몬다. `buses` 는 시내버스를 함께 세운다. */
 export function* tileTrafficSteps(group, tile, { battle, buses, profile, away, put }) {
@@ -19,17 +18,14 @@ export function* tileTrafficSteps(group, tile, { battle, buses, profile, away, p
 }
 
 /** `lawns` 는 풀이 나지 않는 마당과 바닥, `half` 는 조각 한 변의 절반이다. */
-export function* tileCrowdSteps(group, tile, { battle, profile, pixelRatio, replaced, pavilion, lawns, half }) {
-  const { data, terrainAt, roadAt } = tile;
+export function* tileCrowdSteps(group, tile, { battle, profile, pixelRatio, replaced, lawns, half }) {
+  const { data, terrainAt } = tile;
   markMoving(group);
   const points = yield* objectReflectionSteps(data, replaced);
   const shines = makeObjectReflections(data, pixelRatio(), replaced, points);
   group.add(shines.mesh);
   tile.light.push(() => shines.light(profile()));
   tile.tick.push((seconds, camera) => shines.tick(seconds, camera));
-  yield;
-  const walkers = makeWalkers(group, data, roadAt, pavilion, terrainAt, battle && ((x, z) => battle.cutOff?.(tile, x, z) ? [1e6, 0, 0] : battle.avoid?.(tile, x, z)));
-  tile.tick.push((seconds, camera) => walkers(seconds, camera));
   yield;
   const cover = yield* groundCoverSteps(data, terrainAt, lawns(), battle ? .8 : 0);
   group.add(cover.mesh);
