@@ -2,6 +2,7 @@
 // the debug view. Use the public timeline button to change the sun's clock.
 // Never set pose, navigation, simulation speed or battle state.
 import { skipOpening } from '../skip-opening.mjs';
+import { song } from './song.mjs';
 
 export const production = 'https://locationquest.rainmaker8492.workers.dev';
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -65,7 +66,9 @@ export async function enter(page, config, log) {
 // A repeat is a new, ordinary click. Keep the initial error and its last
 // observed time in the log, and never synthesize messages or touch provider state.
 export async function retryMusic(page, number, log) {
-  const clicked = page.locator('.music-player [data-do=play][aria-label="재생"]');
+  // A song added by address is played by YouTube's own controls in the video box.
+  const own = page.locator('.music-player [data-do=play][aria-label="재생"]');
+  const clicked = await own.isVisible() ? own : page.locator('.music-player .music-video iframe');
   if (!await clicked.isVisible()) return false;
   log('music-retry', { retry: number });
   try {
@@ -83,11 +86,15 @@ export async function play(page, log) {
   const click = button => button.click({ timeout: 3500 });
   try {
     if (!await dock.isVisible()) await click(page.locator('.music-key'));
-    await click(dock.locator('.music-title'));
-    await click(dock.locator('.music-list button').filter({ hasText: 'Machinery Force' }));
+    // The video box hides the player's own controls, so the repeat mode is chosen first.
     const mode = dock.locator('[data-do=mode]');
     for (let i = 0; i < 3 && await mode.getAttribute('aria-label') !== '이어 듣기: 한 곡 반복'; i++) await click(mode);
-    log('track-chosen', { repeating: await mode.getAttribute('aria-label') === '이어 듣기: 한 곡 반복' });
+    const repeating = await mode.getAttribute('aria-label') === '이어 듣기: 한 곡 반복';
+    await click(dock.locator('.music-title'));
+    await click(dock.locator('.music-add-video'));
+    await dock.locator('.music-address input').fill(song.address, { timeout: 3500 });
+    await click(dock.locator('.music-address button'));
+    log('track-chosen', { repeating });
   } finally {
     // Tab opens the game's command panel, so only release the player's focus.
     await page.evaluate(() => { if (document.activeElement?.closest('.music-player')) document.activeElement.blur(); });

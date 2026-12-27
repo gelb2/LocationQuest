@@ -69,14 +69,6 @@ export function playerShelf({ dock, list, title }, wanted, { inBattle, pick, dis
     list.insertBefore?.(row, last) ?? list.append(row);
   }
   const savedAs = item => youtubeItems().find(each => each.kind === item.kind && each.id === item.id) ?? item;
-  /** 저장한 값이 바뀐 곡을 목록에도 적는다. 목록에 없는 곡은 그대로 둔다. */
-  function renew(saved) {
-    const index = items.findIndex(each => each.own === 'youtube' && each.kind === saved.kind && each.id === saved.id);
-    if (index < 0) return -1;
-    items[index] = youtubeTrack(savedAs(saved));
-    print(rows[index], items[index]);
-    return index;
-  }
   /** 새 곡을 목록에 더하고 그 번호를 준다. 이미 있으면 있는 번호를 준다. */
   function connect(item) {
     const index = items.findIndex(each => musicId(each) === item.key);
@@ -92,7 +84,7 @@ export function playerShelf({ dock, list, title }, wanted, { inBattle, pick, dis
     if (index < track) track--;
   }
   return {
-    heard, mark, rename, savedAs, renew, connect, take,
+    heard, mark, rename, savedAs, connect, take,
     /** 맨 아래 칸 위에 처음 곡들을 적는다. */
     fill(bottom) { last = bottom; items.forEach(enter); },
     turn(index) { track = (index + items.length) % items.length; },
@@ -102,7 +94,7 @@ export function playerShelf({ dock, list, title }, wanted, { inBattle, pick, dis
     get chosen() { return keep.get(slot()); },
     /** 이 화면의 처음 곡과, 고른 곡이 있으면 그 곡의 번호. */
     get first() { return first(); }, get home() { return home(); },
-    find: test => items.findIndex(test), filter: test => items.filter(test), some: test => items.some(test), at: index => items[index],
+    find: test => items.findIndex(test), some: test => items.some(test), at: index => items[index],
     /** 듣던 곡이 보이게 민다. */
     reveal() { const row = rows[track].row; list.scrollTop = row.offsetTop + row.offsetHeight - list.offsetTop - list.clientHeight; },
     /** 이어 들을 곡이 목록에 있었는가. */

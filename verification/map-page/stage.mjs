@@ -53,6 +53,8 @@ class Element extends EventTarget {
   getRootNode() { return this; } setPointerCapture() {} releasePointerCapture() {} hasPointerCapture() { return true; }
   getBoundingClientRect() { return { left: 0, top: 0, width: this.clientWidth, height: this.clientHeight, right: this.clientWidth, bottom: this.clientHeight }; }
   setAttribute() {} append(one) { this.children.push(one); } remove() { say('캔버스 치움'); } getContext() { return gl; } querySelector() { return null; }
+  /** 첫 화면의 구도 사이를 가리는 막. 덮고 걷는 것은 CSS가 한다. */
+  createElement() { return { dataset: {}, setAttribute() {}, remove() {} }; }
 }
 export const lost = { on: false };
 const gl = new Proxy({ polls: 0 }, { get(target, key) {

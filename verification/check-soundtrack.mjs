@@ -49,7 +49,7 @@ const listen = () => {
 };
 const player = page => {
   const dock = page.locator('.music-player');
-  return { dock, button: name => dock.locator(`[data-do=${name}]:visible`).first(), titles: () => dock.locator('.music-list > li:not(.music-add):not(.music-account) > button:first-child').allTextContents(),
+  return { dock, button: name => dock.locator(`[data-do=${name}]:visible`).first(), titles: () => dock.locator('.music-list > li:not(.music-add) > button:first-child').allTextContents(),
     title: () => dock.locator('.music-title').textContent(), at: () => page.evaluate(() => window.songElement?.currentTime ?? 0),
     shown: () => dock.locator('.music-times').textContent(),
     async open(on) { const hidden = await dock.locator('.music-list').isHidden(); if (hidden === on) await dock.locator('.music-title').click(); },

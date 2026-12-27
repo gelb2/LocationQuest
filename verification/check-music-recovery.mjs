@@ -1,6 +1,6 @@
 // 정본: [음악 플레이어](../design/BATTLE-CANON.md#음악-플레이어)
 // node verification/check-music-recovery.mjs <로컬 공용 지도 주소> <기록 폴더> [chrome|webkit] [--real-20m]
-// --real-20m을 명시할 때만 공식 플레이어로 실제 곡을 듣는다. 기본 검사는 로컬 대역만 쓴다.
+// --real-20m을 명시할 때만 공식 플레이어로 실제 곡을 듣는다. 기본 검사는 로컬 대역으로 기본 유튜브 곡의 복구를 보고, 곡 목록에 그런 곡이 없으면 알리고 끝난다.
 // 오류 5 이후 2분간 멈춘 경우 터미널에서 resume을 입력하면 재생 단추를 한 번 누른다. 실패 기록은 남는다.
 /* global __battle, music, parent, top */
 import assert from 'node:assert/strict';
@@ -11,6 +11,8 @@ import { pathToFileURL } from 'node:url';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { enter, play, retryMusic, wait } from './web-instruments/route.mjs';
 import { monitorLimits, musicStep } from './web-instruments/assess.mjs';
+import { song } from './web-instruments/song.mjs';
+import tracks from '../game-mode/src/ui/music-tracks.json' with { type: 'json' };
 import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder, engine = 'chrome', mode] = process.argv.slice(2);
@@ -72,6 +74,7 @@ function embed(block) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   assert.ok(['localhost', '127.0.0.1'].includes(new URL(origin).hostname) && folder && ['chrome', 'webkit'].includes(engine));
   assert.ok(mode === undefined || mode === '--real-20m');
+  if (!mode && !tracks.some(track => track.videoId)) { console.log('곡 목록에 유튜브 곡이 없어 볼 것이 없습니다.'); process.exit(0); }
   await mkdir(folder, { recursive: true });
   await takeSlot(console.log, { handleSignals: false });
   let browser, limit;
@@ -331,7 +334,7 @@ export function musicClockStep(a, b) {
 }
 
 // 실곡 검사에서는 요청을 대체하거나 플레이어로 명령을 보내지 않는다.
-function observeSong() {
+function observeSong(videoId) {
   if (self !== top) return;
   // WebKit에서 같은 문서의 timeOrigin이 1ms 변했다. 다시 읽을 때마다 문서가 바뀐 것으로 세지 않는다.
   const documentStart = performance.timeOrigin;
@@ -343,7 +346,7 @@ function observeSong() {
   }
   addEventListener('message', e => {
     if (e.origin !== 'https://www.youtube.com' || typeof e.data !== 'string' ||
-        e.source !== document.querySelector('.music-engine iframe')?.contentWindow) return;
+        e.source !== document.querySelector('.music-player iframe')?.contentWindow) return;
     let msg;
     try { msg = JSON.parse(e.data); } catch { return; }
     if (source !== e.source) {
@@ -374,13 +377,13 @@ function observeSong() {
   });
   window.readSong = () => {
     const dock = document.querySelector('.music-player');
-    const frames = dock?.querySelectorAll('.music-engine iframe');
+    const frames = dock?.querySelectorAll('iframe');
     const iframe = Boolean(source && frames?.[0]?.contentWindow === source);
     return {
       t: performance.now(), document: documentStart, hidden: document.hidden, ends,
       events: events.splice(0), frames: frames?.length ?? 0,
       music: { generation, iframe, playing: dock?.dataset.playing === 'true', player: iframe ? player : null,
-        machinery: dock?.querySelector('.music-title')?.textContent.includes('Machinery Force') }
+        machinery: Boolean(frames?.[0]?.src.includes('/embed/' + videoId)) }
     };
   };
 }
@@ -410,7 +413,7 @@ async function checkRealMusic(browser) {
   });
   page.on('pageerror', error => log('page-error', { name: errorType(error) }));
   page.on('framenavigated', frame => { if (frame === page.mainFrame()) log('document'); });
-  await page.addInitScript(observeSong);
+  await page.addInitScript(observeSong, song.videoId);
   const terminal = process.stdin.isTTY ? process.stdin : null;
   terminal?.unref();
   log('browser', { engine, version: browser.version(), interactive: Boolean(terminal) });

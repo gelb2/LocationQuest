@@ -91,7 +91,8 @@ test('공용 지도가 탐색·전투·비행의 프레임마다 줄을 엮고, 
   const update = between('    update(seconds, camera, reduced', '\n    },\n');
   assert.match(update, /^    update\([^\n]*\n      retire\.advance\(\);\n      weaveParts\(camera\);/);
   assert.match(update, /return weaving\.hidden > 0;$/);
-  assert.match(between('    fly(camera, target, seconds', '\n    },\n'), /\n      weaveParts\(camera\);/);
+  assert.match(between('  function overlook(camera, target, seconds', '\n  }\n'), /\n    weaveParts\(camera\);/);
+  for (const one of ['fly', 'hover']) assert.match(between(`    ${one}(camera, target, seconds`, '\n    },\n'), /\n      overlook\(camera, target, seconds/);
   // 묶음의 visible 은 tile-shown.js 만 적는다. 조각 전체와 명소 묶음은 이름이 따로 있다.
   assert.doesNotMatch(world, /(?<![\w.])group\.visible = /);
   // 나온 묶음의 그림자는 그때 그린다. 거리로 켜고 끄는 차는 뺀다.

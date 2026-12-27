@@ -9,9 +9,7 @@ export function appEdition(root, debug) {
   const input = new Map([
     [resolve(map, 'ads/enabled.js'), 'offline.js'],
     [resolve(map, 'boot-city.js'), 'offline.js'],
-    [resolve(ui, 'youtube-panel.js'), 'offline.js'],
     [resolve(ui, 'youtube-link.mjs'), 'offline.js'],
-    [resolve(ui, 'youtube-account.mjs'), 'offline.js'],
   ]);
   // 치트 앱의 wall.js가 저장을 나눈다. 치트판은 기기의 정식 진행 파일을 열지 않는다.
   if (!debug) {

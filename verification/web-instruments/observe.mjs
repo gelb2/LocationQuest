@@ -3,13 +3,12 @@ import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import sharp from 'sharp';
 import { monitorLimits, musicStep } from './assess.mjs';
-import tracks from '../../game-mode/src/ui/music-tracks.json' with { type: 'json' };
+import { song } from './song.mjs';
 
-const track = tracks.find(item => item.title.startsWith('Machinery Force'));
 export function isMusicFrame(url) {
   try {
     const { origin, pathname } = new URL(url);
-    return !!track && origin === 'https://www.youtube.com' && pathname === '/embed/' + track.videoId;
+    return origin === 'https://www.youtube.com' && pathname === '/embed/' + song.videoId;
   } catch { return false; }
 }
 
