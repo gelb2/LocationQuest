@@ -9,6 +9,7 @@ import { touch } from './picture-size.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { plainFrom } from './ground-surface.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
+import { unmirrored } from './mirror-cut.js';
 import { stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame } from './stage-pick.js';
 import { pixelScale } from '../shared/draw-rules.js';
@@ -406,7 +407,7 @@ export const spanPixels = 2;
 export const desk = { pixels: 0 };
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
  * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정한다. 1화소까지 보내야 첫 화면에서 1km 밖의 건물이 맨벽으로 보이지 않는다. */
-export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? 1 : spanPixels;
+export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? camera.userData.mirror.narrow : !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? 1 : spanPixels;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
@@ -423,7 +424,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
   // 눈 쪽으로 당겨 그리는 산줄기는 카메라가 보는 끝보다 멀어도 보인다.
-  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single;
+  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, landmark = staged?.rule.kind === 'landmark';
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
   for (let i = 0; i < spans.count; i++) {
@@ -439,6 +440,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
       if (!within(square)) continue;
     }
+    if (mirror && unmirrored(camera, landmark, boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
     let out = false;
     for (let p = 0; p < sides && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
@@ -548,7 +550,7 @@ export function spanSender(renderer, within, region) {
     if (!spans || drawRange.count !== (spans.drawn ?? Infinity)) return;
     // 그림자는 색을 내지 않아 단계가 없다.
     set = camera.isPerspectiveCamera ? stagesOf(material) : undefined;
-    if (set) { set.refresh(stageFrame()); staged.rule = ruleOf(set.kind); cut = side === 2 || side !== 1 && set.fades(material); }
+    if (set) { set.refresh(stageFrame()); staged.rule = ruleOf(set.kind); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
     chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, lists[0].starts, lists[0].counts, near, side, region, narrowest(camera), set ? staged : undefined, mesh.userData.groundPart);
     if (!set) { lists[0].drawn = single[0].drawn; lists[0].total = single[0].total; }
     for (const { starts, drawn } of set ? lists : single) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
@@ -556,6 +558,7 @@ export function spanSender(renderer, within, region) {
   };
   /** 구간이 없는 메시는 통째로 그리는 끝 밖이거나 건물에 가렸을 때 보내지 않는다. */
   const ball = new THREE.Sphere(), reached = new Float64Array(4), boxOf = geometry => { geometry.computeBoundingBox(); return geometry.boundingBox; }, sphereOf = geometry => { geometry.computeBoundingSphere(); return geometry.boundingSphere; };
+  const tallOf = geometry => { const { min, max } = geometry.boundingBox ?? boxOf(geometry); return max.y - min.y; };
   function shorten(mesh, far) {
     const { geometry, material } = mesh;
     if (!mesh.isMesh || mesh.isBatchedMesh || Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
@@ -570,6 +573,7 @@ export function spanSender(renderer, within, region) {
       if (!camera.isPerspectiveCamera) return;
       if (coveredByBuildings(camera, x - radius, y - radius, z - radius, x + radius, y + radius, z + radius)) { now = hidden; return; }
       const found = stagesOf(mesh.material);
+      if (camera.userData.mirror && unmirrored(camera, found?.kind === 'landmark', x - radius, y + radius - tallOf(geometry), z - radius, x + radius, y + radius, z + radius)) { now = hidden; return; }
       if (!found) return;
       const { elements: eye } = camera.matrixWorld;
       standAlone(mesh, state, found, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius, camera);
@@ -581,7 +585,7 @@ export function spanSender(renderer, within, region) {
     const { min, max } = geometry.boundingBox ?? boxOf(geometry);
     alone = stageAt(state, ruleOf(found.kind), 0, Math.max(0, metres), camera, pixelScale(camera, target()), Math.max(max.x - min.x, max.y - min.y, max.z - min.z));
     if (!alone) return;
-    set = found; set.refresh(stageFrame()); cut = set.fades(material);
+    set = found; set.refresh(stageFrame()); cut = !camera.userData.mirror && set.fades(material);
   }
   /** 여럿 세운 전용 모형은 가장 가까운 것의 단계를 함께 쓴다. 화면 밖과 가린 것은 묶음을 채우는 곳(detail-range)이 하나씩 고른다. */
   function flock(mesh) {

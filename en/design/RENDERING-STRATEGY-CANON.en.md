@@ -302,7 +302,7 @@ When changing a range or adding a detail, add it to the list in the [detail rang
 
 ### What the water mirror draws
 
-The water mirror is a 640×640 picture of the scene, drawn once more with the main camera flipped below the water surface. Ripples shake this picture, so distant and small things are dropped earlier than in the main picture. Every value is in the `reach.mirror` line of the [rule table](../../game-map/src/shared/draw-rules.js). That line and the water level are written into `userData` of the mirror camera, and each batch filters itself. [Filter](../../game-map/src/world-real/mirror-cut.js)
+The water mirror is a 640×640 picture of the scene, drawn once more with the main camera flipped below the water surface. Ripples shake this picture, so distant and small things are dropped earlier than in the main picture. Every value is in the `reach.mirror` line of the [rule table](../../game-map/src/shared/draw-rules.js). That line and the water level are written into `userData` of the mirror camera, and each batch filters itself. [Filter](../../game-map/src/world-real/mirror-cut.js) · [Test](../../game-map/src/mirror-cut.test.js)
 
 | Filter | Value | Method |
 | --- | --- | --- |

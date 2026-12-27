@@ -301,7 +301,7 @@ node ios/scripts/round.mjs mac --build=판
 
 ### 거울에 그리는 것
 
-물의 거울은 본 카메라를 수면 아래로 뒤집은 카메라로 장면을 한 번 더 그린 640×640 그림이다. 물결이 이 그림을 흔들므로 멀거나 작은 것은 본 그림보다 먼저 뺀다. 값은 모두 [조건표](../game-map/src/shared/draw-rules.js)의 `reach.mirror` 줄에 있고, 그 값과 수면의 높이를 거울 카메라의 `userData`에 적어 두면 묶음마다 스스로 걸러 낸다. [거르는 식](../game-map/src/world-real/mirror-cut.js)
+물의 거울은 본 카메라를 수면 아래로 뒤집은 카메라로 장면을 한 번 더 그린 640×640 그림이다. 물결이 이 그림을 흔들므로 멀거나 작은 것은 본 그림보다 먼저 뺀다. 값은 모두 [조건표](../game-map/src/shared/draw-rules.js)의 `reach.mirror` 줄에 있고, 그 값과 수면의 높이를 거울 카메라의 `userData`에 적어 두면 묶음마다 스스로 걸러 낸다. [거르는 식](../game-map/src/world-real/mirror-cut.js) · [시험](../game-map/src/mirror-cut.test.js)
 
 | 거르는 것 | 값 | 방법 |
 | --- | --- | --- |
