@@ -1,18 +1,23 @@
 // 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
-// 감독이 맥에서 실행한다. node verification/battle-ruins/galaxy.mjs [을지로 강남 홍대]
+// 감독이 맥에서 실행한다. node verification/battle-ruins/galaxy.mjs 이전판폴더 후보폴더 [을지로 강남 홍대]
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { pairOf } from './folders.mjs';
 import { join } from 'node:path';
 import { galaxy, inTab } from './phone.mjs';
 import { serveSide } from './serve.mjs';
 
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
-  console.log('node verification/battle-ruins/galaxy.mjs [을지로 강남 홍대]\n연결한 갤럭시 Chrome에서 두 판을 여섯 번씩 번갈아 잽니다. --check는 연결 없이 맥의 두 서버만 확인합니다.');
+  console.log('node verification/battle-ruins/galaxy.mjs 이전판폴더 후보폴더 [을지로 강남 홍대]\n연결한 갤럭시 Chrome에서 두 판을 여섯 번씩 번갈아 잽니다. --check는 연결 없이 맥의 두 서버만 확인합니다.');
   process.exit(0);
 }
-process.env.RESULTS ||= '.local-data/galaxy';
+const [old, next] = args.splice(0, 2);
+assert.ok(old && next, '운영판과 후보 폴더가 필요합니다.');
+const builds = pairOf([old, next]);
+assert.ok(!builds.a.grouped && builds.b.grouped, '운영판과 후보판의 순서 확인');
+const key = builds.a.assets.slice(0, 12) + '-' + builds.b.assets.slice(0, 12);
+process.env.RESULTS = join(process.env.RESULTS || join(import.meta.dirname, '../../.local-data/galaxy'), key);
 const { read, save, output, spots } = await import('./browser.mjs');
 const { timers } = await import('./timers.mjs');
 const { record, driveName } = await import('./drive.mjs');
@@ -24,15 +29,9 @@ const controller = new AbortController();
 for (const signal of ['SIGINT', 'SIGHUP', 'SIGTERM']) process.once(signal, () => controller.abort());
 console.log('결과 폴더', output);
 const sides = ['a', 'b'];
-const builds = [];
 for (const side of sides) {
-  const folder = join(import.meta.dirname, '../../.local-data/dist', side);
-  const info = JSON.parse(readFileSync(join(folder, 'build.json')));
-  const index = readFileSync(join(folder, 'game-map/battle-prefetch.json'));
-  assert.equal(info.side, side);
-  assert.equal(info.assets, createHash('sha256').update(index).digest('hex'));
-  builds.push(info);
-  const server = await serveSide(side);
+  console.log(side, builds[side].dir);
+  const server = await serveSide(side, builds[side].dir);
   try {
     const base = 'http://127.0.0.1:' + server.port;
     for (const path of ['/game-map/index.html', '/game-map/battle-prefetch.json', '/game-mode/audio/sounds.json',
@@ -43,8 +42,6 @@ for (const side of sides) {
     console.log(side, '지도·소리·전투 시작 파일 확인');
   } finally { await server.close(); }
 }
-assert.equal(builds[0].base, builds[1].base);
-assert.notEqual(builds[0].assets, builds[1].assets, '비교할 두 빌드가 같음');
 if (args.includes('--check')) {
   console.log('갤럭시 연결 없이 종료');
   process.exit(0);
@@ -65,7 +62,7 @@ for (const place of places) {
       continue;
     }
     console.log('시작', name);
-    const server = await serveSide(side);
+    const server = await serveSide(side, builds[side].dir);
     try {
       const result = await inTab(galaxy, server.port, async (page, origin) => {
         await timers(page);

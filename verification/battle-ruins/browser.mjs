@@ -27,8 +27,9 @@ export async function runChrome(origin, name, timing, run) {
     for (const p of processInfo) if (Number.isInteger(p.id) && p.id > 1) pids.add(p.id);
     save(name + '-chrome', { pids: [...pids] });
   };
-  const close = async () => {
-    await collect().catch(() => {});
+  let closing;
+  const finish = async () => {
+    await Promise.race([collect().catch(() => {}), new Promise(resolve => setTimeout(resolve, 1500).unref())]);
     await browser.close();
     const live = () => [...pids].filter(pid => { try { process.kill(pid, 0); return true; } catch { return false; } });
     for (let i = 0; i < 40 && live().length; i++) await pause(100);
@@ -37,6 +38,7 @@ export async function runChrome(origin, name, timing, run) {
     console.log('검사 브라우저', pids.size, '남은 프로세스', left);
     assert.deepEqual(left, []);
   };
+  const close = () => closing ??= finish();
   const quit = () => close().finally(() => process.exit(143));
   const signals = ['SIGALRM', 'SIGTERM', 'SIGHUP', 'SIGINT'];
   for (const sig of signals) process.once(sig, quit);
