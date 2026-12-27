@@ -12,6 +12,10 @@ const wing = [[.3, 0], [23.45, 0], [23.45, -8.8], [16.25, -8.8], [16.25, -25.65]
   [23.3, -25.65], [23.3, -34.2], [.15, -34.2], [.15, -25.5], [-.9, -25.5], [-.9, -10.85], [.84, -10.85], [.84, -8.8], [.3, -8.8]];
 export const footprint = [foot];
 
+// 사진에서 잰 색은 햇빛을 받은 결과다. 그대로 칠하면 지도의 햇빛을 또 받아 저녁에 하얗게 번진다.
+// 지도의 한낮 빛에서 사진의 밝기(225·225·223)가 나오는 반사율로 칠하고, 노란 판과 글자도 같은 몫(0.61배)으로 낮춘다.
+const white = '#b4b4b2', gold = '#c4a107', print = '#8f7a24';
+
 function terrace(m, stone) {
   const y = 67.45, shadow = m.finish('metal-rib', '#494f50');
   const rear = [[.84, -8.8], ...wing.slice(3, 12)];
@@ -113,7 +117,7 @@ function sketch(m, f) {
 function yellow(m, f, stone) {
   plain(m, f, 0, f.L, 13.96, 69.81, stone);
   const graphite = '#393232';
-  joints(m, f, 44.56, 78.8, 10, 3, '#b5b6b0', { depth: .014 });
+  joints(m, f, 44.56, 78.8, 10, 3, '#949590', { depth: .014 });
   if (m.fine) {
     block(m, f, f.L - .18, f.L, 44.56, 78.8, 0, .055, '#c3c1ba', steel, 'fl');
     block(m, f, 0, .18, 44.56, 78.8, 0, .055, '#c3c1ba', steel, 'fr');
@@ -128,7 +132,7 @@ function yellow(m, f, stone) {
   edge(3.72, 75.02, 4.86, 75.64, .18);
   edge(3.04, 74.64, 4.64, 74.64, .185);
   edge(4.64, 74.64, 3.59, 73.19, .165);
-  block(m, f, .03, f.L - .025, 13.96, 44.56, 0, .05, '#f5ca0b', { rough: .86 });
+  block(m, f, .03, f.L - .025, 13.96, 44.56, 0, .05, gold, { rough: .86 });
   if (!m.fine) return;
   for (const [word, x, y] of [['lucky', 4.37, 41.13], ['to', 3.18, 39.04], ['meet', 4.43, 36.9], ['you!', 4.21, 34.75]]) {
     wordmark(m, f, word, x, y, .056, 2, graphite,
@@ -136,7 +140,7 @@ function yellow(m, f, stone) {
   }
   sketch(m, f);
   for (const y of [31.05, 31.73]) {
-    block(m, f, 1.59, 7.28, y, y + .104, .05, .069, '#b39a30', { rough: .75 }, 'f');
+    block(m, f, 1.59, 7.28, y, y + .104, .05, .069, print, { rough: .75 }, 'f');
   }
 }
 
@@ -276,7 +280,7 @@ function shops(m, faces) {
 }
 
 export function l7Myeongdong(lib, place) {
-  const m = new Mason(lib, place), stone = m.finish('stone-large', '#fcfeff', .22, .25);
+  const m = new Mason(lib, place), stone = m.finish('stone-large', white, .22, .25);
   lobby(m, stone);
   soffit(m, wing, 4.9, stone);
   const walls = sides(wing), shadow = m.finish('metal-rib', '#393c42');
@@ -293,7 +297,7 @@ export function l7Myeongdong(lib, place) {
       plain(m, f, 0, f.L, 4.9, 65.03, stone);
       grid(m, f, 0, f.L, 65.03, 68.63, { rows: 1, cols: 2, storey: 3.6, ends: [.36, 4.48],
         wall: stone, w: 1.31, h: 2.44, sill: .52, tones: ['#708788', '#556665'], bar: 1.48, line: .08 });
-      joints(m, f, 14.8, 67, 15, 3, '#b8b9b4');
+      joints(m, f, 14.8, 67, 15, 3, '#969793');
     } else {
       const high = i < 3 || i === 12 ? 69.81 : 68.63;
       plain(m, f, 0, f.L, 4.9, high, i === 11 ? shadow : stone);
@@ -303,7 +307,7 @@ export function l7Myeongdong(lib, place) {
           block(m, f, .26, f.L - .26, y, y + 2.07, 0, .009, '#232932', steel, 'flr');
         }
       } else if (f.L > 4) {
-        joints(m, f, 14.8, 67, 15, Math.round(f.L / 3.87), '#b3b4b1');
+        joints(m, f, 14.8, 67, 15, Math.round(f.L / 3.87), '#929390');
         block(m, f, .09, f.L - .09, high - .18, high, 0, .084, '#adada7', steel, 'flrtu');
       }
     }
