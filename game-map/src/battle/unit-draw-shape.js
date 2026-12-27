@@ -25,8 +25,8 @@ export function* joinParts(parts, lifetime) {
     for (const name of Object.keys(plain)) joined.attributes[name].array.set(attributes[name].array, at * attributes[name].itemSize);
     const note = bone * marks.bone + (dark ? marks.dark : 0) + (sunless ? marks.sunless : 0);
     for (let i = 0; i < count; i++) notes[at + i] = note + (receives ? attributes.receives.array[i] : 0);
-    // 합친 장갑은 앞 구간이 어두운 강철이다(merge.js).
-    if (groups.length) for (let i = groups[0].start; i < groups[0].start + groups[0].count; i++) notes[at + index.array[i]] |= marks.dark;
+    // 합친 장갑은 재질 0의 구간이 어두운 강철이다(merge.js).
+    for (const { start, count, materialIndex } of groups) if (!materialIndex) for (let i = start; i < start + count; i++) notes[at + index.array[i]] |= marks.dark;
     for (let i = 0; i < index.count; i++) order[to + i] = index.array[i] + at;
     Object.assign(part, { start: to, count: index.count });
     at += count; to += index.count;
