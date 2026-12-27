@@ -12,7 +12,7 @@ function lantern(m, u, z, { siding, trim, flashing }) {
     for (const f of [face(u, z + 1.09 * s, 0, s), face(u + 1.09 * s, z, s, 0)]) {
       wall(m, f, -1.09, 1.09, 16.1, 18.18, siding, [
         { u0: -.48, u1: .48, y0: 16.31, y1: 17.92, arch: .47, bars: [0, 7] },
-      ], { depth: .16, frame: '#b8c2c8', glass: '#637278', trim: m.fine ? trim : undefined });
+      ], { depth: .16, frame: '#8f979b', glass: '#637278', trim: m.fine ? trim : undefined });
       if (m.fine) for (const x of [-.946, .946]) {
         m.plate(f, [[x - .18, 16.12], [x + .18, 16.12], [x + .09, 18.16], [x - .09, 18.16]], [], .13, trim, { rim: .22 });
       }
