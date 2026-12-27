@@ -199,17 +199,26 @@ export function tiles(m, R, finish, d1 = 1) {
 /** 합각벽과 박공. 맞배지붕(gable 0)은 풍판이 된다. */
 export function gables(m, R, paint, { board = 'wood', set = .3, down = 0 } = {}) {
   if (R.sides || R.gable >= 1) return;
-  const x0 = R.gable ? R.free - R.over : board === 'brick' ? R.X + .72 : R.free, y = d => R.y + R.climb(d), n = m.fine ? 5 : 2, fin = board === 'brick' ? m.finish('long-brick', '#8a6f5e', .3, .3) : undefined;
+  const x0 = R.gable ? R.free - R.over : board === 'brick' ? R.X + .72 : R.free;
+  const fin = board === 'brick' ? m.finish('long-brick', '#8a6f5e', .3, .3) : undefined;
+  // 강녕전 합각은 가운데 물매보다 양끝이 높다. 곡와를 이은 줄마다 판벽과 박공널 자리에서 기와의 높이를 읽는다.
+  const curved = board === 'curved' && R.arc, rows = m.fine ? 3 : 2;
+  const n = curved ? rows + (m.fine ? 2 : 1) : m.fine ? 5 : 2;
+  const at = i => !curved ? lerp(R.gable, 1, i / n)
+    : i <= rows ? lerp(R.gable, 1 - R.arc, i / rows) : i === n ? 1 : 1 - R.arc / 2;
+  const y = (d, x = x0) => curved ? R.faces[0].at(x / R.free, d, R.free)[1] : R.y + R.climb(d);
   for (const s of [1, -1]) {
     if (R.join?.sign === s || R.corners?.[s]) continue;
     // 합각 판벽을 널 두께만큼 물려 내림마루 안쪽 면과 떼어 놓는다. 원경에서는 마루를 한 줄로 잇는다.
     const x = s * (x0 - (R.gable ? .024 : set)), base = R.gable ? y(R.gable) - .1 : R.y - down;
     for (let i = 0; i < n; i++) for (const q of [1, -1]) {
-      const a = lerp(R.gable, 1, i / n), b = lerp(R.gable, 1, (i + 1) / n), p = [[x, base, q * R.deep(a)], [x, base, q * R.deep(b)], [x, y(b), q * R.deep(b)], [x, y(a), q * R.deep(a)]];
+      const a = at(i), b = at(i + 1), p = [[x, base, q * R.deep(a)], [x, base, q * R.deep(b)], [x, y(b), q * R.deep(b)], [x, y(a), q * R.deep(a)]];
       if (fin) m.poly(p, fin, [s, 0, 0]); else flat(m, p, paint.gableBoard ?? paint.board);
       // 박공널: 지붕 끝 바로 안쪽에 물매를 따라 붙는 널.
-      const w = s * (R.free - .06), h = paint.gableTrim ?? .5, z0 = q * R.deep(a), z1 = q * R.deep(b); flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [w, y(b) - .04, z1], [w, y(a) - .04, z0]], paint.post);
-      if (m.fine || !R.gable) flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [x, y(b) - h * .8, z1], [x, y(a) - h * .8, z0]], paint.soffit);
+      const w = s * (R.free - .06), h = paint.gableTrim ?? .5, z0 = q * R.deep(a), z1 = q * R.deep(b);
+      const ya = y(a, w), yb = y(b, w);
+      flat(m, [[w, ya - h, z0], [w, yb - h, z1], [w, yb - .04, z1], [w, ya - .04, z0]], paint.post);
+      if (m.fine || !R.gable) flat(m, [[w, ya - h, z0], [w, yb - h, z1], [x, y(b) - h * .8, z1], [x, y(a) - h * .8, z0]], paint.soffit);
     }
     if (m.fine && !fin) for (let z = -R.deep(R.gable) * .85; z < R.deep(R.gable) * .86; z += .62) { const d = 1 - Math.abs(z) / R.run; if (y(d) - .5 > base) flat(m, [[x + s * .04, base, z - .05], [x + s * .04, base, z + .05], [x + s * .04, y(d) - .5, z + .05], [x + s * .04, y(d) - .5, z - .05]], paint.board === paint.post ? paint.soffit : paint.post); }
   }
