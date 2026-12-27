@@ -8,7 +8,7 @@ This document describes what LocationQuest stores, which legal provisions apply 
 
 ## What the User Needs to Do
 
-1. **Get a legal review of the [draft](PRIVACY-TERMS-DRAFT.en.md), set the six public provider details and `LOCATIONQUEST_LEGAL_PAGES=on` in the Vercel environment variables, and redeploy.** If the setting is anything other than `on` or any provider detail is blank, the privacy policy, location terms, links to both documents, and consent screen are hidden, and the app checks location without consent. The super admin dashboard and operations check screen report this state. On 2026-12-06, `/privacy` and `/location-terms` returned 404 at the production URL, and the home page had no links to either document.
+1. **Get a legal review of the [draft](PRIVACY-TERMS-DRAFT.en.md), set the six public provider details and `LOCATIONQUEST_LEGAL_PAGES=on` in the worker ([secrets](INFRASTRUCTURE-MIGRATION-CANON.en.md#cloudflare-worker)).** If the setting is anything other than `on` or any provider detail is blank, the privacy policy, location terms, links to both documents, and consent screen are hidden, and the app checks location without consent. The super admin dashboard and operations check screen report this state. On 2026-12-06, `/privacy` and `/location-terms` returned 404 at the production URL, and the home page had no links to either document.
 
 | Environment Variable | Value |
 | --- | --- |
@@ -18,7 +18,7 @@ This document describes what LocationQuest stores, which legal provisions apply 
 | `LOCATIONQUEST_PROVIDER_EMAIL` | Email address |
 | `LOCATIONQUEST_PRIVACY_OFFICER` | Names of the privacy officer and location information officer |
 | `LOCATIONQUEST_TERMS_DATE` | Effective date. Example: `2027년 1월 1일` |
-| `LOCATIONQUEST_LEGAL_PAGES` | With `on`, publish both documents when all six values above are set. With `draft`, show both documents outside production deployments (`VERCEL_ENV=production`) with a `법률 검토 전 초안` (Draft pending legal review) banner. Show blank values as `[사업자가 정함]` (To be set by the provider). Keep drafts out of search results, links, the consent screen, and the sitemap. If unset, keep both documents closed. |
+| `LOCATIONQUEST_LEGAL_PAGES` | With `on`, publish both documents when all six values above are set. With `draft`, show both documents outside production deployments (`VERCEL_ENV=production`) and the worker, with a `법률 검토 전 초안` (Draft pending legal review) banner. Show blank values as `[사업자가 정함]` (To be set by the provider). Keep drafts out of search results, links, the consent screen, and the sitemap. If unset, keep both documents closed. |
 
 [Publication Settings](../src/shared/server/provider.ts) · [Settings Test](../verification/check-legal-pages.mjs)
 
@@ -45,7 +45,7 @@ This document describes what LocationQuest stores, which legal provisions apply 
 | [Article 25](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제25조) | For children under 14, obtain and verify consent from a legal representative. | Guide children under 14 to participate without using location. |
 | [Article 12](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제12조)·[Article 21-2](https://www.law.go.kr/법령/위치정보의보호및이용등에관한법률/제21조의2) | Make the terms accessible from the home page and cover location information in the privacy policy. | Link to both documents at the bottom of every screen. |
 | [Personal Information Protection Act, Article 15](https://www.law.go.kr/법령/개인정보보호법/제15조)·[Article 22](https://www.law.go.kr/법령/개인정보보호법/제22조) | Disclose which data is processed without consent and the basis for processing it. | Process participation data and photos without consent and state the basis in the privacy policy. |
-| [Article 28-8](https://www.law.go.kr/법령/개인정보보호법/제28조의8) | For overseas storage, disclose the basis, the country, the recipient, and how to refuse. | List Vercel and Neon in Singapore in the privacy policy. |
+| [Article 28-8](https://www.law.go.kr/법령/개인정보보호법/제28조의8) | For overseas storage, disclose the basis, the country, the recipient, and how to refuse. | List Cloudflare, and Neon in Singapore, in the privacy policy. |
 | [Article 30](https://www.law.go.kr/법령/개인정보보호법/제30조) | Publish the privacy policy. | Follow the items in the [2026 drafting guidelines](https://www.pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS217&mCode=D010030000&nttId=12018). |
 | [Articles 35–38](https://www.law.go.kr/법령/개인정보보호법/제38조) | Make viewing records, deleting them, and withdrawing consent as easy as joining. | Let participants do these directly on screen without contacting the operator. |
 | [Security Safeguard Standards, Article 8](https://www.law.go.kr/행정규칙/개인정보의안전성확보조치기준) | Retain operator access logs for at least 1 year. | Record the account, screen, IP address, and time in `operator_access`. |

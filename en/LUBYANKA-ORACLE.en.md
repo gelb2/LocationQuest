@@ -4,7 +4,7 @@
 
 [Guide](CANONICAL.en.md#document-tiers) · [PRD Work and Releases](PRD.en.md#work-and-releases) · [Branch Management](BRANCH-MANAGEMENT.en.md)
 
-Pin [`lubyanka-oracle-scaffold` 0.13.8](https://www.npmjs.com/package/lubyanka-oracle-scaffold/v/0.13.8) in the lockfile. Read the [top-level product canonical spec](PRD.en.md), [document relationship map](CANONICAL.en.md), [self-critique](LUBYANKA-SELF-CRITIQUE.en.md), and [workflow oracle](../lubyanka-oracle.json) together.
+Pin [`lubyanka-oracle-scaffold` 0.14.7](https://github.com/gelb2/ProjectLubyanka/releases/tag/v0.14.7) in the lockfile. Read the [top-level product canonical spec](PRD.en.md), [document relationship map](CANONICAL.en.md), [self-critique](LUBYANKA-SELF-CRITIQUE.en.md), and [workflow oracle](../lubyanka-oracle.json) together.
 
 ## When You Receive Instructions
 

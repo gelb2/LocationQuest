@@ -10,4 +10,4 @@ Moving local verification to Docker, Ubuntu, or a Linux host, virtual machine, o
 
 Run Git candidate SQL against native PostgreSQL in the candidate’s disposable verification directory. The database listens only on the Unix socket in that directory. Restrict file writes to the disposable directory and verify that the check cannot access personal data, production settings, or external networks. Do not use the repository’s data directory or the service database for this process. [Lubyanka Run Procedure](LUBYANKA-ORACLE.en.md)
 
-Vercel, Neon, and GCP are the managed production targets specified in the PRD. Evaluate local candidates and perform visual review in Safari on the Mac mini. When verification connects to a managed service, record the production target and version.
+Cloudflare, Neon, and GCP are the managed production targets specified in the PRD. Evaluate local candidates and perform visual review in Safari on the Mac mini. When verification connects to a managed service, record the production target and version.

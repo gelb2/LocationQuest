@@ -18,7 +18,7 @@ After getting the user's confirmation, the coordinator runs these steps from the
 vercel env run -e production -- sh -c 'PGOPTIONS="-c default_transaction_read_only=on" psql "$LQ_NEON_DATABASE_URL_UNPOOLED" -XAt -c "SELECT o.account_id, o.username FROM operator_accounts o JOIN account_roles r USING (account_id) WHERE r.role IN ('\''place_admin'\'', '\''quest_publisher'\'') GROUP BY o.account_id, o.username HAVING count(*) = 2 ORDER BY o.username"'
 ```
 
-The query returns one account per line in the format `<계정 ID>|op-e0ec472a` (account ID followed by the username). If it returns multiple lines, select the account of the operator responsible for registering the course. If it returns no lines, the super admin creates an account with both roles in the admin UI, then runs the query again. [Operator account after the migration](../../../INFRASTRUCTURE-MIGRATION-CANON.en.md#operator-accounts-after-the-move)
+The query returns one account per line in the format `<계정 ID>|op-e0ec472a` (account ID followed by the username). If it returns multiple lines, select the account of the operator responsible for registering the course. If it returns no lines, the super admin gives `op-e0ec472a` both roles with the user's approval and revokes them after the registration. [Operator account after the migration](../../../INFRASTRUCTURE-MIGRATION-CANON.en.md#operator-accounts-after-the-move)
 
 ## 1. Check the files to register
 
