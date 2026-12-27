@@ -192,8 +192,8 @@ function drawingRenderer(tells) {
   return renderer;
 }
 
-/** 지도를 열고 다루는 손잡이를 준다. */
-export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace, land } = {}) {
+/** 지도를 열고 다루는 손잡이를 준다. `map` 과 `region` 을 주면 만든 격자 대신 그 도시의 조각 목록으로 연다. */
+export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace, land, map: own, region = 'here' } = {}) {
   const { buildTileWorld } = await import(module);
   log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; stands.land = land; battle.route = []; battle.held.clear();
   for (const key of Object.keys(stands.hooks)) delete stands.hooks[key];
@@ -203,7 +203,7 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
   const renderer = Object.assign(anything('renderer'), { capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: { needsUpdate: false }, getContext: () => anything('gl'), getPixelRatio: () => 1,
     initTexture: ({ name }) => say('그림 올리기', name), getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, compileAsync: async group => { group.traverse(() => {}); }, extensions: { has: () => true } }, drawing && drawingRenderer(drawing.tells));
   if (trace) { startTrace(say, trace); name(index, '지도 목록'); }
-  const world = await buildTileWorld(renderer, { index: only ? name({ ...index, tiles: { [only]: index.tiles[only] } }, '한 조각 목록') : index, region: 'here', base: '/', start: start.toArray(), city, battle: roams, battleReady: Boolean(guest), flyover: flight }, { reflection, lifetime, signal: leaving.signal, guest: Promise.resolve(guest ? stands.hooks : undefined), time: 'day' });
+  const world = await buildTileWorld(renderer, { index: own ?? (only ? name({ ...index, tiles: { [only]: index.tiles[only] } }, '한 조각 목록') : index), region, base: '/', start: start.toArray(), city, battle: roams, battleReady: Boolean(guest), flyover: flight }, { reflection, lifetime, signal: leaving.signal, guest: Promise.resolve(guest ? stands.hooks : undefined), time: 'day' });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000);
   let seconds = 1;
   current = {
