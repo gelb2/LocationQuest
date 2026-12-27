@@ -102,7 +102,7 @@ node ios/scripts/round.mjs "sim:iPad Air 13-inch (M4)" --build=판 --base=견줄
 
 - 측정 잠금을 잡고, 다른 무거운 일이나 다른 시뮬레이터가 있으면 재지 않고 끝낸다. 짧은 바퀴로 그림 크기, FPS 표시, 스크립트 속도, WebGL을 그린 곳을 본 뒤 잰다.
 - 추적기 없음, Time Profiler, Metal System Trace, Allocations와 Leaks를 차례로 돌리고, 항목을 하나씩 끄며 세 번을 더 돌린다. 항목은 `--items=none`으로 뺄 수 있지만 그 회차는 합격이 아니다. 도심에는 강이 없으므로 물은 `장면에 없음`으로 적고 0ms로 친다. 물의 예산은 `--river`를 준 한강 옆 회차에서 본다.
-- `--laps=4`는 판정에 쓸 바퀴 수, `--river`는 한강 옆의 물 예산, `--long`은 추적기 없는 10분 달리기다.
+- `--laps=4`는 판정에 쓸 바퀴 수, `--river`는 한강 옆의 물 예산, `--long`은 합격한 판만 추적기 없이 10분을 더 달린다.
 - 끝난 번호는 합격 0, 불합격 1, 쓰는 법이 틀림 2, 재지 못함 3이다.
 - 결과는 `.local-data/ios/rounds`의 새 폴더에 생긴다. `sheet.md`는 표, `floor-iphone.json`은 배포 관문에 낼 원자료, `run.json`은 명령, 끝난 번호, 커밋, 파일 해시다.
 

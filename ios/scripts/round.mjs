@@ -1,7 +1,7 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 시뮬레이터 회차 하나를 처음부터 끝까지 돌리고 합격인지 정한다. 합격이면 0, 아니면 1, 재지 못했으면 3 으로 끝난다.
 // node ios/scripts/round.mjs "sim:iPhone Air" --build=판 [--base=견줄 판] [--laps=4] [--items=1,2,… | --items=none] [--river] [--long]
-// --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆의 물 예산을 쓴다. --long 은 추적기 없이 10분을 더 달린다.
+// --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆의 물 예산을 쓴다. --long 은 합격한 판만 추적기 없이 10분을 더 달린다.
 import { createHash } from 'node:crypto';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -109,7 +109,7 @@ async function round(name, value) {
     const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), lines = [sheetOf(id, verdict, now)];
     if (!now.meter) verdict.pass = false;
     if (before) lines.push('', '견준 판 ' + base, addedOf(id, before.verdict, verdict));
-    if (value('long')) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
+    if (value('long') && verdict.pass) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
     writeFileSync(join(folder, `floor-${id}.json`), JSON.stringify({ check: 'floor/' + id, verdict: verdict.runs.length && median(verdict.runs) >= 40 ? 'pass' : 'fail', pass: verdict.pass, missing: verdict.missing, runs: verdict.runs, productionRuns: [], scaled: { bench: notes.machine, renderer: 'gpu', picture: now.picture, meter: now.meter, shortfall, rounds: now.sections }, parts: verdict.parts, river, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing }, null, 1));
     writeFileSync(join(folder, 'sheet.md'), lines.join('\n') + '\n'); console.log(lines.join('\n'));
     code = verdict.pass ? 0 : 1;
