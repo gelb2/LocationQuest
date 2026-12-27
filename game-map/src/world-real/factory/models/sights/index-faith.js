@@ -21,6 +21,7 @@ import { waegogaeChurch } from './waegogae.js';
 import { ldsTemple } from './lds-temple.js';
 import { sotaesanHall } from './sotaesan.js';
 import { yeouidoEducationOne, yeouidoEducationTwo } from './yeouido-annex.js';
+import { yeouidoMissionCenter, yeouidoVisionCenter } from './yeouido-centers.js';
 import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
 import { myeongdongCathedral } from './myeongdong.js';
 import { orthodoxNicholas } from './orthodox.js';
@@ -48,4 +49,5 @@ export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-i
   'lds-seoul-temple': ldsTemple,
   'sotaesan-hall': sotaesanHall,
   'yeouido-education-1': yeouidoEducationOne, 'yeouido-education-2': yeouidoEducationTwo,
+  'yeouido-mission-center': yeouidoMissionCenter, 'yeouido-vision-center': yeouidoVisionCenter,
 };
