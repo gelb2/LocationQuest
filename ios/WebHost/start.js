@@ -1,6 +1,6 @@
 // 정본: design/BATTLE-CANON.md 치트 검증판
 // 게임보다 먼저 돈다. 앱에 말할 길을 열고, 소리는 셈만 하고 내보내지 않으며, 계산이 제 속도로 도는지 잰다.
-// 조건은 앱이 window.lqRun 에 넣는다. scene: pair(두 판 비교, 기본) | stress(치트 빌드의 극단시험) | open(열기만)
+// 조건은 앱이 window.lqRun 에 넣는다. scene: pair(두 판 비교, 기본) | stress(치트 빌드의 극단시험) | parts(치트 빌드의 기여도 분해) | open(열기만)
 (() => {
   const run = window.lqRun ?? {}, number = (name, plain) => Number(run[name] ?? plain), scene = run.scene ?? 'pair';
   const tell = (kind, value) => webkit.messageHandlers.tell.postMessage([kind, typeof value === 'string' ? value : JSON.stringify(value)]);
@@ -11,6 +11,13 @@
     window.lqStress = { seconds: number('seconds', 60), view: run.view ?? '극단', parts: (run.parts ?? '').split(',').filter(Boolean), each: number('each', 25), partView: run.partView ?? '탑뷰', hide: number('hide', 1) > 0, feed: number('feed', 1) > 0 };
     window.lqStressTell = text => tell('report', text);
     window.lqStressHide = seconds => webkit.messageHandlers.hide.postMessage(seconds);
+  }
+  if (scene === 'parts') {
+    // 준 것만 넘긴다. 나머지는 재는 쪽의 기본값(game-map/src/cheat/parts/run.js)을 쓴다.
+    const list = name => run[name] === undefined ? undefined : run[name].split(',').filter(Boolean), some = name => run[name] === undefined ? undefined : number(name, 0), flag = name => run[name] === undefined ? undefined : number(name, 0) > 0;
+    const wanted = { items: list('items'), view: run.view, dist: some('dist'), pitch: some('pitch'), seed: some('shuffle'), each: some('each'), settle: some('settle'), extra: some('extra'), fell: some('fell'), level: some('level'), escort: flag('escort'), foes: some('foes'), pour: list('pour'), whole: flag('whole'), adding: flag('adding') };
+    window.lqParts = Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== undefined));
+    window.lqPartsTell = text => tell('report', text);
   }
   // 측정 대본(verification/cheat/pair-scene.js)은 이 글 바로 뒤에 들어온다.
   if (scene === 'pair') addEventListener('DOMContentLoaded', () => window.lqPair.run({ seconds: number('seconds', 60), settle: number('settle', 12), dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), fell: number('fell', 40), drive: number('drive', 0) > 0 }, told => tell('report', JSON.stringify(told)), name => tell('구간', name)));

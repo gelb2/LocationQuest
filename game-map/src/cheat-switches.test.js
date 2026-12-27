@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import * as THREE from 'three';
+import { flatWhileDrawing } from './battle/shown.js';
+
+// 게임의 장면 대신 물체 몇 개만 둔다. 끄고 켜는 코드는 게임의 코드를 고치지 않으므로, 끼어든 것을 모두 되돌리는지를 본다.
+const group = () => new THREE.Group(), world = globalThis.switchWorld = {
+  enemies: [{ alive: true }, { alive: false }], enemySharedMuzzleLight: { intensity: 0 }, crushedWrecks: [], enemyGroup: group(), fcsLinesGroup: group(),
+  muzzleFlashes: [{ light: { intensity: 3 } }], shtoraLight: { intensity: 1 }, tankRoot: group(), batches: { sync() {} }, sprites: { sync() {} }, scene: group(), ink: { mesh: {} },
+  field: { puff: () => 'puff', flame: () => 'flame', muzzle: () => world.field.puff(0, 0, 0), refreshRoads: () => 'road', status: () => 'status' },
+};
+world.drawn = flatWhileDrawing(world.scene);
+const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
+const hook = registerHooks({
+  resolve(id, context, next) {
+    const end = context.parentURL?.includes('/cheat/gate/') && Object.keys(stubs).find(each => id.endsWith(each));
+    return end ? { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs[end].map(name => `export const ${name} = globalThis.switchWorld.${name};`).join('')) } : next(id, context);
+  },
+  // 묶는 도구만 아는 부르기를 빈 표로 바꾼다. 먼 화소 칠이 없는 판(h5)과 같다.
+  load(url, context, next) { const found = next(url, context); return url.endsWith('/gate/acts.js') ? { ...found, source: String(found.source).replace(/import\.meta\.glob\([^)]*\)/, '({})') } : found; },
+});
+const { openSwitches } = await import('./cheat/gate/switches.js').finally(() => hook.deregister());
+
+const { scene, drawn, field, enemies } = world, map = new THREE.Scene(), camera = { userData: {} };
+map.add(scene); scene.add(world.enemyGroup, world.tankRoot, world.fcsLinesGroup);
+function mesh(name, parent, material = new THREE.MeshStandardMaterial()) {
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3).setUsage(THREE.DynamicDrawUsage)), made = new THREE.Mesh(geometry, material);
+  made.name = name; parent.add(made);
+  return made;
+}
+const dust = mesh('Battle dust', scene), flak = mesh('Battle flak', scene), foe = mesh('', world.enemyGroup.add(group()).children[0]), words = mesh('Road words', map), wall = mesh('', map);
+wall.userData.part = 'facade';
+
+/** 새 창구 하나. `sent` 는 그리기 명령을 받은 물체와 재질이다. */
+function opened(t) {
+  const sent = [], closing = [], box = { value: true }, shadows = [];
+  const renderer = { properties: { get: material => ({ uniforms: material === wall.material ? { coverOn: box } : {} }) }, shadowMap: { needsUpdate: false }, getRenderTarget: () => null, render() {}, renderBufferDirect: (_camera, _scene, _geometry, material, object) => { sent.push([object.name || object.userData.part, material.name]); } };
+  const battle = { view: { coverCell: () => [] }, picture() {} }, plain = { ...renderer, begin: drawn.begin, picture: battle.picture, cell: battle.view.coverCell, field: { ...field } };
+  const { switches } = openSwitches({ battle, renderer, navigation: { draw() {} }, lifetime: { defer: work => closing.push(work) }, shadows: on => shadows.push(on) });
+  t.after(() => closing.forEach(work => work()));
+  const send = object => renderer.renderBufferDirect(camera, map, object.geometry, object.material, object, null);
+  /** 한 장의 그릴 목록에 든 이름. */
+  const listed = () => { drawn.begin(); const names = scene.children.map(({ name }) => name); drawn.end(); return names; };
+  return { sent, box, shadows, renderer, battle, plain, switches, send, listed };
+}
+
+test('전투의 물체는 끈 동안만 그릴 목록에서 빠지고, 다시 켜면 밀린 버퍼를 통째로 올린다', t => {
+  const { switches, listed } = opened(t), live = switches.open(), { version } = dust.geometry.attributes.position;
+  assert.ok(listed().includes('Battle dust'));
+  live.counts();
+  live.set(['effects.dust']);
+  assert.deepEqual([listed().includes('Battle dust'), listed().includes('Battle flak')], [false, true]);
+  assert.deepEqual(live.counts().hide, { dust: 1 }, '한 장에 빠진 수');
+  assert.equal(dust.visible, true, '물체의 값은 건드리지 않음');
+  live.set([]);
+  assert.ok(listed().includes('Battle dust'));
+  assert.ok(dust.geometry.attributes.position.version > version);
+  assert.equal(flak.geometry.attributes.position.version, 0, '끄지 않은 것은 다시 올리지 않음');
+});
+test('스위치를 연 뒤에 생겨 먼저 그려진 물체도 끈다', t => {
+  const { switches, listed, send, sent } = opened(t), live = switches.open(), late = mesh('Battle grit', scene);
+  t.after(() => late.removeFromParent());
+  send(late);
+  assert.equal(sent.length, 1);
+  live.set(['effects.grit']);
+  assert.equal(listed().includes('Battle grit'), false);
+});
+test('적과 부서진 적을 가른다', t => {
+  const { switches, listed } = opened(t), live = switches.open(), all = listed().length;
+  live.set(['enemies.foes']);
+  assert.equal(listed().length, all - 1);
+  world.crushedWrecks.push({ root: foe.parent });
+  t.after(() => { world.crushedWrecks.length = 0; });
+  assert.equal(listed().length, all, '부서진 뒤에는 적이 아님');
+  live.set(['enemies.wrecks']);
+  assert.equal(listed().length, all - 1);
+});
+test('지도의 물체는 그리기 명령을 보내지 않고, 한 가지 색으로만 칠할 수도 있다. 구워 두는 그림자는 거르지 않는다', t => {
+  const { switches, sent, send, renderer } = opened(t), live = switches.open();
+  live.set(['ground.words']); send(words);
+  assert.deepEqual(sent, []);
+  renderer.renderBufferDirect(camera, null, words.geometry, new THREE.MeshDepthMaterial({ name: '그늘' }), words, null);
+  assert.deepEqual(sent.splice(0), [['Road words', '그늘']]);
+  live.set(['cheap.walls']); send(wall); send(words);
+  assert.deepEqual(sent.splice(0), [['facade', 'lq-cheat plain'], ['Road words', '']]);
+  live.set([]); send(wall);
+  assert.deepEqual(sent, [['facade', '']]);
+});
+test('적의 계산만 멈추고, 폭발이 닿은 적을 찾는 순서는 그대로 돈다', t => {
+  const { switches } = opened(t), live = switches.open();
+  let stepped = 0, hit = 0;
+  const step = () => enemies.forEach(e => { stepped++; if (e.hpGroup) e.hpGroup.visible = false; });
+  live.set(['enemies.step']); step(); enemies.forEach(() => { hit++; });
+  assert.deepEqual([stepped, hit, field.refreshRoads()], [0, 2, undefined]);
+  live.set([]); step();
+  assert.deepEqual([stepped, field.refreshRoads(), Object.hasOwn(enemies, 'forEach')], [2, 'road', false]);
+});
+test('주포 연기와 불티는 만드는 곳에서 거른다', t => {
+  const { switches } = opened(t), live = switches.open(), spark = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true];
+  assert.deepEqual([field.puff(...spark), field.puff(0), field.muzzle()], ['puff', 'puff', 'puff']);
+  live.set(['effects.sparks']);
+  assert.deepEqual([field.puff(...spark), field.puff(0)], [undefined, 'puff']);
+  live.set(['effects.muzzleSmoke']);
+  assert.deepEqual([field.puff(...spark), field.puff(0), field.muzzle()], ['puff', 'puff', undefined]);
+});
+test('건물 가림은 재질이 읽는 값과 찾는 계산을 함께 끄고 되돌린다', t => {
+  const { switches, box, battle, plain, send } = opened(t), live = switches.open();
+  send(wall);
+  assert.equal(live.counts().seen.cover, 1);
+  live.set(['occlusion']); send(wall);
+  assert.deepEqual([box.value, battle.view.coverCell, live.counts().seen.cover], [false, undefined, undefined]);
+  live.set([]);
+  assert.deepEqual([box.value, battle.view.coverCell], [true, plain.cell]);
+});
+test('이 판에 없는 것은 없다고 답하고, 닫으면 끼어든 것을 모두 되돌린다', t => {
+  const { switches, renderer, battle, plain, shadows, box } = opened(t), live = switches.open();
+  assert.deepEqual([live.missing('farPaint'), live.missing('far.sky'), live.missing('ground.words'), live.missing('enemies.wrecks')], [true, true, false, false]);
+  live.set(['shadow', 'occlusion', 'enemies', 'effects', 'escort']);
+  switches.close();
+  assert.equal(switches.on, false);
+  assert.deepEqual(shadows, [false, true]);
+  assert.deepEqual([renderer.render, renderer.renderBufferDirect, drawn.begin, battle.picture, battle.view.coverCell], [plain.render, plain.renderBufferDirect, plain.begin, plain.picture, plain.cell]);
+  for (const [name, own] of Object.entries(plain.field)) assert.equal(field[name], own, name);
+  assert.deepEqual([box.value, Object.hasOwn(enemies, 'forEach')], [true, false]);
+});

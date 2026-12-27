@@ -34,6 +34,15 @@ export function openGround() {
       damageBuilding(best, 5000, hit, way);
       return { name: best.name, kind: best.bridge.foot ? '육교' : '다리', away: Math.round(least), down: best.state !== 'intact' };
     },
+    /** 가까운 온전한 건물 `n` 채에 게임의 피해 함수로 큰 한 발씩 넣는다. 다 무너졌는지 보고 남은 것을 다시 맞히는 함수를 준다. 두 판을 견주는 장면(verification/cheat/pair-scene.js)과 같은 규칙이다. */
+    fell(n) {
+      const { x, z } = tankRoot.position, away = b => Math.hypot(b.x - x, b.z - z);
+      const chosen = [...field.near(x, z, 260)].filter(b => !b.isDeck && !b.lasting && !b.over && b.tile.state === 'built' && b.state === 'intact').sort((a, b) => away(a) - away(b)).slice(0, n);
+      return {
+        again() { let left = 0; for (const b of chosen) { if (b.state !== 'ruined') left++; if (b.state === 'intact') damageBuilding(b, b.maxHp * 4, hit.set(b.x, b.baseY + 3, b.z)); } return !left; },
+        get down() { return chosen.filter(b => b.state === 'ruined').length; },
+      };
+    },
     drive() { field.startAutomaticDrive(); },
     /** 호위전차를 모두 거둔다. 다시 부르면 처음처럼 내려온다. */
     dismiss() { field.squad?.clear(); field.escort?.stop(); },

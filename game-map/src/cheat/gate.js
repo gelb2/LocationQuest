@@ -18,7 +18,9 @@ import { openHiding } from './gate/hiding.js';
 import { openMeter } from './gate/meter.js';
 import { openStart } from './gate/opening.js';
 import { openStrikes } from './gate/strikes.js';
+import { openSwitches } from './gate/switches.js';
 import { watchBattle } from './gate/watching.js';
+import { openPour } from './parts/pour.js';
 
 export { kindNames, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes };
 
@@ -38,7 +40,9 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   lifetime.defer(probe.close);
   const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
-  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, lifetime, dimmed: hiding.dimmed });
+  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed });
+  // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
+  const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows });
 
   function keep() {
     if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
@@ -67,6 +71,9 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     on, cheats, eye, canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
+    /** 시점의 거리와 각을 붙든다. 걸음마다 부른다. */
+    look(dist, pitch) { late.tgtDist = dist; late.tgtPitch = pitch; },
+    get view() { return { dist: late.tgtDist, pitch: late.tgtPitch }; },
     hold(value) { field.lockDrive(value); },
     get held() { return field.driveLocked(); },
     get clockNow() { return field.clock; },
@@ -84,5 +91,5 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
       escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
-  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground].map(Object.getOwnPropertyDescriptors)));
+  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground, parts, openPour(lifetime)].map(Object.getOwnPropertyDescriptors)));
 }

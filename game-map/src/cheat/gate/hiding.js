@@ -37,9 +37,9 @@ export function openHiding(lifetime, renderer) {
   }
   // 그림자 맵을 새로 그리는 일만 멈춘다. 앞에 그린 맵은 그대로 읽으므로 셰이더는 바뀌지 않는다.
   let plainShadows;
-  function shadows(on) {
+  function shadows(on, missed = () => {}) {
     const { shadowMap } = renderer;
-    if (!on && !plainShadows) { plainShadows = shadowMap.render; shadowMap.render = () => {}; }
+    if (!on && !plainShadows) { plainShadows = shadowMap.render; shadowMap.render = lights => { if (lights.length) missed(); }; }
     else if (on && plainShadows) { shadowMap.render = plainShadows; plainShadows = undefined; }
   }
   /** 전투 위에 얹은 글자와 단추. 자리는 그대로 두고 그리지 않는다. */

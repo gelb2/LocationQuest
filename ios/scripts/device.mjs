@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 기기와 시뮬레이터에서 앱을 깔고, 조건을 주어 돌리고, 결과를 가져온다. 기기 이름은 local.json 의 devices 에 적은 iphone, ipad 이고, 시뮬레이터는 `sim:이름`, 맥에서 도는 iPad 앱은 `mac` 이다.
-// node ios/scripts/device.mjs install <기기> | run <기기> --name=… [--build=판] [--scene=pair|stress|open] [--seconds=60] [--fell=40] | code <기기> <판> <빌드폴더> | pull <기기> <이름> | shot <기기> <그림.png> | stop <기기> | remove <기기>
+// node ios/scripts/device.mjs install <기기> | run <기기> --name=… [--build=판] [--scene=pair|stress|parts|open] [--seconds=60] [--fell=40] | code <기기> <판> <빌드폴더> | pull <기기> <이름> | shot <기기> <그림.png> | stop <기기> | remove <기기>
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -31,8 +31,10 @@ export function install(name) {
   if (udid) { boot(udid); sim('install', udid, built('simulator')); console.log('설치함', name); return; }
   console.log(control('device', 'install', 'app', '--device', device(name), built('device')).split('\n').filter(line => /bundleID|rror/.test(line)).join('\n'));
 }
+/** 기다리는 시간의 상한(초). 기여도 분해는 두 바퀴와 더 재기까지 8분쯤 걸린다. */
+const patience = ({ scene }) => scene === 'parts' ? 900 : 420;
 /** 앱을 켜고 `[끝]` 이 나올 때까지 말을 받아 적는다. `hear(줄)` 은 줄마다 불린다. 결과 두 파일을 가져와 그 자리를 돌려준다. */
-export async function launch(name, given, { wait = 420, hear = () => {}, keep = false } = {}) {
+export async function launch(name, given, { wait = patience(given), hear = () => {}, keep = false } = {}) {
   if (name === 'mac') return launchOnMac(given, { wait, hear });
   const args = Object.entries(given).map(([key, value]) => `--${key}=${value}`), label = given.name ?? 'run', udid = simulator(name), lines = [];
   mkdirSync(runs, { recursive: true });
@@ -89,8 +91,8 @@ function shot(name, to) { const udid = simulator(name); if (udid) sim('io', udid
 function remove(name) { const udid = simulator(name); if (udid) sim('uninstall', udid, app); else control('device', 'uninstall', 'app', '--device', device(name), app); console.log('지움', name); }
 
 if (direct(import.meta)) {
-  const [task, ...rest] = process.argv.slice(2), { all: { wait = 420, ...given }, plain: [name, ...more] } = options(rest);
-  const tasks = { install, stop, remove, code, shot, pull: () => console.log(pull(name, more[0])), run: async () => console.log(await launch(name, given, { wait: Number(wait), hear: line => console.log(line.slice(0, 300)) })) };
+  const [task, ...rest] = process.argv.slice(2), { all: { wait, ...given }, plain: [name, ...more] } = options(rest);
+  const tasks = { install, stop, remove, code, shot, pull: () => console.log(pull(name, more[0])), run: async () => console.log(await launch(name, given, { wait: Number(wait ?? patience(given)), hear: line => console.log(line.slice(0, 300)) })) };
   if (!tasks[task] || !name) { console.error('쓸 수 있는 것: ' + Object.keys(tasks).join(' ') + ' <기기>'); process.exit(2); }
   await tasks[task](name, ...more);
   process.exit();
