@@ -3,6 +3,7 @@
 // LQ_APP_FULL=1 이면 전체 화면으로 연다.
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::http::{Method, Request, Response, StatusCode};
 use tauri::utils::config::{WebviewUrl, WindowConfig};
 use tauri::{AppHandle, Manager, WebviewWindow};
@@ -47,9 +48,16 @@ fn say(line: &str) {
     let _ = writeln!(out, "{line}").and_then(|()| out.flush());
 }
 
+// 투입을 누른 뒤에는 워커나 모듈, 그림이 따로 읽는 파일도 남긴다.
+static TRACE: AtomicBool = AtomicBool::new(false);
+
 /// 검사 대본의 말. 줄은 표준 출력으로, 그림은 LQ_APP_OUT 폴더로 간다.
 pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>> {
-    let command = request.uri().path().strip_prefix("/__probe")?;
+    let path = request.uri().path();
+    if request.method() == Method::GET && TRACE.load(Ordering::Relaxed) {
+        say(&format!("{{\"event\":\"read\",\"path\":{path:?}}}"));
+    }
+    let command = path.strip_prefix("/__probe")?;
     if request.method() != Method::POST {
         return None;
     }
@@ -63,6 +71,10 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
         }),
         ["", "snapshot", name] => snapshot(app, name),
         ["", "frame"] => frame(app),
+        ["", "trace"] => {
+            TRACE.store(true, Ordering::Relaxed);
+            Ok(())
+        }
         ["", "hide"] => with_window(app, |window| window.minimize()),
         ["", "show"] => with_window(app, |window| {
             window.unminimize().and_then(|()| window.set_focus())

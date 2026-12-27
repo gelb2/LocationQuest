@@ -114,9 +114,10 @@
   };
   probe.loading = () => ({ links: probe.links, linked, now: Math.round(performance.now()), files: { count: asked.count, mb: Math.round(asked.bytes / 1e6), most: asked.most, meanMs: +(asked.waited / asked.count).toFixed(1), busyMs: Math.round(asked.busy) }, marks: Object.fromEntries(performance.getEntriesByType('mark').map(({ name, startTime }) => [name, Math.round(startTime)])) });
   /** 첫 화면에서 투입을 눌러 전투가 보일 때까지. 단계마다 시각을 알린다. */
-  probe.enter = async () => {
+  probe.enter = async (trace = false) => {
     const button = await probe.until('투입 단추', () => document.querySelector('#boot:not([hidden]):not([data-loading]) [data-entry=battle]'), 120);
     await probe.tell('ready', probe.loading());
+    if (trace && (location.protocol === 'tauri:' || location.hostname === 'tauri.localhost')) await probe.ask('trace');
     button.click();
     const go = await probe.until('출발 단추', () => document.querySelector('.argos-operation[open] [data-go]:enabled'), 60);
     await probe.tell('plan');
