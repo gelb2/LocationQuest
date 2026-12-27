@@ -282,6 +282,31 @@ test('셰이더가 높이를 정하는 먼 땅은 적어 준 높이로 거르고
   assert.ok(sent(() => false) > plain);
 });
 
+test('묶기 둘이 번갈아 한 걸음씩 나아가도 따로 묶은 것과 같다', () => {
+  // 쉬는 사이 다른 조각을 묶는다. 작업 자리를 함께 쓰던 때에는 앞 묶음의 칸과 단계가 뒤 묶음의 값으로 덮였다.
+  const town = (seed, count) => {
+    const at = new Float32Array(count * 9), index = new Uint32Array(count * 3);
+    let roll = seed;
+    const next = () => (roll = (Math.imul(roll, 1103515245) + 12345) >>> 0) / 2 ** 32;
+    for (let t = 0; t < count; t++) {
+      const x = next() * 400, y = next() * 60, z = next() * 400, wide = .02 + next() ** 4 * 30;
+      at.set([x, y, z, x + wide, y, z, x, y + wide * next(), z + wide], t * 9);
+      for (let k = 0; k < 3; k++) index[t * 3 + k] = t * 3 + k;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
+    geometry.setIndex(new THREE.BufferAttribute(index, 1));
+    return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+  };
+  const sizes = [[7, 21000], [11, 33000]], told = ({ geometry: { index, userData: { spans } } }) => [Array.from(index.array), Array.from(spans.sizes), Array.from(spans.boxes)];
+  for (const facing of [false, 'closed']) {
+    const alone = sizes.map(([seed, count]) => told(drain(packSteps([town(seed, count)], { facing }))));
+    const runs = sizes.map(([seed, count]) => packSteps([town(seed, count)], { facing })), done = [];
+    while (done.filter(Boolean).length < runs.length) for (const [i, run] of runs.entries()) if (!done[i]) { const step = run.next(); if (step.done) done[i] = told(step.value); }
+    assert.deepEqual(done, alone, `방향 ${facing}`);
+  }
+});
+
 test('삼각형이 많은 큰 건물은 64m 칸으로 나뉘고, 무너질 때는 한 채가 모두 떼어진다', () => {
   const large = new THREE.BoxGeometry(200, 100, 12, 40, 30, 2).translate(100, 50, 0), small = house('b', 300), mesh = new THREE.Mesh(large, material);
   large.deleteAttribute('uv');

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
-import { levelFor, rankSteps, rankTriangles, room, steps, widthOf } from './span-ranks.js';
+import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
 
@@ -91,8 +91,8 @@ const fit = (array, length) => {
 };
 
 /** 한 덩어리로 들어온 삼각형을 64m 칸 차례로 다시 늘어놓는다. 단계는 덩어리 전체를 보고 정한 것을 그대로 옮긴다. 칸마다 { from, to, box } 를 돌려준다. */
-function* scatterSteps(position, corners, kept, from, count) {
-  const keys = room('keys', Int32Array, count / 3), spare = room('spare', Uint32Array, count), rank = room('rank', Uint8Array, count / 3), lots = new Map();
+function* scatterSteps(position, corners, kept, from, count, store) {
+  const keys = room('keys', Int32Array, count / 3, store), spare = room('spare', Uint32Array, count, store), rank = room('rank', Uint8Array, count / 3, store), lots = new Map();
   const sortOut = (t, end) => { for (; t < end; t++) {
     const a = corners[from + t * 3] * 3, b = corners[from + t * 3 + 1] * 3, c = corners[from + t * 3 + 2] * 3;
     const key = keys[t] = (Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell)) * 16 + Math.floor((position[a + 1] + position[b + 1] + position[c + 1]) / 3 / cell);
@@ -126,13 +126,14 @@ function* scatterSteps(position, corners, kept, from, count) {
  * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다.
  * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다. */
 export function* packSteps(meshes, { wide = false, facing = false } = {}) {
-  const borrowed = [];
+  const borrowed = [], store = takeRooms();
   let mesh;
   try {
-    return mesh = yield* packedSteps(meshes, wide, facing, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+    return mesh = yield* packedSteps(meshes, wide, facing, store, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
   } finally {
     // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
     if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
+    giveRooms(store);
   }
 }
 
@@ -166,7 +167,7 @@ function fillSlots(loose, sorted, kept, lane, next, from, to) {
   }
 }
 
-function* packedSteps(meshes, wide, facing, borrow) {
+function* packedSteps(meshes, wide, facing, store, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -194,7 +195,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
   // 벽 재질은 땅에서 잰 높이로 흙 튄 자국을 칠한다. 묶으면서 옮긴 높이를 따로 적는다.
   const lifts = names.includes('slot') && pieces.some(({ y }) => y) && borrow(Float32Array, room3);
   const position = outs.find(({ name }) => name === 'position').out;
-  const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
+  const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3, store);
   const groups = [], owners = [], ownerBoxes = [], homes = [];
   // 육교의 이음매를 지나는 면만 서 있는 모양과 끊긴 모양이 다르다. 예비 구간은 서 있을 때 셈에서 뺀다.
   const reserve = pieces.length === 1 && pieces[0].geometry.userData.reserve;
@@ -226,16 +227,16 @@ function* packedSteps(meshes, wide, facing, borrow) {
     }
     if (lifts) lifts.fill(lift, first, vertex);
     const still = reserve?.[0]?.from ?? count, size = reserve?.[0]?.first ?? vertex - first;
-    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), bulk);
+    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), bulk, store);
     else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3));
     const home = groups.length;
     if (piece.big || wide && id === undefined) {
-      for (const lot of yield* scatterSteps(position, loose, kept, corner, still)) groups.push({ ...lot, big: true, first, low: box.max.y });
+      for (const lot of yield* scatterSteps(position, loose, kept, corner, still, store)) groups.push({ ...lot, big: true, first, low: box.max.y });
       if (reserve?.length) for (const [i, cut] of reserve.entries()) {
         const size = (reserve[i + 1]?.first ?? vertex) - cut.first;
         rankTriangles(position, cut.first, size, loose, cut.from, cut.to - cut.from, kept.subarray(cut.from / 3));
         cut.begin = groups.length;
-        for (const lot of yield* scatterSteps(position, loose, kept, cut.from, cut.to - cut.from)) groups.push({ ...lot, big: true, first: cut.first });
+        for (const lot of yield* scatterSteps(position, loose, kept, cut.from, cut.to - cut.from, store)) groups.push({ ...lot, big: true, first: cut.first });
         cut.end = groups.length;
       }
       corner += count;
@@ -255,7 +256,7 @@ function* packedSteps(meshes, wide, facing, borrow) {
     ownerBoxes: Float32Array.from(ownerBoxes), homes: Uint16Array.from(homes) };
   // 넓은 것이 먼저다. 방향을 나누면 층(`bands`)이 먼저고 그 안에서 방향 차례다.
   const slots = facing ? bands.length * turned : steps, tally = new Uint32Array(slots), next = new Uint32Array(slots), turns = facing && { low: new Float32Array(n).fill(Infinity), start: new Uint32Array(n * slots), sizes: new Uint32Array(n * slots) };
-  const lane = facing ? room('lane', Uint8Array, corners / 3) : undefined;
+  const lane = facing ? room('lane', Uint8Array, corners / 3, store) : undefined;
   for (const [g, { from, to, first, box }] of groups.entries()) {
     tally.fill(0);
     tallySlots(position, loose, kept, lane, tally, from / 3, to / 3);

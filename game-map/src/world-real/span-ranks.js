@@ -10,8 +10,10 @@ export const levelFor = width => width <= least ? 0 : Math.min(steps - 1, Math.f
 
 // 묶는 동안만 쓰는 자리. 조각마다 새로 잡지 않는다.
 const scratch = {};
-/** 중간에 쉬는 일의 자리. 쉬는 사이에 장식 칸을 나누는 일(detail-range/squares.js)이 `scratch` 를 덮어쓴다. */
-export const ownRoom = {};
+/** 중간에 쉬는 일은 저마다 제 자리를 빌린다. 쉬는 사이에 다른 묶기나 장식 칸을 나누는 일(detail-range/squares.js)이 `scratch` 를 덮어쓴다. 자리는 겹쳐 도는 일의 수만큼만 생긴다. */
+const spareRooms = [];
+export const takeRooms = () => spareRooms.pop() ?? {};
+export const giveRooms = store => { spareRooms.push(store); };
 export function room(name, Type, length, store = scratch) {
   if (!store[name] || store[name].length < length) store[name] = new Type(Math.ceil(length * 1.25));
   return store[name];
@@ -125,9 +127,9 @@ export function rankTriangles(position, first, count, corners, from, total, kept
   for (const [length, run] of rankWork(position, first, count, corners, from, total, kept)) run(0, length);
 }
 
-/** 같은 일을 `chunk` 개마다 쉬어 가며 한다. 삼각형이 수만 개인 덩어리 하나를 한 번에 재면 한 장을 넘긴다. */
-export function* rankSteps(position, first, count, corners, from, total, kept, chunk) {
-  for (const [length, run] of rankWork(position, first, count, corners, from, total, kept, ownRoom)) {
+/** 같은 일을 `chunk` 개마다 쉬어 가며 한다. 삼각형이 수만 개인 덩어리 하나를 한 번에 재면 한 장을 넘긴다. `store` 는 부르는 쪽이 빌린 자리다. */
+export function* rankSteps(position, first, count, corners, from, total, kept, chunk, store) {
+  for (const [length, run] of rankWork(position, first, count, corners, from, total, kept, store)) {
     for (let at = 0; at < length; at += chunk) { run(at, Math.min(length, at + chunk)); yield; }
   }
 }
