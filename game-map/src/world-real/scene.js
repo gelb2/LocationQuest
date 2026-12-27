@@ -86,8 +86,9 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
 
   const shore = makeShoreHighlights(data);
   scene.add(shore.mesh);
-  const sky = riverSky();
+  const sky = riverSky(renderer);
   scene.add(sky.mesh);
+  lifetime.defer(sky.dispose);
   const reach = limitReach(scene);
   blocks.reflect(renderer, sky.mesh, lifetime);
   const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
@@ -166,7 +167,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       water.tick(reduced ? 0 : seconds, camera.zoom);
       around.update(seconds, camera, reduced);
       if (!reduced) shore.tick(seconds);
-      life.update(reduced ? 0 : seconds, camera);
+      life.update(reduced ? 0 : seconds);
       shines.tick(reduced ? 0 : seconds, camera);
       planting.update(camera, reduced ? 0 : seconds);
       life.grass(camera);

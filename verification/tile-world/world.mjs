@@ -79,6 +79,9 @@ const stands = {
   house: undefined,
   /** 개울이 흐르는 조각. 자리를 세는 시험만 쓴다. */
   stream: undefined,
+  /** 작업자가 만든 땅. `shapes(조각)` 이 모양을, `groundIn` 이 메시를 준다. 땅을 붙이고 떼는 시험만 쓴다. */
+  land: undefined,
+  groundIn: (...given) => stands.land.groundIn(...given),
   withEdits: (entries, draft) => { if (draft) say('시험 설정', JSON.stringify(draft)); return entries; },
   loadTile(base, { tiles }, id, { signal }) {
     say('요청', id);
@@ -101,17 +104,17 @@ const stands = {
   releasePlanBuffers: ({ n }) => say('평면도 버퍼 놓기', n),
   planPictures: ({ texture: a, paved, plan }) => [a, paved, plan],
   sendSettingsSteps: function* (entries) { return entries; },
-  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: undefined, roadWords: [] }; },
+  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: stands.land?.shapes(id), roadWords: [] }; },
   groundOf: () => {
     made.grounds++;
-    const ground = { terrain: Object.assign(material(), { userData: { extraTextures: [] } }), wetBank: material() };
+    const land = () => Object.assign(material(), { userData: { extraTextures: [] } }), ground = { terrain: land(), terrainSolid: land(), terrainPlain: land(), terrainSolidPlain: land(), wetBank: material() };
     for (const each of Object.values(ground)) each.addEventListener('dispose', () => made.lost++);
     return ground;
   },
   earthMaterial: material, letterShaders: () => { const group = new THREE.Group(); group.userData.dispose = () => {}; return group; },
   planWorkers: () => 2, retainTilePlanWorker: () => () => say('작업자 닫기'), closePlanWorker: () => say('작업자 닫기'),
   treeKit: () => ({ pictures: {}, twigs: {}, barks: [], leaves: [], dispose() {} }),
-  riverSky: () => ({ mesh: new THREE.Group(), follow() {} }),
+  riverSky: () => ({ mesh: new THREE.Group(), follow() {}, dispose() {} }),
   limitReach: () => ({ add() {}, aim() {}, intersects: () => true }),
   makeRoofProps: () => ({ group: new THREE.Group(), material: material(), dispose() {}, update() {}, add: tile => { put(held.roofs, tile); say('옥상', tile.id); }, remove: tile => { take(held.roofs, tile); say('옥상 빼기', tile.id); } }),
   makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add: tile => { put(held.props, tile); say('소품', tile.id); }, remove: tile => { take(held.props, tile); say('소품 빼기', tile.id); }, counts: () => 0, bytes: () => 0 }),
@@ -126,7 +129,7 @@ const stands = {
   hospitalPlan() {}, gaTowerPlan() {}, namsanTowerPlan() {}, recordedWorks: () => [], shotsIn: () => [], namsanFields: () => [], namsanBoard() {},
   modelledIds: () => [], pilotisItems: list => list, undersides: () => () => undefined, shoreDetailSteps: function* () { return []; }, ownRail: () => false, inStop: () => () => false, inForecourt: () => () => false,
   besideBridge: () => () => false, onGrounds: () => () => false, inPocket: () => () => false, groundsPlanSteps: function* () { return []; }, pocketPlanSteps: function* () { return []; }, civicPlanSteps: function* () { return []; }, stopSiteSteps: function* () { return []; },
-  roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineNear: { value: new THREE.Vector3() },
+  roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineEye: { value: new THREE.Vector3() }, skylineFrom: { value: new THREE.Vector2() }, skylineClear: () => [0, 0],
   mappedWaterSteps: function* () { return { meshes: [new THREE.Mesh(new THREE.BoxGeometry(), Object.assign(material(), { uniforms: { channel: { value: 0 }, detailNormals: { value: texture('물결') } } }))], light() {}, tick() {}, dispose() {} }; },
   shoreHighlightSteps: function* () { return { mesh: new THREE.Group(), light() {}, tick() {} }; }, assembleShoreDetails() {},
   // 물가의 땅은 자리의 재질을 그대로 쓴다.
@@ -135,7 +138,7 @@ const stands = {
   buildingSteps: part('벽'), foundationSteps: part('기초', .5), pilotisSteps: function* () {}, bridgeSteps: part('다리'), supportSteps: function* () {}, viaductSteps: part('고가'), roofSkylineSteps: function* () {},
   buildingDetailSteps: part('외벽 장식', 2), busStopSteps: part('정류장', 2), fixtureSteps: part('시설', 2), wallSteps: function* () {}, railSteps: function* () {},
   recordSteps: function* () { return {}; }, streetObjectSteps: function* () { return { light() {} }; }, groundFloorSteps: function* () { return () => {}; }, facadePropSteps: function* () { return []; },
-  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeWalkers: () => () => {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
+  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, groundCoverSteps: function* () { return { meshes: [new THREE.Group()], update() {}, hide() {} }; },
   makeObjectReflections: () => ({ mesh: new THREE.Group(), light() {}, tick() {} }), plantSteps: function* (group) { put(held.trees, group); return { dispose: () => take(held.trees, group), update() {}, keepClear() {} }; }, crownSteps: function* () { return () => 0; }, treeRows: () => [], shadeTrees: () => [],
   roofLists: () => ({}), streetIndex: () => ({}), markMoving: object => object, tactilePrints() {}, stopPrints() {}, civicPrints() {}, crossingPrints() {}, groundsPrints() {}, pocketPrints() {},
   streetMaterials: () => ({ prints: material(), solid: { userData: { dusk: { value: 0 } } } }), stopSubjects: () => [], civicSubjects: () => [], groundsSubjects: () => [], pocketSubjects: () => [], crossingSubjects: () => [],
@@ -190,9 +193,9 @@ function drawingRenderer(tells) {
 }
 
 /** 지도를 열고 다루는 손잡이를 준다. */
-export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace } = {}) {
+export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace, land } = {}) {
   const { buildTileWorld } = await import(module);
-  log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; battle.route = []; battle.held.clear();
+  log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; stands.land = land; battle.route = []; battle.held.clear();
   for (const key of Object.keys(stands.hooks)) delete stands.hooks[key];
   Object.assign(stands.hooks, guest);
   const cleanup = [], leaving = new AbortController();

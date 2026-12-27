@@ -5,6 +5,7 @@ import { makeRoofProps, roofCapacity, roofLists } from './world-real/roof-props.
 import { assembleBuildingDetails, buildingDetailSteps, roofSkylineSteps, rooftopLists } from './world-real/building-details.js';
 import { gable } from './mapped/roof-forms.js';
 import { roofTints } from './world-real/roof-plan.js';
+import { drawRules, hold } from './shared/draw-rules.js';
 import { drain } from './world-real/steps.js';
 import { ownership } from './world-real/geometry.js';
 
@@ -27,12 +28,14 @@ const count = lists => lists && Object.values(lists).reduce((sum, list) => sum +
 const total = props => Object.values(props.counts()).reduce((a, b) => a + b, 0);
 
 test('무너진 건물의 옥상 물건만 감추고 되돌리면 그대로 돌아온다', () => {
-  const props = makeRoofProps(), camera = new OrthographicCamera(), centre = new Vector3(), tile = {}, offset = [1234.567, -987.654];
+  const props = makeRoofProps(), camera = new OrthographicCamera(-900, 900, 900, -900, -900, 900), centre = new Vector3(), tile = {}, offset = [1234.567, -987.654];
   try {
     const placed = tileLists();
     props.add(tile, offset, placed);
     const before = Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, [...list]]));
     centre.set(offset[0], 0, offset[1]);
+    camera.position.copy(centre);
+    camera.updateMatrixWorld();
     const all = () => { props.update(camera, centre); return total(props); };
     const whole = all(), own = count(rooftopLists(items[0])), meshes = [...props.group.children];
     assert.ok(own >= 5);
@@ -49,7 +52,7 @@ test('무너진 건물의 옥상 물건만 감추고 되돌리면 그대로 돌�
 });
 
 test('조각의 옥상 물건이 늦게 놓여도 감춘 건물의 것은 나오지 않는다', () => {
-  const props = makeRoofProps(), camera = new OrthographicCamera(), tile = {};
+  const props = makeRoofProps(), camera = new OrthographicCamera(-900, 900, 900, -900, -900, 900), tile = {};
   try {
     props.veil(tile, [0, 0], items[1].id, rooftopLists(items[1]));
     const lists = tileLists(), whole = count(lists), own = count(rooftopLists(items[1]));
@@ -100,7 +103,7 @@ test('평지붕 건물의 승강기탑·계단실·물탱크·실외기는 인�
 });
 
 test('가림 번호는 색 번호 위에 얹혀 인스턴스로 가고, 처음 잡은 묶음을 바꾸지 않는다', () => {
-  const props = makeRoofProps(), camera = new OrthographicCamera(), tile = {};
+  const props = makeRoofProps(), camera = new OrthographicCamera(-900, 900, 900, -900, -900, 900), tile = {};
   try {
     const { lists } = built(block, true, () => 321);
     for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
@@ -109,7 +112,7 @@ test('가림 번호는 색 번호 위에 얹혀 인스턴스로 가고, 처음 �
     props.update(camera, new Vector3());
     assert.equal(total(props), whole);
     for (const mesh of meshes) {
-      assert.equal(mesh.instanceMatrix.count, roofCapacity[mesh.name.split(' ').at(-1)]);
+      assert.equal(mesh.instanceMatrix.count, roofCapacity[mesh.name.startsWith('Impostor') ? 'box' : mesh.name.split(' ').at(-1)]);
       for (let i = 0; i < mesh.count; i++) assert.equal(mesh.geometry.attributes.coverOwner.getX(i), 321);
     }
     assert.deepEqual(props.group.children, meshes);
@@ -179,8 +182,8 @@ test('물탱크는 2000년 전에 지은 4~12층 건물에만 있고, 5층까지
 function skylineSeats(mesh) {
   const { position, seat } = mesh.geometry.attributes, boxes = new Map();
   for (let i = 0; i < position.count; i++) {
-    const key = seat.getX(i) + ',' + seat.getY(i);
-    if (!boxes.has(key)) boxes.set(key, { x: seat.getX(i), z: seat.getY(i), points: [] });
+    const key = seat.getX(i) + ',' + seat.getZ(i);
+    if (!boxes.has(key)) boxes.set(key, { x: seat.getX(i), z: seat.getZ(i), points: [] });
     boxes.get(key).points.push([position.getX(i), position.getY(i), position.getZ(i)]);
   }
   return [...boxes.values()];
@@ -211,7 +214,7 @@ test('먼 옥상 상자는 건물마다 주인이 있고 밑면이 없으며, �
   assert.equal(mesh.geometry.index.count % 30, 0, '상자 하나는 다섯 면이다');
   for (let i = 0; i < position.count; i++) {
     assert.ok(normal.getY(i) > -.01);
-    assert.ok(Math.hypot(position.getX(i) - seat.getX(i), position.getZ(i) - seat.getY(i)) < 9);
+    assert.ok(Math.hypot(position.getX(i) - seat.getX(i), position.getZ(i) - seat.getZ(i)) < 9);
   }
 });
 
@@ -222,30 +225,33 @@ test('전투에서 화면에 드는 옥상 물건은 전차 옆이나 뒤에 있
   for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
   try {
     props.add(tile, [tank.x, tank.z], lists);
-    const [mesh] = props.group.children.filter(({ name }) => name.endsWith(' stair'));
+    const meshes = props.group.children.filter(({ name }) => name.endsWith(' stair') || name.startsWith('Impostor')), end = drawRules({ battle: true }).roofRoom.end.m * (1 - hold);
+    let most = 0;
     for (const away of [20, 60, 120]) for (const pitch of [.1, .36, .8, 1.15, 1.4]) for (const yaw of [0, 1, 2.5, 4]) {
       camera.position.set(tank.x + Math.sin(yaw) * Math.cos(pitch) * away, tank.y + Math.sin(pitch) * away + 30, tank.z + Math.cos(yaw) * Math.cos(pitch) * away);
       camera.lookAt(tank); camera.updateMatrixWorld();
       props.update(camera, tank, true);
-      const drawn = new Set(Array.from({ length: mesh.count }, (_, i) => [12, 14].map(k => mesh.instanceMatrix.array[i * 16 + k]).join()));
+      const drawn = new Set(meshes.flatMap(mesh => Array.from({ length: mesh.count }, (_, i) => [12, 14].map(k => mesh.instanceMatrix.array[i * 16 + k]).join())));
       for (let at = 0; at < lists.stair.length; at += 7) {
         const [x, y, z] = lists.stair.subarray(at, at + 3);
-        if (Math.hypot(x - tank.x, z - tank.z) > 315) continue;
+        if (Math.hypot(x - camera.position.x, y + 1.3 - camera.position.y, z - camera.position.z) > end) continue;
         const { x: u, y: v, z: w } = spot.set(x, y, z).project(camera);
-        if (Math.abs(u) < 1 && Math.abs(v) < 1 && w < 1) assert.ok(drawn.has([x, z].join()), `거리 ${away} · 각도 ${pitch} · 방향 ${yaw}에서 ${x - tank.x}, ${z - tank.z}의 계단실이 빠졌다`);
+        if (Math.abs(u) < 1 && Math.abs(v) < 1 && w < 1) most++, assert.ok(drawn.has([x, z].join()), `거리 ${away} · 각도 ${pitch} · 방향 ${yaw}에서 ${x - tank.x}, ${z - tank.z}의 계단실이 빠졌다`);
       }
     }
+    assert.ok(most > 1000, `화면에 든 계단실 ${most}개로는 시험하지 못한다`);
   } finally { props.dispose(); }
 });
 
 test('전차가 서 있어도 카메라가 물러나면 옥상 물건을 다시 고른다', () => {
   const props = makeRoofProps(), tank = new Vector3(), camera = new PerspectiveCamera(50, 16 / 9, .5, 5000), lists = roofLists();
-  lists.stair.push(120, 10, 100, 0, 1, 1, 0);
+  lists.stair.push(100, 10, 100, 0, 1, 1, 0);
   for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
   try {
     props.add({}, [0, 0], lists);
-    const shown = z => { camera.position.set(0, 12, z); camera.lookAt(0, 12, z - 10); camera.updateMatrixWorld(); props.update(camera, tank, false); return props.counts().stair; };
-    assert.equal(shown(20), 0);
-    assert.equal(shown(300), 1);
+    const shown = z => { camera.position.set(0, 12, z); camera.lookAt(0, 12, z - 10); camera.updateMatrixWorld(); props.update(camera, tank, false); return props.counts(); };
+    assert.deepEqual([shown(20).stair, shown(20).box], [0, 0], '카메라 뒤에 있다');
+    const { stair, box } = shown(240);
+    assert.deepEqual([stair, box], [0, 1], '172m 앞이라 상자다');
   } finally { props.dispose(); }
 });

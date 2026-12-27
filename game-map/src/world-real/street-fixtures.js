@@ -5,6 +5,7 @@ import { hashId } from '../mapped/spatial.js';
 import { wireSpans } from '../mapped/wires.js';
 import { GeometryBatch, ownership } from './geometry.js';
 import { shaped } from './scenery.js';
+import { hangWires } from './street-wires.js';
 
 const part = (geometry, hex) => {
   const result = geometry.index ? geometry.toNonIndexed() : geometry, tone = new THREE.Color(hex).toArray();
@@ -70,35 +71,34 @@ function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
 
 /** Power lines between the cross-arms and a thicker telephone bundle below them. They fade out with distance. */
 function* wires(group, poles, spans, ground, turns) {
-  const positions = [], steps = 7, runs = [];
-  const line = (a, b, sag) => {
+  const strings = [];
+  const line = (into, a, b, sag, steps) => {
     for (let step = 0; step < steps; step++) for (const at of [step / steps, (step + 1) / steps]) {
-      positions.push(...[0, 1, 2].map(axis => a[axis] + (b[axis] - a[axis]) * at - (axis === 1 ? sag * 4 * at * (1 - at) : 0)));
+      into.push(...[0, 1, 2].map(axis => a[axis] + (b[axis] - a[axis]) * at - (axis === 1 ? sag * 4 * at * (1 - at) : 0)));
     }
   };
-  let strung = 0;
   for (const [from, to] of spans) {
-    if (++strung % 24 === 0) yield;
-    const ends = [from, to].map(index => ({ at: poles[index].point, y: ground(...poles[index].point), turn: turns[index] }));
-    const start = positions.length / 3;
+    if ((strings.length + 1) % 24 === 0) yield;
+    const ends = [from, to].map(index => ({ at: poles[index].point, y: ground(...poles[index].point), turn: turns[index] })), near = [], far = [];
     const sag = Math.hypot(ends[0].at[0] - ends[1].at[0], ends[0].at[1] - ends[1].at[1]) * .018;
     const spot = ({ at: [x, z], y, turn }, aside, height) => [x + Math.sin(turn) * aside, y + height, z + Math.cos(turn) * aside];
     const flip = Math.cos(ends[0].turn - ends[1].turn) < 0 ? -1 : 1;
-    for (const [height, half] of arms) for (const side of [-1, 0, 1]) line(spot(ends[0], side * (half - .08), height + .22), spot(ends[1], side * flip * (half - .08), height + .22), sag);
-    for (const drop of [0, .12, .26, .34]) line(spot(ends[0], .16, 5.7 - drop), spot(ends[1], .16 * flip, 5.7 - drop), sag * (1.2 + drop * 2));
-    if (ownership.on) runs.push({ ends: ends.map(({ at }) => at), start, count: positions.length / 3 - start });
+    // 먼 전선은 팔마다 바깥 두 가닥과 통신선 한 가닥을 세 토막으로 걸친다.
+    for (const [height, half] of arms) for (const side of [-1, 0, 1]) {
+      const a = spot(ends[0], side * (half - .08), height + .22), b = spot(ends[1], side * flip * (half - .08), height + .22);
+      line(near, a, b, sag, 7);
+      if (side) line(far, a, b, sag, 3);
+    }
+    for (const drop of [0, .12, .26, .34]) {
+      const a = spot(ends[0], .16, 5.7 - drop), b = spot(ends[1], .16 * flip, 5.7 - drop);
+      line(near, a, b, sag * (1.2 + drop * 2), 7);
+      if (drop === .12) line(far, a, b, sag * (1.2 + drop * 2), 3);
+    }
+    strings.push({ at: ends[0].at.map((value, axis) => (value + ends[1].at[axis]) / 2), near, far, ends: ends.map(({ at }) => at) });
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  if (ownership.on) Object.assign(geometry.userData, { runs, kept: true });
-  const material = new THREE.LineBasicMaterial({ color: '#17191a', transparent: true, depthWrite: false });
-  material.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying float wireAway;\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwireAway = isOrthographic ? 1e3 : -mvPosition.z;');
-    shader.fragmentShader = 'varying float wireAway;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= .85 * (1. - smoothstep(45., 170., wireAway));\nif (gl_FragColor.a < .02) discard;');
-  };
-  const mesh = new THREE.LineSegments(geometry, material);
-  mesh.layers.set(1);
-  group.add(mesh);
+  yield;
+  hangWires(group, strings, { name: 'Street wires', layer: 1, color: '#17191a', opacity: .85, fade: [45, 170],
+    mark: (geometry, runs) => { if (ownership.on) Object.assign(geometry.userData, { runs, kept: true }); } });
 }
 
 const cell = 128, held = () => {};

@@ -40,21 +40,19 @@ function billows(data) {
   texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
   return texture;
 }
-/** 모서리가 어긋난 콘크리트 덩어리. 여섯 면이 꼭짓점 여덟 개를 함께 쓴다. */
+/** 모서리가 어긋난 콘크리트 덩어리. 면마다 제 법선을 든다. 꼭짓점 여덟 개를 함께 쓰면 그림자를 읽는 자리가 달라져 그림자의 경계가 바뀐다. */
 export function chunkShape() {
-  const box = new T.BoxGeometry(1, 1, 1).toNonIndexed(), at = box.attributes.position, known = new Map(), corners = [], faces = [];
+  const box = new T.BoxGeometry(1, 1, 1).toNonIndexed(), at = box.attributes.position, moved = new Map(), chunk = new T.InstancedBufferGeometry();
   let state = 191;
   const random = () => (state = state * 16807 % 2147483647) / 2147483647 - .5;
   for (let i = 0; i < at.count; i++) {
-    const x = at.getX(i), y = at.getY(i), z = at.getZ(i), key = [x, y, z].join();
-    if (!known.has(key)) { known.set(key, corners.length / 3); corners.push(x + random() * .24, y + random() * .2, z + random() * .24); }
-    faces.push(known.get(key));
+    const corner = [at.getX(i), at.getY(i), at.getZ(i)], key = corner.join();
+    if (!moved.has(key)) moved.set(key, [random() * .24, random() * .2, random() * .24]);
+    const [x, y, z] = moved.get(key);
+    at.setXYZ(i, corner[0] + x, corner[1] + y, corner[2] + z);
   }
-  box.dispose();
-  const chunk = new T.InstancedBufferGeometry();
-  chunk.setAttribute('position', new T.Float32BufferAttribute(corners, 3));
-  chunk.setIndex(faces);
-  chunk.computeVertexNormals();
+  box.computeVertexNormals();
+  for (const name of ['position', 'normal']) chunk.setAttribute(name, box.attributes[name]);
   return chunk;
 }
 
@@ -146,8 +144,7 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
   mesh.name = 'Battle dust'; mesh.renderOrder = 2; seeRim(mesh, () => rim.tall);
 
   const chip = chunkShape();
-  // 면마다 곧은 빛은 화소의 기울기로 셈한다. 꼭짓점 여덟 개로 서른여섯 개일 때와 같은 그림이다.
-  const material = new T.MeshStandardMaterial({ name: 'Battle grit', roughness: .94, flatShading: true });
+  const material = new T.MeshStandardMaterial({ name: 'Battle grit', roughness: .94 });
   material.onBeforeCompile = shader => {
     shader.uniforms.clock = clock;
     // look: 세 변의 길이·바닥 높이, tint: 색·도는 빠르기

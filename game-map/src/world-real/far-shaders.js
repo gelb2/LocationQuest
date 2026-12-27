@@ -6,7 +6,8 @@ import wallLook from './factory/wall-look.json' with { type: 'json' };
 import { hanMask } from './far-han.js';
 import { waterAerial, waterSky, waterWaves } from './water-shader.js';
 
-const sink = 1.5;
+/** 먼 땅은 자료의 높이보다 이만큼 낮게 놓는다(m). 지은 조각의 땅과 만나는 자리에서 위로 드러나지 않는다. */
+export const sink = 1.5;
 /** 그림에 칠한 물색. 도구의 WATER 와 같다. */
 export const paintedWater = '#0a3245';
 /** 선형 색에서 (파랑 − 빨강) ÷ 세 색의 합이 앞 값이면 땅, 뒤 값이면 물이다. 휴대폰 그림은 한 화소가 37.5m 라 물가의 색이 섞인다. */

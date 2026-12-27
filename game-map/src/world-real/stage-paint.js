@@ -1,0 +1,89 @@
+// 정본: [벽과 지붕의 세 단계](../../../design/RENDERING-STRATEGY-CANON.md#벽과-지붕의-세-단계)
+// 도형 하나를 거리마다 다른 셰이더로 그린다. 가까우면 원래 재질, 조금 멀면 읽는 그림을 줄인 재질, 멀면 미리 구운 그림 한 장만 읽는 임포스터다.
+// 세 재질은 꼭짓점과 값을 함께 쓰고 화소 셰이더의 글만 다르다. 원래 재질에 나중에 붙는 처리(그리는 끝, 가리는 건물, 눈)는 세 재질에 모두 붙는다.
+import * as THREE from 'three';
+import { screenDither, without } from './lod.js';
+import { mirrorOf, readMirror } from './material-mirror.js';
+
+/** 단계의 번호. shared/draw-rules.js 의 `stageOf` 가 주는 수와 같다. */
+export const stages = 3;
+const cover = 'battle-cover';
+/** 넘어가는 몫. 0~1 은 들어오는 단계가 그리는 몫이고, 1~2 는 나가는 단계가 이미 버린 몫 + 1 이다. */
+const still = { value: 1 }, coming = { value: 0 }, leaving = { value: 1 };
+export function shareStages(part) { coming.value = part; leaving.value = 1 + part; }
+/** LOD 가 시작하는 거리와 임포스터가 시작하는 거리(m). LOD 의 셰이더는 이 사이에서 창의 깊이와 무늬를 지워 간다. */
+export const stageEdges = { value: new THREE.Vector2(42, 60) };
+
+const paints = new WeakMap(), origins = new WeakMap(), sets = new WeakMap();
+let stage = 0;
+
+/** `material` 에 멀어진 단계의 셰이더를 붙인다. `paint(shader, stage)` 는 1(LOD)과 2(임포스터)의 글을 적는다. `kind` 는 조건표의 이름이다. 다른 처리를 붙이기 전에 부른다. */
+export function staged(material, kind, paint) {
+  const near = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = function(shader, renderer) { if (stage) paint(shader, stage); else near.call(this, shader, renderer); };
+  // 열쇠를 정하지 않은 재질은 three.js 가 위 함수의 글로 셰이더를 가른다. 감싼 글은 모두 같으므로 감싸기 전의 열쇠를 쓴다.
+  material.customProgramCacheKey = () => key;
+  paints.set(material, kind);
+  return material;
+}
+/** `twin` 도 `material` 과 같은 단계의 재질을 쓴다. */
+export function sameStages(twin, material) { origins.set(twin, material); }
+
+const plainKey = key => key.replace('|' + cover, '');
+const fadeEdit = share => shader => {
+  shader.uniforms.stageShare = share;
+  const dither = shader.fragmentShader.includes('float screenDither()') ? '' : screenDither;
+  shader.fragmentShader = `uniform float stageShare;\n${dither}\n` + shader.fragmentShader.replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+    if (stageShare < 1. ? screenDither() >= stageShare : screenDither() < stageShare - 1.) discard;`);
+};
+
+/** 재질 하나의 단계별 재질들. 셰이더를 엮는 일은 처음 그리거나 준비할 때 한다. */
+function setOf(source) {
+  const made = [];
+  let read = -1, covered = false;
+  function make(level, cut, share) {
+    const { id, uuid } = new THREE.Material(), fade = share && fadeEdit(share);
+    const own = mirrorOf(source, { id, uuid,
+      onBeforeCompile(shader, renderer) {
+        const before = stage, run = () => source.onBeforeCompile(shader, renderer);
+        stage = level;
+        try { if (cut) run(); else without(cover, run); } finally { stage = before; }
+        fade?.(shader);
+      },
+      customProgramCacheKey() { const key = source.customProgramCacheKey(); return (cut ? key : plainKey(key)) + (level ? '|stage' + level : '') + (fade ? '|stage-fade' : ''); } });
+    source.addEventListener('dispose', () => own.dispatchEvent({ type: 'dispose' }));
+    made.push(own);
+    return own;
+  }
+  // 버리는 명령(discard)은 옅어지는 건물에 걸친 칸과 넘어가는 칸을 그릴 때만 쓴다. 머무는 칸은 명령이 없는 `solid` 로 그린다.
+  const solid = [undefined, make(1, false), make(2, false)], cuts = [undefined, make(1, true, still), make(2, true, still)];
+  const comes = [0, 1, 2].map(level => make(level, true, coming)), goes = [0, 1, 2].map(level => make(level, true, leaving));
+  return {
+    kind: paints.get(source),
+    /** `material` 로 그리는 것이 옅어질 수 있는가. 쌍둥이(cover-split.js)로 그리거나 옅어지는 처리가 없으면 거짓이다. */
+    fades: material => material === source && covered,
+    /** `turn` 마다 한 번 원본의 색과 값을 다시 읽는다. */
+    refresh(turn) { if (turn === read) return; read = turn; covered = source.customProgramCacheKey().includes('|' + cover); for (const own of made) readMirror(own, source); },
+    /** `way` 는 0 머무름, 1 나감, 2 들어옴. `cut` 은 옅어지는 건물에 걸친 칸이다. 가까운 단계에 머물면 메시의 재질을 그대로 쓰므로 비운다. */
+    pick: (level, way, cut) => way === 1 ? goes[level] : way === 2 ? comes[level] : cut ? cuts[level] : solid[level],
+    /** 로딩에서 엮을 것. 셰이더의 글이 같은 재질은 하나만 준다. 옅어지는 처리가 없는 화면에서는 머무는 칸과 같은 글이 없다. */
+    all: () => [solid[1], solid[2], comes[0], comes[1], comes[2]],
+  };
+}
+
+/** 메시가 든 재질의 단계별 재질. 단계가 없는 재질이면 비운다. */
+export function stagesOf(material) {
+  const source = origins.get(material) ?? material;
+  if (!paints.has(source)) return;
+  let set = sets.get(source);
+  if (!set) sets.set(source, set = setOf(source));
+  return set;
+}
+/** 메시의 재질을 멀어진 단계의 재질로 하나씩 바꿔 들고 `run` 을 부른다. 재질을 준비할 때 쓴다. */
+export function withStages(mesh, run) {
+  const { material } = mesh, set = stagesOf(material), done = [];
+  if (!set) return done;
+  set.refresh();
+  try { for (const own of set.all()) { mesh.material = own; done.push(run()); } } finally { mesh.material = material; }
+  return done;
+}

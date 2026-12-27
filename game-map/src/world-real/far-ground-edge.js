@@ -7,10 +7,10 @@ import { tileSkirt } from './tile-shapes.js';
 export function farGroundEdge(first, pitch, material) {
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
   mesh.name = 'Far ground edge';
-  mesh.frustumCulled = false;
   // The opening flight can warm every mesh before the first ground-level update.
   mesh.visible = false;
   mesh.geometry.setDrawRange(0, 0);
+  const centre = new THREE.Vector3();
   let mask, west, north, width;
 
   function update(cells, [x, z], size) {
@@ -57,6 +57,8 @@ export function farGroundEdge(first, pitch, material) {
       if (row < 4 && built !== (bits >> 5 & 1)) edge(a, b + size, false, built);
     }
     mesh.geometry.setDrawRange(0, count);
+    // 높이는 셰이더가 정하므로 땅의 가장 낮은 곳과 높은 곳을 모두 담는 공을 적는다.
+    (mesh.geometry.boundingSphere ??= new THREE.Sphere()).set(centre.set(west + size * 2.5, 440, north + size * 2.5), Math.hypot(size * 2.5 * Math.SQRT2, 560 + tileSkirt));
     position.clearUpdateRanges();
     if (count) {
       position.addUpdateRange(0, count * 3);

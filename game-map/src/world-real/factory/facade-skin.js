@@ -9,6 +9,9 @@ import windows from './windows.json' with { type: 'json' };
 import { openingOf } from './window-geometry.js';
 import { groundPresets } from './exterior.js';
 import { sizes, touch } from '../picture-size.js';
+import { staged } from '../stage-paint.js';
+import { wallCards } from '../wall-cards.js';
+import { farSkin } from '../wall-far.js';
 // 줄눈·결의 대비(detail)와 먼 창의 어두움(window), 흰 벽의 밝기 한계(limit). 제작기의 화면 검사가 운영판보다 흐리면 올린다(tools/factory/run/screen.mjs).
 import wallLook from './wall-look.json' with { type: 'json' };
 
@@ -118,8 +121,9 @@ export function mergedSkinMaterial(library, detail) {
       const vec2 windowCorner[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).corner)))}, windowSpan[${kinds.length}] = ${list('vec2', kinds.map(kind => pair(openingOf(kind).span)))};
       const float windowInset[${kinds.length}] = ${list('float', kinds.map(kind => number(lies(kind) ? .04 : .16)))}, windowOpen[${kinds.length}] = ${list('float', windows.map(kind => number(kind.rect ? 1 : 0)))};`,
     uniforms: { windowPictures: { value: pictures } } });
-  material.userData.extraTextures.push(pictures);
-  return material;
+  const cards = wallCards();
+  material.userData.extraTextures.push(pictures, cards);
+  return staged(material, 'wall', farSkin(cards, library));
 }
 
 function skinMaterial(name, key, library, detail, map, glass) {

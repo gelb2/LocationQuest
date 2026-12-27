@@ -17,6 +17,8 @@ import { snowOn } from './season.js';
 import { keepThin } from './thin-parts.js';
 import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
+import { staged } from './stage-paint.js';
+import { farRoof, farTile } from './wall-far.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -50,8 +52,11 @@ export function flatRoof(surface, detail) {
       diffuseColor.rgb *= 1. - .22 * nearRoof * smoothstep(.475, .492, abs(fract(roofAt.x / 1.05) - .5));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, pool);');
   };
-  return surface;
+  return staged(surface, 'roof', farRoof(detail));
 }
+
+/** 기와지붕. 색은 꼭짓점에 있다. */
+export const tiledRoof = concrete => snowOn(staged(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), 'roof', farTile), .8);
 
 /** Rubble laid in rough courses, five metres of it to each side of the picture. */
 function stoneWall() {
@@ -111,7 +116,7 @@ async function surfaces(renderer) {
 /** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
 function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   // Every flat roof shares one material and every tiled roof another; each roof's colour is on its corners.
-  const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
+  const roofTile = tiledRoof(concrete);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
   // 설정이 있는 서울 건물은 마감 배열 재질 하나를 쓴다. 창 종류는 꼭짓점이 고른다. 광주는 지금 12종뿐이다.
@@ -142,12 +147,16 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   };
 }
 
-/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material. */
-export function groundOf(shared, near, far, waterY, shift) {
-  const ground = material(shared.groundOptions), wetBank = material({ ...shared.groundOptions, side: THREE.DoubleSide });
-  composeTerrain(ground, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift });
-  composeTerrain(wetBank, near, shared.detail, shared.turf, { wet: shared.wet, bank: true, far, waterY, shift });
-  return { terrain: ground, wetBank };
+/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material.
+ * `tiled` 는 조각의 땅이다. 꼭짓점이 모두 평면도 안이라 평면도 밖을 버리는 명령을 넣지 않는다. 물이 없는 칸(wet-cells.js)에 쓸 `terrainSolid` 와, 카메라에서 `plainFrom` 보다 먼 칸에 쓸 둘(`terrainPlain`, `terrainSolidPlain`)을 더 만든다. 넷은 유니폼을 함께 쓴다.
+ * 물가의 땅은 조각 밖으로 2.6m까지 나가서(서울 685조각 가운데 627, 광주 350조각 가운데 322) 평면도 밖을 버리는 명령을 남긴다. */
+export function groundOf(shared, near, far, waterY, shift, { tiled = false } = {}) {
+  const compose = (made, more) => { composeTerrain(made, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift, ...more }); return made; };
+  // 깊이가 같은 면은 재질을 만든 차례로 겹친다. 땅의 재질을 이어서 만들어 물가보다 앞에 둔다.
+  const land = more => compose(material(shared.groundOptions), more), terrain = land({ bounds: !tiled });
+  const cells = tiled && { terrainSolid: land({ bounds: false, waterCut: false }), terrainPlain: land({ bounds: false, plain: true }), terrainSolidPlain: land({ bounds: false, waterCut: false, plain: true }) };
+  const wetBank = compose(material({ ...shared.groundOptions, side: THREE.DoubleSide }), { bank: true });
+  return { terrain, ...cells, wetBank };
 }
 
 /** The materials of the tiled map. Each tile's ground comes from `groundOf` with its own plan. */
@@ -170,8 +179,8 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
   const packed = Promise.all([
     packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
-    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다.
-    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture).map(pictures => packLayers(pictures, { alpha: true })),
+    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다. 먼 벽의 창 그림은 색이 아니라 몫을 담아 압축하지 않는다.
+    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture && !texture.userData.exact).map(pictures => packLayers(pictures, { alpha: true })),
   ]);
   return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }

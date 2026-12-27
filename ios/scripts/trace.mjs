@@ -11,19 +11,21 @@ import { direct, onMac, options, own, processes, run, trial } from './local.mjs'
 /** 볼 것마다 Instruments 의 틀. 실기기에서는 시스템의 웹 프로세스에 붙지 않고 모든 프로세스를 함께 기록해 그 가운데 골라 읽는다. */
 export const kinds = { cpu: 'Time Profiler', gpu: 'Metal System Trace', game: 'Game Performance', memory: 'Allocations', activity: 'Activity Monitor' };
 export function command({ kind, of = 'web', seconds, out, target, ids }) {
-  return ['xctrace', 'record', '--template', kinds[kind], '--output', out, '--time-limit', seconds + 's', '--no-prompt', ...target ? ['--device', target] : [], ...target || of === 'all' ? ['--all-processes'] : ['--attach', String(ids[of])]];
+  return ['xctrace', 'record', '--template', kinds[kind], ...kind === 'memory' ? ['--instrument', 'Leaks'] : [], '--output', out, '--time-limit', seconds + 's', '--no-prompt', ...target ? ['--device', target] : [], ...target || of === 'all' ? ['--all-processes'] : ['--attach', String(ids[of])]];
 }
 
-async function record(name, value) {
-  const build = value('build'), kind = value('kind', 'cpu'), of = value('of', 'web'), seconds = Number(value('seconds', 50)), label = value('label', [build, kind, of].join('-')), folder = join(own, 'traces'), out = join(folder, `${name.replace(/[^\w-]+/g, '-')}-${label}.trace`);
+/** 판 하나를 돌리며 기록한다. 끝나면 기록과 결과 파일의 자리, 프로세스 번호를 돌려준다. `given` 은 앱에 더 줄 조건, `open` 은 앱을 켜고 말을 들려주는 함수다. */
+export async function record(name, value, given = {}, open = launch) {
+  const build = value('build'), kind = value('kind', 'cpu'), of = value('of', 'web'), seconds = Number(value('seconds', 50)), label = value('label', [build, kind, of].join('-')), folder = value('folder', join(own, 'traces')), out = join(folder, `${name.replace(/[^\w-]+/g, '-')}-${label}.trace`);
   if (!build || !kinds[kind]) throw new Error('판과 볼 것이 필요합니다. --build=판 --kind=' + Object.keys(kinds).join('|'));
   mkdirSync(folder, { recursive: true }); rmSync(out, { recursive: true, force: true });
   const target = onMac(name) ? undefined : device(name);
   let ids, tracing, said = '', done;
   // 첫 구간 `열림` 은 전투가 열리고 장면을 세운 때다. 극단시험에는 구간이 없어 첫 보고 때 시작한다. --from=load 면 페이지가 열린 때부터 기록해 로딩을 담는다.
-  const begin = line => value('from') === 'load' || /^\[(?:구간|보고)\]/.test(line);
-  await launch(name, { name: 'trace-' + label, build, scene: value('scene', 'pair'), seconds: Number(value('play', seconds + 10)), settle: Number(value('settle', 3)), fell: Number(value('fell', 0)) }, {
-    wait: seconds + 400,
+  // 바퀴를 도는 기여도 분해(parts)는 준비가 끝나고 첫 바퀴를 떠날 때 시작한다.
+  const begin = line => value('from') === 'load' || (value('scene') === 'parts' ? /^\[구간\]/ : /^\[(?:구간|보고)\]/).test(line);
+  const files = await open(name, { name: 'trace-' + label, build, scene: value('scene', 'pair'), seconds: Number(value('play', seconds + 10)), settle: Number(value('settle', 3)), fell: Number(value('fell', 0)), ...given }, {
+    wait: Number(value('wait', seconds + 400)),
     hear(line) {
       if (!/^\[(?:보고|log|warn)\]/.test(line)) console.log(line.slice(0, 200));
       ids = processes(line) ?? ids;
@@ -36,13 +38,14 @@ async function record(name, value) {
   });
   const code = await done;
   writeFileSync(out + '.txt', said || '기록을 시작하지 못함');
-  if (code !== 0 || !existsSync(out)) { console.error('기록 실패', code, said); process.exitCode = 1; return; }
+  if (code !== 0 || !existsSync(out)) { console.error('기록 실패', code, said); process.exitCode = 1; return undefined; }
   console.log(out);
+  return { trace: out, ids, files };
 }
 
 const letters = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" }, plain = text => text?.replace(/&(lt|gt|amp|quot|apos);/g, (_, name) => letters[name]);
 /** 한 줄(`<row>`)의 태그를 나무로 만든다. 같은 값은 처음에 `id` 로 적히고 그다음부터 `ref` 로만 적히므로 `kept` 에 모아 둔다. */
-function tree(row, kept) {
+export function tree(row, kept) {
   const top = { children: [] }, open = [top];
   for (const [, close, name, attributes, single, words] of row.matchAll(/<(\/?)([\w-]+)((?:\s+[\w:-]+="[^"]*")*)\s*(\/?)>([^<]*)/g)) {
     if (close) { open.pop(); continue; }
@@ -53,7 +56,7 @@ function tree(row, kept) {
   }
   return top;
 }
-const find = (node, name) => { for (const child of node.children) { const found = child.name === name ? child : find(child, name); if (found) return found; } return undefined; };
+export const find = (node, name) => { for (const child of node.children) { const found = child.name === name ? child : find(child, name); if (found) return found; } return undefined; };
 /** Time Profiler 의 표본(XML)을 프로세스마다 함수별 시간으로 더한다. `self` 는 그 함수 자신, `total` 은 그 함수가 부른 것까지의 시간(ns)이다. */
 export function hot(xml) {
   const kept = new Map(), out = new Map();
