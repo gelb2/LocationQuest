@@ -58,6 +58,15 @@ def write(path, value):
     tmp.replace(path)
 
 
+def local_event_book(source):
+    """운영에서 따로 발행하는 행사 목록이 없는 임시 서버에는 행사가 없는 날의 응답을 둔다."""
+    path = source / 'public/seoul-events/map.json'
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open('x') as stream:
+            json.dump({'events': [], 'places': []}, stream)
+
+
 def digest(path):
     with path.open('rb') as handle:
         return hashlib.file_digest(handle, 'sha256').hexdigest()
@@ -575,8 +584,9 @@ def main():
                 ('빌드', ['npm', 'run', '-s', 'build'], source)):
                 print(name, flush=True)
                 require(invoke(cmd, cwd=cwd, env=env, log=log) == 0, name + ' 실패')
+            local_event_book(source)
             plan['build'] = {file: digest(source / 'public' / file) for file in
-                             ('game-map/home.html', 'game-map/index.html', 'game-mode/index.html',
+                             ('seoul-events/map.json', 'game-map/home.html', 'game-map/index.html', 'game-mode/index.html',
                               'game-map/cities/seoul/tiles/index.json', 'game-map/cities/seoul/buildings/current.json')}
             write(out / 'plan.json', plan)
             print('브라우저·퀘스트·프레임 실행', flush=True)

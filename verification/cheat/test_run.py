@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 from verification.cheat.route_memory import memory_section
 from verification.cheat.run import (ALL_CASES, arsenal_items, BROWSERS, CASES, EFFECTS, FIRST, HELD, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
-                                    ROUTES, SHOTS, digest, evaluate, report, run_on_server, write)
+                                    ROUTES, SHOTS, digest, evaluate, local_event_book, report, run_on_server, write)
 
 
 def lap(name):
@@ -60,6 +60,14 @@ def lap(name):
 
 
 class Gate(unittest.TestCase):
+    def test_event_book_only_fills_a_missing_fixture(self):
+        local_event_book(self.out)
+        path = self.out / 'public/seoul-events/map.json'
+        self.assertEqual(json.loads(path.read_text()), dict(events=[], places=[]))
+        path.write_text('{"events":[{"id":"today"}],"places":[]}')
+        local_event_book(self.out)
+        self.assertEqual(json.loads(path.read_text())['events'], [dict(id='today')])
+
     def test_recorded_peak_and_interrupted_route_in_final_report(self):
         write(self.out / 'chrome.json', dict(results=[dict(id='loop', title='짧은 길', status='running',
               conditions={}, captures=[], errors=[], evidence=[], memoryFile='../other.ndjson')]))

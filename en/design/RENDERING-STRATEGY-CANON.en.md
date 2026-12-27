@@ -30,6 +30,44 @@ There is no allowance for growth. The 20% per tile accepted on 2026-12-25, when 
 
 [The draw budget check](../../verification/check-draw-budget.mjs) counts what is drawn. It looks at battles in Euljiro, Hannam-dong, Gangnam Station, the Han River at Yeouido, and Gwangju from 60m and from a top view at 185m, then at Euljiro after 40 buildings have been destroyed, and at the first screen. It compares the triangles and draw calls of one frame with [the record of the version in production](../../verification/draw-budget/production.json). If either grows, the check lists the kinds that grew and fails. The record only ever moves down. A release merges into main only after this check passes.
 
+## Order of frame rate work
+
+This is an absolute rule (user instruction, 2026-12-27). The user supplied the [original text](#received-text), asked that every session and agent working on speed be made to follow it, and then asked for autonomous, regression-style analysis. Do not ask the user to choose the item. The session fixes the first-ranked item itself.
+
+1. **Measure.** In a scene with a fixed place, time, seed, camera, and picture size, switch the items below off one at a time and in mixed sets of one to three. Run one lap in order and one in reverse, and average them. Record mean and p95 frame time, CPU time, draw calls, and triangles for each row. Change no code while measuring.
+2. **Divide.** Model frame time as a base, plus milliseconds for each item that is on, plus drift from heat and time, and solve by least squares. Record milliseconds and a 95% confidence interval per item, and sort from largest to smallest. An item whose interval includes zero is not ranked. Leave out spans clipped at the display refresh.
+3. **Fix one.** `node verification/frame-parts/next.mjs <table.json>` picks the first-ranked item. Change only that item's files. Do not lower resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
+4. **Measure again.** Repeat the same scene the same way and compare the pictures side by side. If it is faster and looks the same, record `next.mjs --kept`. Otherwise revert it and record `next.mjs --reverted`. Either command picks the next item.
+5. Repeat from step 1 until p95 in the judging scenes is within 16.7ms. Judge on an iPhone.
+
+| Item | Name | Where |
+| --- | --- | --- |
+| 1 Shadow pass | `shadow` | `battle/shadow.js`, `world-real/shadow-*.js` |
+| 2 Post-processing, fog, reflections, final image | `film` | `world-real/film.js` and others |
+| 3 Building cut-away dither and occlusion | `occlusion` | `world-real/occlusion.js` and others |
+| 4 Gun camera render | `gun-camera` | `battle/gun-camera*` |
+| 5 Enemy drawing, AI, and pathfinding | `enemies` | `battle/{units,roads}*`, `game-mode/src/enemies/` |
+| 6 Explosions, flames, dust, debris | `effects` | `battle/{flames,dust,batch}*`, `game-mode/src/effects/` |
+| 7 Escort tanks | `escort` | `battle/escort*`, `game-mode/src/escort/` |
+| 8 HUD and DOM updates | `hud` | `battle/*hud.js`, `game-mode/src/ui/` |
+| 9 Building walls and roofs | `walls` | `world-real/factory/`, `battle/ruin*` |
+| 10 Ground, roads, and bridges | `ground` | `world-real/{terrain,road,bridge}*` |
+| 11 Water and its mirror | `water` | `world-real/{water,river,mirror}*` |
+| 12 Trees and street props | `props` | `world-real/{tree,street}*` |
+| 13 Sky and far background | `far` | `world-real/{sky,far}*` |
+
+Items 1 to 8 came from the user. The session added 9 to 13: an iPhone Air draws 35 frames per second in the top view even without enemies or explosions, so leaving out the base would hide the largest cause. [parts.mjs](../../verification/frame-parts/parts.mjs) holds the authoritative file list.
+
+**Enforcement.** The commit hook looks for a `프레임 규칙:` line in the message of any commit that changes drawing code. `항목 <name>` passes only when it matches the first-ranked item and the commit changes only that item's files. Without a table it does not pass. A revert says `되돌림 <commit>`, and a change unrelated to speed says `속도 변경 아님(reason)`. Commits that skipped the hook are checked again on push. [rule.mjs](../../verification/frame-parts/rule.mjs) Install the hook with `node verification/frame-parts/install.mjs`. Once installed, every worktree and session of this repository uses it.
+
+### Received text
+
+> [Step 1: No optimization. Start with an ablation of frame time.]
+>
+> Do not optimize a single line of code. In the fixed section where the frame rate drops (fixed seed and resolution), switch off only one of the items below at a time and tabulate the change in frame time (Δms, p95), CPU time, draw calls, and triangle count. (Average two runs, in order and in reverse, to cancel heat build-up.)
+
+The original line "I will name the first-ranked item from the table, and only that item is changed in step 2" was replaced by the later instruction. The session fixes the first-ranked item on its own.
+
 ## What to Render at Each Distance
 
 Phones and desktops use the same distances. Screen width affects only the layout of buttons and text and the initial framing. Set the distances for small details based on how many pixels they occupy on screen. In the map's iPhone 15 WebKit configuration (393×448, pixel ratio 2, vertical field of view 57°), 1m spans 825/d pixels at a distance of d m. At 320m, a curb's height above the roadway (12cm) spans 0.31 pixels, and a post in a median barrier (9.4cm wide) spans 0.24 pixels. Tiles outside that range defer creation of these details until the camera comes closer.

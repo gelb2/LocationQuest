@@ -9,6 +9,10 @@ description: "Measuring and optimizing three.js speed: render statistics, memory
 
 Targets three.js r186. Examples use WebGLRenderer; the WebGPU and TSL section uses WebGPURenderer.
 
+## LocationQuest: table first
+
+Before writing any speed change, follow [프레임 최적화의 차례](../../../design/RENDERING-STRATEGY-CANON.md#프레임-최적화의-차례): measure each item on and off, solve for milliseconds per item, fix only the first-ranked item, and measure again. The commit hook refuses speed changes without a table.
+
 ## Quick Start
 
 ```javascript
