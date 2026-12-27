@@ -12,7 +12,7 @@ import { openTrip } from './trip.js';
 export const moving = '움직이는 전투';
 export const partViews = { [moving]: { dist: 100, pitch: .6 }, 기본: { dist: 34, pitch: .36 }, 탑뷰: { dist: 185, pitch: .95 }, 가까이: { dist: 9, pitch: .36 }, '낮고 멀리': { dist: 185, pitch: .12 }, 멈춤: { dist: 185, pitch: .12, still: true } };
 /** 조건의 기본값. `each` 는 한 구간을 재는 시간, `settle` 은 바꾼 뒤 버리는 시간, `extra` 는 신뢰구간이 넓은 항목을 더 재는 시간의 상한이다(초). */
-export const partDefaults = { items: thirteen, view: moving, seed: 1, each: 2, settle: .6, extra: 120, fell: 40, level: 6, escort: true, foes: 0, pour: [], whole: true, adding: false };
+export const partDefaults = { items: thirteen, view: moving, seed: 1, each: 2, settle: .6, extra: 120, fell: 40, level: 6, escort: true, foes: 0, wrecks: 110, pour: [], whole: true, adding: false };
 const heatLevels = ['보통', '조금', '높음', '위험'], tenth = value => Math.round(value * 10) / 10, cent = value => Math.round(value * 100) / 100;
 
 /** 조건을 확인한다. 틀린 것의 까닭을 돌려준다. */
@@ -33,7 +33,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
   const report = {
     ...unread, format: 'lq-frame-parts/1', complete: false, commit: build.commit ?? null, build: build.name ?? null, at: new Date().toISOString(),
     device: { name: build.device ?? null, agent: navigator.userAgent, window: [innerWidth, innerHeight], ratio: devicePixelRatio, cores: navigator.hardwareConcurrency, page: location.pathname + location.search },
-    scene: { view: options.view, dist, pitch, still, ...options.view === moving && { legs }, fell: 0, level: options.level, escort: options.escort, foes: options.foes || (options.view === moving ? 20 : 0), pour: options.pour, place: address.get('at'), clock: address.get('clock') },
+    scene: { view: options.view, dist, pitch, still, ...options.view === moving && { legs }, fell: 0, level: options.level, escort: options.escort, foes: options.foes || (options.view === moving ? 20 : 0), ...options.view === moving && { wrecks: options.wrecks }, pour: options.pour, place: address.get('at'), clock: address.get('clock') },
     seed: { page: address.get('seed'), plan: options.seed }, picture: [canvas.width, canvas.height], options: { each: options.each, settle: options.settle, extra: options.extra },
     baseline: null, rows: [], fit: null, heat: { first: null, last: null, list: [] }, spans: [],
   };
@@ -177,7 +177,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
     if (!ids.length) throw new Error('끌 수 있는 항목이 없습니다');
     if (roams) {
       gate.cheats({ arsenal: true }); gate.hold(false);
-      trip = openTrip(gate, { foes: crowd });
+      trip = openTrip(gate, { foes: crowd, wrecks: options.wrecks });
       // 잔해가 극단시험만큼 쌓일 때까지 세 바퀴를 재지 않고 달린다.
       report.warm = [];
       for (let i = 0; i < 3; i++) { const { done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`준비 ${i + 1}/3`, [], name, away)); report.warm.push({ done, faults, foes, wrecks }); tell(true); }

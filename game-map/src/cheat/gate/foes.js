@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
 import { Vector3 } from 'three';
 import { enemies } from '../../../../game-mode/src/enemies/assets.js';
+import { damageEnemy } from '../../../../game-mode/src/enemies/combat.js';
 import { addEnemyInstance } from '../../../../game-mode/src/enemies/meshes.js';
 import { fleet } from '../../../../game-mode/src/enemies/units/index.js';
 import { field } from '../../../../game-mode/src/field/hook.js';
@@ -68,6 +69,8 @@ export function openFoes(battle) {
 
   return {
     alive, spawn, clear, waves,
+    /** 가장 먼저 온 적 하나를 게임의 피격 함수로 부순다. 부술 적이 없으면 거짓이다. */
+    ruin() { const enemy = enemies.find(e => e.alive && !e.isJet); if (enemy) damageEnemy(enemy, enemy.hp); return Boolean(enemy); },
     jets: () => enemies.some(e => e.alive && e.isJet),
     turned: () => enemies.some(e => e.alive && e.isJet && e.prey),
     centre() { let n = 0, x = 0, z = 0; for (const e of enemies) if (e.alive && !e.isJet && e.kind !== 'air') { n++; x += e.root.position.x; z += e.root.position.z; } return n ? { x: x / n, y: field.land(x / n, z / n), z: z / n } : undefined; },

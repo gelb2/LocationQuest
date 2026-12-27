@@ -6,12 +6,17 @@ import { cutLap, events, lapFaults, lapSeconds, viewAt } from './route.js';
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:trip');
 const five = SECONDARY_IDS.slice(0, SLOT_IDS.length), broken = 2, settle = 1.2;
 
-/** `foes` 는 채울 적의 수다. */
-export function openTrip(gate, { foes }) {
+/** `foes` 는 채울 적의 수, `wrecks` 는 쌓아 둘 잔해의 수다. */
+export function openTrip(gate, { foes, wrecks: heap = 0 }) {
   const home = gate.home(), goal = gate.goalFrom(home.at), aim = gate.block();
   let fed = 0, falling;
   /** 정한 수까지 채운다. 종류의 차례는 바퀴마다 처음부터다. */
-  function feed() { for (let blocked = 0; blocked < 3 && gate.alive() < foes;) { const kind = ['heavy', 'light', 'air'][fed++ % 3]; if (gate.spawn(kind, 1, { near: 30, far: 90 })) blocked = 0; else blocked++; } }
+  function fill() { for (let blocked = 0; blocked < 3 && gate.alive() < foes;) { const kind = ['heavy', 'light', 'air'][fed++ % 3]; if (gate.spawn(kind, 1, { near: 30, far: 90 })) blocked = 0; else blocked++; } }
+  /** 적을 채우고, 잔해가 모자라면 먼저 온 적을 부수고 다시 채운다. 잔해는 10초 뒤에 사라지므로 한 번에 넷까지 부순다. */
+  function feed() {
+    fill();
+    for (let n = 0; n < 4 && gate.wrecks() < heap && gate.ruin(); n++) fill();
+  }
   const jobs = {
     fell() { falling = gate.fell(broken); },
     target(done) { if (gate.otherTarget && !gate.nextTarget()) done.targets++; },
