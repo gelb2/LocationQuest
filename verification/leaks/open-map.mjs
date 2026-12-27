@@ -1,50 +1,19 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 실제 서울 자료로 진짜 조각 지도와 전투를 연다. 화면·소리·GPU만 대역이고, 통신은 파일에서 읽고 적 모형과 길은 진짜 작업 스레드가 만든다.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { createRequire, registerHooks } from 'node:module';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { Worker as Thread } from 'node:worker_threads';
-import { any, openPage, THREE } from '../battle-open/open.mjs';
+import * as THREE from 'three';
+import { any, openPage } from '../battle-open/open.mjs';
+import { serveFiles, served } from './files.mjs';
+
+export { served };
 
 const root = new URL('../../', import.meta.url), src = new URL('game-map/src/', root), seoul = new URL('game-map/public/cities/seoul/', root);
-const js = source => ({ shortCircuit: true, format: 'module', source });
 const later = () => new Promise(done => setImmediate(done));
-
-/** Vite가 풀어 주는 자료 목록을 파일에서 바로 적는다. */
-function globbed(url) {
-  return readFileSync(new URL(url), 'utf8').replaceAll('import.meta.env.BASE_URL', '"/game-map/"').replaceAll(/import\.meta\.env\.\w+/g, 'false')
-    .replace(/import\.meta\.glob\('\.\/(.*?)\*\.json'[^)]*\)/g, (call, dir) => {
-      const at = new URL('./' + dir, url), names = readdirSync(at).filter(name => name.endsWith('.json'));
-      return `({${names.map(name => {
-        const text = readFileSync(new URL(name, at), 'utf8');
-        return `${JSON.stringify('./' + dir + name)}: ${/eager/.test(call) ? text : `() => Promise.resolve(${text})`}`;
-      }).join(',')}})`;
-    });
-}
-// 나중에 건 것이 먼저 불린다.
-registerHooks({
-  load(url, context, next) {
-    if (/\/game-(map|mode)\/.*\.json$/.test(url)) return js('export default ' + readFileSync(new URL(url), 'utf8'));
-    if (/\/src\/.*\.js$/.test(url) && readFileSync(new URL(url), 'utf8').includes('import.meta.glob(')) return js(globbed(url));
-    return next(url, context);
-  },
-});
 
 /** 작업 스레드와 그림 읽기의 답을 받는 차례. 정하지 않으면 오는 대로 받는다. 장면 검사는 draw-rules/steady.mjs 를 넣어 늘 같은 차례로 받는다. */
 let order = { job: () => ({ answer: work => work(), done() {}, drop() {} }), touch() {}, settle: later };
-/** 지금까지 읽은 지도 자료(저장소에서 본 자리). 찾았는데 없던 것도 적는다. */
-export const served = new Set();
-/** 지도 자료를 `game-map/public`에서 읽는다. */
-export function serveFiles() {
-  globalThis.fetch = async (url, { signal } = {}) => {
-    signal?.throwIfAborted?.();
-    order.touch();
-    await later();
-    const path = decodeURIComponent(String(url).replace(/^https?:\/\/[^/]+/, '').split('?')[0]).replace(/^\/game-map\//, fileURLToPath(new URL('game-map/public/', root)));
-    served.add(path.replace(fileURLToPath(root), ''));
-    return existsSync(path) ? new Response(readFileSync(path)) : new Response('', { status: 404 });
-  };
-}
 
 // 평면도와 그림 압축은 작업 스레드가 없는 기기의 길로 간다. 그쪽은 GPU가 있어야 값이 나온다.
 const without = /plan-worker|pack-worker|picture-worker/;
@@ -88,7 +57,7 @@ export async function openMap({ keep, region, fights = true, both = false, stand
   document.body.hasAttribute = () => false;
   Object.defineProperty(globalThis, 'Worker', { value: PageWorker, configurable: true, writable: true });
   globalThis.__LQ_CHEAT__ = false;
-  serveFiles();
+  serveFiles(() => order.touch());
   const sharp = createRequire(import.meta.url)('sharp');
   globalThis.createImageBitmap = async from => {
     if (!from.arrayBuffer) return { width: from.width, height: from.height, close() {} };

@@ -64,7 +64,7 @@ export const kinds = {
   water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
   // 그리는 끝 너머의 남산 마루에 서는 타워의 윤곽은 산줄기의 한 부분이라 능선의 끝까지 선다. 끝 안에 들면 꺼지고 명소의 모형이 선다(far-landmarks.js).
   ridge: { runs: true, names: ['Far ridges'], stands: ['Far N Seoul Tower'], from: [map + 'far-ridges.js'] },
-  mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], cards: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
+  mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], cards: ['Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
   tree: { names: ['Near tree'], stands: ['Distant trees'], from: [map + 'vegetation.js'] },
   felledTree: { names: ['Felled '], from: [battle + 'felled-trees.js'] },
   grass: { names: ['Close grass'], with: 'ground', from: [map + 'ground-cover.js'] },

@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, DataTexture, DirectionalLight, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, DataTexture, DirectionalLight, GreaterDepth, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { drawRules } from '../../game-map/src/shared/draw-rules.js';
 import { items, phone, redrawn } from '../test-gate/budget.mjs';
 import { averages, casts, itemOf, overBudget, shadowOf, tableOf, tally } from './counts.mjs';
@@ -59,7 +59,7 @@ test('판이라도 그림을 두 번 읽거나, 움직이는 잡음을 읽거나
 });
 
 test('땅에 누운 띠의 표시는 판으로 본다', () => {
-  const strip = tilt => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2 + tilt), new MeshBasicMaterial()), 'Route line'); return slots(judge([shot(sceneOf(mesh), 500, { rules: walk, from: new Vector3(0, 400, 300) })], { rules: walk, born })); };
+  const strip = tilt => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2 + tilt), new MeshBasicMaterial()), 'Aim ring'); return slots(judge([shot(sceneOf(mesh), 500, { rules: walk, from: new Vector3(0, 400, 300) })], { rules: walk, born })); };
   assert.deepEqual(strip(0), []);
   assert.ok(strip(1.2).includes('임포스터'));
 });
@@ -134,12 +134,18 @@ test('구간마다 한 장의 평균을 항목으로 나누고, 상한을 넘은
   assert.match(tableOf(rows, { touch: true }), new RegExp(`${phone.calls + 31} / 0!`));
 });
 
+test('가린 데서만 보이는 재질은 제 항목에 더하고, 표에 한 줄로도 적는다', () => {
+  const scene = new Scene(), one = tally([drawn(scene, 'Route line'), drawn(scene, 'Route line', { material: new MeshBasicMaterial({ depthFunc: GreaterDepth }) })], { scene, born });
+  assert.deepEqual([numbers(one.floor), numbers(one.through)], [[2, 24], [1, 12]]);
+  assert.match(tableOf(averages([{ phase: '멀리', shadow: calm, sums: one }]), { touch: true }), /GreaterDepth\) \|  \| 1 \/ 0 \|/);
+});
+
 test('그림자를 넷으로 나누고, 서 있는 것의 그림자를 다시 그린 장은 따로 견준다', () => {
-  const scene = new Scene(), units = new Scene(), cast = (root, name) => drawn(root, name, { cast: true }), moving = [cast(units, 'Player hull'), cast(units, 'Unit shadows m1'), cast(units, 'Unit shadows still m1')];
+  const scene = new Scene(), units = new Scene(), cast = (root, name) => drawn(root, name, { cast: true }), moving = [cast(units, 'Player hull'), cast(units, 'Unit shadows m1'), cast(units, 'Unit shadows still m1'), cast(units, 'Salvo smoke')];
   const still = shadowOf([...moving, drawn(scene, 'Facade all')], { scene, born }), again = shadowOf([...moving, cast(scene, 'Facade all'), cast(scene, 'Facade all')], { scene, born });
-  assert.deepEqual(casts.map(name => still.parts[name].calls), [1, 1, 1, 0]);
-  assert.deepEqual(casts.map(name => again.parts[name].calls), [1, 1, 1, 2]);
-  assert.deepEqual([still.again, again.again, numbers(still), numbers(again)], [false, true, [3, 36], [5, 60]]);
+  assert.deepEqual(casts.map(name => still.parts[name].calls), [0, 2, 1, 1]);
+  assert.deepEqual(casts.map(name => again.parts[name].calls), [2, 2, 1, 1]);
+  assert.deepEqual([still.again, again.again, numbers(still), numbers(again)], [false, true, [4, 48], [6, 72]]);
   const share = (all, many, each = again) => overBudget(averages(Array.from({ length: all }, (_, i) => ({ phase: '멀리', shadow: i < many ? each : still, sums: {} }))), { touch: true }).map(({ why }) => why);
   assert.deepEqual(share(100, redrawn.share * 100 - 1), []);
   assert.match(share(100, redrawn.share * 100).join(), /100장 가운데/);

@@ -109,6 +109,12 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   return { name: `${label} ${own.screen}`, ...view.close(last) };
 }
 
+/** 표가 없는 화면은 가린 데서만 보이는 재질로 보낸 것을 장마다 한 줄에 적는다. 오클루전에서 견주지 않는 만큼 얼마나 보내는지 늘 보이게 한다. */
+function throughOf(shots) {
+  const seen = shots.map(({ name, rows }) => { let calls = 0, triangles = 0; for (const { through } of rows.values()) if (through) { calls += through.calls; triangles += through.triangles; } return calls && `${name} ${calls} / ${Math.round(triangles)}`; }).filter(Boolean);
+  return seen.length ? '가린 데서만 보이는 재질(GreaterDepth)의 드로우콜 / 트리스: ' + seen.join(', ') : undefined;
+}
+
 /** 한 화면의 장을 모으고 판정한다. */
 function makeView({ shooter, renderer, height, seen }, rules) {
   const shots = [], found = [];
@@ -184,7 +190,7 @@ function makeView({ shooter, renderer, height, seen }, rules) {
       // 만든 자리와 까닭이 같은 것은 이름이 달라도 한 줄로 모으고 수를 센다.
       const lines = new Map();
       for (const row of found) { const key = [row.kind, row.slot, row.why, row.at?.split(' ').at(-1)].join('|'), same = lines.get(key); if (same) same.more++; else lines.set(key, { ...row, more: 0 }); }
-      return { found: [...lines.values()], table, seen: Object.keys(rules).filter(kind => rules[kind].label && !left.includes(kind)) };
+      return { found: [...lines.values()], table: table ?? throughOf(shots), seen: Object.keys(rules).filter(kind => rules[kind].label && !left.includes(kind)) };
     },
   };
 }
