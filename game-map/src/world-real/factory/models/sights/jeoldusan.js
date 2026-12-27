@@ -7,15 +7,28 @@ import { spun, turned } from './round-parts.js';
 
 const lerp = (a, b, t) => a + (b - a) * t, S = [-1, 1], TAU = Math.PI * 2, plain = { eaves: null }, matt = { rough: .88, metal: 0 }, paint = { rough: .7, metal: 0 }, shine = { rough: .25, metal: .3 };
 // 박물관: 지붕 윤곽과 처마 끝, 마루 윤곽과 두 마루의 [난간 위, 바닥 밑], 벽돌 상자, 기둥 줄
-const ROOF = [-5.1, 30.5, -4.1, 17.6], LIP = 18.5, DECK = [-2.75, 28.2, -1.9, 15.4], FLOORS = [[14.93, 13.6], [9.47, 8.2]], CORE = [0, 25, 1.5, 12], MID = 12.5, COLUMN = 14.43, FOOT = 6;
+const ROOF = [-5.1, 30.5, -4.1, 17.6], LIP = 18.5, DECK = [-2.75, 28.2, -1.9, 15.4], FLOORS = [[14.93, 13.6], [9.47, 8.2]], CORE = [0, 25, 1.5, 12], MID = 12.5, COLUMN = 14.43, FOOT = 4.9;
 // 탑: 앞(한강 쪽) 모서리, 뒤 모서리(밑과 위), 두께, 꼭대기. 성당: 가운데, 반지름, 처마 끝, 고리 마루
 const TOWER = { x0: -4.65, low: 4.6, x1: 3.07, z0: -.18, z1: 2.42, top: 33.97, bend: [.9, 31.85] }, C = [-19.97, -6.82], R = { roof: 8.6, drum: 6.57, ring: 9.67, cap: 2.79 }, BRIM = 22.17, RING = [17.58, 16.11], COURT = 16.5;
 const NAVE = [[-22.4, -16], [2.05, -17.58], [2.05, -2.4], [-4.45, -2.4], [-4.45, 2.8], [-16.1, 2.05]];
+// 잠두봉의 벼랑: 건물 밑으로 들어가는 점 x z, 가장자리 x z 높이, 밑둥 x z 높이(지도의 땅에서 1.6m 아래), 맨바위 정도
+const CLIFF = [
+  [-3.6, .6, -4.2, 1.6, 11, -3, 2.6, 7.1, 0], [-4.6, 1.4, -4.9, 4, 11.2, -3.6, 10.6, 5.68, 0], [-9, 1.2, -9.5, 4.6, 14.4, -9, 13, 3.96, .25], [-18.31, -.64, -17.15, 3.71, 14.65, -14.28, 14.43, 2.3, .5],
+  [-21.08, -.52, -21.81, 3.62, 14.9, -24.05, 16.32, -1.02, .9], [-23.36, -1.39, -25.48, 2, 15.15, -32.16, 12.69, -3.24, 1], [-25.08, -2.97, -28.2, -.62, 15.15, -37.14, 6.12, -4.05, 1], [-26.09, -4.95, -29.82, -3.81, 14.9, -39.1, -.97, -4.23, 1],
+  [-26.37, -7.04, -30.16, -7.18, 15.15, -39.46, -7.5, -4.14, 1], [-25.94, -9.11, -29.59, -10.51, 14.65, -38.17, -13.81, -3.85, 1], [-24.73, -11.1, -27.7, -13.78, 14.65, -34.46, -19.87, -3.12, .9], [-22.88, -12.52, -24.78, -16.26, 14.65, -29.05, -24.64, -1.85, .7],
+  [-20.86, -13.16, -21.53, -17.91, 14.9, -22.75, -26.63, -.25, .5], [-13, -14.4, -14, -18.8, 15.4, -13, -26, 2.66, .3], [-5.6, -15, -6, -19.4, 16, -5, -27, 3.92, 0], [1.2, -17.6, 2, -19.8, 16.5, 3, -28, 4.95, 0],
+  [10, -17.6, 10, -20, 16.5, 11, -28, 5.47, 0], [18.2, -17.6, 18.6, -19.6, 16.5, 22, -26.5, 5.92, 0], [18.2, -12, 19.6, -12, 16.5, 27.5, -14, 7.07, 0], [18.2, -5.4, 19.8, -5.4, 16.5, 29.5, -6, 6.78, 0],
+  [18.2, -4.9, 19.2, -4.7, 16.5, 22.6, -2.4, 7.59, 0],
+];
+// 사진에 보이는 큰 덩어리와 골: 둘레의 자리, 위에서 아래로의 자리, 폭 둘, 나온 정도(m)
+const LUMPS = [[5.6, .17, .6, .11, 1.3], [4.7, .46, .55, .16, 1.4], [7.5, .3, .6, .28, 1.3], [9.1, .6, .7, .24, 1], [8.1, .68, .5, .16, .7], [6.6, .28, .28, .26, -1.2], [5.6, .45, .35, .11, -.9], [10.6, .42, .35, .4, -1.1], [5.8, .66, .4, .11, -.8]];
+// 지도의 땅 셰이더(terrain-shader.js)가 맨땅과 숲 바닥에 쓰는 값(선형)
+const SLOPE = { soil: [[.14, .122, .098], [.335, .297, .232]], gravel: [[.201, .187, .146], [.548, .475, .337]], wood: [.09, .15, .05] };
 const hue = { concrete: '#b3ac98', soffit: '#857e6f', column: '#b9b4a6', glass: '#2b3436', frame: '#dcdacf', copper: '#98cfb9', joint: '#c4bfb0', stone: '#a39d8e', rail: '#4a4d4c' };
 
 export function jeoldusan(lib, options) {
   const m = new Mason(lib, options), { fine } = m, at = brush(m), { quad, box } = at;
-  const brick = m.finish('brick', '#9a6252', .3, .45), concrete = m.finish('concrete', hue.concrete, .35, .5), stone = m.finish('concrete', hue.stone, .3, .5), flat = m.finish('concrete', '#858b8d', .3, .5), rock = ['#86714f', '#776347', '#917c58'].map(c => m.finish('stone-rough', c, .4, .4)), soil = m.finish('stone-rough', '#6d6a4c', .4, .4), paving = m.finish('stone', '#a19a8a', .35, .5);
+  const brick = m.finish('brick', '#9a6252', .3, .45), concrete = m.finish('concrete', hue.concrete, .35, .5), stone = m.finish('concrete', hue.stone, .3, .5), flat = m.finish('concrete', '#858b8d', .3, .5), paving = m.finish('stone', '#a19a8a', .35, .5);
   museum(); tower(); church(); hill(); at.flush();
   return m.build('jeoldusan-shrine');
 
@@ -84,24 +97,24 @@ export function jeoldusan(lib, options) {
     const lid = [...NAVE], out = lid.map((p, i) => { const q = lid[(i + 1) % lid.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / L * -1, (q[0] - p[0]) / L * -1]; }); m.poly(lid.map(([x, z]) => [x, 21.85, z]), flat, [0, 1, 0], plain); quadFan(lid, 20.85, hue.soffit);
     for (let i = 0; i < 5; i++) { const [p, q] = [lid[i], lid[i + 1]]; m.poly([[p[0], 20.85, p[1]], [q[0], 20.85, q[1]], [q[0], 21.85, q[1]], [p[0], 21.85, p[1]]], concrete, [out[i][0], .02, out[i][1]], plain); }
     const wall = (a, b, y0 = 11, y1 = 20.9) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), f = face((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -(b[1] - a[1]) / L, (b[0] - a[0]) / L); m.sheet(f, [[-L / 2, y0, 0], [L / 2, y0, 0], [L / 2, y1, 0], [-L / 2, y1, 0]], brick); return [f, L]; };
-    const [west, w] = wall([.75, -16.2], [-20.5, -14.85]), [east] = wall([-15, 1.05], [-4.7, 1.5]); wall([.75, -2.4], [.75, -16.2]); wall([-4.7, 1.5], [-4.7, -2.4]);
+    const [west, w] = wall([.75, -16.2], [-20.5, -14.85]), [east] = wall([-15, 1.05], [-4.7, 1.5]); wall([.75, -2.4], [.75, -16.2]); wall([-4.7, 1.5], [-4.7, -2.4], FOOT); wall([-4.7, -2.4], [.75, -2.4], FOOT); wall([-15.6, -1.7], [-15, 1.05]); wall([-20.5, -14.85], [-20.5, -13.2]);
     window(west, -w / 2 + .5, w / 2 - 4.6, 18.55, 20.7, 5, false); window(east, -3.4, 5, 13.4, 15.1, 5, false); box(east, -5.1, 5.1, 15.25, 15.75, 0, .08, '#c2b89f', fine ? 'ftu' : 'f', matt);
   }
   function quadFan(ring, y, color) { const p = i => [ring[i][0], y, ring[i][1]]; quad(p(0), p(1), p(2), p(3), color, matt); quad(p(0), p(3), p(4), p(5), color, matt); }
 
-  /** 잠두봉: 성당 밑의 바위 벼랑과 앞마당의 언덕. 밑둥은 지도의 땅 높이에서 1.5m 더 내려간다. */
+  /** 잠두봉: 성당 밑의 바위 벼랑과 앞마당의 언덕. 한 장의 이어진 면이고 색은 지도의 땅 셰이더가 쓰는 흙·자갈·숲 바닥의 값이다. */
   function hill() {
-    const [cx, cz] = C, rim = [], add = (x, z, y, fx, fz, ground, green = 0) => rim.push({ x, z, y, fx, fz, ground, green });
-    // 위쪽 가장자리(x, z, 높이)와 밑둥(x, z, 땅 높이)
-    add(-4.6, 4.2, 11, -3, 11, 7.3, 1); add(-9.5, 4.6, 14.4, -9, 13, 5.6); for (const [a, r, foot, ground] of [[75, 10.9, 22, 3.9], [100, 10.6, 23.5, .6], [122, 10.4, 23, -1.7], [143, 10.3, 21.5, -2.4], [163, 10.3, 20, -2.6], [182, 10.2, 19.5, -2.5], [201, 10.3, 19.5, -2.2], [222, 10.4, 19.5, -1.5], [243, 10.6, 20, -.2], [262, 11.2, 20, 1.3]]) { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); add(cx + c * r, cz + s * r, 14.9 + (a % 3 - 1) * .25, cx + c * foot, cz + s * foot, ground); }
-    add(-14, -18.8, 15.4, -13, -26, 4.3); add(-6, -19.4, 16, -5, -27, 5.5, 1); add(2, -19.8, COURT, 3, -28, 6.5, 1); add(10, -20, COURT, 11, -28, 7.1, 1); add(18, -19.6, COURT, 22, -26.5, 7.5, 1); add(19.6, -12, COURT, 27.5, -14, 8.7, 1); add(19.6, -4.8, COURT, 30, -5, 8.3, 1);
-    const last = rim.length - 1, up = p => [p.x, p.y, p.z], hash = (i, k) => { const v = Math.sin(i * 12.9 + k * 78.2) * 43758.5; return v - Math.floor(v) - .5; }, rows = fine ? 6 : 2, dense = []; // 사이마다 한 점을 더 두어 모난 바위로 만든다
-    for (let i = 0; i <= last; i++) { dense.push(rim[i]); if (fine && i < last) { const [p, q] = [rim[i], rim[i + 1]]; dense.push(Object.fromEntries(Object.keys(p).map(k => [k, (p[k] + q[k]) / 2]))); } }
-    const at = (i, k) => { const p = dense[i], t = k / rows; if (!k) return up(p); const L = Math.hypot(p.fx - p.x, p.fz - p.z), wild = p.green ? .35 : 1, out = t ** 1.25 + (k < rows && fine ? hash(i, k) * 2.6 * wild / L : 0), y = lerp(p.y, p.ground - 1.5, t) + (k < rows && fine ? hash(i + 40, k) * 1.5 * wild : 0); return [lerp(p.x, p.fx, out), y, lerp(p.z, p.fz, out)]; };
-    for (let i = 1; i < dense.length; i++) for (let k = 0; k < rows; k++) { const [p, q] = [dense[i - 1], dense[i]], way = [p.fx + q.fx - p.x - q.x, 5, p.fz + q.fz - p.z - q.z], [A, B, C1, D] = [at(i - 1, k), at(i, k), at(i, k + 1), at(i - 1, k + 1)], skin = j => p.green && q.green ? soil : rock[Math.floor((hash(i * 3 + j, k + 9) + .5) * 2.99)]; if ((i + k) % 2) { m.poly([A, B, C1], skin(0), way, plain); m.poly([A, C1, D], skin(1), way, plain); } else { m.poly([A, B, D], skin(0), way, plain); m.poly([B, C1, D], skin(1), way, plain); } }
-    // 바위 윗면과 앞마당 바닥, 박물관 뒤의 턱
-    const top = rim.slice(1, 13); for (let i = 1; i < top.length; i++) m.poly([[cx, 15, cz], up(top[i - 1]), up(top[i])], soil, [0, 1, 0], plain); m.poly([[cx, 15, cz], up(rim[12]), up(rim[13]), [2, 15.6, -4]], soil, [0, 1, 0], plain); m.poly([[2, 15.6, -4], up(rim[13]), up(rim[14])], soil, [0, 1, 0], plain); m.poly([[cx, 15, cz], [2, 15.6, -4], [-4.6, 11, 4.2], up(rim[1])], soil, [0, 1, 0], plain);
-    m.poly([up(rim[14]), up(rim[15]), up(rim[16]), up(rim[17]), up(rim[18]), [2, COURT, -4.8]], paving, [0, 1, 0], plain); m.poly([[2, FOOT, -4.4], [19.6, FOOT, -4.4], [19.6, COURT, -4.8], [2, COURT, -4.8]], stone, [0, 0, 1], plain);
-    const end = dense.length - 1; for (let k = 0; k < rows; k++) { m.poly([[19.6, FOOT, -4.7], at(end, k), at(end, k + 1)], soil, [.1, .1, 1], plain); m.poly([[-3, FOOT, 3.4], at(0, k), at(0, k + 1)], soil, [1, .1, .1], plain); }
+    const last = CLIFF.length - 1, bell = (u, t, [cu, ct, du, dt]) => Math.exp(-(((u - cu) / du) ** 2) - ((t - ct) / dt) ** 2), row = u => { const i = Math.min(last - 1, Math.floor(u)), s = u - i; return CLIFF[i].map((v, k) => lerp(v, CLIFF[i + 1][k], s)); };
+    // t는 가장자리 0, 밑둥 1. 0보다 작으면 건물 밑으로 들어가는 윗면이다.
+    const spot = (u, t) => { const [ix, iz, x, z, y, fx, fz, low] = row(Math.max(0, Math.min(last, u))); if (t < 0) return [lerp(x, ix, -t), y, lerp(z, iz, -t)]; const o = t ** 1.12, L = Math.hypot(fx - x, fz - z), push = LUMPS.reduce((v, q) => v + q[4] * bell(u, t, q), 0) * Math.min(1, t * 12, (1 - t) * 6); return [lerp(x, fx, o) + (fx - x) / L * push, lerp(y, low, t) + push * .35, lerp(z, fz, o) + (fz - z) / L * push]; };
+    const us = fine ? Array.from({ length: last * 2 + 21 }, (_, i) => i < 6 ? i / 2 : i < 36 ? 3 + (i - 6) / 3 : 13 + (i - 36) / 2).filter(u => u <= last) : CLIFF.map((_, i) => i), ts = fine ? [-1, 0, .06, .14, .23, .33, .44, .56, .69, .84, 1] : [-1, 0, .45, 1], { parts } = m, start = parts.position.length / 3;
+    for (const u of us) for (const t of ts) {
+      const p = spot(u, t), [a, b, c, d] = [spot(u - .3, t), spot(u + .3, t), spot(u, Math.max(-1, t - .06)), spot(u, Math.min(1, t + .06))], e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], g = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]; let n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]; if (n[1] < 0) n = n.map(v => -v); const N = Math.hypot(...n) || 1; n = n.map(v => v / N);
+      const bare = Math.max(0, Math.min(1, row(u)[8] * (t < 0 ? 0 : Math.min(1, .35 + t * 9)) + LUMPS.reduce((v, q) => v + Math.sign(q[4]) * .75 * bell(u, t, q), 0))), grain = .5 + .28 * Math.sin(u * 5.3 + t * 9) + .22 * Math.sin(u * 2.1 - t * 21), tone = SLOPE.soil[0].map((v, k) => lerp(lerp(v, SLOPE.soil[1][k], grain), lerp(SLOPE.gravel[0][k], SLOPE.gravel[1][k], grain), .67)), color = SLOPE.wood.map((v, k) => lerp(v * (.8 + grain * .4), tone[k], bare));
+      const at = m.place(p), way = [n[0] * m.cos + n[2] * m.sin, n[1], n[2] * m.cos - n[0] * m.sin]; parts.position.push(...at); parts.normal.push(...way); parts.color.push(...color); parts.finish.push(.89, 0, 0);
+    }
+    const w = ts.length; for (let i = 1; i < us.length; i++) for (let k = 1; k < w; k++) { const [a, b, c, d] = [start + (i - 1) * w + k - 1, start + i * w + k - 1, start + i * w + k, start + (i - 1) * w + k]; if ((i + k) % 2) parts.index.push(a, b, c, a, c, d); else parts.index.push(a, b, d, b, c, d); }
+    // 앞마당 바닥과 박물관 뒤의 턱
+    m.poly([[.7, COURT + .03, -4.8], [18.4, COURT + .03, -4.8], [18.4, COURT + .03, -17.7], [.7, COURT + .03, -17.7]], paving, [0, 1, 0], plain); m.poly([[.7, FOOT, -4.8], [18.4, FOOT, -4.8], [18.4, COURT + .03, -4.8], [.7, COURT + .03, -4.8]], stone, [0, 0, 1], plain);
   }
 }
