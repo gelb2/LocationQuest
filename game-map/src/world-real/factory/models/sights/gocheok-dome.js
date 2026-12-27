@@ -83,11 +83,13 @@ function approach(m, ring, stone, white) {
     const x = 3.5 + 43.3 * t, z = -212.81 + 19.6 * t * t;
     return [x + (9.09 + t * 8.71) * j, y, z - (17.29 - .61 * t - 12.1 * t * t) * j];
   };
+  // 통로 바닥보다 3cm 높은 마감판 위에서 계단을 시작한다.
+  const level = 6.23;
   const at = j => m.fine ? (j + (j > 16 ? 6 : 0)) / (steps + 6) : j / steps;
   const stair = m.finish('concrete', '#989da1', .33, .28);
   for (let j = 0; j < steps; j++) for (let i = 0; i < slices; i++) {
     const a = i / slices, b = (i + 1) / slices, t = at(j), u = at(j + 1);
-    const y = 6.2 * (1 - j / steps), low = 6.2 * (1 - (j + 1) / steps), p = edge(a, u, y), q = edge(b, u, y);
+    const y = level * (1 - j / steps), low = level * (1 - (j + 1) / steps), p = edge(a, u, y), q = edge(b, u, y);
     m.poly([edge(a, t, y), edge(b, t, y), q, p], stair, [0, 1, 0]);
     m.poly([p, q, edge(b, u, low), edge(a, u, low)], stone, [0, 0, -1]);
   }
@@ -104,8 +106,8 @@ function approach(m, ring, stone, white) {
   for (const u of [.33, .66]) flank(u, 0, .49, 6.44);
   // 계단 위쪽을 출입문 앞 통로와 잇는다.
   for (let i = 0; i < slices; i++) {
-    const a = edge(i / slices, 0, 6.2), b = edge((i + 1) / slices, 0, 6.2);
-    const inner = ([x]) => [x, 6.2, north(ring, x) + 6];
+    const a = edge(i / slices, 0, level), b = edge((i + 1) / slices, 0, level);
+    const inner = ([x]) => [x, level, north(ring, x) + 6];
     m.poly([a, b, inner(b), inner(a)], white, [0, 1, 0]);
   }
   if (!m.fine) return;
@@ -147,7 +149,9 @@ function ticketDoors(m, f, d, first, stone, white) {
   const split = first ? 1 : 4;
   for (let i = 0; i < split; i++) {
     const x = start + (d - start) * i / split, w = (d - start) / split;
-    m.slab(f, x, x + .26, 0, 3.46, -2.8, -.54, stone, 'flr');
+    // 구조 기둥과 맞닿은 문설주 끝은 기둥 안으로 넣는다.
+    const inset = !first && (i === 0 || i === 2) ? .044 : 0;
+    m.slab(f, x + inset, x + .26, 0, 3.46, -2.8, -.54, stone, 'flr');
     glassDoors(m, f, x + .26, x + w, .32, 2.72, -2.77, 2, { tone: glass, steel: '#839097', glow: -.13 });
   }
   for (const y of [0, .16]) m.slab(f, start, d, y, y + .16, -2.82, .23 - y * 2, stone, 'flrt');
@@ -172,7 +176,8 @@ function lowerEntry(m, stone, white) {
       const [x, z] = path[path === west ? i : i + 1], [u, v] = path[path === west ? i + 1 : i];
       const d = Math.hypot(u - x, v - z), f = face(x, z, (z - v) / d, (u - x) / d);
       const high = path === west && i === 1;
-      m.slab(f, 0, d, 5.47, 6.23, -.54, 0, white, 'flrtu');
+      // 광장 바닥에 가려진 보의 윗면은 빼고 바깥 면과 밑면만 닫는다.
+      m.slab(f, 0, d, 5.47, 6.23, -.54, 0, white, 'flru');
       m.slab(f, 0, d, 6.23, 7.1, -.16, 0, stone, 'ft');
       if (!high) {
         m.slab(f, 0, .71, 0, 5.47, -1.34, -.64, white, 'flr');
@@ -346,7 +351,9 @@ export function gocheokDome(lib, place = {}) {
       }
       ribbon(m, belt[2][i], belt[2][k], .23, out, '#3a414c', metal);
       const line = point(belt[0], i, k, .5), end = point(belt[2], i, k, .5);
-      ribbon(m, line, end, .068, out, '#687784', metal);
+      // 타공판 이음매가 띠 표면보다 바깥에 놓인다.
+      const raised = p => [p[0] + .052 * out[0] / 100, p[1], p[2] + .052 * out[2] / 100];
+      ribbon(m, raised(line), raised(end), .068, out, '#687784', metal);
     }
     stadiumName(m, ring);
   }

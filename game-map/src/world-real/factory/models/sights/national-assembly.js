@@ -135,10 +135,11 @@ export function nationalAssembly(lib, place = {}) {
   m.box(-77.2, 77.2, 42.86, 43.5, -113.8, 0, stone, 'fblru');
   lid(m, podium, 43.5, m.finish('concrete', '#83b3d6', .23, .17));
   // 항공사진의 두겁 안쪽은 동서 3.6m, 남북 4.9m의 밝은 띠다.
+  // 가까이서는 난간에 완전히 가려지는 띠의 바깥 벽을 만들지 않는다.
   for (const t of [-1, 1]) {
     const x = 75.4 * t, z = cz + 54.45 * t;
-    m.box(x - 1.8, x + 1.8, 43.5, 43.65, 2 * cz, 0, wall, 'tlr');
-    m.box(-73.6, 73.6, 43.5, 43.65, z - 2.45, z + 2.45, wall, 'tfb');
+    m.box(x - 1.8, x + 1.8, 43.5, 43.65, 2 * cz, 0, wall, m.fine ? t < 0 ? 'tr' : 'tl' : 'tlr');
+    m.box(-73.6, 73.6, 43.5, 43.65, z - 2.45, z + 2.45, wall, m.fine ? t < 0 ? 'tf' : 'tb' : 'tfb');
     if (m.fine) crate(m, t * 30.9 - .2, t * 30.9 + .2, 43.5, 43.69, 2 * cz + 4.9, -4.9, '#b4bdb9');
   }
   if (m.fine) {

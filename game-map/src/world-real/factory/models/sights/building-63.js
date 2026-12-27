@@ -99,7 +99,9 @@ function lobby(m, side, stone) {
   const metal = m.finish('metal-cassette', '#88704e', .15, .23);
   m.slab(f, -8.55, 8.55, 4.68, 5.2, -11.72, .85, metal, 'flrtu');
   for (const x of [-8.1, 8.1]) m.slab(f, x - .45, x + .45, 0, 4.68, -11.72, 0, stone, 'flr');
-  curtain(m, f, -7.65, 7.65, 0, 4.68, -2, { tones: ['#443c36', '#536773'], bay: 1.53, row: 2.34, line: .08, frame: '#c3a575', finish: { ...gold, glow: -.47 } });
+  // 먼 남동쪽 현관은 같은 색으로 맞닿은 두 유리 칸을 한 면으로 그린다.
+  const bay = !m.fine && side === 1 ? 15.3 : 1.53;
+  curtain(m, f, -7.65, 7.65, 0, 4.68, -2, { tones: ['#443c36', '#536773'], bay, row: 2.34, line: .08, frame: '#c3a575', finish: { ...gold, glow: -.47 } });
   if (m.fine) for (const u of [-5.1, -1.7, 1.7, 5.1]) {
     m.slab(f, u - .18, u + .18, 0, 4.69, -.48, -.05, metal, 'flr');
     pane(m, f, u - .62, u + .62, 3.99, 4.23, -1.76, '#ffe8af', { glow: 1 });
@@ -224,11 +226,17 @@ function annex(m, stone) {
     for (const x of [-61, -51.76]) crate(m, x - .58, x + .58, 20.36, 20.82, -4.32, 53.7, '#847c72');
   }
   m.box(-37.3, left, 0, 17, -28, 3.2, wall);
-  for (const side of [1, -1]) lobby(m, side, stone);
+  lobby(m, -1, stone);
 }
 
 export function building63(lib, place = {}) {
   const m = new Mason(lib, place), stone = m.finish('stone-large', '#99826d', .22, .25);
+  // 남동쪽 현관은 본관과 조각 번호가 다르다. 대조용 전체 구도에서는 두 건물을 함께 세운다.
+  const unit = place.args?.unit;
+  if (unit === 'lobby') {
+    lobby(m, 1, stone);
+    return m.build('63 Building lobby');
+  }
   tower(m);
   for (const side of [1, -1]) sign(m, side);
   m.box(left, right, crown - .04, crown, -25.95, -.05, stone, 't');
@@ -251,5 +259,6 @@ export function building63(lib, place = {}) {
     tube(m, 15, axis, 1.3 - .17 * i, 1.13 - .17 * i, y, y + segment, i % 2 ? '#f3eee1' : '#ac3330', { rough: .44, metal: .38 }, m.fine ? 12 : 4);
   }
   annex(m, stone);
+  if (!unit) lobby(m, 1, stone);
   return m.build('63 Building');
 }

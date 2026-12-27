@@ -119,7 +119,7 @@ function roof(m, stone, coping) {
     m.box(a, b, top, 35.99, d, d + 10.62, dark);
     if (m.fine) {
       for (let u = a + 1.25; u < b; u += 1.25) ribbon(m, [u, 36.02, d], [u, 36.02, d + 10.62], .056, [0, 1, 0], '#7c8d90', steel);
-      for (let i = 1; i <= 5; i++) ribbon(m, [a, 36.02, d + i * 1.77], [b, 36.02, d + i * 1.77], .06, [0, 1, 0], '#748994', steel);
+      for (let i = 1; i <= 5; i++) ribbon(m, [a, 36.049, d + i * 1.77], [b, 36.049, d + i * 1.77], .06, [0, 1, 0], '#748994', steel);
     }
   }
   // 서관 북쪽의 작은 원형 천창. 낮은 원기둥 위에 유리 삼각판을 방사형으로 놓는다.
@@ -160,7 +160,7 @@ function westWing(m, stone, coping) {
   for (const [a, b, lower, upper] of [
     [0, length, 8.26, 9.83], [0, 33.2, 9.83, 15.96], [72.1, length, 9.83, 15.96], [0, length, 15.96, 26.14],
   ]) screen(m, slope, a, b, lower, upper, 0, 2.08, 1.81, -.23);
-  screen(m, face(-183.3, 0, -1, 0), -27, -2.32, 8.26, 26.14, 0, 2.06, 1.81, -.23);
+  screen(m, face(-183.3, 0, -1, 0), -27, -2.32, 8.26, 26.14, -.125, 2.06, 1.81, -.23);
   m.box(-183.3, -180, 0, 8.26, -27, -2.32, stone, 'lt');
   m.slab(slope, 33.2, 72.1, 9.83, 15.96, -.74, .67, stone, 'flrtu');
   // 사진에서 왼쪽 끝이 밖으로 보이는 세 개의 흰 띠.
@@ -238,14 +238,14 @@ function theater(m, stone, shade) {
   solid(m, [bottom(0, .13), bottom(13.56, .13), bottom(13.56, 5.72), bottom(0, 5.72)], '#a18c7c', { rough: .55, glow: 1.17 }, [0, -1, 0]);
   for (let j = 0; j < 6; j++) {
     const w = .944 * j;
-    ribbon(m, bottom(0, w), bottom(13.56, w), .022, [0, -1, 0], '#69716f', steel);
+    ribbon(m, bottom(0, w, .021), bottom(13.56, w, .021), .022, [0, -1, 0], '#69716f', steel);
     if (j % 2 === 0) continue;
     for (let k = 0; k < 8; k++) {
       const a = .834 + k * 1.67;
       solid(m, [bottom(a, w, .026), bottom(a + .16, w, .026), bottom(a + .16, w + .16, .026), bottom(a, w + .16, .026)], '#fff1c6', { glow: 4.67 }, [0, -1, 0]);
     }
   }
-  for (let i = 1; i < 16; i++) ribbon(m, bottom(i * .847, 0), bottom(i * .847, 5.73), .018, [0, -1, 0], '#606a6d', steel);
+  for (let i = 1; i < 16; i++) ribbon(m, bottom(i * .847, 0, .043), bottom(i * .847, 5.73, .043), .018, [0, -1, 0], '#606a6d', steel);
 }
 
 // 으뜸홀의 원은 열린마당 쪽으로 튀어나온다. 그 아래 유리문은 일자로 선다.
@@ -298,7 +298,7 @@ function plaza(m, stone, shade) {
     solid(m, [p(west, a), p(east, a), p(east, b), p(west, b)], '#aa7438', { rough: .63, glow: .59 + j * 1.15 / zones }, [0, -1, 0]);
   }
   m.slab(f, -64.5, 0, court, 28.5, -.66, -.65, shade, 'f');
-  screen(m, f, -64.5, -52.92, court, 28.5, 0, 2.9, 3.14, -.59);
+  screen(m, f, -64.5, -52.92, court, 28.5, -.125, 2.9, 3.14, -.59);
   screen(m, f, -14.08, 0, court, 28.5, 0, 2.9, 3.14, -.59);
   rotunda(m, stone);
   // 뒤쪽 통로와 계단. 층별 안내도에서 보이는 두 번째 층까지 오른다.
