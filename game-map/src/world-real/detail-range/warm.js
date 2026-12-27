@@ -9,7 +9,7 @@ const away = 64;
 export function crowdWarming(crowds, moved) {
   /** 이 자리 둘레에서 한 번이라도 그릴 묶음의 모형을 만든다. 거리 단계는 아직 정하지 않는다. */
   function* around(x, z, spare) {
-    for (const { mesh, matrices, total, to } of crowds) {
+    for (const { mesh, matrices, total, first: { metres: to } } of crowds) {
       if (!mesh.userData.make) continue;
       let made;
       for (let i = 0; i < total && !made; i++) {

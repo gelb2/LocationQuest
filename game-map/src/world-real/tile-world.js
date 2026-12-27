@@ -6,7 +6,7 @@ import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import * as THREE from 'three';
-import { regionLight } from '../lighting.js';
+import { indoors, regionLight } from '../lighting.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { roadIsFootpath } from '../mapped/road-roles.js';
 import { stopSiteSteps, inStop } from '../mapped/stop-sites.js';
@@ -57,7 +57,9 @@ import { collectionWatch } from '../collection-watch.js';
 import { bytesOf, heldBytes, tally, textureBytes } from './tile-bytes.js';
 import { tileResources } from './tile-resources.js';
 import { beginPart, dropPart, failPart, joinPart, leaveParts, settleTile } from './tile-parts.js';
-import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
+import { detailReach, makeDetailRange, skywardLayer, streetCards } from './detail-range.js';
+import { streetBoxes } from './detail-range/boxes.js';
+import { movingCards } from './traffic.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
@@ -236,8 +238,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const world = new THREE.Group(), standing = standingTiles(world);
   scene.add(world);
   const sky = riverSky();
-  scene.add(sky.mesh);
-  sky.mesh.visible = !board;
+  scene.add(Object.assign(sky.mesh, { visible: !board }));
   const reach = limitReach(scene);
   // 간판과 도로 글씨의 셰이더는 전투 로딩 때 만든다. 조각의 재질과 같은 처리를 같은 차례로 붙인다.
   const letters = letterShaders();
@@ -247,11 +248,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // Condensers, hoods, guards and window surrounds of every built part, drawn around a close camera in one mesh a kind.
   const roofs = makeRoofProps(city?.id === 'seoul' ? undefined : gwangjuRoofCapacity);
   cover?.prepare([roofs.material]);
-  scene.add(roofs.group);
-  lifetime.defer(roofs.dispose);
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
-  scene.add(props.group);
-  lifetime.defer(props.dispose);
+  // 먼 차, 가로등, 정류장, 담장은 조각을 가리지 않고 상자 묶음 하나에 그린다.
+  const boxes = streetBoxes(streetCards), moving = streetBoxes(movingCards, { moving: true });
+  scene.add(...[roofs, props, boxes, moving].map(({ group }) => group));
+  lifetime.defer(() => { for (const each of [roofs, props, boxes, moving]) each.dispose(); });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const tiles = new Map(), slots = [];
   const { holder, ...finds } = buildingLookup(tiles, half);
@@ -539,8 +540,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (!tile.backstage) battle?.closed(tile);
     cover?.release(tile);
     tile.state = 'gone';
-    props.remove(tile);
-    roofs.remove(tile);
+    for (const each of [props, roofs]) each.remove(tile);
+    tile.details?.leave();
     tile.controller.abort();
     for (const packed of tile.packedLayers?.values() ?? []) mapBuffers.recycle(packed);
     tile.packedLayers?.clear();
@@ -742,7 +743,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       function* (group) { tile.records = yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: tile.travelAt, taken, concrete: mats.bridge, land: earth, detail: mats.detail, half }); },
       function* (group) { if (!woods) yield plan; yield* roadTexts(group, painted, roadAt, words); },
       function* (group) {
-        const traffic = yield* tileTrafficSteps(group, tile, { battle, buses, profile: () => profile, put: (each, far) => hiding.put(each, 'far', far),
+        const traffic = yield* tileTrafficSteps(group, tile, { battle, buses, boxes: moving, profile: () => profile, put: (each, far) => hiding.put(each, 'far', far),
           away: () => Math.hypot(Math.max(0, Math.abs(tile.offset[0] - cameraTarget.x) - half), Math.max(0, Math.abs(tile.offset[1] - cameraTarget.z) - half)) });
         watchSight(tile, (eye, target) => traffic.keepClear(eye, target));
       },
@@ -773,7 +774,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const [x, z] = pavilion?.point ?? [], original = pavilion && tile.buildingAt(x, z);
     if (original && replaced.has(original.id)) tile.pavilion = { x, z, id: original.id, top: pavilion.floor + 9.6 };
     yield;
-    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
+    tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true, boxes });
     watchSight(tile, tile.details.keepClear);
     tile.coverHouses = yield* coverHouseSteps(data.structures.buildings, tile.replaced = replaced, tile.offset);
     if (battle) { yield* battle.readySteps(tile); onStage(tile, () => battle.opened(tile)); }
@@ -1090,8 +1091,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       for (const tick of tile.tick) tick(reduced ? 0 : seconds, local, tank, seconds);
       tile.details?.update(local, localTarget, tank, seconds, battleView?.steady);
     });
-    if (battleView) props.update(battleView.steady, battleView.tank, true, camera);
-    else props.update(camera);
+    boxes.send(); moving.send();
+    if (battleView) props.update(battleView.steady, battleView.tank, true, camera); else props.update(camera);
     roofs.update(battleView?.steady ?? camera, eye, Boolean(battleView), camera);
     const rooftops = camera.isPerspectiveCamera && roofs.eye?.x !== Infinity && roofs.eye;
     skylineFrom.value.fromArray(rooftops ? skylineClear(Boolean(battleView)) : [0, 0]).x && skylineEye.value.copy(rooftops);
@@ -1148,6 +1149,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     film.light(profile, floor, seoulCity ? hanWaterY(frame.easting(cameraTarget.x)) : tileAt(cameraTarget.x, cameraTarget.z)?.data.elevation.waterY ?? 0);
     reliefSun.value.set(profile.sun.position[0], profile.sun.position[2]).normalize();
     reliefLamps.value = profile.pools;
+    boxes.light(profile.glow, indoors(profile));
     each(tile => tile.light.forEach(set => set()));
   }
 

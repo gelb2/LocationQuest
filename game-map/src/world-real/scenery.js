@@ -81,13 +81,13 @@ export const shaped = make => {
   return copy;
 };
 
-/** Copies of one thing. `make` builds it when the first of them comes into range. */
-export function crowd(group, make, material, matrices, { range, cast = true } = {}) {
+/** Copies of one thing. `make` builds it when the first of them comes into range. `far` 는 멀리서 대신 서는 상자들이다(detail-range/boxes.js). */
+export function crowd(group, make, material, matrices, { range, far, cast = true } = {}) {
   if (!matrices.length) return;
   const mesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), material, matrices.length);
   matrices.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
   mesh.name = material.name;
-  Object.assign(mesh.userData, { make }, range && { range });
+  Object.assign(mesh.userData, { make }, range && { range }, far && { far });
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   group.add(mesh);

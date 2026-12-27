@@ -83,12 +83,12 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     streetMaterials: () => kept.signs = ({ prints: Object.assign(shape('인쇄').material, { name: '인쇄' }), solid: Object.assign(shape('단색').material, { name: '단색' }) }), letGo() {},
     assembleCivicFronts: puts('정문'), assembleGrounds: puts('절터'), assemblePocketParks: puts('쌈지'), assembleCrossings: puts('다리 이름판'), footbridgeSteps: makes('육교'),
     stopSubjects: () => [{ id: '정류장 주인공' }], civicSubjects: () => [{ id: '정문 주인공' }], groundsSubjects: () => [{ id: '터 주인공' }], pocketSubjects: () => [{ id: '쌈지 주인공' }], crossingSubjects: () => [{ id: '다리 주인공' }],
-    roadTexts: makes('도로 글자'), trafficSteps: function* (group, data, travel, rides) { group.add(shape('차')); yield; rides?.meet({ id: '차들' }); return { light() {}, update() {}, keepClear() {} }; },
+    roadTexts: makes('도로 글자'), trafficSteps: function* (group, data, travel, rides) { group.add(shape('차')); yield; rides?.meet({ id: '차들' }); return { light() {}, update() {}, hide() {}, leave() {}, keepClear() {} }; },
     makeObjectReflections: () => ({ mesh: shape('비침'), light() {}, tick() {} }), groundCoverSteps: function* () { yield; return { meshes: [shape('풀')], update() {}, hide() {} }; }, pocketFloors: () => [{ id: '쌈지 바닥' }],
     roofSkylineSteps: function* () { yield; return bare ? undefined : shape('옥상 상자'); }, roadEdges: () => group => { group.add(shape('경계석')); }, roofLists: () => ({ 실외기: [1, 2, 3] }), streetIndex: () => ({ id: '길 목록' }),
     groundFloorSteps: makes('1층', () => () => {}), facadePropSteps: function* () { yield; return { 간판: [1] }; }, streetObjectSteps: makes('거리 물건', lit()),
     indoors: ({ glow }, share = 2) => glow * share, markMoving: object => { object.userData.moving = true; return object; }, makeRoofProps: () => ({ group: new THREE.Group(), material: new THREE.MeshBasicMaterial(), dispose() {}, update() {}, add: (tile, at, lists) => tell('옥상 목록', ...Object.entries(lists).map(([kind, list]) => kind + ' ' + list.constructor.name + ' ' + list.length)), remove() {} }), makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add() {}, remove() {}, counts: () => 0, bytes: () => 0 }),
-    makeDetailRange: () => ({ *addSteps() {}, update() {}, keepClear() {} }), reliefOf: () => ({ id: '그늘' }), reliefFromArrays: () => ({ id: '받은 그늘' }), useRelief() {}, dropRelief() {},
+    makeDetailRange: () => ({ leave() {}, *addSteps() {}, update() {}, keepClear() {} }), reliefOf: () => ({ id: '그늘' }), reliefFromArrays: () => ({ id: '받은 그늘' }), useRelief() {}, dropRelief() {},
   };
 }
 const guest = seen => ({ fallen: new Map([['6_6', new Set(['무너진집'])]]), lostCars: new Map([['6_6', new Set([1])]]), landmark() {}, *readySteps() {}, opened(tile) { seen.tile = tile; }, closed() {}, planted() {}, joined() {}, keep: () => true, ahead: () => [], keepTile: () => false, drive() {}, avoid: () => [0, 0, 0], cutOff: (tile, x) => +x === 200 });

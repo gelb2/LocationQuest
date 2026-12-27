@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hashId } from '../mapped/spatial.js';
 import { wireSpans } from '../mapped/wires.js';
+import { box } from './detail-range/boxes.js';
 import { GeometryBatch, ownership } from './geometry.js';
 import { shaped } from './scenery.js';
 import { hangWires } from './street-wires.js';
@@ -51,9 +52,20 @@ const benchModel = shaped(() => mergeGeometries([bar(1.7, .05, .42, 0, .44, 0, '
   ...[-.72, .72].map(x => bar(.06, .44, .46, x, .22, 0, '#3a4044'))]));
 const bench = () => markBox('bench', benchModel());
 
-const farPole = shaped(() => mergeGeometries([post(.11, .18, poleHeight, '#a6a297', 5), bar(.09, .09, 1.9, 0, poleHeight - .5, 0, '#6f7573'), bar(.36, 1.1, .36, 0, 1.1, 0, '#c7a03a')]));
+// 먼 전신주와 거리 상자를 대신하는 상자들.
+const stem = box([.26, poleHeight, .26], [0, poleHeight / 2, 0], '#a6a297'), sleeve = box([.35, 1.1, .35], [0, 1.1, 0], '#c7a03a'), crossArm = ([y, half]) => box([.09, .09, half * 2], [0, y, 0], '#6f7573');
+const poleFar = loaded => ({
+  lod: [stem, sleeve, ...arms.map(crossArm), box([.34, .42, .22], [.22, 4.9, 0], '#8d9191'), ...(loaded ? [-.48, .48].map(z => box([.48, .78, .48], [.12, 7.9, z], '#99a09f')) : [])],
+  impostor: [stem, sleeve, crossArm(arms[0]), ...(loaded ? [box([.42, .78, 1.4], [.12, 7.9, 0], '#99a09f')] : [])],
+});
+/** 모형에서 바로 임포스터로 가는 종류(조건표의 LOD와 임포스터 거리가 같다). */
+const only = (...impostor) => ({ lod: [], impostor });
+const hydrantFar = only(box([.24, .7, .24], [0, .35, 0], '#b3261c')), cabinetFar = only(box([.97, 1.44, .44], [0, .72, 0], '#7f8a83'));
+const subwayFar = only(box([3.4, .18, 6.2], [0, 2.85, 0], '#6d7f86'), ...[-1.6, 1.6].flatMap(x => [box([.08, 1.8, 5.8], [x, 1.8, 0], '#9cc0c8'), box([.16, .9, 5.8], [x, .45, 0], '#b9b5aa')]),
+  box([3.1, 1.8, .08], [0, 1.8, -2.9], '#9cc0c8'), box([3.2, .9, .16], [0, .45, -2.9], '#b9b5aa'), box([.55, .95, .1], [1.95, 2.42, 3.2], '#2a64ad'), box([.12, 2, .12], [1.95, 1, 3.2], '#4a4f52'));
+const benchFar = only(box([1.7, .06, .42], [0, .44, 0], '#9a6a3c'), box([1.7, .4, .05], [0, .66, -.2], '#8a5f3c'), box([1.5, .4, .3], [0, .2, 0], '#3a4044'));
 
-function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
+function stand(group, geometry, rows, ground, material, far, turn = () => 0) {
   if (!rows.length) return;
   const mesh = new THREE.InstancedMesh(geometry, material, rows.length), model = new THREE.Object3D();
   rows.forEach((row, index) => {
@@ -64,7 +76,7 @@ function stand(group, geometry, rows, ground, material, turn = () => 0, range) {
     mesh.setMatrixAt(index, model.matrix);
   });
   mesh.name = material.name;
-  if (range) mesh.userData.range = range;
+  mesh.userData.far = far;
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 }
@@ -205,19 +217,17 @@ export function* fixtureSteps(group, data, ground, taken) {
   const turns = along.map(([dx, dz]) => Math.atan2(-dz, dx) + (dx || dz ? 0 : .4)), turnOf = new Map(poles.map((row, index) => [row, turns[index]]));
   yield;
   const material = plain('Utility poles');
-  for (const loaded of [false, true]) { stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, row => turnOf.get(row), [6, 120]); yield; }
-  stand(group, farPole(), poles, ground, material, row => turnOf.get(row), [120, 400]);
-  yield;
+  for (const loaded of [false, true]) { stand(group, pole(loaded), poles.filter((row, index) => (index % 3 === 0) === loaded), ground, material, poleFar(loaded), row => turnOf.get(row)); yield; }
   yield* wires(group, poles, spans, ground, turns);
   yield;
   const boxes = plain('Street boxes');
-  stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes);
-  stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, ({ id }) => hashId(id) % 4 * Math.PI / 2);
+  stand(group, hydrant(), rows.get('hydrant') ?? [], ground, boxes, hydrantFar);
+  stand(group, cabinet(), rows.get('power_box') ?? [], ground, boxes, cabinetFar, ({ id }) => hashId(id) % 4 * Math.PI / 2);
   // Seoul's subway entrances and benches face the street.
   const facing = ({ toRoad: [dx, dz] = [0, 1] }) => Math.atan2(dx, dz);
-  stand(group, subwayEntrance(), rows.get('subway_entrance') ?? [], ground, boxes, row => facing(row) + Math.PI / 2);
+  stand(group, subwayEntrance(), rows.get('subway_entrance') ?? [], ground, boxes, subwayFar, row => facing(row) + Math.PI / 2);
   yield;
-  stand(group, bench(), rows.get('bench') ?? [], ground, boxes, facing);
+  stand(group, bench(), rows.get('bench') ?? [], ground, boxes, benchFar, facing);
   yield;
   signs(group, [...rows.get('traffic_sign') ?? [], ...rows.get('guide_sign') ?? []], ground);
 }

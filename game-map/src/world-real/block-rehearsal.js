@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { assembleBuildingDetails, roofSkylineSteps } from './building-details.js';
 import { assembleBuildings } from './buildings.js';
 import { makeDetailRange } from './detail-range.js';
+import { unsent } from './detail-range/boxes.js';
 import { ownership } from './geometry.js';
 import { assembleGreenhouses } from './greenhouses.js';
 import { makeGroundCover } from './ground-cover.js';
@@ -55,7 +56,7 @@ export function rehearseBlock(mats, { kept, packed } = {}) {
   assembleParking(group, plain, flat, mats.laneWhite, nobody);
   assembleWalls(group, [wall], flat, [], { garden: mats.gardenWall, concrete: mats.bridge, sloped: true }, nobody);
   group.add(...makeGroundCover(plain, flat).meshes);
-  drain(trafficSteps(group, plain, flat));
+  drain(trafficSteps(group, plain, flat, undefined, undefined, { boxes: unsent }));
   // 명소는 한 재질로 낱개로도, 여럿을 한 번에도 그린다. 롯데월드타워가 있는 조각이 그렇다.
   const civic = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]), hall = new Parts().box([1, 1, 1], [0, 0, 0], '#ffffff').build();
   hall.userData.whole = true;
@@ -69,7 +70,7 @@ export function rehearseBlock(mats, { kept, packed } = {}) {
   const kinds = new Map();
   for (const mesh of group.children) { delete mesh.geometry.userData.owners; const kind = shaderKind(mesh); if (!kinds.has(kind)) kinds.set(kind, mesh); }
   group.clear().add(...kinds.values());
-  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   // 외벽 설정이 없는 도시(경기도 광주시)는 `finishes` 가 비어 있다.
   const shared = new Set(Object.values(mats).flat().flatMap(each => each ? [each, each.map, each.alphaMap] : []));

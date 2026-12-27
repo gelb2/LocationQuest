@@ -12,6 +12,9 @@ export const under = (x, z, more = .3) => {
   return Math.abs(lx) < (lz > 2.8 ? 3.6 : 6.2) + more && lz > -6.9 - more && lz < 8.3 + more;
 };
 
+/** 길가와 주차장, 필로티 밑에 세워 둔 차. */
+const parked = new Set(['Car paint', 'Pilotis cars']);
+
 export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
   /** (x, z) 둘레 `reach` 안의 나무·가로등·전신주·신호등·표지판을 바깥쪽으로 쓰러뜨린다. 밑동이 높이 `y`에서 `below`m 아래와 3m 위 사이인 시설만 닿는다. 상판 위와 밑의 것을 가른다. */
   function knock(x, z, reach, vehicles = false, wanted = (a, b) => Math.hypot(a - x, b - z) < reach, mine = true, y = undefined, below = 9) {
@@ -26,22 +29,17 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
         field.add('나무');
       });
       fixtures.begin();
-      const touches = (a, b, mesh, matrices, i) => level(matrices[i + 13]) && ((fixtures.stands(mesh) || vehicles && mesh.name === 'Car paint')
+      const touches = (a, b, mesh, matrices, i) => level(matrices[i + 13]) && ((fixtures.stands(mesh) || vehicles && parked.has(mesh.name))
         ? hit(a, b) : vehicles && mesh.name === 'Coach' && [-4.4, -1.5, 1.5, 4.4].some(t => hit(a + matrices[i + 8] * t, b + matrices[i + 10] * t)));
       cuts.take(tile.details, 'take', touches, [x - ox, z - oz, reach + 6], (mesh, at, color) => {
         memory.remember(tile, { x: at[12], z: at[14] });
-        if (mesh.userData.range?.[0] >= 100) return;
-        if (mesh.name === 'Car paint' || mesh.name === 'Coach') {
+        if (parked.has(mesh.name) || mesh.name === 'Coach') {
           const large = mesh.name === 'Coach';
           cars.crush(large ? 'coach ' + mesh.userData.look : mesh.userData.look, at, tile.offset, large ? undefined : color, { large, mine });
           return;
         }
         fixtures.fell(mesh, at, tile.offset, x, z);
       });
-      if (vehicles) for (const row of tile.pilotis?.take(hit) ?? []) {
-        memory.remember(tile, { x: row[0], z: row[2] });
-        cars.crushParked(row, tile.offset, mine);
-      }
       fixtures.commit();
       cuts.cutWires(tile, hit);
       cuts.flatten(tile, x - ox, z - oz, reach, hit, y);

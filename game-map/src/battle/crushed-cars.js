@@ -24,7 +24,7 @@ function received(shape) {
 
 /** `cars` 는 작업자가 미리 구긴 차체다. 없으면 여기서 구긴다. */
 export function crushedCars(shelf, mats, cars) {
-  const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), tip = new THREE.Vector3(), scale = new THREE.Vector3(1, 1, 1), lean = new THREE.Euler();
+  const turn = new THREE.Quaternion(), tip = new THREE.Vector3(), scale = new THREE.Vector3(1, 1, 1), lean = new THREE.Euler();
   const matrix = new THREE.Matrix4(), impact = new THREE.Vector3(), paint = [0, 0, 0], { stock } = shelf;
   let coachDusk;
   // 사람 탄 차 한 벌. 달리던 차는 바퀴까지 있는 모형이다.
@@ -88,10 +88,6 @@ export function crushedCars(shelf, mats, cars) {
   }
   return {
     crush, flattenCar, pressWreck,
-    /** 필로티 밑에 세워 둔 차. 자리 줄은 [x, y, z, 방향, 색, 차종]이다. */
-    crushParked([x, y, z, facing, color, kind], offset, mine) {
-      crush(kind, matrix.compose(tip.set(x, y, z), turn.setFromAxisAngle(up, facing), scale).elements, offset, paints[color].toArray(paint), { mine });
-    },
     /** 지도의 버스가 어두워지는 값을 눌린 버스도 따른다. */
     know(mesh) { if (mesh.name === 'Coach') coachDusk = mesh.material.userData.dusk; },
     light() { if (coachDusk) coachMaterial.userData.dusk.value = coachDusk.value; },

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { assembleBridges } from './bridges.js';
 import { makeDetailRange } from './detail-range.js';
+import { unsent } from './detail-range/boxes.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
@@ -43,7 +44,7 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
   // 명소에 쓴 재질은 전차를 가릴 때 옅어지는 처리가 붙고, 정류장에만 쓴 재질은 붙지 않는다. 이름판은 둘 다 그린다.
   for (const { geometry, material } of group.children) if (material !== prints && material !== clear) geometry.userData.whole = true;
   for (const mesh of group.children) if (mesh.isMesh) { mesh.name = mesh.material.name; mesh.receiveShadow = true; }
-  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.map?.dispose(); material?.dispose(); }); } };
 }
@@ -124,7 +125,7 @@ export function rehearseWaterside({ mirror, riverbed, detail, kept, packed }) {
   group.add(...water.meshes, makeShoreHighlights(waterside).mesh, makeObjectReflections(waterside, 1).mesh);
   assembleWalls(group, waterside.street.fences, ground, [], {});
   drain(railSteps(group, drain(railBedSteps(group, waterside, { ground, detail, half: 120 }))));
-  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   // 물결 그림은 모든 조각이 함께 쓴다. 물이 한 번도 서지 않은 지도에서는 이 대역만 GPU에 올리므로 함께 놓는다.
   const ripples = water.meshes[0].material.uniforms.detailNormals.value;

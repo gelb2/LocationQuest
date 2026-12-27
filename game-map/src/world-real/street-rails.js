@@ -1,5 +1,6 @@
 // 정본: [선로](../../../design/GRAPHICS-RENDERING-CANON.md#선로)
 import * as THREE from 'three';
+import { box } from './detail-range/boxes.js';
 import { railAt, railPieceSteps, railsOf, sleeperSteps } from '../mapped/rail-lines.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { recordedWorks } from '../mapped/record-cover.js';
@@ -613,8 +614,8 @@ export function* railSteps(group, tally) {
       for (const [at, { x, y, z, dir: [dx, dz], climb }] of list.entries()) sleeper.setMatrixAt(at, place.set(-dz * 2.4, 0, -dx * wide, x, 0, sleeperHigh + .05, -climb * wide, y - .04, dx * 2.4, 0, -dz * wide, z, 0, 0, 0, 1));
       sleeper.name = trackNames.sleepers;
       sleeper.receiveShadow = true;
-      // Past this the ribbon under them shows the same stripes.
-      sleeper.userData.range = [0, 110];
+      // 먼 침목은 상자 묶음에 적고, 끝보다 멀면 자갈 띠에 칠한 같은 무늬로 보인다. 거리는 묶음이 조건표에서 읽는다(detail-range/crowds.js).
+      sleeper.userData.far = { lod: [], impostor: places.map(z => box([1, 1, 1], [0, .5, z], '#5f5b54', { rough: .92 })) };
       group.add(sleeper);
     }
   }

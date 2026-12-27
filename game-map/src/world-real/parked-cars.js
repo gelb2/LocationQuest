@@ -1,12 +1,28 @@
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
-import { carMaterial, carModel } from './car-model.js';
+import { carFar, carMaterial, carModel } from './car-model.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 
 export const paints = ['#e8e8e4', '#d9dbda', '#2b2e33', '#6d7378', '#f2f1ec', '#31496b', '#8d2f2a', '#b9bcbd'].map(value => new THREE.Color(value));
 
 export const parkedKinds = ['sedan', 'suv', 'sedan', 'van', 'sedan', 'truck', 'suv'];
+
+/** 한자리에 선 `kind` 차들. `rows` 는 [x, y, z, 방향, 색 번호, …]이고, 멀리서는 상자로 바뀐다(detail-range.js). */
+export function standingCars(name, kind, material, rows) {
+  const mesh = new THREE.InstancedMesh(carModel(kind), material, rows.length), model = new THREE.Object3D();
+  rows.forEach(([x, y, z, facing, color], index) => {
+    model.position.set(x, y, z);
+    model.rotation.y = facing;
+    model.updateMatrix();
+    mesh.setMatrixAt(index, model.matrix);
+    mesh.setColorAt(index, paints[color]);
+  });
+  mesh.name = name;
+  Object.assign(mesh.userData, { look: kind, far: carFar[kind] });
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
 
 export const assembleParking = (...args) => drain(parkingSteps(...args));
 
@@ -31,23 +47,11 @@ export function* parkingSteps(group, data, ground, paint, taken, kerbs = data) {
   addBatch(group, lines, paint);
   yield;
   for (const { point: [x, z], axis: [ax, az], seed } of kerbs ? kerbsideCars(kerbs, 3) : []) if (!taken([x, z])) cars.push([x, z, seed % paints.length, Math.atan2(-az, ax) + Math.PI / 2 + (seed % 2 ? 0 : Math.PI), seed]);
-  const model = new THREE.Object3D(), material = carMaterial('Car paint');
+  const material = carMaterial('Car paint');
   for (const kind of new Set(parkedKinds)) {
     const own = cars.filter(([, , , , seed]) => parkedKinds[seed % parkedKinds.length] === kind);
-    if (own.length) for (const range of [[0, 110], [110, 400]]) {
-      yield;
-      const mesh = new THREE.InstancedMesh(carModel(kind, range[0] > 0), material, own.length);
-      own.forEach(([x, z, color, facing], index) => {
-        model.position.set(x, ground(x, z), z);
-        model.rotation.y = facing;
-        model.updateMatrix();
-        mesh.setMatrixAt(index, model.matrix);
-        mesh.setColorAt(index, paints[color]);
-      });
-      mesh.name = material.name;
-      Object.assign(mesh.userData, { range, look: kind });
-      mesh.castShadow = mesh.receiveShadow = true;
-      group.add(mesh);
-    }
+    if (!own.length) continue;
+    yield;
+    group.add(standingCars('Car paint', kind, material, own.map(([x, z, color, facing]) => [x, ground(x, z), z, facing, color])));
   }
 }

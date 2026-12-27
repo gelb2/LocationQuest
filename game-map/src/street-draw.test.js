@@ -79,10 +79,11 @@ test('walls keep their place in the parts that show only around a close camera',
   const group = new THREE.Group();
   assembleWalls(group, [{ id: 'a', role: 'garden_wall', path: [[0, 0], [800, 0]] }], () => 0, [], mats, none);
   assert.ok(detailNames.has(group.children[0].name));
-  const range = makeDetailRange(group), camera = new THREE.PerspectiveCamera(), [mesh] = group.children, all = mesh.count;
+  const range = makeDetailRange(group), camera = new THREE.PerspectiveCamera(), [mesh, { children: [far] }] = group.children, all = mesh.count;
   camera.position.set(0, 2, 0); camera.lookAt(10, 2, 0); camera.updateMatrixWorld();
   range.update(camera, new THREE.Vector3(10, 0, 0));
-  assert.ok(mesh.count > 40 && mesh.count <= 57 && mesh.count < all, String(mesh.count));
+  // 4m 담장이 84m까지는 모형, 130m까지는 벽과 갓돌, 224m까지는 벽 하나로 선다.
+  assert.deepEqual([all, mesh.count, far.name.split(' ')[0], far.count], [200, 21, 'Impostor', 11 * 2 + 24]);
 });
 
 test('Gwangju: a tile of walls is one draw call under 0.5 MB', () => {

@@ -39,7 +39,7 @@ function street(id, offset, kit) {
     spots.forEach(([x, z, turn = 0], i) => mesh.setMatrixAt(i, matrix.makeRotationY(turn).setPosition(x, x / 50 + z / 90, z)));
     if (look) mesh.userData.look = look;
     if (name === 'Coach') mesh.material.userData.dusk = { value: .4 };
-    if (name === 'Car paint') spots.forEach((_, i) => mesh.setColorAt(i, new T.Color(i / 9, .5, 1 - i / 9)));
+    if (name === 'Car paint' || name === 'Pilotis cars') spots.forEach((_, i) => mesh.setColorAt(i, new T.Color(i / 9, .5, 1 - i / 9)));
     group.add(mesh);
   };
   const line = (n, x, z, step) => Array.from({ length: n }, (_, i) => [x + i * step, z, i]);
@@ -52,6 +52,7 @@ function street(id, offset, kit) {
   stand('Utility poles', pole(true), line(2, 10, -5, 40));
   stand('Street boxes', bench(), line(4, 12, 4, 11)); stand('Street boxes', cabinet(), line(3, 9, -4, 17)); stand('Street boxes', hydrant(), line(3, 4, 5, 21));
   stand('Car paint', new T.BoxGeometry(), line(9, 8, 2, 7), { look: 'sedan' });
+  stand('Pilotis cars', new T.BoxGeometry(), line(5, 15, -3, 12), { look: 'suv' });
   stand('Coach', new T.BoxGeometry(), [[30, -2, 1.2], [70, 1, 0]], { look: '#1d4f91' });
   const triangles = (y, n) => new T.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [i * .9, y, 3 + i % 5, i * .9 + .2, y + .3, 3 + i % 5, i * .9 + .1, y + .6, 3.2 + i % 5]).flat(), 3);
   for (const name of ['Guard fences', 'Street signs']) {
@@ -63,9 +64,7 @@ function street(id, offset, kit) {
   wire.name = 'Wires';
   wire.geometry.userData.runs = Array.from({ length: 4 }, (_, i) => ({ start: i * 9, count: 9, ends: [[i * 20, -5], [i * 20 + 20, -5]] }));
   group.add(wire);
-  let kept = Array.from({ length: 5 }, (_, i) => [15 + i * 12, .1, -3, i, i % paintCount, i % 2 ? 'sedan' : 'suv']);
-  group.userData.pilotis = { take(test) { const out = kept.filter(([x, , z]) => test(x, z)); kept = kept.filter(row => !out.includes(row)); return out; } };
-  const tile = { id, offset, group, roadAt: (x, z) => x / 50 + z / 90, pilotis: group.userData.pilotis, thin: group.children.filter(mesh => !mesh.isInstancedMesh) };
+  const tile = { id, offset, group, roadAt: (x, z) => x / 50 + z / 90, thin: group.children.filter(mesh => !mesh.isInstancedMesh) };
   const rows = Array.from({ length: 130 }, (_, i) => ({ variant: i % skeletons.length, x: i / 2, y: i / 100, z: i % 3 ? 9 - i % 4 : -8 + i % 5, height: 6 + i % 3, spread: 2 + i % 2, turn: i, tint: i % 2 ? '#aabbcc' : '#102030' }));
   tile.planting = makeTrees(group, { shadowMap: {} }, rows, kit);
   tile.details = makeDetailRange(group, { kept: hooks.keep });
@@ -177,7 +176,7 @@ export async function scenes() {
       field.tiles.set(tile.id, fresh);
       field.joinStreets(fresh, fresh.group);
       const left = []; fresh.details.take(() => true, undefined, { matrix: new Float32Array(16), color: new Float32Array(3), tint: new T.Color(), receive: (mesh, at) => left.push([mesh.name, at[12], at[14]]) });
-      out.push(`${mode} 다시 연 ${tile.id} | 남은 시설 ${left.length} ${createHash('sha256').update(JSON.stringify([left, fresh.pilotis.take(() => true), fresh.thin.map(mesh => [...mesh.geometry.attributes.position.array])])).digest('hex').slice(0, 12)}`);
+      out.push(`${mode} 다시 연 ${tile.id} | 남은 시설 ${left.length} ${createHash('sha256').update(JSON.stringify([left, fresh.thin.map(mesh => [...mesh.geometry.attributes.position.array])])).digest('hex').slice(0, 12)}`);
     }
     Object.assign(tankRoot.position, { x: 948, z: 0 });
     run('옆 조각', 90, () => { tankRoot.position.x += .5; });

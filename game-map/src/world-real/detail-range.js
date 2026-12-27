@@ -1,9 +1,9 @@
 // 정본: [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 // 작은 부품을 눈 둘레에만 그린다. 합친 메시는 칸(squares)으로, 여럿 세운 모형은 묶음(crowds)으로 받아 거리가 바뀔 때 다시 채운다.
 import * as THREE from 'three';
-import { coveredByBuildings } from '../shared/building-cover.js';
 import { hold } from '../shared/draw-rules.js';
-import { cellSight, coverWatch, sightWatch } from './cell-sight.js';
+import { cellSight, sightWatch } from './cell-sight.js';
+import { streetBoxes } from './detail-range/boxes.js';
 import { standingCrowds } from './detail-range/crowds.js';
 import { crowdFiller } from './detail-range/fill.js';
 import { modelQueue } from './detail-range/models.js';
@@ -12,20 +12,25 @@ import { clearSightline } from './detail-range/sightline.js';
 import { squareSteps } from './detail-range/squares.js';
 import { crowdWarming } from './detail-range/warm.js';
 import { drain } from './steps.js';
+import { pixelStep } from './thin-parts.js';
 
 export { detailHeight, detailLayer, detailNames, detailReach, highAbove, skywardLayer } from './detail-range/names.js';
 export { cutIntoSquares, squareSteps } from './detail-range/squares.js';
 
-const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);
+/** 전투 카메라의 시야각(44도)에서 1m가 1m 앞에서 차지하는 몫. 위에서 본 지도는 같은 크기로 보이는 거리로 바꿔 단계를 고른다. */
+const lens = 1 / Math.tan(22 * Math.PI / 180);
+/** 상자 묶음의 이름. 여기 적은 종류가 먼 모습을 이 묶음에 적는다. 끝이 가장 먼 종류가 맨 앞이다. */
+export const streetCards = 'Impostor parkedCar busStop lamp fence streetPiece sleeper';
 
 /** Shows small parts only around a close camera. The whole-map view keeps them once it is zoomed in. */
-/** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다. */
-export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
-  const squares = [], crowds = standingCrowds(), queue = modelQueue(), sightline = clearSightline();
-  const watch = sightWatch(), sight = cellSight(), eye = new THREE.Vector3(), corner = new THREE.Vector3(), offset = [0, 0];
-  const behind = coverWatch((view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]));
-  const fill = crowdFiller({ queue, sightline, carRadius, sight, behind });
-  let wasAbove, wasBattle, fading = false, changed = true, waiting = false;
+/** 전투를 켠 지도는 `kept` 로 한 자리에 선 것(가로등·전신주·신호등·세운 차)의 모형을 받아 둔다: 쓰러뜨릴 때 같은 모형을 쓴다.
+ * `boxes` 는 지도 전체가 함께 쓰는 상자 묶음이다. 없으면 이 장면의 것을 만들어 스스로 보낸다. */
+export function makeDetailRange(world, { carRadius = 0, kept, packed, boxes } = {}) {
+  const alone = !boxes, cards = boxes ?? streetBoxes(streetCards), own = cards.owner(), offset = [0, 0];
+  const squares = [], crowds = standingCrowds(offset), queue = modelQueue(), sightline = clearSightline();
+  const watch = sightWatch(), sight = cellSight(), eye = new THREE.Vector3(), corner = new THREE.Vector3(), looking = { eye };
+  const fill = crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes: own, offset });
+  let wasAbove, wasBattle, wasLarge, shown = true, fading = false, changed = true, waiting = false;
   /** 다음 갱신에서 묶음을 다시 채운다. */
   const moved = () => { changed = true; };
   /** Takes in the small parts under `root`, a step at a time. Parts built after the first frame join the same way. */
@@ -35,6 +40,10 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       // Bongeunsa's deferred models share their material with full-size civic meshes.
       if (mesh.isMesh && (detailNames.has(mesh.name) || (mesh.isInstancedMesh && mesh.name === 'Seoul civic buildings'))) found.push(mesh);
     });
+    world.updateWorldMatrix(true, false);
+    corner.setFromMatrixPosition(world.matrixWorld);
+    offset[0] = corner.x; offset[1] = corner.z;
+    if (alone && found.some(mesh => mesh.userData.far)) world.add(cards.group);
     for (const mesh of found) {
       kept?.(mesh);
       if (mesh.isInstancedMesh) { crowds.join(mesh); joined.push(mesh); continue; }
@@ -45,17 +54,12 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       joined.push(...parts);
     }
     // The river mirror draws layer 0 only.
-    for (const { layers } of joined) layers.set(detailLayer);
+    for (const { layers, userData } of joined) if (!userData.mirrored) layers.set(detailLayer);
     moved();
   }
   const add = root => drain(addSteps(root));
   add(world);
 
-  /** From above, poles and boxes are smaller than a pixel until the map is enlarged. */
-  function showDetails(enlarged) {
-    for (const part of squares) part.visible = enlarged;
-    for (const { mesh, drawn } of crowds.list) mesh.visible = drawn > 0 && (enlarged || !tiny.has(mesh.name));
-  }
   return {
     add,
     addSteps,
@@ -66,29 +70,34 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
       sightline.between(from, to);
       moved();
       // What stands around the eye is built one by one while it is still on its way.
-      queue.replace(from ? crowds.list.filter(({ mesh, matrices, total, to: end }) => mesh.userData.make
-        && Array.from({ length: total }, (_, i) => Math.hypot(matrices[i * 16 + 12] - from.x, matrices[i * 16 + 14] - from.z)).some(away => away < Math.min(end, reach))) : []);
+      queue.replace(from ? crowds.list.filter(({ mesh, matrices, total, first }) => mesh.userData.make
+        && Array.from({ length: total }, (_, i) => Math.hypot(matrices[i * 16 + 12] - from.x, matrices[i * 16 + 14] - from.z)).some(away => away < Math.min(first.metres, reach))) : []);
     },
+    /** 밤에 켜지는 정도. 지도 전체가 함께 쓰는 상자 묶음은 지도가 맡는다. */
+    light(level, inside) { if (alone) cards.light(level, inside); },
+    /** 이 조각의 상자를 묶음에서 뺀다. */
+    leave() { cards.drop(own); if (alone) cards.dispose(); },
     /** 이 카메라로 볼 것을 고른다. `camera` 의 자리는 이 조각의 좌표이고 `camera.view` 가 화면을 그리는 카메라다(tile-world.js). 거리는 카메라에서, 위에서 본 지도(직교 카메라)에서는 보는 곳 `target` 에서 잰다. */
     update(camera, target, tank, time) {
-      const fighting = Boolean(tank), above = !camera.isPerspectiveCamera, view = camera.view ?? camera;
+      if (shown !== world.visible) { shown = world.visible; moved(); }
+      if (!shown) { if (changed) own.begin(); changed = false; if (alone) cards.send(); return; }
+      const fighting = Boolean(tank), above = !camera.isPerspectiveCamera, view = camera.view ?? camera, enlarged = !above || camera.zoom > 2.2;
       if (queue.next()) moved();
       eye.copy(above ? target : camera.position);
-      const switched = above !== wasAbove || fighting !== wasBattle, still = !changed && !switched && !fading && !waiting && !watch.stale(view, eye);
-      if (still && !behind.stale(view, time ?? 0)) { if (above) showDetails(camera.zoom > 2.2); return; }
+      const switched = above !== wasAbove || fighting !== wasBattle || enlarged !== wasLarge;
+      if (!changed && !switched && !fading && !waiting && !watch.stale(view, eye) && !crowds.behind.stale(view, time ?? 0)) return;
       // 자리를 옮기거나 전투를 여닫으면 점묘 없이 바로 정한다.
       if (watch.take(view, eye) || switched) crowds.restart();
-      wasAbove = above; wasBattle = fighting; changed = false;
-      world.updateWorldMatrix(true, false);
-      corner.setFromMatrixPosition(world.matrixWorld);
-      offset[0] = corner.x; offset[1] = corner.z;
+      if (fighting !== wasBattle) crowds.rule(fighting);
+      wasAbove = above; wasBattle = fighting; wasLarge = enlarged; changed = false;
+      const { elements } = view.projectionMatrix, high = 1 / (pixelStep.value || 2 / 1080);
+      crowds.measure(high * (above ? lens : elements[5]));
       fading = !above && crowds.fade(eye, time);
       sight.aim(view);
-      behind.start(time ?? 0);
-      waiting = false;
-      for (const crowd of crowds.list) if (fill(crowd, { eye, above, fighting, view, offset })) waiting = true;
-      if (above) showDetails(camera.zoom > 2.2);
-      else for (const part of squares) part.visible = part.geometry.boundingBox.distanceToPoint(eye) < reach * (part.visible ? 1 + hold : 1 - hold);
+      waiting = fill(Object.assign(looking, { above, enlarged, fighting, view, time, seen: above ? lens / elements[5] : 0 }));
+      // From above, poles and boxes are smaller than a pixel until the map is enlarged.
+      for (const part of squares) part.visible = above ? enlarged : part.geometry.boundingBox.distanceToPoint(eye) < crowds.closeOf(part.name) * (part.visible ? 1 + hold : 1 - hold);
+      if (alone) cards.send();
     },
   };
 }

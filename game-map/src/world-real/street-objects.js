@@ -2,6 +2,7 @@ import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { areaIndex } from '../mapped/area-index.js';
+import { box, glows } from './detail-range/boxes.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { makeLampGlow } from './lamp-glow.js';
 import { wallSteps } from './street-walls.js';
@@ -39,7 +40,19 @@ const signalPost = () => mergeGeometries([new THREE.CylinderGeometry(.09, .12, 6
   bar(.34, .40, 1.3, 0, 5.7, 3.5), bar(.3, .86, .3, 0, 2.9, .22)]);
 const signalLight = (slot, high) => mergeGeometries([bar(.38, .24, .24, 0, 5.7, 3.12 + slot * .38), ...(high ? [bar(.34, .22, .2, 0, 3.1 - (slot ? .4 : 0), .22)] : [])]);
 
-function place(group, geometry, material, rows, ground, { height, cast = true } = {}) {
+// 먼 가로등과 신호등은 상자로 선다. 등의 키는 행렬의 세로 배율이라 상자도 키 1로 적는다.
+const post = { rough: .5, metal: .4 }, dark = '#6f7a78';
+const lampFar = {
+  lod: [box([.15, 1, .15], [0, .5, 0], dark, post), box([.07, .012, 1.9], [0, .985, .9], dark, post), box([.26, .014, .62], [0, .975, 1.75], '#e9e6d8', { rough: 1, glow: glows.lamp })],
+  impostor: [box([.15, 1, .15], [0, .5, 0], dark, post), box([.14, .016, 2.1], [0, .98, 1.02], '#a5a89f', { rough: .8, glow: glows.lampFar })],
+};
+const signalFar = {
+  lod: [box([.2, 6.2, .2], [0, 3.1, 0], dark, post), box([.1, .1, 4.2], [0, 5.95, 2.1], dark, post), box([.34, .4, 1.3], [0, 5.7, 3.5], dark, post), box([.3, .86, .3], [0, 2.9, .22], dark, post),
+    box([.38, .24, .24], [0, 5.7, 3.12], '#d8352c', { rough: 1, glow: glows.red }), box([.38, .24, .24], [0, 5.7, 3.88], '#25b35c', { rough: 1, glow: glows.green })],
+  impostor: [box([.2, 6.2, .2], [0, 3.1, 0], dark, post), box([.22, .22, 4.2], [0, 5.85, 2.1], dark, post), box([.38, .24, .24], [0, 5.7, 3.88], '#25b35c', { rough: 1, glow: glows.green })],
+};
+
+function place(group, geometry, material, rows, ground, { height, cast = true, far } = {}) {
   if (!rows.length) return;
   const mesh = new THREE.InstancedMesh(geometry, material, rows.length), model = new THREE.Object3D();
   rows.forEach((row, index) => {
@@ -51,6 +64,7 @@ function place(group, geometry, material, rows, ground, { height, cast = true } 
     mesh.setMatrixAt(index, model.matrix);
   });
   mesh.name = material.name;
+  if (far) mesh.userData.far = far;
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   group.add(mesh);
@@ -109,10 +123,10 @@ export function* streetObjectSteps(group, data, ground, mats, stops, taken) {
   const clear = rows => rows.filter(({ point: [x, z], y }) => y !== undefined || !inBuilding(x, z));
   yield;
   const lamps = clear(street.lamps), signals = clear(street.signals.filter(row => !row.role));
-  place(group, lampPost(), metal, lamps, ground, { height: row => row.heightM ?? 7 });
+  place(group, lampPost(), metal, lamps, ground, { height: row => row.heightM ?? 7, far: lampFar });
   place(group, lampHead(), lamp, lamps, ground, { height: row => row.heightM ?? 7, cast: false });
   yield;
-  place(group, signalPost(), metal, signals, ground);
+  place(group, signalPost(), metal, signals, ground, { far: signalFar });
   for (const [slot, color] of [[0, '#d8352c'], [2, '#25b35c']]) {
     place(group, signalLight(slot, true), new THREE.MeshStandardMaterial({ name: 'Signal light', color, emissive: color, emissiveIntensity: slot ? .9 : .15 }), signals, ground, { cast: false });
   }
