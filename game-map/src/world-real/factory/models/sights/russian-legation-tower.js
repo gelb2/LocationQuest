@@ -84,7 +84,7 @@ function topStorey(m, { f, length }, trim, white, reveal) {
 
 function tympanum(m, { f, length, i }, white, trim, reveal) {
   const c = length / 2;
-  m.slab(f, 0, length, 13.16, 15.02, 0, 0, white, 'f');
+  m.slab(f, 0, length, 13.16, 14.94, 0, 0, white, 'f');
   m.slab(f, .29, length - .29, 13.17, 13.32, .015, .092, reveal, 'flrtu');
   const peak = [[0, 13.75], [c, 14.85], [length, 13.75]];
   m.sheet(f, peak.map(v => [...v, .045]), reveal);
@@ -158,9 +158,9 @@ export function russianLegationTower(lib, place = {}) {
   }
   for (const [y, h, depth, mat] of [[5.2, 5.32, .124, reveal], [5.32, 5.46, .211, trim], [6.14, 6.23, .059, reveal], [8.46, 8.51, .036, reveal],
     [8.98, 9.04, .05, reveal], [9.21, 9.4, .18, trim], [13.01, 13.17, .14, trim], [14.94, 15.12, .1, trim]]) {
-    if (m.fine || h - y > .15 || h === 5.46) belt(m, plan, y, h, depth, mat, undefined, y > 14 ? 14.89 : undefined);
+    if (m.fine || h - y > .15 || h === 5.46) belt(m, plan, y, h, depth, mat, undefined, y > 14 ? y : undefined);
   }
-  cover(m, plan, 14.9, '#777873');
+  cover(m, plan, 14.94, '#777873');
   for (const x of [x0 + .29, x1 - .29]) for (const z of [z0 + .29, z1 - .29]) {
     m.box(x - .295, x + .295, 14.81, 15.31, z - .295, z + .295, white);
     m.block([x - .38, x + .38, z - .38, z + .38], 15.31, [x - .41, x + .41, z - .41, z + .41], 15.42, trim, 'fblrtu');

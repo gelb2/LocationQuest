@@ -118,7 +118,7 @@ export function ends(m, east, west, s) {
       if (m.fine) m.slab(f, 0, length, 2.74, 2.94, -.01, .106, s.russet, 'ftu');
     }
     cover(m, ring, h, right ? '#6e6c61' : '#a7a594');
-    belt(m, ring, h - .07, h + .21, .11, s.curb, undefined, h);
+    belt(m, ring, h - .07, h + .21, .11, s.curb, undefined, h, e => right ? e.i <= 1 : e.i === 3);
     belt(m, ring, -1.67, .23, .1, s.curb);
   }
 }

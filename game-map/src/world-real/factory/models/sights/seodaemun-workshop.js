@@ -27,8 +27,8 @@ function iron(m, f, holes, s) {
   if (!m.fine) return;
   for (const {u0, u1, y0, y1, door} of holes) {
     if (door) continue;
-    m.slab(f, u0 - .052, u1 + .052, y0 - .077, y0, -.219, .032, s.sill, 'flrt');
-    m.slab(f, u0 - .084, u1 + .084, y1, y1 + .183, -.043, .039, s.dark, 'flru');
+    m.slab(f, u0 - .052, u1 + .052, y0 - .077, y0 + .018, -.219, .032, s.sill, 'flrt');
+    m.slab(f, u0 - .084, u1 + .084, y1 - .014, y1 + .183, -.043, .039, s.dark, 'flru');
     if (u1 - u0 < 1) {
       for (let j = 1; j <= 3; j++) {
         const u = u0 + (u1 - u0) * j / 4;

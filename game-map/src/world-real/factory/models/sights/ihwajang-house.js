@@ -74,7 +74,7 @@ const body = [[2.5, -4.47], [7.02, -4.47], [7.02, -12.78], [16.54, -12.78], [16.
 
 function terrace({ m, dark, stone }) {
   const paver = m.finish('concrete', '#bfad90', .46, .46);
-  m.box(.6, 23.12, -3.51, .044, -20.02, -.03, dark, 'fblr');
+  m.box(.6, 23.12, -3.51, -.075, -20.02, -.03, dark, 'fblr');
   m.box(.6, 23.12, -.075, .057, -20.02, -.03, paver);
   // 가운데 길과 양옆을 두르는 마당. 서쪽 돌계단의 윗단은 길과 만난다.
   for (const [a, b, c, d] of [[11.62, 13.04, -11.86, 0], [7.37, 11.62, -8.35, -7.01], [13.04, 16.14, -8.35, -7.01]]) m.box(a, b, .035, .088, c, d, stone);
@@ -92,7 +92,7 @@ function terrace({ m, dark, stone }) {
   }
   walls(m, line, .02, .249, stone);
   m.floor(line, .249, stone);
-  walls(m, body, .084, .82, dark);
+  walls(m, body, .084, .615, dark);
   belt(m, body, .198, .449, .502, stone);
   belt(m, body, .411, .618, .377, stone);
   belt(m, body, .591, .719, .22, dark);
@@ -127,7 +127,7 @@ function home(parts) {
     [-6.8, -5.97, .787, 1.97, 'shut'], [-4.19, -2.73, 2.04, 2.589],
   ], { rail: 1.97 });
   walls(m, body, .615, 3.37, chalk, { skip: ({ i }) => i !== 7 });
-  walls(m, body, 3.35, 3.875, wood);
+  walls(m, body, 3.37, 3.875, wood);
   m.floor(body, 3.87, wood);
   belt(m, body, 3.081, 3.28, .278, wood);
   belt(m, body, 3.265, 3.424, .45, wood);

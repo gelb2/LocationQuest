@@ -125,7 +125,7 @@ function frontRanges(m, s) {
       for (const x of centres) {
         if (!flat) reveals(m, f, x, 7.08, h - a, a, [[.155, .016]], s, .026);
         else m.slab(f, x - .5, x + .5, h, h + .14, 0, .05, s.russet, 'flt');
-        for (const bottom of [3.45, 7.08]) m.slab(f, x - a - .07, x + a + .07, bottom - .11, bottom, -.2, .078, s.brown, 'flrt');
+        for (const bottom of [3.45, 7.08]) m.slab(f, x - a - .07, x + a + .07, bottom - .11, bottom + .018, -.2, .078, s.brown, 'flrt');
       }
       if (length > 5 && !flat) {
         for (const x of [length * .07, length * .5]) m.slab(f, x - .09, x + .09, h + .58, h + .68, 0, .022, s.brown, 'f');
@@ -133,7 +133,9 @@ function frontRanges(m, s) {
     }
     if (ring === bend && m.fine) belt(m, ring, 6.67, 6.81, .073, s.russet);
     cover(m, ring, y, '#b0b2ae');
-    belt(m, ring, y - .08, y + .21, .083, s.curb, undefined, y);
+    // 중앙동의 높은 벽과 맞닿는 변에는 난간 안쪽 벽이 필요 없다.
+    const joins = e => (ring === bend && e.i === 0) || (ring === left && e.i === 3);
+    belt(m, ring, y - .08, y + .21, .083, s.curb, undefined, y, joins);
   }
 }
 
@@ -187,7 +189,8 @@ function porch(m, s) {
     }
     m.slab(f, -half, half, h - .03, 8.22, -.1, .2, s.curb, 'flrtu');
   }
-  m.box(centre - width, centre + width, -1.72, base, -4.52, 0, s.curb, 't');
+  // 세 아치의 문턱은 이미 두께 45cm의 석재로 닫혀 있다.
+  m.box(centre - width + .45, centre + width - .45, -1.72, base, -4.52, -.45, s.curb, 't');
   m.box(centre - width, centre + width, 6.86, h, -4.52, 0, s.plaster, 'u');
   m.box(centre - width, centre + width, h, 8.22, -4.52, 0, s.curb, 't');
   m.slab(entry, -1.96, 1.96, base, 2.26, 0, .56, s.curb, 'flrt');

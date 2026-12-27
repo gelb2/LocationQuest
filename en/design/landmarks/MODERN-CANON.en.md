@@ -8,6 +8,10 @@
 
 Plan dimensions come from VWorld building outlines and aerial views with 5 m ticks. Heights are model values based on records and photos. Surfaces marked `no photo` retain only the verified outline and finish. Photos stay outside version control.
 
+The 17 approved buildings are in `links/modern.json`. Keep work under revision or awaiting review in `links/modern-next.json`. Use separate models for detached buildings. When one model replaces several adjoining records, check that the combined footprint covers more than 90% of each hidden building. Small ancillary structures under 20 m² are exempt.
+
+Join sills to reveals, cornices to roofs and plinths to walls at their edges. Recess the inner surface by the thickness of the finish and omit hidden faces. Run the [stacked face test](../../../game-map/src/factory-stacked.test.js) on both levels of detail and count changed pixels in views from identical cameras.
+
 ## Bank of Korea Money Museum
 
 `gis_buildings/11140000083330` (list suffix 08333). The site spans 83 × 58.6 m facing southeast. The [southeast view](https://commons.wikimedia.org/wiki/File:Bank_of_Korea_20070103.jpg) shows two granite storeys, a columned porch, twin pediments and two round towers about 9.5 m across. The cornice rises to 11.5 m, the balustrade to 12.8 m, the domes to 20.71 m and the finials to about 24.8 m. The small vaulted roof has three arches across the front and two on the return. Three raised central roof lights admit daylight at the sides. The [Bank of Korea](https://www.bok.or.kr/museum/main/contents.do?menuNo=700129) describes two storeys above ground. The register's 15 storeys and 60 m do not fit the historic building. The aerial view shows the bent rear wings and three central roof sections. The [view down Namdaemun-ro](https://commons.wikimedia.org/wiki/File:Namdaemun-ro,_Seoul.jpg) shows small windows below the roof, two storeys of windows on the inner returns and a deep porch. The canopy is 8.2 m wide and 7.25 m high with two columns at the front and two behind. The [southwest](https://en.advisor.travel/poi/Bank-of-Korea-Museum-8829) and [northeast](https://korean.visitseoul.net/citycenter/한국은행-본관-화폐금융박물관/KOP002730) views show the window rows and railings. The [high view](https://creatrip.com/en/blog/10847) shows the third dome on a square base and twin southwest vents. The [city view](https://love.seoul.go.kr/articles/2863) shows curved ramps at the entrance. No photo of the northwest rear wall. Each dark metal pediment has foliage and scrolls under a round crest. A row of swags runs below each dome.
@@ -32,18 +36,6 @@ The [west approach](https://www.fnnews.com/news/202203301139495380) is a shallow
 
 The ground at the left end of the front steps lies 23 cm below the building datum. The three treads keep their levels above a foundation reaching 42 cm below that datum.
 
-## Shinsegae Department Store Main Building
-
-`gis_buildings/11140000004500` (list suffix 00450). The footprint spans 60.8 × 52.2 m. The street cornice rises to 25.03 m and the raised corner to 26.7 m. The [fountain view](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg) and [night view](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG) show six bays to the left and five to the right. The door, clock, 新世界 plaque, curved balcony and SHINSEGAE sign face the fountain on the rounded corner. The aerial view shows a curved corner by the fountain, a pale rooftop path on the east, a dark roof and grid on the west, and two lengths of green metal with rounded bends. The [oblique view](https://heypop.kr/n/125419/) shows the side windows and roof equipment. Four rows of windows continue around the [left corner](https://cdn.4travel.jp/img/thumbnails/imk/tips_pict/11/36/72/650x450_11367279.jpg). The [main entrance](https://www.mk.co.kr/news/economy/10862792) has lamps and a metal grille. The [balcony](https://www.red-dot.org/ko/project/timeless-moment-84069) has four round columns above the clock and brackets underneath. The [alley facing The Heritage](https://ameblo.jp/takatoro/entry-12930217803.html) has a top row of windows, two vertical stacks by the street, tall piers towards the rear and ground-floor doors. No photo of the south rear wall. Horizontal metal louvres fill the upper windows.
-
-A [close view from the entrance](https://note.com/daisuke_n74/n/n76c5536432a4) shows Roman numerals on the clock and the characters 新世界 directly below. SHINSEGAE appears both at the crown and above the entrance. Octagonal floral coffers line the underside of the balcony.
-
-The lower SHINSEGAE letters are about 0.5 m tall, starting 5.74 m above the entrance floor. The plaque beneath the clock is about 2.02 m wide.
-
-The alley wall has two runs of 17.7 m and 23.3 m, each with three bays of windows along the top. Flat piers rise through three unglazed storeys toward the back. The nameplate below the clock has light lettering on a dark ground.
-
-Vertical mullions and horizontal louvers stand in front of the curved corner glazing. The mullions are about 0.94 m apart. Use two panes behind the entrance and three panes across each upper row so the doorway and all four rows of windows remain visible at 600 m on touch screens.
-
 ## Shinsegae The Heritage
 
 `gis_buildings/11140000120100` (list suffix 12010). The register identifies The Heritage as a six-storey building 29.12 m high. The former Chosen Savings Bank has a 41.6 m north front and a 32 m east wall. It stands west of the main store in the [Namdaemun-ro view](https://commons.wikimedia.org/wiki/File:Namdaemun-ro,_Seoul.jpg). The aerial image shows a central roof court and a southern connection. The [Korea Heritage Service](https://www.khs.go.kr/cha/SearchKindOpenapiDt.do?ccbaCpno=2111100710000) describes five historic storeys. [Shinsegae](https://www.shinsegaegroupnewsroom.com/heritage-high-end-space-seoul/) identifies white steel panels to the south and a roof garden. The [south entrance](https://www.mk.co.kr/news/business/11287559) has three tall white panels above a black canopy with SHINSEGAE letters. Three windows to the left and two to the right flank the entrance.
@@ -54,9 +46,9 @@ The aerial photo shows four checkerboard panels on the north roof, each four squ
 
 Small awnings descend outwards on each side of the entrance. The sills and edges of the spandrel panels project beyond the wall.
 
-## Shinsegae Department Store Main Store, old building
+## Shinsegae Department Store Main Building
 
-Building `gis_buildings/11140000000450`. 60 x 52 m, body 22.4 m, attic 26.3 m. Slanted front facing the fountain, two balconies, clock, gold cornice lighting, SHINSEGAE sign. Evidence: [front](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg), [at night](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG). Rear: no photo.
+Use `11140000000450` to search the list. The matching footprint in tile `-13_-1` belongs to `gis_buildings/11140000004500`. 60 x 52 m, body 22.4 m, attic 26.3 m. Slanted front facing the fountain, two balconies, clock, gold cornice lighting, SHINSEGAE sign. Evidence: [front](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg), [at night](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG). Rear: no photo.
 
 ## Former Russian Legation tower
 

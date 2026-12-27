@@ -57,7 +57,7 @@ function formerCourt(m, tile, dark, stone, trim) {
   belt(m, old, -1, .8, .18, stone);
   belt(m, old, 5.01, 5.19, .12, dark);
   belt(m, old, 14.44, 14.58, .17, dark);
-  belt(m, old, 15.2, 15.88, .32, trim, undefined, 15.2);
+  belt(m, old, 15.2, 15.88, .32, trim, undefined, 15.2, e => e.i === 3);
   // 중앙부 4개 아치와 하단 네모창은 수직으로 맞춘다.
   const f = face(0, -8.8, 0, 1);
   const centres = [-3.6, -1.2, 1.2, 3.6].map(v => c + v);
@@ -228,10 +228,13 @@ export function seoulMuseumOfArt(lib, place = {}) {
     letters(m, f, 'SeMA', 51.46, 16.87, .25, 1, '#5c5a54', { finish: { rough: .4, metal: .5 } });
   }
   // 유리 채광부, 가운데 전시동과 양옆 동. 확인하지 못한 벽에는 창을 뚫지 않는다.
-  for (const [a, b] of [[6, 30.7], [45.9, 67.65]]) skylight(m, a, b, -15.6, -10.1, 15.2, 15.67, modern, { nx: Math.round((b - a) / 2), nz: 3, slope: 1.15, color: '#506471' });
+  // 서쪽 채광창의 뒷면은 전시동 벽과 난간이 높이 16.85m까지 가린다.
+  for (const [a, b, abuts] of [[6, 30.7, false], [45.9, 67.65, true]]) {
+    skylight(m, a, b, -15.6, -10.1, 15.2, 15.67, modern, { nx: Math.round((b - a) / 2), nz: 3, slope: 1.15, color: '#506471', abuts });
+  }
   wing(m, core, -1, 18.93, modern, '#a9a99d', { cap: white });
-  wing(m, west, -1, 16.55, modern, '#487863', { cap: white });
-  wing(m, east, -2, 15, modern, '#77725f', { cap: white });
+  wing(m, west, -1, 16.55, modern, '#487863', { cap: white, abuts: e => e.i === 3 });
+  wing(m, east, -2, 15, modern, '#77725f', { cap: white, abuts: e => e.i === 3 });
   liftTower(m, modern, white);
   wing(m, link, -1, 9.1, modern, '#566264');
   wing(m, annex, -1, 9.35, modern, '#636754', { cap: white });

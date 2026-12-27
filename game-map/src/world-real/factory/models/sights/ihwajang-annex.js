@@ -52,14 +52,14 @@ export function ihwajangAnnex(lib, place = {}) {
   const west = face(.33, 0, -1, 0), south = face(0, -.26, 0, 1);
   const trim = m.finish('wood', '#63584d', .49, .24);
   const opts = { depth: .123, glass: '#353e41', frame: '#514844', rooms: 'quiet' };
-  walls(m, body, -2.58, .176, dark);
+  walls(m, body, -2.58, .12, dark);
   belt(m, body, .108, .238, .048, stone);
   walls(m, body, .12, 3.494, chalk, { skip: ({ i }) => i === 0 || i === 5 });
-  wall(m, west, -4.494, -.26, .105, 3.494, chalk, [
+  wall(m, west, -4.494, -.26, .12, 3.494, chalk, [
     { u0: -3.04, u1: -1.788, y0: 1.32, y1: 2.432, bars: [1, 0] },
   ], opts);
   const lights = [[.721, 1.932], [3.33, 4.932], [8.52, 9.95]];
-  m.plate(south, opening(.33, 11.41, .104, 3.494),
+  m.plate(south, opening(.33, 11.41, .12, 3.494),
     lights.map(([a, b]) => opening(a, b, 2.383, 3.165)), 0, chalk, { depth: m.fine ? .204 : 0, eaves: 3.494 });
   // 세 짧은 창을 통과한 빛은 이 한 장에서 막는다. 윗인방 뒤까지 이어진다.
   const w = -.188;

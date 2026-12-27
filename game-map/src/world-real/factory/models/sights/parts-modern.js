@@ -114,7 +114,7 @@ export function walls(m, ring, y0, y1, finish, { pitch = 3.2, rows = [], skip, h
   }
 }
 /** 윤곽을 두르는 띠. 이어진 두 면을 같은 거리만큼 밀고 교점에서 맞댄다. */
-export function belt(m, ring, y0, y1, out, finish, skip, deck) {
+export function belt(m, ring, y0, y1, out, finish, skip, deck, abuts) {
   const sides = edges(ring, .001);
   if (sides.length < 3) return;
   const joints = sides.map((e, i) => {
@@ -136,8 +136,8 @@ export function belt(m, ring, y0, y1, out, finish, skip, deck) {
     const j = (i + 1) % joints.length, p = joints[i] ?? end(a), q = joints[j] ?? end(b);
     const up = ([x, z]) => [x, y1, z], low = ([x, z]) => [x, y0, z];
     m.poly([low(p), low(q), up(q), up(p)], finish, [e.nx, 0, e.nz], { eaves: y1 });
-    // 지붕보다 높은 난간은 안쪽에서도 보인다. 먼 모형에서도 지붕과 난간 사이를 닫는다.
-    if (deck < y1) {
+    // 난간이 지붕보다 높으면 안쪽도 막는다. 더 높은 벽과 맞닿는 변에는 그 벽만 남긴다.
+    if (deck < y1 && !abuts?.(e)) {
       m.poly([[a[0], deck, a[1]], [b[0], deck, b[1]], up(b), up(a)], finish, [-e.nx, 0, -e.nz]);
     }
     if (m.fine || deck < y1) m.poly([up(a), up(b), up(q), up(p)], finish, [0, 1, 0]);
@@ -262,17 +262,17 @@ export function stairs(m, f, u0, u1, y0, y1, w, finish, { n = 5, tread = .34, bo
 }
 
 /** 밀폐된 평지붕 동. 구멍은 확인한 면만 지정한다. */
-export function wing(m, ring, bottom, top, finish, roof, { holes, cap, lip = .3, ...details } = {}) {
+export function wing(m, ring, bottom, top, finish, roof, { holes, cap, lip = .3, abuts, ...details } = {}) {
   walls(m, ring, bottom, top, finish, { ...details, holes });
   cover(m, ring, top, roof);
-  if (cap) belt(m, ring, top - .1, top + lip, .12, cap, undefined, top);
+  if (cap) belt(m, ring, top - .1, top + lip, .12, cap, undefined, top, abuts);
 }
 
 /** 가로·세로 판을 엮은 옥상 채광창. 모서리는 앞 왼쪽부터 시계 방향으로 놓는다. */
-export function skylight(m, x0, x1, z0, z1, bottom, top, curb, { nx = 3, nz = 3, color = '#526269', slope = 0, frame = '#878c89' } = {}) {
+export function skylight(m, x0, x1, z0, z1, bottom, top, curb, { nx = 3, nz = 3, color = '#526269', slope = 0, frame = '#878c89', abuts = false } = {}) {
   const dw = x1 - x0, dd = z1 - z0, at = (i, j) => [x0 + dw * i, top + slope * j, z1 - dd * j];
   m.poly([[x0, bottom, z1], [x1, bottom, z1], at(1, 0), at(0, 0)], curb, [0, 0, 1]);
-  m.poly([[x0, bottom, z0], [x1, bottom, z0], at(1, 1), at(0, 1)], curb, [0, 0, -1]);
+  if (!abuts) m.poly([[x0, bottom, z0], [x1, bottom, z0], at(1, 1), at(0, 1)], curb, [0, 0, -1]);
   for (const i of [0, 1]) m.poly([[x0 + dw * i, bottom, z0], [x0 + dw * i, bottom, z1], at(i, 0), at(i, 1)], curb, [i ? 1 : -1, 0, 0]);
   sheet(m, [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], color, { rough: .23, metal: .3 });
   if (!m.fine) return;

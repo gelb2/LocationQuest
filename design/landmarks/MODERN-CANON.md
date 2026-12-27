@@ -4,7 +4,11 @@
 
 2026-12-27. 모형은 `game-map/src/world-real/factory/models/sights/`, 부위 표와 윤곽, 대조 기록, 연결표는 `game-map/tools/factory/models/`의 `json/`, `foot/`, `rounds/`, `links/modern.json`에 둔다. 명단의 번호는 검색에 쓴다. 연결표에는 같은 조각의 건물 층(`structures`)과 대조표(`facts`)에서 위치와 윤곽이 맞는 번호를 쓴다.
 
+지도에 이을 17채는 `links/modern.json`에 둔다. 고치는 모형과 검수를 기다리는 모형은 `links/modern-next.json`에 둔다. 떨어진 건물에는 각각 모형을 둔다. 한 모형에 붙은 여러 번호를 합칠 때는 가려지는 건물마다 합친 윤곽이 덮는 면적의 비율이 0.9를 넘는지 확인한다. 20㎡ 미만의 작은 부속은 따로 구분한다.
+
 평면 치수는 브이월드 GIS건물통합정보의 윤곽과 항공 사진의 5m 눈금에서 읽었다. 높이는 건물 대장과 사진으로 맞춘 모형 값이다. `사진 없음`인 면에는 확인된 윤곽과 마감만 쓴다. 사진 파일은 저장소에 두지 않는다.
+
+창턱과 창 안쪽의 벽, 처마와 지붕, 기단과 벽은 경계에서 맞댄다. 뒤에 놓인 면은 마감 두께만큼 물리고 가려진 면은 덜어 낸다. [포개진 면 시험](../../game-map/src/factory-stacked.test.js)으로 가까운 모형과 먼 모형을 모두 검사한다. 같은 카메라로 찍은 두 그림은 색이 바뀐 화소를 센다.
 
 ## 한국은행 화폐박물관
 
@@ -32,7 +36,7 @@
 
 ## 신세계백화점 본점 본관
 
-건물 `gis_buildings/11140000000450`. 60 x 52m, 본체 22.4m, 꼭대기 층 26.3m. 분수대를 보는 비스듬한 정면, 발코니 둘, 시계, 금빛 처마 조명, SHINSEGAE 간판. 근거: [정면](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg), [야간](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG). 뒷면 사진 없음.
+명단의 `11140000000450`은 검색 번호다. 조각 `-13_-1`에서 윤곽과 위치가 맞는 건물은 `gis_buildings/11140000004500`이다. 60 x 52m, 본체 22.4m, 꼭대기 층 26.3m. 분수대를 보는 비스듬한 정면, 발코니 둘, 시계, 금빛 처마 조명, SHINSEGAE 간판. 근거: [정면](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg), [야간](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG). 뒷면 사진 없음.
 
 ## 신세계 더 헤리티지
 

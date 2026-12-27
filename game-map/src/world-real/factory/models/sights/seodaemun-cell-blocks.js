@@ -66,7 +66,7 @@ function centre(m, s) {
         m.bar(f, u, 5.09, .145, [.12, 10, .14], '#584a40', metal);
       }
       for (const { u0, u1, y0, y1 } of holes) {
-        if (y0 > 1.92) m.slab(f, u0 - .04, u1 + .04, y0 - .11, y0, -.23, .085, s.sill, 'flrt');
+        if (y0 > 1.92) m.slab(f, u0 - .04, u1 + .04, y0 - .11, y0 + .018, -.23, .085, s.sill, 'flrt');
         m.slab(f, u0 - .061, u1 + .061, y1, y1 + .12, 0, .031, s.dark, 'flru');
       }
       for (let u = .2; u < length; u += .4) m.slab(f, u - .11, u + .11, 9.66, 9.82, 0, .106, s.dark, 'flru');

@@ -189,7 +189,7 @@ function southDoor(m, { f, length }, dark, panel) {
     const u = .44 + j * dx;
     m.slab(f, u - .051, u + .051, 5.52, top, 0, .09, black, 'flr');
   }
-  for (const y of [5.53, 14.52, 26.7]) m.slab(f, .4, length - .4, y - .076, y + .076, 0, .12, black, 'flrtu');
+  for (const y of [5.53, 14.52, 26.7]) m.slab(f, .4, length - .4, y - .076, y + .076, 0, .16, black, 'flrtu');
   for (const u of [c - 4.62, c + 4.62]) {
     for (const w of [.38, 6.31]) {
       m.slab(f, u - .26, u + .26, -.77, 6.67, w - .27, w + .27, black, 'flr');
