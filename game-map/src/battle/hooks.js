@@ -47,6 +47,8 @@ export const hooks = {
       userData.collapse?.();
     });
   },
+  /** 조각을 열기 전에 건물 기록을 나누어 만든다. 전투가 준비되기 전에는 할 일이 없다. */
+  *readySteps() {},
   opened(tile) { this.tiles.set(tile.id, tile); },
   closed(tile) { this.tiles.delete(tile.id); },
   planted() {}, joined() {},

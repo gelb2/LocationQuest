@@ -26,6 +26,7 @@ import { camera } from './scene.js';
 import { setLean, wallDamage } from './wall-damage.js';
 import { battleWork } from './work.js';
 
+const recordStep = 128;
 const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
 
 export function wireRuins(renderer, world) {
@@ -160,13 +161,24 @@ export function wireRuins(renderer, world) {
         if (b.special) clearModel(b, field.gap, group);
       }
     },
+    /** 조각을 열기 전에 건물 기록을 `recordStep` 채마다 쉬며 만든다. 한꺼번에 만들면 휴대폰에서 20ms가 걸린다. */
+    *buildingSteps(tile) {
+      const { buildings, covers = [] } = tile.data.structures;
+      tile.records = new Map();
+      for (const item of [...buildings, ...covers]) {
+        if (tile.records.size % recordStep === recordStep - 1) yield;
+        tile.records.set(item, record(tile, item));
+      }
+      yield;
+    },
     openBuildings(tile) {
       // 길 위에 뜬 시설(mapped/over-road.js)은 포탄만 막는다. 밑으로 전차와 적이 지나간다.
-      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers);
+      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers), { records } = tile;
+      tile.records = undefined;
       tile.houses = [...buildings, ...covers].map(item => {
         const old = book.find(tile, item.id) ?? book.recall(tile, item);
         if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); if (old.state === 'ruined') layer.open(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
-        const b = record(tile, item);
+        const b = records?.get(item) ?? record(tile, item);
         if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }
         if (walls.open(b)) {
           if (b.pushed || b.targetLean || b.damageStage) waiting.add(b);

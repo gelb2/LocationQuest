@@ -770,7 +770,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.details = makeDetailRange(tile.group, { carRadius: city?.id === 'seoul' ? 2.6 : 0, kept: battle && (mesh => battle.keep(mesh)), packed: true });
     watchSight(tile, tile.details.keepClear);
     tile.replaced = replaced;
-    if (battle) onStage(tile, () => battle.opened(tile));
+    if (battle) { yield* battle.readySteps(tile); onStage(tile, () => battle.opened(tile)); }
     tile.state = 'building';
     world.add(tile.group);
     plan.then(() => { tile.planned = true; if (tile.group.visible) renderer.shadowMap.needsUpdate = true; });

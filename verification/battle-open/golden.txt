@@ -321,7 +321,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
 # 장면 Group  보임 1166
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff standby
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -440,7 +440,7 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Battle contact 숨음 0
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff standby
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -682,7 +682,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -783,7 +783,7 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Battle contact 숨음 0
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff standby
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -1052,7 +1052,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 손잡이를 모두 부른다
@@ -1520,7 +1520,7 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -1672,7 +1672,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 이어서 투입한다
@@ -2141,7 +2141,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -2359,7 +2359,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 건넨 함수를 부른다
@@ -2838,7 +2838,7 @@ battle/armory-state armory.flush()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 true 다시 그림 false 자리 0,0
@@ -3027,7 +3027,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 true 자리 0,0
@@ -3338,7 +3338,7 @@ undefined
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 true 자리 0,0
@@ -3445,7 +3445,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 부포를 내려놓았다가 다시 단다
@@ -4223,7 +4223,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 씨앗으로 싸운다
@@ -4820,7 +4820,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -4927,7 +4927,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 걸음에서 오류가 난다
@@ -5437,7 +5437,7 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -5544,7 +5544,7 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 검수 주소로 연다
@@ -6093,7 +6093,7 @@ battle/breach-hud mountBreach().draw()
   × 1472
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -6304,7 +6304,7 @@ battle/breach-hud mountBreach().draw()
   × 1472
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
@@ -6430,7 +6430,7 @@ battle/argos/index openArgos().pause()
   × 1472
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group  보임 1
-# 전투 자리 recall forget takeTiles landmark opened closed planted joined keep cutOff drive avoid standby keepTile ahead
+# 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 true 다시 그림 false 자리 0,0
@@ -6534,7 +6534,7 @@ battle/spawn-trace spawnTrace().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
-# 닫은 뒤 전투 자리 recall forget takeTiles landmark opened closed planted joined keep
+# 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
 # 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 여는 도중 1번째 확인에서 그만둔다

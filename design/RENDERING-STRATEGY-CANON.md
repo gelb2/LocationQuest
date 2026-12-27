@@ -542,6 +542,7 @@ M4 Pro에서는 넓이가 줄어도 시간이 줄지 않았다. 2026-12-27 창 �
   - 명소의 부품은 [적어 두었다가](../game-map/src/world-real/parts.js) 49,152칸마다 끊어 짓는다. 한 번 만든 자동차 모양은 베껴 쓴다.
   - 조각의 자료 층은 작업 스레드가 [자를 자리](../game-map/src/mapped/layer-pieces.js)를 함께 찾아 보내고, 화면 스레드는 도막마다 쉬며 읽는다. 건물 설정은 [100채씩](../game-map/src/world-real/settings-parts.js) 평면도 요청보다 먼저 보낸다.
   - 꼭짓점이 128개를 넘는 외곽을 네 번째 물을 때부터 변을 남북으로 나눈 [띠](../game-map/src/mapped/polygon-coverage.js)에 담고, 점이 든 띠의 변만 센다. 가까운 변을 찾을 때는 상자로 먼저 거른다. 비교는 제곱으로 하고, `Math.hypot`과 끝자리가 다를 때를 덮는 여유(1e-9)를 둔다.
+  - 전투가 쓰는 건물 기록은 조각을 열기 전에 [128채마다](../game-map/src/battle/ruins.js) 끊어 만들고, 여는 순간에는 만든 것을 자리에 놓기만 한다. 명소 모형의 높이를 맞출 건물은 상자가 6m 안에 든 것만 윤곽까지 잰다. [시험](../game-map/src/battle-landmark-stays.test.js)
   - 쉬었다 돌아온 함수는 `ownership.id`를 제 것으로 되돌린다. 쉬는 사이에 다른 조각이 이 값을 비운다. 되돌리지 않던 때는 기둥이 64개를 넘는 다리의 인도와 난간 그림자에 주인이 없어, 상판이 무너져도 남았다. [난간 그림자](../game-map/src/world-real/bridge-contacts.js) · [시험](../game-map/src/long-bridge-steps.test.js)
   - 묶기는 저마다 제 작업 자리를 빌리고 끝나면 돌려준다. 자리 하나를 함께 쓰던 때는 쉬는 사이 다른 조각의 묶기가 덮어써 삼각형의 칸과 거리 단계가 섞였고, 오류로 멈추기도 했다. [작업 자리](../game-map/src/world-real/span-ranks.js) · [시험](../game-map/src/part-spans.test.js)
 - **조각을 오가고 전투를 되풀이해도 회차마다 느는 객체가 없다.** `npm run check:leaks`가 실제 서울 조각 두 개를 Node에서 연다. 적을 격파하고 탄을 쏘고 건물을 무너뜨린 뒤 조각을 떠났다 돌아오기를 되풀이한다. 첫 회차 뒤로 세 회차 내내 느는 것이 있으면 이름과 만든 자리를 적고 실패한다. 메시·재질·그림·형상·Map·Set은 종류별 합계와 만든 자리를, 이벤트 수신기와 빌린 풀은 하나씩 본다. 탐색 모드와 다른 조각은 인자로 고른다. 그래픽 카드에 올라간 메모리는 재지 않는다. [검사](../verification/check-leaks.mjs) · [판정](../verification/leaks/growth.mjs)

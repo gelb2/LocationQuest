@@ -48,6 +48,7 @@ globalThis.work = battleWork();
 const { wireRuins } = await import('./battle/ruins.js');
 const { wireGround } = await import('./battle/ground.js');
 const { hooks } = await import('./battle/hooks.js');
+const { raise } = await import('./battle/ruin-landmarks.js');
 fixture.deregister();
 const { field } = await import(url(stubs['field/hook.js']));
 const { tankRoot } = await import(url(stubs['tank/hull.js']));
@@ -410,4 +411,46 @@ test('전투를 다시 만들어도 잔해의 색은 처음 만든 때와 같다
   assert.ok(first.every(color => color > 0 && color < 0xffffff));
   battle({ items: [plain], replaced: [] });
   assert.deepEqual(colors(), first);
+});
+
+test('건물 기록은 128채마다 쉬며 미리 만들고, 여는 순간에는 만든 것을 그대로 쓴다', () => {
+  const items = data.structures.buildings, { tile } = battle({ items, replaced: [] });
+  const names = tile.houses.map(({ key, hp, x, z, yaw, box, collapseMode }) => [key, hp, x, z, yaw, box, collapseMode]);
+  assert.ok(items.length > 256);
+  let most = 0, seen = 0;
+  for (const _ of field.buildingSteps(tile)) { most = Math.max(most, tile.records.size - seen); seen = tile.records.size; }
+  assert.ok(most <= 128, `${most}채를 한 걸음에 만들었다`);
+  assert.equal(seen, items.length);
+  const { records } = tile;
+  field.openBuildings(tile);
+  assert.ok(tile.houses.every(b => records.get(b.item) === b));
+  assert.equal(tile.records, undefined);
+  assert.deepEqual(tile.houses.map(({ key, hp, x, z, yaw, box, collapseMode }) => [key, hp, x, z, yaw, box, collapseMode]), names);
+});
+
+test('명소 모형의 높이는 6m 안에서 가장 가까운 건물에 맞추고, 상자가 먼 건물은 윤곽까지 재지 않는다', () => {
+  let seed = 11; const roll = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const { tile } = battle({ items: [], replaced: [] }), { gap } = field;
+  let asked = 0, plainly = 0;
+  for (let round = 0; round < 60; round++) {
+    const rows = Array.from({ length: 40 }, (_, i) => {
+      const x = roll() * 160, z = roll() * 160, w = 4 + roll() * 20, d = 4 + roll() * 20, turn = roll() * 3, cos = Math.cos(turn), sin = Math.sin(turn);
+      const ring = [[0, 0], [w, 0], [w, d], [0, d], [0, 0]].map(([u, v]) => [x + u * cos - v * sin, z + u * sin + v * cos]), xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
+      return { id: i, ring, holes: [], box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], baseY: 0, h: 5, state: 'intact' };
+    });
+    const spots = Array.from({ length: 30 }, () => [roll() * 170, roll() * 170, 6 + roll() * 60]), wanted = rows.map(() => 5);
+    for (const [x, z, top] of spots) {
+      const [near] = rows.filter(b => gap(b, x, z) < 6).sort((p, q) => gap(p, x, z) - gap(q, x, z));
+      plainly += rows.length;
+      if (near && top > wanted[near.id]) wanted[near.id] = top;
+    }
+    const group = new THREE.Group();
+    for (const [x, z, top] of spots) { const mesh = new THREE.Mesh(new THREE.BufferGeometry()); mesh.geometry.boundingBox = new THREE.Box3(new THREE.Vector3(x - 1, 0, z - 1), new THREE.Vector3(x + 1, top, z + 1)); mesh.geometry.userData.whole = true; group.add(mesh); }
+    tile.houses = rows; tile.special = { houses: rows, count: rows.length, size: tile.replaced.size, list: rows };
+    field.gap = (...given) => { asked++; return gap(...given); };
+    raise(tile, group);
+    field.gap = gap;
+    assert.deepEqual(rows.map(b => b.h), wanted);
+  }
+  assert.ok(asked < plainly / 8, `${asked}번 쟀다`);
 });
