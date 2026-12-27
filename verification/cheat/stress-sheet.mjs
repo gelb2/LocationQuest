@@ -2,13 +2,14 @@
 // 극단시험의 결과를 표로 적는다. `node verification/cheat/stress-sheet.mjs <result.json>…`
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { fpsLine } from './fps-line.mjs';
 
 const cell = value => value ?? '—', count = value => value == null ? '—' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : String(value);
 const line = (name, each) => `| ${name} | ${cell(each?.fps)} | ${cell(each?.mean)} | ${cell(each?.p95)} | ${cell(each?.max)} | ${cell(each?.over34)} | ${cell(each?.over50)} | ${cell(each?.frames)} | ${cell(each?.work)} | ${cell(each?.draw)} | ${cell(each?.calls)} | ${count(each?.triangles)} |`;
 const head = first => `| ${first} | 초당 | 평균 ms | p95 | 최대 | 34ms 넘김 | 50ms 넘김 | 장 | 주기~계산 끝 ms | 그리기 부름 ms | 드로우콜 | 삼각형 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`;
 
 export function stressSheet(run) {
-  const { device = {}, overlap = {}, foes = {}, escort = {}, made = {}, memory, slowest } = run, lines = [];
+  const { device = {}, overlap = {}, foes = {}, escort = {}, made = {}, memory, slowest } = run, lines = [fpsLine(run), ''];
   const blank = (run.sections ?? []).filter(each => !each.times);
   if (blank.length) lines.push(`안 잰 구간 ${blank.length}개: ${blank.map(each => each.name).join(', ')}`, '');
   if (slowest) lines.push(`가장 느린 구간: ${slowest.name} · 초당 ${slowest.fps}장(방어선 ${run.floor}) · p95 ${slowest.p95}ms · 가장 긴 장 ${slowest.max}ms · ${slowest.times}번에 ${slowest.frames}장 · ${slowest.verdict}`, '');

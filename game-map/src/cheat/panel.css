@@ -5,6 +5,13 @@
 #cheat-panel button[aria-pressed=true] { border-color: var(--battle-orange); color: var(--battle-orange); }
 /* 무전과 작은 지도 사이의 위쪽 빈자리다. 게임의 단추와 겹치면 verification/cheat/button-boxes.test.mjs 가 실패한다. 기록과 결산처럼 덮고 뜨는 화면보다는 아래다. */
 #cheat-panel .cheat-open { position: fixed; z-index: 6; top: var(--battle-top); right: var(--battle-ticker-end); width: 52px; height: 44px; padding: 0; border-color: var(--battle-orange); color: var(--battle-orange); }
+/* 도는 동안 FPS 표시 바로 위의 가장자리에 적는 한 줄. 끈 항목과 거리, 바퀴 번호다. 누르는 손가락을 막지 않고, 무전과 단추의 윗변보다 위에만 둔다. */
+#cheat-now {
+  position: fixed; z-index: 47; top: calc(var(--battle-top) - 16px); right: var(--battle-right); height: 14px; max-width: calc(100cqw - var(--battle-left) - var(--battle-right)); overflow: hidden;
+  background: #0b1311d1; color: #f5f3ed; font: 600 11px/14px ui-monospace, monospace; text-overflow: ellipsis; text-shadow: none; white-space: nowrap; pointer-events: none;
+}
+#cheat-now[hidden] { display: none; }
+body[data-device=phone] #cheat-now { top: calc(var(--battle-top) - 10px); height: 10px; font-size: 9px; line-height: 10px; }
 /* 휴대폰은 위가 무전과 음악 단추로 찬다. 멈춤 단추의 오른쪽에 두고, 그 줄에 음악 단추와 접힌 시계까지 서는 좁은 화면에서는 시계 다음에 둔다. */
 body[data-device=phone] #cheat-panel .cheat-open { top: calc(var(--battle-top) + var(--battle-log-height) + 6px); left: calc(var(--battle-left) + 68px); right: auto; }
 @container (orientation: landscape) and ((width < 880px) or (height < 340px)) {

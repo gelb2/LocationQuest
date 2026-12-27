@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { analyse } from '../../game-map/src/cheat/parts/fit.js';
+import { fpsLine } from './fps-line.mjs';
 
 const cell = value => value ?? '—', signed = value => value == null ? '—' : (value > 0 ? '+' : '') + value, count = value => value == null ? '—' : Math.abs(value) >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : String(value);
 const range = fit => fit ? `${signed(fit.ms)} (${fit.low} ~ ${fit.high})` : '—';
@@ -13,7 +14,7 @@ export function solved(report) {
   return { ...report, ...analyse(report.spans, report.rows.map(({ id, no, name, hidden, state }) => ({ id, no, name, hidden, state: ['끄지 못함', '이 판에는 없음'].includes(state) ? state : undefined }))) };
 }
 export function partsSheet(given) {
-  const report = solved(given), { device = {}, scene = {}, seed = {}, baseline, fit, whole, heat = {} } = report, lines = [];
+  const report = solved(given), { device = {}, scene = {}, seed = {}, baseline, fit, whole, heat = {} } = report, lines = [fpsLine(report), ''];
   lines.push(`기여도 분해 · 판 ${cell(report.build)} · 커밋 ${cell(report.commit)} · ${report.problem ?? report.stopped ?? (report.complete ? '끝까지 잼' : '재는 중')}`, '',
     `기기 ${cell(device.name)} · 그림 ${report.picture?.join('×')} · 화면 주기 ${cell(report.period)}ms · 저전력 ${device.lowPower === undefined ? '모름' : device.lowPower ? '켜짐' : '꺼짐'}`,
     `장면 ${scene.view} (${scene.dist}m, 각 ${scene.pitch}) · 부순 건물 ${cell(scene.fell)}채 · 웨이브 ${cell(scene.level)}단계 · 호위전차 ${cell(scene.escorts ?? 0)}대 · 계속 넣은 이펙트 ${scene.pour?.join(', ') || '없음'} · 씨앗 ${cell(seed.page)}, 차례의 씨앗 ${cell(seed.plan)}`, '');

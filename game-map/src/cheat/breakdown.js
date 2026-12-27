@@ -15,6 +15,7 @@ export async function divide({ gate, report, changed, stand, feed, used }) {
   try {
     for (let turn = 0; turn < 2; turn++) for (const id of Object.keys(names)) for (const state of turn ? ['on', 'off'] : ['off', 'on']) {
       const dark = state === 'off';
+      gate.fps.label({ lap: turn + 1, dist: gate.view.dist, off: dark ? [names[id]] : [] });
       if (id === 'guns') { if (dark) gate.only(undefined); else gate.mount(five); } else gate.hide(dark ? id : undefined);
       // 구간마다 신의 지팡이를 같은 때에 떨어뜨려 폭발의 양을 맞춘다. 바꾼 직후의 장은 뺀다.
       gate.strike('rodsFromGod', gate.block());

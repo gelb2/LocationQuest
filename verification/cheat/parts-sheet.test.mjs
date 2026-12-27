@@ -27,5 +27,9 @@ test('원자료를 다시 풀어 큰 차례로 적는다', () => {
   assert.match(sheet, /보통 → 조금 · 0초 보통, 90초 조금/);
 });
 test('시작하지 못한 결과는 까닭을 적는다', () => {
+  const lines = partsSheet({ 'FPS 표시': '꺼져 있음', fps: { screen: null, ours: null, pairs: 0, apart: false }, complete: true, problem: 'FPS 표시가 꺼져 있음', rows: [], spans: [], scene: {} }).split('\n');
+  assert.equal(lines[0], 'FPS 표시: 꺼져 있음 · 견준 숫자 없음');
+  assert.match(lines[2], /FPS 표시가 꺼져 있음/);
+  assert.match(partsSheet(given()), /^FPS 표시: 기록 없음\n/, '표시를 보지 않던 앞의 결과');
   assert.match(partsSheet({ complete: true, problem: '없는 스위치 99', rows: [], spans: [], scene: {} }), /없는 스위치 99/);
 });
