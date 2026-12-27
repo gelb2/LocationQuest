@@ -33,6 +33,8 @@ export function withSolid(mesh, run) {
 }
 
 const boxMost = 96;
+/** 지금 지도의 `coverRegion`. 재는 도구(cheat/gate/cover-skip.js)가 게임과 같은 자리를 묻는다. */
+export const covering = { region: undefined };
 /** 화소가 버려질 수 있는 곳. 옅은 건물과 카메라에서 전차까지의 시선을 축에 나란한 상자로 넉넉히 덮는다. */
 export function coverRegion() {
   const boxes = new Float64Array(boxMost * 6), whole = new Float64Array(6);
@@ -45,7 +47,7 @@ export function coverRegion() {
     for (let k = 0; k < 3; k++) { whole[k] = Math.min(whole[k], boxes[at + k]); whole[k + 3] = Math.max(whole[k + 3], boxes[at + k + 3]); }
   }
   clear();
-  return {
+  return covering.region = {
     clear,
     /** 자리를 모르는 것이 옅어지는 중이면 어디든 걸친 것으로 본다. */
     everywhere() { all = true; },

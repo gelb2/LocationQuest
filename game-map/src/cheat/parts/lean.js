@@ -13,4 +13,6 @@ export const leanListed = [
   { id: 'wall.pow', name: '벽 색의 거듭제곱을 화소 대신 꼭짓점에서 셈하기, 화면 같음', acts: ['wallPow'], apart: ['walls'] },
   { id: 'cloud.core', name: '신의 지팡이 구름의 불투명한 가운데를 깊이에 먼저 적기, 화면 같음', acts: ['cloudCore'], apart: ['rodCloud'] },
   { id: 'ground.dry', name: '물에서 8m 넘게 떨어진 땅을 화소를 버리는 명령 없이 그리기, 화면 같음', acts: ['groundDry'], apart: ['ground', 'act cutEdge', 'act cutBoth'] },
+  { id: 'walls.skip', name: '벽에서 0이 곱해지는 창과 커튼, 때와 결의 셈을 하지 않기, 화면 같음', acts: ['wallSkip'], apart: ['walls'] },
+  { id: 'cover.skip', name: '옅어질 수 없는 자리의 무너진 조각과 남은 벽을 화소를 버리는 명령 없이 그리기, 화면 같음', acts: ['coverSkip'], apart: ['ruins', 'act cover'] },
 ];

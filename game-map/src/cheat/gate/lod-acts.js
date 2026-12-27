@@ -15,6 +15,7 @@ import { openRepaint, tankAt } from './repaint.js';
 import { openSolidOrder } from './solid-order.js';
 import { treeCard, treeFar, treeFold, treeHalf } from './tree-acts.js';
 import { openUnitCards } from './unit-cards.js';
+import { wallSkip } from './wall-skip.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lod-acts');
 
@@ -28,7 +29,7 @@ const inside = [Infinity, 160, 0];
 export function openLodActs(kit) {
   const { renderer, acts, count, root } = kit;
   // 접는 일(treeFold)은 그림의 옅기를 바꾸는 것보다 뒤에 온다.
-  const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFar: farGround, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
+  const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFar: farGround, wallSkip, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
   const order = openSolidOrder(kit), props = openFarProps(kit), maps = [paint, order, props];
   const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count, cards: sheets });
   const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();

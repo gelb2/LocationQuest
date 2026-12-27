@@ -13,6 +13,8 @@ const left = [0, 1, 2, 0, 2, 3], right = [3, 2, 4, 3, 4, 5];
 const distant = [0, 1, 2, 0, 2, 5, 5, 2, 4];
 const finish = ['skin', 'tint', 'trim'];
 const simpleAt = 120, fullAt = 100;
+/** 옅어질 수 있는 곳에 걸치지 않은 칸을 따로 묶어 다른 재질로 그리게 한다. `touches(상자)` 와 `solid(재질)` 은 재는 도구(cheat/gate/cover-skip.js)가 채우고, 비어 있으면 모두 원래 재질이다. */
+export const parting = { touches: undefined, solid: undefined };
 
 /** 화면 밖에서 여러 번 고쳐도, 아직 올리지 않은 구간을 버리지 않는다. */
 function changed(attribute, start, end) {
@@ -76,7 +78,7 @@ function include(slot, index, at, simple) {
 
 /** 장면에는 화면용 메쉬 하나와 깊이용 메쉬 하나를 건다. 같은 위치 버퍼를 읽되 색인과 그릴 범위는 서로 덮지 않는다. */
 export function ruinWalls(front, shadow, inReach, boundsOf) {
-  const styles = front.material.map((material, materialIndex) => ({ material, parts: [], group: { materialIndex, start: 0, count: 3 } }));
+  const styles = front.material.map((material, materialIndex) => ({ material, parts: [], group: { materialIndex, start: 0, count: 3 }, rest: { materialIndex: materialIndex + front.material.length, start: 0, count: 0 } }));
   const byMaterial = new Map(styles.map(style => [style.material, style]));
   const local = new Float32Array(wallIndices * 3);
   const shape = front.geometry, depth = shadow.geometry;
@@ -85,7 +87,7 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   const pool = new ReusePool(slots, i => {
     const position = { array: local.subarray(i * room * 3, (i + 1) * room * 3), addUpdateRange: change, needsUpdate: false };
     const geometry = { attributes: { position }, drawRange: { count: 0 }, userData: { room } };
-    return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, simple: false };
+    return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, simple: false, apart: false };
   });
   for (const attr of [...Object.values(shape.attributes), shape.index, depth.index]) attr.range = { start: 0, count: 0 };
   depth.setAttribute('position', shape.attributes.position);
@@ -102,23 +104,26 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
 
   front.intersectsFrustum = frustum => {
     if (warm) return true;
-    const plane = frustum.planes[5];
+    const plane = frustum.planes[5], { touches, solid } = parting;
     for (const style of styles) for (const slot of style.parts) {
       const shown = frustum.intersectsBox(slot.bounds) && inReach(slot.box);
       const simple = shown && plane.distanceToPoint(slot.ball.center) - slot.ball.radius > (slot.simple ? fullAt : simpleAt);
-      if (slot.shown !== shown || slot.simple !== simple) dirty = true;
+      const { min, max } = slot.bounds, apart = Boolean(shown && touches && !touches(min.x, min.y, min.z, max.x, max.y, max.z));
+      if (slot.shown !== shown || slot.simple !== simple || slot.apart !== apart) dirty = true;
       slot.shown = shown;
       slot.simple = simple;
+      slot.apart = apart;
     }
+    if (solid) for (const { material, rest } of styles) if (dirty || rest.count) front.material[rest.materialIndex] = solid(material);
     if (!dirty) return shape.drawRange.count > 0;
     dirty = false;
     let at = 0;
     shape.groups.length = 0;
-    for (const { group, parts } of styles) {
-      group.start = at;
-      for (const slot of parts) if (slot.shown) at = include(slot, shape.index.array, at, slot.simple);
-      group.count = at - group.start;
-      if (group.count) shape.groups.push(group);
+    for (const { group, rest, parts } of styles) for (const part of [group, rest]) {
+      part.start = at;
+      for (const slot of parts) if (slot.shown && slot.apart === (part === rest)) at = include(slot, shape.index.array, at, slot.simple);
+      part.count = at - part.start;
+      if (part.count) shape.groups.push(part);
     }
     shape.setDrawRange(0, at);
     if (at) changed(shape.index, 0, at);
@@ -155,7 +160,7 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
         const slot = pool.dequeue();
         slot.material = material;
         slot.owner = owner;
-        slot.simple = slot.shown = false;
+        slot.simple = slot.shown = slot.apart = false;
         write(slot, source, source.first + start, Math.min(room, source.count - start), b, shape.attributes);
         parts.push(slot);
         owner.cuts.push(slot);
