@@ -91,12 +91,17 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
     const y = item.deckY, road = item.widthM >= (item.source === 'bridges' ? 8 : 6);
     sides.walls({ ...item, ring: shortened(item.ring), holes: item.holes.map(shortened) }, y - deckThickness, y);
     const at = ([x, z], height) => [x, y + height, z];
-    const big = bigDeck(item), record = hanBridge(item.id), railRuns = openRails(item, deckRails(item, water, big ? besideDeck(item, bridges, lines) : undefined), lines);
+    const big = bigDeck(item), record = hanBridge(item.id), beside = big ? besideDeck(item, bridges, lines) : undefined;
+    // 한강 다리 하나는 옆 상판 찾기, 난간 줄 세우기, 바닥 깔기가 저마다 몇 ms라 사이에서 쉰다. 도형을 쓰기 전에 주인을 이 다리로 되돌린다.
+    if (big) yield;
+    const railRuns = openRails(item, deckRails(item, water, beside), lines);
+    if (big) { yield; ownership.id = item.id; }
     if (record) {
       towerAndCables(sides, record, y, waterY - 1.5);
       medianStrip(footways, record, y);
     }
     (road ? roads : paths).floor(item, () => y, longestFace, 16);
+    if (big) { yield; ownership.id = item.id; }
     if (road && item.crossesWater) {
       // 투명한 접지 그림자는 절단할 때 쓰지 않는다. 원래 재질·도형·메시의 난수 순서만 유지한다.
       if (!group.addCutBatch) yield* railContactSteps(group, item, railRuns);

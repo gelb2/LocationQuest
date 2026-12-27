@@ -9,15 +9,29 @@ import { ownership } from './world-real/geometry.js';
 const count = steps => { let turns = 0; while (!steps.next().done) turns++; return turns; };
 const deck = { ring: [[-450, -10], [450, -10], [450, 10], [-450, 10], [-450, -10]], holes: [], deckY: 12 };
 
-test('긴 다리의 난간 기둥 그림자는 기둥 예순네 개마다 쉬고, 기둥마다 상판 안쪽에 하나씩 그린다', () => {
+test('긴 다리의 난간 기둥 그림자는 기둥 스물네 개마다 쉬고, 기둥마다 상판 안쪽에 하나씩 그린다', () => {
   const posts = Array.from({ length: 200 }, (_, i) => [-440 + i * 4.4, -9.8]), group = new THREE.Group();
-  assert.equal(count(railContactSteps(group, deck, [{ normal: [0, 1], posts }])), 3);
+  assert.equal(count(railContactSteps(group, deck, [{ normal: [0, 1], posts }])), 8);
   const { position } = group.children[0].geometry.attributes, seen = new Set();
   for (let i = 0; i < position.count; i++) {
     seen.add(Math.round((position.getX(i) + 440) / 4.4));
     assert.ok(position.getZ(i) >= -10 && position.getZ(i) <= -9);
   }
   assert.equal(seen.size, 200);
+});
+
+test('쉬는 사이에 다른 조각을 지어도 긴 다리의 상판과 인도, 난간 그림자는 모두 그 다리의 것이다', () => {
+  // 둘레를 여러 점으로 적은 상판은 큰 다리(`bigDeck`)라 옆 상판과 난간 줄을 셈하는 사이에도 쉰다.
+  for (const ring of [deck.ring, [[-450, -10], [0, -10], [450, -10], [450, 10], [0, 10], [-450, 10], [-450, -10]]]) {
+    const material = new THREE.MeshBasicMaterial(), group = new THREE.Group(), before = ownership.on, owned = {};
+    ownership.on = true;
+    try {
+      const bridge = { ...deck, ring, id: '긴 다리', source: 'bridges', widthM: 20, crossesWater: true };
+      for (const _ of bridgeSteps(group, [bridge], [], { deck: material, bridge: material, kerb: material, darkMetal: material })) ownership.id = undefined;
+    } finally { ownership.on = before; ownership.id = undefined; }
+    for (const { name, geometry: { userData: { owners }, attributes: { position } } } of group.children) if (owners) owned[name] = [new Set(owners.map(([id]) => id)), owners.reduce((sum, [, , count]) => sum + count, 0) - position.count];
+    assert.deepEqual(owned, Object.fromEntries(['Rail contacts', 'Bridge decks', 'Bridge footways', 'Bridge sides'].map(name => [name, [new Set(['긴 다리']), 0]])));
+  }
 });
 
 test('한 변이 긴 물가의 둑도 그 안에서 쉰다', () => {
@@ -29,22 +43,4 @@ test('한 변이 긴 물가의 둑도 그 안에서 쉰다', () => {
   assert.ok(looked > 1500);
   assert.ok(most <= 200, `한 걸음에 땅 높이를 ${most}번 읽었다`);
   assert.equal(group.children[0].name, 'Wet banks');
-});
-
-test('쉬는 사이 다른 조각을 지어도 긴 다리의 모든 꼭짓점은 그 다리의 것으로 남는다', () => {
-  const plain = new THREE.MeshBasicMaterial(), mats = { deck: plain, bridge: plain, footway: plain, darkMetal: plain }, group = new THREE.Group();
-  const ring = [[-450, -10], [450, -10], [450, 10], [-450, 10], [-450, -10]];
-  const item = { id: 'long', ring, holes: [], deckY: 12, widthM: 20, crossesWater: true, source: 'bridges' };
-  const water = [{ id: 'river', ring: [[-440, -200], [440, -200], [440, 200], [-440, 200], [-440, -200]], holes: [] }];
-  const { on } = ownership;
-  ownership.on = true;
-  let turns = 0;
-  try {
-    // 조각을 짓는 쪽은 걸음마다 주인을 비우고 시작한다(tile-world.js 의 grow).
-    for (const steps = bridgeSteps(group, [item], water, mats); ownership.id = undefined, !steps.next().done;) turns++;
-  } finally { ownership.on = on; ownership.id = undefined; }
-  assert.ok(turns > 3, `쉰 횟수 ${turns}`);
-  const owned = group.children.filter(({ geometry }) => geometry.userData.owners);
-  assert.ok(['Rail contacts', 'Bridge sides', 'Bridge footways'].every(name => owned.some(mesh => mesh.name === name)));
-  for (const { name, geometry } of owned) assert.deepEqual(geometry.userData.owners, [['long', 0, geometry.attributes.position.count]], name);
 });

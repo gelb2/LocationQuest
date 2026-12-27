@@ -3,16 +3,16 @@
 // 표의 값과 근거 사진은 정본 문서의 건물별 부위 표에 있다.
 import * as THREE from 'three';
 import { drawHongmun, drawSangsang } from '../hongdae-landmarks.js';
-import { edgesOf, facadeVolume, finishes, frontEdge, hippedRoof, member, onEdge, pane } from './exterior.js';
+import { edgesOf, facadeSteps, finishes, frontEdge, hippedRoof, member, onEdge, pane } from './exterior.js';
 import { lofted } from '../mesh-utils.js';
 
-const draw = (parts, shells, ground, _local, spec) => {
+function* draw(parts, shells, ground, _local, spec) {
   for (const [index, item] of shells.entries()) {
     const table = { ...spec.table, ...spec.volumes?.[item.sourceId] };
-    facadeVolume(parts, { ring: item.ring, y: item.baseY, h: table.height ?? item.heightM }, ground, table, index * 97 + table.floors);
+    yield* facadeSteps(parts, { ring: item.ring, y: item.baseY, h: table.height ?? item.heightM }, ground, table, index * 97 + table.floors);
     if (index === 0) spec.extra?.(parts, item, edgesOf(item.ring), table, ground);
   }
-};
+}
 const both = (...steps) => (...args) => steps.forEach(step => step(...args));
 const front = (edges, table) => frontEdge(edges, table.facing);
 
@@ -121,18 +121,18 @@ const stripes = (step, color) => (parts, item, edges) => {
 
 /** AK플라자 홍대: a glass base, a white podium whose end carries a deep white frame round a big window over a sloping soffit,
  *  and a glass tower above it. The lower neighbour block is a white wall without windows. */
-function drawAk(parts, shells, ground) {
+function* drawAk(parts, shells, ground) {
   const white = '#e3e4e1', glassTower = '#5a7a8d';
   for (const item of shells) {
     const y = item.baseY, h = item.heightM, edges = edgesOf(item.ring);
     if (h < 40) {
-      facadeVolume(parts, { ring: item.ring, y, h }, ground, { floors: 8, kind: 'blank', wall: white, jointColor: '#c9cbc8', joint: 1.5, glass: '#3a4a52', roof: '#8a8e8f', parapet: { h: 1.2, color: white } }, 7);
+      yield* facadeSteps(parts, { ring: item.ring, y, h }, ground, { floors: 8, kind: 'blank', wall: white, jointColor: '#c9cbc8', joint: 1.5, glass: '#3a4a52', roof: '#8a8e8f', parapet: { h: 1.2, color: white } }, 7);
       continue;
     }
     const podium = 30;
-    facadeVolume(parts, { ring: item.ring, y, h: 6 }, ground, { floors: 1, kind: 'curtain', wall: white, glass: '#2f3d44', mullion: '#52565b', roof: white, grid: { bay: 2.4 }, parapet: { h: .3, color: white } }, 3);
-    facadeVolume(parts, { ring: item.ring, y: y + 6, h: podium - 6 }, ground, { floors: 6, kind: 'blank', wall: white, jointColor: '#cfd1ce', joint: 1.4, glass: '#3a4a52', roof: '#9a9e9e', parapet: { h: .6, color: white } }, 5);
-    facadeVolume(parts, { ring: item.ring, y: y + podium, h: h - podium }, ground, { floors: 9, kind: 'curtain', wall: white, glass: glassTower, mullion: '#cfd3d4', roof: '#8a8e8f', grid: { bay: 1.6 }, parapet: { h: 1.6, color: '#d7d8d6' } }, 9);
+    yield* facadeSteps(parts, { ring: item.ring, y, h: 6 }, ground, { floors: 1, kind: 'curtain', wall: white, glass: '#2f3d44', mullion: '#52565b', roof: white, grid: { bay: 2.4 }, parapet: { h: .3, color: white } }, 3);
+    yield* facadeSteps(parts, { ring: item.ring, y: y + 6, h: podium - 6 }, ground, { floors: 6, kind: 'blank', wall: white, jointColor: '#cfd1ce', joint: 1.4, glass: '#3a4a52', roof: '#9a9e9e', parapet: { h: .6, color: white } }, 5);
+    yield* facadeSteps(parts, { ring: item.ring, y: y + podium, h: h - podium }, ground, { floors: 9, kind: 'curtain', wall: white, glass: glassTower, mullion: '#cfd3d4', roof: '#8a8e8f', grid: { bay: 1.6 }, parapet: { h: 1.6, color: '#d7d8d6' } }, 9);
     // The framed window on the end that faces the street, standing out over a sloping soffit.
     const edge = frontEdge(edges, 317), width = Math.min(edge.length - 1, 16), mid = edge.length / 2, out = 1.8, low = y + 9, high = y + podium - 2;
     pane(parts, edge, mid, out - .3, (low + high) / 2, width - 2.4, high - low - 2.4, '#4c6878', { ...finishes.glass, glow: .4 });

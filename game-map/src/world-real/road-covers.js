@@ -3,6 +3,7 @@
 import { PaintedBatch, addBatch, ownership, triangulate } from './geometry.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
 import { liftCover, splitOverRoad } from '../mapped/over-road.js';
+import { recordedWorkSteps } from '../mapped/record-cover.js';
 import { tileGrounds } from './tile-grounds.js';
 
 const thick = .9, post = .6, concrete = '#a9a69d', shade = '#6f6d68';
@@ -11,10 +12,14 @@ const thick = .9, post = .6, concrete = '#a9a69d', shade = '#6f6d68';
  * 조각의 땅과 길의 높이(tileGrounds)를 정한다. 서울에서는 먼저 길 위의 역과 덮개를 건물 목록에서 떼고, 정한 높이 위로 띄워 `structures.covers`에 둔다.
  * 길 위의 시설은 땅을 차지하지 않으므로 길, 주차, 공원, 접지 음영이 읽는 목록에 없어야 한다.
  */
-export function groundsUnderCovers(tile, data, seoulCity) {
+export function* groundsUnderCoverSteps(tile, data, seoulCity) {
+  // `splitOverRoad` 가 읽을 목록을 먼저 만든다. 한 번 만든 목록은 자료에 붙어 남는다.
+  if (seoulCity) { yield* recordedWorkSteps(data); yield; }
   const { structures } = data, { away, covers } = seoulCity ? splitOverRoad(data) : { away: new Set(), covers: [] };
   if (away.size) { tile.unbuilt = [...away]; structures.buildings = structures.buildings.filter(({ id }) => !away.has(id)); }
+  yield;
   const grounds = tileGrounds(data);
+  yield;
   structures.covers = covers.map(item => liftCover(item, data.mobility.roads, grounds.roadAt, grounds.terrainAt)).filter(Boolean);
   // 자벌레처럼 길 위에 뜬 명소도 자기 건물 기록을 찾아야 모형이 선다.
   return { ...grounds, recorded: () => covers.length ? { ...data, structures: { ...structures, buildings: [...structures.buildings, ...covers] } } : data };

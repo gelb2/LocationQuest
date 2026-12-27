@@ -1,6 +1,7 @@
 import { areaIndex, boxOf } from './area-index.js';
 import { bridgeRails } from './bridge-details.js';
-import { withDeckRoads } from './deck-roads.js';
+import { drain } from '../world-real/steps.js';
+import { deckRoadSteps } from './deck-roads.js';
 import { containsAt, containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
 
@@ -32,7 +33,9 @@ export function edgeDistance(shape, x, z) {
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
 /** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 끊긴 상판 사이를 잇는 상판, 고가 끝에 이어진 길의 둑과 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
-export function withBridges(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, roads } = {}) {
+export const withBridges = (...args) => drain(bridgeDataSteps(...args));
+
+export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
@@ -43,7 +46,7 @@ export function withBridges(data, { drop = [], level = {}, rise, ramps = [], ban
   data.ramps = ramps;
   data.dips = dips;
   data.banks = banks;
-  return roads ? withDeckRoads(data, roads) : data;
+  return roads ? yield* deckRoadSteps(data, roads) : data;
 }
 
 /** 미리 구운 진입로(tools/geography/bridge-decks.mjs): `[반폭, x, z, 높이, …]`(cm). 거리 자료가 없는 도로와 좁은 다리도 상판 높이로 잇는다. */
@@ -76,14 +79,17 @@ function overRamps(ramps, x, z, height, sink = false) {
   let sum = 0, total = 0, most = 0;
   for (const { half, path, box, most: reach, slant } of ramps) {
     if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) continue;
-    let nearest = Infinity, level = 0;
+    let nearest = Infinity, bound = Infinity, level = 0;
     for (let i = 3; i < path.length; i += 3) {
       const ax = path[i - 3], az = path[i - 2], dx = path[i] - ax, dz = path[i + 1] - az, length = dx * dx + dz * dz;
       const part = length ? ((x - ax) * dx + (z - az) * dz) / length : 0, t = part < 0 ? 0 : part > 1 ? 1 : part;
       // 진입로의 두 끝 너머로는 번지지 않는다.
       if ((i === 3 && part < -.02) || (i === path.length - 3 && part > 1.02)) continue;
-      const away = Math.hypot(x - ax - t * dx, z - az - t * dz);
-      if (away < nearest) { nearest = away; level = path[i - 1] + (path[i + 2] - path[i - 1]) * t; }
+      const offX = x - ax - t * dx, offZ = z - az - t * dz;
+      // 제곱이 뚜렷이 큰 변은 거리를 구하지 않고 지난다.
+      if (offX * offX + offZ * offZ > bound) continue;
+      const away = Math.hypot(offX, offZ);
+      if (away < nearest) { nearest = away; bound = away * away * (1 + 1e-9); level = path[i - 1] + (path[i + 2] - path[i - 1]) * t; }
     }
     if (sink && level > height) level = height;
     const slope = Math.min(reach, 1.5 + Math.abs(level - height) * slant), weight = 1 - smooth((nearest - half) / slope);

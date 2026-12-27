@@ -9,7 +9,8 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { along, besideCut, closed, evenly, mouthDeep, mouthFloor, tunnelMouths, tubeSides } from '../mapped/tunnel-mouths.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
-import { halves } from './small-attributes.js';
+import { halfSteps } from './small-attributes.js';
+import { drain } from './steps.js';
 import { clearGlass, panes } from './scenery.js';
 
 const riser = .15, leastTread = .28;
@@ -159,11 +160,11 @@ export function bentPlan(record, ground) {
 }
 
 /** Steps between one line and the next, each with its riser, its two ends and the shade against the riser behind it. */
-function drawBent(batch, { lines, levels, stand }, ground) {
+function* bentSteps(batch, { lines, levels, stand }, ground) {
   const quad = (tone, a, b, c, d) => { const part = batch.in(tone), far = ([x, , z], [u, , w]) => Math.hypot(u - x, w - z) / 5, run = Math.max(far(a, b), far(d, c)), tall = Math.max(Math.abs(d[1] - a[1]), Math.abs(c[1] - b[1]), far(a, d) * 5) / 5; part.triangle(a, b, c, [[0, 0], [run, 0], [run, tall]]); part.triangle(a, c, d, [[0, 0], [run, tall], [0, tall]]); };
   const flip = (p, q, r) => (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0, upward = flip(lines[0][0], lines[0][1], lines[1][0]);
   const lay = (tone, p, q, r, s, yp, yq, yr, ys) => { const [a, b, c, d] = [[p[0], yp, p[1]], [q[0], yq, q[1]], [r[0], yr, r[1]], [s[0], ys, s[1]]]; if (upward) quad(tone, a, b, c, d); else quad(tone, b, a, d, c); };
-  levels.forEach((level, step) => {
+  const layStep = (level, step) => {
     const [front, back] = [lines[step], lines[step + 1]];
     for (let at = 1; at < front.length; at++) {
       const [p, q, r, s] = [front[at - 1], front[at], back[at], back[at - 1]], [y, w] = [level[at - 1], level[at]], below = step ? levels[step - 1] : undefined;
@@ -184,12 +185,15 @@ function drawBent(batch, { lines, levels, stand }, ground) {
       const [a, b] = at ? [front[at], back[at]] : [back[0], front[0]], y = level[at];
       lay(flanks, a, b, b, a, Math.min(ground(...a), y) - .2, Math.min(ground(...b), y) - .2, y, y);
     }
-  });
+  };
+  for (const [step, level] of levels.entries()) { layStep(level, step); if (step % 8 === 7) yield; }
   return levels.length;
 }
 
 /** The map records a slope as two lines, its crest and its foot, that meet at both ends or run out of the tile together. A line that is left alone is drawn as one. */
-export function slopePairs(rows, ground, half = 480) {
+export const slopePairs = (...args) => drain(slopePairSteps(...args));
+
+function* slopePairSteps(rows, ground, half = 480) {
   const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), left = new Set(rows), pairs = [];
   // At the edge of the tile the two lines are cut apart, as far as the slope is wide.
   const cut = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) > half - 1, gap = (p, q) => cut(p) && cut(q) ? Math.max(0, apart(p, q) - 40) : apart(p, q);
@@ -206,6 +210,7 @@ export function slopePairs(rows, ground, half = 480) {
     if (mate && level(lines[0]) > level(lines[1])) lines.reverse();
     const steep = lines.flat().reduce((sum, [x, z]) => sum + Math.hypot(ground(x + 3, z) - ground(x - 3, z), ground(x, z + 3) - ground(x, z - 3)) / 6, 0) / lines.flat().length;
     pairs.push({ rows: mate ? [row, mate] : [row], foot: lines[0], crest: lines[1], steep });
+    if (pairs.length % 12 === 0) yield;
   }
   return pairs;
 }
@@ -217,8 +222,8 @@ function beam(batch, ground, a, b, wide, high) {
   const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
   if (length < .05) return;
   const ox = -dz / length * wide / 2, oz = dx / length * wide / 2;
-  const at = ([x, z], side, lift) => [x + ox * side, ground(x, z) + lift, z + oz * side];
-  const [a0, a1, b1, b0] = [at(a, -1, high), at(a, 1, high), at(b, 1, high), at(b, -1, high)], [p0, p1, q1, q0] = [at(a, -1, -.3), at(a, 1, -.3), at(b, 1, -.3), at(b, -1, -.3)];
+  const from = ground(...a), to = ground(...b), at = ([x, z], y, side, lift) => [x + ox * side, y + lift, z + oz * side];
+  const [a0, a1, b1, b0] = [at(a, from, -1, high), at(a, from, 1, high), at(b, to, 1, high), at(b, to, -1, high)], [p0, p1, q1, q0] = [at(a, from, -1, -.3), at(a, from, 1, -.3), at(b, to, 1, -.3), at(b, to, -1, -.3)];
   const run = length / 5, tall = (high + .3) / 5, face = (p, q, r, s) => { batch.triangle(p, q, r, [[0, 0], [run, 0], [run, tall]]); batch.triangle(p, r, s, [[0, 0], [run, tall], [0, tall]]); };
   face(a0, a1, b1, b0);
   face(p0, a0, b0, q0);
@@ -226,11 +231,13 @@ function beam(batch, ground, a, b, wide, high) {
 }
 
 /** Beams up and along a slope between its foot and its crest, which meet where they cross. */
-function lattice(batch, ground, foot, crest, skip) {
+function* latticeSteps(batch, ground, foot, crest, skip) {
   const count = Math.max(1, Math.round(Math.max(along(foot), along(crest)) / 2.4)), [low, high] = [evenly(foot, count), evenly(crest, count)];
   const width = low.reduce((sum, p, index) => sum + Math.hypot(p[0] - high[index][0], p[1] - high[index][1]), 0) / low.length, rows = Math.max(1, Math.round(width / 2.2));
   const at = (column, row) => [0, 1].map(axis => low[column][axis] + (high[column][axis] - low[column][axis]) * row / rows);
+  let laid = 0;
   for (let column = 0; column <= count; column++) for (let row = 0; row <= rows; row++) {
+    if (++laid % 40 === 0) yield;
     const here = at(column, row);
     if (skip(here)) continue;
     if (column < count && !skip(at(column + 1, row))) beam(batch, ground, here, at(column + 1, row), row === rows ? .45 : .32, row === rows ? .22 : .16);
@@ -239,9 +246,10 @@ function lattice(batch, ground, foot, crest, skip) {
 }
 
 /** The kerb along a line of a gentle bank, and the gutter at its foot. */
-function edging(batch, ground, path, skip, gutter) {
+function* edgingSteps(batch, ground, path, skip, gutter) {
   const line = evenly(path, Math.max(1, Math.round(along(path) / 2)));
   for (let index = 1; index < line.length; index++) {
+    if (index % 40 === 0) yield;
     const [a, b] = [line[index - 1], line[index]], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, across = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length];
     if (skip(a) || skip(b)) continue;
     for (const side of gutter ? [-.24, .24] : [0]) beam(batch, ground, ...[a, b].map(p => [p[0] + across[0] * side, p[1] + across[1] * side]), gutter ? .12 : .2, gutter ? .1 : .14);
@@ -323,9 +331,9 @@ const mouthHeight = 6.4, mouthTop = 1.3, mouthBack = 34;
 const bend = [.2, .4, .6, .8, 1];
 
 /** The mouth of a tunnel through a hill: its face, the arch into the dark, and the earth laid over the first metres until the hill takes it in. */
-function tunnelMouth(solid, earth, parts, { left, right, deep, share, road }, travel, ground, beside, taken) {
+function* tunnelMouthSteps(solid, earth, parts, { left, right, deep, share, road }, travel, ground, beside, taken) {
   const floor = road ?? mouthFloor(travel, left[0], right[0]), reach = Math.min(mouthDeep + mouthBack, along(left) * .95 * share);
-  const upTo = (path, far) => evenly(path, Math.max(2, Math.ceil(along(path) / 2))).filter((_, index, all) => index * along(path) / (all.length - 1) <= far);
+  const upTo = (path, far) => { const long = along(path); return evenly(path, Math.max(2, Math.ceil(long / 2))).filter((_, index, all) => index * long / (all.length - 1) <= far); };
   const [a, b] = [left[0], right[0]], wide = Math.hypot(b[0] - a[0], b[1] - a[1]), arch = archAt(a, b, floor, mouthHeight);
   // Where a second tube lies beside this one the earth runs on over it, with no slope between.
   const joined = [[left, right], [right, left]].map(([near, far]) => { const p = evenly(near, 8)[1], q = evenly(far, 8)[1], w = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return beside([p[0] + (p[0] - q[0]) / w * 2.5, p[1] + (p[1] - q[1]) / w * 2.5]); });
@@ -354,9 +362,10 @@ function tunnelMouth(solid, earth, parts, { left, right, deep, share, road }, tr
   });
   const last = lining.at(-1);
   for (let at = 2; at < last.length; at++) parts.flat([...last[0], ...last[at - 1], ...last[at]], '#0b0b0a', { rough: 1 });
+  yield;
   // Earth over the tunnel: level behind the face, then down to the hill.
   const up = { triangle: (a, b, c) => ((b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0 ? earth.triangle(a, b, c) : earth.triangle(a, c, b)) };
-  const [overLeft, overRight] = [upTo(left, reach), upTo(right, reach)], rows = overLeft.slice(0, Math.min(overLeft.length, overRight.length)).map((p, index) => {
+  const [overLeft, overRight] = [upTo(left, reach), upTo(right, reach)], rowOf = (p, index) => {
     const q = overRight[index], far = index * 2, open = deep + 4, t = THREE.MathUtils.smoothstep(far, open, Math.max(open + 4, reach)), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
     // Over the cutting the earth lies on the hill as it was; past it, it sinks into the ground.
     const buried = Math.min(ground(...p), ground(...q)) - .4, over = Math.max(top - .25, ...[p, mid, q].map(point => ground(...point) + .1));
@@ -372,7 +381,8 @@ function tunnelMouth(solid, earth, parts, { left, right, deep, share, road }, tr
     };
     const edge = (point, side) => [point[0] + across[0] * .7 * side, level, point[1] + across[1] * .7 * side];
     return [...skirt(p, -1).toReversed(), edge(p, -1), [(p[0] + q[0]) / 2, level + .25 * (1 - t), (p[1] + q[1]) / 2], edge(q, 1), ...skirt(q, 1)];
-  });
+  }, rows = [];
+  for (let index = 0; index < Math.min(overLeft.length, overRight.length); index++) { rows.push(rowOf(overLeft[index], index)); if (index % 5 === 4) yield; }
   const points = rows[0].length, brow = bend.length;
   for (let row = 1; row < rows.length; row++) for (let at = 1; at < points; at++) quad(up, rows[row - 1][at - 1], rows[row - 1][at], rows[row][at], rows[row][at - 1]);
   // The face runs on as a wing wall that holds the cut end of the slope.
@@ -402,28 +412,31 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const painted = new PaintedBatch(), solid = painted.in(grey(1)), parts = new Parts(), glass = [], crownGlass = [], earth = new PaintedBatch(), grass = earth.in(new THREE.Color('#7da19c').multiplyScalar(4));
   let done = 0;
   for (const row of by('stairs')) {
-    if (++done % 3 === 0) yield;
+    if (++done % 2 === 0) yield;
     if (taken(row.point)) { tally.stairs.yielded.push(row.id); continue; }
     const bent = bentPlan(row, ground), plan = bent ?? stairPlan(row, ground, built);
-    if (plan && (bent ? drawBent : drawStair)(painted, plan, ground)) tally.stairs.drawn++;
+    if (bent) yield;
+    if (plan && (bent ? yield* bentSteps(painted, plan, ground) : drawStair(painted, plan, ground))) tally.stairs.drawn++;
     else tally.stairs.yielded.push(row.id);
   }
   yield;
-  const skip = ([x, z]) => Boolean(street(x, z) || built(x, z)), pairs = slopePairs(by('slope'), ground, half);
+  const skip = ([x, z]) => Boolean(street(x, z) || built(x, z)), pairs = yield* slopePairSteps(by('slope'), ground, half);
+  yield;
   const steep = steepPlans(by('steep_slope'), pairs, data.street.fences, ground, (x, z) => !skip([x, z]));
+  yield;
   const held = new Set(steep.map(plan => plan.slope).filter(Boolean));
   for (const pair of pairs) {
     const { foot, crest } = pair;
-    if (crest && (pair.steep >= latticeFrom || held.has(pair))) lattice(solid, ground, foot, crest, () => false);
+    if (crest && (pair.steep >= latticeFrom || held.has(pair))) yield* latticeSteps(solid, ground, foot, crest, () => false);
     else {
-      edging(solid, ground, foot, () => false, Boolean(crest));
-      if (crest) edging(solid, ground, crest, () => false, false);
+      yield* edgingSteps(solid, ground, foot, () => false, Boolean(crest));
+      if (crest) yield* edgingSteps(solid, ground, crest, () => false, false);
     }
     tally.slope.drawn += pair.rows.length;
     yield;
   }
   for (const { patch, slope, wall } of steep) {
-    if (patch) lattice(solid, ground, patch.foot, patch.crest, skip);
+    if (patch) yield* latticeSteps(solid, ground, patch.foot, patch.crest, skip);
     if (patch) tally.steep_slope.drawn++;
     else if (slope || wall) tally.steep_slope.carried++;
   }
@@ -447,8 +460,9 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
       if (!ends.length) { tally.tunnel_area.carried++; continue; }
       for (const end of ends) {
         const { left, right, deep } = end;
-        tunnelMouth(solid, grass, parts, { left, right, deep, road: end.road, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)), point => ways.some(way => way.end !== end && containsPoint(way, point)));
+        yield* tunnelMouthSteps(solid, grass, parts, { left, right, deep, road: end.road, share: 1 / ends.length }, travel, bare, point => by('tunnel_area').some(other => containsPoint({ ring: other.ring, holes: other.holes ?? [] }, point)), point => ways.some(way => way.end !== end && containsPoint(way, point)));
         mouths.push([left[0], right[0]]);
+        yield;
       }
     }
     tally.tunnel_area.drawn++;
@@ -474,7 +488,9 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const stone = addBatch(group, painted, weathered, { cast: true });
   if (stone) {
     stone.name = 'Street records';
-    stone.geometry.setAttribute('uv', halves(stone.geometry.attributes.uv.array, 2));
+    yield;
+    stone.geometry.setAttribute('uv', yield* halfSteps(stone.geometry.attributes.uv.array, 2));
+    yield;
   }
   const soil = addBatch(group, earth, land, { cast: true });
   if (soil) soil.name = 'Tunnel earth';

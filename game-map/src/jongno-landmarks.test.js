@@ -122,11 +122,12 @@ test('종로 건물은 하나씩 따로 묶고, 정점·마감·삼각형은 일
   assert.ok(batch.length > 1);
   const group = new THREE.Group(), { data, ground } = batch[0];
   const steps = seoulBuildingSteps(group, batch.map(({ plan }) => plan), data.manifest, ground, new THREE.MeshBasicMaterial());
-  assert.equal([...steps].length, batch.length);
+  assert.ok([...steps].length >= batch.length);
   assert.equal(group.children.length, batch.length);
   for (const [at, { plan }] of batch.entries()) {
     const spec = buildings[plan.name], original = new Parts();
-    spec.draw(original, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
+    // 큰 건물의 그리기는 중간에 쉬는 함수다.
+    spec.draw(original, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec })?.toArray();
     const reference = original.build(), result = group.children[at].geometry;
     for (const name of ['position', 'normal', 'color', 'finish']) {
       assert.ok(result.attributes[name].array.length === reference.attributes[name].array.length);

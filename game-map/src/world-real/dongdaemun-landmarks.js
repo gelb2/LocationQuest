@@ -11,7 +11,7 @@ const flat = y => () => y;
 function plinth(parts, edge, y, course, depth, hex) {
   const count = Math.max(1, Math.round(edge.length / 1.8)), bay = edge.length / count;
   for (let i = 0; i < count; i++) {
-    const at = (i + .5) * bay, block = chiseled(bay - .04, course, depth, 17 + i);
+    const at = (i + .5) * bay, block = () => chiseled(bay - .04, course, depth, 17 + i);
     const matrix = new THREE.Matrix4().makeRotationY(Math.atan2(-edge.tz, edge.tx))
       .setPosition(edge.a[0] + edge.tx * at + edge.nx * depth / 2, y + course / 2, edge.a[1] + edge.tz * at + edge.nz * depth / 2);
     parts.add(block, matrix, hex, stone);
