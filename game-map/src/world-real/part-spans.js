@@ -380,6 +380,73 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
 
 
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
+const spanViews = new WeakMap();
+
+/** 전투를 준비할 때 본 카메라에만 붙인다. 보이는 구간과 가림 여부는 저장하지 않는다. */
+export function spanView(camera) {
+  const stats = { reads: 0, views: 0, shifted: 0, faces: 0 };
+  const view = {
+    enabled: true, stats, ready: false,
+    projection: new THREE.Matrix4(), inverse: new THREE.Matrix4(), product: new THREE.Matrix4(),
+    planes: new Float64Array(24), corner: new Uint8Array(24),
+    from: new Uint8Array(turned), to: new Uint8Array(turned),
+    reset() { stats.reads = stats.views = stats.shifted = stats.faces = 0; },
+    dispose() { if (spanViews.get(camera) === view) spanViews.delete(camera); },
+  };
+  spanViews.set(camera, view);
+  return view;
+}
+
+/** 위치만 다른 지도 조각은 시야 경계면의 방향과 그 방향에서 가장 먼 상자 모서리가 같다.
+ * 마지막 열은 원래 행렬 곱의 순서를 그대로 지켜 잘림면에 걸친 삼각형까지 일치시킨다. */
+function shifted(view, camera, m) {
+  view.stats.reads++;
+  if (m[0] !== 1 || m[5] !== 1 || m[10] !== 1 || m[15] !== 1 ||
+      m[1] || m[2] || m[3] || m[4] || m[6] || m[7] || m[8] || m[9] || m[11]) return false;
+  const { projection, inverse, product, planes, corner } = view, v = product.elements;
+  if (!view.ready || !projection.equals(camera.projectionMatrix) || !inverse.equals(camera.matrixWorldInverse)) {
+    projection.copy(camera.projectionMatrix);
+    inverse.copy(camera.matrixWorldInverse);
+    product.multiplyMatrices(projection, inverse);
+    for (let i = 0; i < 6; i++) {
+      const axis = i >> 1, sign = i % 2 ? -1 : 1;
+      for (let k = 0; k < 3; k++) {
+        const p = i * 4 + k;
+        planes[p] = v[k * 4 + 3] + sign * v[k * 4 + axis];
+        corner[p] = planes[p] > 0 ? k + 3 : k;
+      }
+    }
+    view.ready = true;
+    view.stats.views++;
+  }
+  const last = around.elements;
+  for (let i = 0; i < 4; i++) last[12 + i] = v[i] * m[12] + v[i + 4] * m[13] + v[i + 8] * m[14] + v[i + 12];
+  planes[3] = last[15] + last[12]; planes[7] = last[15] - last[12];
+  planes[11] = last[15] + last[13]; planes[15] = last[15] - last[13];
+  planes[19] = last[15] + last[14]; planes[23] = last[15] - last[14];
+  view.stats.shifted++;
+  return true;
+}
+
+/** 방위별로 붙은 면을 한 번 찾아 모든 층에 쓴다. 끝 두 방위도 이웃한다. */
+function facingRuns(view, boxes, b, ex, ey, ez) {
+  let faced = 0;
+  for (let w = 0; w < ways; w++) {
+    const x = compass[w * 2], z = compass[w * 2 + 1];
+    if (x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]) >= 0) faced |= 1 << w;
+  }
+  faced |= faced >> 1 | (faced & 1) << (ways - 1);
+  faced |= 1 << sloping | (ey <= boxes[b + 4] ? 1 << below : 0);
+  let runs = 0;
+  for (let w = 0; w < turned;) {
+    if (!(faced >> w & 1)) { w++; continue; }
+    view.from[runs] = w++;
+    while (w < turned && (faced >> w & 1)) w++;
+    view.to[runs++] = w - 1;
+  }
+  view.stats.faces++;
+  return runs;
+}
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
 export const spanPixels = 2;
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
@@ -391,10 +458,14 @@ export const narrowest = (camera, handheld = touch) => !handheld ? 0 : camera.us
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js). */
 export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels) {
-  const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
-  for (let i = 0; i < 6; i++) {
-    const axis = i >> 1, sign = i % 2 ? -1 : 1;
-    for (let k = 0; k < 4; k++) planes[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + axis];
+  const view = spanViews.get(camera);
+  const reuse = view?.enabled && shifted(view, camera, matrixWorld.elements);
+  if (!reuse) {
+    const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
+    for (let i = 0; i < 6; i++) {
+      const axis = i >> 1, sign = i % 2 ? -1 : 1;
+      for (let k = 0; k < 4; k++) planes[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + axis];
+    }
   }
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
@@ -405,7 +476,12 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     if (spans.asleep?.[i]) continue;
     const b = i * 6;
     let out = false;
-    for (let p = 0; p < sides && !out; p += 4) {
+    if (reuse) {
+      const { planes: edge, corner } = view;
+      for (let p = 0; p < sides && !out; p += 4) {
+        out = edge[p] * boxes[b + corner[p]] + edge[p + 1] * boxes[b + corner[p + 1]] + edge[p + 2] * boxes[b + corner[p + 2]] + edge[p + 3] < 0;
+      }
+    } else for (let p = 0; p < sides && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
     }
     if (out) continue;
@@ -424,6 +500,19 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     const level = spans.whole ? 0 : levelFor(pixels * away / scale);
     const count = sizes[i * steps + level], { turns } = spans;
     if (turns && count >= few * 3 && camera.isPerspectiveCamera && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
+      if (view?.enabled) {
+        const runs = facingRuns(view, boxes, b, ex, ey, ez);
+        // packedSteps가 빈 면까지 차례대로 적으므로 양 끝만 읽어 사이의 삼각형 수를 알 수 있다.
+        for (let band = 0, at = i * bands.length * turned; band <= bandOf[level]; band++, at += turned) for (let r = 0; r < runs; r++) {
+          const from = turns.start[at + view.from[r]], last = at + view.to[r], to = turns.start[last] + turns.sizes[last];
+          if (to <= from) continue;
+          if (end === from) counts[drawn - 1] += to - from;
+          else { starts[drawn] = from; counts[drawn++] = to - from; }
+          end = to;
+          total += to - from;
+        }
+        continue;
+      }
       // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
       for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
       let faced = 1 << sloping | (ey <= boxes[b + 4] ? 1 << below : 0);

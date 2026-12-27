@@ -250,13 +250,13 @@ While a frame is drawn, the battle group's children become a flat list of the vi
 | Combine debris batching, vertex array reuse for consecutive draws with the same material, and frustum reuse for map spans at 185 m ([`47a9fbebd`](https://github.com/gelb2/LocationQuest/commit/47a9fbebd)) | Pitch 0.36, 176–362 fragments. Alternated six blocks per condition at each of five paused collapse scenes. Draw calls fell from 684 to 528 (2026-12-27, `gal-draws-185.json`) | CPU time 19.24 → 20.59 ms (+1.36±0.46 ms), frame interval 22.02 → 23.66 ms (+1.64±0.81 ms). All four rows compare against all three changes off. ± denotes the standard error of the differences across scenes | Rejected. Fewer draw calls still took longer per frame |
 | Batch fragments and their moving shadows by material only (`multiCuts`) | Two blocks for each of the same five scenes, 152 fewer calls | CPU time +0.91±0.53 ms, frame interval +1.53±1.16 ms | Rejected |
 | Reuse vertex arrays for consecutive draws with the same material only (`reuseDraw`) | Two blocks for each of the same five scenes, 5 fewer calls | CPU time +0.57±0.27 ms, frame interval +1.46±1.07 ms | Rejected |
-| Reuse frustum planes for the same camera when selecting map spans only (`reuseView`) | Two blocks for each of the same five scenes, 1 fewer call | CPU time −0.01±0.16 ms, frame interval −0.42±0.28 ms | Rejected. The improvement fell short of 2 ms per frame |
+| Reuse frustum planes for the same camera when selecting map spans only (`reuseView`) | Two blocks for each of the same five scenes, 1 fewer call | CPU time −0.01±0.16 ms, frame interval −0.42±0.28 ms | Used on phones. The picture is the same and nothing slows down. [`spanView`](../../game-map/src/world-real/part-spans.js) |
 | Upload shared values in one buffer ([`36858b35a`](https://github.com/gelb2/LocationQuest/commit/36858b35a)) | Uniform uploads 1,802 → 731 | 22.3 → 22.0 ms | Kept, but not a speed gain |
 | Share materials between map tiles ([`dbc32d15f`](https://github.com/gelb2/LocationQuest/commit/dbc32d15f)) | Material switches 202 → 163 | CPU 28.4 → 27.9 ms | Kept, but not a speed gain |
 | Skip matrices of the hidden pool ([`cb3d58af2`](https://github.com/gelb2/LocationQuest/commit/cb3d58af2)) | More than 10,000 objects | 41 frames per second before and after | Kept, but not a speed gain |
 | Compare faded buildings by number instead of a texture ([`aa244e534`](https://github.com/gelb2/LocationQuest/commit/aa244e534)) | One texture read per vertex | Paused battle 25.8 → 17.0 ms; moving battle 45.8 and 40.6 → 44.4 and 41.2 frames per second | Kept, but not a speed gain |
 | Merge small map-tile draw calls | About 15 worth merging | A 0.5 ms share | Not built |
-| Cut back faces and distant-roof triangles (`perf/phone-triangles-1224`) | One distant tiled roof 190 → 38 in Euljiro; Hongdae walls 46,100 → 32,200 | 30.4 → 27.5 frames per second | Not merged; not measured on an iPhone |
+| Cut back faces and distant-roof triangles (`perf/phone-triangles-1224`) | One distant tiled roof 190 → 38 in Euljiro; Hongdae walls 46,100 → 32,200 | 30.4 → 27.5 frames per second | Reworked and merged on 2026-12-26 ([`1ed847604`](https://github.com/gelb2/LocationQuest/commit/1ed847604)); not measured before and after on an iPhone |
 | Draw unit shadows with simpler models (`perf/unit-shadows-1224`) | Shadow triangles per ground unit 6,000–8,000 → 2,400–3,500 | Not measured | Not merged |
 
 Values measured by hiding all battle text and buttons, or by hiding the gun camera panel, are not used. The hiding rule in the surviving measuring tool also hid the game canvas, and it shrank the gun camera panel to zero, which removed its 3D picture. When measuring again, keep the layout and skip only the painting (`visibility: hidden`), and check that the game canvas is still composited while the text is hidden.
@@ -380,7 +380,7 @@ Changes that alter the picture are marked. Read counts come from the code.
 
 1. **A twin ground material without its two `discard` commands.** The ground covers much of the screen and drops pixels outside its plan map and over water. Ground with no water inside its tile looks the same without them. [Ground shader](../../game-map/src/world-real/terrain-shader.js)
 2. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color.
-3. **Measure the main-pass triangle cut on an iPhone.** `perf/phone-triangles-1224` exists but was measured only on the Galaxy. Distant roof shapes change.
+3. **Measure the main-pass triangle cut on an iPhone.** The back-face and distant-roof cuts now in use were measured only on the Galaxy. Distant roof shapes change.
 4. **Read the shadow map fewer times.** It is read 4 times now. One read leaves visible steps on shadow edges.
 
 ## Shadows
