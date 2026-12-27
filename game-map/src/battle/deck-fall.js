@@ -5,11 +5,6 @@ import { containsAt } from '../mapped/polygon-coverage.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
-import { addBox, emptyBox } from './shadow-patch.js';
-
-/** 보행로의 계단이 칸의 윤곽 밖으로 내려오는 거리(m). */
-export const footWide = 12;
-const gone = new Float64Array(6);
 
 export function deckFall(strips) {
   const axis = new Vector3(), falling = [];
@@ -61,8 +56,7 @@ export function deckFall(strips) {
         late.camShake = Math.min(.58, late.camShake + .2);
         spawnFloorDust(center[0], f.rest + .4, center[1], f.half.half + f.b.d * .3, 14);
         lay(f.b, f.half, f);
-        // 보행로는 합친 메쉬의 꼭짓점이 접혀 내려온다. 매달려 있던 자리부터 내려앉은 자리까지 지운다.
-        if (f.b.bridge.foot) { const [w, n, e, s] = f.half.box; field.shade(addBox(emptyBox(gone), w - footWide, f.rest - 2, n - footWide, e + footWide, f.b.deckY + 5, s + footWide)); }
+        if (f.b.bridge.foot) field.shade();
       }
     },
     /** 끊긴 칸의 두 조각과 그 위를 밟던 면을 치운다. */

@@ -8,7 +8,7 @@ import { crushedWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { spawnBuildingDebris, spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
-import { deckFall, footWide } from './deck-fall.js';
+import { deckFall } from './deck-fall.js';
 import { joinWalks } from './deck-fold.js';
 import { footDeck, walkColumns, walkingPiers } from './deck-foot.js';
 import { deckPicture } from './deck-picture.js';
@@ -17,15 +17,12 @@ import { gap, place, unplace } from './ground.js';
 import { wireHalts } from './halts.js';
 import { pierRam } from './pier-ram.js';
 import { standingPiers } from './pier-stand.js';
-import { addBox, emptyBox } from './shadow-patch.js';
 import { stripSpans } from './strip-shape.js';
 import { wireStrips } from './strips.js';
 
 // 광잔교, 사천교, 성산대교, 내곡I.C광장연결교와 이름 없는 다리 하나. 둘레의 땅이 도랑이나 물가 둑으로 끊겨, 덮은 땅을 밟으면 턱에서 더 떨어진다.
 // 땅 자료를 고치면 뺀다. 그때까지 이 상판은 땅에 묻힌 자리에서도 상판을 밟는다.
 const dugDecks = new Set(['bridges/514', 'bridges/207', 'bridges/470', 'bridges/ngii-bridge_area/A0070000-1405', 'osm/way/327917407']);
-
-const gone = new Float64Array(6);
 
 export function wireDecks(renderer, world) {
   const zero = new Vector3(), kept = new Map();   // 다리 열쇠 → 칸들. 조각을 떠났다 돌아와도 끊긴 채로 있다
@@ -41,7 +38,7 @@ export function wireDecks(renderer, world) {
     worn.set(wornKey(b), { hp, maxHp, measured, under, damageStage, leanAngle, targetLean, hold, pushed });
   }
   function wear(b) { const key = wornKey(b), mark = worn.get(key); if (mark && b.state === 'intact') Object.assign(b, mark); worn.delete(key); }
-  const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts();
+  const strips = wireStrips({ mats: world.mats, lost: half => fall.lift(half) }), picture = deckPicture(world.mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts(() => field.shade());
   const walks = walkingPiers(piers);
   pierRam(walks);
 
@@ -102,14 +99,12 @@ export function wireDecks(renderer, world) {
     const inside = (x, z) => gap(b, x, z) < .3;
     fall.start(b);
     field.onCollapse(b);
-    // 상판의 두께, 난간, 그 위에 놓인 선로와 전주(halts.js)까지다. 보행로는 계단이 땅까지 내려온다.
-    const [w, n, e, s] = b.box, wide = foot ? footWide : 1.5, low = foot ? Math.min(b.baseY - 2, field.land(b.x, b.z) - 1) : b.baseY - 2;
-    field.shade(addBox(emptyBox(gone), w - wide, low, n - wide, e + wide, b.baseY + b.h + (strip?.rail ? 10 : 5), s + wide));
-    if (foot) return; // 끊어진 것은 머리 위의 보행로다. 밑길은 열어 둔다.
+    if (foot) return field.shade(); // 끊어진 것은 머리 위의 보행로다. 밑길은 열어 둔다.
     field.navigation?.cut(b);
     field.closeRoads(b);
     field.clearStreet(inside);
     for (const w of crushedWrecks) if (inside(w.root.position.x, w.root.position.z)) w.baseY = w.root.position.y = field.land(w.root.position.x, w.root.position.z);
+    field.shade();
   }
 
   field.bridgeCounts = strips.counts;

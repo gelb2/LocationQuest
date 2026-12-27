@@ -186,7 +186,7 @@ function viaduct(offset, roads = []) {
   drain(viaductSteps(group, data, () => 0, mats));
   ownership.on = false;
   const tile = { id: '2_2', offset, data, group: new Group().add(group), owned: new Map() };
-  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) tile.owned.set(id, [...tile.owned.get(id) ?? [], { mesh, at: mesh.geometry.attributes.position, start, count }]);
+  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) tile.owned.set(id, [...tile.owned.get(id) ?? [], { at: mesh.geometry.attributes.position, start, count }]);
   field.openDecks(tile);
   field.joinDecks(tile, group);
   return tile;

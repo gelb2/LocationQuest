@@ -12,11 +12,7 @@ import { withCutPoints } from './cut-points.js';
 import { bindPiece, clipEach, cutCollector, eachPiece, soup } from './cut.js';
 import { slice } from './deck-spans.js';
 import { gap } from './ground.js';
-import { spanBox } from './ruin-merged.js';
-import { addBox, emptyBox } from './shadow-patch.js';
 import { battleWork } from './work.js';
-
-const gone = new Float64Array(6);
 
 export function deckPicture(mats, strips) {
   const railMatrix = new Matrix4(), seen = new Set();
@@ -53,21 +49,15 @@ export function deckPicture(mats, strips) {
   }
 
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
-    emptyBox(gone);
-    for (const id of deck ? [deck.id, ...twins] : ['strip/' + strip.id]) {
-      spanBox(gone, tile, id);
-      for (const { at, start, count } of tile.owned?.get(id) ?? []) blank(at, start * 3, count * 3);
-    }
-    if (!deck) return field.shade(gone);
+    for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) blank(at, start * 3, count * 3);
+    if (!deck) return field.shade();
     const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = railMatrix;
     group.traverse(mesh => {
       // 난간과 연석은 상자 인스턴스다.
       if (!mesh.userData.rails) return;
       for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); const e = m.elements; if (Math.abs(e[13] - deck.deckY) < 2 && gap(whole, e[12] + ox, e[14] + oz) < .8) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
     });
-    // 난간과 연석은 상판의 윤곽에서 0.8m 안, 상판에서 2m 안에 선다.
-    const [w, n, e, so] = whole.box;
-    field.shade(addBox(gone, w - 1.5, deck.deckY - 2, n - 1.5, e + 1.5, deck.deckY + 4, so + 1.5));
+    field.shade();
   }
   /** 끊긴 칸 위에 사진으로 만든 난간처럼 따로 세운 것을 지운다. */
   function clearOver(b, group = b.bridge.tile.group) {
