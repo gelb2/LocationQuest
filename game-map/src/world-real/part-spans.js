@@ -382,9 +382,11 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
 export const spanPixels = 2;
+/** 데스크톱의 화면에서 빼는 폭(화소). 0이면 빼지 않는다. 그림자 지도에는 언제나 빼지 않는다. */
+export const desk = { pixels: 0 };
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
  * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정한다. 1화소까지 보내야 첫 화면에서 1km 밖의 건물이 맨벽으로 보이지 않는다. */
-export const narrowest = (camera, handheld = touch) => !handheld ? 0 : camera.userData.mapAerial ? 1 : spanPixels;
+export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? 1 : spanPixels;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
