@@ -1,5 +1,5 @@
 // 정본: [묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#묶음과-단계)
-// 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(64m 칸)마다 화면에서 큰 것부터 늘어놓아,
+// 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(32m 칸)마다 화면에서 큰 것부터 늘어놓아,
 // 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 2화소(위에서 볼 때는 1화소)가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
 import { drain } from './steps.js';
 import * as THREE from 'three';
@@ -15,7 +15,10 @@ import { pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
 
-const cell = 64, alone = 4000;
+/** 구간의 칸(m)과, 한 칸을 낮은 건물과 높은 건물의 두 층으로 가르는 높이(m). 높은 건물 하나가 솟아도 그 옆의 낮은 건물들은 따로 가려진다. */
+const cell = 32, storey = 18, alone = 4000;
+/** 칸의 번호. 가로세로 네 칸씩 128m 안의 칸이 잇닿은 번호를 갖는다. 그 칸들을 한 무리로 묶어 시야 밖을 한 번에 건너뛴다(`flocksOf`). */
+const cellKey = (x, z, size = cell) => { const a = Math.floor(x / size), b = Math.floor(z / size); return ((a >> 2) * 4096 + (b >> 2)) * 16 + (a & 3) * 4 + (b & 3); };
 // 벽은 바라보는 쪽으로도 나눈다. 수직인 면은 방위 열둘, 그 밖의 기운 면과 바닥, 아래를 보는 면이 하나씩이다.
 const ways = 12, turned = ways + 2, sloping = ways, below = ways + 1, compass = Float64Array.from({ length: ways * 2 }, (_, i) => (i % 2 ? Math.sin : Math.cos)((i >> 1) / ways * Math.PI * 2));
 /** 이보다 가까운 구간은 등진 면도 보낸다(m). 탱크를 가리는 가까운 건물은 옅어져 안쪽이 보인다. */
@@ -95,12 +98,12 @@ const fit = (array, length) => {
   return small;
 };
 
-/** 한 덩어리로 들어온 삼각형을 64m 칸 차례로 다시 늘어놓는다. 단계는 덩어리 전체를 보고 정한 것을 그대로 옮긴다. 칸마다 { from, to, box } 를 돌려준다. */
+/** 한 덩어리로 들어온 삼각형을 32m 칸 차례로 다시 늘어놓는다. 단계는 덩어리 전체를 보고 정한 것을 그대로 옮긴다. 칸마다 { from, to, box } 를 돌려준다. */
 function* scatterSteps(position, corners, kept, from, count, store) {
   const keys = room('keys', Int32Array, count / 3, store), spare = room('spare', Uint32Array, count, store), rank = room('rank', Uint8Array, count / 3, store), lots = new Map();
   const sortOut = (t, end) => { for (; t < end; t++) {
     const a = corners[from + t * 3] * 3, b = corners[from + t * 3 + 1] * 3, c = corners[from + t * 3 + 2] * 3;
-    const key = keys[t] = (Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell)) * 16 + Math.floor((position[a + 1] + position[b + 1] + position[c + 1]) / 3 / cell);
+    const key = keys[t] = (Math.floor((position[a] + position[b] + position[c]) / 3 / cell) * 4096 + Math.floor((position[a + 2] + position[b + 2] + position[c + 2]) / 3 / cell)) * 32 + Math.floor((position[a + 1] + position[b + 1] + position[c + 1]) / 3 / cell);
     let lot = lots.get(key);
     if (!lot) lots.set(key, lot = { size: 0, next: 0, box: new THREE.Box3() });
     lot.size += 3;
@@ -185,14 +188,17 @@ function* packedSteps(meshes, wide, facing, store, borrow) {
     for (const [id, from, count] of userData.owners ?? []) { add(undefined, at, from - at); add(id, from, count); at = from + count; }
     add(userData.owners ? undefined : mesh.userData.house, at, total - at);
   }
+  const floors = new Map();
   let done = 0;
   for (const piece of pieces) {
     boxOf(piece);
-    const { min, max } = piece.box;
-    piece.key = Math.floor((min.x + max.x) / 2 / cell) * 4096 + Math.floor((min.z + max.z) / 2 / cell);
+    const { min, max } = piece.box, key = piece.key = cellKey((min.x + max.x) / 2, (min.z + max.z) / 2);
+    if (!(floors.get(key) <= min.y)) floors.set(key, min.y);
     piece.big = piece.count / 3 >= alone;
     if ((done += piece.count) > sortStep) { done = 0; yield; }
   }
+  // 칸의 가장 낮은 바닥에서 재어 층을 가른다. 가까운 지붕과 먼 지붕은 상자가 같아 층도 같다.
+  for (const piece of pieces) piece.key = piece.key * 2 + (piece.box.max.y - floors.get(piece.key) > storey ? 1 : 0);
   yield;
   pieces.sort((a, b) => a.key - b.key || a.big - b.big);
   const names = Object.keys(sources[0].attributes);
@@ -286,7 +292,7 @@ function* packedSteps(meshes, wide, facing, store, borrow) {
   if (reserve?.length) {
     spans.count = reserve[0].begin;
     spans.asleep = new Uint8Array(n).fill(1, spans.count);
-  }
+  } else spans.flocks = flocksOf(spans);
   mapBuffers.recycle(loose);
   const packed = new THREE.BufferGeometry();
   for (const { name, form, out } of outs) packed.setAttribute(name, attributeOf(name, form, fit(out, vertex * form.size)));
@@ -308,14 +314,29 @@ function* packedSteps(meshes, wide, facing, store, borrow) {
   return mesh;
 }
 
-/** 땅의 색인을 `cell` m 칸(보통 64m)으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. 높이를 셰이더가 정하는 땅은 `heights` 로 가장 낮은 곳과 높은 곳을 준다.
+/** 잇닿은 구간 넷 이상이 가로세로 160m 안에 들면 한 무리로 묶는다. 무리의 상자가 시야나 그리는 끝의 밖이면 `chooseSpans` 가 그 구간들을 하나씩 보지 않는다. */
+function flocksOf({ count, boxes }) {
+  const from = [], to = [], around = [];
+  for (let i = 0, next; i < count; i = next) {
+    const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+    for (next = i; next < count; next++) {
+      const b = next * 6, wide = Math.max(box[3], boxes[b + 3]) - Math.min(box[0], boxes[b]), deep = Math.max(box[5], boxes[b + 5]) - Math.min(box[2], boxes[b + 2]);
+      if (next > i && Math.max(wide, deep) > cell * 5) break;
+      for (let k = 0; k < 3; k++) { box[k] = Math.min(box[k], boxes[b + k]); box[k + 3] = Math.max(box[k + 3], boxes[b + k + 3]); }
+    }
+    if (next - i > 3) { from.push(i); to.push(next); around.push(...box); }
+  }
+  return from.length ? { from: Uint32Array.from(from), to: Uint32Array.from(to), boxes: Float32Array.from(around) } : undefined;
+}
+
+/** 땅의 색인을 `cell` m 칸(보통 32m)으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. 높이를 셰이더가 정하는 땅은 `heights` 로 가장 낮은 곳과 높은 곳을 준다.
  * `laid` 는 메시를 눕혀 두는 물이다. 도형의 (x, y, z)가 지도의 (x, -z, 높이)이고, 상자는 눕힌 뒤의 자리로 적는다. */
 export const cellSpans = (...args) => drain(cellSpanSteps(...args));
 
 export function* cellSpanSteps({ index, attributes: { position: { array: at } } }, size = cell, heights, laid = false) {
   const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3), axes = laid ? [0, 2, 1] : [0, 1, 2], south = laid ? -1 : 1;
   const sortOut = (i, end) => { for (; i < end; i += 3) {
-    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / size) * 4096 + Math.floor(south * at[a + axes[2]] / size);
+    const a = array[i] * 3, key = keys[i / 3] = cellKey(at[a], south * at[a + axes[2]], size);
     let lot = lots.get(key);
     if (!lot) lots.set(key, lot = { size: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] });
     lot.size += 3;
@@ -324,11 +345,13 @@ export function* cellSpanSteps({ index, attributes: { position: { array: at } } 
   for (let i = 0; i < count; i += mergeStep * 3) { sortOut(i, Math.min(count, i + mergeStep * 3)); yield; }
   const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true, ...laid && { laid } }, sorted = new array.constructor(count);
   let from = 0, n = 0;
+  const order = [...lots].sort(([a], [b]) => a - b);
   if (heights) for (const { box } of lots.values()) [box[1], box[4]] = heights;
-  for (const lot of lots.values()) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
+  for (const [, lot] of order) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
   const lay = (i, end) => { for (; i < end; i += 3) { const lot = lots.get(keys[i / 3]); for (let k = 0; k < 3; k++) sorted[lot.next++] = array[i + k]; } };
   for (let i = 0; i < count; i += sortStep * 3) { lay(i, Math.min(count, i + sortStep * 3)); yield; }
   index.array = sorted;
+  spans.flocks = flocksOf(spans);
   return spans;
 }
 
@@ -345,7 +368,7 @@ function attributeOf(name, form, array) {
 /** 묶음 이름. 이 이름의 메시만 묶는다. 이름이 재질을 정한다. */
 const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'], [farRoofs, farRoofs], ['Fortress wall', 'Fortress wall'],
   ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel'], ['Footbridges', 'Footbridges']];
-/** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 64m 칸으로 나눈다. */
+/** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 32m 칸으로 나눈다. */
 const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Footbridges', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
 /** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠나 묶음 이름). 등진 면은 앞면이나 지붕에 가려 있다. */
 const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
@@ -399,6 +422,15 @@ function put(list, from, some) {
   list.total += some;
 }
 
+/** 상자가 시야 밖이거나 그리는 끝 밖인가. `planes` 는 `chooseSpans` 가 채운다. */
+function apart(boxes, b, sides, place, within) {
+  if (within) {
+    square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
+    if (!within(square)) return true;
+  }
+  for (let p = 0; p < sides; p += 4) if (planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0) return true;
+  return false;
+}
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
 export const spanPixels = 2;
@@ -421,21 +453,23 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     for (let k = 0; k < 4; k++) planes[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + axis];
   }
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
-  const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
+  const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { count: many, boxes, sizes, start, asleep, rough, whole, turns, flocks } = spans, flat = camera.isPerspectiveCamera !== true;
   // 눈 쪽으로 당겨 그리는 산줄기는 카메라가 보는 끝보다 멀어도 보인다.
   const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single;
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
-  for (let i = 0; i < spans.count; i++) {
-    if (spans.asleep?.[i]) continue;
+  if (spans.beyond) within = undefined;
+  for (let i = 0, flock = 0; i < many; i++) {
+    if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within)) { i = flocks.to[flock - 1] - 1; continue; }
+    if (asleep?.[i]) continue;
     const b = i * 6;
     if (part) {
       if (Boolean(spans.wet?.[i]) !== part.wet) continue;
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
-      if (Boolean(camera.isPerspectiveCamera && dx * dx + dy * dy + dz * dz >= plainFrom * plainFrom) !== part.far) continue;
+      if ((!flat && dx * dx + dy * dy + dz * dz >= plainFrom * plainFrom) !== part.far) continue;
     }
     // 거르는 차례는 거리의 끝, 화면 밖, 건물에 가린 것이다. 앞의 것일수록 셈이 적다.
-    if (within && !spans.beyond) {
+    if (within) {
       square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
       if (!within(square)) continue;
     }
@@ -444,21 +478,21 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
     }
     if (out) continue;
-    if (camera.isPerspectiveCamera && coveredByBuildings(camera, boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
+    if (!flat && coveredByBuildings(camera, boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
     if (side && region.touches(boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14]) !== (side === 2)) continue;
     let away = 1;
-    if (camera.isPerspectiveCamera) {
+    if (!flat) {
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
-    // 그림자 카메라(직교)에는 `isPerspectiveCamera` 가 없다. 참·거짓으로 바꾸지 않고 견주면 두 지붕이 모두 빠진다.
-    if (spans.rough && spans.rough.far !== Boolean(pixels > 0 && camera.isPerspectiveCamera && spans.rough.error * scale < away)) continue;
-    const level = spans.whole ? 0 : levelFor(pixels * away / scale);
-    const count = sizes[i * steps + level], { turns } = spans;
+    // 직교 카메라(그림자)는 늘 자세한 지붕을 고른다.
+    if (rough && rough.far !== (pixels > 0 && !flat && rough.error * scale < away)) continue;
+    const level = whole ? 0 : levelFor(pixels * away / scale);
+    const count = sizes[i * steps + level];
     if (!count) continue;
     const at = staged ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
     const list = at < 16 ? lists[at] : lists[(at & 3) + 3], other = at < 16 ? undefined : lists[(at >> 2 & 3) + 6];
-    if (turns && count >= few * 3 && camera.isPerspectiveCamera && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
+    if (turns && count >= few * 3 && !flat && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
       // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
       for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
       let faced = 1 << sloping | (ey <= boxes[b + 4] ? 1 << below : 0);

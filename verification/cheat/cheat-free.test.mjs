@@ -59,7 +59,8 @@ const leanModules = ['parts/lean.js', 'gate/lean-acts.js',
   'gate/desk-span.js',
   'gate/draw-first.js',
   'gate/wall-pow.js',
-  'gate/cloud-core.js'];
+  'gate/cloud-core.js',
+  'gate/cover-off.js'];
 /** 적과 잔해를 그리는 방법만 바꾸는 스위치의 모듈(gate/wreck-acts.js 가 모은다). */
 const wreckModules = ['parts/wrecks.js', 'gate/wreck-acts.js'];
 

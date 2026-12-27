@@ -92,6 +92,8 @@ const listed = [
   { id: '2.wet', name: '젖은 길의 반사', acts: ['wet'] },
   { id: '2.finish', name: '화면 다듬기(마지막 합치기를 그냥 옮기기로)', acts: ['finish'] },
   { id: '2.edges', name: '가장자리 다듬기', acts: ['edges'] },
+  // 3번(전차를 가린 건물을 옅게 하는 일)과 다르다. 건물에 가린 것을 빼지 않고 모두 보낸다(gate/cover-off.js). 화면은 같고, 켠 값에서 끈 값을 뺀 것이 이 컬링이 줄이는 시간이다.
+  { id: '3.cull', name: '건물에 가린 것 빼기를 멈추고 모두 보내기, 화면 같음', acts: ['coverOff'] },
   { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks', 'unitShade'] },
   { id: '5.foes', name: '적 그리기만', hide: ['enemies'] },
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
