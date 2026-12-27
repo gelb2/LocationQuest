@@ -398,3 +398,23 @@ The [main sanctuary of Youngnak Church](../../../game-map/src/world-real/factory
 Faces without a photo: The north side and the chancel in the west. The windows and buttresses of the north arm repeat the south arm, and the circle with the cross and the stone pattern of its gable were left out. The chancel and the northwest annex follow only the roof shapes in the aerial photo and have no windows. The planting bed and cornerstone by the south wall and the lamp by the door were left out. The mission hall and the education hall have no photo of the whole building and keep the shared models
 
 Photos and reading: [Korean Wikipedia, front photo](https://ko.wikipedia.org/wiki/영락교회), [The church from the south](https://commons.wikimedia.org/wiki/File:Young_Nak_Church_2007.jpg), [Bell tower](https://commons.wikimedia.org/wiki/File:Steeple_of_Young_Nak_Church,_Seoul.jpg), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0037349), [English Wikipedia](https://en.wikipedia.org/wiki/Youngnak_Presbyterian_Church)
+
+## SaRang Church, Seocho building and bell tower
+
+The [Seocho building of SaRang Church](../../../game-map/src/world-real/factory/models/sights/sarang.js) is a glass building opened in 2013. A 14-storey south tower and an 8-storey north tower are joined by a bridge above the plaza, and a brick bell tower stands on its own in front of the north tower. Storey heights were read from the section drawing published by the designer, and the lean of the walls and the height of the rims were fitted with cameras solved together from an aerial photo, an east photo and a photo from the northeast crossing.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Walls facing the plaza | They lean out toward the plaza as they go down, .172m per metre on the south tower and .157m on the north tower, with closely set vertical fins | Teal glass, grey fins | Section, aerial photo, plaza photos |
+| Horizontal louvers | Six or seven rows per storey, from 9.6 to 53m on the south tower and 7.8 to 38.2m on the north tower. Their inner ends follow a curve, and they wrap around the outer ends to the back | Light brown bars | East photo, aerial photo |
+| Storey bands and mullions | A white band at each storey, a white mullion every 3.6m and two thin ones between them | White metal, dark metal | Aerial photo, east photo |
+| Roof gardens | At the outer ends of both towers. The top of the front glass curves down from 72 to 65.4m on the south and from 49.8 to 41.3m on the north, with a curved glass wall behind | Glass, green ground | Aerial photo, east photo |
+| South penthouse | 43m long with a curved top. Light brown lattice walls with one grey panel bay | Brown lattice, grey panels | Aerial photo |
+| North penthouse | 30m long, light walls under a roof of dark blue solar panels, with two flagpoles in front | Light panels, dark blue panels | Aerial photo |
+| Ground floor | Set back 3.4m under the glass. Windows between square stone piers on the south tower, a glass wall behind round columns on the north tower | Cream stone, dark glass | East photo, aerial photo |
+| Middle bay of the bell tower | A 2.5m wide louvered bay that bows outward on each face, with four stone bands following the same curve and a grey panel with nine square holes above | Dark fins, beige stone, grey stone | Read from an enlarged aerial photo |
+| Belfry | An open storey from 31.6 to 35.4m, with a railed balcony 1.15m deep on each face | Brick, grey steel railing | Aerial photo, northeast photo |
+
+Faces without a photo: The west side and the rear corner of the south tower. They have only storey bands and glass, with no letters and no louvers. The red mark between the Korean and English names was left out because its shape could not be read. The west and north faces of the bell tower repeat the east and south faces. The world map paving, planting beds and walls, subway entrance roofs, flags and changing banners were left out
+
+Photos and reading: [Section and aerial photo by the designer](https://archinect.com/jaelee/project/sarang-global-ministry-center), [Photo from the east, Masilground](https://anc.masilwide.com/89), [Designboom](https://www.designboom.com/architecture/beck-group-gansam-super-mega-underground-church/), [From the northeast crossing](https://commons.wikimedia.org/wiki/File:사랑의교회(AMJ).jpg), [From the southeast plaza](https://commons.wikimedia.org/wiki/File:Seocho_SaRang_Community_Church.jpg), [English Wikipedia](https://en.wikipedia.org/wiki/SaRang_Community_Church)
