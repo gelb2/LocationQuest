@@ -67,7 +67,7 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 | Walls and roofs | 1 m below 19.5 px | 1 m below 13.7 px (60 m on iPhone) | 308 m per cell, distant boxes beyond |
 | Landmarks and dedicated models | 347 px | Below 158 px | 0.7 times the current limit |
 | Parked and moving cars | 50, 66 px | Below 24 px | 250 m |
-| Trees | | 42 m on phones, 57 m on desktop | 0.7 times the current limit |
+| Trees | | 42 m on phones, 57 m on desktop | 560 m. Seen from above in standard mode, 1,120 m from the point being viewed |
 | Explosions, smoke, fire | One read below 48 px | Below 16 px | Size and number unchanged |
 
 On 2026-12-28 one lap of an Euljiro battle (20 enemies, 104 to 113 wrecks, 40 destroyed buildings) was counted in Node. In the segment with the farthest camera, 0.30 million of the 2.29 million triangles sent per frame covered more than half a pixel. Wrecks took 1,024 draw calls and 1.39 million triangles, of which 32 thousand covered more than half a pixel. With a low camera (angle 0.08 to 0.36), 74% to 92% of the triangles in building cells at seven downtown sites were completely hidden by other buildings.
@@ -84,6 +84,11 @@ User instructions (2026-12-28), translated:
 
 - Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
 - Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
+- [The condition check](../../verification/check-draw-rules.mjs) is `npm run check:draw-rules`. It reads the syntax tree of all code reached by imports from the map and battle entry files, prints one line for each missing kind or place, and fails. Words such as `npm run check:draw-rules -- tree street-rails` show only the lines that contain them.
+- Each kind needs code that reads its LOD, impostor and limit from the table, an impostor mesh, and code that calls `coveredByBuildings`. A name in the table alone is an error. Write the kind literally, as in `rules.enemy`.
+- A mesh's name gives its [kind](../../verification/draw-rules/scene.mjs). Name every new mesh and add a line for it in the table and in that file. A mesh of unknown kind is an error. Impostor names start with `Impostor <kind>`.
+- Draw distances or pixel limits written outside the table, old values left behind, and bounds larger than the map are errors too.
+- Release builds (`npm run build`, Cloudflare, and Tauri for macOS, Windows and iOS) run this check first, and `vite build` runs it in [the plugin](../../verification/draw-rules/vite.mjs). While the measuring cheat build only prints the list, the rule below applies.
 
 ### Frustum culling is never turned off
 
